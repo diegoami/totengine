@@ -8,9 +8,12 @@ import tempfile
 import time
 import threading
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from itertools import product
 
 ROOT = Path(__file__).resolve().parents[1]
 clock = time.monotonic
+WALKTHROUGH = Path(__file__).with_name('lab_agent_walkthrough.html')
 
 
 def digest(path):
@@ -109,7 +112,37 @@ def orders(view, policy, seed):
             yield dict(type='move', unit=ref, to=moves[0], sure=True)
 
 
-def play(client, opts, seed, policy, folder):
+def visible_frame(client, view):
+    width, height = view['map']['width'], view['map']['height']
+    tiles = []
+    for top in range(0, height, 21):
+        for left in range(0, width, 41):
+            region = client.call('map', game=1, x=min(left + 20, width - 1),
+                                 y=min(top + 10, height - 1), radius=10)
+            tiles.extend(tile[:3] for tile in region['tiles'] if tile[0] >= left and tile[1] >= top)
+    return dict(turn=view['turn'], tiles=tiles, gold=view['treasury'],
+                government=view['government'], research=view['research']['target'],
+                advances=len(view['known_advances']),
+                cities=[[c['x'], c['y'], c['name'], 1] for c in view['cities']] +
+                       [[c['x'], c['y'], c['name'], c['owner']] for c in view['known_foreign_cities']],
+                units=[[u['x'], u['y'], 1] for u in view['units']] +
+                      [[u['x'], u['y'], u['owner']] for u in view['visible_foreign_units']])
+
+
+def write_walkthrough(folder, view, frames, actions, summary, manifest):
+    data = dict(map=view['map'], seat=view['civ'], frames=list(frames.values()), actions=actions,
+                outcome='Conquest victory' if summary['win'] else summary['stop'],
+                ending=summary['ending'], policy=summary['policy'], seed=summary['seed'],
+                difficulty=manifest['level'], attempts=len(manifest['seeds']) * len(manifest['policies']),
+                opponents=manifest['opponents'], binary=manifest['binary'], rules=manifest['rules'],
+                revision=manifest.get('engine_revision'), recording=summary['sha256'])
+    payload = json.dumps(data, separators=(',', ':')).replace('</', '<\\/')
+    output = folder / 'index.html'
+    output.write_text(WALKTHROUGH.read_text(encoding='utf-8').replace('__DATA__', payload), encoding='utf-8')
+    return digest(output)
+
+
+def play(client, opts, seed, policy, folder, manifest):
     start = clock()
     v = client.call('start', rules=str(opts.rules), agent='lab-v1-' + policy,
                     seed=seed, width=opts.width, height=opts.height, civs=opts.civs,
@@ -118,6 +151,8 @@ def play(client, opts, seed, policy, folder):
     serial = 0
     ticks = {}
     attempted = set()
+    frames, actions = {}, {}
+    view_seconds = 0
     error = None
     with (folder / 'orders.jsonl').open('w') as log:
         while v['phase'] == 'your-turn' and v['turn'] - start_turn < opts.rounds:
@@ -127,6 +162,10 @@ def play(client, opts, seed, policy, folder):
             if serial > (opts.rounds + 1) * 202:
                 error = 'stalled'
                 break
+            if opts.walkthrough and v['turn'] not in frames:
+                capture = clock()
+                frames[v['turn']] = visible_frame(client, v)
+                view_seconds += clock() - capture
             try:
                 if v['decision']:
                     cmd = decision(v['decision'], serial)
@@ -151,6 +190,9 @@ def play(client, opts, seed, policy, folder):
                     reply = dict(accepted=False, result=str(exc), turn=v['turn'])
                 print(json.dumps(dict(turn=v['turn'], command=cmd, accepted=reply['accepted'],
                                       result=reply.get('result'))), file=log)
+                if opts.walkthrough and reply['accepted']:
+                    counts = actions.setdefault(v['turn'], Counter())
+                    counts[cmd['type']] += 1
                 if not reply['accepted'] and (v['decision'] or cmd['type'] in ('end_turn', 'close_production')):
                     raise ValueError(str(reply['result']))
                 if reply['turn'] != v['turn']:
@@ -162,6 +204,10 @@ def play(client, opts, seed, policy, folder):
             except ValueError as exc:
                 error = str(exc)
                 break
+    if opts.walkthrough and error is None:
+        capture = clock()
+        frames[v['turn']] = visible_frame(client, v)
+        view_seconds += clock() - capture
     played = clock()
     report = client.call('report', game=1)
     rec = folder / 'game.totrec'
@@ -171,20 +217,66 @@ def play(client, opts, seed, policy, folder):
                    check=True, stdout=subprocess.DEVNULL, timeout=opts.timeout)
     ending = report['history'][-1].get('ending') or {}
     stop = error or ending.get('cause') or ('round-limit' if v['phase'] == 'your-turn' else v['phase'])
-    return dict(seed=seed, policy=policy, rounds=v['turn'] - start_turn, stop=stop,
+    summary = dict(seed=seed, policy=policy, rounds=v['turn'] - start_turn, stop=stop,
                 win=not error and ending.get('cause') == 'conquest' and ending.get('civ') == 1,
                 ending=ending, error=error, commands=report['commands'], play_s=played-start,
                 checkpoints_s=ticks, export_s=exported-played, verify_s=clock()-exported,
                 verified=True, recording_bytes=rec.stat().st_size, sha256=digest(rec))
+    if opts.walkthrough and error is None:
+        started = clock()
+        summary['walkthrough_sha256'] = write_walkthrough(folder, v, frames, actions, summary, manifest)
+        summary['walkthrough_s'] = clock() - started
+        summary['walkthrough_capture_s'] = view_seconds
+    return summary
+
+
+def run_job(opts, manifest, out, job):
+    seed, policy = job
+    dest = out / f'{seed}-{policy}'
+    if not dest.exists():
+        folder = Path(tempfile.mkdtemp(dir=out, prefix='.partial-'))
+        with subprocess.Popen([opts.exe, 'mcp', '--root', opts.rules.parent],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as process:
+            expired = threading.Event()
+
+            def stop():
+                expired.set()
+                process.kill()
+
+            timer = threading.Timer(opts.timeout, stop)
+            timer.start()
+            try:
+                row = play(Client(process), opts, seed, policy, folder, manifest)
+                if expired.is_set():
+                    raise TimeoutError('job timeout')
+            except (ValueError, OSError, subprocess.SubprocessError) as exc:
+                reason = 'timeout' if expired.is_set() or isinstance(exc, subprocess.TimeoutExpired) else 'error'
+                row = dict(seed=seed, policy=policy, rounds=None, stop=reason,
+                           win=False, verified=False, error=str(exc), play_s=0)
+            finally:
+                timer.cancel()
+                timer.join()
+                process.terminate()
+        write(folder / 'summary.json', row)
+        folder.rename(dest)
+    row = json.loads((dest / 'summary.json').read_text())
+    if row['verified'] and digest(dest / 'game.totrec') != row['sha256']:
+        raise ValueError('recording changed')
+    if 'walkthrough_sha256' in row and digest(dest / 'index.html') != row['walkthrough_sha256']:
+        raise ValueError('walkthrough changed')
+    return row
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('out', type=Path)
     parser.add_argument('--exe', type=Path, default=ROOT / 'target/release/totctl')
+    parser.add_argument('--engine-revision', help='commit used to build the supplied engine')
     parser.add_argument('--rules', type=Path)
+    parser.add_argument('--walkthrough', action='store_true', help='save an offline player-view walkthrough')
     parser.add_argument('--seeds', type=int, nargs='+', default=[3, 7, 11])
     parser.add_argument('--policies', nargs='+', choices=['hold', 'advance'], default=['hold', 'advance'])
+    parser.add_argument('--workers', type=int, default=1, choices=range(1, 33), metavar='1–32')
     for name, default in [('rounds', 100), ('width', 80), ('height', 50), ('civs', 5), ('level', 2), ('timeout', 600)]:
         parser.add_argument('--' + name, type=int, default=default)
     opts = parser.parse_args()
@@ -201,46 +293,20 @@ def main():
         if opts.rules.read_bytes() != content:
             parser.error('authored rules changed')
     opts.rules = opts.rules.resolve()
-    manifest = {k: v for k, v in vars(opts).items() if not isinstance(v, Path)}
+    manifest = {k: v for k, v in vars(opts).items() if not isinstance(v, Path) and k != 'workers'}
     manifest.update(binary=digest(opts.exe), rules=digest(opts.rules), runner=digest(Path(__file__)),
                     seat=1, opponents='builtin-1')
+    if opts.walkthrough:
+        manifest['walkthrough_template'] = digest(WALKTHROUGH)
     meta = out / 'manifest.json'
     if meta.exists() and json.loads(meta.read_text()) != manifest:
         parser.error('configuration changed, use a fresh directory')
     write(meta, manifest)
     rows = []
-    for seed in opts.seeds:
-        for policy in opts.policies:
-            dest = out / f'{seed}-{policy}'
-            if not dest.exists():
-                folder = Path(tempfile.mkdtemp(dir=out, prefix='.partial-'))
-                with subprocess.Popen([opts.exe, 'mcp', '--root', opts.rules.parent],
-                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as p:
-                    expired = threading.Event()
-                    def stop(process=p, flag=expired):
-                        flag.set()
-                        process.kill()
-                    timer = threading.Timer(opts.timeout, stop)
-                    timer.start()
-                    try:
-                        row = play(Client(p), opts, seed, policy, folder)
-                        if expired.is_set():
-                            raise TimeoutError('job timeout')
-                    except (ValueError, OSError, subprocess.SubprocessError) as exc:
-                        reason = 'timeout' if expired.is_set() or isinstance(exc, subprocess.TimeoutExpired) else 'error'
-                        row = dict(seed=seed, policy=policy, rounds=None, stop=reason,
-                                   win=False, verified=False, error=str(exc), play_s=0)
-                    finally:
-                        timer.cancel()
-                        timer.join()
-                        p.terminate()
-                write(folder / 'summary.json', row)
-                folder.rename(dest)
-            row = json.loads((dest / 'summary.json').read_text())
-            if row['verified'] and digest(dest / 'game.totrec') != row['sha256']:
-                raise ValueError('recording changed')
+    with ThreadPoolExecutor(max_workers=opts.workers) as pool:
+        for row in pool.map(lambda job: run_job(opts, manifest, out, job), product(opts.seeds, opts.policies)):
             rows.append(row)
-            print(seed, policy, row['rounds'], row['stop'], round(row['play_s'], 3), flush=True)
+            print(row['seed'], row['policy'], row['rounds'], row['stop'], round(row['play_s'], 3), flush=True)
     write(out / 'results.json', dict(attempts=rows, stops=Counter(r['stop'] for r in rows)))
     return int(any(r['error'] for r in rows))
 

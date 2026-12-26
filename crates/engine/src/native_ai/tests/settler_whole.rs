@@ -215,8 +215,8 @@ fn settler_whole_generated_landmass_keeps_a_settler_on_open_land() {
 fn settler_whole_waits_for_a_better_site_four_times() {
     // On a tile worth 8 three tiles from its city, with no better one around, the original waits.
     let rules = rules();
-    let (world, slot, witness) = witness_world("1/116:21", &rules);
-    assert!(witness.contains(";wait:0:0>1 | 5,3,2,4,"));
+    let (world, slot, witness) = witness_world("3/79:6", &rules);
+    assert!(witness.contains(";wait:0:0>1 | 5,3,2,3,"));
     let u = &world.units[slot];
     let (civ, id) = (u.owner, u.id);
     let bytes = Bytes::for_visit(&rules, &world, slot);
@@ -248,7 +248,7 @@ fn settler_whole_waits_for_a_better_site_four_times() {
 #[test]
 fn settler_whole_site_hop_and_goto() {
     let rules = rules();
-    for (key, order, to) in [("2/66:10", 0x1c, (6, 4)), ("5/45:5", 0x0c, (16, 20))] {
+    for (key, order, to) in [("6/50:10", 0x1c, (29, 11)), ("5/61:12", 0x0c, (2, 18))] {
         let (mut world, slot, witness) = witness_world(key, &rules);
         let native: Vec<_> = witness.split_whitespace().collect();
         assert_eq!(native[1], "0", "{key}");
@@ -279,7 +279,7 @@ fn settler_whole_site_hop_and_goto() {
 #[test]
 fn settler_whole_selects_and_works_a_new_job() {
     let rules = rules();
-    for key in ["1/73:7", "1/76:7", "1/78:7"] {
+    for key in ["1/72:8", "1/84:7", "1/86:7"] {
         let (world, slot, witness) = witness_world(key, &rules);
         let fields: Vec<_> = witness.split_whitespace().collect();
         let record: Vec<_> = fields[2].split(',').map(number).collect();
@@ -431,5 +431,5 @@ fn settler_whole_join_replay() {
         assert_eq!(calls, native_calls, "{key}");
         replayed += 1;
     }
-    assert_eq!(replayed, 957);
+    assert_eq!(replayed, 963);
 }

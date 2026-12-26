@@ -783,3 +783,83 @@ fn builtin_paratrooper_drops_once_on_a_visible_empty_city_in_range() {
     let mut ai = engine::ai::BuiltInAi::new(&rules, 7, 1).unwrap();
     assert_ne!(ai.act(&away), drop);
 }
+
+/// The authored rules with advances up to 70, so that slot 60 is Philosophy.
+fn rules_with_philosophy() -> tot_kit::Rules {
+    let mut rules = rules();
+    let rows = &mut rules.sections.get_mut("CIVILIZE").unwrap().rows;
+    for id in rows.len()..70 {
+        rows.push(vec![
+            format!("Advance {id}"),
+            "1".into(),
+            "0".into(),
+            "nil".into(),
+            "nil".into(),
+            "0".into(),
+            "1".into(),
+        ]);
+    }
+    rules
+}
+
+/// The rules of rows 16 and 17 in whole rounds of every policy: the first civ with Philosophy learns
+/// another advance besides, and a finished Palace is the only one of its civ.
+#[test]
+fn computers_get_philosophys_advance_and_keep_one_palace() {
+    const PHILOSOPHY: usize = 60;
+    for policy in ["builtin-1", "ai-v1", "original-units-1"] {
+        let policy = AiPolicy::parse(policy).unwrap();
+        for first in [true, false] {
+            let mut c =
+                Campaign::with_policy(Default::default(), rules_with_philosophy(), policy).unwrap();
+            c.advance(100).unwrap();
+            let w = &mut c.game.world;
+            for known in &mut w.techs {
+                known[PHILOSOPHY / 8] &= !(1 << (PHILOSOPHY % 8));
+            }
+            if !first {
+                w.techs[7][PHILOSOPHY / 8] |= 1 << (PHILOSOPHY % 8);
+            }
+            let own = |w: &engine::WorldState, civ: u16| -> Vec<usize> {
+                (0..w.cities.len())
+                    .filter(|&k| w.cities[k].city_id != 0 && w.cities[k].owner & 15 == civ)
+                    .collect()
+            };
+            let civ = (1..=5).max_by_key(|&civ| own(w, civ).len()).unwrap();
+            let me = usize::from(civ);
+            let cities = own(w, civ);
+            assert!(cities.len() > 1, "{policy:?}");
+            w.research[me].target = PHILOSOPHY as i16;
+            w.research[me].progress = 30000;
+            (w.governments[me], w.science_rates[me], w.tax_rates[me]) = (1, 6, 4);
+            let acquired = w.research[me].acquired;
+            let old = cities
+                .iter()
+                .copied()
+                .find(|&k| w.cities[k].has_building(1));
+            let old = old.expect("a capital");
+            let new = cities.iter().copied().find(|&k| k != old).unwrap();
+            w.cities[new].building = -1;
+            w.cities[new].shield_box = 5000;
+            w.cities[new].flags &= !1;
+            // The round without the civ's own orders, which could turn to something else.
+            let player = c.game.players[me].take();
+            c.game.play_turn();
+            c.game.players[me] = player;
+            let w = &c.game.world;
+            let palaces: Vec<_> = own(w, civ)
+                .into_iter()
+                .filter(|&k| w.cities[k].has_building(1))
+                .collect();
+            assert_eq!(palaces, [new], "{policy:?}");
+            assert_eq!(w.capital_distance(new), 0);
+            assert!(w.capital_distance(old) > 0, "{policy:?}");
+            c.advance(2).unwrap();
+            let w = &c.game.world;
+            assert!(w.techs[me][PHILOSOPHY / 8] >> (PHILOSOPHY % 8) & 1 != 0);
+            let learnt = w.research[me].acquired - acquired;
+            assert_eq!(learnt, 1 + u8::from(first), "{policy:?} {first}");
+            assert_eq!(w.free_research[me], 0);
+        }
+    }
+}

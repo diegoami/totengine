@@ -161,7 +161,7 @@ impl WorldState {
 
     /// `0x435dd0` with a civ filter: the nearest city on the surface map owned by one of `civs`;
     /// a tie goes to the higher slot.
-    fn nearest_city_of(&self, at: (u16, u16), civs: &[u8]) -> Option<usize> {
+    pub(crate) fn nearest_city_of(&self, at: (u16, u16), civs: &[u8]) -> Option<usize> {
         self.cities
             .iter()
             .enumerate()

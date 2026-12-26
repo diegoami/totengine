@@ -1,8 +1,8 @@
 //! Fresh generated surface games (#91). No reference save is used.
 //!
-//! Initialization policy v1 is deliberately explicit: all players AI, one
-//! unhomed land settler each, Despotism, zero treasury/advances, 60/40 science/
-//! tax, no improvements/cities. Names are engine labels unless tribes are
+//! Initialization policy v1 is deliberately explicit: one unhomed land settler
+//! each, Despotism, zero treasury, 60/40 science/tax, no improvements/cities; then the
+//! original's advances and second settlers for the worse starts ([`crate::start_balance`]). Names are engine labels unless tribes are
 //! chosen ([`crate::tribes`]). Land/sea components
 //! are engine-defined regions, not a port of original landmass assignment.
 //! Start placement uses the decoded original sampler over the original's own
@@ -113,7 +113,18 @@ impl NewGameConfig {
     }
 }
 
+/// A game among computer players.
 pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, String> {
+    generate_for(config, rules, None)
+}
+
+/// A game in which `human` is a person's civilization. The map, the starts and the leaders do not
+/// depend on it; what the civs start with does ([`crate::start_balance`]).
+pub(crate) fn generate_for(
+    config: NewGameConfig,
+    rules: &Rules,
+    human: Option<u8>,
+) -> Result<WorldState, String> {
     if !(2..=7).contains(&config.civilizations) || config.difficulty > 5 {
         return Err(SETUP_RANGE.into());
     }
@@ -262,7 +273,7 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
         rivals: config.civilizations - 1,
         seed_word: u16::from(config.options.barbarians),
         game_flags: 0x10,
-        human_mask: 0,
+        human_mask: human.map_or(0, |civ| 1 << civ),
         power_order: std::array::from_fn(|i| i as u8),
         game_mode: 0,
         ai_state: SavedAiState {
@@ -277,7 +288,12 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
         science_rates: [6; 8],
         tax_rates: [4; 8],
         diplomacy: [[0; 8]; 8],
-        research: [ResearchState::default(); 8],
+        // The placement of a civ counts one advance, though it knows none (`0x5f68b8 = 1`, slice C of
+        // `0x488499`).
+        research: std::array::from_fn(|civ| ResearchState {
+            acquired: u8::from(slots.iter().any(|&s| usize::from(s) == civ)),
+            ..ResearchState::default()
+        }),
         free_research: [0; 8],
         research_settings: ResearchSettings {
             advance_count: rules
@@ -320,6 +336,11 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
         long_moves: Default::default(),
     };
     tribes::apply(&mut world, rules, &config, &slots)?;
+    // After the last placement, from the same generator, as in the original (`0x48c663`).
+    world.balance_starts(rules, &mut placement_rng);
+    if let Some(civ) = human.filter(|_| config.difficulty == 0) {
+        world.treasury[usize::from(civ)] = 50; // `0x48c72f`
+    }
     world.refresh_city_statistics();
     world.refresh_power();
     world.refresh_landmass_flags(rules);

@@ -21,7 +21,13 @@ fn fresh_world_has_only_valid_starting_units_and_no_saved_caches() {
         let config = configured(seed);
         let w = engine::newgame::generate(config, &rules).unwrap();
         assert!(w.cities.is_empty());
-        assert_eq!(w.units.len(), 5);
+        // One each, then the second units of the worst starts (`engine::start_balance`), in place.
+        let first: Vec<_> = w.units[..5].iter().map(|u| u.owner).collect();
+        assert_eq!(first, [1, 2, 3, 4, 5]);
+        for second in &w.units[5..] {
+            let first = &w.units[usize::from(second.owner) - 1];
+            assert_eq!((first.x, first.y), (second.x, second.y));
+        }
         assert_eq!(w.living_civs(), vec![1, 2, 3, 4, 5]);
         assert_eq!(
             w.checksum(),

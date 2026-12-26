@@ -96,6 +96,7 @@ pub mod scenario;
 pub mod site;
 pub mod stack_integrity;
 pub mod stack_walk;
+pub mod start_balance;
 pub mod statistics;
 pub mod steal;
 pub mod step_finder;

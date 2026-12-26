@@ -4695,12 +4695,12 @@ contract; original new-game initialization parity is not claimed.
 [generated-campaign-v1.json](generated-campaign-v1.json) records Rules hashes,
 setup and validation context. [The full authored-rules checkpoint golden](generated-campaign-v1.ctc)
 contains every order and round fingerprint for 100 rounds of AI v1, with the
-final fingerprint `c240edd2ef9c3176`; at round 100 it has 25 cities, 35 population, 24 units and 35 acquired advances. It was made again when new
-worlds took the original's site values and leaders (row 3 of the goal list, 2026-12-26; before: `c58c699ec25f924a`). [The authored trajectory](generated-authored-campaign.tsv)
+final fingerprint `2e0fa3e866680306`; at round 100 it has 25 cities, 35 population, 24 units and 35 acquired advances. It was made again when new
+worlds took the original's site values and leaders and civs the original's starts (rows 3 and 22 of the goal list, 2026-12-26; before: `c58c699ec25f924a`). [The authored trajectory](generated-authored-campaign.tsv)
 and [Original Rules trajectory](generated-standard-campaign.tsv) contain
 numeric-only round data. With the user's Original Rules, the same setup
-reaches 16 cities, 43 population, 60 units and 28 acquired advances, fingerprint
-`8379344d34720d6c` (was `05a0554914995ceb` before the same change). These trajectories compare two Rules inputs on our world;
+reaches 15 cities, 39 population, 53 units and 29 acquired advances, fingerprint
+`e870ec194de83abf` (was `05a0554914995ceb` before the same change). These trajectories compare two Rules inputs on our world;
 they are not comparisons against original-game AI.
 
 The authored test Rules are original project data with synthetic balance;
@@ -11383,6 +11383,9 @@ Track E10 uses the original's [aircraft](ai-air.json) and [missile](ai-missile.j
 Row 6 gives the policy the original's governments, rates and research. The [city pass probe](civ-pass.json) runs 6,000 contexts of `0x4cb01d`, `0x4709d1`, `0x5292d6`, `0x52588e` and `0x4a1ebf`: how a civ likes each government, the rates of a computer civ, its change of government
 without Anarchy, and the advance it takes up. `python3 tools/civ_pass_check.py --report ... --vectors ...` repeats it. The findings are in the [row 6 fragment](../tracks/fragments/row6.md).
 
+Row 21 lets the civs of the policy talk. The [talks probe](civ-talks.json) runs 9,000 contexts: whether a civ wants war (`0x525db4`), the exchange of advances (`0x5263ac`), a joint war (`0x52687e`), a talk (`0x526aca`), the ageing of treaties and the whole of `0x5292d6`. The [step probe](civ-talks-step.json) runs 1,500 steps of
+computer units onto others under every treaty (`0x54c69b`). `python3 tools/civ_talks_check.py --report ... --vectors ...` and `python3 tools/civ_talks_step_check.py --report ... --vectors ...` repeat them. The findings are in the [row 21 fragment](../tracks/fragments/row21.md).
+
 Track E8 composes the land caravan role-7 decision inside the original unit AI from `0x50ee31` through its return. [`ai-caravan-whole.json`](ai-caravan-whole.json) records seven directed surface inputs that reach all five land exits. The Rust replay compares the role boundary. The original Go To mission and later generic-tail effects are native observations.
 
 Track E8 composes the land diplomat role-6 decision inside the original unit AI. [The probe report](ai-diplomat-whole.json) records 12 directed surface inputs, live advisor results and five land exits. The Rust kernel replays the role boundary. The mission byte and full-function return are native observations.
@@ -11391,3 +11394,12 @@ Track E8 composes the land diplomat role-6 decision inside the original unit AI.
 
 [`site-fertility.json`](site-fertility.json), [`site-fertility-vectors.txt`](site-fertility-vectors.txt) and [`site-claims-vectors.txt`](site-claims-vectors.txt): the pass `0x40328f` over 60 whole maps and 4,500 contexts of the writes of a founding (`0x4326d7`), a worked tile (`0x4c2b1f`) and a capture (`0x53dc97`), by `tools/site_fertility_check.py`; replayed by `engine::fertility`.
 [`ai-settler-live.json`](ai-settler-live.json): 1,501 whole Settler decisions of `original-units-1` games, native against the driver, all equal, by `tools/ai_settler_live_check.py`. [Row 3 fragment](../tracks/fragments/row3.md).
+
+## What a civ starts a game with
+
+[`start-balance.json`](start-balance.json) and [`start-balance-vectors.txt`](start-balance-vectors.txt): 1,200 contexts of the new game's `0x487ea9` and 200 of its end `0x48c668..0x48c7da`, by `tools/start_balance_check.py`; replayed by `engine::start_balance`. The starts are scored; a civ knows one advance for each point it is behind the best, and has a second unit when it is more than three behind.
+`Original/Ca_Auto2.SAV` agrees in all five civs. [Fragment](../tracks/fragments/row16.md).
+
+## One Palace, and the first Philosophy of a person
+
+[`palace-philosophy.json`](palace-philosophy.json) and [`palace-philosophy-vectors.txt`](palace-philosophy-vectors.txt): 1,000 contexts each of `0x4c8bae(civ, 1, city)`, of whole city passes `0x4709d1` that finish a Palace, and of `0x4a1ebf` for a person, by `tools/palace_philosophy_check.py`; replayed by `engine::native_ai::civ_pass::tests`. One pass differs by one gold in the road to the capital. [Fragment](../tracks/fragments/row16.md).

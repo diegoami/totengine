@@ -67,7 +67,9 @@ fn demo_research_names_preserve_rules_and_old_checkpoint_identity() {
     button(&mut c, "Start open demo");
     let before = c.checkpoint().unwrap();
     let names = c.current_choices();
-    assert_eq!(names.len(), 9, "native thinning drops 3, 6 and 9");
+    // This start knows 8, 9 and 11, and native thinning drops 1, 4, 7 and 10.
+    let ids: Vec<_> = names.iter().map(|(id, _)| *id).collect();
+    assert_eq!(ids, [0, 2, 3, 5, 6]);
     assert_eq!(names[0], (0, "Agriculture".into()));
     assert!(names.iter().all(|(_, name)| !name.starts_with("Advance ")));
     assert_eq!(
@@ -12039,4 +12041,86 @@ fn a_standing_long_go_to_asks_at_the_turns_start() {
     let (mut c, ..) = rail_loop_scene(&f, false);
     end_round(&mut c);
     assert!(!c.checkpoint().unwrap().contains("long-move"));
+}
+
+/// The first Philosophy: the Golden Age is told in the words of the player's `Game.txt`, or ours, then
+/// the free advance is chosen in the usual box, and then the next project (#863).
+#[test]
+fn the_golden_age_of_philosophy_is_told_and_its_advance_chosen() {
+    const PHILOSOPHY: usize = 60;
+    for (installed, first) in [(true, true), (false, true), (true, false)] {
+        let f = Fixture::new();
+        if installed {
+            let text = "@GOLDENAGE\n@width=320\n@title=Golden\nThinkers in the\n%STRING0 city of %STRING1!\n\n";
+            fs::write(f.rules_root().join("Original/Game.txt"), text).unwrap();
+        }
+        // The authored rules end at advance 11.
+        let path = f.rules_root().join("Rules.txt");
+        let last = "Advance 11, 12, 0, nil, nil, 0, 1 ; T11\n";
+        let more: String = (12..70)
+            .map(|id| format!("Advance {id}, 1, 0, nil, nil, 0, 1 ; T{id}\n"))
+            .collect();
+        let rules = fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
+        assert!(rules.contains(last));
+        fs::write(&path, rules.replace(last, &format!("{last}{more}"))).unwrap();
+        let mut c = f.client();
+        start(&mut c);
+        founding(&mut c);
+        let edit = |w: &mut engine::WorldState| {
+            for known in &mut w.techs {
+                known[PHILOSOPHY / 8] &= !(1 << (PHILOSOPHY % 8));
+            }
+            let human = w.human_mask.trailing_zeros() as usize;
+            if !first {
+                w.techs[7][PHILOSOPHY / 8] |= 1 << (PHILOSOPHY % 8);
+            }
+            w.research[human].target = PHILOSOPHY as i16;
+            w.research[human].progress = 30000;
+            // Trade, for a science in which the discovery is made.
+            w.map.road.fill(true);
+            w.map.improvements.iter_mut().for_each(|i| *i |= 0x10);
+            w.cities[0].size = 6;
+        };
+        let session = &mut c.loaded.as_mut().unwrap().session;
+        session.edit_world_for_tests(|w, _| edit(w));
+        c.refresh();
+        let known = |c: &Client| c.view().unwrap().observation.research.available.len();
+        key(&mut c, "Ctrl+n");
+        if matches!(c.modal, Some(Modal::Confirm { .. })) {
+            key(&mut c, "Enter");
+        }
+        ready(&mut c);
+        if !first {
+            assert!(log_lines(&c).contains(&"Discovered Advance 60"));
+            let research = matches!(c.modal, Some(Modal::Research));
+            assert!(
+                research,
+                "no Golden Age for a second civ, only the next project"
+            );
+            continue;
+        }
+        let Some(Modal::Notice { title, lines }) = &c.modal else {
+            panic!("the box opens: {} {:?}", c.status, c.notice_log)
+        };
+        assert_eq!(*title, news::GOLDEN_AGE_TITLE);
+        let shown = lines.join(" ");
+        let wanted = if installed {
+            "Thinkers in the Civilization 1 city of Athena!"
+        } else {
+            "Philosophers gather in the Civilization 1 city of Athena. You learn another advance at once."
+        };
+        assert_eq!(shown, wanted);
+        key(&mut c, "Enter");
+        assert!(matches!(c.modal, Some(Modal::Research)), "the free advance");
+        let before = known(&c);
+        assert_eq!(c.view().unwrap().observation.research.free_advances, 1);
+        research(&mut c);
+        let view = c.view().unwrap();
+        assert_eq!(view.observation.research.free_advances, 0);
+        assert!(known(&c) < before, "learnt at once");
+        assert!(matches!(c.modal, Some(Modal::Research)), "the next project");
+        research(&mut c);
+        assert!(c.view().unwrap().observation.research.target.is_some());
+        assert!(c.modal.is_none(), "told once");
+    }
 }

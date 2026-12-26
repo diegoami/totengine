@@ -1,0 +1,4 @@
+[
+  ["the choice stays free", "                    self.free_research[civ as usize] -= 1;\n", ""],
+  ["the choice is only a project", "                    self.grant_advance_with_rules(rules, civ, advance);\n", ""]
+]

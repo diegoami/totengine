@@ -2,11 +2,11 @@ totengine-campaign 1
 engine 0.30.0
 setup 1 2 80 50 47 7 7 5 2
 rounds 100
-fingerprint c240edd2ef9c3176
-log 21305 1bb155de3cf8049c
+fingerprint 2e0fa3e866680306
+log 21166 ed957105e328747b
 totengine-generated-orderlog 1
 setup 1 2 80 50 47 7 7 5 2
-rules 9535 1ccad4603a4ff062 initial be860d01bb190d3b
+rules 9535 1ccad4603a4ff062 initial dbd65ad1c5bc87c2
 T 1 C 1 research 11 = research-set
 T 1 C 1 found 0 = founded 0
 T 1 C 1 end = ended
@@ -22,37 +22,37 @@ T 1 C 4 end = ended
 T 1 C 5 research 11 = research-set
 T 1 C 5 found 4 = founded 4
 T 1 C 5 end = ended
-R 2 9f1757eae1ab49ad
+R 2 a840a8ace17a4040
 T 2 C 1 end = ended
 T 2 C 2 end = ended
 T 2 C 3 end = ended
 T 2 C 4 end = ended
 T 2 C 5 end = ended
-R 3 eaa5454cbf44ccaa
+R 3 1aeceb43e98f0f6f
 T 3 C 1 end = ended
 T 3 C 2 end = ended
 T 3 C 3 end = ended
 T 3 C 4 end = ended
 T 3 C 5 end = ended
-R 4 30076e0bb874bb36
+R 4 afa583cdf8ba9407
 T 4 C 1 end = ended
 T 4 C 2 end = ended
 T 4 C 3 end = ended
 T 4 C 4 end = ended
 T 4 C 5 end = ended
-R 5 999cd19da5df2af3
+R 5 e0272beaa26c2596
 T 5 C 1 end = ended
 T 5 C 2 end = ended
 T 5 C 3 end = ended
 T 5 C 4 end = ended
 T 5 C 5 end = ended
-R 6 39402b29cb53336d
+R 6 db6801b15db9b4f4
 T 6 C 1 end = ended
 T 6 C 2 end = ended
 T 6 C 3 end = ended
 T 6 C 4 end = ended
 T 6 C 5 end = ended
-R 7 3bd3e9009e8e03ca
+R 7 c87838707ddc0c51
 T 7 C 1 research 10 = research-set
 T 7 C 1 end = ended
 T 7 C 2 research 10 = research-set
@@ -63,160 +63,155 @@ T 7 C 4 research 10 = research-set
 T 7 C 4 end = ended
 T 7 C 5 research 10 = research-set
 T 7 C 5 end = ended
-R 8 b9264839c0988218
+R 8 6eb2474bdc54ca6f
 T 8 C 1 end = ended
 T 8 C 2 end = ended
 T 8 C 3 end = ended
 T 8 C 4 end = ended
 T 8 C 5 end = ended
-R 9 944013ca6a572ea3
+R 9 de3e8aa9f228c01c
 T 9 C 1 end = ended
 T 9 C 2 end = ended
 T 9 C 3 end = ended
 T 9 C 4 end = ended
 T 9 C 5 end = ended
-R 10 dd28b5860499e928
+R 10 97b4c7d0c7414b03
 T 10 C 1 end = ended
 T 10 C 2 end = ended
 T 10 C 3 end = ended
 T 10 C 4 end = ended
 T 10 C 5 end = ended
-R 11 0f7849294492dbd2
+R 11 363b0fd07be22007
 T 11 C 1 end = ended
 T 11 C 2 end = ended
 T 11 C 3 end = ended
 T 11 C 4 end = ended
 T 11 C 5 end = ended
-R 12 e6fbfe1dac7b7ab8
+R 12 88e51dc75ffb2475
 T 12 C 1 end = ended
 T 12 C 2 end = ended
 T 12 C 3 end = ended
 T 12 C 4 end = ended
 T 12 C 5 end = ended
-R 13 33525e4d9fa2c10c
-T 13 C 1 research 9 = research-set
+R 13 31a9f3a9a0dc7b34
 T 13 C 1 prod 0 -9 = prod-set
 T 13 C 1 end = ended
-T 13 C 2 research 9 = research-set
 T 13 C 2 prod 1 -9 = prod-set
 T 13 C 2 end = ended
-T 13 C 3 research 9 = research-set
 T 13 C 3 prod 2 -9 = prod-set
 T 13 C 3 end = ended
-T 13 C 4 research 9 = research-set
 T 13 C 4 prod 3 -9 = prod-set
 T 13 C 4 end = ended
-T 13 C 5 research 9 = research-set
 T 13 C 5 prod 4 -9 = prod-set
 T 13 C 5 end = ended
-R 14 3040398c6a34173a
+R 14 8ac16638f9d1457d
 T 14 C 1 end = ended
 T 14 C 2 end = ended
 T 14 C 3 end = ended
 T 14 C 4 end = ended
 T 14 C 5 end = ended
-R 15 bab2ad76a321ae33
+R 15 c750a02920b6c9cc
 T 15 C 1 end = ended
 T 15 C 2 end = ended
 T 15 C 3 end = ended
 T 15 C 4 end = ended
 T 15 C 5 end = ended
-R 16 c52a079867e0123b
+R 16 d76d5a75f1c44fcc
 T 16 C 1 end = ended
 T 16 C 2 end = ended
 T 16 C 3 end = ended
 T 16 C 4 end = ended
 T 16 C 5 end = ended
-R 17 b266838caa72cdde
+R 17 97b1f91729bb0bc9
 T 17 C 1 end = ended
 T 17 C 2 end = ended
 T 17 C 3 end = ended
 T 17 C 4 end = ended
 T 17 C 5 end = ended
-R 18 d9c3f8c1ec9f50ca
+R 18 b88910cd5d5a39b5
 T 18 C 1 end = ended
 T 18 C 2 end = ended
 T 18 C 3 end = ended
 T 18 C 4 end = ended
 T 18 C 5 end = ended
-R 19 224589f21f0cd347
+R 19 11f31bc6e295a495
+T 19 C 1 research 9 = research-set
 T 19 C 1 end = ended
+T 19 C 2 research 9 = research-set
 T 19 C 2 end = ended
+T 19 C 3 research 9 = research-set
 T 19 C 3 end = ended
+T 19 C 4 research 9 = research-set
 T 19 C 4 end = ended
+T 19 C 5 research 9 = research-set
 T 19 C 5 end = ended
-R 20 4d515612f090c21a
+R 20 da98803d353b4f6f
 T 20 C 1 end = ended
 T 20 C 2 end = ended
 T 20 C 3 end = ended
 T 20 C 4 end = ended
 T 20 C 5 end = ended
-R 21 3739a8a6b32888e2
+R 21 c54e1b6359297d6f
 T 21 C 1 end = ended
 T 21 C 2 end = ended
 T 21 C 3 end = ended
 T 21 C 4 end = ended
 T 21 C 5 end = ended
-R 22 db8e2cd61b841841
+R 22 d5d095995c858f60
 T 22 C 1 end = ended
 T 22 C 2 end = ended
 T 22 C 3 end = ended
 T 22 C 4 end = ended
 T 22 C 5 end = ended
-R 23 2480ca4e0cfe74bc
+R 23 692c3667ec2badb1
 T 23 C 1 end = ended
 T 23 C 2 end = ended
 T 23 C 3 end = ended
 T 23 C 4 end = ended
 T 23 C 5 end = ended
-R 24 f2758e7d3106658c
+R 24 56f640426adc7649
 T 24 C 1 end = ended
 T 24 C 2 end = ended
 T 24 C 3 end = ended
 T 24 C 4 end = ended
 T 24 C 5 end = ended
-R 25 3ca7ac9a80f28b3d
-T 25 C 1 research 8 = research-set
+R 25 f1ebe1d04f3071d8
 T 25 C 1 end = ended
-T 25 C 2 research 8 = research-set
 T 25 C 2 end = ended
-T 25 C 3 research 8 = research-set
 T 25 C 3 end = ended
-T 25 C 4 research 8 = research-set
 T 25 C 4 end = ended
-T 25 C 5 research 8 = research-set
 T 25 C 5 end = ended
-R 26 7e76ae7e0db6dadd
+R 26 675f6688a71e631c
 T 26 C 1 end = ended
 T 26 C 2 end = ended
 T 26 C 3 end = ended
 T 26 C 4 end = ended
 T 26 C 5 end = ended
-R 27 9e80e9800b0de188
+R 27 ec636e3174dcf021
 T 27 C 1 end = ended
 T 27 C 2 end = ended
 T 27 C 3 end = ended
 T 27 C 4 end = ended
 T 27 C 5 end = ended
-R 28 3af0570c1313444b
+R 28 8c5a5e5d660ed676
 T 28 C 1 end = ended
 T 28 C 2 end = ended
 T 28 C 3 end = ended
 T 28 C 4 end = ended
 T 28 C 5 end = ended
-R 29 d879dc2e351af772
+R 29 58946a6d6abb1f43
 T 29 C 1 end = ended
 T 29 C 2 end = ended
 T 29 C 3 end = ended
 T 29 C 4 end = ended
 T 29 C 5 end = ended
-R 30 15d9b53e896c9674
+R 30 f78cf41fb3e0061b
 T 30 C 1 end = ended
 T 30 C 2 end = ended
 T 30 C 3 end = ended
 T 30 C 4 end = ended
 T 30 C 5 end = ended
-R 31 3c4c57244dd62e2f
+R 31 026843171f7121aa
 T 31 C 1 prod 0 -23 = prod-set
 T 31 C 1 end = ended
 T 31 C 2 prod 1 -23 = prod-set
@@ -227,114 +222,114 @@ T 31 C 4 prod 3 -23 = prod-set
 T 31 C 4 end = ended
 T 31 C 5 prod 4 -23 = prod-set
 T 31 C 5 end = ended
-R 32 f510fa667066c585
+R 32 619672d5c2244fdc
 T 32 C 1 end = ended
 T 32 C 2 end = ended
 T 32 C 3 end = ended
 T 32 C 4 end = ended
 T 32 C 5 end = ended
-R 33 e7d0132fcc727174
+R 33 2aa7f63fb026f689
 T 33 C 1 end = ended
 T 33 C 2 end = ended
 T 33 C 3 end = ended
 T 33 C 4 end = ended
 T 33 C 5 end = ended
-R 34 4e82dc687ddd9ee6
+R 34 558baa23cf822933
 T 34 C 1 end = ended
 T 34 C 2 end = ended
 T 34 C 3 end = ended
 T 34 C 4 end = ended
 T 34 C 5 end = ended
-R 35 fae379f00a807cd8
+R 35 607b6e6a6d1bbeb1
 T 35 C 1 end = ended
 T 35 C 2 end = ended
 T 35 C 3 end = ended
 T 35 C 4 end = ended
 T 35 C 5 end = ended
-R 36 3e671f84854e78ff
+R 36 82e83563fbef7264
 T 36 C 1 end = ended
 T 36 C 2 end = ended
 T 36 C 3 end = ended
 T 36 C 4 end = ended
 T 36 C 5 end = ended
-R 37 dd1f084d9c610f70
+R 37 4b7b11de625f450f
 T 37 C 1 end = ended
 T 37 C 2 end = ended
 T 37 C 3 end = ended
 T 37 C 4 end = ended
 T 37 C 5 end = ended
-R 38 49315f8610f88fc4
+R 38 514d92e5a827a999
 T 38 C 1 end = ended
 T 38 C 2 end = ended
 T 38 C 3 end = ended
 T 38 C 4 end = ended
 T 38 C 5 end = ended
-R 39 3e085e4f438fc7a1
+R 39 187a379fa4c3d82c
 T 39 C 1 end = ended
 T 39 C 2 end = ended
 T 39 C 3 end = ended
 T 39 C 4 end = ended
 T 39 C 5 end = ended
-R 40 55ee8872609f8310
+R 40 67a818ad3ecbeec1
+T 40 C 1 research 8 = research-set
 T 40 C 1 end = ended
+T 40 C 2 research 8 = research-set
 T 40 C 2 end = ended
+T 40 C 3 research 8 = research-set
 T 40 C 3 end = ended
+T 40 C 4 research 8 = research-set
 T 40 C 4 end = ended
+T 40 C 5 research 8 = research-set
 T 40 C 5 end = ended
-R 41 b21927fba19d2f01
+R 41 544498c0474272ee
 T 41 C 1 end = ended
 T 41 C 2 end = ended
 T 41 C 3 end = ended
 T 41 C 4 end = ended
 T 41 C 5 end = ended
-R 42 1ead3bd930cc6a7f
+R 42 a9329bd1f882039e
 T 42 C 1 end = ended
 T 42 C 2 end = ended
 T 42 C 3 end = ended
 T 42 C 4 end = ended
 T 42 C 5 end = ended
-R 43 29d2db6f4f1d6002
+R 43 243360c3665c4a93
 T 43 C 1 end = ended
 T 43 C 2 end = ended
 T 43 C 3 end = ended
 T 43 C 4 end = ended
 T 43 C 5 end = ended
-R 44 1197869ecfd56f54
+R 44 95868e35fee036ed
 T 44 C 1 end = ended
 T 44 C 2 end = ended
 T 44 C 3 end = ended
 T 44 C 4 end = ended
 T 44 C 5 end = ended
-R 45 7f4f262f05736b4b
+R 45 0255738950ad9cae
 T 45 C 1 end = ended
 T 45 C 2 end = ended
 T 45 C 3 end = ended
 T 45 C 4 end = ended
 T 45 C 5 end = ended
-R 46 73a28cfd22c31268
-T 46 C 1 research 7 = research-set
+R 46 61a74628900b3bdd
 T 46 C 1 end = ended
-T 46 C 2 research 7 = research-set
 T 46 C 2 end = ended
-T 46 C 3 research 7 = research-set
 T 46 C 3 end = ended
-T 46 C 4 research 7 = research-set
 T 46 C 4 end = ended
-T 46 C 5 research 7 = research-set
 T 46 C 5 end = ended
-R 47 c74c575308592c91
+R 47 1280e115b9551909
 T 47 C 1 end = ended
 T 47 C 2 end = ended
 T 47 C 3 end = ended
 T 47 C 4 end = ended
 T 47 C 5 end = ended
-R 48 7fc1c5ff8eebcf4d
+R 48 52db9caffce11b25
 T 48 C 1 end = ended
 T 48 C 2 end = ended
 T 48 C 3 end = ended
 T 48 C 4 end = ended
 T 48 C 5 end = ended
-R 49 c6ef83b141a254ef
+R 49 377f5ed4423fd253
 T 49 C 1 prod 0 -3 = prod-set
 T 49 C 1 end = ended
 T 49 C 2 prod 1 -3 = prod-set
@@ -345,68 +340,68 @@ T 49 C 4 prod 3 -3 = prod-set
 T 49 C 4 end = ended
 T 49 C 5 prod 4 -3 = prod-set
 T 49 C 5 end = ended
-R 50 5ddb60e06bf45a3e
+R 50 38e6e0899389ceaa
 T 50 C 1 end = ended
 T 50 C 2 end = ended
 T 50 C 3 end = ended
 T 50 C 4 end = ended
 T 50 C 5 end = ended
-R 51 a06fcbd1b84421ee
+R 51 15e141248bdece4e
 T 51 C 1 end = ended
 T 51 C 2 end = ended
 T 51 C 3 end = ended
 T 51 C 4 end = ended
 T 51 C 5 end = ended
-R 52 298815fbe84e047c
+R 52 798ee02fae61149c
 T 52 C 1 end = ended
 T 52 C 2 end = ended
 T 52 C 3 end = ended
 T 52 C 4 end = ended
 T 52 C 5 end = ended
-R 53 c84348cf8005bef2
+R 53 0d5560832d8d2f0e
 T 53 C 1 end = ended
 T 53 C 2 end = ended
 T 53 C 3 end = ended
 T 53 C 4 end = ended
 T 53 C 5 end = ended
-R 54 b71f48793712f2bf
+R 54 62d893d667a1fd5f
 T 54 C 1 end = ended
 T 54 C 2 end = ended
 T 54 C 3 end = ended
 T 54 C 4 end = ended
 T 54 C 5 end = ended
-R 55 1300bb47a25b6bf0
+R 55 dbad789d0253110c
 T 55 C 1 end = ended
 T 55 C 2 end = ended
 T 55 C 3 end = ended
 T 55 C 4 end = ended
 T 55 C 5 end = ended
-R 56 741581920cd22487
+R 56 46ccbdaa0476f84b
 T 56 C 1 end = ended
 T 56 C 2 end = ended
 T 56 C 3 end = ended
 T 56 C 4 end = ended
 T 56 C 5 end = ended
-R 57 994dbd7513714054
+R 57 1d0089dd7d39ecbc
 T 57 C 1 end = ended
 T 57 C 2 end = ended
 T 57 C 3 end = ended
 T 57 C 4 end = ended
 T 57 C 5 end = ended
-R 58 1fb74ff5527ae3fd
+R 58 9258c1f8e7601261
 T 58 C 1 end = ended
 T 58 C 2 end = ended
 T 58 C 3 end = ended
 T 58 C 4 end = ended
 T 58 C 5 end = ended
-R 59 ca98d2af1dbc2515
+R 59 3b57a7d6d64195e9
 T 59 C 1 end = ended
 T 59 C 2 end = ended
 T 59 C 3 prod 2 0 = prod-set
 T 59 C 3 end = ended
 T 59 C 4 end = ended
 T 59 C 5 end = ended
-R 60 24c36dd0cb0959cf
+R 60 e031d86431aeabeb
 T 60 C 1 end = ended
 T 60 C 2 end = ended
 T 60 C 3 prod 2 -3 = prod-set
@@ -414,7 +409,7 @@ T 60 C 3 move 5 47 7 = moved
 T 60 C 3 end = ended
 T 60 C 4 end = ended
 T 60 C 5 end = ended
-R 61 5efc6765a0f6ff24
+R 61 a3ec1fdd1d691be4
 T 61 C 1 prod 0 -6 = prod-set
 T 61 C 1 end = ended
 T 61 C 2 prod 1 -6 = prod-set
@@ -425,7 +420,7 @@ T 61 C 4 prod 3 -6 = prod-set
 T 61 C 4 end = ended
 T 61 C 5 prod 4 -6 = prod-set
 T 61 C 5 end = ended
-R 62 959915e52ec52217
+R 62 8f013da8bbd67937
 T 62 C 1 prod 0 0 = prod-set
 T 62 C 1 end = ended
 T 62 C 2 end = ended
@@ -435,31 +430,35 @@ T 62 C 4 prod 3 0 = prod-set
 T 62 C 4 end = ended
 T 62 C 5 prod 4 0 = prod-set
 T 62 C 5 end = ended
-R 63 c1c55ef55c929737
+R 63 2cb2aef5daa77eeb
 T 63 C 1 end = ended
 T 63 C 2 end = ended
 T 63 C 3 end = ended
 T 63 C 4 end = ended
 T 63 C 5 end = ended
-R 64 4db59cf900c2b399
+R 64 057cfce63390811d
 T 64 C 1 end = ended
 T 64 C 2 end = ended
 T 64 C 3 end = ended
 T 64 C 4 end = ended
 T 64 C 5 end = ended
-R 65 60c05aad8af38c99
+R 65 9c92a218d4d09d88
 T 65 C 1 end = ended
 T 65 C 2 end = ended
+T 65 C 3 research 7 = research-set
 T 65 C 3 end = ended
 T 65 C 4 end = ended
 T 65 C 5 end = ended
-R 66 b85d3d4d7e8c699b
+R 66 54bd675ae5ecc00c
+T 66 C 1 research 7 = research-set
 T 66 C 1 end = ended
 T 66 C 2 end = ended
 T 66 C 3 end = ended
+T 66 C 4 research 7 = research-set
 T 66 C 4 end = ended
+T 66 C 5 research 7 = research-set
 T 66 C 5 end = ended
-R 67 b64e70ed58ff0daa
+R 67 2d1fda961c5a3152
 T 67 C 1 prod 0 -6 = prod-set
 T 67 C 1 move 5 19 15 = moved
 T 67 C 1 end = ended
@@ -471,19 +470,19 @@ T 67 C 4 end = ended
 T 67 C 5 prod 4 -6 = prod-set
 T 67 C 5 move 7 18 34 = moved
 T 67 C 5 end = ended
-R 68 29b217090d05784c
+R 68 f11f183265a8e524
 T 68 C 1 move 5 19 17 = moved
 T 68 C 1 end = ended
+T 68 C 2 research 7 = research-set
 T 68 C 2 prod 1 0 = prod-set
 T 68 C 2 end = ended
-T 68 C 3 research 6 = research-set
 T 68 C 3 prod 5 -9 = prod-set
 T 68 C 3 end = ended
 T 68 C 4 move 6 75 9 = moved
 T 68 C 4 end = ended
 T 68 C 5 move 7 20 34 = moved
 T 68 C 5 end = ended
-R 69 ff5d74eba5050cbe
+R 69 2348a63b4528fc1b
 T 69 C 1 found 5 = founded 6
 T 69 C 1 end = ended
 T 69 C 2 prod 1 -6 = prod-set
@@ -495,20 +494,17 @@ T 69 C 4 found 6 = founded 7
 T 69 C 4 end = ended
 T 69 C 5 move 7 21 33 = moved
 T 69 C 5 end = ended
-R 70 54c6d9c1bac32c0b
-T 70 C 1 research 6 = research-set
+R 70 785f142f73a5790a
 T 70 C 1 prod 0 0 = prod-set
 T 70 C 1 end = ended
 T 70 C 2 move 9 42 40 = moved
 T 70 C 2 end = ended
 T 70 C 3 end = ended
-T 70 C 4 research 6 = research-set
 T 70 C 4 prod 3 0 = prod-set
 T 70 C 4 end = ended
-T 70 C 5 research 6 = research-set
 T 70 C 5 found 7 = founded 8
 T 70 C 5 end = ended
-R 71 a360f1b6f9778aa2
+R 71 d9bed00235cb0dbb
 T 71 C 1 end = ended
 T 71 C 2 found 9 = founded 9
 T 71 C 2 end = ended
@@ -516,17 +512,16 @@ T 71 C 3 end = ended
 T 71 C 4 end = ended
 T 71 C 5 prod 4 0 = prod-set
 T 71 C 5 end = ended
-R 72 202f999dd3826b3e
+R 72 0adc3a8df7fc965d
 T 72 C 1 end = ended
 T 72 C 2 end = ended
 T 72 C 3 end = ended
 T 72 C 4 end = ended
 T 72 C 5 end = ended
-R 73 009cf7591a7465d1
+R 73 85ba4c1db1c8e825
 T 73 C 1 prod 0 -6 = prod-set
 T 73 C 1 move 5 19 11 = moved
 T 73 C 1 end = ended
-T 73 C 2 research 6 = research-set
 T 73 C 2 end = ended
 T 73 C 3 end = ended
 T 73 C 4 prod 3 -6 = prod-set
@@ -535,7 +530,7 @@ T 73 C 4 end = ended
 T 73 C 5 prod 4 -6 = prod-set
 T 73 C 5 move 7 15 33 = moved
 T 73 C 5 end = ended
-R 74 27075a41f984e0e5
+R 74 9d20a160f56ef0d1
 T 74 C 1 move 5 19 9 = moved
 T 74 C 1 end = ended
 T 74 C 2 end = ended
@@ -544,7 +539,7 @@ T 74 C 4 move 6 79 5 = moved
 T 74 C 4 end = ended
 T 74 C 5 move 7 14 32 = moved
 T 74 C 5 end = ended
-R 75 158c23a3f99c718c
+R 75 16b601b9130a27ec
 T 75 C 1 prod 6 -9 = prod-set
 T 75 C 1 move 5 19 7 = moved
 T 75 C 1 end = ended
@@ -556,7 +551,7 @@ T 75 C 4 found 6 = founded 10
 T 75 C 4 end = ended
 T 75 C 5 move 7 14 30 = moved
 T 75 C 5 end = ended
-R 76 b191b2ef70e3aaaa
+R 76 36308c75d4e137fa
 T 76 C 1 found 5 = founded 11
 T 76 C 1 end = ended
 T 76 C 2 end = ended
@@ -567,7 +562,7 @@ T 76 C 4 prod 3 0 = prod-set
 T 76 C 4 end = ended
 T 76 C 5 found 7 = founded 12
 T 76 C 5 end = ended
-R 77 29775e5ca51406b5
+R 77 cfc7cf41c18ba851
 T 77 C 1 prod 0 0 = prod-set
 T 77 C 1 end = ended
 T 77 C 2 end = ended
@@ -578,7 +573,7 @@ T 77 C 3 end = ended
 T 77 C 4 prod 7 -9 = prod-set
 T 77 C 4 end = ended
 T 77 C 5 end = ended
-R 78 1e34c8e425b0ecec
+R 78 e02f988460531ca6
 T 78 C 1 end = ended
 T 78 C 2 prod 1 0 = prod-set
 T 78 C 2 end = ended
@@ -588,7 +583,7 @@ T 78 C 3 end = ended
 T 78 C 4 end = ended
 T 78 C 5 prod 4 0 = prod-set
 T 78 C 5 end = ended
-R 79 beecfc7c940a702b
+R 79 1eb4a90e34e6d243
 T 79 C 1 end = ended
 T 79 C 2 prod 1 -6 = prod-set
 T 79 C 2 move 7 46 38 = moved
@@ -598,7 +593,7 @@ T 79 C 3 found 10 = founded 13
 T 79 C 3 end = ended
 T 79 C 4 end = ended
 T 79 C 5 end = ended
-R 80 aeee11bfded4d144
+R 80 e5cd8d6da3b5cea4
 T 80 C 1 prod 0 -6 = prod-set
 T 80 C 1 move 10 21 13 = moved
 T 80 C 1 end = ended
@@ -613,18 +608,21 @@ T 80 C 4 end = ended
 T 80 C 5 prod 4 -6 = prod-set
 T 80 C 5 move 12 18 34 = moved
 T 80 C 5 end = ended
-R 81 b19e386e39fc3f97
+R 81 abac7d3555d5a758
 T 81 C 1 move 10 23 13 = moved
 T 81 C 1 end = ended
 T 81 C 2 found 7 = founded 14
 T 81 C 2 end = ended
+T 81 C 3 research 6 = research-set
 T 81 C 3 move 5 36 14 = moved
 T 81 C 3 end = ended
+T 81 C 4 research 6 = research-set
 T 81 C 4 move 11 75 1 = moved
 T 81 C 4 end = ended
 T 81 C 5 move 12 18 36 = moved
 T 81 C 5 end = ended
-R 82 b453d90b5c233fe6
+R 82 b91244d0c8d8cba9
+T 82 C 1 research 6 = research-set
 T 82 C 1 found 10 = founded 15
 T 82 C 1 end = ended
 T 82 C 2 end = ended
@@ -634,25 +632,23 @@ T 82 C 3 move 7 45 5 = moved
 T 82 C 3 end = ended
 T 82 C 4 found 11 = founded 16
 T 82 C 4 end = ended
+T 82 C 5 research 6 = research-set
 T 82 C 5 prod 8 -9 = prod-set
 T 82 C 5 move 12 18 38 = moved
 T 82 C 5 end = ended
-R 83 78d2ceed267ac5e6
+R 83 c4db151e724bfebe
 T 83 C 1 end = ended
 T 83 C 2 prod 9 -9 = prod-set
 T 83 C 2 end = ended
-T 83 C 3 research 5 = research-set
 T 83 C 3 move 5 34 16 = moved
 T 83 C 3 move 7 45 3 = moved
 T 83 C 3 end = ended
-T 83 C 4 research 5 = research-set
 T 83 C 4 prod 3 0 = prod-set
 T 83 C 4 prod 10 -9 = prod-set
 T 83 C 4 end = ended
 T 83 C 5 found 12 = founded 17
 T 83 C 5 end = ended
-R 84 40ab4ad08d4ee4e4
-T 84 C 1 research 5 = research-set
+R 84 6be57c7b25037208
 T 84 C 1 prod 0 0 = prod-set
 T 84 C 1 prod 6 -23 = prod-set
 T 84 C 1 end = ended
@@ -661,9 +657,8 @@ T 84 C 3 move 5 34 18 = moved
 T 84 C 3 found 7 = founded 18
 T 84 C 3 end = ended
 T 84 C 4 end = ended
-T 84 C 5 research 5 = research-set
 T 84 C 5 end = ended
-R 85 1624dee264ecdcfe
+R 85 3d5f9cdaac7b4210
 T 85 C 1 end = ended
 T 85 C 2 end = ended
 T 85 C 3 prod 2 0 = prod-set
@@ -671,8 +666,9 @@ T 85 C 3 move 5 34 20 = moved
 T 85 C 3 end = ended
 T 85 C 4 end = ended
 T 85 C 5 end = ended
-R 86 5164aad715dfb866
+R 86 7929ce9100652a45
 T 86 C 1 end = ended
+T 86 C 2 research 6 = research-set
 T 86 C 2 end = ended
 T 86 C 3 prod 5 -3 = prod-set
 T 86 C 3 move 5 34 22 = moved
@@ -682,7 +678,7 @@ T 86 C 4 move 7 77 5 = moved
 T 86 C 4 end = ended
 T 86 C 5 prod 4 0 = prod-set
 T 86 C 5 end = ended
-R 87 2918b2dc64c357a4
+R 87 7871b9a3b1a2f6bd
 T 87 C 1 prod 0 -6 = prod-set
 T 87 C 1 move 12 20 12 = moved
 T 87 C 1 end = ended
@@ -693,11 +689,10 @@ T 87 C 3 end = ended
 T 87 C 4 move 7 77 7 = moved
 T 87 C 4 end = ended
 T 87 C 5 end = ended
-R 88 e6b8bda6619cfae0
+R 88 52b7291def474615
 T 88 C 1 prod 11 -9 = prod-set
 T 88 C 1 move 12 20 10 = moved
 T 88 C 1 end = ended
-T 88 C 2 research 5 = research-set
 T 88 C 2 prod 1 0 = prod-set
 T 88 C 2 end = ended
 T 88 C 3 prod 2 -6 = prod-set
@@ -710,7 +705,7 @@ T 88 C 5 prod 4 -6 = prod-set
 T 88 C 5 prod 12 -9 = prod-set
 T 88 C 5 move 18 18 34 = moved
 T 88 C 5 end = ended
-R 89 43743bccfa9ed8c0
+R 89 fa77462813fcecc8
 T 89 C 1 move 12 22 10 = moved
 T 89 C 1 move 21 23 9 = moved
 T 89 C 1 end = ended
@@ -726,7 +721,7 @@ T 89 C 4 end = ended
 T 89 C 5 prod 17 -9 = prod-set
 T 89 C 5 move 18 18 32 = moved
 T 89 C 5 end = ended
-R 90 6d2521717dfa121d
+R 90 7f3ecde39d084b8f
 T 90 C 1 prod 15 -9 = prod-set
 T 90 C 1 move 12 23 9 = moved
 T 90 C 1 move 21 25 9 = moved
@@ -739,7 +734,7 @@ T 90 C 4 move 7 78 8 = moved
 T 90 C 4 end = ended
 T 90 C 5 move 18 18 30 = moved
 T 90 C 5 end = ended
-R 91 9253456af7d24200
+R 91 88c82d0596f09274
 T 91 C 1 found 12 = founded 19
 T 91 C 1 move 21 27 9 = moved
 T 91 C 1 end = ended
@@ -751,7 +746,7 @@ T 91 C 4 move 7 77 7 = moved
 T 91 C 4 end = ended
 T 91 C 5 found 18 = founded 20
 T 91 C 5 end = ended
-R 92 8f54a5d9c63eef84
+R 92 2c7208c47355796a
 T 92 C 1 prod 0 0 = prod-set
 T 92 C 1 move 21 29 9 = moved
 T 92 C 1 end = ended
@@ -763,7 +758,7 @@ T 92 C 3 end = ended
 T 92 C 4 move 7 78 8 = moved
 T 92 C 4 end = ended
 T 92 C 5 end = ended
-R 93 08aed85241f5cbc4
+R 93 8cb93173552c92f5
 T 93 C 1 prod 6 -3 = prod-set
 T 93 C 1 move 21 29 7 = moved
 T 93 C 1 end = ended
@@ -771,10 +766,12 @@ T 93 C 2 end = ended
 T 93 C 3 move 5 38 20 = moved
 T 93 C 3 move 16 42 6 = moved
 T 93 C 3 end = ended
+T 93 C 4 research 5 = research-set
 T 93 C 4 move 7 77 7 = moved
 T 93 C 4 end = ended
 T 93 C 5 end = ended
-R 94 716ec5a93cfb9723
+R 94 d1cc8e8a38f60830
+T 94 C 1 research 5 = research-set
 T 94 C 1 prod 0 -6 = prod-set
 T 94 C 1 move 18 21 13 = moved
 T 94 C 1 move 21 29 5 = moved
@@ -782,6 +779,7 @@ T 94 C 1 end = ended
 T 94 C 2 prod 1 -5 = prod-set
 T 94 C 2 move 23 45 39 = moved
 T 94 C 2 end = ended
+T 94 C 3 research 5 = research-set
 T 94 C 3 prod 2 -6 = prod-set
 T 94 C 3 prod 5 -6 = prod-set
 T 94 C 3 move 5 40 20 = moved
@@ -791,28 +789,26 @@ T 94 C 3 end = ended
 T 94 C 4 prod 16 -9 = prod-set
 T 94 C 4 move 7 78 8 = moved
 T 94 C 4 end = ended
+T 94 C 5 research 5 = research-set
 T 94 C 5 prod 4 0 = prod-set
 T 94 C 5 end = ended
-R 95 091f1bc10d87465a
-T 95 C 1 research 4 = research-set
+R 95 65b30226d7cd9587
 T 95 C 1 move 18 21 15 = moved
 T 95 C 1 move 21 29 3 = moved
 T 95 C 1 end = ended
 T 95 C 2 move 23 44 38 = moved
 T 95 C 2 end = ended
-T 95 C 3 research 4 = research-set
 T 95 C 3 move 5 40 18 = moved
 T 95 C 3 move 16 42 6 = moved
 T 95 C 3 move 24 47 5 = moved
 T 95 C 3 end = ended
-T 95 C 4 research 4 = research-set
 T 95 C 4 prod 10 -23 = prod-set
 T 95 C 4 move 7 77 7 = moved
 T 95 C 4 end = ended
 T 95 C 5 prod 4 -6 = prod-set
 T 95 C 5 move 26 15 33 = moved
 T 95 C 5 end = ended
-R 96 bd1159edcd66e4cc
+R 96 6256db8e1cea8ca2
 T 96 C 1 move 18 22 16 = moved
 T 96 C 1 move 21 29 1 = moved
 T 96 C 1 end = ended
@@ -825,10 +821,9 @@ T 96 C 3 end = ended
 T 96 C 4 prod 3 -4 = prod-set
 T 96 C 4 move 7 78 8 = moved
 T 96 C 4 end = ended
-T 96 C 5 research 4 = research-set
 T 96 C 5 move 26 13 33 = moved
 T 96 C 5 end = ended
-R 97 58b52329ea1fa4d8
+R 97 0a9e61e98dd0718c
 T 97 C 1 prod 19 -9 = prod-set
 T 97 C 1 move 18 23 17 = moved
 T 97 C 1 move 21 30 0 = moved
@@ -843,7 +838,7 @@ T 97 C 4 move 7 77 7 = moved
 T 97 C 4 end = ended
 T 97 C 5 move 26 11 33 = moved
 T 97 C 5 end = ended
-R 98 69e8a40ff23f0d47
+R 98 68e212c082943d43
 T 98 C 1 move 18 24 18 = moved
 T 98 C 1 move 21 28 0 = moved
 T 98 C 1 end = ended
@@ -858,7 +853,7 @@ T 98 C 4 end = ended
 T 98 C 5 prod 17 -23 = prod-set
 T 98 C 5 move 26 9 33 = moved
 T 98 C 5 end = ended
-R 99 5728b832639330a7
+R 99 6bdbbdccef3e496b
 T 99 C 1 found 18 = founded 22
 T 99 C 1 move 21 26 0 = moved
 T 99 C 1 end = ended
@@ -872,9 +867,10 @@ T 99 C 4 move 7 77 7 = moved
 T 99 C 4 end = ended
 T 99 C 5 found 26 = founded 23
 T 99 C 5 end = ended
-R 100 62e148d3fb54c5ff
+R 100 e83466ecbee9d002
 T 100 C 1 move 21 24 0 = moved
 T 100 C 1 end = ended
+T 100 C 2 research 5 = research-set
 T 100 C 2 found 23 = founded 24
 T 100 C 2 end = ended
 T 100 C 3 move 5 33 19 = moved
@@ -884,4 +880,4 @@ T 100 C 4 move 7 78 8 = moved
 T 100 C 4 end = ended
 T 100 C 5 prod 8 -23 = prod-set
 T 100 C 5 end = ended
-R 101 c240edd2ef9c3176
+R 101 2e0fa3e866680306

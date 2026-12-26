@@ -1,0 +1,3 @@
+[
+  ["asked with a project in hand", "let needs_project = research.target.is_none()\n            && (research.free_advances > 0\n                ||", "let needs_project = research.free_advances > 0\n            || (research.target.is_none()\n                &&"]
+]

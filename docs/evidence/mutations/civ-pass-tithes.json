@@ -1,0 +1,22 @@
+[
+ [
+  "Communism adds",
+  "tithe += 3 - knows(15) + knows(82);",
+  "tithe += 2 + knows(15) + knows(82);"
+ ],
+ [
+  "Oracle",
+  "* if holds(5) { 2 } else { 1 }",
+  "* 1"
+ ],
+ [
+  "Cathedral or Michelangelo",
+  "(has(11) || holds(10))",
+  "has(11)"
+ ],
+ [
+  "Bach",
+  "        if holds(15) {\n            tithe += 2;\n        }\n",
+  ""
+ ]
+]

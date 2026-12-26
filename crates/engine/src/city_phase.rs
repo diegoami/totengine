@@ -14,6 +14,8 @@ pub struct CityTotals {
     pub support: i32,
     pub settlers: i32,
     pub settler_food: i32,
+    /// [`workers::WorkerResult::looks`].
+    pub looks: [[u16; 3]; 21],
 }
 
 impl WorldState {
@@ -85,6 +87,7 @@ impl WorldState {
             support,
             settlers,
             settler_food,
+            looks: result.looks,
         })
     }
 }
@@ -261,6 +264,7 @@ impl WorldState {
         let post = self.refresh_city_totals(rules, index, true)?;
         if production_active {
             self.publish_production_totals(rules, index, &post);
+            self.like_governments(rules, index, &post);
         }
         food_routes.refresh(&self.cities[index]);
         let work_scratch = chooses_production.then(|| self.production_work_scratch(rules, index));
@@ -363,6 +367,7 @@ impl WorldState {
             self.production_city_work_requests(rules, index, scratch);
         }
         if production_active {
+            self.note_city_mood(index, post.mood.happy - post.mood.unhappy);
             self.finish_production_city(civ, index);
         }
         Some(step)

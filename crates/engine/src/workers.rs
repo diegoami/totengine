@@ -25,6 +25,8 @@ pub struct WorkerResult {
     pub food_box: i16,
     pub gross: [i32; 3],
     pub overassigned: bool,
+    /// How often each tile's food, shields and trade were asked for (`0x4c22a7`); the turn counts on it.
+    pub looks: [[u16; 3]; 21],
 }
 
 fn add(gross: &mut [i32; 3], yields: [i32; 3]) {
@@ -62,6 +64,12 @@ pub fn allocate(c: &WorkerContext) -> WorkerResult {
     let mut budget = size + 1;
     let mut selected = 0u32;
     let mut gross = [0; 3];
+    let mut looks = [[0u16; 3]; 21];
+    let mut look = |k: usize, kinds: usize| {
+        for times in &mut looks[k][..kinds] {
+            *times += 1;
+        }
+    };
     let mut warning = false;
     let preserve = c.human || c.phase_turn & 3 != 0 || flags & 1 != 0 || blocked_force;
     let mut done = false;
@@ -70,6 +78,7 @@ pub fn allocate(c: &WorkerContext) -> WorkerResult {
         if budget - count >= 0 {
             for k in std::iter::once(20).chain(0..20) {
                 if worked & (1 << k) != 0 {
+                    look(k, 3);
                     add(&mut gross, c.yields[k]);
                     selected |= 1 << k;
                     unavailable[k] = true;
@@ -90,6 +99,7 @@ pub fn allocate(c: &WorkerContext) -> WorkerResult {
     if !done {
         if budget > 0 && !unavailable[20] {
             selected |= 1 << 20;
+            look(20, 3);
             add(&mut gross, c.yields[20]);
             budget -= 1;
         }
@@ -106,7 +116,9 @@ pub fn allocate(c: &WorkerContext) -> WorkerResult {
                     continue;
                 }
                 let [f, s, t] = c.yields[i];
-                if budget == 1 && gross[1] == 0 && s == 0 {
+                let barren = budget == 1 && gross[1] == 0 && s == 0;
+                look(i, if barren { 2 } else { 3 });
+                if barren {
                     continue;
                 }
                 let other = 2 * s + t;
@@ -121,6 +133,7 @@ pub fn allocate(c: &WorkerContext) -> WorkerResult {
             };
             unavailable[i] = true;
             selected |= 1 << i;
+            look(i, 3);
             add(&mut gross, c.yields[i]);
             budget -= 1;
         }
@@ -136,6 +149,7 @@ pub fn allocate(c: &WorkerContext) -> WorkerResult {
                     continue;
                 }
                 let y = c.yields[i];
+                look(i, 3);
                 let score = (16 / (gross[0] - eaten).clamp(1, 99)) * y[0]
                     + (size * 3 / (gross[1] - c.support).clamp(1, 99)) * y[1]
                     + (size * 2 / gross[2].clamp(1, 99)) * y[2];
@@ -149,6 +163,7 @@ pub fn allocate(c: &WorkerContext) -> WorkerResult {
             };
             unavailable[i] = true;
             selected |= 1 << i;
+            look(i, 3);
             add(&mut gross, c.yields[i]);
             budget -= 1;
         }
@@ -167,6 +182,7 @@ pub fn allocate(c: &WorkerContext) -> WorkerResult {
         food_box: box_now,
         gross,
         overassigned: warning,
+        looks,
     }
 }
 

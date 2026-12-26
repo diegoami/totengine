@@ -1,0 +1,12 @@
+[
+ [
+  "distance",
+  "<= 3\n        })\n}",
+  "<= 2\n        })\n}"
+ ],
+ [
+  "wrap",
+  "    if world.wraps() && width / 2 < dx {",
+  "    if width / 2 < dx {"
+ ]
+]

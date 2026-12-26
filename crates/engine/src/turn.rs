@@ -57,6 +57,7 @@ impl WorldState {
         for civ in 0..8 {
             self.begin_production_round(civ);
             self.civ_city_phases(rules, civ, &mut food_routes, &mut sum, true);
+            self.finish_civ_pass(rules, civ);
         }
 
         self.finish_round(rules, events, sum, true)

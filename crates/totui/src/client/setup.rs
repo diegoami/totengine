@@ -297,11 +297,14 @@ impl Wizard {
     }
 
     /// The "Random" button, with the original's ranges; `draw` is a random number.
-    fn pick_random(&mut self, draw: u32) {
+    ///
+    /// Land form is not uniform (`0x417bf9..0x417c2f`): it is Varied, except that one draw in
+    /// three copies the land-mass row (Small gives Archipelago, Large gives Continents).
+    pub(super) fn pick_random(&mut self, draw: u32) {
         let three = (draw % 3) as usize;
         match self.step() {
             Step::LandMass => self.mass = three,
-            Step::LandForm => self.form = three,
+            Step::LandForm => self.form = if three == 0 { self.mass } else { 1 },
             Step::Climate => self.climate = three,
             Step::Temperature => self.temperature = three,
             Step::Age => self.age = three,

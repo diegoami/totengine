@@ -11434,6 +11434,29 @@ mod new_game {
     }
 
     #[test]
+    fn a_random_land_form_follows_the_land_mass() {
+        let f = Fixture::new();
+        let mut c = open(&f, "Customize World");
+        walk_to(&mut c, Step::LandForm);
+        let w = c.wizard.as_mut().unwrap();
+        // Rows 0 to 2; a draw divisible by three copies the land mass, else Varied.
+        for mass in 0..3 {
+            for (draw, form) in [(0, mass), (1, 1), (2, 1), (3, mass), (u32::MAX, mass)] {
+                (w.mass, w.form) = (mass, 2);
+                w.pick_random(draw);
+                assert_eq!(w.form, form, "mass {mass}, draw {draw}");
+                assert_eq!(w.mass, mass);
+            }
+        }
+        // The button, with Normal land mass, can only give Varied.
+        w.mass = 1;
+        for _ in 0..30 {
+            button(&mut c, "Random");
+            assert_eq!(c.wizard.as_ref().unwrap().form, 1);
+        }
+    }
+
+    #[test]
     fn a_name_too_long_stays_on_its_box_and_an_emptied_one_is_the_tribes() {
         let f = Fixture::new();
         let mut c = open(&f, "New game");

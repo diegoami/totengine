@@ -1,0 +1,47 @@
+{
+ "probe": "tools/treasury_limit_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "routine": "0x4725c8",
+ "limits": "0x472663..0x472714",
+ "contexts": 3000,
+ "seed": 865,
+ "tally": {
+  "civ 0": {
+   "above 30000: 30000": 116,
+   "below -16384: 30000": 48,
+   "another debt: 0": 93,
+   "kept": 96
+  },
+  "civ 1..7": {
+   "above 30000: 30000": 823,
+   "below -16384: 30000": 407,
+   "another debt: 0": 588,
+   "kept": 829
+  }
+ },
+ "steps": {
+  "0x4ac70e > 0x420e98 > THE LIMITS > unit upkeep > city pass > 0x5292d6 > strategy pass > treasury report": 3000
+ },
+ "steps_replaced": {
+  "0x4ac70e": "0x4ac70e",
+  "0x420e98": "0x420e98",
+  "0x471cdf": "unit upkeep",
+  "0x4709d1": "city pass",
+  "0x5292d6": "0x5292d6",
+  "0x505df1": "strategy pass",
+  "0x472311": "treasury report",
+  "0x4ac898": "0x4ac898",
+  "0x5521e1": "0x5521e1",
+  "0x471905": "0x471905",
+  "0x5b3dc0": "debug text"
+ },
+ "declaration": "The limits of a treasury at a civ's turn start 0x4725c8 (#865), executed from the unpatched civ2.bak under Unicorn. Each context gives the eight treasuries, the persons' civs and the civ whose turn starts, and runs the routine from its first instruction to its return. Out come the treasuries and every callee in order, with the gold each finds: the place of the limits among the steps of the turn. Run unchanged: the whole of 0x4725c8, the test 0x487cfd of one bit of the civ included. Replaced and recorded: its callees (the turn's notices, unit upkeep, city pass, strategy pass, the closing reports), which bring their own rules and their own probes. The vectors hold numbers only. CIVTOT_HOME=... python3 tools/treasury_limit_check.py --report docs/evidence/treasury-limit.json \\ --vectors docs/evidence/treasury-limit-vectors.txt",
+ "static": "0x474bc0 calls the routine for every living civ 0..7 once a round (editions/case-F04-turn-order.json), except the one whose turn a loaded game resumes",
+ "not_tested": [
+  "the callees' own changes of the treasury",
+  "a running game"
+ ],
+ "vectors_sha256": "d6e5218247261a08ee56fb3d6fc00f3f59e743438df23bb7f2ff67956606684b"
+}

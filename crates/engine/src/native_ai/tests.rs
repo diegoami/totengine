@@ -2171,5 +2171,17 @@ fn the_kernels_are_told_the_truth() {
     for head in 1..4 {
         assert_eq!(ask.defender(&w, &rules, head, 0).slot, 2);
     }
+    // At sea without their ship each answers for itself (`0x53fa43`); a ship among them defends.
+    let mut w = w.clone();
+    let sea = w.map.stored_index(22, 10).unwrap();
+    w.map.terrain[sea] = 10;
+    for head in 1..4 {
+        assert_eq!(ask.defender(&w, &rules, head, 0).slot, head);
+    }
+    let rules = visits_staged::staged_rules();
+    w.units[3].type_id = visits_staged::WARSHIP;
+    for head in 1..4 {
+        assert_eq!(ask.defender(&w, &rules, head, 0).slot, 3);
+    }
     assert_eq!((ask.note(2, (20, 10), 0), ask.note(2, (22, 10), 0)), (6, 0));
 }

@@ -36,5 +36,5 @@
     "contexts": 768,
     "tile_byte_after": "(before & 0xbf) | 2"
   },
-  "vectors_sha256": "cca76754d45c7976dd46ded6375a848748fafbc3b57e437357197235963576c3"
+  "vectors_sha256": "18f3539e52d68dca8b04ad256d832f2c6a1c1fdeba1d5f97a2928d451e60cae3"
 }

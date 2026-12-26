@@ -29,7 +29,7 @@ const ENVOY: u8 = 7;
 const TRADER: u8 = 8;
 const DROPPER: u8 = 10;
 const RAFT: u8 = 11;
-const WARSHIP: u8 = 12;
+pub(super) const WARSHIP: u8 = 12;
 const TRANSPORT: u8 = 13;
 const PLANE: u8 = 14;
 const MISSILE: u8 = 15;
@@ -42,7 +42,7 @@ pub(super) fn staged_rules() -> Rules {
     let staged = [
         (
             RAIDER,
-            "0, 1., 0, 6a, 3d, 2h, 1f, 4, 0, 0, no, 000000000000000",
+            "0, 1., 0, 6a, 1d, 2h, 1f, 4, 0, 0, no, 000000000000000",
         ),
         (
             RIDER,
@@ -50,7 +50,7 @@ pub(super) fn staged_rules() -> Rules {
         ),
         (
             SOLID,
-            "0, 1., 0, 3a, 3d, 1h, 1f, 4, 0, 0, no, 000000000000000",
+            "0, 1., 0, 6a, 3d, 1h, 1f, 4, 0, 0, no, 000000000000000",
         ),
         (
             GUARD,

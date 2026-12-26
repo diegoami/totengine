@@ -112,6 +112,11 @@ Both clients, **Open scenario**: `FallRome/ROMFALL.scn` shows "Dec 429 to Mar 47
 
 The ransom: `FallRome/ROMFALL.scn` as West Romans, End Turn at once. The Jutes ask for Eburacum; refuse, and the Bulgars ask for Lindum; pay. Save while the box is open, load again: the box is back.
 
+## Registry texts: what is new
+
+The texts of #875 and #874 below were applied with the first part (`0a4dbe4e`). New with the second part are only those of #876: the section "The barbarians' unit AI and the ransom", the mutation lists `barbarian-unit.json` and `barbarian-turn.json`, the last line for the changelog, `tools/barbarian_unit_check.py` for the `Makefile`,
+the stale pins, and the last sentence of the log line.
+
 ## `docs/evidence/README.md`
 
 In "Original calendar and leader technology groups", replace "The signed word file @672 / RAM `60764c` bounds the calendar's effective turn when nonnegative; subsequent elapsed turns add one raw year each." with "The signed word file @672 / RAM `60764c` is the turn of the first spaceship launch (`0x551eb9`), -1 before;
@@ -172,7 +177,7 @@ After "Round-end barbarian arrivals", or at the end, add:
 
 ## `docs/scenario-engine-baseline.json`
 
-Stale: `crates/engine/src/events.rs`, `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/human/initializer.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/movement.rs`, `crates/engine/src/player.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/scenario/phase.rs`, `crates/tot-kit/src/sav.rs`, `crates/totui/src/client/mod.rs`, `crates/totui/src/client/routes.rs`, `crates/totui/src/client/scenario.rs`.
+Stale after the second part (the first part is refreshed): `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/movement.rs`, `crates/engine/src/player.rs`, `crates/totui/src/client/mod.rs`, `crates/totui/src/client/routes.rs`.
 Not refreshed; `test_scenario_inventory.py` fails for that alone.
 
 ## `docs/codex-goal.md`, `docs/tracks/STATUS.md`

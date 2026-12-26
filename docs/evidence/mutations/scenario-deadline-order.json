@@ -1,0 +1,32 @@
+[
+ [
+  "the-turn-before",
+  "== DateStep::ScenarioEnd",
+  "== DateStep::ScenarioWarning"
+ ],
+ [
+  "any-turn",
+  "if date_step(flags, 0, limit, w.turn, w.year) == DateStep::ScenarioEnd {",
+  "if limit != 0 {"
+ ],
+ [
+  "no-board",
+  "board: Box::new(w.clone()),",
+  "board: Box::new(crate::boot(&crate::tests_support::synthetic_save(), 0)),"
+ ],
+ [
+  "turn-one-off",
+  "turn: w.turn,",
+  "turn: w.turn - 1,"
+ ],
+ [
+  "never",
+  "self.deadline = Some(Deadline {",
+  "let _ = Some(Deadline {"
+ ],
+ [
+  "by-the-year",
+  "date_step(flags, 0, limit, w.turn, w.year)",
+  "date_step(flags & !0x80, 0, limit, w.turn, w.year)"
+ ]
+]

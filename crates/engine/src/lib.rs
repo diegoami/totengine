@@ -42,6 +42,7 @@ pub mod coast_goto;
 pub mod combat;
 pub mod connections;
 pub mod conquest_tech;
+pub mod deadline;
 pub mod diplomat;
 pub mod effects;
 pub mod events;

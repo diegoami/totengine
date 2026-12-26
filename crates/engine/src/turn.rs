@@ -50,6 +50,12 @@ impl WorldState {
                 ..Default::default()
             };
         }
+        let sum = self.city_passes(rules);
+        self.finish_round(rules, events, sum, true)
+    }
+
+    /// The city passes of all civs, the first part of a round's end.
+    pub(crate) fn city_passes(&mut self, rules: &Rules) -> TurnSummary {
         self.production_context = None;
         let mut sum = TurnSummary::default();
         let mut food_routes = crate::city_phase::FoodRouteState::default();
@@ -59,21 +65,31 @@ impl WorldState {
             self.civ_city_phases(rules, civ, &mut food_routes, &mut sum, true);
             self.finish_civ_pass(rules, civ);
         }
-
-        self.finish_round(rules, events, sum, true)
+        sum
     }
 
-    /// Shared round-close mechanics after the scheduled city passes.
+    /// Shared round-close mechanics after the scheduled city passes, without the look at the
+    /// deadline between the two rounds ([`crate::deadline`]).
     pub(crate) fn finish_round(
+        &mut self,
+        rules: &Rules,
+        mut events: Option<&mut EventEngine>,
+        sum: TurnSummary,
+        reset_movement: bool,
+    ) -> TurnSummary {
+        let sum = self.close_round(rules, events.as_deref_mut(), sum);
+        self.open_round(rules, events, sum, reset_movement)
+    }
+
+    /// The end of a round, up to the new turn number (`0x4702fc`).
+    pub(crate) fn close_round(
         &mut self,
         rules: &Rules,
         events: Option<&mut EventEngine>,
         mut sum: TurnSummary,
-        reset_movement: bool,
     ) -> TurnSummary {
         self.turn_begun = 0;
-        let mut events = events;
-        let news = self.settle_city_news(rules, events.as_deref_mut());
+        sum.events = self.settle_city_news(rules, events);
         // The original counts a civ in its own strategy pass alone; the civs that had one keep it.
         let own = self.own_counts();
         self.refresh_city_statistics();
@@ -91,10 +107,20 @@ impl WorldState {
             self.refresh_power();
         }
         self.advance_turn();
+        sum
+    }
+
+    /// The start of the next round: its events, then the movement.
+    pub(crate) fn open_round(
+        &mut self,
+        rules: &Rules,
+        events: Option<&mut EventEngine>,
+        mut sum: TurnSummary,
+        reset_movement: bool,
+    ) -> TurnSummary {
         if let Some(ev) = events {
-            sum.events = self.round_events(rules, ev);
+            sum.events.extend(self.round_events(rules, ev));
         }
-        sum.events.splice(0..0, news);
         if reset_movement && self.game_over.is_none() {
             self.start_turn(rules);
         }

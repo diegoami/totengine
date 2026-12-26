@@ -1804,6 +1804,17 @@ impl HumanSession {
         std::array::from_fn(|civ| self.game.world.city_row(civ as u8))
     }
 
+    #[cfg(test)]
+    pub(crate) fn game_mut(&mut self) -> &mut crate::player::Game {
+        &mut self.game
+    }
+
+    /// The scenario's deadline, once the turn counter has reached it: the board as it stood then,
+    /// before that turn's events (#890).
+    pub fn deadline(&self) -> Option<&crate::deadline::Deadline> {
+        self.game.deadline.as_ref()
+    }
+
     /// Whether [`Command::OpeningEvents`] is of use now: a scenario with events has begun from its
     /// file and nothing has been played.
     pub fn may_run_opening_events(&self) -> bool {

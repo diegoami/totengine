@@ -1,0 +1,17 @@
+[
+ [
+  "not-looked-at",
+  "        self.look_at_deadline();\n",
+  ""
+ ],
+ [
+  "after-the-events",
+  "        self.look_at_deadline();\n        self.world\n            .open_round(&self.rules, self.events.as_mut(), sum, reset_movement)",
+  "        let sum = self\n            .world\n            .open_round(&self.rules, self.events.as_mut(), sum, reset_movement);\n        self.look_at_deadline();\n        sum"
+ ],
+ [
+  "before-the-counter",
+  "        let sum = self\n            .world\n            .close_round(&self.rules, self.events.as_mut(), sum);\n        self.look_at_deadline();\n",
+  "        self.look_at_deadline();\n        let sum = self\n            .world\n            .close_round(&self.rules, self.events.as_mut(), sum);\n"
+ ]
+]

@@ -1,0 +1,77 @@
+[
+ [
+  "capital-counts-always",
+  "if capital && c.has_building(crate::founding::PALACE)",
+  "if c.has_building(crate::founding::PALACE)"
+ ],
+ [
+  "capital-counts-two",
+  "                        3\n                    } else {",
+  "                        2\n                    } else {"
+ ],
+ [
+  "wonders-never-count",
+  "+ if wonders { held } else { 0 }",
+  "+ if false { held } else { 0 }"
+ ],
+ [
+  "size-ignored",
+  "let rating = i32::from(c.size)",
+  "let rating = i32::from(c.size) / 100"
+ ],
+ [
+  "later-city-among-equals",
+  "sort_by_key(|&(rating, k)| (-rating, k))",
+  "sort_by_key(|&(rating, k)| (-rating, usize::MAX - k))"
+ ],
+ [
+  "worst-city",
+  "sort_by_key(|&(rating, k)| (-rating, k))",
+  "sort_by_key(|&(rating, k)| (rating, k))"
+ ],
+ [
+  "one-of-the-cities-there-are",
+  "self.combat_rng.rand() as usize % 10",
+  "self.combat_rng.rand() as usize % rated.len().clamp(1, 10)"
+ ],
+ [
+  "always-by-lot",
+  "let place = if randomize {",
+  "let place = if true {"
+ ],
+ [
+  "a-lost-wonder-comes-back",
+  "if item >= 40 && self.wonders.get(item - 40) != Some(&-1)",
+  "if item >= 40 && self.wonders.get(item - 40).is_some_and(|w| *w >= 0)"
+ ],
+ [
+  "no-second-look",
+  "            while has(city) {",
+  "            while false && has(city) {"
+ ],
+ [
+  "the-tenth-find-counts",
+  "            if tries == 10 {\n                return None;\n            }\n        }\n        self.cities",
+  "            if tries == 11 {\n                return None;\n            }\n        }\n        self.cities"
+ ],
+ [
+  "nobody-in-particular",
+  "Some(self.civ_by_name(race).filter(|&c| self.civ_alive(c))?)",
+  "self.civ_by_name(race).filter(|&c| self.civ_alive(c))"
+ ],
+ [
+  "everybody-is-nobody",
+  "eq_ignore_ascii_case(\"EVERYBODY\") {\n                    (1..8).collect()",
+  "eq_ignore_ascii_case(\"EVERYONE\") {\n                    (1..8).collect()"
+ ],
+ [
+  "the-dead-too",
+  "civs.retain(|&c| self.civ_alive(c));",
+  "civs.retain(|_| true);"
+ ],
+ [
+  "by-civ-not-leader",
+  "let leader = self.ai_state.leader_ids[usize::from(civ)];",
+  "let leader = i16::from(civ);"
+ ]
+]

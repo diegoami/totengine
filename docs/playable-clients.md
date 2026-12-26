@@ -282,9 +282,9 @@ Other event support (#328) also follows the original:
 - **CREATEUNIT** honours `Randomize`, `InCapital` and `homecity`, and passes
   over terrain that the rules close to units.
 - **NEGOTIATION** forbids talks: a civ it bars offers you no peace talks.
+- **BRIBEUNIT** runs when a Diplomat or Spy bribes a unit of that type.
 
-The preflight still lists what is missing: bribery, the actions of a
-NEGOTIATION event, sounds, and the few partial cases.
+The preflight still lists what is missing: the actions of a NEGOTIATION event, sounds, and the few partial cases.
 
 The scenario's folder supplies its Rules, Events and art; interface sheets the
 folder lacks come from `Original`, then the install root. Files the decoders

@@ -12,6 +12,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- Scenario events can give a city an improvement or a wonder, and open or close groups of advances. A saved Fantasy or Midgard game in which that is due may no longer load.
 - Scenario events answer to what a city completes and to a city's end, and can change a civ's reputation. A saved Midgard or Fantasy game in which such an event is due may no longer load.
 - A scenario's events can lift or renew a ban on talks (Negotiator), as in the Roman Civil Wars for the Gauls.
 - A new scenario runs the events of the turn it begins on, as the original does; games saved before play on without them.
@@ -31,6 +32,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- A Diplomat or Spy can bribe a unit that stands alone outside a city: step onto it, see the price, pay or not. A Spy may sabotage it instead in games where damage lasts (#883). Scenario events for a bribed unit now run.
 - **A Go To goes round the units that stand in the way now** (#803), as in the original. It searched with the places units had at the start of the game. Saved games open as they were and play the new way from their next Go To on.
 - Ships find their way over the sea in Go To and along the coast; any ground unit, Settlers too, may walk into an empty enemy city; land units that lost their ship can be attacked; founding a city removes a fortress. All four as in the original (#803).
 - The experimental `original-units-1` moves units as the original's loop does: whole visits were compared with it, and the 21-run limit is the original's own.
@@ -115,6 +117,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Experimental AI
 
+- Computer civs of the experimental `original-units-1` bribe units as the original's do (#883). This changes how the policy plays: a checkpoint of this policy from an earlier build is refused when loaded if an envoy met a unit in the open in it.
 - Computer civs of the experimental `original-units-1` meet, make war, peace and alliances and exchange advances by the original's rules, and their units keep to treaties (#117). Older checkpoints of this policy no longer replay.
 - Computer civs of the experimental `original-units-1` choose governments, tax, luxuries and science, and what to research, by the original's rules (#117, #121). They change government without Anarchy, as in the original. Older checkpoints of this policy no longer replay.
 - The experimental policy `original-units-1` runs the original AI's turn-start strategy pass (#117): garrisons stand fortified, units are sent where they are asked for, and obsolete units are disbanded or upgraded.

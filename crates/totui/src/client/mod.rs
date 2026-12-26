@@ -459,6 +459,19 @@ enum Modal {
         price: i32,
         twice: bool,
     },
+    /// A Spy about to step onto a foreign unit in the open (Game.txt @SABOTAGEOPTIONS, native
+    /// `0x4a88c9`, #883): bribe it or sabotage it.
+    SpyUnit {
+        unit: Entity,
+        to: (u16, u16),
+    },
+    /// The price of a foreign unit (Game.txt @DESERT2, native `0x4a7eb3`): forget it or pay.
+    Bribe {
+        unit: Entity,
+        to: (u16, u16),
+        price: i32,
+        label: String,
+    },
     Confirm {
         command: Command,
         revision: u64,
@@ -1742,6 +1755,7 @@ impl Client {
             | Command::EstablishRoute { unit, .. }
             | Command::DiplomatMission { unit, .. }
             | Command::InciteRevolt { unit, .. }
+            | Command::BribeUnit { unit, .. }
             | Command::StealSpecific { unit, .. }
             | Command::SabotageSpecific { unit, .. }
             | Command::Pillage { unit, .. }
@@ -3003,6 +3017,31 @@ impl Client {
                             choice: pick as u8,
                         });
                     }
+                    Modal::SpyUnit { unit, to } => {
+                        let pick = self.choice.ok_or("Choose what the Spy does explicitly")?;
+                        self.modal = None;
+                        if pick == 1 {
+                            return self.order(Command::BribeUnit {
+                                unit,
+                                to,
+                                sabotage: true,
+                            });
+                        }
+                        return self.offer_bribe(unit, to);
+                    }
+                    Modal::Bribe { unit, to, .. } => {
+                        let pick = self.choice.ok_or("Choose whether to pay explicitly")?;
+                        self.modal = None;
+                        if pick != 1 {
+                            self.status = "No bribe is paid.".into();
+                            return Ok(());
+                        }
+                        return self.order(Command::BribeUnit {
+                            unit,
+                            to,
+                            sabotage: false,
+                        });
+                    }
                     Modal::FindCity => {
                         let slot = self.choice.ok_or("Choose a city first")?;
                         let at = self
@@ -3725,6 +3764,24 @@ impl Client {
             });
             return Ok(());
         }
+        // Onto units in the open it may bribe a lone one, or a Spy sabotage it (#883, `0x4a88c9`).
+        if let Some((_, parley)) = self
+            .loaded
+            .as_ref()
+            .unwrap()
+            .session
+            .preview_parley(unit, to)
+            .ok()
+            .flatten()
+        {
+            if parley.sabotage {
+                self.choice = None;
+                self.page = 0;
+                self.open(Modal::SpyUnit { unit, to });
+                return Ok(());
+            }
+            return self.offer_bribe(unit, to);
+        }
         let aboard = v
             .observation
             .seen
@@ -4094,6 +4151,12 @@ impl Client {
                     )
                 })
                 .collect(),
+            Some(Modal::SpyUnit { .. }) => {
+                vec![(0, "Bribe Unit".into()), (1, "Sabotage Unit".into())]
+            }
+            Some(Modal::Bribe { price, .. }) => {
+                vec![(0, "Forget it.".into()), (1, format!("Pay {price} gold."))]
+            }
             Some(Modal::Incite { price, twice, .. }) => {
                 let mut rows = vec![(1, format!("Incite a revolt for {price} gold"))];
                 if *twice {
@@ -4203,6 +4266,46 @@ impl Client {
                 })
                 .unwrap_or_default(),
             _ => Vec::new(),
+        }
+    }
+    /// What a bribe of the unit on `to` costs, or why there is none (Game.txt @DESERT, @DESERT2,
+    /// @INCORRUPTIBLE). The original says nothing where the bribe is out of the question.
+    fn offer_bribe(&mut self, unit: Entity, to: (u16, u16)) -> Result<(), String> {
+        use engine::bribe::Deal;
+        let session = &self.loaded.as_ref().ok_or("No running game")?.session;
+        let (type_id, parley) = session
+            .preview_parley(unit, to)?
+            .ok_or("There is no foreign unit any more.")?;
+        let name = self.item_name(type_id as i8);
+        match parley.deal {
+            Deal::NotAlone => Err("Only a unit alone on its square can be bribed.".into()),
+            Deal::NotForSale => Err(format!("{name} cannot be bribed.")),
+            Deal::Incorruptible => {
+                self.open(Modal::Notice {
+                    title: "Civ Rules: Democracy and Bribes",
+                    lines: vec!["The armed forces of a Democracy cannot be bribed.".into()],
+                });
+                Ok(())
+            }
+            Deal::Price { gold, affordable } => {
+                let label = format!("{name} will desert for {gold} gold.");
+                self.choice = None;
+                self.page = 0;
+                self.open(if affordable {
+                    Modal::Bribe {
+                        unit,
+                        to,
+                        price: gold,
+                        label,
+                    }
+                } else {
+                    Modal::Notice {
+                        title: "Intelligence Advisor",
+                        lines: vec![label, "We cannot pay that.".into()],
+                    }
+                });
+                Ok(())
+            }
         }
     }
     fn item_name(&self, item: i8) -> String {
@@ -4340,6 +4443,8 @@ impl Client {
                 | Modal::Caravan { .. }
                 | Modal::Diplomat { .. }
                 | Modal::Incite { .. }
+                | Modal::SpyUnit { .. }
+                | Modal::Bribe { .. }
                 | Modal::StealList { .. }
                 | Modal::SabotageList { .. }
                 | Modal::Pillage { .. }
@@ -4991,6 +5096,8 @@ impl Client {
                     // Game.txt @SPYMENU's title.
                     Modal::Diplomat { .. } => "Spy Options",
                     Modal::Incite { .. } => "Incite a Revolt",
+                    Modal::SpyUnit { .. } => "Spy Options",
+                    Modal::Bribe { label, .. } => label,
                     Modal::StealList { .. } => "Which technology should we steal?",
                     Modal::SabotageList { .. } => "Which improvement should we sabotage?",
                     // Game.txt @PILLAGEWHAT.
@@ -5168,6 +5275,8 @@ impl Client {
                     | Modal::Caravan { .. }
                     | Modal::Diplomat { .. }
                     | Modal::Incite { .. }
+                    | Modal::SpyUnit { .. }
+                    | Modal::Bribe { .. }
                     | Modal::StealList { .. }
                     | Modal::SabotageList { .. }
                     | Modal::Pillage { .. }
@@ -5411,6 +5520,29 @@ impl Client {
                 } else {
                     format!("Trade route established. Revenue: {gold} gold.")
                 }
+            }
+            s if s.starts_with("bribed ") => {
+                let f: Vec<&str> = s.split_whitespace().skip(1).collect();
+                let name = f.first().and_then(|t| t.parse().ok()).unwrap_or(0);
+                let mut text = format!(
+                    "{} joins us for {} gold.",
+                    self.item_name(name),
+                    f.get(1).unwrap_or(&"0")
+                );
+                if f.get(2) == Some(&"0") {
+                    text += " Our envoy stays where it is.";
+                }
+                text
+            }
+            s if s.starts_with("unit-sabotaged ") => {
+                let f: Vec<&str> = s.split_whitespace().skip(1).collect();
+                let name = f.first().and_then(|t| t.parse().ok()).unwrap_or(0);
+                let end = if f.get(1) == Some(&"1") {
+                    "Our unit is lost."
+                } else {
+                    "Our Spy escaped to the nearest city."
+                };
+                format!("{} sabotaged. {end}", self.item_name(name))
             }
             s if s.starts_with("mission-done ") => {
                 let mut f = s.split_whitespace().skip(1);

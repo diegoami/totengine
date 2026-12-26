@@ -41,7 +41,7 @@ pub(super) struct Visit {
     /// The rest of the world after the last run: [`rest`].
     rest: String,
     cut_off: bool,
-    tally: Tally,
+    pub(super) tally: Tally,
     /// The meetings on the way, each with the AI generator and the treaty words it left; the talks have a
     /// probe of their own (`tools/civ_talks_check.py`), and the visits' probe is told what came of them.
     meetings: Vec<String>,
@@ -163,7 +163,7 @@ pub(super) fn one_visit(make: impl FnOnce()) -> Visit {
 }
 
 /// What ends a comparison: the original's results of these are not compared, only that they happen.
-const ENDS: [&str; 9] = [
+const ENDS: [&str; 8] = [
     "found-city",
     "join",
     "route",
@@ -172,7 +172,6 @@ const ENDS: [&str; 9] = [
     "drop",
     "capture",
     "hut",
-    "bribe",
 ];
 
 impl Visit {
@@ -386,9 +385,21 @@ fn rest(w: &WorldState, civ: usize) -> String {
 /// What a whole visit reads beyond a land unit's or a Settler's decision: the strategy pass's other
 /// tables, what ends each unit type, the treasuries, the cities' cached trade, and the search's cost map.
 pub(super) fn visit_overlays(out: &mut impl Write, w: &WorldState, rules: &Rules) {
+    let tree = crate::research::TechTree::from_rules(rules);
     for t in 0..rules.unit_names().len() {
         let ends = crate::ai_rest::until_advance(rules, t) as u8;
         overlay(out, 0x5f4708 + 40 * t as u32, &[ends]);
+        // The advance a type needs and its minimum bribe.
+        let needs = match rules.unit_prereq_raw(t) {
+            None | Some("nil") => -1,
+            Some(id) => tree.by_abbrev(id).map_or(-2, |k| k as i8),
+        };
+        overlay(out, 0x5f4713 + 40 * t as u32, &needs.to_le_bytes());
+        overlay(
+            out,
+            0x5f4718 + 40 * t as u32,
+            &rules.unit_min_bribe(t).to_le_bytes(),
+        );
     }
     overlay(out, 0x607666, &(w.unit_count() as u16).to_le_bytes());
     let ai = w.native_ai.as_ref().unwrap();

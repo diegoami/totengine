@@ -1124,8 +1124,6 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/create_unit_check.py --report docs/evi
   before the first view. Checkpoint replay rebuilds it from there.
 
 **Still unsupported:**
-- BRIBEUNIT. Its trigger hook is `0x574aeb` in the unit transfer
-  `0x4a7eb3`, but the engine has no bribery.
 - The actions of a NEGOTIATION clause (see §NEGOTIATION).
 - PLAYWAVEFILE and the other actions the preflight lists.
 - *(Done in §TURN, TURNINTERVAL and RANDOMTURN evaluators: the TURN
@@ -5722,6 +5720,22 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/scenario_opening_check.py --report doc
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_cities_check.py --report docs/evidence/event-cities.json --vectors docs/evidence/event-cities-vectors.txt
+```
+
+### Gifts and advance groups in events (row 23)
+
+[`event-gifts.json`](event-gifts.json) and [`event-gifts-vectors.txt`](event-gifts-vectors.txt) retain 2,000 event files read by the original's parser and run by BestowImprovement `0x575159` or EnableTechnology `0x567ba2`. Replayed by `native_event_gifts_vectors`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_gifts_check.py --report docs/evidence/event-gifts.json --vectors docs/evidence/event-gifts-vectors.txt
+```
+
+### Bribing a unit (#883, row 23)
+
+[`bribe.json`](bribe.json) and [`bribe-vectors.txt`](bribe-vectors.txt) retain 2,500 contexts of `0x4a88c9`, the step of a Diplomat or Spy onto units in the open: who can be bribed, the price, who pays, the unit after it, a Spy's sabotage, and the events of BRIBEUNIT `0x574aeb`. Replayed by `native_bribe_vectors`; within whole visits by `native_staged_visits`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/bribe_check.py --report docs/evidence/bribe.json --vectors docs/evidence/bribe-vectors.txt
 ```
 
 ### The limits of a treasury at a turn start (#865)
@@ -11524,5 +11538,5 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 
 ### Whole unit visits (goal row 7)
 
-[`ai-visit-live.json`](ai-visit-live.json): 9,423 whole unit visits of eight `original-units-1` games, every one the loop cut off among them, made again by the original's loop `0x51b414` and compared run by run, by `tools/ai_visit_live_check.py`.
-[`ai-visit-staged.json`](ai-visit-staged.json), [`ai-visit-staged-vectors.txt`](ai-visit-staged-vectors.txt): 2,000 staged visits by `tools/ai_visit_staged_check.py`, replayed by `native_ai::tests::visits_staged`, and the tile byte of a founding. [Row 7 fragment](../tracks/fragments/row7.md).
+[`ai-visit-live.json`](ai-visit-live.json): 9,961 whole unit visits of eight `original-units-1` games, every one the loop cut off among them, made again by the original's loop `0x51b414` and compared run by run, by `tools/ai_visit_live_check.py`.
+[`ai-visit-staged.json`](ai-visit-staged.json), [`ai-visit-staged-vectors.txt`](ai-visit-staged-vectors.txt): 2,800 staged visits, bribes among them, by `tools/ai_visit_staged_check.py`, replayed by `native_ai::tests::visits_staged`, and the tile byte of a founding. [Row 7 fragment](../tracks/fragments/row7.md).

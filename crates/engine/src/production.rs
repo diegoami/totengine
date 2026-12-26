@@ -168,7 +168,7 @@ impl WorldState {
 
     /// `0x4c8c7a..0x4c8d12`: a Palace finished in city `idx` takes the Palace from every city of its civ on
     /// the same map (#862).
-    fn take_old_palaces(&mut self, idx: usize) {
+    pub(crate) fn take_old_palaces(&mut self, idx: usize) {
         let (owner, map) = (self.cities[idx].owner & 15, self.cities[idx].map_id);
         for city in &mut self.cities {
             if city.city_id != 0 && city.map_id == map && city.owner & 15 == owner {

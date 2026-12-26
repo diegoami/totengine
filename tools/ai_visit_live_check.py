@@ -59,7 +59,7 @@ TREATIES = 0x5F68C8
 VIEW, REDRAW, TALK, LOCAL = 0x46D7ED, 0x467D9D, 0x526ACA, 0x67A6E0
 # What ends a comparison: address and the word the engine's trace has for it.
 ENDS = {0x4A3201: "found-city", 0x56C652: "remove", 0x53C765: "capture", 0x54AB80: "hut", 0x4338A8: "route",
-        0x4A53AB: "mission", 0x4A88C9: "bribe", 0x4A9014: "drop"}
+        0x4A53AB: "mission", 0x4A9014: "drop"}
 SAME = {"remove": ("join", "disband")}
 FIELDS = ("x", "y", "flags", "spent", "damage", "step", "mission", "work", "wait", "orders", "goto-x", "goto-y")
 RECORD = ((0, "h"), (2, "h"), (6, "H"), (10, "B"), (12, "B"), (13, "B"), (14, "B"), (15, "B"), (16, "B"), (17, "B"),
@@ -76,7 +76,6 @@ class Original(air.Original):
         for address in (VIEW, REDRAW, CIV_ENDS):
             hook(address, self._value(0))
         hook(TALK, self.at_talk)
-        hook(0x4A7EB3, self._value(0))
         hook(0x40325C, self._value(0))                     # the builder's message pump
         hook(PASSES, self.at_pass)
         hook(SLOTS_FROM, self.at_slot)

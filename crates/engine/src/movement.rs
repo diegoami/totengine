@@ -1117,6 +1117,7 @@ mod tests {
             native_ai: None,
             barbarians: Default::default(),
             city_news: Vec::new(),
+            tech_groups: Default::default(),
             warming: crate::pollution::Warming::new(1),
             turn_begun: 0,
             long_moves: Default::default(),

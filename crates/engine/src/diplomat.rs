@@ -37,9 +37,9 @@
 //! of movement unless the city was investigated before (flag `0x400000`), a human's
 //! Diplomat spends a move and is used up (`0x4a46c6`), and the city is marked
 //! investigated; a computer's unit is used up and marks nothing. A human owner of
-//! the city is told (ENEMYEMBASSY, ENEMYINVESTIGATE). Not ported: the other
-//! missions (2 to 6) and the tile routine `0x4a88c9` (a step onto foreign units
-//! outside a city).
+//! the city is told (ENEMYEMBASSY, ENEMYINVESTIGATE). The other
+//! missions (2 to 6) are in modules of their own, and so is the tile routine
+//! `0x4a88c9`, a step onto foreign units outside a city ([`crate::bribe`]).
 
 use tot_kit::Rules;
 

@@ -9864,6 +9864,142 @@ fn incite_a_revolt_shows_the_price_and_changes_the_city_s_owner() {
     assert!(gold < 20000 - price + 20000, "{gold} {price}");
 }
 
+/// #883: a Spy beside a lone foreign unit in the open is asked what to do; the bribe names its price, is
+/// paid only when chosen, and the Spy steps onto the tile. Sabotage hurts the unit. With too little gold
+/// the price is told and nothing is offered; a stack or a Democracy's unit cannot be bought.
+#[test]
+fn a_spy_bribes_or_sabotages_a_unit_in_the_open() {
+    let f = Fixture::new();
+    let rules_path = f.rules_root().join("Rules.txt");
+    let text = fs::read_to_string(&rules_path).unwrap();
+    let row = "Unit 47, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no,";
+    assert!(text.contains(row));
+    fs::write(
+        &rules_path,
+        text.replace(row, "Unit 47, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 6, no,"),
+    )
+    .unwrap();
+    for part in ["pay", "sabotage", "poor", "stack", "democracy"] {
+        let mut c = f.client();
+        start(&mut c);
+        founding(&mut c);
+        let human = usize::from(c.view().unwrap().observation.civ);
+        let (_, units) = sea_scene(
+            &mut c,
+            &[(0, 0), (2, 0)],
+            &[(3, None, (0, 0), false), (3, None, (2, 0), false)],
+        );
+        let (spy, target) = (units[0].slot, units[1].slot);
+        let other = if human == 1 { 2 } else { 1 };
+        let mut world = |edit: &mut dyn FnMut(&mut engine::WorldState)| {
+            let session = &mut c.loaded.as_mut().unwrap().session;
+            session.edit_world_for_tests(|w, _| edit(w));
+            c.refresh();
+        };
+        world(&mut |w| {
+            (w.units[spy].type_id, w.units[spy].moves_left) = (engine::diplomat::SPY_TYPE, 3);
+            (w.units[target].owner, w.units[target].damage) = (other as u8, 0);
+            w.game_flags |= engine::combat::GAME_FLAG_PERSISTENT_DAMAGE;
+            w.treasury[human] = if part == "poor" { 0 } else { 5000 };
+            w.treasury[other] = 300;
+            w.governments[other] = if part == "democracy" { 6 } else { 2 };
+            if part == "stack" {
+                let mut second = w.units[target].clone();
+                second.id += 5000;
+                w.units.push(second);
+            }
+        });
+        c.active = Some(units[0]);
+        c.moving = true;
+        key(&mut c, "6");
+        if part == "stack" {
+            assert!(
+                c.modal.is_none() && c.status.contains("alone"),
+                "{}",
+                c.status
+            );
+            continue;
+        }
+        let rows = |c: &Client| -> Vec<String> {
+            c.current_choices().into_iter().map(|(_, l)| l).collect()
+        };
+        assert_eq!(
+            rows(&c),
+            ["Bribe Unit", "Sabotage Unit"],
+            "{part}: {}",
+            c.status
+        );
+        key(&mut c, "ArrowDown");
+        if part == "sabotage" {
+            key(&mut c, "ArrowDown");
+        }
+        key(&mut c, "Enter");
+        if part == "sabotage" {
+            assert!(c.status.starts_with("unit-sabotaged 3 "), "{}", c.status);
+            assert!(c.feedback().contains("sabotaged"), "{}", c.feedback());
+        } else if part == "pay" {
+            let Some(Modal::Bribe { price, .. }) = &c.modal else {
+                panic!("the price was expected: {}", c.status);
+            };
+            let price = *price;
+            assert_eq!(
+                rows(&c),
+                ["Forget it.".into(), format!("Pay {price} gold.")]
+            );
+            // Forgotten first, then asked again and paid.
+            key(&mut c, "ArrowDown");
+            key(&mut c, "Enter");
+            assert!(
+                c.modal.is_none() && c.status.contains("No bribe"),
+                "{}",
+                c.status
+            );
+            for answer in [1, 2] {
+                if answer == 1 {
+                    key(&mut c, "6");
+                }
+                for _ in 0..answer {
+                    key(&mut c, "ArrowDown");
+                }
+                key(&mut c, "Enter");
+            }
+            assert_eq!(c.status, format!("bribed 3 {price} 1"));
+            assert!(c.feedback().contains("joins us"), "{}", c.feedback());
+        } else {
+            let Some(Modal::Notice { lines, .. }) = &c.modal else {
+                panic!("a box was expected: {}", c.status);
+            };
+            let word = if part == "poor" {
+                "desert for"
+            } else {
+                "Democracy"
+            };
+            assert!(lines[0].contains(word), "{lines:?}");
+        }
+        let (spy_id, target_id) = (units[0].id, units[1].id);
+        let mut checked = false;
+        let session = &mut c.loaded.as_mut().unwrap().session;
+        session.edit_world_for_tests(|w, _| {
+            let t = w.units[target].clone();
+            assert_eq!(t.id, target_id);
+            assert_eq!(
+                usize::from(t.owner),
+                if part == "pay" { human } else { other }
+            );
+            assert_eq!(t.damage, if part == "sabotage" { 5 } else { 0 });
+            let beside =
+                w.units[spy].id == spy_id && (w.units[spy].x, w.units[spy].y) == (t.x, t.y);
+            assert_eq!(
+                beside,
+                part == "pay",
+                "the Spy steps onto the bought unit's tile"
+            );
+            checked = true;
+        });
+        assert!(checked);
+    }
+}
+
 /// #566: a caravan's Go To stops before its destination city and asks the
 /// Caravan Options menu there (the move routine asks it on every step); Help
 /// build wonder then uses the unit up.

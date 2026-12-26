@@ -43,7 +43,7 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 20 | **#865**: a treasury above 30,000 is cut at the start of a turn | the issue's text, probed natively | done (`47d2ba59`) |
 | 21 | **Treaties and talks of computer civs**: `0x5294bb..0x529fb8`, `0x5263ac`, `0x526aca` (about 2,270 instructions, static) | treaties age, and computer civs make peace, alliances and war among themselves by the original's rules, in games of the policy | done (`5778a8be`) |
 | 22 | **What a civ starts a game with**: in `Original/Ca_Auto2.SAV` most computer civs know an advance at turn 1, ours none | the original's rule for starting advances (and units, gold) by difficulty and seat, probed natively, in new games | done (`bf5e8288`) |
-| 23 | **Scenario triggers and actions that the engine lacks**: NEGOTIATION, CITYPRODUCTION, BRIBEUNIT, CITYDESTROYED; MOVEUNIT, Negotiator and others the installed files use | an inventory by installed scenario, then each as the original does it, probed natively; what needs several maps or a spaceship is named and left | in progress (`claude/row23-scenario-events`): BESTOWIMPROVEMENT and ENABLETECHNOLOGY, then the bribe (#883) are left |
+| 23 | **Scenario triggers and actions that the engine lacks**: NEGOTIATION, CITYPRODUCTION, BRIBEUNIT, CITYDESTROYED; MOVEUNIT, Negotiator and others the installed files use | an inventory by installed scenario, then each as the original does it, probed natively; what needs several maps or a spaceship is named and left | done; left by name: TRANSPORT (several maps), ALPHACENTAURIARRIVAL (spaceship) |
 | 24 | **#878**: Constantine's own pictures show a purple background | the issue's text, both clients | done |
 | 25 | **#875, #874, #876 (Lab)**: the deadline of a scenario, resuming a scenario save, the barbarians' ransom | the issues' texts; answered there | done |
 | 26 | **#888 (Lab)**: a scenario's protagonist and its four objective thresholds, read from its parameters and carried to the world | the issue's text; answered there | done |
@@ -86,18 +86,18 @@ seq 1 8 | xargs -P4 -I{} sh -c 'target/release/examples/original_ai_games "$CIVT
 Being faithful comes before being strong: a native rule stays even if the numbers fall. But a collapse (civilizations dying out, cities or armies down by a third) has a cause; find it before the merge. "The native Settlers found fewer cities" is a description, not a cause: check first that
 **every input the native code reads holds the original's value** in our generated worlds, tile bytes and map tables included.
 
-| Sum of seeds 1 to 8, round 520 | Before production (`f877813a`) | With production and purchases (`6cf3a30b`) | With #824 (`68d4e913`) | **With rows 3 and 6** (`02111c3d`) | **With rows 16, 17, 21 and 22** (`19d04e63`) | **With row 7** (`dd2e6fc6`) |
-| --- | --- | --- | --- | --- | --- | --- |
-| Fighters and defenders | 2,073 | 1,283 | 1,172 | 1,330 | 1,870 | 1,914 |
-| Ships / Diplomats and caravans | 0 / 0 | 296 / 405 | 375 / 391 | 387 / 67 | 426 / 55 | 447 / 84 |
-| Settlers | 102 | 465 | 461 | 281 | 444 | 528 |
-| Civilizations alive, of 40 | 33 | 40 | 36 | 20 | 26 | 26 |
-| Cities / population | 418 / 1,575 | 576 / 2,402 | 547 / 2,263 | 243 / 2,458 | 273 / 2,775 | 277 / 2,896 |
-| Buildings / wonders | 827 / 0 | 4,294 / 169 | 3,980 / 168 | 2,406 / 189 | 2,889 / 196 | 3,237 / 201 |
-| Advances | 847 | 1,322 | 1,225 | 1,076 | 1,420 | 1,530 |
-| Cities that changed hands | 388 | 242 | 140 | 142 | 107 | 83 |
+| Sum of seeds 1 to 8, round 520 | Before production (`f877813a`) | With production and purchases (`6cf3a30b`) | With #824 (`68d4e913`) | **With rows 3 and 6** (`02111c3d`) | **With rows 16, 17, 21 and 22** (`19d04e63`) | **With row 7** (`dd2e6fc6`) | **With the bribe** (`81267ed2`) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Fighters and defenders | 2,073 | 1,283 | 1,172 | 1,330 | 1,870 | 1,914 | 1,956 |
+| Ships / Diplomats and caravans | 0 / 0 | 296 / 405 | 375 / 391 | 387 / 67 | 426 / 55 | 447 / 84 | 469 / 72 |
+| Settlers | 102 | 465 | 461 | 281 | 444 | 528 | 505 |
+| Civilizations alive, of 40 | 33 | 40 | 36 | 20 | 26 | 26 | 26 |
+| Cities / population | 418 / 1,575 | 576 / 2,402 | 547 / 2,263 | 243 / 2,458 | 273 / 2,775 | 277 / 2,896 | 281 / 2,901 |
+| Buildings / wonders | 827 / 0 | 4,294 / 169 | 3,980 / 168 | 2,406 / 189 | 2,889 / 196 | 3,237 / 201 | 3,095 / 197 |
+| Advances | 847 | 1,322 | 1,225 | 1,076 | 1,420 | 1,530 | 1,381 |
+| Cities that changed hands | 388 | 242 | 140 | 142 | 107 | 83 | 91 |
 
-550 cities were `builtin-1`'s Settlers; under the original's founding rule these maps hold about 275 (`fragments/row3.md`). Games won before round 520 (three with rows 3 and 6, one with rows 16, 17, 21 and 22) count as they stood. The last two columns also have 224 and 100 aircraft; 34,633 of the 37,457 aircraft decisions of the first of them were one game's.
+550 cities were `builtin-1`'s Settlers; under the original's founding rule these maps hold about 275 (`fragments/row3.md`). Games won before round 520 (three with rows 3 and 6, one each with rows 16, 17, 21 and 22 and with the bribe) count as they stood. The last three columns also have 224, 100 and 68 aircraft; 34,633 of the 37,457 aircraft decisions of the first of them were one game's.
 
 **Never:** print the rclone secret; commit restored files or anything of an installation; tag, release or launch a milestone review; change a save or checkpoint format or the version; make the original AI the default; weaken or skip a test; translate game code of the OpenCiv2 reconstruction; claim to have seen the
 original game run; rewrite pushed history; delete branches or close pull requests of others.
@@ -146,6 +146,8 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 
 - 2026-12-26: rows 13 and 27 done, row 23 further. **Row 13**: a person's Go To goes round the units that stand there now (1,000 walks equal the original's), when the game asks (`live-units`), as both clients do; #803 closed. **Row 27** (#890): the board of a scenario's deadline is kept before that turn's events, for the lab to score.
   **Row 23**: CITYPRODUCTION, CITYDESTROYED, ModifyReputation. Gate at `49bf843a`: 1,244 Rust and 201 desktop tests, 0 failed.
+
+- 2026-12-26: row 23 done. Scenario events give improvements and open advance groups; a Diplomat or Spy bribes a lone unit in the open, and so do the computer civs of `original-units-1` (#883), 26 times in the eight games: 7,718 of 528,588 visits cut off, 0 missing. Gate at `81267ed2`: 1,250 Rust and 202 desktop tests, 0 failed.
 
 ## The prompt
 

@@ -27,8 +27,7 @@
 //!   calls are counted and not done (`strategy`);
 //! * the byte `+0x0b` (who has noticed the unit) is answered by the engine's own sight rule;
 //! * the draws come from a generator of this block's own, so they never move the battle stream;
-//! * the capture of a lone stack (`0x4a7eb3`), the senate and the water bodies are not ported: the first is
-//!   counted and not done, the others are not reached by the kinds covered;
+//! * the senate and the water bodies are not ported, and not reached by the kinds covered;
 //! * a frame local that was never written ends the visit and spends the unit. The campaigns require none.
 
 pub(crate) mod civ_pass;
@@ -163,8 +162,9 @@ pub struct Tally {
     pub caravan_decisions: u64,
     pub envoy_disbands: u64,
     pub diplomat_missions: u64,
+    pub bribes: u64,
     pub caravan_routes: u64,
-    /// Calls of the capture of a lone stack `0x4a7eb3`, which is not ported.
+    /// Units the unit AI asked for from afar (`0x4a7eb3`), bribed or not.
     pub lone_stacks: u64,
     /// Runs of the strategy pass, those for a civ's tables alone not counted; go-to orders it gave (those
     /// for kinds not covered are put back), units it brought up for a drop, disbanded and upgraded.

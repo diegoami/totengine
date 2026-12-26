@@ -26,6 +26,22 @@ use tot_kit::{EventFile, Value};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
+    /// BESTOWIMPROVEMENT: the best city of `race` gets a building or a wonder for nothing;
+    /// `capital` and `wonders` say what counts beside its size, `randomize` takes one of ten.
+    BestowImprovement {
+        race: String,
+        improvement: i32,
+        capital: bool,
+        wonders: bool,
+        randomize: bool,
+    },
+    /// ENABLETECHNOLOGY: the state of the advance's group for a civ's leader, or everybody's: 0 free, 1
+    /// not to be researched, 2 not to be had.
+    EnableTechnology {
+        whom: String,
+        technology: i32,
+        state: u8,
+    },
     /// MODIFYREPUTATION: add `amount` to `who`'s betrayals, or with `whom` to what `who` thinks of
     /// that civ.
     ModifyReputation {
@@ -172,6 +188,8 @@ pub struct Ctx {
     /// Current turn, for TURN (`turn=N` or `Every`) and TURNINTERVAL.
     pub turn: Option<i32>,
     pub denominator: Option<i32>,
+    /// BRIBEUNIT: the number of the unit's type; the briber is the attacker, the owner the defender.
+    pub unit_type: Option<i32>,
 }
 
 #[derive(Clone)]
@@ -912,6 +930,41 @@ impl EventEngine {
                         });
                     }
                 }
+                "BESTOWIMPROVEMENT" => {
+                    let yes = |key: &str| {
+                        word_of(a.param(key)).is_some_and(|w| {
+                            ["yes", "true", "on"]
+                                .iter()
+                                .any(|y| w.trim().eq_ignore_ascii_case(y))
+                        })
+                    };
+                    if let (Some(race), Some(improvement)) = (
+                        word_of(a.param("race")),
+                        a.param("improvement").and_then(|v| v.number()),
+                    ) {
+                        effects.push(Effect::BestowImprovement {
+                            race: resolve_civ(race, ctx),
+                            improvement,
+                            capital: yes("capital"),
+                            wonders: yes("wonders"),
+                            randomize: modified("RANDOMIZE"),
+                        });
+                    }
+                }
+                "ENABLETECHNOLOGY" => {
+                    let number = |key: &str| a.param(key).and_then(|v| v.number());
+                    if let (Some(whom), Some(technology), Some(state)) = (
+                        word_of(a.param("whom")),
+                        number("technology"),
+                        number("value"),
+                    ) {
+                        effects.push(Effect::EnableTechnology {
+                            whom: resolve_civ(whom, ctx),
+                            technology,
+                            state: state as u8,
+                        });
+                    }
+                }
                 "MODIFYREPUTATION" => {
                     let betray = a.param("betray").and_then(|v| v.number());
                     let modifier = a.param("modifier").and_then(|v| v.number());
@@ -1095,6 +1148,12 @@ fn trigger_matches(
             && !matches(word_of(t.param("city")), ANY_CITY, ctx.city.as_deref()))
     {
         return false;
+    }
+    // `0x574aeb` (`tools/bribe_check.py`).
+    if t.keyword.eq_ignore_ascii_case("BRIBEUNIT") {
+        return t.param("unittype").and_then(|v| v.number()) == ctx.unit_type
+            && matches(word_of(t.param("who")), ANY_CIV, ctx.attacker.as_deref())
+            && matches(word_of(t.param("whom")), ANY_CIV, ctx.defender.as_deref());
     }
     if t.keyword.eq_ignore_ascii_case("RANDOMTURN") {
         let denom = t.param("denominator").and_then(|v| v.number()).unwrap_or(2);

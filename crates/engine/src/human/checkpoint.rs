@@ -257,7 +257,7 @@ impl HumanSession {
 }
 
 impl Command {
-    fn encode(self) -> String {
+    pub(super) fn encode(self) -> String {
         match self {
             Self::BeginTalks { other } => format!("talk-v1 {other}"),
             Self::ReplyToTalks { decision, reply } => {
@@ -329,6 +329,14 @@ impl Command {
             Self::InciteRevolt { unit, city, choice } => format!(
                 "incite-revolt {} {} {} {} {choice}",
                 unit.slot, unit.id, city.slot, city.id
+            ),
+            Self::BribeUnit { unit, to, sabotage } => format!(
+                "bribe-unit {} {} {} {}{}",
+                unit.slot,
+                unit.id,
+                to.0,
+                to.1,
+                if sabotage { " sabotage" } else { "" }
             ),
             Self::SabotageSpecific {
                 unit,
@@ -434,7 +442,7 @@ impl Command {
         }
     }
 
-    fn decode(text: &str) -> Option<Self> {
+    pub(super) fn decode(text: &str) -> Option<Self> {
         let fields: Vec<_> = text.split_whitespace().collect();
         match fields.as_slice() {
             ["talk-v1", other] => Some(Self::BeginTalks {
@@ -608,6 +616,18 @@ impl Command {
                     sure,
                 })
             }
+            ["bribe-unit", slot, id, x, y, rest @ ..] => Some(Self::BribeUnit {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                to: (x.parse().ok()?, y.parse().ok()?),
+                sabotage: match rest {
+                    [] => false,
+                    ["sabotage"] => true,
+                    _ => return None,
+                },
+            }),
             ["incite-revolt", slot, id, city_slot, city_id, choice] => Some(Self::InciteRevolt {
                 unit: Entity {
                     slot: slot.parse().ok()?,

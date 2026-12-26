@@ -12,6 +12,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **Scenarios**: the protagonist and the four objective thresholds are read from the scenario's parameters and kept with the world (#888). Nothing decides by them yet (#856).
 - **The barbarians act** (#876): they march, attack, spoil land, take cities, and ask a person for a ransom before they walk into an undefended city, in the original's words. Games saved before this play on without them until the next End Turn. Computer players of a headless campaign do not get this.
 - Scenario pictures no longer show their purple background, in both clients: transparency follows the original's rule, the colour of each picture's corner (#878). Swamp, jungle and pollution pictures are no longer clipped, and city portraits lose their grid lines.
 - **Scenarios**: both clients show the date a scenario ends on ("Dec 429 to Mar 476"); the limit is read from the scenario's own parameters (#875).

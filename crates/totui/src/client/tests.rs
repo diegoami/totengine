@@ -12006,7 +12006,7 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         if !home.join(path).is_file() {
             continue;
         }
-        let mut c = Client::new(home.clone(), f.0.join("opening-saves"));
+        let mut c = Client::new(home.display().to_string(), f.0.join("opening-saves"));
         c.pick_scenario(path).unwrap();
         let Some(Modal::ScenarioStart(choice)) = c.modal.clone() else {
             panic!("preflight: {}", c.status);

@@ -228,3 +228,60 @@ fn native_barbarian_unit_vectors() {
     eprintln!("{seen:?}");
     assert!(seen["paid"] > 100 && seen["land"] > 40, "{seen:?}");
 }
+
+/// Both answers from one position: what the payment takes, and which barbarians it removes.
+#[test]
+fn native_barbarian_unit_ransom_pairs() {
+    let lines: Vec<&str> = include_str!("../../../../docs/evidence/barbarian-ransom-pairs.txt")
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .collect();
+    let (mut asked, mut gone) = (0, 0);
+    for pair in lines.chunks(2) {
+        let mut plans = Vec::new();
+        for (line, pays) in pair.iter().zip([0, 1]) {
+            let f: Vec<&str> = line.split(' ').collect();
+            let env: Vec<i32> = numbers(f[7]);
+            assert_eq!(env[6], pays);
+            let mut w = world(&f);
+            let mover = rows(f[1])[0].clone();
+            let memory = Memory {
+                last: mover[5] as i8,
+                wait: mover[6] as u8,
+            };
+            let mut oracle = Recorded {
+                draws: numbers::<i32>(f[9]).into(),
+                more: 0,
+                way: env[5] as i8,
+                reach: env[7] as u8,
+            };
+            let plan = w.barbarian_plan(&rules(f[8]), 0, memory, &mut oracle);
+            let End::Ransom(ransom) = plan.end else {
+                panic!("no ransom: {line}");
+            };
+            // The original names the head of each stack it removes.
+            let mut spared: Vec<bool> = w.units.iter().map(|_| true).collect();
+            for slot in f[13].split('+').filter_map(|e| e.strip_prefix("stack:")) {
+                let head = &w.units[slot.parse::<usize>().unwrap()];
+                let at = (head.x, head.y);
+                for (kept, u) in spared.iter_mut().zip(&w.units) {
+                    *kept &= (u.x, u.y) != at;
+                }
+            }
+            if pays == 1 {
+                w.pay_ransom(ransom);
+            }
+            let native: Vec<i32> = numbers(f[14]);
+            assert_eq!(w.treasury.to_vec(), native, "{line}");
+            let left: Vec<bool> = w.units.iter().map(|u| u.id != 0).collect();
+            assert_eq!(left, spared, "{line}");
+            assert_eq!(left.iter().all(|&l| l), pays == 0);
+            gone += left.iter().filter(|&&l| !l).count();
+            plans.push(plan);
+        }
+        assert_eq!(plans[0], plans[1]);
+        asked += 1;
+    }
+    eprintln!("{asked} positions, {gone} units removed");
+    assert!(asked > 200 && gone > asked, "{asked} {gone}");
+}

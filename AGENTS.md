@@ -139,6 +139,11 @@ an agent of the lab stream (experiments, walkthroughs, #855, #856, #857, #859, #
 
 **Starts** (goal row 22): `engine::start_balance` is the original's `0x487ea9`, called by `newgame::generate_for` for every new game. `free_research` holds Philosophy's free advance as well as Darwin's (row 16); `production_step` takes the old Palace (row 17). [Fragment](docs/tracks/fragments/row16.md).
 
+`engine::palette::hidden_pixels` is the original's transparent-colour rule (`tools/sprite_key_check.py`); the clients' atlas cuts keyed pictures with it.
+
+**Barbarians** (#876): `barbarian_unit.rs` is the unit AI `0x509a51` (`tools/barbarian_unit_check.py`), `barbarian_turn.rs` its loop at the head of the round. A session asks for it with `Command::WakeBarbarians`, as both clients do; journals without that word replay without barbarian turns.
+A person answers `Decision::Ransom` with `Command::AnswerRansom`.
+
 **Population loss after city defense** (#824) follows the native battle rule
 in `WorldState::attack`. A city can lose one citizen after a defender falls
 to an attack launched from land. The [battle population probe](docs/tracks/fragments/824.md)

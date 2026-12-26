@@ -12,6 +12,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **The barbarians act** (#876): they march, attack, spoil land, take cities, and ask a person for a ransom before they walk into an undefended city, in the original's words. Games saved before this play on without them until the next End Turn. Computer players of a headless campaign do not get this.
+- Scenario pictures no longer show their purple background, in both clients: transparency follows the original's rule, the colour of each picture's corner (#878). Swamp, jungle and pollution pictures are no longer clipped, and city portraits lose their grid lines.
 - **Scenarios**: both clients show the date a scenario ends on ("Dec 429 to Mar 476"); the limit is read from the scenario's own parameters (#875).
 - **A save of a scenario you were playing resumes** (#874): your map, your units' movement and the events that have happened come from the save. A save that cannot resume says why. Older checkpoints load as before.
 - Under Fundamentalism a Cathedral brings 3 gold in tithes, 2 with Communism, 1 more with Theology; it brought 1 too little without Communism and 1 too much with it.

@@ -11426,3 +11426,24 @@ Track E8 composes the land diplomat role-6 decision inside the original unit AI.
 ## One Palace, and the first Philosophy of a person
 
 [`palace-philosophy.json`](palace-philosophy.json) and [`palace-philosophy-vectors.txt`](palace-philosophy-vectors.txt): 1,000 contexts each of `0x4c8bae(civ, 1, city)`, of whole city passes `0x4709d1` that finish a Palace, and of `0x4a1ebf` for a person, by `tools/palace_philosophy_check.py`; replayed by `engine::native_ai::civ_pass::tests`. One pass differs by one gold in the road to the capital. [Fragment](../tracks/fragments/row16.md).
+
+### The barbarians' unit AI and the ransom (#876)
+
+[`barbarian-unit.json`](barbarian-unit.json) and [`barbarian-unit-vectors.txt`](barbarian-unit-vectors.txt) retain 3,300 runs of the whole `0x509a51`: removal at the map's edge and far from cities, garrisons, leaders, the weighing of the eight neighbours, pillage, ships that land, attack or sail, and 297 ransoms with both answers.
+Aircraft (`0x50b725`) and submarines (`0x50c6d0`) are not run. The unit loop `0x51b414` is static. Replayed by `native_barbarian_unit_vectors`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/barbarian_unit_check.py --report docs/evidence/barbarian-unit.json --vectors docs/evidence/barbarian-unit-vectors.txt
+```
+
+[`barbarian-ransom-pairs.json`](barbarian-ransom-pairs.json) and [`barbarian-ransom-pairs.txt`](barbarian-ransom-pairs.txt) run each of the 297 positions with both answers (`tools/barbarian_ransom_pairs_check.py`): refused, nothing is paid and no stack goes; paid, the gold is exactly the amount asked and 313 stacks go.
+`native_barbarian_unit_ransom_pairs` compares treasury and units after `pay_ransom`.
+
+In Fall of Rome (engine run, `429dec.sav`, 12 seeds) the first question is always for Eburacum, for 9,300 to 9,600 gold; the lab's original asked 9,900. The rule is the same, the treasury is not: computer civs of `builtin-1` first take one to three West Roman cities, and the engine
+runs every civ's city pass at the round close, before the barbarians, where the original runs a civ's pass (`0x4725c8`) at the start of its own turn, after them. `an_open_ransom_is_answered_in_a_fresh_process` leaves the question open and lets a second process give each answer and play on to the same checkpoint.
+
+### Which pixels of a picture the original leaves out (#878)
+
+[`sprite-key-probe.json`](sprite-key-probe.json) and [`sprite-key-vectors.txt`](sprite-key-vectors.txt) retain 3,000 synthetic pictures and 1,000 colours from `tools/sprite_key_check.py`: the cut `0x58c632`, magenta `0x58bad1`, the unit recolour
+`0x58bc6d(0x4150, key)` and `0x5a5970`, run from the unpatched `civ2.bak` with `SetRect`, `IntersectRect`, the allocator, locks and copies replaced. `engine::palette::{hidden_pixels, rgb555}` replay them. That the blitter skips the key anywhere
+(`0x58d6b8`) and the loaders' rectangles are static readings. [`client-atlas-v6.json`](client-atlas-v6.json) is the Original atlas under this rule.

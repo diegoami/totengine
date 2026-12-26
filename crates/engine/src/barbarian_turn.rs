@@ -311,7 +311,7 @@ impl WorldState {
 
     /// The ransom is paid (`0x50af5a..0x50b06a`): the gold goes, and with it every barbarian
     /// stack on the twenty tiles around the city.
-    fn pay_ransom(&mut self, ransom: Ransom) {
+    pub(crate) fn pay_ransom(&mut self, ransom: Ransom) {
         let c = &self.cities[ransom.city];
         let (x, y, owner) = (c.x, c.y, usize::from(c.owner & 15));
         self.treasury[owner] -= ransom.gold;

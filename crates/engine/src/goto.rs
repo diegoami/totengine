@@ -54,11 +54,17 @@
 //! asked; its unit loop `0x51b414` spends its movement after the twenty-first
 //! run ([`crate::native_ai`]).
 //!
-//! **Engine policy:** no box is shown. The walk answers it: "No" when it has come back
-//! to a tile, else "Yes", so a long journey is not cut short and every walk ends.
-//! The `0x1c` variant, which the original does not count, is counted too. As
-//! above, the last direction is this walk's own: the first step is never one
-//! straight back, where the record byte `+0x0d` remembers an earlier order's.
+//! **Who answers.** A person at a client is asked, as in the original: the client
+//! turns the box on for its civ ([`LongMoves`], `Game::ask_long_moves`), the walk
+//! stops at the question with its orders kept, and the answer ends it or goes on
+//! with a new count. At a turn's start the units after it wait with it, as they do
+//! behind the original's box. **Engine policy:** everyone else, headless callers
+//! and every game recorded before the box, gets the automatic answer: "No" when
+//! the walk has come back to a tile, else "Yes", so a long journey is not cut short
+//! and every walk ends. The `0x1c` variant, which the original does not count, is
+//! counted too and always answered so. As above, the last direction is this walk's
+//! own: the first step is never one straight back, where the record byte `+0x0d`
+//! remembers an earlier order's.
 //!
 //! A caravan (role 7) whose step would enter its Go To city meets the
 //! Caravan Options menu first, as every step of the native move routine
@@ -128,9 +134,74 @@ struct WalkStep {
     came_back: bool,
 }
 
-/// The engine's answer to "Continue moving unit?" (true: go on).
-fn goes_on(step: &WalkStep) -> bool {
-    !(step.asks && step.came_back)
+/// What a step of a walk is answered with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Answer {
+    Yes,
+    No,
+    /// The person has to say: the walk stops here until then.
+    Ask,
+}
+
+/// The engine's own answer to "Continue moving unit?".
+fn goes_on(step: &WalkStep) -> Answer {
+    if step.asks && step.came_back {
+        Answer::No
+    } else {
+        Answer::Yes
+    }
+}
+
+/// How a walk stopped.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum WalkEnd {
+    Over,
+    /// A zone of control refused the step.
+    Refused,
+    /// At "Continue moving unit?".
+    Asked,
+}
+
+/// What a walk remembers from step to step, and over the box.
+#[derive(Clone, Debug)]
+struct Walk {
+    count: StepCount,
+    been: BTreeSet<(u16, u16)>,
+    came_back: bool,
+    cache: PathCache,
+    regions: RegionCache,
+    last: Option<u8>,
+}
+
+impl Walk {
+    fn from(at: (u16, u16)) -> Self {
+        Self {
+            count: StepCount::default(),
+            been: BTreeSet::from([at]),
+            came_back: false,
+            cache: PathCache::default(),
+            regions: RegionCache::lazy(),
+            last: None,
+        }
+    }
+}
+
+/// The civs whose person is asked "Continue moving unit?", and the walk that waits
+/// for the answer. Interaction state like [`WorldState::turn_begun`]: not part of the
+/// world's checksum, and a checkpoint rebuilds it by replaying its commands.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct LongMoves {
+    asked: u8,
+    waiting: Option<Box<Waiting>>,
+}
+
+#[derive(Clone, Debug)]
+struct Waiting {
+    unit: usize,
+    id: u32,
+    walk: Walk,
+    /// The turn's order pass stopped with it: the slot it goes on from.
+    pass: Option<usize>,
 }
 
 /// What one Go To step did, as `0x4a3369` sees it.
@@ -257,34 +328,108 @@ impl WorldState {
     /// a walk that has come back to a tile is over, and any other goes on
     /// (engine policy). No tile comes twice without ending the walk at the
     /// next box, so a walk is never longer than the map has tiles and 48 more.
+    ///
+    /// A person who is asked ([`LongMoves`]) decides instead: the walk stops at the
+    /// box, at most 48 steps after it began or was last allowed to go on.
     pub(crate) fn advance_goto(&mut self, rules: &Rules, unit: usize) -> bool {
-        self.walk_goto(rules, unit, &mut |step| goes_on(&step))
+        let u = &self.units[unit];
+        self.go_on_walking(rules, unit, Walk::from((u.x, u.y)))
     }
 
-    /// [`Self::advance_goto`], asking `go_on` after every step.
+    fn go_on_walking(&mut self, rules: &Rules, unit: usize, mut walk: Walk) -> bool {
+        let u = &self.units[unit];
+        let id = u.id;
+        // The original never asks about the 0x1c variant.
+        let person = u.orders & 0x10 == 0
+            && u.owner < 8
+            && self.long_moves.asked & self.human_mask & (1 << u.owner) != 0;
+        let end = self.walk_goto(rules, unit, &mut walk, &mut |step| {
+            if person && step.asks {
+                Answer::Ask
+            } else {
+                goes_on(&step)
+            }
+        });
+        if end == WalkEnd::Asked {
+            self.long_moves.waiting = Some(Box::new(Waiting {
+                unit,
+                id,
+                walk,
+                pass: None,
+            }));
+        }
+        end == WalkEnd::Refused
+    }
+
+    /// Whether the person of `civ` is asked "Continue moving unit?".
+    pub(crate) fn asks_long_moves(&self, civ: u8) -> bool {
+        civ < 8 && self.long_moves.asked & (1 << civ) != 0
+    }
+
+    /// The unit of `civ` whose walk waits for the answer: its slot and id.
+    pub(crate) fn long_move_question(&self, civ: u8) -> Option<(usize, u32)> {
+        let w = self.long_moves.waiting.as_ref()?;
+        let u = self.units.get(w.unit)?;
+        (u.id != 0 && u.id == w.id && u.owner == civ).then_some((w.unit, w.id))
+    }
+
+    /// The turn's order pass stops at a question and goes on from `next` after the
+    /// answer. False when nothing waits.
+    pub(crate) fn hold_order_pass(&mut self, next: usize) -> bool {
+        match &mut self.long_moves.waiting {
+            Some(w) => {
+                w.pass = Some(next);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// The answer to the box: "Yes" walks on with a new count, anything else clears the
+    /// orders (`0x550d73`). Then the turn's order pass goes on, if it was held.
+    fn answer_long_move(&mut self, rules: &Rules, civ: u8, yes: bool) {
+        let Some(w) = self.long_moves.waiting.take() else {
+            return;
+        };
+        if !yes {
+            self.units[w.unit].orders = NONE;
+        } else if !self.goto_step_done(w.unit) {
+            self.go_on_walking(rules, w.unit, w.walk);
+        }
+        if let Some(next) = w.pass {
+            if !self.hold_order_pass(next) {
+                self.run_order_pass(rules, civ, next);
+            }
+        }
+    }
+
+    /// The orders of a unit that has just moved; whether it has arrived.
+    fn goto_step_done(&mut self, unit: usize) -> bool {
+        let u = &mut self.units[unit];
+        let arrived = Some((u.x, u.y)) == u.goto;
+        u.orders = step_orders(u.orders, StepOutcome::Moved { arrived });
+        arrived
+    }
+
+    /// [`Self::advance_goto`], asking `answer` after every step.
     fn walk_goto(
         &mut self,
         rules: &Rules,
         unit: usize,
-        go_on: &mut dyn FnMut(WalkStep) -> bool,
-    ) -> bool {
+        walk: &mut Walk,
+        answer: &mut dyn FnMut(WalkStep) -> Answer,
+    ) -> WalkEnd {
         let civ = self.units[unit].owner;
-        let mut count = StepCount::default();
-        let mut been = BTreeSet::from([(self.units[unit].x, self.units[unit].y)]);
-        let mut came_back = false;
-        let mut cache = PathCache::default();
-        let mut regions = RegionCache::lazy();
-        let mut last = None;
         while let Some(u) = self.units.get(unit).filter(|u| u.id != 0) {
             if !is_goto(u.orders) || u.moves_left == 0 {
                 break;
             }
-            let Some(target) = u.goto else {
+            if u.goto.is_none() {
                 self.units[unit].orders = NONE;
                 break;
-            };
+            }
             let Some((x, y, direction)) =
-                self.finder_step(rules, &mut cache, &mut regions, unit, last)
+                self.finder_step(rules, &mut walk.cache, &mut walk.regions, unit, walk.last)
             else {
                 break;
             };
@@ -328,29 +473,35 @@ impl WorldState {
             }
             if !out.moved {
                 self.units[unit].orders = NONE;
-                return out.zone_refused;
+                return if out.zone_refused {
+                    WalkEnd::Refused
+                } else {
+                    WalkEnd::Over
+                };
             }
-            let asks = count.step(last.replace(direction), direction);
+            let asks = walk.count.step(walk.last.replace(direction), direction);
             let Some(u) = self.units.get_mut(unit).filter(|u| u.id != 0) else {
                 break;
             };
-            came_back |= !been.insert((u.x, u.y));
-            if !go_on(WalkStep {
+            walk.came_back |= !walk.been.insert((u.x, u.y));
+            match answer(WalkStep {
                 direction,
                 asks,
-                came_back,
+                came_back: walk.came_back,
             }) {
-                // 0x550d73: "No" clears the orders.
-                u.orders = NONE;
-                break;
+                Answer::Yes => (),
+                Answer::No => {
+                    // 0x550d73: "No" clears the orders.
+                    u.orders = NONE;
+                    break;
+                }
+                Answer::Ask => return WalkEnd::Asked,
             }
-            let arrived = (u.x, u.y) == target;
-            u.orders = step_orders(u.orders, StepOutcome::Moved { arrived });
-            if arrived {
+            if self.goto_step_done(unit) {
                 break;
             }
         }
-        false
+        WalkEnd::Over
     }
 
     /// The Caravan Options menu a Go To walk of the own `unit` stopped at:
@@ -379,9 +530,48 @@ impl WorldState {
     }
 }
 
+impl crate::player::Game {
+    /// From here on the person of `civ` is asked "Continue moving unit?". The log gets a
+    /// line, so that a game without one replays by the automatic answer.
+    pub(crate) fn ask_long_moves(&mut self, civ: u8) -> Result<(), &'static str> {
+        if !self.begin_turn(civ) {
+            return Err("no turn to play");
+        }
+        if self.world.asks_long_moves(civ) {
+            return Err("already asked");
+        }
+        self.world.long_moves.asked |= 1 << civ;
+        self.log_line(&format!("Q {} {civ} ask-long-moves", self.world.turn));
+        Ok(())
+    }
+
+    /// The person's answer to the box ([`WorldState::long_move_question`]).
+    pub(crate) fn answer_long_move(&mut self, civ: u8, yes: bool) -> Result<(), &'static str> {
+        if !self.begin_turn(civ) {
+            return Err("no turn to play");
+        }
+        self.world
+            .long_move_question(civ)
+            .ok_or("no unit waits for that answer")?;
+        self.world.answer_long_move(&self.rules, civ, yes);
+        let answer = if yes { "yes" } else { "no" };
+        self.log_line(&format!("Q {} {civ} long-move {answer}", self.world.turn));
+        self.check_endings();
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn answer(yes: bool) -> Answer {
+        if yes {
+            Answer::Yes
+        } else {
+            Answer::No
+        }
+    }
 
     fn rules() -> Rules {
         tot_kit::parse_rules(
@@ -971,15 +1161,16 @@ mod tests {
             w.combat_rng = crate::combat::CrtRand::new(f[4].parse().unwrap());
             let mut answers = f[5].bytes();
             let (mut steps, mut boxes, mut circles) = (String::new(), Vec::new(), false);
-            w.walk_goto(&rules, 0, &mut |step| {
+            let mut walk = Walk::from(pair(f[0]));
+            w.walk_goto(&rules, 0, &mut walk, &mut |step| {
                 steps += &step.direction.to_string();
                 assert!(steps.len() < 1000, "no end: {line}");
                 circles = step.came_back;
                 if !step.asks {
-                    return true;
+                    return Answer::Yes;
                 }
                 boxes.push(steps.len().to_string());
-                answers.next() == Some(b'0')
+                answer(answers.next() == Some(b'0'))
             });
             let or_none = |s: String| if s.is_empty() { "-".into() } else { s };
             let u = &w.units[0];
@@ -1000,6 +1191,101 @@ mod tests {
         }
         // Both kinds of walk the box ends: in circles, and long without ever coming back.
         assert_eq!((walks, asked, asked_in_circles), (324, 57, 25));
+    }
+
+    /// The same walks with the person asked: each stops at the box with its orders kept, and with the
+    /// probe's answers ends as the original's did, every box counted (native: the same vectors).
+    #[test]
+    fn a_person_is_asked_where_the_original_asks() {
+        let mut map = "";
+        let (mut asked, mut walked_on, mut refused) = (0, 0, 0);
+        for line in include_str!("../../../docs/evidence/goto-loop-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            if f[0] == "map" {
+                map = f[2];
+                continue;
+            }
+            let moves: u32 = f[2].parse().unwrap();
+            let rules = walker(moves);
+            let mut w = lettered(map);
+            on_the_way(
+                &mut w,
+                pair(f[0]),
+                pair(f[1]),
+                3 * moves - f[3].parse::<u32>().unwrap(),
+            );
+            w.combat_rng = crate::combat::CrtRand::new(f[4].parse().unwrap());
+            w.long_moves.asked = 1 << w.units[0].owner;
+            w.human_mask = w.long_moves.asked;
+            let (civ, mut answers, mut boxes) = (w.units[0].owner, f[5].bytes(), 0);
+            w.advance_goto(&rules, 0);
+            while let Some((unit, _)) = w.long_move_question(civ) {
+                boxes += 1;
+                assert_eq!((unit, w.units[0].orders), (0, GOTO), "{line}");
+                let yes = answers.next() == Some(b'0');
+                w.answer_long_move(&rules, civ, yes);
+                walked_on += usize::from(yes);
+                refused += usize::from(!yes);
+                assert!(boxes < 50, "{line}");
+            }
+            let native = f[7].split('+').filter(|b| *b != "-").count();
+            assert_eq!(boxes, native, "boxes: {line}");
+            let u = &w.units[0];
+            assert_eq!((u.x, u.y), pair(f[8]), "{line}");
+            assert_eq!(
+                3 * moves - u.moves_left,
+                f[9].parse::<u32>().unwrap().min(3 * moves),
+                "{line}"
+            );
+            assert_eq!(format!("{:x}", u.orders), f[10], "{line}");
+            assert_eq!(w.combat_rng.state().to_string(), f[12], "{line}");
+            asked += usize::from(boxes > 0);
+        }
+        assert_eq!(asked, 57);
+        assert!(walked_on >= 20 && refused >= 20, "{walked_on} {refused}");
+    }
+
+    /// At a turn's start the units after the walk wait behind the box, and go on after the answer;
+    /// the `0x1c` variant and a civ whose person is not asked keep the automatic answer.
+    #[test]
+    fn the_turns_order_pass_waits_behind_the_box() {
+        let (map, f) = native_loops(2).swap_remove(0);
+        let moves: u32 = f[2].parse().unwrap();
+        let rules = walker(moves);
+        let ready = |asked: bool, orders: u8| {
+            let mut w = lettered(&map);
+            on_the_way(&mut w, pair(&f[0]), pair(&f[1]), 3 * moves);
+            w.units[0].orders = orders;
+            let civ = w.units[0].owner;
+            w.human_mask = 1 << civ;
+            w.long_moves.asked = u8::from(asked) << civ;
+            let mut second = w.units[0].clone();
+            (second.id, second.orders) = (w.units[0].id + 1, crate::unit_orders::FORTIFYING);
+            w.units.push(second);
+            assert!(w.begin_civ_turn(&rules, civ));
+            (w, civ)
+        };
+        let last = |w: &WorldState| w.units.last().unwrap().orders;
+        for orders in [GOTO, 0x1c] {
+            let (w, civ) = ready(false, orders);
+            assert_eq!((w.long_move_question(civ), w.units[0].orders), (None, NONE));
+            assert_eq!(last(&w), crate::unit_orders::FORTIFIED);
+        }
+        let (w, civ) = ready(true, 0x1c);
+        assert_eq!((w.long_move_question(civ), w.units[0].orders), (None, NONE));
+        let (mut w, civ) = ready(true, GOTO);
+        for _ in 0..20 {
+            assert!(w.long_move_question(civ).is_some());
+            assert_eq!(last(&w), crate::unit_orders::FORTIFYING, "it waits");
+            w.answer_long_move(&rules, civ, true);
+        }
+        w.answer_long_move(&rules, civ, false);
+        assert_eq!((w.long_move_question(civ), w.units[0].orders), (None, NONE));
+        assert!(w.units[0].moves_left > 0);
+        assert_eq!(last(&w), crate::unit_orders::FORTIFIED);
     }
 
     /// Run `work` on a thread of its own and fail if it is not done in time: a walk without end must
@@ -1089,7 +1375,8 @@ mod tests {
             let mut w = lettered(map);
             on_the_way(&mut w, pair(f[0]), pair(f[1]), 3 * moves);
             let (mut steps, mut boxes, mut over) = (0u32, 0, false);
-            w.walk_goto(&rules, 0, &mut |step| {
+            let mut walk = Walk::from(pair(f[0]));
+            w.walk_goto(&rules, 0, &mut walk, &mut |step| {
                 steps += 1;
                 assert!(!over && steps <= 850 + LONG_MOVE, "{line}");
                 boxes += u32::from(step.asks);
@@ -1101,6 +1388,32 @@ mod tests {
             assert!(!over || w.units[0].orders == NONE, "{line}");
         }
         assert!(past_the_box >= 20 && in_circles >= 20);
+    }
+
+    /// Nobody asked: whole walks by the automatic answer end as they did before there was a box, so
+    /// a game recorded then replays to the same world. The digest was taken from the code before it.
+    #[test]
+    fn the_automatic_answer_is_what_it_was() {
+        let (mut map, mut digest) = ("", 0xcbf2_9ce4_8422_2325_u64);
+        for line in include_str!("../../../docs/evidence/goto-loop-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            if f[0] == "map" {
+                map = f[2];
+                continue;
+            }
+            let moves: u32 = f[2].parse().unwrap();
+            let mut w = lettered(map);
+            on_the_way(&mut w, pair(f[0]), pair(f[1]), 3 * moves);
+            w.combat_rng = crate::combat::CrtRand::new(f[4].parse().unwrap());
+            w.human_mask = 1 << w.units[0].owner;
+            w.advance_goto(&walker(moves), 0);
+            digest = (digest ^ w.checksum() ^ u64::from(w.combat_rng.state()))
+                .wrapping_mul(0x100_0000_01b3);
+        }
+        assert_eq!(digest, 9_284_942_843_188_585_646);
     }
 
     /// The count alone: a step, a step straight back, and the box at 48.

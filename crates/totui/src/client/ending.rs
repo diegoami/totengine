@@ -1,4 +1,4 @@
-//! Retiring and the ending screen ([`engine::victory`]).
+//! Retiring and the ending screen ([`engine::victory`]), and the box "Continue moving unit?".
 //!
 //! The wording of the boxes, the score labels and the rating titles come from the player's own
 //! installation (`Game.txt`, `Labels.txt`), read when the box opens. Without it, as with the open
@@ -56,7 +56,7 @@ pub(super) struct Screen {
     keep: Option<(String, String)>,
 }
 
-/// The retirement confirmation.
+/// A yes-or-no box: retiring, and "Continue moving unit?".
 #[derive(Clone, Debug)]
 pub(super) struct Question {
     pub(super) title: String,
@@ -116,6 +116,57 @@ impl Client {
         };
         self.open(Modal::Retire(question));
         Ok(())
+    }
+
+    /// The unit whose Go To waits for the answer to "Continue moving unit?".
+    pub(super) fn long_move(&self) -> Option<Entity> {
+        self.loaded.as_ref()?.session.long_move_question()
+    }
+
+    /// Opens that box when a unit waits, with the unit in view.
+    pub(super) fn open_long_move(&mut self) {
+        let Some(unit) = self.long_move() else {
+            return;
+        };
+        self.active = Some(unit);
+        self.moving = false;
+        self.inspect = self.active_position();
+        self.center();
+        let question = self
+            .game_box("LONGMOVE")
+            .filter(|b| b.options.len() == 2 && !b.text.is_empty())
+            .map_or_else(
+                || Question {
+                    title: "A long journey".into(),
+                    text: vec!["Shall this unit go on?".into()],
+                    no: "No".into(),
+                    yes: "Yes".into(),
+                },
+                |b| Question {
+                    title: b.title.unwrap_or_else(|| "A long journey".into()),
+                    text: b.text,
+                    yes: b.options[0].clone(),
+                    no: b.options[1].clone(),
+                },
+            );
+        self.city_open = false;
+        self.open(Modal::LongMove { unit, question });
+        self.status = "A unit on a Go To waits for your answer.".into();
+    }
+
+    /// The answer to that box. The walk may stop at the next one, or at a box of its own.
+    pub(super) fn answer_long_move(&mut self, unit: Entity, go_on: bool) -> Result<(), String> {
+        self.modal = None;
+        let answered = self.order(Command::LongMove { unit, go_on });
+        match (&answered, go_on) {
+            (Err(_), _) => self.required(),
+            (Ok(()), false) => {
+                self.status = "The unit stops and waits for orders.".into();
+                self.required();
+            }
+            _ => (),
+        }
+        answered
     }
 
     /// Opens the ending screen once for each end, and the year-2000 warning once.
@@ -271,6 +322,11 @@ impl Client {
                 button(212., q.no.clone(), Action::Cancel),
                 button(572., q.yes.clone(), Action::Accept),
             ],
+            // Here Yes comes first.
+            Modal::LongMove { question: q, .. } => vec![
+                button(212., q.yes.clone(), Action::Accept),
+                button(572., q.no.clone(), Action::Cancel),
+            ],
             Modal::Ending(s) => match &s.keep {
                 Some((no, yes)) => vec![
                     button(212., no.clone(), Action::Cancel),
@@ -284,7 +340,7 @@ impl Client {
 
     pub(super) fn ending_draws(&self, modal: &Modal, draws: &mut Vec<Draw>) {
         match modal {
-            Modal::Retire(q) => {
+            Modal::Retire(q) | Modal::LongMove { question: q, .. } => {
                 for (i, s) in q.text.iter().enumerate() {
                     draws.push(text(
                         212.,

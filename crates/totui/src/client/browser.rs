@@ -230,6 +230,7 @@ mod tests {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let address = listener.local_addr().unwrap();
         let origin = format!("http://{address}");
+        let extra = extra.replace("$ORIGIN", &origin);
         let request=format!("{method} {path} HTTP/1.1\r\nHost: {address}\r\n{extra}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len());
         let sender = std::thread::spawn(move || {
             let mut s = TcpStream::connect(address).unwrap();
@@ -344,6 +345,34 @@ mod tests {
         let line = "A unit may not step from one square next to a rival's unit";
         assert!(answer.contains(line), "the page draws the box");
         tests::assert_zone_box(&client, at, unit, line);
+    }
+
+    /// Row 14: the page shows "Continue moving unit?" in its state, and its keys answer: Enter goes on
+    /// to the next box, Escape stops the unit.
+    #[test]
+    fn keys_over_http_answer_a_long_go_to() {
+        use super::super::tests;
+        let f = tests::Fixture::new();
+        let (mut client, unit, to) = tests::rail_loop_scene(&f, false);
+        client
+            .order(engine::human::Command::GoTo { unit, to })
+            .unwrap();
+        let press = |client: &mut Client, id: u64, key: &str| {
+            let body = format!(
+                r#"{{"revision":{},"id":{id},"input":{{"type":"key","key":"{key}"}}}}"#,
+                client.revision
+            );
+            let head = "Origin: $ORIGIN\r\nX-Totengine-Token: test-token\r\nContent-Type: application/json\r\n";
+            exchange(client, "POST", "/input", head, &body)
+        };
+        assert!(exchange(&mut client, "GET", "/state", "", "").contains(tests::LONG_MOVE_OURS[1]));
+        let answer = press(&mut client, 70001, "Enter");
+        assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
+        assert!(answer.contains(tests::LONG_MOVE_OURS[1]), "asked again");
+        tests::assert_long_move_box(&client, unit, tests::LONG_MOVE_OURS);
+        let answer = press(&mut client, 70002, "Escape");
+        assert!(!answer.contains(tests::LONG_MOVE_OURS[1]), "{answer}");
+        assert!(client.modal.is_none() && client.long_move().is_none());
     }
 
     /// #23: the turn ends through the page's keys, the next states carry the news box, and the

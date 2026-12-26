@@ -212,6 +212,15 @@ pub enum Command {
         unit: Entity,
         to: (u16, u16),
     },
+    /// From here on a Go To that walks long asks this person "Continue moving unit?"
+    /// ([`crate::goto`]). A client that can show the box sends it once a game; without it,
+    /// as in every older checkpoint and for headless callers, the engine answers by itself.
+    AskLongMoves,
+    /// The answer to that box for the unit that waits ([`HumanSession::long_move_question`]).
+    LongMove {
+        unit: Entity,
+        go_on: bool,
+    },
     /// Unload (`U`): wake the sentried cargo in the unit's stack
     /// ([`crate::transport`]).
     Unload {
@@ -544,6 +553,19 @@ enum Operation {
 }
 
 impl HumanSession {
+    /// Whether this person is asked "Continue moving unit?" ([`Command::AskLongMoves`]).
+    pub fn asks_long_moves(&self) -> bool {
+        self.game.world.asks_long_moves(self.human)
+    }
+    /// The unit whose Go To waits for the answer to "Continue moving unit?", once no other
+    /// decision is open. Until [`Command::LongMove`] answers it, other orders are refused.
+    pub fn long_move_question(&self) -> Option<Entity> {
+        if self.decision.is_some() || self.phase() != Phase::Human {
+            return None;
+        }
+        let (slot, id) = self.game.world.long_move_question(self.human)?;
+        Some(Entity { slot, id })
+    }
     /// Next unused canonical input ID, including after checkpoint restoration.
     pub fn next_request_id(&self) -> Result<u64, &'static str> {
         self.receipts
@@ -2567,14 +2589,28 @@ impl HumanSession {
         if request.revision != self.revision {
             return Err("stale session revision");
         }
-        if matches!(request.command, Command::Retire | Command::KeepPlaying) {
-            return self.submit_ending(request);
+        if matches!(
+            request.command,
+            Command::Retire
+                | Command::KeepPlaying
+                | Command::AskLongMoves
+                | Command::LongMove { .. }
+        ) {
+            return self.submit_apart(request);
         }
         if self.phase() != Phase::Human {
             return Err("not awaiting human input");
         }
         if self.receipts.len() >= 100_000 {
             return Err("session request limit reached");
+        }
+        if self.long_move_question().is_some()
+            && !matches!(
+                request.command,
+                Command::CloseProduction { .. } | Command::Goal { .. }
+            )
+        {
+            return Err("a unit's long move waits for an answer");
         }
         let mut new_decision = None;
         let mut talks = None;
@@ -3016,19 +3052,30 @@ impl HumanSession {
         Ok(response)
     }
 
-    /// Retire while the game awaits the human, or play on after an end that allows it.
-    fn submit_ending(&mut self, request: Request) -> Result<Response, &'static str> {
+    /// The commands that are not orders: retire while the game awaits the human, play on after
+    /// an end that allows it, and the box "Continue moving unit?".
+    fn submit_apart(&mut self, request: Request) -> Result<Response, &'static str> {
         if self.receipts.len() >= 100_000 {
             return Err("session request limit reached");
         }
-        if request.command == Command::Retire {
-            if self.phase() != Phase::Human {
-                return Err("not awaiting human input");
+        if request.command != Command::KeepPlaying && self.phase() != Phase::Human {
+            return Err("not awaiting human input");
+        }
+        match request.command {
+            Command::Retire => self.game.retire(self.human)?,
+            Command::AskLongMoves => self.game.ask_long_moves(self.human)?,
+            Command::LongMove { unit, go_on } => {
+                if self.long_move_question() != Some(unit) {
+                    return Err("no unit waits for that answer");
+                }
+                self.game.answer_long_move(self.human, go_on)?;
+                self.saved_initial = None;
+                self.saved_move_state = None;
             }
-            self.game.retire(self.human)?;
-        } else {
-            self.game.play_on(self.human)?;
-            self.resume_held_turn();
+            _ => {
+                self.game.play_on(self.human)?;
+                self.resume_held_turn();
+            }
         }
         self.remember();
         self.revision += 1;

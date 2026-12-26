@@ -330,6 +330,7 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
         native_ai: None,
         warming: crate::pollution::Warming::new(1),
         turn_begun: 0,
+        long_moves: Default::default(),
     };
     tribes::apply(&mut world, rules, &config, &slots)?;
     world.refresh_city_statistics();

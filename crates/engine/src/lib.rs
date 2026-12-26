@@ -394,6 +394,9 @@ pub struct WorldState {
     /// `unit_orders`). Cleared when the round closes, so it is always 0 at
     /// round checksums and is not part of them.
     pub(crate) turn_begun: u8,
+    /// Who is asked "Continue moving unit?" and the walk that waits for the answer
+    /// ([`goto`]); not part of the checksum, no round closes over a question.
+    pub(crate) long_moves: goto::LongMoves,
 }
 
 /// Boot a world from a parsed scenario/save. `rng_seed` seeds the kernel's
@@ -542,6 +545,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         native_ai: None,
         warming: pollution::Warming::load(&sav.warming, sav.maps.len()),
         turn_begun: 0,
+        long_moves: Default::default(),
     }
 }
 
@@ -1095,6 +1099,8 @@ mod tests {
 
 /// Test fixtures shared with the doc tests (not public API).
 pub mod tests_support {
+    use crate::goto;
+
     /// Small named two-seat scenario for testing SDK and client peace talks.
     pub fn synthetic_peace_save(attitude: u8) -> Vec<u8> {
         let mut bytes = synthetic_save_bytes();
@@ -1113,6 +1119,80 @@ pub mod tests_support {
     /// recipe): 4×4 stored map, 2 units, 8-slot city grid.
     pub fn synthetic_save() -> tot_kit::SaveFile {
         tot_kit::parse_sav(&synthetic_save_bytes()).expect("synthetic fixture parses")
+    }
+
+    /// A save whose civ 1 has a one-move unit on a railroad that leads a Go To round in circles, and
+    /// where that Go To heads: a map and a walk of `tools/goto_loop_check.py`, found by its start
+    /// and goal. `standing`: the save is civ 1's open turn and the unit has that Go To already. Civ 1 has a second unit behind it, civ 2 one far away; there are no cities.
+    pub fn rail_loop_save(from: (u16, u16), to: (u16, u16), standing: bool) -> Vec<u8> {
+        let walk = format!("{},{} {},{} 1 0 ", from.0, from.1, to.0, to.1);
+        let (mut letters, mut circle) = ("", from);
+        for line in include_str!("../../../docs/evidence/goto-loop-vectors.txt").lines() {
+            if let Some(map) = line.strip_prefix("map ") {
+                letters = map.split(' ').nth(1).unwrap();
+            } else if line.starts_with(&walk) {
+                let (x, y) = line.split(' ').nth(8).unwrap().split_once(',').unwrap();
+                circle = (x.parse().unwrap(), y.parse().unwrap());
+                break;
+            }
+        }
+        let base = synthetic_save_bytes();
+        let mut out = base[..tot_kit::OFF_TRANSPORTERS + 172].to_vec();
+        let (w, h) = (25usize, 34usize);
+        let n = w * h;
+        assert_eq!(letters.len(), n);
+        out[698..700].copy_from_slice(&3u16.to_le_bytes());
+        out[700..702].copy_from_slice(&0u16.to_le_bytes());
+        if standing {
+            (out[678], out[680], out[687]) = (0, 1, 0x02);
+        }
+        for v in [2 * w as i16, h as i16, n as i16, 1, 0, 0, 0, 0] {
+            out.extend_from_slice(&v.to_le_bytes());
+        }
+        out.extend(std::iter::repeat_n(0u8, 7 * n));
+        for c in letters.bytes() {
+            let (terrain, body) = match c {
+                b'o' => (10, 2),
+                b'h' | b's' | b'H' => (4, 1),
+                _ => (2, 1),
+            };
+            let laid = match c {
+                b'G' | b'H' => 0x30,
+                b'r' | b's' => 0x10,
+                _ => 0,
+            };
+            // Owned tiles hold no huts, whose finds would change the walk with the seed.
+            out.extend_from_slice(&[terrain, laid, 0, body, 0xff, 0x10]);
+        }
+        out.extend_from_slice(&[0, 0]);
+        out.extend(std::iter::repeat_n(0u8, 10240));
+        let land =
+            |x: u16, y: u16| letters.as_bytes()[usize::from(y) * w + usize::from(x) / 2] != b'o';
+        let far = (0..h as u16)
+            .flat_map(|y| (0..w as u16).map(move |i| (2 * i + y % 2, y)))
+            .filter(|&(x, y)| land(x, y))
+            .max_by_key(|&(x, y)| {
+                [from, to, circle]
+                    .map(|t| x.abs_diff(t.0).min(50 - x.abs_diff(t.0)) + y.abs_diff(t.1))
+                    .into_iter()
+                    .min()
+            })
+            .unwrap();
+        for (i, ((x, y), owner)) in [(from, 1u8), (from, 1), (far, 2)].into_iter().enumerate() {
+            let mut r = [0u8; 40];
+            r[0..2].copy_from_slice(&x.to_le_bytes());
+            r[2..4].copy_from_slice(&y.to_le_bytes());
+            (r[8], r[9], r[17], r[18]) = (2, owner, 0xff, 0xff);
+            r[26..30].copy_from_slice(&[0xff; 4]);
+            if standing && i == 0 {
+                r[17] = goto::GOTO;
+                r[20..22].copy_from_slice(&to.0.to_le_bytes());
+                r[22..24].copy_from_slice(&to.1.to_le_bytes());
+            }
+            r[30..32].copy_from_slice(&(i as u16 + 1).to_le_bytes());
+            out.extend_from_slice(&r);
+        }
+        out
     }
 
     /// The bytes of [`synthetic_save`].

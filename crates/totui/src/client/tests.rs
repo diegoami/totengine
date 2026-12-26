@@ -11726,3 +11726,140 @@ fn many_pollution_notices_never_bury_the_player() {
     c.open_news(&v);
     assert!(c.modal.is_none(), "told once");
 }
+
+/// A game whose first unit goes round a railroad loop on its way to the returned tile
+/// (`engine::tests_support::rail_loop_save`), started the way a player opens a saved game.
+/// `standing`: the unit has the Go To already.
+pub(super) fn rail_loop_scene(f: &Fixture, standing: bool) -> (Client, Entity, (u16, u16)) {
+    let (from, to) = ((23, 7), (40, 32));
+    fs::write(
+        f.rules_root().join("Original/Rail.sav"),
+        engine::tests_support::rail_loop_save(from, to, standing),
+    )
+    .unwrap();
+    let mut c = f.client();
+    c.pick_scenario("Original/Rail.sav").unwrap();
+    let Some(Modal::ScenarioStart(choice)) = c.modal.clone() else {
+        panic!("preflight: {}", c.status);
+    };
+    c.start_scenario(&choice).unwrap();
+    research(&mut c);
+    c.modal = None;
+    let unit = c.view().unwrap().units[0];
+    assert_eq!(unit_tile(&c, unit), Some(from));
+    (c, unit, to)
+}
+
+/// The box "Continue moving unit?" is up for `unit`, with these words, Yes before No.
+pub(super) fn assert_long_move_box(c: &Client, unit: Entity, words: [&str; 4]) {
+    assert!(
+        matches!(&c.modal, Some(Modal::LongMove { unit: u, .. }) if *u == unit),
+        "{}",
+        c.status
+    );
+    let texts = texts_of(c);
+    for word in words {
+        assert!(texts.iter().any(|t| t == word), "{word}: {texts:?}");
+    }
+    let buttons = c.buttons();
+    let at = |label: &str| buttons.iter().find(|b| b.label == label).unwrap().x;
+    assert!(at(words[2]) < at(words[3]), "Yes first");
+}
+
+pub(super) const LONG_MOVE_OURS: [&str; 4] =
+    ["A long journey", "Shall this unit go on?", "Yes", "No"];
+
+/// Row 14: a Go To round a railroad loop asks the person in the installed words; Yes walks on and
+/// asks again, No and Esc stop the unit, awake and with its movement.
+#[test]
+fn a_long_go_to_asks_whether_to_continue() {
+    let f = Fixture::new();
+    fs::write(
+        f.rules_root().join("Original/Game.txt"),
+        "@LONGMOVE\n@width=320\n@title=Far\nWalk on?\n\nAye\nNay\n\n@LONGMOVE2\nNo.\n",
+    )
+    .unwrap();
+    let words = ["Far", "Walk on?", "Aye", "Nay"];
+    for stop in ["Escape", "Nay"] {
+        let (mut c, unit, to) = rail_loop_scene(&f, false);
+        c.order(Command::GoTo { unit, to }).unwrap();
+        for _ in 0..5 {
+            assert_long_move_box(&c, unit, words);
+            key(&mut c, "Enter");
+        }
+        assert_long_move_box(&c, unit, words);
+        button(&mut c, "Aye");
+        assert_long_move_box(&c, unit, words);
+        // The box cannot be passed over: another key leaves it there.
+        key(&mut c, "Ctrl+n");
+        assert_long_move_box(&c, unit, words);
+        if stop == "Escape" {
+            key(&mut c, stop);
+        } else {
+            button(&mut c, stop);
+        }
+        assert!(c.modal.is_none(), "{}", c.status);
+        let v = c.view().unwrap();
+        assert!(v
+            .observation
+            .unit_orders
+            .iter()
+            .all(|&(i, o)| i != unit.slot || o == engine::unit_orders::NONE));
+        let left = v.observation.units.iter().find(|u| u.index == unit.slot);
+        assert!(left.unwrap().moves_left > 0);
+        assert_eq!(
+            (c.active, c.moving),
+            (Some(unit), true),
+            "it asks for orders"
+        );
+    }
+}
+
+/// The waiting box survives a save and a reload, by the player's own keys, and the reloaded game
+/// goes on as the first one does. Without the install's words the client's own are shown.
+#[test]
+fn a_long_move_box_survives_a_save_and_a_reload() {
+    let f = Fixture::new();
+    let (mut c, unit, to) = rail_loop_scene(&f, false);
+    c.order(Command::GoTo { unit, to }).unwrap();
+    key(&mut c, "Enter");
+    assert_long_move_box(&c, unit, LONG_MOVE_OURS);
+    button(&mut c, "Save pending");
+    edit(&mut c, "on-the-rails");
+    key(&mut c, "Enter");
+    assert_long_move_box(&c, unit, LONG_MOVE_OURS);
+    let saved = c.checkpoint().unwrap();
+
+    let mut again = f.client();
+    again.action(Action::Load).unwrap();
+    edit(&mut again, "on-the-rails");
+    key(&mut again, "Enter");
+    assert_long_move_box(&again, unit, LONG_MOVE_OURS);
+    assert_eq!(again.checkpoint().unwrap(), saved);
+    for c in [&mut c, &mut again] {
+        key(c, "Enter");
+        assert_long_move_box(c, unit, LONG_MOVE_OURS);
+        key(c, "Escape");
+        assert!(c.modal.is_none());
+    }
+    assert_eq!(again.checkpoint().unwrap(), c.checkpoint().unwrap());
+}
+
+/// A Go To left standing asks when the person's next turn begins; a game without any Go To is
+/// never told to ask, so its checkpoint is what it was.
+#[test]
+fn a_standing_long_go_to_asks_at_the_turns_start() {
+    let f = Fixture::new();
+    let (mut c, unit, _) = rail_loop_scene(&f, true);
+    end_round(&mut c);
+    assert_long_move_box(&c, unit, LONG_MOVE_OURS);
+    assert!(c.checkpoint().unwrap().contains("ask-long-moves"));
+    key(&mut c, "Escape");
+    assert!(c.modal.is_none(), "{}", c.status);
+    end_round(&mut c);
+    assert!(c.modal.is_none(), "{}", c.status);
+
+    let (mut c, ..) = rail_loop_scene(&f, false);
+    end_round(&mut c);
+    assert!(!c.checkpoint().unwrap().contains("long-move"));
+}

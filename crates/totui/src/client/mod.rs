@@ -472,6 +472,12 @@ enum Modal {
     },
     /// The retirement confirmation ([`ending`]).
     Retire(ending::Question),
+    /// "Continue moving unit?" (Game.txt @LONGMOVE, native `0x550cbb`, #818): the Go To of
+    /// `unit` waits for the answer. It has to be given; Esc says No.
+    LongMove {
+        unit: Entity,
+        question: ending::Question,
+    },
     /// The ending screen ([`ending`]).
     Ending(ending::Screen),
 }
@@ -1039,7 +1045,7 @@ impl Client {
                     self.status = why;
                 }
             }
-            _ => (),
+            None => self.open_long_move(),
         }
     }
     fn center(&mut self) {
@@ -1555,6 +1561,27 @@ impl Client {
             None
         };
         let loaded = self.loaded.as_mut().ok_or("Start a game first")?;
+        // This client can show the box "Continue moving unit?": before a Go To can first walk
+        // here, or at the next turn's start, the game is told to ask. A game that never uses
+        // Go To keeps the checkpoint it had.
+        let walks = match command {
+            Command::GoTo { .. } => true,
+            Command::EndTurn => {
+                let o = loaded.session.view().observation;
+                o.unit_orders
+                    .iter()
+                    .any(|&(_, orders)| engine::goto::is_goto(orders))
+            }
+            _ => false,
+        };
+        if walks && !loaded.session.asks_long_moves() {
+            loaded.session.submit(Request {
+                civ: loaded.session.view().observation.civ,
+                revision: loaded.session.view().revision,
+                id: loaded.session.next_request_id()?,
+                command: Command::AskLongMoves,
+            })?;
+        }
         let v = loaded.session.view();
         let submitted = loaded.session.submit(Request {
             civ: v.observation.civ,
@@ -1656,6 +1683,7 @@ impl Client {
             | Command::SabotageSpecific { unit, .. }
             | Command::Pillage { unit, .. }
             | Command::Airlift { unit, .. }
+            | Command::LongMove { unit, .. }
             | Command::GoTo { unit, .. } => {
                 if let Some(focus) = self
                     .loaded
@@ -1689,7 +1717,11 @@ impl Client {
         }
         // A caravan's Go To stops before its destination city's Caravan
         // Options menu (#566, `goto`): ask it now.
-        if let Command::GoTo { unit, .. } = command {
+        if let Command::GoTo { unit, .. }
+        | Command::LongMove {
+            unit, go_on: true, ..
+        } = command
+        {
             let gate = self
                 .loaded
                 .as_ref()
@@ -2492,6 +2524,7 @@ impl Client {
                     | Modal::Report { .. }
                     | Modal::Pedia { .. }
                     | Modal::Retire(_)
+                    | Modal::LongMove { .. }
                     | Modal::Ending(_)
                     | Modal::Goal => unreachable!("handled by route_accept"),
                     Modal::Wizard => unreachable!("handled by wizard_action"),
@@ -3038,6 +3071,10 @@ impl Client {
                         TalksReply::Leave
                     };
                     return self.reply_to_talks(id, reply);
+                }
+                if let Some(Modal::LongMove { unit, .. }) = self.modal {
+                    // 0x550d73: any other answer than Yes clears the orders.
+                    return self.answer_long_move(unit, false);
                 }
                 if self.route_cancel() {
                     return Ok(());
@@ -4276,7 +4313,11 @@ impl Client {
             }
             if matches!(
                 modal,
-                Modal::Name | Modal::Research | Modal::Government { .. } | Modal::Talks
+                Modal::Name
+                    | Modal::Research
+                    | Modal::Government { .. }
+                    | Modal::Talks
+                    | Modal::LongMove { .. }
             ) || matches!(
                 modal,
                 Modal::Rates {
@@ -4323,6 +4364,7 @@ impl Client {
                         | Modal::OriginalSaveReport { .. }
                         | Modal::Talks
                         | Modal::Retire(_)
+                        | Modal::LongMove { .. }
                         | Modal::Ending(_)
                 )
             {
@@ -4371,7 +4413,11 @@ impl Client {
             // A required government choice has no cancel button (owner decision).
             if !matches!(
                 modal,
-                Modal::Government { .. } | Modal::Talks | Modal::Retire(_) | Modal::Ending(_)
+                Modal::Government { .. }
+                    | Modal::Talks
+                    | Modal::Retire(_)
+                    | Modal::LongMove { .. }
+                    | Modal::Ending(_)
             ) {
                 add(
                     572.,
@@ -4817,7 +4863,7 @@ impl Client {
                     Modal::NewGame => "Start a new game? Unsaved progress will be lost.",
                     Modal::Quit => "Close client? Save first if you want to resume.",
                     Modal::Wizard => &wizard_title,
-                    Modal::Retire(question) => &question.title,
+                    Modal::Retire(question) | Modal::LongMove { question, .. } => &question.title,
                     Modal::Ending(screen) => screen.title,
                 }
                 .to_string(),

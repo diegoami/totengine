@@ -312,6 +312,10 @@ impl Client {
                 Ok(Some(true))
             }
             Modal::Retire(_) | Modal::Ending(_) => self.ending_accept(modal),
+            Modal::LongMove { unit, .. } => {
+                self.answer_long_move(*unit, true)?;
+                Ok(Some(false))
+            }
             Modal::Revolution => {
                 self.order(Command::Revolution)?;
                 self.status = "The old government has fallen. Anarchy has begun.".into();
@@ -816,7 +820,9 @@ impl Client {
             draws.push(text(212., y, s, size, color));
         };
         match modal {
-            Modal::Retire(_) | Modal::Ending(_) => self.ending_draws(modal, draws),
+            Modal::Retire(_) | Modal::LongMove { .. } | Modal::Ending(_) => {
+                self.ending_draws(modal, draws)
+            }
             Modal::Contacts => {
                 use engine::human::ContactRelationship;
                 if v.contacts.is_empty() {

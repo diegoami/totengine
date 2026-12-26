@@ -178,7 +178,7 @@ No world state, log line, checkpoint or format changes; a replay reaches the sam
 - **BRIBEUNIT** then runs for the type's number, `who` the briber and `whom` the old owner.
 - **A person's Spy**, in a game with persistent damage (game flag `0x10`), is first asked whether to bribe or to sabotage. Sabotage takes half of the hit points left and runs the Spy's escape `0x4a46c6(spy, 0, -1)`; the step ends.
 
-- **A computer civ also bribes from afar.** Its unit AI weighs the eight tiles beside a land unit; when an attack on a lone fortified unit is hopeless (`0x51a622`, one draw in four) or the civs are at peace (`0x51a00b`, one in eight or more often), it asks for that unit by the same routine, whatever type it is itself. The walk then goes on over the changed tile.
+- **A computer civ also bribes from afar.** Its unit AI weighs the eight tiles beside a land unit; when an attack on a lone fortified unit is hopeless (`0x51a622`, one draw in four) or it leaves a lone fortified unit in peace (`0x51a00b`, one draw in eight, always when the nearest city is a person's), it asks for that unit by the same routine, whatever type it is itself. The walk then goes on over the changed tile.
 
 *Static:* after a bribe the step goes on (`0x54d12f`), so the envoy stands on the tile it bought, or aboard the ship. If the unit stays foreign, the envoy loses its orders and nothing else (`0x54d5ed`).
 

@@ -5,8 +5,8 @@
   "&& false"
  ],
  [
-  "own-units-too",
-  "&& owner != civ",
-  "&& owner != civ + 1"
+  "another-civ-buys",
+  "self.events.as_deref_mut(), civ, at)",
+  "self.events.as_deref_mut(), civ ^ 1, at)"
  ]
 ]

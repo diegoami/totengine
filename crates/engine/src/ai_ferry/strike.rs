@@ -281,7 +281,7 @@ impl WorldState {
             return out;
         }
         out.calls.push(format!("capture:{def}:{civ}"));
-        out.capture = Some((def as i32, civ as i32));
+        out.capture = Some((def, civ));
         out
     }
 }

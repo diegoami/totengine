@@ -648,12 +648,9 @@ impl Thought<'_> {
             let mut parts = call.split(':');
             let name = parts.next().unwrap_or("");
             let n: Vec<i32> = parts.filter_map(|v| v.parse().ok()).collect();
-            match (name, n.as_slice()) {
-                // `0x4792e5(me, kind, x, y, radius)`.
-                ("req", &[_, kind, x, y, radius]) => {
-                    plan_clear(w, &mut self.plans.notes, kind, (x, y), radius)
-                }
-                _ => {}
+            // `0x4792e5(me, kind, x, y, radius)`.
+            if let ("req", &[_, kind, x, y, radius]) = (name, n.as_slice()) {
+                plan_clear(w, &mut self.plans.notes, kind, (x, y), radius);
             }
         }
         if let Some(off) = self.ask.missing.get() {

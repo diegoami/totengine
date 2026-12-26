@@ -1992,6 +1992,25 @@ impl Game {
         ))
     }
 
+    /// Begin `original-units-1` with what the scenario's save holds of the civs' plans
+    /// ([`crate::native_ai::scenario_blocker`] names the scenarios it cannot play).
+    pub(crate) fn take_over_plans(&mut self, save: &[u8]) -> Result<(), String> {
+        let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
+        if let Some(why) = crate::native_ai::scenario_blocker(&sav, &self.rules) {
+            return Err(format!("original-units-1 cannot play this scenario: {why}"));
+        }
+        self.world.take_over_plans(save, &sav);
+        self.look_up_bars();
+        Ok(())
+    }
+
+    /// Whom the scenario's events forbid to talk, for the civs of `original-units-1`.
+    fn look_up_bars(&mut self) {
+        if let Some(events) = &self.events {
+            self.world.look_up_bars(events);
+        }
+    }
+
     /// The order log so far.
     pub fn log(&self) -> &str {
         &self.log
@@ -2007,10 +2026,16 @@ impl Game {
                 .map(|u| u.owner),
             _ => None,
         };
+        let fired = |game: &Self| game.events.as_ref().map(EventEngine::fired_count);
+        let before = fired(self);
         let result = self
             .world
             .apply_order(&self.rules, self.events.as_mut(), civ, order);
         self.settle_city_news();
+        if before != fired(self) {
+            // An event may have changed who may talk to whom.
+            self.look_up_bars();
+        }
         self.record_order(civ, order, &result);
         let fought = matches!(result, OrderResult::UnitAi { fought: true, .. })
             || matches!(
@@ -2103,6 +2128,7 @@ impl Game {
         for c in 1..8 {
             self.world.reveal(c);
         }
+        self.look_up_bars();
         self.log_line(&format!("Q {} {civ} opening-events", self.world.turn));
         self.check_endings();
         Ok(())
@@ -2117,6 +2143,7 @@ impl Game {
             let sum = self.world.city_passes(&self.rules);
             self.next_round(sum, true)
         };
+        self.look_up_bars();
         self.after_round(turn);
         self.record_round_end(None);
         summary

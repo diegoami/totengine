@@ -401,6 +401,11 @@ impl WorldState {
         if !self.civ_alive(civ) || self.towards(civ, person) & ALLIANCE != 0 {
             return (Vec::new(), None);
         }
+        // `0x45049b`: the scenario may forbid the person to address the civ, though not the meeting.
+        if self.barred(person, civ) {
+            self.meet_after_the_window(person, civ);
+            return (Vec::new(), None);
+        }
         let mut answers = answers.iter().copied();
         let mut table = Table {
             draw: &mut |low, high| rng.next_between(low, high),
@@ -412,11 +417,15 @@ impl WorldState {
         if let Some(ai) = &mut self.native_ai {
             ai.rng = rng;
         }
+        self.meet_after_the_window(person, civ);
+        (said, open)
+    }
+
+    fn meet_after_the_window(&mut self, person: u8, civ: u8) {
         if self.towards(person, civ) & CONTACT == 0 {
             self.treaty_set(person, civ, FIRST_CONTACT);
         }
         self.treaty_set(person, civ, MET | CONTACT);
-        (said, open)
     }
 
     /// Keep for the person's news that `civ` struck at units on a tile.

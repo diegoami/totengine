@@ -22,7 +22,7 @@
 //! (`0x529fbd`) go on in [`super::parley`]; its demands (`0x52b2a4`) and an ally's call for help (`0x44b355`) are not
 //! ported and never made.
 //!
-//! **Engine policy:** the draws come from the AI block's own stream. The word `0x65a360` (whom a person met) and scenario events that forbid a talk (`0x4d3450`) are not kept.
+//! **Engine policy:** the draws come from the AI block's own stream. The word `0x65a360` (whom a person met) is not kept.
 
 use crate::ai_research::{value, ValueContext, ValueRules};
 use crate::rng::GameRng;
@@ -351,7 +351,7 @@ impl WorldState {
 
     /// `0x526aca(a, b)`: the two meet, or `a`'s turn brings them together.
     pub(crate) fn talk(&mut self, rules: &Rules, a: u8, b: u8, talks: &mut Talks) {
-        if a == 0 || b == 0 || self.turn == 0 {
+        if a == 0 || b == 0 || self.turn == 0 || self.barred(a, b) {
             return;
         }
         for (person, other) in [(a, b), (b, a)] {
@@ -584,7 +584,7 @@ impl WorldState {
     }
 
     /// Run `what` with the persons as they are and the block's own draws, and count what came of it.
-    fn talking(&mut self, what: impl FnOnce(&mut Self, &mut Talks)) {
+    pub(super) fn talking(&mut self, what: impl FnOnce(&mut Self, &mut Talks)) {
         let Some(ai) = &self.native_ai else {
             return;
         };
@@ -640,6 +640,30 @@ impl WorldState {
                 attitudes[civ][other] = liking as u8;
                 attitudes[other][civ] = liking as u8;
             }
+        }
+    }
+
+    /// `0x4d3450(talker, listener)` as last looked up.
+    pub(super) fn barred(&self, talker: u8, listener: u8) -> bool {
+        self.native_ai
+            .as_ref()
+            .is_some_and(|ai| ai.barred[usize::from(talker)] >> listener & 1 != 0)
+    }
+
+    /// Look up whom the scenario's events forbid to talk to whom.
+    pub(crate) fn look_up_bars(&mut self, events: &crate::events::EventEngine) {
+        if self.native_ai.is_none() {
+            return;
+        }
+        let barred = std::array::from_fn(|talker| {
+            let bit = |listener: u8| {
+                let barred = self.talk_forbidden(events, talker as u8, listener);
+                u8::from(barred) << listener
+            };
+            (1..8).map(bit).sum()
+        });
+        if let Some(ai) = &mut self.native_ai {
+            ai.barred = barred;
         }
     }
 

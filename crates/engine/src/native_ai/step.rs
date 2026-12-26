@@ -22,6 +22,7 @@
 use super::run::refused_orders;
 use super::{ARRIVED, FORTIFY};
 use crate::caravan::ROLE_CARAVAN;
+use crate::coast_goto::STANDS_ANYWHERE;
 use crate::diplomat::ROLE_DIPLOMAT;
 use crate::events::EventEngine;
 use crate::goto::GOTO;
@@ -30,6 +31,7 @@ use crate::player::{Order, OrderResult};
 use crate::region::RegionCache;
 use crate::reinforce::{Reinforcement, MISSION};
 use crate::step_finder::StepRequest;
+use crate::terrain_work::impassable;
 use crate::unit_orders::{NEARBY, NONE};
 use crate::WorldState;
 use tot_kit::Rules;
@@ -115,6 +117,16 @@ impl WorldState {
         self.take_step(rules, events, civ, unit, found.direction as u8)
     }
 
+    /// `0x54cc29`: a unit that does not fly stays off terrain the rules close, unless its type stands
+    /// anywhere. It comes before what a caravan or a Diplomat would do there. Only scenarios close any.
+    fn closed_to(&self, rules: &Rules, unit: usize, to: (u16, u16)) -> bool {
+        let t = usize::from(self.units[unit].type_id);
+        let terrain = self.map.stored_index(to.0, to.1);
+        rules.unit_domain(t) != Some(1)
+            && rules.unit_advanced_flags(t) & STANDS_ANYWHERE == 0
+            && terrain.is_some_and(|i| impassable(rules, usize::from(self.map.terrain[i] & 0x0f)))
+    }
+
     /// The step the finder named: `0x54c69b(unit, direction, 3)` for a computer civ's unit, and what
     /// `0x4a3369` does after it.
     pub(super) fn take_step(
@@ -140,9 +152,11 @@ impl WorldState {
         });
         // Every try at a tile of the map marks the unit (`0x54cbfe`), refused or not.
         self.units[unit].moved |= to.is_some();
-        let Some(to) =
-            to.filter(|&to| envoy_arrival || !self.computer_refuses(rules, unit, direction, to))
-        else {
+        let open = |to: &(u16, u16)| {
+            !self.closed_to(rules, unit, *to)
+                && (envoy_arrival || !self.computer_refuses(rules, unit, direction, *to))
+        };
+        let Some(to) = to.filter(open) else {
             self.tally(|t| t.refused += 1);
             self.turned_back(rules, unit);
             return false;

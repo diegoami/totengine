@@ -9,6 +9,8 @@ use super::*;
 use crate::resources::original::{retain_selectable_saves, OriginalCapture};
 use engine::scenario::Preflight;
 
+use super::setup::opponents_label;
+
 /// Scenario list rows per page.
 pub(super) const SCENARIO_ROWS: usize = 11;
 const ROW_Y: f64 = 172.;
@@ -26,6 +28,8 @@ pub(super) struct ScenarioChoice {
     /// Index into `preflight.civs`.
     pub civ: usize,
     pub policy: AiPolicy,
+    /// The original's AI (experimental) can play this scenario; a click chooses it.
+    pub original: bool,
     /// The starting date in the scenario's own labels (#330).
     pub date: Option<String>,
 }
@@ -181,6 +185,19 @@ impl Client {
                 AiPolicy::AiV1
             }
         };
+        // The original's AI begins with a scenario's own file, where it can play it at all.
+        let sav = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
+        let blocker = engine::native_ai::scenario_blocker(&sav, &resources.rules);
+        if let Some(why) = blocker
+            .as_ref()
+            .filter(|_| engine::scenario::is_scenario_file(&sav))
+        {
+            preflight.gaps.insert(
+                1.min(preflight.gaps.len()),
+                format!("The original's AI (experimental) is not offered here: {why}"),
+            );
+        }
+        let original = blocker.is_none() && policy == AiPolicy::BuiltIn1;
         let civ = preflight
             .civs
             .iter()
@@ -199,6 +216,7 @@ impl Client {
             preflight,
             civ,
             policy,
+            original,
         })));
         Ok(())
     }
@@ -260,8 +278,14 @@ impl Client {
         self.schedule_unit(None, true);
         self.center();
         self.status = format!(
-            "Experimental scenario: {} as the {}. Not faithful scenario play; see the gaps shown before starting.",
-            choice.path, civ.name
+            "Experimental scenario: {} as the {}{}. Not faithful scenario play; see the gaps shown before starting.",
+            choice.path,
+            civ.name,
+            if choice.policy == AiPolicy::OriginalUnits1 {
+                ", against the original's AI (experimental)"
+            } else {
+                ""
+            }
         );
         Ok(())
     }
@@ -527,6 +551,10 @@ impl Client {
                 }
             }
             Modal::ScenarioStart(choice) => {
+                if choice.original {
+                    let label = opponents_label(choice.policy);
+                    add(440., 200., 366., 30., label, Action::Opponents);
+                }
                 for (i, c) in choice.preflight.civs.iter().enumerate() {
                     let (col, row) = (i % 4, i / 4);
                     add(

@@ -56,6 +56,8 @@ struct Watch {
     /// By role (8 for aircraft) and span: how many were seen, and the one drawn.
     sample: BTreeMap<(u8, u16), (u32, Visit)>,
     draw: u32,
+    /// Turns of one sample span.
+    span: u16,
 }
 
 thread_local! {
@@ -258,7 +260,7 @@ impl Watch {
         }
         let key = (
             role(&visit.before, rules, visit.unit),
-            visit.before.turn as u16 / SPAN,
+            visit.before.turn as u16 / self.span.max(1),
         );
         self.draw = self
             .draw
@@ -456,13 +458,24 @@ pub(super) fn visit_rules(out: &mut impl Write, rules: &Rules) {
     }
 }
 
-fn play(seed: u32, rules: &Rules) -> Vec<Visit> {
+/// The visits kept of the game that `make` plays.
+pub(super) fn watched(rules: &Rules, draw: u32, span: u16, make: impl FnOnce()) -> Vec<Visit> {
     WATCH.with_borrow_mut(|watch| {
         *watch = Some(Watch {
-            draw: seed,
+            draw,
+            span,
             ..Default::default()
         })
     });
+    make();
+    let mut watch = WATCH.with_borrow_mut(|watch| watch.take().unwrap());
+    watch.finish(rules);
+    let mut kept = watch.cut_off;
+    kept.extend(watch.sample.into_values().map(|(_, visit)| visit));
+    kept
+}
+
+fn play(seed: u32, rules: &Rules) -> Vec<Visit> {
     let config = NewGameConfig {
         gameplay_seed: seed,
         world: WorldConfig {
@@ -474,12 +487,22 @@ fn play(seed: u32, rules: &Rules) -> Vec<Visit> {
     let mut campaign =
         Campaign::with_policy(config, rules.clone(), AiPolicy::OriginalUnits1).unwrap();
     let rounds = env::var("TOTENGINE_LIVE_ROUNDS").map_or(ROUNDS, |r| r.parse().unwrap());
-    campaign.advance(rounds).unwrap();
-    let mut watch = WATCH.with_borrow_mut(|watch| watch.take().unwrap());
-    watch.finish(rules);
-    let mut kept = watch.cut_off;
-    kept.extend(watch.sample.into_values().map(|(_, visit)| visit));
-    kept
+    watched(rules, seed, SPAN, || {
+        campaign.advance(rounds).unwrap();
+    })
+}
+
+/// Write one game's kept visits as `tools/ai_visit_live_check.py` reads them.
+pub(super) fn export_game(path: &str, seed: u32, rules: &Rules, kept: Vec<Visit>) {
+    let mut out = BufWriter::new(File::create(format!("{path}.{seed}")).unwrap());
+    let mut ours = String::new();
+    visit_rules(&mut out, rules);
+    export_rules(&mut out, rules);
+    for visit in kept {
+        export_visit(&mut out, &mut ours, seed, rules, visit);
+    }
+    out.flush().unwrap();
+    std::fs::write(format!("{path}.{seed}.engine"), ours).unwrap();
 }
 
 #[test]
@@ -501,16 +524,7 @@ fn export_visits_live() {
                 let Some(&seed) = seeds.get(next) else {
                     return;
                 };
-                let kept = play(seed, &rules);
-                let mut out = BufWriter::new(File::create(format!("{path}.{seed}")).unwrap());
-                let mut ours = String::new();
-                visit_rules(&mut out, &rules);
-                export_rules(&mut out, &rules);
-                for visit in kept {
-                    export_visit(&mut out, &mut ours, seed, &rules, visit);
-                }
-                out.flush().unwrap();
-                std::fs::write(format!("{path}.{seed}.engine"), ours).unwrap();
+                export_game(&path, seed, &rules, play(seed, &rules));
                 if let Some(paths) = env::var_os("TOTENGINE_VISIT_PATHS") {
                     std::fs::write(paths, &*PATHS.lock().unwrap()).unwrap();
                 }

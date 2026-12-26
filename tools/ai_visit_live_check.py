@@ -212,17 +212,21 @@ class Original(air.Original):
         for k, pointer in enumerate(REGIONS):
             self.w(pointer, REGION_MAPS + 0x1000 * k, "<I")
 
+    def whole_map(self, routine):
+        """A routine without arguments that walks a whole map: more than call()'s five million steps."""
+        self.cpu.mem_write(0x10F000, struct.pack("<I", sea.SENTINEL))
+        self.cpu.reg_write(self.sp, 0x10F000)
+        self.cpu.emu_start(routine, sea.SENTINEL)
+
     def build_regions(self, overlays):
         """The original's own coarse maps of the land and the sea, and which waters each land touches, as it
         makes them when a game starts."""
         self.load(overlays)
-        self.call(BUILD_WATERS)
+        self.whole_map(BUILD_WATERS)
         records = bytes(self.cpu.mem_read(LANDMASSES, 40 * 256))
         waters = b"".join(records[40 * i + 7:40 * i + 39] for i in range(256))
         self.w(0x5D5850, -1, "<i")
-        self.cpu.mem_write(0x10F000, struct.pack("<I", sea.SENTINEL))
-        self.cpu.reg_write(self.sp, 0x10F000)
-        self.cpu.emu_start(BUILD_REGIONS, sea.SENTINEL)      # a whole map: more than call()'s five million steps
+        self.whole_map(BUILD_REGIONS)
         return bytes(self.cpu.mem_read(REGION_MAPS, 0x2000)) + waters
 
     def visit(self, overlays, key, civ, slot, meetings, held=False):

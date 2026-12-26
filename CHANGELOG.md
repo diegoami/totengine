@@ -12,6 +12,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- A scenario's events can lift or renew a ban on talks (Negotiator), as in the Roman Civil Wars for the Gauls.
+- A new scenario runs the events of the turn it begins on, as the original does; games saved before play on without them.
+- Events for a fallen unit heed `Defender Only` and `Map=`. A saved scenario game where such an event ran against its option may no longer load.
 - A scenario's `InCapital` units arrive in the capital even when none of the listed places will do, as in the original. A saved scenario game that met this case may no longer load.
 - **Scenario reinforcements** no longer appear on terrain the rules close to units; ships appear at sea whoever is there, and units killed earlier no longer block a place (#873).
 - **A scenario can forbid talks** (#870): the civs its NEGOTIATION events bar no longer offer peace talks. Talks in older checkpoints replay as they went.

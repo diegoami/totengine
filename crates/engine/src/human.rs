@@ -486,7 +486,8 @@ pub struct HumanSession {
     // checkpoint's original recipe from the initializer.
     knowledge_recipe: ScenarioKnowledgeRecipe,
     saved_initial: Option<SavedInitialView>,
-    saved_move_state: Option<tot_kit::SaveFile>,
+    /// On the heap: a session is copied by value in many places.
+    saved_move_state: Option<Box<tot_kit::SaveFile>>,
     staged_round: Option<StagedRound>,
     game: Game,
     human: u8,
@@ -1589,7 +1590,7 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedRemoteNavalStackV1
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV1
         ) {
-            session.saved_move_state = Some(saved.clone());
+            session.saved_move_state = Some(Box::new(saved.clone()));
         }
         session.initializer = Some(ScenarioInitializer::capture(
             &session,
@@ -1801,6 +1802,17 @@ impl HumanSession {
     /// The `Cities` sheet row of each civ's cities, in a game with tribes.
     pub fn city_rows(&self) -> [Option<u8>; 8] {
         std::array::from_fn(|civ| self.game.world.city_row(civ as u8))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn game_mut(&mut self) -> &mut crate::player::Game {
+        &mut self.game
+    }
+
+    /// The scenario's deadline, once the turn counter has reached it: the board as it stood then,
+    /// before that turn's events (#890).
+    pub fn deadline(&self) -> Option<&crate::deadline::Deadline> {
+        self.game.deadline.as_ref()
     }
 
     /// Whether [`Command::OpeningEvents`] is of use now: a scenario with events has begun from its
@@ -3444,7 +3456,7 @@ impl HumanSession {
         });
         if kept_view {
             if let Some(saved) = observed_arrival {
-                self.saved_move_state = Some(saved);
+                self.saved_move_state = Some(Box::new(saved));
             }
             // The native annual update clears the spent and attempt
             // bytes of every live unit at the two witnessed boundaries.
@@ -3477,7 +3489,9 @@ impl HumanSession {
                 if let Some(record) = self
                     .saved_move_state
                     .as_mut()
-                    .and_then(crate::scenario::opponent_stack::turn51_eastward_record_mut)
+                    .and_then(|saved| {
+                        crate::scenario::opponent_stack::turn51_eastward_record_mut(saved)
+                    })
                     .filter(|record| record.moves_spent() == 6 && record.raw[16] == 0)
                 {
                     record.raw[10] = 0;

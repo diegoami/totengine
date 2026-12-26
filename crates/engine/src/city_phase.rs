@@ -248,6 +248,15 @@ impl WorldState {
         let rows = self.shield_rows(rules, civ);
         let old_item = self.cities[index].building;
         step.built = self.production_step(rules, index);
+        if let Some(built) = &step.built {
+            let item = match *built {
+                Built::Unit(unit) => i32::from(self.units[unit].type_id),
+                Built::Improvement(id) => -i32::from(id),
+                Built::Wonder(slot) => -40 - i32::from(slot),
+            };
+            self.city_news
+                .push(crate::events::CityNews::Built { item, builder: civ });
+        }
         // Check the production that just ran before a later chooser can change it.
         let holds_settler = chooses_production
             && step.built.is_none()

@@ -70,7 +70,7 @@ pub struct Preflight {
 
 /// Triggers the engine fires today (turn loop, battles, captures; NOSCHISM where a computer civ
 /// that loses its capital would split in civil war).
-pub const FIRED_TRIGGERS: [&str; 9] = [
+pub const FIRED_TRIGGERS: [&str; 11] = [
     "TURN",
     "TURNINTERVAL",
     "RANDOMTURN",
@@ -80,9 +80,11 @@ pub const FIRED_TRIGGERS: [&str; 9] = [
     "RECEIVEDTECHNOLOGY",
     "SCENARIOLOADED",
     "NOSCHISM",
+    "CITYPRODUCTION",
+    "CITYDESTROYED",
 ];
 /// Actions and modifiers that change the game today.
-pub const APPLIED_ACTIONS: [&str; 16] = [
+pub const APPLIED_ACTIONS: [&str; 17] = [
     "ENDGAME",
     "CHANGEMONEY",
     "CREATEUNIT",
@@ -99,6 +101,7 @@ pub const APPLIED_ACTIONS: [&str; 16] = [
     "COLLAPSE",
     "NOCOLLAPSE",
     "NEGOTIATOR",
+    "MODIFYREPUTATION",
 ];
 
 pub mod phase;

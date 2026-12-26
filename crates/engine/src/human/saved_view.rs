@@ -798,7 +798,7 @@ impl HumanSession {
                 "saved city-stack wait cannot observe the next unit"
             }
         })?;
-        if observed != staged {
+        if observed != *staged {
             return Err(if allow_remote_barbarians {
                 "checked saved wait changed captured observation"
             } else {
@@ -1104,7 +1104,7 @@ impl HumanSession {
                     true,
                 )
                 .map_err(|error| error.to_string())?;
-                if after != observed {
+                if after != *observed {
                     return Err("saved human city birth changed captured observation".into());
                 }
                 Some(usize::from(updated_world.units[slot].home))
@@ -1231,7 +1231,7 @@ impl HumanSession {
             self.game
                 .commit_saved_view_order(world, civ, order, OrderResult::Founded(city));
         self.set_saved_view(view);
-        self.saved_move_state = Some(observed);
+        self.saved_move_state = Some(Box::new(observed));
         Some(result)
     }
 
@@ -1446,7 +1446,7 @@ impl HumanSession {
         }
         let result = self.game.commit_saved_view_order(world, civ, order, result);
         self.set_saved_view(view);
-        self.saved_move_state = Some(observed);
+        self.saved_move_state = Some(Box::new(observed));
         Some(result)
     }
 
@@ -1532,7 +1532,7 @@ impl HumanSession {
                 if result != OrderResult::ResearchSet {
                     return Ok(None);
                 }
-                let mut updated = saved.clone();
+                let mut updated = tot_kit::SaveFile::clone(saved);
                 let civ = usize::from(self.human);
                 updated.research[civ] = world.research[civ];
                 (Ok(updated), result)
@@ -1562,7 +1562,7 @@ impl HumanSession {
                 {
                     return Ok(None);
                 }
-                let mut updated = saved.clone();
+                let mut updated = tot_kit::SaveFile::clone(saved);
                 match order {
                     Order::SetRates { science, tax } => {
                         updated.science_rates[usize::from(self.human)] = science;
@@ -1603,7 +1603,7 @@ impl HumanSession {
             .game
             .commit_saved_view_order(world, self.human, order, result);
         self.set_saved_view(view);
-        self.saved_move_state = Some(observed);
+        self.saved_move_state = Some(Box::new(observed));
         if let Order::SkipUnit { unit } | Order::Move { unit, .. } = order {
             self.reset_deferred_focus_after_exhaustion(unit);
         }

@@ -333,6 +333,7 @@ pub(crate) fn generate_for(
         rng_seed: config.gameplay_seed as u64,
         native_ai: None,
         barbarians: Default::default(),
+        city_news: Vec::new(),
         warming: crate::pollution::Warming::new(1),
         turn_begun: 0,
         long_moves: Default::default(),

@@ -1772,6 +1772,8 @@ pub struct Game {
     /// A scenario file has begun, whose first turn's events nobody has asked for yet
     /// ([`Game::run_opening_events`]).
     pub(crate) opening: bool,
+    /// The deadline of a scenario, once it has been reached.
+    pub(crate) deadline: Option<crate::deadline::Deadline>,
     /// The original's end conditions ([`crate::victory`]).
     pub(crate) end: crate::victory::EndState,
 }
@@ -1829,6 +1831,7 @@ impl Game {
             players: (0..8).map(|_| None).collect(),
             heirs: (0..8).map(|_| None).collect(),
             opening: false,
+            deadline: None,
             log,
         })
     }
@@ -1890,6 +1893,7 @@ impl Game {
             players: (0..8).map(|_| None).collect(),
             heirs: (0..8).map(|_| None).collect(),
             opening: false,
+            deadline: None,
             log,
         })
     }
@@ -1981,6 +1985,7 @@ impl Game {
                 players: (0..8).map(|_| None).collect(),
                 heirs: (0..8).map(|_| None).collect(),
                 log,
+                deadline: None,
                 opening: !resumed && crate::scenario::is_scenario_file(&sav),
             },
             resumed,
@@ -2005,6 +2010,7 @@ impl Game {
         let result = self
             .world
             .apply_order(&self.rules, self.events.as_mut(), civ, order);
+        self.settle_city_news();
         self.record_order(civ, order, &result);
         let fought = matches!(result, OrderResult::UnitAi { fought: true, .. })
             || matches!(
@@ -2017,6 +2023,12 @@ impl Game {
         }
         self.check_endings();
         result
+    }
+
+    /// Ask the events about the cities lost by what has just happened.
+    pub(crate) fn settle_city_news(&mut self) {
+        self.world
+            .settle_city_news(&self.rules, self.events.as_mut());
     }
 
     /// A log line that is not an order.
@@ -2098,10 +2110,31 @@ impl Game {
 
     pub(crate) fn close_turn(&mut self) -> crate::turn::TurnSummary {
         let turn = self.world.turn;
-        let summary = self.world.run_turn(&self.rules, self.events.as_mut());
+        let summary = if self.world.game_over.is_some() {
+            // Nothing runs any more.
+            self.world.run_turn(&self.rules, self.events.as_mut())
+        } else {
+            let sum = self.world.city_passes(&self.rules);
+            self.next_round(sum, true)
+        };
         self.after_round(turn);
         self.record_round_end(None);
         summary
+    }
+
+    /// From a round's city passes to the start of the next, with the look at the deadline in
+    /// between, where the original has it (`0x4743e0`).
+    fn next_round(
+        &mut self,
+        sum: crate::turn::TurnSummary,
+        reset_movement: bool,
+    ) -> crate::turn::TurnSummary {
+        let sum = self
+            .world
+            .close_round(&self.rules, self.events.as_mut(), sum);
+        self.look_at_deadline();
+        self.world
+            .open_round(&self.rules, self.events.as_mut(), sum, reset_movement)
     }
 
     pub(crate) fn close_staged_turn(
@@ -2111,12 +2144,7 @@ impl Game {
     ) -> (crate::turn::TurnSummary, bool) {
         let before = saved_viewer.map(|_| self.world.clone());
         let turn = self.world.turn;
-        let summary = self.world.finish_round(
-            &self.rules,
-            self.events.as_mut(),
-            crate::turn::TurnSummary::default(),
-            false,
-        );
+        let summary = self.next_round(crate::turn::TurnSummary::default(), false);
         // A created unit gives its tile to its owner (the placement `0x569856`, in
         // `allocate_unit`): a barbarian landing claims its tile for civ 0. The quiet-round test
         // below compares the whole map with the round's start, and the staged arrival applies the

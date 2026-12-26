@@ -28,23 +28,6 @@
     "Scenario/Roman Civil Wars": 2
    }
   },
-  "CITYPRODUCTION": {
-   "kind": "trigger",
-   "uses": 9,
-   "by scenario": {
-    "Fantasy": 1,
-    "Midgard": 2,
-    "Scifi": 6
-   }
-  },
-  "MODIFYREPUTATION": {
-   "kind": "action",
-   "uses": 9,
-   "by scenario": {
-    "Fantasy": 7,
-    "Midgard": 2
-   }
-  },
   "BESTOWIMPROVEMENT": {
    "kind": "action",
    "uses": 7,
@@ -68,13 +51,6 @@
     "Midgard": 2
    },
    "note": "no trigger of Macro.txt; what the original makes of it is open"
-  },
-  "CITYDESTROYED": {
-   "kind": "trigger",
-   "uses": 1,
-   "by scenario": {
-    "Midgard": 1
-   }
   },
   "DESTROYACIVILIZATION": {
    "kind": "action",

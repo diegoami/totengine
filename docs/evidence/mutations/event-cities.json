@@ -1,0 +1,52 @@
+[
+ [
+  "a-later-city-of-that-name",
+  "cities.iter().position(bears).unwrap_or(0)",
+  "cities.iter().rposition(bears).unwrap_or(0)"
+ ],
+ [
+  "an-unknown-city-watches-nothing",
+  "cities.iter().position(bears).unwrap_or(0)",
+  "cities.iter().position(bears).unwrap_or(usize::MAX)"
+ ],
+ [
+  "any-city",
+  "is_some_and(|towns| towns[i][half] == slot)",
+  "is_some_and(|towns| towns[i][half] <= slot)"
+ ],
+ [
+  "owner-ignored",
+  "if !meant || !matches(word_of(t.param(party)), ANY_CIV, owner.as_deref())",
+  "if !meant"
+ ],
+ [
+  "destroyed-again-and-again",
+  "                        self.fired.insert(i);\n                    }\n                }\n            }\n        }\n        self.file = file;\n        effects",
+  "                        let _ = i;\n                    }\n                }\n            }\n        }\n        self.file = file;\n        effects"
+ ],
+ [
+  "improvements-are-units",
+  "number.map(|n| -n).or(",
+  "number.or("
+ ],
+ [
+  "units-unread",
+  ".or(kind.map(|k| k as i32)) == Some(item)",
+  " == Some(item)"
+ ],
+ [
+  "builder-and-owner-swapped",
+  "(\"CITYPRODUCTION\", builder, \"builder\")",
+  "(\"CITYPRODUCTION\", builder, \"owner\")"
+ ],
+ [
+  "betray-with-whom",
+  "if whom.is_some() { modifier } else { betray }",
+  "if whom.is_some() { betray } else { modifier }"
+ ],
+ [
+  "amount-at-most-127",
+  "amount: n as u8,",
+  "amount: n.min(127) as u8,"
+ ]
+]

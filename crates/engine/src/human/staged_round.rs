@@ -31,7 +31,9 @@ impl HumanSession {
             if let Some(record) = self
                 .saved_move_state
                 .as_mut()
-                .and_then(crate::scenario::opponent_stack::turn51_eastward_record_mut)
+                .and_then(|saved| {
+                    crate::scenario::opponent_stack::turn51_eastward_record_mut(saved)
+                })
                 .filter(|record| record.moves_spent() == 0 && record.raw[16] == 0)
             {
                 record.raw[6] &= !0x40;

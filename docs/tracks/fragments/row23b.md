@@ -108,6 +108,48 @@ They come before anybody's turn. SCENARIOLOADED has been asked by the loader by 
 
 **A checkpoint of a scenario may no longer replay** if in an older build a unit named by such an event died in its own turn (Roman Civil Wars 28 events, Fantasy 1), or in Midgard died at all where the event is for map 1 or 2: the event ran then and does not run now. Fall of Rome, Hannibal, AE 1200 BC and Constantine have none of these options.
 
+## CITYPRODUCTION, CITYDESTROYED, ModifyReputation, and FLAG as a trigger
+
+*Native probe*, `tools/event_cities_check.py`, 1,800 contexts, 600 each:
+
+- **CITYPRODUCTION** asks when a city completes a unit, an improvement or a wonder, for the living builder named (or `ANYBODY`) and exactly that item. `Macro.txt` says the event comes at the beginning of the next turn; the original asks **at once**, inside the city's production (*static*: `0x4c663b`, `0x4c815e`).
+- **CITYDESTROYED** asks in the removal of a city, whatever removes it (*static*: `0x4348f8`). The event watches a **city slot**, looked up by name when the game begins or is loaded, the first city of that name. **A name nobody bears means slot 0** (136 of 136 cases). It is a one-time event without saying so, as `Macro.txt` has it. `TriggerDefender` is the owner; nobody is `TriggerAttacker`.
+- **ModifyReputation** *adds* `betray` to the civ's betrayals, where `Macro.txt` says it sets them. So `betray=0`, eight of the nine installed uses, does nothing. `modifier` is added to what **`who` thinks of `whom`**; `Macro.txt` says the reverse. Both are bytes and wrap. Dead civs are passed over. The parser takes no number with a sign.
+- **FLAG where a trigger should stand** (Midgard, twice): the parser keeps the event without any trigger, so it never runs; its neighbours are not disturbed. The engine never ran it either. Nothing to change; the preflight goes on naming it.
+
+**In the engine.** Cities leave a note when they complete something or are gone (`WorldState::city_news`). The events are asked when the order is done, or for a round's city passes at the head of the round's end.
+
+*Engine policy:* so an action may run a little later than in the original, in the middle of a round's city passes above all. The turn number is the same. The living are those with a unit or a city, as for every other event.
+
+**A scenario checkpoint may no longer replay** where such an event runs now: Midgard (2 CITYPRODUCTION, 1 CITYDESTROYED, 1 `betray=7`) and Fantasy (1 CITYPRODUCTION). The other playable scenarios have none of these words.
+
+## #890 (row 27): the deadline before the events of its turn
+
+**What the original does** (*native probe*, `tools/scenario_deadline_order_check.py`: 1,004 rounds of its main loop in one piece, `0x4743b8` to the first civ `0x4745de`, with event files read by its own parser):
+
+1. the round close counts the turn up;
+2. the date test `0x473e70` finds the new number to be Maximum Turns, shows `SCENARIOEND` and sets reason 5;
+3. the score follows at once (`0x4740f9`), on a board that no event of the new turn has touched and before any random number of theirs;
+4. **then** the events of that turn run, and play goes on into them.
+
+An `ENDGAME` of the same turn comes after the score. It leaves reason 6 behind, for which the score is asked again later in the round (*static*). This is the order the *lab report* of #890 saw. The round close itself is replaced by the counter in this probe.
+
+**In the engine** the round's end is now two halves, `WorldState::close_round` (up to the new number) and `open_round` (from the events on). Between them `Game::look_at_deadline` keeps the board of that moment:
+
+- `HumanSession::deadline() -> Option<&engine::deadline::Deadline>`, with `turn` and `board: Box<WorldState>`. It stays for the rest of the game.
+- **Nothing is scored and nothing ends.** For the lab: `objective_score(&deadline.board, seat, rule)` at any later time gives the score of that moment; `victory.rs` is untouched. Whoever wants to act in the moment itself does it at the end of `look_at_deadline`.
+- An `ENDGAME` of that turn ends the game as before; the deadline is there beside it.
+
+No world state, log line, checkpoint or format changes; a replay reaches the same deadline again. A game without a limit never copies its board and goes byte for byte as before; so does one with a limit.
+
+*Not done:* the original also puts the date test, without counting, when a save is resumed on the very turn of its deadline (`0x4743d0`; *static*). The warning five turns before (`SCENARIOENDS`) belongs to the same moment and is not kept.
+
+**Integration:** B native probe; C, D 1,004 contexts; E every round close of a `Game`, the staged recipes included; F a session's turn with TURN, RANDOMTURN and ENDGAME on the deadline; G nothing shown.
+
+## A smaller session
+
+`HumanSession` keeps the saved position it checks moves against on the heap (`saved_move_state`). In unoptimised builds `installed_original_inspection_reports_the_saved_human_view` holds dozens of sessions on the stack and needed about 2,048 KiB, all a test thread has; the new fields of this row put it over. It needs under 1,600 KiB now. Nothing else changes.
+
 ## Registry texts
 
 ## `docs/evidence/README.md`
@@ -149,6 +191,24 @@ After §NEGOTIATION (#870) add:
 > CIVTOT_HOME=/path/to/CIVTOT python3 tools/scenario_opening_check.py --report docs/evidence/scenario-opening.json --vectors docs/evidence/scenario-opening-vectors.txt
 > ```
 
+> ### Cities and reputation in events (row 23)
+>
+> [`event-cities.json`](event-cities.json) and [`event-cities-vectors.txt`](event-cities-vectors.txt) retain 1,800 event files read by the original's parser and asked by CITYPRODUCTION `0x5747e0` and CITYDESTROYED `0x5749f5`, or run by ModifyReputation `0x5755fc`; the report adds a FLAG that stands as a trigger and never runs. Replayed by `native_event_cities_vectors`.
+>
+> ```sh
+> CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_cities_check.py --report docs/evidence/event-cities.json --vectors docs/evidence/event-cities-vectors.txt
+> ```
+
+After "The end of a scenario (#875)" add:
+
+> #### The deadline and the events of its turn (#890)
+>
+> [`scenario-deadline-order.json`](scenario-deadline-order.json) and [`scenario-deadline-order-vectors.txt`](scenario-deadline-order-vectors.txt) retain 1,004 rounds of the main loop from `0x4743b8`: counter, date test, score, then the events of the new turn. Replayed by `native_scenario_deadline_order_vectors`; through a session by `the_deadline_is_seen_before_the_events_of_its_turn`.
+>
+> ```sh
+> CIVTOT_HOME=/path/to/CIVTOT python3 tools/scenario_deadline_order_check.py --report docs/evidence/scenario-deadline-order.json --vectors docs/evidence/scenario-deadline-order-vectors.txt
+> ```
+
 In §NEGOTIATION and under "**Still unsupported:**" drop "and the action Negotiator".
 
 ## `docs/evidence/mutations/README.md`
@@ -158,6 +218,10 @@ In §NEGOTIATION and under "**Still unsupported:**" drop "and the action Negotia
 | `negotiator.json` | `crates/engine/src/negotiation.rs` | `native_negotiator` | 10 |
 | `negotiator-events.json` | `crates/engine/src/events.rs` | `native_negotiator` | 4 |
 | `event-options.json` | `crates/engine/src/events.rs` | `native_event_options` | 11 |
+| `event-cities.json` | `crates/engine/src/events.rs` | `native_event_cities` | 10 |
+| `event-cities-reputation.json` | `crates/engine/src/effects.rs` | `native_event_cities` | 5 |
+| `scenario-deadline-order.json` | `crates/engine/src/deadline.rs` | `deadline::` | 6 |
+| `scenario-deadline-order-round.json` | `crates/engine/src/player.rs` | `the_deadline_is_seen` | 3 |
 | `scenario-opening.json` | `crates/engine/src/player.rs` | `opening` | 7 |
 | `scenario-opening-session.json` | `crates/engine/src/human.rs` | `a_new_scenario_may_ask` | 2 |
 
@@ -166,12 +230,13 @@ In §NEGOTIATION and under "**Still unsupported:**" drop "and the action Negotia
 - A scenario's `InCapital` units arrive in the capital even when none of the listed places will do, as in the original. A saved scenario game that met this case may no longer load.
 - A scenario's events can lift or renew a ban on talks (Negotiator), as in the Roman Civil Wars for the Gauls.
 - A new scenario runs the events of the turn it begins on, as the original does; games saved before play on without them.
+- Scenario events answer to what a city completes and to a city's end, and can change a civ's reputation. A saved Midgard or Fantasy game in which such an event is due may no longer load.
 - Events for a fallen unit heed `Defender Only` and `Map=`. A saved scenario game where such an event ran against its option may no longer load.
 
 ## `Makefile` (`py_compile` list)
 
-`tools/event_inventory.py tools/negotiator_check.py tools/event_options_check.py tools/scenario_opening_check.py`
+`tools/event_inventory.py tools/negotiator_check.py tools/event_options_check.py tools/scenario_opening_check.py tools/event_cities_check.py tools/scenario_deadline_order_check.py`
 
 ## `docs/scenario-engine-baseline.json`
 
-Stale after InCapital: `crates/engine/src/effects.rs`. After Negotiator and the options: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human/diplomacy.rs`. After the opening events: `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`, `crates/totui/src/client/scenario.rs`.
+Stale after InCapital: `crates/engine/src/effects.rs`. After Negotiator and the options: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human/diplomacy.rs`. After the opening events: `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`, `crates/totui/src/client/scenario.rs`. After the city events: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/movement.rs`, `crates/engine/src/player.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human.rs`, `crates/engine/src/human/saved_view.rs`, `crates/engine/src/human/staged_round.rs`. After #890: `crates/engine/src/human.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`.

@@ -11995,6 +11995,32 @@ fn many_pollution_notices_never_bury_the_player() {
     assert!(c.modal.is_none(), "told once");
 }
 
+/// A new scenario asks for the events of the turn it begins on; a save of one being played does
+/// not. Self-skips without `CIVTOT_HOME`.
+#[test]
+fn installed_new_scenarios_ask_for_their_opening_events() {
+    let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+        return;
+    };
+    let f = Fixture::new();
+    for (path, asks) in [
+        ("FallRome/ROMFALL.scn", true),
+        ("Scenario/FallRome/429dec.sav", false),
+    ] {
+        if !home.join(path).is_file() {
+            continue;
+        }
+        let mut c = Client::new(home.display().to_string(), f.0.join("opening-saves"));
+        c.pick_scenario(path).unwrap();
+        let Some(Modal::ScenarioStart(choice)) = c.modal.clone() else {
+            panic!("preflight: {}", c.status);
+        };
+        c.start_scenario(&choice).unwrap();
+        let text = c.checkpoint().unwrap();
+        assert_eq!(text.contains(" opening-events"), asks, "{path}");
+    }
+}
+
 /// A game whose first unit goes round a railroad loop on its way to the returned tile
 /// (`engine::tests_support::rail_loop_save`), started the way a player opens a saved game.
 /// `standing`: the unit has the Go To already.

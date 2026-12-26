@@ -26,6 +26,13 @@ use tot_kit::{EventFile, Value};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
+    /// MODIFYREPUTATION: add `amount` to `who`'s betrayals, or with `whom` to what `who` thinks of
+    /// that civ.
+    ModifyReputation {
+        who: String,
+        whom: Option<String>,
+        amount: u8,
+    },
     /// Macro.txt: create `count` units (default 1) at the FIRST valid
     /// location of `locations`; later entries are fallbacks tried in order
     /// (`Randomize` picks one at random — not modelled).
@@ -141,6 +148,15 @@ pub fn text_block(raw: &str) -> (&str, bool) {
     }
 }
 
+/// Something CITYPRODUCTION or CITYDESTROYED may ask about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CityNews {
+    /// A city completed a unit (its type) or an improvement or wonder (minus its number).
+    Built { item: i32, builder: u8 },
+    /// A city is gone, by whatever means; its slot and its owner at the end.
+    Destroyed { slot: usize, owner: u8 },
+}
+
 /// Context for one trigger evaluation.
 #[derive(Debug, Clone, Default)]
 pub struct Ctx {
@@ -181,6 +197,9 @@ pub struct EventEngine {
     pub civ_names: [String; 8],
     /// Leader numbers by civ, which NEGOTIATION's masks count by; refreshed with the names.
     pub(crate) leaders: [i16; 8],
+    /// CITYDESTROYED: the city slot each half of an event watches, looked up once, when the game
+    /// begins or is loaded (`0x575bfe`).
+    towns: Option<Vec<[usize; 2]>>,
     /// The highest map number of the game, which `Map=` is cut to.
     pub(crate) last_map: i32,
     /// NEGOTIATION's clauses as the action Negotiator has changed them.
@@ -301,6 +320,7 @@ impl EventEngine {
             active: vec![[false; 2]; n],
             civ_names: Default::default(),
             leaders: [0; 8],
+            towns: None,
             last_map: 0,
             rulings: Default::default(),
             init_flags,
@@ -377,6 +397,76 @@ impl EventEngine {
         }
         self.file = file;
         (out.prevented, effects)
+    }
+
+    /// The cities CITYDESTROYED events name: the first of that name. An event whose city does not exist
+    /// watches slot 0, as the original's empty record does.
+    pub(crate) fn find_towns(&mut self, cities: &[crate::City]) {
+        if self.towns.is_some() {
+            return;
+        }
+        let slot = |t: Option<&tot_kit::Command>| {
+            let name = t.and_then(|t| word_of(t.param("city"))).map(str::trim);
+            let bears =
+                |c: &crate::City| name.is_some_and(|n| c.name.trim().eq_ignore_ascii_case(n));
+            cities.iter().position(bears).unwrap_or(0)
+        };
+        let events = self.file.events.iter();
+        self.towns = Some(
+            events
+                .map(|e| [slot(Some(&e.trigger)), slot(e.and.as_ref())])
+                .collect(),
+        );
+    }
+
+    /// CITYPRODUCTION (`0x5747e0`) and CITYDESTROYED (`0x5749f5`), native by
+    /// `tools/event_cities_check.py`. The latter is a one-time event without saying so.
+    pub(crate) fn city_news(&mut self, news: CityNews, units: &[&str], turn: i32) -> Vec<Effect> {
+        let (keyword, owner, party) = match news {
+            CityNews::Built { builder, .. } => ("CITYPRODUCTION", builder, "builder"),
+            CityNews::Destroyed { owner, .. } => ("CITYDESTROYED", owner, "owner"),
+        };
+        let owner = self.civ_names.get(usize::from(owner)).cloned();
+        let file = std::mem::take(&mut self.file);
+        let mut effects = Vec::new();
+        for (i, e) in file.events.iter().enumerate() {
+            for (half, t) in std::iter::once(&e.trigger).chain(&e.and).enumerate() {
+                let meant = match news {
+                    _ if !t.keyword.eq_ignore_ascii_case(keyword) => false,
+                    CityNews::Destroyed { slot, .. } => self
+                        .towns
+                        .as_ref()
+                        .is_some_and(|towns| towns[i][half] == slot),
+                    CityNews::Built { item, .. } => {
+                        let number = t.param("improvement").and_then(|v| v.number());
+                        let unit = word_of(t.param("unit")).map(str::trim);
+                        let kind = unit.and_then(|n| {
+                            units.iter().position(|u| u.trim().eq_ignore_ascii_case(n))
+                        });
+                        number.map(|n| -n).or(kind.map(|k| k as i32)) == Some(item)
+                    }
+                };
+                if !meant || !matches(word_of(t.param(party)), ANY_CIV, owner.as_deref()) {
+                    continue;
+                }
+                if self.fired.contains(&i) {
+                    continue;
+                }
+                let ctx = Ctx {
+                    defender: owner.clone(),
+                    turn: Some(turn),
+                    ..Default::default()
+                };
+                if self.gate(i, e, half) {
+                    self.run_actions(i, e, &ctx, &mut effects, false);
+                    if matches!(news, CityNews::Destroyed { .. }) {
+                        self.fired.insert(i);
+                    }
+                }
+            }
+        }
+        self.file = file;
+        effects
     }
 
     /// The start of a game turn, in the original's order (civ2.bak call
@@ -819,6 +909,21 @@ impl EventEngine {
                             map: a.param("map").and_then(|v| v.number()).unwrap_or(0),
                             exceptions: a.param("exceptionmask").and_then(mask_value).unwrap_or(0)
                                 as u16,
+                        });
+                    }
+                }
+                "MODIFYREPUTATION" => {
+                    let betray = a.param("betray").and_then(|v| v.number());
+                    let modifier = a.param("modifier").and_then(|v| v.number());
+                    let whom = word_of(a.param("whom")).map(|w| resolve_civ(w, ctx));
+                    let whom = whom.filter(|_| modifier.is_some());
+                    // The original's parser takes no number with a sign.
+                    let amount = if whom.is_some() { modifier } else { betray };
+                    if let (Some(w), Some(n @ 0..)) = (word_of(a.param("who")), amount) {
+                        effects.push(Effect::ModifyReputation {
+                            who: resolve_civ(w, ctx),
+                            whom,
+                            amount: n as u8,
                         });
                     }
                 }

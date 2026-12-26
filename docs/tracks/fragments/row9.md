@@ -2,7 +2,7 @@
 
 Branch `claude/row9-original-ai-clients`. No save, checkpoint, recording or version change. Labels: **native** = `civ2.bak` run under Unicorn, **static** = read in its disassembly, **engine run**, **policy** = ours. No original game was run.
 
-**Part 1: a generated game with a person in a seat.** Part 2 (scenarios) is at the end.
+**Part 1: a generated game with a person in a seat.** Part 2 (scenarios) follows in a later commit.
 
 ## What a player sees
 
@@ -22,6 +22,7 @@ Branch `claude/row9-original-ai-clients`. No save, checkpoint, recording or vers
 | Turn to speak `0x529fbd` | with troops near its cities: complaint, ultimatum, war. **Always: the civ's attitude moves** | the attitude is ported, native; the complaint is not |
 | Demand `0x52b2a4` | every 32nd turn: help against a stronger foe, for gold and an advance; a crusade | not ported |
 | An ally's plea `0x44b355` | the person's ally went to war: help, or it takes offence | not ported; no alliance with a person arises |
+| A person who leads `0x46e354` | after turn 200, against a person far ahead, the civs stand together: treaties are marked as ending, and liking falls every round | **ported**, native |
 | Space race `0x5537c9` | without spaceships: a person who knows Space Flight. The civs behind it turn on that person | ported, native inside the talk; also given to the Diplomats' choice, which read 0 |
 
 **The parts of the window left out**, and the way round each, which the original goes itself when there is nothing to say: exchange, gift and demand of advances (`0x449748`, `TAKECIV`, `OVERABARREL`, `GIVECIV`), the demand to break with a third civ (`CANCELTREATY`), the offer of an alliance (`PROPOSEALLIANCE`), a last
@@ -43,12 +44,13 @@ Also not kept: the count of attacks between two civs (`0x5f68f8`; at 10 the civ 
 | Kind | Contexts | Original code run | Replay |
 | --- | --- | --- | --- |
 | `drift` | 1,500 | `0x529fbd` with no troops near | `native_drift_of_attitude_vectors` |
+| `leader` | 1,000 | `0x46e354..0x46e6c8` after the ranking of powers: the civs turn against a person who leads | `native_against_the_leader_vectors` |
 | `window` | 3,500 | `0x450421` whole, with `0x449032`, `0x44729b`, `0x44a949`, `0x44aa43`, `0x5250c8`, `0x528781(civ, 1)` | `native_parley_vectors` |
 
-`tools/person_talks_check.py` compares the program's whole image after each context; a byte changed outside the named fields fails the run. The replays compare treaties, attitudes, gold, patience, counters, stamps, governments, every random number and every box with its answer: **5,000 of 5,000 equal**.
+`tools/person_talks_check.py` compares the program's whole image after each context; a byte changed outside the named fields fails the run. The replays compare treaties, attitudes, gold, patience, counters, stamps, governments, every random number and every box with its answer: **6,000 of 6,000 equal**. The two small tables, the degree of an attitude (`0x454716`) and the favour of a government (`0x44b6ed`), are held value by value.
 A further finding: with the scenario option that removes the Senate (`0x5f5e50` bit 1) the Eiffel Tower does nothing (`0x444a7e`). The talks obey it; `has_active_wonder` does not, for everybody's older scenario games. Not changed.
 
-**Mutations:** MUTATIONS
+**Mutations:** 64 of 64 killed (`mutations/person-talks.json`). Three equivalent ones were left out of the list; code they showed to be dead was removed.
 
 **Engine tests:** `crates/engine/tests/person_against_ai.rs` plays whole games with a stand-in for the person; every kind of question is saved, loaded, refused other commands, answered both ways twice with the same end, and the order log alone replays the game. Six client tests, one of them with the installation's texts.
 
@@ -56,9 +58,25 @@ A further finding: with the scenario option that removes the Senate (`0x5f5e50` 
 
 **Engine run** (`examples/person_against_ai`, release build, this 4-core cloud machine; the person is kept alive by clearing the units beside its cities, which only this example does). Seconds a turn, mean over the 50 turns before / the longest one:
 
-WAITS
+| Until turn | Usual map (seed 1), original | Usual map, built-in | Largest map, 7 rivals (seed 2), original | Largest map, built-in |
+| --- | --- | --- | --- | --- |
+| 101 | 0.01 / 0.01 | 0.01 / 0.01 | 0.03 / 0.04 | 0.02 / 0.04 |
+| 201 | 0.02 / 0.03 | 0.07 / 0.15 | 0.06 / 0.07 | 0.28 / 0.59 |
+| 301 | 0.06 / 0.10 | 0.19 / 0.26 | 0.09 / 0.11 | 0.91 / 1.02 |
+| 401 | 0.09 / 0.15 | 0.41 / 0.65 | 0.15 / 0.22 | 1.58 / 2.00 |
+| 451 | 0.14 / 0.30 | 0.68 / 0.76 | 0.29 / 0.54 | 1.88 / 2.27 |
+| 501 | 0.22 / 0.34 (last turn 489) | 0.59 / 0.80 | 0.85 / 1.61 | 1.60 / 2.00 |
+| 521 | game over | 0.69 / 0.82 | 2.07 / 2.54 | 1.42 / 1.59 |
+
+The usual map was timed before the change below, other jobs ran beside all of them, and the two policies' games are different games.
+The first measure on the largest map gave 6.2 seconds at turn 521. Two thirds of it went into copying the map anew many times in each unit's visit (`SiteMap::from_world`). It now reads the map where it stands; the same game, order count for order count, takes a third of the time. Both policies and the older ones use that view, and all their replays are unchanged.
 
 The clients hand out the work in pieces of 256 unit visits instead of 16 orders for this policy: a piece costs a round trip and a picture, and a late round has 200 to 1,500 visits. The other policies keep 16.
+
+## Checks
+
+On the merge with `main` at `3eab800`: formatting and clippy clean; Rust suite 1,256 passed, 23 ignored; desktop suite 207 passed, 12 ignored; `make check-browser`; goldens. Red, as expected: `test_scenario_inventory.py`, whose baseline is a shared file.
+**Engine run:** two games of computer civs alone (`original_ai_games`, seeds 2 and 5, 520 rounds) print the same as at `13a48b0`, to the last figure.
 
 ## Changed expectations
 
@@ -76,12 +94,12 @@ None of the existing ones. `original-units-campaign-v1.ctc` and all goldens are 
 
 ### `docs/evidence/README.md`, after the paragraph on row 21
 
-> Row 9 lets a computer civ speak to a person. The [person talks probe](person-talks.json) runs 5,000 contexts: the whole talk `0x450421` with every box recorded and answered, and the change of a civ's attitude in its turn `0x529fbd`. `python3 tools/person_talks_check.py --report docs/evidence/person-talks.json --vectors docs/evidence/person-talks-vectors.txt` repeats it.
+> Row 9 lets a computer civ speak to a person. The [person talks probe](person-talks.json) runs 6,000 contexts: the whole talk `0x450421` with every box recorded and answered, the change of a civ's attitude in its turn `0x529fbd`, and how the civs turn against a person who leads `0x46e354`. `python3 tools/person_talks_check.py --report docs/evidence/person-talks.json --vectors docs/evidence/person-talks-vectors.txt` repeats it.
 > What is left out is in the [row 9 fragment](../tracks/fragments/row9.md).
 
 ### `docs/evidence/mutations/README.md`
 
-| `person-talks.json` | `crates/engine/src/native_ai/parley.rs` | `native_ai::parley` | MUTCOUNT |
+| `person-talks.json` | `crates/engine/src/native_ai/parley.rs` | `native_ai::parley` | 64/64 |
 
 ### `Makefile`
 
@@ -93,8 +111,8 @@ Add `tools/person_talks_check.py` to the `py_compile` list.
 
 ### `AGENTS.md`
 
-> **Talks with a person** (row 9): `engine::native_ai::parley` holds the original's talk `0x450421` and the drift of attitudes `0x529fbd`, 5,000 native contexts of `tools/person_talks_check.py`. A question unwinds the talk and the answers run it again: never keep half a talk. The parts left out are listed in the [fragment](docs/tracks/fragments/row9.md).
+> **Talks with a person** (row 9): `engine::native_ai::parley` holds the original's talk `0x450421` and the drift of attitudes `0x529fbd`, 6,000 native contexts of `tools/person_talks_check.py`. A question unwinds the talk and the answers run it again: never keep half a talk. The parts left out are listed in the [fragment](docs/tracks/fragments/row9.md).
 
 ### `docs/scenario-engine-baseline.json`
 
-Pinned files changed: `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/human/diplomacy.rs`, `crates/engine/src/player.rs`, `crates/totctl/src/mcp_agent.rs` (one match arm), `crates/totui/src/client/mod.rs`, `crates/totui/src/client/routes.rs`, `crates/totui/src/client/scenario.rs`. Not refreshed.
+Pinned files changed: `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/human/diplomacy.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`, `crates/totctl/src/mcp_agent.rs` (one match arm), `crates/totui/src/client/mod.rs`, `crates/totui/src/client/routes.rs`, `crates/totui/src/client/scenario.rs`. Not refreshed.

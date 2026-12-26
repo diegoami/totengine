@@ -131,6 +131,12 @@ pub struct Tally {
     pub refused: u64,
     pub pillages: u64,
     pub drops: u64,
+    /// Settler decisions and successful effects in the live world.
+    pub settler_decisions: u64,
+    pub settler_foundings: u64,
+    pub settler_joins: u64,
+    pub settler_job_turns: u64,
+    pub settler_jobs_completed: u64,
     /// Land envoy decisions and their effects through the normal move order.
     pub diplomat_decisions: u64,
     pub caravan_decisions: u64,
@@ -293,12 +299,12 @@ impl NativeAi {
 }
 
 impl WorldState {
-    /// The admitted land types: fighters, defenders, diplomats and caravans that carry
+    /// The admitted land types: fighters, defenders, Settlers, diplomats and caravans that carry
     /// nothing and are below the missile threshold (`0x50fe30`).
     pub(crate) fn native_kind(rules: &Rules, type_id: u8) -> bool {
         let t = usize::from(type_id);
         rules.unit_domain(t) == Some(0)
-            && matches!(rules.unit_role(t), Some(0 | 1 | 6 | 7))
+            && matches!(rules.unit_role(t), Some(0 | 1 | 5 | 6 | 7))
             && rules.unit_hold(t).unwrap_or(0) == 0
             && rules.unit_attack(t).unwrap_or(0) < 0x63
     }
@@ -327,6 +333,10 @@ impl WorldState {
     /// The start of the civ's unit loop in this turn: a new tribe's tables are reset, the refusal
     /// counters are 0 again (`0x47023e`), the strategy pass runs, the loop stands before the last slot.
     fn begin_native_units(&mut self, rules: &Rules, civ: u8) {
+        self.begin_native_units_for(rules, civ, |kind| Self::native_kind(rules, kind));
+    }
+
+    fn begin_native_units_for(&mut self, rules: &Rules, civ: u8, runs: impl Fn(u8) -> bool) {
         let (turn, mark) = (self.turn, self.tribe_mark(civ));
         let own: Vec<(usize, u32)> = self
             .units
@@ -361,7 +371,7 @@ impl WorldState {
             pass: 0,
             slot: last,
         };
-        self.strategy_pass(rules, civ);
+        self.strategy_pass(rules, civ, runs);
     }
 
     /// Carry out [`Order::UnitAi`] for `civ`: the next visit of its unit loop `0x51b414`.

@@ -515,9 +515,9 @@ pub struct SettlerDestInputs {
     pub f158: i32,
     pub civ_word: i32,
     pub rotation: i32,
-    pub city_table: [i8; 6],
-    pub lm_words: [i16; 6],
-    pub counts: [[u8; 6]; 8],
+    pub city_table: [i8; 21],
+    pub lm_words: [i16; 256],
+    pub counts: [[u8; 256]; 8],
 }
 
 /// What the terrain-work orders block answers and does.
@@ -1351,9 +1351,9 @@ pub(crate) mod tests {
             f158: 0,
             civ_word: 0,
             rotation: 0,
-            city_table: [0; 6],
-            lm_words: [0; 6],
-            counts: [[0; 6]; 8],
+            city_table: [0; 21],
+            lm_words: [0; 256],
+            counts: [[0; 256]; 8],
         };
         if f.len() == 11 {
             let e = nums(f[10]);

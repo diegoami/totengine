@@ -2,6 +2,7 @@
 //! callees: the tile bits shown for a decision, the type and terrain bytes, the [`Answers`].
 
 use crate::ai_ferry::compose::{Callees, ComposeInputs};
+use crate::ai_ferry::settler::TerrainBytes;
 use crate::ai_ferry::strike::{Defender, StrikeCallees, StrikeType};
 use crate::ai_ferry::AiSlot;
 use crate::combat::ATTR_VETERAN;
@@ -21,6 +22,9 @@ pub(super) struct Bytes {
     pub holds: BTreeMap<u8, i32>,
     /// `0x5d11f0`, `0x5d11f1` and `0x5d11f2` of the terrains.
     pub terrain: [[i8; 16]; 3],
+    pub work: Vec<TerrainBytes>,
+    pub fertile_land: [i16; 256],
+    pub expansion: [i8; 21],
     /// The active map's landing row `0x66f8c6`: -2 for the ocean only, the engine's policy
     /// ([`crate::site::SiteMap::from_world`]).
     pub landing: [i8; 16],
@@ -33,6 +37,9 @@ impl Bytes {
             types: BTreeMap::new(),
             holds: BTreeMap::new(),
             terrain: [[0; 16]; 3],
+            work: Vec::new(),
+            fertile_land: [0; 256],
+            expansion: [0; 21],
             landing: [0; 16],
         };
         for t in 0..rules.unit_names().len().min(256) {
@@ -55,8 +62,40 @@ impl Bytes {
             out.terrain[1][t] = rules.terrain_defense(t).unwrap_or(0) as i8;
             out.terrain[2][t] = rules.terrain_yield(t, 0).unwrap_or(0) as i8;
         }
+        if let Some(terrain) = rules.section("TERRAIN") {
+            out.work = crate::terrain_work::terrain_rows(rules)
+                .into_iter()
+                .zip(&terrain.rows)
+                .enumerate()
+                .map(|(i, (work, row))| {
+                    let minimum = |field| {
+                        row.get::<usize>(field)
+                            .and_then(|value| value.trim().parse::<i8>().ok())
+                            .unwrap_or(0)
+                    };
+                    [
+                        rules.terrain_yield(i, crate::yields::TRADE).unwrap_or(0) as i8,
+                        work.results[0],
+                        work.results[1],
+                        work.turns[0] as i8,
+                        minimum(9),
+                        minimum(13),
+                    ]
+                })
+                .collect();
+        }
         out.landing[usize::from(OCEAN_TERRAIN)] = -2;
         out
+    }
+
+    /// The original's generated land and leader tables projected over the live world.
+    pub fn for_visit(rules: &Rules, world: &WorldState, unit: usize) -> Self {
+        let mut bytes = Self::of(rules);
+        if rules.unit_role(usize::from(world.units[unit].type_id)) == Some(5) {
+            bytes.fertile_land = crate::restart::fertile_landmass_tiles(world);
+            bytes.expansion = crate::restart::leader_rows(rules).map(|row| row.trait_expand);
+        }
+        bytes
     }
 }
 
@@ -119,8 +158,7 @@ impl WorldState {
         ComposeInputs {
             terrain_bytes: bytes.terrain,
             landing: bytes.landing,
-            // Read for role 0x15, a settler, only.
-            work: Vec::new(),
+            work: bytes.work.clone(),
             types: bytes.types.clone(),
             holds: bytes.holds.clone(),
             reputation: self.ai_state.reputation,
@@ -131,7 +169,7 @@ impl WorldState {
             b658: self.difficulty,
             counts: std::array::from_fn(|c| self.ai_state.city_landmasses[c][landmass]),
             civ_byte: self.governments,
-            limit: self.map.landmass_values.get(landmass).copied().unwrap_or(0),
+            limit: bytes.fertile_land[landmass],
             mark: self.ai_state.landmass_flags[me][landmass],
             game_word: self.research_settings.flags,
             option_word: self.ai_state.scenario_flags.unwrap_or(0),

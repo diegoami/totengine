@@ -187,7 +187,7 @@ mod tests {
     #[test]
     fn native_purchase_fills_the_wonder_box_for_the_next_city_phase() {
         let (mut world, rules, owner, city) = setup();
-        world.apply_order(&rules, None, owner, Order::UnitAi);
+        world.begin_native_units(&rules, owner);
         let cost = world.shield_rows(&rules, owner) * rules.improvement_cost(40).unwrap() as i32;
         world.cities[city].building = -40;
         world.cities[city].shield_box = (cost - 10) as u16;
@@ -251,7 +251,7 @@ mod tests {
     #[test]
     fn native_purchase_keeps_defender_loss_through_the_budget_test() {
         let (mut world, rules, owner, city) = setup();
-        world.apply_order(&rules, None, owner, Order::UnitAi);
+        world.begin_native_units(&rules, owner);
         world.cities[city].building = 2;
         world.cities[city].shield_box = 4;
         world.cities[city].flags |= DEFENDER_LOST;

@@ -1,0 +1,155 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names_sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87",
+  "routines": [
+    "0x4a3201",
+    "0x432810"
+  ],
+  "scope": "Prepared opponent founding with one existing city moved to each of the eight adjacent tiles. The original callback runs through return using the existing founding harness for display and name I/O.",
+  "cases": [
+    {
+      "neighbour": [
+        45,
+        41
+      ],
+      "location": [
+        44,
+        42
+      ],
+      "city_slot": 9,
+      "city_owner": 5,
+      "city_size": 1,
+      "founder_deleted_coordinates": [
+        -600,
+        -600
+      ]
+    },
+    {
+      "neighbour": [
+        46,
+        42
+      ],
+      "location": [
+        44,
+        42
+      ],
+      "city_slot": 9,
+      "city_owner": 5,
+      "city_size": 1,
+      "founder_deleted_coordinates": [
+        -600,
+        -600
+      ]
+    },
+    {
+      "neighbour": [
+        45,
+        43
+      ],
+      "location": [
+        44,
+        42
+      ],
+      "city_slot": 9,
+      "city_owner": 5,
+      "city_size": 1,
+      "founder_deleted_coordinates": [
+        -600,
+        -600
+      ]
+    },
+    {
+      "neighbour": [
+        44,
+        44
+      ],
+      "location": [
+        44,
+        42
+      ],
+      "city_slot": 9,
+      "city_owner": 5,
+      "city_size": 1,
+      "founder_deleted_coordinates": [
+        -600,
+        -600
+      ]
+    },
+    {
+      "neighbour": [
+        43,
+        43
+      ],
+      "location": [
+        44,
+        42
+      ],
+      "city_slot": 9,
+      "city_owner": 5,
+      "city_size": 1,
+      "founder_deleted_coordinates": [
+        -600,
+        -600
+      ]
+    },
+    {
+      "neighbour": [
+        42,
+        42
+      ],
+      "location": [
+        44,
+        42
+      ],
+      "city_slot": 9,
+      "city_owner": 5,
+      "city_size": 1,
+      "founder_deleted_coordinates": [
+        -600,
+        -600
+      ]
+    },
+    {
+      "neighbour": [
+        43,
+        41
+      ],
+      "location": [
+        44,
+        42
+      ],
+      "city_slot": 9,
+      "city_owner": 5,
+      "city_size": 1,
+      "founder_deleted_coordinates": [
+        -600,
+        -600
+      ]
+    },
+    {
+      "neighbour": [
+        44,
+        40
+      ],
+      "location": [
+        44,
+        42
+      ],
+      "city_slot": 9,
+      "city_owner": 5,
+      "city_size": 1,
+      "founder_deleted_coordinates": [
+        -600,
+        -600
+      ]
+    }
+  ]
+}

@@ -28,7 +28,7 @@ pub enum Outcome {
 pub enum AiPolicy {
     AiV1,
     BuiltIn1,
-    /// `builtin-1` with the original's unit AI for its land fighters ([`crate::native_ai`]).
+    /// `builtin-1` with the original's unit AI for its land units ([`crate::native_ai`]).
     /// Experimental; never a default.
     OriginalUnits1,
 }

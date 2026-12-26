@@ -11333,7 +11333,7 @@ strikes. Reproduce the 121 contexts with
 
 Track E1b calls the strategy pass (`native_ai::strategy`); the golden was made again. The 1,000 native contexts of the whole pass run through the engine's own call. [Numbers](../tracks/fragments/E1b.md).
 
-Track E4 driver preparation reuses four campaign witnesses from the composed Settler probe. The driver carries the wait byte through decisions, hands sites to the direction and Go To paths, and applies founding and joining after the AI state is attached. Generated Settlers use their existing policy and road-work pass. [E4 driver fragment](../tracks/fragments/E4-driver.md)
+Track E4 admits generated land Settlers to the native unit loop. The [dispatcher probe](ai-settler-dispatch.json) runs the original `0x51b2bf` through `0x4a399a` and `0x4a2560`, with a directed unit-AI answer. It advances 504 standing and 502 newly issued jobs once and advances none on a repeat visit in the same turn. Another 994 cases check an exhausted or refusing unit. The [founding callback probe](ai-settler-founding.json) creates a city in each of the eight positions beside an existing city. The engine replays all 2,000 dispatcher contexts and exercises founding, joining, site selection and job issuance through the live driver. [E4 driver fragment](../tracks/fragments/E4-driver.md)
 
 Track E8 composes the land caravan role-7 decision inside the original unit AI from `0x50ee31` through its return. [`ai-caravan-whole.json`](ai-caravan-whole.json) records seven directed surface inputs that reach all five land exits. The Rust replay compares the role boundary. The original Go To mission and later generic-tail effects are native observations.
 

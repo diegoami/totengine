@@ -800,4 +800,69 @@ mod tests {
         assert_eq!(checked, 7 * 80);
         assert!(engineer_cases >= 100, "{engineer_cases} Engineers cases");
     }
+
+    #[test]
+    fn native_settler_dispatch_spends_a_visit_on_one_job() {
+        let vectors = include_str!("../../../docs/evidence/ai-settler-dispatch-vectors.txt");
+        let rules = probe_rules();
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (x, y) = (2, 2);
+        let tile = base.map.stored_index(x, y).unwrap();
+        let mut checked = 0;
+        for line in vectors.lines().skip(1) {
+            let (inputs, visits) = line.split_once(" -> ").unwrap();
+            let mode = inputs.split_whitespace().next().unwrap();
+            let case = Case {
+                f: inputs.split_whitespace().skip(2).collect(),
+            };
+            let mut world = base.clone();
+            (
+                world.map.terrain[tile],
+                world.map.river[tile],
+                world.map.improvements[tile],
+            ) = (case.n(2) as u8, case.n(3) != 0, case.n(4) as u8);
+            world.map.owner[tile] = 1;
+            world.techs[1] = [0; 13];
+            for advance in case.list(7) {
+                world.techs[1][advance as usize / 8] |= 1 << (advance % 8);
+            }
+            (world.units[1].x, world.units[1].y) = (0, 0);
+            let u = &mut world.units[0];
+            (u.x, u.y, u.owner, u.type_id) = (x, y, 1, case.n(8) as u8);
+            (u.orders, u.work) = (case.n(9) as u8, case.n(10) as u8);
+            u.moves_left = if mode == "exhausted" { 0 } else { 3 };
+            if mode == "new" {
+                // The native probe directs the decision to install this order.
+                u.orders = case.n(1) as u8;
+            }
+            let id = u.id;
+            for (visit, fields) in visits.split_whitespace().enumerate() {
+                if visit == 2 {
+                    world.units[0].moves_left = 3;
+                }
+                let answer = i32::from(mode == "refused" && visit < 2);
+                assert!(!world.finish_native_order(&rules, None, 1, 0, id, Some(answer)));
+                let u = &world.units[0];
+                let terrain = world.map.terrain[tile] | (u8::from(world.map.river[tile]) << 7);
+                let expected: Vec<u8> = fields
+                    .split(',')
+                    .take(5)
+                    .map(|field| field.parse().unwrap())
+                    .collect();
+                assert_eq!(
+                    [
+                        u.orders,
+                        u.work,
+                        3 - u.moves_left as u8,
+                        terrain,
+                        world.map.improvements[tile]
+                    ],
+                    expected.as_slice(),
+                    "visit {visit}, {line}"
+                );
+            }
+            checked += 1;
+        }
+        assert_eq!(checked, 2_000);
+    }
 }

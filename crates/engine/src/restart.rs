@@ -173,16 +173,20 @@ impl FinishEnv for Env<'_> {
     }
 }
 
-/// Per landmass, the plains and grassland tiles (the word `0x61bcaa`, which `0x40328f` counts)
-/// and the cities of civs 1..7 (`0x5f6e70` summed).
-pub(crate) fn landmass_tables(world: &WorldState) -> (Vec<i16>, Vec<u32>) {
-    let mut fertile = vec![0i16; 256];
+/// Plains and grassland tiles per region (the word `0x61bcaa`, counted by `0x40328f`).
+pub(crate) fn fertile_landmass_tiles(world: &WorldState) -> [i16; 256] {
+    let mut fertile = [0i16; 256];
     for (tile, &terrain) in world.map.terrain.iter().enumerate() {
         if matches!(terrain & 0xf, 1 | 2) {
             let n = &mut fertile[usize::from(world.map.landmass[tile])];
             *n = n.saturating_add(1);
         }
     }
+    fertile
+}
+
+/// Per landmass, fertile land and the cities of civs 1..7 (`0x5f6e70` summed).
+pub(crate) fn landmass_tables(world: &WorldState) -> (Vec<i16>, Vec<u32>) {
     let mut cities = vec![0u32; 256];
     for c in &world.cities {
         if c.city_id == 0 || c.map_id != 0 || !(1..8).contains(&(c.owner & 15)) {
@@ -192,7 +196,7 @@ pub(crate) fn landmass_tables(world: &WorldState) -> (Vec<i16>, Vec<u32>) {
             cities[usize::from(world.map.landmass[t])] += 1;
         }
     }
-    (fertile, cities)
+    (fertile_landmass_tiles(world).to_vec(), cities)
 }
 
 /// The science and tax rate bytes among `writes`.

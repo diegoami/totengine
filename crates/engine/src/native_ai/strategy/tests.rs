@@ -4,8 +4,8 @@ use super::*;
 use crate::ai_ferry::AiSlot;
 use crate::goto::GOTO;
 use crate::native_ai::tests::{
-    campaign, city_at, improve, stage, stage_rules, tally, turn, DROPPER, GUARD, RIDER, SETTLER,
-    WALL,
+    campaign, city_at, improve, stage, stage_rules, tally, turn, DROPPER, GUARD, MISSILE, RIDER,
+    SETTLER, WALL,
 };
 use crate::native_ai::{Tally, FORTIFY};
 use crate::strategy_missions::tests::replay;
@@ -149,19 +149,33 @@ fn the_others_tables_are_worked_out_once_a_turn() {
 /// The pass gives orders to every kind; those of the kinds `builtin-1` orders are put back.
 #[test]
 fn only_the_covered_kinds_keep_the_passs_orders() {
-    let (mut w, rules) = stage(&[
+    let (mut w, mut rules) = stage(&[
         (GUARD, 2, 20, 10),
         (SETTLER, 2, 22, 12),
         (GUARD, 2, 24, 14),
         (SETTLER, 2, 26, 16),
+        (MISSILE, 2, 28, 16),
+        (MISSILE, 2, 30, 16),
     ]);
+    // Let the strategy pass clear this fallback type's orders before the driver puts them back.
+    let fallback = &mut rules.sections.get_mut("UNITS").unwrap().rows[usize::from(MISSILE)];
+    fallback[5] = "2".into();
+    fallback[11] = "3".into();
+    assert!(!WorldState::native_kind(&rules, MISSILE));
     city_at(&mut w, (30, 10), 2);
     // A stored unit bit that is stale: nobody is in the city.
     improve(&mut w, (30, 10), 1);
-    for (u, orders) in [(0, 0x11), (1, 0x11), (2, SENTRY), (3, SENTRY)] {
+    for (u, orders) in [
+        (0, 0x11),
+        (1, 0x11),
+        (2, SENTRY),
+        (3, SENTRY),
+        (4, 0x11),
+        (5, SENTRY),
+    ] {
         w.units[u].orders = orders;
     }
-    w.units[3].goto = Some((9, 9));
+    w.units[5].goto = Some((9, 9));
     pass(&mut w, &rules);
     // The guards wake and go to the empty city's note.
     for u in [0, 2] {
@@ -169,9 +183,12 @@ fn only_the_covered_kinds_keep_the_passs_orders() {
         assert_eq!((unit.orders, unit.goto), (GOTO, Some((30, 10))), "{u}");
         assert_eq!(w.memory_of(u).mission, 0x31);
     }
-    let kept: Vec<_> = [1, 3].map(|u| (w.units[u].orders, w.units[u].goto)).into();
-    assert_eq!(kept, [(0x11, None), (SENTRY, Some((9, 9)))]);
-    // A settler sent to a founding note is counted, and stays `builtin-1`'s.
+    assert_eq!([1, 3].map(|u| w.units[u].orders), [NONE, NONE]);
+    assert_eq!(
+        [4, 5].map(|u| (w.units[u].orders, w.units[u].goto)),
+        [(0x11, None), (SENTRY, Some((9, 9)))]
+    );
+    // Both native Settlers keep their Go To orders from the founding note.
     w.units[1].orders = NONE;
     w.native_ai.as_mut().unwrap().tables[2].notes[47] = AiSlot {
         x: 24,
@@ -190,19 +207,28 @@ fn only_the_covered_kinds_keep_the_passs_orders() {
     }
     let t = pass(&mut w, &rules);
     assert_eq!(t.sent, before + 2, "both settlers");
-    assert_eq!((w.units[1].orders, w.units[1].goto), (NONE, None));
+    assert_eq!((w.units[1].orders, w.units[1].goto), (GOTO, Some((24, 12))));
 }
 
-/// A settler asleep in an old ship in port wakes when the ship is disbanded, and stays aboard one that is kept.
+/// The native pass wakes a land unit in port. The fallback keeps it asleep while the ship lives.
 #[test]
 fn a_settler_wakes_when_its_ship_is_disbanded() {
-    for (old, orders) in [(true, NONE), (false, SENTRY)] {
+    for (old, native, orders) in [
+        (true, false, NONE),
+        (false, false, SENTRY),
+        (true, true, NONE),
+        (false, true, NONE),
+    ] {
         let (mut w, mut rules) = stage(&[(RIDER, 2, 20, 10), (SETTLER, 2, 20, 10)]);
         city_at(&mut w, (20, 10), 2);
         if old {
             past(&mut w, &mut rules);
         }
-        let row = &mut rules.sections.get_mut("UNITS").unwrap().rows[usize::from(RIDER)];
+        let rows = &mut rules.sections.get_mut("UNITS").unwrap().rows;
+        if !native {
+            rows[usize::from(SETTLER)][11] = "8".into();
+        }
+        let row = &mut rows[usize::from(RIDER)];
         (row[2], row[10], row[11]) = ("2".into(), "2".into(), "4".into());
         (w.units[1].orders, w.units[1].carrier) = (SENTRY, Some(0));
         let t = pass(&mut w, &rules);

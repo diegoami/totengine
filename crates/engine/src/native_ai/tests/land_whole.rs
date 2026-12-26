@@ -35,7 +35,10 @@ fn campaign_worlds(seed: u32, rules: &Rules) -> Vec<(WorldState, Vec<usize>)> {
         seed,
         rules,
         (FIRST_ROUND..=LAST_ROUND).step_by(SNAPSHOT_INTERVAL),
-        WorldState::native_kind,
+        |rules, kind| {
+            WorldState::native_kind(rules, kind)
+                && matches!(rules.unit_role(usize::from(kind)), Some(0 | 1))
+        },
     );
     sample_slots(worlds.iter_mut().map(|(_, slots)| slots), PER_SEED);
     worlds
@@ -60,7 +63,12 @@ pub(super) fn campaign_candidates(
         let mask = world.ai_state.alive_mask;
         for civ in 1..8 {
             if mask & (1 << civ) != 0 {
-                world.begin_native_units(rules, civ);
+                // These recorded snapshots preceded runtime Settlers. Keep the strategy
+                // pass's admission for the fixture projection as it was when they were made.
+                world.begin_native_units_for(rules, civ, |kind| {
+                    WorldState::native_kind(rules, kind)
+                        && rules.unit_role(usize::from(kind)) != Some(5)
+                });
             }
         }
         let slots: Vec<_> = world

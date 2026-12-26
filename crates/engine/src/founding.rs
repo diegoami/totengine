@@ -129,6 +129,30 @@ impl WorldState {
         if let Some(why) = self.found_city_problem(rules, unit) {
             return Err(why);
         }
+        self.found_city_from_unit(rules, unit)
+    }
+
+    /// The original AI already selected the site before calling the founding callback.
+    pub(crate) fn found_native_city(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+    ) -> Result<usize, &'static str> {
+        let u = &self.units[unit];
+        if self
+            .map
+            .terrain_at(u.x, u.y)
+            .is_none_or(|t| t == OCEAN_TERRAIN)
+        {
+            return Err("not on land");
+        }
+        if self.city_at(u.x, u.y).is_some() {
+            return Err("city already here");
+        }
+        self.found_city_from_unit(rules, unit)
+    }
+
+    fn found_city_from_unit(&mut self, rules: &Rules, unit: usize) -> Result<usize, &'static str> {
         let (x, y, civ) = {
             let u = &self.units[unit];
             (u.x, u.y, u.owner)

@@ -48,7 +48,7 @@ Also refused by name: `@AND`, `DELAY`, and events that differ in number or kind 
 **Movement.** `civ2.bak` counts a spent byte in thirds. ToTPP counts in the parts its multipliers in `@COSMIC2` need: 15 a move in Fall of Rome (*file*: its autosave holds 15, 30, 45, 60 and road steps of 5). A scenario's save is read in those parts.
 *Engine policy*: rounded down to thirds, but a unit that can still move keeps one. The 123 West Roman garrisons that the scenario file left at 3 of 15 so have two thirds of a move.
 
-**Limits.** Only the kind and number of the saved events are compared, not their texts. Ordinary saves keep the older rule for events: a one-time event that has happened can happen again (`Fantasy/Ya_Auto.SAV` has three). After the first order the engine's own sight takes over, as for every save.
+**Limits.** Only the kind and number of the saved events are compared, not their texts. The stricter entry for measured saves (`scenario::phase::saved_human_entry`, the staged recipes) still refuses every scenario, because it was measured on ordinary games. Ordinary saves keep the older rule for events: a one-time event that has happened can happen again (`Fantasy/Ya_Auto.SAV` has three). After the first order the engine's own sight takes over, as for every save.
 The lab's save itself could not be tried; what it alone can show is that its first playable turn opens as the installed `429dec.sav` does.
 
 ## #876: the ransom (not built yet)
@@ -139,7 +139,7 @@ In "Saved round position", replace the item "scenario files, because their start
 
 ## `docs/scenario-engine-baseline.json`
 
-Stale: `crates/tot-kit/src/sav.rs`, `crates/engine/src/events.rs`, `crates/engine/src/player.rs`, `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/human/initializer.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/scenario.rs`, `crates/totui/src/client/scenario.rs`.
+Stale: `crates/tot-kit/src/sav.rs`, `crates/engine/src/events.rs`, `crates/engine/src/player.rs`, `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/human/initializer.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/scenario/phase.rs`, `crates/totui/src/client/scenario.rs`.
 Not refreshed; `test_scenario_inventory.py` fails for that alone.
 
 ## `docs/codex-goal.md`, `docs/tracks/STATUS.md`

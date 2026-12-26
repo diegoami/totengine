@@ -1,0 +1,227 @@
+[
+ [
+  "whole-hundreds",
+  "gold / 100 * 100",
+  "gold / 10 * 10"
+ ],
+ [
+  "strongest-year-200",
+  "strongest && year > 200",
+  "strongest && year >= 200"
+ ],
+ [
+  "strongest-four-cities",
+  "cities > 4",
+  "cities >= 4"
+ ],
+ [
+  "strongest-1000",
+  "if whole < 1000",
+  "if whole <= 1000"
+ ],
+ [
+  "strongest-one-more",
+  "            gold + 1",
+  "            gold"
+ ],
+ [
+  "half-floor-50",
+  ".max(50)",
+  ".max(49)"
+ ],
+ [
+  "citizens-25",
+  "25 * size",
+  "24 * size"
+ ],
+ [
+  "ask-computers",
+  "(self.human(owner) && w.treasury[civ] >= gold)",
+  "(w.treasury[civ] >= gold)"
+ ],
+ [
+  "ask-the-poor",
+  "self.human(owner) && w.treasury[civ] >= gold)",
+  "self.human(owner))"
+ ],
+ [
+  "ask-exactly-rich",
+  "w.treasury[civ] >= gold)",
+  "w.treasury[civ] > gold)"
+ ],
+ [
+  "citizens-of-the-target",
+  "near.city.map_or(0, |c| i32::from(w.cities[c].size as i8))",
+  "i32::from(w.cities[city].size as i8)"
+ ],
+ [
+  "rank-7",
+  "w.ai_state.power_ranks[civ] == 7",
+  "w.ai_state.power_ranks[civ] == 6"
+ ],
+ [
+  "takers-of-no-city",
+  "if self.kind.advanced & TAKES_NO_CITY != 0 {",
+  "if self.kind.advanced & 0x20 != 0 {"
+ ],
+ [
+  "ask-for-defended",
+  "                        if standing.is_none() {",
+  "                        if standing.is_none() || self.kind.role == 0 {"
+ ],
+ [
+  "edge-rows",
+  "if !(2..height - 2).contains(&self.at.1)",
+  "if !(1..height - 1).contains(&self.at.1)"
+ ],
+ [
+  "edge-turn-about",
+  "(12 - last) % 8",
+  "(11 - last) % 8"
+ ],
+ [
+  "ship-crew",
+  "aboard - self.with_role(ENVOY) <= 1",
+  "aboard - self.with_role(ENVOY) <= 2"
+ ],
+ [
+  "ship-patience",
+  "as i8 > 30",
+  "as i8 > 29"
+ ],
+ [
+  "landing-distance",
+  "near.distance <= 8\n                    && !water",
+  "near.distance <= 7\n                    && !water"
+ ],
+ [
+  "landing-landmass",
+  "&& self.landmass(to) == self.landmass(self.place(c))\n            })",
+  "\n            })"
+ ],
+ [
+  "ship-attacks-own",
+  "standing.is_some_and(|u| u.owner > 0)",
+  "standing.is_some()"
+ ],
+ [
+  "ship-worth-50",
+  "self.w.arrival_chance(c) + 50",
+  "self.w.arrival_chance(c) + 40"
+ ],
+ [
+  "ship-any-lake",
+  "!ask.touches(self.w, self.landmass(place), lake)",
+  "ask.touches(self.w, self.landmass(place), lake)"
+ ],
+ [
+  "roads-any-landmass",
+  "&& self.landmass(at) == self.landmass(self.at)\n                    && shore(at)",
+  "&& shore(at)"
+ ],
+ [
+  "garrison-wanted",
+  "let wanted = 2 +",
+  "let wanted = 1 +"
+ ],
+ [
+  "garrison-in-city",
+  "usize::from(near.distance == 0)",
+  "usize::from(near.distance != 0)"
+ ],
+ [
+  "garrison-attackers",
+  "self.kind.attack < self.kind.defence",
+  "self.kind.attack <= self.kind.defence"
+ ],
+ [
+  "way-home-clock",
+  "&& clock & 3 == 0",
+  "&& clock & 7 == 0"
+ ],
+ [
+  "way-home-distance",
+  "(!same_land || near.distance > 8)",
+  "(!same_land || near.distance > 9)"
+ ],
+ [
+  "leader-guard",
+  "distance <= 3 && self.role(guard) < 2",
+  "distance <= 2 && self.role(guard) < 2"
+ ],
+ [
+  "leader-leaves",
+  "(i32::from(w.turn) & 7) + 4 <= near.distance",
+  "(i32::from(w.turn) & 7) + 5 <= near.distance"
+ ],
+ [
+  "wish-two-cities",
+  "self.w.city_counts[usize::from(owner)] < 2",
+  "self.w.city_counts[usize::from(owner)] < 1"
+ ],
+ [
+  "wish-100-gold",
+  "self.w.treasury[usize::from(owner)] < 100",
+  "self.w.treasury[usize::from(owner)] <= 100"
+ ],
+ [
+  "wish-its-own-row",
+  "Some((dx.signum(), 1))",
+  "Some((dx.signum(), (self.place(city).1 - self.at.1).signum()))"
+ ],
+ [
+  "claim-4",
+  "                    score += 4;",
+  "                    score += 3;"
+ ],
+ [
+  "fortress-8",
+  "if b & 0x40 != 0 => 8",
+  "if b & 0x40 != 0 => 7"
+ ],
+ [
+  "works-6",
+  "if b & 0x0C != 0 => 6",
+  "if b & 0x0C != 0 => 5"
+ ],
+ [
+  "same-way-6",
+  "                    score += 6;",
+  "                    score += 5;"
+ ],
+ [
+  "wish-2",
+  "score += 2 * (i32",
+  "score += 3 * (i32"
+ ],
+ [
+  "zones-ignored",
+  "&& self.kind.flags & IGNORES_ZONES == 0",
+  "&& self.kind.flags & 0x4000 != 0"
+ ],
+ [
+  "ties-to-the-first",
+  "if score >= best {",
+  "if score > best {"
+ ],
+ [
+  "pillage-with-moves",
+  "moves_left <= 3",
+  "moves_left <= 6"
+ ],
+ [
+  "pillage-roads",
+  "bits & 0x4C != 0 ||",
+  "bits & 0x5C != 0 ||"
+ ],
+ [
+  "envoys-are-no-prize",
+  "if self.kind.id == PARTISANS || role != ENVOY {",
+  "if role != ENVOY || role == ENVOY {"
+ ],
+ [
+  "partisans-clock",
+  "& 7 == 0 {\n                            continue;",
+  "& 3 == 0 {\n                            continue;"
+ ]
+]

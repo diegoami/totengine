@@ -1,0 +1,45 @@
+{
+ "probe": "tools/barbarian_unit_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "routine": "0x509a51",
+ "declaration": "The barbarians' unit AI 0x509a51 (#876), executed whole from the unpatched civ2.bak under Unicorn on a synthetic 20x20 wrapping map: what a barbarian unit does when its turn comes, and when it demands a ransom for a city. Each context gives the map (terrain, tile bits and owners), the cities, the units with their stacks, the treasuries, the powers' ranks, the persons and the year, and runs the routine for one barbarian unit. Out come the unit's record, the treasuries, and every replaced callee in order with its arguments. Run unchanged: the routine itself, the tile and stack readers, the nearest city 0x42fffc with its distance, the zone test 0x56b307, the city's worth 0x53adc6, the links between maps 0x57393c (there are none), the go-to writers 0x505b1f and 0x505b6f, the wake-up of a ship's passengers 0x505a80 and the end of a unit's movement 0x56cddc. Replaced and recorded: the draws 0x554aa0 (answered from the case), the removal of a unit (0x56c652, 0x56c376) and of a stack (0x56ad46), pillage 0x4a35da, the step finder 0x48e615 (answered from the case), the question RANSOMCITY and the notice BARBARIANSLAND 0x436000 (answered from the case), the look at the unit 0x56aebe, and drawing and text helpers. Aircraft (0x50b725) and submarines (0x50c6d0) are not run. The vectors hold synthetic numbers only.",
+ "contexts": 3300,
+ "seed": 876,
+ "ransoms_asked": 297,
+ "tally": {
+  "land: disband": 141,
+  "land: orders 0x1": 481,
+  "land: orders 0x1c": 1216,
+  "land: orders 0xc": 137,
+  "land: orders 0xff": 41,
+  "land: pillage": 155,
+  "land: ransom paid": 154,
+  "land: ransom refused": 143,
+  "land: remove": 100,
+  "ship: disband": 393,
+  "ship: land": 2,
+  "ship: orders 0x1c": 28,
+  "ship: orders 0xc": 225,
+  "ship: orders 0xff": 74,
+  "ship: remove": 10
+ },
+ "instructions_reached": 1859,
+ "static": [
+  "the unit loop 0x51b414 and its dispatcher 0x51b2bf: two passes over the slots from the highest, up to 20 visits a unit",
+  "0x4745a5: civ 0 comes first in the round, except in one that a loaded game resumes",
+  "0x50ae64: the tribe in the box is line (5x + 3y) mod count of @BARBARIANS in City.txt, by the city's place"
+ ],
+ "noted": [
+  "the 25 gold a citizen count the city nearest to the unit, not always the one threatened",
+  "a journey's sign in y is taken from -3, not from the unit's row: always downwards"
+ ],
+ "not_tested": [
+  "aircraft 0x50b725 and submarines 0x50c6d0",
+  "several maps",
+  "network games",
+  "a running game"
+ ],
+ "vectors_sha256": "f1fb56f14980dbe8dd0351aa0068dd8fe7ef55c4fa66ba5353cf587fce6bde62"
+}

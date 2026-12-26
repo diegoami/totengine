@@ -1,0 +1,42 @@
+[
+ [
+  "pays-nothing",
+  "self.treasury[owner] -= ransom.gold;",
+  "self.treasury[owner] -= 0 * ransom.gold;"
+ ],
+ [
+  "nobody-leaves",
+  "        self.kill_units(&bought);",
+  "        self.kill_units(&bought[..0]);"
+ ],
+ [
+  "everybody-leaves",
+  "u.id != 0 && u.owner == BARBARIANS && ring.contains",
+  "u.id != 0 && ring.contains"
+ ],
+ [
+  "turns-without-asking",
+  "if self.world.barbarians.awake {\n            return Err",
+  "if false {\n            return Err"
+ ],
+ [
+  "refusal-stays",
+  "        } else if self.world.carry_out(&self.rules, w.unit, w.plan) {",
+  "        } else if false && self.world.carry_out(&self.rules, w.unit, w.plan) {"
+ ],
+ [
+  "asked-once-more",
+  "self.world.barbarians.waiting.take()",
+  "self.world.barbarians.waiting"
+ ],
+ [
+  "no-line-for-the-visit",
+  "            self.log_line(&format!(\"Q {} 0 barbarian-visit\", self.world.turn));",
+  ""
+ ],
+ [
+  "no-line-for-the-answer",
+  "        self.log_line(&format!(\"Q {} 0 ransom {answer}\", self.world.turn));",
+  "        let _ = answer;"
+ ]
+]

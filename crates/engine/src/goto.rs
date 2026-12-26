@@ -169,8 +169,8 @@ fn goes_on(step: &WalkStep) -> Answer {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum WalkEnd {
     Over,
-    /// A zone of control refused the step.
-    Refused,
+    /// A zone of control or closed terrain refused the step, for this reason.
+    Refused(&'static str),
     /// At "Continue moving unit?".
     Asked,
 }
@@ -350,16 +350,16 @@ impl WorldState {
         let from = (self.units[unit].x, self.units[unit].y);
         let refused = self.advance_goto(rules, unit);
         let u = &self.units[unit];
-        if refused && u.id != 0 && (u.x, u.y) == from {
+        match refused {
             // Not one step: the order is refused with the step's reason.
-            return Err(crate::movement::ZONE_REFUSED);
+            Some(why) if u.id != 0 && (u.x, u.y) == from => Err(why),
+            _ => Ok(()),
         }
-        Ok(())
     }
 
     /// Walk a Go To unit while it has movement, one `0x4a3369` step at a
     /// time ([`step_orders`]). A step a zone of control refuses clears the
-    /// orders, as `0x54c69b` does (true: the walk ended there); one that fails
+    /// orders, as `0x54c69b` does (the reason, when the walk ended there); one that fails
     /// the partial-move roll keeps them, and the walk goes on next turn.
     ///
     /// Steps along a railroad are free, so movement alone does not end every
@@ -370,12 +370,17 @@ impl WorldState {
     ///
     /// A person who is asked ([`LongMoves`]) decides instead: the walk stops at the
     /// box, at most 48 steps after it began or was last allowed to go on.
-    pub(crate) fn advance_goto(&mut self, rules: &Rules, unit: usize) -> bool {
+    pub(crate) fn advance_goto(&mut self, rules: &Rules, unit: usize) -> Option<&'static str> {
         let u = &self.units[unit];
         self.go_on_walking(rules, unit, Walk::from((u.x, u.y)))
     }
 
-    fn go_on_walking(&mut self, rules: &Rules, unit: usize, mut walk: Walk) -> bool {
+    fn go_on_walking(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        mut walk: Walk,
+    ) -> Option<&'static str> {
         let u = &self.units[unit];
         let id = u.id;
         // The original never asks about the 0x1c variant.
@@ -397,7 +402,10 @@ impl WorldState {
                 pass: None,
             }));
         }
-        end == WalkEnd::Refused
+        match end {
+            WalkEnd::Refused(why) => Some(why),
+            _ => None,
+        }
     }
 
     /// Have an automated unit work ([`WorldState::work_automated`]); the box it stops at waits here.
@@ -575,7 +583,9 @@ impl WorldState {
             if !out.moved {
                 self.units[unit].orders = NONE;
                 return if out.zone_refused {
-                    WalkEnd::Refused
+                    WalkEnd::Refused(crate::movement::ZONE_REFUSED)
+                } else if out.closed_refused {
+                    WalkEnd::Refused(crate::movement::CLOSED_REFUSED)
                 } else {
                     WalkEnd::Over
                 };

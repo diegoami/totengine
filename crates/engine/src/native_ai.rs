@@ -43,7 +43,8 @@ mod saved;
 mod step;
 pub(crate) mod strategy;
 
-pub use saved::scenario_blocker;
+pub(crate) use saved::RESTARTS;
+pub use saved::{scenario_blocker, seat_blocker};
 
 use crate::ai::BuiltInAi;
 use crate::ai_ferry::AiSlot;

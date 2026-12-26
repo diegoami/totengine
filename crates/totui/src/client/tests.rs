@@ -12156,6 +12156,8 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         c.start_scenario(&choice).unwrap();
         let text = c.checkpoint().unwrap();
         assert_eq!(text.contains(" opening-events"), asks, "{path}");
+        // Its rules close a terrain, and both ways to begin keep units off it.
+        assert!(text.contains(" close-terrain\n"), "{path}");
     }
 }
 

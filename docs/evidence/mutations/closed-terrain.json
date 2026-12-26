@@ -1,0 +1,14 @@
+[
+ ["aircraft pass", "rules.unit_domain(t) != Some(1)\n            && rules", "rules"],
+ ["ships are refused", "rules.unit_domain(t) != Some(1)\n            && rules", "rules.unit_domain(t) == Some(0)\n            && rules"],
+ ["types that stand anywhere", "crate::coast_goto::STANDS_ANYWHERE == 0", "0x20 == 0"],
+ ["the tile's own terrain", "usize::from(self.map.terrain[i] & 0x0f))\n            })", "usize::from(self.map.terrain[i] & 0x07))\n            })"],
+ ["only games that asked", "if !self.terrain_closed || !self.closed_to(rules, unit, to) {", "if !self.closed_to(rules, unit, to) {"],
+ ["open terrain", "if !self.terrain_closed || !self.closed_to(rules, unit, to) {", "if !self.terrain_closed {"],
+ ["marked as moved", "        u.moved = true;\n        u.orders = crate::unit_orders::NONE;\n        if u.automated", "        u.orders = crate::unit_orders::NONE;\n        if u.automated"],
+ ["orders cleared", "        u.moved = true;\n        u.orders = crate::unit_orders::NONE;\n        if u.automated", "        u.moved = true;\n        if u.automated"],
+ ["an automated unit is spent", "        if u.automated {\n            u.moves_left = 0;", "        if u.automated {\n            u.moves_left += 0;"],
+ ["the others are not", "        if u.automated {\n            u.moves_left = 0;", "        if u.id != 0 {\n            u.moves_left = 0;"],
+ ["the step itself asks", "if matches!(by, StepRules::Ordinary) && self.refuse_closed(", "if matches!(by, StepRules::Staged { .. }) && self.refuse_closed("],
+ ["and says why", "                closed_refused: true,", "                closed_refused: false,"]
+]

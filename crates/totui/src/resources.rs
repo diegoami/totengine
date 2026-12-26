@@ -596,15 +596,20 @@ pub struct Rect {
     pub h: u32,
 }
 
+/// What a cropped picture leaves out.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Mask {
+    /// Only the isometric diamond inside the rectangle is kept.
     pub diamond: bool,
+    /// The original's rule for a picture it draws with a transparent colour (#878): the colour of the
+    /// rectangle's top left pixel, and magenta, wherever they stand, compared in 15-bit colour.
+    /// `rect` must therefore start where the original's cut does.
+    pub keyed: bool,
+    /// The unit loader's purple is left out too.
     pub unit: bool,
-    pub matte: bool,
-    pub pink: bool,
 }
 
-/// Shared measured prototype mask, retaining isolated interior gray details.
+/// One picture of a sheet. An unkeyed picture only loses pure magenta.
 /// Owner recoloring and a complete native atlas are separate implementation.
 pub fn crop(sheet: &RgbaImage, r: Rect, mask: Mask) -> Result<RgbaImage, String> {
     if r.w == 0
@@ -615,51 +620,25 @@ pub fn crop(sheet: &RgbaImage, r: Rect, mask: Mask) -> Result<RgbaImage, String>
         return Err("sprite rectangle lies outside its sheet".into());
     }
     let mut image = image::imageops::crop_imm(sheet, r.x, r.y, r.w, r.h).to_image();
-    let pink = image.get_pixel(0, 0).0;
-    for (x, y, pixel) in image.enumerate_pixels_mut() {
-        let rgb = [pixel[0], pixel[1], pixel[2]];
+    let hidden = mask.keyed.then(|| {
+        let colours: Vec<u16> = image
+            .pixels()
+            .map(|p| engine::palette::rgb555(p[0], p[1], p[2]))
+            .collect();
+        // 7 is what the original's loaders pass: the key is the first pixel.
+        engine::palette::hidden_pixels(&colours, 7, mask.unit)
+    });
+    for (i, (x, y, pixel)) in image.enumerate_pixels_mut().enumerate() {
         let outside = mask.diamond
             && ((2.0 * f64::from(x) + 1.0 - f64::from(r.w)) / f64::from(r.w)).abs()
                 + ((2.0 * f64::from(y) + 1.0 - f64::from(r.h)) / f64::from(r.h)).abs()
                 > 1.0;
-        if outside || rgb == [255, 0, 255] || (mask.unit && rgb == [132, 82, 132]) {
+        let left_out = match &hidden {
+            Some(hidden) => hidden[i],
+            None => pixel.0[..3] == [255, 0, 255],
+        };
+        if outside || left_out {
             pixel[3] = 0;
-        }
-    }
-    if mask.matte {
-        let mut seen = vec![false; (r.w * r.h) as usize];
-        let mut queue = VecDeque::new();
-        for x in 0..r.w {
-            queue.push_back((x, 0));
-            queue.push_back((x, r.h - 1));
-        }
-        for y in 0..r.h {
-            queue.push_back((0, y));
-            queue.push_back((r.w - 1, y));
-        }
-        while let Some((x, y)) = queue.pop_front() {
-            let idx = (y * r.w + x) as usize;
-            if seen[idx] {
-                continue;
-            }
-            seen[idx] = true;
-            let p = image.get_pixel_mut(x, y);
-            if p[3] != 0 && p.0[..3] != [132, 132, 132] && !(mask.pink && p.0[..3] == pink[..3]) {
-                continue;
-            }
-            p[3] = 0;
-            if x > 0 {
-                queue.push_back((x - 1, y));
-            }
-            if y > 0 {
-                queue.push_back((x, y - 1));
-            }
-            if x + 1 < r.w {
-                queue.push_back((x + 1, y));
-            }
-            if y + 1 < r.h {
-                queue.push_back((x, y + 1));
-            }
         }
     }
     Ok(image)

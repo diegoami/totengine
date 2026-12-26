@@ -397,7 +397,11 @@ impl Fixture {
             ),
         )
         .unwrap();
-        let img = image::RgbaImage::from_pixel(640, 640, image::Rgba([40, 160, 70, 255]));
+        // Opaque pictures: a picture's corner colour is its transparent one (#878), so the
+        // colour changes from pixel to pixel and only recurs every 32.
+        let img = image::RgbaImage::from_fn(640, 640, |x, y| {
+            image::Rgba([(x % 32 * 8) as u8, (y % 32 * 8) as u8, 70, 255])
+        });
         for name in crate::resources::ART_NAMES {
             img.save(p.join(format!("{name}.bmp"))).unwrap();
         }
@@ -1776,7 +1780,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
         fs::write(out, serde_json::to_string_pretty(&measured).unwrap() + "\n").unwrap();
     }
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/evidence/client-atlas-v5.json"
+        "../../../../docs/evidence/client-atlas-v6.json"
     ))
     .unwrap();
     // Different owned installs remain supported; this evidence binds the reference install.
@@ -12025,4 +12029,82 @@ fn a_standing_long_go_to_asks_at_the_turns_start() {
     let (mut c, ..) = rail_loop_scene(&f, false);
     end_round(&mut c);
     assert!(!c.checkpoint().unwrap().contains("long-move"));
+}
+
+/// The art folders of an installation that hold pictures of their own (#878), as the clients load them.
+fn installed_art_folders(home: &Path) -> Vec<(String, Resources)> {
+    let mut found = vec![(
+        "Original".to_string(),
+        Resources::load(home, "Original").unwrap(),
+    )];
+    for path in crate::resources::list_scenarios(home) {
+        let folder = path.rsplit_once('/').map_or("", |(folder, _)| folder);
+        if !path.to_ascii_lowercase().ends_with(".scn") || found.iter().any(|(f, _)| f == folder) {
+            continue;
+        }
+        if let Ok((resources, _)) = Resources::load_scenario(home, &path) {
+            found.push((folder.to_string(), resources));
+        }
+    }
+    for folder in ["Fantasy", "Scifi"] {
+        if let Ok(resources) = Resources::load(home, folder) {
+            found.push((folder.to_string(), resources));
+        }
+    }
+    found
+}
+
+#[test]
+fn installed_art_shows_no_background_colour() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let folders = installed_art_folders(Path::new(&home));
+    assert!(folders.len() >= 8, "only {}", folders.len());
+    let mut shown = Vec::new();
+    for (folder, resources) in &folders {
+        let atlas = Atlas::load(resources).unwrap();
+        // Opaque pixels, in the original's 15-bit colour, of magenta, the background purple
+        // and the background grey of the sheets.
+        let mut count = [0usize; 3];
+        for (name, sprite) in &atlas.sprites {
+            // The stone of the panels and the improvement pictures are drawn whole.
+            if matches!(name.as_str(), "chrome" | "panel" | "band" | "panel-mid")
+                || name.starts_with("improvement-")
+            {
+                continue;
+            }
+            for p in sprite.rgba.as_chunks::<4>().0 {
+                if p[3] == 0 {
+                    continue;
+                }
+                match engine::palette::rgb555(p[0], p[1], p[2]) {
+                    engine::palette::MAGENTA => count[0] += 1,
+                    engine::palette::UNIT_PURPLE => count[1] += 1,
+                    0x4210 => count[2] += 1,
+                    _ => {}
+                }
+            }
+        }
+        println!(
+            "{folder}: magenta {} purple {} grey {}",
+            count[0], count[1], count[2]
+        );
+        // Grey is also a colour of the pictures themselves, so it is only reported. The purple left
+        // is paint of the sheet inside a picture whose corner is magenta, which the original draws
+        // too: a railroad hub's corners and the "GB" signature (FallRome), coast pieces cut from a
+        // sheet laid out for ToTPP (china), specks of city pictures (the other two) and one pixel.
+        let painted = match folder.as_str() {
+            "FallRome" | "Scenario/FallRome" => 1053,
+            "Scenario/china" => 1118,
+            "Scenario/Roman Civil Wars" => 33,
+            "Scenario/ToT_AE-1200BC" => 78,
+            "Scifi" => 1,
+            _ => 0,
+        };
+        if count[0] > 0 || count[1] > painted {
+            shown.push(format!("{folder}: {count:?}"));
+        }
+    }
+    assert!(shown.is_empty(), "{shown:#?}");
 }

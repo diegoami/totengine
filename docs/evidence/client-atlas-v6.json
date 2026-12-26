@@ -1,0 +1,2308 @@
+{
+  "resource_identity": "totengine-resources 1\nprofile original\ncities original/cities.bmp 614454 56382f8f81c42664\ncity original/city.bmp 960054 bf070eb4fa26ab6c\ndialog original/dialog.bmp 666382 e4126cd4ae8563bc\nicons original/icons.bmp 614454 6b986bdac4ac1b38\npeople original/people.bmp 614454 d8d82992adecf0cf\nrules original/rules.txt 46102 a9ef2d861874b2fa\nterrain1 original/terrain1.bmp 614454 a76ddcddb2df395b\nterrain2 original/terrain2.bmp 614454 a1c6e863af2b9bf2\nunits original/units.bmp 750134 679cf7982ee5f90c\n",
+  "sprites": [
+    {
+      "height": 48,
+      "name": "airbase-0",
+      "nontransparent": 829,
+      "rgba_fnv64": "16f6738a535a4214",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "airbase-1",
+      "nontransparent": 928,
+      "rgba_fnv64": "34d9ea2090f84e6c",
+      "width": 64
+    },
+    {
+      "height": 110,
+      "name": "band",
+      "nontransparent": 12100,
+      "rgba_fnv64": "2f49e3cf542fc4be",
+      "width": 110
+    },
+    {
+      "height": 92,
+      "name": "chrome",
+      "nontransparent": 8464,
+      "rgba_fnv64": "e46f1098a03e715b",
+      "width": 92
+    },
+    {
+      "height": 32,
+      "name": "citizen-0",
+      "nontransparent": 366,
+      "rgba_fnv64": "d5dfaf49a98f91b8",
+      "width": 27
+    },
+    {
+      "height": 32,
+      "name": "citizen-1",
+      "nontransparent": 289,
+      "rgba_fnv64": "66586d30bcb7817e",
+      "width": 27
+    },
+    {
+      "height": 32,
+      "name": "citizen-2",
+      "nontransparent": 355,
+      "rgba_fnv64": "270d2e13833552e8",
+      "width": 27
+    },
+    {
+      "height": 32,
+      "name": "citizen-3",
+      "nontransparent": 345,
+      "rgba_fnv64": "63244dcd0ee03fbc",
+      "width": 27
+    },
+    {
+      "height": 48,
+      "name": "city-0",
+      "nontransparent": 513,
+      "rgba_fnv64": "8fd664a61731bd30",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-0-0",
+      "nontransparent": 528,
+      "rgba_fnv64": "38532b8459d23e99",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-0-1",
+      "nontransparent": 800,
+      "rgba_fnv64": "9e57933c280380a2",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-0-2",
+      "nontransparent": 1120,
+      "rgba_fnv64": "21a693e1945e0d38",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-0-3",
+      "nontransparent": 1257,
+      "rgba_fnv64": "fd2d0b14efc057dd",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-1",
+      "nontransparent": 855,
+      "rgba_fnv64": "dbd05df92b72a4f8",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-1-0",
+      "nontransparent": 513,
+      "rgba_fnv64": "8fd664a61731bd30",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-1-1",
+      "nontransparent": 855,
+      "rgba_fnv64": "dbd05df92b72a4f8",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-1-2",
+      "nontransparent": 1251,
+      "rgba_fnv64": "ee3846e9d72b4471",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-1-3",
+      "nontransparent": 1575,
+      "rgba_fnv64": "01564d357e548bdc",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-2-0",
+      "nontransparent": 572,
+      "rgba_fnv64": "bb6cf094dff52a0e",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-2-1",
+      "nontransparent": 948,
+      "rgba_fnv64": "a9a04352410448c4",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-2-2",
+      "nontransparent": 1172,
+      "rgba_fnv64": "94267ba6a309927f",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-2-3",
+      "nontransparent": 1322,
+      "rgba_fnv64": "12ee2d31c834b86c",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-3-0",
+      "nontransparent": 478,
+      "rgba_fnv64": "d59c125cb0a09d70",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-3-1",
+      "nontransparent": 658,
+      "rgba_fnv64": "da621bce4616352f",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-3-2",
+      "nontransparent": 1029,
+      "rgba_fnv64": "a3ba061685b9db10",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-3-3",
+      "nontransparent": 1277,
+      "rgba_fnv64": "10d9c30eddc97bf0",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-4-0",
+      "nontransparent": 453,
+      "rgba_fnv64": "a2695a9d01b5f51a",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-4-1",
+      "nontransparent": 635,
+      "rgba_fnv64": "b79c032163fe1c4d",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-4-2",
+      "nontransparent": 889,
+      "rgba_fnv64": "6474892535c1d334",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-4-3",
+      "nontransparent": 1253,
+      "rgba_fnv64": "06bb4f63f70fa909",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-5-0",
+      "nontransparent": 469,
+      "rgba_fnv64": "0f79253f77c37ce8",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-5-1",
+      "nontransparent": 607,
+      "rgba_fnv64": "22c89ff95219c064",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-5-2",
+      "nontransparent": 833,
+      "rgba_fnv64": "d388ff62540e05d5",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-5-3",
+      "nontransparent": 1050,
+      "rgba_fnv64": "a572bdf3e85a33b3",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-6-0",
+      "nontransparent": 562,
+      "rgba_fnv64": "2852eb358f373bd3",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-6-1",
+      "nontransparent": 746,
+      "rgba_fnv64": "eb998a9a16200d81",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-6-2",
+      "nontransparent": 1127,
+      "rgba_fnv64": "c747f0c844e27c6c",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "city-6-3",
+      "nontransparent": 1321,
+      "rgba_fnv64": "03ae37dc6529bd23",
+      "width": 64
+    },
+    {
+      "height": 16,
+      "name": "coast-d-0",
+      "nontransparent": 280,
+      "rgba_fnv64": "1000d307da3896f5",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-d-1",
+      "nontransparent": 280,
+      "rgba_fnv64": "43a6bff9bb170794",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-d-2",
+      "nontransparent": 280,
+      "rgba_fnv64": "7459a35aa1a24e6d",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-d-3",
+      "nontransparent": 280,
+      "rgba_fnv64": "93a577f6623e50e8",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-d-4",
+      "nontransparent": 281,
+      "rgba_fnv64": "f80c97a672d0bdf4",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-d-5",
+      "nontransparent": 280,
+      "rgba_fnv64": "fc1128c9e27ba374",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-d-6",
+      "nontransparent": 280,
+      "rgba_fnv64": "1eea89aa9785b495",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-d-7",
+      "nontransparent": 280,
+      "rgba_fnv64": "1e7952930cd09072",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-l-0",
+      "nontransparent": 280,
+      "rgba_fnv64": "72138b716696895e",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-l-1",
+      "nontransparent": 280,
+      "rgba_fnv64": "d4636838420d5a9e",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-l-2",
+      "nontransparent": 280,
+      "rgba_fnv64": "e9246cee0015e729",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-l-3",
+      "nontransparent": 280,
+      "rgba_fnv64": "e3457290f2d44258",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-l-4",
+      "nontransparent": 280,
+      "rgba_fnv64": "2e4ba22e5dbb8746",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-l-5",
+      "nontransparent": 280,
+      "rgba_fnv64": "4e2d9a8a301eec31",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-l-6",
+      "nontransparent": 280,
+      "rgba_fnv64": "4f6bef6d7e5bda44",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-l-7",
+      "nontransparent": 280,
+      "rgba_fnv64": "d248cb10a70936a5",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-r-0",
+      "nontransparent": 280,
+      "rgba_fnv64": "471094c5862f7e96",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-r-1",
+      "nontransparent": 280,
+      "rgba_fnv64": "51084a01675e1d79",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-r-2",
+      "nontransparent": 280,
+      "rgba_fnv64": "9ce0d22bf315a6d9",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-r-3",
+      "nontransparent": 280,
+      "rgba_fnv64": "930bbe1e7eb49d62",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-r-4",
+      "nontransparent": 281,
+      "rgba_fnv64": "1a6e0beba9bba332",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-r-5",
+      "nontransparent": 282,
+      "rgba_fnv64": "dab9f0876c6de2a3",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-r-6",
+      "nontransparent": 281,
+      "rgba_fnv64": "d1b36db831e1f903",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-r-7",
+      "nontransparent": 281,
+      "rgba_fnv64": "d3ca3ad8473dd1ab",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-u-0",
+      "nontransparent": 248,
+      "rgba_fnv64": "f08a2656b714351d",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-u-1",
+      "nontransparent": 248,
+      "rgba_fnv64": "6d448ebd7c6f66a5",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-u-2",
+      "nontransparent": 248,
+      "rgba_fnv64": "bdc8b97485a8fd5f",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-u-3",
+      "nontransparent": 248,
+      "rgba_fnv64": "45e7140ed8686fca",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-u-4",
+      "nontransparent": 247,
+      "rgba_fnv64": "9adea07366705e87",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-u-5",
+      "nontransparent": 249,
+      "rgba_fnv64": "0bb305732e996805",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-u-6",
+      "nontransparent": 248,
+      "rgba_fnv64": "c5581b7a5ad7df90",
+      "width": 32
+    },
+    {
+      "height": 16,
+      "name": "coast-u-7",
+      "nontransparent": 248,
+      "rgba_fnv64": "1902e317b6b140a3",
+      "width": 32
+    },
+    {
+      "height": 32,
+      "name": "farmland",
+      "nontransparent": 904,
+      "rgba_fnv64": "657ad85ba9fe6a47",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "forest-0",
+      "nontransparent": 947,
+      "rgba_fnv64": "3e419ceb2a3a006a",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "forest-1",
+      "nontransparent": 1064,
+      "rgba_fnv64": "90226c6e45d69a14",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "forest-2",
+      "nontransparent": 1010,
+      "rgba_fnv64": "68cbb2cdac1152a9",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "forest-3",
+      "nontransparent": 945,
+      "rgba_fnv64": "92a575558387e6f9",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "forest-4",
+      "nontransparent": 785,
+      "rgba_fnv64": "ca44f3045950a412",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "forest-5",
+      "nontransparent": 1269,
+      "rgba_fnv64": "8a861fc393eae55e",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "forest-6",
+      "nontransparent": 927,
+      "rgba_fnv64": "1e225cf34fe15afa",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "forest-7",
+      "nontransparent": 1229,
+      "rgba_fnv64": "692dbd8f8d3b60c1",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "fortress",
+      "nontransparent": 458,
+      "rgba_fnv64": "48156dadfde4c134",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "hills-0",
+      "nontransparent": 617,
+      "rgba_fnv64": "267ff5110d1091e7",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "hills-1",
+      "nontransparent": 654,
+      "rgba_fnv64": "40db2e4cdaeec39d",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "hills-2",
+      "nontransparent": 747,
+      "rgba_fnv64": "298e10ab9614eac5",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "hills-3",
+      "nontransparent": 678,
+      "rgba_fnv64": "03e064e8da87a7be",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "hills-4",
+      "nontransparent": 737,
+      "rgba_fnv64": "1a77b91505b11fb5",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "hills-5",
+      "nontransparent": 757,
+      "rgba_fnv64": "5a6fa4b692577cd2",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "hills-6",
+      "nontransparent": 769,
+      "rgba_fnv64": "0cb17feeb14ee81f",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "hills-7",
+      "nontransparent": 871,
+      "rgba_fnv64": "982f95cb3fa69798",
+      "width": 64
+    },
+    {
+      "height": 20,
+      "name": "improvement-1",
+      "nontransparent": 720,
+      "rgba_fnv64": "2c4e3df26861e293",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-10",
+      "nontransparent": 720,
+      "rgba_fnv64": "63560bbdca0b1f87",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-11",
+      "nontransparent": 720,
+      "rgba_fnv64": "296e90011536dcd3",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-12",
+      "nontransparent": 720,
+      "rgba_fnv64": "5e8d5568590cac28",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-13",
+      "nontransparent": 720,
+      "rgba_fnv64": "f3eee6efce427acd",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-14",
+      "nontransparent": 720,
+      "rgba_fnv64": "e609f07778a99aa7",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-15",
+      "nontransparent": 720,
+      "rgba_fnv64": "dadad3a36b6dbca0",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-16",
+      "nontransparent": 720,
+      "rgba_fnv64": "e4211a95d71219ce",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-17",
+      "nontransparent": 720,
+      "rgba_fnv64": "a5b4d00e6b07fd1c",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-18",
+      "nontransparent": 720,
+      "rgba_fnv64": "6228998f090b4e1d",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-19",
+      "nontransparent": 720,
+      "rgba_fnv64": "186949cee44b078e",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-2",
+      "nontransparent": 720,
+      "rgba_fnv64": "7efb9eb7df2d70a0",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-20",
+      "nontransparent": 720,
+      "rgba_fnv64": "ba6e3a05e372701f",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-21",
+      "nontransparent": 720,
+      "rgba_fnv64": "c25bf95b769b521e",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-22",
+      "nontransparent": 720,
+      "rgba_fnv64": "7f033137a7806288",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-23",
+      "nontransparent": 720,
+      "rgba_fnv64": "3da73099db60df92",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-24",
+      "nontransparent": 720,
+      "rgba_fnv64": "c29e0f0e935cebbe",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-25",
+      "nontransparent": 720,
+      "rgba_fnv64": "70fefc0bbc52edb2",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-26",
+      "nontransparent": 720,
+      "rgba_fnv64": "6eb93b3e5f041a67",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-27",
+      "nontransparent": 720,
+      "rgba_fnv64": "7e578aa7a7756afd",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-28",
+      "nontransparent": 720,
+      "rgba_fnv64": "29c29ef8fe0262df",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-29",
+      "nontransparent": 720,
+      "rgba_fnv64": "625eab4229c482f0",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-3",
+      "nontransparent": 720,
+      "rgba_fnv64": "d3c54a00c5f4b68c",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-30",
+      "nontransparent": 720,
+      "rgba_fnv64": "aaf47a9e9bb19483",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-31",
+      "nontransparent": 720,
+      "rgba_fnv64": "132ea57ef5ac53e1",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-32",
+      "nontransparent": 720,
+      "rgba_fnv64": "ea02870772c33ba0",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-33",
+      "nontransparent": 720,
+      "rgba_fnv64": "17b57d5d952067a0",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-34",
+      "nontransparent": 720,
+      "rgba_fnv64": "33d9e0ffd921a465",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-35",
+      "nontransparent": 720,
+      "rgba_fnv64": "c40fcb27ee65b8ed",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-36",
+      "nontransparent": 720,
+      "rgba_fnv64": "31c04393902d5503",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-37",
+      "nontransparent": 720,
+      "rgba_fnv64": "e5ef3be73d663575",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-38",
+      "nontransparent": 720,
+      "rgba_fnv64": "9eefc3ab3c763da8",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-39",
+      "nontransparent": 720,
+      "rgba_fnv64": "646e6652087113d5",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-4",
+      "nontransparent": 720,
+      "rgba_fnv64": "ef3287b1ca6075a7",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-40",
+      "nontransparent": 720,
+      "rgba_fnv64": "e90079f419dee34a",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-41",
+      "nontransparent": 720,
+      "rgba_fnv64": "52d943665ae3e0b6",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-42",
+      "nontransparent": 720,
+      "rgba_fnv64": "7a5524dcb17d4367",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-43",
+      "nontransparent": 720,
+      "rgba_fnv64": "b6bd92990f61d82e",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-44",
+      "nontransparent": 720,
+      "rgba_fnv64": "218b03c1c0bf2c98",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-45",
+      "nontransparent": 720,
+      "rgba_fnv64": "efbe44ccc1a7d3cb",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-46",
+      "nontransparent": 720,
+      "rgba_fnv64": "1a759d1d9fe2070d",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-47",
+      "nontransparent": 720,
+      "rgba_fnv64": "375ed75fe48bcee5",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-48",
+      "nontransparent": 720,
+      "rgba_fnv64": "f80dbc431f06fa0c",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-49",
+      "nontransparent": 720,
+      "rgba_fnv64": "c75e7ba2cd7451be",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-5",
+      "nontransparent": 720,
+      "rgba_fnv64": "7b3451faab61d11f",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-50",
+      "nontransparent": 720,
+      "rgba_fnv64": "9c86d656951ac036",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-51",
+      "nontransparent": 720,
+      "rgba_fnv64": "50b7026a053f67be",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-52",
+      "nontransparent": 720,
+      "rgba_fnv64": "34a834d9b5d29884",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-53",
+      "nontransparent": 720,
+      "rgba_fnv64": "2e4c839349775902",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-54",
+      "nontransparent": 720,
+      "rgba_fnv64": "5f9c6a458694c075",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-55",
+      "nontransparent": 720,
+      "rgba_fnv64": "375ed75fe48bcee5",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-56",
+      "nontransparent": 720,
+      "rgba_fnv64": "ed96b8833fcc26c5",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-57",
+      "nontransparent": 720,
+      "rgba_fnv64": "5f2b02f0475f1f5d",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-58",
+      "nontransparent": 720,
+      "rgba_fnv64": "f4cae9fb7e1495db",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-59",
+      "nontransparent": 720,
+      "rgba_fnv64": "e51ca69c59799a7a",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-6",
+      "nontransparent": 720,
+      "rgba_fnv64": "4f3e3c5765c163a5",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-60",
+      "nontransparent": 720,
+      "rgba_fnv64": "bfb51a5113541cdc",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-61",
+      "nontransparent": 720,
+      "rgba_fnv64": "814191df7fbdd3e8",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-62",
+      "nontransparent": 720,
+      "rgba_fnv64": "3b20723f16c081b6",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-63",
+      "nontransparent": 720,
+      "rgba_fnv64": "375ed75fe48bcee5",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-64",
+      "nontransparent": 720,
+      "rgba_fnv64": "6fa8070ab10789e4",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-65",
+      "nontransparent": 720,
+      "rgba_fnv64": "d60041c171d4d964",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-66",
+      "nontransparent": 720,
+      "rgba_fnv64": "9a59c9fa5f41227f",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-67",
+      "nontransparent": 720,
+      "rgba_fnv64": "14e662132a32d05f",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-7",
+      "nontransparent": 720,
+      "rgba_fnv64": "3c10e6dbfa748df2",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-8",
+      "nontransparent": 720,
+      "rgba_fnv64": "51e800e7479b2693",
+      "width": 36
+    },
+    {
+      "height": 20,
+      "name": "improvement-9",
+      "nontransparent": 720,
+      "rgba_fnv64": "cabbc6a0ddb0a784",
+      "width": 36
+    },
+    {
+      "height": 32,
+      "name": "irrigation",
+      "nontransparent": 234,
+      "rgba_fnv64": "9cf251b14c80ecc1",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mine",
+      "nontransparent": 356,
+      "rgba_fnv64": "6ff7be76c521bf15",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mountains-0",
+      "nontransparent": 697,
+      "rgba_fnv64": "b5bd8d41000170cb",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mountains-1",
+      "nontransparent": 992,
+      "rgba_fnv64": "3c6904f6491c5098",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mountains-2",
+      "nontransparent": 811,
+      "rgba_fnv64": "b17fafaa8f0a814d",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mountains-3",
+      "nontransparent": 994,
+      "rgba_fnv64": "fa44a57584876a9f",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mountains-4",
+      "nontransparent": 858,
+      "rgba_fnv64": "88aa5de0e3e17ffe",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mountains-5",
+      "nontransparent": 1127,
+      "rgba_fnv64": "3f6c27aa9d306d44",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mountains-6",
+      "nontransparent": 898,
+      "rgba_fnv64": "799ac07aa3a717d8",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mountains-7",
+      "nontransparent": 1103,
+      "rgba_fnv64": "588c57aa4ba69554",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mouth-0",
+      "nontransparent": 263,
+      "rgba_fnv64": "4bbd79f1c0fe8118",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mouth-1",
+      "nontransparent": 247,
+      "rgba_fnv64": "0e85002f079626c0",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mouth-2",
+      "nontransparent": 263,
+      "rgba_fnv64": "efc8d310933dd421",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mouth-3",
+      "nontransparent": 274,
+      "rgba_fnv64": "21490ae80295dcb4",
+      "width": 64
+    },
+    {
+      "height": 110,
+      "name": "panel",
+      "nontransparent": 12100,
+      "rgba_fnv64": "ae67c2331feec004",
+      "width": 110
+    },
+    {
+      "height": 110,
+      "name": "panel-mid",
+      "nontransparent": 12100,
+      "rgba_fnv64": "4ac0a96320b9200d",
+      "width": 110
+    },
+    {
+      "height": 32,
+      "name": "pollution",
+      "nontransparent": 1102,
+      "rgba_fnv64": "6c5e6e0722b3397c",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "rail-0",
+      "nontransparent": 117,
+      "rgba_fnv64": "a26f54e9c7ace183",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "rail-1",
+      "nontransparent": 76,
+      "rgba_fnv64": "0a1bcd52b68f1220",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "rail-2",
+      "nontransparent": 117,
+      "rgba_fnv64": "368d5c6466788b02",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "rail-3",
+      "nontransparent": 81,
+      "rgba_fnv64": "9aaf1755a838c711",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "rail-4",
+      "nontransparent": 58,
+      "rgba_fnv64": "d01348998f6b5347",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "rail-5",
+      "nontransparent": 75,
+      "rgba_fnv64": "6cf59efed91f7afa",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "rail-6",
+      "nontransparent": 114,
+      "rgba_fnv64": "bd155c36d7d2b517",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "rail-7",
+      "nontransparent": 68,
+      "rgba_fnv64": "a6fef997b7565bd4",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "rail-8",
+      "nontransparent": 54,
+      "rgba_fnv64": "7b9b501640965493",
+      "width": 64
+    },
+    {
+      "height": 20,
+      "name": "resource-food",
+      "nontransparent": 312,
+      "rgba_fnv64": "9af79f401f4d5879",
+      "width": 20
+    },
+    {
+      "height": 20,
+      "name": "resource-luxury",
+      "nontransparent": 210,
+      "rgba_fnv64": "0695aae9728cdc98",
+      "width": 20
+    },
+    {
+      "height": 20,
+      "name": "resource-production",
+      "nontransparent": 272,
+      "rgba_fnv64": "986286b8f32b50e0",
+      "width": 20
+    },
+    {
+      "height": 20,
+      "name": "resource-science",
+      "nontransparent": 194,
+      "rgba_fnv64": "41fad3862090c1ff",
+      "width": 20
+    },
+    {
+      "height": 20,
+      "name": "resource-support",
+      "nontransparent": 179,
+      "rgba_fnv64": "8dc6a997dc66dd48",
+      "width": 20
+    },
+    {
+      "height": 20,
+      "name": "resource-tax",
+      "nontransparent": 300,
+      "rgba_fnv64": "8d81745a692e139d",
+      "width": 20
+    },
+    {
+      "height": 32,
+      "name": "river-0",
+      "nontransparent": 695,
+      "rgba_fnv64": "8bf68c80be2f16c6",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-1",
+      "nontransparent": 505,
+      "rgba_fnv64": "f13442e015780d72",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-10",
+      "nontransparent": 550,
+      "rgba_fnv64": "94cbfb7b5b2fd78a",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-11",
+      "nontransparent": 596,
+      "rgba_fnv64": "1aea8e0658f40d53",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-12",
+      "nontransparent": 448,
+      "rgba_fnv64": "3e0c28d45fe4c805",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-13",
+      "nontransparent": 554,
+      "rgba_fnv64": "52c7054262284ab7",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-14",
+      "nontransparent": 754,
+      "rgba_fnv64": "ce2edf07478d8472",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-15",
+      "nontransparent": 777,
+      "rgba_fnv64": "d15c23bc59ae73ab",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-2",
+      "nontransparent": 548,
+      "rgba_fnv64": "0792ce60c126a54c",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-3",
+      "nontransparent": 465,
+      "rgba_fnv64": "2ab45081c5cf8705",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-4",
+      "nontransparent": 574,
+      "rgba_fnv64": "74693fbfa4b0398e",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-5",
+      "nontransparent": 592,
+      "rgba_fnv64": "363365898078ebd1",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-6",
+      "nontransparent": 605,
+      "rgba_fnv64": "e02a732e2196c059",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-7",
+      "nontransparent": 658,
+      "rgba_fnv64": "31b303484fbb174b",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-8",
+      "nontransparent": 497,
+      "rgba_fnv64": "9c54aeb988e60efe",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-9",
+      "nontransparent": 673,
+      "rgba_fnv64": "e3203adee5c3516e",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "road-0",
+      "nontransparent": 113,
+      "rgba_fnv64": "f47bf8bc0246c79c",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "road-1",
+      "nontransparent": 67,
+      "rgba_fnv64": "e5f3d0b92a99c888",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "road-2",
+      "nontransparent": 74,
+      "rgba_fnv64": "4e23aa49c0f5b7a8",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "road-3",
+      "nontransparent": 48,
+      "rgba_fnv64": "1ed85ecc9242630f",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "road-4",
+      "nontransparent": 45,
+      "rgba_fnv64": "98bf1c9f3ee8b46f",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "road-5",
+      "nontransparent": 49,
+      "rgba_fnv64": "d2367cf051b46385",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "road-6",
+      "nontransparent": 77,
+      "rgba_fnv64": "24146ba35760fb78",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "road-7",
+      "nontransparent": 54,
+      "rgba_fnv64": "ce5a099416c22508",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "road-8",
+      "nontransparent": 49,
+      "rgba_fnv64": "d0586a24b0fa7ff6",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-0-0",
+      "nontransparent": 1088,
+      "rgba_fnv64": "ef9c6baaa398e0cd",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-0-1",
+      "nontransparent": 1088,
+      "rgba_fnv64": "6b86624aad59a9b6",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-0-2",
+      "nontransparent": 1088,
+      "rgba_fnv64": "cfeb214e18445340",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-1-0",
+      "nontransparent": 1088,
+      "rgba_fnv64": "d5761b998491aab3",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-1-1",
+      "nontransparent": 1088,
+      "rgba_fnv64": "42ab8b502bc23c76",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-1-2",
+      "nontransparent": 1088,
+      "rgba_fnv64": "466d1e9431bc3794",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-10-0",
+      "nontransparent": 1088,
+      "rgba_fnv64": "95134969d64bd395",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-10-1",
+      "nontransparent": 1088,
+      "rgba_fnv64": "819a7d097611ef28",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-10-2",
+      "nontransparent": 1088,
+      "rgba_fnv64": "56008b06c90dd60d",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-2-0",
+      "nontransparent": 1088,
+      "rgba_fnv64": "37f1ed6772708866",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-2-1",
+      "nontransparent": 1088,
+      "rgba_fnv64": "782bd89a586d5272",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-2-2",
+      "nontransparent": 1088,
+      "rgba_fnv64": "7dd05b45a3e417aa",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-3-0",
+      "nontransparent": 1088,
+      "rgba_fnv64": "102d386abc8ee7e2",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-3-1",
+      "nontransparent": 1088,
+      "rgba_fnv64": "782bd89a586d5272",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-3-2",
+      "nontransparent": 1088,
+      "rgba_fnv64": "7dd05b45a3e417aa",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-4-0",
+      "nontransparent": 1088,
+      "rgba_fnv64": "102d386abc8ee7e2",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-4-1",
+      "nontransparent": 1088,
+      "rgba_fnv64": "782bd89a586d5272",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-4-2",
+      "nontransparent": 1088,
+      "rgba_fnv64": "7dd05b45a3e417aa",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-5-0",
+      "nontransparent": 1088,
+      "rgba_fnv64": "102d386abc8ee7e2",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-5-1",
+      "nontransparent": 1088,
+      "rgba_fnv64": "782bd89a586d5272",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-5-2",
+      "nontransparent": 1088,
+      "rgba_fnv64": "7dd05b45a3e417aa",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-6-0",
+      "nontransparent": 1088,
+      "rgba_fnv64": "cfa74baaf800d402",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-6-1",
+      "nontransparent": 1088,
+      "rgba_fnv64": "bd105f99fa6bd7bf",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-6-2",
+      "nontransparent": 1088,
+      "rgba_fnv64": "2a98d12bfad8d4c2",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-7-0",
+      "nontransparent": 1088,
+      "rgba_fnv64": "2c128347e0e4adbc",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-7-1",
+      "nontransparent": 1088,
+      "rgba_fnv64": "a0ad2a9debc67107",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-7-2",
+      "nontransparent": 1088,
+      "rgba_fnv64": "3697730e508cdc2b",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-8-0",
+      "nontransparent": 1135,
+      "rgba_fnv64": "1eabc8c82163c9b6",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-8-1",
+      "nontransparent": 1089,
+      "rgba_fnv64": "fb7d6305b6752827",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-8-2",
+      "nontransparent": 1115,
+      "rgba_fnv64": "16d62fe0318c3a7c",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-9-0",
+      "nontransparent": 1285,
+      "rgba_fnv64": "7b1f72517afde0fb",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-9-1",
+      "nontransparent": 1285,
+      "rgba_fnv64": "deabd18aacd20fa9",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "terrain-9-2",
+      "nontransparent": 1285,
+      "rgba_fnv64": "362b4912a9d18707",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-0",
+      "nontransparent": 341,
+      "rgba_fnv64": "4d00e66efc8d0bb6",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-1",
+      "nontransparent": 449,
+      "rgba_fnv64": "c59a920b340a1a78",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-10",
+      "nontransparent": 405,
+      "rgba_fnv64": "4b7534a85acceb2e",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-11",
+      "nontransparent": 418,
+      "rgba_fnv64": "08c653f78dbd27d8",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-12",
+      "nontransparent": 630,
+      "rgba_fnv64": "453ffbc7fe5e23af",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-13",
+      "nontransparent": 536,
+      "rgba_fnv64": "e31a9b5d5d698aac",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-14",
+      "nontransparent": 1116,
+      "rgba_fnv64": "1a0d359c58d871d5",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-15",
+      "nontransparent": 630,
+      "rgba_fnv64": "87dad2fc1e0bf5f2",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-16",
+      "nontransparent": 792,
+      "rgba_fnv64": "7e06d17f26853b8e",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-17",
+      "nontransparent": 896,
+      "rgba_fnv64": "df835de024a0e4eb",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-18",
+      "nontransparent": 922,
+      "rgba_fnv64": "860a91b9d6efdf15",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-19",
+      "nontransparent": 801,
+      "rgba_fnv64": "7fc140f789ecda50",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-2",
+      "nontransparent": 787,
+      "rgba_fnv64": "f032e24f917d3630",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-20",
+      "nontransparent": 752,
+      "rgba_fnv64": "35786316152de81a",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-21",
+      "nontransparent": 724,
+      "rgba_fnv64": "fc10645b1fabcec5",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-22",
+      "nontransparent": 1087,
+      "rgba_fnv64": "5a58667397e415d4",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-23",
+      "nontransparent": 782,
+      "rgba_fnv64": "208f8b8438828827",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-24",
+      "nontransparent": 696,
+      "rgba_fnv64": "66471d76abe52c73",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-25",
+      "nontransparent": 725,
+      "rgba_fnv64": "ca6c18335d30f9b1",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-26",
+      "nontransparent": 915,
+      "rgba_fnv64": "a4f8e6da4dce7eeb",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-27",
+      "nontransparent": 839,
+      "rgba_fnv64": "70155ef5a5157fe4",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-28",
+      "nontransparent": 697,
+      "rgba_fnv64": "0c0073e21db398ad",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-29",
+      "nontransparent": 749,
+      "rgba_fnv64": "65ea627933faadc0",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-3",
+      "nontransparent": 551,
+      "rgba_fnv64": "73a4cb797dca371e",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-30",
+      "nontransparent": 901,
+      "rgba_fnv64": "f3939182d8616557",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-31",
+      "nontransparent": 631,
+      "rgba_fnv64": "84b676c23982303e",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-32",
+      "nontransparent": 1070,
+      "rgba_fnv64": "8244486dcfdd7ffe",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-33",
+      "nontransparent": 1326,
+      "rgba_fnv64": "fe99a2c133a3fbd5",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-34",
+      "nontransparent": 1091,
+      "rgba_fnv64": "7ff4b61a124c482a",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-35",
+      "nontransparent": 1566,
+      "rgba_fnv64": "6fda8adcae8e47b4",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-36",
+      "nontransparent": 712,
+      "rgba_fnv64": "a0877a25f5a60db6",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-37",
+      "nontransparent": 648,
+      "rgba_fnv64": "bf197cd70a928e51",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-38",
+      "nontransparent": 397,
+      "rgba_fnv64": "baf3bf749609c7b1",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-39",
+      "nontransparent": 400,
+      "rgba_fnv64": "3c80246e911e9c4f",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-4",
+      "nontransparent": 526,
+      "rgba_fnv64": "74ff9389480bd188",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-40",
+      "nontransparent": 432,
+      "rgba_fnv64": "c11c54b82db7249c",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-41",
+      "nontransparent": 343,
+      "rgba_fnv64": "bd00681aaf0ece06",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-42",
+      "nontransparent": 1424,
+      "rgba_fnv64": "0807ea6e88a32715",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-43",
+      "nontransparent": 636,
+      "rgba_fnv64": "94066fdcec12397e",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-44",
+      "nontransparent": 802,
+      "rgba_fnv64": "93ec6476081ca33b",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-45",
+      "nontransparent": 476,
+      "rgba_fnv64": "d69dc84c2aef7d9c",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-46",
+      "nontransparent": 490,
+      "rgba_fnv64": "25de68a480920a19",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-47",
+      "nontransparent": 437,
+      "rgba_fnv64": "16e16a0c4642ee45",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-48",
+      "nontransparent": 547,
+      "rgba_fnv64": "f06403a82d1af7a3",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-49",
+      "nontransparent": 995,
+      "rgba_fnv64": "bd8a6d121d6f0337",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-5",
+      "nontransparent": 482,
+      "rgba_fnv64": "0004341d2d617bef",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-50",
+      "nontransparent": 433,
+      "rgba_fnv64": "9f83fb9368b5f824",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-51",
+      "nontransparent": 1283,
+      "rgba_fnv64": "a2a487b971823ebd",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-52",
+      "nontransparent": 565,
+      "rgba_fnv64": "41a492c9f56072fe",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-53",
+      "nontransparent": 913,
+      "rgba_fnv64": "60bc81806a74bf32",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-54",
+      "nontransparent": 1287,
+      "rgba_fnv64": "1d43e50a71ceba73",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-55",
+      "nontransparent": 1664,
+      "rgba_fnv64": "39dad4e773626f99",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-56",
+      "nontransparent": 985,
+      "rgba_fnv64": "3a952c857ec5b0e1",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-57",
+      "nontransparent": 702,
+      "rgba_fnv64": "a8a3ffb439167842",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-58",
+      "nontransparent": 986,
+      "rgba_fnv64": "d9dea6eaf5df9d6d",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-59",
+      "nontransparent": 1341,
+      "rgba_fnv64": "7de7a083e0e884a8",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-6",
+      "nontransparent": 545,
+      "rgba_fnv64": "890c7d42b46d74ab",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-60",
+      "nontransparent": 905,
+      "rgba_fnv64": "823e217799378a25",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-61",
+      "nontransparent": 1019,
+      "rgba_fnv64": "110dc6056fa6ed97",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-62",
+      "nontransparent": 731,
+      "rgba_fnv64": "b885b8095ab7d63e",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-63",
+      "nontransparent": 718,
+      "rgba_fnv64": "f74da3885b2adc03",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-64",
+      "nontransparent": 1339,
+      "rgba_fnv64": "0c435e37b74f7575",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-65",
+      "nontransparent": 939,
+      "rgba_fnv64": "18749a1a6fe17c2f",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-66",
+      "nontransparent": 1386,
+      "rgba_fnv64": "9cc879cf8cfa3b39",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-67",
+      "nontransparent": 461,
+      "rgba_fnv64": "7494b862a53945a2",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-68",
+      "nontransparent": 1443,
+      "rgba_fnv64": "3501ac05b7bcf009",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-69",
+      "nontransparent": 167,
+      "rgba_fnv64": "42f13379a2e31ab8",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-7",
+      "nontransparent": 401,
+      "rgba_fnv64": "19b522cc83c4451e",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-70",
+      "nontransparent": 0,
+      "rgba_fnv64": "3c1ec2e6f396c1b7",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-71",
+      "nontransparent": 0,
+      "rgba_fnv64": "3c1ec2e6f396c1b7",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-72",
+      "nontransparent": 0,
+      "rgba_fnv64": "3c1ec2e6f396c1b7",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-73",
+      "nontransparent": 1149,
+      "rgba_fnv64": "70707fa8352943d5",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-74",
+      "nontransparent": 1423,
+      "rgba_fnv64": "79f5c5ff6d1f950c",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-75",
+      "nontransparent": 900,
+      "rgba_fnv64": "1e51c4df494d5d8e",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-76",
+      "nontransparent": 838,
+      "rgba_fnv64": "28d23c4b7cfb3d43",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-77",
+      "nontransparent": 633,
+      "rgba_fnv64": "2ef447646c5b4748",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-78",
+      "nontransparent": 1712,
+      "rgba_fnv64": "7d05ab268a981b41",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-79",
+      "nontransparent": 622,
+      "rgba_fnv64": "82c28a5b0c7bc14f",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-8",
+      "nontransparent": 527,
+      "rgba_fnv64": "901e59f42d7e0b25",
+      "width": 64
+    },
+    {
+      "height": 64,
+      "name": "unit-9",
+      "nontransparent": 426,
+      "rgba_fnv64": "8e15bfbebed77402",
+      "width": 64
+    },
+    {
+      "height": 10,
+      "name": "yield-food",
+      "nontransparent": 71,
+      "rgba_fnv64": "1b2e6cae71861fcc",
+      "width": 10
+    },
+    {
+      "height": 10,
+      "name": "yield-none",
+      "nontransparent": 89,
+      "rgba_fnv64": "c26239c1284a0116",
+      "width": 10
+    },
+    {
+      "height": 10,
+      "name": "yield-shield",
+      "nontransparent": 73,
+      "rgba_fnv64": "1410f1117c7b5044",
+      "width": 10
+    },
+    {
+      "height": 10,
+      "name": "yield-trade",
+      "nontransparent": 64,
+      "rgba_fnv64": "8b25a56e655aebf8",
+      "width": 10
+    }
+  ]
+}

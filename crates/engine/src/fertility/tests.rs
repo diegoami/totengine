@@ -217,8 +217,13 @@ fn worked_tiles_are_claimed_and_held_ones_keep_their_owner() {
 
 const CAMPAIGN: &str = include_str!("../../tests/fixtures/campaign-rules.txt");
 
+/// A new world whose land is poorer than the fixture's, on which almost every site is the best.
 fn generated() -> (WorldState, Rules) {
-    let rules = tot_kit::parse_rules(CAMPAIGN);
+    let mut rules = tot_kit::parse_rules(CAMPAIGN);
+    for row in &mut rules.sections.get_mut("TERRAIN").unwrap().rows {
+        let food: i32 = row[3].trim().parse().unwrap();
+        (row[3], row[5]) = ((food / 2).to_string(), "0".into());
+    }
     let world = crate::newgame::generate(Default::default(), &rules).unwrap();
     (world, rules)
 }
@@ -242,6 +247,8 @@ fn a_new_map_has_the_passes_site_values() {
     let (fertility, land) = map_fertility(&map, &terrain_worth(&rules));
     assert_eq!((&m.fertility, &m.fertile_land), (&fertility, &land));
     assert!(m.site_bits.iter().all(|&b| b == 0));
+    let kinds: std::collections::BTreeSet<_> = fertility.iter().collect();
+    assert!(kinds.len() > 4, "{kinds:?}");
     for (i, &t) in m.terrain.iter().enumerate() {
         assert_eq!(fertility[i] >= 8, matches!(t, PLAINS | GRASSLAND));
     }

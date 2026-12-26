@@ -24,11 +24,11 @@ The setters `0x57131f` and `0x5716d5` have three more callers, none of which thi
 
 ## Evidence
 
-- **Native probe**, `site-fertility.json`: 60 whole maps, every tile, 1,500 or so contexts each of the founding's, the worked tile's and the capture's writes (4,500 together); the Rust replay draws the same cases. @MUT@
+- **Native probe**, `site-fertility.json`: 60 whole maps, all 17,977 tiles, 1,497 contexts of the founding's writes, 1,501 of a worked tile's and 1,502 of a capture's; the Rust replay draws the same cases. 36 of 36 mutations killed (`mutations/site-fertility.json`), and those of the calls.
 - **Saved games** (`crates/engine/tests/site_values_install.rs`). Midgard, a loaded map: all 9,747 tiles away from cities and the low bits of the other 196 equal the pass over its own terrain, and so do the landmass words. `Original/Ph_Auto.SAV`: all 231 radius tiles
   of its eleven cities carry the owner's claim and none has bit 8; nothing is claimed elsewhere. **The fertility of the games generated in this installation is not the unpatched pass's**: 95% of their tiles agree, and the others differ around hills, desert and coal.
   The installation runs ToTPP with `[Fertility] Enabled=1`, which patches this routine. `civ2.bak` is our reference, as everywhere.
-- **Whole decisions, native against ours**, `ai-settler-live.json`: one Settler decision in 47 of eight `original-units-1` games of 300 rounds, @LIVE@. Compared: answer, place, flags, movement, last direction, mission, work, orders, destination,
+- **Whole decisions, native against ours**, `ai-settler-live.json`: one Settler decision in 47 of eight `original-units-1` games of 300 rounds, 707 in all. Compared: answer, place, flags, movement, last direction, mission, work, orders, destination,
   random draws, and the changed orders, plans, notes, marks, treaties and attitudes. **Every one is equal.**
 
 ## Every input of the Settler path
@@ -52,28 +52,101 @@ The setters `0x57131f` and `0x5716d5` have three more callers, none of which thi
 
 **Engine run.** `original_ai_games`, Original Rules, seeds 1 to 8, 520 rounds. Before: `a120d7b8`.
 
-@TABLE@
+| Sum of seeds 1 to 8 | Before | Site values alone | All of this row |
+| --- | ---: | ---: | ---: |
+| **Cities** / population | **185** / 742 | 263 / 1,326 | **264** / 1,396 |
+| Cities by seed | 15, 25, 27, 22, 23, 26, 24, 23 | 40, 39, 27, 39, 33, 30, 25, 30 | 37, 35, 30, 38, 36, 31, 26, 31 |
+| Cities at round 100, 200, 300 | 105, 142, 165 | 142, 204, 234 | 129, 204, 226 |
+| Fighters and defenders | 673 | 1,064 | 992 |
+| Ships / Diplomats and caravans | 39 / 63 | 193 / 112 | 221 / 83 |
+| Settlers | 205 | 317 | 262 |
+| Civilizations alive, of 40 | 31 | 28 | 22 |
+| Buildings / wonders | 912 / 110 | 1,914 / 162 | 1,801 / 162 |
+| Advances | 784 | 1,049 | 857 |
+| Cities that changed hands | 78 | 124 | 164 |
+| Native foundings / joins / terrain jobs done | 259 / 10 / 2,821 | 334 / 21 / 6,251 | 334 / 18 / 6,564 |
+| Passenger steps over water | 4,107 | 16,198 | 24,205 |
+| Unit visits / cut off | 305,800 / 320 | 433,469 / 845 | 410,925 / 984 |
+| Missing locals / exits to unported code | 0 / 0 | 0 / 0 | 0 / 0 |
+
+"Site values alone" is commit `2ae7492`. Seed 6 of the last column ended in round 507: one civ had conquered all 31 cities; it counts as it stood (`original_ai_games` now prints that line). Advances are those of the living civs.
 
 ## Why not 550
 
-550 was never the original's number: those cities were founded by `builtin-1`, which needs only a distance of 2 and founds on any terrain. The original founds where the tile's worth reaches 8 **and** `15 - distance` to the nearest city, so on plains and grassland only,
-outside every city's radius and hardly ever nearer than 4. **These maps have room for about 275 such cities**: `city_capacity` fills each map with random sites the rule allows, 40 times over.
+550 was never the original's number: those cities were founded by `builtin-1`'s Settlers, which stand cities 3 apart on any land. The original founds where the tile's worth reaches 8 **and** `15 - distance` to the nearest city. A tile nearer than 4 counts as 8 at most, so there it does not
+(but for a Settler that has waited five times in one turn); everything but plains and grassland counts as 0, and a claimed tile less than 8. **These maps have room for about 275 such cities** (`city_capacity`: each map filled with random sites that the rule allows, 40 times over).
 
-@ROOM@
+| Seed | Plains and grassland, of 940 land tiles | Room: mean (range) | Cities | Tiles still open at round 500 | `builtin-1`: cities, of them 3 or nearer |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 410 | 40.4 (38 to 43) | 37 | 16 | 63, 41 |
+| 2 | 385 | 36.8 (33 to 41) | 35 | 4 | 55, 47 |
+| 3 | 262 | 32.7 (30 to 36) | 30 | 22 | 28, 15 |
+| 4 | 381 | 37.9 (33 to 41) | 38 | 6 | 25, 14 |
+| 5 | 357 | 36.7 (32 to 42) | 36 | 6 | 52, 39 |
+| 6 | 255 | 28.1 (25 to 32) | 31 | 1 | 49, 31 |
+| 7 | 239 | 32.1 (28 to 36) | 26 | 19 | 38, 29 |
+| 8 | 258 | 29.9 (26 to 33) | 31 | 12 | 33, 19 |
+| Sum | 2,547 | 274.6 | **264** | 86 | 343, 235 |
 
-What is left is not a Settler's: @LEFT@
+Of the 86 tiles still open, 51 lie on landmasses without any city (seeds 1, 3 and 7): land that needs a ship. The others are the last corners of settled land. So single Settlers decide as the original's do (707 of 707), and the land they may use is full.
+
+What is left is not a Settler's. **Civilizations fall from 31 to 22, by conquest.** Up to round 300 as many live as before (38 against 41); by then the land is full, the
+cities of two civs stand next to each other, and twice as many are taken (196 captures against 104). A destroyed tribe also comes back less often (6 times against 11). Whether the original's wars end as many civs is not known: no original game runs here.
+The visits cut off at the 21st run rose from 320 to 984, with a third more visits and five times the ships; that is row 7's question.
 
 ## What changes for whom
 
 - **Everybody's new games.** Start positions read the fertility (`placement.rs`), so the same seed starts elsewhere; the random streams are untouched. `builtin-1` and `ai-v1` read the leader for their research. Huts: a tile a citizen works belongs to its city, and a village there is gone, as in the original.
-- **Older saves of generated games are refused.** They hold the setup and the orders, and the world they rebuild has another fingerprint. @SAVES@ Saves of scenarios are not affected. No format or version changed.
+- **Older saves of generated games are refused.** They hold the setup and the orders, and the world they rebuild has another fingerprint. Of nine test saves written by `a120d7b8` (four games each of `builtin-1` and `original-units-1`, one of `ai-v1`, 40 rounds) **all nine are refused**, with "checkpoint Rules, setup or initial state differ"; the build that wrote them still loads them. Saves of scenarios are not affected. No format or version changed.
 - **Staged scenario rounds: the same results.** They keep a city pass without the claims on worked tiles, as they do without pollution. Their recorded foundings (`scenario/opponent_founding.rs`) are now a check: the engine's own founding writes the world, the measured lists the saved record,
   and the round is refused unless both maps agree tile for tile.
 
 ## Changed goldens and expectations
 
-@GOLDENS@
+| File or test | Why |
+| --- | --- |
+| `generated-campaign-v1.ctc`, `.json`, `generated-authored-campaign.tsv`, `generated-standard-campaign.tsv` | `ai-v1` on a new world: other starts, leaders with a research bent. Final fingerprint `c240edd2ef9c3176` (was `c58c699ec25f924a`), Original rules `8379344d34720d6c` (was `05a0554914995ceb`) |
+| `original-units-campaign-v1.ctc`, `.json` | the same, and the native Settlers' sites: eight fighting visits (were three), `2b8de17ce56ae4e2` (was `ec1e63a3b3ac4006`) |
+| `ai-land-whole-vectors.txt`, `ai-settler-whole-vectors.txt` and their reports | native rows on exported worlds. The worlds are new, and the export now holds the landmass word, the rules' landing row and the leaders' table, which it had left at zero or closed. Natively 957 of 2,000 Settlers reached the join before, 353 do now |
+| `ai-caravan-whole.json`, `ai-diplomat-whole.json` | the hash of the exported input alone; the native rows are the same |
+| `settler_whole_*` tests | new witnesses from those rows. The two tests that lived on the zero word are replaced by native rows with the real one: a Settler that stays (one city on 72 fertile tiles), and one that waits and founds at the fifth wait |
+| `the_other_policies_play_as_before` | six fingerprints of `builtin-1` and `ai-v1`: a change for everybody |
+| `a_default_game_is_the_same_as_before_the_choices`, `the_default_game_has_no_tribe_and_no_barbarians` | the initial fingerprint; leaders of the civs' colours in place of zeros |
+| `the_kernels_are_told_the_truth` | the landing row: ocean open, a terrain the rules close shut |
+| `a_destroyed_tribe_is_restarted_in_its_slot`, `the_landmass_tables_count_open_ground_and_cities`, `the_pass_is_told_the_truth`, `production_call_commits_one_emergency_defender_and_its_queue_row`, `adapted_fresh_world_filters_unavailable_slots_and_group_flags` | set-up that took leader 0, a live count or an empty rival for granted; the assertions are as strict as before |
 
 ## For the registries
 
-@REG@
+**`docs/scenario-engine-baseline.json`**: `crates/engine/src/effects.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/scenario/opponent_founding.rs`. `test_scenario_inventory.py` fails for these until they are refreshed.
+
+**`Makefile`** (`test`): `python3 -m py_compile tools/site_fertility_check.py tools/ai_settler_live_check.py`
+
+**`docs/evidence/README.md`**, a new section "The original's site values", and in "generated-campaign-v1" the two fingerprints above, 25 cities, 35 population, 24 units and 35 advances (authored), 16, 43, 60 and 28 (Original rules):
+
+> [`site-fertility.json`](site-fertility.json), [`site-fertility-vectors.txt`](site-fertility-vectors.txt) and [`site-claims-vectors.txt`](site-claims-vectors.txt): the pass `0x40328f` over 60 whole maps and 4,500 contexts of the writes of a founding (`0x4326d7`), a worked tile (`0x4c2b1f`) and a capture (`0x53dc97`), by `tools/site_fertility_check.py`; replayed by `engine::fertility`.
+> [`ai-settler-live.json`](ai-settler-live.json): 707 whole Settler decisions of `original-units-1` games, native against the driver, all equal, by `tools/ai_settler_live_check.py`. [Row 3 fragment](../tracks/fragments/row3.md).
+
+**`docs/evidence/mutations/README.md`**:
+
+| List | File | Test | Killed |
+| --- | --- | --- | --- |
+| `site-fertility.json` | `crates/engine/src/fertility.rs` | `fertility` | 36 |
+| `site-calls-founding.json` | `crates/engine/src/founding.rs` | `fertility` | 1 |
+| `site-calls-capture.json` | `crates/engine/src/capture.rs` | `fertility` | 2 |
+| `site-calls-city-phase.json` | `crates/engine/src/city_phase.rs` | `fertility` | 1 |
+| `site-calls-effects.json` | `crates/engine/src/effects.rs` | `effects::` | 1 |
+| `site-calls-newgame.json` | `crates/engine/src/newgame.rs` | `fertility` | 3 |
+| `tribes.json` | `crates/engine/src/tribes.rs` | `tribes::` | 26 (one new, one moved) |
+
+`native-ai-frame.json` has one entry changed ("closed terrain is open" for the ocean's landing row).
+
+**`CHANGELOG.md`**, Unreleased, Rules:
+
+> - New worlds carry the original's site values: only plains and grassland are worth a city, by the food, shields and trade around them. Start positions, huts and the experimental `original-units-1` Settlers read them, and foundings, worked tiles and captures claim their tiles as in the original.
+>   Every civilization of a new game has one of its colour's leaders, also under the plain labels. The same seed gives another game; saves of generated games from earlier builds are refused (#117).
+
+**`AGENTS.md`**:
+
+> **Site values** (goal row 3, #117): `engine::fertility` holds the original's fertility pass and every write of the site bits. New maps, foundings, the worker assignment, captures and CHANGETERRAIN call it. Generated maps have room for about 275 cities in the eight measured games under the original's founding rule. [Row 3 fragment](docs/tracks/fragments/row3.md).
+
+**`docs/codex-goal.md`** and **`STATUS.md`**: the table and the paragraph "Why not 550".

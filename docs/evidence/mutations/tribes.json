@@ -62,7 +62,7 @@
  [
   "rival-stream",
   "    let mut rng = warmed(!config.gameplay_seed);\n    for &civ in slots.iter()",
-  "    let mut rng = warmed(config.gameplay_seed);\n    for &civ in slots.iter()"
+  "    let mut rng = warmed(1);\n    for &civ in slots.iter()"
  ],
  [
   "slot-stream",

@@ -32,9 +32,8 @@ fn main() {
     let (mut changed_hands, mut empty_city_rounds) = (0, 0);
     for round in 1..=rounds {
         campaign.advance(1).unwrap();
-        if campaign.rounds() < round {
-            break;
-        }
+        // A game won before the last round still counts, as it stood.
+        let ended = campaign.rounds() < round;
         let w = &campaign.game.world;
         let cities: Vec<_> = w.cities.iter().filter(|c| c.city_id != 0).collect();
         for (slot, c) in w.cities.iter().enumerate().filter(|(_, c)| c.city_id != 0) {
@@ -72,7 +71,7 @@ fn main() {
             count[kind] += 1;
             idle[kind] += u32::from(round - seen.1 >= 20);
         }
-        if round % 100 == 0 || round == rounds {
+        if round % 100 == 0 || round == rounds || ended {
             let units: Vec<_> = (0..6)
                 .map(|k| format!("{} {} (still {})", KINDS[k], count[k], idle[k]))
                 .collect();
@@ -91,6 +90,9 @@ fn main() {
                 w.wonders.iter().filter(|&&c| c >= 0).count(),
                 w.research.iter().map(|r| i64::from(r.acquired)).sum::<i64>(),
             );
+        }
+        if ended {
+            break;
         }
     }
     if let Some(ai) = &campaign.game.world.native_ai {

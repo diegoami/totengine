@@ -77,7 +77,7 @@ fn fill(world: &WorldState, draw: &mut u32) -> usize {
     let mut cities: Vec<(i32, i32)> = Vec::new();
     loop {
         let open: Vec<_> = (0..fertility.len() as i32)
-            .map(|i| (2 * (i % row) + (i / row & 1), i / row))
+            .map(|i| (2 * (i % row) + ((i / row) & 1), i / row))
             .filter(|&(x, y)| {
                 let tile = (y * row + x / 2) as usize;
                 if claimed[tile] || fertility[tile] == 0 {

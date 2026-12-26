@@ -9,7 +9,10 @@ Row 28 of `docs/codex-goal.md`, part A of the lab's Fall of Rome work. Labels: *
 - **`client::result`** (#856): the warning five turns before a scenario's limit, and the result at the deadline on `Deadline::board`. It is shown in a person's game as well.
 - **`victory::scenario_result`**: 1000, 750, 500, 250 or 0 points for the verdict, ten for each objective of the seat, twice that with nobody else left (*static*, `0x4870ec..0x487192`). The formula gives the 840 points of the *lab report* for a stalemate with 34 objectives. The lines and their order are those of the score window (*static*, `0x42b99e..0x42bc93`).
 
-**Which bot.** The start box tries `original-units-1` on the file and offers it first where the engine accepts it. Today the engine refuses it for every scenario, so `builtin-1` plays.
+- **`client::watch::show`** tells a round after it was played: the weightiest places of the followed civ (cities taken, battles, armies near a city) become scenes on a stage of their own, which catches up with the game. **`client::watch::draw`** draws it: one figure a tile, plates and shields in the civs' colours, at whole multiples of the installed pictures (`Input::Pixels` tells the client the window's device pixels).
+- **`WatchStep`'s `Sight::Battle`** names an attack from what it left behind, for every policy and for the barbarians alike: engine policy, not a reading of the original.
+
+**Which bot.** One choice in the start box. For watching `original-units-1` is proposed where `scenario_blocker` lets it play; a person who plays gets it only by choosing it. A watched scenario takes over the file's plans (`take_over_plans`).
 
 **No checkpoint, no format change.** A watched game cannot be saved; the same seed and bot play it again.
 
@@ -49,12 +52,13 @@ CIVTOT_HOME=... NODE_PATH=$(npm root -g) node tools/check_watch_browser.cjs /som
 
 The second one drives the browser client as a person would and writes screenshots. They show the original's art: keep them out of the repository.
 
-## Pace in the browser client (four cores, `ROMFALL.scn`)
+## Pace (four cores, `ROMFALL.scn`, desktop client filmed at 1920x1080)
 
-Sampled, not run whole: Fast 3.6 s a turn over turns 3 to 11 and 7.1 s from turn 60 on; Normal 15.0 and 18.4 s. Slow is an estimate from its picture times. Fastest was run whole: 39.5 s to turn 111.
+Sampled: Fast 7.1 s a turn over 15 turns from turn 84; Normal about 40 s a turn over the first three. Fastest about two turns a second. Slow is an estimate.
 
 ## Open
 
+- The scenario's name table holds scraps where an adjective should stand ("ls" for the Huns). `client::result::adjective_of` mends it for the watched game and the result; `HumanSession::adjective` and `names_of` still give the scrap, so row 9's news can show it.
 - Cities founded late are called "Huns 23". The engine knows no city names from `City.txt` for any game, and the scenario has no `City.txt` of its own; the installed one lists the stock tribes. Naming them is a change of the founding rule and of what a session binds, so it is left to the engine stream.
 
 - The preflight still lists "original ending and scoring screens" as a gap for some files (`crates/engine/src/scenario.rs`).

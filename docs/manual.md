@@ -647,41 +647,47 @@ game. Play goes on afterwards.
 
 ### Watching a scenario play itself
 
-In the preflight box, **Watch: the computer plays every civ** starts the
-scenario with a computer player in every seat, yours too. Nobody is asked
-anything, and the game goes on by itself to the scenario's end and beyond.
-**Bot** names who plays; click it to switch where there is a choice. The
-setup screen has the same button for a new world, played by the opponents
-chosen there.
+In the preflight box, **Watch: … plays every civ** starts the scenario with a
+computer player in every seat, yours too. Nobody is asked anything, and the
+game goes on by itself to the scenario's end and beyond. The button names who
+plays: the original's AI (experimental) where it can play the scenario, else
+ToTEngine's own. **Opponents** in the same box chooses, for watching and for
+playing alike. The setup screen has a Watch button for a new world, played by
+the opponents chosen there.
+
+Each round is played in one go and then told, scene by scene. The camera goes
+to a place that matters and stays there while units march, an attack is
+announced and decided, or a city changes hands. Garrisons, workers and marches
+at home are left out; cards bring the scenario's own messages and a summary.
+Every civilization has a colour, the same on its units' shields, its cities'
+names and the captions, and a legend lists them with their cities and
+objectives. A number on a shield counts the units on that tile, and the number
+after a city's name those inside.
 
 | Key | Button | What it does |
 | --- | --- | --- |
 | Space | Pause / Play | Hold the game, and go on |
 | S | Step | One thing to see, then hold |
-| 1 to 4 | Slow, Normal, Fast, Fastest | Slow shows each move, Fastest a round or part of one |
+| 1 to 4 | Slow, Normal, Fast, Fastest | How much is told, and how quickly |
 | V | Whole map | The whole map, then the map as each civilization knows it |
-| F | Follow | The camera goes where battles and captures happen, or stays |
-| H | Film | Only the map with its head line, captions and message boxes, over the whole window; H again brings the controls back |
+| F | Follow | Whose story is told: one civilization's, everybody's, or nobody's, and then the camera stays |
+| H | Film | Only the map with its captions and legend, over the whole window; H again brings the controls back |
+| + and - | | Closer and farther |
 
-The zoom keys and the map's own scrolling work as in a game; switch Follow
-off to keep the camera where you put it. The line above the map gives the
-date, the turn, whose move it is and, in a scenario with objectives, how they
-stand. Message boxes close by themselves; at Fastest they only go to the
-message log. A window you open yourself, a report for example, holds the game
-until you close it. The result waits 20 seconds for **Stop here**, then the
-game plays on.
+A window you open yourself, a report for example, holds the game until you
+close it. The result waits 20 seconds for **Stop here**, then the game plays
+on.
 
 To film it, press H and use any screen recorder: the client does not record.
-How long Fall of Rome takes from the opening to its deadline, measured in the
-browser client on a four-core machine; other scenarios differ with their
-size:
+How long Fall of Rome takes, following the West Romans, on a four-core
+machine:
 
 | Speed | A turn | The whole scenario |
 | --- | --- | --- |
-| Slow | some minutes | many hours; for looking closely |
-| Normal | 15 to 18 seconds | about half an hour |
-| Fast | 4 to 7 seconds | about 10 minutes |
-| Fastest | under half a second | about 40 seconds |
+| Slow | a minute or more | some hours |
+| Normal | about 40 seconds | more than an hour |
+| Fast | about 7 seconds | about 13 minutes |
+| Fastest | half a second; only what the log says is told | about a minute |
 
 A watched game cannot be saved. The seed on the screen plays the same game
 again: type it under **Generated seed** on the setup screen before you open

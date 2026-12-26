@@ -43,7 +43,7 @@ const problems=[];
  if(bot==='own'){await click('Opponents: ');await settled();await click('Opponents: ');await settled()}
  await click('Watch: ');
  await until('the game begins',()=>frame.watching&&frame.turn!==null);
- await page.waitForTimeout(2500);await shot('2-normal');
+ await page.waitForTimeout(6000);await shot('2-normal');
  // Pause holds the picture, a step moves it.
  await page.keyboard.press(' ');await until('paused',()=>frame.status==='Paused.'&&!frame.advancing);
  const still=(await state()).revision;await page.waitForTimeout(600);

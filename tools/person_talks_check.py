@@ -371,6 +371,14 @@ def work(job):
     return kind, lines, o.reached
 
 
+def tables():
+    """0x454716 for every attitude, and 0x44b6ed for sums of gold."""
+    o = Original((Path(os.environ["CIVTOT_HOME"]) / "civ2.bak").read_bytes(), parse_rules_text(RULES.read_text()), False)
+    lines = [f"degree -> {','.join(str(talks.called(o, 0x454716, v)) for v in range(-5, 130))}",
+             f"favour -> {','.join(str(talks.called(o, 0x44B6ED, 10 * v)) for v in range(-1, 120))}"]
+    return lines
+
+
 def residue(count):
     """What [ebp-0x30] holds when 0x529fbd starts to count, in whole turns 0x5292d6."""
     from unicorn import UC_HOOK_CODE
@@ -404,6 +412,7 @@ def main():
         slot = pool.apply_async(residue, (400,))
         parts = pool.map(work, jobs, chunksize=1)
         left_over = slot.get()
+        small = pool.apply(tables)
     lines = [line for _, part, _ in parts for line, _ in part]
     outs = [(kind, out) for kind, part, _ in parts for _, out in part]
     reached = set().union(*(r for _, _, r in parts))
@@ -413,8 +422,9 @@ def main():
         key, *rest = s.split(":")
         boxes[key + (f": {rest[-1]}" if rest and rest[-1] in ("yes", "no") else "")] += n
     body = ("# kind inputs -> changes, the random numbers drawn and the boxes in order (tools/person_talks_check.py). The format is that of\n"
-            "# civ-talks-vectors.txt; cities are x,y,owner,founder,garrison and soldiers x,y,owner; a box is key[:gold][:answer].\n"
-            + "\n".join(lines) + "\n")
+            "# civ-talks-vectors.txt; cities are x,y,owner,founder,garrison and soldiers x,y,owner; a box is key[:gold][:answer]. The first two\n"
+            "# lines are 0x454716 for -5..129 and 0x44b6ed for -10, 0, 10 .. 1190.\n"
+            + "\n".join(small + lines) + "\n")
     report = {
         "binary": "civ2.bak, Test of Time 1.1, unpatched",
         "binary_sha256": hashlib.sha256((Path(os.environ["CIVTOT_HOME"]) / "civ2.bak").read_bytes()).hexdigest(),

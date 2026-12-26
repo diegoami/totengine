@@ -242,3 +242,16 @@ fn native_parley_vectors() {
         assert!(seen.get(key).is_some_and(|&n| n >= 3), "{key}: {seen:?}");
     }
 }
+
+#[test]
+fn native_degrees_and_favours() {
+    let table = |key: &str| -> Vec<i32> {
+        let line = VECTORS.lines().find(|l| l.starts_with(key)).unwrap();
+        let (_, values) = line.split_once(" -> ").unwrap();
+        values.split(',').map(|v| v.parse().unwrap()).collect()
+    };
+    let ours: Vec<i32> = (-5..130).map(degree).collect();
+    assert_eq!(ours, table("degree "));
+    let ours: Vec<i32> = (-1..120).map(|v| favour(10 * v)).collect();
+    assert_eq!(ours, table("favour "));
+}

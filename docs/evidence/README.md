@@ -11359,6 +11359,9 @@ Track E9 connects naval decisions to the generated campaign. The [ship support p
 
 Track E10 uses the original's [aircraft](ai-air.json) and [missile](ai-missile.json) routines during an experimental computer turn. The [dispatch probe](ai-flight-dispatch.json) records the original's calls, writes and five exits over 2,000 contexts. The [E10 fragment](../tracks/fragments/E10.md) describes the live path and research limits of the generated games.
 
+Row 6 gives the policy the original's governments, rates and research. The [city pass probe](civ-pass.json) runs 6,000 contexts of `0x4cb01d`, `0x4709d1`, `0x5292d6`, `0x52588e` and `0x4a1ebf`: how a civ likes each government, the rates of a computer civ, its change of government
+without Anarchy, and the advance it takes up. `python3 tools/civ_pass_check.py --report ... --vectors ...` repeats it. The findings are in the [row 6 fragment](../tracks/fragments/row6.md).
+
 Track E8 composes the land caravan role-7 decision inside the original unit AI from `0x50ee31` through its return. [`ai-caravan-whole.json`](ai-caravan-whole.json) records seven directed surface inputs that reach all five land exits. The Rust replay compares the role boundary. The original Go To mission and later generic-tail effects are native observations.
 
 Track E8 composes the land diplomat role-6 decision inside the original unit AI. [The probe report](ai-diplomat-whole.json) records 12 directed surface inputs, live advisor results and five land exits. The Rust kernel replays the role boundary. The mission byte and full-function return are native observations.

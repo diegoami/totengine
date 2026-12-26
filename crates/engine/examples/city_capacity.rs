@@ -1,5 +1,5 @@
 //! How many cities a generated world has room for under the original's founding rule, and how close the cities of
-//! a game stand. Usage: `Rules.txt SEED [POLICY ROUNDS]`; the worlds are those of `original_ai_games`.
+//! a game stand. Usage: `Rules.txt SEED [POLICY ROUND ..]`; the worlds are those of `original_ai_games`.
 //!
 //! The room: Settlers found where the tile's worth (`0x5703be`) reaches 8 and `15 - distance` of the nearest city
 //! (`0x5110d3`, a tile within 3 counts as 8), and a founding claims its tiles. Sites are taken at random until
@@ -38,33 +38,77 @@ fn main() {
         room.iter().min().unwrap(),
         room.iter().max().unwrap()
     );
-    if let [policy, rounds] = &args[3..] {
-        let policy = AiPolicy::parse(policy).unwrap();
-        let mut campaign = Campaign::with_policy(config, rules, policy).unwrap();
-        campaign.advance(rounds.parse().unwrap()).unwrap();
-        let world = &campaign.game.world;
-        let at: Vec<_> = world
-            .cities
-            .iter()
-            .filter(|c| c.city_id != 0)
-            .map(|c| (i32::from(c.x), i32::from(c.y)))
-            .collect();
-        let width = 2 * world.map.stored_w as i32;
-        let mut apart = [0; 8];
-        for (i, a) in at.iter().enumerate() {
-            let near = at.iter().enumerate().filter(|&(j, _)| j != i);
-            let near = near.map(|(_, b)| diamond_distance(width, false, a.0, a.1, b.0, b.1));
-            apart[near.min().unwrap_or(7).min(7) as usize] += 1;
-        }
-        print!(
-            "; {} after {} rounds: {} cities, by distance of the nearest (1, 2, .. 7 or more) {:?}",
-            policy.id(),
-            campaign.rounds(),
-            at.len(),
-            &apart[1..]
-        );
-    }
     println!();
+    let Some((policy, rounds)) = args[3..].split_first() else {
+        return;
+    };
+    let policy = AiPolicy::parse(policy).unwrap();
+    let mut campaign = Campaign::with_policy(config, rules, policy).unwrap();
+    for round in rounds {
+        let round: u32 = round.parse().unwrap();
+        campaign.advance(round - campaign.rounds()).unwrap();
+        report(seed, campaign.rounds(), &campaign.game.world);
+        if campaign.rounds() < round {
+            break;
+        }
+    }
+}
+
+/// The cities at this round, and the land nobody claims.
+fn report(seed: u32, round: u32, world: &WorldState) {
+    let map = &world.map;
+    let at: Vec<_> = world
+        .cities
+        .iter()
+        .filter(|c| c.city_id != 0)
+        .map(|c| (i32::from(c.x), i32::from(c.y), usize::from(c.owner & 7)))
+        .collect();
+    let (row, width) = (map.stored_w as i32, 2 * map.stored_w as i32);
+    let near = |x: i32, y: i32, skip: usize| {
+        let others = at.iter().enumerate().filter(|&(j, _)| j != skip);
+        let steps = others.map(|(_, c)| diamond_distance(width, false, x, y, c.0, c.1));
+        steps.min().unwrap_or(9999)
+    };
+    let mut apart = [0; 7];
+    let mut by_civ = [0; 8];
+    for (i, c) in at.iter().enumerate() {
+        apart[near(c.0, c.1, i).clamp(1, 7) as usize - 1] += 1;
+        by_civ[c.2] += 1;
+    }
+    let settled: Vec<u8> = at
+        .iter()
+        .map(|c| map.landmass[(c.1 * row + c.0 / 2) as usize])
+        .collect();
+    let (mut land, mut fertile, mut open, mut open_settled) = (0, 0, 0, 0);
+    for (i, &terrain) in map.terrain.iter().enumerate() {
+        if terrain == 10 || map.site_bits[i] != 0 {
+            continue;
+        }
+        land += 1;
+        if map.fertility[i] == 0 {
+            continue;
+        }
+        fertile += 1;
+        let (x, y) = (
+            2 * (i as i32 % row) + ((i as i32 / row) & 1),
+            i as i32 / row,
+        );
+        if allows(i32::from(map.fertility[i]), near(x, y, usize::MAX)) {
+            open += 1;
+            open_settled += u32::from(settled.contains(&map.landmass[i]));
+        }
+    }
+    println!(
+        "seed {seed} round {round}: cities {}, by civ {:?}, nearest city 1 to 7+ {apart:?}, unclaimed land {land}, unclaimed and worth something {fertile}, open to the rule {open}, of them on settled land {open_settled}",
+        at.len(),
+        &by_civ[1..]
+    );
+}
+
+/// `0x5110d3`: the worth of the Settler's own tile against the distance of the nearest city.
+fn allows(fertility: i32, near: i32) -> bool {
+    let worth = fertility.max(8);
+    15 - near <= if near <= 3 { worth.min(8) } else { worth }
 }
 
 /// Cities founded at random open sites until there is none.
@@ -88,8 +132,7 @@ fn fill(world: &WorldState, draw: &mut u32) -> usize {
                     .map(|c| diamond_distance(width, false, x, y, c.0, c.1))
                     .min()
                     .unwrap_or(9999);
-                let worth = i32::from(fertility[tile].max(8));
-                15 - near <= if near <= 3 { worth.min(8) } else { worth }
+                allows(i32::from(fertility[tile]), near)
             })
             .collect();
         if open.is_empty() {

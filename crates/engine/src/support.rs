@@ -11,6 +11,8 @@ pub struct SupportedUnit {
     /// Eligible for unrest disband: outside cities and protected fortresses.
     pub away_eligible: bool,
     pub distance: i32,
+    /// A land unit: only one of these is given up in unrest (`0x4c97f8`).
+    pub land: bool,
     /// Land unit's containing city, for the original shield refund.
     pub refund_city: Option<usize>,
     pub cost: i32,
@@ -87,7 +89,7 @@ pub fn select_disbands(c: &SupportContext, units: &[SupportedUnit]) -> DisbandRe
                 continue;
             };
             if !shortage {
-                if distance <= 0 {
+                if distance <= 0 || !units[k].land {
                     continue;
                 }
                 if let Some(city) = units[k].refund_city {
@@ -164,6 +166,7 @@ impl crate::WorldState {
                     distance: crate::placement::diamond_distance(
                         width, flat, u.x as i32, u.y as i32, c.x as i32, c.y as i32,
                     ),
+                    land: rules.unit_domain(u.type_id as usize) == Some(0),
                     refund_city: (in_city && rules.unit_domain(u.type_id as usize) == Some(0))
                         .then(|| {
                             self.cities.iter().position(|c| {
@@ -327,6 +330,7 @@ mod tests {
                         homed: a[3] == 0,
                         same_map: true,
                         exempt: a[6] != 0,
+                        land: true,
                         away_eligible: (city.is_none() || (city == Some(1) && v[3] & 1 != 0))
                             && !([(10, 8), (30, 8), (54, 8)].contains(&(x, y)) && near),
                         distance: crate::placement::diamond_distance(64, false, x, y, 8, 8),

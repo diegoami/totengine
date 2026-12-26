@@ -1,9 +1,14 @@
 //! What eight long games of a policy come to: units by kind, cities, buildings, wonders, wars, and
 //! units that never move. The table every change to the original AI is measured with
-//! (`docs/autonomous-run.md`). Usage: `Rules.txt SEED POLICY [ROUNDS]`; seeds 1 to 8, 520 rounds.
+//! (`docs/autonomous-run.md`). Usage: `Rules.txt SEED POLICY [ROUNDS [tribes]]`; seeds 1 to 8, 520 rounds.
+//! `tribes` also gives the civs names, city styles and leaders' genders; the leaders are the same without it.
+//!
+//! A second line for each hundred rounds has the governments held (civ-rounds since the last one, Anarchy
+//! to Democracy), and per civ alive its government, rates (tax, luxuries, science) and advances.
 use engine::{
     campaign::{AiPolicy, Campaign},
     newgame::NewGameConfig,
+    tribes::{Options, Tribes},
     worldgen::WorldConfig,
 };
 use std::collections::HashMap;
@@ -18,7 +23,15 @@ fn main() {
     let policy = AiPolicy::parse(&args[3]).unwrap();
     let rounds: u32 = args.get(4).map_or(520, |r| r.parse().unwrap());
     let rules = tot_kit::parse_rules(&tot_kit::latin1(&std::fs::read(&args[1]).unwrap()));
+    let options = Options {
+        tribes: match args.get(5).map(String::as_str) {
+            Some("tribes") => Tribes::Rivals,
+            _ => Tribes::None,
+        },
+        ..Default::default()
+    };
     let config = NewGameConfig {
+        options,
         gameplay_seed: seed,
         world: WorldConfig {
             seed,
@@ -30,10 +43,18 @@ fn main() {
     let mut owners = HashMap::new();
     let mut still: HashMap<u32, ((u16, u16), u32)> = HashMap::new();
     let (mut changed_hands, mut empty_city_rounds) = (0, 0);
+    let (mut held, mut changes) = ([0u32; 7], 0);
+    let mut last = campaign.game.world.governments;
     for round in 1..=rounds {
         campaign.advance(1).unwrap();
-        // A game won before the last round still counts, as it stood.
         let ended = campaign.rounds() < round;
+        if ended {
+            println!(
+                "seed {seed} ended after round {}: {:?}",
+                campaign.rounds(),
+                campaign.outcome()
+            );
+        }
         let w = &campaign.game.world;
         let cities: Vec<_> = w.cities.iter().filter(|c| c.city_id != 0).collect();
         for (slot, c) in w.cities.iter().enumerate().filter(|(_, c)| c.city_id != 0) {
@@ -53,6 +74,12 @@ fn main() {
                     .any(|u| u.id != 0 && (u.x, u.y) == (c.x, c.y))
             })
             .count();
+        for civ in w.living_civs() {
+            let (now, before) = (w.governments[usize::from(civ)], &mut last[usize::from(civ)]);
+            held[usize::from(now)] += 1;
+            changes += u32::from(now != *before);
+            *before = now;
+        }
         let (mut count, mut idle) = ([0; 6], [0; 6]);
         for u in w.units.iter().filter(|u| u.id != 0) {
             let id = usize::from(u.type_id);
@@ -90,6 +117,25 @@ fn main() {
                 w.wonders.iter().filter(|&&c| c >= 0).count(),
                 w.research.iter().map(|r| i64::from(r.acquired)).sum::<i64>(),
             );
+            let civs: Vec<_> = w
+                .living_civs()
+                .into_iter()
+                .map(|civ| {
+                    let c = usize::from(civ);
+                    let (science, tax) = (w.science_rates[c], w.tax_rates[c]);
+                    format!(
+                        "{civ}: g{} {tax}/{}/{science} {}",
+                        w.governments[c],
+                        10 - tax - science,
+                        w.research[c].acquired
+                    )
+                })
+                .collect();
+            println!(
+                "civs seed {seed} round {round}: held {held:?} changes {changes} | {}",
+                civs.join(" | ")
+            );
+            held = [0; 7];
         }
         if ended {
             break;

@@ -513,6 +513,11 @@ impl crate::WorldState {
     /// Normal discovery bookkeeping followed by Rules-dependent effects
     /// (original 0x49ebad invokes Leonardo after the advance grant).
     pub fn grant_advance_with_rules(&mut self, rules: &Rules, civ: u8, advance: usize) -> bool {
+        let first = advance < 100
+            && self
+                .techs
+                .iter()
+                .all(|t| t[advance / 8] >> (advance % 8) & 1 == 0);
         let before: Vec<_> = self
             .units
             .iter()
@@ -520,6 +525,9 @@ impl crate::WorldState {
             .collect();
         if !self.grant_advance(civ, advance) {
             return false;
+        }
+        if first {
+            self.note_first_discovery(civ, advance);
         }
         let after: Vec<_> = self
             .units
@@ -541,7 +549,9 @@ impl crate::WorldState {
     /// Add positive science (`0x4a1ebf`) using the signed 16-bit saved
     /// accumulator. A completed target discards overflow and clears the
     /// target (`0x4a154b`/`0x4a1565`). The player chooses its next target
-    /// during its next order phase; science received meanwhile is banked.
+    /// during its next order phase; science received meanwhile is banked. A civ
+    /// of `original-units-1` chooses here, as the original does
+    /// (`WorldState::receive_native_science`).
     pub fn add_research(&mut self, rules: &Rules, civ: u8, science: i32) -> Option<usize> {
         if science <= 0 {
             return None;
@@ -549,6 +559,9 @@ impl crate::WorldState {
         let cost = self.research_cost(rules, civ)?;
         let c = civ as usize;
         self.research[c].progress = self.research[c].progress.wrapping_add(science as i16);
+        if self.runs_native_production(civ) {
+            return self.receive_native_science(rules, civ, cost);
+        }
         let target = usize::try_from(self.research[c].target).ok()?;
         if target >= rules.tech_defs().len().min(100) || (self.research[c].progress as i32) < cost {
             return None;

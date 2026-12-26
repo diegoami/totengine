@@ -1,7 +1,13 @@
 //! Classic parsed Rules and world-state adapters for the mechanics boundary.
-use super::{value, AdvanceValue, Candidate, ValueCity, ValueContext, ValueRules};
+use super::{choose, value, AdvanceValue, Candidate, Context, ValueCity, ValueContext, ValueRules};
+use crate::combat::CrtRand;
+use crate::rng::GameRng;
 use crate::WorldState;
 use tot_kit::Rules;
+
+const PHILOSOPHY: usize = 60;
+/// Civ word `+0`: a free advance waits for the next science.
+const FREE_ADVANCE: u16 = 0x20;
 
 impl ValueRules {
     /// Parse classic scoring tables, rejecting unresolved references and
@@ -158,6 +164,90 @@ impl ValueContext {
 }
 
 impl WorldState {
+    /// `0x4a1ebf` for a civ run by the original's AI, whose stored science has just grown: a discovery at
+    /// `cost`, and at once the free one that waits for it. The next advance is taken up with the first science
+    /// after that, never in the same call.
+    pub(crate) fn receive_native_science(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        cost: i32,
+    ) -> Option<usize> {
+        let c = usize::from(civ);
+        if self.research[c].target < 0 {
+            if self.research[c].progress != 0 {
+                self.choose_native_research(rules, civ);
+            }
+            return None;
+        }
+        let mut found = None;
+        if cost <= i32::from(self.research[c].progress) {
+            found = self.discover_native_research(rules, civ);
+        }
+        if self.ai_state.civ_flags[c] & FREE_ADVANCE != 0 {
+            self.ai_state.civ_flags[c] &= !FREE_ADVANCE;
+            found = self.discover_native_research(rules, civ).or(found);
+        }
+        found
+    }
+
+    /// `0x4a145e(civ, 0)`: the advance in hand is learnt, or one taken up now.
+    fn discover_native_research(&mut self, rules: &Rules, civ: u8) -> Option<usize> {
+        let c = usize::from(civ);
+        if self.research[c].target < 0 {
+            self.choose_native_research(rules, civ);
+        }
+        let advance = usize::try_from(self.research[c].target).ok()?;
+        (self.research[c].progress, self.research[c].target) = (0, -1);
+        self.grant_advance_with_rules(rules, civ, advance)
+            .then_some(advance)
+    }
+
+    /// `0x49e97b`: the first civ with Philosophy has a free advance coming. Only for civs run by the
+    /// original's AI: the engine does not give the others theirs.
+    pub(crate) fn note_first_discovery(&mut self, civ: u8, advance: usize) {
+        if advance == PHILOSOPHY && self.runs_native_production(civ) {
+            self.ai_state.civ_flags[usize::from(civ)] |= FREE_ADVANCE;
+        }
+    }
+
+    /// `0x4a1436`: the civ takes up an advance (`0x49f98b`), or none. The count of ships is the strategy
+    /// pass's (`0x5f6912`), as the original reads it.
+    ///
+    /// Engine policy: the draws come from the AI block's own stream, through a CRT generator seeded from it.
+    fn choose_native_research(&mut self, rules: &Rules, civ: u8) {
+        let c = usize::from(civ);
+        let ai = self.native_ai.as_mut().expect("a civ run natively");
+        let mut rng = CrtRand::new(ai.rng.next_u32());
+        let ships = ai.tables[c].ships as i16;
+        let chosen = self.native_research_choice(rules, civ, ships, &mut rng);
+        let tally = &mut self.native_ai.as_mut().unwrap().tally;
+        match chosen {
+            Some(advance) => {
+                tally.research_choices += 1;
+                self.research[c].target = advance as i16;
+            }
+            None => tally.research_without_choice += 1,
+        }
+    }
+
+    /// `0x49f98b(civ)` for a computer civ of this world.
+    fn native_research_choice(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        ships: i16,
+        rng: &mut CrtRand,
+    ) -> Option<usize> {
+        let candidates = self.research_candidates(rules, civ, Some(ships)).ok()?;
+        let context = Context {
+            human: false,
+            difficulty: self.difficulty,
+            acquired: self.research[usize::from(civ)].acquired,
+        };
+        choose(&candidates, context, rng)
+    }
+
     /// Original-selector candidate values and gates from privileged mechanics
     /// inputs. This does not grant these inputs to a player observation.
     /// Unlike the broader player research gate, the original selector requires
@@ -167,8 +257,18 @@ impl WorldState {
         rules: &Rules,
         civ: u8,
     ) -> Result<[Candidate; 100], String> {
+        self.research_candidates(rules, civ, None)
+    }
+
+    fn research_candidates(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        ships: Option<i16>,
+    ) -> Result<[Candidate; 100], String> {
         let tables = ValueRules::from_rules(rules)?;
-        let context = ValueContext::from_world(self, rules, civ)?;
+        let mut context = ValueContext::from_world(self, rules, civ)?;
+        context.sea_units = ships.unwrap_or(context.sea_units);
         if let Some(groups) = rules.section("CIVILIZE2") {
             for row in groups.rows.iter().take(100) {
                 let group = row

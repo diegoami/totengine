@@ -367,10 +367,10 @@ fn a_tile_the_pass_empties_stays_empty() {
     assert_eq!((bit(20, 10), bit(30, 20), bit(4, 4)), (0, 1, 0));
 }
 
-/// A government request is counted. A production request made before any
-/// city has published its totals is also counted and leaves the queue alone.
+/// The chosen government is taken at once: of equally liked ones the last, and again in eight turns. A
+/// production request made before any city has published its totals is counted and leaves the queue alone.
 #[test]
-fn the_pass_defers_production_without_a_city_cache() {
+fn the_pass_changes_the_government_and_defers_production_without_a_city_cache() {
     let (mut w, rules) = stage(&[(GUARD, 2, 20, 10), (WALL, 3, 34, 20)]);
     city_at(&mut w, (20, 10), 2);
     w.techs[2] = [0xff; 13];
@@ -378,7 +378,17 @@ fn the_pass_defers_production_without_a_city_cache() {
     let item = w.cities[0].building;
     w.begin_native_units(&rules, 3);
     w.native_ai.as_mut().unwrap().tally = Tally::default();
-    for (turn, governments) in [(21, 0), (22, 1), (23, 1), (30, 2)] {
+    let (monarchy, democracy) = (2, 6);
+    for (turn, governments, held) in [
+        (21, 0, 1),
+        (22, 1, democracy),
+        (23, 1, democracy),
+        (30, 2, monarchy),
+    ] {
+        if turn == 30 {
+            let liked = &mut w.native_ai.as_mut().unwrap().passes[2].liked;
+            *liked = [0, 0, 5, 4, 4, -1, -1];
+        }
         w.turn = turn;
         w.native_ai
             .iter_mut()
@@ -386,7 +396,8 @@ fn the_pass_defers_production_without_a_city_cache() {
         let t = pass(&mut w, &rules);
         assert_eq!((t.governments, t.asks), (governments, 1), "turn {turn}");
         assert_eq!((t.production_without_totals, t.production_choices), (1, 0));
-        assert_eq!((w.governments[2], w.cities[0].building), (1, item));
+        assert_eq!((w.governments[2], w.cities[0].building), (held, item));
+        assert_eq!(t.government_changes, governments, "turn {turn}");
     }
     // A civ whose last settler is disbanded for its age ends; the endings find it.
     let (mut w, mut rules) = stage(&[(SETTLER, 2, 20, 10)]);
@@ -538,9 +549,18 @@ fn the_fingerprint_covers_the_tables_of_all() {
 /// In campaigns the pass runs once a turn for each civ, and does all it can do in them.
 #[test]
 fn the_pass_runs_once_a_civ_and_turn() {
-    let c = campaign(3, 60);
+    let mut c = campaign(3, 1);
+    let mut before = tally(&c).passes;
+    let mut living = c.game.world.living_civs().len() as u64;
+    assert_eq!(before, 4);
+    for _ in 1..60 {
+        c.advance(1).unwrap();
+        // One for each civ of the round; one that dies in it may have had its own already.
+        let (passes, left) = (tally(&c).passes, c.game.world.living_civs().len() as u64);
+        assert!((left.min(living)..=left.max(living)).contains(&(passes - before)));
+        (before, living) = (passes, left);
+    }
     let t = tally(&c);
-    assert!(t.passes >= 4 * 55 && t.passes <= 4 * 60, "{t:?}");
     assert!(t.sent > 0 && t.asks > 0 && t.governments > 0, "{t:?}");
     let fortified = c.game.world.units.iter();
     let fortified = fortified.filter(|u| u.id != 0 && u.orders == FORTIFIED);

@@ -17,8 +17,9 @@ use tot_kit::Rules;
 
 const SEEDS: u32 = 8;
 const ROUNDS: u32 = 300;
-/// One decision in this many is kept.
+/// One decision in this many is kept, and every one of every fiftieth turn.
 const EVERY: u32 = 47;
+const WHOLE_TURN: u16 = 50;
 
 struct Watch {
     seen: u32,
@@ -37,7 +38,8 @@ pub(in crate::native_ai) fn watch(world: &WorldState, rules: &Rules, unit: usize
         };
         if is_settler(rules, world.units[unit].type_id) {
             watch.seen += 1;
-            if watch.seen.is_multiple_of(EVERY) {
+            let whole_turn = world.turn as u16 % WHOLE_TURN == 0;
+            if whole_turn || watch.seen.is_multiple_of(EVERY) {
                 watch.kept.push((world.clone(), unit));
             }
         }

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Hold the whole Settler decisions of `original-units-1` games against the unpatched ToT unit AI.
 
-The Rust test exports the world before one decision in 47 of eight games of 300 rounds under the installed
-Original rules, with what the driver decides. The original's 0x50ee31 decides on the same bytes; its founding and
+The Rust test plays eight games of 300 rounds under the installed Original rules and exports the world before one
+Settler decision in 47 and before every one of turns 50, 100, 150, 200, 250 and 300, with what the driver decides. The original's 0x50ee31 decides on the same bytes; its founding and
 unit removal are recorded, not run. Compared: the unit's record (place, flags, movement spent, last direction, mission, work,
 orders, destination), the random draws, and the changed orders, plans, notes, marks, treaties and attitudes.
 """
@@ -80,16 +80,20 @@ def main():
             rows = sorted(r for part in pool.map(native, [(binary, image, i, parts) for i in range(parts)])
                           for r in part)
     assert len(rows) == len(ours) and [n for n, _ in rows] == list(range(len(rows)))
-    classes, kinds = Counter(), Counter()
+    classes, kinds, turns = Counter(), Counter(), Counter()
     for (_, theirs), mine in zip(rows, ours):
         found = differences(theirs, mine)
         classes["+".join(found) or "equal"] += 1
+        turn = int(theirs.split("/")[1].split(":")[0])
+        if turn % 50 == 0:
+            turns[f"turn {turn}, {'different' if found else 'equal'}"] += 1
         kinds[mine if " " not in mine else f"orders {mine.split(' ')[1].split(',')[8]}"] += 1
         if found and a.list:
             print("+".join(found), "\n  native", theirs, "\n  engine", mine)
     report = {"source": "native probe against the driver", "binary_sha256": land.BINARY_SHA256,
               "declaration": " ".join(__doc__.split()), "contexts": len(rows),
               "equal": classes["equal"], "classes": dict(sorted(classes.items())),
+              "whole_turns": dict(sorted(turns.items(), key=lambda t: int(t[0].split()[1].strip(",")))),
               "engine_decisions": dict(sorted(kinds.items()))}
     text = json.dumps(report, indent=2) + "\n"
     print(json.dumps({k: v for k, v in report.items() if k != "declaration"}))

@@ -588,7 +588,7 @@ impl WorldState {
         let Some(ai) = &self.native_ai else {
             return;
         };
-        let mut rng = ai.rng.clone();
+        let (mut rng, live) = (ai.rng.clone(), !ai.lent);
         let before = self.diplomacy;
         let mut talks = Talks {
             watcher: Watcher {
@@ -598,7 +598,7 @@ impl WorldState {
             },
             rand: &mut || rng.next_between(0, 0x7fff),
             persons: Vec::new(),
-            live: true,
+            live,
         };
         what(self, &mut talks);
         let after = self.diplomacy;

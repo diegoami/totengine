@@ -212,6 +212,22 @@ On wide windows the messages join as their own column:
   as fast, and Settlers on the same tile and job pool their work. The game
   refuses with the original's reasons (a needed advance, no water nearby,
   nothing to improve).
+- **K** (Orders > Automate Settler) hands the active Settlers or Engineers
+  over to the original's own unit AI. They go to work at once and then at the
+  start of each of your turns: roads, irrigation, mines and the other jobs,
+  where the AI sees the most use. As in the original they improve land and do
+  not look for places for new cities; only a unit you got during this very
+  turn, for example from a village, may found one. The unit panel says
+  **Auto Settlers** and the map shows a `*` on the unit's colour. You are not
+  asked for its moves any more.
+  To take it back, activate it: click it, or put the cursor on it and press
+  **A**. Any order to it ends the automation. It also becomes yours again
+  when it finds no way to where it was going (its movement is then spent), and
+  when you answer **No** to *Continue moving unit?*, which an automated unit
+  on railroads can ask as one on Go To does. Units that were automated in a
+  loaded original save go on working from your first order. The Rules must
+  have a road multiplier of 3; in the China and AE-1200BC scenarios, whose
+  Rules have another, **K** says so and does nothing.
 - **S** puts the active unit to sleep (**Sentry**) without spending its
   moves. Air units sleep only in a city (or at sea with a carrier), and a
   unit that must stay near the coast needs land nearby.
@@ -627,7 +643,7 @@ missing or partial:
   entry above is not that), multiple maps, native SAV export.
 - Full diplomacy and negotiations (against the original's AI: what is listed there); the original's messages about a moved
   capital, a civil war or an advance taken with a city.
-- Some unit orders (automated settlers) and fuller original workflows
+- Building teleporters, and fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.
 - Native victory handling; the original's AI in scenarios with several maps.

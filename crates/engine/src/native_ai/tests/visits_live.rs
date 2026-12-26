@@ -139,6 +139,7 @@ pub(in crate::native_ai) fn ran(world: &WorldState, rules: &Rules, unit: usize, 
             .runs
             .push(format!("{} {left} {did}", record(world, rules, unit, id)));
         visit.paths.push(PATH.with_borrow_mut(std::mem::take));
+        assert!(visit.runs.len() < 2000, "a visit without end");
         visit.met = visit.meetings.len();
         visit.rest = rest(world, usize::from(visit.before.units[unit].owner));
     });
@@ -175,6 +176,17 @@ const ENDS: [&str; 8] = [
 ];
 
 impl Visit {
+    /// The person's "No" to "Continue moving unit?" as the original has it, inside the last run: there the
+    /// unit has lost its orders and its mark already.
+    pub(super) fn answered_no(&mut self, w: &WorldState) {
+        let last = self.runs.last_mut().unwrap();
+        let mut f: Vec<String> = last.split(',').map(String::from).collect();
+        f[2] = (f[2].parse::<u16>().unwrap() & !crate::automate::AUTOMATED).to_string();
+        f[9] = crate::unit_orders::NONE.to_string();
+        *last = f.join(",");
+        self.rest = rest(w, usize::from(self.before.units[self.unit].owner));
+    }
+
     /// The visit in the words of `tools/ai_visit_live_check.py`.
     pub(super) fn line(&self, w: &WorldState, rules: &Rules) -> String {
         let u = &w.units[self.unit];

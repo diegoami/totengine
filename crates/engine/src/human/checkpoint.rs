@@ -274,6 +274,7 @@ impl Command {
             Self::Disband { unit } => format!("disband {} {}", unit.slot, unit.id),
             Self::SetHomeCity { unit } => format!("home-city {} {}", unit.slot, unit.id),
             Self::TerrainJob { unit, job } => format!("job {} {} {job}", unit.slot, unit.id),
+            Self::Automate { unit } => format!("automate {} {}", unit.slot, unit.id),
             Self::GoTo { unit, to } => format!("goto {} {} {} {}", unit.slot, unit.id, to.0, to.1),
             Self::AskLongMoves => "ask-long-moves".into(),
             Self::OpeningEvents => "opening-events".into(),
@@ -483,6 +484,12 @@ impl Command {
                 },
             }),
             ["home-city", slot, id] => Some(Self::SetHomeCity {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+            }),
+            ["automate", slot, id] => Some(Self::Automate {
                 unit: Entity {
                     slot: slot.parse().ok()?,
                     id: id.parse().ok()?,

@@ -212,3 +212,24 @@ Earlier preparation increased the budget for urgent defenses, garrisoned major s
 The diplomat policy branched from the verified budget checkpoint at turn 32. It purchased four revolts through the game’s ordinary mission menu and confirmed that all four objective cities transferred to West Rome. Most adjacent price checks found that the treasury could not cover the quoted price. The combined policy reproduced the frontier opening through the start of turn 32, then added the same diplomacy rules. It secured one city by revolt and scored 18 at the deadline.
 
 The opening audit replayed the first two turns of that policy. Two walled objective cities worth four points fell by turn 2. One had a single defender at the opening and the other had four. A follow-up stopped interceptions that would draw troops out of objective cities and aimed for up to five defenders at pressured major sites during the first 12 turns. Its turn-12 checkpoint replayed independently. It held 34 known points at turn 2 and 30 at turn 12. The earlier preparation policy held 31 at both turns. [Pilot tracking](https://github.com/diegoami/totengine/issues/882)
+
+## Caravan funding trial
+
+On the same `6a8a6b0b2497834657943b759b6e3ab07022b46b` pin and seed 7, the frontier policy trained caravans in guarded cities and selected destinations through the human-seat route commands. Eight deliveries before turn 24 paid 68 gold. A continuation from the verified turn-24 checkpoint favored longer routes and skipped existing city pairs. It completed another 32 deliveries and reached the original March 476 deadline. All 40 delivery receipts matched the immediate treasury change and totaled 314 gold. The largest paid 32.
+
+The full campaign replayed to the exact pre-event board and a decisive defeat at 20 of 89 ToTPP objectives. West Rome held 99 gold at the deadline. The earlier garrison policy on this pin scored 20 of 92 and held 860 gold. At turn 24 both had 31 known opening objective points. The trade policy had 122 units and 6,175 gold, while the garrison policy had 129 units and 5,036 gold. The starting spend and production differed, and delivery receipts account for 68 gold of the trade campaign's turn-24 position.
+
+## Field-unit bribery on the newer engine pin
+
+The lab pinned `87ae4e84ef5b6233f39587fde6f8b788b4a5b55b` in its own worktree. Both native West Roman saves again matched checked movement and saved visibility for 162 opening and 149 May units. Accepted opening and May orders and both first-ransom answers replayed independently. The shortened May witness reproduced the 34-of-100 pre-event stalemate. Seed 6 reproduced the later Frankish announcement. The native post-score save accepted and replayed an order without generating a second deadline result. [Merged field-unit bribery](https://github.com/diegoami/totengine/pull/883)
+
+The seed-7 diplomacy trial used the visible parley quote to pay 548 gold for one hostile land unit in the open at turn 22. The human seat gained the unit, the envoy moved onto its tile and the treasury fell by the quoted amount. The trial also secured one city by revolt before turn 28. The fresh turn-28 replay reproduced the checkpoint, with 34 points at known opening objective sites, 30 cities, 127 units and 3,504 gold.
+
+On this pin, both full campaigns independently replayed their original turn-111 pre-event boards and decisive-defeat verdicts.
+
+| Strategy | ToTPP objectives at the deadline | Gold at the deadline |
+| --- | ---: | ---: |
+| Earlier garrisons at threatened major cities | 20 / 92 | 860 |
+| Earlier diplomacy with field bribery and city revolts | 18 / 89 | 1,201 |
+
+The diplomacy campaign secured three further cities by revolt after turn 28. At turn 52 it held 36 known opening objective points with 27 cities, 121 units and 2,507 gold. The same-pin garrison campaign held 30 known points at turn 52. The diplomacy campaign fell to 18 known points by turn 90. Its turn-52 checkpoint was saved and independently replayed for a later defense continuation. The 37-point marginal-victory threshold applies to the original deadline board.

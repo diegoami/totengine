@@ -12247,6 +12247,137 @@ fn a_long_go_to_asks_whether_to_continue() {
     }
 }
 
+/// A game with two Settlers of the player's, the first automated already when `marked`
+/// (`engine::tests_support::automated_save`); on railroads or on bare land.
+fn automated_scene(f: &Fixture, marked: bool, rails: bool) -> (Client, [Entity; 2]) {
+    fs::write(
+        f.rules_root().join("Original/Auto.sav"),
+        engine::tests_support::automated_save(marked, rails),
+    )
+    .unwrap();
+    let mut c = f.client();
+    c.pick_scenario("Original/Auto.sav").unwrap();
+    let Some(Modal::ScenarioStart(choice)) = c.modal.clone() else {
+        panic!("preflight: {}", c.status);
+    };
+    c.start_scenario(&choice).unwrap();
+    research(&mut c);
+    c.modal = None;
+    let units = c.view().unwrap().units;
+    let units = [units[0], units[1]];
+    c.schedule_unit(None, true);
+    (c, units)
+}
+
+fn moves_of(c: &Client, unit: Entity) -> u32 {
+    let units = c.view().unwrap().observation.units;
+    units
+        .iter()
+        .find(|u| u.index == unit.slot)
+        .unwrap()
+        .moves_left
+}
+
+/// Automate Settler (#560): K, or the Orders menu, sets the unit to work, the panel says "Auto", the map has a
+/// `*`, the rotation goes past it, and Activate takes it back. Both clients share this code and the key.
+#[test]
+fn k_automates_settlers_until_they_are_activated() {
+    let f = Fixture::new();
+    for by_menu in [false, true] {
+        let (mut c, [unit, other]) = automated_scene(&f, false, false);
+        assert_eq!((c.active, c.moving), (Some(unit), true));
+        let panel = |c: &Client, name: &str| texts_of(c).iter().any(|t| t.starts_with(name));
+        let settlers = c.unit_label(unit.slot).unwrap();
+        let auto = format!("Auto {settlers}");
+        assert!(!panel(&c, &auto) && !panel(&c, "*"));
+        if by_menu {
+            button(&mut c, "Automate Settler");
+        } else {
+            key(&mut c, "k");
+        }
+        assert_eq!(c.status, "automated");
+        assert_eq!(c.view().unwrap().automated, [unit.slot]);
+        assert_eq!(moves_of(&c, unit), 0, "it went to work at once");
+        assert_eq!((c.active, c.moving), (Some(other), true), "the next unit");
+        assert!(!panel(&c, &auto), "{:?}", texts_of(&c));
+        key(&mut c, " ");
+        end_round(&mut c);
+        // The turn begins with the unit still at work; the player is asked for the other alone.
+        assert_eq!((c.active, c.moving), (Some(other), true), "{}", c.status);
+        assert_eq!(c.view().unwrap().automated, [unit.slot]);
+        c.inspect = unit_tile(&c, unit);
+        c.moving = false;
+        c.active = Some(unit);
+        assert!(panel(&c, &auto) && panel(&c, "*"), "{:?}", texts_of(&c));
+        // Both may stand on one tile, whose units A then lists.
+        key(&mut c, "a");
+        if let Some(Modal::Units { units, .. }) = c.modal.clone() {
+            assert!(texts_of(&c).iter().any(|t| t.contains(&auto)));
+            let own = units.iter().copied().find(|&e| e == unit).unwrap();
+            c.action(Action::Unit(own)).unwrap();
+            c.modal = None;
+        }
+        assert!(c.view().unwrap().automated.is_empty(), "{}", c.status);
+        assert_eq!(c.active, Some(unit));
+        assert!(!panel(&c, "*") && !panel(&c, &auto));
+        let text = c.checkpoint().unwrap();
+        assert!(text.contains(&format!(" automate {} {}\n", unit.slot, unit.id)));
+    }
+    let js = include_str!("play.js");
+    assert!(js.contains("/^[abvcwzxfghikprmeostl123456789?]$/"), "k");
+}
+
+/// On railroads the automated unit asks "Continue moving unit?"; "No" gives it back to the player.
+#[test]
+fn an_automated_unit_asks_in_the_box_and_no_gives_it_back() {
+    let f = Fixture::new();
+    // A scenario starts with a drawn seed, and with some the unit finds work before the box comes up.
+    let (mut c, unit) = (0..40)
+        .find_map(|_| {
+            let (mut c, [unit, _]) = automated_scene(&f, false, true);
+            key(&mut c, "k");
+            matches!(c.modal, Some(Modal::LongMove { .. })).then_some((c, unit))
+        })
+        .expect("a unit that goes to and fro");
+    assert_long_move_box(&c, unit, LONG_MOVE_OURS);
+    assert_eq!(c.view().unwrap().automated, [unit.slot]);
+    key(&mut c, "Enter");
+    // It goes on: to the next box, or until it finds work.
+    if c.modal.is_none() {
+        assert_eq!(moves_of(&c, unit), 0, "{}", c.status);
+        return;
+    }
+    assert_long_move_box(&c, unit, LONG_MOVE_OURS);
+    key(&mut c, "Escape");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert!(c.view().unwrap().automated.is_empty());
+    assert_eq!(
+        (c.active, c.moving),
+        (Some(unit), true),
+        "it is the player's"
+    );
+}
+
+/// A loaded save with an automated unit: it is no unit to order, and it begins to work with the first order,
+/// unless the player takes it in hand.
+#[test]
+fn a_saved_automated_unit_goes_on_working() {
+    let f = Fixture::new();
+    let (mut c, [unit, other]) = automated_scene(&f, true, false);
+    assert_eq!((c.active, c.moving), (Some(other), true));
+    assert!(moves_of(&c, unit) > 0);
+    key(&mut c, " ");
+    assert_eq!(moves_of(&c, unit), 0, "it works");
+    assert_eq!(c.view().unwrap().automated, [unit.slot]);
+    assert!(c.checkpoint().unwrap().contains(" automate "));
+
+    let (mut c, [unit, _]) = automated_scene(&f, true, false);
+    c.action(Action::Unit(unit)).unwrap();
+    assert!(c.view().unwrap().automated.is_empty());
+    assert!(!c.checkpoint().unwrap().contains(" automate "));
+    assert_eq!((c.active, c.moving), (Some(unit), true));
+}
+
 /// The waiting box survives a save and a reload, by the player's own keys, and the reloaded game
 /// goes on as the first one does. Without the install's words the client's own are shown.
 #[test]

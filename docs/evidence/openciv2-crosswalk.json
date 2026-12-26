@@ -2673,7 +2673,7 @@
       "subject": "The active unit and its orders: fortify, sentry, disband, home city, wake-ups, the reset at the start of a turn, automation",
       "title": "Unit orders and activation",
       "totengine": {
-        "basis": "unit_orders.rs and upkeep.rs replay native vectors; automate.rs ports the command but an automated unit does nothing (coverage matrix ORDERS/Automate Settler is missing and links the closed #560); the human unit loop kernel is unwired",
+        "basis": "unit_orders.rs and upkeep.rs replay native vectors; automate.rs and native_ai/automated.rs work a person's automated Settlers, held against 2,400 whole turns of the original; the kernel of the rest of the human unit loop is unwired",
         "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
         "evidence": [
           "docs/evidence/README.md#Automate Settler (#560)",

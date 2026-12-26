@@ -1,0 +1,5 @@
+[
+  ["a way lost keeps the mark", "                self.units[unit].automated = false;\n", ""],
+  ["the finder does not know the mark", "flag_8000: self.units[unit].automated && self.is_human(civ),", "flag_8000: false,"],
+  ["a person's step by a computer's rules", "        if self.is_human(civ) {\n            self.take_automated_step(rules, events, civ, unit, found.direction as u8);\n            return false;\n        }\n", ""]
+]

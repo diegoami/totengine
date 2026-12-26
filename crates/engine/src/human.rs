@@ -242,6 +242,11 @@ pub enum Command {
         unit: Entity,
         job: u8,
     },
+    /// Automate Settler (`K`, [`crate::automate`]): the unit works at once and then at the start of
+    /// this person's turns, until an order to it stops it.
+    Automate {
+        unit: Entity,
+    },
     /// Go To a destination over several turns ([`crate::goto`]).
     GoTo {
         unit: Entity,
@@ -449,6 +454,8 @@ pub struct HumanView {
     pub dispatches: Vec<Dispatch>,
     pub dispatch_serial: u64,
     pub units: Vec<Entity>,
+    /// Slots of the own units marked automated (`K`, [`crate::automate`]).
+    pub automated: Vec<usize>,
     pub cities: Vec<Entity>,
     /// Identities only for cities present in the filtered observation.
     pub known_cities: Vec<Entity>,
@@ -621,6 +628,11 @@ impl HumanSession {
     /// Whether this person is asked "Continue moving unit?" ([`Command::AskLongMoves`]).
     pub fn asks_long_moves(&self) -> bool {
         self.game.world.asks_long_moves(self.human)
+    }
+    /// Whether this person's automated units work. In a game that was loaded with some, they begin
+    /// with the first [`Command::Automate`].
+    pub fn automation_works(&self) -> bool {
+        self.game.world.automation_works(self.human)
     }
     /// Whether this person's Go To goes round the live units ([`Command::LiveUnits`]).
     pub fn asks_live_units(&self) -> bool {
@@ -2106,7 +2118,7 @@ impl HumanSession {
     ) -> Result<Option<(u8, crate::bribe::Parley)>, &'static str> {
         self.unit(unit)?;
         let w = &self.game.world;
-        Ok(w.parley(&self.game.rules, unit.slot, to)
+        Ok(w.envoy_offer(&self.game.rules, unit.slot, to)
             .map(|p| (w.units[p.target].type_id, p)))
     }
 
@@ -2310,6 +2322,10 @@ impl HumanSession {
             ending: self.game.ending(),
             retirement_warning: self.game.retirement_warning(),
             contacts: self.contacts(),
+            automated: (self.game.world.units.iter().enumerate())
+                .filter(|(_, u)| u.id != 0 && u.owner == self.human && u.automated)
+                .map(|(slot, _)| slot)
+                .collect(),
             goal: self.goal,
             goal_choices: self.game.world.goal_choices(&self.game.rules, self.human),
             anarchy_choice_turn: self
@@ -3121,6 +3137,10 @@ impl HumanSession {
                     to,
                     sabotage,
                 })
+            }
+            (None, Command::Automate { unit }) => {
+                self.unit(unit)?;
+                Some(Order::Automate { unit: unit.slot })
             }
             (None, Command::TerrainJob { unit, job }) => {
                 self.unit(unit)?;

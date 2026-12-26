@@ -1,0 +1,4 @@
+[
+  ["no keeps the automated unit at work", "                if !yes {\n                    self.stop_automation(w.unit);\n                }\n", ""],
+  ["yes ends the work", "                self.let_unit_work(rules, civ, w.unit, false, Some(at));\n", "                let _ = at;\n"]
+]

@@ -86,6 +86,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- Both clients: a new game can be played against the original's AI (experimental, never preselected). Its civilizations send emissaries who demand gold, offer a cease-fire or peace, or declare war; the news tells of attacks, lost cities and Diplomats (#117).
+- **Automate Settler** (**K**, #560): the original's unit AI works your Settlers and Engineers, in both clients. They build roads, irrigation and mines, and found no cities, as in the original. Activate a unit to take it back.
 - The browser accepts the click that restores window focus once the game acknowledges focus, provided the screen and text under the click stay the same (#786). A poll that started before typing preserves the text while the edit is in flight.
 - Both clients tell of pollution near your cities, meltdowns and global warming in the original's words (#23): each is a line of World > Messages, and meltdowns and warming also open one Newspaper box a turn. The player guide has a section on
   what pollutes, how to prevent it and how to clean it.

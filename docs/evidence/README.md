@@ -3341,6 +3341,16 @@ installed files, by `installed_scenarios_end_where_the_original_ends_them`.
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/scenario_deadline_check.py --report docs/evidence/scenario-deadline.json --vectors docs/evidence/scenario-deadline-vectors.txt --files docs/evidence/scenario-deadline-files.txt
 ```
 
+## A scenario's protagonist and objective thresholds (#888)
+
+[`scenario-objectives.json`](scenario-objectives.json), [`scenario-objectives-vectors.txt`](scenario-objectives-vectors.txt) and [`scenario-objectives-files.txt`](scenario-objectives-files.txt) retain 1,500 contexts and the 46 installed files, each through the loader's fragments and the whole score `0x486a80` for eight civs.
+The scenario parameters hold the protagonist (i16@90, 0 for none) and the thresholds of decisive victory (@92), marginal victory (@94), marginal defeat (@96) and decisive defeat (@98). They decide only with bit 2 of the option word @0. The unpatched original does not count major objectives (city byte +9, `0x10`); ToTPP does.
+Replayed by `native_scenario_objectives_vectors` and, on the installed files, by `installed_files_keep_their_objectives`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/scenario_objectives_check.py --report docs/evidence/scenario-objectives.json --vectors docs/evidence/scenario-objectives-vectors.txt --files docs/evidence/scenario-objectives-files.txt
+```
+
 ## Live hut-entry parity and unit allocation (#79, v0.8)
 
 [Eight controlled live entries](huts-live.json) compare the actual engine

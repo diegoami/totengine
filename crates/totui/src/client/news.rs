@@ -1,10 +1,11 @@
-//! Pollution, meltdowns and global warming in the turn's messages (#23).
+//! Pollution, meltdowns and global warming in the turn's messages (#23), and the box of the first
+//! Philosophy (#863), before its free advance is chosen.
 //!
 //! The engine reports only what the person's civ can see ([`engine::human::Notice`]). Every report
 //! becomes a line of the message log, in the turn's order. Meltdowns and warming also open one box
 //! a turn, however many there are; the original opens a box for each, pollution included.
 //! The words are those of the player's `Game.txt` (`@POLLUTION`, `@CHERNOBYL`, `@FEARWARMING`,
-//! `@GLOBALWARMING`); without it, as with the open demo, they are ours.
+//! `@GLOBALWARMING`, `@GOLDENAGE`); without it, as with the open demo, they are ours.
 
 use engine::human::Notice;
 
@@ -13,6 +14,9 @@ use super::*;
 /// The box names this many meltdowns; the log has them all.
 const NEWS_MELTDOWNS: usize = 3;
 pub(super) const NEWS_TITLE: &str = "Newspaper";
+pub(super) const GOLDEN_AGE_TITLE: &str = "The first philosophers";
+const PHILOSOPHY: usize = 60;
+const PALACE: usize = 1;
 
 /// Whether this module words the notice.
 pub(super) fn is_news(n: &Notice) -> bool {
@@ -47,6 +51,53 @@ fn words(n: &Notice) -> Option<(&'static str, &'static str, Option<usize>)> {
 }
 
 impl Client {
+    /// The Golden Age of Philosophy: the person has just learnt it and has a free advance to choose. The
+    /// original draws one of the civ's cities, the larger and the capital more often; here it is the one
+    /// with the most chances, so that a message draws nothing.
+    fn golden_age(&self, v: &HumanView) -> Option<String> {
+        let learnt = v.notices.contains(&Notice::Discovery(PHILOSOPHY));
+        if !learnt || v.observation.research.free_advances == 0 {
+            return None;
+        }
+        let own = v.cities.iter().map(|c| c.slot);
+        let cities = own.filter_map(|slot| v.observation.cities.iter().find(|c| c.index == slot));
+        let city = cities.max_by_key(|c| {
+            let own = v
+                .observation
+                .city_economy
+                .iter()
+                .find(|e| e.index == c.index);
+            let capital = own.is_some_and(|e| e.buildings[PALACE / 8] >> PALACE & 1 != 0);
+            let chances = u32::from(c.size) << u32::from(capital);
+            (chances, std::cmp::Reverse(c.index))
+        })?;
+        let text = self
+            .game_box("GOLDENAGE")
+            .map(|b| b.text.join(" "))
+            .filter(|t| !t.is_empty())
+            .unwrap_or_else(|| {
+                "Philosophers gather in the %STRING0 city of %STRING1. You learn another advance at once.".into()
+            });
+        let civ = self.loaded.as_ref()?.session.adjective();
+        Some(
+            text.replace("%STRING0", &civ)
+                .replace("%STRING1", &city.name),
+        )
+    }
+
+    /// Tells of it before the choice, which its box brings back when it closes.
+    pub(super) fn open_golden_age(&mut self, v: &HumanView) {
+        if !matches!(self.modal, None | Some(Modal::Research)) {
+            return;
+        }
+        if let Some(text) = self.golden_age(v) {
+            self.open(Modal::Notice {
+                title: GOLDEN_AGE_TITLE,
+                lines: event_box_lines(&text),
+            });
+        }
+    }
+
     /// One log line for each notice of this module, in order; queues the turn's box.
     pub(super) fn pollution_news(&mut self, v: &HumanView) -> Vec<String> {
         // Read once for all of the turn's notices.

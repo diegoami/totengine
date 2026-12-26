@@ -474,8 +474,8 @@ fn native_palace_pass_vectors() {
         lost += usize::from(o["lost"] != "0");
         all += 1;
     }
-    // One city's road to the new capital: the original's search 0x471a13 finds a way whose tiles all have
-    // roads, ours (`connections.rs`) another as short that has not. It is one gold, and not the Palace's rule.
+    // In this one a city differs in its road to the capital: the original's connection 0x6537f4 is 1, ours
+    // (`connections.rs`) 0, with the same capital and distance. One gold; the road search is another rule.
     let known = [(848, [72, 12, 4, 5], [73, 12, 4, 5])];
     assert_eq!(differ, known);
     assert!(all == 1000 && lost > 400 && people > 100, "{lost} {people}");

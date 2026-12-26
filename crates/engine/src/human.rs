@@ -1689,6 +1689,15 @@ impl HumanSession {
         }
     }
 
+    /// The human's civilization as an adjective, "Roman"; its plain label in a game without tribes.
+    pub fn adjective(&self) -> String {
+        let world = &self.game.world;
+        let entry = world.civs.iter().find(|c| c.id == self.human);
+        entry
+            .and_then(|c| c.names.get(2).filter(|n| !n.is_empty()).cloned())
+            .unwrap_or_else(|| world.civ_name(self.human))
+    }
+
     /// What the ending screen names the human by: leader, civilization and difficulty.
     pub fn score_names(&self) -> (String, String, u8) {
         let world = &self.game.world;

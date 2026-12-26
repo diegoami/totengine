@@ -221,3 +221,60 @@ fn native_start_gold_vectors() {
     }
     assert!(all > 80, "{all}");
 }
+
+/// The rule in games as people start them: who is a person changes the unit and the gold, never the map,
+/// the places or the leaders.
+#[test]
+fn new_games_even_out_their_starts() {
+    let rules = game_rules();
+    let units = |w: &WorldState, civ: usize| {
+        let own = w.units.iter().filter(|u| usize::from(u.owner) == civ);
+        own.count()
+    };
+    let known = |w: &WorldState, civ: usize| -> i32 {
+        w.techs[civ].iter().map(|b| b.count_ones() as i32).sum()
+    };
+    let (mut advances, mut second) = (0, 0);
+    for seed in 1..=6 {
+        for (difficulty, human) in [(0, Some(1)), (2, None), (5, Some(2)), (5, None)] {
+            let w = generate_for(config(seed, difficulty), &rules, human).unwrap();
+            let all = generate_for(config(seed, difficulty), &rules, None).unwrap();
+            let places = |w: &WorldState| -> Vec<_> {
+                w.units[..5].iter().map(|u| (u.owner, u.x, u.y)).collect()
+            };
+            assert_eq!(places(&w), places(&all));
+            assert_eq!(w.ai_state.leader_ids, all.ai_state.leader_ids);
+            let scores = w.start_scores();
+            let best = scores.iter().flatten().map(|s| s.score).max().unwrap();
+            for civ in 1..=5 {
+                let person = human == Some(civ as u8);
+                let behind = best - scores[civ].unwrap().score;
+                let hard = person && difficulty == 5;
+                let helped = behind > 3 || hard;
+                assert_eq!(units(&w, civ), 1 + usize::from(helped), "{seed} {civ}");
+                let worth = i32::from(helped) * if hard { 1 } else { 3 };
+                assert_eq!(known(&w, civ), (behind - worth).max(0), "{seed} {civ}");
+                assert_eq!(
+                    w.research[civ].acquired, 1,
+                    "one advance counts from the start"
+                );
+                assert_eq!(w.treasury[civ], i32::from(person && difficulty == 0) * 50);
+                advances += known(&w, civ);
+                second += usize::from(helped && !hard);
+            }
+            assert_eq!(w.research[6].acquired, 0, "an empty slot");
+        }
+    }
+    assert!(advances > 60 && second > 3, "{advances} {second}");
+}
+
+/// Rules without the tables of the original's choice (68 improvements, 21 leaders) teach nobody anything;
+/// the units still come (engine policy).
+#[test]
+fn rules_without_the_choice_give_no_advances() {
+    let text = include_str!("../../tests/fixtures/campaign-rules.txt");
+    let text = text.replace("@ENDWONDER", "@NOWONDER");
+    let w = generate_for(config(3, 5), &tot_kit::parse_rules(&text), Some(1)).unwrap();
+    assert_eq!(w.techs, [[0; 13]; 8]);
+    assert!(w.units.len() > 5);
+}

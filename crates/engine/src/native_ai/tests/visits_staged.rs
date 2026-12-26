@@ -324,6 +324,17 @@ impl Stage<'_> {
                 if self.chance(25) {
                     self.w.memory_mut(slot).flags |= crate::native_ai::FORTIFY;
                 }
+                if mover == NUCLEAR {
+                    // On its way already, with friends out of the blast's reach.
+                    self.send(slot, to);
+                    self.tire(slot);
+                    let around = self.near(&land, to, 2..=4);
+                    for _ in 0..3 {
+                        if let Some(at) = self.pick(&around) {
+                            self.put(RIDER, civ, at, NONE);
+                        }
+                    }
+                }
                 // The last slot of all: with its death the count of units changes.
                 if self.chance(25) {
                     let last = self.put(GUARD, rival, to, NONE);
@@ -444,7 +455,7 @@ impl Stage<'_> {
                 }
                 Some(slot)
             }
-            // A unit of the game as it stands.
+            // A unit of the game as it stands, or hurt.
             _ => {
                 let units: Vec<usize> = (0..self.w.units.len())
                     .filter(|&u| {
@@ -456,6 +467,9 @@ impl Stage<'_> {
                 let slot = self.pick(&units)?;
                 if self.chance(50) {
                     self.tire(slot);
+                }
+                if self.chance(35) {
+                    self.w.units[slot].damage = 1 + self.draw(8) as u8;
                 }
                 Some(slot)
             }

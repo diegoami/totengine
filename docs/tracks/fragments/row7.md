@@ -139,6 +139,7 @@ The aircraft of the middle column are one game's: seed 1 has 34,633 of the 37,45
 | File or test | Why |
 | --- | --- |
 | `original-units-campaign-v1.ctc`, `.json` | the cost map is in the policy's fingerprint, and refusals and won attacks leave other marks. **The order log is the same line for line**; the fingerprints change from turn 11 on: `4d9c9e90f1d7d5c7` (was `7d7fea81aa446b1f`) |
+| `ai-settler-live.json` | made again on the games as they are now: 1,522 Settler decisions, all equal |
 | `an_attack_is_the_ordinary_one_and_told_by_its_victim` | a won attack keeps its orders and writes its direction (repair 5) |
 | `battle_missile_keeps_the_defender_eligibility_check`, now `battle_missile_strikes_land_units_alone_at_sea` | it asserted our old gap (repair 3) |
 | rules of the replays of `pathfinder`, `coast_goto`, `step_finder`, `region`, `ai_ferry::ring` | they now say themselves that the probes had closed the ocean; the vectors are untouched |

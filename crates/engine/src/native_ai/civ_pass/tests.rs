@@ -8,13 +8,18 @@ type Fields<'a> = HashMap<&'a str, &'a str>;
 /// The landmasses the vectors give values for.
 const LANDS: [usize; 4] = [1, 2, 254, 255];
 
-fn contexts(
-    kind: &str,
-) -> impl Iterator<Item = (&'static str, Fields<'static>, Fields<'static>)> + '_ {
+type Context = (&'static str, Fields<'static>, Fields<'static>);
+
+fn contexts(kind: &str) -> impl Iterator<Item = Context> + '_ {
+    let text = include_str!("../../../../../docs/evidence/civ-pass-vectors.txt");
+    split_contexts(text, kind)
+}
+
+fn split_contexts<'a>(vectors: &'static str, kind: &'a str) -> impl Iterator<Item = Context> + 'a {
     let fields = |text: &'static str| -> Fields<'static> {
         text.split(' ').filter_map(|f| f.split_once('=')).collect()
     };
-    include_str!("../../../../../docs/evidence/civ-pass-vectors.txt")
+    vectors
         .lines()
         .filter(move |l| l.split(' ').next() == Some(kind))
         .map(move |l| {
@@ -373,4 +378,164 @@ fn native_computer_research_vectors() {
         all == 1000 && found > 100 && chosen > 300 && twice > 20,
         "{found} {chosen} {twice}"
     );
+}
+
+/// The contexts of `tools/palace_philosophy_check.py`.
+fn palace_philosophy(kind: &'static str) -> impl Iterator<Item = Context> {
+    split_contexts(
+        include_str!("../../../../../docs/evidence/palace-philosophy-vectors.txt"),
+        kind,
+    )
+}
+
+fn built(w: &WorldState) -> Vec<i128> {
+    let bits = |b: &[u8; 5]| b.iter().rev().fold(0, |n, &v| n << 8 | i128::from(v));
+    w.cities.iter().map(|c| bits(&c.buildings)).collect()
+}
+
+/// A finished Palace takes the others of its civ on its map (#862).
+#[test]
+fn native_palace_vectors() {
+    let base = boot();
+    let blank = base.cities[0].clone();
+    let (mut all, mut lost) = (0, 0);
+    let rules = tot_kit::parse_rules(
+        "@COSMIC\n3\n2\n2\n10\n10\n@UNITS\n@IMPROVE\nNothing, 1, 0, nil,\nPalace, 1, 0, nil,\n",
+    );
+    for (line, f, o) in palace_philosophy("palace") {
+        let mut w = base.clone();
+        w.human_mask = 0;
+        w.units.clear();
+        let city = num(&f, "city") as usize;
+        w.cities = rows(f["cities"])
+            .iter()
+            .enumerate()
+            .map(|(i, v)| crate::City {
+                owner: v[0] as u16,
+                map_id: v[1] as u16,
+                city_id: if v[2] == 1 { 1 + i as u32 } else { 0 },
+                buildings: std::array::from_fn(|k| (v[3] >> (8 * k)) as u8),
+                building: -1,
+                shield_box: 1000,
+                flags: 0,
+                ..blank.clone()
+            })
+            .collect();
+        // The routine sets the bit whether the city has it or not; the engine does not build it twice.
+        w.cities[city].buildings[0] &= !2;
+        assert_eq!(
+            w.production_step(&rules, city),
+            Some(crate::production::Built::Improvement(1)),
+            "{line}"
+        );
+        assert_eq!(built(&w), list(o["built"]), "{line}");
+        lost += usize::from(o["lost"] != "0");
+        all += 1;
+    }
+    assert!(all == 1000 && lost > 400, "{lost}");
+}
+
+/// A civ's pass with a new Palace: the old capital's cities after it in the pass pay for the distance.
+#[test]
+fn native_palace_pass_vectors() {
+    let (base, rules) = (boot(), rules());
+    let (mut all, mut lost, mut people) = (0, 0, 0);
+    let mut differ = Vec::new();
+    for (line, f, o) in palace_philosophy("pass") {
+        let mut w = mapped(&base, &f);
+        let civ = num(&f, "civ") as u8;
+        let c = usize::from(civ);
+        w.cities[num(&f, "city") as usize].shield_box = 2000;
+        w.research[c].target = -1;
+        w.research[c].progress = 0;
+        w.begin_production_round(civ);
+        let mut routes = Default::default();
+        for k in (0..w.cities.len()).rev() {
+            if w.cities[k].owner == u16::from(civ) {
+                w.run_city_phase(&rules, k, &mut routes);
+            }
+        }
+        w.native_ai.as_mut().unwrap().civs = 0xff;
+        w.finish_civ_pass(&rules, civ);
+        assert_eq!(built(&w), list(o["built"]), "{line}");
+        let science = w.science_rates[c];
+        let now = [
+            w.treasury[c],
+            w.research[c].progress.into(),
+            science.into(),
+            w.tax_rates[c].into(),
+        ];
+        let native = ["gold", "progress", "science", "tax"].map(|key| num(&o, key) as i32);
+        assert_eq!(liked(&w, c), list(o["liked"]), "{line}");
+        if now != native {
+            differ.push((all, now, native));
+        }
+        people += usize::from(w.is_human(civ));
+        lost += usize::from(o["lost"] != "0");
+        all += 1;
+    }
+    // In this one a city differs in its road to the capital: the original's connection 0x6537f4 is 1, ours
+    // (`connections.rs`) 0, with the same capital and distance. One gold; the road search is another rule.
+    let known = [(848, [72, 12, 4, 5], [73, 12, 4, 5])];
+    assert_eq!(differ, known);
+    assert!(all == 1000 && lost > 400 && people > 100, "{lost} {people}");
+}
+
+/// A person's Philosophy (#863): the free advance is the one in hand, or the one chosen in the box.
+#[test]
+fn native_philosophy_vectors() {
+    use crate::player::{Order, OrderResult};
+    let (base, rules) = (boot(), rules());
+    let (mut all, mut free, mut waited) = (0, 0, 0);
+    for (line, f, o) in palace_philosophy("philosophy") {
+        let mut w = world(&base, &f);
+        let civ = num(&f, "civ") as u8;
+        let c = usize::from(civ);
+        for (city, v) in w.cities.iter_mut().zip(rows(f["cities"])) {
+            (city.owner, city.size) = (v[0] as u16, v[1] as u16);
+        }
+        w.ai_state.reputation = [0; 8];
+        w.diplomacy = [[0; 8]; 8];
+        w.native_ai = None;
+        // The flag of the original's civ word is the engine's count of free choices.
+        let waiting = w.ai_state.civ_flags[c] & 0x20 != 0;
+        w.free_research[c] = u8::from(waiting);
+        w.research[c].target = num(&f, "target") as i16;
+        w.research[c].progress = num(&f, "progress") as i16;
+        w.add_research(&rules, civ, num(&f, "received") as i32);
+        let native: Vec<u128> = o["techs"]
+            .split(',')
+            .map(|v| u128::from_str_radix(v, 16).unwrap())
+            .collect();
+        let known = |w: &WorldState, k: usize| {
+            w.techs[k]
+                .iter()
+                .rev()
+                .fold(0u128, |n, &b| n << 8 | u128::from(b))
+        };
+        if w.free_research[c] > 0 {
+            let list = w.human_research_candidates(&rules, civ);
+            // Every advance known: the next is a future one, which leaves no bit.
+            let chosen = native[c] & !known(&w, c) | 1 << 89;
+            if let Some(advance) = list.iter().copied().find(|&a| chosen >> a & 1 != 0) {
+                let result = w.apply_order(&rules, None, civ, Order::SetResearch { advance });
+                assert_eq!(result, OrderResult::ResearchSet, "{line}");
+                assert_eq!(w.free_research[c], 0);
+                free += 1;
+            } else {
+                assert!(list.is_empty(), "{list:?} {line}");
+            }
+        }
+        for (k, &techs) in native.iter().enumerate() {
+            assert_eq!(known(&w, k), techs, "{k} {line}");
+        }
+        let research = w.research[c];
+        assert_eq!(i64::from(research.target), num(&o, "target"), "{line}");
+        assert_eq!(i64::from(research.progress), num(&o, "progress"), "{line}");
+        let acquired: Vec<_> = w.research.iter().map(|r| i128::from(r.acquired)).collect();
+        assert_eq!(acquired, list(o["acquired"]), "{line}");
+        waited += usize::from(waiting);
+        all += 1;
+    }
+    assert!(all == 1000 && free > 300 && waited > 100, "{free} {waited}");
 }

@@ -1,0 +1,6 @@
+[
+  ["not only the first", "        if first {\n", "        if first || true {\n"],
+  ["the one in hand is not free", "            if self.free_research[c] == 0 {\n", "            if true {\n"],
+  ["the free one again and again", "            self.free_research[c] -= 1;\n", ""],
+  ["stored science kept", "        self.research[c].progress = 0;\n        self.research[c].target = -1;\n        self", "        self.research[c].target = -1;\n        self"]
+]

@@ -65,7 +65,7 @@ pub(super) fn campaign_candidates(
             if mask & (1 << civ) != 0 {
                 // These recorded snapshots preceded runtime Settlers. Keep the strategy
                 // pass's admission for the fixture projection as it was when they were made.
-                world.begin_native_units_for(rules, civ, |kind| {
+                super::begin_untalked(&mut world, rules, civ, |kind| {
                     WorldState::native_kind(rules, kind)
                         && rules.unit_domain(usize::from(kind)) == Some(0)
                         && matches!(rules.unit_role(usize::from(kind)), Some(0 | 1 | 6 | 7))

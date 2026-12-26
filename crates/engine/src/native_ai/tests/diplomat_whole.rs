@@ -70,7 +70,9 @@ fn cases(rules: &Rules) -> Vec<Case> {
     let mut cases = Vec::new();
     let mut add = |name, mut world: WorldState, strategy| {
         for civ in world.living_civs() {
-            world.begin_native_units(rules, civ);
+            super::begin_untalked(&mut world, rules, civ, |kind| {
+                WorldState::native_kind(rules, kind)
+            });
         }
         if let Some((wants, fears)) = strategy {
             let ai = world.native_ai.as_mut().unwrap();

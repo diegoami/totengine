@@ -54,6 +54,24 @@ pub(super) fn campaign(seed: u32, rounds: u32) -> Campaign {
     c
 }
 
+/// [`WorldState::begin_native_units_for`] in a staged world whose native records are older than the civs'
+/// talks: what those do at the start of a turn (draws, attitudes, treaty words) is put back.
+pub(super) fn begin_untalked(
+    w: &mut WorldState,
+    rules: &Rules,
+    civ: u8,
+    runs: impl Fn(u8) -> bool,
+) {
+    let (words, attitudes) = (w.diplomacy, w.ai_state.attitudes);
+    let rng = match &w.native_ai {
+        Some(ai) => ai.rng.clone(),
+        None => NativeAi::new(w.rng_seed as u32).rng,
+    };
+    w.begin_native_units_for(rules, civ, runs);
+    (w.diplomacy, w.ai_state.attitudes) = (words, attitudes);
+    w.native_ai.as_mut().unwrap().rng = rng;
+}
+
 pub(super) fn tally(c: &Campaign) -> Tally {
     c.game.world.native_ai.as_ref().expect("the block").tally
 }
@@ -517,6 +535,9 @@ fn live_units_answer_for_the_tile_bit() {
         let mut w = w.clone();
         w.start_turn(&rules);
         let before = w.map.improvements.clone();
+        let placed: Vec<(u32, usize)> = (w.units.iter().filter(|u| u.id != 0))
+            .filter_map(|u| Some((u.id, w.map.stored_index(u.x, u.y)?)))
+            .collect();
         let mut results = Vec::new();
         loop {
             match w.run_unit_ai(&rules, None, civ) {
@@ -524,10 +545,17 @@ fn live_units_answer_for_the_tile_bit() {
                 r => results.push(r),
             }
         }
+        // Only the end of a unit clears its tile's bit, as in the original's removal.
+        let ended: Vec<_> = placed
+            .iter()
+            .filter(|(id, _)| !w.units.iter().any(|u| u.id == *id))
+            .map(|&(_, tile)| tile)
+            .collect();
         let same_bits = before
             .iter()
             .zip(&w.map.improvements)
-            .all(|(a, b)| a & 1 == b & 1);
+            .enumerate()
+            .all(|(i, (a, b))| a & 1 == b & 1 || b & 1 == 0 && ended.contains(&i));
         let units: Vec<_> = w.units.iter().map(|u| (u.id, u.x, u.y, u.orders)).collect();
         (results, units, same_bits)
     };
@@ -573,7 +601,8 @@ fn a_small_campaign_matches_its_golden() {
 
 /// `builtin-1` and `ai-v1` do not feel this policy: the fingerprints of the order log and of the world. They
 /// were those of `main` before it (`1246dbf`) until new worlds got the original's site values and leaders
-/// (goal row 3), a change for every policy; since then they are that row's own.
+/// (goal row 3), and until civs started with the original's advances (row 22) and Philosophy and the Palace
+/// followed its rules (rows 16 and 17): changes for every policy.
 #[test]
 fn the_other_policies_play_as_before() {
     let games: Vec<_> = BEFORE
@@ -593,12 +622,12 @@ fn the_other_policies_play_as_before() {
 }
 
 const BEFORE: [(&str, u32, u64, u64); 6] = [
-    ("builtin-1", 1, 0xa74e1a9a8d40e1b7, 0x77061ffbde0dd5fb),
-    ("builtin-1", 2, 0x090b006f3443f55a, 0xc3a0e16e5d20b4a9),
-    ("builtin-1", 3, 0x96365582da35bf65, 0xb89ff739d7555955),
-    ("ai-v1", 1, 0xad255b09eac75cf2, 0xf06f9a4cc53e8a62),
-    ("ai-v1", 2, 0xf928a4ef7aafeff3, 0xc8c98ab5c3a85f01),
-    ("ai-v1", 3, 0x7a2f47518bdf3665, 0x33c994968960c1c9),
+    ("builtin-1", 1, 0x160fd085e6b016d3, 0xdda7209d6cb851e8),
+    ("builtin-1", 2, 0x015e60134561fa4d, 0xfaa8b4e2a659dd07),
+    ("builtin-1", 3, 0xa1b006a0ac62de70, 0x79fa9d6c041d6633),
+    ("ai-v1", 1, 0x253830276093d57a, 0x072f5ff547fdf7fe),
+    ("ai-v1", 2, 0x33aba0daa54d77b1, 0x0e940c1748dd1834),
+    ("ai-v1", 3, 0x87c99d1481f3bed7, 0x4617230737172da0),
 ];
 
 #[test]

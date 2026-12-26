@@ -1848,21 +1848,27 @@ fn human_research_list_applies_native_thinning_and_goal_steers_only_the_default(
     else {
         panic!("research prompt expected at the start");
     };
-    // Native thinning (difficulty 2, acquired 0): 3, 6 and 9 drop out after the first pick.
+    // This start is three points behind the best: three advances are known.
+    let known = s.game.world.techs[1];
+    let known: Vec<_> = (0..100)
+        .filter(|a| known[a / 8] >> (a % 8) & 1 != 0)
+        .collect();
+    assert_eq!(known, [8, 9, 11]);
+    // Native thinning (difficulty 2, acquired 1 from the start): 1, 4, 7 and 10 drop out after the first pick.
     assert_ne!(available, legacy);
-    assert_eq!(available, [0, 1, 2, 4, 5, 7, 8, 10, 11]);
+    assert_eq!(available, [0, 2, 3, 5, 6]);
     assert_eq!(default, None);
     // A thinned-out advance that the old list allowed is now refused atomically.
     rejected(
         &mut s,
         Command::Research {
             decision: id,
-            advance: 3,
+            advance: 4,
         },
     );
     // The fixture tree is flat, so the goal is itself a candidate; the chain case is
     // covered by research::tests::goal_path_follows_prerequisites.
-    let goal = 7;
+    let goal = 5;
     rejected(&mut s, Command::Goal { advance: Some(100) });
     send(
         &mut s,
@@ -1879,7 +1885,7 @@ fn human_research_list_applies_native_thinning_and_goal_steers_only_the_default(
         panic!("the pending prompt stays");
     };
     assert_eq!((same, still), (id, available.clone()));
-    assert_eq!(default, Some(7));
+    assert_eq!(default, Some(5));
     assert_eq!(s.view().goal, Some(goal));
     // The goal survives checkpoints (replayed from the journal).
     let restored = round_trip(&s);
@@ -3038,4 +3044,118 @@ fn a_standing_long_move_asks_at_the_turns_start() {
         send(&mut s, Command::Skip { unit: second });
         replays_from_its_log(&save, &s);
     });
+}
+
+fn found_first(s: &mut HumanSession) {
+    let unit = s.view().units[0];
+    send(s, Command::BeginFound { unit });
+    let Some(Decision::Founding { id, .. }) = s.decision else {
+        panic!("a city to name")
+    };
+    let name = CityName::new("Athens").unwrap();
+    send(s, Command::NameCity { decision: id, name });
+}
+
+/// The authored rules with advances up to 70, so that slot 60 is Philosophy.
+fn rules_with_philosophy() -> Rules {
+    let mut rules = rules();
+    let rows = &mut rules.sections.get_mut("CIVILIZE").unwrap().rows;
+    for id in rows.len()..70 {
+        rows.push(vec![
+            format!("Advance {id}"),
+            "1".into(),
+            "0".into(),
+            "nil".into(),
+            "nil".into(),
+            "0".into(),
+            "1".into(),
+        ]);
+    }
+    rules
+}
+
+/// Philosophy first (#863) in a whole round: the person is asked for the free advance, has it at once and is
+/// asked for the next project. With another civ before, there is none.
+#[test]
+fn the_first_philosophy_is_followed_by_a_free_choice() {
+    const PHILOSOPHY: usize = 60;
+    for first in [true, false] {
+        let mut s = HumanSession::generated(config(), rules_with_philosophy(), 1).unwrap();
+        choose(&mut s);
+        found_first(&mut s);
+        choose(&mut s);
+        let w = &mut s.game.world;
+        for known in &mut w.techs {
+            known[PHILOSOPHY / 8] &= !(1 << (PHILOSOPHY % 8));
+        }
+        if !first {
+            w.techs[2][PHILOSOPHY / 8] |= 1 << (PHILOSOPHY % 8);
+        }
+        w.research[1].target = PHILOSOPHY as i16;
+        w.research[1].progress = 30000;
+        // Roads bring the trade, and it the science, in which a discovery is made.
+        w.map.road.fill(true);
+        w.map.improvements.iter_mut().for_each(|i| *i |= 0x10);
+        w.cities[0].size = 6;
+        send(&mut s, Command::EndTurn);
+        ready(&mut s, 256);
+        assert!(s.notices.contains(&Notice::Discovery(PHILOSOPHY)));
+        let w = &s.game.world;
+        assert_eq!(w.free_research[1], u8::from(first));
+        let acquired = w.research[1].acquired;
+        let Some(Decision::Research { id, available, .. }) = s.decision.clone() else {
+            panic!("a choice after a discovery");
+        };
+        let advance = available[1];
+        send(
+            &mut s,
+            Command::Research {
+                decision: id,
+                advance,
+            },
+        );
+        let w = &s.game.world;
+        let known = w.techs[1][advance / 8] >> (advance % 8) & 1 != 0;
+        assert_eq!(known, first);
+        assert_eq!(w.research[1].acquired, acquired + u8::from(first));
+        assert_eq!(w.free_research[1], 0);
+        let again = matches!(s.decision, Some(Decision::Research { .. }));
+        assert_eq!(again, first, "then the next project");
+    }
+}
+
+/// A scroll that teaches Philosophy leaves the project in hand: it is the free advance, with the next
+/// science, and nothing is asked before (`0x4a1f85`).
+#[test]
+fn a_scroll_of_philosophy_frees_the_project_in_hand() {
+    let mut s = HumanSession::generated(config(), rules_with_philosophy(), 1).unwrap();
+    choose(&mut s);
+    found_first(&mut s);
+    choose(&mut s);
+    let target = s.game.world.research[1].target;
+    assert!(target >= 0);
+    s.game
+        .world
+        .techs
+        .iter_mut()
+        .for_each(|t| t[7] &= !(1 << 4));
+    let rules = s.game.rules.clone();
+    assert!(s.game.world.grant_advance_with_rules(&rules, 1, 60));
+    s.game.world.science_rates[1] = 6;
+    s.require_research();
+    assert_eq!(
+        (s.game.world.free_research[1], s.decision.is_none()),
+        (1, true)
+    );
+    assert_eq!(
+        s.game.world.add_research(&rules, 1, 1),
+        Some(target as usize)
+    );
+    assert_eq!(
+        (
+            s.game.world.free_research[1],
+            s.game.world.research[1].progress
+        ),
+        (0, 0)
+    );
 }

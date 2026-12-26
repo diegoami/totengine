@@ -101,7 +101,7 @@ impl NativeAi {
 
 impl WorldState {
     /// The leader's aggression and civilization (`0x606f48`, `0x606f4a`).
-    fn leader_temper(&self, rules: &Rules, civ: usize) -> (i32, i32) {
+    pub(super) fn leader_temper(&self, rules: &Rules, civ: usize) -> (i32, i32) {
         let row = usize::try_from(self.ai_state.leader_ids[civ])
             .ok()
             .and_then(|leader| rules.section("LEADERS")?.rows.get(leader));

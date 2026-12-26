@@ -316,6 +316,10 @@ pub(crate) mod tests {
     const DEFENSE: [u32; 11] = [2, 2, 2, 3, 4, 6, 2, 2, 3, 3, 2];
 
     pub(crate) fn rules() -> Rules {
+        rules_with_roles(|_| 1)
+    }
+
+    pub(crate) fn rules_with_roles(role: impl Fn(u8) -> u8) -> Rules {
         let mut text = String::from(
             "@COSMIC\n3 ; Road movement multiplier\n2 ; 1 in x chance Trireme lost\n\n@UNITS\n",
         );
@@ -330,8 +334,16 @@ pub(crate) mod tests {
                 .map(|b| if t.9 & (1 << b) != 0 { '1' } else { '0' })
                 .collect();
             text += &format!(
-                "Unit{id},nil,{},{},{},{}a,{}d,{}h,{}f,1,{},1,nil,{flags}\n",
-                t.1, t.2, t.3, t.4, t.5, t.6, t.7, t.8
+                "Unit{id},nil,{},{},{},{}a,{}d,{}h,{}f,1,{},{},nil,{flags}\n",
+                t.1,
+                t.2,
+                t.3,
+                t.4,
+                t.5,
+                t.6,
+                t.7,
+                t.8,
+                role(id)
             );
         }
         text += "\n@TERRAIN\n";

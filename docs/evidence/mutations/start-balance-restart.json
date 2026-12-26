@@ -1,0 +1,3 @@
+[
+  ["the grants of a restart are counted", "    world.research[c].acquired = done.writes[&(ACQUIRED + u32::from(civ) * STRIDE)];\n", ""]
+]

@@ -1,0 +1,7 @@
+[
+  ["told without a free advance", "!learnt || v.observation.research.free_advances == 0", "!learnt"],
+  ["another advance", "const PHILOSOPHY: usize = 60;", "const PHILOSOPHY: usize = 61;"],
+  ["the installed words ignored", ".game_box(\"GOLDENAGE\")", ".game_box(\"GOLDENAGES\")"],
+  ["the civ not named", ".replace(\"%STRING0\", &civ)", ""],
+  ["the city not named", ".replace(\"%STRING1\", &city.name)", ""]
+]

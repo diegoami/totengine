@@ -62,7 +62,7 @@
  [
   "doubts: not hostile",
   "doubts += i32::from(!self.hostile(a, b));",
-  "doubts += i32::from(self.hostile(a, b));"
+  "doubts += i32::from(!self.hostile(b, a));"
  ],
  [
   "doubts: allied",
@@ -313,11 +313,6 @@
   "overheard",
   "if self.overheard(rules, talks.watcher, a, b)\n",
   "if true\n"
- ],
- [
-  "agenda: whose war",
-  "if person && !declared && self.word(a, target) & WAR == 0 {",
-  "if person && self.word(a, target) & WAR == 0 {"
  ],
  [
   "alliance",

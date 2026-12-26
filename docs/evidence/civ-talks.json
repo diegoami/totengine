@@ -76,16 +76,16 @@
     "total": 9000
   },
   "shares": {
-    "hates: war": 851,
-    "trade: a deal": 507,
-    "trade: an ally's gift": 105,
+    "hates: war": 911,
+    "trade: a deal": 503,
+    "trade: an ally's gift": 101,
     "join: war": 389,
-    "talk: war": 179,
-    "talk: peace or alliance": 918,
-    "talk: alliance": 253,
-    "talk: advances": 538,
-    "talk: a person is asked or told": 12,
-    "talk: stamps": 1,
+    "talk: war": 205,
+    "talk: peace or alliance": 956,
+    "talk: alliance": 323,
+    "talk: advances": 528,
+    "talk: a person is asked or told": 9,
+    "talk: stamps": 0,
     "talk: attitudes": 0,
     "age: war": 643,
     "age: peace or alliance": 1312,
@@ -106,7 +106,7 @@
     "hates": 437,
     "trade": 359,
     "join": 175,
-    "talk": 1356,
+    "talk": 1397,
     "gift": 173,
     "turn": 705
   },
@@ -118,6 +118,6 @@
     "several maps",
     "a launched spaceship"
   ],
-  "vectors_sha256": "09840d1a6e141352188ab1ca4bcca0bf4c6c331fcc686655d3f41cb68607e39d",
+  "vectors_sha256": "ca18a20f7dd1b72998cc3f00b295923f80bc917a9bfc0e7451831fa08939a62e",
   "scope": "Treaties and talks of computer civs (row 21 of docs/codex-goal.md): what the unpatched civ2.bak does with\nthem in a civ's turn 0x5292d6 and when two civs meet.\n\n* `hates`   0x525db4(a, b): whether `a` would rather have war with `b` than peace;\n* `trade`   0x5263ac(a, b): the advances two computer civs exchange, or one gives an ally;\n* `join`    0x52687e(a, target, b): `a` declares war on the target of a new alliance;\n* `talk`    0x526aca(a, b, x, y, map): two civs meet: contact, war, advances, peace, alliance and its end;\n* `age`     0x5294bb..0x529db8: the marks and treaties of a computer civ grow older, with the talks this calls;\n* `turn`    0x5292d6(civ): the whole step, government and gifts to allies included;\n* `gift`    0x5289a4(civ): units for an ally at war, on a map with cities and units. It never gives any: it passes\n            over every unit on the map (0x528c98) and then over every one off it (0x57042e answers -1 there). The\n            run asserts that nothing changes; no vectors are kept;\n\nRun unchanged: every rule on the way, the grant of an advance 0x49dedf with it. Replaced: notices, names and\nredraws, and the four routines that talk to a person, which are recorded as `border` (0x450421, 0x529fbd,\n0x52b2a4, 0x44b355). After each context the program's whole image is compared: a byte changed outside the\nfields named here is an error. The rules are docs/evidence/civ-pass-rules.txt.\n\n  CIVTOT_HOME=... python3 tools/civ_talks_check.py --report docs/evidence/civ-talks.json \\\n      --vectors docs/evidence/civ-talks-vectors.txt"
 }

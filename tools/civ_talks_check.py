@@ -47,6 +47,9 @@ SECTIONS = (("hates", 0x525DB4, 0x5263AC), ("trade", 0x5263AC, 0x52687E), ("join
 # Where the image may change, by civ record offset.
 OWN = [(0x00, 2), (0x12, 2), (0x18, 2), (0x1C, 2), (0x1E, 1), (0x27, 1), (0x28, 32), (0x48, 8), (0x60, 13), (0x7C, 100), (0xAE0, 16)]
 GRANTED, NO_NOTICES = (0x526685, 0x52669D, 0x526781, 0x526865), 0x6031B8
+# The advance that ends each wonder, None for never.
+EXPIRY = [base.ADVANCES.index(name) if (name := row.split(";")[0].split(",")[0].strip()) in base.ADVANCES else None
+          for row in RULES.read_text().split("@ENDWONDER\n")[1].split("@")[0].strip().splitlines()]
 ALIVE, OPTIONS, SCENARIO, VIEWER, REVEALED = 0x60765A, 0x607640, 0x5F5E50, 0x67A6E0, 0x607657
 STATES = (0, 0x1, 0x2001, 0x2201, 0x202401, 0x5, 0x405, 0x5, 0x3, 0xD, 0xD, 0x40D)
 SPRINKLE = (0x10, 0x20, 0x40, 0x80, 0x200, 0x400, 0x800, 0x1000, 0x4000, 0x10000, 0x40000, 0x80000, 0x200000, 0x800000)
@@ -135,6 +138,9 @@ def put(o, rng, c):
     o.border = []
     put_civs(o, c)
     wonders = base.owners(o, rng)
+    for wonder, owner in c.pop("built", ()):
+        wonders[wonder] = owner
+        o.write(0x607736 + 2 * wonder, owner, "<h")
     for address, value, fmt in ((ALIVE, c["alive"], "<B"), (OPTIONS, c["options"], "<H"), (SCENARIO, c["scenario"], "<H"),
                                 (VIEWER, c["viewer"], "<i"), (REVEALED, c["revealed"], "<B"), (0x607653, c["player"], "<B"),
                                 (NO_NOTICES, 1 if c["viewer"] == 0 else 0, "<h"), (0x607652, 0, "<B"), (0x5D0A0C, 0, "<I"),
@@ -258,6 +264,15 @@ def run_hates(o, rng):
     a, b = two(rng, c)
     if rng.random() < 0.8:
         c["treaties"][a][b] &= ~0x810
+    if rng.random() < 0.4:                              # a person allied with both, and a close call on land
+        k = rng.choice([k for k in range(1, 8) if k not in (a, b)])
+        c["humans"] = 1 << k
+        for x, y in ((a, k), (k, a), (b, k), (k, b)):
+            c["treaties"][x][y] = 0xD
+        c["rockets"] = [0] * 8
+        c["lands"][a] = [1] * 4
+        c["military"][a], c["strength"][a] = [9] * 4, [rng.randrange(4, 12) for _ in LANDS]
+        c["military"][b], c["strength"][b] = [rng.randrange(1, 5) for _ in LANDS], [rng.randrange(8) for _ in LANDS]
     line, out = run("hates", o, rng, c, lambda: called(o, HATES, a, b))
     return f"a={a} b={b} {line}", out
 
@@ -275,7 +290,8 @@ def run_trade(o, rng):
     if rng.random() < 0.4:                              # a person far ahead
         k = rng.choice([k for k in range(1, 8) if k not in (a, b)])
         c["humans"] |= 1 << k
-        c["top"], c["towns"][k], c["turn"] = k, 6, max(c["turn"], 190 + rng.randrange(20))
+        c["top"], c["towns"][k], c["turn"] = k, rng.choice((4, 5, 6)), rng.choice((200, 201, 201, 202, 250))
+        c["difficulty"] = rng.choice((0, 1, 2, 3, 4, 5))
         c["acquired"][k] = max(c["acquired"][a], c["acquired"][b]) + rng.randrange(3)
     line, out = run("trade", o, rng, c, lambda: called(o, TRADE, a, b))
     return f"a={a} b={b} {line}", out
@@ -325,6 +341,31 @@ def run_talk(o, rng):
     if rng.random() < 0.02:
         c["turn"] = 0
     calm(rng, c, a, b)
+    if rng.random() < 0.15:                             # a war that a wonder of the other forbids, or one gone cold
+        c["treaties"][a][b] |= 0x800
+        c["treaties"][b][a] &= ~0x810
+        c["built"] = [(wonder := rng.choice((6, 24)), b)]
+        if EXPIRY[wonder] is not None:
+            c["techs"] = [t & ~(1 << EXPIRY[wonder]) for t in c["techs"]]
+        if rng.random() < 0.7:                          # `b` for its part wants none
+            c["lands"][b], c["military"][b], c["strength"][a] = [1] * 4, [1] * 4, [9] * 4
+    elif rng.random() < 0.15:                           # against a person who leads, with allies already
+        rest = sorted(k for k in range(1, 8) if k not in (a, b))
+        k, others = rest[-1], rest[:-1]
+        c["humans"], c["turn"], c["difficulty"], c["towns"][k] = 1 << k, 4 * rng.randrange(51, 90), rng.randrange(1, 6), 6
+        swap = c["ranks"].index(7)
+        c["ranks"][swap], c["ranks"][k] = c["ranks"][k], 7
+        for x, y in ((a, b), (b, a)):
+            c["treaties"][x][y] = rng.choice((5, 5, 0xD))
+            c["treaties"][x][k] = 0x2001
+        for m in others:
+            c["treaties"][a][m] = 0xD if rng.random() < 0.4 else 5
+            c["treaties"][b][m] = 5
+        c["power"][k] = 1000
+        c["reputations"][c["player"]] = rng.randrange(4)
+    elif rng.random() < 0.08:
+        for x, y in ((a, b), (b, a)):
+            c["treaties"][x][y] = c["treaties"][x][y] & ~0xF | 0x2010
     if rng.random() < 0.6 and c["turn"]:
         c["turn"] = c["turn"] // 4 * 4 + (-a - b) % 4
     line, out = run("talk", o, rng, c, lambda: called(o, TALK, a, b, 0, 0, 0) and 0)

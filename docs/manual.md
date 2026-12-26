@@ -565,6 +565,11 @@ actions are missing; Lua scripts are not run; in multi-map scenarios
 only the first map is played. Starting a scenario replaces a running
 game, and its checkpoints re-verify the scenario file on load.
 
+Barbarians act in every game: they march, take cities and spoil land.
+Before one walks into a city of yours that has no unit in it, their
+leader may demand a ransom. Pay, and every barbarian around the city
+leaves; refuse, and the city falls.
+
 This is an experimental route. Faithful scenario import remains future
 work; the preflight always names the gaps before you commit.
 

@@ -51,29 +51,44 @@ Also refused by name: `@AND`, `DELAY`, and events that differ in number or kind 
 **Limits.** Only the kind and number of the saved events are compared, not their texts. The stricter entry for measured saves (`scenario::phase::saved_human_entry`, the staged recipes) still refuses every scenario, because it was measured on ordinary games. Ordinary saves keep the older rule for events: a one-time event that has happened can happen again (`Fantasy/Ya_Auto.SAV` has three). After the first order the engine's own sight takes over, as for every save.
 The lab's save itself could not be tried; what it alone can show is that its first playable turn opens as the installed `429dec.sav` does.
 
-## #876: the ransom (not built yet)
+## #876: the barbarians' ransom
 
-**What the original does** (*static*, the barbarians' unit AI `0x509a51`, block `0x50abe4..0x50b074`; its numbers agree with the *lab report*):
+**What the original does** (*native probe*, `tools/barbarian_unit_check.py`: 2,000 runs of the whole barbarian unit AI `0x509a51` on synthetic maps, 254 ransoms asked among them; its numbers agree with the *lab report*):
 
-- A barbarian unit looks at its eight neighbours in turn. Where one is a city of another civ **without a unit in it**, the unit is about to take it: that is when the demand comes. The unit stands on land, is of a fighting role (below 5) and its type may take cities.
-- **Amount**: half the owner's treasury, at least 50 and at least 25 for each citizen of the city. For the strongest civ (rank 7) with more than four cities after the year number 200 it is the whole treasury rounded down to hundreds; if that is below 1,000, one gold more than the civ has.
-  So 9,919 gold gives 9,900 and 9,688 gives 9,600, as the lab saw.
-- **Asked** (`RANSOMCITY`) is only a person who has that much, and not in a network game. A computer civ is never asked and never pays.
-- **"Do your worst!"**: the unit walks in. **Pay**: the gold goes, and every barbarian stack on the first 20 tiles around the city is removed. Barbarians from farther away can still come, in the same round too: that is how Lindum could be paid for and lost.
-- The name in the box (`Jutes`, `Bulgars`) is line `(5x + 3y) mod count` of `@BARBARIANS` in `City.txt`, by the city's place.
+- A barbarian unit weighs its eight neighbours in turn. The first that is a city of another civ **without a unit in it** ends the search: the unit is about to take it, and that is when the demand comes. The unit is a fighter (role below 5) on land whose type may take cities.
+- **Amount**: half the owner's treasury, at least 50 and at least 25 a citizen. The citizens are those of the city *nearest to the unit*, which need not be the one threatened. For the strongest civ (rank 7) with more than four cities after the year number 200 it is the whole treasury rounded down to hundreds;
+  if that is below 1,000, one gold more than the civ has. So 9,919 gives 9,900 and 9,688 gives 9,600, as the lab saw.
+- **Asked** (`RANSOMCITY`) is only a person who has that much. A computer civ is never asked and never pays; its city is taken.
+- **"Do your worst!"**: the unit walks in. **Pay**: the gold goes, and every barbarian stack on the 20 tiles around the city is removed. Others can still come in the same round.
+- The tribe in the box is line `(5x + 3y) mod count` of `@BARBARIANS` in `City.txt`, by the city's place (*static*): Jutes for Eburacum, Bulgars for Lindum, as in the *lab report*.
 
-**Why it is a slice of its own.** In the engine the barbarians never act: a round runs the civs 1 to 7, `WorldState::occupation_entry` refuses civ 0 as a captor, and nothing of `0x509a51` is ported. Without barbarians that move and take cities there is no moment at which to ask.
-Needed are their mover, the capture by civ 0, their turn at the head of the round, then the question. It changes every game with barbarians, so a session will have to ask for it by a command of its own (as `AskLongMoves` does), and older journals replay as before.
+**What the engine lacked.** Its barbarians never acted at all, and `occupation_entry` refused civ 0 as a captor. So the row brings the barbarians' turn: their unit AI (`barbarian_unit.rs`), its loop at the head of the round (`barbarian_turn.rs`, *static*), and captures by civ 0.
+
+**In Fall of Rome** (*engine run*, fresh `ROMFALL.scn` as West Rome, first End Turn): a ransom for Eburacum, then for Lindum, the two cities of the lab report, in its order. The amounts differ with the treasury: 8,500 of 8,520.
+
+**A game has to ask for it.** `Command::WakeBarbarians` (journal word `wake-barbarians`) starts their turns from the next round on. Games and journals without it play as before, byte for byte. Both clients send it with the first End Turn of a person's game in which barbarian units exist.
+**This changes how such games play**, generated ones too: barbarians now march, spoil land and take cities.
+
+**For headless callers and the lab stream:**
+
+1. `session.may_wake_barbarians()`, then submit `Command::WakeBarbarians` once, in the person's turn. `barbarians_move()` says whether it was done. (Staged-round recipes refuse it.)
+2. During the round `phase()` turns to `Phase::Human` with `decision: Some(Decision::Ransom { id, city, gold })`. `advance` does nothing meanwhile, and every other command but Retire is refused.
+3. Submit `Command::AnswerRansom { decision: id, pay }` (journal `ransom <id> pay|refuse`); the phase is `Opponents` again.
+
+`crates/totctl/src/mcp_agent.rs` is the lab stream's file. Its `match` over the decisions is exhaustive, so it got one arm that shows a ransom; it cannot be reached, because the adapter has no command to wake the barbarians. To offer it to agents the adapter needs the two commands.
+
+**Engine policy** (small, reversible): the draws come from the world's gameplay generator; a refused step ends the unit's turn; a city the barbarians take builds what a computer captor's city does here.
+**Not modelled:** barbarian aircraft and submarines rest; the notice of a landing (`BARBARIANSLAND`) is not shown; the engine tells a person nothing new when a city falls; how the original's own barbarian cities choose their production.
 
 | Integration level | #875 | #874 | #876 |
 | --- | --- | --- | --- |
 | A specification identified | the editor's dialog (*lab report*) | none | `RANSOMCITY` in `Game.txt` |
-| B original behaviour established | yes, native probe | yes, native probe | static |
-| C independent Rust | yes | yes | no |
-| D checked against original execution | 1,500 contexts, 46 files | 2,000 contexts, 46 files | no |
-| E called by the engine | the calendar, the preflight; the ending is #856's | every new scenario session of the clients and headless callers | no |
-| F exercised in an ordinary turn or game | the client's scenario start | installed saves, an end of turn, a checkpoint | no |
-| G exposed in the client | "Dec 429 to Mar 476" | "Resumes the saved turn ...", or the reason why not | no |
+| B original behaviour established | yes, native probe | yes, native probe | yes, native probe; the loop static |
+| C independent Rust | yes | yes | yes |
+| D checked against original execution | 1,500 contexts, 46 files | 2,000 contexts, 46 files | 2,000 contexts |
+| E called by the engine | the calendar, the preflight; the ending is #856's | every new scenario session of the clients and headless callers | where a session asks: both clients do |
+| F exercised in an ordinary turn or game | the client's scenario start | installed saves, an end of turn, a checkpoint | Fall of Rome's first round, generated games of 260 rounds |
+| G exposed in the client | "Dec 429 to Mar 476" | "Resumes the saved turn ...", or the reason why not | the box, in the installation's words |
 
 ## Expectations that changed
 
@@ -83,15 +98,19 @@ None. No golden changed, no assertion was weakened. `CalendarSettings::turn_limi
 
 No format and no version changes. Checkpoints of ordinary saves, generated games and scenario files load as before. One that an older build began from a **save of a scenario** says `mode fresh-turn` and restores so: tried with a checkpoint that `1546aa3` made from `T4PAIR_A.SAV` (turn 2, byte for byte the same again).
 A new game from such a save resumes. `HumanSession::scenario`, the entry without an initializer, keeps the older rule, because its checkpoints do not say which start they had.
+A journal without `wake-barbarians` replays without barbarian turns; the new words are read only by this build and later ones.
 `maximum_turns` is not in the world's checksum, so that no checksum moves; a scenario session is bound to its file's bytes anyway.
 
 ## Not tested
 
+Barbarian ships landing in a real scenario;
 A running original game; the lab's private save; ToTPP itself; multiplayer files; what follows an end by the limit (#856).
 
 ## To try by hand
 
 Both clients, **Open scenario**: `FallRome/ROMFALL.scn` shows "Dec 429 to Mar 476". Then `Scenario/FallRome/429dec.sav` as West Romans: the preflight says it resumes the saved turn; the map shows only what the save knows, and six units have no movement left.
+
+The ransom: `FallRome/ROMFALL.scn` as West Romans, End Turn at once. The Jutes ask for Eburacum; refuse, and the Bulgars ask for Lindum; pay. Save while the box is open, load again: the box is back.
 
 ## `docs/evidence/README.md`
 
@@ -120,6 +139,17 @@ In "Saved round position", replace the item "scenario files, because their start
 > CIVTOT_HOME=/path/to/CIVTOT python3 tools/scenario_resume_check.py --report docs/evidence/scenario-resume.json --vectors docs/evidence/scenario-resume-vectors.txt
 > ```
 
+After "Round-end barbarian arrivals", or at the end, add:
+
+> ### The barbarians' unit AI and the ransom (#876)
+>
+> [`barbarian-unit.json`](barbarian-unit.json) and [`barbarian-unit-vectors.txt`](barbarian-unit-vectors.txt) retain 2,000 runs of the whole `0x509a51`: removal at the map's edge and far from cities, garrisons, leaders, the weighing of the eight neighbours, pillage, ships that land, attack or sail, and 254 ransoms with both answers.
+> Aircraft (`0x50b725`) and submarines (`0x50c6d0`) are not run. The unit loop `0x51b414` is static. Replayed by `native_barbarian_unit_vectors`.
+>
+> ```sh
+> CIVTOT_HOME=/path/to/CIVTOT python3 tools/barbarian_unit_check.py --report docs/evidence/barbarian-unit.json --vectors docs/evidence/barbarian-unit-vectors.txt
+> ```
+
 ## `docs/evidence/mutations/README.md`
 
 | `scenario-deadline.json` | `crates/engine/src/calendar.rs` | `calendar` | 10 |
@@ -127,15 +157,18 @@ In "Saved round position", replace the item "scenario files, because their start
 | `scenario-save-events.json` | `crates/engine/src/events.rs` | `scenario_save` | 2 |
 | `scenario-save-records.json` | `crates/tot-kit/src/saved_events.rs` | `scenario_save` | 7 |
 | `scenario-save-start.json` | `crates/engine/src/human.rs` | `scenario_save` | 2 |
+| `barbarian-unit.json` | `crates/engine/src/barbarian_unit.rs` | `native_barbarian_unit` | 45 |
+| `barbarian-turn.json` | `crates/engine/src/barbarian_turn.rs` | `barbarians` | 8 |
 
 ## `CHANGELOG.md` (Unreleased)
 
 - **Scenarios**: both clients show the date a scenario ends on ("Dec 429 to Mar 476"); the limit is read from the scenario's own parameters (#875).
 - **A save of a scenario you were playing resumes** (#874): your map, your units' movement and the events that have happened come from the save. A save that cannot resume says why. Older checkpoints load as before.
+- **The barbarians act** (#876): they march, attack, spoil land, take cities, and ask a person for a ransom before they walk into an undefended city, in the original's words. Games saved before this play on without them until the next End Turn.
 
 ## `Makefile` (`py_compile` list)
 
-`tools/scenario_deadline_check.py tools/scenario_resume_check.py`
+`tools/scenario_deadline_check.py tools/scenario_resume_check.py tools/barbarian_unit_check.py`
 
 ## `docs/scenario-engine-baseline.json`
 
@@ -144,4 +177,4 @@ Not refreshed; `test_scenario_inventory.py` fails for that alone.
 
 ## `docs/codex-goal.md`, `docs/tracks/STATUS.md`
 
-Row 25: #875 and #874 done with this merge, #876 open. Log line: "Row 25, first part: the end of a scenario is read from its Maximum Turns and shown before it starts; a save of a scenario being played resumes with its own view, movement and events. The ransom needs barbarians that move and take cities first."
+Row 25: done with this merge. Log line: "Row 25, first part: the end of a scenario is read from its Maximum Turns and shown before it starts; a save of a scenario being played resumes with its own view, movement and events. The barbarians have their turn as in the original and ask a person for a ransom."

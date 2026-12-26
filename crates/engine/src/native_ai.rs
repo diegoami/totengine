@@ -30,9 +30,11 @@
 //! * the senate and the water bodies are not ported, and not reached by the kinds covered;
 //! * a frame local that was never written ends the visit and spends the unit. The campaigns require none.
 
+pub(crate) mod automated;
 pub(crate) mod civ_pass;
 mod frame;
 mod notes;
+pub mod parley;
 mod production;
 mod refresh;
 mod relations;
@@ -232,6 +234,19 @@ pub struct NativeAi {
     /// The route search's cost map (`0x66d4b0`), which stays from one unit's step to the next's: a search
     /// for the same destination is answered from it.
     pub(crate) paths: PathCache,
+    /// `0x5f68be`: each civ's die for a Senate, thrown at its turn's start; `0x5f68c7`: how often a person has
+    /// tried its patience. Only talks with a person read them.
+    pub(crate) senate: [u8; 8],
+    pub(crate) patience: [i8; 8],
+    /// Lent to a person's automated units in a game whose opponents have no such state
+    /// ([`automated`]): nobody there holds a talk with a person.
+    pub(crate) lent: bool,
+    /// Talks with a person that are due, in the order they came up.
+    pub(crate) waiting: Vec<parley::Meeting>,
+    /// Attacks on a person's units since they were last taken: news, not state.
+    pub(crate) blows: Vec<parley::Blow>,
+    /// Missions of Diplomats at a person's cities, by civ and city: news too.
+    pub(crate) deeds: Vec<(u8, usize, crate::diplomat::Detail)>,
     /// The coarse region maps, built once from the land and the sea as at a game's start (`0x523e40`).
     pub(crate) regions: RegionCache,
     pub tally: Tally,
@@ -257,6 +272,12 @@ impl NativeAi {
             production: production::State::default(),
             passes: Default::default(),
             paths: PathCache::default(),
+            senate: [0; 8],
+            patience: [0; 8],
+            lent: false,
+            waiting: Vec::new(),
+            blows: Vec::new(),
+            deeds: Vec::new(),
             regions: RegionCache::lazy(),
             tally: Tally::default(),
         }
@@ -333,6 +354,10 @@ impl NativeAi {
         self.production.append_digest(&mut out);
         for pass in &self.passes {
             pass.append_digest(&mut out);
+        }
+        if world.human_mask != 0 {
+            out.extend(self.senate);
+            out.extend(self.patience.map(|v| v as u8));
         }
         // The region maps follow from the terrain; the cost map from the searches made.
         if let Some((x, y)) = self.paths.target() {
@@ -416,6 +441,7 @@ impl WorldState {
             for plans in &mut ai.plans {
                 (plans.pair[c], plans.stamps[c]) = (0, -1);
             }
+            ai.patience[c] = 0;
         }
         ai.tribes[c] = (mark, turn);
         ai.civs |= 1 << civ;

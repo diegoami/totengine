@@ -242,9 +242,14 @@ impl WorldState {
         scratch: WorkScratch,
     ) {
         let owner = (self.cities[city].owner & 15) as u8;
-        if !self.runs_native_production(owner) {
-            return;
+        if self.runs_native_production(owner) {
+            self.note_city_work(rules, city, owner, scratch);
+        } else if self.automation_works(owner) {
+            self.with_unit_ai(owner, |w| w.note_city_work(rules, city, owner, scratch));
         }
+    }
+
+    fn note_city_work(&mut self, rules: &Rules, city: usize, owner: u8, scratch: WorkScratch) {
         let request = self.asking_live_units(|world| {
             world.production_work_request(Scope::default(), city, scratch, || {
                 world.production_land_work_site(rules, city)

@@ -3207,6 +3207,341 @@ fn a_game_that_asks_the_live_units_says_so() {
     replays_from_its_log(&save, &s);
 }
 
+fn automated_scene(marked: bool, rails: bool) -> (HumanSession, Vec<u8>) {
+    let save = crate::tests_support::automated_save(marked, rails);
+    let policy = crate::campaign::AiPolicy::BuiltIn1;
+    let mut s = HumanSession::scenario("test.sav", &save, rules(), None, 1, policy, 9).unwrap();
+    choose(&mut s);
+    (s, save)
+}
+
+/// Automate Settler (#560): the unit works at once and at each start of the person's turns, and the
+/// checkpoint and the order log give the same game. The unit AI's state stays out of a game whose opponents
+/// have none.
+#[test]
+fn an_automated_settler_works_until_it_is_taken_back() {
+    let (mut s, save) = automated_scene(false, false);
+    let [unit, idle] = [0, 1].map(|slot| Entity {
+        slot,
+        id: slot as u32 + 1,
+    });
+    let place = |s: &HumanSession| {
+        let u = &s.game.world.units[0];
+        (u.x, u.y, u.orders, u.moves_left)
+    };
+    let refused = |s: &mut HumanSession, unit| {
+        let r = Request {
+            civ: 1,
+            revision: s.revision,
+            id: s.next_request_id().unwrap(),
+            command: Command::Automate { unit },
+        };
+        s.submit(r).unwrap_err()
+    };
+    assert_eq!(
+        refused(&mut s, Entity { slot: 2, id: 3 }),
+        "stale or foreign unit"
+    );
+    let (plain, before) = (s.game.world.checksum(), place(&s));
+    assert!(!s.automation_works() && s.view().automated.is_empty());
+    let mut turns = Vec::new();
+    send(&mut s, Command::Automate { unit });
+    assert!(s.automation_works());
+    assert_ne!(s.game.world.checksum(), plain);
+    for _ in 0..3 {
+        // It has spent the turn's movement, on the way or at a road.
+        turns.push(place(&s));
+        assert_eq!((place(&s).3, s.view().automated), (0, vec![0]));
+        assert!(s.game.world.native_ai.is_none());
+        send(&mut s, Command::Skip { unit: idle });
+        send(&mut s, Command::EndTurn);
+        ready(&mut s, 256);
+    }
+    assert_ne!(before, turns[0]);
+    assert!(
+        turns.iter().any(|t| t.2 == crate::terrain_work::ROAD),
+        "{turns:?}"
+    );
+    let road = s
+        .game
+        .world
+        .map
+        .stored_index(turns[1].0, turns[1].1)
+        .unwrap();
+    assert!(s.game.world.map.road[road], "the job is done");
+    // The fourth turn of Anarchy asks for a government, and that for the rates.
+    if let Some(Decision::Government { id, eligible }) = s.decision.clone() {
+        let government = eligible[0];
+        send(
+            &mut s,
+            Command::Government {
+                decision: id,
+                government,
+            },
+        );
+    }
+    if let Some(Decision::Rates { id, opening, .. }) = s.decision.clone() {
+        let [tax, _, science] = opening;
+        send(
+            &mut s,
+            Command::ReviewRates {
+                decision: id,
+                science,
+                tax,
+            },
+        );
+    }
+    send(&mut s, Command::Fortify { unit });
+    assert!(s.view().automated.is_empty());
+    let text = s.checkpoint("land");
+    let loaded = HumanSession::restore_with(rules(), "land", &text, Some((&save, None))).unwrap();
+    assert_eq!((loaded.view(), loaded.checkpoint("land")), (s.view(), text));
+    replays_from_its_log(&save, &s);
+}
+
+/// A long game under the installed Original rules in which the person automates every Settlers unit: no unit AI
+/// run reads a local it lacks, every turn ends, and the checkpoint replays. Prints what came of it.
+#[test]
+#[ignore = "a measurement of some minutes; needs CIVTOT_HOME"]
+fn a_long_game_of_automated_settlers() {
+    let home = std::path::PathBuf::from(std::env::var_os("CIVTOT_HOME").unwrap());
+    let text = std::fs::read(home.join("Original/Rules.txt")).unwrap();
+    let rules = tot_kit::parse_rules(&tot_kit::latin1(&text));
+    let var = |name: &str, or: u32| std::env::var(name).map_or(or, |v| v.parse().unwrap());
+    let (seed, turns) = (var("AUTOMATED_SEED", 1), var("AUTOMATED_TURNS", 120));
+    let policy = std::env::var("AUTOMATED_POLICY").unwrap_or("builtin-1".into());
+    let policy = crate::campaign::AiPolicy::parse(&policy).unwrap();
+    let mut start = config();
+    (start.gameplay_seed, start.world.seed) = (seed, seed);
+    let mut s = HumanSession::generated_with_policy(start, rules.clone(), 1, policy).unwrap();
+    choose(&mut s);
+    send(&mut s, Command::AskLongMoves);
+    let (mut given, mut boxes, mut back) = (0, 0, 0);
+    let began = std::time::Instant::now();
+    for _ in 0..turns {
+        for _ in 0..1000 {
+            match s.decision.clone() {
+                Some(Decision::Research { .. }) => choose(&mut s),
+                Some(Decision::Government { id, eligible }) => {
+                    let government = eligible[0];
+                    send(
+                        &mut s,
+                        Command::Government {
+                            decision: id,
+                            government,
+                        },
+                    );
+                }
+                Some(Decision::Rates { id, opening, .. }) => {
+                    let [tax, _, science] = opening;
+                    send(
+                        &mut s,
+                        Command::ReviewRates {
+                            decision: id,
+                            science,
+                            tax,
+                        },
+                    );
+                }
+                Some(other) => panic!("{other:?}"),
+                None => {
+                    let Some(unit) = s.long_move_question() else {
+                        break;
+                    };
+                    boxes += 1;
+                    // Yes twice in three.
+                    let go_on = boxes % 3 != 0;
+                    send(&mut s, Command::LongMove { unit, go_on });
+                }
+            }
+        }
+        if s.phase() != Phase::Human {
+            break;
+        }
+        // Cities build two defenders each, then Settlers.
+        let own = |s: &HumanSession, kind: u8| {
+            let units = s.game.world.units.iter();
+            units
+                .filter(|u| u.id != 0 && u.owner == 1 && u.type_id == kind)
+                .count()
+        };
+        let item = if own(&s, 2) < 2 * s.view().cities.len() {
+            2
+        } else {
+            0
+        };
+        for (city, choices) in s.view().production_choices {
+            let building = s.game.world.cities[city.slot].building;
+            if building != item && choices.contains(&item) {
+                let r = Request {
+                    civ: 1,
+                    revision: s.revision,
+                    id: s.next_request_id().unwrap(),
+                    command: Command::Production { city, item },
+                };
+                let _ = s.submit(r);
+            }
+        }
+        // The first Settlers found four cities; the others are automated.
+        let founder = s.view().units.iter().copied().find(|e| {
+            let u = &s.game.world.units[e.slot];
+            rules.unit_role(usize::from(u.type_id)) == Some(5) && u.moves_left > 0 && !u.automated
+        });
+        let settling = s.view().cities.len() < 4 && given >= s.view().cities.len() / 2;
+        if let Some(unit) = founder.filter(|_| settling || s.view().cities.is_empty()) {
+            if s.game.world.found_city_problem(&rules, unit.slot).is_none() {
+                send(&mut s, Command::BeginFound { unit });
+                if let Some(Decision::Founding { id, .. }) = s.decision.clone() {
+                    let name = CityName::new(&format!("Town {}", s.game.world.turn)).unwrap();
+                    send(&mut s, Command::NameCity { decision: id, name });
+                }
+            }
+        }
+        let v = s.view();
+        let own = v.units.iter().find(|e| {
+            let u = &s.game.world.units[e.slot];
+            rules.unit_role(usize::from(u.type_id)) == Some(5) && !u.automated && u.moves_left > 0
+        });
+        if let Some(&unit) = own {
+            back += usize::from(s.game.world.units[unit.slot].work != 0);
+            send(&mut s, Command::Automate { unit });
+            given += 1;
+            if s.long_move_question().is_some() {
+                continue;
+            }
+        }
+        send(&mut s, Command::EndTurn);
+        ready(&mut s, 256);
+    }
+    let w = &s.game.world;
+    let ai = w.native_ai.as_deref().or(w.automation.state()).unwrap();
+    let cities = w.cities.iter().filter(|c| c.city_id != 0);
+    let own = cities.filter(|c| c.owner == 1).count();
+    let marked = s.view().automated.len();
+    let laid = |bits: u8| {
+        w.map
+            .improvements
+            .iter()
+            .filter(|&&b| b & bits != 0)
+            .count()
+    };
+    println!(
+        "{} seed {seed}: turn {}, {own} cities, {marked} automated, {given} given ({back} again), {boxes} boxes, \
+         road {} irrigation or mine {}, {:?}",
+        policy.id(), w.turn, laid(0x10), laid(0x0c), began.elapsed()
+    );
+    println!("{:?}", ai.tally);
+    if policy == crate::campaign::AiPolicy::BuiltIn1 {
+        assert_eq!((ai.tally.missing, ai.tally.off_the_map), (0, 0));
+    }
+    let text = s.checkpoint("long");
+    let loaded = HumanSession::restore(rules, "long", &text).unwrap();
+    assert_eq!(loaded.checkpoint("long"), text);
+}
+
+/// On railroads an automated unit asks "Continue moving unit?" too, over a checkpoint; "No" gives it back to
+/// the person with its movement. Nobody asked: it stops by itself where it has come back to a tile.
+#[test]
+fn an_automated_unit_asks_on_a_long_way() {
+    crate::goto::tests::in_time("an automated unit", || {
+        let unit = Entity { slot: 0, id: 1 };
+        let (mut s, _) = automated_scene(false, true);
+        send(&mut s, Command::Automate { unit });
+        let left = |s: &HumanSession| s.game.world.units[0].moves_left;
+        assert_eq!((s.long_move_question(), left(&s)), (None, 3));
+        assert!(s.view().automated.is_empty());
+
+        let (mut s, save) = automated_scene(false, true);
+        send(&mut s, Command::AskLongMoves);
+        send(&mut s, Command::Automate { unit });
+        for go_on in [true, true, false] {
+            assert_eq!(s.long_move_question(), Some(unit));
+            assert_eq!(s.view().automated, [0]);
+            let text = s.checkpoint("rails");
+            s = HumanSession::restore_with(rules(), "rails", &text, Some((&save, None))).unwrap();
+            assert_eq!(s.checkpoint("rails"), text);
+            send(&mut s, Command::LongMove { unit, go_on });
+        }
+        assert_eq!((s.long_move_question(), left(&s)), (None, 3));
+        assert!(s.view().automated.is_empty());
+        let idle = Entity { slot: 1, id: 2 };
+        send(&mut s, Command::Skip { unit: idle });
+        replays_from_its_log(&save, &s);
+    });
+}
+
+/// The strategy pass marks the person's Settlers as workers once a turn (`0x506850`): one made later in the
+/// turn is without the mark until the next.
+#[test]
+fn an_automated_unit_made_this_turn_has_no_workers_mark_yet() {
+    let (mut s, _) = automated_scene(false, false);
+    send(
+        &mut s,
+        Command::Automate {
+            unit: Entity { slot: 0, id: 1 },
+        },
+    );
+    let marked = |s: &HumanSession, slot: usize| {
+        let ai = s.game.world.automation.state().unwrap();
+        let memory = ai.units.get(slot).copied();
+        memory.is_some_and(|m| m.flags & crate::strategy_tables::MARK_FOUNDER != 0)
+    };
+    assert!(marked(&s, 0) && marked(&s, 1), "automated or not");
+    let mut late = s.game.world.units[1].clone();
+    late.id = 77;
+    s.game.world.units.push(late);
+    let unit = Entity { slot: 3, id: 77 };
+    send(&mut s, Command::Automate { unit });
+    assert!(!marked(&s, 3));
+}
+
+/// A save with an automated unit plays as it did before there was a command: the unit stands. The first
+/// [`Command::Automate`] sets it to work.
+#[test]
+fn a_loaded_automated_unit_begins_with_the_command() {
+    let unit = Entity { slot: 0, id: 1 };
+    let idle = Entity { slot: 1, id: 2 };
+    let end = |s: &mut HumanSession| {
+        send(s, Command::Skip { unit: idle });
+        send(s, Command::EndTurn);
+        ready(s, 256);
+    };
+    let [mut marked, mut plain] = [true, false].map(|marked| automated_scene(marked, false).0);
+    assert_eq!(marked.view().automated, [0]);
+    end(&mut marked);
+    end(&mut plain);
+    assert!(!marked.automation_works());
+    assert_eq!(marked.game.world.checksum(), plain.game.world.checksum());
+    send(&mut marked, Command::Automate { unit });
+    assert!(marked.automation_works() && marked.game.world.units[0].moves_left == 0);
+}
+
+/// The mark is gone with any order the person gives the unit, and the unit then waits for the person.
+#[test]
+fn an_order_takes_an_automated_unit_back() {
+    let mut s = HumanSession::generated(config(), rules(), 1).unwrap();
+    choose(&mut s);
+    let v = s.view();
+    let is_settler = |e: &&Entity| {
+        let t = s.game.world.units[e.slot].type_id;
+        s.game.rules.unit_role(usize::from(t)) == Some(5)
+    };
+    let unit = *v.units.iter().find(is_settler).unwrap();
+    for command in [
+        Command::ClearOrders { unit },
+        Command::Fortify { unit },
+        Command::Sentry { unit },
+    ] {
+        s.game.world.units[unit.slot].automated = true;
+        assert_eq!(s.build_view().automated, [unit.slot]);
+        send(&mut s, command);
+        assert!(s.view().automated.is_empty(), "{command:?}");
+    }
+    s.game.world.units[unit.slot].automated = true;
+    send(&mut s, Command::Skip { unit });
+    assert_eq!(s.view().automated, [unit.slot], "a pass is no order");
+}
+
 /// The order log alone gives the same world, questions and answers included.
 fn replays_from_its_log(save: &[u8], s: &HumanSession) {
     let (mut start, resumed) = resumed_game(save).unwrap();

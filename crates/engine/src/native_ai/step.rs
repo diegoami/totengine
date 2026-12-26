@@ -87,7 +87,7 @@ impl WorldState {
             civ: (self.units[unit].orders & ONE_STEP == 0).then_some(civ),
             last_direction: (last < 8).then_some(last),
             spent: spent != 0,
-            flag_8000: false,
+            flag_8000: self.units[unit].automated && self.is_human(civ),
         };
         // The search's cost map and the region maps are globals of the original and outlive the call.
         let seed = self.rng_seed as u32;
@@ -110,6 +110,14 @@ impl WorldState {
             if found.spend_movement {
                 self.units[unit].moves_left = 0;
             }
+            if found.clear_flag {
+                // `0x48ef6b`: a person's automated unit without a way is the person's again.
+                self.units[unit].automated = false;
+            }
+            return false;
+        }
+        if self.is_human(civ) {
+            self.take_automated_step(rules, events, civ, unit, found.direction as u8);
             return false;
         }
         self.take_step(rules, events, civ, unit, found.direction as u8)
@@ -222,8 +230,18 @@ impl WorldState {
         // The city the battle routine found on the tile (`0x65b470`) counts even when the battle ends it.
         let city = self.city_at(to.0, to.1).is_some();
         let count = self.unit_count();
+        let persons_city =
+            rival_city.is_some_and(|c| self.is_human(self.cities[c].owner as u8 & 15));
         let result = self.apply_order(rules, events.as_deref_mut(), civ, order);
         let fought = matches!(result, OrderResult::Attacked { .. });
+        if let Some(rival) = rival.filter(|&o| self.is_human(o)) {
+            self.tell_of_blow(civ, type_id, rival, to, &result);
+        }
+        if let (OrderResult::MissionDone { detail, .. }, Some(city)) = (&result, rival_city) {
+            if persons_city {
+                self.tell_of_deed(civ, city, *detail);
+            }
+        }
         if fought && self.units[unit].id == id {
             // Before the battle (`0x54e3a5`), so whatever comes of it.
             self.memory_mut(unit).flags &= !FORTIFY;
@@ -296,7 +314,7 @@ impl WorldState {
     /// A won attack leaves as a step does (`0x54e40a` to `0x55006a`): the unit looks about where it stands
     /// (`0x5500e2`), keeps its orders and has the direction written.
     /// A step has done that already, but for the far sight.
-    fn look_about(&mut self, rules: &Rules, unit: usize, civ: u8, fought: bool) {
+    pub(super) fn look_about(&mut self, rules: &Rules, unit: usize, civ: u8, fought: bool) {
         self.see_far(rules, unit);
         if fought {
             self.wake_orders_after_move(rules, unit);

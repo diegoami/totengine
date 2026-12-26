@@ -12,8 +12,6 @@ use engine::human::{Sight, WatchStep};
 
 use super::*;
 
-/// The bot asked for first; where the engine refuses it, the one the preflight chose plays.
-const PREFERRED: AiPolicy = AiPolicy::OriginalUnits1;
 /// The result waits this long for a "Stop here".
 const RESULT: Duration = Duration::from_secs(20);
 /// Real time one tick may work before the screen gets a turn.
@@ -132,20 +130,63 @@ impl Watching {
     fn now(&self) -> Duration {
         self.begun.elapsed() + self.skew
     }
+}
 
-    fn bot(&self) -> &'static str {
-        match self.bot {
-            AiPolicy::OriginalUnits1 => "the original's AI",
-            AiPolicy::BuiltIn1 => "ToTEngine's own AI",
-            AiPolicy::AiV1 => "ToTEngine's first AI",
-        }
+fn bot_name(bot: AiPolicy) -> &'static str {
+    match bot {
+        AiPolicy::OriginalUnits1 => "the original's AI",
+        AiPolicy::BuiltIn1 => "ToTEngine's own AI",
+        AiPolicy::AiV1 => "ToTEngine's first AI",
     }
+}
+
+/// The start box's button for the bot of a watched game.
+pub(super) fn bot_label(bots: &[AiPolicy], chosen: AiPolicy) -> String {
+    let name = bot_name(chosen);
+    if bots.len() > 1 {
+        format!("Bot: {name} (switch)")
+    } else {
+        format!("Bot: {name}")
+    }
+}
+
+/// The bots that can play every civ of a scenario, the proposal first: the original's where the
+/// engine lets it play this file, then the one the preflight found.
+pub(super) fn bots_for(
+    resources: &Resources,
+    files: &crate::resources::ScenarioFiles,
+    viewer: u8,
+    fallback: AiPolicy,
+) -> Vec<AiPolicy> {
+    let original = AiPolicy::OriginalUnits1;
+    let plays = watched_session(resources, files, viewer, original, 1).is_ok();
+    plays
+        .then_some(original)
+        .into_iter()
+        .chain([fallback])
+        .collect()
+}
+
+fn watched_session(
+    resources: &Resources,
+    files: &crate::resources::ScenarioFiles,
+    viewer: u8,
+    bot: AiPolicy,
+    seed: u64,
+) -> Result<HumanSession, String> {
+    let input = engine::human::ScenarioInput {
+        path: &files.path,
+        snapshot: &files.bytes,
+        rules: resources.rules.clone(),
+        events: files.events.clone().map(engine::events::EventEngine::new),
+    };
+    HumanSession::watch_scenario(input, viewer, bot, seed)
 }
 
 impl Client {
     /// The running game is a watched one.
     pub(super) fn watching(&self) -> bool {
-        self.watch.is_some() && self.loaded.as_ref().is_some_and(|l| l.session.watched())
+        self.watch.is_some() && self.loaded.as_ref().is_some_and(|l| l.session.is_watched())
     }
 
     /// Starts the scenario of the preflight with a computer player in every seat.
@@ -165,19 +206,8 @@ impl Client {
             Ok(seed) => seed,
             Err(_) => random_seed()?.parse().map_err(|_| "seed")?,
         };
-        let start = |bot| {
-            let input = engine::human::ScenarioInput {
-                path: &files.path,
-                snapshot: &files.bytes,
-                rules: resources.rules.clone(),
-                events: files.events.clone().map(engine::events::EventEngine::new),
-            };
-            HumanSession::watch_scenario(input, viewer, bot, seed)
-        };
-        let (session, bot) = match start(PREFERRED) {
-            Ok(session) => (session, PREFERRED),
-            Err(_) => (start(choice.policy)?, choice.policy),
-        };
+        let bot = choice.bot;
+        let session = watched_session(&resources, &files, viewer, bot, seed)?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         // The next game is another one unless the player types this seed again.
         self.seed = random_seed().unwrap_or_default();
@@ -185,7 +215,7 @@ impl Client {
         self.status = format!(
             "Watching {} · {} plays every civilization · seed {seed}",
             choice.path,
-            self.watch.as_ref().map_or("", |w| w.bot())
+            self.watch.as_ref().map_or("", |w| bot_name(w.bot))
         );
         Ok(())
     }
@@ -598,7 +628,7 @@ impl Client {
             let x = mx + mw - 12. - width(&line, HEAD);
             draws.push(text(x, my + 7., &line, HEAD, style::GOLD));
         }
-        let about = format!("{} · seed {}", w.bot(), w.seed);
+        let about = format!("{} · seed {}", bot_name(w.bot), w.seed);
         let wide = 24. + about.len() as f64 * 6.2;
         draws.push(rect(mx, my + HEAD_H + 1., wide, 22., style::STATUS_BG));
         draws.push(text(

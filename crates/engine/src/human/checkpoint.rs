@@ -274,6 +274,7 @@ impl Command {
             Self::Disband { unit } => format!("disband {} {}", unit.slot, unit.id),
             Self::SetHomeCity { unit } => format!("home-city {} {}", unit.slot, unit.id),
             Self::TerrainJob { unit, job } => format!("job {} {} {job}", unit.slot, unit.id),
+            Self::Automate { unit } => format!("automate {} {}", unit.slot, unit.id),
             Self::GoTo { unit, to } => format!("goto {} {} {} {}", unit.slot, unit.id, to.0, to.1),
             Self::AskLongMoves => "ask-long-moves".into(),
             Self::OpeningEvents => "opening-events".into(),
@@ -281,6 +282,9 @@ impl Command {
             Self::WakeBarbarians => "wake-barbarians".into(),
             Self::AnswerRansom { decision, pay } => {
                 format!("ransom {decision} {}", if pay { "pay" } else { "refuse" })
+            }
+            Self::AnswerEmissary { decision, yes } => {
+                format!("emissary {decision} {}", if yes { "yes" } else { "no" })
             }
             Self::LongMove { unit, go_on } => format!(
                 "long-move {} {} {}",
@@ -485,6 +489,12 @@ impl Command {
                     id: id.parse().ok()?,
                 },
             }),
+            ["automate", slot, id] => Some(Self::Automate {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+            }),
             ["goto", slot, id, x, y] => Some(Self::GoTo {
                 unit: Entity {
                     slot: slot.parse().ok()?,
@@ -499,6 +509,10 @@ impl Command {
             ["ransom", id, answer @ ("pay" | "refuse")] => Some(Self::AnswerRansom {
                 decision: id.parse().ok()?,
                 pay: *answer == "pay",
+            }),
+            ["emissary", id, answer @ ("yes" | "no")] => Some(Self::AnswerEmissary {
+                decision: id.parse().ok()?,
+                yes: *answer == "yes",
             }),
             ["long-move", slot, id, answer @ ("yes" | "no")] => Some(Self::LongMove {
                 unit: Entity {

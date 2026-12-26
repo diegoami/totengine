@@ -208,7 +208,7 @@ struct Pass<'a> {
     w: &'a mut WorldState,
     rules: &'a Rules,
     types: Vec<TypeRow>,
-    sites: SiteMap,
+    sites: SiteMap<'static>,
     inputs: StrategyInputs<'a>,
     t: &'a mut [CivTables; 8],
     marks: &'a mut [UnitMarks],
@@ -235,7 +235,7 @@ impl<'a> Pass<'a> {
         );
         Pass {
             types: type_rows(rules),
-            sites: SiteMap::from_world(w),
+            sites: SiteMap::from_world(w).held(),
             w,
             rules,
             inputs,

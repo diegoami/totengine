@@ -7,7 +7,6 @@
 //! remains the faithful target).
 use super::*;
 use crate::resources::original::{retain_selectable_saves, OriginalCapture};
-use engine::campaign::AiPolicy;
 use engine::scenario::Preflight;
 
 /// Scenario list rows per page.
@@ -27,6 +26,9 @@ pub(super) struct ScenarioChoice {
     /// Index into `preflight.civs`.
     pub civ: usize,
     pub policy: AiPolicy,
+    /// Who can play every civ of it, and who will ([`watch`]).
+    pub bots: Vec<AiPolicy>,
+    pub bot: AiPolicy,
     /// The starting date in the scenario's own labels (#330).
     pub date: Option<String>,
 }
@@ -192,6 +194,8 @@ impl Client {
             Some(end) => format!("{} to {}", text(start), text(end)),
             None => text(start),
         });
+        let viewer = preflight.civs.get(civ).map_or(1, |c| c.civ);
+        let bots = watch::bots_for(&resources, &files, viewer, policy);
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
             date,
             path: files.path,
@@ -200,6 +204,8 @@ impl Client {
             preflight,
             civ,
             policy,
+            bot: bots[0],
+            bots,
         })));
         Ok(())
     }
@@ -551,12 +557,20 @@ impl Client {
             }
             Modal::ScenarioStart(choice) => {
                 add(
-                    452.,
-                    203.,
-                    360.,
-                    28.,
+                    500.,
+                    116.,
+                    312.,
+                    30.,
                     "Watch: the computer plays every civ".into(),
                     Action::WatchScenario,
+                );
+                add(
+                    500.,
+                    203.,
+                    312.,
+                    28.,
+                    watch::bot_label(&choice.bots, choice.bot),
+                    Action::WatchBot,
                 );
                 for (i, c) in choice.preflight.civs.iter().enumerate() {
                     let (col, row) = (i % 4, i / 4);

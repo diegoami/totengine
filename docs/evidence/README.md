@@ -7979,8 +7979,10 @@ goes to the tutorial's settler advice `0x472ce8`. Other writers of the mark's cl
 (callers `0x40e3b6`, `0x40f592`, `0x4bd377`) and `0x571fa0` at `0x5727c8`, none ported as such.
 
 Engine: `Unit::automated` (loaded from the record, **not in the checksum**), `WorldState::automate_unit`
-and `stop_automation`. The unit AI `0x50ee31` is not ported, so **an automated unit does nothing in
-the engine yet and no client offers the command** (the coverage matrix row stays missing).
+and `stop_automation`; the units work in `native_ai::automated`.
+
+[`automate-visit.json`](automate-visit.json), [`automate-visit-vectors.txt`](automate-visit-vectors.txt): 2,400 whole turns `0x47355b` of a person with one automated Settlers unit, by `tools/automate_visit_check.py --check` (about a minute on four cores), replayed run by run by `native_ai::tests::visits_automated`. The strategy pass's mark `0x200` keeps a person's
+automated Settlers from founding cities. [Row 10 fragment](../tracks/fragments/row10.md).
 
 ## Unit AI prologue, part A (#560, #561)
 
@@ -11071,7 +11073,7 @@ The loop that runs the dispatcher for the human player's automated units, and th
 whole over 2,000 more, with both loops native inside it. The world is a bare table of 16 units (slot 0 live in most cases) and 8 unit types. The dispatcher `0x51b2bf`, the order pass `0x4a399a`, the message
 pump `0x40bf70`, the tutorial's `0x472ce8` and `0x477090`, and in the turn the next-unit choice `0x4728c3` and the cursor modes `0x472ada`/`0x472864` are recorded stubs that take the case's script: an answer and
 one effect on the state (movement spent, orders, the automated mark, another active unit or none, a changed unit count, a gate). An exhausted script ends the turn. All other callees are recorded with their arguments; the unit
-test `0x56c960`, the moves left `0x568f99` and the spend-all-movement `0x56cddc` run natively. Port: [`engine::ai_ferry::human_loop`](../../crates/engine/src/ai_ferry/human_loop.rs) (**not wired**;
+test `0x56c960`, the moves left `0x568f99` and the spend-all-movement `0x56cddc` run natively. Port: [`engine::ai_ferry::human_loop`](../../crates/engine/src/ai_ferry/human_loop.rs) (**wired for automated units by `native_ai::automated`**;
 `native_human_loop_vectors`, `native_human_turn_vectors`; **183 breakages**, all killed, and 4 documented equivalents, [`mutations/ai-human-loop.json`](mutations/ai-human-loop.json)).
 
 - **Unit loop.** It serves the active unit `0x60764e` while the unit test holds (alive, on the map, of the civ `0x607655`, orders not 2 or 3, movement left, flag `2` of `+6` clear), the waiting flag `0x5d1574` is set or the resume byte
@@ -11488,6 +11490,9 @@ without Anarchy, and the advance it takes up. `python3 tools/civ_pass_check.py -
 
 Row 21 lets the civs of the policy talk. The [talks probe](civ-talks.json) runs 9,000 contexts: whether a civ wants war (`0x525db4`), the exchange of advances (`0x5263ac`), a joint war (`0x52687e`), a talk (`0x526aca`), the ageing of treaties and the whole of `0x5292d6`. The [step probe](civ-talks-step.json) runs 1,500 steps of
 computer units onto others under every treaty (`0x54c69b`). `python3 tools/civ_talks_check.py --report ... --vectors ...` and `python3 tools/civ_talks_step_check.py --report ... --vectors ...` repeat them. The findings are in the [row 21 fragment](../tracks/fragments/row21.md).
+
+Row 9 lets a computer civ speak to a person. The [person talks probe](person-talks.json) runs 6,000 contexts: the whole talk `0x450421` with every box recorded and answered, the change of a civ's attitude in its turn `0x529fbd`, and how the civs turn against a person who leads `0x46e354`. `python3 tools/person_talks_check.py --report docs/evidence/person-talks.json --vectors docs/evidence/person-talks-vectors.txt` repeats it.
+What is left out is in the [row 9 fragment](../tracks/fragments/row9.md).
 
 Track E8 composes the land caravan role-7 decision inside the original unit AI from `0x50ee31` through its return. [`ai-caravan-whole.json`](ai-caravan-whole.json) records seven directed surface inputs that reach all five land exits. The Rust replay compares the role boundary. The original Go To mission and later generic-tail effects are native observations.
 

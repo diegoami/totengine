@@ -152,6 +152,10 @@ A person answers `Decision::Ransom` with `Command::AnswerRansom`.
 
 **Bribing a unit** (#883): `bribe.rs` is the routine `0x4a88c9` with `0x4a7eb3` (`tools/bribe_check.py`). A person sends `Command::BribeUnit`; `original-units-1` bribes from its step and its unit AI; `builtin-1` does not bribe.
 
+**Talks with a person** (row 9): `engine::native_ai::parley` holds the original's talk `0x450421` and the drift of attitudes `0x529fbd`, 6,000 native contexts of `tools/person_talks_check.py`. A question unwinds the talk and the answers run it again: never keep half a talk. The parts left out are listed in the [fragment](docs/tracks/fragments/row9.md).
+
+**Automated units** (goal row 10): `native_ai/automated.rs` is a person's loop, not the computer's `run.rs`; `native_automated_visits` replays 2,400 native turns. Its unit AI state is lent for a visit in games whose opponents have none: never read `native_ai` outside one. A lent state holds no talks (`NativeAi::lent`): a meeting there leaves its marks at once.
+
 **Population loss after city defense** (#824) follows the native battle rule
 in `WorldState::attack`. A city can lose one citizen after a defender falls
 to an attack launched from land. The [battle population probe](docs/tracks/fragments/824.md)

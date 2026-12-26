@@ -152,12 +152,12 @@ impl WorldState {
         let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
             return out;
         };
-        let site = SiteMap::from_world(self);
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
         out.frame.insert(0x134, inp.nearest_slot as u32);
         if inp.head_value == 0 || (inp.role >= 2 && !inp.type_role5) || inp.busy != 0 {
             return out;
         }
+        let site = SiteMap::from_world(self);
         let mut value = inp.head_value;
         let mut best: i32 = -1;
         let bound = if inp.role5 { 20 } else { 8 };
@@ -701,7 +701,6 @@ impl WorldState {
         let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
             return out;
         };
-        let site = SiteMap::from_world(self);
         let me = u.owner;
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
         if !inp.role5 || inp.difficulty == 0 || inp.nearest_slot < 0 {
@@ -719,6 +718,7 @@ impl WorldState {
         if inp.rates[owner as usize & 7] <= inp.rates[me as usize & 7] {
             return out;
         }
+        let site = SiteMap::from_world(self);
         // The tile's worth: the fertility, zeroed by pollution.
         let mut value = site.fertility(ux, uy, 0);
         if i32::from(site.record(ux, uy, 0)[1]) & 0x82 == 0x80 {
@@ -1216,8 +1216,7 @@ impl WorldState {
             out.stop = "512067";
             return out;
         }
-        let site = SiteMap::from_world(self);
-        let claim = site.quality_bits(i32::from(u.x), i32::from(u.y), 0);
+        let claim = self.tile_claim(i32::from(u.x), i32::from(u.y));
         out.frame.insert(0xc8, claim as u32);
         if claim <= 0 || claim == i32::from(u.owner) {
             out.stop = "512067";

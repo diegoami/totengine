@@ -1,0 +1,322 @@
+[
+ [
+  "degree: neutral",
+  "39..=61 => 4,",
+  "39..=62 => 4,"
+ ],
+ [
+  "favour: first step",
+  "let (mut worth, mut each, mut step) = (0, 10, 50);",
+  "let (mut worth, mut each, mut step) = (0, 10, 100);"
+ ],
+ [
+  "favour: dearer",
+  "each += 5;",
+  "each += 4;"
+ ],
+ [
+  "drift: foes of an ally",
+  "change -= (foes - aggression - 1).max(1);",
+  "change -= (foes - aggression).max(1);"
+ ],
+ [
+  "drift: far ahead in advances",
+  "known + 8 < taught",
+  "known + 7 < taught"
+ ],
+ [
+  "drift: peace",
+  "if word & PEACE != 0 { 2 } else { 0 }",
+  "if word & PEACE != 0 { 1 } else { 0 }"
+ ],
+ [
+  "drift: not at war",
+  "change -= i32::from(word & WAR == 0);",
+  "change -= i32::from(word & WAR != 0);"
+ ],
+ [
+  "drift: late weakness",
+  "if self.turn < 400 {",
+  "if self.turn < 300 {"
+ ],
+ [
+  "drift: envy",
+  "i32::from(self.difficulty) / 3 + 1",
+  "i32::from(self.difficulty) / 2 + 1"
+ ],
+ [
+  "drift: missiles",
+  "change -= i32::from(own_missiles == 0 && change > 0);",
+  "change -= i32::from(own_missiles == 0);"
+ ],
+ [
+  "drift: temper",
+  "(3 * aggression + 2 * expansion).max(-2)",
+  "(3 * aggression + 2 * expansion).max(-3)"
+ ],
+ [
+  "drift: four times as strong",
+  "i32::from(4 * mine < theirs)",
+  "i32::from(4 * mine <= theirs)"
+ ],
+ [
+  "drift: nobody wiser",
+  "change += i32::from(wiser == 0);",
+  "change += i32::from(wiser <= 1);"
+ ],
+ [
+  "drift: civilized",
+  "change += 1 - civilized;",
+  "change += 1 + civilized;"
+ ],
+ [
+  "drift: war keeps no liking",
+  "change = change.max(0);",
+  "change = change.max(1);"
+ ],
+ [
+  "drift: strangers",
+  "if word & CONTACT != 0 {\n            self.attitude_change(c, p, change);",
+  "if word & CONTACT == 0 {\n            self.attitude_change(c, p, change);"
+ ],
+ [
+  "race: a person's Space Flight",
+  "&& (1..8).any(|k| self.is_human(k) && self.knows_advance_native(k, SPACE_FLIGHT))",
+  "&& (1..8).any(|k| self.knows_advance_native(k, SPACE_FLIGHT))"
+ ],
+ [
+  "race: easiest level",
+  "            && self.difficulty != 0\n            && !self.is_human(civ)",
+  "            && !self.is_human(civ)"
+ ],
+ [
+  "door: asked once",
+  "if let Some(received) = self.door {\n            return Ok(received);\n        }\n        self.weigh(false);",
+  "if let Some(received) = self.door {\n            return Ok(received);\n        }"
+ ],
+ [
+  "endurance: friendly",
+  "i32::from(self.s.mood < 25)",
+  "i32::from(self.s.mood < 26)"
+ ],
+ [
+  "landmass: outpost",
+  "let outpost = i32::from(self.w.city_counts[c] > 1);",
+  "let outpost = 0;"
+ ],
+ [
+  "landmass: dread",
+  "if self.w.difficulty == 0 { 4 } else { 2 }",
+  "if self.w.difficulty <= 1 { 4 } else { 2 }"
+ ],
+ [
+  "landmass: settled",
+  "self.turn() > 200 - 50 * foes",
+  "self.turn() > 200 - 40 * foes"
+ ],
+ [
+  "landmass: no cities of either",
+  "(strength - threat) / 4",
+  "(strength - threat) / 2"
+ ],
+ [
+  "weigh: wronged",
+  "wronged && 3 * mine > theirs",
+  "wronged && 2 * mine > theirs"
+ ],
+ [
+  "weigh: missiles frighten",
+  "((reputation >> 1) + 1).max(4)",
+  "((reputation >> 1) + 1).max(3)"
+ ],
+ [
+  "weigh: war sours",
+  "s.mood += if word & WAR != 0 { 25 } else { 0 };",
+  "s.mood += if word & WAR != 0 { 20 } else { 0 };"
+ ],
+ [
+  "weigh: broken promises",
+  "s.mood += 5 * (self.grudge() - 1);",
+  "s.mood += 5 * self.grudge();"
+ ],
+ [
+  "weigh: wonders calm",
+  "s.mood -= 10;",
+  "s.mood -= 9;"
+ ],
+ [
+  "weigh: price",
+  "50 * within((difficulty + 1) * s.price / 32, 0, 20)",
+  "50 * within((difficulty + 1) * s.price / 32, 0, 19)"
+ ],
+ [
+  "weigh: what the person has",
+  "if gold < s.price && 2 * gold > s.price && gold >= 50 {",
+  "if gold < s.price && gold >= 50 {"
+ ],
+ [
+  "weigh: hopeless war",
+  "if s.price == 0 || 3 * mine < theirs {",
+  "if s.price == 0 || 2 * mine < theirs {"
+ ],
+ [
+  "weigh: a price some turns",
+  "& 0x20 != 0 {\n                s.price = 0;",
+  "& 0x20 == 0 {\n                s.price = 0;"
+ ],
+ [
+  "gates: two squares",
+  "<= 2\n",
+  "<= 3\n"
+ ],
+ [
+  "doubts: a stronger foe",
+  "i32::from(4 * other > mine) + i32::from(other > mine)",
+  "i32::from(4 * other > mine)"
+ ],
+ [
+  "doubts: coalition",
+  "if !avengers {\n            self.clear(COALITION);",
+  "if avengers {\n            self.clear(COALITION);"
+ ],
+ [
+  "judge: cities lost",
+  "s.lost > 4",
+  "s.lost > 2"
+ ],
+ [
+  "government falls to",
+  "if now > 5 { 3 } else { 1 }",
+  "if now > 5 { 1 } else { 3 }"
+ ],
+ [
+  "senate: hawks",
+  "15 * i32::from",
+  "10 * i32::from"
+ ],
+ [
+  "senate: doves",
+  "self.w.ai_state.civ_flags[p] & DOVES != 0",
+  "self.w.ai_state.civ_flags[p] & DOVES == 0"
+ ],
+ [
+  "war: attitude",
+  "*attitude = (*attitude).max(75);",
+  "*attitude = (*attitude).max(70);"
+ ],
+ [
+  "second thought: purse",
+  "2 * self.s.fear - 4",
+  "2 * self.s.fear - 3"
+ ],
+ [
+  "sign: revenge forgotten",
+  "row[p] &= !REVENGE;",
+  "row[p] &= !WRONGED;"
+ ],
+ [
+  "talk: war on a stranger",
+  "degree(self.s.mood) > if self.s.meant_war { 2 } else { 4 }",
+  "degree(self.s.mood) > if self.s.meant_war { 3 } else { 4 }"
+ ],
+ [
+  "talk: treaty by a wonder overrides",
+  "overruled = !refused;",
+  "overruled = false;"
+ ],
+ [
+  "tribute: named",
+  "self.s.price = NAMED;",
+  "self.s.price = 0;"
+ ],
+ [
+  "threat: provoked",
+  "self.s.price > 50 ",
+  "self.s.price >= 50 "
+ ],
+ [
+  "threat: refused",
+  "} else if self.s.price == NAMED {\n            self.declare_war(\"REJECT0\");",
+  "} else if self.s.price == 0 {\n            self.declare_war(\"REJECT0\");"
+ ],
+ [
+  "peace: liking",
+  "let mut liking = 3;",
+  "let mut liking = 4;"
+ ],
+ [
+  "peace: lost cities",
+  "self.grudge() + self.s.lost < self.s.fear + 4",
+  "self.grudge() < self.s.fear + 4"
+ ],
+ [
+  "away: talk again",
+  "const TALK_AGAIN: i32 = 16;",
+  "const TALK_AGAIN: i32 = 15;"
+ ],
+ [
+  "greet: most betrayed",
+  "pairs[usize::from(k)] <= least",
+  "pairs[usize::from(k)] < least"
+ ],
+ [
+  "part: broken trust",
+  "            self.w.diplomacy[c][p] |= ENDING;\n        } else {",
+  "        } else {"
+ ],
+ [
+  "part: ambassadors",
+  "knows_advance_native(self.civ, WRITING)",
+  "knows_advance_native(self.person, WRITING)"
+ ],
+ [
+  "leader: cities",
+  "|| self.city_counts[p] <= 4\n            || self.might(person).1 != 0",
+  "|| self.city_counts[p] <= 3\n            || self.might(person).1 != 0"
+ ],
+ [
+  "leader: missiles",
+  "            || self.might(person).1 != 0\n",
+  ""
+ ],
+ [
+  "leader: when",
+  "            || self.turn <= 200\n",
+  "            || self.turn < 200\n"
+ ],
+ [
+  "leader: wars excuse",
+  "<= 3 + 3 * wars",
+  "<= 3 + 2 * wars"
+ ],
+ [
+  "leader: small civs",
+  "|| self.city_counts[c] < 2\n",
+  "|| self.city_counts[c] < 1\n"
+ ],
+ [
+  "leader: odds",
+  "rand() & 31 <= i32",
+  "rand() & 31 < i32"
+ ],
+ [
+  "leader: contact",
+  "self.diplomacy[c][p] |= CONTACT;",
+  ""
+ ],
+ [
+  "leader: each round",
+  "self.attitude_change(c, p, 1);",
+  "self.attitude_change(c, p, 2);"
+ ],
+ [
+  "tribute: whose manner",
+  "if manner == 3 && self.w.might(civ).0 <",
+  "if manner == 3 && self.w.might(civ).0 >"
+ ],
+ [
+  "judge: mood",
+  "s.mood = s.mood.min(30);",
+  "s.mood = s.mood.min(45);"
+ ]
+]

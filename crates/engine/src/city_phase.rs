@@ -290,7 +290,9 @@ impl WorldState {
             self.like_governments(rules, index, &post);
         }
         food_routes.refresh(&self.cities[index]);
-        let work_scratch = chooses_production.then(|| self.production_work_scratch(rules, index));
+        // The original asks for a person's cities too (`0x4cb6ec`); only automated units would hear it.
+        let asks_for_work = chooses_production || pollution && self.automation_works(civ);
+        let work_scratch = asks_for_work.then(|| self.production_work_scratch(rules, index));
         // `0x5d75a8` is on from this totals pass to the end of the phase: a computer civ's city
         // tallies the pollution around it (`0x4c11bd`).
         if pollution {

@@ -198,6 +198,11 @@ pub enum Order {
         unit: usize,
         job: u8,
     },
+    /// Automate Settler (`K`): the unit AI works a person's Settlers or Engineers
+    /// ([`crate::automate`]).
+    Automate {
+        unit: usize,
+    },
     /// Go To a destination over several turns ([`crate::goto`]).
     GoTo {
         unit: usize,
@@ -367,6 +372,8 @@ pub enum OrderResult {
     HomeCitySet(usize),
     /// A terrain job was started (and may already be complete).
     JobStarted,
+    /// The unit works by itself from now on, and has worked with the movement it had.
+    Automated,
     /// A Go To was set (the unit may already have arrived).
     GoToSet,
     /// Go home found no refuge in reach and changed nothing, as the
@@ -402,6 +409,23 @@ pub enum OrderResult {
     UnitAiDone,
     /// Nothing changed; the reason says why.
     Rejected(&'static str),
+}
+
+impl Order {
+    /// The person's own unit that this order takes in hand: it is automated no longer.
+    fn wakes(&self) -> Option<usize> {
+        match *self {
+            Order::ClearOrders { unit }
+            | Order::Fortify { unit }
+            | Order::Sentry { unit }
+            | Order::SetHomeCity { unit }
+            | Order::TerrainJob { unit, .. }
+            | Order::GoTo { unit, .. }
+            | Order::Move { unit, .. }
+            | Order::MoveSure { unit, .. } => Some(unit),
+            _ => None,
+        }
+    }
 }
 
 impl fmt::Display for Order {
@@ -446,6 +470,7 @@ impl fmt::Display for Order {
             Order::Disband { unit } => write!(f, "disband {unit}"),
             Order::SetHomeCity { unit } => write!(f, "home-city {unit}"),
             Order::TerrainJob { unit, job } => write!(f, "job {unit} {job}"),
+            Order::Automate { unit } => write!(f, "automate {unit}"),
             Order::GoTo { unit, to } => write!(f, "goto {unit} {} {}", to.0, to.1),
             Order::Unload { unit } => write!(f, "unload {unit}"),
             Order::Landfall { unit, to } => write!(f, "landfall {unit} {} {}", to.0, to.1),
@@ -603,6 +628,7 @@ impl fmt::Display for OrderResult {
             }
             OrderResult::HomeCitySet(city) => write!(f, "home-city-set {city}"),
             OrderResult::JobStarted => write!(f, "job-started"),
+            OrderResult::Automated => write!(f, "automated"),
             OrderResult::GoToSet => write!(f, "goto-set"),
             OrderResult::NoRefuge => write!(f, "no-refuge"),
             OrderResult::Unloaded(Some(unit)) => write!(f, "unloaded {unit}"),
@@ -730,6 +756,9 @@ impl Order {
             ["job", u, j] => Some(Order::TerrainJob {
                 unit: u.parse().ok()?,
                 job: j.parse().ok()?,
+            }),
+            ["automate", u] => Some(Order::Automate {
+                unit: u.parse().ok()?,
             }),
             ["unload", u] => Some(Order::Unload {
                 unit: u.parse().ok()?,
@@ -1484,6 +1513,10 @@ impl WorldState {
                     Err(refusal) => OrderResult::Rejected(refusal.message()),
                 }
             }
+            Order::Automate { unit } => match self.automate_order(rules, civ, unit) {
+                Ok(()) => OrderResult::Automated,
+                Err(why) => OrderResult::Rejected(why),
+            },
             Order::ToggleWorker { city, tile } => {
                 match self.edit_citizen(rules, civ, city, tile, false) {
                     Ok(()) => OrderResult::CitizensSet,
@@ -2076,6 +2109,12 @@ impl Game {
         let result = self
             .world
             .apply_order(&self.rules, self.events.as_mut(), civ, order);
+        if let (Some(unit), false) = (order.wakes(), matches!(result, OrderResult::Rejected(_))) {
+            if self.world.is_human(civ) {
+                // `0x5492bb`: a unit the person takes in hand is not automated any more.
+                self.world.units[unit].automated = false;
+            }
+        }
         self.settle_city_news();
         self.record_order(civ, order, &result);
         let fought = matches!(result, OrderResult::UnitAi { fought: true, .. })
@@ -2403,6 +2442,15 @@ impl Game {
                     [_, "0", "ransom", answer @ ("pay" | "refuse")] => {
                         Some(g.answer_ransom(*answer == "pay"))
                     }
+                    [_, _, "parley", _, answers] => {
+                        let answers: Vec<bool> = answers
+                            .chars()
+                            .filter(|c| *c != '-')
+                            .map(|c| c == 'y')
+                            .collect();
+                        g.hear(&answers);
+                        Some(Ok(()))
+                    }
                     [_, civ, "ask-long-moves"] => civ.parse().ok().map(|c| g.ask_long_moves(c)),
                     [_, civ, "live-units"] => civ.parse().ok().map(|c| g.ask_live_units(c)),
                     [_, civ, "long-move", answer @ ("yes" | "no")] => civ
@@ -2526,6 +2574,73 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
 Knights, nil, 0, 2., 0, 4a, 2d, 1h, 1f, 4, 0, 1, Chv, 000000000000000\n\
 @IMPROVE\nNothing, 0, 0, nil\nPalace, 10, 0, nil\nBarracks, 4, 1, nil\n\
 @TERRAIN\nDesert, 1, 2, 0, 1, 0\nPlains, 1, 2, 1, 1, 0\nGrassland, 1, 2, 2, 0, 0\n";
+
+    /// `observe` asks [`WorldState::visible_indices`] once where it asked
+    /// [`WorldState::sees_now`] for each unit (#868): on every tile both say the same.
+    #[test]
+    fn the_two_sight_rules_agree_on_every_tile() {
+        let mut compared = 0;
+        for (seed, width, height, flat) in
+            [(1, 40, 30, false), (2, 50, 80, true), (3, 32, 24, false)]
+        {
+            let config = crate::newgame::NewGameConfig {
+                gameplay_seed: seed,
+                civilizations: 5,
+                world: crate::worldgen::WorldConfig {
+                    seed,
+                    width,
+                    height,
+                    ..Default::default()
+                },
+                ..Default::default()
+            };
+            let rules = tot_kit::parse_rules(include_str!("../tests/fixtures/campaign-rules.txt"));
+            let mut w = Game::generated(config, rules).unwrap().world;
+            if flat {
+                w.game_flags |= 0x8000;
+            }
+            let (w2, h) = (2 * w.map.stored_w as u16, w.map.stored_h as u16);
+            // Units of every civ on the edges, in the corners and inside, a dead one, and cities.
+            let sample = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            let spots = [
+                (0, 0),
+                (w2 - 2, 0),
+                (1, 1),
+                (w2 - 1, h - 1),
+                (0, h / 2 * 2 - 2),
+            ];
+            for (k, &(x, y)) in spots.iter().enumerate() {
+                let mut unit = sample.clone();
+                (unit.id, unit.owner, unit.type_id) = (9000 + k as u32, k as u8 + 1, k as u8);
+                (unit.x, unit.y) = (x, y);
+                w.units.push(unit.clone());
+                (unit.id, unit.x, unit.y) = (0, w2 / 2, h / 2 * 2);
+                w.units.push(unit);
+            }
+            let mut city =
+                crate::boot(&crate::tests_support::synthetic_save(), 0).cities[0].clone();
+            for (k, &(x, y)) in spots.iter().enumerate() {
+                (city.city_id, city.owner) = (800 + k as u32, (k as u16 + 2) % 7);
+                (city.x, city.y) = ((x + 6) % w2, y);
+                w.cities.push(city.clone());
+            }
+            for civ in 0..8 {
+                let once = w.visible_indices(civ);
+                for y in 0..h {
+                    for x in (y & 1..w2).step_by(2) {
+                        let index = w.map.stored_index(x, y).unwrap();
+                        assert_eq!(
+                            once.binary_search(&index).is_ok(),
+                            w.sees_now(civ, x, y),
+                            "civ {civ} at ({x}, {y}) of {width} x {height}"
+                        );
+                        compared += 1;
+                    }
+                }
+            }
+        }
+        assert!(compared > 20_000, "{compared} tiles");
+    }
 
     #[test]
     fn pillage_orders_round_trip_through_the_order_log_text() {

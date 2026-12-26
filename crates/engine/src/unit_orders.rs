@@ -354,6 +354,11 @@ impl WorldState {
             return false;
         }
         self.turn_begun |= 1 << civ;
+        // `0x5292d6` for a person among civs that talk: the Senate's die, marks a turn old.
+        if self.native_ai.is_some() && self.is_human(civ) {
+            self.relations_step(rules, civ);
+        }
+        self.begin_automation(rules, civ, false);
         // One pass in slot order, as the owner's unit loop reaches each unit:
         // Fortifying advances, terrain jobs (orders 4..10) do a turn of work
         // (0x4a2560, `terrain_work`).
@@ -374,7 +379,12 @@ impl WorldState {
                 // The original's dispatcher carries them out in the unit's visit ([`crate::native_ai`]).
                 continue;
             }
-            if crate::terrain_work::is_job(orders) {
+            if self.works_by_itself(i) {
+                self.let_unit_work(rules, civ, i, true, None);
+                if self.hold_order_pass(i + 1) {
+                    return;
+                }
+            } else if crate::terrain_work::is_job(orders) {
                 self.work_terrain_job(rules, i, orders);
             } else if crate::goto::is_goto(orders) {
                 // Go To steps for human-owned units (`goto`, engine scope).

@@ -333,6 +333,10 @@ impl Wizard {
             ],
             Step::Tribe => &["Custom tribes are not supported."],
             Step::LeaderName => &["Up to 23 characters; leave it empty for the tribe's own."],
+            Step::Competition => &[
+                "The original's AI plays the computer civilizations by the original's own rules,",
+                "treaties and wars included. It is an experiment and is never chosen for you.",
+            ],
             _ if self.tribes.is_empty() && self.step() == Step::Barbarians => {
                 &["These rules have no full leader table: no tribe to choose."]
             }
@@ -393,6 +397,22 @@ fn row_rect(step: Step, row: usize) -> (f64, f64, f64, f64) {
 }
 
 impl Client {
+    /// Who will play the other civs: on the setup screen and in the box that asks for their number.
+    pub(super) fn opponents_label(&self) -> String {
+        match self.opponents {
+            AiPolicy::OriginalUnits1 => "Opponents: the original's AI (experimental)",
+            _ => "Opponents: built-in",
+        }
+        .into()
+    }
+
+    pub(super) fn switch_opponents(&mut self) {
+        self.opponents = match self.opponents {
+            AiPolicy::OriginalUnits1 => AiPolicy::BuiltIn1,
+            _ => AiPolicy::OriginalUnits1,
+        };
+    }
+
     /// The player's `Game.txt`, for the boxes before a game is loaded.
     fn setup_words(&self, resources: &Resources) -> Option<String> {
         let home = self.home.trim();
@@ -509,6 +529,10 @@ impl Client {
                 // The rows do not move; focus stays where the click or Tab put it.
                 Ok(())
             }
+            Action::Opponents => {
+                self.switch_opponents();
+                Ok(())
+            }
             Action::WizardRandom => {
                 let mut bytes = [0; 4];
                 getrandom::fill(&mut bytes).map_err(|e| format!("Randomness unavailable: {e}"))?;
@@ -563,7 +587,9 @@ impl Client {
                         self.wizard_action(Action::Pick(row))?;
                         self.wizard_action(Action::Accept)
                     }
-                    Some(a @ (Action::Cancel | Action::WizardRandom)) => self.wizard_action(a),
+                    Some(a @ (Action::Cancel | Action::WizardRandom | Action::Opponents)) => {
+                        self.wizard_action(a)
+                    }
                     _ => self.wizard_action(Action::Accept),
                 }
             }
@@ -650,6 +676,16 @@ impl Client {
             },
             Action::Cancel,
         );
+        if step == Step::Competition {
+            out.push(Button {
+                x: 212.,
+                y: 455.,
+                w: 600.,
+                h: 32.,
+                label: self.opponents_label(),
+                action: Action::Opponents,
+            });
+        }
         out
     }
 
@@ -696,7 +732,8 @@ impl Client {
             .tribe_slot(&w.resources.rules)
             .unwrap_or_else(|| self.human.min(w.civs));
         // A failed start (no room for every civilization, say) keeps the boxes open.
-        let session = HumanSession::generated(config, w.resources.rules.clone(), human)?;
+        let rules = w.resources.rules.clone();
+        let session = HumanSession::generated_with_policy(config, rules, human, self.opponents)?;
         let mut memory = storage::NewGameMemory {
             size: w.size as u8,
             mass: w.mass as u8,

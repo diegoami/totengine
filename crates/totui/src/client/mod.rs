@@ -8,6 +8,7 @@ mod city_panels;
 pub mod desktop;
 #[cfg(any(feature = "desktop", test))]
 mod editor;
+mod emissary;
 mod ending;
 mod isotrident;
 mod news;
@@ -23,6 +24,7 @@ mod tips;
 mod watch;
 use crate::resources::Resources;
 pub use atlas::{Atlas, Sprite};
+use engine::campaign::AiPolicy;
 use engine::human::{
     Command, Decision, Entity, HumanSession, HumanView, Phase, ReportFamily, Request, TalksReply,
     TalksStage,
@@ -513,6 +515,12 @@ enum Modal {
         decision: u64,
         question: ending::Question,
     },
+    /// An emissary's question ([`emissary`], row 9). It has to be answered; Esc says no.
+    Emissary {
+        decision: u64,
+        question: ending::Question,
+        yes_first: bool,
+    },
     /// The ending screen ([`ending`]).
     Ending(ending::Screen),
 }
@@ -596,12 +604,16 @@ enum Action {
     Pick(usize),
     /// The box's "Random" button.
     WizardRandom,
+    /// Built-in opponents, or the original's AI (experimental).
+    Opponents,
     QuickStart,
     Start,
     /// Opens the experimental scenario list.
     Scenarios,
     /// Starts the preflight's scenario with a computer player in every seat.
     WatchScenario,
+    /// Switches the bot such a game is played by.
+    WatchBot,
     /// A control of a watched game.
     Watch(watch::Key),
     InspectOriginalSaves,
@@ -683,6 +695,8 @@ enum Action {
     /// A Settlers/Engineers terrain job (#560): 4 fortress, 5 road,
     /// 6 irrigation, 7 mine, 8 transform, 9 pollution, 10 airbase.
     Job(u8),
+    /// Automate Settler (`K`, #560).
+    Automate,
     /// Pick a Go To destination for the active unit (`G`; #562).
     GoTo,
     /// Pick a Paradrop target for the active paratrooper (`P`; #564).
@@ -806,6 +820,10 @@ pub struct Client {
     event_seen: u64,
     /// The turn's news of meltdowns and warming, waiting for its one box.
     news: Vec<String>,
+    /// How much of the engine's news of the other civs' moves has been taken up, and what still waits for its
+    /// box: the civ whose words it is, and the text.
+    dispatch_seen: u64,
+    dispatches: Vec<(Option<u8>, String)>,
     /// The end whose screen already opened, and the turn whose warning did ([`ending`]).
     ending_seen: Option<(i16, &'static str)>,
     warning_seen: Option<i16>,
@@ -821,6 +839,9 @@ pub struct Client {
     human: u8,
     difficulty: u8,
     size: usize,
+    /// Who plays the other civs of the next generated game. Never remembered: every new game begins with the
+    /// built-in opponents again.
+    opponents: AiPolicy,
     revision: u64,
     receipts: BTreeMap<u64, (u64, Input)>,
     status: String,
@@ -912,6 +933,8 @@ impl Client {
             scenario_end: result::ScenarioEnd::default(),
             watch: None,
             news: Vec::new(),
+            dispatch_seen: 0,
+            dispatches: Vec::new(),
             event_seen: 0,
             saves,
             options,
@@ -927,6 +950,7 @@ impl Client {
             human: memory.as_ref().map_or(1, |m| m.human),
             difficulty: memory.as_ref().map_or(2, |m| m.difficulty),
             size: memory.as_ref().map_or(0, |m| m.size),
+            opponents: AiPolicy::BuiltIn1,
             revision: 0,
             receipts: BTreeMap::new(),
             status,
@@ -1013,6 +1037,7 @@ impl Client {
             scenario_snapshot: None,
         });
         self.assets = storage::nonce()?;
+        let opponents = std::mem::replace(&mut self.opponents, AiPolicy::BuiltIn1);
         self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
         self.city_panel = CityPanel::Info;
         self.city_panel_page = 0;
@@ -1026,6 +1051,10 @@ impl Client {
             "Generated game ready. Seed: {}. Required choices are never selected for you.",
             self.seed
         );
+        if opponents == AiPolicy::OriginalUnits1 {
+            self.status
+                .push_str(" Opponents: the original's AI (experimental).");
+        }
         Ok(())
     }
     /// Remember this setup for the next launch (#266); best-effort. Without new choices the
@@ -1090,6 +1119,9 @@ impl Client {
                 }
             }
             Some(Decision::Ransom { id, city, gold }) => self.open_ransom(id, city, gold),
+            Some(Decision::Emissary { id, civ, key, gold }) => {
+                self.open_emissary(id, civ, key, gold)
+            }
             None => self.open_long_move(),
         }
     }
@@ -1176,6 +1208,8 @@ impl Client {
         self.event_boxes.clear();
         self.event_seen = 0;
         self.news.clear();
+        self.dispatch_seen = 0;
+        self.dispatches.clear();
         self.ending_seen = None;
         self.warning_seen = None;
         self.scenario_end = result::ScenarioEnd::default();
@@ -1229,6 +1263,8 @@ impl Client {
             Vec::new()
         };
         self.sync_ending(&v);
+        self.hear_dispatches(&v);
+        self.open_dispatches(&v);
         self.open_news(&v);
         self.sync_event_boxes(&v);
         if !new {
@@ -1609,18 +1645,27 @@ impl Client {
             None
         };
         let loaded = self.loaded.as_mut().ok_or("Start a game first")?;
+        // A loaded save with automated units: they begin with the first order, as the original's turn has
+        // them work when the save opens.
+        let marked = loaded.session.view();
+        let begins = !loaded.session.automation_works()
+            && !marked.automated.is_empty()
+            && marked.phase == Phase::Human
+            && marked.decision.is_none()
+            && !matches!(command, Command::Automate { .. });
         // This client can show the box "Continue moving unit?": before a Go To can first walk
         // here, or at the next turn's start, the game is told to ask. A game that never uses
         // Go To keeps the checkpoint it had.
         let walks = match command {
-            Command::GoTo { .. } => true,
+            Command::GoTo { .. } | Command::Automate { .. } => true,
             Command::EndTurn => {
                 let o = loaded.session.view().observation;
                 o.unit_orders
                     .iter()
                     .any(|&(_, orders)| engine::goto::is_goto(orders))
+                    || !marked.automated.is_empty()
             }
-            _ => false,
+            _ => begins,
         };
         let homes = matches!(command, Command::SetHomeCity { .. });
         let asks = [
@@ -1635,6 +1680,31 @@ impl Client {
                 id: loaded.session.next_request_id()?,
                 command: ask,
             })?;
+        }
+        if begins {
+            let session = &mut loaded.session;
+            for unit in marked.units {
+                // One the player takes in hand now does not begin.
+                if !marked.automated.contains(&unit.slot)
+                    || command == (Command::ClearOrders { unit })
+                    || session.long_move_question().is_some()
+                {
+                    continue;
+                }
+                let request = Request {
+                    civ: marked.observation.civ,
+                    revision: session.view().revision,
+                    id: session.next_request_id()?,
+                    command: Command::Automate { unit },
+                };
+                // A unit these Rules cannot automate stands as it is.
+                let _ = session.submit(request);
+            }
+            if session.long_move_question().is_some() {
+                self.refresh();
+                self.required();
+                return Err("A unit waits for your answer first.".into());
+            }
         }
         // The same for the barbarians' own turn, whose ransom demand this client can show.
         if command == Command::EndTurn
@@ -1740,6 +1810,7 @@ impl Client {
             | Command::Disband { unit }
             | Command::SetHomeCity { unit }
             | Command::TerrainJob { unit, .. }
+            | Command::Automate { unit }
             | Command::Paradrop { unit, .. }
             | Command::HelpWonder { unit, .. }
             | Command::EstablishRoute { unit, .. }
@@ -1905,7 +1976,13 @@ impl Client {
                 }
                 if let Some(l) = self.loaded.as_mut() {
                     if l.session.phase() == Phase::Opponents {
-                        l.session.advance(16);
+                        // The original's AI takes one item for each visit of a unit, some hundreds a
+                        // round and a fraction of a millisecond each.
+                        let items = match l.session.policy() {
+                            AiPolicy::OriginalUnits1 => 256,
+                            _ => 16,
+                        };
+                        l.session.advance(items);
                         self.refresh();
                         if self.view().is_some_and(|v| v.phase != Phase::Opponents) {
                             self.advancing = false;
@@ -2227,6 +2304,7 @@ impl Client {
                 "m" => self.action(Action::Job(engine::terrain_work::MINE)),
                 "o" => self.action(Action::Job(engine::terrain_work::TRANSFORM)),
                 "e" => self.action(Action::Job(engine::terrain_work::AIRBASE)),
+                "k" => self.action(Action::Automate),
                 "s" => self.action(Action::Sentry),
                 "g" => self.action(Action::GoTo),
                 "u" => self.action(Action::Unload),
@@ -2266,6 +2344,7 @@ impl Client {
             }
             Action::Difficulty => self.difficulty = (self.difficulty + 1) % 6,
             Action::Size => self.size = (self.size + 1) % 3,
+            Action::Opponents => self.switch_opponents(),
             Action::QuickStart => {
                 self.seed = random_seed()?;
                 self.action(Action::Start)?;
@@ -2277,7 +2356,7 @@ impl Client {
                     .parse::<u32>()
                     .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
                 let (resources, atlas) = self.load_resources()?;
-                let session = HumanSession::generated(
+                let session = HumanSession::generated_with_policy(
                     NewGameConfig {
                         world: engine::worldgen::WorldConfig {
                             width: [80, 40, 32][self.size],
@@ -2292,6 +2371,7 @@ impl Client {
                     },
                     resources.rules.clone(),
                     self.human,
+                    self.opponents,
                 )?;
                 self.begin(session, resources, atlas)?;
                 self.remember_setup(None);
@@ -2347,6 +2427,15 @@ impl Client {
             Action::WatchScenario => {
                 if let Some(Modal::ScenarioStart(choice)) = self.modal.clone() {
                     self.start_watching(&choice)?;
+                }
+            }
+            Action::WatchBot => {
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    let at = choice.bots.iter().position(|&b| b == choice.bot);
+                    choice.bot = choice.bots[(at.unwrap_or(0) + 1) % choice.bots.len()];
+                    if choice.bots.len() == 1 {
+                        self.status = "The original's AI does not play this scenario yet.".into();
+                    }
                 }
             }
             Action::Watch(key) => self.watch_action(key)?,
@@ -2612,6 +2701,7 @@ impl Client {
                     | Modal::Retire(_)
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
+                    | Modal::Emissary { .. }
                     | Modal::Ending(_)
                     | Modal::Goal => unreachable!("handled by route_accept"),
                     Modal::Wizard => unreachable!("handled by wizard_action"),
@@ -3191,6 +3281,9 @@ impl Client {
                 if let Some(Modal::Ransom { decision, .. }) = self.modal {
                     return self.answer_ransom(decision, false);
                 }
+                if let Some(Modal::Emissary { decision, .. }) = self.modal {
+                    return self.answer_emissary(decision, false);
+                }
                 if self.route_cancel() {
                     return Ok(());
                 }
@@ -3217,6 +3310,7 @@ impl Client {
                     Some(Decision::Rates { .. }) => "A rate review remains pending.",
                     Some(Decision::Talks { .. }) => "A conversation remains pending.",
                     Some(Decision::Ransom { .. }) => "The barbarians wait for your answer.",
+                    Some(Decision::Emissary { .. }) => "An emissary waits for your answer.",
                     None if production_cancel => {
                         "Production selection cancelled; existing item unchanged."
                     }
@@ -3421,6 +3515,11 @@ impl Client {
                     job,
                 })?;
             }
+            Action::Automate => {
+                self.order(Command::Automate {
+                    unit: self.active.ok_or("Select an own unit first")?,
+                })?;
+            }
             Action::Center => self.center(),
             Action::ZoomReset => {
                 self.zoom = 1.;
@@ -3503,7 +3602,8 @@ impl Client {
                     .observation
                     .unit_orders
                     .iter()
-                    .any(|&(i, o)| i == unit.slot && !engine::unit_orders::awaits_orders(o));
+                    .any(|&(i, o)| i == unit.slot && !engine::unit_orders::awaits_orders(o))
+                    || v.automated.contains(&unit.slot);
                 if standing && v.phase == Phase::Human && v.decision.is_none() {
                     // Choosing the unit to act is the original's "Clear
                     // orders." (Unit Information choice 1).
@@ -4110,7 +4210,8 @@ impl Client {
                     (
                         u.index as i32,
                         format!(
-                            "{} #{} · moves {}",
+                            "{}{} #{} · moves {}",
+                            chrome::auto(&v, u.index),
                             self.item_name(u.type_id as i8),
                             u.index,
                             u.moves_left
@@ -4531,6 +4632,7 @@ impl Client {
                     | Modal::Talks
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
+                    | Modal::Emissary { .. }
             ) || matches!(
                 modal,
                 Modal::Rates {
@@ -4579,6 +4681,7 @@ impl Client {
                         | Modal::Retire(_)
                         | Modal::LongMove { .. }
                         | Modal::Ransom { .. }
+                        | Modal::Emissary { .. }
                         | Modal::Ending(_)
                 )
             {
@@ -4632,6 +4735,7 @@ impl Client {
                     | Modal::Retire(_)
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
+                    | Modal::Emissary { .. }
                     | Modal::Ending(_)
             ) {
                 add(
@@ -4728,7 +4832,7 @@ impl Client {
             add(
                 100.,
                 438.,
-                824.,
+                404.,
                 32.,
                 format!(
                     "Map size: {} × {}",
@@ -4736,6 +4840,14 @@ impl Client {
                     [50, 30, 24][self.size]
                 ),
                 Action::Size,
+            );
+            add(
+                520.,
+                438.,
+                404.,
+                32.,
+                self.opponents_label(),
+                Action::Opponents,
             );
             add(
                 100.,
@@ -5098,7 +5210,8 @@ impl Client {
                     Modal::Wizard => &wizard_title,
                     Modal::Retire(question)
                     | Modal::LongMove { question, .. }
-                    | Modal::Ransom { question, .. } => &question.title,
+                    | Modal::Ransom { question, .. }
+                    | Modal::Emissary { question, .. } => &question.title,
                     Modal::Ending(screen) => screen.title,
                 }
                 .to_string(),
@@ -5988,6 +6101,10 @@ impl Client {
                     10. * m,
                     color(u.owner),
                 ));
+                if v.automated.contains(&u.index) && name_size >= 5 {
+                    // The original's shield has a `*` for the letter of the orders (`0x535fc3`).
+                    draws.push(text(px - 3. * m, py - 44. * m, "*", name_size, "#14110f"));
+                }
                 if let Some((_, hp, max)) =
                     v.unit_health.iter().find(|(slot, _, _)| *slot == u.index)
                 {

@@ -86,6 +86,15 @@ pub(super) fn order_text(orders: u8) -> &'static str {
     }
 }
 
+/// "Auto Settlers", as the original's panel (`0x53370a`) and list of units (`0x53428b`) say it.
+pub(super) fn auto(v: &HumanView, slot: usize) -> &'static str {
+    if v.automated.contains(&slot) {
+        "Auto "
+    } else {
+        ""
+    }
+}
+
 fn terrain_color(terrain: u8) -> &'static str {
     match terrain {
         10 => "#2e4a6b",
@@ -280,6 +289,7 @@ impl Client {
                 order("Transform", "O", Action::Job(8), true),
                 order("Build Airbase", "E", Action::Job(10), true),
                 order("Build Fortress", "F", Action::Job(4), true),
+                order("Automate Settler", "K", Action::Automate, true),
                 order("Clean Up Pollution", "P", Action::Job(9), true),
                 order("Pillage", "Shift+P", Action::Pillage, true),
                 order("Unload", "U", Action::Unload, true),
@@ -1017,6 +1027,7 @@ impl Client {
                 .unit_names()
                 .get(u.type_id as usize)
                 .map_or_else(|| "Unit".to_string(), ToString::to_string);
+            let name = format!("{}{name}", auto(v, u.index));
             let terrain = o
                 .seen
                 .get(paths::stored(o, u.x, u.y))
@@ -1147,7 +1158,7 @@ impl Client {
                 draws.push(text(
                     x + 200.,
                     y + 42.,
-                    &format!("{name} #{}{vet}", u.index),
+                    &format!("{}{name} #{}{vet}", auto(v, u.index), u.index),
                     style::TYPE_SMALL,
                     style::GOLD,
                 ));

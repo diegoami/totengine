@@ -1070,7 +1070,10 @@ mod tests {
             assert_eq!(rival.score.final_score(), other);
             let rival = rival.objectives.unwrap();
             assert_eq!(rival.verdict, verdict.opposite());
-            assert_eq!((rival.deciding_civ(), rival.deciding_verdict()), (1, verdict));
+            assert_eq!(
+                (rival.deciding_civ(), rival.deciding_verdict()),
+                (1, verdict)
+            );
         }
         // Alone in the world: twice.
         world.units.clear();

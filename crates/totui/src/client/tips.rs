@@ -67,7 +67,8 @@ impl Client {
             let vet = if u.veteran { " (veteran)" } else { "" };
             lines.push(if u.owner == o.civ {
                 format!(
-                    "{name}{vet} #{} · moves {}",
+                    "{}{name}{vet} #{} · moves {}",
+                    chrome::auto(v, u.index),
                     u.index,
                     moves_text(u.moves_left)
                 )

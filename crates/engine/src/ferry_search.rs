@@ -81,7 +81,7 @@ impl WorldState {
         let (mut best, mut count) = (0x3E7i32, 0usize);
         put(&mut f, 0x34, best.into());
         put(&mut f, 0x140, 0);
-        let sites = SiteMap::from_world(self);
+        let sites = SiteMap::of(&self.map, &self.cities, self.game_flags);
         for c in 0..self.cities.len() {
             count = c + 1;
             let city = self.cities[c].clone();

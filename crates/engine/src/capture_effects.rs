@@ -343,7 +343,7 @@ mod tests {
         }
     }
 
-    fn case(seed: u32) -> (EffInputs, SiteMap, Lcg) {
+    fn case(seed: u32) -> (EffInputs, SiteMap<'static>, Lcg) {
         const SIZES: [u8; 8] = [0, 1, 1, 2, 3, 5, 127, 200];
         const PRODS: [i8; 8] = [-0x30, -0x28, -0x28, -0x10, 0, 1, 5, 0x30];
         let mut g = Lcg(seed);
@@ -459,6 +459,7 @@ mod tests {
             .collect();
         let (x, y) = (cities[target].x, cities[target].y);
         let map = SiteMap {
+            live: None,
             width,
             height,
             active: 0,

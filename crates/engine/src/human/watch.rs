@@ -214,7 +214,7 @@ impl HumanSession {
     }
 
     /// Whether nobody plays this game.
-    pub fn watched(&self) -> bool {
+    pub fn is_watched(&self) -> bool {
         self.watch.is_some()
     }
 
@@ -376,6 +376,10 @@ mod tests {
     use crate::campaign::AiPolicy;
 
     fn generated(viewer: u8) -> HumanSession {
+        generated_with(viewer, AiPolicy::BuiltIn1)
+    }
+
+    fn generated_with(viewer: u8, bot: AiPolicy) -> HumanSession {
         let rules = tot_kit::parse_rules(&format!(
             "{}\n{}",
             include_str!("../../tests/fixtures/campaign-rules.txt"),
@@ -389,7 +393,7 @@ mod tests {
             },
             ..Default::default()
         };
-        HumanSession::watch_generated(config, rules, viewer, AiPolicy::BuiltIn1).unwrap()
+        HumanSession::watch_generated(config, rules, viewer, bot).unwrap()
     }
 
     /// Plays `rounds` rounds; every sight on the way agrees with the world after its step.
@@ -457,6 +461,19 @@ mod tests {
             assert!(refused.unwrap_err().contains("watched"));
         }
         assert_eq!(s.game.world.checksum(), before);
+    }
+
+    #[test]
+    fn the_originals_ai_is_watched_the_same_way() {
+        let mut s = generated_with(1, AiPolicy::OriginalUnits1);
+        play(&mut s, 25, |s, _| {
+            assert_eq!((s.phase(), &s.decision), (Phase::Opponents, &None));
+        });
+        let ai = s.game.world.native_ai.as_ref().unwrap();
+        assert!(ai.blows.is_empty() && ai.deeds.is_empty());
+        assert!(s.view().dispatches.is_empty());
+        let cities = s.game.world.cities.iter().filter(|c| c.city_id != 0);
+        assert!(cities.count() >= 5, "each of the five has founded one");
     }
 
     /// Whose eyes one looks through is no part of the game.
@@ -586,6 +603,6 @@ mod tests {
         let config = NewGameConfig::default();
         let rules = tot_kit::parse_rules(include_str!("../../tests/fixtures/campaign-rules.txt"));
         let mut s = HumanSession::generated_with_policy(config, rules, 1, AiPolicy::AiV1).unwrap();
-        assert!(!s.watched() && s.watch_step().is_none() && s.watch_from(None).is_err());
+        assert!(!s.is_watched() && s.watch_step().is_none() && s.watch_from(None).is_err());
     }
 }

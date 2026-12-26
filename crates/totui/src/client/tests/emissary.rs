@@ -1,0 +1,365 @@
+//! Playing against the original's AI (row 9): the choice of the opponents, the emissary's questions and the news
+//! of the other civs' moves.
+use super::super::emissary::{DISPATCH_TITLE, OUR_WORDS};
+use super::*;
+use engine::human::{Deed, Dispatch};
+
+const LABEL: &str = "Opponents: the original's AI (experimental)";
+
+fn policy(c: &Client) -> String {
+    let text = c.checkpoint().unwrap();
+    let line = text.lines().find(|l| l.starts_with("policy ")).unwrap();
+    line.into()
+}
+
+fn small(f: &Fixture, seed: &str) -> Client {
+    let mut c = f.client();
+    (c.civs, c.size, c.seed) = (4, 1, seed.into());
+    button(&mut c, "Opponents: built-in");
+    button(&mut c, "Start game");
+    assert!(c.loaded.is_some(), "{}", c.status);
+    c
+}
+
+/// End turns, taking the first of every choice, until an emissary asks. Each unit stays where it is.
+fn until_asked(c: &mut Client, turns: usize) -> bool {
+    for _ in 0..turns * 40 {
+        match &c.modal {
+            Some(Modal::Emissary { .. }) => return true,
+            Some(Modal::Research) => research(c),
+            Some(_) => key(c, "Enter"),
+            None => match c.view().unwrap().phase {
+                Phase::Opponents => input(c, Input::Tick),
+                Phase::Human => key(c, "Ctrl+n"),
+                _ => return false,
+            },
+        }
+    }
+    false
+}
+
+#[test]
+fn the_original_ai_is_chosen_for_one_game_and_never_beforehand() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    assert!(!has_text(&c, LABEL));
+    assert_no_overlaps(&c, "setup");
+    start(&mut c);
+    assert_eq!(policy(&c), "policy builtin-1");
+
+    let mut c = f.client();
+    button(&mut c, "Opponents: built-in");
+    assert!(has_text(&c, LABEL));
+    button(&mut c, LABEL);
+    button(&mut c, "Opponents: built-in");
+    button(&mut c, "Start game");
+    assert_eq!(policy(&c), "policy original-units-1");
+    assert!(c.status.contains("experimental"), "{}", c.status);
+    // The next game of the same client and that of a new one begin with the built-in opponents again.
+    assert_eq!(c.opponents, AiPolicy::BuiltIn1);
+    assert!(!has_text(&f.client(), LABEL));
+}
+
+#[test]
+fn the_box_of_the_competition_offers_it_too() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    c.civs = 3;
+    button(&mut c, "New game");
+    key(&mut c, "Enter");
+    assert!(!has_text(&c, "Opponents:"));
+    key(&mut c, "Enter");
+    assert!(has_text(&c, "never chosen for you"));
+    assert_no_overlaps(&c, "competition");
+    // By the keyboard: the button after the box's own.
+    for _ in 0..12 {
+        let b = &c.buttons()[c.focus_button];
+        if matches!(b.action, Action::Opponents) {
+            break;
+        }
+        key(&mut c, "Tab");
+    }
+    key(&mut c, "Enter");
+    assert!(has_text(&c, LABEL));
+    for _ in 0..20 {
+        if c.wizard.is_none() {
+            break;
+        }
+        button(&mut c, "[Enter]");
+    }
+    assert_eq!(policy(&c), "policy original-units-1");
+    assert_eq!(c.opponents, AiPolicy::BuiltIn1);
+}
+
+#[test]
+fn an_emissary_asks_and_the_game_goes_on_with_the_answer() {
+    let f = Fixture::new();
+    let mut c = small(&f, "5");
+    assert!(until_asked(&mut c, 80), "{}", c.status);
+    assert!(
+        has_text(&c, "wishes to speak with you"),
+        "{:?}",
+        texts_of(&c)
+    );
+    assert!(has_text(&c, "Emissary"));
+    assert_no_overlaps(&c, "emissary");
+    // Saved with the question open, it opens with it.
+    button(&mut c, "Save pending choice");
+    edit(&mut c, "asked");
+    key(&mut c, "Enter");
+    let saved = c.checkpoint().unwrap();
+    assert!(
+        matches!(c.modal, Some(Modal::Emissary { .. })),
+        "{}",
+        c.status
+    );
+    let mut again = f.client();
+    button(&mut again, "Load engine checkpoint");
+    button(&mut again, "asked");
+    if again.loaded.is_none() {
+        key(&mut again, "Enter");
+    }
+    assert!(
+        matches!(again.modal, Some(Modal::Emissary { .. })),
+        "{}",
+        again.status
+    );
+    assert_eq!(again.checkpoint().unwrap(), saved);
+    // No by Esc, yes by its button.
+    key(&mut again, "Escape");
+    assert!(again.checkpoint().unwrap().contains(" no\n"));
+    button(&mut c, "Yes, I will grant an audience.");
+    assert!(c.checkpoint().unwrap().contains(" yes\n"));
+    // He goes on, or the round does.
+    while c.modal.is_none() && c.view().unwrap().phase == Phase::Opponents {
+        input(&mut c, Input::Tick);
+    }
+    assert!(c.modal.is_some() || c.view().unwrap().phase == Phase::Human);
+}
+
+fn has_text(c: &Client, wanted: &str) -> bool {
+    texts_of(c).iter().any(|t| t.contains(wanted))
+}
+
+/// Every box a talk may show, and whether it asks.
+const BOXES: [(&str, bool); 41] = [
+    ("EMISSARY", true),
+    ("TRIBUTE0", true),
+    ("TRIBUTE1", true),
+    ("TRIBUTE3", true),
+    ("TRIBUTE8", true),
+    ("GRANTCEASE", true),
+    ("WALLCEASE", true),
+    ("PROPOSECEASE", true),
+    ("GIVECASH", true),
+    ("PROPOSEPEACE", true),
+    ("CASHFORPEACE", true),
+    ("PROVOKE0", false),
+    ("PROVOKE1", false),
+    ("PROVOKE2", false),
+    ("REJECT0", false),
+    ("RID0", false),
+    ("ACCURSEDWALL", false),
+    ("ACCURSEDUN", false),
+    ("CONTINUEWAR", false),
+    ("NOPEACE", false),
+    ("TREATY", false),
+    ("CEASEFIRE", false),
+    ("WORTHLESS", false),
+    ("WALLOVERPEACE", false),
+    ("WALLOVERCEASE", false),
+    ("UNOVERPEACE", false),
+    ("UNOVERCEASE", false),
+    ("OVERRULEPEACE", false),
+    ("OVERRULECEASE", false),
+    ("SENATEPEACE", false),
+    ("SENATECEASE", false),
+    ("CONTINUEHAWKS", false),
+    ("CONTINUEUN", false),
+    ("CEASEEXPIRE", false),
+    ("AMBASSADORS", false),
+    ("WELCOME", false),
+    ("ATTITUDE", false),
+    ("ATTITUDEPEACE", false),
+    ("NOTORIOUSBIG", false),
+    ("YOURNUKES1", false),
+    ("YOURNUKES2", false),
+];
+
+/// A civ of the game with a name, not the person's.
+fn other(c: &Client) -> u8 {
+    let s = &c.loaded.as_ref().unwrap().session;
+    let own = s.view().observation.civ;
+    let named = |k: &u8| *k != own && !s.names_of(*k).plural.starts_with("Civilization");
+    (1..8).find(named).unwrap_or(if own == 2 { 1 } else { 2 })
+}
+
+fn check_boxes(c: &Client, native: bool) {
+    let civ = other(c);
+    for (key, asks) in BOXES {
+        let w = c.words(civ, key, 150);
+        let all = [
+            w.text.join(" "),
+            w.yes.clone(),
+            w.no.clone(),
+            w.title.clone(),
+        ]
+        .join("|");
+        assert!(!w.text.join("").is_empty() && !w.title.is_empty(), "{key}");
+        assert!(
+            !all.contains('%') && !all.contains("from of") && !all.contains("the Civ"),
+            "{key}: {all}"
+        );
+        assert_eq!(!w.yes.is_empty() && !w.no.is_empty(), asks, "{key}: {all}");
+        if key.starts_with("TRIBUTE") {
+            assert!(w.yes.contains("150"), "{key}: {all}");
+        }
+        if native && !OUR_WORDS.contains(&key) {
+            let file = c.game_box(key).unwrap_or_else(|| panic!("no @{key}"));
+            assert_eq!(file.options.len(), if asks { 2 } else { 0 }, "{key}");
+        }
+    }
+    let yes = |key| c.words(civ, key, 150).yes;
+    if native {
+        // Which row says yes differs from box to box (read in the original's code).
+        assert!(
+            yes("PROPOSEPEACE").starts_with("\"Yes"),
+            "{}",
+            yes("PROPOSEPEACE")
+        );
+        assert!(yes("WALLCEASE").contains("accept") && yes("GRANTCEASE").contains("accept"));
+        assert_eq!(yes("GIVECASH"), "Sign cease fire");
+        assert_eq!(yes("CASHFORPEACE"), "Sign peace treaty");
+        assert!(yes("EMISSARY").contains("grant an audience"));
+    }
+}
+
+#[test]
+fn every_box_has_words_without_an_installations_texts() {
+    let f = Fixture::new();
+    let c = small(&f, "5");
+    check_boxes(&c, false);
+}
+
+#[test]
+fn every_box_has_the_installations_words() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        eprintln!("skipping: CIVTOT_HOME unset");
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    button(&mut c, "New game");
+    for _ in 0..20 {
+        if c.wizard.is_some() {
+            key(&mut c, "Enter");
+        }
+    }
+    assert!(c.loaded.is_some(), "{}", c.status);
+    check_boxes(&c, true);
+    let w = c.words(other(&c), "EMISSARY", 0);
+    let names = c.loaded.as_ref().unwrap().session.names_of(other(&c));
+    let said = w.text.join(" ");
+    assert!(
+        said.contains(&format!("from {} of the {}", names.leader, names.plural)),
+        "{said}"
+    );
+}
+
+#[test]
+fn the_news_names_attacks_captures_and_broken_treaties() {
+    let f = Fixture::new();
+    let mut c = small(&f, "5");
+    ready(&mut c);
+    research(&mut c);
+    founding(&mut c);
+    let v = c.view().unwrap();
+    let home = v.observation.cities.iter().find(|h| h.owner == 1).unwrap();
+    let (at, civ) = ((home.x, home.y), 2);
+    let news = [
+        Dispatch::SneakAttack {
+            civ,
+            broke_cease_fire: true,
+        },
+        Dispatch::Attacked {
+            civ,
+            kind: Some(2),
+            at,
+            lost: vec![1, 1],
+            won: true,
+        },
+        Dispatch::Attacked {
+            civ,
+            kind: Some(2),
+            at,
+            lost: vec![],
+            won: false,
+        },
+        Dispatch::Attacked {
+            civ: 0,
+            kind: None,
+            at: (at.0 + 20, at.1),
+            lost: vec![1],
+            won: true,
+        },
+        Dispatch::CityLost {
+            civ,
+            name: "Sparta".into(),
+            at,
+            gold: 12,
+            razed: false,
+        },
+        Dispatch::CityLost {
+            civ: 0,
+            name: "Argos".into(),
+            at,
+            gold: 0,
+            razed: true,
+        },
+        Dispatch::Mission {
+            civ,
+            city: "Athena".into(),
+            deed: Deed::Stole { advance: 1 },
+        },
+        Dispatch::Spoke {
+            civ,
+            key: "RID0",
+            gold: 0,
+        },
+        Dispatch::Spoke {
+            civ,
+            key: "CEASEEXPIRE",
+            gold: 0,
+        },
+    ];
+    let mut told = v.clone();
+    told.dispatch_serial = c.dispatch_seen + news.len() as u64;
+    told.dispatches = news.to_vec();
+    c.hear_dispatches(&told);
+    let lines: Vec<String> = c.dispatches.iter().map(|(_, t)| t.clone()).collect();
+    for (line, wanted) in lines.iter().zip([
+        "have broken the cease-fire!",
+        "attacked in Athena. We lost: ",
+        "attacked in Athena and lost.",
+        "Barbarians attacked at (",
+        "capture Sparta. 12 gold pieces plundered.",
+        "Barbarians destroy Argos.",
+        " stole ",
+        "This is war!",
+        "Our cease-fire with ",
+    ]) {
+        assert!(line.contains(wanted), "{line}\n{wanted}");
+    }
+    assert!(lines[7].contains("Emissary: ") && !lines[8].contains("Emissary"));
+    // One look tells it once: the log has each line, the box closes for good.
+    c.hear_dispatches(&told);
+    assert_eq!(c.dispatches.len(), news.len());
+    c.open_dispatches(&v);
+    assert!(matches!(c.modal, Some(Modal::Notice { title, .. }) if title == DISPATCH_TITLE));
+    assert!(has_text(&c, "capture Sparta"));
+    assert!(c.dispatches.is_empty());
+    assert!(c
+        .notice_log
+        .iter()
+        .any(|(_, l)| l.contains("capture Sparta")));
+}

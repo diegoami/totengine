@@ -113,7 +113,7 @@ impl WorldState {
 
     /// What the own envoy `unit` of a person meets on `to`; `None` when its step there is an
     /// ordinary one.
-    pub fn parley(&self, rules: &Rules, unit: usize, to: (u16, u16)) -> Option<Parley> {
+    pub fn envoy_offer(&self, rules: &Rules, unit: usize, to: (u16, u16)) -> Option<Parley> {
         self.units.get(unit).filter(|u| u.id != 0)?;
         if !self.meets_in_the_open(rules, unit, to) {
             return None;
@@ -229,7 +229,7 @@ impl WorldState {
             return OrderResult::Rejected("not beside that unit");
         }
         let id = u.id;
-        let Some(parley) = self.parley(rules, unit, to) else {
+        let Some(parley) = self.envoy_offer(rules, unit, to) else {
             return OrderResult::Rejected("no foreign unit there to bribe");
         };
         let target = parley.target;

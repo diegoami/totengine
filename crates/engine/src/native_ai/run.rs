@@ -124,13 +124,13 @@ impl WorldState {
         #[cfg(test)]
         super::tests::visits_live::begin(self, rules, unit);
         while self.units[unit].id == id && self.can_act(unit) {
-            let count = self.units.len();
+            let count = self.unit_count();
             self.tally(|t| t.runs += 1);
             fought |= self.dispatch_unit(rules, events.as_deref_mut(), civ, unit, &bytes);
             #[cfg(test)]
             super::tests::visits_live::ran(self, rules, unit, id);
-            // A run that makes units ends the visit, as do the game's end and the civ's.
-            if self.units.len() != count || self.game_over.is_some() || !self.civ_lives(civ) {
+            // A run that changes the count of units ends the visit, as do the game's end and the civ's.
+            if self.unit_count() != count || self.game_over.is_some() || !self.civ_lives(civ) {
                 return fought;
             }
             runs += run_weight(self.units[unit].orders, self.is_air(rules, unit));
@@ -173,6 +173,15 @@ impl WorldState {
         }
         self.noticed_by(unit) & self.human_mask != 0
             || self.asking_live_units(|w| w.ferry_site_rival(x, y, civ).is_some())
+    }
+
+    /// The word `0x607666`: the slots up to the last unit. The original drops a dead last slot, but not one
+    /// that died before it; that rest is not kept here.
+    pub(super) fn unit_count(&self) -> usize {
+        self.units
+            .iter()
+            .rposition(|u| u.id != 0)
+            .map_or(0, |last| last + 1)
     }
 
     fn civ_lives(&self, civ: u8) -> bool {

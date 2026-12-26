@@ -158,7 +158,7 @@ const NEIGHBOURS_AND_SELF: [(i32, i32); 9] = [
 
 /// The observation neighbourhood of `saved_knowledge::nearby`: eight
 /// neighbours, then the outer ring (index 20 is the tile itself).
-const NEARBY: [(i32, i32); 25] = [
+pub(crate) const NEARBY: [(i32, i32); 25] = [
     (1, -1),
     (2, 0),
     (1, 1),

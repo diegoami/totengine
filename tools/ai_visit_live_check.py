@@ -35,13 +35,18 @@ from unicorn.x86_const import UC_X86_REG_EBP
 sea.STUBS.pop(0x41F704)
 EVIDENCE = land.EVIDENCE / "ai-visit-live.json"
 SEEDS = [int(s) for s in os.environ.get("TOTENGINE_VISIT_SEEDS", "1 2 3 4 5 6 7 8").split()]
-LOOP, PASSES, SLOTS_FROM, AFTER_RUN, AFTER_EXTRA, CUT = 0x51B414, 0x51B484, 0x51B4A1, 0x51B5F7, 0x51B751, 0x51B65A
+LOOP, PASSES, SLOTS_FROM, AFTER_RUN, CUT, EXTRA_RUN = 0x51B414, 0x51B484, 0x51B4A1, 0x51B5F7, 0x51B65A, 0x51B74C
 KEYS, SET_RECT = 0x691A7C, 0x691A84                  # import cells of GetAsyncKeyState and SetRect
 BUILD_REGIONS, REGIONS, REGION_MAPS = 0x523E40, (0x5DEAF0, 0x5DEAF4, 0x5DEAF8), sea.HEAP + 0x30000
-CITY_WINDOWS = {0x4EE094: 4, 0x4EE10A: 8}             # an open city window is drawn anew
+CITY_WINDOW = 0x659248                                 # the city whose window is open: none
 DATA = 0x5C6000                                       # .rdata, .data and what follows the code
 BUILD_WATERS, LANDMASSES = 0x49433C, 0x61BCA8
-VIEW, TALK, LOCAL = 0x46D7ED, 0x526ACA, 0x67A6E0
+# Locals of 0x50ee31 that a transport's run reads though no path of that run wrote them: what an earlier run or a
+# deeper call left on the stack. The engine takes 0. Where they are written, and read.
+STALE = {0x11C: ((0x512159, 0x512219), (0x512688, 0x512705)), 0x16C: ((0x513DCE,), (0x513F84,))}
+# A civ whose last unit fell: the check, and the restart of its tribe, are left out.
+CIV_ENDS = 0x48BB52
+VIEW, REDRAW, TALK, LOCAL = 0x46D7ED, 0x467D9D, 0x526ACA, 0x67A6E0
 # What ends a comparison: address and the word the engine's trace has for it.
 ENDS = {0x4A3201: "found-city", 0x56C652: "remove", 0x53C765: "capture", 0x54AB80: "hut", 0x4338A8: "route",
         0x4A53AB: "mission", 0x4A88C9: "bribe", 0x4A9014: "drop"}
@@ -58,19 +63,24 @@ class Original(air.Original):
         super().__init__(binary)
         self.regions = regions
         hook = lambda address, call: self.cpu.hook_add(UC_HOOK_CODE, call, begin=address, end=address)
-        for address in (VIEW, TALK):
+        for address in (VIEW, TALK, REDRAW, CIV_ENDS):
             hook(address, self._value(0))
         hook(0x4A7EB3, self._value(0))
         hook(0x40325C, self._value(0))                     # the builder's message pump
-        for address, pop in CITY_WINDOWS.items():
-            hook(address, self._stub(pop))
         hook(PASSES, self.at_pass)
         hook(SLOTS_FROM, self.at_slot)
         hook(AFTER_RUN, self.after_run)
-        hook(AFTER_EXTRA, self.after_extra)
         hook(CUT, self.at_cut)
+        hook(EXTRA_RUN, self.at_extra)
+        hook(EXTRA_RUN + 5, self.after_run)
         for address in ENDS:
             hook(address, self.at_end)
+        hook(land.ENTRY, self.at_decision)
+        for offset, (writers, readers) in STALE.items():
+            for address in writers:
+                hook(address, lambda *_, offset=offset: self.written.add(offset))
+            for address in readers:
+                hook(address, lambda *_, offset=offset: self.read_local(offset))
         # Imports the move routine calls: no key is down, no mouse button, no time is wasted.
         self.cpu.mem_write(0x910, bytes.fromhex("31c0c20400"))
         self.cpu.mem_write(0x920, bytes.fromhex("31c0c21400"))
@@ -91,17 +101,28 @@ class Original(air.Original):
         self.local(0x14, -1 if self.visited else self.slot)
         self.visited = True
 
-    def after_run(self, *_):
-        self.trace_runs.append(self.record())
-        self.awaits_extra = True
+    def at_extra(self, *_):
+        self.extra = True
 
-    def after_extra(self, *_):
-        """The loop's tail: a second dispatcher call of the first pass has just returned, or none was made."""
+    def after_run(self, _cpu, address, *_):
+        """The dispatcher is back, from the loop's call or from the one more run that a transport gets."""
+        if address == AFTER_RUN or self.extra:
+            self.trace_runs.append(self.record())
+        self.extra = False
+
+    def at_decision(self, *_):
+        self.written = set()
+
+    def read_local(self, offset):
+        if offset not in self.written and self.r(self.cpu.reg_read(UC_X86_REG_EBP) - offset, "<i") != 0:
+            self.stale.add(f"-{offset:#x}")
 
     def at_cut(self, *_):
         self.cut = True
 
     def at_end(self, cpu, address, _size, _):
+        if ENDS[address] == "remove" and not land.ENTRY < self.r(cpu.reg_read(self.sp), "<I") < land.RETURN:
+            return                                          # a unit lost in battle, not one the unit AI gives up
         self.end = ENDS[address]
         cpu.emu_stop()
 
@@ -113,15 +134,19 @@ class Original(air.Original):
         return f"{land.csv(self.r(base + off, f'<{kind}') for off, kind in RECORD)} {state}"
 
     def rest(self, civ):
-        """Every unit's place, orders and damage, and the civ's plans, notes and marks."""
+        """Every unit's place, orders and damage, the civ's plans, notes and marks, and the tiles it has seen."""
         units = []
         for slot in range(self.r(0x607666, "<h")):
             base = sea.UNITS + 40 * slot
             fields = (self.r(base, "<h"), self.r(base + 2, "<h"), self.r(base + 17, "<B"), self.r(base + 12, "<B"))
             units.append(land.csv(fields) if self.r(base + 0x1E, "<I") else "-")
+        while units[-1] == "-":                             # the count of slots ends at the last unit, or later
+            units.pop()
         row = land.CIV_STRIDE * civ
         tables = ((land.PLAN + row, 128), (0x5F73B2 + row, 384), (0x5F7170 + row, 256))
-        return " ".join([";".join(units), *(bytes(self.cpu.mem_read(a, n)).hex() for a, n in tables)])
+        tiles = self.cpu.mem_read(sea.TILE_BASE, 6 * self.r(sea.MAP_AREA, "<h"))
+        seen = "".join(str(byte >> civ & 1) for byte in tiles[4::6])
+        return " ".join([";".join(units), *(bytes(self.cpu.mem_read(a, n)).hex() for a, n in tables), seen])
 
     def load(self, overlays):
         # The program's data anew; its code never changes, and writing it would throw away the translation.
@@ -131,6 +156,7 @@ class Original(air.Original):
             self.cpu.mem_write(address, data)
         self.w(0x6705AA, (self.r(sea.MAP_W, "<h") + 3) // 4, "<h")
         self.w(0x6705AC, (self.r(sea.MAP_H, "<h") + 3) // 4, "<h")
+        self.w(CITY_WINDOW, -1, "<i")
         for k, pointer in enumerate(REGIONS):
             self.w(pointer, REGION_MAPS + 0x1000 * k, "<I")
 
@@ -158,7 +184,8 @@ class Original(air.Original):
         self.w(0x607655, civ, "<B")
         self.w(LOCAL, 0, "<i")
         self.unit_id = self.r(sea.UNITS + 40 * slot + 0x1E, "<I")
-        self.begun = self.visited = self.cut = False
+        self.begun = self.visited = self.cut = self.extra = False
+        self.written, self.stale = set(), set()
         self.trace_runs, self.end, self.popups = [], None, []
         self.cpu.mem_write(0x10C000, bytes(0x3000))
         before = self.record()
@@ -171,8 +198,6 @@ class Original(air.Original):
             return before, self.trace_runs, f"error {err} at {self.cpu.reg_read(self.ip):#x}"
         if self.end is None and self.cpu.reg_read(self.ip) != sea.SENTINEL:
             return before, self.trace_runs, f"stopped at {self.cpu.reg_read(self.ip):#x}"
-        if self.end is None and self.trace_runs and self.record() != self.trace_runs[-1] and not self.cut:
-            self.trace_runs.append(self.record())           # the first pass's one more run
         return before, self.trace_runs, self.end or f"{'cut' if self.cut else ''}|{self.rest(civ)}"
 
 
@@ -205,14 +230,14 @@ def native(job):
     binary, path, regions, part, parts, only = job
     original = Original(binary, regions)
     accept = (lambda n: n == only) if only is not None else (lambda n: n % parts == part)
-    return [(path, n, key, *original.visit(world, key, civ, slot))
+    return [(path, n, key, *original.visit(world, key, civ, slot), ",".join(sorted(original.stale)))
             for n, world, key, civ, slot in contexts(path, accept)]
 
 
 def elsewhere(theirs, ours):
     """What a visit that agrees run by run left different elsewhere."""
     out = []
-    for name, a, b in zip(("other units", "plans", "notes", "marks"), theirs.split(" "), ours.split(" ")):
+    for name, a, b in zip(("other units", "plans", "notes", "marks", "seen tiles"), theirs.split(" "), ours.split(" ")):
         if a != b:
             pairs = [(i, x, y) for i, (x, y) in enumerate(zip(a.split(";"), b.split(";"))) if x != y]
             out.append((name, pairs if name == "other units" else (a, b)))
@@ -273,13 +298,13 @@ def main():
         if a.only:
             seed, n = a.only.split(":")
             path = f"{image}.{seed}"
-            _, _, key, before, runs, end = native((binary, path, regions_of((binary, path)), 0, 1, int(n)))[0]
+            _, _, key, before, runs, end, stale = native((binary, path, regions_of((binary, path)), 0, 1, int(n)))[0]
             head, begin, trace, _ = ours[path][int(n)].split("|")
             print(key, head, "\n start ", before, "\n engine", begin)
             trace = trace.split("/")
             for k in range(max(len(runs), len(trace))):
                 print(k, "native", runs[k] if k < len(runs) else end, "\n  engine", trace[k] if k < len(trace) else "-")
-            print("end:", end.split("|")[0])
+            print("end:", end.split("|")[0], stale)
             return
         parts = os.cpu_count() or 1
         with ProcessPoolExecutor(parts) as pool:
@@ -301,7 +326,7 @@ def summary(rows, ours, listing):
     visits, runs = defaultdict(Counter), defaultdict(Counter)
     causes, native_cuts = Counter(), Counter()
     out = open(listing, "w") if listing else None
-    for path, n, key, before, trace, end in rows:
+    for path, n, key, before, trace, end, stale in rows:
         head, begin, mine, left = ours[path][n].split("|")
         end, _, rest = end.partition("|")
         kind, role, typ = head.split()
@@ -314,6 +339,8 @@ def summary(rows, ours, listing):
             if beside:
                 agree -= 1
                 differs = len(mine) - 1, "elsewhere: " + ", ".join(b[0] for b in beside), str(beside), ""
+        if differs and stale:
+            differs = differs[0], f"after a read of stack garbage ({stale}): {differs[1]}", *differs[2:]
         visits[name]["equal" if differs is None else "different"] += 1
         runs[name]["equal"] += agree
         if kind == "cut" and end == "cut":

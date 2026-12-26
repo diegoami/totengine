@@ -24,12 +24,12 @@ use crate::caravan::ROLE_CARAVAN;
 use crate::diplomat::ROLE_DIPLOMAT;
 use crate::events::EventEngine;
 use crate::goto::GOTO;
-use crate::movement::NEIGHBOURS;
+use crate::movement::{NEIGHBOURS, OCEAN_TERRAIN};
 use crate::player::{Order, OrderResult};
 use crate::region::RegionCache;
 use crate::reinforce::{Reinforcement, MISSION};
 use crate::step_finder::StepRequest;
-use crate::unit_orders::NONE;
+use crate::unit_orders::{NEARBY, NONE};
 use crate::WorldState;
 use tot_kit::Rules;
 
@@ -41,6 +41,8 @@ const ATTACK_MOVE: u32 = 2;
 const TIRED: u8 = 10;
 /// The type role of ships that carry units.
 const ROLE_TRANSPORT: u8 = 4;
+/// Type flag: the unit sees two squares.
+const TWO_SQUARES: u32 = 0x01;
 /// Bit of the orders `0x1c`: a step the unit AI chose, not a journey.
 const ONE_STEP: u8 = 0x10;
 
@@ -99,7 +101,8 @@ impl WorldState {
     ) -> bool {
         let id = self.units[unit].id;
         let u = &self.units[unit];
-        let role = rules.unit_role(usize::from(u.type_id));
+        let type_id = u.type_id;
+        let role = rules.unit_role(usize::from(type_id));
         let (dx, dy) = NEIGHBOURS[usize::from(direction)];
         let to = self.offset_tile(u.x, u.y, dx, dy);
         // The move routine offers a trade delivery or a diplomatic mission before
@@ -142,6 +145,9 @@ impl WorldState {
             return false;
         }
         let orders = self.units[unit].orders;
+        // The city the battle routine found on the tile (`0x65b470`) counts even when the battle ends it.
+        let city = self.city_at(to.0, to.1).is_some();
+        let count = self.unit_count();
         let result = self.apply_order(rules, events.as_deref_mut(), civ, order);
         let fought = matches!(result, OrderResult::Attacked { .. });
         self.tally(|t| match result {
@@ -155,11 +161,11 @@ impl WorldState {
         // A tile a won battle emptied, with a city on it: the civ calls up its units near by, and the
         // attack counts as a refusal, not as a step (`0x545088..0x5451c8`). So does a missile that
         // burst over a defended city (`0x54394a`).
-        let called = self.city_at(to.0, to.1).is_some()
+        let called = city
             && match result {
                 OrderResult::Attacked { won: true } => {
                     !self.units.iter().any(|u| u.id != 0 && (u.x, u.y) == to)
-                        && !self.out_of_fuel_after_attack(rules, unit, id)
+                        && !self.aloft_too_long(rules, unit, id)
                 }
                 OrderResult::MissileStrike { intercepted: false } => rival.is_some(),
                 _ => false,
@@ -167,16 +173,33 @@ impl WorldState {
         if called {
             self.call_up(rules, events, civ, to);
         }
+        if result
+            == (OrderResult::OutOfFuel {
+                after_attack: false,
+            })
+        {
+            // It crashed on the tile it had entered, and had seen what lies there.
+            self.see_from(rules, type_id, civ, to);
+        }
         if self.units[unit].id != id {
             return fought && rival.is_some_and(|o| o != 0);
         }
+        let counted = self.unit_count() != count;
         match result {
-            _ if called => {
-                self.tally(|t| t.call_ups += 1);
-                self.turned_back(rules, unit);
-            }
             OrderResult::Rejected(_) => {
                 self.tally(|t| t.refused += 1);
+                self.turned_back(rules, unit);
+            }
+            // The count of units changed, as when the battle took the last slot's: the routine answers 0
+            // at once (`0x550e5c`), and the loop ends the visit.
+            _ if counted => {
+                if !called {
+                    self.look_about(rules, unit, civ, fought);
+                    self.memory_mut(unit).step = direction;
+                }
+            }
+            _ if called => {
+                self.tally(|t| t.call_ups += 1);
                 self.turned_back(rules, unit);
             }
             // It stayed, short of movement (`0x54ec23`): no direction is written.
@@ -185,12 +208,7 @@ impl WorldState {
                 self.arrive(rules, unit, civ, orders);
             }
             _ => {
-                if fought {
-                    // A won attack leaves as a step does (`0x54e40a` to `0x55006a`): the unit looks about
-                    // where it stands (`0x5500e2`), keeps its orders and has the direction written.
-                    self.wake_orders_after_move(rules, unit);
-                    self.refresh_native_unit_notes(rules, unit, civ);
-                }
+                self.look_about(rules, unit, civ, fought);
                 let memory = self.memory_mut(unit);
                 memory.flags &= !FORTIFY;
                 memory.step = direction;
@@ -200,12 +218,56 @@ impl WorldState {
         fought && rival.is_some_and(|o| o != 0)
     }
 
-    /// `0x545125..0x5451a7`: an aircraft whose turns aloft are used up by the attack calls nobody.
-    fn out_of_fuel_after_attack(&self, rules: &Rules, unit: usize, id: u32) -> bool {
+    /// A won attack leaves as a step does (`0x54e40a` to `0x55006a`): the unit looks about where it stands
+    /// (`0x5500e2`), keeps its orders and has the direction written.
+    /// A step has done that already, but for the far sight.
+    fn look_about(&mut self, rules: &Rules, unit: usize, civ: u8, fought: bool) {
+        self.see_far(rules, unit);
+        if fought {
+            self.wake_orders_after_move(rules, unit);
+            self.refresh_native_unit_notes(rules, unit, civ);
+        }
+    }
+
+    /// What the unit sees where it stands ([`Self::see_from`]).
+    fn see_far(&mut self, rules: &Rules, unit: usize) {
         let u = &self.units[unit];
-        let t = usize::from(u.type_id);
+        self.see_from(rules, u.type_id, u.owner, (u.x, u.y));
+    }
+
+    /// The tiles beside `at`, and for a type that sees two squares (type flag `0x01`, `0x41f910..0x41f951`)
+    /// the second ring: an aircraft sees all of it, a ship the ocean and a ground unit the land.
+    /// [`WorldState::reveal`] shows everybody one square.
+    fn see_from(&mut self, rules: &Rules, type_id: u8, owner: u8, at: (u16, u16)) {
+        let t = usize::from(type_id);
+        let far = rules.unit_flags(t).unwrap_or(0) & TWO_SQUARES != 0;
+        let domain = rules.unit_domain(t);
+        for (k, (dx, dy)) in NEARBY.into_iter().enumerate() {
+            let Some(tile) = self
+                .offset_tile(at.0, at.1, dx, dy)
+                .and_then(|(x, y)| self.map.stored_index(x, y))
+            else {
+                continue;
+            };
+            let ocean = self.map.terrain[tile] == OCEAN_TERRAIN;
+            let near = k < 8 || k == 20;
+            if near || far && (domain == Some(1) || ocean == (domain == Some(2))) {
+                self.map.visible[tile] |= 1 << (owner & 7);
+            }
+        }
+    }
+
+    /// `0x545125..0x5451a7`: the attack that empties a city counts a turn aloft, and an aircraft that has
+    /// none left calls nobody.
+    fn aloft_too_long(&mut self, rules: &Rules, unit: usize, id: u32) -> bool {
+        let t = usize::from(self.units[unit].type_id);
         let range = rules.unit_range(t).unwrap_or(0);
-        u.id == id && rules.unit_domain(t) == Some(1) && range != 0 && range <= u32::from(u.work)
+        if self.units[unit].id != id || rules.unit_domain(t) != Some(1) || range == 0 {
+            return false;
+        }
+        let work = &mut self.units[unit].work;
+        *work = work.wrapping_add(1);
+        range <= u32::from(*work)
     }
 
     /// `0x540f35(civ, x, y)`: a paratrooper drops on the tile, or the land units near by go there.
@@ -343,6 +405,8 @@ impl WorldState {
             return false;
         }
         let mut tried = self.clone();
+        // A refused step enters no village.
+        tried.map.huts_enabled = false;
         let step = tried.step_unit(rules, unit, to.0, to.1);
         if !step.moved {
             return false;

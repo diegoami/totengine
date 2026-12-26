@@ -31,13 +31,13 @@ const CIV_STRIDE: u32 = 3348;
 
 static PATHS: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 
-struct Visit {
+pub(super) struct Visit {
     before: Box<WorldState>,
     unit: usize,
     /// The unit's record after each run, and what the run did.
-    runs: Vec<String>,
+    pub(super) runs: Vec<String>,
     /// What the kernels of each run wrote and the blocks they came through, when asked for.
-    paths: Vec<String>,
+    pub(super) paths: Vec<String>,
     /// The rest of the world after the last run: [`rest`].
     rest: String,
     cut_off: bool,
@@ -101,7 +101,7 @@ pub(in crate::native_ai) fn ran(world: &WorldState, rules: &Rules, unit: usize, 
             return;
         };
         let tally = world.native_ai.as_ref().unwrap().tally;
-        let did = done(&visit.tally, &tally, &visit.before, world, unit, id);
+        let did = done(&visit.tally, &tally, &visit.before, world, rules, unit, id);
         visit.tally = tally;
         let left = world.units[unit].moves_left;
         visit
@@ -119,6 +119,103 @@ pub(in crate::native_ai) fn cut_off() {
             visit.cut_off = true;
         }
     });
+}
+
+/// The visit that `make` makes.
+pub(super) fn one_visit(make: impl FnOnce()) -> Visit {
+    WATCH.with_borrow_mut(|watch| *watch = Some(Watch::default()));
+    make();
+    WATCH
+        .with_borrow_mut(|watch| watch.take().unwrap().now)
+        .expect("a visit")
+}
+
+/// What ends a comparison: the original's results of these are not compared, only that they happen.
+const ENDS: [&str; 9] = [
+    "found-city",
+    "join",
+    "route",
+    "mission",
+    "disband",
+    "drop",
+    "capture",
+    "hut",
+    "bribe",
+];
+
+impl Visit {
+    /// The visit in the words of `tools/ai_visit_live_check.py`.
+    pub(super) fn line(&self, w: &WorldState, rules: &Rules) -> String {
+        let u = &w.units[self.unit];
+        format!(
+            "{} {} {}|{}|{}|{}\n",
+            if self.cut_off { "cut" } else { "sample" },
+            role(w, rules, self.unit),
+            u.type_id,
+            record(w, rules, self.unit, u.id),
+            self.runs.join("/"),
+            self.rest
+        )
+    }
+
+    /// Whether the original's visit is this one: `RUN / RUN / ... | END | REST`, the last a hash of what the
+    /// visit left elsewhere, or `-` when it ended in something whose results are not compared.
+    pub(super) fn agrees(&self, native: &str) -> Result<(), String> {
+        let fields: Vec<&str> = native.split(" | ").collect();
+        let &[runs, end, rest] = &fields[..] else {
+            return Err("not a native visit".into());
+        };
+        let runs: Vec<&str> = runs.split(" / ").filter(|r| *r != "-").collect();
+        for (k, ours) in self.runs.iter().enumerate() {
+            let mut tail = ours.rsplitn(3, ' ');
+            let (did, left, record) = (
+                tail.next().unwrap(),
+                tail.next().unwrap(),
+                tail.next().unwrap(),
+            );
+            let done = did.split('+').find(|d| ENDS.contains(d));
+            let Some(&theirs) = runs.get(k) else {
+                let same = done.is_some_and(|d| {
+                    d == end || end == "remove" && matches!(d, "join" | "disband")
+                });
+                return if same {
+                    Ok(())
+                } else {
+                    Err(format!("run {k} ends in {end}, ours did {did}"))
+                };
+            };
+            if let Some(done) = done {
+                return Err(format!("run {k}: only the engine did {done}"));
+            }
+            if theirs != record && !(left == "0" && overspent(theirs, record)) {
+                return Err(format!("run {k}"));
+            }
+        }
+        if runs.len() != self.runs.len() || !matches!(end, "-" | "cut") {
+            return Err(format!("{} runs, then {end}", runs.len()));
+        }
+        if (end == "cut") != self.cut_off {
+            return Err("the end".into());
+        }
+        let ours = format!("{:016x}", crate::player::fnv64(self.rest.as_bytes()));
+        if rest != ours {
+            return Err(format!("elsewhere: {rest}, ours {ours}"));
+        }
+        Ok(())
+    }
+}
+
+/// The original's spent movement goes past the allowance; the engine counts what is left, here none.
+fn overspent(theirs: &str, ours: &str) -> bool {
+    let (Some((a, more)), Some((b, rest))) = (theirs.split_once(' '), ours.split_once(' ')) else {
+        return false;
+    };
+    let (a, b): (Vec<&str>, Vec<&str>) = (a.split(',').collect(), b.split(',').collect());
+    more == rest
+        && a.len() == b.len()
+        && a.len() > 3
+        && (0..a.len()).all(|i| i == 3 || a[i] == b[i])
+        && a[3].parse::<u32>().unwrap() > b[3].parse::<u32>().unwrap()
 }
 
 impl Watch {
@@ -183,6 +280,7 @@ fn done(
     new: &Tally,
     before: &WorldState,
     after: &WorldState,
+    rules: &Rules,
     unit: usize,
     id: u32,
 ) -> String {
@@ -203,9 +301,12 @@ fn done(
             out.push(name);
         }
     }
-    // The village the unit stands on, or died on, was there when the visit began.
+    // The village a ground unit stands on, or died on, was there when the visit began.
     let u = &after.units[unit];
-    if u.id == id && before.map.hut_at(u.x, u.y) || after.units.len() != before.units.len() {
+    let flies = before.is_air(rules, unit);
+    if u.id == id && !flies && before.map.hut_at(u.x, u.y)
+        || after.units.len() != before.units.len()
+    {
         out.push("hut");
     }
     if out.is_empty() {
@@ -222,10 +323,10 @@ fn hex(bytes: &[u8]) -> String {
     })
 }
 
-/// What the visit left elsewhere: every unit's place and orders, and the civ's plans, notes and marks.
+/// What the visit left elsewhere: every unit's place and orders, the civ's plans, notes and marks,
+/// and the tiles it has seen.
 fn rest(w: &WorldState, civ: usize) -> String {
-    let units: Vec<String> = w
-        .units
+    let units: Vec<String> = w.units[..w.unit_count()]
         .iter()
         .map(|u| match u.id {
             0 => "-".into(),
@@ -233,8 +334,14 @@ fn rest(w: &WorldState, civ: usize) -> String {
         })
         .collect();
     let ai = w.native_ai.as_ref().unwrap();
+    let seen: String = w
+        .map
+        .visible
+        .iter()
+        .map(|bits| char::from(b'0' + (bits >> civ & 1)))
+        .collect();
     format!(
-        "{} {} {} {}",
+        "{} {} {} {} {seen}",
         units.join(";"),
         hex(&note_bytes(&ai.plans[civ].notes)),
         hex(&note_bytes(&ai.tables[civ].notes)),
@@ -244,11 +351,12 @@ fn rest(w: &WorldState, civ: usize) -> String {
 
 /// What a whole visit reads beyond a land unit's or a Settler's decision: the strategy pass's other
 /// tables, what ends each unit type, the treasuries, the cities' cached trade, and the search's cost map.
-fn visit_overlays(out: &mut impl Write, w: &WorldState, rules: &Rules) {
+pub(super) fn visit_overlays(out: &mut impl Write, w: &WorldState, rules: &Rules) {
     for t in 0..rules.unit_names().len() {
         let ends = crate::ai_rest::until_advance(rules, t) as u8;
         overlay(out, 0x5f4708 + 40 * t as u32, &[ends]);
     }
+    overlay(out, 0x607666, &(w.unit_count() as u16).to_le_bytes());
     let ai = w.native_ai.as_ref().unwrap();
     for civ in 0..8 {
         let base = CIV + CIV_STRIDE * civ as u32;
@@ -304,7 +412,7 @@ fn visit_overlays(out: &mut impl Write, w: &WorldState, rules: &Rules) {
 }
 
 /// The rule tables the land and Settler probes do not need: what ends each wonder and the @COSMIC numbers.
-fn visit_rules(out: &mut impl Write, rules: &Rules) {
+pub(super) fn visit_rules(out: &mut impl Write, rules: &Rules) {
     let ends: Vec<u8> = (0..28)
         .map(|w| rules.wonder_expiry(w).map_or(0xff, |tech| tech as u8))
         .collect();
@@ -396,17 +504,7 @@ fn export_visit(out: &mut impl Write, ours: &mut String, seed: u32, rules: &Rule
         u.owner
     )
     .unwrap();
-    writeln!(
-        ours,
-        "{} {} {}|{}|{}|{}",
-        if visit.cut_off { "cut" } else { "sample" },
-        role(w, rules, unit),
-        u.type_id,
-        record(w, rules, unit, u.id),
-        visit.runs.join("/"),
-        visit.rest
-    )
-    .unwrap();
+    *ours += &visit.line(w, rules);
     if visit.paths.iter().any(|path| !path.is_empty()) {
         PATHS.lock().unwrap().push_str(&format!(
             "{seed}/{}:{unit} {}\n",

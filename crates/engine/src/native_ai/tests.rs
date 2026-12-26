@@ -20,6 +20,7 @@ pub(super) mod land_whole;
 pub(super) mod settler_live;
 mod settler_whole;
 pub(crate) mod visits_live;
+mod visits_staged;
 
 fn rules_text() -> String {
     format!(

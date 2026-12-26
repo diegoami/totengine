@@ -1,0 +1,584 @@
+//! Visits staged on small generated worlds, held against the original's unit loop `0x51b414`: 2,000 authored
+//! situations of the kinds in which the driver once differed (`docs/tracks/fragments/row7.md`). The probe
+//! `tools/ai_visit_staged_check.py` has the original make each visit; the replay makes it again.
+
+use super::land_whole::{export_rules, export_world, overlay};
+use super::settler_whole::settler_overlays;
+use super::visits_live::{one_visit, visit_overlays, visit_rules, Visit};
+use super::{campaign, rules_text};
+use crate::goto::GOTO;
+use crate::movement::{NEIGHBOURS, OCEAN_TERRAIN};
+use crate::rng::{GameRng, OrigRng};
+use crate::unit_orders::{NONE, SENTRY};
+use crate::{Unit, WorldState};
+use std::fs::File;
+use std::io::{BufWriter, Write};
+use tot_kit::Rules;
+
+const SEEDS: u32 = 4;
+/// Rounds played before the staging.
+const ROUNDS: u32 = 90;
+const PER_SEED: usize = 500;
+const VECTORS: &str = include_str!("../../../../../docs/evidence/ai-visit-staged-vectors.txt");
+
+const RAIDER: u8 = 3;
+const RIDER: u8 = 4;
+const SOLID: u8 = 5;
+const GUARD: u8 = 6;
+const ENVOY: u8 = 7;
+const TRADER: u8 = 8;
+const DROPPER: u8 = 10;
+const RAFT: u8 = 11;
+const WARSHIP: u8 = 12;
+const TRANSPORT: u8 = 13;
+const PLANE: u8 = 14;
+const MISSILE: u8 = 15;
+/// The type the original's coarse sea map is searched with (`0x48dbe4`).
+const SEA_STAND_IN: u8 = 33;
+
+/// The fixture's rules with staged types in place of its unused ones, and a paradrop range.
+pub(super) fn staged_rules() -> Rules {
+    let staged = [
+        (
+            RAIDER,
+            "0, 1., 0, 6a, 1d, 2h, 1f, 4, 0, 0, no, 000000000000000",
+        ),
+        (
+            RIDER,
+            "0, 2., 0, 4a, 1d, 1h, 1f, 4, 0, 0, no, 000000000000000",
+        ),
+        (
+            SOLID,
+            "0, 1., 0, 3a, 3d, 1h, 1f, 4, 0, 0, no, 000000000000000",
+        ),
+        (
+            GUARD,
+            "0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 1, no, 000000000000000",
+        ),
+        (
+            ENVOY,
+            "0, 2., 0, 0a, 0d, 1h, 1f, 3, 0, 6, no, 000000000000010",
+        ),
+        (
+            TRADER,
+            "0, 1., 0, 0a, 1d, 1h, 1f, 5, 0, 7, no, 000000000000010",
+        ),
+        (
+            DROPPER,
+            "0, 1., 0, 4a, 4d, 2h, 1f, 6, 0, 0, no, 000000100000000",
+        ),
+        (
+            RAFT,
+            "2, 3., 0, 1a, 1d, 1h, 1f, 4, 2, 4, no, 000000000100000",
+        ),
+        (
+            WARSHIP,
+            "2, 5., 0, 6a, 4d, 2h, 1f, 6, 0, 2, no, 000000000000000",
+        ),
+        (
+            TRANSPORT,
+            "2, 5., 0, 0a, 3d, 3h, 1f, 5, 4, 4, no, 000000000000000",
+        ),
+        (
+            PLANE,
+            "1, 8., 1, 8a, 3d, 2h, 2f, 6, 0, 3, no, 000000000010001",
+        ),
+        (
+            MISSILE,
+            "1, 9., 1, 20a, 0d, 1h, 3f, 6, 0, 0, no, 001000000000000",
+        ),
+        (
+            SEA_STAND_IN,
+            "2, 3., 0, 1a, 1d, 1h, 1f, 4, 2, 4, no, 000000000000000",
+        ),
+    ];
+    let mut text = rules_text();
+    for (id, row) in staged {
+        let old = format!("Unit {id}, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000");
+        assert!(text.contains(&old), "{id}");
+        text = text.replace(&old, &format!("Unit {id}, nil, {row}"));
+    }
+    // The twentieth row of @COSMIC.
+    let at = text.find("@COSMIC\n").unwrap() + 8;
+    let start = at + text[at..].match_indices('\n').nth(18).unwrap().0 + 1;
+    let end = start + text[start..].find('\n').unwrap();
+    text.replace_range(start..end, "8");
+    let rules = tot_kit::parse_rules(&text);
+    assert_eq!(rules.cosmic_row(19), Some(8));
+    rules
+}
+
+struct Stage<'a> {
+    w: WorldState,
+    rules: &'a Rules,
+    rng: OrigRng,
+    civ: u8,
+    rival: u8,
+}
+
+type Tile = (u16, u16);
+
+impl Stage<'_> {
+    fn draw(&mut self, n: usize) -> usize {
+        self.rng.next_below(n as u32) as usize
+    }
+
+    fn chance(&mut self, percent: usize) -> bool {
+        self.draw(100) < percent
+    }
+
+    fn pick<T: Copy>(&mut self, of: &[T]) -> Option<T> {
+        (!of.is_empty()).then(|| of[self.draw(of.len())])
+    }
+
+    fn ocean(&self, at: Tile) -> bool {
+        self.w.map.terrain_at(at.0, at.1) == Some(OCEAN_TERRAIN)
+    }
+
+    fn free(&self, at: Tile) -> bool {
+        self.w.city_at(at.0, at.1).is_none()
+            && !self.w.units.iter().any(|u| u.id != 0 && (u.x, u.y) == at)
+    }
+
+    fn ring(&self, at: Tile) -> Vec<Tile> {
+        NEIGHBOURS
+            .iter()
+            .filter_map(|&(dx, dy)| self.w.offset_tile(at.0, at.1, dx, dy))
+            .collect()
+    }
+
+    /// The free tiles of the map on one kind of ground.
+    fn tiles(&self, ocean: bool) -> Vec<Tile> {
+        (0..self.w.map.stored_h as u16)
+            .flat_map(|y| (0..self.w.map.stored_w as u16).map(move |x| (2 * x + (y & 1), y)))
+            .filter(|&at| self.ocean(at) == ocean && self.free(at))
+            .collect()
+    }
+
+    fn cities(&self, civ: u8) -> Vec<usize> {
+        (0..self.w.cities.len())
+            .filter(|&c| {
+                let city = &self.w.cities[c];
+                city.city_id != 0 && city.owner == u16::from(civ)
+            })
+            .collect()
+    }
+
+    fn city_tile(&self, city: usize) -> Tile {
+        (self.w.cities[city].x, self.w.cities[city].y)
+    }
+
+    fn clear(&mut self, at: Tile) {
+        for u in &mut self.w.units {
+            if (u.x, u.y) == at {
+                u.id = 0;
+            }
+        }
+    }
+
+    fn put(&mut self, type_id: u8, owner: u8, at: Tile, orders: u8) -> usize {
+        let id = self.w.units.iter().map(|u| u.id).max().unwrap_or(0) + 1;
+        let moves_left = self
+            .w
+            .movement_allowance(self.rules, usize::from(type_id), owner, 0);
+        let slot = self.w.units.len();
+        self.w.units.push(Unit {
+            type_id,
+            owner,
+            x: at.0,
+            y: at.1,
+            is_leader: false,
+            moves_left,
+            veteran: false,
+            damage: 0,
+            orders,
+            stack_pos: 0,
+            work: 0,
+            moved: false,
+            paradropped: false,
+            automated: false,
+            goto: None,
+            carrier: None,
+            home: 0xff,
+            id,
+        });
+        self.w.place_at_head(&[slot], at);
+        let tile = self.w.map.stored_index(at.0, at.1).unwrap();
+        self.w.map.owner[tile] = owner;
+        slot
+    }
+
+    fn send(&mut self, unit: usize, to: Tile) {
+        (self.w.units[unit].orders, self.w.units[unit].goto) = (GOTO, Some(to));
+    }
+
+    /// Spend some of the unit's movement, never the last of it.
+    fn tire(&mut self, unit: usize) {
+        let left = self.w.units[unit].moves_left;
+        if left > 1 {
+            self.w.units[unit].moves_left = 1 + self.draw(left as usize - 1) as u32;
+        }
+    }
+
+    fn near(&self, tiles: &[Tile], at: Tile, reach: std::ops::RangeInclusive<i32>) -> Vec<Tile> {
+        let p = |t: Tile| (i32::from(t.0), i32::from(t.1));
+        tiles
+            .iter()
+            .copied()
+            .filter(|&t| reach.contains(&self.w.step_distance(p(at), p(t))))
+            .collect()
+    }
+
+    /// One situation: the unit to visit, or nothing where the map has no room for it.
+    fn set(&mut self, kind: usize) -> Option<usize> {
+        let (civ, rival) = (self.civ, self.rival);
+        match kind {
+            // A ship on its way over open sea, with or without cargo.
+            0 | 1 => {
+                let sea = self.tiles(true);
+                let at = self.pick(&sea)?;
+                let ship = self.pick(&[RAFT, WARSHIP, TRANSPORT])?;
+                let slot = self.put(ship, civ, at, NONE);
+                if ship != WARSHIP {
+                    for _ in 0..self.draw(3) {
+                        let cargo = self.pick(&[RAIDER, SOLID, 0, TRADER, ENVOY])?;
+                        let aboard = self.put(cargo, civ, at, SENTRY);
+                        self.w.units[aboard].carrier = Some(slot as u16);
+                    }
+                }
+                let mut goals = self.near(&sea, at, 1..=18);
+                goals.extend(self.cities(civ).into_iter().map(|c| self.city_tile(c)));
+                if self.chance(80) {
+                    let to = self.pick(&goals)?;
+                    self.send(slot, to);
+                }
+                Some(slot)
+            }
+            // An attack on a stack in the open, or on a city's last defenders with friends near by.
+            2..=4 => {
+                let in_city = kind != 2;
+                let to = if in_city {
+                    let cities = self.cities(rival);
+                    let to = self.pick(&cities).map(|c| self.city_tile(c))?;
+                    self.clear(to);
+                    to
+                } else {
+                    let land = self.tiles(false);
+                    self.pick(&land)?
+                };
+                for _ in 0..1 + usize::from(self.chance(25)) {
+                    let guard = self.pick(&[GUARD, 0, TRADER, RAFT])?;
+                    let guard = if guard == RAFT && !in_city {
+                        GUARD
+                    } else {
+                        guard
+                    };
+                    let slot = self.put(guard, rival, to, NONE);
+                    self.w.units[slot].damage = 9 * self.draw(2) as u8;
+                }
+                let from: Vec<Tile> = self
+                    .ring(to)
+                    .into_iter()
+                    .filter(|&t| self.free(t))
+                    .collect();
+                let from = self.pick(&from)?;
+                let mover = if self.ocean(from) {
+                    self.pick(&[WARSHIP, RAFT, PLANE])?
+                } else {
+                    self.pick(&[RAIDER, RIDER, SOLID, PLANE, MISSILE])?
+                };
+                let land = self.near(&self.tiles(false), to, 1..=7);
+                for _ in 0..self.draw(6) {
+                    let friend = self.pick(&[RAIDER, RIDER, GUARD, TRADER])?;
+                    if let Some(at) = self.pick(&land).filter(|&t| t != from) {
+                        let slot = self.put(friend, civ, at, NONE);
+                        self.tire(slot);
+                    }
+                }
+                if self.chance(30) {
+                    let base = self.pick(&self.cities(civ)).map(|c| self.city_tile(c))?;
+                    let slot = self.put(DROPPER, civ, base, 2);
+                    if self.chance(50) {
+                        self.w.memory_mut(slot).flags |= crate::native_ai::FORTIFY;
+                        self.tire(slot);
+                    }
+                }
+                let slot = self.put(mover, civ, from, NONE);
+                self.w.units[slot].veteran = true;
+                if self.chance(70) {
+                    self.send(slot, to);
+                }
+                if self.chance(40) {
+                    self.tire(slot);
+                }
+                Some(slot)
+            }
+            // A Diplomat or a strong attacker nears a rival with some movement gone.
+            5 | 6 => {
+                let land = self.tiles(false);
+                let goal = if self.chance(50) {
+                    self.pick(&self.cities(rival)).map(|c| self.city_tile(c))?
+                } else {
+                    let at = self.pick(&land)?;
+                    self.put(GUARD, rival, at, NONE);
+                    at
+                };
+                let at = self.near(&land, goal, 1..=5);
+                let at = self.pick(&at).filter(|&t| self.free(t))?;
+                let type_id = self.pick(&[ENVOY, RAIDER, RIDER, RIDER, SOLID])?;
+                let slot = self.put(type_id, civ, at, NONE);
+                self.send(slot, goal);
+                if self.chance(80) {
+                    self.tire(slot);
+                }
+                if self.chance(30) {
+                    self.w.memory_mut(slot).step = self.draw(8) as u8;
+                }
+                Some(slot)
+            }
+            // A transport arrives, or finds its way shut.
+            7 => {
+                let sea = self.tiles(true);
+                let at = self.pick(&sea)?;
+                let to: Vec<Tile> = self
+                    .ring(at)
+                    .into_iter()
+                    .filter(|&t| self.free(t))
+                    .collect();
+                let to = self.pick(&to)?;
+                let slot = self.put(TRANSPORT, civ, at, NONE);
+                self.w.units[slot].work = self.draw(256) as u8;
+                if self.ocean(to) && self.chance(50) {
+                    self.put(WARSHIP, rival, to, NONE);
+                }
+                self.send(slot, to);
+                if self.chance(60) {
+                    self.tire(slot);
+                }
+                Some(slot)
+            }
+            // Any ground unit before a rival's empty city.
+            8 => {
+                let to = self.pick(&self.cities(rival)).map(|c| self.city_tile(c))?;
+                self.clear(to);
+                let from: Vec<Tile> = self
+                    .ring(to)
+                    .into_iter()
+                    .filter(|&t| self.free(t) && !self.ocean(t))
+                    .collect();
+                let from = self.pick(&from)?;
+                let type_id = self.pick(&[0, 0, RAIDER, GUARD, TRADER, ENVOY, SOLID])?;
+                let slot = self.put(type_id, civ, from, NONE);
+                self.send(slot, to);
+                if self.chance(40) {
+                    self.tire(slot);
+                }
+                Some(slot)
+            }
+            // A ship beside land units that lost theirs.
+            9 => {
+                let sea = self.tiles(true);
+                let to = self.pick(&sea)?;
+                for _ in 0..1 + self.draw(2) {
+                    let lost = self.pick(&[0, GUARD, SOLID, TRADER])?;
+                    let slot = self.put(lost, rival, to, SENTRY);
+                    self.w.units[slot].damage = self.draw(9) as u8;
+                }
+                let from: Vec<Tile> = self
+                    .ring(to)
+                    .into_iter()
+                    .filter(|&t| self.free(t) && self.ocean(t))
+                    .collect();
+                let from = self.pick(&from)?;
+                let ship = self.pick(&[WARSHIP, WARSHIP, RAFT, PLANE])?;
+                let slot = self.put(ship, civ, from, NONE);
+                if self.chance(60) {
+                    self.send(slot, to);
+                }
+                Some(slot)
+            }
+            // Own stacks in the way, and a way straight back.
+            10 => {
+                let land = self.tiles(false);
+                let at = self.pick(&land)?;
+                let to: Vec<Tile> = self
+                    .ring(at)
+                    .into_iter()
+                    .filter(|&t| self.free(t) && !self.ocean(t))
+                    .collect();
+                let to = self.pick(&to)?;
+                for _ in 0..self.draw(6) {
+                    let friend = self.pick(&[GUARD, SOLID, 0])?;
+                    self.put(friend, civ, to, 2);
+                }
+                let type_id = self.pick(&[RIDER, RAIDER, SOLID, ENVOY, TRADER])?;
+                let slot = self.put(type_id, civ, at, NONE);
+                self.send(slot, to);
+                if self.chance(60) {
+                    self.tire(slot);
+                }
+                let direction = (0..8u8).find(|&d| {
+                    let (dx, dy) = NEIGHBOURS[usize::from(d)];
+                    self.w.offset_tile(at.0, at.1, dx, dy) == Some(to)
+                });
+                if self.chance(50) {
+                    self.w.memory_mut(slot).step = direction? ^ 4;
+                }
+                Some(slot)
+            }
+            // A unit of the game as it stands.
+            _ => {
+                let units: Vec<usize> = (0..self.w.units.len())
+                    .filter(|&u| {
+                        self.w.units[u].owner == civ
+                            && self.w.can_act(u)
+                            && WorldState::native_kind(self.rules, self.w.units[u].type_id)
+                    })
+                    .collect();
+                let slot = self.pick(&units)?;
+                if self.chance(50) {
+                    self.tire(slot);
+                }
+                Some(slot)
+            }
+        }
+    }
+}
+
+/// The situations of one seed: key, world and unit.
+fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
+    let base = campaign(seed, ROUNDS).game.world;
+    let civs: Vec<u8> = (1..8u8)
+        .filter(|&c| {
+            base.cities
+                .iter()
+                .any(|t| t.city_id != 0 && t.owner == u16::from(c))
+        })
+        .collect();
+    let mut rng = OrigRng::new(0x7e57 + seed);
+    let mut out = Vec::new();
+    let mut number = 0;
+    while out.len() < PER_SEED {
+        number += 1;
+        let civ = civs[rng.next_below(civs.len() as u32) as usize];
+        let rival = civs[rng.next_below(civs.len() as u32) as usize];
+        if civ == rival {
+            continue;
+        }
+        let mut stage = Stage {
+            w: base.clone(),
+            rules,
+            rng: OrigRng::new(rng.next_u32()),
+            civ,
+            rival,
+        };
+        if stage.chance(80) {
+            for (a, b) in [(civ, rival), (rival, civ)] {
+                stage.w.diplomacy[usize::from(a)][usize::from(b)] = 0x2001;
+            }
+        }
+        let kind = number % 12;
+        let Some(unit) = stage.set(kind) else {
+            continue;
+        };
+        stage.w.reveal(civ);
+        stage.w.combat_rng = crate::combat::CrtRand::new(stage.rng.next_u32());
+        let pass = stage.draw(2) as u8;
+        let turn = stage.w.turn;
+        stage.w.native_ai.as_mut().unwrap().cursor = crate::native_ai::Cursor {
+            turn,
+            civ,
+            pass,
+            slot: unit as i32 - 1,
+        };
+        if !stage.w.can_act(unit) {
+            continue;
+        }
+        let crt = stage.w.combat_rng.state();
+        let key = format!("{seed}/{number}-{kind}:{unit}:{pass}:{crt:08x}");
+        out.push((key, stage.w, unit));
+    }
+    out
+}
+
+fn made(world: &WorldState, rules: &Rules, unit: usize) -> Visit {
+    let mut w = world.clone();
+    let civ = w.units[unit].owner;
+    one_visit(|| {
+        w.visit_unit(rules, None, civ, unit);
+    })
+}
+
+/// The game's fixed ground: one probe file a seed.
+#[test]
+#[ignore = "native oracle input export, invoked by tools/ai_visit_staged_check.py"]
+fn export_staged_visits() {
+    let rules = staged_rules();
+    let path = std::env::var("TOTENGINE_STAGED_EXPORT").expect("path to the scratch overlay file");
+    for seed in 1..=SEEDS {
+        let mut out = BufWriter::new(File::create(format!("{path}.{seed}")).unwrap());
+        let mut ours = String::new();
+        visit_rules(&mut out, &rules);
+        export_rules(&mut out, &rules);
+        for (key, world, unit) in situations(seed, &rules) {
+            writeln!(out, "world {}", world.units.len()).unwrap();
+            export_world(&mut out, &world, &rules);
+            settler_overlays(&mut out, &world, &rules);
+            visit_overlays(&mut out, &world, &rules);
+            // The regions table is written anew by the probe.
+            overlay(&mut out, 0x5d5850, &(-1i32).to_le_bytes());
+            writeln!(out, "unit {key} {} {unit}", world.units[unit].owner).unwrap();
+            ours += &made(&world, &rules, unit).line(&world, &rules);
+        }
+        out.flush().unwrap();
+        std::fs::write(format!("{path}.{seed}.engine"), ours).unwrap();
+    }
+}
+
+#[test]
+fn native_staged_visits() {
+    let rules = staged_rules();
+    let mut vectors = VECTORS.lines().filter(|l| !l.starts_with('#'));
+    let (mut visits, mut left_out) = (0, 0);
+    for seed in 1..=SEEDS {
+        for (key, world, unit) in situations(seed, &rules) {
+            let line = vectors.next().expect("a native visit for each situation");
+            let (native_key, native) = line.split_once(' ').unwrap();
+            assert_eq!(native_key, key);
+            // The probe names the visits in which the original read a local it had never written.
+            if let Some(native) = native.strip_prefix("stale ") {
+                assert!(native.contains(" | "), "{line}");
+                left_out += 1;
+                continue;
+            }
+            let visit = made(&world, &rules, unit);
+            if let Err(why) = visit.agrees(native) {
+                panic!(
+                    "{key}: {why}\nnative {native}\nengine {}",
+                    visit.runs.join(" / ")
+                );
+            }
+            visits += 1;
+        }
+    }
+    assert_eq!(vectors.next(), None, "unreplayed native visits");
+    assert_eq!(visits + left_out, SEEDS as usize * PER_SEED);
+    assert!(left_out <= 40, "{left_out}");
+}
+
+/// Print one situation's way: `TOTENGINE_VISIT_PATHS=1 TOTENGINE_STAGED_KEY=1/549-9`.
+#[test]
+#[ignore = "a look at one staged visit"]
+fn look_at_a_staged_visit() {
+    let rules = staged_rules();
+    let wanted = std::env::var("TOTENGINE_STAGED_KEY").unwrap();
+    let seed = wanted.split('/').next().unwrap().parse().unwrap();
+    for (key, world, unit) in situations(seed, &rules) {
+        if key.starts_with(&wanted) {
+            let visit = made(&world, &rules, unit);
+            for (run, path) in visit.runs.iter().zip(&visit.paths) {
+                eprintln!("{run}\n    {path}");
+            }
+        }
+    }
+}

@@ -142,6 +142,8 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 - 2026-12-26: row 7 done, and row 23 as far as #870, #873, `InCapital` and the inventory. **Row 7**: the 21-run limit is the original's own way out of free railroad steps and refusals; of 7,136 visits cut off now, 7,087 equal the original's run by run and 49 differ by the noticed byte alone; 16 faults of ours repaired, four of them for everybody.
   **Row 23**: CREATEUNIT passes over closed terrain; NEGOTIATION forbids talks. The eight games were replayed on the merge and equal the row's own to the last figure. Gate: see STATUS.md.
 
+- 2026-12-26: row 23, third part: Negotiator lifts and renews bans on talks; `Defender Only` and `Map=` are heeded; a new scenario runs the events of its opening turn when its session asks (`opening-events`), as both clients do. The check of the production witness keeps its sessions on the heap. Gate at `7339506b`: 1,234 Rust and 200 desktop tests, 0 failed.
+
 ## The prompt
 
 > Continue with docs/codex-goal.md on origin/main. If work from the last turn is still running, let it finish and carry on from there. Otherwise take the next item that is not "done" or "parked", finish it, merge it yourself, update the table, and go straight on to the next item. Do not ask me anything and do not

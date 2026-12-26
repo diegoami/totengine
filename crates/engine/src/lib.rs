@@ -19,6 +19,7 @@ pub mod air;
 pub mod airdrop;
 mod allocation;
 pub mod automate;
+mod barbarian_turn;
 pub mod barbarian_unit;
 pub mod barbarians;
 pub mod calendar;
@@ -395,6 +396,8 @@ pub struct WorldState {
     /// The state of the original's unit AI ([`native_ai`]); none until a civ of the policy
     /// `original-units-1` runs its units.
     pub native_ai: Option<Box<native_ai::NativeAi>>,
+    /// The barbarians' turn, where a session has asked for it.
+    pub(crate) barbarians: barbarian_turn::Barbarians,
     /// Pollution and global warming counters ([`pollution`]).
     pub warming: pollution::Warming,
     /// Civs whose turn-start order pass ran this round (bit n = civ n;
@@ -557,6 +560,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         combat_rng: combat::CrtRand::new(rng_seed as u32),
         rng_seed,
         native_ai: None,
+        barbarians: Default::default(),
         warming: pollution::Warming::load(&sav.warming, sav.maps.len()),
         turn_begun: 0,
         long_moves: Default::default(),

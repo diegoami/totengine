@@ -710,6 +710,7 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
                 landmass: vec![1; 128],
                 landmass_values: vec![100; 256],
                 landmass_sizes: Vec::new(),
+                fertile_land: Vec::new(),
                 site_bits: vec![0; 128],
                 fertility: vec![0; 128],
                 special: vec![false; 128],

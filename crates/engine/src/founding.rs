@@ -16,6 +16,7 @@
 //!   improvements cleared;
 //! - **the civ's first city gets the Palace** (`0x4300af(city, 1)`);
 //! - the tile gets the city bit (byte +1 `0x02`);
+//! - the tiles around are claimed (`0x43334e` calls `0x4326d7`, [`crate::fertility`]);
 //! - **build item** = among buildable units of Rules role 1 (defend), the
 //!   best defence / cost; ties go to the later unit (`0x432d47`..
 //!   `0x432e02`).
@@ -281,6 +282,7 @@ impl WorldState {
             self.map.improvements[i] |= 0x02;
             self.map.owner[i] = civ & 0x0F;
         }
+        self.claim_founded_tiles((x, y), civ);
         self.track_production_foundation(idx);
         // create_city ends with the supply/demand refresh (0x43335a), which clears the
         // refresh flag it set.

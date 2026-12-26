@@ -1,35 +1,8 @@
 //! Surface city destruction (`0x43456d`), for the retained engine state.
 //! Civilization elimination and sea-transport cargo removal are separate.
+use crate::fertility::OUTER;
 use crate::WorldState;
 use tot_kit::Rules;
-
-// Original radius table 21..44, used with the usual 21 city-radius entries.
-const OUTER: [(i32, i32); 24] = [
-    (4, 0),
-    (-4, 0),
-    (0, 4),
-    (0, -4),
-    (1, -5),
-    (2, -4),
-    (3, -3),
-    (4, -2),
-    (5, -1),
-    (5, 1),
-    (4, 2),
-    (3, 3),
-    (2, 4),
-    (1, 5),
-    (-1, 5),
-    (-2, 4),
-    (-3, 3),
-    (-4, 2),
-    (-5, 1),
-    (-5, -1),
-    (-4, -2),
-    (-3, -3),
-    (-2, -4),
-    (-1, -5),
-];
 
 fn remove_route(city: &mut crate::City, slot: usize) {
     for k in slot..city.route_count as usize - 1 {

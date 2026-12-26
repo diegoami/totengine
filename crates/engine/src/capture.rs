@@ -478,6 +478,7 @@ impl WorldState {
             // `0x53dc8f`: only a surviving capture clears the captor's plans.
             let at = (self.cities[city].x, self.cities[city].y);
             self.note_city_capture(owner, at);
+            self.claim_captured_tiles(at, owner);
             self.displace_city_units(rules, city, Some(old_owner));
             let c = &mut self.cities[city];
             c.owner = u16::from(owner);

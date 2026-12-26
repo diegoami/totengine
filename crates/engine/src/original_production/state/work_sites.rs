@@ -182,6 +182,7 @@ mod tests {
             landmass: vec![uniform[3] as u8; area],
             landmass_values: vec![0; 256],
             landmass_sizes: Vec::new(),
+            fertile_land: Vec::new(),
             site_bits: vec![(uniform[2] >> 5) as u8; area],
             fertility: vec![0; area],
             special: vec![uniform[0] & 0x40 != 0; area],

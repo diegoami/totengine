@@ -63,6 +63,8 @@ impl WorldState {
         city.flags = result.flags;
         city.food_box = result.food_box as u16;
         city.specialists = workers::normalize_specialists(city.specialists, city.worked);
+        // Every tile the assignment gave a citizen went through `0x4c2b1f(city, tile, 1)`.
+        self.claim_worked_tiles(index);
         self.cities[index].route_trade = self.pre_route_trade(rules, index);
         let output = self.city_output(rules, index);
         let finance = self.split_city_trade(rules, index, output.trade, output.shields - support);

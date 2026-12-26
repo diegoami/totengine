@@ -173,9 +173,16 @@ impl FinishEnv for Env<'_> {
     }
 }
 
-/// Plains and grassland tiles per region (the word `0x61bcaa`, counted by `0x40328f`).
+/// Plains and grassland tiles per region (the word `0x61bcaa`, counted by `0x40328f` when the map is
+/// made and never again); a map without the table is counted as it stands.
 pub(crate) fn fertile_landmass_tiles(world: &WorldState) -> [i16; 256] {
     let mut fertile = [0i16; 256];
+    if !world.map.fertile_land.is_empty() {
+        for (to, &from) in fertile.iter_mut().zip(&world.map.fertile_land) {
+            *to = from;
+        }
+        return fertile;
+    }
     for (tile, &terrain) in world.map.terrain.iter().enumerate() {
         if matches!(terrain & 0xf, 1 | 2) {
             let n = &mut fertile[usize::from(world.map.landmass[tile])];

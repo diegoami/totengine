@@ -2237,6 +2237,8 @@ fn a_new_scenario_may_ask_for_its_opening_events() {
     assert!(send(&mut s, Command::OpeningEvents).is_err(), "only once");
     let text = s.checkpoint("a");
     assert!(text.contains("opening-events"));
+    let line = format!("Q {turn} 1 opening-events");
+    assert_eq!(s.game.log().lines().last(), Some(line.as_str()));
     let back = restore(&text);
     assert_eq!((back.checkpoint("a"), back.view()), (text, s.view()));
     // Without the question: as before, and too late after the first input.

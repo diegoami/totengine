@@ -7,7 +7,7 @@ Unicorn, **static** = read in its disassembly, **engine run**, **policy**.
 
 The loop `0x51b414` lets a unit run up to 21 times a visit (a go-to and an aircraft count one, everything else two) and then spends its movement. In the eight long games that ended 1,510 of 414,437 visits. Are they the original's?
 
-**Answer: the limit is the original's own way out of three things it does all the time**, and 1,351 of the 1,510 were equal to it run by run. The other 159 were ours, from the faults below, which are repaired. On today's engine **every cut-off visit of the eight games is the original's**
+**Answer: the limit is the original's own way out of two things it does all the time**, free railroad steps and refusals, and 1,351 of the 1,510 were equal to it run by run. The other 159 were ours, from the faults below, which are repaired. On today's engine **every cut-off visit of the eight games is the original's**
 (7,087 of 7,136 equal in every compared value; the other 49 differ only by a byte that is standing policy: given our byte, the original makes the same visit), and there are more of them, because the repaired units get further and live longer.
 
 ## How it was measured
@@ -51,10 +51,10 @@ What most runs of a cut-off visit come to. **Free steps**: a step along a railro
 
 The original's own visit ended otherwise in 65 of the old 1,510: 39 transports and 7 others by themselves, 18 with a capture, one with a bribe. **Now in 25 of 7,136, all by the noticed byte.**
 
-Who repeats what: a Settler without a site walks a railroad by the walk's own choice (mission `9`), or asks for a job or site on a tile that a zone of control or a rival's land keeps it from (`c`, `r`, `s`, `D`); a Settler, fighter, Diplomat or caravan with a far go-to runs **to and fro between two waypoints of the coarse region map**
+Who repeats what, as read from missions, goals and refusals (not traced visit by visit): a Settler without a site walks a railroad by the walk's own choice (mission `9`), or asks for a job or site on a tile that a zone of control or a rival's land keeps it from (`c`, `r`, `s`, `D`); a Settler, fighter, Diplomat or caravan with a far go-to runs **to and fro between two waypoints of the coarse region map**
 (`0x48dd22` answers the next region from each side of a border differently; ours answers the same); a fighter or defender in a full railroad net looks for a better post; a ship beside a target it may not attack is refused on the spot (mission `4`).
 
-**Why the count rose** from 58 to 1,510 when production was wired and rises again now: more units and, above all, railroads (three quarters of today's cut-offs are free steps). A game that ends early has few; seeds 3, 2 and 1 have most, seeds 7 and 8 least: 1281, 1596, 1616, 845, 483, 665, 325, 325 for seeds 1 to 8.
+**Why the count rose** from 58 to 1,510 when production was wired and rises again now: more units and, above all, railroads (4,041 of today's 7,136 cut-offs are mostly free steps, 855 of the old 1,510). A game that ends early has few; seeds 3, 2 and 1 have most, seeds 7 and 8 least: 1281, 1596, 1616, 845, 483, 665, 325, 325 for seeds 1 to 8.
 
 ## Equal visits per role
 

@@ -10,6 +10,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - Large scenarios spend less time on opponent turns by resolving wonder
   expiry advances once per ruleset (#822).
 
+### Fixed
+
+- New game setup: a version 2 setup line has one accepted spelling (#784); "New game…" keeps the remembered custom-world choices (#785); Random on Land Form follows the Land Mass, as the original does (#787); the setup screen and the guide
+  say "Villages Only" instead of "no barbarians" (#788).
+
 ### Rules
 
 - Aircraft and missiles use the original's flight and launch decisions in experimental `original-units-1` games (#117, #114).

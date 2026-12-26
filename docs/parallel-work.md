@@ -1,0 +1,34 @@
+# Two streams of work, side by side (owner, 2026-12-26)
+
+Two agents push to this repository at the same time. Each keeps to its part. Read this before choosing work or editing a file.
+
+| | **Engine stream** (Claude and its sessions) | **Lab stream** (Codex, together with `openciv2_lab` and `Civ2-clone_Lab`) |
+| --- | --- | --- |
+| Goal | complete ToTEngine: the original's AI, the rules, both clients | AI players in a human's seat, experiments in bulk, benchmarks, walkthroughs, the comparison of engines |
+| Queue | [codex-goal.md](codex-goal.md) (the name is historical), every issue not listed on the right | #855, #856, #857, #859, #860 |
+| Branches | `claude/*` | `codex/lab-*` |
+
+**The lab stream owns** these files and may push tested changes to them:
+
+- `tools/agent_batch.py`, `tools/check_agent_batch.py` and new `tools/lab_*`; `docs/agent-batch.md`, `docs/experiment-comparison.md` and new `docs/lab/**`
+- `crates/totctl/src/mcp.rs`, `crates/totctl/src/mcp_agent.rs`, `crates/totctl/src/experiment.rs`, `crates/tot-record/**`, and new files of `totctl` for its runner and its walkthrough export
+- `crates/engine/src/victory.rs`, for #856
+
+**It may add to, but not change what is there in**, `crates/engine/src/human.rs`, `crates/engine/src/human/initializer.rs` and `crates/totctl/src/main.rs`: a bounded headless entry for #855 and the result it reports. The engine stream's row 9 comes after and uses it.
+
+**Everything else belongs to the engine stream**: the other files of `crates/engine`, `crates/tot-kit`, `crates/lua-host`, `crates/totui`; the native probes (`tools/*_check.py`) and `docs/evidence/**`; `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md`, the `Makefile`, `docs/codex-goal.md`, `docs/handoff-*.md`, `docs/tracks/**`,
+`docs/decisions/**`, `docs/scenario-engine-baseline.json`.
+
+## When the lab stream needs something from the engine
+
+A missing rule, a wrong rule, a missing event or Lua call, several maps, a slow turn: **file an issue** with "Lab:" at the start of the title, the smallest reproduction (public or by fixture name), what the original does if known, and what it blocks. Then go on with other work. The engine stream looks at these issues before it
+takes its next row, and answers there. The same holds the other way round for the lab stream's files.
+
+## Rules for both
+
+- `git fetch` and merge `origin/main` before each push. Never force-push, never rewrite `main`, never merge, close or edit the other stream's branches, pull requests and issues.
+- `main` stays green. A change under `crates/` goes through a branch and the gate of [the handoff](handoff-2026-12-25.md), section 5; its author merges it. Tools and documents of one's own may be pushed directly after their checks.
+- Generated games stay byte for byte unless the engine stream changes a rule. **They do change now** (city sites, start positions, governments): an experiment records the engine commit it ran on, a series stays on one commit, and results of different commits go into different rows. For a long series pin a commit and build in a worktree of its own.
+- No change of the save, checkpoint or recording format of existing files, no version bump, tag or release.
+- The scope question (#859) is answered by a recommendation with its evidence in `docs/experiment-comparison.md`. **The owner decides.** Until then neither stream stops, parks or redirects the other.
+- No GPL code here, no game code of the OpenCiv2 reconstruction, no private files, no secrets.

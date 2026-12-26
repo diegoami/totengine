@@ -694,7 +694,7 @@ impl Client {
             .unwrap_or_else(|| self.human.min(w.civs));
         // A failed start (no room for every civilization, say) keeps the boxes open.
         let session = HumanSession::generated(config, w.resources.rules.clone(), human)?;
-        let memory = storage::NewGameMemory {
+        let mut memory = storage::NewGameMemory {
             size: w.size as u8,
             mass: w.mass as u8,
             form: w.form as u8,
@@ -707,6 +707,16 @@ impl Client {
             name: w.name.clone(),
             style: (!w.tribes.is_empty()).then_some(w.style),
         };
+        // "New game…" does not ask about the world, so the remembered custom rows stay (#785).
+        if !w.steps.contains(&Step::LandMass) {
+            if let Some(last) = storage::load_setup_memory(&self.saves).and_then(|m| m.new_game) {
+                memory.mass = last.mass;
+                memory.form = last.form;
+                memory.climate = last.climate;
+                memory.temperature = last.temperature;
+                memory.age = last.age;
+            }
+        }
         let (civs, difficulty) = (w.civs, w.difficulty);
         let w = self.wizard.take().ok_or("no new game")?;
         // The tribe decides this game's slot; the setup screen keeps its own "Human" choice,

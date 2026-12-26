@@ -11399,6 +11399,41 @@ mod new_game {
     }
 
     #[test]
+    fn a_new_game_keeps_the_remembered_custom_world() {
+        let f = Fixture::new();
+        let mut c = open(&f, "Customize World");
+        walk_to(&mut c, Step::LandMass);
+        key(&mut c, "ArrowDown"); // Large
+        walk_to(&mut c, Step::LandForm);
+        key(&mut c, "ArrowUp"); // Archipelago
+        walk_to(&mut c, Step::Climate);
+        key(&mut c, "ArrowUp");
+        walk_to(&mut c, Step::Temperature);
+        key(&mut c, "ArrowDown");
+        walk_to(&mut c, Step::Age);
+        key(&mut c, "ArrowDown");
+        finish(&mut c);
+        let custom = |f: &Fixture| {
+            let m = load_setup_memory(&f.saves()).unwrap().new_game.unwrap();
+            [m.mass, m.form, m.climate, m.temperature, m.age]
+        };
+        assert_eq!(custom(&f), [2, 0, 0, 2, 2]);
+
+        let mut c = open(&f, "New game");
+        finish(&mut c);
+        // The game itself has the usual world.
+        assert_eq!(
+            setup_line(&c),
+            "setup 2 2 100 80 47 7 7 3 2 barbarians=2 tribe=0"
+        );
+        assert_eq!(custom(&f), [2, 0, 0, 2, 2]);
+
+        let mut c = open(&f, "Customize World");
+        walk_to(&mut c, Step::LandMass);
+        assert!(has_text(&c, "● Large"));
+    }
+
+    #[test]
     fn a_name_too_long_stays_on_its_box_and_an_emptied_one_is_the_tribes() {
         let f = Fixture::new();
         let mut c = open(&f, "New game");

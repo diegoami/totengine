@@ -88,10 +88,11 @@ impl Bytes {
                 .collect();
         }
         for (t, byte) in out.landing.iter_mut().enumerate() {
-            *byte = if crate::terrain_work::impassable(rules, t) {
-                -2
-            } else {
-                -1
+            // The original leaves the rows past the ocean's at 0.
+            *byte = match crate::terrain_work::impassable(rules, t) {
+                true => -2,
+                false if t <= usize::from(OCEAN_TERRAIN) => -1,
+                false => 0,
             };
         }
         out

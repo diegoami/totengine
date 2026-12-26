@@ -2175,6 +2175,13 @@ fn the_kernels_are_told_the_truth() {
     row[15] = "yes".into();
     landing[9] = -2;
     assert_eq!(Bytes::of(&closed).landing, landing);
+    // A scenario's twelfth terrain: closed when the rules say so.
+    let rows = &mut closed.sections.get_mut("TERRAIN").unwrap().rows;
+    let twelfth = rows[9].clone();
+    rows.resize(12, twelfth.clone());
+    rows[11] = twelfth;
+    landing[11] = -2;
+    assert_eq!(Bytes::of(&closed).landing, landing);
 
     (w.human_mask, w.difficulty) = (1 << 5, 3);
     w.governments = [0, 1, 2, 3, 4, 5, 6, 1];

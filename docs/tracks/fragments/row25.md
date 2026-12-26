@@ -53,7 +53,7 @@ The lab's save itself could not be tried; what it alone can show is that its fir
 
 ## #876: the barbarians' ransom
 
-**What the original does** (*native probe*, `tools/barbarian_unit_check.py`: 2,000 runs of the whole barbarian unit AI `0x509a51` on synthetic maps, 254 ransoms asked among them; its numbers agree with the *lab report*):
+**What the original does** (*native probe*, `tools/barbarian_unit_check.py`: 3,000 runs of the whole barbarian unit AI `0x509a51` on synthetic maps, 280 ransoms asked among them; its numbers agree with the *lab report*):
 
 - A barbarian unit weighs its eight neighbours in turn. The first that is a city of another civ **without a unit in it** ends the search: the unit is about to take it, and that is when the demand comes. The unit is a fighter (role below 5) on land whose type may take cities.
 - **Amount**: half the owner's treasury, at least 50 and at least 25 a citizen. The citizens are those of the city *nearest to the unit*, which need not be the one threatened. For the strongest civ (rank 7) with more than four cities after the year number 200 it is the whole treasury rounded down to hundreds;
@@ -85,7 +85,7 @@ The lab's save itself could not be tried; what it alone can show is that its fir
 | A specification identified | the editor's dialog (*lab report*) | none | `RANSOMCITY` in `Game.txt` |
 | B original behaviour established | yes, native probe | yes, native probe | yes, native probe; the loop static |
 | C independent Rust | yes | yes | yes |
-| D checked against original execution | 1,500 contexts, 46 files | 2,000 contexts, 46 files | 2,000 contexts |
+| D checked against original execution | 1,500 contexts, 46 files | 2,000 contexts, 46 files | 3,000 contexts |
 | E called by the engine | the calendar, the preflight; the ending is #856's | every new scenario session of the clients and headless callers | where a session asks: both clients do |
 | F exercised in an ordinary turn or game | the client's scenario start | installed saves, an end of turn, a checkpoint | Fall of Rome's first round, generated games of 260 rounds |
 | G exposed in the client | "Dec 429 to Mar 476" | "Resumes the saved turn ...", or the reason why not | the box, in the installation's words |
@@ -143,7 +143,7 @@ After "Round-end barbarian arrivals", or at the end, add:
 
 > ### The barbarians' unit AI and the ransom (#876)
 >
-> [`barbarian-unit.json`](barbarian-unit.json) and [`barbarian-unit-vectors.txt`](barbarian-unit-vectors.txt) retain 2,000 runs of the whole `0x509a51`: removal at the map's edge and far from cities, garrisons, leaders, the weighing of the eight neighbours, pillage, ships that land, attack or sail, and 254 ransoms with both answers.
+> [`barbarian-unit.json`](barbarian-unit.json) and [`barbarian-unit-vectors.txt`](barbarian-unit-vectors.txt) retain 3,000 runs of the whole `0x509a51`: removal at the map's edge and far from cities, garrisons, leaders, the weighing of the eight neighbours, pillage, ships that land, attack or sail, and 280 ransoms with both answers.
 > Aircraft (`0x50b725`) and submarines (`0x50c6d0`) are not run. The unit loop `0x51b414` is static. Replayed by `native_barbarian_unit_vectors`.
 >
 > ```sh

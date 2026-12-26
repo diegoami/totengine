@@ -144,18 +144,20 @@ def around(at):
 
 def random_case(rng):
     """A third of the contexts are made for the ransom: a fighting unit on land beside an empty city of a person who can pay."""
-    aim = rng.random() < 0.35
-    ship = not aim and rng.random() < 0.4
+    aim = rng.random() < 0.3
+    made = None if aim else rng.choice((None, None, "sail", "leader", "raid"))
+    ship = made == "sail" or (not aim and made is None and rng.random() < 0.35)
     # A warship without a hold is not among them: it runs 0x50c6d0.
-    kind = rng.choice((32, 35, 35) if ship else (2, 3, 4, 4, 9, 9, 15, 19, 19, 23, 24, 46))
+    kind = rng.choice((32, 35, 35) if ship else (46,) if made == "leader" else (4, 15, 19) if made == "raid" else
+                      (2, 3, 4, 4, 9, 9, 15, 19, 19, 23, 24, 46))
     sea = rng.choice((0, 0, 0.1, 0.3)) if not ship else rng.choice((0.4, 0.6, 0.8))
     tiles = [[OCEAN if rng.random() < sea else rng.choice((0, 1, 2, 3, 4, 5, 6, 7, 8, 9)), 0, 1, 15] for _ in range(W * H // 2)]
-    y = rng.choice((*range(2, H - 2),) * 4 + (0, 1, H - 2, H - 1))
+    y = rng.choice((*range(2, H - 2),) * 4 + (0, 1, H - 2, H - 1)) if made is None else rng.randrange(4, H - 4)
     at = (2 * rng.randrange(W // 2) + (y & 1), y)
     here = tiles[tile(at)]
     here[0] = OCEAN if ship or rng.random() < 0.05 else rng.randrange(OCEAN)
     for t in tiles:
-        t[2] = 2 if t[0] == OCEAN else rng.choice((1, 1, 1, 1, 1, 3))
+        t[2] = (rng.choice((2, 2, 4)) if made == "sail" else 2) if t[0] == OCEAN else 1 if made else rng.choice((1, 1, 1, 1, 1, 3))
         t[1] = rng.choice((0, 0, 0, 0, 4, 8, 0xC, 0x10, 0x40, 0x42, 0x80, 0x82, 0xC2))
         t[3] = rng.choice((15, 15, 0, *range(8)))
     here[2] = 2 if here[0] == OCEAN else 1
@@ -172,7 +174,7 @@ def random_case(rng):
     unit(kind, 0, at, orders=rng.choice((0xFF, 0xFF, 0xFF, 1, 2, 0xC)), spent=rng.choice((0, 0, 0, moves - 3, rng.randrange(moves))),
          wait=rng.choice((0, 5, 29, 30, 31)))
     riders = [2, 4, 4, 9, 15, 19, 46, 46]
-    for _ in range(rng.choice((0, 0, 1, 1, 2, 4)) if not ship else rng.choice((1, 2, 3, 4, 5))):
+    for _ in range(0 if made in ("leader", "raid") else rng.choice((0, 0, 1, 1, 2, 4)) if not ship else rng.choice((1, 2, 3, 4, 5))):
         unit(rng.choice(riders), 0, at, orders=3 if ship else rng.choice((0xFF, 1, 2)))
     near = [t for t in around(at) if t not in taken]
     cities = []
@@ -189,17 +191,32 @@ def random_case(rng):
     if not ship and rng.random() < 0.2:
         city(at, 0)
     rng.shuffle(near)
-    if near and (aim or rng.random() < 0.5):
+    if made == "sail":                  # open water around, cities to choose from beyond it
+        for t in near:
+            tiles[tile(t)][0], tiles[tile(t)][2] = OCEAN, 2
+        units[0]["orders"], units[0]["wait"] = 0xFF, 0
+        units[1]["type"] = 4
+    if made == "leader":                # guards one to four steps away
+        for steps in rng.sample((2, 3, 4), 2):
+            where = ((at[0] + 2 * steps) % W, at[1]) if rng.random() < 0.5 else (at[0], at[1] + 2 * steps)
+            if where[1] < H and where not in taken:
+                unit(rng.choice((2, 4, 9, 46)), 0, where)
+    if made == "raid":                  # a person's city two to four steps away, nothing beside the unit
+        steps = rng.choice((2, 3, 4))
+        dx, dy = rng.choice(((2 * steps, 0), (-2 * steps, 0), (steps, steps), (-steps, -steps), (steps, -steps)))
+        where = ((at[0] + dx) % W, at[1] + dy)
+        if 0 <= where[1] < H:
+            city(where, rng.randrange(1, 8))
+    if near and not made and (aim or rng.random() < 0.5):
         city(near.pop(), rng.randrange(int(aim), 8))
-    if near and rng.random() < 0.2:
+    if near and not made and rng.random() < 0.2:
         city(near.pop(), rng.randrange(1, 8))
-    for _ in range(rng.choice((0, 0, 1, 2, 4))):
-        far = (0, 0)
+    for _ in range(rng.choice((2, 3, 5)) if made == "sail" else rng.choice((0, 0, 1, 2, 4))):
         y = rng.randrange(H)
         far = (2 * rng.randrange(W // 2) + (y & 1), y)
         if far not in taken:
             city(far, rng.randrange(0, 8))
-    for _ in range(rng.choice((0, 0, 0, 1, 1, 2, 4)) if not aim else rng.choice((0, 0, 1))):
+    for _ in range(0 if made else rng.choice((0, 0, 0, 1, 1, 2, 4)) if not aim else rng.choice((0, 0, 1))):
         if near:
             unit(rng.choice((2, 4, 9, 19, 46, 32, 36)), rng.choice((0, *range(1, 8))), near.pop())
     if rng.random() < 0.1 and cities:
@@ -212,7 +229,7 @@ def random_case(rng):
     ranks = rng.sample(range(8), 8) if rng.random() < 0.6 else [7] * 8
     return {"tiles": tiles, "units": units, "cities": cities, "mover": 0, "gold": gold, "ranks": ranks,
             "tally": [rng.choice((0, 1, 2, 4, 5, 9, 43)) for _ in range(8)], "people": [rng.choice((0, 5, 40, 300)) for _ in range(8)],
-            "humans": 0xFF if aim and rng.random() < 0.8 else rng.choice((0, 0xFF, 0xFE, rng.randrange(256))), "mode": rng.choice((0,) * 9 + (3,)),
+            "humans": 0xFF if (aim or made) and rng.random() < 0.8 else rng.choice((0, 0xFF, 0xFE, rng.randrange(256))), "mode": rng.choice((0,) * 9 + (3,)),
             "year": rng.choice((-4000, 199, 200, 201, 1500, 5159)), "turn": rng.randrange(1, 40), "options": rng.choice((0, 0, 0x8000)),
             "barred": rng.choice(((), (), (5,), (OCEAN,))), "draws": [rng.randrange(1 << 15) for _ in range(64)],
             "finder": rng.choice((-1, *range(8))), "pays": rng.randrange(2), "viewer": rng.choice((1, 1, 2, 7)), "known": rng.choice((0, 0xFF)),
@@ -235,7 +252,7 @@ def encode(case, outcome, o):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--count", type=int, default=2000)
+    p.add_argument("--count", type=int, default=3000)
     p.add_argument("--seed", type=int, default=876)
     p.add_argument("--report", type=Path)
     p.add_argument("--vectors", type=Path)

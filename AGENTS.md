@@ -127,8 +127,9 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 **Going on from here (2026-12-25):** current state, next tasks, owner's decisions in force and the way changes get in are in
 [`docs/handoff-2026-12-25.md`](docs/handoff-2026-12-25.md). Read it before starting work.
-**The live queue and the owner's standing order to work through it without asking** are in
-[`docs/codex-goal.md`](docs/codex-goal.md); where the two disagree, the queue decides.
+**Two agents work here in parallel (owner, 2026-12-26). Read [`docs/parallel-work.md`](docs/parallel-work.md) first:** it says which
+files and issues are yours. The queue in [`docs/codex-goal.md`](docs/codex-goal.md) belongs to the engine stream (Claude) alone;
+an agent of the lab stream (experiments, walkthroughs, #855, #856, #857, #859, #860) must not take rows from it.
 
 **Population loss after city defense** (#824) follows the native battle rule
 in `WorldState::attack`. A city can lose one citizen after a defender falls

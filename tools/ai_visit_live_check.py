@@ -291,18 +291,23 @@ def judge(theirs, end, ours, left):
 
 
 def repeats(before, runs):
-    """What the unit does over and over in the last ten runs before it is cut off: where it is, whether it has goals,
-    whether it is refused, and its last mission byte."""
-    split = [r.split(" ")[0].split(",") for r in [before, *runs] if not r.startswith("gone")][-11:]
-    places = [r[0] + "," + r[1] for r in split]
-    goals = [r[10] + "," + r[11] for r in split[1:] if r[9] in ("11", "12", "27")]
-    tiles = len(set(places))
-    where = "stays on its tile" if tiles == 1 else "goes to and fro" if tiles <= 4 else "walks on"
-    count = len(set(goals))
+    """What the unit does over and over until it is cut off: what most of its runs come to (a step that costs nothing, as
+    on a railroad; a refusal; a step that costs something), where the last ten leave it, whether it has goals, and
+    its last mission byte."""
+    split = [r.split(" ")[0].split(",") for r in [before, *runs] if not r.startswith("gone")]
+    did = Counter()
+    for a, b in zip(split, split[1:]):
+        if a[:2] != b[:2]:
+            did["free steps" if a[3] == b[3] else "paid steps"] += 1
+        else:
+            did["refusals"] += 1
+    split = split[-11:]
+    tiles = len({(r[0], r[1]) for r in split})
+    where = "on one tile" if tiles == 1 else "to and fro" if tiles <= 4 else "along a way"
+    count = len({(r[10], r[11]) for r in split[1:] if r[9] in ("11", "12", "27")})
     goal = "no go-to" if not count else "one goal" if count == 1 else "changing goals"
-    waits = sum(int(b[8]) > int(a[8]) for a, b in zip(split, split[1:]))
     mission = int(split[-1][6])
-    return f"{where}, {goal}, {'refused' if waits else 'not refused'}, mission {chr(mission) if 32 < mission < 127 else '-'}"
+    return f"{did.most_common(1)[0][0]} {where}, {goal}, mission {chr(mission) if 32 < mission < 127 else '-'}"
 
 
 def elsewhere(theirs, ours):

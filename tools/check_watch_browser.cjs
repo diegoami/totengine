@@ -20,7 +20,7 @@ const problems=[];
 (async()=>{
  for(let n=0;n<60;n++){try{if((await fetch(origin+'/state')).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
- const page=await browser.newPage({viewport:{width:1366,height:768}});
+ const page=await browser.newPage({viewport:{width:1366,height:768},deviceScaleFactor:2});
  page.on('pageerror',e=>problems.push('page: '+e.message));
  await page.goto(origin);
  const settled=()=>page.waitForFunction(()=>typeof frame!=='undefined'&&frame&&!busy&&paintedRevision===frame.revision,null,{timeout:60000});

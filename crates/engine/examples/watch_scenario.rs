@@ -32,7 +32,6 @@ fn main() -> Result<(), String> {
     let rules = beside(file, "Rules.txt").ok_or("no Rules.txt beside it")?;
     let events = beside(file, "Events.txt").and_then(|t| tot_kit::parse_events(&t).ok());
     let saved = tot_kit::parse_sav(&bytes).map_err(|e| e.to_string())?;
-    let viewer = u8::try_from(saved.player_civ).ok().filter(|c| *c > 0);
     let mut s = HumanSession::watch_scenario(
         ScenarioInput {
             path: "scenario",
@@ -40,7 +39,7 @@ fn main() -> Result<(), String> {
             rules: tot_kit::parse_rules(&rules),
             events: events.map(EventEngine::new),
         },
-        viewer.unwrap_or(1),
+        saved.player_civ.max(1),
         bot,
         seed,
     )?;

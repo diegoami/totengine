@@ -493,7 +493,7 @@ canvas.addEventListener("click", (e) => {
   // on, a second press whose gesture is no longer valid included (#749).
   const double = e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick);
   // A watched game's picture never stands still, and no click there can change the game.
-  if (!frame.watching && !double && press && (!press.seen || press.text !== shownText() ||
+  if (!frame?.watching && !double && press && (!press.seen || press.text !== shownText() ||
       picture(press.seen) !== picture(paintedFrame))) {
     showError("The screen changed during the click; try again", true);
     return;

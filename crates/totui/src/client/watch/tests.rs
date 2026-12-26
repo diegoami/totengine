@@ -78,9 +78,9 @@ fn rome(scratch: &Path) -> Option<Client> {
     c.pick_scenario(file).unwrap();
     // The bot of these expectations, whatever the engine proposes.
     if let Some(Modal::ScenarioStart(choice)) = &mut c.modal {
-        choice.bot = AiPolicy::BuiltIn1;
+        choice.picked = true;
     }
-    click(&mut c, "Watch: the computer plays every civ");
+    click(&mut c, "Watch: ToTEngine's own AI plays every civ");
     Some(c)
 }
 

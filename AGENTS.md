@@ -154,6 +154,8 @@ A person answers `Decision::Ransom` with `Command::AnswerRansom`.
 
 **Talks with a person** (row 9): `engine::native_ai::parley` holds the original's talk `0x450421` and the drift of attitudes `0x529fbd`, 6,000 native contexts of `tools/person_talks_check.py`. A question unwinds the talk and the answers run it again: never keep half a talk. The parts left out are listed in the [fragment](docs/tracks/fragments/row9.md).
 
+**Scenarios for `original-units-1`** (row 9): `native_ai::saved` takes the plans over from the file and `scenario_blocker` says why a scenario is refused. Lift a refusal only with `tools/ai_visit_scenario_check.py` on a scenario that needs it.
+
 **Automated units** (goal row 10): `native_ai/automated.rs` is a person's loop, not the computer's `run.rs`; `native_automated_visits` replays 2,400 native turns. Its unit AI state is lent for a visit in games whose opponents have none: never read `native_ai` outside one. A lent state holds no talks (`NativeAi::lent`): a meeting there leaves its marks at once.
 
 **Population loss after city defense** (#824) follows the native battle rule

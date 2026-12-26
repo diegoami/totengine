@@ -9,6 +9,8 @@ use super::*;
 use crate::resources::original::{retain_selectable_saves, OriginalCapture};
 use engine::scenario::Preflight;
 
+use super::setup::opponents_label;
+
 /// Scenario list rows per page.
 pub(super) const SCENARIO_ROWS: usize = 11;
 const ROW_Y: f64 = 172.;
@@ -26,11 +28,24 @@ pub(super) struct ScenarioChoice {
     /// Index into `preflight.civs`.
     pub civ: usize,
     pub policy: AiPolicy,
-    /// Who can play every civ of it, and who will ([`watch`]).
-    pub bots: Vec<AiPolicy>,
-    pub bot: AiPolicy,
+    /// The original's AI (experimental) can play this scenario; a click chooses it.
+    pub original: bool,
+    /// `policy` is the person's own choice: it holds for watching too ([`ScenarioChoice::bot`]).
+    pub picked: bool,
     /// The starting date in the scenario's own labels (#330).
     pub date: Option<String>,
+}
+
+impl ScenarioChoice {
+    /// Who plays every civ when the scenario is watched: the person's choice, else the original's
+    /// AI where it can. A person who plays gets it only by choosing it.
+    pub(super) fn bot(&self) -> AiPolicy {
+        if self.original && !self.picked {
+            AiPolicy::OriginalUnits1
+        } else {
+            self.policy
+        }
+    }
 }
 
 fn restore_loaded(
@@ -184,6 +199,19 @@ impl Client {
                 AiPolicy::AiV1
             }
         };
+        // The original's AI begins with a scenario's own file, where it can play it at all.
+        let sav = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
+        let blocker = engine::native_ai::scenario_blocker(&sav, &resources.rules);
+        if let Some(why) = blocker
+            .as_ref()
+            .filter(|_| engine::scenario::is_scenario_file(&sav))
+        {
+            preflight.gaps.insert(
+                1.min(preflight.gaps.len()),
+                format!("The original's AI (experimental) is not offered here: {why}"),
+            );
+        }
+        let original = blocker.is_none() && policy == AiPolicy::BuiltIn1;
         let civ = preflight
             .civs
             .iter()
@@ -194,8 +222,6 @@ impl Client {
             Some(end) => format!("{} to {}", text(start), text(end)),
             None => text(start),
         });
-        let viewer = preflight.civs.get(civ).map_or(1, |c| c.civ);
-        let bots = watch::bots_for(&resources, &files, viewer, policy);
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
             date,
             path: files.path,
@@ -204,8 +230,8 @@ impl Client {
             preflight,
             civ,
             policy,
-            bot: bots[0],
-            bots,
+            original,
+            picked: false,
         })));
         Ok(())
     }
@@ -257,8 +283,14 @@ impl Client {
         }
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         self.status = format!(
-            "Experimental scenario: {} as the {}. Not faithful scenario play; see the gaps shown before starting.",
-            choice.path, civ.name
+            "Experimental scenario: {} as the {}{}. Not faithful scenario play; see the gaps shown before starting.",
+            choice.path,
+            civ.name,
+            if choice.policy == AiPolicy::OriginalUnits1 {
+                ", against the original's AI (experimental)"
+            } else {
+                ""
+            }
         );
         Ok(())
     }
@@ -556,6 +588,10 @@ impl Client {
                 }
             }
             Modal::ScenarioStart(choice) => {
+                if choice.original {
+                    let label = opponents_label(choice.policy);
+                    add(440., 200., 366., 30., label, Action::Opponents);
+                }
                 for (i, c) in choice.preflight.civs.iter().enumerate() {
                     let (col, row) = (i % 4, i / 4);
                     add(
@@ -572,16 +608,8 @@ impl Client {
                     116.,
                     312.,
                     30.,
-                    "Watch: the computer plays every civ".into(),
+                    format!("Watch: {} plays every civ", watch::bot_name(choice.bot())),
                     Action::WatchScenario,
-                );
-                add(
-                    500.,
-                    203.,
-                    312.,
-                    28.,
-                    watch::bot_label(&choice.bots, choice.bot),
-                    Action::WatchBot,
                 );
             }
             _ => {}
@@ -701,6 +729,13 @@ impl Client {
                 ));
                 let mut lines: Vec<String> = Vec::new();
                 for gap in &p.gaps {
+                    let original = choice.policy == AiPolicy::OriginalUnits1;
+                    let gap = if original && gap == engine::scenario::ENGINE_OPPONENTS {
+                        "The original's AI plays from the plans in the file; it seeks no alliances and \
+                         trades no advances with you yet"
+                    } else {
+                        gap.as_str()
+                    };
                     lines.extend(wrap(&format!("• {gap}"), 80));
                 }
                 let shown = lines.len().min(GAP_ROWS);

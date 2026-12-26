@@ -401,22 +401,31 @@ impl WorldState {
         if !self.civ_alive(civ) || self.towards(civ, person) & ALLIANCE != 0 {
             return (Vec::new(), None);
         }
+        // `0x45049b`: the scenario may forbid the person to address the civ, though not the meeting.
+        if self.barred(person, civ) {
+            self.meet_after_the_window(person, civ);
+            return (Vec::new(), None);
+        }
         let mut answers = answers.iter().copied();
         let mut table = Table {
             draw: &mut |low, high| rng.next_between(low, high),
             answer: &mut |_| answers.next(),
             said: Vec::new(),
         };
-        let open = self.parley(rules, person, civ, &mut table).err();
+        let open = self.hold_talk(rules, person, civ, &mut table).err();
         let said = table.said;
         if let Some(ai) = &mut self.native_ai {
             ai.rng = rng;
         }
+        self.meet_after_the_window(person, civ);
+        (said, open)
+    }
+
+    fn meet_after_the_window(&mut self, person: u8, civ: u8) {
         if self.towards(person, civ) & CONTACT == 0 {
             self.treaty_set(person, civ, FIRST_CONTACT);
         }
         self.treaty_set(person, civ, MET | CONTACT);
-        (said, open)
     }
 
     /// Keep for the person's news that `civ` struck at units on a tile.
@@ -477,7 +486,7 @@ impl WorldState {
 
     /// `0x450421(person, civ)`: the talk. `Err` when a question has no answer yet; the world is then of no
     /// use any more.
-    pub(crate) fn parley(
+    pub(crate) fn hold_talk(
         &mut self,
         rules: &Rules,
         person: u8,

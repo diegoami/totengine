@@ -13,8 +13,8 @@
 //! The action **Negotiator** (`tools/negotiator_check.py`) sets or clears a civ's leader in all
 //! clauses at once ([`Rulings`]).
 //!
-//! Here a person's peace talks ask it ([`crate::human`]). Computer civs talk only in the policy
-//! `original-units-1`, which plays no scenarios, so nothing else has events to ask. The actions of a
+//! Here a person's peace talks ask it ([`crate::human`]), and the meetings of the policy
+//! `original-units-1`, whose civs alone talk to each other (`WorldState::look_up_bars`). The actions of a
 //! clause do not run; no installed scenario gives one any.
 
 use tot_kit::{Command, EventFile};

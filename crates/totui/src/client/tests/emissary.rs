@@ -321,6 +321,7 @@ fn the_news_names_attacks_captures_and_broken_treaties() {
             city: "Athena".into(),
             deed: Deed::Stole { advance: 1 },
         },
+        Dispatch::Bribed { civ, kind: 2, at },
         Dispatch::Spoke {
             civ,
             key: "RID0",
@@ -345,12 +346,13 @@ fn the_news_names_attacks_captures_and_broken_treaties() {
         "capture Sparta. 12 gold pieces plundered.",
         "Barbarians destroy Argos.",
         " stole ",
+        " bribed by ",
         "This is war!",
         "Our cease-fire with ",
     ]) {
         assert!(line.contains(wanted), "{line}\n{wanted}");
     }
-    assert!(lines[7].contains("Emissary: ") && !lines[8].contains("Emissary"));
+    assert!(lines[8].contains("Emissary: ") && !lines[9].contains("Emissary"));
     // One look tells it once: the log has each line, the box closes for good.
     c.hear_dispatches(&told);
     assert_eq!(c.dispatches.len(), news.len());
@@ -362,4 +364,80 @@ fn the_news_names_attacks_captures_and_broken_treaties() {
         .notice_log
         .iter()
         .any(|(_, l)| l.contains("capture Sparta")));
+}
+
+/// A scenario's preflight offers the original's AI where it can play, chosen by a click and never beforehand;
+/// where it cannot, there is no button and the reason stands among the gaps.
+#[test]
+fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
+    let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+        return;
+    };
+    let f = Fixture::new();
+    let client = || Client::new(home.display().to_string(), f.0.join("scenario-saves"));
+    let offered = |c: &Client| {
+        c.buttons()
+            .iter()
+            .any(|b| matches!(b.action, Action::Opponents))
+    };
+    for path in [
+        "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+        "Midgard/Midgard.SCN",
+        "Scenario/china/Warring States.scn",
+        "Scenario/FallRome/429dec.sav",
+    ] {
+        if !home.join(path).is_file() {
+            continue;
+        }
+        let mut c = client();
+        c.pick_scenario(path).unwrap();
+        assert!(!offered(&c), "{path}");
+        let said = has_text(&c, "The original's AI (experimental) is not offered here");
+        assert_eq!(said, !path.ends_with(".sav"), "{path}");
+        c.action(Action::Opponents).unwrap();
+        let Some(Modal::ScenarioStart(choice)) = &c.modal else {
+            panic!("preflight");
+        };
+        assert_ne!(choice.policy, AiPolicy::OriginalUnits1, "{path}");
+    }
+    let path = "Scenario/Hannibal/Hannibal.scn";
+    if !home.join(path).is_file() {
+        return;
+    }
+    let mut c = client();
+    c.pick_scenario(path).unwrap();
+    assert!(offered(&c) && has_text(&c, "opponents: builtin-1"));
+    assert_no_overlaps(&c, "preflight");
+    button(&mut c, "Opponents: built-in");
+    assert!(has_text(&c, LABEL) && has_text(&c, "opponents: original-units-1"));
+    // The gap that says the engine's AI plays is gone.
+    assert!(!has_text(&c, "played by the engine AI") && has_text(&c, "plans in the file"));
+    // The other way into a game keeps its own choice.
+    assert_eq!(c.opponents, AiPolicy::BuiltIn1);
+    button(&mut c, "Start experimental game");
+    assert_eq!(policy(&c), "policy original-units-1");
+    assert!(
+        c.status.contains("against the original's AI"),
+        "{}",
+        c.status
+    );
+
+    let text = c.checkpoint().unwrap();
+    let view = c.view().unwrap().clone();
+    let mut again = client();
+    let origin = HumanSession::checkpoint_scenario(&text).unwrap();
+    again.restore_scenario(&origin, &text).unwrap();
+    assert_eq!(policy(&again), "policy original-units-1");
+    assert_eq!(again.view().unwrap(), view);
+
+    // Its rules have a twelfth terrain; without a picture the browser's page would stop there.
+    let loaded = c.loaded.as_ref().unwrap();
+    assert!((0..3).all(|v| loaded
+        .atlas
+        .sprites
+        .contains_key(&format!("terrain-11-{v}"))));
+
+    // Chosen anew for the next one.
+    c.pick_scenario(path).unwrap();
+    assert!(has_text(&c, "opponents: builtin-1"));
 }

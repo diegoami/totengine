@@ -1,0 +1,5 @@
+[
+ ["closed terrain", "            !self.closed_to(rules, unit, *to)\n                && (envoy", "            (envoy"],
+ ["land and sea", "rules.unit_domain(t) != Some(1)\n            && rules", "rules.unit_domain(t) == Some(1)\n            && rules"],
+ ["types that stand anywhere", "rules.unit_advanced_flags(t) & STANDS_ANYWHERE == 0", "rules.unit_advanced_flags(t) & STANDS_ANYWHERE != 0"]
+]

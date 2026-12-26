@@ -1,15 +1,15 @@
 // Watches an installed scenario play itself in the browser client, as a person would: Open scenario,
-// the file, "Watch: the computer plays every civ", then pause, a step, the speeds, another side's map,
+// the file, "Watch: ... plays every civ", then pause, a step, the speeds, another side's map,
 // and on to the turn asked for. Fails when the page reports an error or the game stands still.
 //
 // The screenshots show the original's art: they go to OUT, which must lie outside the repository.
 //
-// CIVTOT_HOME=... node tools/check_watch_browser.cjs OUT [TOTPLAY] [SCENARIO] [SEED] [TURN]
+// CIVTOT_HOME=... node tools/check_watch_browser.cjs OUT [TOTPLAY] [SCENARIO] [SEED] [TURN] [own|original]
 const {chromium}=require('playwright');
 const {spawn}=require('child_process');
 const fs=require('fs'),os=require('os'),path=require('path');
-const [out,totplay='target/release/totplay',scenario='FallRome/ROMFALL.scn',seed='7',last='3']=process.argv.slice(2);
-if(!out||!process.env.CIVTOT_HOME){console.error('usage: CIVTOT_HOME=... node tools/check_watch_browser.cjs OUT [TOTPLAY] [SCENARIO] [SEED] [TURN]');process.exit(2)}
+const [out,totplay='target/release/totplay',scenario='FallRome/ROMFALL.scn',seed='7',last='3',bot='own']=process.argv.slice(2);
+if(!out||!process.env.CIVTOT_HOME){console.error('usage: CIVTOT_HOME=... node tools/check_watch_browser.cjs OUT [TOTPLAY] [SCENARIO] [SEED] [TURN] [own|original]');process.exit(2)}
 const repo=path.resolve(__dirname,'..');
 if((path.resolve(out)+path.sep).startsWith(repo+path.sep)){console.error('OUT must lie outside the repository');process.exit(2)}
 fs.mkdirSync(out,{recursive:true});
@@ -40,7 +40,8 @@ const problems=[];
  await click('Open scenario');await settled();
  for(let n=0;n<40&&!(await texts()).includes(scenario);n++){await page.keyboard.press('PageDown');await settled()}
  await click(scenario);await settled();await shot('1-start-box');
- await click('Watch: the computer plays every civ');
+ if(bot==='own'){await click('Opponents: ');await settled();await click('Opponents: ');await settled()}
+ await click('Watch: ');
  await until('the game begins',()=>frame.watching&&frame.turn!==null);
  await page.waitForTimeout(2500);await shot('2-normal');
  // Pause holds the picture, a step moves it.

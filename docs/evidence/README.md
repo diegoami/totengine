@@ -11494,6 +11494,10 @@ computer units onto others under every treaty (`0x54c69b`). `python3 tools/civ_t
 Row 9 lets a computer civ speak to a person. The [person talks probe](person-talks.json) runs 6,000 contexts: the whole talk `0x450421` with every box recorded and answered, the change of a civ's attitude in its turn `0x529fbd`, and how the civs turn against a person who leads `0x46e354`. `python3 tools/person_talks_check.py --report docs/evidence/person-talks.json --vectors docs/evidence/person-talks-vectors.txt` repeats it.
 What is left out is in the [row 9 fragment](../tracks/fragments/row9.md).
 
+The [scenario visits](ai-visit-scenario.json) have the original's unit loop repeat 810 visits of four installed scenarios, begun with the plans in their files: `python3 tools/ai_visit_scenario_check.py` (`--check` regenerates it).
+
+[`original-units-wide-v1.json`](original-units-wide-v1.json): 192 long games, seeds 1 to 32 at Chieftain, King and Deity, `original-units-1` and `builtin-1`, one row each, and 18 timed pairs, by `tools/original_ai_wide.py` (engine runs). [Row 8 fragment](../tracks/fragments/row8.md).
+
 Track E8 composes the land caravan role-7 decision inside the original unit AI from `0x50ee31` through its return. [`ai-caravan-whole.json`](ai-caravan-whole.json) records seven directed surface inputs that reach all five land exits. The Rust replay compares the role boundary. The original Go To mission and later generic-tail effects are native observations.
 
 Track E8 composes the land diplomat role-6 decision inside the original unit AI. [The probe report](ai-diplomat-whole.json) records 12 directed surface inputs, live advisor results and five land exits. The Rust kernel replays the role boundary. The mission byte and full-function return are native observations.

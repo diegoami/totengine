@@ -246,7 +246,7 @@ impl HumanSession {
             fingerprint: crate::player::fnv64(input.snapshot),
             seed,
         });
-        let (game, resumed) = Game::scenario_human(
+        let (mut game, resumed) = Game::scenario_human(
             input.path,
             input.snapshot,
             seed,
@@ -256,6 +256,11 @@ impl HumanSession {
             true,
             mode,
         )?;
+        // Every seat's plans are taken over, so nobody may be a person by now.
+        game.world.human_mask = 0;
+        if policy == crate::campaign::AiPolicy::OriginalUnits1 {
+            game.take_over_plans(input.snapshot)?;
+        }
         Self::watch(game, origin, viewer, policy, seed, 1..=7, resumed)
     }
 

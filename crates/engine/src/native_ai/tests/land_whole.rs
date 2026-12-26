@@ -385,7 +385,7 @@ pub(super) fn export_rules(out: &mut impl Write, rules: &Rules) {
         types.set(base + 0x24, [rules.unit_advanced_flags(slot)]);
     }
     overlay(out, 0x5f4700, &types.0);
-    for terrain in 0..=10 {
+    for terrain in 0..16 {
         overlay(
             out,
             0x5d11f0 + 24 * terrain as u32,
@@ -398,7 +398,7 @@ pub(super) fn export_rules(out: &mut impl Write, rules: &Rules) {
             ],
         );
     }
-    for (terrain, &landing) in Bytes::of(rules).landing.iter().enumerate().take(11) {
+    for (terrain, &landing) in Bytes::of(rules).landing.iter().enumerate() {
         overlay(out, 0x66f8c6 + 24 * terrain as u32, &[landing as u8]);
     }
     writeln!(out, "rules").unwrap();

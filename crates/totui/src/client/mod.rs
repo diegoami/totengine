@@ -622,8 +622,6 @@ enum Action {
     WatchScenario,
     /// Starts the setup screen's game the same way.
     WatchGame,
-    /// Switches the bot such a game is played by.
-    WatchBot,
     /// A control of a watched game.
     Watch(watch::Key),
     InspectOriginalSaves,
@@ -2387,7 +2385,17 @@ impl Client {
             }
             Action::Difficulty => self.difficulty = (self.difficulty + 1) % 6,
             Action::Size => self.size = (self.size + 1) % 3,
-            Action::Opponents => self.switch_opponents(),
+            Action::Opponents => {
+                // In a scenario's preflight the choice is that scenario's.
+                let policy = match &mut self.modal {
+                    Some(Modal::ScenarioStart(choice)) if choice.original => {
+                        choice.picked = true;
+                        &mut choice.policy
+                    }
+                    _ => &mut self.opponents,
+                };
+                *policy = setup::other_opponents(*policy);
+            }
             Action::QuickStart => {
                 self.seed = random_seed()?;
                 self.action(Action::Start)?;
@@ -2462,15 +2470,6 @@ impl Client {
                 }
             }
             Action::WatchGame => self.watch_generated()?,
-            Action::WatchBot => {
-                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
-                    let at = choice.bots.iter().position(|&b| b == choice.bot);
-                    choice.bot = choice.bots[(at.unwrap_or(0) + 1) % choice.bots.len()];
-                    if choice.bots.len() == 1 {
-                        self.status = "The original's AI does not play this scenario yet.".into();
-                    }
-                }
-            }
             Action::Watch(key) => self.watch_action(key)?,
             Action::Found => {
                 let unit = self.active.ok_or("Select an own settler first")?;
@@ -4887,7 +4886,7 @@ impl Client {
                 438.,
                 404.,
                 32.,
-                self.opponents_label(),
+                setup::opponents_label(self.opponents),
                 Action::Opponents,
             );
             add(

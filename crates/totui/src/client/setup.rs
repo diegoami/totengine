@@ -396,23 +396,25 @@ fn row_rect(step: Step, row: usize) -> (f64, f64, f64, f64) {
     }
 }
 
+/// Who will play the other civs: on the setup screen, in the box that asks for their number and in a
+/// scenario's preflight.
+pub(super) fn opponents_label(policy: AiPolicy) -> String {
+    match policy {
+        AiPolicy::OriginalUnits1 => "Opponents: the original's AI (experimental)",
+        _ => "Opponents: built-in",
+    }
+    .into()
+}
+
+/// The other choice.
+pub(super) fn other_opponents(policy: AiPolicy) -> AiPolicy {
+    match policy {
+        AiPolicy::OriginalUnits1 => AiPolicy::BuiltIn1,
+        _ => AiPolicy::OriginalUnits1,
+    }
+}
+
 impl Client {
-    /// Who will play the other civs: on the setup screen and in the box that asks for their number.
-    pub(super) fn opponents_label(&self) -> String {
-        match self.opponents {
-            AiPolicy::OriginalUnits1 => "Opponents: the original's AI (experimental)",
-            _ => "Opponents: built-in",
-        }
-        .into()
-    }
-
-    pub(super) fn switch_opponents(&mut self) {
-        self.opponents = match self.opponents {
-            AiPolicy::OriginalUnits1 => AiPolicy::BuiltIn1,
-            _ => AiPolicy::OriginalUnits1,
-        };
-    }
-
     /// The player's `Game.txt`, for the boxes before a game is loaded.
     fn setup_words(&self, resources: &Resources) -> Option<String> {
         let home = self.home.trim();
@@ -530,7 +532,7 @@ impl Client {
                 Ok(())
             }
             Action::Opponents => {
-                self.switch_opponents();
+                self.opponents = other_opponents(self.opponents);
                 Ok(())
             }
             Action::WizardRandom => {
@@ -682,7 +684,7 @@ impl Client {
                 y: 455.,
                 w: 600.,
                 h: 32.,
-                label: self.opponents_label(),
+                label: opponents_label(self.opponents),
                 action: Action::Opponents,
             });
         }

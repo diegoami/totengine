@@ -100,6 +100,7 @@ fn main() {
                 Dispatch::Attacked { won, .. } => format!("attack won {won}"),
                 Dispatch::CityLost { razed, .. } => format!("city lost, razed {razed}"),
                 Dispatch::SneakAttack { .. } => "sneak attack".into(),
+                Dispatch::Bribed { .. } => "bribed".into(),
                 Dispatch::Mission { deed, .. } => format!("{deed:?}"),
             };
             *told.entry(name).or_insert(0) += 1;

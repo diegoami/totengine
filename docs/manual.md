@@ -130,8 +130,8 @@ is **Alt+Enter** or **View > Full screen**.
 **Opponents: the original's AI (experimental)** lets the computer civilizations play by
 the original's own rules: where they settle, what they build and study, how their
 units move, and with whom they make war and peace. Every new game starts with the
-built-in opponents; you choose the other ones for one game at a time. Scenarios do not
-offer them yet.
+built-in opponents; you choose the other ones for one game at a time. Some scenarios
+offer them too ([below](#experimental-scenario-play)).
 
 - **An emissary may ask to see you** when units of the two of you come to stand side by
   side, yours or theirs. You can send him away. If you receive him he may ask for
@@ -148,7 +148,7 @@ offer them yet.
 - How a civilization feels about you changes from turn to turn: broken treaties, your
   strength and your place among the powers count.
 - **News of the other civilizations** opens when your turn begins: declarations of war, attacks on
-  your units, cities you have lost, and what their Diplomats did. It is kept in
+  your units, units they bribed, cities you have lost, and what their Diplomats did. It is kept in
   **World > Messages**. **Advisors > Known contacts** (F3) shows how you stand with each.
 
 Not there yet: these civilizations never propose an alliance or an exchange of advances, do not
@@ -604,6 +604,13 @@ and shows a **preflight** before anything starts: the turn, map size,
 playable civilizations, and every gap the engine knows about. Nothing
 starts until you accept it.
 
+**Opponents: built-in** beside "Play as:" changes to **the original's AI (experimental)** on a
+click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars and
+Constantine. The computer civilizations then begin with the plans that are stored in the
+scenario's file. They keep off terrain its rules close to units, and do not speak to those its events forbid them to.
+Other scenarios say among the gaps why it is not offered: several maps, or a different number of road
+steps to a move. Saved games (`.sav`) go on with the built-in opponents.
+
 ![ToTEngine today — the experimental scenario listing over setup: the installation's .scn and .sav files, paged, with the gaps-disclosed-before-starting note](manual/screenshots/scenario-preflight.png)
 
 What works: the scenario's own Rules, Events and art; event text boxes,
@@ -692,7 +699,7 @@ missing or partial:
 - Building teleporters, and fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.
-- Native victory handling; the original's AI in scenarios.
+- Native victory handling; the original's AI in scenarios with several maps.
 
 A required but unsupported phase stops with a clear message and can
 still be saved; it is never silently answered.

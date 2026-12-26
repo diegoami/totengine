@@ -49,6 +49,28 @@ impl Atlas {
                 )?;
             }
         }
+        // Rules with sixteen terrains, three rows each, have a sheet with pictures for the last five
+        // (Hannibal's Appenines). The usual eleven are followed by other things there.
+        let rows = resources.rules.section("TERRAIN").map(|s| &s.rows);
+        let named = |id: u32| {
+            let row = rows.filter(|r| r.len() >= 48)?.get(id as usize)?;
+            Some(!row.first()?.trim().eq_ignore_ascii_case("not used"))
+        };
+        for id in (11..16).filter(|&id| named(id) == Some(true)) {
+            for v in 0..3 {
+                let rect = Rect {
+                    x: 1 + v * 65,
+                    y: 1 + id * 33,
+                    w: 64,
+                    h: 32,
+                };
+                let mask = Mask {
+                    keyed: true,
+                    ..Default::default()
+                };
+                add(format!("terrain-{id}-{v}"), "terrain1", rect, mask)?;
+            }
+        }
         for (name, row) in [("forest", 4), ("hills", 8), ("mountains", 6)] {
             for v in 0..8 {
                 add(

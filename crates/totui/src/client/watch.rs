@@ -118,39 +118,12 @@ impl Watching {
     }
 }
 
-fn bot_name(bot: AiPolicy) -> &'static str {
+pub(super) fn bot_name(bot: AiPolicy) -> &'static str {
     match bot {
         AiPolicy::OriginalUnits1 => "the original's AI",
         AiPolicy::BuiltIn1 => "ToTEngine's own AI",
         AiPolicy::AiV1 => "ToTEngine's first AI",
     }
-}
-
-/// The start box's button for the bot of a watched game.
-pub(super) fn bot_label(bots: &[AiPolicy], chosen: AiPolicy) -> String {
-    let name = bot_name(chosen);
-    if bots.len() > 1 {
-        format!("Bot: {name} (switch)")
-    } else {
-        format!("Bot: {name}")
-    }
-}
-
-/// The bots that can play every civ of a scenario, the proposal first: the original's where the
-/// engine lets it play this file, then the one the preflight found.
-pub(super) fn bots_for(
-    resources: &Resources,
-    files: &crate::resources::ScenarioFiles,
-    viewer: u8,
-    fallback: AiPolicy,
-) -> Vec<AiPolicy> {
-    let original = AiPolicy::OriginalUnits1;
-    let plays = watched_session(resources, files, viewer, original, 1).is_ok();
-    plays
-        .then_some(original)
-        .into_iter()
-        .chain([fallback])
-        .collect()
 }
 
 fn watched_session(
@@ -192,7 +165,7 @@ impl Client {
             Ok(seed) => seed,
             Err(_) => random_seed()?.parse().map_err(|_| "seed")?,
         };
-        let bot = choice.bot;
+        let bot = choice.bot();
         let session = watched_session(&resources, &files, viewer, bot, seed)?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         // The next game is another one unless the player types this seed again.

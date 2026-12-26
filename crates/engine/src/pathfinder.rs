@@ -65,9 +65,11 @@
 //! the answer, whether it flooded, and the cost map's non-zero cell count and
 //! CRC after every call. Declared limits of the port:
 //!
-//! * `0x57073a` reads a per-map table the engine does not keep; the engine
-//!   policy is that ocean is landable only for a type with the advanced flag
-//!   `0x10` (the table's `-2` entries are the ocean's in the probe).
+//! * `0x57073a` reads the landing table `0x66f8c6`, the `@TERRAIN` rows' last
+//!   column (loader `0x41440b`): a terrain the rules close is entered only by
+//!   a type with the advanced flag `0x10`. No installed rules close the ocean.
+//!   The probe did, so its ships never searched the sea; they do so in
+//!   `tools/ai_visit_live_check.py`, on whole maps.
 //! * The original never bounds-checks the cost map. A tile `(rx, ry)` of
 //!   odd parity would index outside it; tiles have even parity, and the
 //!   routine's window (`|rx| + |ry| < 0x30`) keeps every cell inside.
@@ -177,6 +179,8 @@ struct Search<'a> {
     target: (i32, i32),
     /// Whether a sea unit starts on land (`ebp-0x34`).
     sea_on_land: bool,
+    /// The terrains the rules close to units, a bit each (`0x66f8c6`).
+    closed: u16,
 }
 
 /// What the search needs to know about the tile it pops (or starts on).
@@ -211,6 +215,7 @@ impl WorldState {
                 && self
                     .index(i32::from(q.from.0), i32::from(q.from.1))
                     .is_some_and(|i| self.map.terrain[i] != OCEAN),
+            closed: crate::terrain_work::closed_terrains(rules),
         };
         s.run(cache)
     }
@@ -361,7 +366,8 @@ impl Search<'_> {
 
     /// `0x57073a`: whether the type may enter the tile.
     fn landable(&self, i: usize) -> bool {
-        self.unit.advanced & ADVANCED_ANY_TERRAIN != 0 || self.w.map.terrain[i] != OCEAN
+        self.unit.advanced & ADVANCED_ANY_TERRAIN != 0
+            || self.closed >> (self.w.map.terrain[i] & 0x0F) & 1 == 0
     }
 
     /// The tile's facts the popped (or starting) tile hands to its neighbours.
@@ -690,8 +696,10 @@ pub(crate) mod tests {
             advanced += &format!("11111111,0,0,0,0,0,{adv:08b}\n");
         }
         text += "\n@TERRAIN\n";
-        for cost in MOVE_COST {
-            text += &format!("T,{cost},1,0,0,0,no,0,0,0,no,0,0,0,no,no\n");
+        for (terrain, cost) in MOVE_COST.into_iter().enumerate() {
+            // The probe closed the ocean in the landing table.
+            let closed = if terrain == 10 { "yes" } else { "no" };
+            text += &format!("T,{cost},1,0,0,0,no,0,0,0,no,0,0,0,no,{closed}\n");
         }
         text += "\n";
         text += &advanced;
@@ -847,6 +855,42 @@ pub(crate) mod tests {
             [800, 1383, 183],
             "{seen:?}"
         );
+    }
+
+    /// A ship searches the open sea unless the rules close it (`0x57073a`). The probe's rules did; no installed
+    /// rules do, and the original's ships sail then (`native_staged_visits`, kinds 0, 1 and 7).
+    #[test]
+    fn a_ship_finds_its_way_over_the_sea_unless_the_rules_close_it() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let tiles = "0a0001f".repeat(200);
+        let w = world(
+            &base,
+            &["0,0", "0,0", "-", "-", "2,22,1,6,8", tiles.as_str()],
+        );
+        let line = |closed: &str| {
+            let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n\n@UNITS\n");
+            text += &"Ship,nil,2,5,0,1a,1d,1h,1f,1,0,2,nil,000000000000000\n".repeat(50);
+            text += "\n@TERRAIN\n";
+            text += &"T,1,1,0,0,0,no,0,0,0,no,0,0,0,no,no\n".repeat(10);
+            text += &format!("T,1,1,0,0,0,no,0,0,0,no,0,0,0,no,{closed}\n");
+            let route = Route {
+                type_id: 22,
+                civ: Some(1),
+                from: (6, 8),
+                to: (6, 2),
+                budget: 60,
+                by_steps: false,
+                roads_only: false,
+            };
+            w.route_search(
+                &tot_kit::parse_rules(&text),
+                &mut PathCache::default(),
+                &route,
+            )
+            .direction
+        };
+        assert_eq!(line("yes"), -1);
+        assert_ne!(line("no"), -1);
     }
 
     /// The reinforcement asks the search with twice the movement left and one

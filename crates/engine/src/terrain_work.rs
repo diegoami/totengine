@@ -103,6 +103,13 @@ pub fn impassable(rules: &Rules, t: usize) -> bool {
         .is_some_and(|v| v.trim().eq_ignore_ascii_case("yes"))
 }
 
+/// The terrains [`impassable`] to units, bit `t` for terrain `t`.
+pub(crate) fn closed_terrains(rules: &Rules) -> u16 {
+    (0..16)
+        .filter(|&t| impassable(rules, t))
+        .fold(0, |mask, t| mask | 1 << t)
+}
+
 /// The tile facts the job command and progress read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct JobTile {

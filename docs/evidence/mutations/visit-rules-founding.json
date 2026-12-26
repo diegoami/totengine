@@ -1,0 +1,17 @@
+[
+ [
+  "a fortress stays",
+  "self.map.improvements[i] & !0x40 | 0x02",
+  "self.map.improvements[i] | 0x02"
+ ],
+ [
+  "the road goes too",
+  "self.map.improvements[i] & !0x40 | 0x02",
+  "0x02"
+ ],
+ [
+  "no city bit",
+  "self.map.improvements[i] & !0x40 | 0x02",
+  "self.map.improvements[i] & !0x40"
+ ]
+]

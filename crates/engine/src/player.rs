@@ -1340,33 +1340,8 @@ impl WorldState {
                     Some(u) if u.id != 0 && u.owner == civ => {}
                     _ => return OrderResult::Rejected("not your unit"),
                 }
-                let target_city = self.city_at(to.0, to.1);
-                let name = target_city.map(|c| self.cities[c].name.clone());
-                match self.paradrop(rules, events.as_deref_mut(), unit, to, sure) {
-                    Ok(drop) => {
-                        self.reveal(civ);
-                        match drop.captured {
-                            Some(out) => {
-                                if !out.razed {
-                                    if let Some(events) = events {
-                                        let ctx = crate::events::Ctx {
-                                            city: name,
-                                            attacker: Some(self.civ_name(out.new_owner).to_owned()),
-                                            defender: Some(self.civ_name(out.old_owner).to_owned()),
-                                            turn: Some(self.turn as i32),
-                                            ..Default::default()
-                                        };
-                                        self.fire_event(rules, events, "CITYTAKEN", &ctx);
-                                    }
-                                }
-                                OrderResult::Occupied {
-                                    city: out.city,
-                                    razed: out.razed,
-                                }
-                            }
-                            None => OrderResult::Paradropped,
-                        }
-                    }
+                match self.paradrop_ready(rules, unit) {
+                    Ok(()) => self.paradrop_called(rules, events, civ, unit, to, sure),
                     Err(why) => OrderResult::Rejected(why),
                 }
             }

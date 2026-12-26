@@ -222,12 +222,21 @@ when a later fix added breakages.
 | `strategy-missions-whole.json` | `crates/engine/src/strategy_missions.rs` | `native_mission_whole` | 6 |
 | `battle-modifiers.json` | `crates/engine/src/combat.rs` | `combat::tests::native_battle` | 64 |
 | `battle-modifiers-odds.json` | `crates/engine/src/combat.rs` | `combat::tests::native_attack_odds` | 53 |
-| `native-ai-step.json` | `crates/engine/src/native_ai/step.rs` | `native_ai::` | 40 |
+| `native-ai-step.json` | `crates/engine/src/native_ai/step.rs` | `native_ai::` | 38 |
 | `native-ai-run.json` | `crates/engine/src/native_ai/run.rs` | `native_ai::` | 42 |
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
 | `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 15 of 16; "the start is no tile of the walk" survives, before and after row 14 |
-| `create-unit.json` | `crates/engine/src/effects.rs` | `native_create_unit` | 17 |
+| `native-ai-step-visits.json` | `crates/engine/src/native_ai/step.rs` | `native_ai::tests::` | 44 |
+| `native-ai-run-visits.json` | `crates/engine/src/native_ai/run.rs` | `native_ai::tests::` | 2 |
+| `native-ai-frame-visits.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::tests::` | 3 |
+| `native-ai-flight-visits.json` | `crates/engine/src/native_ai/run/flight.rs` | `native_staged_visits` | 3 |
+| `visit-rules-combat.json` | `crates/engine/src/combat.rs` | `combat::` | 3 |
+| `visit-rules-founding.json` | `crates/engine/src/founding.rs` | `founding::` | 3 |
+| `visit-rules-capture.json` | `crates/engine/src/capture.rs` | `capture::` | 3 |
+| `visit-rules-pathfinder.json` | `crates/engine/src/pathfinder.rs` | `pathfinder::` | 2 |
+| `visit-rules-coast-goto.json` | `crates/engine/src/coast_goto.rs` | `coast_goto` | 2 |
+| `create-unit.json` | `crates/engine/src/effects.rs` | `native_create_unit` | 20 |
 | `negotiation.json` | `crates/engine/src/negotiation.rs` | `native_negotiation` | 15 |
 | `negotiation-talks.json` | `crates/engine/src/human/diplomacy.rs` | `a_scenario_may_forbid_peace_talks` | 4 |
 | `scenario-objectives.json` | `crates/tot-kit/src/sav.rs` | `native_scenario_objectives` | 14 |

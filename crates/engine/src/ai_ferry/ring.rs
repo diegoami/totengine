@@ -884,8 +884,10 @@ pub(crate) mod tests {
             advanced += &format!("11111111,0,0,0,0,0,{flag:08b}\n");
         }
         text += "\n@TERRAIN\n";
-        for _ in 0..11 {
-            text += "T,1,1,0,0,0,no,0,0,0,no,0,0,0,no,no\n";
+        for terrain in 0..11 {
+            // The probes close the ocean in the landing table.
+            let closed = if terrain == 10 { "yes" } else { "no" };
+            text += &format!("T,1,1,0,0,0,no,0,0,0,no,0,0,0,no,{closed}\n");
         }
         text += "\n";
         text += &advanced;

@@ -227,9 +227,16 @@ impl StrikeCallees for Answers<'_> {
         let Some(h) = usize::try_from(head).ok().and_then(|h| world.units.get(h)) else {
             return none;
         };
-        let Some(slot) = world.defender_against(rules, unit, (h.x, h.y)) else {
+        let Some(mut slot) = world.defender_against(rules, unit, (h.x, h.y)) else {
             return none;
         };
+        // For land units alone at sea the routine answers the unit it was asked about (`0x53fa43`), here
+        // the one the block stands at and in a battle the head.
+        let lone = rules.unit_domain(usize::from(world.units[slot].type_id)) == Some(0)
+            && world.map.terrain_at(h.x, h.y) == Some(OCEAN_TERRAIN);
+        if lone {
+            slot = head as usize;
+        }
         let d = &world.units[slot];
         let whole = rules.unit_hits(usize::from(d.type_id)).unwrap_or(1) as i32 * 10;
         Defender {
@@ -256,6 +263,10 @@ impl StrikeCallees for Answers<'_> {
             let at = (i32::from(to.0), i32::from(to.1));
             self.submarine_notes.push((world.units[d].owner, at));
         }
+        #[cfg(test)]
+        super::tests::visits_live::path(|| {
+            format!("odds{direction}:{}:{:?}", odds.value, odds.defender)
+        });
         odds.value
     }
 

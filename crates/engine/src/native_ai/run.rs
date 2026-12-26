@@ -29,7 +29,7 @@ use crate::airdrop::FLAG_PARATROOPER;
 use crate::events::EventEngine;
 use crate::goto::GOTO;
 use crate::pillage::{AiPillage, AiPillageFrame, PARTISANS};
-use crate::player::{Order, OrderResult};
+use crate::player::OrderResult;
 use crate::site::SiteMap;
 use crate::strategy_tables::CivTables;
 use crate::terrain_work::is_job;
@@ -121,12 +121,16 @@ impl WorldState {
         let mut fought = false;
         let mut runs = 0;
         self.tally(|t| t.visits += 1);
+        #[cfg(test)]
+        super::tests::visits_live::begin(self, rules, unit);
         while self.units[unit].id == id && self.can_act(unit) {
-            let count = self.units.len();
+            let count = self.unit_count();
             self.tally(|t| t.runs += 1);
             fought |= self.dispatch_unit(rules, events.as_deref_mut(), civ, unit, &bytes);
-            // A run that makes units ends the visit, as do the game's end and the civ's.
-            if self.units.len() != count || self.game_over.is_some() || !self.civ_lives(civ) {
+            #[cfg(test)]
+            super::tests::visits_live::ran(self, rules, unit, id);
+            // A run that changes the count of units ends the visit, as do the game's end and the civ's.
+            if self.unit_count() != count || self.game_over.is_some() || !self.civ_lives(civ) {
                 return fought;
             }
             runs += run_weight(self.units[unit].orders, self.is_air(rules, unit));
@@ -135,6 +139,8 @@ impl WorldState {
                     self.units[unit].moves_left = 0;
                 }
                 self.tally(|t| t.cut_offs += 1);
+                #[cfg(test)]
+                super::tests::visits_live::cut_off();
                 return fought;
             }
         }
@@ -144,6 +150,8 @@ impl WorldState {
                 t.ship_extra_runs += 1;
             });
             fought |= self.dispatch_unit(rules, events, civ, unit, &bytes);
+            #[cfg(test)]
+            super::tests::visits_live::ran(self, rules, unit, id);
         }
         fought
     }
@@ -165,6 +173,15 @@ impl WorldState {
         }
         self.noticed_by(unit) & self.human_mask != 0
             || self.asking_live_units(|w| w.ferry_site_rival(x, y, civ).is_some())
+    }
+
+    /// The word `0x607666`: the slots up to the last unit. The original drops a dead last slot, but not one
+    /// that died before it; that rest is not kept here.
+    pub(super) fn unit_count(&self) -> usize {
+        self.units
+            .iter()
+            .rposition(|u| u.id != 0)
+            .map_or(0, |last| last + 1)
     }
 
     fn civ_lives(&self, civ: u8) -> bool {
@@ -383,12 +400,7 @@ impl WorldState {
         match verdict {
             Verdict::Answer(answer) => answer,
             Verdict::Drop(to) => {
-                let order = Order::Paradrop {
-                    unit,
-                    to,
-                    sure: true,
-                };
-                match self.apply_order(rules, events, civ, order) {
+                match self.paradrop_called(rules, events, civ, unit, to, true) {
                     OrderResult::Rejected(_) => self.units[unit].moves_left = 0,
                     _ => self.tally(|t| t.drops += 1),
                 }
@@ -484,6 +496,11 @@ impl Thought<'_> {
     }
 
     fn take(&mut self, writes: &BTreeMap<u32, u32>) {
+        #[cfg(test)]
+        super::tests::visits_live::path(|| {
+            let locals = writes.iter().map(|(k, v)| format!("{k:x}={}", *v as i32));
+            format!("[{}]", locals.collect::<Vec<_>>().join(" "))
+        });
         self.frame.writes.extend(writes);
     }
 

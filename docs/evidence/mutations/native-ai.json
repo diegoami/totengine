@@ -1,18 +1,18 @@
 [
  [
-  "missiles too",
-  "            && rules.unit_attack(t).unwrap_or(0) < 0x63\n",
-  ""
+  "missiles are none of its units",
+  "(missile && matches!(domain, Some(0 | 2)))",
+  "(missile && domain == Some(9))"
  ],
  [
-  "settlers too",
-  "rules.unit_role(t).is_some_and(|role| role <= 1)",
-  "rules.unit_role(t).is_some_and(|role| role <= 5)"
+  "settlers stay builtin-1's",
+  "Some(0 | 1 | 5 | 6 | 7)",
+  "Some(0 | 1 | 6 | 7)"
  ],
  [
   "defenders stay builtin-1's",
-  "rules.unit_role(t).is_some_and(|role| role <= 1)",
-  "rules.unit_role(t).is_some_and(|role| role < 1)"
+  "Some(0 | 1 | 5 | 6 | 7)",
+  "Some(0 | 5 | 6 | 7)"
  ],
  [
   "a person's units may run",

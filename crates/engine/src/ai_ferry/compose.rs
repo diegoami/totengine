@@ -877,6 +877,14 @@ impl WorldState {
         run.trace
             .push(if stop == "5125a8" { 0x5125a8 } else { 0x51b2ba });
         let answer = (stop == "51b2ba").then(|| run.f(0xe8));
+        #[cfg(test)]
+        crate::native_ai::tests::visits_live::path(|| {
+            run.trace
+                .iter()
+                .map(|a| format!("{a:x}"))
+                .collect::<Vec<_>>()
+                .join(",")
+        });
         Composed {
             stop,
             orders: run.world.units[unit].orders,

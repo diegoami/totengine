@@ -970,9 +970,6 @@ impl Parley<'_, '_, '_> {
         let attitude = &mut self.w.ai_state.attitudes[c][p];
         *attitude = (*attitude).min(50);
         self.weigh(false);
-        if bit == PEACE {
-            *self.patience() = 0;
-        }
         self.stamp(self.turn());
         self.say(key);
         if bit == CEASE_FIRE {
@@ -986,6 +983,7 @@ impl Parley<'_, '_, '_> {
         let since = self.w.native_ai.as_ref().map_or(-1, |ai| {
             ai.plans[usize::from(self.person)].stamps[usize::from(self.civ)]
         });
+        // A talk the person asked for would find it used up; in this one nothing reads it before the end.
         *self.patience() = 0;
         self.weigh(true);
         self.again = true;
@@ -1134,10 +1132,6 @@ impl Parley<'_, '_, '_> {
         if paid {
             self.pay(person, civ, gold);
             self.s.war = false;
-            let patience = self.patience();
-            if *patience != 0 {
-                *patience -= 1;
-            }
             let worth = favour(gold);
             self.w
                 .attitude_change(usize::from(civ), usize::from(person), -worth);

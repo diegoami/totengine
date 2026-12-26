@@ -260,7 +260,7 @@ def context(rng, kind):
     if kind == "window":
         both = rng.choice((0, 0, 0x1, 0x1, 0x2001, 0x2001, 0x2001, 0x3, 0x3, 0x5, 0x5))
         for a, b in ((person, civ), (civ, person)):
-            c["treaties"][a][b] = both | sum(bit for bit in talks.SPRINKLE + (0x100, 0x200000, 0x400000) if rng.random() < 0.06)
+            c["treaties"][a][b] = both | sum(bit for bit in talks.SPRINKLE + (0x100, 0x100000, 0x200000, 0x400000) if rng.random() < 0.06)
         if rng.random() < 0.4:                          # a balance in which the two may well agree
             c["reputations"][person] = rng.choice((0, 0, 1))
             c["attitudes"][civ][person] = rng.randrange(60)
@@ -275,10 +275,27 @@ def context(rng, kind):
             c["military"][civ] = [rng.randrange(4) for _ in LANDS]
             c["strength"][person] = [rng.randrange(20) for _ in LANDS]
             c["treasury"][civ] = rng.randrange(5000)
+        if rng.random() < 0.08:                         # a little afraid, under a treaty
+            for a, b in ((person, civ), (civ, person)):
+                c["treaties"][a][b] = rng.choice((3, 5))
+            c["reputations"][person], c["rockets"] = 0, [0] * 8
+            c["lands"][civ], c["towns"][civ] = [3, 0, 0, 0], 4
+            c["military"][civ] = [army := rng.randrange(1, 5), 0, 0, 0]
+            c["strength"][person] = [rng.randrange(army + 1, 3 * army + 3), 0, 0, 0]
+        elif rng.random() < 0.1:                        # a stranger with a grievance and a price
+            for a, b in ((person, civ), (civ, person)):
+                c["treaties"][a][b] = 0
+            c["reputations"][person], c["rockets"], c["pair"][civ][person] = 0, [0] * 8, 0
+            c["attitudes"][civ][person], c["treasury"][person] = rng.randrange(26, 75), 5000
+            c["lands"][civ], c["lands"][person] = [0] * 4, [1] * 4
+            c["military"][civ], c["military"][person] = [3] * 4, [1] * 4
+            c["strength"][civ], c["strength"][person] = [rng.randrange(20, 60)] * 4, [2] * 4
+            c["power"][person], c["power"][civ] = 20, rng.randrange(20, 60)
+            c["governments"][civ] = rng.randrange(1, 7)
         if rng.random() < 0.25:
             c["governments"][person] = rng.choice((5, 6))
         if rng.random() < 0.2:
-            wonder = rng.choice((6, 24, 20, 9))
+            wonder = rng.choice((6, 6, 24, 20, 9))
             c["built"] = [(wonder, rng.choice((person, civ)))]
             if talks.EXPIRY[wonder] is not None:
                 c["techs"] = [t & ~(1 << talks.EXPIRY[wonder]) for t in c["techs"]]

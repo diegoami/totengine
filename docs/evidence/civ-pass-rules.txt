@@ -110,7 +110,7 @@ Building 34, 10, 2, Phy
 Building 35, 4, 3, nil
 Building 36, 5, 0, Sea
 Building 37, 6, 1, Iro
-Building 38, 7, 2, FP
+Building 38, 7, 2, Plu
 Building 39, 8, 3, Wri
 Building 40, 20, 0, Uni
 Building 41, 20, 0, Cmp

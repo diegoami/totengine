@@ -1,7 +1,7 @@
 {
   "binary": "civ2.bak, Test of Time 1.1, unpatched",
   "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
-  "rules_sha256": "cdc7ccdbfb3d14eb454afe95b7259b7740b9bfa4a40223eaae33100d1c06c99c",
+  "rules_sha256": "628a63d1fd26b78a5cb8b18634d5bc53153171c0af999a3d9c59afd017a56949",
   "command": "python3 tools/civ_pass_check.py --report docs/evidence/civ-pass.json --vectors docs/evidence/civ-pass-vectors.txt",
   "routines": {
     "0x4cb01d": "city phase",
@@ -92,7 +92,7 @@
       9,
       10
     ],
-    "close: the Republic's and the Democracy's words 0": 1154,
+    "close: the Republic's and the Democracy's words 0": 1149,
     "government: governments left": [
       0,
       1,
@@ -104,7 +104,7 @@
     ],
     "research: discoveries": 213,
     "research: two at once": 86,
-    "research: different targets": 76
+    "research: different targets": 75
   },
   "instruction_starts_reached": {
     "city pass": 1040,
@@ -121,6 +121,6 @@
     "several maps",
     "trade routes, an airbase or a transporter in a city's radius"
   ],
-  "vectors_sha256": "56f3eb618248c81601bb18fc298cfda5ce38f56503a2a3e680bac277da492fc5",
+  "vectors_sha256": "078a3a8ec78f4f3d5864349a0bdd51293e20c7849af7127aceb5c82e81cc3ad2",
   "scope": "Governments, rates and research of a computer civ (row 6 of docs/codex-goal.md): what the unpatched\nciv2.bak does in a civ's city pass 0x4709d1 besides running its cities, and with what comes of it.\n\n* `city`       0x4cb01d(city): a whole city phase, for what it adds to the civ's words 0x5f7372, how the civ\n               likes each government;\n* `whole`      0x4709d1(civ): the civ's pass over its cities with the rates and the weighing at its end;\n* `close`      0x470c9f..0x471900: that end alone, from any words, advances, wonders, ranks and tempers;\n* `government` 0x5292d6..0x5294bb (anarchy and the second announcement) and 0x52588e(civ, government) with\n               its setter 0x52522f, for computer civs;\n* `research`   0x4a1ebf(civ, science): science received, the discovery, and the next advance taken up\n               (0x49f98b with its valuation 0x49c95d and the cost 0x4a1ae0), the grant 0x49dedf with it.\n\nRun unchanged: every rule on the way. Replaced, and declared in the report: notices, views and redraws; the\nproduction chooser 0x47e26b after its call of the totals (answer 99) and the cities' choice after a\ndiscovery 0x4357ec. The rules are docs/evidence/civ-pass-rules.txt, authored for\nthis check; nothing comes from the installation but the executable.\n\n  CIVTOT_HOME=... python3 tools/civ_pass_check.py --report docs/evidence/civ-pass.json \\\n      --vectors docs/evidence/civ-pass-vectors.txt"
 }

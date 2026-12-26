@@ -27,9 +27,9 @@ The setters `0x57131f` and `0x5716d5` have three more callers, none of which thi
 - **Native probe**, `site-fertility.json`: 60 whole maps, all 17,977 tiles, 1,497 contexts of the founding's writes, 1,501 of a worked tile's and 1,502 of a capture's; the Rust replay draws the same cases. 36 of 36 mutations killed (`mutations/site-fertility.json`), and those of the calls.
 - **Saved games** (`crates/engine/tests/site_values_install.rs`). Midgard, a loaded map: all 9,747 tiles away from cities and the low bits of the other 196 equal the pass over its own terrain, and so do the landmass words. `Original/Ph_Auto.SAV`: all 231 radius tiles
   of its eleven cities carry the owner's claim and none has bit 8; nothing is claimed elsewhere. **The fertility of the games generated in this installation is not the unpatched pass's**: 95% of their tiles agree, and the others differ around hills, desert and coal.
-  The installation runs ToTPP with `[Fertility] Enabled=1`, which patches this routine. `civ2.bak` is our reference, as everywhere.
+  The likely reason is ToTPP, which this installation runs with `[Fertility] Enabled=1`; what that patch does was not examined. `civ2.bak` is our reference, as everywhere.
 - **Whole decisions, native against ours**, `ai-settler-live.json`: one Settler decision in 47 of eight `original-units-1` games of 300 rounds, 707 in all. Compared: answer, place, flags, movement, last direction, mission, work, orders, destination,
-  random draws, and the changed orders, plans, notes, marks, treaties and attitudes. **Every one is equal.**
+  random draws, and the changed orders, plans, notes, marks, treaties and attitudes; of a founding or a joining, that it happens. **Every one is equal.**
 
 ## Every input of the Settler path
 
@@ -118,7 +118,7 @@ The visits cut off at the 21st run rose from 320 to 1002, with a third more visi
 
 ## For the registries
 
-**`docs/scenario-engine-baseline.json`**: `crates/engine/src/effects.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/scenario/opponent_founding.rs`. `test_scenario_inventory.py` fails for these until they are refreshed.
+**`docs/scenario-engine-baseline.json`**: `crates/engine/src/effects.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/movement.rs` (a new field in its test maps, nothing else) and `crates/engine/src/scenario/opponent_founding.rs`. `test_scenario_inventory.py` fails for these until they are refreshed; tried in a separate worktree, only `baseline_sha256` and `full_report_sha256` of the inventory change.
 
 **`Makefile`** (`test`): `python3 -m py_compile tools/site_fertility_check.py tools/ai_settler_live_check.py`
 

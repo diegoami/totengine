@@ -592,7 +592,7 @@ impl Thought<'_> {
         if role == 7 {
             let u = &w.units[self.unit];
             // The ocean disembark ring is outside the land kernel's admission.
-            if SiteMap::from_world(w).is_ocean(i32::from(u.x), i32::from(u.y), 0) {
+            if w.is_ocean_tile(i32::from(u.x), i32::from(u.y)) {
                 return None;
             }
             self.envoy_role = Some(7);
@@ -998,8 +998,7 @@ impl Thought<'_> {
         self.take(&rest.frame);
         w.units[self.unit].work = rest.counter_after as u8;
         let unit = &w.units[self.unit];
-        let sites = SiteMap::from_world(w);
-        let claim = sites.quality_bits(i32::from(unit.x), i32::from(unit.y), 0);
+        let claim = w.tile_claim(i32::from(unit.x), i32::from(unit.y));
         let claim = w.rest_claim_exception(
             self.unit,
             &ClaimInputs {

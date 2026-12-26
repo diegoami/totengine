@@ -902,7 +902,7 @@ mod tests {
         [b0, flags, b2, b3, b4, b5]
     }
 
-    fn war_case(seed: u32) -> (WarInputs, SiteMap) {
+    fn war_case(seed: u32) -> (WarInputs, SiteMap<'static>) {
         let mut g = Lcg(seed);
         let victim = 1 + g.below(7) as usize;
         let width = 2 * (3 + g.below(3)) as i32;
@@ -1065,6 +1065,7 @@ mod tests {
         }
         let [m0, m1] = records;
         let map = SiteMap {
+            live: None,
             width,
             height,
             active: 0,

@@ -182,7 +182,7 @@ mod tests {
         }
     }
 
-    fn case(seed: u32) -> (ProductionInputs, SiteMap) {
+    fn case(seed: u32) -> (ProductionInputs, SiteMap<'static>) {
         let mut g = Lcg(seed);
         let width = 2 * (3 + g.below(3)) as i32;
         let height = 4 + g.below(3) as i32;
@@ -263,6 +263,7 @@ mod tests {
             })
             .collect();
         let map = SiteMap {
+            live: None,
             width,
             height,
             active: 0,

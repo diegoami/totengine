@@ -658,7 +658,7 @@ impl WorldState {
         }
         let mut best = 24i32;
         put(&mut out.frame, 0x34, i64::from(best));
-        let sites = crate::site::SiteMap::from_world(self);
+        let sites = crate::site::SiteMap::of(&self.map, &self.cities, self.game_flags);
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
         let count = inp.city_count.max(0);
         for idx in 0..count {
@@ -779,7 +779,7 @@ impl WorldState {
         let me = i32::from(u.owner & 0x0F);
         let mut best = 999i32;
         put(&mut out.frame, 0x34, i64::from(best));
-        let sites = crate::site::SiteMap::from_world(self);
+        let sites = crate::site::SiteMap::of(&self.map, &self.cities, self.game_flags);
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
         let count = inp.city_count.max(0);
         for idx in 0..count {

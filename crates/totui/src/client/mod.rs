@@ -230,6 +230,9 @@ pub struct Frame {
     /// The game plays itself: a key or click pressed during a tick is sent after it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub watching: bool,
+    /// Only the map is shown: the page's own labels go too.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub film: bool,
     /// Milliseconds until a watched game's next picture is due; a tick before does nothing.
     #[serde(skip_serializing_if = "is_zero")]
     pub wait: u32,
@@ -4927,6 +4930,9 @@ impl Client {
             );
             return b;
         }
+        if self.filming() {
+            return b;
+        }
         // Decision 0009 / #439: every map-screen command lives in the menu
         // bar; the top band keeps the stack under the cursor, the end-of-turn
         // slot and the overview's scroll keys.
@@ -4983,6 +4989,7 @@ impl Client {
                 width: self.stage_w,
                 fullscreen: self.fullscreen,
                 watching: false,
+                film: false,
                 wait: 0,
                 tips: Vec::new(),
                 route: Vec::new(),
@@ -5065,6 +5072,10 @@ impl Client {
                 self.city_draw(&mut draws, v);
                 shift(&mut draws[start..], self.dx());
                 self.menu_bar_draw(&mut draws, &title);
+            } else if self.filming() {
+                draws.push(rect(0., 0., self.stage_w, 768., style::INSET));
+                self.map_draw(&mut draws, v);
+                self.watch_draw(&mut draws, v);
             } else {
                 // Decision 0009 / #439: the original's top band over a
                 // full-width map. The band replaces the provisional right
@@ -5543,7 +5554,7 @@ impl Client {
                 });
             }
         }
-        if map_screen {
+        if map_screen && !self.filming() {
             self.menu_draw(&mut draws, &buttons, self.focus_button);
         }
         if let Some(e) = self.entry_meta() {
@@ -5586,13 +5597,15 @@ impl Client {
         }
         // Decision 0009: the original has no bottom status bar. The client's
         // one-line feedback stays, as map text over the stone surround.
-        draws.push(text(
-            30.,
-            758.,
-            &self.feedback().chars().take(145).collect::<String>(),
-            style::TYPE_SMALL,
-            style::GOLD,
-        ));
+        if !self.filming() {
+            draws.push(text(
+                30.,
+                744.,
+                &self.feedback().chars().take(145).collect::<String>(),
+                style::TYPE_SMALL,
+                style::GOLD,
+            ));
+        }
         let (tips, route) = view
             .as_ref()
             .map_or_else(Default::default, |v| self.map_tips(v));
@@ -5609,6 +5622,7 @@ impl Client {
             width: self.stage_w,
             fullscreen: self.fullscreen,
             watching,
+            film: self.filming(),
             wait: if watching { self.watch_wait() } else { 0 },
             tips,
             route,

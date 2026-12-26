@@ -135,7 +135,11 @@ impl Client {
     /// The map screen is the active surface: a game is loaded and no dialog
     /// or city window is open.
     pub(super) fn map_surface(&self) -> bool {
-        self.loaded.is_some() && self.modal.is_none() && !self.city_open && !self.closed
+        self.loaded.is_some()
+            && self.modal.is_none()
+            && !self.city_open
+            && !self.closed
+            && !self.filming()
     }
 
     /// How far the 1024-wide screens (dialogs, city window, setup) move right
@@ -152,6 +156,9 @@ impl Client {
     /// Where centring puts a tile on the map: the same point as at 4:3, moved
     /// to the middle of a wider map.
     pub(super) fn anchor(&self) -> (f64, f64) {
+        if self.filming() {
+            return (self.stage_w / 2., 390.);
+        }
         (380. + (self.map_rect().2 - MAP.2) / 2., 390.)
     }
 
@@ -173,6 +180,9 @@ impl Client {
     /// while the order strip shows and on a wide stage beside the side
     /// column (#337).
     pub(super) fn map_rect(&self) -> (f64, f64, f64, f64) {
+        if self.filming() {
+            return (0., 0., self.stage_w, 768.);
+        }
         let (x, y, _, h) = MAP;
         let right = self
             .side_x()
@@ -847,6 +857,19 @@ impl Client {
                     break;
                 }
                 let mut s = format!("T{t} {line}");
+                if self.watching() {
+                    // A film shows whole lines, and fewer of them.
+                    let parts = wrap(&s, SIDE_CHARS);
+                    if y + 16. * parts.len() as f64 > bottom {
+                        break;
+                    }
+                    for part in parts {
+                        draws.push(text(cx, y, &part, style::TYPE_SMALL, style::TEXT_DIM));
+                        y += 16.;
+                    }
+                    y += 4.;
+                    continue;
+                }
                 if s.chars().count() > SIDE_CHARS {
                     s = s.chars().take(SIDE_CHARS - 1).collect::<String>() + "…";
                 }

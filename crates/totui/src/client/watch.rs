@@ -77,6 +77,8 @@ pub(super) enum Key {
     /// The next side to look from: the whole map, then each civ.
     View,
     Follow,
+    /// Only the map with its head line and captions, to be filmed.
+    Film,
 }
 
 /// What the last picture shows besides the map.
@@ -92,6 +94,7 @@ pub(super) struct Watching {
     speed: Speed,
     paused: bool,
     follow: bool,
+    film: bool,
     bot: AiPolicy,
     seed: u64,
     /// The civ whose figures go with the whole map.
@@ -114,6 +117,7 @@ impl Watching {
             speed: Speed::Normal,
             paused: false,
             follow: true,
+            film: false,
             bot,
             seed,
             viewer,
@@ -253,6 +257,11 @@ impl Client {
         self.active = None;
         self.zoom = ZOOM_MEDIUM_OUT;
         self.center();
+    }
+
+    /// Only the map is on the screen, with the head line, the captions and the game's boxes.
+    pub(super) fn filming(&self) -> bool {
+        self.watch.as_ref().is_some_and(|w| w.film) && self.watching() && !self.city_open
     }
 
     /// The game moves on by itself now.
@@ -475,6 +484,7 @@ impl Client {
         if !self.watching() {
             return Err("Nothing is being watched".into());
         }
+        let before = self.anchor();
         let Some(w) = self.watch.as_mut() else {
             return Ok(());
         };
@@ -509,6 +519,18 @@ impl Client {
                     "The camera stays where you put it."
                 }
                 .into();
+            }
+            Key::Film => {
+                w.film = !w.film;
+                self.status = if w.film {
+                    "Only the map; H brings the controls back."
+                } else {
+                    "The controls are back."
+                }
+                .into();
+                // What was in the middle stays there.
+                self.pan.0 += self.anchor().0 - before.0;
+                self.pan.1 += self.anchor().1 - before.1;
             }
             Key::View => {
                 let loaded = self.loaded.as_mut().ok_or("Start a game first")?;
@@ -550,6 +572,7 @@ impl Client {
             }
             "v" => Key::View,
             "f" => Key::Follow,
+            "h" => Key::Film,
             _ => return None,
         };
         Some(self.watch_action(key))
@@ -573,7 +596,8 @@ impl Client {
 
     /// The control strip under the map.
     pub(super) fn watch_buttons(&self) -> Vec<Button> {
-        let Some(w) = self.watch.as_ref().filter(|_| self.watching()) else {
+        let shown = self.watching() && !self.filming();
+        let Some(w) = self.watch.as_ref().filter(|_| shown) else {
             return Vec::new();
         };
         let (mx, my, _, mh) = self.map_rect();
@@ -595,25 +619,26 @@ impl Client {
         } else {
             "Pause [Space]"
         };
-        add(118., pause.into(), Action::Watch(Key::Pause));
-        add(76., "Step [S]".into(), Action::Watch(Key::Step));
+        add(108., pause.into(), Action::Watch(Key::Pause));
+        add(70., "Step [S]".into(), Action::Watch(Key::Step));
         for (n, (speed, name)) in Speed::ALL.into_iter().enumerate() {
             let mark = if speed == w.speed { "● " } else { "" };
             let label = format!("{mark}{name} [{}]", n + 1);
-            add(104., label, Action::Watch(Key::Speed(speed)));
+            add(92., label, Action::Watch(Key::Speed(speed)));
         }
         let from = self.loaded.as_ref().and_then(|l| {
             let civ = l.session.watched_from()?;
             Some(l.session.watched_name(civ))
         });
         let from = from.unwrap_or_else(|| "Whole map".into());
-        add(188., format!("{from} [V]"), Action::Watch(Key::View));
+        add(150., format!("{from} [V]"), Action::Watch(Key::View));
         let follow = if w.follow {
             "Follow: on [F]"
         } else {
             "Follow: off [F]"
         };
-        add(118., follow.into(), Action::Watch(Key::Follow));
+        add(112., follow.into(), Action::Watch(Key::Follow));
+        add(80., "Film [H]".into(), Action::Watch(Key::Film));
         out
     }
 
@@ -623,8 +648,10 @@ impl Client {
             return;
         };
         let (mx, my, mw, mh) = self.map_rect();
-        draws.push(rect(mx, my + mh, mw, chrome::STRIP_H, style::STATUS_BG));
-        draws.push(rect(mx, my + mh, mw, 1., style::GOLD_DIM));
+        if !self.filming() {
+            draws.push(rect(mx, my + mh, mw, chrome::STRIP_H, style::STATUS_BG));
+            draws.push(rect(mx, my + mh, mw, 1., style::GOLD_DIM));
+        }
         self.marks_draw(draws, v, &w.picture);
 
         draws.push(rect(mx, my, mw, HEAD_H, style::STATUS_BG));
@@ -881,6 +908,21 @@ mod tests {
         assert_eq!(revision(&c), held);
         key(&mut c, "Escape");
         assert!(c.frame().advancing);
+
+        // The strip ends within the narrowest stage.
+        c.stage_w = f64::from(WIDTH);
+        assert!(c
+            .watch_buttons()
+            .iter()
+            .all(|b| b.x + b.w <= c.stage_w - 20.));
+        // Only the map, all over the stage, and back by the same key.
+        let labels = |c: &Client| c.buttons().len();
+        let (shown, map) = (labels(&c), c.map_rect());
+        key(&mut c, "h");
+        assert_eq!((labels(&c), c.map_rect()), (0, (0., 0., c.stage_w, 768.)));
+        assert!(c.frame().film && c.frame().advancing);
+        key(&mut c, "h");
+        assert_eq!((labels(&c), c.map_rect()), (shown, map));
 
         // Fastest: whole rounds.
         key(&mut c, "4");

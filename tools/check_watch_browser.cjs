@@ -20,7 +20,7 @@ const problems=[];
 (async()=>{
  for(let n=0;n<60;n++){try{if((await fetch(origin+'/state')).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
- const page=await browser.newPage({viewport:{width:1366,height:768},deviceScaleFactor:2});
+ const page=await browser.newPage({viewport:{width:1366,height:768},deviceScaleFactor:Number(process.env.WATCH_SCALE||1)});
  page.on('pageerror',e=>problems.push('page: '+e.message));
  await page.goto(origin);
  const settled=()=>page.waitForFunction(()=>typeof frame!=='undefined'&&frame&&!busy&&paintedRevision===frame.revision,null,{timeout:60000});
@@ -50,6 +50,11 @@ const problems=[];
  await page.keyboard.press('s');await until('a step',r=>frame.revision>r&&frame.status.startsWith('One step'),still);await shot('3-step');
  await page.keyboard.press('v');await until('another side',()=>frame.status.startsWith('The map as'));await settled();await shot('4-one-side');
  for(let n=0;n<8&&(await state()).status!=='The whole map.';n++){const r=(await state()).revision;await page.keyboard.press('v');await until('the next side',x=>frame.revision>x,r)}
+ // Only the map, for a film, at two sizes; and back.
+ await page.keyboard.press('h');await until('the film picture',()=>frame.film&&frame.status.startsWith('Only the map'));await settled();await shot('4-film');
+ await page.setViewportSize({width:1920,height:1080});await page.waitForTimeout(500);await settled();await shot('4-film-1080');
+ await page.setViewportSize({width:1366,height:768});await page.waitForTimeout(500);await settled();
+ await page.keyboard.press('h');await until('the controls',()=>!frame.film);await settled();
  // The strip's buttons work while the pictures change.
  await click('Fast [3]');await until('fast',()=>frame.status==='Speed: Fast.');
  await page.waitForTimeout(3000);await shot('5-fast');

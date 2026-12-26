@@ -223,6 +223,7 @@ let paintSerial = 0;
 async function paint(next) {
   if (frame && next.revision < frame.revision) return;
   frame = next;
+  document.body.classList.toggle("film", !!next.film);
   if (assets !== next.assets) {
     assets = next.assets;
     sprites.clear();

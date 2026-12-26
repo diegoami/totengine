@@ -137,7 +137,9 @@ fn an_older_checkpoint_of_a_scenario_save_restores() {
     // The entry without an initializer keeps the older start: its checkpoints do not say which.
     let plain =
         HumanSession::scenario("test.sav", &save, rules(), None, 1, AiPolicy::AiV1, 9).unwrap();
-    assert_eq!(plain.cursor, old.cursor);
+    // The save's unit has spent a third of its move; only a resumed turn knows that.
+    let left = |s: &HumanSession| s.game.world.units[0].moves_left;
+    assert_eq!([left(&plain), left(&old), left(&begin(&save))], [3, 3, 2]);
     let text = plain.checkpoint(DEPS);
     assert_eq!(
         HumanSession::restore_with(rules(), DEPS, &text, Some((&save, None)))
@@ -162,6 +164,18 @@ fn what_a_save_of_events_cannot_give_is_named() {
     assert!(told(0x80, &FRESH, &delayed).contains("DELAY"));
     let both = "@IF\nTURN\nturn=2\n@AND\nRANDOMTURN\ndenominator=2\n@THEN\nJUSTONCE\n@ENDIF\n";
     assert!(told(0x80, &[FRESH[1], (0x40, 0, 0)], both).contains("@AND"));
+    // Such a save begins a fresh turn, without the saved view.
+    let save = scenario(0x80, &FRESH[..1]);
+    let fresh = begin(&save);
+    let initializer = fresh.initializer().unwrap();
+    assert_eq!(initializer.mode, ScenarioStartMode::FreshTurn);
+    assert_eq!(
+        initializer.knowledge_recipe,
+        ScenarioKnowledgeRecipe::EngineSightV1
+    );
+    let sav = tot_kit::parse_sav(&save).unwrap();
+    let reason = saved_view_blocker(&sav, &rules(), Some(&file(EVENTS)), 1).unwrap();
+    assert!(reason.contains("events of its own"), "{reason}");
     // Ordinary saves keep the older rule, and so does a scenario's save without a block.
     assert_eq!(told(0, &FRESH[..1], EVENTS), "");
     let mut bare = scenario(0x80, &[]);

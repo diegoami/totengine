@@ -408,6 +408,10 @@ impl Stage<'_> {
             9 => {
                 let sea = self.tiles(true);
                 let to = self.pick(&sea)?;
+                // Now and then a ship lies there that can carry nobody.
+                if self.chance(30) {
+                    self.put(WARSHIP, rival, to, NONE);
+                }
                 for _ in 0..1 + self.draw(2) {
                     let lost = self.pick(&[0, GUARD, SOLID, TRADER])?;
                     let slot = self.put(lost, rival, to, SENTRY);

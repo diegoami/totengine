@@ -1544,6 +1544,19 @@ fn damage_sends_a_unit_to_rest_or_home() {
     }
 }
 
+/// A type with an attack of 99 or more is a missile (`0x50fe30`), whatever its role.
+#[test]
+fn a_missile_on_the_ground_is_the_unit_ais_too() {
+    let row = "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000";
+    assert!(rules_text().contains(row));
+    for (attack, admitted) in [(98, false), (99, true)] {
+        let missile =
+            format!("Unit 3, nil, 0, 1., 0, {attack}a, 0d, 1h, 1f, 2, 0, 3, no, 001000000000000");
+        let rules = tot_kit::parse_rules(&rules_text().replace(row, &missile));
+        assert_eq!(WorldState::native_kind(&rules, 3), admitted, "{attack}");
+    }
+}
+
 #[test]
 fn a_moved_unit_on_a_journey_is_not_asked_again() {
     let far = 0x200;

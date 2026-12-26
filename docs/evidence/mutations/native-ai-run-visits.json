@@ -1,0 +1,12 @@
+[
+ [
+  "dead last slots count",
+  "            .rposition(|u| u.id != 0)",
+  "            .rposition(|_| true)"
+ ],
+ [
+  "the count of units ends no visit",
+  "if self.unit_count() != count || self.game_over",
+  "if self.game_over"
+ ]
+]

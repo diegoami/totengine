@@ -1,0 +1,17 @@
+[
+ [
+  "land units alone at sea: the best of them",
+  "        if lone {",
+  "        if lone && head < -1 {"
+ ],
+ [
+  "on land too the head",
+  "            && world.map.terrain_at(h.x, h.y) == Some(OCEAN_TERRAIN);",
+  ";"
+ ],
+ [
+  "at sea always the head",
+  "let lone = rules.unit_domain(usize::from(world.units[slot].type_id)) == Some(0)\n            &&",
+  "let lone ="
+ ]
+]

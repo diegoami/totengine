@@ -1404,7 +1404,7 @@ pub struct RestGates {
 
 /// The unit's until-advance byte (`0x5f4708 + 40*type`) as the rules loader
 /// writes it: `nil` is -1, `no` -2, an advance its slot, an unknown name -3.
-fn until_advance(rules: &Rules, t: usize) -> i32 {
+pub(crate) fn until_advance(rules: &Rules, t: usize) -> i32 {
     match rules.unit_until_raw(t) {
         None => -1,
         Some(s) => match s.trim() {

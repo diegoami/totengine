@@ -10,27 +10,27 @@
 //!
 //! * a step straight back after a move (`0x54ee56`) and one onto a crowded own tile in the open
 //!   (`0x54eec4`) are refused and spend the unit's movement;
+//! * a strong attacker's or a Diplomat's go-to waits a square off (`0x54ed2a`);
 //! * no attack with less than two thirds of a move left (`0x54e34b`, static);
 //! * a refused step clears the orders (or fortifies a unit with flag `0x100`), and the twentieth in a
-//!   turn spends the movement (`0x550f3b`); a won attack leaves by the same exit (`0x54e442`, static);
+//!   turn spends the movement (`0x550f3b`);
+//! * a won attack leaves as a step does: the direction is written and the orders stay (`0x54e40a`);
 //! * a treaty is kept or broken where the original's step does it ([`WorldState::treaty_on_step`]);
 //! * arriving clears the orders, and spends the movement of a ship, or of a unit refused ten times this
 //!   turn with no rival beside it (`0x4a34a0`).
-//!
-//! Not modelled: a strong attacker's or a Diplomat's go-to that waits a square away (`0x54ed2a`, static;
-//! it needs the unported site test `0x56af1f`).
 
 use super::run::refused_orders;
 use super::{ARRIVED, FORTIFY};
 use crate::caravan::ROLE_CARAVAN;
 use crate::diplomat::ROLE_DIPLOMAT;
 use crate::events::EventEngine;
-use crate::movement::NEIGHBOURS;
-use crate::pathfinder::PathCache;
+use crate::goto::GOTO;
+use crate::movement::{NEIGHBOURS, OCEAN_TERRAIN};
 use crate::player::{Order, OrderResult};
 use crate::region::RegionCache;
+use crate::reinforce::{Reinforcement, MISSION};
 use crate::step_finder::StepRequest;
-use crate::unit_orders::NONE;
+use crate::unit_orders::{NEARBY, NONE};
 use crate::WorldState;
 use tot_kit::Rules;
 
@@ -42,6 +42,10 @@ const ATTACK_MOVE: u32 = 2;
 const MOVE: u32 = 3;
 /// Refusals after which arriving ends the turn.
 const TIRED: u8 = 10;
+/// The type role of ships that carry units.
+const ROLE_TRANSPORT: u8 = 4;
+/// Type flag: the unit sees two squares.
+const TWO_SQUARES: u32 = 0x01;
 /// Bit of the orders `0x1c`: a step the unit AI chose, not a journey.
 const ONE_STEP: u8 = 0x10;
 /// Treaty word: cease-fire or peace; an alliance; the two have fought.
@@ -85,12 +89,24 @@ impl WorldState {
             spent: spent != 0,
             flag_8000: false,
         };
+        // The search's cost map and the region maps are globals of the original and outlive the call.
+        let seed = self.rng_seed as u32;
+        let ai = self
+            .native_ai
+            .get_or_insert_with(|| Box::new(super::NativeAi::new(seed)));
+        let (mut paths, mut regions) = (
+            std::mem::take(&mut ai.paths),
+            std::mem::replace(&mut ai.regions, RegionCache::absent()),
+        );
         let found = self.asking_live_units(|w| {
-            let (mut paths, mut regions) = (PathCache::default(), RegionCache::lazy());
             w.step_finder_regions(rules, &mut paths, &mut regions, unit, &request)
         });
+        if let Some(ai) = &mut self.native_ai {
+            (ai.paths, ai.regions) = (paths, regions);
+        }
         if found.direction < 0 {
             self.units[unit].orders = NONE;
+            self.stamp_transport(rules, unit);
             if found.spend_movement {
                 self.units[unit].moves_left = 0;
             }
@@ -104,14 +120,15 @@ impl WorldState {
     pub(super) fn take_step(
         &mut self,
         rules: &Rules,
-        events: Option<&mut EventEngine>,
+        mut events: Option<&mut EventEngine>,
         civ: u8,
         unit: usize,
         direction: u8,
     ) -> bool {
         let id = self.units[unit].id;
         let u = &self.units[unit];
-        let role = rules.unit_role(usize::from(u.type_id));
+        let (type_id, at) = (u.type_id, (u.x, u.y));
+        let role = rules.unit_role(usize::from(type_id));
         let (dx, dy) = NEIGHBOURS[usize::from(direction)];
         let to = self.offset_tile(u.x, u.y, dx, dy);
         // The move routine offers a trade delivery or a diplomatic mission before
@@ -121,11 +138,13 @@ impl WorldState {
             Some(ROLE_DIPLOMAT) => self.diplomat_target(rules, unit, to).is_some(),
             _ => false,
         });
+        // Every try at a tile of the map marks the unit (`0x54cbfe`), refused or not.
+        self.units[unit].moved |= to.is_some();
         let Some(to) =
             to.filter(|&to| envoy_arrival || !self.computer_refuses(rules, unit, direction, to))
         else {
             self.tally(|t| t.refused += 1);
-            self.turned_back(unit);
+            self.turned_back(rules, unit);
             return false;
         };
         let rival = self
@@ -141,17 +160,17 @@ impl WorldState {
         match treaty {
             TreatyStep::Rest => {
                 self.allied_rest(rules, unit, to);
-                self.turned_back(unit);
+                self.turned_back(rules, unit);
                 return false;
             }
             TreatyStep::Expel { envoy } => {
                 self.expel_envoy(rules, civ, envoy);
-                self.turned_back(unit);
+                self.turned_back(rules, unit);
                 return false;
             }
             TreatyStep::Stop => {
                 self.tally(|t| t.refused += 1);
-                self.turned_back(unit);
+                self.turned_back(rules, unit);
                 return false;
             }
             TreatyStep::Free | TreatyStep::Ally | TreatyStep::Fight => {}
@@ -171,7 +190,7 @@ impl WorldState {
         };
         if !envoy_arrival && rival.is_some() && self.units[unit].moves_left < ATTACK_MOVE {
             self.tally(|t| t.refused += 1);
-            self.turned_back(unit);
+            self.turned_back(rules, unit);
             return false;
         }
         let orders = self.units[unit].orders;
@@ -185,8 +204,15 @@ impl WorldState {
         if let (TreatyStep::Fight, Some(rival)) = (treaty, rival) {
             self.fight_ends_treaties(rules, unit, rival, to);
         }
-        let result = self.apply_order(rules, events, civ, order);
+        // The city the battle routine found on the tile (`0x65b470`) counts even when the battle ends it.
+        let city = self.city_at(to.0, to.1).is_some();
+        let count = self.unit_count();
+        let result = self.apply_order(rules, events.as_deref_mut(), civ, order);
         let fought = matches!(result, OrderResult::Attacked { .. });
+        if fought && self.units[unit].id == id {
+            // Before the battle (`0x54e3a5`), so whatever comes of it.
+            self.memory_mut(unit).flags &= !FORTIFY;
+        }
         self.tally(|t| match result {
             OrderResult::Attacked { .. } => t.attacks += 1,
             OrderResult::Occupied { .. } => t.captures += 1,
@@ -195,21 +221,54 @@ impl WorldState {
             OrderResult::MissionDone { .. } => t.diplomat_missions += 1,
             _ => {}
         });
+        // A tile a won battle emptied, with a city on it: the civ calls up its units near by, and the
+        // attack counts as a refusal, not as a step (`0x545088..0x5451c8`). So does a missile that
+        // burst over a defended city (`0x54394a`).
+        let called = city
+            && match result {
+                OrderResult::Attacked { won: true } => {
+                    !self.units.iter().any(|u| u.id != 0 && (u.x, u.y) == to)
+                        && !self.aloft_too_long(rules, unit, id)
+                }
+                OrderResult::MissileStrike { intercepted: false } => rival.is_some(),
+                _ => false,
+            };
+        if called {
+            self.call_up(rules, events, civ, to);
+        }
+        if let OrderResult::OutOfFuel { after_attack } = result {
+            // It crashed on the tile it had entered or fought from, and had seen what lies there
+            // (`0x5500e2`, before the crash at `0x5504ac`).
+            self.see_from(rules, type_id, civ, if after_attack { at } else { to });
+        }
         if self.units[unit].id != id {
             return fought && rival.is_some_and(|o| o != 0);
         }
+        let counted = self.unit_count() != count;
         match result {
             OrderResult::Rejected(_) => {
                 self.tally(|t| t.refused += 1);
-                self.turned_back(unit);
+                self.turned_back(rules, unit);
+            }
+            // The count of units changed, as when the battle took the last slot's: the routine answers 0
+            // at once (`0x550e5c`), and the loop ends the visit.
+            _ if counted => {
+                if !called {
+                    self.look_about(rules, unit, civ, fought);
+                    self.memory_mut(unit).step = direction;
+                }
+            }
+            _ if called => {
+                self.tally(|t| t.call_ups += 1);
+                self.turned_back(rules, unit);
             }
             // It stayed, short of movement (`0x54ec23`): no direction is written.
-            OrderResult::MovementExhausted => self.memory_mut(unit).flags &= !FORTIFY,
-            OrderResult::Attacked { .. } => {
+            OrderResult::MovementExhausted => {
                 self.memory_mut(unit).flags &= !FORTIFY;
-                self.turned_back(unit);
+                self.arrive(rules, unit, civ, orders);
             }
             _ => {
+                self.look_about(rules, unit, civ, fought);
                 let memory = self.memory_mut(unit);
                 memory.flags &= !FORTIFY;
                 memory.step = direction;
@@ -217,6 +276,94 @@ impl WorldState {
             }
         }
         fought && rival.is_some_and(|o| o != 0)
+    }
+
+    /// A won attack leaves as a step does (`0x54e40a` to `0x55006a`): the unit looks about where it stands
+    /// (`0x5500e2`), keeps its orders and has the direction written.
+    /// A step has done that already, but for the far sight.
+    fn look_about(&mut self, rules: &Rules, unit: usize, civ: u8, fought: bool) {
+        self.see_far(rules, unit);
+        if fought {
+            self.wake_orders_after_move(rules, unit);
+            self.refresh_native_unit_notes(rules, unit, civ);
+        }
+    }
+
+    /// What the unit sees where it stands ([`Self::see_from`]).
+    fn see_far(&mut self, rules: &Rules, unit: usize) {
+        let u = &self.units[unit];
+        self.see_from(rules, u.type_id, u.owner, (u.x, u.y));
+    }
+
+    /// The tiles beside `at`, and for a type that sees two squares (type flag `0x01`, `0x41f910..0x41f951`)
+    /// the second ring: an aircraft sees all of it, a ship the ocean and a ground unit the land.
+    /// [`WorldState::reveal`] shows everybody one square.
+    fn see_from(&mut self, rules: &Rules, type_id: u8, owner: u8, at: (u16, u16)) {
+        let t = usize::from(type_id);
+        let far = rules.unit_flags(t).unwrap_or(0) & TWO_SQUARES != 0;
+        let domain = rules.unit_domain(t);
+        for (k, (dx, dy)) in NEARBY.into_iter().enumerate() {
+            let Some(tile) = self
+                .offset_tile(at.0, at.1, dx, dy)
+                .and_then(|(x, y)| self.map.stored_index(x, y))
+            else {
+                continue;
+            };
+            let ocean = self.map.terrain[tile] == OCEAN_TERRAIN;
+            let near = k < 8 || k == 20;
+            if near || far && (domain == Some(1) || ocean == (domain == Some(2))) {
+                self.map.visible[tile] |= 1 << (owner & 7);
+            }
+        }
+    }
+
+    /// `0x545125..0x5451a7`: the attack that empties a city counts a turn aloft, and an aircraft that has
+    /// none left calls nobody.
+    fn aloft_too_long(&mut self, rules: &Rules, unit: usize, id: u32) -> bool {
+        let t = usize::from(self.units[unit].type_id);
+        let range = rules.unit_range(t).unwrap_or(0);
+        if self.units[unit].id != id || rules.unit_domain(t) != Some(1) || range == 0 {
+            return false;
+        }
+        let work = &mut self.units[unit].work;
+        *work = work.wrapping_add(1);
+        range <= u32::from(*work)
+    }
+
+    /// `0x540f35(civ, x, y)`: a paratrooper drops on the tile, or the land units near by go there.
+    fn call_up(
+        &mut self,
+        rules: &Rules,
+        events: Option<&mut EventEngine>,
+        civ: u8,
+        to: (u16, u16),
+    ) {
+        let seed = self.rng_seed as u32;
+        let ai = self
+            .native_ai
+            .get_or_insert_with(|| Box::new(super::NativeAi::new(seed)));
+        let mut paths = std::mem::take(&mut ai.paths);
+        let answer = self.asking_live_units(|w| {
+            let flagged = |unit: usize| w.memory_of(unit).flags & FORTIFY != 0;
+            w.reinforcement(rules, civ, to, &flagged, &mut |q| {
+                w.reinforcement_search(rules, &mut paths, q)
+            })
+        });
+        if let Some(ai) = &mut self.native_ai {
+            ai.paths = paths;
+        }
+        match answer {
+            Reinforcement::Drop { unit } => {
+                let done = self.paradrop_called(rules, events, civ, unit, to, true);
+                self.tally(|t| t.drops += u64::from(!matches!(done, OrderResult::Rejected(_))));
+            }
+            Reinforcement::GoTo(units) => {
+                self.order_reinforcements(&units, to);
+                for unit in units {
+                    self.memory_mut(unit).mission = MISSION;
+                }
+            }
+        }
     }
 
     /// What treaties make of the step (native: `tools/civ_talks_step_check.py`).
@@ -278,19 +425,22 @@ impl WorldState {
     }
 
     /// The battle's first act: the two have fought, no treaty is left, and those who have met are at war
-    /// (`0x541ef8`, MAKEAGGRESSION `0x5424cc`). An attack that does not come to a battle leaves the words.
+    /// (`0x541ef8`, MAKEAGGRESSION `0x5424cc`, which the barbarians are spared). A nuclear missile on units is
+    /// a battle too (`0x543829` comes later). An attack that does not come to a battle leaves the words.
     fn fight_ends_treaties(&mut self, rules: &Rules, unit: usize, rival: u8, to: (u16, u16)) {
         let civ = self.units[unit].owner;
-        if civ == 0
-            || rival == 0
+        let type_id = usize::from(self.units[unit].type_id);
+        if rules.unit_attack(type_id).unwrap_or(0) == 0
             || self.attack_from_ship_refused(rules, unit)
             || self.air_attack_refused(rules, unit, to.0, to.1)
-            || self.missile_strike_applies(rules, unit, to.0, to.1)
         {
             return;
         }
         let before = self.diplomacy[usize::from(civ)][usize::from(rival)];
         self.treaty_set(civ, rival, FOUGHT);
+        if civ == 0 || rival == 0 {
+            return;
+        }
         self.make_aggression_with(Some(rules), civ, rival);
         self.tally(|t| t.relations.broken += u64::from(before & TREATY != 0));
     }
@@ -316,11 +466,21 @@ impl WorldState {
                     .0
         {
             self.units[unit].moves_left = 0;
+            self.stamp_transport(rules, unit);
+        }
+    }
+
+    /// A transport that arrived, was refused or found no way takes the turn's last three bits as its work
+    /// byte (`0x4a355a`, `0x550ede`, `0x4a35b0`): the port search leaves places by it.
+    fn stamp_transport(&mut self, rules: &Rules, unit: usize) {
+        if rules.unit_role(usize::from(self.units[unit].type_id)) == Some(ROLE_TRANSPORT) {
+            self.units[unit].work = self.turn as u8 & 7;
         }
     }
 
     /// The exit of the move routine for a computer civ's unit that did not move (`0x550e8a..0x550f73`).
-    fn turned_back(&mut self, unit: usize) {
+    fn turned_back(&mut self, rules: &Rules, unit: usize) {
+        self.stamp_transport(rules, unit);
         let memory = self.memory_mut(unit);
         memory.wait += 1;
         let spent = memory.wait >= PATIENCE;
@@ -334,9 +494,13 @@ impl WorldState {
         }
     }
 
-    /// The two refusals only a computer civ's unit gets, once its step is paid for: straight back after a
-    /// move, and onto an own tile in the open that holds four units, or two when the step uses up the
-    /// movement. The unit stays and its movement is spent.
+    /// The refusals only a computer civ's unit gets once its step is paid for, in the original's order
+    /// (`0x54eca7..0x54ef5d`):
+    ///
+    /// * a cautious one's go-to waits a square off ([`Self::waits_a_square_off`]): it stays, and what the
+    ///   step cost is gone;
+    /// * straight back after a move, and onto an own tile in the open that holds four units, or two when the
+    ///   step uses up the movement: it stays and its movement is spent.
     ///
     /// The original asks them after the zone of control, the step's cost and the partial-move roll, so
     /// the step is tried on a copy: the roll's draws and the movement left are the ordinary step's own.
@@ -349,7 +513,8 @@ impl WorldState {
     ) -> bool {
         let u = &self.units[unit];
         let t = usize::from(u.type_id);
-        let (_, spent) = self.movement_spent(rules, unit);
+        let role = rules.unit_role(t);
+        let (whole, spent) = self.movement_spent(rules, unit);
         let straight_back = self.memory_of(unit).step ^ 4 == direction
             && spent != 0
             && rules.unit_domain(t) != Some(1)
@@ -368,26 +533,56 @@ impl WorldState {
             && own
             && open
             && rules.unit_domain(t) == Some(0)
-            && rules.unit_role(t) != Some(6);
-        if !straight_back && !crowd {
+            && role != Some(ROLE_DIPLOMAT);
+        // `0x54eca7..0x54ed41`: a Diplomat, or an attacker with more than twice its defence, that has moved.
+        let byte = |v: Option<u32>| i32::from(v.unwrap_or(0) as u8 as i8);
+        let cautious = u.orders == GOTO
+            && spent != 0
+            && (role == Some(ROLE_DIPLOMAT)
+                || role == Some(0) && 2 * byte(rules.unit_defense(t)) < byte(rules.unit_attack(t)));
+        if !straight_back && !crowd && !cautious {
             return false;
         }
+        // The copy goes without the AI's own state: nobody it meets is talked to.
+        let ai = self.native_ai.take();
         let mut tried = self.clone();
-        if !tried.step_unit(rules, unit, to.0, to.1).moved {
+        self.native_ai = ai;
+        // A refused step enters no village.
+        tried.map.huts_enabled = false;
+        let step = tried.step_unit(rules, unit, to.0, to.1);
+        if !step.moved {
             return false;
         }
-        let room = if tried.units[unit].moves_left < 1 {
-            2
-        } else {
-            4
-        };
-        if !straight_back && mates < room {
+        let left = tried.units[unit].moves_left;
+        let waits = cautious
+            && left <= u32::from(role != Some(ROLE_DIPLOMAT))
+            && u32::from(whole) > step.cost_thirds
+            && self.waits_a_square_off(unit, to);
+        let room = if left < 1 { 2 } else { 4 };
+        if !waits && !straight_back && !(crowd && mates >= room) {
             return false;
         }
         self.combat_rng = tried.combat_rng;
         let u = &mut self.units[unit];
-        (u.moves_left, u.moved) = (0, true);
+        (u.moves_left, u.moved) = (if waits { left } else { 0 }, true);
         true
+    }
+
+    /// `0x54ed97..0x54ee4b`: the step would end beside the go-to's goal with the movement gone; or in sight
+    /// of a rival or a person, from a tile no rival is near.
+    fn waits_a_square_off(&mut self, unit: usize, to: (u16, u16)) -> bool {
+        let u = &self.units[unit];
+        let (at, civ) = ((u.x, u.y), u.owner);
+        let tile = |(x, y): (u16, u16)| (i32::from(x), i32::from(y));
+        let goal = u.goto.map_or((-1, -1), tile);
+        if self.half_distance(tile(to), goal) == 1 {
+            return true;
+        }
+        let noticed = self.noticed_by(unit) & self.human_mask != 0;
+        self.asking_live_units(|w| {
+            let near = |(x, y)| w.ferry_site_rival(x, y, civ).is_some();
+            (near(to) || noticed) && !near(at)
+        })
     }
 
     pub(super) fn memory_of(&self, unit: usize) -> super::UnitMemory {

@@ -1101,7 +1101,7 @@ above. Addresses marked ✓ were spot-checked by hand.
 - `count` is a signed byte, so 128–255 creates none.
 - The engine draws from the CRT generator it already uses for combat.
 
-[`create-unit.json`](create-unit.json) and [`create-unit-vectors.txt`](create-unit-vectors.txt) retain 3,010 runs of the whole handler (#873). Replayed by `native_create_unit_vectors`, which counts 56 cases where the engine's InCapital still wants a valid location.
+[`create-unit.json`](create-unit.json) and [`create-unit-vectors.txt`](create-unit-vectors.txt) retain 3,010 runs of the whole handler (#873). Replayed by `native_create_unit_vectors`.
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/create_unit_check.py --report docs/evidence/create-unit.json --vectors docs/evidence/create-unit-vectors.txt
@@ -11467,3 +11467,16 @@ runs every civ's city pass at the round close, before the barbarians, where the 
 [`sprite-key-probe.json`](sprite-key-probe.json) and [`sprite-key-vectors.txt`](sprite-key-vectors.txt) retain 3,000 synthetic pictures and 1,000 colours from `tools/sprite_key_check.py`: the cut `0x58c632`, magenta `0x58bad1`, the unit recolour
 `0x58bc6d(0x4150, key)` and `0x5a5970`, run from the unpatched `civ2.bak` with `SetRect`, `IntersectRect`, the allocator, locks and copies replaced. `engine::palette::{hidden_pixels, rgb555}` replay them. That the blitter skips the key anywhere
 (`0x58d6b8`) and the loaders' rectangles are static readings. [`client-atlas-v6.json`](client-atlas-v6.json) is the Original atlas under this rule.
+
+### What the installed event files ask for (row 23)
+
+[`event-inventory.json`](event-inventory.json) counts triggers, actions and options of each installed `Events.txt` and lists what the engine lacks.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evidence/event-inventory.json
+```
+
+### Whole unit visits (goal row 7)
+
+[`ai-visit-live.json`](ai-visit-live.json): 9,423 whole unit visits of eight `original-units-1` games, every one the loop cut off among them, made again by the original's loop `0x51b414` and compared run by run, by `tools/ai_visit_live_check.py`.
+[`ai-visit-staged.json`](ai-visit-staged.json), [`ai-visit-staged-vectors.txt`](ai-visit-staged-vectors.txt): 2,000 staged visits by `tools/ai_visit_staged_check.py`, replayed by `native_ai::tests::visits_staged`, and the tile byte of a founding. [Row 7 fragment](../tracks/fragments/row7.md).

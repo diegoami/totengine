@@ -478,6 +478,10 @@ impl Client {
                 self.order(Command::Retire)?;
                 Ok(Some(true))
             }
+            Modal::Ending(_) if self.watching() => {
+                self.answer_result(true);
+                Ok(Some(true))
+            }
             Modal::Ending(s) => {
                 if s.keep.is_some() {
                     self.order(Command::KeepPlaying)?;

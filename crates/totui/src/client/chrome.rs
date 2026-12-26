@@ -169,7 +169,7 @@ impl Client {
             .side_x()
             .map_or(self.stage_w - MAP.0, |sx| sx - SIDE_GAP);
         let w = (right - x).max(64.);
-        if self.enhancements.order_strip {
+        if self.enhancements.order_strip || self.watching() {
             (x, y, w, h - STRIP_H)
         } else {
             (x, y, w, h)
@@ -658,6 +658,7 @@ impl Client {
     /// the optional dock's message link.
     pub(super) fn band_buttons(&self, v: &HumanView) -> Vec<Button> {
         let mut b = self.strip_buttons(v);
+        b.extend(self.watch_buttons());
         let (ix, iy, iw, ih) = self.info_rect();
         let mut add = |x, y, w, h, label: String, action| {
             b.push(Button {
@@ -683,7 +684,7 @@ impl Client {
         // the pacer during opponents, or the End of Turn prompt when idle.
         // In Moving/Viewing mode that strip carries the mode caption, so it
         // must not start the End Turn confirmation under a mode label.
-        if v.phase == Phase::Opponents {
+        if v.phase == Phase::Opponents && !self.watching() {
             add(
                 ix + 6.,
                 iy + ih - 48.,
@@ -980,6 +981,7 @@ impl Client {
             Phase::Human if v.decision.is_some() => "Choice Required",
             Phase::Human if self.moving => "Moving Units",
             Phase::Human => "Viewing Pieces",
+            Phase::Opponents if self.watching() => "Watching",
             Phase::Opponents => "Opponents Playing",
             Phase::Eliminated => "Civilization Eliminated",
             Phase::TurnLimit => "Turn Limit Reached",
@@ -1209,6 +1211,7 @@ impl Client {
             Phase::Human if idle => Some(("End of Turn", Some("(Press ENTER)"))),
             Phase::Human if self.moving => None,
             Phase::Human => Some(("Viewing Pieces", None)),
+            Phase::Opponents if self.watching() => None,
             Phase::Opponents => Some((
                 if self.advancing {
                     "Opponents are playing"

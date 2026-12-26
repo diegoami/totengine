@@ -20,6 +20,7 @@ mod setup;
 pub mod storage;
 mod style;
 mod tips;
+mod watch;
 use crate::resources::Resources;
 pub use atlas::{Atlas, Sprite};
 use engine::human::{
@@ -224,6 +225,12 @@ pub struct Frame {
     /// The player asked for full screen (View menu or Alt+Enter); adapters
     /// apply it and report back through `Input::Display`.
     pub fullscreen: bool,
+    /// The game plays itself: a key or click pressed during a tick is sent after it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub watching: bool,
+    /// Milliseconds until a watched game's next picture is due; a tick before does nothing.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub wait: u32,
     /// Map tooltips (#284), when enabled: each client shows a tip's draws
     /// after the pointer rests inside its hit area. Built from the filtered
     /// view only; showing one never sends input.
@@ -233,6 +240,9 @@ pub struct Frame {
     /// `route` also shows each step from there back along `parent`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub route: Vec<RouteStep>,
+}
+fn is_zero(wait: &u32) -> bool {
+    *wait == 0
 }
 /// One step of a previewed route: its marker draws (empty off the map or at
 /// the unit itself) and the step before it.
@@ -590,6 +600,10 @@ enum Action {
     Start,
     /// Opens the experimental scenario list.
     Scenarios,
+    /// Starts the preflight's scenario with a computer player in every seat.
+    WatchScenario,
+    /// A control of a watched game.
+    Watch(watch::Key),
     InspectOriginalSaves,
     ScenarioPick(String),
     ScenarioCiv(usize),
@@ -796,6 +810,8 @@ pub struct Client {
     ending_seen: Option<(i16, &'static str)>,
     warning_seen: Option<i16>,
     scenario_end: result::ScenarioEnd,
+    /// How a game that plays itself is being watched.
+    watch: Option<Box<watch::Watching>>,
     pub closed: bool,
     advancing: bool,
     saves: PathBuf,
@@ -894,6 +910,7 @@ impl Client {
             ending_seen: None,
             warning_seen: None,
             scenario_end: result::ScenarioEnd::default(),
+            watch: None,
             news: Vec::new(),
             event_seen: 0,
             saves,
@@ -1162,6 +1179,7 @@ impl Client {
         self.ending_seen = None;
         self.warning_seen = None;
         self.scenario_end = result::ScenarioEnd::default();
+        self.watch = None;
     }
     /// Queues new scenario event TEXT boxes (#326) and opens the oldest as a
     /// pop-up once the human's turn has no other dialog or city window open
@@ -1187,7 +1205,7 @@ impl Client {
         if self.event_boxes.is_empty()
             || self.modal.is_some()
             || self.city_open
-            || !matches!(v.phase, Phase::Human | Phase::GameOver)
+            || !(self.watching() || matches!(v.phase, Phase::Human | Phase::GameOver))
         {
             return;
         }
@@ -1832,8 +1850,12 @@ impl Client {
             self.status = error.clone();
         }
         self.sync_notices();
+        self.sync_watch();
         self.revision += 1;
-        self.receipts.insert(id, (revision, input));
+        // A watched game ticks for hours; a tick sent twice does no harm there.
+        if !(self.watching() && matches!(input, Input::Tick)) {
+            self.receipts.insert(id, (revision, input));
+        }
         if let Some(path) = std::env::var_os("TOTENGINE_CLIENT_TRACE") {
             use std::io::Write;
             if let Ok(mut file) = std::fs::OpenOptions::new()
@@ -1871,6 +1893,10 @@ impl Client {
         match input {
             Input::Focus { focused } => {
                 self.focused = focused;
+                Ok(())
+            }
+            Input::Tick if self.watching() => {
+                self.watch_tick();
                 Ok(())
             }
             Input::Tick => {
@@ -2016,6 +2042,9 @@ impl Client {
     }
     fn key(&mut self, key: &str) -> Result<(), String> {
         if let Some(result) = self.menu_key(key) {
+            return result;
+        }
+        if let Some(result) = self.watch_key(key) {
             return result;
         }
         if key == "Alt+Enter" {
@@ -2315,6 +2344,12 @@ impl Client {
                     }
                 }
             }
+            Action::WatchScenario => {
+                if let Some(Modal::ScenarioStart(choice)) = self.modal.clone() {
+                    self.start_watching(&choice)?;
+                }
+            }
+            Action::Watch(key) => self.watch_action(key)?,
             Action::Found => {
                 let unit = self.active.ok_or("Select an own settler first")?;
                 self.order(Command::BeginFound { unit })?;
@@ -3430,6 +3465,9 @@ impl Client {
             Action::Pan(x, y) => {
                 self.pan.0 += x;
                 self.pan.1 += y;
+            }
+            Action::Save if self.watching() => {
+                return Err("A watched game is not saved; the same seed plays it again.".into());
             }
             Action::Save => {
                 if self.loaded.is_none() {
@@ -4817,6 +4855,8 @@ impl Client {
                 assets: "none".into(),
                 width: self.stage_w,
                 fullscreen: self.fullscreen,
+                watching: false,
+                wait: 0,
                 tips: Vec::new(),
                 route: Vec::new(),
             };
@@ -4922,6 +4962,7 @@ impl Client {
                 self.dock_draw(&mut draws);
                 self.side_draw(&mut draws, v);
                 self.strip_draw(&mut draws, v);
+                self.watch_draw(&mut draws, v);
                 self.menu_bar_draw(&mut draws, &title);
             }
         } else {
@@ -5390,8 +5431,13 @@ impl Client {
         }
         // Clear turn-transition feedback (#283): while the opponents run, a
         // framed strip over the map says so; the title bar carries the round.
-        let advancing = self.opponent_work_running();
-        if advancing {
+        let watching = self.watching();
+        let advancing = if watching {
+            self.watch_running()
+        } else {
+            self.opponent_work_running()
+        };
+        if advancing && !watching {
             let start = draws.len();
             style::modal(&mut draws, 212., 360., 460., 52., self.loaded.is_some());
             draws.push(text(
@@ -5434,6 +5480,8 @@ impl Client {
             assets: self.assets.clone(),
             width: self.stage_w,
             fullscreen: self.fullscreen,
+            watching,
+            wait: if watching { self.watch_wait() } else { 0 },
             tips,
             route,
         }

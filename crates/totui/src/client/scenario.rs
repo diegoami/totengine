@@ -204,14 +204,23 @@ impl Client {
         Ok(())
     }
 
-    /// Starts the game the preflight showed.
-    pub(super) fn start_scenario(&mut self, choice: &ScenarioChoice) -> Result<(), String> {
-        let home = self.scenario_home()?.to_path_buf();
-        let (resources, files) = crate::resources::Resources::load_scenario(&home, &choice.path)?;
+    /// The files of the preflight, read again and unchanged.
+    pub(super) fn checked_scenario(
+        &self,
+        choice: &ScenarioChoice,
+    ) -> Result<(Resources, crate::resources::ScenarioFiles, String), String> {
+        let home = self.scenario_home()?;
+        let (resources, files) = crate::resources::Resources::load_scenario(home, &choice.path)?;
         let identity = resources.scenario_identity();
         if identity != choice.identity || files.lua != choice.lua {
             return Err("Scenario or resources changed. Go back and select the file again.".into());
         }
+        Ok((resources, files, identity))
+    }
+
+    /// Starts the game the preflight showed.
+    pub(super) fn start_scenario(&mut self, choice: &ScenarioChoice) -> Result<(), String> {
+        let (resources, files, identity) = self.checked_scenario(choice)?;
         let atlas = Atlas::load(&resources)?;
         let civ = choice
             .preflight
@@ -240,6 +249,23 @@ impl Client {
                 command: Command::OpeningEvents,
             })?;
         }
+        self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
+        self.status = format!(
+            "Experimental scenario: {} as the {}. Not faithful scenario play; see the gaps shown before starting.",
+            choice.path, civ.name
+        );
+        Ok(())
+    }
+
+    /// Puts a started scenario in the place of the game before.
+    pub(super) fn enter_scenario(
+        &mut self,
+        resources: Resources,
+        atlas: Atlas,
+        session: HumanSession,
+        identity: String,
+        snapshot: Vec<u8>,
+    ) -> Result<(), String> {
         let assets = storage::nonce()?;
         self.report_return = None;
         self.reset_notices();
@@ -248,7 +274,7 @@ impl Client {
             atlas,
             session,
             identity,
-            scenario_snapshot: Some(files.bytes),
+            scenario_snapshot: Some(snapshot),
         });
         self.assets = assets;
         self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
@@ -260,10 +286,6 @@ impl Client {
         self.refresh();
         self.schedule_unit(None, true);
         self.center();
-        self.status = format!(
-            "Experimental scenario: {} as the {}. Not faithful scenario play; see the gaps shown before starting.",
-            choice.path, civ.name
-        );
         Ok(())
     }
 
@@ -528,6 +550,14 @@ impl Client {
                 }
             }
             Modal::ScenarioStart(choice) => {
+                add(
+                    452.,
+                    203.,
+                    360.,
+                    28.,
+                    "Watch: the computer plays every civ".into(),
+                    Action::WatchScenario,
+                );
                 for (i, c) in choice.preflight.civs.iter().enumerate() {
                     let (col, row) = (i % 4, i / 4);
                     add(

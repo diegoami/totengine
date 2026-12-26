@@ -379,6 +379,7 @@ impl Client {
         if matches!(self.modal, Some(Modal::Pedia { .. })) {
             return self.pedia_cancel();
         }
+        let watching = self.watching();
         match &mut self.modal {
             Some(Modal::Rates {
                 review: Some(_),
@@ -412,6 +413,10 @@ impl Client {
             Some(Modal::Retire(_)) => {
                 self.modal = None;
                 self.status = "You do not retire.".into();
+                true
+            }
+            Some(Modal::Ending(_)) if watching => {
+                self.answer_result(false);
                 true
             }
             Some(Modal::Ending(_)) => {

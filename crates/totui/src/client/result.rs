@@ -101,7 +101,7 @@ impl Client {
             .get_or_insert_with(|| limit_of(loaded.scenario_snapshot.as_ref()));
         if self.scenario_end.warned != Some(turn)
             && self.modal.is_none()
-            && v.phase == Phase::Human
+            && (v.phase == Phase::Human || self.watching())
             && date_step(flags, 0, limit, turn, 0) == DateStep::ScenarioWarning
         {
             self.scenario_end.warned = Some(turn);
@@ -121,10 +121,22 @@ impl Client {
         let Some(deadline) = loaded.session.deadline() else {
             return;
         };
-        let seat = loaded.session.view().observation.civ;
+        let watching = self.watching();
+        let board = &deadline.board;
+        // Nobody's seat: the side the scenario is about.
+        let seat = board
+            .scenario_objectives
+            .and_then(|o| o.protagonist())
+            .and_then(|civ| u8::try_from(civ).ok())
+            .filter(|_| watching)
+            .unwrap_or(loaded.session.view().observation.civ);
         let rule = installed_rule(&self.home);
         let result = scenario_result(&deadline.board, &loaded.resources.rules, seat, rule);
-        let (leader, civ, difficulty) = self.names();
+        let (mut leader, mut civ, difficulty) = self.names();
+        if let Some(entry) = board.civs.iter().find(|c| watching && c.id == seat) {
+            leader = entry.names.first().cloned().unwrap_or_default();
+            civ = board.civ_name(seat);
+        }
         let date = self
             .date_label(&loaded.session.view().observation)
             .unwrap_or_else(|| format!("turn {}", deadline.turn));
@@ -171,8 +183,11 @@ impl Client {
         self.open(Modal::Ending(Screen {
             title: "Scenario complete",
             lines,
-            keep: None,
+            // "Stop here" is the box's No.
+            keep: watching.then(|| ("Stop here [Esc]".into(), "Play on [Enter]".into())),
         }));
+        // Enter is the answer it names: on, when the game plays itself.
+        self.focus_button = usize::from(watching);
         self.status = status;
     }
 
@@ -234,7 +249,9 @@ mod tests {
         let on = "[A]\r\nEnabled=0\r\n[MajorObjective]\r\nEnabled=1\r\n[B]\r\nEnabled=0\r\n";
         assert!(major_objectives(on));
         assert!(!major_objectives(&on.replace("Enabled=1", "Enabled=0")));
-        assert!(!major_objectives("[A]\nEnabled=1\n[MajorObjective]\n[B]\nEnabled=1\n"));
+        assert!(!major_objectives(
+            "[A]\nEnabled=1\n[MajorObjective]\n[B]\nEnabled=1\n"
+        ));
         assert!(!major_objectives(""));
         assert_eq!(installed_rule(" "), ObjectiveCountRule::Original);
     }
@@ -243,8 +260,9 @@ mod tests {
     /// the client's copy of the file agree.
     fn rome(home: &str, saves: &Path, limit: i16) -> Client {
         let path = "Scenario/FallRome/429dec.sav";
-        let (resources, mut files) = crate::resources::Resources::load_scenario(home.as_ref(), path)
-            .expect("the installed save of the opening");
+        let (resources, mut files) =
+            crate::resources::Resources::load_scenario(home.as_ref(), path)
+                .expect("the installed save of the opening");
         // Maximum Turns, then the protagonist and the four thresholds.
         let words = |limit: i16| -> Vec<u8> {
             [limit, 1, 42, 37, 31, 26]
@@ -300,7 +318,10 @@ mod tests {
             eprintln!("skipping: CIVTOT_HOME unset");
             return;
         };
-        if !Path::new(&home).join("Scenario/FallRome/429dec.sav").is_file() {
+        if !Path::new(&home)
+            .join("Scenario/FallRome/429dec.sav")
+            .is_file()
+        {
             eprintln!("skipping: no FallRome save");
             return;
         }

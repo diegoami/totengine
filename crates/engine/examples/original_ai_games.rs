@@ -4,7 +4,9 @@
 //! `tribes` also gives the civs names, city styles and leaders' genders; the leaders are the same without it.
 //!
 //! A second line for each hundred rounds has the governments held (civ-rounds since the last one, Anarchy
-//! to Democracy), and per civ alive its government, rates (tax, luxuries, science) and advances.
+//! to Democracy), and per civ alive its government, rates (tax, luxuries, science) and advances. A third has the
+//! pairs of living civs by how they stand (strangers, in contact, cease-fire, peace, alliance, war), summed
+//! over the rounds since the last one and now.
 use engine::{
     campaign::{AiPolicy, Campaign},
     newgame::NewGameConfig,
@@ -16,6 +18,19 @@ use std::collections::HashMap;
 const KINDS: [&str; 6] = [
     "fighters", "ships", "aircraft", "settlers", "envoys", "other",
 ];
+
+const STANDS: [&str; 6] = ["strangers", "contact", "cease-fire", "peace", "alliance", "war"];
+
+/// How two civs stand, by the first one's treaty word.
+fn stand(word: u32) -> usize {
+    match word {
+        w if w & 0x2000 != 0 => 5,
+        w if w & 8 != 0 => 4,
+        w if w & 4 != 0 => 3,
+        w if w & 2 != 0 => 2,
+        w => (w & 1) as usize,
+    }
+}
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -45,6 +60,7 @@ fn main() {
     let (mut changed_hands, mut empty_city_rounds) = (0, 0);
     let (mut held, mut changes) = ([0u32; 7], 0);
     let mut last = campaign.game.world.governments;
+    let mut stood = [0u32; 6];
     for round in 1..=rounds {
         campaign.advance(1).unwrap();
         let ended = campaign.rounds() < round;
@@ -74,6 +90,15 @@ fn main() {
                     .any(|u| u.id != 0 && (u.x, u.y) == (c.x, c.y))
             })
             .count();
+        let mut stands = [0u32; 6];
+        for (k, &a) in w.living_civs().iter().enumerate() {
+            for &b in &w.living_civs()[k + 1..] {
+                stands[stand(w.diplomacy[usize::from(a)][usize::from(b)])] += 1;
+            }
+        }
+        for (sum, now) in stood.iter_mut().zip(stands) {
+            *sum += now;
+        }
         for civ in w.living_civs() {
             let (now, before) = (w.governments[usize::from(civ)], &mut last[usize::from(civ)]);
             held[usize::from(now)] += 1;
@@ -136,6 +161,11 @@ fn main() {
                 civs.join(" | ")
             );
             held = [0; 7];
+            let pairs: Vec<_> = (0..6)
+                .map(|k| format!("{} {} {}", STANDS[k], stood[k], stands[k]))
+                .collect();
+            println!("pairs seed {seed} round {round}: {}", pairs.join(", "));
+            stood = [0; 6];
         }
         if ended {
             break;

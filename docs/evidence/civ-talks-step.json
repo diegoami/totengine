@@ -1,0 +1,14 @@
+{
+  "binary": "civ2.bak, Test of Time 1.1, unpatched",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "command": "python3 tools/civ_talks_step_check.py --report docs/evidence/civ-talks-step.json --vectors docs/evidence/civ-talks-step-vectors.txt",
+  "routine": "0x54c69b; as in tools/treaty_move_check.py the battle 0x541425 runs up to MAKEAGGRESSION 0x5424cc",
+  "cases": 1500,
+  "shares": {
+    "battles": 888,
+    "captures": 28,
+    "expelled Diplomats": 52
+  },
+  "vectors_sha256": "b05e5aa21821043a0c3074c7b894f8e0f0ee748be2166a61739f02d6d755a389",
+  "scope": "A computer civ's unit steps onto other civs' units and cities under every treaty (row 21 of\ndocs/codex-goal.md): the unpatched civ2.bak's unit move 0x54c69b(unit, direction, 3) on the contexts of\ntools/treaty_move_check.py, with the mover's civ never a person's and with lone Diplomats among those it meets.\n\nWhat it shows, by the mover's word of the other civ:\n\n* a city of an ally: a rest, no move; an ally's units in the open: no battle, a move is spent;\n* a lone Diplomat of a civ with a cease-fire or peace, standing nearer to a city of the mover's civ than to\n  any other: sent to its largest city (the Palace counts 50); the mover stays, unspent;\n* an empty city under any treaty: the unit stops, its orders end, no movement is spent;\n* any other units: the battle, which calls MAKEAGGRESSION (the run stops there).\n\n  CIVTOT_HOME=... python3 tools/civ_talks_step_check.py --report docs/evidence/civ-talks-step.json \\\n      --vectors docs/evidence/civ-talks-step-vectors.txt"
+}

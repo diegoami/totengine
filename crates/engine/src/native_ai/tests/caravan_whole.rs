@@ -66,7 +66,9 @@ fn cases(rules: &Rules) -> Vec<Case> {
     let mut cases = Vec::new();
     let mut add = |name, mut world: WorldState| {
         for civ in world.living_civs() {
-            world.begin_native_units(rules, civ);
+            super::begin_untalked(&mut world, rules, civ, |kind| {
+                WorldState::native_kind(rules, kind)
+            });
         }
         assert!(world.can_act(unit), "{name}");
         cases.push(Case { name, world, unit });

@@ -13,6 +13,7 @@
 //! * no attack with less than two thirds of a move left (`0x54e34b`, static);
 //! * a refused step clears the orders (or fortifies a unit with flag `0x100`), and the twentieth in a
 //!   turn spends the movement (`0x550f3b`); a won attack leaves by the same exit (`0x54e442`, static);
+//! * a treaty is kept or broken where the original's step does it ([`WorldState::treaty_on_step`]);
 //! * arriving clears the orders, and spends the movement of a ship, or of a unit refused ten times this
 //!   turn with no rival beside it (`0x4a34a0`).
 //!
@@ -37,10 +38,35 @@ use tot_kit::Rules;
 const PATIENCE: u8 = 0x14;
 /// An attack needs this much movement, in thirds: one road step less than a move.
 const ATTACK_MOVE: u32 = 2;
+/// A whole move, in thirds.
+const MOVE: u32 = 3;
 /// Refusals after which arriving ends the turn.
 const TIRED: u8 = 10;
 /// Bit of the orders `0x1c`: a step the unit AI chose, not a journey.
 const ONE_STEP: u8 = 0x10;
+/// Treaty word: cease-fire or peace; an alliance; the two have fought.
+const TREATY: u32 = 6;
+const ALLIANCE: u32 = 8;
+const FOUGHT: u32 = 0x200;
+/// What a Palace adds to a city's size as a home for the expelled.
+const PALACE_WORTH: i32 = 50;
+
+/// What the step of a computer civ's unit onto a tile of others comes to, by the treaty word of its civ.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum TreatyStep {
+    /// Nothing stands in the way of an ordinary step or capture.
+    Free,
+    /// An ally's city: the unit rests before it (`0x54d1ca`).
+    Rest,
+    /// A lone Diplomat of a civ it has a treaty with, in the mover's own country, is sent home (`0x54d7cd`).
+    Expel { envoy: usize },
+    /// An ally's units: no battle, but the move is spent (`0x541ec4`).
+    Ally,
+    /// An empty city of a civ it has a treaty with: the unit stops there (`0x54e905`).
+    Stop,
+    /// A battle, which ends every treaty (`0x541ef8`, `0x5424cc`).
+    Fight,
+}
 
 impl WorldState {
     /// `0x4a3369(unit)`. Whether the unit attacked another civ (the barbarians are none).
@@ -107,6 +133,29 @@ impl WorldState {
             .iter()
             .find(|o| o.id != 0 && (o.x, o.y) == to && o.owner != civ)
             .map(|o| o.owner);
+        let treaty = if envoy_arrival {
+            TreatyStep::Free
+        } else {
+            self.treaty_on_step(rules, unit, to)
+        };
+        match treaty {
+            TreatyStep::Rest => {
+                self.allied_rest(rules, unit, to);
+                self.turned_back(unit);
+                return false;
+            }
+            TreatyStep::Expel { envoy } => {
+                self.expel_envoy(rules, civ, envoy);
+                self.turned_back(unit);
+                return false;
+            }
+            TreatyStep::Stop => {
+                self.tally(|t| t.refused += 1);
+                self.turned_back(unit);
+                return false;
+            }
+            TreatyStep::Free | TreatyStep::Ally | TreatyStep::Fight => {}
+        }
         let rival_city = self
             .city_at(to.0, to.1)
             .filter(|&c| (self.cities[c].owner & 0x0f) as u8 != civ);
@@ -126,6 +175,16 @@ impl WorldState {
             return false;
         }
         let orders = self.units[unit].orders;
+        if treaty == TreatyStep::Ally {
+            let u = &mut self.units[unit];
+            (u.moves_left, u.moved) = (u.moves_left.saturating_sub(MOVE), true);
+            self.memory_mut(unit).flags &= !FORTIFY;
+            self.arrive(rules, unit, civ, orders);
+            return false;
+        }
+        if let (TreatyStep::Fight, Some(rival)) = (treaty, rival) {
+            self.fight_ends_treaties(rules, unit, rival, to);
+        }
         let result = self.apply_order(rules, events, civ, order);
         let fought = matches!(result, OrderResult::Attacked { .. });
         self.tally(|t| match result {
@@ -158,6 +217,87 @@ impl WorldState {
             }
         }
         fought && rival.is_some_and(|o| o != 0)
+    }
+
+    /// What treaties make of the step (native: `tools/civ_talks_step_check.py`).
+    pub(super) fn treaty_on_step(
+        &self,
+        rules: &Rules,
+        unit: usize,
+        to: (u16, u16),
+    ) -> TreatyStep {
+        if self.would_rest(rules, unit, to) {
+            return TreatyStep::Rest;
+        }
+        let civ = self.units[unit].owner;
+        let word = |other: u8| self.diplomacy[usize::from(civ & 7)][usize::from(other & 7)];
+        let mut there = self
+            .units
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| o.id != 0 && (o.x, o.y) == to && o.owner != civ);
+        if let Some((first, stranger)) = there.next() {
+            let envoy = rules.unit_role(usize::from(stranger.type_id)) == Some(ROLE_DIPLOMAT);
+            if envoy
+                && there.next().is_none()
+                && word(stranger.owner) & TREATY != 0
+                && self
+                    .nearest_city_of(to, &[0, 1, 2, 3, 4, 5, 6, 7])
+                    .is_some_and(|c| self.cities[c].owner as u8 == civ)
+            {
+                return TreatyStep::Expel { envoy: first };
+            }
+            return if word(stranger.owner) & ALLIANCE != 0 {
+                TreatyStep::Ally
+            } else {
+                TreatyStep::Fight
+            };
+        }
+        let owner = self
+            .city_at(to.0, to.1)
+            .map(|c| (self.cities[c].owner & 0x0f) as u8)
+            .filter(|&o| o != civ);
+        match owner {
+            Some(owner) if word(owner) & (TREATY | ALLIANCE) != 0 => TreatyStep::Stop,
+            _ => TreatyStep::Free,
+        }
+    }
+
+    /// `0x54daa9..0x54dcb9` between computer civs: the envoy goes to its civ's largest city, the capital before
+    /// others. (After a person's step its civ also takes offence.)
+    fn expel_envoy(&mut self, rules: &Rules, civ: u8, envoy: usize) {
+        let owner = self.units[envoy].owner;
+        let worth = |city: &crate::City| {
+            let palace = city.has_building(crate::capital::PALACE);
+            i32::from(city.size as u8 as i8) + if palace { PALACE_WORTH } else { 0 }
+        };
+        let home = (0..self.cities.len())
+            .filter(|&k| self.cities[k].city_id != 0 && self.cities[k].owner == u16::from(owner))
+            .max_by_key(|&k| (worth(&self.cities[k]), std::cmp::Reverse(k)));
+        if let Some(home) = home {
+            let at = (self.cities[home].x, self.cities[home].y);
+            self.place_at_head(&[envoy], at);
+        }
+        self.tally(|t| t.expelled += 1);
+        self.refresh_native_unit_notes(rules, envoy, civ);
+    }
+
+    /// The battle's first act: the two have fought, no treaty is left, and those who have met are at war
+    /// (`0x541ef8`, MAKEAGGRESSION `0x5424cc`). An attack that does not come to a battle leaves the words.
+    fn fight_ends_treaties(&mut self, rules: &Rules, unit: usize, rival: u8, to: (u16, u16)) {
+        let civ = self.units[unit].owner;
+        if civ == 0
+            || rival == 0
+            || self.attack_from_ship_refused(rules, unit)
+            || self.air_attack_refused(rules, unit, to.0, to.1)
+            || self.missile_strike_applies(rules, unit, to.0, to.1)
+        {
+            return;
+        }
+        let before = self.diplomacy[usize::from(civ)][usize::from(rival)];
+        self.treaty_set(civ, rival, FOUGHT);
+        self.make_aggression_with(Some(rules), civ, rival);
+        self.tally(|t| t.relations.broken += u64::from(before & TREATY != 0));
     }
 
     /// After a step (`0x4a33fe..0x4a3570`): the go-to is reached or goes on. `orders` are those the
@@ -270,3 +410,6 @@ impl WorldState {
             .memory(unit, id)
     }
 }
+
+#[cfg(test)]
+mod treaty_tests;

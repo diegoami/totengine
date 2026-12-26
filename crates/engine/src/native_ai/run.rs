@@ -121,10 +121,14 @@ impl WorldState {
         let mut fought = false;
         let mut runs = 0;
         self.tally(|t| t.visits += 1);
+        #[cfg(test)]
+        super::tests::visits_live::begin(self, rules, unit);
         while self.units[unit].id == id && self.can_act(unit) {
             let count = self.units.len();
             self.tally(|t| t.runs += 1);
             fought |= self.dispatch_unit(rules, events.as_deref_mut(), civ, unit, &bytes);
+            #[cfg(test)]
+            super::tests::visits_live::ran(self, rules, unit, id);
             // A run that makes units ends the visit, as do the game's end and the civ's.
             if self.units.len() != count || self.game_over.is_some() || !self.civ_lives(civ) {
                 return fought;
@@ -135,6 +139,8 @@ impl WorldState {
                     self.units[unit].moves_left = 0;
                 }
                 self.tally(|t| t.cut_offs += 1);
+                #[cfg(test)]
+                super::tests::visits_live::cut_off();
                 return fought;
             }
         }
@@ -144,6 +150,8 @@ impl WorldState {
                 t.ship_extra_runs += 1;
             });
             fought |= self.dispatch_unit(rules, events, civ, unit, &bytes);
+            #[cfg(test)]
+            super::tests::visits_live::ran(self, rules, unit, id);
         }
         fought
     }

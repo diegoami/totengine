@@ -47,7 +47,7 @@ pub(in crate::native_ai) fn watch(world: &WorldState, rules: &Rules, unit: usize
 }
 
 /// The fixture's rules, or the installation's own when the probe names them.
-fn live_rules() -> Rules {
+pub(super) fn live_rules() -> Rules {
     match env::var_os("TOTENGINE_LIVE_RULES") {
         Some(path) => tot_kit::parse_rules(&tot_kit::latin1(&std::fs::read(path).unwrap())),
         None => rules(),

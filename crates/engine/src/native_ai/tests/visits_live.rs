@@ -1,0 +1,370 @@
+//! Whole visits of `original-units-1` games, held against the original: the world at the start of a visit is
+//! kept, with the unit's record after each dispatcher run, and exported for `tools/ai_visit_live_check.py`,
+//! which has the original's loop `0x51b414` make the same visit.
+//!
+//! Kept are all visits cut off at the 21st run, and of the others one for each game, role and span of
+//! [`SPAN`] turns, drawn evenly from that span's visits.
+
+use super::land_whole::{csv, dest, export_rules, export_world, flags, note_bytes, overlay};
+use super::settler_live::live_rules;
+use super::settler_whole::settler_overlays;
+use crate::campaign::{AiPolicy, Campaign};
+use crate::native_ai::Tally;
+use crate::newgame::NewGameConfig;
+use crate::rng::GameRng;
+use crate::worldgen::WorldConfig;
+use crate::WorldState;
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::env;
+use std::fmt::Write as _;
+use std::fs::File;
+use std::io::{BufWriter, Write};
+use tot_kit::Rules;
+
+const SEEDS: u32 = 8;
+const ROUNDS: u32 = 520;
+/// Turns of one sample span.
+const SPAN: u16 = 10;
+const CIV: u32 = 0x5f68a0;
+const CIV_STRIDE: u32 = 3348;
+
+struct Visit {
+    before: Box<WorldState>,
+    unit: usize,
+    /// The unit's record after each run, and what the run did.
+    runs: Vec<String>,
+    /// The rest of the world after the last run: [`rest`].
+    rest: String,
+    cut_off: bool,
+    tally: Tally,
+}
+
+#[derive(Default)]
+struct Watch {
+    now: Option<Visit>,
+    cut_off: Vec<Visit>,
+    /// By role (8 for aircraft) and span: how many were seen, and the one drawn.
+    sample: BTreeMap<(u8, u16), (u32, Visit)>,
+    draw: u32,
+}
+
+thread_local! {
+    static WATCH: RefCell<Option<Watch>> = const { RefCell::new(None) };
+}
+
+fn role(world: &WorldState, rules: &Rules, unit: usize) -> u8 {
+    let t = usize::from(world.units[unit].type_id);
+    match rules.unit_domain(t) {
+        Some(1) => 8,
+        _ => rules.unit_role(t).unwrap_or(9),
+    }
+}
+
+/// The visit of `unit` begins.
+pub(in crate::native_ai) fn begin(world: &WorldState, rules: &Rules, unit: usize) {
+    WATCH.with_borrow_mut(|watch| {
+        let Some(watch) = watch else { return };
+        watch.finish(rules);
+        watch.now = Some(Visit {
+            before: Box::new(world.clone()),
+            unit,
+            runs: Vec::new(),
+            rest: String::new(),
+            cut_off: false,
+            tally: world.native_ai.as_ref().unwrap().tally,
+        });
+    });
+}
+
+/// A dispatcher run of the visit is over.
+pub(in crate::native_ai) fn ran(world: &WorldState, rules: &Rules, unit: usize, id: u32) {
+    WATCH.with_borrow_mut(|watch| {
+        let Some(visit) = watch.as_mut().and_then(|w| w.now.as_mut()) else {
+            return;
+        };
+        let tally = world.native_ai.as_ref().unwrap().tally;
+        let did = done(&visit.tally, &tally, &visit.before, world, unit, id);
+        visit.tally = tally;
+        let left = world.units[unit].moves_left;
+        visit
+            .runs
+            .push(format!("{} {left} {did}", record(world, rules, unit, id)));
+        visit.rest = rest(world, usize::from(visit.before.units[unit].owner));
+    });
+}
+
+/// The loop ended the visit by its count of runs.
+pub(in crate::native_ai) fn cut_off() {
+    WATCH.with_borrow_mut(|watch| {
+        if let Some(visit) = watch.as_mut().and_then(|w| w.now.as_mut()) {
+            visit.cut_off = true;
+        }
+    });
+}
+
+impl Watch {
+    fn finish(&mut self, rules: &Rules) {
+        let Some(visit) = self.now.take() else { return };
+        if visit.cut_off {
+            self.cut_off.push(visit);
+            return;
+        }
+        let key = (
+            role(&visit.before, rules, visit.unit),
+            visit.before.turn as u16 / SPAN,
+        );
+        self.draw = self
+            .draw
+            .wrapping_mul(1_664_525)
+            .wrapping_add(1_013_904_223);
+        match self.sample.get_mut(&key) {
+            None => {
+                self.sample.insert(key, (1, visit));
+            }
+            Some((seen, kept)) => {
+                *seen += 1;
+                if u64::from(self.draw) * u64::from(*seen) >> 32 == 0 {
+                    *kept = visit;
+                }
+            }
+        }
+    }
+}
+
+/// `x,y,flags,spent,damage,step,mission,work,wait,orders,goto-x,goto-y`, and the two generators; `gone` for a
+/// unit that is no more.
+fn record(w: &WorldState, rules: &Rules, slot: usize, id: u32) -> String {
+    let rng = w.native_ai.as_ref().unwrap().rng.state();
+    let u = &w.units[slot];
+    if u.id != id {
+        return format!("gone {rng:08x} {:08x}", w.combat_rng.state());
+    }
+    let mem = w.memory_of(slot);
+    let (x, y) = dest(w, slot);
+    let fields = csv([
+        i32::from(u.x),
+        i32::from(u.y),
+        i32::from(flags(w, w.native_ai.as_ref().unwrap(), slot)),
+        i32::from(w.movement_spent(rules, slot).1),
+        i32::from(u.damage),
+        i32::from(mem.step),
+        i32::from(mem.mission),
+        i32::from(u.work),
+        i32::from(mem.wait),
+        i32::from(u.orders),
+        i32::from(x),
+        i32::from(y),
+    ]);
+    format!("{fields} {rng:08x} {:08x}", w.combat_rng.state())
+}
+
+/// What a run did besides thinking and stepping, in the probe's words.
+fn done(
+    old: &Tally,
+    new: &Tally,
+    before: &WorldState,
+    after: &WorldState,
+    unit: usize,
+    id: u32,
+) -> String {
+    let mut out = Vec::new();
+    for (name, a, b) in [
+        ("attack", old.attacks, new.attacks),
+        ("capture", old.captures, new.captures),
+        ("found-city", old.settler_foundings, new.settler_foundings),
+        ("join", old.settler_joins, new.settler_joins),
+        ("route", old.caravan_routes, new.caravan_routes),
+        ("mission", old.diplomat_missions, new.diplomat_missions),
+        ("disband", old.envoy_disbands, new.envoy_disbands),
+        ("drop", old.drops, new.drops),
+        ("pillage", old.pillages, new.pillages),
+        ("lone-stack", old.lone_stacks, new.lone_stacks),
+    ] {
+        if a != b {
+            out.push(name);
+        }
+    }
+    // The village the unit stands on, or died on, was there when the visit began.
+    let u = &after.units[unit];
+    if u.id == id && before.map.hut_at(u.x, u.y) || after.units.len() != before.units.len() {
+        out.push("hut");
+    }
+    if out.is_empty() {
+        "-".into()
+    } else {
+        out.join("+")
+    }
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().fold(String::new(), |mut out, b| {
+        write!(out, "{b:02x}").unwrap();
+        out
+    })
+}
+
+/// What the visit left elsewhere: every unit's place and orders, and the civ's plans, notes and marks.
+fn rest(w: &WorldState, civ: usize) -> String {
+    let units: Vec<String> = w
+        .units
+        .iter()
+        .map(|u| match u.id {
+            0 => "-".into(),
+            _ => format!("{},{},{},{}", u.x, u.y, u.orders, u.damage),
+        })
+        .collect();
+    let ai = w.native_ai.as_ref().unwrap();
+    format!(
+        "{} {} {} {}",
+        units.join(";"),
+        hex(&note_bytes(&ai.plans[civ].notes)),
+        hex(&note_bytes(&ai.tables[civ].notes)),
+        hex(&w.ai_state.landmass_flags[civ]),
+    )
+}
+
+/// What a whole visit reads beyond a land unit's or a Settler's decision: the strategy pass's other
+/// tables, the leaders' treasuries, the cities' cached trade, and the battle generator.
+fn visit_overlays(out: &mut impl Write, w: &WorldState) {
+    let ai = w.native_ai.as_ref().unwrap();
+    for civ in 0..8 {
+        let base = CIV + CIV_STRIDE * civ as u32;
+        let t = &ai.tables[civ];
+        overlay(out, base + 0x0a, &w.treasury[civ].to_le_bytes());
+        overlay(out, base + 0x18, &[w.research[civ].acquired]);
+        overlay(out, base + 0x24, &w.ai_state.civ_word_1c[civ].to_le_bytes());
+        overlay(out, base + 0x1f, &t.wonders);
+        for (off, word) in [
+            (0x6e, t.military_units),
+            (0x72, t.ships),
+            (0x76, t.attack_defence),
+            (0x78, t.attack),
+        ] {
+            overlay(out, base + off, &word.to_le_bytes());
+        }
+        overlay(out, base + 0xe0, &t.types);
+        overlay(out, base + 0x180, &t.building);
+        overlay(
+            out,
+            base + 0x1d0,
+            &t.military.map(u16::to_le_bytes).concat(),
+        );
+        overlay(
+            out,
+            base + 0x3d0,
+            &t.strength.map(u16::to_le_bytes).concat(),
+        );
+        overlay(
+            out,
+            base + 0xae0,
+            &ai.plans[civ].stamps.map(i16::to_le_bytes).concat(),
+        );
+    }
+    for (slot, city) in w.cities.iter().enumerate().filter(|(_, c)| c.city_id != 0) {
+        overlay(
+            out,
+            0x5fd150 + 92 * slot as u32 + 0x20,
+            &city.route_trade.to_le_bytes(),
+        );
+    }
+}
+
+/// The rule tables the land and Settler probes do not need: what ends each wonder, the @COSMIC numbers,
+/// and what ends and begins each unit type.
+fn visit_rules(out: &mut impl Write, rules: &Rules) {
+    let ends: Vec<u8> = (0..28)
+        .map(|w| rules.wonder_expiry(w).map_or(0xff, |tech| tech as u8))
+        .collect();
+    overlay(out, 0x5f5c18, &ends);
+    for row in 0..20 {
+        if let Some(value) = rules.cosmic_row(row) {
+            overlay(out, 0x5f5eb8 + row as u32, &[value as u8]);
+        }
+    }
+}
+
+fn play(seed: u32, rules: &Rules) -> Vec<Visit> {
+    WATCH.with_borrow_mut(|watch| {
+        *watch = Some(Watch {
+            draw: seed,
+            ..Default::default()
+        })
+    });
+    let config = NewGameConfig {
+        gameplay_seed: seed,
+        world: WorldConfig {
+            seed,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let mut campaign =
+        Campaign::with_policy(config, rules.clone(), AiPolicy::OriginalUnits1).unwrap();
+    let rounds = env::var("TOTENGINE_LIVE_ROUNDS").map_or(ROUNDS, |r| r.parse().unwrap());
+    campaign.advance(rounds).unwrap();
+    let mut watch = WATCH.with_borrow_mut(|watch| watch.take().unwrap());
+    watch.finish(rules);
+    let mut kept = watch.cut_off;
+    kept.extend(watch.sample.into_values().map(|(_, visit)| visit));
+    kept
+}
+
+#[test]
+#[ignore = "native oracle input export, invoked by tools/ai_visit_live_check.py"]
+fn export_visits_live() {
+    let rules = live_rules();
+    let path = env::var("TOTENGINE_VISIT_EXPORT").expect("path to the scratch overlay file");
+    // One file a game, so that eight worlds of visits are never in memory at once.
+    let next = std::sync::atomic::AtomicU32::new(1);
+    std::thread::scope(|scope| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, usize::from) {
+            scope.spawn(|| loop {
+                let seed = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if seed > SEEDS {
+                    return;
+                }
+                let kept = play(seed, &rules);
+                let mut out = BufWriter::new(File::create(format!("{path}.{seed}")).unwrap());
+                let mut ours = String::new();
+                visit_rules(&mut out, &rules);
+                export_rules(&mut out, &rules);
+                for visit in kept {
+                    export_visit(&mut out, &mut ours, seed, &rules, visit);
+                }
+                out.flush().unwrap();
+                std::fs::write(format!("{path}.{seed}.engine"), ours).unwrap();
+            });
+        }
+    });
+}
+
+fn export_visit(out: &mut impl Write, ours: &mut String, seed: u32, rules: &Rules, visit: Visit) {
+    let (w, unit) = (&*visit.before, visit.unit);
+    let u = &w.units[unit];
+    writeln!(out, "world {}", w.units.len()).unwrap();
+    export_world(out, w, rules);
+    settler_overlays(out, w, rules);
+    visit_overlays(out, w);
+    let ai = w.native_ai.as_ref().unwrap();
+    writeln!(
+        out,
+        "unit {seed}/{}:{unit}:{}:{:08x} {} {unit}",
+        w.turn,
+        ai.cursor.pass,
+        w.combat_rng.state(),
+        u.owner
+    )
+    .unwrap();
+    writeln!(
+        ours,
+        "{} {} {}|{}|{}|{}",
+        if visit.cut_off { "cut" } else { "sample" },
+        role(w, rules, unit),
+        u.type_id,
+        record(w, rules, unit, u.id),
+        visit.runs.join("/"),
+        visit.rest
+    )
+    .unwrap();
+}

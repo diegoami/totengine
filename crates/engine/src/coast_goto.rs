@@ -35,7 +35,9 @@ impl WorldState {
     pub fn coast_goto(&mut self, rules: &Rules, unit: usize, arg: u8, x: i32, y: i32) -> CoastGoto {
         let u = &self.units[unit];
         let t = usize::from(u.type_id);
-        let sites = SiteMap::from_world(self);
+        let mut sites = SiteMap::from_world(self);
+        let closed = crate::terrain_work::closed_terrains(rules);
+        sites.landing[0] = std::array::from_fn(|t| if closed >> t & 1 != 0 { -2 } else { -1 });
         let own_landmass = sites.landmass(i32::from(u.x), i32::from(u.y), 0);
         let target_landmass = sites.landmass(x, y, 0);
         let anywhere = rules.unit_advanced_flags(t) & STANDS_ANYWHERE != 0;
@@ -119,8 +121,10 @@ mod tests {
                 advanced += &format!("11111111,0,0,0,0,0,{flag:08b}\n");
             }
             text += "\n@TERRAIN\n";
-            for _ in 0..11 {
-                text += "T,1,1,0,0,0,no,0,0,0,no,0,0,0,no,no\n";
+            for terrain in 0..11 {
+                // The probe closed the ocean in the landing table.
+                let closed = if terrain == 10 { "yes" } else { "no" };
+                text += &format!("T,1,1,0,0,0,no,0,0,0,no,0,0,0,no,{closed}\n");
             }
             text += "\n";
             text += &advanced;

@@ -10,20 +10,20 @@
 //!
 //! * a step straight back after a move (`0x54ee56`) and one onto a crowded own tile in the open
 //!   (`0x54eec4`) are refused and spend the unit's movement;
+//! * a strong attacker's or a Diplomat's go-to waits a square off (`0x54ed2a`);
 //! * no attack with less than two thirds of a move left (`0x54e34b`, static);
 //! * a refused step clears the orders (or fortifies a unit with flag `0x100`), and the twentieth in a
-//!   turn spends the movement (`0x550f3b`); a won attack leaves by the same exit (`0x54e442`, static);
+//!   turn spends the movement (`0x550f3b`);
+//! * a won attack leaves as a step does: the direction is written and the orders stay (`0x54e40a`);
 //! * arriving clears the orders, and spends the movement of a ship, or of a unit refused ten times this
 //!   turn with no rival beside it (`0x4a34a0`).
-//!
-//! Not modelled: a strong attacker's or a Diplomat's go-to that waits a square away (`0x54ed2a`, static;
-//! it needs the unported site test `0x56af1f`).
 
 use super::run::refused_orders;
 use super::{ARRIVED, FORTIFY};
 use crate::caravan::ROLE_CARAVAN;
 use crate::diplomat::ROLE_DIPLOMAT;
 use crate::events::EventEngine;
+use crate::goto::GOTO;
 use crate::movement::NEIGHBOURS;
 use crate::pathfinder::PathCache;
 use crate::player::{Order, OrderResult};
@@ -39,6 +39,8 @@ const PATIENCE: u8 = 0x14;
 const ATTACK_MOVE: u32 = 2;
 /// Refusals after which arriving ends the turn.
 const TIRED: u8 = 10;
+/// The type role of ships that carry units.
+const ROLE_TRANSPORT: u8 = 4;
 /// Bit of the orders `0x1c`: a step the unit AI chose, not a journey.
 const ONE_STEP: u8 = 0x10;
 
@@ -65,6 +67,7 @@ impl WorldState {
         });
         if found.direction < 0 {
             self.units[unit].orders = NONE;
+            self.stamp_transport(rules, unit);
             if found.spend_movement {
                 self.units[unit].moves_left = 0;
             }
@@ -99,7 +102,7 @@ impl WorldState {
             to.filter(|&to| envoy_arrival || !self.computer_refuses(rules, unit, direction, to))
         else {
             self.tally(|t| t.refused += 1);
-            self.turned_back(unit);
+            self.turned_back(rules, unit);
             return false;
         };
         let rival = self
@@ -122,7 +125,7 @@ impl WorldState {
         };
         if !envoy_arrival && rival.is_some() && self.units[unit].moves_left < ATTACK_MOVE {
             self.tally(|t| t.refused += 1);
-            self.turned_back(unit);
+            self.turned_back(rules, unit);
             return false;
         }
         let orders = self.units[unit].orders;
@@ -142,15 +145,20 @@ impl WorldState {
         match result {
             OrderResult::Rejected(_) => {
                 self.tally(|t| t.refused += 1);
-                self.turned_back(unit);
+                self.turned_back(rules, unit);
             }
             // It stayed, short of movement (`0x54ec23`): no direction is written.
-            OrderResult::MovementExhausted => self.memory_mut(unit).flags &= !FORTIFY,
-            OrderResult::Attacked { .. } => {
+            OrderResult::MovementExhausted => {
                 self.memory_mut(unit).flags &= !FORTIFY;
-                self.turned_back(unit);
+                self.arrive(rules, unit, civ, orders);
             }
             _ => {
+                if fought {
+                    // A won attack leaves as a step does (`0x54e40a` to `0x55006a`): the unit looks about
+                    // where it stands (`0x5500e2`), keeps its orders and has the direction written.
+                    self.wake_orders_after_move(rules, unit);
+                    self.refresh_native_unit_notes(rules, unit, civ);
+                }
                 let memory = self.memory_mut(unit);
                 memory.flags &= !FORTIFY;
                 memory.step = direction;
@@ -181,11 +189,21 @@ impl WorldState {
                     .0
         {
             self.units[unit].moves_left = 0;
+            self.stamp_transport(rules, unit);
+        }
+    }
+
+    /// A transport that arrived, was refused or found no way takes the turn's last three bits as its work
+    /// byte (`0x4a355a`, `0x550ede`, `0x4a35b0`): the port search leaves places by it.
+    fn stamp_transport(&mut self, rules: &Rules, unit: usize) {
+        if rules.unit_role(usize::from(self.units[unit].type_id)) == Some(ROLE_TRANSPORT) {
+            self.units[unit].work = self.turn as u8 & 7;
         }
     }
 
     /// The exit of the move routine for a computer civ's unit that did not move (`0x550e8a..0x550f73`).
-    fn turned_back(&mut self, unit: usize) {
+    fn turned_back(&mut self, rules: &Rules, unit: usize) {
+        self.stamp_transport(rules, unit);
         let memory = self.memory_mut(unit);
         memory.wait += 1;
         let spent = memory.wait >= PATIENCE;
@@ -199,9 +217,13 @@ impl WorldState {
         }
     }
 
-    /// The two refusals only a computer civ's unit gets, once its step is paid for: straight back after a
-    /// move, and onto an own tile in the open that holds four units, or two when the step uses up the
-    /// movement. The unit stays and its movement is spent.
+    /// The refusals only a computer civ's unit gets once its step is paid for, in the original's order
+    /// (`0x54eca7..0x54ef5d`):
+    ///
+    /// * a cautious one's go-to waits a square off ([`Self::waits_a_square_off`]): it stays, and what the
+    ///   step cost is gone;
+    /// * straight back after a move, and onto an own tile in the open that holds four units, or two when the
+    ///   step uses up the movement: it stays and its movement is spent.
     ///
     /// The original asks them after the zone of control, the step's cost and the partial-move roll, so
     /// the step is tried on a copy: the roll's draws and the movement left are the ordinary step's own.
@@ -214,7 +236,8 @@ impl WorldState {
     ) -> bool {
         let u = &self.units[unit];
         let t = usize::from(u.type_id);
-        let (_, spent) = self.movement_spent(rules, unit);
+        let role = rules.unit_role(t);
+        let (whole, spent) = self.movement_spent(rules, unit);
         let straight_back = self.memory_of(unit).step ^ 4 == direction
             && spent != 0
             && rules.unit_domain(t) != Some(1)
@@ -233,26 +256,51 @@ impl WorldState {
             && own
             && open
             && rules.unit_domain(t) == Some(0)
-            && rules.unit_role(t) != Some(6);
-        if !straight_back && !crowd {
+            && role != Some(ROLE_DIPLOMAT);
+        // `0x54eca7..0x54ed41`: a Diplomat, or an attacker with more than twice its defence, that has moved.
+        let byte = |v: Option<u32>| i32::from(v.unwrap_or(0) as u8 as i8);
+        let cautious = u.orders == GOTO
+            && spent != 0
+            && (role == Some(ROLE_DIPLOMAT)
+                || role == Some(0) && 2 * byte(rules.unit_defense(t)) < byte(rules.unit_attack(t)));
+        if !straight_back && !crowd && !cautious {
             return false;
         }
         let mut tried = self.clone();
-        if !tried.step_unit(rules, unit, to.0, to.1).moved {
+        let step = tried.step_unit(rules, unit, to.0, to.1);
+        if !step.moved {
             return false;
         }
-        let room = if tried.units[unit].moves_left < 1 {
-            2
-        } else {
-            4
-        };
-        if !straight_back && mates < room {
+        let left = tried.units[unit].moves_left;
+        let waits = cautious
+            && left <= u32::from(role != Some(ROLE_DIPLOMAT))
+            && u32::from(whole) > step.cost_thirds
+            && self.waits_a_square_off(unit, to);
+        let room = if left < 1 { 2 } else { 4 };
+        if !waits && !straight_back && mates < room {
             return false;
         }
         self.combat_rng = tried.combat_rng;
         let u = &mut self.units[unit];
-        (u.moves_left, u.moved) = (0, true);
+        (u.moves_left, u.moved) = (if waits { left } else { 0 }, true);
         true
+    }
+
+    /// `0x54ed97..0x54ee4b`: the step would end beside the go-to's goal with the movement gone; or in sight
+    /// of a rival or a person, from a tile no rival is near.
+    fn waits_a_square_off(&mut self, unit: usize, to: (u16, u16)) -> bool {
+        let u = &self.units[unit];
+        let (at, civ) = ((u.x, u.y), u.owner);
+        let tile = |(x, y): (u16, u16)| (i32::from(x), i32::from(y));
+        let goal = u.goto.map_or((-1, -1), tile);
+        if self.half_distance(tile(to), goal) == 1 {
+            return true;
+        }
+        let noticed = self.noticed_by(unit) & self.human_mask != 0;
+        self.asking_live_units(|w| {
+            let near = |(x, y)| w.ferry_site_rival(x, y, civ).is_some();
+            (near(to) || noticed) && !near(at)
+        })
     }
 
     pub(super) fn memory_of(&self, unit: usize) -> super::UnitMemory {

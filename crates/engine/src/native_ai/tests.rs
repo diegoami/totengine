@@ -19,6 +19,7 @@ mod diplomat_whole;
 pub(super) mod land_whole;
 pub(super) mod settler_live;
 mod settler_whole;
+pub(super) mod visits_live;
 
 fn rules_text() -> String {
     format!(

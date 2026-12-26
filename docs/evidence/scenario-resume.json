@@ -1,0 +1,792 @@
+{
+ "probe": "tools/scenario_resume_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe; files: file evidence",
+ "declaration": "How the original tells a save of a scenario being played from a scenario file (#874), executed from the unpatched civ2.bak under Unicorn. Every context runs one game's way through the original's own fragments, the words of each handed to the next: 45f9aa..45fb7b the writer: \"Save as scenario\" sets flag 0x40 of 0x607640, any other save clears it 4615b4..461650 the loader: 0x40 or 0x80 leaves 0x80; 0x40 also clears 0x10; 0x40 itself never stays 461d10..461d7b the loader: the resume civ 0x5d1570 is the player, for either kind of file 4189d4..4189e9 the end of the scenario's own start: the restart word 0x5d4fa0 is 1 (no other way of loading sets it) 4744ed.. the round: are its turn-start events asked 474b62.. the civ's turn: its turn-start step 0x4725c8, or straight to its orders Run unchanged: those fragments. Replaced: the test of an advance 0x49c820 and the bit count 0x566a96 in the writer's scenario branch (they fill the advances' tables, not the flags). The report adds file evidence of the installed files: the kind of each, its events' marks, and the spent bytes its units hold. The vectors hold numbers only.",
+ "contexts": 2000,
+ "seed": 874,
+ "tally": {
+  "ordinary game: orders": 623,
+  "scenario being played: orders": 631,
+  "scenario file: turn start": 746
+ },
+ "static": [
+  "0x4639bf loads both kinds; 0x4bb14d (Load Game) asks it for a game, 0x418316 and its like for a scenario",
+  "0x463fb9 asks the SCENARIOLOADED events after every load, of a game too",
+  "0x4638e8 reads the event file beside the scenario only where the loaded file carried no EVNT block"
+ ],
+ "files": {
+  "FallRome/ROMFALL.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 294,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "FallRome/SCN/ROMFALL_ERE.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 294,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "FallRome/SCN/ROMFALL_FRA.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 295,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "FallRome/SCN/ROMFALL_HUN.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 295,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "FallRome/SCN/ROMFALL_SAX.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 295,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "FallRome/SCN/ROMFALL_VAN.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 295,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "FallRome/SCN/ROMFALL_VIS.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 295,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "FallRome/SCN/ROMFALL_WRE.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 294,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "Fantasy/Ya_Auto.SAV": {
+   "version": "0x32",
+   "flags": "0x8",
+   "turn": 1,
+   "events": {
+    "records": 116,
+    "spent": 3,
+    "active": 0,
+    "init_flags": 1
+   },
+   "kind": "ordinary game",
+   "spent_bytes": {
+    "0": 4,
+    "3": 1,
+    "6": 1
+   }
+  },
+  "Fantasy/Ya_Auto2.SAV": {
+   "version": "0x32",
+   "flags": "0x8",
+   "turn": 1,
+   "events": {
+    "records": 116,
+    "spent": 3,
+    "active": 0,
+    "init_flags": 1
+   },
+   "kind": "ordinary game",
+   "spent_bytes": {
+    "0": 4,
+    "3": 1,
+    "6": 1
+   }
+  },
+  "Midgard/Midgard.SCN": {
+   "version": "0x32",
+   "flags": "0x50",
+   "turn": 1,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 69,
+    "3": 1
+   }
+  },
+  "Midgard/Oc_Auto.SAV": {
+   "version": "0x32",
+   "flags": "0x80",
+   "turn": 1,
+   "events": {
+    "records": 214,
+    "spent": 0,
+    "active": 13,
+    "init_flags": 3
+   },
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 69,
+    "3": 1
+   }
+  },
+  "Midgard/Oc_Auto2.SAV": {
+   "version": "0x32",
+   "flags": "0x80",
+   "turn": 9,
+   "events": {
+    "records": 215,
+    "spent": 2,
+    "active": 15,
+    "init_flags": 3
+   },
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 59,
+    "3": 4,
+    "4": 1,
+    "6": 3,
+    "9": 2,
+    "12": 5,
+    "15": 1,
+    "36": 4
+   }
+  },
+  "ORACLE1.SAV": {
+   "version": "0x32",
+   "flags": "0x80",
+   "turn": 0,
+   "events": {
+    "records": 64,
+    "spent": 0,
+    "active": 0,
+    "init_flags": 0
+   },
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 295,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "Original/Ca_Auto2.SAV": {
+   "version": "0x32",
+   "flags": "0x8",
+   "turn": 1,
+   "events": {
+    "records": 2,
+    "spent": 0,
+    "active": 1,
+    "init_flags": 0
+   },
+   "kind": "ordinary game",
+   "spent_bytes": {
+    "0": 5
+   }
+  },
+  "Original/Ph_Auto.SAV": {
+   "version": "0x32",
+   "flags": "0x8",
+   "turn": 45,
+   "events": {
+    "records": 2,
+    "spent": 0,
+    "active": 0,
+    "init_flags": 0
+   },
+   "kind": "ordinary game",
+   "spent_bytes": {
+    "0": 30,
+    "3": 5,
+    "6": 1,
+    "9": 1,
+    "12": 1
+   }
+  },
+  "Original/Ph_Auto2.SAV": {
+   "version": "0x32",
+   "flags": "0x8",
+   "turn": 43,
+   "events": {
+    "records": 2,
+    "spent": 0,
+    "active": 0,
+    "init_flags": 0
+   },
+   "kind": "ordinary game",
+   "spent_bytes": {
+    "0": 30,
+    "3": 5,
+    "6": 1,
+    "9": 1
+   }
+  },
+  "Scenario/FallRome/429dec.sav": {
+   "version": "0x32",
+   "flags": "0x80",
+   "turn": 0,
+   "events": {
+    "records": 64,
+    "spent": 0,
+    "active": 0,
+    "init_flags": 0
+   },
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 289,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 124,
+    "30": 2
+   }
+  },
+  "Scenario/FallRome/810001.sav": {
+   "version": "0x32",
+   "flags": "0x90",
+   "turn": 0,
+   "events": {
+    "records": 64,
+    "spent": 0,
+    "active": 0,
+    "init_flags": 0
+   },
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 290,
+    "3": 283,
+    "6": 4,
+    "9": 8,
+    "10": 1,
+    "15": 122,
+    "30": 4
+   }
+  },
+  "Scenario/FallRome/EDITEST.SAV": {
+   "version": "0x32",
+   "flags": "0x80",
+   "turn": 0,
+   "events": {
+    "records": 64,
+    "spent": 0,
+    "active": 0,
+    "init_flags": 0
+   },
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 295,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "Scenario/FallRome/EDITEST2.SAV": {
+   "version": "0x32",
+   "flags": "0x80",
+   "turn": 0,
+   "events": {
+    "records": 64,
+    "spent": 0,
+    "active": 0,
+    "init_flags": 0
+   },
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 295,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "Scenario/FallRome/ROMFALL.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 294,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "Scenario/FallRome/SCN/ROMFALL_ERE.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 294,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "Scenario/FallRome/SCN/ROMFALL_FRA.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 295,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "Scenario/FallRome/SCN/ROMFALL_HUN.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 295,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "Scenario/FallRome/SCN/ROMFALL_SAX.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 295,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "Scenario/FallRome/SCN/ROMFALL_VAN.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 295,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "Scenario/FallRome/SCN/ROMFALL_VIS.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 295,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "Scenario/FallRome/SCN/ROMFALL_WRE.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 0,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 294,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "Scenario/FallRome/T4PAIR_A.SAV": {
+   "version": "0x32",
+   "flags": "0x80",
+   "turn": 0,
+   "events": {
+    "records": 64,
+    "spent": 0,
+    "active": 0,
+    "init_flags": 0
+   },
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 295,
+    "3": 284,
+    "6": 4,
+    "9": 8,
+    "15": 118,
+    "30": 2
+   }
+  },
+  "Scenario/FallRome/T4PAIR_B.SAV": {
+   "version": "0x32",
+   "flags": "0x80",
+   "turn": 1,
+   "events": {
+    "records": 64,
+    "spent": 0,
+    "active": 0,
+    "init_flags": 0
+   },
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 646,
+    "15": 17,
+    "20": 1,
+    "30": 8,
+    "45": 17,
+    "60": 1
+   }
+  },
+  "Scenario/FallRome/Va_Auto.SAV": {
+   "version": "0x32",
+   "flags": "0x80",
+   "turn": 1,
+   "events": {
+    "records": 64,
+    "spent": 0,
+    "active": 0,
+    "init_flags": 0
+   },
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 580,
+    "15": 53,
+    "20": 6,
+    "30": 13,
+    "40": 1,
+    "45": 28,
+    "50": 3,
+    "60": 4
+   }
+  },
+  "Scenario/Hannibal/Ha_Auto.SAV": {
+   "version": "0x32",
+   "flags": "0x80",
+   "turn": 1,
+   "events": {
+    "records": 72,
+    "spent": 0,
+    "active": 0,
+    "init_flags": 1
+   },
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 217,
+    "3": 146,
+    "6": 53
+   }
+  },
+  "Scenario/Hannibal/Ha_Auto2.SAV": {
+   "version": "0x32",
+   "flags": "0x80",
+   "turn": 1,
+   "events": {
+    "records": 57,
+    "spent": 0,
+    "active": 0,
+    "init_flags": 0
+   },
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 217,
+    "3": 146,
+    "6": 53
+   }
+  },
+  "Scenario/Hannibal/Hannibal.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 1,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 217,
+    "3": 146,
+    "6": 53
+   }
+  },
+  "Scenario/Hannibal/Hannibal1.sav": {
+   "version": "0x32",
+   "flags": "0x80",
+   "turn": 1,
+   "events": null,
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 217,
+    "3": 146,
+    "6": 53
+   }
+  },
+  "Scenario/Hannibal/Part1/Hannibal.scn": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 1,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 217,
+    "3": 146,
+    "6": 53
+   }
+  },
+  "Scenario/Hannibal/Part1/Hannibal1.sav": {
+   "version": "0x32",
+   "flags": "0x80",
+   "turn": 1,
+   "events": {
+    "records": 74,
+    "spent": 1,
+    "active": 0,
+    "init_flags": 0
+   },
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 217,
+    "3": 146,
+    "6": 53
+   }
+  },
+  "Scenario/Roman Civil Wars/RomCivWars.SCN": {
+   "version": "0x32",
+   "flags": "0xd0",
+   "turn": 1,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 289,
+    "3": 1,
+    "6": 224,
+    "9": 24,
+    "12": 48,
+    "15": 26,
+    "18": 4
+   }
+  },
+  "Scenario/ToT_AE-1200BC/Ag_Auto.SAV": {
+   "version": "0x32",
+   "flags": "0x80",
+   "turn": 1,
+   "events": {
+    "records": 82,
+    "spent": 0,
+    "active": 0,
+    "init_flags": 0
+   },
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 109,
+    "4": 215,
+    "5": 4,
+    "6": 1,
+    "8": 15,
+    "10": 2,
+    "12": 34,
+    "13": 1,
+    "16": 13,
+    "17": 2,
+    "20": 1,
+    "24": 2
+   }
+  },
+  "Scenario/ToT_AE-1200BC/ae-1200b.scn": {
+   "version": "0x32",
+   "flags": "0x50",
+   "turn": 1,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 401,
+    "4": 40,
+    "8": 2,
+    "12": 5,
+    "16": 2,
+    "20": 1,
+    "24": 2
+   }
+  },
+  "Scenario/ToT_Constantine/Const.scn": {
+   "version": "0x32",
+   "flags": "0xd4",
+   "turn": 4,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 665,
+    "3": 10,
+    "6": 5
+   }
+  },
+  "Scenario/china/Hu_Auto.SAV": {
+   "version": "0x33",
+   "flags": "0x80",
+   "turn": 1,
+   "events": null,
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 1338,
+    "2": 3,
+    "4": 4,
+    "5": 1,
+    "6": 56,
+    "7": 4,
+    "8": 9,
+    "9": 4,
+    "10": 5,
+    "11": 1
+   }
+  },
+  "Scenario/china/Warring States.scn": {
+   "version": "0x33",
+   "flags": "0x50",
+   "turn": 1,
+   "events": null,
+   "kind": "scenario file",
+   "spent_bytes": {
+    "0": 1441
+   }
+  },
+  "Scenario/china/deiQin.sav": {
+   "version": "0x33",
+   "flags": "0x80",
+   "turn": 11,
+   "events": null,
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 1492,
+    "2": 1,
+    "4": 2,
+    "6": 34,
+    "7": 1,
+    "8": 12,
+    "9": 1,
+    "10": 69,
+    "12": 21,
+    "14": 2
+   }
+  },
+  "Scenario/china/deiYan.sav": {
+   "version": "0x33",
+   "flags": "0x80",
+   "turn": 2,
+   "events": null,
+   "kind": "scenario being played",
+   "spent_bytes": {
+    "0": 1260,
+    "1": 2,
+    "2": 16,
+    "4": 9,
+    "5": 1,
+    "6": 99,
+    "7": 7,
+    "8": 25,
+    "9": 1,
+    "10": 16,
+    "12": 2,
+    "14": 2
+   }
+  }
+ },
+ "not_tested": [
+  "a running game",
+  "the menus that choose between the two ways",
+  "multiplayer files",
+  "ToTPP, whose movement multipliers change what a spent byte counts"
+ ],
+ "vectors_sha256": "258127d33b926809e99eb13782684daa13edc0a9f7440753d4f7916c9f7eab18"
+}

@@ -386,16 +386,11 @@ impl ScenarioInitializer {
         dependencies: &str,
         input_events: u64,
         recipe: ScenarioKnowledgeRecipe,
+        mode: ScenarioStartMode,
     ) -> Self {
         Self {
             source: session.scenario_origin().unwrap().clone(),
-            mode: if crate::scenario::resume_blocker(saved, &session.game.rules, session.human)
-                .is_none()
-            {
-                ScenarioStartMode::SavedRound
-            } else {
-                ScenarioStartMode::FreshTurn
-            },
+            mode,
             knowledge_recipe: recipe,
             saved_turn: saved.turn,
             multiplayer: saved.multiplayer,

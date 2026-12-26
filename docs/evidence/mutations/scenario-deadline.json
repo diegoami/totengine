@@ -1,0 +1,52 @@
+[
+ [
+  "limit-from-the-header",
+  ".map(|c| c.maximum_turns)",
+  ".map(|c| c.launch_turn)"
+ ],
+ [
+  "limit-in-any-game",
+  ".filter(|_| self.research_settings.flags & 0x80 != 0)",
+  ""
+ ],
+ [
+  "limit-by-the-file-flag",
+  "self.research_settings.flags & 0x80 != 0)",
+  "self.research_settings.flags & 0x40 != 0)"
+ ],
+ [
+  "zero-is-a-limit",
+  ".filter(|&turn| turn != 0)",
+  ".filter(|&turn| turn != 1)"
+ ],
+ [
+  "negative-is-no-limit",
+  ".filter(|&turn| turn != 0)",
+  ".filter(|&turn| turn > 0)"
+ ],
+ [
+  "briefing-one-turn-early",
+  "                year(turn, self.difficulty, flags, settings)",
+  "                year(turn - 1, self.difficulty, flags, settings)"
+ ],
+ [
+  "briefing-2020",
+  "const BRIEFING_WITHOUT_LIMIT: i32 = 2000;",
+  "const BRIEFING_WITHOUT_LIMIT: i32 = 2020;"
+ ],
+ [
+  "years-from-the-limit",
+  "elapsed = (turn - settings.launch_turn as i32).max(0);",
+  "elapsed = (turn - settings.maximum_turns as i32).max(0);"
+ ],
+ [
+  "no-launch-years",
+  "    if settings.launch_turn >= 0 {",
+  "    if settings.launch_turn >= 9999 {"
+ ],
+ [
+  "increment-by-sign",
+  "return turn * (settings.increment as i32).abs()",
+  "return turn * (settings.increment as i32)"
+ ]
+]

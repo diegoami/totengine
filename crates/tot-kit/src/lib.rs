@@ -14,6 +14,7 @@ mod mp;
 mod pedia;
 mod rules;
 mod sav;
+pub mod saved_events;
 
 pub use coverage::{MapRecords, TotppSection};
 pub use events::{parse_events, Command, Event, EventError, EventFile, Value, MODIFIERS};

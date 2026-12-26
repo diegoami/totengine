@@ -39,6 +39,11 @@ pub fn saved_human_entry(save: &SaveFile, rules: &Rules, human: u8) -> Result<Ro
     {
         return Err("saved phase requires classic Original with one surface context".into());
     }
+    // An experimental session resumes a scenario's save (#874); this contract was measured on
+    // ordinary games alone.
+    if save.research_settings.flags & 0xc0 != 0 {
+        return Err("saved phase: scenario files and saves of scenarios are not covered".into());
+    }
     if let Some(reason) = super::resume_blocker(save, rules, human) {
         return Err(format!("saved phase: {reason}"));
     }

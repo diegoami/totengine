@@ -58,6 +58,9 @@ pub struct Preflight {
     /// The starting date as the original computes it (#330); `None` when
     /// the calendar is not located.
     pub date: Option<(i32, crate::calendar::DateStyle)>,
+    /// The date the scenario ends on, as the original's briefing prints it (#875); `None`
+    /// without a limit of turns.
+    pub ends: Option<(i32, crate::calendar::DateStyle)>,
     pub width: usize,
     pub height: usize,
     pub civs: Vec<ScenarioCiv>,
@@ -258,19 +261,35 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
     gaps
 }
 
-/// Why a save cannot resume its saved round with `human` as the player (#197;
+/// A file "Save as scenario" wrote (`0x45f9b6` sets flag 0x40, any other save clears it at
+/// `0x45fb72`): a new game begins from it.
+const SCENARIO_FILE: u16 = 0x40;
+/// A scenario being played. The loader sets it for a scenario file too.
+const SCENARIO_GAME: u16 = 0x80;
+
+/// The file is a save of a scenario being played, not a scenario file (#874).
+pub fn is_scenario_save(sav: &tot_kit::SaveFile) -> bool {
+    sav.research_settings.flags & (SCENARIO_FILE | SCENARIO_GAME) == SCENARIO_GAME
+}
+
+/// Why a save cannot resume its saved round with `human` as the player (#197, #874;
 /// evidence §Saved round position), or `None` when it can. The original's
 /// single-player loader (civ2.bak 0x461d10..0x461d6c) restarts its civ loop
 /// at the player's civilization, skips that civ's turn-start step and the
-/// round's turn-start events, and runs later civilizations as usual. Scenario
-/// files (parameter flags 0xc0) start through the scenario routine instead,
-/// which is not decoded, so they keep the fresh engine turn.
+/// round's turn-start events, and runs later civilizations as usual. That holds for a
+/// scenario being played as for any other save. A scenario file goes through the same loader,
+/// but beginning it sets the restart word (`0x4189d4`), so the player's turn-start step does run.
+///
+/// The events that a scenario's save carries are a question of their own:
+/// [`saved_events_blocker`].
 pub fn resume_blocker(sav: &tot_kit::SaveFile, rules: &Rules, human: u8) -> Option<String> {
-    if sav.research_settings.flags & 0xc0 != 0 {
+    if sav.research_settings.flags & SCENARIO_FILE != 0 {
         Some(
-            "scenario files start through the original's scenario routine, which is not decoded"
+            "a scenario file begins a new game; only a save of a game holds a turn to resume"
                 .into(),
         )
+    } else if is_scenario_save(sav) && sav.version != 0x32 {
+        Some("the save is in ToTPP's extended format, whose own sections and script state are not read".into())
     } else if sav.multiplayer != 0 {
         Some("multiplayer saves resume at the active civilization, which is not modelled".into())
     } else if sav.player_civ != human || sav.human_mask != 1 << human {
@@ -285,6 +304,92 @@ pub fn resume_blocker(sav: &tot_kit::SaveFile, rules: &Rules, human: u8) -> Opti
     }
 }
 
+/// Why the events a scenario's save carries cannot go on in the engine, which plays `events`,
+/// the file beside it; `None` when they can. The original goes on with the save's own records
+/// (`0x461de7..0x4622db`) and the marks in them. The one-time events that have happened are taken
+/// over ([`crate::events::EventEngine`]); what else a record may hold is refused by name.
+/// Other saves keep their older rule: their events start anew.
+pub fn saved_events_blocker(sav: &tot_kit::SaveFile, events: Option<&EventFile>) -> Option<String> {
+    let records = sav.events.as_ref().filter(|_| is_scenario_save(sav))?;
+    let events = events.map_or(&[][..], |f| &f.events);
+    if records.iter().any(|r| r.trigger == 0) {
+        return Some("the save's event flags (@INITFLAG) are not read".into());
+    }
+    if events.iter().any(|e| e.and.is_some()) {
+        return Some("the scenario uses @AND, whose half-met events in a save are not read".into());
+    }
+    let delays = |e: &tot_kit::Event| {
+        e.actions
+            .iter()
+            .any(|a| a.keyword.eq_ignore_ascii_case("DELAY"))
+    };
+    if events.iter().any(delays) {
+        return Some("the scenario uses DELAY, whose waiting events in a save are not read".into());
+    }
+    if records.len() != events.len() {
+        return Some(format!(
+            "the save carries {} events of its own, the scenario's event file {}",
+            records.len(),
+            events.len()
+        ));
+    }
+    let kind = |e: &tot_kit::Event| tot_kit::saved_events::trigger_bit(&e.trigger.keyword);
+    if records
+        .iter()
+        .zip(events)
+        .any(|(r, e)| kind(e) != Some(r.trigger))
+    {
+        return Some("the save's own events differ from the scenario's event file".into());
+    }
+    None
+}
+
+/// The parts a unit of movement has in a scenario save's spent bytes: 3, or for rules with ToTPP's
+/// movement multipliers (`@COSMIC2`, `RoadMultiplier, 1,3` and its like) the least number that all
+/// their denominators divide. File evidence: 15 in the installed Fall of Rome autosaves, whose road
+/// steps cost 5. `civ2.bak` knows no such rows.
+pub(crate) fn movement_unit(rules: &Rules) -> u32 {
+    let gcd = |mut a: u32, mut b: u32| {
+        while b != 0 {
+            (a, b) = (b, a % b);
+        }
+        a
+    };
+    let rows = rules.section("COSMIC2").map_or(&[][..], |s| &s.rows);
+    rows.iter()
+        .filter(|r| {
+            r.first().is_some_and(|name| {
+                ["Road", "Railroad", "River", "Alpine"]
+                    .iter()
+                    .any(|k| name.trim() == format!("{k}Multiplier"))
+            })
+        })
+        .filter_map(|r| r.get(2)?.trim().parse::<u32>().ok())
+        .filter(|n| (1..=60).contains(n))
+        .fold(3, |unit, n| unit / gcd(unit, n) * n)
+}
+
+/// What a saved spent byte leaves of `full` thirds, in thirds. Engine policy where the parts do not
+/// divide: rounded down, but a unit that can still move keeps a third.
+pub(crate) fn saved_moves_left(full: u32, spent: u8, unit: u32) -> u32 {
+    let left = (full * unit / 3).saturating_sub(u32::from(spent));
+    (left * 3 / unit).max(u32::from(left > 0))
+}
+
+/// How a game starts from a file: in its saved round, or with a fresh engine turn.
+pub(crate) fn start_mode(
+    sav: &tot_kit::SaveFile,
+    rules: &Rules,
+    events: Option<&EventFile>,
+    human: u8,
+) -> crate::human::ScenarioStartMode {
+    if resume_blocker(sav, rules, human).is_none() && saved_events_blocker(sav, events).is_none() {
+        crate::human::ScenarioStartMode::SavedRound
+    } else {
+        crate::human::ScenarioStartMode::FreshTurn
+    }
+}
+
 /// Eligibility for the experimental saved-initial-view recipe, not native
 /// admission. Startup-event contexts keep their existing schema-1 recipe.
 pub fn saved_view_blocker(
@@ -296,14 +401,23 @@ pub fn saved_view_blocker(
     if !(1..8).contains(&human) {
         return Some("saved view requires a player civilization from 1 to 7".into());
     }
-    if let Some(reason) = resume_blocker(sav, rules, human) {
+    if let Some(reason) =
+        resume_blocker(sav, rules, human).or_else(|| saved_events_blocker(sav, events))
+    {
         return Some(reason);
     }
+    // Music and wonder films leave the saved view alone.
+    let unseen = |a: &tot_kit::Command| {
+        ["PLAYCDTRACK", "PLAYWAVEFILE", "DONTPLAYWONDERS", "JUSTONCE"]
+            .iter()
+            .any(|k| a.keyword.eq_ignore_ascii_case(k))
+    };
     if events.is_some_and(|f| {
         f.events.iter().any(|e| {
             std::iter::once(&e.trigger)
                 .chain(&e.and)
                 .any(|t| t.keyword.eq_ignore_ascii_case("SCENARIOLOADED"))
+                && !e.actions.iter().all(unseen)
         })
     }) {
         return Some("startup events keep the legacy experimental view recipe".into());
@@ -387,16 +501,24 @@ pub fn preflight(
     if civs.is_empty() {
         return Err("No civilization has units or cities in this file".into());
     }
+    let resumes =
+        |civ| resume_blocker(&sav, rules, civ).or_else(|| saved_events_blocker(&sav, events));
     let resume = civs
         .iter()
-        .find(|c| resume_blocker(&sav, rules, c.civ).is_none())
+        .find(|c| resumes(c.civ).is_none())
         .map(|c| c.name.clone());
     let mut gaps = vec![
         match &resume {
             Some(name) => format!(
                 "Resumes the saved turn only when you play {name}, the file's player (spent movement kept); any other civilization starts a fresh engine turn"
             ),
-            None => "Starts a fresh engine turn: every unit gets its full movement again".to_string(),
+            None => {
+                let fresh = "Starts a fresh engine turn: every unit gets its full movement again";
+                match resumes(sav.player_civ).filter(|_| is_scenario_save(&sav)) {
+                    Some(reason) => format!("{fresh}. The saved turn cannot be resumed: {reason}"),
+                    None => fresh.to_string(),
+                }
+            }
         },
         "Opponents are played by the engine AI, not the original AI's saved plans".to_string(),
     ];
@@ -428,10 +550,7 @@ pub fn preflight(
         );
     }
     let human = sav.player_civ;
-    if (1..8).contains(&human)
-        && world.civ_alive(human)
-        && resume_blocker(&sav, rules, human).is_none()
-    {
+    if (1..8).contains(&human) && world.civ_alive(human) && resumes(human).is_none() {
         match saved_view_blocker(&sav,rules,events,human) {
             None=>gaps.push("For the file's player: starts from saved map knowledge; later play uses engine visibility/contact rules".into()),
             Some(reason)=>gaps.push(format!("Uses the legacy engine view on load: {reason}; native knowledge/contact continuation is not matched")),
@@ -463,6 +582,7 @@ pub fn preflight(
         turn: world.turn,
         year: world.year,
         date: world.date(),
+        ends: world.scenario_limit().and(world.briefing_end()),
         width: world.map.stored_w,
         height: world.map.stored_h,
         civs,

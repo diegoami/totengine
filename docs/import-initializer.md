@@ -18,7 +18,10 @@ keep format 2 and its canonical replay. Both clients retain **Open scenario
 
 The current client factory selects schema 2 only when saved-round eligibility
 and the saved projection pass, all own live entities are shown, and no
-SCENARIOLOADED trigger/AND half is present. Other contexts keep schema 1;
+SCENARIOLOADED trigger/AND half is present that does more than play music.
+Since #874 a save of a scenario being played is such a context too; one whose
+own events the engine cannot take over is not. A checkpoint that an older build
+began from such a save says `mode fresh-turn` and goes on so. Other contexts keep schema 1;
 preflight discloses the chosen initial-view boundary and continued engine
 visibility/contact behavior. The explicit `scenario_initialized` constructor
 keeps schema 1; restore dispatches by the recorded schema/profile, never by

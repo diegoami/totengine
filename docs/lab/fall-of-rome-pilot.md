@@ -192,3 +192,23 @@ All five full campaigns used the unedited December save, seed 7 and the same eng
 | Opening interception with City Walls | 13 / 77 | Decisive defeat |
 
 The separate diplomacy branch independently replayed through turn 24. Two engine contacts refused six peace offers. West Rome held 33 points from the known opening sites at that turn. [Ransom and outcome tracking](https://github.com/diegoami/totengine/issues/882)
+
+## Treasury and frontier defense
+
+These seed-7 trials use the unedited native December Deity save on `6a8a6b0b2497834657943b759b6e3ab07022b46b`. West Rome started with 402 taxes against 483 upkeep, marketplaces in all 43 cities and taxes already at their 70% cap. The budget policy switched spare production in safe garrisoned cities to Capitalization, sold science buildings selectively and kept a cash reserve for defense. A second policy also routed healthy spare troops toward threatened objective cities.
+
+At turn 32, a fresh replay reproduced 28 points held at known opening objective sites, 2,465 gold and a projected surplus of 6 for the budget policy. The routed-reinforcement variant held 29 points, with 3,259 gold and a projected surplus of 13. The earlier City Walls policy held 32 points and 27 gold at that turn. The table uses the original March 476 deadline and the native ToTPP counting rule. A separate replay reproduced each listed policy's checkpoint, pre-event board checksum and verdict.
+
+| Policy | ToTPP objectives at the deadline | Gold at the deadline | West Roman verdict |
+| --- | --- | --- | --- |
+| Defense with a cash reserve | 12 / 87 | 866 | Decisive defeat |
+| Cash reserve and routed reinforcements | 12 / 89 | 407 | Decisive defeat |
+| Earlier preparation of major objective cities | 20 / 92 | 860 | Decisive defeat |
+| Budget continuation with diplomats | 20 / 85 | 146 | Decisive defeat |
+| Earlier preparation followed by diplomats | 18 / 93 | 138 | Decisive defeat |
+
+Earlier preparation increased the budget for urgent defenses, garrisoned major sites when hostile units were farther away and postponed long-range recaptures until turn 65. West Rome hurried 46 defenders. It held 30 known objective points, 25 cities and 119 units at turn 52, and 24 known objective points at turn 90. At the deadline it scored seven points more than the best previous trial and fell 17 short of marginal victory.
+
+The diplomat policy branched from the verified budget checkpoint at turn 32. It purchased four revolts through the game’s ordinary mission menu and confirmed that all four objective cities transferred to West Rome. Most adjacent price checks found that the treasury could not cover the quoted price. The combined policy reproduced the frontier opening through the start of turn 32, then added the same diplomacy rules. It secured one city by revolt and scored 18 at the deadline.
+
+The opening audit replayed the first two turns of that policy. Two walled objective cities worth four points fell by turn 2. One had a single defender at the opening and the other had four. A follow-up stopped interceptions that would draw troops out of objective cities and aimed for up to five defenders at pressured major sites during the first 12 turns. Its turn-12 checkpoint replayed independently. It held 34 known points at turn 2 and 30 at turn 12. The earlier preparation policy held 31 at both turns. [Pilot tracking](https://github.com/diegoami/totengine/issues/882)

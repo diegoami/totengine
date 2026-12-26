@@ -1,5 +1,5 @@
 {
-  "baseline_sha256": "793c0c13b87bedd805aa71bd3775b73082cedb82456687e80e81f849b23fbf22",
+  "baseline_sha256": "b227939970f8a6d83c9fc7b278d018d58da22cc9a5513638d8c70d84d0f3604b",
   "engine_audit": {
     "changed_or_missing": [],
     "matches_current_source": true,
@@ -345,7 +345,7 @@
               "status": "modelled_subset"
             },
             "CREATEUNIT": {
-              "note": "Handler 0x4d2102: per-unit scan of up to 10 locations (Randomize: CRT rand()%n start, no wraparound), sea units on ocean or the owner's coastal city, others not on ocean (air excepted) nor in another civ's city, no other civ's units; InCapital moves to the owner's first Palace city; homecity only if the owner's; count 128..255 creates none. The impassable-terrain test and z/map locations are not modelled.",
+              "note": "Handler 0x4d2102: per-unit scan of up to 10 locations (Randomize: CRT rand()%n start, no wraparound), sea units on ocean or the owner's coastal city, others not on ocean (air excepted) nor in another civ's city, no other civ's units; InCapital moves to the owner's first Palace city; homecity only if the owner's; count 128..255 creates none. Terrain the rules close to units is passed over (#873). z/map locations are not modelled.",
               "params": [
                 "unit",
                 "owner",
@@ -692,7 +692,7 @@
               "status": "modelled_subset"
             },
             "CREATEUNIT": {
-              "note": "Handler 0x4d2102: per-unit scan of up to 10 locations (Randomize: CRT rand()%n start, no wraparound), sea units on ocean or the owner's coastal city, others not on ocean (air excepted) nor in another civ's city, no other civ's units; InCapital moves to the owner's first Palace city; homecity only if the owner's; count 128..255 creates none. The impassable-terrain test and z/map locations are not modelled.",
+              "note": "Handler 0x4d2102: per-unit scan of up to 10 locations (Randomize: CRT rand()%n start, no wraparound), sea units on ocean or the owner's coastal city, others not on ocean (air excepted) nor in another civ's city, no other civ's units; InCapital moves to the owner's first Palace city; homecity only if the owner's; count 128..255 creates none. Terrain the rules close to units is passed over (#873). z/map locations are not modelled.",
               "params": [
                 "unit",
                 "owner",
@@ -1138,7 +1138,7 @@
               "status": "modelled_subset"
             },
             "CREATEUNIT": {
-              "note": "Handler 0x4d2102: per-unit scan of up to 10 locations (Randomize: CRT rand()%n start, no wraparound), sea units on ocean or the owner's coastal city, others not on ocean (air excepted) nor in another civ's city, no other civ's units; InCapital moves to the owner's first Palace city; homecity only if the owner's; count 128..255 creates none. The impassable-terrain test and z/map locations are not modelled.",
+              "note": "Handler 0x4d2102: per-unit scan of up to 10 locations (Randomize: CRT rand()%n start, no wraparound), sea units on ocean or the owner's coastal city, others not on ocean (air excepted) nor in another civ's city, no other civ's units; InCapital moves to the owner's first Palace city; homecity only if the owner's; count 128..255 creates none. Terrain the rules close to units is passed over (#873). z/map locations are not modelled.",
               "params": [
                 "unit",
                 "owner",
@@ -1660,8 +1660,8 @@
       }
     }
   ],
-  "full_report_bytes": 186346,
-  "full_report_sha256": "dd7e83812d0eab45560d4859babaeb70285c3e12b93896caa6ba242feff2ea19",
+  "full_report_bytes": 186418,
+  "full_report_sha256": "69ca1543bf55f202e90ec1a2c75dfc6539bdb7b26922ac95481ad55c205711db",
   "manifest_sha256": "c0255663e537b65e2aad7ab67369242744333dd21fdbd14e7989fee5aa72a0b4",
   "producer": {
     "format_probe_sha256": "70a4f8fe1b5fb88a0e121c9040dea4e835111a82aa0f3671b46247fb80272a0f",

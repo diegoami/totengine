@@ -128,7 +128,6 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
     // Triggers whose game event the engine cannot produce yet.
     let mut missing_feature = Vec::new();
     let mut actions = Vec::new();
-    let mut create_unit = 0;
     let mut flag_tech = 0;
     let mut delay_random = 0;
     let mut other_map = 0;
@@ -139,6 +138,11 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
         // Both halves of an @AND event must fire.
         for half in std::iter::once(&e.trigger).chain(&e.and) {
             let t = half.keyword.to_ascii_uppercase();
+            // A NEGOTIATION without actions forbids talks and does nothing else; that is done
+            // (`crate::negotiation`). Actions would run at a question the engine does not put.
+            if t == "NEGOTIATION" && e.actions.is_empty() {
+                continue;
+            }
             if !FIRED_TRIGGERS.contains(&t.as_str()) {
                 let list = match t.as_str() {
                     "BRIBEUNIT" | "NEGOTIATION" => &mut missing_feature,
@@ -175,7 +179,6 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
             match k.as_str() {
                 // Shown to the player since #326.
                 "TEXT" => {}
-                "CREATEUNIT" => create_unit += 1,
                 k if APPLIED_ACTIONS.contains(&k) => {}
                 // A file argument (PLAYWAVEFILE's sound) read as a keyword.
                 k if k.contains('.') => {}
@@ -244,12 +247,6 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
         gaps.push(format!(
             "ENDGAME ends the game, but the original ending and scoring screens are not available ({endings} action{})",
             plural(endings)
-        ));
-    }
-    if create_unit > 0 {
-        gaps.push(format!(
-            "CREATEUNIT placement skips the original's impassable-terrain test ({create_unit} action{})",
-            if create_unit == 1 { "" } else { "s" }
         ));
     }
     if !events.unknown_keywords.is_empty() {
@@ -668,6 +665,14 @@ mod tests {
                 .any(|g| g.contains("no diplomacy") && g.contains("NEGOTIATION")),
             "{gaps:?}"
         );
+        // Without actions the clause is a prohibition, which the engine keeps (#870).
+        let forbids = event_gaps(
+            &tot_kit::parse_events(
+                "@IF\nNEGOTIATION\ntalker=A\ntalkertype=Human\nlistener=B\nlistenertype=Human\n@THEN\n@ENDIF\n",
+            )
+            .unwrap(),
+        );
+        assert_eq!(forbids, Vec::<String>::new());
         // Sounds say why they change nothing (#328). NOSCHISM is applied (#799): no gap.
         let media = event_gaps(
             &tot_kit::parse_events(

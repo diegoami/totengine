@@ -258,9 +258,9 @@ impl WorldState {
                     } else {
                         0
                     };
-                    let Some(mut at) = (start..n)
-                        .find_map(|k| locs[k].filter(|&(x, y)| self.can_place(civ, domain, x, y)))
-                    else {
+                    let Some(mut at) = (start..n).find_map(|k| {
+                        locs[k].filter(|&(x, y)| self.can_place(rules, civ, type_id, x, y))
+                    }) else {
                         break;
                     };
                     if let Some(c) = capital.map(|k| &self.cities[k]) {
@@ -584,30 +584,37 @@ impl WorldState {
         }
     }
 
-    /// CREATEUNIT placement (`0x57054f`): on the map; a sea unit on ocean
-    /// or in the owner's coastal city (city flag 0x80, inferred); others
-    /// not on ocean unless air, and not in another civ's city; no other
-    /// civ's units. The impassable-terrain test is not modelled.
-    fn can_place(&self, civ: u8, domain: u8, x: u16, y: u16) -> bool {
+    /// May CREATEUNIT put a unit of this type here (`0x4d227e`..`0x4d2448`,
+    /// `tools/create_unit_check.py`)? On the map; on terrain the rules leave open to units, whatever
+    /// the unit, unless its type may go anywhere (`0x57073a`). A ship on ocean, whoever is there, or
+    /// in the owner's coastal city; any other unit off the ocean unless it flies, not in another
+    /// civ's city and not beside another civ's units.
+    fn can_place(&self, rules: &Rules, civ: u8, type_id: usize, x: u16, y: u16) -> bool {
+        const ANY_TERRAIN: u8 = 0x10;
         let Some(t) = self.map.terrain_at(x, y) else {
             return false;
         };
+        if rules.unit_advanced_flags(type_id) & ANY_TERRAIN == 0
+            && crate::terrain_work::impassable(rules, usize::from(t))
+        {
+            return false;
+        }
         let ocean = t == OCEAN_TERRAIN;
+        let domain = rules.unit_domain(type_id).unwrap_or(0);
         let city = self
             .cities
             .iter()
             .find(|c| c.city_id != 0 && c.map_id == 0 && (c.x, c.y) == (x, y));
         let own_city = city.is_some_and(|c| (c.owner & 0x0F) as u8 == civ);
-        let terrain_ok = match domain {
-            2 => ocean || (own_city && city.is_some_and(|c| c.flags & 0x80 != 0)),
-            1 => city.is_none() || own_city,
-            _ => !ocean && (city.is_none() || own_city),
-        };
-        terrain_ok
+        if domain == 2 {
+            return ocean || (own_city && city.is_some_and(|c| c.flags & 0x80 != 0));
+        }
+        (!ocean || domain == 1)
+            && (city.is_none() || own_city)
             && !self
                 .units
                 .iter()
-                .any(|u| (u.x, u.y) == (x, y) && u.owner != civ)
+                .any(|u| u.id != 0 && (u.x, u.y) == (x, y) && u.owner != civ)
     }
 }
 
@@ -946,5 +953,139 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
         };
         assert_eq!(at, (4, 0));
         assert_eq!(w.units[first].home, 0xff, "City1 is not theirs");
+    }
+
+    /// Every case of `tools/create_unit_check.py`, the original's handler whole: where each unit
+    /// goes, its home city and the draws. The dead stand on every tile, in nobody's way.
+    #[test]
+    fn native_create_unit_vectors() {
+        let numbers =
+            |text: &str| -> Vec<i32> { text.split(',').filter_map(|n| n.parse().ok()).collect() };
+        let rows = |text: &str| -> Vec<Vec<i32>> {
+            text.split('+').filter(|r| *r != "-").map(numbers).collect()
+        };
+        let (mut cases, mut closed_first, mut nowhere, mut capital_only) = (0, 0, 0, 0);
+        for line in include_str!("../../../docs/evidence/create-unit-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split(' ').collect();
+            let (closed, kind) = (f[1].parse::<u16>().unwrap(), numbers(f[2]));
+            let (domain, flags, owner) = (kind[0], kind[1], kind[2] as u8);
+            let mut text = String::from("@COSMIC\n3\n2\n2\n10\n10\n@UNITS\n");
+            for _ in 0..6 {
+                text += &format!(
+                    "Raider, nil, {domain}, 1.,0, 1a,1d, 1h,1f, 1,0, 0, nil, 000000000000000\n"
+                );
+            }
+            text += "\n@UNITS_ADVANCED\n";
+            for _ in 0..6 {
+                text += &format!("0, 0, 0, 0, 0, 0, {flags:08b}\n");
+            }
+            text += "\n@TERRAIN\n";
+            for t in 0..11 {
+                let shut = if closed >> t & 1 == 1 { "yes" } else { "no" };
+                text += &format!("T{t},1,2, 1,1,1, no,0,0,0, no,0,0,0, no, {shut}\n");
+            }
+            let rules = tot_kit::parse_rules(&text);
+            assert_eq!(i32::from(rules.unit_advanced_flags(5)), flags);
+            let mut w = crate::boot(&synthetic_save(), 0);
+            let digit = |c: char| c.to_digit(16).unwrap() as u8;
+            w.map.terrain = f[0].chars().map(digit).collect();
+            w.ai_state.alive_mask = 0xff;
+            w.civs[0].id = owner;
+            w.civs[0].plural = "Raiders".into();
+            for (k, civ) in w.civs.iter_mut().enumerate().skip(1) {
+                civ.plural = format!("Other{k}");
+            }
+            let (city, unit) = (w.cities[0].clone(), w.units[0].clone());
+            let cities = rows(f[3]);
+            w.cities = cities
+                .iter()
+                .enumerate()
+                .map(|(i, v)| {
+                    let mut c = city.clone();
+                    (c.x, c.y, c.owner) = (v[0] as u16, v[1] as u16, v[2] as u16);
+                    (c.map_id, c.city_id) = (0, 500 + i as u32);
+                    c.flags = 0x80 * v[3] as u32;
+                    c.buildings = [(v[4] as u8) << crate::founding::PALACE, 0, 0, 0, 0];
+                    c.name = ["Alpha", "Beta", "Gamma", "Delta"][i].into();
+                    c
+                })
+                .collect();
+            let stand = |x: i32, y: i32, owner: i32, id: u32| {
+                let mut u = unit.clone();
+                (u.x, u.y, u.owner, u.id) = (x as u16, y as u16, owner as u8, id);
+                (u.type_id, u.home) = (5, 0xff);
+                u
+            };
+            let living = rows(f[4]);
+            w.units = living
+                .iter()
+                .enumerate()
+                .map(|(i, v)| stand(v[0], v[1], v[2], 100 + i as u32))
+                .collect();
+            // The engine calls a civ alive that has a unit; this one stands off the map.
+            w.units.push(stand(900, 900, i32::from(owner), 99));
+            // Killed on every tile, and none of the handler's business.
+            w.units.extend(
+                (0..4)
+                    .flat_map(|y| (0..8).map(move |x| (x, y)))
+                    .map(|(x, y)| {
+                        let enemy = i32::from(owner) % 7 + 1;
+                        stand(x, y, enemy, 0)
+                    }),
+            );
+            let v: Vec<i64> = f[6].split(',').map(|n| n.parse().unwrap()).collect();
+            w.combat_rng = crate::combat::CrtRand::new(v[4] as u32);
+            let places = rows(f[5]);
+            let applied = w.apply_effect(
+                &rules,
+                &Effect::CreateUnit {
+                    unit_name: "Raider".into(),
+                    owner: "Raiders".into(),
+                    veteran: false,
+                    count: v[0] as u32,
+                    locations: places.iter().map(|p| (p[0], p[1])).collect(),
+                    randomize: v[1] != 0,
+                    in_capital: v[2] != 0,
+                    home: (v[3] >= 0)
+                        .then(|| ["Alpha", "Beta", "Gamma", "Delta"][v[3] as usize].into()),
+                },
+            );
+            let mut made: Vec<_> = w
+                .units
+                .iter()
+                .filter(|u| u.id >= 100 + living.len() as u32)
+                .collect();
+            made.sort_by_key(|u| u.id);
+            let ours: Vec<Vec<i32>> = made
+                .iter()
+                .map(|u| vec![i32::from(u.x), i32::from(u.y)])
+                .collect();
+            cases += 1;
+            // The original's InCapital needs no valid location; the engine's still does.
+            if v[2] != 0 && ours != rows(f[8]) {
+                assert!(ours.len() < rows(f[8]).len(), "{line}");
+                capital_only += 1;
+                continue;
+            }
+            assert_eq!(ours, rows(f[8]), "{line}\n{applied:?}");
+            let homes: Vec<i32> = made.iter().map(|u| i32::from(u.home)).collect();
+            assert_eq!(homes, numbers(f[9]), "{line}");
+            assert!(made.iter().all(|u| u.owner == owner), "{line}");
+            assert_eq!(w.combat_rng.state().to_string(), f[10], "{line}");
+            nowhere += usize::from(ours.is_empty());
+            let first = &places[0];
+            let at = w.map.terrain_at(first[0] as u16, first[1] as u16);
+            let shut = flags & 0x10 == 0 && at.is_some_and(|t| closed >> t & 1 == 1);
+            closed_first += usize::from(shut && !ours.is_empty());
+        }
+        assert_eq!(cases, 3010);
+        assert!(
+            closed_first > 50 && nowhere > 500,
+            "{closed_first} {nowhere}"
+        );
+        assert_eq!(capital_only, 56);
     }
 }

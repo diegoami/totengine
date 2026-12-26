@@ -1,0 +1,22 @@
+[
+ [
+  "list-not-asked",
+  "contact.peace_talks_available &= !self.talks_forbidden(contact.civilization);",
+  "let _ = contact;"
+ ],
+ [
+  "talks-not-asked",
+  "if !self.replaying && self.talks_forbidden(other)",
+  "if false"
+ ],
+ [
+  "old-talks-refused",
+  "if !self.replaying && self.talks_forbidden(other)",
+  "if self.talks_forbidden(other)"
+ ],
+ [
+  "asked-the-other-way",
+  "world.talk_forbidden(&events.file, self.human, other)",
+  "world.talk_forbidden(&events.file, other, self.human)"
+ ]
+]

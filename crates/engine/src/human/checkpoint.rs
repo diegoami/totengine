@@ -241,7 +241,10 @@ impl HumanSession {
                     command: Command::decode(fields.next().ok_or("missing command")?)
                         .ok_or("invalid command")?,
                 };
-                session.submit(request)?;
+                session.replaying = true;
+                let replayed = session.submit(request);
+                session.replaying = false;
+                replayed?;
             } else {
                 return Err("invalid human checkpoint operation".into());
             }

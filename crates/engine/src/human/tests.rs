@@ -60,6 +60,92 @@ fn human_view_discloses_only_outgoing_known_contacts() {
     assert_eq!(session.checkpoint("assets"), checkpoint);
 }
 
+/// NEGOTIATION (#870): a clause for the person and the contact, in this direction, takes the talks
+/// away; any other leaves them. A checkpoint with talks from before that rule replays.
+#[test]
+fn a_scenario_may_forbid_peace_talks() {
+    let bytes = crate::tests_support::synthetic_peace_save(50);
+    let names = {
+        let world = crate::boot(&tot_kit::parse_sav(&bytes).unwrap(), 0);
+        [world.civ_name(1), world.civ_name(2)]
+    };
+    assert!(names.iter().all(|n| !n.is_empty()));
+    let events = |talker: &str, listener: &str| {
+        let text = format!(
+            "@IF\nNEGOTIATION\ntalker={talker}\ntalkertype=HumanOrComputer\n\
+             listener={listener}\nlistenertype=HumanOrComputer\n@THEN\n@ENDIF\n"
+        );
+        crate::events::EventEngine::new(tot_kit::parse_events(&text).unwrap())
+    };
+    let start = |events| {
+        let policy = crate::campaign::AiPolicy::BuiltIn1;
+        HumanSession::scenario("peace.sav", &bytes, rules(), events, 1, policy, 7).unwrap()
+    };
+    let send = |session: &mut HumanSession, command| {
+        session.submit(Request {
+            civ: 1,
+            id: session.next_request_id().unwrap(),
+            revision: session.view().revision,
+            command,
+        })
+    };
+    let research = |session: &mut HumanSession| {
+        if let Some(Decision::Research { id, available, .. }) = session.view().decision {
+            let advance = available[0];
+            let decision = id;
+            send(session, Command::Research { decision, advance }).unwrap();
+        }
+    };
+    let [ours, theirs] = &names;
+    for (clause, open) in [
+        (None, true),
+        (Some(events(ours, theirs)), false),
+        (Some(events("ANYBODY", "anybody")), false),
+        (Some(events(theirs, ours)), true),
+        (Some(events(ours, "Nobody Here")), true),
+    ] {
+        let mut session = start(clause);
+        research(&mut session);
+        let contact = session.view().contacts[0].clone();
+        assert_eq!(
+            (contact.civilization, contact.peace_talks_available),
+            (2, open)
+        );
+        assert_eq!(contact.relationship, ContactRelationship::War);
+        let before = session.checkpoint("assets");
+        let answer = send(&mut session, Command::BeginTalks { other: 2 });
+        assert_eq!(answer.is_ok(), open, "{answer:?}");
+        assert_eq!(session.checkpoint("assets") != before, open);
+    }
+    // As an older build let it happen.
+    let mut session = start(Some(events(ours, theirs)));
+    research(&mut session);
+    session.replaying = true;
+    send(&mut session, Command::BeginTalks { other: 2 }).unwrap();
+    session.replaying = false;
+    let old = session.checkpoint("assets");
+    let mut back = HumanSession::restore_with(
+        rules(),
+        "assets",
+        &old,
+        Some((&bytes, Some(events(ours, theirs)))),
+    )
+    .unwrap();
+    assert_eq!(back.checkpoint("assets"), old);
+    // The talks go on to their end; new ones are refused.
+    for reply in [
+        TalksReply::PreviewPeace,
+        TalksReply::Back,
+        TalksReply::Leave,
+    ] {
+        let Some(Decision::Talks { id: decision, .. }) = back.view().decision else {
+            panic!("talks are open");
+        };
+        send(&mut back, Command::ReplyToTalks { decision, reply }).unwrap();
+    }
+    assert!(send(&mut back, Command::BeginTalks { other: 2 }).is_err());
+}
+
 #[test]
 fn peace_talks_replay_pending_and_resolved_stages() {
     let send = |session: &mut HumanSession, command| {

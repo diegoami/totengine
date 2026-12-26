@@ -1,0 +1,74 @@
+{
+ "probe": "tools/create_unit_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "declaration": "Where the event action CREATEUNIT puts its units (#873): the original's whole handler 0x4d2102(action), executed from the unpatched civ2.bak under Unicorn. Every callee runs unchanged but one: the bounds test 0x4030f0, the terrain test 0x57073a (the per-map table 0x66f8c6 holds -2 where the rules close a terrain; the type's ToT flag 0x10 opens it), the ocean test 0x57012c, the city searches 0x42fe9b and 0x57042e, the owner of the units on a tile 0x57054f, the building test 0x43002e, the CRT generator 0x5b11d0 and the name comparison 0x5b53c0. Replaced: the unit's creation 0x56a1c0, whose arguments are the answer; it also puts the unit on its tile, as the original does. One map of 8 by 4 tiles, the smallest the engine's fixture has. The vectors hold synthetic numbers only.",
+ "contexts": 3010,
+ "seed": 873,
+ "named_cases": {
+  "first closed, second open": [
+   [
+    2,
+    0
+   ]
+  ],
+  "the same, terrain open by the rules": [
+   [
+    0,
+    0
+   ]
+  ],
+  "all closed": "no unit",
+  "all invalid: closed, ocean, off the map": "no unit",
+  "closed, but the type may go anywhere": [
+   [
+    0,
+    0
+   ]
+  ],
+  "an aircraft on closed ground": [
+   [
+    2,
+    0
+   ]
+  ],
+  "a ship on closed ocean": "no unit",
+  "own city on closed ground": [
+   [
+    2,
+    0
+   ]
+  ],
+  "a ship on ocean with foreign units": [
+   [
+    4,
+    0
+   ]
+  ],
+  "all closed, in the capital": [
+   [
+    2,
+    1
+   ]
+  ]
+ },
+ "tally": {
+  "made nothing": 1308,
+  "fewer units than asked": 28,
+  "first location closed": 798,
+  "first location closed, unit elsewhere": 98,
+  "ships": 969,
+  "aircraft": 495,
+  "no location, but in the capital": 56
+ },
+ "static": [
+  "0x4d3c85 calls the handler from the action dispatcher"
+ ],
+ "not_tested": [
+  "locations on other maps",
+  "a full unit table (the creation is replaced)",
+  "a running game"
+ ],
+ "vectors_sha256": "a8b7894c5fd97ee1726ef2836299c28239d7c5326a72fb4eb8b217e22196a791"
+}

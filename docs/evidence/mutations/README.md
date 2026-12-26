@@ -227,6 +227,9 @@ when a later fix added breakages.
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
 | `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 15 of 16; "the start is no tile of the walk" survives, before and after row 14 |
+| `create-unit.json` | `crates/engine/src/effects.rs` | `native_create_unit` | 17 |
+| `negotiation.json` | `crates/engine/src/negotiation.rs` | `native_negotiation` | 15 |
+| `negotiation-talks.json` | `crates/engine/src/human/diplomacy.rs` | `a_scenario_may_forbid_peace_talks` | 4 |
 | `scenario-objectives.json` | `crates/tot-kit/src/sav.rs` | `native_scenario_objectives` | 14 |
 | `barbarian-unit.json` | `crates/engine/src/barbarian_unit.rs` | `native_barbarian_unit` | 45 |
 | `barbarian-turn.json` | `crates/engine/src/barbarian_turn.rs` | `barbarians` | 8 |

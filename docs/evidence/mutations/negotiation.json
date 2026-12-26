@@ -1,0 +1,77 @@
+[
+ [
+  "listener-ignored",
+  "\n                    && self.side(t, \"listener\", listener)",
+  ""
+ ],
+ [
+  "talker-ignored",
+  "\n                    && self.side(t, \"talker\", talker)",
+  ""
+ ],
+ [
+  "direction-ignored",
+  "self.side(t, \"talker\", talker)\n                    && self.side(t, \"listener\", listener)",
+  "(self.side(t, \"talker\", talker)\n                    && self.side(t, \"listener\", listener)\n                    || self.side(t, \"talker\", listener) && self.side(t, \"listener\", talker))"
+ ],
+ [
+  "last-match",
+  "file.events.iter().position(",
+  "file.events.iter().rposition("
+ ],
+ [
+  "first-half-only",
+  "std::iter::once(&e.trigger).chain(&e.and).any",
+  "std::iter::once(&e.trigger).any"
+ ],
+ [
+  "only-with-actions",
+  "file.events.iter().position(|e| {",
+  "file.events.iter().position(|e| {\n            !e.actions.is_empty() &&"
+ ],
+ [
+  "masks-unread",
+  "if let Some(mask) = word(format!(\"{side}mask\"))",
+  "if let Some(mask) = word(format!(\"{side}mask\")).filter(|_| false)"
+ ],
+ [
+  "masks-by-civ",
+  "let leader = self.leaders[usize::from(civ)] as u32 & 31;",
+  "let leader = u32::from(civ);"
+ ],
+ [
+  "masks-from-one",
+  "mask >> leader & 1 != 0",
+  "mask >> (leader + 1) & 1 != 0"
+ ],
+ [
+  "no-wildcard",
+  "name.eq_ignore_ascii_case(\"ANYBODY\")",
+  "name.eq_ignore_ascii_case(\"EVERYBODY\")"
+ ],
+ [
+  "anyone-is-anybody",
+  "name.eq_ignore_ascii_case(\"ANYBODY\")",
+  "name.to_ascii_uppercase().starts_with(\"ANY\")"
+ ],
+ [
+  "anybody-may-be-a-person",
+  "let human = !anybody && self",
+  "let human = self"
+ ],
+ [
+  "types-ignored",
+  "kind.eq_ignore_ascii_case(\"HumanOrComputer\")",
+  "!kind.is_empty()"
+ ],
+ [
+  "types-swapped",
+  "if human { \"Human\" } else { \"Computer\" }",
+  "if human { \"Computer\" } else { \"Human\" }"
+ ],
+ [
+  "names-ignored",
+  "if !anybody && (own.is_empty() || !own.eq_ignore_ascii_case(name))",
+  "if !anybody && own.is_empty()"
+ ]
+]

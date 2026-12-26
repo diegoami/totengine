@@ -144,6 +144,8 @@ an agent of the lab stream (experiments, walkthroughs, #855, #856, #857, #859, #
 **Barbarians** (#876): `barbarian_unit.rs` is the unit AI `0x509a51` (`tools/barbarian_unit_check.py`), `barbarian_turn.rs` its loop at the head of the round. A session asks for it with `Command::WakeBarbarians`, as both clients do; journals without that word replay without barbarian turns.
 A person answers `Decision::Ransom` with `Command::AnswerRansom`.
 
+**NEGOTIATION** (#870): `negotiation.rs` is the evaluator `0x4d3450` (`tools/negotiation_check.py`). A matching clause forbids the talk, with or without actions; the person's peace talks ask it, a replay of older talks does not.
+
 **Population loss after city defense** (#824) follows the native battle rule
 in `WorldState::attack`. A city can lose one citizen after a defender falls
 to an attack launched from land. The [battle population probe](docs/tracks/fragments/824.md)

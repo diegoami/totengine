@@ -414,7 +414,7 @@ fn the_loop_visits_units_as_the_original_does() {
         let native = calls.iter().filter(|c| c.starts_with("dispatch")).count();
         let (mut counted, mut runs) = (0, 0);
         while counted <= RUN_LIMIT {
-            counted += run_weight(orders);
+            counted += run_weight(orders, false);
             runs += 1;
         }
         assert_eq!(runs, native, "orders {orders:x}");
@@ -647,9 +647,10 @@ fn the_order_pass_skips_the_units_the_dispatcher_runs() {
         (GUARD, civ, 20, 10),
         (SETTLER, civ, 22, 10),
         (MISSILE, civ, 24, 10),
+        (FALLBACK, civ, 26, 10),
     ]);
     w.begin_native_units(&rules, civ);
-    let slots = [0, 1, 2];
+    let slots = [0, 1, 2, 3];
     for i in slots {
         w.units[i].orders = FORTIFYING;
     }
@@ -659,8 +660,8 @@ fn the_order_pass_skips_the_units_the_dispatcher_runs() {
         w.turn_begun = 0;
         w.begin_civ_turn(&rules, civ);
     }
-    assert_eq!(slots.map(|i| w.units[i].orders), [1, 1, 2]);
-    assert_eq!(slots.map(|i| old.units[i].orders), [2, 2, 2]);
+    assert_eq!(slots.map(|i| w.units[i].orders), [1, 1, 1, 2]);
+    assert_eq!(slots.map(|i| old.units[i].orders), [2, 2, 2, 2]);
 }
 
 /// Nothing the policy's unit AI sees or keeps reaches another civ's view, a person's session or the
@@ -967,6 +968,99 @@ pub(super) fn city_at(w: &mut WorldState, (x, y): (u16, u16), owner: u8) {
 const EAST: u8 = 1;
 
 #[test]
+fn native_flight_returns_a_fighter_to_its_city() {
+    let (mut w, rules) = field_for(&[], "1,6,1,0,2,3");
+    city_at(&mut w, (14, 10), 2);
+    w.units[0].work = 1;
+
+    assert!(matches!(
+        w.apply_order(&rules, None, 2, Order::UnitAi),
+        OrderResult::UnitAi { unit: 0, .. }
+    ));
+    let tally = w.native_ai.as_ref().unwrap().tally;
+    assert!(tally.aircraft_decisions > 0, "{tally:?}");
+    assert_eq!(tally.missing, 0, "{tally:?}");
+    assert_eq!((w.units[0].x, w.units[0].y), (14, 10));
+    assert_eq!(w.units[0].work, 0, "arrival refuels the fighter");
+}
+
+#[test]
+fn native_flight_cruise_missile_attacks_a_defended_city() {
+    let (mut w, mut rules) = field_for(&[(14, 10, 3)], "1,8,1,4096,1,0");
+    rules.sections.get_mut("UNITS").unwrap().rows[20][5] = "18a".into();
+    rules.sections.get_mut("UNITS").unwrap().rows[21][9] = "20".into();
+    city_at(&mut w, (6, 10), 2);
+    city_at(&mut w, (14, 10), 3);
+    w.units[0].work = 0;
+    w.diplomacy[2][3] = 0x2000;
+    assert!(matches!(
+        w.apply_order(&rules, None, 2, Order::UnitAi),
+        OrderResult::UnitAi { unit: 0, .. }
+    ));
+    let tally = w.native_ai.as_ref().unwrap().tally;
+    assert!(
+        tally.aircraft_decisions > 0 && tally.attacks == 1,
+        "{tally:?}"
+    );
+    assert_eq!(
+        (tally.missing, tally.missile_decisions),
+        (0, 0),
+        "{tally:?}"
+    );
+    assert_eq!(w.units[0].id, 0, "the missile was spent in combat");
+}
+
+fn nuclear_flight(defended: bool) {
+    let (mut w, mut rules) = field_for(&[(14, 10, 3), (10, 10, 2)], "1,8,1,4096,1,0");
+    rules.sections.get_mut("UNITS").unwrap().rows[20][5] = "99a".into();
+    city_at(&mut w, (10, 10), 2);
+    city_at(&mut w, (14, 10), 3);
+    w.cities[1].size = 16;
+    if !defended {
+        w.units[1].id = 0;
+    }
+    w.diplomacy[2][3] = 0x2100;
+    let missile = 2;
+    (w.units[0].type_id, w.units[0].moves_left) = (20, 0);
+    (w.units[missile].type_id, w.units[missile].moves_left) = (20, 24);
+    w.begin_native_units(&rules, 2);
+    let ai = w.native_ai.as_mut().unwrap();
+    ai.tables[2].types[20] = 2;
+    ai.tables[2].attack_defence = 4;
+    ai.tables[3].attack_defence = 32;
+
+    assert!(matches!(
+        w.apply_order(&rules, None, 2, Order::UnitAi),
+        OrderResult::UnitAi { unit: 2, .. }
+    ));
+    let tally = w.native_ai.as_ref().unwrap().tally;
+    assert_eq!(
+        (
+            tally.aircraft_decisions,
+            tally.missile_decisions,
+            tally.missile_launches
+        ),
+        (1, 1, 1),
+        "{tally:?}"
+    );
+    assert_eq!(tally.missing, 0, "{tally:?}");
+    assert_eq!(
+        w.units[missile].id, 0,
+        "the missile was spent in the strike"
+    );
+    assert!(
+        w.cities[1].size < 16,
+        "the ordinary strike reached the city"
+    );
+}
+
+#[test]
+fn native_flight_launches_a_nuclear_missile() {
+    nuclear_flight(true);
+    nuclear_flight(false);
+}
+
+#[test]
 fn native_ship_crosses_with_passengers() {
     let (mut w, rules) = field_for(&[(10, 10, 2), (10, 10, 2)], "0,3,1,0,0,5");
     for (tile, terrain) in w.map.terrain.iter_mut().enumerate() {
@@ -1259,6 +1353,8 @@ const FOOT: u8 = 15;
 /// Defence 9, role 1.
 pub(super) const WALL: u8 = 16;
 pub(super) const MISSILE: u8 = 17;
+/// A custom land-domain type with an air role.
+const FALLBACK: u8 = 18;
 
 pub(super) fn stage_rules() -> Rules {
     let mut rules = rules();
@@ -1273,6 +1369,7 @@ pub(super) fn stage_rules() -> Rules {
         (FOOT, "nil", 0, 1, "4a", "1d", 0, none),
         (WALL, "nil", 0, 1, "1a", "9d", 1, none),
         (MISSILE, "nil", 0, 1, "99a", "1d", 0, none),
+        (FALLBACK, "nil", 0, 1, "2a", "1d", 3, none),
     ];
     let units = rules.sections.get_mut("UNITS").unwrap();
     for (id, until, domain, moves, attack, defense, role, flags) in rows {
@@ -1894,7 +1991,8 @@ fn native_land_units_run_and_their_refusals_last_a_turn() {
     let rules = stage_rules();
     let kinds = [PARTISANS, RIDER, GUARD, DROPPER, FOOT, WALL, SETTLER];
     assert!(kinds.iter().all(|&t| WorldState::native_kind(&rules, t)));
-    assert!(!WorldState::native_kind(&rules, MISSILE));
+    assert!(WorldState::native_kind(&rules, MISSILE));
+    assert!(!WorldState::native_kind(&rules, FALLBACK));
     let (mut w, rules) = stage(&[(RIDER, 2, 20, 10)]);
     w.memory_mut(0).wait = 9;
     w.begin_native_units(&rules, 2);
@@ -1938,6 +2036,7 @@ fn builtin_1_cannot_order_the_native_units() {
         (SETTLER, 2, 24, 10),
         (RIDER, 3, 21, 11),
         (MISSILE, 2, 18, 10),
+        (FALLBACK, 2, 16, 10),
     ]);
     let mut player = OriginalUnits::new(&rules, 1, 2).unwrap();
     // The loop is asked on while it visits units, and never after its end.
@@ -1955,8 +2054,8 @@ fn builtin_1_cannot_order_the_native_units() {
         assert_eq!(view.last_result, None);
         view.units.iter().map(|u| (u.index, u.moves_left)).collect()
     };
-    assert_eq!(moves(false), [(0, 0), (1, 0), (2, 0), (3, 3)]);
-    assert_eq!(moves(true), [(0, 0), (1, 0), (2, 0), (3, 0)]);
+    assert_eq!(moves(false), [(0, 0), (1, 0), (2, 0), (3, 0), (4, 3)]);
+    assert_eq!(moves(true), [(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)]);
 }
 
 /// What the frame module hands to the kernels, against the world it comes from.

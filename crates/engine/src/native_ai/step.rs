@@ -111,7 +111,13 @@ impl WorldState {
             .city_at(to.0, to.1)
             .filter(|&c| (self.cities[c].owner & 0x0f) as u8 != civ);
         let order = match rival_city {
-            Some(city) if rival.is_none() && !envoy_arrival => Order::OccupyCity { unit, city },
+            Some(city)
+                if rival.is_none()
+                    && !envoy_arrival
+                    && !self.missile_strike_applies(rules, unit, to.0, to.1) =>
+            {
+                Order::OccupyCity { unit, city }
+            }
             _ => Order::Move { unit, to },
         };
         if !envoy_arrival && rival.is_some() && self.units[unit].moves_left < ATTACK_MOVE {

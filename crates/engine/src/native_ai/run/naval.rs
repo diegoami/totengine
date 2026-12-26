@@ -296,7 +296,7 @@ impl Thought<'_> {
         self.ask.rand(lo, hi)
     }
 
-    fn civ_tables(&self) -> [&CivTables; 8] {
+    pub(super) fn civ_tables(&self) -> [&CivTables; 8] {
         std::array::from_fn(|civ| {
             if civ == self.me {
                 &self.tables

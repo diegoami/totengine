@@ -11337,6 +11337,8 @@ Track E4 admits generated land Settlers to the native unit loop. The [dispatcher
 
 Track E9 connects naval decisions to the generated campaign. The [ship support probe](ai-ship-support.json) executes the rival-site test and coastal lookup in 2,000 contexts. The [ship prelude probe](ai-ship-prelude.json) runs the stack pass through the transport prelude in 2,000 contexts. The [computer cargo probe](ai-ship-cargo.json) executes 2,400 original computer movements across departures, water-to-water steps and arrivals. The replays and generated comparisons are in the [E9 fragment](../tracks/fragments/E9.md).
 
+Track E10 uses the original's [aircraft](ai-air.json) and [missile](ai-missile.json) routines during an experimental computer turn. The [dispatch probe](ai-flight-dispatch.json) records the original's calls, writes and five exits over 2,000 contexts. The [E10 fragment](../tracks/fragments/E10.md) describes the live path and research limits of the generated games.
+
 Track E8 composes the land caravan role-7 decision inside the original unit AI from `0x50ee31` through its return. [`ai-caravan-whole.json`](ai-caravan-whole.json) records seven directed surface inputs that reach all five land exits. The Rust replay compares the role boundary. The original Go To mission and later generic-tail effects are native observations.
 
 Track E8 composes the land diplomat role-6 decision inside the original unit AI. [The probe report](ai-diplomat-whole.json) records 12 directed surface inputs, live advisor results and five land exits. The Rust kernel replays the role boundary. The mission byte and full-function return are native observations.

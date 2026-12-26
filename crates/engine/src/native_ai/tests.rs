@@ -901,12 +901,12 @@ fn unsupported_games_are_refused_with_a_reason() {
     // No round played: every policy's game starts the same, so this one is what it says.
     assert_eq!(Campaign::restore(rules(), &named).unwrap().policy(), policy);
 
-    // Only a scenario's own file begins with this policy (`scenarios` has the rest). A saved game does not, with
+    // Only a scenario begins with this policy (`scenarios` has the rest). A saved game of none does not, with
     // or without a recorded recipe, nor does the staged code, which is reached through saved games only.
     let bytes = crate::tests_support::synthetic_peace_save(50);
     let start = |policy| HumanSession::scenario("peace.sav", &bytes, rules(), None, 1, policy, 7);
-    let refused = "original-units-1 cannot play this scenario: it is a saved game, and the original's AI begins \
-                   with a scenario's own file here";
+    let refused = "original-units-1 cannot play this scenario: it is a saved game without a scenario, which nobody \
+                   has checked";
     assert_eq!(start(policy).err().unwrap(), refused);
     let text = start(AiPolicy::BuiltIn1).unwrap().checkpoint("");
     let given = Some((bytes.as_slice(), None));

@@ -24,7 +24,7 @@ Version 1.1 reads the column of the first eleven terrains only. The engine goes 
 
 ## Evidence
 
-`closed-terrain.json`, `closed-terrain-vectors.txt`; replay `native_closed_terrain_vectors`: all 1,700 agree, through each order and through the step. The same contexts in a game that has not asked change nothing. Mutations: MUT.
+`closed-terrain.json`, `closed-terrain-vectors.txt`; replay `native_closed_terrain_vectors`: all 1,700 agree, through each order and through the step. The same contexts in a game that has not asked change nothing. Mutations: 12 of 12 killed.
 
 ## To try by hand
 
@@ -39,7 +39,7 @@ Version 1.1 reads the column of the first eleven terrains only. The engine goes 
 
 ### `docs/evidence/mutations/README.md`
 
-| `closed-terrain.json` | `crates/engine/src/movement.rs` | `closed_terrain_vectors` | MUT |
+| `closed-terrain.json` | `crates/engine/src/movement.rs` | `closed_terrain_vectors` | 12/12 |
 
 ### `Makefile`
 

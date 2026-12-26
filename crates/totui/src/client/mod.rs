@@ -2317,7 +2317,9 @@ impl Client {
             Action::Opponents => {
                 // In a scenario's preflight the choice is that scenario's.
                 let policy = match &mut self.modal {
-                    Some(Modal::ScenarioStart(choice)) if choice.original => &mut choice.policy,
+                    Some(Modal::ScenarioStart(choice)) if choice.offers_original() => {
+                        &mut choice.policy
+                    }
                     _ => &mut self.opponents,
                 };
                 *policy = setup::other_opponents(*policy);
@@ -2398,6 +2400,9 @@ impl Client {
                 if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                     if i < choice.preflight.civs.len() {
                         choice.civ = i;
+                        if choice.policy == AiPolicy::OriginalUnits1 && !choice.offers_original() {
+                            choice.policy = AiPolicy::BuiltIn1;
+                        }
                     }
                 }
             }

@@ -2117,9 +2117,14 @@ impl Game {
 
     /// Begin `original-units-1` with what the scenario's save holds of the civs' plans
     /// ([`crate::native_ai::scenario_blocker`] names the scenarios it cannot play).
-    pub(crate) fn take_over_plans(&mut self, save: &[u8]) -> Result<(), String> {
+    /// A save of a scenario goes on in the middle of its round (`resumed`), or not at all: with a fresh turn the
+    /// civs before the person would play theirs twice.
+    pub(crate) fn take_over_plans(&mut self, save: &[u8], resumed: bool) -> Result<(), String> {
         let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
-        if let Some(why) = crate::native_ai::scenario_blocker(&sav, &self.rules) {
+        let why = crate::native_ai::scenario_blocker(&sav, &self.rules);
+        let restarts = !resumed && crate::scenario::is_scenario_save(&sav);
+        let why = why.or(restarts.then(|| crate::native_ai::RESTARTS.into()));
+        if let Some(why) = why {
             return Err(format!("original-units-1 cannot play this scenario: {why}"));
         }
         self.world.take_over_plans(save, &sav);

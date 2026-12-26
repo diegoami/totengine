@@ -28,10 +28,18 @@ pub(super) struct ScenarioChoice {
     /// Index into `preflight.civs`.
     pub civ: usize,
     pub policy: AiPolicy,
-    /// The original's AI (experimental) can play this scenario; a click chooses it.
-    pub original: bool,
+    /// The seats of `preflight.civs` against which the original's AI (experimental) can play this file; a click
+    /// chooses it.
+    pub original: Vec<bool>,
     /// The starting date in the scenario's own labels (#330).
     pub date: Option<String>,
+}
+
+impl ScenarioChoice {
+    /// Whether the original's AI can play against the seat chosen now.
+    pub(super) fn offers_original(&self) -> bool {
+        self.original.get(self.civ) == Some(&true)
+    }
 }
 
 fn restore_loaded(
@@ -185,24 +193,33 @@ impl Client {
                 AiPolicy::AiV1
             }
         };
-        // The original's AI begins with a scenario's own file, where it can play it at all.
+        let civ = preflight
+            .civs
+            .iter()
+            .position(|c| c.human_in_file)
+            .unwrap_or(0);
+        // The original's AI, where it can play the file: a scenario's own, or a save whose round goes on.
         let sav = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
-        let blocker = engine::native_ai::scenario_blocker(&sav, &resources.rules);
-        if let Some(why) = blocker
-            .as_ref()
-            .filter(|_| engine::scenario::is_scenario_file(&sav))
+        let blocker = |human| {
+            let events = files.events.as_ref();
+            engine::native_ai::seat_blocker(&sav, &resources.rules, events, human)
+        };
+        let seats: Vec<u8> = preflight.civs.iter().map(|c| c.civ).collect();
+        let built_in = policy == AiPolicy::BuiltIn1;
+        let original = seats.iter().map(|&c| built_in && blocker(c).is_none());
+        let original: Vec<bool> = original.collect();
+        let scenario =
+            engine::scenario::is_scenario_file(&sav) || engine::scenario::is_scenario_save(&sav);
+        if let Some(why) = seats
+            .get(civ)
+            .and_then(|&c| blocker(c))
+            .filter(|_| scenario)
         {
             preflight.gaps.insert(
                 1.min(preflight.gaps.len()),
                 format!("The original's AI (experimental) is not offered here: {why}"),
             );
         }
-        let original = blocker.is_none() && policy == AiPolicy::BuiltIn1;
-        let civ = preflight
-            .civs
-            .iter()
-            .position(|c| c.human_in_file)
-            .unwrap_or(0);
         let text = |(n, style)| engine::calendar::date_text(n, style, resources.labels.as_ref());
         let date = preflight.date.map(|start| match preflight.ends {
             Some(end) => format!("{} to {}", text(start), text(end)),
@@ -560,7 +577,7 @@ impl Client {
                 }
             }
             Modal::ScenarioStart(choice) => {
-                if choice.original {
+                if choice.offers_original() {
                     let label = opponents_label(choice.policy);
                     add(440., 200., 366., 30., label, Action::Opponents);
                 }

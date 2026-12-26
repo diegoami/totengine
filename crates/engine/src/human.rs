@@ -761,7 +761,7 @@ impl HumanSession {
             mode,
         )?;
         if policy == crate::campaign::AiPolicy::OriginalUnits1 {
-            game.take_over_plans(save)?;
+            game.take_over_plans(save, resumed)?;
         }
         if projection.is_some() && !resumed {
             return Err("saved initial view requires the saved-round context".into());

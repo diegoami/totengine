@@ -616,7 +616,7 @@ click, for scenarios it can play: of the installed ones the Fall of Rome, Hannib
 Constantine. The computer civilizations then begin with the plans that are stored in the
 scenario's file. They keep off terrain its rules close to units, and do not speak to those its events forbid them to.
 Other scenarios say among the gaps why it is not offered: several maps, or a different number of road
-steps to a move. Saved games (`.sav`) go on with the built-in opponents.
+steps to a move. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
 
 ![ToTEngine today — the experimental scenario listing over setup: the installation's .scn and .sav files, paged, with the gaps-disclosed-before-starting note](manual/screenshots/scenario-preflight.png)
 

@@ -104,6 +104,26 @@ const PLAYED: [(&str, u8); 4] = [
     ("Scenario/ToT_Constantine/Const.scn", 1),
 ];
 
+/// Saves of two of them, made in the player's turn.
+const SAVED: [(&str, u8); 2] = [
+    ("Scenario/FallRome/429dec.sav", 1),
+    ("Scenario/Hannibal/Hannibal1.sav", 6),
+];
+
+const DEPENDENCIES: &str = "totengine-scenario-dependencies 1\ntest\n";
+
+/// A save as the clients open it: its round goes on.
+fn go_on(s: &Installed, human: u8) -> Result<HumanSession, String> {
+    let input = crate::human::ScenarioInput {
+        path: &s.path,
+        snapshot: &s.bytes,
+        rules: s.rules.clone(),
+        events: s.events.clone(),
+    };
+    let policy = AiPolicy::OriginalUnits1;
+    HumanSession::scenario_initialized_current(input, human, policy, 5, DEPENDENCIES)
+}
+
 /// What the probes of the unit loop put into the original's memory for a world, by address.
 fn memory(w: &WorldState, rules: &Rules) -> BTreeMap<u32, u8> {
     let mut text = Vec::new();
@@ -239,8 +259,18 @@ fn a_scenario_begins_with_the_plans_in_its_file_or_says_why_not() {
         "{why}"
     );
     bytes[660] &= !0x40;
+    // A save of a scenario, whose turn this fixture cannot go on with.
     let why = blocked(&bytes, rules());
-    assert!(why.contains("it is a saved game"), "{why}");
+    assert!(
+        why.ends_with("its saved turn cannot go on from this seat"),
+        "{why}"
+    );
+    bytes[660] &= !0x80;
+    let why = blocked(&bytes, rules());
+    assert!(
+        why.ends_with("it is a saved game without a scenario, which nobody has checked"),
+        "{why}"
+    );
 }
 
 /// The units' marks, missions, last steps and refusals come from the file as well.
@@ -311,10 +341,36 @@ fn a_scenario_nobody_plays_takes_over_every_civs_plans() {
     };
     let mut game = boot();
     game.world.human_mask = 0;
-    game.take_over_plans(&bytes).unwrap();
+    game.take_over_plans(&bytes, false).unwrap();
     assert_eq!(game.world.native_ai.as_ref().unwrap().civs, 0b110);
     holds_the_plans(&bytes, &game.world, &rules());
     assert!(HumanSession::begins_without_plans(boot()));
+}
+
+/// A save of a scenario goes on in its round with the plans it holds, saves and loads; from another seat, whose round
+/// it is not, it does not begin.
+#[test]
+fn installed_saves_of_scenarios_go_on_from_their_players_seat() {
+    for (path, human) in SAVED {
+        let Some(s) = installed(path) else { return };
+        let mut session = go_on(&s, human).unwrap();
+        session.edit_world_for_tests(|w, rules| {
+            assert!(holds_the_plans(&s.bytes, w, rules) > 500, "{path}");
+        });
+        let mut session = go_on(&s, human).unwrap();
+        rest(&mut session, human, 1);
+        let text = session.checkpoint(DEPENDENCIES);
+        let given = Some((s.bytes.as_slice(), s.events.clone()));
+        let again =
+            HumanSession::restore_with(s.rules.clone(), DEPENDENCIES, &text, given).unwrap();
+        assert_eq!(again.checkpoint(DEPENDENCIES), text, "{path}");
+        session.edit_world_for_tests(|w, _| {
+            let t = &w.native_ai.as_ref().unwrap().tally;
+            assert!(t.visits > 40 && t.missing == 0, "{path}: {t:?}");
+        });
+        let why = go_on(&s, 2).err().unwrap();
+        assert!(why.ends_with(crate::native_ai::RESTARTS), "{why}");
+    }
 }
 
 #[test]
@@ -443,11 +499,15 @@ fn export_visits_scenarios() {
     let path = std::env::var("TOTENGINE_VISIT_EXPORT").expect("path to the scratch overlay file");
     let turns = std::env::var("TOTENGINE_LIVE_ROUNDS").map_or(40, |r| r.parse().unwrap());
     std::thread::scope(|scope| {
-        for (game, &(file, human)) in (1..).zip(&PLAYED) {
+        for (game, &(file, human)) in (1..).zip(PLAYED.iter().chain(&SAVED)) {
             let path = &path;
             scope.spawn(move || {
                 let s = installed(file).expect("CIVTOT_HOME with the scenarios");
-                let mut session = start(&s, human, 5).unwrap();
+                let session = match file.ends_with(".sav") {
+                    true => go_on(&s, human),
+                    false => start(&s, human, 5),
+                };
+                let mut session = session.unwrap();
                 let kept =
                     visits_live::watched(&s.rules, game, 2, || rest(&mut session, human, turns));
                 visits_live::export_game(path, game, &s.rules, kept);
@@ -502,6 +562,62 @@ fn waits_in_the_scenarios() {
                 }
             });
             eprintln!("{line}");
+        }
+    }
+}
+
+#[test]
+#[ignore = "a look at every save of the installation"]
+fn survey_saves() {
+    let home = PathBuf::from(std::env::var_os("CIVTOT_HOME").unwrap());
+    let mut folders = vec![home.clone()];
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(folder).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                folders.push(path);
+                continue;
+            }
+            if !path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("sav"))
+            {
+                continue;
+            }
+            let name = path
+                .strip_prefix(&home)
+                .unwrap()
+                .to_string_lossy()
+                .into_owned();
+            let s = installed(&name).unwrap();
+            let Ok(sav) = tot_kit::parse_sav(&s.bytes) else {
+                continue;
+            };
+            if !crate::scenario::is_scenario_save(&sav) {
+                continue;
+            }
+            let start = go_on(&s, sav.player_civ);
+            let mut line = String::new();
+            let end = start.map(|mut session| {
+                let first = session.view().observation.turn;
+                rest(&mut session, sav.player_civ, 10);
+                let turn = session.view().observation.turn;
+                let text = session.checkpoint(DEPENDENCIES);
+                let given = Some((s.bytes.as_slice(), s.events.clone()));
+                let again = HumanSession::restore_with(s.rules.clone(), DEPENDENCIES, &text, given)
+                    .unwrap();
+                assert_eq!(again.checkpoint(DEPENDENCIES), text);
+                session.edit_world_for_tests(|w, _| {
+                    line = format!("{:?}", w.native_ai.as_ref().unwrap().tally)
+                });
+                (first, turn)
+            });
+            eprintln!(
+                "SAVE {name} seat {} turn {}: {end:?} {}",
+                sav.player_civ,
+                sav.turn,
+                &line[..line.len().min(420)]
+            );
         }
     }
 }

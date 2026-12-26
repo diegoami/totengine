@@ -772,7 +772,7 @@ mod tests {
     fn native_closed_terrain_vectors() {
         use crate::player::{Order, OrderResult};
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
-        let (mut refused, mut passed, mut spent_all) = (0, 0, 0);
+        let (mut refused, mut passed, mut spent_all, mut exempt) = (0, 0, 0, 0);
         for line in include_str!("../../../docs/evidence/closed-terrain-vectors.txt")
             .lines()
             .filter(|l| !l.starts_with('#'))
@@ -792,14 +792,19 @@ mod tests {
                 let types: String = (0..24)
                     .map(|i| format!("0,0,0,0,0,0,{}\n", if i == 20 { "00010000" } else { "0" }))
                     .collect();
-                let text = format!("{}\n@UNITS_ADVANCED\n{types}", tot_kit::emit_rules(&rules));
-                rules = tot_kit::parse_rules(&text);
+                let advanced = tot_kit::parse_rules(&format!("@UNITS_ADVANCED\n{types}"));
+                let types = advanced.section("UNITS_ADVANCED").unwrap().clone();
+                rules.sections.insert("UNITS_ADVANCED".into(), types);
             }
             w.units[0].automated = automated;
             let at = &records(f[7])[0];
             let (dx, dy) = NEIGHBOURS[at[2] as usize];
             let to = w.offset_tile(at[0] as u16, at[1] as u16, dx, dy).unwrap();
             let native = f[12] == "refused";
+            let ground = usize::from(w.map.terrain_at(to.0, to.1).unwrap());
+            let shut = crate::terrain_work::impassable(&rules, ground);
+            assert_eq!(shut, closed >> ground & 1 != 0, "{line}");
+            exempt += usize::from(shut && anywhere);
             assert_eq!(w.closed_to(&rules, 0, to), native, "{line}");
             let mut old = w.clone();
             assert!(!old.refuse_closed(&rules, 0, to), "not asked for: {line}");
@@ -822,6 +827,7 @@ mod tests {
                     native,
                     "{order:?} {line}"
                 );
+                assert!(!native || now.units[0].moved, "{order:?} {line}");
             }
             if !native {
                 passed += 1;
@@ -843,7 +849,7 @@ mod tests {
             spent_all += usize::from(all);
         }
         assert!(
-            refused > 700 && passed > 600 && spent_all > 100,
+            refused > 700 && passed > 600 && spent_all > 100 && exempt > 100,
             "{refused} {passed} {spent_all}"
         );
     }

@@ -3342,6 +3342,14 @@ installed files, by `installed_scenarios_end_where_the_original_ends_them`.
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/scenario_deadline_check.py --report docs/evidence/scenario-deadline.json --vectors docs/evidence/scenario-deadline-vectors.txt --files docs/evidence/scenario-deadline-files.txt
 ```
 
+### The deadline and the events of its turn (#890)
+
+[`scenario-deadline-order.json`](scenario-deadline-order.json) and [`scenario-deadline-order-vectors.txt`](scenario-deadline-order-vectors.txt) retain 1,004 rounds of the main loop from `0x4743b8`: counter, date test, score, then the events of the new turn. Replayed by `native_scenario_deadline_order_vectors`; through a session by `the_deadline_is_seen_before_the_events_of_its_turn`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/scenario_deadline_order_check.py --report docs/evidence/scenario-deadline-order.json --vectors docs/evidence/scenario-deadline-order-vectors.txt
+```
+
 ## A scenario's protagonist and objective thresholds (#888)
 
 [`scenario-objectives.json`](scenario-objectives.json), [`scenario-objectives-vectors.txt`](scenario-objectives-vectors.txt) and [`scenario-objectives-files.txt`](scenario-objectives-files.txt) retain 1,500 contexts and the 46 installed files, each through the loader's fragments and the whole score `0x486a80` for eight civs.
@@ -5708,6 +5716,14 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_options_check.py --report docs/e
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/scenario_opening_check.py --report docs/evidence/scenario-opening.json --vectors docs/evidence/scenario-opening-vectors.txt
 ```
 
+### Cities and reputation in events (row 23)
+
+[`event-cities.json`](event-cities.json) and [`event-cities-vectors.txt`](event-cities-vectors.txt) retain 1,800 event files read by the original's parser and asked by CITYPRODUCTION `0x5747e0` and CITYDESTROYED `0x5749f5`, or run by ModifyReputation `0x5755fc`; the report adds a FLAG that stands as a trigger and never runs. Replayed by `native_event_cities_vectors`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_cities_check.py --report docs/evidence/event-cities.json --vectors docs/evidence/event-cities-vectors.txt
+```
+
 ### The limits of a treasury at a turn start (#865)
 
 [`treasury-limit.json`](treasury-limit.json) and [`treasury-limit-vectors.txt`](treasury-limit-vectors.txt) retain 3,000 runs of `0x4725c8`: before the unit upkeep the civ's gold is cut to 30,000, a debt below -16,384 becomes 30,000, any
@@ -6818,6 +6834,11 @@ answers for every context are in the vectors.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/goto_loop_check.py --check
 ```
+
+## A person's Go To among units that moved (#803)
+
+[`goto-units.json`](goto-units.json), [`goto-units-vectors.txt`](goto-units-vectors.txt): 1,000 walks of the original's person's turn `0x47355b` among units of four civs that had made 9,131 ordinary steps (`0x54c69b`), by `tools/goto_units_check.py --check` (about 70 seconds on four cores), replayed by `goto::tests::native_go_to_sees_the_live_units`.
+After every step the unit bit and the owner of every tile are those of the live units, and the search goes by them whether or not the person has seen the tile. [Row 13 fragment](../tracks/fragments/row13.md).
 
 ## Sea transport (#563)
 

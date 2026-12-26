@@ -178,7 +178,7 @@ No world state, log line, checkpoint or format changes; a replay reaches the sam
 - **BRIBEUNIT** then runs for the type's number, `who` the briber and `whom` the old owner.
 - **A person's Spy**, in a game with persistent damage (game flag `0x10`), is first asked whether to bribe or to sabotage. Sabotage takes half of the hit points left and runs the Spy's escape `0x4a46c6(spy, 0, -1)`; the step ends.
 
-- **A computer civ also bribes from afar.** Its unit AI weighs the eight tiles beside a land unit; when an attack on a lone fortified unit is hopeless (`0x51a622`, one draw in four) or it leaves a lone fortified unit in peace (`0x51a00b`, one draw in eight, always when the nearest city is a person's), it asks for that unit by the same routine, whatever type it is itself. The walk then goes on over the changed tile.
+- **A computer civ also bribes from afar.** Its unit AI weighs the eight tiles beside a land unit; when an attack on a lone fortified unit is hopeless (`0x51a622`, one draw in four) or where its own rules pass a lone unit by (`0x51a00b`, conditions in `ai_ferry/seize.rs`; one draw in eight, always when the nearest city is a person's), it asks for that unit by the same routine, whatever type it is itself. The walk then goes on over the changed tile.
 
 *Static:* after a bribe the step goes on (`0x54d12f`), so the envoy stands on the tile it bought, or aboard the ship. If the unit stays foreign, the envoy loses its orders and nothing else (`0x54d5ed`).
 
@@ -187,6 +187,8 @@ No world state, log line, checkpoint or format changes; a replay reaches the sam
 - *A person* in both clients: the Spy's choice, the price with "Forget it." or "Pay", or the reason why not; `Command::BribeUnit`, journal word `bribe-unit`, `Order::BribeUnit`; the agent adapter has `bribe_unit`.
 - *`original-units-1`:* inside its step, and in the middle of the direction loop. **Held against the original's whole unit loop:** `tools/ai_visit_staged_check.py` runs the bribe natively now and stages 800 more visits, by envoys beside units and ships and by weak attackers beside a unit dug in. All agree run by run: place, movement, orders, both generators, and what is left elsewhere. The two visits row 7 left out are among them; in both the civ does not pay. 113 bribes in all. Two exact exceptions, both older policy: the engine shows a civ what the unit just bought has around it, the original not before it moves (33 visits, repeated without that unit's sight, which then agree whole), and a passenger's mark `0x1000` and old goal row are not kept (1 visit).
 - *`builtin-1`* does not bribe, as told by the orchestrator.
+
+**The long games** (`tools/ai_visit_live_check.py`, `ai-visit-live.json` made anew): with the bribe the eight games go another way from the first one on. 9,961 visits: 9,852 equal, 78 equal once the original is given the derived noticed byte, 31 ships that read stack garbage. No other cause. `ai-settler-live` was not made anew; its games are those before the bribe.
 
 **Policy:** where the original is silent (a stack, a type not for sale), the clients say why. A person's Go To stops before a foreign unit, as before; the bribe is the next step.
 

@@ -1,0 +1,97 @@
+[
+ [
+  "any-unit-is-anybody",
+  "const ANY_UNIT: &str = \"ANYUNIT\";",
+  "const ANY_UNIT: &str = \"ANYBODY\";"
+ ],
+ [
+  "any-city-is-anybody",
+  "const ANY_CITY: &str = \"ANYCITY\";",
+  "const ANY_CITY: &str = \"ANYBODY\";"
+ ],
+ [
+  "any-civ-is-anyone",
+  "const ANY_CIV: &str = \"ANYBODY\";",
+  "const ANY_CIV: &str = \"ANYONE\";"
+ ],
+ [
+  "one-wildcard-for-all",
+  "    p.eq_ignore_ascii_case(wildcard) ||",
+  "    [\"ANYBODY\", \"ANYUNIT\", \"ANYCITY\"].iter().any(|w| p.eq_ignore_ascii_case(w)) || p.eq_ignore_ascii_case(wildcard) ||"
+ ],
+ [
+  "anyone-too",
+  "    p.eq_ignore_ascii_case(wildcard) ||",
+  "    p.eq_ignore_ascii_case(\"ANYONE\") || p.eq_ignore_ascii_case(wildcard) ||"
+ ],
+ [
+  "case-of-the-wildcard",
+  "    p.eq_ignore_ascii_case(wildcard) ||",
+  "    p == wildcard ||"
+ ],
+ [
+  "case-of-a-name",
+  "actual.is_some_and(|a| p.eq_ignore_ascii_case(a.trim()))",
+  "actual.is_some_and(|a| p == a.trim())"
+ ],
+ [
+  "prefix-of-a-name",
+  "actual.is_some_and(|a| p.eq_ignore_ascii_case(a.trim()))",
+  "actual.is_some_and(|a| a.to_ascii_lowercase().starts_with(&p.to_ascii_lowercase()))"
+ ],
+ [
+  "unit-unread",
+  "matches(word_of(t.param(\"unit\")), ANY_UNIT, ctx.unit.as_deref())",
+  "matches(None, ANY_UNIT, ctx.unit.as_deref())"
+ ],
+ [
+  "attacker-unread",
+  "matches(word_of(t.param(\"attacker\")), ANY_CIV, ctx.attacker.as_deref())",
+  "matches(None, ANY_CIV, ctx.attacker.as_deref())"
+ ],
+ [
+  "defender-unread",
+  "matches(word_of(t.param(\"defender\")), ANY_CIV, ctx.defender.as_deref())",
+  "matches(None, ANY_CIV, ctx.defender.as_deref())"
+ ],
+ [
+  "city-unread",
+  "matches(word_of(t.param(\"city\")), ANY_CITY, ctx.city.as_deref())",
+  "matches(None, ANY_CITY, ctx.city.as_deref())"
+ ],
+ [
+  "talker-takes-any-unit",
+  "matches(word_of(t.param(\"talker\")), ANY_CIV,",
+  "matches(word_of(t.param(\"talker\")), ANY_UNIT,"
+ ],
+ [
+  "listener-takes-any-unit",
+  "matches(word_of(t.param(\"listener\")), ANY_CIV,",
+  "matches(word_of(t.param(\"listener\")), ANY_UNIT,"
+ ],
+ [
+  "later-namesake-counts",
+  ".all(|n| !n.trim().eq_ignore_ascii_case(name))",
+  ".all(|_| true)"
+ ],
+ [
+  "everybody-with-the-barbarians",
+  "        if w.eq_ignore_ascii_case(\"EVERYBODY\") {\n            return (1..8)",
+  "        if w.eq_ignore_ascii_case(\"EVERYBODY\") {\n            return (0..8)"
+ ],
+ [
+  "flag-for-anybody",
+  "        if w.eq_ignore_ascii_case(\"EVERYBODY\") {\n            return (1..8)",
+  "        if w.eq_ignore_ascii_case(\"EVERYBODY\") || w.eq_ignore_ascii_case(\"ANYBODY\") {\n            return (1..8)"
+ ],
+ [
+  "receiver-anyone",
+  "receiver.eq_ignore_ascii_case(\"ANYBODY\")",
+  "receiver.eq_ignore_ascii_case(\"ANYONE\")"
+ ],
+ [
+  "checkflag-anybody",
+  "who.eq_ignore_ascii_case(\"SOMEBODY\")",
+  "who.eq_ignore_ascii_case(\"SOMEBODY\") || who.eq_ignore_ascii_case(\"ANYBODY\")"
+ ]
+]

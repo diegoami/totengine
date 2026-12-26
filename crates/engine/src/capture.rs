@@ -569,7 +569,7 @@ pub(crate) mod no_schism_tests {
     /// As the shipped scenarios write it.
     const SHIPPED: &str = "@IF\nNOSCHISM\ndefender=anybody\n@THEN\n@ENDIF\n";
     const TAKEN: &str =
-        "@IF\nCITYTAKEN\ncity=ANYBODY\n@THEN\nTEXT\nA city fell.\nENDTEXT\n@ENDIF\n";
+        "@IF\nCITYTAKEN\ncity=ANYCITY\n@THEN\nTEXT\nA city fell.\nENDTEXT\n@ENDIF\n";
 
     pub(super) fn rules() -> Rules {
         tot_kit::parse_rules(concat!(
@@ -668,6 +668,46 @@ pub(crate) mod no_schism_tests {
         }
     }
 
+    /// #866, by ordinary orders: an attack fires `unit=ANYUNIT`, a capture `city=ANYCITY`, and the
+    /// words of other places do not.
+    #[test]
+    fn orders_reach_the_events_of_any_unit_and_any_city() {
+        let told = |trigger: &str| {
+            events(&format!(
+                "@IF\n{trigger}\nattacker=ANYBODY\ndefender=ANYBODY\n@THEN\nTEXT\nSeen.\nENDTEXT\n@ENDIF\n"
+            ))
+        };
+        for (word, seen) in [
+            ("ANYUNIT", 1),
+            ("anyUnit ", 1),
+            ("ANYBODY", 0),
+            ("ANYONE", 0),
+        ] {
+            let mut w = world(0, false);
+            let mut enemy = w.units[0].clone();
+            (enemy.id, enemy.owner, enemy.x) = (2, 2, 4);
+            w.units.push(enemy);
+            let mut engine = told(&format!("UNITKILLED\nunit={word}"));
+            let order = Order::Move {
+                unit: 0,
+                to: (4, 4),
+            };
+            let out = w.apply_order(&rules(), Some(&mut engine), 1, order);
+            assert_eq!(w.units.iter().filter(|u| u.id != 0).count(), 1, "{out:?}");
+            assert_eq!(engine.log.len(), seen, "unit={word}");
+        }
+        for (word, seen) in [
+            ("ANYCITY", 1),
+            ("AnyCity", 1),
+            ("ANYBODY", 0),
+            ("ANYUNIT", 0),
+        ] {
+            let mut engine = told(&format!("CITYTAKEN\ncity={word}"));
+            occupy(&mut world(0, false), Some(&mut engine), 0);
+            assert_eq!(engine.log.len(), seen, "city={word}");
+        }
+    }
+
     /// Scenarios without a NOSCHISM event for the victim, and games without events, end alike.
     #[test]
     fn events_of_other_kinds_change_nothing() {
@@ -740,7 +780,7 @@ pub(crate) mod no_schism_tests {
     fn a_noschism_half_does_not_arm_its_event() {
         let mut w = world(0, true);
         let mut engine = events(
-            "@IF\nNOSCHISM\ndefender=ANYBODY\n@AND\nCITYTAKEN\ncity=ANYBODY\n@THEN\nTEXT\nOnce.\nENDTEXT\n@ENDIF\n",
+            "@IF\nNOSCHISM\ndefender=ANYBODY\n@AND\nCITYTAKEN\ncity=ANYCITY\n@THEN\nTEXT\nOnce.\nENDTEXT\n@ENDIF\n",
         );
         occupy(&mut w, Some(&mut engine), 0);
         assert_eq!(

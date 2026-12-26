@@ -4,8 +4,9 @@
 //! Scope (from the FallRome corpus — 64 events): triggers
 //! SCENARIOLOADED / UNITKILLED / CITYTAKEN / NEGOTIATION / RANDOMTURN,
 //! actions TEXT / CREATEUNIT / CHANGEMONEY / PLAYCDTRACK / JUSTONCE /
-//! DONTPLAYWONDERS. Matching follows Macro.txt: `ANYBODY` is a wildcard,
-//! every other name must match exactly (case-insensitive).
+//! DONTPLAYWONDERS. Matching follows civ2.bak (evidence §Words of an event
+//! file): `ANYBODY`, `ANYUNIT` and `ANYCITY` are wildcards, each in its own
+//! kind of parameter; every other name must match exactly (case-insensitive).
 //! `JUSTONCE` marks the event as fired (a one-shot latch).
 //!
 //! Flags (#328, decoded from civ2.bak — evidence §Event flags): FLAG sets
@@ -189,7 +190,7 @@ fn word_of(v: Option<&Value>) -> Option<&str> {
     v.and_then(|v| v.word())
 }
 
-/// ANYBODY / ANYONE match everything; otherwise names must match
+/// Names must match
 /// **exactly**, case-insensitively — Macro.txt (shipped with the game):
 /// "unit types, civilization names, and so on must match the
 /// corresponding names in the rules.txt file exactly". (Prefix matching
@@ -210,13 +211,30 @@ fn resolve_civ(name: &str, ctx: &Ctx) -> String {
     r.unwrap_or(n).to_string()
 }
 
-fn matches(param: Option<&str>, actual: Option<&str>) -> bool {
-    let Some(p) = param else { return true };
-    if p.eq_ignore_ascii_case("ANYBODY") || p.eq_ignore_ascii_case("ANYONE") {
+/// The word that any civ, unit type or city meets, by kind of parameter
+/// (`0x4d1240`, `0x4d139e`, `0x4d3a12`). Each is an ordinary name in the
+/// parameters of the others, and there is no further one: `ANYONE` names
+/// nobody.
+const ANY_CIV: &str = "ANYBODY";
+const ANY_UNIT: &str = "ANYUNIT";
+const ANY_CITY: &str = "ANYCITY";
+
+fn matches(param: Option<&str>, wildcard: &str, actual: Option<&str>) -> bool {
+    let Some(p) = param.map(str::trim) else {
         return true;
-    }
-    let Some(a) = actual else { return false };
-    p.trim().eq_ignore_ascii_case(a.trim())
+    };
+    p.eq_ignore_ascii_case(wildcard) || actual.is_some_and(|a| p.eq_ignore_ascii_case(a.trim()))
+}
+
+/// The name an event can call unit type `type_id` by. A name means the first
+/// type that bears it (`0x4d13ca`), so a later type of the same name (the
+/// installed Hannibal's second "Hannibal") is met by `ANYUNIT` only.
+pub(crate) fn unit_word(names: &[&str], type_id: usize) -> Option<String> {
+    let name = names.get(type_id)?.trim();
+    names[..type_id]
+        .iter()
+        .all(|n| !n.trim().eq_ignore_ascii_case(name))
+        .then(|| name.to_string())
 }
 
 impl EventEngine {
@@ -486,14 +504,14 @@ impl EventEngine {
 
     /// Resolve a flag `who=` to civ ids: a plural name, TRIGGERATTACKER /
     /// TRIGGERDEFENDER via the context, `Everybody` (or no `who=` on FLAG)
-    /// all eight civs. Anything else — Anybody, Somebody, unknown names —
-    /// resolves to nothing (civ2.bak 0x575899).
+    /// civs 7 down to 1, never the barbarians (`0x575904`). Anything else —
+    /// Anybody, Somebody, unknown names — resolves to nothing (0x575899).
     fn flag_civs(&self, who: Option<&str>, ctx: &Ctx) -> Vec<usize> {
         let Some(w) = who.map(str::trim) else {
-            return (0..8).rev().collect();
+            return (1..8).rev().collect();
         };
         if w.eq_ignore_ascii_case("EVERYBODY") {
-            return (0..8).rev().collect();
+            return (1..8).rev().collect();
         }
         let name = resolve_civ(w, ctx);
         self.civ_id(&name).into_iter().collect()
@@ -891,12 +909,24 @@ fn trigger_matches(
     roll: &mut dyn FnMut(i32) -> bool,
     justonce: bool,
 ) -> bool {
-    if !matches(word_of(t.param("unit")), ctx.unit.as_deref())
-        || !matches(word_of(t.param("attacker")), ctx.attacker.as_deref())
-        || !matches(word_of(t.param("defender")), ctx.defender.as_deref())
-        || !matches(word_of(t.param("talker")), ctx.talker.as_deref())
-        || !matches(word_of(t.param("listener")), ctx.listener.as_deref())
-        || !matches(word_of(t.param("city")), ctx.city.as_deref())
+    if !matches(word_of(t.param("unit")), ANY_UNIT, ctx.unit.as_deref())
+        || !matches(
+            word_of(t.param("attacker")),
+            ANY_CIV,
+            ctx.attacker.as_deref(),
+        )
+        || !matches(
+            word_of(t.param("defender")),
+            ANY_CIV,
+            ctx.defender.as_deref(),
+        )
+        || !matches(word_of(t.param("talker")), ANY_CIV, ctx.talker.as_deref())
+        || !matches(
+            word_of(t.param("listener")),
+            ANY_CIV,
+            ctx.listener.as_deref(),
+        )
+        || !matches(word_of(t.param("city")), ANY_CITY, ctx.city.as_deref())
     {
         return false;
     }
@@ -1023,6 +1053,151 @@ mod tests {
         );
     }
     use tot_kit::parse_events;
+
+    /// Every name and wildcard as the original's own parser and evaluators
+    /// take them (`tools/event_words_check.py`, evidence §Words of an event file).
+    #[test]
+    fn native_event_words_vectors() {
+        let civs = [
+            "Raiders",
+            "Reds",
+            "Blues",
+            "Greens",
+            "Old Golds",
+            "Whites",
+            "Blacks",
+            "Greys",
+        ];
+        let cities = ["Reds Town", "Anybody", "Anyunit", "Old Harbour"];
+        let units: Vec<String> = (0..80)
+            .map(|i| match i {
+                12 => "Anybody".into(),
+                41 => "Unit 7".into(),
+                _ => format!("Unit {i}"),
+            })
+            .collect();
+        let unit_names: Vec<&str> = units.iter().map(String::as_str).collect();
+        let civ = |name: &str| {
+            civs.iter()
+                .position(|c| c.eq_ignore_ascii_case(name.trim()))
+        };
+        let playing = |name: &str| civ(name).filter(|&c| c > 0);
+        let engine = |text: &str| {
+            let mut e = EventEngine::new(parse_events(&text.replace('|', "\n")).unwrap());
+            e.civ_names = civs.map(String::from);
+            e
+        };
+        let (mut triggers, mut actions, mut acting) = (0, 0, 0);
+        let vectors = include_str!("../../../docs/evidence/event-words-vectors.txt");
+        for line in vectors.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<&str> = line.split('\t').collect();
+            let n = |i: usize| f[i].parse::<usize>().unwrap();
+            let want: Vec<Vec<i32>> = f[f.len() - 1]
+                .split(' ')
+                .filter(|w| *w != "-")
+                .map(|w| w.split(':').map(|x| x.parse().unwrap()).collect())
+                .collect();
+            acting += usize::from(!want.is_empty());
+            match f[0] {
+                "T" => {
+                    triggers += 1;
+                    let (attacker, defender) = (Some(civs[n(2)].into()), Some(civs[n(3)].into()));
+                    let mut ctx = Ctx::default();
+                    match f[1] {
+                        "UNITKILLED" => {
+                            ctx.unit = unit_word(&unit_names, n(4));
+                            (ctx.attacker, ctx.defender) = (attacker, defender);
+                        }
+                        "CITYTAKEN" => {
+                            ctx.city = Some(cities[n(5)].into());
+                            (ctx.attacker, ctx.defender) = (attacker, defender);
+                        }
+                        "NEGOTIATION" => (ctx.talker, ctx.listener) = (attacker, defender),
+                        _ => {}
+                    }
+                    let mut e = engine(f[8]);
+                    // Each event pays its own number to the defender.
+                    let effects = match f[1] {
+                        "RECEIVEDTECHNOLOGY" => {
+                            e.received_technology(&ctx, &|c, _| (n(6) & n(7)) >> c & 1 != 0, &|_| 0)
+                        }
+                        "CHECKFLAG" => {
+                            e.flags = std::array::from_fn(|c| (n(6) as u32 >> c & 1) << 3);
+                            e.check_flags(&ctx)
+                        }
+                        trigger => e.fire(trigger, &ctx),
+                    };
+                    // The original's NEGOTIATION ends at the first event that acts
+                    // (0x4d38be); no play of ours asks this trigger yet.
+                    let first = if f[1] == "NEGOTIATION" {
+                        1
+                    } else {
+                        effects.len()
+                    };
+                    let got: Vec<(i32, Option<usize>)> = effects
+                        .iter()
+                        .take(first)
+                        .map(|e| match e {
+                            Effect::ChangeMoney { receiver, amount } => (amount - 1, civ(receiver)),
+                            e => panic!("{e:?}"),
+                        })
+                        .collect();
+                    // NEGOTIATION keeps the parties of the file, CHECKFLAG has no defender.
+                    let party = !matches!(f[1], "NEGOTIATION" | "CHECKFLAG");
+                    let want: Vec<(i32, Option<usize>)> = want
+                        .iter()
+                        .map(|w| (w[0], usize::try_from(w[2]).ok().filter(|_| party)))
+                        .collect();
+                    assert_eq!(got, want, "{line}");
+                }
+                "A" => {
+                    actions += 1;
+                    let ctx = Ctx {
+                        unit: Some("Unit 3".into()),
+                        attacker: Some(civs[n(2)].into()),
+                        defender: Some(civs[n(3)].into()),
+                        ..Default::default()
+                    };
+                    let mut e = engine(f[4]);
+                    let effects = e.fire("UNITKILLED", &ctx);
+                    let mut got: Vec<Vec<i32>> = (0..8)
+                        .filter(|&c| e.flags[c] != 0)
+                        .map(|c| vec![c as i32])
+                        .collect();
+                    // A name nobody bears, and the barbarians in all but CREATEUNIT, are
+                    // dropped by `apply_effect` as by the handlers' own range test.
+                    got.extend(effects.iter().filter_map(|e| {
+                        Some(match e {
+                            Effect::ChangeMoney { receiver, .. }
+                            | Effect::GiveTechnology { receiver, .. } => {
+                                vec![playing(receiver)? as i32]
+                            }
+                            Effect::TakeTechnology { whom, .. } => vec![playing(whom)? as i32],
+                            Effect::MakeAggression { who, whom } => {
+                                vec![playing(who)? as i32, playing(whom)? as i32]
+                            }
+                            Effect::CreateUnit {
+                                owner, unit_name, ..
+                            } => {
+                                let unit = unit_names
+                                    .iter()
+                                    .position(|u| u.eq_ignore_ascii_case(unit_name.trim()));
+                                // ANYUNIT: the original goes on with type -2.
+                                vec![civ(owner)? as i32, unit.map_or(-2, |u| u as i32)]
+                            }
+                            e => panic!("{e:?}"),
+                        })
+                    }));
+                    assert_eq!(got, want, "{line}");
+                }
+                other => panic!("{other}"),
+            }
+        }
+        assert!(
+            triggers >= 1300 && actions >= 1700 && acting >= 1400,
+            "{triggers} {actions} {acting}"
+        );
+    }
 
     fn start(eng: &mut EventEngine, ctx: &Ctx, roll: &mut dyn FnMut(i32) -> bool) -> Vec<Effect> {
         eng.turn_start(ctx, roll, &|_, _| false, &|_| 0)

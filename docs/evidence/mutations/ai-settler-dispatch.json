@@ -1,0 +1,52 @@
+[
+  [
+    "Work after the unit AI refused",
+    "self.units[unit].id == id && answer == 0 && self.units[unit].moves_left != 0",
+    "self.units[unit].id == id && answer >= 0 && self.units[unit].moves_left != 0"
+  ],
+  [
+    "Interpret refusal as permission",
+    "self.units[unit].id == id && answer == 0 && self.units[unit].moves_left != 0",
+    "self.units[unit].id == id && answer == 1 && self.units[unit].moves_left != 0"
+  ],
+  [
+    "Work when movement is exhausted",
+    "self.units[unit].id == id && answer == 0 && self.units[unit].moves_left != 0",
+    "self.units[unit].id == id && answer == 0"
+  ],
+  [
+    "Spend only one movement third",
+    "self.units[unit].moves_left = 0;\n                let completed",
+    "self.units[unit].moves_left = self.units[unit].moves_left.saturating_sub(1);\n                let completed"
+  ],
+  [
+    "Leave the full movement allowance after work",
+    "self.units[unit].moves_left = 0;\n                let completed",
+    "let completed"
+  ],
+  [
+    "Spend movement without advancing work",
+    "self.work_terrain_job(rules, unit, work);",
+    ""
+  ],
+  [
+    "Advance a standing order twice",
+    "self.work_terrain_job(rules, unit, work);",
+    "self.work_terrain_job(rules, unit, work);\n                if self.units[unit].orders == work { self.work_terrain_job(rules, unit, work); }"
+  ],
+  [
+    "Advance only an incumbent job",
+    "self.work_terrain_job(rules, unit, work);",
+    "if self.units[unit].work > 0 { self.work_terrain_job(rules, unit, work); }"
+  ],
+  [
+    "Do not dispatch the fifth order",
+    "work if is_job(work) => {",
+    "work if is_job(work) && work != 5 => {"
+  ],
+  [
+    "Substitute the adjacent terrain job",
+    "self.work_terrain_job(rules, unit, work);",
+    "self.work_terrain_job(rules, unit, if work == 11 { 4 } else { work + 1 });"
+  ]
+]

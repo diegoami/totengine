@@ -82,6 +82,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **Experimental city production** (#119): `original-units-1` uses the native-derived chooser and production wrapper in generated campaigns. Older checkpoints for this policy can fail deterministic replay.
 - The experimental `original-units-1` policy budgets gold for city production and reconsiders the current item before buying in an empty city or after defender loss (#117, Track E7).
 - In generated `original-units-1` games, land diplomats and caravans use the original destination decisions and reach diplomatic missions and trade deliveries (#117, Track E8).
+- Generated `original-units-1` Settlers use the original site, founding, joining and terrain-job decisions (#117, Track E4). The dispatcher advances a job once and spends the unit's remaining movement.
 
 ## [0.30.0] — New-game choices — 2026-12-24
 

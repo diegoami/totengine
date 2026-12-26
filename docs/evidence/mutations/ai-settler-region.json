@@ -1,0 +1,7 @@
+[
+  [
+    "Read the sea-arrival word for the founding threshold",
+    "limit: bytes.fertile_land[landmass],",
+    "limit: self.map.landmass_values[landmass],"
+  ]
+]

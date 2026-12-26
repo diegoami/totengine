@@ -5,14 +5,13 @@
 //! decision 0010, §What is ported):
 //!
 //! `50ee31` prologue A..F, `50fe86` diplomats, `51073e` caravans, `510ee4` rest head,
-//! `5110d3` site search, `5115e7` paratroopers,
+//! `5110d3` site search, `511491` founding near a human city, `5115e7` paratroopers,
 //! `511bc6` Partisans' rest, `511e58` claims, `511f4c` gates, `512067` garrison and healing, `515af3` pillage,
-//! `515d07` Partisans' hunt and step, `5161da` site look, then [`WorldState::unit_ai_from`] from `517c24`.
+//! `515d07` Partisans' hunt and step, `5161da` site look, `516d97` Settler jobs on the surface, and
+//! [`WorldState::unit_ai_from`] from `517c24`.
 //!
-//! Left out, because a land fighter leaves them untouched: the dispatch by domain (`50fd77`, not an air
-//! unit nor a missile), the settlers' founding (`511491`) and section
-//! (`517000..517c24`), the ship section (`5125a8`). The multi-map blocks `516a6e` and `516d97` write only
-//! `-0x34`, `-0x10` and `-0xc8`, which the walk writes before it reads them.
+//! The domain dispatch for air, missiles and ships and the multi-map transit are outside this
+//! surface driver.
 
 use super::frame::{Answers, Bytes};
 use super::{CivPlans, FORTIFY};
@@ -113,7 +112,7 @@ impl WorldState {
         civ: u8,
         unit: usize,
     ) -> bool {
-        let bytes = Bytes::of(rules);
+        let bytes = Bytes::for_visit(rules, self, unit);
         let id = self.units[unit].id;
         let mut fought = false;
         let mut runs = 0;
@@ -168,12 +167,33 @@ impl WorldState {
         let before = super::tests::DispatcherCheck::before(self, rules, unit);
         let answer =
             (!walking).then(|| self.run_native_ai(rules, events.as_deref_mut(), civ, unit, bytes));
-        let works = answer.is_none_or(|answer| {
-            self.units[unit].id == id && answer == 0 && self.units[unit].moves_left != 0
-        });
         #[cfg(test)]
-        before.agrees(self, unit, id, answer, works);
-        if !works {
+        before.agrees(
+            self,
+            unit,
+            id,
+            answer,
+            self.native_order_works(unit, id, answer),
+        );
+        self.finish_native_order(rules, events, civ, unit, id, answer)
+    }
+
+    fn native_order_works(&self, unit: usize, id: u32, answer: Option<i32>) -> bool {
+        answer.is_none_or(|answer| {
+            self.units[unit].id == id && answer == 0 && self.units[unit].moves_left != 0
+        })
+    }
+
+    pub(crate) fn finish_native_order(
+        &mut self,
+        rules: &Rules,
+        events: Option<&mut EventEngine>,
+        civ: u8,
+        unit: usize,
+        id: u32,
+        answer: Option<i32>,
+    ) -> bool {
+        if !self.native_order_works(unit, id, answer) {
             return false;
         }
         // `0x4a399a`: the order's work; without any the rest of the movement is spent.
@@ -181,7 +201,16 @@ impl WorldState {
             // Unreachable natively too: the finishing block spends a fortifying unit's movement.
             FORTIFYING => self.units[unit].orders = begin_turn_orders(FORTIFYING),
             GOTO | 0x1c => return self.native_step(rules, events, civ, unit),
-            work if is_job(work) => self.work_terrain_job(rules, unit, work),
+            work if is_job(work) => {
+                self.work_terrain_job(rules, unit, work);
+                // 0x4a399a spends movement even when the job stays on the unit.
+                self.units[unit].moves_left = 0;
+                let completed = self.units[unit].orders != work;
+                self.tally(|t| {
+                    t.settler_job_turns += 1;
+                    t.settler_jobs_completed += u64::from(completed);
+                });
+            }
             _ => self.units[unit].moves_left = 0,
         }
         false
@@ -201,6 +230,9 @@ impl WorldState {
         let Some(mut ai) = self.native_ai.take() else {
             return 0;
         };
+        if rules.unit_role(usize::from(self.units[unit].type_id)) == Some(5) {
+            ai.tally.settler_decisions += 1;
+        }
         let memory = *ai.memory(unit, id);
         let me = usize::from(civ);
         let tables = std::mem::take(&mut ai.tables[me]);
@@ -343,8 +375,9 @@ impl WorldState {
         };
         match effect {
             SettlerEffect::FoundCity => {
-                if self.found_city(rules, unit).is_ok() {
+                if self.found_native_city(rules, unit).is_ok() {
                     self.reveal(civ);
+                    self.tally(|t| t.settler_foundings += 1);
                 }
             }
             SettlerEffect::JoinCity(join) => {
@@ -360,6 +393,7 @@ impl WorldState {
                 };
                 city.size = u16::from(join.size);
                 self.remove_land_unit(unit);
+                self.tally(|t| t.settler_joins += 1);
                 // `0x4ee094` refreshes an open city window. `0x467c89` redraws the map.
             }
         }
@@ -709,11 +743,38 @@ impl Thought<'_> {
             },
         );
         self.take(&head.frame);
+        if self.f(0x150) != 0 {
+            let u = &w.units[unit];
+            plan_clear(
+                w,
+                &mut self.plans.notes,
+                5,
+                (i32::from(u.x), i32::from(u.y)),
+                0,
+            );
+        }
         if head.founded {
             return Exit::FoundCity;
         }
         if let Some(exit) = self.site_search(w, rules, head.tile_value) {
             return exit;
+        }
+        if self.f(0x150) != 0 {
+            let founding = w.rest_city_founder(
+                unit,
+                &crate::ai_rest::FounderInputs {
+                    role5: true,
+                    nearest_slot: self.f(0x84),
+                    near_dist: self.f(0x178),
+                    busy_city: self.f(0x158),
+                    difficulty: w.difficulty,
+                    rates: w.research.map(|research| research.acquired),
+                },
+            );
+            self.take(&founding.frame);
+            if founding.founded {
+                return Exit::FoundCity;
+            }
         }
         if let Some(exit) = self.paratrooper(w, rules, t) {
             return exit;
@@ -980,7 +1041,120 @@ impl Thought<'_> {
         if aboard.stop == "51b175" {
             return Exit::Composed(Entry::Finish);
         }
+        if self.f(0x154) != 0 {
+            return self.settler_work(w, rules);
+        }
         Exit::Composed(Entry::SettlerCity)
+    }
+
+    /// The role-5 worker on the surface, from the empty map-link table to city work.
+    fn settler_work(&mut self, w: &mut WorldState, rules: &Rules) -> Exit {
+        use crate::ai_ferry::settler::{SettlerAskInputs, SettlerDestInputs, SettlerJobInputs};
+
+        let job = w.settler_job_gate(
+            self.unit,
+            &SettlerJobInputs {
+                type_mask: 0xf,
+                map: 0,
+                own_dist: self.f(0x38),
+                own_slot: self.f(0x3c),
+                nearest: self.f(0x84),
+                landing: self.bytes.landing,
+            },
+        );
+        self.take(&job.frame);
+        let ask = w.settler_ask(
+            rules,
+            self.unit,
+            &SettlerAskInputs {
+                role: self.f(0xe0),
+                f154: self.f(0x154),
+                f128: self.f(0x128),
+                b0: self.f(0xb0),
+                landing: self.bytes.landing,
+                goto: (i32::from(self.rec.goto.0), i32::from(self.rec.goto.1)),
+            },
+        );
+        self.take(&ask.frame);
+        if let Some((civ, x, y)) = ask.note {
+            w.ai_note(
+                rules,
+                &mut self.tables.notes,
+                civ,
+                (x, y),
+                1,
+                2,
+                0,
+                civ,
+                &[],
+            );
+        }
+        if let Some((_, x, y)) = ask.request {
+            plan_clear(w, &mut self.plans.notes, 0x15, (x, y), 0);
+        }
+        self.apply_settler_work_orders(w, ask.orders_write, ask.mission_write);
+        match ask.stop {
+            "51b15c" => return Exit::Composed(Entry::Finish),
+            "517352" => {}
+            _ => return Exit::Composed(Entry::SettlerCity),
+        }
+
+        let mut inputs = SettlerDestInputs {
+            f0: self.f(0xf0),
+            f150: self.f(0x150),
+            own_dist: self.f(0x38),
+            own_slot: self.f(0x3c),
+            f7c: self.f(0x7c),
+            f4: self.f(0xf4),
+            map: 0,
+            uflags: i32::from(self.rec.flags),
+            seed: w.map.resource_seed,
+            civ_byte: i32::from(w.governments[self.me]),
+            terrain: self.bytes.work.clone(),
+            landing: self.bytes.landing,
+            ai_slots: self.tables.notes.to_vec(),
+            landmass: self.f(0xfc),
+            role: self.f(0xe0),
+            f128: self.f(0x128),
+            b0: self.f(0xb0),
+            f158: self.f(0x158),
+            civ_word: i32::from(w.ai_state.leader_ids[self.me]),
+            rotation: i32::from(w.turn),
+            city_table: self.bytes.expansion,
+            lm_words: self.bytes.fertile_land,
+            counts: w.ai_state.city_landmasses,
+        };
+        let destination = w.settler_dest(rules, self.unit, &inputs);
+        self.take(&destination.frame);
+        self.apply_settler_work_orders(w, destination.orders_write, destination.mission_write);
+        match destination.stop {
+            "51b14d" => return Exit::Composed(Entry::SettlerCity),
+            "5177f4" => {}
+            _ => return Exit::Composed(Entry::Finish),
+        }
+        inputs.f0 = self.f(0xf0);
+        let site = w.settler_work_site(rules, self.unit, &inputs);
+        self.take(&site.frame);
+        self.apply_settler_work_orders(w, site.orders_write, site.mission_write);
+        Exit::Composed(match site.stop {
+            "51b12a" => Entry::Apply,
+            "517c24" => Entry::SettlerCity,
+            _ => Entry::Finish,
+        })
+    }
+
+    fn apply_settler_work_orders(
+        &mut self,
+        w: &mut WorldState,
+        orders: Option<u8>,
+        mission: Option<i32>,
+    ) {
+        if let Some(orders) = orders {
+            w.units[self.unit].orders = orders;
+        }
+        if let Some(mission) = mission {
+            self.rec.mission = mission as u8;
+        }
     }
 }
 
@@ -1037,6 +1211,32 @@ mod tests {
     use super::*;
     use crate::native_ai::tests::{config, rules};
     use crate::player::Game;
+
+    #[test]
+    fn settler_whole_founding_uses_the_native_callback_beside_a_city() {
+        let rules = rules();
+        let mut world = Game::generated(config(1), rules.clone()).unwrap().world;
+        let u = &world.units[0];
+        let (civ, id, x, y) = (u.owner, u.id, u.x, u.y);
+        world.begin_native_units(&rules, civ);
+        let (nx, ny) = world.offset_tile(x, y, 1, -1).unwrap();
+        let neighbour = world.create_city(&rules, civ, nx, ny).unwrap();
+        let neighbour_id = world.cities[neighbour].city_id;
+        assert_eq!(
+            world.found_city_problem(&rules, 0),
+            Some("too close to a city")
+        );
+
+        world.apply_settler_effect(&rules, civ, 0, id, SettlerEffect::FoundCity);
+        assert_eq!(world.units[0].id, 0);
+        assert_eq!(world.cities[neighbour].city_id, neighbour_id);
+        let founded = world.original_city_at(x, y).unwrap();
+        assert_eq!(
+            (world.cities[founded].owner, world.cities[founded].size),
+            (u16::from(civ), 1)
+        );
+        assert_eq!(world.native_ai.as_ref().unwrap().tally.settler_foundings, 1);
+    }
 
     #[test]
     fn settler_whole_declines_stale_join_effect() {

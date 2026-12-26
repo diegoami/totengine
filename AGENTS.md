@@ -180,7 +180,7 @@ The 1,088 native witnesses and replay command are in [`docs/evidence/original-pr
 
 **Experimental production calls** (track X slice 12, #119): `native_ai::production` connects those kernels to generated `original-units-1` games. The [runtime boundary](docs/tracks/fragments/X.md#slice-12--experimental-production-calls) describes the call points and source projections. Earlier checkpoints for this experimental policy can differ on replay.
 
-**Settler decision effects** (Track E4, #117): the staged driver carries the wait byte and applies founding or joining with the AI state attached. Generated Settlers use `builtin-1` while the native terrain-work boundary is being verified. The [E4 fragment](docs/tracks/fragments/E4-driver.md) lists the covered decisions and open runtime requirements.
+**Settler runtime** (Track E4, #117): generated `original-units-1` games use the native Settler decisions and apply founding or joining with the AI state attached. The native dispatcher owns terrain jobs and spends the unit's movement once per visit. The [E4 fragment](docs/tracks/fragments/E4-driver.md) records the dispatcher replay and the generated surface scope.
 
 **City work requests and AI notes** (Track E6, #117): the original `0x4cad56` calls the AI-note writer `0x4796d0`. The existing Rust kernels replay both as one sequence. The [E6 fragment](docs/tracks/fragments/E6.md) records the evidence. The [live-call slice](docs/tracks/fragments/E6-live-notes.md) connects pollution, pillage, surviving captures and submarine battles to their respective tables. The [work-site slice](docs/tracks/fragments/E6-work-site.md) adds land-work requests and movement and creation sighting notes.
 

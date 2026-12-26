@@ -175,10 +175,40 @@ fn settler_whole_join_city_after_dispatch_keeps_wait() {
     let (civ, id) = (u.owner, u.id);
     assert_eq!((u.x, u.y, world.cities[2].size), (18, 2, 1));
 
+    // The archived harness set the region word to zero.
     assert!(!world.dispatch_unit(&rules, None, civ, slot, &Bytes::of(&rules)));
     assert_eq!(world.units[slot].id, 0);
     assert_eq!(world.cities[2].size, 2);
     assert_eq!(world.native_ai.as_mut().unwrap().memory(slot, id).wait, 1);
+}
+
+#[test]
+fn settler_whole_generated_landmass_keeps_a_settler_on_open_land() {
+    let rules = rules();
+    let (mut world, slot, _) = witness_world("12/28:4", &rules);
+    let u = &world.units[slot];
+    let (civ, id) = (u.owner, u.id);
+    let tile = world.map.stored_index(u.x, u.y).unwrap();
+    let landmass = usize::from(world.map.landmass[tile]);
+    let cities = i16::from(world.ai_state.city_landmasses[usize::from(civ)][landmass]);
+    assert!(cities > 0);
+    assert_eq!(world.map.landmass_values[landmass], 0);
+
+    let bytes = Bytes::for_visit(&rules, &world, slot);
+    let open = world
+        .map
+        .terrain
+        .iter()
+        .zip(&world.map.landmass)
+        .filter(|&(&terrain, &region)| matches!(terrain, 1 | 2) && usize::from(region) == landmass)
+        .count();
+    assert_eq!(bytes.fertile_land[landmass], open as i16);
+    assert!(cities <= bytes.fertile_land[landmass] >> 3);
+
+    world.visit_unit(&rules, None, civ, slot);
+    assert_eq!(world.units[slot].id, id);
+    assert_eq!(world.cities[2].size, 1);
+    assert_eq!(world.native_ai.as_ref().unwrap().tally.settler_joins, 0);
 }
 
 #[test]
@@ -236,6 +266,38 @@ fn settler_whole_site_hop_and_goto() {
 }
 
 #[test]
+fn settler_whole_selects_and_works_a_new_job() {
+    let rules = rules();
+    let bytes = Bytes::of(&rules);
+    for key in ["1/94:18", "2/63:9", "3/57:6", "3/58:8"] {
+        let (world, slot, witness) = witness_world(key, &rules);
+        let fields: Vec<_> = witness.split_whitespace().collect();
+        let record: Vec<_> = fields[2].split(',').map(number).collect();
+        assert_eq!(fields[1], "0", "{key}");
+        let u = &world.units[slot];
+        let (civ, id) = (u.owner, u.id);
+        assert_ne!(i32::from(u.orders), record[8], "{key}");
+
+        let mut thought = world.clone();
+        assert_eq!(thought.run_native_ai(&rules, None, civ, slot, &bytes), 0);
+        assert_eq!(i32::from(thought.units[slot].orders), record[8], "{key}");
+        let ai = thought.native_ai.as_mut().unwrap();
+        assert_eq!(i32::from(ai.memory(slot, id).mission), record[6], "{key}");
+        assert_eq!(ai.tally.missing, 0, "{key}");
+
+        let mut played = world;
+        let before = played.native_ai.as_ref().unwrap().tally.settler_job_turns;
+        assert!(!played.dispatch_unit(&rules, None, civ, slot, &bytes));
+        assert_eq!(played.units[slot].moves_left, 0, "{key}");
+        assert_eq!(
+            played.native_ai.as_ref().unwrap().tally.settler_job_turns,
+            before + 1,
+            "{key}"
+        );
+    }
+}
+
+#[test]
 fn settler_whole_existing_road_job_has_one_owner() {
     let rules = rules();
     let mut world = Game::generated(config(1), rules.clone()).unwrap().world;
@@ -249,13 +311,16 @@ fn settler_whole_existing_road_job_has_one_owner() {
     world.map.river[tile] = true;
     world.units[0].orders = ROAD;
     world.units[0].moves_left = 3;
-    assert!(!world.runs_natively(&rules, 0));
+    assert!(world.runs_natively(&rules, 0));
 
     assert!(world.begin_civ_turn(&rules, civ));
-    assert_eq!((world.units[0].orders, world.units[0].work), (ROAD, 1));
+    assert_eq!((world.units[0].orders, world.units[0].work), (ROAD, 0));
+    let mut visits = 0;
     while let OrderResult::UnitAi { unit, .. } = world.run_unit_ai(&rules, None, civ) {
-        assert_ne!(unit, 0);
+        visits += usize::from(unit == 0);
     }
+    assert_eq!(visits, 1);
+    assert_eq!(world.units[0].moves_left, 0);
     assert!(!world.begin_civ_turn(&rules, civ));
     assert_eq!((world.units[0].orders, world.units[0].work), (ROAD, 1));
     assert!(!world.map.road[tile]);

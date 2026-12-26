@@ -434,7 +434,7 @@ fn a_unit_goes_to_the_tile_that_has_the_village() {
         w.map.resource_seed = seed as u16;
         w.map.huts_enabled = true;
         let fighter = (0..rules.unit_names().len() as u8)
-            .find(|&t| WorldState::native_kind(&rules, t))
+            .find(|&t| WorldState::native_kind(&rules, t) && rules.unit_role(t.into()) == Some(1))
             .unwrap();
         let mut u = w.units[0].clone();
         w.units.clear();
@@ -552,12 +552,12 @@ fn a_checkpoint_resumes_the_same_game() {
     );
 }
 
-/// The golden of the policy: seventy rounds of a small world with four fighting visits, byte for byte
+/// The golden of the policy: seventy rounds of a small world with three fighting visits, byte for byte
 /// (`docs/evidence/original-units-campaign-v1.json` says how it is made again).
 #[test]
 fn a_small_campaign_matches_its_golden() {
     let golden = include_str!("../../../../docs/evidence/original-units-campaign-v1.ctc");
-    assert_eq!(golden.matches(" fought\n").count(), 4);
+    assert_eq!(golden.matches(" fought\n").count(), 3);
     assert!(
         campaign(7, 70).checkpoint() == golden,
         "the campaign differs from its golden"
@@ -636,25 +636,15 @@ fn the_policy_is_a_choice_and_refuses_what_it_cannot_play() {
 /// Fortifying would become Fortified, which the original's computer civs do not do there.
 #[test]
 fn the_order_pass_skips_the_units_the_dispatcher_runs() {
-    let rules = rules();
-    let mut w = campaign(3, 40).game.world;
-    let civ = w.living_civs()[0];
-    let native = (0..w.units.len())
-        .find(|&i| {
-            w.units[i].id != 0
-                && w.units[i].owner == civ
-                && WorldState::native_kind(&rules, w.units[i].type_id)
-        })
-        .unwrap();
-    let settler = (0..rules.unit_names().len() as u8)
-        .find(|&t| rules.unit_role(usize::from(t)) == Some(5))
-        .unwrap();
-    let mut other = w.units[native].clone();
-    other.type_id = settler;
-    (other.id, w.next_unit_id) = (w.next_unit_id, w.next_unit_id + 1);
-    w.units.push(other);
-    let last = w.units.len() - 1;
-    for i in [native, last] {
+    let civ = 2;
+    let (mut w, rules) = stage(&[
+        (GUARD, civ, 20, 10),
+        (SETTLER, civ, 22, 10),
+        (MISSILE, civ, 24, 10),
+    ]);
+    w.begin_native_units(&rules, civ);
+    let slots = [0, 1, 2];
+    for i in slots {
         w.units[i].orders = FORTIFYING;
     }
     let mut old = w.clone();
@@ -663,8 +653,8 @@ fn the_order_pass_skips_the_units_the_dispatcher_runs() {
         w.turn_begun = 0;
         w.begin_civ_turn(&rules, civ);
     }
-    assert_eq!((w.units[native].orders, w.units[last].orders), (1, 2));
-    assert_eq!((old.units[native].orders, old.units[last].orders), (2, 2));
+    assert_eq!(slots.map(|i| w.units[i].orders), [1, 1, 2]);
+    assert_eq!(slots.map(|i| old.units[i].orders), [2, 2, 2]);
 }
 
 /// Nothing the policy's unit AI sees or keeps reaches another civ's view, a person's session or the
@@ -1206,7 +1196,7 @@ pub(super) const SETTLER: u8 = 14;
 const FOOT: u8 = 15;
 /// Defence 9, role 1.
 pub(super) const WALL: u8 = 16;
-const MISSILE: u8 = 17;
+pub(super) const MISSILE: u8 = 17;
 
 pub(super) fn stage_rules() -> Rules {
     let mut rules = rules();
@@ -1838,13 +1828,11 @@ fn a_missing_local_ends_the_visit() {
 }
 
 #[test]
-fn only_land_fighters_run_and_their_refusals_last_a_turn() {
+fn native_land_units_run_and_their_refusals_last_a_turn() {
     let rules = stage_rules();
-    let kinds = [PARTISANS, RIDER, GUARD, DROPPER, FOOT, WALL];
+    let kinds = [PARTISANS, RIDER, GUARD, DROPPER, FOOT, WALL, SETTLER];
     assert!(kinds.iter().all(|&t| WorldState::native_kind(&rules, t)));
-    assert!(![SETTLER, MISSILE]
-        .iter()
-        .any(|&t| WorldState::native_kind(&rules, t)));
+    assert!(!WorldState::native_kind(&rules, MISSILE));
     let (mut w, rules) = stage(&[(RIDER, 2, 20, 10)]);
     w.memory_mut(0).wait = 9;
     w.begin_native_units(&rules, 2);
@@ -1883,7 +1871,12 @@ fn a_marked_citys_unit_leaves_the_village() {
 /// `builtin-1` is shown no movement of the units it must not order, and that of the others.
 #[test]
 fn builtin_1_cannot_order_the_native_units() {
-    let (w, rules) = stage(&[(RIDER, 2, 20, 10), (SETTLER, 2, 24, 10), (RIDER, 3, 21, 11)]);
+    let (w, rules) = stage(&[
+        (RIDER, 2, 20, 10),
+        (SETTLER, 2, 24, 10),
+        (RIDER, 3, 21, 11),
+        (MISSILE, 2, 18, 10),
+    ]);
     let mut player = OriginalUnits::new(&rules, 1, 2).unwrap();
     // The loop is asked on while it visits units, and never after its end.
     player.stage = Stage::Units;
@@ -1900,8 +1893,8 @@ fn builtin_1_cannot_order_the_native_units() {
         assert_eq!(view.last_result, None);
         view.units.iter().map(|u| (u.index, u.moves_left)).collect()
     };
-    assert_eq!(moves(false), [(0, 0), (1, 3), (2, 0)]);
-    assert_eq!(moves(true), [(0, 0), (1, 0), (2, 0)]);
+    assert_eq!(moves(false), [(0, 0), (1, 0), (2, 0), (3, 3)]);
+    assert_eq!(moves(true), [(0, 0), (1, 0), (2, 0), (3, 0)]);
 }
 
 /// What the frame module hands to the kernels, against the world it comes from.

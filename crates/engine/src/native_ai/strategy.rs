@@ -9,8 +9,8 @@
 //! * **A person's civ and the barbarians: tables only.** The pass is worked out for them on a copy of the world, and
 //!   their tables and notes are kept; no unit, order, city or government of theirs is touched, though the original
 //!   touches some. It happens before the first computer civ's pass of a turn, not in a turn of their own.
-//! * **Orders only for the kinds the unit AI runs.** The pass gives settlers, ships and aircraft orders too; those kinds
-//!   are `builtin-1`'s to order, so their orders are put back. That it disbands and upgrades them stays.
+//! * **Orders only for the kinds the unit AI runs.** The pass also gives ships and aircraft orders.
+//!   Those orders are put back for `builtin-1`. That it disbands and upgrades them stays.
 //! * **A chosen government is counted**. How a civ likes the governments (`0x5f7372`) is not ported.
 //!   Production requests are dispatched in report order after the pass, with the retained city totals.
 //! * **A civ destroyed in the pass** (its last settler disbanded) is the endings' to find, after the order.
@@ -64,7 +64,7 @@ pub(crate) struct OwnCounts {
 impl WorldState {
     /// The pass for `civ`, whose units are about to move; before the turn's first one, the tables of those who have
     /// no pass of their own.
-    pub(super) fn strategy_pass(&mut self, rules: &Rules, civ: u8) {
+    pub(super) fn strategy_pass(&mut self, rules: &Rules, civ: u8, runs: impl Fn(u8) -> bool) {
         // The kernels take the world and the block at once.
         let Some(mut ai) = self.native_ai.take() else {
             return;
@@ -79,7 +79,7 @@ impl WorldState {
         let orders: Vec<_> = (0..self.units.len())
             .filter(|&u| {
                 let unit = &self.units[u];
-                unit.id != 0 && unit.owner == civ && !Self::native_kind(rules, unit.type_id)
+                unit.id != 0 && unit.owner == civ && !runs(unit.type_id)
             })
             .map(|u| {
                 let unit = &self.units[u];
@@ -243,10 +243,9 @@ impl WorldState {
 
     /// The records `0x61bca8`: land tiles, and plains and grassland, per landmass.
     fn landmass_records(&self) -> LandmassRecords {
-        let (open, _) = crate::restart::landmass_tables(self);
         LandmassRecords {
             size: std::array::from_fn(|i| self.landmass_tiles(i as u8) as i16),
-            open: std::array::from_fn(|i| open[i]),
+            open: crate::restart::fertile_landmass_tiles(self),
         }
     }
 

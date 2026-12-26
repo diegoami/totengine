@@ -329,9 +329,9 @@ impl<C: Callees> Run<'_, C> {
                 ai_slots: Vec::new(),
                 civ_word: 0,
                 rotation: 0,
-                city_table: [0; 6],
-                lm_words: [0; 6],
-                counts: [[0; 6]; 8],
+                city_table: [0; 21],
+                lm_words: [0; 256],
+                counts: [[0; 256]; 8],
             },
         );
         self.frame.apply(&out.frame);

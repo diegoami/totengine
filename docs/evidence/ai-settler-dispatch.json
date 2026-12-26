@@ -1,0 +1,29 @@
+{
+  "edition": "unpatched ToT 1.1 civ2.bak",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "rules_sha256": "e9e8e3d6fed299328fc3f1cf813bd22b8553e5d9a73f1c5b44c0fb71fcbac6f2",
+  "routines": [
+    "0x51b2bf",
+    "0x4a399a",
+    "0x4a2560"
+  ],
+  "contexts": 2000,
+  "replacements": {
+    "0x50ee31": "standing job or directed new job and dispatch answer",
+    "0x46d7ed": "view refresh",
+    "terrain_work_check": "presentation calls"
+  },
+  "coverage": {
+    "standing": 504,
+    "standing+work": 504,
+    "repeat-work": 0,
+    "next-work": 1789,
+    "new": 502,
+    "new+work": 502,
+    "exhausted": 497,
+    "exhausted+work": 0,
+    "refused": 497,
+    "refused+work": 0
+  },
+  "vectors_sha256": "1bc575b2c9678eacb2fcf88826c4c919febcfe3ce05202830951d3560762b24a"
+}

@@ -1,0 +1,12 @@
+[
+  [
+    "Discard the native job orders",
+    "w.units[self.unit].orders = orders;",
+    "let _ = orders;"
+  ],
+  [
+    "Run the regular spacing check on the native city decision",
+    "self.found_native_city(rules, unit).is_ok()",
+    "self.found_city(rules, unit).is_ok()"
+  ]
+]

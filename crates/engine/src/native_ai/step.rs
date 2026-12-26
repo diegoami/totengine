@@ -135,7 +135,7 @@ impl WorldState {
         // (`0x54d106..0x54d12f`, `0x54d5ed`). No treaty is asked and none is broken.
         if let Some(to) = to.filter(|&to| self.meets_in_the_open(rules, unit, to)) {
             self.units[unit].moved = true;
-            if !self.computer_bribes(rules, events.as_deref_mut(), unit, to) {
+            if !self.computer_bribes(rules, events.as_deref_mut(), civ, to) {
                 self.tally(|t| t.refused += 1);
                 self.turned_back(rules, unit);
                 return false;

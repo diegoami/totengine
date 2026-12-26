@@ -7,17 +7,17 @@
  "contexts": 2500,
  "seed": 883,
  "tally": {
-  "a computer civ bribes": 194,
-  "a computer civ does not": 1016,
-  "a person bribes": 204,
-  "a person does not": 968,
-  "a person sabotages": 118,
-  "an event ran": 224,
-  "box BLEWITUP": 118,
-  "box DESERT": 376,
-  "box DESERT2": 259,
-  "box INCORRUPTIBLE": 83,
-  "box SABOTAGEOPTIONS": 294
+  "a computer civ bribes": 221,
+  "a computer civ does not": 1034,
+  "a person bribes": 201,
+  "a person does not": 937,
+  "a person sabotages": 107,
+  "an event ran": 223,
+  "box BLEWITUP": 107,
+  "box DESERT": 357,
+  "box DESERT2": 261,
+  "box INCORRUPTIBLE": 98,
+  "box SABOTAGEOPTIONS": 269
  },
  "static": [
   "0x54d115 is the only call in a game that is not over a network; 0 lets the step go on (0x54d12f), 1 ends it",
@@ -30,5 +30,5 @@
   "a person whose turn is not on the screen",
   "several maps"
  ],
- "vectors_sha256": "3dff8d463f6ae33ea4cd0a36170c3aad061ab0625259d2dc4f841b61a5bb72a7"
+ "vectors_sha256": "e01252c2f6707228a82f428d8094ff7aa3181c8b6ae53ae71fe8e5bfa7f518a3"
 }

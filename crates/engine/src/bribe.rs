@@ -9,6 +9,7 @@
 //!   when that is negative; halved but for Settlers (role 5); at least the type's minimum bribe. The distance is
 //!   at most 16, and at most 10 when the **briber** is a Communism, which makes it dearer.
 //! * **A computer civ** pays when it knows the Diplomat's advance and has twice the price. It buys no Caravans.
+//!   Its unit AI also asks from afar, beside any land unit of its own ([`crate::native_ai`]).
 //! * **A person** is shown the price, and may pay when the gold is there.
 //! * **The unit** becomes the briber's at once: full movement, no orders, at home in the nearest city if that is
 //!   the briber's, else nowhere. Damage and veterans stay. The briber's civ word `+0x1c` goes up by one.
@@ -191,15 +192,15 @@ impl WorldState {
         }
     }
 
-    /// A computer civ's envoy meets units in the open: whether it bribed.
+    /// A computer civ asks for the unit on `to` (`0x4a7eb3`): its envoy steps there, or its unit AI finds an
+    /// attack hopeless (`0x51a00b`, `0x51a622`) and buys from afar. Whether it bribed.
     pub(crate) fn computer_bribes(
         &mut self,
         rules: &Rules,
         events: Option<&mut EventEngine>,
-        unit: usize,
+        briber: u8,
         to: (u16, u16),
     ) -> bool {
-        let briber = self.units[unit].owner;
         let Some((target, gold)) = self.computer_pays(rules, briber, to) else {
             return false;
         };

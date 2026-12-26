@@ -39,7 +39,7 @@ pub(super) struct Visit {
     /// What the kernels of each run wrote and the blocks they came through, when asked for.
     pub(super) paths: Vec<String>,
     /// The rest of the world after the last run: [`rest`].
-    pub(super) rest: String,
+    rest: String,
     cut_off: bool,
     pub(super) tally: Tally,
     /// The meetings on the way, each with the AI generator and the treaty words it left; the talks have a
@@ -355,7 +355,7 @@ fn hex(bytes: &[u8]) -> String {
 
 /// What the visit left elsewhere: every unit's place and orders, the civ's plans, notes and marks,
 /// the tiles it has seen and everybody's treaties.
-pub(super) fn rest(w: &WorldState, civ: usize) -> String {
+fn rest(w: &WorldState, civ: usize) -> String {
     let units: Vec<String> = w.units[..w.unit_count()]
         .iter()
         .map(|u| match u.id {

@@ -178,12 +178,14 @@ No world state, log line, checkpoint or format changes; a replay reaches the sam
 - **BRIBEUNIT** then runs for the type's number, `who` the briber and `whom` the old owner.
 - **A person's Spy**, in a game with persistent damage (game flag `0x10`), is first asked whether to bribe or to sabotage. Sabotage takes half of the hit points left and runs the Spy's escape `0x4a46c6(spy, 0, -1)`; the step ends.
 
+- **A computer civ also bribes from afar.** Its unit AI weighs the eight tiles beside a land unit; when an attack on a lone fortified unit is hopeless (`0x51a622`, one draw in four) or the civs are at peace (`0x51a00b`, one in eight or more often), it asks for that unit by the same routine, whatever type it is itself. The walk then goes on over the changed tile.
+
 *Static:* after a bribe the step goes on (`0x54d12f`), so the envoy stands on the tile it bought, or aboard the ship. If the unit stays foreign, the envoy loses its orders and nothing else (`0x54d5ed`).
 
 **In the engine:** `crates/engine/src/bribe.rs`, replayed by `native_bribe_vectors`.
 
 - *A person* in both clients: the Spy's choice, the price with "Forget it." or "Pay", or the reason why not; `Command::BribeUnit`, journal word `bribe-unit`, `Order::BribeUnit`; the agent adapter has `bribe_unit`.
-- *`original-units-1`:* inside its step. **Held against the original's whole unit loop:** `tools/ai_visit_staged_check.py` runs the bribe natively now and stages 400 more visits by envoys beside units and ships. All agree run by run: place, movement, orders, both generators, and what is left elsewhere. The two visits row 7 left out are among them; in both the civ does not pay. 60 bribes in all. Two exact exceptions, both older policy: the engine shows a civ what the unit just bought has around it, the original not before it moves (6 visits, compared with those tiles hidden), and a passenger's mark `0x1000` and old goal row are not kept (1 visit).
+- *`original-units-1`:* inside its step, and in the middle of the direction loop. **Held against the original's whole unit loop:** `tools/ai_visit_staged_check.py` runs the bribe natively now and stages 800 more visits, by envoys beside units and ships and by weak attackers beside a unit dug in. All agree run by run: place, movement, orders, both generators, and what is left elsewhere. The two visits row 7 left out are among them; in both the civ does not pay. 113 bribes in all. Two exact exceptions, both older policy: the engine shows a civ what the unit just bought has around it, the original not before it moves (33 visits, repeated without that unit's sight, which then agree whole), and a passenger's mark `0x1000` and old goal row are not kept (1 visit).
 - *`builtin-1`* does not bribe, as told by the orchestrator.
 
 **Policy:** where the original is silent (a stack, a type not for sale), the clients say why. A person's Go To stops before a foreign unit, as before; the bribe is the next step.
@@ -257,7 +259,7 @@ After §NEGOTIATION (#870) add:
 > CIVTOT_HOME=/path/to/CIVTOT python3 tools/bribe_check.py --report docs/evidence/bribe.json --vectors docs/evidence/bribe-vectors.txt
 > ```
 
-In the text on whole unit visits, "2,000 staged visits" becomes 2,400, and the remark that a bribe is left out goes. Under "**Still unsupported:**" drop BRIBEUNIT.
+In the text on whole unit visits, "2,000 staged visits" becomes 2,800, and the remark that a bribe is left out goes. Under "**Still unsupported:**" drop BRIBEUNIT.
 
 After "The end of a scenario (#875)" add:
 
@@ -283,6 +285,7 @@ In §NEGOTIATION and under "**Still unsupported:**" drop "and the action Negotia
 | `event-gifts.json` | `crates/engine/src/effects.rs` | `native_event_gifts` | 15 |
 | `event-gifts-groups.json` | `crates/engine/src/research.rs` | `native_event_gifts` | 2 |
 | `bribe.json` | `crates/engine/src/bribe.rs` | `bribe::` | 21 |
+| `bribe-ai.json` | `crates/engine/src/native_ai/frame.rs` | `native_staged` | 2 |
 | `bribe-events.json` | `crates/engine/src/events.rs` | `native_bribe` | 3 |
 | `scenario-deadline-order.json` | `crates/engine/src/deadline.rs` | `deadline::` | 6 |
 | `scenario-deadline-order-round.json` | `crates/engine/src/player.rs` | `the_deadline_is_seen` | 3 |

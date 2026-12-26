@@ -203,7 +203,7 @@ fn native_bribe_vectors() {
             } else {
                 w.bribe_order(&rules, Some(&mut events), c.briber, 0, c.to, sabotage)
             }
-        } else if w.computer_bribes(&rules, Some(&mut events), 0, c.to) {
+        } else if w.computer_bribes(&rules, Some(&mut events), c.briber, c.to) {
             computers += 1;
             OrderResult::Moved
         } else {
@@ -259,7 +259,7 @@ fn native_bribe_vectors() {
         );
         ran += usize::from(f[9] != "-");
     }
-    assert!(bought > 350 && computers > 150 && hurt > 100 && ran > 200 && shown > 600);
+    assert!(bought > 380 && computers > 200 && hurt > 100 && ran > 200 && shown > 600);
 }
 
 /// A person's answer as an order: refused with the reason, paid with the price, logged and read back;

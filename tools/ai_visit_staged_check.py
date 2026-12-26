@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Have the original's computer unit loop make 2,400 staged visits, for the Rust replay `native_staged_visits`.
+"""Have the original's computer unit loop make 2,800 staged visits, for the Rust replay `native_staged_visits`.
 
 The Rust test stages authored situations on small generated worlds under the fixture's rules: ships under way, attacks on
 stacks and on a city's last defenders with friends and paratroopers near by, Diplomats and strong attackers short of a
 rival, transports that arrive or are refused, ground units of every role before an empty city, land units alone at sea,
-own stacks in the way, units as they stand, and envoys beside units and ships in the open, which the original bribes or not by itself (0x4a88c9). The unpatched 0x51b414 makes each visit, as in
+own stacks in the way, units as they stand, and envoys beside units and ships in the open, which the original bribes or not by itself (0x4a88c9), and weak attackers beside a unit dug in, which its unit AI may buy (0x4a7eb3). The unpatched 0x51b414 makes each visit, as in
 tools/ai_visit_live_check.py. A second part runs the original's founding 0x432810 on tiles with every improvement byte but a map transporter's.
 
 Byte +0x0b, who has noticed a unit, is derived by the driver and kept by the original. Each visit is made twice, with

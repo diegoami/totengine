@@ -159,6 +159,10 @@ def main():
     tally = {}
     for _ in range(a.count):
         case = the_case(rng)
+        if rng.random() < 0.15:               # exactly what it takes, or one less
+            told = run(o, {**case, "person": True, "answer": 0, "menu": 0})["shown"]
+            if told:
+                case["gold"] = [told[0] * (1 if case["person"] else 2) - rng.randrange(2), case["gold"][1]]
         got = run(o, case)
         who = "a person" if case["person"] else "a computer civ"
         what = "sabotages" if got["ended"] else "bribes" if got["unit"][0] == case["a"] else "does not"

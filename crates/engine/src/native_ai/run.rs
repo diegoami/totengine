@@ -275,7 +275,7 @@ impl WorldState {
     pub(super) fn run_native_ai(
         &mut self,
         rules: &Rules,
-        events: Option<&mut EventEngine>,
+        mut events: Option<&mut EventEngine>,
         civ: u8,
         unit: usize,
         bytes: &Bytes,
@@ -324,8 +324,10 @@ impl WorldState {
                 ai_notes: &[],
                 missing: Cell::new(None),
                 submarine_notes: Vec::new(),
+                asked: 0,
+                bribed: Vec::new(),
+                events: events.as_deref_mut(),
             },
-            lone_stacks: 0,
             envoy_role: None,
             flight: flight::Effects::default(),
         };
@@ -354,17 +356,16 @@ impl WorldState {
             tables,
             plans,
             ask,
-            lone_stacks,
             envoy_role,
             flight,
             ..
         } = thought;
-        let submarine_notes = ask.submarine_notes;
+        let (submarine_notes, bribed, asked) = (ask.submarine_notes, ask.bribed, ask.asked);
         (ai.tables[me], ai.plans[me]) = (tables, plans);
         let kept = ai.memory(unit, id);
         (kept.flags, kept.step, kept.mission, kept.wait) = (rec.flags, rec.step, rec.mission, wait);
         ai.tally.pillages += u64::from(acted);
-        ai.tally.lone_stacks += lone_stacks;
+        ai.tally.lone_stacks += asked;
         ai.tally.aircraft_decisions += u64::from(flight.aircraft);
         ai.tally.missile_decisions += u64::from(flight.missile);
         ai.tally.missile_launches += u64::from(flight.launched);
@@ -377,6 +378,12 @@ impl WorldState {
             _ => {}
         }
         self.native_ai = Some(ai);
+        // The counts of types, which the run held apart from the world.
+        for &(owner, kind) in &bribed {
+            self.count_type(owner, kind, false);
+            self.count_type(civ, kind, true);
+            self.tally(|t| t.bribes += 1);
+        }
         for (owner, at) in submarine_notes {
             self.note_submarine_contact(owner, at);
         }
@@ -481,7 +488,6 @@ struct Thought<'a> {
     foreign_plans: &'a [CivPlans; 8],
     unit_memories: &'a [super::UnitMemory],
     ask: Answers<'a>,
-    lone_stacks: u64,
     envoy_role: Option<u8>,
     flight: flight::Effects,
 }
@@ -647,7 +653,6 @@ impl Thought<'_> {
                 ("req", &[_, kind, x, y, radius]) => {
                     plan_clear(w, &mut self.plans.notes, kind, (x, y), radius)
                 }
-                ("capture", _) => self.lone_stacks += 1,
                 _ => {}
             }
         }

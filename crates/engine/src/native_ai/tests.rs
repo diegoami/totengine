@@ -2003,22 +2003,32 @@ fn paratroopers_drop_wait_or_go_home() {
     assert_eq!((tile_of(&w, 0), w.memory_of(0).mission), ((20, 10), 0x46));
 }
 
-/// The capture of a lone stack `0x4a7eb3` is not ported: a hopeless attack on a fortified unit asks for it
-/// one time in four, and the tally says so.
+/// A hopeless attack on a fortified unit asks for the unit (`0x4a7eb3`) one time in four: it is bought when the
+/// civ knows the Diplomat's advance and has the gold, and stays where it is.
 #[test]
-fn a_lone_stacks_capture_is_counted_and_not_done() {
+fn a_hopeless_attack_may_buy_the_unit() {
     let mut asked = 0;
-    for seed in 0..40 {
-        let (mut w, rules) = stage(&[(RIDER, 2, 20, 10), (WALL, 3, 22, 10)]);
-        city_at(&mut w, (2, 28), 2);
-        improve(&mut w, (22, 10), 0x40);
-        w.units[1].orders = 2;
-        let ai = block(&mut w, &rules);
-        ai.tables[2].policy = [0; 256];
-        ai.rng = OrigRng::new(seed * 104_729);
-        let t = turn(&mut w, &rules);
-        asked += t.lone_stacks;
-        assert_eq!((w.units[1].id, w.units[1].owner), (101, 3));
+    for (gold, needs, buys) in [(9000, "nil", true), (0, "nil", false), (9000, "no", false)] {
+        for seed in 0..40 {
+            let (mut w, mut rules) = stage(&[(RIDER, 2, 20, 10), (WALL, 3, 22, 10)]);
+            rules.sections.get_mut("UNITS").unwrap().rows[46][12] = needs.into();
+            city_at(&mut w, (2, 28), 2);
+            improve(&mut w, (22, 10), 0x40);
+            w.units[1].orders = 2;
+            let ai = block(&mut w, &rules);
+            ai.tables[2].policy = [0; 256];
+            ai.rng = OrigRng::new(seed * 104_729);
+            w.treasury[2] = gold;
+            let t = turn(&mut w, &rules);
+            asked += t.lone_stacks;
+            let bought = buys && t.lone_stacks > 0;
+            assert_eq!(
+                (w.units[1].id, w.units[1].owner),
+                (101, if bought { 2 } else { 3 })
+            );
+            assert_eq!((t.bribes > 0, w.treasury[2] < gold), (bought, bought));
+            assert_eq!(tile_of(&w, 1), (22, 10));
+        }
     }
     assert!(asked > 0);
 }
@@ -2190,6 +2200,9 @@ fn the_kernels_are_told_the_truth() {
         ai_notes: &[note],
         missing: Cell::new(None),
         submarine_notes: Vec::new(),
+        asked: 0,
+        bribed: Vec::new(),
+        events: None,
     };
     for head in 1..4 {
         assert_eq!(ask.defender(&w, &rules, head, 0).slot, 2);

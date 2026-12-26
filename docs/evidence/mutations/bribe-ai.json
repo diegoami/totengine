@@ -1,0 +1,12 @@
+[
+ [
+  "bought-when-asked-never",
+  "&& world.computer_bribes(rules, self.events.as_deref_mut(), civ, at)",
+  "&& false"
+ ],
+ [
+  "own-units-too",
+  "&& owner != civ",
+  "&& owner != civ + 1"
+ ]
+]

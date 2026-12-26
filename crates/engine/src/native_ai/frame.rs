@@ -6,6 +6,7 @@ use crate::ai_ferry::settler::TerrainBytes;
 use crate::ai_ferry::strike::{Defender, StrikeCallees, StrikeType};
 use crate::ai_ferry::AiSlot;
 use crate::combat::ATTR_VETERAN;
+use crate::events::EventEngine;
 use crate::movement::{NEIGHBOURS, OCEAN_TERRAIN};
 use crate::rng::{GameRng, OrigRng};
 use crate::WorldState;
@@ -206,6 +207,10 @@ pub(super) struct Answers<'a> {
     pub missing: Cell<Option<u32>>,
     /// Plan notes the odds routine wrote for a defender's civ ([`crate::combat::AttackOdds`]).
     pub submarine_notes: Vec<(u8, (i32, i32))>,
+    /// Units asked for (`0x4a7eb3`), and those bribed: the owner it had and its type.
+    pub asked: u64,
+    pub bribed: Vec<(u8, usize)>,
+    pub events: Option<&'a mut EventEngine>,
 }
 
 impl StrikeCallees for Answers<'_> {
@@ -281,5 +286,17 @@ impl Callees for Answers<'_> {
             self.missing.set(Some(off));
         }
         0
+    }
+
+    fn bribe(&mut self, world: &mut WorldState, rules: &Rules, target: usize, civ: u8) {
+        self.asked += 1;
+        let u = &world.units[target];
+        let (owner, kind, at) = (u.owner, usize::from(u.type_id), (u.x, u.y));
+        if u.id != 0
+            && owner != civ
+            && world.computer_bribes(rules, self.events.as_deref_mut(), civ, at)
+        {
+            self.bribed.push((owner, kind));
+        }
     }
 }

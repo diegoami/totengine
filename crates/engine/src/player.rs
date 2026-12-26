@@ -982,6 +982,12 @@ pub trait Player {
 /// Engine guard against a player that never ends its turn.
 pub const ACTION_CAP: usize = 200;
 
+#[cfg(test)]
+thread_local! {
+    /// The slot of a unit that shows its civ nothing (`native_staged_visits`).
+    pub(crate) static UNSEEING: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}
+
 impl WorldState {
     /// Shared production legality for command validation and human pickers.
     pub fn can_set_production(&self, rules: &Rules, civ: u8, city: usize, item: i8) -> bool {
@@ -1043,8 +1049,16 @@ impl WorldState {
 
     pub fn reveal(&mut self, civ: u8) {
         let bit = 1u8 << (civ & 7);
+        #[cfg(test)]
+        let blind = UNSEEING
+            .get()
+            .map(|k| std::mem::take(&mut self.units[k].id));
         for i in self.visible_indices(civ) {
             self.map.visible[i] |= bit;
+        }
+        #[cfg(test)]
+        if let (Some(k), Some(id)) = (UNSEEING.get(), blind) {
+            self.units[k].id = id;
         }
     }
 

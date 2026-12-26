@@ -98,6 +98,8 @@ pub struct Strike {
     pub frame: BTreeMap<u32, u32>,
     /// The calls reported, in order: `def:`, `odds:`, `note:`, `rand:`, `capture:`.
     pub calls: Vec<String>,
+    /// The bribe `0x4a7eb3(unit, civ)`, the last call when there is one.
+    pub capture: Option<(i32, i32)>,
 }
 
 fn put(f: &mut BTreeMap<u32, u32>, off: u32, v: i64) {
@@ -117,6 +119,7 @@ impl WorldState {
             stop: "518c2f",
             frame: BTreeMap::new(),
             calls: Vec::new(),
+            capture: None,
         };
         let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
             return out;
@@ -278,6 +281,7 @@ impl WorldState {
             return out;
         }
         out.calls.push(format!("capture:{def}:{civ}"));
+        out.capture = Some((def as i32, civ as i32));
         out
     }
 }

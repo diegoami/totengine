@@ -1,13 +1,14 @@
-//! Visits staged on small generated worlds, held against the original's unit loop `0x51b414`: 2,400 authored
+//! Visits staged on small generated worlds, held against the original's unit loop `0x51b414`: 2,800 authored
 //! situations of the kinds in which the driver once differed (`docs/tracks/fragments/row7.md`). The probe
 //! `tools/ai_visit_staged_check.py` has the original make each visit; the replay makes it again.
 
 use super::land_whole::{export_rules, export_world, overlay};
 use super::settler_whole::settler_overlays;
-use super::visits_live::{one_visit, rest, visit_overlays, visit_rules, Visit};
+use super::visits_live::{one_visit, visit_overlays, visit_rules, Visit};
 use super::{campaign, rules_text};
 use crate::goto::GOTO;
 use crate::movement::{NEIGHBOURS, OCEAN_TERRAIN};
+use crate::player::UNSEEING;
 use crate::rng::{GameRng, OrigRng};
 use crate::unit_orders::{NONE, SENTRY};
 use crate::{Unit, WorldState};
@@ -19,7 +20,7 @@ const SEEDS: u32 = 4;
 /// Rounds played before the staging.
 const ROUNDS: u32 = 90;
 const PER_SEED: usize = 500;
-/// More of one kind, after the others: envoys beside units in the open.
+/// More of two kinds, after the others: envoys beside units in the open, and hopeless attackers.
 const BRIBES: usize = 100;
 const VECTORS: &str = include_str!("../../../../../docs/evidence/ai-visit-staged-vectors.txt");
 
@@ -29,6 +30,7 @@ const SOLID: u8 = 5;
 const GUARD: u8 = 6;
 const ENVOY: u8 = 7;
 const TRADER: u8 = 8;
+const WALL: u8 = 9;
 const DROPPER: u8 = 10;
 const RAFT: u8 = 11;
 pub(super) const WARSHIP: u8 = 12;
@@ -67,6 +69,10 @@ pub(super) fn staged_rules() -> Rules {
         (
             TRADER,
             "0, 1., 0, 0a, 1d, 1h, 1f, 5, 0, 7, no, 000000000000010",
+        ),
+        (
+            WALL,
+            "0, 1., 0, 1a, 9d, 2h, 1f, 4, 0, 1, no, 000000000000000",
         ),
         (
             DROPPER,
@@ -513,6 +519,32 @@ impl Stage<'_> {
                 self.w.techs[c][0] = self.w.techs[c][0] & 0x7f | known;
                 Some(slot)
             }
+            // A weak attacker beside a unit dug in, alone, which it may buy instead.
+            13 => {
+                let land = self.tiles(false);
+                let to = self.pick(&land)?;
+                let type_id = self.pick(&[WALL, WALL, WALL, SOLID])?;
+                self.put(type_id, rival, to, 2);
+                let tile = self.w.map.stored_index(to.0, to.1).unwrap();
+                self.w.map.improvements[tile] |= 0x40;
+                let from: Vec<Tile> = self
+                    .ring(to)
+                    .into_iter()
+                    .filter(|&t| self.free(t) && !self.ocean(t))
+                    .collect();
+                let from = self.pick(&from)?;
+                let type_id = self.pick(&[RIDER, RIDER, RAIDER, SOLID])?;
+                let slot = self.put(type_id, civ, from, NONE);
+                self.w.native_ai.as_mut().unwrap().tables[usize::from(civ)].policy = [0; 256];
+                let (c, r) = (usize::from(civ), usize::from(rival));
+                self.w.treasury[c] = self.pick(&[200, 2000, 9000, 9000])?;
+                self.w.treasury[r] = self.pick(&[0, 200, 1000])?;
+                let bits = self.pick(&[0x1, 0x2001, 0x2001, 0x5])?;
+                self.w.diplomacy[c][r] = bits;
+                self.w.diplomacy[r][c] = bits;
+                self.w.techs[c][0] |= 0x80;
+                Some(slot)
+            }
             // A unit of the game as it stands, or hurt.
             _ => {
                 let units: Vec<usize> = (0..self.w.units.len())
@@ -550,7 +582,7 @@ fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
     let mut rng = OrigRng::new(0x7e57 + seed);
     let mut out = Vec::new();
     let mut number = 0;
-    while out.len() < PER_SEED + BRIBES {
+    while out.len() < PER_SEED + 2 * BRIBES {
         number += 1;
         let civ = civs[rng.next_below(civs.len() as u32) as usize];
         let rival = civs[rng.next_below(civs.len() as u32) as usize];
@@ -572,7 +604,7 @@ fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
         let kind = if out.len() < PER_SEED {
             number % 12
         } else {
-            12
+            12 + usize::from(out.len() >= PER_SEED + BRIBES)
         };
         let Some(unit) = stage.set(kind) else {
             continue;
@@ -636,30 +668,6 @@ fn as_a_passenger(visit: &mut Visit, after: &WorldState, before: &WorldState, un
     true
 }
 
-/// The engine shows a civ what each of its units has around it, a unit just bribed too; the original's sees
-/// nothing before it moves. When the envoy did not step onto its tile, the visit is the original's but for
-/// those tiles: with them hidden again it must agree.
-fn blind_to_the_bribed(
-    visit: &mut Visit,
-    mut after: WorldState,
-    before: &WorldState,
-    unit: usize,
-) -> bool {
-    let civ = before.units[unit].owner;
-    let Some(bought) = bribed(&after, before, civ) else {
-        return false;
-    };
-    let u = &before.units[bought];
-    for (dx, dy) in NEIGHBOURS.into_iter().chain([(0, 0)]) {
-        let tile = before.offset_tile(u.x, u.y, dx, dy);
-        if let Some(i) = tile.and_then(|(x, y)| before.map.stored_index(x, y)) {
-            after.map.visible[i] = before.map.visible[i];
-        }
-    }
-    visit.rest = rest(&after, usize::from(civ));
-    (after.units[unit].x, after.units[unit].y) == (before.units[unit].x, before.units[unit].y)
-}
-
 /// The game's fixed ground: one probe file a seed.
 #[test]
 #[ignore = "native oracle input export, invoked by tools/ai_visit_staged_check.py"]
@@ -705,15 +713,17 @@ fn native_staged_visits() {
             // Where the original's own noticed byte makes another visit, the line has the one with ours.
             let native = native.strip_prefix("noticed ").unwrap_or(native);
             let (mut visit, after) = left(&world, &rules, unit);
-            if bribed(&after, &world, world.units[unit].owner).is_some() {
+            let civ = world.units[unit].owner;
+            if bribed(&after, &world, civ).is_some() {
                 aboard += usize::from(as_a_passenger(&mut visit, &after, &world, unit));
             }
             let mut agrees = visit.agrees(native);
-            if agrees
-                .as_ref()
-                .is_err_and(|why| why.starts_with("elsewhere"))
-                && blind_to_the_bribed(&mut visit, after, &world, unit)
-            {
+            // The engine shows a civ what each of its units has around it, a unit just bribed too; the
+            // original's sees nothing before it moves. Without its sight the whole visit is the original's.
+            if let (Err(_), Some(bought)) = (&agrees, bribed(&after, &world, civ)) {
+                UNSEEING.set(Some(bought));
+                visit = made(&world, &rules, unit);
+                UNSEEING.set(None);
                 agrees = visit.agrees(native);
                 saw_more += 1;
             }
@@ -728,9 +738,9 @@ fn native_staged_visits() {
         }
     }
     assert_eq!(vectors.next(), None, "unreplayed native visits");
-    assert_eq!(visits + left_out, SEEDS as usize * (PER_SEED + BRIBES));
+    assert_eq!(visits + left_out, SEEDS as usize * (PER_SEED + 2 * BRIBES));
     assert!(left_out <= 40, "{left_out}");
-    assert_eq!((bribes, saw_more, aboard), (60, 6, 1));
+    assert_eq!((bribes, saw_more, aboard), (113, 33, 1));
 }
 
 /// Print one situation's way: `TOTENGINE_VISIT_PATHS=1 TOTENGINE_STAGED_KEY=1/549-9`.

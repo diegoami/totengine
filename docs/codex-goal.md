@@ -29,11 +29,11 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 6 | **Governments and research** of the policy: the strategy pass's choice (counted, not done), `0x5f7372` from `0x4709d1`; the original's research choice | both are the original's; whatever stays `builtin-1`'s is named | done (`3552729d`) |
 | 7 | **The visits cut off** at the 21st run: 58 in the eight games before production, 485 after | each kind of cause named; ours are fixed, the original's own are shown to be native | done |
 | 8 | **The bar of decision 0010**: matched decisions, and 32 seeds at three difficulties ([0010](decisions/0010-unit-ai-wiring.md), the list before "Owner choices") | share of equal decisions and every class of difference are reported; no panic, no missing local; at most twice `builtin-1`'s time | todo: the matched decisions are measured with row 7 (`fragments/row7.md`); 32 seeds, three difficulties and the time are left |
-| 9 | **E11: scenario starts, and both clients offer the policy**, marked experimental, never preselected | a person can play against it in a new game and a scenario on desktop and in the browser; manual updated; after the lab stream's #855, whose scenario entry it uses if it is there | todo |
-| 10 | **E12: Automate Settler for people** (#560) | the native loop works a person's automated Settlers in both clients | todo |
+| 9 | **E11: scenario starts, and both clients offer the policy**, marked experimental, never preselected | a person can play against it in a new game and a scenario on desktop and in the browser; manual updated; after the lab stream's #855, whose scenario entry it uses if it is there | in progress (`claude/row9-original-ai-clients`) |
+| 10 | **E12: Automate Settler for people** (#560) | the native loop works a person's automated Settlers in both clients | in progress (`claude/row10-13-person-goto-settlers`) |
 | 11 | **Small setup defects**: #784, #785, #787, #788 | each issue's own text; both clients | done (`73233aef`) |
 | 12 | **Small rule gaps** from `fragments/S.md`, slice 3: loot after a real civil war, a Palace started when no civ is free, money events stop at 30,000 | probed natively first, then as the original | done (`6c18b4bc`) |
-| 13 | **#803**, what is left of it: stale unit bits in the Go To search, the three refusals for computer units | the issue's text; then close it | todo: the computer units' half is done with row 7; a person's Go To is left |
+| 13 | **#803**, what is left of it: stale unit bits in the Go To search, the three refusals for computer units | the issue's text; then close it | in progress (`claude/row10-13-person-goto-settlers`): a person's Go To; the computer units' half is done with row 7 |
 | 14 | **The box "Continue moving unit?"** in both clients (`fragments/V.md`) | the person is asked, as in the original, instead of our automatic answer | done (`65bf298a`) |
 | 15 | **#610**: Show Map Grid, Show Hidden Terrain, zoom presets, Find City | rows of the coverage matrix done in both clients; what needs a capture of the original is named and left | done (`65bf298a`) |
 | 16 | **#863**: the first civ to learn Philosophy gets a free advance | the issue's text, probed natively | done (`bf5e8288`) |
@@ -47,6 +47,7 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 24 | **#878**: Constantine's own pictures show a purple background | the issue's text, both clients | done |
 | 25 | **#875, #874, #876 (Lab)**: the deadline of a scenario, resuming a scenario save, the barbarians' ransom | the issues' texts; answered there | done |
 | 26 | **#888 (Lab)**: a scenario's protagonist and its four objective thresholds, read from its parameters and carried to the world | the issue's text; answered there | done |
+| 27 | **#890 (Lab)**: the deadline is scored after the turn counter and before the new turn's events | the issue's text; the lab fills the hook | in progress (`claude/row23-scenario-events`) |
 | - | [PR 845](https://github.com/diegoami/totengine/pull/845), a new policy `settler-1` | *owner decides*: it is an invention, not the original's Settlers; do not merge, do not extend | parked |
 | - | Scenario deadlines and objective victories (#856), headless scenario play (#855), walkthroughs (#857), engine comparison (#859, #860) | the **lab stream's**, see [parallel-work.md](parallel-work.md) | not ours |
 | - | Spaceship (#97), several maps in play, hotseat, a new version number, making the original AI the default | *owner decides* | parked |

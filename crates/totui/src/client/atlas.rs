@@ -43,7 +43,7 @@ impl Atlas {
                         h: 32,
                     },
                     Mask {
-                        diamond: true,
+                        keyed: true,
                         ..Default::default()
                     },
                 )?;
@@ -61,7 +61,7 @@ impl Atlas {
                         h: 32,
                     },
                     Mask {
-                        matte: true,
+                        keyed: true,
                         ..Default::default()
                     },
                 )?;
@@ -86,7 +86,7 @@ impl Atlas {
                         h: 32,
                     },
                     Mask {
-                        diamond: true,
+                        keyed: true,
                         ..Default::default()
                     },
                 )?;
@@ -105,7 +105,7 @@ impl Atlas {
                     h: 32,
                 },
                 Mask {
-                    diamond: true,
+                    keyed: true,
                     ..Default::default()
                 },
             )?;
@@ -125,7 +125,7 @@ impl Atlas {
                     h: 48,
                 },
                 Mask {
-                    matte: true,
+                    keyed: true,
                     ..Default::default()
                 },
             )?;
@@ -144,7 +144,7 @@ impl Atlas {
                     h: 32,
                 },
                 Mask {
-                    diamond: true,
+                    keyed: true,
                     ..Default::default()
                 },
             )?;
@@ -167,7 +167,7 @@ impl Atlas {
                         h: 16,
                     },
                     Mask {
-                        diamond: true,
+                        keyed: true,
                         ..Default::default()
                     },
                 )?;
@@ -189,7 +189,7 @@ impl Atlas {
                     h: 32,
                 },
                 Mask {
-                    diamond: true,
+                    keyed: true,
                     ..Default::default()
                 },
             )?;
@@ -205,25 +205,8 @@ impl Atlas {
                     h: 64,
                 },
                 Mask {
-                    matte: true,
+                    keyed: true,
                     unit: true,
-                    ..Default::default()
-                },
-            )?;
-        }
-        // Measured first-row People.bmp crops, following the reviewed art preview.
-        for (role, column) in [(0, 2), (1, 4), (2, 9), (3, 10)] {
-            add(
-                format!("citizen-{role}"),
-                "people",
-                Rect {
-                    x: 1 + column * 28,
-                    y: 1,
-                    w: 27,
-                    h: 32,
-                },
-                Mask {
-                    matte: true,
                     ..Default::default()
                 },
             )?;
@@ -244,8 +227,7 @@ impl Atlas {
                 "icons",
                 Rect { x, y, w: 20, h: 20 },
                 Mask {
-                    matte: true,
-                    pink: true,
+                    keyed: true,
                     ..Default::default()
                 },
             )?;
@@ -269,8 +251,7 @@ impl Atlas {
                     h: 10,
                 },
                 Mask {
-                    matte: true,
-                    pink: true,
+                    keyed: true,
                     ..Default::default()
                 },
             )?;
@@ -302,7 +283,7 @@ impl Atlas {
                     h: 48,
                 },
                 Mask {
-                    matte: true,
+                    keyed: true,
                     ..Default::default()
                 },
             )?;
@@ -323,7 +304,7 @@ impl Atlas {
                         h: 48,
                     },
                     Mask {
-                        matte: true,
+                        keyed: true,
                         ..Default::default()
                     },
                 );
@@ -374,6 +355,35 @@ impl Atlas {
             ),
         ] {
             add(name.into(), sheet, rect, Mask::default())?;
+        }
+        // First-row People.bmp pictures, cut where the original cuts them (`0x43cc25`: 27 x 30
+        // at x = 2 + 28 column, y = 6 + 31 row), so the key is the colour it takes. The sprite
+        // keeps the clients' 27 x 32 box with a clear line above and below.
+        for (role, column) in [(0, 2), (1, 4), (2, 9), (3, 10)] {
+            let name = format!("citizen-{role}");
+            let rect = Rect {
+                x: 2 + column * 28,
+                y: 6,
+                w: 27,
+                h: 30,
+            };
+            let mask = Mask {
+                keyed: true,
+                ..Default::default()
+            };
+            let picture = resources
+                .crop("people", rect, mask)
+                .map_err(|e| format!("unsupported Original atlas: {name}: {e}"))?;
+            let mut boxed = image::RgbaImage::new(27, 32);
+            image::imageops::replace(&mut boxed, &picture, 0, 1);
+            sprites.insert(
+                name,
+                Sprite {
+                    w: boxed.width(),
+                    h: boxed.height(),
+                    rgba: boxed.into_raw(),
+                },
+            );
         }
         // The reference capture (`docs/manual/screenshots/original/
         // moving-units.png`) shows a dark, visibly speckled band: a sampled

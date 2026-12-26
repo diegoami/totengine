@@ -82,6 +82,26 @@ fn rome(scratch: &Path) -> Option<Client> {
     Some(c)
 }
 
+/// The picture never leaves the map, wherever the camera is sent.
+#[test]
+fn the_camera_stops_at_the_end_of_the_map() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    key(&mut c, "h");
+    let o = c.view().unwrap().observation;
+    for at in [(0, 0), (75, 1), (74, o.h - 1), (o.w2 - 1, o.h - 1)] {
+        c.look_at_for_tests(at);
+        let (_, my, _, mh) = c.map_rect();
+        let (top, bottom) = (c.pan.1, c.pan.1 + f64::from(o.h - 1) * 16. * c.zoom);
+        assert!(
+            top <= my + 39. && bottom >= my + mh - 1.,
+            "{at:?}: {top} {bottom}"
+        );
+    }
+}
+
 /// Ticks until the round has been played and its telling begins.
 fn play_round(c: &mut Client) {
     for _ in 0..4000 {
@@ -190,6 +210,9 @@ fn a_picture_shows_one_figure_a_tile_and_no_garrison() {
     assert_eq!(c.zoom, zoom * 2.);
     key(&mut c, "-");
     assert_eq!(c.zoom, zoom);
+    let north = show(&c).towns.iter().find(|t| t.name == "Eburacum");
+    let north = north.unwrap().at;
+    c.look_at_for_tests(north);
     let v = c.view().unwrap();
     let towns: Vec<_> = show(&c).towns.iter().map(|t| t.at).collect();
     let in_sight = |at: (u16, u16)| c.spot_for_tests(at).is_some();
@@ -202,7 +225,21 @@ fn a_picture_shows_one_figure_a_tile_and_no_garrison() {
     let figures = draws
         .iter()
         .filter(|d| matches!(d, Draw::Sprite { sprite, .. } if sprite.starts_with("unit-")));
-    assert_eq!(figures.count(), open.len());
+    // Fewer than tiles: the packed army of barbarians in the north is drawn as one.
+    let figures = figures.count();
+    assert!(
+        figures > 0 && figures < open.len(),
+        "{figures} of {}",
+        open.len()
+    );
+    let army =
+        (draws.iter()).any(|d| matches!(d, Draw::Text { text, .. } if text.ends_with(" units")));
+    assert!(army);
+    let table = &show(&c).head.table;
+    assert_eq!(
+        table.last().map(|r| (r.0, r.1.as_str())),
+        Some((0, "Barbarians"))
+    );
 }
 
 /// The original's AI is proposed for watching, and a person who plays gets it only by a choice of

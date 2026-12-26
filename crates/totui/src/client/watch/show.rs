@@ -119,6 +119,15 @@ impl Show {
             .map(|(_, t)| t)
     }
 
+    /// The tile a beat is about.
+    pub(super) fn focus(&self) -> Option<(u16, u16)> {
+        match &self.now.as_ref()?.0 {
+            Beat::Attack(f) | Beat::Outcome(f, _) => Some(f.at),
+            Beat::City(at, ..) => Some(*at),
+            _ => None,
+        }
+    }
+
     /// The beat's lasting effect on the stage.
     fn apply(&mut self, beat: &Beat) {
         match beat {
@@ -368,13 +377,46 @@ impl Client {
         }
         let from = self.pan;
         self.center_on(at.0, at.1);
+        // The action lies in the upper part: the captions have the lower one.
+        let (_, my, _, mh) = self.map_rect();
+        self.pan.1 += my + mh * 0.44 - self.anchor().1;
+        self.keep_on_map();
         self.snap_pan();
         let to = std::mem::replace(&mut self.pan, from);
+        if to == from {
+            return None;
+        }
         let far = (to.0 - from.0).hypot(to.1 - from.1);
         if let Some(w) = self.watch.as_mut() {
             w.show.pan = (from, to);
         }
         Some((far / 900.).clamp(0.8, 2.))
+    }
+
+    #[cfg(test)]
+    pub(super) fn look_at_for_tests(&mut self, at: (u16, u16)) {
+        if self.aim(at, false).is_some() {
+            if let Some(w) = &self.watch {
+                self.pan = w.show.pan.1;
+            }
+        }
+    }
+
+    /// Moves the picture back so that no land's end shows, where the map is large enough.
+    fn keep_on_map(&mut self) {
+        let Some(v) = self.view() else { return };
+        let (mx, my, mw, mh) = self.map_rect();
+        let z = self.zoom;
+        // The outermost half tiles are cut off with it: their corners are black.
+        let (top, bottom) = (0., (f64::from(v.observation.h) - 1.) * 16. * z);
+        if bottom > mh {
+            let (low, high) = (my + mh - bottom, my + 38. - top);
+            self.pan.1 = self.pan.1.clamp(low.min(high), high);
+        }
+        let right = (f64::from(v.observation.w2) - 1.) * 32. * z;
+        if !v.observation.wraps && right > mw {
+            self.pan.0 = self.pan.0.clamp(mx + mw - right, mx);
+        }
     }
 
     /// Plays the game on, a slice at a time, until a round is over and can be told.
@@ -657,6 +699,7 @@ impl Client {
         let count = fights.len();
         let told: Vec<usize> = fights.iter().take(battles).map(|e| e.step).collect();
         let army = scene.len() == 1 || count == 0;
+        let more = (count > told.len()).then(|| self.sum_up(scene)).flatten();
         beats.push(Beat::Pan(top.at, false));
         let mut from = 0;
         for e in scene {
@@ -694,16 +737,51 @@ impl Client {
                 }
             }
         }
-        if count > told.len() {
-            let more = count - told.len();
-            let civ = match &scene[0].kind {
-                EventKind::Battle(f, _) => f.attacker.0,
-                EventKind::City(_, to, _) => to.unwrap_or(0),
-                EventKind::Army(civ, ..) => *civ,
-            };
-            let plural = if more == 1 { "attack" } else { "attacks" };
-            beats.push(Beat::Say(civ, format!("… and {more} more {plural} here")));
+        beats.extend(more);
+    }
+
+    /// The fighting of a scene in one line, for the pair of civs that fought most: what was taken,
+    /// how many attacks, and who lost how much.
+    fn sum_up(&self, scene: &[&Event]) -> Option<Beat> {
+        let fights = || {
+            scene.iter().filter_map(|e| match &e.kind {
+                EventKind::Battle(f, _) => Some(f),
+                _ => None,
+            })
+        };
+        let mut pairs: BTreeMap<(u8, u8), usize> = BTreeMap::new();
+        for f in fights() {
+            *pairs.entry((f.attacker.0, f.defender.0)).or_default() += 1;
         }
+        let ((by, on), attacks) = pairs.into_iter().max_by_key(|(_, n)| *n)?;
+        if attacks < 2 {
+            return None;
+        }
+        let theirs = || fights().filter(|f| (f.attacker.0, f.defender.0) == (by, on));
+        let fell: usize = theirs().filter(|f| f.won).map(|f| f.fell).sum();
+        let failed = theirs().filter(|f| !f.won).count();
+        let taken: Vec<&str> = (scene.iter())
+            .filter_map(|e| match &e.kind {
+                EventKind::City(_, Some(to), name) if *to == by => Some(name.as_str()),
+                _ => None,
+            })
+            .collect();
+        let (side, other) = (self.civ_words(by).0, self.civ_words(on).0);
+        let plural = |n: usize, word: &str| {
+            let s = if n == 1 { "" } else { "s" };
+            format!("{n} {word}{s}")
+        };
+        let head = if taken.is_empty() {
+            format!("{} by the {side}", plural(attacks, "attack"))
+        } else {
+            let towns = taken.join(" and ");
+            format!("{side} took {towns} · {}", plural(attacks, "attack"))
+        };
+        let line = format!(
+            "{head} · {other} lost {}, {side} {failed}",
+            plural(fell, "unit")
+        );
+        Some(Beat::Say(by, line))
     }
 
     /// The marches around a place between two steps, one way for each unit, and who fell meanwhile.

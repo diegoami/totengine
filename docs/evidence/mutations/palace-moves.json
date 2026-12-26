@@ -1,0 +1,9 @@
+[
+  ["the old Palace stays", "                self.take_old_palaces(idx);\n", ""],
+  ["any improvement moves it", "if id == PALACE {", "if id >= PALACE {"],
+  ["Palaces on other maps go too", "city.city_id != 0 && city.map_id == map && city", "city.city_id != 0 && city"],
+  ["razed cities lose theirs", "if city.city_id != 0 && city.map_id == map", "if city.map_id == map"],
+  ["everybody loses theirs", "city.map_id == map && city.owner & 15 == owner", "city.map_id == map"],
+  ["another improvement goes", "city.buildings[PALACE >> 3] &= !(1 << (PALACE & 7));", "city.buildings[PALACE >> 3] &= !(2 << (PALACE & 7));"],
+  ["all old improvements go", "city.buildings[PALACE >> 3] &= !(1 << (PALACE & 7));", "city.buildings[PALACE >> 3] = 0;"]
+]

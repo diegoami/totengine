@@ -1,0 +1,5 @@
+[
+  ["another advance", "const PHILOSOPHY: usize = 60;", "const PHILOSOPHY: usize = 59;"],
+  ["none for a person", "            self.free_research[c] = self.free_research[c].saturating_add(1);\n", ""],
+  ["two for a person", "self.free_research[c].saturating_add(1)", "self.free_research[c].saturating_add(2)"]
+]

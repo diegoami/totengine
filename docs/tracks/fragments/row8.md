@@ -28,6 +28,7 @@ No game had a unit sent off the map (`off_the_map` 0).
 `original_ai_games` (release) under the installed Original rules, seeds 1 to 32 (world and gameplay seed), difficulties 0 (Chieftain), 3 (King) and 5 (Deity), 520 rounds, without `tribes`, five civs. The engine is main at
 `81267ed`; only the example was changed: an optional difficulty argument (without it, standard output is byte for byte as before, compared on seed 1 for both policies) and the time and a few more counts on standard error.
 `tools/original_ai_wide.py` runs the games (four side by side), keeps every output, and collects [`original-units-wide-v1.json`](../../evidence/original-units-wide-v1.json), one row per game.
+Main gained rows 9 (first part) and 10 while the games ran; they are merged into this branch but **the numbers are those of `81267ed`**. On the merged head the case below still shows, lint and goldens pass, and the long games were not repeated.
 The time was measured apart, one game at a time on the otherwise idle 4-core cloud container, seeds 1 to 6, both policies in turn; those 36 games gave the same standard output as in the batch.
 
 A game at King ends at round 471 and one at Deity at round 421 by the date limit. So the difficulties are not comparable round for round, and games won by conquest are shorter still.
@@ -84,7 +85,7 @@ target/release/examples/original_ai_games "$CIVTOT_HOME/Original/Rules.txt" 32 o
 Civ 4's transport (unit id 386, type 33) at (33, 23), go-to (33, 25). The visit ends without acting, its movement spent, and the same happens in each following round. Over the 96 games: 228 such reads in 14 games; the most in one
 game are 67 (seed 32, Deity), 59 (seed 4, Chieftain), 29 (seed 26, King), 24 (seed 3, Chieftain) and 23 (seed 8, Deity). Every case looked at (seeds 3, 26, 32 and 8) is a transport repeating round after round.
 
-**Cause** (found with a temporary print, reverted): `-0xa8` and `-0x60` start with a stand-in value (`first_locals`, `STALE` in `native_ai/run.rs`). Where the composed code hands on to the sea section, `run.rs` line 665 rebuilds the
+**Cause** (found with a temporary print, reverted): `-0xa8` and `-0x60` start with a stand-in value (`first_locals`, `STALE` in `native_ai/run.rs`). Where the composed code hands on to the sea section, `run.rs` (line 665 at `81267ed`, 672 on the merged head) rebuilds the
 frame from the writes alone (`UnitAiFrame::new(run.writes)`), so the stand-ins are gone; a second entry in the same run that reads `-0xa8` before writing it finds nothing. With the stand-ins kept at that line, the four cases
 above (seeds 32 and 8 at Deity, 3 at Chieftain, 26 at King) showed no miss any more. **Not repaired here.** Not checked: whether the transports carry passengers, how each got free, and what the games look like with the repair.
 

@@ -66,7 +66,7 @@ def destroyed_case(rng):
         blocks.append(events.event([["CITYDESTROYED", *rng.sample([f"city={name}", f"owner={who}"], 2)]], actions))
     order = list(range(len(TOWNS)))
     rng.shuffle(order)
-    return {"text": "\n".join(blocks), "owners": owners, "steps": [(s,) for s in order], "alive": rng.choice((0xFF, 0xFF, 0xFE, rng.randrange(256)))}
+    return {"text": "\n".join(blocks), "owners": owners, "steps": [(s,) for s in (*order, *order[:3])], "alive": rng.choice((0xFF, 0xFF, 0xFE, rng.randrange(256)))}
 
 
 def reputation_case(rng):

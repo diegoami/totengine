@@ -151,6 +151,10 @@ offer them too ([below](#experimental-scenario-play)).
   your units, units they bribed, cities you have lost, and what their Diplomats did. It is kept in
   **World > Messages**. **Advisors > Known contacts** (F3) shows how you stand with each.
 
+**Saved games last only as long as this opponent stays the same.** A saved game holds your moves, and
+loading plays them again. A later version, in which these civilizations play differently, cannot continue it and says so. Finish such
+a game with the version it was started in.
+
 Not there yet: these civilizations never propose an alliance or an exchange of advances, do not
 demand advances or that you break with a third civilization, do not complain about your
 troops near their cities, and do not call you to a war of theirs. Nor can you ask them for
@@ -629,6 +633,65 @@ Barbarians act in every game: they march, take cities and spoil land.
 Before one walks into a city of yours that has no unit in it, their
 leader may demand a ransom. Pay, and every barbarian around the city
 leaves; refuse, and the city falls.
+
+### The end of a scenario
+
+Five turns before a scenario with a limit of turns ends, a box says so. When
+the last turn is reached, **Scenario complete** shows the result: the
+objectives, the four thresholds, the verdict, the score and the rating, as
+they stood before the events of that turn. The last lines say how the
+objectives were counted. With ToTPP's "major objective" option on in your
+installation's `TOTPP.ini`, a major objective counts three points; without
+it, only the ordinary objectives count, one point each, as in the unpatched
+game. Play goes on afterwards.
+
+### Watching a scenario play itself
+
+In the preflight box, **Watch: … plays every civ** starts the scenario with a
+computer player in every seat, yours too. Nobody is asked anything, and the
+game goes on by itself to the scenario's end and beyond. The button names who
+plays: the original's AI (experimental) where it can play the scenario, else
+ToTEngine's own. **Opponents** in the same box chooses, for watching and for
+playing alike. The setup screen has a Watch button for a new world, played by
+the opponents chosen there.
+
+Each round is played in one go and then told, scene by scene. The camera goes
+to a place that matters and stays there while units march, an attack is
+announced and decided, or a city changes hands. Garrisons, workers and marches
+at home are left out; cards bring the scenario's own messages and a summary.
+Every civilization has a colour, the same on its units' shields, its cities'
+names and the captions, and a legend lists them with their cities and
+objectives. A number on a shield counts the units on that tile, and the number
+after a city's name those inside.
+
+| Key | Button | What it does |
+| --- | --- | --- |
+| Space | Pause / Play | Hold the game, and go on |
+| S | Step | One thing to see, then hold |
+| 1 to 4 | Slow, Normal, Fast, Fastest | How much is told, and how quickly |
+| V | Whole map | The whole map, then the map as each civilization knows it |
+| F | Follow | Whose story is told: one civilization's, everybody's, or nobody's, and then the camera stays |
+| H | Film | Only the map with its captions and legend, over the whole window; H again brings the controls back |
+| + and - | | Closer and farther |
+
+A window you open yourself, a report for example, holds the game until you
+close it. The result waits 20 seconds for **Stop here**, then the game plays
+on.
+
+To film it, press H and use any screen recorder: the client does not record.
+How long Fall of Rome takes, following the West Romans, on a four-core
+machine:
+
+| Speed | A turn | The whole scenario |
+| --- | --- | --- |
+| Slow | a minute or more | some hours |
+| Normal | about 40 seconds | more than an hour |
+| Fast | about 7 seconds | about 13 minutes |
+| Fastest | half a second; only what the log says is told | about a minute |
+
+A watched game cannot be saved. The seed on the screen plays the same game
+again: type it under **Generated seed** on the setup screen before you open
+the scenario, with the same bot and the same version of the client.
 
 This is an experimental route. Faithful scenario import remains future
 work; the preflight always names the gaps before you commit.

@@ -135,7 +135,11 @@ impl Client {
     /// The map screen is the active surface: a game is loaded and no dialog
     /// or city window is open.
     pub(super) fn map_surface(&self) -> bool {
-        self.loaded.is_some() && self.modal.is_none() && !self.city_open && !self.closed
+        self.loaded.is_some()
+            && self.modal.is_none()
+            && !self.city_open
+            && !self.closed
+            && !self.filming()
     }
 
     /// How far the 1024-wide screens (dialogs, city window, setup) move right
@@ -152,6 +156,9 @@ impl Client {
     /// Where centring puts a tile on the map: the same point as at 4:3, moved
     /// to the middle of a wider map.
     pub(super) fn anchor(&self) -> (f64, f64) {
+        if self.filming() {
+            return (self.stage_w / 2., 390.);
+        }
         (380. + (self.map_rect().2 - MAP.2) / 2., 390.)
     }
 
@@ -173,12 +180,15 @@ impl Client {
     /// while the order strip shows and on a wide stage beside the side
     /// column (#337).
     pub(super) fn map_rect(&self) -> (f64, f64, f64, f64) {
+        if self.filming() {
+            return (0., 0., self.stage_w, 768.);
+        }
         let (x, y, _, h) = MAP;
         let right = self
             .side_x()
             .map_or(self.stage_w - MAP.0, |sx| sx - SIDE_GAP);
         let w = (right - x).max(64.);
-        if self.enhancements.order_strip {
+        if self.enhancements.order_strip || self.watching() {
             (x, y, w, h - STRIP_H)
         } else {
             (x, y, w, h)
@@ -195,6 +205,12 @@ impl Client {
     /// its unit or city sprite to be drawn and hit-tested.
     pub(super) fn in_view(&self, px: f64, py: f64) -> bool {
         let (mx, my, mw, mh) = self.map_rect();
+        if self.filming() {
+            // The window's edges cut what lies on them.
+            let over = 60. * self.zoom;
+            return (mx - over..mx + mw + over).contains(&px)
+                && (my - over..my + mh + over).contains(&py);
+        }
         (mx + 32.0..mx + mw - 32.).contains(&px) && (my + 50.0..my + mh - 40.).contains(&py)
     }
 
@@ -668,6 +684,7 @@ impl Client {
     /// the optional dock's message link.
     pub(super) fn band_buttons(&self, v: &HumanView) -> Vec<Button> {
         let mut b = self.strip_buttons(v);
+        b.extend(self.watch_buttons());
         let (ix, iy, iw, ih) = self.info_rect();
         let mut add = |x, y, w, h, label: String, action| {
             b.push(Button {
@@ -693,7 +710,7 @@ impl Client {
         // the pacer during opponents, or the End of Turn prompt when idle.
         // In Moving/Viewing mode that strip carries the mode caption, so it
         // must not start the End Turn confirmation under a mode label.
-        if v.phase == Phase::Opponents {
+        if v.phase == Phase::Opponents && !self.watching() {
             add(
                 ix + 6.,
                 iy + ih - 48.,
@@ -846,6 +863,19 @@ impl Client {
                     break;
                 }
                 let mut s = format!("T{t} {line}");
+                if self.watching() {
+                    // A film shows whole lines, and fewer of them.
+                    let parts = wrap(&s, SIDE_CHARS);
+                    if y + 16. * parts.len() as f64 > bottom {
+                        break;
+                    }
+                    for part in parts {
+                        draws.push(text(cx, y, &part, style::TYPE_SMALL, style::TEXT_DIM));
+                        y += 16.;
+                    }
+                    y += 4.;
+                    continue;
+                }
                 if s.chars().count() > SIDE_CHARS {
                     s = s.chars().take(SIDE_CHARS - 1).collect::<String>() + "…";
                 }
@@ -990,6 +1020,7 @@ impl Client {
             Phase::Human if v.decision.is_some() => "Choice Required",
             Phase::Human if self.moving => "Moving Units",
             Phase::Human => "Viewing Pieces",
+            Phase::Opponents if self.watching() => "Watching",
             Phase::Opponents => "Opponents Playing",
             Phase::Eliminated => "Civilization Eliminated",
             Phase::TurnLimit => "Turn Limit Reached",
@@ -1220,6 +1251,7 @@ impl Client {
             Phase::Human if idle => Some(("End of Turn", Some("(Press ENTER)"))),
             Phase::Human if self.moving => None,
             Phase::Human => Some(("Viewing Pieces", None)),
+            Phase::Opponents if self.watching() => None,
             Phase::Opponents => Some((
                 if self.advancing {
                     "Opponents are playing"

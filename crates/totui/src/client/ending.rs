@@ -64,9 +64,9 @@ fn barbarian_tribe(file: &str, x: u16, y: u16) -> Option<String> {
 pub(super) struct Screen {
     pub(super) title: &'static str,
     /// Heading flag and text, top to bottom.
-    lines: Vec<(bool, String)>,
+    pub(super) lines: Vec<(bool, String)>,
     /// The "keep playing" choices `(no, yes)`, when play can go on.
-    keep: Option<(String, String)>,
+    pub(super) keep: Option<(String, String)>,
 }
 
 /// A yes-or-no box: retiring, and "Continue moving unit?".
@@ -103,7 +103,7 @@ impl Client {
         game_box(&self.game_text()?, key)
     }
 
-    fn label(&self, index: usize, ours: &str) -> String {
+    pub(super) fn label(&self, index: usize, ours: &str) -> String {
         self.loaded
             .as_ref()
             .and_then(|l| l.resources.labels.as_ref())
@@ -258,6 +258,7 @@ impl Client {
                 self.open_ending(v, end);
             }
         }
+        self.sync_deadline(v);
         if v.retirement_warning
             && self.warning_seen != Some(v.observation.turn)
             && self.modal.is_none()
@@ -280,7 +281,7 @@ impl Client {
         }
     }
 
-    fn names(&self) -> (String, String, u8) {
+    pub(super) fn names(&self) -> (String, String, u8) {
         self.loaded
             .as_ref()
             .map(|l| l.session.score_names())
@@ -365,6 +366,17 @@ impl Client {
             self.label(407, "Total Score")
         };
         lines.push((false, format!("{last}  {}", score.final_score())));
+        self.rating_lines(lines, difficulty, leader, score);
+    }
+
+    /// The rating window's lines (`0x42c848`).
+    pub(super) fn rating_lines(
+        &self,
+        lines: &mut Vec<(bool, String)>,
+        difficulty: u8,
+        leader: &str,
+        score: &Score,
+    ) {
         let (percent, title) = rating(difficulty, score);
         lines.push((true, self.label(412, "CIVILIZATION RATING")));
         lines.push((false, format!("{percent}%")));
@@ -475,6 +487,10 @@ impl Client {
             Modal::Retire(_) => {
                 // The ending screen replaces this box when the frame is synced.
                 self.order(Command::Retire)?;
+                Ok(Some(true))
+            }
+            Modal::Ending(_) if self.watching() => {
+                self.answer_result(true);
                 Ok(Some(true))
             }
             Modal::Ending(s) => {

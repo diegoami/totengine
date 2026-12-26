@@ -232,6 +232,10 @@ impl Game {
 impl HumanSession {
     /// Hold every talk that is due, up to a question. Another decision of the person's comes first.
     pub(super) fn hear_emissaries(&mut self) {
+        if self.watch.is_some() {
+            // Nobody is there to receive one, nor to be told of attacks.
+            return;
+        }
         while self.decision.is_none() && self.game.world.game_over.is_none() {
             let (civ, said, open) = match self.game.hear(&self.foreign.answers) {
                 Heard::Nothing => return,
@@ -279,6 +283,15 @@ impl HumanSession {
 
     /// Run a move of `civ`'s and tell of what came of it to the person.
     fn watched<T>(&mut self, civ: u8, moves: impl FnOnce(&mut Game) -> T) -> T {
+        if self.watch.is_some() {
+            let result = moves(&mut self.game);
+            // The policy keeps its blows and deeds for a person to hear of.
+            if let Some(ai) = self.game.world.native_ai.as_mut() {
+                ai.blows.clear();
+                ai.deeds.clear();
+            }
+            return result;
+        }
         if !self.reports_moves() {
             return moves(&mut self.game);
         }

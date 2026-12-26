@@ -219,10 +219,11 @@ canvas.addEventListener("wheel", restartHover, { passive: true });
 setInterval(() => {
   if (paintedFrame?.draws.some(d => (d.kind === "unit_sprite" || d.kind === "cursor") && d.blink)) drawCanvas();
 }, 100);
-let paintSerial = 0;
+let paintSerial = 0, pixelsSent = 0;
 async function paint(next) {
   if (frame && next.revision < frame.revision) return;
   frame = next;
+  document.body.classList.toggle("film", !!next.film);
   if (assets !== next.assets) {
     assets = next.assets;
     sprites.clear();
@@ -292,7 +293,17 @@ function resumeOpponents() {
     opponentTimer = null;
     // The active request's finally block will rearm this if it is still busy.
     if (!busy && frame?.phase === "Opponents" && frame.advancing) send({ type: "tick" });
-  }, 20);
+  }, Math.max(20, frame.wait || 0));
+}
+// A watched game ticks all the time: a key or click pressed meanwhile waits for the answer.
+// Nothing in such a game changes by it, so the picture it was meant for does not matter.
+let pendingWatch = null;
+function sendPendingWatch() {
+  if (!pendingWatch || busy || !frame) return;
+  if (loading()) return void setTimeout(sendPendingWatch, 10);
+  const input = pendingWatch;
+  pendingWatch = null;
+  if (frame.watching) send(input);
 }
 // The newest frame is not on screen yet: the player still sees an older one
 // (or nothing), so nothing they do may act on the newer one (#498).
@@ -321,10 +332,16 @@ function shownText() {
   return entry.hidden ? null : entry.value;
 }
 // Inputs that do not depend on what is on screen.
-const UNSEEN_OK = ["focus", "display", "tick"];
+const UNSEEN_OK = ["focus", "display", "tick", "pixels"];
 async function send(input, requestId = id(), focusRequest = null) {
   // Nothing this page sends is accepted any more (#291).
   if (!frame || staleHost) return;
+  if (frame.watching && ["key", "click"].includes(input.type) &&
+      (loading() || busy)) {
+    pendingWatch = input;
+    if (!busy) setTimeout(sendPendingWatch, 10);
+    return;
+  }
   // Locally rejected input is still newer intent. It must cancel an older
   // queued gesture even though it cannot safely act on the pending selection.
   if (!["double_click", "tick"].includes(input.type)) {
@@ -368,6 +385,7 @@ async function send(input, requestId = id(), focusRequest = null) {
     else if (input.type === "wheel") return;
     // Re-sent once the request in flight finishes.
     else if (input.type === "display") { pendingDisplay = true; return; }
+    else if (input.type === "pixels") { pixelsSent = 0; return; }
     else if (input.type !== "tick") showError("Input is pending; wait for the refreshed selection");
     return;
   }
@@ -457,10 +475,15 @@ async function send(input, requestId = id(), focusRequest = null) {
         lastClick = focusClick.requestId;
         send(focusClick.input, focusClick.requestId);
       } else showError("The screen changed before the click was sent; try again", true);
-    }
+    } else sendPendingWatch();
     if (pendingDisplay) {
       pendingDisplay = false;
       setTimeout(sendDisplay, 0);
+    }
+    // A watched game draws its pictures on whole device pixels, so it must know them.
+    if (frame?.watching && pixelsSent !== canvas.height) {
+      pixelsSent = canvas.height;
+      setTimeout(() => send({ type: "pixels", height: canvas.height }), 0);
     }
     // Every acknowledged response can be the last request before opponents
     // need another tick, including a queued double click or focus transition.
@@ -476,7 +499,8 @@ canvas.addEventListener("click", (e) => {
   // Every other click must have been pressed on the picture it is released
   // on, a second press whose gesture is no longer valid included (#749).
   const double = e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick);
-  if (!double && press && (!press.seen || press.text !== shownText() ||
+  // A watched game's picture never stands still, and no click there can change the game.
+  if (!frame?.watching && !double && press && (!press.seen || press.text !== shownText() ||
       picture(press.seen) !== picture(paintedFrame))) {
     showError("The screen changed during the click; try again", true);
     return;

@@ -13,6 +13,7 @@ mod ending;
 mod isotrident;
 mod news;
 mod paths;
+mod result;
 mod scenario;
 mod science;
 mod selection;
@@ -20,6 +21,7 @@ mod setup;
 pub mod storage;
 mod style;
 mod tips;
+mod watch;
 use crate::resources::Resources;
 pub use atlas::{Atlas, Sprite};
 use engine::campaign::AiPolicy;
@@ -137,6 +139,11 @@ pub enum Input {
         width: u32,
         fullscreen: bool,
     },
+    /// How many device pixels the stage's height has, for pictures that fall on whole ones.
+    /// Presentation-only and accepted at any revision, like the display.
+    Pixels {
+        height: u32,
+    },
     Tick,
 }
 #[derive(Clone, Serialize)]
@@ -225,6 +232,15 @@ pub struct Frame {
     /// The player asked for full screen (View menu or Alt+Enter); adapters
     /// apply it and report back through `Input::Display`.
     pub fullscreen: bool,
+    /// The game plays itself: a key or click pressed during a tick is sent after it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub watching: bool,
+    /// Only the map is shown: the page's own labels go too.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub film: bool,
+    /// Milliseconds until a watched game's next picture is due; a tick before does nothing.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub wait: u32,
     /// Map tooltips (#284), when enabled: each client shows a tip's draws
     /// after the pointer rests inside its hit area. Built from the filtered
     /// view only; showing one never sends input.
@@ -234,6 +250,9 @@ pub struct Frame {
     /// `route` also shows each step from there back along `parent`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub route: Vec<RouteStep>,
+}
+fn is_zero(wait: &u32) -> bool {
+    *wait == 0
 }
 /// One step of a previewed route: its marker draws (empty off the map or at
 /// the unit itself) and the step before it.
@@ -599,6 +618,12 @@ enum Action {
     Start,
     /// Opens the experimental scenario list.
     Scenarios,
+    /// Starts the preflight's scenario with a computer player in every seat.
+    WatchScenario,
+    /// Starts the setup screen's game the same way.
+    WatchGame,
+    /// A control of a watched game.
+    Watch(watch::Key),
     InspectOriginalSaves,
     ScenarioPick(String),
     ScenarioCiv(usize),
@@ -810,6 +835,11 @@ pub struct Client {
     /// The end whose screen already opened, and the turn whose warning did ([`ending`]).
     ending_seen: Option<(i16, &'static str)>,
     warning_seen: Option<i16>,
+    scenario_end: result::ScenarioEnd,
+    /// How a game that plays itself is being watched.
+    watch: Option<Box<watch::Watching>>,
+    /// Device pixels to a pixel of the stage.
+    stage_pixels: f64,
     pub closed: bool,
     advancing: bool,
     saves: PathBuf,
@@ -910,6 +940,9 @@ impl Client {
             event_boxes: Vec::new(),
             ending_seen: None,
             warning_seen: None,
+            scenario_end: result::ScenarioEnd::default(),
+            watch: None,
+            stage_pixels: 1.,
             news: Vec::new(),
             dispatch_seen: 0,
             dispatches: Vec::new(),
@@ -997,6 +1030,21 @@ impl Client {
         let r = Resources::load_isotrident(pack, None)?;
         let a = Atlas::load(&r)?;
         Ok((r, a))
+    }
+    /// The world of the setup screen.
+    fn setup_config(&self, seed: u32) -> NewGameConfig {
+        NewGameConfig {
+            world: engine::worldgen::WorldConfig {
+                width: [80, 40, 32][self.size],
+                height: [50, 30, 24][self.size],
+                seed,
+                ..Default::default()
+            },
+            gameplay_seed: seed,
+            civilizations: self.civs,
+            difficulty: self.difficulty,
+            options: Default::default(),
+        }
     }
     /// Enter the game just generated.
     fn begin(
@@ -1190,6 +1238,8 @@ impl Client {
         self.dispatches.clear();
         self.ending_seen = None;
         self.warning_seen = None;
+        self.scenario_end = result::ScenarioEnd::default();
+        self.watch = None;
     }
     /// Queues new scenario event TEXT boxes (#326) and opens the oldest as a
     /// pop-up once the human's turn has no other dialog or city window open
@@ -1211,6 +1261,12 @@ impl Client {
             let excess = self.notice_log.len().saturating_sub(MESSAGE_LOG_CAP);
             self.notice_log.drain(..excess);
             self.event_seen = v.event_serial;
+        }
+        if self.watching() {
+            for words in std::mem::take(&mut self.event_boxes) {
+                self.tell_event(&words);
+            }
+            return;
         }
         if self.event_boxes.is_empty()
             || self.modal.is_some()
@@ -1238,7 +1294,10 @@ impl Client {
         } else {
             Vec::new()
         };
-        self.sync_ending(&v);
+        // A watched game's round is told before its end is.
+        if !self.watching() || self.watch.as_ref().is_some_and(|w| w.told()) {
+            self.sync_ending(&v);
+        }
         self.hear_dispatches(&v);
         self.open_dispatches(&v);
         self.open_news(&v);
@@ -1873,6 +1932,12 @@ impl Client {
         if self.receipts.len() >= 100_000 {
             return Err("Client input limit reached; save and restart".into());
         }
+        if let Input::Pixels { height } = input {
+            self.set_stage_pixels(height);
+            self.revision += 1;
+            self.receipts.insert(id, (revision, input));
+            return Ok(());
+        }
         if let Input::Display { width, fullscreen } = input {
             // A window can resize at any time; never stale (#321).
             self.stage_w = f64::from(width.clamp(WIDTH, MAX_WIDTH));
@@ -1894,11 +1959,22 @@ impl Client {
         }
         // UI errors are shown and acknowledged; retrying one cannot change state.
         if let Err(error) = &result {
+            if error == engine::human::EXPERIMENTAL_CHANGED {
+                // Too long for the line at the foot, and the box that was open covers it.
+                self.open(Modal::Notice {
+                    title: "Saved game",
+                    lines: event_box_lines(error),
+                });
+            }
             self.status = error.clone();
         }
         self.sync_notices();
+        self.sync_watch();
         self.revision += 1;
-        self.receipts.insert(id, (revision, input));
+        // A watched game ticks for hours; a tick sent twice does no harm there.
+        if !(self.watching() && matches!(input, Input::Tick)) {
+            self.receipts.insert(id, (revision, input));
+        }
         if let Some(path) = std::env::var_os("TOTENGINE_CLIENT_TRACE") {
             use std::io::Write;
             if let Ok(mut file) = std::fs::OpenOptions::new()
@@ -1925,6 +2001,8 @@ impl Client {
                         | Modal::ScenarioStart(_)
                         | Modal::OriginalSaves
                         | Modal::OriginalSaveReport { .. }
+                        // A scenario's result is read before its last turn's events.
+                        | Modal::Ending(_)
                 )
             )
     }
@@ -1934,6 +2012,10 @@ impl Client {
         match input {
             Input::Focus { focused } => {
                 self.focused = focused;
+                Ok(())
+            }
+            Input::Tick if self.watching() => {
+                self.watch_tick();
                 Ok(())
             }
             Input::Tick => {
@@ -2051,7 +2133,7 @@ impl Client {
                 }
             }
             Input::Key { key } => self.key(&key),
-            Input::Display { .. } => Ok(()),
+            Input::Display { .. } | Input::Pixels { .. } => Ok(()),
             Input::Wheel { x, y, delta } => {
                 if !x.is_finite() || !y.is_finite() {
                     return Err("Invalid pointer position".into());
@@ -2085,6 +2167,9 @@ impl Client {
     }
     fn key(&mut self, key: &str) -> Result<(), String> {
         if let Some(result) = self.menu_key(key) {
+            return result;
+        }
+        if let Some(result) = self.watch_key(key) {
             return result;
         }
         if key == "Alt+Enter" {
@@ -2310,7 +2395,10 @@ impl Client {
             Action::Opponents => {
                 // In a scenario's preflight the choice is that scenario's.
                 let policy = match &mut self.modal {
-                    Some(Modal::ScenarioStart(choice)) if choice.original => &mut choice.policy,
+                    Some(Modal::ScenarioStart(choice)) if choice.original => {
+                        choice.picked = true;
+                        &mut choice.policy
+                    }
                     _ => &mut self.opponents,
                 };
                 *policy = setup::other_opponents(*policy);
@@ -2327,18 +2415,7 @@ impl Client {
                     .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
                 let (resources, atlas) = self.load_resources()?;
                 let session = HumanSession::generated_with_policy(
-                    NewGameConfig {
-                        world: engine::worldgen::WorldConfig {
-                            width: [80, 40, 32][self.size],
-                            height: [50, 30, 24][self.size],
-                            seed,
-                            ..Default::default()
-                        },
-                        gameplay_seed: seed,
-                        civilizations: self.civs,
-                        difficulty: self.difficulty,
-                        options: Default::default(),
-                    },
+                    self.setup_config(seed),
                     resources.rules.clone(),
                     self.human,
                     self.opponents,
@@ -2394,6 +2471,13 @@ impl Client {
                     }
                 }
             }
+            Action::WatchScenario => {
+                if let Some(Modal::ScenarioStart(choice)) = self.modal.clone() {
+                    self.start_watching(&choice)?;
+                }
+            }
+            Action::WatchGame => self.watch_generated()?,
+            Action::Watch(key) => self.watch_action(key)?,
             Action::Found => {
                 let unit = self.active.ok_or("Select an own settler first")?;
                 self.order(Command::BeginFound { unit })?;
@@ -3519,6 +3603,9 @@ impl Client {
             Action::Pan(x, y) => {
                 self.pan.0 += x;
                 self.pan.1 += y;
+            }
+            Action::Save if self.watching() => {
+                return Err("A watched game is not saved; the same seed plays it again.".into());
             }
             Action::Save => {
                 if self.loaded.is_none() {
@@ -4794,6 +4881,14 @@ impl Client {
                 Action::Size,
             );
             add(
+                100.,
+                591.,
+                404.,
+                36.,
+                "Watch: the computer plays every civ".into(),
+                Action::WatchGame,
+            );
+            add(
                 520.,
                 438.,
                 404.,
@@ -4864,6 +4959,9 @@ impl Client {
             );
             return b;
         }
+        if self.filming() {
+            return b;
+        }
         // Decision 0009 / #439: every map-screen command lives in the menu
         // bar; the top band keeps the stack under the cursor, the end-of-turn
         // slot and the overview's scroll keys.
@@ -4919,6 +5017,9 @@ impl Client {
                 assets: "none".into(),
                 width: self.stage_w,
                 fullscreen: self.fullscreen,
+                watching: false,
+                film: false,
+                wait: 0,
                 tips: Vec::new(),
                 route: Vec::new(),
             };
@@ -5000,6 +5101,10 @@ impl Client {
                 self.city_draw(&mut draws, v);
                 shift(&mut draws[start..], self.dx());
                 self.menu_bar_draw(&mut draws, &title);
+            } else if self.filming() {
+                draws.push(rect(0., 0., self.stage_w, 768., style::INSET));
+                self.map_draw(&mut draws, v);
+                self.watch_draw(&mut draws, v);
             } else {
                 // Decision 0009 / #439: the original's top band over a
                 // full-width map. The band replaces the provisional right
@@ -5020,6 +5125,7 @@ impl Client {
                 draws.push(rect(mx + mw - 1., my, 1., mh, style::INSET));
                 draws.push(rect(mx + 1., my + 1., mw - 2., 1., "#2b3028"));
                 self.map_draw(&mut draws, v);
+                self.watch_draw(&mut draws, v);
                 self.band_draw(&mut draws, v);
                 self.dock_draw(&mut draws);
                 self.side_draw(&mut draws, v);
@@ -5477,7 +5583,7 @@ impl Client {
                 });
             }
         }
-        if map_screen {
+        if map_screen && !self.filming() {
             self.menu_draw(&mut draws, &buttons, self.focus_button);
         }
         if let Some(e) = self.entry_meta() {
@@ -5493,8 +5599,13 @@ impl Client {
         }
         // Clear turn-transition feedback (#283): while the opponents run, a
         // framed strip over the map says so; the title bar carries the round.
-        let advancing = self.opponent_work_running();
-        if advancing {
+        let watching = self.watching();
+        let advancing = if watching {
+            self.watch_running()
+        } else {
+            self.opponent_work_running()
+        };
+        if advancing && !watching {
             let start = draws.len();
             style::modal(&mut draws, 212., 360., 460., 52., self.loaded.is_some());
             draws.push(text(
@@ -5515,13 +5626,15 @@ impl Client {
         }
         // Decision 0009: the original has no bottom status bar. The client's
         // one-line feedback stays, as map text over the stone surround.
-        draws.push(text(
-            30.,
-            758.,
-            &self.feedback().chars().take(145).collect::<String>(),
-            style::TYPE_SMALL,
-            style::GOLD,
-        ));
+        if !self.filming() {
+            draws.push(text(
+                30.,
+                744.,
+                &self.feedback().chars().take(145).collect::<String>(),
+                style::TYPE_SMALL,
+                style::GOLD,
+            ));
+        }
         let (tips, route) = view
             .as_ref()
             .map_or_else(Default::default, |v| self.map_tips(v));
@@ -5530,13 +5643,21 @@ impl Client {
             turn: view.as_ref().map(|v| v.observation.turn),
             revision: self.revision,
             advancing,
-            phase: view.map_or_else(|| "Setup".into(), |v| format!("{:?}", v.phase)),
+            // The adapters send ticks while others move; a watched game's telling is that too.
+            phase: if watching && advancing {
+                "Opponents".into()
+            } else {
+                view.map_or_else(|| "Setup".into(), |v| format!("{:?}", v.phase))
+            },
             draws,
             entry: self.entry_meta(),
             status: self.status.clone(),
             assets: self.assets.clone(),
             width: self.stage_w,
             fullscreen: self.fullscreen,
+            watching,
+            film: self.filming(),
+            wait: if watching { self.watch_wait() } else { 0 },
             tips,
             route,
         }
@@ -5783,9 +5904,11 @@ impl Client {
             let x = ((i % (usize::from(o.w2) / 2)) * 2) as u16 + (y & 1);
             let (px0, py) = point(x, y);
             for px in self.copies(o, px0) {
-                if !(mx + 32. * self.zoom..mx + mw - 32. * self.zoom).contains(&px)
-                    || !(my + 48. * self.zoom..my + mh - 16. * self.zoom).contains(&py)
-                {
+                // A film's map fills the window to its edges, which cut the outer tiles.
+                let over = if self.filming() { 160. * self.zoom } else { 0. };
+                let across = mx + 32. * self.zoom - over..mx + mw - 32. * self.zoom + over;
+                let down = my + 48. * self.zoom - over..my + mh - 16. * self.zoom + over;
+                if !across.contains(&px) || !down.contains(&py) {
                     continue;
                 }
                 let variant = u32::from((x / 2 + y) % 3);
@@ -5980,6 +6103,8 @@ impl Client {
                 }
             }
         }
+        // A watched game shows its own stage.
+        let bare = bare || self.watching();
         for c in o.cities.iter().filter(|_| !bare) {
             let (px0, py) = point(c.x, c.y);
             for px in self.copies(o, px0) {

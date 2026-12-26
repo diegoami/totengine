@@ -133,6 +133,24 @@ On the merge with `main` at `63f9ff0` (`2158eb3`): formatting and clippy clean; 
 | Roman Civil Wars | 0.67 / 1.05 | 1.56 / 3.26 |
 | Constantine | 0.66 / 1.09 | 1.66 / 2.57 |
 
+### With nobody's seat in it
+
+**Engine run**: the `watch_scenario` example of row 28 (`claude/lab-fall-of-rome` at `cdcdac8c`) merged with this branch in a scratch tree, with the plans taken over for every seat. Release build, several runs at once on 4 cores. No panic, no stall.
+
+| Scenario | Seed | Turns | Whole run | Slowest turn | At the deadline, ToTPP's count, the seat the file names |
+| --- | --- | --- | --- | --- | --- |
+| The Fall of Rome | 7 | 125 | 20 s | 0.25 s | turn 111: 16 of 94, decisive defeat |
+| The Fall of Rome | 1 | 125 | 21 s | 0.26 s | turn 111: 36 of 95, stalemate |
+| Hannibal | 7 | 250 | 74 s | 0.49 s | turn 204: 17 of 46, marginal defeat |
+| Roman Civil Wars | 7 | 250 | 129 s | 1.16 s | turn 164: 14 of 53, stalemate |
+| Constantine | 7 | 250 | 88 s | 0.55 s | turn 189: 0 of 51, marginal defeat |
+
+A start that sets the policy without `Game::take_over_plans` is refused: it would play, but not from the plans. `take_over_plans` comes after `human_mask` is set.
+
+### Old saves against this opponent
+
+A checkpoint replays the person's inputs, so another build of this policy cannot continue it. `restore` now says so (`EXPERIMENTAL_CHANGED`), both clients show it in a box, and the setup note and the manual warn of it. A damaged file gives the same words, which name that case too. Other policies keep their messages.
+
 ### Engine policy
 
 * Not in the file, and begun as in a new game: the AI's generator, the search maps, the count of a civ's units.
@@ -187,4 +205,4 @@ Add `tools/ai_visit_scenario_check.py` to the `py_compile` list.
 
 ### `docs/scenario-engine-baseline.json`
 
-Pinned files changed by the second part: `crates/engine/src/human.rs`, `crates/engine/src/player.rs`, `crates/engine/src/scenario.rs`, `crates/totui/src/client/mod.rs`, `crates/totui/src/client/scenario.rs`. Not refreshed.
+Pinned files changed by the second part: `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/player.rs`, `crates/engine/src/scenario.rs`, `crates/totui/src/client/mod.rs`, `crates/totui/src/client/scenario.rs`. Not refreshed.

@@ -561,6 +561,8 @@ pub struct HumanSession {
     foreign: Box<Foreign>,
     /// Entries of the event engine's text log already examined.
     event_cursor: usize,
+    /// Nobody plays: every civ has a computer player ([`HumanSession::watch_scenario`]).
+    watch: Option<watch::Watch>,
     /// A checkpoint's inputs are being replayed.
     replaying: bool,
     /// A staged round close found the game over, so the barbarians' city pass has yet to run.
@@ -1694,6 +1696,21 @@ impl HumanSession {
             })
     }
 
+    /// Whether a scenario's start with `original-units-1` is refused for want of the file's plans.
+    #[cfg(test)]
+    pub(crate) fn begins_without_plans(game: Game) -> bool {
+        let origin = Origin::Scenario(ScenarioOrigin {
+            path: "made.scn".into(),
+            len: 0,
+            fingerprint: 0,
+            seed: 7,
+        });
+        let initial = InitialKnowledge::Engine { resumed: false };
+        let policy = crate::campaign::AiPolicy::OriginalUnits1;
+        Self::with_game(game, origin, 1, policy, 7, 1..=7, initial)
+            .is_err_and(|why| why.contains("take_over_plans"))
+    }
+
     fn with_game(
         mut game: Game,
         origin: Origin,
@@ -1711,6 +1728,13 @@ impl HumanSession {
             InitialKnowledge::Saved(_, recipe) => *recipe,
             _ => ScenarioKnowledgeRecipe::EngineSightV1,
         };
+        if policy == crate::campaign::AiPolicy::OriginalUnits1
+            && matches!(origin, Origin::Scenario(_))
+            && game.world.native_ai.is_none()
+        {
+            // It would play, but not from the plans in the file.
+            return Err("original-units-1 begins a scenario with Game::take_over_plans".into());
+        }
         for civ in opponents {
             if civ != human {
                 game.players[civ as usize] = Some(policy.player(&game.rules, seed, civ)?);
@@ -1792,6 +1816,7 @@ impl HumanSession {
             event_serial: 0,
             foreign: Box::default(),
             event_cursor: 0,
+            watch: None,
             replaying: false,
             barbarian_pass_held: false,
             journal: Vec::new(),
@@ -1930,6 +1955,12 @@ impl HumanSession {
     pub fn phase(&self) -> Phase {
         if self.game.world.game_over.is_some() {
             Phase::GameOver
+        } else if self.watch.is_some() {
+            if self.game.world.turn >= 30_001 {
+                Phase::TurnLimit
+            } else {
+                Phase::Opponents
+            }
         } else if !self.game.world.living_civs().contains(&self.human) {
             Phase::Eliminated
         } else if self.game.world.turn >= 30_001 {
@@ -2310,6 +2341,9 @@ impl HumanSession {
         if let Some(initial) = &self.saved_initial {
             observation.units = initial.units.clone();
         }
+        if self.sees_everything() {
+            observation.units = self.everybodys_units();
+        }
         observation.cities.retain(|c| c.owner == self.human);
         observation.cities.extend(
             self.known_cities
@@ -2556,6 +2590,9 @@ impl HumanSession {
         self.collect_event_texts();
         if self.saved_initial.is_some() {
             return;
+        }
+        if self.sees_everything() {
+            return self.remember_everything();
         }
         let w = &self.game.world;
         let bit = 1u8 << self.human;
@@ -2810,6 +2847,9 @@ impl HumanSession {
     }
 
     pub fn submit(&mut self, request: Request) -> Result<Response, &'static str> {
+        if self.watch.is_some() {
+            return Err("nobody plays this game: it is watched");
+        }
         if request.civ != self.human {
             return Err("wrong human owner");
         }
@@ -3434,6 +3474,10 @@ impl HumanSession {
             if self.cursor == 8 {
                 #[cfg(test)]
                 tests::before_round_close(&mut self.game.world);
+                if self.watch.is_some() {
+                    // Nobody ends a turn here; the last round's boxes have had their time.
+                    self.event_texts.clear();
+                }
                 self.close_round();
                 self.cursor = 1;
                 self.last_human = None;
@@ -3539,7 +3583,7 @@ impl HumanSession {
             }
             self.require_research();
         }
-        if steps > 0 {
+        if steps > 0 && self.watch.is_none() {
             self.journal.push(Operation::Advance(steps));
         }
         steps
@@ -3551,7 +3595,7 @@ impl HumanSession {
     fn adopt_new_civ(&mut self, civ: u8) {
         let c = usize::from(civ);
         if !(1..8).contains(&civ)
-            || civ == self.human
+            || (civ == self.human && self.watch.is_none())
             || self.game.players[c].is_some()
             || (self.initial_living.contains(&civ) && self.game.restarts(civ) == 0)
             || !self.game.world.living_civs().contains(&civ)
@@ -3741,11 +3785,15 @@ impl HumanSession {
 mod staged_round;
 use staged_round::StagedRound;
 
+mod watch;
+pub use watch::{Sight, WatchStep};
+
 mod dispatch;
 use dispatch::Foreign;
 pub use dispatch::{Deed, Dispatch};
 
 mod checkpoint;
+pub use checkpoint::EXPERIMENTAL_CHANGED;
 
 #[cfg(test)]
 mod tests;

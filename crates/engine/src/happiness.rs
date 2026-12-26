@@ -273,16 +273,16 @@ impl WorldState {
         let garrison = self
             .units
             .iter()
-            .filter(armed)
             .filter(|u| (u.x, u.y) == (c.x, c.y))
+            .filter(armed)
             .count() as i32;
         let mut away = 0;
         let mut home = 0;
         for u in self
             .units
             .iter()
-            .filter(armed)
             .filter(|u| u.owner as usize == civ && u.home as usize == idx)
+            .filter(armed)
         {
             let here = (u.x, u.y) == (c.x, c.y);
             if here {

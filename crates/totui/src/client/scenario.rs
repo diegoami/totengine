@@ -556,6 +556,17 @@ impl Client {
                 }
             }
             Modal::ScenarioStart(choice) => {
+                for (i, c) in choice.preflight.civs.iter().enumerate() {
+                    let (col, row) = (i % 4, i / 4);
+                    add(
+                        212. + col as f64 * 152.,
+                        236. + row as f64 * 36.,
+                        146.,
+                        30.,
+                        format!("{} {}", if i == choice.civ { "●" } else { "○" }, c.name),
+                        Action::ScenarioCiv(i),
+                    );
+                }
                 add(
                     500.,
                     116.,
@@ -572,17 +583,6 @@ impl Client {
                     watch::bot_label(&choice.bots, choice.bot),
                     Action::WatchBot,
                 );
-                for (i, c) in choice.preflight.civs.iter().enumerate() {
-                    let (col, row) = (i % 4, i / 4);
-                    add(
-                        212. + col as f64 * 152.,
-                        236. + row as f64 * 36.,
-                        146.,
-                        30.,
-                        format!("{} {}", if i == choice.civ { "●" } else { "○" }, c.name),
-                        Action::ScenarioCiv(i),
-                    );
-                }
             }
             _ => {}
         }

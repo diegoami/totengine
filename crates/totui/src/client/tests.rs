@@ -11399,6 +11399,72 @@ mod new_game {
     }
 
     #[test]
+    fn a_new_game_keeps_the_remembered_custom_world() {
+        let f = Fixture::new();
+        let mut c = open(&f, "Customize World");
+        walk_to(&mut c, Step::LandMass);
+        key(&mut c, "ArrowDown"); // Large
+        walk_to(&mut c, Step::LandForm);
+        key(&mut c, "ArrowUp"); // Archipelago
+        walk_to(&mut c, Step::Climate);
+        key(&mut c, "ArrowUp");
+        walk_to(&mut c, Step::Temperature);
+        key(&mut c, "ArrowDown");
+        walk_to(&mut c, Step::Age);
+        key(&mut c, "ArrowDown");
+        finish(&mut c);
+        let custom = |f: &Fixture| {
+            let m = load_setup_memory(&f.saves()).unwrap().new_game.unwrap();
+            [m.mass, m.form, m.climate, m.temperature, m.age]
+        };
+        assert_eq!(custom(&f), [2, 0, 0, 2, 2]);
+
+        let mut c = open(&f, "New game");
+        finish(&mut c);
+        // The game itself has the usual world.
+        assert_eq!(
+            setup_line(&c),
+            "setup 2 2 100 80 47 7 7 3 2 barbarians=2 tribe=0"
+        );
+        assert_eq!(custom(&f), [2, 0, 0, 2, 2]);
+
+        let mut c = open(&f, "Customize World");
+        walk_to(&mut c, Step::LandMass);
+        assert!(has_text(&c, "● Large"));
+    }
+
+    #[test]
+    fn a_random_land_form_follows_the_land_mass() {
+        let f = Fixture::new();
+        let mut c = open(&f, "Customize World");
+        walk_to(&mut c, Step::LandForm);
+        let w = c.wizard.as_mut().unwrap();
+        // Rows 0 to 2; a draw divisible by three copies the land mass, else Varied.
+        for mass in 0..3 {
+            for (draw, form) in [(0, mass), (1, 1), (2, 1), (3, mass), (u32::MAX, mass)] {
+                (w.mass, w.form) = (mass, 2);
+                w.pick_random(draw);
+                assert_eq!(w.form, form, "mass {mass}, draw {draw}");
+                assert_eq!(w.mass, mass);
+            }
+        }
+        // The button, with Normal land mass, can only give Varied.
+        w.mass = 1;
+        for _ in 0..30 {
+            button(&mut c, "Random");
+            assert_eq!(c.wizard.as_ref().unwrap().form, 1);
+        }
+    }
+
+    #[test]
+    fn the_setup_screen_names_the_barbarian_level_of_a_plain_start() {
+        let f = Fixture::new();
+        let c = f.client();
+        assert!(has_text(&c, "barbarians at Villages Only"));
+        assert!(!has_text(&c, "no barbarians"));
+    }
+
+    #[test]
     fn a_name_too_long_stays_on_its_box_and_an_emptied_one_is_the_tribes() {
         let f = Fixture::new();
         let mut c = open(&f, "New game");

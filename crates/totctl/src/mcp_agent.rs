@@ -236,6 +236,14 @@ impl AgentGame {
         if ended {
             self.settle()?;
         }
+        // Capture the last opponent during a move and the game can end
+        // without incrementing the turn. Keep the final report in sync.
+        if matches!(self.session.phase(), Phase::GameOver | Phase::Eliminated) {
+            let final_row = self.summary();
+            if let Some(last) = self.history.last_mut() {
+                *last = final_row;
+            }
+        }
         let view = self.session.view();
         Ok(json!({
             "accepted": accepted,
@@ -408,7 +416,12 @@ impl AgentGame {
             .cities
             .iter()
             .filter(|c| c.owner != self.civ)
-            .map(|c| json!({"owner": c.owner, "name": c.name, "x": c.x, "y": c.y, "size": c.size}))
+            .map(|c| {
+                // Use the remembered identity, never the current occupant of a fogged slot.
+                let city = view.known_cities.iter().find(|e| e.slot == c.index);
+                json!({"city": city.map(entity), "owner": c.owner, "name": c.name,
+                       "x": c.x, "y": c.y, "size": c.size})
+            })
             .collect();
         json!({
             "experimental": "headless MCP agent play (#256); filtered view of this civilization only",

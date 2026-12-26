@@ -215,11 +215,6 @@
   "row[p] &= !WRONGED;"
  ],
  [
-  "talk: afraid and at peace",
-  "self.s.fear > 2 {\n            return Ok(left);",
-  "self.s.fear > 3 {\n            return Ok(left);"
- ],
- [
   "talk: war on a stranger",
   "degree(self.s.mood) > if self.s.meant_war { 2 } else { 4 }",
   "degree(self.s.mood) > if self.s.meant_war { 3 } else { 4 }"

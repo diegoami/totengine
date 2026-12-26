@@ -294,11 +294,19 @@ def context(rng, kind):
             c["governments"][civ] = rng.randrange(1, 7)
         if rng.random() < 0.25:
             c["governments"][person] = rng.choice((5, 6))
-        if rng.random() < 0.2:
-            wonder = rng.choice((6, 6, 24, 20, 9))
+        if rng.random() < 0.3:
+            wonder = rng.choice((6, 24, 24, 20, 9))
             c["built"] = [(wonder, rng.choice((person, civ)))]
             if talks.EXPIRY[wonder] is not None:
                 c["techs"] = [t & ~(1 << talks.EXPIRY[wonder]) for t in c["techs"]]
+            if rng.random() < 0.3:                      # its ten points of calm decide
+                c["attitudes"][civ][person], c["reputations"][person] = rng.choice((48, 49)), 0
+                c["built"] = [(wonder := rng.choice((6, 24)), person)]
+                c["techs"] = [t & ~(1 << talks.EXPIRY[wonder]) for t in c["techs"]] if talks.EXPIRY[wonder] is not None else c["techs"]
+                c["military"][civ], c["strength"][person] = [0] * 4, [0] * 4
+                c["power"][civ] = c["power"][person]
+                for a, b in ((person, civ), (civ, person)):
+                    c["treaties"][a][b] = 1
         scene(rng, c, person, civ)
     else:
         c["cities"], c["soldiers"] = [], []

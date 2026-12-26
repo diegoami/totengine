@@ -549,8 +549,11 @@ starts until you accept it.
 
 What works: the scenario's own Rules, Events and art; event text boxes,
 flags and a growing set of event actions; dates as the original writes
-them. A plain single-player save resumes its saved turn with spent
-movement kept. What the preflight will tell you about: opponents are
+them, and the date a scenario with a limit of turns ends on. A
+single-player save, also one of a scenario you were playing, resumes its
+saved turn: your map, what your units have left to move, and the events
+that have already happened. Keep the save in the scenario's own folder.
+Where a save cannot resume, the preflight says why. What the preflight will tell you about: opponents are
 played by ToTEngine's own AI rather than the original's; some event
 actions are missing; Lua scripts are not run; in multi-map scenarios
 only the first map is played. Starting a scenario replaces a running

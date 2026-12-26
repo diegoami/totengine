@@ -1,0 +1,37 @@
+[
+ [
+  "spent-is-active",
+  "self.action & 0x2000_0000 != 0",
+  "self.modifier & 0x2000_0000 != 0"
+ ],
+ [
+  "other-spent-bit",
+  "self.action & 0x2000_0000 != 0",
+  "self.action & 0x4000_0000 != 0"
+ ],
+ [
+  "parameters-not-skipped",
+  "if scenario { 100 } else { 0 }",
+  "if scenario { 0 } else { 0 }"
+ ],
+ [
+  "history-341",
+  "const HISTORY: usize = 340;",
+  "const HISTORY: usize = 341;"
+ ],
+ [
+  "record-272",
+  "const RECORD: usize = 276;",
+  "const RECORD: usize = 272;"
+ ],
+ [
+  "scenarioloaded-bit",
+  "(\"SCENARIOLOADED\", 0x20)",
+  "(\"SCENARIOLOADED\", 0x10)"
+ ],
+ [
+  "turn-bit",
+  "(\"TURN\", 0x4)",
+  "(\"TURN\", 0x8)"
+ ]
+]

@@ -300,6 +300,12 @@ mod tests {
             *ends.entry(f[12]).or_insert(0) += 1;
         }
         assert_eq!(ends.values().sum::<i32>(), 1500);
+        // The date test asks for flag 0x80 before it looks at the limit (`0x473ed9`).
+        let mut world = crate::boot(&crate::tests_support::synthetic_save(), 0);
+        world.calendar.as_mut().unwrap().maximum_turns = 50;
+        assert_eq!(world.scenario_limit(), None);
+        world.research_settings.flags |= 0x80;
+        assert_eq!(world.scenario_limit(), Some(50));
         assert!(ends["limit"] > 300 && ends["2020"] > 300, "{ends:?}");
     }
 }

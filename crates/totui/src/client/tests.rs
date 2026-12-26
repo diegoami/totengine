@@ -6044,8 +6044,22 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
         .gaps
         .iter()
         .any(|g| g.contains("fresh engine turn")));
+    // The span the original's own briefing prints (#875).
+    assert_eq!(choice.date.as_deref(), Some("Dec 429 to Mar 476"));
     let civs = choice.preflight.civs.len();
     assert!(civs >= 2);
+    // A save of that game resumes the West Romans' turn (#874).
+    let save = "Scenario/FallRome/429dec.sav";
+    if c.scenarios.iter().any(|p| p == save) {
+        c.pick_scenario(save).unwrap();
+        let Some(Modal::ScenarioStart(choice)) = &c.modal else {
+            panic!("no preflight of the save: {}", c.status);
+        };
+        let gaps = &choice.preflight.gaps;
+        assert!(gaps.iter().any(|g| g.contains("Resumes the saved turn")));
+        assert!(gaps.iter().any(|g| g.contains("saved map knowledge")));
+        c.pick_scenario("FallRome/ROMFALL.scn").unwrap();
+    }
     // Esc goes back to the list; picking again shows the same preflight.
     key(&mut c, "Escape");
     assert!(matches!(c.modal, Some(Modal::Scenarios)));

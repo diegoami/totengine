@@ -1,7 +1,11 @@
 //! What eight long games of a policy come to: units by kind, cities, buildings, wonders, wars, and
 //! units that never move. The table every change to the original AI is measured with
-//! (`docs/autonomous-run.md`). Usage: `Rules.txt SEED POLICY [ROUNDS [tribes]]`; seeds 1 to 8, 520 rounds.
-//! `tribes` also gives the civs names, city styles and leaders' genders; the leaders are the same without it.
+//! (`docs/autonomous-run.md`). Usage: `Rules.txt SEED POLICY [ROUNDS [tribes|romans [DIFFICULTY]]]`; seeds 1 to 8,
+//! 520 rounds. `tribes` also gives the civs names, city styles and leaders' genders; the leaders are the same
+//! without it, as with any other word. DIFFICULTY is 0 (Chieftain) to 5 (Deity); without it, 2 (Prince).
+//!
+//! Standard error has the time of the game and what the lines below do not: how often a pair of civs began each
+//! way of standing, the units at the end that never moved, and each living civ's holdings.
 //!
 //! A second line for each hundred rounds has the governments held (civ-rounds since the last one, Anarchy
 //! to Democracy), and per civ alive its government, rates (tax, luxuries, science) and advances. A third has the
@@ -13,7 +17,7 @@ use engine::{
     tribes::{Options, Tribes},
     worldgen::WorldConfig,
 };
-use std::collections::HashMap;
+use std::{collections::HashMap, time::Instant};
 
 const KINDS: [&str; 6] = [
     "fighters", "ships", "aircraft", "settlers", "envoys", "other",
@@ -59,8 +63,12 @@ fn main() {
             seed,
             ..Default::default()
         },
+        difficulty: args.get(6).map_or(NewGameConfig::default().difficulty, |d| {
+            d.parse().unwrap()
+        }),
         ..Default::default()
     };
+    let difficulty = config.difficulty;
     let mut campaign = Campaign::with_policy(config, rules.clone(), policy).unwrap();
     let mut owners = HashMap::new();
     let mut still: HashMap<u32, ((u16, u16), u32)> = HashMap::new();
@@ -68,6 +76,11 @@ fn main() {
     let (mut held, mut changes) = ([0u32; 7], 0);
     let mut last = campaign.game.world.governments;
     let mut stood = [0u32; 6];
+    // How each pair stood a round ago, and how often it began to stand so.
+    let mut pair_was = [[0usize; 8]; 8];
+    let mut begun = [0u32; 6];
+    let mut born = HashMap::new();
+    let start = Instant::now();
     for round in 1..=rounds {
         campaign.advance(1).unwrap();
         let ended = campaign.rounds() < round;
@@ -100,7 +113,11 @@ fn main() {
         let mut stands = [0u32; 6];
         for (k, &a) in w.living_civs().iter().enumerate() {
             for &b in &w.living_civs()[k + 1..] {
-                stands[stand(w.diplomacy[usize::from(a)][usize::from(b)])] += 1;
+                let now = stand(w.diplomacy[usize::from(a)][usize::from(b)]);
+                stands[now] += 1;
+                let was = &mut pair_was[usize::from(a)][usize::from(b)];
+                begun[now] += u32::from(now != *was);
+                *was = now;
             }
         }
         for (sum, now) in stood.iter_mut().zip(stands) {
@@ -123,6 +140,7 @@ fn main() {
                 (_, Some(6 | 7)) => 4,
                 _ => 5,
             };
+            born.entry(u.id).or_insert(round);
             let seen = still.entry(u.id).or_insert(((u.x, u.y), round));
             if seen.0 != (u.x, u.y) {
                 *seen = ((u.x, u.y), round);
@@ -177,6 +195,62 @@ fn main() {
         if ended {
             break;
         }
+    }
+    let seconds = start.elapsed().as_secs_f64();
+    let head = format!("{} seed {seed} difficulty {difficulty}", policy.id());
+    eprintln!(
+        "time {head}: {seconds:.2} s, {} rounds",
+        campaign.rounds()
+    );
+    let pairs: Vec<_> = (0..6)
+        .map(|k| format!("{} {}", STANDS[k], begun[k]))
+        .collect();
+    eprintln!("begun {head}: {}", pairs.join(", "));
+    // Units alive at the end, at least twenty rounds old, that never left the tile they were first seen on; and the
+    // largest stack outside a city of units that have not moved for a hundred rounds.
+    let w = &campaign.game.world;
+    let (mut old, mut never, mut never_outside) = (0u32, 0u32, 0u32);
+    let mut stacks: HashMap<(u16, u16), u32> = HashMap::new();
+    for u in w.units.iter().filter(|u| u.id != 0) {
+        let (Some(&since), Some(&(_, moved))) = (born.get(&u.id), still.get(&u.id)) else {
+            continue;
+        };
+        let outside = !w
+            .cities
+            .iter()
+            .any(|c| c.city_id != 0 && (c.x, c.y) == (u.x, u.y));
+        if campaign.rounds() - since >= 20 {
+            old += 1;
+            never += u32::from(moved == since);
+            never_outside += u32::from(moved == since && outside);
+        }
+        if outside && campaign.rounds() - moved >= 100 {
+            *stacks.entry((u.x, u.y)).or_default() += 1;
+        }
+    }
+    let stack = stacks.iter().max_by_key(|(&at, &n)| (n, at));
+    eprintln!(
+        "units {head}: old {old}, never moved {never}, outside a city {never_outside}, largest still stack {stack:?}"
+    );
+    for civ in w.living_civs() {
+        let cities: Vec<_> = w
+            .cities
+            .iter()
+            .filter(|c| c.city_id != 0 && c.owner & 15 == civ.into())
+            .collect();
+        eprintln!(
+            "civ {head} {civ}: cities {}, population {}, buildings {}, units {}, advances {}, treasury {}",
+            cities.len(),
+            cities.iter().map(|c| i64::from(c.size)).sum::<i64>(),
+            cities
+                .iter()
+                .flat_map(|c| c.buildings.iter())
+                .map(|b| b.count_ones())
+                .sum::<u32>(),
+            w.units.iter().filter(|u| u.id != 0 && u.owner == civ).count(),
+            w.research[usize::from(civ)].acquired,
+            w.treasury[usize::from(civ)],
+        );
     }
     if let Some(ai) = &campaign.game.world.native_ai {
         println!("seed {seed} {:?}", ai.tally);

@@ -1689,6 +1689,15 @@ impl HumanSession {
         }
     }
 
+    /// The human's civilization as an adjective, "Roman"; its plain label in a game without tribes.
+    pub fn adjective(&self) -> String {
+        let world = &self.game.world;
+        let entry = world.civs.iter().find(|c| c.id == self.human);
+        entry
+            .and_then(|c| c.names.get(2).filter(|n| !n.is_empty()).cloned())
+            .unwrap_or_else(|| world.civ_name(self.human))
+    }
+
     /// What the ending screen names the human by: leader, civilization and difficulty.
     pub fn score_names(&self) -> (String, String, u8) {
         let world = &self.game.world;
@@ -2480,12 +2489,14 @@ impl HumanSession {
             .game
             .world
             .human_research_candidates(&self.game.rules, self.human);
+        // With a project in hand a free advance is that one, with the next science.
         let needs_project = research.target.is_none()
-            && self
-                .staged_round
-                .as_ref()
-                .is_none_or(|state| research.progress != 0 || state.research_due);
-        if (needs_project || research.free_advances > 0) && !available.is_empty() {
+            && (research.free_advances > 0
+                || self
+                    .staged_round
+                    .as_ref()
+                    .is_none_or(|state| research.progress != 0 || state.research_due));
+        if needs_project && !available.is_empty() {
             if let Some(state) = &mut self.staged_round {
                 state.research_due = false;
             }

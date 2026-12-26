@@ -3,11 +3,11 @@ engine 0.30.0
 policy original-units-1
 setup 1 2 40 30 47 7 7 4 2
 rounds 70
-fingerprint dc361e788334f113
-log 30933 c99592633137a83d
+fingerprint 7d7fea81aa446b1f
+log 28536 537cfa7e8cab87f2
 totengine-generated-orderlog 1
 setup 1 2 40 30 47 7 7 4 2
-rules 10930 e2a0c9eb8fb8f9c4 initial a1c1b52fba68d39f
+rules 10930 e2a0c9eb8fb8f9c4 initial cdd018e1262b80f7
 T 1 C 1 unit-ai = unit-ai 0
 T 1 C 1 unit-ai = unit-ai-done
 T 1 C 1 end = ended
@@ -20,7 +20,7 @@ T 1 C 3 end = ended
 T 1 C 4 unit-ai = unit-ai 3
 T 1 C 4 unit-ai = unit-ai-done
 T 1 C 4 end = ended
-R 2 1e8915b213565714
+R 2 719faaef1e269ade
 T 2 C 1 unit-ai = unit-ai-done
 T 2 C 1 end = ended
 T 2 C 2 unit-ai = unit-ai-done
@@ -29,7 +29,7 @@ T 2 C 3 unit-ai = unit-ai-done
 T 2 C 3 end = ended
 T 2 C 4 unit-ai = unit-ai-done
 T 2 C 4 end = ended
-R 3 423c1e033f3508f9
+R 3 0e7d8bda3262d443
 T 3 C 1 unit-ai = unit-ai-done
 T 3 C 1 end = ended
 T 3 C 2 unit-ai = unit-ai-done
@@ -38,7 +38,7 @@ T 3 C 3 unit-ai = unit-ai-done
 T 3 C 3 end = ended
 T 3 C 4 unit-ai = unit-ai-done
 T 3 C 4 end = ended
-R 4 b0fa83b17278da39
+R 4 ffa34c90bd629157
 T 4 C 1 unit-ai = unit-ai-done
 T 4 C 1 end = ended
 T 4 C 2 unit-ai = unit-ai-done
@@ -47,7 +47,7 @@ T 4 C 3 unit-ai = unit-ai-done
 T 4 C 3 end = ended
 T 4 C 4 unit-ai = unit-ai-done
 T 4 C 4 end = ended
-R 5 e49ae8d500504cee
+R 5 ee0f760328fe4f4c
 T 5 C 1 unit-ai = unit-ai-done
 T 5 C 1 end = ended
 T 5 C 2 unit-ai = unit-ai-done
@@ -56,7 +56,7 @@ T 5 C 3 unit-ai = unit-ai-done
 T 5 C 3 end = ended
 T 5 C 4 unit-ai = unit-ai-done
 T 5 C 4 end = ended
-R 6 550aec8aac7a972c
+R 6 41f0f48ca18154c2
 T 6 C 1 unit-ai = unit-ai-done
 T 6 C 1 end = ended
 T 6 C 2 unit-ai = unit-ai-done
@@ -65,7 +65,7 @@ T 6 C 3 unit-ai = unit-ai-done
 T 6 C 3 end = ended
 T 6 C 4 unit-ai = unit-ai-done
 T 6 C 4 end = ended
-R 7 f665f3a6399f7fcb
+R 7 e5536ca43f446c22
 T 7 C 1 unit-ai = unit-ai-done
 T 7 C 1 end = ended
 T 7 C 2 unit-ai = unit-ai-done
@@ -74,7 +74,7 @@ T 7 C 3 unit-ai = unit-ai-done
 T 7 C 3 end = ended
 T 7 C 4 unit-ai = unit-ai-done
 T 7 C 4 end = ended
-R 8 1146bb2d964d306a
+R 8 aa3eefc5952014c0
 T 8 C 1 unit-ai = unit-ai-done
 T 8 C 1 end = ended
 T 8 C 2 unit-ai = unit-ai-done
@@ -83,7 +83,7 @@ T 8 C 3 unit-ai = unit-ai-done
 T 8 C 3 end = ended
 T 8 C 4 unit-ai = unit-ai-done
 T 8 C 4 end = ended
-R 9 e18d46199d90b67c
+R 9 143de020df259ebe
 T 9 C 1 unit-ai = unit-ai-done
 T 9 C 1 end = ended
 T 9 C 2 unit-ai = unit-ai-done
@@ -96,7 +96,7 @@ T 9 C 4 unit-ai = unit-ai 1
 T 9 C 4 unit-ai = unit-ai 3
 T 9 C 4 unit-ai = unit-ai-done
 T 9 C 4 end = ended
-R 10 cfa51741dde79244
+R 10 fbff10b97066410c
 T 10 C 1 unit-ai = unit-ai-done
 T 10 C 1 end = ended
 T 10 C 2 unit-ai = unit-ai-done
@@ -109,7 +109,7 @@ T 10 C 4 unit-ai = unit-ai 3
 T 10 C 4 unit-ai = unit-ai 1
 T 10 C 4 unit-ai = unit-ai-done
 T 10 C 4 end = ended
-R 11 490cefccaf34ff47
+R 11 3f503405d837c7f7
 T 11 C 1 unit-ai = unit-ai-done
 T 11 C 1 end = ended
 T 11 C 2 unit-ai = unit-ai 4
@@ -123,7 +123,7 @@ T 11 C 4 unit-ai = unit-ai 3
 T 11 C 4 unit-ai = unit-ai 1
 T 11 C 4 unit-ai = unit-ai-done
 T 11 C 4 end = ended
-R 12 a3ac86e09bad1b46
+R 12 1e3b7d7761617d80
 T 12 C 1 unit-ai = unit-ai 5
 T 12 C 1 unit-ai = unit-ai-done
 T 12 C 1 end = ended
@@ -138,7 +138,7 @@ T 12 C 4 unit-ai = unit-ai 3
 T 12 C 4 unit-ai = unit-ai 1
 T 12 C 4 unit-ai = unit-ai-done
 T 12 C 4 end = ended
-R 13 1cf08734218bc7e2
+R 13 e9e219d7eaf59341
 T 13 C 1 unit-ai = unit-ai 5
 T 13 C 1 unit-ai = unit-ai-done
 T 13 C 1 end = ended
@@ -153,7 +153,7 @@ T 13 C 4 unit-ai = unit-ai 3
 T 13 C 4 unit-ai = unit-ai 1
 T 13 C 4 unit-ai = unit-ai-done
 T 13 C 4 end = ended
-R 14 c85dbc8c0590e08f
+R 14 d711d290fee63657
 T 14 C 1 unit-ai = unit-ai 5
 T 14 C 1 unit-ai = unit-ai-done
 T 14 C 1 end = ended
@@ -168,7 +168,7 @@ T 14 C 4 unit-ai = unit-ai 3
 T 14 C 4 unit-ai = unit-ai 1
 T 14 C 4 unit-ai = unit-ai-done
 T 14 C 4 end = ended
-R 15 d88fefa430bfb85b
+R 15 fee604acfddded94
 T 15 C 1 unit-ai = unit-ai 5
 T 15 C 1 unit-ai = unit-ai-done
 T 15 C 1 end = ended
@@ -183,7 +183,7 @@ T 15 C 4 unit-ai = unit-ai 3
 T 15 C 4 unit-ai = unit-ai 1
 T 15 C 4 unit-ai = unit-ai-done
 T 15 C 4 end = ended
-R 16 f922db344643ac8c
+R 16 91230bbce25bb832
 T 16 C 1 unit-ai = unit-ai 5
 T 16 C 1 unit-ai = unit-ai-done
 T 16 C 1 end = ended
@@ -198,7 +198,7 @@ T 16 C 4 unit-ai = unit-ai 3
 T 16 C 4 unit-ai = unit-ai 1
 T 16 C 4 unit-ai = unit-ai-done
 T 16 C 4 end = ended
-R 17 c65baad3d224c7b9
+R 17 7753db8a25ecf4c0
 T 17 C 1 unit-ai = unit-ai 5
 T 17 C 1 unit-ai = unit-ai-done
 T 17 C 1 end = ended
@@ -213,7 +213,7 @@ T 17 C 4 unit-ai = unit-ai 3
 T 17 C 4 unit-ai = unit-ai 1
 T 17 C 4 unit-ai = unit-ai-done
 T 17 C 4 end = ended
-R 18 5320a417e3055649
+R 18 7718670910149ae5
 T 18 C 1 unit-ai = unit-ai 5
 T 18 C 1 unit-ai = unit-ai-done
 T 18 C 1 end = ended
@@ -222,19 +222,21 @@ T 18 C 2 unit-ai = unit-ai-done
 T 18 C 2 end = ended
 T 18 C 3 unit-ai = unit-ai 2
 T 18 C 3 unit-ai = unit-ai 0
+T 18 C 3 unit-ai = unit-ai 6
 T 18 C 3 unit-ai = unit-ai-done
 T 18 C 3 end = ended
 T 18 C 4 unit-ai = unit-ai 3
 T 18 C 4 unit-ai = unit-ai 1
 T 18 C 4 unit-ai = unit-ai-done
 T 18 C 4 end = ended
-R 19 ea89f4fdb798b84e
+R 19 77591f137bbf856e
 T 19 C 1 unit-ai = unit-ai 5
 T 19 C 1 unit-ai = unit-ai-done
 T 19 C 1 end = ended
 T 19 C 2 unit-ai = unit-ai 4
 T 19 C 2 unit-ai = unit-ai-done
 T 19 C 2 end = ended
+T 19 C 3 unit-ai = unit-ai 6
 T 19 C 3 unit-ai = unit-ai 2
 T 19 C 3 unit-ai = unit-ai 0
 T 19 C 3 unit-ai = unit-ai-done
@@ -243,13 +245,14 @@ T 19 C 4 unit-ai = unit-ai 3
 T 19 C 4 unit-ai = unit-ai 1
 T 19 C 4 unit-ai = unit-ai-done
 T 19 C 4 end = ended
-R 20 bdda5f0a2b2d93e6
+R 20 28fb5cd92d399c28
 T 20 C 1 unit-ai = unit-ai 5
 T 20 C 1 unit-ai = unit-ai-done
 T 20 C 1 end = ended
 T 20 C 2 unit-ai = unit-ai 4
 T 20 C 2 unit-ai = unit-ai-done
 T 20 C 2 end = ended
+T 20 C 3 unit-ai = unit-ai 6
 T 20 C 3 unit-ai = unit-ai 2
 T 20 C 3 unit-ai = unit-ai 0
 T 20 C 3 unit-ai = unit-ai-done
@@ -258,13 +261,14 @@ T 20 C 4 unit-ai = unit-ai 3
 T 20 C 4 unit-ai = unit-ai 1
 T 20 C 4 unit-ai = unit-ai-done
 T 20 C 4 end = ended
-R 21 5076f8f72618f070
+R 21 7948fe1d44ef658d
 T 21 C 1 unit-ai = unit-ai 5
 T 21 C 1 unit-ai = unit-ai-done
 T 21 C 1 end = ended
 T 21 C 2 unit-ai = unit-ai 4
 T 21 C 2 unit-ai = unit-ai-done
 T 21 C 2 end = ended
+T 21 C 3 unit-ai = unit-ai 6
 T 21 C 3 unit-ai = unit-ai 2
 T 21 C 3 unit-ai = unit-ai 0
 T 21 C 3 unit-ai = unit-ai-done
@@ -273,13 +277,14 @@ T 21 C 4 unit-ai = unit-ai 3
 T 21 C 4 unit-ai = unit-ai 1
 T 21 C 4 unit-ai = unit-ai-done
 T 21 C 4 end = ended
-R 22 61d369338a95215d
+R 22 0176365145abe5d9
 T 22 C 1 unit-ai = unit-ai 5
 T 22 C 1 unit-ai = unit-ai-done
 T 22 C 1 end = ended
 T 22 C 2 unit-ai = unit-ai 4
 T 22 C 2 unit-ai = unit-ai-done
 T 22 C 2 end = ended
+T 22 C 3 unit-ai = unit-ai 6
 T 22 C 3 unit-ai = unit-ai 2
 T 22 C 3 unit-ai = unit-ai 0
 T 22 C 3 unit-ai = unit-ai-done
@@ -288,13 +293,14 @@ T 22 C 4 unit-ai = unit-ai 3
 T 22 C 4 unit-ai = unit-ai 1
 T 22 C 4 unit-ai = unit-ai-done
 T 22 C 4 end = ended
-R 23 bfda32aec66745cd
+R 23 1d69f6f7696ee3bb
 T 23 C 1 unit-ai = unit-ai 5
 T 23 C 1 unit-ai = unit-ai-done
 T 23 C 1 end = ended
 T 23 C 2 unit-ai = unit-ai 4
 T 23 C 2 unit-ai = unit-ai-done
 T 23 C 2 end = ended
+T 23 C 3 unit-ai = unit-ai 6
 T 23 C 3 unit-ai = unit-ai 2
 T 23 C 3 unit-ai = unit-ai 0
 T 23 C 3 unit-ai = unit-ai-done
@@ -303,13 +309,14 @@ T 23 C 4 unit-ai = unit-ai 3
 T 23 C 4 unit-ai = unit-ai 1
 T 23 C 4 unit-ai = unit-ai-done
 T 23 C 4 end = ended
-R 24 750060b9c8e7e7c2
+R 24 42941109fa58fb84
 T 24 C 1 unit-ai = unit-ai 5
 T 24 C 1 unit-ai = unit-ai-done
 T 24 C 1 end = ended
 T 24 C 2 unit-ai = unit-ai 4
 T 24 C 2 unit-ai = unit-ai-done
 T 24 C 2 end = ended
+T 24 C 3 unit-ai = unit-ai 6
 T 24 C 3 unit-ai = unit-ai 2
 T 24 C 3 unit-ai = unit-ai 0
 T 24 C 3 unit-ai = unit-ai-done
@@ -318,13 +325,14 @@ T 24 C 4 unit-ai = unit-ai 3
 T 24 C 4 unit-ai = unit-ai 1
 T 24 C 4 unit-ai = unit-ai-done
 T 24 C 4 end = ended
-R 25 6ecc03d66a60ab5f
+R 25 1adff607411594f1
 T 25 C 1 unit-ai = unit-ai 5
 T 25 C 1 unit-ai = unit-ai-done
 T 25 C 1 end = ended
 T 25 C 2 unit-ai = unit-ai 4
 T 25 C 2 unit-ai = unit-ai-done
 T 25 C 2 end = ended
+T 25 C 3 unit-ai = unit-ai 6
 T 25 C 3 unit-ai = unit-ai 2
 T 25 C 3 unit-ai = unit-ai 0
 T 25 C 3 unit-ai = unit-ai-done
@@ -333,13 +341,14 @@ T 25 C 4 unit-ai = unit-ai 3
 T 25 C 4 unit-ai = unit-ai 1
 T 25 C 4 unit-ai = unit-ai-done
 T 25 C 4 end = ended
-R 26 60c497fd4fce9a51
+R 26 09434e9fa69594e9
 T 26 C 1 unit-ai = unit-ai 5
 T 26 C 1 unit-ai = unit-ai-done
 T 26 C 1 end = ended
 T 26 C 2 unit-ai = unit-ai 4
 T 26 C 2 unit-ai = unit-ai-done
 T 26 C 2 end = ended
+T 26 C 3 unit-ai = unit-ai 6 fought
 T 26 C 3 unit-ai = unit-ai 2
 T 26 C 3 unit-ai = unit-ai 0
 T 26 C 3 unit-ai = unit-ai-done
@@ -348,7 +357,7 @@ T 26 C 4 unit-ai = unit-ai 3
 T 26 C 4 unit-ai = unit-ai 1
 T 26 C 4 unit-ai = unit-ai-done
 T 26 C 4 end = ended
-R 27 ebc8fb20518ccb85
+R 27 876b4be13732d7a8
 T 27 C 1 unit-ai = unit-ai 5
 T 27 C 1 unit-ai = unit-ai-done
 T 27 C 1 end = ended
@@ -363,7 +372,7 @@ T 27 C 4 unit-ai = unit-ai 3
 T 27 C 4 unit-ai = unit-ai 1
 T 27 C 4 unit-ai = unit-ai-done
 T 27 C 4 end = ended
-R 28 cb25d1cc23155abc
+R 28 dd7181638806e056
 T 28 C 1 unit-ai = unit-ai 5
 T 28 C 1 unit-ai = unit-ai-done
 T 28 C 1 end = ended
@@ -378,7 +387,7 @@ T 28 C 4 unit-ai = unit-ai 3
 T 28 C 4 unit-ai = unit-ai 1
 T 28 C 4 unit-ai = unit-ai-done
 T 28 C 4 end = ended
-R 29 664305a2404814bd
+R 29 c1bfe0e6142bf3e7
 T 29 C 1 unit-ai = unit-ai 5
 T 29 C 1 unit-ai = unit-ai-done
 T 29 C 1 end = ended
@@ -391,10 +400,9 @@ T 29 C 3 unit-ai = unit-ai-done
 T 29 C 3 end = ended
 T 29 C 4 unit-ai = unit-ai 3
 T 29 C 4 unit-ai = unit-ai 1
-T 29 C 4 unit-ai = unit-ai 6
 T 29 C 4 unit-ai = unit-ai-done
 T 29 C 4 end = ended
-R 30 dc3234492fe88b74
+R 30 b8f4fde5186d3ab5
 T 30 C 1 unit-ai = unit-ai 5
 T 30 C 1 unit-ai = unit-ai-done
 T 30 C 1 end = ended
@@ -405,12 +413,11 @@ T 30 C 3 unit-ai = unit-ai 2
 T 30 C 3 unit-ai = unit-ai 0
 T 30 C 3 unit-ai = unit-ai-done
 T 30 C 3 end = ended
-T 30 C 4 unit-ai = unit-ai 6
 T 30 C 4 unit-ai = unit-ai 3
 T 30 C 4 unit-ai = unit-ai 1
 T 30 C 4 unit-ai = unit-ai-done
 T 30 C 4 end = ended
-R 31 98ec32fc7b0a62db
+R 31 bd3f97fc25523000
 T 31 C 1 unit-ai = unit-ai 5
 T 31 C 1 unit-ai = unit-ai-done
 T 31 C 1 end = ended
@@ -421,12 +428,11 @@ T 31 C 3 unit-ai = unit-ai 2
 T 31 C 3 unit-ai = unit-ai 0
 T 31 C 3 unit-ai = unit-ai-done
 T 31 C 3 end = ended
-T 31 C 4 unit-ai = unit-ai 6
 T 31 C 4 unit-ai = unit-ai 3
 T 31 C 4 unit-ai = unit-ai 1
 T 31 C 4 unit-ai = unit-ai-done
 T 31 C 4 end = ended
-R 32 8ffebf1c60fa9bec
+R 32 789847e80961f3bf
 T 32 C 1 unit-ai = unit-ai 5
 T 32 C 1 unit-ai = unit-ai-done
 T 32 C 1 end = ended
@@ -437,12 +443,11 @@ T 32 C 3 unit-ai = unit-ai 2
 T 32 C 3 unit-ai = unit-ai 0
 T 32 C 3 unit-ai = unit-ai-done
 T 32 C 3 end = ended
-T 32 C 4 unit-ai = unit-ai 6
 T 32 C 4 unit-ai = unit-ai 3
 T 32 C 4 unit-ai = unit-ai 1
 T 32 C 4 unit-ai = unit-ai-done
 T 32 C 4 end = ended
-R 33 df216213b3588b27
+R 33 d74593b38e0add11
 T 33 C 1 unit-ai = unit-ai 5
 T 33 C 1 unit-ai = unit-ai-done
 T 33 C 1 end = ended
@@ -453,12 +458,11 @@ T 33 C 3 unit-ai = unit-ai 2
 T 33 C 3 unit-ai = unit-ai 0
 T 33 C 3 unit-ai = unit-ai-done
 T 33 C 3 end = ended
-T 33 C 4 unit-ai = unit-ai 6
 T 33 C 4 unit-ai = unit-ai 3
 T 33 C 4 unit-ai = unit-ai 1
 T 33 C 4 unit-ai = unit-ai-done
 T 33 C 4 end = ended
-R 34 4ec7bd4dc72511e2
+R 34 7ede14b793ab0493
 T 34 C 1 unit-ai = unit-ai 5
 T 34 C 1 unit-ai = unit-ai-done
 T 34 C 1 end = ended
@@ -469,12 +473,11 @@ T 34 C 3 unit-ai = unit-ai 2
 T 34 C 3 unit-ai = unit-ai 0
 T 34 C 3 unit-ai = unit-ai-done
 T 34 C 3 end = ended
-T 34 C 4 unit-ai = unit-ai 6
 T 34 C 4 unit-ai = unit-ai 3
 T 34 C 4 unit-ai = unit-ai 1
 T 34 C 4 unit-ai = unit-ai-done
 T 34 C 4 end = ended
-R 35 e98f5a5fd7a02447
+R 35 7b06ee51954c498b
 T 35 C 1 unit-ai = unit-ai 5
 T 35 C 1 unit-ai = unit-ai-done
 T 35 C 1 end = ended
@@ -485,12 +488,11 @@ T 35 C 3 unit-ai = unit-ai 2
 T 35 C 3 unit-ai = unit-ai 0
 T 35 C 3 unit-ai = unit-ai-done
 T 35 C 3 end = ended
-T 35 C 4 unit-ai = unit-ai 6
 T 35 C 4 unit-ai = unit-ai 3
 T 35 C 4 unit-ai = unit-ai 1
 T 35 C 4 unit-ai = unit-ai-done
 T 35 C 4 end = ended
-R 36 2b53bfb46fcc0b47
+R 36 87ffb224a27ca50a
 T 36 C 1 unit-ai = unit-ai 5
 T 36 C 1 unit-ai = unit-ai-done
 T 36 C 1 end = ended
@@ -501,12 +503,11 @@ T 36 C 3 unit-ai = unit-ai 2
 T 36 C 3 unit-ai = unit-ai 0
 T 36 C 3 unit-ai = unit-ai-done
 T 36 C 3 end = ended
-T 36 C 4 unit-ai = unit-ai 6
 T 36 C 4 unit-ai = unit-ai 3
 T 36 C 4 unit-ai = unit-ai 1
 T 36 C 4 unit-ai = unit-ai-done
 T 36 C 4 end = ended
-R 37 11b62b35bc546ad6
+R 37 73575c68fcb4e94d
 T 37 C 1 unit-ai = unit-ai 5
 T 37 C 1 unit-ai = unit-ai-done
 T 37 C 1 end = ended
@@ -517,44 +518,42 @@ T 37 C 3 unit-ai = unit-ai 2
 T 37 C 3 unit-ai = unit-ai 0
 T 37 C 3 unit-ai = unit-ai-done
 T 37 C 3 end = ended
-T 37 C 4 unit-ai = unit-ai 6
 T 37 C 4 unit-ai = unit-ai 3
 T 37 C 4 unit-ai = unit-ai 1
 T 37 C 4 unit-ai = unit-ai-done
 T 37 C 4 end = ended
-R 38 48105a24f32276b1
+R 38 06aa447c6c7c4742
 T 38 C 1 unit-ai = unit-ai 5
 T 38 C 1 unit-ai = unit-ai-done
 T 38 C 1 end = ended
 T 38 C 2 unit-ai = unit-ai 4
 T 38 C 2 unit-ai = unit-ai-done
 T 38 C 2 end = ended
+T 38 C 3 unit-ai = unit-ai 7
 T 38 C 3 unit-ai = unit-ai 2
 T 38 C 3 unit-ai = unit-ai 0
 T 38 C 3 unit-ai = unit-ai-done
 T 38 C 3 end = ended
-T 38 C 4 unit-ai = unit-ai 6
 T 38 C 4 unit-ai = unit-ai 3
 T 38 C 4 unit-ai = unit-ai 1
 T 38 C 4 unit-ai = unit-ai-done
 T 38 C 4 end = ended
-R 39 590ec78512213674
+R 39 1550228dd17de956
 T 39 C 1 unit-ai = unit-ai 5
 T 39 C 1 unit-ai = unit-ai-done
 T 39 C 1 end = ended
 T 39 C 2 unit-ai = unit-ai 4
 T 39 C 2 unit-ai = unit-ai-done
 T 39 C 2 end = ended
-T 39 C 3 unit-ai = unit-ai 2
+T 39 C 3 unit-ai = unit-ai 7
 T 39 C 3 unit-ai = unit-ai 0
 T 39 C 3 unit-ai = unit-ai-done
 T 39 C 3 end = ended
-T 39 C 4 unit-ai = unit-ai 6
 T 39 C 4 unit-ai = unit-ai 3
 T 39 C 4 unit-ai = unit-ai 1
 T 39 C 4 unit-ai = unit-ai-done
 T 39 C 4 end = ended
-R 40 1aa8fa58771c1b7a
+R 40 112287c87b081143
 T 40 C 1 unit-ai = unit-ai 5
 T 40 C 1 unit-ai = unit-ai-done
 T 40 C 1 end = ended
@@ -562,16 +561,14 @@ T 40 C 2 unit-ai = unit-ai 4
 T 40 C 2 unit-ai = unit-ai-done
 T 40 C 2 end = ended
 T 40 C 3 unit-ai = unit-ai 7
-T 40 C 3 unit-ai = unit-ai 2
 T 40 C 3 unit-ai = unit-ai 0
 T 40 C 3 unit-ai = unit-ai-done
 T 40 C 3 end = ended
-T 40 C 4 unit-ai = unit-ai 6
 T 40 C 4 unit-ai = unit-ai 3
 T 40 C 4 unit-ai = unit-ai 1
 T 40 C 4 unit-ai = unit-ai-done
 T 40 C 4 end = ended
-R 41 2381469087a1f0fa
+R 41 f6b628d1016eb040
 T 41 C 1 unit-ai = unit-ai 5
 T 41 C 1 unit-ai = unit-ai-done
 T 41 C 1 end = ended
@@ -579,16 +576,14 @@ T 41 C 2 unit-ai = unit-ai 4
 T 41 C 2 unit-ai = unit-ai-done
 T 41 C 2 end = ended
 T 41 C 3 unit-ai = unit-ai 7
-T 41 C 3 unit-ai = unit-ai 2
 T 41 C 3 unit-ai = unit-ai 0
 T 41 C 3 unit-ai = unit-ai-done
 T 41 C 3 end = ended
-T 41 C 4 unit-ai = unit-ai 6
 T 41 C 4 unit-ai = unit-ai 3
 T 41 C 4 unit-ai = unit-ai 1
 T 41 C 4 unit-ai = unit-ai-done
 T 41 C 4 end = ended
-R 42 0991c38f009414c2
+R 42 31bd12aaabfced61
 T 42 C 1 unit-ai = unit-ai 5
 T 42 C 1 unit-ai = unit-ai-done
 T 42 C 1 end = ended
@@ -596,16 +591,14 @@ T 42 C 2 unit-ai = unit-ai 4
 T 42 C 2 unit-ai = unit-ai-done
 T 42 C 2 end = ended
 T 42 C 3 unit-ai = unit-ai 7
-T 42 C 3 unit-ai = unit-ai 2
 T 42 C 3 unit-ai = unit-ai 0
 T 42 C 3 unit-ai = unit-ai-done
 T 42 C 3 end = ended
-T 42 C 4 unit-ai = unit-ai 6
 T 42 C 4 unit-ai = unit-ai 3
 T 42 C 4 unit-ai = unit-ai 1
 T 42 C 4 unit-ai = unit-ai-done
 T 42 C 4 end = ended
-R 43 f34cdee5d6b57f77
+R 43 206440217403170d
 T 43 C 1 unit-ai = unit-ai 5
 T 43 C 1 unit-ai = unit-ai-done
 T 43 C 1 end = ended
@@ -613,16 +606,14 @@ T 43 C 2 unit-ai = unit-ai 4
 T 43 C 2 unit-ai = unit-ai-done
 T 43 C 2 end = ended
 T 43 C 3 unit-ai = unit-ai 7
-T 43 C 3 unit-ai = unit-ai 2
 T 43 C 3 unit-ai = unit-ai 0
 T 43 C 3 unit-ai = unit-ai-done
 T 43 C 3 end = ended
-T 43 C 4 unit-ai = unit-ai 6
 T 43 C 4 unit-ai = unit-ai 3
 T 43 C 4 unit-ai = unit-ai 1
 T 43 C 4 unit-ai = unit-ai-done
 T 43 C 4 end = ended
-R 44 8aa91b6a8a8bcd79
+R 44 b8e99bf458a65ab0
 T 44 C 1 unit-ai = unit-ai 5
 T 44 C 1 unit-ai = unit-ai-done
 T 44 C 1 end = ended
@@ -630,16 +621,14 @@ T 44 C 2 unit-ai = unit-ai 4
 T 44 C 2 unit-ai = unit-ai-done
 T 44 C 2 end = ended
 T 44 C 3 unit-ai = unit-ai 7
-T 44 C 3 unit-ai = unit-ai 2
 T 44 C 3 unit-ai = unit-ai 0
 T 44 C 3 unit-ai = unit-ai-done
 T 44 C 3 end = ended
-T 44 C 4 unit-ai = unit-ai 6
 T 44 C 4 unit-ai = unit-ai 3
 T 44 C 4 unit-ai = unit-ai 1
 T 44 C 4 unit-ai = unit-ai-done
 T 44 C 4 end = ended
-R 45 04f917a657e0d161
+R 45 334644cc65a8641b
 T 45 C 1 unit-ai = unit-ai 5
 T 45 C 1 unit-ai = unit-ai-done
 T 45 C 1 end = ended
@@ -647,16 +636,14 @@ T 45 C 2 unit-ai = unit-ai 4
 T 45 C 2 unit-ai = unit-ai-done
 T 45 C 2 end = ended
 T 45 C 3 unit-ai = unit-ai 7
-T 45 C 3 unit-ai = unit-ai 2
 T 45 C 3 unit-ai = unit-ai 0
 T 45 C 3 unit-ai = unit-ai-done
 T 45 C 3 end = ended
-T 45 C 4 unit-ai = unit-ai 6
 T 45 C 4 unit-ai = unit-ai 3
 T 45 C 4 unit-ai = unit-ai 1
 T 45 C 4 unit-ai = unit-ai-done
 T 45 C 4 end = ended
-R 46 5902a33f2bda1e5d
+R 46 f080883a827f991d
 T 46 C 1 unit-ai = unit-ai 5
 T 46 C 1 unit-ai = unit-ai-done
 T 46 C 1 end = ended
@@ -664,16 +651,14 @@ T 46 C 2 unit-ai = unit-ai 4
 T 46 C 2 unit-ai = unit-ai-done
 T 46 C 2 end = ended
 T 46 C 3 unit-ai = unit-ai 7
-T 46 C 3 unit-ai = unit-ai 2
 T 46 C 3 unit-ai = unit-ai 0
 T 46 C 3 unit-ai = unit-ai-done
 T 46 C 3 end = ended
-T 46 C 4 unit-ai = unit-ai 6
 T 46 C 4 unit-ai = unit-ai 3
 T 46 C 4 unit-ai = unit-ai 1
 T 46 C 4 unit-ai = unit-ai-done
 T 46 C 4 end = ended
-R 47 868e5466b1a93478
+R 47 41225e53f32ec062
 T 47 C 1 unit-ai = unit-ai 5
 T 47 C 1 unit-ai = unit-ai-done
 T 47 C 1 end = ended
@@ -681,460 +666,392 @@ T 47 C 2 unit-ai = unit-ai 4
 T 47 C 2 unit-ai = unit-ai-done
 T 47 C 2 end = ended
 T 47 C 3 unit-ai = unit-ai 7
-T 47 C 3 unit-ai = unit-ai 2
 T 47 C 3 unit-ai = unit-ai 0
 T 47 C 3 unit-ai = unit-ai-done
 T 47 C 3 end = ended
-T 47 C 4 unit-ai = unit-ai 6
 T 47 C 4 unit-ai = unit-ai 3
 T 47 C 4 unit-ai = unit-ai 1
 T 47 C 4 unit-ai = unit-ai-done
 T 47 C 4 end = ended
-R 48 fdc51ef3f7337ce7
+R 48 8bb4eb1a8965b87b
 T 48 C 1 unit-ai = unit-ai 5
 T 48 C 1 unit-ai = unit-ai-done
 T 48 C 1 end = ended
 T 48 C 2 unit-ai = unit-ai 4
 T 48 C 2 unit-ai = unit-ai-done
 T 48 C 2 end = ended
-T 48 C 3 unit-ai = unit-ai 7
-T 48 C 3 unit-ai = unit-ai 2
+T 48 C 3 unit-ai = unit-ai 7 fought
 T 48 C 3 unit-ai = unit-ai 0
 T 48 C 3 unit-ai = unit-ai-done
 T 48 C 3 end = ended
-T 48 C 4 unit-ai = unit-ai 6
 T 48 C 4 unit-ai = unit-ai 3
 T 48 C 4 unit-ai = unit-ai 1
 T 48 C 4 unit-ai = unit-ai-done
 T 48 C 4 end = ended
-R 49 6945ebfd188d350f
+R 49 8b3fc08398039c31
 T 49 C 1 unit-ai = unit-ai 5
 T 49 C 1 unit-ai = unit-ai-done
 T 49 C 1 end = ended
 T 49 C 2 unit-ai = unit-ai 4
 T 49 C 2 unit-ai = unit-ai-done
 T 49 C 2 end = ended
-T 49 C 3 unit-ai = unit-ai 7
-T 49 C 3 unit-ai = unit-ai 2
 T 49 C 3 unit-ai = unit-ai 0
 T 49 C 3 unit-ai = unit-ai-done
 T 49 C 3 end = ended
-T 49 C 4 unit-ai = unit-ai 6
 T 49 C 4 unit-ai = unit-ai 3
 T 49 C 4 unit-ai = unit-ai 1
 T 49 C 4 unit-ai = unit-ai-done
 T 49 C 4 end = ended
-R 50 add439f9219ba2bf
+R 50 d855dc865a599bf9
 T 50 C 1 unit-ai = unit-ai 5
 T 50 C 1 unit-ai = unit-ai-done
 T 50 C 1 end = ended
 T 50 C 2 unit-ai = unit-ai 4
 T 50 C 2 unit-ai = unit-ai-done
 T 50 C 2 end = ended
-T 50 C 3 unit-ai = unit-ai 7
 T 50 C 3 unit-ai = unit-ai 2
 T 50 C 3 unit-ai = unit-ai 0
 T 50 C 3 unit-ai = unit-ai-done
 T 50 C 3 end = ended
-T 50 C 4 unit-ai = unit-ai 6
 T 50 C 4 unit-ai = unit-ai 3
 T 50 C 4 unit-ai = unit-ai 1
 T 50 C 4 unit-ai = unit-ai-done
 T 50 C 4 end = ended
-R 51 d05588e8f38a1b72
+R 51 ff673f9604b9b12a
 T 51 C 1 unit-ai = unit-ai 5
 T 51 C 1 unit-ai = unit-ai-done
 T 51 C 1 end = ended
 T 51 C 2 unit-ai = unit-ai 4
 T 51 C 2 unit-ai = unit-ai-done
 T 51 C 2 end = ended
-T 51 C 3 unit-ai = unit-ai 7
 T 51 C 3 unit-ai = unit-ai 2
 T 51 C 3 unit-ai = unit-ai 0
 T 51 C 3 unit-ai = unit-ai-done
 T 51 C 3 end = ended
-T 51 C 4 unit-ai = unit-ai 6
 T 51 C 4 unit-ai = unit-ai 3
 T 51 C 4 unit-ai = unit-ai 1
 T 51 C 4 unit-ai = unit-ai-done
 T 51 C 4 end = ended
-R 52 938d6f6767f1ad79
+R 52 7d64a91ea850bff2
 T 52 C 1 unit-ai = unit-ai 5
 T 52 C 1 unit-ai = unit-ai-done
 T 52 C 1 end = ended
 T 52 C 2 unit-ai = unit-ai 4
 T 52 C 2 unit-ai = unit-ai-done
 T 52 C 2 end = ended
-T 52 C 3 unit-ai = unit-ai 8
-T 52 C 3 unit-ai = unit-ai 7
 T 52 C 3 unit-ai = unit-ai 2
 T 52 C 3 unit-ai = unit-ai 0
 T 52 C 3 unit-ai = unit-ai-done
 T 52 C 3 end = ended
-T 52 C 4 unit-ai = unit-ai 6
 T 52 C 4 unit-ai = unit-ai 3
 T 52 C 4 unit-ai = unit-ai 1
 T 52 C 4 unit-ai = unit-ai-done
 T 52 C 4 end = ended
-R 53 8b309359bab1502a
+R 53 b3ee18450bfae0e1
 T 53 C 1 unit-ai = unit-ai 5
 T 53 C 1 unit-ai = unit-ai-done
 T 53 C 1 end = ended
 T 53 C 2 unit-ai = unit-ai 4
 T 53 C 2 unit-ai = unit-ai-done
 T 53 C 2 end = ended
-T 53 C 3 unit-ai = unit-ai 8
-T 53 C 3 unit-ai = unit-ai 7
 T 53 C 3 unit-ai = unit-ai 2
 T 53 C 3 unit-ai = unit-ai 0
 T 53 C 3 unit-ai = unit-ai-done
 T 53 C 3 end = ended
-T 53 C 4 unit-ai = unit-ai 6
 T 53 C 4 unit-ai = unit-ai 3
 T 53 C 4 unit-ai = unit-ai 1
 T 53 C 4 unit-ai = unit-ai-done
 T 53 C 4 end = ended
-R 54 a738baa5e17b0189
+R 54 51614bfe694b1d2f
 T 54 C 1 unit-ai = unit-ai 5
 T 54 C 1 unit-ai = unit-ai-done
 T 54 C 1 end = ended
 T 54 C 2 unit-ai = unit-ai 4
 T 54 C 2 unit-ai = unit-ai-done
 T 54 C 2 end = ended
-T 54 C 3 unit-ai = unit-ai 8
-T 54 C 3 unit-ai = unit-ai 7
 T 54 C 3 unit-ai = unit-ai 2
 T 54 C 3 unit-ai = unit-ai 0
 T 54 C 3 unit-ai = unit-ai-done
 T 54 C 3 end = ended
-T 54 C 4 unit-ai = unit-ai 6
 T 54 C 4 unit-ai = unit-ai 3
 T 54 C 4 unit-ai = unit-ai 1
 T 54 C 4 unit-ai = unit-ai-done
 T 54 C 4 end = ended
-R 55 c12081bca8444ccf
+R 55 97729f5556d19701
 T 55 C 1 unit-ai = unit-ai 5
 T 55 C 1 unit-ai = unit-ai-done
 T 55 C 1 end = ended
 T 55 C 2 unit-ai = unit-ai 4
 T 55 C 2 unit-ai = unit-ai-done
 T 55 C 2 end = ended
-T 55 C 3 unit-ai = unit-ai 8
-T 55 C 3 unit-ai = unit-ai 7
 T 55 C 3 unit-ai = unit-ai 2
 T 55 C 3 unit-ai = unit-ai 0
 T 55 C 3 unit-ai = unit-ai-done
 T 55 C 3 end = ended
-T 55 C 4 unit-ai = unit-ai 6
 T 55 C 4 unit-ai = unit-ai 3
 T 55 C 4 unit-ai = unit-ai 1
 T 55 C 4 unit-ai = unit-ai-done
 T 55 C 4 end = ended
-R 56 920f57e4be222df4
+R 56 de31f89e74275498
 T 56 C 1 unit-ai = unit-ai 5
 T 56 C 1 unit-ai = unit-ai-done
 T 56 C 1 end = ended
 T 56 C 2 unit-ai = unit-ai 4
 T 56 C 2 unit-ai = unit-ai-done
 T 56 C 2 end = ended
-T 56 C 3 unit-ai = unit-ai 8
-T 56 C 3 unit-ai = unit-ai 7
 T 56 C 3 unit-ai = unit-ai 2
 T 56 C 3 unit-ai = unit-ai 0
 T 56 C 3 unit-ai = unit-ai-done
 T 56 C 3 end = ended
-T 56 C 4 unit-ai = unit-ai 9
-T 56 C 4 unit-ai = unit-ai 6
+T 56 C 4 unit-ai = unit-ai 7
 T 56 C 4 unit-ai = unit-ai 3
 T 56 C 4 unit-ai = unit-ai 1
 T 56 C 4 unit-ai = unit-ai-done
 T 56 C 4 end = ended
-R 57 45da51a9bee6a598
+R 57 975e1d2f8f4650b6
 T 57 C 1 unit-ai = unit-ai 5
 T 57 C 1 unit-ai = unit-ai-done
 T 57 C 1 end = ended
 T 57 C 2 unit-ai = unit-ai 4
 T 57 C 2 unit-ai = unit-ai-done
 T 57 C 2 end = ended
-T 57 C 3 unit-ai = unit-ai 8
-T 57 C 3 unit-ai = unit-ai 7
 T 57 C 3 unit-ai = unit-ai 2
 T 57 C 3 unit-ai = unit-ai 0
 T 57 C 3 unit-ai = unit-ai-done
 T 57 C 3 end = ended
-T 57 C 4 unit-ai = unit-ai 9
-T 57 C 4 unit-ai = unit-ai 6
+T 57 C 4 unit-ai = unit-ai 7
 T 57 C 4 unit-ai = unit-ai 3
 T 57 C 4 unit-ai = unit-ai 1
 T 57 C 4 unit-ai = unit-ai-done
 T 57 C 4 end = ended
-R 58 78a63301f13a035d
+R 58 c7a56b75d321e86a
 T 58 C 1 unit-ai = unit-ai 5
 T 58 C 1 unit-ai = unit-ai-done
 T 58 C 1 end = ended
 T 58 C 2 unit-ai = unit-ai 4
 T 58 C 2 unit-ai = unit-ai-done
 T 58 C 2 end = ended
-T 58 C 3 unit-ai = unit-ai 8
-T 58 C 3 unit-ai = unit-ai 7
 T 58 C 3 unit-ai = unit-ai 2
 T 58 C 3 unit-ai = unit-ai 0
 T 58 C 3 unit-ai = unit-ai-done
 T 58 C 3 end = ended
-T 58 C 4 unit-ai = unit-ai 9
-T 58 C 4 unit-ai = unit-ai 6
+T 58 C 4 unit-ai = unit-ai 7
 T 58 C 4 unit-ai = unit-ai 3
 T 58 C 4 unit-ai = unit-ai 1
 T 58 C 4 unit-ai = unit-ai-done
 T 58 C 4 end = ended
-R 59 eb4ea43037f55b4a
+R 59 66f1857b7edda1fb
 T 59 C 1 unit-ai = unit-ai 5
 T 59 C 1 unit-ai = unit-ai-done
 T 59 C 1 end = ended
-T 59 C 2 unit-ai = unit-ai 10
+T 59 C 2 unit-ai = unit-ai 8
 T 59 C 2 unit-ai = unit-ai 4
 T 59 C 2 unit-ai = unit-ai-done
 T 59 C 2 end = ended
-T 59 C 3 unit-ai = unit-ai 8
-T 59 C 3 unit-ai = unit-ai 7
 T 59 C 3 unit-ai = unit-ai 2
 T 59 C 3 unit-ai = unit-ai 0
 T 59 C 3 unit-ai = unit-ai-done
 T 59 C 3 end = ended
-T 59 C 4 unit-ai = unit-ai 9
-T 59 C 4 unit-ai = unit-ai 6
+T 59 C 4 unit-ai = unit-ai 7
 T 59 C 4 unit-ai = unit-ai 3
 T 59 C 4 unit-ai = unit-ai 1
 T 59 C 4 unit-ai = unit-ai-done
 T 59 C 4 end = ended
-R 60 f1fac05690346eea
-T 60 C 1 unit-ai = unit-ai 11
+R 60 48570e3f14febee7
+T 60 C 1 unit-ai = unit-ai 9
 T 60 C 1 unit-ai = unit-ai 5
 T 60 C 1 unit-ai = unit-ai-done
 T 60 C 1 end = ended
-T 60 C 2 unit-ai = unit-ai 10
+T 60 C 2 unit-ai = unit-ai 8
 T 60 C 2 unit-ai = unit-ai 4
 T 60 C 2 unit-ai = unit-ai-done
 T 60 C 2 end = ended
-T 60 C 3 unit-ai = unit-ai 8
-T 60 C 3 unit-ai = unit-ai 7
+T 60 C 3 unit-ai = unit-ai 10
 T 60 C 3 unit-ai = unit-ai 2
 T 60 C 3 unit-ai = unit-ai 0
 T 60 C 3 unit-ai = unit-ai-done
 T 60 C 3 end = ended
-T 60 C 4 unit-ai = unit-ai 9
-T 60 C 4 unit-ai = unit-ai 6
+T 60 C 4 unit-ai = unit-ai 7
 T 60 C 4 unit-ai = unit-ai 3
 T 60 C 4 unit-ai = unit-ai 1
 T 60 C 4 unit-ai = unit-ai-done
 T 60 C 4 end = ended
-R 61 688865a2d760ac58
-T 61 C 1 unit-ai = unit-ai 11
+R 61 6c9f88700f15d183
+T 61 C 1 unit-ai = unit-ai 9
 T 61 C 1 unit-ai = unit-ai 5
 T 61 C 1 unit-ai = unit-ai-done
 T 61 C 1 end = ended
-T 61 C 2 unit-ai = unit-ai 10
+T 61 C 2 unit-ai = unit-ai 8
 T 61 C 2 unit-ai = unit-ai 4
 T 61 C 2 unit-ai = unit-ai-done
 T 61 C 2 end = ended
-T 61 C 3 unit-ai = unit-ai 8
-T 61 C 3 unit-ai = unit-ai 7
-T 61 C 3 unit-ai = unit-ai 2
+T 61 C 3 unit-ai = unit-ai 10
+T 61 C 3 unit-ai = unit-ai 2 fought
 T 61 C 3 unit-ai = unit-ai 0
 T 61 C 3 unit-ai = unit-ai-done
 T 61 C 3 end = ended
-T 61 C 4 unit-ai = unit-ai 9
-T 61 C 4 unit-ai = unit-ai 6
+T 61 C 4 unit-ai = unit-ai 7
 T 61 C 4 unit-ai = unit-ai 3
 T 61 C 4 unit-ai = unit-ai 1
 T 61 C 4 unit-ai = unit-ai-done
 T 61 C 4 end = ended
-R 62 c8def0d0da4283a5
-T 62 C 1 unit-ai = unit-ai 11
+R 62 b10f4256645224b4
+T 62 C 1 unit-ai = unit-ai 9
 T 62 C 1 unit-ai = unit-ai 5
 T 62 C 1 unit-ai = unit-ai-done
 T 62 C 1 end = ended
-T 62 C 2 unit-ai = unit-ai 10
+T 62 C 2 unit-ai = unit-ai 8
 T 62 C 2 unit-ai = unit-ai 4
 T 62 C 2 unit-ai = unit-ai-done
 T 62 C 2 end = ended
-T 62 C 3 unit-ai = unit-ai 8
-T 62 C 3 unit-ai = unit-ai 7
-T 62 C 3 unit-ai = unit-ai 2
+T 62 C 3 unit-ai = unit-ai 10
 T 62 C 3 unit-ai = unit-ai 0
 T 62 C 3 unit-ai = unit-ai-done
 T 62 C 3 end = ended
-T 62 C 4 unit-ai = unit-ai 9
-T 62 C 4 unit-ai = unit-ai 6
+T 62 C 4 unit-ai = unit-ai 7
 T 62 C 4 unit-ai = unit-ai 3
 T 62 C 4 unit-ai = unit-ai 1
 T 62 C 4 unit-ai = unit-ai-done
 T 62 C 4 end = ended
-R 63 f2e3563bc4af9a5b
-T 63 C 1 unit-ai = unit-ai 11
+R 63 5baa0c8c8aa40ab7
+T 63 C 1 unit-ai = unit-ai 9
 T 63 C 1 unit-ai = unit-ai 5
 T 63 C 1 unit-ai = unit-ai-done
 T 63 C 1 end = ended
-T 63 C 2 unit-ai = unit-ai 10
+T 63 C 2 unit-ai = unit-ai 8
 T 63 C 2 unit-ai = unit-ai 4
 T 63 C 2 unit-ai = unit-ai-done
 T 63 C 2 end = ended
-T 63 C 3 unit-ai = unit-ai 8
-T 63 C 3 unit-ai = unit-ai 7
-T 63 C 3 unit-ai = unit-ai 2
+T 63 C 3 unit-ai = unit-ai 10
 T 63 C 3 unit-ai = unit-ai 0
 T 63 C 3 unit-ai = unit-ai-done
 T 63 C 3 end = ended
-T 63 C 4 unit-ai = unit-ai 9
-T 63 C 4 unit-ai = unit-ai 6
+T 63 C 4 unit-ai = unit-ai 7
 T 63 C 4 unit-ai = unit-ai 3
 T 63 C 4 unit-ai = unit-ai 1
 T 63 C 4 unit-ai = unit-ai-done
 T 63 C 4 end = ended
-R 64 a46638595772f1e8
-T 64 C 1 unit-ai = unit-ai 11
+R 64 a283ac80b7b157b3
+T 64 C 1 unit-ai = unit-ai 9
 T 64 C 1 unit-ai = unit-ai 5
 T 64 C 1 unit-ai = unit-ai-done
 T 64 C 1 end = ended
-T 64 C 2 unit-ai = unit-ai 10
+T 64 C 2 unit-ai = unit-ai 8
 T 64 C 2 unit-ai = unit-ai 4
 T 64 C 2 unit-ai = unit-ai-done
 T 64 C 2 end = ended
-T 64 C 3 unit-ai = unit-ai 8
-T 64 C 3 unit-ai = unit-ai 7
-T 64 C 3 unit-ai = unit-ai 2
+T 64 C 3 unit-ai = unit-ai 10
 T 64 C 3 unit-ai = unit-ai 0
 T 64 C 3 unit-ai = unit-ai-done
 T 64 C 3 end = ended
-T 64 C 4 unit-ai = unit-ai 9
-T 64 C 4 unit-ai = unit-ai 6
+T 64 C 4 unit-ai = unit-ai 7
 T 64 C 4 unit-ai = unit-ai 3
 T 64 C 4 unit-ai = unit-ai 1
 T 64 C 4 unit-ai = unit-ai-done
 T 64 C 4 end = ended
-R 65 1184a723354216cc
-T 65 C 1 unit-ai = unit-ai 11
+R 65 721607268fb61d37
+T 65 C 1 unit-ai = unit-ai 9
 T 65 C 1 unit-ai = unit-ai 5
 T 65 C 1 unit-ai = unit-ai-done
 T 65 C 1 end = ended
-T 65 C 2 unit-ai = unit-ai 10
+T 65 C 2 unit-ai = unit-ai 8
 T 65 C 2 unit-ai = unit-ai 4
 T 65 C 2 unit-ai = unit-ai-done
 T 65 C 2 end = ended
-T 65 C 3 unit-ai = unit-ai 8
-T 65 C 3 unit-ai = unit-ai 7
-T 65 C 3 unit-ai = unit-ai 2
+T 65 C 3 unit-ai = unit-ai 10
 T 65 C 3 unit-ai = unit-ai 0
 T 65 C 3 unit-ai = unit-ai-done
 T 65 C 3 end = ended
-T 65 C 4 unit-ai = unit-ai 9
-T 65 C 4 unit-ai = unit-ai 6
+T 65 C 4 unit-ai = unit-ai 7
 T 65 C 4 unit-ai = unit-ai 3
 T 65 C 4 unit-ai = unit-ai 1
 T 65 C 4 unit-ai = unit-ai-done
 T 65 C 4 end = ended
-R 66 1053fee92ad80993
-T 66 C 1 unit-ai = unit-ai 11
+R 66 1438b5d39723e7d4
+T 66 C 1 unit-ai = unit-ai 9
 T 66 C 1 unit-ai = unit-ai 5
 T 66 C 1 unit-ai = unit-ai-done
 T 66 C 1 end = ended
-T 66 C 2 unit-ai = unit-ai 10
+T 66 C 2 unit-ai = unit-ai 8
 T 66 C 2 unit-ai = unit-ai 4
 T 66 C 2 unit-ai = unit-ai-done
 T 66 C 2 end = ended
-T 66 C 3 unit-ai = unit-ai 8
-T 66 C 3 unit-ai = unit-ai 7
-T 66 C 3 unit-ai = unit-ai 2
+T 66 C 3 unit-ai = unit-ai 10
 T 66 C 3 unit-ai = unit-ai 0
 T 66 C 3 unit-ai = unit-ai-done
 T 66 C 3 end = ended
-T 66 C 4 unit-ai = unit-ai 9
-T 66 C 4 unit-ai = unit-ai 6
+T 66 C 4 unit-ai = unit-ai 7
 T 66 C 4 unit-ai = unit-ai 3
 T 66 C 4 unit-ai = unit-ai 1
 T 66 C 4 unit-ai = unit-ai-done
 T 66 C 4 end = ended
-R 67 6a613ac0986bc5fb
-T 67 C 1 unit-ai = unit-ai 11
+R 67 400903bfb41016f0
+T 67 C 1 unit-ai = unit-ai 9 fought
 T 67 C 1 unit-ai = unit-ai 5
 T 67 C 1 unit-ai = unit-ai-done
 T 67 C 1 end = ended
-T 67 C 2 unit-ai = unit-ai 10
+T 67 C 2 unit-ai = unit-ai 8
 T 67 C 2 unit-ai = unit-ai 4
 T 67 C 2 unit-ai = unit-ai-done
 T 67 C 2 end = ended
-T 67 C 3 unit-ai = unit-ai 8
-T 67 C 3 unit-ai = unit-ai 7
-T 67 C 3 unit-ai = unit-ai 2
+T 67 C 3 unit-ai = unit-ai 10
 T 67 C 3 unit-ai = unit-ai 0
 T 67 C 3 unit-ai = unit-ai-done
 T 67 C 3 end = ended
-T 67 C 4 unit-ai = unit-ai 9
-T 67 C 4 unit-ai = unit-ai 6
+T 67 C 4 unit-ai = unit-ai 7
 T 67 C 4 unit-ai = unit-ai 3
 T 67 C 4 unit-ai = unit-ai 1
 T 67 C 4 unit-ai = unit-ai-done
 T 67 C 4 end = ended
-R 68 7f6a40dae091d8ff
-T 68 C 1 unit-ai = unit-ai 11
+R 68 e332814866decddd
 T 68 C 1 unit-ai = unit-ai 5
 T 68 C 1 unit-ai = unit-ai-done
 T 68 C 1 end = ended
-T 68 C 2 unit-ai = unit-ai 10
+T 68 C 2 unit-ai = unit-ai 8
 T 68 C 2 unit-ai = unit-ai 4
 T 68 C 2 unit-ai = unit-ai-done
 T 68 C 2 end = ended
-T 68 C 3 unit-ai = unit-ai 8
-T 68 C 3 unit-ai = unit-ai 7
-T 68 C 3 unit-ai = unit-ai 2
+T 68 C 3 unit-ai = unit-ai 10
 T 68 C 3 unit-ai = unit-ai 0
 T 68 C 3 unit-ai = unit-ai-done
 T 68 C 3 end = ended
-T 68 C 4 unit-ai = unit-ai 9
-T 68 C 4 unit-ai = unit-ai 6
+T 68 C 4 unit-ai = unit-ai 7
 T 68 C 4 unit-ai = unit-ai 3
 T 68 C 4 unit-ai = unit-ai 1
 T 68 C 4 unit-ai = unit-ai-done
 T 68 C 4 end = ended
-R 69 873728ade1a3b9f4
-T 69 C 1 unit-ai = unit-ai 11
+R 69 d939389fe8042325
 T 69 C 1 unit-ai = unit-ai 5
 T 69 C 1 unit-ai = unit-ai-done
 T 69 C 1 end = ended
-T 69 C 2 unit-ai = unit-ai 10 fought
+T 69 C 2 unit-ai = unit-ai 8
 T 69 C 2 unit-ai = unit-ai 4
 T 69 C 2 unit-ai = unit-ai-done
 T 69 C 2 end = ended
-T 69 C 3 unit-ai = unit-ai 8
-T 69 C 3 unit-ai = unit-ai 7
-T 69 C 3 unit-ai = unit-ai 2
+T 69 C 3 unit-ai = unit-ai 10
 T 69 C 3 unit-ai = unit-ai 0
 T 69 C 3 unit-ai = unit-ai-done
 T 69 C 3 end = ended
-T 69 C 4 unit-ai = unit-ai 9
-T 69 C 4 unit-ai = unit-ai 6
+T 69 C 4 unit-ai = unit-ai 7
 T 69 C 4 unit-ai = unit-ai 3
 T 69 C 4 unit-ai = unit-ai 1
 T 69 C 4 unit-ai = unit-ai-done
 T 69 C 4 end = ended
-R 70 6477e8abd738e93d
-T 70 C 1 unit-ai = unit-ai 11
+R 70 74dde57a91357369
 T 70 C 1 unit-ai = unit-ai 5
 T 70 C 1 unit-ai = unit-ai-done
 T 70 C 1 end = ended
+T 70 C 2 unit-ai = unit-ai 8
 T 70 C 2 unit-ai = unit-ai 4
 T 70 C 2 unit-ai = unit-ai-done
 T 70 C 2 end = ended
-T 70 C 3 unit-ai = unit-ai 8
-T 70 C 3 unit-ai = unit-ai 7
-T 70 C 3 unit-ai = unit-ai 2
+T 70 C 3 unit-ai = unit-ai 10
 T 70 C 3 unit-ai = unit-ai 0
 T 70 C 3 unit-ai = unit-ai-done
 T 70 C 3 end = ended
-T 70 C 4 unit-ai = unit-ai 9
-T 70 C 4 unit-ai = unit-ai 6
+T 70 C 4 unit-ai = unit-ai 7
 T 70 C 4 unit-ai = unit-ai 3
 T 70 C 4 unit-ai = unit-ai 1
 T 70 C 4 unit-ai = unit-ai-done
 T 70 C 4 end = ended
-R 71 dc361e788334f113
+R 71 7d7fea81aa446b1f

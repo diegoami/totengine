@@ -36,6 +36,7 @@
 
 use tot_kit::Rules;
 
+use crate::founding::PALACE;
 use crate::{Unit, WorldState};
 
 /// What a production step completed.
@@ -165,6 +166,17 @@ impl WorldState {
             .unwrap_or(t)
     }
 
+    /// `0x4c8c7a..0x4c8d12`: a Palace finished in city `idx` takes the Palace from every city of its civ on
+    /// the same map (#862).
+    fn take_old_palaces(&mut self, idx: usize) {
+        let (owner, map) = (self.cities[idx].owner & 15, self.cities[idx].map_id);
+        for city in &mut self.cities {
+            if city.city_id != 0 && city.map_id == map && city.owner & 15 == owner {
+                city.buildings[PALACE >> 3] &= !(1 << (PALACE & 7));
+            }
+        }
+    }
+
     /// One turn of production in city `idx` (`0x4c6210`).
     pub fn production_step(&mut self, rules: &Rules, idx: usize) -> Option<Built> {
         let c = self.cities.get(idx)?;
@@ -275,7 +287,10 @@ impl WorldState {
                 (box_now - cost) as u16
             };
             c.flags &= !0x100;
-            c.buildings[id >> 3] |= 1 << (id & 7);
+            if id == PALACE {
+                self.take_old_palaces(idx);
+            }
+            self.cities[idx].buildings[id >> 3] |= 1 << (id & 7);
             Some(Built::Improvement(id as u8))
         }
     }
@@ -334,6 +349,29 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
         w.cities[4].shield_box = 7;
         w.production_step(&rules, 4);
         assert_eq!(w.cities[4].shield_box, 7);
+    }
+
+    /// Another improvement leaves the capital where it is (#862).
+    #[test]
+    fn only_a_new_palace_takes_the_old() {
+        let rules = tot_kit::parse_rules(RULES);
+        for (item, stays) in [(-2, true), (-1, false)] {
+            let mut w = crate::boot(&synthetic_save(), 1);
+            w.human_mask = 0xFF;
+            let mut old = w.cities[2].clone();
+            old.city_id = 99;
+            old.buildings = [1 << PALACE, 0, 0, 0, 0];
+            w.cities.push(old);
+            let old = w.cities.len() - 1;
+            w.cities[2].buildings = [0; 5];
+            w.cities[2].building = item;
+            w.cities[2].shield_box = 500;
+            assert_eq!(
+                w.production_step(&rules, 2),
+                Some(Built::Improvement(-item as u8))
+            );
+            assert_eq!(w.cities[old].has_building(PALACE), stays);
+        }
     }
 
     /// AI rows by difficulty: 13 − d (+1 below 3, +1 at 0), even.

@@ -203,11 +203,19 @@ impl WorldState {
             .then_some(advance)
     }
 
-    /// `0x49e97b`: the first civ with Philosophy has a free advance coming. Only for civs run by the
-    /// original's AI: the engine does not give the others theirs.
+    /// `0x49e97b`: the first civ with Philosophy has a free advance coming (#863). A civ run by the
+    /// original's AI takes it with its science, as there; the others choose in their next order phase,
+    /// like Darwin's Voyage, or have the advance in hand with their next science
+    /// ([`WorldState::add_research`]).
     pub(crate) fn note_first_discovery(&mut self, civ: u8, advance: usize) {
-        if advance == PHILOSOPHY && self.runs_native_production(civ) {
-            self.ai_state.civ_flags[usize::from(civ)] |= FREE_ADVANCE;
+        let c = usize::from(civ);
+        if advance != PHILOSOPHY {
+            return;
+        }
+        if self.runs_native_production(civ) {
+            self.ai_state.civ_flags[c] |= FREE_ADVANCE;
+        } else {
+            self.free_research[c] = self.free_research[c].saturating_add(1);
         }
     }
 

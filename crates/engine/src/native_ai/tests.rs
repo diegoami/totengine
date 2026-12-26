@@ -587,12 +587,12 @@ fn a_checkpoint_resumes_the_same_game() {
     );
 }
 
-/// The golden of the policy: seventy rounds of a small world with a fighting visit, byte for byte
+/// The golden of the policy: seventy rounds of a small world with four fighting visits, byte for byte
 /// (`docs/evidence/original-units-campaign-v1.json` says how it is made again).
 #[test]
 fn a_small_campaign_matches_its_golden() {
     let golden = include_str!("../../../../docs/evidence/original-units-campaign-v1.ctc");
-    assert_eq!(golden.matches(" fought\n").count(), 1);
+    assert_eq!(golden.matches(" fought\n").count(), 4);
     assert!(
         campaign(7, 70).checkpoint() == golden,
         "the campaign differs from its golden"
@@ -601,7 +601,8 @@ fn a_small_campaign_matches_its_golden() {
 
 /// `builtin-1` and `ai-v1` do not feel this policy: the fingerprints of the order log and of the world. They
 /// were those of `main` before it (`1246dbf`) until new worlds got the original's site values and leaders
-/// (goal row 3), a change for every policy; since then they are that row's own.
+/// (goal row 3), and until civs started with the original's advances (row 22) and Philosophy and the Palace
+/// followed its rules (rows 16 and 17): changes for every policy.
 #[test]
 fn the_other_policies_play_as_before() {
     let games: Vec<_> = BEFORE
@@ -621,12 +622,12 @@ fn the_other_policies_play_as_before() {
 }
 
 const BEFORE: [(&str, u32, u64, u64); 6] = [
-    ("builtin-1", 1, 0xa74e1a9a8d40e1b7, 0x77061ffbde0dd5fb),
-    ("builtin-1", 2, 0x090b006f3443f55a, 0xc3a0e16e5d20b4a9),
-    ("builtin-1", 3, 0x96365582da35bf65, 0xb89ff739d7555955),
-    ("ai-v1", 1, 0xad255b09eac75cf2, 0xf06f9a4cc53e8a62),
-    ("ai-v1", 2, 0xf928a4ef7aafeff3, 0xc8c98ab5c3a85f01),
-    ("ai-v1", 3, 0x7a2f47518bdf3665, 0x33c994968960c1c9),
+    ("builtin-1", 1, 0x160fd085e6b016d3, 0xdda7209d6cb851e8),
+    ("builtin-1", 2, 0x015e60134561fa4d, 0xfaa8b4e2a659dd07),
+    ("builtin-1", 3, 0xa1b006a0ac62de70, 0x79fa9d6c041d6633),
+    ("ai-v1", 1, 0x253830276093d57a, 0x072f5ff547fdf7fe),
+    ("ai-v1", 2, 0x33aba0daa54d77b1, 0x0e940c1748dd1834),
+    ("ai-v1", 3, 0x87c99d1481f3bed7, 0x4617230737172da0),
 ];
 
 #[test]

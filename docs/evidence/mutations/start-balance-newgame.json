@@ -1,0 +1,8 @@
+[
+  ["nobody is helped", "    world.balance_starts(rules, &mut placement_rng);\n", ""],
+  ["no advance counted", "acquired: u8::from(slots.iter().any(|&s| usize::from(s) == civ)),", "acquired: 0,"],
+  ["one counted in empty slots", "acquired: u8::from(slots.iter().any(|&s| usize::from(s) == civ)),", "acquired: 1,"],
+  ["gold on Warlord", "config.difficulty == 0)", "config.difficulty == 1)"],
+  ["less gold", "= 50; //", "= 25; //"],
+  ["nobody is a person", "human_mask: human.map_or(0, |civ| 1 << civ),", "human_mask: 0,"]
+]

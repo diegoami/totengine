@@ -1192,6 +1192,7 @@ impl Client {
         if !new {
             return;
         }
+        self.open_golden_age(&v);
         self.notice_turn = Some(turn);
         let mut told = lines.into_iter();
         for n in &v.notices {
@@ -3084,7 +3085,8 @@ impl Client {
                 if self.route_cancel() {
                     return Ok(());
                 }
-                let restore_required = matches!(self.modal, Some(Modal::Save | Modal::Load));
+                let restore_required = matches!(self.modal, Some(Modal::Save | Modal::Load))
+                    || matches!(self.modal, Some(Modal::Notice { title, .. }) if title == news::GOLDEN_AGE_TITLE);
                 let production_cancel = matches!(self.modal, Some(Modal::Production { .. }));
                 if matches!(self.modal, Some(Modal::Name)) {
                     if let Some(Decision::Founding { id, .. }) =

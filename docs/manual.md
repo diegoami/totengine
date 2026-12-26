@@ -94,6 +94,9 @@ press **Start**.
   Tribes") and named tribes, and remember your last choices. **Quick Start** and
   **Start game** ask nothing: barbarian activity is "Villages Only", and
   civilizations are called `Civilization N`.
+- As in the original, a civilization that starts in a worse place than the best
+  one knows some advances from the first turn, and in a much worse place it has a
+  second Settlers. On Deity you always have two Settlers, on Chieftain 50 gold.
 - "Villages Only" means that no barbarians arrive by themselves at the end of a
   round. A village (hut) that one of your units enters can still release
   barbarian units, and they stay in the world.
@@ -423,6 +426,7 @@ On wide windows the messages join as their own column:
   supplies and demands (once you know Trade) and its trade routes: the
   first letters of the other city, the goods and the trade arrows the
   route adds before corruption. A food route costs the city one food.
+- A finished **Palace** moves your capital: the old one loses its Palace.
 
 ![ToTEngine today — the city window: floating stone panels over the map, with city resources top left, build at the left, the radius map in the middle, the title and information pane at the right, food storage bottom right and the citizen strip along the bottom](manual/screenshots/city-window.png)
 
@@ -486,7 +490,9 @@ round do not pollute at all.
 - **Research** (Advisors menu) opens the required research choice when a
   project completes — selecting explicitly is required, as in the
   original. **F6 Science** shows the running project, lets you set a
-  long-term goal, and lists the advances you know.
+  long-term goal, and lists the advances you know. The first civilization to
+  discover Philosophy gets another advance at once: you choose it, then your next
+  project.
 - **Shift+T** opens the tax/science rates dialog with the government's
   limits; **Shift+R** starts a revolution. The government chooser and
   the rate review afterwards are required dialogs — they cannot be

@@ -35,6 +35,7 @@ pub(crate) const LEADERS: usize = 21;
 const STRIDE: u32 = 3348;
 const LEADER_WORD: u32 = 0x5f68ae;
 const SCIENCE: u32 = 0x5f68bb;
+const ACQUIRED: u32 = 0x5f68b8;
 const TAX: u32 = 0x5f68bc;
 
 /// What the restart reads of one `@LEADERS` row.
@@ -358,6 +359,8 @@ pub(crate) fn restart(
         return removed(world);
     }
     world.ai_state.alive_mask = alive_before | bit;
+    // `0x5f68b8 = 1`: what the initializer granted is known, but not counted.
+    world.research[c].acquired = done.writes[&(ACQUIRED + u32::from(civ) * STRIDE)];
     for call in &done.calls {
         apply_call(world, rules, civ, call);
     }

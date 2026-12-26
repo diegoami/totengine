@@ -1090,20 +1090,22 @@ above. Addresses marked ✓ were spot-checked by hand.
 **CREATEUNIT** (`0x4d2102`)
 - Each unit scans up to 10 locations, from 0, or under Randomize from CRT
   `rand() % n` (one draw per unit, none when n ≤ 1), with no wraparound.
-- A location is valid when:
-  - a sea unit is on ocean, or in the owner's city with flag 0x80 (inferred
-    coastal);
-  - any other unit is not on ocean (air excepted) and not in another civ's
-    city;
-  - no other civ's units are there.
+- A location is valid when its terrain is open to units (`0x57073a`: the rules' last `@TERRAIN` column, or the type's flag `0x10`), for every kind of unit, and
+  - a ship is on ocean, whoever is there, or in the owner's city with flag 0x80;
+  - any other unit is not on ocean (air excepted), not in another civ's city, and no other civ's units are there.
 - No valid location ends the action.
-- InCapital then moves the unit to the owner's first city with a Palace (a
+- InCapital, with or without a valid location, moves the unit to the owner's first city with a Palace (a
   sea unit only if that city is coastal).
 - `homecity=` is the first city of that name, used only if it is the
   owner's.
 - `count` is a signed byte, so 128–255 creates none.
-- The engine draws from the CRT generator it already uses for combat. The
-  impassable-terrain test is not modelled.
+- The engine draws from the CRT generator it already uses for combat.
+
+[`create-unit.json`](create-unit.json) and [`create-unit-vectors.txt`](create-unit-vectors.txt) retain 3,010 runs of the whole handler (#873). Replayed by `native_create_unit_vectors`, which counts 56 cases where the engine's InCapital still wants a valid location.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/create_unit_check.py --report docs/evidence/create-unit.json --vectors docs/evidence/create-unit-vectors.txt
+```
 
 **RECEIVEDTECHNOLOGY** (`0x4d306f`)
 - It is polled at turn start, not fired by the grant. Neither `0x49dedf`
@@ -1124,8 +1126,7 @@ above. Addresses marked ✓ were spot-checked by hand.
 **Still unsupported:**
 - BRIBEUNIT. Its trigger hook is `0x574aeb` in the unit transfer
   `0x4a7eb3`, but the engine has no bribery.
-- Native NEGOTIATION and Negotiator event integration. Both clients expose
-  known contacts and bounded peace talks under the engine response policy.
+- The actions of a NEGOTIATION clause, and the action Negotiator (see §NEGOTIATION).
 - PLAYWAVEFILE and the other actions the preflight lists.
 - *(Done in §TURN, TURNINTERVAL and RANDOMTURN evaluators: the TURN
   `Continuous` and turn-22/42 cases and RANDOMTURN's CRT roll.)*
@@ -5671,6 +5672,15 @@ type that bears it. Replayed by `native_event_words_vectors`.
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_words_check.py --count 300 --report docs/evidence/event-words.json --vectors docs/evidence/event-words-vectors.txt
+```
+
+### NEGOTIATION (#870)
+
+[`negotiation.json`](negotiation.json) and [`negotiation-vectors.txt`](negotiation-vectors.txt) retain 1,009 event files read by the original's parser and 3,015 questions to its evaluator `0x4d3450`; the report adds the four places that ask it, 400 meetings `0x526aca` three ways each, and an ally's call for help `0x44b355`, which does not ask.
+A matching clause forbids the talk, with or without actions. Replayed by `native_negotiation_vectors`; on the installed files by `fall_of_rome_forbids_the_west_romans_most_talks`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/negotiation_check.py --report docs/evidence/negotiation.json --vectors docs/evidence/negotiation-vectors.txt
 ```
 
 ### The limits of a treasury at a turn start (#865)

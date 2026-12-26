@@ -270,7 +270,8 @@ fn installed_original_crops_match_retained_browser_measurements() {
                 keyed: true,
                 ..Default::default()
             },
-            1024,
+            // The sheet draws past the isometric diamond, and the original keeps that (#878).
+            1088,
         ),
         (
             "terrain2",
@@ -318,12 +319,6 @@ fn installed_original_crops_match_retained_browser_measurements() {
     ];
     for (key, r, mask, expected) in cases {
         let image = resources.crop(key, r, mask).unwrap();
-        println!(
-            "COUNT {key} {}",
-            image.pixels().filter(|p| p[3] != 0).count()
-        );
-        continue;
-        #[allow(unreachable_code)]
         assert_eq!(
             image.pixels().filter(|p| p[3] != 0).count(),
             expected,

@@ -681,6 +681,8 @@ pub struct RingSearch {
     pub mission_write: Option<u8>,
     /// The AI notes `(me, x, y, kind)` (`0x4796d0(me, x, y, 2, kind, 0)`) in order.
     pub notes: Vec<(i32, i32, i32, i32)>,
+    /// The direction local `-0xc4` for the shared apply block.
+    pub direction: Option<i32>,
     /// The mark bytes `0x5f7170[me][lm]` afterwards.
     pub marks: Vec<u8>,
     /// The spend-all-movement calls.
@@ -701,6 +703,7 @@ impl WorldState {
             stop: "514344",
             mission_write: None,
             notes: Vec::new(),
+            direction: None,
             marks: inp.tables.iter().map(|t| t.mark).collect(),
             spends: 0,
         };
@@ -814,6 +817,9 @@ impl WorldState {
             out.spends += usize::from(act.spent);
             if act.mission_write.is_some() {
                 out.mission_write = act.mission_write;
+            }
+            if let Some(&direction) = act.frame.get(&0xc4) {
+                out.direction = Some(direction as i32);
             }
             if act.stop != "513629" {
                 out.stop = act.stop;

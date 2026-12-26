@@ -137,6 +137,12 @@ pub struct Tally {
     pub settler_joins: u64,
     pub settler_job_turns: u64,
     pub settler_jobs_completed: u64,
+    /// Sea decisions and passenger movement through the engine's actual transport order.
+    pub ship_decisions: u64,
+    pub ship_extra_runs: u64,
+    pub ship_steps: u64,
+    pub loaded_water_steps: u64,
+    pub passenger_water_steps: u64,
     /// Land envoy decisions and their effects through the normal move order.
     pub diplomat_decisions: u64,
     pub caravan_decisions: u64,
@@ -299,10 +305,14 @@ impl NativeAi {
 }
 
 impl WorldState {
-    /// The admitted land types: fighters, defenders, Settlers, diplomats and caravans that carry
-    /// nothing and are below the missile threshold (`0x50fe30`).
+    /// The admitted surface types. Land roles carry nothing; naval roles
+    /// include ships with holds. Both are below the missile threshold (`0x50fe30`).
     pub(crate) fn native_kind(rules: &Rules, type_id: u8) -> bool {
         let t = usize::from(type_id);
+        if rules.unit_domain(t) == Some(2) {
+            return matches!(rules.unit_role(t), Some(2 | 4))
+                && rules.unit_attack(t).unwrap_or(0) < 0x63;
+        }
         rules.unit_domain(t) == Some(0)
             && matches!(rules.unit_role(t), Some(0 | 1 | 5 | 6 | 7))
             && rules.unit_hold(t).unwrap_or(0) == 0

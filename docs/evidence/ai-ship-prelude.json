@@ -1,0 +1,13 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "entry": "0x5125a8",
+  "contexts": 2000,
+  "boundary": "Sea stack orders followed by the transport prelude when role is 4. The plan clear at 0x4792e5 is recorded and stubbed.",
+  "coverage": {
+    "512950": 356,
+    "513464": 444,
+    "514344": 1200,
+    "work-changed": 114
+  },
+  "vectors_sha256": "a164c756076e69fb18a6a38217fb7df05a5b75294d76edcac1b4e661596f1ad4"
+}

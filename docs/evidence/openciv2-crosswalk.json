@@ -132,7 +132,7 @@
       "why": "the generator is engine design; the upstream's is implemented from its specification, but ToT's generator is undecoded"
     },
     {
-      "benefit": "players get settlers that automate and computer civs that ferry armies",
+      "benefit": "players get native Settler automation and can choose opponents that ferry armies",
       "cost": "high",
       "ids": [
         "U04",
@@ -145,7 +145,7 @@
         561
       ],
       "rank": 10,
-      "why": "the kernels are ported and native-checked; the cost is the owner's wiring decision, not reuse"
+      "why": "generated campaigns already use naval decisions; player automation and the experimental policy's client entry points remain"
     },
     {
       "benefit": "players get the original music, sounds and wonder videos",
@@ -422,20 +422,24 @@
       "subject": "The original AI's sea choices: cargo recruitment, ports, landings and war, trade and exploration destinations",
       "title": "AI naval and transport choices",
       "totengine": {
-        "basis": "ai_ferry/ring.rs and ferry_search.rs replay native contexts; no file outside crates/engine/src/ai_ferry references them; the built-in AI has no ferrying (coverage matrix: AI ferrying remains, #563)",
-        "difference_note": "ported from ToT's unit AI; the port search reads per-civ, per-landmass tables the engine does not model, and MGE's tables and routine are not compared",
+        "basis": "the native driver calls the sea stack pass, port search, ferry ring and city pickers in generated original-units-1 games; cargo moves through the ordinary ship step",
+        "difference_note": "the generated driver supplies live per-civ and per-landmass tables for the ToT routines; native cargo movement is checked on ToT and MGE has only the separate static pairing",
         "evidence": [
           "docs/evidence/README.md#The ferry city pickers after the war-target picker",
           "docs/evidence/README.md#The ferry ring search",
+          "docs/evidence/README.md#The policy `original-units-1` (#117, track E1)",
           "docs/evidence/ai-ferry-stack.json",
           "docs/evidence/ai-ring.json",
+          "docs/evidence/ai-ship-cargo.json",
+          "docs/evidence/ai-ship-prelude.json",
+          "docs/evidence/ai-ship-support.json",
           "docs/evidence/coast-goto.json",
           "docs/evidence/explore-dir.json",
           "docs/evidence/ferry-helpers.json",
           "docs/evidence/ferry-search.json"
         ],
         "evidence_quality": "native-probe",
-        "implementation": "unwired",
+        "implementation": "partial",
         "issues": [
           114
         ],
@@ -445,7 +449,9 @@
           "crates/engine/src/coast_goto.rs",
           "crates/engine/src/explore.rs",
           "crates/engine/src/ferry_helpers.rs",
-          "crates/engine/src/ferry_search.rs"
+          "crates/engine/src/ferry_search.rs",
+          "crates/engine/src/native_ai/run/naval.rs",
+          "crates/engine/src/transport.rs"
         ],
         "probes_and_tests": [
           "tools/ai_ferry_city_check.py",
@@ -461,15 +467,19 @@
           "tools/ai_ferry_trade_check.py",
           "tools/ai_ferry_war_city_check.py",
           "tools/ai_ring_check.py",
+          "tools/ai_ship_cargo_check.py",
+          "tools/ai_ship_prelude_check.py",
+          "tools/ai_ship_support_check.py",
           "tools/coast_goto_check.py",
           "tools/explore_dir_check.py",
           "tools/ferry_helpers_check.py",
           "tools/ferry_search_check.py"
         ],
         "reach": [
+          "headless",
           "probe"
         ],
-        "required_verification": "a native replay of the sea blocks in sequence with their input tables before wiring",
+        "required_verification": "measure whole naval decisions with their live tables in the decision 0010 audit, and exercise scenario admission",
         "reuse_potential": "low",
         "tot_difference": "unknown"
       },

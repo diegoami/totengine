@@ -1,0 +1,7 @@
+[
+  [
+    "continue a ship's go-to without its unit AI",
+    "(!walking || site == Some(true))\n            .then(|| self.run_native_ai",
+    "((!walking || site == Some(true)) && rules.unit_domain(kind) != Some(2))\n            .then(|| self.run_native_ai"
+  ]
+]

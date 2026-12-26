@@ -1,0 +1,57 @@
+[
+  [
+    "reserve no hold for units assigned to the ship",
+    ".filter(|&i| named(i))",
+    ".filter(|&i| !named(i))"
+  ],
+  [
+    "read another ship's assignment",
+    "self.units[i].carrier == Some(ship as u16)",
+    "self.units[i].carrier != Some(ship as u16)"
+  ],
+  [
+    "remove the sentry gate from assigned cargo",
+    "self.units[i].orders == SENTRY && self.units[i].carrier",
+    "(self.units[i].orders == SENTRY || self.units[i].orders == NONE) && self.units[i].carrier"
+  ],
+  [
+    "take a smaller load",
+    ".take(self.hold_of(rules, ship))",
+    ".take(self.hold_of(rules, ship).saturating_sub(1))"
+  ],
+  [
+    "fill the hold with ships",
+    "self.domain_of(rules, i) == 0)\n        };",
+    "self.domain_of(rules, i) == 2)\n        };"
+  ],
+  [
+    "leave fortifying units eligible in port",
+    "matches!(u.orders, FORTIFYING | FORTIFIED)",
+    "(matches!(u.orders, FORTIFYING | FORTIFIED) && u.orders == FORTIFIED)"
+  ],
+  [
+    "leave fortified units eligible in port",
+    "matches!(u.orders, FORTIFYING | FORTIFIED)",
+    "(matches!(u.orders, FORTIFYING | FORTIFIED) && u.orders == FORTIFYING)"
+  ],
+  [
+    "require port orders at sea",
+    "!from_land\n                    || (!matches!",
+    "from_land\n                    || (!matches!"
+  ],
+  [
+    "read the ocean region's policy in port",
+    ".and_then(|i| self.map.landmass.get(i))",
+    ".and_then(|i| self.map.landmass.get(i)).map(|_| &2u8)"
+  ],
+  [
+    "ignore the defensive region policy",
+    "policy[usize::from(region)] != 1",
+    "policy[usize::from(region)] != 4"
+  ],
+  [
+    "use role 6 as the defensive threshold",
+    "unwrap_or(0) >= 5",
+    "unwrap_or(0) >= 6"
+  ]
+]

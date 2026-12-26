@@ -1,0 +1,7 @@
+[
+  [
+    "leave transports outside the native loop",
+    "matches!(rules.unit_role(t), Some(2 | 4))",
+    "matches!(rules.unit_role(t), Some(2))"
+  ]
+]

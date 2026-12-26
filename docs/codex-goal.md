@@ -150,6 +150,9 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 
 - 2026-12-26: row 23 done. Scenario events give improvements and open advance groups; a Diplomat or Spy bribes a lone unit in the open, and so do the computer civs of `original-units-1` (#883), 26 times in the eight games: 7,718 of 528,588 visits cut off, 0 missing. Gate at `81267ed2`: 1,250 Rust and 202 desktop tests, 0 failed.
 
+- 2026-12-26: row 10 and the first part of row 9 done. **Row 9**: a person can play a new game against `original-units-1` in both clients, marked experimental, never preselected; its civs send emissaries (demand for gold, cease-fire, peace, war) and the news tells what they did. **Row 10**: Automate Settler (K) works a person's Settlers as the original's unit AI does.
+  Merging them showed that an automated unit's meeting would have waited for a talk nobody holds in `builtin-1` games; repaired. Gate at `ae3c91ca`: 1,276 Rust and 211 desktop tests, 0 failed. The owner's priority is now row 28.
+
 ## The prompt
 
 > Continue with docs/codex-goal.md on origin/main. If work from the last turn is still running, let it finish and carry on from there. Otherwise take the next item that is not "done" or "parked", finish it, merge it yourself, update the table, and go straight on to the next item. Do not ask me anything and do not

@@ -167,8 +167,18 @@ mod tests {
             0x4210,
             0x03e0,
         ];
+        let mut colours = 0;
+        for line in KEYS.lines().filter(|l| l.starts_with("C ")) {
+            let (seed, want) = line[2..].split_once(" -> ").unwrap();
+            let mut g = Lcg(seed.parse().unwrap());
+            let [r, green, b] = [0; 3].map(|_| g.below(256) as u8);
+            let got = format!("{:x}", rgb555(r, green, b));
+            assert_eq!(got, want, "colour of case {seed}");
+            colours += 1;
+        }
+        assert!(colours >= 1000, "only {colours}");
         let mut n = 0;
-        for line in KEYS.lines().filter(|l| !l.starts_with('#')) {
+        for line in KEYS.lines().filter(|l| !l.starts_with(['#', 'C'])) {
             let (seed, tail) = line.split_once(" -> ").unwrap();
             let seed: u32 = seed.parse().unwrap();
             let mut g = Lcg(seed);

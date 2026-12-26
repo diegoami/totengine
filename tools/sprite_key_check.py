@@ -181,7 +181,12 @@ class Original:
         return key, "".join(str(v) for row in hidden for v in row)
 
 
-HEADER = ("# seed -> key hidden | the seed draws the whole case (tools/sprite_key_check.py, replayed by "
+def colour_case(seed):
+    g = Lcg(seed)
+    return g.below(256), g.below(256), g.below(256)
+
+
+HEADER = ("# C seed -> 0x5a5970(red, green, blue) | seed -> key hidden | the seed draws the whole case (tools/sprite_key_check.py, replayed by "
           "engine::palette); hidden has one digit per pixel of the rectangle, 1 = not drawn\n")
 
 
@@ -201,9 +206,13 @@ def main():
         c = case(61000 + 17 * i)
         key, hidden = original.run(c)
         lines.append(f"{c['seed']} -> {key:x} {hidden}")
+    for i in range(1000):
+        seed = 71000 + 17 * i
+        lines.append(f"C {seed} -> {original.call(0x5A5970, *colour_case(seed)) & 0xFFFF:x}")
     text = HEADER + "\n".join(lines) + "\n"
     report = {"source": "civ2.bak", "source_sha256": hashlib.sha256(binary).hexdigest(),
               "routines": "0x58c632 cut, 0x58bad1 magenta, 0x58bc6d recolour, 0x5a5970", "cases": a.count,
+              "colour_cases": 1000,
               "declaration": " ".join(__doc__.split()),
               "vectors_sha256": hashlib.sha256(text.encode()).hexdigest()}
     if a.vectors:

@@ -10,6 +10,12 @@
 //!   (`0x402a30`: words `+0x1c` minus `+0x14`) a dword is skipped, the next is the row's byte length, divided
 //!   by the unit size (`+0x3c`) into a pixel count, and every 16-bit pixel equal to `old` becomes `new`; a
 //!   buffer it locked is released (`0x59a039(+0x34)`, whose answer, 0 here, becomes `+0x38`).
+//!
+//! And which pixels of a picture the original leaves out (#878), checked by `tools/sprite_key_check.py`:
+//!
+//! * [`hidden_pixels`]: the cut `0x58c632` takes a picture's transparent colour from its top left pixel,
+//!   in 15-bit colour ([`rgb555`], `0x5a5970`); the loaders then turn magenta (`0x58bad1`) and, for units, the
+//!   purple `0x4150` ([`recolour`], `0x43dff5`) into it.
 
 use std::collections::BTreeMap;
 
@@ -105,6 +111,34 @@ pub fn recolour(s: &Sprite, old: u16, new: u16) -> Recolour {
     Recolour { writes, calls }
 }
 
+/// `0x5a5970(red, green, blue)`: a colour as the original's 16-bit surface holds it, five bits each.
+pub fn rgb555(red: u8, green: u8, blue: u8) -> u16 {
+    u16::from(red >> 3) << 10 | u16::from(green >> 3) << 5 | u16::from(blue >> 3)
+}
+
+/// `0x5a5970(255, 0, 255)`, which `0x58bad1` turns into the transparent colour.
+pub const MAGENTA: u16 = 0x7c1f;
+/// The purple the unit loader turns into the transparent colour (`0x43dff5`, `0x43e0a2`).
+pub const UNIT_PURPLE: u16 = 0x4150;
+
+/// Which pixels of one picture are not drawn, row by row. `pixels` are [`rgb555`] values starting at the
+/// picture's top left. `flags` is the cut's second argument: -2 for a picture drawn whole, a value above 255
+/// for that colour, anything else (the loaders pass 7 or 9) for the colour of the first pixel. `unit` adds
+/// the unit loader's recolour.
+pub fn hidden_pixels(pixels: &[u16], flags: i32, unit: bool) -> Vec<bool> {
+    if flags == -2 {
+        return vec![false; pixels.len()];
+    }
+    let key = match u16::try_from(flags) {
+        Ok(colour) if colour > 0xff => colour,
+        _ => pixels.first().copied().unwrap_or(0),
+    };
+    pixels
+        .iter()
+        .map(|&p| p == key || p == MAGENTA || (unit && p == UNIT_PURPLE))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,6 +152,66 @@ mod tests {
             self.0 = self.0.wrapping_mul(1664525).wrapping_add(1013904223);
             (self.0 >> 16) % n
         }
+    }
+
+    #[test]
+    fn native_picture_key_vectors() {
+        const KEYS: &str = include_str!("../../../docs/evidence/sprite-key-vectors.txt");
+        const COLOURS: [u16; 8] = [
+            MAGENTA,
+            UNIT_PURPLE,
+            0x7c1e,
+            0x4151,
+            0,
+            0x7fff,
+            0x4210,
+            0x03e0,
+        ];
+        let mut n = 0;
+        for line in KEYS.lines().filter(|l| !l.starts_with('#')) {
+            let (seed, tail) = line.split_once(" -> ").unwrap();
+            let seed: u32 = seed.parse().unwrap();
+            let mut g = Lcg(seed);
+            let width = 2 + g.below(7) as usize;
+            let height = 1 + g.below(6) as usize;
+            let left = g.below(3) as usize;
+            let top = g.below(3) as usize;
+            let kind = g.below(6);
+            let unit = g.below(2) == 1;
+            let explicit = 0x100 + g.below(8) as i32 * 0x841;
+            let flags = [7, 9, -1, explicit, -2, 7][kind as usize];
+            let surface_w = left + width + g.below(2) as usize;
+            let surface_h = top + height + g.below(2) as usize;
+            let base = COLOURS[g.below(8) as usize];
+            let surface: Vec<u16> = (0..surface_w * surface_h)
+                .map(|_| {
+                    let background = if kind == 5 && g.below(8) != 0 {
+                        true
+                    } else {
+                        g.below(2) == 0
+                    };
+                    if background {
+                        base
+                    } else {
+                        COLOURS[g.below(8) as usize]
+                    }
+                })
+                .collect();
+            let picture: Vec<u16> = (0..height)
+                .flat_map(|y| {
+                    let at = (top + y) * surface_w + left;
+                    surface[at..at + width].to_vec()
+                })
+                .collect();
+            let (_, want) = tail.split_once(' ').unwrap();
+            let got: String = hidden_pixels(&picture, flags, unit)
+                .iter()
+                .map(|&h| if h { '1' } else { '0' })
+                .collect();
+            assert_eq!(got, want, "case {seed}");
+            n += 1;
+        }
+        assert!(n >= 1000, "only {n}");
     }
 
     #[test]

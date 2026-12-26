@@ -1,0 +1,8 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x58c632 cut, 0x58bad1 magenta, 0x58bc6d recolour, 0x5a5970",
+  "cases": 3000,
+  "declaration": "Which pixels of a picture the original leaves out (#878), executed from the unpatched civ2.bak under Unicorn. The original cuts every picture of a sheet out of a 16-bit (555) surface: * **Cut `0x58c632`** (thiscall on a sprite object; surface, flags, rectangle). The transparent colour, kept at the sprite's `+0x40`, is the pixel at the rectangle's top left corner when `flags <= 0xff` (the loaders pass 7 or 9), the value `flags` when it is larger, and none when `flags` is -2. Rows and columns of that colour around the picture are trimmed. * **Magenta `0x58bad1`**: every pixel `0x7c1f` (`0x5a5970(255, 0, 255)`) becomes the transparent colour. * **Recolour `0x58bc6d(0x4150, key)`**, units only (`0x43dff5`): the purple `0x4150` becomes it too. The blitter is given that colour (`0x58d6b8`, static reading), so it is left out wherever it stands in the picture. A case here builds a small surface, runs the routines in the loaders' order and reports the colour and the pixels that are not drawn: outside the trimmed rows, or equal to the colour. Run unchanged: `0x58c632`, `0x58bad1`, `0x58bc6d`, `0x5a5970` and the small surface accessors. Replaced: `SetRect`, `IntersectRect`, the allocator, lock and copy calls and the log. The pictures are synthetic.",
+  "vectors_sha256": "e5e5075ae675355bf837561b91a48464e7b44180e28b46b70e34db48cfdf0ed1"
+}

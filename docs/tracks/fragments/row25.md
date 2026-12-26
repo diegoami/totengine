@@ -66,6 +66,17 @@ The lab's save itself could not be tried; what it alone can show is that its fir
 
 **In Fall of Rome** (*engine run*, fresh `ROMFALL.scn` as West Rome, first End Turn): a ransom for Eburacum, then for Lindum, the two cities of the lab report, in its order. The amounts follow the treasury, which differs by the luck of the seed: 8,500 and 8,300 with most seeds, the lab's own 9,900 and 9,600 with seed 6. One seed of nine brings a third demand, for Deva.
 
+**From the running original's own save** (*engine run*, `Scenario/FallRome/429dec.sav`, turn 0, End Turn without an order, every ransom refused, seeds 1 to 7): always Eburacum first, for 9,400 or 9,600, then Lindum, for 9,200 or 9,400; two seeds add Deva, one a second demand for Lindum.
+The lab saw 9,900 and 9,600. The rule is not the cause: the save holds 9,919 gold, and that gives 9,900. Our treasury is smaller when the question comes:
+
+1. During turn 0 the engine's rival civs take one or two Roman cities, for 198 and 165 gold of loot. In the *lab report* nothing of the kind happened before the demand. These are `builtin-1`'s moves, not the original AI's.
+2. The engine closes the round with every civ's upkeep and city pass, 83 to 92 gold here, before the barbarians move. The original runs a civ's own at its own turn start (`0x4725c8`), so Rome's comes after the barbarians, who are civ 0.
+
+Nothing was tuned to match. The second cause is the engine's order of a round, older than this row; to change it changes every game. That seed 6 gives 9,900 and 9,600 from a fresh `ROMFALL.scn` is luck.
+
+**Both answers from one position** (*native probe*, 1,000 positions, each run refused and paid): refused, no gold and no stack changes and the unit's order is the step into that city; paid, the owner's gold falls by the amount, the barbarian stacks of the 20 tiles are handed to the routine that removes them, and the unit's turn is over.
+What the capture then does is the evidence of `capture.rs`. **Checkpoint**: saved with the question open, restored in another process and answered, both games play on byte for byte as the uninterrupted ones (`crates/engine/tests/ransom_replay.rs`).
+
 **A game has to ask for it.** `Command::WakeBarbarians` (journal word `wake-barbarians`) starts their turns from the next round on. Games and journals without it play as before, byte for byte. Both clients send it with the first End Turn of a person's game in which barbarian units exist.
 **This changes how such games play**, generated ones too: barbarians now march, spoil land and take cities.
 
@@ -149,10 +160,10 @@ After "Round-end barbarian arrivals", or at the end, add:
 > ### The barbarians' unit AI and the ransom (#876)
 >
 > [`barbarian-unit.json`](barbarian-unit.json) and [`barbarian-unit-vectors.txt`](barbarian-unit-vectors.txt) retain 3,300 runs of the whole `0x509a51`: removal at the map's edge and far from cities, garrisons, leaders, the weighing of the eight neighbours, pillage, ships that land, attack or sail, and 297 ransoms with both answers.
-> Aircraft (`0x50b725`) and submarines (`0x50c6d0`) are not run. The unit loop `0x51b414` is static. Replayed by `native_barbarian_unit_vectors`.
+> [`barbarian-ransom-vectors.txt`](barbarian-ransom-vectors.txt) holds 1,000 positions with a ransom, each run with both answers, and is replayed by `native_ransom_pairs`. Aircraft (`0x50b725`) and submarines (`0x50c6d0`) are not run. The unit loop `0x51b414` is static. Replayed by `native_barbarian_unit_vectors`.
 >
 > ```sh
-> CIVTOT_HOME=/path/to/CIVTOT python3 tools/barbarian_unit_check.py --report docs/evidence/barbarian-unit.json --vectors docs/evidence/barbarian-unit-vectors.txt
+> CIVTOT_HOME=/path/to/CIVTOT python3 tools/barbarian_unit_check.py --report docs/evidence/barbarian-unit.json --vectors docs/evidence/barbarian-unit-vectors.txt --pairs docs/evidence/barbarian-ransom-vectors.txt
 > ```
 
 ## `docs/evidence/mutations/README.md`

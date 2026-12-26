@@ -25,7 +25,19 @@
   "ship: orders 0xff": 74,
   "ship: remove": 10
  },
- "instructions_reached": 1859,
+ "instructions_reached": 1861,
+ "pairs": {
+  "positions": 1000,
+  "refused": "gold untouched, no stack removed, orders 0x1c into the city",
+  "paid": "the owner's gold less the amount, every barbarian stack of the 20 tiles handed to 0x56ad46, the unit's turn over",
+  "stacks_removed_when_paid": {
+   "stacks removed: 1": 949,
+   "stacks removed: 2": 49,
+   "stacks removed: 3": 1,
+   "stacks removed: 4": 1
+  },
+  "sha256": "7158737ed1566b011ddf0f6ac1f1fb18f1ba3d768bf4e93d06627cad79c460f8"
+ },
  "static": [
   "the unit loop 0x51b414 and its dispatcher 0x51b2bf: two passes over the slots from the highest, up to 20 visits a unit",
   "0x4745a5: civ 0 comes first in the round, except in one that a loaded game resumes",

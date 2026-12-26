@@ -15,7 +15,9 @@ notice BARBARIANSLAND 0x436000 (answered from the case), the look at the unit 0x
 helpers. Aircraft (0x50b725) and submarines (0x50c6d0) are not run. The vectors hold synthetic numbers only.
 
   CIVTOT_HOME=... python3 tools/barbarian_unit_check.py --report docs/evidence/barbarian-unit.json \\
-      --vectors docs/evidence/barbarian-unit-vectors.txt
+      --vectors docs/evidence/barbarian-unit-vectors.txt --pairs docs/evidence/barbarian-ransom-vectors.txt
+
+--pairs adds 1,000 positions with a ransom, each run twice from the same memory: refused, then paid.
 """
 import argparse
 import collections
@@ -273,6 +275,7 @@ def main():
     p.add_argument("--seed", type=int, default=876)
     p.add_argument("--report", type=Path)
     p.add_argument("--vectors", type=Path)
+    p.add_argument("--pairs", type=Path)
     a = p.parse_args()
     binary = (Path(os.environ["CIVTOT_HOME"]) / "civ2.bak").read_bytes()
     o, rng, lines, tally = Original(binary), random.Random(a.seed), [], collections.Counter()
@@ -290,6 +293,30 @@ def main():
     header = ("# tiles(terrain bits landmass owner) units(type,owner,x,y,spent,last,wait,orders; the first is asked) cities(x,y,owner,size) gold[8] "
               "ranks[8] cities[8] population[8] humans,mode,year,turn,options,way,pays,reach barred-terrains draws -> answer "
               "orders,spent,last,mission,wait,x,y calls gold[8] woken-passengers\n")
+    both, effects = [], collections.Counter()
+    while len(both) < 2000:
+        case = {**random_case(rng), "pays": 0}
+        # A unit inside another civ's city cannot happen: the tile's owner and the city's would differ.
+        homes = {c["at"]: c["owner"] for c in case["cities"]}
+        if any(homes.get(u["at"], u["owner"]) != u["owner"] for u in case["units"]):
+            continue
+        refused = o.visit(case)
+        if "ransom" not in o.log:
+            continue
+        both.append(encode(case, refused, o))
+        amount = next(int(e.split(":")[1]) for e in o.log if e.startswith("amount"))
+        assert refused[2] == case["gold"] and refused[1][0] == 0x1C and refused[0] == 0 and not any(e.startswith("stack") for e in o.log)
+        target = next(c for c in case["cities"] if list(c["at"]) == refused[1][5:])
+        case["pays"] = 1
+        paid = o.visit(case)
+        both.append(encode(case, paid, o))
+        gold = list(case["gold"])
+        gold[target["owner"]] -= amount
+        assert paid[2] == gold and paid[0] == 1, (paid, gold)
+        effects["stacks removed: " + str(sum(e.startswith("stack") for e in o.log))] += 1
+    pairs = header + "\n".join(both) + "\n"
+    if a.pairs:
+        a.pairs.write_text(pairs)
     text = header + "\n".join(lines) + "\n"
     asked = tally["land: ransom paid"] + tally["land: ransom refused"]
     assert asked > 200 and tally["ship: land"] > 0, tally
@@ -297,6 +324,9 @@ def main():
               "source_sha256": hashlib.sha256(binary).hexdigest(), "evidence": "native probe", "routine": hex(ROUTINE),
               "declaration": " ".join(__doc__.split("  CIVTOT_HOME")[0].split()), "contexts": len(lines), "seed": a.seed,
               "ransoms_asked": asked, "tally": dict(sorted(tally.items())), "instructions_reached": len(o.seen),
+              "pairs": {"positions": len(both) // 2, "refused": "gold untouched, no stack removed, orders 0x1c into the city",
+                        "paid": "the owner's gold less the amount, every barbarian stack of the 20 tiles handed to 0x56ad46, the unit's turn over",
+                        "stacks_removed_when_paid": dict(sorted(effects.items())), "sha256": hashlib.sha256(pairs.encode()).hexdigest()},
               "static": ["the unit loop 0x51b414 and its dispatcher 0x51b2bf: two passes over the slots from the highest, up to 20 visits a unit",
                          "0x4745a5: civ 0 comes first in the round, except in one that a loaded game resumes",
                          "0x50ae64: the tribe in the box is line (5x + 3y) mod count of @BARBARIANS in City.txt, by the city's place"],

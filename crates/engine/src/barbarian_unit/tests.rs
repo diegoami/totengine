@@ -228,3 +228,63 @@ fn native_barbarian_unit_vectors() {
     eprintln!("{seen:?}");
     assert!(seen["paid"] > 100 && seen["land"] > 40, "{seen:?}");
 }
+
+/// One position, both answers (`0x50abe4..0x50b074`): who is asked, for how much, and what the gold,
+/// the barbarian stacks and the unit are afterwards. The capture that follows a refusal has its own
+/// evidence (`crate::capture`).
+#[test]
+fn native_ransom_pairs() {
+    let mut lines = include_str!("../../../../docs/evidence/barbarian-ransom-vectors.txt")
+        .lines()
+        .filter(|l| !l.starts_with('#'));
+    let (mut positions, mut removed) = (0, 0);
+    while let (Some(refused), Some(paid)) = (lines.next(), lines.next()) {
+        let (r, p): (Vec<&str>, Vec<&str>) =
+            (refused.split(' ').collect(), paid.split(' ').collect());
+        assert_eq!(r[..7], p[..7], "the same position");
+        let env: Vec<i32> = numbers(r[7]);
+        let mover = rows(r[1])[0].clone();
+        let memory = Memory {
+            last: mover[5] as i8,
+            wait: mover[6] as u8,
+        };
+        let mut oracle = Recorded {
+            draws: numbers::<i32>(r[9]).into(),
+            more: 0,
+            way: env[5] as i8,
+            reach: env[7] as u8,
+        };
+        let w = world(&r);
+        let plan = w.barbarian_plan(&rules(r[8]), 0, memory, &mut oracle);
+        let End::Ransom(ransom) = plan.end else {
+            panic!("{:?}\n{refused}", plan);
+        };
+        let logged = |f: &[&str], name: &str| -> Vec<i32> {
+            let events = f[13].split('+').filter_map(|e| e.strip_prefix(name));
+            events.map(|n| n.parse().unwrap()).collect()
+        };
+        assert_eq!(logged(&r, "amount:"), [ransom.gold], "{refused}");
+        // Refused: the step into that city, and nothing else.
+        let c = &w.cities[ransom.city];
+        assert_eq!((plan.orders, plan.goto), (ORDERS_STEP, Some((c.x, c.y))));
+        assert_eq!(numbers::<i32>(r[12])[5..], [i32::from(c.x), i32::from(c.y)]);
+        assert_eq!(numbers::<i32>(r[14]), w.treasury);
+        // Paid: the gold and the stacks go.
+        let mut after = w.clone();
+        after.pay_ransom(ransom);
+        assert_eq!(numbers::<i32>(p[14]), after.treasury, "{paid}");
+        let place = |i: usize| (w.units[i].x, w.units[i].y);
+        let gone: Vec<_> = logged(&p, "stack:")
+            .iter()
+            .map(|&head| place(head as usize))
+            .collect();
+        for i in 0..w.units.len() {
+            let bought = gone.contains(&place(i));
+            assert_eq!(after.units[i].id == 0, bought, "unit {i}\n{paid}");
+            removed += usize::from(bought);
+        }
+        positions += 1;
+    }
+    assert_eq!(positions, 1000);
+    assert!(removed > 1000, "{removed}");
+}

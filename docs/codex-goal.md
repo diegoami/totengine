@@ -84,18 +84,18 @@ seq 1 8 | xargs -P4 -I{} sh -c 'target/release/examples/original_ai_games "$CIVT
 Being faithful comes before being strong: a native rule stays even if the numbers fall. But a collapse (civilizations dying out, cities or armies down by a third) has a cause; find it before the merge. "The native Settlers found fewer cities" is a description, not a cause: check first that
 **every input the native code reads holds the original's value** in our generated worlds, tile bytes and map tables included.
 
-| Sum of seeds 1 to 8, round 520 | Before production (`f877813a`) | With production and purchases (`6cf3a30b`) | With #824 (`68d4e913`) | **With rows 3 and 6** (`02111c3d`) |
-| --- | --- | --- | --- | --- |
-| Fighters and defenders | 2,073 | 1,283 | 1,172 | 1,330 |
-| Ships / Diplomats and caravans | 0 / 0 | 296 / 405 | 375 / 391 | 387 / 67 |
-| Settlers | 102 | 465 | 461 | 281 |
-| Civilizations alive, of 40 | 33 | 40 | 36 | 20 |
-| Cities / population | 418 / 1,575 | 576 / 2,402 | 547 / 2,263 | 243 / 2,458 |
-| Buildings / wonders | 827 / 0 | 4,294 / 169 | 3,980 / 168 | 2,406 / 189 |
-| Advances | 847 | 1,322 | 1,225 | 1,076 |
-| Cities that changed hands | 388 | 242 | 140 | 142 |
+| Sum of seeds 1 to 8, round 520 | Before production (`f877813a`) | With production and purchases (`6cf3a30b`) | With #824 (`68d4e913`) | **With rows 3 and 6** (`02111c3d`) | **With rows 16, 17, 21 and 22** (`19d04e63`) |
+| --- | --- | --- | --- | --- | --- |
+| Fighters and defenders | 2,073 | 1,283 | 1,172 | 1,330 | 1,870 |
+| Ships / Diplomats and caravans | 0 / 0 | 296 / 405 | 375 / 391 | 387 / 67 | 426 / 55 |
+| Settlers | 102 | 465 | 461 | 281 | 444 |
+| Civilizations alive, of 40 | 33 | 40 | 36 | 20 | 26 |
+| Cities / population | 418 / 1,575 | 576 / 2,402 | 547 / 2,263 | 243 / 2,458 | 273 / 2,775 |
+| Buildings / wonders | 827 / 0 | 4,294 / 169 | 3,980 / 168 | 2,406 / 189 | 2,889 / 196 |
+| Advances | 847 | 1,322 | 1,225 | 1,076 | 1,420 |
+| Cities that changed hands | 388 | 242 | 140 | 142 | 107 |
 
-550 cities were `builtin-1`'s Settlers; under the original's founding rule these maps hold about 275 (`fragments/row3.md`). Three of the eight games of the last column were won before round 520 and count as they stood.
+550 cities were `builtin-1`'s Settlers; under the original's founding rule these maps hold about 275 (`fragments/row3.md`). Games won before round 520 (three with rows 3 and 6, one in the last column) count as they stood. The last column also has 224 aircraft.
 
 **Never:** print the rclone secret; commit restored files or anything of an installation; tag, release or launch a milestone review; change a save or checkpoint format or the version; make the original AI the default; weaken or skip a test; translate game code of the OpenCiv2 reconstruction; claim to have seen the
 original game run; rewrite pushed history; delete branches or close pull requests of others.
@@ -127,6 +127,9 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 
 - 2026-12-26: rows 3, 14, 15, 18, 19 and 20 merged together. **Row 3**: new maps carry the original's site values and foundings claim their land; 1,501 Settler decisions equal the original's; every civ has a leader. Start positions change and saves of generated games of earlier builds are refused. **Rows 14 and 15**: "Continue moving
   unit?" is asked in both clients; zoom levels and Hidden Terrain as in the original. **Rows 18 to 20**: `boot` counts every map (Warring States' cities stand on the second); ANYUNIT and ANYCITY fire; treasuries stop at 30,000. Gate: see STATUS.md.
+
+- 2026-12-26: rows 21, 22, 16 and 17 merged together (`bf5e8288`). **Row 21**: computer civs of the policy meet, make war, peace and alliances and trade advances by the original's rules; with row 22 26 of 40 civs live at the end instead of 20. **Row 22**: worse starts know one to three advances, much worse ones have a second Settlers, as `Original/Ca_Auto2.SAV` shows for all five
+  civs. **Row 16**: the first civ with Philosophy gets an advance at once, a person chooses it. **Row 17**: a new Palace removes the old one. Saves of generated games of earlier builds are refused. Open: one road search in 1,000 differs by one gold (`fragments/row16.md`, context 848); 4,849 visits cut off (row 7). Gate at `19d04e63`: 1,194 Rust and 198 desktop tests, 0 failed.
 
 ## The prompt
 

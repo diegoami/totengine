@@ -12,6 +12,7 @@ mod ending;
 mod isotrident;
 mod news;
 mod paths;
+mod result;
 mod scenario;
 mod science;
 mod selection;
@@ -794,6 +795,7 @@ pub struct Client {
     /// The end whose screen already opened, and the turn whose warning did ([`ending`]).
     ending_seen: Option<(i16, &'static str)>,
     warning_seen: Option<i16>,
+    scenario_end: result::ScenarioEnd,
     pub closed: bool,
     advancing: bool,
     saves: PathBuf,
@@ -891,6 +893,7 @@ impl Client {
             event_boxes: Vec::new(),
             ending_seen: None,
             warning_seen: None,
+            scenario_end: result::ScenarioEnd::default(),
             news: Vec::new(),
             event_seen: 0,
             saves,
@@ -1158,6 +1161,7 @@ impl Client {
         self.news.clear();
         self.ending_seen = None;
         self.warning_seen = None;
+        self.scenario_end = result::ScenarioEnd::default();
     }
     /// Queues new scenario event TEXT boxes (#326) and opens the oldest as a
     /// pop-up once the human's turn has no other dialog or city window open
@@ -1856,6 +1860,8 @@ impl Client {
                         | Modal::ScenarioStart(_)
                         | Modal::OriginalSaves
                         | Modal::OriginalSaveReport { .. }
+                        // A scenario's result is read before its last turn's events.
+                        | Modal::Ending(_)
                 )
             )
     }

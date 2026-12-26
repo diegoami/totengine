@@ -1,0 +1,380 @@
+//! The end of a scenario (#856): the warning five turns before the deadline, and the result when it
+//! is reached. Play goes on afterwards without a question, as in the original (`0x4740f9`).
+//!
+//! The board counted is [`engine::deadline::Deadline::board`], from before the events of that turn.
+//! The lines are those of the original's score window for a scenario with objectives
+//! (`0x42b99e..0x42bc93`, read, not executed), in its order; the last ones name the counting rule,
+//! which the original does not say.
+
+use std::path::Path;
+
+use engine::deadline::Deadline;
+use engine::victory::{
+    date_step, scenario_result, DateStep, ObjectiveCountRule, ObjectiveScore, ScenarioResult,
+};
+
+use super::ending::Screen;
+use super::*;
+
+pub(super) const PLAY_GOES_ON: &str = "The scenario is over; its result stands. You can play on.";
+
+/// What has been shown of a scenario's end, and when it comes.
+#[derive(Debug, Default)]
+pub(super) struct ScenarioEnd {
+    /// The deadline whose result was shown.
+    shown: Option<i16>,
+    warned: Option<i16>,
+    /// The scenario's flags and turn limit, once read from its file.
+    limit: Option<(u16, i16)>,
+}
+
+/// The flags and Maximum Turns of a scenario file; 0 without a limit.
+fn limit_of(snapshot: Option<&Vec<u8>>) -> (u16, i16) {
+    snapshot
+        .and_then(|bytes| tot_kit::parse_sav(bytes).ok())
+        .and_then(|save| Some((save.research_settings.flags, save.calendar?.maximum_turns)))
+        .unwrap_or_default()
+}
+
+/// The rule an installation counts by: ToTPP's `[MajorObjective]` when its `TOTPP.ini` switches it
+/// on, else the unpatched game's.
+pub(super) fn installed_rule(home: &str) -> ObjectiveCountRule {
+    let ini = (!home.trim().is_empty())
+        .then(|| std::fs::read(Path::new(home.trim()).join("TOTPP.ini")).ok())
+        .flatten()
+        .map(|bytes| tot_kit::latin1(&bytes))
+        .unwrap_or_default();
+    if major_objectives(&ini) {
+        ObjectiveCountRule::TotppMajorObjectives
+    } else {
+        ObjectiveCountRule::Original
+    }
+}
+
+fn major_objectives(ini: &str) -> bool {
+    ini.lines()
+        .map(str::trim)
+        .skip_while(|l| !l.eq_ignore_ascii_case("[MajorObjective]"))
+        .skip(1)
+        .take_while(|l| !l.starts_with('['))
+        .filter_map(|l| l.split_once('='))
+        .any(|(key, value)| key.trim().eq_ignore_ascii_case("Enabled") && value.trim() == "1")
+}
+
+fn rule_lines(rule: ObjectiveCountRule) -> [&'static str; 2] {
+    match rule {
+        ObjectiveCountRule::Original => [
+            "Counted as the unpatched game does: one point for each objective city.",
+            "",
+        ],
+        ObjectiveCountRule::TotppMajorObjectives => [
+            "Counted as the installed ToTPP does: one point for each objective city,",
+            "three for each major objective.",
+        ],
+    }
+}
+
+/// A civ of the board as an adjective, "West Roman"; its plain name without one.
+fn adjective(deadline: &Deadline, civ: i16) -> String {
+    let board = &deadline.board;
+    let entry = board.civs.iter().find(|c| i16::from(c.id) == civ);
+    entry
+        .and_then(|c| c.names.get(2).filter(|n| !n.is_empty()).cloned())
+        .unwrap_or_else(|| u8::try_from(civ).map_or_else(|_| String::new(), |c| board.civ_name(c)))
+}
+
+impl Client {
+    /// Opens the warning and the result, each once and on its own turn. A game loaded later keeps
+    /// quiet: the player has seen them.
+    pub(super) fn sync_deadline(&mut self, v: &HumanView) {
+        let turn = v.observation.turn;
+        let Some(loaded) = &self.loaded else { return };
+        let reached = loaded.session.deadline().map(|d| d.turn);
+        if reached == Some(turn) && self.scenario_end.shown != reached {
+            self.scenario_end.shown = reached;
+            self.open_result();
+            return;
+        }
+        let (flags, limit) = *self
+            .scenario_end
+            .limit
+            .get_or_insert_with(|| limit_of(loaded.scenario_snapshot.as_ref()));
+        if self.scenario_end.warned != Some(turn)
+            && self.modal.is_none()
+            && v.phase == Phase::Human
+            && date_step(flags, 0, limit, turn, 0) == DateStep::ScenarioWarning
+        {
+            self.scenario_end.warned = Some(turn);
+            let lines = self.game_box("SCENARIOENDS").map_or_else(
+                || vec!["The scenario ends in five turns.".into()],
+                |b| b.text,
+            );
+            self.open(Modal::Notice {
+                title: "Scenario rules",
+                lines,
+            });
+        }
+    }
+
+    fn open_result(&mut self) {
+        let Some(loaded) = &self.loaded else { return };
+        let Some(deadline) = loaded.session.deadline() else {
+            return;
+        };
+        let seat = loaded.session.view().observation.civ;
+        let rule = installed_rule(&self.home);
+        let result = scenario_result(&deadline.board, &loaded.resources.rules, seat, rule);
+        let (leader, civ, difficulty) = self.names();
+        let date = self
+            .date_label(&loaded.session.view().observation)
+            .unwrap_or_else(|| format!("turn {}", deadline.turn));
+        // The first line only: the installed box carries stray lines after it.
+        let over = self
+            .game_box("SCENARIOEND")
+            .and_then(|b| b.text.into_iter().next())
+            .unwrap_or_else(|| "The scenario is over.".into());
+        let mut lines = vec![(false, over)];
+        if let Some(b) = self.game_box("SCORE") {
+            lines.extend(b.text.iter().map(|l| {
+                let line = l
+                    .replace("%STRING0", &leader)
+                    .replace("%STRING1", &civ)
+                    .replace("%STRING2", &date);
+                (false, line)
+            }));
+        } else {
+            lines.push((false, format!("{civ}, {date}")));
+        }
+        let mut status = PLAY_GOES_ON.to_string();
+        match &result {
+            None => lines.push((
+                false,
+                "Its objectives lie on maps this client does not count, so there is no result."
+                    .into(),
+            )),
+            Some(result) => {
+                self.result_lines(&mut lines, deadline, result);
+                self.rating_lines(&mut lines, difficulty, &leader, &result.score);
+                if let Some(o) = &result.objectives {
+                    lines.extend(
+                        rule_lines(o.rule)
+                            .into_iter()
+                            .filter(|l| !l.is_empty())
+                            .map(|l| (false, l.into())),
+                    );
+                    status = format!("{}. {PLAY_GOES_ON}", o.verdict.name());
+                }
+            }
+        }
+        self.city_open = false;
+        self.menu = None;
+        self.open(Modal::Ending(Screen {
+            title: "Scenario complete",
+            lines,
+            keep: None,
+        }));
+        self.status = status;
+    }
+
+    /// The score window's lines for a scenario.
+    fn result_lines(
+        &self,
+        lines: &mut Vec<(bool, String)>,
+        deadline: &Deadline,
+        result: &ScenarioResult,
+    ) {
+        lines.push((true, self.label(343, "CIVILIZATION SCORE")));
+        if let Some(o) = &result.objectives {
+            self.objective_lines(lines, deadline, o);
+        }
+        let total = self.label(407, "Total Score");
+        lines.push((false, format!("{total}: {}", result.score.final_score())));
+    }
+
+    fn objective_lines(
+        &self,
+        lines: &mut Vec<(bool, String)>,
+        deadline: &Deadline,
+        o: &ObjectiveScore,
+    ) {
+        let objectives = self.label(434, "Objectives");
+        let whose = adjective(deadline, o.deciding_civ());
+        lines.push((
+            false,
+            format!("{}: {}", self.label(433, "Total Objectives"), o.total),
+        ));
+        lines.push((false, format!("{whose} {objectives}: {}", o.deciding)));
+        if o.deciding_civ() != i16::from(o.seat) {
+            let own = adjective(deadline, i16::from(o.seat));
+            lines.push((false, format!("{own} {objectives}: {}", o.own)));
+        }
+        let t = &o.thresholds;
+        for (label, ours, threshold) in [
+            (435, "Decisive Victory", t.decisive_victory),
+            (436, "Marginal Victory", t.marginal_victory),
+            (438, "Marginal Defeat", t.marginal_defeat),
+            (439, "Decisive Defeat", t.decisive_defeat),
+        ] {
+            let label = self.label(label, ours);
+            lines.push((false, format!("{whose} {label}: {threshold}")));
+        }
+        // The original words the verdict from the protagonist's side, whoever is asked.
+        let verdict = o.deciding_verdict();
+        let label = self.label(435 + verdict.rank(), verdict.name());
+        lines.push((true, format!("{whose} {label}")));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_ini_switches_the_major_objectives() {
+        let on = "[A]\r\nEnabled=0\r\n[MajorObjective]\r\nEnabled=1\r\n[B]\r\nEnabled=0\r\n";
+        assert!(major_objectives(on));
+        assert!(!major_objectives(&on.replace("Enabled=1", "Enabled=0")));
+        assert!(!major_objectives("[A]\nEnabled=1\n[MajorObjective]\n[B]\nEnabled=1\n"));
+        assert!(!major_objectives(""));
+        assert_eq!(installed_rule(" "), ObjectiveCountRule::Original);
+    }
+
+    /// Fall of Rome as the West Romans, with the stored Maximum Turns replaced; the session and
+    /// the client's copy of the file agree.
+    fn rome(home: &str, saves: &Path, limit: i16) -> Client {
+        let path = "Scenario/FallRome/429dec.sav";
+        let (resources, mut files) = crate::resources::Resources::load_scenario(home.as_ref(), path)
+            .expect("the installed save of the opening");
+        // Maximum Turns, then the protagonist and the four thresholds.
+        let words = |limit: i16| -> Vec<u8> {
+            [limit, 1, 42, 37, 31, 26]
+                .iter()
+                .flat_map(|w| w.to_le_bytes())
+                .collect()
+        };
+        let stored = words(111);
+        let at: Vec<usize> = (0..files.bytes.len() - 12)
+            .filter(|&i| files.bytes[i..i + 12] == stored[..])
+            .collect();
+        assert_eq!(at.len(), 1);
+        files.bytes[at[0]..at[0] + 12].copy_from_slice(&words(limit));
+        let identity = resources.scenario_identity();
+        let session = HumanSession::scenario_initialized_current(
+            engine::human::ScenarioInput {
+                path: &files.path,
+                snapshot: &files.bytes,
+                rules: resources.rules.clone(),
+                events: files.events.map(engine::events::EventEngine::new),
+            },
+            1,
+            engine::campaign::AiPolicy::BuiltIn1,
+            7,
+            &identity,
+        )
+        .unwrap();
+        let atlas = Atlas::load(&resources).unwrap();
+        let mut c = Client::with_fallback(home.into(), saves.to_path_buf(), None);
+        c.begin(session, resources, atlas).unwrap();
+        c.loaded.as_mut().unwrap().scenario_snapshot = Some(files.bytes);
+        c
+    }
+
+    fn send(c: &mut Client, input: Input) {
+        let id = c.receipts.len() as u64 + 1;
+        c.input(c.revision, id, input).unwrap();
+    }
+
+    fn enter(c: &mut Client) {
+        send(
+            c,
+            Input::Key {
+                key: "Enter".into(),
+            },
+        );
+    }
+
+    /// Self-skips without CIVTOT_HOME or the save.
+    #[test]
+    fn a_scenario_warns_and_shows_its_result_at_the_deadline() {
+        let Ok(home) = std::env::var("CIVTOT_HOME") else {
+            eprintln!("skipping: CIVTOT_HOME unset");
+            return;
+        };
+        if !Path::new(&home).join("Scenario/FallRome/429dec.sav").is_file() {
+            eprintln!("skipping: no FallRome save");
+            return;
+        }
+        let scratch = tempfile::tempdir().unwrap();
+        // Five turns before: the warning, once.
+        let mut c = rome(&home, scratch.path(), 5);
+        send(&mut c, Input::Tick);
+        let Some(Modal::Notice { lines, .. }) = &c.modal else {
+            panic!("no warning");
+        };
+        assert!(lines.concat().contains("five turns"), "{lines:?}");
+        enter(&mut c);
+        send(&mut c, Input::Tick);
+        assert!(c.modal.is_none());
+
+        // The deadline: the result comes before the barbarians' question and the turn's events.
+        let mut c = rome(&home, scratch.path(), 1);
+        send(&mut c, Input::Tick);
+        assert!(c.modal.is_none(), "no warning four turns after its time");
+        c.order(Command::EndTurn).unwrap();
+        for _ in 0..4000 {
+            if c.modal.is_some() {
+                break;
+            }
+            send(&mut c, Input::Tick);
+        }
+        let Some(Modal::Ending(screen)) = &c.modal else {
+            panic!("no result: {}", c.status);
+        };
+        let shown: Vec<&str> = screen.lines.iter().map(|(_, l)| l.as_str()).collect();
+        let d = c.loaded.as_ref().unwrap().session.deadline().unwrap();
+        let rule = installed_rule(&home);
+        let result = scenario_result(
+            &d.board,
+            &c.loaded.as_ref().unwrap().resources.rules,
+            1,
+            rule,
+        )
+        .unwrap();
+        let o = result.objectives.unwrap();
+        // The board of the opening round, some objectives poorer.
+        assert!(rule == ObjectiveCountRule::Original || (30..36).contains(&o.own));
+        for wanted in [
+            "This scenario is now complete.".to_string(),
+            format!("West Roman Objectives: {}", o.own),
+            "West Roman Decisive Victory: 42".into(),
+            "West Roman Marginal Victory: 37".into(),
+            "West Roman Marginal Defeat: 31".into(),
+            "West Roman Decisive Defeat: 26".into(),
+            format!("West Roman {}", o.verdict.name()),
+            format!("Total Score: {}", o.verdict.points() + 10 * o.own),
+        ] {
+            assert!(shown.contains(&wanted.as_str()), "{wanted}\n{shown:#?}");
+        }
+        assert!(shown.iter().any(|l| l.starts_with("Counted as")));
+        assert!(shown.len() <= 21, "{} lines fit the box", shown.len());
+        // It waits for the player, then the round goes on without a question.
+        let revision = c.view().unwrap().revision;
+        send(&mut c, Input::Tick);
+        assert_eq!(c.view().unwrap().revision, revision);
+        enter(&mut c);
+        for _ in 0..4000 {
+            let v = c.view().unwrap();
+            if v.phase == Phase::Human && v.decision.is_none() {
+                break;
+            }
+            if let Some(Decision::Ransom { id, .. }) = v.decision {
+                c.answer_ransom(id, false).unwrap();
+            }
+            send(&mut c, Input::Tick);
+        }
+        let v = c.view().unwrap();
+        assert_eq!((v.phase, v.observation.turn), (Phase::Human, 1));
+        assert!(v.game_over.is_none());
+        assert!(!matches!(c.modal, Some(Modal::Ending(_))), "shown once");
+    }
+}

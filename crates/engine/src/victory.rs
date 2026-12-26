@@ -39,6 +39,27 @@ impl ObjectiveVerdict {
             Self::DecisiveDefeat => Self::DecisiveVictory,
         }
     }
+
+    /// Its number in the original (`0x628b74`): 0 the decisive victory to 4 the decisive defeat.
+    pub fn rank(self) -> usize {
+        self as usize
+    }
+
+    /// What it adds to the score (`0x4870ec..0x487132`).
+    pub fn points(self) -> i32 {
+        [1000, 750, 500, 250, 0][self.rank()]
+    }
+
+    /// Our words for it, for reports and for games without an installation's `Labels.txt`.
+    pub fn name(self) -> &'static str {
+        [
+            "Decisive Victory",
+            "Marginal Victory",
+            "Stalemate",
+            "Marginal Defeat",
+            "Decisive Defeat",
+        ][self.rank()]
+    }
 }
 
 /// Objective score for the current board. This score can be inspected
@@ -54,6 +75,64 @@ pub struct ObjectiveScore {
     pub deciding: i32,
     pub total: i32,
     pub verdict: ObjectiveVerdict,
+}
+
+impl ObjectiveScore {
+    /// Whose objectives decide: the protagonist, or the seat itself without one.
+    pub fn deciding_civ(&self) -> i16 {
+        self.thresholds
+            .protagonist()
+            .unwrap_or(i16::from(self.seat))
+    }
+
+    /// The verdict from the deciding civ's side, as the original's score window words it.
+    pub fn deciding_verdict(&self) -> ObjectiveVerdict {
+        if self.deciding_civ() == i16::from(self.seat) {
+            self.verdict
+        } else {
+            self.verdict.opposite()
+        }
+    }
+}
+
+/// What a scenario's end shows for one seat ([`crate::deadline::Deadline::board`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ScenarioResult {
+    /// `None` when the scenario does not decide by objectives, or they cannot be counted.
+    pub objectives: Option<ObjectiveScore>,
+    /// The score the original gives. With objectives it is the verdict's points and ten for each
+    /// objective of the seat, twice that if nobody else is left (`0x487164..0x487192`), and no
+    /// other part counts.
+    pub score: Score,
+}
+
+/// The result of `seat` on `board`. `None` when objectives decide and the board has cities the
+/// engine does not count. From turn 200 on an ordinary score lacks its peace part, which the board
+/// does not hold.
+pub fn scenario_result(
+    board: &WorldState,
+    rules: &Rules,
+    seat: u8,
+    rule: ObjectiveCountRule,
+) -> Option<ScenarioResult> {
+    let score = final_score(&score_inputs(board, rules, seat, 0));
+    let by_objectives = board.research_settings.flags & 0x80 != 0
+        && board.ai_state.scenario_flags.is_some_and(|f| f & 2 != 0);
+    if !by_objectives {
+        return Some(ScenarioResult {
+            objectives: None,
+            score,
+        });
+    }
+    let objectives = objective_score(board, seat, rule)?;
+    let points = objectives.verdict.points() + 10 * objectives.own;
+    Some(ScenarioResult {
+        objectives: Some(objectives),
+        score: Score {
+            total: if score.bonus > 0 { 2 * points } else { points },
+            ..Score::default()
+        },
+    })
 }
 
 fn objective_verdict(
@@ -950,6 +1029,66 @@ mod tests {
         assert_eq!((patched.own, patched.deciding, patched.total), (2, 2, 3));
         world.cities[0].map_id = 1;
         assert!(objective_score(&world, 1, ObjectiveCountRule::Original).is_none());
+    }
+
+    /// The points of `0x4870ec..0x487192`. 840 is what the original's score window showed for West
+    /// Rome in a stalemate with 34 objectives (`docs/lab/fall-of-rome-pilot.md`).
+    #[test]
+    fn a_scenario_result_scores_the_verdict_and_the_objectives() {
+        let rules = tot_kit::parse_rules("");
+        let mut world = crate::boot(&crate::tests_support::synthetic_save(), 0);
+        world.cities = vec![world.cities[0].clone(); 35];
+        for (slot, city) in world.cities.iter_mut().enumerate() {
+            city.owner = if slot < 34 { 1 } else { 2 };
+            city.city_id = slot as u32 + 1;
+            city.flags = 0x0400_0000;
+        }
+        world.research_settings.flags = 0x80;
+        world.ai_state.scenario_flags = Some(2);
+        world.scenario_objectives = Some(ScenarioObjectives {
+            protagonist_word: 1,
+            decisive_victory: 42,
+            marginal_victory: 37,
+            marginal_defeat: 31,
+            decisive_defeat: 26,
+        });
+        let result = |w: &WorldState, seat| {
+            scenario_result(w, &rules, seat, ObjectiveCountRule::Original).unwrap()
+        };
+        let rome = result(&world, 1);
+        assert_eq!(rome.score.final_score(), 840);
+        assert_eq!(rome.objectives.unwrap().deciding_civ(), 1);
+        for (threshold, verdict, own, other) in [
+            (34, ObjectiveVerdict::DecisiveVictory, 1340, 10),
+            (35, ObjectiveVerdict::MarginalVictory, 1090, 260),
+        ] {
+            let objectives = world.scenario_objectives.as_mut().unwrap();
+            objectives.decisive_victory = threshold;
+            objectives.marginal_victory = 34;
+            let (rome, rival) = (result(&world, 1), result(&world, 2));
+            assert_eq!(rome.score.final_score(), own);
+            assert_eq!(rival.score.final_score(), other);
+            let rival = rival.objectives.unwrap();
+            assert_eq!(rival.verdict, verdict.opposite());
+            assert_eq!((rival.deciding_civ(), rival.deciding_verdict()), (1, verdict));
+        }
+        // Alone in the world: twice.
+        world.units.clear();
+        world.cities.pop();
+        assert_eq!(result(&world, 1).score.final_score(), 2 * 1090);
+        // Without the objectives' bit the score is the ordinary one; other maps' cities are not counted.
+        world.cities[0].map_id = 1;
+        assert_eq!(
+            scenario_result(&world, &rules, 1, ObjectiveCountRule::Original),
+            None
+        );
+        world.ai_state.scenario_flags = Some(0);
+        let ordinary = result(&world, 1);
+        assert_eq!(ordinary.objectives, None);
+        assert_eq!(
+            ordinary.score,
+            final_score(&score_inputs(&world, &rules, 1, 0))
+        );
     }
 
     #[test]

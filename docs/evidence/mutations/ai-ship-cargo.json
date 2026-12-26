@@ -42,7 +42,7 @@
   [
     "read the ocean region's policy in port",
     ".and_then(|i| self.map.landmass.get(i))",
-    ".and_then(|i| self.map.landmass.get(i)).map(|_| &2)"
+    ".and_then(|i| self.map.landmass.get(i)).map(|_| &2u8)"
   ],
   [
     "ignore the defensive region policy",

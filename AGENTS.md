@@ -148,7 +148,9 @@ A person answers `Decision::Ransom` with `Command::AnswerRansom`.
 
 **A scenario's opening events** (row 23): a new game from a scenario file asks for them with `Command::OpeningEvents`, its very first input, as both clients do; journals without the word replay without them.
 
-**Whole unit visits** (goal row 7): `tools/ai_visit_live_check.py` holds visits of long games against the original's loop, run by run; `native_staged_visits` replays 2,000 staged ones in every test run. A cut-off at the 21st run is the original's own behaviour: free railroad steps and refusals. Change `native_ai` only with both green. [Row 7 fragment](docs/tracks/fragments/row7.md).
+**Whole unit visits** (goal row 7): `tools/ai_visit_live_check.py` holds visits of long games against the original's loop, run by run; `native_staged_visits` replays 2,800 staged ones in every test run. A cut-off at the 21st run is the original's own behaviour: free railroad steps and refusals. Change `native_ai` only with both green. [Row 7 fragment](docs/tracks/fragments/row7.md).
+
+**Bribing a unit** (#883): `bribe.rs` is the routine `0x4a88c9` with `0x4a7eb3` (`tools/bribe_check.py`). A person sends `Command::BribeUnit`; `original-units-1` bribes from its step and its unit AI; `builtin-1` does not bribe.
 
 **Population loss after city defense** (#824) follows the native battle rule
 in `WorldState::attack`. A city can lose one citizen after a defender falls

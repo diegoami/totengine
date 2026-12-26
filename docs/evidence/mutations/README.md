@@ -227,6 +227,11 @@ when a later fix added breakages.
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
 | `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 15 of 16; "the start is no tile of the walk" survives, before and after row 14 |
+| `event-gifts.json` | `crates/engine/src/effects.rs` | `native_event_gifts` | 15 |
+| `event-gifts-groups.json` | `crates/engine/src/research.rs` | `native_event_gifts` | 2 |
+| `bribe.json` | `crates/engine/src/bribe.rs` | `bribe::` | 21 |
+| `bribe-ai.json` | `crates/engine/src/native_ai/frame.rs` | `native_staged` | 2 |
+| `bribe-events.json` | `crates/engine/src/events.rs` | `native_bribe` | 3 |
 | `event-cities.json` | `crates/engine/src/events.rs` | `native_event_cities` | 10 |
 | `event-cities-reputation.json` | `crates/engine/src/effects.rs` | `native_event_cities` | 5 |
 | `scenario-deadline-order.json` | `crates/engine/src/deadline.rs` | `deadline::` | 6 |

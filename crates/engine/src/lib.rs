@@ -36,6 +36,7 @@ pub mod caravan;
 pub mod cascade;
 pub mod citizens;
 pub mod city_info;
+pub mod city_names;
 pub mod city_phase;
 pub mod city_production;
 pub mod civil_war;

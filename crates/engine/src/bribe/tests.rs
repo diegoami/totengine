@@ -19,7 +19,7 @@ fn rules_of(types: &str) -> Rules {
     for id in tot_kit::ADVANCE_IDS {
         text += &format!("Adv, 1, 0, nil, nil, 0, 0 ; {id}\n");
     }
-    let kinds: Vec<Vec<i64>> = types.split(' ').map(|t| list_of(t)).collect();
+    let kinds: Vec<Vec<i64>> = types.split(' ').map(list_of).collect();
     text += "\n@UNITS\n";
     for (t, k) in kinds.iter().enumerate() {
         let (cost, role, hits) = (k[0], k[1], k[2]);

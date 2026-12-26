@@ -69,9 +69,29 @@ Left and named: TRANSPORT, ALPHACENTAURIARRIVAL, locations, terrain changes and 
 **The ban on the Gauls.** Two events of turn 1 lift it, written `Turn`, `turn=1`, `city=Rome`:
 
 - The original passes over the `city` line (*native probe*); our matcher took it for a condition that never holds. Now a TURN trigger ignores it. Only these two installed events have such a line.
-- **The ban lifts on turn 22, not on turn 1** (*engine run*). The scenario starts on turn 1, and the original runs the round's events when a scenario begins (*native probe* of row 25: the restart word `0x5d4fa0`; `0x4744ed`). The engine begins with the next turn, so a one-time event of the starting turn waits for the original's own catch-up on turn 22, and a repeating one never comes.
+- They lift it on turn 1 in a game that asks for its opening events (next section), else on turn 22, by the original's own catch-up for one-time events.
 
-**Open, to be decided: the events of the starting turn.** It is no matter of NEGOTIATOR alone. TURN, TURNINTERVAL, RANDOMTURN, RECEIVEDTECHNOLOGY and CHECKFLAG are all not asked on the turn a scenario starts on. `turn=1` stands in Fantasy 3, Hannibal 2, Midgard 1, Roman Civil Wars 4. Correcting it draws random numbers at the start and so changes how **every** scenario checkpoint with events replays.
+## The events of the turn a scenario begins on
+
+**What the original does** (*native probe*, `tools/scenario_opening_check.py`: 1,200 contexts in one piece from the round's guard `0x4744ed` to the choice of the first civ `0x4745de`, with event files read by its own parser):
+
+| The game comes from | Events asked before the first turn | The player's turn |
+| --- | --- | --- |
+| a scenario that begins (restart word `0x5d4fa0` = 1) | all of a round, in this order: lapse of `@AND`, DELAY, TURN, TURNINTERVAL, RANDOMTURN, RECEIVEDTECHNOLOGY, CHECKFLAG | with its turn-start step |
+| a save that is resumed | **none**, and no random number is drawn | straight to its orders |
+| a later round | the same seven, in the same order | with its turn-start step |
+
+They come before anybody's turn. SCENARIOLOADED has been asked by the loader by then (*static*).
+
+**In the engine.** `Command::OpeningEvents` (journal word `opening-events`) runs them, by the code that serves every other round (`WorldState::round_events`). `HumanSession::may_run_opening_events` says whether it is of use: the game began from a **scenario file**, has events, and nothing at all has been put in yet. It may come while an earlier civ is still to move, because the events precede that civ too. A research question on the table is put anew, since an event may have given an advance.
+
+- **The client** (desktop and browser are one code) sends it when a scenario is started.
+- **Headless callers, the lab included:** send it as the first request, or do not. Without it a game goes as before.
+- A staged round recipe refuses it. `totctl run` and other drivers without a session do not have it.
+
+**Older checkpoints replay byte for byte**: they hold no such word, and nothing runs without it. No format changes; the word is read by this build and later ones only. A **new** Fall of Rome game of the client therefore differs from older ones from its first turn: seven RANDOMTURN events draw numbers and may act.
+
+**Left as it was:** in the original the first round begins with the player's civ and passes over the civs before it (`0x4745a5`). The engine lets those move first.
 
 ## The options: Defender Only, Map=, UnitType=Spy
 
@@ -121,26 +141,37 @@ After §NEGOTIATION (#870) add:
 > CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_options_check.py --report docs/evidence/event-options.json --vectors docs/evidence/event-options-vectors.txt
 > ```
 
+> ### The events of a scenario's first turn (row 23)
+>
+> [`scenario-opening.json`](scenario-opening.json) and [`scenario-opening-vectors.txt`](scenario-opening-vectors.txt) retain 1,200 starts from the round's guard `0x4744ed` on: a scenario that begins asks the seven routines of a round before the player's turn, a resumed save none. Replayed by `native_scenario_opening_vectors`; on the installed file by `installed_opening_events_lift_the_ban_on_the_gauls`.
+>
+> ```sh
+> CIVTOT_HOME=/path/to/CIVTOT python3 tools/scenario_opening_check.py --report docs/evidence/scenario-opening.json --vectors docs/evidence/scenario-opening-vectors.txt
+> ```
+
 In §NEGOTIATION and under "**Still unsupported:**" drop "and the action Negotiator".
 
 ## `docs/evidence/mutations/README.md`
 
 `create-unit.json` now has 20 entries, not 17. `negotiation.json` keeps 15, written anew for the moved code.
 
-| `negotiator.json` | `crates/engine/src/negotiation.rs` | `native_negotiator` | 11 |
+| `negotiator.json` | `crates/engine/src/negotiation.rs` | `native_negotiator` | 10 |
 | `negotiator-events.json` | `crates/engine/src/events.rs` | `native_negotiator` | 4 |
 | `event-options.json` | `crates/engine/src/events.rs` | `native_event_options` | 11 |
+| `scenario-opening.json` | `crates/engine/src/player.rs` | `opening` | 7 |
+| `scenario-opening-session.json` | `crates/engine/src/human.rs` | `a_new_scenario_may_ask` | 2 |
 
 ## `CHANGELOG.md` (Unreleased)
 
 - A scenario's `InCapital` units arrive in the capital even when none of the listed places will do, as in the original. A saved scenario game that met this case may no longer load.
 - A scenario's events can lift or renew a ban on talks (Negotiator), as in the Roman Civil Wars for the Gauls.
+- A new scenario runs the events of the turn it begins on, as the original does; games saved before play on without them.
 - Events for a fallen unit heed `Defender Only` and `Map=`. A saved scenario game where such an event ran against its option may no longer load.
 
 ## `Makefile` (`py_compile` list)
 
-`tools/event_inventory.py tools/negotiator_check.py tools/event_options_check.py`
+`tools/event_inventory.py tools/negotiator_check.py tools/event_options_check.py tools/scenario_opening_check.py`
 
 ## `docs/scenario-engine-baseline.json`
 
-Stale after InCapital: `crates/engine/src/effects.rs`. After Negotiator and the options: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human/diplomacy.rs`.
+Stale after InCapital: `crates/engine/src/effects.rs`. After Negotiator and the options: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human/diplomacy.rs`. After the opening events: `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`, `crates/totui/src/client/scenario.rs`.

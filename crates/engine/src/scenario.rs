@@ -265,6 +265,11 @@ const SCENARIO_FILE: u16 = 0x40;
 /// A scenario being played. The loader sets it for a scenario file too.
 const SCENARIO_GAME: u16 = 0x80;
 
+/// A file "Save as scenario" wrote: a new game begins from it.
+pub fn is_scenario_file(sav: &tot_kit::SaveFile) -> bool {
+    sav.research_settings.flags & SCENARIO_FILE != 0
+}
+
 /// The file is a save of a scenario being played, not a scenario file (#874).
 pub fn is_scenario_save(sav: &tot_kit::SaveFile) -> bool {
     sav.research_settings.flags & (SCENARIO_FILE | SCENARIO_GAME) == SCENARIO_GAME

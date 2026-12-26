@@ -1,0 +1,37 @@
+[
+ [
+  "not-for-a-scenario-file",
+  "opening: !resumed && crate::scenario::is_scenario_file(&sav)",
+  "opening: false"
+ ],
+ [
+  "for-a-save-too",
+  "opening: !resumed && crate::scenario::is_scenario_file(&sav)",
+  "opening: true"
+ ],
+ [
+  "more-than-once-and-late",
+  "        self.opening\n            && self.events.is_some()",
+  "        self.events.is_some()"
+ ],
+ [
+  "without-events",
+  "            && self.events.is_some()\n",
+  ""
+ ],
+ [
+  "log-says-nothing",
+  "        self.log_line(&format!(\"Q {} {civ} opening-events\", self.world.turn));\n",
+  "        let _ = civ;\n"
+ ],
+ [
+  "nothing-runs",
+  "            self.world.round_events(&self.rules, events);\n",
+  "            let _ = events;\n"
+ ],
+ [
+  "a-turn-passes",
+  "        self.opening = false;\n        if let",
+  "        self.opening = false;\n        self.world.turn += 1;\n        if let"
+ ]
+]

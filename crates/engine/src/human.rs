@@ -190,6 +190,10 @@ pub enum Command {
     Wait {
         unit: Entity,
     },
+    /// Run the events of the turn a scenario begins on, as the original does before the player's
+    /// first turn. Of use once, before anything is played
+    /// ([`HumanSession::may_run_opening_events`]). A game without it plays as before.
+    OpeningEvents,
     /// From the next round on the barbarians move, attack and take cities as in the original
     /// ([`crate::barbarian_unit`]). A game without it plays as it did before they could.
     WakeBarbarians,
@@ -1799,6 +1803,12 @@ impl HumanSession {
         std::array::from_fn(|civ| self.game.world.city_row(civ as u8))
     }
 
+    /// Whether [`Command::OpeningEvents`] is of use now: a scenario with events has begun from its
+    /// file and nothing has been played.
+    pub fn may_run_opening_events(&self) -> bool {
+        self.staged_round.is_none() && self.journal.is_empty() && self.game.may_run_opening_events()
+    }
+
     /// Whether the barbarians have their turn in this game ([`Command::WakeBarbarians`]).
     pub fn barbarians_move(&self) -> bool {
         self.game.barbarians_move()
@@ -2699,6 +2709,7 @@ impl HumanSession {
             request.command,
             Command::Retire
                 | Command::KeepPlaying
+                | Command::OpeningEvents
                 | Command::WakeBarbarians
                 | Command::AnswerRansom { .. }
                 | Command::AskLongMoves
@@ -3166,12 +3177,29 @@ impl HumanSession {
         if self.receipts.len() >= 100_000 {
             return Err("session request limit reached");
         }
-        if request.command != Command::KeepPlaying && self.phase() != Phase::Human {
+        // The opening events come before anybody's first turn, an earlier civ's included.
+        if !matches!(
+            request.command,
+            Command::KeepPlaying | Command::OpeningEvents
+        ) && self.phase() != Phase::Human
+        {
             return Err("not awaiting human input");
         }
         match request.command {
             Command::Retire => self.game.retire(self.human)?,
             Command::AskLongMoves => self.game.ask_long_moves(self.human)?,
+            Command::OpeningEvents => {
+                if !self.may_run_opening_events() {
+                    return Err("this game has no opening events to run");
+                }
+                self.game.run_opening_events(self.human)?;
+                self.saved_initial = None;
+                self.saved_move_state = None;
+                // The events may have given an advance; the choice is put anew.
+                if matches!(self.decision, Some(Decision::Research { .. })) {
+                    self.decision = None;
+                }
+            }
             Command::WakeBarbarians => {
                 if self.staged_round.is_some() {
                     return Err("a staged round has no turn for the barbarians");

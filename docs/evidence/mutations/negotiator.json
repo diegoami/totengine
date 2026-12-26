@@ -25,11 +25,6 @@
   ""
  ],
  [
-  "a-set-does-not-undo-a-clear",
-  "change.cleared &= !bit;\n        if forbid",
-  "if forbid"
- ],
- [
   "clear-does-nothing",
   "word & !change.cleared as i32 | change.set as i32",
   "word | change.set as i32"

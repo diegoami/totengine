@@ -219,7 +219,7 @@ impl Client {
             .get(choice.civ)
             .ok_or("Choose a civilization")?;
         let seed: u64 = random_seed()?.parse().map_err(|_| "seed")?;
-        let session = HumanSession::scenario_initialized_current(
+        let mut session = HumanSession::scenario_initialized_current(
             engine::human::ScenarioInput {
                 path: &files.path,
                 snapshot: &files.bytes,
@@ -231,6 +231,15 @@ impl Client {
             seed,
             &identity,
         )?;
+        // The events of the turn the scenario begins on, as in the original.
+        if session.may_run_opening_events() {
+            session.submit(Request {
+                civ: civ.civ,
+                revision: session.view().revision,
+                id: session.next_request_id()?,
+                command: Command::OpeningEvents,
+            })?;
+        }
         let assets = storage::nonce()?;
         self.report_return = None;
         self.reset_notices();

@@ -58,9 +58,8 @@ fn fall_of_rome_forbids_the_west_romans_most_talks() {
 }
 
 /// The Roman Civil Wars forbids the Gauls and four others to talk, and lifts that with two events of
-/// turn 1 (Negotiator). The scenario starts on turn 1, and the engine does not yet run the round's
-/// events of the turn a scenario starts on; so they come with the catch-up of turn 22
-/// (`0x4d2e53`).
+/// turn 1 (Negotiator), the turn it starts on. A game that does not ask for its opening events gets
+/// them with the catch-up of turn 22 (`0x4d2e53`).
 #[test]
 fn the_roman_civil_wars_lift_the_ban_on_the_gauls() {
     let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {

@@ -90,31 +90,41 @@ impl WorldState {
         }
         self.advance_turn();
         if let Some(ev) = events {
-            let ctx = Ctx {
-                turn: Some(self.turn as i32),
-                ..Default::default()
-            };
-            self.brief(ev);
-            let (known, alive, future) = self.event_advances();
-            let rng = &mut self.combat_rng;
-            let mut roll = |n: i32| crate::events::random_turn_roll(n, &mut || rng.rand());
-            let effects = ev.turn_start(
-                &ctx,
-                &mut roll,
-                &|c: usize, a: usize| match a {
-                    usize::MAX => alive[c],
-                    _ => known[c].get(a).copied().unwrap_or(false),
-                },
-                &|c: usize| future[c],
-            );
-            let applied = self.apply_effects(rules, &effects);
-            sum.events = effects.into_iter().zip(applied).collect();
+            sum.events = self.round_events(rules, ev);
         }
         if reset_movement && self.game_over.is_none() {
             self.start_turn(rules);
         }
         sum.turn = self.turn;
         sum
+    }
+
+    /// The events of a round's start (`0x474516..0x47456f`, `tools/scenario_opening_check.py`): the
+    /// lapse of `@AND`, the DELAYs, TURN, TURNINTERVAL, RANDOMTURN, RECEIVEDTECHNOLOGY, CHECKFLAG.
+    pub(crate) fn round_events(
+        &mut self,
+        rules: &Rules,
+        ev: &mut EventEngine,
+    ) -> Vec<(crate::events::Effect, crate::effects::Applied)> {
+        let ctx = Ctx {
+            turn: Some(self.turn as i32),
+            ..Default::default()
+        };
+        self.brief(ev);
+        let (known, alive, future) = self.event_advances();
+        let rng = &mut self.combat_rng;
+        let mut roll = |n: i32| crate::events::random_turn_roll(n, &mut || rng.rand());
+        let effects = ev.turn_start(
+            &ctx,
+            &mut roll,
+            &|c: usize, a: usize| match a {
+                usize::MAX => alive[c],
+                _ => known[c].get(a).copied().unwrap_or(false),
+            },
+            &|c: usize| future[c],
+        );
+        let applied = self.apply_effects(rules, &effects);
+        effects.into_iter().zip(applied).collect()
     }
 
     /// The civ's treasury limits and unit upkeep ([`crate::upkeep`]), then city processing for
@@ -245,5 +255,58 @@ owner=Testers\nveteran=no\nhomecity=NONE\nlocations\n4,2\nendlocations\n@ENDIF\n
         let second = w.run_turn(&rules, None);
         assert!(second.grew.contains(&1));
         assert_eq!((w.cities[1].size, w.cities[1].food_box), (2, 0));
+    }
+
+    /// Every begun scenario and every later round of `tools/scenario_opening_check.py`: the events
+    /// that ran, by what they paid, and the draws.
+    #[test]
+    fn native_scenario_opening_vectors() {
+        let (mut rounds, mut drawn) = (0, 0);
+        for line in include_str!("../../../docs/evidence/scenario-opening-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split('\t').collect();
+            if f[0] == "resumed" {
+                assert_eq!((f[5], f[2]), ("-", f[7]), "{line}");
+                continue;
+            }
+            let text = f[4].trim_matches('"').replace("\\n", "\n");
+            let mut events = EventEngine::new(tot_kit::parse_events(&text).unwrap());
+            let mut w = crate::boot(&synthetic_save(), 0);
+            w.turn = f[1].parse().unwrap();
+            w.combat_rng = crate::combat::CrtRand::new(f[2].parse().unwrap());
+            let knowing: u8 = f[3].parse().unwrap();
+            let names = ["Reds", "Blues", "Greens", "Four", "Five", "Six", "Seven"];
+            let civ = w.civs[0].clone();
+            w.civs = (1..8)
+                .map(|id| {
+                    let mut c = civ.clone();
+                    (c.id, c.plural) = (id, names[usize::from(id) - 1].into());
+                    c
+                })
+                .collect();
+            let unit = w.units[0].clone();
+            w.units = (1..8)
+                .map(|owner| {
+                    let mut u = unit.clone();
+                    (u.owner, u.id) = (owner, 100 + u32::from(owner));
+                    u
+                })
+                .collect();
+            w.treasury = [1000; 8];
+            w.techs = std::array::from_fn(|c| {
+                let mut known = [0; 13];
+                known[0] = (knowing >> c & 1) << 5;
+                known
+            });
+            w.round_events(&tot_kit::parse_rules(RULES), &mut events);
+            let gold: Vec<String> = w.treasury[1..].iter().map(|g| g.to_string()).collect();
+            assert_eq!(gold.join(","), f[6], "{line}");
+            assert_eq!(w.combat_rng.state().to_string(), f[7], "{line}");
+            rounds += 1;
+            drawn += usize::from(f[2] != f[7]);
+        }
+        assert!(rounds > 900 && drawn > 500, "{rounds} {drawn}");
     }
 }

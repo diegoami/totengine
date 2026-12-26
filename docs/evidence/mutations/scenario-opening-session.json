@@ -1,0 +1,12 @@
+[
+ [
+  "allowed-after-other-input",
+  "self.staged_round.is_none() && self.journal.is_empty() && ",
+  "self.staged_round.is_none() && self.revision < u64::MAX && "
+ ],
+ [
+  "only-in-the-persons-turn",
+  "Command::KeepPlaying | Command::OpeningEvents",
+  "Command::KeepPlaying"
+ ]
+]

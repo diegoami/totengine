@@ -58,11 +58,11 @@ impl Rulings {
     pub(crate) fn negotiator(&mut self, leader: i16, listener: bool, forbid: bool) {
         let bit = 1 << (leader as u32 & 31);
         let change = &mut self.changes[usize::from(listener)];
-        change.set &= !bit;
-        change.cleared &= !bit;
+        // What is set wins over what is cleared ([`Rulings::words`]).
         if forbid {
             change.set |= bit;
         } else {
+            change.set &= !bit;
             change.cleared |= bit;
         }
     }

@@ -135,9 +135,11 @@ fn an_older_checkpoint_of_a_scenario_save_restores() {
     assert_ne!(new, text);
     assert_eq!(back(&new).unwrap().checkpoint(DEPS), new);
     // The entry without an initializer keeps the older start: its checkpoints do not say which.
+    // The save's unit has spent a third of its move; only a resumed turn knows that.
+    let mut save = snapshot();
+    save[660] = 0x80;
     let plain =
         HumanSession::scenario("test.sav", &save, rules(), None, 1, AiPolicy::AiV1, 9).unwrap();
-    // The save's unit has spent a third of its move; only a resumed turn knows that.
     let left = |s: &HumanSession| s.game.world.units[0].moves_left;
     assert_eq!([left(&plain), left(&old), left(&begin(&save))], [3, 3, 2]);
     let text = plain.checkpoint(DEPS);

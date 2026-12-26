@@ -62,13 +62,6 @@ pub(super) fn run_weight(orders: u8, air: bool) -> u32 {
 /// `-0x60` counts only when that tile held a rival (`-0x4c`, `0x51abec`), which writes `-0xa8` first.
 const STALE: [(u32, u32); 2] = [(0xa8, 0), (0x60, 0)];
 
-/// The frame of the block that follows a composed run: what was written, over what stood there from the start.
-fn carried_on(writes: BTreeMap<u32, u32>) -> UnitAiFrame {
-    let mut locals = first_locals();
-    locals.extend(writes);
-    UnitAiFrame::new(locals)
-}
-
 /// The frame before the routine writes anything.
 fn first_locals() -> BTreeMap<u32, u32> {
     #[cfg(test)]
@@ -76,6 +69,21 @@ fn first_locals() -> BTreeMap<u32, u32> {
         return BTreeMap::new();
     }
     BTreeMap::from(STALE)
+}
+
+/// The locals a ship's section begins with: what the walk wrote, and still [`STALE`]'s where it wrote none. A
+/// ship that comes through the walk a second time in one run copies them again before anything wrote them.
+fn locals_on_to_the_sea(writes: BTreeMap<u32, u32>) -> BTreeMap<u32, u32> {
+    let mut locals = first_locals();
+    locals.extend(writes);
+    locals
+}
+
+#[cfg(test)]
+#[test]
+fn a_ship_keeps_the_stand_ins_the_walk_did_not_write() {
+    let locals = locals_on_to_the_sea(BTreeMap::from([(0x60, 7), (0x4c, 3)]));
+    assert_eq!(locals, BTreeMap::from([(0x4c, 3), (0x60, 7), (0xa8, 0)]));
 }
 
 /// How the unit AI ends for the unit.
@@ -676,7 +684,7 @@ impl Thought<'_> {
         if let Some(answer) = run.answer {
             Verdict::Answer(answer)
         } else {
-            self.frame = carried_on(run.writes);
+            self.frame = UnitAiFrame::new(locals_on_to_the_sea(run.writes));
             Verdict::Ship
         }
     }
@@ -1335,17 +1343,6 @@ mod tests {
     use super::*;
     use crate::native_ai::tests::{config, rules};
     use crate::player::Game;
-
-    /// A ship's second look round reads the locals nothing has written, like its first: a game of the Roman Civil
-    /// Wars came to it (seed 7, turn 78), and the ship lost its movement.
-    #[test]
-    fn a_second_walk_keeps_the_first_locals() {
-        let frame = carried_on(BTreeMap::from([(0x60, 5), (0x34, 7)]));
-        assert_eq!(
-            [0xa8, 0x60, 0x34].map(|off| frame.get(off)),
-            [Some(0), Some(5), Some(7)]
-        );
-    }
 
     #[test]
     fn settler_whole_founding_uses_the_native_callback_beside_a_city() {

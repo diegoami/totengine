@@ -28,7 +28,9 @@ fn adapted_fresh_world_filters_unavailable_slots_and_group_flags() {
     assert!(candidates[0].eligible);
     assert!(!candidates[2].eligible, "prerequisite still unknown");
     assert!(candidates[12..].iter().all(|c| !c.eligible));
-    let mut groups = tot_kit::parse_rules("@CIVILIZE2\n0\n@LEADERS2\n10000000\n");
+    // Civ 1 has one of the 21 leaders, all of its colour here.
+    let refused = "10000000\n".repeat(21);
+    let mut groups = tot_kit::parse_rules(&format!("@CIVILIZE2\n0\n@LEADERS2\n{refused}"));
     rules.sections.append(&mut groups.sections);
     assert!(
         !world.native_research_candidates(&rules, 1).unwrap()[0].eligible,

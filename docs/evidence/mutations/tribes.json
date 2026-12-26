@@ -61,8 +61,8 @@
  ],
  [
   "rival-stream",
-  "let mut rng = warmed(!config.gameplay_seed);",
-  "let mut rng = warmed(1);"
+  "    let mut rng = warmed(!config.gameplay_seed);\n    for &civ in slots.iter()",
+  "    let mut rng = warmed(config.gameplay_seed);\n    for &civ in slots.iter()"
  ],
  [
   "slot-stream",
@@ -123,5 +123,10 @@
   "era-modern",
   "knows(AUTOMOBILE) && knows(ELECTRONICS)",
   "knows(AUTOMOBILE) || knows(ELECTRONICS)"
+ ],
+ [
+  "label-games-without-leaders",
+  "                world.ai_state.leader_ids[usize::from(civ)] = leader as i16;",
+  "                let _ = leader;"
  ]
 ]

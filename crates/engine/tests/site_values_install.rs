@@ -63,7 +63,8 @@ fn a_loaded_maps_fertility_is_the_passes() {
         near += usize::from(mask == 7);
     }
     assert_eq!((away, near), (9747, 196));
-    assert_eq!(m.fertile_land, land, "plains and grassland per landmass");
+    // The surface map's 64 landmasses; the words after them are the other three maps'.
+    assert_eq!(m.fertile_land[..64], land[..64]);
 }
 
 #[test]

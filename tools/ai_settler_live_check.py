@@ -96,7 +96,7 @@ def main():
     if a.check:
         if EVIDENCE.read_text() != text:
             sys.exit(f"{EVIDENCE.name}: does not regenerate")
-    elif not a.image:
+    else:
         EVIDENCE.write_text(text)
 
 

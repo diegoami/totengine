@@ -214,3 +214,73 @@ fn worked_tiles_are_claimed_and_held_ones_keep_their_owner() {
         "the city's and the unit's tiles keep their owner"
     );
 }
+
+const CAMPAIGN: &str = include_str!("../../tests/fixtures/campaign-rules.txt");
+
+fn generated() -> (WorldState, Rules) {
+    let rules = tot_kit::parse_rules(CAMPAIGN);
+    let world = crate::newgame::generate(Default::default(), &rules).unwrap();
+    (world, rules)
+}
+
+/// A new map holds the pass over its own terrain, and nothing is claimed.
+#[test]
+fn a_new_map_has_the_passes_site_values() {
+    let (w, rules) = generated();
+    let m = &w.map;
+    let tiles: Vec<u8> = (0..m.terrain.len())
+        .map(|i| m.terrain[i] | if m.river[i] { RIVER } else { 0 })
+        .collect();
+    let map = Terrain {
+        width: 2 * m.stored_w as i32,
+        height: m.stored_h as i32,
+        flat: false,
+        resource_seed: m.resource_seed,
+        tiles: &tiles,
+        landmass: &m.landmass,
+    };
+    let (fertility, land) = map_fertility(&map, &terrain_worth(&rules));
+    assert_eq!((&m.fertility, &m.fertile_land), (&fertility, &land));
+    assert!(m.site_bits.iter().all(|&b| b == 0));
+    for (i, &t) in m.terrain.iter().enumerate() {
+        assert_eq!(fertility[i] >= 8, matches!(t, PLAINS | GRASSLAND));
+    }
+    // The Settlers start on sites the original would found on.
+    for u in &w.units {
+        let sites = crate::site::SiteMap::from_world(&w);
+        assert!(sites.quality(i32::from(u.x), i32::from(u.y)) >= 8);
+    }
+}
+
+/// Foundings, worked tiles and captures reach the map through the engine's own calls.
+#[test]
+fn cities_claim_their_tiles_in_play() {
+    let (mut w, rules) = generated();
+    let (unit, civ) = (0, w.units[0].owner);
+    let at = (w.units[unit].x, w.units[unit].y);
+    let before = w.map.clone();
+    let city = w.found_city(&rules, unit).unwrap();
+    let radius = w.radius(at);
+    let outer = w.map.around(false, at, OUTER.into_iter());
+    for i in 0..before.terrain.len() {
+        let near = radius.contains(&i) || outer.contains(&i);
+        let left = before.fertility[i] & if near { 7 } else { 15 };
+        assert_eq!(w.map.fertility[i], left);
+        let claim = if radius.contains(&i) { civ } else { 0 };
+        assert_eq!(w.map.site_bits[i], claim);
+    }
+
+    // The assignment claims what the citizens work, and nothing else.
+    w.map.site_bits.fill(0);
+    w.refresh_city_totals(&rules, city, false).unwrap();
+    let worked = w.cities[city].worked;
+    let claimed = w.map.site_bits.iter().filter(|&&b| b == civ).count();
+    assert_eq!(claimed as u32, (worked & 0x1f_ffff).count_ones());
+
+    // A city that survives its capture claims its radius for the captor.
+    let captor = civ % 5 + 1;
+    w.cities[city].size = 5;
+    w.capture_for_incite(&rules, city, captor, 1);
+    assert_eq!(w.cities[city].owner, u16::from(captor));
+    assert!(radius.iter().all(|&i| w.map.site_bits[i] == captor));
+}

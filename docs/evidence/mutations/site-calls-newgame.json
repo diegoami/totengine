@@ -1,0 +1,5 @@
+[
+  ["river left out of the pass", "(u8::from(generated.river[i]) << 7)", "(u8::from(generated.river[i]) << 5)"],
+  ["another resource seed", "            resource_seed: config.world.seed as u16,\n            tiles", "            resource_seed: 9 + config.world.seed as u16,\n            tiles"],
+  ["words not kept", "        fertile_land,\n", "        fertile_land: Vec::new(),\n"]
+]

@@ -318,8 +318,8 @@ fn the_city_row_follows_the_style_and_then_the_eras() {
     assert_eq!(g.world.city_row(3), Some(5));
 }
 
-/// The log of this game as `main` wrote it before the new-game choices: the rules fingerprint
-/// and the initial state have not moved.
+/// The log of a game without choices: its setup line keeps version 1 and the rules fingerprint has not
+/// moved. The initial state did once, with the original's site values and leaders (goal row 3).
 #[test]
 fn a_default_game_is_the_same_as_before_the_choices() {
     let rules = tot_kit::parse_rules(CAMPAIGN);
@@ -327,7 +327,7 @@ fn a_default_game_is_the_same_as_before_the_choices() {
     assert_eq!(
         g.log(),
         "totengine-generated-orderlog 1\nsetup 1 2 80 50 47 7 7 3 2\n\
-         rules 9535 1ccad4603a4ff062 initial 697aa345066823af\n"
+         rules 9535 1ccad4603a4ff062 initial e3e4b55791d698b7\n"
     );
 }
 

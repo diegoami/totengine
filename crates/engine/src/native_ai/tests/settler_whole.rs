@@ -68,6 +68,13 @@ pub(super) fn settler_overlays(out: &mut impl Write, world: &WorldState, rules: 
     // Generated starts have no preset scenario starting squares.
     overlay(out, 0x5d1508, &[0xff; 48]);
     overlay(out, 0x5d1538, &[0xff; 48]);
+    for (leader, row) in crate::restart::leader_rows(rules).iter().enumerate() {
+        overlay(
+            out,
+            0x606f49 + 60 * leader as u32,
+            &[row.trait_expand as u8],
+        );
+    }
     for (civ, &leader) in world.ai_state.leader_ids.iter().enumerate() {
         overlay(out, 0x5f68ae + 3348 * civ as u32, &leader.to_le_bytes());
     }

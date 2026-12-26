@@ -55,9 +55,9 @@
   "            out.terrain[1][t] = rules.terrain_move_cost(t).unwrap_or(0) as i8;\n            out.terrain[0][t] = rules.terrain_defense(t).unwrap_or(0) as i8;"
  ],
  [
-  "the ocean may be landed on",
-  "        out.landing[usize::from(OCEAN_TERRAIN)] = -2;\n",
-  ""
+  "closed terrain is open",
+  "*byte = if crate::terrain_work::impassable(rules, t) {",
+  "*byte = if false && crate::terrain_work::impassable(rules, t) {"
  ],
  [
   "no draw",

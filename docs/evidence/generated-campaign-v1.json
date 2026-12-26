@@ -14,30 +14,30 @@
   },
   "golden": {
     "file": "generated-campaign-v1.ctc",
-    "sha256": "1b4f6242881a6b5732871ffd19efb6d7da82eae4ab6b4b8b24ed2836c5e3955a",
+    "sha256": "360c82a8b8b35f6bd686b68f40eb6b15188355978cfa2eac6e72a17aa2837387",
     "engine_version": "0.30.0",
     "kind": "engine replay checkpoint, not native SAV",
-    "refresh": "v0.30 candidate: only the engine version header differs from the v0.29 line, which differed from the v0.28 line only by its header, which differed from the v0.27 line only by its header, which differed from the v0.26 line only by its header, which differed from the v0.25 line only by its header; the v0.25 line was the v0.24 line with its version header changed, itself the line rederived for sea transport (#563), where every order and result of the authored 100-round campaign stayed unchanged. Round fingerprints from round 46 change because a unit entering a tile now goes to the head of its stack (native 0x569856), and stack positions are fingerprinted. Final fingerprint c58c699ec25f924a (was b22e4340b6ab8bf6). The trajectories keep every count; only fingerprints change."
+    "refresh": "v0.30 candidate, goal row 3: a new map gets the original's fertility pass (native 0x40328f) in place of an estimate from food, so the starts move; foundings, worked tiles and captures claim their tiles; every civ has a leader of its colour, whose research bent ai-v1 reads. The authored game changes from its first order on. Final fingerprint c240edd2ef9c3176 (was c58c699ec25f924a)."
   },
   "authored_100_round_result": {
     "round": "100",
-    "cities": "20",
-    "population": "27",
-    "units": "28",
+    "cities": "25",
+    "population": "35",
+    "units": "24",
     "advances": "35",
-    "improvements": "35",
-    "treasury": "1320",
-    "fingerprint": "c58c699ec25f924a"
+    "improvements": "37",
+    "treasury": "1217",
+    "fingerprint": "c240edd2ef9c3176"
   },
   "original_rules_100_round_result": {
     "round": "100",
     "cities": "16",
-    "population": "39",
-    "units": "53",
-    "advances": "35",
+    "population": "43",
+    "units": "60",
+    "advances": "28",
     "improvements": "19",
-    "treasury": "965",
-    "fingerprint": "05a0554914995ceb"
+    "treasury": "540",
+    "fingerprint": "8379344d34720d6c"
   },
   "validation": [
     "32 authored-rules seeds, 100 rounds each, uninterrupted == restored at 37 + 63 more; independent order replay agrees",
@@ -45,11 +45,11 @@
     "CLI overwrite refusal and setup-override rejection; checkpoint transcript/version/Rules tampering rejected"
   ],
   "limits": [
-    "Engine-designed terrain/regions/fertility and initial defaults; no original new-game initialization parity.",
+    "Engine-designed terrain and regions; the fertility of the engine's map and the start sampler are the original's; no original new-game initialization parity.",
     "All-AI surface context; zero recurring barbarian activity, huts enabled; original-like AI remains v0.10.",
     "Restoring is O(recorded rounds), replaying AI to restore private state.",
     "No native game save loading/import or original victory-rule claim."
   ],
   "engine_version": "0.30.0",
-  "refresh": "v0.30 candidate: only the engine version header differs from the v0.29 line, which differed from the v0.28 line only by its header, which differed from the v0.27 line only by its header, which differed from the v0.26 line only by its header, which differed from the v0.25 line only by its header; the v0.25 line was the v0.24 line with its version header changed, itself the line rederived for sea transport (#563), where every order and result of the authored 100-round campaign stayed unchanged. Round fingerprints from round 46 change because a unit entering a tile now goes to the head of its stack (native 0x569856), and stack positions are fingerprinted. Final fingerprint c58c699ec25f924a (was b22e4340b6ab8bf6). The trajectories keep every count; only fingerprints change."
+  "refresh": "v0.30 candidate, goal row 3: a new map gets the original's fertility pass (native 0x40328f) in place of an estimate from food, so the starts move; foundings, worked tiles and captures claim their tiles; every civ has a leader of its colour, whose research bent ai-v1 reads. The authored game changes from its first order on. Final fingerprint c240edd2ef9c3176 (was c58c699ec25f924a)."
 }

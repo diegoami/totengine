@@ -10390,6 +10390,16 @@ fn zoom_presets_and_the_map_grid_are_presentation_only() {
         key(&mut c, k);
         assert_eq!(c.zoom, z, "{k}");
     }
+    // Fifteen steps of an eighth lie between the ends (the original's levels -7 to 8).
+    key(&mut c, "Ctrl+x");
+    for level in -6..=8 {
+        key(&mut c, "z");
+        assert_eq!(c.zoom, f64::from(8 + level) / 8.);
+    }
+    key(&mut c, "Shift+z");
+    key(&mut c, "x");
+    assert_eq!(c.zoom, 0.875);
+    key(&mut c, "Shift+z");
     // The steps stop at the presets' limits.
     for _ in 0..8 {
         key(&mut c, "z");
@@ -10489,6 +10499,10 @@ fn hidden_terrain_and_find_city_are_presentation_only() {
     assert!(matches!(&c.modal, Some(Modal::Notice { title, lines })
         if *title == "Hidden Terrain" && lines[0] == "Close this box when finished viewing."));
     assert_eq!((pieces(&c), terrain(&c)), (0, tiles));
+    // The box is small and leaves the land in view.
+    let (x, y, w, h) = c.hidden_terrain_rect();
+    assert!((w, h) == (250., 104.) && x > 700. && y > 600.);
+    assert!(c.buttons().iter().all(|b| b.x >= x && b.y >= y));
     key(&mut c, "Escape");
     assert!(c.modal.is_none());
     assert_eq!(pieces(&c), shown);
@@ -10524,6 +10538,155 @@ fn hidden_terrain_and_find_city_are_presentation_only() {
     let js = include_str!("play.js");
     assert!(js.contains("\"Shift+c\""), "play.js forwards Shift+c");
     assert!(js.contains("\"t\""));
+}
+
+/// What the original's flag keeps off the map while Show Hidden Terrain's box is open (static:
+/// `0x464ebc..0x466433`): rivers, farms, mines, roads, fortresses and airbases with the units and
+/// cities; pollution stays, and no unseen tile appears. A small map leaves the same details out.
+#[test]
+fn hidden_terrain_and_a_small_map_leave_out_what_the_original_does() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let v = c.view().unwrap();
+    let u = v.observation.units[0].clone();
+    let at = {
+        let o = &v.observation;
+        usize::from(u.y) * usize::from(o.w2) / 2 + usize::from(u.x) / 2
+    };
+    let mut look = |improvements: u8, road: bool, river: bool, keys: &[&str]| {
+        let session = &mut c.loaded.as_mut().unwrap().session;
+        session.edit_world_for_tests(|w, _| {
+            w.map.improvements.fill(0);
+            (w.map.road[at], w.map.river[at]) = (road, river);
+            w.map.improvements[at] = improvements | if road { 0x10 } else { 0 };
+        });
+        for k in keys {
+            key(&mut c, k);
+        }
+        let marks = c
+            .frame()
+            .draws
+            .iter()
+            .filter(|d| {
+                matches!(d, Draw::Sprite { sprite, .. } if [
+                    "irrigation", "farmland", "mine", "road-", "river-", "fortress", "airbase-",
+                    "pollution",
+                ]
+                .iter()
+                .any(|name| sprite.starts_with(name)))
+            })
+            .count();
+        for _ in keys {
+            key(&mut c, "Escape");
+        }
+        key(&mut c, "Shift+z");
+        marks
+    };
+    // Improvements, road, river: drawn at the standard size, with the box open, at levels -4, -5, -7.
+    let out = |n: usize| vec!["x"; n];
+    for (what, improvements, road, river, shown) in [
+        (
+            "irrigation",
+            0x04,
+            false,
+            false,
+            [true, false, false, false, false],
+        ),
+        (
+            "farmland",
+            0x0c,
+            false,
+            false,
+            [true, false, false, false, false],
+        ),
+        (
+            "mine",
+            0x08,
+            false,
+            false,
+            [true, false, false, false, false],
+        ),
+        ("road", 0, true, false, [true, false, false, false, false]),
+        ("river", 0, false, true, [true, false, true, true, false]),
+        (
+            "fortress",
+            0x40,
+            false,
+            false,
+            [true, false, true, false, false],
+        ),
+        (
+            "airbase",
+            0x42,
+            false,
+            false,
+            [true, false, true, false, false],
+        ),
+        (
+            "pollution",
+            0x80,
+            false,
+            false,
+            [true, true, true, false, false],
+        ),
+    ] {
+        let none = [&[][..], &["t"], &out(4), &out(5), &out(7)].map(|k| look(0, false, false, k));
+        let some = [&[][..], &["t"], &out(4), &out(5), &out(7)]
+            .map(|k| look(improvements, road, river, k));
+        assert_eq!([0, 1, 2, 3, 4].map(|i| some[i] > none[i]), shown, "{what}");
+    }
+}
+
+/// Find City lists the player's own cities and the foreign ones its civ has seen, no other; Show
+/// Hidden Terrain draws only the tiles it has seen.
+#[test]
+fn find_city_and_hidden_terrain_know_what_the_player_knows() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let names = |c: &mut Client| -> Vec<String> {
+        key(c, "Shift+c");
+        let names = c
+            .current_choices()
+            .into_iter()
+            .map(|(_, name)| name)
+            .collect();
+        key(c, "Escape");
+        names
+    };
+    assert_eq!(names(&mut c), ["Athena"]);
+    let hidden = |c: &mut Client| {
+        key(c, "t");
+        let sprites = c
+            .frame()
+            .draws
+            .iter()
+            .filter(|d| matches!(d, Draw::Sprite { sprite, .. } if sprite.starts_with("terrain-")))
+            .count();
+        key(c, "Escape");
+        sprites
+    };
+    key(&mut c, "Ctrl+x");
+    let seen = c.view().unwrap().observation.seen.iter().flatten().count();
+    assert_eq!(
+        hidden(&mut c),
+        seen,
+        "the seen tiles, all on the smallest map"
+    );
+    key(&mut c, "Shift+z");
+    // A foreign city out of sight is in the world but in no list.
+    let session = &mut c.loaded.as_mut().unwrap().session;
+    session.edit_world_for_tests(|w, _| {
+        let mut far = w.cities[0].clone();
+        let i = w.map.visible.iter().position(|&v| v & 2 == 0).unwrap();
+        let y = i / w.map.stored_w;
+        (far.x, far.y) = ((2 * (i % w.map.stored_w) + y % 2) as u16, y as u16);
+        (far.city_id, far.owner, far.name) = (9_999, 2, "Unheard-of".into());
+        w.cities.push(far);
+    });
+    assert_eq!(names(&mut c), ["Athena"]);
 }
 
 /// Ending a game (#97): each end through the input path a player uses.

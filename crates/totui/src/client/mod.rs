@@ -69,14 +69,19 @@ const DEMO_TECH_NAMES: [&str; 12] = [
     "Astronomy",
 ];
 
-/// The zoom presets of the View menu. Standard is 1; `z`/`x` step by 1.25 and
-/// 0.8 between these limits. The original's pixel sizes per level are not
-/// decoded (menu text only), so these are the client's scale factors.
+/// The original's zoom level (`0x61fb38`, read, not executed): `z` and `x` step by one between -7
+/// and 8 (`0x4bd62f`, `0x4bd65d`), and a length of the standard size is drawn as `(8 + level) / 8` of
+/// it (`0x45ea20`; a tile is 64 x 32). [`Client::zoom`] holds that factor.
+const ZOOM_STEP: f64 = 0.125;
+/// Max Zoom In, level 8 (`0x4bd68b`).
 const ZOOM_MAX_IN: f64 = 2.;
-const ZOOM_MEDIUM_OUT: f64 = 0.64;
-const ZOOM_MAX_OUT: f64 = 0.5;
-/// Title of View > Show Hidden Terrain's box (Game.txt @HIDDENTERRAIN); the map
-/// leaves out units and cities while it is open.
+/// Medium Zoom Out, level -3 (`0x4bd6e3`).
+const ZOOM_MEDIUM_OUT: f64 = 0.625;
+/// Max Zoom Out, level -7 (`0x4bd703`).
+const ZOOM_MAX_OUT: f64 = 0.125;
+/// Title of View > Show Hidden Terrain's box (Game.txt @HIDDENTERRAIN). While it is open the
+/// original's flag `0x5d4900` (`0x4bd19b`) keeps everything but the land itself, its specials and its
+/// pollution off the map (read, not executed: `0x464ebc..0x466433`, `0x466bf1`, `0x466eda`).
 const HIDDEN_TERRAIN_TITLE: &str = "Hidden Terrain";
 
 fn random_seed() -> Result<String, String> {
@@ -2108,8 +2113,8 @@ impl Client {
                 " " => self.action(Action::Skip),
                 "Ctrl+s" => self.action(Action::Save),
                 "Ctrl+l" => self.action(Action::Load),
-                "z" | "+" | "=" => self.action(Action::Zoom(1.25)),
-                "x" | "-" => self.action(Action::Zoom(0.8)),
+                "z" | "+" | "=" => self.action(Action::Zoom(ZOOM_STEP)),
+                "x" | "-" => self.action(Action::Zoom(-ZOOM_STEP)),
                 "Shift+z" => self.action(Action::ZoomReset),
                 "Ctrl+z" => self.action(Action::ZoomSet(ZOOM_MAX_IN)),
                 "Shift+x" => self.action(Action::ZoomSet(ZOOM_MEDIUM_OUT)),
@@ -3329,7 +3334,7 @@ impl Client {
                 .into();
             }
             Action::Zoom(f) => {
-                self.zoom = (self.zoom * f).clamp(ZOOM_MAX_OUT, ZOOM_MAX_IN);
+                self.zoom = (self.zoom + f).clamp(ZOOM_MAX_OUT, ZOOM_MAX_IN);
                 self.center();
             }
             Action::ZoomSet(f) => {
@@ -3801,6 +3806,15 @@ impl Client {
             if tile_col < 0 || tile_col >= w2 {
                 continue;
             }
+            // Beside a world that fits whole there is nothing to click.
+            let at = |col: i32| self.pan.0 + f64::from(col) * 32. * self.zoom;
+            if !self
+                .copies(&v.observation, at(tile_col))
+                .iter()
+                .any(|px| (px - at(col)).abs() < 1.)
+            {
+                continue;
+            }
             let distance = (logical.0 - f64::from(col)).abs() + (logical.1 - f64::from(row)).abs();
             if distance <= 1.0 && best.is_none_or(|(_, _, d)| distance < d) {
                 best = Some((tile_col as u16, row as u16, distance));
@@ -4196,6 +4210,17 @@ impl Client {
         }
         b
     }
+    /// Whether View > Show Hidden Terrain's box is open.
+    fn hidden_terrain(&self) -> bool {
+        matches!(&self.modal, Some(Modal::Notice { title, .. }) if *title == HIDDEN_TERRAIN_TITLE)
+    }
+    /// Its place, before a wide stage's centring: small and in the map's lower right corner, so that
+    /// the land can be seen. Game.txt gives it `@width=250`, `@x=-4` and `@y=-4`; that a negative
+    /// place counts from the right and the bottom edge is our reading.
+    fn hidden_terrain_rect(&self) -> (f64, f64, f64, f64) {
+        let ((mx, my, mw, mh), (w, h)) = (self.map_rect(), (250., 104.));
+        (mx + mw - w - 4. - self.dx(), my + mh - h - 4., w, h)
+    }
     fn screen_buttons(&self) -> Vec<Button> {
         let mut b = Vec::new();
         let mut add = |x, y, w, h, label: String, action| {
@@ -4210,6 +4235,12 @@ impl Client {
         };
         if matches!(self.modal, Some(Modal::Wizard)) {
             return self.wizard_buttons();
+        }
+        if self.hidden_terrain() {
+            let (x, y, ..) = self.hidden_terrain_rect();
+            let label = "Close [Enter]".into();
+            add(x + 16., y + 66., 218., 28., label, Action::Accept);
+            return b;
         }
         if let Some(modal) = &self.modal {
             match modal {
@@ -4784,7 +4815,20 @@ impl Client {
             shift(&mut draws[setup_start..], self.dx());
         }
         let modal_start = draws.len();
-        if let Some(modal) = &self.modal {
+        if let (true, Some(Modal::Notice { title, lines })) = (self.hidden_terrain(), &self.modal) {
+            let (x, y, w, h) = self.hidden_terrain_rect();
+            style::modal(&mut draws, x, y, w, h, self.loaded.is_some());
+            draws.push(text(
+                x + 16.,
+                y + 10.,
+                title,
+                style::TYPE_BODY,
+                style::TEXT_BRIGHT,
+            ));
+            for line in lines {
+                draws.push(text(x + 16., y + 38., line, style::TYPE_SMALL, style::TEXT));
+            }
+        } else if let Some(modal) = &self.modal {
             style::modal(&mut draws, 180., 105., 664., 550., self.loaded.is_some());
             // Advisors and reports carry the date, as the original's do.
             let dated = |t: &str| match self.view().and_then(|v| self.date_label(&v.observation)) {
@@ -5424,6 +5468,17 @@ impl Client {
             )
         };
         let grid = (o.w2, o.h, o.wraps);
+        // View > Show Hidden Terrain is open (a presentation pass only).
+        let bare = self.hidden_terrain();
+        // The marks and names on a small map shrink with it, as the original's do (`0x468100`); below
+        // five pixels a name is left out (client policy: nobody could read it).
+        let m = self.zoom.min(1.);
+        let name_size = (f64::from(style::TYPE_SMALL) * m).round() as u32;
+        // What the original leaves out of a small map (`0x464ebc`, its zoom argument): rivers at
+        // level -7, buildings and pollution from -5 down, coasts under -4, the rest from -4 down.
+        let level = (self.zoom - 1.) / ZOOM_STEP;
+        let (rivers, buildings, coasts, details) =
+            (level > -7., level > -5., level >= -4., level > -4.);
         let original_art = self
             .atlas()
             .is_some_and(|atlas| atlas.sprites.contains_key("road-0"));
@@ -5479,7 +5534,7 @@ impl Client {
                         });
                     }
                 }
-                if tile.terrain == 10 && original_art {
+                if tile.terrain == 10 && original_art && coasts {
                     for (k, (variant, (ox, oy))) in
                         coast_cells(grid, &o.seen, i32::from(x), i32::from(y))
                             .into_iter()
@@ -5495,7 +5550,7 @@ impl Client {
                         });
                     }
                 }
-                if tile.terrain == 10 && original_art {
+                if tile.terrain == 10 && original_art && rivers && coasts && !bare {
                     for k in river_mouths(grid, &o.seen, i32::from(x), i32::from(y)) {
                         draws.push(Draw::Sprite {
                             x: px - 32. * self.zoom,
@@ -5520,7 +5575,8 @@ impl Client {
                         sprite: format!("{name}-{}", (x / 2 + y) % 8),
                     });
                 }
-                if tile.river && original_art {
+                let river = tile.river && rivers && !bare;
+                if river && original_art {
                     draws.push(Draw::Sprite {
                         x: px - 32. * self.zoom,
                         y: py - 16. * self.zoom,
@@ -5531,7 +5587,7 @@ impl Client {
                             river_piece(grid, &o.seen, i32::from(x), i32::from(y))
                         ),
                     });
-                } else if tile.river {
+                } else if river {
                     draws.push(Draw::Line {
                         x: px - 12. * self.zoom,
                         y: py,
@@ -5541,7 +5597,11 @@ impl Client {
                         width: 2. * self.zoom,
                     });
                 }
-                let imp = o.improvements.get(i).copied().unwrap_or(0);
+                // Pollution is no building: it stays while the box is open.
+                let imp = o.improvements.get(i).copied().unwrap_or(0)
+                    & if bare { 0x82 } else { 0xff }
+                    & if details { 0xff } else { 0xc2 }
+                    & if buildings { 0xff } else { 0 };
                 let (fx, fy, fw, fh) = (
                     px - 32. * self.zoom,
                     py - 16. * self.zoom,
@@ -5565,12 +5625,13 @@ impl Client {
                         0x08 => draws.push(overlay("mine".into())),
                         _ => {}
                     }
-                    for name in
-                        road_pieces(grid, &o.seen, &city_tiles, i32::from(x), i32::from(y), tile)
-                    {
-                        draws.push(overlay(name));
+                    if details && !bare {
+                        let at = (i32::from(x), i32::from(y));
+                        for name in road_pieces(grid, &o.seen, &city_tiles, at.0, at.1, tile) {
+                            draws.push(overlay(name));
+                        }
                     }
-                } else if tile.road || tile.rail {
+                } else if (tile.road || tile.rail) && details && !bare {
                     draws.push(Draw::Line {
                         x: px - 8. * self.zoom,
                         y: py + 3. * self.zoom,
@@ -5641,9 +5702,6 @@ impl Client {
                 }
             }
         }
-        // View > Show Hidden Terrain: units and cities leave the map while the
-        // box is open (a presentation pass only).
-        let bare = matches!(&self.modal, Some(Modal::Notice { title, .. }) if *title == HIDDEN_TERRAIN_TITLE);
         for c in o.cities.iter().filter(|_| !bare) {
             let (px0, py) = point(c.x, c.y);
             for px in self.copies(o, px0) {
@@ -5657,14 +5715,22 @@ impl Client {
                     h: 48. * self.zoom,
                     sprite: self.city_sprite(c.owner, c.size, c.size > 4),
                 });
-                draws.push(rect(px - 5., py - 30., 10., 8., color(c.owner)));
-                draws.push(text(
-                    px - 30.,
-                    py + 20.,
-                    &c.name,
-                    style::TYPE_SMALL,
+                draws.push(rect(
+                    px - 5. * m,
+                    py - 30. * m,
+                    10. * m,
+                    8. * m,
                     color(c.owner),
                 ));
+                if name_size >= 5 {
+                    draws.push(text(
+                        px - 30. * m,
+                        py + 20. * m,
+                        &c.name,
+                        name_size,
+                        color(c.owner),
+                    ));
+                }
             }
         }
         for u in self.display_units(v).into_iter().filter(|_| !bare) {
@@ -5692,17 +5758,24 @@ impl Client {
                         && v.phase == Phase::Human
                         && v.decision.is_none(),
                 });
-                draws.push(rect(px - 4., py - 45., 9., 10., color(u.owner)));
+                draws.push(rect(
+                    px - 4. * m,
+                    py - 45. * m,
+                    9. * m,
+                    10. * m,
+                    color(u.owner),
+                ));
                 if let Some((_, hp, max)) =
                     v.unit_health.iter().find(|(slot, _, _)| *slot == u.index)
                 {
                     let ratio = f64::from(*hp) / f64::from((*max).max(1));
-                    draws.push(rect(px - 18., py - 52., 36., 4., "#322a25"));
+                    let (bx, by, bw, bh) = (px - 18. * m, py - 52. * m, 36. * m, 4. * m);
+                    draws.push(rect(bx, by, bw, bh, "#322a25"));
                     draws.push(rect(
-                        px - 18.,
-                        py - 52.,
-                        36. * ratio,
-                        4.,
+                        bx,
+                        by,
+                        bw * ratio,
+                        bh,
                         if ratio > 0.6 {
                             style::MOVE_OK
                         } else if ratio > 0.3 {
@@ -5743,6 +5816,12 @@ impl Client {
     pub(super) fn copies(&self, o: &engine::player::Observation, px: f64) -> Vec<f64> {
         if o.wraps {
             let width = f64::from(o.w2) * 32. * self.zoom;
+            let (mx, _, mw, _) = self.map_rect();
+            if width < mw {
+                // The whole world fits: once, around the middle of the map.
+                let left = mx + (mw - width) / 2.;
+                return vec![left + (px - left).rem_euclid(width)];
+            }
             vec![px - width, px, px + width]
         } else {
             vec![px]

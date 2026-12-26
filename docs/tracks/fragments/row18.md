@@ -87,7 +87,13 @@ above the limit until the next turn start. The round calls it once for each livi
 
 **How often it matters** (*engine run*, treasuries after each of 520 rounds):
 
-@@GAMES@@
+| Highest treasury of any civ, seed | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `original-units-1` | 2,171 | 3,240 | 2,032 | 2,636 | 2,757 | 2,078 | 2,251 | 2,511 |
+| `builtin-1` | 12,304 | 7,232 | 3,603 | 4,194 | 6,468 | 8,327 | 6,513 | 3,309 |
+
+No civ came near the limit: none above 20,000 and none below 0 in any round of either policy; the highest is 12,304, about 41 % of the limit. The eight `original-units-1` games are byte for byte the same with and without
+the rule (at `2862041` of `main`), so the sums of the usual table do not move.
 
 | Integration level | #866 | #865 |
 | --- | --- | --- |
@@ -170,7 +176,7 @@ In the section on event flags, replace "no `who=` or Everybody means all eight c
 
 ## `docs/scenario-engine-baseline.json`
 
-Stale: `crates/totctl/src/main.rs` (#864), `crates/engine/src/events.rs` (#866), `crates/engine/src/turn.rs` (#865). Not refreshed. In the note of `actions.FLAG`, "sets all eight civs" should read "sets civs 1 to 7".
+Stale: `crates/engine/src/events.rs` (#866) and `crates/engine/src/turn.rs` (#865). Not refreshed. `crates/totctl/src/main.rs` changed too; the baseline names it but pins no hash. In the note of `actions.FLAG`, "sets all eight civs" should read "sets civs 1 to 7".
 
 ## `docs/codex-goal.md`, `docs/tracks/STATUS.md`
 

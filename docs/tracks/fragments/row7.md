@@ -157,7 +157,24 @@ The aircraft of the middle column are one game's: seed 1 has 34,633 of the 37,45
 
 **`docs/evidence/mutations/README.md`**:
 
-@MUTATIONS@
+| List | File | Test | Killed |
+| --- | --- | --- | --- |
+| `native-ai-step.json` | `crates/engine/src/native_ai/step.rs` | `native_ai::` | 38 (was 40: two entries of the old exit of a won attack are gone, twelve have new texts) |
+| `native-ai-step-visits.json` | `crates/engine/src/native_ai/step.rs` | `native_ai::tests::` | 44 |
+| `native-ai-run.json` | `crates/engine/src/native_ai/run.rs` | `native_ai::` | 42 (seven texts renewed, six of them stale before) |
+| `native-ai-run-visits.json` | `crates/engine/src/native_ai/run.rs` | `native_ai::tests::` | 2 |
+| `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 (one stale text renewed) |
+| `native-ai-frame-visits.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::tests::` | 3 |
+| `native-ai-flight-visits.json` | `crates/engine/src/native_ai/run/flight.rs` | `native_staged_visits` | 3 |
+| `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 (three stale entries renewed) |
+| `visit-rules-combat.json` | `crates/engine/src/combat.rs` | `combat::` | 3 |
+| `visit-rules-founding.json` | `crates/engine/src/founding.rs` | `founding::` | 3 |
+| `visit-rules-capture.json` | `crates/engine/src/capture.rs` | `capture::` | 3 |
+| `visit-rules-pathfinder.json` | `crates/engine/src/pathfinder.rs` | `pathfinder::` | 2 |
+| `visit-rules-coast-goto.json` | `crates/engine/src/coast_goto.rs` | `coast_goto` | 2 |
+
+186 of 186. Eight survived at first; the staging and three tests were widened for them. An equivalent, in no list: the cautious go-to of a unit that has not moved (the step of a whole allowance leaves more than a third, or is refused by the comparison before).
+Three entries of other rows no longer match their files and were left alone: `ai-refresh-live-dispatch.json` "drop one sighting call", `refresh.json` "empty-tile-notify" (both since row 21), `pollution-news.json` "first-line-only".
 
 **`CHANGELOG.md`**, Unreleased, Rules:
 

@@ -219,7 +219,7 @@ canvas.addEventListener("wheel", restartHover, { passive: true });
 setInterval(() => {
   if (paintedFrame?.draws.some(d => (d.kind === "unit_sprite" || d.kind === "cursor") && d.blink)) drawCanvas();
 }, 100);
-let paintSerial = 0;
+let paintSerial = 0, pixelsSent = 0;
 async function paint(next) {
   if (frame && next.revision < frame.revision) return;
   frame = next;
@@ -332,7 +332,7 @@ function shownText() {
   return entry.hidden ? null : entry.value;
 }
 // Inputs that do not depend on what is on screen.
-const UNSEEN_OK = ["focus", "display", "tick"];
+const UNSEEN_OK = ["focus", "display", "tick", "pixels"];
 async function send(input, requestId = id(), focusRequest = null) {
   // Nothing this page sends is accepted any more (#291).
   if (!frame || staleHost) return;
@@ -385,6 +385,7 @@ async function send(input, requestId = id(), focusRequest = null) {
     else if (input.type === "wheel") return;
     // Re-sent once the request in flight finishes.
     else if (input.type === "display") { pendingDisplay = true; return; }
+    else if (input.type === "pixels") { pixelsSent = 0; return; }
     else if (input.type !== "tick") showError("Input is pending; wait for the refreshed selection");
     return;
   }
@@ -478,6 +479,11 @@ async function send(input, requestId = id(), focusRequest = null) {
     if (pendingDisplay) {
       pendingDisplay = false;
       setTimeout(sendDisplay, 0);
+    }
+    // A watched game draws its pictures on whole device pixels, so it must know them.
+    if (frame?.watching && pixelsSent !== canvas.height) {
+      pixelsSent = canvas.height;
+      setTimeout(() => send({ type: "pixels", height: canvas.height }), 0);
     }
     // Every acknowledged response can be the last request before opponents
     // need another tick, including a queued double click or focus transition.

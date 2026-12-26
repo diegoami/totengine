@@ -205,6 +205,12 @@ impl Client {
     /// its unit or city sprite to be drawn and hit-tested.
     pub(super) fn in_view(&self, px: f64, py: f64) -> bool {
         let (mx, my, mw, mh) = self.map_rect();
+        if self.filming() {
+            // The window's edges cut what lies on them.
+            let over = 60. * self.zoom;
+            return (mx - over..mx + mw + over).contains(&px)
+                && (my - over..my + mh + over).contains(&py);
+        }
         (mx + 32.0..mx + mw - 32.).contains(&px) && (my + 50.0..my + mh - 40.).contains(&py)
     }
 

@@ -74,12 +74,24 @@ fn rule_lines(rule: ObjectiveCountRule) -> [&'static str; 2] {
     }
 }
 
+/// A civ's adjective. A scenario's name table can hold scraps of older names where it should stand
+/// ("ls" for the Huns); then, and where it repeats the plural, it is made from the plural.
+pub(super) fn adjective_of(plural: &str, adjective: &str) -> String {
+    let alike = (plural.chars().zip(adjective.chars()))
+        .take_while(|(a, b)| a == b)
+        .count();
+    if alike >= 3 && adjective != plural {
+        return adjective.into();
+    }
+    plural.strip_suffix('s').unwrap_or(plural).into()
+}
+
 /// A civ of the board as an adjective, "West Roman"; its plain name without one.
 fn adjective(deadline: &Deadline, civ: i16) -> String {
     let board = &deadline.board;
     let entry = board.civs.iter().find(|c| i16::from(c.id) == civ);
     entry
-        .and_then(|c| c.names.get(2).filter(|n| !n.is_empty()).cloned())
+        .map(|c| adjective_of(&c.plural, c.names.get(2).map_or("", String::as_str)))
         .unwrap_or_else(|| u8::try_from(civ).map_or_else(|_| String::new(), |c| board.civ_name(c)))
 }
 
@@ -243,6 +255,18 @@ impl Client {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scraps_in_a_name_table_are_no_adjectives() {
+        for (plural, stored, wanted) in [
+            ("West Romans", "West Roman", "West Roman"),
+            ("Huns", "ls", "Hun"),
+            ("Anglo-Saxons", "Anglo-Saxons", "Anglo-Saxon"),
+            ("French", "", "French"),
+        ] {
+            assert_eq!(adjective_of(plural, stored), wanted);
+        }
+    }
 
     #[test]
     fn the_ini_switches_the_major_objectives() {

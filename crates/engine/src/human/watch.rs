@@ -34,10 +34,22 @@ pub enum Sight {
     /// A unit is gone. `by` is the civ whose move it fell to; `None` when it fell or went by its own
     /// civ's move: in an attack of its own, or used up, disbanded or lost at sea.
     Gone {
+        unit: usize,
         kind: u8,
         owner: u8,
         at: (u16, u16),
         by: Option<u8>,
+    },
+    /// An attack: `defender` is the best unit that fell, or the one that held.
+    Battle {
+        attacker: (u8, u8),
+        defender: (u8, u8),
+        from: (u16, u16),
+        at: (u16, u16),
+        /// The attacker won.
+        won: bool,
+        /// The defenders that fell.
+        fell: usize,
     },
     /// A city was founded (`from` is `None`), taken, or destroyed (`to` is `None`).
     City {
@@ -58,7 +70,15 @@ pub struct WatchStep {
     pub sights: Vec<Sight>,
 }
 
-type UnitRow = (u32, u8, u8, (u16, u16));
+#[derive(Clone, Copy)]
+struct UnitRow {
+    id: u32,
+    kind: u8,
+    owner: u8,
+    at: (u16, u16),
+    moves: u32,
+    damage: u8,
+}
 type CityRow = (u32, u8, (u16, u16), String);
 
 struct Before {
@@ -72,7 +92,14 @@ impl Before {
             units: world
                 .units
                 .iter()
-                .map(|u| (u.id, u.type_id, u.owner, (u.x, u.y)))
+                .map(|u| UnitRow {
+                    id: u.id,
+                    kind: u.type_id,
+                    owner: u.owner,
+                    at: (u.x, u.y),
+                    moves: u.moves_left,
+                    damage: u.damage,
+                })
                 .collect(),
             cities: world
                 .cities
@@ -82,9 +109,71 @@ impl Before {
         }
     }
 
+    /// The attack of `civ`'s step, read from what it left: the units that fell or were hurt on one
+    /// tile, and beside it the unit of the civ that fell, was hurt, moved or spent movement.
+    fn battle(&self, world: &WorldState, rules: &Rules, civ: u8) -> Option<Sight> {
+        let live = |slot: usize, id: u32| world.units.get(slot).filter(|u| u.id == id);
+        let units = || self.units.iter().enumerate().filter(|(_, u)| u.id != 0);
+        let gone = |(slot, u): &(usize, &UnitRow)| live(*slot, u.id).is_none();
+        let changed = |(slot, u): &(usize, &UnitRow)| {
+            live(*slot, u.id).is_none_or(|now| {
+                (now.x, now.y) != u.at || now.damage != u.damage || now.moves_left < u.moves
+            })
+        };
+        let width = 2 * world.map.stored_w as i32;
+        let beside = |a: (u16, u16), b: (u16, u16)| {
+            let dx = (i32::from(a.0) - i32::from(b.0)).abs();
+            let (dx, dy) = (dx.min(width - dx), (i32::from(a.1) - i32::from(b.1)).abs());
+            dx + dy <= 2
+        };
+        let strength = |u: &UnitRow| {
+            let kind = usize::from(u.kind);
+            rules.unit_defense(kind).unwrap_or(0) * rules.unit_hits(kind).unwrap_or(1)
+        };
+        let fallen: Vec<_> = units().filter(|u| u.1.owner != civ && gone(u)).collect();
+        if let Some((_, best)) = fallen.iter().max_by_key(|(_, u)| strength(u)) {
+            let (_, attacker) = units()
+                .filter(|u| u.1.owner == civ && beside(u.1.at, best.at) && changed(u))
+                .max_by_key(|(_, u)| rules.unit_attack(usize::from(u.kind)).unwrap_or(0))?;
+            return Some(Sight::Battle {
+                attacker: (civ, attacker.kind),
+                defender: (best.owner, best.kind),
+                from: attacker.at,
+                at: best.at,
+                won: true,
+                fell: fallen.iter().filter(|(_, u)| u.at == best.at).count(),
+            });
+        }
+        // Nobody else fell: an attacker did, on a defender that bears a wound.
+        let hurt = |slot: usize, u: &UnitRow| live(slot, u.id).is_some_and(|n| n.damage > u.damage);
+        units()
+            .filter(|u| u.1.owner == civ && gone(u))
+            .find_map(|(_, attacker)| {
+                let (_, held) = units()
+                    .filter(|(_, u)| u.owner != civ && beside(u.at, attacker.at))
+                    .filter(|(slot, u)| hurt(*slot, u))
+                    .max_by_key(|(_, u)| strength(u))?;
+                Some(Sight::Battle {
+                    attacker: (civ, attacker.kind),
+                    defender: (held.owner, held.kind),
+                    from: attacker.at,
+                    at: held.at,
+                    won: false,
+                    fell: 0,
+                })
+            })
+    }
+
     fn compare(&self, world: &WorldState, civ: Option<u8>) -> Vec<Sight> {
         let mut out = Vec::new();
-        for (unit, &(id, kind, owner, from)) in self.units.iter().enumerate() {
+        for (unit, row) in self.units.iter().enumerate() {
+            let UnitRow {
+                id,
+                kind,
+                owner,
+                at: from,
+                ..
+            } = *row;
             if id == 0 {
                 continue;
             }
@@ -98,6 +187,7 @@ impl Before {
                 }),
                 Some(_) => {}
                 None => out.push(Sight::Gone {
+                    unit,
                     kind,
                     owner,
                     at: from,
@@ -276,6 +366,22 @@ impl HumanSession {
         objective_score(world, seat.unwrap_or(self.human), rule)
     }
 
+    /// Each civ still in the game: its cities, and its objectives by `rule` in a scenario that
+    /// decides by them.
+    pub fn watched_table(&self, rule: ObjectiveCountRule) -> Vec<(u8, usize, Option<i32>)> {
+        let world = &self.game.world;
+        let mut cities = [0; 16];
+        for c in world.cities.iter().filter(|c| c.city_id != 0) {
+            cities[usize::from(c.owner & 15)] += 1;
+        }
+        let civs = world.living_civs().into_iter().filter(|&c| c != 0);
+        civs.map(|c| {
+            let own = objective_score(world, c, rule).map(|o| o.own);
+            (c, cities[usize::from(c)], own)
+        })
+        .collect()
+    }
+
     /// Whose move it is, 0 the barbarians' and `None` the end of the round.
     pub fn watched_mover(&self) -> Option<u8> {
         (self.cursor < 8).then_some(self.cursor)
@@ -295,6 +401,9 @@ impl HumanSession {
             Some(OrderResult::Attacked { .. } | OrderResult::UnitAi { fought: true, .. })
         );
         let mut sights = before.compare(&self.game.world, civ);
+        let battle = civ.and_then(|c| before.battle(&self.game.world, &self.game.rules, c));
+        // First, so that what fell and who took the city follow it.
+        sights.splice(0..0, battle);
         if !self.sees_everything() {
             sights.retain(|s| self.watcher_sees(s));
         }
@@ -314,6 +423,12 @@ impl HumanSession {
                 owner, from, to, ..
             } => *owner == me || near(from) && near(to),
             Sight::Gone { owner, at, by, .. } => *owner == me || *by == Some(me) || near(at),
+            Sight::Battle {
+                attacker,
+                defender,
+                at,
+                ..
+            } => attacker.0 == me || defender.0 == me || near(at),
             Sight::City { at, from, to, .. } => *from == Some(me) || *to == Some(me) || near(at),
         }
     }
@@ -419,6 +534,9 @@ mod tests {
                         assert_eq!(city.map(|c| (c.owner & 15) as u8), *to, "{name}");
                     }
                     Sight::Gone { .. } => {}
+                    Sight::Battle {
+                        attacker, defender, ..
+                    } => assert_ne!(attacker.0, defender.0),
                 }
             }
             steps += 1;
@@ -514,6 +632,42 @@ mod tests {
         };
         assert_eq!(known(&seen.seen), known(&own.seen));
         assert!(seen.seen.iter().any(Option::is_none));
+    }
+
+    /// An attack by hand, won and lost: who, with what, on whom, and where.
+    #[test]
+    fn a_battle_is_named_from_what_it_left() {
+        let mut s = generated(1);
+        play(&mut s, 12, |_, _| {});
+        let rules = s.game.rules.clone();
+        let w = &mut s.game.world;
+        let slot = |w: &WorldState, civ: u8| {
+            let mut units = w.units.iter();
+            units.position(|u| u.id != 0 && u.owner == civ).unwrap()
+        };
+        let (a, d) = (slot(w, 2), slot(w, 3));
+        (w.units[a].x, w.units[a].y, w.units[a].type_id) = (10, 10, 2);
+        (w.units[d].x, w.units[d].y, w.units[d].type_id) = (11, 11, 3);
+        let before = Before::new(w);
+        assert_eq!(before.battle(w, &rules, 2), None);
+        let mut won = w.clone();
+        won.units[d].id = 0;
+        won.units[a].damage += 3;
+        let battle = |won, fell| Sight::Battle {
+            attacker: (2, 2),
+            defender: (3, 3),
+            from: (10, 10),
+            at: (11, 11),
+            won,
+            fell,
+        };
+        assert_eq!(before.battle(&won, &rules, 2), Some(battle(true, 1)));
+        let mut lost = w.clone();
+        lost.units[a].id = 0;
+        // Used up with nobody hurt beside it: no battle.
+        assert_eq!(before.battle(&lost, &rules, 2), None);
+        lost.units[d].damage += 5;
+        assert_eq!(before.battle(&lost, &rules, 2), Some(battle(false, 0)));
     }
 
     /// The kinds of sights, made by hand, and which of them a side hears of.

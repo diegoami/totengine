@@ -1,0 +1,321 @@
+use super::show::Beat;
+use super::*;
+
+/// A new world from the setup screen, with each bot. Self-skips without CIVTOT_HOME.
+#[test]
+fn a_new_world_is_watched_from_the_setup_screen() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        eprintln!("skipping: CIVTOT_HOME unset");
+        return;
+    };
+    for bot in [AiPolicy::BuiltIn1, AiPolicy::OriginalUnits1] {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut c = Client::with_fallback(home.clone(), scratch.path().join("saves"), None);
+        (c.seed, c.size) = ("5".into(), 2);
+        if c.opponents != bot {
+            c.switch_opponents();
+        }
+        click(&mut c, "Watch: the computer plays every civ");
+        assert!(c.watching() && c.frame().advancing, "{}", c.status);
+        assert!(c.status.contains(bot_name(bot)) && c.status.contains("seed 5"));
+        key(&mut c, "4");
+        for _ in 0..4000 {
+            pass(&mut c, 5.);
+            if c.view().unwrap().observation.turn >= 5 {
+                break;
+            }
+        }
+        let v = c.view().unwrap();
+        assert!(v.observation.turn >= 5 && v.decision.is_none(), "{bot:?}");
+        assert!(!v.observation.cities.is_empty(), "{bot:?}");
+    }
+}
+
+fn send(c: &mut Client, input: Input) {
+    let id = 1 + c.receipts.keys().max().copied().unwrap_or(0);
+    c.input(c.revision, id, input).unwrap();
+}
+
+fn key(c: &mut Client, key: &str) {
+    send(c, Input::Key { key: key.into() });
+}
+
+fn click(c: &mut Client, label: &str) {
+    let buttons = c.buttons();
+    let b = buttons.iter().find(|b| b.label.contains(label));
+    let b = b.unwrap_or_else(|| panic!("no {label}: {}", c.status));
+    let (x, y) = (b.x + 3., b.y + 3.);
+    send(c, Input::Click { x, y });
+}
+
+/// Turns the clock and lets it work.
+fn pass(c: &mut Client, seconds: f64) {
+    c.watch.as_mut().unwrap().clock += Duration::from_secs_f64(seconds);
+    send(c, Input::Tick);
+}
+
+fn revision(c: &Client) -> u64 {
+    c.view().unwrap().revision
+}
+
+fn show(c: &Client) -> &Show {
+    &c.watch.as_ref().unwrap().show
+}
+
+/// Fall of Rome from the start box, with nobody at any seat; `None` without the installation.
+fn rome(scratch: &Path) -> Option<Client> {
+    let file = "FallRome/ROMFALL.scn";
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        eprintln!("skipping: CIVTOT_HOME unset");
+        return None;
+    };
+    if !Path::new(&home).join(file).is_file() {
+        eprintln!("skipping: no FallRome scenario");
+        return None;
+    }
+    let mut c = Client::with_fallback(home, scratch.join("saves"), None);
+    c.seed = "7".into();
+    c.pick_scenario(file).unwrap();
+    // The bot of these expectations, whatever the engine proposes.
+    if let Some(Modal::ScenarioStart(choice)) = &mut c.modal {
+        choice.bot = AiPolicy::BuiltIn1;
+    }
+    click(&mut c, "Watch: the computer plays every civ");
+    Some(c)
+}
+
+/// Ticks until the round has been played and its telling begins.
+fn play_round(c: &mut Client) {
+    for _ in 0..4000 {
+        send(c, Input::Tick);
+        if !show(c).idle() {
+            return;
+        }
+    }
+    panic!("nothing to tell: {}", c.status);
+}
+
+#[test]
+fn a_round_is_told_scene_by_scene_and_catches_up_with_the_game() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    let before = show(&c).pieces.clone();
+    let opening = show(&c).head.clone();
+    assert!(opening.when.ends_with("Turn 0"), "{}", opening.when);
+    assert_eq!(opening.table[0].1, "West Romans");
+    assert_eq!((opening.table[0].2, opening.table[0].3), (43, Some(35)));
+    play_round(&mut c);
+    // The game is a round ahead; the stage and the head line are still where the telling begins.
+    assert_eq!(c.view().unwrap().observation.turn, 1);
+    assert_eq!(show(&c).pieces, before);
+    assert_eq!(show(&c).head.when, opening.when);
+
+    let mut captions = Vec::new();
+    let (mut attacks, mut cities, mut cards) = (0, 0, 0);
+    for _ in 0..200 {
+        let step = revision(&c);
+        let shown = show(&c);
+        match shown.beat(Duration::ZERO).map(|b| b.0) {
+            Some(Beat::Attack(f)) => {
+                attacks += 1;
+                // Followed: West Rome. Named: both sides, and where.
+                assert!(f.attacker.0 == 1 || f.defender.0 == 1);
+                let (_, line) = shown.caption.clone().unwrap();
+                assert!(line.contains(" attack") && line.contains("Roman"), "{line}");
+                let (_, middle) = (f.from, f.at);
+                assert!(
+                    c.spot_for_tests(middle).is_some(),
+                    "out of the picture: {line}"
+                );
+            }
+            Some(Beat::Outcome(f, gone)) => {
+                // Who fell is still there while it is decided, and leaves after.
+                assert!(!f.won || !gone.is_empty());
+            }
+            Some(Beat::City(at, owner, _)) => {
+                cities += 1;
+                let town = shown.town(*at).map(|t| t.owner);
+                assert_eq!(town, *owner);
+            }
+            Some(Beat::Card(title, lines)) => {
+                cards += 1;
+                assert!(title.is_empty() || title.ends_with("Turn 1"), "{title}");
+                assert!(!lines.is_empty());
+            }
+            _ => {}
+        }
+        captions.extend(shown.caption.clone().map(|c| c.1));
+        if shown.idle() {
+            break;
+        }
+        assert_eq!(revision(&c), step);
+        pass(&mut c, 20.);
+    }
+    assert!(attacks > 0 && cities > 0 && cards == 1, "{captions:#?}");
+    assert!(attacks <= 8, "a round is told, not listed: {attacks}");
+    let taken = " from the West Romans";
+    assert!(captions.iter().any(|l| l.contains(taken)), "{captions:#?}");
+    // Then the stage is the game again.
+    let o = c.view().unwrap().observation;
+    send(&mut c, Input::Tick);
+    let owners: Vec<_> = show(&c).towns.iter().map(|t| (t.at, t.owner)).collect();
+    let real: Vec<_> = o.cities.iter().map(|k| ((k.x, k.y), k.owner)).collect();
+    assert_eq!(owners, real);
+    assert!(show(&c).head.when.ends_with("Turn 1"));
+}
+
+#[test]
+fn a_picture_shows_one_figure_a_tile_and_no_garrison() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    // Zoom and size: the pictures are drawn at whole multiples.
+    for height in [768, 1080, 1536] {
+        send(&mut c, Input::Pixels { height });
+        let pixels = f64::from(height) / 768.;
+        let level = c.zoom * pixels;
+        assert!(
+            (level - level.round()).abs() < 1e-9 && level >= 1.,
+            "{level}"
+        );
+        for pan in [c.pan.0, c.pan.1] {
+            let on = pan * pixels;
+            assert!((on - on.round()).abs() < 1e-6, "{on}");
+        }
+    }
+    send(&mut c, Input::Pixels { height: 768 });
+    let zoom = c.zoom;
+    key(&mut c, "+");
+    assert_eq!(c.zoom, zoom * 2.);
+    key(&mut c, "-");
+    assert_eq!(c.zoom, zoom);
+    let v = c.view().unwrap();
+    let towns: Vec<_> = show(&c).towns.iter().map(|t| t.at).collect();
+    let in_sight = |at: (u16, u16)| c.spot_for_tests(at).is_some();
+    let open: std::collections::BTreeSet<_> = (v.observation.units.iter())
+        .map(|u| (u.x, u.y))
+        .filter(|at| !towns.contains(at) && in_sight(*at))
+        .collect();
+    let mut draws = Vec::new();
+    c.watch_draw(&mut draws, &v);
+    let figures = draws
+        .iter()
+        .filter(|d| matches!(d, Draw::Sprite { sprite, .. } if sprite.starts_with("unit-")));
+    assert_eq!(figures.count(), open.len());
+}
+
+/// Fall of Rome from the start box, with nobody at any seat.
+#[test]
+fn a_scenario_is_watched_paused_stepped_and_seen_from_other_sides() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    assert!(c.watching() && c.modal.is_none(), "{}", c.status);
+    let frame = c.frame();
+    assert!(frame.watching && frame.advancing && frame.phase == "Opponents");
+    assert_ne!(c.seed, "7", "the next game is another one");
+    assert!(c.status.contains("seed 7"));
+    play_round(&mut c);
+    assert!(c.receipts.len() < 3, "ticks leave no receipts");
+
+    // Pause, one step, and on.
+    key(&mut c, " ");
+    let still = c.frame().draws.len();
+    pass(&mut c, 10.);
+    assert_eq!(c.frame().draws.len(), still);
+    assert!(!c.frame().advancing);
+    key(&mut c, "s");
+    assert!(show(&c).caption.is_some() || show(&c).card.is_some());
+    assert!(!c.frame().advancing);
+    click(&mut c, "Play [Space]");
+    assert!(c.frame().advancing);
+
+    // Another side's map is smaller than the whole one, which comes last again.
+    let units = |c: &Client| c.view().unwrap().observation.units.len();
+    let all = units(&c);
+    key(&mut c, "v");
+    assert!(units(&c) < all, "{}", c.status);
+    assert_eq!(show(&c).pieces.len(), units(&c));
+    for _ in 0..8 {
+        if c.status == "The whole map." {
+            break;
+        }
+        key(&mut c, "v");
+    }
+    assert_eq!((units(&c), c.view().unwrap().observation.civ), (all, 1));
+
+    // Whom the camera follows: from West Rome to the next civ, at last everybody, nobody.
+    let follow = |c: &Client| c.watch.as_ref().unwrap().follow;
+    assert_eq!(follow(&c), Follow::Civ(1));
+    key(&mut c, "f");
+    assert_eq!(
+        (follow(&c), c.status.as_str()),
+        (Follow::Civ(2), "Following the Anglo-Saxons.")
+    );
+    for _ in 0..7 {
+        key(&mut c, "f");
+    }
+    assert_eq!(follow(&c), Follow::Here);
+    key(&mut c, "f");
+    assert_eq!(follow(&c), Follow::Civ(1));
+
+    // Nothing here plays, and nothing is saved.
+    let before = c.loaded.as_ref().unwrap().session.checkpoint("");
+    assert!(c.order(Command::EndTurn).is_err());
+    key(&mut c, "Ctrl+s");
+    assert!(c.modal.is_none() && c.status.contains("not saved"));
+    assert_eq!(c.loaded.as_ref().unwrap().session.checkpoint(""), before);
+
+    // A box of the game closes by itself; a window of the person's holds the game.
+    c.open(Modal::Notice {
+        title: "Scenario rules",
+        lines: vec!["This scenario ends in five turns.".into()],
+    });
+    send(&mut c, Input::Tick);
+    assert!(c.modal.is_some() && c.frame().advancing);
+    // Paused, it stays; the keys work over it.
+    key(&mut c, " ");
+    pass(&mut c, 10.);
+    assert!(c.modal.is_some() && c.status == "Paused.");
+    key(&mut c, " ");
+    pass(&mut c, 10.);
+    assert!(c.modal.is_none());
+    key(&mut c, "?");
+    assert!(c.modal.is_some() && !c.frame().advancing);
+    let held = revision(&c);
+    pass(&mut c, 100.);
+    assert_eq!(revision(&c), held);
+    key(&mut c, "Escape");
+    assert!(c.frame().advancing);
+
+    // The strip ends within the narrowest stage.
+    c.stage_w = f64::from(WIDTH);
+    let buttons = c.watch_buttons();
+    assert!(buttons.iter().all(|b| b.x + b.w <= c.stage_w - 20.));
+    // Only the map, all over the stage, and back by the same key.
+    let labels = |c: &Client| c.buttons().len();
+    let (shown, map) = (labels(&c), c.map_rect());
+    key(&mut c, "h");
+    assert_eq!((labels(&c), c.map_rect()), (0, (0., 0., c.stage_w, 768.)));
+    assert!(c.frame().film && c.frame().advancing);
+    key(&mut c, "h");
+    assert_eq!((labels(&c), c.map_rect()), (shown, map));
+
+    // Fastest: whole rounds, and the log keeps what happened.
+    key(&mut c, "4");
+    let turn = |c: &Client| c.view().unwrap().observation.turn;
+    let now = turn(&c);
+    for _ in 0..4000 {
+        pass(&mut c, 5.);
+        if turn(&c) > now {
+            break;
+        }
+    }
+    assert_eq!(turn(&c), now + 1);
+    let log = &c.notice_log;
+    assert!(log.iter().any(|(_, l)| l.contains(" take ")), "{log:?}");
+}

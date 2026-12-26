@@ -139,6 +139,11 @@ pub enum Input {
         width: u32,
         fullscreen: bool,
     },
+    /// How many device pixels the stage's height has, for pictures that fall on whole ones.
+    /// Presentation-only and accepted at any revision, like the display.
+    Pixels {
+        height: u32,
+    },
     Tick,
 }
 #[derive(Clone, Serialize)]
@@ -835,6 +840,8 @@ pub struct Client {
     scenario_end: result::ScenarioEnd,
     /// How a game that plays itself is being watched.
     watch: Option<Box<watch::Watching>>,
+    /// Device pixels to a pixel of the stage.
+    stage_pixels: f64,
     pub closed: bool,
     advancing: bool,
     saves: PathBuf,
@@ -937,6 +944,7 @@ impl Client {
             warning_seen: None,
             scenario_end: result::ScenarioEnd::default(),
             watch: None,
+            stage_pixels: 1.,
             news: Vec::new(),
             dispatch_seen: 0,
             dispatches: Vec::new(),
@@ -1256,10 +1264,16 @@ impl Client {
             self.notice_log.drain(..excess);
             self.event_seen = v.event_serial;
         }
+        if self.watching() {
+            for words in std::mem::take(&mut self.event_boxes) {
+                self.tell_event(&words);
+            }
+            return;
+        }
         if self.event_boxes.is_empty()
             || self.modal.is_some()
             || self.city_open
-            || !(self.watching() || matches!(v.phase, Phase::Human | Phase::GameOver))
+            || !matches!(v.phase, Phase::Human | Phase::GameOver)
         {
             return;
         }
@@ -1282,7 +1296,10 @@ impl Client {
         } else {
             Vec::new()
         };
-        self.sync_ending(&v);
+        // A watched game's round is told before its end is.
+        if !self.watching() || self.watch.as_ref().is_some_and(|w| w.told()) {
+            self.sync_ending(&v);
+        }
         self.hear_dispatches(&v);
         self.open_dispatches(&v);
         self.open_news(&v);
@@ -1917,6 +1934,12 @@ impl Client {
         if self.receipts.len() >= 100_000 {
             return Err("Client input limit reached; save and restart".into());
         }
+        if let Input::Pixels { height } = input {
+            self.set_stage_pixels(height);
+            self.revision += 1;
+            self.receipts.insert(id, (revision, input));
+            return Ok(());
+        }
         if let Input::Display { width, fullscreen } = input {
             // A window can resize at any time; never stale (#321).
             self.stage_w = f64::from(width.clamp(WIDTH, MAX_WIDTH));
@@ -2105,7 +2128,7 @@ impl Client {
                 }
             }
             Input::Key { key } => self.key(&key),
-            Input::Display { .. } => Ok(()),
+            Input::Display { .. } | Input::Pixels { .. } => Ok(()),
             Input::Wheel { x, y, delta } => {
                 if !x.is_finite() || !y.is_finite() {
                     return Err("Invalid pointer position".into());
@@ -5096,11 +5119,11 @@ impl Client {
                 draws.push(rect(mx + mw - 1., my, 1., mh, style::INSET));
                 draws.push(rect(mx + 1., my + 1., mw - 2., 1., "#2b3028"));
                 self.map_draw(&mut draws, v);
+                self.watch_draw(&mut draws, v);
                 self.band_draw(&mut draws, v);
                 self.dock_draw(&mut draws);
                 self.side_draw(&mut draws, v);
                 self.strip_draw(&mut draws, v);
-                self.watch_draw(&mut draws, v);
                 self.menu_bar_draw(&mut draws, &title);
             }
         } else {
@@ -5614,7 +5637,12 @@ impl Client {
             turn: view.as_ref().map(|v| v.observation.turn),
             revision: self.revision,
             advancing,
-            phase: view.map_or_else(|| "Setup".into(), |v| format!("{:?}", v.phase)),
+            // The adapters send ticks while others move; a watched game's telling is that too.
+            phase: if watching && advancing {
+                "Opponents".into()
+            } else {
+                view.map_or_else(|| "Setup".into(), |v| format!("{:?}", v.phase))
+            },
             draws,
             entry: self.entry_meta(),
             status: self.status.clone(),
@@ -5870,9 +5898,11 @@ impl Client {
             let x = ((i % (usize::from(o.w2) / 2)) * 2) as u16 + (y & 1);
             let (px0, py) = point(x, y);
             for px in self.copies(o, px0) {
-                if !(mx + 32. * self.zoom..mx + mw - 32. * self.zoom).contains(&px)
-                    || !(my + 48. * self.zoom..my + mh - 16. * self.zoom).contains(&py)
-                {
+                // A film's map fills the window to its edges, which cut the outer tiles.
+                let over = if self.filming() { 160. * self.zoom } else { 0. };
+                let across = mx + 32. * self.zoom - over..mx + mw - 32. * self.zoom + over;
+                let down = my + 48. * self.zoom - over..my + mh - 16. * self.zoom + over;
+                if !across.contains(&px) || !down.contains(&py) {
                     continue;
                 }
                 let variant = u32::from((x / 2 + y) % 3);
@@ -6067,6 +6097,8 @@ impl Client {
                 }
             }
         }
+        // A watched game shows its own stage.
+        let bare = bare || self.watching();
         for c in o.cities.iter().filter(|_| !bare) {
             let (px0, py) = point(c.x, c.y);
             for px in self.copies(o, px0) {

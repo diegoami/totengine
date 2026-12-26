@@ -1,9 +1,10 @@
 //! Watching a game that plays itself: every civilization has a computer player
 //! ([`HumanSession::watch_scenario`]) and the person looks on, with a pause, a single step, four
-//! speeds, a choice of whose map to see and a camera that follows.
+//! speeds, a choice of whose map to see and of whom the camera follows.
 //!
-//! Nothing here reaches the game. Its boxes close by themselves; a window the person opens holds
-//! the game until it is closed. Meant to be filmed: large captions, no waiting for a key.
+//! A round is played first and then told, scene by scene ([`show`]); [`draw`] puts it on the
+//! screen. Nothing here reaches the game. Its boxes close by themselves; a window the person opens
+//! holds the game until it is closed. Meant to be filmed: large captions, no waiting for a key.
 
 use std::time::{Duration, Instant};
 
@@ -12,15 +13,17 @@ use engine::human::{Sight, WatchStep};
 
 use super::*;
 
+mod draw;
+mod show;
+#[cfg(test)]
+mod tests;
+
+use show::Show;
+
 /// The result waits this long for a "Stop here".
 const RESULT: Duration = Duration::from_secs(20);
 /// Real time one tick may work before the screen gets a turn.
-const WORK: Duration = Duration::from_millis(200);
-/// The camera jumps no more often than this, but for a city that changes hands.
-const CAMERA: Duration = Duration::from_millis(1200);
-const HEAD_H: f64 = 38.;
-const HEAD: u32 = 22;
-const CAPTION: u32 = 28;
+const WORK: Duration = Duration::from_millis(150);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Speed {
@@ -38,17 +41,6 @@ impl Speed {
         (Self::Fastest, "Fastest"),
     ];
 
-    /// How long a picture stays: of plain moves, of a battle, of a city changing hands.
-    fn holds(self) -> [Duration; 3] {
-        let ms = match self {
-            Self::Slow => [250, 1500, 3000],
-            Self::Normal => [120, 350, 1200],
-            Self::Fast => [100, 100, 700],
-            Self::Fastest => [0, 0, 0],
-        };
-        ms.map(Duration::from_millis)
-    }
-
     /// How long a message box stays; `None` keeps it in the log only.
     fn box_time(self) -> Option<Duration> {
         match self {
@@ -58,15 +50,15 @@ impl Speed {
             Self::Fastest => None,
         }
     }
+}
 
-    /// The moves shown in one picture.
-    fn moves(self) -> usize {
-        match self {
-            Self::Slow => 1,
-            Self::Normal => 12,
-            Self::Fast | Self::Fastest => usize::MAX,
-        }
-    }
+/// Whose story is told.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Follow {
+    Civ(u8),
+    Everybody,
+    /// The camera stays where it is, and what happens there is told.
+    Here,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,63 +68,53 @@ pub(super) enum Key {
     Speed(Speed),
     /// The next side to look from: the whole map, then each civ.
     View,
+    /// The next to follow: each civ, everybody, nobody.
     Follow,
-    /// Only the map with its head line and captions, to be filmed.
+    /// Only the map with its head line, captions and legend, to be filmed.
     Film,
-}
-
-/// What the last picture shows besides the map.
-#[derive(Debug, Default)]
-struct Picture {
-    moves: Vec<((u16, u16), (u16, u16))>,
-    /// Battles, and cities that changed.
-    marks: Vec<((u16, u16), bool)>,
+    /// Closer or farther.
+    Zoom(i32),
 }
 
 #[derive(Debug)]
 pub(super) struct Watching {
     speed: Speed,
     paused: bool,
-    follow: bool,
+    follow: Follow,
     film: bool,
     bot: AiPolicy,
     seed: u64,
     /// The civ whose figures go with the whole map.
     viewer: u8,
-    begun: Instant,
-    /// Tests turn the clock with it.
-    skew: Duration,
-    /// Nothing moves before this time.
-    until: Duration,
-    /// The message box that closes by itself, by its [`Client::modal_id`].
-    own_box: Option<u64>,
-    caption: Option<(String, Duration)>,
-    camera: Duration,
-    picture: Picture,
+    /// Time as the show counts it: it stands while nothing runs.
+    clock: Duration,
+    ticked: Instant,
+    /// The message box that closes by itself, by its [`Client::modal_id`], and when.
+    own_box: Option<(u64, Duration)>,
+    /// Device pixels to a pixel of the stage, as the adapter reports it.
+    pixels: f64,
+    /// Device pixels to a pixel of the installed pictures; whole from 1 on, so that they are sharp.
+    level: usize,
+    show: Show,
 }
 
+/// The magnifications of the pictures.
+const LEVELS: [f64; 7] = [0.25, 0.5, 1., 2., 3., 4., 6.];
+
 impl Watching {
-    fn new(bot: AiPolicy, seed: u64, viewer: u8) -> Self {
-        Self {
-            speed: Speed::Normal,
-            paused: false,
-            follow: true,
-            film: false,
-            bot,
-            seed,
-            viewer,
-            begun: Instant::now(),
-            skew: Duration::ZERO,
-            until: Duration::ZERO,
-            own_box: None,
-            caption: None,
-            camera: Duration::ZERO,
-            picture: Picture::default(),
-        }
+    /// The widest of the levels that shows a unit well: about a quarter larger than the original.
+    fn usual_level(pixels: f64) -> usize {
+        let wanted = (pixels * 1.25).round().max(1.);
+        LEVELS.iter().rposition(|&l| l <= wanted).unwrap_or(2)
     }
 
-    fn now(&self) -> Duration {
-        self.begun.elapsed() + self.skew
+    /// Nothing of the last round is left to tell.
+    pub(super) fn told(&self) -> bool {
+        self.show.idle()
+    }
+
+    fn zoom(&self) -> f64 {
+        LEVELS[self.level] / self.pixels
     }
 }
 
@@ -215,7 +197,7 @@ impl Client {
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         // The next game is another one unless the player types this seed again.
         self.seed = random_seed().unwrap_or_default();
-        self.begin_watching(bot, seed, viewer);
+        self.begin_watching(bot, seed, viewer, Follow::Civ(viewer));
         self.status = format!(
             "Watching {} · {} plays every civilization · seed {seed}",
             choice.path,
@@ -241,7 +223,7 @@ impl Client {
         self.begin(session, resources, atlas)?;
         self.remember_setup(None);
         self.seed = random_seed().unwrap_or_default();
-        self.begin_watching(bot, u64::from(seed), viewer);
+        self.begin_watching(bot, u64::from(seed), viewer, Follow::Everybody);
         self.status = format!(
             "Watching a new world · {} plays every civilization · seed {seed}",
             bot_name(bot)
@@ -249,14 +231,68 @@ impl Client {
         Ok(())
     }
 
-    fn begin_watching(&mut self, bot: AiPolicy, seed: u64, viewer: u8) {
-        self.watch = Some(Box::new(Watching::new(bot, seed, viewer)));
+    fn begin_watching(&mut self, bot: AiPolicy, seed: u64, viewer: u8, follow: Follow) {
+        let pixels = self.stage_pixels;
+        self.watch = Some(Box::new(Watching {
+            speed: Speed::Normal,
+            paused: false,
+            follow,
+            film: false,
+            bot,
+            seed,
+            viewer,
+            clock: Duration::ZERO,
+            ticked: Instant::now(),
+            own_box: None,
+            pixels,
+            level: Watching::usual_level(pixels),
+            show: Show::default(),
+        }));
         self.modal = None;
         self.moving = false;
         self.advancing = false;
         self.active = None;
-        self.zoom = ZOOM_MEDIUM_OUT;
+        self.inspect = None;
+        self.zoom = self.watch.as_ref().map_or(1., |w| w.zoom());
         self.center();
+        self.snap_pan();
+        self.open_show();
+    }
+
+    /// The adapter's report of how many device pixels the stage's height has.
+    pub(super) fn set_stage_pixels(&mut self, height: u32) {
+        let pixels = f64::from(height.clamp(384, 8192)) / 768.;
+        if (pixels - self.stage_pixels).abs() < 1e-6 {
+            return;
+        }
+        self.stage_pixels = pixels;
+        if !self.watching() {
+            return;
+        }
+        let Some(w) = self.watch.as_mut() else { return };
+        // The same choice, seen from the usual one.
+        let off = w.level as i32 - Watching::usual_level(w.pixels) as i32;
+        w.pixels = pixels;
+        let level = Watching::usual_level(pixels) as i32 + off;
+        self.set_level(level);
+    }
+
+    fn set_level(&mut self, level: i32) {
+        let Some(w) = self.watch.as_mut() else { return };
+        w.level = level.clamp(0, LEVELS.len() as i32 - 1) as usize;
+        let zoom = w.zoom();
+        let (ax, ay) = self.anchor();
+        let k = zoom / self.zoom;
+        self.pan = (ax - (ax - self.pan.0) * k, ay - (ay - self.pan.1) * k);
+        self.zoom = zoom;
+        self.snap_pan();
+    }
+
+    /// Whole device pixels, or the pictures blur.
+    fn snap_pan(&mut self) {
+        let pixels = self.watch.as_ref().map_or(1., |w| w.pixels);
+        self.pan.0 = (self.pan.0 * pixels).round() / pixels;
+        self.pan.1 = (self.pan.1 * pixels).round() / pixels;
     }
 
     /// Only the map is on the screen, with the head line, the captions and the game's boxes.
@@ -269,23 +305,26 @@ impl Client {
         let Some(w) = self.watch.as_ref().filter(|_| self.watching()) else {
             return false;
         };
-        let open = match &self.modal {
-            None => false,
-            Some(_) => w.own_box != Some(self.modal_id),
-        };
-        !w.paused
-            && !open
-            && !self.city_open
-            && self.menu.is_none()
-            && self.view().is_some_and(|v| v.phase == Phase::Opponents)
+        let held = self.modal.is_some() && w.own_box.map(|b| b.0) != Some(self.modal_id);
+        // What the last round brought is still told when the game is over.
+        let goes_on = !w.show.idle()
+            || self
+                .loaded
+                .as_ref()
+                .is_some_and(|l| l.session.phase() == Phase::Opponents);
+        !w.paused && !held && !self.city_open && self.menu.is_none() && goes_on
     }
 
-    /// Milliseconds until the next picture is due.
+    /// Milliseconds until something changes on the screen.
     pub(super) fn watch_wait(&self) -> u32 {
         let wait = self.watch.as_ref().map_or(Duration::ZERO, |w| {
-            w.until.saturating_sub(w.now()).min(Duration::from_secs(60))
+            let until = match w.own_box {
+                Some((_, until)) => until,
+                None => w.show.until(),
+            };
+            until.saturating_sub(w.clock)
         });
-        wait.as_millis() as u32
+        wait.as_millis().min(200) as u32
     }
 
     pub(super) fn watch_tick(&mut self) {
@@ -293,154 +332,17 @@ impl Client {
             return;
         }
         let Some(w) = self.watch.as_mut() else { return };
-        if w.now() < w.until {
+        // A pause, or a slow machine, is not time that passed.
+        w.clock += w.ticked.elapsed().min(Duration::from_millis(250));
+        w.ticked = Instant::now();
+        if let Some((_, until)) = w.own_box {
+            if w.clock >= until {
+                w.own_box = None;
+                self.modal = None;
+            }
             return;
         }
-        if w.own_box.take().is_some() {
-            self.modal = None;
-            return;
-        }
-        let speed = w.speed;
-        self.next_picture(speed);
-    }
-
-    /// Plays until there is something to see at this speed.
-    fn next_picture(&mut self, speed: Speed) {
-        let begun = Instant::now();
-        let mut picture = Picture::default();
-        let (mut battle, mut city) = (None, None);
-        let mut news = Vec::new();
-        loop {
-            let Some(loaded) = self.loaded.as_mut() else {
-                return;
-            };
-            let Some(step) = loaded.session.watch_step() else {
-                break;
-            };
-            let round = step.civ.is_none();
-            let mut changed = false;
-            for sight in &step.sights {
-                match sight {
-                    Sight::Moved { from, to, .. } => picture.moves.push((*from, *to)),
-                    Sight::City { at, .. } => {
-                        picture.marks.push((*at, true));
-                        city = Some(*at);
-                        changed = true;
-                    }
-                    Sight::Gone { at, by, .. } if step.fought || by.is_some() => {
-                        picture.marks.push((*at, false));
-                        battle = Some(*at);
-                    }
-                    Sight::Gone { .. } => {}
-                }
-            }
-            news.extend(self.told(&step));
-            let next_civ = self.mover() != step.civ && !picture.moves.is_empty();
-            let enough = match speed {
-                Speed::Fastest => false,
-                Speed::Fast => next_civ || changed,
-                Speed::Slow | Speed::Normal => {
-                    next_civ || changed || battle.is_some() || picture.moves.len() >= speed.moves()
-                }
-            };
-            if round || enough || begun.elapsed() >= WORK {
-                break;
-            }
-        }
-        self.refresh();
-        self.active = None;
-        let whole = self
-            .loaded
-            .as_ref()
-            .is_some_and(|l| l.session.watched_from().is_none());
-        let turn = self.view().map_or(0, |v| v.observation.turn);
-        for (line, big) in &news {
-            if *big {
-                self.notice_log.push((turn, line.clone()));
-            }
-        }
-        if whole {
-            // The figures shown are one civ's; the notices of its cities would read as everybody's.
-            self.notice_turn = Some(turn);
-        }
-        let [plain, fight, taken] = speed.holds();
-        let hold = match (city, battle) {
-            (Some(_), _) => taken,
-            (None, Some(_)) => fight,
-            _ => plain,
-        };
-        let first_move = picture.moves.first().map(|m| m.1);
-        let Some(w) = self.watch.as_mut() else { return };
-        let now = w.now();
-        w.until = now + hold;
-        if let Some((line, _)) = news.into_iter().max_by_key(|(_, big)| *big) {
-            w.caption = Some((line, now + hold.max(Duration::from_millis(1800))));
-        }
-        w.picture = picture;
-        let spot = city.or(battle).or(first_move);
-        let due = city.is_some() || now >= w.camera + CAMERA;
-        if let Some((x, y)) = spot.filter(|_| w.follow && due) {
-            if !self.comfortably_in_view(x, y) {
-                self.center_on(x, y);
-                if let Some(w) = self.watch.as_mut() {
-                    w.camera = now;
-                }
-            }
-        }
-    }
-
-    fn mover(&self) -> Option<u8> {
-        self.loaded.as_ref()?.session.watched_mover()
-    }
-
-    /// A step in words, and whether it belongs in the message log.
-    fn told(&self, step: &WatchStep) -> Vec<(String, bool)> {
-        let Some(loaded) = &self.loaded else {
-            return Vec::new();
-        };
-        let name = |civ: u8| loaded.session.watched_name(civ);
-        let mut out = Vec::new();
-        let mut fallen: Vec<(u8, Option<u8>, Vec<u8>)> = Vec::new();
-        for sight in &step.sights {
-            match sight {
-                Sight::City {
-                    name: city,
-                    from,
-                    to,
-                    ..
-                } => out.push((
-                    match (from, to) {
-                        (Some(from), Some(to)) => {
-                            format!("{} take {city} from the {}", name(*to), name(*from))
-                        }
-                        (None, Some(to)) => format!("{} found {city}", name(*to)),
-                        _ => format!("{city} is destroyed"),
-                    },
-                    true,
-                )),
-                Sight::Gone {
-                    kind, owner, by, ..
-                } if step.fought || by.is_some() => {
-                    match fallen.iter_mut().find(|f| f.0 == *owner && f.1 == *by) {
-                        Some(f) => f.2.push(*kind),
-                        None => fallen.push((*owner, *by, vec![*kind])),
-                    }
-                }
-                _ => {}
-            }
-        }
-        for (owner, by, kinds) in fallen {
-            let what = match kinds[..] {
-                [kind] => format!("a unit of {}", self.item_name(kind as i8)),
-                _ => format!("{} units", kinds.len()),
-            };
-            let line = match by {
-                Some(by) => format!("{} destroy {what} of the {}", name(by), name(owner)),
-                None => format!("{} lose {what} in an attack", name(owner)),
-            };
-            out.push((line, false));
-        }
-        out
+        self.show_tick();
     }
 
     /// After each input: a box that opened by itself also closes by itself.
@@ -453,17 +355,15 @@ impl Client {
             Some(Modal::Ending(_)) => true,
             _ => false,
         };
-        let (id, over) = (
-            self.modal_id,
-            self.view().is_some_and(|v| v.phase == Phase::GameOver),
-        );
+        let id = self.modal_id;
+        let over = self.view().is_some_and(|v| v.phase == Phase::GameOver);
         let result = matches!(self.modal, Some(Modal::Ending(_)));
         let Some(w) = self.watch.as_mut() else { return };
         if !own || over {
             w.own_box = None;
             return;
         }
-        if w.own_box == Some(id) {
+        if w.own_box.map(|b| b.0) == Some(id) {
             return;
         }
         let time = if result {
@@ -472,10 +372,7 @@ impl Client {
             w.speed.box_time()
         };
         match time {
-            Some(time) => {
-                w.own_box = Some(id);
-                w.until = w.now() + time;
-            }
+            Some(time) => w.own_box = Some((id, w.clock + time)),
             None => self.modal = None,
         }
     }
@@ -484,7 +381,7 @@ impl Client {
         if !self.watching() {
             return Err("Nothing is being watched".into());
         }
-        let before = self.anchor();
+        let anchor = self.anchor();
         let Some(w) = self.watch.as_mut() else {
             return Ok(());
         };
@@ -498,27 +395,39 @@ impl Client {
                 if w.own_box.take().is_some() {
                     self.modal = None;
                 }
-                self.next_picture(Speed::Slow);
+                self.show_step();
                 self.status = "One step. Space plays on.".into();
             }
             Key::Speed(speed) => {
                 w.speed = speed;
                 w.paused = false;
-                w.until = w.now();
                 if w.own_box.take().is_some() {
                     self.modal = None;
                 }
                 let name = Speed::ALL.iter().find(|s| s.0 == speed).map_or("", |s| s.1);
                 self.status = format!("Speed: {name}.");
+                if speed == Speed::Fastest {
+                    // Nothing more of this round is told.
+                    self.open_show();
+                }
             }
             Key::Follow => {
-                w.follow = !w.follow;
-                self.status = if w.follow {
-                    "The camera follows what happens."
-                } else {
-                    "The camera stays where you put it."
-                }
-                .into();
+                let civs = self
+                    .loaded
+                    .as_ref()
+                    .map(|l| l.session.watched_civs())
+                    .unwrap_or_default();
+                let next = |after: u8| civs.iter().find(|c| c.0 > after).map(|c| Follow::Civ(c.0));
+                w.follow = match w.follow {
+                    Follow::Civ(civ) => next(civ).unwrap_or(Follow::Everybody),
+                    Follow::Everybody => Follow::Here,
+                    Follow::Here => next(0).unwrap_or(Follow::Everybody),
+                };
+                self.status = match w.follow {
+                    Follow::Civ(_) => format!("Following the {}.", self.followed()),
+                    Follow::Everybody => "Following everybody.".into(),
+                    Follow::Here => "The camera stays where you put it.".into(),
+                };
             }
             Key::Film => {
                 w.film = !w.film;
@@ -529,8 +438,13 @@ impl Client {
                 }
                 .into();
                 // What was in the middle stays there.
-                self.pan.0 += self.anchor().0 - before.0;
-                self.pan.1 += self.anchor().1 - before.1;
+                self.pan.0 += self.anchor().0 - anchor.0;
+                self.pan.1 += self.anchor().1 - anchor.1;
+                self.snap_pan();
+            }
+            Key::Zoom(by) => {
+                let level = w.level as i32 + by;
+                self.set_level(level);
             }
             Key::View => {
                 let loaded = self.loaded.as_mut().ok_or("Start a game first")?;
@@ -551,15 +465,26 @@ impl Client {
                 self.city = None;
                 self.refresh();
                 self.active = None;
+                self.open_show();
             }
         }
         Ok(())
     }
 
+    /// The name of what the camera follows.
+    fn followed(&self) -> String {
+        let follow = self.watch.as_ref().map(|w| w.follow);
+        match (follow, &self.loaded) {
+            (Some(Follow::Civ(civ)), Some(l)) => l.session.watched_name(civ),
+            (Some(Follow::Here), _) => "nobody".into(),
+            _ => "everybody".into(),
+        }
+    }
+
     /// The keys of a watched game, before the map's own.
     pub(super) fn watch_key(&mut self, key: &str) -> Option<Result<(), String>> {
         // They work over the game's own boxes too, not over a window the person opened.
-        let own = self.watch.as_ref().and_then(|w| w.own_box);
+        let own = self.watch.as_ref().and_then(|w| w.own_box).map(|b| b.0);
         let blocked = self.modal.is_some() && own != Some(self.modal_id);
         if !self.watching() || blocked || self.city_open {
             return None;
@@ -573,6 +498,8 @@ impl Client {
             "v" => Key::View,
             "f" => Key::Follow,
             "h" => Key::Film,
+            "z" | "+" | "=" => Key::Zoom(1),
+            "x" | "-" => Key::Zoom(-1),
             _ => return None,
         };
         Some(self.watch_action(key))
@@ -583,7 +510,6 @@ impl Client {
         self.modal = None;
         if let Some(w) = self.watch.as_mut() {
             w.own_box = None;
-            w.until = Duration::ZERO;
             w.paused = !play_on;
         }
         self.status = if play_on {
@@ -592,351 +518,5 @@ impl Client {
             "Stopped at the end of the scenario. Space plays on."
         }
         .into();
-    }
-
-    /// The control strip under the map.
-    pub(super) fn watch_buttons(&self) -> Vec<Button> {
-        let shown = self.watching() && !self.filming();
-        let Some(w) = self.watch.as_ref().filter(|_| shown) else {
-            return Vec::new();
-        };
-        let (mx, my, _, mh) = self.map_rect();
-        let mut x = mx + 6.;
-        let mut out = Vec::new();
-        let mut add = |w: f64, label: String, action| {
-            out.push(Button {
-                x,
-                y: my + mh + 6.,
-                w,
-                h: 34.,
-                label,
-                action,
-            });
-            x += w + 5.;
-        };
-        let pause = if w.paused {
-            "Play [Space]"
-        } else {
-            "Pause [Space]"
-        };
-        add(108., pause.into(), Action::Watch(Key::Pause));
-        add(70., "Step [S]".into(), Action::Watch(Key::Step));
-        for (n, (speed, name)) in Speed::ALL.into_iter().enumerate() {
-            let mark = if speed == w.speed { "● " } else { "" };
-            let label = format!("{mark}{name} [{}]", n + 1);
-            add(92., label, Action::Watch(Key::Speed(speed)));
-        }
-        let from = self.loaded.as_ref().and_then(|l| {
-            let civ = l.session.watched_from()?;
-            Some(l.session.watched_name(civ))
-        });
-        let from = from.unwrap_or_else(|| "Whole map".into());
-        add(150., format!("{from} [V]"), Action::Watch(Key::View));
-        let follow = if w.follow {
-            "Follow: on [F]"
-        } else {
-            "Follow: off [F]"
-        };
-        add(112., follow.into(), Action::Watch(Key::Follow));
-        add(80., "Film [H]".into(), Action::Watch(Key::Film));
-        out
-    }
-
-    /// The strip, the head line, the marks on the map and the caption.
-    pub(super) fn watch_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
-        let Some(w) = self.watch.as_ref().filter(|_| self.watching()) else {
-            return;
-        };
-        let (mx, my, mw, mh) = self.map_rect();
-        if !self.filming() {
-            draws.push(rect(mx, my + mh, mw, chrome::STRIP_H, style::STATUS_BG));
-            draws.push(rect(mx, my + mh, mw, 1., style::GOLD_DIM));
-        }
-        self.marks_draw(draws, v, &w.picture);
-
-        draws.push(rect(mx, my, mw, HEAD_H, style::STATUS_BG));
-        draws.push(rect(mx, my + HEAD_H, mw, 1., style::GOLD_DIM));
-        let when = self
-            .date_label(&v.observation)
-            .map_or_else(String::new, |d| format!("{d} · "));
-        let turn = v.observation.turn;
-        let session = self.loaded.as_ref().map(|l| &l.session);
-        let who = match session.and_then(|s| s.watched_mover().map(|c| s.watched_name(c))) {
-            Some(name) if v.phase == Phase::Opponents => format!(" · {name}"),
-            _ => String::new(),
-        };
-        draws.push(text(
-            mx + 12.,
-            my + 7.,
-            &format!("{when}Turn {turn}{who}"),
-            HEAD,
-            style::TEXT_BRIGHT,
-        ));
-        let rule = result::installed_rule(&self.home);
-        if let Some(o) = session.and_then(|s| s.watched_objectives(rule)) {
-            let civ = u8::try_from(o.deciding_civ()).unwrap_or(o.seat);
-            let name = session.map_or_else(String::new, |s| s.watched_name(civ));
-            let line = format!("{name}: {} of {} objectives", o.deciding, o.total);
-            let x = mx + mw - 12. - width(&line, HEAD);
-            draws.push(text(x, my + 7., &line, HEAD, style::GOLD));
-        }
-        let about = format!("{} · seed {}", bot_name(w.bot), w.seed);
-        let wide = 24. + about.len() as f64 * 6.2;
-        draws.push(rect(mx, my + HEAD_H + 1., wide, 22., style::STATUS_BG));
-        draws.push(text(
-            mx + 12.,
-            my + HEAD_H + 4.,
-            &about,
-            style::TYPE_SMALL,
-            style::TEXT_BRIGHT,
-        ));
-        if let Some((line, _)) = w.caption.as_ref().filter(|c| w.now() < c.1) {
-            let wide = width(line, CAPTION) + 36.;
-            let (x, y) = (mx + (mw - wide) / 2., my + mh - 64.);
-            draws.push(rect(x, y, wide, 46., style::INSET));
-            draws.push(rect(x, y, wide, 2., style::GOLD));
-            draws.push(text(x + 18., y + 8., line, CAPTION, style::TEXT_BRIGHT));
-        }
-    }
-
-    fn marks_draw(&self, draws: &mut Vec<Draw>, v: &HumanView, picture: &Picture) {
-        let spot = |(x, y): (u16, u16)| {
-            let px = self.pan.0 + f64::from(x) * 32. * self.zoom;
-            let py = self.pan.1 + f64::from(y) * 16. * self.zoom;
-            let mut copies = self.copies(&v.observation, px).into_iter();
-            copies.find(|&px| self.in_view(px, py)).map(|px| (px, py))
-        };
-        let mut line = |x, y, x2, y2, color: &str, width| {
-            draws.push(Draw::Line {
-                x,
-                y,
-                x2,
-                y2,
-                color: color.into(),
-                width,
-            })
-        };
-        for (from, to) in picture.moves.iter().rev().take(40) {
-            if let (Some(a), Some(b)) = (spot(*from), spot(*to)) {
-                // A step across the map's seam is no line across the screen.
-                if (a.0 - b.0).abs() < 400. {
-                    line(a.0, a.1, b.0, b.1, style::GOLD, 2.);
-                }
-            }
-        }
-        for (at, city) in &picture.marks {
-            let Some((x, y)) = spot(*at) else { continue };
-            let color = if *city { style::GOLD } else { style::MOVE_NONE };
-            let (hw, hh) = ((40. * self.zoom).max(18.), (24. * self.zoom).max(11.));
-            for (ax, ay, bx, by) in [
-                (-hw, 0., 0., -hh),
-                (0., -hh, hw, 0.),
-                (hw, 0., 0., hh),
-                (0., hh, -hw, 0.),
-            ] {
-                line(x + ax, y + ay, x + bx, y + by, color, 4.);
-            }
-        }
-    }
-
-    /// Well inside the map's window, clear of the head line and the caption.
-    fn comfortably_in_view(&self, x: u16, y: u16) -> bool {
-        let Some(v) = self.view() else { return true };
-        let (mx, my, mw, mh) = self.map_rect();
-        let px = self.pan.0 + f64::from(x) * 32. * self.zoom;
-        let py = self.pan.1 + f64::from(y) * 16. * self.zoom;
-        let across = mx + mw * 0.12..mx + mw * 0.88;
-        let down = my + mh * 0.2..my + mh * 0.8;
-        down.contains(&py)
-            && (self.copies(&v.observation, px).into_iter()).any(|px| across.contains(&px))
-    }
-}
-
-/// A line's width in the client's serif face, near enough to place it.
-fn width(line: &str, size: u32) -> f64 {
-    line.chars().count() as f64 * f64::from(size) * 0.47
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A new world from the setup screen, with each bot. Self-skips without CIVTOT_HOME.
-    #[test]
-    fn a_new_world_is_watched_from_the_setup_screen() {
-        let Ok(home) = std::env::var("CIVTOT_HOME") else {
-            eprintln!("skipping: CIVTOT_HOME unset");
-            return;
-        };
-        for bot in [AiPolicy::BuiltIn1, AiPolicy::OriginalUnits1] {
-            let scratch = tempfile::tempdir().unwrap();
-            let mut c = Client::with_fallback(home.clone(), scratch.path().join("saves"), None);
-            (c.seed, c.size) = ("5".into(), 2);
-            if c.opponents != bot {
-                c.switch_opponents();
-            }
-            click(&mut c, "Watch: the computer plays every civ");
-            assert!(c.watching() && c.frame().advancing, "{}", c.status);
-            assert!(c.status.contains(bot_name(bot)) && c.status.contains("seed 5"));
-            key(&mut c, "4");
-            for _ in 0..4000 {
-                send(&mut c, Input::Tick);
-                if c.view().unwrap().observation.turn >= 5 {
-                    break;
-                }
-            }
-            let v = c.view().unwrap();
-            assert!(v.observation.turn >= 5 && v.decision.is_none(), "{bot:?}");
-            assert!(!v.observation.cities.is_empty(), "{bot:?}");
-        }
-    }
-
-    fn send(c: &mut Client, input: Input) {
-        let id = 1 + c.receipts.keys().max().copied().unwrap_or(0);
-        c.input(c.revision, id, input).unwrap();
-    }
-
-    fn key(c: &mut Client, key: &str) {
-        send(c, Input::Key { key: key.into() });
-    }
-
-    fn click(c: &mut Client, label: &str) {
-        let buttons = c.buttons();
-        let b = buttons.iter().find(|b| b.label.contains(label));
-        let b = b.unwrap_or_else(|| panic!("no {label}: {}", c.status));
-        let (x, y) = (b.x + 3., b.y + 3.);
-        send(c, Input::Click { x, y });
-    }
-
-    /// Turns the clock.
-    fn pass(c: &mut Client, seconds: u64) {
-        c.watch.as_mut().unwrap().skew += Duration::from_secs(seconds);
-    }
-
-    fn revision(c: &Client) -> u64 {
-        c.view().unwrap().revision
-    }
-
-    /// Fall of Rome from the start box, with nobody at any seat. Self-skips without CIVTOT_HOME or
-    /// the scenario.
-    #[test]
-    fn a_scenario_is_watched_paused_stepped_and_seen_from_other_sides() {
-        let file = "FallRome/ROMFALL.scn";
-        let Ok(home) = std::env::var("CIVTOT_HOME") else {
-            eprintln!("skipping: CIVTOT_HOME unset");
-            return;
-        };
-        if !Path::new(&home).join(file).is_file() {
-            eprintln!("skipping: no FallRome scenario");
-            return;
-        }
-        let scratch = tempfile::tempdir().unwrap();
-        let mut c = Client::with_fallback(home, scratch.path().join("saves"), None);
-        c.seed = "7".into();
-        c.pick_scenario(file).unwrap();
-        click(&mut c, "Watch: the computer plays every civ");
-        assert!(c.watching() && c.modal.is_none(), "{}", c.status);
-        let frame = c.frame();
-        assert!(frame.watching && frame.advancing && frame.phase == "Opponents");
-        assert_ne!(c.seed, "7", "the next game is another one");
-        assert!(c.status.contains("seed 7"));
-
-        // It moves by itself, but not before the last picture has had its time.
-        send(&mut c, Input::Tick);
-        let first = revision(&c);
-        assert!(first > 1);
-        assert!(c.frame().wait > 0);
-        send(&mut c, Input::Tick);
-        assert_eq!(revision(&c), first);
-        pass(&mut c, 10);
-        send(&mut c, Input::Tick);
-        assert!(revision(&c) > first);
-        assert!(c.receipts.len() < 3, "ticks leave no receipts");
-
-        // Pause, one step, and on.
-        key(&mut c, " ");
-        pass(&mut c, 10);
-        let still = revision(&c);
-        send(&mut c, Input::Tick);
-        assert_eq!(revision(&c), still);
-        assert!(!c.frame().advancing);
-        key(&mut c, "s");
-        assert!(revision(&c) > still);
-        click(&mut c, "Play [Space]");
-        assert!(c.frame().advancing);
-
-        // Another side's map is smaller than the whole one, which comes last again.
-        let units = |c: &Client| c.view().unwrap().observation.units.len();
-        let all = units(&c);
-        key(&mut c, "v");
-        assert!(units(&c) < all, "{}", c.status);
-        for _ in 0..8 {
-            if c.status == "The whole map." {
-                break;
-            }
-            key(&mut c, "v");
-        }
-        assert_eq!((units(&c), c.view().unwrap().observation.civ), (all, 1));
-
-        // Nothing here plays, and nothing is saved.
-        let before = c.loaded.as_ref().unwrap().session.checkpoint("");
-        assert!(c.order(Command::EndTurn).is_err());
-        key(&mut c, "Ctrl+s");
-        assert!(c.modal.is_none() && c.status.contains("not saved"));
-        assert_eq!(c.loaded.as_ref().unwrap().session.checkpoint(""), before);
-
-        // A box of the game closes by itself; a window of the person's holds the game.
-        c.open(Modal::Notice {
-            title: "Scenario event",
-            lines: vec!["A new Warlord appears.".into()],
-        });
-        send(&mut c, Input::Tick);
-        assert!(c.modal.is_some() && c.frame().advancing);
-        // Paused, it stays; the keys work over it.
-        key(&mut c, " ");
-        pass(&mut c, 10);
-        send(&mut c, Input::Tick);
-        assert!(c.modal.is_some() && c.status == "Paused.");
-        key(&mut c, " ");
-        send(&mut c, Input::Tick);
-        assert!(c.modal.is_none());
-        key(&mut c, "?");
-        assert!(c.modal.is_some() && !c.frame().advancing);
-        let held = revision(&c);
-        pass(&mut c, 100);
-        send(&mut c, Input::Tick);
-        assert_eq!(revision(&c), held);
-        key(&mut c, "Escape");
-        assert!(c.frame().advancing);
-
-        // The strip ends within the narrowest stage.
-        c.stage_w = f64::from(WIDTH);
-        assert!(c
-            .watch_buttons()
-            .iter()
-            .all(|b| b.x + b.w <= c.stage_w - 20.));
-        // Only the map, all over the stage, and back by the same key.
-        let labels = |c: &Client| c.buttons().len();
-        let (shown, map) = (labels(&c), c.map_rect());
-        key(&mut c, "h");
-        assert_eq!((labels(&c), c.map_rect()), (0, (0., 0., c.stage_w, 768.)));
-        assert!(c.frame().film && c.frame().advancing);
-        key(&mut c, "h");
-        assert_eq!((labels(&c), c.map_rect()), (shown, map));
-
-        // Fastest: whole rounds.
-        key(&mut c, "4");
-        for _ in 0..4000 {
-            send(&mut c, Input::Tick);
-            if c.view().unwrap().observation.turn > 0 {
-                break;
-            }
-        }
-        assert_eq!(c.view().unwrap().observation.turn, 1);
-        assert!(
-            c.notice_log.iter().any(|(_, l)| l.contains(" take ")),
-            "{:?}",
-            c.notice_log
-        );
     }
 }

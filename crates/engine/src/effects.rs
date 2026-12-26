@@ -27,6 +27,16 @@ use crate::{Unit, WorldState};
 /// What [`WorldState::apply_effects`] did with one effect.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Applied {
+    /// A city was given an improvement or a wonder.
+    Bestowed {
+        city: usize,
+        improvement: i32,
+    },
+    /// An advance group's state changed for so many civs.
+    TechGroup {
+        group: usize,
+        civs: u32,
+    },
     /// A civ's betrayals, or what it thinks of another, changed.
     Reputation {
         civ: u8,
@@ -408,6 +418,53 @@ impl WorldState {
                     Applied::Taken { civ, advances }
                 }
             }
+            // Handler `0x567ba2`, `tools/event_gifts_check.py`.
+            Effect::EnableTechnology {
+                whom,
+                technology,
+                state,
+            } => {
+                let Some(group) = usize::try_from(*technology)
+                    .ok()
+                    .and_then(|t| crate::research::tech_group(rules, t))
+                else {
+                    return Applied::Skipped(format!("advance {technology} has no group"));
+                };
+                let mut civs: Vec<u8> = if whom.trim().eq_ignore_ascii_case("EVERYBODY") {
+                    (1..8).collect()
+                } else {
+                    self.civ_by_name(whom).into_iter().collect()
+                };
+                civs.retain(|&c| self.civ_alive(c));
+                let mut changed = 0;
+                for civ in civs {
+                    let leader = self.ai_state.leader_ids[usize::from(civ)];
+                    if let Ok(leader) = usize::try_from(leader) {
+                        self.tech_groups.insert((leader, group), *state);
+                        changed += 1;
+                    }
+                }
+                Applied::TechGroup {
+                    group,
+                    civs: changed,
+                }
+            }
+            Effect::BestowImprovement {
+                race,
+                improvement,
+                capital,
+                wonders,
+                randomize,
+            } => match self.bestowed_city(race, *improvement, [*capital, *wonders, *randomize]) {
+                Some(city) => {
+                    self.bestow(rules, city, *improvement as usize);
+                    Applied::Bestowed {
+                        city,
+                        improvement: *improvement,
+                    }
+                }
+                None => Applied::Skipped("no city for the improvement".into()),
+            },
             // Handler `0x5755fc`, `tools/event_cities_check.py`: `betray` is added to the civ's
             // betrayals, though Macro.txt says it sets them; `modifier` to what `who` thinks of
             // `whom`. Both are bytes and wrap.
@@ -640,6 +697,88 @@ impl WorldState {
             cities,
             units,
         }
+    }
+
+    /// The city BESTOWIMPROVEMENT chooses (`0x575159`, `tools/event_gifts_check.py`): the best rated by
+    /// size, three for the capital and one for each wonder, the lower slot among equals; under
+    /// Randomize one of ten places by a draw, and a place without a city gives nothing. A wonder
+    /// that stands or is lost is not given. Where the city has the building the original looks
+    /// further among the city slots 0..9, whosever they are; so does this.
+    fn bestowed_city(
+        &mut self,
+        race: &str,
+        improvement: i32,
+        [capital, wonders, randomize]: [bool; 3],
+    ) -> Option<usize> {
+        let item = usize::try_from(improvement).ok()?;
+        // No spaceship parts here.
+        if !(1..68).contains(&item) || (36..40).contains(&item) {
+            return None;
+        }
+        if item >= 40 && self.wonders.get(item - 40) != Some(&-1) {
+            return None;
+        }
+        let civ = if race.trim().eq_ignore_ascii_case("ANYBODY") {
+            None
+        } else {
+            Some(self.civ_by_name(race).filter(|&c| self.civ_alive(c))?)
+        };
+        let mut rated: Vec<(i32, usize)> = self
+            .cities
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.city_id != 0 && civ.is_none_or(|v| (c.owner & 15) as u8 == v))
+            .map(|(k, c)| {
+                let held = self.wonders.iter().filter(|&&w| w == k as i16).count() as i32;
+                let rating = i32::from(c.size)
+                    + if wonders { held } else { 0 }
+                    + if capital && c.has_building(crate::founding::PALACE) {
+                        3
+                    } else {
+                        0
+                    };
+                (rating, k)
+            })
+            .collect();
+        rated.sort_by_key(|&(rating, k)| (-rating, k));
+        let place = if randomize {
+            self.combat_rng.rand() as usize % 10
+        } else {
+            0
+        };
+        let mut city = rated.get(place).filter(|_| place < 10)?.1;
+        if item < 36 {
+            let has = |k: usize| self.cities.get(k).is_some_and(|c| c.has_building(item));
+            let mut tries = 0;
+            while has(city) {
+                if tries == 10 {
+                    return None;
+                }
+                tries += 1;
+                city = (city + 1) % 10;
+            }
+            // The tenth step's find is not used.
+            if tries == 10 {
+                return None;
+            }
+        }
+        self.cities
+            .get(city)
+            .is_some_and(|c| c.city_id != 0)
+            .then_some(city)
+    }
+
+    fn bestow(&mut self, rules: &Rules, city: usize, item: usize) {
+        if item >= 40 {
+            self.wonders[item - 40] = city as i16;
+            let owner = (self.cities[city].owner & 15) as u8;
+            self.wonder_completed(rules, owner, item - 40);
+            return;
+        }
+        if item == crate::founding::PALACE {
+            self.take_old_palaces(city);
+        }
+        self.cities[city].buildings[item >> 3] |= 1 << (item & 7);
     }
 
     /// May CREATEUNIT put a unit of this type here (`0x4d227e`..`0x4d2448`,
@@ -1304,5 +1443,187 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
         assert_eq!(paid.count(), sum.built.len());
         quiet.run_turn(&rules, None);
         assert!(quiet.city_news.is_empty() && w.city_news.is_empty());
+    }
+
+    /// Every case of `tools/event_gifts_check.py`: which city gets what, the draw, and the table of the
+    /// advance groups. What follows a completed wonder is not in the vectors.
+    #[test]
+    fn native_event_gifts_vectors() {
+        let civs = [
+            "Raiders",
+            "Reds",
+            "Blues",
+            "Greens",
+            "Old Golds",
+            "Whites",
+            "Blacks",
+            "Greys",
+        ];
+        let numbers = |t: &str| -> Vec<i64> { t.split(',').map(|n| n.parse().unwrap()).collect() };
+        let (base, _) = world();
+        let (mut gifts, mut wonders_given, mut nothing, mut changed) = (0, 0, 0, 0);
+        for line in include_str!("../../../docs/evidence/event-gifts-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split('\t').collect();
+            let text = f[1].trim_matches('"').replace("\\n", "\n");
+            let alive: u8 = f[2].parse().unwrap();
+            let parties = numbers(f[3]);
+            let mut events = EventEngine::new(tot_kit::parse_events(&text).unwrap());
+            let effects = events.fire(
+                "CITYTAKEN",
+                &Ctx {
+                    city: Some("Alpha".into()),
+                    attacker: Some(civs[parties[0] as usize].into()),
+                    defender: Some(civs[parties[1] as usize].into()),
+                    ..Default::default()
+                },
+            );
+            assert_eq!(effects.len(), 1, "{line}");
+            let mut w = base.clone();
+            w.civs = (1..8u8)
+                .map(|id| {
+                    let mut c = base.civs[0].clone();
+                    (c.id, c.plural) = (id, civs[usize::from(id)].into());
+                    c
+                })
+                .collect();
+            // A unit off the map keeps its civ alive.
+            w.units = (1..8u8)
+                .filter(|c| alive >> c & 1 != 0)
+                .map(|owner| {
+                    let mut u = base.units[0].clone();
+                    (u.owner, u.id, u.x, u.y) = (owner, 100 + u32::from(owner), 900, 900);
+                    u
+                })
+                .collect();
+            w.cities.clear();
+            if f[0] == "enable" {
+                for (c, leader) in numbers(f[4]).into_iter().enumerate() {
+                    w.ai_state.leader_ids[c] = leader as i16;
+                }
+                let rows = |t: &str| t.replace(',', "\n");
+                let rules = tot_kit::parse_rules(&format!(
+                    "@CIVILIZE2\n{}\n\n@LEADERS2\n{}\n",
+                    rows(f[5]),
+                    rows(f[6])
+                ));
+                w.apply_effects(&rules, &effects);
+                let after: Vec<&str> = f[7].split(',').collect();
+                let groups = numbers(f[5]);
+                for (c, leader) in numbers(f[4]).into_iter().enumerate() {
+                    for (tech, &group) in groups.iter().enumerate() {
+                        let native = after[leader as usize].as_bytes()[group as usize] - b'0';
+                        let ours = w.tech_group_flag(&rules, c as u8, tech);
+                        assert_eq!(ours, native, "civ {c} advance {tech} in {line}");
+                    }
+                }
+                changed += usize::from(f[6] != f[7]);
+                continue;
+            }
+            // A civ that is dead by the table but has cities cannot be here: its cities go.
+            let dead = |owner: u8| alive >> owner & 1 == 0;
+            let rows: Vec<Vec<&str>> = f[4].split('+').map(|r| r.split(':').collect()).collect();
+            if rows.iter().any(|r| dead(r[0].parse().unwrap())) {
+                continue;
+            }
+            for (i, r) in rows.iter().enumerate() {
+                let mut c = base.cities[0].clone();
+                (c.owner, c.size) = (r[0].parse().unwrap(), r[1].parse().unwrap());
+                (c.map_id, c.x, c.y) = (0, i as u16, 0);
+                c.city_id = if r[2] == "1" { 500 + i as u32 } else { 0 };
+                c.buildings = [0; 5];
+                for b in r[3].split('/').filter(|b| *b != "-") {
+                    let b: usize = b.parse().unwrap();
+                    c.buildings[b >> 3] |= 1 << (b & 7);
+                }
+                w.cities.push(c);
+            }
+            for (slot, city) in w.wonders.iter_mut().zip(numbers(f[5])) {
+                *slot = city as i16;
+            }
+            w.combat_rng = crate::combat::CrtRand::new(f[6].parse().unwrap());
+            let before = w.clone();
+            let Effect::BestowImprovement {
+                race,
+                improvement,
+                capital,
+                wonders,
+                randomize,
+            } = &effects[0]
+            else {
+                panic!("{effects:?}");
+            };
+            let city = w.bestowed_city(race, *improvement, [*capital, *wonders, *randomize]);
+            assert_eq!(w.combat_rng.state().to_string(), f[10], "{line}");
+            // The building bits and the wonders as the handler leaves them.
+            let native: Vec<&str> = f[7].split(',').collect();
+            let bits = |w: &WorldState| -> Vec<String> {
+                let hex = |c: &crate::City| c.buildings.map(|b| format!("{b:02x}")).concat();
+                w.cities.iter().map(hex).collect()
+            };
+            let mut wanted = before.wonders;
+            for (slot, city) in wanted.iter_mut().zip(numbers(f[8])) {
+                *slot = city as i16;
+            }
+            if let Some(city) = city {
+                let item = *improvement as usize;
+                if item >= 40 {
+                    w.wonders[item - 40] = city as i16;
+                    wonders_given += 1;
+                } else {
+                    w.cities[city].buildings[item >> 3] |= 1 << (item & 7);
+                }
+                gifts += 1;
+                let owner = w.cities[city].owner;
+                assert_eq!(f[9], format!("{owner},{item},{city}"), "{line}");
+            } else if bits(&before) == native && w.wonders == wanted {
+                nothing += 1;
+            } else {
+                // The original marks a dead slot, which is no city.
+                let given = f[9].rsplit(',').next().unwrap().parse::<usize>().unwrap();
+                assert_eq!(w.cities[given].city_id, 0, "{line}");
+                continue;
+            }
+            assert_eq!(bits(&w), native, "{line}");
+            assert_eq!(w.wonders, wanted, "{line}");
+        }
+        assert!(
+            gifts > 350 && wonders_given > 150,
+            "{gifts} {wonders_given}"
+        );
+        assert!(nothing > 200 && changed > 500, "{nothing} {changed}");
+    }
+
+    /// Through the action itself: a wonder has its city, a second gift of it goes nowhere, and a
+    /// Palace takes the old one's place.
+    #[test]
+    fn a_gift_arrives() {
+        let (mut w, rules) = placed();
+        let gift = |improvement| Effect::BestowImprovement {
+            race: "Testers".into(),
+            improvement,
+            capital: true,
+            wonders: true,
+            randomize: false,
+        };
+        w.wonders = [-1; 28];
+        for (k, c) in w.cities.iter_mut().enumerate() {
+            c.size = if k == 1 { 9 } else { 1 };
+        }
+        let given = |city, improvement| Applied::Bestowed { city, improvement };
+        assert_eq!(w.apply_effect(&rules, &gift(65)), given(1, 65));
+        assert_eq!(w.wonders[25], 1);
+        assert!(matches!(
+            w.apply_effect(&rules, &gift(65)),
+            Applied::Skipped(_)
+        ));
+        assert!(w.cities[2].has_building(crate::founding::PALACE));
+        assert_eq!(w.apply_effect(&rules, &gift(1)), given(1, 1));
+        let palaces: Vec<usize> = (0..w.cities.len())
+            .filter(|&k| w.cities[k].has_building(crate::founding::PALACE))
+            .collect();
+        assert_eq!(palaces, [1]);
     }
 }

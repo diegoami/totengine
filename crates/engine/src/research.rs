@@ -233,6 +233,16 @@ pub struct ResearchView {
     pub available: Vec<usize>,
 }
 
+/// The group of an advance (`@CIVILIZE2`), whose state each leader has of his own.
+pub(crate) fn tech_group(rules: &Rules, tech: usize) -> Option<usize> {
+    rules
+        .section("CIVILIZE2")
+        .and_then(|s| s.rows.get(tech))
+        .and_then(|r| r.first())
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|group| *group < 8)
+}
+
 impl crate::WorldState {
     /// Original cost routine `civ2.bak 0x4a1ae0`, including integer truncation
     /// at each stage. See evidence §Per-civ research. The comparison slot
@@ -305,14 +315,14 @@ impl crate::WorldState {
     /// Original leader-group flag, loaded from CIVILIZE2/LEADERS2.
     /// 0 permits hut scrolls/research; 1 blocks scrolls; 2 blocks research.
     pub(crate) fn tech_group_flag(&self, rules: &Rules, civ: u8, tech: usize) -> u8 {
-        let group = rules
-            .section("CIVILIZE2")
-            .and_then(|s| s.rows.get(tech))
-            .and_then(|r| r.first())
-            .and_then(|v| v.parse::<usize>().ok());
-        let Some(group) = group.filter(|g| *g < 8) else {
+        let Some(group) = tech_group(rules, tech) else {
             return 0;
         };
+        let leader = self.ai_state.leader_ids.get(civ as usize);
+        let leader = leader.and_then(|&id| usize::try_from(id).ok());
+        if let Some(&state) = leader.and_then(|l| self.tech_groups.get(&(l, group))) {
+            return state;
+        }
         self.ai_state
             .leader_ids
             .get(civ as usize)

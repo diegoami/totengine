@@ -1,0 +1,22 @@
+{
+ "probe": "tools/event_gifts_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "declaration": "The scenario actions BestowImprovement and EnableTechnology (row 23), executed from the unpatched civ2.bak under Unicorn. Each context is an event file written here, read by the original's own parser 0x4d3e44 and run by its dispatcher 0x4d3ae8: bestow 0x575159: rates the cities of a civ, takes the best, or under Randomize one of ten places by the CRT, and gives it the building or the wonder. Out come the buildings of all cities, the wonders' cities, the seed, and the call to what follows a completed improvement 0x4c8bae (recorded, not run; as the spaceship part 0x552c3e) enable 0x567ba2: writes the state of an advance's group for a civ's leader. Out comes the whole table 0x606f78, 60 bytes a leader Run unchanged: parser, dispatcher, both handlers, the building bits 0x43002e and 0x4300af, the CRT 0x5b11d0. Replaced: what tools/event_words_check.py replaces for the parser. The vectors hold texts written by this file and numbers only.",
+ "contexts": 2000,
+ "seed": 2304,
+ "tally": {
+  "gifts": 536,
+  "gifts of a wonder": 261,
+  "nothing given": 464,
+  "groups changed": 607,
+  "enabling that changed nothing": 393
+ },
+ "not_tested": [
+  "a running game",
+  "what follows a completed improvement (0x4c8bae)",
+  "the spaceship parts 36..38"
+ ],
+ "vectors_sha256": "761072377afe38ae6944882be305de80d76d85bf78f7f0eb8cd3002cc8a21561"
+}

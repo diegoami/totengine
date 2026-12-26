@@ -84,7 +84,7 @@ pub const FIRED_TRIGGERS: [&str; 11] = [
     "CITYDESTROYED",
 ];
 /// Actions and modifiers that change the game today.
-pub const APPLIED_ACTIONS: [&str; 17] = [
+pub const APPLIED_ACTIONS: [&str; 19] = [
     "ENDGAME",
     "CHANGEMONEY",
     "CREATEUNIT",
@@ -102,6 +102,8 @@ pub const APPLIED_ACTIONS: [&str; 17] = [
     "NOCOLLAPSE",
     "NEGOTIATOR",
     "MODIFYREPUTATION",
+    "BESTOWIMPROVEMENT",
+    "ENABLETECHNOLOGY",
 ];
 
 pub mod phase;

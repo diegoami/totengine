@@ -26,6 +26,22 @@ use tot_kit::{EventFile, Value};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
+    /// BESTOWIMPROVEMENT: the best city of `race` gets a building or a wonder for nothing;
+    /// `capital` and `wonders` say what counts beside its size, `randomize` takes one of ten.
+    BestowImprovement {
+        race: String,
+        improvement: i32,
+        capital: bool,
+        wonders: bool,
+        randomize: bool,
+    },
+    /// ENABLETECHNOLOGY: the state of the advance's group for a civ's leader, or everybody's: 0 free, 1
+    /// not to be researched, 2 not to be had.
+    EnableTechnology {
+        whom: String,
+        technology: i32,
+        state: u8,
+    },
     /// MODIFYREPUTATION: add `amount` to `who`'s betrayals, or with `whom` to what `who` thinks of
     /// that civ.
     ModifyReputation {
@@ -909,6 +925,41 @@ impl EventEngine {
                             map: a.param("map").and_then(|v| v.number()).unwrap_or(0),
                             exceptions: a.param("exceptionmask").and_then(mask_value).unwrap_or(0)
                                 as u16,
+                        });
+                    }
+                }
+                "BESTOWIMPROVEMENT" => {
+                    let yes = |key: &str| {
+                        word_of(a.param(key)).is_some_and(|w| {
+                            ["yes", "true", "on"]
+                                .iter()
+                                .any(|y| w.trim().eq_ignore_ascii_case(y))
+                        })
+                    };
+                    if let (Some(race), Some(improvement)) = (
+                        word_of(a.param("race")),
+                        a.param("improvement").and_then(|v| v.number()),
+                    ) {
+                        effects.push(Effect::BestowImprovement {
+                            race: resolve_civ(race, ctx),
+                            improvement,
+                            capital: yes("capital"),
+                            wonders: yes("wonders"),
+                            randomize: modified("RANDOMIZE"),
+                        });
+                    }
+                }
+                "ENABLETECHNOLOGY" => {
+                    let number = |key: &str| a.param(key).and_then(|v| v.number());
+                    if let (Some(whom), Some(technology), Some(state)) = (
+                        word_of(a.param("whom")),
+                        number("technology"),
+                        number("value"),
+                    ) {
+                        effects.push(Effect::EnableTechnology {
+                            whom: resolve_civ(whom, ctx),
+                            technology,
+                            state: state as u8,
                         });
                     }
                 }

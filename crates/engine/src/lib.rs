@@ -405,6 +405,9 @@ pub struct WorldState {
     pub(crate) barbarians: barbarian_turn::Barbarians,
     /// What happened to cities since the scenario's events were last asked.
     pub(crate) city_news: Vec<events::CityNews>,
+    /// The states of advance groups that a scenario has changed (EnableTechnology), by leader number
+    /// and group; all others are the rules' (`@LEADERS2`).
+    pub(crate) tech_groups: std::collections::BTreeMap<(usize, usize), u8>,
     /// Pollution and global warming counters ([`pollution`]).
     pub warming: pollution::Warming,
     /// Civs whose turn-start order pass ran this round (bit n = civ n;
@@ -570,6 +573,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         native_ai: None,
         barbarians: Default::default(),
         city_news: Vec::new(),
+        tech_groups: Default::default(),
         warming: pollution::Warming::load(&sav.warming, sav.maps.len()),
         turn_begun: 0,
         long_moves: Default::default(),
@@ -845,6 +849,10 @@ impl WorldState {
         } else {
             mix(&mut h, &[0]);
         }
+        // Nothing for a game no scenario has changed, so that old fingerprints hold.
+        for (&(leader, group), &state) in &self.tech_groups {
+            mix(&mut h, &[leader as u8, group as u8, state]);
+        }
         for civ in 0..8 {
             mix(&mut h, &self.ai_state.leader_ids[civ].to_le_bytes());
             mix(&mut h, &self.ai_state.population[civ].to_le_bytes());
@@ -1082,6 +1090,9 @@ mod tests {
             ("site bits", |w| w.map.site_bits[0] ^= 1),
             ("fertility", |w| w.map.fertility[0] ^= 1),
             ("free research", |w| w.free_research[1] ^= 1),
+            ("tech groups", |w| {
+                w.tech_groups.insert((1, 2), 0);
+            }),
             ("city count", |w| w.city_counts[1] ^= 1),
             ("city happy", |w| w.cities[0].happy ^= 1),
             ("city unhappy", |w| w.cities[0].unhappy ^= 1),

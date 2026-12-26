@@ -123,6 +123,22 @@ They come before anybody's turn. SCENARIOLOADED has been asked by the loader by 
 
 **A scenario checkpoint may no longer replay** where such an event runs now: Midgard (2 CITYPRODUCTION, 1 CITYDESTROYED, 1 `betray=7`) and Fantasy (1 CITYPRODUCTION). The other playable scenarios have none of these words.
 
+## BestowImprovement and EnableTechnology
+
+*Native probe*, `tools/event_gifts_check.py`, 2,000 contexts, 1,000 each:
+
+- **BestowImprovement** rates each living city of the race: its size, with `wonders` one for each wonder in it, with `capital` three for the Palace. The best gets the improvement, the lower slot among equals.
+  - `Randomize` draws one of **ten places** in that order. A race with fewer cities may so get nothing.
+  - A wonder that stands or was destroyed is not given; nothing is drawn then either.
+  - If the city has the building already, the original goes on through **city slots 0 to 9 by number**, whoever owns them, ten steps at most. It means the next best city and takes the wrong list. Ported as it is; no installed file gives a building.
+- **EnableTechnology** writes the state of the advance's **whole group** (`@CIVILIZE2`) for the leader of the civ (0 free, 1 not to be researched, 2 not to be had); `Everybody` means all living civs. Dead civs are passed over.
+
+**In the engine.** A gift of a wonder has what a completed wonder has (`wonder_completed`), a Palace takes the old one's place; CITYPRODUCTION is not asked, as in the original. Changed groups stand in `WorldState::tech_groups`, over the rules' own `@LEADERS2`. They are in the world's checksum only where there are any.
+
+*Not modelled:* the spaceship parts 36 to 38. What the original does after a gift (`0x4c8bae`) was recorded, not run. The policy `builtin-1` reads the rules' groups when it is seated and does not notice a change; it so passes over an advance that a scenario opens.
+
+**Used by** Fantasy (7 gifts of improvement 65) and Midgard (1, state 0), besides Scifi and ExtendedOriginal, which cannot be played here. **A scenario checkpoint may no longer replay** where one of them is due.
+
 ## #890 (row 27): the deadline before the events of its turn
 
 **What the original does** (*native probe*, `tools/scenario_deadline_order_check.py`: 1,004 rounds of its main loop in one piece, `0x4743b8` to the first civ `0x4745de`, with event files read by its own parser):
@@ -199,6 +215,14 @@ After §NEGOTIATION (#870) add:
 > CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_cities_check.py --report docs/evidence/event-cities.json --vectors docs/evidence/event-cities-vectors.txt
 > ```
 
+> ### Gifts and advance groups in events (row 23)
+>
+> [`event-gifts.json`](event-gifts.json) and [`event-gifts-vectors.txt`](event-gifts-vectors.txt) retain 2,000 event files read by the original's parser and run by BestowImprovement `0x575159` or EnableTechnology `0x567ba2`. Replayed by `native_event_gifts_vectors`.
+>
+> ```sh
+> CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_gifts_check.py --report docs/evidence/event-gifts.json --vectors docs/evidence/event-gifts-vectors.txt
+> ```
+
 After "The end of a scenario (#875)" add:
 
 > #### The deadline and the events of its turn (#890)
@@ -220,6 +244,8 @@ In §NEGOTIATION and under "**Still unsupported:**" drop "and the action Negotia
 | `event-options.json` | `crates/engine/src/events.rs` | `native_event_options` | 11 |
 | `event-cities.json` | `crates/engine/src/events.rs` | `native_event_cities` | 10 |
 | `event-cities-reputation.json` | `crates/engine/src/effects.rs` | `native_event_cities` | 5 |
+| `event-gifts.json` | `crates/engine/src/effects.rs` | `native_event_gifts` | 15 |
+| `event-gifts-groups.json` | `crates/engine/src/research.rs` | `native_event_gifts` | 2 |
 | `scenario-deadline-order.json` | `crates/engine/src/deadline.rs` | `deadline::` | 6 |
 | `scenario-deadline-order-round.json` | `crates/engine/src/player.rs` | `the_deadline_is_seen` | 3 |
 | `scenario-opening.json` | `crates/engine/src/player.rs` | `opening` | 7 |
@@ -231,12 +257,13 @@ In §NEGOTIATION and under "**Still unsupported:**" drop "and the action Negotia
 - A scenario's events can lift or renew a ban on talks (Negotiator), as in the Roman Civil Wars for the Gauls.
 - A new scenario runs the events of the turn it begins on, as the original does; games saved before play on without them.
 - Scenario events answer to what a city completes and to a city's end, and can change a civ's reputation. A saved Midgard or Fantasy game in which such an event is due may no longer load.
+- Scenario events can give a city an improvement or a wonder, and open or close groups of advances. A saved Fantasy or Midgard game in which that is due may no longer load.
 - Events for a fallen unit heed `Defender Only` and `Map=`. A saved scenario game where such an event ran against its option may no longer load.
 
 ## `Makefile` (`py_compile` list)
 
-`tools/event_inventory.py tools/negotiator_check.py tools/event_options_check.py tools/scenario_opening_check.py tools/event_cities_check.py tools/scenario_deadline_order_check.py`
+`tools/event_inventory.py tools/negotiator_check.py tools/event_options_check.py tools/scenario_opening_check.py tools/event_cities_check.py tools/scenario_deadline_order_check.py tools/event_gifts_check.py`
 
 ## `docs/scenario-engine-baseline.json`
 
-Stale after InCapital: `crates/engine/src/effects.rs`. After Negotiator and the options: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human/diplomacy.rs`. After the opening events: `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`, `crates/totui/src/client/scenario.rs`. After the city events: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/movement.rs`, `crates/engine/src/player.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human.rs`, `crates/engine/src/human/saved_view.rs`, `crates/engine/src/human/staged_round.rs`. After #890: `crates/engine/src/human.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`.
+Stale after InCapital: `crates/engine/src/effects.rs`. After Negotiator and the options: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human/diplomacy.rs`. After the opening events: `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`, `crates/totui/src/client/scenario.rs`. After the city events: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/movement.rs`, `crates/engine/src/player.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human.rs`, `crates/engine/src/human/saved_view.rs`, `crates/engine/src/human/staged_round.rs`. After #890: `crates/engine/src/human.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`. After the gifts: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/movement.rs`, `crates/engine/src/scenario.rs`.

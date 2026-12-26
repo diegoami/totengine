@@ -1,0 +1,12 @@
+[
+ [
+  "changes-unread",
+  "self.tech_groups.get(&(l, group))",
+  "self.tech_groups.get(&(l + 100, group))"
+ ],
+ [
+  "any-group-of-the-leader",
+  "self.tech_groups.get(&(l, group))",
+  "self.tech_groups.get(&(l, group & 6))"
+ ]
+]

@@ -1,0 +1,4 @@
+[
+  ["capture claims nothing", "            self.claim_captured_tiles(at, owner);\n", ""],
+  ["the victim keeps the claim", "            self.claim_captured_tiles(at, owner);", "            self.claim_captured_tiles(at, old_owner);"]
+]

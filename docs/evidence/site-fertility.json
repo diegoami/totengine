@@ -1,0 +1,41 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": {
+    "map": "0x40328f",
+    "found": "0x4326d7",
+    "work": "0x4c2b1f",
+    "take": "0x53dc97..0x53dd54"
+  },
+  "maps": 60,
+  "tiles": 17977,
+  "tiles_by_fertility": [
+    10991,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2466,
+    354,
+    412,
+    427,
+    419,
+    349,
+    268,
+    2291
+  ],
+  "claims": 4500,
+  "claims_by_kind": {
+    "found": 1497,
+    "work": 1501,
+    "take": 1502
+  },
+  "declaration": "The original's site values (#117, goal row 3), executed from the unpatched civ2.bak under Unicorn. * ``map`` 0x40328f: the pass that ends a map's making (its only callers are 0x404c1a and 0x405e65). It gives every plains and grassland tile a fertility of 8..15 (byte +5, low nibble) from the 21 tiles of a city radius, every other tile 0, sets the owner nibble to none and counts the plains and grassland of each landmass (word 0x61bcaa + 40 * landmass). * ``found`` 0x4326d7(city): a founding's writes, called by create_city at 0x43334e. Bit 8 of the fertility goes on the 45 tiles, the site bits (byte +2 >> 5) of the first 21 become the owner. * ``work`` 0x4c2b1f(city, tile, 1): the yield of a worked tile. The worker assignment 0x4c2c14 calls it with the last argument 1 for each tile it gives a citizen (and 0 for each it only looks at): the site bits become the city's owner, and so does the tile's owner where no city and no unit stands. * ``take`` 0x53dc97..0x53dd54, inside the capture routine 0x53c765: the 21 tiles' site bits become the captor. Every case is a seed: ``Lcg`` draws the map and the arguments, and the Rust replay (engine::fertility) draws the same numbers. Replaced: the map selector 0x56e2c3 and the network's begin and end 0x571972/0x5719c8 (they return 0). Everything else runs unchanged. The vectors hold synthetic maps and numbers only.",
+  "vectors_sha256": {
+    "site-fertility-vectors.txt": "f75999ba896706ec3cb92c52ec10fa719c8ca3bbded63c595224fd787a1eb12b",
+    "site-claims-vectors.txt": "bbffd0a987895bf1bd1b581a39c9e2c1f47781d15b712ac295ddcceb34951b41"
+  }
+}

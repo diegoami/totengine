@@ -264,6 +264,8 @@ impl WorldState {
         bytes: &Bytes,
     ) -> i32 {
         let id = self.units[unit].id;
+        #[cfg(test)]
+        super::tests::settler_live::watch(self, rules, unit);
         // The kernels take the world and the block's generator and notes at once.
         let Some(mut ai) = self.native_ai.take() else {
             return 0;

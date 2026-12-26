@@ -25,8 +25,8 @@ pub(super) struct Bytes {
     pub work: Vec<TerrainBytes>,
     pub fertile_land: [i16; 256],
     pub expansion: [i8; 21],
-    /// The active map's landing row `0x66f8c6`: -2 for the ocean only, the engine's policy
-    /// ([`crate::site::SiteMap::from_world`]).
+    /// The active map's landing row `0x66f8c6`: the terrain table's last column (loader `0x41440b`),
+    /// -2 for a terrain the rules close to units and -1 for the others, the ocean among them.
     pub landing: [i8; 16],
 }
 
@@ -84,7 +84,16 @@ impl Bytes {
                 })
                 .collect();
         }
-        out.landing[usize::from(OCEAN_TERRAIN)] = -2;
+        for (t, byte) in out.landing[..=usize::from(OCEAN_TERRAIN)]
+            .iter_mut()
+            .enumerate()
+        {
+            *byte = if crate::terrain_work::impassable(rules, t) {
+                -2
+            } else {
+                -1
+            };
+        }
         out
     }
 

@@ -4,7 +4,7 @@
   "policy": "original-units-1",
   "engine_version": "0.30.0",
   "setup": "seed 7, 40 x 30, 4 civilizations, 70 rounds",
-  "fighting_visits": 3,
+  "fighting_visits": 4,
   "slice_12_refresh": "The native-derived city chooser and its wrapper replace the built-in production orders and carry production state in the replay fingerprint. The same 70-round setup now has seven fighting visits instead of two.",
   "counter_refresh": "Recording newly made units in the native counters changed eleven intermediate round fingerprints. The order lines, seven fighting visits and final fingerprint stayed the same.",
   "purchase_refresh": "The computer purchase phase can call the chooser in empty cities or after defender losses, then spends gold for shields or returns gold for excess shields. The same 70-round setup now has four fighting visits instead of seven.",
@@ -14,5 +14,6 @@
   "work_and_sighting_refresh": "Native city road and railroad requests and unit sighting notes now enter the experimental AI tables. The seed 7 order sequence first changes on turn 51, the 70-round fingerprint moves from 1816cbdd27e895b3 to 862e9e53a3273bfb, and the checkpoint still records four fighting visits.",
   "settler_refresh": "Opening founding now appears as native unit visits. The same setup first diverges at turn 1, has three fighting visits, and ends at fingerprint ec1e63a3b3ac4006.",
   "government_and_research_refresh": "An advance is taken up in the city pass with the first science after a discovery (0x4a1ebf), so the research orders are gone from the log, and the city pass sets the rates. The seed 7 log first differs at turn 1; three fighting visits stay, and the fingerprint moves from ec1e63a3b3ac4006 to 563986c2165bef37.",
+  "site_refresh": "New worlds carry the original's fertility and site bits, civs have leaders of their colour, and the landing row is the rules' own. The same setup starts elsewhere, differs from its first order on, has four fighting visits instead of three, and ends at fingerprint ad834c8bc3299b0b (was 563986c2165bef37).",
   "refresh": "a version bump changes the engine line alone; a change of play in an unreleased build changes the rest, and after a release takes a new policy id (decision 0010)"
 }

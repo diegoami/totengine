@@ -19,7 +19,7 @@ pub struct CityTotals {
 }
 
 impl WorldState {
-    /// Reassign workers and refresh the city's cached totals. `processing`
+    /// Reassign workers, claim their tiles and refresh the city's cached totals. `processing`
     /// selects the original post-production worker adjustment (`0x5d75ac`).
     /// Surface single-player context; this does not update disorder flags.
     pub fn refresh_city_totals(
@@ -28,6 +28,15 @@ impl WorldState {
         index: usize,
         processing: bool,
     ) -> Option<CityTotals> {
+        let totals = self.city_totals(rules, index, processing)?;
+        // Every tile the assignment gave a citizen went through `0x4c2b1f(city, tile, 1)`.
+        self.claim_worked_tiles(index);
+        Some(totals)
+    }
+
+    /// [`WorldState::refresh_city_totals`] without the claims: the staged scenario rounds, whose
+    /// recordings compare the saved map.
+    fn city_totals(&mut self, rules: &Rules, index: usize, processing: bool) -> Option<CityTotals> {
         let city = self.cities.get(index)?;
         if city.city_id == 0 || city.map_id != 0 {
             return None;
@@ -150,7 +159,7 @@ impl WorldState {
     }
 
     /// [`WorldState::run_city_phase`]; staged scenario rounds keep the city pass
-    /// without pollution or the experimental production hooks.
+    /// without pollution, the claims on worked tiles or the experimental production hooks.
     pub(crate) fn city_phase(
         &mut self,
         rules: &Rules,
@@ -222,7 +231,12 @@ impl WorldState {
         if chooses_production && step.grew && self.cities[index].size == 2 {
             self.ask_production(rules, index);
         }
-        let pre = self.refresh_city_totals(rules, index, false)?;
+        let refresh = if pollution {
+            Self::refresh_city_totals
+        } else {
+            Self::city_totals
+        };
+        let pre = refresh(self, rules, index, false)?;
         if production_active {
             self.publish_production_totals(rules, index, &pre);
         }
@@ -261,7 +275,7 @@ impl WorldState {
         }
         step.disbanded
             .extend(self.disband_city_units(rules, index, pre.output.shields, rows));
-        let post = self.refresh_city_totals(rules, index, true)?;
+        let post = refresh(self, rules, index, true)?;
         if production_active {
             self.publish_production_totals(rules, index, &post);
             self.like_governments(rules, index, &post);

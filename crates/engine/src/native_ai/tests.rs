@@ -17,6 +17,7 @@ use std::cell::Cell;
 mod caravan_whole;
 mod diplomat_whole;
 pub(super) mod land_whole;
+pub(super) mod settler_live;
 mod settler_whole;
 
 fn rules_text() -> String {
@@ -558,20 +559,21 @@ fn a_checkpoint_resumes_the_same_game() {
     );
 }
 
-/// The golden of the policy: seventy rounds of a small world with three fighting visits, byte for byte
+/// The golden of the policy: seventy rounds of a small world with four fighting visits, byte for byte
 /// (`docs/evidence/original-units-campaign-v1.json` says how it is made again).
 #[test]
 fn a_small_campaign_matches_its_golden() {
     let golden = include_str!("../../../../docs/evidence/original-units-campaign-v1.ctc");
-    assert_eq!(golden.matches(" fought\n").count(), 3);
+    assert_eq!(golden.matches(" fought\n").count(), 4);
     assert!(
         campaign(7, 70).checkpoint() == golden,
         "the campaign differs from its golden"
     );
 }
 
-/// `builtin-1` and `ai-v1` play byte for byte as on `main` before this policy (`1246dbf`): the
-/// fingerprints of the order log and of the world, from a build of that commit.
+/// `builtin-1` and `ai-v1` do not feel this policy: the fingerprints of the order log and of the world. They
+/// were those of `main` before it (`1246dbf`) until new worlds got the original's site values and leaders
+/// (goal row 3), a change for every policy; since then they are that row's own.
 #[test]
 fn the_other_policies_play_as_before() {
     let games: Vec<_> = BEFORE
@@ -591,12 +593,12 @@ fn the_other_policies_play_as_before() {
 }
 
 const BEFORE: [(&str, u32, u64, u64); 6] = [
-    ("builtin-1", 1, 0x495730d31a6f1c1e, 0x3e52d04c3e2d7e60),
-    ("builtin-1", 2, 0x5636849dc08e0ffd, 0xf8e45c17be678497),
-    ("builtin-1", 3, 0x54091b0e940c16aa, 0x6b206ba7e4b938ff),
-    ("ai-v1", 1, 0x4e16e94f287f17f1, 0x1971678128e59174),
-    ("ai-v1", 2, 0x784973264903dd90, 0x7fd03e14a3491863),
-    ("ai-v1", 3, 0x4dc0b43652067663, 0x6eee657a449d48a7),
+    ("builtin-1", 1, 0xa74e1a9a8d40e1b7, 0x77061ffbde0dd5fb),
+    ("builtin-1", 2, 0x090b006f3443f55a, 0xc3a0e16e5d20b4a9),
+    ("builtin-1", 3, 0x96365582da35bf65, 0xb89ff739d7555955),
+    ("ai-v1", 1, 0xad255b09eac75cf2, 0xf06f9a4cc53e8a62),
+    ("ai-v1", 2, 0xf928a4ef7aafeff3, 0xc8c98ab5c3a85f01),
+    ("ai-v1", 3, 0x7a2f47518bdf3665, 0x33c994968960c1c9),
 ];
 
 #[test]
@@ -2082,10 +2084,16 @@ fn the_kernels_are_told_the_truth() {
 
     // Each side's units are noticed by the other, not by their own.
     assert_eq!((w.noticed_by(0), w.noticed_by(1)), (1 << 3, 1 << 2));
-    // The landing row: the ocean alone is closed.
+    // The landing row: the terrains the rules close to units, and the ocean is not one of them.
     let mut landing = [0; 16];
-    landing[10] = -2;
+    landing[..=10].fill(-1);
     assert_eq!(Bytes::of(&rules).landing, landing);
+    let mut closed = rules.clone();
+    let row = &mut closed.sections.get_mut("TERRAIN").unwrap().rows[9];
+    row.resize(16, String::new());
+    row[15] = "yes".into();
+    landing[9] = -2;
+    assert_eq!(Bytes::of(&closed).landing, landing);
 
     (w.human_mask, w.difficulty) = (1 << 5, 3);
     w.governments = [0, 1, 2, 3, 4, 5, 6, 1];

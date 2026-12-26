@@ -180,12 +180,19 @@ pub(crate) fn stage(
     for &offset in SITE_OFFSETS.iter().chain(case.extra_site_offsets) {
         let i = index(&world.map, offset)?;
         map.tile_fields[6 * i + 2] = (map.tile_fields[6 * i + 2] & 31) | (civ << 5);
-        world.map.site_bits[i] = civ;
     }
     for &offset in case.fertility_offsets {
         let i = index(&world.map, offset)?;
         map.tile_fields[6 * i + 5] &= !8;
-        world.map.fertility[i] &= !8;
+    }
+    // The founding has claimed its tiles in the world ([`crate::fertility`]); the measured lists are the
+    // same writes, on the saved record, so the two maps agree tile for tile.
+    let claimed = |i: usize| {
+        let field = |byte: usize| map.tile_fields[6 * i + byte];
+        world.map.site_bits[i] == field(2) >> 5 && world.map.fertility[i] == field(5) & 15
+    };
+    if !(0..area).all(claimed) {
+        return None;
     }
     super::snapshot::apply_saved_observation(world, &updated);
     Some((updated, city, tile))

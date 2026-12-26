@@ -5,11 +5,12 @@
 //! tax, no improvements/cities. Names are engine labels unless tribes are
 //! chosen ([`crate::tribes`]). Land/sea components
 //! are engine-defined regions, not a port of original landmass assignment.
-//! Start placement uses the decoded original sampler after deriving its
-//! inputs; fertility is an engine estimate from Rules food, not native parity.
+//! Start placement uses the decoded original sampler over the original's own
+//! site values ([`crate::fertility::map_fertility`]) of the engine's map.
 use tot_kit::{CalendarSettings, ResearchSettings, ResearchState, Rules, SavedAiState};
 
 use crate::combat::CrtRand;
+use crate::fertility::{map_fertility, terrain_worth, Terrain};
 use crate::placement::{place_starts, StartMap};
 use crate::tribes::{self, Options};
 use crate::worldgen::{self, WorldConfig};
@@ -146,7 +147,6 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
     let n = generated.terrain.len();
     let mut landmass = vec![0u8; n];
     let mut values = vec![0i16; 256];
-    let mut fertile_land = vec![0i16; 256];
     let mut next_region = 1usize;
     for i in 0..n {
         if landmass[i] != 0 {
@@ -161,8 +161,6 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
         while let Some(at) = stack.pop() {
             if sea {
                 values[next_region] += 1;
-            } else if matches!(generated.terrain[at], 1 | 2) {
-                fertile_land[next_region] += 1;
             }
             for j in worldgen::neighbors(config.world, at) {
                 if landmass[j] == 0 && (generated.terrain[j] == 10) == sea {
@@ -173,23 +171,20 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
         }
         next_region += 1;
     }
-    let fertility: Vec<u8> = (0..n)
-        .map(|i| {
-            if generated.terrain[i] == 10 {
-                return 0;
-            }
-            let food = |j: usize| {
-                i64::from(
-                    rules
-                        .terrain_yield(generated.terrain[j] as usize, 0)
-                        .unwrap_or(0)
-                        .max(0),
-                )
-            };
-            let adjacent: i64 = worldgen::neighbors(config.world, i).map(food).sum();
-            (food(i) * 4 + adjacent / 4).clamp(1, 15) as u8
-        })
+    let tiles: Vec<u8> = (0..n)
+        .map(|i| generated.terrain[i] | (u8::from(generated.river[i]) << 7))
         .collect();
+    let (fertility, fertile_land) = map_fertility(
+        &Terrain {
+            width: config.world.width as i32,
+            height: config.world.height as i32,
+            flat: false,
+            resource_seed: config.world.seed as u16,
+            tiles: &tiles,
+            landmass: &landmass,
+        },
+        &terrain_worth(rules),
+    );
     let mut start_map = StartMap {
         w2: config.world.width as i32,
         h: config.world.height as i32,
@@ -197,18 +192,9 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
         flat: false,
         huts: true,
         tiles: (0..n)
-            .map(|i| {
-                [
-                    generated.terrain[i] | (u8::from(generated.river[i]) << 7),
-                    0,
-                    0,
-                    landmass[i],
-                    0,
-                    0xf0 | fertility[i],
-                ]
-            })
+            .map(|i| [tiles[i], 0, 0, landmass[i], 0, 0xf0 | fertility[i]])
             .collect(),
-        landmass_value: fertile_land,
+        landmass_value: fertile_land.clone(),
     };
     // A separate stream: generator draws cannot change placement or gameplay.
     let mut placement_rng = CrtRand::new(config.gameplay_seed);
@@ -253,6 +239,7 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
         landmass,
         landmass_values: values,
         landmass_sizes: Vec::new(),
+        fertile_land,
         site_bits: vec![0; n],
         fertility,
         special: vec![false; n],

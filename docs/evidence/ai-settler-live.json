@@ -1,0 +1,28 @@
+{
+  "source": "native probe against the driver",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "declaration": "Hold the whole Settler decisions of `original-units-1` games against the unpatched ToT unit AI. The Rust test plays eight games of 300 rounds under the installed Original rules and exports the world before one Settler decision in 47 and before every one of turns 50, 100, 150, 200, 250 and 300, with what the driver decides. The original's 0x50ee31 decides on the same bytes; its founding and unit removal are recorded, not run. Compared: the unit's record (place, flags, movement spent, last direction, mission, work, orders, destination), the random draws, and the changed orders, plans, notes, marks, treaties and attitudes.",
+  "contexts": 1501,
+  "equal": 1501,
+  "classes": {
+    "equal": 1501
+  },
+  "whole_turns": {
+    "turn 50, equal": 21,
+    "turn 100, equal": 61,
+    "turn 150, equal": 114,
+    "turn 200, equal": 157,
+    "turn 250, equal": 202,
+    "turn 300, equal": 225
+  },
+  "engine_decisions": {
+    "found-city": 11,
+    "orders 12": 315,
+    "orders 255": 44,
+    "orders 28": 496,
+    "orders 4": 48,
+    "orders 5": 202,
+    "orders 6": 284,
+    "orders 7": 101
+  }
+}

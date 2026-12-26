@@ -1,7 +1,7 @@
 //! What eight long games of a policy come to: units by kind, cities, buildings, wonders, wars, and
 //! units that never move. The table every change to the original AI is measured with
 //! (`docs/autonomous-run.md`). Usage: `Rules.txt SEED POLICY [ROUNDS [tribes]]`; seeds 1 to 8, 520 rounds.
-//! `tribes` gives every civ its own leader; without it all have the first row of `@LEADERS`.
+//! `tribes` also gives the civs names, city styles and leaders' genders; the leaders are the same without it.
 //!
 //! A second line for each hundred rounds has the governments held (civ-rounds since the last one, Anarchy
 //! to Democracy), and per civ alive its government, rates (tax, luxuries, science) and advances.
@@ -54,7 +54,6 @@ fn main() {
                 campaign.rounds(),
                 campaign.outcome()
             );
-            break;
         }
         let w = &campaign.game.world;
         let cities: Vec<_> = w.cities.iter().filter(|c| c.city_id != 0).collect();
@@ -99,7 +98,7 @@ fn main() {
             count[kind] += 1;
             idle[kind] += u32::from(round - seen.1 >= 20);
         }
-        if round % 100 == 0 || round == rounds {
+        if round % 100 == 0 || round == rounds || ended {
             let units: Vec<_> = (0..6)
                 .map(|k| format!("{} {} (still {})", KINDS[k], count[k], idle[k]))
                 .collect();
@@ -137,6 +136,9 @@ fn main() {
                 civs.join(" | ")
             );
             held = [0; 7];
+        }
+        if ended {
+            break;
         }
     }
     if let Some(ai) = &campaign.game.world.native_ai {

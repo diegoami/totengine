@@ -101,7 +101,13 @@ fn choices_give_a_canonical_version_two_descriptor() {
 fn the_default_game_has_no_tribe_and_no_barbarians() {
     let g = Game::generated(config(Options::default()), rules()).unwrap();
     assert_eq!(g.world.seed_word, 0);
-    assert_eq!(g.world.ai_state.leader_ids, [0; 8]);
+    // Every civ has a leader of its colour, whose traits the original's AI reads; the names stay labels.
+    let rows = leader_rows(&g.rules);
+    for civ in 1..=3 {
+        let leader = g.world.ai_state.leader_ids[civ] as usize;
+        assert_eq!(rows[leader].colour, civ as i16);
+    }
+    assert_eq!(g.world.ai_state.leader_ids[4..], [0; 4]);
     assert!(g.world.civs.iter().all(|c| c.style.is_none()));
     assert_eq!(g.world.civ_name(2), "Civilization 2");
     assert_eq!(g.world.city_row(2), None);
@@ -312,8 +318,8 @@ fn the_city_row_follows_the_style_and_then_the_eras() {
     assert_eq!(g.world.city_row(3), Some(5));
 }
 
-/// The log of this game as `main` wrote it before the new-game choices: the rules fingerprint
-/// and the initial state have not moved.
+/// The log of a game without choices: its setup line keeps version 1 and the rules fingerprint has not
+/// moved. The initial state did once, with the original's site values and leaders (goal row 3).
 #[test]
 fn a_default_game_is_the_same_as_before_the_choices() {
     let rules = tot_kit::parse_rules(CAMPAIGN);
@@ -321,7 +327,7 @@ fn a_default_game_is_the_same_as_before_the_choices() {
     assert_eq!(
         g.log(),
         "totengine-generated-orderlog 1\nsetup 1 2 80 50 47 7 7 3 2\n\
-         rules 9535 1ccad4603a4ff062 initial 697aa345066823af\n"
+         rules 9535 1ccad4603a4ff062 initial e3e4b55791d698b7\n"
     );
 }
 

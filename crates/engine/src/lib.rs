@@ -46,6 +46,7 @@ pub mod events;
 pub mod explore;
 pub mod ferry_helpers;
 pub mod ferry_search;
+pub mod fertility;
 pub mod finance;
 pub mod founding;
 pub mod go_home;
@@ -277,6 +278,10 @@ pub struct MapState {
     /// landmasses). Empty when the map has no table: then [`WorldState::landmass_tiles`]
     /// counts the live map.
     pub landmass_sizes: Vec<i16>,
+    /// Original per-landmass word +2: the plains and grassland counted when the map was made
+    /// ([`crate::fertility::map_fertility`]); terrain changed later leaves it alone. Empty when
+    /// the map has no table: then the live map is counted.
+    pub fertile_land: Vec<i16>,
     pub site_bits: Vec<u8>,
     pub fertility: Vec<u8>,
     pub special: Vec<bool>,
@@ -520,6 +525,13 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
                 .0
                 .iter()
                 .map(|e| i16::from_le_bytes([e[0], e[1]]))
+                .collect(),
+            fertile_land: sav
+                .landmass_table
+                .as_chunks::<40>()
+                .0
+                .iter()
+                .map(|e| i16::from_le_bytes([e[2], e[3]]))
                 .collect(),
             site_bits: (0..surface).map(|t| m.site_bits(t)).collect(),
             fertility: (0..surface).map(|t| m.fertility(t)).collect(),

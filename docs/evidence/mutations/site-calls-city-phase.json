@@ -1,0 +1,3 @@
+[
+  ["worked tiles stay unclaimed", "        self.claim_worked_tiles(index);\n", ""]
+]

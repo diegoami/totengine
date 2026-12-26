@@ -20,7 +20,7 @@ const CONTEXTS: usize = 2_000;
 const SEEDS_PER_BATCH: usize = 8;
 const VECTORS: &str = include_str!("../../../../../docs/evidence/ai-settler-whole-vectors.txt");
 
-fn is_settler(rules: &Rules, type_id: u8) -> bool {
+pub(super) fn is_settler(rules: &Rules, type_id: u8) -> bool {
     rules.unit_domain(type_id.into()) == Some(0) && rules.unit_role(type_id.into()) == Some(5)
 }
 
@@ -49,7 +49,7 @@ fn candidates(rules: &Rules) -> Vec<(u32, WorldState, Vec<usize>)> {
     })
 }
 
-fn settler_overlays(out: &mut impl Write, world: &WorldState, rules: &Rules) {
+pub(super) fn settler_overlays(out: &mut impl Write, world: &WorldState, rules: &Rules) {
     // Additional terrain fields read by the settler's terrain-work queries.
     let terrain = &rules.section("TERRAIN").unwrap().rows;
     for (id, row) in crate::terrain_work::terrain_rows(rules).iter().enumerate() {
@@ -68,6 +68,13 @@ fn settler_overlays(out: &mut impl Write, world: &WorldState, rules: &Rules) {
     // Generated starts have no preset scenario starting squares.
     overlay(out, 0x5d1508, &[0xff; 48]);
     overlay(out, 0x5d1538, &[0xff; 48]);
+    for (leader, row) in crate::restart::leader_rows(rules).iter().enumerate() {
+        overlay(
+            out,
+            0x606f49 + 60 * leader as u32,
+            &[row.trait_expand as u8],
+        );
+    }
     for (civ, &leader) in world.ai_state.leader_ids.iter().enumerate() {
         overlay(out, 0x5f68ae + 3348 * civ as u32, &leader.to_le_bytes());
     }
@@ -139,15 +146,16 @@ fn settler_whole_found_city_after_dispatch() {
     // The witness returned 1 and called the stubbed founding routine on this square.
     let rules = rules();
     let (mut world, slot, witness) = witness_world("1/1:0", &rules);
-    assert!(witness.starts_with("1/1:0 1 20,26,"));
+    assert!(witness.starts_with("1/1:0 1 26,6,"));
     assert!(witness.contains(";found-city:0,-1,0"));
     let u = &world.units[slot];
     let (civ, at) = (u.owner, (u.x, u.y));
-    assert_eq!(at, (20, 26));
+    assert_eq!(at, (26, 6));
     assert!(world.runs_native_production(civ));
     let mut building = world.native_ai.as_ref().unwrap().tables[civ as usize].building;
 
-    assert!(!world.dispatch_unit(&rules, None, civ, slot, &Bytes::of(&rules)));
+    let bytes = Bytes::for_visit(&rules, &world, slot);
+    assert!(!world.dispatch_unit(&rules, None, civ, slot, &bytes));
     assert_eq!(world.units[slot].id, 0);
     let city = world
         .cities
@@ -164,81 +172,83 @@ fn settler_whole_found_city_after_dispatch() {
 }
 
 #[test]
-fn settler_whole_join_city_after_dispatch_keeps_wait() {
-    // The original increments wait and city size, then calls the stubbed removal.
+fn settler_whole_join_city_after_dispatch() {
+    // The original adds a citizen, then calls the stubbed removal; the wait counter stays.
     let rules = rules();
-    let (mut world, slot, witness) = witness_world("12/28:4", &rules);
-    assert!(witness.starts_with("12/28:4 1 18,2,"));
-    assert!(witness.contains("| wait:0:0>1;city-2:0:1>2 |"));
-    assert!(witness.contains(";remove-unit:4,1;refresh-city:2;"));
+    let (mut world, slot, witness) = witness_world("15/98:14", &rules);
+    assert!(witness.starts_with("15/98:14 1 4,10,"));
+    assert!(witness.contains(" | city-4:0:1>2 | "));
+    assert!(witness.contains(";remove-unit:14,1;refresh-city:4;"));
     let u = &world.units[slot];
     let (civ, id) = (u.owner, u.id);
-    assert_eq!((u.x, u.y, world.cities[2].size), (18, 2, 1));
+    assert_eq!((u.x, u.y, world.cities[4].size), (4, 10, 1));
 
-    // The archived harness set the region word to zero.
-    assert!(!world.dispatch_unit(&rules, None, civ, slot, &Bytes::of(&rules)));
+    let bytes = Bytes::for_visit(&rules, &world, slot);
+    assert!(!world.dispatch_unit(&rules, None, civ, slot, &bytes));
     assert_eq!(world.units[slot].id, 0);
-    assert_eq!(world.cities[2].size, 2);
-    assert_eq!(world.native_ai.as_mut().unwrap().memory(slot, id).wait, 1);
+    assert_eq!(world.cities[4].size, 2);
+    assert_eq!(world.native_ai.as_mut().unwrap().memory(slot, id).wait, 0);
 }
 
 #[test]
 fn settler_whole_generated_landmass_keeps_a_settler_on_open_land() {
+    // The original stands in its city with one city on 72 fertile tiles, reaches the join and passes it.
     let rules = rules();
-    let (mut world, slot, _) = witness_world("12/28:4", &rules);
+    let (mut world, slot, witness) = witness_world("1/50:4", &rules);
+    assert!(witness.contains(" | 1,2,2,0,3,1,72,3,10,22,1,518a71,1>- | "));
     let u = &world.units[slot];
     let (civ, id) = (u.owner, u.id);
     let tile = world.map.stored_index(u.x, u.y).unwrap();
     let landmass = usize::from(world.map.landmass[tile]);
     let cities = i16::from(world.ai_state.city_landmasses[usize::from(civ)][landmass]);
-    assert!(cities > 0);
-    assert_eq!(world.map.landmass_values[landmass], 0);
-
+    assert_eq!((cities, world.map.landmass_values[landmass]), (1, 0));
     let bytes = Bytes::for_visit(&rules, &world, slot);
-    let open = world
-        .map
-        .terrain
-        .iter()
-        .zip(&world.map.landmass)
-        .filter(|&(&terrain, &region)| matches!(terrain, 1 | 2) && usize::from(region) == landmass)
-        .count();
-    assert_eq!(bytes.fertile_land[landmass], open as i16);
-    assert!(cities <= bytes.fertile_land[landmass] >> 3);
+    assert_eq!(bytes.fertile_land[landmass], 72);
 
     world.visit_unit(&rules, None, civ, slot);
     assert_eq!(world.units[slot].id, id);
-    assert_eq!(world.cities[2].size, 1);
+    assert_eq!(world.cities[3].size, 1);
     assert_eq!(world.native_ai.as_ref().unwrap().tally.settler_joins, 0);
 }
 
 #[test]
-fn settler_whole_wait_is_read_before_an_invalid_foundation() {
+fn settler_whole_waits_for_a_better_site_four_times() {
+    // On a tile worth 8 three tiles from its city, with no better one around, the original waits.
     let rules = rules();
-    let (mut world, slot, _) = witness_world("12/28:4", &rules);
+    let (world, slot, witness) = witness_world("1/116:21", &rules);
+    assert!(witness.contains(";wait:0:0>1 | 5,3,2,4,"));
     let u = &world.units[slot];
-    let (civ, id, moves) = (u.owner, u.id, u.moves_left);
-    assert_eq!(
-        world.found_city_problem(&rules, slot),
-        Some("too close to a city")
-    );
-    let cities = world.cities.clone();
-    // The fifth wait takes the founding exit instead of falling through to the join.
-    world.native_ai.as_mut().unwrap().memory(slot, id).wait = 4;
+    let (civ, id) = (u.owner, u.id);
+    let bytes = Bytes::for_visit(&rules, &world, slot);
 
-    assert!(!world.dispatch_unit(&rules, None, civ, slot, &Bytes::of(&rules)));
+    let mut waits = world.clone();
+    assert_eq!(waits.run_native_ai(&rules, None, civ, slot, &bytes), 0);
+    let ai = waits.native_ai.as_mut().unwrap();
     assert_eq!(
-        (world.units[slot].id, world.units[slot].moves_left),
-        (id, moves)
+        (ai.memory(slot, id).wait, ai.tally.settler_foundings),
+        (1, 0)
     );
-    assert_eq!(world.cities, cities);
-    assert_eq!(world.native_ai.as_mut().unwrap().memory(slot, id).wait, 5);
+
+    // The fifth wait of a turn takes the founding exit.
+    let mut founds = world;
+    founds.native_ai.as_mut().unwrap().memory(slot, id).wait = 4;
+    let cities = founds.cities.len();
+    assert!(!founds.dispatch_unit(&rules, None, civ, slot, &bytes));
+    assert_eq!(
+        (founds.units[slot].id, founds.cities.len()),
+        (0, cities + 1)
+    );
+    let ai = founds.native_ai.as_mut().unwrap();
+    assert_eq!(
+        (ai.memory(slot, id).wait, ai.tally.settler_foundings),
+        (5, 1)
+    );
 }
 
 #[test]
 fn settler_whole_site_hop_and_goto() {
     let rules = rules();
-    let bytes = Bytes::of(&rules);
-    for (key, order, to) in [("13/1:3", 0x1c, (39, 17)), ("17/1:3", 0x0c, (0, 12))] {
+    for (key, order, to) in [("2/66:10", 0x1c, (6, 4)), ("5/45:5", 0x0c, (16, 20))] {
         let (mut world, slot, witness) = witness_world(key, &rules);
         let native: Vec<_> = witness.split_whitespace().collect();
         assert_eq!(native[1], "0", "{key}");
@@ -246,6 +256,7 @@ fn settler_whole_site_hop_and_goto() {
         assert_eq!(&record[8..], &[order, to.0, to.1], "{key}");
         let u = &world.units[slot];
         let (civ, id) = (u.owner, u.id);
+        let bytes = Bytes::for_visit(&rules, &world, slot);
         assert_eq!(
             world.run_native_ai(&rules, None, civ, slot, &bytes),
             0,
@@ -268,8 +279,7 @@ fn settler_whole_site_hop_and_goto() {
 #[test]
 fn settler_whole_selects_and_works_a_new_job() {
     let rules = rules();
-    let bytes = Bytes::of(&rules);
-    for key in ["1/94:18", "2/63:9", "3/57:6", "3/58:8"] {
+    for key in ["1/73:7", "1/76:7", "1/78:7"] {
         let (world, slot, witness) = witness_world(key, &rules);
         let fields: Vec<_> = witness.split_whitespace().collect();
         let record: Vec<_> = fields[2].split(',').map(number).collect();
@@ -277,6 +287,7 @@ fn settler_whole_selects_and_works_a_new_job() {
         let u = &world.units[slot];
         let (civ, id) = (u.owner, u.id);
         assert_ne!(i32::from(u.orders), record[8], "{key}");
+        let bytes = Bytes::for_visit(&rules, &world, slot);
 
         let mut thought = world.clone();
         assert_eq!(thought.run_native_ai(&rules, None, civ, slot, &bytes), 0);
@@ -420,5 +431,5 @@ fn settler_whole_join_replay() {
         assert_eq!(calls, native_calls, "{key}");
         replayed += 1;
     }
-    assert_eq!(replayed, 353);
+    assert_eq!(replayed, 957);
 }

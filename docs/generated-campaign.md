@@ -54,15 +54,17 @@ water components receive distinct region IDs (1–254); the original's region
 assignment, which can associate coastal water with land, is not reproduced.
 Water regions retain their tile count for sea-arrival admission. The start
 sampler receives each land region's plains/grassland count as its +2 input.
-Fertility is an engine estimate: four times Rules base food plus a quarter
-of neighboring base food, clamped to 1–15 on land; site-cache bits start zero.
-These choices are explicitly engine policy rather than original-generation
-or original-initialization parity.
+Fertility is the original's own pass over that map (`0x40328f`): 8–15 on plains
+and grassland, from the city radius around the tile, and 0 on every other
+terrain. Site bits start zero; foundings, worked tiles and captures write them
+as in the original. The terrain itself and the regions are engine policy, and
+original-generation or original-initialization parity is not claimed.
 
 The decoded placement sampler chooses one unhomed, initially buildable
 land settler per civ. Each civ starts in Despotism with zero treasury and
 advances, 60% science, 40% tax and no cities or improvements. Names are
-engine labels unless tribes are chosen. Huts and hashed special resources are enabled; recurring
+engine labels unless tribes are chosen; either way each civ has one of the
+leaders of its colour, whose traits the AI reads. Huts and hashed special resources are enabled; recurring
 barbarian arrivals default to the zero activity level (`--barbarians`). RNG streams for
 terrain, placement, tribes, gameplay and AI are separate. Power and landmass caches
 are derived from the fresh world before play.

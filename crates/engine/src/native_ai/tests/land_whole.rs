@@ -319,8 +319,9 @@ pub(super) fn export_world(out: &mut impl Write, w: &WorldState, rules: &Rules) 
     for region in 0..256 {
         let size = map.landmass_sizes.get(region).copied().unwrap_or_default();
         let value = map.landmass_values.get(region).copied().unwrap_or_default();
+        let fertile = map.fertile_land.get(region).copied().unwrap_or_default();
         regions.set(40 * region, size.to_le_bytes());
-        regions.set(40 * region + 2, value.to_le_bytes());
+        regions.set(40 * region + 2, fertile.to_le_bytes());
         regions.set(40 * region + 4, value.to_le_bytes());
     }
     overlay(out, 0x61bca8, &regions.0);
@@ -397,11 +398,13 @@ pub(super) fn export_rules(out: &mut impl Write, rules: &Rules) {
             ],
         );
     }
-    overlay(out, 0x66f8c6 + 24 * 10, &[0xfe]);
+    for (terrain, &landing) in Bytes::of(rules).landing.iter().enumerate().take(11) {
+        overlay(out, 0x66f8c6 + 24 * terrain as u32, &[landing as u8]);
+    }
     writeln!(out, "rules").unwrap();
 }
 
-fn engine_row(w: &WorldState, rules: &Rules, bytes: &Bytes, slot: usize) -> String {
+pub(super) fn engine_row(w: &WorldState, rules: &Rules, bytes: &Bytes, slot: usize) -> String {
     let mut world = w.clone();
     let owner = world.units[slot].owner;
     DRAWS.with_borrow_mut(|d| *d = Some(Vec::new()));

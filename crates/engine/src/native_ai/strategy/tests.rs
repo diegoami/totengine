@@ -438,6 +438,7 @@ fn the_pass_is_told_the_truth() {
 
     let n = w.map.terrain.len();
     w.map.landmass_sizes.clear();
+    w.map.fertile_land.clear();
     w.map.landmass[..10].fill(2);
     w.map.terrain[..3].copy_from_slice(&[0, 1, 2]);
     w.map.terrain[3..10].fill(3);
@@ -548,9 +549,18 @@ fn the_fingerprint_covers_the_tables_of_all() {
 /// In campaigns the pass runs once a turn for each civ, and does all it can do in them.
 #[test]
 fn the_pass_runs_once_a_civ_and_turn() {
-    let c = campaign(3, 60);
+    let mut c = campaign(3, 1);
+    let mut before = tally(&c).passes;
+    let mut living = c.game.world.living_civs().len() as u64;
+    assert_eq!(before, 4);
+    for _ in 1..60 {
+        c.advance(1).unwrap();
+        // One for each civ of the round; one that dies in it may have had its own already.
+        let (passes, left) = (tally(&c).passes, c.game.world.living_civs().len() as u64);
+        assert!((left.min(living)..=left.max(living)).contains(&(passes - before)));
+        (before, living) = (passes, left);
+    }
     let t = tally(&c);
-    assert!(t.passes >= 4 * 55 && t.passes <= 4 * 60, "{t:?}");
     assert!(t.sent > 0 && t.asks > 0 && t.governments > 0, "{t:?}");
     let fortified = c.game.world.units.iter();
     let fortified = fortified.filter(|u| u.id != 0 && u.orders == FORTIFIED);

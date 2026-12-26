@@ -570,6 +570,13 @@ impl WorldState {
                 }
             }
         }
+        // `0x4d2d75..0x4d2de3`: every city of the map claims its tiles again, first slot first.
+        for k in 0..self.cities.len() {
+            let c = &self.cities[k];
+            if c.city_id != 0 && c.map_id == 0 {
+                self.claim_founded_tiles((c.x, c.y), (c.owner & 0xf) as u8);
+            }
+        }
         Applied::Terrain {
             tiles: tiles.len(),
             cities,
@@ -872,6 +879,24 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
         assert_eq!(units, 1);
         assert!(!w.units.iter().any(|u| u.id != 0 && (u.x, u.y) == (4, 2)));
         assert_eq!(w.map.terrain[unit], 0);
+    }
+
+    /// The changed tiles lose their claim and every city of the map claims its radius again.
+    #[test]
+    fn changed_terrain_is_claimed_again() {
+        let (mut w, rules) = placed();
+        let near = w.map.stored_index(4, 2).unwrap();
+        let owner = (w.cities[0].owner & 7) as u8;
+        (w.map.site_bits[near], w.map.fertility[near]) = (7, 15);
+        let event = Effect::ChangeTerrain {
+            terrain: 1,
+            rect: vec![(4, 2); 4],
+            map: 0,
+            exceptions: 0,
+        };
+        w.apply_effect(&rules, &event);
+        assert_ne!(w.cities[0].city_id, 0);
+        assert_eq!((w.map.site_bits[near], w.map.fertility[near]), (owner, 7));
     }
 
     #[test]

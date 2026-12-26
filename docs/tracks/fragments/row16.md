@@ -98,7 +98,7 @@ The capital is searched afresh everywhere (`capital_search`, `capital_connection
 
 In whole games: `new_games_even_out_their_starts`, `the_first_philosophy_is_followed_by_a_free_choice`, `a_scroll_of_philosophy_frees_the_project_in_hand`, `computers_get_philosophys_advance_and_keep_one_palace` (all three policies), `the_golden_age_of_philosophy_is_told_and_its_advance_chosen` (the client both programs share).
 
-MUTATIONS
+**Mutations: 59 of 59 killed**, in nine lists (rows below). Two survived at first: another improvement that takes the Palace, and a Golden Age told to a second civ. Each has a test now.
 
 **Not run:** the original game itself. No statement here comes from watching it.
 
@@ -168,6 +168,7 @@ The build that wrote them still loads them. Formats and version are unchanged. *
 | `settler_whole_*` tests | new witnesses from those rows for the hop, the Go To, the wait and the jobs; the assertions are the same |
 | `the_other_policies_play_as_before`, `a_default_game_is_the_same_as_before_the_choices` | fingerprints: a change for everybody |
 | `human_research_list_applies_native_thinning...` | the person knows 8, 9 and 11 at this start, and the count of 1 thins out 4 instead of 3, 6 and 9 |
+| `demo_research_names_preserve...` (client) | the same world and choices: five instead of nine |
 | `a_destroyed_tribe_is_restarted_in_its_slot` | the count is 1, not 0 (native, slice C) |
 | `fresh_world_has_only_valid_starting_units...` | five units, then the second ones on their civs' tiles |
 
@@ -190,7 +191,17 @@ The build that wrote them still loads them. Formats and version are unchanged. *
 
 **`docs/evidence/mutations/README.md`**:
 
-MUTATION_ROWS
+| List | File | Test | Killed |
+| --- | --- | --- | ---: |
+| `start-balance.json` | `crates/engine/src/start_balance.rs` | `start_balance` | 30 |
+| `start-balance-newgame.json` | `crates/engine/src/newgame.rs` | `start_balance` | 6 |
+| `start-balance-restart.json` | `crates/engine/src/restart.rs` | `restart::` | 1 |
+| `palace-moves.json` | `crates/engine/src/production.rs` | `palace` | 7 |
+| `philosophy-grant.json` | `crates/engine/src/ai_research/adapter.rs` | `hilosophy` | 3 |
+| `philosophy-research.json` | `crates/engine/src/research.rs` | `hilosophy` | 4 |
+| `philosophy-order.json` | `crates/engine/src/player.rs` | `hilosophy` | 2 |
+| `philosophy-human.json` | `crates/engine/src/human.rs` | `hilosophy` | 1 |
+| `philosophy-news.json` | `crates/totui/src/client/news.rs` (`-p totui --lib`) | `golden_age` | 5 |
 
 **`CHANGELOG.md`**, Unreleased, Rules:
 

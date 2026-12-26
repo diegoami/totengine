@@ -38,6 +38,9 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 15 | **#610**: Show Map Grid, Show Hidden Terrain, zoom presets, Find City | rows of the coverage matrix done in both clients; what needs a capture of the original is named and left | todo |
 | 16 | **#863**: the first civ to learn Philosophy gets a free advance | the issue's text, probed natively | todo |
 | 17 | **#862**: a finished Palace removes the old one | the issue's text, probed natively | todo |
+| 18 | **#864 (Lab)**: the Warring States scenario opens with no cities | the issue's text; answered there; **next free session** | todo |
+| 19 | **#866**: scenario events with `unit=ANYUNIT` never fire | the issue's text, probed natively | todo |
+| 20 | **#865**: a treasury above 30,000 is cut at the start of a turn | the issue's text, probed natively | todo |
 | - | [PR 845](https://github.com/diegoami/totengine/pull/845), a new policy `settler-1` | *owner decides*: it is an invention, not the original's Settlers; do not merge, do not extend | parked |
 | - | Scenario deadlines and objective victories (#856), headless scenario play (#855), walkthroughs (#857), engine comparison (#859, #860) | the **lab stream's**, see [parallel-work.md](parallel-work.md) | not ours |
 | - | Spaceship (#97), several maps in play, hotseat, a new version number, making the original AI the default | *owner decides* | parked |

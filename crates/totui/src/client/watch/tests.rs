@@ -12,9 +12,7 @@ fn a_new_world_is_watched_from_the_setup_screen() {
         let scratch = tempfile::tempdir().unwrap();
         let mut c = Client::with_fallback(home.clone(), scratch.path().join("saves"), None);
         (c.seed, c.size) = ("5".into(), 2);
-        if c.opponents != bot {
-            c.switch_opponents();
-        }
+        c.opponents = bot;
         click(&mut c, "Watch: the computer plays every civ");
         assert!(c.watching() && c.frame().advancing, "{}", c.status);
         assert!(c.status.contains(bot_name(bot)) && c.status.contains("seed 5"));
@@ -205,6 +203,43 @@ fn a_picture_shows_one_figure_a_tile_and_no_garrison() {
         .iter()
         .filter(|d| matches!(d, Draw::Sprite { sprite, .. } if sprite.starts_with("unit-")));
     assert_eq!(figures.count(), open.len());
+}
+
+/// The original's AI is proposed for watching, and a person who plays gets it only by a choice of
+/// their own, which then holds for both.
+#[test]
+fn one_choice_of_bot_serves_play_and_watch() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        eprintln!("skipping: CIVTOT_HOME unset");
+        return;
+    };
+    let file = "FallRome/ROMFALL.scn";
+    if !Path::new(&home).join(file).is_file() {
+        eprintln!("skipping: no FallRome scenario");
+        return;
+    }
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = Client::with_fallback(home, scratch.path().join("saves"), None);
+    c.pick_scenario(file).unwrap();
+    let both = |c: &Client| {
+        let Some(Modal::ScenarioStart(choice)) = &c.modal else {
+            panic!("{}", c.status);
+        };
+        (choice.policy, choice.bot())
+    };
+    let (own, original) = (AiPolicy::BuiltIn1, AiPolicy::OriginalUnits1);
+    assert_eq!(both(&c), (own, original));
+    click(&mut c, "Opponents: ");
+    assert_eq!(both(&c), (original, original));
+    click(&mut c, "Opponents: ");
+    assert_eq!(both(&c), (own, own));
+    click(&mut c, "Opponents: ");
+    click(&mut c, "Watch: the original's AI plays every civ");
+    assert!(
+        c.watching() && c.status.contains("the original's AI"),
+        "{}",
+        c.status
+    );
 }
 
 /// Fall of Rome from the start box, with nobody at any seat.

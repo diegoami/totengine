@@ -676,14 +676,15 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         while yy < h as u32 {
                             let mut xx = 0;
                             while xx < w as u32 {
-                                canvas.copy(
+                                // A little over, or a seam shows where the stage is enlarged.
+                                canvas.copy_f(
                                     t,
                                     None,
-                                    Rect::new(
-                                        x as i32 + xx as i32,
-                                        y as i32 + yy as i32,
-                                        q.width,
-                                        q.height,
+                                    FRect::new(
+                                        x as f32 + xx as f32,
+                                        y as f32 + yy as f32,
+                                        q.width as f32 + 0.75,
+                                        q.height as f32 + 0.75,
                                     ),
                                 )?;
                                 xx += q.width;

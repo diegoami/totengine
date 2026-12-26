@@ -1696,6 +1696,21 @@ impl HumanSession {
             })
     }
 
+    /// Whether a scenario's start with `original-units-1` is refused for want of the file's plans.
+    #[cfg(test)]
+    pub(crate) fn begins_without_plans(game: Game) -> bool {
+        let origin = Origin::Scenario(ScenarioOrigin {
+            path: "made.scn".into(),
+            len: 0,
+            fingerprint: 0,
+            seed: 7,
+        });
+        let initial = InitialKnowledge::Engine { resumed: false };
+        let policy = crate::campaign::AiPolicy::OriginalUnits1;
+        Self::with_game(game, origin, 1, policy, 7, 1..=7, initial)
+            .is_err_and(|why| why.contains("take_over_plans"))
+    }
+
     fn with_game(
         mut game: Game,
         origin: Origin,
@@ -1713,6 +1728,13 @@ impl HumanSession {
             InitialKnowledge::Saved(_, recipe) => *recipe,
             _ => ScenarioKnowledgeRecipe::EngineSightV1,
         };
+        if policy == crate::campaign::AiPolicy::OriginalUnits1
+            && matches!(origin, Origin::Scenario(_))
+            && game.world.native_ai.is_none()
+        {
+            // It would play, but not from the plans in the file.
+            return Err("original-units-1 begins a scenario with Game::take_over_plans".into());
+        }
         for civ in opponents {
             if civ != human {
                 game.players[civ as usize] = Some(policy.player(&game.rules, seed, civ)?);
@@ -3771,6 +3793,7 @@ use dispatch::Foreign;
 pub use dispatch::{Deed, Dispatch};
 
 mod checkpoint;
+pub use checkpoint::EXPERIMENTAL_CHANGED;
 
 #[cfg(test)]
 mod tests;

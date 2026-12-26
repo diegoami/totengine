@@ -1344,6 +1344,17 @@ mod tests {
     use crate::native_ai::tests::{config, rules};
     use crate::player::Game;
 
+    /// A ship's second look round reads the locals nothing has written, like its first: a game of the Roman Civil
+    /// Wars came to it (seed 7, turn 78), and the ship lost its movement.
+    #[test]
+    fn a_second_walk_keeps_the_first_locals() {
+        let frame = UnitAiFrame::new(locals_on_to_the_sea(BTreeMap::from([(0x60, 5), (0x34, 7)])));
+        assert_eq!(
+            [0xa8, 0x60, 0x34].map(|off| frame.get(off)),
+            [Some(0), Some(5), Some(7)]
+        );
+    }
+
     #[test]
     fn settler_whole_founding_uses_the_native_callback_beside_a_city() {
         let rules = rules();

@@ -497,7 +497,8 @@ impl Client {
             return Vec::new();
         };
         let mut out = Vec::new();
-        let mut near: BTreeMap<(u8, (u16, u16)), (usize, Vec<usize>)> = BTreeMap::new();
+        // By civ and city: the last step of its armed units nearby, and which.
+        let mut near: BTreeMap<_, (usize, Vec<usize>)> = BTreeMap::new();
         let rules = self.loaded.as_ref().map(|l| &l.resources.rules);
         for (step, s) in steps.iter().enumerate() {
             let gone: Vec<usize> = (s.sights.iter())

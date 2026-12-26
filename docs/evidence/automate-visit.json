@@ -1,0 +1,31 @@
+{
+  "source": "native probe",
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "declaration": "Have the original's person's turn work 2,400 automated Settlers, for the Rust replay `native_automated_visits`. The Rust test stages situations on small generated worlds in which one civ is a person's: an automated Settlers unit in its city, aboard a ship, on open land, at work, on its way near and far, among rivals, on railroads, with movement gone. Most have the mark that the strategy pass gives a person's Settlers each turn (word +6 bit 0x200, 0x506850). The person's other units have no movement left. The unpatched turn 0x47355b then runs: it chooses the unit (0x4728c3, which has it look about), and its unit loop 0x473127 runs the unit AI's dispatcher 0x51b2bf with the unit AI 0x50ee31, the order work 0x4a399a, the step finder 0x48e615 and the move routine 0x54c69b under it, until the turn waits for the person or has no unit. As tools/ai_visit_staged_check.py, with whose harness it runs: byte +0x0b, who has noticed a unit, is derived by the driver and kept by the original, so each turn is played twice. The box LONGMOVE (\"Continue moving unit?\") gets the case's answers: so many times Yes, then No. A line holds the key, the unit's record after each dispatcher run, how the turn ended (`cut` when a loop came to its 21st run, or the call at which the comparison stops), how often the box came up and whether the unit is automated still, and a hash (FNV-1a, 64 bits) of what the turn left elsewhere.",
+  "turns": 2400,
+  "runs": 6323,
+  "by_kind": {
+    "0": 254,
+    "1": 230,
+    "2": 259,
+    "3": 245,
+    "4": 230,
+    "5": 231,
+    "6": 236,
+    "7": 228,
+    "8": 244,
+    "9": 243
+  },
+  "ends": {
+    "-": 2144,
+    "cut": 34,
+    "found-city": 67,
+    "hut": 155
+  },
+  "turns_ended_that_were_asked_continue_moving": 8,
+  "the_mark_is_gone": 8,
+  "read_stack_garbage": 0,
+  "changed_by_the_kept_noticed_byte": 0,
+  "vectors_sha256": "72e4a202664a84e54af2d4874925628727550a42365a131cc884ed658a2c4f42"
+}

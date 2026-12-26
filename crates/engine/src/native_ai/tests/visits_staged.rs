@@ -23,14 +23,14 @@ const VECTORS: &str = include_str!("../../../../../docs/evidence/ai-visit-staged
 
 const RAIDER: u8 = 3;
 pub(super) const RIDER: u8 = 4;
-const SOLID: u8 = 5;
+pub(super) const SOLID: u8 = 5;
 const GUARD: u8 = 6;
 const ENVOY: u8 = 7;
 const TRADER: u8 = 8;
 const DROPPER: u8 = 10;
 const RAFT: u8 = 11;
 pub(super) const WARSHIP: u8 = 12;
-const TRANSPORT: u8 = 13;
+pub(super) const TRANSPORT: u8 = 13;
 const PLANE: u8 = 14;
 const MISSILE: u8 = 15;
 const NUCLEAR: u8 = 16;
@@ -113,26 +113,36 @@ pub(super) fn staged_rules() -> Rules {
     rules
 }
 
-struct Stage<'a> {
-    w: WorldState,
+pub(super) struct Stage<'a> {
+    pub(super) w: WorldState,
     rules: &'a Rules,
-    rng: OrigRng,
-    civ: u8,
-    rival: u8,
+    pub(super) rng: OrigRng,
+    pub(super) civ: u8,
+    pub(super) rival: u8,
 }
 
 type Tile = (u16, u16);
 
-impl Stage<'_> {
-    fn draw(&mut self, n: usize) -> usize {
+impl<'a> Stage<'a> {
+    pub(super) fn new(w: WorldState, rules: &'a Rules, seed: u32, civ: u8, rival: u8) -> Self {
+        Stage {
+            w,
+            rules,
+            rng: OrigRng::new(seed),
+            civ,
+            rival,
+        }
+    }
+
+    pub(super) fn draw(&mut self, n: usize) -> usize {
         self.rng.next_below(n as u32) as usize
     }
 
-    fn chance(&mut self, percent: usize) -> bool {
+    pub(super) fn chance(&mut self, percent: usize) -> bool {
         self.draw(100) < percent
     }
 
-    fn pick<T: Copy>(&mut self, of: &[T]) -> Option<T> {
+    pub(super) fn pick<T: Copy>(&mut self, of: &[T]) -> Option<T> {
         (!of.is_empty()).then(|| of[self.draw(of.len())])
     }
 
@@ -140,7 +150,7 @@ impl Stage<'_> {
         self.w.map.terrain_at(at.0, at.1) == Some(OCEAN_TERRAIN)
     }
 
-    fn free(&self, at: Tile) -> bool {
+    pub(super) fn free(&self, at: Tile) -> bool {
         self.w.city_at(at.0, at.1).is_none()
             && !self.w.units.iter().any(|u| u.id != 0 && (u.x, u.y) == at)
     }
@@ -153,14 +163,14 @@ impl Stage<'_> {
     }
 
     /// The free tiles of the map on one kind of ground.
-    fn tiles(&self, ocean: bool) -> Vec<Tile> {
+    pub(super) fn tiles(&self, ocean: bool) -> Vec<Tile> {
         (0..self.w.map.stored_h as u16)
             .flat_map(|y| (0..self.w.map.stored_w as u16).map(move |x| (2 * x + (y & 1), y)))
             .filter(|&at| self.ocean(at) == ocean && self.free(at))
             .collect()
     }
 
-    fn cities(&self, civ: u8) -> Vec<usize> {
+    pub(super) fn cities(&self, civ: u8) -> Vec<usize> {
         (0..self.w.cities.len())
             .filter(|&c| {
                 let city = &self.w.cities[c];
@@ -169,7 +179,7 @@ impl Stage<'_> {
             .collect()
     }
 
-    fn city_tile(&self, city: usize) -> Tile {
+    pub(super) fn city_tile(&self, city: usize) -> Tile {
         (self.w.cities[city].x, self.w.cities[city].y)
     }
 
@@ -181,7 +191,7 @@ impl Stage<'_> {
         }
     }
 
-    fn put(&mut self, type_id: u8, owner: u8, at: Tile, orders: u8) -> usize {
+    pub(super) fn put(&mut self, type_id: u8, owner: u8, at: Tile, orders: u8) -> usize {
         let id = self.w.units.iter().map(|u| u.id).max().unwrap_or(0) + 1;
         let moves_left = self
             .w
@@ -213,19 +223,24 @@ impl Stage<'_> {
         slot
     }
 
-    fn send(&mut self, unit: usize, to: Tile) {
+    pub(super) fn send(&mut self, unit: usize, to: Tile) {
         (self.w.units[unit].orders, self.w.units[unit].goto) = (GOTO, Some(to));
     }
 
     /// Spend some of the unit's movement, never the last of it.
-    fn tire(&mut self, unit: usize) {
+    pub(super) fn tire(&mut self, unit: usize) {
         let left = self.w.units[unit].moves_left;
         if left > 1 {
             self.w.units[unit].moves_left = 1 + self.draw(left as usize - 1) as u32;
         }
     }
 
-    fn near(&self, tiles: &[Tile], at: Tile, reach: std::ops::RangeInclusive<i32>) -> Vec<Tile> {
+    pub(super) fn near(
+        &self,
+        tiles: &[Tile],
+        at: Tile,
+        reach: std::ops::RangeInclusive<i32>,
+    ) -> Vec<Tile> {
         let p = |t: Tile| (i32::from(t.0), i32::from(t.1));
         tiles
             .iter()

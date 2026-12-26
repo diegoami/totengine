@@ -31,6 +31,7 @@
 //!   counted and not done, the others are not reached by the kinds covered;
 //! * a frame local that was never written ends the visit and spends the unit. The campaigns require none.
 
+pub(crate) mod automated;
 pub(crate) mod civ_pass;
 mod frame;
 mod notes;

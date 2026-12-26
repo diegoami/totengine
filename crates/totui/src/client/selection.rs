@@ -43,6 +43,7 @@ impl Client {
                     .units
                     .iter()
                     .any(|u| u.index == e.slot && u.moves_left > 0)
+                    && !v.automated.contains(&e.slot)
                     && v.observation
                         .unit_orders
                         .iter()

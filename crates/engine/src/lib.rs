@@ -401,6 +401,8 @@ pub struct WorldState {
     /// The state of the original's unit AI ([`native_ai`]); none until a civ of the policy
     /// `original-units-1` runs its units.
     pub native_ai: Option<Box<native_ai::NativeAi>>,
+    /// The automated units of people ([`native_ai`]'s `automated`), where a session has asked for their work.
+    pub(crate) automation: native_ai::automated::Automation,
     /// The barbarians' turn, where a session has asked for it.
     pub(crate) barbarians: barbarian_turn::Barbarians,
     /// What happened to cities since the scenario's events were last asked.
@@ -568,6 +570,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         combat_rng: combat::CrtRand::new(rng_seed as u32),
         rng_seed,
         native_ai: None,
+        automation: Default::default(),
         barbarians: Default::default(),
         city_news: Vec::new(),
         warming: pollution::Warming::load(&sav.warming, sav.maps.len()),
@@ -955,6 +958,10 @@ impl WorldState {
             mix(&mut h, b"native-ai|");
             mix(&mut h, &ai.digest(self));
         }
+        if let Some(automation) = self.automation_digest() {
+            mix(&mut h, b"automation|");
+            mix(&mut h, &automation);
+        }
         h
     }
 }
@@ -1225,6 +1232,22 @@ pub mod tests_support {
             }
             r[30..32].copy_from_slice(&(i as u16 + 1).to_le_bytes());
             out.extend_from_slice(&r);
+        }
+        out
+    }
+
+    /// The same map with Settlers (type 0) for civ 1's two units, the first automated already when `marked`;
+    /// without its railroads and roads when not on `rails`.
+    pub fn automated_save(marked: bool, rails: bool) -> Vec<u8> {
+        let mut out = rail_loop_save((23, 7), (40, 32), false);
+        let units = out.len() - 3 * 40;
+        let tiles = units - 10240 - 2 - 6 * 850;
+        for tile in out[tiles..tiles + 6 * 850].chunks_mut(6).filter(|_| !rails) {
+            tile[1] = 0;
+        }
+        (out[units + 8], out[units + 48]) = (0, 0);
+        if marked {
+            out[units + 7] |= 0x80;
         }
         out
     }

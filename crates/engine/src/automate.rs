@@ -11,11 +11,13 @@
 //! orders `0xff` and clears the bit, for a slot of 0 or more
 //! ([`WorldState::stop_automation`]).
 //!
-//! What the bit *does* is the human's unit loop `0x473127`: it tests it
-//! (`test ah,0x80`) and runs the unit AI dispatcher `0x51b2bf` for the unit, up
-//! to 20 times a turn before spending the unit's movement. The unit AI `0x50ee31`
-//! (12,646 instructions) is not ported, so **an automated unit does nothing in
-//! the engine yet**; no client offers the command (see `docs/remote-handoff.md`).
+//! What the bit *does* is the person's unit loop `0x473127`: it tests it
+//! (`test ah,0x80`) and runs the unit AI dispatcher `0x51b2bf` for the unit
+//! ([`crate::native_ai`], `automated`). [`WorldState::automate_order`] is the
+//! command of a game: the unit works at once with the movement it has, and from
+//! then on at each start of its owner's turn, until it is stopped: by any order
+//! to it (the original's Activate Unit `0x549139` clears the bit, static), by
+//! the box "Continue moving unit?", or by the step finder giving up.
 
 use crate::WorldState;
 use tot_kit::Rules;
@@ -37,6 +39,32 @@ impl WorldState {
         }
         u.automated = true;
         true
+    }
+
+    /// The person's order Automate Settler ([`crate::player::Order::Automate`]). An automated unit
+    /// that has not worked in this game yet, as in a loaded save, starts with it too.
+    pub(crate) fn automate_order(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+    ) -> Result<(), &'static str> {
+        if !self.is_human(civ) {
+            return Err("only a person automates units");
+        }
+        let u = self.units.get(unit).filter(|u| u.id != 0 && u.owner == civ);
+        let u = u.ok_or("not your unit")?;
+        if rules.unit_role(usize::from(u.type_id)) != Some(SETTLERS_ROLE) {
+            return Err("only Settlers and Engineers can be automated");
+        }
+        if !crate::native_ai::supported(rules) {
+            return Err("automation needs Rules with a road multiplier of 3");
+        }
+        self.let_automation_work(civ);
+        self.begin_automation(rules, civ, true);
+        self.automate_unit(rules, unit);
+        self.let_unit_work(rules, civ, unit, false, None);
+        Ok(())
     }
 
     /// `0x56d0eb`: clear the unit's orders and its automation.

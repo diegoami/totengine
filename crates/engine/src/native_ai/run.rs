@@ -184,7 +184,7 @@ impl WorldState {
             .map_or(0, |last| last + 1)
     }
 
-    fn civ_lives(&self, civ: u8) -> bool {
+    pub(super) fn civ_lives(&self, civ: u8) -> bool {
         self.units.iter().any(|u| u.id != 0 && u.owner == civ)
             || self
                 .cities

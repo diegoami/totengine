@@ -198,6 +198,11 @@ pub enum Order {
         unit: usize,
         job: u8,
     },
+    /// Automate Settler (`K`): the unit AI works a person's Settlers or Engineers
+    /// ([`crate::automate`]).
+    Automate {
+        unit: usize,
+    },
     /// Go To a destination over several turns ([`crate::goto`]).
     GoTo {
         unit: usize,
@@ -349,6 +354,8 @@ pub enum OrderResult {
     HomeCitySet(usize),
     /// A terrain job was started (and may already be complete).
     JobStarted,
+    /// The unit works by itself from now on, and has worked with the movement it had.
+    Automated,
     /// A Go To was set (the unit may already have arrived).
     GoToSet,
     /// Go home found no refuge in reach and changed nothing, as the
@@ -384,6 +391,23 @@ pub enum OrderResult {
     UnitAiDone,
     /// Nothing changed; the reason says why.
     Rejected(&'static str),
+}
+
+impl Order {
+    /// The person's own unit that this order takes in hand: it is automated no longer.
+    fn wakes(&self) -> Option<usize> {
+        match *self {
+            Order::ClearOrders { unit }
+            | Order::Fortify { unit }
+            | Order::Sentry { unit }
+            | Order::SetHomeCity { unit }
+            | Order::TerrainJob { unit, .. }
+            | Order::GoTo { unit, .. }
+            | Order::Move { unit, .. }
+            | Order::MoveSure { unit, .. } => Some(unit),
+            _ => None,
+        }
+    }
 }
 
 impl fmt::Display for Order {
@@ -428,6 +452,7 @@ impl fmt::Display for Order {
             Order::Disband { unit } => write!(f, "disband {unit}"),
             Order::SetHomeCity { unit } => write!(f, "home-city {unit}"),
             Order::TerrainJob { unit, job } => write!(f, "job {unit} {job}"),
+            Order::Automate { unit } => write!(f, "automate {unit}"),
             Order::GoTo { unit, to } => write!(f, "goto {unit} {} {}", to.0, to.1),
             Order::Unload { unit } => write!(f, "unload {unit}"),
             Order::Landfall { unit, to } => write!(f, "landfall {unit} {} {}", to.0, to.1),
@@ -570,6 +595,7 @@ impl fmt::Display for OrderResult {
             }
             OrderResult::HomeCitySet(city) => write!(f, "home-city-set {city}"),
             OrderResult::JobStarted => write!(f, "job-started"),
+            OrderResult::Automated => write!(f, "automated"),
             OrderResult::GoToSet => write!(f, "goto-set"),
             OrderResult::NoRefuge => write!(f, "no-refuge"),
             OrderResult::Unloaded(Some(unit)) => write!(f, "unloaded {unit}"),
@@ -697,6 +723,9 @@ impl Order {
             ["job", u, j] => Some(Order::TerrainJob {
                 unit: u.parse().ok()?,
                 job: j.parse().ok()?,
+            }),
+            ["automate", u] => Some(Order::Automate {
+                unit: u.parse().ok()?,
             }),
             ["unload", u] => Some(Order::Unload {
                 unit: u.parse().ok()?,
@@ -1418,6 +1447,10 @@ impl WorldState {
                     Err(refusal) => OrderResult::Rejected(refusal.message()),
                 }
             }
+            Order::Automate { unit } => match self.automate_order(rules, civ, unit) {
+                Ok(()) => OrderResult::Automated,
+                Err(why) => OrderResult::Rejected(why),
+            },
             Order::ToggleWorker { city, tile } => {
                 match self.edit_citizen(rules, civ, city, tile, false) {
                     Ok(()) => OrderResult::CitizensSet,
@@ -2010,6 +2043,12 @@ impl Game {
         let result = self
             .world
             .apply_order(&self.rules, self.events.as_mut(), civ, order);
+        if let (Some(unit), false) = (order.wakes(), matches!(result, OrderResult::Rejected(_))) {
+            if self.world.is_human(civ) {
+                // `0x5492bb`: a unit the person takes in hand is not automated any more.
+                self.world.units[unit].automated = false;
+            }
+        }
         self.settle_city_news();
         self.record_order(civ, order, &result);
         let fought = matches!(result, OrderResult::UnitAi { fought: true, .. })

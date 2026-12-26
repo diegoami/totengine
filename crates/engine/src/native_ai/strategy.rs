@@ -72,7 +72,10 @@ impl WorldState {
         let lands = self.landmass_records();
         if ai.watched != self.turn {
             ai.watched = self.turn;
-            for other in (BARBARIANS..8).filter(|&c| c == BARBARIANS || self.is_human(c)) {
+            // A person with automated units has a pass of the own turn.
+            let watched =
+                |&c: &u8| c == BARBARIANS || self.is_human(c) && !self.automation_works(c);
+            for other in (BARBARIANS..8).filter(watched) {
                 self.watch(rules, &mut ai, other, &lands);
             }
         }
@@ -109,6 +112,12 @@ impl WorldState {
         let c = usize::from(civ);
         ai.tables[c] = copy.tables[c].clone();
         ai.plans[c].notes = copy.plans[c].notes;
+    }
+
+    /// The pass of a person's civ on this copy of the world: the units of its automated Settlers are run.
+    pub(super) fn watch_pass(&mut self, rules: &Rules, ai: &mut NativeAi, civ: u8) {
+        let lands = self.landmass_records();
+        self.asking_live_units(|w| w.run_pass(rules, ai, civ, &lands));
     }
 
     /// The civ on screen: the person's, or nobody's.

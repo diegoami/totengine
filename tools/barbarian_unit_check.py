@@ -236,6 +236,23 @@ def random_case(rng):
             "reach": rng.choice((0xFF, 0xFF, 0x02, 0))}
 
 
+def partisans(rng):
+    """Partisans on land beside a defended city of another civ, alone or in a pair, which they besiege."""
+    while True:
+        case = random_case(rng)
+        mover, at = case["units"][0], case["units"][0]["at"]
+        beside = [c for c in case["cities"] if c["owner"] and c["at"] in around(at)]
+        guarded = [c for c in beside if c["at"] in {u["at"] for u in case["units"]}]
+        if KINDS[mover["type"]][0] != 0 or case["tiles"][tile(at)][0] == OCEAN or not beside:
+            continue
+        mover["type"] = 9
+        if not guarded:
+            c = beside[0]
+            case["units"].append({"type": 3, "owner": c["owner"], "at": c["at"], "spent": 0, "last": -1, "wait": 0, "orders": 2})
+            case["tiles"][tile(c["at"])][1] |= 1
+        return case
+
+
 def encode(case, outcome, o):
     answer, unit, gold, awake = outcome
     j = lambda rows: "+".join(",".join(map(str, r)) for r in rows) or "-"
@@ -259,8 +276,8 @@ def main():
     a = p.parse_args()
     binary = (Path(os.environ["CIVTOT_HOME"]) / "civ2.bak").read_bytes()
     o, rng, lines, tally = Original(binary), random.Random(a.seed), [], collections.Counter()
-    for _ in range(a.count):
-        case = random_case(rng)
+    for k in range(a.count + a.count // 10):
+        case = random_case(rng) if k < a.count else partisans(rng)
         outcome = o.visit(case)
         lines.append(encode(case, outcome, o))
         who = "ship" if KINDS[case["units"][0]["type"]][0] == 2 else "land"

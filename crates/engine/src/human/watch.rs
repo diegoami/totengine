@@ -305,6 +305,9 @@ impl HumanSession {
         if session.may_close_terrain() {
             session.game.close_terrain(viewer);
         }
+        if let Some(lists) = session.may_name_cities() {
+            session.game.name_cities(viewer, lists)?;
+        }
         if session.game.world.game_over.is_none() {
             session.game.wake_barbarians(viewer)?;
         }

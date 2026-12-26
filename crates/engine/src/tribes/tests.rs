@@ -10,7 +10,7 @@ const SETTINGS: &str = include_str!("../../tests/fixtures/builtin-settings.txt")
 
 /// Twenty-one leaders: leader `i` of colour `i % 7 + 1`, city style `i % 4`, female by default
 /// when `i` is odd.
-fn rules() -> Rules {
+pub(crate) fn rules() -> Rules {
     let mut text = String::from("\n@LEADERS\n");
     for i in 0..21 {
         text.push_str(&format!(
@@ -26,7 +26,7 @@ fn rules() -> Rules {
     tot_kit::parse_rules(&format!("{CAMPAIGN}\n{settings}{text}"))
 }
 
-fn config(options: Options) -> NewGameConfig {
+pub(crate) fn config(options: Options) -> NewGameConfig {
     NewGameConfig {
         civilizations: 3,
         gameplay_seed: 7,
@@ -39,7 +39,7 @@ fn config(options: Options) -> NewGameConfig {
     }
 }
 
-fn player(leader: u8) -> Options {
+pub(crate) fn player(leader: u8) -> Options {
     Options {
         barbarians: 2,
         shape: Default::default(),
@@ -739,4 +739,34 @@ fn a_campaign_with_gaps_between_its_civs_resumes_equally() {
         b.advance(3).unwrap();
         assert_eq!(a.checkpoint(), b.checkpoint());
     }
+}
+
+/// A tribe that takes a dead one's place names its cities from the first again.
+#[test]
+fn a_new_tribe_names_from_the_first() {
+    let c = config(player(9));
+    let mut g = Game::generated(c, rules()).unwrap();
+    let victim = *c
+        .slots(&rules())
+        .unwrap()
+        .iter()
+        .find(|&&s| s != 3)
+        .unwrap();
+    for u in g.world.units.iter_mut().filter(|u| u.owner == victim) {
+        u.id = 0;
+    }
+    g.world.ai_state.alive_mask &= !(1 << victim);
+    g.world.name_counters = [7; 21];
+    let mut uses = [0; LEADERS];
+    let rules = rules();
+    assert!(crate::restart::restart(
+        &mut g.world,
+        &rules,
+        victim,
+        &mut uses
+    ));
+    let leader = g.world.ai_state.leader_ids[usize::from(victim)] as usize;
+    let mut left = [7; 21];
+    left[leader] = 0;
+    assert_eq!(g.world.name_counters, left);
 }

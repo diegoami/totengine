@@ -3825,3 +3825,130 @@ fn a_bribe_is_kept_in_the_journal() {
     assert_eq!(Command::decode("bribe-unit 4 77 12 30 other"), None);
     assert_eq!(Command::decode("bribe-unit 4 77 12"), None);
 }
+
+/// Names of new cities (#117, row 30): a game that asks for them proposes the next name of the tribe's list to the person and
+/// gives the computer civs theirs; journal and log hold the lists' mark and none of their text; without the same lists it
+/// does not go on. A game that does not ask numbers its cities as before.
+#[test]
+fn a_game_names_its_cities_from_the_lists() {
+    use crate::tribes::tests::{config, player, rules};
+    use crate::tribes::Options;
+    // A tribe's names are "Place <leader>-<number>"; People 9 has two, then come the common ones.
+    let mut text = String::new();
+    for i in 0..21 {
+        text.push_str(&format!("@PEOPLE {i}\n"));
+        for n in 0..if i == 9 { 2 } else { 30 } {
+            text.push_str(&format!("Place {i}-{}\n", n + 1));
+        }
+        text.push_str("@STOP\n\n");
+    }
+    text.push_str("@EXTRA\nCommon\n@STOP\n");
+    let with = |text: &str| Rules {
+        city_lists: Some(text.into()),
+        ..rules()
+    };
+    let start = |rules| HumanSession::generated(config(player(9)), rules, 3).unwrap();
+    let send = |s: &mut HumanSession, command| {
+        let request = Request {
+            civ: 3,
+            revision: s.view().revision,
+            id: s.next_request_id().unwrap(),
+            command,
+        };
+        s.submit(request).map(|_| ())
+    };
+    let ready = |s: &mut HumanSession| {
+        while s.view().phase == Phase::Opponents {
+            s.advance(256);
+        }
+        if let Some(Decision::Research { id, available, .. }) = s.view().decision {
+            let advance = available[0];
+            let command = Command::Research {
+                decision: id,
+                advance,
+            };
+            send(s, command).unwrap();
+        }
+    };
+    let found = |s: &mut HumanSession, name: Option<&str>| {
+        let unit = s.view().units[0];
+        send(s, Command::BeginFound { unit }).unwrap();
+        let Some(Decision::Founding { id: decision, .. }) = s.view().decision else {
+            panic!("no name asked for")
+        };
+        let proposed = s.proposed_city_name();
+        let command = match name {
+            Some(name) => Command::NameCity {
+                decision,
+                name: CityName::new(name).unwrap(),
+            },
+            None => Command::CancelFound { decision },
+        };
+        send(s, command).unwrap();
+        proposed
+    };
+
+    let mut s = start(with(&text));
+    s.ask_city_names().unwrap();
+    ready(&mut s);
+    assert_eq!(found(&mut s, None).as_deref(), Some("Place 9-1"));
+    assert_eq!(found(&mut s, Some("Mine")).as_deref(), Some("Place 9-1"));
+    // The name typed counts as the list's first.
+    assert_eq!(s.proposed_city_name().as_deref(), Some("Place 9-2"));
+    let w = &mut s.game.world;
+    for (counter, next) in [(2, "Common"), (3, "Place 9-1")] {
+        w.name_counters[9] = counter;
+        assert_eq!(
+            w.next_city_name(&s.game.rules, 3).unwrap().2.as_deref(),
+            Some(next)
+        );
+    }
+    w.name_counters[9] = 1;
+    for _ in 0..12 {
+        send(&mut s, Command::EndTurn).unwrap();
+        ready(&mut s);
+    }
+    let w = &s.game.world;
+    let mut seen = 0;
+    for city in w.cities.iter().filter(|c| c.city_id != 0 && c.owner != 3) {
+        let leader = w.ai_state.leader_ids[usize::from(city.owner)];
+        let number = city.name.strip_prefix(&format!("Place {leader}-"));
+        assert!(number.is_some(), "{} of civ {}", city.name, city.owner);
+        seen += 1;
+    }
+    assert!(seen >= 2, "{seen} cities of computer civs");
+
+    let saved = s.checkpoint("x");
+    assert!(!saved.contains("Place") && !s.game.log().contains("Place"));
+    let loaded = HumanSession::restore(with(&text), "x", &saved).unwrap();
+    assert_eq!(
+        (loaded.view(), loaded.checkpoint("x")),
+        (s.view(), saved.clone())
+    );
+    let again = Game::replay_human(config(player(9)), with(&text), 3, s.game.log()).unwrap();
+    let names = |w: &crate::WorldState| -> Vec<String> {
+        w.cities.iter().map(|c| c.name.clone()).collect()
+    };
+    assert_eq!(names(&again.world), names(&s.game.world));
+    for other in [rules(), with(&text.replace("9-2", "9-3"))] {
+        let why = HumanSession::restore(other.clone(), "x", &saved)
+            .err()
+            .unwrap();
+        assert_eq!(why, crate::city_names::LISTS_CHANGED);
+        assert!(Game::replay_human(config(player(9)), other, 3, s.game.log()).is_err());
+    }
+    // Too late, and never for a game without tribes.
+    let mut late = start(with(&text));
+    ready(&mut late);
+    late.ask_city_names().unwrap();
+    assert_eq!(found(&mut late, Some("Mine")), None);
+    assert!(!late.checkpoint("x").contains("city-names"));
+    let mut plain = HumanSession::generated(config(Options::default()), with(&text), 1).unwrap();
+    plain.ask_city_names().unwrap();
+    assert!(!plain.checkpoint("x").contains("city-names"));
+    // Lists nobody asked for change nothing.
+    let mut old = start(rules());
+    ready(&mut old);
+    found(&mut old, Some("Mine"));
+    assert_eq!(old.checkpoint("x"), late.checkpoint("x"));
+}

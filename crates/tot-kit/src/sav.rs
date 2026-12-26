@@ -808,6 +808,9 @@ pub struct SaveFile {
     pub diplomacy: [[u32; 8]; 8],
     pub research: [ResearchState; 8],
     pub research_settings: ResearchSettings,
+    /// How many cities each of the 21 leaders has named: the place in the tribe's list of `City.txt`
+    /// (RAM `0x606f4d + 60 * leader`, loader `0x46013c`).
+    pub name_counters: [u8; 21],
     /// Known advances per civ: the bitfield @96 of each civ block (RAM
     /// `0x5f6900`, `0x49c820`), bit n = advance n.
     pub techs: [[u8; 13]; 8],
@@ -1052,11 +1055,14 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
     }
 
     let flags = u16le(data, 660)?;
-    // Original writer 0x4600ba..0x46053a: 21*3 terrain bytes,
+    // Original writer 0x4600ba..0x46053a: three bytes for each of the 21 leaders
+    // (taken, name counter, gender: the leader row's +3, +5, +4),
     // cursor 4 B, 60 B per human leader (one in single-player), 1200 B,
     // 106 B, 8*10 B, then the scenario's 100-B parameters block. ToTPP 0x33
     // files keep this offset (Warring States' four files carry the same
     // block there; evidence §ToTPP 0x33 framing, #331).
+    let name_counters =
+        std::array::from_fn(|l| data.get(tables_end + 3 * l + 1).copied().unwrap_or(0));
     let mut calendar = Some(CalendarSettings {
         launch_turn: i16le(data, 672)?,
         ..CalendarSettings::default()
@@ -1095,6 +1101,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         scenario,
     };
     Ok(SaveFile {
+        name_counters,
         version,
         turn,
         year,

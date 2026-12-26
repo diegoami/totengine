@@ -736,7 +736,9 @@ impl Client {
             .unwrap_or_else(|| self.human.min(w.civs));
         // A failed start (no room for every civilization, say) keeps the boxes open.
         let rules = w.resources.rules.clone();
-        let session = HumanSession::generated_with_policy(config, rules, human, self.opponents)?;
+        let mut session =
+            HumanSession::generated_with_policy(config, rules, human, self.opponents)?;
+        session.ask_city_names()?;
         let mut memory = storage::NewGameMemory {
             size: w.size as u8,
             mass: w.mass as u8,

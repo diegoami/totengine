@@ -305,6 +305,7 @@ impl Client {
                 command: Command::CloseTerrain,
             })?;
         }
+        session.ask_city_names()?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         self.status = format!(
             "Experimental scenario: {} as the {}{}. Not faithful scenario play; see the gaps shown before starting.",

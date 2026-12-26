@@ -1,0 +1,15 @@
+[
+ ["counted before it reads", "*counter = counter.wrapping_add(1);", "*counter = counter.wrapping_add(2);"],
+ ["the counter runs round", "*counter = counter.wrapping_add(1);", "*counter = counter.saturating_add(1);"],
+ ["on into @EXTRA", ".chain(own).chain(extra)", ".chain(own)"],
+ ["the tribe's own list first", ".chain(own).chain(extra)", ".chain(extra).chain(own)"],
+ ["the title's line at 0", "std::iter::once(title).chain(own)", "std::iter::once(&own[0]).chain(own)"],
+ ["starts again", "for _ in 0..2 {", "for _ in 0..1 {"],
+ ["at the first name", "            *counter = 0;", "            *counter = 1;"],
+ ["counts without a list too", "        let own = self.lists.get(&tribe.to_uppercase());\n        for", "        let own = Some(self.lists.get(&tribe.to_uppercase())?);\n        for"],
+ ["the title in any case", "entry(title.to_uppercase())", "entry(title.to_string())"],
+ ["fifteen characters", "const LONGEST: usize = 15;", "const LONGEST: usize = 16;"],
+ ["an empty line ends the list", "!n.is_empty() && !n.starts_with(\"@STOP\")", "!n.starts_with(\"@STOP\")"],
+ ["@STOP ends the list", "!n.is_empty() && !n.starts_with(\"@STOP\")", "!n.is_empty()"],
+ ["spaces at the end go", ".map(str::trim_end)", ".map(|l| l)"]
+]

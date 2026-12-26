@@ -342,3 +342,28 @@ fn native_talks_turn_vectors() {
         "{seen:?}"
     );
 }
+
+/// The attitudes of `0x488499`, once, and only where a world has none.
+#[test]
+fn a_game_starts_with_drawn_attitudes() {
+    let mut w = boot();
+    w.human_mask = 1 << 3;
+    w.difficulty = 5;
+    w.ai_state.attitudes = [[0; 8]; 8];
+    w.native_ai = Some(Box::new(NativeAi::new(9)));
+    w.first_attitudes();
+    let first = w.ai_state.attitudes;
+    assert_eq!(first[0], [100; 8]);
+    let mut values = std::collections::BTreeSet::new();
+    for (a, row) in first.iter().enumerate().skip(1) {
+        assert_eq!(row[0], 100);
+        for (b, &liking) in row.iter().enumerate().skip(1) {
+            assert_eq!(liking, first[b][a], "both think alike");
+            assert!((10..90).contains(&liking));
+            values.insert(liking);
+        }
+    }
+    assert!(values.len() > 15 && values.iter().any(|&v| v >= 50) && values.iter().any(|&v| v < 50));
+    w.first_attitudes();
+    assert_eq!(w.ai_state.attitudes, first, "drawn once");
+}

@@ -207,4 +207,6 @@ Row 6 gate (2026-12-26): at `c510f7e6`, every step of `make test` green in parts
 
 Rows 3, 14, 15 and 18 to 20 gate (2026-12-26): at `2375b9e7`, all merged, every step of `make test` green in parts (Rust: 1173 passed 0 failed 20 ignored), desktop suite 197 passed, `make check-browser` green.
 
+Row 25, first part, gate (2026-12-26): at `0a4dbe4e` (#875, #874), every step of `make test` green (Rust: 1205 passed 0 failed 20 ignored), desktop suite 198 passed, `make check-browser` green. No world of an ordinary game changes, so the eight games were not measured again.
+
 Rows 16, 17, 21 and 22 gate (2026-12-26): at `19d04e63`, all merged, every step of `make test` green in parts (Rust: 1194 passed 0 failed 20 ignored), desktop suite 198 passed, `make check-browser` green; the eight games measured on that commit.

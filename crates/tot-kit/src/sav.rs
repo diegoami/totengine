@@ -604,21 +604,32 @@ pub struct ResearchSettings {
     pub scenario: Option<(i16, i16)>,
 }
 
-/// Original turn-to-year settings (`0x46da89`). Limit is file i16@672;
-/// scenario increment/start are i16@84/@86 of the scenario parameters.
+/// Original turn-to-year settings (`0x46da89`) and a scenario's last turn.
+///
+/// Two words were once taken for one (#875; `tools/scenario_deadline_check.py`):
+///
+/// - `launch_turn`, file i16@672 (RAM `0x60764c`), in every file: the turn the first spaceship
+///   was launched (`0x551eb9`), -1 before. From then on a turn is one year. It ends nothing.
+/// - `maximum_turns`, i16@88 of the scenario parameters (RAM `0x5f5ea8`), in files with flag
+///   0x40 or 0x80 only: the editor's Maximum Turns. The scenario ends when the turn counter
+///   reaches it; 0 means no limit. The loader clears it for any other file (`0x46d730`).
+///
+/// Increment and start are i16@84/@86 of the same parameters.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CalendarSettings {
-    pub turn_limit: i16,
+    pub launch_turn: i16,
     pub increment: i16,
     pub start_year: i16,
+    pub maximum_turns: i16,
 }
 
 impl Default for CalendarSettings {
     fn default() -> Self {
         Self {
-            turn_limit: -1,
+            launch_turn: -1,
             increment: 0,
             start_year: 0,
+            maximum_turns: 0,
         }
     }
 }
@@ -708,6 +719,8 @@ pub struct SaveFile {
     pub ai_state: SavedAiState,
     /// None when the scenario parameter block lies past the end of the file.
     pub calendar: Option<CalendarSettings>,
+    /// The events the file carries itself, in the order of the scenario's event file.
+    pub events: Option<Vec<crate::saved_events::SavedEvent>>,
     /// Saved civ city counts (i16@112, RAM 0x5f6910). Founding increments
     /// this field at 0x4329ee; city removal decrements it at 0x434750.
     pub city_counts: [i16; 8],
@@ -1001,22 +1014,24 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
     // files keep this offset (Warring States' four files carry the same
     // block there; evidence §ToTPP 0x33 framing, #331).
     let mut calendar = Some(CalendarSettings {
-        turn_limit: i16le(data, 672)?,
+        launch_turn: i16le(data, 672)?,
         ..CalendarSettings::default()
     });
+    let leaders = if data[678] == 0 {
+        1
+    } else {
+        human_mask.count_ones() as usize
+    };
+    let pos = tables_end + 1453 + 60 * leaders;
+    let events = crate::saved_events::read(data, pos, flags & 0xc0 != 0);
     let scenario = if flags & 0xc0 != 0 {
-        let leaders = if data[678] == 0 {
-            1
-        } else {
-            human_mask.count_ones() as usize
-        };
-        let pos = tables_end + 1453 + 60 * leaders;
         let parameters = data.get(pos..pos + 100);
         ai_state.scenario_flags = parameters.map(|b| u16::from_le_bytes([b[0], b[1]]));
         calendar = parameters.map(|b| CalendarSettings {
-            turn_limit: i16::from_le_bytes([data[672], data[673]]),
+            launch_turn: i16::from_le_bytes([data[672], data[673]]),
             increment: i16::from_le_bytes([b[84], b[85]]),
             start_year: i16::from_le_bytes([b[86], b[87]]),
+            maximum_turns: i16::from_le_bytes([b[88], b[89]]),
         });
         parameters.map(|b| {
             (
@@ -1047,6 +1062,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         game_mode,
         ai_state,
         calendar,
+        events,
         city_counts,
         barbarian_level,
         civs_mask,

@@ -1,0 +1,12 @@
+[
+ [
+  "nothing-taken-over",
+  ".filter(|&i| records[i].spent())",
+  ".filter(|&i| records[i].spent() && i > 9)"
+ ],
+ [
+  "everything-taken-over",
+  ".filter(|&i| records[i].spent())",
+  ".filter(|&i| i < 9)"
+ ]
+]

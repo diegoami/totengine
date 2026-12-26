@@ -1,0 +1,117 @@
+[
+ [
+  "file-flag-is-the-game-flag",
+  "const SCENARIO_FILE: u16 = 0x40;",
+  "const SCENARIO_FILE: u16 = 0x80;"
+ ],
+ [
+  "file-flag-is-0x10",
+  "const SCENARIO_FILE: u16 = 0x40;",
+  "const SCENARIO_FILE: u16 = 0x10;"
+ ],
+ [
+  "game-flag-missing",
+  "const SCENARIO_GAME: u16 = 0x80;",
+  "const SCENARIO_GAME: u16 = 0x20;"
+ ],
+ [
+  "scenario-files-resume",
+  "    if sav.research_settings.flags & SCENARIO_FILE != 0 {",
+  "    if false && sav.research_settings.flags & SCENARIO_FILE != 0 {"
+ ],
+ [
+  "no-scenario-save-resumes",
+  "sav.research_settings.flags & SCENARIO_FILE != 0 {",
+  "sav.research_settings.flags & (SCENARIO_FILE | SCENARIO_GAME) != 0 {"
+ ],
+ [
+  "extended-format-resumes",
+  "is_scenario_save(sav) && sav.version != 0x32",
+  "is_scenario_save(sav) && sav.version == 0"
+ ],
+ [
+  "events-asked-of-any-save",
+  "let records = sav.events.as_ref().filter(|_| is_scenario_save(sav))?;",
+  "let records = sav.events.as_ref()?;"
+ ],
+ [
+  "init-flags-pass",
+  "records.iter().any(|r| r.trigger == 0)",
+  "records.iter().any(|r| r.trigger == 0x4000)"
+ ],
+ [
+  "and-passes",
+  "events.iter().any(|e| e.and.is_some())",
+  "events.iter().any(|e| e.and.is_some() && e.actions.is_empty())"
+ ],
+ [
+  "delay-passes",
+  "eq_ignore_ascii_case(\"DELAY\")",
+  "eq_ignore_ascii_case(\"DELAYS\")"
+ ],
+ [
+  "count-passes",
+  "    if records.len() != events.len() {",
+  "    if records.len() > events.len() {"
+ ],
+ [
+  "kind-passes",
+  ".any(|(r, e)| kind(e) != Some(r.trigger))",
+  ".any(|(r, e)| kind(e).is_none() && r.trigger == 0)"
+ ],
+ [
+  "mode-without-events",
+  "&& saved_events_blocker(sav, events).is_none()",
+  ""
+ ],
+ [
+  "view-without-events",
+  "    if let Some(reason) =\n        resume_blocker(sav, rules, human).or_else(|| saved_events_blocker(sav, events))\n",
+  "    if let Some(reason) = resume_blocker(sav, rules, human)\n"
+ ],
+ [
+  "loud-startup-passes",
+  "&& !e.actions.iter().all(unseen)",
+  "&& e.actions.is_empty()"
+ ],
+ [
+  "silent-startup-refused",
+  "&& !e.actions.iter().all(unseen)",
+  "&& (e.actions.is_empty() || !e.actions.iter().any(|a| unseen(a) && a.args.is_empty()))"
+ ],
+ [
+  "parts-always-3",
+  ".fold(3, |unit, n| unit / gcd(unit, n) * n)",
+  ".fold(3, |unit, n| unit / gcd(unit, n) * gcd(unit, n))"
+ ],
+ [
+  "parts-multiplied",
+  ".fold(3, |unit, n| unit / gcd(unit, n) * n)",
+  ".fold(3, |unit, n| unit * n / gcd(1, n))"
+ ],
+ [
+  "parts-from-any-row",
+  ".any(|k| name.trim() == format!(\"{k}Multiplier\"))",
+  ".any(|k| !k.is_empty() && !name.is_empty())"
+ ],
+ [
+  "zero-parts",
+  ".filter(|n| (1..=60).contains(n))",
+  ".filter(|n| (0..=60).contains(n))"
+ ],
+ [
+  "no-last-third",
+  "(left * 3 / unit).max(u32::from(left > 0))",
+  "left * 3 / unit"
+ ],
+ [
+  "always-a-third",
+  ".max(u32::from(left > 0))",
+  ".max(1)"
+ ],
+ [
+  "parts-unscaled",
+  "(full * unit / 3).saturating_sub",
+  "(full * unit).saturating_sub"
+ ]
+]

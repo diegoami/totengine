@@ -3303,8 +3303,8 @@ Difficulty is adjusted by flags +660 bit4 (-1) and bit8 (+1), then
 `clamp(adjusted-1,0,3)` selects the table. Turn 0 and 1 both use the first
 date; standard calendars skip year zero. With scenario flag 0x80 and
 nonzero increment/start, the date is `turn*abs(increment)+start-1`.
-The signed word file @672 / RAM `60764c` bounds the calendar's effective
-turn when nonnegative; subsequent elapsed turns add one raw year each.
+The signed word file @672 / RAM `60764c` is the turn of the first spaceship launch (`0x551eb9`),
+-1 before; from it on each turn adds one raw year. It is no limit (#875, §The end of a scenario).
 Scenario increment/start are parameters i16@84/@86 (`5f5ea4`/`5f5ea6`).
 This also identifies the research-cost tuple's second word: the original
 cost routine uses calendar increment !=0 to skip catch-up adjustments.
@@ -3329,6 +3329,16 @@ CIVTOT_HOME=... PYTHONPATH=/tmp/totengine-research-deps \
   python3 tools/calendar_check.py --vectors /tmp/calendar.txt
 CIVTOT_HOME=... PYTHONPATH=/tmp/totengine-research-deps \
   python3 tools/tech_groups_check.py --vectors /tmp/tech-groups.txt
+```
+
+## The end of a scenario (#875)
+
+[`scenario-deadline.json`](scenario-deadline.json), [`scenario-deadline-vectors.txt`](scenario-deadline-vectors.txt) and [`scenario-deadline-files.txt`](scenario-deadline-files.txt) retain 1,500 contexts and the 46 installed files, each through the loader's fragments, the briefing and the date test
+`0x473e70` for the turns 0..700. Maximum Turns is i16@88 of the scenario parameters (`0x5f5ea8`), in files with flag 0x40 or 0x80; 0 is none. The briefing prints its date, or the number 2000; the game ends when the turn counter reaches it. Replayed by `native_scenario_deadline_vectors` and, on the
+installed files, by `installed_scenarios_end_where_the_original_ends_them`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/scenario_deadline_check.py --report docs/evidence/scenario-deadline.json --vectors docs/evidence/scenario-deadline-vectors.txt --files docs/evidence/scenario-deadline-files.txt
 ```
 
 ## Live hut-entry parity and unit allocation (#79, v0.8)
@@ -5757,8 +5767,8 @@ save offset `o` in the game block maps to RAM `0x6073ac + o`: turn @668 is
     `0x20` railroad).
   - Later civilizations and the round close follow the engine's round.
 - **Not resumed:**
-  - scenario files, because their start goes through the scenario routine
-    `0x4639bf`, which is not decoded for this;
+  - scenario files (flag 0x40), because beginning one sets the restart word `0x5d4fa0`, and the
+    turn-start step runs;
   - multiplayer saves;
   - another civilization than the file's player;
   - Rules whose road multiplier is not 3, where the saved byte is not in the
@@ -5781,6 +5791,19 @@ save offset `o` in the game block maps to RAM `0x6073ac + o`: turn @668 is
   never saw that tile. The original's reveal rules are not decoded.
 - **Unit test.** `resumed_save_keeps_remembered_improvements_out_of_sight`
   covers the remembered-improvement path on the synthetic save.
+
+### Saves of a running scenario (#874)
+
+[`scenario-resume.json`](scenario-resume.json) and [`scenario-resume-vectors.txt`](scenario-resume-vectors.txt) retain 2,000 ways of a game through the writer (`0x45f9aa`: 0x40 only for "Save as scenario"), the loader (`0x4615b4`, `0x461d10`), the end of a scenario's start (`0x4189d4`) and the round's guards
+(`0x4744ed`, `0x474b62`). `0x4639bf` loads both kinds. The report also lists each installed file's kind, its events' marks and its units' spent bytes. The save's `EVNT` block stands 340 bytes after the scenario parameters (or their place); record word +0 names the trigger, +4 bit 0x20000000 a one-time event that has
+happened. Replayed by `native_scenario_resume_vectors`; installed saves by `crates/engine/tests/scenario_save_install.rs`.
+
+`crates/engine/tests/scenario_save_replay.rs` opens the installed `429dec.sav` as West Rome (321 units, 124 cities, 9,919 gold), takes one step, and lets a second process restore the checkpoint, end the turn and reach the same next checkpoint.
+`TOTENGINE_WEST_ROMAN_SAVE=/path/to/save` runs it on another save of turn 0 with its `Rules.txt` and `Events.txt` beside it, as the lab's own (#882).
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/scenario_resume_check.py --report docs/evidence/scenario-resume.json --vectors docs/evidence/scenario-resume-vectors.txt
+```
 
 ## Leader-trait slot sensitivity and the loaded-game presentation (#turn-50 follow-up, corrected)
 

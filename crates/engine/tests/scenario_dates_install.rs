@@ -85,3 +85,40 @@ fn renamed_eras_come_from_the_folder_labels() {
         "3000 First Age"
     );
 }
+
+/// What the original makes of each installed file (`tools/scenario_deadline_check.py`): the limit,
+/// the briefing's end, and that the header word @672 holds none of it (#875).
+#[test]
+fn installed_scenarios_end_where_the_original_ends_them() {
+    let Some(home) = std::env::var_os("CIVTOT_HOME").map(PathBuf::from) else {
+        return;
+    };
+    let table = include_str!("../../../docs/evidence/scenario-deadline-files.txt");
+    let (mut limited, mut read) = (0, 0);
+    for line in table.lines().filter(|l| !l.starts_with('#')) {
+        let f: Vec<&str> = line.splitn(4, ' ').collect();
+        let name = f[3];
+        let Ok(bytes) = std::fs::read(home.join(name)) else {
+            continue;
+        };
+        let world = engine::boot(&tot_kit::parse_sav(&bytes).unwrap(), 0);
+        let limit = world.scenario_limit();
+        assert_eq!(limit.unwrap_or(0).to_string(), f[0], "{name}");
+        assert_eq!(world.briefing_end().unwrap().0.to_string(), f[1], "{name}");
+        assert_eq!(world.calendar.unwrap().launch_turn, -1, "{name}");
+        limited += usize::from(limit.is_some());
+        read += 1;
+    }
+    assert!(read == 0 || limited > 0);
+    let end = |rel: &str| {
+        let world = engine::boot(&tot_kit::parse_sav_file(&home.join(rel)).unwrap(), 0);
+        let (n, style) = world.briefing_end().unwrap();
+        (world.scenario_limit(), date_text(n, style, None))
+    };
+    // The lab saw "Dec 429 through Mar 476" in the running original.
+    assert_eq!(
+        end("FallRome/ROMFALL.scn"),
+        (Some(111), "Mar 476".to_string())
+    );
+    assert_eq!(end("Original/Ph_Auto2.SAV").0, None);
+}

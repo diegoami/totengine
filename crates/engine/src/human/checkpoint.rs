@@ -177,7 +177,7 @@ impl HumanSession {
                     );
                 }
                 if let Some(initializer) = initializer {
-                    Self::scenario_initialized_recipe(
+                    Self::scenario_initialized_as(
                         ScenarioInput {
                             path: &o.path,
                             snapshot: save,
@@ -189,6 +189,7 @@ impl HumanSession {
                         o.seed,
                         resources,
                         ScenarioInitializer::recipe_from_descriptor(initializer)?,
+                        initializer.contains(" mode fresh-turn "),
                     )?
                 } else {
                     Self::scenario(&o.path, save, rules, events, human, policy, o.seed)?

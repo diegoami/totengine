@@ -12,6 +12,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **Scenarios**: both clients show the date a scenario ends on ("Dec 429 to Mar 476"); the limit is read from the scenario's own parameters (#875).
+- **A save of a scenario you were playing resumes** (#874): your map, your units' movement and the events that have happened come from the save. A save that cannot resume says why. Older checkpoints load as before.
 - Under Fundamentalism a Cathedral brings 3 gold in tithes, 2 with Communism, 1 more with Theology; it brought 1 too little without Communism and 1 too much with it.
 - A computer civ in unrest under a Republic or Democracy gives up a land unit abroad, never a ship or an aircraft.
 - New game setup: a version 2 setup line has one accepted spelling (#784); "New game…" keeps the remembered custom-world choices (#785); Random on Land Form follows the Land Mass, as the original does (#787); the setup screen and the guide

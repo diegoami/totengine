@@ -1,0 +1,12 @@
+[
+ [
+  "recorded-start-ignored",
+  "let mode = if fresh && crate",
+  "let mode = if false && fresh && crate"
+ ],
+ [
+  "plain-entry-resumes",
+  "                if crate::scenario::is_scenario_save(&saved) {",
+  "                if false && crate::scenario::is_scenario_save(&saved) {"
+ ]
+]

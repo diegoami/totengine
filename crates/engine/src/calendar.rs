@@ -39,6 +39,9 @@ const TABLE: [[(i32, i32, i32); 6]; 4] = [
     ],
 ];
 
+/// What the briefing prints as the end of a scenario without a limit.
+const BRIEFING_WITHOUT_LIMIT: i32 = 2000;
+
 /// How a date number reads (`0x46dca5`): scenario flag 0x80 with a negative
 /// calendar increment counts months, everything else counts years.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -112,13 +115,38 @@ impl crate::WorldState {
         let settings = self.calendar?;
         Some((year(self.turn, self.difficulty, flags, settings), style))
     }
+
+    /// The turn whose arrival ends the scenario (`0x473e70`): the editor's Maximum Turns, the
+    /// last turn anyone plays being the one before it. `None` for an ordinary game, a scenario
+    /// without a limit, and one whose parameters are not located; the original then goes by the
+    /// years 2000 and 2020.
+    pub fn scenario_limit(&self) -> Option<i16> {
+        self.calendar
+            .filter(|_| self.research_settings.flags & 0x80 != 0)
+            .map(|c| c.maximum_turns)
+            .filter(|&turn| turn != 0)
+    }
+
+    /// The end of the span in a scenario's briefing (`0x4183e8`, `0x41caad`, `0x4377f4`,
+    /// `0x4fadc2`): the date of [`Self::scenario_limit`], or the number 2000 without one.
+    pub fn briefing_end(&self) -> Option<(i32, DateStyle)> {
+        let flags = self.research_settings.flags;
+        let style = DateStyle::of(flags, self.calendar)?;
+        let settings = self.calendar?;
+        let end = self
+            .scenario_limit()
+            .map_or(BRIEFING_WITHOUT_LIMIT, |turn| {
+                year(turn, self.difficulty, flags, settings)
+            });
+        Some((end, style))
+    }
 }
 
 pub fn year(turn: i16, difficulty: u8, flags: u16, settings: CalendarSettings) -> i32 {
     let mut turn = turn as i32;
     let mut elapsed = 0;
-    if settings.turn_limit >= 0 {
-        elapsed = (turn - settings.turn_limit as i32).max(0);
+    if settings.launch_turn >= 0 {
+        elapsed = (turn - settings.launch_turn as i32).max(0);
         turn -= elapsed;
     }
     if flags & 128 != 0 && settings.increment != 0 && settings.start_year != 0 {
@@ -178,9 +206,9 @@ mod tests {
     fn style_follows_the_scenario_flag_and_increment() {
         let s = |increment| {
             Some(CalendarSettings {
-                turn_limit: -1,
                 increment,
                 start_year: 5160,
+                ..CalendarSettings::default()
             })
         };
         assert_eq!(DateStyle::of(0, None), Some(DateStyle::Years));
@@ -207,9 +235,10 @@ mod tests {
                     v[1] as u8,
                     v[2] as u16,
                     CalendarSettings {
-                        turn_limit: v[3] as i16,
+                        launch_turn: v[3] as i16,
                         increment: v[4] as i16,
                         start_year: v[5] as i16,
+                        ..CalendarSettings::default()
                     }
                 ),
                 v[6],
@@ -218,5 +247,65 @@ mod tests {
             count += 1;
         }
         assert_eq!(count, 324);
+    }
+
+    /// Every line of `tools/scenario_deadline_check.py`: which of the two words the original
+    /// takes for the scenario's limit, for the end its briefing prints and for its last turn.
+    #[test]
+    fn native_scenario_deadline_vectors() {
+        let mut ends = std::collections::BTreeMap::new();
+        for line in include_str!("../../../docs/evidence/scenario-deadline-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            let n = |k: usize| f[k].parse::<i32>().unwrap();
+            let mut world = crate::boot(&crate::tests_support::synthetic_save(), 0);
+            world.difficulty = n(1) as u8;
+            world.research_settings.flags = crate::loaded_flags(n(0) as u16);
+            assert_eq!(i32::from(world.research_settings.flags), n(7), "{line}");
+            // As the parser fills it: an ordinary file has no parameters.
+            let scenario = n(0) & 0xc0 != 0;
+            let parameter = |k| if scenario { n(k) as i16 } else { 0 };
+            world.calendar = Some(CalendarSettings {
+                launch_turn: n(2) as i16,
+                increment: parameter(3),
+                start_year: parameter(4),
+                maximum_turns: parameter(5),
+            });
+            assert_eq!(
+                i32::from(world.scenario_limit().unwrap_or(0)),
+                n(8),
+                "{line}"
+            );
+            assert_eq!(world.briefing_end().unwrap().0, n(9), "{line}");
+            // The round's date test on every turn, from the value a game reads here.
+            let limit = world.scenario_limit().unwrap_or(0);
+            let (mut warned, mut ended) = (-1, -1);
+            for turn in 0..701 {
+                world.turn = turn;
+                let year = world.date().unwrap().0 as i16;
+                let step = crate::victory::date_step(n(7) as u16, 0, limit, turn, year);
+                use crate::victory::DateStep::*;
+                match step {
+                    ScenarioWarning if warned < 0 => warned = i32::from(turn),
+                    ScenarioEnd | Retire => {
+                        ended = i32::from(turn);
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            assert_eq!((warned, ended), (n(10), n(11)), "{line}");
+            *ends.entry(f[12]).or_insert(0) += 1;
+        }
+        assert_eq!(ends.values().sum::<i32>(), 1500);
+        // The date test asks for flag 0x80 before it looks at the limit (`0x473ed9`).
+        let mut world = crate::boot(&crate::tests_support::synthetic_save(), 0);
+        world.calendar.as_mut().unwrap().maximum_turns = 50;
+        assert_eq!(world.scenario_limit(), None);
+        world.research_settings.flags |= 0x80;
+        assert_eq!(world.scenario_limit(), Some(50));
+        assert!(ends["limit"] > 300 && ends["2020"] > 300, "{ends:?}");
     }
 }

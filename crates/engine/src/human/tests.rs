@@ -2106,6 +2106,11 @@ fn scenario_loaded_fires_at_start_and_replays() {
     assert_eq!(restored.view(), v);
 }
 
+fn resumed_game(save: &[u8]) -> Result<(Game, bool), String> {
+    let mode = crate::scenario::start_mode(&tot_kit::parse_sav(save).unwrap(), &rules(), None, 1);
+    Game::scenario_human("test.sav", save, 9, rules(), None, 1, true, mode)
+}
+
 /// #197: a resumed save starts from the player's saved knowledge. Tiles out
 /// of sight keep the roads/railroads of the player's remembered-improvement
 /// array; tiles in sight show today's map; the human moves first and the
@@ -2119,7 +2124,7 @@ fn resumed_save_keeps_remembered_improvements_out_of_sight() {
     save[687] = 0x02;
     let sav = tot_kit::parse_sav(&save).unwrap();
     assert_eq!(crate::scenario::resume_blocker(&sav, &rules(), 1), None);
-    let (mut game, resumed) = Game::scenario_human("test.sav", &save, 9, rules(), None, 1).unwrap();
+    let (mut game, resumed) = resumed_game(&save).unwrap();
     assert!(resumed);
     let n = game.world.map.terrain.len();
     for i in 0..n {
@@ -2972,7 +2977,7 @@ fn a_long_move_waits_for_its_answer_over_a_checkpoint() {
 
 /// The order log alone gives the same world, questions and answers included.
 fn replays_from_its_log(save: &[u8], s: &HumanSession) {
-    let (mut start, resumed) = Game::scenario_human("test.sav", save, 9, rules(), None, 1).unwrap();
+    let (mut start, resumed) = resumed_game(save).unwrap();
     if resumed {
         start.world.mark_turn_begun(1);
     }

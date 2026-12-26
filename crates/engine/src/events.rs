@@ -272,6 +272,13 @@ impl EventEngine {
             && self.init_flags == self.file.init_flags
     }
 
+    /// The one-time events that have happened in the save the game goes on from
+    /// ([`crate::scenario::saved_events_blocker`] has checked that the records are this file's).
+    pub(crate) fn take_over(&mut self, records: &[tot_kit::saved_events::SavedEvent]) {
+        self.fired
+            .extend((0..records.len()).filter(|&i| records[i].spent()));
+    }
+
     pub fn new(file: EventFile) -> Self {
         let n = file.events.len();
         let init_flags = file.init_flags;

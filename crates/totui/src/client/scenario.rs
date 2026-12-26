@@ -187,9 +187,11 @@ impl Client {
             .iter()
             .position(|c| c.human_in_file)
             .unwrap_or(0);
-        let date = preflight
-            .date
-            .map(|(n, style)| engine::calendar::date_text(n, style, resources.labels.as_ref()));
+        let text = |(n, style)| engine::calendar::date_text(n, style, resources.labels.as_ref());
+        let date = preflight.date.map(|start| match preflight.ends {
+            Some(end) => format!("{} to {}", text(start), text(end)),
+            None => text(start),
+        });
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
             date,
             path: files.path,

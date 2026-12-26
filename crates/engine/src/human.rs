@@ -632,9 +632,11 @@ impl HumanSession {
             seed,
             None,
             ScenarioKnowledgeRecipe::EngineSightV1,
+            None,
         )
     }
 
+    /// `mode`: how the game starts; `None` as before #874, when no scenario's save resumed.
     fn scenario_with_knowledge(
         input: ScenarioInput<'_>,
         human: u8,
@@ -642,6 +644,7 @@ impl HumanSession {
         seed: u64,
         projection: Option<crate::saved_knowledge::SavedMapKnowledge>,
         recipe: ScenarioKnowledgeRecipe,
+        mode: Option<ScenarioStartMode>,
     ) -> Result<Self, String> {
         let ScenarioInput {
             path,
@@ -652,11 +655,27 @@ impl HumanSession {
         if path.is_empty() || path.len() > 1024 {
             return Err("scenario path must be 1–1024 bytes".into());
         }
-        let (game, resumed) = if projection.is_some() {
-            Game::scenario_human_with_initial_sight(path, save, seed, rules, events, human, false)?
-        } else {
-            Game::scenario_human(path, save, seed, rules, events, human)?
+        let mode = match mode {
+            Some(mode) => mode,
+            None => {
+                let saved = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
+                if crate::scenario::is_scenario_save(&saved) {
+                    ScenarioStartMode::FreshTurn
+                } else {
+                    crate::scenario::start_mode(&saved, &rules, None, human)
+                }
+            }
         };
+        let (game, resumed) = Game::scenario_human(
+            path,
+            save,
+            seed,
+            rules,
+            events,
+            human,
+            projection.is_none(),
+            mode,
+        )?;
         if projection.is_some() && !resumed {
             return Err("saved initial view requires the saved-round context".into());
         }
@@ -1426,6 +1445,20 @@ impl HumanSession {
         dependencies: &str,
         recipe: ScenarioKnowledgeRecipe,
     ) -> Result<Self, String> {
+        Self::scenario_initialized_as(input, human, policy, seed, dependencies, recipe, false)
+    }
+
+    /// `fresh`: the checkpoint this restores began a scenario's save with a fresh turn, as every
+    /// build before #874 did, and goes on so.
+    fn scenario_initialized_as(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+        recipe: ScenarioKnowledgeRecipe,
+        fresh: bool,
+    ) -> Result<Self, String> {
         if !dependencies.starts_with("totengine-scenario-dependencies 1\n")
             || dependencies.len() > 128 * 1024
         {
@@ -1496,8 +1529,25 @@ impl HumanSession {
         } else {
             None
         };
-        let mut session =
-            Self::scenario_with_knowledge(input, human, policy, seed, projection, base_recipe)?;
+        let mode = if fresh && crate::scenario::is_scenario_save(&saved) {
+            ScenarioStartMode::FreshTurn
+        } else {
+            crate::scenario::start_mode(
+                &saved,
+                &input.rules,
+                input.events.as_ref().map(|e| &e.file),
+                human,
+            )
+        };
+        let mut session = Self::scenario_with_knowledge(
+            input,
+            human,
+            policy,
+            seed,
+            projection,
+            base_recipe,
+            Some(mode),
+        )?;
         if matches!(
             base_recipe,
             ScenarioKnowledgeRecipe::SavedMovementStagedRoundV1
@@ -1525,6 +1575,7 @@ impl HumanSession {
             dependencies,
             input_events,
             recipe,
+            mode,
         ));
         Ok(session)
     }

@@ -9,7 +9,7 @@ Branch `claude/row9-original-ai-clients`. No format or version change. Labels as
 `0x4323af(city)`, called for every new city by the routine that creates one (`0x432e91`):
 
 1. Each of the 21 leaders has a counter, byte `0x606f4d + 60 * leader`. It goes up by one, before anything is read.
-2. The list is the section of `City.txt` named by the plural of the civ's **leader row** (word `+0x54` of `0x606f00 + 60 * leader`). The file is that of the game's own folder; the common one (`0x606a30`) counts only where the folder has none, and a tribe the folder's file leaves out gets nothing from it. The counter is the line to take. Whether renamed civs of a scenario use another name than the row's: no, the row's.
+2. The list is the section of `City.txt` named by the plural of the civ's **leader row** (word `+0x54` of `0x606f00 + 60 * leader`). The file is that of the game's own folder; the common one (`0x606a30`) counts only where the folder has none, and a tribe the folder's file leaves out gets nothing from it. The counter is the line to take. It is the row's name also where a scenario calls the civ something else (*static*).
 3. Past the list's `@STOP` it counts on in `@EXTRA`. Past the end of that, the counter goes to 0 and it begins again with the first name; it gives up after a second try.
 4. **It never asks whether a city has that name already**: not after a capture, a loss or a renaming. After the end of `@EXTRA` names come twice.
 5. Without a section for the tribe it writes no name: the record keeps what stood there. The creating routine has cleared it by then (*static*). The counter goes up all the same.

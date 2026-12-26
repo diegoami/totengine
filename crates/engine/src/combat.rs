@@ -539,7 +539,7 @@ impl Battle {
     /// Macro.txt: "Attacker is the civilization that killed the unit,
     /// defender is the one who owned the unit" — so when the attacker
     /// dies, `attacker` is the *defending* civ. `unit` is the killed
-    /// unit's Rules name. (`Defender Only` is not modelled; FallRome does
+    /// unit's Rules name, if it means that type. (`Defender Only` is not modelled; FallRome does
     /// not use it.)
     pub fn unitkilled_ctx(&self, w: &crate::WorldState, rules: &Rules) -> crate::events::Ctx {
         self.unitkilled_ctx_for(w, rules, &self.killed)
@@ -570,10 +570,7 @@ impl Battle {
         killed: &crate::Unit,
     ) -> crate::events::Ctx {
         crate::events::Ctx {
-            unit: rules
-                .unit_names()
-                .get(killed.type_id as usize)
-                .map(|s| s.to_string()),
+            unit: crate::events::unit_word(&rules.unit_names(), killed.type_id as usize),
             attacker: Some(w.civ_name(self.winner_owner())),
             defender: Some(w.civ_name(killed.owner)),
             ..Default::default()

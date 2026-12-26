@@ -37,6 +37,20 @@ pub fn upkeep(
 }
 
 impl WorldState {
+    /// What a civ's turn start leaves of its treasury (`0x472663..0x472714` in `0x4725c8`,
+    /// `tools/treasury_limit_check.py`): at most 30,000; 30,000 too for a debt below
+    /// -16,384 (`0xffffc000`); nothing for any other debt. The barbarians are a civ like the
+    /// others here.
+    pub(crate) fn limit_treasury(&mut self, civ: u8) {
+        if let Some(gold) = self.treasury.get_mut(usize::from(civ)) {
+            *gold = match *gold {
+                30_001.. | ..=-16_385 => 30_000,
+                -16_384..=-1 => 0,
+                kept => kept,
+            };
+        }
+    }
+
     pub fn improvement_upkeep(&self, rules: &Rules, civ: u8, improvement: usize) -> i32 {
         let c = civ as usize;
         if c >= 8 {
@@ -105,6 +119,75 @@ impl WorldState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The turn's own call: every civ's city pass begins with the limits, before its income.
+    #[test]
+    fn native_treasury_limit_vectors() {
+        let mut world = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        world.cities.clear();
+        world.units.clear();
+        let list = |s: &str| -> Vec<i32> { s.split(',').map(|v| v.parse().unwrap()).collect() };
+        let (mut cases, mut changed) = (0, [0; 2]);
+        for line in include_str!("../../../docs/evidence/treasury-limit-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let (given, after) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = given.split(' ').collect();
+            let civ: u8 = f[0].parse().unwrap();
+            world.human_mask = f[1].parse().unwrap();
+            world.treasury = list(f[2]).try_into().unwrap();
+            let before = world.treasury;
+            world.run_civ_city_phases(
+                &tot_kit::parse_rules(""),
+                civ,
+                &mut Default::default(),
+                &mut Default::default(),
+            );
+            assert_eq!(world.treasury.to_vec(), list(after), "{line}");
+            cases += 1;
+            changed[usize::from(civ != 0)] += usize::from(world.treasury != before);
+        }
+        assert_eq!(cases, 3000);
+        assert!(changed[0] > 200 && changed[1] > 1500, "{changed:?}");
+    }
+
+    /// In a round of play each civ is limited once, before its own cities pay: this year's taxes
+    /// may stand above the limit until the next turn start.
+    #[test]
+    fn a_round_limits_every_treasury_before_its_taxes() {
+        let rules = tot_kit::parse_rules("@TERRAIN\nDesert,1,1,0,0,0\nPlains,1,1,4,0,3\n");
+        let mut world = crate::boot(&crate::tests_support::synthetic_save(), 7);
+        for city in &mut world.cities {
+            city.city_id = 0;
+        }
+        let city = &mut world.cities[1];
+        (city.city_id, city.owner, city.size) = (1, 1, 1);
+        city.worked = (1 << 20) | (1 << 26);
+        world.governments[1] = 2;
+        (world.tax_rates[1], world.science_rates[1]) = (10, 0);
+        let start = |gold: i32| {
+            let mut w = world.clone();
+            w.treasury = [gold; 8];
+            w.run_turn(&rules, None);
+            w.treasury
+        };
+        let taxes = start(100)[1] - 100;
+        assert!(taxes > 0, "the city pays");
+        for (gold, limited) in [
+            (30_000, 30_000),
+            (50_000, 30_000),
+            (-5, 0),
+            (-16_384, 0),
+            (-16_385, 30_000),
+        ] {
+            let after = start(gold);
+            assert_eq!(after[1], limited + taxes, "{gold}");
+            for civ in [0, 2, 7] {
+                assert_eq!(after[civ], limited, "civ {civ}, {gold}");
+            }
+        }
+    }
     #[test]
     fn original_upkeep_vectors() {
         let mut count = 0;

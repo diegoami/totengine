@@ -117,7 +117,7 @@ impl WorldState {
         sum
     }
 
-    /// The civ's unit upkeep ([`crate::upkeep`]), then city processing for
+    /// The civ's treasury limits and unit upkeep ([`crate::upkeep`]), then city processing for
     /// it in descending slot order (0x470aa5..0x470b69).
     /// The caller owns the scheduling boundary and carries food-route state
     /// across calls when they belong to the same pass.
@@ -142,8 +142,9 @@ impl WorldState {
         sum: &mut TurnSummary,
         pollution: bool,
     ) {
-        // The civ's turn start (`0x4725c8`) runs its unit upkeep (`0x471cdf`)
-        // just before the city pass (`0x4709d1`).
+        // The civ's turn start (`0x4725c8`) limits its treasury, then runs its
+        // unit upkeep (`0x471cdf`) just before the city pass (`0x4709d1`).
+        self.limit_treasury(civ);
         self.unit_upkeep(rules, civ);
         self.clear_airlift_marks(civ);
         for k in (0..self.cities.len()).rev() {

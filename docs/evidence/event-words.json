@@ -1,0 +1,185 @@
+{
+ "probe": "tools/event_words_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "routines": {
+  "parser": "0x4d3e44",
+  "civ lookup": "0x4d1240",
+  "unit lookup": "0x4d139e",
+  "city test": "0x4d39fa",
+  "evaluators": {
+   "UNITKILLED": "0x4d32f7",
+   "CITYTAKEN": "0x4d399d",
+   "NEGOTIATION": "0x4d3450",
+   "RECEIVEDTECHNOLOGY": "0x4d306f",
+   "CHECKFLAG": "0x574c3e"
+  },
+  "dispatcher": "0x4d3ae8"
+ },
+ "contexts": 3111,
+ "refused_by_the_parser": 189,
+ "refused_examples": [
+  "@IF|UNITKILLED|unit=anycity|attacker=greens|defender=ANYBODY|@THEN|CHANGEMONEY|amount=1|receiver=TriggerDefender|@ENDIF|",
+  "@IF|UNITKILLED|unit=ANYUNIT |attacker=EVERYBODY |defender=anycity ; a comment|@THEN|CHANGEMONEY|amount=1|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=unit 1 ; a comment|attacker=ANYCITY ; a comment|defender=somebody|@THEN|CHANGEMONEY|amount=2|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=anYBODY|attacker=Blacks|defender=trigGERDefEnDeR|@THEN|CHANGEMONEY|amount=3|receiver=TriggerDefender|@ENDIF|",
+  "@IF|UNITKILLED|unit=ANYUNIT ; a comment|attacker=reds ; a comment|defender=greens|@THEN|CHANGEMONEY|amount=1|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=UnIt 0|attacker=Reds|defender=AnYbody |@THEN|CHANGEMONEY|amount=2|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=ANYunIt|attacker=rEdS ; a comment|defender=GREeNs |@THEN|CHANGEMONEY|amount=3|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=ANYUNIT|attacker=RAIDERS|defender=ANYBODY ; a comment|@THEN|CHANGEMONEY|amount=4|receiver=TriggerDefender|@ENDIF|",
+  "@IF|UNITKILLED|unit=anyunit |attacker=Reds|defender=triggerattacker|@THEN|CHANGEMONEY|amount=1|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=unit 1 ; a comment|attacker=REDS|defender=OlD gOLds|@THEN|CHANGEMONEY|amount=2|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=ANyBODY |attacker=Reds|defender=tRiGGerATTackEr|@THEN|CHANGEMONEY|amount=3|receiver=TriggerDefender|@ENDIF|",
+  "@IF|UNITKILLED|unit=UniT 1 ; a comment|attacker=raiDeRS |defender=anybody|@THEN|CHANGEMONEY|amount=1|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=unIT 1 |attacker=RAIDERS|defender=EVERYBODY|@THEN|CHANGEMONEY|amount=2|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=anyuNIt|attacker=RAIDERS|defender=ANYBODY|@THEN|CHANGEMONEY|amount=3|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=anyunit |attacker=RAIdErs |defender=OlD GOldS|@THEN|CHANGEMONEY|amount=4|receiver=TriggerDefender|@ENDIF|"
+ ],
+ "seed": 866,
+ "tally": {
+  "UNITKILLED": {
+   "contexts": 300,
+   "something acts": 67
+  },
+  "CITYTAKEN": {
+   "contexts": 300,
+   "something acts": 129
+  },
+  "NEGOTIATION": {
+   "contexts": 300,
+   "something acts": 176
+  },
+  "RECEIVEDTECHNOLOGY": {
+   "contexts": 300,
+   "something acts": 189
+  },
+  "CHECKFLAG": {
+   "contexts": 300,
+   "something acts": 121
+  },
+  "CHANGEMONEY": {
+   "contexts": 300,
+   "somebody is reached": 155
+  },
+  "GIVETECHNOLOGY": {
+   "contexts": 300,
+   "somebody is reached": 123
+  },
+  "TAKETECHNOLOGY": {
+   "contexts": 300,
+   "somebody is reached": 118
+  },
+  "MAKEAGGRESSION": {
+   "contexts": 300,
+   "somebody is reached": 58
+  },
+  "CREATEUNIT": {
+   "contexts": 300,
+   "somebody is reached": 121
+  },
+  "FLAG": {
+   "contexts": 300,
+   "somebody is reached": 154
+  }
+ },
+ "words_that_act": {
+  "UNITKILLED unit=": [
+   "ANYUNIT",
+   "ANYCITY: the parser refuses the file",
+   "ANYONE: the parser refuses the file",
+   "ANYTHING: the parser refuses the file",
+   "SOMEBODY: the parser refuses the file",
+   "EVERYBODY: the parser refuses the file",
+   "TriggerAttacker: the parser refuses the file",
+   "TriggerDefender: the parser refuses the file",
+   "Nobody Here: the parser refuses the file",
+   "TriggerReceiver: the parser refuses the file",
+   "nothing: the parser refuses the file"
+  ],
+  "UNITKILLED attacker=": [
+   "ANYBODY"
+  ],
+  "UNITKILLED defender=": [
+   "ANYBODY"
+  ],
+  "CITYTAKEN city=": [
+   "ANYCITY"
+  ],
+  "CITYTAKEN attacker=": [
+   "ANYBODY"
+  ],
+  "CITYTAKEN defender=": [
+   "ANYBODY"
+  ],
+  "NEGOTIATION talker=": [
+   "ANYBODY"
+  ],
+  "NEGOTIATION listener=": [
+   "ANYBODY"
+  ],
+  "RECEIVEDTECHNOLOGY receiver=": [
+   "ANYBODY (8 times)"
+  ],
+  "CHECKFLAG who=": [
+   "SOMEBODY (7 times)",
+   "EVERYBODY"
+  ],
+  "CHANGEMONEY receiver=": [
+   "TriggerAttacker: [[1]]",
+   "TriggerDefender: [[2]]",
+   "TriggerReceiver: [[2]]"
+  ],
+  "GIVETECHNOLOGY receiver=": [
+   "TriggerAttacker: [[1]]",
+   "TriggerDefender: [[2]]",
+   "TriggerReceiver: [[2]]"
+  ],
+  "TAKETECHNOLOGY whom=": [
+   "TriggerAttacker: [[1]]",
+   "TriggerDefender: [[2]]",
+   "TriggerReceiver: [[2]]"
+  ],
+  "MAKEAGGRESSION who=": [
+   "TriggerAttacker: [[1, 3]]",
+   "TriggerDefender: [[2, 3]]",
+   "TriggerReceiver: [[2, 3]]"
+  ],
+  "MAKEAGGRESSION whom=": [
+   "TriggerAttacker: [[3, 1]]",
+   "TriggerDefender: [[3, 2]]",
+   "TriggerReceiver: [[3, 2]]"
+  ],
+  "CREATEUNIT unit=": [
+   "ANYBODY: [[3, 12]]",
+   "ANYUNIT: [[3, -2]]",
+   "ANYCITY: the parser refuses the file",
+   "ANYONE: the parser refuses the file",
+   "ANYTHING: the parser refuses the file",
+   "SOMEBODY: the parser refuses the file",
+   "EVERYBODY: the parser refuses the file",
+   "TriggerAttacker: the parser refuses the file",
+   "TriggerDefender: the parser refuses the file",
+   "Nobody Here: the parser refuses the file",
+   "TriggerReceiver: the parser refuses the file",
+   "nothing: the parser refuses the file"
+  ],
+  "CREATEUNIT owner=": [
+   "TriggerAttacker: [[1, 3]]",
+   "TriggerDefender: [[2, 3]]",
+   "TriggerReceiver: [[2, 3]]"
+  ],
+  "FLAG who=": [
+   "EVERYBODY: [[1], [2], [3], [4], [5], [6], [7]]",
+   "TriggerAttacker: [[1]]",
+   "TriggerDefender: [[2]]",
+   "TriggerReceiver: [[2]]"
+  ]
+ },
+ "negotiation_types_with_anybody": {
+  "talker=Anybody, talkertype=Human, a person talks": "does not act",
+  "talker=Anybody, talkertype=Human, a computer talks": "does not act",
+  "talker=Anybody, talkertype=Computer, a person talks": "acts",
+  "talker=Anybody, talkertype=Computer, a computer talks": "acts",
+  "talker=Anybody, talkertype=HumanOrComputer, a person talks": "acts",
+  "talker=Anybody, talkertype=HumanOrComputer, a computer talks": "acts",
+  "talker=the talker's name, talkertype=Human, a person talks": "acts",
+  "talker=the talker's name, talkertype=Human, a computer talks": "does not act",
+  "talker=the talker's name, talkertype=Computer, a person talks": "does not act",
+  "talker=the talker's name, talkertype=Computer, a computer talks": "acts",
+  "talker=the talker's name, talkertype=HumanOrComputer, a person talks": "acts",
+  "talker=the talker's name, talkertype=HumanOrComputer, a computer talks": "acts"
+ },
+ "declaration": "Which words of an event file mean \"anybody\" (#866), executed from the unpatched civ2.bak under Unicorn. Each context is an Events.txt body written here, with a name or a wildcard in every place that takes one, in any case. The original's own parser 0x4d3e44 reads it, so the lookups of a civ 0x4d1240, a unit type 0x4d139e and a city run as they are; then the trigger's own evaluator is asked with one happening, or the dispatcher 0x4d3ae8 runs the action. Out come the records that act, in order, with the two parties they act for, or whom the action reaches. Run unchanged: parser, lookups, evaluators, the @AND gate 0x575cbe, dispatcher, the actions up to their effect. Replaced: what tools/no_schism_check.py replaces for the parser; the unit types' names (0x42095e, made-up ones); who knows an advance (0x49c820); whether a place is on the map (0x4030f0: yes); and the effects, recorded with their civs: the grant 0x49dedf, the loss 0x4a2363, the war 0x53ac50 and CreateUnit's test of a place 0x57073a. The vectors hold texts written by this file and numbers only. CIVTOT_HOME=... python3 tools/event_words_check.py --report docs/evidence/event-words.json \\ --vectors docs/evidence/event-words-vectors.txt",
+ "vectors_sha256": "b9bbf09df95f1975ec3682e81aad75cb9f07dd5dcffb0f607da1905bfd116835"
+}

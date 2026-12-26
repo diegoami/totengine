@@ -1,0 +1,22 @@
+[
+ [
+  "not-called",
+  "        self.limit_treasury(civ);\n",
+  ""
+ ],
+ [
+  "after-the-cities",
+  "        self.limit_treasury(civ);\n        self.unit_upkeep(rules, civ);\n        self.clear_airlift_marks(civ);\n        for k in (0..self.cities.len()).rev() {\n            if self.cities[k].owner & 15 != u16::from(civ) {\n                continue;\n            }\n            let Some(city) = self.city_phase(rules, k, food_routes, pollution) else {\n                continue;\n            };\n",
+  "        self.unit_upkeep(rules, civ);\n        self.clear_airlift_marks(civ);\n        for k in (0..self.cities.len()).rev() {\n            if self.cities[k].owner & 15 != u16::from(civ) {\n                continue;\n            }\n            let Some(city) = self.city_phase(rules, k, food_routes, pollution) else {\n                continue;\n            };\n            self.limit_treasury(civ);\n"
+ ],
+ [
+  "staged-rounds-only",
+  "        self.limit_treasury(civ);\n",
+  "        if !pollution {\n            self.limit_treasury(civ);\n        }\n"
+ ],
+ [
+  "ordinary-rounds-only",
+  "        self.limit_treasury(civ);\n",
+  "        if pollution {\n            self.limit_treasury(civ);\n        }\n"
+ ]
+]

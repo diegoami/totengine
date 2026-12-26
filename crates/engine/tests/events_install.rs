@@ -194,6 +194,74 @@ fn fallrome_events_change_the_world() {
     assert!(knows(&w));
 }
 
+/// #866: the shipped events that name any unit or any city, and nothing else, by their own word.
+/// Every one of Midgard's nine and of Roman Civil Wars' twenty-one is met by a fitting happening.
+#[test]
+fn shipped_events_of_any_unit_and_any_city_are_met() {
+    let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+        eprintln!("skipping: CIVTOT_HOME not set");
+        return;
+    };
+    // Counted in the files; one of Midgard's nine waits three turns (DELAY).
+    for (dir, trigger, place, wildcard, events, texts, units) in [
+        ("Midgard", "UNITKILLED", "unit", "anyunit", 9, 8, 0),
+        (
+            "Scenario/Roman Civil Wars",
+            "CITYTAKEN",
+            "city",
+            "anycity",
+            21,
+            1,
+            19,
+        ),
+    ] {
+        let Ok(raw) = std::fs::read(home.join(dir).join("Events.txt")) else {
+            eprintln!("skipping: {dir} not installed");
+            continue;
+        };
+        let mut file = tot_kit::parse_events(&tot_kit::latin1(&raw)).unwrap();
+        file.events.retain(|e| {
+            e.trigger.keyword == trigger
+                && e.trigger
+                    .param(place)
+                    .and_then(|v| v.word())
+                    .is_some_and(|w| w.trim().eq_ignore_ascii_case(wildcard))
+        });
+        assert_eq!(file.events.len(), events, "{dir}");
+        let (mut told, mut made) = (0, 0);
+        for e in &file.events {
+            let mut one = file.clone();
+            // The first half alone: its partner after @AND is another trigger's matter.
+            one.events = vec![tot_kit::Event {
+                and: None,
+                ..e.clone()
+            }];
+            let party = |k: &str| match e.trigger.param(k).and_then(|v| v.word()) {
+                Some(w) if !w.trim().eq_ignore_ascii_case("anybody") => Some(w.to_string()),
+                _ => Some("Somebody Else".into()),
+            };
+            let ctx = Ctx {
+                unit: Some("Any Old Unit".into()),
+                city: Some("Any Old Town".into()),
+                attacker: party("attacker"),
+                defender: party("defender"),
+                ..Default::default()
+            };
+            let mut engine = EventEngine::new(one);
+            let effects = engine.fire(trigger, &ctx);
+            told += effects
+                .iter()
+                .filter(|e| matches!(e, Effect::Text { .. }))
+                .count();
+            made += effects
+                .iter()
+                .filter(|e| matches!(e, Effect::CreateUnit { .. }))
+                .count();
+        }
+        assert_eq!((told, made), (texts, units), "{dir}");
+    }
+}
+
 /// #328: Roman Civil Wars' flags. Each Gaulish city lost sets one
 /// continuous Gaul flag; the turn-start CHECKFLAG pass gives the Gauls
 /// advance 33 once six of the thirteen are set (Threshold=6).

@@ -1,8 +1,22 @@
 {
   "baseline_sha256": "4d35670174aa1b69006b0fa878d2d5a08911d980a8904a3cefe7a388dccc322c",
   "engine_audit": {
-    "changed_or_missing": [],
-    "matches_current_source": true,
+    "changed_or_missing": [
+      "crates/engine/src/human.rs",
+      "crates/engine/src/human/checkpoint.rs",
+      "crates/engine/src/human/diplomacy.rs",
+      "crates/engine/src/lib.rs",
+      "crates/engine/src/movement.rs",
+      "crates/engine/src/player.rs",
+      "crates/engine/src/turn.rs",
+      "crates/totui/src/client/chrome.rs",
+      "crates/totui/src/client/desktop.rs",
+      "crates/totui/src/client/mod.rs",
+      "crates/totui/src/client/play.js",
+      "crates/totui/src/client/routes.rs",
+      "crates/totui/src/client/scenario.rs"
+    ],
+    "matches_current_source": false,
     "meaning": "Manually audited implementation coverage, not native conformance or runtime admission. Source changes require a new audit.",
     "ref": "v0.16.0",
     "sha": "2f37ab49a56dbcb2091977162518604ae3b6ea0b"
@@ -60,6 +74,7 @@
       "blockers": [
         "no_runtime_conformance_or_import_acceptance",
         "objectives_and_house_rules_not_inferred",
+        "engine_source_audit_stale",
         "macro_requires_unsupported_or_partial_semantics"
       ],
       "declared_features": [
@@ -227,7 +242,7 @@
       "support": {
         "engine_boot": "not_run",
         "human_campaign": "not_validated",
-        "human_entry": "not_implemented",
+        "human_entry": "audit_required",
         "inspection": "report_available",
         "native_export": "not_admitted",
         "observation": "not_validated_for_input",
@@ -283,6 +298,7 @@
       "blockers": [
         "no_runtime_conformance_or_import_acceptance",
         "objectives_and_house_rules_not_inferred",
+        "engine_source_audit_stale",
         "macro_requires_unsupported_or_partial_semantics"
       ],
       "declared_features": [
@@ -553,7 +569,7 @@
       "support": {
         "engine_boot": "not_run",
         "human_campaign": "not_validated",
-        "human_entry": "not_implemented",
+        "human_entry": "audit_required",
         "inspection": "report_available",
         "native_export": "not_admitted",
         "observation": "not_validated_for_input",
@@ -609,6 +625,7 @@
       "blockers": [
         "no_runtime_conformance_or_import_acceptance",
         "objectives_and_house_rules_not_inferred",
+        "engine_source_audit_stale",
         "macro_requires_unsupported_or_partial_semantics"
       ],
       "declared_features": [
@@ -982,7 +999,7 @@
       "support": {
         "engine_boot": "not_run",
         "human_campaign": "not_validated",
-        "human_entry": "not_implemented",
+        "human_entry": "audit_required",
         "inspection": "incomplete",
         "native_export": "not_admitted",
         "observation": "not_validated_for_input",
@@ -1038,6 +1055,7 @@
       "blockers": [
         "no_runtime_conformance_or_import_acceptance",
         "objectives_and_house_rules_not_inferred",
+        "engine_source_audit_stale",
         "multiple_map_simulation_not_implemented",
         "macro_requires_unsupported_or_partial_semantics",
         "native_transport_state_requires_map_audit"
@@ -1467,7 +1485,7 @@
       "support": {
         "engine_boot": "not_run",
         "human_campaign": "not_validated",
-        "human_entry": "not_implemented",
+        "human_entry": "audit_required",
         "inspection": "incomplete",
         "native_export": "not_admitted",
         "observation": "not_validated_for_input",
@@ -1526,6 +1544,7 @@
       "blockers": [
         "no_runtime_conformance_or_import_acceptance",
         "objectives_and_house_rules_not_inferred",
+        "engine_source_audit_stale",
         "lua_execution_not_implemented",
         "extended_save_not_admitted",
         "macro_absence_not_proven_by_manifest_null"
@@ -1652,7 +1671,7 @@
       "support": {
         "engine_boot": "not_run",
         "human_campaign": "not_validated",
-        "human_entry": "not_implemented",
+        "human_entry": "audit_required",
         "inspection": "report_available",
         "native_export": "not_admitted",
         "observation": "not_validated_for_input",
@@ -1660,8 +1679,8 @@
       }
     }
   ],
-  "full_report_bytes": 186418,
-  "full_report_sha256": "0e645778a4819013198efc433b87dea2b6825af4e572e5fcadeb28af7f6cd53f",
+  "full_report_bytes": 187133,
+  "full_report_sha256": "be546aecfebf24bec22b8adb63e8bd79a698765e10caa774ffce8bda986681bc",
   "manifest_sha256": "c0255663e537b65e2aad7ab67369242744333dd21fdbd14e7989fee5aa72a0b4",
   "producer": {
     "format_probe_sha256": "70a4f8fe1b5fb88a0e121c9040dea4e835111a82aa0f3671b46247fb80272a0f",

@@ -30,6 +30,7 @@
 //! * the senate and the water bodies are not ported, and not reached by the kinds covered;
 //! * a frame local that was never written ends the visit and spends the unit. The campaigns require none.
 
+pub(crate) mod automated;
 pub(crate) mod civ_pass;
 mod frame;
 mod notes;
@@ -237,6 +238,9 @@ pub struct NativeAi {
     /// tried its patience. Only talks with a person read them.
     pub(crate) senate: [u8; 8],
     pub(crate) patience: [i8; 8],
+    /// Lent to a person's automated units in a game whose opponents have no such state
+    /// ([`automated`]): nobody there holds a talk with a person.
+    pub(crate) lent: bool,
     /// Talks with a person that are due, in the order they came up.
     pub(crate) waiting: Vec<parley::Meeting>,
     /// Attacks on a person's units since they were last taken: news, not state.
@@ -270,6 +274,7 @@ impl NativeAi {
             paths: PathCache::default(),
             senate: [0; 8],
             patience: [0; 8],
+            lent: false,
             waiting: Vec::new(),
             blows: Vec::new(),
             deeds: Vec::new(),

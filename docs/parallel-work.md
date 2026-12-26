@@ -1,12 +1,15 @@
 # Two streams of work, side by side (owner, 2026-12-26)
 
-Two agents push to this repository at the same time. Each keeps to its part. Read this before choosing work or editing a file.
+Two streams of work go on in this repository at the same time. Each keeps to its part. Read this before choosing work or editing a file.
 
-| | **Engine stream** (Claude and its sessions) | **Lab stream** (Codex, together with `openciv2_lab` and `Civ2-clone_Lab`) |
+**Since the evening of 2026-12-26 the Codex session is retired** (owner). A Claude session carries the lab stream on, on `claude/lab-*`, beginning with the owner's deliverable: run and record the Fall of Rome scenario in one of our clients. It pushes to its branch; the orchestrator of the engine stream merges both.
+For that deliverable it may also add new files to `crates/totui/src/client` and the few lines that connect them. The deliverable may come from any one of the three (`totengine`, `openciv2_lab`, `Civ2-clone_Lab`), whichever gets there soonest; each keeps its own rules, branches and licence.
+
+| | **Engine stream** (Claude and its sessions) | **Lab stream** (Codex until 2026-12-26, a Claude session since) |
 | --- | --- | --- |
 | Goal | complete ToTEngine: the original's AI, the rules, both clients | AI players in a human's seat, experiments in bulk, benchmarks, walkthroughs, the comparison of engines |
 | Queue | [codex-goal.md](codex-goal.md) (the name is historical), every issue not listed on the right | #855, #856, #857, #859, #860 |
-| Branches | `claude/*` | `codex/lab-*` |
+| Branches | `claude/*` | `claude/lab-*` (before: `codex/lab-*`) |
 
 **The lab stream owns** these files and may push tested changes to them:
 

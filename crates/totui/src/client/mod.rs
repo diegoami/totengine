@@ -678,6 +678,8 @@ enum Action {
     /// A Settlers/Engineers terrain job (#560): 4 fortress, 5 road,
     /// 6 irrigation, 7 mine, 8 transform, 9 pollution, 10 airbase.
     Job(u8),
+    /// Automate Settler (`K`, #560).
+    Automate,
     /// Pick a Go To destination for the active unit (`G`; #562).
     GoTo,
     /// Pick a Paradrop target for the active paratrooper (`P`; #564).
@@ -1619,18 +1621,27 @@ impl Client {
             None
         };
         let loaded = self.loaded.as_mut().ok_or("Start a game first")?;
+        // A loaded save with automated units: they begin with the first order, as the original's turn has
+        // them work when the save opens.
+        let marked = loaded.session.view();
+        let begins = !loaded.session.automation_works()
+            && !marked.automated.is_empty()
+            && marked.phase == Phase::Human
+            && marked.decision.is_none()
+            && !matches!(command, Command::Automate { .. });
         // This client can show the box "Continue moving unit?": before a Go To can first walk
         // here, or at the next turn's start, the game is told to ask. A game that never uses
         // Go To keeps the checkpoint it had.
         let walks = match command {
-            Command::GoTo { .. } => true,
+            Command::GoTo { .. } | Command::Automate { .. } => true,
             Command::EndTurn => {
                 let o = loaded.session.view().observation;
                 o.unit_orders
                     .iter()
                     .any(|&(_, orders)| engine::goto::is_goto(orders))
+                    || !marked.automated.is_empty()
             }
-            _ => false,
+            _ => begins,
         };
         let homes = matches!(command, Command::SetHomeCity { .. });
         let asks = [
@@ -1645,6 +1656,31 @@ impl Client {
                 id: loaded.session.next_request_id()?,
                 command: ask,
             })?;
+        }
+        if begins {
+            let session = &mut loaded.session;
+            for unit in marked.units {
+                // One the player takes in hand now does not begin.
+                if !marked.automated.contains(&unit.slot)
+                    || command == (Command::ClearOrders { unit })
+                    || session.long_move_question().is_some()
+                {
+                    continue;
+                }
+                let request = Request {
+                    civ: marked.observation.civ,
+                    revision: session.view().revision,
+                    id: session.next_request_id()?,
+                    command: Command::Automate { unit },
+                };
+                // A unit these Rules cannot automate stands as it is.
+                let _ = session.submit(request);
+            }
+            if session.long_move_question().is_some() {
+                self.refresh();
+                self.required();
+                return Err("A unit waits for your answer first.".into());
+            }
         }
         // The same for the barbarians' own turn, whose ransom demand this client can show.
         if command == Command::EndTurn
@@ -1750,6 +1786,7 @@ impl Client {
             | Command::Disband { unit }
             | Command::SetHomeCity { unit }
             | Command::TerrainJob { unit, .. }
+            | Command::Automate { unit }
             | Command::Paradrop { unit, .. }
             | Command::HelpWonder { unit, .. }
             | Command::EstablishRoute { unit, .. }
@@ -2230,6 +2267,7 @@ impl Client {
                 "m" => self.action(Action::Job(engine::terrain_work::MINE)),
                 "o" => self.action(Action::Job(engine::terrain_work::TRANSFORM)),
                 "e" => self.action(Action::Job(engine::terrain_work::AIRBASE)),
+                "k" => self.action(Action::Automate),
                 "s" => self.action(Action::Sentry),
                 "g" => self.action(Action::GoTo),
                 "u" => self.action(Action::Unload),
@@ -3425,6 +3463,11 @@ impl Client {
                     job,
                 })?;
             }
+            Action::Automate => {
+                self.order(Command::Automate {
+                    unit: self.active.ok_or("Select an own unit first")?,
+                })?;
+            }
             Action::Center => self.center(),
             Action::ZoomReset => {
                 self.zoom = 1.;
@@ -3504,7 +3547,8 @@ impl Client {
                     .observation
                     .unit_orders
                     .iter()
-                    .any(|&(i, o)| i == unit.slot && !engine::unit_orders::awaits_orders(o));
+                    .any(|&(i, o)| i == unit.slot && !engine::unit_orders::awaits_orders(o))
+                    || v.automated.contains(&unit.slot);
                 if standing && v.phase == Phase::Human && v.decision.is_none() {
                     // Choosing the unit to act is the original's "Clear
                     // orders." (Unit Information choice 1).
@@ -4111,7 +4155,8 @@ impl Client {
                     (
                         u.index as i32,
                         format!(
-                            "{} #{} · moves {}",
+                            "{}{} #{} · moves {}",
+                            chrome::auto(&v, u.index),
                             self.item_name(u.type_id as i8),
                             u.index,
                             u.moves_left
@@ -5991,6 +6036,10 @@ impl Client {
                     10. * m,
                     color(u.owner),
                 ));
+                if v.automated.contains(&u.index) && name_size >= 5 {
+                    // The original's shield has a `*` for the letter of the orders (`0x535fc3`).
+                    draws.push(text(px - 3. * m, py - 44. * m, "*", name_size, "#14110f"));
+                }
                 if let Some((_, hp, max)) =
                     v.unit_health.iter().find(|(slot, _, _)| *slot == u.index)
                 {

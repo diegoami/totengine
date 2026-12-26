@@ -165,7 +165,7 @@ fn native_bribe_vectors() {
         // The boxes a person meets.
         let mut boxes = Vec::new();
         let mut price = String::from("-");
-        let parley = w.parley(&rules, 0, c.to);
+        let parley = w.envoy_offer(&rules, 0, c.to);
         if let (true, Some(p)) = (c.person, parley) {
             if p.sabotage {
                 boxes.push("SABOTAGEOPTIONS");
@@ -277,7 +277,7 @@ fn an_order_pays_for_the_unit_and_steps_there() {
         sabotage: false,
     };
     assert_eq!(order.to_string(), "bribe-unit 0 10 10");
-    let parley = start.parley(&rules, 0, (10, 10)).unwrap();
+    let parley = start.envoy_offer(&rules, 0, (10, 10)).unwrap();
     // (250 + 750) / (16 + 2) * 4 / 2
     let gold = 110;
     assert_eq!(

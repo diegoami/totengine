@@ -18,7 +18,8 @@
 //! and repeats until the turn or the game ends or the player's civ is gone. A player with nothing left to order ends the turn at once when they were given the keyboard earlier in it and the
 //! option `0x40` (wait at the turn's end) is off. When `0x607652` is not 0 the end spends the movement of every unit of the civ.
 //!
-//! **Not wired.** Everything outside these three routines is a [`Call`]; the ones with an effect on this state change it through [`HumanCallees::call`]. The movement allowance `0x568da2` of each unit is an input.
+//! **Not wired.** What a game runs of these is the automated units' part, [`crate::native_ai`]'s `automated`, which has probes of its own
+//! (`tools/automate_visit_check.py`). Everything outside these three routines is a [`Call`]; the ones with an effect on this state change it through [`HumanCallees::call`]. The movement allowance `0x568da2` of each unit is an input.
 
 /// One unit record, as far as these routines read it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

@@ -539,7 +539,7 @@ addEventListener("keydown", (e) => {
        "Ctrl+s", "Ctrl+l", "Ctrl+n", "Ctrl+z", "Ctrl+x", "Ctrl+g", "Ctrl+r", "Ctrl+o", "Shift+z", "Shift+x",
        "Shift+t", "Shift+c", "Shift+r", "Shift+d", "Shift+p",
        "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11"].includes(key) ||
-      (!editing && /^[abvcwzxfghiprmeostl123456789?]$/.test(key))) {
+      (!editing && /^[abvcwzxfghikprmeostl123456789?]$/.test(key))) {
     e.preventDefault();
     send({ type: "key", key });
   }

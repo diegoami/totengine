@@ -173,6 +173,7 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
         Keycode::S => "s",
         Keycode::L => "l",
         Keycode::H => "h",
+        Keycode::K => "k",
         Keycode::G => "g",
         Keycode::I => "i",
         Keycode::P => "p",
@@ -1232,6 +1233,7 @@ mod tests {
             (Keycode::F8, "F8"),
             (Keycode::F9, "F9"),
             (Keycode::F11, "F11"),
+            (Keycode::K, "k"),
         ] {
             assert_eq!(key(k, false, false).as_deref(), Some(want));
         }

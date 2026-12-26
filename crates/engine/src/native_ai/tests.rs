@@ -1544,6 +1544,29 @@ fn damage_sends_a_unit_to_rest_or_home() {
     }
 }
 
+/// `0x54ed2a..0x54ee4b`, with nobody near: a strong attacker's go-to stops a square off its goal when the
+/// step would use up the turn. The staged visits of kinds 5 and 6 have the original's.
+#[test]
+fn a_strong_attacker_waits_a_square_off_its_goal() {
+    let rider = visits_staged::RIDER;
+    let mut rules = visits_staged::staged_rules();
+    let mut refused = |defence: &str, goal: (u16, u16), left: u32| {
+        rules.sections.get_mut("UNITS").unwrap().rows[usize::from(rider)][6] = defence.into();
+        let (mut w, _) = stage(&[(rider, 2, 10, 10)]);
+        (w.units[0].orders, w.units[0].goto) = (crate::goto::GOTO, Some(goal));
+        w.units[0].moves_left = left;
+        let refused = w.computer_refuses(&rules, 0, EAST, (12, 10));
+        assert!(!refused || w.units[0].moves_left == left - 3);
+        refused
+    };
+    // Four attack: more than twice a defence of 1, and just twice one of 2.
+    assert!(refused("1d", (14, 10), 3));
+    assert!(!refused("2d", (14, 10), 3));
+    // Farther to go, and a turn not yet begun.
+    assert!(!refused("1d", (20, 10), 3));
+    assert!(!refused("1d", (14, 10), 6));
+}
+
 /// A type with an attack of 99 or more is a missile (`0x50fe30`), whatever its role.
 #[test]
 fn a_missile_on_the_ground_is_the_unit_ais_too() {

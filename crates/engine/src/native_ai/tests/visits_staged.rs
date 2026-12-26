@@ -22,7 +22,7 @@ const PER_SEED: usize = 500;
 const VECTORS: &str = include_str!("../../../../../docs/evidence/ai-visit-staged-vectors.txt");
 
 const RAIDER: u8 = 3;
-const RIDER: u8 = 4;
+pub(super) const RIDER: u8 = 4;
 const SOLID: u8 = 5;
 const GUARD: u8 = 6;
 const ENVOY: u8 = 7;

@@ -1,0 +1,79 @@
+{
+ "probe": "tools/event_options_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "declaration": "The options of UNITKILLED and CITYTAKEN (row 23): Defender Only, Map= and UnitType=Spy, executed from the unpatched civ2.bak under Unicorn. Each context is an event file written here and read by the original's own parser 0x4d3e44. Then its evaluators are asked a few times: 0x4d32f7(type, killer, victim) with a civ on the move (0x607655) and a map (0x6762f8), or 0x4d399d(city, captor, victim, revolt). Out come the events handed to the dispatcher 0x4d3ae8, in order. Run unchanged: parser, evaluators, the @AND gate and the dispatcher; replaced: what tools/event_words_check.py replaces. The vectors hold texts written by this file and numbers only.",
+ "contexts": 1509,
+ "seed": 2301,
+ "named_cases": {
+  "Defender Only, the unit dies in its killer's turn": [
+   [
+    0
+   ]
+  ],
+  "Defender Only, it dies in its own turn": [
+   []
+  ],
+  "Defender Only after the last of the three names, its own turn": [
+   [
+    0
+   ]
+  ],
+  "without the option, its own turn": [
+   [
+    0
+   ]
+  ],
+  "map=2, on maps 0 and 2": [
+   [],
+   [
+    0
+   ]
+  ],
+  "plain, Spy, plain: stormed, bribed": [
+   [
+    0,
+    1,
+    2
+   ],
+   [
+    0,
+    1,
+    2
+   ]
+  ],
+  "Spy first in the file, plain: stormed, bribed": [
+   [],
+   [
+    0,
+    1
+   ]
+  ],
+  "Spy last in the first event, as Midgard writes it, plain: stormed": [
+   [
+    0,
+    1
+   ]
+  ],
+  "map=2 in a game of one map, on map 0": [
+   [
+    0
+   ]
+  ]
+ },
+ "tally": {
+  "kills": 2249,
+  "captures": 2297,
+  "events run": 3448
+ },
+ "static": [
+  "0x53fed3 is the only caller for a killed unit, 0x4b9afb and 0x53ddb6 for a captured city; the first of these two never says revolt",
+  "0x4d39d0 tests UnitType=Spy on the first event of the file alone, whatever that event is, and then ends the search of a capture that is no revolt; the loop goes on at 0x4d39eb, behind the test",
+  "the parser takes a trigger's lines until it has its three names (0x4d4468, 0x4d692e): an option after the third is passed over"
+ ],
+ "not_tested": [
+  "a running game"
+ ],
+ "vectors_sha256": "0b4aaccd3691103462670e91227cb8b23cecf8805c6a15d98b996f5f5147ac98"
+}

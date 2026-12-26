@@ -147,6 +147,8 @@ pub struct Ctx {
     pub unit: Option<String>,
     pub attacker: Option<String>,
     pub defender: Option<String>,
+    /// UNITKILLED: the civ whose turn it is, which `Defender Only` asks for.
+    pub mover: Option<String>,
     pub talker: Option<String>,
     pub listener: Option<String>,
     /// CITYTAKEN's `city=` (exact name match like every other name).
@@ -179,6 +181,8 @@ pub struct EventEngine {
     pub civ_names: [String; 8],
     /// Leader numbers by civ, which NEGOTIATION's masks count by; refreshed with the names.
     pub(crate) leaders: [i16; 8],
+    /// The highest map number of the game, which `Map=` is cut to.
+    pub(crate) last_map: i32,
     /// NEGOTIATION's clauses as the action Negotiator has changed them.
     pub(crate) rulings: crate::negotiation::Rulings,
     /// The file has `@INITFLAG` (kept apart: `file` is moved out while
@@ -297,6 +301,7 @@ impl EventEngine {
             active: vec![[false; 2]; n],
             civ_names: Default::default(),
             leaders: [0; 8],
+            last_map: 0,
             rulings: Default::default(),
             init_flags,
             pending: Vec::new(),
@@ -341,7 +346,8 @@ impl EventEngine {
                 // The original's evaluators walk every record, spent ones
                 // included: a spent RANDOMTURN half still draws its roll
                 // (0x4d2fa6) and the dispatcher then refuses it (0x4d3b04).
-                let matched = trigger_matches(t, ctx, roll, justonce);
+                let matched =
+                    options_met(t, ctx, self.last_map) && trigger_matches(t, ctx, roll, justonce);
                 if matched && !self.fired.contains(&i) {
                     self.activate(i, e, half, ctx, &mut effects);
                 }
@@ -938,6 +944,19 @@ impl FlagTest {
         };
         matched >= self.need
     }
+}
+
+/// UNITKILLED's options (`0x4d3333`, `tools/event_options_check.py`). `Defender Only`: not when the
+/// unit died in its own turn. `Map=`: on that map only, a number beyond the last map meaning the
+/// last; battles here are on map 0. CITYTAKEN's `UnitType=Spy` needs nothing: the original tests
+/// it on the first event of the file alone, and no installed file has it there.
+fn options_met(t: &tot_kit::Command, ctx: &Ctx, last_map: i32) -> bool {
+    if !t.keyword.eq_ignore_ascii_case("UNITKILLED") {
+        return true;
+    }
+    let own_turn = ctx.mover.is_some() && ctx.mover == ctx.defender;
+    let map = t.param("map").and_then(|v| v.number()).unwrap_or(0);
+    !(own_turn && t.has_word("Defender Only")) && map.min(last_map) <= 0
 }
 
 /// Party and turn conditions of one trigger (half). `justonce`: the event
@@ -1758,5 +1777,74 @@ mod tests {
         }
         assert_eq!(eng.fired_count(), 1);
         assert_eq!(asked, 3, "the spent event keeps drawing");
+    }
+
+    /// Every question of `tools/event_options_check.py` on map 0: which events run. Captures of a file
+    /// whose first event has `UnitType=Spy` are left out, the one place where the original heeds it.
+    #[test]
+    fn native_event_options_vectors() {
+        let civs = [
+            "Raiders",
+            "Reds",
+            "Blues",
+            "Greens",
+            "Old Golds",
+            "Whites",
+            "Blacks",
+            "Greys",
+        ];
+        let cities = ["Reds Town", "Anybody", "Anyunit", "Old Harbour"];
+        let (mut kills, mut takes, mut own_turn, mut elsewhere) = (0, 0, 0, 0);
+        for line in include_str!("../../../docs/evidence/event-options-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split('\t').collect();
+            let text = f[0].trim_matches('"').replace("\\n", "\n");
+            // Only the probe writes an option behind the third name, where it does not count.
+            if text.contains("defender=Blues\nDefender Only") {
+                continue;
+            }
+            let file = tot_kit::parse_events(&text).unwrap();
+            let spy_first = file.events[0].trigger.param("unittype").is_some();
+            for question in f[2].split(' ') {
+                let q: Vec<&str> = question.split(':').collect();
+                let n: Vec<usize> = q[1].split(',').map(|v| v.parse().unwrap()).collect();
+                let kill = q[0] == "kill";
+                if n[4] != 0 || (!kill && spy_first) {
+                    elsewhere += 1;
+                    continue;
+                }
+                let name = |civ: usize| Some(civs[civ].to_string());
+                let mut ctx = Ctx {
+                    attacker: name(n[1]),
+                    defender: name(n[2]),
+                    ..Default::default()
+                };
+                let mut e = EventEngine::new(file.clone());
+                e.last_map = f[1].parse().unwrap();
+                let effects = if kill {
+                    (ctx.unit, ctx.mover) = (Some(format!("Unit {}", n[0])), name(n[3]));
+                    kills += 1;
+                    own_turn += usize::from(n[2] == n[3]);
+                    e.fire("UNITKILLED", &ctx)
+                } else {
+                    ctx.city = Some(cities[n[0]].into());
+                    takes += 1;
+                    e.fire("CITYTAKEN", &ctx)
+                };
+                let ran: Vec<String> = effects
+                    .iter()
+                    .map(|e| match e {
+                        Effect::ChangeMoney { amount, .. } => (amount - 1).to_string(),
+                        e => panic!("{e:?}"),
+                    })
+                    .collect();
+                let native = if q[2] == "-" { "" } else { q[2] };
+                assert_eq!(ran.join(","), native, "{question} in {line}");
+            }
+        }
+        assert!(kills > 1500 && takes > 1500, "{kills} {takes}");
+        assert!(own_turn > 500 && elsewhere > 100, "{own_turn} {elsewhere}");
     }
 }

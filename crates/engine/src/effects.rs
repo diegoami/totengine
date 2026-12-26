@@ -112,6 +112,7 @@ impl WorldState {
     pub(crate) fn brief(&self, events: &mut EventEngine) {
         events.civ_names = self.event_civ_names();
         events.leaders = self.ai_state.leader_ids;
+        events.last_map = self.warming.maps.len() as i32 - 1;
     }
 
     /// Apply effects in order; one [`Applied`] per effect.

@@ -29,24 +29,24 @@ Eleven event files, ten of them different (`FallRome` stands twice). Warring Sta
 
 **MOVEUNIT, DESTROYACIVILIZATION and ENDGAMEOVERRIDE are used by no installed file**, although the queue names MOVEUNIT.
 
-**Options the engine reads past without a word.** These are worse than a missing trigger: the event fires where it should not, and the preflight does not say so.
+**Options of UNITKILLED and CITYTAKEN** that the engine read past (now see "The options" below):
 
 | Uses | Option | Where |
 | --- | --- | --- |
 | 35 | UNITKILLED with `Defender Only` | Roman Civil Wars 28, Scifi 6, Fantasy 1 |
 | 8 | CITYTAKEN with `UnitType=Spy` | Midgard 8 |
-| 2 | UNITKILLED with a map other than 0 | Midgard 2: several maps |
+| 2 | UNITKILLED with a map other than 0 | Midgard 2 |
 
 Several maps also stand behind 536 locations of CREATEUNIT (Fantasy 230, Scifi 120, ExtendedOriginal 100, Midgard 86) and 11 CHANGETERRAIN.
 
 **Which files are ever asked.** The engine plays events in scenario sessions only. Scifi and ExtendedOriginal have an event file but no scenario or save in the installation, so a port for them alone changes nothing that can be played here. That leaves the Roman Civil Wars and Midgard, and Fantasy through its saves.
 
-The table is the state before this part; NEGOTIATOR is done below. The two options are **not** handled yet.
+The table is the state before this part; NEGOTIATOR is done below.
 
 **Order** (orchestrator, 2026-12-26):
 
 1. NEGOTIATOR, because without it #870 leaves the ban on the Gauls in the Roman Civil Wars for good.
-2. `Defender Only` and `UnitType=Spy`, because they fire wrongly today.
+2. `Defender Only` and `UnitType=Spy`, because the engine read past them.
 3. CITYPRODUCTION, MODIFYREPUTATION, CITYDESTROYED, and FLAG as a trigger.
 4. BESTOWIMPROVEMENT, ENABLETECHNOLOGY.
 5. BRIBEUNIT last, with #883, after asking: it needs the mission itself, a slice of its own.
@@ -73,6 +73,21 @@ Left and named: TRANSPORT, ALPHACENTAURIARRIVAL, locations, terrain changes and 
 
 **Open, to be decided: the events of the starting turn.** It is no matter of NEGOTIATOR alone. TURN, TURNINTERVAL, RANDOMTURN, RECEIVEDTECHNOLOGY and CHECKFLAG are all not asked on the turn a scenario starts on. `turn=1` stands in Fantasy 3, Hannibal 2, Midgard 1, Roman Civil Wars 4. Correcting it draws random numbers at the start and so changes how **every** scenario checkpoint with events replays.
 
+## The options: Defender Only, Map=, UnitType=Spy
+
+**What the original does** (*native probe*, `tools/event_options_check.py`: 1,509 event files, 2,249 kills, 2,297 captures):
+
+- **`Defender Only`**: the event is passed over when the unit that dies belongs to the civ **whose turn it is** (`0x607655`). A unit lost while attacking does not count; one lost in somebody else's turn does.
+- **`Map=n`** on UNITKILLED: only battles on that map. A number beyond the last map means the last, so in a game of one map every `Map=` is map 0.
+- **`UnitType=Spy`** does next to nothing. It is tested on **the first event of the file alone**; there it ends the search of every capture that is no revolt, for all events. Anywhere else it is passed over.
+- The parser takes a trigger's lines only until it has its three names. An option behind the third name does not count.
+
+**Midgard's eight `UnitType=Spy` therefore never restrict anything**: they stand behind the third name, and Midgard's first event is SCENARIOLOADED. The original runs them on every capture, and so did and does the engine. Nothing was wrong there, against what the first report on this inventory said.
+
+**In the engine** `Defender Only` and `Map=` are kept (`events::options_met`; battles are on map 0). `UnitType=Spy` needs nothing. *Not modelled*, because no installed file has it: an option behind the third name, and `UnitType=Spy` in a file's first event.
+
+**A checkpoint of a scenario may no longer replay** if in an older build a unit named by such an event died in its own turn (Roman Civil Wars 28 events, Fantasy 1), or in Midgard died at all where the event is for map 1 or 2: the event ran then and does not run now. Fall of Rome, Hannibal, AE 1200 BC and Constantine have none of these options.
+
 ## Registry texts
 
 ## `docs/evidence/README.md`
@@ -98,6 +113,14 @@ After §NEGOTIATION (#870) add:
 > CIVTOT_HOME=/path/to/CIVTOT python3 tools/negotiator_check.py --report docs/evidence/negotiator.json --vectors docs/evidence/negotiator-vectors.txt
 > ```
 
+> ### Options of UNITKILLED and CITYTAKEN (row 23)
+>
+> [`event-options.json`](event-options.json) and [`event-options-vectors.txt`](event-options-vectors.txt) retain 1,509 event files read by the original's parser and asked by `0x4d32f7` and `0x4d399d`. `Defender Only` passes over a unit that dies in its own civ's turn; `Map=` is cut to the last map; `UnitType=Spy` is tested on the first event of the file alone. Replayed by `native_event_options_vectors`.
+>
+> ```sh
+> CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_options_check.py --report docs/evidence/event-options.json --vectors docs/evidence/event-options-vectors.txt
+> ```
+
 In §NEGOTIATION and under "**Still unsupported:**" drop "and the action Negotiator".
 
 ## `docs/evidence/mutations/README.md`
@@ -106,16 +129,18 @@ In §NEGOTIATION and under "**Still unsupported:**" drop "and the action Negotia
 
 | `negotiator.json` | `crates/engine/src/negotiation.rs` | `native_negotiator` | 11 |
 | `negotiator-events.json` | `crates/engine/src/events.rs` | `native_negotiator` | 4 |
+| `event-options.json` | `crates/engine/src/events.rs` | `native_event_options` | 11 |
 
 ## `CHANGELOG.md` (Unreleased)
 
 - A scenario's `InCapital` units arrive in the capital even when none of the listed places will do, as in the original. A saved scenario game that met this case may no longer load.
 - A scenario's events can lift or renew a ban on talks (Negotiator), as in the Roman Civil Wars for the Gauls.
+- Events for a fallen unit heed `Defender Only` and `Map=`. A saved scenario game where such an event ran against its option may no longer load.
 
 ## `Makefile` (`py_compile` list)
 
-`tools/event_inventory.py tools/negotiator_check.py`
+`tools/event_inventory.py tools/negotiator_check.py tools/event_options_check.py`
 
 ## `docs/scenario-engine-baseline.json`
 
-Stale after InCapital: `crates/engine/src/effects.rs`. After Negotiator: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human/diplomacy.rs`.
+Stale after InCapital: `crates/engine/src/effects.rs`. After Negotiator and the options: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human/diplomacy.rs`.

@@ -1,0 +1,11 @@
+{
+  "source": "unpatched ToT 1.1 civ2.bak",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "contexts": 2000,
+  "routine": "0x4c2b1f, worked radius tiles in city-phase mode (0x5d75a8 = 1)",
+  "outcomes": {
+    "sites": 1784,
+    "pollution_weight": 846
+  },
+  "vectors_sha256": "5ef6f03f7c89e9f2e02804fdb66c1a32422300679cdf59a328cf5f4eddeeaa54"
+}

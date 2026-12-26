@@ -3,6 +3,7 @@
 
 use super::situation::{CityTotals, Scope, UNIT_TYPES};
 
+mod work_sites;
 mod world;
 
 pub const SHORE: u32 = 0x80;

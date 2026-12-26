@@ -263,6 +263,7 @@ impl WorldState {
             self.publish_production_totals(rules, index, &post);
         }
         food_routes.refresh(&self.cities[index]);
+        let work_scratch = chooses_production.then(|| self.production_work_scratch(rules, index));
         // `0x5d75a8` is on from this totals pass to the end of the phase: a computer civ's city
         // tallies the pollution around it (`0x4c11bd`).
         if pollution {
@@ -357,9 +358,9 @@ impl WorldState {
             step.pollution = self.pollute_from_city(rules, index, intensity);
         }
         step.account = self.process_city_treasury(rules, index, post.finance.taxes);
-        if chooses_production {
+        if let Some(scratch) = work_scratch {
             // `0x4cb6ec` asks for work after mood, research and upkeep.
-            self.production_pollution_requests(rules, index);
+            self.production_city_work_requests(rules, index, scratch);
         }
         if production_active {
             self.finish_production_city(civ, index);

@@ -1561,6 +1561,80 @@ fn native_e6_city_phase_puts_pollution_in_the_ai_table() {
 }
 
 #[test]
+fn native_e6_city_phase_requests_land_work_between_cities() {
+    let (mut w, rules) = stage(&[(GUARD, 2, 22, 10)]);
+    city_at(&mut w, (22, 10), 2);
+    let city = w.cities.len() - 1;
+    city_at(&mut w, (34, 10), 2);
+    for (&dx, &dy) in crate::yields::RADIUS_DX
+        .iter()
+        .zip(&crate::yields::RADIUS_DY)
+    {
+        let tile = w.offset_tile(22, 10, dx, dy).unwrap();
+        improve(&mut w, tile, 0x10);
+    }
+    block(&mut w, &rules);
+    assert_eq!(w.ai_state.city_landmasses[2][1], 2);
+    let site = w.production_land_work_site(&rules, city).unwrap();
+    let before = w.native_ai.as_ref().unwrap().plans[2].notes;
+
+    w.run_city_phase(&rules, city, &mut Default::default())
+        .unwrap();
+
+    let ai = w.native_ai.as_ref().unwrap();
+    let note = AiSlot {
+        x: site.x as i16,
+        y: site.y as i16,
+        map: 0,
+        kind: 0x15,
+        value: 2,
+    };
+    assert!(ai.tables[2].notes.contains(&note));
+    assert_eq!(ai.plans[2].notes, before);
+    assert_ne!(w.cities[city].flags & 0x80000, 0);
+}
+
+#[test]
+fn native_e6_movement_and_creation_write_activity_notes() {
+    for create in [false, true] {
+        let (mut w, rules) = stage(&[(FOOT, 2, 18, 10), (GUARD, 3, 22, 10)]);
+        block(&mut w, &rules);
+        w.begin_native_units(&rules, 3);
+        w.units[1].orders = NONE;
+        let empty = AiSlot {
+            x: 0,
+            y: 0,
+            map: 0,
+            kind: -1,
+            value: 0,
+        };
+        let ai = w.native_ai.as_mut().unwrap();
+        ai.tables[2].notes.fill(empty);
+        ai.tables[3].notes.fill(empty);
+        if create {
+            w.spawn_unit(&rules, usize::from(FOOT), 2, 20, 10).unwrap();
+        } else {
+            assert!(w.step_unit(&rules, 0, 20, 10).moved);
+        }
+        let ai = w.native_ai.as_ref().unwrap();
+        let threat = AiSlot {
+            x: 22,
+            y: 10,
+            map: 0,
+            kind: 0,
+            value: 3,
+        };
+        let warning = AiSlot {
+            kind: 1,
+            value: 2,
+            ..threat
+        };
+        assert!(ai.tables[2].notes.contains(&threat));
+        assert!(ai.tables[3].notes.contains(&warning));
+    }
+}
+
+#[test]
 fn native_e6_capture_clears_plans_only_when_the_city_survives() {
     for size in [1, 4] {
         let (mut w, rules) = stage(&[(FOOT, 2, 20, 10)]);

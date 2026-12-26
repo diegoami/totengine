@@ -109,7 +109,9 @@ impl WorldState {
         city: usize,
     ) -> Result<Occupation, &'static str> {
         let entry = self.occupation_entry(rules, unit, city)?;
-        Ok(self.capture_city(rules, events, entry, 0))
+        let result = self.capture_city(rules, events, entry, 0);
+        self.refresh_native_unit_notes(rules, unit, entry.owner);
+        Ok(result)
     }
 
     /// The occupation's move into the city, up to the original's call of the
@@ -224,7 +226,10 @@ impl WorldState {
             recapture: c.original_owner == owner,
             known_to: c.known_to,
         };
-        self.capture_city(rules, events, entry, 0)
+        let result = self.capture_city(rules, events, entry, 0);
+        // `0x4a9a08` refreshes a dropper after a city changes hands.
+        self.refresh_native_unit_notes(rules, unit, owner);
+        result
     }
 
     /// The captured city's production (`0x53c765` from `0x53e8b5`, [`crate::capture_production`]).

@@ -1,0 +1,93 @@
+{
+  "source": "unpatched ToT 1.1 civ2.bak",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "contexts": 2000,
+  "routine": "0x4ca873, with native route search 0x48c9c5",
+  "map": [
+    48,
+    24
+  ],
+  "outcomes": {
+    "plain": {
+      "count": 125,
+      "found": 125,
+      "path_calls": 125
+    },
+    "railway": {
+      "count": 125,
+      "found": 0,
+      "path_calls": 1264
+    },
+    "river": {
+      "count": 125,
+      "found": 125,
+      "path_calls": 125
+    },
+    "rail-tech": {
+      "count": 125,
+      "found": 125,
+      "path_calls": 125
+    },
+    "one-city": {
+      "count": 125,
+      "found": 0,
+      "path_calls": 0
+    },
+    "own-priority": {
+      "count": 125,
+      "found": 125,
+      "path_calls": 125
+    },
+    "foreign": {
+      "count": 125,
+      "found": 125,
+      "path_calls": 125
+    },
+    "unfriendly": {
+      "count": 125,
+      "found": 0,
+      "path_calls": 0
+    },
+    "separate-land": {
+      "count": 125,
+      "found": 0,
+      "path_calls": 0
+    },
+    "distance": {
+      "count": 125,
+      "found": 0,
+      "path_calls": 0
+    },
+    "wrap": {
+      "count": 125,
+      "found": 125,
+      "path_calls": 125
+    },
+    "occupied": {
+      "count": 125,
+      "found": 0,
+      "path_calls": 250
+    },
+    "peace-claim": {
+      "count": 125,
+      "found": 0,
+      "path_calls": 250
+    },
+    "barrier": {
+      "count": 125,
+      "found": 0,
+      "path_calls": 250
+    },
+    "nearby": {
+      "count": 125,
+      "found": 0,
+      "path_calls": 250
+    },
+    "city-on-path": {
+      "count": 125,
+      "found": 125,
+      "path_calls": 250
+    }
+  },
+  "vectors_sha256": "f9264a730423c43a98b198d72b212454b00ef0d96fe6f0a2759e5a3cbe52f983"
+}

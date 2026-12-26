@@ -13,7 +13,7 @@ use crate::city_phase::CityTotals;
 use crate::original_production::chooser_wrapper::{self, Outcome};
 use crate::original_production::effects::AirliftNotice;
 use crate::original_production::situation::{Scope, WONDERS};
-use crate::original_production::state::{ProductionCounts, ProductionState};
+use crate::original_production::state::{ProductionCounts, ProductionState, WorkScratch};
 use crate::original_production::wrapper::Effect;
 use crate::WorldState;
 use tot_kit::Rules;
@@ -223,21 +223,25 @@ impl WorldState {
         }
     }
 
-    /// The pollution note path has no dependency on the still separate
-    /// land-site search. Leave the existing work flag alone on other paths.
-    pub(crate) fn production_pollution_requests(&mut self, rules: &Rules, city: usize) {
+    /// The city phase writes its work request into the owning AI table.
+    pub(crate) fn production_city_work_requests(
+        &mut self,
+        rules: &Rules,
+        city: usize,
+        scratch: WorkScratch,
+    ) {
         let owner = (self.cities[city].owner & 15) as u8;
         if !self.runs_native_production(owner) {
             return;
         }
-        let Ok(request) =
-            self.production_work_request(Scope::default(), city, Default::default(), || None)
-        else {
+        let request = self.asking_live_units(|world| {
+            world.production_work_request(Scope::default(), city, scratch, || {
+                world.production_land_work_site(rules, city)
+            })
+        });
+        let Ok(request) = request else {
             return;
         };
-        if request.notes.is_empty() {
-            return;
-        }
         self.cities[city].flags = request.flags;
         self.with_native_ai_notes(owner, |world, notes| {
             for note in request.notes {

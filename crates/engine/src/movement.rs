@@ -401,9 +401,8 @@ impl WorldState {
         // Domain gating (#563, `0x54c69b`): a ship enters ocean or its own
         // city (landfall is [`WorldState::landfall`]); a land unit enters an
         // ocean tile only to board an own ship with room.
-        let own_city = self
-            .city_at(x, y)
-            .is_some_and(|c| self.cities[c].owner == u16::from(owner));
+        let city = self.city_at(x, y);
+        let own_city = city.is_some_and(|c| self.cities[c].owner == u16::from(owner));
         let boarding = domain == 0 && is_ocean;
         match domain {
             2 if !is_ocean && !own_city => return none,
@@ -480,6 +479,11 @@ impl WorldState {
         let hut_outcome = hut.then(|| self.enter_hut(rules, unit_idx));
         let lost_at_sea = self.trireme_check(rules, unit_idx);
         let landing = self.air_landing(rules, unit_idx, false);
+        if matches!(by, StepRules::Ordinary) && (city.is_none() || own_city) {
+            // `0x5500e2` refreshes the surviving mover. Foreign cities are
+            // refreshed by occupation after their ownership changes.
+            self.refresh_native_unit_notes(rules, unit_idx, civ);
+        }
         MoveOutcome {
             moved: true,
             cost_thirds: charge,

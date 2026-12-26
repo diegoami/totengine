@@ -1,0 +1,7 @@
+[
+  [
+    "omit ordinary movement note refresh",
+    "self.refresh_native_unit_notes(rules, unit_idx, civ);",
+    "if false { self.refresh_native_unit_notes(rules, unit_idx, civ); }"
+  ]
+]

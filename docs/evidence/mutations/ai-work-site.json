@@ -1,0 +1,52 @@
+[
+  [
+    "admit a landmass with only one city",
+    "[usize::from(landmass)] < 2 {",
+    "[usize::from(landmass)] < 1 {"
+  ],
+  [
+    "ignore peace with the other city owner",
+    "self.diplomacy[owner][other] & 0x0c != 0",
+    "self.diplomacy[owner][other] & 0x08 != 0"
+  ],
+  [
+    "walk to a different landmass",
+    "self.map.landmass[tile] != landmass {",
+    "self.map.landmass[tile] == landmass {"
+  ],
+  [
+    "reject distant cities at five steps",
+    "(i32::from(city.x), i32::from(city.y))) >= 23",
+    "(i32::from(city.x), i32::from(city.y))) >= 5"
+  ],
+  [
+    "route one direction clockwise",
+    "let step = self.route_search(rules, path, &route).direction;",
+    "let step = self.route_search(rules, path, &route).direction + 1;"
+  ],
+  [
+    "offer the destination city itself for work",
+    "if route.from == to {\n                return None;",
+    "if route.from == to {\n                return Some(WorkSite { x: i32::from(x), y: i32::from(y), map: 0 });"
+  ],
+  [
+    "leave other cities eligible for road work",
+    "if self.city_owner_at(tile).is_some() {",
+    "if self.city_owner_at(tile).is_none() {"
+  ],
+  [
+    "skip river work after Bridge Building",
+    "!self.map.river[tile] || bridge",
+    "!self.map.river[tile] && bridge"
+  ],
+  [
+    "pursue rail work without Railroad",
+    "improvement & 0x20 == 0 && railroad",
+    "improvement & 0x20 == 0 && !railroad"
+  ],
+  [
+    "ignore a peaceful foreign claim",
+    "self.diplomacy[owner][claimed & 7] & 0x0c == 4",
+    "self.diplomacy[owner][claimed & 7] & 0x0c == 8"
+  ]
+]

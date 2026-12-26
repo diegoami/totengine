@@ -31,7 +31,7 @@ const CACHES: u32 = 0x720000;
 const CACHE_STEP: u32 = 0x1000;
 
 /// The 25 sight offsets (`0x5d1620`/`0x5d1650`) and the 8 neighbours (`0x5d1600`/`0x5d1610`).
-const SIGHT: [(i32, i32); 25] = [
+pub(crate) const SIGHT: [(i32, i32); 25] = [
     (1, -1),
     (2, 0),
     (1, 1),
@@ -142,6 +142,15 @@ pub struct Refresh {
     pub calls: Vec<String>,
 }
 
+/// The arguments of a refresh call to `0x4796d0`, on the surface map.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct RefreshNote {
+    pub civ: i32,
+    pub at: (i32, i32),
+    pub kind: i32,
+    pub value: i32,
+}
+
 /// `1 << civ` as the byte the original tests and stores: 0 for a civ of 8 or more (a tile's owner
 /// nibble can say 8).
 fn bit(civ: i32) -> u8 {
@@ -160,6 +169,8 @@ struct Run<'a> {
     cities: Vec<RCity>,
     writes: BTreeMap<u32, u8>,
     calls: Vec<String>,
+    notes: Vec<RefreshNote>,
+    record_effects: bool,
 }
 
 impl Run<'_> {
@@ -191,7 +202,9 @@ impl Run<'_> {
     fn put_tile(&mut self, x: i32, y: i32, offset: usize, v: u8) {
         let c = self.cell(x, y);
         self.tiles[c][offset] = v;
-        self.writes.insert(TILES + 6 * c as u32 + offset as u32, v);
+        if self.record_effects {
+            self.writes.insert(TILES + 6 * c as u32 + offset as u32, v);
+        }
     }
 
     /// `0x57012c`: the terrain is ocean (`0x5700ff` is the low nibble of the first byte).
@@ -287,7 +300,9 @@ impl Run<'_> {
     }
 
     fn put_unit(&mut self, u: i32, offset: u32, v: u8) {
-        self.writes.insert(UNITS + 40 * u as u32 + offset, v);
+        if self.record_effects {
+            self.writes.insert(UNITS + 40 * u as u32 + offset, v);
+        }
     }
 
     /// `0x56ae5b`: the unit becomes visible to `civ` unless it is theirs.
@@ -368,6 +383,9 @@ impl Run<'_> {
 
     /// `0x571819(x, y, value, civ, 0, 1, map)`: the civ's remembered improvement byte.
     fn remember(&mut self, x: i32, y: i32, value: u8, civ: i32) {
+        if !self.record_effects {
+            return;
+        }
         let c = self.cell(x, y);
         self.caches[civ as usize - 1][c] = value;
         self.writes
@@ -375,6 +393,9 @@ impl Run<'_> {
     }
 
     fn call(&mut self, name: &str, args: &[i32]) {
+        if !self.record_effects {
+            return;
+        }
         let mut s = name.to_string();
         for a in args {
             s.push_str(&format!(":{a}"));
@@ -390,13 +411,27 @@ impl Run<'_> {
         self.i.treaty[civ as usize][other as usize]
     }
 
-    fn note(&mut self, civ: i32, x: i32, y: i32, a: i32, b: i32) {
-        self.call("4796d0", &[civ, x, y, a, b, 0]);
+    fn note(&mut self, civ: i32, x: i32, y: i32, kind: i32, value: i32) {
+        self.call("4796d0", &[civ, x, y, kind, value, 0]);
+        self.notes.push(RefreshNote {
+            civ,
+            at: (x, y),
+            kind,
+            value,
+        });
     }
 }
 
 /// `0x41f704` for a game that is not networked beyond the recorded messages.
 pub fn refresh_unit(i: &RefreshInputs) -> Refresh {
+    refresh(i, true).0
+}
+
+pub(crate) fn refresh_notes(i: &RefreshInputs) -> Vec<RefreshNote> {
+    refresh(i, false).1
+}
+
+fn refresh(i: &RefreshInputs, record_effects: bool) -> (Refresh, Vec<RefreshNote>) {
     let mut r = Run {
         i,
         tiles: i.tiles.clone(),
@@ -405,6 +440,8 @@ pub fn refresh_unit(i: &RefreshInputs) -> Refresh {
         cities: i.cities.clone(),
         writes: BTreeMap::new(),
         calls: Vec::new(),
+        notes: Vec::new(),
+        record_effects,
     };
     let slot = i.slot as i32;
     let me = i.units[i.slot];
@@ -721,11 +758,14 @@ pub fn refresh_unit(i: &RefreshInputs) -> Refresh {
     finish(r)
 }
 
-fn finish(r: Run) -> Refresh {
-    Refresh {
-        writes: r.writes,
-        calls: r.calls,
-    }
+fn finish(r: Run) -> (Refresh, Vec<RefreshNote>) {
+    (
+        Refresh {
+            writes: r.writes,
+            calls: r.calls,
+        },
+        r.notes,
+    )
 }
 
 #[cfg(test)]
@@ -1026,9 +1066,28 @@ mod tests {
         let mut n = 0;
         for line in VECTORS.lines().filter(|l| !l.starts_with('#')) {
             let (seed, writes, calls) = parse(line);
-            let out = refresh_unit(&case(seed));
+            let input = case(seed);
+            let out = refresh_unit(&input);
             assert_eq!(out.writes, writes, "writes of case {seed}");
             assert_eq!(out.calls, calls, "calls of case {seed}");
+            let expected: Vec<_> = calls
+                .iter()
+                .filter_map(|call| {
+                    let arguments = call.strip_prefix("4796d0:")?;
+                    let v: Vec<i32> = arguments
+                        .split(':')
+                        .map(|value| value.parse().unwrap())
+                        .collect();
+                    assert_eq!(v[5], 0);
+                    Some(RefreshNote {
+                        civ: v[0],
+                        at: (v[1], v[2]),
+                        kind: v[3],
+                        value: v[4],
+                    })
+                })
+                .collect();
+            assert_eq!(refresh_notes(&input), expected, "notes of case {seed}");
             n += 1;
         }
         assert!(n >= 4000, "only {n} vectors");

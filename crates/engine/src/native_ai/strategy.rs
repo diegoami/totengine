@@ -11,7 +11,7 @@
 //!   touches some. It happens before the first computer civ's pass of a turn, not in a turn of their own.
 //! * **Orders only for the kinds the unit AI runs.** The pass also gives ships and aircraft orders.
 //!   Those orders are put back for `builtin-1`. That it disbands and upgrades them stays.
-//! * **A chosen government is counted**. How a civ likes the governments (`0x5f7372`) is not ported.
+//! * **A chosen government is taken at once**, before the missions read it ([`super::civ_pass`]).
 //!   Production requests are dispatched in report order after the pass, with the retained city totals.
 //! * **A civ destroyed in the pass** (its last settler disbanded) is the endings' to find, after the order.
 //! * **The civ on screen** (`0x67a6e0`) is the person's; without a person it is nobody's. The person's civ of
@@ -111,6 +111,11 @@ impl WorldState {
         ai.plans[c].notes = copy.plans[c].notes;
     }
 
+    /// The civ on screen: the person's, or nobody's.
+    pub(super) fn viewer(&self) -> u8 {
+        (1..8).find(|&v| self.is_human(v)).unwrap_or(BARBARIANS)
+    }
+
     /// `0x505df1(civ)` with the block's state, and the engine's answers for what the world does not hold.
     fn run_pass(
         &mut self,
@@ -120,7 +125,7 @@ impl WorldState {
         lands: &LandmassRecords,
     ) -> Vec<(usize, usize)> {
         let c = usize::from(civ);
-        let viewer = (1..8).find(|&v| self.is_human(v)).unwrap_or(BARBARIANS);
+        let viewer = self.viewer();
         let (mut marks, mut missions) = self.unit_marks(ai, civ, viewer);
         let inputs = PassInputs {
             civ: c,
@@ -135,17 +140,21 @@ impl WorldState {
             plan: &mut ai.plans[c].notes,
             marks: &mut marks,
             missions: &mut missions,
-            governments: &mut [0; 7],
+            governments: &mut ai.passes[c].liked,
         };
         let rng = &mut ai.rng;
-        let (mut governments, mut destroyed) = (0, 0);
+        let (mut governments, mut changes, mut destroyed) = (0, 0, 0);
         let did = self.whole_pass(
             rules,
             inputs,
             &mut state,
             &mut || rng.next_between(0, 0x7fff),
-            &mut |_, _, call| match call {
-                MissionCall::Government(_) => governments += 1,
+            &mut |world, _, call| match call {
+                MissionCall::Government(chosen) => {
+                    governments += 1;
+                    let changed = world.change_computer_government(rules, civ, chosen, viewer);
+                    changes += u64::from(changed);
+                }
                 MissionCall::Destroyed { .. } => destroyed += 1,
             },
         );
@@ -159,6 +168,7 @@ impl WorldState {
         let t = &mut ai.tally;
         t.passes += 1;
         t.governments += governments;
+        t.government_changes += changes;
         t.destroyed += destroyed;
         t.asks += did.tables.asks.len() as u64;
         t.sent += (did.tables.sent.len() + did.missions.sent.len()) as u64;

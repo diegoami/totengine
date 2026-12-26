@@ -1,0 +1,227 @@
+[
+ [
+  "anarchy twice",
+  "pass.like(0, 2 * i32::from(pass.liked[1]));",
+  "pass.like(0, i32::from(pass.liked[1]));"
+ ],
+ [
+  "disorder",
+  "if moods & DISORDER != 0 && luxuries < 4 {",
+  "if moods & DISORDER != 0 && luxuries < 3 {"
+ ],
+ [
+  "calm turn",
+  "if self.turn & 3 == 0 && moods == 0",
+  "if self.turn & 1 == 0 && moods == 0"
+ ],
+ [
+  "calm moods",
+  "moods == 0 && luxuries > 2",
+  "luxuries > 2"
+ ],
+ [
+  "calm floor",
+  "moods == 0 && luxuries > 2",
+  "moods == 0 && luxuries > 1"
+ ],
+ [
+  "luxury cap",
+  "let luxuries = luxuries.clamp(0, 4);",
+  "let luxuries = luxuries.clamp(0, 5);"
+ ],
+ [
+  "temper",
+  "self.leader_temper(rules, c).1 + (rest >> 1)",
+  "self.leader_temper(rules, c).0 + (rest >> 1)"
+ ],
+ [
+  "gold: turn",
+  "gold > i32::from(self.turn) + 100",
+  "gold > 100"
+ ],
+ [
+  "gold: 2000",
+  "i32::from(gold > 2000)",
+  "i32::from(gold > 3000)"
+ ],
+ [
+  "gold: 8000",
+  "if gold > 8000 {",
+  "if gold > 9000 {"
+ ],
+ [
+  "busy: attack",
+  "                    0 | 1 => true,",
+  "                    1 => true,"
+ ],
+ [
+  "busy: defend",
+  "                    0 | 1 => true,",
+  "                    0 => true,"
+ ],
+ [
+  "busy: marks",
+  "5 => self.ai_state.landmass_flags[c][land] != 0,",
+  "5 => true,"
+ ],
+ [
+  "busy: last landmass",
+  "(1..256).any",
+  "(1..255).any"
+ ],
+ [
+  "idle bound",
+  "if !busy && science < 7 {",
+  "if !busy && science < 8 {"
+ ],
+ [
+  "cap: despotism",
+  "            0 | 1 => 6,",
+  "            0 | 1 => 7,"
+ ],
+ [
+  "cap: 2..4",
+  "            2..=4 => 7,",
+  "            2..=4 => 8,"
+ ],
+ [
+  "cap: Republic",
+  "            5 => 8,",
+  "            5 => 9,"
+ ],
+ [
+  "cap: Democracy",
+  "            _ => 10,\n        };\n        let science",
+  "            _ => 9,\n        };\n        let science"
+ ],
+ [
+  "learnt: fusion",
+  "[FUSION_POWER, LASER]\n",
+  "[LASER, LASER]\n"
+ ],
+ [
+  "learnt: laser",
+  "[FUSION_POWER, LASER]\n",
+  "[FUSION_POWER, FUSION_POWER]\n"
+ ],
+ [
+  "learnt: parts",
+  "            && PARTS.clone().all(part);",
+  "            ;"
+ ],
+ [
+  "threat: Democracy known",
+  "(knows(21) || statue) &&",
+  "(statue) &&"
+ ],
+ [
+  "threat: government",
+  "self.governments[leading] == FUNDAMENTALISM as u8",
+  "self.governments[leading] == 3"
+ ],
+ [
+  "threat: one more",
+  "            incited + 1\n",
+  "            incited\n"
+ ],
+ [
+  "envoys",
+  "(envoys + incited) * (incited + threat)",
+  "envoys * (incited + threat)"
+ ],
+ [
+  "richer",
+  "if self.treasury[leading] > self.treasury[c] {",
+  "if self.treasury[leading] >= self.treasury[c] + 500 {"
+ ],
+ [
+  "richer by",
+  "pass.like(DEMOCRACY, 10);",
+  "pass.like(DEMOCRACY, 9);"
+ ],
+ [
+  "tools of freedom",
+  "(knows(15) || knows(31) || statue)",
+  "(knows(15) || statue)"
+ ],
+ [
+  "tools of freedom 2",
+  "(knows(15) || knows(31) || statue)",
+  "(knows(31) || statue)"
+ ],
+ [
+  "tools of freedom 3",
+  "(knows(15) || knows(31) || statue)",
+  "(knows(15) || knows(31))"
+ ],
+ [
+  "tools of freedom: threat",
+  "if threat == 0 && (knows(15)",
+  "if (knows(15)"
+ ],
+ [
+  "low rank",
+  "aggression + 3 + i32::from(self.space_race())",
+  "aggression + 2 + i32::from(self.space_race())"
+ ],
+ [
+  "space race",
+  "aggression + 3 + i32::from(self.space_race())",
+  "aggression + 3"
+ ],
+ [
+  "person on top",
+  "if !person_on_top && (aggression == 1",
+  "if (aggression == 1"
+ ],
+ [
+  "three quarters",
+  "3 * liked / 4",
+  "liked / 2"
+ ],
+ [
+  "three quarters: whom",
+  "(aggression == 0 && civilization < 0))",
+  "(aggression == 0 && civilization < 1))"
+ ],
+ [
+  "harsh",
+  "aggression != 0 || (civilization < 0 && threat == 0)",
+  "aggression != 0 || civilization < 0"
+ ],
+ [
+  "rank margin",
+  "rank(leading) - 1 > rank(c)",
+  "rank(leading) > rank(c)"
+ ],
+ [
+  "gap",
+  "4 * (2 * aggression - civilization)",
+  "4 * (aggression - civilization)"
+ ],
+ [
+  "gap: at",
+  "if behind <= gap {",
+  "if behind < gap {"
+ ],
+ [
+  "gap: twice",
+  "} else if behind <= 2 * gap {",
+  "} else if behind < 2 * gap {"
+ ],
+ [
+  "gap: half",
+  "pass.free(|liked| liked / 2);",
+  "pass.free(|liked| liked >> 1);"
+ ],
+ [
+  "no science",
+  "if self.game_flags & 0x80 != 0 && self.science_rates[c] == 0 {",
+  "if self.science_rates[c] == 0 {"
+ ],
+ [
+  "no science: Republic",
+  "            if aggression >= 0 {\n                pass.liked[REPUBLIC] = 0;\n            }\n",
+  "            pass.liked[REPUBLIC] = 0;\n"
+ ]
+]

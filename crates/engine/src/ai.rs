@@ -820,6 +820,7 @@ impl Player for AiV1 {
 pub struct BuiltInAi {
     base: AiV1,
     production: bool,
+    researches: bool,
     tables: crate::ai_research::ValueRules,
     leaders: Vec<i8>,
     domains: Vec<Option<u8>>,
@@ -891,6 +892,7 @@ impl BuiltInAi {
                 base
             },
             production: true,
+            researches: true,
             tables,
             leaders,
             terrain_defense: (0..33)
@@ -914,8 +916,9 @@ impl BuiltInAi {
         })
     }
 
-    pub(crate) fn without_production(mut self) -> Self {
-        self.production = false;
+    /// Without production and research, which `original-units-1` leaves to the original's rules.
+    pub(crate) fn without_economy(mut self) -> Self {
+        (self.production, self.researches) = (false, false);
         self
     }
 
@@ -1005,6 +1008,7 @@ impl Player for BuiltInAi {
         Box::new(Self {
             base: self.base.anew(),
             production: self.production,
+            researches: self.researches,
             tables: self.tables.clone(),
             leaders: self.leaders.clone(),
             domains: self.domains.clone(),
@@ -1021,8 +1025,10 @@ impl Player for BuiltInAi {
     }
 
     fn act(&mut self, obs: &Observation) -> Order {
-        if let Some(order) = self.research(obs) {
-            return order;
+        if self.researches {
+            if let Some(order) = self.research(obs) {
+                return order;
+            }
         }
         if let Some(order) = self.paradrop_order(obs) {
             return order;

@@ -54,7 +54,7 @@ In "A Go To whose steps are free (#818)", replace the *Engine policy* item by:
 
 ## `docs/evidence/mutations/README.md`
 
-`goto-loop.json` keeps its 16 breakages, pointed at the new lines. New:
+`goto-loop.json` keeps its 16 breakages, pointed at the new lines; 15 are killed. "The start is no tile of the walk" survives, and it already did on `fd9b85e`: no walk of the vectors comes back to its start alone just when the box is due. New:
 
 | `long-move.json` | `crates/engine/src/goto.rs` | `long_move` 8, `goto::tests` the other 3 | 11 |
 

@@ -324,12 +324,7 @@ impl WorldState {
                 continue;
             };
             let terrain = self.map.terrain[i] as usize;
-            let impassable = rules
-                .section("TERRAIN")
-                .and_then(|s| s.rows.get(terrain))
-                .and_then(|r| r.get(15))
-                .is_some_and(|v| v.eq_ignore_ascii_case("yes"));
-            if impassable
+            if crate::terrain_work::impassable(rules, terrain)
                 || terrain == crate::movement::OCEAN_TERRAIN as usize
                 || self
                     .units

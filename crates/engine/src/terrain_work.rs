@@ -94,6 +94,15 @@ pub fn terrain_rows(rules: &Rules) -> Vec<TerrainRow> {
         .collect()
 }
 
+/// The rules close terrain `t` to units: "yes" in its last column (record `+0x16`, -2).
+pub fn impassable(rules: &Rules, t: usize) -> bool {
+    rules
+        .section("TERRAIN")
+        .and_then(|s| s.rows.get(t))
+        .and_then(|r| r.get(15))
+        .is_some_and(|v| v.trim().eq_ignore_ascii_case("yes"))
+}
+
 /// The tile facts the job command and progress read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct JobTile {

@@ -5,7 +5,8 @@
 //!   the 21 tiles of a city radius, 0 on every other terrain, and the plains and grassland of
 //!   each landmass (the word `0x61bcaa`), which nothing counts again.
 //! * [`WorldState::claim_founded_tiles`] is `0x4326d7`, called by the city creation `0x432810`: bit 8 of the
-//!   fertility goes on the 45 tiles around the city, the site bits of the first 21 become its owner.
+//!   fertility goes on the 45 tiles around the city, the site bits of the first 21 become its owner. A
+//!   CHANGETERRAIN event clears the site bits of its tiles and then runs it for every city of the map (`0x4d2d75`).
 //! * [`WorldState::claim_worked_tiles`] is what the worker assignment `0x4c2c14` leaves through
 //!   `0x4c2b1f(city, tile, 1)`: the site bits of every tile it gives a citizen, and the owner of those where no
 //!   city and no unit stands.
@@ -185,7 +186,7 @@ impl WorldState {
     }
 
     /// A founding's writes (`0x4326d7`).
-    pub(crate) fn claim_founded_tiles(&mut self, at: (u16, u16), owner: u8) {
+    pub fn claim_founded_tiles(&mut self, at: (u16, u16), owner: u8) {
         let outer = self.map.around(self.flat_map(), at, OUTER.into_iter());
         for i in outer {
             self.map.fertility[i] &= 7;

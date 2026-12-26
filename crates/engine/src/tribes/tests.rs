@@ -101,7 +101,13 @@ fn choices_give_a_canonical_version_two_descriptor() {
 fn the_default_game_has_no_tribe_and_no_barbarians() {
     let g = Game::generated(config(Options::default()), rules()).unwrap();
     assert_eq!(g.world.seed_word, 0);
-    assert_eq!(g.world.ai_state.leader_ids, [0; 8]);
+    // Every civ has a leader of its colour, whose traits the original's AI reads; the names stay labels.
+    let rows = leader_rows(&g.rules);
+    for civ in 1..=3 {
+        let leader = g.world.ai_state.leader_ids[civ] as usize;
+        assert_eq!(rows[leader].colour, civ as i16);
+    }
+    assert_eq!(g.world.ai_state.leader_ids[4..], [0; 4]);
     assert!(g.world.civs.iter().all(|c| c.style.is_none()));
     assert_eq!(g.world.civ_name(2), "Civilization 2");
     assert_eq!(g.world.city_row(2), None);

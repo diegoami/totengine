@@ -17,6 +17,7 @@ use std::cell::Cell;
 mod caravan_whole;
 mod diplomat_whole;
 pub(super) mod land_whole;
+pub(super) mod settler_live;
 mod settler_whole;
 
 fn rules_text() -> String {
@@ -2082,10 +2083,16 @@ fn the_kernels_are_told_the_truth() {
 
     // Each side's units are noticed by the other, not by their own.
     assert_eq!((w.noticed_by(0), w.noticed_by(1)), (1 << 3, 1 << 2));
-    // The landing row: the ocean alone is closed.
+    // The landing row: the terrains the rules close to units, and the ocean is not one of them.
     let mut landing = [0; 16];
-    landing[10] = -2;
+    landing[..=10].fill(-1);
     assert_eq!(Bytes::of(&rules).landing, landing);
+    let mut closed = rules.clone();
+    let row = &mut closed.sections.get_mut("TERRAIN").unwrap().rows[9];
+    row.resize(16, String::new());
+    row[15] = "yes".into();
+    landing[9] = -2;
+    assert_eq!(Bytes::of(&closed).landing, landing);
 
     (w.human_mask, w.difficulty) = (1 << 5, 3);
     w.governments = [0, 1, 2, 3, 4, 5, 6, 1];

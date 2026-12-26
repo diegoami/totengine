@@ -427,6 +427,7 @@ fn the_pass_is_told_the_truth() {
 
     let n = w.map.terrain.len();
     w.map.landmass_sizes.clear();
+    w.map.fertile_land.clear();
     w.map.landmass[..10].fill(2);
     w.map.terrain[..3].copy_from_slice(&[0, 1, 2]);
     w.map.terrain[3..10].fill(3);

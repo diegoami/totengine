@@ -72,6 +72,7 @@ fn units_of(g: &Game, civ: u8) -> Vec<&Unit> {
 #[test]
 fn a_destroyed_tribe_is_restarted_in_its_slot() {
     let mut g = game(3, rules());
+    let taken = g.world.ai_state.leader_ids[2];
     g.world.diplomacy[1][2] = 0x2005;
     g.world.diplomacy[2][1] = 0x2005;
     g.world.treasury[2] = 90;
@@ -121,9 +122,10 @@ fn a_destroyed_tribe_is_restarted_in_its_slot() {
         g.world.ai_state.attitudes[2][1]
     );
     assert!(g.world.ai_state.alive_mask & 0b100 != 0);
-    // A new leader of the slot's colour (2), not used yet, and its rates.
+    // A new leader of the slot's colour (2), not the one the game began with, and its rates.
     let leader = g.world.ai_state.leader_ids[2];
-    assert!(leader == 8 || leader == 15, "{leader}");
+    assert_eq!(leader % 7 + 1, 2);
+    assert_ne!(leader, taken);
     assert_eq!(g.world.science_rates[2], (leader % 3 + 3) as u8);
     assert_eq!(g.world.tax_rates[2], 9 - g.world.science_rates[2]);
     // The map is hidden but for the start, and nothing is remembered.
@@ -615,6 +617,11 @@ fn the_landmass_tables_count_open_ground_and_cities() {
     let at = g.world.map.stored_index(u.x, u.y).unwrap();
     g.world.map.terrain[at] = 2;
     g.world.found_city(&g.rules, settler).unwrap();
+    // The words are counted when the map is made and never again.
+    let made = g.world.map.fertile_land.clone();
+    assert!(made.iter().any(|&n| n > 0));
+    assert_eq!(landmass_tables(&g.world).0, made);
+    g.world.map.fertile_land.clear();
     let (fertile, cities) = landmass_tables(&g.world);
     let open = g
         .world

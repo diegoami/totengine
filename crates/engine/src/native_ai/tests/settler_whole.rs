@@ -20,7 +20,7 @@ const CONTEXTS: usize = 2_000;
 const SEEDS_PER_BATCH: usize = 8;
 const VECTORS: &str = include_str!("../../../../../docs/evidence/ai-settler-whole-vectors.txt");
 
-fn is_settler(rules: &Rules, type_id: u8) -> bool {
+pub(super) fn is_settler(rules: &Rules, type_id: u8) -> bool {
     rules.unit_domain(type_id.into()) == Some(0) && rules.unit_role(type_id.into()) == Some(5)
 }
 
@@ -49,7 +49,7 @@ fn candidates(rules: &Rules) -> Vec<(u32, WorldState, Vec<usize>)> {
     })
 }
 
-fn settler_overlays(out: &mut impl Write, world: &WorldState, rules: &Rules) {
+pub(super) fn settler_overlays(out: &mut impl Write, world: &WorldState, rules: &Rules) {
     // Additional terrain fields read by the settler's terrain-work queries.
     let terrain = &rules.section("TERRAIN").unwrap().rows;
     for (id, row) in crate::terrain_work::terrain_rows(rules).iter().enumerate() {

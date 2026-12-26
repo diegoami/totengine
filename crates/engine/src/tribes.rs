@@ -354,6 +354,20 @@ fn leader_name(row: &LeaderRow, female: bool) -> &str {
     &row.names[usize::from(female)]
 }
 
+/// The new-civ initializer's pick (`0x488f02..0x489127`): the slot's colour, one draw among its leaders, and
+/// the default gender flipped one time in three.
+fn pick_leader(rows: &[LeaderRow; LEADERS], civ: u8, rng: &mut CrtRand) -> Option<(usize, bool)> {
+    let list: Vec<usize> = (0..LEADERS)
+        .filter(|&l| rows[l].colour == i16::from(civ))
+        .collect();
+    if list.is_empty() {
+        return None;
+    }
+    let leader = list[rng.rand() as usize % list.len()];
+    let female = rows[leader].female != (rng.rand().is_multiple_of(3));
+    Some((leader, female))
+}
+
 /// Give every civilization of a new generated world its tribe.
 pub(crate) fn apply(
     world: &mut WorldState,
@@ -362,6 +376,15 @@ pub(crate) fn apply(
     slots: &[u8],
 ) -> Result<(), String> {
     if config.options.tribes == Tribes::None {
+        // The names stay labels, but the original has no civ without a leader: its bent for expansion
+        // is read by the strategy pass, the Settlers and the city production.
+        let rows = leader_rows(rules);
+        let mut rng = warmed(!config.gameplay_seed);
+        for &civ in slots {
+            if let Some((leader, _)) = pick_leader(&rows, civ, &mut rng) {
+                world.ai_state.leader_ids[usize::from(civ)] = leader as i16;
+            }
+        }
         return Ok(());
     }
     let rows = tribe_rows(rules);
@@ -381,17 +404,10 @@ pub(crate) fn apply(
     }
     let mut rng = warmed(!config.gameplay_seed);
     for &civ in slots.iter().filter(|&&c| Some(c) != human) {
-        // The new-civ initializer's pick: the slot's colour, one draw among them, and the
-        // default gender flipped one time in three.
-        let list: Vec<usize> = (0..LEADERS)
-            .filter(|&l| rows[l].colour == i16::from(civ))
-            .collect();
-        if list.is_empty() {
+        let Some((leader, female)) = pick_leader(&rows, civ, &mut rng) else {
             continue;
-        }
-        let leader = list[rng.rand() as usize % list.len()];
+        };
         let row = &rows[leader];
-        let female = row.female != (rng.rand().is_multiple_of(3));
         seat(
             world,
             civ,

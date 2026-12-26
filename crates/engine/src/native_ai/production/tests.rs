@@ -68,10 +68,11 @@ fn production_call_commits_one_emergency_defender_and_its_queue_row() {
         .find(|&civ| civ != owner)
         .unwrap();
     world.apply_order(&rules, None, other, Order::UnitAi);
+    let theirs = world.native_ai.as_ref().unwrap().tables[usize::from(other)].building[2];
     world.transfer_city_counts(city, owner, other);
     let ai = world.native_ai.as_ref().unwrap();
     assert_eq!(ai.tables[usize::from(owner)].building[2], 0);
-    assert_eq!(ai.tables[usize::from(other)].building[2], 1);
+    assert_eq!(ai.tables[usize::from(other)].building[2], theirs + 1);
 }
 
 #[test]

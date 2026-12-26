@@ -49,7 +49,13 @@ CIVTOT_HOME=... NODE_PATH=$(npm root -g) node tools/check_watch_browser.cjs /som
 
 The second one drives the browser client as a person would and writes screenshots. They show the original's art: keep them out of the repository.
 
+## Pace in the browser client (four cores, `ROMFALL.scn`)
+
+Sampled, not run whole: Fast 3.6 s a turn over turns 3 to 11 and 7.1 s from turn 60 on; Normal 15.0 and 18.4 s. Slow is an estimate from its picture times. Fastest was run whole: 39.5 s to turn 111.
+
 ## Open
+
+- Cities founded late are called "Huns 23". The engine knows no city names from `City.txt` for any game, and the scenario has no `City.txt` of its own; the installed one lists the stock tribes. Naming them is a change of the founding rule and of what a session binds, so it is left to the engine stream.
 
 - The preflight still lists "original ending and scoring screens" as a gap for some files (`crates/engine/src/scenario.rs`).
 - The power graph and the Hall of Fame are not shown. From turn 200 on an ordinary score at a scenario's deadline lacks its peace part, which the deadline's board does not hold.

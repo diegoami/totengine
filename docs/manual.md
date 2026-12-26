@@ -650,6 +650,7 @@ chosen there.
 | 1 to 4 | Slow, Normal, Fast, Fastest | Slow shows each move, Fastest a round or part of one |
 | V | Whole map | The whole map, then the map as each civilization knows it |
 | F | Follow | The camera goes where battles and captures happen, or stays |
+| H | Film | Only the map with its head line, captions and message boxes, over the whole window; H again brings the controls back |
 
 The zoom keys and the map's own scrolling work as in a game; switch Follow
 off to keep the camera where you put it. The line above the map gives the
@@ -659,9 +660,17 @@ message log. A window you open yourself, a report for example, holds the game
 until you close it. The result waits 20 seconds for **Stop here**, then the
 game plays on.
 
-To film it, use any screen recorder: the client does not record. On a fast
-machine Fall of Rome takes about a minute at Fastest and some ten minutes at
-Fast; Normal is much longer.
+To film it, press H and use any screen recorder: the client does not record.
+How long Fall of Rome takes from the opening to its deadline, measured in the
+browser client on a four-core machine; other scenarios differ with their
+size:
+
+| Speed | A turn | The whole scenario |
+| --- | --- | --- |
+| Slow | some minutes | many hours; for looking closely |
+| Normal | 15 to 18 seconds | about half an hour |
+| Fast | 4 to 7 seconds | about 10 minutes |
+| Fastest | under half a second | about 40 seconds |
 
 A watched game cannot be saved. The seed on the screen plays the same game
 again: type it under **Generated seed** on the setup screen before you open

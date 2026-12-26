@@ -711,14 +711,9 @@ impl WorldState {
                     }
                 }
                 "palace" => {
-                    // `0x4300af(city, 1, 1)`: the civ's one Palace stands in this city.
+                    // `0x4300af(city, 1, 1)` only sets the bit: the captured city keeps its Palace,
+                    // and the capture goes on to look for a new one (`0x53cc63`).
                     let k: usize = f[1].parse().unwrap();
-                    let owner = self.cities[k].owner & 0x0f;
-                    for (j, c) in self.cities.iter_mut().enumerate() {
-                        if c.city_id != 0 && c.owner & 0x0f == owner && j != k {
-                            c.buildings[0] &= !(1 << 1);
-                        }
-                    }
                     self.cities[k].buildings[0] |= 1 << 1;
                 }
                 _ => {}

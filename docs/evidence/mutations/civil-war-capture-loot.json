@@ -1,0 +1,27 @@
+[
+ [
+  "loot-before-the-war",
+  "        let first = self.capital_phase_with_events(rules, events, city, owner, mode, &ctx);",
+  "        let early = loot(size, self.treasury[old_owner as usize], self.ai_state.population[old_owner as usize]);\n        let mut first = self.capital_phase_with_events(rules, events, city, owner, mode, &ctx);\n        first.loot = early;"
+ ],
+ [
+  "loot-not-cut",
+  "        let plunder = first\n            .loot\n            .clamp(0, self.treasury[old_owner as usize].max(0));",
+  "        let plunder = first.loot.max(0);"
+ ],
+ [
+  "loot-worked-out-after-the-palace",
+  "        let plunder = first\n            .loot\n            .clamp(0, self.treasury[old_owner as usize].max(0));",
+  "        let plunder = loot(size, self.treasury[old_owner as usize], self.ai_state.population[old_owner as usize]).clamp(0, self.treasury[old_owner as usize].max(0));"
+ ],
+ [
+  "loot-not-taken",
+  "        self.treasury[old_owner as usize] = self.treasury[old_owner as usize].wrapping_sub(plunder);",
+  "        let _ = &self.treasury[old_owner as usize];"
+ ],
+ [
+  "loot-not-given",
+  "        self.treasury[owner as usize] = self.treasury[owner as usize].wrapping_add(plunder);",
+  "        let _ = &self.treasury[owner as usize];"
+ ]
+]

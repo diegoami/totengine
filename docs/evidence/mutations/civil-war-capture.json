@@ -1,0 +1,87 @@
+[
+ [
+  "loot-doubled-size",
+  "            self.cities[city].size,\n            self.treasury[v],",
+  "            self.cities[city].size + 1,\n            self.treasury[v],"
+ ],
+ [
+  "loot-from-the-captor",
+  "            self.treasury[v],\n            self.ai_state.population[v],",
+  "            self.treasury[k],\n            self.ai_state.population[v],"
+ ],
+ [
+  "loot-by-the-captors-people",
+  "            self.ai_state.population[v],\n        );",
+  "            self.ai_state.population[k],\n        );"
+ ],
+ [
+  "no-mark-without-room",
+  "            // prevented war and after one that found no free civ.\n            out.steps.push(format!(\"mark:{civil}\"));\n            let city = civil as usize;",
+  "            // prevented war and after one that found no free civ.\n            out.steps.push(format!(\"mark:{civil}\"));\n            if !out.prevented {\n                return out;\n            }\n            let city = civil as usize;"
+ ],
+ [
+  "mark-another-improvement",
+  "-(PALACE as i8));",
+  "-(PALACE as i8) - 1);"
+ ],
+ [
+  "mark-when-none",
+  "        if civil >= 0 {",
+  "        if civil >= 1 {"
+ ],
+ [
+  "captured-city-counts",
+  "std::mem::replace(&mut self.cities[captured].owner, 0xff);\n        let central",
+  "std::mem::replace(&mut self.cities[captured].owner, u16::from(civ));\n        let central"
+ ],
+ [
+  "owner-not-given-back",
+  "        self.cities[captured].owner = owner;\n        central",
+  "        let _ = owner;\n        central"
+ ],
+ [
+  "no-room-finds-no-centre",
+  "                    civil = self.central_city_but(victim, city);\n",
+  "                    civil = -1;\n"
+ ],
+ [
+  "a-war-stops-the-search",
+  "                if !self.run_civil_war(victim) {",
+  "                if self.run_civil_war(victim) {\n                    civil = 0;\n                } else {"
+ ],
+ [
+  "war-answer-inverted",
+  "                if !self.run_civil_war(victim) {",
+  "                if self.run_civil_war(victim) {"
+ ],
+ [
+  "war-not-run",
+  "            } else if outranks && ctx.run_civil_war {",
+  "            } else if false && outranks && ctx.run_civil_war {"
+ ],
+ [
+  "bought-in-spite-of-no-room",
+  "best_city.is_some_and(|j| j > 0) && civil < 0 {",
+  "best_city.is_some_and(|j| j > 0) {"
+ ],
+ [
+  "palace-for-free",
+  "                self.treasury[v] -= PRICE;\n",
+  ""
+ ],
+ [
+  "buys-from-difficulty-2",
+  "            } else if self.difficulty >= 3 {",
+  "            } else if self.difficulty >= 2 {"
+ ],
+ [
+  "buys-with-less-gold",
+  "s.treasury[v] >= 2 * PRICE",
+  "s.treasury[v] >= PRICE"
+ ],
+ [
+  "buys-with-eleven-cities",
+  "s.city_counts[v] >= 12",
+  "s.city_counts[v] >= 6"
+ ]
+]

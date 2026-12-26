@@ -1,0 +1,31 @@
+{
+ "probe": "tools/event_money_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "routines": {
+  "parser": "0x4d3e44",
+  "dispatcher": "0x4d3ae8",
+  "ChangeMoney": "0x4d1a81"
+ },
+ "contexts": 3000,
+ "seed": 30000,
+ "tally": {
+  "paid in full": 846,
+  "stopped at 30000": 628,
+  "stopped at 0": 465,
+  "a payment on a debt that stays below 0 gives 30000": 58,
+  "a charge that leaves more than 30000 gives 0": 78,
+  "an amount beyond a signed word": 472,
+  "a dead civ gets nothing": 548,
+  "the barbarians get nothing": 243,
+  "nobody of that name": 134
+ },
+ "declaration": "The scenario action ChangeMoney 0x4d1a81 (backlog row 12), executed from the unpatched civ2.bak under Unicorn. Each context is an Events.txt body written here: one UNITKILLED event that pays somebody. The original's own parser 0x4d3e44 reads it; the probe sets the two parties the trigger would (+0x1c, +0x20), the treasuries and the byte of the living civs 0x60765a, then runs the dispatcher 0x4d3ae8 on the record. Out come the treasuries. What it settles: both limits (0 and 30000) and which one a sum outside them takes, the width of the amount (a signed word), and the receivers who get nothing. Run unchanged: the parser, the civ lookup 0x4d1240, the number reader 0x52c190, the dispatcher and the action. Replaced: what tools/no_schism_check.py replaces for the parser. The vectors hold texts written by this file and numbers only. CIVTOT_HOME=... python3 tools/event_money_check.py --report docs/evidence/event-money.json \\ --vectors docs/evidence/event-money-vectors.txt",
+ "static": "0x4d1a81 is the only code of the event executor that writes a treasury (0x5f68aa), and 0x4d3d02 its only caller",
+ "not_tested": [
+  "an amount that is no number",
+  "a running game"
+ ],
+ "vectors_sha256": "1f2c20394f24d8e47d7673de7fc61dab0eb4be99edf8800dce3e3307bb5806b1"
+}

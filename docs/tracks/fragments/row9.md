@@ -117,6 +117,11 @@ Playable, for every seat: **the Fall of Rome, Hannibal, Roman Civil Wars, Consta
 * **Mutations:** `scenario-plans.json` 31 of 31, `scenario-closed-terrain.json` 3 of 3.
 * **Tests:** the tables of the four files; one turn, checkpoint, load, equal to the last byte; the refusals; closed terrain; the forbidden talks; the button in the preflight.
 
+### Checks
+
+On the merge with `main` at `63f9ff0` (`2158eb3`): formatting and clippy clean; Rust suite 1,284 passed, 27 ignored; desktop suite 212 passed, 12 ignored; `make check-browser`; goldens. Red, as expected: `test_scenario_inventory.py`. After the terrain pictures (`043d4da`) the client, `totctl` and recorder suites, clippy and `make check-browser` again.
+`ai_visit_live_check.py --check` and `ai_visit_scenario_check.py --check` regenerate their reports. Hannibal was played in the browser client against the policy, 51 turns; the longest wait after End Turn was 0.12 seconds.
+
 ### The wait in scenarios
 
 **Engine run**, 40 turns each (`waits_in_the_scenarios`), seconds a turn, mean / longest:

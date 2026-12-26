@@ -204,3 +204,5 @@ for byte. The optional Cleanroom upstream path check and manual client play
 were skipped.
 
 Row 6 gate (2026-12-26): at `c510f7e6`, every step of `make test` green in parts (Rust: 1145 passed 0 failed 19 ignored), desktop suite 190 passed, `make check-browser` green.
+
+Rows 3, 14, 15 and 18 to 20 gate (2026-12-26): at `2375b9e7`, all merged, every step of `make test` green in parts (Rust: 1173 passed 0 failed 20 ignored), desktop suite 197 passed, `make check-browser` green.

@@ -2,8 +2,8 @@
 
 Two streams of work go on in this repository at the same time. Each keeps to its part. Read this before choosing work or editing a file.
 
-**Since the evening of 2026-12-26 the Codex session is retired** (owner). A Claude session carries the lab stream on, on `claude/lab-*`, beginning with the owner's deliverable: run and record the Fall of Rome scenario in one of our clients. It pushes to its branch; the orchestrator of the engine stream merges both.
-For that deliverable it may also add new files to `crates/totui/src/client` and the few lines that connect them. The deliverable may come from any one of the three (`totengine`, `openciv2_lab`, `Civ2-clone_Lab`), whichever gets there soonest; each keeps its own rules, branches and licence.
+**Since the evening of 2026-12-26 the Codex session is retired** (owner). A Claude session carries the lab stream on, on `claude/lab-*`; the orchestrator of the engine stream merges both.
+Its first task is row 28 of [the queue](codex-goal.md), the owner's priority: watch Fall of Rome played by computer players in a client. For it the session may change `crates/totui/src/client/**` and add to the engine's session, observer and campaign code. `openciv2_lab` and `Civ2-clone_Lab` keep their own rules, branches and licences.
 
 | | **Engine stream** (Claude and its sessions) | **Lab stream** (Codex until 2026-12-26, a Claude session since) |
 | --- | --- | --- |

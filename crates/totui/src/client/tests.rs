@@ -12118,6 +12118,7 @@ fn a_standing_long_go_to_asks_at_the_turns_start() {
     end_round(&mut c);
     assert_long_move_box(&c, unit, LONG_MOVE_OURS);
     assert!(c.checkpoint().unwrap().contains("ask-long-moves"));
+    assert!(c.checkpoint().unwrap().contains(" live-units\n"));
     key(&mut c, "Escape");
     assert!(c.modal.is_none(), "{}", c.status);
     end_round(&mut c);

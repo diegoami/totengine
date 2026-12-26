@@ -1,0 +1,33 @@
+{
+ "command": "python3 tools/goto_units_check.py --check",
+ "source": "native probe",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "edition": "ToT 1.1 (civ2.bak, unpatched)",
+ "routines": {
+  "move": "0x54c69b",
+  "person's turn": "0x47355b",
+  "Go To step": "0x4a3369",
+  "step finder": "0x48e615",
+  "route search": "0x48c9c5",
+  "units on a tile": "0x57054f"
+ },
+ "replaced": {
+  "0x526aca 0x45a815 0x468ade 0x467d9d": "talk of civs that meet, sound, drawing: answer 0",
+  "others": "as docs/evidence/goto-loop.json"
+ },
+ "walks": 1000,
+ "in the dark": 520,
+ "ordinary steps before them": 9131,
+ "tiles whose unit bit or owner was wrong after a step or a walk": 0,
+ "steps of the walks": 5075,
+ "turns": 2985,
+ "arrived": 48,
+ "not_reached": [
+  "cities",
+  "attacks and losses (the unit bit after a removal: tools/unit_loss_check.py)",
+  "ships and aircraft",
+  "goals 23 steps away or more",
+  "a cost map kept from an earlier search for the same goal"
+ ],
+ "vectors_sha256": "e9687ec6fc9ce88dac8fc5d1ed2d8486daab5bdcc868393a4f0b68283a7ed567"
+}

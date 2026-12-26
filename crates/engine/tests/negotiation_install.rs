@@ -15,7 +15,7 @@ fn fall_of_rome_forbids_the_west_romans_most_talks() {
     };
     let text = |name| tot_kit::latin1(&read(name).unwrap());
     let rules = tot_kit::parse_rules(&text("Rules.txt"));
-    let events = tot_kit::parse_events(&text("Events.txt")).unwrap();
+    let events = EventEngine::new(tot_kit::parse_events(&text("Events.txt")).unwrap());
     let world = engine::boot(&tot_kit::parse_sav(&bytes).unwrap(), 1);
     // Huns, Vandals, Anglo-Saxons and Byzantines, in both directions; the Francs and Visigoths
     // have no clause with them. Of the others the lab saw the Byzantines and Huns make peace.
@@ -49,10 +49,49 @@ fn fall_of_rome_forbids_the_west_romans_most_talks() {
         open.map(|c| c.civilization).collect()
     };
     let without = open(start(None));
-    let with = open(start(Some(EventEngine::new(events))));
+    let with = open(start(Some(events)));
     println!("{without:?} {with:?}");
     assert!(without.len() > with.len());
     assert!(with
         .iter()
         .all(|c| [3, 5].contains(c) && without.contains(c)));
+}
+
+/// The Roman Civil Wars forbids the Gauls and four others to talk, and lifts that with two events of
+/// turn 1 (Negotiator), the turn it starts on. A game that does not ask for its opening events gets
+/// them with the catch-up of turn 22 (`0x4d2e53`).
+#[test]
+fn the_roman_civil_wars_lift_the_ban_on_the_gauls() {
+    let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+        return;
+    };
+    let dir = home.join("Scenario/Roman Civil Wars");
+    let Ok(bytes) = std::fs::read(dir.join("RomCivWars.SCN")) else {
+        return;
+    };
+    let text = |name| tot_kit::latin1(&std::fs::read(dir.join(name)).unwrap());
+    let rules = tot_kit::parse_rules(&text("Rules.txt"));
+    let mut events = EventEngine::new(tot_kit::parse_events(&text("Events.txt")).unwrap());
+    let gaps = engine::scenario::event_gaps(&events.file);
+    assert!(!gaps.iter().any(|g| g.contains("NEGOTIAT")), "{gaps:?}");
+    let mut world = engine::boot(&tot_kit::parse_sav(&bytes).unwrap(), 1);
+    let gauls = world.civ_by_name("Gauls").unwrap();
+    let barred = |world: &engine::WorldState, events: &EventEngine| -> Vec<(bool, bool)> {
+        (1..8)
+            .map(|c| {
+                let ask = |a, b| world.talk_forbidden(events, a, b);
+                (ask(gauls, c), ask(c, gauls))
+            })
+            .collect()
+    };
+    let before = barred(&world, &events);
+    println!("{before:?}");
+    assert!(before.iter().filter(|b| **b == (true, true)).count() >= 4);
+    assert_eq!(world.turn, 1);
+    while world.turn < 21 {
+        world.run_turn(&rules, Some(&mut events));
+    }
+    assert_eq!(barred(&world, &events), before);
+    world.run_turn(&rules, Some(&mut events));
+    assert_eq!(barred(&world, &events), [(false, false); 7]);
 }

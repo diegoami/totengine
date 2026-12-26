@@ -1,0 +1,70 @@
+{
+ "probe": "tools/negotiator_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "declaration": "The scenario action Negotiator (row 23, after #870), executed from the unpatched civ2.bak under Unicorn. Each context is an event file written here: NEGOTIATION clauses, with masks or names, and CITYTAKEN events that act with Negotiator. The original's own parser 0x4d3e44 reads it. Then follow a few steps: an event is handed to the dispatcher 0x4d3ae8 with the two parties its trigger would set, which runs the handler 0x5759da; or the evaluator 0x4d3450 is asked about a pair. After every step the two words of each clause are read (+0x1c talkers, +0x20 listeners). Run unchanged: parser, dispatcher, handler, evaluator. Replaced: what tools/no_schism_check.py replaces for the parser. The vectors hold texts written by this file and numbers only.",
+ "contexts": 803,
+ "seed": 2300,
+ "named_cases": {
+  "the ban, lifted for talkers, then for listeners": [
+   "1 to 2: forbidden",
+   "2 to 1: forbidden",
+   "event 0",
+   "1 to 2: allowed",
+   "2 to 1: forbidden",
+   "event 1",
+   "1 to 2: allowed",
+   "2 to 1: allowed"
+  ],
+  "lifted and set again": [
+   "event 0",
+   "event 1",
+   "event 2",
+   "1 to 2: forbidden",
+   "2 to 1: allowed",
+   "event 3",
+   "1 to 2: forbidden",
+   "2 to 1: forbidden",
+   "1 to 6: allowed"
+  ],
+  "a clause with names": [
+   "1 to 2: forbidden",
+   "event 0",
+   "1 to 2: forbidden"
+  ]
+ },
+ "tally": {
+  "questions": 4012,
+  "forbidden": 1204,
+  "acts": 1973,
+  "acts refused as spent": 194,
+  "acts that changed a clause": 968,
+  "answers the acts turned round": 369
+ },
+ "turns on which a one-time TURN event runs": {
+  "turn=1, asked from turn 0": [
+   1
+  ],
+  "turn=1, asked from turn 2": [
+   22
+  ],
+  "turn=1 and city=Rome, asked from turn 0": [
+   1
+  ],
+  "turn=1 and city=Rome, asked from turn 2": [
+   22
+  ]
+ },
+ "static": [
+  "the parser refuses a file with a mask of 0",
+  "0x5759da: talker works on word +0x1c, listener on +0x20, of every record of trigger 0x10",
+  "set ors 1 << leader number of `who`, clear ands its complement; clauses with names hold civ numbers there and are changed too"
+ ],
+ "not_tested": [
+  "a running game",
+  "network games",
+  "who=ANYBODY, whose leader number is read outside the civ table"
+ ],
+ "vectors_sha256": "43a900cc734a73e6478aab7b44113f540c8020c0801b3a9b427afd8e73db972a"
+}

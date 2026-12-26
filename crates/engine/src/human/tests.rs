@@ -2192,6 +2192,120 @@ fn scenario_loaded_fires_at_start_and_replays() {
     assert_eq!(restored.view(), v);
 }
 
+/// The events of the turn a scenario begins on: run once, before anything is played, if the session
+/// asks; a session that does not plays and replays as every older one.
+#[test]
+fn a_new_scenario_may_ask_for_its_opening_events() {
+    let mut save = crate::tests_support::synthetic_save_bytes();
+    save[660] = 0x50;
+    let turn = tot_kit::parse_sav(&save).unwrap().turn;
+    let events = || {
+        let event = |trigger: &str, gold: i32| {
+            format!(
+                "@IF\n{trigger}\n@THEN\nTEXT\nGold {gold}.\nENDTEXT\n\
+                 CHANGEMONEY\nreceiver=Testers\namount={gold}\n@ENDIF\n"
+            )
+        };
+        let text = event(&format!("TURN\nturn={turn}"), 3)
+            + &event("SCENARIOLOADED", 5)
+            + &event(&format!("TURN\nturn={}", turn + 1), 7);
+        crate::events::EventEngine::new(tot_kit::parse_events(&text).unwrap())
+    };
+    let start = |save: &[u8], events, human| {
+        let policy = crate::campaign::AiPolicy::AiV1;
+        HumanSession::scenario("test.scn", save, rules(), events, human, policy, 9).unwrap()
+    };
+    let send = |s: &mut HumanSession, command| {
+        s.submit(Request {
+            civ: s.human,
+            id: s.next_request_id().unwrap(),
+            revision: s.view().revision,
+            command,
+        })
+    };
+    let restore = |text: &str| {
+        HumanSession::restore_with(rules(), "a", text, Some((&save, Some(events())))).unwrap()
+    };
+    let mut s = start(&save, Some(events()), 1);
+    let old = s.checkpoint("a");
+    let gold = s.game.world.treasury[1];
+    assert!(s.may_run_opening_events());
+    send(&mut s, Command::OpeningEvents).unwrap();
+    assert_eq!(s.game.world.treasury[1], gold + 3);
+    assert_eq!(s.view().event_texts, ["Gold 5.", "Gold 3."]);
+    assert_eq!(s.game.world.turn, turn);
+    assert!(send(&mut s, Command::OpeningEvents).is_err(), "only once");
+    let text = s.checkpoint("a");
+    assert!(text.contains("opening-events"));
+    let line = format!("Q {turn} 1 opening-events");
+    assert_eq!(s.game.log().lines().last(), Some(line.as_str()));
+    let back = restore(&text);
+    assert_eq!((back.checkpoint("a"), back.view()), (text, s.view()));
+    // Without the question: as before, and too late after the first input.
+    let mut quiet = restore(&old);
+    assert_eq!(quiet.checkpoint("a"), old);
+    assert!(quiet.may_run_opening_events());
+    send(&mut quiet, Command::AskLongMoves).unwrap();
+    assert!(!quiet.may_run_opening_events());
+    assert!(send(&mut quiet, Command::OpeningEvents).is_err());
+    assert_eq!(quiet.game.world.treasury[1], gold);
+    assert!(!quiet.checkpoint("a").contains("opening-events"));
+    // Before the first civ's turn, though the person plays the second.
+    let mut second = start(&save, Some(events()), 2);
+    assert_eq!(second.phase(), Phase::Opponents);
+    send(&mut second, Command::OpeningEvents).unwrap();
+    assert_eq!(second.game.world.treasury[1], gold + 3);
+    // A game without events, and a save of a scenario being played, have none.
+    assert!(!start(&save, None, 1).may_run_opening_events());
+    let mut played = save.clone();
+    played[660] = 0x80;
+    assert!(!start(&played, Some(events()), 1).may_run_opening_events());
+}
+
+/// The installed Roman Civil Wars lifts its ban on the Gauls with two events of the turn it begins on:
+/// at once in a game that asks for them.
+#[test]
+fn installed_opening_events_lift_the_ban_on_the_gauls() {
+    let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+        return;
+    };
+    let dir = home.join("Scenario/Roman Civil Wars");
+    let Ok(bytes) = std::fs::read(dir.join("RomCivWars.SCN")) else {
+        return;
+    };
+    let text = |name| tot_kit::latin1(&std::fs::read(dir.join(name)).unwrap());
+    let events = tot_kit::parse_events(&text("Events.txt")).unwrap();
+    let mut s = HumanSession::scenario(
+        "RomCivWars.SCN",
+        &bytes,
+        tot_kit::parse_rules(&text("Rules.txt")),
+        Some(crate::events::EventEngine::new(events)),
+        1,
+        crate::campaign::AiPolicy::BuiltIn1,
+        7,
+    )
+    .unwrap();
+    let barred = |s: &HumanSession| {
+        let world = &s.game.world;
+        let gauls = world.civ_by_name("Gauls").unwrap();
+        let events = s.game.events.as_ref().unwrap();
+        (1..8)
+            .filter(|&c| {
+                world.talk_forbidden(events, c, gauls) || world.talk_forbidden(events, gauls, c)
+            })
+            .count()
+    };
+    assert_eq!((s.game.world.turn, barred(&s)), (1, 4));
+    s.submit(Request {
+        civ: 1,
+        id: s.next_request_id().unwrap(),
+        revision: s.view().revision,
+        command: Command::OpeningEvents,
+    })
+    .unwrap();
+    assert_eq!((s.game.world.turn, barred(&s)), (1, 0));
+}
+
 fn resumed_game(save: &[u8]) -> Result<(Game, bool), String> {
     let mode = crate::scenario::start_mode(&tot_kit::parse_sav(save).unwrap(), &rules(), None, 1);
     Game::scenario_human("test.sav", save, 9, rules(), None, 1, true, mode)

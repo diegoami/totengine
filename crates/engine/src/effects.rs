@@ -108,6 +108,13 @@ impl WorldState {
         std::array::from_fn(|c| self.civ_name(c as u8))
     }
 
+    /// Tell the events who is who before they are asked.
+    pub(crate) fn brief(&self, events: &mut EventEngine) {
+        events.civ_names = self.event_civ_names();
+        events.leaders = self.ai_state.leader_ids;
+        events.last_map = self.warming.maps.len() as i32 - 1;
+    }
+
     /// Apply effects in order; one [`Applied`] per effect.
     pub fn apply_effects(&mut self, rules: &Rules, effects: &[Effect]) -> Vec<Applied> {
         effects
@@ -128,7 +135,7 @@ impl WorldState {
         if self.game_over.is_some() {
             return Vec::new();
         }
-        events.civ_names = self.event_civ_names();
+        self.brief(events);
         let effects = events.fire(trigger, ctx);
         let applied = self.apply_effects(rules, &effects);
         effects.into_iter().zip(applied).collect()
@@ -142,7 +149,7 @@ impl WorldState {
         events: &mut EventEngine,
         victim: u8,
     ) -> bool {
-        events.civ_names = self.event_civ_names();
+        self.brief(events);
         let (prevented, effects) = events.no_schism(victim, i32::from(self.turn));
         self.apply_effects(rules, &effects);
         prevented

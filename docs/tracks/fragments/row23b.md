@@ -29,29 +29,84 @@ Eleven event files, ten of them different (`FallRome` stands twice). Warring Sta
 
 **MOVEUNIT, DESTROYACIVILIZATION and ENDGAMEOVERRIDE are used by no installed file**, although the queue names MOVEUNIT.
 
-**Options the engine reads past without a word.** These are worse than a missing trigger: the event fires where it should not, and the preflight does not say so.
+**Options of UNITKILLED and CITYTAKEN** that the engine read past (now see "The options" below):
 
 | Uses | Option | Where |
 | --- | --- | --- |
 | 35 | UNITKILLED with `Defender Only` | Roman Civil Wars 28, Scifi 6, Fantasy 1 |
 | 8 | CITYTAKEN with `UnitType=Spy` | Midgard 8 |
-| 2 | UNITKILLED with a map other than 0 | Midgard 2: several maps |
+| 2 | UNITKILLED with a map other than 0 | Midgard 2 |
 
 Several maps also stand behind 536 locations of CREATEUNIT (Fantasy 230, Scifi 120, ExtendedOriginal 100, Midgard 86) and 11 CHANGETERRAIN.
 
 **Which files are ever asked.** The engine plays events in scenario sessions only. Scifi and ExtendedOriginal have an event file but no scenario or save in the installation, so a port for them alone changes nothing that can be played here. That leaves the Roman Civil Wars and Midgard, and Fantasy through its saves.
 
-**NEGOTIATOR has become urgent.** Since #870 the engine keeps the prohibitions of the Roman Civil Wars, which bar the Gauls and four other leaders from talking. The scenario lifts and restores that with NEGOTIATOR, which does nothing yet. So a prohibition the scenario would lift stays for good.
+The table is the state before this part; NEGOTIATOR is done below.
 
-**Proposed order** (use, weighed by what can be played):
+**Order** (orchestrator, 2026-12-26):
 
-1. `Defender Only` and `UnitType=Spy`, because they fire wrongly today.
-2. NEGOTIATOR.
+1. NEGOTIATOR, because without it #870 leaves the ban on the Gauls in the Roman Civil Wars for good.
+2. `Defender Only` and `UnitType=Spy`, because the engine read past them.
 3. CITYPRODUCTION, MODIFYREPUTATION, CITYDESTROYED, and FLAG as a trigger.
 4. BESTOWIMPROVEMENT, ENABLETECHNOLOGY.
-5. BRIBEUNIT last, although it has more uses: it needs the mission itself, a slice of its own.
+5. BRIBEUNIT last, with #883, after asking: it needs the mission itself, a slice of its own.
 
 Left and named: TRANSPORT, ALPHACENTAURIARRIVAL, locations, terrain changes and kills on other maps, and events in games that are no scenario.
+
+## Negotiator
+
+**What the original does** (*native probe*, `tools/negotiator_check.py`: 803 event files, 1,973 acts, 4,012 questions to the evaluator):
+
+- One act sets (`Set`, `On`: forbids) or clears (`Clear`, `Off`: allows) the bit of the civ's leader number in the talkers' or the listeners' word of **every** NEGOTIATION clause of the file. There is no way to mean one clause.
+- `who` may be a party of the trigger. An event has room for one Negotiator; of two the last counts. A spent JUSTONCE does nothing.
+- A clause with names holds civ numbers in the same words and is changed too, which makes no sense but happens: clearing leader 9 leaves a clause for civ 1 as it was, setting it makes the clause match nobody. No installed file mixes the two.
+- The parser refuses a file with a mask of 0.
+
+**In the engine** the action changes `EventEngine::rulings`, which the person's peace talks ask. No world state changes and no box appears. A save of a running scenario brings its clauses as they stand in its records (`SavedEvent::parties`; no installed save has a changed one).
+
+**Older checkpoints replay as before:** talks are never refused during a replay, and nothing else depends on the clauses.
+
+**The ban on the Gauls.** Two events of turn 1 lift it, written `Turn`, `turn=1`, `city=Rome`:
+
+- The original passes over the `city` line (*native probe*); our matcher took it for a condition that never holds. Now a TURN trigger ignores it. Only these two installed events have such a line.
+- They lift it on turn 1 in a game that asks for its opening events (next section), else on turn 22, by the original's own catch-up for one-time events.
+
+## The events of the turn a scenario begins on
+
+**What the original does** (*native probe*, `tools/scenario_opening_check.py`: 1,200 contexts in one piece from the round's guard `0x4744ed` to the choice of the first civ `0x4745de`, with event files read by its own parser):
+
+| The game comes from | Events asked before the first turn | The player's turn |
+| --- | --- | --- |
+| a scenario that begins (restart word `0x5d4fa0` = 1) | all of a round, in this order: lapse of `@AND`, DELAY, TURN, TURNINTERVAL, RANDOMTURN, RECEIVEDTECHNOLOGY, CHECKFLAG | with its turn-start step |
+| a save that is resumed | **none**, and no random number is drawn | straight to its orders |
+| a later round | the same seven, in the same order | with its turn-start step |
+
+They come before anybody's turn. SCENARIOLOADED has been asked by the loader by then (*static*).
+
+**In the engine.** `Command::OpeningEvents` (journal word `opening-events`) runs them, by the code that serves every other round (`WorldState::round_events`). `HumanSession::may_run_opening_events` says whether it is of use: the game began from a **scenario file**, has events, and nothing at all has been put in yet. It may come while an earlier civ is still to move, because the events precede that civ too. A research question on the table is put anew, since an event may have given an advance.
+
+- **The client** (desktop and browser are one code) sends it when a scenario is started.
+- **Headless callers, the lab included:** send it as the first request, or do not. Without it a game goes as before.
+- A staged round recipe refuses it. `totctl run` and other drivers without a session do not have it.
+
+**Older checkpoints replay byte for byte**: they hold no such word, and nothing runs without it. No format changes; the word is read by this build and later ones only. A **new** Fall of Rome game of the client therefore differs from older ones from its first turn: seven RANDOMTURN events draw numbers and may act.
+
+**Left as it was:** in the original the first round begins with the player's civ and passes over the civs before it (`0x4745a5`). The engine lets those move first.
+
+## The options: Defender Only, Map=, UnitType=Spy
+
+**What the original does** (*native probe*, `tools/event_options_check.py`: 1,509 event files, 2,249 kills, 2,297 captures):
+
+- **`Defender Only`**: the event is passed over when the unit that dies belongs to the civ **whose turn it is** (`0x607655`). A unit lost while attacking does not count; one lost in somebody else's turn does.
+- **`Map=n`** on UNITKILLED: only battles on that map. A number beyond the last map means the last, so in a game of one map every `Map=` is map 0.
+- **`UnitType=Spy`** does next to nothing. It is tested on **the first event of the file alone**; there it ends the search of every capture that is no revolt, for all events. Anywhere else it is passed over.
+- The parser takes a trigger's lines only until it has its three names. An option behind the third name does not count.
+
+**Midgard's eight `UnitType=Spy` therefore never restrict anything**: they stand behind the third name, and Midgard's first event is SCENARIOLOADED. The original runs them on every capture, and so did and does the engine. Nothing was wrong there, against what the first report on this inventory said.
+
+**In the engine** `Defender Only` and `Map=` are kept (`events::options_met`; battles are on map 0). `UnitType=Spy` needs nothing. *Not modelled*, because no installed file has it: an option behind the third name, and `UnitType=Spy` in a file's first event.
+
+**A checkpoint of a scenario may no longer replay** if in an older build a unit named by such an event died in its own turn (Roman Civil Wars 28 events, Fantasy 1), or in Midgard died at all where the event is for map 1 or 2: the event ran then and does not run now. Fall of Rome, Hannibal, AE 1200 BC and Constantine have none of these options.
 
 ## Registry texts
 
@@ -67,18 +122,56 @@ In the CREATEUNIT text of row23.md, end the sentence after "Replayed by `native_
 > CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evidence/event-inventory.json
 > ```
 
+After §NEGOTIATION (#870) add:
+
+> ### Negotiator (row 23)
+>
+> [`negotiator.json`](negotiator.json) and [`negotiator-vectors.txt`](negotiator-vectors.txt) retain 803 event files read by the original's parser, whose events act through the dispatcher `0x4d3ae8` and the handler `0x5759da`, with both words of every clause after each step and the evaluator's answers between them.
+> Replayed by `native_negotiator_vectors`; on the installed file by `the_roman_civil_wars_lift_the_ban_on_the_gauls`.
+>
+> ```sh
+> CIVTOT_HOME=/path/to/CIVTOT python3 tools/negotiator_check.py --report docs/evidence/negotiator.json --vectors docs/evidence/negotiator-vectors.txt
+> ```
+
+> ### Options of UNITKILLED and CITYTAKEN (row 23)
+>
+> [`event-options.json`](event-options.json) and [`event-options-vectors.txt`](event-options-vectors.txt) retain 1,509 event files read by the original's parser and asked by `0x4d32f7` and `0x4d399d`. `Defender Only` passes over a unit that dies in its own civ's turn; `Map=` is cut to the last map; `UnitType=Spy` is tested on the first event of the file alone. Replayed by `native_event_options_vectors`.
+>
+> ```sh
+> CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_options_check.py --report docs/evidence/event-options.json --vectors docs/evidence/event-options-vectors.txt
+> ```
+
+> ### The events of a scenario's first turn (row 23)
+>
+> [`scenario-opening.json`](scenario-opening.json) and [`scenario-opening-vectors.txt`](scenario-opening-vectors.txt) retain 1,200 starts from the round's guard `0x4744ed` on: a scenario that begins asks the seven routines of a round before the player's turn, a resumed save none. Replayed by `native_scenario_opening_vectors`; on the installed file by `installed_opening_events_lift_the_ban_on_the_gauls`.
+>
+> ```sh
+> CIVTOT_HOME=/path/to/CIVTOT python3 tools/scenario_opening_check.py --report docs/evidence/scenario-opening.json --vectors docs/evidence/scenario-opening-vectors.txt
+> ```
+
+In §NEGOTIATION and under "**Still unsupported:**" drop "and the action Negotiator".
+
 ## `docs/evidence/mutations/README.md`
 
-`create-unit.json` now has 20 entries, not 17.
+`create-unit.json` now has 20 entries, not 17. `negotiation.json` keeps 15, written anew for the moved code.
+
+| `negotiator.json` | `crates/engine/src/negotiation.rs` | `native_negotiator` | 10 |
+| `negotiator-events.json` | `crates/engine/src/events.rs` | `native_negotiator` | 4 |
+| `event-options.json` | `crates/engine/src/events.rs` | `native_event_options` | 11 |
+| `scenario-opening.json` | `crates/engine/src/player.rs` | `opening` | 7 |
+| `scenario-opening-session.json` | `crates/engine/src/human.rs` | `a_new_scenario_may_ask` | 2 |
 
 ## `CHANGELOG.md` (Unreleased)
 
 - A scenario's `InCapital` units arrive in the capital even when none of the listed places will do, as in the original. A saved scenario game that met this case may no longer load.
+- A scenario's events can lift or renew a ban on talks (Negotiator), as in the Roman Civil Wars for the Gauls.
+- A new scenario runs the events of the turn it begins on, as the original does; games saved before play on without them.
+- Events for a fallen unit heed `Defender Only` and `Map=`. A saved scenario game where such an event ran against its option may no longer load.
 
 ## `Makefile` (`py_compile` list)
 
-`tools/event_inventory.py`
+`tools/event_inventory.py tools/negotiator_check.py tools/event_options_check.py tools/scenario_opening_check.py`
 
 ## `docs/scenario-engine-baseline.json`
 
-Stale after this part: `crates/engine/src/effects.rs`.
+Stale after InCapital: `crates/engine/src/effects.rs`. After Negotiator and the options: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human/diplomacy.rs`. After the opening events: `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`, `crates/totui/src/client/scenario.rs`.

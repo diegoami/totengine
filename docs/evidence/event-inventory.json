@@ -28,15 +28,6 @@
     "Scenario/Roman Civil Wars": 2
    }
   },
-  "NEGOTIATOR": {
-   "kind": "action",
-   "uses": 16,
-   "by scenario": {
-    "ExtendedOriginal": 2,
-    "Scenario/Roman Civil Wars": 12,
-    "Scifi": 2
-   }
-  },
   "CITYPRODUCTION": {
    "kind": "trigger",
    "uses": 9,

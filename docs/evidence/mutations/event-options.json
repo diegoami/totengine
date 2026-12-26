@@ -1,0 +1,57 @@
+[
+ [
+  "defender-only-unread",
+  "t.has_word(\"Defender Only\")",
+  "t.has_word(\"Defenders Only\")"
+ ],
+ [
+  "defender-only-always",
+  "let own_turn = ctx.mover.is_some() && ctx.mover == ctx.defender;",
+  "let own_turn = true;"
+ ],
+ [
+  "defender-only-by-the-killer",
+  "ctx.mover == ctx.defender;",
+  "ctx.mover == ctx.attacker;"
+ ],
+ [
+  "defender-only-turned-round",
+  "ctx.mover == ctx.defender;",
+  "ctx.mover != ctx.defender;"
+ ],
+ [
+  "own-turn-never-counts",
+  "!(own_turn && t.has_word(\"Defender Only\"))",
+  "!own_turn"
+ ],
+ [
+  "map-unread",
+  "&& map.min(last_map) <= 0",
+  ""
+ ],
+ [
+  "map-not-cut",
+  "map.min(last_map) <= 0",
+  "map <= 0"
+ ],
+ [
+  "map-forbids-map-0",
+  "map.min(last_map) <= 0",
+  "map.min(last_map) != 0"
+ ],
+ [
+  "map-one-is-map-0",
+  "map.min(last_map) <= 0",
+  "map.min(last_map) <= 1"
+ ],
+ [
+  "captures-too",
+  "if !t.keyword.eq_ignore_ascii_case(\"UNITKILLED\") {\n        return true;",
+  "if !t.keyword.eq_ignore_ascii_case(\"UNITKILLED\") {\n        return t.param(\"unittype\").is_none();"
+ ],
+ [
+  "options-not-asked",
+  "options_met(t, ctx, self.last_map) && trigger_matches",
+  "trigger_matches"
+ ]
+]

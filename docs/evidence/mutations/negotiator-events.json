@@ -1,0 +1,22 @@
+[
+ [
+  "first-negotiator-counts",
+  "e.actions.iter().rev().find(|a| a.keyword == \"NEGOTIATOR\")",
+  "e.actions.iter().find(|a| a.keyword == \"NEGOTIATOR\")"
+ ],
+ [
+  "party-names-unresolved",
+  ".map(|w| resolve_civ(w, ctx)) else {\n            return;\n        };\n        let named",
+  ".map(str::to_string) else {\n            return;\n        };\n        let named"
+ ],
+ [
+  "leader-is-the-civ",
+  "self.rulings.negotiator(self.leaders[civ], listener, on);",
+  "self.rulings.negotiator(civ as i16, listener, on);"
+ ],
+ [
+  "type-ignored",
+  "Some(w) if w.eq_ignore_ascii_case(\"listener\") => true,",
+  "Some(w) if w.eq_ignore_ascii_case(\"listener\") => false,"
+ ]
+]

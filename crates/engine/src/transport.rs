@@ -524,7 +524,9 @@ mod tests {
                 (u.x, u.y, u.orders) = (r[2] as u16, r[3] as u16, r[4] as u8);
                 u.moves_left = full(u.type_id).saturating_sub(r[5] as u32);
                 (u.goto, u.damage, u.veteran) = (None, 0, false);
-                u.carrier = (r[4] == 3 && r[6] >= 0).then_some(r[6] as u16);
+                // The sea stack pass can wake a passenger without clearing
+                // the carrier word. Only a sentried passenger gets priority.
+                u.carrier = ((computer || r[4] == 3) && r[6] >= 0).then_some(r[6] as u16);
             }
             for stack in [list(f[8]), list(f[9])] {
                 for (pos, &s) in stack.iter().enumerate() {

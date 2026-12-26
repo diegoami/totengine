@@ -27,12 +27,12 @@
   [
     "leave fortifying units eligible in port",
     "matches!(u.orders, FORTIFYING | FORTIFIED)",
-    "(matches!(u.orders, FORTIFIED) || u.orders == 17) && (u.orders != FORTIFYING)"
+    "(matches!(u.orders, FORTIFYING | FORTIFIED) && u.orders == FORTIFIED)"
   ],
   [
     "leave fortified units eligible in port",
     "matches!(u.orders, FORTIFYING | FORTIFIED)",
-    "(matches!(u.orders, FORTIFYING) || u.orders == 17) && (u.orders != FORTIFIED)"
+    "(matches!(u.orders, FORTIFYING | FORTIFIED) && u.orders == FORTIFYING)"
   ],
   [
     "require port orders at sea",

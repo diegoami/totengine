@@ -208,5 +208,15 @@
   "a called-up attack keeps the fortify mark",
   "        if fought && self.units[unit].id == id {",
   "        if fought && self.units[unit].id == id && civ > 7 {"
+ ],
+ [
+  "a step without an attack ends a treaty",
+  "if rules.unit_attack(type_id).unwrap_or(0) == 0\n            || self.attack_from",
+  "let _ = type_id;\n        if self.attack_from"
+ ],
+ [
+  "a fight with barbarians leaves no mark",
+  "        self.treaty_set(civ, rival, FOUGHT);\n        if civ == 0 || rival == 0 {\n            return;\n        }\n",
+  "        if civ == 0 || rival == 0 {\n            return;\n        }\n        self.treaty_set(civ, rival, FOUGHT);\n"
  ]
 ]

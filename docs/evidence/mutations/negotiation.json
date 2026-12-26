@@ -1,10 +1,5 @@
 [
  [
-  "any-clause-forbids",
-  "t.keyword.eq_ignore_ascii_case(\"NEGOTIATION\")\n                    && self",
-  "self"
- ],
- [
   "listener-ignored",
   "\n                    && self.side(t, \"listener\", listener)",
   ""

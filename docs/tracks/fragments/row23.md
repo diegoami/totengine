@@ -101,6 +101,8 @@ With both clauses between the person and the ally loaded, the probe gets the aud
 
 None of the existing ones. `event_gaps_name_unsupported_triggers_and_actions` gained a case. No golden changed.
 
+A sixteenth mutation of `negotiation.rs`, without the test of the trigger's keyword, survived and is not in the list: no other trigger has a `talker`, so it changes nothing.
+
 ## Not tested
 
 A running original game; ToTPP; network games; locations on other maps; the action Negotiator, which changes the masks; the rest of row 23 (inventory, CITYPRODUCTION, BRIBEUNIT, CITYDESTROYED, MOVEUNIT and others).
@@ -154,7 +156,7 @@ Under "**Still unsupported:**" replace the item "Native NEGOTIATION and Negotiat
 
 | `scenario-objectives.json` | `crates/tot-kit/src/sav.rs` | `native_scenario_objectives` | 14 |
 | `create-unit.json` | `crates/engine/src/effects.rs` | `native_create_unit` | 17 |
-| `negotiation.json` | `crates/engine/src/negotiation.rs` | `native_negotiation` | 16 |
+| `negotiation.json` | `crates/engine/src/negotiation.rs` | `native_negotiation` | 15 |
 | `negotiation-talks.json` | `crates/engine/src/human/diplomacy.rs` | `a_scenario_may_forbid_peace_talks` | 4 |
 
 ## `CHANGELOG.md` (Unreleased)

@@ -101,7 +101,7 @@ impl WorldState {
     ) -> bool {
         let id = self.units[unit].id;
         let u = &self.units[unit];
-        let type_id = u.type_id;
+        let (type_id, at) = (u.type_id, (u.x, u.y));
         let role = rules.unit_role(usize::from(type_id));
         let (dx, dy) = NEIGHBOURS[usize::from(direction)];
         let to = self.offset_tile(u.x, u.y, dx, dy);
@@ -173,13 +173,10 @@ impl WorldState {
         if called {
             self.call_up(rules, events, civ, to);
         }
-        if result
-            == (OrderResult::OutOfFuel {
-                after_attack: false,
-            })
-        {
-            // It crashed on the tile it had entered, and had seen what lies there.
-            self.see_from(rules, type_id, civ, to);
+        if let OrderResult::OutOfFuel { after_attack } = result {
+            // It crashed on the tile it had entered or fought from, and had seen what lies there
+            // (`0x5500e2`, before the crash at `0x5504ac`).
+            self.see_from(rules, type_id, civ, if after_attack { at } else { to });
         }
         if self.units[unit].id != id {
             return fought && rival.is_some_and(|o| o != 0);

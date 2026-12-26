@@ -539,7 +539,7 @@ fn export_staged_visits() {
 fn native_staged_visits() {
     let rules = staged_rules();
     let mut vectors = VECTORS.lines().filter(|l| !l.starts_with('#'));
-    let (mut visits, mut left_out) = (0, 0);
+    let (mut visits, mut left_out, mut bribes) = (0, 0, 0);
     for seed in 1..=SEEDS {
         for (key, world, unit) in situations(seed, &rules) {
             let line = vectors.next().expect("a native visit for each situation");
@@ -551,6 +551,14 @@ fn native_staged_visits() {
                 left_out += 1;
                 continue;
             }
+            // A Diplomat's step onto units in the open is a bribe (`0x4a88c9`), which the driver does not have.
+            if native.contains("| bribe |") {
+                assert_eq!(world.units[unit].type_id, ENVOY, "{line}");
+                bribes += 1;
+                continue;
+            }
+            // Where the original's own noticed byte makes another visit, the line has the one with ours.
+            let native = native.strip_prefix("noticed ").unwrap_or(native);
             let visit = made(&world, &rules, unit);
             if let Err(why) = visit.agrees(native) {
                 panic!(
@@ -562,8 +570,8 @@ fn native_staged_visits() {
         }
     }
     assert_eq!(vectors.next(), None, "unreplayed native visits");
-    assert_eq!(visits + left_out, SEEDS as usize * PER_SEED);
-    assert!(left_out <= 40, "{left_out}");
+    assert_eq!(visits + left_out + bribes, SEEDS as usize * PER_SEED);
+    assert!(left_out <= 40 && bribes == 3, "{left_out} {bribes}");
 }
 
 /// Print one situation's way: `TOTENGINE_VISIT_PATHS=1 TOTENGINE_STAGED_KEY=1/549-9`.

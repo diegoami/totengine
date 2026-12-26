@@ -7,6 +7,9 @@ rival, transports that arrive or are refused, ground units of every role before 
 own stacks in the way, and units as they stand. The unpatched 0x51b414 makes each visit, as in
 tools/ai_visit_live_check.py. A second part runs the original's founding 0x432810 on tiles with every improvement byte but a map transporter's.
 
+Byte +0x0b, who has noticed a unit, is derived by the driver and kept by the original. Each visit is made twice, with
+the derived byte and with the kept one; the line holds the first and says when the second was another.
+
 A line holds the key, the unit's record after each dispatcher run, how the visit ended (`cut` at the 21st run, or the
 call at which the comparison stops) and a hash (FNV-1a, 64 bits) of what it left elsewhere.
 """
@@ -31,9 +34,10 @@ SEEDS = range(1, 5)
 # What a tile may hold when a city is founded on it, but for a map transporter (bits 0x82), which `0x572e57` removes.
 TILE_BYTES = [byte for byte in range(256) if byte & 0x82 != 0x82]
 HEADER = "# tools/ai_visit_staged_check.py, ToT 1.1 civ2.bak, one visit of 0x51b414 a line.\n" \
-    "# seed/number-kind:unit:pass:rand [stale] run / run / ... | end | hash of the rest\n" \
+    "# seed/number-kind:unit:pass:rand [stale|noticed] run / run / ... | end | hash of the rest\n" \
     f"# run: {','.join(live.FIELDS)} ai-generator crt-rand, or gone\n" \
-    "# stale: a run read a stack word nothing had written (0x50ee31, -0x11c or -0x16c); not replayed\n"
+    "# stale: a run read a stack word nothing had written (0x50ee31, -0x11c or -0x16c); not replayed\n" \
+    "# noticed: the visit differs where the original keeps byte +0x0b itself instead of taking the driver's\n"
 
 
 def fnv64(text):
@@ -50,11 +54,12 @@ def visits(job):
     for _, world, key, civ, slot in live.contexts(path, lambda n: True):
         # The staged key has five parts; the loop's pass and the C runtime's state are the last two.
         name, unit, passed, seed = key.split(":")
-        _, runs, end = original.visit(world, f"{name}:{unit}:{passed}:{seed}", civ, slot)
-        assert not end.startswith(("error", "stopped")), (key, end)
+        made = lambda held: (*original.visit(world, f"{name}:{unit}:{passed}:{seed}", civ, slot, held)[1:], original.stale)
+        (runs, end, stale), kept = made(True), made(False)
+        assert not (end + kept[1]).startswith(("error", "stopped")), (key, end, kept[1])
+        mark = "stale " if stale or kept[2] else "noticed " if (runs, end) != kept[:2] else ""
         end, _, rest = end.partition("|")
-        stale = "stale " if original.stale else ""
-        out.append(f"{key} {stale}{' / '.join(runs) or '-'} | {end or '-'} | {fnv64(rest) if rest else '-'}")
+        out.append(f"{key} {mark}{' / '.join(runs) or '-'} | {end or '-'} | {fnv64(rest) if rest else '-'}")
     return out
 
 
@@ -85,6 +90,7 @@ def main():
         "binary_sha256": land.BINARY_SHA256, "declaration": " ".join(__doc__.split()), "visits": len(lines),
         "runs": sum(line.count(" / ") + 1 for line in lines), "by_kind": dict(sorted(kinds.items(), key=lambda k: int(k[0]))),
         "ends": dict(sorted(ends.items())), "read_stack_garbage": sum(" stale " in line for line in lines),
+        "changed_by_the_kept_noticed_byte": sum(" noticed " in line for line in lines),
         "founding": {"routine": "0x432810", "contexts": len(TILE_BYTES) * len(worlds),
                      "tile_byte_after": "(before & 0xbf) | 2" if all(tiles) else "differs"},
         "vectors_sha256": hashlib.sha256(text.encode()).hexdigest()}, indent=2) + "\n"

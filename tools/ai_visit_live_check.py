@@ -46,6 +46,12 @@ BUILD_WATERS, LANDMASSES = 0x49433C, 0x61BCA8
 STALE = {0x11C: ((0x512159, 0x512219), (0x512688, 0x512705)), 0x16C: ((0x513DCE,), (0x513F84,))}
 # A civ whose last unit fell: the check, and the restart of its tribe, are left out.
 CIV_ENDS = 0x48BB52
+# Byte +0x0b of a unit is the civs that have noticed it. The original keeps it from its refreshes; the driver derives it
+# (decision 0010): the civs with a unit on the tile or beside it, or with the tile in a city's radius. `held` gives the
+# original the derived byte whenever its unit AI or its move routine starts, which shows what that policy changes.
+NOTICED, MOVE = sea.UNITS + 11, 0x54C69B
+BESIDE = ((0, 0), (1, -1), (2, 0), (1, 1), (0, 2), (-1, 1), (-2, 0), (-1, -1), (0, -2))
+RADIUS = [(x, y) for y in range(-3, 4) for x in range(-3, 4) if (x + y) % 2 == 0 and abs(x) + abs(y) < 6]
 VIEW, REDRAW, TALK, LOCAL = 0x46D7ED, 0x467D9D, 0x526ACA, 0x67A6E0
 # What ends a comparison: address and the word the engine's trace has for it.
 ENDS = {0x4A3201: "found-city", 0x56C652: "remove", 0x53C765: "capture", 0x54AB80: "hut", 0x4338A8: "route",
@@ -76,6 +82,8 @@ class Original(air.Original):
         for address in ENDS:
             hook(address, self.at_end)
         hook(land.ENTRY, self.at_decision)
+        for address in (land.ENTRY, MOVE):
+            hook(address, self.hold_noticed)
         for offset, (writers, readers) in STALE.items():
             for address in writers:
                 hook(address, lambda *_, offset=offset: self.written.add(offset))
@@ -109,6 +117,27 @@ class Original(air.Original):
         if address == AFTER_RUN or self.extra:
             self.trace_runs.append(self.record())
         self.extra = False
+
+    def hold_noticed(self, *_):
+        if not self.held:
+            return
+        wide, seen = self.r(sea.MAP_W, "<h"), defaultdict(int)
+        units = self.cpu.mem_read(sea.UNITS, 40 * self.r(0x607666, "<h"))
+        live = []
+        for slot in range(len(units) // 40):
+            x, y, owner = *struct.unpack_from("<hh", units, 40 * slot), units[40 * slot + 9]
+            if struct.unpack_from("<I", units, 40 * slot + 0x1E)[0]:
+                live.append((slot, x, y, owner))
+                for dx, dy in BESIDE:
+                    seen[(x + dx) % wide, y + dy] |= 1 << owner
+        cities = self.cpu.mem_read(sea.CITIES, 92 * self.r(sea.CITY_COUNT, "<h"))
+        for at in range(0, len(cities), 92):
+            x, y, owner = *struct.unpack_from("<hh", cities, at), cities[at + 10] & 15
+            if struct.unpack_from("<I", cities, at + 0x56)[0]:
+                for dx, dy in RADIUS:
+                    seen[(x + dx) % wide, y + dy] |= 1 << owner
+        for slot, x, y, owner in live:
+            self.w(NOTICED + 40 * slot, seen[x, y] & 0xFE & ~(1 << owner), "<B")
 
     def at_decision(self, *_):
         self.written = set()
@@ -173,7 +202,7 @@ class Original(air.Original):
         self.cpu.emu_start(BUILD_REGIONS, sea.SENTINEL)      # a whole map: more than call()'s five million steps
         return bytes(self.cpu.mem_read(REGION_MAPS, 0x2000)) + waters
 
-    def visit(self, overlays, key, civ, slot):
+    def visit(self, overlays, key, civ, slot, held=False):
         self.load(overlays)
         self.cpu.mem_write(REGION_MAPS, self.regions[:0x2000])
         for i in range(256):
@@ -184,6 +213,7 @@ class Original(air.Original):
         self.w(0x607655, civ, "<B")
         self.w(LOCAL, 0, "<i")
         self.unit_id = self.r(sea.UNITS + 40 * slot + 0x1E, "<I")
+        self.held = held
         self.begun = self.visited = self.cut = self.extra = False
         self.written, self.stale = set(), set()
         self.trace_runs, self.end, self.popups = [], None, []

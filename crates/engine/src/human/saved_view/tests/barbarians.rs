@@ -5,7 +5,7 @@ use super::*;
 const CITY: (u16, u16) = (6, 6);
 const RAIDER: (u16, u16) = (5, 7);
 
-/// `snapshot` with the city's garrison sent off, a barbarian of type `kind` beside the city, and
+/// `snapshot` with the city's garrison sent to the edge of its land, a barbarian of type `kind` beside the city, and
 /// `gold` in the treasury of the city's owner.
 fn raid(kind: u8, gold: i32) -> Vec<u8> {
     let mut bytes = snapshot();
@@ -23,7 +23,7 @@ fn raid(kind: u8, gold: i32) -> Vec<u8> {
         bytes[new + 1] |= 1;
         bytes[new + 5] = owner << 4;
     };
-    place(0, CITY, (2, 2), 1);
+    place(0, CITY, (4, 4), 1);
     place(3, (12, 10), RAIDER, 0);
     bytes[units + 40 * 3 + 8] = kind;
     let purse = tot_kit::OFF_CIV_PROPS + 3348 + 10;
@@ -121,6 +121,8 @@ fn a_ransom_is_asked_and_either_answer_replays() {
         if pay {
             assert_eq!(s.game.world.treasury[1], gold - asked);
             assert_eq!((owner(&s), barbarians(&s).len()), (1, 0));
+            // The person's own unit on the city's land stays.
+            assert_eq!(s.game.world.units[0].id, 1);
         } else {
             assert_eq!(owner(&s), 0);
             assert_eq!(barbarians(&s), [CITY]);
@@ -138,6 +140,8 @@ fn a_ransom_is_asked_and_either_answer_replays() {
             assert_eq!(s.advance(8), back.advance(8));
         }
         assert_eq!(back.checkpoint(DEPS), s.checkpoint(DEPS));
+        // Asked once; then the person's turn has come.
+        assert_eq!((s.cursor, s.ransom_asked()), (1, false));
     }
 }
 

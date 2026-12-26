@@ -320,6 +320,13 @@ pub enum Command {
         city: Entity,
         choice: u8,
     },
+    /// The own Diplomat or Spy `unit` pays for the one foreign unit on the tile `to` in the open and
+    /// steps there, or a Spy sabotages it ([`HumanSession::preview_parley`], [`crate::bribe`]).
+    BribeUnit {
+        unit: Entity,
+        to: (u16, u16),
+        sabotage: bool,
+    },
 }
 
 /// A Caravan Options menu a Go To stopped at: the city, the item ids and
@@ -2022,6 +2029,19 @@ impl HumanSession {
         }))
     }
 
+    /// What the own Diplomat or Spy `unit` meets stepping onto the units of another civ on `to`,
+    /// outside a city ([`crate::bribe`]): the lone unit there, by its type, and what is offered.
+    pub fn preview_parley(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Result<Option<(u8, crate::bribe::Parley)>, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        Ok(w.parley(&self.game.rules, unit.slot, to)
+            .map(|p| (w.units[p.target].type_id, p)))
+    }
+
     /// The questions Steal Technology asks the own `unit` at `city` before it starts
     /// ([`crate::steal`]): the INCIDENT question under a treaty, and STEALHARD at a city
     /// stolen from before.
@@ -3013,6 +3033,14 @@ impl HumanSession {
                     unit: unit.slot,
                     city: city.slot,
                     choice,
+                })
+            }
+            (None, Command::BribeUnit { unit, to, sabotage }) => {
+                self.unit(unit)?;
+                Some(Order::BribeUnit {
+                    unit: unit.slot,
+                    to,
+                    sabotage,
                 })
             }
             (None, Command::TerrainJob { unit, job }) => {

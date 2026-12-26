@@ -131,6 +131,21 @@ impl WorldState {
         let role = rules.unit_role(usize::from(type_id));
         let (dx, dy) = NEIGHBOURS[usize::from(direction)];
         let to = self.offset_tile(u.x, u.y, dx, dy);
+        // Units of another civ in the open: the envoy bribes a lone one and steps on, or it stays
+        // (`0x54d106..0x54d12f`, `0x54d5ed`). No treaty is asked and none is broken.
+        if let Some(to) = to.filter(|&to| self.meets_in_the_open(rules, unit, to)) {
+            self.units[unit].moved = true;
+            if !self.computer_bribes(rules, events.as_deref_mut(), civ, to) {
+                self.tally(|t| t.refused += 1);
+                self.turned_back(rules, unit);
+                return false;
+            }
+            self.tally(|t| t.bribes += 1);
+            // An event may have taken the envoy.
+            if self.units[unit].id != id {
+                return false;
+            }
+        }
         // The move routine offers a trade delivery or a diplomatic mission before
         // a normal step can be refused, turn into combat or occupy an empty city.
         let envoy_arrival = to.is_some_and(|to| match role {

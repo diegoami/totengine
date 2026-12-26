@@ -19,31 +19,6 @@
     "Midgard": 4
    }
   },
-  "BRIBEUNIT": {
-   "kind": "trigger",
-   "uses": 19,
-   "by scenario": {
-    "Fantasy": 2,
-    "Midgard": 15,
-    "Scenario/Roman Civil Wars": 2
-   }
-  },
-  "BESTOWIMPROVEMENT": {
-   "kind": "action",
-   "uses": 7,
-   "by scenario": {
-    "Fantasy": 7
-   }
-  },
-  "ENABLETECHNOLOGY": {
-   "kind": "action",
-   "uses": 4,
-   "by scenario": {
-    "ExtendedOriginal": 1,
-    "Midgard": 1,
-    "Scifi": 2
-   }
-  },
   "FLAG as a trigger": {
    "kind": "trigger",
    "uses": 2,

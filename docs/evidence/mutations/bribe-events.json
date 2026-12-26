@@ -1,0 +1,17 @@
+[
+ [
+  "any-type",
+  "return t.param(\"unittype\").and_then(|v| v.number()) == ctx.unit_type",
+  "return t.param(\"unittype\").and_then(|v| v.number()).is_some()"
+ ],
+ [
+  "any-briber",
+  "&& matches(word_of(t.param(\"who\")), ANY_CIV, ctx.attacker.as_deref())\n            && matches(word_of(t.param(\"whom\"))",
+  "&& matches(word_of(t.param(\"whom\"))"
+ ],
+ [
+  "any-owner",
+  "&& matches(word_of(t.param(\"whom\")), ANY_CIV, ctx.defender.as_deref());",
+  ";"
+ ]
+]

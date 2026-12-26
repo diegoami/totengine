@@ -137,6 +137,10 @@ pub trait Callees: StrikeCallees {
     /// The local `-off` is read and was never written. The answer lets the run come to its end; a
     /// caller that does not panic here must throw the run's result away.
     fn missing(&self, off: u32) -> i32;
+
+    /// `0x4a7eb3(target, civ)`: the civ asks for a lone unit beside the mover. The walk goes on over what
+    /// that leaves. A replay whose probe records the call does nothing.
+    fn bribe(&mut self, _world: &mut WorldState, _rules: &Rules, _target: usize, _civ: u8) {}
 }
 
 /// Where a composed run begins: the address the code before it jumps to.
@@ -700,6 +704,12 @@ impl<C: Callees> Run<'_, C> {
         debug_assert_eq!(stop, "51a65a");
     }
 
+    fn bribe(&mut self, target: i32, civ: i32) {
+        if let Ok(target) = usize::try_from(target) {
+            self.ask.bribe(self.world, self.rules, target, civ as u8);
+        }
+    }
+
     fn seize(&mut self, tile: (i32, i32), owner: i32) {
         self.trace.push(0x519cc9);
         let head = self.f(0x50);
@@ -730,6 +740,7 @@ impl<C: Callees> Run<'_, C> {
         self.log_draws(&out.draws);
         if let Some((unit, civ)) = out.capture {
             self.calls.push(format!("capture:{unit}:{civ}"));
+            self.bribe(unit, civ);
         }
     }
 
@@ -765,6 +776,9 @@ impl<C: Callees> Run<'_, C> {
         );
         self.frame.apply(&out.frame);
         self.calls.extend(out.calls);
+        if let Some((unit, civ)) = out.capture {
+            self.bribe(unit, civ);
+        }
         out.stop
     }
 

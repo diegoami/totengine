@@ -288,6 +288,13 @@ pub enum Order {
         city: usize,
         choice: u8,
     },
+    /// The envoy `unit` bribes the one foreign unit on the tile `to` in the open and steps there, or
+    /// a Spy sabotages it ([`crate::bribe`]).
+    BribeUnit {
+        unit: usize,
+        to: (u16, u16),
+        sabotage: bool,
+    },
 }
 
 /// What applying an [`Order`] did.
@@ -344,6 +351,17 @@ pub enum OrderResult {
         mission: u8,
         used_up: bool,
         detail: crate::diplomat::Detail,
+    },
+    /// A foreign unit was bribed; whether the envoy then stepped onto its tile.
+    Bribed {
+        type_id: u8,
+        gold: i32,
+        moved: bool,
+    },
+    /// A Spy sabotaged a foreign unit; whether the Spy was lost.
+    UnitSabotaged {
+        type_id: u8,
+        used_up: bool,
     },
     /// The unit's new home city.
     HomeCitySet(usize),
@@ -465,6 +483,13 @@ impl fmt::Display for Order {
             Order::InciteRevolt { unit, city, choice } => {
                 write!(f, "incite-revolt {unit} {city} {choice}")
             }
+            Order::BribeUnit { unit, to, sabotage } => {
+                write!(f, "bribe-unit {unit} {} {}", to.0, to.1)?;
+                if *sabotage {
+                    write!(f, " sabotage")?;
+                }
+                Ok(())
+            }
             Order::StealSpecific {
                 unit,
                 city,
@@ -534,6 +559,14 @@ impl fmt::Display for OrderResult {
             OrderResult::Disbanded(shields) => write!(f, "disbanded {shields}"),
             OrderResult::WonderHelped(added, left) => write!(f, "wonder-helped {added} {left}"),
             OrderResult::RouteEstablished(gold) => write!(f, "route-established {gold}"),
+            OrderResult::Bribed {
+                type_id,
+                gold,
+                moved,
+            } => write!(f, "bribed {type_id} {gold} {}", u8::from(*moved)),
+            OrderResult::UnitSabotaged { type_id, used_up } => {
+                write!(f, "unit-sabotaged {type_id} {}", u8::from(*used_up))
+            }
             OrderResult::MissionDone {
                 mission,
                 used_up,
@@ -767,6 +800,15 @@ impl Order {
                 advance: a.parse().ok()?,
                 sure: true,
             }),
+            ["bribe-unit", u, x, y, rest @ ..] => Some(Order::BribeUnit {
+                unit: u.parse().ok()?,
+                to: (x.parse().ok()?, y.parse().ok()?),
+                sabotage: match rest {
+                    [] => false,
+                    ["sabotage"] => true,
+                    _ => return None,
+                },
+            }),
             ["incite-revolt", u, c, k] => Some(Order::InciteRevolt {
                 unit: u.parse().ok()?,
                 city: c.parse().ok()?,
@@ -940,6 +982,12 @@ pub trait Player {
 /// Engine guard against a player that never ends its turn.
 pub const ACTION_CAP: usize = 200;
 
+#[cfg(test)]
+thread_local! {
+    /// The slot of a unit that shows its civ nothing (`native_staged_visits`).
+    pub(crate) static UNSEEING: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}
+
 impl WorldState {
     /// Shared production legality for command validation and human pickers.
     pub fn can_set_production(&self, rules: &Rules, civ: u8, city: usize, item: i8) -> bool {
@@ -1001,8 +1049,16 @@ impl WorldState {
 
     pub fn reveal(&mut self, civ: u8) {
         let bit = 1u8 << (civ & 7);
+        #[cfg(test)]
+        let blind = UNSEEING
+            .get()
+            .map(|k| std::mem::take(&mut self.units[k].id));
         for i in self.visible_indices(civ) {
             self.map.visible[i] |= bit;
+        }
+        #[cfg(test)]
+        if let (Some(k), Some(id)) = (UNSEEING.get(), blind) {
+            self.units[k].id = id;
         }
     }
 
@@ -1200,7 +1256,7 @@ impl WorldState {
         }
     }
 
-    fn knows(&self, rules: &Rules, civ: u8, raw: Option<&str>) -> bool {
+    pub(crate) fn knows(&self, rules: &Rules, civ: u8, raw: Option<&str>) -> bool {
         match raw {
             None | Some("nil") => true,
             Some("no") => false,
@@ -1405,6 +1461,9 @@ impl WorldState {
             Order::InciteRevolt { unit, city, choice } => {
                 let result = self.incite_order(rules, civ, unit, city, choice);
                 self.finish_mission(rules, civ, result)
+            }
+            Order::BribeUnit { unit, to, sabotage } => {
+                self.bribe_order(rules, events, civ, unit, to, sabotage)
             }
             Order::EstablishRoute { unit, city } => {
                 match self.establish_route(rules, civ, unit, city) {

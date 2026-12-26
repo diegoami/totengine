@@ -1,0 +1,34 @@
+{
+ "probe": "tools/bribe_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "declaration": "Bribing a unit (#883) and the trigger BRIBEUNIT (row 23), executed from the unpatched civ2.bak under Unicorn. Each context calls 0x4a88c9(envoy, unit on the tile, briber), as the move routine 0x54c69b does (call 0x54d115) when a unit of role 6 steps onto units of another civ outside a city. Out come the box shown (its name is put together by the program), what it names as the price, both treasuries, the unit's whole record, both civs' counts of the type, the briber's word +0x1c, the civ whose tile it becomes, the events of a file read by the original's own parser 0x4d3e44 that ran, and the answer to the move routine. Run unchanged: 0x4a88c9, the bribe 0x4a7eb3, the stack count 0x56b64b, the palace distance 0x4a4d03, the nearest city 0x42fffc, the hit points 0x568d3e and 0x568d14, the note that a civ has noticed a unit 0x56ae5b, the evaluator 0x574aeb with its @AND gate, the dispatcher. Replaced: the boxes (the case answers), sound, redrawing and animation, whether a civ knows the Diplomat's advance (0x49c820, from the case), the tile claim 0x57145c and the Spy's escape 0x4a46c6 (recorded; each has a probe of its own). The vectors hold numbers and texts written by this file only.",
+ "contexts": 2500,
+ "seed": 883,
+ "tally": {
+  "a computer civ bribes": 221,
+  "a computer civ does not": 1034,
+  "a person bribes": 201,
+  "a person does not": 937,
+  "a person sabotages": 107,
+  "an event ran": 223,
+  "box BLEWITUP": 107,
+  "box DESERT": 357,
+  "box DESERT2": 261,
+  "box INCORRUPTIBLE": 98,
+  "box SABOTAGEOPTIONS": 269
+ },
+ "static": [
+  "0x54d115 is the only call in a game that is not over a network; 0 lets the step go on (0x54d12f), 1 ends it",
+  "the step onto a unit not bribed ends for role 6 at 0x54d5ed: orders cleared, no movement spent, no battle, no treaty broken",
+  "0x4a7f30: while the battle word 0x6031b8 is set a person's bribe goes by the computer's rule"
+ ],
+ "not_tested": [
+  "a running game",
+  "network games",
+  "a person whose turn is not on the screen",
+  "several maps"
+ ],
+ "vectors_sha256": "e01252c2f6707228a82f428d8094ff7aa3181c8b6ae53ae71fe8e5bfa7f518a3"
+}

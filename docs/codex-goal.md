@@ -144,6 +144,9 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 
 - 2026-12-26: row 23, third part: Negotiator lifts and renews bans on talks; `Defender Only` and `Map=` are heeded; a new scenario runs the events of its opening turn when its session asks (`opening-events`), as both clients do. The check of the production witness keeps its sessions on the heap. Gate at `7339506b`: 1,234 Rust and 200 desktop tests, 0 failed.
 
+- 2026-12-26: rows 13 and 27 done, row 23 further. **Row 13**: a person's Go To goes round the units that stand there now (1,000 walks equal the original's), when the game asks (`live-units`), as both clients do; #803 closed. **Row 27** (#890): the board of a scenario's deadline is kept before that turn's events, for the lab to score.
+  **Row 23**: CITYPRODUCTION, CITYDESTROYED, ModifyReputation. Gate at `49bf843a`: 1,244 Rust and 201 desktop tests, 0 failed.
+
 ## The prompt
 
 > Continue with docs/codex-goal.md on origin/main. If work from the last turn is still running, let it finish and carry on from there. Otherwise take the next item that is not "done" or "parked", finish it, merge it yourself, update the table, and go straight on to the next item. Do not ask me anything and do not

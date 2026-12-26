@@ -72,8 +72,19 @@ fn deed(detail: Detail) -> Option<Deed> {
     })
 }
 
+/// What a session keeps of the computer civs' news and of the talk that waits.
+#[derive(Default)]
+pub(super) struct Foreign {
+    /// Since the person's last turn ended, oldest first, and how many in this session.
+    pub(super) dispatches: Vec<Dispatch>,
+    pub(super) serial: u64,
+    /// The answers given in the talk that waits for one, and how many of its boxes have been told.
+    answers: Vec<bool>,
+    told: usize,
+}
+
 /// The person's things before a computer civ's order.
-pub(super) struct Watch {
+struct Watch {
     units: Vec<(usize, u32, u8, (u16, u16))>,
     cities: Vec<(usize, u32, String, (u16, u16))>,
     gold: i32,
@@ -81,7 +92,7 @@ pub(super) struct Watch {
 }
 
 impl Watch {
-    pub(super) fn new(world: &crate::WorldState, human: u8, civ: u8) -> Self {
+    fn new(world: &crate::WorldState, human: u8, civ: u8) -> Self {
         let own = |u: &&crate::Unit| u.id != 0 && u.owner == human;
         Watch {
             units: (world.units.iter().enumerate())
@@ -98,7 +109,7 @@ impl Watch {
     }
 
     /// What came of the order.
-    pub(super) fn report(self, world: &mut crate::WorldState, human: u8, civ: u8) -> Vec<Dispatch> {
+    fn report(self, world: &mut crate::WorldState, human: u8, civ: u8) -> Vec<Dispatch> {
         let news = world
             .native_ai
             .as_mut()
@@ -209,12 +220,12 @@ impl HumanSession {
     /// Hold every talk that is due, up to a question. Another decision of the person's comes first.
     pub(super) fn hear_emissaries(&mut self) {
         while self.decision.is_none() && self.game.world.game_over.is_none() {
-            let (civ, said, open) = match self.game.hear(&self.answers) {
+            let (civ, said, open) = match self.game.hear(&self.foreign.answers) {
                 Heard::Nothing => return,
                 Heard::Done(civ, said) => (civ, said, None),
                 Heard::Asks(civ, said, question) => (civ, said, Some(question)),
             };
-            let news = said[self.told.min(said.len())..].to_vec();
+            let news = said[self.foreign.told.min(said.len())..].to_vec();
             // Where the person answered, the question has been shown.
             let news = news.into_iter().filter(|s| s.yes.is_none());
             for s in news {
@@ -225,11 +236,11 @@ impl HumanSession {
                 });
             }
             if let Some(Question { key, gold }) = open {
-                self.told = said.len();
+                self.foreign.told = said.len();
                 let id = self.allocate_decision();
                 self.decision = Some(Decision::Emissary { id, civ, key, gold });
             } else {
-                (self.told, self.answers) = (0, Vec::new());
+                (self.foreign.told, self.foreign.answers) = (0, Vec::new());
             }
         }
     }
@@ -238,18 +249,40 @@ impl HumanSession {
         if !matches!(self.decision, Some(Decision::Emissary { id, .. }) if id == decision) {
             return Err("no such question");
         }
-        self.answers.push(yes);
+        self.foreign.answers.push(yes);
         self.decision = None;
         Ok(())
     }
 
     pub(super) fn tell(&mut self, news: Dispatch) {
-        self.dispatches.push(news);
-        self.dispatch_serial += 1;
+        self.foreign.dispatches.push(news);
+        self.foreign.serial += 1;
     }
 
     /// Whether this session tells of the computer civs' moves.
-    pub(super) fn reports_moves(&self) -> bool {
+    fn reports_moves(&self) -> bool {
         self.policy == crate::campaign::AiPolicy::OriginalUnits1
+    }
+
+    /// Run a move of `civ`'s and tell of what came of it to the person.
+    fn watched<T>(&mut self, civ: u8, moves: impl FnOnce(&mut Game) -> T) -> T {
+        if !self.reports_moves() {
+            return moves(&mut self.game);
+        }
+        let watch = Watch::new(&self.game.world, self.human, civ);
+        let result = moves(&mut self.game);
+        for news in watch.report(&mut self.game.world, self.human, civ) {
+            self.tell(news);
+        }
+        result
+    }
+
+    pub(super) fn watched_submit(&mut self, order: Order) -> OrderResult {
+        let civ = self.cursor;
+        self.watched(civ, |game| game.submit(civ, order))
+    }
+
+    pub(super) fn watched_barbarian_visit(&mut self) -> crate::barbarian_turn::Visit {
+        self.watched(0, Game::barbarian_visit)
     }
 }

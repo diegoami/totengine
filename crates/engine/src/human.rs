@@ -512,7 +512,8 @@ pub struct HumanSession {
     saved_initial: Option<SavedInitialView>,
     saved_move_state: Option<tot_kit::SaveFile>,
     staged_round: Option<StagedRound>,
-    game: Game,
+    /// On the heap: sessions are handed about by value, and debug builds keep each copy on the stack.
+    game: Box<Game>,
     human: u8,
     /// The opponents' policy (#261); recorded in checkpoints.
     policy: crate::campaign::AiPolicy,
@@ -533,11 +534,8 @@ pub struct HumanSession {
     /// Event TEXT boxes for the human since its last turn ended (#326).
     event_texts: Vec<String>,
     event_serial: u64,
-    dispatches: Vec<Dispatch>,
-    dispatch_serial: u64,
-    /// The answers given in the talk that waits for one, and how many of its boxes have been told.
-    answers: Vec<bool>,
-    told: usize,
+    /// News of the computer civs and the talk that waits for an answer.
+    foreign: Box<Foreign>,
     /// Entries of the event engine's text log already examined.
     event_cursor: usize,
     /// A checkpoint's inputs are being replayed.
@@ -1747,7 +1745,7 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV1
             )
             .then(StagedRound::default),
-            game,
+            game: Box::new(game),
             human,
             policy,
             revision: 0,
@@ -1764,10 +1762,7 @@ impl HumanSession {
             notices: Vec::new(),
             event_texts: Vec::new(),
             event_serial: 0,
-            dispatches: Vec::new(),
-            dispatch_serial: 0,
-            answers: Vec::new(),
-            told: 0,
+            foreign: Box::default(),
             event_cursor: 0,
             replaying: false,
             barbarian_pass_held: false,
@@ -2389,8 +2384,8 @@ impl HumanSession {
             notices: self.notices.clone(),
             event_texts: self.event_texts.clone(),
             event_serial: self.event_serial,
-            dispatches: self.dispatches.clone(),
-            dispatch_serial: self.dispatch_serial,
+            dispatches: self.foreign.dispatches.clone(),
+            dispatch_serial: self.foreign.serial,
             units: self
                 .game
                 .world
@@ -3231,7 +3226,7 @@ impl HumanSession {
         if order == Some(Order::EndTurn) {
             // Boxes already shown during this turn are not repeated next turn.
             self.event_texts.clear();
-            self.dispatches.clear();
+            self.foreign.dispatches.clear();
             self.next_civ();
         }
         self.hear_emissaries();
@@ -3365,16 +3360,7 @@ impl HumanSession {
                     }
                 }
             } else if self.cursor == 0 {
-                let watch = self
-                    .reports_moves()
-                    .then(|| Watch::new(&self.game.world, self.human, 0));
-                let visit = self.game.barbarian_visit();
-                if let Some(watch) = watch {
-                    for news in watch.report(&mut self.game.world, self.human, 0) {
-                        self.tell(news);
-                    }
-                }
-                match visit {
+                match self.watched_barbarian_visit() {
                     crate::barbarian_turn::Visit::Acted => {}
                     crate::barbarian_turn::Visit::Over => self.next_civ(),
                     crate::barbarian_turn::Visit::Asks => {
@@ -3412,9 +3398,6 @@ impl HumanSession {
                             player.act(&world.observe(&self.game.rules, self.cursor, last))
                         }
                     };
-                    let watch = self
-                        .reports_moves()
-                        .then(|| Watch::new(&self.game.world, self.human, self.cursor));
                     let result =
                         if let Some(result) = self.try_saved_opponent_order(self.cursor, order) {
                             result
@@ -3422,13 +3405,8 @@ impl HumanSession {
                             if !self.keeps_city_view_for_opponent_order(self.cursor, order) {
                                 self.finish_saved_movement();
                             }
-                            self.game.submit(self.cursor, order)
+                            self.watched_submit(order)
                         };
-                    if let Some(watch) = watch {
-                        for news in watch.report(&mut self.game.world, self.human, self.cursor) {
-                            self.tell(news);
-                        }
-                    }
                     self.last_ai = Some(result);
                 }
                 // The turn may have destroyed its own tribe: the new one gets a new player.
@@ -3668,7 +3646,7 @@ mod staged_round;
 use staged_round::StagedRound;
 
 mod dispatch;
-use dispatch::Watch;
+use dispatch::Foreign;
 pub use dispatch::{Deed, Dispatch};
 
 mod checkpoint;

@@ -131,6 +131,9 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 - 2026-12-26: rows 21, 22, 16 and 17 merged together (`bf5e8288`). **Row 21**: computer civs of the policy meet, make war, peace and alliances and trade advances by the original's rules; with row 22 26 of 40 civs live at the end instead of 20. **Row 22**: worse starts know one to three advances, much worse ones have a second Settlers, as `Original/Ca_Auto2.SAV` shows for all five
   civs. **Row 16**: the first civ with Philosophy gets an advance at once, a person chooses it. **Row 17**: a new Palace removes the old one. Saves of generated games of earlier builds are refused. Open: one road search in 1,000 differs by one gold (`fragments/row16.md`, context 848); 4,849 visits cut off (row 7). Gate at `19d04e63`: 1,194 Rust and 198 desktop tests, 0 failed.
 
+- 2026-12-26: row 25, first part (#882). A scenario's end is its Maximum Turns (+88 of its parameters), shown before it starts; a save of a scenario being played resumes with its own map view, movement and events, and one West Roman order on it replays in a second process
+  (`crates/engine/tests/scenario_save_replay.rs`). The lab's native run with a shortened limit agrees with the probe. The ransom (#876) follows on `claude/row25-ransom`. Gate at `0a4dbe4e`: 1,205 Rust and 198 desktop tests, 0 failed.
+
 ## The prompt
 
 > Continue with docs/codex-goal.md on origin/main. If work from the last turn is still running, let it finish and carry on from there. Otherwise take the next item that is not "done" or "parked", finish it, merge it yourself, update the table, and go straight on to the next item. Do not ask me anything and do not

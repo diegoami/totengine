@@ -45,7 +45,7 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 22 | **What a civ starts a game with**: in `Original/Ca_Auto2.SAV` most computer civs know an advance at turn 1, ours none | the original's rule for starting advances (and units, gold) by difficulty and seat, probed natively, in new games | done (`bf5e8288`) |
 | 23 | **Scenario triggers and actions that the engine lacks**: NEGOTIATION, CITYPRODUCTION, BRIBEUNIT, CITYDESTROYED; MOVEUNIT, Negotiator and others the installed files use | an inventory by installed scenario, then each as the original does it, probed natively; what needs several maps or a spaceship is named and left | todo |
 | 24 | **#878**: Constantine's own pictures show a purple background | the issue's text, both clients | todo |
-| 25 | **#875, #874, #876 (Lab)**: the deadline of a scenario, resuming a scenario save, the barbarians' ransom | the issues' texts; answered there | in progress (`claude/row25-lab-fall-of-rome`) |
+| 25 | **#875, #874, #876 (Lab)**: the deadline of a scenario, resuming a scenario save, the barbarians' ransom | the issues' texts; answered there | #875 and #874 done; #876 in progress (`claude/row25-ransom`) |
 | - | [PR 845](https://github.com/diegoami/totengine/pull/845), a new policy `settler-1` | *owner decides*: it is an invention, not the original's Settlers; do not merge, do not extend | parked |
 | - | Scenario deadlines and objective victories (#856), headless scenario play (#855), walkthroughs (#857), engine comparison (#859, #860) | the **lab stream's**, see [parallel-work.md](parallel-work.md) | not ours |
 | - | Spaceship (#97), several maps in play, hotseat, a new version number, making the original AI the default | *owner decides* | parked |
@@ -130,6 +130,9 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 
 - 2026-12-26: rows 21, 22, 16 and 17 merged together (`bf5e8288`). **Row 21**: computer civs of the policy meet, make war, peace and alliances and trade advances by the original's rules; with row 22 26 of 40 civs live at the end instead of 20. **Row 22**: worse starts know one to three advances, much worse ones have a second Settlers, as `Original/Ca_Auto2.SAV` shows for all five
   civs. **Row 16**: the first civ with Philosophy gets an advance at once, a person chooses it. **Row 17**: a new Palace removes the old one. Saves of generated games of earlier builds are refused. Open: one road search in 1,000 differs by one gold (`fragments/row16.md`, context 848); 4,849 visits cut off (row 7). Gate at `19d04e63`: 1,194 Rust and 198 desktop tests, 0 failed.
+
+- 2026-12-26: row 25, first part (#882). A scenario's end is its Maximum Turns (+88 of its parameters), shown before it starts; a save of a scenario being played resumes with its own map view, movement and events, and one West Roman order on it replays in a second process
+  (`crates/engine/tests/scenario_save_replay.rs`). The lab's native run with a shortened limit agrees with the probe. The ransom (#876) follows on `claude/row25-ransom`. Gate at `0a4dbe4e`: 1,205 Rust and 198 desktop tests, 0 failed.
 
 ## The prompt
 

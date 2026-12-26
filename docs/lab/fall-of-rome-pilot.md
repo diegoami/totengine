@@ -74,3 +74,43 @@ The two active defenses continued to turn 52 on the original seed 7. Both reprod
 The original scenario editor shows Maximum Turns 111. In a separate diagnostic session, changing that setting to 112 changed one byte between two same-turn saves. The value is a little-endian word at +88 in the scenario parameters, immediately after the starting year. The pristine scenario and native captures contain 111 there. The header word at file offset 672 stays `-1`. The pinned parser takes the scenario limit from that header word. [Calendar reproduction](https://github.com/diegoami/totengine/issues/875)
 
 The original victory editor identifies West Rome as the objective protagonist. Objective victory is enabled and wonders are excluded. Changing the marginal threshold from 37 to 34 in the diagnostic session changed one byte at +94 in the same parameters block. The board stayed at 34 West Roman objectives. The native midgame score label changed from stalemate to marginal victory at equality and displayed the cheat-mode flag. The diagnostic supplied a score-boundary witness. A replay-verified victory still requires a genuine scenario ending. [Ending classification](https://github.com/diegoami/totengine/issues/856)
+
+For a native deadline test, a copy of the May 430 save at turn 1 changed only the maximum-turn word from 111 to 2. Original ToT ran the next interturn and announced scenario completion. Its deadline score screen reported Oct 430, 34 of 100 West Roman objectives, a stalemate and 840 points. The rating and Hall of Fame followed. This observes the native deadline and seat-relative result with a shortened limit. The unchanged 111-turn pilot still needs a winning playthrough. [Native deadline witness](https://github.com/diegoami/totengine/issues/875)
+
+ToT then resumed interturn processing and returned to a movable West Roman unit without a separate keep-playing prompt. A manual save decoded as turn 2, active seat 1 and game flags `0x0082`, with 38 West Roman cities, 143 units and 85 gold. The Frankish Warlord event appeared after adjudication. This save contained four live Frankish Warlords, up from three in the input, with the added unit at its first scripted location, `(39,51)`. The replay result must preserve the awarded score even when the game returns to play. [Deadline continuation](https://github.com/diegoami/totengine/issues/875) · [Spawn witness](https://github.com/diegoami/totengine/issues/873)
+
+On the interturn in the same diagnostic, the Byzantine emissary received an audience and offered 100 gold for West Rome to declare war on the Visigoths. The lab declined. This is a matching Byzantine-to-West-Rome pair from the fixture's negotiation clauses. It shows that the clause permits this audience and offer under the observed conditions. [Negotiation witness](https://github.com/diegoami/totengine/issues/870)
+
+## Counterattack trials
+
+On the pinned engine, two further 12-turn strategies sought to retake former West Roman cities using the seat's visible map. Each strategy ran on seeds 7, 13 and 23 and replayed independently. Routing that accounted for visible zones of control reduced rejected steps from 52 to seven across the three seeds. That variant won six battles and lost three. Neither variant captured a city.
+
+| Policy | Original cities retained, seeds 7 / 13 / 23 |
+| --- | --- |
+| End turn only | 33 / 33 / 33 |
+| Counterattack | 33 / 32 / 34 |
+| Counterattack with visible zones of control | 33 / 32 / 32 |
+
+## Seed-7 defense at turn 111
+
+The end-turn control and local defense ran to turn 111 from the same SCN and seed on the same pin. Both matched their earlier runs through turn 52, and a fresh process reproduced each turn-111 checkpoint. Both waited for West Roman input at the lab bound. The pinned engine supplied no ending at the turn number where native ToT is configured to adjudicate the original scenario.
+
+| Policy | Original cities retained | Units | Gold |
+| --- | --- | --- | --- |
+| End turn only | 6 | 40 | 13 |
+| Local defense | 16 | 108 | 137 |
+
+## Checked resume after PR #881
+
+The lab rebuilt the merge commit `9318010449b90419884210b9f347f3956ccf7998` in a detached worktree for this series. The experimental human-session initializer selected `SavedRound` and `SavedInitialThenEngineV1` for both private West Roman saves. Both resumed at Deity with West Rome in seat 1, revision zero, and no new opening event. The saved-view and resume guards both passed. The installed SCN still selects a fresh turn and the resume guard explains that the file begins a new game. [Merged fixes](https://github.com/diegoami/totengine/pull/881)
+
+| Private save | Turn and date | West Roman cities and units | Saved tiles, visible units and known cities | Own moves checked | Accepted order |
+| --- | --- | --- | --- | --- | --- |
+| WestRomanStart | 0, Dec 429 | 43 / 162 | 3,515 / 321 / 124 | 162, including 124 with reduced movement | Skip slot 57 |
+| WestRomanMay430 | 1, May 430 | 41 / 149 | 3,515 / 238 / 124 | 149 | Skip slot 60 |
+
+The initial tile and entity slot sets agreed exactly. Every own unit's remaining movement agreed with the native saved spent byte after conversion from ToTPP fifteenths to engine thirds. Each skip advanced the session revision and a fresh process reproduced the checkpoint byte for byte. Both SAVs and the pristine SCN decoded Maximum Turns 111 and a briefing endpoint of Mar 476. [Checked resume](https://github.com/diegoami/totengine/issues/874) · [Calendar](https://github.com/diegoami/totengine/issues/875)
+
+A seed-7 end-turn control from the checked December save accepted one order, then reached West Roman turn 1 with 42 cities, 150 units and 9,629 gold. The replay matched the checkpoint exactly. The interturn gave West Rome no ransom choice. The native control in this report encountered two demands and finished with 41 cities, 149 units and 79 gold. [Ransom decision](https://github.com/diegoami/totengine/issues/876)
+
+The same engine pin resumed the identical one-byte deadline diagnostic used in native ToT. The briefing correctly displayed Oct 430 and the replay reached turn 2 with 38 West Roman cities, 143 units and 110 gold. The session awaited human input without an engine ending. The native witness recorded a stalemate before returning to play. The SCN and both unedited SAVs carry 1, 42, 37, 31 and 26 in the scenario parameter words at offsets +90 through +98. The engine's decoder drops those objective settings. [Objective inputs](https://github.com/diegoami/totengine/issues/888) · [Result classification](https://github.com/diegoami/totengine/issues/856)

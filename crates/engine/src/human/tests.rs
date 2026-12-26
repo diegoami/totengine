@@ -2881,84 +2881,87 @@ fn pollution_notices_tell_only_what_the_person_can_see() {
 /// comes back from a checkpoint at the same question, and goes the same way after the same answers.
 #[test]
 fn a_long_move_waits_for_its_answer_over_a_checkpoint() {
-    let (from, to) = ((23, 7), (40, 32));
-    let save = crate::tests_support::rail_loop_save(from, to, false);
-    let policy = crate::campaign::AiPolicy::AiV1;
-    let open = || HumanSession::scenario("test.sav", &save, rules(), None, 1, policy, 9).unwrap();
-    let load = |text: &str| {
-        HumanSession::restore_with(rules(), "long", text, Some((&save, None))).unwrap()
-    };
-    let walker = Entity { slot: 0, id: 1 };
-    let at = |s: &HumanSession| {
-        let u = &s.game.world.units[0];
-        (u.x, u.y, u.orders, u.moves_left)
-    };
+    crate::goto::tests::in_time("a session that asks", || {
+        let (from, to) = ((23, 7), (40, 32));
+        let save = crate::tests_support::rail_loop_save(from, to, false);
+        let policy = crate::campaign::AiPolicy::AiV1;
+        let open =
+            || HumanSession::scenario("test.sav", &save, rules(), None, 1, policy, 9).unwrap();
+        let load = |text: &str| {
+            HumanSession::restore_with(rules(), "long", text, Some((&save, None))).unwrap()
+        };
+        let walker = Entity { slot: 0, id: 1 };
+        let at = |s: &HumanSession| {
+            let u = &s.game.world.units[0];
+            (u.x, u.y, u.orders, u.moves_left)
+        };
 
-    // Nobody asked: the walk answers itself, and nothing of the box is in the checkpoint.
-    let mut old = open();
-    choose(&mut old);
-    send(&mut old, Command::GoTo { unit: walker, to });
-    assert_eq!(old.long_move_question(), None);
-    assert_eq!(at(&old).2, crate::unit_orders::NONE, "{:?}", at(&old));
-    let text = old.checkpoint("long");
-    assert!(!text.contains("long-move"));
-    assert_eq!(load(&text).checkpoint("long"), text);
+        // Nobody asked: the walk answers itself, and nothing of the box is in the checkpoint.
+        let mut old = open();
+        choose(&mut old);
+        send(&mut old, Command::GoTo { unit: walker, to });
+        assert_eq!(old.long_move_question(), None);
+        assert_eq!(at(&old).2, crate::unit_orders::NONE, "{:?}", at(&old));
+        let text = old.checkpoint("long");
+        assert!(!text.contains("long-move"));
+        assert_eq!(load(&text).checkpoint("long"), text);
 
-    // Asked: the unit waits on its orders.
-    let mut s = open();
-    choose(&mut s);
-    send(&mut s, Command::AskLongMoves);
-    assert!(s.asks_long_moves());
-    send(&mut s, Command::GoTo { unit: walker, to });
-    assert_eq!(s.long_move_question(), Some(walker));
-    assert_eq!(at(&s).2, crate::goto::GOTO);
-    let request = |s: &HumanSession, command| Request {
-        civ: 1,
-        revision: s.revision,
-        id: s.next_request_id().unwrap(),
-        command,
-    };
-    let other = Entity { slot: 1, id: 2 };
-    for command in [
-        Command::EndTurn,
-        Command::Skip { unit: other },
-        Command::AskLongMoves,
-        Command::LongMove {
-            unit: other,
-            go_on: true,
-        },
-    ] {
-        let r = request(&s, command);
-        assert!(s.submit(r).is_err(), "{command:?}");
-    }
-    let mut waiting = s.checkpoint("long");
-    for go_on in [true, true, false] {
-        let mut loaded = load(&waiting);
-        assert_eq!(loaded.checkpoint("long"), waiting);
-        assert_eq!(loaded.long_move_question(), Some(walker));
-        let before = at(&s);
-        for s in [&mut s, &mut loaded] {
-            send(
-                s,
-                Command::LongMove {
-                    unit: walker,
-                    go_on,
-                },
-            );
+        // Asked: the unit waits on its orders.
+        let mut s = open();
+        choose(&mut s);
+        send(&mut s, Command::AskLongMoves);
+        assert!(s.asks_long_moves());
+        send(&mut s, Command::GoTo { unit: walker, to });
+        assert_eq!(s.long_move_question(), Some(walker));
+        assert_eq!(at(&s).2, crate::goto::GOTO);
+        let request = |s: &HumanSession, command| Request {
+            civ: 1,
+            revision: s.revision,
+            id: s.next_request_id().unwrap(),
+            command,
+        };
+        let other = Entity { slot: 1, id: 2 };
+        for command in [
+            Command::EndTurn,
+            Command::Skip { unit: other },
+            Command::AskLongMoves,
+            Command::LongMove {
+                unit: other,
+                go_on: true,
+            },
+        ] {
+            let r = request(&s, command);
+            assert!(s.submit(r).is_err(), "{command:?}");
         }
-        assert_eq!(s.view(), loaded.view());
-        assert_eq!(s.long_move_question().is_some(), go_on);
-        if !go_on {
-            assert_eq!(
-                at(&s),
-                (before.0, before.1, crate::unit_orders::NONE, before.3)
-            );
+        let mut waiting = s.checkpoint("long");
+        for go_on in [true, true, false] {
+            let mut loaded = load(&waiting);
+            assert_eq!(loaded.checkpoint("long"), waiting);
+            assert_eq!(loaded.long_move_question(), Some(walker));
+            let before = at(&s);
+            for s in [&mut s, &mut loaded] {
+                send(
+                    s,
+                    Command::LongMove {
+                        unit: walker,
+                        go_on,
+                    },
+                );
+            }
+            assert_eq!(s.view(), loaded.view());
+            assert_eq!(s.long_move_question().is_some(), go_on);
+            if !go_on {
+                assert_eq!(
+                    at(&s),
+                    (before.0, before.1, crate::unit_orders::NONE, before.3)
+                );
+            }
+            waiting = s.checkpoint("long");
+            assert_eq!(loaded.checkpoint("long"), waiting);
         }
-        waiting = s.checkpoint("long");
-        assert_eq!(loaded.checkpoint("long"), waiting);
-    }
-    send(&mut s, Command::Skip { unit: other });
-    replays_from_its_log(&save, &s);
+        send(&mut s, Command::Skip { unit: other });
+        replays_from_its_log(&save, &s);
+    });
 }
 
 /// The order log alone gives the same world, questions and answers included.
@@ -2977,59 +2980,62 @@ fn replays_from_its_log(save: &[u8], s: &HumanSession) {
 /// the unit after it is not fortified before the answer. Without the box the turn answers itself.
 #[test]
 fn a_standing_long_move_asks_at_the_turns_start() {
-    let save = crate::tests_support::rail_loop_save((23, 7), (40, 32), true);
-    let policy = crate::campaign::AiPolicy::AiV1;
-    let play = |asked: bool| {
-        let mut s = HumanSession::scenario("test.sav", &save, rules(), None, 1, policy, 9).unwrap();
-        choose(&mut s);
+    crate::goto::tests::in_time("a turn that asks", || {
+        let save = crate::tests_support::rail_loop_save((23, 7), (40, 32), true);
+        let policy = crate::campaign::AiPolicy::AiV1;
+        let play = |asked: bool| {
+            let mut s =
+                HumanSession::scenario("test.sav", &save, rules(), None, 1, policy, 9).unwrap();
+            choose(&mut s);
+            assert_eq!(
+                s.game.world.units[0].orders,
+                crate::goto::GOTO,
+                "still to walk"
+            );
+            if asked {
+                send(&mut s, Command::AskLongMoves);
+            }
+            let unit = Entity { slot: 1, id: 2 };
+            send(&mut s, Command::Fortify { unit });
+            send(&mut s, Command::EndTurn);
+            ready(&mut s, 256);
+            assert_eq!(s.phase(), Phase::Human);
+            assert!(s.decision.is_none() || s.long_move_question().is_none());
+            choose(&mut s);
+            s
+        };
+        let orders = |s: &HumanSession| [0, 1].map(|i| s.game.world.units[i].orders);
+        use crate::unit_orders::{FORTIFIED, FORTIFYING, NONE};
+        let mut old = play(false);
         assert_eq!(
-            s.game.world.units[0].orders,
-            crate::goto::GOTO,
-            "still to walk"
-        );
-        if asked {
-            send(&mut s, Command::AskLongMoves);
-        }
-        let unit = Entity { slot: 1, id: 2 };
-        send(&mut s, Command::Fortify { unit });
-        send(&mut s, Command::EndTurn);
-        ready(&mut s, 256);
-        assert_eq!(s.phase(), Phase::Human);
-        assert!(s.decision.is_none() || s.long_move_question().is_none());
-        choose(&mut s);
-        s
-    };
-    let orders = |s: &HumanSession| [0, 1].map(|i| s.game.world.units[i].orders);
-    use crate::unit_orders::{FORTIFIED, FORTIFYING, NONE};
-    let mut old = play(false);
-    assert_eq!(
-        (old.long_move_question(), orders(&old)),
-        (None, [NONE, FORTIFIED])
-    );
-    // A replay begins the turn with its first order.
-    let second = Entity { slot: 1, id: 2 };
-    send(&mut old, Command::Skip { unit: second });
-    replays_from_its_log(&save, &old);
-
-    let mut s = play(true);
-    let unit = Entity { slot: 0, id: 1 };
-    assert_eq!(s.long_move_question(), Some(unit));
-    assert_eq!(orders(&s), [crate::goto::GOTO, FORTIFYING]);
-    let text = s.checkpoint("long");
-    let mut loaded =
-        HumanSession::restore_with(rules(), "long", &text, Some((&save, None))).unwrap();
-    for s in [&mut s, &mut loaded] {
-        send(s, Command::LongMove { unit, go_on: true });
-        assert_eq!(s.long_move_question(), Some(unit));
-        send(s, Command::LongMove { unit, go_on: false });
-        assert_eq!(
-            (s.long_move_question(), orders(s)),
+            (old.long_move_question(), orders(&old)),
             (None, [NONE, FORTIFIED])
         );
-        next_round(s);
-    }
-    assert_eq!(loaded.checkpoint("long"), s.checkpoint("long"));
-    choose(&mut s);
-    send(&mut s, Command::Skip { unit: second });
-    replays_from_its_log(&save, &s);
+        // A replay begins the turn with its first order.
+        let second = Entity { slot: 1, id: 2 };
+        send(&mut old, Command::Skip { unit: second });
+        replays_from_its_log(&save, &old);
+
+        let mut s = play(true);
+        let unit = Entity { slot: 0, id: 1 };
+        assert_eq!(s.long_move_question(), Some(unit));
+        assert_eq!(orders(&s), [crate::goto::GOTO, FORTIFYING]);
+        let text = s.checkpoint("long");
+        let mut loaded =
+            HumanSession::restore_with(rules(), "long", &text, Some((&save, None))).unwrap();
+        for s in [&mut s, &mut loaded] {
+            send(s, Command::LongMove { unit, go_on: true });
+            assert_eq!(s.long_move_question(), Some(unit));
+            send(s, Command::LongMove { unit, go_on: false });
+            assert_eq!(
+                (s.long_move_question(), orders(s)),
+                (None, [NONE, FORTIFIED])
+            );
+            next_round(s);
+        }
+        assert_eq!(loaded.checkpoint("long"), s.checkpoint("long"));
+        choose(&mut s);
+        send(&mut s, Command::Skip { unit: second });
+        replays_from_its_log(&save, &s);
+    });
 }

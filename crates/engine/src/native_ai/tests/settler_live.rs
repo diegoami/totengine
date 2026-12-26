@@ -38,7 +38,7 @@ pub(in crate::native_ai) fn watch(world: &WorldState, rules: &Rules, unit: usize
         };
         if is_settler(rules, world.units[unit].type_id) {
             watch.seen += 1;
-            let whole_turn = world.turn as u16 % WHOLE_TURN == 0;
+            let whole_turn = (world.turn as u16).is_multiple_of(WHOLE_TURN);
             if whole_turn || watch.seen.is_multiple_of(EVERY) {
                 watch.kept.push((world.clone(), unit));
             }

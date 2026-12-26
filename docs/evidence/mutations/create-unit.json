@@ -76,12 +76,27 @@
  ],
  [
   "first-location-only",
-  "let Some(mut at) = (start..n)",
-  "let Some(mut at) = (start..n.min(start + 1))"
+  "let valid = (start..n).find_map",
+  "let valid = (start..n.min(start + 1)).find_map"
  ],
  [
   "scan-wraps-round",
-  "let Some(mut at) = (start..n)",
-  "let Some(mut at) = (start..n).chain(0..start)"
+  "let valid = (start..n).find_map",
+  "let valid = (start..n).chain(0..start).find_map"
+ ],
+ [
+  "capital-needs-a-location",
+  ".or(valid)",
+  ".filter(|_| valid.is_some())\n                        .or(valid)"
+ ],
+ [
+  "ships-in-an-inland-capital",
+  ".filter(|c| domain != 2 || c.flags & 0x80 != 0)",
+  ".filter(|_| true)"
+ ],
+ [
+  "valid-location-before-the-capital",
+  ".map(|c| (c.x, c.y))\n                        .or(valid)",
+  ".map(|c| (c.x, c.y))\n                        .filter(|_| valid.is_none())\n                        .or(valid)"
  ]
 ]

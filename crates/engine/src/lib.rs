@@ -362,6 +362,9 @@ pub struct WorldState {
     pub game_mode: u8,
     pub ai_state: tot_kit::SavedAiState,
     pub calendar: Option<tot_kit::CalendarSettings>,
+    /// The scenario's protagonist and objective thresholds (#888), as the file stores them;
+    /// `None` where there are none to read: an ordinary or generated game, a cut-short file.
+    pub scenario_objectives: Option<tot_kit::ScenarioObjectives>,
     pub city_counts: [i16; 8],
     pub wonders: [i16; 28],
     /// Treasury per civ, index = owner (0 = barbarians); save i32@10 of
@@ -471,6 +474,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         game_mode: sav.game_mode,
         ai_state: sav.ai_state.clone(),
         calendar: sav.calendar,
+        scenario_objectives: sav.objectives,
         city_counts: sav.city_counts,
         wonders: sav.wonders,
         treasury: sav.treasury,
@@ -824,7 +828,8 @@ impl WorldState {
         if let Some(calendar) = self.calendar {
             mix(&mut h, &[1]);
             // `maximum_turns` stays out, so that old fingerprints hold: nothing in play changes
-            // it, and a scenario session is bound to its file's bytes.
+            // it, and a scenario session is bound to its file's bytes. So does
+            // `scenario_objectives`.
             for value in [
                 calendar.launch_turn,
                 calendar.increment,

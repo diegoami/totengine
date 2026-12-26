@@ -281,6 +281,7 @@ pub(crate) fn generate_for(
             ..SavedAiState::default()
         },
         calendar: Some(CalendarSettings::default()),
+        scenario_objectives: None,
         city_counts: [0; 8],
         wonders: [-1; 28],
         treasury: [0; 8],

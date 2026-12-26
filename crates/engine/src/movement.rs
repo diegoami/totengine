@@ -1005,6 +1005,7 @@ mod tests {
             game_mode: 0,
             ai_state: tot_kit::SavedAiState::default(),
             calendar: Some(tot_kit::CalendarSettings::default()),
+            scenario_objectives: None,
             free_research: [0; 8],
             city_counts: [0; 8],
             next_unit_id: 2,

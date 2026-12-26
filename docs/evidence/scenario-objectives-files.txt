@@ -1,0 +1,47 @@
+# option word, protagonist, the four thresholds in play (- not a scenario); file
+1011,1,42,37,31,26 FallRome/ROMFALL.scn
+1011,6,55,46,35,26 FallRome/SCN/ROMFALL_ERE.scn
+1011,3,21,16,11,9 FallRome/SCN/ROMFALL_FRA.scn
+1011,7,66,49,36,23 FallRome/SCN/ROMFALL_HUN.scn
+1011,2,19,12,9,6 FallRome/SCN/ROMFALL_SAX.scn
+1011,4,21,14,11,8 FallRome/SCN/ROMFALL_VAN.scn
+1011,5,18,13,9,7 FallRome/SCN/ROMFALL_VIS.scn
+1011,1,42,37,31,26 FallRome/SCN/ROMFALL_WRE.scn
+- Fantasy/Ya_Auto.SAV
+- Fantasy/Ya_Auto2.SAV
+0,0,0,0,0,0 Midgard/Midgard.SCN
+0,0,0,0,0,0 Midgard/Oc_Auto.SAV
+0,0,0,0,0,0 Midgard/Oc_Auto2.SAV
+1011,1,42,37,31,26 ORACLE1.SAV
+- Original/Ca_Auto2.SAV
+- Original/Ph_Auto.SAV
+- Original/Ph_Auto2.SAV
+1011,1,42,37,31,26 Scenario/FallRome/429dec.sav
+1011,1,42,37,31,26 Scenario/FallRome/810001.sav
+1011,1,42,37,31,26 Scenario/FallRome/EDITEST.SAV
+1011,1,42,37,31,26 Scenario/FallRome/EDITEST2.SAV
+1011,1,42,37,31,26 Scenario/FallRome/ROMFALL.scn
+1011,6,55,46,35,26 Scenario/FallRome/SCN/ROMFALL_ERE.scn
+1011,3,21,16,11,9 Scenario/FallRome/SCN/ROMFALL_FRA.scn
+1011,7,66,49,36,23 Scenario/FallRome/SCN/ROMFALL_HUN.scn
+1011,2,19,12,9,6 Scenario/FallRome/SCN/ROMFALL_SAX.scn
+1011,4,21,14,11,8 Scenario/FallRome/SCN/ROMFALL_VAN.scn
+1011,5,18,13,9,7 Scenario/FallRome/SCN/ROMFALL_VIS.scn
+1011,1,42,37,31,26 Scenario/FallRome/SCN/ROMFALL_WRE.scn
+1011,1,42,37,31,26 Scenario/FallRome/T4PAIR_A.SAV
+1011,1,42,37,31,26 Scenario/FallRome/T4PAIR_B.SAV
+1011,1,42,37,31,26 Scenario/FallRome/Va_Auto.SAV
+1019,6,45,40,26,15 Scenario/Hannibal/Ha_Auto.SAV
+1019,6,45,40,26,15 Scenario/Hannibal/Ha_Auto2.SAV
+1019,6,45,40,26,15 Scenario/Hannibal/Hannibal.scn
+1019,6,45,40,26,15 Scenario/Hannibal/Hannibal1.sav
+1019,6,45,40,26,15 Scenario/Hannibal/Part1/Hannibal.scn
+1019,6,45,40,26,15 Scenario/Hannibal/Part1/Hannibal1.sav
+1014,0,36,24,12,6 Scenario/Roman Civil Wars/RomCivWars.SCN
+898,0,45,30,20,10 Scenario/ToT_AE-1200BC/Ag_Auto.SAV
+898,0,45,30,20,10 Scenario/ToT_AE-1200BC/ae-1200b.scn
+114,5,26,12,7,3 Scenario/ToT_Constantine/Const.scn
+113,0,0,0,0,0 Scenario/china/Hu_Auto.SAV
+113,0,0,0,0,0 Scenario/china/Warring States.scn
+113,0,0,0,0,0 Scenario/china/deiQin.sav
+113,0,0,0,0,0 Scenario/china/deiYan.sav

@@ -32,3 +32,37 @@ python3 tools/ai_work_scratch_check.py --check docs/evidence
 cargo test -p engine --lib native_e6
 cargo test -p engine --lib native_unit_refresh_vectors
 ```
+
+## Eight installed campaigns
+
+**Engine run.** Seeds 1–8 used the installed Original Rules, the example’s default map and five civilizations, and the 520-round limit. Every run reached round 520. The baseline uses the first E6 slice. The measured runtime tree uses `b553215c`. The later changes preserve the refresh result’s public type and refresh the experimental golden, with the same gameplay.
+
+| Sum across eight seeds | Before | With work sites and sightings |
+| --- | ---: | ---: |
+| Fighters and defenders | 1,255 | 1,274 |
+| Ships | 230 | 279 |
+| Aircraft | 0 | 0 |
+| Settlers | 406 | 448 |
+| Diplomats and caravans still alive | 116 | 191 |
+| Civilizations alive | 30 | 30 |
+| Cities | 525 | 550 |
+| Population | 2,171 | 2,331 |
+| Buildings | 3,163 | 3,571 |
+| Wonders | 154 | 163 |
+| Advances | 1,066 | 1,081 |
+| Cities changing hands | 149 | 120 |
+| Unit visits | 414,958 | 423,052 |
+| Visits cut off | 19 | 209 |
+| Missing locals | 0 | 0 |
+
+Seed 3’s two additional exits followed the losses of the last cities at `(65, 7)` and `(23, 35)` on rounds 418 and 517. In seed 8 the diagnostic counted 59 → 18 new ship IDs and 48 → 12 losses between round boundaries. Seeds 4 and 7 account for 198 of the 209 visits reaching the run limit. The standing goal tracks those visits in row 7.
+
+## Gate
+
+- `make fmt clippy` passed.
+- Install-backed `make test` passed with 1118 Rust tests, 0 failed and 19 ignored, 186 Python tests and 27 golden cases. `builtin-1` and `ai-v1` replay controls passed.
+- `cargo test -p totui --features desktop` passed with 187 tests, 0 failed and 12 ignored.
+- `make check-browser` passed with 23 scripted paint cases and 25000 seeded inputs.
+- GitHub CI passed all four checks.
+
+The 19 mutations were caught and `totctl campaign` regenerated the complete experimental checkpoint byte for byte.

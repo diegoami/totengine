@@ -20,8 +20,8 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | # | Item | Done when | State |
 | --- | --- | --- | --- |
 | 1 | **E8: Diplomats and caravans in the game** (roles 6 and 7, [probe #848](https://github.com/diegoami/totengine/pull/848), [runtime #849](https://github.com/diegoami/totengine/pull/849)) | their native decisions run in generated games: routes, wonders helped, missions; `builtin-1` no longer moves them | done (`dd969526`) |
-| 2 | **E6: notes written outside the unit AI**, called at their places | the city work request and the notes after battles, captures and pillage reach the AI's notes in the game | in progress (`codex/track-e6-work-site`) |
-| 3 | **E4: Settlers in the game** | sites, founding, joining and terrain jobs are native in the game; one owner of standing work (`fragments/E4-driver.md`, "Runtime gate") | todo |
+| 2 | **E6: notes written outside the unit AI**, called at their places | the city work request and the notes after battles, captures and pillage reach the AI's notes in the game | done (`55feca2c`) |
+| 3 | **E4: Settlers in the game** | sites, founding, joining and terrain jobs are native in the game; one owner of standing work (`fragments/E4-driver.md`, "Runtime gate") | in progress (`codex/track-e4-settlers-runtime`) |
 | 4 | **E9: ships and ferrying** (`0x5125a8..0x515af3`) | ships carry units over water in generated games, seen in the games' numbers | todo |
 | 5 | **E10: aircraft and missiles** | they fly by the native rules, first in a scenario or test world that has them; say why the eight games build none | todo |
 | 6 | **Governments and research** of the policy: the strategy pass's choice (counted, not done), `0x5f7372` from `0x4709d1`; the original's research choice | both are the original's; whatever stays `builtin-1`'s is named | todo |
@@ -91,6 +91,8 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 - 2026-12-25: list written after a check of `6cf3a30b`: 1,104 Rust tests passed, 0 failed, 18 ignored; 187 desktop tests; browser, Python and golden steps green.
 
 - 2026-12-25: row 1 done at `dd969526`. The eight 520-round games counted 209 missions and 185 trade deliveries. The generated land driver projects the original advisor as zero and stops short of ocean disembark. The admitted computer caravan arrival delivers a route or passes through. Gate at `9d5d80a9`: 1,110 workspace Rust tests passed, 0 failed, 19 ignored, 186 Python tests and 27 goldens passed, 187 desktop tests passed, 0 failed, 12 ignored, 23 browser paint cases and 25,000 seeded inputs passed, all four CI checks green.
+
+- 2026-12-26: row 2 done at `55feca2c`. City work requests and movement, creation, pillage, capture and battle notes reach the assigned experimental tables. The pathfinder cache starts empty for each road-work search and live refresh uses the surface neighbourhood. The 520-round games grew from 525 to 550 cities and kept 30 civilizations, with zero missing locals. Gate at `50bc6c1b`: 1118 workspace Rust tests passed, 0 failed and 19 ignored, 186 Python tests and 27 goldens passed, 187 desktop tests passed, 0 failed and 12 ignored, 23 paint cases and 25000 seeded browser inputs passed.
 
 ## The prompt
 

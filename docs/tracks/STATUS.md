@@ -24,7 +24,8 @@ Kept by the orchestrator. One row per track.
 | E4 driver | Codex | `codex/track-e4-role5-driver` | founding, joining, site and wait effects staged ([PR 844](https://github.com/diegoami/totengine/pull/844)) | see PR | #117: generated admission waits for terrain work |
 | E6 probe | Codex | `codex/track-e6-native-probe` | 2,000 native work requests through AI-note insertion ([PR 840](https://github.com/diegoami/totengine/pull/840)) | 3bb60667 | #117 |
 | E6 live notes | Codex | `codex/track-e6-live-notes` | pollution, pillage, battle and capture note calls ([PR 850](https://github.com/diegoami/totengine/pull/850)) | 7f0ac49f | #117 |
-| E6 work sites and refresh | Codex | `codex/track-e6-work-site` | in progress, land-work requests and movement and creation note calls | - | #117 |
+| E6 work sites and refresh | Codex | `codex/track-e6-work-site` | land-work requests and movement and creation note calls ([PR 851](https://github.com/diegoami/totengine/pull/851)) | 55feca2c | #117 |
+| E4 Settler runtime | Codex | `codex/track-e4-settlers-runtime` | in progress, generated Settler decisions and job execution | - | #117 |
 | E7 | Codex | `codex/track-e7-purchases` | generated computer purchases and campaign verification ([PR 843](https://github.com/diegoami/totengine/pull/843)) | 2e4f943a | #117 |
 | E8 caravan evidence | Codex | `codex/track-e8-caravan-probe` | five native land exits and role-boundary replay on seven directed overlays ([PR 846](https://github.com/diegoami/totengine/pull/846)) | 6cf3a30b | #117 |
 | E8 diplomat evidence | Codex | `codex/track-e8-diplomat-probe` | 12 directed native cases, all five land exits and role-boundary replay ([PR 848](https://github.com/diegoami/totengine/pull/848)) | 344eb7dd | #117 |

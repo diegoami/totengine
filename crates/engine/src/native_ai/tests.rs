@@ -1731,10 +1731,11 @@ fn a_guard_marks_a_site_for_a_fortress() {
 
 #[test]
 fn a_unit_pillages_beside_a_persons_city() {
-    for (human, pillaged) in [(1 << 3, 1), (0, 0)] {
+    // With a road beside the irrigation a person is asked which; the AI is not.
+    for (human, pillaged, road) in [(1 << 3, 1, 0), (1 << 3, 1, 0x10), (0, 0, 0)] {
         let (mut w, rules) = stage(&[(FOOT, 2, 20, 10), (WALL, 3, 26, 10)]);
         city_at(&mut w, (26, 10), 3);
-        improve(&mut w, (20, 10), 0x04);
+        improve(&mut w, (20, 10), 0x04 | road);
         w.human_mask = human;
         let t = turn(&mut w, &rules);
         let here = w.map.stored_index(20, 10).unwrap();

@@ -60,7 +60,7 @@ pub(crate) const SPENT_ATTACKERS: u32 = 1;
 pub(crate) const UNIT_TABLE: u32 = 8;
 
 /// [`WorldState::corrected`]: a computer's unit spoils a tile that holds several improvements
-/// ([`WorldState::pillage_by_itself`]); older barbarians leave such a tile alone.
+/// ([`WorldState::pillage_by_barbarian`]); older barbarians leave such a tile alone.
 pub(crate) const PILLAGERS: u32 = 16;
 
 /// The corrections that make a difference under these rules.

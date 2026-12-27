@@ -393,15 +393,24 @@ impl WorldState {
     }
 
     /// What a computer's unit does: the worker alone, which picks for itself, without the menu a person is asked and
-    /// without the command's tests. The barbarians of older games still go by the command, whose menu refuses them
-    /// where a tile holds several improvements ([`crate::air::PILLAGERS`]).
+    /// without the command's tests.
     pub(crate) fn pillage_by_itself(
         &mut self,
         rules: &Rules,
         unit: usize,
     ) -> Result<Pillaged, &'static str> {
+        self.pillage_work(rules, unit, 0, Treaty::Answer(true))
+    }
+
+    /// The barbarians of older games go by the command, whose menu refuses them where a tile holds several
+    /// improvements ([`crate::air::PILLAGERS`]).
+    pub(crate) fn pillage_by_barbarian(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+    ) -> Result<Pillaged, &'static str> {
         if self.corrected(crate::air::PILLAGERS) {
-            self.pillage_work(rules, unit, 0, Treaty::Answer(true))
+            self.pillage_by_itself(rules, unit)
         } else {
             self.pillage(rules, unit, 0, true)
         }
@@ -978,10 +987,13 @@ mod tests {
             }
             let mut new = old.clone();
             new.corrections = crate::air::PILLAGERS;
-            let done = new.pillage_by_itself(&rules, slot).unwrap();
+            let mut own = old.clone();
+            own.pillage_by_itself(&rules, slot).unwrap();
+            let done = new.pillage_by_barbarian(&rules, slot).unwrap();
+            assert_eq!(own.map.improvements, new.map.improvements, "{line}");
             assert_eq!(done.cleared, auto_mask(kind, before), "{line}");
             assert_eq!(new.map.improvements[i], before & !done.cleared, "{line}");
-            let refused = old.pillage_by_itself(&rules, slot).is_err();
+            let refused = old.pillage_by_barbarian(&rules, slot).is_err();
             assert!(refused || entries.len() < 2, "{line}");
             *(if entries.len() < 2 {
                 &mut one

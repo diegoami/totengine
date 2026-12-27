@@ -15,6 +15,7 @@ use engine::lineup::LineUp;
 use super::*;
 
 mod draw;
+mod replay;
 mod show;
 #[cfg(test)]
 mod tests;
@@ -90,6 +91,8 @@ pub(super) struct Watching {
     list: bool,
     told: bool,
     lineup: LineUp,
+    /// One side is played by the orders of a recorded game.
+    played: Option<Box<replay::Played>>,
     seed: u64,
     /// The civ whose figures go with the whole map.
     viewer: u8,
@@ -214,6 +217,14 @@ impl Client {
         (w.follow, speed.unwrap(), w.paused)
     }
 
+    /// Ends the beat or box on the screen at the next tick. The rounds told so far.
+    #[cfg(test)]
+    pub(super) fn watch_hurry_for_tests(&mut self) -> u32 {
+        let w = self.watch.as_mut().expect("a watched game");
+        w.clock += Duration::from_secs(30);
+        w.show.told_for_tests()
+    }
+
     /// Whom the camera follows, how fast and with what on the screen, as the command line asked.
     pub(super) fn show_from(&mut self, follow: Option<Follow>, speed: Option<usize>, film: bool) {
         if let (Some(follow), Some(w)) = (follow, self.watch.as_mut()) {
@@ -240,6 +251,7 @@ impl Client {
             list: true,
             told: true,
             lineup,
+            played: None,
             seed,
             viewer,
             clock: Duration::ZERO,
@@ -309,10 +321,11 @@ impl Client {
         let held = self.modal.is_some() && w.own_box.map(|b| b.0) != Some(self.modal_id);
         // What the last round brought is still told when the game is over.
         let goes_on = !w.show.idle()
-            || self
-                .loaded
-                .as_ref()
-                .is_some_and(|l| l.session.phase() == Phase::Opponents);
+            || w.played.as_ref().is_none_or(|p| !p.done())
+                && self
+                    .loaded
+                    .as_ref()
+                    .is_some_and(|l| l.session.phase() == Phase::Opponents);
         !w.paused && !held && !self.city_open && self.menu.is_none() && goes_on
     }
 
@@ -360,7 +373,8 @@ impl Client {
         let over = self.view().is_some_and(|v| v.phase == Phase::GameOver);
         let result = matches!(self.modal, Some(Modal::Ending(_)));
         let Some(w) = self.watch.as_mut() else { return };
-        if !own || over {
+        // Nothing comes after a recorded game, so what its end says stays.
+        if !own || over || w.played.as_ref().is_some_and(|p| p.ended()) && w.show.idle() {
             w.own_box = None;
             return;
         }
@@ -490,6 +504,17 @@ impl Client {
         })
     }
 
+    /// The side a recorded game's orders play.
+    pub(super) fn played_side(&self) -> Option<u8> {
+        self.watch.as_ref()?.played.as_ref().map(|p| p.civ)
+    }
+
+    /// What there is to say at the end of a recorded game; nothing for any other.
+    pub(super) fn recorded_end(&self, verdict: Option<&str>) -> Vec<String> {
+        let played = self.watch.as_ref().and_then(|w| w.played.as_ref());
+        played.map(|p| p.end_lines(verdict)).unwrap_or_default()
+    }
+
     /// The name of what the camera follows.
     fn followed(&self) -> String {
         let follow = self.watch.as_ref().map(|w| w.follow);
@@ -531,6 +556,10 @@ impl Client {
         self.modal = None;
         if let Some(w) = self.watch.as_mut() {
             w.own_box = None;
+            if let Some(played) = &w.played {
+                self.status = played.end_lines(None).pop().unwrap_or_default();
+                return;
+            }
             w.paused = !play_on;
         }
         self.status = if play_on {

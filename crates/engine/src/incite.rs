@@ -300,7 +300,7 @@ impl WorldState {
                 }
             }
             let ty = i32::from(y) + crate::yields::RADIUS_DY[k];
-            if tx < 0 || ty < 0 || tx >= width || ty >= self.map.stored_h as i32 {
+            if tx < 0 || ty < 0 || tx >= width {
                 continue;
             }
             let Some(i) = self.map.stored_index(tx as u16, ty as u16) else {

@@ -72,20 +72,23 @@ pub struct SiteMap<'w> {
 const NEAREST_START: i32 = 0x270f;
 
 impl<'w> SiteMap<'w> {
+    fn tiles(&self) -> usize {
+        (self.live).map_or(self.active_tiles.len(), |m| m.terrain.len())
+    }
+
     /// `0x4030f0`: the tile is inside the map.
     pub fn inside(&self, x: i32, y: i32) -> bool {
-        y >= 0 && self.height > y && x >= 0 && self.width > x
+        crate::several_maps::tile_index(self.width, self.height, self.tiles(), x, y).is_some()
     }
 
     /// `0x56fff0`: the tile's record, the outside tile when not [`inside`](Self::inside). The
     /// active map reads `0x5deaa8`, any other the `0x6762e8` table; a row holds `width / 2`
     /// records and the column is `x >> 1`.
     pub fn record(&self, x: i32, y: i32, map: usize) -> Record {
-        if !self.inside(x, y) {
+        let index = crate::several_maps::tile_index(self.width, self.height, self.tiles(), x, y);
+        let Some(index) = index else {
             return self.outside;
-        }
-        let row = (self.width & !1) / 2;
-        let index = (row * y + (x >> 1)) as usize;
+        };
         if let Some(m) = self.live.filter(|_| map == 0) {
             return if index < m.terrain.len() {
                 live_record(m, index)

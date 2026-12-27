@@ -98,12 +98,17 @@ impl RegionMaps {
         }
     }
 
+    /// The block's place in the lists; `None` outside the maps. The blocks of the maps lie one after another as their
+    /// tiles do, and a block's y says its map ([`crate::several_maps`]).
+    fn cell(&self, x: i32, y: i32) -> Option<usize> {
+        crate::several_maps::block_index(self.width, self.height, self.land.len(), x, y)
+    }
+
     fn mask(&self, sea: bool, x: i32, y: i32) -> u8 {
-        if x < 0 || y < 0 || x >= self.width || y >= self.height {
-            return 0;
-        }
         let map = if sea { &self.sea } else { &self.land };
-        map.get((y * self.width + x) as usize).copied().unwrap_or(0)
+        self.cell(x, y)
+            .and_then(|i| map.get(i).copied())
+            .unwrap_or(0)
     }
 }
 
@@ -197,7 +202,7 @@ impl WorldState {
 
     /// `0x4030f0`: the tile is inside the map.
     pub(crate) fn on_map(&self, x: i32, y: i32) -> bool {
-        x >= 0 && x < self.logical_width() && y >= 0 && y < self.map.stored_h as i32
+        self.index(x, y).is_some()
     }
 
     /// `0x57012c`: whether the tile is ocean.
@@ -279,12 +284,15 @@ impl WorldState {
     /// route searches' cost cache left as they leave it.
     pub fn build_region_maps(&self, rules: &Rules, cache: &mut PathCache) -> RegionMaps {
         let (cw, ch) = self.coarse_size();
-        let mut maps = RegionMaps::empty(cw, ch);
+        let count = self.map.maps().max(1);
+        let mut maps = RegionMaps::empty(cw, ch * count as i32);
+        maps.height = ch;
+        let of = crate::several_maps::block_rows;
         let mut left = None;
         for sea in [false, true] {
-            let mut map = vec![0u8; (cw * ch).max(0) as usize];
-            for cx in 0..cw {
-                for cy in 0..ch {
+            let mut map = vec![0u8; maps.land.len()];
+            for (rows, cx) in (0..count).flat_map(|m| (0..cw).map(move |cx| (of(m, ch), cx))) {
+                for cy in rows {
                     let (x4, y4) = ((cx << 2) + 1, (cy << 2) + 1);
                     let Some((id, a)) = self.anchor(x4, y4, sea) else {
                         continue;
@@ -304,12 +312,12 @@ impl WorldState {
                         if way <= 0 || way > 4 {
                             continue;
                         }
-                        map[(cy * cw + cx) as usize] |= 1 << d;
-                        let (mx, my) = (self.wrap_coarse(dx + cx), dy + cy);
-                        if mx < 0 || my < 0 || mx >= cw || my >= ch {
-                            continue;
+                        if let Some(i) = maps.cell(cx, cy) {
+                            map[i] |= 1 << d;
                         }
-                        map[(my * cw + mx) as usize] |= 1 << ((d + 4) & 7);
+                        if let Some(i) = maps.cell(self.wrap_coarse(dx + cx), dy + cy) {
+                            map[i] |= 1 << ((d + 4) & 7);
+                        }
                     }
                 }
             }
@@ -350,13 +358,9 @@ impl WorldState {
             }
         }
         if pick < 0 {
-            let (cw, ch) = self.coarse_size();
             let mut best = 99;
             for (i, &(dx, dy)) in TILE_STEPS.iter().enumerate().take(8) {
                 let (nx, ny) = (self.wrap_coarse(dx + cx), dy + cy);
-                if nx < 0 || nx >= cw || ny < 0 || ny >= ch {
-                    continue;
-                }
                 if regions.mask(sea, nx, ny) == 0 {
                     continue;
                 }
@@ -396,26 +400,24 @@ impl WorldState {
         let sea = rules.unit_domain(usize::from(type_id)) == Some(2);
         let mut left = None;
         let (good, start) = self.region_block(rules, cache, regions, from, sea, &mut left);
-        let (cw, ch) = (regions.width, regions.height);
         let nothing = |left| Fallback {
             found: false,
             target: goal,
             search_type: left,
-            flood: vec![0; (cw * ch).max(0) as usize],
+            flood: vec![0; regions.land.len()],
         };
         if !good {
             return nothing(left);
         }
         // The destination's block, whether or not it was a good one.
         let (_, end) = self.region_block(rules, cache, regions, goal, sea, &mut left);
-        let mut flood = vec![0u8; (cw * ch).max(0) as usize];
-        let cell = |x: i32, y: i32| (y * cw + x) as usize;
+        let mut flood = vec![0u8; regions.land.len()];
         let mut ring = [(0i32, 0i32); 256];
         let (mut head, mut tail) = (0usize, 0usize);
         ring[tail] = end;
         tail += 1;
-        if let Some(v) = flood.get_mut(cell(end.0, end.1)) {
-            *v = 1;
+        if let Some(i) = regions.cell(end.0, end.1) {
+            flood[i] = 1;
         }
         let mut found = false;
         loop {
@@ -425,17 +427,17 @@ impl WorldState {
                 found = true;
                 break;
             }
-            let number = flood.get(cell(px, py)).copied().unwrap_or(0);
+            let number = regions.cell(px, py).map_or(0, |i| flood[i]);
             let mask = regions.mask(sea, px, py);
             for (i, &(dx, dy)) in COARSE.iter().enumerate() {
                 if mask & (1 << i) == 0 {
                     continue;
                 }
                 let (nx, ny) = (self.wrap_coarse(dx + px), dy + py);
-                if nx < 0 || nx >= cw || ny < 0 || ny >= ch {
+                let Some(i) = regions.cell(nx, ny) else {
                     continue;
-                }
-                let v = &mut flood[cell(nx, ny)];
+                };
+                let v = &mut flood[i];
                 if *v != 0 {
                     continue;
                 }
@@ -458,10 +460,7 @@ impl WorldState {
                     continue;
                 }
                 let (nx, ny) = (self.wrap_coarse(dx + start.0), dy + start.1);
-                if nx < 0 || nx >= cw || ny < 0 || ny >= ch {
-                    continue;
-                }
-                let v = i32::from(flood[cell(nx, ny)]);
+                let v = regions.cell(nx, ny).map_or(0, |i| i32::from(flood[i]));
                 if v == 0 {
                     continue;
                 }

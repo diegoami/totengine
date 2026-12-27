@@ -1,5 +1,6 @@
 {
  "commit": "81bc1627fd8b822e3221530e8702ab3b0369c084",
+ "superseded": true,
  "scenarios": [
   {
    "age": "Ancient",

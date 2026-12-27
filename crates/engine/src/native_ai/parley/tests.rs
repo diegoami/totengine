@@ -4,6 +4,8 @@ use crate::native_ai::relations::tests::{array, boot, changes, list, num, rules,
 use std::collections::BTreeMap;
 
 const VECTORS: &str = include_str!("../../../../../docs/evidence/person-talks-vectors.txt");
+/// The same talks between the civs that the scenario option 0x8000 names.
+const STAGED_TALKS: &str = include_str!("../../../../../docs/evidence/staged-talks-vectors.txt");
 
 const STORED: usize = 10;
 
@@ -111,10 +113,14 @@ fn told(said: &[Said]) -> String {
 }
 
 fn replay(kind: &str) -> BTreeMap<String, usize> {
+    replay_of(VECTORS, kind)
+}
+
+fn replay_of(vectors: &'static str, kind: &str) -> BTreeMap<String, usize> {
     let (base, rules) = (boot(), rules());
     let (mut wrong, mut seen) = (Vec::new(), BTreeMap::new());
     let of_kind = |l: &&str| l.split(' ').next() == Some(kind);
-    for (index, line) in VECTORS.lines().filter(of_kind).enumerate() {
+    for (index, line) in vectors.lines().filter(of_kind).enumerate() {
         let (input, output) = line.split_once(" -> ").unwrap();
         let (f, mut native) = (fields(input), fields(output));
         let before = scene(&base, &f);
@@ -122,6 +128,8 @@ fn replay(kind: &str) -> BTreeMap<String, usize> {
         let (person, civ) = (num(&f, "person") as u8, num(&f, "civ") as u8);
         let said = native.remove("said").unwrap();
         let numbers = native.remove("draws").unwrap();
+        let weighed = native.remove("weighed");
+        let mut found = None;
         let mut draws = numbers.split(',').filter(|d| *d != "-");
         // `AMBASSADORS` goes through another box routine and is not in the probe's list.
         let boxes: Vec<_> = said.split('+').filter(|s| *s != "-").collect();
@@ -147,6 +155,22 @@ fn replay(kind: &str) -> BTreeMap<String, usize> {
         } else if kind == "leader" {
             w.turn_against_the_leader(&mut || (table.draw)(0, 0x7fff));
             Ok(())
+        } else if kind == "weigh" {
+            let mut parley = Parley {
+                w: &mut w,
+                rules: &rules,
+                person,
+                civ,
+                table: &mut table,
+                s: Situation::default(),
+                again: false,
+                door: None,
+            };
+            parley.weigh(false);
+            let s = &parley.s;
+            let numbers = [s.war.into(), s.price, s.fear, s.mood, s.firmness.into()];
+            found = Some(numbers.map(|n: i32| n.to_string()).join(","));
+            Ok(())
         } else {
             w.hold_talk(&rules, person, civ, &mut table)
         };
@@ -166,6 +190,7 @@ fn replay(kind: &str) -> BTreeMap<String, usize> {
         }
         *seen.entry("contexts".into()).or_insert(0) += 1;
         let same = done.is_ok()
+            && found.as_deref() == weighed
             && !strayed
             && draws.next().is_none()
             && said_by_us == boxes.join("+")
@@ -175,7 +200,7 @@ fn replay(kind: &str) -> BTreeMap<String, usize> {
                 .all(|(k, v)| ours.get(k).is_some_and(|o| o == v));
         if !same {
             wrong.push(format!(
-                "#{index} {done:?}\nnative {native:?} {said}\nours   {ours:?} {said_by_us}\nof     {}",
+                "#{index} {done:?}\nnative {native:?} {said} {weighed:?}\nours   {ours:?} {said_by_us} {found:?}\nof     {}",
                 &input[..input.len().min(2600)]
             ));
         }
@@ -239,6 +264,16 @@ fn native_parley_vectors() {
         "YOURNUKES1",
         "governments",
     ] {
+        assert!(seen.get(key).is_some_and(|&n| n >= 3), "{key}: {seen:?}");
+    }
+}
+
+#[test]
+fn native_staged_talks_vectors() {
+    assert_eq!(replay_of(STAGED_TALKS, "weigh")["contexts"], 304);
+    let seen = replay_of(STAGED_TALKS, "window");
+    assert_eq!(seen["contexts"], 1000);
+    for key in ["TRIBUTE1", "RID0", "PROPOSECEASE", "PROPOSEPEACE"] {
         assert!(seen.get(key).is_some_and(|&n| n >= 3), "{key}: {seen:?}");
     }
 }

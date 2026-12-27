@@ -20,7 +20,7 @@ What this does not say: how the original game would end these scenarios, or how 
 ## Play it
 
 ```sh
-cargo build --release -p engine --example arena
+cargo build --release -p totui --example arena
 CIVTOT_HOME=... python3 tools/arena.py bench out/bench          # 50 line-ups, 12 seeds each; goes on where it was stopped
 CIVTOT_HOME=... python3 tools/arena.py bench out/bench --seeds 1-24   # more seeds later, in the same files
 python3 tools/arena.py report out/bench                         # the tables below

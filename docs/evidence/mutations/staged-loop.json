@@ -1,0 +1,27 @@
+[
+  [
+    "no aircraft first",
+    "(!air_first || at.pass != 0 || self.is_air(rules, slot))",
+    "true"
+  ],
+  [
+    "aircraft alone in both passes",
+    "(!air_first || at.pass != 0 || self.is_air(rules, slot))",
+    "(!air_first || self.is_air(rules, slot))"
+  ],
+  [
+    "on every turn",
+    "            && self.turn == 1\n",
+    ""
+  ],
+  [
+    "for every civ",
+    "is_some_and(|o| o.protagonist_word == i16::from(civ))",
+    "is_some()"
+  ],
+  [
+    "without the option",
+    "        self.staged(relations::STAGED)\n            && self.turn == 1",
+    "        self.turn == 1"
+  ]
+]

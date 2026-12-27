@@ -37,6 +37,29 @@ pub(crate) fn rules() -> Rules {
     tot_kit::parse_rules(&rules_text())
 }
 
+/// [`rules`] with one unit type in the air.
+fn airborne(kind: u8) -> Rules {
+    let text = rules_text();
+    let mut units = None;
+    let lines = text.lines().map(|line| {
+        if line.trim() == "@UNITS" {
+            units = Some(0);
+            return line.to_string();
+        }
+        let Some(row) = units.as_mut() else {
+            return line.to_string();
+        };
+        *row += 1;
+        let mut fields: Vec<&str> = line.split(',').collect();
+        if *row != usize::from(kind) + 1 || fields.len() < 4 {
+            return line.to_string();
+        }
+        fields[2] = " 1";
+        fields.join(",")
+    });
+    tot_kit::parse_rules(&lines.collect::<Vec<_>>().join("\n"))
+}
+
 /// A small world: four civs on 40 x 30, so that they meet early.
 pub(crate) fn config(seed: u32) -> NewGameConfig {
     NewGameConfig {
@@ -442,6 +465,60 @@ fn the_loop_visits_units_as_the_original_does() {
             runs += 1;
         }
         assert_eq!(runs, native, "orders {orders:x}");
+    }
+
+    // The first turn of the civ that a scenario with the option 0x8000 is about: aircraft go first.
+    // These Rules have none, so one that is not in play takes to the air.
+    let plane = (0..rules.unit_names().len() as u8)
+        .rev()
+        .find(|&t| t != fighter)
+        .unwrap();
+    let rules = airborne(plane);
+    assert!(WorldState::native_kind(&rules, plane));
+    let mut staged = w.clone();
+    for &i in [own[0], own[3], own[4]].iter() {
+        staged.units[i].type_id = plane;
+        staged.units[i].moves_left = 1;
+    }
+    staged.turn = 1;
+    staged.research_settings.flags |= 0x80;
+    staged.ai_state.scenario_flags = Some(0x8000);
+    let objectives = |civ: u8| {
+        Some(tot_kit::ScenarioObjectives {
+            protagonist_word: civ.into(),
+            decisive_victory: 4,
+            marginal_victory: 3,
+            marginal_defeat: 2,
+            decisive_defeat: 1,
+        })
+    };
+    staged.scenario_objectives = objectives(civ);
+    let order = |w: &WorldState| {
+        let mut run = w.clone();
+        let mut out = Vec::new();
+        while let Some(slot) = run.next_native_unit(&rules, civ) {
+            out.push(format!("dispatch:{slot}"));
+            run.units[slot].moves_left = 0;
+        }
+        out
+    };
+    let mut special = inputs(&staged, vec![Effect::Spend]);
+    special.types.insert(plane, (1, 0));
+    let plain = staged.units_loop(&rules, &special).calls;
+    special.special = true;
+    let native = staged.units_loop(&rules, &special).calls;
+    assert_ne!(native, plain);
+    assert_eq!(order(&staged), native);
+    let others: [&dyn Fn(&mut WorldState); 4] = [
+        &|w| w.turn = 2,
+        &|w| w.research_settings.flags &= !0x80,
+        &|w| w.ai_state.scenario_flags = Some(0x7fff),
+        &|w| w.scenario_objectives = objectives(civ % 7 + 1),
+    ];
+    for change in others {
+        let mut other = staged.clone();
+        change(&mut other);
+        assert_eq!(order(&other), plain);
     }
 }
 

@@ -9,8 +9,7 @@
 //! The landmasses need nothing: the original numbers them 64 to a map in one table of 256 (static, from the files).
 //!
 //! **Not used by a game yet.** [`crate::boot`] loads the first map alone and keeps the others aside, until a game asks
-//! for [`ALL_MAPS`]. What is still missing here: every way
-//! from one map to another.
+//! for [`ALL_MAPS`]. Units go from one map to another by [`crate::crossing`].
 
 use crate::player::Observation;
 use crate::{City, MapState, Unit, WorldState};

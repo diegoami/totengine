@@ -137,6 +137,50 @@ Steps A and B of [the plan](../../lab/characters-plan.md), as the orchestrator p
 
 `tools/arena.py run ... --characters SHEET` and the examples' last argument take another sheet.
 
+### Step B: holding objective cities
+
+**It does not help.** The setting exists, is tested, and is in none of our sheets, so no seat of the clients uses it.
+
+`CIV hold M N MEANS`: an objective city that counts one is to have M defenders, one that counts three N. Means, one or more: `stay` (the best defenders inside are left out of the unit loop), `build` (a city short of them builds one), `send` (soldiers within six steps come); with `near` only while an enemy's soldier is within three steps. All of it happens between the ported strategy pass and the unit loop (`native_ai/hold.rs`); no ported function changed.
+
+**Tuning**, seeds 1 to 12, objectives of the civ against `original-units-1` on the same seeds (*engine runs*). The 30 trials are all listed. The last two lines pinned units of the defending role only; that was a trial state and is not in the code.
+
+| Means | West Rome, mean difference (M N) | Byzantium |
+| --- | --- | --- |
+| `stay build` | -5.4 (1 2), -7.9 (2 3), -3.4 (3 6) | -0.5 (2 3) |
+| `stay` | -4.2 (1 2), -2.5 (3 6) | |
+| `build` | -1.1 (1 2), -2.2 (3 6) | -5.2 (2 3) |
+| `near stay build` | -5.7 (2 3), -5.1 (3 6) | |
+| `near stay` | -4.5 (2 3), -2.7 (3 6) | |
+| `near build` | -1.5 (2 3), -4.6 (3 6) | **+1.4** (2 3) |
+| `near stay build send` | -6.8 (2 3) | -1.4 (2 3) |
+| `near stay send` | -7.7 (2 3) | -2.4 (2 3) |
+| `near build send` | **+0.5** (2 3), -2.7 (3 6) | -0.3 (2 3), -4.4 (3 6) |
+| `near send` | -0.8 (2 3) | -2.4 (2 3) |
+| `stay build`, defending role only | -3.2 (1 2), -6.6 (3 6) | |
+| `stay`, defending role only | -4.4 (1 2), -5.2 (3 6) | |
+
+**Judged** on seeds 101 to 124, which the tuning had not touched, on engine code `0c75a80f`: the best form of the tuning, and the plan's own form (`stay build`), each civ in its own version.
+
+| Civ and form | Median | Mean difference | 95 in 100 | Better, worse | Chance alone | Won, stalemate, lost |
+| --- | --- | ---: | :---: | :---: | ---: | --- |
+| West Rome, `2 3 near build send` | 23.5 to 31 | +5.4 | +1.3 to +9.7 | 14, 7 | 0.021 | 3, 7, 14 (before: 1, 3, 20) |
+| West Rome, `3 6 stay build` | 23.5 to 26 | +2.0 | -1.5 to +5.7 | 12, 10 | 0.309 | 0, 2, 22 |
+| Byzantium, `2 3 near build` | 30 to 30 | -0.1 | -2.9 to +2.9 | 11, 12 | 0.960 | 0, 6, 18 (before: 0, 7, 17) |
+| Byzantium, `2 3 stay build` | 30 to 32.5 | +0.7 | -2.4 to +3.8 | 13, 9 | 0.704 | 0, 5, 19 |
+
+The first line is one "likely" among four questions, and `original-units-1` did badly on just these seeds: a mean of 23.0 against 29.5 on seeds 1 to 12. So one more comparison was fixed before it was played, that form alone on 60 fresh seeds:
+
+| | Median | Mean difference | 95 in 100 | Better, worse | Chance alone | Won, stalemate, lost |
+| --- | --- | ---: | :---: | :---: | ---: | --- |
+| West Rome, `2 3 near build send`, seeds 201 to 260 | 28 to 28.5 | +0.6 | -2.4 to +3.6 | 28, 30 | 0.730 | 5, 16, 39 (before: 6, 14, 40) |
+
+The gain did not come again. Over all 84 unseen pairs it is +2.0 with a standard error of 1.3.
+
+**Why is not known.** On the tuning seeds every form with `stay` lost ground for West Rome, and one could think that is because a soldier with a post no longer strikes out at besiegers. The unseen seeds do not bear that out: there `3 6 stay build` did no worse than the original's AI. A single game spreads by about seven objectives, so an effect of less than about three would not have been seen here.
+
+**Recommendation:** leave holding out of the sheets, and do not go on to steps C and D on the strength of this. If the owner wants characters for their look rather than their strength, targets (step C) are the next thing one could see on the map.
+
 ## Texts for the shared files
 
 **`CHANGELOG.md`** (Unreleased): **A bot for each civilization** when a scenario is watched, in both clients: the original's AI, ToTEngine's own or, where one is written, a ToTEngine character, with signs in the legend (row 32).
@@ -147,11 +191,13 @@ Steps A and B of [the plan](../../lab/characters-plan.md), as the orchestrator p
 
 **`docs/evidence/mutations/README.md`**: | `character.json` | `crates/engine/src/character.rs` | `character::` | 9/9 |
 
+| `hold.json` | `crates/engine/src/native_ai/hold.rs` | `hold::tests` | 32/32 |
+
 | `mixed-bots.json` | `crates/engine/src/native_ai/mixed.rs` | `mixed::` | 12/12 |
 
 **`Makefile`** (`test`): `python3 -m unittest discover -s tools -p 'test_arena.py'` and `tools/arena.py` in a `py_compile` line.
 
-**`docs/scenario-engine-baseline.json`**: the page for a new world changes `crates/totui/src/client/mod.rs`, `routes.rs` and `scenario.rs`.
+**`docs/scenario-engine-baseline.json`**: characters change `crates/engine/src/human.rs`, `lib.rs`, `movement.rs`, `newgame.rs` and `crates/totui/src/client/scenario.rs`.
 
 ## Two points of the picture
 

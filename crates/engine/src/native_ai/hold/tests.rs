@@ -61,6 +61,39 @@ fn the_best_defenders_stay() {
     assert_eq!(run, [2]);
 }
 
+/// Each means does its own and nothing else.
+#[test]
+fn one_means_does_not_bring_another() {
+    let units = [(GUARD, 2, 20, 10), (GUARD, 2, 24, 10)];
+    let did = |means: &str| {
+        let (mut w, rules) = set("0 0 stay", &units);
+        for u in &mut w.units {
+            (u.orders, u.goto) = (NONE, None);
+        }
+        w.cities[0].building = -5;
+        let sheet = format!("character-1\nscenario 0000000000000000\n2 hold 0 2 {means}");
+        w.cast = Sheet::parse(&sheet).unwrap().cast;
+        w.hold_cities(&rules, 2);
+        let sent = w.units[1].goto == Some((20, 10));
+        (!posts(&w).is_empty(), w.cities[0].building != -5, sent)
+    };
+    assert_eq!(did("stay"), (true, false, false));
+    assert_eq!(did("build"), (false, true, false));
+    assert_eq!(did("send"), (false, false, true));
+    assert_eq!(did("stay build send"), (true, true, true));
+}
+
+/// A type with more hits is worth more than one with the same defence.
+#[test]
+fn hits_count_behind_walls() {
+    let (_, mut rules) = set("0 1 stay", &GARRISON);
+    let units = rules.sections.get_mut("UNITS").unwrap();
+    units.rows[usize::from(RIDER)][6] = units.rows[usize::from(GUARD)][6].clone();
+    units.rows[usize::from(RIDER)][7] = "3h".into();
+    let (rider, guard) = (usize::from(RIDER), usize::from(GUARD));
+    assert!(worth(&rules, rider) > worth(&rules, guard));
+}
+
 #[test]
 fn a_post_is_for_one_turn_and_one_unit() {
     let (mut w, rules) = set("0 1 stay", &[(WALL, 2, 20, 10), (GUARD, 2, 20, 10)]);
@@ -168,6 +201,9 @@ fn soldiers_near_by_are_sent_for() {
     // The nearest first; the better defender of the two in the city stays.
     assert_eq!(sent(1, &|_| ()), [5]);
     assert_eq!(sent(9, &|_| ()), [1, 5]);
+    // One of two is there already: one is sent.
+    let inside = |w: &mut WorldState| (w.units[2].x, w.units[2].y) = (20, 10);
+    assert_eq!(sent(2, &inside), [5]);
     // Who is on his way counts, who cannot move is not asked, and nobody crosses the sea.
     let on_the_way = |w: &mut WorldState| w.units[1].goto = Some((20, 10));
     let (mut w, rules) = set("0 1 send", &units);
@@ -201,6 +237,11 @@ fn only_an_enemy_near_by_counts() {
     assert!(held(RIDER, 0, 26, 5));
     assert!(!held(RIDER, 2, 26, WAR));
     assert!(!held(SETTLER, 3, 26, WAR));
+    // Barbarians are enemies whatever the treaty word says.
+    let (mut w, rules) = set("0 1 stay near", &[(WALL, 2, 20, 10), (RIDER, 0, 26, 10)]);
+    w.diplomacy[2][0] = 0;
+    w.hold_cities(&rules, 2);
+    assert_eq!(posts(&w), [0]);
 }
 
 /// Through a whole turn: the garrison is where it was, though an enemy stands beside the city.

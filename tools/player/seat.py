@@ -83,9 +83,13 @@ class Seat:
         self.apply(order, result)
         if action in ("end_turn", "load"):
             self.wait("turn")
-        elif result.get("won") is not None:
-            pass
+        elif result.get("won") is not None or "occupied" in str(result.get("outcome")) or self.carries(order):
+            self.look()  # a stack fell, or a cargo moved
         return result
+
+    def carries(self, order):
+        unit = next((u for u in self.state["units"] if u["index"] == order.get("unit")), None)
+        return unit is None or self.kinds[unit["type"]]["hold"] or 0x80 & (self.kinds[unit["type"]]["flags"] or 0)
 
     def apply(self, order, r):
         s = self.state
@@ -123,17 +127,25 @@ class Seat:
     def around(self, at):
         return [p for p in (self.step(at, side) for side in SIDES) if p]
 
+    def straight(self, a, b):
+        """The steps of a straight line, the last one onto `b`."""
+        out = []
+        while a != b:
+            a = min(self.around(a), key=lambda p: (self.apart(p, b), abs(p[0] - b[0]) + 2 * abs(p[1] - b[1])))
+            out.append(a)
+        return out
+
     def apart(self, a, b):
         dx, dy = abs(a[0] - b[0]), abs(a[1] - b[1])
         if not self.flat:
             dx = min(dx, self.width - dx)
-        return max(dy, (dx + dy) // 2)
+        return (dx + dy) // 2
 
 
 HELP = """b [X Y [R]]        the board around a place (terrain letter; own units A.., foreign a..)
 u [NAME]           own units            f  foreign units in sight      c  own cities
 C                  known foreign cities  s  the civ and its neighbours  o  objectives
-m U X,Y [X,Y ..]   move step by step     g U X,Y  go to    x U X,Y  move with the yes to an incident
+m U X,Y [X,Y ..]   move step by step, straight between places (into an enemy: an attack)     g U X,Y  go to    x U X,Y  move with the yes to an incident
 fort|sentry|skip|disband|unload|home|wake|found|road|... U
 build CITY NAME    buy CITY    sell CITY ID    rates TAX SCIENCE    talk CIV
 n                  news        e  end turn    save FILE    load FILE    raw {json}    q CITY  all of a city
@@ -200,7 +212,7 @@ class Prompt(Seat):
         parts = self.hello["move_fragments"]
         fuel = f" fuel {u['fuel']}" if u.get("fuel") is not None else ""
         mv = f" mv {u['moves_left'] / parts:.4g}" if "moves_left" in u else f" civ {u['owner']}"
-        orders = {-1: "", 1: " F", 2: " F", 3: " sleeps", 11: " goto"}.get(u.get("orders", -1), f" order {u.get('orders')}")
+        orders = {-1: "", 1: " F", 2: " F", 3: " sleeps", 12: " goto"}.get(u.get("orders", -1), f" order {u.get('orders')}")
         return f"{u['index']}:{u['name']}{'*' if u['veteran'] else ''} {u['x']},{u['y']} hp {u['hp']}/{u['hp_most']}{mv}{fuel}{orders}"
 
     def city_line(self, c):
@@ -262,9 +274,15 @@ class Prompt(Seat):
             self.replies.append(json.loads(text.split(None, 1)[1]))
             return ""
         if k == "m":
-            out = ""
+            out, u = "", next((u for u in s["units"] if u["index"] == n(1)), None)
+            if not u:
+                return "no such unit"
+            here, way = (u["x"], u["y"]), []
             for t in w[2:]:
-                r = self.act("move", unit=n(1), to=at(t))
+                way += self.straight(here, tuple(at(t)))
+                here = tuple(at(t))
+            for p in way:
+                r = self.act("move", unit=n(1), to=list(p))
                 out = self.result(r)
                 if r["type"] == "game_over" or not r["ok"] or not r.get("unit"):
                     break

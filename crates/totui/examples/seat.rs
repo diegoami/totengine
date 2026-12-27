@@ -204,7 +204,7 @@ impl Seat {
         let improvements: Vec<Value> = (1..67)
             .map(|k| {
                 json!({"id": k, "name": self.improvement_name(k), "cost": r.improvement_cost(k),
-                    "upkeep": r.improvement_upkeep(k), "requires": r.improvement_prereq_raw(k), "wonder": k > 38})
+                    "upkeep": r.improvement_upkeep(k), "requires": r.improvement_prereq_raw(k), "wonder": k > 39})
             })
             .collect();
         let terrain: Vec<Value> = (0..11)
@@ -775,6 +775,23 @@ impl Seat {
         })
     }
 
+    /// A step into a city nobody defends is an order of its own; the clients choose it as this does.
+    fn walk_in(&mut self, c: Command, why: &str) -> Result<Option<OrderResult>, String> {
+        let (Command::Move { unit, to } | Command::MoveSure { unit, to }) = c else {
+            return Err(why.into());
+        };
+        let v = self.s.view();
+        let there = v.observation.cities.iter().find(|k| (k.x, k.y) == to);
+        let there = there.filter(|_| why.contains("occupy it instead"));
+        let city = there.and_then(|k| v.known_cities.iter().find(|e| e.slot == k.index));
+        let city = *city.ok_or(why.to_string())?;
+        let order = match c {
+            Command::MoveSure { .. } => Command::OccupySure { unit, city },
+            _ => Command::Occupy { unit, city },
+        };
+        Ok(submit(&mut self.s, order)?)
+    }
+
     /// The questions a person's client can show, asked for before the first order that needs them.
     fn prepare(&mut self, command: &Command) -> Result<(), String> {
         if matches!(
@@ -836,7 +853,7 @@ impl Seat {
         }
         let sent = self.command(a).and_then(|c| {
             self.prepare(&c)?;
-            Ok(submit(&mut self.s, c)?)
+            submit(&mut self.s, c).or_else(|why| self.walk_in(c, why))
         });
         let done = match sent {
             Ok(done) => done,

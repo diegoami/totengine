@@ -1,0 +1,27 @@
+[
+ [
+  "one civ for a file",
+  "        let (Some(civ), None) = (civs.next(), civs.next()) else {",
+  "        let (Some(civ), _) = (civs.next(), civs.next()) else {"
+ ],
+ [
+  "one file for a civ",
+  "        if found.iter().any(|f: &OwnEvents| f.civ == civ) {",
+  "        if false {"
+ ],
+ [
+  "the events of the chosen civ",
+  "files.own_events.iter().find(|e| e.civ == civ)",
+  "files.own_events.first()"
+ ],
+ [
+  "the identity goes with them",
+  "            self.sources.insert(\"events\".into(), own.source.clone());\n",
+  ""
+ ],
+ [
+  "the marks round the letters",
+  "n.trim_matches(['-', '_', ' '])",
+  "n.trim_matches(['-', ' '])"
+ ]
+]

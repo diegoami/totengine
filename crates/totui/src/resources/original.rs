@@ -319,6 +319,7 @@ impl OriginalCapture {
                 events_unreadable: false,
                 lua: false,
                 lent_by: None,
+                own_events: Vec::new(),
             },
             bytes: buffers,
             identity,

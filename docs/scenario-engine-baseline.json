@@ -38,7 +38,7 @@
     "crates/engine/src/human/diplomacy.rs": "baf2ad871abf58dfa9a6f932a91b3a1ffa7d1984123b5874b39e8a84c036aeef",
     "crates/totui/src/client/routes.rs": "845ec776b58c7a226ae08c5b0e23f468020b79bf6a6de2b9586bab1ae6dc8973",
     "crates/totui/src/client/chrome.rs": "8fb42e5564c6b828462be143f9b87d44eca5afa4351a3def7945e56284dbeb3e",
-    "crates/totui/src/client/desktop.rs": "1ae607aabb686ca4199aac55e312c1f3cb9e7ee8cbfc81c55e1ffacde6fbe8aa",
+    "crates/totui/src/client/desktop.rs": "3b748635acd89db698938e203863c97b728fe9797a96c86b38568d45e0c83924",
     "crates/totui/src/client/play.js": "2a1b3916f23b80b8309f09797e7272b03815c58eea33c0c8cef5a029902fc10e",
     "crates/totui/src/client/pedia.rs": "daaeb8d7b9c34661a2f0cafa9fd0a030fae6bbfb22b897119fc16902c1feeb43",
     "crates/engine/src/movement.rs": "e2f72703eab5a311df1869e93294780f4ca8e1551ce4cf7152e66548ec2a6e00",

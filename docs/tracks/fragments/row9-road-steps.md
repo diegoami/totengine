@@ -21,6 +21,7 @@ The original counts movement in road steps: the first row of `@COSMIC` (byte `0x
 * **Native**, `tools/road_steps_check.py`: 800 whole movements `0x568da2` and 1,360 steps of the move routine with 1, 2, 4 and 5 road steps to a move. Replays `native_road_steps_allowances` and `native_movement_step_vectors`: all equal.
 * **Native**, `tools/ai_visit_scenario_check.py`, now with AE 1200 BC: 140 of its 142 visits are equal in every run, draw and what they leave elsewhere. The two others: one reads stack garbage in the original, one differs in the tiles counted as seen. Neither is about movement. In all seven games 1,178 of 1,208.
 * **Native, the same check with the number changed** (`TOTENGINE_ROAD_STEPS`), all five scenarios for 40 turns: with 2, 957 of 984; with 4, 1033 of 1097; with 5, 1034 of 1078 visits equal. Most of the differences are the derived "who has noticed this unit" (decision 0010, point 7), then stack garbage; none is in what a step costs.
+* Mutations: `mutations/road-steps.json` 11 of 11 killed, `mutations/spent-attacker.json` 11 of 11.
 * `installed_scenarios_are_watched`: the five scenarios with nobody in them, three rounds each; every living civ has a player, no local is missing.
 * `a_scenario_counts_movement_in_its_road_steps`; `installed_scenarios_begin_play_and_load` and the preflight test take AE 1200 BC in.
 

@@ -34,6 +34,7 @@
 //!   the engine's rule is in `founding.rs`);
 //! - what an AI chooses next (the item stays).
 
+use crate::totpp::Item;
 use tot_kit::Rules;
 
 use crate::founding::PALACE;
@@ -179,6 +180,8 @@ impl WorldState {
 
     /// One turn of production in city `idx` (`0x4c6210`).
     pub fn production_step(&mut self, rules: &Rules, idx: usize) -> Option<Built> {
+        // `0x4cb100`, with ToTPP's mask.
+        self.cities.get_mut(idx)?.flags &= !crate::totpp::BOUGHT;
         let c = self.cities.get(idx)?;
         let civ = (c.owner & 0x0F) as u8;
         let item = c.building;
@@ -202,6 +205,9 @@ impl WorldState {
         } else {
             None
         };
+        let carried = [Item::Unit, Item::Improvement, Item::Wonder]
+            .map(|item| self.carries_over(rules, item));
+        let stays = |item: Item| carried[item as usize];
         let c = &mut self.cities[idx];
         if item != CAPITALIZATION {
             c.shield_box = (c.shield_box as i32 + net).clamp(0, u16::MAX as i32) as u16;
@@ -267,7 +273,11 @@ impl WorldState {
                 // the reset discard all accumulated shield overflow.
                 self.wonders[wonder] = idx as i16;
                 c.flags |= 0x100;
-                c.shield_box = 0;
+                c.shield_box = if stays(Item::Wonder) {
+                    (box_now - cost) as u16
+                } else {
+                    0
+                };
                 self.wonder_completed(rules, civ, wonder);
                 return Some(Built::Wonder(wonder as u8));
             }
@@ -281,7 +291,7 @@ impl WorldState {
             // Human improvement completions pass through 0x4c7fa4;
             // ordinary AI improvements branch to 0x4c7ff5 and retain
             // their overflow. Wonders above always take the reset path.
-            c.shield_box = if self.human_mask & (1 << civ) != 0 {
+            c.shield_box = if self.human_mask & (1 << civ) != 0 && !stays(Item::Improvement) {
                 0
             } else {
                 (box_now - cost) as u16

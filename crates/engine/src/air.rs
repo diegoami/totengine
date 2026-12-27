@@ -356,12 +356,13 @@ pub(crate) mod tests {
             crate::events::EVENT_RULES,
             crate::totpp::SCENARIO_RULES,
             crate::totpp::SCENARIO_MOVEMENT,
+            crate::totpp::SCENARIO_PRODUCTION,
             crate::research::FILED_GROUPS,
         ];
         // 4096 is kept for the scenarios' Lua scripts.
         assert_eq!(
             bits,
-            [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 8192, 65536]
+            [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 8192, 16384, 65536]
         );
     }
 

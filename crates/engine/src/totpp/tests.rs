@@ -101,6 +101,7 @@ fn a_game_without_the_correction_follows_no_row() {
     let r = rules("NoStackKills, 1\nCityPopulationLossAttack, 1\nCityPopulationLossCapture, 1");
     let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
     assert!(!w.dies_alone(&r));
+    assert!(!w.carries_over(&rules("ProductionCarryOver, 1"), Item::Unit));
     assert_eq!(
         (w.size_after_attack(&r, 5), w.size_left_by_capture(&r, 5, 4)),
         (4, 4)
@@ -130,4 +131,57 @@ fn the_movement_rows_that_differ_are_asked_for() {
     assert_eq!(under(4, caesar), ["RailroadMultiplier", "RiverMultiplier"]);
     assert!(under(3, "RoadMultiplier, 1, 3\nRailroadMultiplier, 1, -1").is_empty());
     assert_eq!(under(2, "RoadMultiplier, 1, 3"), ["RoadMultiplier"]);
+}
+
+/// Every context of `tools/totpp_production_check.py`: caravans, what is left of the shields, the workshop's veterans, and
+/// the city whose production was bought.
+#[test]
+fn native_production_and_trade_under_the_rows() {
+    let mut parts = std::collections::BTreeMap::<&str, usize>::new();
+    let text = include_str!("../../../../docs/evidence/totpp-production-vectors.txt");
+    let written = |name: &str, row: &str| match row {
+        "-" => String::new(),
+        row => format!("{name}, {}\n", row.replace(',', ", ")),
+    };
+    let world = || {
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        w.corrections |= SCENARIO_PRODUCTION;
+        w
+    };
+    for line in text.lines().filter(|l| !l.starts_with('#')) {
+        let f: Vec<&str> = line.split(' ').collect();
+        *parts.entry(f[0]).or_default() += 1;
+        match f[0] {
+            "trade" => {
+                let (gold, science) = f[1].split_once(',').unwrap();
+                let rows = written("TradeGoldMultiplier", gold)
+                    + &written("TradeScienceMultiplier", science);
+                let case = line.splitn(3, ' ').nth(2).unwrap();
+                crate::trade_route::tests::replay(case, Some(&rows));
+            }
+            "carry" => {
+                let item = match f[2] {
+                    "unit" => Item::Unit,
+                    "improvement" => Item::Improvement,
+                    _ => Item::Wonder,
+                };
+                let stays =
+                    world().carries_over(&rules(&written("ProductionCarryOver", f[1])), item);
+                assert_eq!(if stays { f[3] } else { "0" }, f[4], "{line}");
+            }
+            "veteran" => {
+                let stays = world().renews_veterans(&rules(&written("LWPreserveVeterancy", f[1])));
+                assert_eq!(f[2] == "1" && stays, f[3] == "1", "{line}");
+            }
+            _ => {
+                let bits = |text| u32::from_str_radix(text, 16).unwrap();
+                assert_eq!(bits(f[2]) & BOUGHT, 0, "{line}");
+            }
+        }
+    }
+    let parts: Vec<_> = parts.into_iter().collect();
+    assert_eq!(
+        parts,
+        [("bought", 4), ("carry", 56), ("trade", 400), ("veteran", 8)]
+    );
 }

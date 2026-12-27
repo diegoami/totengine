@@ -16,6 +16,8 @@
 //! * **The movement rows** ([`ways`]), how many squares along a railroad, a road, a river, and for a unit to which all
 //!   squares are road, make a move.
 //!
+//! * **The rows about production and trade** (`totpp/production.rs`).
+//!
 //! A new game asks for these rules by a correction for each part, unless the player does not want them. Older games do
 //! without.
 
@@ -28,8 +30,10 @@ use crate::WorldState;
 pub const SCENARIO_RULES: u32 = 2048;
 /// The same for the movement rows.
 pub const SCENARIO_MOVEMENT: u32 = 8192;
-/// Both: what a player leaves out who wants the rules of the unpatched original.
-pub const ALL_PARTS: u32 = SCENARIO_RULES | SCENARIO_MOVEMENT;
+/// The same for the rows about production and trade ([`production`]).
+pub const SCENARIO_PRODUCTION: u32 = 16384;
+/// All of them: what a player leaves out who wants the rules of the unpatched original.
+pub const ALL_PARTS: u32 = SCENARIO_RULES | SCENARIO_MOVEMENT | SCENARIO_PRODUCTION;
 
 /// A row, and whether its value asks for something else than the original does.
 type Row = (&'static str, fn(i64) -> bool);
@@ -62,6 +66,7 @@ fn asked_of(rows: &[Row], rules: &Rules) -> Vec<&'static str> {
 pub fn asked(rules: &Rules) -> Vec<&'static str> {
     let mut rows = asked_of(&FOLLOWED, rules);
     rows.extend(ways::asked(rules));
+    rows.extend(asked_of(&production::FOLLOWED, rules));
     rows
 }
 
@@ -70,18 +75,17 @@ pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
     let when = |asked: bool, bit: u32| if asked { bit } else { 0 };
     when(!asked_of(&FOLLOWED, rules).is_empty(), SCENARIO_RULES)
         | when(!ways::asked(rules).is_empty(), SCENARIO_MOVEMENT)
+        | when(
+            !asked_of(&production::FOLLOWED, rules).is_empty(),
+            SCENARIO_PRODUCTION,
+        )
 }
 
 /// The other rows that change play, judged by the defaults the library's author gives. Rows about pictures and sizes of
 /// tables are not among them.
-const NOT_FOLLOWED: [Row; 11] = [
+const NOT_FOLLOWED: [Row; 6] = [
     ("NavigableRiversIntercardinal", |v| v == 0),
     ("ImpassableAir", |v| v != 0),
-    ("TradeGoldMultiplier", |v| v != 100),
-    ("TradeScienceMultiplier", |v| v != 100),
-    ("NoIncrementalRushBuy", |v| v != 0),
-    ("ProductionCarryOver", |v| v != 0),
-    ("LWPreserveVeterancy", |v| v != 0),
     ("AICapitalizationLimit", |v| v != 512),
     ("BarbOffensiveUnitLimit", |v| v != 16),
     ("PlayableTribes", |v| v & 0xfe != 0xfe),
@@ -104,7 +108,12 @@ fn keeps(row: Option<i64>, size: u16) -> u16 {
 
 impl WorldState {
     fn row(&self, rules: &Rules, name: &str) -> Option<i64> {
-        (self.corrections & SCENARIO_RULES != 0)
+        self.row_of(SCENARIO_RULES, rules, name)
+    }
+
+    /// The first value of a row, in a game that follows this part of the rows.
+    fn row_of(&self, part: u32, rules: &Rules, name: &str) -> Option<i64> {
+        (self.corrections & part != 0)
             .then(|| rules.cosmic2(name))
             .flatten()
     }
@@ -168,6 +177,8 @@ impl WorldState {
     }
 }
 
+mod production;
 #[cfg(test)]
 pub(crate) mod tests;
+pub(crate) use production::{Item, BOUGHT, LOCKED};
 pub mod ways;

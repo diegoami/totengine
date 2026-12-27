@@ -1055,7 +1055,7 @@ impl WorldState {
     /// units, the city radius around its cities.
     pub(crate) fn visible_indices(&self, civ: u8) -> Vec<usize> {
         let w2 = 2 * self.map.stored_w as i32;
-        let mut seen = vec![false; self.map.stored_w * self.map.stored_h];
+        let mut seen = vec![false; self.map.terrain.len()];
         let mut spot = |x: i32, y: i32| {
             if y >= 0 && w2 != 0 {
                 if let Some(i) = self.map.stored_index(x.rem_euclid(w2) as u16, y as u16) {
@@ -1172,7 +1172,7 @@ impl WorldState {
             .map(|(i, u)| (*i, u.orders))
             .collect();
         // Whom the economy of the own cities asks about: the civ's units, and whoever stands in one of the cities.
-        let mut home = vec![false; self.map.stored_w * self.map.stored_h];
+        let mut home = vec![false; self.map.terrain.len()];
         for k in (self.cities.iter()).filter(|k| economy && k.city_id != 0) {
             if let Some(i) = self.map.stored_index(k.x, k.y) {
                 home[i] |= (k.owner & 0x0F) as u8 == civ;

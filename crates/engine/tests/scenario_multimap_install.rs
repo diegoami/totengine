@@ -201,3 +201,89 @@ fn warring_states_calendar_matches_the_saved_years() {
     }
     assert_eq!((years[0], years[9]), (-1399, -1372), "{years:?}");
 }
+
+/// The other maps of Midgard in the engine's one tall world: every record on the tile the file marks for it, every tile
+/// of the file at its place, and the first map as [`engine::boot`] has it.
+#[test]
+fn midgard_boots_with_all_its_maps() {
+    use engine::several_maps::{boot_all_maps, map_of, row_on, without_map};
+    let Some(bytes) = install("Midgard/Midgard.SCN") else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    let sav = tot_kit::parse_sav(&bytes).unwrap();
+    let (one, all) = (engine::boot(&sav, 1), boot_all_maps(&sav, 1));
+    assert_eq!((one.map.maps(), all.map.maps()), (1, 4));
+    let surface = all.map.surface();
+    assert_eq!(all.map.terrain[..surface], one.map.terrain);
+    assert_eq!(all.map.owner[..surface], one.map.owner);
+    for i in 0..all.map.terrain.len() {
+        let (x, y) = all.map.place(i);
+        assert_eq!(all.map.stored_index(x, y), Some(i));
+        let block = &sav.maps[map_of(y)];
+        assert_eq!(all.map.terrain_at(x, y), Some(block.terrain(i % surface)));
+        assert_eq!(all.map.landmass[i], block.landmass(i % surface));
+        assert_eq!(
+            usize::from(all.map.landmass[i] >> 6),
+            map_of(y),
+            "64 landmasses to a map"
+        );
+    }
+    let (mut per_map, mut off) = ([(0, 0); 4], 0);
+    for (u, record) in all.units.iter().zip(&sav.units) {
+        assert_eq!((u.id, u.x), (record.id(), record.x()));
+        if record.y() >= 1024 {
+            assert_eq!((u.y, all.map.stored_index(u.x, u.y)), (record.y(), None));
+            off += 1;
+            continue;
+        }
+        assert_eq!(
+            (map_of(u.y), without_map(u.y)),
+            (record.map_id().into(), record.y())
+        );
+        let i = all.map.stored_index(u.x, u.y).unwrap();
+        assert!(all.map.improvements[i] & 1 != 0);
+        per_map[map_of(u.y)].0 += 1;
+        // Nobody stands there on another map.
+        for map in (0..4).filter(|&m| m != map_of(u.y)) {
+            let y = row_on(map, record.y());
+            let strangers = all.units.iter().filter(|v| (v.x, v.y) == (u.x, y));
+            let theirs = sav.units.iter().filter(|v| usize::from(v.map_id()) == map);
+            let there = theirs.filter(|v| (v.x(), v.y()) == (u.x, record.y()));
+            assert_eq!(strangers.count(), there.count());
+        }
+    }
+    for (c, record) in all.cities.iter().zip(&sav.cities) {
+        assert_eq!((c.city_id, c.map_id), (record.city_id(), 0));
+        let i = all.map.stored_index(c.x, c.y).unwrap();
+        assert!(all.map.improvements[i] & 2 != 0, "{}", c.name);
+        per_map[map_of(c.y)].1 += 1;
+    }
+    assert_eq!((per_map, off), ([(51, 4), (4, 1), (12, 2), (3, 1)], 5));
+}
+
+/// A file with one map gives the same world by either way, to the last field.
+#[test]
+fn one_map_is_the_same_world() {
+    let mut seen = 0;
+    for rel in [
+        "Scenario/FallRome/ROMFALL.scn",
+        "Scenario/Hannibal/Hannibal.scn",
+        "Scenario/Roman Civil Wars/RomCivWars.SCN",
+        "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+        "Scenario/ToT_Constantine/Const.scn",
+    ] {
+        let Some(bytes) = install(rel) else {
+            continue;
+        };
+        let sav = tot_kit::parse_sav(&bytes).unwrap();
+        let (one, all) = (
+            engine::boot(&sav, 7),
+            engine::several_maps::boot_all_maps(&sav, 7),
+        );
+        assert!(format!("{one:?}") == format!("{all:?}"), "{rel}");
+        assert_eq!((all.map.maps(), one.checksum()), (1, all.checksum()));
+        seen += 1;
+    }
+    eprintln!("{seen} scenarios");
+}

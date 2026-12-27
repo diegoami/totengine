@@ -193,8 +193,9 @@ impl WorldState {
         let risk = self.draw_below(256 - cover);
         if risk < intensity.wrapping_mul(2) {
             let k = self.draw_below(20) as usize;
-            if let Some((tx, ty)) = self.offset_tile(x, y, RADIUS_DX[k], RADIUS_DY[k]) {
-                let i = usize::from(ty) * self.map.stored_w + usize::from(tx) / 2;
+            let place = self.offset_tile(x, y, RADIUS_DX[k], RADIUS_DY[k]);
+            let place = place.and_then(|(tx, ty)| Some((tx, ty, self.map.stored_index(tx, ty)?)));
+            if let Some((tx, ty, i)) = place {
                 let terrain = self.map.terrain[i] & 15;
                 if self.map.improvements[i] & (POLLUTION | BUILT) == 0
                     && terrain != OCEAN
@@ -343,9 +344,8 @@ impl WorldState {
         let severity = i32::from(severity);
         let mut drawn = Vec::new();
         for i in 0..self.map.terrain.len() {
-            let row = i / self.map.stored_w;
-            let (x, y) = (2 * (i % self.map.stored_w) + (row & 1), row);
-            let at = (x as u16, y as u16);
+            let at = self.map.place(i);
+            let (x, y) = (i32::from(at.0), i32::from(at.1));
             let terrain = self.map.terrain[i] & 15;
             if terrain > 3 {
                 continue;

@@ -11,6 +11,7 @@ mod editor;
 mod emissary;
 mod ending;
 mod isotrident;
+mod marks;
 mod news;
 mod paths;
 mod result;
@@ -6049,7 +6050,6 @@ impl Client {
     }
     fn map_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
         let o = &v.observation;
-        let color = chrome::civ_color;
         let (mx, my, mw, mh) = self.map_rect();
         let point = |x: u16, y: u16| {
             (
@@ -6060,10 +6060,6 @@ impl Client {
         let grid = (o.w2, o.h, o.wraps);
         // View > Show Hidden Terrain is open (a presentation pass only).
         let bare = self.hidden_terrain();
-        // The marks and names on a small map shrink with it, as the original's do (`0x468100`); below
-        // five pixels a name is left out (client policy: nobody could read it).
-        let m = self.zoom.min(1.);
-        let name_size = (f64::from(style::TYPE_SMALL) * m).round() as u32;
         // What the original leaves out of a small map (`0x464ebc`, its zoom argument): rivers at
         // level -7, buildings and pollution from -5 down, coasts under -4, the rest from -4 down.
         let level = (self.zoom - 1.) / ZOOM_STEP;
@@ -6306,94 +6302,8 @@ impl Client {
         }
         // A watched game shows its own stage.
         let bare = bare || self.watching();
-        for c in o.cities.iter().filter(|_| !bare) {
-            let (px0, py) = point(c.x, c.y);
-            for px in self.copies(o, px0) {
-                if !self.in_view(px, py) {
-                    continue;
-                }
-                draws.push(Draw::Sprite {
-                    x: px - 32. * self.zoom,
-                    y: py - 34. * self.zoom,
-                    w: 64. * self.zoom,
-                    h: 48. * self.zoom,
-                    sprite: self.city_sprite(c.owner, c.size, (c.x, c.y), c.size > 4),
-                });
-                draws.push(rect(
-                    px - 5. * m,
-                    py - 30. * m,
-                    10. * m,
-                    8. * m,
-                    color(c.owner),
-                ));
-                if name_size >= 5 {
-                    draws.push(text(
-                        px - 30. * m,
-                        py + 20. * m,
-                        &c.name,
-                        name_size,
-                        color(c.owner),
-                    ));
-                }
-            }
-        }
-        for u in self.display_units(v).into_iter().filter(|_| !bare) {
-            let (px0, py) = point(u.x, u.y);
-            for px in self.copies(o, px0) {
-                if !self.in_view(px, py) {
-                    continue;
-                }
-                let selected = self.active.is_some_and(|e| e.slot == u.index);
-                draws.push(Draw::UnitSprite {
-                    x: px - 32. * self.zoom,
-                    y: py - 48. * self.zoom,
-                    w: 64. * self.zoom,
-                    h: 64. * self.zoom,
-                    sprite: format!("unit-{}", u.type_id),
-                    unit: u.index,
-                    own: u.owner == o.civ,
-                    selected,
-                    moves_left: u.moves_left,
-                    blink: selected
-                        && self.moving
-                        && u.moves_left > 0
-                        && self.focused
-                        && self.modal.is_none()
-                        && v.phase == Phase::Human
-                        && v.decision.is_none(),
-                });
-                draws.push(rect(
-                    px - 4. * m,
-                    py - 45. * m,
-                    9. * m,
-                    10. * m,
-                    color(u.owner),
-                ));
-                if v.automated.contains(&u.index) && name_size >= 5 {
-                    // The original's shield has a `*` for the letter of the orders (`0x535fc3`).
-                    draws.push(text(px - 3. * m, py - 44. * m, "*", name_size, "#14110f"));
-                }
-                if let Some((_, hp, max)) =
-                    v.unit_health.iter().find(|(slot, _, _)| *slot == u.index)
-                {
-                    let ratio = f64::from(*hp) / f64::from((*max).max(1));
-                    let (bx, by, bw, bh) = (px - 18. * m, py - 52. * m, 36. * m, 4. * m);
-                    draws.push(rect(bx, by, bw, bh, "#322a25"));
-                    draws.push(rect(
-                        bx,
-                        by,
-                        bw * ratio,
-                        bh,
-                        if ratio > 0.6 {
-                            style::MOVE_OK
-                        } else if ratio > 0.3 {
-                            style::MOVE_SOME
-                        } else {
-                            style::MOVE_NONE
-                        },
-                    ));
-                }
-            }
+        if !bare {
+            self.marks_draw(draws, v);
         }
         if !self.watching() {
             self.mark_draw(draws, v);

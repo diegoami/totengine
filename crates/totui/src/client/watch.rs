@@ -23,6 +23,7 @@ mod show;
 #[cfg(test)]
 mod tests;
 
+pub(super) use draw::{color, edge, ink, letters, plate};
 pub(super) use list::Chronicle;
 use list::Told;
 use show::{Show, Side};

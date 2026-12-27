@@ -48,11 +48,13 @@ pub(super) const MENUS: [&str; 7] = [
     "Civilopedia",
 ];
 
-/// The civilization palette shared by map and minimap markers.
+/// A civ's colour on the dark overview: that of the map, and light for the barbarians' black.
 pub(super) fn civ_color(owner: u8) -> &'static str {
-    [
-        "#aaa79a", "#e8c55b", "#709de5", "#e77e72", "#77c98a", "#c68add", "#5ac7d0", "#efb775",
-    ][usize::from(owner.min(7))]
+    if owner == 0 {
+        watch::letters(0)
+    } else {
+        watch::color(owner)
+    }
 }
 
 /// Minimap colour of a terrain type: a few broad classes, game data rather

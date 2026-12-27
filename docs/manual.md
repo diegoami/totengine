@@ -211,6 +211,16 @@ the original, and on wide windows the latest ones stand in their own column:
 
 ![ToTEngine today — the same map at a wide window size, with the messages column at the right below the band](manual/screenshots/map-wide.png)
 
+**Who is who.** Every civilization has one colour, in your own game and in one
+you watch: on the shields, the city names, the overview and the list of events.
+A city stands over its garrison, with its size at the left and its name on a
+plate; the number after one of your cities' names counts your units inside.
+The shield of a unit shows its health and, on your own, the letter of its
+orders: **F** fortified, **S** asleep, **G** on its way, **R**, **I**, **M**,
+**O**, **P** and **E** at work, **\*** automated, **-** none. A second shield
+behind it means more units on the tile. Of a garrison you see only the unit
+that waits for its order; the city window has them all.
+
 ### Units: selecting and moving
 
 - **V** switches between **Moving** and **Viewing**, exactly as in the

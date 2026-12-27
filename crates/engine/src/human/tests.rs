@@ -4022,9 +4022,15 @@ fn a_new_game_follows_the_rules_its_scenario_asks_totpp_for() {
         |rules| HumanSession::scenario("test.sav", &save, rules, None, 1, policy, 9).unwrap();
     for (rows, unwanted, written) in [
         ("NoStackKills, 1", 0, 20 | SCENARIO_RULES),
-        ("NoStackKills, 1", SCENARIO_RULES, 20),
+        ("NoStackKills, 1", crate::totpp::ALL_PARTS, 20),
         ("NoStackKills, 0", 0, 20),
-        ("RailroadMultiplier, 1, 5", 0, 20),
+        (
+            "RailroadMultiplier, 1, 5",
+            0,
+            20 | crate::totpp::SCENARIO_MOVEMENT,
+        ),
+        ("RailroadMultiplier, 1, 5", crate::totpp::ALL_PARTS, 20),
+        ("RoadMultiplier, 1, 3", 0, 20),
     ] {
         let mut s = start(asking(rows));
         s.ask_corrections_but(unwanted).unwrap();

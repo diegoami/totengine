@@ -112,3 +112,22 @@ fn a_game_without_the_correction_follows_no_row() {
         (5, 5)
     );
 }
+
+/// Which movement rows are named in the start box: those that change what a step costs, whatever the parts of a move.
+#[test]
+fn the_movement_rows_that_differ_are_asked_for() {
+    let under = |cosmic: u32, rows: &str| {
+        asked(&tot_kit::parse_rules(&format!(
+            "@COSMIC\n{cosmic}\n\n@COSMIC2\n{rows}\n"
+        )))
+    };
+    let rome = "RoadMultiplier, 1, 3\nRailroadMultiplier, 1, 5\nRiverMultiplier, 1, 3\nAlpineMultiplier, 1, 3";
+    assert_eq!(under(3, rome), ["RailroadMultiplier"]);
+    let bronze = "MovementMultipliers, 1\nRailroadMultiplier, 1\nRiverMultiplier, 4";
+    assert_eq!(under(4, bronze), ["RailroadMultiplier"]);
+    let caesar =
+        "MovementMultipliers, 1\nRailroadMultiplier, 8\nRiverMultiplier, 0\nAlpineMultiplier, 0";
+    assert_eq!(under(4, caesar), ["RailroadMultiplier", "RiverMultiplier"]);
+    assert!(under(3, "RoadMultiplier, 1, 3\nRailroadMultiplier, 1, -1").is_empty());
+    assert_eq!(under(2, "RoadMultiplier, 1, 3"), ["RoadMultiplier"]);
+}

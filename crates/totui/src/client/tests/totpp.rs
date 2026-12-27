@@ -92,7 +92,7 @@ fn the_start_box_names_the_rules_that_are_not_followed() {
     };
     let gaps = &choice.preflight.gaps;
     let gap = gaps.iter().find(|g| g.contains("asks ToTPP")).unwrap();
-    assert!(gap.ends_with("RailroadMultiplier, RiverMultiplier, AlpineMultiplier, PlayableTribes"));
+    assert!(gap.ends_with(": PlayableTribes"));
     assert!(!said(&c).contains("Left out by your choice"));
     c.action(Action::TotppRules).unwrap();
     assert!(said(&c).contains("Left out by your choice"));

@@ -16,10 +16,12 @@ CONFIG, STACK_TOP, STUB = 0x10090000, 0x10098000, 0x10099000
 VIRTUAL_PROTECT = 0x10025058
 MEMMOVE, MEMSET = 0x100237AC, 0x100237A0
 LOG, ON_RULES, LOOK_UP = 0x10003A48, 0x1001872B, 0x10004A9C
+LOOK_UP_ALL, TO_SCRIPTS = 0x10004B0F, 0x10007262
 
 STACK_KILLS = 0x1001AAD2
 CITY_POPULATION = 0x10003DFE
 DEFENCE = 0x10004CD9
+MOVEMENT = 0x100180C7
 
 
 def read(home):
@@ -46,7 +48,8 @@ class Library:
         cpu.mem_write(STUB, b'\x31\xc0\x40\xc2\x10\x00')
         cpu.mem_write(VIRTUAL_PROTECT, struct.pack('<I', STUB))
         for address, answer in ((MEMMOVE, self._memmove), (MEMSET, self._memset), (LOG, self._log),
-                                (ON_RULES, self._on_rules), (LOOK_UP, self._look_up)):
+                                (ON_RULES, self._on_rules), (LOOK_UP, self._look_up),
+                                (LOOK_UP_ALL, self._look_up_all), (TO_SCRIPTS, self._log)):
             cpu.hook_add(UC_HOOK_CODE, answer, begin=address, end=address)
         cpu.mem_write(CONFIG, struct.pack('<I', 1) * 256)  # every switch of TOTPP.ini on
         for installer in installers:
@@ -94,8 +97,20 @@ class Library:
         self.readers.append(self._arguments(cpu, 1)[0])
         self._return(cpu, 0)
 
+    def _look_up_all(self, cpu, *_):
+        """All values of a row, each held between two bounds: how many there are, -1 without the row."""
+        key, to, count, default, low, high = struct.unpack('<IIIiii', cpu.mem_read(cpu.reg_read(self.o.sp) + 4, 24))
+        name = bytes(cpu.mem_read(key, 40)).split(b'\0')[0].decode('latin1')
+        self.asked.append(name)
+        row = self.rows.get(name)
+        values = [*(row or ())][:count]
+        values += [default] * (count - len(values))
+        cpu.mem_write(to, struct.pack(f'<{count}i', *(min(max(v, low), high) for v in values)))
+        self._return(cpu, -1 if row is None else min(len(row), count))
+
     def _look_up(self, cpu, *_):
         key, default = self._arguments(cpu, 2)
         name = bytes(cpu.mem_read(key, 40)).split(b'\0')[0].decode('latin1')
         self.asked.append(name)
-        self._return(cpu, self.rows.get(name, default))
+        value = self.rows.get(name, default)
+        self._return(cpu, value[0] if isinstance(value, tuple) else value)

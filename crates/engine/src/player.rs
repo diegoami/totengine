@@ -1029,6 +1029,8 @@ pub struct Observation {
     pub last_result: Option<OrderResult>,
     /// The parts of a move `moves_left` counts ([`WorldState::movement_parts`]).
     pub movement_parts: u32,
+    /// What a land unit's step costs along each way ([`WorldState::ways`]).
+    pub ways: crate::totpp::ways::Ways,
 }
 
 /// A player: given what its civ sees, the next order. The driver calls
@@ -1377,6 +1379,7 @@ impl WorldState {
             improvement_upkeep,
             last_result: last,
             movement_parts: self.movement_parts(rules),
+            ways: self.ways(rules),
         }
     }
 
@@ -2379,10 +2382,7 @@ impl Game {
                 events.is_some_and(EventEngine::has_rules_left_out),
                 crate::events::EVENT_RULES,
             )
-            | when(
-                !crate::totpp::asked(&self.rules).is_empty(),
-                crate::totpp::SCENARIO_RULES,
-            )
+            | crate::totpp::useful_corrections(&self.rules)
     }
 
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
@@ -2410,6 +2410,9 @@ impl Game {
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {
             self.world.count_in_road_steps(&self.rules);
+        }
+        if corrections & crate::totpp::SCENARIO_MOVEMENT != 0 {
+            self.world.count_in_ways(&self.rules);
         }
         if corrections & crate::air::UNIT_TABLE != 0 {
             self.rules.end_unit_table();

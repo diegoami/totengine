@@ -355,8 +355,13 @@ pub(crate) mod tests {
             CIVS_DESTROYED,
             crate::events::EVENT_RULES,
             crate::totpp::SCENARIO_RULES,
+            crate::totpp::SCENARIO_MOVEMENT,
         ];
-        assert_eq!(bits, [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048]);
+        // 4096 is kept for the scenarios' Lua scripts.
+        assert_eq!(
+            bits,
+            [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 8192]
+        );
     }
 
     const DX: [i32; 8] = [1, 2, 1, 0, -1, -2, -1, 0];

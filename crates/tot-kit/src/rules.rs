@@ -505,19 +505,27 @@ impl Rules {
             .unwrap_or(0)
     }
 
-    /// The first value of a `@COSMIC2` row, ToTPP's section of named rows. The library keeps the rows in the order of the
+    /// The values of a `@COSMIC2` row, ToTPP's section of named rows. The library keeps the rows in the order of the
     /// file and takes the first of a name (`TOTPP.dll` 0.18.4, `0x10001911`); `None` for a name that is not there.
-    pub fn cosmic2(&self, name: &str) -> Option<i64> {
+    pub fn cosmic2_values(&self, name: &str) -> Option<Vec<i64>> {
         let rows = &self.section("COSMIC2")?.rows;
         let row = rows.iter().find(|r| {
             r.first()
                 .is_some_and(|n| n.trim().eq_ignore_ascii_case(name))
         })?;
-        let value = row.get(1)?.trim();
-        match value.strip_prefix("0b") {
-            Some(bits) => i64::from_str_radix(bits, 2).ok(),
-            None => value.parse().ok(),
-        }
+        let value = |text: &String| {
+            let text = text.trim();
+            match text.strip_prefix("0b") {
+                Some(bits) => i64::from_str_radix(bits, 2).ok(),
+                None => text.parse().ok(),
+            }
+        };
+        Some(row[1..].iter().map_while(value).collect())
+    }
+
+    /// The first value of a `@COSMIC2` row.
+    pub fn cosmic2(&self, name: &str) -> Option<i64> {
+        self.cosmic2_values(name)?.first().copied()
     }
 
     /// Unit "until" field (row field 1) as written: the advance that makes

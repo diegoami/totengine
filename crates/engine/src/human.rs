@@ -2027,10 +2027,10 @@ impl HumanSession {
 
     /// Whether this game follows the rules its scenario asks ToTPP for ([`crate::totpp`]).
     pub fn follows_totpp_rules(&self) -> bool {
-        self.game.world.corrections & crate::totpp::SCENARIO_RULES != 0
+        self.game.world.corrections & crate::totpp::ALL_PARTS != 0
     }
 
-    /// The same without those in `unwanted`, which a player may leave out ([`crate::totpp::SCENARIO_RULES`]).
+    /// The same without those in `unwanted`, which a player may leave out ([`crate::totpp::ALL_PARTS`]).
     pub fn ask_corrections_but(&mut self, unwanted: u32) -> Result<(), &'static str> {
         let which = self.may_correct() & !unwanted;
         if which == 0 {

@@ -145,7 +145,7 @@ impl ScenarioFiles {
         if self.totpp_rules {
             0
         } else {
-            engine::totpp::SCENARIO_RULES
+            engine::totpp::ALL_PARTS
         }
     }
 

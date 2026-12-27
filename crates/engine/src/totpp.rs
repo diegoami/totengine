@@ -13,15 +13,23 @@
 //! * **The defence rows**, what defends a unit in halves ([`DefenseMultipliers`]), and `TerrainDefenseForAir` and
 //!   `TerrainDefenseForSea`: 0, the ground does not help an aeroplane or a ship that is attacked.
 //!
-//! A new game asks for these rules by [`SCENARIO_RULES`], unless the player does not want them. Older games do without.
+//! * **The movement rows** ([`ways`]), how many squares along a railroad, a road, a river, and for a unit to which all
+//!   squares are road, make a move.
+//!
+//! A new game asks for these rules by a correction for each part, unless the player does not want them. Older games do
+//! without.
 
 use tot_kit::Rules;
 
 use crate::combat::DefenseMultipliers;
 use crate::WorldState;
 
-/// The correction ([`WorldState::corrections`]) by which a game follows the rows named here, where its rules have them.
+/// The correction ([`WorldState::corrections`]) by which a game follows the rows about battles, where its rules have them.
 pub const SCENARIO_RULES: u32 = 2048;
+/// The same for the movement rows.
+pub const SCENARIO_MOVEMENT: u32 = 8192;
+/// Both: what a player leaves out who wants the rules of the unpatched original.
+pub const ALL_PARTS: u32 = SCENARIO_RULES | SCENARIO_MOVEMENT;
 
 /// A row, and whether its value asks for something else than the original does.
 type Row = (&'static str, fn(i64) -> bool);
@@ -43,24 +51,30 @@ const FOLLOWED: [Row; 13] = [
     ("TerrainDefenseForSea", |v| v == 0),
 ];
 
-/// The rows of these rules that a game can follow and that change it, in our order.
-pub fn asked(rules: &Rules) -> Vec<&'static str> {
-    FOLLOWED
-        .iter()
+fn asked_of(rows: &[Row], rules: &Rules) -> Vec<&'static str> {
+    rows.iter()
         .filter(|(name, differs)| rules.cosmic2(name).is_some_and(differs))
         .map(|(name, _)| *name)
         .collect()
 }
 
-/// The other rows that change play, judged by the
-/// defaults the library's author gives. Rows about pictures and sizes of tables are not among them. The movement rows
-/// have two forms, `Name, 1, N` and `Name, N`; what of them is the original's anyway is not worked out here, but for a
-/// third of a move by road.
-const NOT_FOLLOWED: [Row; 15] = [
-    ("MovementMultipliers", |v| v != 0),
-    ("RailroadMultiplier", |_| true),
-    ("RiverMultiplier", |_| true),
-    ("AlpineMultiplier", |_| true),
+/// The rows of these rules that a game can follow and that change it, in our order.
+pub fn asked(rules: &Rules) -> Vec<&'static str> {
+    let mut rows = asked_of(&FOLLOWED, rules);
+    rows.extend(ways::asked(rules));
+    rows
+}
+
+/// The corrections that make a difference under these rules.
+pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
+    let when = |asked: bool, bit: u32| if asked { bit } else { 0 };
+    when(!asked_of(&FOLLOWED, rules).is_empty(), SCENARIO_RULES)
+        | when(!ways::asked(rules).is_empty(), SCENARIO_MOVEMENT)
+}
+
+/// The other rows that change play, judged by the defaults the library's author gives. Rows about pictures and sizes of
+/// tables are not among them.
+const NOT_FOLLOWED: [Row; 11] = [
     ("NavigableRiversIntercardinal", |v| v == 0),
     ("ImpassableAir", |v| v != 0),
     ("TradeGoldMultiplier", |v| v != 100),
@@ -76,11 +90,7 @@ const NOT_FOLLOWED: [Row; 15] = [
 
 /// The rows of these rules that ask for something no game follows yet.
 pub fn not_followed(rules: &Rules) -> Vec<&'static str> {
-    NOT_FOLLOWED
-        .iter()
-        .filter(|(name, differs)| rules.cosmic2(name).is_some_and(differs))
-        .map(|(name, _)| *name)
-        .collect()
+    asked_of(&NOT_FOLLOWED, rules)
 }
 
 /// What a city of `size` keeps when it would lose a citizen, by the value of its row.
@@ -160,3 +170,4 @@ impl WorldState {
 
 #[cfg(test)]
 pub(crate) mod tests;
+pub mod ways;

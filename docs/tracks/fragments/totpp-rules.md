@@ -25,20 +25,37 @@ A name counts in any case, the first of two rows counts (Operation Sea Lion has 
 
 No difference is shown there: the battles go otherwise, the war does not. (Verdicts of West Rome, best to worst: 1, 2, 6, 4, 11 off; 0, 1, 9, 5, 9 on.)
 
+# Movement
+
+`crates/engine/src/totpp/ways.rs`, correction 8192, under the same choice of the player. The four rows in both forms and `MovementMultipliers`; `WorldState::ways` says what a step costs along each way, and the clients' path preview takes it from the view.
+
+**Read** in the library (`0x10018290` the rows, `0x10018330` the cost) and **checked** by `tools/totpp_movement_check.py`: 3,520 steps of the original with the library's patches, under the rows of ten scenarios and 30 others.
+
+| Not to be guessed | |
+| --- | --- |
+| The parts of a move | the least number that every N above 0 divides, over the rows that hold; `@COSMIC`'s roads are not among them unless `MovementMultipliers` puts them there |
+| A way without a row | the parts divided by the first row of `@COSMIC`, rounded down: with `RailroadMultiplier, 1, 5` alone a road costs 1 of 5 |
+| The order | rail, then "all squares as road", then road, then river; each has its own rate now |
+| The searches | not patched: the AI and Go To plan as if a road cost one part of fifteen. Ours do the same, on purpose |
+
+Not modelled: the library holds a type's whole movement to a byte (255 with `MovementMultipliers`, and nothing at all past 127 without). No unit type of our scenarios comes near.
+
 ## Texts for the shared registries
 
 **docs/evidence/README.md**
 
 > [`totpp-battle.json`](totpp-battle.json), [`totpp-battle-vectors.txt`](totpp-battle-vectors.txt) (`tools/totpp_battle_check.py`, `tools/totpp_library.py`): battles, attacked cities and captures played by the original with the installed ToTPP library's own patches in it, for thirteen rows of `@COSMIC2`. Replayed by `totpp::tests::native_battles_under_the_rows`. [Fragment](../tracks/fragments/totpp-rules.md).
 
+> [`totpp-movement.json`](totpp-movement.json), [`totpp-movement-vectors.txt`](totpp-movement-vectors.txt) (`tools/totpp_movement_check.py`): 3,520 steps of the original under the library's movement rows. Replayed by `movement::tests::native_movement_steps_under_totpps_rows`.
+
 **docs/evidence/mutations/README.md**
 
-> `totpp.json` (`crates/engine/src/totpp.rs`, test filter `totpp`): 21, all noticed.
+> `totpp.json` (`crates/engine/src/totpp.rs`, test filter `totpp`): 21, all noticed. `totpp-ways.json` (`crates/engine/src/totpp/ways.rs`, test filter `tot`): 13, all noticed.
 
 **CHANGELOG.md**, Added
 
-> New games follow rules that scenarios ask ToTPP for: in the Fall of Rome, Ancient Empires, Constantine, Hannibal and others a beaten defender dies alone, a city keeps its citizens and a wall is worth what its author wanted. "ToTPP rules" in the start box, or `--totpp=off`, plays by the unpatched original's rules. The box names what a scenario asks for and does not get yet.
+> New games follow rules that scenarios ask ToTPP for: in the Fall of Rome, Ancient Empires, Constantine, Hannibal and others a beaten defender dies alone, a city keeps its citizens and a wall is worth what its author wanted, and roads, railroads and rivers carry as far. "ToTPP rules" in the start box, or `--totpp=off`, plays by the unpatched original's rules. The box names what a scenario asks for and does not get yet.
 
-**Makefile**, `py_compile`: `tools/totpp_library.py tools/totpp_battle_check.py`.
+**Makefile**, `py_compile`: `tools/totpp_library.py tools/totpp_battle_check.py tools/totpp_movement_check.py`.
 
-**AGENTS.md**, bits of `corrections`: 2048 is `totpp::SCENARIO_RULES`.
+**AGENTS.md**, bits of `corrections`: 2048 is `totpp::SCENARIO_RULES`, 8192 `totpp::SCENARIO_MOVEMENT`.

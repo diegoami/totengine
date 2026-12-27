@@ -279,7 +279,7 @@ class Purse(LandWar):
                         self.dismissed = getattr(self, "dismissed", 0) + 1
                         self.look()
 
-    def voyages(self, wares, ports=None, buy=True, due=None):
+    def voyages(self, wares, ports=None, buy=True, due=None, early=()):
         """Ships take envoys to the water beside a city, or to the shore nearest to it."""
         for i, (target, water, shore) in list(self.missions.items()):
             ship = self.unit(i)
@@ -301,7 +301,7 @@ class Purse(LandWar):
                     continue
                 landing = self.landing_for(ship, t)
                 plan = landing and self.stages(self.at(ship), landing[0], self.kind(ship)["move"] // self.parts)
-                if plan and due and (len(plan) > due or self.bond(t) and len(plan) != due):
+                if plan and due and (len(plan) > due or self.bond(t) and len(plan) != due - (t in early)):
                     continue  # at a friend's city one arrives on the day, neither before nor after
                 if plan:
                     worth = (len(plan) + 3 + 4 * sought.count(t)) * self.guess(t) / self.objectives().get(t, 0.6)

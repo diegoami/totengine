@@ -110,8 +110,7 @@ class Rome(Purse):
             self.voyages(self.shopping(), buy=False)
             self.armada(days)
             self.look()
-            for _ in range(3):
-                self.finale()
+            self.finale()
         self.reserved = {u["index"] for u in self.units if self.envoy(u) and self.at(u) in self.PORTS} if t >= 70 else set()
         shop = self.shopping()
         huns = [p for p in shop if self.foreign_city_at(p)["owner"] == HUNS]
@@ -125,6 +124,8 @@ class Rome(Purse):
                 self.harbour()
             if days <= 40:
                 self.armada(days)
+            if days == 1:
+                self.break_with_byzantium()
             self.posts()
         self.quiet()
         self.sally()
@@ -175,12 +176,12 @@ class Rome(Purse):
             points = self.objectives()
             goals = [q for q in points if self.foreign_city_at(q) and self.prices.get(q, 0) < 10 ** 5
                      and (self.bond(q) or self.guess(q) <= self.rule["bribe"])]
-            if ATHENS in goals and self.bond(ATHENS) and days > 1:  # one ship waits for the best of them
+            if ATHENS in goals and self.bond(ATHENS) and days > 2:  # one ship waits for the best of them
                 keep = [u["index"] for u in self.here(SYRACUSAE, SEA) if self.kind(u)["hold"]][:1]
                 self.fronts["athens"] = {"hulls": set(keep)}
             else:
                 self.fronts.pop("athens", None)
-            self.voyages(sorted(goals, key=lambda q: self.guess(q) / points[q]), ports, buy=days > 0, due=days + 1)
+            self.voyages(sorted(goals, key=lambda q: self.guess(q) / points[q]), ports, buy=days > 0, due=days + 1, early=(ATHENS,))
 
     def stages(self, start, goal, moves):
         """These ships sleep on the open sea."""
@@ -230,38 +231,92 @@ class Rome(Purse):
     lurking = {}
 
     def finale(self):
-        """The last day: every envoy asks the price of the best city in his reach, and the cheapest points are bought first."""
+        """The last day. To buy a friend's city is war, and war sends every envoy near his cities home: so one envoy opens
+        with each friend, the ships first, and then all the others go shopping."""
         self.betray = True
-        points, offers, used = self.objectives(), [], set()
+        for owner in (BYZANTINES, VISIGOTHS, FRANCS):
+            if any(o["civ"] == owner and o["relation"] in ("Peace", "Alliance", "CeaseFire") for o in self.state["others"]):
+                self.open_with(owner)
+        for _ in range(5):
+            if not self.purchases():
+                break
+
+    def break_with_byzantium(self):
+        """The day before the last, if ships of ours lie off his coasts: the war begins with Athens, and on the last day
+        nobody is sent home any more."""
+        coming = [m[0] for m in self.missions.values() if m[0] != ATHENS and self.foreign_city_at(m[0]) and self.foreign_city_at(m[0])["owner"] == BYZANTINES]
+        self.note(f"  off the coasts of Byzantium: {[self.foreign_city_at(q)['name'] for q in coming]}")
+        if coming:
+            self.betray = True
+            self.open_with(BYZANTINES)
+            self.betray = False
+
+    def paths(self):
+        """What each envoy can reach today, with a move to spare."""
         envoys = [u for u in self.units if self.envoy(u) and u["moves_left"] > 1]
-        reach = {u["index"]: self.field(LAND, self.at(u), u["moves_left"] - 1)[0] for u in envoys}
+        return {u["index"]: self.field(LAND, self.at(u), u["moves_left"] - 1)[0] for u in envoys}
+
+    def beside(self, q):
+        return [s for s in self.around(q) if self.terrain(s) is not None and not self.foes_at(s) and not self.foreign_city_at(s)]
+
+    def quote(self, i, q, best):
+        """The envoy goes up to the city and asks."""
+        if self.unit(i)["orders"] == 3:
+            self.act("wake", unit=i)
+        spots = [s for s in self.beside(q) if s in best]
+        u = self.go(self.unit(i), min(spots, key=lambda s: best[s])) if spots else None
+        if not u or self.apart(self.at(u), q) != 1 or u["moves_left"] <= 0:
+            return None
+        self.look()
+        city = self.foreign_city_at(q)
+        r = self.act("price", unit=i, city=city["index"]) if city else {}
+        said = "".join(c for c in str(r.get("error")) if c.isdigit())
+        self.prices[q] = r.get("price") or int(said or 10 ** 6)
+        self.note(f"  {city and city['name']} asks {self.prices[q]}{'' if r.get('price') else ' ' + str(r.get('error'))} for {self.objectives()[q]}")
+        return self.prices[q]
+
+    def deal(self, i, q):
+        city = self.foreign_city_at(q)
+        r = self.act("incite", unit=i, city=city["index"])
+        self.look()
+        done = self.city_at(q) is not None
+        self.note(f"{city['name']} is bought for {self.prices[q]}" if done else f"{city['name']} was not to be had: {r.get('error') or r.get('outcome')}")
+        return done
+
+    def open_with(self, owner):
+        points, paths = self.objectives(), self.paths()
+        at_sea = {i for i in paths if self.terrain(self.at(self.unit(i))) == OCEAN}
+        pairs = []
+        for q in points:
+            if self.foreign_city_at(q) and self.foreign_city_at(q)["owner"] == owner and self.prices.get(q, 0) < 10 ** 5:
+                spots = self.beside(q)
+                for i, best in paths.items():
+                    if any(s in best for s in spots):
+                        pairs.append((i not in at_sea, -points[q], self.guess(q), min(best[s] for s in spots if s in best), i, q))
+        tried = set()
+        for _, _, _, _, i, q in sorted(pairs):
+            if q in tried or i in tried or len(tried) > 8 or not self.unit(i):
+                continue
+            tried |= {q, i}
+            price = self.quote(i, q, paths[i])
+            if price and price <= min(self.state["civ"]["gold"], 2600 * points[q]) and self.deal(i, q):
+                return
+
+    def purchases(self):
+        """Every envoy asks at one city; the cheapest points are bought. How many were."""
+        points, paths, offers, used = self.objectives(), self.paths(), [], set()
         goals = sorted((q for q in points if self.foreign_city_at(q) and self.prices.get(q, 0) < 10 ** 5), key=lambda q: (-points[q], self.guess(q)))
         for q in goals:
-            beside = [s for s in self.around(q) if self.terrain(s) is not None and not self.foes_at(s) and not self.foreign_city_at(s)]
-            able = [(min(reach[u["index"]][s] for s in beside if s in reach[u["index"]]), u["index"]) for u in envoys
-                    if u["index"] not in used and any(s in reach[u["index"]] for s in beside)]
-            for _, i in sorted(able)[:2]:
-                best = reach[i]
-                if self.unit(i)["orders"] == 3:
-                    self.act("wake", unit=i)
-                u = self.go(self.unit(i), min((s for s in beside if s in best), key=lambda s: best[s]))
+            spots = self.beside(q)
+            able = sorted((min(best[s] for s in spots if s in best), i) for i, best in paths.items() if i not in used and any(s in best for s in spots))
+            for _, i in able[:2]:
                 used.add(i)
-                if u and self.apart(self.at(u), q) == 1 and u["moves_left"] > 0:
-                    self.look()
-                    city = self.foreign_city_at(q)
-                    r = self.act("price", unit=i, city=city["index"]) if city else {}
-                    said = "".join(c for c in str(r.get("error")) if c.isdigit())
-                    price = r.get("price") or (int(said) if said else None)
-                    self.note(f"  {city and city['name']} asks {price or r.get('error')} for {points[q]}")
-                    if price:
+                price = self.quote(i, q, paths[i])
+                if price:
+                    if price < 10 ** 5:
                         offers.append((price / points[q], price, i, q))
                     break
-        for _, price, i, q in sorted(offers):
-            city = self.foreign_city_at(q)
-            if city and price <= self.state["civ"]["gold"]:
-                self.act("incite", unit=i, city=city["index"])
-                self.look()
-                self.note(f"{city['name']} is bought for {price}" if self.city_at(q) else f"{city['name']} was not to be had")
+        return sum(self.deal(i, q) for _, price, i, q in sorted(offers) if self.foreign_city_at(q) and price <= self.state["civ"]["gold"])
 
     CRUSADE = int(__import__("os").environ.get("CR", 14))
     DEAR = int(__import__("os").environ.get("DEAR", 700))

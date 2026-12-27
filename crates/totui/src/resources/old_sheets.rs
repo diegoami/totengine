@@ -7,7 +7,8 @@
 //! * `Units`: cells of 64 x 48 every 49 lines, not 64 x 64 every 65. The tile's diamond is the lower half of both.
 //! * `Icons`: no empty place before the first building and no "Transporter", so the buildings stand one or two places
 //!   earlier; the large resource icons are missing.
-//! * `Cities`: the cells fit, but round the tile's diamond they are grey, a second colour that is left out.
+//! * `Cities`: the cells fit, but round the tile's diamond they are grey, a second colour that is left out, or in half of
+//!   the scenarios looked at a dull purple.
 //! * `City` and `Dialog` are another edition's windows: today's are used. `Terrain2` and `People` fit.
 use super::{Rect, RgbaImage};
 use image::imageops::{crop_imm, replace};
@@ -27,9 +28,10 @@ fn copy(from: &RgbaImage, r: Rect, to: &mut RgbaImage, x: u32, y: u32) {
 
 const KEY: [u8; 3] = [255, 0, 255];
 const GREY: [u8; 3] = [135, 135, 135];
+const DULL: [u8; 3] = [135, 84, 135];
 
-/// Turns the grey round the picture in a cell into the sheet's purple: what is reached from the cell's edge through those
-/// two. The same grey within a picture stays.
+/// Turns the grey or dull purple round the picture in a cell into the sheet's purple: what is reached from the cell's edge
+/// through those three. The same grey within a picture stays.
 fn clear_corners(sheet: &mut RgbaImage, x: u32, y: u32) {
     let (w, h) = (64, 48);
     let mut seen = [false; 64 * 48];
@@ -38,7 +40,9 @@ fn clear_corners(sheet: &mut RgbaImage, x: u32, y: u32) {
     while let Some(i) = open.pop() {
         let (dx, dy) = (i % w, i / w);
         let pixel = sheet.get_pixel_mut(x + dx, y + dy);
-        if std::mem::replace(&mut seen[i as usize], true) || !matches!(rgb(pixel), KEY | GREY) {
+        if std::mem::replace(&mut seen[i as usize], true)
+            || !matches!(rgb(pixel), KEY | GREY | DULL)
+        {
             continue;
         }
         pixel.0[..3].copy_from_slice(&KEY);
@@ -142,6 +146,7 @@ mod tests {
                     (true, _) => GREY,
                     (_, true) => [90, 60, 30],
                     _ if (x + y) % 7 < 3 => KEY,
+                    _ if x % 2 == 0 => DULL,
                     _ => GREY,
                 };
                 old.put_pixel(left + x, top + y, paint(colour));

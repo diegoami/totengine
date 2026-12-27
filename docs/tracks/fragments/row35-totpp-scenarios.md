@@ -143,6 +143,8 @@ Refused: a saved game with events under way, as before, and a game of several pe
 | First World War | The First World War, World War One |
 | Cold War | Iron Curtain, The Falklands War, Yom Kipur, Six Days and Six Hours |
 
+Looked at in the client: Hundred Years' War, Italian Wars, Spanish Armada, Age of Crusades, Age of Napoleon, Iron Curtain. Repaired: a dull purple (135, 84, 135) stood behind the cities; 13 of the 23 `Cities` sheets have it where the installed ones have grey, and it is cleared the same way.
+
 ## Open: DESTROYACIVILIZATION
 
 Eight Test of Time scenarios and four of the older ones name it. The original has it: the parser `0x4d886a` sets 0x400 in the event's word `+4`; the handler `0x4d1f1b` takes the civ named (-3 and -4 are the trigger's two), leaves one that is dead, sets the game's end `0x5f46f4` to 4 for the person whose turn it is, and calls `0x4bc2d3(civ, 1, 1)`: units and cities go, wonders become -2, borders and the map's marks are cleared, the civ's bit in `0x60765a` falls, and `0x488499` may begin a new tribe. Not ported. No scenario is stopped by it.

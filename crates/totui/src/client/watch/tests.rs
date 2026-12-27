@@ -603,3 +603,138 @@ fn a_saved_game_goes_on(home: &Path, path: &str) {
     assert_eq!(restored.view(), v, "{path}");
     assert_eq!(restored.checkpoint(&identity), text);
 }
+
+/// An older scenario with an Events file for each civ: the preflight names the one of the chosen civ, the game has its
+/// events, and a saved game finds them again. The files are made up; self-skips without both installations.
+#[test]
+fn each_civs_own_events_are_taken() {
+    let (Ok(tot), Ok(mge)) = (std::env::var("CIVTOT_HOME"), std::env::var("CIVMGE_HOME")) else {
+        eprintln!("skipping: CIVTOT_HOME or CIVMGE_HOME unset");
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let home = scratch.path().join("home");
+    let from = Path::new(&mge).join("SCENARIO/ALEXANDR");
+    with_old_scenario(&home, Path::new(&tot), &from);
+    let events = |turn: u32| {
+        format!("@BEGINEVENTS\n@IF\nTURN\nturn={turn}\n@THEN\nTEXT\nHello\nENDTEXT\n@ENDIF\n@ENDEVENTS\n")
+    };
+    let write = |name: &str, turn| std::fs::write(home.join("Old").join(name), events(turn));
+    write("Events-M.txt", 71).unwrap();
+    write("events_per.TXT", 72).unwrap();
+    let client = || {
+        let home = home.to_string_lossy().into_owned();
+        Client::with_fallback(home, scratch.path().join("saves"), None)
+    };
+    let path = "Old/Alexandr.scn";
+    let bound = |c: &Client| c.loaded.as_ref().unwrap().identity.clone();
+    let start = |name: &str| {
+        let mut c = client();
+        c.pick_scenario(path).unwrap();
+        let Some(Modal::ScenarioStart(choice)) = &mut c.modal else {
+            panic!("{}", c.status);
+        };
+        let civs = &choice.preflight.civs;
+        choice.civ = civs.iter().position(|c| c.name.contains(name)).unwrap();
+        let shown = choice.events[choice.civ].clone();
+        assert!(choice.preflight.gaps[1].contains("an Events file for each civilization"));
+        let choice = choice.clone();
+        c.start_scenario(&choice).unwrap();
+        (c, shown)
+    };
+    for (name, file) in [
+        ("Macedonian", "Events-M.txt"),
+        ("Persians", "events_per.TXT"),
+    ] {
+        let (c, shown) = start(name);
+        assert_eq!(shown.as_deref(), Some(file));
+        let line = format!("\nevents old/{} ", file.to_lowercase());
+        assert!(bound(&c).contains(&line), "{}", bound(&c));
+        let loaded = c.loaded.as_ref().unwrap();
+        let text = loaded.session.checkpoint(&loaded.identity);
+        let origin = HumanSession::checkpoint_scenario(&text).unwrap();
+        let mut again = client();
+        let snapshot = loaded.scenario_snapshot.as_ref().unwrap();
+        storage::save_scenario(&again.saves, name, &text, snapshot).unwrap();
+        again.restore_scenario(&origin, &text).unwrap();
+        assert_eq!(bound(&again), bound(&c));
+        assert_eq!(again.view(), c.view());
+    }
+    // The others have none, and play with what `Events.txt` says.
+    assert_eq!(start("Egyptians").1, None);
+    // Two files that could be the same civ's, one that could be two civs' (Independent Greeks and Indians), one that is
+    // nobody's: then none is taken.
+    for name in ["events-mac.txt", "Events-In.txt", "Events-old.txt"] {
+        write(name, 73).unwrap();
+        let mut c = client();
+        c.pick_scenario(path).unwrap();
+        let Some(Modal::ScenarioStart(choice)) = &c.modal else {
+            panic!("{}", c.status);
+        };
+        let gaps = choice.preflight.gaps.join("|");
+        assert!(choice.events.iter().all(Option::is_none), "{name}");
+        assert!(!gaps.contains("for each civilization"), "{gaps}");
+        std::fs::remove_file(home.join("Old").join(name)).unwrap();
+    }
+}
+
+/// The arena's way to open a scenario and the client's give one game for one seed: a converted file with an events file
+/// of its own for the seat, and one of today's. Self-skips without the installations.
+#[test]
+fn the_arena_plays_the_game_the_client_shows() {
+    let (Ok(tot), Ok(mge)) = (std::env::var("CIVTOT_HOME"), std::env::var("CIVMGE_HOME")) else {
+        eprintln!("skipping: CIVTOT_HOME or CIVMGE_HOME unset");
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let old = scratch.path().join("home");
+    let from = Path::new(&mge).join("SCENARIO/ALEXANDR");
+    with_old_scenario(&old, Path::new(&tot), &from);
+    let path = old.join("Old/Alexandr.scn");
+    let marks = |session: &mut HumanSession| {
+        let start = session.view().observation.turn;
+        while session.view().observation.turn < start + 3 {
+            assert_ne!(session.advance(500), 0);
+        }
+        let mut sum = 0;
+        session.edit_world_for_tests(|w, _| sum = w.checksum());
+        (session.view().observation.civ, sum)
+    };
+    let both = |home: &Path, path: &Path| {
+        let bots = LineUp::parse("original-units-1,2=builtin-1").unwrap();
+        let arena = crate::watched::Watched::load(home, path).unwrap();
+        let mut session = arena.session(bots, None, 9).unwrap();
+        let saves = scratch.path().join("saves");
+        let mut c = Client::with_fallback(home.display().to_string(), saves, None);
+        let words = [
+            format!("--watch={}", path.display()),
+            format!("--bots={bots}"),
+        ];
+        let mut words: Vec<std::ffi::OsString> = words.map(Into::into).into();
+        words.push("--seed=9".into());
+        let watch = start::watch_of(&mut words).unwrap().unwrap();
+        c.watch_from_command(&watch).unwrap();
+        let shown = marks(&mut c.loaded.as_mut().unwrap().session);
+        assert_eq!(marks(&mut session), shown, "{}", path.display());
+        (arena.viewer, shown)
+    };
+    let (viewer, plain) = both(&old, &path);
+    assert!(tot_kit::old_save::old_number(&std::fs::read(&path).unwrap()).is_some());
+    // An event in the first round, for that seat alone: the game is another, and still the same for both.
+    let world = engine::boot(
+        &crate::watched::Watched::load(&old, &path).unwrap().saved,
+        0,
+    );
+    let first = world.turn;
+    let name = world.civ_name(viewer);
+    let own = format!("Events-{name}.txt");
+    let event = format!("@BEGINEVENTS\n@IF\nTURN\nturn={}\n@THEN\nCHANGEMONEY\nreceiver={name}\namount=500\n@ENDIF\n@ENDEVENTS\n", first + 1);
+    std::fs::write(old.join("Old").join(own), event).unwrap();
+    assert_ne!(both(&old, &path).1, plain);
+
+    let today = Path::new(&tot);
+    both(today, &today.join("Scenario/Hannibal/Hannibal.scn"));
+    // A file outside the installation is refused by name.
+    let why = crate::watched::Watched::load(today, &path).err().unwrap();
+    assert!(why.contains("is not in the installation"), "{why}");
+}

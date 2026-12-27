@@ -122,6 +122,72 @@ pub struct ScenarioFiles {
     pub lua: bool,
     /// The folder above, when it lends its Rules, events and pictures ([`lending_folder`]).
     pub lent_by: Option<String>,
+    /// Events files that the author made one for each civ (an older edition's scenarios).
+    pub own_events: Vec<OwnEvents>,
+}
+
+/// The events for a game as `civ`: "Ancient Empires 3500 BC" has `Events-H.txt` for the Hittites and so on, and a batch
+/// file that copies one of them over `Events.txt` before the game. The clients take the right one themselves.
+pub struct OwnEvents {
+    pub civ: u8,
+    pub name: String,
+    source: Source,
+    file: Option<tot_kit::EventFile>,
+}
+
+impl OwnEvents {
+    pub fn events(&self) -> Option<&tot_kit::EventFile> {
+        self.file.as_ref()
+    }
+}
+
+/// The files `Events-X.txt` of a folder, if each X begins the name of one civ and of no other.
+fn own_events(
+    root: &Path,
+    dir: &Path,
+    folder: &str,
+    save: &[u8],
+) -> Result<Vec<OwnEvents>, String> {
+    let mut found = Vec::new();
+    let saved = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
+    let world = engine::boot(&saved, 0);
+    let mut entries: Vec<_> = fs::read_dir(dir)
+        .map_err(|e| e.to_string())?
+        .flatten()
+        .collect();
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let lower = name.to_ascii_lowercase();
+        let Some(mark) = lower
+            .strip_prefix("events")
+            .and_then(|n| n.strip_suffix(".txt"))
+            .map(|n| n.trim_matches(['-', '_', ' ']))
+            .filter(|n| !n.is_empty())
+        else {
+            continue;
+        };
+        let named = |civ: &u8| world.civ_name(*civ).to_lowercase().starts_with(mark);
+        let mut civs = (1..8).filter(|&c| world.civ_alive(c)).filter(named);
+        let (Some(civ), None) = (civs.next(), civs.next()) else {
+            return Ok(Vec::new());
+        };
+        if found.iter().any(|f: &OwnEvents| f.civ == civ) {
+            return Ok(Vec::new());
+        }
+        let data = read(&contained(root, entry.path())?)?;
+        found.push(OwnEvents {
+            civ,
+            source: Source {
+                relative: format!("{folder}/{name}"),
+                bytes: data.len(),
+                fingerprint: fingerprint(&data),
+            },
+            name,
+            file: tot_kit::parse_events_apart(&tot_kit::latin1(&data)).ok(),
+        });
+    }
+    Ok(found)
 }
 
 /// The folder above a scenario file's own, when that has no `Rules.txt` and the one above has: the
@@ -573,6 +639,10 @@ impl Resources {
                 Err(_) => events_unreadable = true,
             }
         }
+        let own_events = match tot_kit::old_save::old_number(&bytes) {
+            Some(_) => own_events(&root, &dir, folder, &bytes)?,
+            None => Vec::new(),
+        };
         let mut lua = false;
         for dir in std::iter::once(&dir).chain(&lender) {
             lua |= child(dir, "lua")?.is_some_and(|p| p.is_dir());
@@ -591,6 +661,7 @@ impl Resources {
                 events_unreadable,
                 lua,
                 lent_by: lender.as_deref().map(within),
+                own_events,
             },
         ))
     }
@@ -629,6 +700,15 @@ impl Resources {
             }
         }
         text
+    }
+
+    /// Takes the events that the author made for a game as `civ`, if there are such; they join the resource identity.
+    pub fn use_events_of(&mut self, files: &mut ScenarioFiles, civ: u8) {
+        if let Some(own) = files.own_events.iter().find(|e| e.civ == civ) {
+            files.events = own.file.clone();
+            files.events_unreadable = own.file.is_none();
+            self.sources.insert("events".into(), own.source.clone());
+        }
     }
 
     /// Whether the file `key` was read from lies in the folder of `scenario`.

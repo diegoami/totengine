@@ -2,16 +2,13 @@
 //! preflight says is missing, why the original's AI refuses it, and with a bot how far a game with nobody in any
 //! seat comes in the time given.
 //!
-//! cargo run --release -p engine --example scenario_survey -- SCENARIO [BOT SECONDS [SEED]]
+//! cargo run --release -p totui --example scenario_survey -- SCENARIO [BOT SECONDS [SEED]]
 //!
-//! Rules and events are found as `shared/files.rs` does. `tools/scenario_survey.py` asks for many files.
-#[path = "shared/files.rs"]
-mod files;
-
-use engine::human::HumanSession;
+//! SCENARIO lies in the installation of `CIVTOT_HOME` and is opened as the clients open it ([`totui::watched`]).
+//! `tools/scenario_survey.py` asks for many files.
 use engine::lineup::LineUp;
-use std::path::Path;
 use std::time::{Duration, Instant};
+use totui::watched::{from_words, Watched};
 
 /// A scenario without a limit of its own counts as played to its end here.
 const LONGEST: i16 = 400;
@@ -34,29 +31,14 @@ fn list(items: &[String]) -> String {
     format!("[{}]", items.join(","))
 }
 
-/// Lua scripts beside the file or in a folder "lua", as the client looks for them.
-fn has_lua(file: &Path) -> bool {
-    let entries = file.parent().and_then(|d| std::fs::read_dir(d).ok());
-    entries.into_iter().flatten().flatten().any(|e| {
-        let name = e.file_name().to_string_lossy().to_lowercase();
-        name.ends_with(".lua") || (name == "lua" && e.path().is_dir())
-    })
-}
-
-fn describe(path: &str, files: &files::Files) -> Result<String, String> {
+fn describe(files: &Watched) -> Result<String, String> {
     let sav = &files.saved;
-    let look = engine::scenario::preflight(
-        &files.bytes,
-        &files.rules,
-        files.events(),
-        files.events_unreadable,
-        has_lua(Path::new(path)),
-    )?;
+    let look = files.preflight()?;
     let blocker = engine::native_ai::scenario_blocker(sav);
     let (units, cities) = (look.civs.iter()).fold((0, 0), |n, c| (n.0 + c.units, n.1 + c.cities));
     Ok(format!(
         "\"rules_above\":{},\"version\":{},\"maps\":{},\"width\":{},\"height\":{},\"turn\":{},\"limit\":{},\"options\":{},\"scenario\":{},\"objectives\":{},\"civs\":{},\"units\":{units},\"cities\":{cities},\"refused\":{},\"gaps\":{}",
-        files.lent_by.is_some(),
+        files.lent_by().is_some(),
         sav.version,
         sav.maps.len(),
         look.width,
@@ -72,11 +54,10 @@ fn describe(path: &str, files: &files::Files) -> Result<String, String> {
     ))
 }
 
-fn play(files: &files::Files, bot: &str, limit: Duration, seed: u64) -> Result<String, String> {
+fn play(files: &Watched, bot: &str, limit: Duration, seed: u64) -> Result<String, String> {
     let began = Instant::now();
-    let viewer = files.saved.player_civ.max(1);
     let lineup = LineUp::parse(bot)?;
-    let mut s = HumanSession::watch_scenario(files.input(), viewer, lineup, seed)?;
+    let mut s = files.session(lineup, None, seed)?;
     let first = s.view().observation.turn;
     let (mut turn, mut orders, mut slowest) = (first, 0u64, (0., first, None));
     let mut step = Instant::now();
@@ -127,8 +108,8 @@ fn main() {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let path = args.first().copied().unwrap_or_default();
     let seconds = |t: &str| t.parse().map(Duration::from_secs).map_err(|_| "SECONDS");
-    let line = files::Files::load(path).and_then(|files| match args[..] {
-        [_] => describe(path, &files),
+    let line = from_words(path, None).and_then(|(files, _)| match args[..] {
+        [_] => describe(&files),
         [_, bot, time] => play(&files, bot, seconds(time)?, 1),
         [_, bot, time, seed] => play(
             &files,

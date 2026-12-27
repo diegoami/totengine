@@ -82,16 +82,42 @@ The largest are 202 x 98 and 180 x 96; at most 684 units and 197 cities. No file
 * **A number in a leader's row** ends at its first other character, as in the original (*static*, `0x4868bf`): in "Paradise World" a comma is missing. Before, no AI could read those Rules; this can only turn that failure into a value.
 * **Events:** 24 of 25 files were read; in the American Civil War the last `@ENDIF` is missing. The original keeps such an event (*static*, `0x4d3e44`: it is there from its `@IF` on, and `@ENDEVENTS` or the end of the file ends the reading in any state), and so do we now. Now 25 of 25.
 * **Pictures:** the cells are **not** all in the same places, found by looking. `old_sheets.rs` moves them on opening: one ground picture instead of three (resources stand in the places of the others), units 48 lines high instead of 64, building pictures one or two places on, grey round the cities cleared. The large resource icons do not exist in the old sheet, so today's are used, as for the windows. *Client policy*, after the cut table in the clean-room reference (P03) and the installed sheets.
+* The numbers 1 to 4 in the corners of the river mouths' cells are left out, for every sheet (Roman Civil Wars has them too): in the original the next tile covers them.
 * What is not in the folder comes from Test of Time, and the preflight names it.
+
+### Ancient Empires 3500 BC ("Seeds of Greatness")
+
+Number 0x28, downloaded for the owner, kept outside the repository; nothing in the archive was run. The original refuses it and reads our conversion to the last byte (*native*): 97 units, 9 cities, the same as in the old file but for one word, **the year**: the file says 3950 B.C., the original reckons it anew from the turn on loading, 3500 B.C. Our preflight and calendar say 3500 as well; the first round alone still has the file's year, for the size of a village's gold.
+
+It has an Events file for each civ (`Events-H.txt` for the Hittites and so on, about 70 events each) and a batch file that copies one over `Events.txt`, which only warns that this was forgotten. **Client policy:** ToTEngine takes the file whose letters begin the name of the civ that is played, or looked from when watching. The preflight says so and names it beside the civ. Only where every such file fits one civ and no two the same; only for the older editions' scenarios. The saved game is bound to the file it was played with. Mutations: `own-events.json` (5).
 
 ### Looked at
 
-Browser client, watched: Alexander, the Crusades, Napoleon, the American Civil War, World War II, Samurai, the Age of Reptiles, the New World. In a test: Alexander, the Crusades and the Civil War play two rounds with each AI, and a person's game is saved and restored the same.
+Browser client, watched: Ancient Empires 3500 BC, the Age of Discovery, the American Revolution, the Great War, Alexander, the Crusades, Napoleon, the American Civil War, World War II, Samurai, the Age of Reptiles, the New World. In a test: Alexander, the Crusades and the Civil War play two rounds with each AI, and a person's game is saved and restored the same.
 
 **Not looked at:** the building pictures in the city window; the desktop client (it shares the sheets and the drawing list).
 
+### Watched to the end
+
+*Engine run*, `cargo run --release -p totui --example scenario_table -- HOME SECONDS PART`: every seat with the same AI, seed 1, to the scenario's own limit of turns.
+
+| Age | Scenario | Turns | ToTEngine's own AI | The original's AI |
+| --- | --- | --- | --- | --- |
+| Ancient | Ancient Empires 3500 BC | 352 | to the deadline | to the deadline |
+| Ancient | Alexander the Great | 150 | to the deadline | to the deadline |
+| Medieval | The Crusades | 125 | to the deadline | to the deadline |
+| Early modern | The Age of Discovery | 250 | to the deadline | to the deadline |
+| Early modern | The American Revolution | 78 | to the deadline | to the deadline |
+| Napoleonic | The Age of Napoleon | 120 | to the deadline | to the deadline |
+| Industrial | The American Civil War | 84 | to the deadline | to the deadline |
+| World wars | The Great War | 66 | to the deadline | to the deadline |
+| World wars | World War II, Europe | 46 | to the deadline | not offered (option 0x8000) |
+
+The other 32 and today's scenarios are being run; in a first pass of 15 seconds each all of them started and played on.
+
 ### Open
 
+* The author's `.sav` rule ("saving embeds the events") does not apply to ours: a saved game reads the file again.
 * World War II and East Wind, Rain have the option 0x8000 ("civilizations that wait"), for which the original's AI is not offered; the built-in one plays.
 * The original takes one of a scenario's `.ALT` files at random when it opens it (*static*, `0x463d4d..0x463e55`). The clients do not list or draw them.
 * **Finding for today's files, not changed:** in "Constantine" the author wrote `@ENDI` for `@ENDIF` (line 801). Our reader runs two events together there; the original has two. Putting it right would move saved games of Constantine, so it needs a bit in the corrections, like the others. For the older files it is right from the start (`parse_events_apart`).
@@ -101,4 +127,4 @@ Browser client, watched: Alexander, the Crusades, Napoleon, the American Civil W
 
 * `CHANGELOG.md`: "Scenarios of the older editions (Multiplayer Gold, Fantastic Worlds, Conflicts in Civilization) can be opened, watched and played: put a scenario's folder into the Test of Time installation. ToTEngine converts them, and says so; the original Test of Time refuses them."
 * `docs/evidence/README.md`: "Older editions' files (`old-saves.json`, `old-saves-vectors.txt`, `tools/old_save_check.py`): the original's loader refuses 0x27 and 0x28; it reads all 48 conversions to the end, without a difference to the old files."
-* `docs/evidence/mutations/README.md`: `old-save.json` (25, `tot-kit/src/old_save.rs`, `-p tot-kit`), `old-sheets.json` (15, `totui/src/resources/old_sheets.rs`, tests `old_c`).
+* `docs/evidence/mutations/README.md`: `own-events.json` (5, `totui/src/resources.rs`, test `own_events`), `old-save.json` (25, `tot-kit/src/old_save.rs`, `-p tot-kit`), `old-sheets.json` (15, `totui/src/resources/old_sheets.rs`, tests `old_c`).

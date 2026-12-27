@@ -2,17 +2,15 @@
 //! JSON a game: who held how many objectives and cities at the start, on the way and at the end.
 //! `tools/arena.py` keeps the lines, counts them up and compares two line-ups.
 //!
-//! cargo run --release -p engine --example arena -- SCENARIO LINEUP SEEDS [JOBS [CHARACTERS]]
+//! cargo run --release -p totui --example arena -- SCENARIO LINEUP SEEDS [JOBS [CHARACTERS]]
 //!
 //! ARENA_TURNS=N stops a game after N rounds, for a scenario without a limit of turns; the line has no deadline then.
 //!
+//! SCENARIO lies in the installation of `CIVTOT_HOME` and is opened as the clients open it ([`totui::watched`]).
 //! LINEUP is a policy for all with exceptions by civ number (`original-units-1,3=builtin-1`), SEEDS a list
 //! as `1-12,20`. Civs are numbers and the scenario is not named, so nothing of the installation is in the
 //! output. CHARACTERS is a sheet for the seats of `character-1`, in place of our own.
 //! Objectives are counted as ToTPP does, a major one for three.
-#[path = "shared/files.rs"]
-mod files;
-
 use engine::character::Sheet;
 use engine::human::HumanSession;
 use engine::lineup::LineUp;
@@ -21,6 +19,7 @@ use engine::WorldState;
 use std::fmt::Write;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
+use totui::watched::{from_words, Watched};
 
 const RULE: ObjectiveCountRule = ObjectiveCountRule::TotppMajorObjectives;
 /// How often the objectives are noted on the way.
@@ -52,14 +51,13 @@ fn table(s: &HumanSession) -> (Counts, Counts) {
 }
 
 fn play(
-    files: &files::Files,
+    scenario: &Watched,
     lineup: LineUp,
     sheet: Option<Sheet>,
     seed: u64,
 ) -> Result<String, String> {
     let began = Instant::now();
-    let viewer = files.saved.player_civ.max(1);
-    let mut s = HumanSession::watch_scenario_with(files.input(), viewer, lineup, sheet, seed)?;
+    let mut s = scenario.session(lineup, sheet, seed)?;
     let start = table(&s);
     let mut way = Vec::new();
     let (mut rounds, mut last_living) = (0, [0; 8]);
@@ -98,7 +96,7 @@ fn play(
     let ranks = verdicts.map(|v| v.map_or("null".into(), |v| v.to_string()));
     let gaps = s.unported_reads();
     // Whose objectives decide; 0 when each civ is measured by its own.
-    let protagonist = (files.saved.objectives.as_ref()).and_then(|o| o.protagonist());
+    let protagonist = (scenario.saved.objectives.as_ref()).and_then(|o| o.protagonist());
     let protagonist = protagonist.unwrap_or(0);
     write!(
         line,
@@ -138,9 +136,8 @@ fn main() -> Result<(), String> {
     let cores = std::thread::available_parallelism().map_or(1, usize::from);
     let jobs = args.get(3).map_or(Ok(cores), |j| j.parse());
     let jobs = jobs.map_err(|_| "JOBS is a number")?.clamp(1, 64);
-    let files = files::Files::load(path)?;
-    let sheet = files::characters(args.get(4))?;
-    if files.lent_by.is_some() {
+    let (scenario, sheet) = from_words(path, args.get(4))?;
+    if scenario.lent_by().is_some() {
         eprintln!("with the Rules and events of the folder above");
     }
     let (next, failed) = (AtomicUsize::new(0), AtomicUsize::new(0));
@@ -149,7 +146,7 @@ fn main() -> Result<(), String> {
             scope.spawn(|| {
                 while let Some(&seed) = seeds.get(next.fetch_add(1, Ordering::Relaxed)) {
                     let game = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        play(&files, lineup, sheet, seed)
+                        play(&scenario, lineup, sheet, seed)
                     }));
                     match game {
                         Ok(Ok(line)) => println!("{line}"),

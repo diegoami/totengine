@@ -136,22 +136,6 @@ fn whole_words(lineup: &LineUp) -> String {
     }
 }
 
-fn watched_session(
-    resources: &Resources,
-    files: &crate::resources::ScenarioFiles,
-    viewer: u8,
-    lineup: LineUp,
-    seed: u64,
-) -> Result<HumanSession, String> {
-    let input = engine::human::ScenarioInput {
-        path: &files.path,
-        snapshot: &files.bytes,
-        rules: resources.rules.clone(),
-        events: files.events.clone().map(engine::events::EventEngine::new),
-    };
-    HumanSession::watch_scenario(input, viewer, lineup, seed)
-}
-
 impl Client {
     /// The running game is a watched one.
     pub(super) fn watching(&self) -> bool {
@@ -176,7 +160,7 @@ impl Client {
             Err(_) => random_seed()?.parse().map_err(|_| "seed")?,
         };
         let lineup = choice.lineup();
-        let session = watched_session(&resources, &files, viewer, lineup, seed)?;
+        let session = crate::watched::session(&resources, &files, viewer, lineup, None, seed)?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         // The next game is another one unless the player types this seed again.
         self.seed = random_seed().unwrap_or_default();
@@ -214,6 +198,30 @@ impl Client {
             whole_words(&lineup)
         );
         Ok(())
+    }
+
+    /// Whom it follows, how fast from 0, and whether it stands.
+    #[cfg(test)]
+    pub(super) fn watch_for_tests(&self) -> (Follow, usize, bool) {
+        let w = self.watch.as_ref().expect("a watched game");
+        let speed = Speed::ALL.iter().position(|s| s.0 == w.speed);
+        (w.follow, speed.unwrap(), w.paused)
+    }
+
+    /// Whom the camera follows, how fast and with what on the screen, as the command line asked.
+    pub(super) fn show_from(&mut self, follow: Option<Follow>, speed: Option<usize>, film: bool) {
+        if let (Some(follow), Some(w)) = (follow, self.watch.as_mut()) {
+            w.follow = follow;
+            self.open_show();
+        }
+        let status = self.status.clone();
+        let speed = speed
+            .and_then(|s| Speed::ALL.get(s))
+            .map(|s| Key::Speed(s.0));
+        for key in speed.into_iter().chain(film.then_some(Key::Film)) {
+            let _ = self.watch_action(key);
+        }
+        self.status = status;
     }
 
     fn begin_watching(&mut self, lineup: LineUp, seed: u64, viewer: u8, follow: Follow) {

@@ -700,15 +700,59 @@ playing alike. The setup screen has a Watch button for a new world, played by
 the opponents chosen there.
 
 **Who plays whom…** in the box gives each civilization a bot of its own: ● the
-original's AI or ○ ToTEngine's own. In the Fall of Rome some civilizations also have
-◊ a ToTEngine character: the original's rules with settings of ours, which is not the
-original's AI. A click on a civilization's bot changes it;
+original's AI or ○ ToTEngine's own. A click on a civilization's bot changes it;
 Enter watches, Esc goes back and keeps the choice. While you watch, the legend
 shows each one's sign. ToTEngine's own AI knows no treaties: when it attacks a
 civilization it is at peace with, the two are at war. This is for watching only;
 a game you play has one kind of opponents.
 The setup screen has the same page for a new world, **Who plays whom when
 watched…**, where the civilizations are still numbers.
+
+#### Watching from the command line
+
+Both programs start a watched scenario at once when they are told which:
+
+| Word | |
+| --- | --- |
+| `--watch=FILE` | the scenario, from the Test of Time folder; `CIVTOT_HOME` names that folder |
+| `--seed=N` | the same seed with the same bots plays the same game; without it a random one |
+| `--bots=WHO` | `original-units-1` (the original's AI), `builtin-1` (ToTEngine's own), or one with exceptions by civilization number: `builtin-1,1=original-units-1`. Without it, what the box would choose |
+| `--follow=CIV` | whom the camera follows: a name, a number or `everybody`. It does not change the game |
+| `--speed=1..4` | slow, normal, fast, fastest |
+| `--film` | only the map, as with the key H |
+
+A name with spaces needs quotes around the whole word: `"--watch=Scenario/Roman Civil Wars/RomCivWars.SCN"`. A word that does not fit is answered with what does.
+
+From source, on Linux (bash):
+
+```bash
+export CIVTOT_HOME=/path/to/CIVTOT
+cargo run --release -p totui --bin totplay -- --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1
+```
+
+From source, on Windows (PowerShell):
+
+```powershell
+$env:CIVTOT_HOME = "D:\games\CIVTOT"
+cargo run --release -p totui --bin totplay -- --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1
+```
+
+With the packaged programs, from the folder they were unpacked in. The download v0.16.0 is older than this and does not know the words yet.
+
+```bash
+CIVTOT_HOME=/path/to/CIVTOT ./totplay --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1
+CIVTOT_HOME=/path/to/CIVTOT ./totdesktop --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1
+```
+
+```powershell
+$env:CIVTOT_HOME = "D:\games\CIVTOT"
+.\totplay.exe --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1
+.\totdesktop.exe --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1
+```
+
+#### What you see
 
 Each round is played in one go and then told, scene by scene. The camera goes
 to a place that matters and stays there while units march, an attack is

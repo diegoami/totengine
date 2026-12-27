@@ -120,12 +120,13 @@ impl Shown {
     /// Ticks to the end of the telling, without waiting for it.
     fn end_of_it(&mut self) -> Vec<String> {
         let c = &mut self.client;
-        for _ in 0..60_000 {
+        for _ in 0..8_000 {
             if c.watch_running() {
-                self.rounds = c.watch_hurry_for_tests();
+                c.watch_hurry_for_tests();
                 let id = 1 + c.receipts.keys().max().copied().unwrap_or(0);
                 c.input(c.revision, id, Input::Tick).unwrap();
             } else {
+                self.rounds = c.watch_hurry_for_tests();
                 return match &c.modal {
                     Some(Modal::Ending(screen)) => {
                         assert!(screen.keep.is_none(), "nothing comes after it");

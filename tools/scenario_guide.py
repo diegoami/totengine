@@ -15,6 +15,7 @@ own; without such a civ, each in turn. Names and numbers only: nothing of a scen
 import argparse
 import json
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import arena
@@ -202,6 +203,12 @@ def counted(games, fact):
     return row
 
 
+def finished(entry, tried, wanted):
+    """Without every line-up and all its games the page says nothing of a scenario: a win may be still to come."""
+    games = [r["games"] + r["faulty"] for r in entry["results"].values()] + list(entry["faulty"].values())
+    return len(games) == tried and all(n >= wanted for n in games)
+
+
 def gather(args):
     known, scenarios = facts(args.home), []
     for age, name, edition, path in CATALOGUE:
@@ -219,6 +226,8 @@ def gather(args):
                 entry["results"][lineup] = counted(games, fact)
             else:
                 entry["faulty"][lineup] = len(games)
+        if not finished(entry, len(line_ups(fact)), args.games):
+            entry["results"], entry["faulty"] = {}, {}
         scenarios.append(entry)
     DATA.write_text(json.dumps({"commit": None, "scenarios": scenarios}, indent=1, ensure_ascii=False) + "\n")
 
@@ -248,16 +257,19 @@ def replay(args):
     if arena.git("status", "--porcelain", "--", "crates"):
         raise SystemExit("crates/ has changes that no commit names")
     wrong = 0
-    for entry in data["scenarios"]:
-        for lineup, civ, row in shown(entry):
-            want = row["show"]
-            words = argparse.Namespace(binary=str(arena.ARENA), scenario=str(Path(args.home) / entry["path"]), lineup=lineup, jobs=1)
-            env = {**arena.os.environ, "CIVTOT_HOME": str(args.home)}
-            line = subprocess.run(arena.command(words, [want["seed"]]), capture_output=True, text=True, env=env).stdout
-            game = json.loads(line) if line.strip() else None
-            got = shown_as(judged(game), int(civ)) if game else {}
-            if game and game["gaps"]:
-                got["faulty"] = True
+
+    def play(task):
+        entry, lineup, civ, want = task
+        words = argparse.Namespace(binary=str(arena.ARENA), scenario=str(Path(args.home) / entry["path"]), lineup=lineup, jobs=1)
+        env = {**arena.os.environ, "CIVTOT_HOME": str(args.home)}
+        line = subprocess.run(arena.command(words, [want["seed"]]), capture_output=True, text=True, env=env).stdout
+        game = json.loads(line) if line.strip() else None
+        got = shown_as(judged(game), int(civ)) if game else {}
+        return {**got, "faulty": True} if game and game["gaps"] else got
+
+    tasks = [(entry, lineup, civ, row["show"]) for entry in data["scenarios"] for lineup, civ, row in shown(entry)]
+    with ThreadPoolExecutor(args.jobs) as pool:
+        for (entry, lineup, civ, want), got in zip(tasks, pool.map(play, tasks)):
             if got != want:
                 wrong += 1
                 print(f"CHANGED {entry['name']}, {lineup}, seed {want['seed']}, civ {civ}: {want} is now {got}")
@@ -265,7 +277,7 @@ def replay(args):
         raise SystemExit(f"{wrong} games are not as the page says: search and gather again")
     data["commit"] = commit
     DATA.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
-    print("every game is as the page says")
+    print(f"all {len(tasks)} games are as the page says")
 
 
 def bots(lineup, entry):
@@ -436,9 +448,11 @@ def main():
     p = parts.add_parser("gather")
     p.add_argument("home")
     p.add_argument("out")
+    p.add_argument("--games", type=int, default=24, help="how many a line-up needs")
     p.set_defaults(go=gather)
     p = parts.add_parser("replay")
     p.add_argument("home")
+    p.add_argument("--jobs", type=int, default=arena.os.cpu_count() or 1)
     p.set_defaults(go=replay)
     p = parts.add_parser("page")
     p.add_argument("--check", action="store_true")

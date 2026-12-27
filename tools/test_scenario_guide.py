@@ -138,6 +138,13 @@ class GuideTests(unittest.TestCase):
         self.assertIn("## Ancient\n\n### A Tale", done)
         self.assertNotIn("## Medieval", done)
 
+    def test_a_scenario_half_searched_is_still_to_be_played(self):
+        whole = entry({guide.OWN: {"games": 23, "faulty": 1}, guide.ORIGINAL: {"games": 24, "faulty": 0}})
+        self.assertTrue(guide.finished(whole, 2, 24))
+        self.assertFalse(guide.finished(whole, 3, 24))
+        self.assertFalse(guide.finished(entry({guide.OWN: {"games": 9, "faulty": 0}}), 1, 24))
+        self.assertTrue(guide.finished({**entry({}), "faulty": {guide.ORIGINAL: 24}}, 1, 24))
+
     def test_the_table_at_the_top(self):
         won = entry({guide.OWN: result(("1", [0, 2, 0, 1, 0], 2, 16, 1))})
         data = {"commit": None, "scenarios": [won, {**won, "name": "To, Come", "results": {}}, entry({}, name="Plain", objectives=None),

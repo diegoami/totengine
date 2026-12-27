@@ -602,7 +602,8 @@ impl crate::WorldState {
 
     fn defense_of(&self, rules: &Rules, d: &crate::Unit, att: Option<&crate::Unit>) -> i32 {
         let t = d.type_id as usize;
-        let terrain = self.map.terrain_at(d.x, d.y).unwrap_or(0);
+        let tile = self.map.stored_index(d.x, d.y);
+        let terrain = tile.map_or(0, |i| self.map.ground(i));
         let river = self
             .map
             .stored_index(d.x, d.y)
@@ -613,7 +614,7 @@ impl crate::WorldState {
             flags: rules.unit_flags(t).unwrap_or(0),
             domain: rules.unit_domain(t).unwrap_or(0),
             veteran: d.veteran,
-            terrain_defense: rules.terrain_defense(terrain as usize).unwrap_or(2) as u8,
+            terrain_defense: rules.terrain_defense(terrain).unwrap_or(2) as u8,
             river,
             fortified: d.orders == 2,
             fortress: self

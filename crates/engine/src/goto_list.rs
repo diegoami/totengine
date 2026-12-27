@@ -381,6 +381,7 @@ mod tests {
                 owner: vec![15; n],
                 resource_seed: 0,
                 huts_enabled: false,
+                other_seeds: Vec::new(),
             };
             w.human_mask = 1 << 1;
             w.techs = [[0; 13]; 8];

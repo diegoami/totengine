@@ -36,8 +36,10 @@ impl WorldState {
         let u = &self.units[unit];
         let t = usize::from(u.type_id);
         let mut sites = SiteMap::from_world(self);
-        let closed = crate::terrain_work::closed_terrains(rules);
-        sites.landing[0] = std::array::from_fn(|t| if closed >> t & 1 != 0 { -2 } else { -1 });
+        for (map, landing) in sites.landing.iter_mut().enumerate() {
+            let closed = crate::terrain_work::closed_terrains(rules, map);
+            *landing = std::array::from_fn(|t| if closed >> t & 1 != 0 { -2 } else { -1 });
+        }
         let own_landmass = sites.landmass(i32::from(u.x), i32::from(u.y), 0);
         let target_landmass = sites.landmass(x, y, 0);
         let anywhere = rules.unit_advanced_flags(t) & STANDS_ANYWHERE != 0;

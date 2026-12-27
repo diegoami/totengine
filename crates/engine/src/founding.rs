@@ -72,7 +72,7 @@ impl WorldState {
             return;
         }
         let watched = |w: &Self, i: usize| w.map.visible[i] & w.human_mask != 0;
-        let rows = crate::terrain_work::terrain_rows(rules);
+        let rows = crate::terrain_work::terrain_rows_from(rules, crate::several_maps::ground_of(y));
         for k in 0..CENTRE {
             let Some(at) = self.offset_tile(x, y, RADIUS_DX[k], RADIUS_DY[k]) else {
                 continue;

@@ -348,6 +348,7 @@ mod tests {
             owner: vec![15; n],
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w.game_flags = 0x10;
         let template = w.cities[0].clone();

@@ -181,6 +181,8 @@ impl<'w> SiteMap<'w> {
     /// `0x5706e4`: the landing table holds -2 for the tile's terrain on `map`.
     pub fn site_c(&self, x: i32, y: i32, map: usize) -> bool {
         let terrain = usize::from(self.terrain(x, y, map));
+        // A place of the engine's says its map by itself.
+        let map = map + crate::several_maps::map_of(y.max(0) as u16);
         self.landing.get(map).is_some_and(|row| row[terrain] == -2)
     }
 
@@ -195,12 +197,13 @@ impl<'w> SiteMap<'w> {
         {
             return false;
         }
-        let seed = if map == self.active {
+        let far = crate::several_maps::map_of(y as u16);
+        let seed = if map == self.active && far == 0 {
             self.active_seed
         } else {
-            self.seeds.get(map).copied().unwrap_or(0)
+            self.seeds.get(map + far).copied().unwrap_or(0)
         };
-        hut_hash(seed, x, y)
+        hut_hash(seed, x, crate::several_maps::without_map(y as u16).into())
     }
 
     /// `0x42fffc(x, y, -1, -1, -1)`: the live city on the active map nearest to (x, y) by the
@@ -288,10 +291,12 @@ impl<'w> SiteMap<'w> {
     pub(crate) fn of_the_ai(world: &'w crate::WorldState, rules: &tot_kit::Rules) -> SiteMap<'w> {
         let mut sites = SiteMap::from_world(world);
         if !world.native_ai.as_ref().is_some_and(|ai| ai.lent) {
-            let closed = crate::terrain_work::closed_terrains(rules);
-            for (t, landing) in sites.landing[0].iter_mut().enumerate() {
-                if closed >> t & 1 != 0 {
-                    *landing = -2;
+            for (map, row) in sites.landing.iter_mut().enumerate() {
+                let closed = crate::terrain_work::closed_terrains(rules, map);
+                for (t, landing) in row.iter_mut().enumerate() {
+                    if closed >> t & 1 != 0 {
+                        *landing = -2;
+                    }
                 }
             }
         }
@@ -319,7 +324,7 @@ impl<'w> SiteMap<'w> {
             landing,
             map_mask: u8::from(m.huts_enabled),
             active_seed: m.resource_seed,
-            seeds: [m.resource_seed; 4],
+            seeds: std::array::from_fn(|map| m.seed(map)),
             cities: cities
                 .iter()
                 .map(|c| SiteCity {

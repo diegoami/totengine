@@ -376,7 +376,7 @@ impl WorldState {
             {
                 4
             } else if enough_moves() {
-                (rules.terrain_move_cost(usize::from(terrain)).unwrap_or(0) as i32 * mult) << 2
+                (rules.terrain_move_cost(self.map.ground(n)).unwrap_or(0) as i32 * mult) << 2
             } else {
                 mult << 2
             };
@@ -508,6 +508,7 @@ mod tests {
             owner: vec![0xff; n],
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         (w.human_mask, w.game_flags) = (1, 0x10);
         w.diplomacy = [[0; 8]; 8];

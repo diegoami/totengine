@@ -72,14 +72,20 @@ fn parse_result(word: &str) -> i8 {
     }
 }
 
-/// The 11 base terrain rows of `rules`.
+/// The 11 base terrain rows of `rules`, the first map's.
 pub fn terrain_rows(rules: &Rules) -> Vec<TerrainRow> {
+    terrain_rows_from(rules, 0)
+}
+
+/// The 11 base terrain rows from row `first` on ([`crate::several_maps::ground_of`]).
+pub(crate) fn terrain_rows_from(rules: &Rules, first: usize) -> Vec<TerrainRow> {
     let Some(section) = rules.section("TERRAIN") else {
         return Vec::new();
     };
     section
         .rows
         .iter()
+        .skip(first)
         .take(11)
         .map(|r| {
             let n = |i: usize| r.get(i).and_then(|f| f.trim().parse().ok()).unwrap_or(0);
@@ -103,10 +109,11 @@ pub fn impassable(rules: &Rules, t: usize) -> bool {
         .is_some_and(|v| v.trim().eq_ignore_ascii_case("yes"))
 }
 
-/// The terrains [`impassable`] to units, bit `t` for terrain `t`.
-pub(crate) fn closed_terrains(rules: &Rules) -> u16 {
+/// The terrains [`impassable`] to units on `map`, bit `t` for terrain `t`.
+pub(crate) fn closed_terrains(rules: &Rules, map: usize) -> u16 {
+    let first = crate::several_maps::GROUND_APART * map;
     (0..16)
-        .filter(|&t| impassable(rules, t))
+        .filter(|&t| impassable(rules, first + t))
         .fold(0, |mask, t| mask | 1 << t)
 }
 
@@ -439,7 +446,7 @@ impl WorldState {
             key: "CANTIMPROVE",
             advance: None,
         })?;
-        let rows = terrain_rows(rules);
+        let rows = terrain_rows_from(rules, crate::several_maps::ground_of(y));
         if let Some(refusal) = job_refusal(job, Worker::of(rules, type_id), tile, &rows, |a| {
             self.knows_advance(civ, a)
         }) {
@@ -458,7 +465,7 @@ impl WorldState {
         let Some(tile) = self.job_tile(x, y) else {
             return;
         };
-        let rows = terrain_rows(rules);
+        let rows = terrain_rows_from(rules, crate::several_maps::ground_of(y));
         let transform_base = rules.cosmic_row(12).unwrap_or(20) as i32;
         let needed = job_turns(job, tile, &rows, transform_base);
         self.units[unit].orders = job;

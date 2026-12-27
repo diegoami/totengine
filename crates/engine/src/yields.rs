@@ -115,8 +115,8 @@ impl WorldState {
         let byte0 = terrain
             | if self.map.special[i] { 0x40 } else { 0 }
             | if self.map.river[i] { 0x80 } else { 0 };
-        let row = special(self.map.resource_seed, byte0, x, y) * 11 + terrain as usize;
-        let t = terrain as usize;
+        let t = self.map.ground(i);
+        let row = self.map.special_at(byte0, x, y) * 11 + t;
         let f = self.map.improvements[i];
         let centre = f & 0xC2 == 2;
         let civ = (city.owner & 0x0F) as u8;
@@ -530,6 +530,7 @@ pub(crate) mod tests {
                 owner,
                 resource_seed: 0,
                 huts_enabled: false,
+                other_seeds: Vec::new(),
             };
             let out = world.city_output(&rules, 0);
             let got = [
@@ -597,6 +598,7 @@ pub(crate) mod tests {
             owner: vec![15; n],
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         world.diplomacy = [[0; 8]; 8];
         world.wonders = [-1; 28];

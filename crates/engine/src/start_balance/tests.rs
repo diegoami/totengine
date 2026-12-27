@@ -121,6 +121,7 @@ fn a_case(base: &WorldState, seed: u32) -> (WorldState, CrtRand) {
         owner: vec![15; n],
         resource_seed: 0,
         huts_enabled: false,
+        other_seeds: Vec::new(),
     };
     let rand = g.next() << 15;
     let rand = CrtRand::new(rand | (g.next() & 0x7fff));

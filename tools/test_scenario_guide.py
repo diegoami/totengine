@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""The scenario guide's counting and its page, on scenarios made up here."""
+import copy
+import unittest
+
+import arena
+import scenario_guide as guide
+
+
+def fact(protagonist=1, original=None):
+    return {
+        "objectives": {"protagonist": protagonist, "thresholds": [20, 15, 10, 5], "total": 30},
+        "original": original,
+        "civs": [{"civ": 1, "name": "Ones"}, {"civ": 4, "name": "Fours"}],
+    }
+
+
+def game(seed, points, verdict, seconds=2.0, gaps=0):
+    """`points` and `verdict` of civs 1 and 4."""
+    end, ranks = [0] * 8, [4] * 8
+    (end[1], end[4]), (ranks[1], ranks[4]) = points, verdict
+    return {"seed": seed, "end": end, "verdict": ranks, "seconds": seconds, "gaps": gaps}
+
+
+def entry(results, **more):
+    return {
+        "age": "Ancient", "name": "A Tale", "edition": guide.MGE, "path": "Scenario/A TALE/tale.scn", "from": "100 B.C.", "to": "50 B.C.",
+        "turn": 1, "limit": 50, "objectives": fact()["objectives"], "original": None, "civs": {"1": "Ones", "4": "Fours"},
+        "results": results, **more,
+    }
+
+
+def result(*shows, games=3):
+    return {"games": games, "seconds": 7, "civs": {
+        civ: {"counts": counts, "show": {"seed": seed, "points": points, "verdict": verdict}}
+        for civ, counts, seed, points, verdict in shows
+    }}
+
+
+class GuideTests(unittest.TestCase):
+    def test_line_ups_go_by_who_decides_and_who_can_play(self):
+        alone = [guide.ORIGINAL, guide.OWN]
+        self.assertEqual(guide.line_ups(fact()), [*alone, "builtin-1,1=original-units-1"])
+        self.assertEqual(guide.line_ups(fact(None)), [*alone, "builtin-1,1=original-units-1", "builtin-1,4=original-units-1"])
+        self.assertEqual(guide.line_ups(fact(original="why not")), [guide.OWN])
+        self.assertEqual(guide.line_ups({**fact(), "objectives": None}), [])
+        self.assertEqual(guide.line_ups({**fact(), "objectives": {"protagonist": None, "thresholds": [0] * 4, "total": 9}}), [])
+
+    def test_the_game_shown_is_the_first_of_the_best_kind(self):
+        games = {g["seed"]: g for g in (
+            game(1, (16, 3), (1, 4)), game(2, (21, 9), (0, 3)), game(3, (29, 8), (0, 3), 4.0), game(4, (9, 12), (3, 2)))}
+        row = guide.counted(games, fact(None), "x")
+        self.assertEqual((row["games"], row["seconds"]), (4, 2))
+        self.assertEqual(row["civs"]["1"], {"counts": [2, 1, 0, 1, 0], "show": {"seed": 2, "points": 21, "verdict": 0}})
+        self.assertEqual(row["civs"]["4"]["show"], {"seed": 4, "points": 12, "verdict": 2})
+        # Without a win the most points count, not the seed.
+        lost = {g["seed"]: g for g in (game(1, (6, 0), (3, 4)), game(2, (9, 0), (3, 4)))}
+        self.assertEqual(guide.counted(lost, fact(), "x")["civs"], {"1": {"counts": [0, 0, 0, 2, 0], "show": {"seed": 2, "points": 9, "verdict": 3}}})
+
+    def test_an_unsound_game_is_refused(self):
+        with self.assertRaises(SystemExit):
+            guide.counted({1: game(1, (16, 3), (1, 4), gaps=1)}, fact(), "x")
+
+    def test_the_page_names_every_win_with_its_commands(self):
+        wins = entry({guide.ORIGINAL: result(("1", [0, 0, 0, 3, 0], 2, 9, 3)),
+                      "builtin-1,1=original-units-1": result(("1", [1, 1, 1, 0, 0], 5, 22, 0))})
+        self.assertEqual([(line, civ) for line, civ, _ in guide.shown(wins)], [("builtin-1,1=original-units-1", "1")])
+        text = "\n".join(guide.section(wins))
+        for part in (
+            "The objectives of the Ones decide: 15 of 30 points are a marginal victory, 20 a decisive one; 10 or fewer a marginal defeat, 5 or",
+            "| the original's for the Ones, ToTEngine's own for the others | Ones | 2 | 1 | 1 | 0 | 3 | 7 s |",
+            "**Ones: decisive victory** with 22 points",
+            '--bin totplay -- "--watch=Scenario/A TALE/tale.scn" --seed=5 --bots=builtin-1,1=original-units-1',
+            '--bin totdesktop -- "--watch=Scenario/A TALE/tale.scn" --seed=5',
+            "the folder is `Scenario/A TALE`",
+        ):
+            self.assertIn(part, text)
+        self.assertNotIn("Nobody wins", text)
+
+    def test_each_winner_is_named_once_and_again_for_a_better_win(self):
+        won = entry({guide.ORIGINAL: result(("1", [0, 1, 0, 2, 0], 2, 16, 1), ("4", [0, 0, 1, 2, 0], 1, 9, 2)),
+                     guide.OWN: result(("1", [0, 2, 0, 1, 0], 3, 17, 1), ("4", [1, 0, 0, 2, 0], 8, 25, 0)),
+                     "builtin-1,1=original-units-1": result(("1", [3, 0, 0, 0, 0], 1, 21, 0), ("4", [0, 1, 0, 2, 0], 6, 15, 1))},
+                    objectives=fact(None)["objectives"])
+        self.assertEqual([(line, civ, row["show"]["seed"]) for line, civ, row in guide.shown(won)],
+                         [(guide.ORIGINAL, "1", 2), (guide.OWN, "4", 8), ("builtin-1,1=original-units-1", "1", 1)])
+        text = "\n".join(guide.section(won))
+        # The table leaves out whoever neither won nor has a bot of its own.
+        self.assertEqual(text.count("| Fours |"), 2)
+        self.assertEqual(text.count("| Ones |"), 3)
+
+    def test_without_a_win_the_best_game_is_named(self):
+        lost = entry({guide.ORIGINAL: result(("1", [0, 0, 0, 3, 0], 2, 9, 3)), guide.OWN: result(("1", [0, 0, 1, 2, 0], 7, 11, 2))})
+        text = "\n".join(guide.section(lost))
+        self.assertIn("Nobody wins. The best game: the Ones, stalemate with 11 points, ToTEngine's own for all, seed 7:", text)
+        self.assertEqual(text.count("cargo run"), 2)
+
+    def test_a_file_without_objectives_and_one_that_waits(self):
+        plain = "\n".join(guide.section(entry({}, objectives=None)))
+        self.assertIn("nobody wins: the game goes to its last date", plain)
+        self.assertIn("--bots=original-units-1", plain)
+        blocked = "\n".join(guide.section(entry({guide.OWN: result(("1", [0, 0, 0, 3, 0], 2, 9, 3))}, original="it waits")))
+        self.assertIn("The original's AI cannot play it yet: it waits.", blocked)
+
+    def test_the_page_says_what_it_was_replayed_on(self):
+        data = {"commit": None, "scenarios": [entry({}, objectives=None)]}
+        self.assertIn("**Not replayed yet**", guide.render(data))
+        done = guide.render({**copy.deepcopy(data), "commit": "0123456789abcdef"})
+        self.assertIn("replayed on engine commit `01234567`", done)
+        self.assertIn("## Ancient\n\n### A Tale", done)
+        self.assertNotIn("## Medieval", done)
+
+    def test_the_catalogue_is_in_order_and_names_each_file_once(self):
+        ages = [age for age, *_ in guide.CATALOGUE]
+        self.assertEqual(ages, sorted(ages))
+        for at in (1, 3):
+            self.assertEqual(len({row[at] for row in guide.CATALOGUE}), len(guide.CATALOGUE))
+        self.assertEqual(len({guide.key_of(row[3]) for row in guide.CATALOGUE}), len(guide.CATALOGUE))
+        self.assertIs(guide.ORIGINAL, arena.ORIGINAL)
+
+
+if __name__ == "__main__":
+    unittest.main()

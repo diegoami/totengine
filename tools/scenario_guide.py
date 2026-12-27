@@ -73,9 +73,15 @@ def facts(home):
     return {f["path"]: f for f in map(json.loads, text.splitlines())}
 
 
+def deciding(fact):
+    """The objectives, where they decide anything: some files count them and leave every threshold at 0."""
+    objectives = fact.get("objectives")
+    return objectives if objectives and any(objectives["thresholds"]) else None
+
+
 def line_ups(fact):
     """The line-ups to try, in order. Where the original's AI cannot play, ToTEngine's own is alone."""
-    if not fact.get("objectives"):
+    if not deciding(fact):
         return []
     if fact["original"]:
         return [OWN]
@@ -138,11 +144,19 @@ def gather(args):
 
 
 def shown(entry):
-    """The games the page names: `(lineup, civ, row)`, the wins first of the likeliest line-up. Without a win, the best."""
+    """The games the page names, `(lineup, civ, row)`: the wins, in the order of the line-ups. Without a win, the best game."""
     rows = [(lineup, civ, row) for lineup, result in entry["results"].items() for civ, row in result["civs"].items()]
-    wins = [r for r in rows if r[2]["show"]["verdict"] < 2]
+    # For each civ its first line-up that wins, and the first with a decisive victory if that one has none.
+    first = {}
+    for row in rows:
+        if row[2]["show"]["verdict"] < 2:
+            first.setdefault(row[1], []).append(row)
+    wins = []
+    for won in first.values():
+        decisive = [row for row in won if row[2]["show"]["verdict"] == 0][:1]
+        wins += won[:1] + [row for row in decisive if row is not won[0]]
     if wins:
-        return wins
+        return sorted(wins, key=rows.index)
     return sorted(rows, key=lambda r: (r[2]["show"]["verdict"], -r[2]["show"]["points"]))[:1]
 
 
@@ -186,17 +200,23 @@ def words(entry, lineup, seed):
     return f"{file} --seed={seed} --bots={lineup}"
 
 
+def told(entry, lineup, civ, counts):
+    """Whether the table has this row: where each civ is judged for itself only the winners and the one with a bot of its own."""
+    alone = lineup.partition(",")[2].partition("=")[0]
+    return bool(entry["objectives"]["protagonist"] or counts[0] + counts[1] or civ == alone)
+
+
 def section(entry):
     out = [f"### {entry['name']}", ""]
     years = " to ".join(filter(None, (entry["from"], entry["to"])))
     folder = Path(entry["path"]).parent.as_posix()
-    out.append(f"{years}. {entry['edition']}; the folder is `{folder}` in your Test of Time installation.")
-    o = entry["objectives"]
+    out.append(f"{years.rstrip(chr(46))}. {entry['edition']}; the folder is `{folder}` in your Test of Time installation.")
+    o = deciding(entry)
     if not o:
-        return out + ["", "The file has no objectives, so nobody wins by it: the game ends at its date with the original's score. It "
-                      "can be watched all the same:", "", *commands(entry, OWN if entry["original"] else ORIGINAL, 1), ""]
+        return out + ["", "The file sets no objectives to win by, so nobody wins: the game goes to its last date, if it has one. It can "
+                      "be watched all the same:", "", *commands(entry, OWN if entry["original"] else ORIGINAL, 1), ""]
     decisive, marginal, bad, worst = o["thresholds"]
-    whose = f"It is the {entry['civs'][str(o['protagonist'])]}'s scenario" if o["protagonist"] else "Each civilization counts its own"
+    whose = f"The objectives of the {entry['civs'][str(o['protagonist'])]} decide" if o["protagonist"] else "Each civilization is judged by its own objectives"
     out.append(f"{whose}: {marginal} of {o['total']} points are a marginal victory, {decisive} a decisive one; {bad} or fewer a "
                f"marginal defeat, {worst} or fewer a decisive one.")
     if entry["original"]:
@@ -208,6 +228,8 @@ def section(entry):
     for lineup, result in entry["results"].items():
         for civ, row in result["civs"].items():
             c = row["counts"]
+            if not told(entry, lineup, civ, c):
+                continue
             out.append(f"| {bots(lineup, entry)} | {entry['civs'][civ]} | {c[0] + c[1]} | {c[0]} | {c[2]} | {c[3] + c[4]} | "
                        f"{result['games']} | {result['seconds']} s |")
     out.append("")
@@ -233,7 +255,7 @@ Each scenario plays itself here: a computer player for every civilization, and y
 
 **Two kinds of computer player.** "The original's AI" is the original game's, ported; "ToTEngine's own" is ours and weaker. The same file, players and seed play the same game until computer play changes.
 
-**What a win is.** Points are the scenario's objectives, a major one three points, as ToTPP counts them with `[MajorObjective]` on. Without that in your `TOTPP.ini` the clients count each ordinary objective once and the major ones not at all, and may show another verdict. The tables say how a civilization fared by the scenario's own thresholds at its last turn. *About a game* is how long one took without pictures, four at a time on a small server.
+**What a win is.** Points are the scenario's objectives, a major one three points, as ToTPP counts them with `[MajorObjective]` on. Without that in your `TOTPP.ini` the clients count each ordinary objective once and the major ones not at all, and may show another verdict. The tables say how a civilization fared by the scenario's own thresholds at its last turn. Where the objectives of one civilization decide, its defeat is a victory of the others; the tables count its own. Where each is judged by its own, they name the winners and whoever has a computer player of its own. *About a game* is how long one took without pictures, four at a time on a small server.
 
 **Older editions.** A scenario of the Multiplayer Gold Edition goes into the folder named with it, with everything that lay beside it there. ToTEngine converts it when it opens it, and plays by Test of Time's rules.
 

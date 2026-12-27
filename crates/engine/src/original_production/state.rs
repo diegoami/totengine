@@ -1,7 +1,7 @@
 //! Transient city and civilization state for the original production chooser.
 //! The experimental native policy retains this tracker between city phases.
 
-use super::situation::{CityTotals, Scope, UNIT_TYPES};
+use super::situation::{CityTotals, Scope, NATIVE_UNIT_TYPES, UNIT_TYPES};
 
 mod work_sites;
 mod world;
@@ -58,6 +58,13 @@ impl Default for ProductionCounts {
     fn default() -> Self {
         Self([0; UNIT_TYPES])
     }
+}
+
+/// The counts by unit type as the checksum of a game has them: the original's 80, and ToTPP's further ones if any is set,
+/// so that a game without them keeps the checksum it always had.
+pub(crate) fn in_digest(row: &[u8; UNIT_TYPES]) -> &[u8] {
+    let more = row[NATIVE_UNIT_TYPES..].iter().any(|&n| n != 0);
+    &row[..if more { UNIT_TYPES } else { NATIVE_UNIT_TYPES }]
 }
 
 impl ProductionCounts {
@@ -210,7 +217,7 @@ impl ProductionState {
         }
         for (best, counts) in self.best.into_iter().zip(&self.queues) {
             out.extend(best.to_le_bytes());
-            out.extend(counts.row());
+            out.extend(in_digest(counts.row()));
         }
     }
 }

@@ -1,5 +1,5 @@
-use crate::campaign::Campaign;
-use crate::native_ai::tests::{campaign, config, rules, tally};
+use crate::campaign::{AiPolicy, Campaign};
+use crate::native_ai::tests::{campaign, config, rules, tally, with_types};
 use crate::player::Order;
 
 /// Only the opt-in caller asks, it waits for the retained city totals, and
@@ -212,4 +212,28 @@ fn a_character_builds_by_its_own_temper() {
     assert_eq!(read(&w), own);
     w.cast = Default::default();
     assert_eq!(read(&w), leader);
+}
+
+/// ToTPP's Rules have up to 127 unit types. A living unit of a type past the original's 80 had every city of every computer
+/// civ refuse to choose anything (the American War of Independence, Napoleon I and others stood still by it). They are
+/// ordered, built and counted like the others, also from number 99 on, which the original takes for "no answer".
+#[test]
+fn types_past_the_originals_are_built_and_counted() {
+    // Only scenarios have so many: the world is made with the usual Rules.
+    let mut game = Campaign::with_policy(config(3), rules(), AiPolicy::OriginalUnits1).unwrap();
+    game.game.rules = with_types(110);
+    for _ in 0..60 {
+        game.game.play_turn();
+    }
+    let w = &game.game.world;
+    let ai = w.native_ai.as_ref().unwrap();
+    assert_eq!(ai.tally.production_refusals, 0);
+    let further = |from: u8| {
+        (w.units.iter())
+            .filter(|u| u.id != 0 && u.type_id >= from)
+            .count()
+    };
+    assert!(further(99) > 0);
+    let counted = |from: usize| (ai.tables.iter()).any(|t| t.types[from..].iter().any(|&n| n > 0));
+    assert!(counted(99));
 }

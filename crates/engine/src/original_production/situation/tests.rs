@@ -95,7 +95,7 @@ fn replay(line: &str) {
     let cities = list(row(), city);
     let units = list(row(), unit);
     let mut types = row();
-    let unit_types = std::array::from_fn(|_| UnitType {
+    let unit_types = native_rows(UnitType::default(), |_| UnitType {
         role: types.take(),
         flags: types.take(),
         prerequisite: types.take(),
@@ -203,12 +203,12 @@ fn replay(line: &str) {
     );
     assert_eq!(
         census.queued,
-        std::array::from_fn(|_| counts.take()),
+        native_rows(0, |_| counts.take()),
         "{label}: queues"
     );
     assert_eq!(
         census.present,
-        std::array::from_fn(|_| counts.take()),
+        native_rows(0, |_| counts.take()),
         "{label}: units"
     );
     assert_eq!(

@@ -483,7 +483,7 @@ fn unit_allowed(
 ) -> bool {
     eligible
         .unit(id, Some(city))
-        .expect("unit slot from a checked 80-element table")
+        .expect("unit slot from a checked full table")
 }
 
 fn advance_known(owner: u8, advances: &[u8; 13], advance: i8) -> bool {
@@ -805,11 +805,15 @@ fn live_wonder_overlap(
                 && input.government <= 1
                 && !input.recommendations.unit
                 && !input.recommendations.improvement;
-            let before = if exhausted { -1_i32 } else { UNIT_TYPES as i32 };
+            let before = if exhausted {
+                -1_i32
+            } else {
+                situation::NATIVE_UNIT_TYPES as i32
+            };
             let lane = (4 - item) as usize;
             return StrayRivalry::TypeCounter {
                 before: before.to_le_bytes()[lane],
-                after: (UNIT_TYPES as i32).to_le_bytes()[lane],
+                after: (situation::NATIVE_UNIT_TYPES as i32).to_le_bytes()[lane],
             };
         }
         5..=8 => i32::from(input.policy).to_le_bytes()[(8 - item) as usize],

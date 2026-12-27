@@ -16,8 +16,8 @@ impl ValueRules {
     /// the fixed unit/wonder tables do not become extra definitions.
     pub fn from_rules(rules: &Rules) -> Result<Self, String> {
         let techs = rules.section("CIVILIZE").ok_or("missing CIVILIZE")?;
-        if techs.rows.is_empty() || techs.rows.len() > 100 {
-            return Err("research scoring requires 1..100 advances".into());
+        if techs.rows.is_empty() {
+            return Err("research scoring requires advances".into());
         }
         let reference = |raw: Option<&str>| -> Result<i8, String> {
             match raw.map(str::trim) {
@@ -45,7 +45,8 @@ impl ValueRules {
             wonder_expiry: [-1; 28],
             growth_limits: [0; 2],
         };
-        for (id, row) in techs.rows.iter().enumerate() {
+        // The original has 100 advances; a file may have a row more (Lost Colony).
+        for (id, row) in techs.rows.iter().take(100).enumerate() {
             let number = |field: usize| {
                 row.get(field)
                     .and_then(|n| n.trim().parse::<i8>().ok())

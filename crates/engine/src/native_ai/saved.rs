@@ -46,7 +46,8 @@ pub fn scenario_blocker(sav: &SaveFile) -> Option<String> {
         return Some("it is a saved game without a scenario, which nobody has checked".into());
     }
     let maps = sav.maps.len();
-    if maps > 1 {
+    // Cities alone, as Napoleon I keeps them for its script, take no part in the war.
+    if maps > 1 && crate::scenario::lives_elsewhere(sav).0 != 0 {
         return Some(format!(
             "it has {maps} maps, and the original's AI moves on one here"
         ));
@@ -119,8 +120,9 @@ impl WorldState {
             t.military = r.words(MILITARY);
             t.strength = r.words(STRENGTH);
             t.wonders = r.bytes(WONDERS);
-            t.types = r.bytes(TYPES);
-            t.building = r.bytes(BUILDING);
+            // The record has the original's 80; the next pass counts them all.
+            t.types[..80].copy_from_slice(&r.bytes::<80>(TYPES));
+            t.building[..80].copy_from_slice(&r.bytes::<80>(BUILDING));
             t.military_units = r.word(MILITARY_UNITS);
             t.ships = r.word(SHIPS);
             t.attack = r.word(ATTACK);

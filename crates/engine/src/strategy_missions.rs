@@ -607,9 +607,11 @@ impl<'a, 's, 'c> Pass<'a, 's, 'c> {
         if row.role <= 4 {
             t.military_units = t.military_units.saturating_sub(1);
         }
-        t.types[kind] = t.types[kind].saturating_sub(1);
         t.units = t.units.saturating_sub(1);
-        let last = t.types[kind] == 0;
+        let last = t.types.get_mut(kind).is_some_and(|n| {
+            *n = n.saturating_sub(1);
+            *n == 0
+        });
         self.report.disbanded.push(u);
         if row.role == SETTLER && self.w.city_counts[civ] == 0 && last {
             self.call(MissionCall::Destroyed { by: -1 });

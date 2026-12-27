@@ -636,8 +636,10 @@ impl crate::WorldState {
         defense_strength(&input, &DefenseMultipliers::default())
     }
 
+    /// `0x568d14`. The original divides by it, and would stop at a unit without hit points, as a scenario's
+    /// placeholder may be ("DO NOT USE" of Napoleon I, which its script forbids to build): here it has one point.
     fn hp_max(rules: &Rules, u: &crate::Unit) -> i32 {
-        rules.unit_hits(u.type_id as usize).unwrap_or(1) as i32 * 10
+        (rules.unit_hits(u.type_id as usize).unwrap_or(1) as i32 * 10).max(1)
     }
 
     /// The original's defender choice (VA 0x53fa30): every unit on the
@@ -1739,6 +1741,28 @@ mod tests {
         assert_eq!(o.rounds, 12);
         assert_eq!(r.draws(), 25);
         assert_eq!(r.state(), 0x65e8_1e53);
+    }
+
+    /// A scenario's placeholder has no hit points. It can still be asked to defend, and is beaten.
+    #[test]
+    fn a_type_without_hit_points_can_be_attacked() {
+        let rules = tot_kit::parse_rules(
+            "@COSMIC\n3\n\n@UNITS\n\
+             Nobody,nil,0,1.,0,0a,0d,0h,0f,1,0,1,nil,000000000000000\n\
+             Legion,nil,0,1.,0,4a,2d,1h,1f,4,0,0,nil,000000000000000\n",
+        );
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        w.game_flags |= GAME_FLAG_PERSISTENT_DAMAGE;
+        for u in &mut w.units[2..] {
+            u.id = 0;
+        }
+        let (x, y) = (w.units[0].x, w.units[0].y);
+        (w.units[0].type_id, w.units[0].owner) = (0, 2);
+        (w.units[1].type_id, w.units[1].owner, w.units[1].x) = (1, 1, x + 2);
+        let attacker = w.units[1].clone();
+        assert_eq!(w.select_defender(&rules, &attacker, x, y), Some(0));
+        assert_eq!(crate::WorldState::hp_max(&rules, &w.units[0]), 1);
+        assert_eq!(crate::WorldState::hp_max(&rules, &attacker), 10);
     }
 
     /// Oracle battle 5: the CRT seeded to 0x0badf00d by us, the defending

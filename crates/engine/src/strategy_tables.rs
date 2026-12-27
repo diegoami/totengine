@@ -27,6 +27,7 @@
 //! asks are reported. A tile's units are asked through `unit_owner_at`, so they are only as right as that reader.
 
 use crate::ai_ferry::AiSlot;
+use crate::original_production::situation::UNIT_TYPES;
 use crate::placement::diamond_distance;
 use crate::site::SiteMap;
 use crate::WorldState;
@@ -78,9 +79,9 @@ pub struct CivTables {
     /// `0x5f68bf`: wonders the civ has, by group of seven.
     pub wonders: [u8; 4],
     /// `0x5f6980`: units per type.
-    pub types: [u8; 80],
+    pub types: [u8; UNIT_TYPES],
     /// `0x5f6a20`: cities building each unit type.
-    pub building: [u8; 80],
+    pub building: [u8; UNIT_TYPES],
     /// `0x5f5a98`: units, but for those with attack 99.
     pub units: u32,
     /// `0x5f690e`, `0x5f6912`: military units, ships.
@@ -110,8 +111,8 @@ impl Default for CivTables {
             military: [0; 256],
             strength: [0; 256],
             wonders: [0; 4],
-            types: [0; 80],
-            building: [0; 80],
+            types: [0; UNIT_TYPES],
+            building: [0; UNIT_TYPES],
             units: 0,
             military_units: 0,
             ships: 0,

@@ -3,7 +3,7 @@
 //! `docs/play/protocol.md`. The scenario is opened and begun as the clients do it, and nothing goes out that the seat
 //! does not see ([`HumanSession::view`]), besides which cities are the scenario's objectives and its thresholds.
 //!
-//! cargo run --release -p totui --example seat -- SCENARIO CIV SEED [POLICY]
+//! cargo run --release -p totui --example seat -- SCENARIO CIV SEED [POLICY [totpp=off]]
 //!
 //! SCENARIO lies in the installation of `CIVTOT_HOME`, CIV is a number, POLICY plays every other seat
 //! (`original-units-1` without one). `tools/player/seat.py` is the other end, for a person at a prompt too.
@@ -719,12 +719,17 @@ impl Lines {
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [path, civ, seed, rest @ ..] = args.as_slice() else {
-        return Err("seat SCENARIO CIV SEED [POLICY]".into());
+        return Err("seat SCENARIO CIV SEED [POLICY [totpp=off]]".into());
     };
     let civ: u8 = civ.parse().map_err(|_| "CIV is a number")?;
     let seed: u64 = seed.parse().map_err(|_| "SEED is a number")?;
     let policy = AiPolicy::parse(rest.first().map_or("original-units-1", String::as_str))?;
-    let f = Files::load(path, civ)?;
+    let mut f = Files::load(path, civ)?;
+    match rest.get(1).map(String::as_str) {
+        None | Some("totpp=scenario") => {}
+        Some("totpp=off") => f.files.totpp_rules = false,
+        Some(word) => return Err(format!("{word}: totpp=off or totpp=scenario")),
+    }
     seat::refuses(policy, &f.resources, &f.files, civ)?;
     let s = f.start(civ, policy, seed)?;
     let mut seat = Seat {

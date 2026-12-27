@@ -16,6 +16,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- Watching at speed: a scenario's message from the middle of a round could be missing from the log and the list on a fast computer.
 - The notes before a scenario no longer call misspelt event words missing features: the original passes over them too.
 - **The original's AI remembers who has noticed a unit**, as the original does, instead of asking who sees it now. Its games take another course; one saved before may no longer load.
 - In a space race the original's AI chooses buildings as the original does. Parts of a ship are still nobody's to build.
@@ -48,6 +49,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **Scenarios play by the rules they ask ToTPP for** (#916), in new games: in the Fall of Rome, Ancient Empires, Constantine, Hannibal and others a beaten defender dies alone, a city keeps its citizens, a wall is worth what its author wanted, and roads, railroads and rivers carry as far. "ToTPP rules" in the start box, or `--totpp=off`, plays as `civ2.bak` does, without the patch. The box names what a scenario asks for and does not get yet.
+- New games of six scenarios, the American Civil War among them, forbid and allow advances to each side as the scenario's file says, and not only as its Rules file does.
 - In new games scenario events that ask for a flag and an advance happen, and a delay of random length is drawn, as in the original (Midgard, Fantasy, Necrociv, American Civil War and others).
 - The scenario event DESTROYACIVILIZATION wipes a civilization out, in new games (War of 1812, the Falklands War, Yom Kippur and others).
 - The scenario event MOVEUNIT sends a computer civilization's units on their way, in new games; a named unit type is heeded, as ToTPP mends it.

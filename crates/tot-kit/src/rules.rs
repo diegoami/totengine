@@ -219,6 +219,39 @@ impl Rules {
         }
     }
 
+    /// `@LEADERS2`, what each leader may do with the eight groups of advances; 0 where nothing is said.
+    pub fn leader_groups(&self) -> crate::LeaderGroups {
+        let rows = self.section("LEADERS2").map_or(&[][..], |s| &s.rows);
+        std::array::from_fn(|leader| {
+            let row = rows.get(leader).and_then(|r| r.first());
+            let mut states = row.into_iter().flat_map(|text| text.chars());
+            std::array::from_fn(|_| {
+                let state = states.next().and_then(|c| c.to_digit(10));
+                state.unwrap_or(0) as u8
+            })
+        })
+    }
+
+    /// Puts other states in the place of those of `@LEADERS2`. The file's own lines stay.
+    pub fn set_leader_groups(&mut self, groups: &crate::LeaderGroups) {
+        let section = (self.sections.entry("LEADERS2".into())).or_insert_with(|| Section {
+            name: "LEADERS2".into(),
+            raw_lines: Vec::new(),
+            rows: Vec::new(),
+            comments: Vec::new(),
+        });
+        let rows = groups.len().max(section.rows.len());
+        section.rows.resize(rows, vec![String::new()]);
+        section.comments.resize(rows, Default::default());
+        for (row, states) in section.rows.iter_mut().zip(groups) {
+            let text = states.iter().map(|s| char::from(b'0' + s % 10)).collect();
+            match row.first_mut() {
+                Some(first) => *first = text,
+                None => row.push(text),
+            }
+        }
+    }
+
     pub fn unit_names(&self) -> Vec<&str> {
         self.section("UNITS")
             .map(|s| s.rows.iter().map(|r| r[0].as_str()).collect())
@@ -503,6 +536,29 @@ impl Rules {
             .and_then(|r| r.get(field))
             .and_then(|s| u16::from_str_radix(s.trim(), 2).ok())
             .unwrap_or(0)
+    }
+
+    /// The values of a `@COSMIC2` row, ToTPP's section of named rows. The library keeps the rows in the order of the
+    /// file and takes the first of a name (`TOTPP.dll` 0.18.4, `0x10001911`); `None` for a name that is not there.
+    pub fn cosmic2_values(&self, name: &str) -> Option<Vec<i64>> {
+        let rows = &self.section("COSMIC2")?.rows;
+        let row = rows.iter().find(|r| {
+            r.first()
+                .is_some_and(|n| n.trim().eq_ignore_ascii_case(name))
+        })?;
+        let value = |text: &String| {
+            let text = text.trim();
+            match text.strip_prefix("0b") {
+                Some(bits) => i64::from_str_radix(bits, 2).ok(),
+                None => text.parse().ok(),
+            }
+        };
+        Some(row[1..].iter().map_while(value).collect())
+    }
+
+    /// The first value of a `@COSMIC2` row.
+    pub fn cosmic2(&self, name: &str) -> Option<i64> {
+        self.cosmic2_values(name)?.first().copied()
     }
 
     /// Unit "until" field (row field 1) as written: the advance that makes

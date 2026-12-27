@@ -1,0 +1,102 @@
+[
+  [
+    "cities weigh as fights",
+    "=> 100 + weight + own,",
+    "=> 10 + weight + own,"
+  ],
+  [
+    "treaties before cities",
+    "=> 90 + own,",
+    "=> 190 + own,"
+  ],
+  [
+    "his own fights are as others'",
+    "=> 10 + weight + own,",
+    "=> 10 + weight,"
+  ],
+  [
+    "his armies before his fights",
+    "=> 5 + own,",
+    "=> 25 + own,"
+  ],
+  [
+    "a city taken does not count",
+    "taken || fell > n - won",
+    "fell > n - won && (taken || !taken)"
+  ],
+  [
+    "as many lost is a win",
+    "fell > n - won\n",
+    "fell >= n - won\n"
+  ],
+  [
+    "the lightest are kept",
+    "rest.sort_by_key(|l| std::cmp::Reverse(l.worth));",
+    "rest.sort_by_key(|l| l.worth);"
+  ],
+  [
+    "the scene's own do not count",
+    "most.saturating_sub(order.len())",
+    "most.max(order.len())"
+  ],
+  [
+    "not in the order of the round",
+    "    rest.sort_by_key(|l| l.step);\n",
+    "    rest.sort_by_key(|l| std::cmp::Reverse(l.step));\n"
+  ],
+  [
+    "what belongs beside a scene comes after it",
+    "rest.next_if(|l| l.step <= step)",
+    "rest.next_if(|l| l.step < step)"
+  ],
+  [
+    "others' fights stay open",
+    "            listed.item.decide();\n",
+    ""
+  ],
+  [
+    "shown twice",
+    "        listed.shown = true;\n",
+    ""
+  ],
+  [
+    "decided by the first",
+    "*t > step && self.battles",
+    "*t < step && self.battles"
+  ],
+  [
+    "any battle's entry",
+    "self.battles.get(t) == entry",
+    "self.battles.get(t).is_some() && entry.is_some()"
+  ],
+  [
+    "the fastest lists as the slowest",
+    "            Self::Fastest => 5,",
+    "            Self::Fastest => 16,"
+  ],
+  [
+    "the loser is named first",
+    "                    (attacker, defender, \"beat\")",
+    "                    (defender, attacker, \"beat\")"
+  ],
+  [
+    "the sign in the loser's colour",
+    "(if f.won { by } else { on }, words)",
+    "(if f.won { on } else { by }, words)"
+  ],
+  [
+    "the way to a turn lists nothing",
+    "list_the_others(entries, Speed::Fastest.entries(), &mut beats);",
+    "list_the_others(entries, 0, &mut beats);"
+  ],
+  [
+    "the way lists as much as there is",
+    "list_the_others(entries, Speed::Fastest.entries(), &mut beats);",
+    "list_the_others(entries, 99, &mut beats);"
+  ],
+  [
+    "what is left stands under the next turn",
+    "        self.list_the_rest();\n        self.set_stage();\n        self.set_head();",
+    "        self.set_stage();\n        self.set_head();\n        self.list_the_rest();"
+  ]
+]

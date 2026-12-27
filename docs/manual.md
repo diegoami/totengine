@@ -651,6 +651,17 @@ Before one walks into a city of yours that has no unit in it, their
 leader may demand a ransom. Pay, and every barbarian around the city
 leaves; refuse, and the city falls.
 
+### Each civilization's own version
+
+The Fall of Rome comes with a file for each civilization in its `SCN` folder,
+`ROMFALL_HUN.scn` for the Huns and so on, each with its own goals: the result
+at the end is that civilization's. Its author meant them to be copied one
+folder up by a batch file. You need not: when a scenario's folder has no
+`Rules.txt` and the folder above has one, ToTEngine takes the Rules, the events
+and the pictures from there, and the preflight says so. The original does not
+do this; opened from `SCN`, such a file would play by the ordinary Rules and
+without its events. Hannibal's `Part1` works the same way.
+
 ### The end of a scenario
 
 Five turns before a scenario with a limit of turns ends, a box says so. When

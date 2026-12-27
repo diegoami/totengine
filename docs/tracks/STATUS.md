@@ -205,6 +205,8 @@ were skipped.
 
 Row 30 and the lab's Fall of Rome player, gate (2026-12-27): at `651ee048`, every step of `make test` green (Rust: 1314 passed 0 failed 28 ignored), desktop suite 223 passed, `make check-browser` green. Fall of Rome with `original-units-1` in every seat, seeds 1 to 24 on that commit: West Rome 4 to 40 objectives, victories with seeds 19 (40) and 10 (39).
 
+Row 32, first part, gate (2026-12-27): at `a5719ea5`, every step of `make test` green (Rust: 1317 passed 0 failed 28 ignored), desktop suite 226 passed, `make check-browser` green. No play changes.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

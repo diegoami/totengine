@@ -89,6 +89,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Each civilization's own version of the Fall of Rome** (`FallRome/SCN`) opens, plays and can be watched, with that civilization's victory conditions; its rules, events and pictures come from the folder above, which is ours and said so.
 - The original's AI (experimental) also goes on from the saves of the Fall of Rome and from Hannibal1.sav, for the seat that made them.
 - **Watch a scenario, or a new world, play itself** in both clients: a computer player in every seat, with pause, single step, four speeds, the whole map or one civilization's, and a camera that follows (row 28).
 - **A scenario's result** is shown when its last turn is reached, with the objectives, the verdict and the counting rule, and a warning comes five turns before (#856).

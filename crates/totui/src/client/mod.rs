@@ -780,6 +780,8 @@ struct Loaded {
     session: HumanSession,
     identity: String,
     scenario_snapshot: Option<Vec<u8>>,
+    /// For the pictures of the cities of a game that began from a file.
+    city_styles: engine::city_look::CityStyles,
 }
 
 #[derive(Clone, Copy)]
@@ -1077,6 +1079,7 @@ impl Client {
             session,
             identity,
             scenario_snapshot: None,
+            city_styles: Default::default(),
         });
         self.assets = storage::nonce()?;
         let opponents = std::mem::replace(&mut self.opponents, AiPolicy::BuiltIn1);
@@ -3305,6 +3308,7 @@ impl Client {
                                 identity,
                                 session,
                                 scenario_snapshot: None,
+                                city_styles: Default::default(),
                             });
                             self.assets = assets;
                         }
@@ -6177,7 +6181,7 @@ impl Client {
                     y: py - 34. * self.zoom,
                     w: 64. * self.zoom,
                     h: 48. * self.zoom,
-                    sprite: self.city_sprite(c.owner, c.size, c.size > 4),
+                    sprite: self.city_sprite(c.owner, c.size, (c.x, c.y), c.size > 4),
                 });
                 draws.push(rect(
                     px - 5. * m,

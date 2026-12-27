@@ -796,6 +796,9 @@ pub struct SaveFile {
     pub wonders: [i16; 28],
     /// 7 name blocks (players are `owner 1..7`; block n-1 matches).
     pub civ_names: Vec<CivNames>,
+    /// The city style of each civ as the file has it, the first byte of its block of names. The original goes by it for a
+    /// person's civ only (`0x5381ce`); for the others it is the one of the leader's row in the Rules.
+    pub city_styles: [u8; 8],
     /// Treasury per civ, index = owner (0 = barbarians): i32@10 of the
     /// 3348-B civ-properties blocks @2944 (8 blocks end exactly at the
     /// transporter section @29728). Oracle patch-and-prove: RAM copy at
@@ -1136,6 +1139,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         rivals,
         wonders,
         civ_names,
+        city_styles: std::array::from_fn(|c| data[OFF_CIV_NAMES - 242 + 242 * c]),
         treasury,
         governments,
         science_rates,

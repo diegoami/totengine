@@ -15,6 +15,7 @@ own; without such a civ, each in turn. Names and numbers only: nothing of a scen
 import argparse
 import json
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import arena
@@ -28,40 +29,93 @@ AGES = ["Ancient", "Medieval", "Renaissance and discovery", "18th century and Na
         "Modern", "Fantasy and other"]
 TOT, MGE = "Test of Time", "Multiplayer Gold Edition"
 PACK = "Test of Time, made by its players"
-#: Age, name, edition, file. The names are those of the files' own menus or folders; the order is the page's.
+LEAGUE = "The Scenario League"
+#: Whose archive has the scenario in a folder of its own: that one is copied, not the archive's first.
+INNER = ("HundredYrs", "Viking Age", "sengoku", "TAONv1.2")
+#: Age, name, edition and file. Names and ages by hand, after
+#: `docs/evidence/scenarios-by-age.txt`; the order is the page's.
 CATALOGUE = [
     (0, "Bronze Age, Ancient Empires 1200 BC", PACK, "Scenario/ToT_AE-1200BC/ae-1200b.scn"),
     (0, "Alexander the Great", MGE, "Scenario/ALEXANDR/Alexandr.scn"),
-    (0, "Rome", MGE, "Scenario/ROME/ROME.SCN"),
+    (0, "The Rise of Rome", MGE, "Scenario/ROME/ROME.SCN"),
     (0, "Hannibal", PACK, "Scenario/Hannibal/Hannibal.scn"),
     (0, "Roman Civil Wars", PACK, "Scenario/Roman Civil Wars/RomCivWars.SCN"),
     (0, "Constantine", PACK, "Scenario/ToT_Constantine/Const.scn"),
-    (0, "Fall of Rome, the West Romans' version", PACK, "FallRome/SCN/ROMFALL_WRE.scn"),
-    (0, "Fall of Rome, the Byzantines' version", PACK, "FallRome/SCN/ROMFALL_ERE.scn"),
-    (0, "Fall of Rome, the Huns' version", PACK, "FallRome/SCN/ROMFALL_HUN.scn"),
-    (0, "Fall of Rome, the Vandals' version", PACK, "FallRome/SCN/ROMFALL_VAN.scn"),
-    (0, "Fall of Rome, the Visigoths' version", PACK, "FallRome/SCN/ROMFALL_VIS.scn"),
-    (0, "Fall of Rome, the Francs' version", PACK, "FallRome/SCN/ROMFALL_FRA.scn"),
-    (0, "Fall of Rome, the Anglo-Saxons' version", PACK, "FallRome/SCN/ROMFALL_SAX.scn"),
+    (0, "The Fall of Rome", PACK, "FallRome/ROMFALL.scn"),
+    (0, "The Fall of Rome, the West Romans' version", PACK, "FallRome/SCN/ROMFALL_WRE.scn"),
+    (0, "The Fall of Rome, the Byzantines' version", PACK, "FallRome/SCN/ROMFALL_ERE.scn"),
+    (0, "The Fall of Rome, the Huns' version", PACK, "FallRome/SCN/ROMFALL_HUN.scn"),
+    (0, "The Fall of Rome, the Vandals' version", PACK, "FallRome/SCN/ROMFALL_VAN.scn"),
+    (0, "The Fall of Rome, the Visigoths' version", PACK, "FallRome/SCN/ROMFALL_VIS.scn"),
+    (0, "The Fall of Rome, the Francs' version", PACK, "FallRome/SCN/ROMFALL_FRA.scn"),
+    (0, "The Fall of Rome, the Anglo-Saxons' version", PACK, "FallRome/SCN/ROMFALL_SAX.scn"),
+    (1, "The Fall of Great Kesh", MGE, "Scenario/KESH/KESH.SCN"),
     (1, "Jihad, the Rise of Islam", MGE, "Scenario/JIHAD/jihad.SCN"),
+    (1, "Cross and Crescent", MGE, "Scenario/CROSCRES/CROSCRES.SCN"),
     (1, "The Conquest of Britain", MGE, "Scenario/BRIT1011/BRITAIN.SCN"),
     (1, "The Crusades", MGE, "Scenario/CRUSADES/crusades.scn"),
     (1, "The Mongol Horde", MGE, "Scenario/MONGOL/mongol.SCN"),
+    (1, "Samurai", MGE, "Scenario/SAMURAI/SAMURAI.SCN"),
+    (1, "Hundred Years' War", LEAGUE, "Scenario/HundredYrs/HundredYrs.scn"),
+    (1, "The Age of Crusades", LEAGUE, "Scenario/AgeOfCrusades/MEDIEVAL.SCN"),
+    (1, "The Viking Age", LEAGUE, "Scenario/Viking Age/Viking Age.scn"),
+    (1, "Reconquista", LEAGUE, "Scenario/Reconquista/Reconq.scn"),
+    (1, "War of the Roses", LEAGUE, "Scenario/Rosewar/ROSEWAR.SCN"),
+    (1, "The Teutonic Knights", LEAGUE, "Scenario/Orden/orden.scn"),
     (2, "The Age of Discovery", MGE, "Scenario/DISCOVER/DISCOVER.SCN"),
-    (3, "The War for American Independence", MGE, "Scenario/INDEPEND/independ.scn"),
+    (2, "The Italian Wars", LEAGUE, "Scenario/ItalianWars/Italy.scn"),
+    (2, "The Spanish Armada", LEAGUE, "Scenario/Armada/armada.scn"),
+    (2, "The Thirty Years' War", LEAGUE, "Scenario/30YearsWar/30years.SCN"),
+    (2, "The English Civil War", LEAGUE, "Scenario/EnglishCivilWar/1642-49.scn"),
+    (2, "Sengoku Jidai", LEAGUE, "Scenario/sengoku/sengoku.scn"),
+    (2, "The Habsburg Bid for Mastery", LEAGUE, "Scenario/Habsburg/habsburg.scn"),
+    (3, "Settle Cali.", MGE, "Scenario/REBEL/REBEL.SCN"),
+    (3, "The American Revolution", MGE, "Scenario/INDEPEND/independ.scn"),
     (3, "The Age of Napoleon", MGE, "Scenario/NAPOLEON/napoleon.SCN"),
+    (3, "The Age of Napoleon, v1.2 of the Scenario League", LEAGUE, "Scenario/TAONv1.2/The Age of Napoleon.scn"),
+    (3, "Bonaparte II", LEAGUE, "Scenario/Bonaparte2/bonapart.scn"),
+    (3, "War of 1812", LEAGUE, "Scenario/War1812/1812.scn"),
+    (4, "The World of Jules Verne", MGE, "Scenario/VERNE/VERNE.SCN"),
     (4, "The American Civil War", MGE, "Scenario/CIVILWAR/civilwar.SCN"),
+    (4, "Blood and Iron", LEAGUE, "Scenario/BloodAndIron/blood&iron201.scn"),
+    (4, "The Boer War", LEAGUE, "Scenario/BoerWar/BoerWar.scn"),
+    (4, "The Great Game, Russia and England in Central Asia", LEAGUE, "Scenario/GreatGame/grtgame.scn"),
     (5, "The Great War", MGE, "Scenario/WW1/WW1.SCN"),
     (5, "World War II, Europe", MGE, "Scenario/WWII/WWII.SCN"),
     (5, "East Wind, Rain", MGE, "Scenario/EASTWIND/EASTWIND.SCN"),
-    (6, "World War 1979", MGE, "Scenario/WW79/WW79.SCN"),
+    (5, "The First World War", LEAGUE, "Scenario/WW1v2/WW1V2.SCN"),
+    (5, "World War One", LEAGUE, "Scenario/WorldWarOne/worldwarone.scn"),
+    (6, "Total War", MGE, "Scenario/WW79/WW79.SCN"),
     (6, "Gulf War", MGE, "Scenario/GULFWAR/GULFWAR.SCN"),
-    (7, "Zeus", MGE, "Scenario/ZEUS/ZEUS.SCN"),
+    (6, "The Alien Invasion", MGE, "Scenario/ALIEN/ALIEN.SCN"),
+    (6, "X-COM", MGE, "Scenario/X-COM/X-COM.SCN"),
+    (6, "USA 2010", MGE, "Scenario/USA2010/USA2010.SCN"),
+    (6, "Mammoth", MGE, "Scenario/MAMMOTH/MAMMOTH.SCN"),
+    (6, "Paradise World", MGE, "Scenario/PARADISE/PARADISE.SCN"),
+    (6, "Iron Curtain", LEAGUE, "Scenario/IronCurtain/Iron Curtain.scn"),
+    (6, "The Falklands War", LEAGUE, "Scenario/Falklands/falkland.scn"),
+    (6, "Yom Kipur, Day of Treason", LEAGUE, "Scenario/YomKipur/Yom Kipur War.scn"),
+    (6, "Six Days and Six Hours", LEAGUE, "Scenario/SixDays/1967.scn"),
     (7, "Atolon", MGE, "Scenario/ATOLON/ATOLON.SCN"),
-    (7, "Kesh", MGE, "Scenario/KESH/KESH.SCN"),
+    (7, "Zeus", MGE, "Scenario/ZEUS/ZEUS.SCN"),
     (7, "Hidden", MGE, "Scenario/HIDDEN/HIDDEN.SCN"),
-    (7, "Alien", MGE, "Scenario/ALIEN/ALIEN.SCN"),
+    (7, "The New World", MGE, "Scenario/NEWWORLD/NEWWORLD.SCN"),
+    (7, "Atlantis", MGE, "Scenario/ATLANTIS/ATLANTIS.SCN"),
+    (7, "Bears at Play", MGE, "Scenario/BEARS/BEARS.SCN"),
+    (7, "Santa is Coming", MGE, "Scenario/SANTA/Santa.scn"),
+    (7, "Battle of the Sexes", MGE, "Scenario/BATTLE/BATTLE.SCN"),
+    (7, "The Age of Reptiles", MGE, "Scenario/DINOSAUR/DINOSAUR.SCN"),
+    (7, "Civ-Life!", MGE, "Scenario/BIO/BIO.SCN"),
+    (7, "Midgard, of Fantastic Worlds", MGE, "Scenario/MIDGARD/MIDGARD.SCN"),
+    (7, "Master of Magic", MGE, "Scenario/MOMJR/MOM_JR.SCN"),
+    (7, "Mars Now!", MGE, "Scenario/MARS/MARS.SCN"),
+    (7, "Ice Planet", MGE, "Scenario/ICEPLNET/ICEPLNET.SCN"),
+    (7, "Master of Orion", MGE, "Scenario/MOOJR/MOO_JR.SCN"),
+    (7, "After the Apocalypse", MGE, "Scenario/APOCALYP/apocalyp.scn"),
+    (7, "Midgard, of Test of Time", TOT, "Midgard/Midgard.SCN"),
 ]
+#: Files that write their dates by month leave out the B.C.
+BEFORE_CHRIST = ("Alexandr.scn", "Hannibal.scn", "RomCivWars.SCN")
 
 
 def key_of(path):
@@ -74,9 +128,9 @@ def facts(home):
 
 
 def deciding(fact):
-    """The objectives, where they decide anything: some files count them and leave every threshold at 0."""
+    """The objectives, where they decide anything: some files count them and leave every threshold at 0, some have none."""
     objectives = fact.get("objectives")
-    return objectives if objectives and any(objectives["thresholds"]) else None
+    return objectives if objectives and objectives["total"] and any(objectives["thresholds"]) else None
 
 
 def line_ups(fact):
@@ -111,20 +165,48 @@ def seats(fact):
     return [chosen] if chosen else [c["civ"] for c in fact["civs"]]
 
 
-def counted(games, fact, lineup):
+def conqueror(game):
+    """Who alone was left when the game ended before its last turn."""
+    left = [civ for civ in range(1, 8) if game["end_cities"][civ]]
+    return left[0] if game["deadline"] is None and len(left) == 1 else None
+
+
+def judged(game):
+    """The game with a verdict for everybody: who conquers all others has won decisively, and they have lost."""
+    if None not in game["verdict"][1:]:
+        return game
+    winner = conqueror(game)
+    if winner is None:
+        raise SystemExit(f"seed {game['seed']}: the game ended before its last turn and nobody conquered it")
+    return {**game, "verdict": [0 if civ == winner else 4 for civ in range(8)], "conquest": game["rounds"]}
+
+
+def shown_as(game, civ):
+    show = {"seed": game["seed"], "points": game["end"][civ], "verdict": game["verdict"][civ]}
+    return {**show, "conquest": game["conquest"]} if game.get("conquest") and show["verdict"] == 0 else show
+
+
+def counted(games, fact):
     """How often each civ that counts won with this line-up, and the game to show: a decisive victory before a marginal
-    one, then the earliest seed."""
-    row = {"games": len(games), "seconds": round(sum(g["seconds"] for g in games.values()) / len(games)), "civs": {}}
+    one, then the earliest seed. Only sound games count; how many were not is kept."""
+    played = len(games)
+    games = {seed: judged(g) for seed, g in games.items() if not g["gaps"]}
+    row = {"games": len(games), "faulty": played - len(games), "seconds": round(sum(g["seconds"] for g in games.values()) / len(games)), "civs": {}}
     for civ in seats(fact):
         verdicts = [g["verdict"][civ] for g in games.values()]
         best = min(games.values(), key=lambda g: (g["verdict"][civ], 0 if g["verdict"][civ] < 2 else -g["end"][civ], g["seed"]))
         row["civs"][str(civ)] = {
             "counts": [verdicts.count(k) for k in range(5)],
-            "show": {"seed": best["seed"], "points": best["end"][civ], "verdict": best["verdict"][civ]},
+            "show": shown_as(best, civ),
+            "conquests": sum(conqueror(g) == civ for g in games.values()),
         }
-    if any(g["gaps"] for g in games.values()):
-        raise SystemExit(f"{lineup}: a game read something unwritten")
     return row
+
+
+def finished(entry, tried, wanted):
+    """Without every line-up and all its games the page says nothing of a scenario: a win may be still to come."""
+    games = [r["games"] + r["faulty"] for r in entry["results"].values()] + list(entry["faulty"].values())
+    return len(games) == tried and all(n >= wanted for n in games)
 
 
 def gather(args):
@@ -134,32 +216,38 @@ def gather(args):
         entry = {"age": AGES[age], "name": name, "edition": edition, "path": path}
         entry |= {k: fact[k] for k in ("from", "to", "turn", "limit", "objectives", "original")}
         entry["civs"] = {str(c["civ"]): c["name"] for c in fact["civs"]}
-        entry["results"] = {}
+        entry["results"], entry["faulty"] = {}, {}
         for lineup in line_ups(fact):
             file = games_file(args.out, path, lineup)
-            if file.exists() and file.stat().st_size:
-                entry["results"][lineup] = counted(arena.load(file), fact, lineup)
+            if not file.exists() or not file.stat().st_size:
+                continue
+            games = arena.load(file)
+            if any(not g["gaps"] for g in games.values()):
+                entry["results"][lineup] = counted(games, fact)
+            else:
+                entry["faulty"][lineup] = len(games)
+        if not finished(entry, len(line_ups(fact)), args.games):
+            entry["results"], entry["faulty"] = {}, {}
         scenarios.append(entry)
     DATA.write_text(json.dumps({"commit": None, "scenarios": scenarios}, indent=1, ensure_ascii=False) + "\n")
 
 
 def shown(entry):
-    """The games the page names, `(lineup, civ, row)`: the wins, in the order of the line-ups. Without a win, the best game."""
+    """The games the page names, `(lineup, civ, row)`: the wins, the likeliest first. Without a win, the best game."""
     rows = [(lineup, civ, row) for lineup, result in entry["results"].items() for civ, row in result["civs"].items()]
-    # For each civ the first line-up that wins, the one that wins most often, and one with a decisive victory.
+    # The civ that wins most often first; of each its likeliest line-up, between equals the one with more decisive wins, then the closest contest among its others.
+    share = lambda row: (sum(row[2]["counts"][:2]) / sum(row[2]["counts"]), row[2]["counts"][0] / sum(row[2]["counts"]))
     winners = {}
     for row in rows:
         if row[2]["show"]["verdict"] < 2:
             winners.setdefault(row[1], []).append(row)
     wins = []
-    for won in winners.values():
-        often = max(won, key=lambda row: sum(row[2]["counts"][:2]))
-        some = [won[0], often] + [row for row in won if row[2]["show"]["verdict"] == 0]
-        # The decisive one only where neither of the others is.
-        some = some[:2] if min(row[2]["show"]["verdict"] for row in some[:2]) == 0 else some[:3]
-        wins += [row for k, row in enumerate(some) if row not in some[:k]]
+    for won in sorted(winners.values(), key=lambda won: max(map(share, won)), reverse=True):
+        likeliest = max(won, key=share)
+        others = [row for row in won if row is not likeliest]
+        wins += [likeliest, *sorted(others, key=lambda row: abs(share(row)[0] - 0.5))[:1]]
     if wins:
-        return sorted(wins, key=rows.index)
+        return wins
     return sorted(rows, key=lambda r: (r[2]["show"]["verdict"], -r[2]["show"]["points"]))[:1]
 
 
@@ -169,14 +257,19 @@ def replay(args):
     if arena.git("status", "--porcelain", "--", "crates"):
         raise SystemExit("crates/ has changes that no commit names")
     wrong = 0
-    for entry in data["scenarios"]:
-        for lineup, civ, row in shown(entry):
-            want = row["show"]
-            words = argparse.Namespace(binary=str(arena.ARENA), scenario=str(Path(args.home) / entry["path"]), lineup=lineup, jobs=1)
-            env = {**arena.os.environ, "CIVTOT_HOME": str(args.home)}
-            line = subprocess.run(arena.command(words, [want["seed"]]), capture_output=True, text=True, env=env).stdout
-            game = json.loads(line) if line.strip() else {"end": [None] * 8, "verdict": [None] * 8}
-            got = {"seed": want["seed"], "points": game["end"][int(civ)], "verdict": game["verdict"][int(civ)]}
+
+    def play(task):
+        entry, lineup, civ, want = task
+        words = argparse.Namespace(binary=str(arena.ARENA), scenario=str(Path(args.home) / entry["path"]), lineup=lineup, jobs=1)
+        env = {**arena.os.environ, "CIVTOT_HOME": str(args.home)}
+        line = subprocess.run(arena.command(words, [want["seed"]]), capture_output=True, text=True, env=env).stdout
+        game = json.loads(line) if line.strip() else None
+        got = shown_as(judged(game), int(civ)) if game else {}
+        return {**got, "faulty": True} if game and game["gaps"] else got
+
+    tasks = [(entry, lineup, civ, row["show"]) for entry in data["scenarios"] for lineup, civ, row in shown(entry)]
+    with ThreadPoolExecutor(args.jobs) as pool:
+        for (entry, lineup, civ, want), got in zip(tasks, pool.map(play, tasks)):
             if got != want:
                 wrong += 1
                 print(f"CHANGED {entry['name']}, {lineup}, seed {want['seed']}, civ {civ}: {want} is now {got}")
@@ -184,7 +277,7 @@ def replay(args):
         raise SystemExit(f"{wrong} games are not as the page says: search and gather again")
     data["commit"] = commit
     DATA.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
-    print("every game is as the page says")
+    print(f"all {len(tasks)} games are as the page says")
 
 
 def bots(lineup, entry):
@@ -196,11 +289,13 @@ def bots(lineup, entry):
     return f"the original's for the {entry['civs'][civ]}, ToTEngine's own for the others"
 
 
-def words(entry, lineup, seed):
+def words(entry, lineup, seed, civ=None):
     file = f"--watch={entry['path']}"
-    if " " in file:
+    if " " in file or "&" in file:
         file = f'"{file}"'
-    return f"{file} --seed={seed} --bots={lineup}"
+    # The camera goes with the civ named, and where each is judged for itself so does the result.
+    follow = f" --follow={civ}" if civ else ""
+    return f"{file} --seed={seed} --bots={lineup}{follow}"
 
 
 def told(entry, lineup, civ, counts):
@@ -213,7 +308,15 @@ def section(entry):
     out = [f"### {entry['name']}", ""]
     years = " to ".join(filter(None, (entry["from"], entry["to"])))
     folder = Path(entry["path"]).parent.as_posix()
-    out.append(f"{years.rstrip(chr(46))}. {entry['edition']}; the folder is `{folder}` in your Test of Time installation.")
+    if entry["path"].endswith(BEFORE_CHRIST):
+        years += " B.C."
+    years = years.rstrip(".")
+    if entry["edition"] in (LEAGUE, MGE):
+        # The archive of some holds the scenario in a folder of its own.
+        what = "The folder inside its archive goes" if folder.endswith(INNER) else "It goes"
+        out.append(f"{years}. {entry['edition']}. {what} into `{folder}` of your Test of Time installation; [where to get it](scenarios.md).")
+    else:
+        out.append(f"{years}. {entry['edition']}, in `{folder}`.")
     o = deciding(entry)
     if not o:
         return out + ["", "The file sets no objectives to win by, so nobody wins: the game goes to its last date, if it has one. It can "
@@ -224,28 +327,40 @@ def section(entry):
                f"marginal defeat, {worst} or fewer a decisive one.")
     if entry["original"]:
         out.append(f"The original's AI cannot play it yet: {entry['original']}.")
+    for lineup, games in entry["faulty"].items():
+        out.append(f"Not counted: {bots(lineup, entry)}. All {games} games were faulty.")
     rows = shown(entry)
     if not rows:
-        return out + ["", "Not played yet.", ""]
-    out += ["", "| Who plays | Civilization | Won | Decisive | Stalemate | Lost | Games | About a game |", "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+        return [*out, ""]
+    out += ["", "| Who plays | Civilization | Won | Decisive | Stalemate | Lost | Games | Faulty | About a game |", "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for lineup, result in entry["results"].items():
         for civ, row in result["civs"].items():
             c = row["counts"]
             if not told(entry, lineup, civ, c):
                 continue
             out.append(f"| {bots(lineup, entry)} | {entry['civs'][civ]} | {c[0] + c[1]} | {c[0]} | {c[2]} | {c[3] + c[4]} | "
-                       f"{result['games']} | {result['seconds']} s |")
+                       f"{result['games']} | {result['faulty']} | {result['seconds']} s |")
+    silent = [bots(l, entry) for l, r in entry["results"].items() if not any(told(entry, l, c, x["counts"]) for c, x in r["civs"].items())]
+    if silent:
+        out += ["", f"No civilization won with {' or with '.join(silent)}, {result['games']} games each."]
     out.append("")
+    named = set()
     for lineup, civ, row in rows:
         s = row["show"]
         name, verdict = entry["civs"][civ], VERDICTS[s["verdict"]]
-        lead = f"**{name}: {verdict}** with {s['points']} points" if s["verdict"] < 2 else f"Nobody wins. The best game: the {name}, {verdict} with {s['points']} points"
-        out += [f"{lead}, {bots(lineup, entry)}, seed {s['seed']}:", "", *commands(entry, lineup, s["seed"]), ""]
+        close = ", the closest contest" if civ in named else ""
+        named.add(civ)
+        by = f", {row['conquests']} of them by conquest" if row.get("conquests") else ""
+        often = f" They win {sum(row['counts'][:2])} of {sum(row['counts'])} games so{by}." if s["verdict"] < 2 else ""
+        if s.get("conquest"):
+            verdict = f"conquest of everybody after {s['conquest']} turns,"
+        lead = f"**{name}{close}: {verdict}** with {s['points']} points" if s["verdict"] < 2 else f"Nobody wins. The best game: the {name}, {verdict} with {s['points']} points"
+        out += [f"{lead}, {bots(lineup, entry)}, seed {s['seed']}.{often}", "", *commands(entry, lineup, s["seed"], civ), ""]
     return out
 
 
-def commands(entry, lineup, seed):
-    w = words(entry, lineup, seed)
+def commands(entry, lineup, seed, civ=None):
+    w = words(entry, lineup, seed, civ)
     return ["```bash", f"cargo run --release -p totui --bin totplay -- {w}",
             f"cargo run --release -p totui --features desktop --bin totdesktop -- {w}", "```"]
 
@@ -254,24 +369,56 @@ HEAD = """# Scenarios to watch, and who wins them
 
 {state}
 
-Each scenario plays itself here: a computer player for every civilization, and you look on. The first command of a pair opens your browser, the second a window of its own. Set `CIVTOT_HOME` to your Test of Time installation first; [the user guide](manual.md#watching-from-the-command-line) has the commands for Windows and for the packaged programs.
+Each scenario plays itself here: a computer player for every civilization, and you look on. The first command of a pair opens your browser, the second a window of its own. What to do once and each time before it, and how to play one yourself: [step by step](https://github.com/diegoami/totengine/issues/905). The commands for Windows and the other choices: [the user guide](manual.md#watching-from-the-command-line). While it plays, **Space** holds it, **1** to **4** set the speed, **F** follows another civilization, **V** shows the whole map, **H** shows only the map with the list and the messages lying on it, and **L** and **M** hide those two.
 
 **Two kinds of computer player.** "The original's AI" is the original game's, ported; "ToTEngine's own" is ours and weaker. The same file, players and seed play the same game until computer play changes.
 
-**What a win is.** Points are the scenario's objectives, a major one three points, as ToTPP counts them with `[MajorObjective]` on. Without that in your `TOTPP.ini` the clients count each ordinary objective once and the major ones not at all, and may show another verdict. The tables say how a civilization fared by the scenario's own thresholds at its last turn. Where the objectives of one civilization decide, its defeat is a victory of the others; the tables count its own. Where each is judged by its own, they name the winners and whoever has a computer player of its own. *About a game* is how long one took without pictures, four at a time on a small server.
+**What a win is.** Points are the scenario's objectives, a major one three points, as ToTPP counts them with `[MajorObjective]` on. Without that in your `TOTPP.ini` the clients count each ordinary objective once and the major ones not at all, and may show another verdict. The tables say how a civilization fared by the scenario's own thresholds at its last turn. Where the objectives of one civilization decide, its defeat is a victory of the others; the tables count its own. Where each is judged by its own, they name the winners and whoever has a computer player of its own. *Games* are the sound ones. *Faulty* ones, in which the original's AI came to something ToTEngine does not have yet, are left out of everything else. *About a game* is roughly how long one took without pictures on a small server that played four or more at a time, some of them with an earlier and slower build; alone it is quicker.
 
-**Older editions.** A scenario of the Multiplayer Gold Edition goes into the folder named with it, with everything that lay beside it there. ToTEngine converts it when it opens it, and plays by Test of Time's rules.
+**Scenarios of the older editions and of the Scenario League** are not part of Test of Time. [The list of all scenarios](scenarios.md) says where each comes from; put it into the folder named here, with everything that lay beside it. ToTEngine converts an older file when it opens it, and plays it by Test of Time's rules.
 
 These are games of our engine. They do not say how the original would end them.
 """
 
 
+def waits(entry):
+    """Whether it can be won and has not been played enough to say by whom."""
+    return bool(deciding(entry)) and not entry["results"] and not entry["faulty"]
+
+
+def anchor(name):
+    """The link to a heading, as GitHub makes it."""
+    return "#" + "".join(c for c in name.lower().replace(" ", "-") if c.isalnum() or c in "-_")
+
+
+def glance(data):
+    """A row a scenario: who wins it most often, and how often."""
+    lines = ["## At a glance", "", "Who wins most often, and with whom at the controls. The commands are under each scenario.", "",
+             "| Age | Scenario | Winner | Who plays | Won |", "| --- | --- | --- | --- | ---: |"]
+    none, later = [], []
+    for entry in data["scenarios"]:
+        link = f"[{entry['name']}]({anchor(entry['name'])})"
+        if waits(entry):
+            later.append(entry["name"])
+        elif not deciding(entry):
+            none.append(link)
+        elif entry["results"]:
+            lineup, civ, row = shown(entry)[0]
+            c = row["counts"]
+            who = entry["civs"][civ] if row["show"]["verdict"] < 2 else "nobody"
+            lines.append(f"| {entry['age']} | {link} | {who} | {bots(lineup, entry)} | {f'{sum(c[:2])} of {sum(c)}' if row['show']['verdict'] < 2 else ''} |")
+    lines += ["", f"**Nobody can win these**, for they set no objectives; they can be watched all the same: {'; '.join(none)}.", ""]
+    if later:
+        lines += [f"**Still to be played**: {'; '.join(later)}.", ""]
+    return lines
+
+
 def render(data):
     commit = data["commit"]
     state = f"Every game named here was replayed on engine commit `{commit[:8]}`." if commit else "**Not replayed yet**: the games named here may not be current."
-    lines = [HEAD.format(state=state)]
+    lines = [HEAD.format(state=state), *glance(data)]
     for age in AGES:
-        entries = [e for e in data["scenarios"] if e["age"] == age]
+        entries = [e for e in data["scenarios"] if e["age"] == age and not waits(e)]
         if entries:
             lines += [f"## {age}", ""]
             for entry in entries:
@@ -301,9 +448,11 @@ def main():
     p = parts.add_parser("gather")
     p.add_argument("home")
     p.add_argument("out")
+    p.add_argument("--games", type=int, default=24, help="how many a line-up needs")
     p.set_defaults(go=gather)
     p = parts.add_parser("replay")
     p.add_argument("home")
+    p.add_argument("--jobs", type=int, default=arena.os.cpu_count() or 1)
     p.set_defaults(go=replay)
     p = parts.add_parser("page")
     p.add_argument("--check", action="store_true")

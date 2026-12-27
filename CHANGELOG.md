@@ -110,6 +110,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **[Scenarios to watch, and who wins them](docs/scenario-guide.md)**: 20 scenarios searched, 24 games for each choice of computer players, with the commands to watch the wins; 35 that set no objectives, with the command to watch them.
+- A scenario that sets thresholds and marks no city says that nobody can win.
 - Watching a game: nothing lies on the map any more. It has the room of the top band and reaches its frame, the civilizations stand beside it and what is told above it. In the film view both lie on a see-through ground; **L** hides the list and **M** the messages.
 - Words keep to their boxes with a wide system font (DejaVu Serif), in both clients.
 - A scenario that sets no objectives says so in its start box and in its result: nobody can win it by them.

@@ -142,6 +142,9 @@ fn plate(draws: &mut Vec<Draw>, x: f64, y: f64, civ: u8, words: &str, size: u32)
     draws.push(text(x + 6., y + 1., words, size, ink(civ)));
 }
 
+/// The mark of the side that a recorded game's orders play. Every desktop font has it (WGL4).
+const PLAYED: &str = "▲";
+
 /// A civ in the list: its number and name, its cities and its objectives.
 type Row = (u8, String, usize, Option<i32>);
 
@@ -171,7 +174,15 @@ impl Client {
         ));
         // What is told stands in the head line, not on the map: beside the date, as large as there is room for.
         let after = mx + 12. + width(&head.when, HEAD) + 24.;
-        let about = format!("{} · seed {}", seats::who(&w.lineup), w.seed);
+        let about = match &w.played {
+            Some(_) => format!(
+                "{PLAYED} played to a plan · {} {}",
+                seats::sign(w.lineup.of(1)),
+                bot_name(w.lineup.of(1))
+            ),
+            None => seats::who(&w.lineup),
+        };
+        let about = format!("{about} · seed {}", w.seed);
         let about_x = mx + mw - 12. - width(&about, style::TYPE_SMALL);
         let told = (w.show.caption.as_ref().filter(|_| w.told)).map(|(civ, line)| {
             let size = |room: f64| {
@@ -287,14 +298,22 @@ impl Client {
 
     /// Whether the civs' bots differ, so that each bears the sign of its own.
     fn signs(&self, w: &Watching, civ: u8) -> Option<&'static str> {
-        (w.lineup.alike().is_none() && civ != 0).then(|| seats::sign(w.lineup.of(civ)))
+        if civ != 0 && w.played.as_ref().is_some_and(|p| p.civ == civ) {
+            return Some(PLAYED);
+        }
+        let told_apart = w.played.is_some() || w.lineup.alike().is_none();
+        (told_apart && civ != 0).then(|| seats::sign(w.lineup.of(civ)))
     }
 
     /// What stands in the line for a civ: its sign, its name, its cities and its objectives.
     fn line_words(&self, w: &Watching, row: &Row, keep: usize) -> [(String, &'static str); 4] {
         let (civ, name, cities, own) = row;
+        let sign = match self.signs(w, *civ) {
+            Some(PLAYED) => format!("{PLAYED} "),
+            sign => sign.unwrap_or("").into(),
+        };
         [
-            (self.signs(w, *civ).unwrap_or("").into(), style::GOLD),
+            (sign, style::GOLD),
             (short(name, keep), style::TEXT_BRIGHT),
             (cities.to_string(), style::TEXT_BRIGHT),
             (own.map(|o| o.to_string()).unwrap_or_default(), style::GOLD),
@@ -385,7 +404,8 @@ impl Client {
             let mut left = x + 30.;
             if let Some(sign) = self.signs(w, *civ) {
                 draws.push(text(left, y + 2., sign, LIST, style::GOLD));
-                left += 16.;
+                // The played side's mark is wider than the others.
+                left += if sign == PLAYED { 20. } else { 16. };
             }
             let keep = ((cities - 8. - left) / width("x", LIST)) as usize;
             let name = short(name, keep);

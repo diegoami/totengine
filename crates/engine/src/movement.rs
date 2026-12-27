@@ -1336,6 +1336,7 @@ mod tests {
             name_counters: [0; 21],
             city_lists: None,
             elsewhere: None,
+            transporters: Vec::new(),
         }
     }
 

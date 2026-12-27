@@ -93,7 +93,7 @@ fn production_overlays(
     for (slot, city) in w.cities.iter().enumerate().filter(|(_, c)| c.city_id != 0) {
         let base = 0x5fd150 + 92 * slot as u32;
         overlay(out, base + 0x1e, &city.shield_box.to_le_bytes());
-        overlay(out, base + 0x53, &[city.gross_shields as u8]);
+        overlay(out, base + 0x53, &[city.gross_shields]);
     }
     for (item, advance) in input.rules.eligibility.item_advances.iter().enumerate() {
         let row = rules.section("IMPROVE").and_then(|s| s.rows.get(item));
@@ -125,7 +125,7 @@ fn production_overlays(
     for civ in 0..8u8 {
         let (base, c) = (CIV + CIV_STRIDE * u32::from(civ), usize::from(civ));
         let facts = &input.civs[c];
-        overlay(out, base + 0x1b, &[facts.science_rate as u8]);
+        overlay(out, base + 0x1b, &[facts.science_rate]);
         overlay(out, base + 0x6e, &facts.unit_count.to_le_bytes());
         overlay(out, base + 0xe0, &input.active_unit_counts[c]);
         overlay(out, base + 0xad2, &[facts.scoring.government_score as u8]);
@@ -201,7 +201,10 @@ fn export_production_live() {
                     engine: String::new(),
                 }));
                 let last = session.view().observation.turn + turns.parse::<i16>().unwrap();
-                while session.view().observation.turn < last && session.watch_step().is_some() {}
+                while session.view().observation.turn < last
+                    && session.view().game_over.is_none()
+                    && session.watch_step().is_some()
+                {}
                 let watch = WATCH.take().unwrap();
                 let mut rules = s.rules.clone();
                 rules.end_unit_table();

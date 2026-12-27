@@ -28,9 +28,10 @@
 //! neighbours that are on-map land the type may stand on (`0x57073a`) whose landmass holds own
 //! cities (`0x5f7170 + 3348*me + lm`), scored by the per-civ city counts
 //! `0x5f6f70 + 3348*civ + lm` — own civ `(c+1)>>1`, others double — mission byte `+0xe = 0x74`,
-//! answer `-0xc4 = j`, tail `51b238`) is **not ported**: the probe's mover never sits on ocean
-//! (0 ring entries in the 2,000 contexts) and its per-civ tables stay zero, so the branch never
-//! fires and falls through to the land path, which this port runs unconditionally.
+//! answer `-0xc4 = j`, tail `51b238`) is [`WorldState::caravan_ashore`]. The counts are those of the
+//! mover's own sea (`-0xfc`), the same for every neighbour, so the first neighbour that passes wins.
+//! Without one the land path follows. The probe's mover never sits on ocean (0 ring entries in the
+//! 2,000 contexts); the ring is held to the original by `tools/caravan_ashore_check.py`.
 //!
 //! **Not wired** (the built-in AI has none of the unit AI's frame).
 
@@ -101,6 +102,42 @@ impl WorldState {
                 route_partners: [0; 3],
             },
         }
+    }
+
+    /// The ring `0x510793..0x51099c` of a caravan on the sea: the neighbour it steps ashore to. `own` is its civ's
+    /// table of cities by landmass (`0x5f7170`), `sizes` each civ's of `0x5f6f70` for the mover's own sea.
+    pub(crate) fn caravan_ashore(
+        &self,
+        rules: &tot_kit::Rules,
+        unit: usize,
+        own: &[u8],
+        sizes: [u8; 8],
+    ) -> Option<usize> {
+        let u = self.units.get(unit).filter(|u| u.id != 0)?;
+        let me = usize::from(u.owner);
+        if u.orders == GOTO_ORDERS || !self.is_ocean_tile(i32::from(u.x), i32::from(u.y)) {
+            return None;
+        }
+        let score: i32 = (1..8)
+            .map(|civ| match (civ == me, i32::from(sizes[civ])) {
+                (true, size) => (size + 1) >> 1,
+                (false, size) => 2 * size,
+            })
+            .sum();
+        if score <= 0 {
+            return None;
+        }
+        let sites = SiteMap::from_world(self);
+        let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x10 != 0;
+        (0..8).find(|&j| {
+            let (dx, dy) = crate::ai_rest::SITE_RING[j];
+            let x = self.wrap_x(i32::from(u.x) + i32::from(dx));
+            let y = i32::from(u.y) + i32::from(dy);
+            sites.inside(x, y)
+                && !sites.is_ocean(x, y, 0)
+                && (anywhere || !sites.site_c(x, y, 0))
+                && own.get(sites.landmass(x, y, 0)).is_some_and(|&n| n != 0)
+        })
     }
 
     /// The unit AI's role-7 land logic; see the module documentation. The

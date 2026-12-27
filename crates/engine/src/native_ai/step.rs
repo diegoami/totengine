@@ -48,6 +48,9 @@ const ONE_STEP: u8 = 0x10;
 const TREATY: u32 = 6;
 const ALLIANCE: u32 = 8;
 const FOUGHT: u32 = 0x200;
+/// Governments from here on have a Senate; the wonder that spares a Democracy half of its trouble.
+const REPUBLIC: u8 = 5;
+const STATUE: usize = 24;
 /// What a Palace adds to a city's size as a home for the expelled.
 const PALACE_WORTH: i32 = 50;
 
@@ -233,6 +236,9 @@ impl WorldState {
         let persons_city =
             rival_city.is_some_and(|c| self.is_human(self.cities[c].owner as u8 & 15));
         let result = self.apply_order(rules, events.as_deref_mut(), civ, order);
+        if let Some(ai) = &mut self.native_ai {
+            ai.surprise = false;
+        }
         let fought = matches!(result, OrderResult::Attacked { .. });
         if let Some(rival) = rival.filter(|&o| self.is_human(o)) {
             self.tell_of_blow(civ, type_id, rival, to, &result);
@@ -477,11 +483,36 @@ impl WorldState {
         }
         let before = self.diplomacy[usize::from(civ)][usize::from(rival)];
         self.treaty_set(civ, rival, FOUGHT);
+        self.break_faith(rules, civ, rival);
         if civ == 0 || rival == 0 {
             return;
         }
         self.make_aggression_with(Some(rules), civ, rival);
         self.tally(|t| t.relations.broken += u64::from(before & TREATY != 0));
+    }
+
+    /// `0x541f00..0x542226`: an attack on a person who has a treaty with the civ, or knows it and is not at war, is a
+    /// surprise. It counts double and is remembered; a Republic or Democracy may fall over it.
+    fn break_faith(&mut self, rules: &Rules, civ: u8, rival: u8) {
+        if !self.surprise_attack(civ, rival) {
+            return;
+        }
+        let (c, turn) = (usize::from(civ), self.turn);
+        if self.governments[c] >= REPUBLIC {
+            let mut die = self.combat_rng.rand() as i32 % 100;
+            if self.governments[c] != REPUBLIC && self.has_active_wonder(rules, civ, STATUE) {
+                die -= 50;
+            }
+            die -= 10 * i32::from(self.ai_state.reputation[usize::from(rival)]);
+            if die >= 0 && !self.is_human(civ) {
+                let roll = self.combat_rng.rand() as i32;
+                self.government_falls(rules, civ, rival, roll);
+            }
+        }
+        if let Some(ai) = &mut self.native_ai {
+            ai.plans[usize::from(rival)].stamps[c] = turn;
+            ai.surprise = true;
+        }
     }
 
     /// After a step (`0x4a33fe..0x4a3570`): the go-to is reached or goes on. `orders` are those the

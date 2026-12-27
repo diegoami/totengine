@@ -878,33 +878,11 @@ impl Parley<'_, '_, '_> {
         }
     }
 
-    /// `0x528781(civ, 1)`: a Republic or Democracy that wants a war it may not have changes its government.
+    /// [`WorldState::government_falls`] with the talk's own die.
     fn fall_of_government(&mut self) {
-        let c = usize::from(self.civ);
-        let mut last = 5 - u8::from(self.rand() % 3 != 0);
-        let behind = self.w.acquired(self.person) - self.w.acquired(self.civ);
-        let far =
-            self.w.research_settings.flags & TOTAL_WAR != 0 && self.w.ai_state.power_ranks[c] < 6;
-        let now = self.w.governments[c];
-        let liked = &mut self.plans().passes[c].liked;
-        if far && behind > 6 {
-            liked[6] = -2;
-        }
-        if far && behind > 8 {
-            liked[5] = -1;
-        }
-        let liked = *liked;
-        if liked[0] > 0 {
-            last = if now > 5 { 3 } else { 1 };
-        }
-        let mut best = (-999, 1);
-        for g in self.w.eligible_governments(self.rules, self.civ) {
-            if g <= last && liked[usize::from(g)] >= best.0 {
-                best = (liked[usize::from(g)], g);
-            }
-        }
+        let roll = self.rand();
         self.w
-            .change_computer_government(self.rules, self.civ, best.1, self.person);
+            .government_falls(self.rules, self.civ, self.person, roll);
     }
 
     /// `0x5250c8`: the Senate signs against the person's word.
@@ -1340,6 +1318,37 @@ struct Left {
     /// It paid for a treaty.
     paid: bool,
     goodbye: bool,
+}
+
+impl WorldState {
+    /// `0x528781(civ, 1)`: a Republic or Democracy that wants a war it may not have, or strikes a `person` it has a
+    /// treaty with, changes its government. `roll` is the `rand()` it begins with.
+    pub(crate) fn government_falls(&mut self, rules: &Rules, civ: u8, person: u8, roll: i32) {
+        let c = usize::from(civ);
+        let mut last = 5 - u8::from(roll % 3 != 0);
+        let behind = self.acquired(person) - self.acquired(civ);
+        let far = self.research_settings.flags & TOTAL_WAR != 0 && self.ai_state.power_ranks[c] < 6;
+        let now = self.governments[c];
+        let ai = self.native_ai.as_mut().expect("a policy that talks");
+        let liked = &mut ai.passes[c].liked;
+        if far && behind > 6 {
+            liked[6] = -2;
+        }
+        if far && behind > 8 {
+            liked[5] = -1;
+        }
+        let liked = *liked;
+        if liked[0] > 0 {
+            last = if now > 5 { 3 } else { 1 };
+        }
+        let mut best = (-999, 1);
+        for g in self.eligible_governments(rules, civ) {
+            if g <= last && liked[usize::from(g)] >= best.0 {
+                best = (liked[usize::from(g)], g);
+            }
+        }
+        self.change_computer_government(rules, civ, best.1, person);
+    }
 }
 
 #[cfg(test)]

@@ -880,8 +880,9 @@ impl crate::WorldState {
     /// being at war with it.
     ///
     /// [`Self::attack`] does not ask it: the original ends the treaties and declares the war in the same battle
-    /// (MAKEAGGRESSION, `0x5424cc`), so only the first attack is doubled, while the engine's computer
-    /// players keep ignoring treaties ([`crate::treatymove`]) and every attack of theirs would be.
+    /// (MAKEAGGRESSION, `0x5424cc`), so only the first attack is doubled, while the engine's other computer
+    /// players keep ignoring treaties ([`crate::treatymove`]) and every attack of theirs would be. The attacks of
+    /// `original-units-1` do ask it, before the treaties end (`break_faith` in `native_ai::step`).
     pub fn surprise_attack(&self, attacker: u8, defender: u8) -> bool {
         let (a, d) = (usize::from(attacker & 7), usize::from(defender & 7));
         let (of_defender, of_attacker) = (self.diplomacy[a][d], self.diplomacy[d][a]);
@@ -931,7 +932,12 @@ impl crate::WorldState {
     /// kept a stack-mate alive. The attacker stays on its tile and spends
     /// one movement point (oracle: moves spent 0 → 15).
     pub fn attack(&mut self, rules: &Rules, attacker_idx: usize, x: u16, y: u16) -> Option<Battle> {
-        self.fight(rules, attacker_idx, x, y, false)
+        // The native driver ends the treaties before it gives the order, and says what they were.
+        let surprise = self
+            .native_ai
+            .as_mut()
+            .is_some_and(|ai| std::mem::take(&mut ai.surprise));
+        self.fight(rules, attacker_idx, x, y, surprise)
     }
 
     /// [`Self::attack`], and whether it is a [surprise](Self::surprise_attack).

@@ -216,7 +216,7 @@ impl WorldState {
         }
         if plan.end == End::Pillage {
             // The unit may have nothing left to spoil by the engine's own rules.
-            let _ = self.pillage(rules, unit, 0, true);
+            let _ = self.pillage_by_itself(rules, unit);
         }
         if matches!(plan.end, End::Land { .. }) {
             let at = (self.units[unit].x, self.units[unit].y);

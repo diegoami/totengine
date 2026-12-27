@@ -20,7 +20,7 @@ import ai_visit_live_check as live
 import original_production_check as production
 
 EVIDENCE = live.land.EVIDENCE / "production-live.json"
-GAMES = (("Hannibal", "Scenario/Hannibal/Hannibal.scn", 7, 206, 97),
+GAMES = (("Hannibal", "Scenario/Hannibal/Hannibal.scn", 7, 200, 97),
          ("The Fall of Rome", "FallRome/ROMFALL.scn", 7, 112, 47),
          ("AE 1200 BC", "Scenario/ToT_AE-1200BC/ae-1200b.scn", 7, 150, 47))
 

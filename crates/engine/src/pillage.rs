@@ -392,6 +392,21 @@ impl WorldState {
         Ok(out)
     }
 
+    /// What a computer's unit does: the worker alone, which picks for itself, without the menu a person is asked and
+    /// without the command's tests. The barbarians of older games still go by the command, whose menu refuses them
+    /// where a tile holds several improvements ([`crate::air::PILLAGERS`]).
+    pub(crate) fn pillage_by_itself(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+    ) -> Result<Pillaged, &'static str> {
+        if self.corrected(crate::air::PILLAGERS) {
+            self.pillage_work(rules, unit, 0, Treaty::Answer(true))
+        } else {
+            self.pillage(rules, unit, 0, true)
+        }
+    }
+
     /// The worker `0x4a35da(unit, choice)`; `choice` 0 lets it pick.
     pub(crate) fn pillage_work(
         &mut self,

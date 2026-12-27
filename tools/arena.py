@@ -39,9 +39,9 @@ BENCH = [
 ] + [
     ("bronze", "Scenario/ToT_AE-1200BC/ae-1200b.scn",
      dict(enumerate("Sea Peoples,Babylonians,Hittites,Assyrians,Egyptians,Greeks,Minor Powers".split(","), 1)), list(CIVS)),
-    ("hannibal", "Scenario/Hannibal/Hannibal.scn", {1: "Romans", 6: "Carthaginians"}, []),
-    ("civil", "Scenario/Roman Civil Wars/RomCivWars.SCN", {1: "Senate", 5: "Parthians"}, []),
-    ("constantine", "Scenario/ToT_Constantine/Const.scn", {5: "Western Dyarchy", 4: "Eastern Dyarchy", 3: "Germans"}, []),
+    ("hannibal", "Scenario/Hannibal/Hannibal.scn", {1: "Romans", 2: "The Tribes", 5: "Macedonians", 6: "Carthaginians"}, []),
+    ("civil", "Scenario/Roman Civil Wars/RomCivWars.SCN", dict(enumerate("Roman Senate,Syrian Legions,Gauls,Egyptians,Parthians,Spanish Legions,Cisalpine Legions".split(","), 1)), []),
+    ("constantine", "Scenario/ToT_Constantine/Const.scn", dict(enumerate("Romans,Persians,Germans,Eastern Dyarchy,Western Dyarchy,Armenians,Huns".split(","), 1)), []),
 ]
 
 
@@ -184,6 +184,11 @@ def compared(a, b, civ, what="end"):
     }
 
 
+def chance(p):
+    """The figure of the test; a small one is not shown as nothing."""
+    return f"{p:.3f}" if p >= 0.001 else "under 0.001"
+
+
 def compare(args):
     names = names_of(args.names)
     a, b = load(args.a), load(args.b)
@@ -198,7 +203,7 @@ def compare(args):
         low, high = c["interval"]
         print(
             f"| {names[civ]} | {number(c['medians'][0])} | {number(c['medians'][1])} | {c['mean']:+.1f} | {low:+.1f} to {high:+.1f} "
-            f"| {c['better']}, {c['worse']} | {c['p']:.3f} | {sure(c['p'])} |"
+            f"| {c['better']}, {c['worse']} | {chance(c['p'])} | {sure(c['p'])} |"
         )
     print("\nWith seven civs in a table, one \"likely\" in three tables is to be expected by chance.")
 
@@ -349,7 +354,7 @@ def report(args):
             for key, names, seat in rows:
                 c = compared(held[key, base], held[key, f"{name}-{seat}"], seat)
                 low, high = c["interval"]
-                print(f"| {named(names, seat)} | {number(c['medians'][0])} | {number(c['medians'][1])} | {c['mean']:+.1f} | {low:+.1f} to {high:+.1f} | {c['better']}, {c['worse']} | {c['p']:.3f} | {sure(c['p'])} |")
+                print(f"| {named(names, seat)} | {number(c['medians'][0])} | {number(c['medians'][1])} | {c['mean']:+.1f} | {low:+.1f} to {high:+.1f} | {c['better']}, {c['worse']} | {chance(c['p'])} | {sure(c['p'])} |")
             if rows:
                 print()
     print("### Worth watching (the original's AI in every seat)\n\n| Scenario | Closest seeds | Furthest from the median | Most up and down |\n| --- | --- | --- | --- |")

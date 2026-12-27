@@ -125,6 +125,9 @@ class Arena(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 arena.load(self.file("a", games))
 
+    def test_a_small_chance_is_not_shown_as_nothing(self):
+        self.assertEqual([arena.chance(p) for p in (1.0, 0.001, 2 / 4096, 0.0)], ["1.000", "0.001", "under 0.001", "under 0.001"])
+
 
 if __name__ == "__main__":
     unittest.main()

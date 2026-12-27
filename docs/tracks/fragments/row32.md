@@ -57,7 +57,7 @@ The Hun, Vandal and Visigoth files play the same game step for step with the sam
 
 **What one sees.** The start box has **Who plays whom…** beside the chosen civ, where the original's AI can play the file. Its page lists the civs, each with its bot; a click changes it, two buttons set all. Enter watches, Esc goes back and keeps the choice. By default it is the original's AI for all.
 In a game of several bots the head line reads "● the original's AI · ○ ToTEngine's own AI", and the legend shows each civ's sign. With one bot for all there are no signs.
-A person who plays still has one kind of opponents. The setup screen's **Watch** for a new world also has one bot for all; the engine could do more (`HumanSession::watch_generated` takes a line-up).
+A person who plays still has one kind of opponents. The setup screen has the same page for a new world (**Who plays whom when watched…**), whose civs are still numbers there. It begins with the opponents chosen on that screen and holds for one game.
 
 **In the engine.** `engine::lineup::LineUp` is one `AiPolicy` a seat. It reads and prints as `original-units-1,3=builtin-1`; `watch_scenario` and the arena take that text. A plain `AiPolicy` still works wherever a line-up is asked for.
 
@@ -112,10 +112,10 @@ Size: about 300 lines, half of them tests of saving and loading (*estimate*).
 ## Part 3: the arena
 
 `examples/arena.rs` plays a scenario to its deadline for many seeds side by side and prints a line of JSON a game: line-up, seed, objectives and cities of every civ at the start, every tenth round and at the deadline, each verdict, and `gaps`, the count of reads of anything unwritten (`HumanSession::unported_reads`, 0 in a sound game). Civs are numbers and no file is named, so nothing of an installation is in it.
-`tools/arena.py` keeps the lines (`run`), counts them up (`table`), holds two line-ups against each other seed by seed (`compare`: exact permutation test up to 16 pairs, bootstrap interval) and names close games and upsets (`watch`). `bench` and `report` are the whole of [the bench](../../lab/scenario-bench.md): 50 line-ups, 600 games.
+`tools/arena.py` keeps the lines (`run`), counts them up (`table`), holds two line-ups against each other seed by seed (`compare`: exact permutation test up to 16 pairs, bootstrap interval) and names close games and upsets (`watch`). `bench` and `report` are the whole of [the bench](../../lab/scenario-bench.md): 50 line-ups, 600 games. It plays the Fall of Rome and the all-alike Bronze Age first, with half the seeds, so that `report` can be read after 180 games.
 
 - The arena and `watch_scenario` give the same result for the same seed and line-up (Fall of Rome, seed 7).
-- `tools/test_arena.py`: 11 tests of the counting, on games made up there.
+- `tools/test_arena.py`: 12 tests of the counting, on games made up there.
 - **The figures wait** for the repair of what computer players may build (row 9's branch).
 
 ## Part 4: characters
@@ -134,4 +134,4 @@ A plan only: [characters-plan.md](../../lab/characters-plan.md). The owner decid
 
 **`Makefile`** (`test`): `python3 -m unittest discover -s tools -p 'test_arena.py'` and `tools/arena.py` in a `py_compile` line.
 
-**`docs/scenario-engine-baseline.json`**: part 3 changes no pinned file.
+**`docs/scenario-engine-baseline.json`**: the page for a new world changes `crates/totui/src/client/mod.rs`, `routes.rs` and `scenario.rs`.

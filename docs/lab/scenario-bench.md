@@ -14,6 +14,9 @@ CIVTOT_HOME=... python3 tools/arena.py bench out/bench --seeds 1-24   # more see
 python3 tools/arena.py report out/bench                         # the tables below
 ```
 
+**In what order.** First the line-ups people ask for, with half of the seeds: the Fall of Rome in all versions and line-ups, and AE 1200 BC with one bot for all. That is 180 of the 600 games, about half an hour on four cores, and `report` can be read from then on, also while the rest is played.
+Then the other half of the seeds, then the odd seats of AE 1200 BC and the three other scenarios. In the end the same 600 games are played as in any order. With six seeds a comparison can at best be "likely", never "sure": there are only 64 ways to swap six pairs.
+
 `bench` notes the engine commit once and refuses to go on with another engine, so every table has one. `--only fall-7`, `--only bronze` and so on play a part. Any other scenario and line-up: `tools/arena.py run`, `table`, `compare`, `watch`.
 
 ## What is played

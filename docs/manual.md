@@ -689,6 +689,8 @@ Enter watches, Esc goes back and keeps the choice. While you watch, the legend
 shows each one's sign. ToTEngine's own AI knows no treaties: when it attacks a
 civilization it is at peace with, the two are at war. This is for watching only;
 a game you play has one kind of opponents.
+The setup screen has the same page for a new world, **Who plays whom when
+watched…**, where the civilizations are still numbers.
 
 Each round is played in one go and then told, scene by scene. The camera goes
 to a place that matters and stays there while units march, an attack is

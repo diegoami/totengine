@@ -251,6 +251,22 @@ def line_ups(seats):
         yield f"odd-original-{seat}", f"{OWN},{seat}={ORIGINAL}"
 
 
+def passes(seeds, only=""):
+    """The bench in the order it is played: the line-ups people ask for first with half of the seeds, then with the
+    others, then the rest. So `report` has something to say early, and nothing is left out in the end."""
+    half = (len(seeds) + 1) // 2
+    core, rest = [], []
+    for key, file, _, odd in BENCH:
+        for name, lineup in line_ups(odd):
+            if key.startswith(only or ""):
+                # The odd bot in the seat the version is about; the Bronze Age has no such seat.
+                first = key.startswith("fall-") or key == "bronze" and lineup in (ORIGINAL, OWN)
+                (core if first else rest).append((key, file, name, lineup))
+    for part, some in ((core, seeds[:half]), (core, seeds[half:]), (rest, seeds)):
+        if some:
+            yield from ((*job, some) for job in part)
+
+
 def git(*words):
     return subprocess.run(["git", *words], cwd=ARENA.parents[3], capture_output=True, text=True, check=True).stdout.strip()
 
@@ -267,13 +283,10 @@ def bench(args):
     if not note.exists():
         note.write_text(commit)
     subprocess.run(["cargo", "build", "--release", "-p", "engine", "--example", "arena"], cwd=ARENA.parents[3], check=True)
-    for key, file, _, seats in BENCH:
-        if args.only and not key.startswith(args.only):
-            continue
-        for name, lineup in line_ups(seats):
-            run(argparse.Namespace(scenario=str(Path(args.home) / file), lineup=lineup, seeds=args.seeds,
-                                   out=out / f"{key}.{name}.jsonl", jobs=args.jobs, binary=str(ARENA)))
-            print(key, name, flush=True)
+    for key, file, name, lineup, seeds in passes(seeds_of(args.seeds), args.only):
+        run(argparse.Namespace(scenario=str(Path(args.home) / file), lineup=lineup, seeds=",".join(map(str, seeds)),
+                               out=out / f"{key}.{name}.jsonl", jobs=args.jobs, binary=str(ARENA)))
+        print(key, name, f"to seed {seeds[-1]}", flush=True)
 
 
 def named(names, civ):

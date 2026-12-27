@@ -505,6 +505,8 @@ enum Modal {
     /// and the preflight shown before starting.
     Scenarios,
     ScenarioStart(Box<scenario::ScenarioChoice>),
+    /// Who plays whom when the setup screen's new world is watched.
+    WorldSeats,
     OriginalSaves,
     OriginalSaveReport {
         path: String,
@@ -855,6 +857,8 @@ pub struct Client {
     /// Who plays the other civs of the next generated game. Never remembered: every new game begins with the
     /// built-in opponents again.
     opponents: AiPolicy,
+    /// For watching a new world, a bot for each seat instead of `opponents` for all.
+    world_seats: Option<engine::lineup::LineUp>,
     revision: u64,
     receipts: BTreeMap<u64, (u64, Input)>,
     status: String,
@@ -965,6 +969,7 @@ impl Client {
             difficulty: memory.as_ref().map_or(2, |m| m.difficulty),
             size: memory.as_ref().map_or(0, |m| m.size),
             opponents: AiPolicy::BuiltIn1,
+            world_seats: None,
             revision: 0,
             receipts: BTreeMap::new(),
             status,
@@ -2409,7 +2414,10 @@ impl Client {
                         choice.seats = None;
                         &mut choice.policy
                     }
-                    _ => &mut self.opponents,
+                    _ => {
+                        self.world_seats = None;
+                        &mut self.opponents
+                    }
                 };
                 *policy = setup::other_opponents(*policy);
             }
@@ -2750,6 +2758,7 @@ impl Client {
                     | Modal::Options
                     | Modal::Scenarios
                     | Modal::ScenarioStart(_)
+                    | Modal::WorldSeats
                     | Modal::OriginalSaves
                     | Modal::OriginalSaveReport { .. }
                     | Modal::Report { .. }
@@ -4764,6 +4773,7 @@ impl Client {
                         Modal::Pedia { back: Some(_), .. } => "Back to research [Enter]",
                         Modal::Pedia { .. } => "Back to list [Enter]",
                         Modal::ScenarioStart(choice) if choice.seats_open => "Watch [Enter]",
+                        Modal::WorldSeats => "Watch [Enter]",
                         Modal::ScenarioStart(_) => "Start experimental game [Enter]",
                         // Game.txt @LANDFALL's choices (#563).
                         Modal::Confirm {
@@ -4822,6 +4832,7 @@ impl Client {
                         Modal::Revolution | Modal::Rename { .. } => "Cancel [Esc]",
                         Modal::Goal
                         | Modal::ScenarioStart(_)
+                        | Modal::WorldSeats
                         | Modal::OriginalSaveReport { .. } => "Back [Esc]",
                         Modal::Scenarios | Modal::OriginalSaves => "Close [Esc]",
                         Modal::Science
@@ -4903,8 +4914,21 @@ impl Client {
                 591.,
                 404.,
                 36.,
-                "Watch: the computer plays every civ".into(),
+                if self.world_lineup().alike().is_some() {
+                    "Watch: the computer plays every civ"
+                } else {
+                    "Watch: each civ with its own bot"
+                }
+                .into(),
                 Action::WatchGame,
+            );
+            add(
+                520.,
+                643.,
+                404.,
+                32.,
+                "Who plays whom when watched…".into(),
+                Action::Seats(seats::Choice::Open),
             );
             add(
                 520.,
@@ -5276,6 +5300,7 @@ impl Client {
                     Modal::Load => "Load engine checkpoint (same resources)",
                     Modal::Scenarios => "Open scenario (experimental)",
                     Modal::ScenarioStart(choice) if choice.seats_open => "Who plays whom",
+                    Modal::WorldSeats => "Who plays whom",
                     Modal::ScenarioStart(_) => "Scenario preflight (experimental)",
                     Modal::OriginalSaves => "Inspect ToT save / scenario",
                     Modal::OriginalSaveReport { .. } => "ToT save inspection",

@@ -127,6 +127,14 @@ pub(super) fn bot_name(bot: AiPolicy) -> &'static str {
     }
 }
 
+/// Who plays, as the status line says it.
+fn whole_words(lineup: &LineUp) -> String {
+    match lineup.alike() {
+        Some(bot) => format!("{} plays every civilization", bot_name(bot)),
+        None => seats::who(lineup),
+    }
+}
+
 fn watched_session(
     resources: &Resources,
     files: &crate::resources::ScenarioFiles,
@@ -175,10 +183,7 @@ impl Client {
         self.status = format!(
             "Watching {} · {} · seed {seed}",
             choice.path,
-            match lineup.alike() {
-                Some(bot) => format!("{} plays every civilization", bot_name(bot)),
-                None => seats::who(&lineup),
-            }
+            whole_words(&lineup)
         );
         Ok(())
     }
@@ -189,21 +194,23 @@ impl Client {
         let seed: u32 = (self.seed.trim().parse())
             .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
         let (resources, atlas) = self.load_resources()?;
-        let (bot, viewer) = (self.opponents, self.human);
+        let (lineup, viewer) = (self.world_lineup(), self.human);
         let session = HumanSession::watch_generated(
             self.setup_config(seed),
             resources.rules.clone(),
             viewer,
-            bot,
+            lineup,
         )?;
         self.report_return = None;
         self.begin(session, resources, atlas)?;
         self.remember_setup(None);
         self.seed = random_seed().unwrap_or_default();
-        self.begin_watching(bot.into(), u64::from(seed), viewer, Follow::Everybody);
+        // Chosen for one game, like the opponents.
+        self.world_seats = None;
+        self.begin_watching(lineup, u64::from(seed), viewer, Follow::Everybody);
         self.status = format!(
-            "Watching a new world · {} plays every civilization · seed {seed}",
-            bot_name(bot)
+            "Watching a new world · {} · seed {seed}",
+            whole_words(&lineup)
         );
         Ok(())
     }

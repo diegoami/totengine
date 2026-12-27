@@ -334,9 +334,27 @@ pub(super) fn owned(adjective: &str, unit: &str) -> String {
     }
 }
 
+/// What an entry weighs against the others: cities before wars and treaties, before the fights of the one followed
+/// (`own`), before his armies, before what others fight about.
+pub(super) fn worth(kind: &EventKind, weight: i32, own: bool) -> i32 {
+    let own = 50 * i32::from(own);
+    match kind {
+        EventKind::City(..) => 100 + weight + own,
+        EventKind::Pact(..) => 90 + own,
+        EventKind::Battle(..) => 10 + weight + own,
+        EventKind::Army(..) => 5 + own,
+    }
+}
+
+/// Who won `n` attacks on one place, `won` of them, in which `fell` defenders fell: whoever lost less, or the attacker
+/// when he takes the city.
+pub(super) fn attacker_wins(n: usize, won: usize, fell: usize, taken: bool) -> bool {
+    taken || fell > n - won
+}
+
 /// Puts the entries that no scene shows between those that one does, in the order of the round, `most` in all: those
 /// that weigh most.
-fn list_the_others(mut entries: Entries, most: usize, beats: &mut Vec<Beat>) {
+pub(super) fn list_the_others(mut entries: Entries, most: usize, beats: &mut Vec<Beat>) {
     let mut order = std::mem::take(&mut entries.order).into_iter();
     let mut rest: Vec<Listed> = entries.items.into_iter().filter(|l| !l.shown).collect();
     rest.sort_by_key(|l| std::cmp::Reverse(l.worth));
@@ -368,7 +386,7 @@ struct Event {
 }
 
 #[derive(Debug, Clone)]
-enum EventKind {
+pub(super) enum EventKind {
     Battle(Fight, Vec<usize>),
     City(Option<u8>, Option<u8>, String),
     /// So many units of a civ close in on a city.
@@ -378,23 +396,24 @@ enum EventKind {
 }
 
 /// An entry for the list of events, at one step of the round.
-struct Listed {
-    step: usize,
-    item: Item,
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct Listed {
+    pub(super) step: usize,
+    pub(super) item: Item,
     /// What it weighs against the others when there are too many.
-    worth: i32,
+    pub(super) worth: i32,
     /// A scene shows it.
-    shown: bool,
+    pub(super) shown: bool,
 }
 
 /// The entries that a round brings.
 #[derive(Default)]
-struct Entries {
-    items: Vec<Listed>,
+pub(super) struct Entries {
+    pub(super) items: Vec<Listed>,
     /// The entry of each battle, by its step: those of one place and pair of civs have one together.
-    battles: BTreeMap<usize, usize>,
+    pub(super) battles: BTreeMap<usize, usize>,
     /// The steps of those that scenes show, in the order they are told.
-    order: Vec<usize>,
+    pub(super) order: Vec<usize>,
 }
 
 impl Entries {
@@ -413,7 +432,7 @@ impl Entries {
     }
 
     /// Whether no later one of these battles belongs to the same entry.
-    fn last_of(&self, step: usize, told: &[usize]) -> bool {
+    pub(super) fn last_of(&self, step: usize, told: &[usize]) -> bool {
         let entry = self.battles.get(&step);
         !(told.iter()).any(|t| *t > step && self.battles.get(t) == entry)
     }
@@ -454,7 +473,7 @@ impl EventKind {
 
 impl Speed {
     /// Entries of a round in the list of events, those of its scenes among them.
-    fn entries(self) -> usize {
+    pub(super) fn entries(self) -> usize {
         match self {
             Self::Slow => 16,
             Self::Normal => 12,
@@ -496,9 +515,10 @@ impl Speed {
 impl Client {
     /// Sets the stage as the game stands, and forgets what was still to be told.
     pub(super) fn open_show(&mut self) {
+        // Under the turn it belongs to, before the head line goes on.
+        self.list_the_rest();
         self.set_stage();
         self.set_head();
-        self.list_the_rest();
         let Some(w) = self.watch.as_mut() else { return };
         let show = &mut w.show;
         show.beats.clear();
@@ -624,7 +644,7 @@ impl Client {
     }
 
     /// What is still to be told of a round goes into the list at once.
-    fn list_the_rest(&mut self) {
+    pub(super) fn list_the_rest(&mut self) {
         let Some(w) = self.watch.as_mut() else { return };
         for beat in std::mem::take(&mut w.show.beats) {
             match beat {
@@ -764,11 +784,19 @@ impl Client {
         }
     }
 
-    /// Keeps what became of the cities in the round just played, and tells nothing.
+    /// Keeps what became of the cities in the round just played, and lists what weighs most as the fastest speed does; no
+    /// scene shows it.
     pub(super) fn log_round(&mut self) {
         let Some(w) = self.watch.as_mut() else { return };
         w.show.rounds += 1;
         let steps = std::mem::take(&mut w.show.steps);
+        let follow = w.follow;
+        let entries = self.entries_of(&self.events_of(&steps), follow);
+        let mut beats = Vec::new();
+        list_the_others(entries, Speed::Fastest.entries(), &mut beats);
+        if let Some(w) = self.watch.as_mut() {
+            w.show.beats.extend(beats);
+        }
         let turn = self.view().map_or(0, |v| v.observation.turn);
         for sight in steps.iter().flat_map(|s| &s.sights) {
             if let Sight::City { name, from, to, .. } = sight {
@@ -1177,13 +1205,7 @@ impl Client {
         let mut fights: BTreeMap<_, (i32, Vec<(usize, &Fight)>)> = BTreeMap::new();
         for e in events {
             let side = |civ: u8| Side::new(&self.civ_words(civ).0);
-            let own = 50 * i32::from(self.concerns(e, follow));
-            let worth = match e.kind {
-                EventKind::City(..) => 100 + e.weight + own,
-                EventKind::Pact(..) => 90 + own,
-                EventKind::Battle(..) => 10 + e.weight + own,
-                EventKind::Army(..) => 5 + own,
-            };
+            let worth = worth(&e.kind, e.weight, self.concerns(e, follow));
             let entry = |sign, civ: Option<u8>, parts| Item {
                 sign,
                 civ,
@@ -1306,7 +1328,7 @@ impl Client {
                     };
                     e.at == at && to == Some(by)
                 };
-                let attack = fell > n - won || events.iter().any(taken);
+                let attack = attacker_wins(n, won, fell, events.iter().any(taken));
                 let (up, civ, down, foe) = if attack {
                     (&one, by, &other, on)
                 } else {

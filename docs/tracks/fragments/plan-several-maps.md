@@ -2,9 +2,6 @@
 
 **A plan only; whether and when is the owner's decision** (`docs/codex-goal.md`, last row of the table). Asked for by the orchestrator, 2026-12-27. Sizes are counts in this tree (`crates/engine/src`, tests left out), not days.
 
-> **After the probe (2026-12-27): Warring States is no case for this plan.** Read from the files. Its first map is the board: each of the 120 cities has a stand-in unit there at the same x, y, of the same civ. The second is a register: its terrain says whose territory a tile is, and the cities lie there with a guard each. Nothing native joins them: no transporter, none of 189 unit types may use one or crosses by itself, no link names the first map, no `Events.txt`. Its Lua does (about 5,500 lines on ToTPP's interface, 20 hooks): it teleports a city's new unit to the board and hands over the city when its stand-in falls, and it holds the borders, supply, culture, combat rounds and building rules. Slices 1 to 3 would give it cities whose units never reach the war. It needs a Lua machine first.
-> **Midgard is the case**: four maps, 8 cities on all of them (4, 1, 2, 1), 12 transporters, 6 links (surface to underground four times, to the sea and the sky once each), 75 of 80 types barred from some map, 50 may use a transporter, 42 cross by themselves, 20 of 151 events name a map, no Lua. The table and the recommendation below are as they were written before.
-
 ## What is lost today
 
 The engine loads the first map and plays that alone, for every policy.
@@ -12,9 +9,21 @@ The engine loads the first map and plays that alone, for every policy.
 | Scenario | Maps | On the first map | On the others |
 | --- | --- | --- | --- |
 | Midgard | 4 | civs 1, 2 and 6 with a city each, 51 of 75 units | civs 3, 4, 5 and 7 with all their cities (4 of 8) |
-| Warring States | 2 | about 1,320 of 1,441 units, **no city at all** | **all 120 cities**, a unit in each |
 
-So Warring States cannot be played in earnest by anybody today, not only not by the original's AI, and in Midgard four of seven civs are out of reach.
+**The target is Midgard** (orchestrator, 2026-12-27, after the probe below). There four of seven civs are out of reach today.
+
+## The probe: what the maps are (static, read from the files)
+
+**Midgard**, 122 x 163: the surface, the sea, the underground and the sky. 8 cities on all four (4, 1, 2, 1) and 69 units. 12 transporters. 6 map links, all from the surface: four to the underground, one to the sea, one to the sky. Of 80 unit types 75 are barred from some map, 50 may use a transporter, 42 cross by themselves. 20 of its 151 events name a map (14 the first, 3 the second, 2 the third, 1 the fourth). No Lua. It is the scenario the native rules were made for.
+
+**Warring States is no case for this plan**, though it was the first choice here before. 224 x 250, twice the same coasts:
+
+* The first map is the board, not decoration: armies, towns, tribes and domains stand there as units, and **each of its 120 cities has a stand-in unit on it**, at the same x, y and of the same civ (120 of 120).
+* The second is a register. Its terrain types say whose territory a tile is, and the 120 cities lie there with one guard each.
+* **Nothing native joins the two**: no transporter, none of 189 unit types may use one or crosses by itself, the three links join the maps 1-2, 3-4 and 1-3 and never the first, and there is no `Events.txt`.
+* **Its Lua does**, about 5,500 lines on ToTPP's interface with 20 event hooks: a city's new unit is teleported to the board; when a stand-in falls the city behind it changes hands; borders, supply, culture, wealth, yields, combat rounds, the choice of a defender and what may be built are Lua too.
+
+With the slices below its cities would build units that never reach the war, and no army could take a city. It needs a Lua machine first; whether to build one is the owner's question.
 
 ## What is there already
 
@@ -29,11 +38,11 @@ Ported with native vectors, called by nothing: who may cross and where (`map_tra
 | 3. Crossing | wire the four ported modules into orders, Go To, ships with cargo, transporters; a new order for a person | middle | the unknowns are in the callers |
 | 4. Round and events | growth, production, supply, happiness, trade between maps, pollution by map; events with a map number (`MOVEUNIT`, `CREATEUNIT`, `CHANGETERRAIN`) | middle | trade and distance across maps need probes |
 | 5. The clients | a switch between maps, one picture and one overview each, what is known by map; the watching mode's camera | middle | - |
-| 6. The original's AI | its unit loop walks all units and makes each one's map current; the notes carry a map; the tables of landmasses exist once for each map. The blocks `0x516a6e..0x517000` are ported and unreachable with one map. Production and the strategy pass count by map | large | probes as for one map, with whole visits on the two scenarios as the test |
+| 6. The original's AI | its unit loop walks all units and makes each one's map current; the notes carry a map; the tables of landmasses exist once for each map. The blocks `0x516a6e..0x517000` are ported and unreachable with one map. Production and the strategy pass count by map | large | probes as for one map, with whole visits on Midgard as the test |
 | 7. Save format | a checkpoint replays inputs and needs no new format. The world's sum has to take in the other maps in such games only | small | - |
 
-Slices 1 to 3 already make both scenarios playable against `builtin-1`, once that knows how to cross; 6 is what the original's AI needs. For comparison: slice 6 is about the work of rows 9 and E4 together, less what is ported; slice 1 touches more files than any change so far, and no other stream should work in the engine while it is made.
+Slices 1 to 3 already make Midgard playable against `builtin-1`, once that knows how to cross; 6 is what the original's AI needs. For comparison: slice 6 is about the work of rows 9 and E4 together, less what is ported; slice 1 touches more files than any change so far, and no other stream should work in the engine while it is made.
 
-## Recommendation
+## Order
 
-If the owner wants one of them: **Warring States first.** Two maps of the same kind, no transporters to speak of, and a game that is empty now. Before anything is built, one probe should settle how its cities and armies belong together (how units pass between the two maps there), because the scenario may use its second map in a way of its own. If not: the preflight should say of Warring States plainly that its cities are missing here.
+Slices 1 to 3 with `builtin-1`, then the clients' switch between maps (5), then round and events (4), the original's AI (6) last. One SHA a slice, each green by itself. The bar for each: every game with one map stays the same to the last byte (goldens, saves, order logs, view hashes), shown on at least twelve scenarios and three generated games, and a test that fails when a use forgets its map.

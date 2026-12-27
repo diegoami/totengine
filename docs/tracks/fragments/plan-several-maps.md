@@ -33,7 +33,7 @@ Ported with native vectors, called by nothing: who may cross and where (`map_tra
 
 | Slice | What | Size | Risk |
 | --- | --- | --- | --- |
-| 1. The world | `Unit` gets its map; `WorldState::map` becomes one of up to four. About 1,140 uses of the map in 96 files, 200 of a city's `map_id`. Most ask about the map of *their* unit or city; the way with the least change is a "current map", as the original has (`0x6762f8`), set by whoever begins a unit's or a city's work | the largest | a forgotten switch reads the wrong map and says nothing. Everything with one map must stay as it is to the last byte: goldens, saves, logs |
+| 1. The world | `Unit` gets its map; `WorldState::map` becomes one of up to four. About 1,140 uses of the map in 96 files, 200 of a city's `map_id`. The original has a "current map" (`0x6762f8`), set by whoever begins a unit's or a city's work; the way chosen here is below | the largest | a forgotten use reads the wrong map and says nothing. Everything with one map must stay as it is to the last byte: goldens, saves, logs |
 | 2. Rules by map | terrain rows, impassable terrain, sight, adjacency, city radius, zones of control, `unit_at` and `city_at` must ask for the map too | middle | two units on the same x, y of two maps are no stack |
 | 3. Crossing | wire the four ported modules into orders, Go To, ships with cargo, transporters; a new order for a person | middle | the unknowns are in the callers |
 | 4. Round and events | growth, production, supply, happiness, trade between maps, pollution by map; events with a map number (`MOVEUNIT`, `CREATEUNIT`, `CHANGETERRAIN`) | middle | trade and distance across maps need probes |
@@ -43,16 +43,20 @@ Ported with native vectors, called by nothing: who may cross and where (`map_tra
 
 Slices 1 to 3 already make Midgard playable against `builtin-1`, once that knows how to cross; 6 is what the original's AI needs. For comparison: slice 6 is about the work of rows 9 and E4 together, less what is ported; slice 1 touches more files than any change so far, and no other stream should work in the engine while it is made.
 
-## A way into slice 1 that touches little (to be judged, nothing is built)
+## The way into slice 1: one tall world, no current map
 
-The engine asks for tiles through `WorldState::map` and finds units by their x and y; cities already carry a `map_id`, and most uses keep to `map_id == 0`. So instead of teaching about 1,060 uses a map number:
+Counted without tests: 226 loops over units and 183 over cities, 380 comparisons of x and y, 779 uses of the map's tiles in 139 files. A "current map" would have to be set right before each of them. Instead:
 
-* The world holds the other maps beside `map`. `on_map(m, work)` makes map `m` the current one for `work`, as the original does with `0x6762f8`, and puts the old one back.
-* While a map is current, **units of the other maps stand on no tile of it** (their place is kept aside, x and y are off the map, which every use already has to bear: `stored_index` answers `None`), and the current map's cities are those with `map_id == 0`.
-* A use that forgets its map then finds nothing instead of a stranger on the same x, y. That is the failure a test can see: every unit and every city is asked for on each map and must be found on its own alone.
-* With one map there is nothing to switch and nothing kept aside: not a byte changes.
+* **A place says its map by itself**: y is `1024 * map + y`. On the first map nothing changes.
+* **The tiles of all maps lie one after another** in the arrays `MapState` has. `stored_index(x, y)`, which nearly every use goes through (two make the index by hand: `pollution.rs`, `connections.rs`), takes the map from y. The rows between two maps do not exist, so no neighbour, city radius or path leaves its map by accident.
+* Units on the same x, y of two maps are no stack, and stand more than 700 rows apart for every distance, without a line of code.
+* **The landmasses fit already**: the original numbers them 64 to a map (Midgard 1-63, 64-127, 129-191, 193-255; Warring States likewise) in one table of 256 (static, from the files).
+* Loops over a civ's units and cities see all maps, as support, upkeep and counts need it.
+* Records, saves and views give x, y and the map apart: the split is at reading and showing.
 
-Open: loops over all units of a civ (support, counts, upkeep, visibility) must go over all maps, and each needs a look whether it reads the unit's tile. These are the uses to list first.
+**To be looked at one by one**: 17 loops over all tiles (first map or all?), 145 uses of `map_id` (most say "the first map only"), what takes a distance between a unit and a city for "near enough" without a limit (the nearest city of another map is far, but it is there), and `terrain == 10` for the sea, which slice 2 needs by map.
+
+**The test for a forgotten use**: Midgard with its other maps against the same game with the same units on the first map alone, order by order; and each unit and city asked for on its own map and on the three others.
 
 ## Order
 

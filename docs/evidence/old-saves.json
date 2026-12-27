@@ -1,0 +1,53 @@
+{
+ "opened version numbers of 65536": [
+  48,
+  49,
+  50
+ ],
+ "files": {
+  "Test of Time": [
+   {
+    "version": "0x32",
+    "answer": "read on",
+    "bytes read": 29896,
+    "count": {
+     ".sav": 20,
+     ".scn": 22
+    }
+   },
+   {
+    "version": "0x33",
+    "answer": "refused (2): LOADOLDSAVE",
+    "bytes read": 12,
+    "count": {
+     ".sav": 3,
+     ".scn": 1
+    }
+   }
+  ],
+  "Multiplayer Gold": [
+   {
+    "version": "0x27",
+    "answer": "refused (2): LOADOLDSAVE",
+    "bytes read": 12,
+    "count": {
+     ".sav": 1,
+     ".scn": 30
+    }
+   },
+   {
+    "version": "0x28",
+    "answer": "refused (2): LOADOLDSAVE",
+    "bytes read": 12,
+    "count": {
+     ".scn": 11
+    }
+   }
+  ]
+ },
+ "same file, another number": {
+  "an MGE scenario as 0x32": "read on",
+  "Fall of Rome as 0x27": "LOADOLDSAVE",
+  "Fall of Rome without its first word": "LOADNOTSAVE"
+ }
+}

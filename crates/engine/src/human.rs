@@ -1977,11 +1977,19 @@ impl HumanSession {
         }
     }
 
+    /// Who plays `civ` when nobody does it by hand.
+    fn policy_of(&self, civ: u8) -> crate::campaign::AiPolicy {
+        match &self.watch {
+            Some(watch) => watch.lineup.of(civ),
+            None => self.policy,
+        }
+    }
+
     /// The players keep the tables of the rules, which a correction may have changed.
     pub(super) fn seat_players_anew(&mut self) -> Result<(), &'static str> {
         for civ in 1..8u8 {
             if self.game.players[usize::from(civ)].is_some() {
-                let player = self.policy.player_in(&self.game, self.seed, civ);
+                let player = self.policy_of(civ).player_in(&self.game, self.seed, civ);
                 self.game.players[usize::from(civ)] =
                     Some(player.map_err(|_| "no player under the corrected rules")?);
             }
@@ -3760,11 +3768,10 @@ impl HumanSession {
         {
             return;
         }
-        let policy = match &self.watch {
-            Some(watch) => watch.lineup.of(civ),
-            None => self.policy,
-        };
-        self.game.players[c] = policy.player_in(&self.game, self.seed, civ).ok();
+        self.game.players[c] = self
+            .policy_of(civ)
+            .player_in(&self.game, self.seed, civ)
+            .ok();
     }
 
     fn close_round(&mut self) {

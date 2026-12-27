@@ -1,0 +1,27 @@
+[
+ [
+  "the-played-side-waits",
+  "(played.is_some_and(|civ| m.kind.is_by(civ)), weight)",
+  "(played.is_some_and(|civ| m.kind.is_by(civ)) && false, weight)"
+ ],
+ [
+  "whoever-is-attacked",
+  "Self::Battle(fight, _) => fight.attacker.0 == civ,",
+  "Self::Battle(fight, _) => fight.defender.0 == civ,"
+ ],
+ [
+  "a-loss-is-a-deed",
+  "Self::City(_, to, _) => *to == Some(civ),",
+  "Self::City(from, _, _) => *from == Some(civ),"
+ ],
+ [
+  "the-camera-stays",
+  "if !self.comfortably_in_view(at, true) {\n                    self.look_at(at);",
+  "if !self.comfortably_in_view(at, true) {\n                    let _ = at;"
+ ],
+ [
+  "beyond-the-map",
+  "        self.pan.1 += my + mh * 0.44 - self.anchor().1;\n        self.keep_on_map();",
+  "        self.pan.1 += my + mh * 0.44 - self.anchor().1;"
+ ]
+]

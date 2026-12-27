@@ -110,9 +110,10 @@ class Seat:
         return self.state
 
     def recorded(self):
-        """The game as a file to show it again, with the board it ended on if it is over."""
+        """The game as a file to show it again, with the build it is made with and, if it is over, the board it ended on."""
         board = (self.over or {}).get("board")
-        return {**self.start, **({"board": board} if board else {}), "orders": self.orders}
+        known = {"board": board, "commit": self.hello.get("commit")}
+        return {**self.start, **{k: v for k, v in known.items() if v}, "orders": self.orders}
 
     def end_turn(self):
         return self.act("end_turn")
@@ -372,7 +373,8 @@ def replay(path, show=None):
         if r["type"] == "result" and not r["ok"]:
             raise ValueError(f"refused on replay: {r['error']}")
     if game.get("board") and (seat.over or {}).get("board") != game["board"]:
-        raise ValueError(f"another board than the recorded {game['board']}: {seat.over}")
+        made = f", made with {game['commit']}" if game.get("commit") else ""
+        raise ValueError(f"another board than the recorded {game['board']}{made}: {seat.over}")
     return seat
 
 

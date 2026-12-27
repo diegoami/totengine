@@ -24,4 +24,4 @@ python3 tools/player/seat.py replay docs/play/falklands/program-seed1001.orders
 ```
 
 It gives the recorded orders to a new game and prints the result. A record belongs to its build: when computer play changes, the same orders
-meet another game and are refused. The program's game is recorded anew then; the game by hand (`hand-seed1.orders`) can be seen again at commit `debdf767`. [How a program or a person at a prompt takes a seat](protocol.md).
+meet another game and are refused. The program's game is recorded anew then; the game by hand (`hand-seed1.orders`) can be seen again at commit `4e8d53db`: `git checkout 4e8d53db`. [How a program or a person at a prompt takes a seat](protocol.md).

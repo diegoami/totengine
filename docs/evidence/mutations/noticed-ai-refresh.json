@@ -1,0 +1,12 @@
+[
+  [
+    "the look-about marks nobody",
+    "self.set_noticed(unit, civs);",
+    "let _ = (unit, civs);"
+  ],
+  [
+    "the look-about forgets",
+    "vis: self.noticed_by(index),",
+    "vis: 0,"
+  ]
+]

@@ -153,15 +153,6 @@ impl WorldState {
         answer
     }
 
-    /// Byte `+0x0b` of a unit: the civs that have noticed it. Engine policy: those whose units or
-    /// cities see its tile now, by the engine's sight rule.
-    pub(super) fn noticed_by(&self, unit: usize) -> u8 {
-        let u = &self.units[unit];
-        (1..8u8)
-            .filter(|&civ| civ != u.owner && self.sees_now(civ, u.x, u.y))
-            .fold(0, |mask, civ| mask | 1 << civ)
-    }
-
     /// The whole movement allowance `0x568da2` and the spent movement `+0x0a`, in thirds.
     pub(super) fn movement_spent(&self, rules: &Rules, unit: usize) -> (u8, u8) {
         let u = &self.units[unit];
@@ -223,9 +214,9 @@ pub(super) struct Answers<'a> {
     pub missing: Cell<Option<u32>>,
     /// Plan notes the odds routine wrote for a defender's civ ([`crate::combat::AttackOdds`]).
     pub submarine_notes: Vec<(u8, (i32, i32))>,
-    /// Units asked for (`0x4a7eb3`), and those bribed: the owner it had and its type.
+    /// Units asked for (`0x4a7eb3`), and those bribed: the owner it had, its type and slot.
     pub asked: u64,
-    pub bribed: Vec<(u8, usize)>,
+    pub bribed: Vec<(u8, usize, usize)>,
     pub events: Option<&'a mut EventEngine>,
 }
 
@@ -312,7 +303,7 @@ impl Callees for Answers<'_> {
             && owner != civ
             && world.computer_bribes(rules, self.events.as_deref_mut(), civ, at)
         {
-            self.bribed.push((owner, kind));
+            self.bribed.push((owner, kind, target));
         }
     }
 }

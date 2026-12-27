@@ -17,6 +17,7 @@ use std::cell::Cell;
 mod caravan_whole;
 mod diplomat_whole;
 pub(super) mod land_whole;
+mod noticed;
 pub(super) mod production_live;
 pub(super) mod scenarios;
 pub(super) mod settler_live;
@@ -360,6 +361,7 @@ fn native_computer_steps() {
             step: u8::from_str_radix(extra[0], 16).unwrap(),
             mission: 0,
             wait: extra[1].parse().unwrap(),
+            noticed: w.watchers(0),
         };
         let direction = records(f[7])[0][2] as u8;
         let fought = w.take_step(&rules, None, 2, 0, direction);
@@ -1182,6 +1184,13 @@ fn nuclear_flight(defended: bool) {
     ai.tables[2].types[20] = 2;
     ai.tables[2].attack_defence = 4;
     ai.tables[3].attack_defence = 32;
+
+    // Launched, it stands beside its goal, and who had noticed it at home counts no more (`0x52a4d1`).
+    let mut launched = w.clone();
+    launched.set_noticed(missile, 1 << 3);
+    launched.run_native_ai(&rules, None, 2, missile, &Bytes::of(&rules));
+    assert_ne!(tile_of(&launched, missile), tile_of(&w, missile));
+    assert_eq!(launched.noticed_by(missile), 0);
 
     assert!(matches!(
         w.apply_order(&rules, None, 2, Order::UnitAi),
@@ -2110,10 +2119,11 @@ fn native_e6_battle_writes_the_defenders_submarine_plan() {
 
 #[test]
 fn partisans_hunt_and_take_to_the_roads() {
-    // A settler two tiles off that their civ sees: they go for it (`0x515d07`, mission `0x50`).
+    // A settler two tiles off that their civ has noticed: they go for it (`0x515d07`, mission `0x50`).
     let (mut w, rules) = stage(&[(PARTISANS, 2, 20, 10), (SETTLER, 3, 24, 10)]);
     city_at(&mut w, (23, 13), 2);
     block(&mut w, &rules);
+    w.set_noticed(1, w.watchers(1));
     let bytes = Bytes::of(&rules);
     w.run_native_ai(&rules, None, 2, 0, &bytes);
     assert_eq!(
@@ -2128,6 +2138,7 @@ fn partisans_hunt_and_take_to_the_roads() {
     w.human_mask = 1 << 3;
     improve(&mut w, (19, 11), 0x10);
     block(&mut w, &rules);
+    w.set_noticed(1, w.watchers(1));
     w.run_native_ai(&rules, None, 2, 0, &bytes);
     assert_eq!(
         (w.units[0].goto, w.memory_of(0).mission),

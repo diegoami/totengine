@@ -41,7 +41,7 @@
     "crates/totui/src/client/desktop.rs": "b56f8cfa18e11f5077eac33a839c53b44f2fc999c9474a47b40e2a85c0fd4196",
     "crates/totui/src/client/play.js": "827baf9d28e1b78a41a87c254cdca0e4417be7290e3ebc409a1055d6397b02f0",
     "crates/totui/src/client/pedia.rs": "daaeb8d7b9c34661a2f0cafa9fd0a030fae6bbfb22b897119fc16902c1feeb43",
-    "crates/engine/src/movement.rs": "1c58b6cb7480d03ba3704c3ecc9b9c81f112e27e47a889328ef9f5057a9ecc55",
+    "crates/engine/src/movement.rs": "7df9b0796d2f6930939585d26ce7415c6cbcec1a209799b6d728d98cd52b31fb",
     "crates/engine/src/scenario/opponent_founding.rs": "937010ec715c0560c2287b852bd2754c976b3af76c808739a67ed44923647212"
   },
   "triggers": {

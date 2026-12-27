@@ -94,6 +94,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- An older edition's scenario with an events file for each civilization (Ancient Empires 3500 BC) uses the one of the civilization you play or look from, and says which. Small blue digits of some sheets no longer show at river mouths.
 - **Scenarios of the older editions** (Multiplayer Gold, Fantastic Worlds, Conflicts in Civilization) can be opened, watched and played: put a scenario's folder into the Test of Time installation. ToTEngine converts them, plays them by Test of Time's rules and says so; the original Test of Time refuses them.
 - The desktop client draws the pictures of a map tile as one; the film view is up to a third faster.
 - **Soft edges**: two kinds of ground run into each other as in the original, and known land fades into the unexplored, in every game and with the sheets of sixteen terrains. The browser map draws faster.

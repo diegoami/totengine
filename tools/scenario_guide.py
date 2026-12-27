@@ -137,10 +137,12 @@ def seats(fact):
     return [chosen] if chosen else [c["civ"] for c in fact["civs"]]
 
 
-def counted(games, fact, lineup):
+def counted(games, fact):
     """How often each civ that counts won with this line-up, and the game to show: a decisive victory before a marginal
-    one, then the earliest seed."""
-    row = {"games": len(games), "seconds": round(sum(g["seconds"] for g in games.values()) / len(games)), "civs": {}}
+    one, then the earliest seed. Only sound games count; how many were not is kept."""
+    played = len(games)
+    games = {seed: g for seed, g in games.items() if not g["gaps"]}
+    row = {"games": len(games), "faulty": played - len(games), "seconds": round(sum(g["seconds"] for g in games.values()) / len(games)), "civs": {}}
     for civ in seats(fact):
         verdicts = [g["verdict"][civ] for g in games.values()]
         best = min(games.values(), key=lambda g: (g["verdict"][civ], 0 if g["verdict"][civ] < 2 else -g["end"][civ], g["seed"]))
@@ -148,8 +150,6 @@ def counted(games, fact, lineup):
             "counts": [verdicts.count(k) for k in range(5)],
             "show": {"seed": best["seed"], "points": best["end"][civ], "verdict": best["verdict"][civ]},
         }
-    if any(g["gaps"] for g in games.values()):
-        raise SystemExit(f"{lineup}: a game read something unwritten")
     return row
 
 
@@ -166,11 +166,10 @@ def gather(args):
             if not file.exists() or not file.stat().st_size:
                 continue
             games = arena.load(file)
-            faulty = sum(g["gaps"] > 0 for g in games.values())
-            if faulty:
-                entry["faulty"][lineup] = [faulty, len(games)]
+            if any(not g["gaps"] for g in games.values()):
+                entry["results"][lineup] = counted(games, fact)
             else:
-                entry["results"][lineup] = counted(games, fact, lineup)
+                entry["faulty"][lineup] = len(games)
         scenarios.append(entry)
     DATA.write_text(json.dumps({"commit": None, "scenarios": scenarios}, indent=1, ensure_ascii=False) + "\n")
 
@@ -208,6 +207,8 @@ def replay(args):
             line = subprocess.run(arena.command(words, [want["seed"]]), capture_output=True, text=True, env=env).stdout
             game = json.loads(line) if line.strip() else {"end": [None] * 8, "verdict": [None] * 8}
             got = {"seed": want["seed"], "points": game["end"][int(civ)], "verdict": game["verdict"][int(civ)]}
+            if game.get("gaps"):
+                got["faulty"] = True
             if got != want:
                 wrong += 1
                 print(f"CHANGED {entry['name']}, {lineup}, seed {want['seed']}, civ {civ}: {want} is now {got}")
@@ -263,19 +264,19 @@ def section(entry):
                f"marginal defeat, {worst} or fewer a decisive one.")
     if entry["original"]:
         out.append(f"The original's AI cannot play it yet: {entry['original']}.")
-    for lineup, (faulty, games) in entry["faulty"].items():
-        out.append(f"Not counted: {bots(lineup, entry)}. In {faulty} of {games} games the original's AI came to something ToTEngine does not have yet.")
+    for lineup, games in entry["faulty"].items():
+        out.append(f"Not counted: {bots(lineup, entry)}. All {games} games were faulty.")
     rows = shown(entry)
     if not rows:
         return out + ["", "Not played yet.", ""]
-    out += ["", "| Who plays | Civilization | Won | Decisive | Stalemate | Lost | Games | About a game |", "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    out += ["", "| Who plays | Civilization | Won | Decisive | Stalemate | Lost | Games | Faulty | About a game |", "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for lineup, result in entry["results"].items():
         for civ, row in result["civs"].items():
             c = row["counts"]
             if not told(entry, lineup, civ, c):
                 continue
             out.append(f"| {bots(lineup, entry)} | {entry['civs'][civ]} | {c[0] + c[1]} | {c[0]} | {c[2]} | {c[3] + c[4]} | "
-                       f"{result['games']} | {result['seconds']} s |")
+                       f"{result['games']} | {result['faulty']} | {result['seconds']} s |")
     silent = [bots(l, entry) for l, r in entry["results"].items() if not any(told(entry, l, c, x["counts"]) for c, x in r["civs"].items())]
     if silent:
         out += ["", f"No civilization won with {' or with '.join(silent)}, {result['games']} games each."]
@@ -306,7 +307,7 @@ Each scenario plays itself here: a computer player for every civilization, and y
 
 **Two kinds of computer player.** "The original's AI" is the original game's, ported; "ToTEngine's own" is ours and weaker. The same file, players and seed play the same game until computer play changes.
 
-**What a win is.** Points are the scenario's objectives, a major one three points, as ToTPP counts them with `[MajorObjective]` on. Without that in your `TOTPP.ini` the clients count each ordinary objective once and the major ones not at all, and may show another verdict. The tables say how a civilization fared by the scenario's own thresholds at its last turn. Where the objectives of one civilization decide, its defeat is a victory of the others; the tables count its own. Where each is judged by its own, they name the winners and whoever has a computer player of its own. *About a game* is how long one took without pictures, four at a time on a small server.
+**What a win is.** Points are the scenario's objectives, a major one three points, as ToTPP counts them with `[MajorObjective]` on. Without that in your `TOTPP.ini` the clients count each ordinary objective once and the major ones not at all, and may show another verdict. The tables say how a civilization fared by the scenario's own thresholds at its last turn. Where the objectives of one civilization decide, its defeat is a victory of the others; the tables count its own. Where each is judged by its own, they name the winners and whoever has a computer player of its own. *Games* are the sound ones. *Faulty* ones, in which the original's AI came to something ToTEngine does not have yet, are left out of everything else. *About a game* is how long one took without pictures, four at a time on a small server.
 
 **Older editions.** A scenario of the Multiplayer Gold Edition goes into the folder named with it, with everything that lay beside it there. ToTEngine converts it when it opens it, and plays by Test of Time's rules.
 

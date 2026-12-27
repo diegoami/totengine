@@ -31,7 +31,7 @@ def entry(results, **more):
 
 
 def result(*shows, games=3):
-    return {"games": games, "seconds": 7, "civs": {
+    return {"games": games, "faulty": 4, "seconds": 7, "civs": {
         civ: {"counts": counts, "show": {"seed": seed, "points": points, "verdict": verdict}}
         for civ, counts, seed, points, verdict in shows
     }}
@@ -49,17 +49,19 @@ class GuideTests(unittest.TestCase):
     def test_the_game_shown_is_the_first_of_the_best_kind(self):
         games = {g["seed"]: g for g in (
             game(1, (16, 3), (1, 4)), game(2, (21, 9), (0, 3)), game(3, (29, 8), (0, 3), 4.0), game(4, (9, 12), (3, 2)))}
-        row = guide.counted(games, fact(None), "x")
+        row = guide.counted(games, fact(None))
         self.assertEqual((row["games"], row["seconds"]), (4, 2))
         self.assertEqual(row["civs"]["1"], {"counts": [2, 1, 0, 1, 0], "show": {"seed": 2, "points": 21, "verdict": 0}})
         self.assertEqual(row["civs"]["4"]["show"], {"seed": 4, "points": 12, "verdict": 2})
         # Without a win the most points count, not the seed.
         lost = {g["seed"]: g for g in (game(1, (6, 0), (3, 4)), game(2, (9, 0), (3, 4)))}
-        self.assertEqual(guide.counted(lost, fact(), "x")["civs"], {"1": {"counts": [0, 0, 0, 2, 0], "show": {"seed": 2, "points": 9, "verdict": 3}}})
+        self.assertEqual(guide.counted(lost, fact())["civs"], {"1": {"counts": [0, 0, 0, 2, 0], "show": {"seed": 2, "points": 9, "verdict": 3}}})
 
-    def test_an_unsound_game_is_refused(self):
-        with self.assertRaises(SystemExit):
-            guide.counted({1: game(1, (16, 3), (1, 4), gaps=1)}, fact(), "x")
+    def test_only_sound_games_count(self):
+        games = {1: game(1, (29, 3), (0, 4), gaps=7), 2: game(2, (16, 3), (1, 4)), 3: game(3, (4, 3), (4, 4))}
+        row = guide.counted(games, fact())
+        self.assertEqual((row["games"], row["faulty"]), (2, 1))
+        self.assertEqual(row["civs"]["1"], {"counts": [0, 1, 0, 0, 1], "show": {"seed": 2, "points": 16, "verdict": 1}})
 
     def test_the_page_names_every_win_with_its_commands(self):
         wins = entry({guide.ORIGINAL: result(("1", [0, 0, 0, 3, 0], 2, 9, 3)),
@@ -68,7 +70,7 @@ class GuideTests(unittest.TestCase):
         text = "\n".join(guide.section(wins))
         for part in (
             "The objectives of the Ones decide: 15 of 30 points are a marginal victory, 20 a decisive one; 10 or fewer a marginal defeat, 5 or",
-            "| the original's for the Ones, ToTEngine's own for the others | Ones | 2 | 1 | 1 | 0 | 3 | 7 s |",
+            "| the original's for the Ones, ToTEngine's own for the others | Ones | 2 | 1 | 1 | 0 | 3 | 4 | 7 s |",
             "**Ones: decisive victory** with 22 points",
             '--bin totplay -- "--watch=Scenario/A TALE/tale.scn" --seed=5 --bots=builtin-1,1=original-units-1 --follow=1',
             '--bin totdesktop -- "--watch=Scenario/A TALE/tale.scn" --seed=5',
@@ -94,7 +96,7 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(text.count("| Ones |"), 3)
         self.assertNotIn("No civilization won", text)
         none = {civ: {**row, "counts": [0, 0, 3, 0, 0]} for civ, row in won["results"][guide.ORIGINAL]["civs"].items()}
-        won["results"][guide.ORIGINAL] = {"games": 3, "seconds": 1, "civs": none}
+        won["results"][guide.ORIGINAL] = {"games": 3, "faulty": 0, "seconds": 1, "civs": none}
         self.assertIn("No civilization won with the original's AI for all, 3 games each.", "\n".join(guide.section(won)))
 
     def test_without_a_win_the_best_game_is_named(self):
@@ -104,8 +106,8 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(text.count("cargo run"), 2)
 
     def test_a_line_up_with_faulty_games_is_named_and_not_counted(self):
-        text = "\n".join(guide.section(entry({guide.OWN: result(("1", [0, 1, 0, 2, 0], 2, 16, 1))}, faulty={guide.ORIGINAL: [5, 24]})))
-        self.assertIn("Not counted: the original's AI for all. In 5 of 24 games", text)
+        text = "\n".join(guide.section(entry({guide.OWN: result(("1", [0, 1, 0, 2, 0], 2, 16, 1))}, faulty={guide.ORIGINAL: 24})))
+        self.assertIn("Not counted: the original's AI for all. All 24 games were faulty.", text)
         self.assertNotIn("| the original's AI for all |", text)
 
     def test_a_file_without_objectives_and_one_that_waits(self):

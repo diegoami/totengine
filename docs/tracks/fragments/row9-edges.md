@@ -36,7 +36,17 @@ A ground with its edges is one picture, put together once (`Atlas::picture`, nam
 | Hannibal | 15.4 / **13.0** | 20.1 / **19.2** | 27.1 / **23.6** |
 | Warring States | 19.0 / **12.8** | 26.2 / **21.5** | 76.2 / **45.4** |
 
-The time the host needs for a frame is the same within a millisecond or two. Drawn together and drawn singly give the same screen, 0 of 2,073,600 pixels different in nine scenes; 3,150 grounds put together by the page equal those of `Atlas::picture`. **Not measured:** the desktop client. It draws as many pictures as before, one more at the edge of the unexplored, but holds more textures.
+The time the host needs for a frame is the same within a millisecond or two. Drawn together and drawn singly give the same screen, 0 of 2,073,600 pixels different in nine scenes; 3,150 grounds put together by the page equal those of `Atlas::picture`.
+
+**The desktop client** paints with SDL's software renderer everywhere, so a virtual screen of 1920 x 1080 shows what a computer without one does. Film view, milliseconds to draw, median of three runs of 120 frames: before the edges, with them, and with a tile's pictures drawn as one (`atlas::together`), which brought it back where the edges had cost up to 2 ms.
+
+| | Size 1 | Size 1/2 | Size 1/4 |
+| --- | --- | --- | --- |
+| Fall of Rome | 65.5 / 65.8 / **47.9** | 31.3 / 31.9 / **30.0** | 36.1 / 36.5 / **31.8** |
+| Hannibal | 57.5 / 58.0 / **46.1** | 22.6 / 22.4 / **21.6** | 30.6 / 29.2 / **27.6** |
+| Warring States | 55.6 / 58.1 / **36.7** | 27.5 / 29.6 / **25.4** | 71.2 / 71.0 / **49.2** |
+
+Drawn together and drawn singly in the same process give the same screen in nine scenes. The last column of pixels is left out of that: read back from the renderer it changes from frame to frame, drawn either way.
 
 ## Texts for the registries
 

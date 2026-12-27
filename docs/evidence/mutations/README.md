@@ -227,6 +227,8 @@ when a later fix added breakages.
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
 | `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 15 of 16; "the start is no tile of the walk" survives, before and after row 14 |
+| `old-save.json` | `crates/tot-kit/src/old_save.rs` | `-p tot-kit` | 25 |
+| `old-sheets.json` | `crates/totui/src/resources/old_sheets.rs` | `old_c` | 15 |
 | `character.json` | `crates/engine/src/character.rs` | `character::` | 9 |
 | `tile-together.json` | `crates/totui/src/client/atlas.rs` | `the_pictures_of_a_tile` | 7 |
 | `ground-edges.json` | `crates/totui/src/client/mod.rs` | `native_ground_edges` | 10 |

@@ -162,6 +162,8 @@ A person answers `Decision::Ransom` with `Command::AnswerRansom`.
 
 **Bots by seat** (row 32): `engine::lineup::LineUp` is a policy for each seat of a watched game; `native_ai::mixed` keeps the tables and treaties of civs that another policy plays beside `original-units-1`. `tools/arena.py bench` and `report` measure line-ups ([bench](docs/lab/scenario-bench.md)). `character-1` is that AI with settings of ours from a sheet (`engine::character`), for watched seats only; `original-units-1` stays the faithful policy and never has one ([plan](docs/lab/characters-plan.md)). [Fragment](docs/tracks/fragments/row32.md).
 
+**Older editions' files** (row 35): `tot_kit::old_save` turns a 0x27 or 0x28 file into the 0x32 form in memory, `modern_rules` completes its Rules from Test of Time's, `resources::old_sheets` moves picture cells; every decision is client policy, listed in the [fragment](docs/tracks/fragments/row35-old-scenarios.md).
+
 **Automated units** (goal row 10): `native_ai/automated.rs` is a person's loop, not the computer's `run.rs`; `native_automated_visits` replays 2,400 native turns. Its unit AI state is lent for a visit in games whose opponents have none: never read `native_ai` outside one. A lent state holds no talks (`NativeAi::lent`): a meeting there leaves its marks at once.
 
 **Population loss after city defense** (#824) follows the native battle rule

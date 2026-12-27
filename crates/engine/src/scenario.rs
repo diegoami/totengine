@@ -179,8 +179,6 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
     let mut actions = Vec::new();
     // Words that are nothing to the original either (native: `tools/event_misspelt_check.py`).
     let (mut no_trigger, mut no_action) = (Vec::new(), Vec::new());
-    let mut flag_tech = 0;
-    let mut delay_random = 0;
     let mut other_map = 0;
     let mut aggression = 0;
     let mut media = 0;
@@ -191,7 +189,13 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
             let t = half.keyword.to_ascii_uppercase();
             // A NEGOTIATION without actions forbids talks and does nothing else; that is done
             // (`crate::negotiation`). Actions would run at a question the engine does not put.
-            if t == "NEGOTIATION" && e.actions.is_empty() {
+            // Nor is a war on nobody in particular one, in the original neither (`tools/event_rules_check.py`).
+            let idle = |a: &tot_kit::Command| {
+                let whom = a.param("whom").and_then(|v| v.word());
+                a.keyword == "MAKEAGGRESSION"
+                    && whom.is_some_and(|w| w.eq_ignore_ascii_case("ANYBODY"))
+            };
+            if t == "NEGOTIATION" && e.actions.iter().all(idle) {
                 continue;
             }
             if !FIRED_TRIGGERS.contains(&t.as_str()) {
@@ -201,16 +205,10 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
                     _ => &mut no_trigger,
                 };
                 summarize(list, &t);
-            } else if t == "CHECKFLAG" && half.param("technology").is_some() {
-                flag_tech += 1;
             }
         }
-        for (n, a) in e.actions.iter().enumerate() {
+        for a in &e.actions {
             let k = a.keyword.to_ascii_uppercase();
-            let next = e.actions.get(n + 1).map(|c| c.keyword.as_str());
-            if k == "DELAY" && next == Some("RANDOMIZE") {
-                delay_random += 1;
-            }
             if k == "CHANGETERRAIN" && a.param("map").and_then(|v| v.number()).unwrap_or(0) != 0 {
                 other_map += 1;
             }
@@ -277,19 +275,7 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
             counted(&no_action)
         ));
     }
-    if flag_tech > 0 {
-        gaps.push(format!(
-            "CHECKFLAG with technology= never fires ({flag_tech} event{})",
-            if flag_tech == 1 { "" } else { "s" }
-        ));
-    }
     let plural = |n: usize| if n == 1 { "" } else { "s" };
-    if delay_random > 0 {
-        gaps.push(format!(
-            "DELAY with Randomize waits the full delay ({delay_random} event{})",
-            plural(delay_random)
-        ));
-    }
     if other_map > 0 {
         gaps.push(format!(
             "CHANGETERRAIN on maps other than 0 does nothing ({other_map} action{})",

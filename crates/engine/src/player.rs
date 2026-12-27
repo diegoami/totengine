@@ -2357,6 +2357,10 @@ impl Game {
                 events.is_some_and(EventEngine::destroys_civs),
                 crate::air::CIVS_DESTROYED,
             )
+            | when(
+                events.is_some_and(EventEngine::has_rules_left_out),
+                crate::events::EVENT_RULES,
+            )
     }
 
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
@@ -2391,6 +2395,10 @@ impl Game {
         if corrections & crate::events::EVENTS_APART != 0 {
             let events = self.events.as_mut();
             events.ok_or("this game has no events")?.read_apart()?;
+        }
+        if corrections & crate::events::EVENT_RULES != 0 {
+            let events = self.events.as_mut().ok_or("this game has no events")?;
+            events.keep_all_rules(self.world.rng_seed as u32);
         }
         self.world.corrections |= corrections;
         self.log_line(&format!(

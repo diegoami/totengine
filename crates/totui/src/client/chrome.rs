@@ -33,8 +33,6 @@ const SIDE_GAP: f64 = 8.;
 /// The narrowest stage that has the side column: 4:3 plus the column.
 /// 16:9 (1365) has it; 16:10 (1228) and 4:3 keep the frame as it was.
 pub(super) const WIDE_MIN: f64 = 1024. + SIDE_W + SIDE_GAP;
-/// Width of text and buttons inside the side column and the message dock.
-const CW: f64 = 220.;
 const ITEM_H: f64 = 26.;
 const DROP_W: f64 = 250.;
 
@@ -157,7 +155,7 @@ impl Client {
     /// to the middle of a wider map.
     pub(super) fn anchor(&self) -> (f64, f64) {
         if self.filming() {
-            return (self.stage_w / 2., 390.);
+            return (self.film_width() / 2., 390.);
         }
         if self.watching_map() {
             let (x, y, w, h) = self.map_rect();
@@ -181,6 +179,47 @@ impl Client {
         (self.stage_w >= WIDE_MIN).then_some(self.stage_w - SIDE_W - SIDE_GAP)
     }
 
+    /// The column at the map's right, its left edge and width: the side column, or in a watched game that with the
+    /// list of events, which a narrow stage has as well.
+    pub(super) fn side(&self) -> Option<(f64, f64)> {
+        if self.watching_map() && self.list_shown() {
+            let w = match self.side_x() {
+                Some(_) => watch::LIST_WIDE,
+                None => watch::LIST_NARROW,
+            };
+            return Some((self.stage_w - w - SIDE_GAP, w));
+        }
+        self.side_x().map(|x| (x, SIDE_W))
+    }
+
+    /// Where the list of events begins: under the civs and the overview, which a narrow stage has elsewhere.
+    pub(super) fn beside_the_map_top(&self) -> f64 {
+        let top = self.frame_top();
+        if self.side_x().is_none() {
+            // Head line and civs go over the whole stage.
+            return top + self.head_height() + 6.;
+        }
+        let (_, y, _, h) = self.overview_rect();
+        self.roster_bottom().max(y + h) + 6.
+    }
+
+    /// Height of the head line and the civs where they reach over the list of events as well.
+    fn head_reach(&self) -> f64 {
+        if self.list_shown() && self.side_x().is_none() {
+            self.head_height() + 1.
+        } else {
+            0.
+        }
+    }
+
+    /// Width of the controls under a watched game's map; they reach under the list of events.
+    pub(super) fn strip_width(&self) -> f64 {
+        if self.list_shown() {
+            return self.stage_w - 2. * SIDE_GAP;
+        }
+        self.map_rect().2
+    }
+
     /// Top of the side column and of the map's right edge: below the band.
     pub(super) fn frame_top(&self) -> f64 {
         if self.watching_map() {
@@ -197,9 +236,7 @@ impl Client {
             return (0., 0., self.stage_w, 768.);
         }
         let (x, y, _, h) = MAP;
-        let right = self
-            .side_x()
-            .map_or(self.stage_w - MAP.0, |sx| sx - SIDE_GAP);
+        let right = self.side().map_or(self.stage_w - MAP.0, |s| s.0 - SIDE_GAP);
         if self.watching_map() {
             // Down to the client's one line at the bottom.
             let (x, y) = (SIDE_GAP, self.frame_top());
@@ -220,8 +257,9 @@ impl Client {
         for (x, y, w, h) in [
             (0., MENU_H, self.stage_w, y - MENU_H),
             (0., y, x, 768. - y),
-            (x + w, y, self.stage_w - x - w, 768. - y),
-            (x, end, w, 768. - end),
+            (x + w, y + self.head_reach(), self.stage_w - x - w, h),
+            (x + self.strip_width(), y + h, self.stage_w, STRIP_H),
+            (x, end, self.stage_w, 768. - end),
         ] {
             draws.push(Draw::Tile {
                 x,
@@ -707,6 +745,11 @@ impl Client {
         if self.watching_map() {
             let (w, h) = (OVERVIEW_W - 4., BAND_H - 8.);
             return match self.side_x() {
+                // Beside the list of the civs, or below it in the slender column.
+                Some(_) if self.list_shown() => {
+                    let x = self.stage_w - SIDE_GAP - w - 3.;
+                    (x, self.frame_top() + 6., w, h)
+                }
                 Some(x) => (x + (SIDE_W - w) / 2., self.roster_bottom() + 4., w, h),
                 None => (0., -1000., w, h),
             };
@@ -816,7 +859,16 @@ impl Client {
         let dock = self
             .dock_rect()
             .map(|(x, y, w, h)| (x + 6., y + h - 32., w - 12.));
-        let side = self.side_x().map(|x| (x + 6., 768. - 8. - 30., CW));
+        // A narrow stage has only the list of events there.
+        let side = self.side_x().and(self.side()).map(|(x, w)| {
+            let (_, my, _, mh) = self.map_rect();
+            let end = if self.list_shown() {
+                my + mh
+            } else {
+                768. - 8.
+            };
+            (x + 6., end - 30., w - 12.)
+        });
         (dock.into_iter().chain(side))
             .map(|(x, y, w)| Button {
                 x,
@@ -850,11 +902,20 @@ impl Client {
     /// earlier ones newest first, as many as fit. Presentation only, like
     /// the dock it replaces on a wide stage.
     pub(super) fn side_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
-        let Some(x) = self.side_x() else {
+        let Some((x, w)) = self.side() else {
             return;
         };
-        let top = self.frame_top();
-        let w = SIDE_W;
+        let top = self.frame_top() + self.head_reach();
+        if self.list_shown() {
+            let (_, my, _, mh) = self.map_rect();
+            style::panel_frame(draws, x, top, w, my + mh - top, false);
+            if self.side_x().is_some() {
+                self.roster_draw(draws, x, top);
+                self.overview_draw(draws, v);
+            }
+            self.list_draw(draws);
+            return;
+        }
         let h = 768. - 8. - top;
         style::panel_frame(draws, x, top, w, h, false);
         let cx = x + 6.;

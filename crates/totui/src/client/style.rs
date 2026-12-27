@@ -10,7 +10,7 @@
 //! Literal colors remain allowed only for **game-data** colors that are not
 //! UI chrome: the civilization palette, terrain/rail/road accents and the
 //! unit health-bar backing.
-use super::Draw;
+use super::{Draw, Part};
 
 // Backgrounds and surfaces
 /// App background: the map surround and the setup screen.
@@ -114,6 +114,68 @@ pub const MENU_SELECT_TEXT: &str = "#f4f0d8";
 pub const SHADOW: &str = "#050704";
 /// Dim gold dividers and hairlines.
 pub const GOLD_DIM: &str = "#6f6440";
+
+/// Widths of the letters from the space on in thousandths of the size, those of Times New Roman and Liberation Serif.
+const LETTERS: [u16; 95] = [
+    250, 333, 408, 500, 500, 833, 778, 180, 333, 333, 500, 564, 250, 333, 250, 278, 500, 500, 500,
+    500, 500, 500, 500, 500, 500, 500, 278, 278, 564, 564, 564, 444, 921, 722, 667, 667, 722, 611,
+    556, 722, 722, 333, 389, 722, 611, 889, 722, 722, 556, 722, 667, 556, 611, 722, 722, 944, 722,
+    722, 611, 333, 278, 333, 469, 500, 333, 444, 500, 444, 500, 444, 333, 500, 500, 278, 278, 500,
+    278, 778, 500, 500, 500, 500, 333, 389, 278, 500, 500, 722, 500, 500, 444, 480, 200, 480, 541,
+];
+
+/// How wide words are in the clients' serif face. Another face is drawn at about the same width
+/// (`face_scale` of the clients).
+pub fn letters_width(words: &str, size: u32) -> f64 {
+    let one = |c: char| {
+        let known = (c as usize).checked_sub(32).and_then(|i| LETTERS.get(i));
+        f64::from(known.copied().unwrap_or(600))
+    };
+    words.chars().map(one).sum::<f64>() * f64::from(size) / 1000.
+}
+
+/// Breaks words of several colours into lines no wider than `room`, with some left for another face.
+pub fn wrap_parts(parts: &[Part], size: u32, room: f64) -> Vec<Vec<Part>> {
+    let room = room / 1.06;
+    let mut lines: Vec<Vec<Part>> = vec![Vec::new()];
+    let mut used = 0.;
+    let add = |lines: &mut Vec<Vec<Part>>, piece: &str, part: &Part| {
+        let Some(line) = lines.last_mut() else { return };
+        match line.last_mut() {
+            Some(last) if (&last.color, last.bold) == (&part.color, part.bold) => {
+                last.text.push_str(piece);
+            }
+            _ => line.push(Part {
+                text: piece.into(),
+                ..part.clone()
+            }),
+        }
+    };
+    // A word may be of several parts ("Rome's"), so what may not be broken is gathered first.
+    let mut word: Vec<(&str, &Part)> = Vec::new();
+    let pieces = (parts.iter()).flat_map(|p| p.text.split_inclusive(' ').map(move |t| (t, p)));
+    let mut pieces = pieces.peekable();
+    while let Some((piece, part)) = pieces.next() {
+        word.push((piece, part));
+        if !piece.ends_with(' ') && pieces.peek().is_some() {
+            continue;
+        }
+        let whole: f64 = word.iter().map(|w| letters_width(w.0, size)).sum();
+        let bare: f64 = word
+            .iter()
+            .map(|w| letters_width(w.0.trim_end(), size))
+            .sum();
+        if used > 0. && used + bare > room {
+            lines.push(Vec::new());
+            used = 0.;
+        }
+        used += whole;
+        for (piece, part) in word.drain(..) {
+            add(&mut lines, piece, part);
+        }
+    }
+    lines
+}
 
 fn rect(x: f64, y: f64, w: f64, h: f64, color: &str) -> Draw {
     Draw::Rect {

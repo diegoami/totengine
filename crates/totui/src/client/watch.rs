@@ -9,18 +9,23 @@
 use std::time::{Duration, Instant};
 
 use engine::campaign::AiPolicy;
-use engine::human::{Sight, WatchStep};
+use engine::human::{Pact, Sight, WatchStep};
 use engine::lineup::LineUp;
 
 use super::*;
 
 mod draw;
+mod list;
 mod replay;
 mod show;
 #[cfg(test)]
 mod tests;
 
+use list::{Chronicle, Told};
 use show::{Show, Side};
+
+pub(super) const LIST_WIDE: f64 = list::WIDE;
+pub(super) const LIST_NARROW: f64 = list::NARROW;
 
 /// The result waits this long for a "Stop here".
 const RESULT: Duration = Duration::from_secs(20);
@@ -76,8 +81,10 @@ pub(super) enum Key {
     Film,
     /// The list of the civs, there or not.
     List,
-    /// What is told in words, there or not.
+    /// What is told in words: the list of events, a line for each scene, or nothing.
     Told,
+    /// Back in the list of events by so many, or forward.
+    Scroll(isize),
     /// Closer or farther.
     Zoom(i32),
 }
@@ -89,7 +96,8 @@ pub(super) struct Watching {
     follow: Follow,
     film: bool,
     list: bool,
-    told: bool,
+    told: Told,
+    chronicle: Chronicle,
     lineup: LineUp,
     /// One side is played by the orders of a recorded game.
     played: Option<Box<replay::Played>>,
@@ -250,7 +258,8 @@ impl Client {
             follow,
             film: false,
             list: true,
-            told: true,
+            told: Told::List,
+            chronicle: Chronicle::default(),
             lineup,
             played: None,
             seed,
@@ -414,10 +423,12 @@ impl Client {
         match key {
             Key::Pause => {
                 w.paused = !w.paused;
+                w.chronicle.forget_the_place();
                 self.status = if w.paused { "Paused." } else { "Playing." }.into();
             }
             Key::Step => {
                 w.paused = true;
+                w.chronicle.forget_the_place();
                 if w.own_box.take().is_some() {
                     self.modal = None;
                 }
@@ -427,6 +438,7 @@ impl Client {
             Key::Speed(speed) => {
                 w.speed = speed;
                 w.paused = false;
+                w.chronicle.forget_the_place();
                 if w.own_box.take().is_some() {
                     self.modal = None;
                 }
@@ -458,15 +470,12 @@ impl Client {
             Key::Film => {
                 w.film = !w.film;
                 self.status = if w.film {
-                    "Only the map; H brings the controls back, L and M hide the list and the messages."
+                    "Only the map; H brings the controls back, L and M hide the civilizations and the events."
                 } else {
                     "The controls are back."
                 }
                 .into();
-                // What was in the middle stays there.
-                self.pan.0 += self.anchor().0 - anchor.0;
-                self.pan.1 += self.anchor().1 - anchor.1;
-                self.snap_pan();
+                self.keep_the_middle(anchor);
             }
             Key::List => {
                 w.list = !w.list;
@@ -474,10 +483,16 @@ impl Client {
                 self.status = format!("The list of civilizations is {how} (L).");
             }
             Key::Told => {
-                w.told = !w.told;
-                let how = if w.told { "shown" } else { "hidden" };
-                self.status = format!("The messages are {how} (M).");
+                let (next, words) = match w.told {
+                    Told::List => (Told::Captions, "One line for each scene (M)."),
+                    Told::Captions => (Told::Nothing, "Nothing is told in words (M)."),
+                    Told::Nothing => (Told::List, "The list of events (M)."),
+                };
+                w.told = next;
+                self.status = words.into();
+                self.keep_the_middle(anchor);
             }
+            Key::Scroll(by) => self.scroll_list(by),
             Key::Zoom(by) => {
                 let level = w.level as i32 + by;
                 self.set_level(level);
@@ -505,6 +520,14 @@ impl Client {
             }
         }
         Ok(())
+    }
+
+    /// What was in the middle of the map stays there when the map's window changes.
+    fn keep_the_middle(&mut self, before: (f64, f64)) {
+        let now = self.anchor();
+        self.pan.0 += now.0 - before.0;
+        self.pan.1 += now.1 - before.1;
+        self.snap_pan();
     }
 
     /// The one civ the camera follows, else the one whose figures go with the map.
@@ -555,6 +578,8 @@ impl Client {
             "h" => Key::Film,
             "l" => Key::List,
             "m" => Key::Told,
+            "PageUp" if self.list_shown() => Key::Scroll(8),
+            "PageDown" if self.list_shown() => Key::Scroll(-8),
             "z" | "+" | "=" => Key::Zoom(1),
             "x" | "-" => Key::Zoom(-1),
             _ => return None,

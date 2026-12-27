@@ -168,6 +168,34 @@ function faceScale(ctx) {
   }
   return faceScaled;
 }
+// A line of several colours, each part after the one before it; narrower where the face is wider than its room.
+function drawWords(d) {
+  const size = d.size * faceScale(ctx);
+  ctx.font = `${size}px ${FACE}`;
+  ctx.textBaseline = "top";
+  const widths = d.parts.map((p) => ctx.measureText(p.text).width);
+  const wide = widths.reduce((a, b) => a + b, 0);
+  ctx.save();
+  ctx.translate(d.x, d.y + (d.size - size) / 2);
+  if (wide > d.w) ctx.scale(d.w / wide, 1);
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#000000c0";
+  // The edges first: none may lie on its neighbour's letters.
+  for (const edge of d.edge ? [true, false] : [false]) {
+    let x = 0;
+    d.parts.forEach((p, i) => {
+      ctx.fillStyle = p.color;
+      if (edge) ctx.strokeText(p.text, x, 0);
+      else {
+        ctx.fillText(p.text, x, 0);
+        if (p.bold) ctx.fillText(p.text, x + 0.6, 0);
+      }
+      x += widths[i];
+    });
+  }
+  ctx.restore();
+}
 function drawCanvas() {
   if (!paintedFrame) return;
   // Draw in logical stageW x 768 coordinates; the transform maps them onto the
@@ -192,6 +220,7 @@ function drawCanvas() {
         ctx.textBaseline = "top";
         ctx.fillText(d.text, d.x, d.y + (d.size * (1 - faceScale(ctx))) / 2);
         break;
+      case "words": drawWords(d); break;
       case "tile":
         ctx.save();ctx.translate(d.x,d.y);ctx.fillStyle=ctx.createPattern(paintedImages.get(d.sprite),"repeat");ctx.fillRect(0,0,d.w,d.h);ctx.restore();break;
       case "unit_sprite":
@@ -396,7 +425,7 @@ const UNSEEN_OK = ["focus", "display", "tick", "pixels"];
 async function send(input, requestId = id(), focusRequest = null) {
   // Nothing this page sends is accepted any more (#291).
   if (!frame || staleHost) return;
-  if (frame.watching && ["key", "click"].includes(input.type) &&
+  if (frame.watching && ["key", "click", "wheel"].includes(input.type) &&
       (loading() || busy)) {
     pendingWatch = input;
     if (!busy) setTimeout(sendPendingWatch, 10);
@@ -619,11 +648,11 @@ addEventListener("keydown", (e) => {
   else if (e.shiftKey && /^[a-z]$/.test(key)) return;
   // "?" (Shift+/ on most layouts) opens the keyboard help (#284).
   if (["Enter", "Escape", "Tab", "ShiftTab", "ArrowLeft", "ArrowRight",
-       "ArrowUp", "ArrowDown", "PageUp", "PageDown", " ", "+", "-", "=",
+       "ArrowUp", "ArrowDown", "PageUp", "PageDown", "End", " ", "+", "-", "=",
        "Ctrl+s", "Ctrl+l", "Ctrl+n", "Ctrl+z", "Ctrl+x", "Ctrl+g", "Ctrl+r", "Ctrl+o", "Shift+z", "Shift+x",
        "Shift+t", "Shift+c", "Shift+r", "Shift+d", "Shift+p",
        "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11"].includes(key) ||
-      (!editing && /^[abvcwzxfghikprmeostl123456789?]$/.test(key))) {
+      (!editing && /^[abvcwzxfghiknprmeostl123456789?]$/.test(key))) {
     e.preventDefault();
     send({ type: "key", key });
   }

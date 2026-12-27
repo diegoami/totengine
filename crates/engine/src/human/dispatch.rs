@@ -7,10 +7,16 @@
 use super::*;
 use crate::diplomat::Detail;
 use crate::native_ai::parley::{About, Cause, Question, Said};
+use tidings::{Before, Rumours};
+
+mod tidings;
 
 const CEASE_FIRE: u32 = 2;
 const PEACE: u32 = 4;
 const WAR: u32 = 0x2000;
+const EMBASSY: u32 = 0x80;
+/// The attack of a nuclear missile.
+const NUCLEAR: u32 = 99;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Dispatch {
@@ -45,6 +51,76 @@ pub enum Dispatch {
     Bribed { civ: u8, kind: u8, at: (u16, u16) },
     /// `civ` attacked without a declaration, whatever the treaty.
     SneakAttack { civ: u8, broke_cease_fire: bool },
+    /// An envoy of `civ` bought the city's garrison and people (`@CIVILWAR`). A [`Dispatch::CityLost`] follows.
+    Revolt { civ: u8, city: String },
+    /// `civ` has an embassy in one of the person's cities now (`@ENEMYEMBASSY`).
+    Embassy { civ: u8, city: String },
+    /// An envoy of `civ` looked the city over (`@ENEMYINVESTIGATE`).
+    Investigated { civ: u8, city: String },
+    /// The person's defence shot down a nuclear missile of `civ`'s (`@SDI`).
+    NukeStopped { civ: u8, city: String },
+    /// A wonder went with a lost city (`@LOSTWONDER`).
+    WonderLost { civ: u8, wonder: u8 },
+    /// The conqueror of a city took an advance (`@TOOKCIV`).
+    AdvanceTaken { civ: u8, advance: u8 },
+    /// The person's Partisans rose about a lost city (`@PARTISANS`).
+    Partisans { city: String },
+    /// `civ` sent the person's envoy home (`@UPYOURS`).
+    EnvoyExpelled { civ: u8, kind: u8, at: (u16, u16) },
+    /// `civ` destroyed works about a city of the person's. The original says nothing.
+    Pillaged { civ: u8, at: (u16, u16) },
+    /// A trade route of the person's `city` ended with its other city. The original says nothing.
+    TradeEnded { city: String, with: String },
+    /// A wonder of another civ (`@STARTWONDER`, `@SWITCHWONDER`, `@ABANDONWONDER`, `@BUILT2`).
+    Wonder {
+        civ: u8,
+        wonder: u8,
+        work: Work,
+        city: Option<String>,
+    },
+    /// `@MOVECAPITAL`.
+    CapitalMoved { civ: u8, city: String },
+    /// `civ` took a city from another (`@CITYCAPTURE2`, to an ally `@CITYWINALLY` and `@CITYLOSEALLY`).
+    CityTaken {
+        civ: u8,
+        from: u8,
+        city: String,
+        side: Side,
+    },
+    /// Two other civs' treaties (`@SIGNALLIED`, `@SIGNPEACE`, `@CANCELPEACE`, `@DECLAREWAR`, `@CANCELALLIED`, `@WARENDS`).
+    Pact { civ: u8, other: u8, pact: PactNews },
+    /// `@DESTROYED`.
+    CivDestroyed { civ: u8, by: Option<u8> },
+    /// A civ lost its capital and split (`@SCHISM`).
+    CivilWar { civ: u8, rebels: u8 },
+}
+
+/// What became of a wonder that others build.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Work {
+    Begun,
+    /// From this wonder to the one told of.
+    ChangedFrom(u8),
+    GivenUp,
+    Built,
+}
+
+/// Whose side the person is on where others fight for a city.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    AllyWon,
+    AllyLost,
+    Others,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PactNews {
+    Peace,
+    Alliance,
+    War,
+    PeaceBroken,
+    AllianceEnded,
+    WarOver,
 }
 
 /// What a Diplomat did.
@@ -84,6 +160,8 @@ pub(super) struct Foreign {
     /// The answers given in the talk that waits for one, and how many of its boxes have been told.
     answers: Vec<bool>,
     told: usize,
+    /// The wonders of others the person has heard of.
+    rumours: Rumours,
 }
 
 /// The person's things before a computer civ's order.
@@ -92,10 +170,12 @@ struct Watch {
     cities: Vec<(usize, u32, String, (u16, u16))>,
     gold: i32,
     word: u32,
+    before: Before,
 }
 
 impl Watch {
-    fn new(world: &crate::WorldState, human: u8, civ: u8) -> Self {
+    fn new(game: &Game, human: u8, civ: u8) -> Self {
+        let world = &game.world;
         let own = |u: &&crate::Unit| u.id != 0 && u.owner == human;
         Watch {
             units: (world.units.iter().enumerate())
@@ -108,11 +188,15 @@ impl Watch {
                 .collect(),
             gold: world.treasury[usize::from(human)],
             word: world.diplomacy[usize::from(human)][usize::from(civ & 7)],
+            before: Before::new(game, human),
         }
     }
 
     /// What came of the order.
-    fn report(self, world: &mut crate::WorldState, human: u8, civ: u8) -> Vec<Dispatch> {
+    fn report(self, game: &mut Game, human: u8, civ: u8) -> Vec<Dispatch> {
+        let attack = |kind: u8| game.rules.unit_attack(usize::from(kind));
+        let nuclear = |kind: u8| attack(kind).is_some_and(|a| a >= NUCLEAR);
+        let world = &mut game.world;
         let news = world
             .native_ai
             .as_mut()
@@ -134,6 +218,14 @@ impl Watch {
             let (here, rest) = fallen.into_iter().partition(|(_, at)| *at == blow.at);
             fallen = rest;
             let here: Vec<(u8, (u16, u16))> = here;
+            let city = self.cities.iter().find(|c| c.3 == blow.at);
+            if let Some((_, _, name, _)) = city.filter(|_| !blow.won && nuclear(blow.kind)) {
+                out.push(Dispatch::NukeStopped {
+                    civ: blow.civ,
+                    city: name.clone(),
+                });
+                continue;
+            }
             out.push(Dispatch::Attacked {
                 civ: blow.civ,
                 kind: Some(blow.kind),
@@ -144,11 +236,22 @@ impl Watch {
         }
         for (civ, city, detail) in deeds {
             let name = self.cities.iter().find(|c| c.0 == city);
-            if let (Some((_, _, name, _)), Some(deed)) = (name, deed(detail)) {
-                out.push(Dispatch::Mission {
-                    civ,
-                    city: name.clone(),
-                    deed,
+            let Some(city) = name.map(|(_, _, name, _)| name.clone()) else {
+                continue;
+            };
+            let embassy = |word: u32| word & EMBASSY != 0;
+            let word = world.diplomacy[usize::from(civ & 7)][usize::from(human)];
+            if matches!(detail, Detail::Incited { .. }) {
+                out.push(Dispatch::Revolt { civ, city });
+            } else if let Some(deed) = deed(detail) {
+                out.push(Dispatch::Mission { civ, city, deed });
+            } else if detail == Detail::None {
+                // The two missions with nothing more to say.
+                let new = embassy(word) && !embassy(self.before.word(civ, human));
+                out.push(if new {
+                    Dispatch::Embassy { civ, city }
+                } else {
+                    Dispatch::Investigated { civ, city }
                 });
             }
         }
@@ -169,6 +272,12 @@ impl Watch {
                 continue;
             }
             taken.push(at);
+            out.extend(
+                self.before
+                    .wonders_of(i, civ)
+                    .into_iter()
+                    .filter(|_| !razed),
+            );
             out.push(Dispatch::CityLost {
                 civ,
                 name,
@@ -179,7 +288,12 @@ impl Watch {
         }
         if taken.is_empty() {
             out.extend(deserted);
+            out.extend(self.before.pillaged(world, civ));
+        } else {
+            out.extend(self.before.after_the_fall(world, human, civ, &taken));
         }
+        out.extend(self.before.envoys_sent_home(world, human, civ));
+        out.extend(self.before.trade_ended(world, human));
         // Barbarians keep no list of blows. Units that went with a city are told with it.
         fallen.retain(|(_, at)| !taken.contains(at));
         while let Some(&(_, at)) = fallen.first() {
@@ -309,12 +423,32 @@ impl HumanSession {
         if !self.reports_moves() {
             return moves(&mut self.game);
         }
-        let watch = Watch::new(&self.game.world, self.human, civ);
+        let watch = Watch::new(&self.game, self.human, civ);
         let result = moves(&mut self.game);
-        for news in watch.report(&mut self.game.world, self.human, civ) {
+        let (human, game) = (self.human, &mut self.game);
+        let rumours = &mut self.foreign.rumours;
+        let world = watch.before.of_the_world(game, human, civ, false, rumours);
+        let own = watch.report(&mut self.game, human, civ);
+        for news in own.into_iter().chain(world) {
             self.tell(news);
         }
         result
+    }
+
+    /// The turn of `civ` begins: its cities build, its treaties grow older.
+    pub(super) fn watched_turn(&mut self, civ: u8) -> bool {
+        if self.watch.is_some() || !self.reports_moves() || self.game.world.turn_has_begun(civ) {
+            return self.game.begin_turn(civ);
+        }
+        let before = Before::new(&self.game, self.human);
+        let begun = self.game.begin_turn(civ);
+        let rumours = &mut self.foreign.rumours;
+        let mut news = before.of_the_world(&self.game, self.human, civ, true, rumours);
+        news.extend(before.trade_ended(&self.game.world, self.human));
+        for news in news {
+            self.tell(news);
+        }
+        begun
     }
 
     pub(super) fn watched_submit(&mut self, order: Order) -> OrderResult {
@@ -328,38 +462,4 @@ impl HumanSession {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A unit that is suddenly the acting civ's was bribed; one that went over with its city is told with it.
-    #[test]
-    fn a_bribed_unit_is_told_unless_it_went_with_a_city() {
-        let (human, civ) = (1, 2);
-        let mut world = crate::boot(&crate::tests_support::synthetic_save(), 1);
-        let own =
-            |w: &crate::WorldState| w.units.iter().position(|u| u.id != 0 && u.owner == human);
-        let unit = own(&world).unwrap();
-        let mut city = world.cities[0].clone();
-        (city.owner, city.city_id, city.name) = (u16::from(human), 77, "Sparta".into());
-        world.cities[0] = city;
-        let (kind, at) = (
-            world.units[unit].type_id,
-            (world.units[unit].x, world.units[unit].y),
-        );
-        let bribed = Dispatch::Bribed { civ, kind, at };
-
-        let mut bought = world.clone();
-        bought.units[unit].owner = civ;
-        let watch = Watch::new(&world, human, civ);
-        assert_eq!(watch.report(&mut bought, human, civ), [bribed]);
-        // Nobody's doing but the acting civ's.
-        assert_eq!(
-            Watch::new(&world, human, 3).report(&mut bought, human, 3),
-            []
-        );
-
-        bought.cities[0].owner = u16::from(civ);
-        let told = Watch::new(&world, human, civ).report(&mut bought, human, civ);
-        assert!(matches!(told[..], [Dispatch::CityLost { .. }]), "{told:?}");
-    }
-}
+mod tests;

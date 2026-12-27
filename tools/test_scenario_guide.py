@@ -2,6 +2,7 @@
 """The scenario guide's counting and its page, on scenarios made up here."""
 import copy
 import json
+import subprocess
 import unittest
 
 import arena
@@ -179,6 +180,18 @@ class GuideTests(unittest.TestCase):
         data = {"commit": "0123456789", "scenarios": [entry({}, objectives=None)]}
         self.assertNotIn("git checkout", guide.render(data))
         self.assertIn("another game. To see the games of this page, `git checkout 01234567` first.", guide.render({**data, "superseded": True}))
+
+    def test_recorded_games_name_commits_that_exist(self):
+        git = lambda *words: subprocess.run(["git", *words], cwd=guide.ROOT, capture_output=True, text=True)
+        there = lambda name: git("cat-file", "-e", f"{name}^{{commit}}").returncode == 0
+        whole = git("rev-parse", "--is-shallow-repository").stdout.strip() == "false"
+        files = sorted((guide.ROOT / "docs/play").glob("*/*.orders"))
+        self.assertTrue(files)
+        for file in files:
+            commit = json.loads(file.read_text()).get("commit")
+            if commit and not there(commit):
+                # A clone without all its history can lack it, but then it lacks the shorter name too.
+                self.assertFalse(whole or there(commit[:7]), f"{file.name} names {commit}, which is no commit")
 
     def test_the_table_at_the_top(self):
         won = entry({guide.OWN: result(("1", [0, 2, 0, 1, 0], 2, 16, 1))})

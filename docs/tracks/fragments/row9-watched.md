@@ -99,7 +99,7 @@ Macedon wakes up, and Carthage has a quarter more units. **Rome still hoards 30,
 
 **Rome's gold.** Rome builds what the original would build on the same positions, in the years in which its gold stands at the cap too. The purchase (`0x4c821f`, native in 2,000 contexts) never buys an item outright; it adds a fraction of the gold to what is being built. So the hoard is the original's behaviour under this scenario's Rules, not a fault of ours.
 
-**Found by it and repaired:** a computer's city with no food to spare may be given an irrigated tile (`0x47ea70`). The question whether a tile can be irrigated (`0x56cf7a`) reads the government from which a computer does it; the engine handed it the turns the work takes, so that hardly any city got its tile. `original-units-1` alone, at once. **Native probe:** `tools/hungry_city_tile_check.py`, 1,500 cities, 504 of them with a tile, all replayed equal from the Rules' text to the tile ([`hungry-city-tile.json`](../../evidence/hungry-city-tile.json)); @@MUT@@ mutations killed.
+**Found by it and repaired:** a computer's city with no food to spare may be given an irrigated tile (`0x47ea70`). The question whether a tile can be irrigated (`0x56cf7a`) reads the government from which a computer does it; the engine handed it the turns the work takes, so that hardly any city got its tile. `original-units-1` alone, at once. **Native probe:** `tools/hungry_city_tile_check.py`, 1,500 cities, 504 of them with a tile, all replayed equal from the Rules' text to the tile ([`hungry-city-tile.json`](../../evidence/hungry-city-tile.json)); 17 of 17 mutations killed.
 
 **What moves the games** (engine runs, Fall of Rome, `original-units-1` in every seat, cities at turn 112, civs 0 to 7):
 
@@ -109,7 +109,7 @@ Macedon wakes up, and Carthage has a quarter more units. **Rome still hoards 30,
 | 16 | 12-40-4-2-17-6-37-21 | 15-32-3-2-22-6-34-29 | 10-47-4-0-14-2-65-3 (160) |
 | 23 | 8-16-9-1-22-7-34-44 | 6-23-10-1-17-6-37-41 | 11-17-8-4-16-8-38-40 (149) |
 
-Pillaging moves no watched game: the AI and the barbarians pillage only where the nearest city is a person's. With a person as West Rome who only ends turns, seed 16, 110 turns: 72 pillages, 48 of them on tiles with several improvements. Of a road and a mine the mine goes first (`0x4a3762`); Partisans take the road. A caravan on a ship that finds no way ashore goes on to choose a city (`0x5109a1`), which is what moves the watched games; there are 58 to 69 such decisions in one.
+Pillaging moves no watched game: the AI and the barbarians pillage only where the nearest city is a person's. With a person as West Rome who only ends turns, seed 16, 110 turns: 72 pillages, 48 of them on tiles with several improvements. Of a road and a mine the mine goes first (`0x4a3762`); Partisans take the road. A caravan on a ship that finds no way ashore goes on to choose a city (`0x5109a1`), which is what moves the watched games; there are 58 to 69 such decisions in one. **Native:** every visit of a caravan at sea in two whole watched games (seeds 16 and 7, to turn 112) given to the original's unit loop, 152 of 152 equal (a one-off run of the visit probe, not in the evidence file, which samples only two of them).
 
 ## Five visits that differed for reasons not known, traced
 

@@ -180,6 +180,12 @@ impl WorldState {
         } else {
             self.treaty_on_step(rules, unit, to)
         };
+        // A unit without an attack is turned back before the original asks whose friends they are (`0x54d644`).
+        let harmless = rules.unit_attack(usize::from(type_id)) == Some(0);
+        let treaty = match treaty {
+            TreatyStep::Ally | TreatyStep::Expel { .. } if harmless => TreatyStep::Stop,
+            treaty => treaty,
+        };
         match treaty {
             TreatyStep::Rest => {
                 self.allied_rest(rules, unit, to);

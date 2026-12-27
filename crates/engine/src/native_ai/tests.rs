@@ -1185,6 +1185,13 @@ fn nuclear_flight(defended: bool) {
     ai.tables[2].attack_defence = 4;
     ai.tables[3].attack_defence = 32;
 
+    // Launched, it stands beside its goal, and who had noticed it at home counts no more (`0x52a4d1`).
+    let mut launched = w.clone();
+    launched.set_noticed(missile, 1 << 3);
+    launched.run_native_ai(&rules, None, 2, missile, &Bytes::of(&rules));
+    assert_ne!(tile_of(&launched, missile), tile_of(&w, missile));
+    assert_eq!(launched.noticed_by(missile), 0);
+
     assert!(matches!(
         w.apply_order(&rules, None, 2, Order::UnitAi),
         OrderResult::UnitAi { unit: 2, .. }

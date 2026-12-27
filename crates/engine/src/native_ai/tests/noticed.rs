@@ -140,3 +140,36 @@ fn partisans_are_noticed_by_the_conqueror() {
         assert_eq!(w.noticed_by(u), 1 << 2, "{u}");
     }
 }
+
+/// `0x54d644`: no attack, no step onto anybody's units, friend's or not; an armed one spends its move before them.
+#[test]
+fn a_settler_is_turned_back_by_an_ally_and_an_envoy() {
+    for (kind, theirs, spent) in [(SETTLER, WALL, false), (GUARD, WALL, true)] {
+        let (mut w, rules) = field(&[(kind, 2, 20, 10), (theirs, 3, 22, 10)]);
+        (w.diplomacy[2][3], w.diplomacy[3][2]) = (0x2009, 0x2009);
+        let left = w.units[0].moves_left;
+        w.take_step(&rules, None, 2, 0, 1);
+        assert_eq!(tile_of(&w, 0), (20, 10));
+        assert_eq!(
+            (w.units[0].moves_left < left, w.memory_of(0).wait),
+            (spent, u8::from(!spent)),
+            "{kind}"
+        );
+    }
+    // An envoy in the mover's own country is sent home by who can fight, not by a settler.
+    for (kind, home) in [(SETTLER, false), (GUARD, true)] {
+        let (mut w, mut rules) = field(&[(kind, 2, 20, 10), (DROPPER, 3, 22, 10)]);
+        // The role column makes an envoy of the second.
+        rules.sections.get_mut("UNITS").unwrap().rows[usize::from(DROPPER)][11] = "6".into();
+        assert_eq!(rules.unit_role(usize::from(DROPPER)), Some(6));
+        city_at(&mut w, (20, 14), 2);
+        city_at(&mut w, (36, 14), 3);
+        (w.diplomacy[2][3], w.diplomacy[3][2]) = (0x2005, 0x2005);
+        w.take_step(&rules, None, 2, 0, 1);
+        assert_eq!(
+            tile_of(&w, 1),
+            if home { (36, 14) } else { (22, 10) },
+            "{kind}"
+        );
+    }
+}

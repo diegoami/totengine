@@ -301,7 +301,8 @@ Proposed bar for the default (the switch is the owner's):
 4. **Two more rules for computer units** than the three refusals of track R: no attack with less than 2/3 of a move, and a won attack leaves by the refusal exit.
 5. **Byte `+0x10` is 0 again at every turn's start** (`0x47023e`, *static*), so "at least 10" means ten refusals in one turn.
 6. **`ai_paradrop_target` is not the whole paratrooper block.** The rest is now in the driver.
-7. **Byte `+0x0b` is not stored** in the block, as the record planned: it is derived.
+7. ~~**Byte `+0x0b` is not stored** in the block, as the record planned: it is derived.~~ Kept since 2026-12-27 in `UnitMemory::noticed`
+   (`native_ai/noticed.rs`), as the original keeps it, in a game where this policy plays a civ ([fragment](../tracks/fragments/noticed-byte.md)).
 8. **Names:** the kernels' `present`, `b658` and `civ_byte` are the mask of the humans, the difficulty and the governments.
 9. **The original copies a stale local.** `-0xa8` is read before it is written (`0x51abc0`); the copy is not used in that case. The driver supplies 0 and says why.
 10. **`ai_rest::SiteInputs::hut` stays one answer for the whole ring**, where the original asks each tile (`0x57093f`). The driver corrects the direction, tested with rings in which only some tiles have a village.

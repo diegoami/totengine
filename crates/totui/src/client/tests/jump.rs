@@ -101,7 +101,9 @@ fn every_way_through_a_game_is_the_same_game() {
             }
         }
         assert_eq!(world(&mut c), at[&3], "{line}");
-        // Back: the same turn of the same game.
+        // Back: the same turn of the same game, from a pause as well.
+        key(&mut c, " ");
+        assert!(c.watch_for_tests().2, "{}", c.status);
         go(&mut c, "1");
         arrive(&mut c);
         assert_eq!((turn(&c), world(&mut c)), (1, at[&1]), "{line}");
@@ -110,6 +112,12 @@ fn every_way_through_a_game_is_the_same_game() {
         arrive(&mut c);
         assert_eq!((turn(&c), board(&c)), (3, end), "{line}");
         assert!(matches!(c.modal, Some(Modal::Ending(_))), "{}", c.status);
+        // The log has all that happened on the way, as if it had been told.
+        assert!(told
+            .notice_log
+            .iter()
+            .any(|(_, l)| l.contains(" take ") || l.contains(" found ")));
+        assert_eq!(c.notice_log, told.notice_log, "{line}");
         // A turn beyond the last is the last; from the end one can go back and see the end again.
         key(&mut c, "Enter");
         go(&mut c, "0");

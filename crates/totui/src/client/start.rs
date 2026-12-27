@@ -150,8 +150,7 @@ impl Client {
         }
         if let Some(file) = &watch.replay {
             let follow = self.start_replay(file, watch.follow.as_deref())?;
-            self.show_from(follow, watch.speed, watch.film);
-            return self.go_to_turn(watch.turn);
+            return self.begin_showing(follow, watch);
         }
         let file = self
             .scenario_named(&watch.file)
@@ -176,7 +175,13 @@ impl Client {
             self.seed = seed.to_string();
         }
         self.start_watching(&choice).map_err(wrong)?;
+        self.begin_showing(follow, watch)
+    }
+
+    fn begin_showing(&mut self, follow: Option<Follow>, watch: &Watch) -> Result<(), String> {
         self.show_from(follow, watch.speed, watch.film);
+        // The events of the opening turn, before the first round takes their place.
+        self.sync_notices();
         self.go_to_turn(watch.turn)
     }
 

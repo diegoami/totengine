@@ -88,3 +88,5 @@ A test in `tools/test_scenario_guide.py` holds the commits named in `docs/play/*
 **`CHANGELOG.md`** (Unreleased): **Move through a watched game**: to a turn (G, `--turn=N`), to the next thing that matters (N), to the end (End), and back (row 36).
 
 **`docs/evidence/mutations/README.md`**: | `watch-jump.json` | `crates/totui/src/client/watch/jump.rs` | `jump` (`-p totui --lib`) | 7 |
+
+Found on the way and mended: a scenario event of the opening turn was neither told nor kept in the log where a game was started from the command line, for the first round was played before anybody had read it.

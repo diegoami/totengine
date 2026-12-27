@@ -138,6 +138,11 @@ class GuideTests(unittest.TestCase):
         self.assertIn("## Ancient\n\n### A Tale", done)
         self.assertNotIn("## Medieval", done)
 
+    def test_between_equals_the_more_decisive_line_up_is_shown(self):
+        alone = f"{guide.OWN},1={guide.ORIGINAL}"
+        both = entry({guide.OWN: result(("1", [0, 3, 0, 0, 0], 1, 16, 1)), alone: result(("1", [2, 1, 0, 0, 0], 1, 30, 0))})
+        self.assertEqual(guide.shown(both)[0][0], alone)
+
     def test_a_scenario_half_searched_is_still_to_be_played(self):
         whole = entry({guide.OWN: {"games": 23, "faulty": 1}, guide.ORIGINAL: {"games": 24, "faulty": 0}})
         self.assertTrue(guide.finished(whole, 2, 24))

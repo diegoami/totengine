@@ -235,17 +235,17 @@ def gather(args):
 def shown(entry):
     """The games the page names, `(lineup, civ, row)`: the wins, the likeliest first. Without a win, the best game."""
     rows = [(lineup, civ, row) for lineup, result in entry["results"].items() for civ, row in result["civs"].items()]
-    # The civ that wins most often first; of each its likeliest line-up, then the closest contest among its others.
-    share = lambda row: sum(row[2]["counts"][:2]) / sum(row[2]["counts"])
+    # The civ that wins most often first; of each its likeliest line-up, between equals the one with more decisive wins, then the closest contest among its others.
+    share = lambda row: (sum(row[2]["counts"][:2]) / sum(row[2]["counts"]), row[2]["counts"][0] / sum(row[2]["counts"]))
     winners = {}
     for row in rows:
         if row[2]["show"]["verdict"] < 2:
             winners.setdefault(row[1], []).append(row)
     wins = []
-    for won in sorted(winners.values(), key=lambda won: -max(map(share, won))):
+    for won in sorted(winners.values(), key=lambda won: max(map(share, won)), reverse=True):
         likeliest = max(won, key=share)
         others = [row for row in won if row is not likeliest]
-        wins += [likeliest, *sorted(others, key=lambda row: abs(share(row) - 0.5))[:1]]
+        wins += [likeliest, *sorted(others, key=lambda row: abs(share(row)[0] - 0.5))[:1]]
     if wins:
         return wins
     return sorted(rows, key=lambda r: (r[2]["show"]["verdict"], -r[2]["show"]["points"]))[:1]
@@ -407,9 +407,9 @@ def glance(data):
             c = row["counts"]
             who = entry["civs"][civ] if row["show"]["verdict"] < 2 else "nobody"
             lines.append(f"| {entry['age']} | {link} | {who} | {bots(lineup, entry)} | {f'{sum(c[:2])} of {sum(c)}' if row['show']['verdict'] < 2 else ''} |")
-    lines += ["", f"**Nobody can win these**, for they set no objectives; they can be watched all the same: {', '.join(none)}.", ""]
+    lines += ["", f"**Nobody can win these**, for they set no objectives; they can be watched all the same: {'; '.join(none)}.", ""]
     if later:
-        lines += [f"**Still to be played**: {', '.join(later)}.", ""]
+        lines += [f"**Still to be played**: {'; '.join(later)}.", ""]
     return lines
 
 

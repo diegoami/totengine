@@ -286,7 +286,7 @@ impl WorldState {
         let t = usize::from(u.type_id);
         let owner = u.owner;
         let width = self.logical_width();
-        let mult = rules.road_multiplier().unwrap_or(3) as i32;
+        let mult = self.search_steps(rules);
         let mut dx = goal.0 - from.0;
         let dy = goal.1 - from.1;
         let mut a = dx.abs();
@@ -312,8 +312,8 @@ impl WorldState {
         let start_zoc = self.zone_of_control((u.x, u.y), owner);
         let ignores_zoc = rules.unit_flags(t).unwrap_or(0) & IGNORES_ZOC != 0;
         let enough_moves = || {
-            let thirds = self.movement_allowance(rules, t, owner, u.damage) as i32;
-            thirds * mult / 3 > mult
+            let whole = self.movement_allowance(rules, t, owner, u.damage);
+            whole > self.movement_parts(rules)
         };
         let mut best = WORST;
         let mut direction = 8;

@@ -119,6 +119,27 @@ pub struct ScenarioFiles {
     pub events_unreadable: bool,
     /// Lua scripts sit beside the scenario.
     pub lua: bool,
+    /// The folder above, when it lends its Rules, events and pictures ([`lending_folder`]).
+    pub lent_by: Option<String>,
+}
+
+/// The folder above a scenario file's own, when that has no `Rules.txt` and the one above has: the
+/// Fall of Rome keeps a file for each civ in `SCN`, for its author's batch file to copy up.
+///
+/// This is ours. The original (static, `0x4611de..0x46120a`, `0x418b3c`, `0x463918`) looks beside the
+/// file and then in `Original`, so it would play such a file by the ordinary Rules and without events.
+fn lending_folder(root: &Path, folder: &Path) -> Result<Option<PathBuf>, String> {
+    let above = folder
+        .parent()
+        .filter(|p| *p != root && p.starts_with(root));
+    Ok(match above {
+        Some(above)
+            if child(folder, "Rules.txt")?.is_none() && child(above, "Rules.txt")?.is_some() =>
+        {
+            Some(above.to_path_buf())
+        }
+        _ => None,
+    })
 }
 
 /// Scenario and classic save files of an installation, install-relative with
@@ -189,17 +210,18 @@ struct FreecivManifest {
 
 impl Resources {
     pub fn load(home: &Path, profile: &str) -> Result<Self, String> {
-        Self::load_with_art_fallback(home, profile, None)
+        Self::load_with_art_fallback(home, profile, None, None)
     }
 
     /// [`Resources::load`] with one more art folder searched between the
     /// profile and the root (a scenario's missing interface sheets come from
     /// `Original`, as for generated games). Rules and Civilopedia keep the
-    /// profile-then-root order.
+    /// profile-then-root order. `lender` ([`lending_folder`]) comes right after the profile for all.
     fn load_with_art_fallback(
         home: &Path,
         profile: &str,
         art_fallback: Option<&str>,
+        lender: Option<&PathBuf>,
     ) -> Result<Self, String> {
         let root = home
             .canonicalize()
@@ -244,21 +266,16 @@ impl Resources {
             }
             Ok(None)
         };
-        let art_dirs: Vec<&PathBuf> = [Some(&folder), fallback.as_ref(), Some(&root)]
+        let art_dirs: Vec<&PathBuf> = [Some(&folder), lender, fallback.as_ref(), Some(&root)]
             .into_iter()
             .flatten()
             .collect();
         let select_art = |stem: &str, extensions: &[&str]| select_in(&art_dirs, stem, extensions);
-        let select = |stem: &str, extensions: &[&str]| -> Result<Option<PathBuf>, String> {
-            for directory in [&folder, &root] {
-                for ext in extensions {
-                    if let Some(path) = child(directory, &format!("{stem}{ext}"))? {
-                        return contained(&root, path).map(Some);
-                    }
-                }
-            }
-            Ok(None)
-        };
+        let text_dirs: Vec<&PathBuf> = [Some(&folder), lender, Some(&root)]
+            .into_iter()
+            .flatten()
+            .collect();
+        let select = |stem: &str, extensions: &[&str]| select_in(&text_dirs, stem, extensions);
         let mut sources = BTreeMap::new();
         let mut load = |key: &str, path: &Path| -> Result<Vec<u8>, String> {
             let bytes = read(path).map_err(|e| format!("{key}: {e}"))?;
@@ -326,7 +343,7 @@ impl Resources {
         let original = child(&root, "Original")?
             .map(|p| contained(&root, p))
             .transpose()?;
-        let city_dirs: Vec<&PathBuf> = [Some(&folder), original.as_ref(), Some(&root)]
+        let city_dirs: Vec<&PathBuf> = [Some(&folder), lender, original.as_ref(), Some(&root)]
             .into_iter()
             .flatten()
             .filter(|p| p.is_dir())
@@ -448,25 +465,36 @@ impl Resources {
     /// plus the scenario bytes and the Events.txt beside it. Both join the
     /// resource identity, so a changed file never restores a checkpoint.
     pub fn load_scenario(home: &Path, relative: &str) -> Result<(Self, ScenarioFiles), String> {
-        Self::load_scenario_inputs(home, relative, None)
+        Self::load_scenario_inputs(home, relative, None, true)
     }
 
     /// Restore with the adapter's private copy of the selected file. The
-    /// scenario folder still supplies the same checked dependencies.
+    /// scenario folder still supplies the same checked dependencies. Without `lent` nothing comes
+    /// from the folder above, as before that was done: older checkpoints are bound to those inputs.
     pub(crate) fn load_scenario_inputs(
         home: &Path,
         relative: &str,
         snapshot: Option<Vec<u8>>,
+        lent: bool,
     ) -> Result<(Self, ScenarioFiles), String> {
         let relative = relative.replace('\\', "/");
         let (folder, file) = relative
             .rsplit_once('/')
             .ok_or("scenarios live in a folder of the installation")?;
-        let mut resources = Self::load_with_art_fallback(home, folder, Some("Original"))?;
         let root = home
             .canonicalize()
             .map_err(|e| format!("installation directory: {e}"))?;
+        let lender = match contained(&root, root.join(folder)) {
+            Ok(dir) if lent => lending_folder(&root, &dir)?,
+            _ => None,
+        };
+        let mut resources =
+            Self::load_with_art_fallback(home, folder, Some("Original"), lender.as_ref())?;
         let dir = contained(&root, root.join(folder))?;
+        let within = |path: &Path| {
+            let path = path.strip_prefix(&root).unwrap_or(path);
+            path.to_string_lossy().replace('\\', "/")
+        };
         let bytes = match snapshot {
             Some(bytes) => bytes,
             None => {
@@ -488,7 +516,11 @@ impl Resources {
         );
         let mut events = None;
         let mut events_unreadable = false;
-        if let Some(p) = child(&dir, "Events.txt")? {
+        let mut events_at = (child(&dir, "Events.txt")?, folder.to_string());
+        if let (None, Some(lender)) = (&events_at.0, &lender) {
+            events_at = (child(lender, "Events.txt")?, within(lender));
+        }
+        if let (Some(p), folder) = events_at {
             let data = read(&contained(&root, p)?)?;
             resources.sources.insert(
                 "events".into(),
@@ -503,12 +535,14 @@ impl Resources {
                 Err(_) => events_unreadable = true,
             }
         }
-        let lua = fs::read_dir(&dir).into_iter().flatten().flatten().any(|e| {
-            e.file_name()
-                .to_string_lossy()
-                .to_ascii_lowercase()
-                .ends_with(".lua")
-        }) || child(&dir, "lua")?.is_some_and(|p| p.is_dir());
+        let mut lua = false;
+        for dir in std::iter::once(&dir).chain(&lender) {
+            lua |= child(dir, "lua")?.is_some_and(|p| p.is_dir());
+            lua |= fs::read_dir(dir).into_iter().flatten().flatten().any(|e| {
+                let name = e.file_name().to_string_lossy().to_ascii_lowercase();
+                name.ends_with(".lua")
+            });
+        }
         resources.profile = format!("Scenario (experimental): {relative}");
         Ok((
             resources,
@@ -518,6 +552,7 @@ impl Resources {
                 events,
                 events_unreadable,
                 lua,
+                lent_by: lender.as_deref().map(within),
             },
         ))
     }

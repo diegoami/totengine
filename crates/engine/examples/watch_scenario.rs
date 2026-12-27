@@ -4,45 +4,29 @@
 //!
 //! cargo run --release -p engine --example watch_scenario -- SCENARIO [BOT] [SEED] [TURNS]
 //!
-//! `Rules.txt` and `Events.txt` are read from the scenario's folder.
-use engine::campaign::AiPolicy;
-use engine::events::EventEngine;
-use engine::human::{HumanSession, ScenarioInput, Sight};
-use engine::victory::{objective_score, ObjectiveCountRule};
-use std::path::Path;
-use std::time::Instant;
+//! BOT is a policy for all, with exceptions by civ number: `original-units-1,3=builtin-1`.
+//! `Rules.txt` and `Events.txt` are read from the scenario's folder, or from the one above it.
+#[path = "shared/files.rs"]
+mod files;
 
-fn beside(file: &Path, wanted: &str) -> Option<String> {
-    let entry = std::fs::read_dir(file.parent()?)
-        .ok()?
-        .flatten()
-        .find(|e| e.file_name().to_string_lossy().eq_ignore_ascii_case(wanted))?;
-    Some(tot_kit::latin1(&std::fs::read(entry.path()).ok()?))
-}
+use engine::human::{HumanSession, Sight};
+use engine::lineup::LineUp;
+use engine::victory::{objective_score, ObjectiveCountRule};
+use std::time::Instant;
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let path = args.first().ok_or("which scenario?")?;
-    let bot = AiPolicy::parse(args.get(1).map_or("builtin-1", String::as_str))?;
+    let bot = LineUp::parse(args.get(1).map_or("builtin-1", String::as_str))?;
     let number = |at: usize, or: i64| args.get(at).map_or(Ok(or), |a| a.parse());
     let seed = number(2, 7).map_err(|_| "seed")? as u64;
     let turns = number(3, 113).map_err(|_| "turns")?;
-    let file = Path::new(path);
-    let bytes = std::fs::read(file).map_err(|e| e.to_string())?;
-    let rules = beside(file, "Rules.txt").ok_or("no Rules.txt beside it")?;
-    let events = beside(file, "Events.txt").and_then(|t| tot_kit::parse_events(&t).ok());
-    let saved = tot_kit::parse_sav(&bytes).map_err(|e| e.to_string())?;
-    let mut s = HumanSession::watch_scenario(
-        ScenarioInput {
-            path: "scenario",
-            snapshot: &bytes,
-            rules: tot_kit::parse_rules(&rules),
-            events: events.map(EventEngine::new),
-        },
-        saved.player_civ.max(1),
-        bot,
-        seed,
-    )?;
+    let files = files::Files::load(path)?;
+    if let Some(folder) = &files.lent_by {
+        println!("Rules and events of the folder above, {}", folder.display());
+    }
+    let viewer = files.saved.player_civ.max(1);
+    let mut s = HumanSession::watch_scenario(files.input(), viewer, bot, seed)?;
     let first = s.view().observation.turn;
     let (start, mut round) = (Instant::now(), Instant::now());
     let (mut steps, mut moves, mut fights, mut taken, mut slowest) = (0, 0, 0, 0, (0., 0));
@@ -74,8 +58,7 @@ fn main() -> Result<(), String> {
     }
     let view = s.view();
     println!(
-        "{path} {} seed {seed}: turn {}, {:?}, {:.0} s, slowest turn {} with {:.2} s; {steps} steps, {moves} moves, {fights} attacks, {taken} cities changed hands",
-        bot.id(),
+        "{path} {bot} seed {seed}: turn {}, {:?}, {:.0} s, slowest turn {} with {:.2} s; {steps} steps, {moves} moves, {fights} attacks, {taken} cities changed hands",
         view.observation.turn,
         view.phase,
         start.elapsed().as_secs_f64(),

@@ -64,6 +64,7 @@ pub mod human;
 pub mod huts;
 pub mod incident;
 pub mod incite;
+pub mod lineup;
 pub mod losses;
 pub mod map_choice;
 pub mod map_crossing;
@@ -423,6 +424,8 @@ pub struct WorldState {
     pub(crate) long_moves: goto::LongMoves,
     /// Units keep off terrain the rules close ([`human::Command::CloseTerrain`]); not part of the checksum.
     pub(crate) terrain_closed: bool,
+    /// The corrections this game has asked for ([`WorldState::corrected`]); not part of the checksum.
+    pub(crate) corrections: u32,
     /// How many cities each leader has named, from the save; only a game with `city_lists` goes on counting.
     pub(crate) name_counters: [u8; 21],
     /// The lists new cities are named from ([`human::Command::CityNames`]); not part of the checksum, as names are not.
@@ -589,6 +592,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         turn_begun: 0,
         long_moves: Default::default(),
         terrain_closed: false,
+        corrections: 0,
         name_counters: sav.name_counters,
         city_lists: None,
     }

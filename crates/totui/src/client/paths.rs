@@ -63,13 +63,14 @@ fn neighbours(o: &Observation, x: u16, y: u16) -> impl Iterator<Item = (u16, u16
     })
 }
 
-/// The unit's full allowance at the start of a later turn, in thirds.
+/// The unit's full allowance at the start of a later turn, in parts of a move.
 fn full_moves(rules: &tot_kit::Rules, o: &Observation, u: &UnitView) -> u32 {
     let t = usize::from(u.type_id);
     let domain = rules.unit_domain(t).unwrap_or(0);
     let tech = |n: usize| o.techs.get(n / 8).is_some_and(|b| b & (1 << (n % 8)) != 0);
     movement_allowance(&MovementInput {
         moves: rules.unit_move(t).unwrap_or(0),
+        part: o.movement_parts,
         domain,
         flags: rules.unit_flags(t).unwrap_or(0),
         max_hp: rules.unit_hits(t).unwrap_or(1) as i32 * 10,
@@ -124,7 +125,8 @@ pub(super) fn plan(rules: &tot_kit::Rules, o: &Observation, u: &UnitView) -> Pla
     let mut reach = vec![None; tiles];
     let domain = rules.unit_domain(usize::from(u.type_id)).unwrap_or(0);
     let full = full_moves(rules, o, u);
-    let road = 3 / rules.road_multiplier().unwrap_or(3).max(1);
+    let parts = o.movement_parts;
+    let road = parts / rules.road_multiplier().unwrap_or(3).max(1);
     let mut blocked = vec![false; tiles];
     let zoc = zones(o);
     let refuses = holds(rules, u);
@@ -176,7 +178,7 @@ pub(super) fn plan(rules: &tot_kit::Rules, o: &Observation, u: &UnitView) -> Pla
                 .terrain_move_cost(usize::from(tile.terrain))
                 .unwrap_or(1)
                 .max(1)
-                * 3
+                * parts
         })
     };
     if origin >= tiles {

@@ -988,6 +988,8 @@ pub struct Observation {
     pub improvement_upkeep: [i32; 36],
     /// The result of this player's previous order this turn, if any.
     pub last_result: Option<OrderResult>,
+    /// The parts of a move `moves_left` counts ([`WorldState::movement_parts`]).
+    pub movement_parts: u32,
 }
 
 /// A player: given what its civ sees, the next order. The driver calls
@@ -1291,6 +1293,7 @@ impl WorldState {
             city_economy,
             improvement_upkeep,
             last_result: last,
+            movement_parts: self.movement_parts(rules),
         }
     }
 
@@ -1809,6 +1812,7 @@ impl WorldState {
                 if let Err(why) = self.step_treaty(rules, unit, to, sure) {
                     return OrderResult::Rejected(why);
                 }
+                self.others_attack(rules, unit, to);
 
                 let out = match events {
                     Some(ev) => self.move_unit_with_events(rules, ev, unit, to.0, to.1).0,
@@ -2130,12 +2134,13 @@ impl Game {
     /// civs before the person would play theirs twice.
     pub(crate) fn take_over_plans(&mut self, save: &[u8], resumed: bool) -> Result<(), String> {
         let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
-        let why = crate::native_ai::scenario_blocker(&sav, &self.rules);
+        let why = crate::native_ai::scenario_blocker(&sav);
         let restarts = !resumed && crate::scenario::is_scenario_save(&sav);
         let why = why.or(restarts.then(|| crate::native_ai::RESTARTS.into()));
         if let Some(why) = why {
             return Err(format!("original-units-1 cannot play this scenario: {why}"));
         }
+        self.world.count_in_road_steps(&self.rules);
         self.world.take_over_plans(save, &sav);
         self.look_up_bars();
         Ok(())
@@ -2262,6 +2267,23 @@ impl Game {
     pub(crate) fn close_terrain(&mut self, civ: u8) {
         self.world.terrain_closed = true;
         self.log_line(&format!("Q {} {civ} close-terrain", self.world.turn));
+    }
+
+    /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
+    /// them, and the log says which.
+    pub(crate) fn correct(&mut self, civ: u8, corrections: u32) -> Result<(), &'static str> {
+        if corrections == 0 || corrections & !crate::air::useful_corrections(&self.rules) != 0 {
+            return Err("these rules have no such correction");
+        }
+        if corrections & crate::movement::ROAD_STEPS != 0 {
+            self.world.count_in_road_steps(&self.rules);
+        }
+        self.world.corrections |= corrections;
+        self.log_line(&format!(
+            "Q {} {civ} corrections {corrections}",
+            self.world.turn
+        ));
+        Ok(())
     }
 
     /// From here on new cities are called after the lists that came with the rules, everybody's. Older games number them,
@@ -2520,6 +2542,11 @@ impl Game {
                         g.close_terrain(c);
                         Ok(())
                     }),
+                    [_, civ, "corrections", which] => civ
+                        .parse()
+                        .ok()
+                        .zip(which.parse().ok())
+                        .map(|(c, which)| g.correct(c, which)),
                     [_, civ, "city-names", lists] => civ
                         .parse()
                         .ok()

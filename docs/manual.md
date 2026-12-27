@@ -237,9 +237,10 @@ On wide windows the messages join as their own column:
   when it finds no way to where it was going (its movement is then spent), and
   when you answer **No** to *Continue moving unit?*, which an automated unit
   on railroads can ask as one on Go To does. Units that were automated in a
-  loaded original save go on working from your first order. The Rules must
-  have a road multiplier of 3; in the China and AE-1200BC scenarios, whose
-  Rules have another, **K** says so and does nothing.
+  loaded original save go on working from your first order. In the China
+  and AE-1200BC scenarios, where another number of road steps makes a move
+  than three, this works in new games only; in games begun before, **K** says
+  so and does nothing.
 - **S** puts the active unit to sleep (**Sentry**) without spending its
   moves. Air units sleep only in a city (or at sea with a carrier), and a
   unit that must stay near the coast needs land nearby.
@@ -284,6 +285,12 @@ On wide windows the messages join as their own column:
   the less is left, the likelier it stays where it is with its turn over. A
   unit's first step of a turn always succeeds. A unit on **Go To** tries
   again next turn.
+- **Units that are spent by attacking:** some unit types are destroyed after they attack, whether they win or lose:
+  missiles, and in some scenarios units on land such as the Assassin of the Fall of Rome. In games begun before
+  this only aircraft were; there a victorious Assassin stays, and those games play on as they were.
+- **Road steps:** in most games a move takes a unit three tiles along a road. A scenario can say otherwise: AE 1200 BC
+  has four, China's scenarios two. New games there count movement in those steps, as the original does ("Moves: 1 1/4");
+  games begun before go on counting in thirds.
 - **Closed terrain:** some scenarios close a terrain, such as the mountains of Hannibal. Only aircraft, and unit types
   the scenario exempts, may enter it: no step, attack, landing or conquest there. Paratroops may still be dropped on it, as
   in the original. A game started before this rule plays on without it.
@@ -620,11 +627,10 @@ playable civilizations, and every gap the engine knows about. Nothing
 starts until you accept it.
 
 **Opponents: built-in** beside "Play as:" changes to **the original's AI (experimental)** on a
-click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars and
+click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC and
 Constantine. The computer civilizations then begin with the plans that are stored in the
 scenario's file. They keep off terrain its rules close to units, and do not speak to those its events forbid them to.
-Other scenarios say among the gaps why it is not offered: several maps, or a different number of road
-steps to a move. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
+Other scenarios say among the gaps why it is not offered: several maps, for example. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
 
 ![ToTEngine today — the experimental scenario listing over setup: the installation's .scn and .sav files, paged, with the gaps-disclosed-before-starting note](manual/screenshots/scenario-preflight.png)
 
@@ -644,6 +650,17 @@ Barbarians act in every game: they march, take cities and spoil land.
 Before one walks into a city of yours that has no unit in it, their
 leader may demand a ransom. Pay, and every barbarian around the city
 leaves; refuse, and the city falls.
+
+### Each civilization's own version
+
+The Fall of Rome comes with a file for each civilization in its `SCN` folder,
+`ROMFALL_HUN.scn` for the Huns and so on, each with its own goals: the result
+at the end is that civilization's. Its author meant them to be copied one
+folder up by a batch file. You need not: when a scenario's folder has no
+`Rules.txt` and the folder above has one, ToTEngine takes the Rules, the events
+and the pictures from there, and the preflight says so. The original does not
+do this; opened from `SCN`, such a file would play by the ordinary Rules and
+without its events. Hannibal's `Part1` works the same way.
 
 ### The end of a scenario
 
@@ -665,6 +682,13 @@ plays: the original's AI (experimental) where it can play the scenario, else
 ToTEngine's own. **Opponents** in the same box chooses, for watching and for
 playing alike. The setup screen has a Watch button for a new world, played by
 the opponents chosen there.
+
+**Who plays whom…** in the box gives each civilization a bot of its own: ● the
+original's AI or ○ ToTEngine's own. A click on a civilization's bot changes it;
+Enter watches, Esc goes back and keeps the choice. While you watch, the legend
+shows each one's sign. ToTEngine's own AI knows no treaties: when it attacks a
+civilization it is at peace with, the two are at war. This is for watching only;
+a game you play has one kind of opponents.
 
 Each round is played in one go and then told, scene by scene. The camera goes
 to a place that matters and stays there while units march, an attack is

@@ -17,7 +17,7 @@ use std::cell::Cell;
 mod caravan_whole;
 mod diplomat_whole;
 pub(super) mod land_whole;
-mod scenarios;
+pub(super) mod scenarios;
 pub(super) mod settler_live;
 mod settler_whole;
 mod visits_automated;
@@ -1580,6 +1580,37 @@ fn a_missile_on_the_ground_is_the_unit_ais_too() {
             format!("Unit 3, nil, 0, 1., 0, {attack}a, 0d, 1h, 1f, 2, 0, 3, no, 001000000000000");
         let rules = tot_kit::parse_rules(&rules_text().replace(row, &missile));
         assert_eq!(WorldState::native_kind(&rules, 3), admitted, "{attack}");
+    }
+}
+
+/// A type destroyed after attacking is spent by the attack it wins, on land as in the air (`0x5451f3`): the
+/// Assassin of the Fall of Rome. A game without the original's AI keeps it, as it always has.
+#[test]
+fn a_winner_that_is_destroyed_after_attacking_is_gone() {
+    let mut rules = visits_staged::staged_rules();
+    for (flags, original, stays) in [
+        ("001000000000000", true, false),
+        ("001000000000000", false, true),
+        ("000000000000000", true, true),
+    ] {
+        let row = &mut rules.sections.get_mut("UNITS").unwrap().rows[usize::from(RIDER)];
+        (row[5], row[13]) = ("90a".into(), flags.into());
+        let (mut w, _) = stage(&[(RIDER, 2, 10, 10), (RIDER, 3, 12, 10)]);
+        for (a, b) in [(2, 3), (3, 2)] {
+            w.diplomacy[a][b] = 0x2001;
+        }
+        if original {
+            block(&mut w, &rules);
+            w.native_ai.as_mut().unwrap().civs = 1 << 2;
+        }
+        let to = (12, 10);
+        let result = w.apply_order(&rules, None, 2, Order::Move { unit: 0, to });
+        assert!(matches!(result, OrderResult::Attacked { .. }), "{result:?}");
+        assert_eq!(
+            (w.units[0].id != 0, w.units[1].id),
+            (stays, 0),
+            "{flags} {original}"
+        );
     }
 }
 

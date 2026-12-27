@@ -1,0 +1,108 @@
+# Row 32: bots by civ and scenario
+
+Row 32 of `docs/codex-goal.md`, branch `claude/row32-bots-by-civ`. Labels: *static* = read in the disassembly of the unpatched `civ2.bak`; *file* = read in the installed files; *engine run* = our Rust; *engine policy* = our choice. No original game was run here.
+
+## Part 1: each civ's own version
+
+**What the files are** (*file*). `FallRome/SCN` (and its twin in `Scenario/FallRome`) holds seven files, one for each civ. They are the same world: 146 cities, 710 or 711 units (one more Byzantine unit in five of them). They differ in who the person is, the protagonist, the four thresholds, and the ids of the units.
+
+| File | Protagonist | Decisive victory | Marginal victory | Marginal defeat | Decisive defeat |
+| --- | --- | ---: | ---: | ---: | ---: |
+| WRE (the same bytes as `ROMFALL.scn`) | West Romans | 42 | 37 | 31 | 26 |
+| SAX | Anglo-Saxons | 19 | 12 | 9 | 6 |
+| FRA | Francs | 21 | 16 | 11 | 9 |
+| VAN | Vandals | 21 | 14 | 11 | 8 |
+| VIS | Visigoths | 18 | 13 | 9 | 7 |
+| ERE | Byzantines | 55 | 46 | 35 | 26 |
+| HUN | Huns | 66 | 49 | 36 | 23 |
+
+- Their author's `FallRome.bat` copies the chosen file up over `ROMFALL.scn`, and `Rules\Rules_<civ>.txt` over `Rules.txt`. The seven Rules differ from each other in one line, `PlayableTribes`, which only ToTPP reads (and one comment). So the `Rules.txt` that lies there plays the same game for each.
+- `Hannibal/Part1/Hannibal.scn` has the same bytes as `Hannibal.scn`. The five parts are event files that a person puts in place on the way; "base" and "advanced" differ in Rules and events. `Hannibal.txt`, `Rules.txt` and `events.txt` that lie there now are those of part 1, base. The other choices still need the author's batch files.
+
+**What the original does** (*static*). It keeps two folders: the family's, `0x606a30` (`Original` for these files), and the scenario's, `0x5f5cf8`. The loader takes the second from the path of the opened file, cut at its last backslash (`0x4611de..0x46120a`). Then:
+
+| What | Where | If it is not beside the file |
+| --- | --- | --- |
+| `RULES.TXT` | `0x418b3c..0x418ba6` | that of `Original` |
+| `EVENTS.TXT` | `0x46390b..0x463966` | no events |
+| `GAME.TXT` | `0x46120f..0x461296` | the ordinary one |
+| pictures (terrain read, others by the same two folders) | `0x43ac74..0x43acf7` | those of `Original` |
+
+Nothing goes one folder up. Opened from `SCN`, such a file plays by the ordinary Rules, without events.
+
+**What the clients did before.** They were not refused, as the row's text says: they opened, with the installation root's `Rules.txt`, the ordinary pictures and no events, and said nothing. Only `examples/watch_scenario` refused.
+
+**What they do now** (*engine policy*). A file whose folder has no `Rules.txt`, below a folder that has one, takes from there what is missing beside it: Rules, events, pictures, texts and city names. The preflight's first line says so and names the folder. The installation's root never lends this way.
+Watching begins with the civ the file is for, and the verdict is that civ's.
+
+**Older checkpoints.** One saved from such a file when it still played by the ordinary Rules is bound to those inputs. Loading tries the new inputs, then the old ones, so it goes on as it was (tested).
+
+| Seed 7, `original-units-1` in every seat (*engine run*) | At turn 111, ToTPP's count | Verdict |
+| --- | ---: | --- |
+| West Romans | 16 of 94 | decisive defeat |
+| Anglo-Saxons | 3 of 88 | decisive defeat |
+| Francs | 3 of 93 | decisive defeat |
+| Vandals | 9 of 91 | marginal defeat |
+| Visigoths | 4 of 91 | decisive defeat |
+| Byzantines | 25 of 95 | decisive defeat |
+| Huns | 23 of 91 | decisive defeat |
+
+The Hun, Vandal and Visigoth files play the same game step for step with the same seed.
+
+**Changed expectation.** `installed_art_shows_no_background_colour` knows the purple paint of `FallRome`'s own sheets, 1,053 pixels. The files in `SCN` are now shown with those sheets, so the same number holds for them.
+
+**To try by hand.** **Open scenario**, `FallRome/SCN/ROMFALL_HUN.scn`: the first line names `FallRome`, the Huns are chosen. **Watch**, then 4 for the fastest speed, to turn 111: the result is the Huns'.
+
+## Part 2: a bot for each seat of a watched game
+
+**What one sees.** The start box has **Who plays whom…** beside the chosen civ, where the original's AI can play the file. Its page lists the civs, each with its bot; a click changes it, two buttons set all. Enter watches, Esc goes back and keeps the choice. By default it is the original's AI for all.
+In a game of several bots the head line reads "● the original's AI · ○ ToTEngine's own AI", and the legend shows each civ's sign. With one bot for all there are no signs.
+A person who plays still has one kind of opponents. The setup screen's **Watch** for a new world also has one bot for all; the engine could do more (`HumanSession::watch_generated` takes a line-up).
+
+**In the engine.** `engine::lineup::LineUp` is one `AiPolicy` a seat. It reads and prints as `original-units-1,3=builtin-1`; `watch_scenario` and the arena take that text. A plain `AiPolicy` still works wherever a line-up is asked for.
+
+### What `original-units-1` assumed about the other civs
+
+The original knows two kinds of civ, a computer's and a person's, and so did the port. Before, a civ under another bot would have been taken for one of its own.
+
+| Place | What it took for granted | In a mixed game (*engine policy*, `native_ai::mixed`) |
+| --- | --- | --- |
+| `NativeAi::civs` | after `take_over_plans`, every living civ | the others' bits are taken out before the first turn. Production, purchases, research, rates, notes and the unit loop ask this mask, so those stay with the civ's own bot |
+| Tables of strength, attack and defence, kinds of units, wonders under way | each computer civ's own strategy pass leaves them; only a person's and the barbarians' are worked out for it | worked out once a turn for the others too, on a copy, as a person's are. Without it they would stay for ever as in the file |
+| Meetings, war, peace, alliance, exchange of advances | both sides are computers under the same rules | unchanged: the original's rules settle it for both, by the tables |
+| Ageing of treaties, grudges and contacts | each computer civ does it for its own side at its turn | done for the others as well, once a turn |
+| A peace is kept by both, or broken by the original's step | the unit AI does not attack under a treaty without ending it | `builtin-1` sees no treaties. Its battle now ends them and there is war, by the original's rule for a battle (`0x541ef8`, `0x53ac50`). A capture ended them already |
+| A new tribe in a slot | its tables are cleared at its first turn | the same for the others |
+
+The others' treaties and tables are done before the first of the original's own civs in each turn. A civ that moves earlier in the round than that one is met with last turn's tables, as a person's civ is.
+
+A civ born of a civil war or a new tribe takes the bot of its seat.
+
+**Games of one bot are unchanged.** Nothing above runs without such a civ, and the fingerprint has a new byte only with one. `watch_scenario` on the Fall of Rome, seed 7, prints for both bots what it printed before.
+
+| Fall of Rome, seed 7, turn 111 (*engine run*) | West Rome's objectives | Cities that changed hands |
+| --- | ---: | ---: |
+| the original's AI for all | 16 of 94 | 179 |
+| the same, West Rome `builtin-1` | 4 of 85 | 190 |
+| `builtin-1` for all, the Huns the original's AI | 3 of 89 | 262 |
+| `builtin-1` for all | 13 of 86 | 431 |
+
+### Left as it is
+
+- `builtin-1` makes no use of a peace or an alliance and never offers one. Civs of the original's AI may exchange advances with it and ally with it, until it attacks.
+- `builtin-1` steps onto an ally's city as a rest, not an attack, as every unit does here.
+- Whether the original would treat such a neighbour this way cannot be asked: it has none.
+
+### What a mixed game with a person would need (for the owner)
+
+Not done, because it changes a format.
+
+1. **The save.** Its line `policy` names one policy, and `restore` builds every opponent from it. A line-up would need a new version of the checkpoint for those games only, for example with the text above. Older saves and games of one bot would keep theirs.
+2. **Talks.** In such a game a meeting of the person with any civ opens the original's talk, also with a civ of `builtin-1`, which keeps no peace. Either those civs get no talks (as with `builtin-1` alone), or the talk is held and the next attack breaks it. The first is the honest one.
+3. **News** of the computer civs' moves is told for the whole game or not at all; it would have to hold for both kinds.
+4. **The start box** would use the page for playing as well, without the person's own seat, and scenario experiments and the MCP entry would take a line-up.
+
+About two or three days of a session's work, most of it tests of saving and loading.
+
+**To try by hand.** **Open scenario**, `FallRome/ROMFALL.scn`, **Who plays whom…**, click the Huns' bot, Enter. The legend shows ○ for the Huns.
+

@@ -33,6 +33,9 @@ pub(super) struct ScenarioChoice {
     pub original: Vec<bool>,
     /// `policy` is the person's own choice: it holds for watching too ([`ScenarioChoice::bot`]).
     pub picked: bool,
+    /// For watching, a bot for each seat instead of one for all; its page is open.
+    pub seats: Option<engine::lineup::LineUp>,
+    pub seats_open: bool,
     /// The starting date in the scenario's own labels (#330).
     pub date: Option<String>,
 }
@@ -192,6 +195,15 @@ impl Client {
             files.events_unreadable,
             files.lua,
         )?;
+        if let Some(folder) = &files.lent_by {
+            preflight.gaps.insert(
+                0,
+                format!(
+                    "Rules, events and pictures come from {folder}, the folder above. That is ToTEngine's own: \
+                     the original looks only beside the file and in Original"
+                ),
+            );
+        }
         // The built-in opponent needs the Rules' research tables. Renamed
         // advances resolve by the original's fixed slot identifiers (#329);
         // Rules it still cannot read fall back to AI v1, and say so.
@@ -247,6 +259,8 @@ impl Client {
             policy,
             original,
             picked: false,
+            seats: None,
+            seats_open: false,
         })));
         Ok(())
     }
@@ -306,6 +320,7 @@ impl Client {
             })?;
         }
         session.ask_city_names()?;
+        session.ask_corrections()?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         self.status = format!(
             "Experimental scenario: {} as the {}{}. Not faithful scenario play; see the gaps shown before starting.",
@@ -540,16 +555,28 @@ impl Client {
         } else {
             snapshot.take()
         };
-        let legacy = Resources::load_scenario_inputs(&home, &origin.path, legacy_snapshot)
-            .map_err(|e| format!("This checkpoint needs the scenario {}: {e}", origin.path))
-            .and_then(|(resources, files)| {
-                let identity = if text.starts_with("totengine-human 3\n") {
-                    resources.scenario_identity()
-                } else {
-                    resources.identity()
-                };
-                restore_loaded(resources, files, identity, text)
-            });
+        let restore = |snapshot, lent| {
+            let (resources, files) =
+                Resources::load_scenario_inputs(&home, &origin.path, snapshot, lent).map_err(
+                    |e| format!("This checkpoint needs the scenario {}: {e}", origin.path),
+                )?;
+            let lent = files.lent_by.is_some();
+            let identity = if text.starts_with("totengine-human 3\n") {
+                resources.scenario_identity()
+            } else {
+                resources.identity()
+            };
+            Ok((restore_loaded(resources, files, identity, text), lent))
+        };
+        let legacy = match restore(legacy_snapshot.clone(), true) {
+            // Saved before the folder above lent anything.
+            Ok((Err(e), true)) => match restore(legacy_snapshot, false) {
+                Ok((Ok(loaded), _)) => Ok(loaded),
+                _ => Err(e),
+            },
+            Ok((loaded, _)) => loaded,
+            Err(e) => Err(e),
+        };
         let (loaded, focus) = match legacy {
             Ok(loaded) => {
                 let focus = loaded.session.saved_order_focus();
@@ -612,8 +639,15 @@ impl Client {
                     add(352., 552., 120., 28., "Next page".into(), Action::Page(1));
                 }
             }
+            Modal::ScenarioStart(choice) if choice.seats_open => {
+                b.extend(seats::buttons(choice));
+            }
             Modal::ScenarioStart(choice) => {
                 if choice.offers_original() {
+                    let rows = choice.preflight.civs.len().div_ceil(4) as f64;
+                    let (y, label) = (238. + rows * 36., "Who plays whom…");
+                    let open = Action::Seats(seats::Choice::Open);
+                    add(632., y, 180., 26., label.into(), open);
                     let label = opponents_label(choice.policy);
                     add(440., 200., 366., 30., label, Action::Opponents);
                 }
@@ -633,7 +667,10 @@ impl Client {
                     116.,
                     312.,
                     30.,
-                    format!("Watch: {} plays every civ", watch::bot_name(choice.bot())),
+                    match choice.lineup().alike() {
+                        Some(bot) => format!("Watch: {} plays every civ", watch::bot_name(bot)),
+                        None => "Watch: each civ with its own bot".into(),
+                    },
                     Action::WatchScenario,
                 );
             }
@@ -679,6 +716,7 @@ impl Client {
                     y += 12.;
                 }
             }
+            Modal::ScenarioStart(choice) if choice.seats_open => seats::draws(choice, draws),
             Modal::ScenarioStart(choice) => {
                 let p = &choice.preflight;
                 draws.push(text(

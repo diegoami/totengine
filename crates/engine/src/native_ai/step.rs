@@ -36,10 +36,6 @@ use tot_kit::Rules;
 
 /// Refusals in a turn that spend the unit's movement.
 const PATIENCE: u8 = 0x14;
-/// An attack needs this much movement, in thirds: one road step less than a move.
-const ATTACK_MOVE: u32 = 2;
-/// A whole move, in thirds.
-const MOVE: u32 = 3;
 /// Refusals after which arriving ends the turn.
 const TIRED: u8 = 10;
 /// The type role of ships that carry units.
@@ -213,7 +209,9 @@ impl WorldState {
             }
             _ => Order::Move { unit, to },
         };
-        if !envoy_arrival && rival.is_some() && self.units[unit].moves_left < ATTACK_MOVE {
+        // An attack needs one road step less than a move (`0x54e37b`).
+        let parts = self.movement_parts(rules);
+        if !envoy_arrival && rival.is_some() && self.units[unit].moves_left < parts - 1 {
             self.tally(|t| t.refused += 1);
             self.turned_back(rules, unit);
             return false;
@@ -221,7 +219,7 @@ impl WorldState {
         let orders = self.units[unit].orders;
         if treaty == TreatyStep::Ally {
             let u = &mut self.units[unit];
-            (u.moves_left, u.moved) = (u.moves_left.saturating_sub(MOVE), true);
+            (u.moves_left, u.moved) = (u.moves_left.saturating_sub(parts), true);
             self.memory_mut(unit).flags &= !FORTIFY;
             self.arrive(rules, unit, civ, orders);
             return false;
@@ -462,7 +460,13 @@ impl WorldState {
     /// The battle's first act: the two have fought, no treaty is left, and those who have met are at war
     /// (`0x541ef8`, MAKEAGGRESSION `0x5424cc`, which the barbarians are spared). A nuclear missile on units is
     /// a battle too (`0x543829` comes later). An attack that does not come to a battle leaves the words.
-    fn fight_ends_treaties(&mut self, rules: &Rules, unit: usize, rival: u8, to: (u16, u16)) {
+    pub(super) fn fight_ends_treaties(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        rival: u8,
+        to: (u16, u16),
+    ) {
         let civ = self.units[unit].owner;
         let type_id = usize::from(self.units[unit].type_id);
         if rules.unit_attack(type_id).unwrap_or(0) == 0

@@ -1112,7 +1112,7 @@ impl Client {
                 y + 40.,
                 &format!(
                     "Moves: {}{}",
-                    tips::moves_text(u.moves_left),
+                    tips::moves_text(u.moves_left, v.observation.movement_parts),
                     tips::fuel_text(&v.unit_fuel, u.index)
                 ),
                 style::TYPE_SMALL,
@@ -1201,7 +1201,7 @@ impl Client {
                     y + 58.,
                     &format!(
                         "Moves {}{}{health}",
-                        tips::moves_text(u.moves_left),
+                        tips::moves_text(u.moves_left, v.observation.movement_parts),
                         tips::fuel_text(&v.unit_fuel, u.index)
                     ),
                     style::TYPE_SMALL,

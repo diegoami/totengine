@@ -1,4 +1,6 @@
 mod emissary;
+mod seats;
+mod versions;
 
 use super::*;
 use std::fs;
@@ -5031,8 +5033,14 @@ fn city_panel_lists_sort_by_presentation_order_only() {
 fn map_tooltips_are_opt_in_describe_the_filtered_view_and_never_touch_the_game() {
     use super::tips::moves_text;
     assert_eq!(
-        [moves_text(3), moves_text(4), moves_text(2), moves_text(0)],
-        ["1", "1 1/3", "2/3", "0"]
+        [
+            moves_text(3, 3),
+            moves_text(4, 3),
+            moves_text(2, 3),
+            moves_text(0, 3),
+            moves_text(5, 4)
+        ],
+        ["1", "1 1/3", "2/3", "0", "1 1/4"]
     );
     let f = Fixture::new();
     let mut c = f.client();
@@ -5399,7 +5407,7 @@ fn moving_units_band_matches_the_reference_branch() {
     let drawn = texts(&c);
     // The original's stack: Moves, order and nationality beside the icon,
     // then the unit and its terrain under it.
-    assert!(drawn.contains(&format!("Moves: {}", tips::moves_text(unit.moves_left))));
+    assert!(drawn.contains(&format!("Moves: {}", tips::moves_text(unit.moves_left, 3))));
     assert!(drawn.contains(&"NONE".to_string()));
     assert!(drawn.contains(&nation));
     assert!(drawn.contains(&name));
@@ -12202,6 +12210,8 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         assert_eq!(text.contains(" opening-events"), asks, "{path}");
         // Its rules close a terrain, and both ways to begin keep units off it.
         assert!(text.contains(" close-terrain\n"), "{path}");
+        // Its Assassin is destroyed after attacking.
+        assert!(text.contains(" corrections 1\n"), "{path}");
         // New cities are called after the tribes' lists, from where the file stands.
         assert!(text.contains(" city-names "), "{path}");
         let session = &c.loaded.as_ref().unwrap().session;
@@ -12626,7 +12636,8 @@ fn installed_art_shows_no_background_colour() {
         // is paint of the sheet inside a picture whose corner is magenta, which the original draws
         // too: a railroad hub's corners and the "GB" signature (FallRome), coast pieces cut from a
         // sheet laid out for ToTPP (china), specks of city pictures (the other two) and one pixel.
-        let painted = match folder.as_str() {
+        // The files in SCN are shown with FallRome's own pictures.
+        let painted = match folder.trim_end_matches("/SCN") {
             "FallRome" | "Scenario/FallRome" => 1053,
             "Scenario/china" => 1118,
             "Scenario/Roman Civil Wars" => 33,

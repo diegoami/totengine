@@ -203,8 +203,6 @@ const ODDS_LIMIT: i32 = 0x400;
 const COASTAL: usize = 0x1c;
 const SAM: usize = 0x1b;
 const SDI: usize = 0x11;
-/// A whole move in the engine's units: thirds (byte `0x5f5eb8`).
-const ONE_MOVE: i32 = 3;
 
 /// What a battle is fought with ([`crate::WorldState::attack`], [`crate::WorldState::attack_odds`]).
 struct Strengths {
@@ -480,6 +478,8 @@ pub struct LandDefenseContext {
     pub attacker_domain: u8,
     /// The attacker's movement allowance now, in thirds (`0x568da2`).
     pub attacker_allowance: u32,
+    /// The parts a move is counted in.
+    pub part: u32,
     pub attacker_max_hp: i32,
     pub defender_flags: u32,
     pub barbarian_type: Option<u8>,
@@ -490,7 +490,7 @@ pub struct LandDefenseContext {
 pub fn pikemen_bonus(defense: i32, c: &LandDefenseContext) -> i32 {
     if c.defender_flags & FLAG_PIKEMEN != 0
         && c.attacker_domain == DOMAIN_LAND
-        && c.attacker_allowance == 6
+        && c.attacker_allowance == 2 * c.part
         && c.attacker_max_hp == 10
     {
         defense + (defense >> 1)
@@ -787,7 +787,8 @@ impl crate::WorldState {
         let mut a = attack_strength(rules.unit_attack(at).unwrap_or(0) as u8, attr);
         if real.is_some() {
             // `0x54159a`: less than one whole move left scales the attack; the odds do not ask.
-            a = a * (att.moves_left as i32).min(ONE_MOVE) / ONE_MOVE;
+            let one = self.movement_parts(rules) as i32;
+            a = a * (att.moves_left as i32).min(one) / one;
         }
         let mut d = self.defense_of(rules, def, Some(att));
         let mut fire = (
@@ -806,6 +807,7 @@ impl crate::WorldState {
         let land = LandDefenseContext {
             attacker_domain: domain(at),
             attacker_allowance: self.movement_allowance(rules, at, att.owner, att.damage),
+            part: self.movement_parts(rules),
             attacker_max_hp: Self::hp_max(rules, att),
             defender_flags: flags(dt),
             barbarian_type: (def.owner == 0).then_some(def.type_id),
@@ -985,7 +987,7 @@ impl crate::WorldState {
         let att_spent = self
             .movement_allowance(rules, at, att.owner, att.damage)
             .saturating_sub(att.moves_left)
-            .saturating_add(3);
+            .saturating_add(self.movement_parts(rules));
         let def_spent = self
             .movement_allowance(rules, def.type_id as usize, def.owner, def.damage)
             .saturating_sub(def.moves_left);
@@ -1386,6 +1388,7 @@ mod tests {
             let context = LandDefenseContext {
                 attacker_domain: v[1] as u8,
                 attacker_allowance: 3 * v[2] as u32,
+                part: 3,
                 attacker_max_hp: v[3],
                 defender_flags: v[4] as u32,
                 barbarian_type: (v[5] != 0).then_some(v[6] as u8),

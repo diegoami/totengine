@@ -33,6 +33,7 @@
 pub(crate) mod automated;
 pub(crate) mod civ_pass;
 mod frame;
+mod mixed;
 mod notes;
 pub mod parley;
 mod production;
@@ -222,6 +223,8 @@ struct Cursor {
 pub struct NativeAi {
     /// The civs it runs, one bit each.
     pub civs: u8,
+    /// Computer civs that another policy plays beside it ([`mixed`]); 0 in every game of one policy.
+    pub(crate) others: u8,
     cursor: Cursor,
     pub(crate) units: Vec<UnitMemory>,
     /// The strategy pass's tables and the unit AI's own, one per civ.
@@ -263,6 +266,7 @@ impl NativeAi {
     fn new(seed: u32) -> Self {
         NativeAi {
             civs: 0,
+            others: 0,
             cursor: Cursor {
                 turn: i16::MIN,
                 civ: 0,
@@ -289,6 +293,18 @@ impl NativeAi {
             regions: RegionCache::lazy(),
             tally: Tally::default(),
         }
+    }
+
+    /// A new tribe begins in the slot: nothing is left of the old one's plans, nor of the others' with it.
+    fn forget(&mut self, civ: u8) {
+        let c = usize::from(civ);
+        (self.tables[c], self.plans[c]) = Default::default();
+        self.production.reset_civ(civ);
+        self.begin_civ_pass(civ);
+        for plans in &mut self.plans {
+            (plans.pair[c], plans.stamps[c]) = (0, -1);
+        }
+        self.patience[c] = 0;
     }
 
     /// The memory of the unit `id` in `slot`, begun anew when the slot held another unit.
@@ -362,6 +378,9 @@ impl NativeAi {
         self.production.append_digest(&mut out);
         for pass in &self.passes {
             pass.append_digest(&mut out);
+        }
+        if self.others != 0 {
+            out.push(self.others);
         }
         if world.human_mask != 0 {
             out.extend(self.senate);
@@ -443,13 +462,7 @@ impl WorldState {
         // A living civ runs every turn: a missed one means the slot was dead in between.
         let (held_by, ran) = ai.tribes[c];
         if held_by != mark || turn.wrapping_sub(ran) > 1 {
-            (ai.tables[c], ai.plans[c]) = Default::default();
-            ai.production.reset_civ(civ);
-            ai.begin_civ_pass(civ);
-            for plans in &mut ai.plans {
-                (plans.pair[c], plans.stamps[c]) = (0, -1);
-            }
-            ai.patience[c] = 0;
+            ai.forget(civ);
         }
         ai.tribes[c] = (mark, turn);
         ai.civs |= 1 << civ;
@@ -462,6 +475,7 @@ impl WorldState {
             pass: 0,
             slot: last,
         };
+        self.others_turn(rules);
         let viewer = self.viewer();
         self.computer_government_step(rules, civ, viewer);
         self.relations_step(rules, civ);
@@ -478,7 +492,7 @@ impl WorldState {
         if !(1..8).contains(&civ) || self.is_human(civ) {
             return OrderResult::Rejected("only a computer civilization's units run by themselves");
         }
-        if !supported(rules) {
+        if !self.counts_as_original(rules) {
             return OrderResult::Rejected(ROAD_MULTIPLIER);
         }
         let begun = self
@@ -523,6 +537,11 @@ impl WorldState {
         found
     }
 
+    /// Whether movement is counted in road steps here, as the original's unit AI takes it.
+    pub(crate) fn counts_as_original(&self, rules: &Rules) -> bool {
+        self.movement_parts(rules) == crate::movement::road_steps(rules)
+    }
+
     /// `0x56ca80`: the unit lives, is on the map, is not asleep (orders 3) and has moves left.
     fn can_act(&self, slot: usize) -> bool {
         self.units.get(slot).is_some_and(|u| {
@@ -538,10 +557,11 @@ impl WorldState {
 pub(crate) const ROAD_MULTIPLIER: &str =
     "original-units-1 needs Rules with a road multiplier of 3 (@COSMIC row 1)";
 
-/// Whether the policy plays under these Rules: the original counts movement in road steps and the
-/// engine in thirds, which agree for a road multiplier of 3.
+/// Whether the policy plays a generated game under these Rules, which counts movement in thirds: the original counts
+/// in road steps, and they agree for a road multiplier of 3. A scenario counts as the original does
+/// ([`WorldState::count_in_road_steps`]).
 pub(crate) fn supported(rules: &Rules) -> bool {
-    rules.road_multiplier().unwrap_or(3) == 3
+    crate::movement::road_steps(rules) == 3
 }
 
 /// The player of the policy `original-units-1`: `builtin-1` for the kinds
@@ -571,6 +591,11 @@ impl OriginalUnits {
         if !supported(rules) {
             return Err(ROAD_MULTIPLIER.into());
         }
+        Self::counting(rules, seed, civ)
+    }
+
+    /// For a world that counts movement as the original does.
+    pub(crate) fn counting(rules: &Rules, seed: u64, civ: u8) -> Result<Self, String> {
         Ok(OriginalUnits {
             inner: Box::new(BuiltInAi::new(rules, seed, civ)?.without_economy()),
             native: (0..rules.unit_names().len())

@@ -194,7 +194,7 @@ impl WorldState {
     /// The original's route search `0x48c9c5`: see the module documentation.
     pub fn route_search(&self, rules: &Rules, cache: &mut PathCache, q: &Route) -> RouteAnswer {
         let t = usize::from(q.type_id);
-        let mult = rules.road_multiplier().unwrap_or(3) as i32;
+        let mult = self.search_steps(rules);
         let sea = rules.unit_domain(t) == Some(2);
         let s = Search {
             w: self,

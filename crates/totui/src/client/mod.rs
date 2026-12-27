@@ -16,6 +16,7 @@ mod paths;
 mod result;
 mod scenario;
 mod science;
+mod seats;
 mod selection;
 mod setup;
 pub mod storage;
@@ -627,6 +628,8 @@ enum Action {
     InspectOriginalSaves,
     ScenarioPick(String),
     ScenarioCiv(usize),
+    /// Opens the page that gives each civ of a watched scenario its own bot, and the choices on it.
+    Seats(seats::Choice),
     Civs,
     Human,
     Difficulty,
@@ -2403,6 +2406,7 @@ impl Client {
                 let policy = match &mut self.modal {
                     Some(Modal::ScenarioStart(choice)) if choice.offers_original() => {
                         choice.picked = true;
+                        choice.seats = None;
                         &mut choice.policy
                     }
                     _ => &mut self.opponents,
@@ -2420,12 +2424,13 @@ impl Client {
                     .parse::<u32>()
                     .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
                 let (resources, atlas) = self.load_resources()?;
-                let session = HumanSession::generated_with_policy(
+                let mut session = HumanSession::generated_with_policy(
                     self.setup_config(seed),
                     resources.rules.clone(),
                     self.human,
                     self.opponents,
                 )?;
+                session.ask_corrections()?;
                 self.begin(session, resources, atlas)?;
                 self.remember_setup(None);
             }
@@ -2474,6 +2479,7 @@ impl Client {
                 if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                     if i < choice.preflight.civs.len() {
                         choice.civ = i;
+                        choice.seats = choice.seats.filter(|_| choice.offers_original());
                         if choice.policy == AiPolicy::OriginalUnits1 && !choice.offers_original() {
                             choice.policy = AiPolicy::BuiltIn1;
                             choice.picked = false;
@@ -2481,6 +2487,7 @@ impl Client {
                     }
                 }
             }
+            Action::Seats(seat) => self.choose_seat(seat),
             Action::WatchScenario => {
                 if let Some(Modal::ScenarioStart(choice)) = self.modal.clone() {
                     self.start_watching(&choice)?;
@@ -4756,6 +4763,7 @@ impl Client {
                         Modal::Pedia { reading: false, .. } => "Read [Enter]",
                         Modal::Pedia { back: Some(_), .. } => "Back to research [Enter]",
                         Modal::Pedia { .. } => "Back to list [Enter]",
+                        Modal::ScenarioStart(choice) if choice.seats_open => "Watch [Enter]",
                         Modal::ScenarioStart(_) => "Start experimental game [Enter]",
                         // Game.txt @LANDFALL's choices (#563).
                         Modal::Confirm {
@@ -5267,6 +5275,7 @@ impl Client {
                     Modal::Save => "Save engine checkpoint (new name)",
                     Modal::Load => "Load engine checkpoint (same resources)",
                     Modal::Scenarios => "Open scenario (experimental)",
+                    Modal::ScenarioStart(choice) if choice.seats_open => "Who plays whom",
                     Modal::ScenarioStart(_) => "Scenario preflight (experimental)",
                     Modal::OriginalSaves => "Inspect ToT save / scenario",
                     Modal::OriginalSaveReport { .. } => "ToT save inspection",

@@ -189,7 +189,7 @@ impl WorldState {
             w31bc: 0,
             // Read for ships only.
             water: 0,
-            move_unit: 3,
+            move_unit: self.movement_parts(rules) as i32,
             moves: u.moves_left as i32,
             allowance: self.movement_spent(rules, unit).0,
             domain: rules.unit_domain(t).unwrap_or(0) as i8,

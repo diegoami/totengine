@@ -739,6 +739,7 @@ impl Client {
         let mut session =
             HumanSession::generated_with_policy(config, rules, human, self.opponents)?;
         session.ask_city_names()?;
+        session.ask_corrections()?;
         let mut memory = storage::NewGameMemory {
             size: w.size as u8,
             mass: w.mass as u8,

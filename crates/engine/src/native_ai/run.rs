@@ -810,7 +810,7 @@ impl Thought<'_> {
                 terrain_defense: i32::from(self.bytes.terrain[1][terrain]),
                 flags: self.rec.flags,
                 allowance: i32::from(w.movement_spent(rules, unit).0),
-                move_unit: 3,
+                move_unit: w.movement_parts(rules) as i32,
             },
         );
         self.take(&e.frame);

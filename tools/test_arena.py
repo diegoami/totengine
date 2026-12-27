@@ -86,6 +86,29 @@ class Arena(unittest.TestCase):
         # 10 to 14 to 9: up and down by eight more than the one it lost.
         self.assertIn("| 1 | Reds | 7 | +0 | 8 |", text)
 
+    def test_the_report_of_a_bench(self):
+        (self.folder / "engine").write_text("tree 0123456789abcdef")
+        for name, points in (("original", 20), ("odd-own-7", 10)):
+            games = [game(s, s, points + s) for s in range(1, 9)]
+            for g in games:
+                g["protagonist"], g["end"][7], g["start_cities"][7] = 7, points + g["seed"], 3
+                g["verdict"][7] = 1
+            self.file(f"fall-7.{name}.jsonl", games)
+        text = self.said(arena.report, out=self.folder)
+        self.assertIn("Engine commit `0123456789ab`; 16 games, at least 8", text)
+        self.assertIn("| Huns | 0 | 24.5 |", text)
+        self.assertIn("| 8, 0, 0 |", text)
+        self.assertIn("| Huns | 24.5 | 14.5 | -10.0 | -10.0 to -10.0 | 0, 8 | 0.008 | sure |", text)
+        self.assertIn("`FallRome/SCN/ROMFALL_HUN.scn`, Huns", text)
+        self.assertNotIn("Bronze", text)
+
+    def test_the_bench_has_every_odd_seat(self):
+        seats = [s for key, _, _, s in arena.BENCH if key.startswith("fall-")]
+        self.assertEqual(seats, [[c] for c in range(1, 8)])
+        names = dict(arena.line_ups([3]))
+        self.assertEqual(names["odd-original-3"], "builtin-1,3=original-units-1")
+        self.assertEqual(sum(1 for _, _, _, s in arena.BENCH for _ in arena.line_ups(s)), 50)
+
     def test_a_file_holds_one_line_up_and_a_seed_once(self):
         for games in ([game(1, 1, 1), game(1, 1, 1)], [game(1, 1, 1), game(2, 1, 1, "builtin-1")]):
             with self.assertRaises(SystemExit):

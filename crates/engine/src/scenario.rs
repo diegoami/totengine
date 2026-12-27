@@ -490,6 +490,9 @@ pub fn saved_view_blocker(
     None
 }
 
+/// The first line about a file of an older edition (`tot_kit::old_save`).
+pub const CONVERTED: &str = "Converted by ToTEngine from an older edition's file, which the original Test of Time refuses. It is played by Test of Time's rules, so the balance can differ";
+
 /// Inspect scenario bytes for experimental entry. `events` is the parsed
 /// Events.txt beside it (if any), `events_unreadable` that one exists but did
 /// not parse, `lua` that Lua scripts sit beside it.
@@ -618,6 +621,9 @@ pub fn preflight(
     gaps.push(
         "Diplomacy, spaceflight and other unbuilt features behave as in generated games".into(),
     );
+    if tot_kit::old_save::old_number(save).is_some() {
+        gaps.insert(0, CONVERTED.into());
+    }
     Ok(Preflight {
         turn: world.turn,
         year: world.year,

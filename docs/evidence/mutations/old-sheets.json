@@ -1,0 +1,77 @@
+[
+ [
+  "one picture for a ground",
+  "                for x in [66, 131] {",
+  "                for x in [66] {"
+ ],
+ [
+  "all eleven grounds",
+  "            for kind in 0..11 {",
+  "            for kind in 0..10 {"
+ ],
+ [
+  "every 49 lines",
+  "y: 1 + 49 * row",
+  "y: 1 + 48 * row"
+ ],
+ [
+  "the lower part of the cell",
+  "17 + 65 * row",
+  "1 + 65 * row"
+ ],
+ [
+  "seven rows",
+  "            let rows = (sheet.height().saturating_sub(1) / 49).min(7);",
+  "            let rows = (sheet.height().saturating_sub(1) / 49).min(6);"
+ ],
+ [
+  "what is empty is left out",
+  "image::Rgba([255, 0, 255, 255])",
+  "image::Rgba([0, 0, 0, 255])"
+ ],
+ [
+  "today's size stays",
+  "        \"units\" if sheet.height() < 586 => {",
+  "        \"units\" if sheet.height() < 587 => {"
+ ],
+ [
+  "no empty place first",
+  "{ id - 1 } else { id - 2 }",
+  "{ id } else { id - 2 }"
+ ],
+ [
+  "two places behind Transporter",
+  "{ id - 1 } else { id - 2 }",
+  "{ id - 1 } else { id - 1 }"
+ ],
+ [
+  "the wonders' rows",
+  "let (x, y) = (343 + 37 * (wonder % 7), 106 + 21 * (wonder / 7));",
+  "let (x, y) = (343 + 37 * (wonder % 8), 106 + 21 * (wonder / 8));"
+ ],
+ [
+  "today's windows",
+  "        \"city\" | \"dialog\" => {",
+  "        \"city\" => {"
+ ],
+ [
+  "the grey as well",
+  "KEY | GREY)",
+  "KEY)"
+ ],
+ [
+  "from the edge only",
+  "(0..w * h).filter(edge).collect()",
+  "(0..w * h).collect()"
+ ],
+ [
+  "the seventh row of cities",
+  ".chain([347])",
+  ".chain([333])"
+ ],
+ [
+  "the fortress and its like",
+  "[143, 208, 273, 338]",
+  "[208, 273, 338]"
+ ]
+]

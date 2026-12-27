@@ -265,6 +265,8 @@ Pull request 915 merged: scenario events ask for a flag with an advance and wait
 
 Pull request 917 merged: a list of events beside a watched game in the civilizations' colours; going to any turn; a person is told of the computer's deeds; the round and the events by map. Gate at 82610beb: Rust 1487 passed, 0 failed, 29 ignored; desktop 279 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The listed example games end as before.
 
+Pull request 919 merged: no text of a scenario is lost at speed; one date, a lighter film view, events of the turns skipped. Gate at 0a891fc4: Rust 1493 passed, 0 failed, 29 ignored; desktop 285 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. No change of play.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

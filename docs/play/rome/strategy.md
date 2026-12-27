@@ -28,9 +28,16 @@ Diplomats are the army.
 
 `tools/player/rome.py` is this plan for the skills in `purse.py` and `landwar.py`.
 
-## Two rules this plan uses, being checked against the original
+## Two rules this plan uses
 
-- `steps` (point 6): what is built is changed after it was paid for on the same day. Our engine allows it.
-- `early_war` (point 9): buying an ally's city sends all our people near his cities home at once.
+Both are the original's own rules, read in its code (not tried in the running program) by another session on 2026-12-27.
 
-Both are used, and both are switches at the top of `rome.py`. They will be off if the original forbids them.
+- `steps` (point 6): what is built may be changed after it was paid for, also to something dearer, and the paid shields stay.
+  Only a scenario that asks for ToTPP's `NoIncrementalRushBuy` forbids it. This one does not.
+- `early_war` (point 9): an ally's city bought at the single price ends the alliance. Units of both sides that stand nearer to
+  the other's cities go home at once, and war follows.
+
+Both are switches at the top of `rome.py`, for scenarios where it is otherwise.
+
+**Not used yet:** at the *double* price there is no incident: no war, and nobody goes home. For a cheap ally's city, or while
+many Diplomats stand in his land, that may be worth more than a war a day early.

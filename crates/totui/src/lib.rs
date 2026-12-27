@@ -2,6 +2,7 @@
 pub mod client;
 pub mod resources;
 pub mod seat;
+pub mod tidings;
 pub mod watched;
 use std::io::{self, BufRead, BufReader, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};

@@ -314,7 +314,7 @@ mod tests {
 
     /// A computer irrigates plains from the first government on, though the work takes five turns.
     #[test]
-    fn the_work_bytes_end_with_the_governments() {
+    fn work_bytes_for_a_hungry_city_end_with_the_governments() {
         let rules = tot_kit::parse_rules(
             "@TERRAIN\nDesert, 1,2, 1,1,0, yes, 1, 5, 5, yes, 1, 5, 3, Pln,no,\n\
              Plains, 1,2, 1,1,0, yes, 1, 5, 1, For, 0,15, 0, Grs,no,\n",

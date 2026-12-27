@@ -114,7 +114,7 @@ fn native_hungry_city_tile_vectors() {
             t => GROUNDS[t as usize],
         };
         let mut text = String::from("@TERRAIN\n");
-        for t in f[9].split('+').map(row) {
+        for t in f[10].split('+').map(row) {
             text += &format!(
                 "Ground, 1,2, 1,1,1, {}, 1,{},{}, {}, 1,{},{}, no,no,\n",
                 result(t[0]),
@@ -130,6 +130,7 @@ fn native_hungry_city_tile_vectors() {
         w.human_mask = n(1) as u8;
         w.game_flags = if f[2] == "1" { 0x8010 } else { 0x10 };
         w.governments[usize::from(civ)] = n(8) as u8;
+        w.techs[usize::from(civ)][0x46 / 8] = (n(9) as u8) << (0x46 % 8);
         let map = &mut w.map;
         (map.stored_w, map.stored_h, map.resource_seed) = (10, 20, n(4) as u16);
         for bytes in [
@@ -151,7 +152,7 @@ fn native_hungry_city_tile_vectors() {
         ] {
             *bits = vec![false; 200];
         }
-        for t in f[10].split('+').map(row) {
+        for t in f[11].split('+').map(row) {
             let i = map.stored_index(t[0] as u16, t[1] as u16).unwrap();
             map.terrain[i] = t[2] as u8 & 15;
             (map.special[i], map.river[i]) = (t[2] & 0x40 != 0, t[2] & 0x80 != 0);
@@ -185,7 +186,7 @@ fn native_hungry_city_tile_vectors() {
         });
         assert_eq!(
             [out.food_surplus.to_string(), tile],
-            [f[12], f[13]],
+            [f[13], f[14]],
             "{line}"
         );
         lines = (lines.0 + 1, lines.1 + usize::from(out.gift.is_some()));

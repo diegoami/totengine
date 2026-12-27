@@ -9,7 +9,7 @@ for network games. No units stand on the map.
 
 The turns the work takes stand in the table too, always another number than the government, so that nobody can take one for
 the other. A context is a round or flat map with grounds, rivers, improvements and who sees them, the persons, the city's flags
-and Settlers, the food left over, the civ's government and the terrain table.
+and Settlers, the food left over, the civ's government, whether it knows the advance for farmland, and the terrain table.
 
   python3 tools/hungry_city_tile_check.py --write | --check
 """
@@ -30,6 +30,7 @@ EVIDENCE = Path(__file__).resolve().parent.parent / "docs/evidence"
 VECTORS, REPORT = EVIDENCE / "hungry-city-tile-vectors.txt", EVIDENCE / "hungry-city-tile.json"
 FROM, TO, TABLE = 0x47E764, 0x47EB86, 0x5D11F0
 GOVERNMENT, SETTLERS, SEED = 0x5F68BD, 0x653858, 0x6705A8
+FARMLAND = 0x6076D2 + 0x46                             # who knows the advance that lets a tile be irrigated twice
 SLOT, FRAME = 1, 0x108800
 CONTEXTS = 1500
 
@@ -48,7 +49,7 @@ class Original(air.Original):
         for address, value, form in ((sea.MAP_W, 20, "<h"), (sea.MAP_H, 20, "<h"), (sea.MAP_AREA, 200, "<h"), (sea.CUR_MAP, 0, "<i"),
                                      (sea.TILES, sea.TILE_BASE, "<I"), (sea.HUMAN_MASK, c["humans"], "<B"), (SEED, c["seed"], "<H"),
                                      (sea.GAME_FLAGS, 0x8010 if c["flat"] else 0x10, "<H"), (SETTLERS, c["settlers"], "<i"),
-                                     (GOVERNMENT + 3348 * c["civ"], c["government"], "<B")):
+                                     (FARMLAND, c["knows"] << c["civ"], "<B"), (GOVERNMENT + 3348 * c["civ"], c["government"], "<B")):
             self.w(address, value, form)
         for civ in range(8):
             self.w(0x5DEAD0 + 4 * civ, sea.HEAP + 0x400 * civ, "<I")
@@ -101,11 +102,11 @@ def context(number):
              for at in sea.tiles_on_map() if min(abs(at[0] - x), 20 - abs(at[0] - x)) + abs(at[1] - y) <= 7]
     return {"at": (x, y), "civ": civ, "humans": humans, "flat": rng.random() < 0.3, "seed": rng.randrange(1 << 16), "table": table,
             "tiles": tiles, "surplus": rng.choice((0, 0, 0, 0, 0, 0, 1, -1)), "settlers": rng.choice((0, 0, 0, 0, 0, 0, 1)),
-            "flags": rng.choice((0, 0, 0, 0, 0x280882, 0x40)), "government": rng.randrange(7)}
+            "flags": rng.choice((0, 0, 0, 0, 0x280882, 0x40)), "government": rng.randrange(7), "knows": int(rng.random() < 0.4)}
 
 
 HEADER = """# tools/hungry_city_tile_check.py: 0x47e764..0x47eb86 of the production chooser, a city a line, on a 20 x 20 map.
-# civ persons(mask) flat x,y seed(resources) food_left settlers city_flags government
+# civ persons(mask) flat x,y seed(resources) food_left settlers city_flags government farmland(1: the civ knows it)
 # table(eleven grounds: irrigating's result, turns, government, mining's result, turns, government; -2 yes, -1 no)
 # tiles(x,y,ground with 0x40 no resource and 0x80 river,improvements,seen by; the rest bare desert that nobody sees)
 # -> food_left_after tile_irrigated(x,y,the bits it gets, or -)
@@ -120,7 +121,7 @@ def build():
         c = context(number)
         food, tile = o.run(c)
         lines.append(f"{c['civ']} {c['humans']} {int(c['flat'])} {c['at'][0]},{c['at'][1]} {c['seed']} {c['surplus']} {c['settlers']} "
-                     f"{c['flags']} {c['government']} {joined(c['table'])} {joined((*at, g, i, s) for at, g, i, s in c['tiles'])} -> "
+                     f"{c['flags']} {c['government']} {c['knows']} {joined(c['table'])} {joined((*at, g, i, s) for at, g, i, s in c['tiles'])} -> "
                      f"{food} {','.join(map(str, tile)) if tile else '-'}")
         seen["cities"] += 1
         seen["with a tile"] += tile is not None

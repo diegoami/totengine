@@ -1,0 +1,67 @@
+[
+ [
+  "the barbarians know nothing",
+  "civ != 0 && techs",
+  "techs"
+ ],
+ [
+  "Invention",
+  "(knows(94), knows(93), knows(91))",
+  "(knows(95), knows(93), knows(91))"
+ ],
+ [
+  "the Fantasy game's own",
+  "    let (renaissance, industrial, modern) = if fantasy {",
+  "    let (renaissance, industrial, modern) = if !fantasy {"
+ ],
+ [
+  "both for the modern row",
+  "knows(5) && knows(24)",
+  "knows(5) || knows(24)"
+ ],
+ [
+  "the latest era",
+  "(true, ..) => MODERN,\n        (_, true, _) => INDUSTRIAL,",
+  "(_, true, _) => INDUSTRIAL,\n        (true, ..) => MODERN,"
+ ],
+ [
+  "the steps of the styles",
+  "0..=3 => [3, 5, 7],",
+  "0..=3 => [4, 5, 7],"
+ ],
+ [
+  "the steps of the factories",
+  "INDUSTRIAL => [4, 7, 10],",
+  "INDUSTRIAL => [4, 7, 11],"
+ ],
+ [
+  "the other steps",
+  "_ => [4, 10, 18],",
+  "_ => [4, 10, 19],"
+ ],
+ [
+  "larger than the step",
+  "size > s",
+  "size >= s"
+ ],
+ [
+  "the capital's step",
+  "(column + u8::from(grand)).min(3)",
+  "column.min(3)"
+ ],
+ [
+  "no fifth size",
+  "(column + u8::from(grand)).min(3)",
+  "column + u8::from(grand)"
+ ],
+ [
+  "the three lowest levels",
+  "difficulty <= 2 && !person",
+  "difficulty <= 3 && !person"
+ ],
+ [
+  "not a person's",
+  "difficulty <= 2 && !person",
+  "difficulty <= 2"
+ ]
+]

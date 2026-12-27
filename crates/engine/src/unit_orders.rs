@@ -369,6 +369,13 @@ impl WorldState {
     /// The pass from slot `first`; it stops where a person is asked "Continue moving unit?"
     /// and goes on after the answer (`goto`).
     pub(crate) fn run_order_pass(&mut self, rules: &Rules, civ: u8, first: usize) {
+        if !self.sent.is_empty() {
+            let units = &self.units;
+            self.sent.retain(|&(slot, id)| {
+                let unit = units.get(slot);
+                unit.is_some_and(|u| u.id == id && crate::goto::is_goto(u.orders))
+            });
+        }
         for i in first..self.units.len() {
             let u = &self.units[i];
             if u.id == 0 || u.owner != civ {
@@ -393,7 +400,9 @@ impl WorldState {
                     if self.hold_order_pass(i + 1) {
                         return;
                     }
-                } else if self.corrected(crate::air::SENT_UNITS) {
+                } else if self.sent.iter().any(|s| s.0 == i) {
+                    // Only whom an event has sent, which takes the correction SENT_UNITS. Other Go To orders of a
+                    // computer's units, as from the scenario's file, stay as they were.
                     self.march(rules, i);
                 }
             } else {

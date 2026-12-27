@@ -241,8 +241,12 @@ impl Client {
         result: &ScenarioResult,
     ) {
         lines.push((true, self.label(343, "CIVILIZATION SCORE")));
-        if let Some(o) = &result.objectives {
-            self.objective_lines(lines, deadline, o);
+        match &result.objectives {
+            Some(o) => self.objective_lines(lines, deadline, o),
+            None => lines.push((
+                false,
+                "The scenario sets no objectives, so nobody wins or loses by them.".into(),
+            )),
         }
         let total = self.label(407, "Total Score");
         lines.push((false, format!("{total}: {}", result.score.final_score())));
@@ -336,7 +340,7 @@ mod tests {
                 path: &files.path,
                 snapshot: &files.bytes,
                 rules: resources.rules.clone(),
-                events: files.events.map(engine::events::EventEngine::new),
+                events: files.event_engine(),
             },
             1,
             engine::campaign::AiPolicy::BuiltIn1,
@@ -408,7 +412,7 @@ mod tests {
             path: &files.path,
             snapshot: &files.bytes,
             rules: resources.rules.clone(),
-            events: files.events.map(engine::events::EventEngine::new),
+            events: files.event_engine(),
         };
         let mut session = HumanSession::watch_scenario(input, 1, bot, 7).unwrap();
         while session.deadline().is_none() {
@@ -527,5 +531,24 @@ mod tests {
         assert_eq!((v.phase, v.observation.turn), (Phase::Human, 1));
         assert!(v.game_over.is_none());
         assert!(!matches!(c.modal, Some(Modal::Ending(_))), "shown once");
+    }
+
+    #[test]
+    fn a_result_without_objectives_says_that_nobody_wins() {
+        let save = engine::tests_support::synthetic_save();
+        let board = engine::boot(&save, 1);
+        let rules = tot_kit::parse_rules("");
+        let rule = ObjectiveCountRule::Original;
+        let result = scenario_result(&board, &rules, 1, rule).unwrap();
+        assert!(result.objectives.is_none());
+        let scratch = tempfile::tempdir().unwrap();
+        let c = Client::with_fallback(String::new(), scratch.path().into(), None);
+        let mut lines = Vec::new();
+        let board = Box::new(board);
+        let deadline = Deadline { turn: 1, board };
+        c.result_lines(&mut lines, &deadline, &result);
+        let text: Vec<&str> = lines.iter().map(|l| l.1.as_str()).collect();
+        assert!(text.contains(&"The scenario sets no objectives, so nobody wins or loses by them."));
+        assert!(text.last().unwrap().starts_with("Total Score: "));
     }
 }

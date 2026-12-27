@@ -7,6 +7,7 @@
 //! remains the faithful target).
 use super::*;
 use crate::resources::original::{retain_selectable_saves, OriginalCapture};
+use engine::city_look::CityStyles;
 use engine::scenario::Preflight;
 
 use super::setup::opponents_label;
@@ -40,6 +41,8 @@ pub(super) struct ScenarioChoice {
     pub seats_open: bool,
     /// The civs our sheet for the scenario has a character for ([`engine::character`]), a bit each.
     pub characters: u8,
+    /// Somebody can win by the scenario's objectives.
+    pub winnable: bool,
     /// The starting date in the scenario's own labels (#330).
     pub date: Option<String>,
 }
@@ -71,13 +74,12 @@ fn restore_loaded(
         resources.rules.clone(),
         &identity,
         text,
-        Some((
-            &files.bytes,
-            files.events.map(engine::events::EventEngine::new),
-        )),
+        Some((&files.bytes, files.event_engine())),
     )?;
     let atlas = Atlas::load(&resources)?;
+    let city_styles = CityStyles::of(&resources.rules, &files.bytes);
     Ok(Loaded {
+        city_styles,
         resources,
         atlas,
         identity,
@@ -283,6 +285,7 @@ impl Client {
             seats: None,
             seats_open: false,
             characters,
+            winnable: !scenario || crate::watched::can_be_won(&sav),
         })));
         Ok(())
     }
@@ -323,7 +326,7 @@ impl Client {
                 path: &files.path,
                 snapshot: &files.bytes,
                 rules: resources.rules.clone(),
-                events: files.events.map(engine::events::EventEngine::new),
+                events: files.event_engine(),
             },
             civ.civ,
             choice.policy,
@@ -377,7 +380,9 @@ impl Client {
         let assets = storage::nonce()?;
         self.report_return = None;
         self.reset_notices();
+        let city_styles = CityStyles::of(&resources.rules, &snapshot);
         self.loaded = Some(Loaded {
+            city_styles,
             resources,
             atlas,
             session,
@@ -794,6 +799,10 @@ impl Client {
                     style::TYPE_SMALL,
                     style::TEXT,
                 ));
+                if !choice.winnable {
+                    let words = "No objectives: nobody can win.";
+                    draws.push(text(212., 194., words, style::TYPE_SMALL, style::WARN));
+                }
                 draws.push(text(
                     212.,
                     214.,

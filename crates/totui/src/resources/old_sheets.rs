@@ -102,7 +102,10 @@ pub(super) fn modern(key: &str, sheet: &RgbaImage, today: Option<&RgbaImage>) ->
         }
         "cities" if sheet.dimensions() == (640, 480) => {
             let styles = (0..6).map(|row| 39 + 49 * row).chain([347]);
-            let cities = styles.flat_map(|y| (0..4).map(move |c| (1 + 65 * c, y)));
+            let cities = styles.flat_map(|y| {
+                let half = move |x: u32| (0..4).map(move |c| (x + 65 * c, y));
+                half(1).chain(half(334))
+            });
             for (x, y) in cities.chain([143, 208, 273, 338].map(|x| (x, 423))) {
                 clear_corners(&mut new, x, y);
             }

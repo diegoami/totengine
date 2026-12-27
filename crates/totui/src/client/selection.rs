@@ -167,7 +167,7 @@ impl Client {
                 if !(0.0..1.0).contains(&sx) || !(0.0..1.0).contains(&sy) {
                     continue;
                 }
-                let name = self.city_sprite(c.owner, c.size, c.size > 4);
+                let name = self.city_sprite(c.owner, c.size, (c.x, c.y), c.size > 4);
                 let sprite = self.atlas()?.sprites.get(&name)?;
                 let col = (sx * f64::from(sprite.w)) as usize;
                 let row = (sy * f64::from(sprite.h)) as usize;

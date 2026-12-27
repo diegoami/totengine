@@ -45,6 +45,7 @@ fn facts(home: &Path, path: &str) -> Result<Value, String> {
         "seat": scenario.viewer,
         "civs": civs.collect::<Vec<_>>(),
         "objectives": objectives,
+        "winnable": totui::watched::can_be_won(sav),
         "original": blocker,
         "gaps": preflight.gaps,
     }))

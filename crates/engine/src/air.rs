@@ -65,7 +65,7 @@ pub(crate) const PILLAGERS: u32 = 16;
 
 /// [`WorldState::corrected`]: the event action MOVEUNIT sends units ([`crate::events::Effect::MoveUnit`]); in older games
 /// it does nothing. Asked for where the events have it.
-pub(crate) const SENT_UNITS: u32 = 32;
+pub(crate) const SENT_UNITS: u32 = 64;
 
 /// The corrections that make a difference under these rules.
 pub(crate) fn useful_corrections(rules: &Rules) -> u32 {

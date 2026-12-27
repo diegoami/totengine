@@ -7,12 +7,17 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Performance
 
+- The computer's turns are faster, most of all with ToTEngine's own AI: the tree of advances is built once.
 - Large scenarios play about three times as fast against the built-in computer players (#868).
 - Large scenarios spend less time on opponent turns by resolving wonder
   expiry advances once per ruleset (#822).
 
 ### Fixed
 
+- The original's AI builds in scenarios with more than 80 unit types. No computer city chose anything there before: American War of Independence, Napoleon I, the Spanish Civil War, Korea, Burma and others. A saved game with that AI in such a scenario no longer loads.
+- The original's AI plays scenarios of several maps where no unit stands on the others: Napoleon I, Battle World War II, Lost Colony.
+- A scenario's folder may bear an accent.
+- Watching: nations read as such ("France takes Ulm from Austria"), a calendar of turns is not written twice, long names fit the Follow button, long event texts keep their lines and show where they are cut.
 - Scenario events can give a city an improvement or a wonder, and open or close groups of advances. A saved Fantasy or Midgard game in which that is due may no longer load.
 - Scenario events answer to what a city completes and to a city's end, and can change a civ's reputation. A saved Midgard or Fantasy game in which such an event is due may no longer load.
 - A scenario's events can lift or renew a ban on talks (Negotiator), as in the Roman Civil Wars for the Gauls.
@@ -33,6 +38,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- The scenario event MOVEUNIT sends a computer civilization's units on their way, in new games; a named unit type is heeded, as ToTPP mends it.
+- New games of Constantine keep two events apart that a typing error in its file ran together, as in the original.
 - Barbarians and the original's AI pillage tiles with several improvements near a person's city, the mine before the road, as in the original (barbarians in new games).
 - **The unit table ends where the original ends it**: a remark in the shipped `Rules.txt` was taken for a unit that computer cities built and never finished. New games of every AI, and all games against the original's, play without it; no choice list shows it.
 - A computer civilization whose first city comes late gets the original's help with it, in new games (#884).
@@ -94,6 +101,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- A scenario that sets no objectives says so in its start box and in its result: nobody can win it by them.
+- **Cities are drawn in the style of their people and age**, with walls and the larger capital, as in the original, in every game.
 - Scenarios of Test of Time's first version (0x31) and of ToTPP's older releases (0x33) open, and so do files with a city that has no name.
 - **Watch from the command line**: `totplay --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1` starts a watched game without a click, and `totdesktop` takes the same words.
 - An older edition's scenario with an events file for each civilization (Ancient Empires 3500 BC) uses the one of the civilization you play or look from, and says which. Small blue digits of some sheets no longer show at river mouths.
@@ -146,7 +155,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Experimental AI
 
-- The original's AI plays scenarios with the option for civilizations whose friends and foes are given (0x8000): Cradle of Blood, Ancient Steel, WWII and others. In talks it treats an ally as the original does, in every game.
+- The original's AI plays scenarios with the option for civilizations whose friends and foes are given (0x8000): Cradle of Blood, Ancient Steel, WWII and others. Its rules for talks with an ally are complete, but have no effect yet: such talks are not held.
 - **Characters**, a first step (`character-1`): the original's ported AI with settings of ours for a civilization, for watched scenarios only and never called the original's AI. No setting tried so far made a civilization play better, so none is offered; the original's AI itself never reads one.
 - `original-units-1`: caravans on a ship step ashore or go on to choose a city; a city without food to spare may be given an irrigated tile; a surprise attack on a person counts double and may cost a republic or democracy its government. A saved game in which one of these came up is refused.
 - A transport of the experimental `original-units-1` no longer gets stuck when it comes to the sea a second time in one turn (14 of 96 long games had one).

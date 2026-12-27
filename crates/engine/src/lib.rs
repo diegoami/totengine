@@ -37,6 +37,7 @@ pub mod cascade;
 pub mod character;
 pub mod citizens;
 pub mod city_info;
+pub mod city_look;
 pub mod city_names;
 pub mod city_phase;
 pub mod city_production;
@@ -429,6 +430,9 @@ pub struct WorldState {
     pub(crate) terrain_closed: bool,
     /// The corrections this game has asked for ([`WorldState::corrected`]); not part of the checksum.
     pub(crate) corrections: u32,
+    /// The units that MOVEUNIT has sent and that are still under way, by slot and own number. Not part of the checksum:
+    /// it follows from the events, and where the units stand is.
+    pub(crate) sent: Vec<(usize, u32)>,
     /// How many cities each leader has named, from the save; only a game with `city_lists` goes on counting.
     pub(crate) name_counters: [u8; 21],
     /// The lists new cities are named from ([`human::Command::CityNames`]); not part of the checksum, as names are not.
@@ -597,6 +601,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         long_moves: Default::default(),
         terrain_closed: false,
         corrections: 0,
+        sent: Vec::new(),
         name_counters: sav.name_counters,
         city_lists: None,
     }

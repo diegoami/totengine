@@ -775,3 +775,47 @@ fn the_arena_plays_the_game_the_client_shows() {
     let why = crate::watched::Watched::load(today, &path).err().unwrap();
     assert!(why.contains("is not in the installation"), "{why}");
 }
+
+/// In Constantine an `@ENDI` for `@ENDIF` runs two events together. A new game has them apart, as the original; one that was
+/// saved before goes on as it was. Self-skips without the scenario.
+#[test]
+fn constantines_events_come_apart_in_new_games_only() {
+    let path = "Scenario/ToT_Constantine/Const.scn";
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        eprintln!("skipping: CIVTOT_HOME unset");
+        return;
+    };
+    if !Path::new(&home).join(path).is_file() {
+        eprintln!("skipping: no Constantine");
+        return;
+    }
+    let load = || crate::resources::Resources::load_scenario(Path::new(&home), path).unwrap();
+    let (resources, files) = load();
+    let count = |e: &Option<tot_kit::EventFile>| e.as_ref().unwrap().events.len();
+    assert_eq!(count(&files.events_apart), count(&files.events) + 1);
+    let identity = resources.scenario_identity();
+    let start = || {
+        let input = engine::human::ScenarioInput {
+            path,
+            snapshot: &files.bytes,
+            rules: resources.rules.clone(),
+            events: files.event_engine(),
+        };
+        HumanSession::scenario_initialized_current(input, 1, AiPolicy::BuiltIn1, 7, &identity)
+            .unwrap()
+    };
+    let restore = |text: &str| {
+        let (resources, files) = load();
+        let source = Some((&files.bytes[..], files.event_engine()));
+        HumanSession::restore_with(resources.rules, &identity, text, source).unwrap()
+    };
+    let before = start().checkpoint(&identity);
+    assert_eq!(restore(&before).checkpoint(&identity), before);
+    let mut new = start();
+    new.ask_corrections().unwrap();
+    let text = new.checkpoint(&identity);
+    let line = text.lines().find(|l| l.contains(" corrections ")).unwrap();
+    let which: u32 = line.rsplit(' ').next().unwrap().parse().unwrap();
+    assert_eq!(which & 32, 32, "{line}");
+    assert_eq!(restore(&text).checkpoint(&identity), text);
+}

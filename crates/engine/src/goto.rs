@@ -955,6 +955,9 @@ pub(crate) mod tests {
         let sent = |corrections: u32, change: &dyn Fn(&mut WorldState)| {
             let mut w = world((2, 2));
             (w.human_mask, w.corrections) = (0, corrections);
+            if corrections != 0 {
+                w.sent = vec![(0, w.units[0].id)];
+            }
             for c in &mut w.cities {
                 c.city_id = 0;
             }
@@ -970,6 +973,19 @@ pub(crate) mod tests {
         let on = crate::air::SENT_UNITS;
         assert_eq!(sent(on, &|_| ()), (8, NONE));
         assert_eq!(sent(0, &|_| ()), (2, GOTO), "an older game");
+        let other = |w: &mut WorldState| w.sent.clear();
+        assert_eq!(sent(on, &other), (2, GOTO), "whom no event has sent");
+        let another = |w: &mut WorldState| w.sent[0].1 += 1;
+        assert_eq!(sent(on, &another), (2, GOTO), "a later unit in the slot");
+        // The original's AI for another civ makes every correction hold ([`WorldState::corrected`]), but not this one.
+        let beside = |w: &mut WorldState| {
+            let mut ai = crate::native_ai::NativeAi::new(1);
+            ai.civs = 1 << 2;
+            w.native_ai = Some(Box::new(ai));
+            assert!(w.corrected(on));
+        };
+        assert_eq!(sent(0, &beside), (2, GOTO), "beside the original's AI");
+        assert_eq!(sent(on, &beside), (8, NONE));
         let city = |w: &mut WorldState, owner: u16| {
             let c = &mut w.cities[0];
             (c.city_id, c.x, c.y, c.owner, c.map_id) = (7, 2, 2, owner, 0);

@@ -35,3 +35,5 @@ takes its next row, and answers there. The same holds the other way round for th
 - No change of the save, checkpoint or recording format of existing files, no version bump, tag or release.
 - The scope question (#859) is answered by a recommendation with its evidence in `docs/experiment-comparison.md`. **The owner decides.** Until then neither stream stops, parks or redirects the other.
 - No GPL code here, no game code of the OpenCiv2 reconstruction, no private files, no secrets.
+
+**Experiments** (owner, 2026-12-27) live in [totengine-lab](https://github.com/diegoami/totengine-lab): the question, line-ups, seeds and what counts as success are committed there before the first game, the raw games and the answer after it, on a branch the orchestrator merges. Documents in `docs/lab/` stay and link there.

@@ -1,7 +1,7 @@
 [
   [
     "an older game sends too",
-    "        if !self.corrected(crate::air::SENT_UNITS) {\n            return Applied::Skipped(\"this game began",
+    "        if self.corrections & crate::air::SENT_UNITS == 0 {\n            return Applied::Skipped(\"this game began",
     "        if false {\n            return Applied::Skipped(\"this game began"
   ],
   [
@@ -72,6 +72,11 @@
   [
     "others' units",
     "                || u.owner != civ\n",
+    ""
+  ],
+  [
+    "whom it sends is not kept",
+    "self.sent.push((slot, id));",
     ""
   ]
 ]

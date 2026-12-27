@@ -202,9 +202,15 @@ pub struct Ctx {
     pub unit_type: Option<i32>,
 }
 
+/// [`crate::WorldState::corrected`]: two events that an author ran together by a misspelt `@ENDIF` are two, as in the original
+/// ([`EventEngine::with_apart`]).
+pub(crate) const EVENTS_APART: u32 = 32;
+
 #[derive(Clone)]
 pub struct EventEngine {
     pub file: EventFile,
+    /// The file read as the original reads it, where that differs ([`EventEngine::with_apart`]).
+    apart: Option<Box<EventFile>>,
     fired: HashSet<usize>,
     /// Every TEXT box fired so far, in order — also returned as effects.
     /// Sessions read new entries by index; a cloned engine (transactional
@@ -347,6 +353,7 @@ impl EventEngine {
         let init_flags = file.init_flags;
         EventEngine {
             file,
+            apart: None,
             fired: HashSet::new(),
             log: Vec::new(),
             flags: [0; 8],
@@ -360,6 +367,43 @@ impl EventEngine {
             init_flags,
             pending: Vec::new(),
         }
+    }
+
+    /// `apart` is the same file with a block that lacks its `@ENDIF` ended at the next `@IF`, as in the original
+    /// ([`tot_kit::parse_events_apart`]). A new game asks for that reading ([`EVENTS_APART`]); older ones ran two such
+    /// events as one.
+    pub fn with_apart(mut self, apart: Option<EventFile>) -> Self {
+        self.apart = apart.filter(|a| *a != self.file).map(Box::new);
+        self
+    }
+
+    pub(crate) fn has_apart(&self) -> bool {
+        self.apart.is_some()
+    }
+
+    /// Goes over to the other reading. What has happened stays with its event: every event of the first reading is there in the
+    /// second, in order, with its trigger, and the ones that were hidden stand between them.
+    pub(crate) fn read_apart(&mut self) -> Result<(), &'static str> {
+        let apart = self.apart.take().ok_or("these events have one reading")?;
+        let mut next = 0;
+        let mut places = Vec::new();
+        for event in &self.file.events {
+            let same = |e: &tot_kit::Event| e.trigger == event.trigger && e.and == event.and;
+            let found = apart.events[next..].iter().position(same);
+            let place = next + found.ok_or("the two readings of the events do not fit")?;
+            places.push(place);
+            next = place + 1;
+        }
+        let mut active = vec![[false; 2]; apart.events.len()];
+        for (old, &new) in places.iter().enumerate() {
+            active[new] = self.active[old];
+        }
+        self.fired = self.fired.iter().map(|&i| places[i]).collect();
+        for waiting in &mut self.pending {
+            waiting.0 = places[waiting.0];
+        }
+        (self.active, self.towns, self.file) = (active, None, *apart);
+        Ok(())
     }
 
     /// Evaluate every event with this trigger keyword; returns effects.
@@ -1260,6 +1304,40 @@ pub fn random_turn_roll(n: i32, rand: &mut dyn FnMut() -> u32) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn events_run_together_come_apart_and_keep_what_has_happened() {
+        let event = |turn: u32, end: &str| {
+            format!("@IF\nTURN\nturn={turn}\n@THEN\nJUSTONCE\nTEXT\nTurn {turn}\nENDTEXT\n{end}\n")
+        };
+        let end = "@ENDIF";
+        // Two with the same trigger, then the two run together, then one more.
+        let text =
+            event(1, end) + &event(1, end) + &event(2, "@ENDI") + &event(3, end) + &event(4, end);
+        let read = |t: &str| {
+            (
+                tot_kit::parse_events(t).unwrap(),
+                tot_kit::parse_events_apart(t).unwrap(),
+            )
+        };
+        let (first, apart) = read(&text);
+        assert_eq!((first.events.len(), apart.events.len()), (4, 5));
+        let mut e = EventEngine::new(first).with_apart(Some(apart.clone()));
+        assert!(e.has_apart());
+        e.fired = [1, 3].into();
+        e.active[3] = [true, false];
+        e.pending = vec![(3, 5, Ctx::default())];
+        e.read_apart().unwrap();
+        assert_eq!((&e.file, &e.fired), (&apart, &HashSet::from([1, 4])));
+        let mut active = [[false; 2]; 5];
+        active[4] = [true, false];
+        assert_eq!(e.active, active);
+        assert_eq!((e.pending[0].0, e.has_apart()), (4, false));
+        assert!(e.read_apart().is_err());
+        // One reading: nothing to ask for.
+        let (first, apart) = read(&(event(1, end) + &event(2, end)));
+        assert!(!EventEngine::new(first).with_apart(Some(apart)).has_apart());
+    }
 
     #[test]
     fn original_futuretech_value_and_random_half_must_both_match() {

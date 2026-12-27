@@ -378,7 +378,7 @@ impl Client {
             y: y - 34. * z,
             w: 64. * z,
             h: 48. * z,
-            sprite: self.city_sprite(town.owner, town.size, town.size > 4),
+            sprite: self.city_sprite(town.owner, town.size, town.at, town.size > 4),
         });
         if !words {
             draws.push(rect(x - 4., y - 4., 8., 8., color(town.owner)));

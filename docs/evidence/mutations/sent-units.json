@@ -1,0 +1,12 @@
+[
+  [
+    "everybody marches where the action is",
+    "self.sent.iter().any(|s| s.0 == i)",
+    "self.corrections & crate::air::SENT_UNITS != 0"
+  ],
+  [
+    "a later unit in the slot marches",
+    "unit.is_some_and(|u| u.id == id && crate::goto::is_goto(u.orders))",
+    "unit.is_some_and(|u| crate::goto::is_goto(u.orders))"
+  ]
+]

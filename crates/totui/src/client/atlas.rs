@@ -509,16 +509,16 @@ impl Atlas {
         // without a row keeps the two pictures above.
         for row in 0..7 {
             let y = if row == 6 { 347 } else { 39 + row * 49 };
-            for column in 0..4 {
+            for column in 0..8 {
+                // The walled ones stand on the right half of the sheet, behind the styles' names.
+                let (kind, x) = match column {
+                    0..4 => ("city", 1 + 65 * column),
+                    _ => ("city-walled", 334 + 65 * (column - 4)),
+                };
                 let _ = add(
-                    format!("city-{row}-{column}"),
+                    format!("{kind}-{row}-{}", column % 4),
                     "cities",
-                    Rect {
-                        x: 1 + column * 65,
-                        y,
-                        w: 64,
-                        h: 48,
-                    },
+                    Rect { x, y, w: 64, h: 48 },
                     Mask {
                         keyed: true,
                         ..Default::default()

@@ -117,6 +117,8 @@ pub struct ScenarioFiles {
     pub path: String,
     pub bytes: Vec<u8>,
     pub events: Option<tot_kit::EventFile>,
+    /// The events as the original reads them, where that is otherwise than `events`: two that a misspelt `@ENDIF` runs together.
+    pub events_apart: Option<tot_kit::EventFile>,
     pub events_unreadable: bool,
     /// Lua scripts sit beside the scenario.
     pub lua: bool,
@@ -133,6 +135,14 @@ pub struct OwnEvents {
     pub name: String,
     source: Source,
     file: Option<tot_kit::EventFile>,
+}
+
+impl ScenarioFiles {
+    /// The events for a game.
+    pub fn event_engine(&self) -> Option<engine::events::EventEngine> {
+        let events = engine::events::EventEngine::new(self.events.clone()?);
+        Some(events.with_apart(self.events_apart.clone()))
+    }
 }
 
 impl OwnEvents {
@@ -611,7 +621,7 @@ impl Resources {
                 fingerprint: fingerprint(&bytes),
             },
         );
-        let mut events = None;
+        let (mut events, mut events_apart) = (None, None);
         let mut events_unreadable = false;
         let mut events_at = (child(&dir, "Events.txt")?, folder.to_string());
         if let (None, Some(lender)) = (&events_at.0, &lender) {
@@ -627,13 +637,15 @@ impl Resources {
                     fingerprint: fingerprint(&data),
                 },
             );
-            let parse = match tot_kit::old_save::old_number(&bytes) {
-                Some(_) => tot_kit::parse_events_apart,
-                None => tot_kit::parse_events,
-            };
-            match parse(&tot_kit::latin1(&data)) {
-                Ok(file) => events = Some(file),
-                Err(_) => events_unreadable = true,
+            let text = tot_kit::latin1(&data);
+            let apart = tot_kit::parse_events_apart(&text).ok();
+            if tot_kit::old_save::old_number(&bytes).is_some() {
+                (events_unreadable, events) = (apart.is_none(), apart);
+            } else {
+                // Saved games of today's scenarios hold the first reading; a new game asks for the other.
+                events = tot_kit::parse_events(&text).ok();
+                events_unreadable = events.is_none();
+                events_apart = apart.filter(|a| events.as_ref().is_some_and(|e| e != a));
             }
         }
         let own_events = match tot_kit::old_save::old_number(&bytes) {
@@ -655,6 +667,7 @@ impl Resources {
                 path: relative,
                 bytes,
                 events,
+                events_apart,
                 events_unreadable,
                 lua,
                 lent_by: lender.as_deref().map(within),
@@ -703,6 +716,7 @@ impl Resources {
     pub fn use_events_of(&mut self, files: &mut ScenarioFiles, civ: u8) {
         if let Some(own) = files.own_events.iter().find(|e| e.civ == civ) {
             files.events = own.file.clone();
+            files.events_apart = None;
             files.events_unreadable = own.file.is_none();
             self.sources.insert("events".into(), own.source.clone());
         }

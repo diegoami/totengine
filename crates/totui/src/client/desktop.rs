@@ -227,6 +227,9 @@ fn font_path() -> PathBuf {
         PathBuf::from("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
     }
 }
+/// So many pictures are kept as textures; the next frame makes those it needs anew.
+const PICTURES_KEPT: usize = 8192;
+
 /// The default window size (#281): the largest of 2×, 1.5× or 1× of the
 /// logical 1024×768 stage that fits about 80% of the display, or a fitted
 /// fallback on screens smaller than the stage. Never below the logical size.
@@ -590,7 +593,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     .map(|data| (PathBuf::from(p).with_extension("painted.json"), data))
             });
         let revision = frame.revision;
-        let mut draws = frame.draws;
+        let mut draws = super::atlas::together(frame.draws);
         if pointer_inside
             && client.focused
             && rested_since.elapsed().as_millis() >= super::TIP_DELAY_MS
@@ -804,6 +807,10 @@ pub fn run(mut client: Client) -> Result<(), String> {
             }
         }
         canvas.present();
+        // Pictures put together for tiles that have changed or are out of sight.
+        if sprites.len() > PICTURES_KEPT {
+            sprites.clear();
+        }
         if let Some((path, data)) = paint_trace {
             let _ = std::fs::write(path, data);
         }

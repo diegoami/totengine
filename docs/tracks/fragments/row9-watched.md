@@ -87,7 +87,7 @@ Macedon wakes up, and Carthage has a quarter more units. **Rome still hoards 30,
 
 ## What a city builds, asked on whole positions (2026-12-27)
 
-**Native probe:** `tools/production_live_check.py`, evidence [`production-live.json`](../../evidence/production-live.json). The engine plays Hannibal, the Fall of Rome and AE 1200 BC with `original-units-1` in every seat and keeps the world before every so-manyth question. The unpatched wrapper `0x434d81(city, 99)`, with its chooser `0x47e26b`, answers on the same position. What the last city recalculation published (`0x6537d0..0x65389c`) is the engine's own; that and the unit loop are the limits of this claim.
+**Native probe:** `tools/production_live_check.py`, the evidence file comes with the change named below. The engine plays Hannibal, the Fall of Rome and AE 1200 BC with `original-units-1` in every seat and keeps the world before every so-manyth question. The unpatched wrapper `0x434d81(city, 99)`, with its chooser `0x47e26b`, answers on the same position. What the last city recalculation published (`0x6537d0..0x65389c`) is the engine's own; that and the unit loop are the limits of this claim.
 
 | Scenario, seed 7 | Asked | Equal: the item and the random state left |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ Macedon wakes up, and Carthage has a quarter more units. **Rome still hoards 30,
 
 **Rome's gold.** Rome builds what the original would build on the same positions, in the years in which its gold stands at the cap too. The purchase (`0x4c821f`, native in 2,000 contexts) never buys an item outright; it adds a fraction of the gold to what is being built. So the hoard is the original's behaviour under this scenario's Rules, not a fault of ours.
 
-**Found by it and repaired:** a computer's city with no food to spare may be given an irrigated tile (`0x47ea70`). The question whether a tile can be irrigated (`0x56cf7a`) reads the government from which a computer does it; the engine handed it the turns the work takes, so that hardly any city got its tile. `original-units-1` alone, at once.
+**Found by it, not repaired yet:** a computer's city with no food to spare may be given an irrigated tile (`0x47ea70`). The question whether a tile can be irrigated (`0x56cf7a`) reads the government from which a computer does it; the engine hands it the turns the work takes, so that hardly any city gets its tile. The figures above are from the engine with that put right, which is a change of its own.
 
 ## Five visits that differed for reasons not known, traced
 

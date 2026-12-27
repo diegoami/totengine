@@ -371,7 +371,8 @@ pub(super) fn export_rules(out: &mut impl Write, rules: &Rules) {
             base + 9,
             [
                 rules.unit_domain(slot).unwrap_or_default(),
-                (3 * rules.unit_move(slot).unwrap_or_default()) as u8,
+                (crate::movement::road_steps(rules) * rules.unit_move(slot).unwrap_or_default())
+                    as u8,
                 rules.unit_range(slot).unwrap_or_default() as u8,
                 rules.unit_attack(slot).unwrap_or_default() as u8,
                 rules.unit_defense(slot).unwrap_or_default() as u8,

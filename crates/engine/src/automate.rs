@@ -57,7 +57,7 @@ impl WorldState {
         if rules.unit_role(usize::from(u.type_id)) != Some(SETTLERS_ROLE) {
             return Err("only Settlers and Engineers can be automated");
         }
-        if !crate::native_ai::supported(rules) {
+        if !self.counts_as_original(rules) {
             return Err("automation needs Rules with a road multiplier of 3");
         }
         self.let_automation_work(civ);

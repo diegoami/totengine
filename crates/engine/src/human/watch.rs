@@ -294,7 +294,7 @@ impl HumanSession {
         let initial = InitialKnowledge::Engine { resumed };
         let mut session = Self::with_game(game, origin, viewer, policy, seed, civs, initial)?;
         session.game.players[usize::from(viewer)] =
-            Some(policy.player(&session.game.rules, seed, viewer)?);
+            Some(policy.player_in(&session.game, seed, viewer)?);
         session.watch = Some(Watch { whole: true });
         // The turn's start may have put a person's question.
         session.decision = None;
@@ -304,6 +304,10 @@ impl HumanSession {
         // As a new game of a person's asks for it.
         if session.may_close_terrain() {
             session.game.close_terrain(viewer);
+        }
+        match session.may_correct() {
+            0 => {}
+            which => session.game.correct(viewer, which)?,
         }
         if let Some(lists) = session.may_name_cities() {
             session.game.name_cities(viewer, lists)?;

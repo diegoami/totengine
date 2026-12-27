@@ -202,8 +202,9 @@ impl WorldState {
         if self.is_human(owner) && range != 0 {
             let u = &self.units[unit];
             let allowance = self.movement_allowance(rules, type_id, owner, u.damage) as i32;
+            let parts = self.movement_parts(rules) as i32;
             let budget =
-                ((range - (i32::from(u.work as i8) + 1)) * allowance + u.moves_left as i32) / 3;
+                ((range - (i32::from(u.work as i8) + 1)) * allowance + u.moves_left as i32) / parts;
             if self.air_distance(here, target) > budget {
                 return GoHome::Nothing;
             }

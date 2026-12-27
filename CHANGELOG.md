@@ -33,6 +33,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **A unit whose type is destroyed after attacking** (the Assassin of the Fall of Rome) is gone after a victory too, as in the original, in new games and against the original's AI.
+- New games of scenarios with another number of road steps to a move than three count movement in those steps, as in the original.
 - **New cities bear the names of their tribe's list**, as in the original; the name box proposes the next one. Games started before number them as they did.
 - New scenario games: units keep off terrain the scenario's rules close, as in the original. Aircraft, exempt types and paradrops excepted.
 - A Diplomat or Spy can bribe a unit that stands alone outside a city: step onto it, see the price, pay or not. A Spy may sabotage it instead in games where damage lasts (#883). Scenario events for a bribed unit now run.
@@ -89,6 +91,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **AE 1200 BC** can be played against, and watched with, the original's AI (experimental).
 - **Each civilization's own version of the Fall of Rome** (`FallRome/SCN`) opens, plays and can be watched, with that civilization's victory conditions; its rules, events and pictures come from the folder above, which is ours and said so.
 - The original's AI (experimental) also goes on from the saves of the Fall of Rome and from Hannibal1.sav, for the seat that made them.
 - **Watch a scenario, or a new world, play itself** in both clients: a computer player in every seat, with pause, single step, four speeds, the whole map or one civilization's, and a camera that follows (row 28).

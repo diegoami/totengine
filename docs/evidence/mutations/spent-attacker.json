@@ -1,0 +1,13 @@
+[
+ ["land and sea too", "!(air || self.corrected(SPENT_ATTACKERS))", "!air"],
+ ["not in older games", "!(air || self.corrected(SPENT_ATTACKERS))", "false"],
+ ["only with the flag", "if self.type_flags(rules, attacker) & crate::combat::FLAG_ONE_SHOT != 0 {\n            self.remove_land_unit", "if true {\n            self.remove_land_unit"],
+ ["the right flag", "if self.type_flags(rules, attacker) & crate::combat::FLAG_ONE_SHOT != 0 {\n            self.remove_land_unit", "if self.type_flags(rules, attacker) & 1 != 0 {\n            self.remove_land_unit"],
+ ["it is removed", "            self.remove_land_unit(attacker);\n            return true;", "            return true;"],
+ ["only the lost are left alone", "if self.units[attacker].id == 0 || !(air", "if self.units[attacker].id != 0 || !(air"],
+ ["movement is an aircraft's", "if air && self.air_range(rules, attacker) != 1 {", "if self.air_range(rules, attacker) != 1 {"],
+ ["the range of 1 is spared", "if air && self.air_range(rules, attacker) != 1 {", "if air {"],
+ ["its own bit", "self.corrections & correction != 0", "self.corrections & correction == 0"],
+ ["offered for land and sea", "rules.unit_domain(t) != Some(DOMAIN_AIR));", "rules.unit_domain(t) == Some(DOMAIN_AIR));"],
+ ["offered where needed", "    if concerned {\n        SPENT_ATTACKERS", "    if !concerned {\n        SPENT_ATTACKERS"]
+]

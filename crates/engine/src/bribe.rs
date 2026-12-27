@@ -243,7 +243,7 @@ impl WorldState {
             let hurt = &mut self.units[target].damage;
             *hurt = hurt.wrapping_add((left / 2) as u8);
             let mut rng = std::mem::replace(&mut self.combat_rng, crate::combat::CrtRand::new(0));
-            let escape = self.spy_escape(unit, 0, 0, &mut || rng.rand());
+            let escape = self.spy_escape(rules, unit, 0, 0, &mut || rng.rand());
             self.combat_rng = rng;
             return OrderResult::UnitSabotaged {
                 type_id,

@@ -151,7 +151,7 @@ impl Thought<'_> {
                 f4: counter,
                 f16c: self.frame.get(0x16c).unwrap_or(0),
                 mission: i32::from(self.rec.mission),
-                move_byte: 3,
+                move_byte: w.movement_parts(rules) as i32,
                 moves: w.units[unit].moves_left as i32,
                 hostile_none: hostile_before_treaties(w, self.me),
                 landing: self.bytes.landing,

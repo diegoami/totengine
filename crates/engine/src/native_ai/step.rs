@@ -36,10 +36,6 @@ use tot_kit::Rules;
 
 /// Refusals in a turn that spend the unit's movement.
 const PATIENCE: u8 = 0x14;
-/// An attack needs this much movement, in thirds: one road step less than a move.
-const ATTACK_MOVE: u32 = 2;
-/// A whole move, in thirds.
-const MOVE: u32 = 3;
 /// Refusals after which arriving ends the turn.
 const TIRED: u8 = 10;
 /// The type role of ships that carry units.
@@ -213,7 +209,9 @@ impl WorldState {
             }
             _ => Order::Move { unit, to },
         };
-        if !envoy_arrival && rival.is_some() && self.units[unit].moves_left < ATTACK_MOVE {
+        // An attack needs one road step less than a move (`0x54e37b`).
+        let parts = self.movement_parts(rules);
+        if !envoy_arrival && rival.is_some() && self.units[unit].moves_left < parts - 1 {
             self.tally(|t| t.refused += 1);
             self.turned_back(rules, unit);
             return false;
@@ -221,7 +219,7 @@ impl WorldState {
         let orders = self.units[unit].orders;
         if treaty == TreatyStep::Ally {
             let u = &mut self.units[unit];
-            (u.moves_left, u.moved) = (u.moves_left.saturating_sub(MOVE), true);
+            (u.moves_left, u.moved) = (u.moves_left.saturating_sub(parts), true);
             self.memory_mut(unit).flags &= !FORTIFY;
             self.arrive(rules, unit, civ, orders);
             return false;

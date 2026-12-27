@@ -101,7 +101,7 @@ fn native_talks_step_vectors() {
                 let result = if treaty == TreatyStep::Ally { "1" } else { "0" };
                 assert_eq!(f[11], result, "{treaty:?} {line}");
                 if treaty == TreatyStep::Ally {
-                    assert_eq!(w.units[mover].moves_left, left.saturating_sub(MOVE));
+                    assert_eq!(w.units[mover].moves_left, left.saturating_sub(3));
                 } else if treaty == TreatyStep::Stop {
                     assert_eq!(w.units[mover].moves_left, left);
                 } else {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hold unit visits of `original-units-1` games of the installed scenarios against the unpatched ToT unit loop.
 
-The Rust test plays the four installed scenarios that the policy accepts, 40 turns each, from the plans their files
+The Rust test plays the five installed scenarios that the policy accepts, one of them (AE 1200 BC) with four road steps to a move, 40 turns each, from the plans their files
 hold, with a person who only answers and ends turns; and two saves of them, whose round goes on in the person's turn. It keeps the world before every visit that the 21st run cut off, and
 before one other visit for each game, unit role and span of two turns. The comparison is that of
 tools/ai_visit_live_check.py, with each scenario's own Rules.txt, scenario flags and maps.
@@ -20,8 +20,8 @@ import ai_visit_live_check as live
 
 land = live.land
 EVIDENCE = land.EVIDENCE / "ai-visit-scenario.json"
-GAMES = {1: "The Fall of Rome", 2: "Hannibal", 3: "Roman Civil Wars", 4: "Constantine", 5: "The Fall of Rome, 429dec.sav",
-         6: "Hannibal, Hannibal1.sav"}
+GAMES = {1: "The Fall of Rome", 2: "Hannibal", 3: "Roman Civil Wars", 4: "Constantine", 5: "AE 1200 BC",
+         6: "The Fall of Rome, 429dec.sav", 7: "Hannibal, Hannibal1.sav"}
 
 
 def main():

@@ -116,3 +116,21 @@ The games of the whole policy (1037 to 1048) had begun without it. They were sto
 ### The whole, against the AI that ships
 
 Written on 2026-12-27, before its games. While `builtin-2` was judged, `original-units-1` changed on `main` (pull request 912: its units remember who has noticed them). So the comparison among the original's AI is played twice: on the build of the judged parts with seeds 1037 to 1048, and on the build merged with `main` with **seeds 1061 to 1072**, both sides anew. The rule is that of the parts: `builtin-2` holds up if its mean over all seats is higher than `builtin-1`'s with *chance alone* below 0.01, and no scenario is worse below 0.01. A scenario that is worse is named, whatever its chance.
+
+**First comparison, seeds 1037 to 1048**, one seat among the original's AI as it was before pull request 912. Objectives of the seat at the deadline:
+
+| | `builtin-1` | `builtin-2` |
+| --- | ---: | ---: |
+| alexander | 0.0 | 12.2 |
+| bronze | 0.0 | 13.0 |
+| civilwar | 12.8 | 30.8 |
+| constantine | 8.7 | 21.1 |
+| fall | 3.2 | 18.6 |
+| hannibal | 9.2 | 25.0 |
+| napoleon | 3.5 | 12.0 |
+| wwii | 7.1 | 18.6 |
+| **all** | **5.6** | **19.2** |
+
+Better in 12 of 12 seeds in every scenario (chance alone under 0.001), and no single seat is worse. **It holds up.**
+
+**`builtin-2` in every seat**, the same seeds: a warning for whoever wants to watch. In Napoleon and Constantine the fronts hardly move: after a whole game every power holds within 0.4 objectives of what it began with in Napoleon, and within 1.2 in Constantine. The bot keeps its own cities better than it takes well-kept ones. The other six move: in the Fall of Rome the West Romans fall from 35 to 18, in the Bronze Age, Alexander, WWII and Hannibal small powers go under. A game with one or two seats of `builtin-2` among another bot has more to see.

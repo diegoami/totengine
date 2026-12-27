@@ -26,3 +26,20 @@
 ## No objectives, no winner
 
 Many scenarios, most of them of the older editions, set no objectives, or count some and leave every threshold at 0. The start box says "No objectives: nobody can win.", and the result box says it at the end. `watched::can_be_won` agrees with the count of objectives in a started game for every installed scenario of both editions. Changes `crates/totui/src/client/scenario.rs` (pinned) and `result.rs`.
+
+A file that sets thresholds and marks no city counts as one without objectives as well (the Teutonic Knights): `watched::can_be_won`.
+
+## (c) The guide
+
+`docs/scenario-guide.md` is made by `tools/scenario_guide.py` from `docs/scenario-guide.json`; both are generated, `page --check` compares them and the test runs it. To bring it up to date:
+
+1. `search HOME OUT` plays 24 seeds a line-up and goes on where it stopped. HOME is a copy of the Test of Time folder with the older scenarios put in as the page says.
+2. `gather HOME OUT` counts. A scenario goes in when all its line-ups are played. Games with `gaps` count for nothing and are shown as faulty. A conquest of everybody before the last turn is a decisive victory.
+3. `replay HOME` plays every game the page names once more on the commit checked out, and writes that commit down. If any differs it names them and writes nothing.
+4. `page`.
+
+The games were counted between pull requests 902 and 907. After each merge some seeds of the line-ups counted before were compared, and what had changed was played again; the 32 games named are replayed on the commit at the head of the page. So a count can be off by a game where the page's own games are not.
+
+**`CHANGELOG.md`** (Unreleased): **[Scenarios to watch, and who wins them](docs/scenario-guide.md)**: 20 scenarios searched, 24 games for each choice of computer players, with who wins them and the commands to watch that; 35 that set no objectives, with the command to watch them (row 36).
+
+**`README.md`**: a link to the guide beside the one to `docs/scenarios.md`.

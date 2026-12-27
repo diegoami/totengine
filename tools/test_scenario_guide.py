@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The scenario guide's counting and its page, on scenarios made up here."""
 import copy
+import json
 import unittest
 
 import arena
@@ -149,6 +150,11 @@ class GuideTests(unittest.TestCase):
         self.assertFalse(guide.finished(whole, 3, 24))
         self.assertFalse(guide.finished(entry({guide.OWN: {"games": 9, "faulty": 0}}), 1, 24))
         self.assertTrue(guide.finished({**entry({}), "faulty": {guide.ORIGINAL: 24}}, 1, 24))
+
+    def test_the_page_is_its_data(self):
+        data = json.loads(guide.DATA.read_text())
+        self.assertEqual(guide.PAGE.read_text(), guide.render(data))
+        self.assertTrue(data["commit"], "replay the games before the page is committed")
 
     def test_the_table_at_the_top(self):
         won = entry({guide.OWN: result(("1", [0, 2, 0, 1, 0], 2, 16, 1))})

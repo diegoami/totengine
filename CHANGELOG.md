@@ -16,6 +16,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- Watching at speed: a scenario's message from the middle of a round could be missing from the log and the list on a fast computer.
 - The notes before a scenario no longer call misspelt event words missing features: the original passes over them too.
 - **The original's AI remembers who has noticed a unit**, as the original does, instead of asking who sees it now. Its games take another course; one saved before may no longer load.
 - In a space race the original's AI chooses buildings as the original does. Parts of a ship are still nobody's to build.

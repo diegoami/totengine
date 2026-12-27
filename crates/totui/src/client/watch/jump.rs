@@ -53,6 +53,8 @@ pub(super) struct Travel {
     pub(super) goal: Option<Goal>,
     /// It has just come to something that matters, which is told at every speed.
     pub(super) heed: bool,
+    /// The scenario's texts shown when the round being played began.
+    texts: u64,
     /// The engine's own time for the rounds so far.
     worked: Duration,
     rounds: u32,
@@ -71,6 +73,7 @@ impl Travel {
             first,
             goal: None,
             heed: false,
+            texts: 0,
             worked: Duration::ZERO,
             rounds: 0,
         }
@@ -196,6 +199,14 @@ impl Client {
         };
         while self.travelling() {
             let before = living(self);
+            let shown = self.event_seen;
+            if let Some(w) = self
+                .watch
+                .as_mut()
+                .filter(|w| w.show.played_steps().is_empty())
+            {
+                w.travel.texts = shown;
+            }
             if !self.play_round(begun) {
                 break;
             }
@@ -208,7 +219,7 @@ impl Client {
             let gone: Vec<_> = before.into_iter().filter(|c| !after.contains(c)).collect();
             let Some(v) = self.view() else { return };
             let turn = v.observation.turn;
-            let spoken = v.event_serial > self.event_seen;
+            let spoken = (self.watch.as_ref()).is_some_and(|w| v.event_serial > w.travel.texts);
             if goal == Goal::Matters && (spoken || !gone.is_empty() || self.city_matters()) {
                 self.arrive_and_tell(gone);
                 return;

@@ -118,6 +118,13 @@ fn every_way_through_a_game_is_the_same_game() {
             .iter()
             .any(|(_, l)| l.contains(" take ") || l.contains(" found ")));
         assert_eq!(c.notice_log, told.notice_log, "{line}");
+        // However fast a round is played, none of the scenario's texts is lost.
+        let events = told
+            .notice_log
+            .iter()
+            .filter(|(_, l)| l.starts_with("Event: "));
+        let shown = told.loaded.as_ref().unwrap().session.event_serial();
+        assert_eq!(events.count() as u64, shown, "{line}");
         // A turn beyond the last is the last; from the end one can go back and see the end again.
         key(&mut c, "Enter");
         go(&mut c, "0");

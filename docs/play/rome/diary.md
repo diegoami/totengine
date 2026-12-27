@@ -1,0 +1,44 @@
+# The Fall of Rome as the West Romans: diary
+
+Seat 1 against `original-units-1` in all other seats, 111 turns. 37 points are a marginal victory, 42 a decisive one.
+
+I did **not** win this scenario by hand. I played one game by hand to turn 59 to learn it, stopped it at 22 points, and wrote
+the program from what I had seen. The program's games are its own, without going back.
+
+## By hand, seed 1 (stopped)
+
+- **Turn 0.** 43 cities, 10,000 gold, and buildings that cost more than they earn. Sold 32 of them: 3,120 gold in one turn.
+- **Turn 1.** The Diplomat from Narbo buys Arelate for 1,928. **37 points, the threshold, on turn 1.**
+- **Turns 1 to 8.** Barbarians and Saxons take Britain, two cities a turn. Each soldier I buy there dies the next night. An
+  Assassin kills a stack of two Warlords, and Londinium falls the same night because one soldier was left in it.
+- **Turn 8.** Londinium bought back for **103 gold**. This was the moment the plan changed: soldiers cost 130 each and hold
+  nothing, a lost city costs less than one of them.
+- My own routine then sent the only unit in Londinium out to attack. Lost again.
+- **Turns 10 to 40.** Saving gold for the end. 32 points on turn 37, then the Huns come through Italy: 21 on turn 51.
+- **Turns 52 to 59.** Every city makes Diplomats. Ravenna back for 145 gold, Lutetia for 91. 22 points, 1,000 gold left. Stopped.
+
+One test game showed that an ally's city can be bought as well, and that this is war with him.
+
+## The program, by what was wrong with it (test games)
+
+| What happened | What changed |
+|---|---|
+| 10 to 22 points: Diplomats walked six days to places they never reached | only near targets |
+| the Huns overran everything | seven Diplomats to the Huns on turn 0: **42 points on turn 21** in one game |
+| then our ally Byzantium took it all | my fault: the Diplomats bought cities the Byzantines had just taken from the Huns |
+| 31 to 34 points and 7,000 gold unspent | everybody waits near a target and buys on the last day |
+| on the last day nobody could move any more | buying comes first |
+| the first Byzantine city was bought, the other eight were not | war sends our people home; so the war begins a day before, with one ship |
+| 20,000 gold for 35 Diplomats in twenty turns | the first seven at once, the others paid in steps |
+| lost cities near by were not bought back | the town nearest to it makes the Diplomat |
+
+## Tried and dropped
+
+- **Caravans**: 4 to 15 gold for 50 shields. Worthless here.
+- **No attack on the Huns**: 16 to 26 points.
+- **Saving the first gold for the end**: 30 to 36 points, and the enemy plunders a share of the treasury with every city.
+
+## Why the older scripted player did not win
+
+It ended with about 25 points against the same opponents. Its report says so itself: buying cities was not tried, because
+the gold was gone for garrisons by turn 15.

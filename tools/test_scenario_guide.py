@@ -24,7 +24,7 @@ def game(seed, points, verdict, seconds=2.0, gaps=0):
 
 def entry(results, **more):
     return {
-        "age": "Ancient", "name": "A Tale", "edition": guide.MGE, "path": "Scenario/A TALE/tale.scn", "from": "100 B.C.", "to": "50 B.C.",
+        "age": "Ancient", "name": "A Tale", "edition": guide.MGE, "path": "Scenario/A TALE/tale.scn", "source": "SCENARIO/A TALE", "from": "100 B.C.", "to": "50 B.C.",
         "turn": 1, "limit": 50, "objectives": fact()["objectives"], "original": None, "civs": {"1": "Ones", "4": "Fours"},
         "results": results, **more,
     }
@@ -72,7 +72,7 @@ class GuideTests(unittest.TestCase):
             "**Ones: decisive victory** with 22 points",
             '--bin totplay -- "--watch=Scenario/A TALE/tale.scn" --seed=5 --bots=builtin-1,1=original-units-1',
             '--bin totdesktop -- "--watch=Scenario/A TALE/tale.scn" --seed=5',
-            "the folder is `Scenario/A TALE`",
+            "100 B.C. to 50 B.C. Multiplayer Gold Edition: copy `SCENARIO/A TALE` from there to `Scenario/A TALE` in your",
         ):
             self.assertIn(part, text)
         self.assertNotIn("Nobody wins", text)

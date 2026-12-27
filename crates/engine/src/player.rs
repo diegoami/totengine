@@ -1005,6 +1005,13 @@ pub trait Player {
         None
     }
 
+    /// Whether the next [`Player::act`] of this turn may read what the civ's cities bring in
+    /// ([`Observation::city_economy`], [`CityView::output`]). They are most of the work of an observation; for a player
+    /// that says no they are left out.
+    fn reads_economy(&self, _turn: i16) -> bool {
+        true
+    }
+
     /// A player of the same kind as it was built, with none of what it has seen or done since:
     /// the player of a new tribe in the same slot.
     fn fresh(&self) -> Box<dyn Player>;
@@ -1047,11 +1054,19 @@ impl WorldState {
     /// Mark the tiles a civ currently sees as seen: distance ≤ 1 around its
     /// units, the city radius around its cities.
     pub(crate) fn visible_indices(&self, civ: u8) -> Vec<usize> {
-        let mut spots: Vec<(i32, i32)> = Vec::new();
+        let w2 = 2 * self.map.stored_w as i32;
+        let mut seen = vec![false; self.map.stored_w * self.map.stored_h];
+        let mut spot = |x: i32, y: i32| {
+            if y >= 0 && w2 != 0 {
+                if let Some(i) = self.map.stored_index(x.rem_euclid(w2) as u16, y as u16) {
+                    seen[i] = true;
+                }
+            }
+        };
         for u in self.units.iter().filter(|u| u.id != 0 && u.owner == civ) {
-            spots.push((u.x as i32, u.y as i32));
+            spot(u.x as i32, u.y as i32);
             for (dx, dy) in NEIGHBOURS {
-                spots.push((u.x as i32 + dx, u.y as i32 + dy));
+                spot(u.x as i32 + dx, u.y as i32 + dy);
             }
         }
         for c in self
@@ -1060,22 +1075,11 @@ impl WorldState {
             .filter(|c| c.city_id != 0 && (c.owner & 0x0F) as u8 == civ)
         {
             for k in 0..21 {
-                spots.push((c.x as i32 + RADIUS_DX[k], c.y as i32 + RADIUS_DY[k]));
+                spot(c.x as i32 + RADIUS_DX[k], c.y as i32 + RADIUS_DY[k]);
             }
         }
-        let w2 = 2 * self.map.stored_w as i32;
-        let mut indices = Vec::new();
-        for (x, y) in spots {
-            if y < 0 || w2 == 0 {
-                continue;
-            }
-            if let Some(i) = self.map.stored_index(x.rem_euclid(w2) as u16, y as u16) {
-                indices.push(i);
-            }
-        }
-        indices.sort_unstable();
-        indices.dedup();
-        indices
+        let seen = seen.iter().enumerate();
+        seen.filter_map(|(i, &s)| s.then_some(i)).collect()
     }
 
     pub fn reveal(&mut self, civ: u8) {
@@ -1112,6 +1116,27 @@ impl WorldState {
 
     /// The observation of `civ` (decision 0003).
     pub fn observe(&self, rules: &Rules, civ: u8, last: Option<OrderResult>) -> Observation {
+        self.observe_with(rules, civ, last, true)
+    }
+
+    /// The observation `player` is given for its next order.
+    pub(crate) fn observe_for(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        last: Option<OrderResult>,
+        player: &dyn Player,
+    ) -> Observation {
+        self.observe_with(rules, civ, last, player.reads_economy(self.turn))
+    }
+
+    fn observe_with(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        last: Option<OrderResult>,
+        economy: bool,
+    ) -> Observation {
         let bit = 1u8 << (civ & 7);
         let c = civ as usize;
         // The tiles [`WorldState::sees_now`] answers yes for, found once.
@@ -1170,7 +1195,7 @@ impl WorldState {
                     size: k.size,
                     building: own.then_some(k.building),
                     shield_box: own.then_some(k.shield_box),
-                    output: own.then(|| self.city_output(rules, i)),
+                    output: (own && economy).then(|| self.city_output(rules, i)),
                 }
             })
             .collect();
@@ -1198,7 +1223,7 @@ impl WorldState {
         });
         let city_economy = cities
             .iter()
-            .filter(|k| k.owner == civ)
+            .filter(|k| economy && k.owner == civ)
             .map(|k| {
                 let city = &self.cities[k.index];
                 let output = k.output.unwrap();
@@ -2464,7 +2489,8 @@ impl Game {
                 let order = match player.blind(last.as_ref()) {
                     Some(order) => order,
                     None => {
-                        let obs = self.world.observe(&self.rules, civ, last.take());
+                        let last = last.take();
+                        let obs = self.world.observe_for(&self.rules, civ, last, &*player);
                         player.act(&obs)
                     }
                 };

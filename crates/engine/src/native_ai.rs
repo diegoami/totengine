@@ -668,6 +668,10 @@ impl Player for OriginalUnits {
         self.inner.act(&self.masked(obs, false))
     }
 
+    fn reads_economy(&self, turn: i16) -> bool {
+        self.inner.reads_economy(turn)
+    }
+
     fn blind(&mut self, last: Option<&OrderResult>) -> Option<Order> {
         (self.stage == Stage::Units && matches!(last, Some(OrderResult::UnitAi { .. })))
             .then_some(Order::UnitAi)

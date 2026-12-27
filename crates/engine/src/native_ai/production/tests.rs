@@ -86,3 +86,109 @@ fn production_call_continues_from_a_replayed_campaign_checkpoint() {
     let whole = campaign(3, 32);
     assert_eq!(resumed.checkpoint(), whole.checkpoint());
 }
+
+/// The replay of `docs/evidence/hungry-city-tile-vectors.txt` (`tools/hungry_city_tile_check.py`), from the Rules' terrain
+/// table to the tile a computer's city gets.
+#[test]
+fn native_hungry_city_tile_vectors() {
+    use crate::original_production::chooser::Queries;
+    use crate::original_production::effects::{ring, RingInputs};
+    use crate::original_production::situation::Scope;
+    let mut base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+    base.units.clear();
+    let mut lines = (0, 0);
+    for line in include_str!("../../../../../docs/evidence/hungry-city-tile-vectors.txt")
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+    {
+        let f: Vec<&str> = line.split(' ').collect();
+        let row = |s: &str| -> Vec<i32> { s.split(',').map(|v| v.parse().unwrap()).collect() };
+        let n = |k: usize| f[k].parse::<i32>().unwrap();
+        // The abbreviations of the grounds in the results, 0 to 9.
+        const GROUNDS: [&str; 10] = [
+            "Drt", "Pln", "Grs", "For", "Hil", "Mou", "Tun", "Gla", "Swa", "Jun",
+        ];
+        let result = |v: i32| match v {
+            -2 => "yes",
+            -1 => "no",
+            t => GROUNDS[t as usize],
+        };
+        let mut text = String::from("@TERRAIN\n");
+        for t in f[9].split('+').map(row) {
+            text += &format!(
+                "Ground, 1,2, 1,1,1, {}, 1,{},{}, {}, 1,{},{}, no,no,\n",
+                result(t[0]),
+                t[1],
+                t[2],
+                result(t[3]),
+                t[4],
+                t[5]
+            );
+        }
+        let rules = tot_kit::parse_rules(&text);
+        let (mut w, at, civ) = (base.clone(), row(f[3]), n(0) as u8);
+        w.human_mask = n(1) as u8;
+        w.game_flags = if f[2] == "1" { 0x8010 } else { 0x10 };
+        w.governments[usize::from(civ)] = n(8) as u8;
+        let map = &mut w.map;
+        (map.stored_w, map.stored_h, map.resource_seed) = (10, 20, n(4) as u16);
+        for bytes in [
+            &mut map.terrain,
+            &mut map.improvements,
+            &mut map.landmass,
+            &mut map.visible,
+            &mut map.site_bits,
+            &mut map.fertility,
+        ] {
+            *bytes = vec![0; 200];
+        }
+        map.owner = vec![0x0f; 200];
+        for bits in [
+            &mut map.river,
+            &mut map.special,
+            &mut map.road,
+            &mut map.rail,
+        ] {
+            *bits = vec![false; 200];
+        }
+        for t in f[10].split('+').map(row) {
+            let i = map.stored_index(t[0] as u16, t[1] as u16).unwrap();
+            map.terrain[i] = t[2] as u8 & 15;
+            (map.special[i], map.river[i]) = (t[2] & 0x40 != 0, t[2] & 0x80 != 0);
+            (map.improvements[i], map.visible[i]) = (t[3] as u8, t[4] as u8);
+        }
+        let mut city = w.cities[0].clone();
+        (city.x, city.y, city.owner) = (at[0] as u16, at[1] as u16, u16::from(civ));
+        (city.flags, city.map_id) = (n(7) as u32, 0);
+        w.cities = vec![city];
+        let ai = crate::native_ai::NativeAi::new(1);
+        let stacks = super::queries::StackIndex::new(&w);
+        let mut queries = super::queries::WorldQueries::new(&w, &rules, &ai, &stacks);
+        let asked = queries.ring(0, civ);
+        let out = ring(RingInputs {
+            scope: Scope::default(),
+            owner: civ,
+            human_mask: w.human_mask,
+            city_flags: w.cities[0].flags,
+            food_surplus: n(5),
+            settlers: n(6),
+            nearest_port_distance: asked.nearest_port_distance,
+            tiles: &asked.tiles,
+        })
+        .unwrap();
+        let tile = out.gift.map_or("-".into(), |g| {
+            let i = super::queries::ring_tile(&w, 0, g.ring_slot).unwrap();
+            let y = i / 10;
+            // Bits the tile has already are not new.
+            let new = g.improvement_bits & !w.map.improvements[i];
+            format!("{},{y},{new}", 2 * (i % 10) + y % 2)
+        });
+        assert_eq!(
+            [out.food_surplus.to_string(), tile],
+            [f[12], f[13]],
+            "{line}"
+        );
+        lines = (lines.0 + 1, lines.1 + usize::from(out.gift.is_some()));
+    }
+    assert!(lines.0 == 1500 && lines.1 > 200, "{lines:?}");
+}

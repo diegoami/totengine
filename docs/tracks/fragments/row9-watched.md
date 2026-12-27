@@ -87,7 +87,7 @@ Macedon wakes up, and Carthage has a quarter more units. **Rome still hoards 30,
 
 ## What a city builds, asked on whole positions (2026-12-27)
 
-**Native probe:** `tools/production_live_check.py`, the evidence file comes with the change named below. The engine plays Hannibal, the Fall of Rome and AE 1200 BC with `original-units-1` in every seat and keeps the world before every so-manyth question. The unpatched wrapper `0x434d81(city, 99)`, with its chooser `0x47e26b`, answers on the same position. What the last city recalculation published (`0x6537d0..0x65389c`) is the engine's own; that and the unit loop are the limits of this claim.
+**Native probe:** `tools/production_live_check.py`, evidence [`production-live.json`](../../evidence/production-live.json). The engine plays Hannibal, the Fall of Rome and AE 1200 BC with `original-units-1` in every seat and keeps the world before every so-manyth question. The unpatched wrapper `0x434d81(city, 99)`, with its chooser `0x47e26b`, answers on the same position. What the last city recalculation published (`0x6537d0..0x65389c`) is the engine's own; that and the unit loop are the limits of this claim.
 
 | Scenario, seed 7 | Asked | Equal: the item and the random state left |
 | --- | --- | --- |
@@ -99,7 +99,17 @@ Macedon wakes up, and Carthage has a quarter more units. **Rome still hoards 30,
 
 **Rome's gold.** Rome builds what the original would build on the same positions, in the years in which its gold stands at the cap too. The purchase (`0x4c821f`, native in 2,000 contexts) never buys an item outright; it adds a fraction of the gold to what is being built. So the hoard is the original's behaviour under this scenario's Rules, not a fault of ours.
 
-**Found by it, not repaired yet:** a computer's city with no food to spare may be given an irrigated tile (`0x47ea70`). The question whether a tile can be irrigated (`0x56cf7a`) reads the government from which a computer does it; the engine hands it the turns the work takes, so that hardly any city gets its tile. The figures above are from the engine with that put right, which is a change of its own.
+**Found by it and repaired:** a computer's city with no food to spare may be given an irrigated tile (`0x47ea70`). The question whether a tile can be irrigated (`0x56cf7a`) reads the government from which a computer does it; the engine handed it the turns the work takes, so that hardly any city got its tile. `original-units-1` alone, at once. **Native probe:** `tools/hungry_city_tile_check.py`, 1,500 cities, 504 of them with a tile, all replayed equal from the Rules' text to the tile ([`hungry-city-tile.json`](../../evidence/hungry-city-tile.json)); @@MUT@@ mutations killed.
+
+**What moves the games** (engine runs, Fall of Rome, `original-units-1` in every seat, cities at turn 112, civs 0 to 7):
+
+| Seed | `76d8ac55` | caravans at sea | and the irrigated tiles (gifts) |
+| --- | --- | --- | --- |
+| 7 | 11-21-17-0-18-7-48-12 | 12-35-3-2-16-8-61-4 | 12-26-11-1-16-9-43-18 (197) |
+| 16 | 12-40-4-2-17-6-37-21 | 15-32-3-2-22-6-34-29 | 10-47-4-0-14-2-65-3 (160) |
+| 23 | 8-16-9-1-22-7-34-44 | 6-23-10-1-17-6-37-41 | 11-17-8-4-16-8-38-40 (149) |
+
+Pillaging moves no watched game: the AI and the barbarians pillage only where the nearest city is a person's. With a person as West Rome who only ends turns, seed 16, 110 turns: 72 pillages, 48 of them on tiles with several improvements. Of a road and a mine the mine goes first (`0x4a3762`); Partisans take the road. A caravan on a ship that finds no way ashore goes on to choose a city (`0x5109a1`), which is what moves the watched games; there are 58 to 69 such decisions in one.
 
 ## Five visits that differed for reasons not known, traced
 

@@ -251,22 +251,7 @@ impl chooser::Queries for WorldQueries<'_> {
         if let Some((tile, bits)) = self.gift {
             sites.active_tiles[tile][1] |= bits;
         }
-        // The original compares the government with the one a computer irrigates from (the last two of the work
-        // bytes); this hands over the turns the work takes, so hardly any city gets its tile. A change of its own.
-        let work: Vec<_> = crate::native_ai::frame::work_bytes(self.rules)
-            .into_iter()
-            .zip(crate::terrain_work::terrain_rows(self.rules))
-            .map(|(b, row)| {
-                [
-                    b[0],
-                    b[1],
-                    b[2],
-                    b[3],
-                    row.turns[0] as i8,
-                    row.turns[1] as i8,
-                ]
-            })
-            .collect();
+        let work = crate::native_ai::frame::work_bytes(self.rules);
         let government = self.world.governments[usize::from(owner)];
         chooser::RingQueries {
             nearest_port_distance: self.nearest_port(record.x, record.y, owner),

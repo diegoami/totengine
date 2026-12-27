@@ -33,6 +33,30 @@ impl std::fmt::Debug for Played {
 }
 
 impl Played {
+    /// The recorded game at its start, and the session that looks on.
+    pub(super) fn begin(
+        resources: &Resources,
+        files: &crate::resources::ScenarioFiles,
+        recorded: &Recorded,
+        identity: &str,
+    ) -> Result<(HumanSession, Self), String> {
+        let (civ, seed) = (recorded.civ, recorded.seed);
+        let mut player = seat::begin(resources, files, civ, recorded.policy, seed, identity)?;
+        // Its own game is only there to be put aside, so the simplest bot will do.
+        let bots = AiPolicy::BuiltIn1.into();
+        let mut screen = crate::watched::session(resources, files, civ, bots, None, seed)?;
+        screen.look_on(&mut player)?;
+        let played = Self {
+            recorded: recorded.clone(),
+            civ,
+            side: screen.watched_name(civ),
+            player,
+            end: None,
+            said: false,
+        };
+        Ok((screen, played))
+    }
+
     /// Nothing is left to play or to tell.
     pub(super) fn done(&self) -> bool {
         self.said
@@ -133,37 +157,28 @@ impl Client {
     fn show_recorded(
         &mut self,
         choice: &scenario::ScenarioChoice,
-        recorded: Recorded,
+        mut recorded: Recorded,
     ) -> Result<(), String> {
         let (seed, policy) = (recorded.seed, recorded.policy);
         let seat = choice.preflight.civs.get(choice.civ);
         let civ = seat.ok_or("Choose a civilization")?.civ;
+        recorded.civ = civ;
         let (resources, files, identity) = self.checked_scenario(choice)?;
         seat::refuses(policy, &resources, &files, civ)?;
         let atlas = Atlas::load(&resources)?;
-        let mut player = seat::begin(&resources, &files, civ, policy, seed, &identity)?;
-        // Its own game is only there to be put aside, so the simplest bot will do.
-        let bots = AiPolicy::BuiltIn1.into();
-        let mut screen = crate::watched::session(&resources, &files, civ, bots, None, seed)?;
-        screen.look_on(&mut player)?;
-        let side = screen.watched_name(civ);
-        self.enter_scenario(resources, atlas, screen, identity, files.bytes)?;
-        self.begin_watching(policy.into(), seed, civ, Follow::Civ(civ));
+        let (screen, played) = Played::begin(&resources, &files, &recorded, &identity)?;
+        let side = Side::new(&played.side).the();
+        let bytes = files.bytes.clone();
+        let origin = jump::Origin::Recorded(files, recorded, identity.clone());
+        self.enter_scenario(resources, atlas, screen, identity, bytes)?;
+        self.begin_watching(policy.into(), seed, civ, Follow::Civ(civ), origin);
         self.status = format!(
-            "Watching {} · {} played to a plan, by recorded orders, against {} · seed {seed}",
+            "Watching {} · {side} played to a plan, by recorded orders, against {} · seed {seed}",
             choice.path,
-            Side::new(&side).the(),
             bot_name(policy)
         );
         if let Some(w) = self.watch.as_mut() {
-            w.played = Some(Box::new(Played {
-                recorded,
-                civ,
-                side,
-                player,
-                end: None,
-                said: false,
-            }));
+            w.played = Some(Box::new(played));
         }
         Ok(())
     }

@@ -735,6 +735,7 @@ Both programs start a watched scenario at once when they are told which:
 | `--follow=CIV` | whom the camera follows: a name, a number or `everybody`. It does not change the game |
 | `--speed=1..4` | slow, normal, fast, fastest |
 | `--film` | only the map, as with the key H; L and M hide the list of civilizations and that of events |
+| `--turn=N` | plays on to turn N at once and tells from there, as with the key G |
 
 A name with spaces needs quotes around the whole word: `"--watch=Scenario/Roman Civil Wars/RomCivWars.SCN"`. A word that does not fit is answered with what does.
 
@@ -778,7 +779,7 @@ cargo run --release -p totui --bin totplay -- --replay=docs/play/falklands/progr
 cargo run --release -p totui --features desktop --bin totdesktop -- --replay=docs/play/falklands/program-seed1001.orders
 ```
 
-`--follow`, `--speed` and `--film` go with it; the scenario, the seed and who
+`--follow`, `--speed`, `--film` and `--turn` go with it; the scenario, the seed and who
 plays are in the file, so `--watch`, `--seed` and `--bots` do not. The file may
 lie anywhere; its scenario has to be in the Test of Time folder. The side played
 to the plan has the mark ▲. At the end the result says how it did, and whether
@@ -820,7 +821,15 @@ turn has: what weighs most.
 | L | | The list of the civilizations, there or not |
 | M | | The list of events, then one line for each scene, then nothing in words |
 | Page Up, Page Down | | Back in the list of events, and forward |
+| G | Turn | Asks for a turn and plays on to it at once, without telling. A turn that lies behind is reached by playing the same game again from its start; the box says how long that takes |
+| N | in the box of G | On without telling to the next thing that matters: a city of the side you follow changes hands, a civilization is gone, or an event of the scenario speaks |
+| End | in the box of G | To the scenario's end and its result |
 | + and - | | Closer and farther |
+
+On the way to a turn, a thing that matters or the end the head line says which
+turn it is at. Space or Esc stops there, and 1 to 4 go on telling from there.
+It is the same game whichever way you go through it: the same seed gives the
+same boards. The Fall of Rome takes some 20 seconds to its end.
 
 A window you open yourself, a report for example, holds the game until you
 close it. A scenario that is about no one side judges each civilization by its

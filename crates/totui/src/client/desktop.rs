@@ -156,6 +156,7 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
         }
         Keycode::Backspace => "Backspace",
         Keycode::Home => "Home",
+        Keycode::End => "End",
         Keycode::PageDown => "PageDown",
         Keycode::PageUp => "PageUp",
         Keycode::Left => "ArrowLeft",
@@ -175,6 +176,7 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
         Keycode::C => "c",
         Keycode::O => "o",
         Keycode::M => "m",
+        Keycode::N => "n",
         Keycode::E => "e",
         Keycode::W => "w",
         Keycode::S => "s",
@@ -1359,6 +1361,8 @@ mod tests {
         assert_eq!(key(Keycode::D, true, false).as_deref(), Some("Shift+d"));
         assert_eq!(key(Keycode::P, true, false).as_deref(), Some("Shift+p"));
         assert_eq!(key(Keycode::H, false, false).as_deref(), Some("h"));
+        assert_eq!(key(Keycode::N, false, false).as_deref(), Some("n"));
+        assert_eq!(key(Keycode::End, false, false).as_deref(), Some("End"));
         assert_eq!(key(Keycode::F6, false, false).as_deref(), Some("F6"));
         for (k, want) in [
             (Keycode::F1, "F1"),

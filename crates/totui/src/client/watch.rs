@@ -15,6 +15,7 @@ use engine::lineup::LineUp;
 use super::*;
 
 mod draw;
+mod jump;
 mod list;
 mod replay;
 mod show;
@@ -87,6 +88,13 @@ pub(super) enum Key {
     Scroll(isize),
     /// Closer or farther.
     Zoom(i32),
+    /// The box that asks for a turn.
+    GoTo,
+    /// On without telling, to the next thing that matters or to the scenario's end.
+    Matters,
+    End,
+    /// Stays where it is on the way there.
+    Halt,
 }
 
 #[derive(Debug)]
@@ -101,6 +109,7 @@ pub(super) struct Watching {
     lineup: LineUp,
     /// One side is played by the orders of a recorded game.
     played: Option<Box<replay::Played>>,
+    travel: jump::Travel,
     seed: u64,
     /// The civ whose figures go with the whole map.
     viewer: u8,
@@ -128,7 +137,7 @@ impl Watching {
 
     /// Nothing of the last round is left to tell.
     pub(super) fn told(&self) -> bool {
-        self.show.idle()
+        self.show.idle() && self.travel.goal.is_none()
     }
 
     fn zoom(&self) -> f64 {
@@ -178,10 +187,11 @@ impl Client {
         };
         let lineup = choice.lineup();
         let session = crate::watched::session(&resources, &files, viewer, lineup, None, seed)?;
-        self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
+        self.enter_scenario(resources, atlas, session, identity, files.bytes.clone())?;
         // The next game is another one unless the player types this seed again.
         self.seed = random_seed().unwrap_or_default();
-        self.begin_watching(lineup, seed, viewer, Follow::Civ(viewer));
+        let origin = jump::Origin::Scenario(files, lineup, seed);
+        self.begin_watching(lineup, seed, viewer, Follow::Civ(viewer), origin);
         self.status = format!(
             "Watching {} · {} · seed {seed}",
             choice.path,
@@ -197,19 +207,17 @@ impl Client {
             .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
         let (resources, atlas) = self.load_resources()?;
         let (lineup, viewer) = (self.world_lineup(), self.human);
-        let session = HumanSession::watch_generated(
-            self.setup_config(seed),
-            resources.rules.clone(),
-            viewer,
-            lineup,
-        )?;
+        let config = self.setup_config(seed);
+        let session =
+            HumanSession::watch_generated(config, resources.rules.clone(), viewer, lineup)?;
         self.report_return = None;
         self.begin(session, resources, atlas)?;
         self.remember_setup(None);
         self.seed = random_seed().unwrap_or_default();
         // Chosen for one game, like the opponents.
         self.world_seats = None;
-        self.begin_watching(lineup, u64::from(seed), viewer, Follow::Everybody);
+        let origin = jump::Origin::World(config, lineup);
+        self.begin_watching(lineup, u64::from(seed), viewer, Follow::Everybody, origin);
         self.status = format!(
             "Watching a new world · {} · seed {seed}",
             whole_words(&lineup)
@@ -223,6 +231,17 @@ impl Client {
         let w = self.watch.as_ref().expect("a watched game");
         let speed = Speed::ALL.iter().position(|s| s.0 == w.speed);
         (w.follow, speed.unwrap(), w.paused)
+    }
+
+    #[cfg(test)]
+    pub(super) fn travelling_for_tests(&self) -> bool {
+        self.travelling()
+    }
+
+    /// Whether all of the last round has been told.
+    #[cfg(test)]
+    pub(super) fn watch_told_for_tests(&self) -> bool {
+        self.watch.as_ref().is_none_or(|w| w.told())
     }
 
     /// Ends the beat or box on the screen at the next tick. The rounds told so far.
@@ -250,7 +269,15 @@ impl Client {
         self.status = status;
     }
 
-    fn begin_watching(&mut self, lineup: LineUp, seed: u64, viewer: u8, follow: Follow) {
+    fn begin_watching(
+        &mut self,
+        lineup: LineUp,
+        seed: u64,
+        viewer: u8,
+        follow: Follow,
+        origin: jump::Origin,
+    ) {
+        let first = self.view().map_or(0, |v| v.observation.turn);
         let pixels = self.stage_pixels;
         self.watch = Some(Box::new(Watching {
             speed: Speed::Normal,
@@ -262,6 +289,7 @@ impl Client {
             chronicle: Chronicle::default(),
             lineup,
             played: None,
+            travel: jump::Travel::new(origin, first),
             seed,
             viewer,
             clock: Duration::ZERO,
@@ -340,7 +368,7 @@ impl Client {
         };
         let held = self.modal.is_some() && w.own_box.map(|b| b.0) != Some(self.modal_id);
         // What the last round brought is still told when the game is over.
-        let goes_on = !w.show.idle()
+        let goes_on = !w.show.idle() && w.travel.goal.is_none()
             || w.played.as_ref().is_none_or(|p| !p.done())
                 && self
                     .loaded
@@ -375,6 +403,9 @@ impl Client {
                 self.modal = None;
             }
             return;
+        }
+        if self.travelling() {
+            return self.travel();
         }
         self.show_tick();
     }
@@ -416,11 +447,25 @@ impl Client {
         if !self.watching() {
             return Err("Nothing is being watched".into());
         }
+        // The keys that stop, step or tell end a journey first.
+        let telling = matches!(key, Key::Pause | Key::Step | Key::Speed(_) | Key::Halt);
+        let halted = telling && self.stop_travel();
         let anchor = self.anchor();
         let Some(w) = self.watch.as_mut() else {
             return Ok(());
         };
         match key {
+            Key::Pause if halted => {
+                w.paused = true;
+                self.status.push_str(" Space plays on.");
+            }
+            Key::Halt => {}
+            Key::GoTo => {
+                self.open(Modal::GoToTurn);
+                self.entry.clear();
+            }
+            Key::Matters => return self.watch_go(jump::Goal::Matters),
+            Key::End => return self.watch_go(jump::Goal::End),
             Key::Pause => {
                 w.paused = !w.paused;
                 w.chronicle.forget_the_place();
@@ -476,6 +521,8 @@ impl Client {
                 }
                 .into();
                 self.keep_the_middle(anchor);
+                self.keep_on_map();
+                self.snap_pan();
             }
             Key::List => {
                 w.list = !w.list;
@@ -580,6 +627,10 @@ impl Client {
             "m" => Key::Told,
             "PageUp" if self.list_shown() => Key::Scroll(8),
             "PageDown" if self.list_shown() => Key::Scroll(-8),
+            "g" => Key::GoTo,
+            "n" => Key::Matters,
+            "End" => Key::End,
+            "Escape" if self.travelling() => Key::Halt,
             "z" | "+" | "=" => Key::Zoom(1),
             "x" | "-" => Key::Zoom(-1),
             _ => return None,

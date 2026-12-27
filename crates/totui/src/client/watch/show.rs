@@ -93,6 +93,22 @@ pub(super) struct Show {
 }
 
 impl Show {
+    /// The steps of the round that is being played.
+    pub(super) fn played_steps(&self) -> &[WatchStep] {
+        &self.steps
+    }
+
+    /// Leaves off telling. The steps of a round that is not over stay, with the stage it began on.
+    pub(super) fn hush(&mut self) {
+        self.beats.clear();
+        (self.now, self.caption, self.card) = (None, None, None);
+    }
+
+    /// A caption at the end of what is told.
+    pub(super) fn say(&mut self, civ: u8, words: String) {
+        self.beats.push_back(Beat::Say(civ, words));
+    }
+
     pub(super) fn idle(&self) -> bool {
         self.now.is_none() && self.beats.is_empty()
     }
@@ -702,6 +718,9 @@ impl Client {
         if (self.watch.as_ref()).is_some_and(|w| w.played.as_ref().is_some_and(|p| p.ended())) {
             return self.tell_replay_end();
         }
+        if let Some(w) = self.watch.as_mut() {
+            w.travel.heed = false;
+        }
         let begun = Instant::now();
         let fastest = self
             .watch
@@ -711,24 +730,8 @@ impl Client {
             self.set_stage();
             self.set_head();
         }
-        loop {
-            let (Some(l), Some(w)) = (self.loaded.as_mut(), self.watch.as_mut()) else {
-                return;
-            };
-            let step = match w.played.as_mut() {
-                Some(played) => played.step(&mut l.session),
-                None => l.session.watch_step(),
-            };
-            // A recorded game can end anywhere in a round.
-            let over = step.as_ref().is_none_or(|s| s.civ.is_none())
-                || w.played.as_ref().is_some_and(|p| p.ended());
-            w.show.steps.extend(step);
-            if over {
-                break;
-            }
-            if begun.elapsed() >= WORK {
-                return;
-            }
+        if !self.play_round(begun) {
+            return;
         }
         self.refresh();
         self.active = None;
@@ -738,14 +741,55 @@ impl Client {
         }
     }
 
+    /// Plays until a round is over, or `begun` lies too long back: then false, and the round goes on at the next call.
+    pub(super) fn play_round(&mut self, begun: Instant) -> bool {
+        let since = Instant::now();
+        loop {
+            let (Some(l), Some(w)) = (self.loaded.as_mut(), self.watch.as_mut()) else {
+                return false;
+            };
+            let step = match w.played.as_mut() {
+                Some(played) => played.step(&mut l.session),
+                None => l.session.watch_step(),
+            };
+            // A recorded game can end anywhere in a round.
+            let over = step.as_ref().is_none_or(|s| s.civ.is_none())
+                || w.played.as_ref().is_some_and(|p| p.ended());
+            w.show.steps.extend(step);
+            let late = begun.elapsed() >= WORK;
+            if over || late {
+                w.travel.worked(since.elapsed(), over);
+                return over;
+            }
+        }
+    }
+
+    /// Keeps what became of the cities in the round just played, and tells nothing.
+    pub(super) fn log_round(&mut self) {
+        let Some(w) = self.watch.as_mut() else { return };
+        w.show.rounds += 1;
+        let steps = std::mem::take(&mut w.show.steps);
+        let turn = self.view().map_or(0, |v| v.observation.turn);
+        for sight in steps.iter().flat_map(|s| &s.sights) {
+            if let Sight::City { name, from, to, .. } = sight {
+                self.notice_log
+                    .push((turn - 1, self.city_line(*from, *to, name)));
+            }
+        }
+        self.notice_turn = Some(turn);
+    }
+
     /// Turns the round just played into scenes, messages and a card.
-    fn tell_round(&mut self) {
+    pub(super) fn tell_round(&mut self) {
         let Some(w) = self.watch.as_mut() else { return };
         let steps = std::mem::take(&mut w.show.steps);
         w.show.rounds += 1;
         (w.show.caption, w.show.card) = (None, None);
-        let (speed, follow, rounds) = (w.speed, w.follow, w.show.rounds);
+        let (mut speed, follow, rounds) = (w.speed, w.follow, w.show.rounds);
         let listed = w.told == Told::List;
+        if w.travel.heed && speed == Speed::Fastest {
+            speed = Speed::Normal;
+        }
         let events = self.events_of(&steps);
         let turn = self.view().map_or(0, |v| v.observation.turn);
         let (mut won, mut lost) = (Vec::new(), Vec::new());
@@ -853,7 +897,8 @@ impl Client {
             }));
         }
         if let Some(w) = self.watch.as_mut() {
-            if w.speed != Speed::Fastest && !lines.is_empty() {
+            let told = w.speed != Speed::Fastest || w.travel.heed;
+            if told && w.travel.goal.is_none() && !lines.is_empty() {
                 w.show.beats.push_back(Beat::Card(String::new(), lines));
             }
         }

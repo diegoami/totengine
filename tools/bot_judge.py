@@ -3,7 +3,8 @@
 
     python3 tools/bot_judge.py WITHOUT WITH
 
-Two directories of files KEY.sSEAT.jsonl, one a seat; WITHOUT may hold KEY.jsonl instead, games with one bot for all.
+Each a directory of files KEY.sSEAT.jsonl, one a seat, or one file with their lines and KEY.sSEAT as each line's
+`game`. WITHOUT may have plain KEY instead, games with one bot for all.
 The seed is the unit: the difference in objectives is averaged over the seats first, a scenario's or all.
 *Chance alone* is how often a mean at least as far from 0 comes about when the two of a seed are swapped at will.
 """
@@ -16,8 +17,12 @@ from pathlib import Path
 
 
 def games(path):
-    lines = map(json.loads, Path(path).read_text().splitlines())
-    return {g["seed"]: g for g in lines}
+    """KEY.sSEAT -> {seed: game}"""
+    path, out = Path(path), collections.defaultdict(dict)
+    for file in sorted(path.glob("*.jsonl")) if path.is_dir() else [path]:
+        for game in map(json.loads, file.read_text().splitlines()):
+            out[game.get("game", file.stem)][game["seed"]] = game
+    return out
 
 
 def chance(differences):
@@ -30,13 +35,12 @@ def chance(differences):
 
 def seats(without, with_):
     """(key, seat) -> {seed: (objectives without, with)}"""
-    out = {}
-    for path in sorted(Path(with_).glob("*.s*.jsonl")):
-        key, seat = path.stem.rsplit(".s", 1)
-        base = Path(without) / path.name
-        a, b = games(base if base.exists() else Path(without) / f"{key}.jsonl"), games(path)
+    without, out = games(without), {}
+    for name, b in sorted(games(with_).items()):
+        key, seat = name.rsplit(".s", 1)
+        a = without.get(name) or without.get(key, {})
         if set(a) != set(b):
-            raise SystemExit(f"{path}: not the same seeds on both sides")
+            raise SystemExit(f"{name}: not the same seeds on both sides")
         out[key, int(seat)] = {s: (a[s]["end"][int(seat)], b[s]["end"][int(seat)]) for s in sorted(a)}
     return out
 

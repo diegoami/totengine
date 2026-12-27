@@ -14,3 +14,17 @@ What the lab player of the Fall of Rome came to, a line a game, from the lines i
 `points` of `of` are the objectives as ToTPP counts them, a major one for three. `board` is the checksum of the world at the end. Twelve games of the tuning ended without a result line and are not here. The tuning's games were played by many builds of the player, so only games of one set are to be compared.
 
 `west-rome-computer.jsonl`: 24 games with a computer in West Rome's seat too, by `examples/arena`, for comparison.
+
+# Games that judged `builtin-2`
+
+`builtin-2/`: a line a game of `examples/arena`, as it came out, with `game` put in front: the scenario and, after `.s`, the seat that is judged. The report is [builtin-2.md](../builtin-2.md); `python3 tools/bot_judge.py WITHOUT WITH` makes its tables from two of the files.
+
+| Files | Seeds | What |
+| --- | --- | --- |
+| `p1-without`, `p1-with` | 1001 to 1012 | `builtin-1` in every seat; one seat with the guards |
+| `p2-without`, `p2-with` | 1013 to 1024 | one seat with the guards; with guards and armies |
+| `p3-without`, `p3-with` | 1025 to 1036 | one seat with guards and armies; with gold too |
+| `w-without`, `w-with` | 1037 to 1048 | one seat of `builtin-1`, and of the whole `builtin-2`, among `original-units-1` |
+| `w-all` | 1037 to 1048 | `builtin-2` in every seat |
+
+`seconds` were taken on a machine that did other work as well. The lines of the parts say `builtin-2` for whatever parts were switched on; the switch is gone.

@@ -75,3 +75,30 @@ Written on 2026-12-27, before the first judged game.
 - What does not hold up is taken out.
 
 Tried in tuning (seeds 1 to 4, 8 seats, among `builtin-1` and among the original's AI) and left out: city walls on the border, and three guards for a small threat. Sums over the seats: 161 and 328 objectives without, 148 and 325 with walls, 162 and 327 with more guards. That is no difference four seeds can show, so nothing more was tuned by such knobs.
+
+## 4. Results
+
+The games, a line each: [data/builtin-2](data/README.md).
+
+### The parts, one seat among `builtin-1`
+
+Objectives of the seat at the deadline without and with the part, in brackets how often chance alone does as much.
+
+| | Guards | Armies | Gold |
+| --- | ---: | ---: | ---: |
+| **alexander** | 1.5 → 17.5 (under 0.001) | 20.8 → 22.4 (0.054) | 21.7 → 27.8 (under 0.001) |
+| **bronze** | 9.7 → 12.8 (0.003) | 13.4 → 13.0 (0.732) | 13.0 → 21.0 (under 0.001) |
+| **civilwar** | 29.3 → 30.6 (0.018) | 32.0 → 33.3 (0.077) | 33.1 → 53.2 (under 0.001) |
+| **constantine** | 19.4 → 19.8 (0.516) | 19.5 → 21.0 (0.020) | 21.1 → 23.2 (0.002) |
+| **fall** | 21.0 → 25.1 (under 0.001) | 25.3 → 27.1 (0.061) | 28.2 → 30.8 (0.016) |
+| **hannibal** | 20.3 → 20.3 (1.000) | 21.0 → 22.5 (0.025) | 22.5 → 29.3 (under 0.001) |
+| **napoleon** | 11.5 → 15.6 (0.001) | 15.8 → 21.3 (under 0.001) | 23.8 → 40.2 (under 0.001) |
+| **wwii** | 23.4 → 24.4 (0.015) | 24.5 → 26.8 (0.002) | 27.4 → 47.1 (under 0.001) |
+| **all** | 18.2 → 21.3 (under 0.001) | 22.0 → 23.9 (under 0.001) | 24.4 → 35.0 (under 0.001) |
+
+**All three hold up**: each is better over all seats in 12 of 12 seeds, and no scenario is worse at the limit set. Nothing was taken out.
+
+- **Gold** does by far the most.
+- **Armies** do least. The gain is small in every scenario but Napoleon; in the Bronze Age there is none.
+- Guards bring nothing in Hannibal, and in Constantine too little to tell from chance.
+- Among single seats, the Bronze Age's 5 lost by the armies (13.8 → 10.8, chance 0.021) and the Fall of Rome's 6 by the gold (36.8 → 33.8, chance 0.088). With 45 seats looked at, two such are to be expected.

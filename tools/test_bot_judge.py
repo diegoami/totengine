@@ -23,6 +23,12 @@ class Judge(unittest.TestCase):
             (a / "x.s2.jsonl").write_text(game(3))
             self.assertEqual(bot_judge.seats(a, b), {("x", 2): {5: (6, 8)}})
 
+    def test_one_file_for_all_games_is_the_same(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, game, n in ("a", "x", 1), ("b", "x.s2", 4):
+                Path(d, name).write_text(json.dumps({"game": game, "seed": 5, "end": [0, n, 2 * n]}))
+            self.assertEqual(bot_judge.seats(Path(d, "a"), Path(d, "b")), {("x", 2): {5: (2, 8)}})
+
 
 if __name__ == "__main__":
     unittest.main()

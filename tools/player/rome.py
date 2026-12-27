@@ -8,7 +8,7 @@ from skills import LAND, OCEAN, SEA
 
 SCENARIO, CIV = "FallRome/ROMFALL.scn", 1
 LONDINIUM, EBURACUM, GESORIACUM = (24, 38), (22, 28), (29, 45)
-ATHENS = (66, 90)
+ATHENS, DUROCORTORUM = (66, 90), (34, 52)
 ROMA, SYRACUSAE, CARTHAGO, ARELATE, CAESARAUGUSTA = (47, 79), (47, 93), (38, 96), (33, 71), (20, 78)
 FRANCS, VANDALS, VISIGOTHS, BYZANTINES, HUNS = 3, 4, 5, 6, 7
 LAST = 110  # the last turn we move in; the count is taken when turn 111 begins
@@ -112,6 +112,7 @@ class Rome(Purse):
             self.look()
             for _ in range(3):
                 self.finale()
+        self.reserved = {u["index"] for u in self.units if self.envoy(u) and self.at(u) in self.PORTS} if t >= 70 else set()
         shop = self.shopping()
         huns = [p for p in shop if self.foreign_city_at(p)["owner"] == HUNS]
         self.rule["errand"] = 3 if t < LAST - 18 else 9
@@ -122,7 +123,7 @@ class Rome(Purse):
             self.britain()
             if t >= 60:
                 self.harbour()
-            if days <= 30:
+            if days <= 40:
                 self.armada(days)
             self.posts()
         self.quiet()
@@ -169,6 +170,7 @@ class Rome(Purse):
                 self.commissions[q] = "Diplomat"
             elif q == SYRACUSAE and not ships and days > 2:
                 self.commissions[q] = "Roman Warship"
+            self.note(f"  port {q}: {ships} ships, {envoys} envoys")
         if days <= 9:
             points = self.objectives()
             goals = [q for q in points if self.foreign_city_at(q) and self.prices.get(q, 0) < 10 ** 5
@@ -197,7 +199,7 @@ class Rome(Purse):
         near = sorted((q for q in points if self.foreign_city_at(q) and self.bond(q) and q not in self.FAR), key=lambda q: self.guess(q) / points[q])
         wanted = [q for q in self.FAR if self.foreign_city_at(q)] + (near if t >= LAST - 24 else [])
         ways = {q: self.field(LAND, q, through=True)[0] for q in set(wanted) | set(self.lurking.values())}
-        free = [u for u in self.units if self.envoy(u) and u["index"] not in self.sent and u["index"] not in self.lurking and self.terrain(self.at(u)) != OCEAN]
+        free = [u for u in self.units if self.envoy(u) and u["index"] not in self.sent and u["index"] not in self.lurking and u["index"] not in self.reserved and self.terrain(self.at(u)) != OCEAN]
         for turn in range(2):
             for q in wanted:
                 if sum(v == q for v in self.lurking.values()) > turn or not free or turn and points.get(q, 0) < 3:
@@ -261,9 +263,16 @@ class Rome(Purse):
                 self.look()
                 self.note(f"{city['name']} is bought for {price}" if self.city_at(q) else f"{city['name']} was not to be had")
 
+    CRUSADE = int(__import__("os").environ.get("CR", 14))
+    DEAR = int(__import__("os").environ.get("DEAR", 700))
+
     def crusade(self, p):
-        """The first dozen turns every eastern city sends envoys to the Huns."""
-        return self.state["turn"] <= 14 and p in EAST and sum(self.envoy(u) for u in self.units) < 10
+        """The first turns every eastern city sends envoys to the Huns."""
+        t = self.state["turn"]
+        if p not in EAST or t > 45:
+            return False
+        prey = any(c["owner"] == HUNS and self.prices.get(self.at(c), 0) < 10 ** 5 for c in self.state["seen_cities"])
+        return t <= self.CRUSADE and sum(self.envoy(u) for u in self.units) < 12 or prey and sum(q[0] >= 58 for q in self.sent.values()) < 4
 
     def workshops(self):
         t, points = self.state["turn"], self.objectives()
@@ -306,19 +315,41 @@ class Rome(Purse):
             price, b = c.get("price"), c["building"]
             if not price or not b or "unit_type" not in b:
                 continue
+            if b["name"] == "Diplomat":
+                rush = t == 0 and (p in EAST or p == DUROCORTORUM)
+                ordered = p in self.commissions
+                hurry = rush or self.crusade(p) and gold() > 1500 or gold() > 4000 and envoys < 10 or gold() > 1200 and (envoys < quota or ordered)
+                if hurry and self.fund(c, 1 if rush else 0) and b["name"] == "Diplomat":
+                    envoys += c["shield_box"] >= 72
+                continue
             if p in self.commissions:
                 most = 950 if p == GESORIACUM else 260 if gold() > 1500 else 0
             elif b["name"] == INFANTRY:
                 most = (170 if worth >= 3 else 120 if worth else 0) if men < want[0] and (alarm >= 0.8 or men == 0) else 0
-            elif self.crusade(p):
-                most = 700 if gold() > 1500 else 0
-            elif b["name"] == "Diplomat":
-                most = 700 if envoys < 4 and gold() > 5000 else 420 if envoys < 8 and gold() > 2500 else 240 if envoys < quota and gold() > 1200 else 0
             else:
                 most = 240 if gold() > 2500 and alarm >= 1 else 0
             if price <= most and gold() - price >= 250:
-                if self.act("buy", city=c["index"]).get("ok") and b["name"] == "Diplomat":
-                    envoys += 1
+                self.act("buy", city=c["index"])
+
+    LADDER = ((34, INFANTRY), (72, "WRE Legion"))
+
+    def fund(self, c, at_once):
+        """A dear unit is paid in steps, a day each: up to the price of a cheaper one, and then it is again a Diplomat that
+        is built. The last shields of a price cost most."""
+        gold = self.state["civ"]["gold"]
+        step = None if at_once else next((name for most, name in self.LADDER if c["shield_box"] < most), None)
+        if step:
+            kind = next((k for k in c["can_build"]["units"] if self.kinds[k]["name"] == step), None)
+            diplomat = c["building"]["unit_type"]
+            if kind is None:
+                return False
+            c = self.act("build", city=c["index"], unit_type=kind).get("city") or c
+        done = False
+        if c.get("price") and c["price"] <= (700 if at_once else 170) and gold - c["price"] >= 250:
+            done = self.act("buy", city=c["index"]).get("ok")
+        if step:
+            self.act("build", city=c["index"], unit_type=diplomat)
+        return done
 
 
 PLAYER = Rome

@@ -68,7 +68,8 @@ class Purse(LandWar):
         ways, limits, wares = {}, limits or {}, list(first) + [t for t in wares if t not in first]
         for t in wares:
             ways[t], _ = self.field(LAND, t)  # as the road is today: a way that is closed is no way
-        free = [u for u in self.units if self.envoy(u) and u["index"] not in self.sent and u["orders"] != 3 and self.terrain(self.at(u)) != OCEAN]
+        free = [u for u in self.units if self.envoy(u) and u["index"] not in self.sent and u["index"] not in self.reserved
+                and u["orders"] != 3 and self.terrain(self.at(u)) != OCEAN]
         for turn in range(each):
             for t in wares:
                 if sum(v == t for v in self.sent.values()) > turn or not free or turn and any(m[0] == t for m in self.missions.values()):
@@ -95,6 +96,7 @@ class Purse(LandWar):
                 if u:
                     self.note(f"    envoy {i} for {t} is at {self.at(u)}, {ways[t].get(self.at(u), 999) / self.kind(u)['move']:.1f} days")
 
+    reserved = frozenset()  # envoys who wait for a ship
     betray = False  # may cities of friends be bought?
 
     def bond(self, target):
@@ -113,7 +115,8 @@ class Purse(LandWar):
             if near:
                 q = min(near, key=lambda q: cost[q] + 2 * self.parts * min(self.alarm.get(q, 0), 3))
                 need[q] = min(need.get(q, 0) + (2 if points[p] >= 3 else 1), 3)
-        free = [u for u in self.units if self.envoy(u) and u["index"] not in self.sent and u["orders"] != 3 and self.terrain(self.at(u)) != OCEAN]
+        free = [u for u in self.units if self.envoy(u) and u["index"] not in self.sent and u["index"] not in self.reserved
+                and u["orders"] != 3 and self.terrain(self.at(u)) != OCEAN]
         self.envoy_lack = {}
         self.posted = set()
         for q in sorted(need, key=lambda q: -need[q]):
@@ -294,7 +297,7 @@ class Purse(LandWar):
             sought = [m[0] for m in self.missions.values()]
             best = None
             for t in wares:
-                if sought.count(t) >= 2 or sum(v == t for v in self.sent.values()):
+                if sought.count(t) >= (2 if self.objectives().get(t, 0) >= 3 and not ports else 1) or sum(v == t for v in self.sent.values()):
                     continue
                 landing = self.landing_for(ship, t)
                 plan = landing and self.stages(self.at(ship), landing[0], self.kind(ship)["move"] // self.parts)

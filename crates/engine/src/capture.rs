@@ -281,7 +281,7 @@ impl WorldState {
     /// captor's reputation byte `0x5f68c6` and the option byte `0x607690` are 0 (so the extra
     /// veteran roll `p` is never drawn) and the screen's civ is none; the unit byte `+0x11`, the
     /// notices, the AI note and the wonder-14 hook are not modelled.
-    fn raise_partisans(
+    pub(crate) fn raise_partisans(
         &mut self,
         rules: &Rules,
         city: usize,

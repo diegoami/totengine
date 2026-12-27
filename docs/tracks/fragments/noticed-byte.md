@@ -61,7 +61,7 @@ Every game of `original-units-1` differs from `main`, from the first round in wh
 
 **docs/evidence/mutations/README.md**
 
-> `noticed.json` (`crates/engine/src/native_ai/noticed.rs`) and `noticed-ai-refresh.json`, `-ai-run.json`, `-ai-run-flight.json`, `-ai-step.json`, `-ai-strategy.json`, `-ai-saved.json` (`native_ai/…`), `noticed-ai.json` (`native_ai.rs`), `noticed-movement.json`, `-removal.json`, `-bribe.json`, `-airdrop.json`, `-capture.json`: who has noticed a unit. Test filter `native_ai::`. MUTN
+> `noticed.json` (`crates/engine/src/native_ai/noticed.rs`) and `noticed-ai-refresh.json`, `-ai-run.json`, `-ai-run-flight.json`, `-ai-step.json`, `-ai-strategy.json`, `-ai-saved.json` (`native_ai/…`), `noticed-ai.json` (`native_ai.rs`), `noticed-movement.json`, `-removal.json`, `-bribe.json`, `-airdrop.json`, `-capture.json`: who has noticed a unit. Test filter `native_ai::`. All 42 are noticed.
 
 **CHANGELOG.md**, Changed
 

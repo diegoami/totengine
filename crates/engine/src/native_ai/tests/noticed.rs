@@ -119,8 +119,9 @@ fn an_envoy_sent_home_and_a_paratrooper_begin_anew() {
 
 #[test]
 fn partisans_are_noticed_by_the_conqueror() {
-    let (mut w, rules) = field(&[(GUARD, 2, 20, 10)]);
-    city_at(&mut w, (22, 10), 3);
+    // The conqueror's own unit stands too far off to see them.
+    let (mut w, rules) = field(&[(GUARD, 2, 4, 26)]);
+    city_at(&mut w, (22, 10), 2);
     city_at(&mut w, (36, 10), 3);
     for city in &mut w.cities {
         (city.size, city.original_owner) = (14, 4);
@@ -131,7 +132,14 @@ fn partisans_are_noticed_by_the_conqueror() {
         w.techs[3][id / 8] |= 1 << (id % 8);
     }
     w.refresh_city_statistics();
-    w.occupy_city(&rules, None, 0, 0).unwrap();
+    // The city does not see them either: not beside it, on ground its civ has not explored.
+    w.map.visible.fill(!(1 << 2));
+    for (dx, dy) in crate::movement::NEIGHBOURS {
+        let (x, y) = w.offset_tile(22, 10, dx, dy).unwrap();
+        let tile = w.map.stored_index(x, y).unwrap();
+        w.map.terrain[tile] = crate::movement::OCEAN_TERRAIN;
+    }
+    w.raise_partisans(&rules, 0, 2, 3, false, 0);
     let raised: Vec<usize> = (0..w.units.len())
         .filter(|&u| w.units[u].id != 0 && w.units[u].owner == 3)
         .collect();

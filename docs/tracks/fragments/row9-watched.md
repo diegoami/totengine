@@ -57,4 +57,15 @@ Five or six West Roman units (seed 7, turns 32 to 40) go a step north and a step
 
 **Rome hoards and stands still.** By turn 100, 24 to 41 of its 47 cities make money (Capitalization), and some 380 of its 550 units are Roman Garrisons. The Rules give Rome's best infantry no movement (Hastatii, Roman Garrison: 0), and its legions come from events. It was written for a person who plays Carthage. The choice of what to build is native in its own probes and was **not** compared on these positions.
 
-Nothing to repair was found in either scenario.
+## Fault 3, found late and repaired: cities that build a remark
+
+The first version of this page said that nothing was to be repaired in Hannibal. That was wrong. The list of what Rome's cities build had "62" in it, and 62 is no unit: it is a remark of the file.
+
+*Static* (`0x413559..0x413592`): the original reads `@UNITS` up to the first empty line, or the first that begins with `;`, and 80 types at most. The shipped files go on with remarks about sound files, and one of those lines begins with `:` instead of `;`. The engine's reader took it for a unit without a prerequisite, open to everybody. A city that chose it never finished.
+
+**Engine run**, city-turns spent on it by `original-units-1`, seeds 1, 7, 23: Fall of Rome 442, 574, 447; AE 1200 BC 255, 253, 173; **Hannibal 7,260, 7,204, 7,138**, about a third of all.
+
+* `Rules::unit_types` and `Rules::end_unit_table`. `original-units-1` plays with the table as the original reads it, at once. Everybody else in new games that ask: correction bit 8. The players are made anew after it, since they keep tables of their own.
+* No choice list shows the remark, in older games either. An older game still takes the order, so that it replays.
+* Of the installed Rules only Constantine's has no such line.
+* The figures above in this page are from games with the fault; the visits of single units do not depend on it.

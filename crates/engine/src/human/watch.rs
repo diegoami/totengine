@@ -307,7 +307,10 @@ impl HumanSession {
         }
         match session.may_correct() {
             0 => {}
-            which => session.game.correct(viewer, which)?,
+            which => {
+                session.game.correct(viewer, which)?;
+                session.seat_players_anew()?;
+            }
         }
         if let Some(lists) = session.may_name_cities() {
             session.game.name_cities(viewer, lists)?;

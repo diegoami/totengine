@@ -55,13 +55,19 @@ pub enum Landing {
 /// land and at sea as in the air.
 pub(crate) const SPENT_ATTACKERS: u32 = 1;
 
+/// [`WorldState::corrected`]: the unit table ends where the original ends it ([`Rules::end_unit_table`]). Older games
+/// have a unit more, a remark of the file, which their cities may be building.
+pub(crate) const UNIT_TABLE: u32 = 8;
+
 /// The corrections that make a difference under these rules.
 pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
     let types = rules.section("UNITS").map_or(0, |s| s.rows.len());
     let spent = |t| rules.unit_flags(t).unwrap_or(0) & crate::combat::FLAG_ONE_SHOT != 0;
     let concerned = (0..types).any(|t| spent(t) && rules.unit_domain(t) != Some(DOMAIN_AIR));
     let by_road = crate::movement::road_steps(rules) != 3;
+    let remarks = rules.unit_types() < rules.unit_names().len();
     crate::founding::LATE_FIRST_CITY
+        | (if remarks { UNIT_TABLE } else { 0 })
         | (if concerned { SPENT_ATTACKERS } else { 0 })
         | (if by_road {
             crate::movement::ROAD_STEPS

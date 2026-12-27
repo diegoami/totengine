@@ -390,9 +390,17 @@ fn installed_scenarios_are_watched() {
                 .unwrap_or_else(|| panic!("{path}: stands still"));
             rounds += usize::from(step.civ.is_none());
         }
-        session.edit_world_for_tests(|w, _| {
+        session.edit_world_for_tests(|w, rules| {
             let t = &w.native_ai.as_ref().unwrap().tally;
             assert!(t.visits > 150, "{path}: {t:?}");
+            // Nobody builds the remark that the files' `@UNITS` ends with.
+            assert!(s.rules.unit_names().len() >= s.rules.unit_types(), "{path}");
+            assert_eq!(rules.unit_names().len(), s.rules.unit_types(), "{path}");
+            let last = rules.unit_names().len() as i8;
+            assert!(
+                w.cities.iter().all(|c| c.city_id == 0 || c.building < last),
+                "{path}"
+            );
             assert_eq!(
                 (t.missing, t.off_the_map, t.production_refusals),
                 (0, 0, 0),

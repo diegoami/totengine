@@ -12210,7 +12210,7 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         // Its rules close a terrain, and both ways to begin keep units off it.
         assert!(text.contains(" close-terrain\n"), "{path}");
         // Its Assassin is destroyed after attacking.
-        assert!(text.contains(" corrections 5\n"), "{path}");
+        assert!(text.contains(" corrections 13\n"), "{path}");
         // New cities are called after the tribes' lists, from where the file stands.
         assert!(text.contains(" city-names "), "{path}");
         let session = &c.loaded.as_ref().unwrap().session;

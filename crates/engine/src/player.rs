@@ -2140,6 +2140,7 @@ impl Game {
             return Err(format!("original-units-1 cannot play this scenario: {why}"));
         }
         self.world.count_in_road_steps(&self.rules);
+        self.rules.end_unit_table();
         self.world.take_over_plans(save, &sav);
         self.look_up_bars();
         Ok(())
@@ -2276,6 +2277,9 @@ impl Game {
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {
             self.world.count_in_road_steps(&self.rules);
+        }
+        if corrections & crate::air::UNIT_TABLE != 0 {
+            self.rules.end_unit_table();
         }
         self.world.corrections |= corrections;
         self.log_line(&format!(
@@ -2509,8 +2513,14 @@ impl Game {
         lines: impl Iterator<Item = (usize, &'a str)>,
         mut observer: impl FnMut(&Game),
     ) -> Result<Game, String> {
+        let mut native = false;
         for (n, line) in lines {
             let at = n + 1;
+            if !native && line.contains(" unit-ai = ") {
+                // `original-units-1` plays with the unit table as the original reads it.
+                native = true;
+                g.rules.end_unit_table();
+            }
             if let Some(rest) = line.strip_prefix("R ") {
                 g.close_turn();
                 let want = rest.split_whitespace().nth(1).unwrap_or("");

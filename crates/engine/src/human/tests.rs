@@ -4005,3 +4005,72 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
     assert!(late.submit(request).unwrap_err().contains("has begun"));
     assert!(!late.game.world.corrected(crate::air::SPENT_ATTACKERS));
 }
+
+/// The remark line of the shipped `@UNITS` that begins with `:` (`UNIT_TABLE`): no city offers it, in no game. A new
+/// game's rules end where the original's do, for its players too; an older game goes on with the unit more, so that it
+/// replays.
+#[test]
+fn a_remark_of_the_file_is_no_unit() {
+    let with_remark = || {
+        let text = tot_kit::emit_rules(&rules());
+        let (head, tail) = text.split_once("@UNITS\n").unwrap();
+        let types = rules().unit_names().len();
+        let end: usize = tail.split_inclusive('\n').take(types).map(str::len).sum();
+        let (table, rest) = tail.split_at(end);
+        let remark = "\n; Sound effects may be\n: Extra1.wav through extra8.wav\n; 8-bit\n\n";
+        tot_kit::parse_rules(&format!("{head}@UNITS\n{table}{remark}{rest}"))
+    };
+    let types = rules().unit_names().len();
+    assert_eq!(
+        (with_remark().unit_names().len(), with_remark().unit_types()),
+        (types + 1, types)
+    );
+    let start = || {
+        let mut s = HumanSession::generated(config(), with_remark(), 1).unwrap();
+        while s.view().phase == Phase::Opponents {
+            s.advance(256);
+        }
+        s
+    };
+    let offered = |s: &HumanSession| -> Vec<i8> {
+        s.view()
+            .production_choices
+            .iter()
+            .flat_map(|(_, items)| items.clone())
+            .collect()
+    };
+    for asks in [false, true] {
+        let mut s = start();
+        if asks {
+            s = HumanSession::generated(config(), with_remark(), 1).unwrap();
+            s.ask_corrections().unwrap();
+            assert!(s.checkpoint("x").contains(" corrections 12\n"));
+            while s.view().phase == Phase::Opponents {
+                s.advance(256);
+            }
+        }
+        assert_eq!(s.game.rules.unit_names().len(), types + usize::from(!asks));
+        choose(&mut s);
+        let unit = s.view().units[0];
+        send(&mut s, Command::BeginFound { unit });
+        let Some(Decision::Founding { id, .. }) = s.decision else {
+            panic!()
+        };
+        let name = CityName::new("Rome").unwrap();
+        send(&mut s, Command::NameCity { decision: id, name });
+        let items = offered(&s);
+        assert!(
+            items.contains(&0) && items.iter().all(|&i| i < types as i8),
+            "{items:?}"
+        );
+        // What an older game may already hold is still an order it takes.
+        let takes = s
+            .game
+            .world
+            .can_set_production(&s.game.rules, 1, 0, types as i8);
+        assert_eq!(takes, !asks);
+        let text = s.checkpoint("x");
+        let again = HumanSession::restore(with_remark(), "x", &text).unwrap();
+        assert_eq!((again.view(), again.checkpoint("x")), (s.view(), text));
+    }
+}

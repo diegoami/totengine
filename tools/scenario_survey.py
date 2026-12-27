@@ -51,9 +51,10 @@ def game(entry, bot):
         return ""
     if "error" in g:
         return g["error"]
-    if g["end"] in ("deadline", "no limit", "over"):
-        return f"yes, turn {g['reached']}, {g['seconds']:.0f} s"
-    return f"turn {g['reached']} in {g['seconds']:.0f} s"
+    how = {"deadline": "to its end, turn", "no limit": "no limit, stopped at turn", "over": "over early, turn"}
+    if g["end"] in how:
+        return f"{how[g['end']]} {g['reached']}, {g['seconds']:.0f} s"
+    return f"only turn {g['reached']} in {g['seconds']:.0f} s"
 
 
 def table(entries, bots):

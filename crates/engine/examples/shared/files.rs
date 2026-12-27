@@ -20,6 +20,7 @@ pub struct Files {
 }
 
 /// A sheet of characters from a file, if one is named.
+#[allow(dead_code)]
 pub fn characters(path: Option<&String>) -> Result<Option<Sheet>, String> {
     let Some(path) = path else { return Ok(None) };
     let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;

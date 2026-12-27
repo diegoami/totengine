@@ -1,0 +1,82 @@
+[
+  [
+    "0x31 is refused",
+    "0x0031..=0x0033",
+    "0x0032..=0x0033"
+  ],
+  [
+    "0x30 is read",
+    "0x0031..=0x0033",
+    "0x0030..=0x0033"
+  ],
+  [
+    "0x31 has the fixed block",
+    "let fixed = if version == 0x0031 { 0 } else { 168 };",
+    "let fixed = 168;"
+  ],
+  [
+    "the extra byte on every map only",
+    "frame(n_blocks).or_else(|why| frame(n_blocks - 1).map_err(|_| why))",
+    "frame(n_blocks)"
+  ],
+  [
+    "the extra byte on all but the last only",
+    "frame(n_blocks).or_else(|why| frame(n_blocks - 1).map_err(|_| why))",
+    "frame(n_blocks - 1)"
+  ],
+  [
+    "none has the extra byte",
+    "frame(n_blocks - 1).map_err(|_| why)",
+    "frame(0).map_err(|_| why)"
+  ],
+  [
+    "the first map is the short one",
+    "m.min(extra)",
+    "(m + extra).saturating_sub(n_blocks)"
+  ],
+  [
+    "a trailer of one byte",
+    "checked_add(2 * m)",
+    "checked_add(m)"
+  ],
+  [
+    "nameless anywhere",
+    "0 if name[15] == 0 && (empty || there()) => {}",
+    "0 if name[15] == 0 => {}"
+  ],
+  [
+    "nameless nowhere",
+    "0 if name[15] == 0 && (empty || there()) => {}",
+    "0 if name[15] == 0 && empty => {}"
+  ],
+  [
+    "an empty slot is looked up",
+    "(empty || there())",
+    "there()"
+  ],
+  [
+    "the last byte of the name",
+    "0 if name[15] == 0 &&",
+    "0 if"
+  ],
+  [
+    "all may be nameless",
+    "if named == 0 && count > 0 {",
+    "if false {"
+  ],
+  [
+    "the tile's mark",
+    "+ 6 * tile + 1] & 0x02",
+    "+ 6 * tile] & 0x02"
+  ],
+  [
+    "the parity of a place",
+    "(x + y) % 2 == 0",
+    "true"
+  ],
+  [
+    "the map's number",
+    "map < hdr.map_count()",
+    "map <= hdr.map_count()"
+  ]
+]

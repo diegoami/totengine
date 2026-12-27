@@ -82,7 +82,11 @@ The engine has no ships. So a part is nobody's to build now (engine policy), a c
 
 Two faults of the first version, `aa3c4c49`: the march of a computer's units began in games without the action (found and mended by the orchestrator, `0181814b`), and where the action is, it also moved units that had Go To orders from the scenario's file. The world keeps the units an event has sent (`WorldState::sent`, by slot and own number, rebuilt by replay), and only those march.
 
-*Against main* (`59e4f045`), the checksum of the world after every round: Alexander (`builtin-1,1=original-units-1`, 201 rounds), the Fall of Rome (`original-units-1` seed 16 and `builtin-1` seed 1, 121 each), Constantine (81), 1200 BC (61), Cradle of Blood (`builtin-1`, 13), Mongols (`builtin-1` 26, `original-units-1` 61), Warlords of China (61): all equal.
+*Against main* (`59e4f045`, before MOVEUNIT), the checksum of the world after every round, 142 games of seed 1 (one of 16): all 62 installed scenarios of both editions with `original-units-1` (40 rounds) and `builtin-1` (10 rounds), and longer ones of Alexander (`builtin-1,1=original-units-1`, 201 rounds), the Fall of Rome (seed 16, 121), 1200 BC (61), Cradle of Blood (13), Mongols (26 and 61), Warlords of China (61). 113 are equal to the last round. The others differ for three reasons, and no other:
+
+* **MOVEUNIT** is played: American Independence, Crusades, World War I, American Civil War, Jihad, Battle of France 1944. From the first round where an event of the first turn has it.
+* **The space race** no longer stops the building: Battle, Hidden, Atolon, Gulf War, Zeus, Napoleon, World War 79, only with `original-units-1`.
+* **Constantine**, from the first round: a new game asks for its corrections before the opening events and not after them, so those are read apart as well. Main with only that order changed gives the same 60 checksums, with both AIs.
 
 ## One scenario of each age in the client
 

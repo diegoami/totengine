@@ -38,3 +38,49 @@ Five or six West Roman units (seed 7, turns 32 to 40) go a step north and a step
 * `CHANGELOG.md`: "A unit whose type is destroyed after attacking (the Assassin of the Fall of Rome) is gone after a victory too, in new games and against the original's AI."
 * `docs/evidence/README.md`: "Spent attackers (`spent-attacker.json`, `tools/spent_attacker_check.py`): who is left after an attack, 900 battles, replayed by `native_spent_attacker_vectors`; 11 mutations." `ai-visit-scenario.json` is regenerated: 1,066 visits, 1,038 equal, 21 equal but for the noticed byte.
 * `docs/evidence/mutations/README.md`: `spent-attacker.json`, `crates/engine/src/air.rs`, test `spent_attacker`.
+
+## AE 1200 BC and Hannibal, the same way (2026-12-27)
+
+**Engine run:** seeds 1, 7 and 23, AE 1200 BC to turn 150 and Hannibal to turn 206, `original-units-1` in every seat. **Native:** the odd unit-turns again by the original's unit loop.
+
+| | AE 1200 BC | Hannibal |
+| --- | --- | --- |
+| Visits given to the original | 1,791 | 973 |
+| Equal | **1,790** | 972 |
+| Walking to and fro | 47, 50 and 55 units, nearly all **Greek**: up to 53 turns each | 17 to 31 units a game, Roman Archers and Carthaginian horse |
+| Idle beside an enemy | 3 to 8 units; an Egyptian Legion stands 28 rounds | one unit in three games |
+| Gold | the large civs level off near 2,000, the winner of seed 7 at 3,800 | Rome 31,000 |
+
+**The Greeks on the beach.** They are at war with Egypt and the Hittites and have one merchant ship to carry anybody. Their rams and chariots choose targets across the sea, walk out of the city towards them and back in. The original does exactly the same from the same positions.
+
+**Peace on paper in Hannibal.** In all three games every war ends at turn 32. *Native rule* (`relations.rs`, `0x5294bb`): every sixteenth turn a civ forgets those it has not met since, and with them the war. The scenario's NEGOTIATION clauses forbid Rome, Carthage, Macedon and the Tribes to talk, and who may not talk does not meet. They fight on all the same: cities change hands between Rome and Carthage throughout all three games. Only what shows "at war" is wrong, for example in the watching mode. Each half is native; that the two together do this in the original is concluded, not shown.
+
+**Rome hoards and stands still.** By turn 100, 24 to 41 of its 47 cities make money (Capitalization), and some 380 of its 550 units are Roman Garrisons. The Rules give Rome's best infantry no movement (Hastatii, Roman Garrison: 0), and its legions come from events. It was written for a person who plays Carthage. The choice of what to build is native in its own probes and was **not** compared on these positions.
+
+## Fault 3, found late and repaired: cities that build a remark
+
+The first version of this page said that nothing was to be repaired in Hannibal. That was wrong. The list of what Rome's cities build had "62" in it, and 62 is no unit: it is a remark of the file.
+
+*Static* (`0x413559..0x413592`): the original reads `@UNITS` up to the first empty line, or the first that begins with `;`, and 80 types at most. The shipped files go on with remarks about sound files, and one of those lines begins with `:` instead of `;`. The engine's reader took it for a unit without a prerequisite, open to everybody. A city that chose it never finished.
+
+**Engine run**, city-turns spent on it by `original-units-1`, seeds 1, 7, 23: Fall of Rome 442, 574, 447; AE 1200 BC 255, 253, 173; **Hannibal 7,260, 7,204, 7,138**, about a third of all.
+
+* `Rules::unit_types` and `Rules::end_unit_table`. `original-units-1` plays with the table as the original reads it, at once. Everybody else in new games that ask: correction bit 8. The players are made anew after it, since they keep tables of their own.
+* No choice list shows the remark, in older games either. An older game still takes the order, so that it replays.
+* Of the installed Rules only Constantine's has no such line.
+* The figures above in this page are from games with the fault; the visits of single units do not depend on it.
+
+**The same nine games after the repair** (engine run), cities at the end, civs 1 to 7 in the order of the file:
+
+| Game | With the fault | Repaired |
+| --- | --- | --- |
+| Hannibal 1 / 7 / 23, Rome - the Tribes - Macedon - Carthage | 40-5-8-90 / 47-5-8-79 / 51-4-8-66 | 37-6-9-84 / 35-4-19-86 / 40-4-9-89 |
+| Hannibal, Macedon's units | 21 / 16 / 18 | **114 / 155 / 109** |
+| AE 1 (Sea Peoples - Babylonians - Hittites - Assyrians - Egyptians - Greeks - Minor Powers) | 45-28-0-14-31-24-9 | 7-15-0-33-43-35-6 |
+| AE 7 | 4-0-0-71-37-26-15 | 0-0-1-49-55-27-7 |
+| AE 23 | 18-0-0-57-39-28-8 | 18-21-0-28-45-25-8 |
+| Fall of Rome 1 (West Rome - Anglo-Saxons - Francs - Vandals - Visigoths - Byzantines - Huns) | 32-13-1-20-7-59-0 | 29-7-3-19-6-55-5 |
+| Fall of Rome 7 | 13-0-0-15-6-22-69 | 21-17-0-18-7-48-12 |
+| Fall of Rome 23 | 12-11-0-18-4-37-47 | 16-9-1-22-7-34-44 |
+
+Macedon wakes up, and Carthage has a quarter more units. **Rome still hoards 30,000 and makes money in most cities**: that part is the scenario's. The outcomes of a seed are other ones now; the table of AE games in [row9-road-steps.md](row9-road-steps.md) is from before.

@@ -33,6 +33,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **The unit table ends where the original ends it**: a remark in the shipped `Rules.txt` was taken for a unit that computer cities built and never finished. New games of every AI, and all games against the original's, play without it; no choice list shows it.
+- A computer civilization whose first city comes late gets the original's help with it, in new games (#884).
 - **A unit whose type is destroyed after attacking** (the Assassin of the Fall of Rome) is gone after a victory too, as in the original, in new games and against the original's AI.
 - New games of scenarios with another number of road steps to a move than three count movement in those steps, as in the original.
 - **New cities bear the names of their tribe's list**, as in the original; the name box proposes the next one. Games started before number them as they did.
@@ -91,6 +93,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Scenario sheets with sixteen terrains** (Hannibal, Warring States) are drawn by their own layout, mountains and coasts included (#886); woods, hills and mountains join up as in the original, in every game; wonders from the 47th on have their own pictures (#885).
+- The scenario page says which civilizations have no city on the map that is played (Midgard, Warring States).
+- Watching: a fight's labels no longer cover city names, a unit type that names its civilization says it once, and in a scenario without a protagonist F chooses whose result is shown, with every other civilization's verdict below it.
 - **Who plays whom**: a watched scenario can have another computer player in each seat, the original's AI or ToTEngine's own, chosen on a page of the start box; the legend shows who is who.
 - **AE 1200 BC** can be played against, and watched with, the original's AI (experimental).
 - **Each civilization's own version of the Fall of Rome** (`FallRome/SCN`) opens, plays and can be watched, with that civilization's victory conditions; its rules, events and pictures come from the folder above, which is ours and said so.

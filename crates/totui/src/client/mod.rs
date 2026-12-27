@@ -5930,7 +5930,7 @@ impl Client {
                 if !across.contains(&px) || !down.contains(&py) {
                     continue;
                 }
-                let variant = u32::from((x / 2 + y) % 3);
+                let variant = atlas::ground_variant(x, y);
                 draws.push(Draw::Sprite {
                     x: px - 32. * self.zoom,
                     y: py - 16. * self.zoom,
@@ -5981,18 +5981,16 @@ impl Client {
                         });
                     }
                 }
-                if let Some(name) = match tile.terrain {
-                    3 => Some("forest"),
-                    4 => Some("hills"),
-                    5 => Some("mountains"),
-                    _ => None,
-                } {
+                let same = |n: &engine::player::TileView| n.terrain == tile.terrain;
+                let joined = diagonals(grid, &o.seen, i32::from(x), i32::from(y), same);
+                // A tall one stands on the tile's lower edge.
+                if let Some((sprite, height)) = self.overlay(tile.terrain, joined, variant) {
                     draws.push(Draw::Sprite {
                         x: px - 32. * self.zoom,
-                        y: py - 16. * self.zoom,
+                        y: py + (16. - height) * self.zoom,
                         w: 64. * self.zoom,
-                        h: 32. * self.zoom,
-                        sprite: format!("{name}-{}", (x / 2 + y) % 8),
+                        h: height * self.zoom,
+                        sprite,
                     });
                 }
                 let river = tile.river && rivers && !bare;
@@ -6366,6 +6364,19 @@ fn river_mouths(
     mouths
 }
 
+impl Client {
+    /// The picture over a tile's ground, and its height ([`Atlas::overlay`]).
+    pub(super) fn overlay(
+        &self,
+        terrain: u8,
+        joined: usize,
+        variant: u32,
+    ) -> Option<(String, f64)> {
+        let loaded = self.loaded.as_ref()?;
+        loaded.atlas.overlay(terrain, joined, variant)
+    }
+}
+
 /// The river picture for tile `(x, y)` (#568): `Terrain2`'s sixteen river
 /// cells are indexed by the diagonal neighbours the river runs into, bit 0 NE,
 /// bit 1 SE, bit 2 SW, bit 3 NW (measured from the sheet's "tile connections"
@@ -6376,6 +6387,19 @@ fn river_piece(
     seen: &[Option<engine::player::TileView>],
     x: i32,
     y: i32,
+) -> usize {
+    let joins = |n: &engine::player::TileView| n.river || n.terrain == 10;
+    diagonals((w2, h, wraps), seen, x, y, joins)
+}
+
+/// The diagonal neighbours of `(x, y)` that are known and `join` it: north-east 1, south-east 2, south-west 4,
+/// north-west 8, as the original numbers its pictures (static, `0x46549f..0x4655c8`).
+fn diagonals(
+    (w2, h, wraps): (u16, u16, bool),
+    seen: &[Option<engine::player::TileView>],
+    x: i32,
+    y: i32,
+    join: impl Fn(&engine::player::TileView) -> bool,
 ) -> usize {
     let columns = usize::from(w2) / 2;
     let mut mask = 0;
@@ -6392,7 +6416,7 @@ fn river_piece(
             .get(ny as usize * columns + nx as usize / 2)
             .copied()
             .flatten();
-        if neighbour.is_some_and(|n| n.river || n.terrain == 10) {
+        if neighbour.is_some_and(|n| join(&n)) {
             mask |= 1 << bit;
         }
     }

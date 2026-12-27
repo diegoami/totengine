@@ -295,6 +295,10 @@ impl HumanSession {
         resumed: bool,
     ) -> Result<Self, String> {
         game.world.human_mask = 0;
+        if lineup.has_the_originals() {
+            // Before anybody is seated: the players keep tables of their own.
+            game.rules.end_unit_table();
+        }
         // Told apart from its own before anything is played.
         if lineup.has_the_originals() && lineup.others() != 0 {
             game.world.others_play(lineup.others());
@@ -325,7 +329,10 @@ impl HumanSession {
         }
         match session.may_correct() {
             0 => {}
-            which => session.game.correct(viewer, which)?,
+            which => {
+                session.game.correct(viewer, which)?;
+                session.seat_players_anew()?;
+            }
         }
         if let Some(lists) = session.may_name_cities() {
             session.game.name_cities(viewer, lists)?;
@@ -421,6 +428,13 @@ impl HumanSession {
                 (c, cities[usize::from(c)], own)
             })
             .collect()
+    }
+
+    /// How often the original's AI came to something its port lacks: a value nobody wrote, or a place it
+    /// does not reach. 0 in every game that is sound.
+    pub fn unported_reads(&self) -> u64 {
+        let ai = self.game.world.native_ai.as_ref();
+        ai.map_or(0, |ai| ai.tally.missing + ai.tally.off_the_map)
     }
 
     /// Whose move it is, 0 the barbarians' and `None` the end of the round.
@@ -633,6 +647,43 @@ mod tests {
         assert!(s.view().dispatches.is_empty());
         let cities = s.game.world.cities.iter().filter(|c| c.city_id != 0);
         assert!(cities.count() >= 5, "each of the five has founded one");
+    }
+
+    /// The game asks for corrections once everybody is seated, and seats them anew: each its own bot, with a unit table
+    /// that ends where the original's does.
+    #[test]
+    fn a_correction_leaves_every_seat_its_own_bot() {
+        let text = include_str!("../../tests/fixtures/campaign-rules.txt");
+        let (head, tail) = text.split_once("@UNITS\n").unwrap();
+        let (table, rest) = tail.split_once("\n@").unwrap();
+        let rules = tot_kit::parse_rules(&format!(
+            "{head}@UNITS\n{}\n\n; Sound effects\n: Extra1.wav\n\n@{rest}\n{}",
+            table.trim_end(),
+            include_str!("../../tests/fixtures/builtin-settings.txt")
+        ));
+        let types = rules.unit_types();
+        assert_eq!(rules.unit_names().len(), types + 1);
+        let seats = |rule: AiPolicy, other: AiPolicy| {
+            let config = NewGameConfig {
+                gameplay_seed: 7,
+                ..Default::default()
+            };
+            let lineup = crate::lineup::LineUp::from(rule).with(3, other);
+            let mut s = HumanSession::watch_generated(config, rules.clone(), 1, lineup).unwrap();
+            assert!(s.game.log().contains(" corrections "));
+            assert_eq!(s.game.rules.unit_names().len(), types);
+            play(&mut s, 3, |_, _| {});
+            // Only the original's AI gives this order.
+            (1..8u8)
+                .filter(|civ| s.game.log().contains(&format!(" C {civ} unit-ai ")))
+                .collect::<Vec<_>>()
+        };
+        let (own, other) = (AiPolicy::OriginalUnits1, AiPolicy::BuiltIn1);
+        let mut all = seats(own, own);
+        assert!(all.contains(&1) && all.contains(&3), "{all:?}");
+        all.retain(|&civ| civ != 3);
+        assert_eq!(seats(own, other), all);
+        assert_eq!(seats(other, own), [3]);
     }
 
     /// Whose eyes one looks through is no part of the game.

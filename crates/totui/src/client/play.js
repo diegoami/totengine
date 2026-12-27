@@ -86,6 +86,10 @@ async function sprite(key) {
   const promise = (async () => {
     let r = await fetch(`/sprite/${assets}/${key}`);
     if (!r.ok) throw Error("Artwork unavailable: " + key);
+    if (r.status === 204) {
+      console.warn("These sheets have no picture " + key);
+      return document.createElement("canvas");
+    }
     const buffer = await r.arrayBuffer(),
       v = new DataView(buffer),
       w = v.getUint32(0, true),

@@ -291,9 +291,9 @@ fn a_scenario_counts_movement_in_its_road_steps() {
         let whole: Vec<u32> = thirds.iter().map(|m| m / 3 * steps).collect();
         let mut native = begin(steps, AiPolicy::OriginalUnits1);
         assert_eq!(native.view().observation.movement_parts, steps);
-        // It counts so already; there is nothing to ask for.
+        // It counts so already; it asks for the rest alone.
         native.ask_corrections().unwrap();
-        assert!(!native.checkpoint("x").contains("corrections"));
+        assert!(native.checkpoint("x").contains(" corrections 4\n"));
         assert_eq!(left(&mut native), whole);
         // A civ born later gets its player too.
         native.rebirth_for_tests(2);
@@ -305,7 +305,7 @@ fn a_scenario_counts_movement_in_its_road_steps() {
         other.ask_corrections().unwrap();
         assert_eq!(other.view().observation.movement_parts, steps);
         let text = other.checkpoint("x");
-        assert!(text.contains(" corrections 2\n"));
+        assert!(text.contains(" corrections 6\n"));
         let given = Some((bytes.as_slice(), None));
         let again = HumanSession::restore_with(with(steps), "x", &text, given).unwrap();
         assert_eq!((again.view(), again.checkpoint("x")), (other.view(), text));
@@ -390,9 +390,17 @@ fn installed_scenarios_are_watched() {
                 .unwrap_or_else(|| panic!("{path}: stands still"));
             rounds += usize::from(step.civ.is_none());
         }
-        session.edit_world_for_tests(|w, _| {
+        session.edit_world_for_tests(|w, rules| {
             let t = &w.native_ai.as_ref().unwrap().tally;
             assert!(t.visits > 150, "{path}: {t:?}");
+            // Nobody builds the remark that the files' `@UNITS` ends with.
+            assert!(s.rules.unit_names().len() >= s.rules.unit_types(), "{path}");
+            assert_eq!(rules.unit_names().len(), s.rules.unit_types(), "{path}");
+            let last = rules.unit_names().len() as i8;
+            assert!(
+                w.cities.iter().all(|c| c.city_id == 0 || c.building < last),
+                "{path}"
+            );
             assert_eq!(
                 (t.missing, t.off_the_map, t.production_refusals),
                 (0, 0, 0),

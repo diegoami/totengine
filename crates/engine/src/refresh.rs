@@ -140,6 +140,8 @@ pub struct RefreshInputs {
 pub struct Refresh {
     pub writes: BTreeMap<u32, u8>,
     pub calls: Vec<String>,
+    /// Byte `+0x0b` of every unit when it is done.
+    pub(crate) seen: Vec<u8>,
 }
 
 /// The arguments of a refresh call to `0x4796d0`, on the surface map.
@@ -450,9 +452,9 @@ pub fn refresh_unit(i: &RefreshInputs) -> Refresh {
     refresh(i, true, &mut |_| None)
 }
 
-/// The notes and meetings of a refresh, without its other effects.
-pub(crate) fn refresh_seen<'a>(i: &'a RefreshInputs, tell: &'a mut Tell<'a>) {
-    refresh(i, false, tell);
+/// The notes and meetings of a refresh, without its other effects; answers with byte `+0x0b` of each unit after it.
+pub(crate) fn refresh_seen<'a>(i: &'a RefreshInputs, tell: &'a mut Tell<'a>) -> Vec<u8> {
+    refresh(i, false, tell).seen
 }
 
 fn refresh<'a>(i: &'a RefreshInputs, record_effects: bool, tell: &'a mut Tell<'a>) -> Refresh {
@@ -785,6 +787,7 @@ fn refresh<'a>(i: &'a RefreshInputs, record_effects: bool, tell: &'a mut Tell<'a
 
 fn finish(r: Run) -> Refresh {
     Refresh {
+        seen: r.units.iter().map(|u| u.vis).collect(),
         writes: r.writes,
         calls: r.calls,
     }

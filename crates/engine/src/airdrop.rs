@@ -427,6 +427,7 @@ impl WorldState {
         (u.orders, u.carrier, u.goto) = (crate::unit_orders::NONE, None, None);
         self.place_at_head(&[unit], to);
         self.settle_tiles(from, to, civ);
+        self.set_noticed(unit, 0);
         self.units[unit].paradropped = true;
         let taken = city.filter(|_| owner != Some(civ));
         if taken.is_some() {

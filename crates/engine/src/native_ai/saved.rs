@@ -151,6 +151,7 @@ impl WorldState {
                 step: raw[0x0d],
                 mission: raw[0x0e],
                 wait: raw[0x10],
+                noticed: raw[0x0b],
             };
         }
         self.native_ai = Some(Box::new(ai));

@@ -278,6 +278,11 @@ impl WorldState {
             // It crashed on the tile it had entered or fought from, and had seen what lies there
             // (`0x5500e2`, before the crash at `0x5504ac`).
             self.see_from(rules, type_id, civ, if after_attack { at } else { to });
+            if self.units[unit].id == 0 {
+                self.units[unit].id = id;
+                self.refresh_native_unit_notes(rules, unit, civ);
+                self.units[unit].id = 0;
+            }
         }
         if self.units[unit].id != id {
             return fought && rival.is_some_and(|o| o != 0);
@@ -457,6 +462,7 @@ impl WorldState {
         if let Some(home) = home {
             let at = (self.cities[home].x, self.cities[home].y);
             self.place_at_head(&[envoy], at);
+            self.set_noticed(envoy, 0);
         }
         self.tally(|t| t.expelled += 1);
         self.refresh_native_unit_notes(rules, envoy, civ);

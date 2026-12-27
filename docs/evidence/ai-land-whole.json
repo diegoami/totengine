@@ -56,7 +56,7 @@
     "16": 338,
     "255": 1074
   },
-  "input_sha256": "b94947a3a63baaf28fafabc8e51ef4e4073df1b72a3271213c2da16f27864aac",
+  "input_sha256": "fed26fc3567d5b0a3fd301a63003367293a7cd985141e4059d5a326405eb53bb",
   "output_orders": {
     "1": 1339,
     "12": 166,
@@ -96,5 +96,5 @@
   "unreached_block_markers": [
     "0x511f4c"
   ],
-  "vectors_sha256": "ef9ebb51503413d61d3a21bd1a5af5e02d9541afce035d48fd429d3e4d387207"
+  "vectors_sha256": "d15580df4b1ff58fe888867f9d3d8dae0cb537b19bffe3e3422ce478ebb1c84b"
 }

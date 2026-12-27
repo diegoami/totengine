@@ -161,15 +161,16 @@ fn so_it_is_in_another_game() {
 /// The whole talks a new game asks for: advances, allies and calls for help, saved at each kind of question.
 #[test]
 fn whole_talks_are_saved_and_replayed() {
+    // No one game of a few hundred has all of them.
     let expected = [
         "EXCHANGE0",
         "EXCHANGEOTHER",
         "LEARN",
         "TAKECIV8",
-        "HELPME2",
         "DEMANDHELP",
         "HELPBONUS",
         "WELCOMEALLY",
     ];
-    open_questions(37, true, 221, &expected);
+    open_questions(164, true, 221, &expected);
+    open_questions(316, true, 110, &["HELPME2"]);
 }

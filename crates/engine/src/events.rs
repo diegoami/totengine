@@ -1262,7 +1262,9 @@ mod tests {
             format!("@IF\nTURN\nturn={turn}\n@THEN\nJUSTONCE\nTEXT\nTurn {turn}\nENDTEXT\n{end}\n")
         };
         let end = "@ENDIF";
-        let text = event(1, end) + &event(2, "@ENDI") + &event(3, end) + &event(4, end);
+        // Two with the same trigger, then the two run together, then one more.
+        let text =
+            event(1, end) + &event(1, end) + &event(2, "@ENDI") + &event(3, end) + &event(4, end);
         let read = |t: &str| {
             (
                 tot_kit::parse_events(t).unwrap(),
@@ -1270,19 +1272,18 @@ mod tests {
             )
         };
         let (first, apart) = read(&text);
-        assert_eq!((first.events.len(), apart.events.len()), (3, 4));
+        assert_eq!((first.events.len(), apart.events.len()), (4, 5));
         let mut e = EventEngine::new(first).with_apart(Some(apart.clone()));
         assert!(e.has_apart());
-        e.fired = [0, 2].into();
-        e.active[2] = [true, false];
-        e.pending = vec![(1, 5, Ctx::default())];
+        e.fired = [1, 3].into();
+        e.active[3] = [true, false];
+        e.pending = vec![(3, 5, Ctx::default())];
         e.read_apart().unwrap();
-        assert_eq!((&e.file, &e.fired), (&apart, &HashSet::from([0, 3])));
-        assert_eq!(
-            e.active,
-            [[false; 2], [false; 2], [false; 2], [true, false]]
-        );
-        assert_eq!((e.pending[0].0, e.has_apart()), (1, false));
+        assert_eq!((&e.file, &e.fired), (&apart, &HashSet::from([1, 4])));
+        let mut active = [[false; 2]; 5];
+        active[4] = [true, false];
+        assert_eq!(e.active, active);
+        assert_eq!((e.pending[0].0, e.has_apart()), (4, false));
         assert!(e.read_apart().is_err());
         // One reading: nothing to ask for.
         let (first, apart) = read(&(event(1, end) + &event(2, end)));

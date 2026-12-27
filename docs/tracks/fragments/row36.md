@@ -67,4 +67,4 @@ The search for wins by seeds and line-ups ended with this version (owner, 2026-1
 | `recorded-win.json` | `crates/totui/src/client/watch/replay.rs` | `replay` (`-p totui --lib`) | 6 |
 | `recorded-orders.json` | `crates/totui/src/seat.rs` | `replay` (`-p totui --lib`) | 5 |
 
-**`docs/scenario-engine-baseline.json`**: `crates/totui/src/lib.rs`, `crates/totui/src/client/scenario.rs`, `crates/totui/src/client/tests.rs`, if they are pinned.
+**`docs/scenario-engine-baseline.json`**: part (d) changes `crates/totui/src/client/scenario.rs` (a game begins in `seat::begin`).

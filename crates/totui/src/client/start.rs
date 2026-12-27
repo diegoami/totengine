@@ -18,6 +18,7 @@ To watch a scenario play itself:
   --speed=1..4   slow, normal, fast, fastest
   --totpp=WHAT   the rules the scenario asks ToTPP for: scenario (followed, the default) or off
   --film         only the map, with captions and the civs (the key H)
+  --turn=N       plays on to this turn at once, without telling (the key G)
 To watch a recorded game, where one side is played to a plan:
   --replay=FILE  the file with its orders, in place of --watch, --seed and --bots
 CIVTOT_HOME names the Test of Time folder.";
@@ -40,6 +41,7 @@ pub struct Watch {
     film: bool,
     /// Whether the scenario's ToTPP rules are followed, if a word says it.
     totpp: Option<bool>,
+    turn: Option<i16>,
 }
 
 /// Takes the words about watching out of a client's `args` and leaves the others in their order.
@@ -54,7 +56,8 @@ pub fn watch_of(args: &mut Vec<OsString>) -> Result<Option<Watch>, String> {
             None => (word.as_str(), None),
         };
         if ![
-            "--watch", "--replay", "--seed", "--bots", "--follow", "--speed", "--film", "--totpp",
+            "--watch", "--replay", "--seed", "--bots", "--follow", "--speed", "--film", "--turn",
+            "--totpp",
         ]
         .contains(&name)
         {
@@ -97,6 +100,12 @@ pub fn watch_of(args: &mut Vec<OsString>) -> Result<Option<Watch>, String> {
                         ))
                     }
                 });
+            }
+            "--turn" => {
+                let turn = value.parse().ok().filter(|t| *t >= 0);
+                watch.turn = Some(turn.ok_or_else(|| {
+                    format!("--turn={value}: a turn is a whole number from 0, as in --turn=60")
+                })?);
             }
             "--follow" => watch.follow = Some(value.to_string()),
             _ => {
@@ -156,8 +165,7 @@ impl Client {
         }
         if let Some(file) = &watch.replay {
             let follow = self.start_replay(file, watch.follow.as_deref())?;
-            self.show_from(follow, watch.speed, watch.film);
-            return Ok(());
+            return self.begin_showing(follow, watch);
         }
         let file = self
             .scenario_named(&watch.file)
@@ -183,8 +191,14 @@ impl Client {
             self.seed = seed.to_string();
         }
         self.start_watching(&choice).map_err(wrong)?;
+        self.begin_showing(follow, watch)
+    }
+
+    fn begin_showing(&mut self, follow: Option<Follow>, watch: &Watch) -> Result<(), String> {
         self.show_from(follow, watch.speed, watch.film);
-        Ok(())
+        // The events of the opening turn, before the first round takes their place.
+        self.sync_notices();
+        self.go_to_turn(watch.turn)
     }
 
     /// The listed scenario of this name, whatever the case and the slashes.

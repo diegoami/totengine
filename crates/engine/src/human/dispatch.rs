@@ -88,7 +88,7 @@ pub enum Dispatch {
         side: Side,
     },
     /// Two other civs' treaties (`@SIGNALLIED`, `@SIGNPEACE`, `@CANCELPEACE`, `@DECLAREWAR`, `@CANCELALLIED`, `@WARENDS`).
-    Pact { civ: u8, other: u8, pact: Pact },
+    Pact { civ: u8, other: u8, pact: PactNews },
     /// `@DESTROYED`.
     CivDestroyed { civ: u8, by: Option<u8> },
     /// A civ lost its capital and split (`@SCHISM`).
@@ -114,7 +114,7 @@ pub enum Side {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Pact {
+pub enum PactNews {
     Peace,
     Alliance,
     War,

@@ -478,6 +478,8 @@ impl WorldState {
                     && c.map_id == 0
                     && c.owner & 0xFF == civ
                     && i != source
+                    // `0x54a700`: on the same map.
+                    && crate::several_maps::same_map(c.y, self.cities[source].y)
                     && c.has_building(AIRPORT)
             })
             .collect();

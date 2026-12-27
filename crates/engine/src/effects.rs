@@ -140,10 +140,13 @@ impl WorldState {
         if kind == Some(None) {
             return Applied::Skipped(format!("unknown unit {unit:?}"));
         }
-        let goal = (u16::try_from(to.0), u16::try_from(to.1));
-        let (Ok(x), Ok(y), 0) = (goal.0, goal.1, map) else {
+        let tall = |y: i32| crate::several_maps::tall(map, y);
+        let goal = (u16::try_from(to.0), u16::try_from(tall(to.1)));
+        let there = usize::try_from(map).is_ok_and(|map| map < self.map.maps());
+        let (Ok(x), Ok(y), true) = (goal.0, goal.1, there) else {
             return Applied::Skipped("off the map that is played".into());
         };
+        let rect = rect.map(|(x, y)| (x, tall(y)));
         let mut sent = 0;
         for slot in (0..self.units.len()).rev() {
             let u = &self.units[slot];
@@ -219,6 +222,7 @@ impl WorldState {
         events.civ_names = self.event_civ_names();
         events.leaders = self.ai_state.leader_ids;
         events.last_map = self.warming.maps.len() as i32 - 1;
+        events.all_maps = self.map.maps() > 1;
         events.find_towns(&self.cities);
     }
 
@@ -619,13 +623,16 @@ impl WorldState {
                 map,
                 exceptions,
             } => {
-                if *map != 0 {
+                if usize::try_from(*map).is_ok_and(|map| map >= self.map.maps()) || *map < 0 {
                     return Applied::Skipped(format!("map {map} is not modelled"));
                 }
+                let rect: Vec<(i32, i32)> = (rect.iter())
+                    .map(|&(x, y)| (x, crate::several_maps::tall(*map, y)))
+                    .collect();
                 let Some(t) = u8::try_from(*terrain).ok().filter(|&t| t <= 10) else {
                     return Applied::Skipped(format!("invalid terrain {terrain}"));
                 };
-                self.change_terrain(rules, t, rect, *exceptions)
+                self.change_terrain(rules, t, &rect, *exceptions)
             }
             Effect::Text { .. } | Effect::PlayTrack(_) | Effect::DontPlayWonders => {
                 Applied::NoState
@@ -800,7 +807,8 @@ impl WorldState {
         // `0x4d2d75..0x4d2de3`: every city of the map claims its tiles again, first slot first.
         for k in 0..self.cities.len() {
             let c = &self.cities[k];
-            if c.city_id != 0 && c.map_id == 0 {
+            let here = crate::several_maps::same_map(c.y, y1.max(0) as u16);
+            if c.city_id != 0 && c.map_id == 0 && here {
                 self.claim_founded_tiles((c.x, c.y), (c.owner & 0xf) as u8);
             }
         }

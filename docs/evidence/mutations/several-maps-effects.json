@@ -1,0 +1,22 @@
+[
+ [
+  "MOVEUNIT from the first map",
+  "        let rect = rect.map(|(x, y)| (x, tall(y)));\n",
+  ""
+ ],
+ [
+  "MOVEUNIT to the first map",
+  "u16::try_from(tall(to.1))",
+  "u16::try_from(to.1)"
+ ],
+ [
+  "CHANGETERRAIN on the first map",
+  "(x, crate::several_maps::tall(*map, y))",
+  "(x, y)"
+ ],
+ [
+  "the events do not know the game",
+  "        events.all_maps = self.map.maps() > 1;\n",
+  ""
+ ]
+]

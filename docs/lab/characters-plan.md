@@ -95,7 +95,7 @@ Visigoths 1, 1, 0 instead of 0, 0, 0, their own version, seeds 1 to 12: 0.2 obje
 
 ### Setting 2: holding objective cities (step B)
 
-**It does not help, and is taken out again.** The setting is built, tested (32 of 32 mutations) and measured in commit `b8875820`; the code after it does not have it. This is its record.
+**It does not help, and is taken out again.** The setting is built, tested (32 of 32 mutations) and measured in commit `b8875826`; the code after it does not have it. This is its record.
 
 `CIV hold M N MEANS`: an objective city that counts one is to have M defenders, one that counts three N. Means, one or more: `stay` (the best defenders inside are left out of the unit loop), `build` (a city short of them builds one), `send` (soldiers within six steps come); with `near` only while an enemy's soldier is within three steps. All of it happens between the ported strategy pass and the unit loop (`native_ai/hold.rs`); no ported function changed.
 
@@ -116,7 +116,7 @@ Visigoths 1, 1, 0 instead of 0, 0, 0, their own version, seeds 1 to 12: 0.2 obje
 | `stay build`, defending role only | -3.2 (1 2), -6.6 (3 6) | |
 | `stay`, defending role only | -4.4 (1 2), -5.2 (3 6) | |
 
-**Judged** on seeds 101 to 124, which the tuning had not touched, on engine code `0c75a80f`: the best form of the tuning, and the plan's own form (`stay build`), each civ in its own version.
+**Judged** on seeds 101 to 124, which the tuning had not touched, on engine code `0c75a806`: the best form of the tuning, and the plan's own form (`stay build`), each civ in its own version.
 
 | Civ and form | Median | Mean difference | 95 in 100 | Better, worse | Chance alone | Won, stalemate, lost |
 | --- | --- | ---: | :---: | :---: | ---: | --- |

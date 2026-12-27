@@ -242,8 +242,11 @@ when a later fix added breakages.
 | `space-race.json` | `crates/engine/src/original_production/home_improvements.rs` | `space_race` | 7 |
 | `destroy-civ.json` | `crates/engine/src/removal.rs` | `wiped_out` (needs `CIVTOT_HOME`) | 9 |
 | `destroy-civ-event.json` | `crates/engine/src/effects.rs` | `an_event_destroys` | 2 |
+| `tidings.json` | `crates/engine/src/human/dispatch/tidings.rs` | `human::dispatch` | 18 |
+| `event-rules.json` | `crates/engine/src/events.rs`, `player.rs` | `event_rules`, `random_delay` | 11 |
 | `several-maps.json` | `crates/engine/src/several_maps.rs` | `several_maps` | 29 |
-| `crossing.json` | `crates/engine/src/crossing.rs` | `cross`; needs the installation (Midgard) | 16 |
+| `several-maps-*.json` (ten lists: the round and the events by map) | the module each names | `several_maps`; needs the installation (Midgard) | 24 |
+| `crossing.json` | `crates/engine/src/crossing.rs` | `cross`; needs the installation (Midgard) | 18 |
 | `look-on.json` | `crates/engine/src/human/watch.rs` | `looking_on` (`-p engine --lib`) | 4 |
 | `recorded-win.json` | `crates/totui/src/client/watch/replay.rs` | `replay` (`-p totui --lib`) | 6 |
 | `recorded-orders.json` | `crates/totui/src/seat.rs` | `replay` (`-p totui --lib`) | 5 |

@@ -1,0 +1,7 @@
+[
+ [
+  "a city of another map",
+  "            .filter(|(_, c)| crate::several_maps::same_map(c.y, y))\n",
+  ""
+ ]
+]

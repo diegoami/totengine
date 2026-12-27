@@ -19,7 +19,8 @@ pub mod saved_events;
 
 pub use coverage::{MapRecords, TotppSection};
 pub use events::{
-    parse_events, parse_events_apart, Command, Event, EventError, EventFile, Value, MODIFIERS,
+    parse_events, parse_events_apart, Command, Event, EventError, EventFile, Value, LOCATION_MAPS,
+    MODIFIERS,
 };
 pub use labels::{Labels, MONTH_LABEL};
 pub use mp::{parse_mp, parse_mp_file, MpFormat, MpMap};

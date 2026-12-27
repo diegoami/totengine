@@ -4,7 +4,7 @@
 //! original says nothing (theft, sabotage, poison, pillage, the end of trade), they are ours. An emissary's words are the
 //! client's own (`client::emissary`).
 
-use engine::human::{CivNames, Deed, Dispatch, Pact, Side, Work};
+use engine::human::{CivNames, Deed, Dispatch, PactNews, Side, Work};
 
 /// What the words are filled with.
 pub trait Names {
@@ -92,24 +92,24 @@ fn wonder(names: &dyn Names, civ: u8, wonder: u8, work: Work, city: Option<&str>
     }
 }
 
-fn pact(names: &dyn Names, civ: u8, other: u8, pact: Pact) -> String {
+fn pact(names: &dyn Names, civ: u8, other: u8, pact: PactNews) -> String {
     let (key, ours) = match pact {
-        Pact::Peace => (
+        PactNews::Peace => (
             "SIGNPEACE",
             "The %STRING0 and the %STRING1 have made peace.",
         ),
         // The original's box also names whom it is against.
-        Pact::Alliance => ("", "The %STRING0 and the %STRING1 have become allies."),
-        Pact::War => ("DECLAREWAR", "The %STRING0 and the %STRING1 are at war."),
-        Pact::PeaceBroken => (
+        PactNews::Alliance => ("", "The %STRING0 and the %STRING1 have become allies."),
+        PactNews::War => ("DECLAREWAR", "The %STRING0 and the %STRING1 are at war."),
+        PactNews::PeaceBroken => (
             "CANCELPEACE",
             "The %STRING0 and the %STRING1 have broken their peace.",
         ),
-        Pact::AllianceEnded => (
+        PactNews::AllianceEnded => (
             "CANCELALLIED",
             "The %STRING0 and the %STRING1 are no longer allies.",
         ),
-        Pact::WarOver => (
+        PactNews::WarOver => (
             "WARENDS",
             "The war of the %STRING0 and the %STRING1 is over.",
         ),
@@ -166,12 +166,12 @@ pub fn section(news: &Dispatch) -> &'static str {
             Side::Others => "CITYCAPTURE2",
         },
         Dispatch::Pact { pact, .. } => match pact {
-            Pact::Peace => "SIGNPEACE",
-            Pact::Alliance => "SIGNALLIED",
-            Pact::War => "DECLAREWAR",
-            Pact::PeaceBroken => "CANCELPEACE",
-            Pact::AllianceEnded => "CANCELALLIED",
-            Pact::WarOver => "WARENDS",
+            PactNews::Peace => "SIGNPEACE",
+            PactNews::Alliance => "SIGNALLIED",
+            PactNews::War => "DECLAREWAR",
+            PactNews::PeaceBroken => "CANCELPEACE",
+            PactNews::AllianceEnded => "CANCELALLIED",
+            PactNews::WarOver => "WARENDS",
         },
         Dispatch::CivDestroyed { .. } => "DESTROYED",
         Dispatch::CivilWar { .. } => "SCHISM",

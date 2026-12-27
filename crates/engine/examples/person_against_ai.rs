@@ -102,6 +102,12 @@ fn main() {
                 Dispatch::SneakAttack { .. } => "sneak attack".into(),
                 Dispatch::Bribed { .. } => "bribed".into(),
                 Dispatch::Mission { deed, .. } => format!("{deed:?}"),
+                Dispatch::Wonder { work, .. } => format!("wonder {work:?}"),
+                Dispatch::Pact { pact, .. } => format!("others: {pact:?}"),
+                other => {
+                    let text = format!("{other:?}");
+                    text.split(' ').next().unwrap_or_default().into()
+                }
             };
             *told.entry(name).or_insert(0) += 1;
         }

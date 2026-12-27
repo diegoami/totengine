@@ -159,7 +159,12 @@ offer them too ([below](#experimental-scenario-play)).
 - How a civilization feels about you changes from turn to turn: broken treaties, your
   strength and your place among the powers count.
 - **News of the other civilizations** opens when your turn begins: declarations of war, attacks on
-  your units, units they bribed, cities you have lost, and what their Diplomats did. It is kept in
+  your units, units they bribed, cities you have lost, and what their Diplomats did. A city whose people
+  were bought to revolt says so: no battle was lost there. You also hear which wonder or advance went
+  with a city, of Partisans, of a new embassy, of your envoy sent home, of works pillaged near your
+  cities and of trade that ended with a city's fall. Of the others you hear when they begin, change, give up
+  or finish a wonder, move their capital, split or perish; and of their treaties, wars and conquests as long as you have an
+  embassy with one of the two, Marco Polo's Embassy or the United Nations, and of your allies' in any case. It is kept in
   **World > Messages**. **Advisors > Known contacts** (F3) shows how you stand with each.
 
 A game you began before these talks of allies and advances were there goes on without them.

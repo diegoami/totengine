@@ -5,7 +5,7 @@
 //! open demo, they are ours. The original's boxes also name the ruler's title and the emissary's mood, and
 //! the attacks are animated there; here they are left out, and an attack is a line of text.
 
-use engine::human::{About, Deed, Dispatch};
+use engine::human::{About, Dispatch};
 
 use super::ending::Question;
 use super::*;
@@ -555,11 +555,7 @@ impl Client {
     }
 
     /// Who said it, for an emissary's own words, and the text.
-    fn dispatch_text(&self, v: &HumanView, n: &Dispatch) -> (Option<u8>, String) {
-        let names = |civ: u8| {
-            let session = self.loaded.as_ref().map(|l| &l.session);
-            session.map(|s| s.names_of(civ)).unwrap_or_default()
-        };
+    pub(super) fn dispatch_text(&self, v: &HumanView, n: &Dispatch) -> (Option<u8>, String) {
         match n {
             Dispatch::Spoke {
                 civ,
@@ -576,107 +572,43 @@ impl Client {
                 };
                 (Some(*civ), text)
             }
-            Dispatch::Attacked {
-                civ,
-                kind,
-                at,
-                lost,
-                won,
-            } => {
-                let who = names(*civ);
-                let place = self.place(v, *at);
-                let attacker = kind.map_or_else(
-                    || who.plural.clone(),
-                    |k| format!("{} {}", who.adjective, self.item_name(k as i8)),
-                );
-                let units: Vec<String> = lost.iter().map(|&k| self.item_name(k as i8)).collect();
-                let text = match (won, units.is_empty()) {
-                    (true, false) => {
-                        format!(
-                            "{attacker} attacked {place}. We lost: {}.",
-                            units.join(", ")
-                        )
-                    }
-                    (true, true) => format!("{attacker} attacked {place}."),
-                    (false, _) => format!("{attacker} attacked {place} and lost."),
-                };
-                (None, text)
-            }
-            Dispatch::CityLost {
-                civ,
-                name,
-                gold,
-                razed,
-                ..
-            } => {
-                let who = names(*civ).plural;
-                let text = if *razed {
-                    format!("{who} destroy {name}.")
-                } else {
-                    let native = self.game_box("CITYCAPTURE").map(|b| b.text.join(" "));
-                    native
-                        .filter(|t| !t.is_empty())
-                        .unwrap_or_else(|| {
-                            "%STRING1 %STRING3 %STRING0. %NUMBER0 gold pieces plundered.".into()
-                        })
-                        .replace("%STRING0", name)
-                        .replace("%STRING1", &who)
-                        .replace("%STRING3", "capture")
-                        .replace("%NUMBER0", &gold.to_string())
-                };
-                (None, text)
-            }
-            Dispatch::Mission { civ, city, deed } => {
-                let spy = format!("{} Diplomats", names(*civ).adjective);
-                let text = match deed {
-                    Deed::Foiled => format!("{spy} were caught at the gates of {city}."),
-                    Deed::Stole { advance } => {
-                        let what = self.tech_name(usize::from(*advance));
-                        format!("{spy} stole {what} in {city}.")
-                    }
-                    Deed::Sabotaged { improvement: None } => {
-                        format!("{spy} sabotaged the production of {city}.")
-                    }
-                    Deed::Sabotaged {
-                        improvement: Some(i),
-                    } => format!("{spy} destroyed {} in {city}.", self.item_name(-(*i as i8))),
-                    Deed::Poisoned => format!("{spy} poisoned the water of {city}."),
-                    Deed::Bombed => format!("{spy} set off a nuclear device in {city}!"),
-                };
-                (None, text)
-            }
-            Dispatch::Bribed { civ, kind, at } => {
-                let native = self.game_box("DESERTED").map(|b| b.text.join(" "));
-                let text = native
-                    .filter(|t| !t.is_empty())
-                    .unwrap_or_else(|| "%STRING0 %STRING1 bribed by %STRING2!".into());
-                let own = names(v.observation.civ).adjective;
-                let text = text
-                    .replace("%STRING0", &own)
-                    .replace("%STRING1", &self.item_name(*kind as i8))
-                    .replace("%STRING2", &names(*civ).plural);
-                (None, format!("{text} ({})", self.place(v, *at)))
-            }
-            Dispatch::SneakAttack {
-                civ,
-                broke_cease_fire,
-            } => {
-                let who = names(*civ);
-                let (key, ours, name) = if *broke_cease_fire {
-                    (
-                        "BREAKCEASE",
-                        "The %STRING0 have broken the cease-fire!",
-                        who.plural,
-                    )
-                } else {
-                    ("SNEAK", "Sneak attack by %STRING0 forces!", who.adjective)
-                };
-                let native = self.game_box(key).map(|b| b.text.join(" "));
-                let text = native
-                    .filter(|t| !t.is_empty())
-                    .unwrap_or_else(|| ours.into());
-                (None, text.replace("%STRING0", &name))
+            other => {
+                let names = Told { client: self, v };
+                (None, crate::tidings::text(other, &names))
             }
         }
+    }
+}
+
+/// The names and boxes [`crate::tidings`] words the news with.
+struct Told<'a> {
+    client: &'a Client,
+    v: &'a HumanView,
+}
+
+impl crate::tidings::Names for Told<'_> {
+    fn civ(&self, civ: u8) -> engine::human::CivNames {
+        let session = self.client.loaded.as_ref().map(|l| &l.session);
+        session.map(|s| s.names_of(civ)).unwrap_or_default()
+    }
+
+    fn own(&self) -> u8 {
+        self.v.observation.civ
+    }
+
+    fn item(&self, item: i8) -> String {
+        self.client.item_name(item)
+    }
+
+    fn advance(&self, id: usize) -> String {
+        self.client.tech_name(id)
+    }
+
+    fn place(&self, at: (u16, u16)) -> String {
+        self.client.place(self.v, at)
+    }
+
+    fn game_text(&self, key: &str) -> Option<String> {
+        self.client.game_box(key).map(|b| b.text.join(" "))
     }
 }

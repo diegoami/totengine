@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """The arena's counting, on games made up here."""
+import argparse
 import contextlib
 import io
 import json
@@ -127,6 +128,14 @@ class Arena(unittest.TestCase):
 
     def test_a_small_chance_is_not_shown_as_nothing(self):
         self.assertEqual([arena.chance(p) for p in (1.0, 0.001, 2 / 4096, 0.0)], ["1.000", "0.001", "under 0.001", "under 0.001"])
+
+    def test_a_sheet_comes_after_the_jobs(self):
+        words = dict(binary="arena", scenario="x.scn", lineup="character-1")
+        plain = arena.command(argparse.Namespace(**words, jobs=None), [1, 3])
+        self.assertEqual(plain, ["arena", "x.scn", "character-1", "1,3"])
+        self.assertEqual(arena.command(argparse.Namespace(**words, jobs=2, characters=None), [1])[4:], ["2"])
+        both = arena.command(argparse.Namespace(**words, jobs=None, characters="s.txt"), [1])
+        self.assertEqual((both[4].isdigit(), both[5:]), (True, ["s.txt"]))
 
 
 if __name__ == "__main__":

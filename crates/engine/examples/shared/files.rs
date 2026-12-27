@@ -1,6 +1,7 @@
 //! What an installed scenario needs besides its own file: its `Rules.txt` and `Events.txt`, from its
 //! folder, or from the folder above when it has no Rules of its own, as the clients do (ours: the
 //! original looks beside the file and then in `Original`).
+use engine::character::Sheet;
 use engine::events::EventEngine;
 use engine::human::ScenarioInput;
 use std::path::{Path, PathBuf};
@@ -13,6 +14,15 @@ pub struct Files {
     events: Option<EventFile>,
     /// The folder above, if the files are its.
     pub lent_by: Option<PathBuf>,
+}
+
+/// A sheet of characters from a file, if one is named.
+pub fn characters(path: Option<&String>) -> Result<Option<Sheet>, String> {
+    let Some(path) = path else { return Ok(None) };
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    Sheet::parse(&text)
+        .map(Some)
+        .map_err(|e| format!("{path}: {e}"))
 }
 
 fn text(folder: &Path, wanted: &str) -> Option<String> {

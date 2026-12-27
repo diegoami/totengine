@@ -111,6 +111,15 @@ impl Bytes {
         if rules.unit_role(usize::from(world.units[unit].type_id)) == Some(5) {
             bytes.fertile_land = crate::restart::fertile_landmass_tiles(world);
             bytes.expansion = crate::restart::leader_rows(rules).map(|row| row.trait_expand);
+            // The row the unit will ask for is its leader's.
+            let civ = usize::from(world.units[unit].owner);
+            let row = usize::try_from(world.ai_state.leader_ids[civ & 7]).ok();
+            if let (Some(t), Some(row)) = (
+                world.temper(civ),
+                row.and_then(|r| bytes.expansion.get_mut(r)),
+            ) {
+                *row = t.expand;
+            }
         }
         bytes
     }
@@ -311,6 +320,29 @@ impl Callees for Answers<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A character's Settlers read its own bent for expansion in their leader's row, and no other row changes.
+    #[test]
+    fn settlers_ask_for_the_temper_of_their_civ() {
+        let c = crate::native_ai::tests::campaign(1, 1);
+        let (rules, mut w) = (&c.game.rules, c.game.world.clone());
+        let settler = |u: &crate::Unit| u.id != 0 && rules.unit_role(u.type_id.into()) == Some(5);
+        let unit = w.units.iter().position(settler).unwrap();
+        let civ = usize::from(w.units[unit].owner);
+        let row = w.ai_state.leader_ids[civ] as usize;
+        let leaders = Bytes::for_visit(rules, &w, unit).expansion;
+        let bent = if leaders[row] == 1 { -1 } else { 1 };
+        let sheet = |civ| {
+            let text = format!("character-1\nscenario 0000000000000000\n{civ} temper 0 {bent} 0");
+            crate::character::Sheet::parse(&text).unwrap().cast
+        };
+        w.cast = sheet(civ);
+        let mut wanted = leaders;
+        wanted[row] = bent;
+        assert_eq!(Bytes::for_visit(rules, &w, unit).expansion, wanted);
+        w.cast = sheet(civ % 7 + 1);
+        assert_eq!(Bytes::for_visit(rules, &w, unit).expansion, leaders);
+    }
 
     /// A computer irrigates plains from the first government on, though the work takes five turns.
     #[test]

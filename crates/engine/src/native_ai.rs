@@ -466,6 +466,10 @@ impl WorldState {
         let (held_by, ran) = ai.tribes[c];
         if held_by != mark || turn.wrapping_sub(ran) > 1 {
             ai.forget(civ);
+            // A character is written for the civ the scenario begins with.
+            if held_by != 0 {
+                self.cast.forget(civ);
+            }
         }
         ai.tribes[c] = (mark, turn);
         ai.civs |= 1 << civ;

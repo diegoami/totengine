@@ -1,0 +1,7 @@
+[
+  [
+    "partisans unseen",
+    "self.notice(unit, captor);",
+    "let _ = unit;"
+  ]
+]

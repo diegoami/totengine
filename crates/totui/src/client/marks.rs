@@ -206,8 +206,7 @@ mod tests {
 
     #[test]
     fn the_letters_are_those_of_the_rules() {
-        let rules =
-            tot_kit::parse_rules("@ORDERS\nFortify, V\nFortified, V\nSleep, s\n\n").unwrap();
+        let rules = tot_kit::parse_rules("@ORDERS\nFortify, V\nFortified, V\nSleep, s\n\n");
         let all = |rules| {
             [0xff, 1, 2, 3, 5, 12, 0x2c]
                 .map(|o| letter(rules, o))

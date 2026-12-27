@@ -113,5 +113,40 @@
   "a view with tall places",
   "            *y = without_map(*y);\n",
   ""
+ ],
+ [
+  "one terrain table for all",
+  "        GROUND_APART * (tile / self.surface()) + terrain\n",
+  "        terrain\n"
+ ],
+ [
+  "the first map's tables for a place",
+  "    GROUND_APART * map_of(y)\n",
+  "    0 * map_of(y)\n"
+ ],
+ [
+  "the first map's terrains again",
+  "let rows = own.unwrap_or_else(|| first.clone());",
+  "let rows = own.map_or(first.clone(), |_| first.clone());"
+ ],
+ [
+  "the resources are left out",
+  "rows.into_iter().take(ROWS)",
+  "rows.into_iter().take(11)"
+ ],
+ [
+  "one seed for all",
+  "            Some(other) => (self.other_seeds.get(other).copied()).unwrap_or(self.resource_seed),",
+  "            Some(_) => self.resource_seed,"
+ ],
+ [
+  "the header's seed for all",
+  "            tiles.resource_seed = map.seed;\n",
+  ""
+ ],
+ [
+  "resources by the tall row",
+  "byte, x, own_row(self.stored_h as i32, y))",
+  "byte, x, y)"
  ]
 ]

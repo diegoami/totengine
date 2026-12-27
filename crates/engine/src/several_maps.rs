@@ -9,8 +9,8 @@
 //! The landmasses need nothing: the original numbers them 64 to a map in one table of 256 (static, from the files).
 //!
 //! **Not used by a game yet.** [`crate::boot`] loads the first map alone and keeps the others aside, until a game asks
-//! for [`ALL_MAPS`]. What is still missing here: terrain rules by
-//! map, the villages of the other maps, and every way from one map to another.
+//! for [`ALL_MAPS`]. What is still missing here: every way
+//! from one map to another.
 
 use crate::player::Observation;
 use crate::{City, MapState, Unit, WorldState};
@@ -82,6 +82,8 @@ pub(crate) fn with_map(text: String, y: usize, map: usize) -> String {
 }
 
 /// The reverse: the text without the word, and the map; 0 when there is none.
+///
+/// It looks at every word, so no order or command may carry free text: names are written in hex, and must stay so.
 pub(crate) fn without_map_word(text: &str) -> (std::borrow::Cow<'_, str>, usize) {
     let of = |word: &str| word.strip_prefix('@').and_then(|map| map.parse().ok());
     match text.split(' ').find_map(of) {
@@ -173,7 +175,61 @@ pub fn without_map(y: u16) -> u16 {
     y % ROWS_APART
 }
 
+/// Rows from the terrain of one map to that of the next in the rules of a game on several maps ([`add_ground`]).
+pub(crate) const GROUND_APART: usize = 64;
+
+/// The first terrain row of the map on which `y` lies.
+pub(crate) fn ground_of(y: u16) -> usize {
+    GROUND_APART * map_of(y)
+}
+
+/// `@TERRAIN1` to `@TERRAIN3` are the terrains of the other maps, by the same numbers. In a game on all maps they follow
+/// in `@TERRAIN`.
+///
+/// Static: the original keeps 33 rows of 24 bytes a map at `0x66f8b0`. Changing the map (`0x56e2c3`) copies that map's
+/// into the table all its rules read (`0x5d11e8`, at `0x56e4b4`) and takes that map's seed (`0x56e4a6`).
+pub(crate) fn add_ground(rules: &mut tot_kit::Rules) {
+    /// The terrains and their two resources each.
+    const ROWS: usize = 33;
+    const MAPS: usize = 4;
+    let first = (rules.section("TERRAIN")).map_or(Vec::new(), |s| s.rows.clone());
+    for map in 1..MAPS {
+        // Policy: a map without a table has the first one's. The original looks in the game's own Rules.txt
+        // (`0x486659`). The installed scenarios with several maps bring all four.
+        let own = (rules.section(&format!("TERRAIN{map}"))).map(|s| s.rows.clone());
+        let rows = own.unwrap_or_else(|| first.clone());
+        if let Some(all) = rules.sections.get_mut("TERRAIN") {
+            all.rows.truncate(GROUND_APART * map);
+            all.rows.resize(GROUND_APART * map, Vec::new());
+            all.rows.extend(rows.into_iter().take(ROWS));
+        }
+    }
+}
+
 impl MapState {
+    /// The row of the tile's terrain in the rules.
+    pub(crate) fn ground(&self, tile: usize) -> usize {
+        let terrain = usize::from(self.terrain[tile] & 0x0F);
+        if self.other_seeds.is_empty() {
+            return terrain;
+        }
+        GROUND_APART * (tile / self.surface()) + terrain
+    }
+
+    /// The seed of a map's villages and resources.
+    pub(crate) fn seed(&self, map: usize) -> u16 {
+        match map.checked_sub(1) {
+            None => self.resource_seed,
+            Some(other) => (self.other_seeds.get(other).copied()).unwrap_or(self.resource_seed),
+        }
+    }
+
+    /// [`crate::yields::special`] at a place.
+    pub(crate) fn special_at(&self, byte: u8, x: i32, y: i32) -> usize {
+        let map = map_of(y.max(0) as u16);
+        crate::yields::special(self.seed(map), byte, x, own_row(self.stored_h as i32, y))
+    }
+
     /// The tiles of one map.
     pub fn surface(&self) -> usize {
         self.stored_w * self.stored_h
@@ -217,9 +273,11 @@ impl Elsewhere {
             units: Vec::new(),
             cities: Vec::new(),
         };
-        e.maps = (sav.maps.iter().skip(1))
-            .map(|m| crate::map_from(sav, m))
-            .collect();
+        for map in sav.maps.iter().skip(1) {
+            let mut tiles = crate::map_from(sav, map);
+            tiles.resource_seed = map.seed;
+            e.maps.push(tiles);
+        }
         let stacks = crate::units_from(&sav.units);
         for (i, record) in sav.units.iter().enumerate() {
             let map = usize::from(record.map_id());
@@ -292,6 +350,7 @@ pub fn boot_all_maps(sav: &tot_kit::SaveFile, rng_seed: u64) -> WorldState {
 
 impl MapState {
     fn append(&mut self, mut other: MapState) {
+        self.other_seeds.push(other.resource_seed);
         self.terrain.append(&mut other.terrain);
         self.landmass.append(&mut other.landmass);
         self.site_bits.append(&mut other.site_bits);
@@ -401,7 +460,65 @@ mod tests {
             for c in &mut alone.cities {
                 c.raw[4] = if usize::from(c.map_id()) == map { 0 } else { 1 };
             }
-            let alone = crate::boot(&alone, 1);
+            let mut alone = crate::boot(&alone, 1);
+            alone.map.resource_seed = sav.maps[map].seed;
+            // With this map's terrains as the only ones.
+            let mut its = rules.clone();
+            if map > 0 {
+                let rows = its.section(&format!("TERRAIN{map}")).unwrap().rows.clone();
+                its.sections.get_mut("TERRAIN").unwrap().rows = rows;
+            }
+            let ours = {
+                let mut ours = rules.clone();
+                add_ground(&mut ours);
+                ours
+            };
+            assert_eq!(
+                crate::terrain_work::closed_terrains(&ours, map),
+                crate::terrain_work::closed_terrains(&its, 0)
+            );
+            let closed = crate::terrain_work::closed_terrains(&its, 0);
+            assert_eq!(closed, [0, 1 << 6, 1, 0][map], "map {map}");
+            assert_eq!(
+                crate::terrain_work::terrain_rows_from(&ours, GROUND_APART * map),
+                crate::terrain_work::terrain_rows(&its)
+            );
+            let mut villages = 0;
+            for i in 0..alone.map.terrain.len() {
+                let (x, y) = alone.map.place(i);
+                let (far, j) = (
+                    row_on(map, y),
+                    all.map.stored_index(x, row_on(map, y)).unwrap(),
+                );
+                let ground = [all.map.ground(j), alone.map.ground(i)];
+                assert_eq!(
+                    ours.terrain_move_cost(ground[0]),
+                    its.terrain_move_cost(ground[1])
+                );
+                assert_eq!(
+                    ours.terrain_defense(ground[0]),
+                    its.terrain_defense(ground[1])
+                );
+                assert_eq!(all.map.hut_at(x, far), alone.map.hut_at(x, y));
+                villages += usize::from(alone.map.hut_at(x, y));
+                let byte = alone.map.terrain[i];
+                assert_eq!(
+                    all.map.special_at(byte, x.into(), far.into()),
+                    alone.map.special_at(byte, x.into(), y.into())
+                );
+            }
+            assert!(villages > 0, "map {map}");
+            // A step of each unit to each side.
+            for (k, u) in alone.units.iter().enumerate().filter(|(_, u)| u.id != 0) {
+                for (dx, dy) in crate::movement::NEIGHBOURS {
+                    let Some(to) = alone.offset_tile(u.x, u.y, dx, dy) else {
+                        continue;
+                    };
+                    let far = (to.0, row_on(map, to.1));
+                    assert_eq!(all.step_cost(&ours, k, far), alone.step_cost(&its, k, to));
+                    assert_eq!(all.closed_to(&ours, k, far), alone.closed_to(&its, k, to));
+                }
+            }
             let here = |y: i32| y + map as i32 * i32::from(ROWS_APART);
             let sites = [&all, &alone].map(crate::site::SiteMap::from_world);
             for y in -2..height + 2 {
@@ -423,20 +540,20 @@ mod tests {
             }
             // What a civ sees of this map is what it would see there.
             for civ in 0..8 {
-                let sees = |w: &WorldState| {
+                let sees = |w: &WorldState, rules: &tot_kit::Rules| {
                     let mut w = w.clone();
                     w.reveal(civ);
-                    w.observe(&rules, civ, None)
+                    w.observe(rules, civ, None)
                 };
-                let (one, mine) = (sees(&all).on_map(map), sees(&alone).on_map(0));
+                let (one, mine) = (sees(&all, &ours).on_map(map), sees(&alone, &its).on_map(0));
                 assert_eq!((one.w2, one.h), (mine.w2, mine.h));
                 assert_eq!(one.seen, mine.seen, "civ {civ}, map {map}");
                 assert_eq!(one.improvements, mine.improvements);
                 assert_eq!((one.units, one.cities), (mine.units, mine.cities));
             }
             use crate::region::RegionCache;
-            let regions =
-                [&all, &alone].map(|w| RegionCache::lazy().get(w, &rules).cloned().unwrap());
+            let regions = [(&all, &ours), (&alone, &its)]
+                .map(|(w, r)| RegionCache::lazy().get(w, r).cloned().unwrap());
             let blocks = regions[1].land.len();
             let mine = map * blocks..(map + 1) * blocks;
             assert!(regions[1]
@@ -453,8 +570,8 @@ mod tests {
                 .filter(|(_, c)| c.city_id != 0)
             {
                 assert_eq!(
-                    all.city_output(&rules, i),
-                    alone.city_output(&rules, i),
+                    all.city_output(&ours, i),
+                    alone.city_output(&its, i),
                     "{}",
                     city.name
                 );

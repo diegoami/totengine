@@ -348,6 +348,7 @@ mod tests {
             owner,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         (w.human_mask, w.game_flags) = (p[0] as u8, 0x10);
         w.diplomacy = [[0; 8]; 8];

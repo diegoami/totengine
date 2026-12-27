@@ -167,7 +167,7 @@ impl WorldState {
             }
             out.killed.extend(self.kill_units(&stack));
         }
-        (out.cities_hit, out.fallout) = self.blast_tiles_around(x, y, impassable_land(rules));
+        (out.cities_hit, out.fallout) = self.blast_tiles_around(x, y, impassable_land(rules, y));
         self.count_pollution(out.fallout);
         out
     }
@@ -271,6 +271,7 @@ pub(crate) mod tests {
             owner,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         (w.human_mask, w.game_flags) = (num(f[2]) as u8, 0x10);
         w.diplomacy = [[0; 8]; 8];

@@ -101,7 +101,16 @@ Counted without tests: 226 loops over units and 183 over cities, 380 comparisons
 * What a person knows of the tiles grows with the world when the maps come in.
 * `examples/checkpoint_bytes.rs`: three games with a person (generated and Fall of Rome against the original's AI, Midgard against `builtin-1`), saved inside a round and after it by this build and by main `a14130c8`: **all six files and three order logs the same bytes, each build loads the other's** (engine run). With bit 256 Midgard's seven civs play 40 rounds, are saved and loaded.
 
-**Still open:** villages and terrain rules of the other maps (slice 2), `builtin-1`'s own arithmetic on the observation (`ai.rs`, `ai/strategy.rs`): on the other maps it does not find its way yet; the 145 uses of `map_id` once more with slice 3; notices and event texts that name a place, with the clients.
+## Slice 2: terrain rules, resources and villages by map (2026-12-27)
+
+**Static** (the original's program): changing the map (`0x56e2c3`) copies that map's 33 terrain rows of 24 bytes from `0x66f8b0 + 792 * map` into the one table its rules read (`0x5d11e8`: movement, defence, yields, works) and takes that map's seed from `0x670518 + 36 * map`. The closed terrains it asks by map directly (`0x5706e4`; native before, `tools/` of the site helpers). From the files: each map's block ends with its own seed (Midgard 44, 28, 60, 38). No new native probe was made: the kernels are the ported ones, asked with another map's rows and seed.
+
+* In a game on all maps `@TERRAIN1` to `@TERRAIN3` follow in `@TERRAIN`, 64 rows to a map (`add_ground`), and a tile's row is `MapState::ground`. Read by: city yields, step and route costs, defence, closed terrain, works and transformations, pollution and nuclear fallout, partisans, paradrops, barbarians, villages, the road search.
+* Resources and villages go by the map's own seed and its plain rows.
+* `each_map_is_what_it_is_alone` compares all of it with the world that has that map, its terrain and its seed alone: every tile's cost, defence, resource and village, every unit's steps, every city's output. Midgard closes terrain 6 on its second map and 0 on its third.
+* A map without a table of its own gets the first one's (policy; the original looks in the game's own `Rules.txt`, `0x486659`). Both installed scenarios with several maps bring all four.
+
+**Still open:** the original's AI keeps its terrain bytes and seed for one map (`native_ai/frame.rs`, `run.rs`, `ai_ferry/settler.rs`: slice 6); `builtin-1` likewise (`ai.rs`, `ai/strategy.rs`: with slice 3); the clients' names, costs and pictures of terrain by map (slice 5); the 145 uses of `map_id` once more with slice 3; notices and event texts that name a place.
 
 **docs/evidence/mutations/README.md**
 

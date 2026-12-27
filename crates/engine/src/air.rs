@@ -520,6 +520,7 @@ pub(crate) mod tests {
             owner,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         let setting: Vec<u8> = f[7].split(',').map(|v| v.parse().unwrap()).collect();
         (w.difficulty, w.human_mask, w.game_flags) = (setting[0], setting[1], 0x10);
@@ -1028,6 +1029,7 @@ pub(crate) mod tests {
             owner: vec![15; n],
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         let mut city = w.cities[0].clone();
         (city.x, city.y, city.owner, city.map_id, city.city_id) = (4, 10, 1, 0, 900);

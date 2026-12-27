@@ -185,6 +185,9 @@ pub struct MapBlock {
     pub visibility: Vec<u8>,
     /// 6 B per stored tile, in stored order.
     pub tile_fields: Vec<u8>,
+    /// The 2-B trailer: the seed of this map's villages and resources. Each map has its own (Midgard: 44, 28, 60, 38);
+    /// the header repeats the first one's.
+    pub seed: u16,
 }
 
 impl MapBlock {
@@ -1092,6 +1095,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         .map(|&base| MapBlock {
             visibility: data[base..base + 7 * surface].to_vec(),
             tile_fields: data[base + 7 * surface..base + 13 * surface].to_vec(),
+            seed: u16::from_le_bytes([data[base + 13 * surface], data[base + 13 * surface + 1]]),
         })
         .collect();
     let mut units = Vec::with_capacity(unit_count);

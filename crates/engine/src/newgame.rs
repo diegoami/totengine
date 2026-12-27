@@ -263,6 +263,7 @@ pub(crate) fn generate_for(
         owner: start_map.tiles.iter().map(|t| t[5] >> 4).collect(),
         resource_seed: config.world.seed as u16,
         huts_enabled: true,
+        other_seeds: Vec::new(),
     };
     let mut world = WorldState {
         game_over: None,

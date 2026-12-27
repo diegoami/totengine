@@ -215,7 +215,10 @@ impl WorldState {
                 && self
                     .index(i32::from(q.from.0), i32::from(q.from.1))
                     .is_some_and(|i| self.map.terrain[i] != OCEAN),
-            closed: crate::terrain_work::closed_terrains(rules),
+            closed: crate::terrain_work::closed_terrains(
+                rules,
+                crate::several_maps::map_of(q.from.1),
+            ),
         };
         s.run(cache)
     }
@@ -431,11 +434,7 @@ impl Search<'_> {
         } else if self.unit.slow {
             m << 2
         } else {
-            let terrain = i64::from(
-                self.rules
-                    .terrain_move_cost(usize::from(w.map.terrain[i]))
-                    .unwrap_or(1),
-            );
+            let terrain = i64::from(self.rules.terrain_move_cost(w.map.ground(i)).unwrap_or(1));
             (terrain as i32 * m) << 2
         };
         if self.unit.flags & TYPE_RESOURCE != 0 && w.map.special[i] {
@@ -758,6 +757,7 @@ pub(crate) mod tests {
             owner,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         (w.human_mask, w.game_flags) = (h[0] as u8, 0x10);
         w.diplomacy = [[0; 8]; 8];

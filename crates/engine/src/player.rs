@@ -2376,6 +2376,7 @@ impl Game {
         }
         if corrections & ALL_MAPS != 0 {
             self.world.join_maps()?;
+            crate::several_maps::add_ground(&mut self.rules);
             self.world.start_turn(&self.rules);
             for civ in 1..8 {
                 self.world.reveal(civ);

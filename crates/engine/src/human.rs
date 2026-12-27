@@ -2057,7 +2057,7 @@ impl HumanSession {
     pub fn may_close_terrain(&self) -> bool {
         self.may_choose_rules()
             && !self.game.world.terrain_closed
-            && crate::terrain_work::closed_terrains(&self.game.rules) != 0
+            && (0..4).any(|map| crate::terrain_work::closed_terrains(&self.game.rules, map) != 0)
     }
 
     /// Whether units keep off closed terrain in this game ([`Command::CloseTerrain`]).

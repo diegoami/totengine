@@ -58,6 +58,10 @@ Counted without tests: 226 loops over units and 183 over cities, 380 comparisons
 
 **The test for a forgotten use**: Midgard with its other maps against the same game with the same units on the first map alone, order by order; and each unit and city asked for on its own map and on the three others.
 
+**Agreed with the orchestrator (2026-12-27):** the split into x, y and map in exactly one place each for reading, writing, views and the order log, and every y that a client, an agent or a save sees is the plain one; every product of a y and every height used as a bound is looked at; correction bit 256 asks for the other maps, only where somebody lives there and only after slice 3; Midgard without the bit stays today's game to the byte, as a test.
+
+**There so far:** `several_maps.rs` with the places and `boot_all_maps` (tests only). Midgard boots with 70 units and 8 cities on their own four maps, five parked units stay off the board, and five scenarios with one map give the same world by either way.
+
 ## Order
 
 Slices 1 to 3 with `builtin-1`, then the clients' switch between maps (5), then round and events (4), the original's AI (6) last. One SHA a slice, each green by itself. The bar for each: every game with one map stays the same to the last byte (goldens, saves, order logs, view hashes), shown on at least twelve scenarios and three generated games, and a test that fails when a use forgets its map.

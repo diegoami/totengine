@@ -351,7 +351,7 @@ impl WorldState {
                 continue;
             }
             let coast = self.sea_around(at) >= 7 - severity;
-            if !coast && (3 * x as i32 - 3 * y as i32) & 7 != severity {
+            if !coast && (3 * x - 3 * y) & 7 != severity {
                 continue;
             }
             if self.map.owner[i] & 15 == 15 {

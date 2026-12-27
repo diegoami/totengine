@@ -177,6 +177,98 @@ fn does(name: &str, verb: &str) -> String {
     format!("{name} {verb}{}", if many { "" } else { "s" })
 }
 
+/// A side in a sentence. Peoples and some states have an article ("the Goths", "the French", "the British Empire"),
+/// others none ("Austria", "South Vietnam"), and what is named as one takes its verb in the singular.
+pub(super) struct Side {
+    pub(super) named: String,
+    article: bool,
+    many: bool,
+}
+
+impl Side {
+    pub(super) fn new(name: &str) -> Self {
+        let named = without_article(name).to_string();
+        let last = named.rsplit(' ').next().unwrap_or("").to_lowercase();
+        let ends = |with: &[&str]| with.iter().any(|w| last.ends_with(w));
+        let state = [
+            "alliance",
+            "axis",
+            "brotherhood",
+            "coalition",
+            "commonwealth",
+            "confederacy",
+            "dynasty",
+            "empire",
+            "entente",
+            "federation",
+            "horde",
+            "kingdom",
+            "league",
+            "order",
+            "reich",
+            "republic",
+            "syndicate",
+            "tribe",
+            "union",
+        ];
+        let state = state.contains(&last.as_str());
+        let many = !state && ends(&["s", "men", "ese", "ish", "sh", "ch"]);
+        Self {
+            article: many || state,
+            named,
+            many,
+        }
+    }
+
+    /// Inside a sentence.
+    pub(super) fn the(&self) -> String {
+        format!("{}{}", if self.article { "the " } else { "" }, self.named)
+    }
+
+    /// "Goths take", "Austria takes".
+    fn does(&self, verb: &str) -> String {
+        let s = if self.many { "" } else { "s" };
+        format!("{} {verb}{s}", self.named)
+    }
+}
+
+/// A date with its turn. Some scenarios' calendar counts nothing but turns ("Turn 2").
+fn dated(date: Option<String>, turn: i16) -> String {
+    let turn = format!("Turn {turn}");
+    match date {
+        Some(date) if date != turn => format!("{date} · {turn}"),
+        _ => turn,
+    }
+}
+
+/// An event's words as the lines of a card: its own, and one that is too long runs on in the next if that goes on with
+/// the sentence. What is left out ends in an ellipsis; the message log has it all.
+pub(super) fn card_lines(words: &str) -> Vec<String> {
+    const WIDE: usize = 72;
+    const MOST: usize = 10;
+    let (mut lines, mut over): (Vec<String>, String) = (Vec::new(), String::new());
+    for line in words.lines().map(|l| unmarked(l.trim()).trim()) {
+        if !over.is_empty() && !line.starts_with(char::is_lowercase) {
+            lines.push(std::mem::take(&mut over));
+        }
+        let line = format!("{over} {line}");
+        let mut own = pedia::wrap(line.trim(), WIDE);
+        own.retain(|l| !l.is_empty());
+        over = if own.len() > 1 {
+            own.pop().unwrap_or_default()
+        } else {
+            String::new()
+        };
+        lines.extend(own);
+    }
+    lines.extend(Some(over).filter(|l| !l.is_empty()));
+    if lines.len() > MOST {
+        lines.truncate(MOST);
+        lines[MOST - 1].push_str(" …");
+    }
+    lines
+}
+
 /// "The Tribe" of a scenario's name table, before a unit: "Tribe Gallic Warriors".
 pub(super) fn without_article(adjective: &str) -> &str {
     let (first, rest) = adjective.split_once(' ').unwrap_or(("", adjective));
@@ -294,10 +386,7 @@ impl Client {
             return;
         };
         let turn = v.observation.turn;
-        let when = match self.date_label(&v.observation) {
-            Some(date) => format!("{date} · Turn {turn}"),
-            None => format!("Turn {turn}"),
-        };
+        let when = dated(self.date_label(&v.observation), turn);
         let table = (l.session)
             .watched_table(result::installed_rule(&self.home))
             .into_iter()
@@ -494,14 +583,14 @@ impl Client {
             };
             let line = self.city_line(*from, *to, name);
             self.notice_log.push((turn - 1, line));
-            let named = |civ: &Option<u8>| civ.map(|c| self.civ_words(c).0);
+            let named = |civ: &Option<u8>| civ.map(|c| Side::new(&self.civ_words(c).0).the());
             match follow {
                 Follow::Civ(c) if *to == Some(c) => won.push(match named(from) {
-                    Some(from) => format!("{name} from the {from}"),
+                    Some(from) => format!("{name} from {from}"),
                     None => format!("{name}, founded"),
                 }),
                 Follow::Civ(c) if *from == Some(c) => lost.push(match named(to) {
-                    Some(to) => format!("{name} to the {to}"),
+                    Some(to) => format!("{name} to {to}"),
                     None => format!("{name}, destroyed"),
                 }),
                 _ => {}
@@ -529,12 +618,7 @@ impl Client {
 
     /// A scenario event's words, as a card after the round it came with; it is in the log at once.
     pub(in crate::client) fn tell_event(&mut self, words: &str) {
-        let lines: Vec<String> = words
-            .lines()
-            .flat_map(|l| pedia::wrap(unmarked(l.trim()), 58))
-            .filter(|l| !l.is_empty())
-            .take(8)
-            .collect();
+        let lines = card_lines(words);
         if let Some(w) = self.watch.as_mut() {
             if w.speed != Speed::Fastest && !lines.is_empty() {
                 w.show.beats.push_back(Beat::Card(String::new(), lines));
@@ -551,11 +635,13 @@ impl Client {
     }
 
     fn city_line(&self, from: Option<u8>, to: Option<u8>, name: &str) -> String {
-        let of = |civ: u8| self.civ_words(civ).0;
+        let side = |civ: u8| Side::new(&self.civ_words(civ).0);
         match (from, to) {
-            (Some(from), Some(to)) => format!("{} take {name} from the {}", of(to), of(from)),
-            (None, Some(to)) => format!("{} found {name}", of(to)),
-            (Some(from), None) => format!("{name} of the {} is destroyed", of(from)),
+            (Some(from), Some(to)) => {
+                format!("{} {name} from {}", side(to).does("take"), side(from).the())
+            }
+            (None, Some(to)) => format!("{} {name}", side(to).does("found")),
+            (Some(from), None) => format!("{name} of {} is destroyed", side(from).the()),
             (None, None) => String::new(),
         }
     }
@@ -792,13 +878,14 @@ impl Client {
                 _ => None,
             })
             .collect();
-        let (side, other) = (self.civ_words(by).0, self.civ_words(on).0);
+        let (by_side, other) = (Side::new(&self.civ_words(by).0), self.civ_words(on).0);
+        let side = &by_side.named;
         let plural = |n: usize, word: &str| {
             let s = if n == 1 { "" } else { "s" };
             format!("{n} {word}{s}")
         };
         let head = if taken.is_empty() {
-            format!("{} by the {side}", plural(attacks, "attack"))
+            format!("{} by {}", plural(attacks, "attack"), by_side.the())
         } else {
             let towns = taken.join(" and ");
             format!("{side} took {towns} · {}", plural(attacks, "attack"))
@@ -845,10 +932,7 @@ impl Client {
         events: &[Event],
     ) -> Option<Beat> {
         let (v, l) = (self.view()?, self.loaded.as_ref()?);
-        let title = match self.date_label(&v.observation) {
-            Some(date) => format!("{date} · Turn {}", v.observation.turn),
-            None => format!("Turn {}", v.observation.turn),
-        };
+        let title = dated(self.date_label(&v.observation), v.observation.turn);
         let mut lines = Vec::new();
         let list = |names: &[String]| {
             let more = names.len().saturating_sub(3);
@@ -866,7 +950,7 @@ impl Client {
                 let (name, _) = self.civ_words(civ);
                 for (words, cities) in [("lose", lost), ("gain", won)] {
                     if !cities.is_empty() {
-                        lines.push(format!("{name} {words} {}", list(cities)));
+                        lines.push(format!("{} {}", Side::new(&name).does(words), list(cities)));
                     }
                 }
                 if lines.is_empty() {

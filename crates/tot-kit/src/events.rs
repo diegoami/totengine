@@ -313,9 +313,9 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
                         }
                         continue;
                     }
-                    if kw == "MAPRECT" {
-                        // CHANGETERRAIN's rectangle: one line of four
-                        // `x,y` corners (Macro.txt "maprect").
+                    if kw == "MAPRECT" || kw == "MOVETO" {
+                        // The rectangle of CHANGETERRAIN and MOVEUNIT: one line of four
+                        // `x,y` corners (Macro.txt "maprect"); and where MOVEUNIT's units go.
                         let mut pts = Vec::new();
                         for (_, l2) in lines.by_ref() {
                             let t2 = l2.trim();
@@ -334,8 +334,12 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
                             .rev()
                             .find(|c| !MODIFIERS.contains(&c.keyword.as_str()))
                         {
-                            Some(prev) if prev.keyword == "CHANGETERRAIN" => {
+                            Some(prev) if prev.keyword == "CHANGETERRAIN" && kw == "MAPRECT" => {
                                 prev.args.push(Value::Points(pts));
+                            }
+                            // Either may come first, so each has its name.
+                            Some(prev) if prev.keyword == "MOVEUNIT" => {
+                                prev.params.insert(kw.to_lowercase(), Value::Points(pts));
                             }
                             _ => {
                                 cmd.args.push(Value::Points(pts));

@@ -1,4 +1,5 @@
 use super::*;
+use crate::original_production::situation::native_rows;
 use crate::rng::OrigRng;
 use std::{fmt::Debug, str::FromStr};
 
@@ -259,7 +260,7 @@ pub(in crate::original_production) fn native_row_with(
         })
         .collect();
     let mut types = rows.next().unwrap();
-    let unit_init: [_; UNIT_TYPES] = std::array::from_fn(|_| situation::UnitType {
+    let unit_init = native_rows(situation::UnitType::default(), |_| situation::UnitType {
         role: types.number(),
         flags: types.number(),
         prerequisite: types.number(),
@@ -373,7 +374,7 @@ pub(in crate::original_production) fn native_row_with(
         treaties_towards_owner[i] = raw_civs.number();
         landmass.military[i] = raw_civs.number();
         landmass.attack[i] = raw_civs.number();
-        active_unit_counts[i] = raw_civs.array();
+        active_unit_counts[i] = native_rows(0, |_| raw_civs.number());
         civ
     });
     let mut rules = rows.next().unwrap();
@@ -382,7 +383,7 @@ pub(in crate::original_production) fn native_row_with(
     let wonder_obsolete = std::array::from_fn(|_| rules.bit());
     let mut raw_unit_rules = rows.next().unwrap();
     let mut eligibility_units = [eligibility::UnitRule::default(); UNIT_TYPES];
-    let unit_rules = std::array::from_fn(|i| {
+    let unit_rules = native_rows(units::UnitRule::default(), |i| {
         let rules = units::UnitRule {
             role: unit_init[i].role,
             domain: raw_unit_rules.number(),
@@ -409,7 +410,7 @@ pub(in crate::original_production) fn native_row_with(
     });
     let mut queues = rows.next().unwrap();
     let owner_advances = queues.array();
-    let queued = queues.array();
+    let queued = native_rows(0, |_| queues.number());
     let mut ring = rows.next().unwrap();
     let nearest_port_distance = ring.number();
     let tiles = std::array::from_fn(|_| {
@@ -701,7 +702,7 @@ fn check_native<'a>(
         );
         assert_eq!(
             army.by_type,
-            effects.array(),
+            native_rows(0, |_| effects.number()),
             "{label}: type counts after effects"
         );
         for sale in &actual.sales {

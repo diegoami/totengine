@@ -68,6 +68,14 @@ pub struct Preflight {
     pub gaps: Vec<String>,
 }
 
+/// The units and cities that live on other maps than the first.
+pub(crate) fn lives_elsewhere(sav: &tot_kit::SaveFile) -> (usize, usize) {
+    // Live records only: dead slots carry fill in their map byte.
+    let units = (sav.units.iter()).filter(|u| u.map_id() != 0 && u.id() != 0);
+    let cities = (sav.cities.iter()).filter(|c| c.map_id() != 0 && c.city_id() != 0);
+    (units.count(), cities.count())
+}
+
 /// What that means where cities are missing: no city at all on the map that is played, or whose cities are all elsewhere.
 fn cities_elsewhere(sav: &tot_kit::SaveFile, world: &crate::WorldState) -> String {
     let has = |civ: u8, played: bool| {
@@ -111,10 +119,11 @@ pub const FIRED_TRIGGERS: [&str; 12] = [
     "BRIBEUNIT",
 ];
 /// Actions and modifiers that change the game today.
-pub const APPLIED_ACTIONS: [&str; 19] = [
+pub const APPLIED_ACTIONS: [&str; 20] = [
     "ENDGAME",
     "CHANGEMONEY",
     "CREATEUNIT",
+    "MOVEUNIT",
     "GIVETECHNOLOGY",
     "TAKETECHNOLOGY",
     "CHANGETERRAIN",
@@ -565,27 +574,42 @@ pub fn preflight(
         ENGINE_OPPONENTS.to_string(),
     ];
     if sav.maps.len() > 1 {
-        // Live records only: dead slots carry fill in their map byte.
-        let units = sav
-            .units
-            .iter()
-            .filter(|u| u.map_id() != 0 && u.id() != 0)
-            .count();
-        let cities = sav
-            .cities
-            .iter()
-            .filter(|c| c.map_id() != 0 && c.city_id() != 0)
-            .count();
-        gaps.insert(
-            0,
+        let (units, cities) = lives_elsewhere(&sav);
+        let what = if (units, cities) == (0, 0) {
+            format!(
+                "Only the first of {} maps is played; nobody lives on the others",
+                sav.maps.len()
+            )
+        } else if units == 0 {
+            let whose: Vec<String> = (0..8u8)
+                .map(|civ| {
+                    let there = (sav.cities.iter()).filter(|c| {
+                        c.map_id() != 0 && c.city_id() != 0 && c.owner() as u8 & 15 == civ
+                    });
+                    (world.civ_name(civ), there.count())
+                })
+                .filter(|(_, n)| *n != 0)
+                .map(|(name, n)| format!("{} {n}", name.trim()))
+                .collect();
+            format!(
+                "Only the first of {} maps is played. Without any unit, and left out, on the others: {cities} cit{} ({})",
+                sav.maps.len(),
+                if cities == 1 { "y" } else { "ies" },
+                whose.join(", ")
+            )
+        } else {
             format!(
                 "Only the first of {} maps is played: {units} unit{} and {cities} cit{} on the other maps are left out{}",
                 sav.maps.len(),
                 if units == 1 { "" } else { "s" },
                 if cities == 1 { "y" } else { "ies" },
                 cities_elsewhere(&sav, &world),
-            ),
-        );
+            )
+        };
+        gaps.insert(0, what);
+    }
+    if is_scenario_file(&sav) && world.scenario_limit().is_none() {
+        gaps.push("The scenario sets no last turn: nobody is told the result, and it goes on until you stop or an event ends it".into());
     }
     if world.date().is_none() {
         gaps.push(

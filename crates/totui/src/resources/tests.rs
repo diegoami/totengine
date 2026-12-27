@@ -119,9 +119,14 @@ fn traversal_missing_and_ambiguous_resources_have_diagnostics() {
         "/Original",
         "C:/Original",
         "Original//",
+        "Orig\ninal",
     ] {
         assert!(Resources::load(&f.0, profile).is_err(), "{profile}");
     }
+    // A scenario's folder may bear an accent, as the list of scenarios shows it.
+    fs::create_dir(f.0.join("Napoléon")).unwrap();
+    assert!(Resources::load(&f.0, "Napoléon").is_ok());
+    assert!(Resources::load(&f.0, "Napoleon").is_err());
     fs::remove_file(f.0.join("Cities.BMP")).unwrap();
     assert!(Resources::load(&f.0, "Original")
         .err()

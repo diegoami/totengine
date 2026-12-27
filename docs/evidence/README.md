@@ -11569,3 +11569,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 **Talks with friends and foes given** (scenario option 0x8000): [`staged-talks.json`](staged-talks.json), [`staged-talks-vectors.txt`](staged-talks-vectors.txt), by `tools/staged_talks_check.py`: 1,000 whole talks and 304 weighings, half of them of allies, replayed by `native_staged_talks`.
 
 **City pictures**: [`city-look-vectors.txt`](city-look-vectors.txt), by `tools/city_look_check.py`: which picture of the `Cities` sheet a city has (`0x53805c`), 1,500 cities and all 56 pictures, replayed by `native_city_look_vectors`. The client's atlas manifest is [`client-atlas-v9.json`](client-atlas-v9.json).
+
+**Every installed scenario by age**: [`scenarios-by-age.txt`](scenarios-by-age.txt), engine runs by `crates/totui/examples/scenario_table.rs`: each scenario of both editions played to its end with each AI in every seat, seed 1.
+
+**An event sends units** (the action MOVEUNIT): [`move-unit.json`](move-unit.json), [`move-unit-vectors.txt`](move-unit-vectors.txt), by `tools/move_unit_check.py`: 3,000 event files through the original's own parser and handler, replayed by `native_move_unit_vectors`. The original compares a named unit type with a unit's slot; ToTPP mends it, and so does the engine.

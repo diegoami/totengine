@@ -1,0 +1,4 @@
+[
+  ["a city that builds a further type stops all choices", "!(-67..UNIT_TYPES as i32).contains(&i32::from(c.production))", "!(-67..80).contains(&i32::from(c.production))"],
+  ["a unit of a further type stops all choices", "usize::from(u.kind) >= UNIT_TYPES)", "usize::from(u.kind) >= 80)"]
+]

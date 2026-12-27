@@ -245,6 +245,16 @@ fn a_scenario_begins_with_the_plans_in_its_file_or_says_why_not() {
         assert_eq!(raided.native_ai.as_ref().unwrap().civs, 1 << civ);
     });
 
+    // More maps are no reason while nobody lives there.
+    let mut maps = tot_kit::parse_sav(&scenario_file(0)).unwrap();
+    maps.maps.push(maps.maps[0].clone());
+    assert_eq!(crate::native_ai::scenario_blocker(&maps), None);
+    // Nor are cities there without a unit.
+    (maps.cities[0].raw[4], maps.cities[0].raw[86]) = (1, 1);
+    assert_eq!(crate::native_ai::scenario_blocker(&maps), None);
+    maps.units[1].raw[4] = 1;
+    let why = crate::native_ai::scenario_blocker(&maps).unwrap();
+    assert!(why.starts_with("it has 2 maps"), "{why}");
     // The option for a scenario whose civs 1, 3, 6 and 7 have their friends and foes given is no reason.
     let staged = tot_kit::parse_sav(&scenario_file(0x8000)).unwrap();
     assert_eq!(staged.ai_state.scenario_flags, Some(0x8000));

@@ -92,3 +92,22 @@ The 60 scenarios of the Scenario League wiki's category "Civilization II: Test o
 ### What they miss while they play
 
 `MOVEUNIT`, the event that sends a computer's units somewhere, is asked for by 18 scenarios, more than anything else that is missing, among them most of the industrial age and the World Wars. Lua carries the design of American War of Independence, Napoléon I and Caesar's Gallic Wars: without it they open and play, but not as their authors meant.
+
+### What stands on the other maps
+
+Living cities and units in the file, for the ten scenarios with several maps. Only the first map is played here, by either bot. Wars that go over several maps need more than the AI: the maps are not joined in the engine.
+
+| Scenario | First map: cities, units | The others |
+| --- | --- | --- |
+| Battle World War II | 210, 1,644 | the second is empty |
+| The Lost Colony | 29, 79 | the three others are empty |
+| Napoléon I | 198, 521 | 14 cities without a unit, named after states: its script keeps them |
+| Battle of Iwo Jima | 1, 283 | 6 cities with 14 units; the third is empty |
+| The Horror of Dracula | 10, 40 | 16 units on three maps, no city |
+| Necrociv | 33, 124 | one city with 20 units |
+| Vietnam | 83, 262 | 39 cities without a unit, and 2 with one unit |
+| The Time Threat Paradox (two files) | 39, 182 and 38, 79 | 18 cities with 76 units, and 23 with 63, on three maps: whole civs of other times |
+| Kyokujitsu (two files) | 97, 454 and 97, 127 | 158 cities with 1,105 units, and 158 with 464, on three maps: most of the war |
+| El Aurens | 113, 1,174 | 142 cities with 426 units on three maps |
+
+The data behind both tables, with each scenario's page and downloads: [`scenarios-by-age.tsv`](scenarios-by-age.tsv).

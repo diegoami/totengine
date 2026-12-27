@@ -65,7 +65,8 @@ pub fn choose_and_apply(
         wrapper::Request::Choose,
         |queued| {
             let outcome = chooser::choose(input, queued, queries, &mut staged_rng)?;
-            let answer = outcome.choice;
+            // Without recommendations its word for "nothing" is 999.
+            let answer = Some(outcome.choice).filter(|&item| item < UNIT_TYPES as i32);
             choice = Some(outcome);
             Ok(answer)
         },

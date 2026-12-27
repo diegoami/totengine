@@ -50,6 +50,7 @@ pub use saved::{scenario_blocker, seat_blocker};
 use crate::ai::BuiltInAi;
 use crate::ai_ferry::AiSlot;
 use crate::events::EventEngine;
+use crate::original_production::state::in_digest;
 use crate::pathfinder::PathCache;
 use crate::player::{Observation, Order, OrderResult, Player};
 use crate::region::RegionCache;
@@ -265,7 +266,7 @@ pub struct NativeAi {
 }
 
 impl NativeAi {
-    fn new(seed: u32) -> Self {
+    pub(crate) fn new(seed: u32) -> Self {
         NativeAi {
             civs: 0,
             others: 0,
@@ -344,7 +345,8 @@ impl NativeAi {
                 out.extend(w.to_le_bytes());
             }
             out.extend(t.wonders);
-            out.extend(t.types.iter().chain(&t.building));
+            out.extend(in_digest(&t.types));
+            out.extend(in_digest(&t.building));
             out.extend(t.units.to_le_bytes());
             for w in [t.military_units, t.ships, t.attack, t.attack_defence] {
                 out.extend(w.to_le_bytes());

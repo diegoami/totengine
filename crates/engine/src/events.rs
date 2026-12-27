@@ -81,6 +81,16 @@ pub enum Effect {
         map: i32,
         exceptions: u16,
     },
+    /// MOVEUNIT (handler 0x4d26e2): a computer civ's units between the corners `rect` go to `to`:
+    /// those of the type `unit` (`None` for ANYUNIT), at most `number` (`None` for All).
+    MoveUnit {
+        unit: Option<String>,
+        owner: String,
+        rect: [(i32, i32); 4],
+        map: i32,
+        to: (i32, i32),
+        number: Option<i32>,
+    },
     /// MAKEAGGRESSION (handler 0x53ac50): `who` and `whom` go to war.
     MakeAggression {
         who: String,
@@ -330,6 +340,12 @@ impl EventEngine {
         self.fired
             .extend((0..records.len()).filter(|&i| records[i].spent()));
         self.rulings.take_over(records);
+    }
+
+    /// Whether an event has the action MOVEUNIT.
+    pub(crate) fn sends_units(&self) -> bool {
+        let mut actions = self.file.events.iter().flat_map(|e| &e.actions);
+        actions.any(|a| a.keyword == "MOVEUNIT")
     }
 
     pub fn new(file: EventFile) -> Self {
@@ -971,6 +987,39 @@ impl EventEngine {
                             map: a.param("map").and_then(|v| v.number()).unwrap_or(0),
                             exceptions: a.param("exceptionmask").and_then(mask_value).unwrap_or(0)
                                 as u16,
+                        });
+                    }
+                }
+                "MOVEUNIT" => {
+                    let points = |key: &str| match a.param(key) {
+                        Some(Value::Points(p)) => p.as_slice(),
+                        _ => &[],
+                    };
+                    let mut rect = [(0, 0); 4];
+                    for (corner, &point) in rect.iter_mut().zip(points("maprect")) {
+                        *corner = point;
+                    }
+                    // Without a number the original refuses the whole file.
+                    let number = a.param("numbertomove").and_then(|v| match v.number() {
+                        Some(n) => Some(Some(n)),
+                        None => word_of(Some(v))
+                            .filter(|w| w.trim().eq_ignore_ascii_case("ALL"))
+                            .map(|_| None),
+                    });
+                    if let (Some(unit), Some(owner), Some(&to), Some(number)) = (
+                        word_of(a.param("unit")),
+                        word_of(a.param("owner")),
+                        points("moveto").first(),
+                        number,
+                    ) {
+                        effects.push(Effect::MoveUnit {
+                            unit: (!unit.trim().eq_ignore_ascii_case("ANYUNIT"))
+                                .then(|| unit.to_string()),
+                            owner: resolve_civ(owner, ctx),
+                            rect,
+                            map: a.param("map").and_then(|v| v.number()).unwrap_or(0),
+                            to,
+                            number,
                         });
                     }
                 }

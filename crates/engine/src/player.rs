@@ -2270,15 +2270,19 @@ impl Game {
         self.log_line(&format!("Q {} {civ} close-terrain", self.world.turn));
     }
 
-    /// The corrections that make a difference under these rules and events.
+    /// The corrections that make a difference under these rules and with these events.
     pub(crate) fn useful_corrections(&self) -> u32 {
-        let apart = self.events.as_ref().is_some_and(EventEngine::has_apart);
+        let events = self.events.as_ref();
+        let when = |asked: bool, bit: u32| if asked { bit } else { 0 };
         crate::air::useful_corrections(&self.rules)
-            | if apart {
-                crate::events::EVENTS_APART
-            } else {
-                0
-            }
+            | when(
+                events.is_some_and(EventEngine::has_apart),
+                crate::events::EVENTS_APART,
+            )
+            | when(
+                events.is_some_and(EventEngine::sends_units),
+                crate::air::SENT_UNITS,
+            )
     }
 
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for

@@ -183,6 +183,24 @@ impl Client {
         Ok(())
     }
 
+    /// Watches these files, changed by a test, at the fastest speed.
+    #[cfg(test)]
+    pub(super) fn watch_for_tests(
+        &mut self,
+        resources: Resources,
+        files: crate::resources::ScenarioFiles,
+        viewer: u8,
+    ) {
+        let lineup = LineUp::from(AiPolicy::BuiltIn1);
+        let session = watched_session(&resources, &files, viewer, lineup, 7).unwrap();
+        let atlas = Atlas::load(&resources).unwrap();
+        let identity = resources.scenario_identity();
+        self.enter_scenario(resources, atlas, session, identity, files.bytes)
+            .unwrap();
+        self.begin_watching(lineup, 7, viewer, Follow::Civ(viewer));
+        self.watch_action(Key::Speed(Speed::Fastest)).unwrap();
+    }
+
     /// Starts the setup screen's game with a computer player in every seat, the opponents chosen
     /// there.
     pub(super) fn watch_generated(&mut self) -> Result<(), String> {
@@ -405,6 +423,9 @@ impl Client {
                     Follow::Everybody => "Following everybody.".into(),
                     Follow::Here => "The camera stays where you put it.".into(),
                 };
+                if matches!(self.modal, Some(Modal::Ending(_))) && self.followed_civ().is_some() {
+                    self.open_result();
+                }
             }
             Key::Film => {
                 w.film = !w.film;
@@ -446,6 +467,14 @@ impl Client {
             }
         }
         Ok(())
+    }
+
+    /// The civ the camera follows in a watched game.
+    pub(super) fn followed_civ(&self) -> Option<u8> {
+        match self.watch.as_ref().filter(|_| self.watching())?.follow {
+            Follow::Civ(civ) => Some(civ),
+            _ => None,
+        }
     }
 
     /// The name of what the camera follows.

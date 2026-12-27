@@ -409,3 +409,18 @@ fn a_fights_labels_leave_the_names_of_cities_readable() {
     let far = plate_of(500., 104., "Huns", 17);
     assert_eq!(clear_of(&taken, far, true), far.1);
 }
+
+#[test]
+fn a_type_that_names_its_civ_says_it_once() {
+    use super::show::owned;
+    for (civ, unit, wanted) in [
+        ("Sea People", "Sea Peoples", "Sea Peoples"),
+        ("Hun", "Hun Archer", "Hun Archer"),
+        ("West Roman", "Roman Warship", "West Roman Warship"),
+        ("West Roman", "WRE Legion", "West Roman WRE Legion"),
+        ("Vandal", "Horsemen", "Vandal Horsemen"),
+        ("", "Archer", "Archer"),
+    ] {
+        assert_eq!(owned(civ, unit), wanted);
+    }
+}

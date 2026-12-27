@@ -12,3 +12,5 @@
 ## Texts for the shared files
 
 **`CHANGELOG.md`** (Unreleased): **Watch from the command line**: `totplay --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1`, the same for `totdesktop` (row 36).
+
+**`docs/scenario-engine-baseline.json`**: part (a) changes `crates/totui/src/client/mod.rs` (one `mod` line).

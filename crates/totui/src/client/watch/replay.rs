@@ -118,7 +118,9 @@ impl Client {
         choice: &scenario::ScenarioChoice,
         recorded: Recorded,
     ) -> Result<(), String> {
-        let (civ, seed, policy) = (recorded.civ, recorded.seed, recorded.policy);
+        let (seed, policy) = (recorded.seed, recorded.policy);
+        let seat = choice.preflight.civs.get(choice.civ);
+        let civ = seat.ok_or("Choose a civilization")?.civ;
         let (resources, files, identity) = self.checked_scenario(choice)?;
         seat::refuses(policy, &resources, &files, civ)?;
         let atlas = Atlas::load(&resources)?;

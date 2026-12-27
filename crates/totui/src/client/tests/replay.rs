@@ -96,6 +96,8 @@ fn record(home: &Path, civ: u8) -> Value {
 
 struct Shown {
     client: Client,
+    /// The turns it stood at while it was told.
+    turns: std::collections::BTreeSet<i16>,
     file: PathBuf,
 }
 
@@ -107,7 +109,12 @@ fn show(scratch: &Path, home: &Path, game: &Value, more: &str) -> Result<Shown, 
     let mut words = line.split('|').map(Into::into).collect();
     let watch = watch_of(&mut words)?.expect("a recorded game");
     client.watch_from_command(&watch)?;
-    Ok(Shown { client, file })
+    let turns = Default::default();
+    Ok(Shown {
+        client,
+        turns,
+        file,
+    })
 }
 
 impl Shown {
@@ -115,6 +122,7 @@ impl Shown {
     fn end_of_it(&mut self) -> Vec<String> {
         let c = &mut self.client;
         for _ in 0..60_000 {
+            self.turns.insert(c.view().unwrap().observation.turn);
             if c.watch_running() {
                 c.watch_hurry_for_tests();
                 let id = 1 + c.receipts.keys().max().copied().unwrap_or(0);
@@ -168,6 +176,9 @@ fn a_recorded_game_is_shown_to_its_board() {
     assert!(owners.len() >= 6, "{owners:?}");
 
     let lines = shown.end_of_it();
+    // Round by round, not in one go.
+    let turns: Vec<i16> = shown.turns.iter().copied().collect();
+    assert_eq!(turns, [0, 1, 2, 3]);
     let has = |words: &str| lines.iter().any(|l| l.contains(words));
     let c = &shown.client;
     let board = c

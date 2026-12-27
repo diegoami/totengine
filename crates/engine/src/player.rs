@@ -1173,12 +1173,13 @@ impl WorldState {
             .collect();
         // Whom the economy of the own cities asks about: the civ's units, and whoever stands in one of the cities.
         let mut home = vec![false; self.map.stored_w * self.map.stored_h];
-        for k in self.cities.iter().filter(|k| k.city_id != 0) {
+        for k in (self.cities.iter()).filter(|k| economy && k.city_id != 0) {
             if let Some(i) = self.map.stored_index(k.x, k.y) {
                 home[i] |= (k.owner & 0x0F) as u8 == civ;
             }
         }
         let concerned: Vec<&crate::Unit> = (self.units.iter())
+            .filter(|_| economy)
             .filter(|u| {
                 let at = self.map.stored_index(u.x, u.y);
                 u.id != 0 && (u.owner == civ || at.is_none_or(|i| home[i]))

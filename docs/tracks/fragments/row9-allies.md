@@ -55,16 +55,16 @@ A game without bit 128 holds the talks it held: allies are silent, nothing new i
 
 `BuiltInAi` reads what its cities bring in only while it sets production, once a turn. `Player::reads_economy` says so, and `WorldState::observe_for` leaves it out of the other orders' views. `visible_indices` marks a map instead of sorting a list, and `BuiltInAi::path` asks a map of the foreign units and cities made once a search. `examples/order_log.rs` prints the turns, the seconds and a hash of the whole order log.
 
-Seed 1, `builtin-1` in every seat, to the deadline, release build, a busy 4-core cloud machine (**engine run**):
+It stands on top of the lab's faster observation (pull request 903), which makes the same calculation cheaper; the two add up. Seed 1, `builtin-1` in every seat, to the deadline, release build, a 4-core cloud machine with nothing else running (**engine run**; main is `04e07bf2`):
 
-| Scenario | Lines of the log | Before | After | Hash |
+| Scenario | Lines of the log | Main | With this | Hash |
 | --- | --- | --- | --- | --- |
-| Fall of Rome | 72,968 | 84.1 s | 23.4 s | same |
-| Ancient Empires 1200 BC | 106,504 | 72.1 s | 33.4 s | same |
-| Ancient Empires 3500 BC | 153,863 | 92.6 s | 45.9 s | same |
-| Roman Civil Wars | 182,537 | 192.5 s | 74.8 s | same |
-| Constantine | 157,959 | 255.3 s | 74.2 s | same |
-| Hannibal | 107,865 | 422.6 s | 73.6 s | same |
+| Fall of Rome | 72,968 | 33.2 s | 15.1 s | same |
+| Ancient Empires 1200 BC | 106,504 | 32.4 s | 21.8 s | same |
+| Ancient Empires 3500 BC | 153,863 | 61.5 s | 30.6 s | same |
+| Roman Civil Wars | 182,537 | 90.7 s | 43.5 s | same |
+| Constantine | 147,159 | 140.9 s | 55.9 s | same |
+| Hannibal | 107,865 | 266.9 s | 58.8 s | same |
 
 **Whole games against the base `0181814b`**, watched, to the deadline: Fall of Rome with `original-units-1` seed 16, with `builtin-1,1=original-units-1` and with `builtin-1` seed 1; AE 1200 BC with both line-ups of the original's AI: all five the same to the last line. **Roman Civil Wars with `original-units-1` differs** (141,320 lines before, 151,049 after): three of its terrains are barred, and the units no longer look at them. With that one repair switched off it is the base's game again.
 

@@ -15,7 +15,7 @@ pub(crate) fn first_seat(civs: &[ScenarioCiv]) -> usize {
 }
 
 /// Whether the scenario's objectives make anybody win or lose at its end. A file can lack them, or count them and leave
-/// every threshold at 0; then only the score is left.
+/// every threshold at 0, or set thresholds and mark no city; then only the score is left.
 pub fn can_be_won(sav: &SaveFile) -> bool {
     // As the count itself asks for them (`engine::victory::objective_score`).
     let asked = sav.ai_state.scenario_flags.unwrap_or(0) & 2 != 0;
@@ -24,7 +24,12 @@ pub fn can_be_won(sav: &SaveFile) -> bool {
         let most = [o.marginal_defeat, o.decisive_defeat];
         least.iter().chain(&most).any(|&t| t != 0)
     };
-    asked && sav.objectives.is_some_and(set)
+    // An objective is a city so marked, an ordinary or a major one, or by an option each wonder.
+    let marked =
+        |raw: &[u8]| u32::from_le_bytes([raw[6], raw[7], raw[8], raw[9]]) & 0x1400_0000 != 0;
+    let any = sav.ai_state.scenario_flags.unwrap_or(0) & 4 != 0
+        || sav.cities.iter().any(|c| marked(&c.raw));
+    asked && any && sav.objectives.is_some_and(set)
 }
 
 fn preflight(resources: &Resources, files: &ScenarioFiles) -> Result<Preflight, String> {

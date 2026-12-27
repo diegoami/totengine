@@ -28,6 +28,9 @@ AGES = ["Ancient", "Medieval", "Renaissance and discovery", "18th century and Na
         "Modern", "Fantasy and other"]
 TOT, MGE = "Test of Time", "Multiplayer Gold Edition"
 PACK = "Test of Time, made by its players"
+LEAGUE = "The Scenario League"
+#: Whose archive has the scenario in a folder of its own: that one is copied, not the archive's first.
+INNER = ("HundredYrs", "Viking Age", "sengoku", "TAONv1.2")
 #: Age, name, edition, file, and what to copy from the older edition. Names and ages by hand, after
 #: `docs/evidence/scenarios-by-age.txt`; the order is the page's.
 CATALOGUE = [
@@ -52,15 +55,35 @@ CATALOGUE = [
     (1, "The Crusades", MGE, "Scenario/CRUSADES/crusades.scn", "SCENARIO/CRUSADES"),
     (1, "The Mongol Horde", MGE, "Scenario/MONGOL/mongol.SCN", "SCENARIO/MONGOL"),
     (1, "Samurai", MGE, "Scenario/SAMURAI/SAMURAI.SCN", "SCENARIO/SAMURAI"),
+    (1, "Hundred Years' War", LEAGUE, "Scenario/HundredYrs/HundredYrs.scn", "https://sleague.civfanatics.com/index.php/Hundred_Years%27_War"),
+    (1, "The Age of Crusades", LEAGUE, "Scenario/AgeOfCrusades/MEDIEVAL.SCN", "https://sleague.civfanatics.com/index.php/The_Age_of_Crusades"),
+    (1, "The Viking Age", LEAGUE, "Scenario/Viking Age/Viking Age.scn", "https://sleague.civfanatics.com/index.php/The_Viking_Age"),
+    (1, "Reconquista", LEAGUE, "Scenario/Reconquista/Reconq.scn", "https://sleague.civfanatics.com/index.php/Reconquista"),
+    (1, "War of the Roses", LEAGUE, "Scenario/Rosewar/ROSEWAR.SCN", "https://sleague.civfanatics.com/index.php/War_of_the_Roses"),
+    (1, "The Teutonic Knights", LEAGUE, "Scenario/Orden/orden.scn", "https://sleague.civfanatics.com/index.php/The_Teutonic_Knights_%28Die_Ordensritter%29"),
     (2, "The Age of Discovery", MGE, "Scenario/DISCOVER/DISCOVER.SCN", "SCENARIO/DISCOVER"),
+    (2, "The Italian Wars", LEAGUE, "Scenario/ItalianWars/Italy.scn", "https://sleague.civfanatics.com/index.php/The_Italian_Wars"),
+    (2, "The Spanish Armada", LEAGUE, "Scenario/Armada/armada.scn", "https://sleague.civfanatics.com/index.php/The_Spanish_Armada_v1.4"),
+    (2, "The Thirty Years' War", LEAGUE, "Scenario/30YearsWar/30years.SCN", "https://sleague.civfanatics.com/index.php/The_Thirty_Years%27_War_v2.3"),
+    (2, "The English Civil War", LEAGUE, "Scenario/EnglishCivilWar/1642-49.scn", "https://sleague.civfanatics.com/index.php/The_English_Civil_War_v2.3"),
+    (2, "Sengoku Jidai", LEAGUE, "Scenario/sengoku/sengoku.scn", "https://sleague.civfanatics.com/index.php/Sengoku_Jidai_v2.0"),
+    (2, "The Habsburg Bid for Mastery", LEAGUE, "Scenario/Habsburg/habsburg.scn", "https://sleague.civfanatics.com/index.php/The_Habsburg_Bid_for_Mastery_v2.0"),
     (3, "Settle Cali.", MGE, "Scenario/REBEL/REBEL.SCN", "SCENARIO/BESTONET/REBEL"),
     (3, "The American Revolution", MGE, "Scenario/INDEPEND/independ.scn", "SCENARIO/INDEPEND"),
     (3, "The Age of Napoleon", MGE, "Scenario/NAPOLEON/napoleon.SCN", "SCENARIO/NAPOLEON"),
+    (3, "The Age of Napoleon, v1.2 of the Scenario League", LEAGUE, "Scenario/TAONv1.2/The Age of Napoleon.scn", "https://sleague.civfanatics.com/index.php/The_Age_of_Napoleon_v1.2"),
+    (3, "Bonaparte II", LEAGUE, "Scenario/Bonaparte2/bonapart.scn", "https://sleague.civfanatics.com/index.php/Bonaparte_II"),
+    (3, "War of 1812", LEAGUE, "Scenario/War1812/1812.scn", "https://sleague.civfanatics.com/index.php/War_of_1812_v1.2"),
     (4, "The World of Jules Verne", MGE, "Scenario/VERNE/VERNE.SCN", "SCENARIO/VERNE"),
     (4, "The American Civil War", MGE, "Scenario/CIVILWAR/civilwar.SCN", "SCENARIO/CIVILWAR"),
+    (4, "Blood and Iron", LEAGUE, "Scenario/BloodAndIron/blood&iron201.scn", "https://sleague.civfanatics.com/index.php/Blood_and_Iron_v2.01"),
+    (4, "The Boer War", LEAGUE, "Scenario/BoerWar/BoerWar.scn", "https://sleague.civfanatics.com/index.php/The_Boer_War_v1.4"),
+    (4, "The Great Game, Russia and England in Central Asia", LEAGUE, "Scenario/GreatGame/grtgame.scn", "https://sleague.civfanatics.com/index.php/The_Great_Game_-_Russia_and_England_in_Central_Asia_v2"),
     (5, "The Great War", MGE, "Scenario/WW1/WW1.SCN", "SCENARIO/WW1"),
     (5, "World War II, Europe", MGE, "Scenario/WWII/WWII.SCN", "WWII.SCN and WWII.TXT"),
     (5, "East Wind, Rain", MGE, "Scenario/EASTWIND/EASTWIND.SCN", "SCENARIO/BESTONET/EASTWIND"),
+    (5, "The First World War", LEAGUE, "Scenario/WW1v2/WW1V2.SCN", "https://sleague.civfanatics.com/index.php/The_First_World_War_v2.0"),
+    (5, "World War One", LEAGUE, "Scenario/WorldWarOne/worldwarone.scn", "https://sleague.civfanatics.com/index.php/World_War_One_v2.0"),
     (6, "Total War", MGE, "Scenario/WW79/WW79.SCN", "SCENARIO/WW79"),
     (6, "Gulf War", MGE, "Scenario/GULFWAR/GULFWAR.SCN", "SCENARIO/BESTONET/GULFWAR"),
     (6, "The Alien Invasion", MGE, "Scenario/ALIEN/ALIEN.SCN", "SCENARIO/ALIEN"),
@@ -68,6 +91,10 @@ CATALOGUE = [
     (6, "USA 2010", MGE, "Scenario/USA2010/USA2010.SCN", "SCENARIO/BESTNET2/USA2010"),
     (6, "Mammoth", MGE, "Scenario/MAMMOTH/MAMMOTH.SCN", "SCENARIO/BESTNET2/MAMMOTH"),
     (6, "Paradise World", MGE, "Scenario/PARADISE/PARADISE.SCN", "SCENARIO/BESTNET2/PARADISE"),
+    (6, "Iron Curtain", LEAGUE, "Scenario/IronCurtain/Iron Curtain.scn", "https://sleague.civfanatics.com/index.php/Iron_Curtain_v1.2"),
+    (6, "The Falklands War", LEAGUE, "Scenario/Falklands/falkland.scn", "https://sleague.civfanatics.com/index.php/The_Falklands_War_v2.1"),
+    (6, "Yom Kipur, Day of Treason", LEAGUE, "Scenario/YomKipur/Yom Kipur War.scn", "https://sleague.civfanatics.com/index.php/Yom_Kipur_-Day_of_Treason_v2.0_%2B_Mod"),
+    (6, "Six Days and Six Hours", LEAGUE, "Scenario/SixDays/1967.scn", "https://sleague.civfanatics.com/index.php/Six_Days_and_Six_Hours"),
     (7, "Atolon", MGE, "Scenario/ATOLON/ATOLON.SCN", "SCENARIO/BESTONET/ATOLON"),
     (7, "Zeus", MGE, "Scenario/ZEUS/ZEUS.SCN", "SCENARIO/BESTONET/ZEUS"),
     (7, "Hidden", MGE, "Scenario/HIDDEN/HIDDEN.SCN", "SCENARIO/BESTNET2/HIDDEN"),
@@ -100,9 +127,9 @@ def facts(home):
 
 
 def deciding(fact):
-    """The objectives, where they decide anything: some files count them and leave every threshold at 0."""
+    """The objectives, where they decide anything: some files count them and leave every threshold at 0, some have none."""
     objectives = fact.get("objectives")
-    return objectives if objectives and any(objectives["thresholds"]) else None
+    return objectives if objectives and objectives["total"] and any(objectives["thresholds"]) else None
 
 
 def line_ups(fact):
@@ -230,7 +257,7 @@ def bots(lineup, entry):
 
 def words(entry, lineup, seed, civ=None):
     file = f"--watch={entry['path']}"
-    if " " in file:
+    if " " in file or "&" in file:
         file = f'"{file}"'
     # The camera goes with the civ named, and where each is judged for itself so does the result.
     follow = f" --follow={civ}" if civ else ""
@@ -250,7 +277,11 @@ def section(entry):
     if entry["path"].endswith(BEFORE_CHRIST):
         years += " B.C."
     years = years.rstrip(".")
-    if entry["source"]:
+    if entry["edition"] == LEAGUE:
+        what = "the folder inside it" if folder.endswith(INNER) else "it"
+        out.append(f"{years}. For the older editions: [its page at the Scenario League]({entry['source']}) has the archive; unpack {what} into `{folder}` in "
+                   "your Test of Time installation. Programs in it are not needed.")
+    elif entry["source"]:
         out.append(f"{years}. {entry['edition']}: copy `{entry['source']}` from there to `{folder}` in your Test of Time installation.")
     else:
         out.append(f"{years}. {entry['edition']}, in `{folder}`.")

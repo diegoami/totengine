@@ -45,6 +45,7 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(guide.line_ups(fact(original="why not")), [guide.OWN])
         self.assertEqual(guide.line_ups({**fact(), "objectives": None}), [])
         self.assertEqual(guide.line_ups({**fact(), "objectives": {"protagonist": None, "thresholds": [0] * 4, "total": 9}}), [])
+        self.assertEqual(guide.line_ups({**fact(), "objectives": {**fact()["objectives"], "total": 0}}), [])
 
     def test_the_game_shown_is_the_first_of_the_best_kind(self):
         games = {g["seed"]: g for g in (

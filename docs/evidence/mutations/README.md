@@ -240,6 +240,9 @@ when a later fix added breakages.
 | `sent-units.json` | `crates/engine/src/unit_orders.rs` | `goto::` | 2 |
 | `no-ships.json` | `crates/engine/src/native_ai/production/inputs.rs` | `the_apollo` | 2 |
 | `road-search.json` | `crates/engine/src/connections.rs` | `connections` | 6 |
+| `whole-talks.json` | `crates/engine/src/native_ai/parley/whole.rs` | `native_ai::parley` | 92 |
+| `whole-talks-joints.json` | `crates/engine/src/native_ai/parley.rs` | `native_ai::parley` | 17 |
+| `barred-ground.json` | `crates/engine/src/site.rs` | `barred_ground` | 3 |
 | `own-events.json` | `crates/totui/src/resources.rs` | `own_events` | 5 |
 | `old-save.json` | `crates/tot-kit/src/old_save.rs` | `-p tot-kit` | 25 |
 | `old-sheets.json` | `crates/totui/src/resources/old_sheets.rs` | `old_c` | 15 |

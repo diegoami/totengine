@@ -7,6 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Performance
 
+- ToTEngine's own AI is shown what its cities bring in only while it decides what to build: another 1.5 to 4.5 times as fast.
 - Games with many cities or trade routes play about twice as fast with ToTEngine's own AI.
 - The computer's turns are faster, most of all with ToTEngine's own AI: the tree of advances is built once.
 - Large scenarios play about three times as fast against the built-in computer players (#868).
@@ -15,6 +16,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- The original's AI no longer looks for villages, city sites, coasts and new lands on ground that a scenario closes to units. A saved scenario game with that AI and such ground may no longer load.
+- Warring States says before it starts that it cannot be played as it was meant: it needs its Lua scripts.
 - Scenarios of the last version of Multiplayer Gold (0x2c) open and are played by both AIs, as the older ones are.
 - The original's AI goes on building when the Apollo Program stands or a city makes a spaceship's part. Computer cities could choose nothing from then on. No part of a ship is built. A saved game with that AI in which this is so may no longer load.
 - City pictures of older scenarios no longer show a dull purple edge.
@@ -159,6 +162,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Experimental AI
 
+- Civilizations of the original's AI exchange advances with you, demand them, offer alliances, call on you for help as allies and end alliances, in new games. Games begun before go on without.
 - The original's AI plays scenarios with the option for civilizations whose friends and foes are given (0x8000): Cradle of Blood, Ancient Steel, WWII and others. Its rules for talks with an ally are complete, but have no effect yet: such talks are not held.
 - **Characters**, a first step (`character-1`): the original's ported AI with settings of ours for a civilization, for watched scenarios only and never called the original's AI. No setting tried so far made a civilization play better, so none is offered; the original's AI itself never reads one.
 - `original-units-1`: caravans on a ship step ashore or go on to choose a city; a city without food to spare may be given an irrigated tile; a surprise attack on a person counts double and may cost a republic or democracy its government. A saved game in which one of these came up is refused.

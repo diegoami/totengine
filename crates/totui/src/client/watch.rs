@@ -229,6 +229,7 @@ impl Client {
     pub(super) fn show_from(&mut self, follow: Option<Follow>, speed: Option<usize>, film: bool) {
         if let (Some(follow), Some(w)) = (follow, self.watch.as_mut()) {
             w.follow = follow;
+            self.look_home();
             self.open_show();
         }
         let status = self.status.clone();
@@ -267,9 +268,18 @@ impl Client {
         self.active = None;
         self.inspect = None;
         self.zoom = self.watch.as_ref().map_or(1., |w| w.zoom());
-        self.center();
-        self.snap_pan();
+        self.look_home();
         self.open_show();
+    }
+
+    /// Puts the camera where the side that is followed is at home.
+    fn look_home(&mut self) {
+        let (Some(civ), Some(l)) = (self.watched_side(), &self.loaded) else {
+            return;
+        };
+        if let Some(at) = l.session.watched_home(civ) {
+            self.look_at(at);
+        }
     }
 
     /// The adapter's report of how many device pixels the stage's height has.
@@ -298,6 +308,7 @@ impl Client {
         let k = zoom / self.zoom;
         self.pan = (ax - (ax - self.pan.0) * k, ay - (ay - self.pan.1) * k);
         self.zoom = zoom;
+        self.keep_on_map();
         self.snap_pan();
     }
 

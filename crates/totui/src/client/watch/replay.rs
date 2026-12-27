@@ -32,9 +32,6 @@ impl std::fmt::Debug for Played {
     }
 }
 
-const OTHERWISE: &str =
-    "This build of ToTEngine plays the recorded game otherwise: a recording belongs to the build it was made with.";
-
 impl Played {
     /// Nothing is left to play or to tell.
     pub(super) fn done(&self) -> bool {
@@ -67,6 +64,20 @@ impl Played {
         Some(step)
     }
 
+    /// That this is another game than the recorded one, and where that one is to be seen.
+    fn otherwise(&self) -> Vec<String> {
+        let mut lines =
+            vec!["This build of ToTEngine plays the recorded game otherwise.".to_string()];
+        lines.push(match &self.recorded.commit {
+            Some(commit) => {
+                format!("To see it, use the build it was made with: git checkout {commit}")
+            }
+            None => "A recording belongs to the build it was made with; the file does not name it."
+                .into(),
+        });
+        lines
+    }
+
     /// What the end says of the recording, with the played side's own verdict when the scenario has given one.
     pub(super) fn end_lines(&self, verdict: Option<&str>) -> Vec<String> {
         let verdict = verdict.map_or(String::new(), |v| format!("{v}, "));
@@ -77,9 +88,15 @@ impl Played {
         let last = match &self.end {
             Some(End::Board(Some(true))) => "The board is the recorded one, to the last unit.",
             Some(End::Board(None)) => "The file does not say which board it ended on.",
-            Some(End::Board(Some(false))) => OTHERWISE,
+            Some(End::Board(Some(false))) => {
+                let mut lines = vec![first];
+                lines.extend(self.otherwise());
+                return lines;
+            }
             Some(End::Broken(why)) => {
-                return vec![OTHERWISE.into(), format!("It stopped here: {why}.")]
+                let mut lines = self.otherwise();
+                lines.insert(1, format!("It stopped here: {why}."));
+                return lines;
             }
             None => return vec![first],
         };

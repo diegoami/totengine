@@ -619,11 +619,11 @@ addEventListener("keydown", (e) => {
   else if (e.shiftKey && /^[a-z]$/.test(key)) return;
   // "?" (Shift+/ on most layouts) opens the keyboard help (#284).
   if (["Enter", "Escape", "Tab", "ShiftTab", "ArrowLeft", "ArrowRight",
-       "ArrowUp", "ArrowDown", "PageUp", "PageDown", " ", "+", "-", "=",
+       "ArrowUp", "ArrowDown", "PageUp", "PageDown", "End", " ", "+", "-", "=",
        "Ctrl+s", "Ctrl+l", "Ctrl+n", "Ctrl+z", "Ctrl+x", "Ctrl+g", "Ctrl+r", "Ctrl+o", "Shift+z", "Shift+x",
        "Shift+t", "Shift+c", "Shift+r", "Shift+d", "Shift+p",
        "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11"].includes(key) ||
-      (!editing && /^[abvcwzxfghikprmeostl123456789?]$/.test(key))) {
+      (!editing && /^[abvcwzxfghiknprmeostl123456789?]$/.test(key))) {
     e.preventDefault();
     send({ type: "key", key });
   }

@@ -752,7 +752,7 @@ impl Client {
         for (n, (speed, name)) in Speed::ALL.into_iter().enumerate() {
             let mark = if speed == w.speed { "● " } else { "" };
             let label = format!("{mark}{name} [{}]", n + 1);
-            add(&mut out, 92., label, Action::Watch(Key::Speed(speed)));
+            add(&mut out, 87., label, Action::Watch(Key::Speed(speed)));
         }
         let from = self.loaded.as_ref().and_then(|l| {
             let civ = l.session.watched_from()?;
@@ -768,10 +768,11 @@ impl Client {
         let follow = format!("Follow {} [F]", self.followed());
         // A long name ("Khaarov Commonwealth") makes the button wider, up to what the last one leaves.
         let room =
-            (mw - 6. - 5. - 72. - (out.last().map_or(0., |b| b.x + b.w + 5. - mx))).max(156.);
-        let wide = (width(&follow, style::TYPE_SMALL) + 22.).clamp(156., room);
+            (mw - 6. - 77. - 69. - (out.last().map_or(0., |b| b.x + b.w + 5. - mx))).max(146.);
+        let wide = (width(&follow, style::TYPE_SMALL) + 22.).clamp(146., room);
         add(&mut out, wide, follow, Action::Watch(Key::Follow));
         add(&mut out, 72., "Film [H]".into(), Action::Watch(Key::Film));
+        add(&mut out, 64., "Turn [G]".into(), Action::Watch(Key::GoTo));
         out
     }
 

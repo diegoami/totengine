@@ -54,7 +54,7 @@ The search for wins by seeds and line-ups ended with this version (owner, 2026-1
 
 - **One reader.** What an order means, how a seat is opened and the reading of a file are `crates/totui/src/seat.rs`; `examples/seat.rs` and the clients share it, and a game begun from the start box begins there too. The 24 judged games of the Falklands end on their boards as before the move.
 - **Nobody notices the onlooker.** The game runs in a session of its own, as it was played. The screen's session borrows its world between two steps (`HumanSession::look_on`, `played_step`, engine policy) and only looks. No rule, no play and no saved format changed. A test plays one game with and without an onlooker: 1,200 steps, the same checksum after each.
-- **The end.** The result box is that of the played side, with its own verdict, and says whether the board is the recorded one. Files name it since now (`board`); without it the box says that it does not know. They name the commit of their build as well (`commit`), and where play differs the box says which one to check out. `hand-seed1.orders` was played before the original's AI changed; it names `4e8d53d4`, which has that play and can show it, and `program-seed1001.orders` a build with the new play. Where an order does not fit, the show stops and says at which.
+- **The end.** The result box is that of the played side, with its own verdict, and says whether the board is the recorded one. Files name it since now (`board`); without it the box says that it does not know. They name the commit of their build as well (`commit`), and where play differs the box says which one to check out. `hand-seed1.orders` was played before the original's AI changed; it names `4e8d53db`, which has that play and can show it, and `program-seed1001.orders` a build with the new play. Where an order does not fit, the show stops and says at which.
 - **A file is anybody's.** Its scenario has to be one of the installation's list; sizes are bounded; bad files and orders are refused with a sentence. A test gives every order with numbers from the smallest to the largest there are.
 
 - **Where one looks.** Every watched game begins at the capital of the side that is followed, else at a city or a unit of it, and never beyond the map's edge. At the fastest speed, where nothing glides, the camera is put on the city of the followed side that the caption tells of. In a recorded game what the played side does comes first when a round has more than fits.
@@ -73,3 +73,16 @@ The search for wins by seeds and line-ups ended with this version (owner, 2026-1
 | `watch-begins.json` | `crates/totui/src/client/watch.rs` | `it_begins_where` (`-p totui --lib`) | 1 |
 
 **`docs/scenario-engine-baseline.json`**: part (d) changes `crates/totui/src/client/scenario.rs` (a game begins in `seat::begin`).
+
+## (e) Moving through a watched game
+
+G asks for a turn, N goes to the next thing that matters, End to the end, `--turn=N` starts at a turn; for `--watch`, `--replay` and a new world, in both clients (`crates/totui/src/client/watch/jump.rs`).
+
+- **The same game.** On the way the same steps are played and only nothing is told. A test goes through a mixed game and a recorded one by a turn, back, to the end and beyond it, and compares each board with the game told in full. The message log keeps every city and event.
+- **Back** is played again from the start, by the recipe the game began with. A running game cannot be copied (its players hold plans of their own), so no boards are kept on the way; the box says how long it takes, by the rounds played so far. Fall of Rome with the original's AI: 40 turns in about five seconds, alone on the test machine.
+- **What matters**: a city of the followed side changes hands or falls (any city, if everybody is followed), a civilization is gone, an event speaks. It is told even at the fastest speed.
+- **Two keys never came through**: both clients pass on a fixed list of keys, and N and End were in neither. A test holds the browser's list against the keys of a watched game.
+
+A test in `tools/test_scenario_guide.py` holds the commits named in `docs/play/*/*.orders` against git: one had been written down wrongly.
+
+**`CHANGELOG.md`** (Unreleased): **Move through a watched game**: to a turn (G, `--turn=N`), to the next thing that matters (N), to the end (End), and back (row 36).

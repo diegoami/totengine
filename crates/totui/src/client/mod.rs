@@ -341,6 +341,8 @@ enum Modal {
     Rename {
         city: Entity,
     },
+    /// Asks for the turn a watched game is taken to.
+    GoToTurn,
     Research,
     /// `review` is the pending `Decision::Rates` id after a government change.
     Rates {
@@ -2813,6 +2815,7 @@ impl Client {
                         self.status = "Choose setup for a new game.".into();
                         return Ok(());
                     }
+                    Modal::GoToTurn => return self.accept_turn(),
                     Modal::Rename { city } => {
                         // The original's dialog turns leading blanks into
                         // underscores (`0x4f695b`); trailing ones are dropped.
@@ -4554,7 +4557,9 @@ impl Client {
                     h: 42.,
                 })
             }
-            Some(Modal::Name | Modal::Rename { .. } | Modal::Save | Modal::Load) => Some(Entry {
+            Some(
+                Modal::Name | Modal::Rename { .. } | Modal::GoToTurn | Modal::Save | Modal::Load,
+            ) => Some(Entry {
                 id: format!("dialog-{}", self.modal_id),
                 value: self.entry.clone(),
                 x: 212. + self.dx(),
@@ -4783,6 +4788,7 @@ impl Client {
                         Modal::Rates { review: None, .. } => "Apply [Enter]",
                         Modal::Rates { .. } => "Apply rates [Enter]",
                         Modal::Revolution => "Yes, revolt [Enter]",
+                        Modal::GoToTurn => "Go [Enter]",
                         Modal::Science
                         | Modal::Notice { .. }
                         | Modal::Help
@@ -4817,6 +4823,13 @@ impl Client {
                     .into(),
                     Action::Accept,
                 );
+            }
+            if matches!(modal, Modal::GoToTurn) {
+                let (matters, end) = (watch::Key::Matters, watch::Key::End);
+                let label = "To the next thing that matters [N outside this box]";
+                add(212., 400., 600., 40., label.into(), Action::Watch(matters));
+                let label = "To the end of the scenario [End outside this box]";
+                add(212., 450., 600., 40., label.into(), Action::Watch(end));
             }
             // A required government choice has no cancel button (owner decision).
             if !matches!(
@@ -4854,7 +4867,9 @@ impl Client {
                         } => "Cancel pillage [Esc]",
                         Modal::Rates { review: None, .. } => "Discard [Esc]",
                         Modal::Rates { .. } => "Reset split [Esc]",
-                        Modal::Revolution | Modal::Rename { .. } => "Cancel [Esc]",
+                        Modal::Revolution | Modal::Rename { .. } | Modal::GoToTurn => {
+                            "Cancel [Esc]"
+                        }
                         Modal::Goal
                         | Modal::ScenarioStart(_)
                         | Modal::WorldSeats
@@ -5287,6 +5302,7 @@ impl Client {
                 _ => match modal {
                     Modal::Name => "Name your city",
                     Modal::Rename { .. } => "Rename city",
+                    Modal::GoToTurn => "Go to a turn",
                     Modal::Research => "Choose research",
                     Modal::Rates { review: None, .. } => "Tax, luxury and science rates",
                     Modal::Rates { .. } => "Review your rates",
@@ -5360,6 +5376,12 @@ impl Client {
                     style::TYPE_SMALL,
                     style::TEXT,
                 ));
+            }
+            if matches!(modal, Modal::GoToTurn) {
+                for (i, line) in self.turn_box_lines().iter().enumerate() {
+                    let y = if i == 0 { 200. } else { 262. + 24. * i as f64 };
+                    draws.push(text(212., y, line, style::TYPE_SMALL, style::TEXT));
+                }
             }
             self.wizard_draws(&mut draws);
             self.route_draws(modal, &mut draws);

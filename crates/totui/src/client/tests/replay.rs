@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 const FILE: &str = "FallRome/ROMFALL.scn";
 
 /// An installation with the Fall of Rome in it, over after its third turn. `None` without the scenario.
-fn home(scratch: &Path) -> Option<PathBuf> {
+pub(super) fn home(scratch: &Path) -> Option<PathBuf> {
     let real = PathBuf::from(std::env::var_os("CIVTOT_HOME")?);
     if !real.join(FILE).is_file() {
         eprintln!("skipping: no Fall of Rome");
@@ -48,7 +48,7 @@ fn begin(home: &Path, civ: u8) -> HumanSession {
 }
 
 /// Plays the seat for the whole scenario, some steps and the ends of turns, and writes it down as `seat.py` does.
-fn record(home: &Path, civ: u8) -> Value {
+pub(super) fn record(home: &Path, civ: u8) -> Value {
     let mut s = begin(home, civ);
     let mut orders = Vec::new();
     let mut moved = 0;

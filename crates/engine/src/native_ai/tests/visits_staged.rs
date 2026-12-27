@@ -637,6 +637,12 @@ fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
         if !stage.w.can_act(unit) {
             continue;
         }
+        // In every other situation all who see a unit have noticed it; in the rest a unit put there is new.
+        if number % 2 == 1 {
+            for slot in 0..stage.w.units.len() {
+                stage.w.set_noticed(slot, stage.w.watchers(slot));
+            }
+        }
         let crt = stage.w.combat_rng.state();
         let key = format!("{seed}/{number}-{kind}:{unit}:{pass}:{crt:08x}");
         out.push((key, stage.w, unit));
@@ -725,8 +731,6 @@ fn native_staged_visits() {
                 left_out += 1;
                 continue;
             }
-            // Where the original's own noticed byte makes another visit, the line has the one with ours.
-            let native = native.strip_prefix("noticed ").unwrap_or(native);
             let (mut visit, after) = left(&world, &rules, unit);
             let civ = world.units[unit].owner;
             if bribed(&after, &world, civ).is_some() {
@@ -755,7 +759,7 @@ fn native_staged_visits() {
     assert_eq!(vectors.next(), None, "unreplayed native visits");
     assert_eq!(visits + left_out, SEEDS as usize * (PER_SEED + 2 * BRIBES));
     assert!(left_out <= 40, "{left_out}");
-    assert_eq!((bribes, saw_more, aboard), (113, 33, 1));
+    assert_eq!((bribes, saw_more, aboard), (116, 37, 1));
 }
 
 /// Print one situation's way: `TOTENGINE_VISIT_PATHS=1 TOTENGINE_STAGED_KEY=1/549-9`.

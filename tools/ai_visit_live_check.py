@@ -8,7 +8,7 @@ its unit AI 0x50ee31, its order work 0x4a399a, its step finder 0x48e615, its mov
 0x541425 all run; only the unit slot and the pass are set by the probe.
 
 Compared after every run: place, flags, movement spent, damage, last direction, mission, work, refusals, orders,
-destination, the AI's generator 0x5dd53c and the C runtime's rand(). A run that founds or joins a city, takes one, enters
+destination, who has noticed it (byte +0x0b), the AI's generator 0x5dd53c and the C runtime's rand(). A run that founds or joins a city, takes one, enters
 a village, delivers a trade, carries out a mission, disbands an envoy or drops a paratrooper ends the comparison: both
 sides must do it in the same run, its results are not compared. When civs meet, both sides must have the same two meet at the
 same place of the run; the talk itself is the driver's, held against the original's by tools/civ_talks_check.py.
@@ -47,23 +47,18 @@ BUILD_WATERS, LANDMASSES = 0x49433C, 0x61BCA8
 STALE = {0x11C: ((0x512159, 0x512219), (0x512688, 0x512705)), 0x16C: ((0x513DCE,), (0x513F84,))}
 # A civ whose last unit fell: the check, and the restart of its tribe, are left out.
 CIV_ENDS = 0x48BB52
-# Byte +0x0b of a unit is the civs that have noticed it. The original keeps it from its refreshes; the driver derives it
-# (decision 0010): the civs with a unit on the tile or beside it, or with the tile in a city's radius. `held` gives the
-# original the derived byte whenever its unit AI or its move routine starts, which shows what that policy changes.
-KEPT = "the original's own noticed byte"
 TYPES = 0x5F4704
-NOTICED, MOVE = sea.UNITS + 11, 0x54C69B
-BESIDE = ((0, 0), (1, -1), (2, 0), (1, 1), (0, 2), (-1, 1), (-2, 0), (-1, -1), (0, -2))
-RADIUS = [(x, y) for y in range(-3, 4) for x in range(-3, 4) if (x + y) % 2 == 0 and abs(x) + abs(y) < 6]
 TREATIES = 0x5F68C8
 VIEW, REDRAW, TALK, LOCAL = 0x46D7ED, 0x467D9D, 0x526ACA, 0x67A6E0
 # What ends a comparison: address and the word the engine's trace has for it.
 ENDS = {0x4A3201: "found-city", 0x56C652: "remove", 0x53C765: "capture", 0x54AB80: "hut", 0x4338A8: "route",
         0x4A53AB: "mission", 0x4A9014: "drop"}
 SAME = {"remove": ("join", "disband")}
-FIELDS = ("x", "y", "flags", "spent", "damage", "step", "mission", "work", "wait", "orders", "goto-x", "goto-y")
+FIELDS = ("x", "y", "flags", "spent", "damage", "step", "mission", "work", "wait", "orders", "goto-x", "goto-y", "noticed")
 RECORD = ((0, "h"), (2, "h"), (6, "H"), (10, "B"), (12, "B"), (13, "B"), (14, "B"), (15, "B"), (16, "B"), (17, "B"),
-          (20, "h"), (22, "h"))
+          (20, "h"), (22, "h"), (11, "B"))
+# What the engine says of byte +0x0b in a world in which the policy plays no civ: there it does not keep it.
+NOT_KEPT = 255
 ROLES = {0: "0 attack", 1: "1 defend", 2: "2 warship", 3: "3 air", 4: "4 transport", 5: "5 Settlers", 6: "6 Diplomat",
          7: "7 caravan", 8: "aircraft", 9: "none"}
 
@@ -71,7 +66,7 @@ ROLES = {0: "0 attack", 1: "1 defend", 2: "2 warship", 3: "3 air", 4: "4 transpo
 class Original(air.Original):
     def __init__(self, binary, regions=bytes(0x4000)):
         super().__init__(binary)
-        self.regions = regions
+        self.regions, self.kept = regions, True
         hook = lambda address, call: self.cpu.hook_add(UC_HOOK_CODE, call, begin=address, end=address)
         for address in (VIEW, REDRAW, CIV_ENDS):
             hook(address, self._value(0))
@@ -86,8 +81,6 @@ class Original(air.Original):
         for address in ENDS:
             hook(address, self.at_end)
         hook(land.ENTRY, self.at_decision)
-        for address in (land.ENTRY, MOVE):
-            hook(address, self.hold_noticed)
         for offset, (writers, readers) in STALE.items():
             for address in writers:
                 hook(address, lambda *_, offset=offset: self.written.add(offset))
@@ -138,27 +131,6 @@ class Original(air.Original):
             self.trace_runs.append(self.record())
         self.extra = False
 
-    def hold_noticed(self, *_):
-        if not self.held:
-            return
-        wide, seen = self.r(sea.MAP_W, "<h"), defaultdict(int)
-        units = self.cpu.mem_read(sea.UNITS, 40 * self.r(0x607666, "<h"))
-        live = []
-        for slot in range(len(units) // 40):
-            x, y, owner = *struct.unpack_from("<hh", units, 40 * slot), units[40 * slot + 9]
-            if struct.unpack_from("<I", units, 40 * slot + 0x1E)[0]:
-                live.append((slot, x, y, owner))
-                for dx, dy in BESIDE:
-                    seen[(x + dx) % wide, y + dy] |= 1 << owner
-        cities = self.cpu.mem_read(sea.CITIES, 92 * self.r(sea.CITY_COUNT, "<h"))
-        for at in range(0, len(cities), 92):
-            x, y, owner = *struct.unpack_from("<hh", cities, at), cities[at + 10] & 15
-            if struct.unpack_from("<I", cities, at + 0x56)[0]:
-                for dx, dy in RADIUS:
-                    seen[(x + dx) % wide, y + dy] |= 1 << owner
-        for slot, x, y, owner in live:
-            self.w(NOTICED + 40 * slot, seen[x, y] & 0xFE & ~(1 << owner), "<B")
-
     def at_decision(self, *_):
         self.written = set()
 
@@ -177,17 +149,21 @@ class Original(air.Original):
 
     def record(self):
         base = sea.UNITS + 40 * self.slot
+        fields = [self.r(base + off, f"<{kind}") for off, kind in RECORD]
+        fields[-1] = fields[-1] if self.kept else NOT_KEPT
         state = f"{self.r(land.RNG_STATE, '<I'):08x} {self.seed:08x}"
         if self.r(base + 0x1E, "<I") != self.unit_id:
             return f"gone {state}"
-        return f"{land.csv(self.r(base + off, f'<{kind}') for off, kind in RECORD)} {state}"
+        return f"{land.csv(fields)} {state}"
 
     def rest(self, civ):
-        """Every unit's place, orders and damage, the civ's plans, notes and marks, the tiles it has seen, treaties."""
+        """Every unit's place, orders, damage and noticed byte, the civ's plans, notes and marks, the tiles it has seen,
+        treaties."""
         units = []
         for slot in range(self.r(0x607666, "<h")):
             base = sea.UNITS + 40 * slot
-            fields = (self.r(base, "<h"), self.r(base + 2, "<h"), self.r(base + 17, "<B"), self.r(base + 12, "<B"))
+            fields = (self.r(base, "<h"), self.r(base + 2, "<h"), self.r(base + 17, "<B"), self.r(base + 12, "<B"),
+                      self.r(base + 11, "<B") if self.kept else NOT_KEPT)
             units.append(land.csv(fields) if self.r(base + 0x1E, "<I") else "-")
         while units[-1] == "-":                             # the count of slots ends at the last unit, or later
             units.pop()
@@ -228,7 +204,7 @@ class Original(air.Original):
         self.whole_map(BUILD_REGIONS)
         return bytes(self.cpu.mem_read(REGION_MAPS, 0x2000)) + waters
 
-    def visit(self, overlays, key, civ, slot, meetings, held=False):
+    def visit(self, overlays, key, civ, slot, meetings):
         self.load(overlays)
         self.cpu.mem_write(REGION_MAPS, self.regions[:0x2000])
         for i in range(256):
@@ -239,7 +215,7 @@ class Original(air.Original):
         self.w(0x607655, civ, "<B")
         self.w(LOCAL, 0, "<i")
         self.unit_id = self.r(sea.UNITS + 40 * slot + 0x1E, "<I")
-        self.held, self.meetings = held, [m for m in meetings.split(";") if m]
+        self.meetings = [m for m in meetings.split(";") if m]
         self.begun = self.visited = self.cut = self.extra = False
         self.written, self.stale = set(), set()
         self.trace_runs, self.end, self.popups = [], None, []
@@ -296,9 +272,6 @@ def native(job):
         agree, differs = judge(runs, end, ours, left)
         stale = ",".join(sorted(original.stale))
         cause = f"after a read of stack garbage ({stale})" if stale else None
-        if differs and not stale:
-            _, *held = original.visit(world, key, civ, slot, meetings, True)
-            cause = KEPT if judge(*held, ours, left)[1] is None else None
         domain = original.r(TYPES + 40 * original.r(sea.UNITS + 40 * slot + 8, "<B") + 5, "<B")
         rows.append((path, n, key, before, runs, end, agree, differs, cause, domain))
     return rows
@@ -431,7 +404,7 @@ def summary(rows, ours, listing):
         end, mine = end.partition("|")[0], mine.split("/")
         kind, role, typ = head.split()
         name = f"{kind} {ROLES[int(role)]}"
-        verdict = "equal" if differs is None else "equal but for the kept noticed byte" if cause == KEPT else "different"
+        verdict = "equal" if differs is None else "different"
         visits[name][verdict] += 1
         runs[name]["equal"] += agree
         why = cause and differs and f"{cause}: {differs[1]}" or differs and differs[1]

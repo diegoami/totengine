@@ -197,7 +197,8 @@ impl WorldState {
     }
 
     /// A ship steps to `to` (ocean, or its own city) taking its cargo.
-    pub(crate) fn sail(&mut self, rules: &Rules, ship: usize, to: (u16, u16)) {
+    /// Answers with all that moved.
+    pub(crate) fn sail(&mut self, rules: &Rules, ship: usize, to: (u16, u16)) -> Vec<usize> {
         let from = (self.units[ship].x, self.units[ship].y);
         let from_land = self
             .map
@@ -242,6 +243,7 @@ impl WorldState {
                 }
             }
         }
+        group
     }
 
     /// Re-order a tile's stack ships first, otherwise keeping its order, as

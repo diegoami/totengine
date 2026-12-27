@@ -20,9 +20,9 @@ impl WorldState {
         if self.map.stored_index(unit.x, unit.y).is_none() {
             return;
         }
-        let input = self.native_refresh_inputs(rules, slot);
+        let (input, slots) = self.native_refresh_inputs(rules, slot);
         let mut movement = None;
-        refresh_seen(&input, &mut |seen| match seen {
+        let noticed = refresh_seen(&input, &mut |seen| match seen {
             Seen::Meeting { civ, other } => {
                 self.meet_natively(rules, civ, other);
                 Some(self.diplomacy)
@@ -53,15 +53,19 @@ impl WorldState {
                 None
             }
         });
+        for (unit, civs) in slots.into_iter().zip(noticed) {
+            self.set_noticed(unit, civs);
+        }
     }
 
-    fn native_refresh_inputs(&self, rules: &Rules, slot: usize) -> RefreshInputs {
+    /// With the slot of each unit in it.
+    fn native_refresh_inputs(&self, rules: &Rules, slot: usize) -> (RefreshInputs, Vec<usize>) {
         let (x, y) = (self.units[slot].x, self.units[slot].y);
         let local = |tx: u16, ty: u16| {
             self.x_distance(i32::from(x), i32::from(tx)) <= 4 && y.abs_diff(ty) <= 4
         };
         let mut stacks = BTreeMap::<_, Vec<_>>::new();
-        let mut units = Vec::new();
+        let (mut units, mut slots) = (Vec::new(), Vec::new());
         let mut mover = 0;
         let mut type_count = 0;
         for (index, unit) in self.units.iter().enumerate() {
@@ -74,12 +78,13 @@ impl WorldState {
             }
             let type_id = usize::from(unit.type_id);
             type_count = type_count.max(type_id + 1);
+            slots.push(index);
             units.push(RUnit {
                 x: i32::from(unit.x),
                 y: i32::from(unit.y),
                 type_id,
                 owner: unit.owner as i8,
-                vis: 0,
+                vis: self.noticed_by(index),
                 order: unit.orders,
                 prev: -1,
                 next: -1,
@@ -129,7 +134,7 @@ impl WorldState {
                 live: true,
             })
             .collect();
-        RefreshInputs {
+        let inputs = RefreshInputs {
             slot: mover,
             notify: true,
             net: 0,
@@ -155,6 +160,7 @@ impl WorldState {
             caches: Vec::new(),
             units,
             cities,
-        }
+        };
+        (inputs, slots)
     }
 }

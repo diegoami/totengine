@@ -671,9 +671,7 @@ they stood before the events of that turn. The last lines say how the
 objectives were counted. With ToTPP's "major objective" option on in your
 installation's `TOTPP.ini`, a major objective counts three points; without
 it, only the ordinary objectives count, one point each, as in the unpatched
-game. A scenario that names no civilization to win or lose, like AE 1200 BC,
-judges each by its own objectives: the box then lists every civilization's, and
-while you watch, F shows the result of another. Play goes on afterwards.
+game. Play goes on afterwards.
 
 ### Watching a scenario play itself
 

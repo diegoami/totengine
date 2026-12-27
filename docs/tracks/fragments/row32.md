@@ -108,7 +108,3 @@ Size: about 300 lines, half of them tests of saving and loading (*estimate*).
 
 **Mutations**: `mutations/mixed-bots.json` 12 of 12 killed, and the one line of `strategy.rs` that works out the others' tables. A first run left one alive (the others' own counts); the test now asks for it.
 
-### A scenario without a protagonist
-
-AE 1200 BC and the Roman Civil Wars name none, so the original measures each civ by its own objectives (#888, *native*). The result box now lists every civ's count and verdict. In a watched game the civ followed is the one whose result stands on top; F goes to the next. With a protagonist the box is as it was. *Engine policy*: the original has only the person's own.
-

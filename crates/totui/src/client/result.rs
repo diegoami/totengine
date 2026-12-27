@@ -10,8 +10,7 @@ use std::path::Path;
 
 use engine::deadline::Deadline;
 use engine::victory::{
-    date_step, objective_score, scenario_result, DateStep, ObjectiveCountRule, ObjectiveScore,
-    ObjectiveVerdict, ScenarioResult,
+    date_step, scenario_result, DateStep, ObjectiveCountRule, ObjectiveScore, ScenarioResult,
 };
 
 use super::ending::Screen;
@@ -129,20 +128,19 @@ impl Client {
         }
     }
 
-    pub(super) fn open_result(&mut self) {
+    fn open_result(&mut self) {
         let Some(loaded) = &self.loaded else { return };
         let Some(deadline) = loaded.session.deadline() else {
             return;
         };
         let watching = self.watching();
         let board = &deadline.board;
-        // Nobody's seat: the side the scenario is about, or without one the civ followed.
+        // Nobody's seat: the side the scenario is about.
         let seat = board
             .scenario_objectives
             .and_then(|o| o.protagonist())
             .and_then(|civ| u8::try_from(civ).ok())
             .filter(|_| watching)
-            .or(self.followed_civ())
             .unwrap_or(loaded.session.view().observation.civ);
         let rule = installed_rule(&self.home);
         let result = scenario_result(&deadline.board, &loaded.resources.rules, seat, rule);
@@ -226,10 +224,6 @@ impl Client {
         deadline: &Deadline,
         o: &ObjectiveScore,
     ) {
-        if o.thresholds.protagonist().is_none() {
-            lines.extend(self.everybodys_lines(deadline, o));
-            return;
-        }
         let objectives = self.label(434, "Objectives");
         let whose = adjective(deadline, o.deciding_civ());
         lines.push((
@@ -255,49 +249,6 @@ impl Client {
         let verdict = o.deciding_verdict();
         let label = self.label(435 + verdict.rank(), verdict.name());
         lines.push((true, format!("{whose} {label}")));
-    }
-
-    /// A scenario about nobody in particular measures each civ by its own objectives: the thresholds in
-    /// one line, the seat's verdict, and everybody's.
-    fn everybodys_lines(&self, deadline: &Deadline, o: &ObjectiveScore) -> Vec<(bool, String)> {
-        let name = |verdict: ObjectiveVerdict| self.label(435 + verdict.rank(), verdict.name());
-        let t = &o.thresholds;
-        let whose = adjective(deadline, i16::from(o.seat));
-        let objectives = self.label(434, "Objectives");
-        let mut lines = vec![
-            (
-                false,
-                format!(
-                    "Of {}: victory from {}, decisive from {}; defeat up to {}, decisive up to {}",
-                    o.total,
-                    t.marginal_victory,
-                    t.decisive_victory,
-                    t.marginal_defeat,
-                    t.decisive_defeat
-                ),
-            ),
-            (
-                true,
-                format!("{whose} {objectives}: {}, {}", o.own, name(o.verdict)),
-            ),
-        ];
-        let hint = if self.watching() {
-            " (F: another's result)"
-        } else {
-            ""
-        };
-        lines.push((false, format!("Each civilization by its own{hint}:")));
-        let board = &deadline.board;
-        let mut all: Vec<ObjectiveScore> = (1..8)
-            .filter(|&civ| board.civs.iter().any(|c| c.id == civ))
-            .filter_map(|civ| objective_score(board, civ, o.rule))
-            .collect();
-        all.sort_by_key(|s| std::cmp::Reverse(s.own));
-        lines.extend(all.iter().map(|s| {
-            let line = format!("{}: {}, {}", board.civ_name(s.seat), s.own, name(s.verdict));
-            (false, line)
-        }));
-        lines
     }
 }
 

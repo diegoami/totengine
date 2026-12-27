@@ -1,6 +1,5 @@
 mod emissary;
 mod seats;
-mod verdicts;
 mod versions;
 
 use super::*;

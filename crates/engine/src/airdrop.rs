@@ -217,7 +217,7 @@ impl WorldState {
             if self.map.improvements[i] & 0x42 == 0x40 {
                 score += 50;
             }
-            score += 3 * rules.terrain_defense(usize::from(terrain)).unwrap_or(0) as i32
+            score += 3 * rules.terrain_defense(self.map.ground(i)).unwrap_or(0) as i32
                 + self.air_distance((u.x, u.y), to);
             if score > best {
                 (best, pick) = (score, Some(to));
@@ -738,6 +738,7 @@ mod tests {
             owner,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         (w.difficulty, w.human_mask, w.game_flags) = (difficulty, humans, 0x10);
         w.techs = [[0; 13]; 8];

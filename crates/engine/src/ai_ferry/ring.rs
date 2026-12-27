@@ -531,7 +531,9 @@ impl WorldState {
         };
         let me = i32::from(u.owner & 0x0F);
         let at = (i32::from(u.x), i32::from(u.y));
-        let inside = inp.tile_y > 1 && self.map.stored_h as i32 - 2 > inp.tile_y;
+        let height = self.map.stored_h as i32;
+        let row = crate::several_maps::own_row(height, inp.tile_y);
+        let inside = row > 1 && height - 2 > row;
         let mut mask = inp.mask;
         let landing = inp.want != 0 && inp.lm_cities >= 5 && inside;
         if landing {
@@ -934,6 +936,7 @@ pub(crate) mod tests {
             owner: owner_nib,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         let template = w.cities[0].clone();
         w.cities.clear();

@@ -900,11 +900,12 @@ impl WorldState {
     /// civ's city and not beside another civ's units.
     fn can_place(&self, rules: &Rules, civ: u8, type_id: usize, x: u16, y: u16) -> bool {
         const ANY_TERRAIN: u8 = 0x10;
-        let Some(t) = self.map.terrain_at(x, y) else {
+        let Some(tile) = self.map.stored_index(x, y) else {
             return false;
         };
+        let t = self.map.terrain[tile];
         if rules.unit_advanced_flags(type_id) & ANY_TERRAIN == 0
-            && crate::terrain_work::impassable(rules, usize::from(t))
+            && crate::terrain_work::impassable(rules, self.map.ground(tile))
         {
             return false;
         }

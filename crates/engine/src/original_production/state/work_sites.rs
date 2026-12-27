@@ -3,7 +3,7 @@
 use super::{WorkScratch, WorkSite};
 use crate::movement::OCEAN_TERRAIN;
 use crate::pathfinder::{PathCache, Route};
-use crate::yields::{special, RADIUS_DX, RADIUS_DY, TRADE};
+use crate::yields::{RADIUS_DX, RADIUS_DY, TRADE};
 use crate::WorldState;
 use tot_kit::Rules;
 
@@ -41,8 +41,7 @@ impl WorldState {
                 continue;
             }
             let terrain_byte = terrain | (u8::from(self.map.special[tile]) << 6);
-            let row =
-                special(self.map.resource_seed, terrain_byte, x, y) * 11 + usize::from(terrain);
+            let row = self.map.special_at(terrain_byte, x, y) * 11 + self.map.ground(tile);
             let trade = rules.terrain_yield(row, TRADE).unwrap_or(0) + i32::from(river);
             if (railroad && flags & 0x20 == 0)
                 || (flags & 0x10 == 0 && (terrain <= 2 || trade != 0))
@@ -195,6 +194,7 @@ mod tests {
             owner: vec![(uniform[4] >> 4) as u8; area],
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         world
     }

@@ -428,6 +428,31 @@ impl Order {
     }
 }
 
+impl Order {
+    /// The place the order names, if it names one.
+    pub(crate) fn place_mut(&mut self) -> Option<&mut (u16, u16)> {
+        match self {
+            Self::Move { to, .. }
+            | Self::MoveSure { to, .. }
+            | Self::GoTo { to, .. }
+            | Self::Landfall { to, .. }
+            | Self::Paradrop { to, .. }
+            | Self::BribeUnit { to, .. } => Some(to),
+            _ => None,
+        }
+    }
+
+    /// As the order log has it, with the map of the place in a game on several.
+    fn logged(mut self, several: bool) -> String {
+        let map = match self.place_mut() {
+            Some(to) if several => crate::several_maps::take_map(to),
+            _ => 0,
+        };
+        // The verb, the unit, x and y.
+        crate::several_maps::with_map(self.to_string(), 3, map)
+    }
+}
+
 impl fmt::Display for Order {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -1055,7 +1080,7 @@ impl WorldState {
     /// units, the city radius around its cities.
     pub(crate) fn visible_indices(&self, civ: u8) -> Vec<usize> {
         let w2 = 2 * self.map.stored_w as i32;
-        let mut seen = vec![false; self.map.stored_w * self.map.stored_h];
+        let mut seen = vec![false; self.map.terrain.len()];
         let mut spot = |x: i32, y: i32| {
             if y >= 0 && w2 != 0 {
                 if let Some(i) = self.map.stored_index(x.rem_euclid(w2) as u16, y as u16) {
@@ -1172,7 +1197,7 @@ impl WorldState {
             .map(|(i, u)| (*i, u.orders))
             .collect();
         // Whom the economy of the own cities asks about: the civ's units, and whoever stands in one of the cities.
-        let mut home = vec![false; self.map.stored_w * self.map.stored_h];
+        let mut home = vec![false; self.map.terrain.len()];
         for k in (self.cities.iter()).filter(|k| economy && k.city_id != 0) {
             if let Some(i) = self.map.stored_index(k.x, k.y) {
                 home[i] |= (k.owner & 0x0F) as u8 == civ;
@@ -2256,6 +2281,7 @@ impl Game {
     }
 
     fn record_order(&mut self, civ: u8, order: Order, result: &OrderResult) {
+        let order = order.logged(self.world.map.maps() > 1);
         self.log.push_str(&format!(
             "T {} C {civ} {order} = {result}\n",
             self.world.turn
@@ -2338,8 +2364,23 @@ impl Game {
     pub(crate) fn correct(&mut self, civ: u8, corrections: u32) -> Result<(), &'static str> {
         // Which policies play is the session's to know, so it says whether whole talks matter.
         use crate::native_ai::parley::whole::TALKS;
-        if corrections == 0 || corrections & !(self.useful_corrections() | TALKS) != 0 {
+        use crate::several_maps::ALL_MAPS;
+        // Nobody offers the other maps yet ([`crate::several_maps`]).
+        let maps = if self.world.lives_elsewhere() {
+            ALL_MAPS
+        } else {
+            0
+        };
+        if corrections == 0 || corrections & !(self.useful_corrections() | TALKS | maps) != 0 {
             return Err("these rules have no such correction");
+        }
+        if corrections & ALL_MAPS != 0 {
+            self.world.join_maps()?;
+            crate::several_maps::add_ground(&mut self.rules);
+            self.world.start_turn(&self.rules);
+            for civ in 1..8 {
+                self.world.reveal(civ);
+            }
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {
             self.world.count_in_road_steps(&self.rules);
@@ -2579,6 +2620,14 @@ impl Game {
         Self::replay_records(g, lines, observer)
     }
 
+    /// An order of the log.
+    fn read_order(&self, text: &str) -> Result<Order, &'static str> {
+        let (text, map) = crate::several_maps::without_map_word(text);
+        let mut order = Order::parse(&text).ok_or("bad order")?;
+        crate::several_maps::put_map(order.place_mut(), map, &self.world)?;
+        Ok(order)
+    }
+
     pub(crate) fn replay_records<'a>(
         mut g: Game,
         lines: impl Iterator<Item = (usize, &'a str)>,
@@ -2682,7 +2731,8 @@ impl Game {
             let (civ, order) = match f.as_slice() {
                 ["T", _, "C", c, rest] => (
                     c.parse::<u8>().map_err(|_| format!("line {at}: bad civ"))?,
-                    Order::parse(rest).ok_or_else(|| format!("line {at}: bad order"))?,
+                    g.read_order(rest)
+                        .map_err(|why| format!("line {at}: {why}"))?,
                 ),
                 _ => return Err(format!("line {at}: malformed")),
             };

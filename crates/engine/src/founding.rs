@@ -72,7 +72,7 @@ impl WorldState {
             return;
         }
         let watched = |w: &Self, i: usize| w.map.visible[i] & w.human_mask != 0;
-        let rows = crate::terrain_work::terrain_rows(rules);
+        let rows = crate::terrain_work::terrain_rows_from(rules, crate::several_maps::ground_of(y));
         for k in 0..CENTRE {
             let Some(at) = self.offset_tile(x, y, RADIUS_DX[k], RADIUS_DY[k]) else {
                 continue;
@@ -330,7 +330,7 @@ impl WorldState {
             .filter(|&k| {
                 let ty = y as i32 + RADIUS_DY[k];
                 ty >= 0
-                    && (ty as usize) < self.map.stored_h
+                    && self.map.stored_index(0, ty as u16).is_some()
                     && self.cities.iter().filter(|c| c.city_id != 0).all(|c| {
                         !(c.x as i32 == (x as i32 + RADIUS_DX[k]).rem_euclid(w2.max(1))
                             && c.y as i32 == ty)

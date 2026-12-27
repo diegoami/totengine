@@ -16,6 +16,7 @@
 //! A ship with a hold lands its passengers near a city, attacks a ship beside it, or sails to the
 //! city most worth it. Aircraft (`0x50b725`) and submarines (`0x50c6d0`) are not ported: they rest.
 use crate::movement::NEIGHBOURS;
+use crate::several_maps::own_row;
 use crate::WorldState;
 use tot_kit::Rules;
 
@@ -179,7 +180,7 @@ impl WorldState {
     }
 
     /// `0x5691ed`: the head of the tile's stack.
-    fn head_of(&self, at: (i32, i32)) -> Option<&crate::Unit> {
+    pub(crate) fn head_of(&self, at: (i32, i32)) -> Option<&crate::Unit> {
         self.stack_at(at)
             .min_by_key(|(slot, u)| (u.stack_pos, *slot))
             .map(|(_, u)| u)
@@ -190,7 +191,7 @@ impl WorldState {
             .filter(|&c| self.cities[c].owner & 15 != u16::from(civ))
     }
 
-    fn any_city(&self, at: (i32, i32)) -> Option<usize> {
+    pub(crate) fn any_city(&self, at: (i32, i32)) -> Option<usize> {
         let (x, y) = (u16::try_from(at.0).ok()?, u16::try_from(at.1).ok()?);
         self.city_at(x, y)
     }
@@ -286,8 +287,8 @@ impl Visit<'_> {
 
     /// `0x5706e4`.
     fn impassable(&self, at: (i32, i32)) -> bool {
-        let terrain = self.w.map.terrain[self.w.index(at.0, at.1).unwrap()];
-        crate::terrain_work::impassable(self.rules, usize::from(terrain))
+        let ground = self.w.map.ground(self.w.index(at.0, at.1).unwrap());
+        crate::terrain_work::impassable(self.rules, ground)
     }
 
     fn bits(&self, at: (i32, i32)) -> u8 {
@@ -335,7 +336,7 @@ impl Visit<'_> {
 
     fn run(&mut self, ask: &mut dyn Oracle) {
         let height = self.w.map.stored_h as i32;
-        if !(2..height - 2).contains(&self.at.1) {
+        if !(2..height - 2).contains(&own_row(height, self.at.1)) {
             if !self.homeless() {
                 return self.remove(true);
             }
@@ -378,7 +379,7 @@ impl Visit<'_> {
                     && !water
                     && standing.is_none()
                     && self.w.any_city(to).is_none()
-                    && (2..height - 2).contains(&to.1)
+                    && (2..height - 2).contains(&own_row(height, to.1))
                     && self.landmass(to) == self.landmass(self.place(c))
             }) {
                 let unfit = self.with_role(0) == 0 && self.with_role(DEFENDER) == 0;
@@ -597,11 +598,8 @@ impl Visit<'_> {
                 if let Some(u) = standing {
                     score += if u.owner == self.civ { PRIZE } else { -PRIZE };
                 }
-                let terrain = w.map.terrain[w.index(to.0, to.1).unwrap()];
-                score += self
-                    .rules
-                    .terrain_move_cost(usize::from(terrain))
-                    .unwrap_or(1) as i32;
+                let ground = w.map.ground(w.index(to.0, to.1).unwrap());
+                score += self.rules.terrain_move_cost(ground).unwrap_or(1) as i32;
                 score += ask.draw(0, 3) + 4 * w.unit_ai_nearest_city(to, None).1;
             } else {
                 if let Some(city) = w.foreign_city(to, self.civ) {

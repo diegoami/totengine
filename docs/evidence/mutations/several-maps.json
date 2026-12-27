@@ -1,0 +1,152 @@
+[
+ [
+  "maps stand closer than a map is high",
+  "pub const ROWS_APART: u16 = 1024;",
+  "pub const ROWS_APART: u16 = 128;"
+ ],
+ [
+  "parked units get a map",
+  "    if y < ROWS_APART {\n        y + ROWS_APART * map as u16",
+  "    if true {\n        y.wrapping_add(ROWS_APART * map as u16)"
+ ],
+ [
+  "one map only",
+  "map < self.maps() && row < self.stored_h",
+  "map < 1 && row < self.stored_h"
+ ],
+ [
+  "rows between the maps exist",
+  "map < self.maps() && row < self.stored_h",
+  "map < self.maps()"
+ ],
+ [
+  "a tile's place loses its map",
+  "(x as u16, row_on(map, row as u16))",
+  "(x as u16, row as u16)"
+ ],
+ [
+  "the zigzag",
+  "2 * (tile % self.stored_w) + (row & 1)",
+  "2 * (tile % self.stored_w)"
+ ],
+ [
+  "the lists end late",
+  "((map + 1) * height * row) as usize <= cells",
+  "((map - 1) * height * row) as usize <= cells"
+ ],
+ [
+  "a list knows one map",
+  "then_some(((map * height + y) * row + x) as usize)",
+  "then_some((y * row + x) as usize)"
+ ],
+ [
+  "blocks of the next map",
+  "let first = BLOCK_ROWS_APART * map as i32;",
+  "let first = BLOCK_ROWS_APART * (map as i32 + 1);"
+ ],
+ [
+  "units stay on the first map",
+  "            unit.y = row_on(map, unit.y);\n",
+  ""
+ ],
+ [
+  "cities stay on the first map",
+  "            city.y = row_on(map, city.y);\n",
+  ""
+ ],
+ [
+  "cities stay out of the world",
+  "            city.map_id = 0;\n",
+  ""
+ ],
+ [
+  "one map is brought in",
+  "for map in &e.maps {",
+  "for map in e.maps.iter().take(1) {"
+ ],
+ [
+  "the improvements stay behind",
+  "        self.improvements.append(&mut other.improvements);\n",
+  ""
+ ],
+ [
+  "what the cities worked",
+  "        self.special.append(&mut other.special);\n",
+  ""
+ ],
+ [
+  "the word stands elsewhere",
+  "words.insert(y + 1, &mark);",
+  "words.insert(y, &mark);"
+ ],
+ [
+  "the place stays tall",
+  "    at.1 = without_map(at.1);\n",
+  ""
+ ],
+ [
+  "the word is read past",
+  "    at.1 = row_on(map, at.1);\n",
+  ""
+ ],
+ [
+  "a map that is not there",
+  "    if map >= w.map.maps() {\n        return Err(NO_SUCH_MAP);\n    }\n",
+  ""
+ ],
+ [
+  "a view of the first map's tiles",
+  "let tiles = map * surface..(map + 1) * surface;",
+  "let tiles = 0..surface;"
+ ],
+ [
+  "a view with everybody's units",
+  "        one.units.retain(|u| map_of(u.y) == map);\n",
+  ""
+ ],
+ [
+  "a view with everybody's cities",
+  "        one.cities.retain(|c| map_of(c.y) == map);\n",
+  ""
+ ],
+ [
+  "a view with tall places",
+  "            *y = without_map(*y);\n",
+  ""
+ ],
+ [
+  "one terrain table for all",
+  "        GROUND_APART * (tile / self.surface()) + terrain\n",
+  "        terrain\n"
+ ],
+ [
+  "the first map's tables for a place",
+  "    GROUND_APART * map_of(y)\n",
+  "    0 * map_of(y)\n"
+ ],
+ [
+  "the first map's terrains again",
+  "let rows = own.unwrap_or_else(|| first.clone());",
+  "let rows = own.map_or(first.clone(), |_| first.clone());"
+ ],
+ [
+  "the resources are left out",
+  "rows.into_iter().take(ROWS)",
+  "rows.into_iter().take(11)"
+ ],
+ [
+  "one seed for all",
+  "            Some(other) => (self.other_seeds.get(other).copied()).unwrap_or(self.resource_seed),",
+  "            Some(_) => self.resource_seed,"
+ ],
+ [
+  "the header's seed for all",
+  "            tiles.resource_seed = map.seed;\n",
+  ""
+ ],
+ [
+  "resources by the tall row",
+  "byte, x, own_row(self.stored_h as i32, y))",
+  "byte, x, y)"
+ ]
+]

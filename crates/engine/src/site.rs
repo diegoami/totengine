@@ -72,20 +72,23 @@ pub struct SiteMap<'w> {
 const NEAREST_START: i32 = 0x270f;
 
 impl<'w> SiteMap<'w> {
+    fn tiles(&self) -> usize {
+        (self.live).map_or(self.active_tiles.len(), |m| m.terrain.len())
+    }
+
     /// `0x4030f0`: the tile is inside the map.
     pub fn inside(&self, x: i32, y: i32) -> bool {
-        y >= 0 && self.height > y && x >= 0 && self.width > x
+        crate::several_maps::tile_index(self.width, self.height, self.tiles(), x, y).is_some()
     }
 
     /// `0x56fff0`: the tile's record, the outside tile when not [`inside`](Self::inside). The
     /// active map reads `0x5deaa8`, any other the `0x6762e8` table; a row holds `width / 2`
     /// records and the column is `x >> 1`.
     pub fn record(&self, x: i32, y: i32, map: usize) -> Record {
-        if !self.inside(x, y) {
+        let index = crate::several_maps::tile_index(self.width, self.height, self.tiles(), x, y);
+        let Some(index) = index else {
             return self.outside;
-        }
-        let row = (self.width & !1) / 2;
-        let index = (row * y + (x >> 1)) as usize;
+        };
         if let Some(m) = self.live.filter(|_| map == 0) {
             return if index < m.terrain.len() {
                 live_record(m, index)
@@ -178,6 +181,8 @@ impl<'w> SiteMap<'w> {
     /// `0x5706e4`: the landing table holds -2 for the tile's terrain on `map`.
     pub fn site_c(&self, x: i32, y: i32, map: usize) -> bool {
         let terrain = usize::from(self.terrain(x, y, map));
+        // A place of the engine's says its map by itself.
+        let map = map + crate::several_maps::map_of(y.max(0) as u16);
         self.landing.get(map).is_some_and(|row| row[terrain] == -2)
     }
 
@@ -192,12 +197,13 @@ impl<'w> SiteMap<'w> {
         {
             return false;
         }
-        let seed = if map == self.active {
+        let far = crate::several_maps::map_of(y as u16);
+        let seed = if map == self.active && far == 0 {
             self.active_seed
         } else {
-            self.seeds.get(map).copied().unwrap_or(0)
+            self.seeds.get(map + far).copied().unwrap_or(0)
         };
-        hut_hash(seed, x, y)
+        hut_hash(seed, x, crate::several_maps::without_map(y as u16).into())
     }
 
     /// `0x42fffc(x, y, -1, -1, -1)`: the live city on the active map nearest to (x, y) by the
@@ -285,10 +291,12 @@ impl<'w> SiteMap<'w> {
     pub(crate) fn of_the_ai(world: &'w crate::WorldState, rules: &tot_kit::Rules) -> SiteMap<'w> {
         let mut sites = SiteMap::from_world(world);
         if !world.native_ai.as_ref().is_some_and(|ai| ai.lent) {
-            let closed = crate::terrain_work::closed_terrains(rules);
-            for (t, landing) in sites.landing[0].iter_mut().enumerate() {
-                if closed >> t & 1 != 0 {
-                    *landing = -2;
+            for (map, row) in sites.landing.iter_mut().enumerate() {
+                let closed = crate::terrain_work::closed_terrains(rules, map);
+                for (t, landing) in row.iter_mut().enumerate() {
+                    if closed >> t & 1 != 0 {
+                        *landing = -2;
+                    }
                 }
             }
         }
@@ -316,7 +324,7 @@ impl<'w> SiteMap<'w> {
             landing,
             map_mask: u8::from(m.huts_enabled),
             active_seed: m.resource_seed,
-            seeds: [m.resource_seed; 4],
+            seeds: std::array::from_fn(|map| m.seed(map)),
             cities: cities
                 .iter()
                 .map(|c| SiteCity {

@@ -1,0 +1,4439 @@
+{
+ "commit": "937e30693a8fc3a5eab36dd9f4a1ef00764d60f0",
+ "scenarios": [
+  {
+   "age": "Ancient",
+   "name": "Bronze Age, Ancient Empires 1200 BC",
+   "edition": "Test of Time, made by its players",
+   "path": "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+   "from": "1200 B.C.",
+   "to": "455 B.C.",
+   "turn": 1,
+   "limit": 150,
+   "objectives": {
+    "protagonist": null,
+    "thresholds": [
+     45,
+     30,
+     20,
+     10
+    ],
+    "total": 52
+   },
+   "original": null,
+   "civs": {
+    "1": "Sea Peoples",
+    "2": "Babylonians",
+    "3": "Hittites",
+    "4": "Assyrians",
+    "5": "Egyptians",
+    "6": "Greeks",
+    "7": "Minor Powers"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 25,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        3,
+        21
+       ],
+       "show": {
+        "seed": 13,
+        "points": 19,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        0,
+        3,
+        21
+       ],
+       "show": {
+        "seed": 1,
+        "points": 17,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 8,
+        "points": 1,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        2,
+        13,
+        9
+       ],
+       "show": {
+        "seed": 14,
+        "points": 21,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        1,
+        22,
+        1
+       ],
+       "show": {
+        "seed": 17,
+        "points": 24,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 24,
+        "points": 8,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 3,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 53,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        8,
+        16
+       ],
+       "show": {
+        "seed": 17,
+        "points": 15,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        0,
+        1,
+        23
+       ],
+       "show": {
+        "seed": 21,
+        "points": 11,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 21,
+        "points": 5,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        0,
+        5,
+        19
+       ],
+       "show": {
+        "seed": 1,
+        "points": 13,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        18,
+        6
+       ],
+       "show": {
+        "seed": 9,
+        "points": 16,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 5,
+        "points": 9,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,1=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 42,
+     "civs": {
+      "1": {
+       "counts": [
+        12,
+        12,
+        0,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 45,
+        "verdict": 0
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 12,
+        "points": 3,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 0,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 0,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 0,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 12,
+        "points": 2,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,2=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 39,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 7,
+        "points": 6,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        3,
+        21,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 4,
+        "points": 30,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 0,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 0,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        8,
+        16
+       ],
+       "show": {
+        "seed": 17,
+        "points": 14,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 9,
+        "points": 3,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,3=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 38,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 7,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 1,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        24,
+        0,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 37,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 0,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 2,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 24,
+        "points": 3,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,4=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 36,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 5,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 0,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 0,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        20,
+        4,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 36,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        1,
+        23
+       ],
+       "show": {
+        "seed": 10,
+        "points": 11,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 2,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 2,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,5=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 42,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 2,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 15,
+        "points": 6,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 0,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        17,
+        7,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 3,
+        "points": 34,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 2,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 8,
+        "points": 9,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,6=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 49,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        2,
+        22
+       ],
+       "show": {
+        "seed": 22,
+        "points": 16,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        0,
+        1,
+        23
+       ],
+       "show": {
+        "seed": 13,
+        "points": 11,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 1,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        0,
+        1,
+        23
+       ],
+       "show": {
+        "seed": 16,
+        "points": 13,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        12,
+        12
+       ],
+       "show": {
+        "seed": 4,
+        "points": 17,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        3,
+        21
+       ],
+       "show": {
+        "seed": 8,
+        "points": 15,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        1,
+        23
+       ],
+       "show": {
+        "seed": 12,
+        "points": 11,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,7=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 38,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 8,
+        "points": 7,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 13,
+        "points": 2,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 20,
+        "points": 3,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 3,
+        "points": 8,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        1,
+        23
+       ],
+       "show": {
+        "seed": 23,
+        "points": 11,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        17,
+        7,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 30,
+        "verdict": 1
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "Ancient",
+   "name": "Alexander the Great",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/ALEXANDR/Alexandr.scn",
+   "from": "Oct 335",
+   "to": "Mar 322",
+   "turn": 1,
+   "limit": 150,
+   "objectives": {
+    "protagonist": 1,
+    "thresholds": [
+     28,
+     21,
+     16,
+     10
+    ],
+    "total": 30
+   },
+   "original": null,
+   "civs": {
+    "1": "Macedonian Greeks",
+    "2": "Independent Greeks",
+    "3": "Persians",
+    "4": "Indians",
+    "5": "Egyptians",
+    "6": "Phoenicians",
+    "7": "Thracians and Allies"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 6,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        1,
+        23
+       ],
+       "show": {
+        "seed": 9,
+        "points": 13,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 29,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 8,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,1=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 11,
+     "civs": {
+      "1": {
+       "counts": [
+        3,
+        13,
+        7,
+        1,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 28,
+        "verdict": 0
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "Ancient",
+   "name": "The Rise of Rome",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/ROME/ROME.SCN",
+   "from": "278 B.C.",
+   "to": "28 B.C.",
+   "turn": 0,
+   "limit": 250,
+   "objectives": {
+    "protagonist": null,
+    "thresholds": [
+     14,
+     9,
+     3,
+     -1
+    ],
+    "total": 19
+   },
+   "original": null,
+   "civs": {
+    "1": "Romans",
+    "2": "Carthaginians",
+    "3": "Macedonian Greeks",
+    "4": "Ptolemaic Greeks",
+    "5": "Seleucid Greeks",
+    "6": "Ind. Greeks and Allies",
+    "7": "Celts"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Ancient",
+   "name": "Hannibal",
+   "edition": "Test of Time, made by its players",
+   "path": "Scenario/Hannibal/Hannibal.scn",
+   "from": "Oct 219",
+   "to": "Sept 202",
+   "turn": 1,
+   "limit": 204,
+   "objectives": {
+    "protagonist": 6,
+    "thresholds": [
+     45,
+     40,
+     26,
+     15
+    ],
+    "total": 46
+   },
+   "original": null,
+   "civs": {
+    "1": "Romans",
+    "2": "The Tribes",
+    "5": "Macedonians",
+    "6": "Carthaginians"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 95,
+     "civs": {
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        22,
+        2
+       ],
+       "show": {
+        "seed": 11,
+        "points": 23,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 378,
+     "civs": {
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        5,
+        19
+       ],
+       "show": {
+        "seed": 3,
+        "points": 17,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,6=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 83,
+     "civs": {
+      "6": {
+       "counts": [
+        0,
+        0,
+        1,
+        22,
+        1
+       ],
+       "show": {
+        "seed": 2,
+        "points": 29,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "Ancient",
+   "name": "Roman Civil Wars",
+   "edition": "Test of Time, made by its players",
+   "path": "Scenario/Roman Civil Wars/RomCivWars.SCN",
+   "from": "Dec 55",
+   "to": "Feb 27",
+   "turn": 1,
+   "limit": 164,
+   "objectives": {
+    "protagonist": null,
+    "thresholds": [
+     36,
+     24,
+     12,
+     6
+    ],
+    "total": 53
+   },
+   "original": null,
+   "civs": {
+    "1": "Roman Senate",
+    "2": "Syrian Legions",
+    "3": "Gauls",
+    "4": "Egyptians",
+    "5": "Parthians",
+    "6": "Spanish Legions",
+    "7": "Cisalpine Legions"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Ancient",
+   "name": "Constantine",
+   "edition": "Test of Time, made by its players",
+   "path": "Scenario/ToT_Constantine/Const.scn",
+   "from": "Aug 306",
+   "to": "June 337",
+   "turn": 4,
+   "limit": 189,
+   "objectives": {
+    "protagonist": 5,
+    "thresholds": [
+     26,
+     12,
+     7,
+     3
+    ],
+    "total": 54
+   },
+   "original": null,
+   "civs": {
+    "1": "Romans",
+    "2": "Persians",
+    "3": "Germans",
+    "4": "Eastern Dyarchy",
+    "5": "Western Dyarchy",
+    "6": "Armenians",
+    "7": "Huns"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 54,
+     "civs": {
+      "5": {
+       "counts": [
+        0,
+        23,
+        1,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 16,
+        "verdict": 1
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 61,
+     "civs": {
+      "5": {
+       "counts": [
+        0,
+        24,
+        0,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 18,
+        "verdict": 1
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,5=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 42,
+     "civs": {
+      "5": {
+       "counts": [
+        6,
+        18,
+        0,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 26,
+        "verdict": 0
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "Ancient",
+   "name": "The Fall of Rome",
+   "edition": "Test of Time, made by its players",
+   "path": "FallRome/ROMFALL.scn",
+   "from": "Dec 429",
+   "to": "Mar 476",
+   "turn": 0,
+   "limit": 111,
+   "objectives": {
+    "protagonist": 1,
+    "thresholds": [
+     42,
+     37,
+     31,
+     26
+    ],
+    "total": 100
+   },
+   "original": null,
+   "civs": {
+    "1": "West Romans",
+    "2": "Anglo-Saxons",
+    "3": "Francs",
+    "4": "Vandals",
+    "5": "Visigoths",
+    "6": "Byzantines",
+    "7": "Huns"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 19,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        2,
+        8,
+        4,
+        10
+       ],
+       "show": {
+        "seed": 16,
+        "points": 40,
+        "verdict": 1
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 24,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        3,
+        21
+       ],
+       "show": {
+        "seed": 12,
+        "points": 29,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,1=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 18,
+     "civs": {
+      "1": {
+       "counts": [
+        24,
+        0,
+        0,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 61,
+        "verdict": 0
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "Ancient",
+   "name": "The Fall of Rome, the West Romans' version",
+   "edition": "Test of Time, made by its players",
+   "path": "FallRome/SCN/ROMFALL_WRE.scn",
+   "from": "Dec 429",
+   "to": "Mar 476",
+   "turn": 0,
+   "limit": 111,
+   "objectives": {
+    "protagonist": 1,
+    "thresholds": [
+     42,
+     37,
+     31,
+     26
+    ],
+    "total": 100
+   },
+   "original": null,
+   "civs": {
+    "1": "West Romans",
+    "2": "Anglo-Saxons",
+    "3": "Francs",
+    "4": "Vandals",
+    "5": "Visigoths",
+    "6": "Byzantines",
+    "7": "Huns"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 25,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        2,
+        8,
+        4,
+        10
+       ],
+       "show": {
+        "seed": 16,
+        "points": 40,
+        "verdict": 1
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 44,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        3,
+        21
+       ],
+       "show": {
+        "seed": 12,
+        "points": 29,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,1=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 32,
+     "civs": {
+      "1": {
+       "counts": [
+        24,
+        0,
+        0,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 61,
+        "verdict": 0
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "Ancient",
+   "name": "The Fall of Rome, the Byzantines' version",
+   "edition": "Test of Time, made by its players",
+   "path": "FallRome/SCN/ROMFALL_ERE.scn",
+   "from": "Dec 429",
+   "to": "Mar 476",
+   "turn": 0,
+   "limit": 111,
+   "objectives": {
+    "protagonist": 6,
+    "thresholds": [
+     55,
+     46,
+     35,
+     26
+    ],
+    "total": 100
+   },
+   "original": null,
+   "civs": {
+    "1": "West Romans",
+    "2": "Anglo-Saxons",
+    "3": "Francs",
+    "4": "Vandals",
+    "5": "Visigoths",
+    "6": "Byzantines",
+    "7": "Huns"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 24,
+     "civs": {
+      "6": {
+       "counts": [
+        0,
+        0,
+        7,
+        8,
+        9
+       ],
+       "show": {
+        "seed": 9,
+        "points": 42,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 42,
+     "civs": {
+      "6": {
+       "counts": [
+        0,
+        0,
+        5,
+        19,
+        0
+       ],
+       "show": {
+        "seed": 23,
+        "points": 45,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,6=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 24,
+     "civs": {
+      "6": {
+       "counts": [
+        14,
+        10,
+        0,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 58,
+        "verdict": 0
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "Ancient",
+   "name": "The Fall of Rome, the Huns' version",
+   "edition": "Test of Time, made by its players",
+   "path": "FallRome/SCN/ROMFALL_HUN.scn",
+   "from": "Dec 429",
+   "to": "Mar 476",
+   "turn": 0,
+   "limit": 111,
+   "objectives": {
+    "protagonist": 7,
+    "thresholds": [
+     66,
+     49,
+     36,
+     23
+    ],
+    "total": 100
+   },
+   "original": null,
+   "civs": {
+    "1": "West Romans",
+    "2": "Anglo-Saxons",
+    "3": "Francs",
+    "4": "Vandals",
+    "5": "Visigoths",
+    "6": "Byzantines",
+    "7": "Huns"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 22,
+     "civs": {
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        5,
+        19
+       ],
+       "show": {
+        "seed": 4,
+        "points": 35,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 41,
+     "civs": {
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 9,
+        "points": 12,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,7=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 37,
+     "civs": {
+      "7": {
+       "counts": [
+        23,
+        1,
+        0,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 76,
+        "verdict": 0
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "Ancient",
+   "name": "The Fall of Rome, the Vandals' version",
+   "edition": "Test of Time, made by its players",
+   "path": "FallRome/SCN/ROMFALL_VAN.scn",
+   "from": "Dec 429",
+   "to": "Mar 476",
+   "turn": 0,
+   "limit": 111,
+   "objectives": {
+    "protagonist": 4,
+    "thresholds": [
+     21,
+     14,
+     11,
+     8
+    ],
+    "total": 100
+   },
+   "original": null,
+   "civs": {
+    "1": "West Romans",
+    "2": "Anglo-Saxons",
+    "3": "Francs",
+    "4": "Vandals",
+    "5": "Visigoths",
+    "6": "Byzantines",
+    "7": "Huns"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 24,
+     "civs": {
+      "4": {
+       "counts": [
+        0,
+        0,
+        0,
+        6,
+        18
+       ],
+       "show": {
+        "seed": 23,
+        "points": 11,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 43,
+     "civs": {
+      "4": {
+       "counts": [
+        0,
+        5,
+        5,
+        12,
+        2
+       ],
+       "show": {
+        "seed": 4,
+        "points": 14,
+        "verdict": 1
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,4=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 45,
+     "civs": {
+      "4": {
+       "counts": [
+        22,
+        2,
+        0,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 27,
+        "verdict": 0
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "Ancient",
+   "name": "The Fall of Rome, the Visigoths' version",
+   "edition": "Test of Time, made by its players",
+   "path": "FallRome/SCN/ROMFALL_VIS.scn",
+   "from": "Dec 429",
+   "to": "Mar 476",
+   "turn": 0,
+   "limit": 111,
+   "objectives": {
+    "protagonist": 5,
+    "thresholds": [
+     18,
+     13,
+     9,
+     7
+    ],
+    "total": 100
+   },
+   "original": null,
+   "civs": {
+    "1": "West Romans",
+    "2": "Anglo-Saxons",
+    "3": "Francs",
+    "4": "Vandals",
+    "5": "Visigoths",
+    "6": "Byzantines",
+    "7": "Huns"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 22,
+     "civs": {
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 17,
+        "points": 7,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 43,
+     "civs": {
+      "5": {
+       "counts": [
+        0,
+        0,
+        1,
+        1,
+        22
+       ],
+       "show": {
+        "seed": 4,
+        "points": 10,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,5=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 39,
+     "civs": {
+      "5": {
+       "counts": [
+        1,
+        9,
+        8,
+        4,
+        2
+       ],
+       "show": {
+        "seed": 24,
+        "points": 19,
+        "verdict": 0
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "Ancient",
+   "name": "The Fall of Rome, the Francs' version",
+   "edition": "Test of Time, made by its players",
+   "path": "FallRome/SCN/ROMFALL_FRA.scn",
+   "from": "Dec 429",
+   "to": "Mar 476",
+   "turn": 0,
+   "limit": 111,
+   "objectives": {
+    "protagonist": 3,
+    "thresholds": [
+     21,
+     16,
+     11,
+     9
+    ],
+    "total": 100
+   },
+   "original": null,
+   "civs": {
+    "1": "West Romans",
+    "2": "Anglo-Saxons",
+    "3": "Francs",
+    "4": "Vandals",
+    "5": "Visigoths",
+    "6": "Byzantines",
+    "7": "Huns"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 21,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 20,
+        "points": 8,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 39,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 19,
+        "points": 7,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,3=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 27,
+     "civs": {
+      "3": {
+       "counts": [
+        4,
+        9,
+        3,
+        7,
+        1
+       ],
+       "show": {
+        "seed": 3,
+        "points": 27,
+        "verdict": 0
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "Ancient",
+   "name": "The Fall of Rome, the Anglo-Saxons' version",
+   "edition": "Test of Time, made by its players",
+   "path": "FallRome/SCN/ROMFALL_SAX.scn",
+   "from": "Dec 429",
+   "to": "Mar 476",
+   "turn": 0,
+   "limit": 111,
+   "objectives": {
+    "protagonist": 2,
+    "thresholds": [
+     19,
+     12,
+     9,
+     6
+    ],
+    "total": 100
+   },
+   "original": null,
+   "civs": {
+    "1": "West Romans",
+    "2": "Anglo-Saxons",
+    "3": "Francs",
+    "4": "Vandals",
+    "5": "Visigoths",
+    "6": "Byzantines",
+    "7": "Huns"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 15,
+     "civs": {
+      "2": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 7,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 21,
+     "civs": {
+      "2": {
+       "counts": [
+        0,
+        0,
+        1,
+        7,
+        16
+       ],
+       "show": {
+        "seed": 19,
+        "points": 11,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,2=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 28,
+     "civs": {
+      "2": {
+       "counts": [
+        2,
+        6,
+        5,
+        6,
+        5
+       ],
+       "show": {
+        "seed": 10,
+        "points": 22,
+        "verdict": 0
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "Medieval",
+   "name": "The Fall of Great Kesh",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/KESH/KESH.SCN",
+   "from": "A.D. 569",
+   "to": "A.D. 868",
+   "turn": 1,
+   "limit": 300,
+   "objectives": {
+    "protagonist": null,
+    "thresholds": [
+     70,
+     60,
+     15,
+     5
+    ],
+    "total": 74
+   },
+   "original": null,
+   "civs": {
+    "1": "Midekemia",
+    "2": "Telis",
+    "3": "Kyhra",
+    "4": "Manikor",
+    "5": "Empire Of Great Kesh",
+    "6": "Empire Of Novindus",
+    "7": "Ancients"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Medieval",
+   "name": "Jihad, the Rise of Islam",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/JIHAD/jihad.SCN",
+   "from": "A.D. 632",
+   "to": "A.D. 756",
+   "turn": 1,
+   "limit": 125,
+   "objectives": {
+    "protagonist": 6,
+    "thresholds": [
+     30,
+     21,
+     18,
+     12
+    ],
+    "total": 56
+   },
+   "original": null,
+   "civs": {
+    "1": "Arabs",
+    "2": "Visigoths",
+    "3": "Franks",
+    "5": "Persians",
+    "6": "Byzantines",
+    "7": "Indians"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 10,
+     "civs": {
+      "6": {
+       "counts": [
+        9,
+        14,
+        0,
+        1,
+        0
+       ],
+       "show": {
+        "seed": 3,
+        "points": 35,
+        "verdict": 0
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 17,
+     "civs": {
+      "6": {
+       "counts": [
+        0,
+        16,
+        2,
+        5,
+        1
+       ],
+       "show": {
+        "seed": 1,
+        "points": 21,
+        "verdict": 1
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,6=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 7,
+     "civs": {
+      "6": {
+       "counts": [
+        24,
+        0,
+        0,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 50,
+        "verdict": 0,
+        "conquest": 119
+       },
+       "conquests": 17
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "Medieval",
+   "name": "Cross and Crescent",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/CROSCRES/CROSCRES.SCN",
+   "from": "A.D. 699",
+   "to": "A.D. 1099",
+   "turn": 0,
+   "limit": 200,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Lombards",
+    "2": "Franks",
+    "3": "Byzantines",
+    "4": "Bulgars",
+    "5": "Visigoths",
+    "6": "Arabs",
+    "7": "Slavs"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Medieval",
+   "name": "The Conquest of Britain",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/BRIT1011/BRITAIN.SCN",
+   "from": "Feb 1066",
+   "to": "Feb 1072",
+   "turn": 0,
+   "limit": 72,
+   "objectives": {
+    "protagonist": null,
+    "thresholds": [
+     18,
+     10,
+     6,
+     2
+    ],
+    "total": 20
+   },
+   "original": null,
+   "civs": {
+    "1": "Scots and Welsh",
+    "3": "Norwegians",
+    "4": "Normans",
+    "6": "Saxons"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Medieval",
+   "name": "The Crusades",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/CRUSADES/crusades.scn",
+   "from": "A.D. 1096",
+   "to": "A.D. 1220",
+   "turn": 1,
+   "limit": 125,
+   "objectives": {
+    "protagonist": 5,
+    "thresholds": [
+     44,
+     37,
+     30,
+     22
+    ],
+    "total": 52
+   },
+   "original": null,
+   "civs": {
+    "1": "English Normans",
+    "2": "Italians and Normans",
+    "3": "Germans",
+    "4": "French and Burgundians",
+    "5": "Seljuk Turks",
+    "6": "Byzantine Greeks",
+    "7": "Fatimid Egyptians"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 14,
+     "civs": {
+      "5": {
+       "counts": [
+        0,
+        0,
+        1,
+        0,
+        23
+       ],
+       "show": {
+        "seed": 12,
+        "points": 31,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 74,
+     "civs": {
+      "5": {
+       "counts": [
+        0,
+        3,
+        5,
+        13,
+        3
+       ],
+       "show": {
+        "seed": 3,
+        "points": 37,
+        "verdict": 1
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,5=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 24,
+     "civs": {
+      "5": {
+       "counts": [
+        24,
+        0,
+        0,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 51,
+        "verdict": 0
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "Medieval",
+   "name": "The Mongol Horde",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/MONGOL/mongol.SCN",
+   "from": "A.D. 1209",
+   "to": "A.D. 1328",
+   "turn": 1,
+   "limit": 120,
+   "objectives": {
+    "protagonist": 7,
+    "thresholds": [
+     54,
+     32,
+     18,
+     0
+    ],
+    "total": 71
+   },
+   "original": null,
+   "civs": {
+    "1": "Turks",
+    "2": "Japanese",
+    "3": "Franks",
+    "4": "Egyptians",
+    "5": "Chinese",
+    "6": "Byzantine Greeks",
+    "7": "Mongols"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Medieval",
+   "name": "Samurai",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/SAMURAI/SAMURAI.SCN",
+   "from": "A.D. 1301",
+   "to": "A.D. 1749",
+   "turn": 1,
+   "limit": 225,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Fujiwara clan",
+    "2": "Taira clan",
+    "3": "Shimaru clan",
+    "4": "Europeans",
+    "5": "Minamoto clan",
+    "6": "Koreans",
+    "7": "Hojo clan"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Medieval",
+   "name": "Hundred Years' War",
+   "edition": "The Scenario League",
+   "path": "Scenario/HundredYrs/HundredYrs.scn",
+   "from": "Anno Domini 1224",
+   "to": null,
+   "turn": 1,
+   "limit": 0,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "the Irish",
+    "2": "Wales",
+    "3": "France",
+    "4": "Scotland",
+    "5": "Brittany",
+    "6": "England",
+    "7": "the French Duchies"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Medieval",
+   "name": "The Age of Crusades",
+   "edition": "The Scenario League",
+   "path": "Scenario/AgeOfCrusades/MEDIEVAL.SCN",
+   "from": "Winter 1000",
+   "to": "Winter 1250",
+   "turn": 0,
+   "limit": 500,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Italians",
+    "2": "Fatamids",
+    "3": "Franks",
+    "4": "Spanish",
+    "5": "Germans",
+    "6": "Greeks",
+    "7": "Turks"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Medieval",
+   "name": "The Viking Age",
+   "edition": "The Scenario League",
+   "path": "Scenario/Viking Age/Viking Age.scn",
+   "from": "Anno Domini 900",
+   "to": "Anno Domini 1249",
+   "turn": 1,
+   "limit": 350,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Uí Néill",
+    "2": "Britons",
+    "3": "Danes",
+    "4": "Norse",
+    "5": "Scots",
+    "6": "English",
+    "7": "Munstermen"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Medieval",
+   "name": "Reconquista",
+   "edition": "The Scenario League",
+   "path": "Scenario/Reconquista/Reconq.scn",
+   "from": "A.D. 1049",
+   "to": "A.D. 1447",
+   "turn": 1,
+   "limit": 200,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Mauren",
+    "2": "Aragonier",
+    "3": "Navarra",
+    "4": "Kastilier",
+    "5": "Leoner",
+    "6": "Portugiesen",
+    "7": "Franzosen"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Medieval",
+   "name": "War of the Roses",
+   "edition": "The Scenario League",
+   "path": "Scenario/Rosewar/ROSEWAR.SCN",
+   "from": "Jan 1455",
+   "to": "May 1485",
+   "turn": 1,
+   "limit": 365,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "House of Lancaster",
+    "2": "Neutral Province",
+    "4": "Kingdom of Bristol",
+    "5": "House of York",
+    "6": "Kingdom of London"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Medieval",
+   "name": "The Teutonic Knights",
+   "edition": "The Scenario League",
+   "path": "Scenario/Orden/orden.scn",
+   "from": "A.D. 1251",
+   "to": "A.D. 1449",
+   "turn": 2,
+   "limit": 200,
+   "objectives": {
+    "protagonist": 3,
+    "thresholds": [
+     2,
+     1,
+     1,
+     2
+    ],
+    "total": 0
+   },
+   "original": null,
+   "civs": {
+    "1": "Russen",
+    "2": "Norwegen",
+    "3": "Deutscher Orden",
+    "4": "Schweden",
+    "5": "Dänen",
+    "6": "Polen",
+    "7": "Deutsche Hanse"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Renaissance and discovery",
+   "name": "The Age of Discovery",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/DISCOVER/DISCOVER.SCN",
+   "from": "A.D. 1492",
+   "to": "A.D. 1741",
+   "turn": 1,
+   "limit": 250,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "English",
+    "2": "Dutch",
+    "3": "French",
+    "4": "Spanish",
+    "5": "Portuguese",
+    "6": "Neutral Alliance",
+    "7": "True Peoples"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Renaissance and discovery",
+   "name": "The Italian Wars",
+   "edition": "The Scenario League",
+   "path": "Scenario/ItalianWars/Italy.scn",
+   "from": "Spring 1494",
+   "to": "Winter 1544",
+   "turn": 1,
+   "limit": 200,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Papacy",
+    "2": "Milanese",
+    "3": "French",
+    "4": "Aragonese",
+    "5": "Hungarians",
+    "6": "Venetians",
+    "7": "Medicis"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Renaissance and discovery",
+   "name": "The Spanish Armada",
+   "edition": "The Scenario League",
+   "path": "Scenario/Armada/armada.scn",
+   "from": "Jan 1584",
+   "to": "Jan 1589",
+   "turn": 1,
+   "limit": 61,
+   "objectives": {
+    "protagonist": 6,
+    "thresholds": [
+     24,
+     12,
+     10,
+     8
+    ],
+    "total": 41
+   },
+   "original": null,
+   "civs": {
+    "1": "Dutch",
+    "2": "Holy League",
+    "3": "Huguenots",
+    "4": "English",
+    "5": "French",
+    "6": "Spanish",
+    "7": "Scots"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Renaissance and discovery",
+   "name": "The Thirty Years' War",
+   "edition": "The Scenario League",
+   "path": "Scenario/30YearsWar/30years.SCN",
+   "from": "Mar 1618",
+   "to": "June 1648",
+   "turn": 1,
+   "limit": 122,
+   "objectives": {
+    "protagonist": null,
+    "thresholds": [
+     60,
+     45,
+     35,
+     25
+    ],
+    "total": 253
+   },
+   "original": null,
+   "civs": {
+    "1": "Imperials",
+    "2": "Danish",
+    "3": "French",
+    "4": "Spanish",
+    "5": "Swedish",
+    "6": "Polish",
+    "7": "Protestants"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Renaissance and discovery",
+   "name": "The English Civil War",
+   "edition": "The Scenario League",
+   "path": "Scenario/EnglishCivilWar/1642-49.scn",
+   "from": "Aug 1642",
+   "to": "Jan 1649",
+   "turn": 0,
+   "limit": 77,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "3": "Royalists",
+    "6": "Parliamentary English",
+    "7": "Scots"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Renaissance and discovery",
+   "name": "Sengoku Jidai",
+   "edition": "The Scenario League",
+   "path": "Scenario/sengoku/sengoku.scn",
+   "from": "A.D. 1530",
+   "to": "A.D. 1649",
+   "turn": 1,
+   "limit": 120,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Shimazu",
+    "2": "Hojo",
+    "3": "Mori",
+    "4": "Oda",
+    "5": "Imagawa",
+    "6": "Takeda",
+    "7": "Uesugi"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Renaissance and discovery",
+   "name": "The Habsburg Bid for Mastery",
+   "edition": "The Scenario League",
+   "path": "Scenario/Habsburg/habsburg.scn",
+   "from": "Mar 1526",
+   "to": "Nov 1648",
+   "turn": 38,
+   "limit": 406,
+   "objectives": {
+    "protagonist": 4,
+    "thresholds": [
+     116,
+     87,
+     58,
+     29
+    ],
+    "total": 146
+   },
+   "original": null,
+   "civs": {
+    "1": "Catholic Cities",
+    "2": "Protestant Cities",
+    "3": "French",
+    "4": "Habsburgs",
+    "5": "Ottoman Turks",
+    "6": "English",
+    "7": "Netherlands"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "18th century and Napoleonic",
+   "name": "Settle Cali.",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/REBEL/REBEL.SCN",
+   "from": "A.D. 1699",
+   "to": "A.D. 1899",
+   "turn": 0,
+   "limit": 200,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "4": "Spanish",
+    "5": "Yokuts",
+    "7": "Yuman"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "18th century and Napoleonic",
+   "name": "The American Revolution",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/INDEPEND/independ.scn",
+   "from": "Aug 1776",
+   "to": "Jan 1783",
+   "turn": 1,
+   "limit": 78,
+   "objectives": {
+    "protagonist": 6,
+    "thresholds": [
+     31,
+     24,
+     15,
+     8
+    ],
+    "total": 34
+   },
+   "original": null,
+   "civs": {
+    "3": "French",
+    "5": "Americans",
+    "6": "British",
+    "7": "Iroquois and Allies"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 4,
+     "civs": {
+      "6": {
+       "counts": [
+        0,
+        0,
+        8,
+        16,
+        0
+       ],
+       "show": {
+        "seed": 20,
+        "points": 23,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 22,
+     "civs": {
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        22,
+        2
+       ],
+       "show": {
+        "seed": 7,
+        "points": 12,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,6=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 8,
+     "civs": {
+      "6": {
+       "counts": [
+        14,
+        10,
+        0,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 31,
+        "verdict": 0
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "18th century and Napoleonic",
+   "name": "The Age of Napoleon",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/NAPOLEON/napoleon.SCN",
+   "from": "July 1798",
+   "to": "May 1818",
+   "turn": 1,
+   "limit": 120,
+   "objectives": {
+    "protagonist": 3,
+    "thresholds": [
+     42,
+     27,
+     15,
+     9
+    ],
+    "total": 50
+   },
+   "original": null,
+   "civs": {
+    "1": "Russians",
+    "2": "Austrians",
+    "3": "French",
+    "4": "Neutral Alliance",
+    "5": "Prussians",
+    "6": "British",
+    "7": "Ottoman Turks"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 21,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        0,
+        3,
+        21,
+        0
+       ],
+       "show": {
+        "seed": 15,
+        "points": 17,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 67,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        2,
+        18,
+        3,
+        1
+       ],
+       "show": {
+        "seed": 1,
+        "points": 32,
+        "verdict": 1
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,3=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 37,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        24,
+        0,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 39,
+        "verdict": 1
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "18th century and Napoleonic",
+   "name": "The Age of Napoleon, v1.2 of the Scenario League",
+   "edition": "The Scenario League",
+   "path": "Scenario/TAONv1.2/The Age of Napoleon.scn",
+   "from": "Dec 1802",
+   "to": "Dec 1821",
+   "turn": 0,
+   "limit": 228,
+   "objectives": {
+    "protagonist": 3,
+    "thresholds": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "total": 22
+   },
+   "original": null,
+   "civs": {
+    "1": "Russian Empire",
+    "2": "Kingdom of Prussia",
+    "3": "Empire of France",
+    "4": "Austrian Empire",
+    "5": "United States",
+    "6": "British Empire",
+    "7": "European Coalition"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "18th century and Napoleonic",
+   "name": "Bonaparte II",
+   "edition": "The Scenario League",
+   "path": "Scenario/Bonaparte2/bonapart.scn",
+   "from": "May 1803",
+   "to": "Sept 1815",
+   "turn": 1,
+   "limit": 75,
+   "objectives": {
+    "protagonist": 3,
+    "thresholds": [
+     120,
+     50,
+     36,
+     30
+    ],
+    "total": 251
+   },
+   "original": null,
+   "civs": {
+    "1": "Austrians",
+    "2": "Russians",
+    "3": "French",
+    "4": "Spanish",
+    "5": "Swedes",
+    "6": "British",
+    "7": "Prussians"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "18th century and Napoleonic",
+   "name": "War of 1812",
+   "edition": "The Scenario League",
+   "path": "Scenario/War1812/1812.scn",
+   "from": "July 1812",
+   "to": "June 1816",
+   "turn": 1,
+   "limit": 48,
+   "objectives": {
+    "protagonist": 5,
+    "thresholds": [
+     27,
+     24,
+     20,
+     10
+    ],
+    "total": 28
+   },
+   "original": null,
+   "civs": {
+    "3": "Six Nations",
+    "5": "Americans",
+    "6": "British"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Industrial",
+   "name": "The World of Jules Verne",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/VERNE/VERNE.SCN",
+   "from": "Apr 1861",
+   "to": "Feb 1911",
+   "turn": 1,
+   "limit": 300,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Secret Evil Society",
+    "2": "Aborigines",
+    "3": "Continental Alliance",
+    "4": "Muslims",
+    "5": "Asians",
+    "6": "Anglo Alliance",
+    "7": "Exotics"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Industrial",
+   "name": "The American Civil War",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/CIVILWAR/civilwar.SCN",
+   "from": "July 1861",
+   "to": "June 1868",
+   "turn": 1,
+   "limit": 84,
+   "objectives": {
+    "protagonist": 5,
+    "thresholds": [
+     53,
+     46,
+     40,
+     33
+    ],
+    "total": 60
+   },
+   "original": null,
+   "civs": {
+    "3": "Europeans",
+    "4": "Kentuckians",
+    "5": "Federals",
+    "6": "Confederates",
+    "7": "Indians"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 16,
+     "civs": {
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 2,
+        "points": 32,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 23,
+     "civs": {
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        8,
+        16
+       ],
+       "show": {
+        "seed": 23,
+        "points": 40,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,5=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 13,
+     "civs": {
+      "5": {
+       "counts": [
+        0,
+        18,
+        6,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 2,
+        "points": 50,
+        "verdict": 1
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "Industrial",
+   "name": "Blood and Iron",
+   "edition": "The Scenario League",
+   "path": "Scenario/BloodAndIron/blood&iron201.scn",
+   "from": "Mar 1866",
+   "to": "Dec 1939",
+   "turn": 1,
+   "limit": 296,
+   "objectives": {
+    "protagonist": null,
+    "thresholds": [
+     136,
+     102,
+     68,
+     34
+    ],
+    "total": 170
+   },
+   "original": null,
+   "civs": {
+    "1": "Russians",
+    "2": "Austrians",
+    "3": "Prussians",
+    "4": "French",
+    "5": "Neutro-German Conf.",
+    "6": "English",
+    "7": "Italians"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Industrial",
+   "name": "The Boer War",
+   "edition": "The Scenario League",
+   "path": "Scenario/BoerWar/BoerWar.scn",
+   "from": "Jan 1899",
+   "to": "July 1914",
+   "turn": 1,
+   "limit": 187,
+   "objectives": {
+    "protagonist": 5,
+    "thresholds": [
+     25,
+     18,
+     12,
+     6
+    ],
+    "total": 39
+   },
+   "original": null,
+   "civs": {
+    "2": "Zulus",
+    "3": "Germans",
+    "4": "Portuguese",
+    "5": "Boers",
+    "6": "British Empire",
+    "7": "Neutral Africans"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Industrial",
+   "name": "The Great Game, Russia and England in Central Asia",
+   "edition": "The Scenario League",
+   "path": "Scenario/GreatGame/grtgame.scn",
+   "from": "June 1832",
+   "to": "June 1916",
+   "turn": 0,
+   "limit": 168,
+   "objectives": {
+    "protagonist": 1,
+    "thresholds": [
+     98,
+     76,
+     56,
+     26
+    ],
+    "total": 166
+   },
+   "original": null,
+   "civs": {
+    "1": "Russians",
+    "2": "Afghanis",
+    "3": "Turks",
+    "4": "Turcomans",
+    "5": "Persians",
+    "6": "English",
+    "7": "Mountain Peoples"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "World wars",
+   "name": "The Great War",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/WW1/WW1.SCN",
+   "from": "Aug 1914",
+   "to": "Jan 1920",
+   "turn": 1,
+   "limit": 66,
+   "objectives": {
+    "protagonist": 3,
+    "thresholds": [
+     75,
+     55,
+     38,
+     23
+    ],
+    "total": 101
+   },
+   "original": null,
+   "civs": {
+    "1": "Russians",
+    "2": "Ottoman Turks",
+    "3": "Central Powers",
+    "4": "French",
+    "5": "Americans and Neutrals",
+    "6": "British",
+    "7": "Italians"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 26,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        0,
+        6,
+        14,
+        4
+       ],
+       "show": {
+        "seed": 18,
+        "points": 41,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 44,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        3,
+        21
+       ],
+       "show": {
+        "seed": 10,
+        "points": 37,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,3=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 28,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        9,
+        15,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 55,
+        "verdict": 1
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "World wars",
+   "name": "World War II, Europe",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/WWII/WWII.SCN",
+   "from": "June 1940",
+   "to": "Dec 1947",
+   "turn": 1,
+   "limit": 46,
+   "objectives": {
+    "protagonist": 3,
+    "thresholds": [
+     54,
+     32,
+     16,
+     6
+    ],
+    "total": 70
+   },
+   "original": null,
+   "civs": {
+    "1": "Russians",
+    "2": "Turks",
+    "3": "Axis",
+    "4": "Spanish",
+    "5": "Neutrals",
+    "6": "Allies",
+    "7": "French"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 19,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        0,
+        24,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 9,
+        "points": 23,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 45,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        0,
+        24,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 8,
+        "points": 26,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,3=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 28,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        23,
+        1,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 37,
+        "verdict": 1
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "World wars",
+   "name": "East Wind, Rain",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/EASTWIND/EASTWIND.SCN",
+   "from": "Dec 1941",
+   "to": "Sept 1945",
+   "turn": 1,
+   "limit": 46,
+   "objectives": {
+    "protagonist": 2,
+    "thresholds": [
+     55,
+     28,
+     27,
+     9
+    ],
+    "total": 81
+   },
+   "original": null,
+   "civs": {
+    "1": "Russians",
+    "2": "Japanese",
+    "3": "Free French",
+    "4": "Netherlands",
+    "5": "Chinese",
+    "6": "British Commonwealth",
+    "7": "Americans"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "World wars",
+   "name": "The First World War",
+   "edition": "The Scenario League",
+   "path": "Scenario/WW1v2/WW1V2.SCN",
+   "from": "Aug 1914",
+   "to": "Dec 1918",
+   "turn": 1,
+   "limit": 53,
+   "objectives": {
+    "protagonist": 3,
+    "thresholds": [
+     90,
+     75,
+     60,
+     40
+    ],
+    "total": 160
+   },
+   "original": null,
+   "civs": {
+    "1": "Russians",
+    "2": "Italian",
+    "3": "Germans",
+    "4": "Austrian",
+    "5": "Turkish",
+    "6": "English",
+    "7": "French"
+   },
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 78,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        10,
+        14
+       ],
+       "show": {
+        "seed": 4,
+        "points": 52,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 84,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 4,
+        "points": 36,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,3=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 67,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        4,
+        19,
+        1,
+        0
+       ],
+       "show": {
+        "seed": 2,
+        "points": 79,
+        "verdict": 1
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
+   "faulty": {}
+  },
+  {
+   "age": "World wars",
+   "name": "World War One",
+   "edition": "The Scenario League",
+   "path": "Scenario/WorldWarOne/worldwarone.scn",
+   "from": "Oct 1914",
+   "to": "Aug 1919",
+   "turn": 2,
+   "limit": 60,
+   "objectives": {
+    "protagonist": 3,
+    "thresholds": [
+     100,
+     80,
+     60,
+     40
+    ],
+    "total": 201
+   },
+   "original": null,
+   "civs": {
+    "1": "Russian Empire",
+    "2": "Austria-Hungary",
+    "3": "German Empire",
+    "4": "Ottoman Empire",
+    "5": "United States",
+    "6": "Entente cordiale",
+    "7": "Italy"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Modern",
+   "name": "Total War",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/WW79/WW79.SCN",
+   "from": "Dec 1979",
+   "to": "Aug 1990",
+   "turn": 1,
+   "limit": 65,
+   "objectives": {
+    "protagonist": 1,
+    "thresholds": [
+     70,
+     52,
+     30,
+     15
+    ],
+    "total": 109
+   },
+   "original": null,
+   "civs": {
+    "1": "Soviet Bloc",
+    "2": "Neutral Alliance",
+    "3": "West European",
+    "4": "Middle East ",
+    "5": "North American ",
+    "6": "Chinese",
+    "7": "Indians"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Modern",
+   "name": "Gulf War",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/GULFWAR/GULFWAR.SCN",
+   "from": "Jan 1991",
+   "to": "Mar 1995",
+   "turn": 0,
+   "limit": 50,
+   "objectives": {
+    "protagonist": null,
+    "thresholds": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "total": 68
+   },
+   "original": null,
+   "civs": {
+    "1": "Arab Alliance",
+    "2": "Iranians",
+    "3": "Israelis",
+    "4": "Russians",
+    "5": "Coalition",
+    "6": "Iraqis",
+    "7": "Egyptians"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Modern",
+   "name": "The Alien Invasion",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/ALIEN/ALIEN.SCN",
+   "from": "A.D. 1998",
+   "to": "A.D. 2147",
+   "turn": 1,
+   "limit": 150,
+   "objectives": {
+    "protagonist": 1,
+    "thresholds": [
+     20,
+     13,
+     5,
+     0
+    ],
+    "total": 23
+   },
+   "original": null,
+   "civs": {
+    "1": "Hodads",
+    "4": "Australo-Asians",
+    "5": "Pan Americans",
+    "6": "Europeans"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Modern",
+   "name": "X-COM",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/X-COM/X-COM.SCN",
+   "from": "Jan 2008",
+   "to": "Jan 2035",
+   "turn": 1,
+   "limit": 325,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "X-COM Squad",
+    "2": "Aliens"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Modern",
+   "name": "USA 2010",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/USA2010/USA2010.SCN",
+   "from": "A.D. 2010",
+   "to": "A.D. 2359",
+   "turn": 1,
+   "limit": 350,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Russians",
+    "2": "Iraqis",
+    "4": "Mexicans",
+    "5": "Americans",
+    "6": "Turks",
+    "7": "Indians"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Modern",
+   "name": "Mammoth",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/MAMMOTH/MAMMOTH.SCN",
+   "from": "A.D. 2250",
+   "to": "A.D. 2600",
+   "turn": 1,
+   "limit": 351,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Russians",
+    "2": "Japanese",
+    "3": "Germans",
+    "4": "Mexicans",
+    "5": "Mavericks",
+    "6": "English",
+    "7": "Mongols"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Modern",
+   "name": "Paradise World",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/PARADISE/PARADISE.SCN",
+   "from": "A.D. 2310",
+   "to": "A.D. 2701",
+   "turn": 1,
+   "limit": 392,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Russians",
+    "2": "Japanese",
+    "3": "Germans",
+    "4": "Spanish",
+    "5": "Americans",
+    "6": "English",
+    "7": "Indians"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Modern",
+   "name": "Iron Curtain",
+   "edition": "The Scenario League",
+   "path": "Scenario/IronCurtain/Iron Curtain.scn",
+   "from": "Dec 1964",
+   "to": "Dec 2014",
+   "turn": 0,
+   "limit": 200,
+   "objectives": {
+    "protagonist": 1,
+    "thresholds": [
+     50,
+     40,
+     30,
+     20
+    ],
+    "total": 168
+   },
+   "original": null,
+   "civs": {
+    "1": "USSR",
+    "2": "USA",
+    "3": "NATO",
+    "4": "China",
+    "5": "India",
+    "6": "SEATO",
+    "7": "Pro-east"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Modern",
+   "name": "The Falklands War",
+   "edition": "The Scenario League",
+   "path": "Scenario/Falklands/falkland.scn",
+   "from": "Apr 1982",
+   "to": "Apr 1983",
+   "turn": 0,
+   "limit": 12,
+   "objectives": {
+    "protagonist": 5,
+    "thresholds": [
+     9,
+     6,
+     3,
+     0
+    ],
+    "total": 9
+   },
+   "original": null,
+   "civs": {
+    "5": "Argentinians",
+    "6": "British"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Modern",
+   "name": "Yom Kipur, Day of Treason",
+   "edition": "The Scenario League",
+   "path": "Scenario/YomKipur/Yom Kipur War.scn",
+   "from": "Oct 1973",
+   "to": "Oct 1976",
+   "turn": 1,
+   "limit": 37,
+   "objectives": {
+    "protagonist": 5,
+    "thresholds": [
+     20,
+     14,
+     14,
+     5
+    ],
+    "total": 35
+   },
+   "original": null,
+   "civs": {
+    "1": "Soviets",
+    "2": "PLO",
+    "3": "Jordanians",
+    "4": "United Arab Republic",
+    "5": "Israelis",
+    "6": "Americans",
+    "7": "Lebanese"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Modern",
+   "name": "Six Days and Six Hours",
+   "edition": "The Scenario League",
+   "path": "Scenario/SixDays/1967.scn",
+   "from": "July 1967",
+   "to": "Sept 2000",
+   "turn": 1,
+   "limit": 200,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Israelies",
+    "2": "Jordanians",
+    "3": "Syrians",
+    "4": "Egyptains",
+    "5": "Lebanease",
+    "6": "Soviets",
+    "7": "Palestinians"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "Atolon",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/ATOLON/ATOLON.SCN",
+   "from": "A.D. 1",
+   "to": "A.D. 1000",
+   "turn": 101,
+   "limit": 201,
+   "objectives": {
+    "protagonist": null,
+    "thresholds": [
+     15,
+     10,
+     3,
+     0
+    ],
+    "total": 21
+   },
+   "original": null,
+   "civs": {
+    "1": "Shamans",
+    "2": "Smiling Faces",
+    "3": "Ultrariches",
+    "4": "Peacemakers",
+    "5": "Ecologists",
+    "6": "Hypnotists",
+    "7": "Bloodseekers"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "Zeus",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/ZEUS/ZEUS.SCN",
+   "from": "A.D. 1000",
+   "to": "A.D. 1745",
+   "turn": 151,
+   "limit": 250,
+   "objectives": {
+    "protagonist": 4,
+    "thresholds": [
+     15,
+     14,
+     13,
+     10
+    ],
+    "total": 15
+   },
+   "original": null,
+   "civs": {
+    "1": "OLYMPUS",
+    "2": "Goody-goodies",
+    "3": "The Followers",
+    "4": "Right Men",
+    "5": "Cowards",
+    "6": "The Believers",
+    "7": "HADES"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "Hidden",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/HIDDEN/HIDDEN.SCN",
+   "from": "A.D. 1500",
+   "to": "A.D. 1949",
+   "turn": 201,
+   "limit": 400,
+   "objectives": {
+    "protagonist": 1,
+    "thresholds": [
+     29,
+     28,
+     20,
+     15
+    ],
+    "total": 29
+   },
+   "original": null,
+   "civs": {
+    "1": "Hidden Foundation",
+    "2": "G-Philes",
+    "3": "Freaks",
+    "4": "Paranoids",
+    "5": "UNITED NATIONS",
+    "6": "Revolutionaries",
+    "7": "Martians"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "The New World",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/NEWWORLD/NEWWORLD.SCN",
+   "from": "4000 B.C.",
+   "to": null,
+   "turn": 1,
+   "limit": 0,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Chinook",
+    "2": "Iroquois",
+    "3": "Adena",
+    "4": "Anasazi",
+    "5": "Maya",
+    "6": "Aztecs",
+    "7": "Africans"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "Atlantis",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/ATLANTIS/ATLANTIS.SCN",
+   "from": "9970 B.C.",
+   "to": "A.D. 2000",
+   "turn": 1,
+   "limit": 400,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Europeans",
+    "2": "Sumerians",
+    "3": "Lemurians",
+    "4": "Egyptians",
+    "5": "Atlanteans",
+    "6": "Greeks",
+    "7": "Africans"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "Bears at Play",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/BEARS/BEARS.SCN",
+   "from": "3900 B.C.",
+   "to": null,
+   "turn": 6,
+   "limit": 0,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Whites",
+    "2": "Oranges",
+    "3": "Browns",
+    "4": "Greens",
+    "5": "Blues",
+    "6": "Yellows",
+    "7": "Grays"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "Santa is Coming",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/SANTA/Santa.scn",
+   "from": "3880 B.C.",
+   "to": null,
+   "turn": 7,
+   "limit": 0,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Santa",
+    "2": "Nicholas",
+    "3": "Jolly",
+    "4": "Christmas",
+    "5": "Snowmen",
+    "6": "Reindeer",
+    "7": "Claus"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "Battle of the Sexes",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/BATTLE/BATTLE.SCN",
+   "from": "A.D. 1",
+   "to": "A.D. 1949",
+   "turn": 101,
+   "limit": 400,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "3": "Womyn",
+    "6": "Manly Men"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "The Age of Reptiles",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/DINOSAUR/DINOSAUR.SCN",
+   "from": "500 MillionB.C.",
+   "to": "65 MillionB.C.",
+   "turn": 1,
+   "limit": 436,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Aalu",
+    "2": "Marish",
+    "3": "Thruthvang",
+    "4": "Devaloka",
+    "5": "Gondwana",
+    "6": "Fensaliri",
+    "7": "Kore"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "Civ-Life!",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/BIO/BIO.SCN",
+   "from": "3600 M.A.",
+   "to": "A.D. 0",
+   "turn": 1,
+   "limit": 451,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Archaecocci",
+    "2": "Methanogens",
+    "3": "Thermoacidophiles",
+    "4": "Halophiles",
+    "5": "Spirochetes",
+    "6": "Chlamydias",
+    "7": "Actinomycetes"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "Midgard, of Fantastic Worlds",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/MIDGARD/MIDGARD.SCN",
+   "from": "Y.E.D. 15",
+   "to": "Y.E.D. 4005",
+   "turn": 1,
+   "limit": 400,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Buteons",
+    "2": "Elves",
+    "3": "Merfolk",
+    "4": "Stygians",
+    "5": "Goblins",
+    "6": "Humans",
+    "7": "Infidels"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "Master of Magic",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/MOMJR/MOM_JR.SCN",
+   "from": "Jan 1400",
+   "to": "Dec 1440",
+   "turn": 1,
+   "limit": 492,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Tribes of Life",
+    "2": "Tribes of Nature",
+    "3": "Tribes of Sorcery",
+    "4": "Tribes of Death",
+    "5": "Tribes of Chaos"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "Mars Now!",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/MARS/MARS.SCN",
+   "from": "N.B. 1",
+   "to": "N.B. 400",
+   "turn": 1,
+   "limit": 400,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Americans",
+    "2": "Martians",
+    "3": "Japanese",
+    "4": "Russians",
+    "5": "Australians",
+    "6": "Ukrainians",
+    "7": "French"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "Ice Planet",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/ICEPLNET/ICEPLNET.SCN",
+   "from": "A.D. 3981",
+   "to": "A.D. 4981",
+   "turn": 0,
+   "limit": 200,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "2": "Ventry",
+    "3": "Galaxial Troops",
+    "5": "Kydextrians"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "Master of Orion",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/MOOJR/MOO_JR.SCN",
+   "from": "A.D. 3500",
+   "to": "A.D. 4000",
+   "turn": 1,
+   "limit": 501,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Klackons",
+    "2": "Sakkra",
+    "3": "Elerians",
+    "4": "Gnolams",
+    "5": "Darloks",
+    "6": "Humans"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "After the Apocalypse",
+   "edition": "Multiplayer Gold Edition",
+   "path": "Scenario/APOCALYP/apocalyp.scn",
+   "from": "A.D. 25",
+   "to": "A.D. 274",
+   "turn": 1,
+   "limit": 250,
+   "objectives": null,
+   "original": null,
+   "civs": {
+    "1": "Mutants",
+    "2": "Kamikazes",
+    "3": "New Beetles",
+    "4": "Eradicators",
+    "5": "Saurians",
+    "6": "Kritters",
+    "7": "Serene Lights"
+   },
+   "results": {},
+   "faulty": {}
+  },
+  {
+   "age": "Fantasy and other",
+   "name": "Midgard, of Test of Time",
+   "edition": "Test of Time",
+   "path": "Midgard/Midgard.SCN",
+   "from": "Hel 10",
+   "to": "Bor 59",
+   "turn": 1,
+   "limit": 600,
+   "objectives": null,
+   "original": "it has 4 maps, and the original's AI moves on one here",
+   "civs": {
+    "1": "Infidels",
+    "2": "Humans",
+    "6": "Elves"
+   },
+   "results": {},
+   "faulty": {}
+  }
+ ]
+}

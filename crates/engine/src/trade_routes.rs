@@ -140,6 +140,7 @@ mod tests {
             known_improvements: std::array::from_fn(|_| Vec::new()),
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w.game_flags = 0;
         w.governments[1] = 6;

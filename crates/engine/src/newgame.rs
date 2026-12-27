@@ -263,6 +263,7 @@ pub(crate) fn generate_for(
         owner: start_map.tiles.iter().map(|t| t[5] >> 4).collect(),
         resource_seed: config.world.seed as u16,
         huts_enabled: true,
+        other_seeds: Vec::new(),
     };
     let mut world = WorldState {
         game_over: None,
@@ -345,6 +346,7 @@ pub(crate) fn generate_for(
         sent: Vec::new(),
         name_counters: [0; 21],
         city_lists: None,
+        elsewhere: None,
     };
     tribes::apply(&mut world, rules, &config, &slots)?;
     // After the last placement, from the same generator, as in the original (`0x48c663`).

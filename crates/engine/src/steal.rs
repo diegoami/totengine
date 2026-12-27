@@ -636,6 +636,7 @@ pub(crate) mod tests {
             owner: vec![15; n],
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         let defenders = list(f[26], |d| {
             let (t, v) = d.split_once(':').unwrap();

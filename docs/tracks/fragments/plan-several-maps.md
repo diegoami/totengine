@@ -58,6 +58,64 @@ Counted without tests: 226 loops over units and 183 over cities, 380 comparisons
 
 **The test for a forgotten use**: Midgard with its other maps against the same game with the same units on the first map alone, order by order; and each unit and city asked for on its own map and on the three others.
 
+**Agreed with the orchestrator (2026-12-27):** the split into x, y and map in exactly one place each for reading, writing, views and the order log, and every y that a client, an agent or a save sees is the plain one; every product of a y and every height used as a bound is looked at; correction bit 256 asks for the other maps, only where somebody lives there and only after slice 3; Midgard without the bit stays today's game to the byte, as a test.
+
+## Slice 1a: the world with all its maps (2026-12-27)
+
+`several_maps.rs` holds the places, the bounds and the other maps. `boot` keeps what the file has on them aside; `Game::correct` with bit 256 brings it in, once, before anything has happened, and only where somebody lives there. **Nobody is offered the bit**: neither `useful_corrections` nor a client knows it.
+
+* `tile_index`, `block_index` and `own_row` are the one place for a map's bounds: the site map, the look-about, the road search, the city radius, the regions of long walks, the poles' rules of ships and barbarians and the latitude of goods use them, and `stored_index` its own.
+* Midgard with the bit: 70 units and 8 cities on their own four maps, seven civs alive instead of three; the file's five empty records stay off the board.
+* `each_map_is_what_it_is_alone` asks every tile, unit, city and region of the four maps and compares with a world that has that map alone. It found the city radius, which knew the first map only.
+* **One map stays what it was** (engine run): whole order logs, with the world's sum after each round, equal to main `a14130c8` in the games listed below. Midgard and Warring States without the bit are among them.
+* A sum of a world with one map is unchanged; no format changes.
+
+| Game | Line-up | Seed | Turns | Lines | Hash, both |
+| --- | --- | --- | --- | --- | --- |
+| AE-3500B.scn | `builtin-1` | 1 | 2 to 202 | 62,215 | `af52066c65368e21` |
+| Const.scn | `builtin-1` | 1 | 4 to 104 | 74,503 | `2a849ce2f768fb42` |
+| Const.scn | `original-units-1` | 1 | 4 to 104 | 64,519 | `450526b245176058` |
+| Hannibal.scn | `builtin-1` | 1 | 1 to 101 | 48,473 | `db3e847f596c9c87` |
+| Hannibal.scn | `original-units-1` | 1 | 1 to 101 | 46,812 | `ae97c633eaf6c758` |
+| Midgard.SCN | `builtin-1` | 1 | 1 to 101 | 9,844 | `890ce7ff4c169545` |
+| ROMFALL.scn | `original-units-1` | 16 | 0 to 111 | 68,855 | `48cee3695705ddd7` |
+| ROMFALL_ERE.scn | `original-units-1` | 1 | 0 to 60 | 33,288 | `05d177129910408f` |
+| ROMFALL_FRA.scn | `original-units-1` | 3 | 0 to 60 | 33,800 | `809f27623ee3cb16` |
+| ROMFALL_HUN.scn | `original-units-1` | 2 | 0 to 60 | 33,545 | `a24783c769c9ccf2` |
+| ROMFALL_SAX.scn | `builtin-1` | 2 | 0 to 60 | 34,568 | `204b897869440cf3` |
+| ROMFALL_VAN.scn | `builtin-1` | 1 | 0 to 60 | 34,568 | `e8495f149e96a806` |
+| ROMFALL_VIS.scn | `builtin-1` | 3 | 0 to 60 | 35,337 | `4042cdb932571651` |
+| ROMFALL_WRE.scn | `builtin-1,1=original-units-1` | 1 | 0 to 60 | 33,801 | `d57afc0b56d59f06` |
+| RomCivWars.SCN | `builtin-1` | 1 | 1 to 61 | 58,120 | `7dc3e161fbc5469c` |
+| RomCivWars.SCN | `original-units-1` | 1 | 1 to 164 | 151,049 | `b20facc804e6362d` |
+| Warring States.scn | `builtin-1` | 1 | 1 to 41 | 13,319 | `f44e067b03e83473` |
+| ae-1200b.scn | `original-units-1` | 1 | 1 to 150 | 79,654 | `ae4f6b838d1e7b0c` |
+| generated 5 | `builtin-1` | 5 | 1 to 202 | 11,321 | `49406b0a660b042f` |
+| generated 6 | `builtin-1` | 6 | 1 to 202 | 11,635 | `d276a1bc011974a8` |
+| generated 7 | `original-units-1` | 7 | 1 to 202 | 10,867 | `6a5b78772bdc3e27` |
+
+## Slice 1b: log, checkpoint, views (2026-12-27)
+
+* **One word for the map**: a place on another map is written plain, with `@map` after its y (`move 3 12 30 @2 = ...`, `goto 3 77 12 30 @2`), by `take_map` and `with_map`, and read by `without_map_word` and `put_map`, for order logs and checkpoints alike. On the first map there is no word, so older texts and every game with one map are what they were. A game that is played on the first map alone refuses the word with a sentence (`NO_SUCH_MAP`).
+* **`Observation::on_map`** cuts what a civ sees down to one map with plain places: the observation of a world with that map alone, for each of the eight seats and four maps. Clients and agents are to go through it (slice 5). Inside the engine, players and session keep the map in y.
+* What a person knows of the tiles grows with the world when the maps come in.
+* `examples/checkpoint_bytes.rs`: three games with a person (generated and Fall of Rome against the original's AI, Midgard against `builtin-1`), saved inside a round and after it by this build and by main `a14130c8`: **all six files and three order logs the same bytes, each build loads the other's** (engine run). With bit 256 Midgard's seven civs play 40 rounds, are saved and loaded.
+
+## Slice 2: terrain rules, resources and villages by map (2026-12-27)
+
+**Static** (the original's program): changing the map (`0x56e2c3`) copies that map's 33 terrain rows of 24 bytes from `0x66f8b0 + 792 * map` into the one table its rules read (`0x5d11e8`: movement, defence, yields, works) and takes that map's seed from `0x670518 + 36 * map`. The closed terrains it asks by map directly (`0x5706e4`; native before, `tools/` of the site helpers). From the files: each map's block ends with its own seed (Midgard 44, 28, 60, 38). No new native probe was made: the kernels are the ported ones, asked with another map's rows and seed.
+
+* In a game on all maps `@TERRAIN1` to `@TERRAIN3` follow in `@TERRAIN`, 64 rows to a map (`add_ground`), and a tile's row is `MapState::ground`. Read by: city yields, step and route costs, defence, closed terrain, works and transformations, pollution and nuclear fallout, partisans, paradrops, barbarians, villages, the road search.
+* Resources and villages go by the map's own seed and its plain rows.
+* `each_map_is_what_it_is_alone` compares all of it with the world that has that map, its terrain and its seed alone: every tile's cost, defence, resource and village, every unit's steps, every city's output. Midgard closes terrain 6 on its second map and 0 on its third.
+* A map without a table of its own gets the first one's (policy; the original looks in the game's own `Rules.txt`, `0x486659`). Both installed scenarios with several maps bring all four.
+
+**Still open:** the original's AI keeps its terrain bytes and seed for one map (`native_ai/frame.rs`, `run.rs`, `ai_ferry/settler.rs`: slice 6); `builtin-1` likewise (`ai.rs`, `ai/strategy.rs`: with slice 3); the clients' names, costs and pictures of terrain by map (slice 5); the 145 uses of `map_id` once more with slice 3; notices and event texts that name a place.
+
+**docs/evidence/mutations/README.md**
+
+> `several-maps.json`: `crates/engine/src/several_maps.rs`, filter `several_maps`; needs the installation (Midgard).
+
 ## Order
 
 Slices 1 to 3 with `builtin-1`, then the clients' switch between maps (5), then round and events (4), the original's AI (6) last. One SHA a slice, each green by itself. The bar for each: every game with one map stays the same to the last byte (goldens, saves, order logs, view hashes), shown on at least twelve scenarios and three generated games, and a test that fails when a use forgets its map.

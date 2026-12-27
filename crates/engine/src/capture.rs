@@ -303,9 +303,10 @@ impl WorldState {
         for (civ, row) in advances.iter_mut().enumerate() {
             *row = advance_bits(self, civ);
         }
+        let ground = crate::several_maps::ground_of(self.cities[city].y);
         let mut values = [0i8; 16];
         for (t, value) in values.iter_mut().enumerate() {
-            *value = rules.terrain_defense(t).unwrap_or(0) as i8;
+            *value = rules.terrain_defense(ground + t).unwrap_or(0) as i8;
         }
         let mut offsets = [(0i8, 0i8); 20];
         for (k, o) in offsets.iter_mut().enumerate() {

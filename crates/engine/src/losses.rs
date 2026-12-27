@@ -301,6 +301,7 @@ mod tests {
                 owner,
                 resource_seed: 0,
                 huts_enabled: false,
+                other_seeds: Vec::new(),
             };
             let setting: Vec<u8> = f[8].split(',').map(|v| v.parse().unwrap()).collect();
             (w.human_mask, w.difficulty, w.game_flags) = (setting[2], setting[1], 0x10);
@@ -485,6 +486,7 @@ mod tests {
             owner: vec![15; n],
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w.cities.iter_mut().for_each(|c| c.city_id = 0);
         w.wonders = [-1; 28];

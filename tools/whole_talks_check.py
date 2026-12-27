@@ -216,13 +216,17 @@ def context(rng, kind):
             if rng.random() < 0.5:
                 c["power"][civ] = c["power"][person] = max(c["power"])
                 c["rockets"] = [0] * 8
-            shape = rng.choice(("", "", "third", "third", "strong", "leader", "afraid"))
-            if shape in ("third", "afraid"):                        # several the two could stand against
+            shape = rng.choice(("", "", "third", "third", "strong", "leader", "afraid", "missiles"))
+            if shape in ("third", "afraid", "missiles"):                        # several the two could stand against
                 c["turn"], c["attitudes"][civ][person], c["alive"] = rng.choice((201, 260)), rng.choice((5, 20)), 0xFF
                 for k in others:
                     for x, bound in ((person, 1), (civ, 1)):
                         c["treaties"][x][k] = c["treaties"][k][x] = bound
                     c["attitudes"][civ][k] = 10
+                if shape == "missiles":                 # the person alone has them, and is not trusted
+                    c["rockets"] = [0] * 8
+                    c["rockets"][person] = rng.choice((1, 3))
+                    c["attitudes"][civ][person], c["reputations"][person], c["pair"][civ][person] = 3, 3, rng.choice((0, 0, 1))
                 if shape == "afraid":
                     c["attitudes"][civ][person], c["reputations"][person], c["pair"][civ][person] = 3, 0, rng.choice((-2, -3, 3, 3))
                     c["towns"][civ], c["lands"][civ], c["military"][civ] = 3, [2] * 4, [0] * 4

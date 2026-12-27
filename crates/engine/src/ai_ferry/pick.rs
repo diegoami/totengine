@@ -82,7 +82,8 @@ impl WorldState {
         let sites = SiteMap::from_world(self);
         let (x, y) = inp.tile;
         let mut score = inp.score;
-        if y == 0 || y == sites.height - 1 {
+        let row = crate::several_maps::own_row(sites.height, y);
+        if row == 0 || row == sites.height - 1 {
             score /= 3;
             put(&mut out.frame, 0x14, i64::from(score));
         }

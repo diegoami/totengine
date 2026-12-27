@@ -131,11 +131,11 @@ pub struct CityPollution {
 
 /// The terrains the rules close to all units, bit `t` for terrain `t`: field 15 of the `@TERRAIN`
 /// row is `yes`, which the original keeps as -2 in the landing table (`0x66f8c6`, `0x5706e4`).
-pub(crate) fn impassable_land(rules: &Rules) -> u16 {
+pub(crate) fn impassable_land(rules: &Rules, y: u16) -> u16 {
     let rows = rules.section("TERRAIN").map_or(&[][..], |s| &s.rows);
     (0..11)
         .filter(|&t| {
-            rows.get(t)
+            rows.get(crate::several_maps::ground_of(y) + t)
                 .and_then(|r| r.get(15))
                 .is_some_and(|v| v.trim().eq_ignore_ascii_case("yes"))
         })
@@ -193,8 +193,9 @@ impl WorldState {
         let risk = self.draw_below(256 - cover);
         if risk < intensity.wrapping_mul(2) {
             let k = self.draw_below(20) as usize;
-            if let Some((tx, ty)) = self.offset_tile(x, y, RADIUS_DX[k], RADIUS_DY[k]) {
-                let i = usize::from(ty) * self.map.stored_w + usize::from(tx) / 2;
+            let place = self.offset_tile(x, y, RADIUS_DX[k], RADIUS_DY[k]);
+            let place = place.and_then(|(tx, ty)| Some((tx, ty, self.map.stored_index(tx, ty)?)));
+            if let Some((tx, ty, i)) = place {
                 let terrain = self.map.terrain[i] & 15;
                 if self.map.improvements[i] & (POLLUTION | BUILT) == 0
                     && terrain != OCEAN
@@ -343,15 +344,14 @@ impl WorldState {
         let severity = i32::from(severity);
         let mut drawn = Vec::new();
         for i in 0..self.map.terrain.len() {
-            let row = i / self.map.stored_w;
-            let (x, y) = (2 * (i % self.map.stored_w) + (row & 1), row);
-            let at = (x as u16, y as u16);
+            let at = self.map.place(i);
+            let (x, y) = (i32::from(at.0), i32::from(at.1));
             let terrain = self.map.terrain[i] & 15;
             if terrain > 3 {
                 continue;
             }
             let coast = self.sea_around(at) >= 7 - severity;
-            if !coast && (3 * x as i32 - 3 * y as i32) & 7 != severity {
+            if !coast && (3 * x - 3 * y) & 7 != severity {
                 continue;
             }
             if self.map.owner[i] & 15 == 15 {
@@ -407,7 +407,13 @@ impl WorldState {
             civ: (self.cities[index].owner & 7) as u8,
             quiet: false,
         };
-        let done = self.city_pollution(index, intensity, impassable_land(rules), watch, true);
+        let done = self.city_pollution(
+            index,
+            intensity,
+            impassable_land(rules, self.cities[index].y),
+            watch,
+            true,
+        );
         self.count_pollution(done.counted);
         done
     }
@@ -636,6 +642,7 @@ mod tests {
             owner: bytes(f["own"], 1),
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         let blank = base.cities[0].clone();
         w.cities = f
@@ -1048,6 +1055,7 @@ mod tests {
             owner,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w
     }

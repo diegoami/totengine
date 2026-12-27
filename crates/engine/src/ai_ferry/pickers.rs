@@ -671,7 +671,8 @@ impl WorldState {
                 put(&mut out.frame, 0x17c, i64::from(x));
                 put(&mut out.frame, 0x70, i64::from(y));
                 r += 1;
-                if !sites.inside(x, y) || y < 2 || height - 3 < y || sites.is_ocean(x, y, 0) {
+                let row = crate::several_maps::own_row(height, y);
+                if !sites.inside(x, y) || row < 2 || height - 3 < row || sites.is_ocean(x, y, 0) {
                     continue;
                 }
                 let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x10 != 0;

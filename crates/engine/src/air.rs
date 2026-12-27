@@ -351,9 +351,10 @@ pub(crate) mod tests {
             crate::events::EVENTS_APART,
             SENT_UNITS,
             crate::native_ai::parley::whole::TALKS,
+            crate::several_maps::ALL_MAPS,
             CIVS_DESTROYED,
         ];
-        assert_eq!(bits, [1, 2, 4, 8, 16, 32, 64, 128, 512]);
+        assert_eq!(bits, [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]);
     }
 
     const DX: [i32; 8] = [1, 2, 1, 0, -1, -2, -1, 0];
@@ -519,6 +520,7 @@ pub(crate) mod tests {
             owner,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         let setting: Vec<u8> = f[7].split(',').map(|v| v.parse().unwrap()).collect();
         (w.difficulty, w.human_mask, w.game_flags) = (setting[0], setting[1], 0x10);
@@ -1027,6 +1029,7 @@ pub(crate) mod tests {
             owner: vec![15; n],
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         let mut city = w.cities[0].clone();
         (city.x, city.y, city.owner, city.map_id, city.city_id) = (4, 10, 1, 0, 900);

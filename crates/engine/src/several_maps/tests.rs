@@ -816,3 +816,71 @@ fn a_civil_war_stays_on_its_map() {
         assert_eq!(all.cities[210].owner, 2);
     }
 }
+
+/// The maps of CREATEUNIT's places are read since games go on all maps. Older saved games of such a scenario have the
+/// fingerprint of the events without them, and load.
+#[test]
+fn older_saves_know_the_events_without_the_maps_of_places() {
+    use crate::events::EventEngine;
+    let file = |place: &str| {
+        let text = format!(
+            "@IF\nTURN\nturn=5\n@THEN\nCREATEUNIT\nowner=Reds\nunit=Warriors\nveteran=no\nhomecity=none\nlocations\n{place}\nendlocations\n@ENDIF\n"
+        );
+        tot_kit::parse_events(&text).unwrap()
+    };
+    let mark = |place: &str| EventEngine::new(file(place)).initializer_fingerprint();
+    assert_ne!(file("5,7,2"), file("5,7"));
+    assert_eq!(mark("5,7,2"), mark("5,7"));
+    assert_ne!(mark("5,7,2"), mark("5,9,2"));
+}
+
+/// Raids look at the first map's cities alone (`0x46ebf3` compares with 0), and nobody is flown to another map
+/// (`0x54a700`).
+#[test]
+fn raids_and_airlifts_know_one_map() {
+    let Some((mut w, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    for c in &mut w.cities {
+        c.city_id = 0;
+    }
+    let on = |map: usize| {
+        move |w: &WorldState, at: (u16, u16), i: usize| {
+            i / w.map.surface() == map && free_land(w, at, i)
+        }
+    };
+    let places = [(0, 100), (0, 400), (2, 100), (2, 300)].map(|(map, n)| tile(&w, n, on(map)));
+    for (k, at) in places.into_iter().enumerate() {
+        city(&mut w, 200 + k, 1, at, 10);
+        w.cities[200 + k].buildings[crate::airdrop::AIRPORT / 8] |=
+            1 << (crate::airdrop::AIRPORT % 8);
+    }
+    for (city, others) in [(200, [201]), (201, [200]), (202, [203]), (203, [202])] {
+        let at = (w.cities[city].x, w.cities[city].y);
+        let unit = w.spawn_unit(&rules, 2, 1, at.0, at.1).unwrap();
+        w.units[unit].moves_left = 9;
+        assert_eq!(w.airlift_destinations(&rules, unit), Ok(others.to_vec()));
+        w.units[unit].id = 0;
+    }
+    // The person's rich cities, on the first map and elsewhere.
+    (w.human_mask, w.treasury[1], w.turn, w.seed_word) = (2, 30_000, 201, 3);
+    w.ai_state.population[1] = 10;
+    let raids = |w: &WorldState| {
+        let mut landed = 0;
+        for seed in 0..600 {
+            let mut w = w.clone();
+            w.combat_rng = crate::combat::CrtRand::new(seed);
+            for unit in w.barbarian_arrivals(&rules) {
+                assert_eq!(map_of(w.units[unit].y), 0);
+                landed += 1;
+            }
+        }
+        landed
+    };
+    let some = raids(&w);
+    (w.cities[200].city_id, w.cities[201].city_id) = (0, 0);
+    let none = raids(&w);
+    eprintln!("{some} raiders, without a city on the first map {none}");
+    assert!(some > 20 && none == 0);
+}

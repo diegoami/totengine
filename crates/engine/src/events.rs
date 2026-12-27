@@ -311,10 +311,15 @@ impl EventEngine {
     pub(crate) fn initializer_fingerprint(&self) -> u64 {
         let mut fired: Vec<_> = self.fired.iter().copied().collect();
         fired.sort_unstable();
+        // The maps of CREATEUNIT's places were not read when the first games were saved; they must load.
+        let mut file = self.file.clone();
+        for action in file.events.iter_mut().flat_map(|e| &mut e.actions) {
+            action.params.remove(tot_kit::LOCATION_MAPS);
+        }
         crate::player::fnv64(
             format!(
                 "event-initializer-state 1|{:?}|{:?}|{:?}|{:?}|{}|{:?}|{:?}|{}|{:?}",
-                self.file,
+                file,
                 fired,
                 self.log,
                 self.flags,

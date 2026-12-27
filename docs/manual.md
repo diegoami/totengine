@@ -706,6 +706,8 @@ box before the start says so.
 
 ### Watching a scenario play itself
 
+New to this? [The short way](watching.md) is one page: the commands, and the few keys you need.
+
 In the preflight box, **Watch: … plays every civ** starts the scenario with a
 computer player in every seat, yours too. Nobody is asked anything, and the
 game goes on by itself to the scenario's end and beyond. The button names who

@@ -261,6 +261,28 @@ fn the_apollo_program_and_a_ships_part_stop_no_choice() {
     let after = choices(&game);
     assert_eq!(after, (0, before.1 + 1), "{part:?}");
     assert!(!(-38..=-36).contains(&game.game.world.cities[city].building));
+    // The race that the chooser is told of: none by option 0x80, one with Apollo, and the fear of a person who may win it.
+    let race = |change: &dyn Fn(&mut crate::WorldState)| {
+        let mut w = game.game.world.clone();
+        change(&mut w);
+        let ai = w.native_ai.as_ref().unwrap();
+        let totals = ai.production.cities.totals_for_chooser().unwrap().totals;
+        let facts = super::inputs::Facts::new(&w, &rules, ai, city, totals, 0).unwrap();
+        facts.inputs().game.race
+    };
+    let person = |w: &mut crate::WorldState| {
+        let other = (1..8).find(|&c| c != civ).unwrap();
+        w.human_mask = 1 << other;
+        w.techs[usize::from(other)] = [0xff; 13];
+        (w.difficulty, w.game_flags) = (2, w.game_flags & !0x80);
+    };
+    assert_eq!(race(&|w| w.game_flags &= !0x80), 1);
+    assert_eq!(race(&person), 2);
+    let forbidden = |w: &mut crate::WorldState| {
+        person(w);
+        w.game_flags |= 0x80;
+    };
+    assert_eq!(race(&forbidden), 0);
     game.advance(20).unwrap();
     assert_eq!(choices(&game).0, 0);
     assert!(game

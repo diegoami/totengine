@@ -2327,6 +2327,10 @@ impl Game {
                 events.is_some_and(EventEngine::sends_units),
                 crate::air::SENT_UNITS,
             )
+            | when(
+                events.is_some_and(EventEngine::destroys_civs),
+                crate::air::CIVS_DESTROYED,
+            )
     }
 
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for

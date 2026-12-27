@@ -42,6 +42,8 @@ pub enum Effect {
         technology: i32,
         state: u8,
     },
+    /// DESTROYACIVILIZATION: the civ of this name is wiped out.
+    DestroyCivilization(String),
     /// MODIFYREPUTATION: add `amount` to `who`'s betrayals, or with `whom` to what `who` thinks of
     /// that civ.
     ModifyReputation {
@@ -344,8 +346,17 @@ impl EventEngine {
 
     /// Whether an event has the action MOVEUNIT.
     pub(crate) fn sends_units(&self) -> bool {
+        self.has_action("MOVEUNIT")
+    }
+
+    /// Whether an event wipes a civilization out.
+    pub(crate) fn destroys_civs(&self) -> bool {
+        self.has_action("DESTROYACIVILIZATION")
+    }
+
+    fn has_action(&self, keyword: &str) -> bool {
         let mut actions = self.file.events.iter().flat_map(|e| &e.actions);
-        actions.any(|a| a.keyword == "MOVEUNIT")
+        actions.any(|a| a.keyword == keyword)
     }
 
     pub fn new(file: EventFile) -> Self {
@@ -1021,6 +1032,11 @@ impl EventEngine {
                             to,
                             number,
                         });
+                    }
+                }
+                "DESTROYACIVILIZATION" => {
+                    if let Some(whom) = word_of(a.param("whom")) {
+                        effects.push(Effect::DestroyCivilization(resolve_civ(whom, ctx)));
                     }
                 }
                 "BESTOWIMPROVEMENT" => {

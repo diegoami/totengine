@@ -8,5 +8,15 @@
     "a part in the making stays one",
     "production: without_ship(city.building)",
     "production: city.building"
+  ],
+  [
+    "the race is not told",
+    "u8::from(world.space_race())",
+    "0"
+  ],
+  [
+    "nobody fears a person",
+    "u8::from(world.fears_the_space_race(owner as u8))",
+    "0"
   ]
 ]

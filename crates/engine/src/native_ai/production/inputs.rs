@@ -331,6 +331,7 @@ impl Facts {
             naval_game_flag: world.research_settings.flags & 4 != 0,
             human_defence_preference: false,
             player_preferences_present: false,
+            race: u8::from(world.space_race()) + u8::from(world.fears_the_space_race(owner as u8)),
         };
         Ok(Self {
             city,
@@ -459,9 +460,9 @@ impl Facts {
     }
 }
 
-/// The parts of a spaceship. There are none in the engine, so nobody can build them for these questions (engine policy):
-/// without this the chooser, whose space race is not ported, refused every city of every civ once the Apollo Program
-/// stood or somebody built a part.
+/// The parts of a spaceship. There are none in the engine, so nobody can build them for these questions and the original's
+/// next choice holds (engine policy). In a game without the space race, option 0x80, as most scenarios are, the original
+/// builds none either (*native*, `spaceship_controls` of `tools/original_production_eligibility_check.py`).
 const SHIP: std::ops::RangeInclusive<usize> = 36..=38;
 
 /// A city whose item is a part of a ship, as a scenario's file can have it, is at the Capitalization.

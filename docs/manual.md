@@ -716,7 +716,7 @@ the opponents chosen there.
 
 **Who plays whom…** in the box gives each civilization a bot of its own: ● the
 original's AI or ○ ToTEngine's own. A click on a civilization's bot changes it;
-Enter watches, Esc goes back and keeps the choice. While you watch, the legend
+Enter watches, Esc goes back and keeps the choice. While you watch, the list
 shows each one's sign. ToTEngine's own AI knows no treaties: when it attacks a
 civilization it is at peace with, the two are at war. This is for watching only;
 a game you play has one kind of opponents.
@@ -734,7 +734,7 @@ Both programs start a watched scenario at once when they are told which:
 | `--bots=WHO` | `original-units-1` (the original's AI), `builtin-1` (ToTEngine's own), or one with exceptions by civilization number: `builtin-1,1=original-units-1`. Without it, what the box would choose |
 | `--follow=CIV` | whom the camera follows: a name, a number or `everybody`. It does not change the game |
 | `--speed=1..4` | slow, normal, fast, fastest |
-| `--film` | only the map, as with the key H |
+| `--film` | only the map, as with the key H; L and M hide the list and the messages |
 
 A name with spaces needs quotes around the whole word: `"--watch=Scenario/Roman Civil Wars/RomCivWars.SCN"`. A word that does not fit is answered with what does.
 
@@ -774,7 +774,7 @@ to a place that matters and stays there while units march, an attack is
 announced and decided, or a city changes hands. Garrisons, workers and marches
 at home are left out; cards bring the scenario's own messages and a summary.
 Every civilization has a colour, the same on its units' shields, its cities'
-names and the captions, and a legend lists them with their cities and
+names and the captions, and a list names them with their cities and
 objectives. A number on a shield counts the units on that tile, and the number
 after a city's name those inside.
 
@@ -785,7 +785,9 @@ after a city's name those inside.
 | 1 to 4 | Slow, Normal, Fast, Fastest | How much is told, and how quickly |
 | V | Whole map | The whole map, then the map as each civilization knows it |
 | F | Follow | Whose story is told: one civilization's, everybody's, or nobody's, and then the camera stays. In a scenario that is about no one side, also whose result is shown at the end |
-| H | Film | Only the map with its captions and legend, over the whole window; H again brings the controls back |
+| H | Film | Only the map, over the whole window; the date, the civilizations and what is told lie on it on a ground the map shines through. H again brings the controls back |
+| L | | The list of the civilizations, there or not |
+| M | | The messages and captions, there or not |
 | + and - | | Closer and farther |
 
 A window you open yourself, a report for example, holds the game until you

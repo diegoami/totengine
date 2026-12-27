@@ -86,10 +86,19 @@ impl WorldState {
         else {
             return false;
         };
-        let (x, y, owner) = (city.x as i32, city.y as i32, (city.owner & 15) as u8);
+        let owner = (city.owner & 15) as u8;
         self.remove_production_queue(owner, city.building);
         self.city_counts[owner as usize] = self.city_counts[owner as usize].wrapping_sub(1);
         self.displace_city_units(rules, index, None);
+        self.erase_city(index);
+        true
+    }
+
+    /// What is left of a city's removal once its units are seen to: the record, incoming routes, wonders, the tile and
+    /// the land around.
+    fn erase_city(&mut self, index: usize) {
+        let city = &self.cities[index];
+        let (x, y, owner) = (city.x, city.y, (city.owner & 15) as u8);
         self.cities[index].city_id = 0;
         self.city_news
             .push(crate::events::CityNews::Destroyed { slot: index, owner });
@@ -103,10 +112,29 @@ impl WorldState {
         for wonder in self.wonders.iter_mut().filter(|w| **w == index as i16) {
             *wonder = -2;
         }
-        if let Some(i) = self.map.stored_index(x as u16, y as u16) {
+        if let Some(i) = self.map.stored_index(x, y) {
             self.map.improvements[i] &= !2;
         }
+        for (k, i) in self.tiles_around(x, y) {
+            if self.map.terrain[i] == crate::movement::OCEAN_TERRAIN {
+                continue;
+            }
+            self.map.fertility[i] |= 8;
+            if k < 21 && self.map.site_bits[i] == owner {
+                self.map.site_bits[i] = 0;
+            }
+        }
+        if index + 1 == self.cities.len() {
+            self.cities.pop();
+        }
+    }
+
+    /// The 45 places around a tile (`0x5d1620`, `0x5d1650`) that are on the map, with their numbers; the first 21 are a
+    /// city's.
+    fn tiles_around(&self, x: u16, y: u16) -> Vec<(usize, usize)> {
+        let (x, y) = (i32::from(x), i32::from(y));
         let width = (2 * self.map.stored_w) as i32;
+        let mut tiles = Vec::with_capacity(45);
         for (k, (dx, dy)) in crate::yields::RADIUS_DX
             .into_iter()
             .zip(crate::yields::RADIUS_DY)
@@ -122,21 +150,141 @@ impl WorldState {
             if tx < 0 || ty < 0 {
                 continue;
             }
-            let Some(i) = self.map.stored_index(tx as u16, ty as u16) else {
-                continue;
+            if let Some(i) = self.map.stored_index(tx as u16, ty as u16) {
+                tiles.push((k, i));
+            }
+        }
+        tiles
+    }
+
+    /// `0x4bc2d3(civ, 1, ..)`: a civilization is wiped out, with its units and cities. What the original does to the
+    /// spaceship and to the windows has no counterpart; the new tribe or the person's defeat follows in
+    /// [`crate::player::Game::check_endings`], as when a civ falls in war.
+    ///
+    /// At the end the original goes through all city slots left, the empty ones too, and enters the *fallen* civ around
+    /// each as the one that has the land (`0x4bcc14`), with fertility bit 8 off; so the land around everybody else's
+    /// cities counts as its.
+    pub(crate) fn wipe_out(&mut self, civ: u8) {
+        let own = |u: &crate::Unit| u.id != 0 && u.owner == civ;
+        let units: Vec<usize> = (0..self.units.len())
+            .filter(|&i| own(&self.units[i]))
+            .collect();
+        // From the first unit on that does not stand alone, the original no longer clears a tile's mark (`0x4bc6fe`: the
+        // flag `-0x28` is never reset), so marks without a unit stay behind.
+        let mut stacked = false;
+        for unit in units {
+            let (x, y) = (self.units[unit].x, self.units[unit].y);
+            stacked |= self.tile_stack(x, y).len() > 1;
+            let tile = self.map.stored_index(x, y);
+            let mark = tile.map_or(0, |i| self.map.improvements[i] & 1);
+            self.remove_land_unit(unit);
+            if let Some(i) = tile.filter(|_| stacked) {
+                self.map.improvements[i] |= mark;
+            }
+        }
+        let mut slot = 0;
+        while slot < self.cities.len() {
+            let city = &self.cities[slot];
+            if city.city_id != 0 && city.map_id == 0 && (city.owner & 15) as u8 == civ {
+                let count = &mut self.city_counts[usize::from(civ)];
+                *count = count.wrapping_sub(1);
+                self.erase_city(slot);
+            }
+            slot += 1;
+        }
+        for slot in 0..self.cities.len() {
+            let (x, y) = (self.cities[slot].x, self.cities[slot].y);
+            for (k, i) in self.tiles_around(x, y) {
+                self.map.fertility[i] &= 7;
+                if k < 21 {
+                    self.map.site_bits[i] = civ;
+                }
+            }
+        }
+        self.ai_state.alive_mask &= !(1 << civ);
+        crate::restart::hide_map(self, civ);
+    }
+}
+
+#[cfg(test)]
+mod wipe_out_tests {
+    fn fnv(data: &[u8]) -> u64 {
+        data.iter().fold(0xcbf2_9ce4_8422_2325, |h, &b| {
+            (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
+        })
+    }
+
+    /// `tools/destroy_civ_check.py`: every living civ of installed worlds, wiped out by the original's `0x4bc2d3`. Self-skips
+    /// without CIVTOT_HOME.
+    #[test]
+    fn native_civs_wiped_out() {
+        let Ok(home) = std::env::var("CIVTOT_HOME") else {
+            eprintln!("skipping: CIVTOT_HOME unset");
+            return;
+        };
+        let vectors = include_str!("../../../docs/evidence/destroy-civ-vectors.txt");
+        let (mut civs, mut worlds) = (0, std::collections::BTreeMap::new());
+        for line in vectors.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<&str> = line.split('|').collect();
+            let base = worlds.entry(f[0].to_string()).or_insert_with(|| {
+                let bytes = std::fs::read(std::path::Path::new(&home).join(f[0])).unwrap();
+                crate::boot(&tot_kit::parse_sav(&bytes).unwrap(), 1)
+            });
+            let mut w = base.clone();
+            let civ: u8 = f[1].parse().unwrap();
+            w.wipe_out(civ);
+            let list = |v: Vec<i64>| v.iter().map(i64::to_string).collect::<Vec<_>>().join(" ");
+            let live = |ids: &mut dyn Iterator<Item = u32>| -> Vec<i64> {
+                (ids.zip(0..))
+                    .filter(|(id, _)| *id != 0)
+                    .map(|(_, i)| i)
+                    .collect()
             };
-            if self.map.terrain[i] == crate::movement::OCEAN_TERRAIN {
-                continue;
+            let hash = |v: Vec<i64>| format!("{} {:016x}", v.len(), fnv(list(v).as_bytes()));
+            let at = |what: &str| format!("{} civ {civ}: {what}", f[0]);
+            let counts = w.city_counts.iter().map(|&n| i64::from(n)).collect();
+            assert_eq!(list(counts), f[2], "{}", at("cities of each civ"));
+            assert_eq!(
+                hash(live(&mut w.cities.iter().map(|c| c.city_id))),
+                f[3],
+                "{}",
+                at("cities")
+            );
+            assert_eq!(
+                hash(live(&mut w.units.iter().map(|u| u.id))),
+                f[4],
+                "{}",
+                at("units")
+            );
+            let wonders = w.wonders.iter().map(|&n| i64::from(n)).collect();
+            assert_eq!(list(wonders), f[5], "{}", at("wonders"));
+            let routes = (w.cities.iter().filter(|c| c.city_id != 0))
+                .map(|c| i64::from(c.route_count))
+                .collect();
+            assert_eq!(hash(routes), f[6], "{}", at("routes"));
+            for (bytes, want, what) in [
+                (&w.map.site_bits, f[7], "whose land"),
+                (&w.map.visible, f[8], "seen by"),
+            ] {
+                assert_eq!(format!("{:016x}", fnv(bytes)), want, "{}", at(what));
             }
-            self.map.fertility[i] |= 8;
-            if k < 21 && self.map.site_bits[i] == owner {
-                self.map.site_bits[i] = 0;
-            }
+            let marks: Vec<u8> = w.map.improvements.iter().map(|i| i & 3).collect();
+            assert_eq!(
+                format!("{:016x}", fnv(&marks)),
+                f[9],
+                "{}",
+                at("units and cities on the map")
+            );
+            assert_eq!(
+                format!("{:016x}", fnv(&w.map.fertility)),
+                f[10],
+                "{}",
+                at("fertility")
+            );
+            assert_eq!(w.ai_state.alive_mask.to_string(), f[11], "{}", at("alive"));
+            civs += 1;
         }
-        if index + 1 == self.cities.len() {
-            self.cities.pop();
-        }
-        true
+        assert!(civs > 20, "{civs}");
     }
 }
 

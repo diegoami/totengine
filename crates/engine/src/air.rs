@@ -67,6 +67,10 @@ pub(crate) const PILLAGERS: u32 = 16;
 /// it does nothing. Asked for where the events have it.
 pub(crate) const SENT_UNITS: u32 = 64;
 
+/// The event action DESTROYACIVILIZATION wipes a civ out ([`WorldState::wipe_out`]); in older games it does nothing. Asked
+/// for where the events have it, and read as the bit itself, not by [`WorldState::corrected`].
+pub(crate) const CIVS_DESTROYED: u32 = 512;
+
 /// The corrections that make a difference under these rules.
 pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
     let types = rules.section("UNITS").map_or(0, |s| s.rows.len());
@@ -333,6 +337,24 @@ pub(crate) mod tests {
     use super::*;
     use crate::combat::CrtRand;
     use crate::movement::OCEAN_TERRAIN;
+
+    /// Every correction has a bit of its own. A saved game holds their sum, so no bit may change or serve twice; 256 is
+    /// kept for games on several maps.
+    #[test]
+    fn no_two_corrections_share_a_bit() {
+        let bits = [
+            SPENT_ATTACKERS,
+            crate::movement::ROAD_STEPS,
+            crate::founding::LATE_FIRST_CITY,
+            UNIT_TABLE,
+            PILLAGERS,
+            crate::events::EVENTS_APART,
+            SENT_UNITS,
+            crate::native_ai::parley::whole::TALKS,
+            CIVS_DESTROYED,
+        ];
+        assert_eq!(bits, [1, 2, 4, 8, 16, 32, 64, 128, 512]);
+    }
 
     const DX: [i32; 8] = [1, 2, 1, 0, -1, -2, -1, 0];
     const DY: [i32; 8] = [-1, 0, 1, 2, 1, 0, -1, -2];

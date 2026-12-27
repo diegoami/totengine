@@ -11,3 +11,7 @@ file. It sees what the seat sees, plays straight on and never goes back.
 
 Development used seeds 1 to 16 and one test game with seed 77. Seeds 1 to 11 were played many times while the program was
 changed, 12 to 16 once. They say nothing about how good it is.
+
+**Which rules.** By the original's rules, without ToTPP's, which this scenario's author asks for, and on the build before main
+`1f28d4d`, whose computer player differs. So this run judges the program on that build only. The scenario counts as won when a
+program has been judged on the rules it asks for. This paragraph was added after the first four games were known.

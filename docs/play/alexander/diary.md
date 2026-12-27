@@ -53,8 +53,9 @@ from a saved position, no win and no judgement:
 | the same with Courthouses | 12 at the end in one trial; 17 on turn 149 in another, which my time limit cut off |
 
 I also took over by hand at turn 118 of the fourth line, with 21 points and 634 gold, and played to turn 133. On turn 131 Tyre
-changed hands with 0 gold taken and most of its garrison alive after two beaten attacks. I believe a Persian envoy
-bought it, the message does not say so. I had spent the gold that would have bought it back.
+changed hands with 0 gold taken and most of its garrison alive after two beaten attacks. A Persian envoy
+almost surely bought it: replayed from the save, all seven units stood unhurt after two beaten attacks and the city was Persian. The
+old build told a bought city like a captured one. I had spent the gold that would have bought it back.
 
 ## Growing first (seeds 11 to 14 and saved positions, development)
 

@@ -26,8 +26,8 @@
 //!
 //! The section's ocean branch (the disembark ring `0x510793`..`0x51099c`: the best of the eight
 //! neighbours that are on-map land the type may stand on (`0x57073a`) whose landmass holds own
-//! cities (`0x5f7170 + 3348*me + lm`), scored by the per-civ city counts
-//! `0x5f6f70 + 3348*civ + lm` — own civ `(c+1)>>1`, others double — mission byte `+0xe = 0x74`,
+//! cities (`0x5f7170 + 3348*me + lm`), scored by the counts
+//! `0x5f6f70 + 3348*me + lm`, its own for the other civs too — mission byte `+0xe = 0x74`,
 //! answer `-0xc4 = j`, tail `51b238`) is [`WorldState::caravan_ashore`]. The counts are those of the
 //! mover's own sea (`-0xfc`), the same for every neighbour, so the first neighbour that passes wins.
 //! Without one the land path follows. The probe's mover never sits on ocean (0 ring entries in the
@@ -105,29 +105,27 @@ impl WorldState {
     }
 
     /// The ring `0x510793..0x51099c` of a caravan on the sea: the neighbour it steps ashore to. `own` is its civ's
-    /// table of cities by landmass (`0x5f7170`), `sizes` each civ's of `0x5f6f70` for the mover's own sea.
+    /// marks by landmass (`0x5f7170`), `size` its entry in `0x5f6f70` for the mover's own sea, `landing` the grounds'
+    /// bytes (`0x66f8c6`).
     pub(crate) fn caravan_ashore(
         &self,
         rules: &tot_kit::Rules,
         unit: usize,
+        landing: [i8; 16],
         own: &[u8],
-        sizes: [u8; 8],
+        size: u8,
     ) -> Option<usize> {
         let u = self.units.get(unit).filter(|u| u.id != 0)?;
-        let me = usize::from(u.owner);
         if u.orders == GOTO_ORDERS || !self.is_ocean_tile(i32::from(u.x), i32::from(u.y)) {
             return None;
         }
-        let score: i32 = (1..8)
-            .map(|civ| match (civ == me, i32::from(sizes[civ])) {
-                (true, size) => (size + 1) >> 1,
-                (false, size) => 2 * size,
-            })
-            .sum();
-        if score <= 0 {
+        // The score is half its own count and twice its own again for each other civ: the routine reads the mover's
+        // civ in both cases (`0x51091c`). It is the same for every neighbour, and has to be above 0.
+        if size == 0 {
             return None;
         }
-        let sites = SiteMap::from_world(self);
+        let mut sites = SiteMap::from_world(self);
+        sites.landing[0] = landing;
         let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x10 != 0;
         (0..8).find(|&j| {
             let (dx, dy) = crate::ai_rest::SITE_RING[j];
@@ -440,6 +438,62 @@ mod tests {
     }
 
     /// The 2,000 native contexts of `tools/ai_caravan_check.py`, replayed.
+    /// The replay of `docs/evidence/caravan-ashore-vectors.txt` (`tools/caravan_ashore_check.py`).
+    #[test]
+    fn native_caravan_ashore_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (mut lines, mut ashore) = (0, 0);
+        for line in include_str!("../../../docs/evidence/caravan-ashore-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split(' ').collect();
+            let row = |s: &str, by: char| -> Vec<u16> {
+                s.split(by).map(|v| v.parse().unwrap()).collect()
+            };
+            let (at, barred) = (row(f[2], ','), f[4].parse::<u32>().unwrap());
+            let landing = std::array::from_fn(|t| if barred >> t & 1 != 0 { -2 } else { 0 });
+            let mut text = String::from("@UNITS\n");
+            for t in 0..50 {
+                text += &format!(
+                    "Unit{t}, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 1, 0, 7, nil, 000000000000000\n"
+                );
+            }
+            text += "\n@UNITS_ADVANCED\n";
+            for _ in 0..50 {
+                let bits = if f[5] == "1" { "00010000" } else { "00000000" };
+                text += &format!("11111111, 00000000, 0, 0, 0, 0, {bits}\n");
+            }
+            let rules = tot_kit::parse_rules(&text);
+            let mut w = base.clone();
+            w.game_flags = if f[1] == "1" { 0x8010 } else { 0x10 };
+            (w.map.stored_w, w.map.stored_h) = (10, 20);
+            w.map.terrain = vec![10; 200];
+            w.map.landmass = vec![0; 200];
+            w.map.improvements = vec![0; 200];
+            w.map.visible = vec![0; 200];
+            w.map.owner = vec![0x0f; 200];
+            w.map.fertility = vec![0; 200];
+            w.map.site_bits = vec![0; 200];
+            w.map.special = vec![false; 200];
+            w.map.river = vec![false; 200];
+            for t in f[8].split('+').filter(|t| *t != "-").map(|t| row(t, ',')) {
+                let i = w.map.stored_index(t[0], t[1]).unwrap();
+                (w.map.terrain[i], w.map.landmass[i]) = (t[2] as u8, t[3] as u8);
+            }
+            let u = &mut w.units[0];
+            (u.id, u.owner, u.type_id, u.x, u.y) = (77, f[0].parse().unwrap(), 49, at[0], at[1]);
+            u.orders = 255;
+            let bytes = |s: &str| row(s, '.').iter().map(|&v| v as u8).collect::<Vec<_>>();
+            let size = bytes(f[7])[usize::from(w.units[0].owner)];
+            let got = w.caravan_ashore(&rules, 0, landing, &bytes(f[6]), size);
+            assert_eq!(got.map_or(-1, |j| j as i32).to_string(), f[10], "{line}");
+            lines += 1;
+            ashore += usize::from(got.is_some());
+        }
+        assert!(lines == 1200 && ashore > 300, "{lines} {ashore}");
+    }
+
     #[test]
     fn native_caravan_city_choice_vectors() {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);

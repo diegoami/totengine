@@ -953,6 +953,48 @@ mod tests {
         assert_eq!(auto_mask(9, 0x0C), MINE);
     }
 
+    /// A computer's unit calls the worker, never the menu: where the native worker spoils one of several improvements,
+    /// so does it. The barbarians of older games go by the command, which refuses them there.
+    #[test]
+    fn a_computers_unit_picks_for_itself() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let rules = rules();
+        let (mut several, mut one) = (0, 0);
+        for line in include_str!("../../../docs/evidence/pillage-vectors.txt")
+            .lines()
+            .filter(|l| l.starts_with("cmd "))
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            let (mut old, slot, _) = probe_world(&base, &f);
+            old.corrections = 0;
+            let Ok(entries) = old.pillage_menu(&rules, slot) else {
+                continue;
+            };
+            let u = &old.units[slot];
+            let i = old.map.stored_index(u.x, u.y).unwrap();
+            let (kind, before) = (u.type_id, old.map.improvements[i]);
+            if old.is_human(u.owner) {
+                continue;
+            }
+            let mut new = old.clone();
+            new.corrections = crate::air::PILLAGERS;
+            let done = new.pillage_by_itself(&rules, slot).unwrap();
+            assert_eq!(done.cleared, auto_mask(kind, before), "{line}");
+            assert_eq!(new.map.improvements[i], before & !done.cleared, "{line}");
+            assert_eq!(
+                old.pillage_by_itself(&rules, slot).is_ok(),
+                entries.len() < 2,
+                "{line}"
+            );
+            *(if entries.len() < 2 {
+                &mut one
+            } else {
+                &mut several
+            }) += 1;
+        }
+        assert!(several > 20 && one > 20, "{several} {one}");
+    }
+
     /// The player's command applies the treaty-break consequences `0x44af04`
     /// before the work (which then declares the war): the same world as
     /// calling [`WorldState::treaty_break`] and then the probe's command.

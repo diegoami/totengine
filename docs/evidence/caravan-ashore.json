@@ -1,0 +1,12 @@
+{
+  "source": "native probe",
+  "command": "python3 tools/caravan_ashore_check.py --check",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "seen": {
+    "contexts": 1200,
+    "ashore": 461,
+    "not to the first neighbour": 344
+  },
+  "vectors_sha256": "1a6cf7b0c20d24d614b7c0524954f7d30356576d63fad3cfb3e279aa19de1f51",
+  "scope": "Where a computer's caravan on a ship steps ashore: the ring 0x510793..0x510983 of the unit AI 0x50ee31 in the unpatched\nciv2.bak, under Unicorn.\n\nThe block is entered with the frame the routine has there: the unit's slot, civ and place and the number of its own sea. Every\ntest of a tile is native. A context is a map with grounds, landmasses and which grounds a unit cannot land on, which\nlandmasses count for the civ (0x5f7170), what each civ has on the mover's own sea (0x5f6f70) and whether the unit's type\nstands anywhere, on a round or flat map, at its edges too.\n\n  python3 tools/caravan_ashore_check.py --write | --check"
+}

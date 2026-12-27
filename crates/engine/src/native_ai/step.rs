@@ -497,22 +497,29 @@ impl WorldState {
         if !self.surprise_attack(civ, rival) {
             return;
         }
-        let (c, turn) = (usize::from(civ), self.turn);
-        if self.governments[c] >= REPUBLIC {
-            let mut die = self.combat_rng.rand() as i32 % 100;
-            if self.governments[c] != REPUBLIC && self.has_active_wonder(rules, civ, STATUE) {
-                die -= 50;
-            }
-            die -= 10 * i32::from(self.ai_state.reputation[usize::from(rival)]);
-            if die >= 0 && !self.is_human(civ) {
-                let roll = self.combat_rng.rand() as i32;
-                self.government_falls(rules, civ, rival, roll);
-            }
+        if self.breach_costs_government(rules, civ, rival) && !self.is_human(civ) {
+            let roll = self.combat_rng.rand() as i32;
+            self.government_falls(rules, civ, rival, roll);
         }
+        let (c, turn) = (usize::from(civ), self.turn);
         if let Some(ai) = &mut self.native_ai {
             ai.plans[usize::from(rival)].stamps[c] = turn;
             ai.surprise = true;
         }
+    }
+
+    /// `0x541fa9..0x54203e`: whether a Republic or Democracy falls over a surprise attack on `rival`; it throws for it.
+    /// A Republic, and a Democracy with the Statue, get off half the time, and the worse the rival's own name the easier.
+    pub(crate) fn breach_costs_government(&mut self, rules: &Rules, civ: u8, rival: u8) -> bool {
+        let government = self.governments[usize::from(civ)];
+        if government < REPUBLIC {
+            return false;
+        }
+        let mut die = self.combat_rng.rand() as i32 % 100;
+        if government == REPUBLIC || self.has_active_wonder(rules, civ, STATUE) {
+            die -= 50;
+        }
+        die >= 10 * i32::from(self.ai_state.reputation[usize::from(rival)])
     }
 
     /// After a step (`0x4a33fe..0x4a3570`): the go-to is reached or goes on. `orders` are those the

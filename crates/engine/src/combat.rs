@@ -44,9 +44,10 @@
 //! modifier alone and together; the replay compares strengths, firepowers,
 //! rounds, draws, damage, promotion and loser (#815).
 //!
-//! Not applied: the doubled surprise attack on a person
+//! The doubled surprise attack on a person
 //! ([`WorldState::surprise_attack`](crate::WorldState::surprise_attack) says
-//! when), the fall of a government that breaks its word, the blast of an
+//! when) and the fall of a government that breaks its word are those of
+//! `original-units-1` alone. Not applied: the blast of an
 //! attack of 99 or more on a defended tile, and battles with game flag `0x10`
 //! clear, which the original stops after one round.
 
@@ -1271,13 +1272,11 @@ mod tests {
             w.combat_rng = CrtRand::new(f[11].parse().unwrap());
             let surprise = w.surprise_attack(a, d);
             let government: u8 = f[10].parse().unwrap();
-            if surprise && government >= 5 {
-                // `0x541fcb`: a computer's republic or democracy that breaks its word may fall (`0x528781`,
-                // which draws once more). The engine does not have that rule.
-                let roll = w.combat_rng.rand() % 100;
-                if roll >= if government == 5 { 50 } else { 0 } {
-                    w.combat_rng.rand();
-                }
+            w.governments[usize::from(a)] = government;
+            w.ai_state.reputation = [0; 8];
+            // The fall itself (`0x528781`) begins with one draw more.
+            if surprise && w.breach_costs_government(&rules, a, d) {
+                w.combat_rng.rand();
             }
             let defender = w.select_defender(&rules, &w.units[0], to.0, to.1).unwrap();
             let s = w.strengths(&rules, &w.units[0], &w.units[defender], to, Some(surprise));

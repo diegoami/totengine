@@ -617,15 +617,9 @@ impl Thought<'_> {
             let u = &w.units[self.unit];
             let sea =
                 (w.map.stored_index(u.x, u.y)).map_or(0, |tile| usize::from(w.map.landmass[tile]));
-            let sizes = std::array::from_fn(|civ| {
-                if civ == self.me {
-                    self.tables.sizes[sea]
-                } else {
-                    self.foreign_tables[civ].sizes[sea]
-                }
-            });
+            let size = self.tables.sizes[sea];
             let own = &w.ai_state.landmass_flags[self.me];
-            if let Some(j) = w.caravan_ashore(rules, self.unit, own, sizes) {
+            if let Some(j) = w.caravan_ashore(rules, self.unit, self.bytes.landing, own, size) {
                 self.rec.mission = ASHORE;
                 self.take(&BTreeMap::from([(0xc4, j as u32), (0x160, j as u32)]));
                 return Some(Exit::Composed(Entry::Apply));

@@ -641,7 +641,6 @@ impl Parley<'_, '_, '_> {
             self.w.ai_state.civ_flags[k] |= ALLIED;
         }
         self.s.breaks = false;
-        self.stamp(self.turn());
         self.say("ALLIANCE");
         Ok(true)
     }
@@ -658,13 +657,12 @@ impl Parley<'_, '_, '_> {
         Ok(true)
     }
 
-    /// `0x4528f6..0x452a9c`: all a civ with one city has.
+    /// `0x4528f6..0x452a9c`: all a civ with one city has. (One behind a Great Wall has signed already.)
     pub(super) fn grovel(&mut self) -> Talk<bool> {
         let (person, civ) = (self.person, self.civ);
         let gold = self.w.treasury[usize::from(civ)];
         if self.s.fear == 0
             || self.w.city_counts[usize::from(civ)] > 1
-            || self.w.protected(self.rules, civ)
             || !self.ask("GROVEL", gold)?
         {
             return Ok(false);

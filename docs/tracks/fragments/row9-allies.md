@@ -16,11 +16,11 @@ Branch `claude/row9-original-ai-clients`. New correction bit **128** (`parley::w
 
 | Routine | Contexts | Replay |
 | --- | --- | --- |
-| Window `0x450421` whole: advances `0x449748`, choice `0x53b26b`, third civ `0x450b2c`, ally's demands `0x450de4..0x4518e3`, end of the alliance `0x4518fd`, `0x454cc7`, `0x454917`, offer `0x451f74`, `0x44a7d8`, last city `0x4528f6`, news of the war `0x453c17` | 4,500 | `native_whole_talks_vectors` |
+| Window `0x450421` whole: advances `0x449748`, choice `0x53b26b`, third civ `0x450b2c`, ally's demands `0x450de4..0x4518e3`, end of the alliance `0x4518fd`, `0x454cc7`, `0x454917`, offer `0x451f74`, `0x44a7d8`, last city `0x4528f6`, news of the war `0x453c17` | 5,000 | `native_whole_talks_vectors` |
 | Demand `0x52b2a4` | 1,500 | `native_demands_and_calls_for_help_vectors` |
 | Call for help `0x44b355` | 750 | the same |
 
-`tools/whole_talks_check.py` runs the unpatched `civ2.bak` with nothing on the way replaced but boxes, names and redraws, and compares its whole image after each context. The replays compare treaties, attitudes, gold, advances, reputation, patience, counters, stamps, governments, unit positions, every random number and every box with the civ and the advance it names: **6,750 of 6,750 equal**.
+`tools/whole_talks_check.py` runs the unpatched `civ2.bak` with nothing on the way replaced but boxes, names and redraws, and compares its whole image after each context. The replays compare treaties, attitudes, gold, advances, reputation, patience, counters, stamps, governments, unit positions, every random number and every box with the civ and the advance it names: **7,250 of 7,250 equal**.
 The older evidence (`person-talks`, `staged-talks`) replays unchanged.
 
 **Static:** when a call for help is made. A meeting that ends in a war the ally did not want (`0x528445`, `0x528504`; the condition is native in `civ-talks`), and an attack that breaks a peace between two computer civs (`0x542233..0x542324`, `0x544df2`).
@@ -29,6 +29,7 @@ The older evidence (`person-talks`, `staged-talks`) replays unchanged.
 
 * A civ that has nuclear missiles for the first time comes in without asking (`EMISSARYFORCE`), in demands and calls only: a meeting's talk has looked at the missiles before.
 * An ally's **gift** of an advance (`EXCHANGEGIFT`) is in `0x449748` but cannot occur in a talk the civ opens. It belongs to the person's own menu.
+* The original asks for an alliance now on the one civ's side, now on the other's; the port asks one side. The game always writes both, and the probe draws both alike. (With an alliance on one side only, which no game has, 19 of 5,000 talks differed.)
 * The Great Library's owner gets an advance twice in the count when a civ learns it only to teach it (`0x49dedf` grants what is known already). Ported.
 * In a scenario without a Senate the Eiffel Tower protects nobody's name when a treaty is broken (`0x444a7e`). `treaty_break` obeys it in games with bit 128 only.
 
@@ -71,7 +72,7 @@ Seed 1, `builtin-1` in every seat, to the deadline, release build, a busy 4-core
 
 **docs/evidence/README.md**
 
-> [`whole-talks.json`](whole-talks.json) and [`whole-talks-vectors.txt`](whole-talks-vectors.txt) (`tools/whole_talks_check.py`): 4,500 talks `0x450421`, 1,500 demands `0x52b2a4` and 750 calls for help `0x44b355` of the unpatched program with a person, advances, third civs and alliances included. The format is that of `person-talks-vectors.txt` with the civ and the advance each box names.
+> [`whole-talks.json`](whole-talks.json) and [`whole-talks-vectors.txt`](whole-talks-vectors.txt) (`tools/whole_talks_check.py`): 5,000 talks `0x450421`, 1,500 demands `0x52b2a4` and 750 calls for help `0x44b355` of the unpatched program with a person, advances, third civs and alliances included. The format is that of `person-talks-vectors.txt` with the civ and the advance each box names.
 
 **docs/evidence/mutations/README.md**
 

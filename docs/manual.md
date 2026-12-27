@@ -667,7 +667,10 @@ that have already happened. Keep the save in the scenario's own folder.
 Where a save cannot resume, the preflight says why. What the preflight will tell you about: opponents are
 played by ToTEngine's own AI rather than the original's; some event
 actions are missing; Lua scripts are not run; in multi-map scenarios
-only the first map is played. Starting a scenario replaces a running
+only the first map is played. Warring States says that it cannot be played
+as it was meant: its cities lie on a second map, and only its Lua scripts
+bring their new units to the first and hand over a city that falls.
+Starting a scenario replaces a running
 game, and its checkpoints re-verify the scenario file on load.
 
 Barbarians act in every game: they march, take cities and spoil land.

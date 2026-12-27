@@ -43,7 +43,7 @@ from totctl import parse_rules_text
 WINDOW, WINDOW_END = person_talks.WINDOW, person_talks.WINDOW_END
 DEMAND, DEMAND_END, PLEA, PLEA_END = 0x52B2A4, 0x52BB8C, 0x44B355, 0x44B6ED
 ADVANCES, ADVANCES_END, CHOICE, CHOICE_END = 0x449748, 0x44A7D8, 0x53B26B, 0x53B6BA
-KINDS = (("window", 4500), ("demand", 1500), ("plea", 750))
+KINDS = (("window", 5000), ("demand", 1500), ("plea", 750))
 GRANT = 0x49DEDF
 YES = {**person_talks.ASKS, **{f"CANCELTREATY{i}": 1 for i in range(3)}, **{f"TAKECIV{i}": 1 for i in (0, 1, 2, 8, 9)}, "TRIBUTE9": 1,
        "OVERABARREL": 1, "PROPOSEALLIANCE": 0, "PERHAPSSOLIDARITY": 1, "GIVECIV": 1, "GROVEL": 1, "DEMANDHELP": 1, "HELPBONUS": 1,
@@ -51,6 +51,7 @@ YES = {**person_talks.ASKS, **{f"CANCELTREATY{i}": 1 for i in range(3)}, **{f"TA
 PRICED = person_talks.PRICED + ("GROVEL", "HELPBONUS", "HELPME")
 WANTED, OTHER, OFFERED, THIRD, FOE, PREY = 0x5F4680, 0x5F4668, 0x5F46A0, 0x5F4660, 0x5F4658, 0x5F465C
 # What each box names, by the global that holds it.
+PREREQUISITES = [row.split(",")[3].strip() for row in RULES.read_text().split("@IMPROVE\n")[1].split("\n@")[0].splitlines()[40:68]]
 NAMED = {"CANCELTREATY": ("c", THIRD), "PERHAPSSOLIDARITY": ("c", THIRD), "ALLYPLEA": ("c", FOE), "ALLYBRAG": ("c", PREY),
          "TAKECIV": ("a", WANTED), "OVERABARREL": ("a", WANTED), "GIVECIV": ("a", OFFERED)}
 BOXES = ((0x44A7D8, 0x44A949), (ADVANCES, ADVANCES_END), (PLEA, PLEA_END), (DEMAND, DEMAND_END), (0x454CC7, 0x454F40))
@@ -163,7 +164,7 @@ class Original(person_talks.Original):
 def context(rng, kind):
     c, person, civ = person_talks.context(rng, "window")
     others = [k for k in range(1, 8) if k not in (person, civ)]
-    c["groups"], c["works"] = [[rng.choice((0, 0, 1, 2)) for _ in range(4)] for _ in range(8)], []
+    c["groups"], c["works"], c["forbidden"] = [[rng.choice((0, 0, 1, 2)) for _ in range(4)] for _ in range(8)], [], []
     if rng.random() < 0.7:                              # advances they could teach each other
         common = talks.bits(rng, range(89), rng.choice((0.4, 0.7, 0.9)))
         for k in range(8):
@@ -190,13 +191,15 @@ def context(rng, kind):
             a, b = rng.sample((civ, k), 2)
             c["lands"][a], c["military"][a], c["strength"][b] = [2] * 4, [rng.randrange(5) for _ in LANDS], [rng.randrange(12) for _ in LANDS]
     if kind == "window":
-        if rng.random() < 0.6:                          # allies
+        if rng.random() < 0.45:                         # allies
             for a, b in ((person, civ), (civ, person)):
                 c["treaties"][a][b] = c["treaties"][a][b] & ~0x2003 | 0xD
             c["attitudes"][civ][person] = rng.choice((rng.randrange(101), rng.randrange(40), rng.randrange(60, 100)))
             if rng.random() < 0.4:
                 c["reputations"][person] = rng.choice((5, 6, 8))
-        elif rng.random() < 0.4:                        # friends enough for an alliance
+            if rng.random() < 0.3:                      # with a purse of which half is little
+                c["treasury"][person], c["difficulty"] = rng.randrange(100, 200), rng.choice((3, 4, 5))
+        elif rng.random() < 0.7:                        # friends enough for an alliance
             for a, b in ((person, civ), (civ, person)):
                 c["treaties"][a][b] = 5
             for k in others:
@@ -213,7 +216,34 @@ def context(rng, kind):
             if rng.random() < 0.5:
                 c["power"][civ] = c["power"][person] = max(c["power"])
                 c["rockets"] = [0] * 8
-        elif rng.random() < 0.3:                        # one city is left, and the war is lost
+            shape = rng.choice(("", "", "third", "third", "strong", "leader", "afraid"))
+            if shape in ("third", "afraid"):                        # several the two could stand against
+                c["turn"], c["attitudes"][civ][person], c["alive"] = rng.choice((201, 260)), rng.choice((5, 20)), 0xFF
+                for k in others:
+                    for x, bound in ((person, 1), (civ, 1)):
+                        c["treaties"][x][k] = c["treaties"][k][x] = bound
+                    c["attitudes"][civ][k] = 10
+                if shape == "afraid":
+                    c["attitudes"][civ][person], c["reputations"][person], c["pair"][civ][person] = 3, 0, rng.choice((-2, -3, -3))
+                    c["towns"][civ], c["lands"][civ], c["military"][civ] = 3, [2] * 4, [0] * 4
+                    c["strength"][person], c["rockets"] = [3] * 4, [0] * 8
+                    order = sorted(c["ranks"])
+                    for k, rank in zip((person, civ, *others, 0), order):
+                        c["ranks"][k] = rank
+            elif shape in ("strong", "leader"):         # the strongest and its next, with a friend of the person's to fight
+                k = rng.choice(others)
+                swap = lambda x, rank: c["ranks"].__setitem__(c["ranks"].index(rank), c["ranks"][x]) or c["ranks"].__setitem__(x, rank)
+                swap(person, 7 if shape == "leader" else 6)
+                swap(civ, rng.choice((4, 5)))
+                c["treaties"][person][k] = c["treaties"][k][person] = 5
+                c["treaties"][civ][k] = c["treaties"][k][civ] = 0x2001
+                c["alive"] |= 1 << k
+                c["power"][k], c["power"][civ], c["power"][person], c["rockets"] = 900, 800, 700, [0] * 8
+                c["attitudes"][civ][person] = 20
+                if shape == "leader":
+                    c["turn"], c["difficulty"], c["towns"][person], c["towns"][civ] = 230, 2, 6, 3
+                    c["reputations"][person], c["pair"][civ][person] = 1, rng.choice((6, 9, 12))
+        elif rng.random() < 0.5:                        # one city is left, and the war is lost
             for a, b in ((person, civ), (civ, person)):
                 c["treaties"][a][b] = 0x2001
             c["towns"][civ], c["lands"][civ], c["reputations"][person] = rng.choice((0, 1, 1, 2)), [2, 0, 0, 0], rng.choice((0, 0, 1))
@@ -242,6 +272,35 @@ def context(rng, kind):
         near = c["power"][k] = rng.choice((10, 100, 101))
         c["power"][civ] = rng.choice((near // 2, near // 2 + 1, near - 1, near, near // 3, 2 * near))
         c["treasury"][civ] = rng.choice((50, 300, 999, 5000))
+    if kind == "window" and rng.random() < 0.15:        # the two could trade, but for one thing
+        # (An alliance stands on both sides; the game writes no other, and the sides it reads differ.)
+        c["treaties"][person][civ] = c["treaties"][civ][person] = rng.choice((5, 5, 1, 0xD))
+        c["reputations"][person], c["attitudes"][civ][person], c["pair"][civ][person] = 0, rng.choice((5, 30, 60, 74, 75, 76)), 0
+        c["treasury"][civ], c["options"], c["scenario"] = 100, 0, 0
+        common = talks.bits(rng, range(89), 0.5)
+        wonder = rng.randrange(28)
+        name = PREREQUISITES[wonder]
+        secret = 1 << talks.base.ADVANCES.index(name) if name in talks.base.ADVANCES else 1 << rng.randrange(89)
+        mine, more = 1 << rng.randrange(89), 1 << rng.randrange(89)
+        for k in range(8):
+            c["techs"][k] = common & ~(secret | mine)
+        c["techs"][civ] |= secret
+        c["techs"][person] |= mine | more
+        thing = rng.choice(("wonder", "wonder", "wronged", "offended", "forbidden", "forbidden", "nothing"))
+        if thing == "wronged":
+            c["treaties"][civ][person] |= rng.choice((0x10, 0x200))
+        elif thing == "offended":
+            c["treaties"][person][civ] |= 0x1000
+        elif thing == "forbidden":                      # to one of the two, the advance of a group
+            c["forbidden"] = [[c["leaders"][rng.choice((person, civ))], g] for g in range(8) if rng.random() < 0.5]
+        elif thing == "wonder":
+            c["cities"] = [city for city in c["cities"] if city[2] != civ] + [[4, 4, civ, civ, 1]]
+            c["cities"] = [city for i, city in enumerate(c["cities"]) if i == len(c["cities"]) - 1 or city[:2] != [4, 4]]
+            c["soldiers"] = [u for u in c["soldiers"] if u[:2] != [4, 4]]
+            c["built"], c["difficulty"] = [(wonder, -1)], rng.choice((3, 4, 4, 5))
+            c["groups"][person], c["groups"][civ] = [2] * 4, [rng.choice((1, 1, 2, 3))] * 4
+            c["works"] = [[len(c["cities"]) - 1, wonder]]
+        return c, person, civ
     # The civ at work on a wonder the person is ahead with.
     works = [i for i, city in enumerate(c["cities"]) if city[2] == civ]
     if works and rng.random() < 0.5:
@@ -266,7 +325,7 @@ def run(o, kind, index):
     if kind == "plea":
         c["lands"][civ] = [rng.randrange(4) for _ in LANDS]
         c["military"][civ], c["strength"][enemy] = [rng.randrange(6) for _ in LANDS], [rng.randrange(8) for _ in LANDS]
-    head = {k: c.pop(k) for k in ("groups", "works")}
+    head = {k: c.pop(k) for k in ("groups", "works", "forbidden")}
     wonders = talks.put(o, rng, c)
     for k in range(8):
         r = CIV + STRIDE * k
@@ -274,6 +333,8 @@ def run(o, kind, index):
         o.cpu.mem_write(r + 0x1F, bytes(head["groups"][k]))
         o.write(r + 0x1E, c["dice"][k], "<B")
     person_talks.put_scene(o, c)
+    for leader, group in head["forbidden"]:
+        o.write(0x606F78 + 60 * leader + group, 2, "<B")
     for i, wonder in head["works"]:
         o.write(CITY + 92 * (person_talks.HOLDERS + i) + 0x3B, -(wonder + 40), "<b")
     o.write(0x60763B, 0, "<B")
@@ -307,7 +368,7 @@ def run(o, kind, index):
     line = talks.text(kind, dict(c, gold=c["treasury"], likes=c["liked"], bloodlust=c["game"], sciences=c["science"]), wonders)
     row = lambda rows: "+".join(",".join(map(str, r)) for r in rows) or "-"
     line = (f"person={person} civ={civ} enemy={enemy} {line} pair={row(head['pair'])} dice={turn.text(head['dice'])} "
-            f"cities={row(head['cities'])} soldiers={row(head['soldiers'])} groups={row(head['groups'])} works={row(head['works'])}")
+            f"cities={row(head['cities'])} soldiers={row(head['soldiers'])} groups={row(head['groups'])} works={row(head['works'])} forbidden={row(head['forbidden'])}")
     out["draws"] = ",".join(map(str, o.draws)) or "-"
     out["said"] = "+".join(o.said) or "-"
     return f"{kind} {line} -> " + " ".join(f"{k}={v}" for k, v in out.items()), out
@@ -343,7 +404,7 @@ def main():
             key, *rest = said.split(":")
             boxes[key.split(".")[0] + (f": {rest[-1]}" if rest and rest[-1] in ("yes", "no") else "")] += 1
     body = ("# kind inputs -> changes, the random numbers drawn and the boxes in order (tools/whole_talks_check.py). The format is that of\n"
-            "# person-talks-vectors.txt; a box is key[.cCIV][.aADVANCE][.oOFFERED][:gold][:answer]; groups are the wonders each civ has by seven, works city,wonder.\n"
+            "# person-talks-vectors.txt; a box is key[.cCIV][.aADVANCE][.oOFFERED][:gold][:answer]; groups are the wonders each civ has by seven, works city,wonder; forbidden leader,group of advances.\n"
             + "\n".join(lines) + "\n")
     report = {
         "binary": "civ2.bak, Test of Time 1.1, unpatched",

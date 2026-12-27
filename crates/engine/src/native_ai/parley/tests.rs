@@ -73,6 +73,9 @@ fn scene(base: &WorldState, f: &Fields) -> WorldState {
         for (c, row) in rows(f, "groups").iter().enumerate() {
             ai.tables[c].wonders = std::array::from_fn(|g| row[g] as u8);
         }
+        for row in rows(f, "forbidden") {
+            w.tech_groups.insert((row[0] as usize, row[1] as usize), 2);
+        }
         for row in rows(f, "works") {
             w.cities[holders + row[0] as usize].building = -(row[1] as i8 + 40);
         }
@@ -344,7 +347,7 @@ fn native_degrees_and_favours() {
 #[test]
 fn native_whole_talks_vectors() {
     let seen = replay_of(WHOLE, "window");
-    assert_eq!(seen["contexts"], 4500);
+    assert_eq!(seen["contexts"], 5000);
     for key in [
         "EXCHANGE0",
         "EXCHANGEOTHER",

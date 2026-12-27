@@ -430,11 +430,6 @@
   "|= 0;"
  ],
  [
-  "alliance: from this turn",
-  "        self.s.breaks = false;\n        self.stamp(self.turn());\n",
-  "        self.s.breaks = false;\n"
- ],
- [
   "give: only in fear",
   "self.s.fear < 4\n",
   "self.s.fear < 5\n"
@@ -443,11 +438,6 @@
   "grovel: the last city",
   "self.w.city_counts[usize::from(civ)] > 1",
   "self.w.city_counts[usize::from(civ)] > 2"
- ],
- [
-  "grovel: behind a wall",
-  "            || self.w.protected(self.rules, civ)\n",
-  ""
  ],
  [
   "grovel: all it knows",

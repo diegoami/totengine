@@ -259,6 +259,8 @@ Pull request 912 merged: the original's AI remembers who has noticed a unit; 12,
 
 Pull request 913 merged: a recorded win is watched on the map (--replay); units cross between maps, offered to no client yet. Gate at b505500d: Rust 1449 passed, 0 failed, 29 ignored; desktop 266 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. No change of play in games on one map.
 
+Pull request 914 merged: watching begins at the followed side's capital; recordings name the build they were made with. Gate at d0ec3263: Rust 1452 passed, 0 failed, 29 ignored; desktop 269 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. No change of play.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

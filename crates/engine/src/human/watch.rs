@@ -294,7 +294,7 @@ impl HumanSession {
         let initial = InitialKnowledge::Engine { resumed };
         let mut session = Self::with_game(game, origin, viewer, policy, seed, civs, initial)?;
         session.game.players[usize::from(viewer)] =
-            Some(policy.player(&session.game.rules, seed, viewer)?);
+            Some(policy.player_in(&session.game, seed, viewer)?);
         session.watch = Some(Watch { whole: true });
         // The turn's start may have put a person's question.
         session.decision = None;

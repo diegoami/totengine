@@ -63,6 +63,20 @@ impl AiPolicy {
             Self::OriginalUnits1 => Box::new(OriginalUnits::new(rules, seed, civ)?),
         })
     }
+
+    /// The player for a seat of a session's game, a scenario's too: that may count movement in its own road steps
+    /// ([`crate::WorldState::counts_as_original`]), where a generated game under such Rules is refused.
+    pub(crate) fn player_in(
+        self,
+        game: &Game,
+        seed: u64,
+        civ: u8,
+    ) -> Result<Box<dyn Player>, String> {
+        if self == Self::OriginalUnits1 && game.world.counts_as_original(&game.rules) {
+            return Ok(Box::new(OriginalUnits::counting(&game.rules, seed, civ)?));
+        }
+        self.player(&game.rules, seed, civ)
+    }
 }
 
 pub struct Campaign {

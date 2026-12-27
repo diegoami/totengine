@@ -1752,18 +1752,7 @@ impl HumanSession {
         }
         for civ in opponents {
             if civ != human {
-                game.players[civ as usize] = Some(match policy {
-                    crate::campaign::AiPolicy::OriginalUnits1
-                        if game.world.counts_as_original(&game.rules) =>
-                    {
-                        Box::new(crate::native_ai::OriginalUnits::counting(
-                            &game.rules,
-                            seed,
-                            civ,
-                        )?)
-                    }
-                    _ => policy.player(&game.rules, seed, civ)?,
-                });
+                game.players[civ as usize] = Some(policy.player_in(&game, seed, civ)?);
             }
         }
         // A resumed save starts from the player's saved knowledge (#197):
@@ -2107,6 +2096,23 @@ impl HumanSession {
         self.game.world.reveal(self.human);
         self.remember();
         self.revision += 1;
+    }
+
+    /// `civ`'s player is gone, and it is born anew.
+    #[cfg(test)]
+    pub(crate) fn rebirth_for_tests(&mut self, civ: u8) {
+        self.game.players[usize::from(civ)] = None;
+        self.initial_living.retain(|&c| c != civ);
+        self.adopt_new_civ(civ);
+    }
+
+    /// The living civs that nobody plays, a person's own left out.
+    #[cfg(test)]
+    pub(crate) fn unplayed_for_tests(&self) -> Vec<u8> {
+        let living = self.game.world.living_civs();
+        (living.into_iter().filter(|&c| !self.game.world.is_human(c)))
+            .filter(|&c| self.game.players[usize::from(c)].is_none())
+            .collect()
     }
 
     pub fn preview_sale(
@@ -3734,7 +3740,7 @@ impl HumanSession {
         {
             return;
         }
-        self.game.players[c] = self.policy.player(&self.game.rules, self.seed, civ).ok();
+        self.game.players[c] = self.policy.player_in(&self.game, self.seed, civ).ok();
     }
 
     fn close_round(&mut self) {

@@ -295,6 +295,9 @@ fn a_scenario_counts_movement_in_its_road_steps() {
         native.ask_corrections().unwrap();
         assert!(!native.checkpoint("x").contains("corrections"));
         assert_eq!(left(&mut native), whole);
+        // A civ born later gets its player too.
+        native.rebirth_for_tests(2);
+        assert_eq!(native.unplayed_for_tests(), Vec::<u8>::new());
 
         assert_eq!(left(&mut begin(steps, AiPolicy::BuiltIn1)), thirds);
         let mut other = begin(steps, AiPolicy::BuiltIn1);
@@ -364,6 +367,40 @@ fn installed_scenarios_begin_play_and_load() {
         });
     }
     assert!(chosen > 50, "{chosen}");
+}
+
+/// Every scenario this policy plays can be watched with nobody in it, from the seat its file names, as the clients
+/// watch it: each living civ has a player, moves, and nothing is missing.
+#[test]
+fn installed_scenarios_are_watched() {
+    for (path, viewer) in PLAYED {
+        let Some(s) = installed(path) else { return };
+        let input = crate::human::ScenarioInput {
+            path: &s.path,
+            snapshot: &s.bytes,
+            rules: s.rules.clone(),
+            events: s.events.clone(),
+        };
+        let mut session = HumanSession::watch_scenario(input, viewer, AiPolicy::OriginalUnits1, 5)
+            .unwrap_or_else(|why| panic!("{path}: {why}"));
+        let mut rounds = 0;
+        while rounds < 3 {
+            let step = session
+                .watch_step()
+                .unwrap_or_else(|| panic!("{path}: stands still"));
+            rounds += usize::from(step.civ.is_none());
+        }
+        session.edit_world_for_tests(|w, _| {
+            let t = &w.native_ai.as_ref().unwrap().tally;
+            assert!(t.visits > 150, "{path}: {t:?}");
+            assert_eq!(
+                (t.missing, t.off_the_map, t.production_refusals),
+                (0, 0, 0),
+                "{path}"
+            );
+        });
+        assert_eq!(session.unplayed_for_tests(), Vec::<u8>::new(), "{path}");
+    }
 }
 
 /// With nobody's seat in it every civ of the file begins with its plans, the file's player among them; and a start that

@@ -38,6 +38,8 @@ pub const MAGIC: &[u8; 8] = b"CIVILIZE";
 pub enum SavError {
     BadMagic,
     UnknownVersion(u16),
+    /// a game of an older edition saved in the middle of its scenario's events
+    OldEvents,
     Truncated(&'static str),
     /// map header invariant failed: no decodable embedded map
     NoMap,
@@ -53,6 +55,10 @@ impl fmt::Display for SavError {
         match self {
             SavError::BadMagic => write!(f, "not a Civ2 save/scenario (bad magic)"),
             SavError::UnknownVersion(v) => write!(f, "unknown save version 0x{v:04x}"),
+            SavError::OldEvents => write!(
+                f,
+                "a saved game of an older edition with events under way; only its scenarios can be converted"
+            ),
             SavError::Truncated(what) => write!(f, "truncated file while reading {what}"),
             SavError::NoMap => write!(f, "surface invariant failed; no decodable map"),
             SavError::NoCityChain => write!(
@@ -848,7 +854,10 @@ pub const OFF_TRANSPORTERS: usize = 29728;
 /// Parse a `0x32`/`0x33` SAV or SCN. For `0x33` (ToTPP-extended) this
 /// decodes the same sections with 14-B/tile maps; the extra tile byte and the
 /// ToTPP tail after the cities (Lua state etc.) are out of scope here.
+///
+/// A file of an older edition is converted first ([`crate::old_save`]).
 pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
+    let data = &*crate::old_save::modern_save(data)?;
     if data.len() < 12 || &data[..8] != MAGIC {
         return Err(SavError::BadMagic);
     }
@@ -1028,7 +1037,9 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         let printable = name[..j]
             .iter()
             .all(|&ch| (32..127).contains(&ch) || (0xA0..=0xFF).contains(&ch));
-        if !(2..16).contains(&j) || !printable || name[15] != 0 {
+        // The older editions' have a city without a name; their framing is checked by the conversion.
+        let named = j >= 2 || (j == 0 && crate::old_save::old_number(data).is_some());
+        if !named || j == 16 || !printable || name[15] != 0 {
             return Err(SavError::NoCityChain);
         }
     }
@@ -1180,7 +1191,7 @@ impl SavEditor {
     pub fn new(raw: &[u8]) -> Result<Self, SavError> {
         let sav = parse_sav(raw)?;
         Ok(SavEditor {
-            buf: raw.to_vec(),
+            buf: crate::old_save::modern_save(raw)?.into_owned(),
             unit_base: sav.unit_region.0,
             city_base: sav.city_offset,
             n_units: sav.units.len(),

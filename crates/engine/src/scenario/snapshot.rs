@@ -97,7 +97,9 @@ impl CheckedSnapshot {
     /// Validate engine preparation bounds, not universal original-game
     /// legality. All failures precede boot/scheduling or any state mutation.
     pub fn read(bytes: &[u8], rules: &Rules) -> Result<Self, String> {
-        let save = tot_kit::parse_sav(bytes).map_err(|e| format!("snapshot framing: {e}"))?;
+        let framing = |e| format!("snapshot framing: {e}");
+        let bytes = &*tot_kit::old_save::modern_save(bytes).map_err(framing)?;
+        let save = tot_kit::parse_sav(bytes).map_err(framing)?;
         let stack_positions = check_records(&save, rules)?;
         let tables_end = save.city_offset + save.cities.len() * 92;
         Ok(Self {

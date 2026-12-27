@@ -465,3 +465,141 @@ fn an_events_layout_marks_are_not_drawn() {
     });
     assert_eq!(card.unwrap(), bare);
 }
+
+/// A small installation in `home`: Test of Time's texts and sheets, and one folder of an older edition's scenarios.
+fn with_old_scenario(home: &Path, tot: &Path, folder: &Path) {
+    let copy = |from: &Path, to: &Path| {
+        std::fs::create_dir_all(to).unwrap();
+        for entry in std::fs::read_dir(from).unwrap().flatten() {
+            let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+            let wanted = [".txt", ".scn", ".gif"].iter().any(|e| name.ends_with(e))
+                || crate::resources::ART_NAMES
+                    .iter()
+                    .any(|a| name == format!("{a}.bmp"));
+            if wanted && entry.path().is_file() {
+                std::fs::copy(entry.path(), to.join(entry.file_name())).unwrap();
+            }
+        }
+    };
+    copy(tot, home);
+    copy(&tot.join("Original"), &home.join("Original"));
+    copy(folder, &home.join("Old"));
+}
+
+/// Scenarios of the older editions, converted: each opens with the line that says so first, starts, is watched for some
+/// rounds with each bot, and a saved game goes on as the one that was not saved. Self-skips without both installations.
+#[test]
+fn old_scenarios_open_play_and_restore() {
+    let (Ok(tot), Ok(mge)) = (std::env::var("CIVTOT_HOME"), std::env::var("CIVMGE_HOME")) else {
+        eprintln!("skipping: CIVTOT_HOME or CIVMGE_HOME unset");
+        return;
+    };
+    for (folder, file, seats) in [
+        ("ALEXANDR", "Alexandr.scn", 7),
+        ("CRUSADES", "crusades.scn", 7),
+        ("CIVILWAR", "civilwar.SCN", 7),
+    ] {
+        let scratch = tempfile::tempdir().unwrap();
+        let home = scratch.path().join("home");
+        let from = Path::new(&mge).join("SCENARIO").join(folder);
+        with_old_scenario(&home, Path::new(&tot), &from);
+        let path = format!("Old/{file}");
+        for bot in [AiPolicy::BuiltIn1, AiPolicy::OriginalUnits1] {
+            let saves = scratch.path().join(format!("saves-{bot:?}"));
+            let home = home.to_string_lossy().into_owned();
+            let mut c = Client::with_fallback(home, saves, None);
+            c.pick_scenario(&path).unwrap();
+            let Some(Modal::ScenarioStart(choice)) = &mut c.modal else {
+                panic!("{path}: {}", c.status);
+            };
+            assert_eq!(choice.preflight.gaps[0], engine::scenario::CONVERTED);
+            assert!(choice.preflight.civs.len() <= seats && !choice.preflight.civs.is_empty());
+            if bot == AiPolicy::OriginalUnits1 && !choice.offers_original() {
+                eprintln!("{path}: {:?}", choice.preflight.gaps);
+            }
+            (choice.policy, choice.picked) = (bot, true);
+            let label = match bot {
+                AiPolicy::BuiltIn1 => "Watch: ToTEngine's own AI plays every civ",
+                _ => "Watch: the original's AI plays every civ",
+            };
+            click(&mut c, label);
+            assert!(c.watching(), "{path}, {bot:?}: {}", c.status);
+            let start = c.view().unwrap().observation.turn;
+            key(&mut c, "4");
+            for _ in 0..4000 {
+                pass(&mut c, 5.);
+                if c.view().unwrap().observation.turn >= start + 2 {
+                    break;
+                }
+            }
+            let v = c.view().unwrap();
+            assert!(
+                v.observation.turn >= start + 2,
+                "{path}, {bot:?}: {}",
+                c.status
+            );
+        }
+        a_saved_game_goes_on(&home, &path);
+    }
+}
+
+/// A person against the built-in AI: two rounds, then the saved game, which keeps the converted file, is restored from
+/// that and the same folder.
+fn a_saved_game_goes_on(home: &Path, path: &str) {
+    let load = |kept| crate::resources::Resources::load_scenario_inputs(home, path, kept, true);
+    let (resources, files) = load(None).unwrap();
+    let number = tot_kit::old_save::old_number(&files.bytes);
+    assert_eq!((files.bytes[10], number), (0x32, Some(0x27)));
+    let identity = resources.scenario_identity();
+    let events = |f: &crate::resources::ScenarioFiles| {
+        f.events.clone().map(engine::events::EventEngine::new)
+    };
+    let input = engine::human::ScenarioInput {
+        path: &files.path,
+        snapshot: &files.bytes,
+        rules: resources.rules.clone(),
+        events: events(&files),
+    };
+    let civ = tot_kit::parse_sav(&files.bytes).unwrap().player_civ;
+    let bot = AiPolicy::BuiltIn1;
+    let mut game =
+        HumanSession::scenario_initialized_current(input, civ, bot, 7, &identity).unwrap();
+    game.ask_corrections().unwrap();
+    let start = game.view().observation.turn;
+    for _ in 0..2000 {
+        let v = game.view();
+        if v.observation.turn >= start + 2 {
+            break;
+        }
+        if v.phase == Phase::Opponents {
+            game.advance(64);
+            continue;
+        }
+        let command = match &v.decision {
+            Some(Decision::Research { id, available, .. }) => Command::Research {
+                decision: *id,
+                advance: available[0],
+            },
+            Some(other) => panic!("{path}: {other:?}"),
+            None => Command::EndTurn,
+        };
+        let id = game.next_request_id().unwrap();
+        let request = Request {
+            civ,
+            revision: v.revision,
+            id,
+            command,
+        };
+        game.submit(request).unwrap();
+    }
+    let v = game.view();
+    assert!(v.observation.turn >= start + 2, "{path}");
+    let text = game.checkpoint(&identity);
+    let (resources, files) = load(Some(files.bytes.clone())).unwrap();
+    assert_eq!(resources.scenario_identity(), identity);
+    let source = Some((&files.bytes[..], events(&files)));
+    let restored =
+        HumanSession::restore_with(resources.rules.clone(), &identity, &text, source).unwrap();
+    assert_eq!(restored.view(), v, "{path}");
+    assert_eq!(restored.checkpoint(&identity), text);
+}

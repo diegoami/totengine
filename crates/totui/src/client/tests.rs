@@ -6734,7 +6734,7 @@ fn installed_original_inspection_reports_the_saved_human_view() {
     };
     let scratch = tempfile::tempdir().unwrap();
     let mut c = seeded_client(home, scratch.path().join("saves"));
-    button(&mut c, "Inspect ToT Save or Scenario");
+    button(&mut c, "Inspect ToT save / scenario");
     let source = "Original/Ph_Auto2.SAV";
     let index = c.scenarios.iter().position(|p| p == source).unwrap();
     for _ in 0..index / scenario::SCENARIO_ROWS {
@@ -11177,7 +11177,7 @@ fn inspection_picker_lists_original_saves_and_keeps_its_page_under_a_report() {
         }
     }
     let mut c = f.client();
-    button(&mut c, "Inspect ToT Save or Scenario");
+    button(&mut c, "Inspect ToT save / scenario");
     assert_eq!(c.scenarios.len(), offered);
     assert!(c.scenarios.iter().all(|p| p.starts_with("Original/Save")));
     // The picker and the inspector use one rule: every offered path gets past it.

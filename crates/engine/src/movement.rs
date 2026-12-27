@@ -1334,6 +1334,7 @@ mod tests {
             sent: Vec::new(),
             name_counters: [0; 21],
             city_lists: None,
+            elsewhere: None,
         }
     }
 

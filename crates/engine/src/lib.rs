@@ -102,6 +102,7 @@ pub mod rng;
 pub mod sabotage;
 pub mod saved_knowledge;
 pub mod scenario;
+pub mod several_maps;
 pub mod site;
 pub mod stack_integrity;
 pub mod stack_walk;
@@ -331,6 +332,7 @@ impl MapState {
             return false;
         };
         self.huts_enabled
+            && i < self.surface()
             && self.terrain[i] != crate::movement::OCEAN_TERRAIN
             && self.owner[i] == 0xF
             && crate::placement::hut_hash(self.resource_seed, x as i32, y as i32)
@@ -340,8 +342,11 @@ impl MapState {
     /// (`0x4030f0`). Evidence §Map tile framing.
     pub fn stored_index(&self, x: u16, y: u16) -> Option<usize> {
         let (x, y) = (x as usize, y as usize);
-        if x >= 2 * self.stored_w || y >= self.stored_h {
+        if x >= 2 * self.stored_w {
             return None;
+        }
+        if y >= self.stored_h {
+            return self.index_beyond(x, y);
         }
         Some(y * self.stored_w + x / 2)
     }
@@ -437,6 +442,8 @@ pub struct WorldState {
     pub(crate) name_counters: [u8; 21],
     /// The lists new cities are named from ([`human::Command::CityNames`]); not part of the checksum, as names are not.
     pub(crate) city_lists: Option<std::sync::Arc<city_names::CityNames>>,
+    /// What the file has on its other maps, until a game asks for it ([`several_maps`]); not part of the checksum.
+    pub(crate) elsewhere: Option<std::sync::Arc<several_maps::Elsewhere>>,
 }
 
 /// Boot a world from a parsed scenario/save. `rng_seed` seeds the kernel's
@@ -448,29 +455,7 @@ pub struct WorldState {
 /// and cities on the other maps boot as dead slots (`id`/`city_id` 0), so
 /// every record index stays valid and nothing lands on map 0 by mistake.
 pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
-    let surface = sav.map_header.surface();
-    let m = sav
-        .maps
-        .first()
-        .expect("decodable saves carry at least the surface map block");
-    let mut terrain = Vec::with_capacity(surface);
-    let mut special = Vec::with_capacity(surface);
-    let mut river = Vec::with_capacity(surface);
-    let mut road = Vec::with_capacity(surface);
-    let mut rail = Vec::with_capacity(surface);
-    let mut owner = Vec::with_capacity(surface);
-    let mut improvements = Vec::with_capacity(surface);
-    let mut visible = Vec::with_capacity(surface);
-    for t in 0..surface {
-        owner.push(m.owner(t).unwrap_or(0xF));
-        terrain.push(m.terrain(t));
-        special.push(m.is_special(t));
-        river.push(m.is_river(t));
-        road.push(m.has_road(t));
-        improvements.push(m.improvements(t));
-        visible.push(m.visible_to(t));
-        rail.push(m.has_rail(t));
-    }
+    let first = (sav.maps.first()).expect("decodable saves carry at least the surface map block");
     let civs = sav
         .civ_names
         .iter()
@@ -546,47 +531,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
             .max()
             .unwrap_or(0)
             .wrapping_add(1),
-        map: MapState {
-            stored_w: sav.map_header.stored_w(),
-            stored_h: sav.map_header.stored_h(),
-            terrain,
-            landmass: (0..surface).map(|t| m.landmass(t)).collect(),
-            landmass_values: sav
-                .landmass_table
-                .as_chunks::<40>()
-                .0
-                .iter()
-                .map(|e| i16::from_le_bytes([e[4], e[5]]))
-                .collect(),
-            landmass_sizes: sav
-                .landmass_table
-                .as_chunks::<40>()
-                .0
-                .iter()
-                .map(|e| i16::from_le_bytes([e[0], e[1]]))
-                .collect(),
-            fertile_land: sav
-                .landmass_table
-                .as_chunks::<40>()
-                .0
-                .iter()
-                .map(|e| i16::from_le_bytes([e[2], e[3]]))
-                .collect(),
-            site_bits: (0..surface).map(|t| m.site_bits(t)).collect(),
-            fertility: (0..surface).map(|t| m.fertility(t)).collect(),
-            special,
-            river,
-            road,
-            rail,
-            improvements,
-            visible,
-            known_improvements: std::array::from_fn(|c| {
-                m.visibility[c * surface..(c + 1) * surface].to_vec()
-            }),
-            owner,
-            resource_seed: sav.map_header.raw[4] as u16,
-            huts_enabled: true,
-        },
+        map: map_from(sav, first),
         rng: Lcg64::new(rng_seed as u32),
         combat_rng: combat::CrtRand::new(rng_seed as u32),
         rng_seed,
@@ -604,6 +549,71 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         sent: Vec::new(),
         name_counters: sav.name_counters,
         city_lists: None,
+        elsewhere: several_maps::Elsewhere::of(sav),
+    }
+}
+
+/// One map of the file.
+fn map_from(sav: &SaveFile, m: &tot_kit::sav::MapBlock) -> MapState {
+    let surface = sav.map_header.surface();
+    let mut terrain = Vec::with_capacity(surface);
+    let mut special = Vec::with_capacity(surface);
+    let mut river = Vec::with_capacity(surface);
+    let mut road = Vec::with_capacity(surface);
+    let mut rail = Vec::with_capacity(surface);
+    let mut owner = Vec::with_capacity(surface);
+    let mut improvements = Vec::with_capacity(surface);
+    let mut visible = Vec::with_capacity(surface);
+    for t in 0..surface {
+        owner.push(m.owner(t).unwrap_or(0xF));
+        terrain.push(m.terrain(t));
+        special.push(m.is_special(t));
+        river.push(m.is_river(t));
+        road.push(m.has_road(t));
+        improvements.push(m.improvements(t));
+        visible.push(m.visible_to(t));
+        rail.push(m.has_rail(t));
+    }
+    MapState {
+        stored_w: sav.map_header.stored_w(),
+        stored_h: sav.map_header.stored_h(),
+        terrain,
+        landmass: (0..surface).map(|t| m.landmass(t)).collect(),
+        landmass_values: sav
+            .landmass_table
+            .as_chunks::<40>()
+            .0
+            .iter()
+            .map(|e| i16::from_le_bytes([e[4], e[5]]))
+            .collect(),
+        landmass_sizes: sav
+            .landmass_table
+            .as_chunks::<40>()
+            .0
+            .iter()
+            .map(|e| i16::from_le_bytes([e[0], e[1]]))
+            .collect(),
+        fertile_land: sav
+            .landmass_table
+            .as_chunks::<40>()
+            .0
+            .iter()
+            .map(|e| i16::from_le_bytes([e[2], e[3]]))
+            .collect(),
+        site_bits: (0..surface).map(|t| m.site_bits(t)).collect(),
+        fertility: (0..surface).map(|t| m.fertility(t)).collect(),
+        special,
+        river,
+        road,
+        rail,
+        improvements,
+        visible,
+        known_improvements: std::array::from_fn(|c| {
+            m.visibility[c * surface..(c + 1) * surface].to_vec()
+        }),
+        owner,
+        resource_seed: sav.map_header.raw[4] as u16,
+        huts_enabled: true,
     }
 }
 

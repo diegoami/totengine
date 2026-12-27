@@ -387,16 +387,14 @@ fn hostile_before_treaties(w: &WorldState, civ: usize) -> bool {
 /// The water-body bitsets of the generated map's land regions.
 fn region_water_sets(w: &WorldState) -> Vec<Vec<u8>> {
     let mut water = vec![vec![0; 32]; 256];
-    let width = w.map.stored_w;
     for (tile, &terrain) in w.map.terrain.iter().enumerate() {
         if terrain == OCEAN_TERRAIN {
             continue;
         }
-        let y = tile / width;
-        let x = 2 * (tile % width) + (y & 1);
+        let (x, y) = w.map.place(tile);
         let region = usize::from(w.map.landmass[tile]);
         for (dx, dy) in NEIGHBOURS {
-            let Some((nx, ny)) = w.offset_tile(x as u16, y as u16, dx, dy) else {
+            let Some((nx, ny)) = w.offset_tile(x, y, dx, dy) else {
                 continue;
             };
             let i = w.map.stored_index(nx, ny).expect("an adjacent map tile");

@@ -330,7 +330,7 @@ impl WorldState {
             .filter(|&k| {
                 let ty = y as i32 + RADIUS_DY[k];
                 ty >= 0
-                    && (ty as usize) < self.map.stored_h
+                    && self.map.stored_index(0, ty as u16).is_some()
                     && self.cities.iter().filter(|c| c.city_id != 0).all(|c| {
                         !(c.x as i32 == (x as i32 + RADIUS_DX[k]).rem_euclid(w2.max(1))
                             && c.y as i32 == ty)

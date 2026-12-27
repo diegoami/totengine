@@ -22,3 +22,7 @@
 **`docs/scenario-engine-baseline.json`**: part (b) changes `crates/totui/src/lib.rs` (one `mod` line) and `crates/totui/src/client/scenario.rs` (the seat chosen first, moved into `watched`).
 
 **`Makefile`** (`test`): `python3 -m unittest discover -s tools -p 'test_scenario_guide.py'`, and `tools/scenario_guide.py` in a `py_compile` line.
+
+## No objectives, no winner
+
+Many scenarios, most of them of the older editions, set no objectives, or count some and leave every threshold at 0. The start box says "No objectives: nobody can win.", and the result box says it at the end. `watched::can_be_won` agrees with the count of objectives in a started game for every installed scenario of both editions. Changes `crates/totui/src/client/scenario.rs` (pinned) and `result.rs`.

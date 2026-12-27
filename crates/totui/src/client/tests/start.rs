@@ -156,3 +156,47 @@ fn follow_speed_and_film_are_as_asked() {
     c.show_start_error(&why);
     assert!(matches!(&c.modal, Some(Modal::Notice { lines, .. }) if lines.len() > 5));
 }
+
+/// A scenario without objectives says before the start that nobody can win, and again at its end. (One of the older
+/// edition's, with its last turn brought forward; self-skips without both installations.)
+#[test]
+fn a_scenario_without_objectives_says_so() {
+    let Some(home) = std::env::var_os("CIVMGE_HOME").map(PathBuf::from) else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut with) = client(scratch.path()) else {
+        return;
+    };
+    let words = "No objectives: nobody can win.";
+    let shown = |c: &Client| {
+        let draws = c.frame().draws;
+        draws
+            .iter()
+            .any(|d| matches!(d, Draw::Text { text, .. } if text == words))
+    };
+    with.pick_scenario(FILE).unwrap();
+    assert!(!shown(&with));
+
+    // The folder of an installation with the file in it.
+    let root = scratch.path().join("home");
+    let copy = |from: &Path, to: &Path| {
+        std::fs::create_dir_all(to).unwrap();
+        for e in std::fs::read_dir(from)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.path().is_file())
+        {
+            std::fs::copy(e.path(), to.join(e.file_name())).unwrap();
+        }
+    };
+    copy(
+        &Path::new(&with.home).join("Original"),
+        &root.join("Original"),
+    );
+    copy(&home.join("SCENARIO/DISCOVER"), &root.join("Old"));
+    let mut c = seeded_client(root.display().to_string(), scratch.path().join("saves"));
+    c.pick_scenario("Old/DISCOVER.SCN").unwrap();
+    assert!(shown(&c));
+    assert_no_overlaps(&c, "a start box without objectives");
+}

@@ -1141,7 +1141,7 @@ mod tests {
         let lines = include_str!("../../../../docs/evidence/ai-ferry-explore-vectors.txt").lines();
         let lines = lines.filter(|l| !l.starts_with('#') && !l.is_empty());
         assert_eq!(
-            replay_explore(lines.map(|l| (l.to_string(), 0))),
+            replay_explore(lines.map(|l| (l.to_string(), None))),
             (2000, 793)
         );
     }
@@ -1149,11 +1149,12 @@ mod tests {
     #[test]
     fn native_ferry_explore_with_barred_ground_vectors() {
         let lines = crate::site::barred_ground("target");
-        let (count, calls) = replay_explore(lines.map(|(line, bars, _)| (line, bars)));
+        let (count, calls) = replay_explore(lines.map(|(line, bars, _)| (line, Some(bars))));
         assert!(count == 1000 && calls > 200, "{calls}");
     }
 
-    fn replay_explore(lines: impl Iterator<Item = (String, u16)>) -> (usize, usize) {
+    /// `None`: the rules are the line's own, which close the ocean alone.
+    fn replay_explore(lines: impl Iterator<Item = (String, Option<u16>)>) -> (usize, usize) {
         use crate::ai_ferry::ring::tests::types_field;
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let (mut calls, mut seen) = (0usize, BTreeMap::<String, usize>::new());
@@ -1175,7 +1176,10 @@ mod tests {
                 })
                 .collect();
             let (rules, _) = types_field(f[6]);
-            let rules = crate::site::barring(rules, bars);
+            let rules = match bars {
+                Some(bars) => crate::site::barring(rules, bars),
+                None => rules,
+            };
             let mover = nums(f[2].split('+').next().unwrap())[0] as usize;
             w.units[mover].orders = g[4] as u8;
             w.units[mover].goto = (g[6] >= 0 && g[7] >= 0).then_some((g[6] as u16, g[7] as u16));

@@ -110,7 +110,7 @@ mod tests {
     fn native_explore_dir_vectors() {
         let lines = include_str!("../../../docs/evidence/explore-dir-vectors.txt").lines();
         let lines = lines.filter(|l| !l.starts_with('#') && !l.is_empty());
-        assert_eq!(replay(lines.map(|l| (l.to_string(), 0))), 2000);
+        assert_eq!(replay(lines.map(|l| (l.to_string(), 0))), 3000);
     }
 
     #[test]

@@ -37,6 +37,8 @@ type Costs = [u8; 48 * 48];
 struct Land<'a> {
     /// In tile coordinates, twice the stored width.
     width: i32,
+    /// Of one map.
+    height: i32,
     flat: bool,
     /// By terrain: units cannot enter.
     blocked: [bool; 16],
@@ -47,6 +49,8 @@ struct Land<'a> {
 #[derive(Default)]
 struct Searched {
     width: i32,
+    /// Of one map.
+    height: i32,
     flat: bool,
     blocked: [bool; 16],
     terrain: Vec<u8>,
@@ -60,6 +64,10 @@ thread_local! {
 }
 
 impl Land<'_> {
+    fn tile(&self, x: i32, y: i32) -> Option<usize> {
+        crate::several_maps::tile_index(self.width, self.height, self.terrain.len(), x, y)
+    }
+
     /// The search from the target outwards. With a place it starts from (`source`) it goes no farther than that.
     fn costs(&self, (tx, ty): (i32, i32), source: Option<(i32, i32)>) -> Costs {
         let wrap = |x: i32| {
@@ -69,12 +77,7 @@ impl Land<'_> {
                 x.rem_euclid(self.width.max(1))
             }
         };
-        let stored_w = self.width / 2;
-        let tile = |x: i32, y: i32| {
-            let inside = x >= 0 && y >= 0 && x < self.width;
-            let i = inside.then(|| (y * stored_w + x / 2) as usize)?;
-            (i < self.terrain.len()).then_some(i)
-        };
+        let tile = |x: i32, y: i32| self.tile(x, y);
         let mut costs = [0u8; 48 * 48];
         costs[grid(tx, ty, tx, ty).unwrap()] = 1;
         let mut queue = VecDeque::from([(tx, ty)]);
@@ -120,8 +123,8 @@ impl Land<'_> {
     /// Where the way begins matters to the search only on the water, and in a world so narrow that the diamond around
     /// the target holds the place twice.
     fn between(&self, (x, y): (i32, i32), target: (i32, i32)) -> Rc<Costs> {
-        let begins = (y * (self.width / 2) + x / 2) as usize;
-        if self.terrain[begins] != 10 && (self.flat || self.width >= 96) {
+        let dry = (self.tile(x, y)).is_some_and(|begins| self.terrain[begins] != 10);
+        if dry && (self.flat || self.width >= 96) {
             self.remembered(target)
         } else {
             Rc::new(self.costs(target, Some((x, y))))
@@ -131,12 +134,13 @@ impl Land<'_> {
     /// The whole search, remembered.
     fn remembered(&self, target: (i32, i32)) -> Rc<Costs> {
         SEARCHED.with_borrow_mut(|known| {
-            let same = (known.width, known.flat, known.blocked)
-                == (self.width, self.flat, self.blocked)
+            let same = (known.width, known.height, known.flat, known.blocked)
+                == (self.width, self.height, self.flat, self.blocked)
                 && known.terrain == self.terrain;
             if !same {
                 *known = Searched {
                     width: self.width,
+                    height: self.height,
                     flat: self.flat,
                     blocked: self.blocked,
                     terrain: self.terrain.to_vec(),
@@ -212,6 +216,7 @@ impl WorldState {
         };
         let land = Land {
             width,
+            height: map.stored_h as i32,
             flat,
             blocked,
             terrain: &map.terrain,
@@ -428,6 +433,7 @@ mod tests {
                 blocked[5] = change % 5 == 1;
                 let land = Land {
                     width,
+                    height,
                     flat: change % 5 == 3,
                     blocked,
                     terrain: &terrain,

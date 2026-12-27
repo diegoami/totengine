@@ -1055,7 +1055,7 @@ impl WorldState {
     /// units, the city radius around its cities.
     pub(crate) fn visible_indices(&self, civ: u8) -> Vec<usize> {
         let w2 = 2 * self.map.stored_w as i32;
-        let mut seen = vec![false; self.map.stored_w * self.map.stored_h];
+        let mut seen = vec![false; self.map.terrain.len()];
         let mut spot = |x: i32, y: i32| {
             if y >= 0 && w2 != 0 {
                 if let Some(i) = self.map.stored_index(x.rem_euclid(w2) as u16, y as u16) {
@@ -1172,7 +1172,7 @@ impl WorldState {
             .map(|(i, u)| (*i, u.orders))
             .collect();
         // Whom the economy of the own cities asks about: the civ's units, and whoever stands in one of the cities.
-        let mut home = vec![false; self.map.stored_w * self.map.stored_h];
+        let mut home = vec![false; self.map.terrain.len()];
         for k in (self.cities.iter()).filter(|k| economy && k.city_id != 0) {
             if let Some(i) = self.map.stored_index(k.x, k.y) {
                 home[i] |= (k.owner & 0x0F) as u8 == civ;
@@ -2338,8 +2338,22 @@ impl Game {
     pub(crate) fn correct(&mut self, civ: u8, corrections: u32) -> Result<(), &'static str> {
         // Which policies play is the session's to know, so it says whether whole talks matter.
         use crate::native_ai::parley::whole::TALKS;
-        if corrections == 0 || corrections & !(self.useful_corrections() | TALKS) != 0 {
+        use crate::several_maps::ALL_MAPS;
+        // Nobody offers the other maps yet ([`crate::several_maps`]).
+        let maps = if self.world.lives_elsewhere() {
+            ALL_MAPS
+        } else {
+            0
+        };
+        if corrections == 0 || corrections & !(self.useful_corrections() | TALKS | maps) != 0 {
             return Err("these rules have no such correction");
+        }
+        if corrections & ALL_MAPS != 0 {
+            self.world.join_maps()?;
+            self.world.start_turn(&self.rules);
+            for civ in 1..8 {
+                self.world.reveal(civ);
+            }
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {
             self.world.count_in_road_steps(&self.rules);

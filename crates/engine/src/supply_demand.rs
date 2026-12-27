@@ -627,7 +627,7 @@ impl WorldState {
         let context = Context {
             slot: index,
             x,
-            y,
+            y: crate::several_maps::own_row(self.map.stored_h as i32, y),
             size: i32::from(city.size as i8),
             map_w,
             map_h: self.map.stored_h as i32,

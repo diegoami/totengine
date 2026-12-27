@@ -221,10 +221,9 @@ impl<'a> WorldQueries<'a> {
                 }
                 // Generated maps have no original coast bit table. Recover its
                 // distinct land neighbours from the live map instead.
-                let y = tile / map.stored_w;
-                let x = 2 * (tile % map.stored_w) + y % 2;
+                let (x, y) = map.place(tile);
                 for (dx, dy) in NEIGHBOURS {
-                    let Some((x, y)) = self.world.offset_tile(x as u16, y as u16, dx, dy) else {
+                    let Some((x, y)) = self.world.offset_tile(x, y, dx, dy) else {
                         continue;
                     };
                     if let Some(near) = map

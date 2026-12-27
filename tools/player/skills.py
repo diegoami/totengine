@@ -62,6 +62,12 @@ class Player(Seat):
 
     def on_question(self, q):
         if q["ask"] == "emissary":
+            if self.rule.get("honest"):  # one who means to keep what he has makes peace, and pays a little for it
+                gold = self.state["civ"]["gold"] if self.state else 0
+                tribute = q["section"].startswith("TRIBUTE") and q["gold"] <= min(self.rule.get("tribute", 0), gold - 20)
+                if q["section"] in ("PROPOSECEASE", "WALLCEASE", "GRANTCEASE", "PROPOSEPEACE") or tribute:
+                    self.note(f"civ {q['civ']}: {q['section']} {q['gold']} -> yes, honestly")
+                    return {"answer": 1}
             truce = q["section"] in ("PROPOSECEASE", "WALLCEASE", "GRANTCEASE") and q["civ"] in self.rule.get("truce", ())
             yes = truce or q["section"] in self.rule.get("accept", self.ACCEPT)
             if q["section"] != "EMISSARY":

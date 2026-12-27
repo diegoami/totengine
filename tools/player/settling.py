@@ -52,6 +52,14 @@ class Settling(Player):
                 continue
             cost, _ = self.field(LAND, self.at(u))
             free = [p for p in sites if p in cost and not self.foes_at(p) and all(not c or self.apart(p, c) >= self.room for c in chosen)]
+            best, day = self.wanderers.get(u["index"], (None, self.state["turn"]))
+            if best is None or free and min(cost[p] for p in free) < best:
+                best, day = min((cost[p] for p in free), default=10 ** 6), self.state["turn"]
+            self.wanderers[u["index"]] = best, day
+            if self.state["turn"] - day >= 4 or not free:  # no way there: a poorer place near by will do
+                ours, theirs = [self.at(c) for c in self.cities], [self.at(c) for c in self.state["seen_cities"]]
+                free = [p for p in cost if cost[p] <= 4 * self.parts and self.terrain(p) in (1, 2, 3, 4) and inside(p) and not self.foes_at(p)
+                        and all(self.apart(p, c) >= 2 for c in ours) and all(self.apart(p, c) >= 3 for c in theirs)]
             if not free:
                 continue
             old = self.goals.get(u["index"])
@@ -66,4 +74,4 @@ class Settling(Player):
                 city = self.city_at(goal)
                 self.note(f"{city['name']} is founded at {goal}" if city else f"no city at {goal}: {r.get('error')}")
 
-    goals = {}
+    goals, wanderers = {}, {}

@@ -31,6 +31,37 @@ kills a group.
 All lost, 4 to 7 points at the end. Best curve: 14 points from turn 31 to 74, then slow collapse, because 25 shields a turn feed
 an army that does not get through.
 
+## Game 3 continued by hand, seed 3 (the best so far, not won)
+
+The program played most of turns 1 to 36 while I watched, then I played. Taken back three times: at turns 68, 87 and 94.
+
+- **Turn 31**: 14 points, the whole west. **Turn 60** Tyre: two Triremes land three catapults and a rider beside it under a
+  cease-fire, and storm next day; two men held it. **71** Gaza by the coast road, **78** Pelusium, **81** Memphis: **21 points,
+  the threshold of a marginal victory, 69 turns too early.**
+- **Turns 82 to 98**: the realm is long and thin. Ancyra and Tyre fall, are taken again, fall again. 18 points at turn 98.
+  Three turns played without looking lost Tyre. Stopped.
+
+From the position of turn 81 the program then played on alone, to learn how a realm is held. Every one of these is a trial
+from a saved position, no win and no judgement:
+
+| What it did | points |
+|---|---|
+| garrisons by danger | 16 at the end |
+| minimum garrisons for the far cities | 20 until turn 115, 16 at the end |
+| lost cities bought back by Diplomats | 16 to 20 at the end |
+| envoys by ship, spare shields made into gold | 21 until turn 122, 20 until 141, 17 at the end |
+| the same with Courthouses | 12 to 16 at the end |
+
+I also took over by hand at turn 118 of the fourth line, with 21 points and 634 gold, and played to turn 133. On turn 131 Tyre
+changed hands with 0 gold taken and most of its garrison alive after two beaten attacks. I believe a Persian envoy
+bought it, the message does not say so. I had spent the gold that would have bought it back.
+
+## Growing first (seeds 11 to 14 and saved positions, development)
+
+Empty land in the west was never settled in the games above. With Settlers from turn 40 the shields went from 20 to 55 a
+turn. From turn 1 it is slow: about 25 shields on turn 40, and the first cities are poor. The full program (west bought,
+growth, late landing) still **lost all four games, 7 to 10 points**.
+
 ## What is known now
 
 1. A stack in the open dies as one. Three to a square, on hills or in forest, or in a city.
@@ -38,4 +69,10 @@ an army that does not get through.
 3. A catapult beside our walls costs them 40 shields and us 20: sitting still we win the exchange, not the scenario.
 4. Accept every cease-fire, never for nothing if they offer gold after a no. March under it, storm from beside the walls.
 5. Gold buys cities: (their gold + 1000) / (distance from their capital + 3) x size, half for a city that was ours.
-6. Under Monarchy a city feeds three units; each more costs a shield. Few and good units, no idle ones.
+6. A lost city costs 60 to 160 gold to buy back, its new garrison included, if a Diplomat is near. Keep the gold and the Diplomat ready.
+7. Strangers seem to buy our cities as well.
+8. A building sells for as much gold as it cost in shields. A workshop with nothing to do makes buildings and sells them.
+9. Capitals cannot be bought. Tyre belongs to one people and Memphis to another as their capital: they must be stormed.
+10. The west and its 14 points hold by themselves from turn 46 to 125 and longer. The six points of the south are what is lost.
+11. All of the west and south together are exactly 21. One lost city is one too many, so the plan has no slack.
+12. Under Monarchy a city feeds three units; each more costs a shield. Few and good units, no idle ones.

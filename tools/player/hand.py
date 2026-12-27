@@ -21,6 +21,15 @@ n                  news        e  end turn    save FILE    load FILE    price U 
 """
 
 
+def helper():
+    """A file of the player's own shorthands, read afresh each time: PLAYER_HELPER=/path/to/file.py"""
+    path, names = os.environ.get("PLAYER_HELPER"), {}
+    if path:
+        with open(path) as f:
+            exec(compile(f.read(), path, "exec"), names)
+    return type("H", (), {k: staticmethod(v) for k, v in names.items() if callable(v)})
+
+
 class Prompt(Macedon):
     """Text in, text out."""
     TERRAIN = "dpgfhmtsjg~"  # desert plains grass forest hills mountains tundra swamp(s) jungle glacier ocean
@@ -38,7 +47,7 @@ class Prompt(Macedon):
         self.out, self.replies = [], []
         super().__init__(*a, log=lambda t: self.out.append(t), **k)
 
-    targets, hold, workshop = [], False, None
+    targets, workshop = [], None
 
     chains = []  # (from, to, how many stay behind, how many the other needs): how reserves move up in quiet days
 
@@ -248,7 +257,7 @@ class Prompt(Macedon):
             self.look()
             return self.result(r)
         if k == "py":
-            value = eval(text.split(None, 1)[1], {"p": self, "math": math})
+            value = eval(text.split(None, 1)[1], {"p": self, "math": math, "H": helper()})
             return "" if value is None else str(value)
         if k == "raw":
             order = json.loads(text.split(None, 1)[1])

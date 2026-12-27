@@ -32,6 +32,7 @@ class LandWar(Settling):
         plan["rules"] = {**RULES, **plan.get("rules", {})}
         self.prices, self.goal = {}, None
         self.fronts, self.front = {}, "main"
+        self.alarm, self.orders_out, self.once = {}, {}, set()
         self.retired = set()  # soldiers on their way home to be disbanded for their shields
         super().__init__(*a, plan=plan, **k)
 
@@ -107,7 +108,7 @@ class LandWar(Settling):
                     if self.over or not foes or self.foreign_city_at(q) or self.terrain(q) == OCEAN:
                         break
                     truce = not self.enemies_at(q)
-                    if truce and not any(self.engine_of_war(e) for e in foes):
+                    if truce and (self.rule.get("honest") or not any(self.engine_of_war(e) for e in foes)):
                         break
                     able = [u for u in self.here(p, LAND) if self.fighter(u) and u["moves_left"] >= self.parts]
                     odds = {u["index"]: self.odds(u, q) or 0 for u in able}
@@ -121,7 +122,7 @@ class LandWar(Settling):
     def raid(self):
         """Out of the cities: horsemen ride out, kill and ride back the same day, and whoever reaches catapults in the open
         with a move left kills them, truce or not, though he sleeps outside."""
-        friends = {o["civ"] for o in self.state["others"] if o["relation"] in ("Peace", "Alliance")}
+        friends = {o["civ"] for o in self.state["others"] if o["relation"] in ("Peace", "Alliance") + (("CeaseFire",) if self.rule.get("honest") else ())}
         for u in sorted(self.units, key=lambda u: (self.kind(u)["cost"], -self.strength(u))):
             u = self.unit(u["index"])
             if not u or not self.fighter(u) or self.precious(u) or not self.city_at(self.at(u)) \
@@ -313,7 +314,7 @@ class LandWar(Settling):
             if not spots:
                 continue
             u = self.go(u, min(spots, key=lambda s: best[s]))
-            if not u or self.apart(self.at(u), target) != 1:
+            if not u or self.apart(self.at(u), target) != 1 or u["moves_left"] <= 0:
                 continue
             r = self.act("price", unit=u["index"], city=city["index"])
             price, gold = r.get("price"), self.state["civ"]["gold"]
@@ -343,7 +344,7 @@ class LandWar(Settling):
             out[0] += [u for u in army if self.envoy(u)]
         return out
 
-    def dash(self, estimates):
+    def dash(self, estimates, days=2):
         """Envoys travel alone to the cities we could buy, dearest hopes first in the order given, one envoy for each.
         They sleep where no soldier of a stranger is near."""
         purse = self.state["civ"]["gold"] - self.rule["reserve"]
@@ -354,8 +355,8 @@ class LandWar(Settling):
             if not self.foreign_city_at(target) or guess > min(purse, self.rule["bribe"]):
                 continue
             cost, _ = self.field(LAND, target, through=True)
-            envoys = [u for u in self.units if self.envoy(u) and u["index"] not in away and self.at(u) in cost
-                      and self.terrain(self.at(u)) != OCEAN and cost[self.at(u)] <= 2 * self.kind(u)["move"]]
+            envoys = [u for u in self.units if self.envoy(u) and u["index"] not in away and u["orders"] != 3 and self.at(u) in cost
+                      and self.terrain(self.at(u)) != OCEAN and cost[self.at(u)] <= days * self.kind(u)["move"]]
             if not envoys:
                 continue
             u = min(envoys, key=lambda u: cost[self.at(u)])
@@ -697,8 +698,6 @@ class LandWar(Settling):
         self.alarm[p] = max(near, old * 0.85)
         return self.alarm[p]
 
-    alarm = {}
-
     def friend(self, civ):
         return any(o["civ"] == civ and o["relation"] in ("Peace", "Alliance") for o in self.state["others"])
 
@@ -752,6 +751,8 @@ class LandWar(Settling):
                         spare.remove(u)
                         lack[p] -= 1
             self.lack = {**getattr(self, "lack", {}), **{(p, kind): n for p, n in lack.items()}}
+            if self.rule.get("reinforce", True):
+                self.reinforce(test, spare, have, on_way, kind)
         for i, goal in self.orders_out.items():
             u = self.unit(i)
             if u and u["moves_left"] > 0:
@@ -765,7 +766,64 @@ class LandWar(Settling):
                 if homes:
                     self.go(u, min(homes, key=lambda q: cost[q]))
 
-    orders_out = {}
+    colonies = 0       # how many Settlers at once look for new land
+    envoys_wanted = 0  # how many Diplomats the workshops keep
+    saving = False     # gold is for cities, not for soldiers
+
+    def pressure(self, p):
+        return self.alarm.get(p, 0) * (1 + self.objectives().get(p, 0)) + 0.1 * self.objectives().get(p, 0)
+
+    def reinforce(self, test, spare, have, on_way, kind):
+        """Who is needed nowhere goes where the pressure for each man is greatest, if it is much greater than where he is."""
+        count = {p: len(h[kind]) + sum(test(u) for u in on_way.get(p, ())) for p, h in have.items()}
+        for goal in self.orders_out.values():
+            if goal in count:
+                count[goal] += 0
+        for u in list(spare):
+            here = self.at(u)
+            if u["index"] in self.orders_out or here not in count:
+                continue
+            cost, _ = self.field(LAND, here, through=True)
+            able = [p for p in count if cost.get(p, 10 ** 6) <= self.rule.get("march", 12) * self.parts and p != here]
+            if not able:
+                continue
+            p = max(able, key=lambda p: self.pressure(p) / (1 + count[p]))
+            if self.pressure(p) / (1 + count[p]) > 0.3 + 2 * self.pressure(here) / max(count[here], 1):
+                self.orders_out[u["index"]] = p
+                count[p] += 1
+                count[here] -= 1
+
+    def lost(self):
+        """Cities that count for the victory and were ours."""
+        now = {self.at(c) for c in self.cities}
+        self.once |= now
+        return sorted((p for p in self.objectives() if p in self.once - now and self.foreign_city_at(p)),
+                      key=lambda p: -self.objectives()[p])
+
+    def win_back(self):
+        """What was lost is bought back: a city that was ours costs half. Failing that, those who are near storm it."""
+        gone = self.lost()
+        if not gone:
+            self.fronts.pop("back", None)
+            return
+        guess = self.rule.get("ransom", 180)
+        self.note(f"lost: {gone}, asked {[self.prices.get(p) for p in gone]}")
+        if not hasattr(self, "market"):
+            self.dash([(p, min(self.prices.get(p, guess), guess)) for p in gone], days=9)
+        near = {p: self.nearness(p) for p in gone}
+
+        def spared(u):
+            p = self.city_at(self.at(u)) and self.at(u)
+            if not self.striker(u) and self.shield(u) < 1.5:
+                return False
+            return not p or sum(self.striker(x) for x in self.here(p, LAND)) > self.establishment(p)[1] // 2 or not self.striker(u)
+
+        def power(p):
+            return sum(self.strength(u) >= 6 and near[p].get(self.at(u), 10 ** 6) <= 9 * self.parts and spared(u) for u in self.units)
+        best = max(gone, key=lambda p: (power(p), self.objectives()[p]))
+        if power(best) >= 3 or self.fronts.get("back", {}).get("army"):
+            self.campaign([best], "back", lambda u: near[best].get(self.at(u), 10 ** 6) <= 9 * self.parts and spared(u)
+                          and u["index"] not in self.orders_out)
 
     def thrift(self):
         """Quiet cities that starve for shields let their worst surplus men go."""
@@ -782,8 +840,14 @@ class LandWar(Settling):
 
     def workshops(self):
         """Each city builds what it or its neighbours lack; gold goes first where a point is in danger."""
+        gone = self.lost()
+        saved = min([self.prices.get(p, 180) for p in gone] or [60])
+        saved = min(saved, 300) + self.rule["reserve"]
         gold = lambda: self.state["civ"]["gold"]
+        envoys = sum(self.envoy(u) for u in self.units) + sum(bool(c["building"]) and c["building"]["name"] == "Diplomat" for c in self.cities)
+        settlers = sum(u["name"] == "Settlers" for u in self.units)
         shield, attacker = self.rule.get("shield", "Infantry"), self.rule.get("attacker", "Catapult")
+
         def urgency(c):
             p = self.at(c)
             return -(self.alarm.get(p, 0) * (1 + self.objectives().get(p, 0)) + 2 * max(self.lack.get((p, 0), 0), 0))
@@ -798,7 +862,25 @@ class LandWar(Settling):
                 name = attacker
             else:
                 name = shield
+            land = self.site_cache.get("sites") or []
+            if self.colonies and land and c["size"] >= 2 and self.alarm.get(p, 0) < 0.3 and men >= 1 and settlers < min(self.colonies, len(land)) \
+                    and (c["food"] >= 0 or c["size"] >= 4) and c["shields"] >= 1:
+                name = "Settlers"
+                settlers += 1
+            name = self.commissions.get(p, name)
             b = c["building"]
+            ways = self.field(LAND, p, through=True)[0] if any(getattr(self, "envoy_lack", {}).values()) else {}
+            asked = [q for q, n in getattr(self, "envoy_lack", {}).items() if n > 0 and ways.get(q, 10 ** 6) <= 15 * self.parts]
+            if p in self.commissions:
+                pass
+            elif asked and self.alarm.get(p, 0) < 0.5 and c["shields"] >= 1:
+                name = "Diplomat"
+                self.envoy_lack[asked[0]] -= 1
+            elif b and b["name"] == "Diplomat" and envoys <= max(self.envoys_wanted, 3 if gone else 0):
+                name = "Diplomat"
+            elif envoys < max(self.envoys_wanted, 3 if gone else 0) and self.alarm.get(p, 0) < 0.3 and c["shields"] >= 1:
+                name = "Diplomat"
+                envoys += 1
             if (b and "unit_type" in b or not c["shield_box"]) and not (b and b["name"] == name):
                 for t in c["can_build"]["units"]:
                     if self.kinds[t]["name"] == name:
@@ -807,8 +889,17 @@ class LandWar(Settling):
             price, alarm = c.get("price"), self.alarm.get(p, 0)
             if not price:
                 continue
+            if self.commissions.get(p) and price <= gold() - 5:
+                self.act("buy", city=c["index"])
+                continue
+            if self.colonies and price <= min(gold() - 5, 90) and (name == "Settlers" or men == 0 and name == shield):
+                self.act("buy", city=c["index"])
+                continue
+            if self.saving and not (alarm >= 1 and self.objectives().get(p, 0) >= 3 and men < 3) and name != "Diplomat":
+                continue
             if alarm >= 0.5 and self.lack.get((p, 0), 0) + self.lack.get((p, 1), 0) > 0 and price <= min(gold() - 5, 170) \
-                    or price <= 45 and gold() - price >= 60:
+                    or price <= 45 and gold() - price >= saved \
+                    or name == "Diplomat" and price <= gold() - 5 and envoys <= 3:
                 self.act("buy", city=c["index"])
 
     def hold(self):
@@ -818,6 +909,8 @@ class LandWar(Settling):
         self.raid()
         self.quiet()
         self.busy()
+        self.win_back()
+        self.front = "hold"
         self.garrisons()
         self.thrift()
         self.workshops()

@@ -20,3 +20,6 @@ and by these thresholds it need not.
 What made the difference during development was not a number but three things the first version could not do: march
 artillery with an escort by land when the first blow had not been enough; bring carriers nearer; keep a Helicopter in
 reach of a city that the Fighters empty each turn.
+
+The skills under the program changed after this judgement (moves in fragments, war on land). Development seeds 2 to 5 were
+played again with them: four decisive victories. That is a check, not a new judgement.

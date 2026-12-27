@@ -294,6 +294,8 @@ mod tests {
         w.diplomacy[4][2] = CONTACT | WAR;
         w.others_turn(&rules);
         assert_eq!(word(&w, 2, 4) & (REVENGE | MET), 0);
+        // It had no pass of its own: the round's close goes on counting its cities.
+        assert!(w.own_counts().is_empty());
         // The pass that follows closes the turn; asked again in it, nothing happens.
         let ai = w.native_ai.as_mut().unwrap();
         ai.watched = 32;

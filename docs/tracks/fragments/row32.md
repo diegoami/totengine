@@ -106,3 +106,5 @@ Size: about 300 lines, half of them tests of saving and loading (*estimate*).
 
 **To try by hand.** **Open scenario**, `FallRome/ROMFALL.scn`, **Who plays whom…**, click the Huns' bot, Enter. The legend shows ○ for the Huns.
 
+**Mutations**: `mutations/mixed-bots.json` 12 of 12 killed, and the one line of `strategy.rs` that works out the others' tables. A first run left one alive (the others' own counts); the test now asks for it.
+

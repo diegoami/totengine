@@ -170,22 +170,21 @@ def gather(args):
 
 
 def shown(entry):
-    """The games the page names, `(lineup, civ, row)`: the wins, in the order of the line-ups. Without a win, the best game."""
+    """The games the page names, `(lineup, civ, row)`: the wins, the likeliest first. Without a win, the best game."""
     rows = [(lineup, civ, row) for lineup, result in entry["results"].items() for civ, row in result["civs"].items()]
-    # For each civ the first line-up that wins, the one that wins most often, and one with a decisive victory.
+    # The civ that wins most often first; of each its likeliest line-up, then the closest contest among its others.
+    share = lambda row: sum(row[2]["counts"][:2]) / sum(row[2]["counts"])
     winners = {}
     for row in rows:
         if row[2]["show"]["verdict"] < 2:
             winners.setdefault(row[1], []).append(row)
     wins = []
-    for won in winners.values():
-        often = max(won, key=lambda row: sum(row[2]["counts"][:2]))
-        some = [won[0], often] + [row for row in won if row[2]["show"]["verdict"] == 0]
-        # The decisive one only where neither of the others is.
-        some = some[:2] if min(row[2]["show"]["verdict"] for row in some[:2]) == 0 else some[:3]
-        wins += [row for k, row in enumerate(some) if row not in some[:k]]
+    for won in sorted(winners.values(), key=lambda won: -max(map(share, won))):
+        likeliest = max(won, key=share)
+        others = [row for row in won if row is not likeliest]
+        wins += [likeliest, *sorted(others, key=lambda row: abs(share(row) - 0.5))[:1]]
     if wins:
-        return sorted(wins, key=rows.index)
+        return wins
     return sorted(rows, key=lambda r: (r[2]["show"]["verdict"], -r[2]["show"]["points"]))[:1]
 
 
@@ -273,11 +272,15 @@ def section(entry):
     if silent:
         out += ["", f"No civilization won with {' or with '.join(silent)}, {result['games']} games each."]
     out.append("")
+    named = set()
     for lineup, civ, row in rows:
         s = row["show"]
         name, verdict = entry["civs"][civ], VERDICTS[s["verdict"]]
-        lead = f"**{name}: {verdict}** with {s['points']} points" if s["verdict"] < 2 else f"Nobody wins. The best game: the {name}, {verdict} with {s['points']} points"
-        out += [f"{lead}, {bots(lineup, entry)}, seed {s['seed']}:", "", *commands(entry, lineup, s["seed"], civ), ""]
+        close = ", the closest contest" if civ in named else ""
+        named.add(civ)
+        often = f" They win {sum(row['counts'][:2])} of {sum(row['counts'])} games so." if s["verdict"] < 2 else ""
+        lead = f"**{name}{close}: {verdict}** with {s['points']} points" if s["verdict"] < 2 else f"Nobody wins. The best game: the {name}, {verdict} with {s['points']} points"
+        out += [f"{lead}, {bots(lineup, entry)}, seed {s['seed']}.{often}", "", *commands(entry, lineup, s["seed"], civ), ""]
     return out
 
 

@@ -77,13 +77,17 @@ class GuideTests(unittest.TestCase):
             self.assertIn(part, text)
         self.assertNotIn("Nobody wins", text)
 
-    def test_each_winner_is_named_once_and_again_for_a_better_win(self):
+    def test_the_likeliest_win_comes_first_and_then_the_closest_contest(self):
         won = entry({guide.ORIGINAL: result(("1", [0, 1, 0, 2, 0], 2, 16, 1), ("4", [0, 0, 1, 2, 0], 1, 9, 2)),
-                     guide.OWN: result(("1", [0, 2, 0, 1, 0], 3, 17, 1), ("4", [1, 0, 0, 2, 0], 8, 25, 0)),
-                     "builtin-1,1=original-units-1": result(("1", [3, 0, 0, 0, 0], 1, 21, 0), ("4", [0, 1, 0, 2, 0], 6, 15, 1))},
+                     guide.OWN: result(("1", [0, 3, 0, 9, 0], 3, 17, 1), ("4", [1, 0, 0, 2, 0], 8, 25, 0)),
+                     "builtin-1,1=original-units-1": result(("1", [3, 0, 0, 0, 0], 1, 21, 0), ("4", [0, 2, 0, 1, 0], 6, 15, 1))},
                     objectives=fact(None)["objectives"])
-        self.assertEqual([(line, civ, row["show"]["seed"]) for line, civ, row in guide.shown(won)],
-                         [(guide.ORIGINAL, "1", 2), (guide.OWN, "4", 8), ("builtin-1,1=original-units-1", "1", 1)])
+        self.assertEqual([(civ, line, row["show"]["seed"]) for line, civ, row in guide.shown(won)],
+                         [("1", "builtin-1,1=original-units-1", 1), ("1", guide.ORIGINAL, 2),
+                          ("4", "builtin-1,1=original-units-1", 6), ("4", guide.OWN, 8)])
+        page = "\n".join(guide.section(won))
+        self.assertIn("**Ones: decisive victory** with 21 points, the original's for the Ones, ToTEngine's own for the others, seed 1. They win 3 of 3 games so.", page)
+        self.assertIn("**Ones, the closest contest: marginal victory** with 16 points", page)
         text = "\n".join(guide.section(won))
         # The table leaves out whoever neither won nor has a bot of its own.
         self.assertEqual(text.count("| Fours |"), 2)
@@ -93,15 +97,10 @@ class GuideTests(unittest.TestCase):
         won["results"][guide.ORIGINAL] = {"games": 3, "seconds": 1, "civs": none}
         self.assertIn("No civilization won with the original's AI for all, 3 games each.", "\n".join(guide.section(won)))
 
-    def test_the_likeliest_win_is_named_beside_the_first(self):
-        rare, often, best = result(("1", [0, 2, 0, 1, 0], 4, 16, 1)), result(("1", [0, 3, 0, 0, 0], 1, 15, 1)), result(("1", [1, 0, 0, 2, 0], 9, 20, 0))
-        won = entry({guide.ORIGINAL: rare, guide.OWN: often, "builtin-1,1=original-units-1": best})
-        self.assertEqual([row["show"]["seed"] for *_, row in guide.shown(won)], [4, 1, 9])
-
     def test_without_a_win_the_best_game_is_named(self):
         lost = entry({guide.ORIGINAL: result(("1", [0, 0, 0, 3, 0], 2, 9, 3)), guide.OWN: result(("1", [0, 0, 1, 2, 0], 7, 11, 2))})
         text = "\n".join(guide.section(lost))
-        self.assertIn("Nobody wins. The best game: the Ones, stalemate with 11 points, ToTEngine's own for all, seed 7:", text)
+        self.assertIn("Nobody wins. The best game: the Ones, stalemate with 11 points, ToTEngine's own for all, seed 7.", text)
         self.assertEqual(text.count("cargo run"), 2)
 
     def test_a_file_without_objectives_and_one_that_waits(self):

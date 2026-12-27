@@ -675,18 +675,14 @@ impl Client {
                     h: th,
                     sprite: format!("terrain-{}-0", t.terrain),
                 });
-                if let Some(name) = match t.terrain {
-                    3 => Some("forest"),
-                    4 => Some("hills"),
-                    5 => Some("mountains"),
-                    _ => None,
-                } {
+                if let Some((sprite, height)) = self.overlay(t.terrain, 0, 0) {
+                    let height = th * height / 32.;
                     draws.push(Draw::Sprite {
                         x: x - tw / 2.,
-                        y: y - th / 2.,
+                        y: y + th / 2. - height,
                         w: tw,
-                        h: th,
-                        sprite: format!("{name}-0"),
+                        h: height,
+                        sprite,
                     });
                 }
                 if t.river || t.road || t.rail {

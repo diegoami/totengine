@@ -169,8 +169,12 @@ fn connection(
             if client.frame().assets != asset {
                 return failure(stream, "409 Conflict", "Resources changed; refresh");
             }
-            let Some(sprite) = client.atlas().and_then(|a| a.sprites.get(key)) else {
+            let Some(atlas) = client.atlas() else {
                 return failure(stream, "404 Not Found", "Unknown sprite");
+            };
+            // A picture these sheets do not have: the page draws nothing there and paints the rest (#886).
+            let Some(sprite) = atlas.sprites.get(key) else {
+                return response(stream, "204 No Content", "application/octet-stream", &[]);
             };
             let mut data = Vec::with_capacity(sprite.rgba.len() + 8);
             data.extend_from_slice(&sprite.w.to_le_bytes());

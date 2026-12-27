@@ -277,12 +277,6 @@ pub(super) fn atlas(r: &Resources) -> Result<Atlas, String> {
     for v in 0..3 {
         sprites.insert(format!("terrain-10-{v}"), sprite(water.clone()));
     }
-    // Isotrident's base terrain already contains these features.
-    for name in ["forest", "hills", "mountains"] {
-        for v in 0..8 {
-            sprites.insert(format!("{name}-{v}"), sprite(RgbaImage::new(64, 32)));
-        }
-    }
     for (id, name) in r.rules.unit_names().iter().take(80).enumerate() {
         let mut image = RgbaImage::new(64, 64);
         if let Ok(source) = named(r, &unit_tag(name)) {
@@ -358,5 +352,7 @@ pub(super) fn atlas(r: &Resources) -> Result<Atlas, String> {
     for id in 1..super::atlas::IMPROVEMENT_PICTURES {
         sprites.insert(format!("improvement-{id}"), sprite(improvement_picture(id)));
     }
-    Ok(Atlas { sprites })
+    // Isotrident's ground already contains woods, hills and mountains.
+    let overlays = BTreeMap::new();
+    Ok(Atlas { sprites, overlays })
 }

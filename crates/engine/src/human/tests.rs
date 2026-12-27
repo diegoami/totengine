@@ -3963,10 +3963,8 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
         |rules| HumanSession::scenario("test.sav", &save, rules, None, 1, policy, 9).unwrap();
     let mut plain = start(rules());
     plain.ask_corrections().unwrap();
-    assert!(
-        !plain.checkpoint("x").contains("corrections"),
-        "nothing to correct"
-    );
+    // The help for a late first city (4) is for all rules; these need no other.
+    assert!(plain.checkpoint("x").contains(" corrections 4\n"));
     let spending = || {
         let mut rules = rules();
         let land = (0..rules.sections["UNITS"].rows.len())
@@ -3984,7 +3982,7 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
         id: s.next_request_id().unwrap(),
         command: Command::Corrections { which },
     };
-    for wrong in [0, 2, 3] {
+    for wrong in [0, 2, 3, 6, 8] {
         let request = ask(&s, wrong);
         assert!(s.submit(request).is_err(), "{wrong}");
     }
@@ -3993,11 +3991,11 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
     choose(&mut s);
     send(&mut s, Command::EndTurn);
     let text = s.checkpoint("x");
-    assert_eq!(text.matches(" corrections 1\n").count(), 1);
+    assert_eq!(text.matches(" corrections 5\n").count(), 1);
     let loaded = HumanSession::restore_with(spending(), "x", &text, Some((&save, None))).unwrap();
     assert!(loaded.game.world.corrected(crate::air::SPENT_ATTACKERS));
     assert_eq!((loaded.view(), loaded.checkpoint("x")), (s.view(), text));
-    assert!(s.game.log().contains(" 1 corrections 1\n"));
+    assert!(s.game.log().contains(" 1 corrections 5\n"));
     // Too late: a game that has begun without goes on without.
     let mut late = start(spending());
     choose(&mut late);

@@ -23,3 +23,7 @@ Mutations: `save-frames.json`, `crates/tot-kit/src/sav.rs`, test filter `sav::`,
 ### `CHANGELOG.md` (Unreleased)
 
 - Scenarios of Test of Time's first version (0x31) and of ToTPP's older releases (0x33) open, and so do files with a city that has no name.
+
+## Option 0x8000 in the talks
+
+*Native*, `tools/staged_talks_check.py`, evidence `staged-talks.json`, `staged-talks-vectors.txt`: 1,000 whole talks `0x450421` between a person and the civs the option names; 222 end otherwise without it. All replayed (`native_staged_talks_vectors`). The third passage (`0x450fa3`, civ 6 to an allied 7) is entered under an alliance only, whose talks the port leaves out as before, so no vector shows it. What the option does to two computer civs, the strategy pass, the aircraft and the first turns of civ 1 was ported and checked before. The unit loop's first pass is still to come, and the policy refuses such scenarios until then.

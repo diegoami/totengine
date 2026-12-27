@@ -11,11 +11,13 @@ numbers only. A scenario that OUT holds already is not asked again. Nothing of a
 
 import argparse
 import json
+import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 SURVEY = Path(__file__).resolve().parent.parent / "target/release/examples/scenario_survey"
+NO_ACTIONS = {"MAPRECT", "MOVETO", "ENDTEXT", "ENDIF", "@THEN", "@ENDI", "HASTRIGGERED", "ANYUNIT", "UNIT", "TURN", "TURNTURN"}
 SHORT = {"original-units-1": "original's AI", "builtin-1": "own bot"}
 
 
@@ -50,24 +52,43 @@ def game(entry, bot):
     if not g:
         return ""
     if "error" in g:
-        return g["error"]
+        return g["error"].removeprefix(f"{bot} cannot play this scenario: ").removesuffix(", and the original's AI moves on one here")
     how = {"deadline": "to its end, turn", "no limit": "no limit, stopped at turn", "over": "ended by its own event, turn"}
     if g["end"] in how:
         return f"{how[g['end']]} {g['reached']}, {g['seconds']:.0f} s"
     return f"only turn {g['reached']} in {g['seconds']:.0f} s"
 
 
+def missing(gaps):
+    """The preflight's gaps in short: what the scenario asks for and does not get. The gaps every scenario has are left out."""
+    out = []
+    for gap in gaps:
+        if "Lua" in gap:
+            out.append("Lua")
+        if "could not be read" in gap:
+            out.append("all events (unreadable)")
+        if gap.startswith("Only the first of"):
+            out.append("the other maps")
+        if gap.startswith(("Event actions that do nothing", "Events that never fire")):
+            # Coordinates and the lines of a block that was cut off are no actions.
+            names = dict.fromkeys(w for w in re.findall(r"@?[A-Z]{4,}", gap.split(":", 1)[1]))
+            out += [n for n in names if n not in NO_ACTIONS and n not in out]
+            if "@IF" in gap:
+                out.append("events not closed")
+    return ", ".join(dict.fromkeys(out))
+
+
 def table(entries, bots):
-    print("| Scenario | Age | Version | Maps | Limit | " + " | ".join(SHORT.get(b, b) for b in bots) + " |")
-    print("| --- | --- | --- | ---: | ---: |" + " --- |" * len(bots))
+    print("| Scenario | Age | Version | Maps | Limit | " + " | ".join(SHORT.get(b, b) for b in bots) + " | Missing |")
+    print("| --- | --- | --- | ---: | ---: |" + " --- |" * (len(bots) + 1))
     for e in sorted(entries, key=lambda e: (e["ages"] or ["~"], e["name"])):
         what = e.get("what", {})
         row = [e["name"], ", ".join(e["ages"]).replace("_", " ")]
         if e["file"] is None or "error" in what:
-            row += [e.get("none") or what["error"]] + [""] * (2 + len(bots))
+            row += [e.get("none") or what["error"]] + [""] * (3 + len(bots))
         else:
             row += [hex(what["version"]), str(what["maps"]), str(what["limit"])]
-            row += [game(e, b) for b in bots]
+            row += [game(e, b) for b in bots] + [missing(what["gaps"])]
         print("| " + " | ".join(cell.replace("|", "/") for cell in row) + " |")
 
 

@@ -4,6 +4,8 @@ use crate::native_ai::relations::tests::{array, boot, changes, list, num, rules,
 use std::collections::BTreeMap;
 
 const VECTORS: &str = include_str!("../../../../../docs/evidence/person-talks-vectors.txt");
+/// The same talks between the civs that the scenario option 0x8000 names.
+const STAGED_TALKS: &str = include_str!("../../../../../docs/evidence/staged-talks-vectors.txt");
 
 const STORED: usize = 10;
 
@@ -111,10 +113,14 @@ fn told(said: &[Said]) -> String {
 }
 
 fn replay(kind: &str) -> BTreeMap<String, usize> {
+    replay_of(VECTORS, kind)
+}
+
+fn replay_of(vectors: &'static str, kind: &str) -> BTreeMap<String, usize> {
     let (base, rules) = (boot(), rules());
     let (mut wrong, mut seen) = (Vec::new(), BTreeMap::new());
     let of_kind = |l: &&str| l.split(' ').next() == Some(kind);
-    for (index, line) in VECTORS.lines().filter(of_kind).enumerate() {
+    for (index, line) in vectors.lines().filter(of_kind).enumerate() {
         let (input, output) = line.split_once(" -> ").unwrap();
         let (f, mut native) = (fields(input), fields(output));
         let before = scene(&base, &f);
@@ -239,6 +245,15 @@ fn native_parley_vectors() {
         "YOURNUKES1",
         "governments",
     ] {
+        assert!(seen.get(key).is_some_and(|&n| n >= 3), "{key}: {seen:?}");
+    }
+}
+
+#[test]
+fn native_staged_talks_vectors() {
+    let seen = replay_of(STAGED_TALKS, "window");
+    assert_eq!(seen["contexts"], 1000);
+    for key in ["TRIBUTE1", "RID0", "PROPOSECEASE", "PROPOSEPEACE"] {
         assert!(seen.get(key).is_some_and(|&n| n >= 3), "{key}: {seen:?}");
     }
 }

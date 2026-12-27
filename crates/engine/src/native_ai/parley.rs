@@ -24,7 +24,7 @@
 
 use super::relations::{
     AGENDA, ALLIANCE, CEASE_FIRE, CONTACT, EMBASSY, ENDING, FIRST_CONTACT, GAVE_ADVANCE,
-    GREAT_WALL, MARCO_POLO, MET, MISSILE, PEACE, REPUBLIC, REVENGE, SCENARIO, TOTAL_WAR,
+    GREAT_WALL, MARCO_POLO, MET, MISSILE, PEACE, REPUBLIC, REVENGE, SCENARIO, STAGED, TOTAL_WAR,
     UNITED_NATIONS, WAR, WRONGED,
 };
 use crate::diplomat::Detail;
@@ -721,6 +721,7 @@ impl Parley<'_, '_, '_> {
             .filter(|k| k.original_owner == civ && k.owner & 15 == u16::from(person))
             .count() as i32;
         self.judge_the_person(&mut s, race && difficulty > 2);
+        self.friends_and_foes(&mut s);
         if first
             && s.war
             && i32::from(*self.patience()) < self.endurance_at(s.mood)
@@ -878,6 +879,21 @@ impl Parley<'_, '_, '_> {
         }
     }
 
+    /// `0x448977..0x448a42`: a scenario with the option [`STAGED`] settles whom its sixth and its third
+    /// civ mean war with.
+    fn friends_and_foes(&self, s: &mut Situation) {
+        if !self.w.staged(STAGED) {
+            return;
+        }
+        s.war = match (self.civ, self.person) {
+            // An ally is turned on, and otherwise the seventh is judged as anybody is.
+            (6, 7) => s.war || self.word() & ALLIANCE != 0,
+            (6, 3) | (3, 1 | 6) => true,
+            (6, _) => false,
+            _ => s.war,
+        };
+    }
+
     /// [`WorldState::government_falls`] with the talk's own die.
     fn fall_of_government(&mut self) {
         let roll = self.rand();
@@ -979,8 +995,16 @@ impl Parley<'_, '_, '_> {
         self.stamp(self.turn());
         self.clear(GAVE_ADVANCE | CEASE_FIRE);
         self.set(SPOKEN);
-        let asked = self.word() & ASKED != 0;
+        let mut asked = self.word() & ASKED != 0;
         self.clear(ASKED);
+        // `0x450972..0x450a22`: between these civs nothing is asked for.
+        if self.w.staged(STAGED) {
+            let pair = (self.civ.min(self.person), self.civ.max(self.person));
+            if pair == (3, 6) {
+                self.s.price = 0;
+            }
+            asked &= !matches!(pair, (1, 3) | (3, 6));
+        }
         let left = self.talk(i32::from(since), stranger, asked, ceased)?;
         self.part(left, ceased);
         Ok(())
@@ -995,6 +1019,13 @@ impl Parley<'_, '_, '_> {
         };
         if !self.s.war && self.word() & (CEASE_FIRE | PEACE) != 0 && self.s.fear > 2 {
             return Ok(left);
+        }
+        // `0x450fa3..0x450ff2`: nor by the sixth civ of the seventh, its ally.
+        if self.w.staged(STAGED)
+            && (self.civ, person) == (6, 7)
+            && self.answer_word() & ALLIANCE != 0
+        {
+            self.s.price = 0;
         }
         let paid = self.tribute(ceased)?;
         left.asked = asked && self.s.war;

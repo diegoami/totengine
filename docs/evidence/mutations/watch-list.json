@@ -1,0 +1,87 @@
+[
+  [
+    "what is new moves the reader's page",
+    "        if self.back > 0 {\n            self.back += 1;",
+    "        if self.back > 90000 {\n            self.back += 1;"
+  ],
+  [
+    "back beyond the oldest",
+    "self.entries.len().saturating_sub(1);",
+    "self.entries.len() + 9;"
+  ],
+  [
+    "the oldest are never dropped",
+    "self.entries.len() > KEPT",
+    "self.entries.len() > 9 * KEPT"
+  ],
+  [
+    "the oldest fight is decided first",
+    "self.entries.iter_mut().rev().take(20)",
+    "self.entries.iter_mut().take(20)"
+  ],
+  [
+    "the fight's winner is not taken over",
+    "(self.civ, self.parts) = (Some(civ), parts);",
+    "self.parts = parts;\n            let _ = civ;"
+  ],
+  [
+    "a name inside a word",
+    "let starts = !before.is_some_and(char::is_alphanumeric);",
+    "let starts = true;\n        let _ = before.is_some_and(char::is_alphanumeric);"
+  ],
+  [
+    "a name that goes on",
+    "!rest[name.len()..].starts_with(char::is_alphanumeric)",
+    "!rest[name.len()..].starts_with('#')"
+  ],
+  [
+    "the shorter of two names",
+    ".max_by_key(|(name, _)| name.len())",
+    ".min_by_key(|(name, _)| name.len())"
+  ],
+  [
+    "a heading at each entry",
+    "list.entries[i].turn != entry.turn",
+    "i < usize::MAX || entry.turn.is_empty()"
+  ],
+  [
+    "no heading where the room ends",
+    "rows.last().is_some_and(still)",
+    "rows.is_empty() && rows.last().is_some_and(still)"
+  ],
+  [
+    "entries beyond the top",
+    "if y - h - head < top {",
+    "if y - h - head < top - 60. {"
+  ],
+  [
+    "the entry above the pointer",
+    "(r.y..r.y + r.h).contains(&y))?;",
+    "(r.y + r.h..r.y + 2. * r.h).contains(&y))?;"
+  ],
+  [
+    "a click lets the game go on",
+    "        w.paused = true;\n",
+    "        w.paused = false;\n"
+  ],
+  [
+    "the camera stays",
+    "            self.show_place(at);\n",
+    "            let _ = at;\n"
+  ],
+  [
+    "the wheel the other way",
+    "if delta < 0 { 1 } else { -1 }",
+    "if delta > 0 { 1 } else { -1 }"
+  ],
+  [
+    "the wheel anywhere",
+    "let over = self.modal.is_none() && self.on_list(x, y);",
+    "let over = self.modal.is_none() && (x + y).is_finite();"
+  ],
+  [
+    "the foot leads nowhere",
+    "                self.scroll_list(isize::MIN);",
+    "                self.scroll_list(0);"
+  ]
+]

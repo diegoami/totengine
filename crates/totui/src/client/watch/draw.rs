@@ -5,7 +5,7 @@ use super::show::{ease, Beat, Fight, Piece, Town};
 use super::*;
 
 /// Under the list of events, which has more to read.
-pub(super) const LIST_GLASS: &str = "#0c100cc8";
+pub(super) const LIST_GLASS: &str = "#0c100c94";
 const HEAD_H: f64 = 38.;
 const HEAD: u32 = 22;
 /// The smallest letters of what is told.
@@ -90,6 +90,12 @@ pub(super) fn ink(civ: u8) -> &'static str {
 /// A line's width in the client's serif face, near enough to place it.
 fn width(line: &str, size: u32) -> f64 {
     line.chars().count() as f64 * f64::from(size) * 0.53
+}
+
+/// What words take in the line of the civs with the gap after them, in a wide face too: the desktop client counts whole
+/// pixels for each letter.
+fn in_line(words: &str) -> f64 {
+    style::letters_width(words, LIST) * 1.08 + 0.45 * words.chars().count() as f64 + 5.
 }
 
 /// A name of no more than so many letters.
@@ -355,7 +361,7 @@ impl Client {
                 .into_iter()
                 .filter(|p| !p.0.is_empty())
         };
-        let row = |row| 28. + parts(row).map(|p| width(&p.0, LIST) + 5.).sum::<f64>();
+        let row = |row| 28. + parts(row).map(|p| in_line(&p.0)).sum::<f64>();
         w.show.head.table.iter().map(row).sum()
     }
 
@@ -379,7 +385,7 @@ impl Client {
             x += 24.;
             for (part, colour) in self.line_words(w, row, keep) {
                 if !part.is_empty() {
-                    let wide = width(&part, LIST) + 5.;
+                    let wide = in_line(&part);
                     parts.push(text(x, y + 4., &part, LIST, colour));
                     x += wide;
                 }
@@ -807,11 +813,11 @@ impl Client {
         let follow = format!("Follow {} [F]", self.followed());
         // A long name ("Khaarov Commonwealth") makes the button wider, up to what the last one leaves.
         let room =
-            (mw - 6. - 77. - 69. - (out.last().map_or(0., |b| b.x + b.w + 5. - mx))).max(146.);
+            (mw - 6. - 77. - 89. - (out.last().map_or(0., |b| b.x + b.w + 5. - mx))).max(146.);
         let wide = (width(&follow, style::TYPE_SMALL) + 22.).clamp(146., room);
         add(&mut out, wide, follow, Action::Watch(Key::Follow));
         add(&mut out, 72., "Film [H]".into(), Action::Watch(Key::Film));
-        add(&mut out, 64., "Turn [G]".into(), Action::Watch(Key::GoTo));
+        add(&mut out, 76., "Turn [G]".into(), Action::Watch(Key::GoTo));
         out
     }
 

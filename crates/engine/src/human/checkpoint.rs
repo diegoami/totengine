@@ -992,7 +992,7 @@ mod pillage_text_tests {
         let read = |text: &str| HumanSession::restore_with(rules(), "x", text, Some((&save, None)));
         assert_eq!(read(&text).unwrap().checkpoint("x"), text);
         // A Go To to another map: whatever the game says to it, the saved command says the map.
-        let saved = far.clone().saved(true);
+        let saved = far.saved(true);
         assert_eq!(saved, format!("goto {slot} {} 12 30 @2", unit.id));
         assert_eq!(
             far.saved(false),

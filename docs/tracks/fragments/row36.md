@@ -14,3 +14,7 @@
 **`CHANGELOG.md`** (Unreleased): **Watch from the command line**: `totplay --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1`, the same for `totdesktop` (row 36).
 
 **`docs/scenario-engine-baseline.json`**: part (a) changes `crates/totui/src/client/mod.rs` (one `mod` line).
+
+## (b) The arena opens files as the clients do
+
+`arena` and `watch_scenario` are examples of `totui` now (`cargo run --release -p totui --example arena`) and open a scenario through `totui::watched`, which the clients use as well: older files converted, their Rules completed, their events read their way and by the seat, folders above lending what is missing. A file has to lie in the installation of `CIVTOT_HOME`. A test holds the client's `--watch` game against the arena's for a converted file, with and without an events file for the seat, and for one of today's. Sixteen games of the bench on `6089c79f` came out as they were (the Fall of Rome, AE 1200 BC, Hannibal, Constantine; seeds 1 to 4).

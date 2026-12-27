@@ -86,7 +86,10 @@ def run(args):
     if not todo:
         return
     with open(out, "a") as file:
-        code = subprocess.run(command(args, todo), stdout=file).returncode
+        # The arena opens a file inside an installation, as the clients do.
+        home = getattr(args, "home", None)
+        env = {**os.environ, "CIVTOT_HOME": str(home)} if home else None
+        code = subprocess.run(command(args, todo), stdout=file, env=env).returncode
     out.write_text("".join(json.dumps(g, separators=(",", ":")) + "\n" for g in load(out).values()))
     if code:
         raise SystemExit(f"{out}: some games failed")
@@ -294,10 +297,10 @@ def bench(args):
         raise SystemExit(f"{out} was begun with another engine: {note.read_text()}")
     if not note.exists():
         note.write_text(commit)
-    subprocess.run(["cargo", "build", "--release", "-p", "engine", "--example", "arena"], cwd=ARENA.parents[3], check=True)
+    subprocess.run(["cargo", "build", "--release", "-p", "totui", "--example", "arena"], cwd=ARENA.parents[3], check=True)
     for key, file, name, lineup, seeds in passes(seeds_of(args.seeds), args.only):
         run(argparse.Namespace(scenario=str(Path(args.home) / file), lineup=lineup, seeds=",".join(map(str, seeds)),
-                               out=out / f"{key}.{name}.jsonl", jobs=args.jobs, binary=str(ARENA)))
+                               out=out / f"{key}.{name}.jsonl", jobs=args.jobs, binary=str(ARENA), home=args.home))
         print(key, name, f"to seed {seeds[-1]}", flush=True)
 
 

@@ -5,13 +5,19 @@ use crate::resources::{Resources, ScenarioFiles};
 use engine::character::Sheet;
 use engine::human::{HumanSession, ScenarioInput};
 use engine::lineup::LineUp;
-use engine::scenario::ScenarioCiv;
+use engine::scenario::{Preflight, ScenarioCiv};
 use std::path::Path;
 use tot_kit::SaveFile;
 
 /// Which of a scenario's civs is chosen before anybody chooses: the one the file marks as a person's, else the first.
 pub(crate) fn first_seat(civs: &[ScenarioCiv]) -> usize {
     civs.iter().position(|c| c.human_in_file).unwrap_or(0)
+}
+
+fn preflight(resources: &Resources, files: &ScenarioFiles) -> Result<Preflight, String> {
+    let (events, lua) = (files.events.as_ref(), files.lua);
+    let unread = files.events_unreadable;
+    engine::scenario::preflight(&files.bytes, &resources.rules, events, unread, lua)
 }
 
 /// The game nobody plays, seen from `viewer`'s side.
@@ -58,10 +64,7 @@ impl Watched {
         let (mut resources, mut files) = Resources::load_scenario(&root, &relative)?;
         let saved = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
         resources.use_events_of(&mut files, saved.player_civ);
-        let events = files.events.as_ref();
-        let (unread, lua) = (files.events_unreadable, files.lua);
-        let preflight =
-            engine::scenario::preflight(&files.bytes, &resources.rules, events, unread, lua)?;
+        let preflight = preflight(&resources, &files)?;
         let seat = preflight.civs.get(first_seat(&preflight.civs));
         let viewer = seat.ok_or("no civilization has units or cities")?.civ;
         resources.use_events_of(&mut files, viewer);
@@ -71,6 +74,23 @@ impl Watched {
             saved,
             viewer,
         })
+    }
+
+    pub fn resources(&self) -> &Resources {
+        &self.resources
+    }
+
+    /// The scenario file, converted if it was an older one.
+    pub fn bytes(&self) -> &[u8] {
+        &self.files.bytes
+    }
+
+    pub fn events(&self) -> Option<&tot_kit::EventFile> {
+        self.files.events.as_ref()
+    }
+
+    pub fn preflight(&self) -> Result<Preflight, String> {
+        preflight(&self.resources, &self.files)
     }
 
     /// The folder above, if the Rules, events and pictures are its.

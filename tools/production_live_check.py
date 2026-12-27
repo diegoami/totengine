@@ -3,7 +3,8 @@
 
 The Rust test plays installed scenarios with `original-units-1` in every seat and keeps the world before every so-manyth
 question of a city. The original's wrapper `0x434d81(city, 99)` and its chooser `0x47e26b` run on the same position.
-Compared are the item, the chooser's own answer and the random state the chooser leaves. What the last city recalculation published
+Compared are the item
+and the state it leaves the AI's random numbers in. What the last city recalculation published
 (`0x6537d0`..`0x65389c`) is the engine's own."""
 
 import argparse
@@ -20,7 +21,7 @@ import ai_visit_live_check as live
 import original_production_check as production
 
 EVIDENCE = live.land.EVIDENCE / "production-live.json"
-GAMES = (("Hannibal", "Scenario/Hannibal/Hannibal.scn", 7, 200, 97),
+GAMES = (("Hannibal", "Scenario/Hannibal/Hannibal.scn", 7, 200, 29),
          ("The Fall of Rome", "FallRome/ROMFALL.scn", 7, 112, 47),
          ("AE 1200 BC", "Scenario/ToT_AE-1200BC/ae-1200b.scn", 7, 150, 47))
 
@@ -67,18 +68,25 @@ class Machine(production.Machine):
         return item - 256 * (item > 127), state, out
 
 
+def live_gold(overlays, civ):
+    """What the civ has in its treasury on this position."""
+    at = 0x5F68AA + 3348 * civ
+    return next(struct.unpack_from("<i", data, at - a)[0] for a, data in reversed(overlays) if a <= at < a + len(data) - 3)
+
+
 def native(job):
     path, waters, part, parts = job
     machine, rows = Machine(), []
     engine = Path(f"{path}.engine").read_text().splitlines()
     for n, world, key, civ, city in live.contexts(path, lambda n: n % parts == part):
-        ours, choice, end, scores, improvements = engine[n].split("|")
+        ours, *_, left = engine[n].split("|")
         try:
             item, state, out = machine.ask(world, waters, city)
         except RuntimeError as error:
-            rows.append((n, key, civ, city, int(ours), None, str(error), None, engine[n]))
+            rows.append((n, key, civ, city, (int(ours), left), None, str(error), None, engine[n], False))
             continue
-        rows.append((n, key, civ, city, int(ours), item, out["best"], out["scores"], engine[n]))
+        rich = live_gold(world, civ) >= 10_000
+        rows.append((n, key, civ, city, (int(ours), left), (item, f"{state:08x}"), out["best"], out["scores"], engine[n], rich))
     return rows
 
 
@@ -109,7 +117,8 @@ def main():
                 jobs = [(f"{image}.{number}", waters, part, parts) for part in range(parts)]
                 rows = sorted((r for some in pool.map(native, jobs) for r in some), key=lambda r: r[0])
                 same = Counter("equal" if r[4] == r[5] else "error" if r[5] is None else "different" for r in rows)
-                report[game[0]] = {"asked": len(rows), **dict(sorted(same.items()))}
+                report[game[0]] = {"asked": len(rows), **dict(sorted(same.items())),
+                                   "asked of a civ with 10,000 gold or more": sum(r[9] for r in rows)}
                 listing += [(game[0], r) for r in rows if r[4] != r[5]]
     if a.list:
         Path(a.list).write_text("".join(f"{g} {r}\n" for g, r in listing))

@@ -342,7 +342,15 @@ impl WorldState {
         let result = chooser_wrapper::choose_and_apply(input, &application, &mut queries, &mut rng)
             .map_err(wrapper_refusal)?;
         #[cfg(test)]
-        super::tests::production_live::asked(self, rules, ai, &facts, city, active_civ, &result);
+        super::tests::production_live::asked(
+            self,
+            rules,
+            (ai, rng.state()),
+            &facts,
+            city,
+            active_civ,
+            &result,
+        );
         ai.rng = rng;
         Ok(result)
     }

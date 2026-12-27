@@ -27,11 +27,12 @@ thread_local! {
 const CIV: u32 = 0x5f68a0;
 const CIV_STRIDE: u32 = 3348;
 
-/// A city was asked and `outcome` is the answer; the world is as it was before.
+/// A city was asked and `outcome` is the answer; the world is as it was before, and `left` the state the answer
+/// leaves the AI's random numbers in.
 pub(in crate::native_ai) fn asked(
     w: &WorldState,
     rules: &Rules,
-    ai: &NativeAi,
+    (ai, left): (&NativeAi, u32),
     facts: &Facts,
     city: usize,
     active_civ: u8,
@@ -68,7 +69,7 @@ pub(in crate::native_ai) fn asked(
             .collect();
         writeln!(
             watch.engine,
-            "{}|{}|{:?}|{:?}|{}",
+            "{}|{}|{:?}|{:?}|{}|{left:08x}",
             outcome.application.production.code(),
             outcome.choice.choice,
             outcome.choice.end,

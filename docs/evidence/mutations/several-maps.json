@@ -143,10 +143,5 @@
   "the header's seed for all",
   "            tiles.resource_seed = map.seed;\n",
   ""
- ],
- [
-  "resources by the tall row",
-  "byte, x, own_row(self.stored_h as i32, y))",
-  "byte, x, y)"
  ]
 ]

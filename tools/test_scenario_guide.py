@@ -71,6 +71,13 @@ class GuideTests(unittest.TestCase):
         self.assertIn("**Ones: conquest of everybody after 41 turns,** with 30 points", text)
         self.assertIn("They win 2 of 2 games so, 1 of them by conquest.", text)
 
+    def test_an_event_that_removes_everybody_has_no_winner(self):
+        gone = {**game(1, (0, 0), (None, None)), "verdict": [None] * 8, "deadline": None, "rounds": 36, "end_cities": [0] * 8}
+        row = guide.counted({1: gone, 2: game(2, (16, 0), (1, 4))}, fact())
+        self.assertEqual((row["nobody"], row["civs"]["1"]["counts"]), (1, [0, 1, 0, 0, 1]))
+        text = "\n".join(guide.section(entry({guide.OWN: row})))
+        self.assertIn("count as lost for all: 1 of 2 with ToTEngine's own for all.", text)
+
     def test_only_sound_games_count(self):
         games = {1: game(1, (29, 3), (0, 4), gaps=7), 2: game(2, (16, 3), (1, 4)), 3: game(3, (4, 3), (4, 4))}
         row = guide.counted(games, fact())
@@ -144,6 +151,18 @@ class GuideTests(unittest.TestCase):
         both = entry({guide.OWN: result(("1", [0, 3, 0, 0, 0], 1, 16, 1)), alone: result(("1", [2, 1, 0, 0, 0], 1, 30, 0))})
         self.assertEqual(guide.shown(both)[0][0], alone)
 
+    def test_a_third_player_is_taken_up_when_played(self):
+        self.assertEqual(guide.later(fact(original="refused")), [guide.SECOND])
+        self.assertEqual(guide.later({**fact(), "objectives": None}), [])
+        first = {guide.OWN: result(("1", [0, 1, 0, 2, 0], 2, 16, 1))}
+        both = entry({**first, guide.SECOND: result(("1", [0, 3, 0, 0, 0], 5, 17, 1))})
+        page = guide.render({"commit": None, "scenarios": [both]})
+        self.assertIn("--seed=5 --bots=builtin-2 --follow=1", page)
+        self.assertIn("ToTEngine's second for all", page)
+        self.assertIn("`builtin-2` in the commands", page)
+        self.assertNotIn(guide.SECOND, guide.render({"commit": None, "scenarios": [entry(first)]}))
+        self.assertEqual(guide.bots("builtin-2,1=original-units-1", both), "the original's for the Ones, ToTEngine's second for the others")
+
     def test_a_scenario_half_searched_is_still_to_be_played(self):
         whole = entry({guide.OWN: {"games": 23, "faulty": 1}, guide.ORIGINAL: {"games": 24, "faulty": 0}})
         self.assertTrue(guide.finished(whole, 2, 24))
@@ -164,7 +183,8 @@ class GuideTests(unittest.TestCase):
         self.assertIn("| Ancient | [A Tale](#a-tale) | Ones | ToTEngine's own for all | 2 of 3 |", page)
         self.assertIn("| Ancient | [Lost](#lost) | nobody |", page)
         self.assertIn("they can be watched all the same: [Plain](#plain).", page)
-        self.assertIn("**Still to be played**: To, Come.", page)
+        self.assertIn("computer players among themselves", page)
+        self.assertIn("**Not played enough to say**: To, Come.", page)
         self.assertNotIn("### To, Come", page)
         self.assertEqual(guide.anchor("The Fall of Rome, the Huns' version"), "#the-fall-of-rome-the-huns-version")
 

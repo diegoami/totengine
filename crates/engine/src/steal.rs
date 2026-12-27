@@ -200,6 +200,7 @@ impl WorldState {
             .iter()
             .enumerate()
             .filter(|(_, c)| c.city_id != 0 && c.map_id == 0 && c.owner as u8 == civ)
+            .filter(|(_, c)| crate::several_maps::same_map(c.y, y))
             .map(|(i, c)| {
                 let d = crate::placement::diamond_distance(
                     2 * self.map.stored_w as i32,

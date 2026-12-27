@@ -41,8 +41,8 @@
  ],
  [
   "a ship leaves its cargo",
-  "        if domain == 2 {\n            self.sail(rules, unit, to);\n        } else {\n            self.place_at_head(&[unit], to);\n        }\n",
-  "        self.place_at_head(&[unit], to);\n"
+  "        let group = if domain == 2 {\n            self.sail(rules, unit, to)\n        } else {",
+  "        let group = if domain == 9 {\n            self.sail(rules, unit, to)\n        } else {"
  ],
  [
   "the unarmed stay on top",
@@ -78,5 +78,15 @@
   "the far record's map",
   "                    (word(6), word(8), r[10] as i8),",
   "                    (word(6), word(8), r[4] as i8),"
+ ],
+ [
+  "it stays noticed",
+  "        self.stepped_unnoticed(&group, ground);\n",
+  ""
+ ],
+ [
+  "the owner does not notice",
+  "let ground = self.ground_owner(to.0, to.1);",
+  "let ground = self.ground_owner(to.0, to.1).filter(|_| false);"
  ]
 ]

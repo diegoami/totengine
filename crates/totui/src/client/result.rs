@@ -30,7 +30,7 @@ pub(super) struct ScenarioEnd {
 }
 
 /// The flags and Maximum Turns of a scenario file; 0 without a limit.
-fn limit_of(snapshot: Option<&Vec<u8>>) -> (u16, i16) {
+pub(super) fn limit_of(snapshot: Option<&Vec<u8>>) -> (u16, i16) {
     snapshot
         .and_then(|bytes| tot_kit::parse_sav(bytes).ok())
         .and_then(|save| Some((save.research_settings.flags, save.calendar?.maximum_turns)))

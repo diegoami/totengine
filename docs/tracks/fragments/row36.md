@@ -73,3 +73,22 @@ The search for wins by seeds and line-ups ended with this version (owner, 2026-1
 | `watch-begins.json` | `crates/totui/src/client/watch.rs` | `it_begins_where` (`-p totui --lib`) | 1 |
 
 **`docs/scenario-engine-baseline.json`**: part (d) changes `crates/totui/src/client/scenario.rs` (a game begins in `seat::begin`).
+
+## (e) Moving through a watched game
+
+G asks for a turn, N goes to the next thing that matters, End to the end, `--turn=N` starts at a turn; for `--watch`, `--replay` and a new world, in both clients (`crates/totui/src/client/watch/jump.rs`).
+
+- **The same game.** On the way the same steps are played and only nothing is told. A test goes through a mixed game and a recorded one by a turn, back, to the end and beyond it, and compares each board with the game told in full. The message log keeps every city and event.
+- **Back** is played again from the start, by the recipe the game began with. A running game cannot be copied (its players hold plans of their own), so no boards are kept on the way; the box says how long it takes, by the rounds played so far. Fall of Rome with the original's AI: 40 turns in about five seconds, alone on the test machine.
+- **What matters**: a city of the followed side changes hands or falls (any city, if everybody is followed), a civilization is gone, an event speaks. It is told even at the fastest speed.
+- **Two keys never came through**: both clients pass on a fixed list of keys, and N and End were in neither. A test holds the browser's list against the keys of a watched game.
+
+A test in `tools/test_scenario_guide.py` holds the commits named in `docs/play/*/*.orders` against git: one had been written down wrongly.
+
+**`CHANGELOG.md`** (Unreleased): **Move through a watched game**: to a turn (G, `--turn=N`), to the next thing that matters (N), to the end (End), and back (row 36).
+
+**`docs/evidence/mutations/README.md`**: | `watch-jump.json` | `crates/totui/src/client/watch/jump.rs` | `jump` (`-p totui --lib`) | 7 |
+
+Found on the way and mended: a scenario event of the opening turn was neither told nor kept in the log where a game was started from the command line, for the first round was played before anybody had read it.
+
+**`docs/scenario-engine-baseline.json`**: part (e) changes `crates/totui/src/client/mod.rs` (the box that asks for a turn) and `crates/totui/src/client/desktop.rs` (two keys).

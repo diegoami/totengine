@@ -97,7 +97,8 @@ impl WorldState {
     ) -> (Option<usize>, i32) {
         let (mut best, mut found) = (NO_CITY_DISTANCE, None);
         for (slot, c) in self.cities.iter().enumerate() {
-            if c.city_id == 0 || c.map_id != 0 {
+            let here = crate::several_maps::same_map(c.y, at.1.max(0) as u16);
+            if c.city_id == 0 || c.map_id != 0 || !here {
                 continue;
             }
             if owner.is_some_and(|o| (c.owner & 0xFF) as u8 != o) {

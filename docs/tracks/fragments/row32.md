@@ -120,17 +120,34 @@ Size: about 300 lines, half of them tests of saving and loading (*estimate*).
 
 ## Part 4: characters
 
-A plan only: [characters-plan.md](../../lab/characters-plan.md). The owner decides.
+Steps A and B of [the plan](../../lab/characters-plan.md), as the orchestrator passed on the owner's yes. For watching only.
+
+### Step A: the policy `character-1`
+
+- **What it is.** The ported AI of `original-units-1` with a few settings of ours for a civ. It is never called the original's AI: its own name, its own sign ◊ and a line on the page that says so. (The plan's half-filled circle is not among the signs every desktop font has.)
+- **A sheet** (`crates/engine/src/character/*.txt`) names the scenario by a fingerprint of its map size, city places, owners and objective flags, and the civs by number. All versions of the Fall of Rome have one fingerprint. Numbers and remarks only, nothing of an installation. `engine::character` describes the lines.
+- **Setting 1, temper**: attack, expand and civilize, in place of the leader's. Read wherever the port reads a leader's traits: government, rates, liking, war, talks, worth of an advance, production, Settlers.
+- **Where it is taken**: a watched seat (`LineUp`), the arena and `watch_scenario`. `AiPolicy::parse`, which reads saves and options, does not know it; campaigns and a person's game refuse it. No format changed.
+- **In the start box**: *Who plays whom…* offers it for the civs that have settings, and *All characters* chooses it for all of them. Scenarios without a sheet and new worlds do not show it. Nothing chooses it by itself.
+- **A new tribe** in the slot does not inherit the settings.
+
+**An empty character is `original-units-1`** (*engine run*): the same order log and the same checksum after every round, to the deadline, in the Fall of Rome, AE 1200 BC, Hannibal and Constantine, for all seats and for one seat (seed 3; `CHARACTER_ROUNDS=204`, five minutes). The suite plays the first four rounds of each. The Visigoths' twelve bench games of `original-units-1` came out as in the bench.
+
+**The temper moves little.** Visigoths 1, 1, 0 instead of 0, 0, 0, their own version, seeds 1 to 12: 0.2 objectives more on average (-0.8 to +1.0), no difference shown.
+
+`tools/arena.py run ... --characters SHEET` and the examples' last argument take another sheet.
 
 ## Texts for the shared files
 
-**`CHANGELOG.md`** (Unreleased): **A bot for each civilization** when a scenario is watched, in both clients: the original's AI or ToTEngine's own, with signs in the legend (row 32).
+**`CHANGELOG.md`** (Unreleased): **A bot for each civilization** when a scenario is watched, in both clients: the original's AI, ToTEngine's own or, where one is written, a ToTEngine character, with signs in the legend (row 32).
 
 **`AGENTS.md`**:
 
-> **Bots by seat** (row 32): `engine::lineup::LineUp` is a policy for each seat of a watched game; `native_ai::mixed` keeps the tables and treaties of civs that another policy plays beside `original-units-1`. `tools/arena.py bench` and `report` measure line-ups ([bench](docs/lab/scenario-bench.md)). `original-units-1` stays the faithful policy; [characters](docs/lab/characters-plan.md) wait for the owner. [Fragment](docs/tracks/fragments/row32.md).
+> **Bots by seat** (row 32): `engine::lineup::LineUp` is a policy for each seat of a watched game; `native_ai::mixed` keeps the tables and treaties of civs that another policy plays beside `original-units-1`. `tools/arena.py bench` and `report` measure line-ups ([bench](docs/lab/scenario-bench.md)). `character-1` is that AI with settings of ours from a sheet (`engine::character`), for watched seats only; `original-units-1` stays the faithful policy and never has one ([plan](docs/lab/characters-plan.md)). [Fragment](docs/tracks/fragments/row32.md).
 
-**`docs/evidence/mutations/README.md`**: | `mixed-bots.json` | `crates/engine/src/native_ai/mixed.rs` | `mixed::` | 12/12 |
+**`docs/evidence/mutations/README.md`**: | `character.json` | `crates/engine/src/character.rs` | `character::` | 9/9 |
+
+| `mixed-bots.json` | `crates/engine/src/native_ai/mixed.rs` | `mixed::` | 12/12 |
 
 **`Makefile`** (`test`): `python3 -m unittest discover -s tools -p 'test_arena.py'` and `tools/arena.py` in a `py_compile` line.
 

@@ -2122,6 +2122,12 @@ impl HumanSession {
         self.revision += 1;
     }
 
+    /// All orders so far, and the world.
+    #[cfg(test)]
+    pub(crate) fn trace_for_tests(&self) -> (&str, u64) {
+        (self.game.log(), self.game.world.checksum())
+    }
+
     /// `civ`'s player is gone, and it is born anew.
     #[cfg(test)]
     pub(crate) fn rebirth_for_tests(&mut self, civ: u8) {

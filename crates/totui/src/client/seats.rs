@@ -14,6 +14,8 @@ pub(super) enum Choice {
     Civ(u8),
     /// The same bot for all.
     All(AiPolicy),
+    /// A character for each civ that has one, and the original's AI for the others.
+    Characters,
 }
 
 const FIRST: f64 = 240.;
@@ -23,6 +25,8 @@ const STEP: f64 = 38.;
 pub(super) fn sign(bot: AiPolicy) -> &'static str {
     match bot {
         AiPolicy::OriginalUnits1 => "●",
+        // Of the common signs every desktop font has (WGL4); a half-filled circle is not one.
+        AiPolicy::Character1 => "◊",
         _ => "○",
     }
 }
@@ -38,9 +42,22 @@ pub(super) fn who(lineup: &LineUp) -> String {
             bots.push(bot);
         }
     }
-    bots.sort_by_key(|bot| *bot != AiPolicy::OriginalUnits1);
+    bots.sort_by_key(|bot| match bot {
+        AiPolicy::OriginalUnits1 => 0,
+        AiPolicy::Character1 => 1,
+        _ => 2,
+    });
     let named = |bot: &AiPolicy| format!("{} {}", sign(*bot), watch::bot_name(*bot));
     bots.iter().map(named).collect::<Vec<_>>().join(" · ")
+}
+
+/// The bot after this one at a click on `civ`'s; a character only where one is written.
+fn next(bot: AiPolicy, civ: u8, characters: u8) -> AiPolicy {
+    match bot {
+        AiPolicy::OriginalUnits1 if characters >> civ & 1 != 0 => AiPolicy::Character1,
+        AiPolicy::Character1 => AiPolicy::BuiltIn1,
+        _ => setup::other_opponents(bot),
+    }
 }
 
 impl ScenarioChoice {
@@ -55,6 +72,8 @@ pub(super) struct Page {
     about: String,
     civs: Vec<(u8, String, String)>,
     lineup: LineUp,
+    /// The civs with a character, a bit each.
+    characters: u8,
 }
 
 impl Page {
@@ -68,6 +87,7 @@ impl Page {
             about: choice.path.clone(),
             civs: civs.map(row).collect(),
             lineup: choice.lineup(),
+            characters: choice.characters,
         }
     }
 }
@@ -80,6 +100,7 @@ impl Client {
             about: "A new world".into(),
             civs: (1..=self.civs).map(row).collect(),
             lineup: self.world_lineup(),
+            characters: 0,
         }
     }
 
@@ -92,22 +113,27 @@ impl Client {
     }
 
     pub(super) fn choose_seat(&mut self, what: Choice) {
-        let changed = |lineup: LineUp| match what {
-            Choice::Civ(civ) => Some(lineup.with(civ, setup::other_opponents(lineup.of(civ)))),
+        let changed = |lineup: LineUp, characters: u8| match what {
+            Choice::Civ(civ) => Some(lineup.with(civ, next(lineup.of(civ), civ, characters))),
             Choice::All(bot) => Some(bot.into()),
+            Choice::Characters => {
+                let civs = (1..8).filter(|c| characters >> c & 1 != 0);
+                let rest = LineUp::from(AiPolicy::OriginalUnits1);
+                Some(civs.fold(rest, |all, civ| all.with(civ, AiPolicy::Character1)))
+            }
             Choice::Open | Choice::Back => None,
         };
         if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
             match what {
                 Choice::Open => choice.seats_open = choice.offers_original(),
                 Choice::Back => choice.seats_open = false,
-                _ => choice.seats = changed(choice.lineup()),
+                _ => choice.seats = changed(choice.lineup(), choice.characters),
             }
         } else if matches!(self.modal, Some(Modal::WorldSeats)) {
             match what {
                 Choice::Back => self.modal = None,
                 Choice::Open => {}
-                _ => self.world_seats = changed(self.world_lineup()),
+                _ => self.world_seats = changed(self.world_lineup(), 0),
             }
         } else if self.modal.is_none() && self.loaded.is_none() && what == Choice::Open {
             self.open(Modal::WorldSeats);
@@ -124,14 +150,19 @@ pub(super) fn buttons(page: &Page) -> Vec<Button> {
         label,
         action: Action::Seats(what),
     };
-    let all = |x, bot: AiPolicy| {
-        let label = format!("All: {}", watch::bot_name(bot));
-        button(x, 196., 296., label, Choice::All(bot))
+    let mut heads: Vec<_> = [AiPolicy::OriginalUnits1, AiPolicy::BuiltIn1]
+        .map(|bot| (format!("All: {}", watch::bot_name(bot)), Choice::All(bot)))
+        .into();
+    if page.characters != 0 {
+        let sign = sign(AiPolicy::Character1);
+        heads.insert(1, (format!("{sign} All characters"), Choice::Characters));
+    }
+    // Side by side over the page's 600 pixels.
+    let step = 608. / heads.len() as f64;
+    let head = |(i, (label, what)): (usize, (String, Choice))| {
+        button(212. + i as f64 * step, 196., step - 8., label, what)
     };
-    let mut out = vec![
-        all(212., AiPolicy::OriginalUnits1),
-        all(516., AiPolicy::BuiltIn1),
-    ];
+    let mut out: Vec<Button> = heads.into_iter().enumerate().map(head).collect();
     for (i, (civ, ..)) in page.civs.iter().enumerate() {
         let bot = page.lineup.of(*civ);
         let label = format!("{} {}", sign(bot), watch::bot_name(bot));
@@ -153,13 +184,15 @@ pub(super) fn draws(page: &Page, draws: &mut Vec<Draw>) {
         line(352., y + 2., has, style::TYPE_SMALL, style::TEXT_DIM);
     }
     let y = FIRST + page.civs.len() as f64 * STEP + 8.;
-    for (i, words) in [
+    let mut notes = vec![
         "ToTEngine's own AI knows no treaties: it attacks whom it can, and a",
         "peace with it ends there. It builds no wonders, ships or aircraft.",
-    ]
-    .into_iter()
-    .enumerate()
-    {
+    ];
+    if page.characters != 0 {
+        notes.push("A character (◊) is ours too: the original's rules with settings of ours for");
+        notes.push("this civilization. It is not the original's AI.");
+    }
+    for (i, words) in notes.into_iter().enumerate() {
         let y = y + i as f64 * 19.;
         line(212., y, words, style::TYPE_SMALL, style::TEXT);
     }

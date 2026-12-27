@@ -288,7 +288,7 @@ impl WorldState {
         let allied = word & ALLIANCE != 0;
         let ((mine, own_missiles), (theirs, missiles)) = (self.might(civ), self.might(person));
         let (aggression, civilized) = self.leader_temper(rules, c);
-        let expansion = crate::restart::expansion(rules, self.ai_state.leader_ids[c]);
+        let expansion = self.leader_expansion(rules, c);
         let (known, taught) = (self.acquired(civ), self.acquired(person));
         let mut change = 0;
         let (mut foes, mut wiser, mut besieged) = (0, 0, 0);

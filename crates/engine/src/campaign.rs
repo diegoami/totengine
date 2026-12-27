@@ -31,6 +31,9 @@ pub enum AiPolicy {
     /// `builtin-1` with the original's unit AI for its land units ([`crate::native_ai`]).
     /// Experimental; never a default.
     OriginalUnits1,
+    /// The same AI with settings of ours for a civ ([`crate::character`]), for watched scenarios only: no
+    /// other game takes it, and [`AiPolicy::parse`], which reads saves, does not know it.
+    Character1,
 }
 
 impl AiPolicy {
@@ -39,6 +42,7 @@ impl AiPolicy {
             Self::AiV1 => "ai-v1",
             Self::BuiltIn1 => BuiltInAi::POLICY,
             Self::OriginalUnits1 => OriginalUnits::POLICY,
+            Self::Character1 => crate::character::POLICY,
         }
     }
     pub fn parse(id: &str) -> Result<Self, String> {
@@ -48,6 +52,11 @@ impl AiPolicy {
             "original-units-1" => Ok(Self::OriginalUnits1),
             _ => Err(format!("unsupported campaign AI policy {id}")),
         }
+    }
+
+    /// Whether the original's ported AI runs the civ, with settings of ours or without.
+    pub(crate) fn runs_the_originals(self) -> bool {
+        matches!(self, Self::OriginalUnits1 | Self::Character1)
     }
 
     /// The policy's player for `civ`, as built at a game's start.
@@ -61,6 +70,7 @@ impl AiPolicy {
             Self::AiV1 => Box::new(AiV1::new(rules, seed, civ)),
             Self::BuiltIn1 => Box::new(BuiltInAi::new(rules, seed, civ)?),
             Self::OriginalUnits1 => Box::new(OriginalUnits::new(rules, seed, civ)?),
+            Self::Character1 => return Err(WATCHED_ONLY.into()),
         })
     }
 
@@ -72,12 +82,17 @@ impl AiPolicy {
         seed: u64,
         civ: u8,
     ) -> Result<Box<dyn Player>, String> {
-        if self == Self::OriginalUnits1 && game.world.counts_as_original(&game.rules) {
+        if self == Self::Character1 && game.world.human_mask != 0 {
+            return Err(WATCHED_ONLY.into());
+        }
+        if self.runs_the_originals() && game.world.counts_as_original(&game.rules) {
             return Ok(Box::new(OriginalUnits::counting(&game.rules, seed, civ)?));
         }
         self.player(&game.rules, seed, civ)
     }
 }
+
+const WATCHED_ONLY: &str = "character-1 plays only where a scenario is watched";
 
 pub struct Campaign {
     pub game: Game,

@@ -10,6 +10,7 @@
 //! seed plays the same game again.
 
 use super::*;
+use crate::character::{scenario_key, Cast, Sheet};
 use crate::lineup::LineUp;
 use crate::player::OrderResult;
 use crate::victory::{objective_score, ObjectiveCountRule, ObjectiveScore};
@@ -235,8 +236,28 @@ impl HumanSession {
         lineup: impl Into<LineUp>,
         seed: u64,
     ) -> Result<Self, String> {
+        Self::watch_scenario_with(input, viewer, lineup, None, seed)
+    }
+
+    /// The same with this sheet of characters for the seats of `character-1`, not our own one for the
+    /// scenario ([`Sheet::shipped`]). A seat without settings plays as one of `original-units-1`.
+    pub fn watch_scenario_with(
+        input: ScenarioInput<'_>,
+        viewer: u8,
+        lineup: impl Into<LineUp>,
+        sheet: Option<Sheet>,
+        seed: u64,
+    ) -> Result<Self, String> {
         let lineup = lineup.into();
         let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
+        let scenario = scenario_key(&saved);
+        if sheet.is_some_and(|s| s.scenario != scenario) {
+            return Err(format!(
+                "the characters are not for this scenario, {scenario:016x}"
+            ));
+        }
+        let sheet = sheet.or_else(|| Sheet::shipped(scenario));
+        let cast = sheet.map_or_else(Cast::default, |s| s.cast);
         let mode = crate::scenario::start_mode(
             &saved,
             &input.rules,
@@ -264,6 +285,7 @@ impl HumanSession {
         if lineup.has_the_originals() {
             game.take_over_plans(input.snapshot, resumed)?;
         }
+        game.world.cast = cast.only(lineup.characters());
         Self::watch(game, origin, viewer, lineup, seed, 1..=7, resumed)
     }
 

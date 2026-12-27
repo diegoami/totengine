@@ -2,9 +2,10 @@
 //! the time of each turn, what there was to see, the state it ended in, and the count of objectives
 //! at the deadline.
 //!
-//! cargo run --release -p engine --example watch_scenario -- SCENARIO [BOT] [SEED] [TURNS]
+//! cargo run --release -p engine --example watch_scenario -- SCENARIO [BOT] [SEED] [TURNS] [CHARACTERS]
 //!
 //! BOT is a policy for all, with exceptions by civ number: `original-units-1,3=builtin-1`.
+//! CHARACTERS is a sheet for the seats of `character-1` ([`engine::character`]), in place of our own.
 //! `Rules.txt` and `Events.txt` are read from the scenario's folder, or from the one above it.
 #[path = "shared/files.rs"]
 mod files;
@@ -25,8 +26,11 @@ fn main() -> Result<(), String> {
     if let Some(folder) = &files.lent_by {
         println!("Rules and events of the folder above, {}", folder.display());
     }
+    let key = engine::character::scenario_key(&files.saved);
+    println!("scenario {key:016x}");
+    let sheet = files::characters(args.get(4))?;
     let viewer = files.saved.player_civ.max(1);
-    let mut s = HumanSession::watch_scenario(files.input(), viewer, bot, seed)?;
+    let mut s = HumanSession::watch_scenario_with(files.input(), viewer, bot, sheet, seed)?;
     let first = s.view().observation.turn;
     let (start, mut round) = (Instant::now(), Instant::now());
     let (mut steps, mut moves, mut fights, mut taken, mut slowest) = (0, 0, 0, 0, (0., 0));

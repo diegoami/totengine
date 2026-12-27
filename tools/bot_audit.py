@@ -21,6 +21,7 @@ COLUMNS = [
     ("won", "attacks_won", "attacks"),
     ("bad odds", "attacks_at_bad_odds", "attacks"),
     ("steps back", "steps_back", "steps"),
+    ("back into a city", "steps_back_into_city", "steps_into_city"),
     ("idle 10+", "army_turns_idle", "army_turns"),
     ("built", "army_built", None),
     ("never moved", "army_built_never_moved", "army_built"),

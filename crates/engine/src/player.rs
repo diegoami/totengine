@@ -932,12 +932,10 @@ pub struct Closer {
 }
 
 impl Observation {
-    /// Where [`Observation::seen`] keeps the tile; `None` off the map. The one place that counts it.
+    /// Where [`Observation::seen`] keeps the tile, on whatever map it is; `None` off the board.
     pub fn index(&self, x: i32, y: i32) -> Option<usize> {
-        let (w2, h) = (i32::from(self.w2), i32::from(self.h));
-        ((0..w2).contains(&x) && (0..h).contains(&y) && (x ^ y) & 1 == 0)
-            .then(|| (y * (w2 / 2) + x / 2) as usize)
-            .filter(|&i| i < self.seen.len())
+        let (w2, h, tiles) = (self.w2.into(), self.h.into(), self.seen.len());
+        crate::several_maps::tile_index(w2, h, tiles, x, y).filter(|_| (x ^ y) & 1 == 0)
     }
 
     /// The tile a step by (dx, dy) leads to, over the seam where the world has none.

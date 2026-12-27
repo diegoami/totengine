@@ -103,7 +103,9 @@ impl Audit {
                 alive: true,
             });
             if life.at != (u.x, u.y) {
-                steps.push((u.owner, life.trail.contains(&(u.x, u.y))));
+                let back = life.trail.contains(&(u.x, u.y));
+                let home = city_at(w, (u.x, u.y)).is_some();
+                steps.push((u.owner, back, home));
                 life.trail.push(life.at);
                 if life.trail.len() > TRAIL {
                     life.trail.remove(0);
@@ -114,9 +116,11 @@ impl Audit {
         for (id, life) in &mut self.lives {
             life.alive &= seen.contains(id);
         }
-        for (civ, back) in steps {
+        for (civ, back, home) in steps {
             self.add(civ, "steps", 1);
             self.add(civ, "steps_back", i64::from(back));
+            self.add(civ, "steps_into_city", i64::from(home));
+            self.add(civ, "steps_back_into_city", i64::from(back && home));
         }
     }
 

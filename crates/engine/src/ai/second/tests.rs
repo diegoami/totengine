@@ -253,3 +253,23 @@ fn it_buys_at_a_persons_price_and_conditions() {
         );
     }
 }
+
+#[test]
+fn an_army_knows_no_way_to_another_map() {
+    use crate::several_maps::row_on;
+    let rules = rules();
+    let mut obs = field(&rules);
+    obs.seen = obs.seen.repeat(2);
+    obs.improvements = vec![0; obs.seen.len()];
+    let below = |y| row_on(1, y);
+    assert_eq!(obs.index(4, below(2).into()), Some(20 * 16 + 2 * 20 + 2));
+    assert_eq!(obs.beside((4, 15), (0, 2)), None);
+    // The city stands on the second map: the soldier of that map marches, the one of the first does not.
+    obs.cities = vec![city(0, 2, 30, below(8))];
+    obs.units = vec![unit(0, 1, 10, 8), unit(1, 1, 10, below(8))];
+    let mut ai = bot(&rules);
+    assert_eq!(ai.act(&obs), Order::Fortify { unit: 0 });
+    obs.units[0].moves_left = 0;
+    let to = (12, below(8));
+    assert_eq!(ai.act(&obs), Order::Move { unit: 1, to });
+}

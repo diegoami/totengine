@@ -342,19 +342,20 @@ impl HumanSession {
         });
         // The turn's start may have put a person's question.
         session.decision = None;
-        if session.game.may_run_opening_events() {
-            session.game.run_opening_events(viewer)?;
-        }
-        // As a new game of a person's asks for it.
-        if session.may_close_terrain() {
-            session.game.close_terrain(viewer);
-        }
+        // First of all, for an opening event may need one.
         match session.may_correct() {
             0 => {}
             which => {
                 session.game.correct(viewer, which)?;
                 session.seat_players_anew()?;
             }
+        }
+        if session.game.may_run_opening_events() {
+            session.game.run_opening_events(viewer)?;
+        }
+        // As a new game of a person's asks for it.
+        if session.may_close_terrain() {
+            session.game.close_terrain(viewer);
         }
         if let Some(lists) = session.may_name_cities() {
             session.game.name_cities(viewer, lists)?;

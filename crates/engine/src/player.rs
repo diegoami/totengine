@@ -2270,10 +2270,17 @@ impl Game {
         self.log_line(&format!("Q {} {civ} close-terrain", self.world.turn));
     }
 
+    /// The corrections that make a difference under these rules and with these events.
+    pub(crate) fn useful_corrections(&self) -> u32 {
+        let sends = (self.events.as_ref()).is_some_and(crate::events::EventEngine::sends_units);
+        let sent = if sends { crate::air::SENT_UNITS } else { 0 };
+        crate::air::useful_corrections(&self.rules) | sent
+    }
+
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
     /// them, and the log says which.
     pub(crate) fn correct(&mut self, civ: u8, corrections: u32) -> Result<(), &'static str> {
-        if corrections == 0 || corrections & !crate::air::useful_corrections(&self.rules) != 0 {
+        if corrections == 0 || corrections & !self.useful_corrections() != 0 {
             return Err("these rules have no such correction");
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {

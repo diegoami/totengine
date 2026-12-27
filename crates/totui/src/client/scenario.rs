@@ -315,6 +315,8 @@ impl Client {
             seed,
             &identity,
         )?;
+        // First, for an event of the opening turn may need one.
+        session.ask_corrections()?;
         // The events of the turn the scenario begins on, as in the original.
         if session.may_run_opening_events() {
             session.submit(Request {
@@ -334,7 +336,6 @@ impl Client {
             })?;
         }
         session.ask_city_names()?;
-        session.ask_corrections()?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         self.status = format!(
             "Experimental scenario: {} as the {}{}. Not faithful scenario play; see the gaps shown before starting.",

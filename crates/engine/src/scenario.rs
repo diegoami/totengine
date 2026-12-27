@@ -111,10 +111,11 @@ pub const FIRED_TRIGGERS: [&str; 12] = [
     "BRIBEUNIT",
 ];
 /// Actions and modifiers that change the game today.
-pub const APPLIED_ACTIONS: [&str; 19] = [
+pub const APPLIED_ACTIONS: [&str; 20] = [
     "ENDGAME",
     "CHANGEMONEY",
     "CREATEUNIT",
+    "MOVEUNIT",
     "GIVETECHNOLOGY",
     "TAKETECHNOLOGY",
     "CHANGETERRAIN",

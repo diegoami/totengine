@@ -1,0 +1,16 @@
+{
+  "binary": "civ2.bak, Test of Time 1.1, unpatched",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "evidence": "native probe",
+  "command": "python3 tools/move_unit_check.py --report docs/evidence/move-unit.json --vectors docs/evidence/move-unit-vectors.txt",
+  "seen": {
+    "contexts O": 1000,
+    "contexts T": 2000,
+    "contexts that send none": 1756,
+    "slot: named type, as shipped otherwise than mended": 456,
+    "slot: named type, contexts": 1419,
+    "units sent": 2723
+  },
+  "vectors_sha256": "d30b3c08aca43d89abbc3fe0f1b920f297436cf6b11784adf54d66b1c1422c63",
+  "scope": "The event action MOVEUNIT: which units it sends where. Executed from the unpatched civ2.bak under Unicorn.\n\nEach context is an Events.txt body written here. The original's own parser 0x4d3e44 reads it, and its dispatcher 0x4d3ae8\nruns the action 0x4d26e2 over a table of units. Out come the units whose record changed; anything but the orders\n(`+0x11` = 0x0c), the mission (`+0x0e` = 0x37) and the destination (`+0x14`) fails the run.\n\n**A unit's name.** The original compares the type the event names with the number of the unit's *slot* (0x4d284c), so that a\nnamed type moves the one unit that happens to stand in that slot. ToTPP mends it (`[MoveUnitEvent]`, a jump at that\ninstruction to a comparison with the unit's type). Contexts of kind `T` have the mended comparison in its place, those of kind\n`O` name ANYUNIT and run as shipped. `slot` in the report counts what the shipped comparison does with a named type.\n\nReplaced beside what event_words_check.py replaces: nothing.\n\n  CIVTOT_HOME=... python3 tools/move_unit_check.py --report docs/evidence/move-unit.json --vectors docs/evidence/move-unit-vectors.txt"
+}

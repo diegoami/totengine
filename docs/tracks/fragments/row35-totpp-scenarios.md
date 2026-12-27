@@ -14,6 +14,26 @@ The files are the Scenario League wiki's; none is in the repository. Names and n
 
 Mutations: `save-frames.json`, `crates/tot-kit/src/sav.rs`, test filter `sav::`, 16 of 16.
 
+## MOVEUNIT: a computer's army goes where the scenario sends it
+
+18 of the 48 scenarios have it, 477 actions in all, most of the industrial age and the World Wars among them. Of the installed ones two spare files of Hannibal have it.
+
+**What the original does** (*native*, `tools/move_unit_check.py`, evidence `move-unit.json`, `move-unit-vectors.txt`: 3,000 event files read by its parser `0x4d3e44` and run by its handler `0x4d26e2`): it goes through the units from the last slot down. A unit of the named civ between the four corners gets the orders "Go to", the destination and the mission `0x37`, which the strategy pass then leaves alone (`0x508799`). Left out are units asleep, at work, under way or on alert, and missiles. A person's units and a dead civ's are not sent. `numbertomove` is required: without it, or with a remark behind a name, the original refuses the whole file.
+
+**A defect of the original, and whom we follow.** It compares the unit type of the event with the number of the unit's *slot* (`0x4d284c`), so that `unit=` with a name sends whoever stands in that slot; only ANYUNIT works. In 456 of 1,419 contexts with a name that makes a difference. ToTPP mends it (`[MoveUnitEvent]`, on in the installed `TOTPP.ini`) by comparing the unit's type. The engine does as ToTPP, for which the scenarios that name a type were made.
+
+**Which games.** A correction bit of new games, 32, asked for only where the events have the action; older games go on without. It is asked for before the opening events now, for one of them may need it; `may_run_opening_events` allows that.
+
+**What becomes of the order.** With the original's AI the unit's visit carries it out, as in the original: units in the open march, a city's defenders stay (Frederick the Great, 25 turns: of 3,198 unit turns without a step 2,830 were in cities). `builtin-1` does not know the order, so the turn's order pass walks it (`WorldState::march`, engine policy); a defender in a city and the last unit of one stay.
+
+**Not done:** units on other maps than the first.
+
+Mutations: `move-unit.json`, `crates/engine/src/effects.rs`, `native_move_unit`, 15 of 15.
+
+## Unit types past the 80th
+
+The original has 80 rows: a civ's record counts its units by type in 80 bytes, and its own parser knows no further type. ToTPP's `[Units]` adds some, and Burma Campaign and the Spanish Civil War use them. The strategy pass already passed over their count; when it disbanded such a unit it asked for the count all the same and crashed. Now the living units are asked (`strategy_missions.rs`). No test of its own: both scenarios play since, the Spanish Civil War to its deadline.
+
 ## Registry texts
 
 ### `docs/evidence/mutations/README.md`
@@ -21,11 +41,13 @@ Mutations: `save-frames.json`, `crates/tot-kit/src/sav.rs`, test filter `sav::`,
 | `save-frames.json` | `crates/tot-kit/src/sav.rs` | `sav::` (`-p tot-kit --lib`) | 16 |
 | `staged-talks.json` | `crates/engine/src/native_ai/parley.rs` | `native_staged_talks` | 18 |
 | `staged-loop.json` | `crates/engine/src/native_ai.rs` | `the_loop_visits` | 5 |
+| `move-unit.json` | `crates/engine/src/effects.rs` | `native_move_unit` | 15 |
 
 ### `CHANGELOG.md` (Unreleased)
 
 - Scenarios of Test of Time's first version (0x31) and of ToTPP's older releases (0x33) open, and so do files with a city that has no name.
 - The original's AI plays scenarios with the option for civilizations whose friends and foes are given (0x8000): Cradle of Blood, Ancient Steel and others. It treats an ally in talks as the original does.
+- The scenario event MOVEUNIT sends a computer civilization's units on their way, in new games.
 
 ## Option 0x8000: Cradle of Blood and five others for the original's AI
 

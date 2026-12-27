@@ -1944,9 +1944,12 @@ impl HumanSession {
     }
 
     /// Whether [`Command::OpeningEvents`] is of use now: a scenario with events has begun from its
-    /// file and nothing has been played.
+    /// file and nothing has been played. Corrections may have been asked for: an opening event may need one.
     pub fn may_run_opening_events(&self) -> bool {
-        self.staged_round.is_none() && self.journal.is_empty() && self.game.may_run_opening_events()
+        let only_corrections = self.journal.iter().all(|op| {
+            matches!(op, Operation::Input(request) if matches!(request.command, Command::Corrections { .. }))
+        });
+        self.staged_round.is_none() && only_corrections && self.game.may_run_opening_events()
     }
 
     /// Nothing has been played but the opening events, and what a new game asks for before it starts.
@@ -1971,7 +1974,7 @@ impl HumanSession {
     /// The corrections a game may still ask for.
     fn may_correct(&self) -> u32 {
         if self.may_choose_rules() {
-            crate::air::useful_corrections(&self.game.rules) & !self.game.world.corrections
+            self.game.useful_corrections() & !self.game.world.corrections
         } else {
             0
         }

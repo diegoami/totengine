@@ -93,6 +93,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- A new world that is watched can have another computer player in each seat too, from the setup screen.
 - **Scenario sheets with sixteen terrains** (Hannibal, Warring States) are drawn by their own layout, mountains and coasts included (#886); woods, hills and mountains join up as in the original, in every game; wonders from the 47th on have their own pictures (#885).
 - The scenario page says which civilizations have no city on the map that is played (Midgard, Warring States).
 - Watching: a fight's labels no longer cover city names, a unit type that names its civilization says it once, and in a scenario without a protagonist F chooses whose result is shown, with every other civilization's verdict below it.

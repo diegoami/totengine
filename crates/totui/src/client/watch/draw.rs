@@ -1,15 +1,20 @@
 //! The picture of a watched game: the stage's cities and units in the strong colours of their
-//! civs, one figure on a tile, a legend, captions and cards.
+//! civs, one figure on a tile, the list of the civs, captions and cards.
 
 use super::show::{ease, Beat, Fight, Piece, Town};
 use super::*;
 
 const HEAD_H: f64 = 38.;
 const HEAD: u32 = 22;
-const CAPTION: u32 = 27;
+/// The smallest letters of what is told.
+const CAPTION_LEAST: u32 = 14;
 const PLATE: u32 = 15;
-const SIGN: f64 = 22.;
-const ROW: f64 = 24.;
+/// A row of the list of the civs in the side column, and the line that has them all where there is no such column.
+const ROW: f64 = 20.;
+const LINE_H: f64 = 24.;
+const LIST: u32 = 14;
+/// A dark ground that lets most of the map through.
+const GLASS: &str = "#0c100ca0";
 
 /// Strong and far apart; the barbarians black.
 const COLORS: [&str; 8] = [
@@ -77,6 +82,15 @@ fn width(line: &str, size: u32) -> f64 {
     line.chars().count() as f64 * f64::from(size) * 0.53
 }
 
+/// A name of no more than so many letters.
+fn short(name: &str, keep: usize) -> String {
+    if name.chars().count() <= keep {
+        return name.into();
+    }
+    let cut: String = name.chars().take(keep.saturating_sub(1)).collect();
+    cut.trim_end().to_string() + "…"
+}
+
 fn diamond(draws: &mut Vec<Draw>, x: f64, y: f64, hw: f64, hh: f64, color: &str, width: f64) {
     for (ax, ay, bx, by) in [
         (-hw, 0., 0., -hh),
@@ -128,18 +142,23 @@ fn plate(draws: &mut Vec<Draw>, x: f64, y: f64, civ: u8, words: &str, size: u32)
     draws.push(text(x + 6., y + 1., words, size, ink(civ)));
 }
 
+/// A civ in the list: its number and name, its cities and its objectives.
+type Row = (u8, String, usize, Option<i32>);
+
 impl Client {
-    /// The strip, the stage, the head line, the legend and what is told.
+    /// The strip, the stage, the head line, the civs and what is told.
     pub(in crate::client) fn watch_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
         let Some(w) = self.watch.as_ref().filter(|_| self.watching()) else {
             return;
         };
         let (mx, my, mw, mh) = self.map_rect();
         self.stage_draw(draws, v, w);
-        if !self.filming() {
-            draws.push(rect(mx, my + mh, mw, chrome::STRIP_H, style::STATUS_BG));
-            draws.push(rect(mx, my + mh, mw, 1., style::GOLD_DIM));
+        if self.filming() {
+            self.film_draw(draws, w);
+            return;
         }
+        draws.push(rect(mx, my + mh, mw, chrome::STRIP_H, style::STATUS_BG));
+        draws.push(rect(mx, my + mh, mw, 1., style::GOLD_DIM));
         draws.push(rect(mx, my, mw, HEAD_H, style::STATUS_BG));
         draws.push(rect(mx, my + HEAD_H, mw, 1., style::GOLD_DIM));
         let head = &w.show.head;
@@ -150,49 +169,100 @@ impl Client {
             HEAD,
             style::TEXT_BRIGHT,
         ));
+        // What is told stands in the head line, not on the map: beside the date, as large as there is room for.
+        let after = mx + 12. + width(&head.when, HEAD) + 24.;
         let about = format!("{} · seed {}", seats::who(&w.lineup), w.seed);
-        let x = mx + mw - 12. - width(&about, style::TYPE_SMALL);
-        draws.push(text(
-            x,
-            my + 13.,
-            &about,
-            style::TYPE_SMALL,
-            style::TEXT_DIM,
-        ));
-        self.legend_draw(draws, w);
-        if let Some((civ, line)) = &w.show.caption {
-            let wide = width(line, CAPTION) + 58.;
-            let x = (mx + (mw - wide) / 2.).max(mx);
-            // Below, or above when the map's end leaves the action down there.
-            let low = w.show.focus().and_then(|at| self.spot(v, place(at)));
-            let high = low.is_some_and(|(_, py)| py > my + mh * 0.74);
-            let y = if high {
-                my + HEAD_H + 12.
-            } else {
-                my + mh - 66.
+        let about_x = mx + mw - 12. - width(&about, style::TYPE_SMALL);
+        let told = (w.show.caption.as_ref().filter(|_| w.told)).map(|(civ, line)| {
+            let size = |room: f64| {
+                (CAPTION_LEAST..=HEAD)
+                    .rev()
+                    .find(|&s| width(line, s) + 30. <= room)
             };
-            let x = if high { x.max(mx + mw - wide - 12.) } else { x };
-            draws.push(rect(x - 2., y - 2., wide + 4., 52., "#101010"));
-            draws.push(rect(x, y, wide, 48., style::INSET));
-            draws.push(rect(x, y, 22., 48., color(*civ)));
-            draws.push(text(x + 38., y + 9., line, CAPTION, style::TEXT_BRIGHT));
+            let beside = size(about_x - 20. - after);
+            let size = beside
+                .or(size(mx + mw - 12. - after))
+                .unwrap_or(CAPTION_LEAST);
+            (*civ, line, size, beside.is_some())
+        });
+        if told.is_none_or(|t| t.3) {
+            draws.push(text(
+                about_x,
+                my + 13.,
+                &about,
+                style::TYPE_SMALL,
+                style::TEXT_DIM,
+            ));
         }
-        if let Some((title, lines)) = &w.show.card {
-            self.card_draw(draws, title, lines);
+        if let Some((civ, line, size, _)) = told {
+            draws.push(rect(after - 1., my + 8., 20., 22., edge(civ)));
+            draws.push(rect(after, my + 9., 18., 20., color(civ)));
+            let y = my + 7. + f64::from(HEAD - size) / 2.;
+            draws.push(text(after + 28., y, line, size, style::GOLD));
+        }
+        if self.civs_in_line() {
+            let y = my + HEAD_H + 1.;
+            draws.push(rect(mx, y, mw, LINE_H, style::INSET));
+            self.civ_line_draw(draws, w, (mx + 6., y, mw - 12.));
+        }
+        if let Some((title, lines)) = w.show.card.as_ref().filter(|_| w.told) {
+            self.card_draw(draws, title, lines, style::INSET);
         }
     }
 
-    fn card_draw(&self, draws: &mut Vec<Draw>, title: &str, lines: &[String]) {
+    /// A film: the map to every edge of the window, and on it only what is wanted, on grounds the map shines through: the
+    /// date with the civs at the top (L), what is told at the bottom (M).
+    fn film_draw(&self, draws: &mut Vec<Draw>, w: &Watching) {
         let (mx, my, mw, mh) = self.map_rect();
-        let size = if lines.len() > 4 { 20 } else { 24 };
+        if w.list {
+            let when = &w.show.head.when;
+            let (x, y) = (mx + 10., my + 8.);
+            let date = width(when, 17) + 14.;
+            let keep = self.names_that_fit(w, mw - 20. - date);
+            let wide = self.civ_line_width(w, keep);
+            draws.push(rect(x, y, date + wide, LINE_H, GLASS));
+            draws.push(text(x + 8., y + 2., when, 17, style::TEXT_BRIGHT));
+            self.civ_line_draw(draws, w, (x + date, y, mw - 20. - date));
+        }
+        if !w.told {
+            return;
+        }
+        if let Some((civ, line)) = &w.show.caption {
+            let size = |s: &u32| width(line, *s) + 50. <= mw - 20.;
+            let size = (CAPTION_LEAST..=20)
+                .rev()
+                .find(size)
+                .unwrap_or(CAPTION_LEAST);
+            let wide = width(line, size) + 44.;
+            let (x, y) = (mx + (mw - wide) / 2., my + mh - 42.);
+            draws.push(rect(x, y, wide, 32., GLASS));
+            draws.push(rect(x + 9., y + 7., 18., 18., edge(*civ)));
+            draws.push(rect(x + 10., y + 8., 16., 16., color(*civ)));
+            let y = y + 5. + f64::from(20 - size) / 2.;
+            draws.push(text(x + 36., y, line, size, style::TEXT_BRIGHT));
+        }
+        if let Some((title, lines)) = &w.show.card {
+            self.card_draw(draws, title, lines, GLASS);
+        }
+    }
+
+    fn card_draw(&self, draws: &mut Vec<Draw>, title: &str, lines: &[String], ground: &str) {
+        let (mx, my, mw, mh) = self.map_rect();
+        let size = if lines.len() > 4 || ground == GLASS {
+            18
+        } else {
+            22
+        };
         let step = f64::from(size) * 1.45;
         let head = if title.is_empty() { 0. } else { 46. };
         let longest = lines.iter().map(|l| width(l, size)).fold(0., f64::max);
         let wide = (longest.max(width(title, 28)) + 64.).clamp(420., mw - 40.);
         let high = head + step * lines.len() as f64 + 40.;
         let (x, y) = (mx + (mw - wide) / 2., my + mh - high - 36.);
-        draws.push(rect(x - 2., y - 2., wide + 4., high + 4., style::GOLD));
-        draws.push(rect(x, y, wide, high, style::INSET));
+        if ground != GLASS {
+            draws.push(rect(x - 2., y - 2., wide + 4., high + 4., style::GOLD));
+        }
+        draws.push(rect(x, y, wide, high, ground));
         if !title.is_empty() {
             draws.push(text(x + 32., y + 18., title, 28, style::GOLD));
         }
@@ -202,58 +272,133 @@ impl Client {
         }
     }
 
-    /// Each civ with its colour, cities and objectives; the one followed is marked.
-    fn legend_draw(&self, draws: &mut Vec<Draw>, w: &Watching) {
-        let (mx, my, ..) = self.map_rect();
+    /// The civs stand in a line under the head line on a stage without the side column.
+    fn civs_in_line(&self) -> bool {
+        self.side_x().is_none() && self.watch.as_ref().is_some_and(|w| w.list)
+    }
+
+    /// Height of all that stands above the stage.
+    pub(super) fn head_height(&self) -> f64 {
+        if self.filming() {
+            return 0.;
+        }
+        HEAD_H + if self.civs_in_line() { LINE_H } else { 0. }
+    }
+
+    /// Whether the civs' bots differ, so that each bears the sign of its own.
+    fn signs(&self, w: &Watching, civ: u8) -> Option<&'static str> {
+        (w.lineup.alike().is_none() && civ != 0).then(|| seats::sign(w.lineup.of(civ)))
+    }
+
+    /// What stands in the line for a civ: its sign, its name, its cities and its objectives.
+    fn line_words(&self, w: &Watching, row: &Row, keep: usize) -> [(String, &'static str); 4] {
+        let (civ, name, cities, own) = row;
+        [
+            (self.signs(w, *civ).unwrap_or("").into(), style::GOLD),
+            (short(name, keep), style::TEXT_BRIGHT),
+            (cities.to_string(), style::TEXT_BRIGHT),
+            (own.map(|o| o.to_string()).unwrap_or_default(), style::GOLD),
+        ]
+    }
+
+    /// The line's width with names of so many letters.
+    fn civ_line_width(&self, w: &Watching, keep: usize) -> f64 {
+        let parts = |row| {
+            self.line_words(w, row, keep)
+                .into_iter()
+                .filter(|p| !p.0.is_empty())
+        };
+        let row = |row| 28. + parts(row).map(|p| width(&p.0, LIST) + 5.).sum::<f64>();
+        w.show.head.table.iter().map(row).sum()
+    }
+
+    /// Long names give way until the line fits.
+    fn names_that_fit(&self, w: &Watching, room: f64) -> usize {
+        let fits = |keep: &usize| self.civ_line_width(w, *keep) <= room;
+        (4..=24).rev().find(fits).unwrap_or(4)
+    }
+
+    /// All civs in one line: colour, name, cities and objectives; the one followed is marked.
+    fn civ_line_draw(
+        &self,
+        draws: &mut Vec<Draw>,
+        w: &Watching,
+        (mut x, y, room): (f64, f64, f64),
+    ) {
+        let keep = self.names_that_fit(w, room);
+        for row in &w.show.head.table {
+            let start = x;
+            let mut parts = Vec::new();
+            x += 24.;
+            for (part, colour) in self.line_words(w, row, keep) {
+                if !part.is_empty() {
+                    let wide = width(&part, LIST) + 5.;
+                    parts.push(text(x, y + 4., &part, LIST, colour));
+                    x += wide;
+                }
+            }
+            x += 4.;
+            if w.follow == Follow::Civ(row.0) {
+                draws.push(rect(
+                    start,
+                    y + LINE_H - 3.,
+                    x - start - 4.,
+                    2.,
+                    style::GOLD,
+                ));
+            }
+            draws.push(rect(start + 4., y + 5., 16., 14., edge(row.0)));
+            draws.push(rect(start + 5., y + 6., 14., 12., color(row.0)));
+            draws.extend(parts);
+        }
+    }
+
+    /// Where the list of the civs ends in the side column.
+    pub(in crate::client) fn roster_bottom(&self) -> f64 {
+        let Some(w) = self.watch.as_ref().filter(|w| w.list) else {
+            return self.frame_top();
+        };
+        let rows = w.show.head.table.len();
+        self.frame_top() + 8. + ROW * (rows as f64 + 1.)
+    }
+
+    /// The list at the head of the side column: each civ with its colour, cities and objectives; the one followed is marked.
+    pub(in crate::client) fn roster_draw(&self, draws: &mut Vec<Draw>, x: f64, y: f64) {
+        let Some(w) = self.watch.as_ref().filter(|w| w.list) else {
+            return;
+        };
         let table = &w.show.head.table;
-        let counts = table.iter().any(|r| r.3.is_some());
-        let names = table.iter().map(|r| width(&r.1, 17)).fold(60., f64::max);
-        let (cities, points) = (names + 52., names + 118.);
-        let wide = if counts { points + 84. } else { cities + 58. };
-        // In a game of several bots each civ bears the sign of its own.
-        let mixed = w.lineup.alike().is_none();
-        let signs = if mixed { SIGN } else { 0. };
-        let (cities, points, wide) = (cities + signs, points + signs, wide + signs);
-        let (x, y) = (mx + 8., my + HEAD_H + 9.);
-        draws.push(rect(
-            x,
-            y,
-            wide,
-            ROW * (table.len() as f64 + 1.) + 6.,
-            "#1c211b",
-        ));
-        let small = style::TYPE_SMALL;
-        draws.push(text(x + cities, y + 6., "Cities", small, style::TEXT_DIM));
-        if counts {
-            draws.push(text(
-                x + points,
-                y + 6.,
-                "Objectives",
-                small,
-                style::TEXT_DIM,
-            ));
+        let (cities, points) = (x + 152., x + 194.);
+        let y = y + 4.;
+        let fine = style::TYPE_FINE;
+        draws.push(text(cities - 6., y + 4., "Cities", fine, style::TEXT_DIM));
+        if table.iter().any(|r| r.3.is_some()) {
+            draws.push(text(points - 8., y + 4., "Object.", fine, style::TEXT_DIM));
         }
         for (i, (civ, name, n, own)) in table.iter().enumerate() {
-            let y = y + ROW * (i as f64 + 1.) + 2.;
+            let y = y + ROW * (i as f64 + 1.);
             if w.follow == Follow::Civ(*civ) {
-                draws.push(rect(x, y - 1., wide, ROW, style::BUTTON));
+                draws.push(rect(x + 3., y, chrome::SIDE_W - 6., ROW, style::BUTTON));
             }
-            draws.push(rect(x + 8., y + 2., 20., 16., edge(*civ)));
-            draws.push(rect(x + 9., y + 3., 18., 14., color(*civ)));
-            draws.push(text(x + 38. + signs, y + 1., name, 17, style::TEXT_BRIGHT));
-            if mixed && *civ != 0 {
-                let sign = seats::sign(w.lineup.of(*civ));
-                draws.push(text(x + 38., y + 1., sign, 17, style::GOLD));
+            draws.push(rect(x + 8., y + 3., 16., 14., edge(*civ)));
+            draws.push(rect(x + 9., y + 4., 14., 12., color(*civ)));
+            let mut left = x + 30.;
+            if let Some(sign) = self.signs(w, *civ) {
+                draws.push(text(left, y + 2., sign, LIST, style::GOLD));
+                left += 16.;
             }
+            let keep = ((cities - 8. - left) / width("x", LIST)) as usize;
+            let name = short(name, keep);
+            draws.push(text(left, y + 2., &name, LIST, style::TEXT_BRIGHT));
             draws.push(text(
-                x + cities,
-                y + 1.,
+                cities,
+                y + 2.,
                 &n.to_string(),
-                17,
+                LIST,
                 style::TEXT_BRIGHT,
             ));
             if let Some(own) = own {
-                draws.push(text(x + points, y + 1., &own.to_string(), 17, style::GOLD));
+                draws.push(text(points, y + 2., &own.to_string(), LIST, style::GOLD));
             }
         }
     }
@@ -610,7 +755,7 @@ impl Client {
         out
     }
 
-    /// Well inside the map's window, clear of the head line, the legend and the caption.
+    /// Well inside the map's window, clear of the head line.
     pub(super) fn comfortably_in_view(&self, (x, y): (u16, u16), loose: bool) -> bool {
         let Some(v) = self.view() else { return true };
         let (mx, my, mw, mh) = self.map_rect();
@@ -618,13 +763,13 @@ impl Client {
         let py = self.pan.1 + f64::from(y) * 16. * self.zoom;
         let (across, down) = if loose {
             (
-                mx + mw * 0.12..mx + mw * 0.92,
-                my + mh * 0.18..my + mh * 0.68,
+                mx + mw * 0.08..mx + mw * 0.92,
+                my + mh * 0.18..my + mh * 0.82,
             )
         } else {
             (
-                mx + mw * 0.3..mx + mw * 0.75,
-                my + mh * 0.24..my + mh * 0.58,
+                mx + mw * 0.22..mx + mw * 0.78,
+                my + mh * 0.24..my + mh * 0.72,
             )
         };
         down.contains(&py)

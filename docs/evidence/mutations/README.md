@@ -238,7 +238,10 @@ when a later fix added breakages.
 | `further-types-checksum.json` | `crates/engine/src/original_production/state.rs` | `further_types_are` | 2 |
 | `old-save-numbered.json` | `crates/tot-kit/src/old_save.rs` | `old_save` (`-p tot-kit --lib`) | 7 |
 | `sent-units.json` | `crates/engine/src/unit_orders.rs` | `goto::` | 2 |
-| `no-ships.json` | `crates/engine/src/native_ai/production/inputs.rs` | `the_apollo` | 2 |
+| `no-ships.json` | `crates/engine/src/native_ai/production/inputs.rs` | `the_apollo` | 4 |
+| `space-race.json` | `crates/engine/src/original_production/home_improvements.rs` | `space_race` | 7 |
+| `destroy-civ.json` | `crates/engine/src/removal.rs` | `wiped_out` (needs `CIVTOT_HOME`) | 9 |
+| `destroy-civ-event.json` | `crates/engine/src/effects.rs` | `an_event_destroys` | 2 |
 | `road-search.json` | `crates/engine/src/connections.rs` | `connections` | 6 |
 | `whole-talks.json` | `crates/engine/src/native_ai/parley/whole.rs` | `native_ai::parley` | 92 |
 | `whole-talks-joints.json` | `crates/engine/src/native_ai/parley.rs` | `native_ai::parley` | 17 |

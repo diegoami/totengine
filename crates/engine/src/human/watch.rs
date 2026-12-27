@@ -718,6 +718,8 @@ mod tests {
         assert!(before.compare(world, Some(2)).is_empty());
         for (word, now) in [
             (0x2001, Pact::War),
+            // War goes before what the word had.
+            (0x2005, Pact::War),
             (3, Pact::CeaseFire),
             (9, Pact::Alliance),
         ] {

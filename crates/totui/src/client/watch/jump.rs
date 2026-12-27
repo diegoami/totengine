@@ -150,6 +150,7 @@ impl Client {
 
     /// Leaves off telling, between two rounds with the stage as the game stands.
     fn hush(&mut self) {
+        self.list_the_rest();
         let Some(w) = self.watch.as_mut() else { return };
         w.show.hush();
         if w.show.played_steps().is_empty() {

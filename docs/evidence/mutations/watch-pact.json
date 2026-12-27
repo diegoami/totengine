@@ -1,0 +1,37 @@
+[
+  [
+    "an alliance is a peace",
+    "(8, Self::Alliance)",
+    "(8, Self::Peace)"
+  ],
+  [
+    "peace before war",
+    "(0x2000, Self::War),\n            (8, Self::Alliance),\n            (4, Self::Peace),",
+    "(4, Self::Peace),\n            (0x2000, Self::War),\n            (8, Self::Alliance),"
+  ],
+  [
+    "seen again at each step",
+    "now[a][b] != self.pacts[a][b]",
+    "now[a][b].is_some()"
+  ],
+  [
+    "always the first one's doing",
+    "if civ == Some(b) { (b, a) }",
+    "if civ == Some(99) { (b, a) }"
+  ],
+  [
+    "not the cease-fire",
+    "(2, Self::CeaseFire)",
+    "(0x4000_0000, Self::CeaseFire)"
+  ],
+  [
+    "everybody hears of it",
+    "*by == me || *with == me,",
+    "*by != *with || *by == me,"
+  ],
+  [
+    "only the one who moves hears of it",
+    "*by == me || *with == me,",
+    "*by == me,"
+  ]
+]

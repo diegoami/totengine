@@ -1,0 +1,104 @@
+# Row 35: scenarios of the older editions
+
+## Question 1: does Test of Time open them?
+
+**No.** So ToTEngine converts them itself (below). Branch `claude/row9-original-ai-clients`. No original game was run.
+
+### The original's answer
+
+*Native*, `tools/old_save_check.py`, evidence [`old-saves.json`](../../evidence/old-saves.json): civ2.bak's own loader `0x461033` on every installed file, up to the point behind the version check and the first blocks.
+
+| Files | Number | Answer |
+| --- | --- | --- |
+| Multiplayer Gold, 31 (30 scenarios, the tutorial) | 0x27 | refused, message `LOADOLDSAVE` |
+| Multiplayer Gold, 11 scenarios | 0x28 | refused, the same |
+| Test of Time, 42 | 0x32 | read on |
+| Test of Time, 4 of ToTPP's | 0x33 | refused, the same |
+
+* The check `0x45f0f8` lets 0x30, 0x31 and 0x32 through and none of the other 65,533 numbers. The message's text: "Failed to load game: file is in obsolete format."
+* It looks at the number after twelve bytes and converts nothing. *Static:* all three calls of the check are in the two functions that open such files; the probe asks both. ToTPP's own check (`TOTPP.dll` `0x10018d18`) lets 0x30 to 0x33 through, so it refuses them too.
+* With its number changed to 0x32 an old file gets past the check and would be read in the wrong places.
+* By the way: the original opens 0x30 and 0x31, which `tot-kit` refuses. No such file is installed.
+
+### What the files hold
+
+The layout is described in the clean-room reference (`docs/algorithms/F06`, sections 2 to 7; read, no code taken). Walked with it, **all 42 files end at the last byte**, and every city but one has a name where it should be (one in "Santa is Coming" has none).
+
+| | Multiplayer Gold | Test of Time |
+| --- | --- | --- |
+| Maps | one | up to four |
+| Bytes a tile | 13 | 13 and a 2-byte trailer to each map |
+| A civilization | 1,396 (0x27) or 1,428 (0x28) | 3,348 |
+| A unit / a city | 26 / 84 | 40 / 92 |
+| Regions | 64 of 16 bytes | 10,240 bytes in all |
+| Scenario parameters | 100 | 100 |
+
+The largest are 202 x 98 and 180 x 96; at most 684 units and 197 cities. No file holds events; 25 of the 40 folders have an `Events.txt`. 37 have a `Rules.txt`, 34 a `Units.gif`, 21 a `Terrain1.gif`, all of 640 x 480 as today's.
+
+## The conversion
+
+`tot_kit::old_save` puts a file of number 0x27 or 0x28 into the form of 0x32 **when it is opened**; `parse_sav` and everything behind it read that. A saved game keeps the result, so a later change of the conversion cannot move it. The old number stands in byte 9, which the original writes and does not read (`0x47d4f3`). No format of ours changed; files of today take the same way as before.
+
+**The conversion is client policy** as a whole: no original does it. What is proven is that the original understands the result as we mean it.
+
+### The proof
+
+*Native*, `tools/old_save_check.py`, evidence `old-saves.json`, `old-saves-vectors.txt`: 48 files (the 42 above and six `.ALT`, other versions of Samurai and Jules Verne that lie beside them).
+
+* civ2.bak's own loader `0x461033` reads **48 of 48** to the last byte (`0x4622ea`; the calls for Windows, rules and pictures replaced). The same run reads all 22 scenarios of today, as a control.
+* What then stands in its memory is compared with the old file, read by the probe's own reader: 45 kinds of comparison, 9,078 units, 2,318 cities, all tiles, all eight civs, **no difference**. Terrain, a tile's owner, the city on it and every building are asked of the original's own functions.
+* Five files spoilt on purpose are all noticed.
+* `native_old_saves_vectors` converts them again and compares hashes. Mutations: `old-save.json` (25), `old-sheets.json` (15), all noticed.
+
+### Every field: carried over, decided or empty
+
+| Part | What becomes of it |
+| --- | --- |
+| Turn, year, difficulty, flags, players, counters, first discoverers, wonders, power ranks | carried over; the first 330 bytes are the same in both |
+| Options (sound, windows) | **decided:** the lower half as it is, the upper half as in a new game. The original replaces them with the player's own after loading (`0x463e6f`) |
+| Kind of game | **decided:** Original (0) |
+| Warming and pollution | carried over to the first of four maps |
+| Names, titles, treasuries, research, advances, treaties, attitudes, army figures, contacts, throne room, spaceship | carried over, eight bytes further on |
+| Tables by kind of unit | carried over; 80 places instead of 62 (0x27: 54), the rest **empty** |
+| Advances 93 to 99 in 0x27 | **empty** |
+| The AI's tables by region (forces, cities, policy) | carried over for regions 0 to 63; 64 to 255 **empty** |
+| The AI's 48 + 16 goals | carried over; the map of each **decided:** the first |
+| Map, what each civ remembers of it, region numbers | carried over |
+| Region table | carried over, 40 bytes each instead of 16; the rest **empty** |
+| Transporters, leaders' and units' own words of Test of Time | **empty**, as in every classic file of today |
+| Units | carried over; map **decided:** the first; the last six bytes as creation leaves them |
+| Orders | **by meaning:** "Build Transporter" came in before "Go to", so 11 is 12, and the AI's own 27 is 28 |
+| Cities | carried over; map **decided:** the first |
+| Production and buildings | **by meaning:** "Transporter" came in as building 35, so every wonder is one higher |
+| Marks of life of units and cities | **decided:** numbered from 1; the original renews them itself |
+| Leaders' rows, cursor, power history, windows, fallen civs, scenario parameters | carried over |
+| A city without a name (one, in "Santa is Coming") | stays without |
+| A saved game with events under way | **refused**, with a message. None is installed |
+| Other old numbers (0x26, 0x2c) | **refused** as before: no file here to check them on. 0x2c is what the last version of Multiplayer Gold saves |
+
+### Rules, events, pictures
+
+* **Rules:** the scenario's own; missing sections, the building "Transporter" and its order, and the last lines of `@COSMIC` and `@CIVILIZE` (an advance behind the hundredth is left out, as the original does) come from `Original/Rules.txt`, which joins the saved game's identity. A folder without `Rules.txt` is played by Test of Time's. Whose rules hold is the owner's direction: Test of Time's, and the first line of the preflight says so.
+* **A number in a leader's row** ends at its first other character, as in the original (*static*, `0x4868bf`): in "Paradise World" a comma is missing. Before, no AI could read those Rules; this can only turn that failure into a value.
+* **Events:** 24 of 25 files were read; in the American Civil War the last `@ENDIF` is missing. The original keeps such an event (*static*, `0x4d3e44`: it is there from its `@IF` on, and `@ENDEVENTS` or the end of the file ends the reading in any state), and so do we now. Now 25 of 25.
+* **Pictures:** the cells are **not** all in the same places, found by looking. `old_sheets.rs` moves them on opening: one ground picture instead of three (resources stand in the places of the others), units 48 lines high instead of 64, building pictures one or two places on, grey round the cities cleared. The large resource icons do not exist in the old sheet, so today's are used, as for the windows. *Client policy*, after the cut table in the clean-room reference (P03) and the installed sheets.
+* What is not in the folder comes from Test of Time, and the preflight names it.
+
+### Looked at
+
+Browser client, watched: Alexander, the Crusades, Napoleon, the American Civil War, World War II, Samurai, the Age of Reptiles, the New World. In a test: Alexander, the Crusades and the Civil War play two rounds with each AI, and a person's game is saved and restored the same.
+
+**Not looked at:** the building pictures in the city window; the desktop client (it shares the sheets and the drawing list).
+
+### Open
+
+* World War II and East Wind, Rain have the option 0x8000 ("civilizations that wait"), for which the original's AI is not offered; the built-in one plays.
+* The original takes one of a scenario's `.ALT` files at random when it opens it (*static*, `0x463d4d..0x463e55`). The clients do not list or draw them.
+* **Finding for today's files, not changed:** in "Constantine" the author wrote `@ENDI` for `@ENDIF` (line 801). Our reader runs two events together there; the original has two. Putting it right would move saved games of Constantine, so it needs a bit in the corrections, like the others. For the older files it is right from the start (`parse_events_apart`).
+* "Ancient Empires 1200 BC" and "Constantine" hold units with the old order 27 (15 and 23): somebody's conversion missed that shift. The original loads them so.
+
+## Texts for the registries
+
+* `CHANGELOG.md`: "Scenarios of the older editions (Multiplayer Gold, Fantastic Worlds, Conflicts in Civilization) can be opened, watched and played: put a scenario's folder into the Test of Time installation. ToTEngine converts them, and says so; the original Test of Time refuses them."
+* `docs/evidence/README.md`: "Older editions' files (`old-saves.json`, `old-saves-vectors.txt`, `tools/old_save_check.py`): the original's loader refuses 0x27 and 0x28; it reads all 48 conversions to the end, without a difference to the old files."
+* `docs/evidence/mutations/README.md`: `old-save.json` (25, `tot-kit/src/old_save.rs`, `-p tot-kit`), `old-sheets.json` (15, `totui/src/resources/old_sheets.rs`, tests `old_c`).

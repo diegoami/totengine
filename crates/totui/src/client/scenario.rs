@@ -197,9 +197,15 @@ impl Client {
             files.events_unreadable,
             files.lua,
         )?;
+        let converted = tot_kit::old_save::old_number(&files.bytes).is_some();
+        if converted {
+            if let Some(borrowed) = resources.borrowed(&files.path) {
+                preflight.gaps.insert(1, borrowed);
+            }
+        }
         if let Some(folder) = &files.lent_by {
             preflight.gaps.insert(
-                0,
+                usize::from(converted),
                 format!(
                     "Rules, events and pictures come from {folder}, the folder above. That is ToTEngine's own: \
                      the original looks only beside the file and in Original"

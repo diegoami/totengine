@@ -11,13 +11,16 @@ mod coverage;
 mod events;
 mod labels;
 mod mp;
+pub mod old_save;
 mod pedia;
 mod rules;
 pub mod sav;
 pub mod saved_events;
 
 pub use coverage::{MapRecords, TotppSection};
-pub use events::{parse_events, Command, Event, EventError, EventFile, Value, MODIFIERS};
+pub use events::{
+    parse_events, parse_events_apart, Command, Event, EventError, EventFile, Value, MODIFIERS,
+};
 pub use labels::{Labels, MONTH_LABEL};
 pub use mp::{parse_mp, parse_mp_file, MpFormat, MpMap};
 pub use pedia::{Pedia, PediaEntry, PediaSection};

@@ -1,0 +1,127 @@
+[
+ [
+  "the wide old number too",
+  "(n == COMPACT || n == WIDE)",
+  "(n == COMPACT)"
+ ],
+ [
+  "the mark of a converted file",
+  "    new[MARK] = number as u8;\n",
+  ""
+ ],
+ [
+  "93 advances of 100",
+  "(0x36, 93), (0x9a, 93)",
+  "(0x36, 92), (0x99, 94)"
+ ],
+ [
+  "the byte between the tables",
+  "        r.take(1)?;\n",
+  ""
+ ],
+ [
+  "the treasury's place",
+  "copy(&mut new, 10, &old[2..0xd8]);",
+  "copy(&mut new, 9, &old[2..0xd8]);"
+ ],
+ [
+  "80 kinds of unit",
+  "224 + 80 * k",
+  "224 + 62 * k"
+ ],
+ [
+  "256 regions",
+  "at += 256 * wide;",
+  "at += 64 * wide;"
+ ],
+ [
+  "a goal's map",
+  "copy(&mut new, at + 6, &goal[4..]);",
+  "copy(&mut new, at + 4, &goal[4..]);"
+ ],
+ [
+  "go to is one further",
+  "        11 | 27 => old + 1,",
+  "        27 => old + 1,"
+ ],
+ [
+  "the AI's go to as well",
+  "        11 | 27 => old + 1,",
+  "        11 => old + 1,"
+ ],
+ [
+  "a unit's stack",
+  "copy(&mut new, 26, &old[22..26]);",
+  "copy(&mut new, 24, &old[22..26]);"
+ ],
+ [
+  "a unit is alive",
+  "copy(&mut new, 30, &id.to_le_bytes());",
+  ""
+ ],
+ [
+  "the buildings behind Transporter",
+  "let moved = before | (built - before) << 1;",
+  "let moved = before | (built - before);"
+ ],
+ [
+  "the first shifted product",
+  "making <= -(TRANSPORTER as i8)",
+  "making < -(TRANSPORTER as i8)"
+ ],
+ [
+  "a product is one further",
+  "new[59] = making.wrapping_sub(1) as u8;",
+  ""
+ ],
+ [
+  "the player's options",
+  "    copy(&mut game, 4, &OPTIONS.to_le_bytes());\n",
+  ""
+ ],
+ [
+  "the seed behind the map",
+  "    new.extend_from_slice(&head[8..10]);\n",
+  "    new.extend_from_slice(&head[6..8]);\n"
+ ],
+ [
+  "a region's bits",
+  "        new.extend_from_slice(&[0; 24]);\n        new.push(region[15]);\n",
+  "        new.push(region[15]);\n        new.extend_from_slice(&[0; 24]);\n"
+ ],
+ [
+  "one row of leaders alone",
+  "        0 => 1,\n        _ => game",
+  "        0 => 8,\n        _ => game"
+ ],
+ [
+  "the warming of the first map",
+  "&[game[0x26], 0, 0, 0, game[0x27], 0, 0, 0]",
+  "&[0, game[0x26], 0, 0, game[0x27], 0, 0, 0]"
+ ],
+ [
+  "no events under way",
+  "    if r.data[r.at..].starts_with(b\"EVNT\") {",
+  "    if r.data[r.at..].starts_with(b\"EVNX\") {"
+ ],
+ [
+  "Transporter before the wonders",
+  "TRANSPORTER as usize, TRANSPORTER as usize + 1);",
+  "TRANSPORTER as usize + 1, TRANSPORTER as usize + 2);"
+ ],
+ [
+  "the order's place",
+  "        add(\"ORDERS\", 10, 11);",
+  "        add(\"ORDERS\", 11, 12);"
+ ],
+ [
+  "the missing sections",
+  "        if old.section(name).is_none() {",
+  "        if old.section(name).is_some() {"
+ ],
+ [
+  "a hundred advances",
+  "!row(line) || n <= 100",
+  "!row(line) || n <= 101"
+ ]
+]

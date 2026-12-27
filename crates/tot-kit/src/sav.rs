@@ -38,6 +38,8 @@ pub const MAGIC: &[u8; 8] = b"CIVILIZE";
 pub enum SavError {
     BadMagic,
     UnknownVersion(u16),
+    /// a game of an older edition saved in the middle of its scenario's events
+    OldEvents,
     Truncated(&'static str),
     /// map header invariant failed: no decodable embedded map
     NoMap,
@@ -53,6 +55,10 @@ impl fmt::Display for SavError {
         match self {
             SavError::BadMagic => write!(f, "not a Civ2 save/scenario (bad magic)"),
             SavError::UnknownVersion(v) => write!(f, "unknown save version 0x{v:04x}"),
+            SavError::OldEvents => write!(
+                f,
+                "a saved game of an older edition with events under way; only its scenarios can be converted"
+            ),
             SavError::Truncated(what) => write!(f, "truncated file while reading {what}"),
             SavError::NoMap => write!(f, "surface invariant failed; no decodable map"),
             SavError::NoCityChain => write!(
@@ -856,8 +862,10 @@ struct Frame {
 impl Frame {
     /// Anti-fabrication (#49/#58): every city slot must hold a 2..15-byte printable name, NUL-padded
     /// to +15, at +34. A name may be empty (its first byte cleared) in a slot without a city, and for a
-    /// city that stands on a tile marked as a city's; then another slot must have a proper name.
+    /// city that stands on a tile marked as a city's; then another slot must have a proper name. The
+    /// framing of a file of an older edition is checked by its conversion, and any name may be empty.
     fn check(&self, data: &[u8], hdr: &MapHeader, count: usize) -> Result<(), SavError> {
+        let converted = crate::old_save::old_number(data).is_some();
         let (w, h) = (hdr.stored_w(), hdr.stored_h());
         let mut named = 0;
         for slot in 0..count {
@@ -878,11 +886,11 @@ impl Frame {
             let empty = city[86..90] == [0; 4];
             match len {
                 2..=15 if printable && name[15] == 0 => named += 1,
-                0 if name[15] == 0 && (empty || there()) => {}
+                0 if name[15] == 0 && (empty || converted || there()) => {}
                 _ => return Err(SavError::NoCityChain),
             }
         }
-        if named == 0 && count > 0 {
+        if named == 0 && count > 0 && !converted {
             return Err(SavError::NoCityChain);
         }
         Ok(())
@@ -892,7 +900,10 @@ impl Frame {
 /// Parse a `0x31`, `0x32` or `0x33` SAV or SCN. For `0x33` (ToTPP-extended) this
 /// decodes the same sections with up to 14 B/tile; the extra tile byte and the
 /// ToTPP tail after the cities (Lua state etc.) are out of scope here.
+///
+/// A file of an older edition is converted first ([`crate::old_save`]).
 pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
+    let data = &*crate::old_save::modern_save(data)?;
     if data.len() < 12 || &data[..8] != MAGIC {
         return Err(SavError::BadMagic);
     }
@@ -1227,7 +1238,7 @@ impl SavEditor {
     pub fn new(raw: &[u8]) -> Result<Self, SavError> {
         let sav = parse_sav(raw)?;
         Ok(SavEditor {
-            buf: raw.to_vec(),
+            buf: crate::old_save::modern_save(raw)?.into_owned(),
             unit_base: sav.unit_region.0,
             city_base: sav.city_offset,
             n_units: sav.units.len(),

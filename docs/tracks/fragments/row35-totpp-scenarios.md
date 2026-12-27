@@ -179,7 +179,7 @@ Looked at in the client: Hundred Years' War, Italian Wars, Spanish Armada, Age o
 
 ## DESTROYACIVILIZATION
 
-Eight Test of Time scenarios of the Scenario League and three of the older ones (War of 1812, Falklands War, Yom Kipur) name it, and three of Multiplayer Gold's own (Ice Planet, Midgard, New World). The handler `0x4d1f1b` takes the civ named, or the trigger's (-3, -4), leaves one that is dead, and calls `0x4bc2d3(civ, 1, 1)`. Played now (`WorldState::wipe_out`), in new games: correction bit 128 (`CIVS_DESTROYED`), asked for only where the events have the action and read as the bit itself, so an older saved game goes on as it did.
+Eight Test of Time scenarios of the Scenario League and three of the older ones (War of 1812, Falklands War, Yom Kipur) name it, and three of Multiplayer Gold's own (Ice Planet, Midgard, New World). The handler `0x4d1f1b` takes the civ named, or the trigger's (-3, -4), leaves one that is dead, and calls `0x4bc2d3(civ, 1, 1)`. Played now (`WorldState::wipe_out`), in new games: correction bit 512 (`CIVS_DESTROYED`), asked for only where the events have the action and read as the bit itself, so an older saved game goes on as it did.
 
 *Native*, `tools/destroy_civ_check.py`, evidence `destroy-civ.json`, `destroy-civ-vectors.txt`: all 30 living civs of five installed worlds, each wiped out by the original. Cities, units, counts, routes, wonders (destroyed for good, -2), and four kinds of mark on every tile agree. Two oddities are kept as they are:
 

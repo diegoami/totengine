@@ -135,7 +135,7 @@ impl WorldState {
     }
 
     /// Bits of `0x5f5e50`, which count in a scenario only.
-    fn staged(&self, bit: u16) -> bool {
+    pub(super) fn staged(&self, bit: u16) -> bool {
         self.research_settings.flags & SCENARIO != 0
             && self.ai_state.scenario_flags.unwrap_or(0) & bit != 0
     }

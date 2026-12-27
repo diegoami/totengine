@@ -5,7 +5,7 @@
   "meaning": "Manually audited implementation coverage, not native conformance or runtime admission. Source changes require a new audit.",
   "source_sha256": {
     "crates/tot-kit/src/events.rs": "23eda1892a21ea7d7bdfbd4235ca955357cb9060f745d8f5b91c22e9f56e5c19",
-    "crates/tot-kit/src/sav.rs": "2d19526ea216fc792fafa422ec1d552433efd6f28fe7bf2cffcacfddb05022e8",
+    "crates/tot-kit/src/sav.rs": "699d6d6b8eb76940995c3e2ee84c0157d0a5aec3568e06ea3c67aba13f15de8c",
     "crates/engine/src/events.rs": "6e738a696bed1d3663385dac2fb4a69a1ca274fcd37446001e501e0c9a99d568",
     "crates/engine/src/effects.rs": "8f8d3972630796ecb52ea2b91c72499af0311ddde07ad505fabe328d6acc03b6",
     "crates/engine/src/turn.rs": "489c610ab2d55ec9377f204ddbd2af3ec2e6de51ee7e9e6a8f971315dd562a0d",
@@ -18,7 +18,7 @@
     "crates/totui/src/resources.rs": "d60a8036daf0ebb0fa596050610db88f2a51d39a681f9495a9db82723b48d383",
     "crates/lua-host/src/lib.rs": "6b007b10ce03d7c0d713a45e53a8b89b89394a67b05873991ae23a41827cbbc8",
     "crates/engine/src/human/initializer.rs": "07a5545f5a0e1dd24fed4649cf7defcbcf9820d1c82859d738e24340f9038856",
-    "crates/totui/src/client/scenario.rs": "a2db82f98d3d9223af0d7553761d2b56e7a2e6eb7249fd76d6d86f26abb8e5f5",
+    "crates/totui/src/client/scenario.rs": "c5a9841453f7b91b62b806afa25df2a20a83f07d32ddc58281839072a76c00f3",
     "crates/engine/src/saved_knowledge.rs": "269ecf197f6a0c03554a0a0c96973855d6cd1f1f0a189248bae291fd11a1f2f4",
     "crates/engine/src/saved_knowledge/update.rs": "93889cf1bc92083d4db74a3113c496e62ee542c165979c9a992fe3736676a7b6",
     "crates/engine/src/saved_knowledge/city_memory.rs": "82951cf9147f2e61397150f4c1d471ca5d152d3fd6a28eee7422bd8791319efe",

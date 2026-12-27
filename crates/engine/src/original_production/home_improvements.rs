@@ -122,6 +122,11 @@ pub struct HomeImprovementInputs {
     pub civs_with_city_on_landmass: u8,
     /// Number of the three City Walls advance bytes with any knower.
     pub wall_advances_known: u8,
+    /// `0x5537c9(owner) + 0x55376f()`, the chooser's local `-0x54`: 0 without a space race, 1 while there is one, 2 for a
+    /// computer civ that fears a person will win it.
+    pub race: u8,
+    /// Advance 76, Space Flight, by the owner.
+    pub knows_space_flight: bool,
 }
 
 pub struct HomeImprovementScorer<'a> {
@@ -135,9 +140,6 @@ impl<'a> HomeImprovementScorer<'a> {
         }
         if scope.several_maps {
             return Err(SituationError::SeveralMaps);
-        }
-        if scope.space_race {
-            return Err(SituationError::SpaceRace);
         }
         if input.weights.leader_civilization == -3 || input.weights.local_barracks < 0 {
             return Err(SituationError::InvalidRecord);
@@ -212,7 +214,9 @@ impl<'a> HomeImprovementScorer<'a> {
                 mood_points(mood, base - 1, 0, base)
             }
             11 if !self.wonder_works(10) => mood_points(mood, 8, -3, NO_CANDIDATE),
-            12 if input.science_rate != 0 => (10 - (trade >> 2)).clamp(2, 10),
+            12 if input.science_rate != 0 && !self.has_enough_science() => {
+                (10 - (trade >> 2)).clamp(2, 10)
+            }
             14 if mood == Mood::Disorder => -2,
             15 | 20 => (14 - input.shields).clamp(1, 14),
             16 | 18 | 21 => (12 - input.shields / 4).clamp(2, 12),
@@ -221,14 +225,20 @@ impl<'a> HomeImprovementScorer<'a> {
                 self.sdi()
             }
             19 => (12 - input.shields / 5).clamp(2, 14),
-            22 => {
+            // In fear of losing the race, only a mood is a reason for a Stock Exchange (`0x4812bd`).
+            22 if input.race < 2 || mood != Mood::Ordinary => {
                 let base = (11 - (trade >> 2)).clamp(2, 11);
                 mood_points(mood, base - 1, 0, base)
             }
-            23 => self.growth_limit(input.sewer_limit),
-            24 => (14 - (size >> 1) - 2 * input.farmland + (input.food_surplus >> 1)).clamp(2, 14),
-            25 => (15 - (size >> 1)).clamp(2, 15),
-            26 if input.science_rate != 0 => (11 - (trade >> 2)).clamp(2, 10),
+            23 if input.race < 2 => self.growth_limit(input.sewer_limit),
+            24 => (14 - (size >> 1) - 2 * input.farmland
+                + 2 * i32::from(input.race)
+                + (input.food_surplus >> 1))
+                .clamp(2, 14),
+            25 => (15 - (size >> 1) + 6 * i32::from(input.race)).clamp(2, 15),
+            26 if input.science_rate != 0 && !self.has_enough_science() => {
+                (11 - (trade >> 2)).clamp(2, 10)
+            }
             33 if !self.wonder_works(21) => self.police_station(),
             1..=26 | 29 | 33 => NO_CANDIDATE,
             _ => return None,
@@ -243,6 +253,11 @@ impl<'a> HomeImprovementScorer<'a> {
             best.consider(item, self.input.weights.score(raw));
         }
         best
+    }
+
+    /// In a space race the civ that knows Space Flight builds no more for science (`0x481334`, `0x48137c`).
+    fn has_enough_science(&self) -> bool {
+        self.input.race != 0 && self.input.knows_space_flight
     }
 
     fn wonder_works(&self, wonder: u8) -> bool {

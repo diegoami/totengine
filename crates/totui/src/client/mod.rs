@@ -5193,7 +5193,11 @@ impl Client {
                 draws.push(rect(mx + 1., my + 1., mw - 2., 1., "#2b3028"));
                 self.map_draw(&mut draws, v);
                 self.watch_draw(&mut draws, v);
-                self.band_draw(&mut draws, v);
+                if self.watching_map() {
+                    self.frame_draw(&mut draws);
+                } else {
+                    self.band_draw(&mut draws, v);
+                }
                 self.dock_draw(&mut draws);
                 self.side_draw(&mut draws, v);
                 self.strip_draw(&mut draws, v);
@@ -5573,6 +5577,7 @@ impl Client {
             if map_screen
                 && self.modal.is_none()
                 && !self.city_open
+                && !self.watching_map()
                 && b.y >= chrome::MENU_H
                 && b.y < chrome::MENU_H + chrome::BAND_H
             {
@@ -5976,7 +5981,8 @@ impl Client {
             let (px0, py) = point(x, y);
             for px in self.copies(o, px0) {
                 // A film's map fills the window to its edges, which cut the outer tiles.
-                let over = if self.filming() { 160. * self.zoom } else { 0. };
+                let whole = self.filming() || self.watching_map();
+                let over = if whole { 160. * self.zoom } else { 0. };
                 let across = mx + 32. * self.zoom - over..mx + mw - 32. * self.zoom + over;
                 let down = my + 48. * self.zoom - over..my + mh - 16. * self.zoom + over;
                 if !across.contains(&px) || !down.contains(&py) {

@@ -1,0 +1,37 @@
+[
+  [
+    "science goes on in the race",
+    "12 if input.science_rate != 0 && !self.has_enough_science()",
+    "12 if input.science_rate != 0"
+  ],
+  [
+    "the Stock Exchange goes on",
+    "22 if input.race < 2 || mood != Mood::Ordinary",
+    "22 if true"
+  ],
+  [
+    "the Sewer goes on",
+    "23 if input.race < 2",
+    "23 if true"
+  ],
+  [
+    "the Supermarket is not put off",
+    "+ 2 * i32::from(input.race)",
+    "+ 0"
+  ],
+  [
+    "Superhighways are not put off",
+    "+ 6 * i32::from(input.race)",
+    "+ 0"
+  ],
+  [
+    "Research Labs go on",
+    "26 if input.science_rate != 0 && !self.has_enough_science()",
+    "26 if input.science_rate != 0"
+  ],
+  [
+    "without Space Flight it stops too",
+    "self.input.race != 0 && self.input.knows_space_flight",
+    "self.input.race != 0"
+  ]
+]

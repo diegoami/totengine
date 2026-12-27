@@ -52,6 +52,10 @@ pub enum Applied {
         count: u32,
         at: (u16, u16),
     },
+    /// Civ `civ` was wiped out (DESTROYACIVILIZATION).
+    Destroyed {
+        civ: u8,
+    },
     /// So many units of civ `civ` are on their way (MOVEUNIT).
     Sent {
         civ: u8,
@@ -480,6 +484,18 @@ impl WorldState {
             // Handler 0x567ab4 → 0x4a2363: a living civ 1..=7 loses the
             // advance bit only (count, target and who-knows stay); with
             // Collapse, known advances that depend on it go first.
+            Effect::DestroyCivilization(whom) => {
+                if self.corrections & crate::air::CIVS_DESTROYED == 0 {
+                    let why = "this game began before DESTROYACIVILIZATION was played";
+                    return Applied::Skipped(why.into());
+                }
+                let lives = |c: &u8| (1..8).contains(c) && self.ai_state.alive_mask >> c & 1 != 0;
+                let Some(civ) = self.civ_by_name(whom).filter(lives) else {
+                    return Applied::Skipped(format!("{whom:?} is not a living civilization"));
+                };
+                self.wipe_out(civ);
+                Applied::Destroyed { civ }
+            }
             Effect::TakeTechnology {
                 whom,
                 technology,
@@ -1078,6 +1094,65 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
         }
         assert_eq!(contexts, 3000);
         assert!(sent > 2500, "{sent}");
+    }
+
+    /// DESTROYACIVILIZATION in a game: the civ's cities and units are gone at once, a computer civ's slot goes to a new
+    /// tribe or stays empty, a person has lost; an older game does not know the action.
+    #[test]
+    fn an_event_destroys_a_civilization() {
+        use crate::native_ai::tests::campaign;
+        let bit = crate::air::CIVS_DESTROYED;
+        let play = |rounds, asked: bool, person: bool, whom: &str| {
+            let mut game = campaign(3, rounds).game;
+            let civ = *game.world.living_civs().last().unwrap();
+            let name = game.world.civ_name(civ);
+            let whom = whom.replace('*', &name);
+            let turn = game.world.turn + 2;
+            let text = format!(
+                "@IF\nTURN\nturn={turn}\n@THEN\nJUSTONCE\nDESTROYACIVILIZATION\nwhom={whom}\n@ENDIF\n"
+            );
+            let events = EventEngine::new(tot_kit::parse_events(&text).unwrap());
+            assert!(events.destroys_civs() && !events.sends_units());
+            game.events = Some(events);
+            assert_eq!(game.useful_corrections() & bit, bit);
+            if asked {
+                game.correct(civ, bit).unwrap();
+            }
+            if person {
+                game.world.human_mask = 1 << civ;
+            }
+            let held: Vec<u32> = (game.world.cities.iter())
+                .filter(|c| c.city_id != 0 && c.owner == u16::from(civ))
+                .map(|c| c.city_id)
+                .collect();
+            assert!(!held.is_empty());
+            for _ in 0..4 {
+                game.play_turn();
+            }
+            let stand = |id: &u32| game.world.cities.iter().any(|c| c.city_id == *id);
+            let left = held.iter().filter(|id| stand(id)).count();
+            let lost = game.ending().map(|e| e.cause);
+            (left, held.len(), game.world.civ_alive(civ), lost)
+        };
+        // No tribe finds room in so small a world ([`crate::restart`]).
+        let (left, held, alive, lost) = play(24, true, false, "*");
+        assert_eq!((left, alive, lost), (0, false, None), "{held}");
+        let (left, held, _, lost) = play(24, true, true, "*");
+        let defeat = Some(crate::victory::Cause::Defeat);
+        assert_eq!((left, lost), (0, defeat), "{held}");
+        let (left, held, alive, _) = play(24, false, false, "*");
+        assert_eq!((left, alive), (held, true), "an older game");
+        let (left, held, ..) = play(24, true, false, "Nobody at all");
+        assert_eq!(left, held);
+        // Whoever is gone is left alone.
+        let game = campaign(3, 24).game;
+        let (mut w, rules) = (game.world, game.rules);
+        w.corrections = bit;
+        let civ = *w.living_civs().last().unwrap();
+        let effect = Effect::DestroyCivilization(w.civ_name(civ));
+        assert_eq!(w.apply_effect(&rules, &effect), Applied::Destroyed { civ });
+        let again = w.apply_effect(&rules, &effect);
+        assert!(matches!(again, Applied::Skipped(_)), "{again:?}");
     }
 
     #[test]

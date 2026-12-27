@@ -189,6 +189,7 @@ The original's AI in every seat, by the scenario's own thresholds. Seats that al
 | Huns' version | decisive defeat | marginal defeat in 4 (35 objectives) |
 | Constantine | marginal victory of the Western Dyarchy | stalemate in 11 |
 | Hannibal | marginal defeat of Carthage | decisive defeat in 12 |
+| Roman Civil Wars, Senate | stalemate | marginal defeat in 7, 8, 11 and 12 |
 | Roman Civil Wars, Egyptians | marginal defeat | stalemate in 11 |
 
 To begin with: the Huns' version with seed 4, the West Romans' with seed 6, AE 1200 BC with seed 2 (the Sea Peoples and the Assyrians level at 14, the Egyptians only at 10).

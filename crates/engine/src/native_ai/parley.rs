@@ -650,7 +650,9 @@ impl Parley<'_, '_, '_> {
                 s.price = within(s.price, 100, 9999);
             }
         }
-        if missiles != 0 {
+        // `0x447a30..0x447a4e` and four places after it: an ally is neither feared nor threatened.
+        let ally = self.word() & ALLIANCE != 0;
+        if missiles != 0 && !ally {
             if own_missiles == 0 {
                 s.fear = ((reputation >> 1) + 1).max(4);
             } else {
@@ -659,6 +661,7 @@ impl Parley<'_, '_, '_> {
         }
         s.fear /= 1 + (reputation - 1) / 2;
         let word = self.word();
+        s.mood -= if ally { 25 } else { 0 };
         s.mood += if word & WAR != 0 { 25 } else { 0 };
         if reputation != 0 {
             s.mood += 5 * (self.grudge() - 1);
@@ -703,6 +706,8 @@ impl Parley<'_, '_, '_> {
         }
         if s.war {
             s.firmness = 2;
+        } else if ally {
+            s.firmness = 0;
         }
         s.meant_war = s.war;
         let doubts = self.doubts(&mut s, idle);
@@ -742,7 +747,7 @@ impl Parley<'_, '_, '_> {
         if !at_war {
             s.mood = s.mood.min(99);
         }
-        if s.firmness == 0 {
+        if s.firmness == 0 || ally {
             s.mood = s.mood.min(74);
         }
         if at_war {
@@ -870,6 +875,7 @@ impl Parley<'_, '_, '_> {
         let wronged = word & WRONGED != 0;
         if !self.again || grudge > 6 {
             s.breaks = (word & WAR == 0 || s.lost > 4)
+                && word & ALLIANCE == 0
                 && (s.war || race || s.held_back && grudge > 6 && wronged)
                 && (theirs > mine || wronged || grudge > 6);
         }

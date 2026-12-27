@@ -1,0 +1,74 @@
+"""Plays a scenario's program straight through on many seeds and counts what came of it.
+
+judge.py MODULE SEEDS [OUT.jsonl] [--orders DIR] [--idle] [--log]     SEEDS as 1-8,20
+--idle only ends its turns: what the seat is worth without a player.
+"""
+import importlib
+import json
+import os
+import sys
+import time
+import traceback
+from concurrent.futures import ProcessPoolExecutor
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+
+def seeds(text):
+    out = []
+    for part in text.split(","):
+        a, _, b = part.partition("-")
+        out += range(int(a), int(b or a) + 1)
+    return out
+
+
+def game(job):
+    module, seed, orders, idle, log = job
+    began = time.time()
+    m = importlib.import_module(module)
+    lines = []
+    out = {"seed": seed}
+    try:
+        p = m.PLAYER(m.SCENARIO, m.CIV, seed, log=lines.append if log else None)
+        if idle:
+            while not p.over:
+                p.end_turn()
+            end = p.over
+        else:
+            end = p.play()
+        out.update({k: end.get(k) for k in ("verdict", "won", "own", "deciding", "total", "turn", "reason", "board")})
+        if orders:
+            with open(f"{orders}/{module}-{seed}.orders", "w") as f:
+                json.dump({**p.start, "orders": p.orders}, f)
+        p.close()
+    except Exception as e:  # a crash is a lost game, and is shown
+        out.update({"verdict": "crash", "won": False, "error": f"{type(e).__name__} {e}", "where": traceback.format_exc()[-900:]})
+    out["seconds"] = round(time.time() - began, 1)
+    return out, lines
+
+
+def main():
+    words = [a for a in sys.argv[1:] if not a.startswith("--")]
+    orders = None
+    if "--orders" in sys.argv:
+        orders = sys.argv[sys.argv.index("--orders") + 1]
+        words.remove(orders)
+        os.makedirs(orders, exist_ok=True)
+    idle, log = "--idle" in sys.argv, "--log" in sys.argv
+    jobs = [(words[0], s, orders, idle, log) for s in seeds(words[1])]
+    results = []
+    with ProcessPoolExecutor(int(os.environ.get("JOBS", os.cpu_count() or 1))) as pool:
+        for out, lines in pool.map(game, jobs):
+            results.append(out)
+            print("\n".join(lines + [json.dumps(out)]), flush=True)
+    if len(words) > 2:
+        with open(words[2], "w") as f:
+            f.writelines(json.dumps(r) + "\n" for r in results)
+    count = {}
+    for r in results:
+        count[r["verdict"]] = count.get(r["verdict"], 0) + 1
+    print(f"{sum(bool(r['won']) for r in results)} won of {len(results)}: {count}")
+
+
+if __name__ == "__main__":
+    main()

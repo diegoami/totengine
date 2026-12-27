@@ -385,6 +385,7 @@ mod tests {
             owner: owner_nib,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w.human_mask = humans as u8;
         for (c, &a) in attitudes.iter().enumerate() {

@@ -333,6 +333,7 @@ mod tests {
             owner,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         (w.human_mask, w.game_flags, w.difficulty) = (humans as u8, 0x10, difficulty as u8);
         let template = w.cities[0].clone();

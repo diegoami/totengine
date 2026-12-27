@@ -249,7 +249,7 @@ impl WorldState {
             let (x, y) = (x as u16, y as u16);
             let impassable = rules
                 .section("TERRAIN")
-                .and_then(|s| s.rows.get(self.map.terrain[i] as usize))
+                .and_then(|s| s.rows.get(self.map.ground(i)))
                 .and_then(|r| r.get(15))
                 .is_some_and(|v| v.eq_ignore_ascii_case("yes"));
             let c = &self.cities[city];

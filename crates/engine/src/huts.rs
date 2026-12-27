@@ -324,7 +324,7 @@ impl WorldState {
                 continue;
             };
             let terrain = self.map.terrain[i] as usize;
-            if crate::terrain_work::impassable(rules, terrain)
+            if crate::terrain_work::impassable(rules, self.map.ground(i))
                 || terrain == crate::movement::OCEAN_TERRAIN as usize
                 || self
                     .units
@@ -337,7 +337,7 @@ impl WorldState {
             {
                 continue;
             }
-            let t = if rules.terrain_move_cost(terrain).unwrap_or(1) > 2 {
+            let t = if rules.terrain_move_cost(self.map.ground(i)).unwrap_or(1) > 2 {
                 infantry
             } else {
                 cavalry
@@ -718,6 +718,7 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
                 owner: vec![15; 128],
                 resource_seed: 0,
                 huts_enabled: false,
+                other_seeds: Vec::new(),
             };
             w.turn = v[1] as i16;
             w.game_mode = v[3] as u8;

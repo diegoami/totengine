@@ -249,6 +249,10 @@ Pull request 907 merged: nothing lies on the map when watching, L and M in a fil
 
 Pull request 908 merged: the scenario guide (row 36, first version). Gate at fde3d5bf: Rust 1421 passed, 0 failed, 29 ignored; desktop 261 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Every game the guide names was replayed by its session on the engine of #907; two of Constantine's by me.
 
+Pull request 909 merged: the world with all its maps (correction bit 256, offered to nobody yet), slice 1a of row 33. Gate at ffcf0607: Rust 1426 passed, 0 failed, 29 ignored; desktop 261 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. 28 listed wins replayed with the same results.
+
+Pull request 910 merged: saves and logs name a place on another map, and each map has its own terrain, resources and villages; no client offers several maps yet. Gate at 1f9ea09f: Rust 1427 passed, 0 failed, 29 ignored; desktop 261 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. 28 listed wins replayed with the same results.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

@@ -2059,7 +2059,7 @@ impl HumanSession {
     pub fn may_close_terrain(&self) -> bool {
         self.may_choose_rules()
             && !self.game.world.terrain_closed
-            && crate::terrain_work::closed_terrains(&self.game.rules) != 0
+            && (0..4).any(|map| crate::terrain_work::closed_terrains(&self.game.rules, map) != 0)
     }
 
     /// Whether units keep off closed terrain in this game ([`Command::CloseTerrain`]).
@@ -2751,6 +2751,9 @@ impl HumanSession {
             self.decision = None;
         }
         self.collect_event_texts();
+        // A game that has just taken in its other maps.
+        let tiles = self.game.world.map.terrain.len();
+        self.known_tiles.resize(tiles, None);
         if self.saved_initial.is_some() {
             return;
         }
@@ -3568,7 +3571,14 @@ impl HumanSession {
                 self.game.close_terrain(self.human);
             }
             Command::Corrections { which } => {
-                if which == 0 || which & !self.may_correct() != 0 {
+                // The other maps are taken when asked for, but not offered yet.
+                let may = self.may_correct();
+                let maps = if self.may_choose_rules() && self.game.world.lives_elsewhere() {
+                    crate::several_maps::ALL_MAPS
+                } else {
+                    0
+                };
+                if which == 0 || which & !(may | maps) != 0 {
                     return Err("this game has begun, or its rules have no such correction");
                 }
                 self.game.correct(self.human, which)?;

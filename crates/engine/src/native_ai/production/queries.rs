@@ -10,7 +10,7 @@ use crate::native_ai::NativeAi;
 use crate::original_production::{chooser, effects, situation, units};
 use crate::site::SiteMap;
 use crate::stack_walk::SUM_LIMIT;
-use crate::yields::{special, RADIUS_DX, RADIUS_DY};
+use crate::yields::{RADIUS_DX, RADIUS_DY};
 use crate::WorldState;
 
 const PORT_FACILITY: usize = 34;
@@ -280,7 +280,7 @@ impl chooser::Queries for WorldQueries<'_> {
                         i32::from(government),
                     ) as u8,
                     irrigation_rule: work.get(usize::from(terrain)).map_or(-1, |row| row[1]),
-                    resource: special(sites.active_seed, tile[0], tx, ty) != 0,
+                    resource: self.world.map.special_at(tile[0], tx, ty) != 0,
                     visible_to: tile[4],
                     river: tile[0] & 0x80 != 0,
                 })

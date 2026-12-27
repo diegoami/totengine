@@ -131,11 +131,11 @@ pub struct CityPollution {
 
 /// The terrains the rules close to all units, bit `t` for terrain `t`: field 15 of the `@TERRAIN`
 /// row is `yes`, which the original keeps as -2 in the landing table (`0x66f8c6`, `0x5706e4`).
-pub(crate) fn impassable_land(rules: &Rules) -> u16 {
+pub(crate) fn impassable_land(rules: &Rules, y: u16) -> u16 {
     let rows = rules.section("TERRAIN").map_or(&[][..], |s| &s.rows);
     (0..11)
         .filter(|&t| {
-            rows.get(t)
+            rows.get(crate::several_maps::ground_of(y) + t)
                 .and_then(|r| r.get(15))
                 .is_some_and(|v| v.trim().eq_ignore_ascii_case("yes"))
         })
@@ -407,7 +407,13 @@ impl WorldState {
             civ: (self.cities[index].owner & 7) as u8,
             quiet: false,
         };
-        let done = self.city_pollution(index, intensity, impassable_land(rules), watch, true);
+        let done = self.city_pollution(
+            index,
+            intensity,
+            impassable_land(rules, self.cities[index].y),
+            watch,
+            true,
+        );
         self.count_pollution(done.counted);
         done
     }
@@ -636,6 +642,7 @@ mod tests {
             owner: bytes(f["own"], 1),
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         let blank = base.cities[0].clone();
         w.cities = f
@@ -1048,6 +1055,7 @@ mod tests {
             owner,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w
     }

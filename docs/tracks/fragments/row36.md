@@ -38,8 +38,12 @@ A file that sets thresholds and marks no city counts as one without objectives a
 3. `replay HOME` plays every game the page names once more on the commit checked out, and writes that commit down. If any differs it names them and writes nothing.
 4. `page`.
 
-The games were counted between pull requests 902 and 907. After each merge some seeds of the line-ups counted before were compared, and what had changed was played again; the 32 games named are replayed on the commit at the head of the page. So a count can be off by a game where the page's own games are not.
+The games were counted between pull requests 902 and 909. After each merge some seeds of the line-ups counted before were compared, and what had changed was played again; the 52 games named are replayed on the commit at the head of the page. So a count can be off by a game where the page's own games are not.
 
-**`CHANGELOG.md`** (Unreleased): **[Scenarios to watch, and who wins them](docs/scenario-guide.md)**: 20 scenarios searched, 24 games for each choice of computer players, with who wins them and the commands to watch that; 35 that set no objectives, with the command to watch them (row 36).
+**`CHANGELOG.md`** (Unreleased): **[Scenarios to watch, and who comes out ahead](docs/scenario-guide.md)**, computer players among themselves: 28 scenarios, 24 games for each choice of computer players, with who wins them and the commands to watch that; 35 that set no objectives, with the command to watch them (row 36).
 
 **`README.md`**: a link to the guide beside the one to `docs/scenarios.md`.
+
+The search for wins by seeds and line-ups ended with this version (owner, 2026-12-27): it shows computer players among themselves, and learning to win is a work of its own. The scenarios left are named on the page. A game in which an event of the scenario removes every civilization counts as lost for all (War of 1812). `search --later` plays the line-ups with `builtin-2`.
+
+**`docs/codex-goal.md`**, row 36: done but for what `builtin-2` adds.

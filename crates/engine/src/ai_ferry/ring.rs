@@ -936,6 +936,7 @@ pub(crate) mod tests {
             owner: owner_nib,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         let template = w.cities[0].clone();
         w.cities.clear();

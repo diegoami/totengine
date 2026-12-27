@@ -39,7 +39,7 @@ def game(job):
         out.update({k: end.get(k) for k in ("verdict", "won", "own", "deciding", "total", "turn", "reason", "board")})
         if orders:
             with open(f"{orders}/{module}-{seed}.orders", "w") as f:
-                json.dump({**p.start, "orders": p.orders}, f)
+                json.dump(p.recorded(), f)
         p.close()
     except Exception as e:  # a crash is a lost game, and is shown
         out.update({"verdict": "crash", "won": False, "error": f"{type(e).__name__} {e}", "where": traceback.format_exc()[-900:]})

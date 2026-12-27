@@ -111,6 +111,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- Watching a game begins at the capital of the side you follow, at every speed; at the fastest the camera goes to its cities that change hands.
+- **Watch a recorded win**: `totplay --replay=docs/play/falklands/program-seed1001.orders`, the same for `totdesktop`: a side played to a plan, on the map, to the recorded board.
 - **[A scenario won to a plan](docs/play/README.md)**: the Falklands War as the British against the original's AI, first by hand, then by a program that plays the seat by itself. A program can sit in any seat of a scenario and sees what a person there sees.
 - **[Scenarios to watch, and who comes out ahead](docs/scenario-guide.md)**: computer players among themselves in 28 scenarios, 24 games for each choice of players, with the commands to watch them.
 - A scenario that sets thresholds and marks no city says that nobody can win.

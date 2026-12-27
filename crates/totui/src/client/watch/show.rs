@@ -92,6 +92,11 @@ impl Show {
         self.now.is_none() && self.beats.is_empty()
     }
 
+    #[cfg(test)]
+    pub(super) fn told_for_tests(&self) -> u32 {
+        self.rounds
+    }
+
     /// When the picture next changes; at once while something moves.
     pub(super) fn until(&self) -> Duration {
         match &self.now {
@@ -303,6 +308,38 @@ enum EventKind {
     Army(u8, usize, String),
 }
 
+/// The places a round is told at, so many at most, in the order of what happened there. The weightiest is chosen first;
+/// what lies around it belongs to its scene. In a recorded game what the played side does comes before all else.
+fn places(mut rest: Vec<&Event>, most: usize, played: Option<u8>) -> Vec<Vec<&Event>> {
+    let mut scenes: Vec<Vec<&Event>> = Vec::new();
+    while scenes.len() < most {
+        let worth = |m: &&Event| {
+            let part = rest.iter().filter(|e| around(m.at, e.at));
+            let weight = m.weight * 3 + part.map(|e| e.weight).sum::<i32>().min(30);
+            (played.is_some_and(|civ| m.kind.is_by(civ)), weight)
+        };
+        let Some(middle) = rest.iter().max_by_key(|e| worth(e)).map(|e| e.at) else {
+            break;
+        };
+        let (here, other) = rest.into_iter().partition(|e| around(middle, e.at));
+        rest = other;
+        scenes.push(here);
+    }
+    scenes.sort_by_key(|s| s.first().map_or(0, |e| e.step));
+    scenes
+}
+
+impl EventKind {
+    /// Whether it is the civ's own doing.
+    fn is_by(&self, civ: u8) -> bool {
+        match self {
+            Self::Battle(fight, _) => fight.attacker.0 == civ,
+            Self::City(_, to, _) => *to == Some(civ),
+            Self::Army(owner, ..) => *owner == civ,
+        }
+    }
+}
+
 impl Speed {
     /// Scenes told of a round, and battles told in full in each.
     fn scenes(self) -> (usize, usize) {
@@ -476,18 +513,23 @@ impl Client {
         }
     }
 
-    /// Aims the camera at a tile; the seconds it takes, or nothing when it is well in sight.
-    fn aim(&mut self, at: (u16, u16), loose: bool) -> Option<f64> {
-        if self.comfortably_in_view(at, loose) {
-            return None;
-        }
-        let from = self.pan;
+    /// Puts the camera on a tile, at once.
+    pub(super) fn look_at(&mut self, at: (u16, u16)) {
         self.center_on(at.0, at.1);
         // The action lies in the upper part: the captions have the lower one.
         let (_, my, _, mh) = self.map_rect();
         self.pan.1 += my + mh * 0.44 - self.anchor().1;
         self.keep_on_map();
         self.snap_pan();
+    }
+
+    /// Aims the camera at a tile; the seconds it takes, or nothing when it is well in sight.
+    fn aim(&mut self, at: (u16, u16), loose: bool) -> Option<f64> {
+        if self.comfortably_in_view(at, loose) {
+            return None;
+        }
+        let from = self.pan;
+        self.look_at(at);
         let to = std::mem::replace(&mut self.pan, from);
         if to == from {
             return None;
@@ -509,7 +551,7 @@ impl Client {
     }
 
     /// Moves the picture back so that no land's end shows, where the map is large enough.
-    fn keep_on_map(&mut self) {
+    pub(super) fn keep_on_map(&mut self) {
         let Some(v) = self.view() else { return };
         let (mx, my, mw, mh) = self.map_rect();
         let z = self.zoom;
@@ -527,6 +569,9 @@ impl Client {
 
     /// Plays the game on, a slice at a time, until a round is over and can be told.
     fn play_on(&mut self) {
+        if (self.watch.as_ref()).is_some_and(|w| w.played.as_ref().is_some_and(|p| p.ended())) {
+            return self.tell_replay_end();
+        }
         let begun = Instant::now();
         let fastest = self
             .watch
@@ -540,8 +585,13 @@ impl Client {
             let (Some(l), Some(w)) = (self.loaded.as_mut(), self.watch.as_mut()) else {
                 return;
             };
-            let step = l.session.watch_step();
-            let over = step.as_ref().is_none_or(|s| s.civ.is_none());
+            let step = match w.played.as_mut() {
+                Some(played) => played.step(&mut l.session),
+                None => l.session.watch_step(),
+            };
+            // A recorded game can end anywhere in a round.
+            let over = step.as_ref().is_none_or(|s| s.civ.is_none())
+                || w.played.as_ref().is_some_and(|p| p.ended());
             w.show.steps.extend(step);
             if over {
                 break;
@@ -594,7 +644,16 @@ impl Client {
             beats.extend(self.card(follow, &won, &lost, &events));
         }
         if speed == Speed::Fastest {
-            let last = events.iter().rfind(|e| e.weight == 12);
+            // One of the followed side's, if there is any.
+            let taken = || events.iter().filter(|e| e.weight == 12);
+            let own = taken().rfind(|e| self.concerns(e, follow));
+            // Nothing glides at this speed: the camera is there.
+            if let Some(at) = own.map(|e| e.at) {
+                if !self.comfortably_in_view(at, true) {
+                    self.look_at(at);
+                }
+            }
+            let last = own.or(taken().next_back());
             if let Some(EventKind::City(from, to, name)) = last.map(|e| &e.kind) {
                 let caption = (to.unwrap_or(0), self.city_line(*from, *to, name));
                 if let Some(w) = self.watch.as_mut() {
@@ -753,24 +812,8 @@ impl Client {
         follow: Follow,
     ) -> Vec<Beat> {
         let (most, battles) = speed.scenes();
-        let mut rest: Vec<&Event> = (events.iter())
-            .filter(|e| e.weight > 1 && self.concerns(e, follow))
-            .collect();
-        // The weightiest place first; what lies around it belongs to its scene.
-        let mut scenes: Vec<Vec<&Event>> = Vec::new();
-        while scenes.len() < most {
-            let worth = |m: &&Event| -> i32 {
-                let part = rest.iter().filter(|e| around(m.at, e.at));
-                m.weight * 3 + part.map(|e| e.weight).sum::<i32>().min(30)
-            };
-            let Some(middle) = rest.iter().max_by_key(|e| worth(e)).map(|e| e.at) else {
-                break;
-            };
-            let (here, other) = rest.into_iter().partition(|e| around(middle, e.at));
-            rest = other;
-            scenes.push(here);
-        }
-        scenes.sort_by_key(|s| s.first().map_or(0, |e| e.step));
+        let told = (events.iter()).filter(|e| e.weight > 1 && self.concerns(e, follow));
+        let scenes = places(told.collect(), most, self.played_side());
         let mut beats = Vec::new();
         let mut gone_before: Vec<usize> = Vec::new();
         for scene in scenes {
@@ -790,7 +833,9 @@ impl Client {
         let Some(top) = scene.iter().max_by_key(|e| e.weight) else {
             return;
         };
-        // The battles told in full: first those for a city that falls, then the weightiest.
+        // The battles told in full: first those for a city that falls, then the played side's own, then the weightiest.
+        let played = self.played_side();
+        let own = |e: &Event| played.is_some_and(|civ| e.kind.is_by(civ));
         let falls = |at: (u16, u16)| {
             let mut cities = scene.iter().filter(|e| e.at == at);
             cities.any(|e| matches!(e.kind, EventKind::City(..)))
@@ -798,7 +843,7 @@ impl Client {
         let mut fights: Vec<&&Event> = (scene.iter())
             .filter(|e| matches!(e.kind, EventKind::Battle(..)))
             .collect();
-        fights.sort_by_key(|e| (!falls(e.at), -e.weight, std::cmp::Reverse(e.step)));
+        fights.sort_by_key(|e| (!falls(e.at), !own(e), -e.weight, std::cmp::Reverse(e.step)));
         let count = fights.len();
         let told: Vec<usize> = fights.iter().take(battles).map(|e| e.step).collect();
         let army = scene.len() == 1 || count == 0;
@@ -1004,5 +1049,57 @@ impl Client {
             Beat::Say(civ, line) => Some((*civ, line.clone())),
             Beat::Pan(..) | Beat::March(_) | Beat::Card(..) => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_the_played_side_does_is_told_first() {
+        let fight = |step, by, against, at, weight| {
+            let fight = Fight {
+                attacker: (by, 1),
+                defender: (against, 1),
+                from: at,
+                at,
+                won: true,
+                fell: 1,
+            };
+            let kind = EventKind::Battle(fight, Vec::new());
+            Event {
+                step,
+                at,
+                weight,
+                kind,
+            }
+        };
+        let city = |step, from, to, at| Event {
+            step,
+            at,
+            weight: 12,
+            kind: EventKind::City(Some(from), Some(to), "Rome".into()),
+        };
+        // Far from one another: a city the played side loses, an attack of its own, and one on it.
+        let lost = city(3, 6, 5, (10, 10));
+        let own = fight(1, 6, 5, (60, 10), 4);
+        let on_it = fight(2, 5, 6, (10, 60), 5);
+        let all = || vec![&lost, &own, &on_it];
+        let steps = |most, played| -> Vec<usize> {
+            let told = places(all(), most, played);
+            told.iter().map(|s| s[0].step).collect()
+        };
+        assert_eq!(steps(1, None), [3], "the weightiest");
+        assert_eq!(steps(1, Some(6)), [1], "its own deed");
+        assert_eq!(
+            steps(2, Some(6)),
+            [1, 3],
+            "then the weightiest, told as it went"
+        );
+        assert_eq!(steps(9, Some(6)), [1, 2, 3]);
+        let army = EventKind::Army(6, 4, "Rome".into());
+        let gone = EventKind::City(Some(6), None, "Rome".into());
+        assert!(army.is_by(6) && !gone.is_by(6) && city(1, 5, 6, (1, 1)).kind.is_by(6));
     }
 }

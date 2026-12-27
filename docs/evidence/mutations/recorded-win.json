@@ -1,0 +1,32 @@
+[
+ [
+  "a-board-is-not-compared",
+  "self.recorded.board.map(|b| b == board)",
+  "self.recorded.board.map(|b| b == board || b != board)"
+ ],
+ [
+  "left-orders-are-no-matter",
+  "(_, Some(_)) if self.recorded.unfinished() => {",
+  "(_, Some(_)) if false => {"
+ ],
+ [
+  "short-orders-are-an-end",
+  "Some(End::Broken(\n                \"its orders end before the scenario does\".into(),\n            ))",
+  "Some(End::Board(None))"
+ ],
+ [
+  "a-refusal-is-passed-over",
+  "(Err(why), _) => Some(End::Broken(why)),",
+  "(Err(_), _) => None,"
+ ],
+ [
+  "it-goes-on-after-the-end",
+  "        played.said = true;\n",
+  "        played.said = false;\n"
+ ],
+ [
+  "the-seat-is-the-files",
+  "        choice.civ = seat;\n",
+  "        let _ = seat;\n"
+ ]
+]

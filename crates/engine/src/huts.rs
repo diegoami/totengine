@@ -203,6 +203,7 @@ impl WorldState {
             .iter()
             .enumerate()
             .filter(|(_, c)| c.city_id != 0 && c.map_id == 0)
+            .filter(|(_, c)| crate::several_maps::same_map(c.y, y))
             .map(|(i, c)| {
                 (
                     i,

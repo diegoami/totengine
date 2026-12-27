@@ -338,6 +338,33 @@ impl<'w> SiteMap<'w> {
         }
     }
 
+    /// One map of a world with several as the active one, in its own rows.
+    pub(crate) fn alone(self, map: usize) -> SiteMap<'w> {
+        if map == 0 {
+            return self;
+        }
+        let surface = (self.width / 2 * self.height) as usize;
+        let of = |y: i32| crate::several_maps::map_of(y.max(0) as u16);
+        let tiles = self.live.map_or(Vec::new(), |m| {
+            let tiles = map * surface..((map + 1) * surface).min(m.terrain.len());
+            tiles.map(|t| live_record(m, t)).collect()
+        });
+        SiteMap {
+            active: map,
+            active_tiles: tiles,
+            active_seed: self.seeds[map],
+            live: None,
+            cities: (self.cities.iter())
+                .map(|c| SiteCity {
+                    y: crate::several_maps::without_map(c.y.max(0) as u16).into(),
+                    map: c.map + of(c.y),
+                    ..*c
+                })
+                .collect(),
+            ..self
+        }
+    }
+
     /// The same with the tiles copied, for a reader that changes them or the world meanwhile.
     pub fn held(self) -> SiteMap<'static> {
         let tiles: Vec<Record> = self.live.map_or(self.active_tiles, |m| {

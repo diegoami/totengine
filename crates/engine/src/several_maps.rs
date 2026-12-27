@@ -169,6 +169,16 @@ pub(crate) fn own_row(height: i32, y: i32) -> i32 {
     }
 }
 
+/// [`row_on`] for the rows that events name, which may lie off every map.
+pub(crate) fn tall(map: i32, y: i32) -> i32 {
+    y + i32::from(ROWS_APART) * map
+}
+
+/// Two places on one map.
+pub(crate) fn same_map(a: u16, b: u16) -> bool {
+    map_of(a) == map_of(b)
+}
+
 /// The place without its map, as the original's records have it.
 pub fn without_map(y: u16) -> u16 {
     y % ROWS_APART
@@ -236,7 +246,8 @@ impl MapState {
 
     /// How many maps the world holds.
     pub fn maps(&self) -> usize {
-        self.terrain.len().checked_div(self.surface()).unwrap_or(0)
+        let count = self.terrain.len().checked_div(self.surface());
+        count.unwrap_or(0).max(1)
     }
 
     /// Of a place that is not on the first map: its index.
@@ -259,6 +270,7 @@ impl MapState {
 /// What a file has on its other maps, kept beside the world until a game asks for it.
 #[derive(Debug)]
 pub(crate) struct Elsewhere {
+    warming: Vec<crate::pollution::Counters>,
     transporters: Vec<crate::map_transporter::Transporter>,
     maps: Vec<MapState>,
     /// By slot, with the map in their y.
@@ -270,6 +282,7 @@ impl Elsewhere {
     pub(crate) fn of(sav: &tot_kit::SaveFile) -> Option<Arc<Elsewhere>> {
         let mut e = Elsewhere {
             transporters: crate::crossing::transporters(sav),
+            warming: crate::pollution::Warming::elsewhere(&sav.warming, sav.maps.len()),
             maps: Vec::new(),
             units: Vec::new(),
             cities: Vec::new(),
@@ -323,6 +336,7 @@ impl WorldState {
         }
         self.elsewhere = None;
         self.transporters = e.transporters.clone();
+        self.warming.join(&e.warming);
         for map in &e.maps {
             self.map.append(map.clone());
         }
@@ -373,393 +387,4 @@ impl MapState {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The small map of the tests three times.
-    fn tall() -> MapState {
-        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 0);
-        let n = w.map.surface();
-        let one = w.map.clone();
-        for _ in 0..2 {
-            w.map.append(one.clone());
-        }
-        assert_eq!((w.map.maps(), w.map.terrain.len()), (3, 3 * n));
-        w.map
-    }
-
-    #[test]
-    fn every_tile_has_one_place_and_no_neighbour_on_another_map() {
-        let map = tall();
-        let (width, height) = (2 * map.stored_w as i32, map.stored_h as u16);
-        let mut found = 0;
-        for i in 0..map.terrain.len() {
-            let (x, y) = map.place(i);
-            assert_eq!(map.stored_index(x, y), Some(i));
-            assert_eq!(map_of(y), i / map.surface());
-            assert_eq!((x + y) & 1, 0, "a tile's x and y are both even or both odd");
-            for (dx, dy) in crate::movement::NEIGHBOURS {
-                let (nx, ny) = ((i32::from(x) + dx).rem_euclid(width), i32::from(y) + dy);
-                let there = u16::try_from(ny)
-                    .ok()
-                    .and_then(|ny| map.stored_index(nx as u16, ny));
-                let row = i32::from(without_map(y)) + dy;
-                assert_eq!(there.is_some(), (0..i32::from(height)).contains(&row));
-                if let Some(j) = there {
-                    assert_eq!(
-                        j / map.surface(),
-                        i / map.surface(),
-                        "({x}, {y}) + ({dx}, {dy})"
-                    );
-                    found += 1;
-                }
-            }
-        }
-        assert!(found > map.terrain.len());
-        // What is off the board at a negative row stays there.
-        assert_eq!((row_on(1, 5), row_on(2, 65436)), (ROWS_APART + 5, 65436));
-        // Whoever holds the tiles in a list of its own finds the same.
-        for y in 0..5 * ROWS_APART {
-            let mine = tile_index(width, height.into(), map.terrain.len(), 3, y.into());
-            assert_eq!(mine, map.stored_index(3, y), "{y}");
-        }
-        // The rows between two maps, and after the last, do not exist.
-        for y in [
-            height,
-            ROWS_APART - 1,
-            ROWS_APART + height,
-            3 * ROWS_APART,
-            u16::MAX,
-        ] {
-            assert_eq!(map.stored_index(0, y), None, "{y}");
-        }
-    }
-
-    /// The file as if `map` were its only one, with that map's seed and terrains.
-    fn only(
-        sav: &tot_kit::SaveFile,
-        rules: &tot_kit::Rules,
-        map: usize,
-    ) -> (WorldState, tot_kit::Rules) {
-        let mut alone = sav.clone();
-        alone.maps = vec![sav.maps[map].clone()];
-        for u in &mut alone.units {
-            u.raw[4] = if usize::from(u.map_id()) == map { 0 } else { 1 };
-        }
-        for c in &mut alone.cities {
-            c.raw[4] = if usize::from(c.map_id()) == map { 0 } else { 1 };
-        }
-        let mut alone = crate::boot(&alone, 1);
-        alone.map.resource_seed = sav.maps[map].seed;
-        // With this map's terrains as the only ones.
-        let mut its = rules.clone();
-        if map > 0 {
-            let rows = its.section(&format!("TERRAIN{map}")).unwrap().rows.clone();
-            its.sections.get_mut("TERRAIN").unwrap().rows = rows;
-        }
-        (alone, its)
-    }
-
-    /// Whoever stands on a later map finds what it would find were that map alone in the world.
-    #[test]
-    fn each_map_is_what_it_is_alone() {
-        let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
-            eprintln!("skipping: no installation");
-            return;
-        };
-        let read = |rel: &str| std::fs::read(home.join(rel)).ok();
-        let (Some(bytes), Some(rules)) = (read("Midgard/Midgard.SCN"), read("Midgard/Rules.txt"))
-        else {
-            eprintln!("skipping: Midgard not installed");
-            return;
-        };
-        let rules = tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
-        let sav = tot_kit::parse_sav(&bytes).unwrap();
-        let all = boot_all_maps(&sav, 1);
-        let (width, height) = (all.logical_width(), all.map.stored_h as i32);
-        for map in 0..4 {
-            let (alone, its) = only(&sav, &rules, map);
-            let ours = {
-                let mut ours = rules.clone();
-                add_ground(&mut ours);
-                ours
-            };
-            assert_eq!(
-                crate::terrain_work::closed_terrains(&ours, map),
-                crate::terrain_work::closed_terrains(&its, 0)
-            );
-            let closed = crate::terrain_work::closed_terrains(&its, 0);
-            assert_eq!(closed, [0, 1 << 6, 1, 0][map], "map {map}");
-            assert_eq!(
-                crate::terrain_work::terrain_rows_from(&ours, ground_of(row_on(map, 9))),
-                crate::terrain_work::terrain_rows(&its)
-            );
-            use crate::pollution::impassable_land;
-            assert_eq!(
-                impassable_land(&ours, row_on(map, 9)),
-                impassable_land(&its, 9)
-            );
-            let mut villages = 0;
-            for i in 0..alone.map.terrain.len() {
-                let (x, y) = alone.map.place(i);
-                let (far, j) = (
-                    row_on(map, y),
-                    all.map.stored_index(x, row_on(map, y)).unwrap(),
-                );
-                let ground = [all.map.ground(j), alone.map.ground(i)];
-                assert_eq!(
-                    ours.terrain_move_cost(ground[0]),
-                    its.terrain_move_cost(ground[1])
-                );
-                assert_eq!(
-                    ours.terrain_defense(ground[0]),
-                    its.terrain_defense(ground[1])
-                );
-                assert_eq!(all.map.hut_at(x, far), alone.map.hut_at(x, y));
-                villages += usize::from(alone.map.hut_at(x, y));
-                let byte = alone.map.terrain[i];
-                assert_eq!(
-                    all.map.special_at(byte, x.into(), far.into()),
-                    alone.map.special_at(byte, x.into(), y.into())
-                );
-            }
-            assert!(villages > 0, "map {map}");
-            // A step of each unit to each side.
-            for (k, u) in alone.units.iter().enumerate().filter(|(_, u)| u.id != 0) {
-                for (dx, dy) in crate::movement::NEIGHBOURS {
-                    let Some(to) = alone.offset_tile(u.x, u.y, dx, dy) else {
-                        continue;
-                    };
-                    let far = (to.0, row_on(map, to.1));
-                    assert_eq!(all.step_cost(&ours, k, far), alone.step_cost(&its, k, to));
-                    assert_eq!(all.closed_to(&ours, k, far), alone.closed_to(&its, k, to));
-                }
-            }
-            let here = |y: i32| y + map as i32 * i32::from(ROWS_APART);
-            let sites = [&all, &alone].map(crate::site::SiteMap::from_world);
-            for y in -2..height + 2 {
-                for x in (y & 1..width).step_by(2) {
-                    let t = if y < 0 { y } else { here(y) };
-                    assert_eq!(all.index(x, t).is_some(), alone.index(x, y).is_some());
-                    assert_eq!(all.on_map(x, t), alone.on_map(x, y));
-                    assert_eq!(all.is_ocean_tile(x, t), alone.is_ocean_tile(x, y));
-                    assert_eq!(sites[0].inside(x, t), sites[1].inside(x, y));
-                    assert_eq!(sites[0].record(x, t, 0), sites[1].record(x, y, 0));
-                    assert_eq!(sites[0].city_owner(x, t, 0), sites[1].city_owner(x, y, 0));
-                    assert_eq!(sites[0].unit_owner(x, t, 0), sites[1].unit_owner(x, y, 0));
-                    let head =
-                        [(&all, t), (&alone, y)].map(|(w, y)| w.head_of((x, y)).map(|u| u.id));
-                    assert_eq!(head[0], head[1], "({x}, {y}) on map {map}");
-                    let city = [(&all, t), (&alone, y)].map(|(w, y)| w.any_city((x, y)));
-                    assert_eq!(city[0], city[1]);
-                }
-            }
-            // What a civ sees of this map is what it would see there.
-            for civ in 0..8 {
-                let sees = |w: &WorldState, rules: &tot_kit::Rules| {
-                    let mut w = w.clone();
-                    w.reveal(civ);
-                    w.observe(rules, civ, None)
-                };
-                let (one, mine) = (sees(&all, &ours).on_map(map), sees(&alone, &its).on_map(0));
-                assert_eq!((one.w2, one.h), (mine.w2, mine.h));
-                assert_eq!(one.seen, mine.seen, "civ {civ}, map {map}");
-                assert_eq!(one.improvements, mine.improvements);
-                assert_eq!((one.units, one.cities), (mine.units, mine.cities));
-            }
-            use crate::region::RegionCache;
-            let regions = [(&all, &ours), (&alone, &its)]
-                .map(|(w, r)| RegionCache::lazy().get(w, r).cloned().unwrap());
-            let blocks = regions[1].land.len();
-            let mine = map * blocks..(map + 1) * blocks;
-            assert!(regions[1]
-                .land
-                .iter()
-                .chain(&regions[1].sea)
-                .any(|&b| b != 0));
-            assert_eq!(regions[0].land[mine.clone()], regions[1].land);
-            assert_eq!(regions[0].sea[mine], regions[1].sea);
-            for (i, city) in alone
-                .cities
-                .iter()
-                .enumerate()
-                .filter(|(_, c)| c.city_id != 0)
-            {
-                assert_eq!(
-                    all.city_output(&ours, i),
-                    alone.city_output(&its, i),
-                    "{}",
-                    city.name
-                );
-            }
-        }
-    }
-
-    /// A game takes the other maps in once, before anything has happened, and only where somebody lives there.
-    #[test]
-    fn a_game_asks_for_the_other_maps() {
-        let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
-            eprintln!("skipping: no installation");
-            return;
-        };
-        let game = |file: &str, rules: &str| {
-            let rules = std::fs::read(home.join(rules)).ok()?;
-            let rules = tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
-            crate::player::Game::new(file, &std::fs::read(home.join(file)).ok()?, 3, rules, None)
-                .ok()
-        };
-        let Some(mut midgard) = game("Midgard/Midgard.SCN", "Midgard/Rules.txt") else {
-            eprintln!("skipping: Midgard not installed");
-            return;
-        };
-        let alive = |g: &crate::player::Game| (1..8).filter(|&c| g.world.civ_alive(c)).count();
-        assert_eq!((midgard.world.map.maps(), alive(&midgard)), (1, 3));
-        assert_eq!(
-            midgard.useful_corrections() & ALL_MAPS,
-            0,
-            "nobody is offered it yet"
-        );
-        midgard.correct(1, ALL_MAPS).unwrap();
-        assert_eq!((midgard.world.map.maps(), alive(&midgard)), (4, 7));
-        let far = |u: &&Unit| u.id != 0 && map_of(u.y) > 0 && u.y < 4 * ROWS_APART;
-        let far: Vec<_> = midgard.world.units.iter().filter(far).collect();
-        assert_eq!(far.len(), 19);
-        assert!(far.iter().any(|u| u.moves_left > 0));
-        assert!(midgard.correct(1, ALL_MAPS).is_err(), "once");
-        if let Some(mut rome) = game(
-            "Scenario/FallRome/ROMFALL.scn",
-            "Scenario/FallRome/Rules.txt",
-        ) {
-            assert!(rome.correct(1, ALL_MAPS).is_err());
-        }
-    }
-
-    fn midgard() -> Option<(tot_kit::SaveFile, tot_kit::Rules)> {
-        let home = std::path::PathBuf::from(std::env::var_os("CIVTOT_HOME")?);
-        let read = |rel: &str| std::fs::read(home.join(rel)).ok();
-        let rules = tot_kit::parse_rules(&String::from_utf8_lossy(&read("Midgard/Rules.txt")?));
-        Some((
-            tot_kit::parse_sav(&read("Midgard/Midgard.SCN")?).unwrap(),
-            rules,
-        ))
-    }
-
-    /// The search for a road's end (`0x48c9c5`), with a net of roads and railroads laid over every map.
-    #[test]
-    fn roads_lead_on_every_map_as_on_that_map_alone() {
-        let Some((sav, rules)) = midgard() else {
-            eprintln!("skipping: Midgard not installed");
-            return;
-        };
-        let mut ours = rules.clone();
-        add_ground(&mut ours);
-        for map in 0..4 {
-            let (mut alone, its) = only(&sav, &rules, map);
-            let mut all = boot_all_maps(&sav, 1);
-            for i in 0..alone.map.terrain.len() {
-                let (x, y) = alone.map.place(i);
-                let j = all.map.stored_index(x, row_on(map, y)).unwrap();
-                let (road, rail) = (i % 41 != 0, i % 17 != 0 && i % 41 != 0);
-                (alone.map.road[i], alone.map.rail[i]) = (road, rail);
-                (all.map.road[j], all.map.rail[j]) = (road, rail);
-                let bits = (0x10 * u8::from(road)) | (0x20 * u8::from(rail));
-                alone.map.improvements[i] |= bits;
-                all.map.improvements[j] |= bits;
-            }
-            let mut answers = [0; 3];
-            let land: Vec<_> = (0..alone.map.terrain.len())
-                .filter(|&i| alone.map.terrain[i] != crate::movement::OCEAN_TERRAIN)
-                .map(|i| alone.map.place(i))
-                .collect();
-            for (n, &from) in land.iter().enumerate().step_by(7) {
-                let to = land[(n + 1 + n % 60) % land.len()];
-                let far = |(x, y): (u16, u16)| (x, row_on(map, y));
-                let one = alone.road_connection(&its, 1, from, to);
-                assert_eq!(
-                    all.road_connection(&ours, 1, far(from), far(to)),
-                    one,
-                    "{from:?}, {to:?}, map {map}"
-                );
-                answers[one as usize] += 1;
-                // Never to the same place on another map.
-                let other = (to.0, row_on((map + 1) % 4, to.1));
-                assert_eq!(all.road_connection(&ours, 1, far(from), other), 0);
-            }
-            eprintln!("map {map}: {answers:?}");
-            assert!(answers.iter().all(|&n| n > 0), "map {map}: {answers:?}");
-        }
-    }
-
-    /// Barbarians on every map do what they would do with that map alone.
-    #[test]
-    fn barbarians_march_on_every_map_as_on_that_map_alone() {
-        let Some((sav, rules)) = midgard() else {
-            eprintln!("skipping: Midgard not installed");
-            return;
-        };
-        let mut ours = rules.clone();
-        add_ground(&mut ours);
-        for map in 0..4 {
-            let (mut alone, its) = only(&sav, &rules, map);
-            let mut all = boot_all_maps(&sav, 1);
-            (alone.turn, all.turn) = (30, 30);
-            let open = |i: usize| {
-                let (x, y) = alone.map.place(i);
-                let ground = alone.map.ground(i);
-                alone.map.terrain[i] != crate::movement::OCEAN_TERRAIN
-                    && !crate::terrain_work::impassable(&its, ground)
-                    && alone.city_at(x, y).is_none()
-                    && !alone
-                        .units
-                        .iter()
-                        .any(|u| u.id != 0 && (u.x, u.y) == (x, y))
-            };
-            let places: Vec<_> = (0..alone.map.terrain.len())
-                .filter(|&i| i % 97 == 0 && open(i))
-                .map(|i| alone.map.place(i))
-                .take(12)
-                .collect();
-            let mut troop = Vec::new();
-            for &(x, y) in &places {
-                // In the same slot in both: the rules count with it.
-                let mut unit = {
-                    let mut w = alone.clone();
-                    let made = w.spawn_unit(&its, 2, 0, x, y).unwrap();
-                    w.units[made].clone()
-                };
-                unit.id = 9000 + troop.len() as u32;
-                let one = alone.units.len();
-                assert_eq!(one, all.units.len());
-                alone.units.push(unit.clone());
-                (unit.x, unit.y) = (x, row_on(map, y));
-                all.units.push(unit);
-                let same = one;
-                troop.push((one, same));
-            }
-            let mut steps = 0;
-            for _ in 0..6 {
-                alone.start_turn(&its);
-                all.start_turn(&ours);
-                for &(unit, same) in &troop {
-                    for _ in 0..3 {
-                        if alone.units[unit].id == 0 || alone.units[unit].moves_left == 0 {
-                            break;
-                        }
-                        let before = (alone.units[unit].x, alone.units[unit].y);
-                        alone.visit_barbarian(&its, None, unit);
-                        all.visit_barbarian(&ours, None, same);
-                        let (a, b) = (&alone.units[unit], &all.units[same]);
-                        assert_eq!(
-                            (a.id != 0, a.x, row_on(map, a.y), a.moves_left, a.orders),
-                            (b.id != 0, b.x, b.y, b.moves_left, b.orders),
-                            "unit {unit} from {before:?}, map {map}"
-                        );
-                        steps += usize::from(before != (a.x, a.y));
-                    }
-                }
-            }
-            eprintln!("map {map}: {} barbarians, {steps} steps", troop.len());
-            assert!(steps > 5, "map {map}");
-        }
-    }
-}
+mod tests;

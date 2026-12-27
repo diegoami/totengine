@@ -128,7 +128,7 @@ Steps A and B of [the plan](../../lab/characters-plan.md), as the orchestrator p
 - **A sheet** (`crates/engine/src/character/*.txt`) names the scenario by a fingerprint of its map size, city places, owners and objective flags, and the civs by number. All versions of the Fall of Rome have one fingerprint. Numbers and remarks only, nothing of an installation. `engine::character` describes the lines.
 - **Setting 1, temper**: attack, expand and civilize, in place of the leader's. Read wherever the port reads a leader's traits: government, rates, liking, war, talks, worth of an advance, production, Settlers.
 - **Where it is taken**: a watched seat (`LineUp`), the arena and `watch_scenario`. `AiPolicy::parse`, which reads saves and options, does not know it; campaigns and a person's game refuse it. No format changed.
-- **In the start box**: *Who plays whom…* offers it for the civs that have settings, and *All characters* chooses it for all of them. Scenarios without a sheet and new worlds do not show it. Nothing chooses it by itself.
+- **In the start box**: *Who plays whom…* would offer it for the civs that have settings, and *All characters* chooses it for all of them. Scenarios without a sheet and new worlds do not show it. Nothing chooses it by itself.
 - **A new tribe** in the slot does not inherit the settings.
 
 **An empty character is `original-units-1`** (*engine run*): the same order log and the same checksum after every round, to the deadline, in the Fall of Rome, AE 1200 BC, Hannibal and Constantine, for all seats and for one seat (seed 3; `CHARACTER_ROUNDS=204`, five minutes). The suite plays the first four rounds of each. The Visigoths' twelve bench games of `original-units-1` came out as in the bench.
@@ -137,78 +137,13 @@ Steps A and B of [the plan](../../lab/characters-plan.md), as the orchestrator p
 
 `tools/arena.py run ... --characters SHEET` and the examples' last argument take another sheet.
 
-### Step B: holding objective cities
+### After step A
 
-**It does not help, and is taken out again.** The setting is built, tested (32 of 32 mutations) and measured in commit `b8875820`; the code after it does not have it. This is its record.
-
-`CIV hold M N MEANS`: an objective city that counts one is to have M defenders, one that counts three N. Means, one or more: `stay` (the best defenders inside are left out of the unit loop), `build` (a city short of them builds one), `send` (soldiers within six steps come); with `near` only while an enemy's soldier is within three steps. All of it happens between the ported strategy pass and the unit loop (`native_ai/hold.rs`); no ported function changed.
-
-**Tuning**, seeds 1 to 12, objectives of the civ against `original-units-1` on the same seeds (*engine runs*). The 30 trials are all listed. The last two lines pinned units of the defending role only; that was a trial state and is not in the code.
-
-| Means | West Rome, mean difference (M N) | Byzantium |
-| --- | --- | --- |
-| `stay build` | -5.4 (1 2), -7.9 (2 3), -3.4 (3 6) | -0.5 (2 3) |
-| `stay` | -4.2 (1 2), -2.5 (3 6) | |
-| `build` | -1.1 (1 2), -2.2 (3 6) | -5.2 (2 3) |
-| `near stay build` | -5.7 (2 3), -5.1 (3 6) | |
-| `near stay` | -4.5 (2 3), -2.7 (3 6) | |
-| `near build` | -1.5 (2 3), -4.6 (3 6) | **+1.4** (2 3) |
-| `near stay build send` | -6.8 (2 3) | -1.4 (2 3) |
-| `near stay send` | -7.7 (2 3) | -2.4 (2 3) |
-| `near build send` | **+0.5** (2 3), -2.7 (3 6) | -0.3 (2 3), -4.4 (3 6) |
-| `near send` | -0.8 (2 3) | -2.4 (2 3) |
-| `stay build`, defending role only | -3.2 (1 2), -6.6 (3 6) | |
-| `stay`, defending role only | -4.4 (1 2), -5.2 (3 6) | |
-
-**Judged** on seeds 101 to 124, which the tuning had not touched, on engine code `0c75a80f`: the best form of the tuning, and the plan's own form (`stay build`), each civ in its own version.
-
-| Civ and form | Median | Mean difference | 95 in 100 | Better, worse | Chance alone | Won, stalemate, lost |
-| --- | --- | ---: | :---: | :---: | ---: | --- |
-| West Rome, `2 3 near build send` | 23.5 to 31 | +5.4 | +1.3 to +9.7 | 14, 7 | 0.021 | 3, 7, 14 (before: 1, 3, 20) |
-| West Rome, `3 6 stay build` | 23.5 to 26 | +2.0 | -1.5 to +5.7 | 12, 10 | 0.309 | 0, 2, 22 |
-| Byzantium, `2 3 near build` | 30 to 30 | -0.1 | -2.9 to +2.9 | 11, 12 | 0.960 | 0, 6, 18 (before: 0, 7, 17) |
-| Byzantium, `2 3 stay build` | 30 to 32.5 | +0.7 | -2.4 to +3.8 | 13, 9 | 0.704 | 0, 5, 19 |
-
-The first line is one "likely" among four questions, and `original-units-1` did badly on just these seeds: a mean of 23.0 against 29.5 on seeds 1 to 12. So one more comparison was fixed before it was played, that form alone on 60 fresh seeds:
-
-| | Median | Mean difference | 95 in 100 | Better, worse | Chance alone | Won, stalemate, lost |
-| --- | --- | ---: | :---: | :---: | ---: | --- |
-| West Rome, `2 3 near build send`, seeds 201 to 260 | 28 to 28.5 | +0.6 | -2.4 to +3.6 | 28, 30 | 0.730 | 5, 16, 39 (before: 6, 14, 40) |
-
-The gain did not come again. Over all 84 unseen pairs it is +2.0 with a standard error of 1.3.
-
-**Why.** Looked at afterwards, turn by turn, in seeds 1 to 12 and in the 84 unseen games (*engine runs*):
-
-- **West Rome's game is decided by the Huns.** Its objectives go with theirs at a correlation of -0.82. Where the Huns end with 20 or more (35 of 84 games) West Rome has 16.9 on average, in the other 49 games 31.1. With the best form of holding the Huns get there in 32 of 84 and the two averages are 19.4 and 31.9: nearly the same two kinds of game, nearly as often.
-- **They come by one door.** In the two bad games of seeds 1 to 12 (6 and 10) the Huns take Narona by turn 13, later Ravenna, Mediolanum and Genua, and West Rome's soldiers fall from about 100 to 21 and 41. In the others they stay out of Italy, though Narona falls in four of them too, and the army grows to between 101 and 142.
-- **Garrisons are thin everywhere**: of 120 objectives lost in those twelve games 105 had one soldier or none at the round's start. But most of those are the same outlying places in every game, and two or three guards more in each of two dozen cities do not close the one door. Where the Huns did attack in strength, cities with four defenders fell as well (seed 12 with holding, Ravenna and Genua).
-
-A single game spreads by about seven objectives, so an effect of less than about three would not have been seen here.
-
-### Instead: targets for the Huns (step C), within two rounds of tuning
-
-As the Huns decide the Fall of Rome, the next trial was theirs. **It does not help either, and is taken out again**; it is commit `e8bea618`, with its tests.
-
-`7 target K V`: after the civ's strategy pass a note to attack, worth V, for the K objective cities of its enemies nearest to its own. The original's pass writes such notes for foreign cities with a worth of 2 to 4 and sends idle attackers by them; so nothing ported changes.
-
-Tuning on seeds 1 to 12, the Huns' version, mean difference to `original-units-1`: +5.9 (3 4), +1.8 (3 12), +5.3 (8 12), +7.6 (1 30); then +2.9 (2 30), +3.8 (1 99), **+11.2** (3 30), +7.0 (1 12). All eight were better, most likely because of the seeds: the Huns of `original-units-1` have 8.6 on average there, and 13.6 to 14.2 on those below.
-
-Judged with `3 30`, both rows fixed before they were played:
-
-| Seeds | Median | Mean | Mean difference | 95 in 100 | Better, worse | Chance alone | Won, stalemate, lost |
-| --- | --- | --- | ---: | :---: | :---: | ---: | --- |
-| 101 to 124 | 17 to 11.5 | 14.2 to 14.2 | +0.0 | -5.5 to +5.2 | 10, 12 | 1.000 | 0, 2, 22 (before: 0, 0, 24) |
-| 201 to 260 | 10.5 to 4.5 | 13.6 to 13.4 | -0.2 | -4.4 to +4.2 | 29, 30 | 0.938 | 1, 3, 56 (before: 0, 1, 59) |
-
-### What is left, and what was learned
-
-- `character-1`, its sheets, its seat and sign stand (step A). The one setting is the temper, which shows nothing in twelve seeds; the only character is the Visigoths'.
-- **Twelve seeds are too few to tune on here.** Twice the best form of the tuning, and once even 24 unseen seeds, promised a gain that 60 more did not have. A next trial should tune on 60 or more seeds, about four minutes for each form on four cores.
-- Not tried: retaking a lost objective soon, and guarding the one door into Italy instead of every objective.
+Two settings were tried and taken out again, holding objective cities and targets for the Huns; then the Visigoths' temper as well, by the orchestrator's decision. No sheet of ours is left, so the clients offer no ◊; the policy, the format of a sheet, the seat and its sign stay. The whole record is in [the plan](../../lab/characters-plan.md#6-what-was-tried).
 
 ## Texts for the shared files
 
-**`CHANGELOG.md`** (Unreleased): **A bot for each civilization** when a scenario is watched, in both clients: the original's AI, ToTEngine's own or, where one is written, a ToTEngine character, with signs in the legend (row 32).
+**`CHANGELOG.md`** (Unreleased): **A bot for each civilization** when a scenario is watched, in both clients: the original's AI or ToTEngine's own, with signs in the legend (row 32).
 
 **`AGENTS.md`**:
 

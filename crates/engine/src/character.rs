@@ -28,8 +28,9 @@ use tot_kit::SaveFile;
 /// The policy's name, and the first line of a sheet.
 pub const POLICY: &str = "character-1";
 
-/// Our own sheets. No name or text of an installation is in them.
-const SHEETS: [&str; 1] = [include_str!("character/fall-of-rome.txt")];
+/// Our own sheets. None: no setting tried so far made a civ play better (`docs/lab/characters-plan.md`), so the
+/// clients offer no character. No name or text of an installation belongs in one.
+const SHEETS: [&str; 0] = [];
 
 /// City flags of an objective and of a major objective.
 const OBJECTIVES: u32 = 0x1400_0000;

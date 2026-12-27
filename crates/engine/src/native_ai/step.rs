@@ -44,10 +44,9 @@ const ROLE_TRANSPORT: u8 = 4;
 const TWO_SQUARES: u32 = 0x01;
 /// Bit of the orders `0x1c`: a step the unit AI chose, not a journey.
 const ONE_STEP: u8 = 0x10;
-/// Treaty word: cease-fire or peace; an alliance; the two have fought.
+/// Treaty word: cease-fire or peace; an alliance.
 const TREATY: u32 = 6;
 const ALLIANCE: u32 = 8;
-const FOUGHT: u32 = 0x200;
 /// Governments from here on have a Senate; the wonder that spares a Democracy half of its trouble.
 const REPUBLIC: u8 = 5;
 const STATUE: usize = 24;
@@ -482,11 +481,12 @@ impl WorldState {
             return;
         }
         let before = self.diplomacy[usize::from(civ)][usize::from(rival)];
-        self.treaty_set(civ, rival, FOUGHT);
+        self.treaty_set(civ, rival, super::relations::FOUGHT);
         self.break_faith(rules, civ, rival);
         if civ == 0 || rival == 0 {
             return;
         }
+        self.ally_attacked(civ, rival);
         self.make_aggression_with(Some(rules), civ, rival);
         self.tally(|t| t.relations.broken += u64::from(before & TREATY != 0));
     }

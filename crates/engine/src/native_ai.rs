@@ -44,6 +44,8 @@ mod saved;
 mod step;
 pub(crate) mod strategy;
 
+#[cfg(test)]
+pub(crate) use run::village_beside;
 pub(crate) use saved::RESTARTS;
 pub use saved::{scenario_blocker, seat_blocker};
 
@@ -664,6 +666,10 @@ impl Player for OriginalUnits {
         // The loop's own orders are given in `blind`; any other answer than a visit ends it.
         self.stage = Stage::Rest;
         self.inner.act(&self.masked(obs, false))
+    }
+
+    fn reads_economy(&self, turn: i16) -> bool {
+        self.inner.reads_economy(turn)
     }
 
     fn blind(&mut self, last: Option<&OrderResult>) -> Option<Order> {

@@ -7,6 +7,9 @@ const VECTORS: &str = include_str!("../../../../../docs/evidence/person-talks-ve
 /// The same talks between the civs that the scenario option 0x8000 names.
 const STAGED_TALKS: &str = include_str!("../../../../../docs/evidence/staged-talks-vectors.txt");
 
+/// The whole talks (`tools/whole_talks_check.py`).
+const WHOLE: &str = include_str!("../../../../../docs/evidence/whole-talks-vectors.txt");
+
 const STORED: usize = 10;
 
 fn fields(text: &'static str) -> Fields<'static> {
@@ -60,6 +63,23 @@ fn scene(base: &WorldState, f: &Fields) -> WorldState {
         unit.id = i as u32 + 1;
         w.units.push(unit);
     }
+    if f.contains_key("groups") {
+        w.corrections = whole::TALKS;
+        let (stored, height) = (STORED, 16);
+        w.map.stored_h = height;
+        // Land of one mass everywhere, as the probe's.
+        (w.map.terrain, w.map.landmass) = (vec![2; stored * height], vec![1; stored * height]);
+        let ai = w.native_ai.as_mut().unwrap();
+        for (c, row) in rows(f, "groups").iter().enumerate() {
+            ai.tables[c].wonders = std::array::from_fn(|g| row[g] as u8);
+        }
+        for row in rows(f, "forbidden") {
+            w.tech_groups.insert((row[0] as usize, row[1] as usize), 2);
+        }
+        for row in rows(f, "works") {
+            w.cities[holders + row[0] as usize].building = -(row[1] as i8 + 40);
+        }
+    }
     w
 }
 
@@ -93,13 +113,36 @@ fn more(before: &WorldState, after: &WorldState) -> Vec<(&'static str, String)> 
             );
         }
     }
+    for (i, (unit, was)) in after.units.iter().zip(&before.units).enumerate() {
+        if (unit.x, unit.y) != (was.x, was.y) {
+            let moves = cells.entry("moves").or_default();
+            moves.push(format!("{i}.0:{},{}", unit.x, unit.y));
+        }
+    }
+    if before.corrections != 0 {
+        for a in 0..8 {
+            let now = after.ai_state.reputation[a];
+            if now != before.ai_state.reputation[a] {
+                let cells = cells.entry("reputation").or_default();
+                cells.push(format!("{a}.0:{now}"));
+            }
+        }
+    }
     cells.into_iter().map(|(k, v)| (k, v.join("+"))).collect()
 }
 
 fn told(said: &[Said]) -> String {
     let one = |s: &Said| {
         let mut text = s.key.to_string();
-        if s.gold != 0 {
+        for (mark, value) in [('c', s.about.civ), ('a', s.about.advance)] {
+            if let Some(value) = value.filter(|_| s.key != "CANCELALLIANCE0") {
+                text.push_str(&format!(".{mark}{value}"));
+            }
+        }
+        if let Some(offered) = s.about.offered {
+            text.push_str(&format!(".o{offered}"));
+        }
+        if s.gold != 0 || s.key == "GROVEL" {
             text.push_str(&format!(":{}", s.gold));
         }
         match s.yes {
@@ -165,16 +208,26 @@ fn replay_of(vectors: &'static str, kind: &str) -> BTreeMap<String, usize> {
                 s: Situation::default(),
                 again: false,
                 door: None,
+                wanted: -1,
+                other: -1,
+                offered: -1,
             };
             parley.weigh(false);
             let s = &parley.s;
             let numbers = [s.war.into(), s.price, s.fear, s.mood, s.firmness.into()];
             found = Some(numbers.map(|n: i32| n.to_string()).join(","));
             Ok(())
+        } else if kind == "demand" {
+            w.hold_demand(&rules, person, civ, &mut table)
+        } else if kind == "plea" {
+            let enemy = num(&f, "enemy") as u8;
+            w.hold_plea(&rules, person, civ, enemy, &mut table)
         } else {
             w.hold_talk(&rules, person, civ, &mut table)
         };
-        table.said.retain(|s| s.key != "AMBASSADORS");
+        // Told by other routines than those whose boxes the probes record.
+        let elsewhere = ["AMBASSADORS", "LEARNED", "ACTIVATEALLY"];
+        table.said.retain(|s| !elsewhere.contains(&s.key));
         let said_by_us = told(&table.said);
         let mut ours: BTreeMap<_, _> = changes(&before, &w).into_iter().collect();
         ours.extend(more(&before, &w));
@@ -289,4 +342,60 @@ fn native_degrees_and_favours() {
     assert_eq!(ours, table("degree "));
     let ours: Vec<i32> = (-1..120).map(|v| favour(10 * v)).collect();
     assert_eq!(ours, table("favour "));
+}
+
+#[test]
+fn native_whole_talks_vectors() {
+    let seen = replay_of(WHOLE, "window");
+    assert_eq!(seen["contexts"], 5000);
+    for key in [
+        "EXCHANGE0",
+        "EXCHANGEOTHER",
+        "EXCHANGEPETTY",
+        "LEARN",
+        "CANCELTREATY0",
+        "CANCELTREATY1",
+        "CANCELTREATY2",
+        "TRIBUTE9",
+        "TAKECIV0",
+        "TAKECIV8",
+        "TAKECIV9",
+        "OVERABARREL",
+        "BEGONE0",
+        "BEGONE1",
+        "PROPOSEALLIANCE",
+        "PERHAPSSOLIDARITY",
+        "PERHAPSDIDNTPROVE",
+        "ALLIANCE",
+        "GIVECIV",
+        "GROVEL",
+        "ATTITUDEALLY",
+        "WELCOMEALLY",
+        "ALLYPLEA",
+        "ALLYBRAG",
+        "moves",
+    ] {
+        assert!(seen.get(key).is_some_and(|&n| n >= 3), "{key}: {seen:?}");
+    }
+}
+
+#[test]
+fn native_demands_and_calls_for_help_vectors() {
+    let seen = replay_of(WHOLE, "demand");
+    assert_eq!(seen["contexts"], 1500);
+    for key in [
+        "HELPME",
+        "HELPME2",
+        "HELPMEINSTEAD",
+        "HELPMEINSTEAD2",
+        "CRUSADE",
+        "JIHAD",
+    ] {
+        assert!(seen.get(key).is_some_and(|&n| n >= 3), "{key}: {seen:?}");
+    }
+    let seen = replay_of(WHOLE, "plea");
+    assert_eq!(seen["contexts"], 750);
+    for key in ["DEMANDHELP", "HELPBONUS", "DIDNTHELP", "CANCELALLIANCE0"] {
+        assert!(seen.get(key).is_some_and(|&n| n >= 3), "{key}: {seen:?}");
+    }
 }

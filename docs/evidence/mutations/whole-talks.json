@@ -1,0 +1,462 @@
+[
+ [
+  "demand: the turn",
+  "4 * i16::from(civ) ||",
+  "i16::from(civ) ||"
+ ],
+ [
+  "demand: a bad name",
+  "self.grudge(civ, person) >= 6",
+  "self.grudge(civ, person) >= 9"
+ ],
+ [
+  "demand: they fought",
+  "if self.towards(civ, k) & FOUGHT != 0\n",
+  "if self.towards(civ, k) & (FOUGHT | WAR) != 0\n"
+ ],
+ [
+  "demand: not of an ally",
+  "self.towards(civ, person) & (WAR | ALLIANCE) == 0\n                && !",
+  "self.towards(civ, person) & WAR == 0\n                && !"
+ ],
+ [
+  "demand: the person's own foe",
+  "&& !self.ai_hostile(p, usize::from(k))\n",
+  "\n"
+ ],
+ [
+  "demand: half as strong",
+  "if 2 * mine <= theirs",
+  "if 3 * mine <= theirs"
+ ],
+ [
+  "demand: a crusade against the stronger",
+  "if theirs > mine &&",
+  "if theirs >= mine &&"
+ ],
+ [
+  "demand: two great powers",
+  "(ranks[p] < 6 || ranks[c] < 6)",
+  "ranks[p] < 6"
+ ],
+ [
+  "demand: the fight is forgotten",
+  "            self.diplomacy[c][usize::from(k)] &= !FOUGHT;\n",
+  ""
+ ],
+ [
+  "demand: the gold",
+  "self.w.treasury[usize::from(civ)] / 100, 1, 10",
+  "self.w.treasury[usize::from(civ)] / 100, 0, 10"
+ ],
+ [
+  "demand: the advance of the enemy",
+  "&& !(blind && knows(enemy, row))",
+  "&& !knows(enemy, row)"
+ ],
+ [
+  "demand: whoever can see",
+  "let blind = self.answer_word() & EMBASSY == 0\n            && ",
+  "let blind = "
+ ],
+ [
+  "demand: the first of the best",
+  "if worth > best.0 {",
+  "if worth >= best.0 {"
+ ],
+ [
+  "demand: refused",
+  "            self.put_off(2);\n            return Ok(());\n        }\n        if row >= 0",
+  "            self.put_off(1);\n            return Ok(());\n        }\n        if row >= 0"
+ ],
+ [
+  "demand: war for a friend",
+  "        self.w.diplomacy[p][k] |= FOR_A_FRIEND;\n",
+  ""
+ ],
+ [
+  "demand: sixteen turns of rest",
+  "self.stamp(i32::from(turn) + TALK_AGAIN);",
+  "self.stamp(i32::from(turn));"
+ ],
+ [
+  "pressed: more than an outpost",
+  "u8::from(self.city_counts[c] > 1)",
+  "0"
+ ],
+ [
+  "pressed: outnumbered",
+  "(settled && army < threat)",
+  "(settled && army <= threat)"
+ ],
+ [
+  "plea: sent away",
+  "            self.like_less(100);\n            return Ok(());\n        }\n        let mut comes",
+  "            return Ok(());\n        }\n        let mut comes"
+ ],
+ [
+  "plea: the easiest level",
+  "self.w.difficulty < 1 { 4 }",
+  "self.w.difficulty < 1 { 2 }"
+ ],
+ [
+  "plea: the need",
+  "threat * dread / (army + 1)",
+  "threat * dread / (army + 2)"
+ ],
+ [
+  "plea: no more than there is",
+  "let purse = self.w.treasury[usize::from(ally)] / 50;",
+  "let purse = self.w.treasury[usize::from(ally)] / 25;"
+ ],
+ [
+  "plea: the gold is paid",
+  "                    self.pay(ally, person, gold);\n",
+  ""
+ ],
+ [
+  "plea: the end of the alliance",
+  "if self.s.mood > 50 {",
+  "if self.s.mood > 60 {"
+ ],
+ [
+  "plea: remembered",
+  "        } else {\n            self.like_less(100);\n        }\n        Ok(())",
+  "        }\n        Ok(())"
+ ],
+ [
+  "plea: not against an ally",
+  "self.towards(person, enemy) & (WAR | ALLIANCE) != 0\n        {\n            return Ok",
+  "self.towards(person, enemy) & WAR != 0\n        {\n            return Ok"
+ ],
+ [
+  "break: thanks in the talk",
+  "            25\n        } else if word",
+  "            0\n        } else if word"
+ ],
+ [
+  "break: thanks for a peace",
+  "            15\n        } else {",
+  "            5\n        } else {"
+ ],
+ [
+  "market: a forbidden advance",
+  "tech_group_flag(rules, k, row) == 2",
+  "tech_group_flag(rules, k, row) == 3"
+ ],
+ [
+  "market: the later of equals",
+  "if worth >= most {",
+  "if worth > most {"
+ ],
+ [
+  "market: the second best",
+  "                    if self.wanted >= 0 {\n                        (self.other, m.second) = (self.wanted, m.best);\n                    }\n",
+  ""
+ ],
+ [
+  "market: next to the best",
+  "} else if worth >= m.second {",
+  "} else if worth > m.second {"
+ ],
+ [
+  "advances: a wronged civ",
+  "word & (WRONGED | FOUGHT) != 0",
+  "word & FOUGHT != 0"
+ ],
+ [
+  "advances: offended",
+  "                    || self.answer_word() & OFFENDED != 0\n",
+  ""
+ ],
+ [
+  "advances: its lost cities",
+  "                    || self.s.lost != 0\n",
+  ""
+ ],
+ [
+  "advances: a war it means",
+  "self.s.war && m.civs >= 6",
+  "self.s.war && m.civs >= 60"
+ ],
+ [
+  "advances: too angry",
+  "|| liking >= 6",
+  "|| liking >= 7"
+ ],
+ [
+  "advances: a secret wonder",
+  "m.secret && self.w.difficulty >= 4",
+  "m.secret && self.w.difficulty >= 5"
+ ],
+ [
+  "advances: it knows more",
+  "|| m.civs > m.persons {",
+  "{"
+ ],
+ [
+  "advances: the leader gets no arms",
+  "peace + 2 + i32::from(self.turn() <= 200) < liking",
+  "peace + 3 + i32::from(self.turn() <= 200) < liking"
+ ],
+ [
+  "advances: what a leader may have",
+  "&& !self.guarded(self.wanted)",
+  "&& self.guarded(self.wanted)"
+ ],
+ [
+  "exchange: petty to an angry civ",
+  "degree(self.s.mood) > 4;",
+  "degree(self.s.mood) > 5;"
+ ],
+ [
+  "exchange: Marco Polo knows better",
+  "if self.holds(civ, MARCO_POLO) || leads",
+  "if leads"
+ ],
+ [
+  "exchange: petty from a leader",
+  "|| leads || less",
+  "|| less"
+ ],
+ [
+  "exchange: twice the worth",
+  "let mut worth = 2 * m.best;",
+  "let mut worth = m.best;"
+ ],
+ [
+  "exchange: once the lesser",
+  "worth = m.second;",
+  "worth = 2 * m.second;"
+ ],
+ [
+  "exchange: they are marked",
+  "|= EXCHANGED;",
+  "|= 0;"
+ ],
+ [
+  "exchange: war is off",
+  "        self.s.war = false;\n        Ok(true)\n    }\n\n    /// `0x53b26b",
+  "        Ok(true)\n    }\n\n    /// `0x53b26b"
+ ],
+ [
+  "wonder: still unbuilt",
+  "self.wonders[wonder] == -1\n                && ",
+  ""
+ ],
+ [
+  "wonder: the person is ahead",
+  "> has(civ, wonder / 7)",
+  ">= has(civ, wonder / 7)"
+ ],
+ [
+  "wonder: at work on it",
+  "city.building) == -((FIRST + wonder) as i32)",
+  "city.building) != 0"
+ ],
+ [
+  "third: a dead civ",
+  "            self.s.third = -1;\n        }\n        let ally = self.allied();",
+  "        }\n        let ally = self.allied();"
+ ],
+ [
+  "third: not from an ally in the race",
+  "if ally && self.s.race && self.s.ahead {\n            self.s.third = -1;\n        }",
+  ""
+ ],
+ [
+  "third: a meek civ does not ask",
+  "(self.s.firmness != 0 || ally) &&",
+  "(self.s.firmness != 0) &&"
+ ],
+ [
+  "third: a demand forgotten half the time",
+  "} else if self.rand() & 1 != 0 {",
+  "} else if self.rand() & 1 == 0 {"
+ ],
+ [
+  "third: refused by an ally",
+  "                        self.like_less(20);",
+  "                        self.like_less(5);"
+ ],
+ [
+  "third: refused",
+  "                    self.like_less(5);\n",
+  ""
+ ],
+ [
+  "third: patience",
+  "                *self.patience() += 1;\n            }\n        }\n        if !self.allied()",
+  "            }\n        }\n        if !self.allied()"
+ ],
+ [
+  "ally: betrayed too often",
+  "left.more |= self.grudge() > 4 && !left.paid;",
+  "left.more |= self.grudge() > 5 && !left.paid;"
+ ],
+ [
+  "ally: the weaker's price",
+  "                behind || richer\n",
+  "                behind\n"
+ ],
+ [
+  "ally: the stronger's price",
+  "                behind && richer\n",
+  "                behind\n"
+ ],
+ [
+  "ally: the race",
+  "            left.more = true;\n            self.s.price = 0;\n        }\n        Ok(())",
+  "        }\n        Ok(())"
+ ],
+ [
+  "take: a cool ally",
+  "degree(self.s.mood) > 3;\n        if",
+  "degree(self.s.mood) > 4;\n        if"
+ ],
+ [
+  "take: not after the gold",
+  "            || self.s.price == NAMED\n",
+  ""
+ ],
+ [
+  "take: once more at the gates",
+  "self.s.gates && self.s.war && self.wanted >= 0",
+  "self.wanted >= 0 && self.s.war"
+ ],
+ [
+  "take: half as much again",
+  "-(3 * worth / 2)",
+  "-worth"
+ ],
+ [
+  "take: an ally refused",
+  "self.like_less(grudge + 2);",
+  "self.like_less(grudge + 3);"
+ ],
+ [
+  "take: calmer",
+  "            *patience -= 1;\n",
+  ""
+ ],
+ [
+  "over: from fifty on",
+  "let tired = self.s.war || self.s.mood >= 50",
+  "let tired = self.s.war || self.s.mood > 50"
+ ],
+ [
+  "over: paid",
+  "|| !tired || paid",
+  "|| !tired"
+ ],
+ [
+  "over: the units go home",
+  ".alliance_cascade(self.rules, self.civ, self.person);",
+  ".treaty_clear(self.civ, self.person, ALLIANCE);"
+ ],
+ [
+  "offer: no leader",
+  "|| self.allied() || self.s.leads {",
+  "|| self.allied() {"
+ ],
+ [
+  "offer: small powers",
+  "let modest = ranks[p] < 6 && ranks[c] < 6;",
+  "let modest = ranks[p] < 7 && ranks[c] < 6;"
+ ],
+ [
+  "offer: after turn 200",
+  "self.turn() > 200 {\n            let mut least",
+  "self.turn() > 201 {\n            let mut least"
+ ],
+ [
+  "offer: the weakest above them",
+  "&& rank <= least",
+  "&& rank < 8"
+ ],
+ [
+  "offer: whom the person has met",
+  "(CONTACT | WAR) == CONTACT",
+  "(CONTACT | WAR) != WAR"
+ ],
+ [
+  "offer: a friend of the person",
+  "self.s.mood >= 50 || !friend",
+  "self.s.mood >= 60 || !friend"
+ ],
+ [
+  "offer: no second ally",
+  "            || allies\n",
+  ""
+ ],
+ [
+  "offer: a good name",
+  "self.grudge() >= 4",
+  "self.grudge() >= 3"
+ ],
+ [
+  "offer: no doubts",
+  "self.s.doubts <= 1 && !modest",
+  "self.s.doubts <= 0 && !modest"
+ ],
+ [
+  "offer: lost cities",
+  "self.s.lost >= 2",
+  "self.s.lost >= 3"
+ ],
+ [
+  "offer: not two of the strongest",
+  "ranks[p] >= 6 && ranks[c] >= 5",
+  "ranks[p] >= 6 && ranks[c] >= 6"
+ ],
+ [
+  "offer: no solidarity",
+  "                self.like_less(10);\n",
+  ""
+ ],
+ [
+  "offer: off with you",
+  "self.s.fear == 0 || self.grudge() > 2",
+  "self.s.fear == 0"
+ ],
+ [
+  "alliance: liked",
+  "self.w.attitude_change(c, p, -25);",
+  "self.w.attitude_change(c, p, -20);"
+ ],
+ [
+  "alliance: marked",
+  "|= ALLIED;",
+  "|= 0;"
+ ],
+ [
+  "give: only in fear",
+  "self.s.fear < 4\n",
+  "self.s.fear < 5\n"
+ ],
+ [
+  "grovel: the last city",
+  "self.w.city_counts[usize::from(civ)] > 1",
+  "self.w.city_counts[usize::from(civ)] > 2"
+ ],
+ [
+  "grovel: all it knows",
+  "if self.w.knows_advance_native(civ, row)\n                && !",
+  "if row < 40 && self.w.knows_advance_native(civ, row)\n                && !"
+ ],
+ [
+  "news: the plea first",
+  "if foe > 0 && pressed(self.civ, foe as u8) {",
+  "if foe > 0 && pressed(foe as u8, self.civ) {"
+ ],
+ [
+  "news: the boast",
+  "prey > 0 && pressed(prey as u8, self.civ)",
+  "prey > 0 && pressed(self.civ, prey as u8)"
+ ],
+ [
+  "taught what the Library brought",
+  "*acquired = acquired.wrapping_add(1);",
+  "*acquired = acquired.wrapping_add(0);"
+ ]
+]

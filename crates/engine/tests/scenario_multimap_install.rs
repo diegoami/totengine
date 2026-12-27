@@ -176,6 +176,13 @@ fn warring_states_opens_on_its_first_map() {
         "{:?}",
         p.gaps
     );
+    assert!(
+        p.gaps[1].starts_with("Cannot be played as it was meant"),
+        "{:?}",
+        p.gaps
+    );
+    let without = engine::scenario::preflight(&bytes, &rules, None, false, false).unwrap();
+    assert!(!without.gaps[1].starts_with("Cannot"), "{:?}", without.gaps);
     assert!(p.civs.len() >= 7, "{:?}", p.civs);
 }
 

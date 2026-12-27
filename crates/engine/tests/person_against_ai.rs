@@ -79,16 +79,19 @@ fn restored(s: &HumanSession) -> HumanSession {
 
 /// Emissaries come, and the game is the same one after any of their questions is saved and loaded, whatever is
 /// answered then; the order log alone tells it too.
-fn open_questions(seed: u32) {
+fn open_questions(seed: u32, whole: bool, turns: i16, expected: &[&str]) {
     let mut boxes = BTreeMap::new();
     {
         let mut s = start(seed);
+        if whole {
+            s.ask_corrections().unwrap();
+        }
         let mut pilot = Pilot::new(&rules(), 1, |key, id| match key {
             "EMISSARY" => id % 5 != 0,
             _ => id % 3 != 0,
         });
         let mut saved: BTreeMap<&'static str, usize> = BTreeMap::new();
-        let news = play(&mut s, &mut pilot, 60, |s, key| {
+        let news = play(&mut s, &mut pilot, turns, |s, key| {
             let times = saved.entry(key).or_insert(0);
             *times += 1;
             if *times > 1 {
@@ -138,17 +141,35 @@ fn open_questions(seed: u32) {
         assert_eq!(g.log(), log);
         assert!(log.contains(" parley "));
     }
-    for key in ["EMISSARY", "PROPOSEPEACE"] {
+    for key in expected {
         assert!(boxes.contains_key(key), "{key}: {boxes:?}");
     }
+    let new = ["EXCHANGE0", "LEARN", "CANCELTREATY1", "PROPOSEALLIANCE"];
+    assert!(whole || new.iter().all(|key| !boxes.contains_key(key)));
 }
 
 #[test]
 fn an_open_question_is_saved_and_answered_later() {
-    open_questions(13);
+    open_questions(13, false, 60, &["EMISSARY", "PROPOSEPEACE"]);
 }
 
 #[test]
 fn so_it_is_in_another_game() {
-    open_questions(7);
+    open_questions(7, false, 60, &["EMISSARY", "PROPOSEPEACE"]);
+}
+
+/// The whole talks a new game asks for: advances, allies and calls for help, saved at each kind of question.
+#[test]
+fn whole_talks_are_saved_and_replayed() {
+    let expected = [
+        "EXCHANGE0",
+        "EXCHANGEOTHER",
+        "LEARN",
+        "TAKECIV8",
+        "HELPME2",
+        "DEMANDHELP",
+        "HELPBONUS",
+        "WELCOMEALLY",
+    ];
+    open_questions(37, true, 221, &expected);
 }

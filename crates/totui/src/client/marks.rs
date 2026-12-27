@@ -12,20 +12,20 @@ const LETTER: f64 = 12.;
 pub(super) const LEAST: u32 = 5;
 const SHIELD: (f64, f64) = (15., 21.);
 
-/// The letter of an own unit's orders, as the original's shield has them; `-` for none.
-fn letter(orders: u8) -> &'static str {
-    match orders {
-        1 | 2 | 4 => "F",
-        3 => "S",
-        5 => "R",
-        6 => "I",
-        7 => "M",
-        8 => "O",
-        9 => "P",
-        10 => "E",
-        order if order & 0x0f == 12 => "G",
-        _ => "-",
-    }
+/// The letter of an own unit's orders: that of the Rules' `@ORDERS`, whose rows are the orders from 1 on and Go To the
+/// last; `-` for none.
+fn letter(rules: Option<&tot_kit::Rules>, orders: u8) -> String {
+    let row = match orders {
+        1..=11 => usize::from(orders) - 1,
+        order if order & 0x0f == 12 => 11,
+        _ => return "-".into(),
+    };
+    let own = rules.and_then(|r| {
+        let letter = r.section("ORDERS")?.rows.get(row)?.get(1)?.trim();
+        letter.chars().next().map(|c| c.to_uppercase().to_string())
+    });
+    // Rules without them, as those of the open demo.
+    own.unwrap_or_else(|| "FFSFRIMOPEJG"[row..=row].into())
 }
 
 /// Words in the middle of `x`.
@@ -183,17 +183,37 @@ impl Client {
         let orders = o.unit_orders.iter().find(|(slot, _)| *slot == u.index);
         let health = v.unit_health.iter().find(|(slot, ..)| *slot == u.index);
         let others = o.units.iter().filter(|w| (w.x, w.y) == (u.x, u.y));
+        let rules = self.loaded.as_ref().map(|l| &l.resources.rules);
+        let own = orders.map_or_else(String::new, |(_, order)| letter(rules, *order));
         let shield = Shield {
             civ: u.owner,
             letter: if v.automated.contains(&u.index) {
                 // The original's shield has a `*` for the letter of the orders (`0x535fc3`).
                 "*"
             } else {
-                orders.map_or("", |(_, order)| letter(*order))
+                &own
             },
             health: health.map(|(_, hp, max)| f64::from(*hp) / f64::from((*max).max(1))),
             stack: others.count() > 1,
         };
         shield_draw(draws, px - 27. * z, py - 45. * z, m, &shield);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::letter;
+
+    #[test]
+    fn the_letters_are_those_of_the_rules() {
+        let rules =
+            tot_kit::parse_rules("@ORDERS\nFortify, V\nFortified, V\nSleep, s\n\n").unwrap();
+        let all = |rules| {
+            [0xff, 1, 2, 3, 5, 12, 0x2c]
+                .map(|o| letter(rules, o))
+                .concat()
+        };
+        assert_eq!(all(Some(&rules)), "-VVSRGG");
+        assert_eq!(all(None), "-FFSRGG");
     }
 }

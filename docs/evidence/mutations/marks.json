@@ -1,8 +1,8 @@
 [
   [
-    "another letter",
-    "        3 => \"S\",",
-    "        3 => \"F\","
+    "the order after it",
+    "1..=11 => usize::from(orders) - 1,",
+    "1..=11 => usize::from(orders).min(10),"
   ],
   [
     "no plate",

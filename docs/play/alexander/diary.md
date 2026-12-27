@@ -48,9 +48,9 @@ from a saved position, no win and no judgement:
 |---|---|
 | garrisons by danger | 16 at the end |
 | minimum garrisons for the far cities | 20 until turn 115, 16 at the end |
-| lost cities bought back by Diplomats | 16 to 20 at the end |
-| envoys by ship, spare shields made into gold | 21 until turn 122, 20 until 141, 17 at the end |
-| the same with Courthouses | 12 to 16 at the end |
+| lost cities bought back by Diplomats | 10 to 20 at the end in eight trials |
+| envoys by ship, spare shields made into gold | the best of four: 21 until turn 122, 20 until 141, 17 at the end; the others 16 to 18 |
+| the same with Courthouses | 12 at the end in one trial; 17 on turn 149 in another, which my time limit cut off |
 
 I also took over by hand at turn 118 of the fourth line, with 21 points and 634 gold, and played to turn 133. On turn 131 Tyre
 changed hands with 0 gold taken and most of its garrison alive after two beaten attacks. I believe a Persian envoy
@@ -60,7 +60,8 @@ bought it, the message does not say so. I had spent the gold that would have bou
 
 Empty land in the west was never settled in the games above. With Settlers from turn 40 the shields went from 20 to 55 a
 turn. From turn 1 it is slow: about 25 shields on turn 40, and the first cities are poor. The full program (west bought,
-growth, late landing) still **lost all four games, 7 to 10 points**.
+growth, late landing) **won none of four games**: 7, 8 and 10 points at the end, and one crash of the program at turn 137 with 3
+points. A later version that settles from turn 1 was only played to turn 60: 7 to 10 points there, no better.
 
 ## What is known now
 

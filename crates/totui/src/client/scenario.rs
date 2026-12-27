@@ -25,6 +25,8 @@ pub(super) struct ScenarioChoice {
     identity: String,
     lua: bool,
     pub preflight: Preflight,
+    /// The Events file that the author made for each of `preflight.civs`, if there are such.
+    pub events: Vec<Option<String>>,
     /// Index into `preflight.civs`.
     pub civ: usize,
     pub policy: AiPolicy,
@@ -189,7 +191,9 @@ impl Client {
     /// Reads the chosen file and opens its preflight; nothing starts yet.
     pub(super) fn pick_scenario(&mut self, path: &str) -> Result<(), String> {
         let home = self.scenario_home()?.to_path_buf();
-        let (resources, files) = crate::resources::Resources::load_scenario(&home, path)?;
+        let (mut resources, mut files) = crate::resources::Resources::load_scenario(&home, path)?;
+        let sav = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
+        resources.use_events_of(&mut files, sav.player_civ);
         let mut preflight = engine::scenario::preflight(
             &files.bytes,
             &resources.rules,
@@ -201,6 +205,10 @@ impl Client {
         if converted {
             if let Some(borrowed) = resources.borrowed(&files.path) {
                 preflight.gaps.insert(1, borrowed);
+            }
+            if !files.own_events.is_empty() {
+                let line = "Its author made an Events file for each civilization and a program to copy one. ToTEngine takes the one of the civilization chosen above, whether you play or watch";
+                preflight.gaps.insert(1, line.into());
             }
         }
         if let Some(folder) = &files.lent_by {
@@ -231,9 +239,9 @@ impl Client {
             .position(|c| c.human_in_file)
             .unwrap_or(0);
         // The original's AI, where it can play the file: a scenario's own, or a save whose round goes on.
-        let sav = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
         let blocker = |human| {
-            let events = files.events.as_ref();
+            let own = files.own_events.iter().find(|e| e.civ == human);
+            let events = own.map_or(files.events.as_ref(), |e| e.events());
             engine::native_ai::seat_blocker(&sav, &resources.rules, events, human)
         };
         let seats: Vec<u8> = preflight.civs.iter().map(|c| c.civ).collect();
@@ -264,6 +272,10 @@ impl Client {
         });
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
             date,
+            events: (seats.iter())
+                .map(|&c| files.own_events.iter().find(|e| e.civ == c))
+                .map(|e| e.map(|e| e.name.clone()))
+                .collect(),
             path: files.path,
             identity: resources.scenario_identity(),
             lua: files.lua,
@@ -285,11 +297,18 @@ impl Client {
         choice: &ScenarioChoice,
     ) -> Result<(Resources, crate::resources::ScenarioFiles, String), String> {
         let home = self.scenario_home()?;
-        let (resources, files) = crate::resources::Resources::load_scenario(home, &choice.path)?;
+        let (mut resources, mut files) =
+            crate::resources::Resources::load_scenario(home, &choice.path)?;
+        let sav = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
+        resources.use_events_of(&mut files, sav.player_civ);
         let identity = resources.scenario_identity();
         if identity != choice.identity || files.lua != choice.lua {
             return Err("Scenario or resources changed. Go back and select the file again.".into());
         }
+        if let Some(civ) = choice.preflight.civs.get(choice.civ) {
+            resources.use_events_of(&mut files, civ.civ);
+        }
+        let identity = resources.scenario_identity();
         Ok((resources, files, identity))
     }
 
@@ -569,18 +588,34 @@ impl Client {
         } else {
             snapshot.take()
         };
-        let restore = |snapshot, lent| {
-            let (resources, files) =
+        let restore_as = |snapshot, lent, civ: Option<u8>| {
+            let (mut resources, mut files) =
                 Resources::load_scenario_inputs(&home, &origin.path, snapshot, lent).map_err(
                     |e| format!("This checkpoint needs the scenario {}: {e}", origin.path),
                 )?;
             let lent = files.lent_by.is_some();
+            let own: Vec<u8> = files.own_events.iter().map(|e| e.civ).collect();
+            if let Some(civ) = civ {
+                resources.use_events_of(&mut files, civ);
+            }
             let identity = if text.starts_with("totengine-human 3\n") {
                 resources.scenario_identity()
             } else {
                 resources.identity()
             };
-            Ok((restore_loaded(resources, files, identity, text), lent))
+            let loaded = restore_loaded(resources, files, identity, text);
+            Ok::<_, String>((loaded, lent, own))
+        };
+        let restore = |snapshot: Option<Vec<u8>>, lent| {
+            let (mut loaded, lent, own) = restore_as(snapshot.clone(), lent, None)?;
+            // With events of each civ's own the saved game is bound to those of the one that is played.
+            for civ in own {
+                if loaded.is_err() {
+                    let next = restore_as(snapshot.clone(), lent, Some(civ))?.0;
+                    loaded = next.or(loaded);
+                }
+            }
+            Ok((loaded, lent))
         };
         let legacy = match restore(legacy_snapshot.clone(), true) {
             // Saved before the folder above lent anything.
@@ -776,7 +811,7 @@ impl Client {
                     212.,
                     y,
                     &format!(
-                        "{}: {} units, {} cities{}",
+                        "{}: {} units, {} cities{}{}",
                         civ.name,
                         civ.units,
                         civ.cities,
@@ -784,6 +819,10 @@ impl Client {
                             " · human in the file"
                         } else {
                             ""
+                        },
+                        match choice.events.get(choice.civ) {
+                            Some(Some(name)) => format!(" · {name}"),
+                            _ => String::new(),
                         }
                     ),
                     style::TYPE_SMALL,

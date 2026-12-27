@@ -126,10 +126,12 @@ pub fn is_adjacent(a: (u16, u16), b: (u16, u16)) -> bool {
     matches!((dx, dy), (1, 1) | (2, 0) | (0, 2))
 }
 
-/// Original 0x568da2 inputs, normalized to the engine's three thirds per point.
+/// Original 0x568da2 inputs, in the parts of a move the game counts in.
 #[derive(Debug, Clone, Copy)]
 pub struct MovementInput {
     pub moves: u32,
+    /// The parts a move is counted in ([`WorldState::movement_parts`]).
+    pub part: u32,
     pub domain: u8,
     pub flags: u32,
     pub max_hp: i32,
@@ -144,21 +146,20 @@ pub fn movement_allowance(c: &MovementInput) -> u32 {
     if c.moves == 0 {
         return 0;
     }
-    let mut value = c.moves.saturating_mul(3);
+    let part = c.part;
+    let mut value = c.moves.saturating_mul(part);
     if c.domain == 2 {
-        value += 3 * u32::from(c.nuclear_power) + 6 * u32::from(c.magellan);
+        value += part * u32::from(c.nuclear_power) + 2 * part * u32::from(c.magellan);
         if c.lighthouse && c.flags & 32 == 0 {
-            value += 3;
+            value += part;
         }
     }
     if c.damage != 0 && c.persistent_damage && c.domain != 1 {
         let hp = c.max_hp.max(1);
         value =
             (i64::from(value) * i64::from((hp - c.damage as i32).max(0)) / i64::from(hp)) as u32;
-        if !value.is_multiple_of(3) {
-            value += 3 - value % 3;
-        }
-        value = value.max(if c.domain == 2 { 6 } else { 3 });
+        value = value.next_multiple_of(part);
+        value = value.max(if c.domain == 2 { 2 * part } else { part });
     }
     value
 }
@@ -177,17 +178,32 @@ pub(crate) const NEIGHBOURS: [(i32, i32); 8] = [
     (0, -2),
 ];
 
-/// A step along a road, in thirds: M road tiles per movement point.
-fn road_cost(rules: &Rules) -> u32 {
-    (3 / rules.road_multiplier().unwrap_or(3).max(1)).max(1)
+/// The road steps to a move, `@COSMIC` row 1 (`0x5f5eb8`), by its place: a scenario may leave out the comment that
+/// names the row.
+pub fn road_steps(rules: &Rules) -> u32 {
+    rules
+        .cosmic_row(0)
+        .and_then(|n| u32::try_from(n).ok())
+        .filter(|&n| n > 0)
+        .unwrap_or(3)
 }
 
-/// A step onto open ground of `terrain`, in thirds.
-fn terrain_cost(rules: &Rules, terrain: u8) -> u32 {
-    3 * rules
-        .terrain_move_cost(usize::from(terrain))
-        .unwrap_or(1)
-        .max(1)
+/// [`WorldState::corrected`]: movement is counted in road steps, as in the original, and not in thirds. It is the same
+/// where three road steps make a move.
+pub(crate) const ROAD_STEPS: u32 = 2;
+
+/// A step along a road: one part where a game counts in road steps, else thirds, M road tiles to a move.
+fn road_cost(rules: &Rules, parts: u32) -> u32 {
+    (parts / rules.road_multiplier().unwrap_or(3).max(1)).max(1)
+}
+
+/// A step onto open ground of `terrain`.
+fn terrain_cost(rules: &Rules, terrain: u8, parts: u32) -> u32 {
+    parts
+        * rules
+            .terrain_move_cost(usize::from(terrain))
+            .unwrap_or(1)
+            .max(1)
 }
 
 impl WorldState {
@@ -229,10 +245,39 @@ impl WorldState {
             .any(|&(dx, dy)| self.offset_tile(a.0, a.1, dx, dy) == Some(b))
     }
 
+    /// The parts of a move this game counts movement in: `Unit::moves_left`, allowances and costs.
+    pub fn movement_parts(&self, rules: &Rules) -> u32 {
+        match self.corrections & ROAD_STEPS {
+            0 => 3,
+            _ => road_steps(rules),
+        }
+    }
+
+    /// The road steps to a move as the searches take them.
+    pub(crate) fn search_steps(&self, rules: &Rules) -> i32 {
+        match self.corrections & ROAD_STEPS {
+            0 => rules.road_multiplier().unwrap_or(3) as i32,
+            _ => self.movement_parts(rules) as i32,
+        }
+    }
+
+    /// Count movement in road steps from here on; what the units have left stays the same share of a move.
+    pub(crate) fn count_in_road_steps(&mut self, rules: &Rules) {
+        let parts = road_steps(rules);
+        if parts == 3 || self.corrections & ROAD_STEPS != 0 {
+            return;
+        }
+        self.corrections |= ROAD_STEPS;
+        for u in &mut self.units {
+            u.moves_left = u.moves_left * parts / 3;
+        }
+    }
+
     pub fn movement_allowance(&self, rules: &Rules, type_id: usize, owner: u8, damage: u8) -> u32 {
         let domain = rules.unit_domain(type_id).unwrap_or(0);
         movement_allowance(&MovementInput {
             moves: rules.unit_move(type_id).unwrap_or(0),
+            part: self.movement_parts(rules),
             domain,
             flags: rules.unit_flags(type_id).unwrap_or(0),
             max_hp: rules.unit_hits(type_id).unwrap_or(1) as i32 * 10,
@@ -433,13 +478,13 @@ impl WorldState {
                     rail: self.map.rail[dest_idx],
                 });
                 let cost = if domain == 2 || domain == crate::air::DOMAIN_AIR {
-                    3
+                    self.movement_parts(rules)
                 } else if route.rail {
                     0
                 } else if route.road {
-                    road_cost(rules)
+                    road_cost(rules, self.movement_parts(rules))
                 } else {
-                    terrain_cost(rules, dest_terrain)
+                    terrain_cost(rules, dest_terrain, self.movement_parts(rules))
                 };
                 // Leaving an enemy-adjacent tile into another one ended the
                 // movement here; air units ignore zones of control (#564).
@@ -508,12 +553,13 @@ impl WorldState {
     }
 
     /// What an ordinary step of `unit_idx` onto its neighbour `to` costs, in
-    /// thirds (`0x54e93b`).
+    /// parts of a move (`0x54e93b`).
     fn step_cost(&self, rules: &Rules, unit_idx: usize, to: (u16, u16)) -> u32 {
         let u = &self.units[unit_idx];
         let t = usize::from(u.type_id);
+        let parts = self.movement_parts(rules);
         if rules.unit_domain(t).unwrap_or(0) != 0 {
-            return 3;
+            return parts;
         }
         let (Some(a), Some(b)) = (
             self.map.stored_index(u.x, u.y),
@@ -532,9 +578,9 @@ impl WorldState {
             || along(&self.map.road)
             || (diagonal && self.map.river[a] && self.map.river[b])
         {
-            road_cost(rules)
+            road_cost(rules, parts)
         } else {
-            terrain_cost(rules, self.map.terrain[b])
+            terrain_cost(rules, self.map.terrain[b], parts)
         }
     }
 
@@ -645,7 +691,9 @@ mod tests {
     /// as unit 0, and its Rules: bare grassland but for the listed tiles.
     fn native_step_world(base: &WorldState, f: &[&str]) -> (WorldState, Rules) {
         let t: Vec<i64> = records(f[3])[0].clone();
-        let mut text = String::from("@COSMIC\n3\n\n@UNITS\n");
+        // Only `road-steps-vectors.txt` says how many road steps make a move.
+        let parts: u32 = f.get(25).map_or(3, |f| f.parse().unwrap());
+        let mut text = format!("@COSMIC\n{parts}\n\n@UNITS\n");
         for i in 0..24 {
             text += &match i {
                 20 => format!(
@@ -698,6 +746,8 @@ mod tests {
         }
         let civ: u8 = f[1].parse().unwrap();
         w.turn_begun = 0xff; // the turn-start upkeep is not part of a step
+        w.count_in_road_steps(&rules);
+        assert_eq!(w.movement_parts(&rules), parts);
         w.human_mask = 1 << 1;
         w.game_flags = 0x10 | if f[2] == "1" { GAME_FLAG_FLAT } else { 0 };
         w.techs = [[0; 13]; 8];
@@ -854,6 +904,33 @@ mod tests {
         );
     }
 
+    /// A unit's whole movement where a move is 1, 2, 4 or 5 road steps (`tools/road_steps_check.py`).
+    #[test]
+    fn native_road_steps_allowances() {
+        let mut checked = 0;
+        for line in include_str!("../../../docs/evidence/road-steps-vectors.txt")
+            .lines()
+            .filter_map(|l| l.strip_prefix("allowance "))
+        {
+            let v: Vec<u32> = line.split(' ').map(|x| x.parse().unwrap()).collect();
+            let whole = movement_allowance(&MovementInput {
+                part: v[0],
+                moves: v[1],
+                domain: v[2] as u8,
+                flags: v[3],
+                max_hp: v[4] as i32,
+                damage: v[5] as u8,
+                persistent_damage: v[6] != 0,
+                nuclear_power: v[7] != 0,
+                lighthouse: v[8] != 0,
+                magellan: v[9] != 0,
+            });
+            assert_eq!(whole, v[10], "{line}");
+            checked += 1;
+        }
+        assert_eq!(checked, 800);
+    }
+
     /// Every native step of `tools/movement_step_check.py` (#803), given as
     /// the order a player gives ([`crate::player::Order::Move`]; a foreign
     /// city's is the entry of `OccupyCity`, up to the capture the probe
@@ -866,12 +943,15 @@ mod tests {
         use crate::player::{Order, OrderResult};
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let mut seen = std::collections::BTreeMap::<String, usize>::new();
+        // And those of `tools/road_steps_check.py` (#117), where another number of road steps makes a move.
+        let others = include_str!("../../../docs/evidence/road-steps-vectors.txt");
         for line in include_str!("../../../docs/evidence/movement-step-vectors.txt")
             .lines()
+            .chain(others.lines().filter(|l| !l.starts_with("allowance")))
             .filter(|l| !l.starts_with('#') && !l.is_empty())
         {
             let f: Vec<&str> = line.split_whitespace().collect();
-            assert_eq!(f.len(), 25, "{line}");
+            assert!(matches!(f.len(), 25 | 26), "{line}");
             let (mut w, rules) = native_step_world(&base, &f);
             let (kind, branch) = (f[0], f[14]);
             let civ: u8 = f[1].parse().unwrap();
@@ -969,7 +1049,7 @@ mod tests {
                 assert_eq!(walked.exhausted, branch == "roll-failed", "{line}");
             }
         }
-        assert_eq!(seen.values().sum::<usize>(), 2000, "{seen:?}");
+        assert_eq!(seen.values().sum::<usize>(), 3360, "{seen:?}");
         eprintln!("{seen:?}");
     }
 
@@ -1025,6 +1105,7 @@ mod tests {
                 .map(|x| x.parse().unwrap())
                 .collect();
             let input = MovementInput {
+                part: 3,
                 moves: v[0] as u32,
                 domain: v[1] as u8,
                 flags: v[2] as u32,

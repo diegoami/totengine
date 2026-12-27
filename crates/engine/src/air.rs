@@ -60,11 +60,13 @@ pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
     let types = rules.section("UNITS").map_or(0, |s| s.rows.len());
     let spent = |t| rules.unit_flags(t).unwrap_or(0) & crate::combat::FLAG_ONE_SHOT != 0;
     let concerned = (0..types).any(|t| spent(t) && rules.unit_domain(t) != Some(DOMAIN_AIR));
-    if concerned {
-        SPENT_ATTACKERS
-    } else {
-        0
-    }
+    let by_road = crate::movement::road_steps(rules) != 3;
+    (if concerned { SPENT_ATTACKERS } else { 0 })
+        | (if by_road {
+            crate::movement::ROAD_STEPS
+        } else {
+            0
+        })
 }
 
 impl WorldState {
@@ -95,7 +97,8 @@ impl WorldState {
         let allowance =
             i64::from(self.movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage));
         let spent = allowance - i64::from(u.moves_left);
-        Some((((range - i64::from(u.work)) * allowance - spent) / 3) as i32)
+        let parts = i64::from(self.movement_parts(rules));
+        Some((((range - i64::from(u.work)) * allowance - spent) / parts) as i32)
     }
 
     pub fn is_air(&self, rules: &Rules, unit: usize) -> bool {

@@ -256,7 +256,7 @@ impl WorldState {
         *thief = thief.wrapping_sub(paid);
         let word = &mut self.ai_state.civ_word_1c[usize::from(civ & 7)];
         *word = word.wrapping_add(2);
-        let escape = self.spy_escape(unit, 0, 0, rand);
+        let escape = self.spy_escape(rules, unit, 0, 0, rand);
         let mut reported = None;
         if choice == 1 {
             reported = Some(victim);

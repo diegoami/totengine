@@ -1,7 +1,7 @@
 //! Observation-only campaign movement. These are engine policies, not a port
 //! of the original unit-AI scoring. Paths use known land and cannot cross seams.
 use super::{BuiltInAi, NEIGHBOURS, ROLE_SETTLE};
-use crate::pillage::{ONE_MOVE, PARTISANS};
+use crate::pillage::PARTISANS;
 use crate::placement::diamond_distance;
 use crate::player::{Observation, Order, UnitView};
 use std::collections::VecDeque;
@@ -91,7 +91,7 @@ impl BuiltInAi {
         for u in obs
             .units
             .iter()
-            .filter(|u| u.owner == obs.civ && (1..=ONE_MOVE).contains(&u.moves_left))
+            .filter(|u| u.owner == obs.civ && (1..=obs.movement_parts).contains(&u.moves_left))
             .cloned()
             .collect::<Vec<_>>()
         {

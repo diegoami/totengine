@@ -81,6 +81,7 @@ impl WorldState {
     /// is the target and no production roll follows.
     fn sabotage_from_list(
         &mut self,
+        rules: &Rules,
         unit: usize,
         city: usize,
         answers: Answers,
@@ -108,17 +109,18 @@ impl WorldState {
         }
         let checks = 1 + usize::from(barracks) + usize::from(pick == 8);
         for _ in 0..checks {
-            if self.spy_escape(unit, -1, owner, rand).lost {
+            if self.spy_escape(rules, unit, -1, owner, rand).lost {
                 return Ok(done(Detail::Caught, true, None));
             }
         }
-        Ok(self.sabotage_effect(unit, city, pick, 1, rand))
+        Ok(self.sabotage_effect(rules, unit, city, pick, 1, rand))
     }
 
     /// The effect and the escape (`0x4a6cc8`..): see the module comment, items 5 and 6. The escape's
     /// `mode` is `[ebp-0x88]`: 1 after the improvement list, else 0.
     fn sabotage_effect(
         &mut self,
+        rules: &Rules,
         unit: usize,
         city: usize,
         mut target: usize,
@@ -148,7 +150,7 @@ impl WorldState {
         } else {
             target = NO_DAMAGE;
         }
-        let escape = self.spy_escape(unit, mode, owner, rand);
+        let escape = self.spy_escape(rules, unit, mode, owner, rand);
         done(
             Detail::Sabotaged {
                 target: target as u8,
@@ -162,7 +164,7 @@ impl WorldState {
     /// The handler `0x4a67b2`, with the CRT `rand()` supplied: see the module comment.
     pub(crate) fn industrial_sabotage(
         &mut self,
-        _rules: &Rules,
+        rules: &Rules,
         unit: usize,
         city: usize,
         answers: Answers,
@@ -191,7 +193,7 @@ impl WorldState {
                 return Ok(done(Detail::Declined, false, None));
             }
             if answers.specific == 1 {
-                return self.sabotage_from_list(unit, city, answers, rand);
+                return self.sabotage_from_list(rules, unit, city, answers, rand);
             }
         }
         if self.cities[city].shield_box != 0
@@ -199,7 +201,7 @@ impl WorldState {
         {
             target = 0;
         }
-        Ok(self.sabotage_effect(unit, city, target, 0, rand))
+        Ok(self.sabotage_effect(rules, unit, city, target, 0, rand))
     }
 }
 

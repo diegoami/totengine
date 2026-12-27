@@ -11,12 +11,12 @@ const PAD: f64 = 7.;
 /// Stack lines listed before a "+N more" line.
 const STACK_LINES: usize = 4;
 
-/// Moves left in thirds as whole moves: 3 → "1", 4 → "1 1/3", 2 → "2/3".
-pub(super) fn moves_text(thirds: u32) -> String {
-    match (thirds / 3, thirds % 3) {
+/// Moves left as whole moves, counted in `parts` of one (3 in most games): 3 → "1", 4 → "1 1/3", 2 → "2/3".
+pub(super) fn moves_text(left: u32, parts: u32) -> String {
+    match (left / parts, left % parts) {
         (whole, 0) => whole.to_string(),
-        (0, part) => format!("{part}/3"),
-        (whole, part) => format!("{whole} {part}/3"),
+        (0, part) => format!("{part}/{parts}"),
+        (whole, part) => format!("{whole} {part}/{parts}"),
     }
 }
 
@@ -70,7 +70,7 @@ impl Client {
                     "{}{name}{vet} #{} · moves {}",
                     chrome::auto(v, u.index),
                     u.index,
-                    moves_text(u.moves_left)
+                    moves_text(u.moves_left, o.movement_parts)
                 )
             } else {
                 format!("{name}{vet} · civ {}", u.owner)

@@ -97,11 +97,12 @@ fn rest(s: &mut HumanSession, human: u8, turns: i16) {
 }
 
 /// The scenarios this policy plays, each with a seat for the person.
-const PLAYED: [(&str, u8); 4] = [
+const PLAYED: [(&str, u8); 5] = [
     ("FallRome/ROMFALL.scn", 1),
     ("Scenario/Hannibal/Hannibal.scn", 6),
     ("Scenario/Roman Civil Wars/RomCivWars.SCN", 1),
     ("Scenario/ToT_Constantine/Const.scn", 1),
+    ("Scenario/ToT_AE-1200BC/ae-1200b.scn", 1),
 ];
 
 /// Saves of two of them, made in the player's turn.
@@ -244,15 +245,6 @@ fn a_scenario_begins_with_the_plans_in_its_file_or_says_why_not() {
         assert_eq!(raided.native_ai.as_ref().unwrap().civs, 1 << civ);
     });
 
-    let four = rules_text().replacen("@COSMIC\n3\n", "@COSMIC\n4\n", 1);
-    let four = tot_kit::parse_rules(&four);
-    let why = blocked(&bytes, four);
-    assert!(
-        why.ends_with(
-            "its Rules count 4 road steps to a move, and the original's AI is held to 3 here"
-        ),
-        "{why}"
-    );
     let why = blocked(&scenario_file(0x8000), rules());
     assert!(
         why.ends_with("it has the option for civilizations that wait (0x8000)"),
@@ -271,6 +263,52 @@ fn a_scenario_begins_with_the_plans_in_its_file_or_says_why_not() {
         why.ends_with("it is a saved game without a scenario, which nobody has checked"),
         "{why}"
     );
+}
+
+/// A scenario whose rules make a move of another number of road steps than three is counted in those steps, as the
+/// original does; for the other policies only in a new game that asks for it.
+#[test]
+fn a_scenario_counts_movement_in_its_road_steps() {
+    let bytes = scenario_file(3);
+    let with = |steps: u32| {
+        tot_kit::parse_rules(&rules_text().replacen(
+            "@COSMIC\n3\n",
+            &format!("@COSMIC\n{steps}\n"),
+            1,
+        ))
+    };
+    let begin = |steps, policy| {
+        HumanSession::scenario("made.scn", &bytes, with(steps), None, 1, policy, 7).unwrap()
+    };
+    let left = |s: &mut HumanSession| {
+        let mut left = Vec::new();
+        s.edit_world_for_tests(|w, _| left = w.units.iter().map(|u| u.moves_left).collect());
+        left
+    };
+    let thirds = left(&mut begin(3, AiPolicy::OriginalUnits1));
+    assert!(thirds.iter().any(|&m| m > 0));
+    for steps in [2, 4] {
+        let whole: Vec<u32> = thirds.iter().map(|m| m / 3 * steps).collect();
+        let mut native = begin(steps, AiPolicy::OriginalUnits1);
+        assert_eq!(native.view().observation.movement_parts, steps);
+        // It counts so already; there is nothing to ask for.
+        native.ask_corrections().unwrap();
+        assert!(!native.checkpoint("x").contains("corrections"));
+        assert_eq!(left(&mut native), whole);
+
+        assert_eq!(left(&mut begin(steps, AiPolicy::BuiltIn1)), thirds);
+        let mut other = begin(steps, AiPolicy::BuiltIn1);
+        assert_eq!(other.view().observation.movement_parts, 3);
+        other.ask_corrections().unwrap();
+        assert_eq!(other.view().observation.movement_parts, steps);
+        let text = other.checkpoint("x");
+        assert!(text.contains(" corrections 2\n"));
+        let given = Some((bytes.as_slice(), None));
+        let again = HumanSession::restore_with(with(steps), "x", &text, given).unwrap();
+        assert_eq!((again.view(), again.checkpoint("x")), (other.view(), text));
+        // A test's look at the world counts as a change, so it comes last.
+        assert_eq!(left(&mut other), whole);
+    }
 }
 
 /// The units' marks, missions, last steps and refusals come from the file as well.
@@ -376,7 +414,6 @@ fn installed_saves_of_scenarios_go_on_from_their_players_seat() {
 #[test]
 fn installed_scenarios_that_stay_refused_say_why() {
     for (path, reason) in [
-        ("Scenario/ToT_AE-1200BC/ae-1200b.scn", "4 road steps"),
         ("Midgard/Midgard.SCN", "4 maps"),
         ("Scenario/china/Warring States.scn", "2 maps"),
     ] {
@@ -498,11 +535,16 @@ fn civs_a_scenario_forbids_to_talk_do_not() {
 fn export_visits_scenarios() {
     let path = std::env::var("TOTENGINE_VISIT_EXPORT").expect("path to the scratch overlay file");
     let turns = std::env::var("TOTENGINE_LIVE_ROUNDS").map_or(40, |r| r.parse().unwrap());
+    // Another number of road steps to a move than the scenario's own.
+    let steps = std::env::var("TOTENGINE_ROAD_STEPS").ok();
     std::thread::scope(|scope| {
         for (game, &(file, human)) in (1..).zip(PLAYED.iter().chain(&SAVED)) {
-            let path = &path;
+            let (path, steps) = (&path, steps.clone());
             scope.spawn(move || {
-                let s = installed(file).expect("CIVTOT_HOME with the scenarios");
+                let mut s = installed(file).expect("CIVTOT_HOME with the scenarios");
+                if let Some(steps) = steps.filter(|_| !file.ends_with(".sav")) {
+                    s.rules.sections.get_mut("COSMIC").unwrap().rows[0][0] = steps;
+                }
                 let session = match file.ends_with(".sav") {
                     true => go_on(&s, human),
                     false => start(&s, human, 5),

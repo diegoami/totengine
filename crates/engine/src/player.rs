@@ -988,6 +988,8 @@ pub struct Observation {
     pub improvement_upkeep: [i32; 36],
     /// The result of this player's previous order this turn, if any.
     pub last_result: Option<OrderResult>,
+    /// The parts of a move `moves_left` counts ([`WorldState::movement_parts`]).
+    pub movement_parts: u32,
 }
 
 /// A player: given what its civ sees, the next order. The driver calls
@@ -1291,6 +1293,7 @@ impl WorldState {
             city_economy,
             improvement_upkeep,
             last_result: last,
+            movement_parts: self.movement_parts(rules),
         }
     }
 
@@ -2130,12 +2133,13 @@ impl Game {
     /// civs before the person would play theirs twice.
     pub(crate) fn take_over_plans(&mut self, save: &[u8], resumed: bool) -> Result<(), String> {
         let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
-        let why = crate::native_ai::scenario_blocker(&sav, &self.rules);
+        let why = crate::native_ai::scenario_blocker(&sav);
         let restarts = !resumed && crate::scenario::is_scenario_save(&sav);
         let why = why.or(restarts.then(|| crate::native_ai::RESTARTS.into()));
         if let Some(why) = why {
             return Err(format!("original-units-1 cannot play this scenario: {why}"));
         }
+        self.world.count_in_road_steps(&self.rules);
         self.world.take_over_plans(save, &sav);
         self.look_up_bars();
         Ok(())
@@ -2270,7 +2274,10 @@ impl Game {
         if corrections == 0 || corrections & !crate::air::useful_corrections(&self.rules) != 0 {
             return Err("these rules have no such correction");
         }
-        self.world.corrections = corrections;
+        if corrections & crate::movement::ROAD_STEPS != 0 {
+            self.world.count_in_road_steps(&self.rules);
+        }
+        self.world.corrections |= corrections;
         self.log_line(&format!(
             "Q {} {civ} corrections {corrections}",
             self.world.turn

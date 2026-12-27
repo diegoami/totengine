@@ -1752,7 +1752,18 @@ impl HumanSession {
         }
         for civ in opponents {
             if civ != human {
-                game.players[civ as usize] = Some(policy.player(&game.rules, seed, civ)?);
+                game.players[civ as usize] = Some(match policy {
+                    crate::campaign::AiPolicy::OriginalUnits1
+                        if game.world.counts_as_original(&game.rules) =>
+                    {
+                        Box::new(crate::native_ai::OriginalUnits::counting(
+                            &game.rules,
+                            seed,
+                            civ,
+                        )?)
+                    }
+                    _ => policy.player(&game.rules, seed, civ)?,
+                });
             }
         }
         // A resumed save starts from the player's saved knowledge (#197):
@@ -1966,8 +1977,8 @@ impl HumanSession {
 
     /// The corrections a game may still ask for.
     fn may_correct(&self) -> u32 {
-        if self.may_choose_rules() && self.game.world.corrections == 0 {
-            crate::air::useful_corrections(&self.game.rules)
+        if self.may_choose_rules() {
+            crate::air::useful_corrections(&self.game.rules) & !self.game.world.corrections
         } else {
             0
         }

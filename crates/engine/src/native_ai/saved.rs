@@ -46,7 +46,7 @@ const MARKS: u16 = 0x38b;
 const STAGED: u16 = 0x8000;
 
 /// Why this policy cannot play a scenario, or `None`.
-pub fn scenario_blocker(sav: &SaveFile, rules: &Rules) -> Option<String> {
+pub fn scenario_blocker(sav: &SaveFile) -> Option<String> {
     if !crate::scenario::is_scenario_file(sav) && !crate::scenario::is_scenario_save(sav) {
         return Some("it is a saved game without a scenario, which nobody has checked".into());
     }
@@ -54,13 +54,6 @@ pub fn scenario_blocker(sav: &SaveFile, rules: &Rules) -> Option<String> {
     if maps > 1 {
         return Some(format!(
             "it has {maps} maps, and the original's AI moves on one here"
-        ));
-    }
-    // By its place: a scenario's Rules may leave out the comment that names the row.
-    let road = rules.cosmic_row(0).map_or(3, i64::from);
-    if road != 3 {
-        return Some(format!(
-            "its Rules count {road} road steps to a move, and the original's AI is held to 3 here"
         ));
     }
     if sav.ai_state.scenario_flags.unwrap_or(0) & STAGED != 0 {
@@ -78,7 +71,7 @@ pub fn seat_blocker(
     human: u8,
 ) -> Option<String> {
     let fresh = crate::human::ScenarioStartMode::FreshTurn;
-    scenario_blocker(sav, rules).or_else(|| {
+    scenario_blocker(sav).or_else(|| {
         let restarts = crate::scenario::is_scenario_save(sav)
             && crate::scenario::start_mode(sav, rules, events, human) == fresh;
         restarts.then(|| RESTARTS.into())

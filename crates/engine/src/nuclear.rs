@@ -101,7 +101,7 @@ impl WorldState {
             & (1 << (crate::founding::PALACE % 8))
             != 0;
         for _ in 0..3 + usize::from(palace) {
-            if self.spy_escape(unit, -1, owner, rand).lost {
+            if self.spy_escape(rules, unit, -1, owner, rand).lost {
                 return Ok(done(Detail::Caught, true));
             }
         }

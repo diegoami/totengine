@@ -381,7 +381,6 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
             .any(|b| matches!(b.action, Action::Opponents))
     };
     for path in [
-        "Scenario/ToT_AE-1200BC/ae-1200b.scn",
         "Midgard/Midgard.SCN",
         "Scenario/china/Warring States.scn",
         "Scenario/Hannibal/Ha_Auto.SAV",
@@ -399,6 +398,13 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
             panic!("preflight");
         };
         assert_ne!(choice.policy, AiPolicy::OriginalUnits1, "{path}");
+    }
+    // Four road steps to a move are no obstacle.
+    let path = "Scenario/ToT_AE-1200BC/ae-1200b.scn";
+    if home.join(path).is_file() {
+        let mut c = client();
+        c.pick_scenario(path).unwrap();
+        assert!(offered(&c), "{path}");
     }
     // A save goes on in its round, for the player who made it and nobody else.
     let path = "Scenario/FallRome/429dec.sav";

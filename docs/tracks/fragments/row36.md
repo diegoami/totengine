@@ -92,3 +92,9 @@ A test in `tools/test_scenario_guide.py` holds the commits named in `docs/play/*
 Found on the way and mended: a scenario event of the opening turn was neither told nor kept in the log where a game was started from the command line, for the first round was played before anybody had read it.
 
 **`docs/scenario-engine-baseline.json`**: part (e) changes `crates/totui/src/client/mod.rs` (the box that asks for a turn) and `crates/totui/src/client/desktop.rs` (two keys).
+
+## (f) The short way
+
+`docs/watching.md` is one page for a newcomer: install, start, the few keys, a win to see. Issue 905 has the same text with whole links; it is made from the page, so change the page first. Every command on it was run as printed, and every key pressed.
+
+**`README.md`**: a link to `docs/watching.md` where issue 905 is named.

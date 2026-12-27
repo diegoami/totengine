@@ -20,3 +20,9 @@ and by these thresholds it need not.
 What made the difference during development was not a number but three things the first version could not do: march
 artillery with an escort by land when the first blow had not been enough; bring carriers nearer; keep a Helicopter in
 reach of a city that the Fighters empty each turn.
+
+## Again, after the original's AI changed (2026-12-27)
+
+The AI of the other seat now remembers who has noticed a unit, as the original does, and plays other games. The program as it
+was: seeds 1001 to 1024 24 of 24 (23 decisive, one marginal), fresh seeds 8001 to 8024 23 of 24 (21 decisive, two marginal;
+8014 a decisive defeat). `program-seed1001.orders` is the game on the new build; `judged-1001.jsonl` holds the first judgement.

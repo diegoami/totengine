@@ -115,6 +115,7 @@ impl WorldState {
         if let Some(i) = self.map.stored_index(x, y) {
             self.map.improvements[i] &= !2;
         }
+        let mut near = 0;
         for (k, i) in self.tiles_around(x, y) {
             if self.map.terrain[i] == crate::movement::OCEAN_TERRAIN {
                 continue;
@@ -123,6 +124,13 @@ impl WorldState {
             if k < 21 && self.map.site_bits[i] == owner {
                 self.map.site_bits[i] = 0;
             }
+            if k < 21 {
+                near |= self.holder_at(i).map_or(0, |civ| 1 << civ) & !1 & !(1 << owner);
+            }
+        }
+        // The units that stood in the city are noticed by all who were in its reach (`0x434b48..0x434ba8`).
+        for unit in self.tile_stack(x, y) {
+            self.set_noticed(unit, self.noticed_by(unit) | near);
         }
         if index + 1 == self.cities.len() {
             self.cities.pop();

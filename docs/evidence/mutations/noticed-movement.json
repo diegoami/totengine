@@ -1,0 +1,17 @@
+[
+  [
+    "the ground is asked after the step",
+    "let ground = self.ground_owner(x, y);",
+    "let ground = None;"
+  ],
+  [
+    "a refused person notices nobody",
+    "self.shown(i, civ);",
+    ""
+  ],
+  [
+    "the ship alone",
+    "self.stepped_unnoticed(&movers, ground);",
+    "self.stepped_unnoticed(&movers[..1], ground);"
+  ]
+]

@@ -176,6 +176,7 @@ impl WorldState {
             if unit.id != 0 && unit.owner == civ {
                 let memory = ai.memory(u, unit.id);
                 (memory.flags, memory.mission) = (marks[u].flags, missions[u]);
+                memory.noticed = marks[u].seen;
             }
         }
         let t = &mut ai.tally;
@@ -241,6 +242,7 @@ impl WorldState {
     /// Word `+6`, byte `+0x0b` and byte `+0x0e` of every unit, as far as the civ's pass reads them. Of the
     /// second that is whether the civ sees a damaged foreign unit, and whether `viewer` sees one of its own.
     fn unit_marks(&self, ai: &NativeAi, civ: u8, viewer: u8) -> (Vec<UnitMarks>, Vec<u8>) {
+        let kept = self.keeps_noticed_in(ai);
         self.units
             .iter()
             .enumerate()
@@ -254,10 +256,15 @@ impl WorldState {
                 };
                 let who = if u.owner == civ { viewer } else { civ };
                 let asked = u.owner == civ && viewer != civ || u.owner != civ && u.damage != 0;
-                let sees = asked && who != BARBARIANS && self.sees_now(who, u.x, u.y);
+                // Where the policy plays no civ, but lends itself to automated units: [`super::noticed`].
+                let sees = || asked && who != BARBARIANS && self.sees_now(who, u.x, u.y);
                 let marks = UnitMarks {
                     flags: memory.flags,
-                    seen: u8::from(sees) << who,
+                    seen: if kept {
+                        memory.noticed
+                    } else {
+                        u8::from(sees()) << who
+                    },
                 };
                 (marks, memory.mission)
             })

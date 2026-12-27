@@ -1,0 +1,27 @@
+[
+  [
+    "it crashed unseen",
+    "self.units[unit].id = id;\n                self.refresh_native_unit_notes(rules, unit, civ);\n                self.units[unit].id = 0;",
+    ""
+  ],
+  [
+    "an envoy is remembered",
+    "self.set_noticed(envoy, 0);",
+    ""
+  ],
+  [
+    "a settler steps up to an ally",
+    "TreatyStep::Ally | TreatyStep::Expel { .. } if harmless",
+    "TreatyStep::Expel { .. } if harmless"
+  ],
+  [
+    "a settler sends an envoy home",
+    "TreatyStep::Ally | TreatyStep::Expel { .. } if harmless",
+    "TreatyStep::Ally if harmless"
+  ],
+  [
+    "everybody is turned back",
+    "TreatyStep::Ally | TreatyStep::Expel { .. } if harmless",
+    "TreatyStep::Ally | TreatyStep::Expel { .. }"
+  ]
+]

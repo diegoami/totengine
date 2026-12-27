@@ -8,9 +8,9 @@ person's other units have no movement left. The unpatched turn 0x47355b then run
 0x473127 runs the unit AI's dispatcher 0x51b2bf with the unit AI 0x50ee31, the order work 0x4a399a, the step finder
 0x48e615 and the move routine 0x54c69b under it, until the turn waits for the person or has no unit.
 
-As tools/ai_visit_staged_check.py, with whose harness it runs: byte +0x0b, who has noticed a unit, is derived by the
-driver and kept by the original, so each turn is played twice. The box LONGMOVE ("Continue moving unit?") gets the case's answers:
-so many times Yes, then No.
+It runs with the harness of tools/ai_visit_staged_check.py, and the units are staged as noticed or new as there. The box
+LONGMOVE ("Continue moving unit?") gets the case's answers: so many times Yes, then No. In the games of seeds 5 and 6 no civ
+is the policy's, and the engine keeps no byte +0x0b; it is 255 there on both sides.
 
 A line holds the key, the unit's record after each dispatcher run, how the turn ended (`cut` when a loop came to its
 21st run, or the call at which the comparison stops), how often the box came up and whether the unit is automated still,
@@ -43,9 +43,9 @@ AUTOMATED = 0x8000
 # View, sound, network and drawing calls of a person's turn, answered 0.
 QUIET = (0x45ABC1, 0x56E2C3, 0x4BF9B6, 0x41AF00, 0x45A4B0, 0x4EB017, 0x45A815, 0x468ADE, 0x40D7E7, 0x5346BE)
 HEADER = "# tools/automate_visit_check.py, ToT 1.1 civ2.bak, one person's turn 0x47355b a line.\n" \
-    "# seed/number-kind:unit:yes-answers:rand [stale|noticed] run / run / ... | end | boxes,still-automated | hash of the rest\n" \
+    "# seed/number-kind:unit:yes-answers:rand [stale] run / run / ... | end | boxes,still-automated | hash of the rest\n" \
     f"# run: {','.join(live.FIELDS)} ai-generator crt-rand, or gone\n" \
-    "# stale, noticed: as in ai-visit-staged-vectors.txt\n"
+    "# stale: as in ai-visit-staged-vectors.txt\n"
 
 
 class Original(live.Original):
@@ -75,7 +75,7 @@ class Original(live.Original):
         self.boxes += 1
         self._return(cpu, int(self.boxes > self.yes))
 
-    def turn(self, overlays, key, civ, slot, meetings, held):
+    def turn(self, overlays, key, civ, slot, meetings):
         self.load(overlays)
         self.cpu.mem_write(live.REGION_MAPS, self.regions[:0x2000])
         for i in range(256):
@@ -88,7 +88,7 @@ class Original(live.Original):
         self.w(MODE, 1, "<i")
         self.w(sea.ACTIVE, -1, "<h")
         self.unit_id = self.r(sea.UNITS + 40 * slot + 0x1E, "<I")
-        self.held, self.meetings = held, [m for m in meetings.split(";") if m]
+        self.meetings = [m for m in meetings.split(";") if m]
         self.begun = self.visited = self.cut = self.extra = False
         self.written, self.stale = set(), set()
         self.trace_runs, self.end, self.popups = [], None, []
@@ -114,11 +114,10 @@ def turns(job):
     out = []
     for n, world, key, civ, slot in live.contexts(path, lambda n: n % parts == part):
         meetings = engine[n].rsplit("|", 1)[1]
-        made = lambda held: (*original.turn(world, key, civ, slot, meetings, held), original.stale)
-        kept = made(False)
-        runs, end, stale = made(True)
-        assert not (end + kept[1]).startswith(("error", "stopped")), (key, end[:60], kept[1][:60])
-        mark = "stale " if stale or kept[2] else "noticed " if (runs, end) != kept[:2] else ""
+        original.kept = f",{live.NOT_KEPT} " not in engine[n].split("|")[2]
+        runs, end = original.turn(world, key, civ, slot, meetings)
+        assert not end.startswith(("error", "stopped")), (key, end[:60])
+        mark = "stale " if original.stale else ""
         end, _, rest = end.partition("|")
         after = original.after if original.end is None else "-"
         out.append((path, n, f"{key} {mark}{' / '.join(runs) or '-'} | {end or '-'} | {after} | "
@@ -157,7 +156,6 @@ def main():
         "turns_ended_that_were_asked_continue_moving": sum(f[2][0] not in "0-" for f in fields),
         "the_mark_is_gone": sum(f[2].endswith(",0") for f in fields),
         "read_stack_garbage": sum(" stale " in line for line in lines),
-        "changed_by_the_kept_noticed_byte": sum(" noticed " in line for line in lines),
         "vectors_sha256": hashlib.sha256(text.encode()).hexdigest()}, indent=2) + "\n"
     for path, content in ((VECTORS, text), (REPORT, report)):
         if a.check:

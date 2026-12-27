@@ -1,0 +1,17 @@
+[
+  [
+    "the pass sees everything",
+    "memory.noticed\n",
+    "0xff\n"
+  ],
+  [
+    "the pass asks who looks now",
+    "seen: if kept {",
+    "seen: if false {"
+  ],
+  [
+    "the pass drops keep it",
+    "memory.noticed = marks[u].seen;",
+    ""
+  ]
+]

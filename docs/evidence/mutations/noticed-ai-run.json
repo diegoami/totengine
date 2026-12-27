@@ -1,0 +1,22 @@
+[
+  [
+    "the run asks who looks now",
+    "b0b: self.noticed_in(keeps_noticed.then_some(&ai.units), unit),",
+    "b0b: self.watchers(unit),"
+  ],
+  [
+    "the run keeps nothing",
+    "kept.noticed = rec.b0b;",
+    "let _ = rec.b0b;"
+  ],
+  [
+    "bribed unseen",
+    "self.notice(target, owner);",
+    "let _ = target;"
+  ],
+  [
+    "partisans ask who looks now",
+    "w.noticed_in(self.keeps_noticed.then_some(self.unit_memories), unit)",
+    "w.watchers(unit)"
+  ]
+]

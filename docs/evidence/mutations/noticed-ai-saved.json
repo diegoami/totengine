@@ -1,0 +1,7 @@
+[
+  [
+    "a file's byte is not read",
+    "noticed: raw[0x0b],",
+    "noticed: 0,"
+  ]
+]

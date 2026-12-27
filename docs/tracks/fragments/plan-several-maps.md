@@ -2,6 +2,9 @@
 
 **A plan only; whether and when is the owner's decision** (`docs/codex-goal.md`, last row of the table). Asked for by the orchestrator, 2026-12-27. Sizes are counts in this tree (`crates/engine/src`, tests left out), not days.
 
+> **After the probe (2026-12-27): Warring States is no case for this plan.** Read from the files. Its first map is the board: each of the 120 cities has a stand-in unit there at the same x, y, of the same civ. The second is a register: its terrain says whose territory a tile is, and the cities lie there with a guard each. Nothing native joins them: no transporter, none of 189 unit types may use one or crosses by itself, no link names the first map, no `Events.txt`. Its Lua does (about 5,500 lines on ToTPP's interface, 20 hooks): it teleports a city's new unit to the board and hands over the city when its stand-in falls, and it holds the borders, supply, culture, combat rounds and building rules. Slices 1 to 3 would give it cities whose units never reach the war. It needs a Lua machine first.
+> **Midgard is the case**: four maps, 8 cities on all of them (4, 1, 2, 1), 12 transporters, 6 links (surface to underground four times, to the sea and the sky once each), 75 of 80 types barred from some map, 50 may use a transporter, 42 cross by themselves, 20 of 151 events name a map, no Lua. The table and the recommendation below are as they were written before.
+
 ## What is lost today
 
 The engine loads the first map and plays that alone, for every policy.

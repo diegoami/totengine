@@ -28,8 +28,9 @@ Diplomats are the army.
 
 `tools/player/rome.py` is this plan for the skills in `purse.py` and `landwar.py`.
 
-## Two things to know about the rules here
+## Two rules this plan uses, being checked against the original
 
-- Step 6 changes what is built after it was paid for in the same turn. Our engine allows it. I believe the original does
-  too, but I have not checked it there.
-- Step 9 depends on the engine sending units home when an alliance breaks.
+- `steps` (point 6): what is built is changed after it was paid for on the same day. Our engine allows it.
+- `early_war` (point 9): buying an ally's city sends all our people near his cities home at once.
+
+Both are used, and both are switches at the top of `rome.py`. They will be off if the original forbids them.

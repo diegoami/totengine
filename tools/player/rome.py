@@ -26,7 +26,9 @@ class Rome(Purse):
     def __init__(self, *a, **k):
         super().__init__(*a, plan={"rules": {
             "bribe": 700, "reserve": 100, "honest": True, "tribute": 600, "strong": 4, "striker": 5, "march": 7, "shield": INFANTRY,
-            "attacker": ASSASSIN, "sally": 0.85, "precious": ("Pope Leo I", "WRE Roman Emperor", "WRE General"), "errand": 6}}, **k)
+            "attacker": ASSASSIN, "sally": 0.85, "precious": ("Pope Leo I", "WRE Roman Emperor", "WRE General"), "errand": 6,
+            "steps": True,        # a dear unit is paid in steps: built anew after it was paid for on the same day
+            "early_war": True}}, **k)  # the war with Byzantium a day early, as war sends our people home
         self.wanted, self.lurking = {}, {}
 
     def play(self):
@@ -263,7 +265,7 @@ class Rome(Purse):
         nobody is sent home any more."""
         coming = [m[0] for m in self.missions.values() if m[0] != ATHENS and self.foreign_city_at(m[0]) and self.foreign_city_at(m[0])["owner"] == BYZANTINES]
         self.note(f"  off the coasts of Byzantium: {[self.foreign_city_at(q)['name'] for q in coming]}")
-        if coming:
+        if coming and self.rule["early_war"]:
             self.betray = True
             self.open_with(BYZANTINES)
             self.betray = False
@@ -419,7 +421,8 @@ class Rome(Purse):
         """A dear unit is paid in steps, a day each: up to the price of a cheaper one, and then it is again a Diplomat that
         is built. The last shields of a price cost most."""
         gold = self.state["civ"]["gold"]
-        step = None if at_once else next((name for most, name in self.LADDER if c["shield_box"] < most), None)
+        most = 700 if at_once else 170 if self.rule["steps"] else 260
+        step = None if at_once or not self.rule["steps"] else next((name for box, name in self.LADDER if c["shield_box"] < box), None)
         if step:
             kind = next((k for k in c["can_build"]["units"] if self.kinds[k]["name"] == step), None)
             diplomat = c["building"]["unit_type"]
@@ -427,7 +430,7 @@ class Rome(Purse):
                 return False
             c = self.act("build", city=c["index"], unit_type=kind).get("city") or c
         done = False
-        if c.get("price") and c["price"] <= (700 if at_once else 170) and gold - c["price"] >= 250:
+        if c.get("price") and c["price"] <= most and gold - c["price"] >= 250:
             done = self.act("buy", city=c["index"]).get("ok")
         if step:
             self.act("build", city=c["index"], unit_type=diplomat)

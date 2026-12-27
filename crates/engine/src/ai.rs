@@ -840,6 +840,15 @@ pub struct BuiltInAi {
     pillage_tried: Vec<(usize, i16)>,
 }
 
+/// A number as the original reads it from a leader's row (`0x4868bf`, `atoi`): up to the first other character. One old
+/// scenario has `-1      1` where a comma is missing.
+fn leading_number(field: &str) -> Option<i8> {
+    let field = field.trim();
+    let digits = field.strip_prefix('-').unwrap_or(field);
+    let n = digits.bytes().take_while(u8::is_ascii_digit).count();
+    field[..field.len() - digits.len() + n].parse().ok()
+}
+
 impl BuiltInAi {
     pub const POLICY: &'static str = "builtin-1";
 
@@ -853,7 +862,7 @@ impl BuiltInAi {
             .take(21)
             .map(|r| {
                 r.get(9)
-                    .and_then(|n| n.parse().ok())
+                    .and_then(|n| leading_number(n))
                     .ok_or_else(|| "invalid built-in leader modifier".to_string())
             })
             .collect::<Result<Vec<i8>, _>>()?;
@@ -1108,6 +1117,13 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
     }
 
     /// AI v0 is deterministic and every logged game replays.
+    #[test]
+    fn a_leaders_number_ends_at_the_first_other_character() {
+        let read = [" 1", "-1", "0", "-1      1", "1x"].map(super::leading_number);
+        assert_eq!(read, [Some(1), Some(-1), Some(0), Some(-1), Some(1)]);
+        assert_eq!(["", "-", "nil"].map(super::leading_number), [None; 3]);
+    }
+
     #[test]
     fn ai_games_are_deterministic_and_replay() {
         let a = run(4);

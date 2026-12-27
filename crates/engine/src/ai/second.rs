@@ -24,6 +24,8 @@ const CALL: u16 = 12;
 const GATHER: u16 = 2;
 /// Turns an army waits before it goes on as it is.
 const PATIENCE: i16 = 5;
+/// Places a unit remembers: it does not step sideways onto one of them, or it would swing before a way that is closed.
+const TRAIL: usize = 12;
 /// Gold that is not spent.
 const RESERVE: i32 = 100;
 const FAR: u16 = u16::MAX;
@@ -90,6 +92,8 @@ pub struct BuiltIn2 {
     ways: HashMap<usize, Vec<u16>>,
     /// Since when a unit has waited before a city.
     waits: HashMap<usize, i16>,
+    /// The last places a unit left.
+    trails: HashMap<usize, VecDeque<Tile>>,
 }
 
 impl BuiltIn2 {
@@ -131,6 +135,7 @@ impl BuiltIn2 {
             needs: HashMap::new(),
             ways: HashMap::new(),
             waits: HashMap::new(),
+            trails: HashMap::new(),
         }
     }
 
@@ -579,6 +584,7 @@ impl BuiltIn2 {
             if foreign
                 || Self::ocean(obs, i)
                 || far[i] > here
+                || far[i] == here && self.trails.get(&u.index).is_some_and(|t| t.contains(&to))
                 || self.barred(b, u, from, i)
                 || self.been.contains(&(u.index, to.0, to.1))
             {
@@ -600,6 +606,14 @@ impl BuiltIn2 {
             }
         }
         best.map(|(_, _, to)| to)
+    }
+
+    fn leave(&mut self, u: &UnitView) {
+        let trail = self.trails.entry(u.index).or_default();
+        trail.push_back((u.x, u.y));
+        if trail.len() > TRAIL {
+            trail.pop_front();
+        }
     }
 
     fn fortify(obs: &Observation, b: &Board, u: &UnitView) -> Option<Order> {
@@ -663,6 +677,7 @@ impl BuiltIn2 {
                     *self.called.entry(c.index).or_default() += 1;
                     self.done.insert(u.index);
                 }
+                self.leave(u);
                 return Some(Order::Move { unit: u.index, to });
             }
         }
@@ -707,6 +722,7 @@ impl BuiltIn2 {
             }
             if let Some(to) = to {
                 self.been.insert((u.index, u.x, u.y));
+                self.leave(u);
                 return Some(Order::Move { unit: u.index, to });
             }
             self.done.insert(u.index);
@@ -816,8 +832,10 @@ impl Player for BuiltIn2 {
             self.bought.clear();
             self.called.clear();
             self.last = None;
-            self.waits
-                .retain(|&u, _| obs.units.iter().any(|v| v.index == u && v.owner == obs.civ));
+            let own = obs.units.iter().filter(|v| v.owner == obs.civ);
+            let own: HashSet<usize> = own.map(|v| v.index).collect();
+            self.waits.retain(|u, _| own.contains(u));
+            self.trails.retain(|u, _| own.contains(u));
         }
         if let (Some((unit, to)), Some(OrderResult::Rejected(why))) =
             (self.last.take(), &obs.last_result)

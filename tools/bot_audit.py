@@ -12,7 +12,7 @@ from pathlib import Path
 
 # The heading, the count above and the count below (None: a mean a game).
 COLUMNS = [
-    ("at cap", "turns_at_cap", "turns"),
+    ("200 orders", "turns_at_cap", "turns"),
     ("cities lost", "cities_lost", None),
     ("empty", "cities_lost_empty", "cities_lost"),
     ("one guard", "cities_lost_one_guard", "cities_lost"),
@@ -21,6 +21,7 @@ COLUMNS = [
     ("won", "attacks_won", "attacks"),
     ("bad odds", "attacks_at_bad_odds", "attacks"),
     ("steps back", "steps_back", "steps"),
+    ("ships' back", "steps_back_ship", "steps_ship"),
     ("back into a city", "steps_back_into_city", "steps_into_city"),
     ("idle 10+", "army_turns_idle", "army_turns"),
     ("built", "army_built", None),

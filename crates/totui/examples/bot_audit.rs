@@ -84,7 +84,7 @@ impl Audit {
     }
 
     /// Takes over every unit of the board: new ones, moved ones, gone ones.
-    fn units(&mut self, w: &WorldState, opening: bool) {
+    fn units(&mut self, w: &WorldState, rules: &tot_kit::Rules, opening: bool) {
         let mut seen = HashSet::new();
         let mut steps = Vec::new();
         for u in w.units.iter().filter(|u| u.id != 0) {
@@ -105,7 +105,8 @@ impl Audit {
             if life.at != (u.x, u.y) {
                 let back = life.trail.contains(&(u.x, u.y));
                 let home = city_at(w, (u.x, u.y)).is_some();
-                steps.push((u.owner, back, home));
+                let ship = rules.unit_domain(u.type_id.into()) == Some(2);
+                steps.push((u.owner, back, home, ship));
                 life.trail.push(life.at);
                 if life.trail.len() > TRAIL {
                     life.trail.remove(0);
@@ -116,9 +117,11 @@ impl Audit {
         for (id, life) in &mut self.lives {
             life.alive &= seen.contains(id);
         }
-        for (civ, back, home) in steps {
+        for (civ, back, home, ship) in steps {
             self.add(civ, "steps", 1);
             self.add(civ, "steps_back", i64::from(back));
+            self.add(civ, "steps_ship", i64::from(ship));
+            self.add(civ, "steps_back_ship", i64::from(back && ship));
             self.add(civ, "steps_into_city", i64::from(home));
             self.add(civ, "steps_back_into_city", i64::from(back && home));
         }
@@ -126,7 +129,7 @@ impl Audit {
 
     /// Once a round: who stands still, what is unused, where gold lies.
     fn round(&mut self, w: &WorldState, rules: &tot_kit::Rules) {
-        self.units(w, false);
+        self.units(w, rules, false);
         let mut rank: HashMap<(u16, u16), i64> = HashMap::new();
         let round = self.round;
         let mut found = Vec::new();
@@ -191,7 +194,7 @@ fn play(scenario: &Watched, lineup: LineUp, seed: u64) -> Result<String, String>
     };
     let board = |s: &HumanSession| s.watched_board().cloned().ok_or("not watched");
     let mut before = board(&s)?;
-    a.units(&before, true);
+    a.units(&before, rules, true);
     let start: Vec<i64> = (0..8)
         .map(|c| objective_score(&before, c, RULE).map_or(0, |o| o.own.into()))
         .collect();
@@ -307,7 +310,7 @@ fn play(scenario: &Watched, lineup: LineUp, seed: u64) -> Result<String, String>
         }
         before.units.clone_from(&world.units);
         before.cities.clone_from(&world.cities);
-        a.units(&before, false);
+        a.units(&before, rules, false);
     }
     let end = s.deadline().map_or(before.clone(), |d| (*d.board).clone());
     let mut out = String::new();

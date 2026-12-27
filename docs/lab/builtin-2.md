@@ -102,3 +102,11 @@ Objectives of the seat at the deadline without and with the part, in brackets ho
 - **Armies** do least. The gain is small in every scenario but Napoleon; in the Bronze Age there is none.
 - Guards bring nothing in Hannibal, and in Constantine too little to tell from chance.
 - Among single seats, the Bronze Age's 5 lost by the armies (13.8 → 10.8, chance 0.021) and the Fall of Rome's 6 by the gold (36.8 → 33.8, chance 0.088). With 45 seats looked at, two such are to be expected.
+
+### A correction after part 3: no stepping to and fro
+
+The audit of the three parts showed Hannibal worse than before: 46 % of all steps led back. A trace of the orders said why: before a way that was closed a soldier might step sideways, to a tile as near to the enemy as its own, and it swung between two tiles for forty turns. Now it does not step sideways onto one of the last twelve places it left. On seeds 1 and 2 of Hannibal the steps back fell from 48 % to 9 %.
+
+Written on 2026-12-27, before its games: judged on **seeds 1049 to 1060**, one seat among `builtin-1`, with and without. It stays if the objectives over all seats are not lower with *chance alone* below 0.05, and no scenario is worse below 0.01; it is there for the eye, so a gain is not asked for.
+
+The games of the whole policy (1037 to 1048) had begun without it. They were stopped after the 180 of `builtin-1` among the original's AI, which it does not touch, and 12 of `builtin-2`, which nobody looked at and which are thrown away. The whole is played with the correction, or without it if it falls.

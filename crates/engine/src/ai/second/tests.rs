@@ -273,3 +273,26 @@ fn an_army_knows_no_way_to_another_map() {
     let to = (12, below(8));
     assert_eq!(ai.act(&obs), Order::Move { unit: 1, to });
 }
+
+#[test]
+fn a_soldier_with_no_way_nearer_does_not_step_to_and_fro() {
+    let rules = rules();
+    let mut bot = bot(&rules);
+    let mut obs = field(&rules);
+    obs.units = vec![unit(1, 1, 10, 6)];
+    // As before a closed way: every tile is as near as the next.
+    let mut far = vec![5; obs.seen.len()];
+    let mut been = HashSet::new();
+    for _ in 0..TRAIL {
+        let u = obs.units[0].clone();
+        assert!(been.insert((u.x, u.y)), "back at {:?}", (u.x, u.y));
+        let to = bot.follow(&obs, &BuiltIn2::board(&obs), &u, &far).unwrap();
+        bot.leave(&u);
+        (obs.units[0].x, obs.units[0].y) = to;
+    }
+    // Back is allowed where it leads nearer.
+    let left = *bot.trails[&1].back().unwrap();
+    far[BuiltIn2::at(&obs, left).unwrap()] = 4;
+    let to = bot.follow(&obs, &BuiltIn2::board(&obs), &obs.units[0], &far);
+    assert_eq!(to, Some(left));
+}

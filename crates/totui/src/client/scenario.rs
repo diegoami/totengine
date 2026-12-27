@@ -321,39 +321,8 @@ impl Client {
             .get(choice.civ)
             .ok_or("Choose a civilization")?;
         let seed: u64 = random_seed()?.parse().map_err(|_| "seed")?;
-        let mut session = HumanSession::scenario_initialized_current(
-            engine::human::ScenarioInput {
-                path: &files.path,
-                snapshot: &files.bytes,
-                rules: resources.rules.clone(),
-                events: files.event_engine(),
-            },
-            civ.civ,
-            choice.policy,
-            seed,
-            &identity,
-        )?;
-        // First, for an event of the opening turn may need one.
-        session.ask_corrections()?;
-        // The events of the turn the scenario begins on, as in the original.
-        if session.may_run_opening_events() {
-            session.submit(Request {
-                civ: civ.civ,
-                revision: session.view().revision,
-                id: session.next_request_id()?,
-                command: Command::OpeningEvents,
-            })?;
-        }
-        // Units keep off terrain the scenario's rules close, as in the original.
-        if session.may_close_terrain() {
-            session.submit(Request {
-                civ: civ.civ,
-                revision: session.view().revision,
-                id: session.next_request_id()?,
-                command: Command::CloseTerrain,
-            })?;
-        }
-        session.ask_city_names()?;
+        let policy = choice.policy;
+        let session = crate::seat::begin(&resources, &files, civ.civ, policy, seed, &identity)?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         self.status = format!(
             "Experimental scenario: {} as the {}{}. Not faithful scenario play; see the gaps shown before starting.",

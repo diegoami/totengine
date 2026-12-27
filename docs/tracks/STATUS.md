@@ -225,6 +225,8 @@ Lab stream, final report merged (2026-12-27, documents only): the scripted West 
 
 The 600-game bench and the faster desktop map, gate (2026-12-27): at `99d9570e` (pull request 893), every step of `make test` green (Rust: 1352 passed 0 failed 29 ignored), desktop suite 240 passed, `make check-browser` green.
 
+Characters, step A, gate (2026-12-27): at `f7e68db8` (pull request 894), every step of `make test` green (Rust: 1364 passed 0 failed 29 ignored), desktop suite 242 passed, `make check-browser` green.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

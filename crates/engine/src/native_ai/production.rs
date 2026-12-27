@@ -345,7 +345,7 @@ impl WorldState {
         super::tests::production_live::asked(
             self,
             rules,
-            (ai, rng.state()),
+            (ai, crate::rng::GameRng::state(&rng)),
             &facts,
             city,
             active_civ,

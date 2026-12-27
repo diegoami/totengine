@@ -46,7 +46,7 @@ class Machine(production.Machine):
     def _mapped(self, address):
         return any(a <= address <= b for a, b, _p in self.uc.mem_regions())
 
-    def ask(self, overlays, city):
+    def image(self, overlays, waters=()):
         image = bytearray(self.pristine)
         for address, data in overlays:
             at = address - production.DATA
@@ -54,7 +54,13 @@ class Machine(production.Machine):
                 image[at:at + len(data)] = data
             else:
                 self.uc.mem_write(address, data)
-        out = self.whole((bytes(image), bytes(production.pairing.SCRATCH_SIZE)), (city, 99), routine=production.WRAPPER)
+        for i, touched in enumerate(waters):
+            at = live.LANDMASSES + 40 * i + 7 - production.DATA
+            image[at:at + 32] = touched
+        return bytes(image)
+
+    def ask(self, overlays, waters, city):
+        out = self.whole((self.image(overlays, waters), bytes(production.pairing.SCRATCH_SIZE)), (city, 99), routine=production.WRAPPER)
         after = out["after"][0]
         item = after[0x5fd150 + 92 * city + 0x3b - production.DATA]
         state, = struct.unpack_from("<I", after, production.OWN_STATE - production.DATA)
@@ -62,13 +68,13 @@ class Machine(production.Machine):
 
 
 def native(job):
-    path, part, parts = job
+    path, waters, part, parts = job
     machine, rows = Machine(), []
     engine = Path(f"{path}.engine").read_text().splitlines()
     for n, world, key, civ, city in live.contexts(path, lambda n: n % parts == part):
         ours, choice, end, scores, improvements = engine[n].split("|")
         try:
-            item, state, out = machine.ask(world, city)
+            item, state, out = machine.ask(world, waters, city)
         except RuntimeError as error:
             rows.append((n, key, civ, city, int(ours), None, str(error), None, engine[n]))
             continue
@@ -97,7 +103,10 @@ def main():
         parts = os.cpu_count()
         with multiprocessing.Pool(parts) as pool:
             for number, game in enumerate(games, 1):
-                jobs = [(f"{image}.{number}", part, parts) for part in range(parts)]
+                # Which waters each land touches, as the original finds it; no land turns into sea in these games.
+                regions, = pool.map(live.regions_of, [(binary, f"{image}.{number}")])
+                waters = [regions[0x2000 + 32 * i:0x2000 + 32 * i + 32] for i in range(256)]
+                jobs = [(f"{image}.{number}", waters, part, parts) for part in range(parts)]
                 rows = sorted((r for some in pool.map(native, jobs) for r in some), key=lambda r: r[0])
                 same = Counter("equal" if r[4] == r[5] else "error" if r[5] is None else "different" for r in rows)
                 report[game[0]] = {"asked": len(rows), **dict(sorted(same.items()))}

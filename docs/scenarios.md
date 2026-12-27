@@ -5,7 +5,7 @@
 Every scenario ToTEngine was tried on, where it comes from and which computer players play it. None of the files is in this repository: they belong to their authors and publishers.
 
 - **How to start one**, to watch it or to play it: [issue 905](https://github.com/diegoami/totengine/issues/905).
-- **Who wins which**, with the AI, the seed and the command: [issue 896](https://github.com/diegoami/totengine/issues/896).
+- **Who wins which**, with the AI, the seed and the command: [the guide](scenario-guide.md), and in short [issue 896](https://github.com/diegoami/totengine/issues/896).
 - **How far each one plays, and what is missing in it**: [scenarios-by-age.md](lab/scenarios-by-age.md).
 
 **Original's AI** and **own AI** say whether that computer player plays every side of the scenario here. *First map only* means that the scenario has more maps with somebody on them, and ToTEngine plays the first alone.

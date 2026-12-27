@@ -239,6 +239,8 @@ City pictures, faster turns and Constantine's events, gate (2026-12-27): at `99c
 
 Every installed scenario by age, gate (2026-12-27): at `0dcff29d` (pull request 901), every step of `make test` green (Rust: 1392 passed 0 failed 29 ignored), desktop suite 256 passed, `make check-browser` green.
 
+Pull request 902 merged: MOVEUNIT (correction bit 64), further unit types, scenarios of empty other maps. Gate at 0181814b: Rust 1402 passed, 0 failed, 29 ignored; desktop 258 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Replaying the 22 listed wins found that sent units marched in scenarios without the action; mended before the merge.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

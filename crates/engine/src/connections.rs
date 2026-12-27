@@ -6,7 +6,11 @@
 //! Surface-map land unit type 2 is supported; scenarios replacing that
 //! hard-coded pathfinding type with a sea/air type remain open.
 
-use std::collections::VecDeque;
+use std::{
+    cell::RefCell,
+    collections::{HashMap, VecDeque},
+    rc::Rc,
+};
 
 use crate::{placement::diamond_distance, WorldState};
 use tot_kit::Rules;
@@ -23,6 +27,127 @@ fn grid(x: i32, y: i32, tx: i32, ty: i32) -> Option<usize> {
         Some(((b + 24) * 48 + a + 24) as usize)
     } else {
         None
+    }
+}
+
+/// Steps to the target in the diamond around it, one more than there are; 0 where the search does not come.
+type Costs = [u8; 48 * 48];
+
+/// All that the search `0x48c9c5` reads of the world.
+struct Land<'a> {
+    /// In tile coordinates, twice the stored width.
+    width: i32,
+    flat: bool,
+    /// By terrain: units cannot enter.
+    blocked: [bool; 16],
+    terrain: &'a [u8],
+}
+
+/// The searches that were run to their end in one land, by their target, with everything they read of it.
+#[derive(Default)]
+struct Searched {
+    width: i32,
+    flat: bool,
+    blocked: [bool; 16],
+    terrain: Vec<u8>,
+    costs: HashMap<(i32, i32), Rc<Costs>>,
+}
+
+thread_local! {
+    /// The cities of a civ ask for the way to the same capital and to the same partners in trade, again and again. An
+    /// answer is taken only for the very same land, compared byte for byte.
+    static SEARCHED: RefCell<Searched> = RefCell::default();
+}
+
+impl Land<'_> {
+    /// The search from the target outwards. With a place it starts from (`source`) it goes no farther than that.
+    fn costs(&self, (tx, ty): (i32, i32), source: Option<(i32, i32)>) -> Costs {
+        let wrap = |x: i32| {
+            if self.flat {
+                x
+            } else {
+                x.rem_euclid(self.width.max(1))
+            }
+        };
+        let stored_w = self.width / 2;
+        let tile = |x: i32, y: i32| {
+            let inside = x >= 0 && y >= 0 && x < self.width;
+            let i = inside.then(|| (y * stored_w + x / 2) as usize)?;
+            (i < self.terrain.len()).then_some(i)
+        };
+        let mut costs = [0u8; 48 * 48];
+        costs[grid(tx, ty, tx, ty).unwrap()] = 1;
+        let mut queue = VecDeque::from([(tx, ty)]);
+        let mut limit = 99;
+        while let Some((px, py)) = queue.pop_front() {
+            let cost = costs[grid(px, py, tx, ty).unwrap()];
+            if cost >= 99 || cost > limit {
+                continue;
+            }
+            if Some((wrap(px), py)) == source {
+                limit = cost;
+                continue;
+            }
+            for d in 0..8 {
+                let (nx, ny) = (px + DX[d], py + DY[d]);
+                if (nx - tx).abs() + (ny - ty).abs() >= 48 {
+                    continue;
+                }
+                let Some(i) = tile(wrap(nx), ny) else {
+                    continue;
+                };
+                if self.blocked[self.terrain[i] as usize]
+                    || (self.terrain[i] == 10
+                        && Some((wrap(nx), ny)) != source
+                        && (wrap(nx), ny) != (tx, ty))
+                {
+                    continue;
+                }
+                let Some(g) = grid(nx, ny, tx, ty) else {
+                    continue;
+                };
+                if costs[g] == 0 {
+                    costs[g] = cost + 1;
+                    queue.push_back((nx, ny));
+                }
+            }
+        }
+        costs
+    }
+
+    /// The costs around the target, as good as a search of its own for the way back from this place.
+    ///
+    /// Where the way begins matters to the search only on the water, and in a world so narrow that the diamond around
+    /// the target holds the place twice.
+    fn between(&self, (x, y): (i32, i32), target: (i32, i32)) -> Rc<Costs> {
+        let begins = (y * (self.width / 2) + x / 2) as usize;
+        if self.terrain[begins] != 10 && (self.flat || self.width >= 96) {
+            self.remembered(target)
+        } else {
+            Rc::new(self.costs(target, Some((x, y))))
+        }
+    }
+
+    /// The whole search, remembered.
+    fn remembered(&self, target: (i32, i32)) -> Rc<Costs> {
+        SEARCHED.with_borrow_mut(|known| {
+            let same = (known.width, known.flat, known.blocked)
+                == (self.width, self.flat, self.blocked)
+                && known.terrain == self.terrain;
+            if !same {
+                *known = Searched {
+                    width: self.width,
+                    flat: self.flat,
+                    blocked: self.blocked,
+                    terrain: self.terrain.to_vec(),
+                    costs: HashMap::new(),
+                };
+            }
+            let costs = known.costs.entry(target);
+            costs
+                .or_insert_with(|| Rc::new(self.costs(target, None)))
+                .clone()
+        })
     }
 }
 
@@ -85,43 +210,13 @@ impl WorldState {
         } else {
             tx + (x - tx + width / 2).rem_euclid(width) - width / 2
         };
-        let mut costs = [0u8; 48 * 48];
-        costs[grid(tx, ty, tx, ty).unwrap()] = 1;
-        let mut queue = VecDeque::from([(tx, ty)]);
-        let mut limit = 99;
-        while let Some((px, py)) = queue.pop_front() {
-            let cost = costs[grid(px, py, tx, ty).unwrap()];
-            if cost >= 99 || cost > limit {
-                continue;
-            }
-            if (wrap(px), py) == (x, y) {
-                limit = cost;
-                continue;
-            }
-            for d in 0..8 {
-                let (nx, ny) = (px + DX[d], py + DY[d]);
-                if (nx - tx).abs() + (ny - ty).abs() >= 48 {
-                    continue;
-                }
-                let Some(i) = tile(wrap(nx), ny) else {
-                    continue;
-                };
-                if blocked[map.terrain[i] as usize]
-                    || (map.terrain[i] == 10
-                        && (wrap(nx), ny) != (x, y)
-                        && (wrap(nx), ny) != (tx, ty))
-                {
-                    continue;
-                }
-                let Some(g) = grid(nx, ny, tx, ty) else {
-                    continue;
-                };
-                if costs[g] == 0 {
-                    costs[g] = cost + 1;
-                    queue.push_back((nx, ny));
-                }
-            }
-        }
+        let land = Land {
+            width,
+            flat,
+            blocked,
+            terrain: &map.terrain,
+        };
+        let costs = land.between((x, y), (tx, ty));
         let mut rail = true;
         for _ in 0..51 {
             let current = grid(sx, y, tx, ty).map(|g| costs[g]).unwrap_or(0);
@@ -297,6 +392,84 @@ mod tests {
         w.map.owner[target] = 1;
         place_city(&mut w, 10, 8, 1);
         assert_eq!(w.road_connection(&rules, 1, (8, 8), (16, 8)), 2);
+    }
+
+    /// The remembered search gives every place the way that a search of its own gives it.
+    #[test]
+    fn a_remembered_search_answers_like_one_of_its_own() {
+        let mut next = 7u32;
+        let mut rand = |n: u32| {
+            next = next.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            (next >> 16) % n
+        };
+        let (mut joined, mut apart, mut wet, mut narrow) = (0, 0, 0, 0);
+        for round in 0..90 {
+            let (width, height) = ([100, 96, 64, 50][round % 4], 40);
+            let water = 5 + 45 * (round as u32 / 4 % 2);
+            let mut terrain: Vec<u8> = (0..width / 2 * height)
+                .map(|_| match rand(100) {
+                    n if n < water => 10,
+                    n if n < water + 8 => 5,
+                    _ => 2,
+                })
+                .collect();
+            let mut place = || {
+                let y = rand(height as u32) as i32;
+                (rand(width as u32 / 2) as i32 * 2 + (y & 1), y)
+            };
+            let targets = [place(), place(), place()];
+            // The same land again and again, but for one thing at a time.
+            for change in 0..15 {
+                let (x, y) = place();
+                if change % 5 == 4 {
+                    terrain[(y * width / 2 + x / 2) as usize] ^= 8;
+                }
+                let mut blocked = [false; 16];
+                blocked[5] = change % 5 == 1;
+                let land = Land {
+                    width,
+                    flat: change % 5 == 3,
+                    blocked,
+                    terrain: &terrain,
+                };
+                for n in 0..12 {
+                    let (from, target) = (place(), targets[n % 3]);
+                    let own = land.costs(target, Some(from));
+                    let costs = land.between(from, target);
+                    let half = width / 2;
+                    let sx = if land.flat {
+                        from.0
+                    } else {
+                        target.0 + (from.0 - target.0 + half).rem_euclid(width) - half
+                    };
+                    let Some(at) = grid(sx, from.1, target.0, target.1) else {
+                        continue;
+                    };
+                    assert_eq!(own[at], costs[at], "round {round}: {from:?} to {target:?}");
+                    *if own[at] == 0 {
+                        &mut apart
+                    } else {
+                        &mut joined
+                    } += 1;
+                    if own[at] == 0 {
+                        continue;
+                    }
+                    // The way back looks at places nearer to the target only.
+                    let nearer = |costs: &Costs| costs.map(|c| if c < own[at] { c } else { 0 });
+                    assert_eq!(
+                        nearer(&own),
+                        nearer(&costs),
+                        "round {round}: {from:?} to {target:?}"
+                    );
+                    wet += usize::from(terrain[(from.1 * half + from.0 / 2) as usize] == 10);
+                    narrow += usize::from(width < 96 && !land.flat);
+                }
+            }
+        }
+        assert!(
+            joined > 1000 && apart > 500 && wet > 100 && narrow > 100,
+            "{joined} {apart} {wet} {narrow}"
+        );
     }
 
     #[test]

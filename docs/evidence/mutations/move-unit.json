@@ -73,5 +73,10 @@
     "others' units",
     "                || u.owner != civ\n",
     ""
+  ],
+  [
+    "whom it sends is not kept",
+    "self.sent.push((slot, id));",
+    ""
   ]
 ]

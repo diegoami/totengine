@@ -236,6 +236,10 @@ when a later fix added breakages.
 | `further-types.json` | `crates/engine/src/original_production/situation.rs` | `types_past_the` | 2 |
 | `further-types-answer.json` | `crates/engine/src/original_production/chooser_wrapper.rs` | `types_past_the` | 1 |
 | `further-types-checksum.json` | `crates/engine/src/original_production/state.rs` | `further_types_are` | 2 |
+| `old-save-numbered.json` | `crates/tot-kit/src/old_save.rs` | `old_save` (`-p tot-kit --lib`) | 7 |
+| `sent-units.json` | `crates/engine/src/unit_orders.rs` | `goto::` | 2 |
+| `no-ships.json` | `crates/engine/src/native_ai/production/inputs.rs` | `the_apollo` | 2 |
+| `road-search.json` | `crates/engine/src/connections.rs` | `connections` | 6 |
 | `own-events.json` | `crates/totui/src/resources.rs` | `own_events` | 5 |
 | `old-save.json` | `crates/tot-kit/src/old_save.rs` | `-p tot-kit` | 25 |
 | `old-sheets.json` | `crates/totui/src/resources/old_sheets.rs` | `old_c` | 15 |

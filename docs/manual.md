@@ -655,8 +655,8 @@ Other scenarios say among the gaps why it is not offered: several maps, for exam
 Test of Time refuses them: copy the scenario's folder, with everything in it, into your Test of Time installation, for
 example into `Scenario`. ToTEngine converts the file when you open it and says so first; your copy is not changed. Test of
 Time's rules hold, with the scenario's own `Rules.txt`, so the balance can differ from the game it was made for. What the
-folder does not bring, such as city pictures, comes from Test of Time and is named. A game that the last version of
-Multiplayer Gold saved does not open.
+folder does not bring, such as city pictures, comes from Test of Time and is named. A game that was saved in the middle of
+a scenario's events does not open, nor one of several people that the last version of Multiplayer Gold saved.
 
 What works: the scenario's own Rules, Events and art; event text boxes,
 flags and a growing set of event actions; dates as the original writes

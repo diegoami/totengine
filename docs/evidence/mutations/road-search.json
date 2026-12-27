@@ -1,0 +1,8 @@
+[
+  ["a search of another target", ".entry(target)", ".entry((0, 0))"],
+  ["terrain is not compared", "&& known.terrain == self.terrain;", "&& known.terrain.len() == self.terrain.len();"],
+  ["closed terrain is not compared", "(known.width, known.flat, known.blocked)\n                == (self.width, self.flat, self.blocked)", "(known.width, known.flat) == (self.width, self.flat)"],
+  ["the edge of the map is not compared", "(known.width, known.flat, known.blocked)\n                == (self.width, self.flat, self.blocked)", "(known.width, known.blocked) == (self.width, self.blocked)"],
+  ["narrow worlds are remembered too", "(self.flat || self.width >= 96)", "true"],
+  ["places on the water are remembered too", "self.terrain[begins] != 10 && ", ""]
+]

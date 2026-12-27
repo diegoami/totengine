@@ -224,7 +224,7 @@ def context(rng, kind):
                         c["treaties"][x][k] = c["treaties"][k][x] = bound
                     c["attitudes"][civ][k] = 10
                 if shape == "afraid":
-                    c["attitudes"][civ][person], c["reputations"][person], c["pair"][civ][person] = 3, 0, rng.choice((-2, -3, -3))
+                    c["attitudes"][civ][person], c["reputations"][person], c["pair"][civ][person] = 3, 0, rng.choice((-2, -3, 3, 3))
                     c["towns"][civ], c["lands"][civ], c["military"][civ] = 3, [2] * 4, [0] * 4
                     c["strength"][person], c["rockets"] = [3] * 4, [0] * 8
                     order = sorted(c["ranks"])

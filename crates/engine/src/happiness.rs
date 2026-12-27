@@ -244,6 +244,17 @@ impl WorldState {
         idx: usize,
         luxuries: i32,
     ) -> [Happiness; 5] {
+        self.city_happiness_stages_among(rules, idx, luxuries, self.units.iter())
+    }
+
+    /// The same, looking only at `units`: all of the city's civ and all in the city at least.
+    pub(crate) fn city_happiness_stages_among<'a>(
+        &self,
+        rules: &Rules,
+        idx: usize,
+        luxuries: i32,
+        units: impl Iterator<Item = &'a crate::Unit> + Clone,
+    ) -> [Happiness; 5] {
         let Some(c) = self.cities.get(idx) else {
             return [Happiness::default(); 5];
         };
@@ -270,17 +281,14 @@ impl WorldState {
         }
         let armed =
             |u: &&crate::Unit| u.id != 0 && rules.unit_attack(u.type_id as usize).unwrap_or(0) != 0;
-        let garrison = self
-            .units
-            .iter()
+        let garrison = units
+            .clone()
             .filter(|u| (u.x, u.y) == (c.x, c.y))
             .filter(armed)
             .count() as i32;
         let mut away = 0;
         let mut home = 0;
-        for u in self
-            .units
-            .iter()
+        for u in units
             .filter(|u| u.owner as usize == civ && u.home as usize == idx)
             .filter(armed)
         {

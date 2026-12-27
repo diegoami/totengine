@@ -4089,13 +4089,13 @@ fn turn_feedback_banner_and_title_round() {
     // title in the bar (the band carries the same date).
     assert_eq!(
         title(&c).as_deref(),
-        Some("Original rules · 4000 B.C. · Turn 1")
+        Some("Original rules: 4000 B.C., turn 1")
     );
     let stage = c.stage_w;
     c.stage_w = 1600.;
     assert_eq!(
         title(&c).as_deref(),
-        Some("Original rules · 4000 B.C. · Turn 1")
+        Some("Original rules: 4000 B.C., turn 1")
     );
     c.stage_w = stage;
     // While the opponents run, a framed strip explains the wait (#283).
@@ -4279,7 +4279,7 @@ fn reports_open_switch_sort_drill_down_and_return_without_mutation() {
     assert!(c.status.contains("no city"), "{}", c.status);
     key(&mut c, "Escape");
     // The toolbar button opens the same report; none of this changed the game.
-    button(&mut c, "City status");
+    button(&mut c, "City Status");
     assert!(matches!(
         c.modal,
         Some(Modal::Report {
@@ -4346,7 +4346,7 @@ fn generated_reports_route() {
     ));
     r.key(&mut c, "Escape");
     r.menu(&mut c, "Advisors");
-    r.button(&mut c, "City status");
+    r.button(&mut c, "City Status");
     assert!(matches!(c.modal, Some(Modal::Report { .. })));
     r.key(&mut c, "Escape");
     r.save(&mut c, "repdone");
@@ -4535,7 +4535,7 @@ fn generated_pedia_route() {
     assert_eq!(title(&c), serde_json::Value::Null);
     // The main lookup: categories, reading, scrolling, back.
     r.menu(&mut c, "Civilopedia");
-    r.button(&mut c, "Civilopedia…");
+    r.button(&mut c, "Civilopedia");
     assert_eq!(title(&c), "Civilopedia");
     r.key(&mut c, "ArrowRight");
     r.key(&mut c, "ArrowRight");
@@ -4634,7 +4634,7 @@ fn scenario_pedia_route() {
     assert!(c.modal.is_none(), "{}", c.status);
     let before_browse = c.checkpoint().unwrap();
     r.menu(&mut c, "Civilopedia");
-    r.button(&mut c, "Civilopedia…");
+    r.button(&mut c, "Civilopedia");
     r.key(&mut c, "PageDown");
     r.expect_text(&c, "Scenario topic 12");
     r.key(&mut c, "Enter");
@@ -4731,7 +4731,7 @@ fn keyboard_help_opens_from_map_button_and_city_and_is_inert() {
     key(&mut c, "?");
     assert!(matches!(c.modal, Some(Modal::Help)), "{}", c.status);
     assert!(shows(&c, "Keys"));
-    assert!(shows(&c, "City status"));
+    assert!(shows(&c, "City Status"));
     assert!(shows(&c, "This help (our addition)"));
     // Every help row, both columns, is drawn inside the 768-high canvas (#742) and clear of the dialog's buttons, which are drawn over the rows (#743).
     // A row's text box is its estimated width by a line of 1.2 times the font size.
@@ -5455,40 +5455,40 @@ fn map_screen_menus_and_band_reach_every_command_and_never_touch_the_game() {
         .flat_map(|m| c.menu_items(m).into_iter().map(|i| i.label))
         .collect();
     for want in [
-        "Save game…",
-        "Load game…",
-        "New game…",
-        "Settings…",
-        "Keys…",
-        "Close client",
-        "Tax rates…",
-        "Revolution…",
+        "Save Game",
+        "Load Game",
+        "New Game",
+        "Settings",
+        "Keys",
+        "Quit",
+        "Tax Rate",
+        "REVOLUTION",
         "Cities",
-        "Center view",
-        "Zoom in",
-        "Zoom out",
-        "Standard zoom",
-        "Found city",
+        "Center View",
+        "Zoom In",
+        "Zoom Out",
+        "Standard Zoom",
+        "Build New City",
         "Wait",
-        "Skip turn",
-        "Activate unit",
-        "End player turn",
-        "City status",
-        "Defense",
-        "Attitude",
-        "Trade",
-        "Science",
-        "Research…",
+        "Skip Turn",
+        "Activate Unit",
+        "End Player Turn",
+        "City Status",
+        "Defense Minister",
+        "Attitude Advisor",
+        "Trade Advisor",
+        "Science Advisor",
+        "Research",
         "Wonders of the World",
-        "Top cities",
-        "Civilization score",
+        "Top 5 Cities",
+        "Civilization Score",
         "Demographics",
-        "Civilopedia…",
+        "Civilopedia",
     ] {
         assert!(labels.iter().any(|l| l == want), "no menu entry {want}");
     }
     assert!(labels.iter().any(|l| l.starts_with("Messages")));
-    assert!(labels.iter().any(|l| l.starts_with("Switch to")));
+    assert!(labels.iter().any(|l| l.ends_with(" Pieces")));
     // Every menu opens and closes by mouse; a click elsewhere only closes it
     // and never reaches the map underneath.
     let title = |c: &Client, m: usize| {
@@ -5546,20 +5546,20 @@ fn map_screen_menus_and_band_reach_every_command_and_never_touch_the_game() {
     key(&mut c, "Escape");
     // An unavailable entry explains itself and does nothing.
     c.active = None;
-    button(&mut c, "Found city");
+    button(&mut c, "Build New City");
     assert_eq!(c.status, "Select an own unit first.");
     assert!(c.modal.is_none());
     // Menu entries run the same actions the keys do.
-    button(&mut c, "City status");
+    button(&mut c, "City Status");
     assert!(
         matches!(c.modal, Some(Modal::Report { .. })),
         "{}",
         c.status
     );
     key(&mut c, "Escape");
-    button(&mut c, "Zoom in");
+    button(&mut c, "Zoom In");
     assert!(c.zoom > 1.);
-    button(&mut c, "Standard zoom");
+    button(&mut c, "Standard Zoom");
     assert_eq!(c.zoom, 1.);
     // The top band: status figures, the date and the end-of-turn slot.
     let shows = |c: &Client, s: &str| {
@@ -5971,7 +5971,7 @@ fn wide_stage_widens_the_map_centres_windows_and_toggles_full_screen() {
     assert!(c.menu_items(2).iter().any(|i| i.label == "Window"));
     button(&mut c, "Window");
     assert!(!c.frame().fullscreen);
-    button(&mut c, "Full screen");
+    button(&mut c, "Full Screen");
     assert!(c.frame().fullscreen);
     display(&mut c, 1365, false);
     assert!(!c.frame().fullscreen, "the adapter's report wins");
@@ -6185,9 +6185,9 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
     let frame = c.frame();
     assert!(
         frame.draws.iter().any(
-            |d| matches!(d, Draw::Text { text, .. } if text.contains("ROMFALL · experimental"))
+            |d| matches!(d, Draw::Text { text, .. } if text.contains("West Romans: Dec 429, turn 0"))
         ),
-        "title names the experimental scenario"
+        "the title says whose game it is, and when"
     );
     let saved = c.checkpoint().unwrap();
     assert!(saved.starts_with("totengine-human 3\n"));
@@ -6657,7 +6657,7 @@ fn scenario_picker_suspends_opponents_until_cancel() {
         }
         assert_eq!(c.frame().advancing, was_running);
         let checkpoint = c.checkpoint().unwrap();
-        button(&mut c, "Open scenario");
+        button(&mut c, "Open Scenario");
         assert!(matches!(c.modal, Some(Modal::Scenarios)));
         assert!(!c.frame().advancing);
         input(&mut c, Input::Tick);
@@ -6704,7 +6704,7 @@ fn original_save_inspection_keeps_an_active_session_and_its_scheduling() {
     assert!(c.frame().advancing);
     let checkpoint = c.checkpoint().unwrap();
     let assets = c.assets.clone();
-    button(&mut c, "Inspect ToT save / scenario");
+    button(&mut c, "Inspect ToT Save or Scenario");
     assert!(matches!(c.modal, Some(Modal::OriginalSaves)));
     let list_modal = c.modal_id;
     button(&mut c, path);
@@ -6734,7 +6734,7 @@ fn installed_original_inspection_reports_the_saved_human_view() {
     };
     let scratch = tempfile::tempdir().unwrap();
     let mut c = seeded_client(home, scratch.path().join("saves"));
-    button(&mut c, "Inspect ToT save / scenario");
+    button(&mut c, "Inspect ToT Save or Scenario");
     let source = "Original/Ph_Auto2.SAV";
     let index = c.scenarios.iter().position(|p| p == source).unwrap();
     for _ in 0..index / scenario::SCENARIO_ROWS {
@@ -7033,7 +7033,7 @@ fn known_contacts_opens_from_key_and_advisor_menu_without_changing_the_game() {
 
     for open in [false, true] {
         if open {
-            button(&mut c, "Known contacts");
+            button(&mut c, "Foreign Minister");
         } else {
             key(&mut c, "F3");
         }
@@ -10680,20 +10680,20 @@ fn zoom_presets_and_the_map_grid_are_presentation_only() {
     // The menu rows carry the original's labels and shortcuts.
     let rows = c.menu_items(2);
     for (label, shortcut) in [
-        ("Max zoom in", "Ctrl+Z"),
-        ("Standard zoom", "Shift+Z"),
-        ("Medium zoom out", "Shift+X"),
-        ("Max zoom out", "Ctrl+X"),
-        ("Show map grid", "Ctrl+G"),
+        ("Max Zoom In", "Ctrl+Z"),
+        ("Standard Zoom", "Shift+Z"),
+        ("Medium Zoom Out", "Shift+X"),
+        ("Max Zoom Out", "Ctrl+X"),
+        ("Show Map Grid", "Ctrl+G"),
     ] {
         assert!(
             rows.iter().any(|i| i.label == label && i.key == shortcut),
             "{label}"
         );
     }
-    button(&mut c, "Medium zoom out");
+    button(&mut c, "Medium Zoom Out");
     assert_eq!(c.zoom, ZOOM_MEDIUM_OUT);
-    button(&mut c, "Max zoom in");
+    button(&mut c, "Max Zoom In");
     assert_eq!(c.zoom, ZOOM_MAX_IN);
     key(&mut c, "Shift+z");
     // The grid: one diamond (four lines) over each drawn terrain tile.
@@ -10714,8 +10714,8 @@ fn zoom_presets_and_the_map_grid_are_presentation_only() {
     key(&mut c, "Ctrl+g");
     assert!(c.grid);
     assert_eq!(count(&c), (plain + 4 * tiles, tiles));
-    assert!(c.menu_items(2).iter().any(|i| i.label == "Hide map grid"));
-    button(&mut c, "Hide map grid");
+    assert!(c.menu_items(2).iter().any(|i| i.label == "Hide Map Grid"));
+    button(&mut c, "Hide Map Grid");
     assert!(!c.grid);
     assert_eq!(count(&c), (plain, tiles));
     assert_eq!(
@@ -10762,7 +10762,7 @@ fn hidden_terrain_and_find_city_are_presentation_only() {
     assert!(c
         .menu_items(2)
         .iter()
-        .any(|i| i.label == "Show hidden terrain" && i.key == "T"));
+        .any(|i| i.label == "Show Hidden Terrain" && i.key == "T"));
     key(&mut c, "t");
     assert!(matches!(&c.modal, Some(Modal::Notice { title, lines })
         if *title == "Hidden Terrain" && lines[0] == "Close this box when finished viewing."));
@@ -10779,7 +10779,7 @@ fn hidden_terrain_and_find_city_are_presentation_only() {
     assert!(c
         .menu_items(1)
         .iter()
-        .any(|i| i.label == "Find city…" && i.key == "Shift+C"));
+        .any(|i| i.label == "Find City" && i.key == "Shift+C"));
     key(&mut c, "Shift+c");
     assert!(matches!(c.modal, Some(Modal::FindCity)));
     let frame = c.frame();
@@ -11008,7 +11008,7 @@ mod endings {
         assert_eq!(cause(&c), None);
 
         // The Game menu entry reaches the same question.
-        button(&mut c, "Retire…");
+        button(&mut c, "Retire");
         button(&mut c, "Yes");
         assert_eq!(cause(&c), Some(Cause::Retired));
         assert!(matches!(c.modal, Some(Modal::Ending(_))), "{}", c.status);
@@ -11177,7 +11177,7 @@ fn inspection_picker_lists_original_saves_and_keeps_its_page_under_a_report() {
         }
     }
     let mut c = f.client();
-    button(&mut c, "Inspect ToT save / scenario");
+    button(&mut c, "Inspect ToT Save or Scenario");
     assert_eq!(c.scenarios.len(), offered);
     assert!(c.scenarios.iter().all(|p| p.starts_with("Original/Save")));
     // The picker and the inspector use one rule: every offered path gets past it.
@@ -11611,7 +11611,7 @@ fn game_options_act_and_persist() {
     button(&mut c, "[x] Enter closes the city window");
     assert!(!c.options.mouse_move && !c.options.enter_closes_city);
     key(&mut c, "Escape");
-    button(&mut c, "Game options…");
+    button(&mut c, "Game Options");
     assert!(matches!(c.modal, Some(Modal::Options)));
     key(&mut c, "Escape");
     let again = f.client();

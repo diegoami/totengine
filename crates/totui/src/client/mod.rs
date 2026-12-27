@@ -5208,7 +5208,14 @@ impl Client {
                     .map(|p| {
                         let file = p.rsplit('/').next().unwrap_or(p);
                         let stem = file.rsplit_once('.').map_or(file, |(s, _)| s);
-                        format!("ToT Engine — {stem} · experimental scenario")
+                        // Whose game it is; nobody's when it is watched.
+                        let own = l.session.view().observation.civ;
+                        let people = l.session.names_of(own).plural;
+                        if self.watching() || people.is_empty() {
+                            format!("ToT Engine — {stem}")
+                        } else {
+                            format!("ToT Engine — {stem} · {people}")
+                        }
                     });
                 let tribe = self.tribe_name();
                 let name = if let Some(name) = &scenario {
@@ -5225,18 +5232,7 @@ impl Client {
                 // The current round in the title keeps the turn visible
                 // through opponent phases (#283).
                 // Scenario dates read as the original writes them (#330).
-                // A watched game is a round ahead of what is told: one date, the one being told.
-                if let Some(when) = self.told_when() {
-                    return format!("{name} · {when}");
-                }
-                match self
-                    .view()
-                    .map(|v| (v.observation.turn, self.date_label(&v.observation)))
-                {
-                    Some((turn, Some(date))) => format!("{name} · {date} · Turn {turn}"),
-                    Some((turn, None)) if turn > 0 => format!("{name} · Turn {turn}"),
-                    _ => name.to_string(),
-                }
+                self.title_line(name)
             },
         );
         // Layout B (#310/#314): with a game loaded the title sits at the right
@@ -5406,7 +5402,7 @@ impl Client {
                     Modal::Science => "Science advisor",
                     Modal::Notice { title, .. } => title,
                     Modal::Help => "Keys",
-                    Modal::Contacts => "Known contacts",
+                    Modal::Contacts => "Foreign Minister",
                     Modal::Talks => "Peace talks",
                     Modal::Messages => "Messages",
                     Modal::Settings => "Enhancements (optional, off by default)",
@@ -5853,6 +5849,22 @@ impl Client {
             tips,
             route,
         }
+    }
+    /// "West Romans: May 430, turn 1 of 111". A watched game is a round ahead of what is told, and says what is told.
+    fn title_line(&self, name: &str) -> String {
+        let Some(v) = self.view() else {
+            return name.to_string();
+        };
+        let (date, turn) = self
+            .told_date()
+            .unwrap_or_else(|| (self.date_label(&v.observation), v.observation.turn));
+        if date.is_none() && turn <= 0 {
+            return name.to_string();
+        }
+        let date = date.map_or_else(String::new, |d| format!("{d}, "));
+        let last = self.last_turn().filter(|last| *last >= turn);
+        let last = last.map_or_else(String::new, |last| format!(" of {last}"));
+        format!("{name}: {date}turn {turn}{last}")
     }
     fn feedback(&self) -> String {
         match self.status.as_str() {

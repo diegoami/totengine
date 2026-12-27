@@ -165,7 +165,7 @@ offer them too ([below](#experimental-scenario-play)).
   cities and of trade that ended with a city's fall. Of the others you hear when they begin, change, give up
   or finish a wonder, move their capital, split or perish; and of their treaties, wars and conquests as long as you have an
   embassy with one of the two, Marco Polo's Embassy or the United Nations, and of your allies' in any case. It is kept in
-  **World > Messages**. **Advisors > Known contacts** (F3) shows how you stand with each.
+  **World > Messages**. **Advisors > Foreign Minister** (F3) shows how you stand with each.
 
 A game you began before these talks of allies and advances were there goes on without them.
 
@@ -193,7 +193,10 @@ Cities), **View** (Moving/Viewing, center, zoom, full screen), **Orders**
 (found city, wait, skip, activate, end turn), **Advisors** (reports and
 science), **World** (world reports, Messages) and **Civilopedia**. An
 entry that cannot run right now is greyed out and says why. **F10** opens
-the menu bar from the keyboard.
+the menu bar from the keyboard; the arrow keys move in it, and the underlined
+letter of an entry picks it. The words are Test of Time's own where it has the
+entry. The line at the right end says whose game it is, the date, the turn, and
+in a scenario with a last turn how many there are.
 
 ![ToTEngine today — the map screen after founding a city: menu bar, the top band with population, date, gold, rates and research on the left, the mode, location and end-of-turn prompt in the middle, the circular overview on the right, and the map full width below](manual/screenshots/map.png)
 
@@ -627,7 +630,7 @@ round do not pollute at all.
 
 ### Messages and help
 
-- **?** (or **Game > Keys…**) shows the keyboard help with every
+- **?** (or **Game > Keys**) shows the keyboard help with every
   supported original key and the ToTEngine additions.
 - **Messages** (World menu) lists every notice of the session, newest
   first. Messages are display-only; they are not part of saved games.

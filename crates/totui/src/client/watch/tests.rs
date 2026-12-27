@@ -198,12 +198,14 @@ fn a_round_is_told_scene_by_scene_and_catches_up_with_the_game() {
     let stage = std::mem::replace(&mut c.stage_w, 1365.);
     let dates: Vec<_> = (c.frame().draws.into_iter())
         .filter_map(|d| match d {
-            Draw::Text { text, .. } if text.contains(" · Turn ") => Some(text),
+            Draw::Text { text, .. } if text.contains(" · Turn ") || text.contains(", turn ") => {
+                Some(text.replace(" · T", ", t"))
+            }
             _ => None,
         })
         .collect();
     assert!(dates.len() >= 2, "{dates:?}");
-    let other: Vec<_> = dates.iter().filter(|t| !t.contains("Turn 0")).collect();
+    let other: Vec<_> = dates.iter().filter(|t| !t.contains(", turn 0")).collect();
     assert!(other.is_empty(), "{other:?}");
     c.stage_w = stage;
 

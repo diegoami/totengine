@@ -84,3 +84,83 @@ fn a_shield_has_the_letter_of_the_orders_and_the_civs_one_colour() {
     assert!(!says(&c, "S"));
     assert!(drawn(&c).1.iter().any(|k| k == color(me)));
 }
+
+/// The underlined letter of an entry picks it while its menu is open; an order keeps its own key. No menu has a letter
+/// twice.
+#[test]
+fn an_underlined_letter_picks_its_entry() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    for (m, menu) in chrome::MENUS.iter().enumerate() {
+        let letters: Vec<char> = (c.menu_items(m).iter())
+            .filter_map(|i| i.label.chars().nth(i.letter?))
+            .map(|c| c.to_ascii_lowercase())
+            .collect();
+        let once: std::collections::BTreeSet<_> = letters.iter().collect();
+        // Fortress and Fortify have one key, as in the original.
+        let twice = usize::from(*menu == "Orders");
+        assert_eq!(once.len() + twice, letters.len(), "{menu}: {letters:?}");
+    }
+    key(&mut c, "F10");
+    key(&mut c, "ArrowRight");
+    key(&mut c, "t");
+    assert!(c.menu.is_none() && matches!(c.modal, Some(Modal::Rates { .. })));
+    key(&mut c, "Escape");
+    // The lines between kinds of entries move the rows, and a click still finds its own.
+    c.menu = Some(4);
+    let row = |c: &Client, label: &str| {
+        let buttons = c.buttons();
+        let b = buttons.iter().find(|b| b.label == label).unwrap();
+        (b.x + 20., b.y + 4.)
+    };
+    let (foreign, attitude) = (row(&c, "Foreign Minister"), row(&c, "Attitude Advisor"));
+    assert!(attitude.1 - foreign.1 > 30., "{foreign:?} {attitude:?}");
+    let (x, y) = foreign;
+    input(&mut c, Input::Click { x, y });
+    assert!(matches!(c.modal, Some(Modal::Contacts)), "{}", c.status);
+}
+
+#[test]
+fn a_title_says_whose_game_it_is_and_when() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let line = |c: &Client| {
+        let mut draws = Vec::new();
+        c.menu_bar_draw(
+            &mut draws,
+            "ToT Engine — ROMFALL · West Romans: Dec 429, turn 0 of 111",
+        );
+        let text = draws.into_iter().find_map(|d| match d {
+            Draw::Text { text, .. } => Some(text),
+            _ => None,
+        });
+        text.unwrap()
+    };
+    c.stage_w = 1365.;
+    assert_eq!(line(&c), "ROMFALL · West Romans: Dec 429, turn 0 of 111");
+    let mut before = usize::MAX;
+    let mut seen = Vec::new();
+    for width in (700..1100).rev().step_by(4) {
+        c.stage_w = f64::from(width);
+        let now = line(&c);
+        assert!(now.chars().count() <= before, "{now}");
+        before = now.chars().count();
+        if seen.last() != Some(&now) {
+            seen.push(now);
+        }
+    }
+    let order = [
+        "ROMFALL · West Romans: Dec 429, turn 0",
+        "West Romans: Dec 429, turn 0",
+        "West Romans: Dec 429",
+        "West Romans",
+    ];
+    let cut: Vec<_> = seen
+        .iter()
+        .filter(|s| order.contains(&s.as_str()))
+        .collect();
+    assert_eq!(cut, order, "{seen:?}");
+}

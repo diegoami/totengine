@@ -34,6 +34,8 @@ const SIDE_GAP: f64 = 8.;
 /// 16:9 (1365) has it; 16:10 (1228) and 4:3 keep the frame as it was.
 pub(super) const WIDE_MIN: f64 = 1024. + SIDE_W + SIDE_GAP;
 const ITEM_H: f64 = 26.;
+/// Room for the line between two kinds of entries.
+const APART_H: f64 = 7.;
 const DROP_W: f64 = 250.;
 
 /// Menu titles, left to right (the original's map-screen menus that the
@@ -119,16 +121,31 @@ fn title_x(m: usize) -> f64 {
 /// why it is unavailable right now.
 pub(super) struct MenuItem {
     pub label: String,
+    /// The letter that is underlined and picks the entry while the menu is open, by its place in the label.
+    pub letter: Option<usize>,
+    /// A line above it: another kind of entries begins.
+    pub apart: bool,
     pub key: &'static str,
     pub action: Result<Action, &'static str>,
 }
 
-fn item(label: &str, key: &'static str, action: Action) -> MenuItem {
+/// `&` stands before the letter that is underlined, as in the original's `Menu.txt`, and `|` at the start of an entry
+/// for a line above it.
+fn entry(label: &str, key: &'static str, action: Result<Action, &'static str>) -> MenuItem {
+    let apart = label.starts_with('|');
+    let label = label.trim_start_matches('|');
+    let letter = label.chars().position(|c| c == '&');
     MenuItem {
-        label: label.into(),
+        label: label.replacen('&', "", 1),
+        letter,
+        apart,
         key,
-        action: Ok(action),
+        action,
     }
+}
+
+fn item(label: &str, key: &'static str, action: Action) -> MenuItem {
+    entry(label, key, Ok(action))
 }
 
 impl Client {
@@ -296,89 +313,88 @@ impl Client {
     pub(super) fn menu_items(&self, m: usize) -> Vec<MenuItem> {
         let v = self.view();
         let human = v.as_ref().is_some_and(|v| v.phase == Phase::Human);
-        let order = |label: &str, key: &'static str, action: Action, unit: bool| MenuItem {
-            label: label.into(),
-            key,
-            action: if !human {
+        let order = |label: &str, key: &'static str, action: Action, unit: bool| {
+            let action = if !human {
                 Err("Orders wait until your turn.")
             } else if unit && self.active.is_none() {
                 Err("Select an own unit first.")
             } else {
                 Ok(action)
-            },
+            };
+            entry(label, key, action)
         };
         match m {
             0 => vec![
-                item("Save game…", "Ctrl+S", Action::Save),
-                item("Load game…", "Ctrl+L", Action::Load),
-                item("New game…", "", Action::NewGame),
-                item("Open scenario…", "", Action::Scenarios),
+                item("&Save Game", "Ctrl+S", Action::Save),
+                item("&Load Game", "Ctrl+L", Action::Load),
+                item("&New Game", "", Action::NewGame),
+                item("Open S&cenario", "", Action::Scenarios),
                 item(
-                    "Inspect ToT save / scenario…",
+                    "&Inspect ToT Save or Scenario",
                     "",
                     Action::InspectOriginalSaves,
                 ),
-                item("Game options…", "Ctrl+O", Action::Options),
-                item("Settings…", "", Action::Settings),
-                item("Keys…", "?", Action::Help),
-                order("Retire…", "Ctrl+R", Action::Retire, false),
-                item("Close client", "", Action::Quit),
+                item("|Game &Options", "Ctrl+O", Action::Options),
+                item("S&ettings", "", Action::Settings),
+                item("&Keys", "?", Action::Help),
+                order("|&Retire", "Ctrl+R", Action::Retire, false),
+                item("&Quit", "", Action::Quit),
             ],
             1 => vec![
-                item("Tax rates…", "Shift+T", Action::Rates),
-                item("Revolution…", "Shift+R", Action::Revolution),
-                item("Find city…", "Shift+C", Action::FindCity),
-                item("Cities", "", Action::City),
+                item("&Tax Rate", "Shift+T", Action::Rates),
+                item("|&REVOLUTION", "Shift+R", Action::Revolution),
+                item("Find &City", "Shift+C", Action::FindCity),
+                item("C&ities", "", Action::City),
             ],
             2 => vec![
                 item(
                     if self.moving {
-                        "Switch to viewing"
+                        "&View Pieces"
                     } else {
-                        "Switch to moving"
+                        "&Move Pieces"
                     },
                     "V",
                     Action::Mode,
                 ),
-                item("Center view", "C", Action::Center),
-                item("Show hidden terrain", "T", Action::HiddenTerrain),
-                item("Zoom in", "Z", Action::Zoom(super::ZOOM_STEP)),
-                item("Zoom out", "X", Action::Zoom(-super::ZOOM_STEP)),
-                item("Max zoom in", "Ctrl+Z", Action::ZoomSet(super::ZOOM_MAX_IN)),
-                item("Standard zoom", "Shift+Z", Action::ZoomReset),
+                item("|&Center View", "C", Action::Center),
+                item("Show &Hidden Terrain", "T", Action::HiddenTerrain),
+                item("|Zoom &In", "Z", Action::Zoom(super::ZOOM_STEP)),
+                item("Zoom &Out", "X", Action::Zoom(-super::ZOOM_STEP)),
+                item("Max Zoom In", "Ctrl+Z", Action::ZoomSet(super::ZOOM_MAX_IN)),
+                item("Standard Zoom", "Shift+Z", Action::ZoomReset),
                 item(
-                    "Medium zoom out",
+                    "Medium Zoom Out",
                     "Shift+X",
                     Action::ZoomSet(super::ZOOM_MEDIUM_OUT),
                 ),
                 item(
-                    "Max zoom out",
+                    "Max Zoom Out",
                     "Ctrl+X",
                     Action::ZoomSet(super::ZOOM_MAX_OUT),
                 ),
                 item(
                     if self.grid {
-                        "Hide map grid"
+                        "|Hide Map &Grid"
                     } else {
-                        "Show map grid"
+                        "|Show Map &Grid"
                     },
                     "Ctrl+G",
                     Action::Grid,
                 ),
                 item(
                     if self.enhancements.hide_events {
-                        "Show the list of events"
+                        "Show the List of &Events"
                     } else {
-                        "Hide the list of events"
+                        "Hide the List of &Events"
                     },
                     "",
                     Action::Events,
                 ),
                 item(
                     if self.fullscreen {
-                        "Window"
+                        "&Window"
                     } else {
-                        "Full screen"
+                        "&Full Screen"
                     },
                     "Alt+Enter",
                     Action::FullScreen,
@@ -386,74 +402,82 @@ impl Client {
             ],
             3 => vec![
                 // Menu.txt @ORDERS order, for the entries the client has.
-                order("Found city", "B", Action::Found, true),
-                order("Build Road", "R", Action::Job(5), true),
-                order("Build Irrigation", "I", Action::Job(6), true),
-                order("Build Mines", "M", Action::Job(7), true),
-                order("Transform", "O", Action::Job(8), true),
-                order("Build Airbase", "E", Action::Job(10), true),
-                order("Build Fortress", "F", Action::Job(4), true),
+                order("&Build New City", "B", Action::Found, true),
+                order("Build &Road", "R", Action::Job(5), true),
+                order("Build &Irrigation", "I", Action::Job(6), true),
+                order("Build &Mines", "M", Action::Job(7), true),
+                order("Transf&orm", "O", Action::Job(8), true),
+                order("Build Airbas&e", "E", Action::Job(10), true),
+                order("Build &Fortress", "F", Action::Job(4), true),
                 order("Automate Settler", "K", Action::Automate, true),
-                order("Clean Up Pollution", "P", Action::Job(9), true),
+                order("Clean Up &Pollution", "P", Action::Job(9), true),
                 order("Pillage", "Shift+P", Action::Pillage, true),
-                order("Unload", "U", Action::Unload, true),
-                order("Go To", "G", Action::GoTo, true),
+                order("|&Unload", "U", Action::Unload, true),
+                order("&Go To", "G", Action::GoTo, true),
                 order("Paradrop", "P", Action::Paradrop, true),
                 order("Airlift", "L", Action::Airlift, true),
-                order("Set Home City", "H", Action::HomeCity, true),
-                order("Fortify", "F", Action::Fortify, true),
-                order("Sleep", "S", Action::Sentry, true),
-                order("Disband", "Shift+D", Action::Disband, true),
-                order("Activate unit", "A", Action::Activate, false),
-                order("Wait", "W", Action::Wait, true),
-                order("Skip turn", "Space", Action::Skip, true),
-                order("End player turn", "Ctrl+N", Action::End, false),
+                order("Set &Home City", "H", Action::HomeCity, true),
+                order("|&Fortify", "F", Action::Fortify, true),
+                order("&Sleep", "S", Action::Sentry, true),
+                order("|Disband", "Shift+D", Action::Disband, true),
+                order("&Activate Unit", "A", Action::Activate, false),
+                order("&Wait", "W", Action::Wait, true),
+                order("Skip Turn", "Space", Action::Skip, true),
+                order("|End Player Turn", "Ctrl+N", Action::End, false),
             ],
             4 => vec![
                 item(
-                    "City status",
+                    "&City Status",
                     "F1",
                     Action::Report(ReportFamily::CityStatus),
                 ),
-                item("Defense", "F2", Action::Report(ReportFamily::Defense)),
-                item("Known contacts", "F3", Action::Contacts),
-                item("Attitude", "F4", Action::Report(ReportFamily::Attitude)),
-                item("Trade", "F5", Action::Report(ReportFamily::Trade)),
-                item("Science", "F6", Action::Science),
-                item("Research…", "", Action::Research),
+                item(
+                    "&Defense Minister",
+                    "F2",
+                    Action::Report(ReportFamily::Defense),
+                ),
+                item("&Foreign Minister", "F3", Action::Contacts),
+                item(
+                    "|&Attitude Advisor",
+                    "F4",
+                    Action::Report(ReportFamily::Attitude),
+                ),
+                item("&Trade Advisor", "F5", Action::Report(ReportFamily::Trade)),
+                item("&Science Advisor", "F6", Action::Science),
+                item("|&Research", "", Action::Research),
             ],
             5 => vec![
                 item(
-                    "Wonders of the World",
+                    "&Wonders of the World",
                     "F7",
                     Action::Report(ReportFamily::Wonders),
                 ),
                 item(
-                    "Top cities",
+                    "&Top 5 Cities",
                     "F8",
                     Action::Report(ReportFamily::RankedCities),
                 ),
                 item(
-                    "Civilization score",
+                    "&Civilization Score",
                     "F9",
                     Action::Report(ReportFamily::Score),
                 ),
                 item(
-                    "Demographics",
+                    "&Demographics",
                     "F11",
                     Action::Report(ReportFamily::Demographics),
                 ),
-                MenuItem {
-                    label: if self.notice_log.is_empty() {
-                        "Messages".into()
+                item(
+                    &if self.notice_log.is_empty() {
+                        "|&Messages".into()
                     } else {
-                        format!("Messages ({})", self.notice_log.len())
+                        format!("|&Messages ({})", self.notice_log.len())
                     },
-                    key: "",
-                    action: Ok(Action::Messages),
-                },
+                    "",
+                    Action::Messages,
+                ),
             ],
-            _ => vec![item("Civilopedia…", "", Action::Pedia)],
+            _ => vec![item("&Civilopedia", "", Action::Pedia)],
         }
     }
 
@@ -473,15 +497,18 @@ impl Client {
             .collect();
         if let Some(m) = self.menu {
             let x = title_x(m).min(self.stage_w - DROP_W - 4.);
+            let mut y = MENU_H + 3.;
             for (row, it) in self.menu_items(m).into_iter().enumerate() {
+                y += if it.apart { APART_H } else { 0. };
                 b.push(Button {
                     x,
-                    y: MENU_H + 3. + row as f64 * ITEM_H,
+                    y,
                     w: DROP_W,
                     h: ITEM_H,
                     label: it.label,
                     action: Action::MenuItem(m, row),
                 });
+                y += ITEM_H;
             }
         }
         b
@@ -535,6 +562,16 @@ impl Client {
                 self.menu_row = None;
             }
             _ => {
+                // The underlined letter of an entry picks it; any other key closes the menu and keeps its meaning.
+                let picks = |i: &MenuItem| {
+                    let letter = i.letter.and_then(|n| i.label.chars().nth(n));
+                    letter.is_some_and(|c| c.to_lowercase().eq(key.chars()))
+                };
+                // Orders have their own keys, some for two orders, by the unit.
+                let picked = self.menu_items(m).iter().position(picks);
+                if let Some(row) = picked.filter(|_| MENUS[m] != "Orders") {
+                    return Some(self.menu_item(m, row));
+                }
                 self.menu = None;
                 self.menu_row = None;
                 return None;
@@ -550,28 +587,33 @@ impl Client {
         draws.push(rect(0., MENU_H, self.stage_w, 1., style::MENU_EDGE));
         // The menu bar already says which application this is.
         let title = title.strip_prefix("ToT Engine — ").unwrap_or(title);
-        let width = |t: &str| t.chars().count() as f64 * 0.58 * f64::from(style::TYPE_SMALL);
-        // The browser's licence link sits at the top-right corner; a long
-        // title (a scenario name) first drops the turn, then the date (#330),
-        // both of which the band also shows, then ends in an ellipsis.
+        // With a little for a wider face.
+        let width = |t: &str| style::letters_width(t, style::TYPE_SMALL) * 1.1;
+        // The browser's licence link sits at the top-right corner. A long title gives up, one after the other, how many
+        // turns there are, a leader's name (the ending screen has it; the tribe is never cut, #567), the scenario's, then
+        // the turn and the date, both of which the band also shows. At last it ends in an ellipsis.
         let room = self.stage_w - 198. - (title_x(MENUS.len()) + 8.);
+        let tribe = self.loaded.as_ref().and_then(|l| l.session.tribe());
+        type Cut<'a> = &'a dyn Fn(&str) -> Option<String>;
+        let shorter: [Cut; 5] = [
+            &|t| {
+                let (head, last) = t.rsplit_once(" of ")?;
+                let number = last.chars().all(|c| c.is_ascii_digit());
+                number.then(|| head.to_string())
+            },
+            // The names come from the session: a leader's may itself hold " of the ".
+            &|t| {
+                let (leader, people) = tribe.as_ref()?;
+                Some(t.replacen(&format!("{leader} of the {people}"), people, 1))
+            },
+            &|t| Some(t.split_once(" · ")?.1.to_string()),
+            &|t| Some(t.rsplit_once(", turn ")?.0.to_string()),
+            &|t| Some(t.rsplit_once(": ")?.0.to_string()),
+        ];
         let mut title = title.to_string();
-        if width(&title) > room {
-            if let Some((head, _)) = title.rsplit_once(" · Turn ") {
-                title = head.to_string();
-                if width(&title) > room && self.date_label_shown() {
-                    if let Some((head, _)) = title.rsplit_once(" · ") {
-                        title = head.to_string();
-                    }
-                }
-            }
-        }
-        // A long leader name gives way to the tribe alone, which is never cut (#567); the
-        // ending screen still names the leader.
-        // The names come from the session: a leader's may itself hold " of the ".
-        if width(&title) > room {
-            if let Some((leader, people)) = self.loaded.as_ref().and_then(|l| l.session.tribe()) {
-                title = title.replacen(&format!("{leader} of the {people}"), &people, 1);
+        for cut in shorter {
+            if width(&title) > room {
+                title = cut(&title).unwrap_or(title);
             }
         }
         if width(&title) > room {
@@ -615,29 +657,18 @@ impl Client {
         }
         let Some(m) = self.menu else { return };
         let items = self.menu_items(m);
-        let n = items.len() as f64;
+        let apart = items.iter().filter(|i| i.apart).count() as f64;
+        let high = items.len() as f64 * ITEM_H + apart * APART_H;
         let x = title_x(m).min(self.stage_w - DROP_W - 4.);
-        draws.push(rect(
-            x + 3.,
-            MENU_H + 3.,
-            DROP_W,
-            n * ITEM_H + 6.,
-            style::SHADOW,
-        ));
+        draws.push(rect(x + 3., MENU_H + 3., DROP_W, high + 6., style::SHADOW));
         draws.push(rect(
             x - 1.,
             MENU_H,
             DROP_W + 2.,
-            n * ITEM_H + 6.,
+            high + 6.,
             style::MENU_EDGE,
         ));
-        draws.push(rect(
-            x,
-            MENU_H + 1.,
-            DROP_W,
-            n * ITEM_H + 4.,
-            style::MENU_DROP,
-        ));
+        draws.push(rect(x, MENU_H + 1., DROP_W, high + 4., style::MENU_DROP));
         for (i, b) in buttons.iter().enumerate() {
             let Action::MenuItem(_, row) = b.action else {
                 continue;
@@ -652,7 +683,18 @@ impl Client {
             } else {
                 style::MENU_DISABLED
             };
+            if it.apart {
+                draws.push(rect(b.x + 6., b.y - 4., b.w - 12., 1., style::GOLD_DIM));
+            }
             draws.push(text(b.x + 12., b.y + 5., &b.label, style::TYPE_BODY, color));
+            if let Some(letter) = it.letter {
+                let to = |n: usize| {
+                    let words: String = b.label.chars().take(n).collect();
+                    b.x + 12. + style::letters_width(&words, style::TYPE_BODY)
+                };
+                let (from, end) = (to(letter), to(letter + 1));
+                draws.push(rect(from, b.y + 21., end - from, 1., color));
+            }
             if !it.key.is_empty() {
                 let kw = it.key.chars().count() as f64 * 0.56 * f64::from(style::TYPE_SMALL);
                 draws.push(text(
@@ -905,12 +947,6 @@ impl Client {
             .as_ref()
             .and_then(|l| l.resources.labels.as_ref());
         Some(engine::calendar::date_text(n, style, labels))
-    }
-
-    /// A date is part of the title (the game's calendar is located).
-    fn date_label_shown(&self) -> bool {
-        self.view()
-            .is_some_and(|v| self.date_label(&v.observation).is_some())
     }
 
     /// The side column (#337): this turn's messages in full (wrapped), then

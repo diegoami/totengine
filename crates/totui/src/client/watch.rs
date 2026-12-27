@@ -358,10 +358,14 @@ impl Client {
         self.pan.1 = (self.pan.1 * pixels).round() / pixels;
     }
 
-    /// The date and turn that a watched game's head line shows.
-    pub(super) fn told_when(&self) -> Option<&str> {
+    /// The date and the turn that a watched game's head line shows.
+    pub(super) fn told_date(&self) -> Option<(Option<String>, i16)> {
         let w = self.watch.as_ref().filter(|_| self.watching())?;
-        Some(w.show.head.when.as_str()).filter(|when| !when.is_empty())
+        let (date, turn) = match w.show.head.when.rsplit_once(" · ") {
+            Some((date, turn)) => (Some(date.to_string()), turn),
+            None => (None, w.show.head.when.as_str()),
+        };
+        Some((date, turn.strip_prefix("Turn ")?.parse().ok()?))
     }
 
     /// Only the map is on the screen, with the head line, the captions and the game's boxes.

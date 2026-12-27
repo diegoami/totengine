@@ -243,6 +243,15 @@ fn a_game_that_goes_otherwise_says_so() {
     let otherwise = "plays the recorded game otherwise";
     let other = end(&|g| g["board"] = json!("00000000000000ff"));
     assert!(other.contains(otherwise) && other.contains("This scenario is now complete"));
+    assert!(other.contains("the file does not name it"), "{other}");
+    let named = end(&|g| {
+        g["board"] = json!("00000000000000ff");
+        g["commit"] = json!("0123abcd");
+    });
+    assert!(
+        named.contains("made with: git checkout 0123abcd"),
+        "{named}"
+    );
     let unnamed = end(&|g| g["board"] = Value::Null);
     assert!(unnamed.contains("does not say which board") && !unnamed.contains(otherwise));
     let refused = end(&|g| {
@@ -314,6 +323,8 @@ fn what_cannot_be_shown_is_refused_before_it_starts() {
             "its order 2 is neither",
         ),
         ("board", json!("hello"), "its board is no checksum"),
+        ("commit", json!("main; rm x"), "its commit is none"),
+        ("commit", json!("12ab"), "its commit is none"),
     ] {
         let mut game = good.clone();
         game[key] = value;

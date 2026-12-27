@@ -217,7 +217,7 @@ impl Seat {
                 "protagonist": t.protagonist()})
         });
         json!({
-            "type": "hello", "version": 2, "player": self.civ, "civ": self.civ,
+            "type": "hello", "version": 2, "commit": seat::own_commit(), "player": self.civ, "civ": self.civ,
             "map": {"width": o.w2, "height": o.h, "flat": !o.wraps},
             "directions": [[1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1], [0, -2]],
             "move_fragments": o.movement_parts,

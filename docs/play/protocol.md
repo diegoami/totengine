@@ -18,7 +18,8 @@ What differs:
 
 `tools/player/seat.py` is the other end: a class `Seat` for player programs, a prompt for a person, and `replay`,
 which gives the orders of a finished game again and must end on the same board. Files `*.orders` hold a scenario's
-path, seat, seed and orders, and the checksum of the board it ended on (`board`, not in older files); that is how a win
+path, seat, seed and orders, and the checksum of the board it ended on (`board`) and
+the commit of the engine's build (`commit`), both not in older files; that is how a win
 is shown again: as a result by `replay`, and on the map by both clients with `--replay=FILE`. The orders stand in their
 order, and an answer stands before the order that brought the question. `crates/totui/src/seat.rs` reads them for all.
 

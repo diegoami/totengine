@@ -76,6 +76,7 @@ Either client, **Open scenario**, `FallRome/ROMFALL.scn`, **Watch: the computer 
 - **Watch a scenario, or a new world, play itself** in both clients: a computer player in every seat, with pause, single step, four speeds, the whole map or one civilization's, and a camera that follows (row 28).
 - **A scenario's result** is shown when its last turn is reached, with the objectives, the verdict and the counting rule, and a warning comes five turns before (#856).
 - Large scenarios play about three times as fast against the built-in computer players (#868).
+- A scripted West Rome for Fall of Rome, with replayed results against both computer players and what they teach: [lab report](docs/lab/fall-of-rome-pilot.md) (#855).
 
 ### `AGENTS.md`
 

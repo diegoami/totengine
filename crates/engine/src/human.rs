@@ -4015,7 +4015,7 @@ pub use watch::{Pact, Sight, WatchStep};
 mod dispatch;
 pub use crate::native_ai::parley::About;
 use dispatch::Foreign;
-pub use dispatch::{Deed, Dispatch, Pact, Side, Work};
+pub use dispatch::{Deed, Dispatch, PactNews, Side, Work};
 
 mod checkpoint;
 pub use checkpoint::EXPERIMENTAL_CHANGED;

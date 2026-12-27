@@ -64,6 +64,21 @@ turn. From turn 1 it is slow: about 25 shields on turn 40, and the first cities 
 growth, late landing) **won none of four games**: 7, 8 and 10 points at the end, and one crash of the program at turn 137 with 3
 points. A later version that settles from turn 1 was only played to turn 60: 7 to 10 points there, no better.
 
+## A fresh start by hand on main `1f28d4d`, seed 21 (stopped for now on turn 15, 9 points)
+
+No take-backs. The computer players differ from the games above, so old saves do not fit any more.
+
+- **Turn 3** Ephesus for 444. The Greeks pay 400 for peace. **Turn 6** Sardis for 438, **turn 11** Miletus for 303: 10 points on
+  turn 11 without a battle.
+- **Diplomats made in Ephesus cost about 85 gold each**, one a turn. That is much better than sending them over the sea: two of
+  the first four went down with their ship.
+- **Peace has a price of its own:** Greeks at peace send our Diplomats home. My way to Halicarnassus (three points) was closed
+  by it for three turns. So buy the next city first and take the war.
+- **Turn 13** Sardis was lost with one Archer about to be finished in it: I had spent the gold on settlers instead of a garrison.
+- The program alone on main, seeds 11 to 14: 7, 7, 7 and 9 points. Lost.
+
+Next here: Halicarnassus, then Sardis back at half its price.
+
 ## What is known now
 
 1. A stack in the open dies as one. Three to a square, on hills or in forest, or in a city.

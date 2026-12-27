@@ -55,7 +55,8 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 | `further-types-checksum.json` | `crates/engine/src/original_production/state.rs` | `further_types_are` | 2 |
 | `old-save-numbered.json` | `crates/tot-kit/src/old_save.rs` | `old_save` (`-p tot-kit --lib`) | 7 |
 | `sent-units.json` | `crates/engine/src/unit_orders.rs` | `goto::` | 2 |
-| `no-ships.json` | `crates/engine/src/native_ai/production/inputs.rs` | `the_apollo` | 2 |
+| `no-ships.json` | `crates/engine/src/native_ai/production/inputs.rs` | `the_apollo` | 4 |
+| `space-race.json` | `crates/engine/src/original_production/home_improvements.rs` | `space_race` | 7 |
 | `road-search.json` | `crates/engine/src/connections.rs` | `connections` | 6 |
 | `move-unit.json` | `crates/engine/src/effects.rs` | `native_move_unit` | 15 |
 
@@ -74,9 +75,16 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 
 ## The Apollo Program stopped all building
 
-Counted over the 86 installed, Multiplayer Gold and downloaded scenarios that `original-units-1` plays (25 seconds each, seed 1): nothing missing and nothing off the map, and refused choices of cities in ten of them, all for one reason, `SpaceRace`: Apocalypse, Hidden, Battle, Atolon, Gulf War, Zeus, American Independence, Napoleon (Multiplayer Gold's), World War 79 and the Thirty Years' War. Five of them built nothing at all from the first turn. The chooser's space race is not ported, and it refused **every** city as soon as one city anywhere made a part of a ship, or wonder 25 was not to be had any more and the civ knew what a part takes. An ordinary long game gets there as well.
+Counted over the 86 installed, Multiplayer Gold and downloaded scenarios that `original-units-1` plays (25 seconds each, seed 1): nothing missing and nothing off the map, and refused choices of cities in ten of them, all for one reason, `SpaceRace`: Apocalypse, Hidden, Battle, Atolon, Gulf War, Zeus, American Independence, Napoleon (Multiplayer Gold's), World War 79 and the Thirty Years' War. Five of them built nothing at all from the first turn. The chooser's space race was not ported, and it refused **every** city as soon as one city anywhere made a part of a ship, or wonder 25 was not to be had any more and the civ knew what a part takes. An ordinary long game gets there as well.
 
-The engine has no ships. So a part is nobody's to build now (engine policy), a city whose item is one counts as at the Capitalization, and all else is chosen as before. What the original does in a space race stays open.
+*What the original does.* Its chooser `0x47e26b` keeps in the local `-0x54` how much of a race there is: `0x55376f()` (option 0x80 not set, and wonder 25 not to be had any more or a person knows Space Flight) and `0x5537c9(civ)` (a person may be first).
+
+* **Option 0x80 set, as in eight of the ten**, Multiplayer Gold's Napoleon and American Independence among them: the value is 0, everything is chosen as without a race, and a part cannot be built (*native*, `spaceship_controls` in `original_production_eligibility_check.py`). So the original picks a part in none of Napoleon's choices.
+* **Not set** (Hidden, Zeus, usual new games): the value is 1 or 2. It changes six buildings and nothing else but the parts: University and Research Lab only while the civ does not know Space Flight; at 2 no Stock Exchange without a mood that asks for it, and no Sewer; Supermarket 2 and Superhighways 6 points later for each.
+
+*Native*: 600 contexts of the home improvements with the value at 1 and 2 (`original_production_home_check.py --race`, `original-production-race-vectors.txt`), and the whole chooser in 193 worlds with Apollo built and no part to be had, 119 with 1 and 74 with 2 (`original_production_composed_check.py --race`, `original-production-race-composed-vectors.txt`). All replayed; the older vectors are unchanged.
+
+*Ours (engine policy)*: there are no ships in the engine, so a part is nobody's to build and the original's next choice holds; a city whose item is a part, as a scenario's file can have it, counts as at the Capitalization. **Open:** the points of the parts themselves (`0x4823af..0x482544`) and so how often the original would pick one where the race is on.
 
 ## MOVEUNIT sends whom it sends
 

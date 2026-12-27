@@ -66,6 +66,8 @@ pub struct Game {
     pub naval_game_flag: bool,
     pub human_defence_preference: bool,
     pub player_preferences_present: bool,
+    /// See [`home_improvements::HomeImprovementInputs::race`].
+    pub race: u8,
 }
 
 pub struct Inputs<'a> {
@@ -555,6 +557,8 @@ fn score_improvements(
             .into_iter()
             .filter(|&id| baseline.advance_knowers[id] != 0)
             .count() as u8,
+        race: input.game.race,
+        knows_space_flight: advance_known(stage.city.owner, &input.owner_advances, 76),
     };
     let home = HomeImprovementScorer::new(baseline.scope, &home).map_err(situation_error)?;
     let mut coastal = war_coast_improvements::Inputs {

@@ -20,3 +20,9 @@
 `arena` and `watch_scenario` are examples of `totui` now (`cargo run --release -p totui --example arena`) and open a scenario through `totui::watched`, which the clients use as well: older files converted, their Rules completed, their events read their way and by the seat, folders above lending what is missing. A file has to lie in the installation of `CIVTOT_HOME`. A test holds the client's `--watch` game against the arena's for a converted file, with and without an events file for the seat, and for one of today's. Sixteen games of the bench on `6089c79f` came out as they were (the Fall of Rome, AE 1200 BC, Hannibal, Constantine; seeds 1 to 4).
 
 **`docs/scenario-engine-baseline.json`**: part (b) changes `crates/totui/src/lib.rs` (one `mod` line) and `crates/totui/src/client/scenario.rs` (the seat chosen first, moved into `watched`).
+
+**`Makefile`** (`test`): `python3 -m unittest discover -s tools -p 'test_scenario_guide.py'`, and `tools/scenario_guide.py` in a `py_compile` line.
+
+## No objectives, no winner
+
+Many scenarios, most of them of the older editions, set no objectives, or count some and leave every threshold at 0. The start box says "No objectives: nobody can win.", and the result box says it at the end. `watched::can_be_won` agrees with the count of objectives in a started game for every installed scenario of both editions. Changes `crates/totui/src/client/scenario.rs` (pinned) and `result.rs`.

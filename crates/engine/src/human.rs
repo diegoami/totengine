@@ -87,6 +87,8 @@ pub enum Decision {
         civ: u8,
         key: &'static str,
         gold: i32,
+        /// The third civ and the advances the box names.
+        about: About,
     },
 }
 
@@ -1981,7 +1983,13 @@ impl HumanSession {
     /// The corrections a game may still ask for.
     fn may_correct(&self) -> u32 {
         if self.may_choose_rules() {
-            self.game.useful_corrections() & !self.game.world.corrections
+            let talks = self.watch.is_none() && self.policy.runs_the_originals();
+            let talks = if talks {
+                crate::native_ai::parley::whole::TALKS
+            } else {
+                0
+            };
+            (self.game.useful_corrections() | talks) & !self.game.world.corrections
         } else {
             0
         }
@@ -3974,6 +3982,7 @@ mod watch;
 pub use watch::{Sight, WatchStep};
 
 mod dispatch;
+pub use crate::native_ai::parley::About;
 use dispatch::Foreign;
 pub use dispatch::{Deed, Dispatch};
 

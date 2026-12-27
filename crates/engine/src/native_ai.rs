@@ -44,6 +44,8 @@ mod saved;
 mod step;
 pub(crate) mod strategy;
 
+#[cfg(test)]
+pub(crate) use run::village_beside;
 pub(crate) use saved::RESTARTS;
 pub use saved::{scenario_blocker, seat_blocker};
 

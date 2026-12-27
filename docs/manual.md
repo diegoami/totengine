@@ -134,12 +134,23 @@ built-in opponents; you choose the other ones for one game at a time. Some scena
 offer them too ([below](#experimental-scenario-play)).
 
 - **An emissary may ask to see you** when units of the two of you come to stand side by
-  side, yours or theirs. You can send him away. If you receive him he may ask for
-  gold, offer a cease-fire or a lasting peace, sometimes with gold on top, or declare
-  war. **Esc** always means no. The game waits for the answer, and you can save with
-  the question open. The same civilization speaks to you again after sixteen turns at the
-  earliest.
-- **A demand for gold you refuse means war**, as in the original.
+  side, yours or theirs. You can send him away. If you receive him he may offer or demand
+  advances, ask for gold, offer a cease-fire or a lasting peace, sometimes with gold or an
+  advance on top, or declare war. **Esc** always means no. The game waits for the answer, and
+  you can save with the question open. The same civilization speaks to you again after sixteen
+  turns at the earliest.
+- **An exchange of advances** is offered by a civilization that knows no more than you do. If
+  you agree you choose what to learn from a list; it goes on while both of you have something
+  to give. You may offer another advance than the one they ask for; only friends take a lesser one.
+- **Their enemies**: they may demand that you break with a civilization they are at war with.
+- **A demand for gold or for an advance you refuse can mean war**, as in the original.
+- **Alliances.** A civilization at peace with you may offer one, when it is afraid or when
+  others lead after turn 200, and may ask you to go to war for it first. An ally whose war
+  begins, or who is attacked, **calls on you for help**, and offers gold if you hesitate. Say no
+  and it may end the alliance, or remember it. An ally who is tired of you wants gold or an advance
+  for going on, else he ends the alliance; the units of both go home from the other's cities.
+- Once in 32 turns a civilization that has fought a stronger one may ask you for an alliance
+  against it, for gold and perhaps an advance, or invite you to a crusade.
 - **A cease-fire is short**: it runs out when the two of you talk again. A peace treaty stays until
   somebody breaks it.
 - As a Republic or a Democracy your **Senate** may sign a treaty you have refused. So
@@ -151,14 +162,15 @@ offer them too ([below](#experimental-scenario-play)).
   your units, units they bribed, cities you have lost, and what their Diplomats did. It is kept in
   **World > Messages**. **Advisors > Known contacts** (F3) shows how you stand with each.
 
+A game you began before these talks of allies and advances were there goes on without them.
+
 **Saved games last only as long as this opponent stays the same.** A saved game holds your moves, and
 loading plays them again. A later version, in which these civilizations play differently, cannot continue it and says so. Finish such
 a game with the version it was started in.
 
-Not there yet: these civilizations never propose an alliance or an exchange of advances, do not
-demand advances or that you break with a third civilization, do not complain about your
-troops near their cities, and do not call you to a war of theirs. Nor can you ask them for
-anything but peace. After End Turn the wait stays short: a fraction of a second late in a
+Not there yet: these civilizations do not complain about your troops near their cities. Nor can
+you ask them for anything but peace: you cannot offer them gifts, an exchange or an
+alliance yourself, nor end one except by refusing what they ask. After End Turn the wait stays short: a fraction of a second late in a
 game on a usual map, a second or two on the largest one.
 
 ## The map screen

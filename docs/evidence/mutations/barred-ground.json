@@ -1,0 +1,6 @@
+[
+ ["no ground is barred", "                    *landing = -2;\n                }\n            }\n        }\n        sites", "                    *landing = 0;\n                }\n            }\n        }\n        sites"],
+ ["all ground is barred", "                if closed >> t & 1 != 0 {\n                    *landing", "                if t != 10 {\n                    *landing"],
+ ["another terrain is barred", "                if closed >> t & 1 != 0 {\n                    *landing", "                if closed >> (t + 1) & 1 != 0 {\n                    *landing"],
+ ["a village needs open ground", "            || self.site_c(x, y, map)\n            || i32::from(self.map_mask", "            || i32::from(self.map_mask"]
+]

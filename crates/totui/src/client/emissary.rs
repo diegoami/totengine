@@ -5,7 +5,7 @@
 //! open demo, they are ours. The original's boxes also name the ruler's title and the emissary's mood, and
 //! the attacks are animated there; here they are left out, and an attack is a line of text.
 
-use engine::human::{Deed, Dispatch};
+use engine::human::{About, Deed, Dispatch};
 
 use super::ending::Question;
 use super::*;
@@ -93,16 +93,159 @@ fn ours(key: &str) -> (&'static str, &'static str, &'static str) {
             "",
         ),
         "YOURNUKES1" | "YOURNUKES2" => ("Your nuclear weapons alarm us.", "", ""),
+        "EMISSARYFORCE" => ("The %STRING1 emissary demands to be heard.", "", ""),
+        "TRIBUTE9" => (
+            "Our ruler grows tired of this alliance. %NUMBER0 gold may change that.",
+            "Not one coin.",
+            "Pay %NUMBER0 gold.",
+        ),
+        "TAKECIV0" | "TAKECIV1" | "TAKECIV2" | "TAKECIV8" => (
+            "Teach us %STRING1, or bear the consequences.",
+            "We keep our knowledge.",
+            "Teach them %STRING1.",
+        ),
+        "TAKECIV9" => (
+            "Our ruler grows tired of this alliance. %STRING1 may change that.",
+            "We keep our knowledge.",
+            "Teach them %STRING1.",
+        ),
+        "OVERABARREL" => (
+            "That is not enough. We want %STRING1 as well.",
+            "We had an agreement!",
+            "Teach them %STRING1.",
+        ),
+        "EXCHANGE0" => (
+            "You do not know %STRING1, and we should like to know %STRING3. Shall we exchange them?",
+            "No exchange.",
+            "Agreed, let us exchange.",
+        ),
+        "EXCHANGEOTHER" => (
+            "They want to give %STRING1. You could offer them %STRING3 instead.",
+            "No exchange.",
+            "Offer them %STRING3.",
+        ),
+        "EXCHANGEPETTY" => ("That is not worth our while.", "", ""),
+        "LEARN" => ("Which knowledge do we take?", "Another", "%STRING1"),
+        "LEARNED" => ("We have learned %STRING1 from the %STRING2.", "", ""),
+        "CANCELTREATY0" => (
+            "You are allied with our enemies, the %STRING1. End that alliance!",
+            "No, the %STRING1 are our friends.",
+            "Yes, we break with the %STRING1.",
+        ),
+        "CANCELTREATY1" => (
+            "You are at peace with our enemies, the %STRING1. End that treaty!",
+            "No, the %STRING1 are our friends.",
+            "Yes, we declare war on the %STRING1.",
+        ),
+        "CANCELTREATY2" => (
+            "We are at war with the %STRING1. Join us!",
+            "No, the %STRING1 have done us no wrong.",
+            "Yes, we declare war on the %STRING1.",
+        ),
+        "BEGONE0" | "BEGONE1" => ("Then this alliance is over. Leave our land!", "", ""),
+        "CANCELALLIANCE0" => (
+            "Our alliance with the %STRING1 has ended. The units of both have gone home.",
+            "",
+            "",
+        ),
+        "ACTIVATEALLY" => (
+            "The %STRING1 stand by their ally and declare war on us!",
+            "",
+            "",
+        ),
+        "PROPOSEALLIANCE" => (
+            "Our peoples have much to gain together. Will you join us in an alliance?",
+            "No, not now.",
+            "Yes, we join the alliance.",
+        ),
+        "PERHAPSSOLIDARITY" => (
+            "Then prove it: declare war on our enemies, the %STRING4.",
+            "No, that is too much.",
+            "Yes, we declare war on the %STRING4.",
+        ),
+        "PERHAPSDIDNTPROVE" => ("Then there is no more to say.", "", ""),
+        "ALLIANCE" => (
+            "The %STRING1 and %STRING2 peoples are allies from this day on.",
+            "",
+            "",
+        ),
+        "GIVECIV" => (
+            "End this war, and we teach you %STRING1.",
+            "We do not need it.",
+            "Sign the cease-fire",
+        ),
+        "GROVEL" => (
+            "Have mercy! All our gold (%NUMBER0) and knowledge for a cease-fire.",
+            "Reject the offer",
+            "Sign the cease-fire",
+        ),
+        "WELCOMEALLY" => ("We greet you, our allies.", "", ""),
+        "ATTITUDEALLY" => ("You try our patience. The alliance stands, for now.", "", ""),
+        "ALLYPLEA" => (
+            "Our war against the %STRING1 goes badly. Send us help!",
+            "",
+            "",
+        ),
+        "ALLYBRAG" => ("Our war against the %STRING1 goes well.", "", ""),
+        "DEMANDHELP" => (
+            "The %STRING1 are at war with us. You are our ally: come to our aid!",
+            "No, we have no time.",
+            "Yes, we declare war on the %STRING1.",
+        ),
+        "HELPBONUS" => (
+            "Perhaps %NUMBER0 gold would change your mind?",
+            "No, not interested.",
+            "Declare war on the %STRING1.",
+        ),
+        "DIDNTHELP" => ("We shall remember this when you need help.", "", ""),
+        "HELPME" | "HELPMEINSTEAD" => (
+            "The %STRING1 threaten us. Ally with us against them, for %NUMBER0 gold!",
+            "No, sorry.",
+            "Yes, declare war on the %STRING1.",
+        ),
+        "HELPME2" | "HELPMEINSTEAD2" => (
+            "The %STRING1 threaten us. Ally with us against them, for %NUMBER0 gold and %STRING2!",
+            "No, sorry.",
+            "Yes, declare war on the %STRING1.",
+        ),
+        "CRUSADE" | "JIHAD" => (
+            "Ally with us, and let us rid the world of the %STRING1!",
+            "No, not interested.",
+            "Yes, declare war on the %STRING1.",
+        ),
         _ => ("", "", ""),
     }
 }
 
 /// Boxes whose text in `Game.txt` names something the engine does not report: ours are shown.
-pub(super) const OUR_WORDS: [&str; 4] =
-    ["WELCOME", "WELCOMEPEACE", "NOTORIOUSBIG", "NOTORIOUSSMALL"];
+/// The last four are not the original's.
+pub(super) const OUR_WORDS: [&str; 9] = [
+    "WELCOME",
+    "WELCOMEPEACE",
+    "WELCOMEALLY",
+    "NOTORIOUSBIG",
+    "NOTORIOUSSMALL",
+    "ACTIVATEALLY",
+    "EXCHANGEOTHER",
+    "LEARN",
+    "LEARNED",
+];
+
+/// The boxes whose first row says yes.
+const YES_FIRST: [&str; 6] = [
+    "EMISSARY",
+    "GRANTCEASE",
+    "WALLCEASE",
+    "PROPOSECEASE",
+    "PROPOSEPEACE",
+    "PROPOSEALLIANCE",
+];
 
 /// Boxes in which one of the person's own ministers speaks.
-const MINISTERS: [&str; 12] = [
+const MINISTERS: [&str; 15] = [
+    "ACTIVATEALLY",
+    "CANCELALLIANCE0",
+    "LEARNED",
     "WALLOVERPEACE",
     "WALLOVERCEASE",
     "UNOVERPEACE",
@@ -134,9 +277,14 @@ fn one_line(lines: &[String]) -> String {
 }
 
 impl Client {
-    pub(super) fn words(&self, civ: u8, key: &'static str, gold: i32) -> Words {
+    pub(super) fn words(&self, civ: u8, key: &'static str, gold: i32, about: About) -> Words {
         let session = self.loaded.as_ref().map(|l| &l.session);
         let names = session.map(|s| s.names_of(civ)).unwrap_or_default();
+        let third = (about.civ).and_then(|k| session.map(|s| s.names_of(k)));
+        let third = third.unwrap_or_else(|| names.clone());
+        let taught = |row: Option<u8>| row.map_or_else(String::new, |t| self.tech_name(t.into()));
+        let (advance, offered) = (taught(about.advance), taught(about.offered));
+        let allied = self.allied_with(civ);
         let own = session.map(|s| s.adjective()).unwrap_or_default();
         let gold = gold.to_string();
         let (him, he) = if names.female {
@@ -147,11 +295,36 @@ impl Client {
         // What the original hands to each box (read in its code).
         let strings: [&str; 5] = match key {
             "EMISSARY" => ["", "", &names.leader, &names.plural, him],
-            "TRIBUTE3" => ["", &names.leader, "ruler", &names.adjective, he],
+            "TRIBUTE3" | "TRIBUTE9" => ["", &names.leader, "ruler", &names.adjective, he],
+            "TAKECIV9" => ["", &advance, "ruler", &names.leader, he],
+            "TAKECIV0" | "TAKECIV1" | "TAKECIV2" | "TAKECIV8" | "OVERABARREL" | "GIVECIV"
+            | "LEARN" => ["", &advance, "", "", ""],
+            "LEARNED" => ["", &advance, &names.plural, "", ""],
+            "EXCHANGE0" | "EXCHANGEOTHER" => ["", &offered, "", &advance, ""],
+            "CANCELTREATY0" | "CANCELTREATY1" | "CANCELTREATY2" => [
+                "",
+                &third.plural,
+                if allied {
+                    "insist, under the terms of our alliance,"
+                } else {
+                    "request"
+                },
+                "",
+                "",
+            ],
+            "PERHAPSSOLIDARITY" => ["", "", "", "", &third.plural],
+            "ALLIANCE" => ["", &names.adjective, &own, "", ""],
+            "CANCELALLIANCE0" => ["", &third.plural, &third.adjective, "", ""],
+            "EMISSARYFORCE" => ["", &names.adjective, "", "", ""],
+            "HELPME" | "HELPME2" | "HELPMEINSTEAD" | "HELPMEINSTEAD2" => {
+                ["", &third.plural, &advance, "", ""]
+            }
+            "CRUSADE" | "JIHAD" => ["", &third.plural, "sign an", "", ""],
             "PROPOSECEASE" | "CEASEFIRE" | "TREATY" | "SENATEPEACE" | "SENATECEASE" => {
                 ["", &names.adjective, &own, "", ""]
             }
-            _ => ["", &names.plural, "", "", ""],
+            // The third civ, where one is named.
+            _ => ["", &third.plural, "", "", ""],
         };
         let unnamed = names.leader == names.plural;
         let fill = |text: &str| {
@@ -165,8 +338,11 @@ impl Client {
                 text = text.replace(&mark, s);
             }
             // A game without tribes has "Civilization 2", not "the Civilization 2".
-            if unnamed {
-                text = text.replace(&format!("the {}", names.plural), &names.plural);
+            for who in [&names, &third] {
+                if who.leader == who.plural {
+                    text = text.replace(&format!("the {}", who.plural), &who.plural);
+                    text = text.replace(&format!("The {}", who.plural), &who.plural);
+                }
             }
             text.replace("%NUMBER0", &gold)
         };
@@ -181,7 +357,7 @@ impl Client {
             .filter(|b| !b.text.is_empty() && !OUR_WORDS.contains(&key))
             .filter(|_| !unnamed || key != "EMISSARY");
         let (text, no, yes) = ours(key);
-        let yes_first = !matches!(key, "GIVECASH" | "CASHFORPEACE") && !key.starts_with("TRIBUTE");
+        let yes_first = YES_FIRST.contains(&key);
         match native {
             Some(b) => {
                 let answers = (b.options.len() == 2).then(|| {
@@ -217,12 +393,36 @@ impl Client {
         }
     }
 
+    fn allied_with(&self, civ: u8) -> bool {
+        let allied = engine::human::ContactRelationship::Alliance;
+        self.view().is_some_and(|v| {
+            (v.contacts.iter()).any(|k| k.civilization == civ && k.relationship == allied)
+        })
+    }
+
     /// The emissary's question. What he or a minister said just before stands above it.
-    pub(super) fn open_emissary(&mut self, decision: u64, civ: u8, key: &'static str, gold: i32) {
+    pub(super) fn open_emissary(
+        &mut self,
+        decision: u64,
+        civ: u8,
+        key: &'static str,
+        gold: i32,
+        about: About,
+    ) {
         if let Some(v) = self.view() {
             self.hear_dispatches(&v);
         }
-        let words = self.words(civ, key, gold);
+        if key == "LEARN" {
+            // A question for each advance to the engine, a list to the person.
+            let items: Vec<u8> = (0..100).filter(|t| about.rows >> t & 1 != 0).collect();
+            (self.city_open, self.moving, self.menu) = (false, false, None);
+            let first = items.first().map(|&t| i32::from(t));
+            self.open(Modal::Learn { items });
+            self.choice = first;
+            self.status = "Choose the advance to learn.".into();
+            return;
+        }
+        let words = self.words(civ, key, gold, about);
         let mut text: Vec<String> = Vec::new();
         // Of the news that waits only this civ's own words belong here.
         let mut rest = Vec::new();
@@ -249,6 +449,31 @@ impl Client {
             yes_first: words.yes_first,
         });
         self.status = "An emissary waits for your answer.".into();
+    }
+
+    /// The advance chosen from [`Modal::Learn`]: no to those before it, yes to it. The last one left is not asked for.
+    pub(super) fn learn(&mut self, row: u8) -> Result<(), String> {
+        loop {
+            let asked = self.view().and_then(|v| v.decision);
+            let Some(Decision::Emissary {
+                id,
+                key: "LEARN",
+                about,
+                ..
+            }) = asked
+            else {
+                return Ok(());
+            };
+            if about.rows >> row & 1 == 0 {
+                return Err("Choose one of the advances listed".into());
+            }
+            let this = about.advance == Some(row);
+            let left = about.rows & !(1 << about.advance.unwrap_or(0));
+            self.answer_emissary(id, this)?;
+            if this || left == 1 << row {
+                return Ok(());
+            }
+        }
     }
 
     /// The answer; the round or the person's turn goes on.
@@ -336,8 +561,13 @@ impl Client {
             session.map(|s| s.names_of(civ)).unwrap_or_default()
         };
         match n {
-            Dispatch::Spoke { civ, key, gold } => {
-                let words = self.words(*civ, key, *gold);
+            Dispatch::Spoke {
+                civ,
+                key,
+                gold,
+                about,
+            } => {
+                let words = self.words(*civ, key, *gold, *about);
                 let text = one_line(&words.text);
                 let text = if words.spoken {
                     format!("{}: {text}", words.title)

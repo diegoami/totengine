@@ -2288,7 +2288,9 @@ impl Game {
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
     /// them, and the log says which.
     pub(crate) fn correct(&mut self, civ: u8, corrections: u32) -> Result<(), &'static str> {
-        if corrections == 0 || corrections & !self.useful_corrections() != 0 {
+        // Which policies play is the session's to know, so it says whether whole talks matter.
+        use crate::native_ai::parley::whole::TALKS;
+        if corrections == 0 || corrections & !(self.useful_corrections() | TALKS) != 0 {
             return Err("these rules have no such correction");
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {
@@ -2534,6 +2536,8 @@ impl Game {
         mut observer: impl FnMut(&Game),
     ) -> Result<Game, String> {
         let mut native = false;
+        // Whose turn the session's round had come to.
+        let mut next = 1;
         for (n, line) in lines {
             let at = n + 1;
             if !native && line.contains(" unit-ai = ") {
@@ -2542,6 +2546,7 @@ impl Game {
                 g.rules.end_unit_table();
             }
             if let Some(rest) = line.strip_prefix("R ") {
+                next = 1;
                 g.close_turn();
                 let want = rest.split_whitespace().nth(1).unwrap_or("");
                 let got = format!("{:016x}", g.world.checksum());
@@ -2583,17 +2588,23 @@ impl Game {
                         .map(|(c, lists)| g.name_cities(c, lists)),
                     [_, civ, "wake-barbarians"] => civ.parse().ok().map(|c| g.wake_barbarians(c)),
                     [_, "0", "barbarian-turn"] => {
+                        next = 0;
                         g.begin_barbarians();
                         Some(Ok(()))
                     }
                     [_, "0", "barbarian-visit"] => {
-                        g.barbarian_visit();
+                        let over = g.barbarian_visit() == crate::barbarian_turn::Visit::Over;
+                        next = u8::from(over);
                         Some(Ok(()))
                     }
                     [_, "0", "ransom", answer @ ("pay" | "refuse")] => {
                         Some(g.answer_ransom(*answer == "pay"))
                     }
-                    [_, _, "parley", _, answers] => {
+                    [_, person, "parley" | "demand" | "plea", _, answers] => {
+                        // A talk that comes up when the round reaches the person is held in its turn, begun before.
+                        if person.parse() == Ok(next) {
+                            g.begin_turn(next);
+                        }
                         let answers: Vec<bool> = answers
                             .chars()
                             .filter(|c| *c != '-')
@@ -2626,6 +2637,7 @@ impl Game {
                 ),
                 _ => return Err(format!("line {at}: malformed")),
             };
+            next = civ + u8::from(order == Order::EndTurn);
             let got = g.submit(civ, order).to_string();
             if got != want {
                 return Err(format!("line {at}: result {got}, log says {want}"));

@@ -324,6 +324,12 @@ impl Client {
                 self.answer_emissary(*decision, true)?;
                 Ok(Some(false))
             }
+            Modal::Learn { items, .. } => {
+                let chosen = self.choice.and_then(|c| u8::try_from(c).ok());
+                let chosen = chosen.filter(|c| items.contains(c));
+                self.learn(chosen.ok_or("Select an advance")?)?;
+                Ok(Some(false))
+            }
             Modal::Revolution => {
                 self.order(Command::Revolution)?;
                 self.status = "The old government has fallen. Anarchy has begun.".into();
@@ -415,6 +421,10 @@ impl Client {
             }
             Some(Modal::Government { .. }) => {
                 self.status = "A government must be chosen; Anarchy continues until you do.".into();
+                true
+            }
+            Some(Modal::Learn { .. }) => {
+                self.status = "Choose an advance; the exchange is agreed.".into();
                 true
             }
             Some(Modal::Rates { review: None, .. }) => {
@@ -1062,6 +1072,15 @@ impl Client {
                     draws,
                     151.,
                     "Choose your new government · required · Esc keeps this open",
+                    style::TYPE_SMALL,
+                    style::WARN,
+                );
+            }
+            Modal::Learn { .. } => {
+                line(
+                    draws,
+                    151.,
+                    "Arrow keys select · Enter takes the advance · one must be taken",
                     style::TYPE_SMALL,
                     style::WARN,
                 );

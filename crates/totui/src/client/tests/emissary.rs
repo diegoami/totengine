@@ -2,7 +2,10 @@
 //! of the other civs' moves.
 use super::super::emissary::{DISPATCH_TITLE, OUR_WORDS};
 use super::*;
-use engine::human::{Deed, Dispatch};
+use engine::human::{About, Deed, Dispatch};
+
+#[path = "../../../../engine/tests/pilot/mod.rs"]
+mod pilot;
 
 const LABEL: &str = "Opponents: the original's AI (experimental)";
 
@@ -137,12 +140,72 @@ fn an_emissary_asks_and_the_game_goes_on_with_the_answer() {
     assert!(c.modal.is_some() || c.view().unwrap().phase == Phase::Human);
 }
 
+/// An exchange with a choice: the list of what the person may take, and the row chosen is the advance learnt.
+#[test]
+fn the_advance_of_an_exchange_is_taken_from_a_list() {
+    let f = Fixture::new();
+    let rules =
+        tot_kit::parse_rules(&fs::read_to_string(f.rules_root().join("Rules.txt")).unwrap());
+    let mut found = false;
+    for seed in ["5", "6", "10", "20"] {
+        let mut c = small(&f, seed);
+        // Somebody plays the client's own game up to the choice.
+        let session = &mut c.loaded.as_mut().unwrap().session;
+        let mut pilot = pilot::Pilot::new(&rules, 1, |_, _| true);
+        while !found && session.view().observation.turn < 220 {
+            match session.phase() {
+                Phase::Opponents => assert!(session.advance(64) > 0),
+                Phase::Human => {
+                    let asked = session.view().decision;
+                    found = matches!(asked, Some(Decision::Emissary { key: "LEARN", .. }));
+                    if !found {
+                        pilot.step(session);
+                    }
+                }
+                _ => break,
+            }
+        }
+        if !found {
+            continue;
+        }
+        c.required();
+        let Some(Modal::Learn { items }) = &c.modal else {
+            unreachable!()
+        };
+        let items = items.clone();
+        assert!(items.len() > 1);
+        assert_no_overlaps(&c, "learn");
+        assert!(has_text(&c, "Choose an advance"));
+        // It must be one: Esc leaves the list.
+        key(&mut c, "Escape");
+        assert!(matches!(c.modal, Some(Modal::Learn { .. })));
+        let last = *items.last().unwrap();
+        let knows = |c: &Client| {
+            let known = c.view().unwrap().observation.techs;
+            known[usize::from(last) / 8] >> (last % 8) & 1 != 0
+        };
+        assert!(!knows(&c));
+        for _ in 1..items.len() {
+            key(&mut c, "ArrowDown");
+        }
+        assert_eq!(c.choice, Some(i32::from(last)));
+        key(&mut c, "Enter");
+        assert!(!matches!(&c.modal, Some(Modal::Learn { items: now }) if *now == items));
+        while !knows(&c) && c.view().unwrap().decision.is_some() {
+            key(&mut c, "Escape");
+        }
+        assert!(knows(&c), "{}", c.status);
+        break;
+    }
+    assert!(found);
+}
+
 fn has_text(c: &Client, wanted: &str) -> bool {
     texts_of(c).iter().any(|t| t.contains(wanted))
 }
 
 /// Every box a talk may show, and whether it asks.
-const BOXES: [(&str, bool); 41] = [
+const BOXES: [(&str, bool); 81] = [
     ("EMISSARY", true),
     ("TRIBUTE0", true),
     ("TRIBUTE1", true),
@@ -184,6 +247,46 @@ const BOXES: [(&str, bool); 41] = [
     ("NOTORIOUSBIG", false),
     ("YOURNUKES1", false),
     ("YOURNUKES2", false),
+    ("EMISSARYFORCE", false),
+    ("TRIBUTE9", true),
+    ("TAKECIV0", true),
+    ("TAKECIV1", true),
+    ("TAKECIV2", true),
+    ("TAKECIV8", true),
+    ("TAKECIV9", true),
+    ("OVERABARREL", true),
+    ("EXCHANGE0", true),
+    ("EXCHANGEOTHER", true),
+    ("EXCHANGEPETTY", false),
+    ("LEARN", true),
+    ("LEARNED", false),
+    ("CANCELTREATY0", true),
+    ("CANCELTREATY1", true),
+    ("CANCELTREATY2", true),
+    ("BEGONE0", false),
+    ("BEGONE1", false),
+    ("CANCELALLIANCE0", false),
+    ("ACTIVATEALLY", false),
+    ("PROPOSEALLIANCE", true),
+    ("PERHAPSSOLIDARITY", true),
+    ("PERHAPSDIDNTPROVE", false),
+    ("ALLIANCE", false),
+    ("GIVECIV", true),
+    ("GROVEL", true),
+    ("WELCOMEALLY", false),
+    ("ATTITUDEALLY", false),
+    ("ALLYPLEA", false),
+    ("ALLYBRAG", false),
+    ("DEMANDHELP", true),
+    ("HELPBONUS", true),
+    ("DIDNTHELP", false),
+    ("HELPME", true),
+    ("HELPME2", true),
+    ("HELPMEINSTEAD", true),
+    ("HELPMEINSTEAD2", true),
+    ("CRUSADE", true),
+    ("JIHAD", true),
+    ("WELCOMEPEACE", false),
 ];
 
 /// A civ of the game with a name, not the person's.
@@ -196,8 +299,14 @@ fn other(c: &Client) -> u8 {
 
 fn check_boxes(c: &Client, native: bool) {
     let civ = other(c);
+    let about = About {
+        civ: Some(civ),
+        advance: Some(1),
+        offered: Some(2),
+        rows: 6,
+    };
     for (key, asks) in BOXES {
-        let w = c.words(civ, key, 150);
+        let w = c.words(civ, key, 150, about);
         let all = [
             w.text.join(" "),
             w.yes.clone(),
@@ -219,7 +328,7 @@ fn check_boxes(c: &Client, native: bool) {
             assert_eq!(file.options.len(), if asks { 2 } else { 0 }, "{key}");
         }
     }
-    let yes = |key| c.words(civ, key, 150).yes;
+    let yes = |key| c.words(civ, key, 150, about).yes;
     if native {
         // Which row says yes differs from box to box (read in the original's code).
         assert!(
@@ -231,6 +340,10 @@ fn check_boxes(c: &Client, native: bool) {
         assert_eq!(yes("GIVECASH"), "Sign cease fire");
         assert_eq!(yes("CASHFORPEACE"), "Sign peace treaty");
         assert!(yes("EMISSARY").contains("grant an audience"));
+        assert!(yes("PROPOSEALLIANCE").starts_with("\"Yes"));
+        assert!(yes("DEMANDHELP").starts_with("\"Yes"));
+        assert!(yes("EXCHANGE0").contains("exchange knowledge"));
+        assert_eq!(yes("GROVEL"), "Sign cease fire");
     }
 }
 
@@ -257,7 +370,7 @@ fn every_box_has_the_installations_words() {
     }
     assert!(c.loaded.is_some(), "{}", c.status);
     check_boxes(&c, true);
-    let w = c.words(other(&c), "EMISSARY", 0);
+    let w = c.words(other(&c), "EMISSARY", 0, About::default());
     let names = c.loaded.as_ref().unwrap().session.names_of(other(&c));
     let said = w.text.join(" ");
     assert!(
@@ -326,11 +439,13 @@ fn the_news_names_attacks_captures_and_broken_treaties() {
             civ,
             key: "RID0",
             gold: 0,
+            about: About::default(),
         },
         Dispatch::Spoke {
             civ,
             key: "CEASEEXPIRE",
             gold: 0,
+            about: About::default(),
         },
     ];
     let mut told = v.clone();

@@ -35,7 +35,12 @@ impl WorldState {
     /// `stamp:who:whom:turn`, together with the cascades not ported, `454cc7:who:whom` and
     /// `44ab7d:whom:who`.
     pub fn treaty_break(&mut self, rules: &Rules, who: u8, whom: u8, third: i32) -> Vec<String> {
-        let wonder = self.has_active_wonder(rules, who & 7, WONDER);
+        // `0x444a61` finds no Eiffel Tower in a scenario without a Senate; games without the whole talks do.
+        let wonder = if self.talks_whole() {
+            self.holds_eiffel(rules, who & 7)
+        } else {
+            self.has_active_wonder(rules, who & 7, WONDER)
+        };
         self.treaty_break_with(who, whom, third, wonder)
     }
 

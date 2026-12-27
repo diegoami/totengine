@@ -603,7 +603,7 @@ impl WorldState {
         };
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
         let hold = rules.unit_hold(usize::from(u.type_id)).unwrap_or(0) as u8 as i8;
-        let sites = SiteMap::from_world(self).held();
+        let sites = SiteMap::of_the_ai(self, rules).held();
         let (width, height) = (sites.width, sites.height);
         let cities_here = |lm: i32| {
             inp.cities_by_lm
@@ -1138,13 +1138,28 @@ mod tests {
 
     #[test]
     fn native_ferry_explore_vectors() {
+        let lines = include_str!("../../../../docs/evidence/ai-ferry-explore-vectors.txt").lines();
+        let lines = lines.filter(|l| !l.starts_with('#') && !l.is_empty());
+        assert_eq!(
+            replay_explore(lines.map(|l| (l.to_string(), 0))),
+            (2000, 793)
+        );
+    }
+
+    #[test]
+    fn native_ferry_explore_with_barred_ground_vectors() {
+        let lines = crate::site::barred_ground("target");
+        let (count, calls) = replay_explore(lines.map(|(line, bars, _)| (line, bars)));
+        assert!(count == 1000 && calls > 200, "{calls}");
+    }
+
+    fn replay_explore(lines: impl Iterator<Item = (String, u16)>) -> (usize, usize) {
         use crate::ai_ferry::ring::tests::types_field;
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let (mut calls, mut seen) = (0usize, BTreeMap::<String, usize>::new());
-        for line in include_str!("../../../../docs/evidence/ai-ferry-explore-vectors.txt")
-            .lines()
-            .filter(|l| !l.starts_with('#') && !l.is_empty())
-        {
+        let mut count = 0;
+        for (line, bars) in lines {
+            count += 1;
             let (case, outcome) = line.split_once(" -> ").unwrap();
             let f: Vec<&str> = case.split_whitespace().collect();
             assert_eq!(f.len(), 10, "{}", &line[..60.min(line.len())]);
@@ -1160,6 +1175,7 @@ mod tests {
                 })
                 .collect();
             let (rules, _) = types_field(f[6]);
+            let rules = crate::site::barring(rules, bars);
             let mover = nums(f[2].split('+').next().unwrap())[0] as usize;
             w.units[mover].orders = g[4] as u8;
             w.units[mover].goto = (g[6] >= 0 && g[7] >= 0).then_some((g[6] as u16, g[7] as u16));
@@ -1213,7 +1229,8 @@ mod tests {
             calls += got_calls.len();
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
-        assert_eq!((seen.get("515af3").copied(), calls), (Some(2000), 793));
+        assert_eq!(seen["515af3"], count);
+        (count, calls)
     }
 
     #[test]

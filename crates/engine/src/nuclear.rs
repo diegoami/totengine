@@ -174,7 +174,7 @@ impl WorldState {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::combat::CrtRand;
 
@@ -343,7 +343,7 @@ mod tests {
     }
 
     /// Rules whose terrains in `closed` (bit `t`: terrain `t`) are impassable.
-    pub(super) fn rules_closing(closed: u16) -> Rules {
+    pub(crate) fn rules_closing(closed: u16) -> Rules {
         let rows: String = (0..11)
             .map(|t| {
                 let shut = if closed >> t & 1 != 0 { "yes" } else { "no" };

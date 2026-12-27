@@ -300,9 +300,9 @@ fn a_scenario_counts_movement_in_its_road_steps() {
         let whole: Vec<u32> = thirds.iter().map(|m| m / 3 * steps).collect();
         let mut native = begin(steps, AiPolicy::OriginalUnits1);
         assert_eq!(native.view().observation.movement_parts, steps);
-        // It counts so already; it asks for the rest alone.
+        // It counts so already; it asks for the rest alone, and for the whole talks with its person.
         native.ask_corrections().unwrap();
-        assert!(native.checkpoint("x").contains(" corrections 20\n"));
+        assert!(native.checkpoint("x").contains(" corrections 148\n"));
         assert_eq!(left(&mut native), whole);
         // A civ born later gets its player too.
         native.rebirth_for_tests(2);

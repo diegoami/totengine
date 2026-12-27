@@ -10,10 +10,11 @@
 //! (`0x45485b`) is worth 13 when the candidate is the own tile. The best score wins, a later direction beating an
 //! equal one, and the answer is the direction or -1 when no tile qualifies.
 //!
-//! Engine policy: the landing table is "ocean only" ([`crate::site::SiteMap::from_world`]).
+//! The landing table is that of the rules ([`crate::site::SiteMap::of_the_ai`]).
 
 use crate::site::SiteMap;
 use crate::WorldState;
+use tot_kit::Rules;
 
 /// The nine offsets of `0x5d1600`/`0x5d1610` (the ninth is the own tile).
 const OFFSETS: [(i32, i32); 9] = [
@@ -46,11 +47,11 @@ impl WorldState {
     }
 
     /// `0x5057b1(unit)`: see the module documentation.
-    pub fn coast_direction(&self, unit: usize) -> i32 {
+    pub fn coast_direction(&self, rules: &Rules, unit: usize) -> i32 {
         let u = &self.units[unit];
         let civ = usize::from(u.owner & 0x0F) & 7;
         let (x, y) = (i32::from(u.x), i32::from(u.y));
-        let sites = SiteMap::from_world(self);
+        let sites = SiteMap::of_the_ai(self, rules);
         let (mut best, mut answer) = (-1, -1);
         for (d, &(dx, dy)) in OFFSETS.iter().enumerate() {
             let (tx, ty) = (self.wrap_x(x + dx), y + dy);
@@ -107,12 +108,22 @@ mod tests {
 
     #[test]
     fn native_explore_dir_vectors() {
+        let lines = include_str!("../../../docs/evidence/explore-dir-vectors.txt").lines();
+        let lines = lines.filter(|l| !l.starts_with('#') && !l.is_empty());
+        assert_eq!(replay(lines.map(|l| (l.to_string(), 0))), 2000);
+    }
+
+    #[test]
+    fn native_coast_with_barred_ground_vectors() {
+        let lines = crate::site::barred_ground("coast");
+        assert_eq!(replay(lines.map(|(line, bars, _)| (line, bars))), 1000);
+    }
+
+    fn replay(lines: impl Iterator<Item = (String, u16)>) -> usize {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let mut seen = std::collections::BTreeMap::<i32, usize>::new();
-        for line in include_str!("../../../docs/evidence/explore-dir-vectors.txt")
-            .lines()
-            .filter(|l| !l.starts_with('#') && !l.is_empty())
-        {
+        for (line, bars) in lines {
+            let rules = crate::site::barring(tot_kit::Rules::default(), bars);
             let f: Vec<&str> = line.split_whitespace().collect();
             assert_eq!(f.len(), 10, "{}", &line[..60]);
             let slot: usize = f[0].parse().unwrap();
@@ -143,10 +154,10 @@ mod tests {
                 (s.id, s.type_id, s.owner) = (100 + u[0] as u32, u[1] as u8, u[2] as u8);
                 (s.x, s.y) = (u[3] as u16, u[4] as u16);
             }
-            let got = w.coast_direction(slot);
+            let got = w.coast_direction(&rules, slot);
             assert_eq!(got, f[9].parse::<i32>().unwrap(), "{}", &line[..80]);
             *seen.entry(got).or_default() += 1;
         }
-        eprintln!("{seen:?}");
+        seen.values().sum()
     }
 }

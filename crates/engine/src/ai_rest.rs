@@ -157,7 +157,7 @@ impl WorldState {
         if inp.head_value == 0 || (inp.role >= 2 && !inp.type_role5) || inp.busy != 0 {
             return out;
         }
-        let site = SiteMap::from_world(self);
+        let site = SiteMap::of_the_ai(self, rules);
         let mut value = inp.head_value;
         let mut best: i32 = -1;
         let bound = if inp.role5 { 20 } else { 8 };
@@ -521,6 +521,24 @@ mod site_tests {
     /// The 2,000 native contexts of `tools/ai_rest_site_check.py`, replayed.
     #[test]
     fn native_rest_site_vectors() {
+        let lines = include_str!("../../../docs/evidence/ai-rest-site-vectors.txt").lines();
+        let lines = lines.filter(|l| !l.starts_with('#') && !l.is_empty());
+        let (seen, founded, plans) = replay(lines.map(|l| (l.to_string(), 0, None)));
+        assert_eq!((founded, plans), (190, 9), "{seen:?}");
+    }
+
+    /// With ground the rules bar, and the villages looked for as the original does.
+    #[test]
+    fn native_look_at_barred_ground_vectors() {
+        let lines = crate::site::barred_ground("look");
+        let (seen, ..) = replay(lines.map(|(line, bars, seed)| (line, bars, Some(seed))));
+        assert!(seen["51b21f"] >= 50, "{seen:?}");
+        assert_eq!(seen.values().sum::<usize>(), 1500);
+    }
+
+    fn replay(
+        lines: impl Iterator<Item = (String, u16, Option<u16>)>,
+    ) -> (BTreeMap<String, usize>, usize, usize) {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         // Rules: no advanced flags, so every type lands by the landing table.
         let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n\n@UNITS\n");
@@ -535,14 +553,12 @@ mod site_tests {
         }
         text += "\n";
         text += &advanced;
-        let rules = tot_kit::parse_rules(&text);
+        let open = tot_kit::parse_rules(&text);
         let mut seen = BTreeMap::<String, usize>::new();
         let mut found_count = 0;
         let mut plan_count = 0;
-        for line in include_str!("../../../docs/evidence/ai-rest-site-vectors.txt")
-            .lines()
-            .filter(|l| !l.starts_with('#') && !l.is_empty())
-        {
+        for (line, bars, seed) in lines {
+            let rules = crate::site::barring(open.clone(), bars);
             let (case, outcome) = line.split_once(" -> ").unwrap();
             let f: Vec<&str> = case.split_whitespace().collect();
             assert_eq!(f.len(), 3, "{}", &line[..60]);
@@ -557,6 +573,11 @@ mod site_tests {
                 unit[3],
                 unit[4],
             );
+            // The stubbed answer of the older probe, or the village itself.
+            let village = seed.and_then(|seed| {
+                (w.map.huts_enabled, w.map.resource_seed) = (true, seed);
+                crate::native_ai::village_beside(&w, &rules, unit[0] as usize, 1)
+            });
             let inp = SiteInputs {
                 role: globals[0] as i32,
                 role5: globals[0] == 5,
@@ -566,7 +587,7 @@ mod site_tests {
                 head_value: globals[4] as i32,
                 near_dist: globals[5] as i32,
                 land_count: globals[6] as u8,
-                hut: globals[7] != 0,
+                hut: globals[7] != 0 || village.is_some(),
                 nearest_slot: 1,
                 unit_lm: 1,
                 counter: unit[5] as i8,
@@ -592,7 +613,12 @@ mod site_tests {
                     })
                     .collect()
             };
-            assert_eq!(got.frame, want_frame, "frame\n{}", &line[..160]);
+            if let Some(direction) = village.filter(|_| got.stop == "51b21f") {
+                // The kernel names the first tile it may enter, its caller the village's.
+                assert_eq!(want_frame[&0xc4], direction as u32, "{}", &line[..160]);
+            } else {
+                assert_eq!(got.frame, want_frame, "frame\n{}", &line[..160]);
+            }
             let after: Vec<i64> = want[2].split(',').map(num).collect();
             let founded = want[3] == "1";
             let plan_write = want[4] == "1";
@@ -654,9 +680,7 @@ mod site_tests {
             }
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
-        assert_eq!(found_count, 190, "{found_count}");
-        assert_eq!(plan_count, 9, "{plan_count}");
-        eprintln!("{seen:?}");
+        (seen, found_count, plan_count)
     }
 }
 

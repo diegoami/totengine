@@ -536,7 +536,7 @@ impl WorldState {
         let landing = inp.want != 0 && inp.lm_cities >= 5 && inside;
         if landing {
             if inp.moves >= inp.move_byte && !(inp.near_dist == 0 && inp.f4 == 1) {
-                let coast = self.coast_direction(unit);
+                let coast = self.coast_direction(rules, unit);
                 put(&mut out.frame, 0xc4, i64::from(coast));
                 if coast >= 0 && coast != 8 {
                     out.mission_write = Some(0x62);

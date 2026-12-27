@@ -1316,14 +1316,14 @@ fn cities_of(w: &WorldState, civ: usize) -> i32 {
 
 /// The first of the eight neighbours, in the original's order, that `unit` may enter on its landmass
 /// and that holds a village: the tests of [`WorldState::rest_site_search`] with `0x57093f` asked per tile.
-pub(super) fn village_beside(
+pub(crate) fn village_beside(
     w: &WorldState,
     rules: &Rules,
     unit: usize,
     landmass: i32,
 ) -> Option<usize> {
     let u = &w.units[unit];
-    let sites = SiteMap::from_world(w);
+    let sites = SiteMap::of_the_ai(w, rules);
     let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x10 != 0;
     (0..8).find(|&j| {
         let (dx, dy) = SITE_RING[j];

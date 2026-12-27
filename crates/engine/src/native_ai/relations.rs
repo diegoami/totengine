@@ -19,8 +19,8 @@
 //!
 //! **The border to a person's talks.** The original decides in the same routines *that* a person is addressed;
 //! those places are kept as [`Person`]: the window of a meeting (`0x450421`) and a computer civ's turn to speak
-//! (`0x529fbd`) go on in [`super::parley`]; its demands (`0x52b2a4`) and an ally's call for help (`0x44b355`) are not
-//! ported and never made.
+//! (`0x529fbd`) go on in [`super::parley`], and so do its demands (`0x52b2a4`) and an ally's call for help
+//! (`0x44b355`) in games that ask for them ([`super::parley::whole`]).
 //!
 //! **Engine policy:** the draws come from the AI block's own stream. The word `0x65a360` (whom a person met) is not kept.
 
@@ -41,6 +41,8 @@ pub(super) const ENDED: u32 = 0x40;
 pub(super) const EMBASSY: u32 = 0x80;
 /// They met since the marks were last looked at.
 pub(super) const MET: u32 = 0x400;
+/// They have fought since the last treaty.
+pub(super) const FOUGHT: u32 = 0x200;
 /// It wants revenge; `REVENGE_NEW` keeps it once from being forgotten.
 pub(super) const REVENGE: u32 = 0x800;
 pub(super) const REVENGE_NEW: u32 = 0x80000;
@@ -418,6 +420,9 @@ impl WorldState {
             if let Some((one, other)) = ally {
                 if !self.wants_war(rules, one, other) {
                     talks.persons.push(Person::Plea(one, other));
+                    if talks.live {
+                        self.await_plea(one, other);
+                    }
                 }
             }
         }
@@ -528,6 +533,9 @@ impl WorldState {
                 }
             }
             talks.persons.push(Person::Demand(civ, person));
+            if talks.live {
+                self.await_demand(civ, person);
+            }
         }
     }
 

@@ -527,6 +527,10 @@ enum Modal {
         decision: u64,
         question: ending::Question,
     },
+    /// The advances the person may take in an exchange ([`emissary`]). One must be taken.
+    Learn {
+        items: Vec<u8>,
+    },
     /// An emissary's question ([`emissary`], row 9). It has to be answered; Esc says no.
     Emissary {
         decision: u64,
@@ -1171,9 +1175,13 @@ impl Client {
                 }
             }
             Some(Decision::Ransom { id, city, gold }) => self.open_ransom(id, city, gold),
-            Some(Decision::Emissary { id, civ, key, gold }) => {
-                self.open_emissary(id, civ, key, gold)
-            }
+            Some(Decision::Emissary {
+                id,
+                civ,
+                key,
+                gold,
+                about,
+            }) => self.open_emissary(id, civ, key, gold, about),
             None => self.open_long_move(),
         }
     }
@@ -2779,6 +2787,7 @@ impl Client {
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
                     | Modal::Emissary { .. }
+                    | Modal::Learn { .. }
                     | Modal::Ending(_)
                     | Modal::Goal => unreachable!("handled by route_accept"),
                     Modal::Wizard => unreachable!("handled by wizard_action"),
@@ -4305,7 +4314,7 @@ impl Client {
                 .iter()
                 .map(|&e| (i32::from(e), pillage_label(e).to_string()))
                 .collect(),
-            Some(Modal::StealList { items, .. }) => items
+            Some(Modal::StealList { items, .. } | Modal::Learn { items, .. }) => items
                 .iter()
                 .map(|&t| (i32::from(t), self.tech_name(usize::from(t))))
                 .collect(),
@@ -4617,6 +4626,7 @@ impl Client {
                 | Modal::SpyUnit { .. }
                 | Modal::Bribe { .. }
                 | Modal::StealList { .. }
+                | Modal::Learn { .. }
                 | Modal::SabotageList { .. }
                 | Modal::Pillage { .. }
                 | Modal::Improvements { .. } => {
@@ -4707,6 +4717,7 @@ impl Client {
                 Modal::Name
                     | Modal::Research
                     | Modal::Government { .. }
+                    | Modal::Learn { .. }
                     | Modal::Talks
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
@@ -4811,6 +4822,7 @@ impl Client {
             if !matches!(
                 modal,
                 Modal::Government { .. }
+                    | Modal::Learn { .. }
                     | Modal::Talks
                     | Modal::Retire(_)
                     | Modal::LongMove { .. }
@@ -5305,6 +5317,7 @@ impl Client {
                     Modal::SpyUnit { .. } => "Spy Options",
                     Modal::Bribe { label, .. } => label,
                     Modal::StealList { .. } => "Which technology should we steal?",
+                    Modal::Learn { .. } => "Choose an advance",
                     Modal::SabotageList { .. } => "Which improvement should we sabotage?",
                     // Game.txt @PILLAGEWHAT.
                     Modal::Pillage { .. } => "What should we destroy?",

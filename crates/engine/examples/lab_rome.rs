@@ -167,7 +167,18 @@ impl Story {
     }
 }
 
+/// Guards and strikers on their way together to a tile beside a city to be taken.
+struct Raid {
+    target: At,
+    beside: At,
+    units: BTreeSet<usize>,
+    /// The turn it is given up.
+    until: i16,
+}
+
 struct Player<'a> {
+    raid: Option<Raid>,
+    raids: (usize, usize),
     s: HumanSession,
     rules: &'a Rules,
     strategy: Strategy,
@@ -179,6 +190,10 @@ struct Player<'a> {
     tune: BTreeMap<String, usize>,
     story: Story,
     refused: BTreeMap<String, usize>,
+}
+
+fn raid_target(raid: &Option<Raid>) -> At {
+    raid.as_ref().map_or((0, 0), |r| r.target)
 }
 
 fn apart(o: &HumanView, a: At, b: At) -> i32 {
@@ -223,6 +238,18 @@ impl Player<'_> {
             *builds.entry(item).or_default() += 1;
         }
         println!("riots {riots} of {} builds {builds:?}", v.cities.len());
+        let enemies = self.enemies(&v);
+        let garrisons = self.garrisons(&v);
+        let inside: Vec<String> = (v.observation.cities.iter())
+            .filter(|c| c.owner == 1)
+            .map(|c| {
+                let at = (c.x, c.y);
+                let have = garrisons.get(&at).map_or(0, Vec::len);
+                let need = self.need(&v, at, &enemies);
+                format!("{}*{} {have}/{need}", c.name, self.worth(at))
+            })
+            .collect();
+        println!("posts {}", inside.join(", "));
         let mut kinds: BTreeMap<u8, usize> = BTreeMap::new();
         for u in v.observation.units.iter().filter(|u| u.owner == 1) {
             *kinds.entry(u.type_id).or_default() += 1;
@@ -755,7 +782,9 @@ impl Player<'_> {
             let free = |u: &UnitView| orders.get(&u.index).is_none_or(|o| o & 0x0f != 0x0c);
             spare.extend(stack.into_iter().filter(|u| free(u)));
         }
-        spare.retain(|u| u.moves_left > 0);
+        let raiders = self.raid.iter().flat_map(|r| &r.units).copied();
+        let raiders: BTreeSet<usize> = raiders.collect();
+        spare.retain(|u| u.moves_left > 0 && !raiders.contains(&u.index));
         want.sort_by_key(|w| std::cmp::Reverse(w.0));
         let active = self.strategy == Strategy::Active;
         let lands = if active { Self::lands(&v) } else { Vec::new() };
@@ -791,6 +820,9 @@ impl Player<'_> {
             .collect();
         // Arelate falls to the barbarians before the first turn and is weakly held.
         let early = active && v.observation.turn <= self.knob("early", 12) as i16;
+        if active && self.knob("raid", 1) == 1 {
+            self.gather(&v, &enemies, &lands, &mut spare);
+        }
         // Only the last board counts: what is taken then need not be held for long.
         let reach = if active && v.observation.turn >= self.knob("late", 200) as i16 {
             self.knob("latereach", 8) as i32
@@ -840,6 +872,130 @@ impl Player<'_> {
                 .min_by_key(|t| apart(&v, here, *t));
             if let (Some(to), Some(unit)) = (beside, Self::entity(&v, u.index)) {
                 self.send(Command::GoTo { unit, to });
+            }
+        }
+    }
+
+    /// Raids on lost objectives: whoever is spare gathers in the city of ours nearest to one, and
+    /// when enough are there they go together, the guards for the night, the strikers for the day.
+    fn gather(
+        &mut self,
+        v: &HumanView,
+        enemies: &[UnitView],
+        lands: &[Option<u16>],
+        spare: &mut Vec<UnitView>,
+    ) {
+        let turn = v.observation.turn;
+        let index =
+            |at: At| usize::from(at.1) * usize::from(v.observation.w2 / 2) + usize::from(at.0 / 2);
+        let land = |at: At| lands.get(index(at)).copied().flatten();
+        let owner = |at: At| {
+            let mut cities = v.observation.cities.iter();
+            cities.find(|c| (c.x, c.y) == at).map(|c| c.owner)
+        };
+        if let Some(raid) = &mut self.raid {
+            let ours =
+                |i: &usize| (v.observation.units.iter()).any(|u| u.index == *i && u.owner == 1);
+            raid.units.retain(ours);
+            let taken = owner(raid.target) == Some(1);
+            if taken || turn > raid.until || raid.units.len() < 2 {
+                self.raids.1 += usize::from(taken);
+                self.raid = None;
+            }
+        }
+        if let Some(raid) = &self.raid {
+            let (beside, units) = (raid.beside, raid.units.clone());
+            for u in v
+                .observation
+                .units
+                .iter()
+                .filter(|u| units.contains(&u.index))
+            {
+                if (u.x, u.y) != beside && apart(v, (u.x, u.y), raid_target(&self.raid)) > 1 {
+                    if let Some(unit) = Self::entity(v, u.index) {
+                        self.send(Command::GoTo { unit, to: beside });
+                    }
+                }
+            }
+            return;
+        }
+        let calm: BTreeSet<u8> = (v.contacts.iter())
+            .filter(|c| c.relationship != ContactRelationship::War)
+            .map(|c| c.civilization)
+            .collect();
+        let own: Vec<At> = (v.observation.cities.iter())
+            .filter(|c| c.owner == 1)
+            .map(|c| (c.x, c.y))
+            .collect();
+        let steps = self.knob("raidsteps", 5) as i32;
+        // The worthiest city near one of ours, and that one.
+        let goal = (v.observation.cities.iter())
+            .filter(|c| c.owner != 1 && !calm.contains(&c.owner))
+            .map(|c| ((c.x, c.y), self.worth((c.x, c.y))))
+            .filter(|(_, worth)| *worth > 0)
+            .filter_map(|(at, worth)| {
+                let base = (own.iter())
+                    .filter(|o| land(**o) == land(at))
+                    .min_by_key(|o| apart(v, **o, at))?;
+                let far = apart(v, *base, at);
+                (far <= steps).then_some((3 * worth - far, at, *base))
+            })
+            .max();
+        let Some((_, target, base)) = goal else {
+            return;
+        };
+        let striker = |u: &UnitView| self.rules.unit_attack(usize::from(u.type_id)) >= Some(8);
+        let there: Vec<&UnitView> = spare.iter().filter(|u| (u.x, u.y) == base).collect();
+        let strikers: Vec<usize> = (there.iter().filter(|u| striker(u)).map(|u| u.index)).collect();
+        let guards: Vec<usize> = (there.iter())
+            .filter(|u| !striker(u) && self.defense(u.type_id) > 0.)
+            .map(|u| u.index)
+            .collect();
+        let (few, some) = (self.knob("strikers", 3), self.knob("guards", 4));
+        if strikers.len() >= few && guards.len() >= some {
+            let beside = (AROUND.iter())
+                .map(|(dx, dy)| {
+                    (
+                        target.0.wrapping_add_signed(*dx),
+                        target.1.wrapping_add_signed(*dy),
+                    )
+                })
+                .filter(|t| land(*t) == land(target) && owner(*t).is_none())
+                .filter(|t| !(v.observation.units.iter()).any(|e| (e.x, e.y) == *t && e.owner != 1))
+                .min_by_key(|t| {
+                    let ground = (self.ground(v, *t) * 2.) as i32;
+                    (apart(v, base, *t) * 2 - ground, *t)
+                });
+            let Some(beside) = beside else { return };
+            let units: BTreeSet<usize> = (strikers.into_iter())
+                .take(2 * few)
+                .chain(guards.into_iter().take(some + 2))
+                .collect();
+            for &slot in &units {
+                if let Some(unit) = Self::entity(v, slot) {
+                    self.send(Command::GoTo { unit, to: beside });
+                }
+            }
+            spare.retain(|u| !units.contains(&u.index));
+            self.raids.0 += 1;
+            let until = turn + apart(v, base, beside) as i16 + 5;
+            self.raid = Some(Raid {
+                target,
+                beside,
+                units,
+                until,
+            });
+            return;
+        }
+        let far = self.knob("gather", 12) as i32;
+        let goers: Vec<UnitView> = (spare.iter())
+            .filter(|u| (u.x, u.y) != base && land((u.x, u.y)) == land(base))
+            .filter(|u| apart(v, (u.x, u.y), base) <= far && self.quiet(v, enemies, u, base))
+            .cloned()
+            .collect();
+        for u in goers {
+            if let Some(unit) = Self::entity(v, u.index) {
+                self.send(Command::GoTo { unit, to: base });
             }
         }
     }
@@ -919,6 +1075,8 @@ impl Player<'_> {
                 .filter(|_| self.strategy == Strategy::Trade && near == 0 && c.size > 3)
             {
                 Some(caravan)
+            } else if active && have > need + 1 && killer.is_some() && self.knob("raid", 1) == 1 {
+                killer
             } else if have < need + 1 {
                 guard
             } else {
@@ -1236,6 +1394,8 @@ fn main() -> Result<(), String> {
             let saved = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
             let worth = worth_of(&saved);
             let mut p = Player {
+                raid: None,
+                raids: (0, 0),
                 s,
                 rules: &files.rules,
                 strategy,
@@ -1267,6 +1427,7 @@ fn main() -> Result<(), String> {
             if std::env::var_os("LAB_STORY").is_some() {
                 p.story.print();
             }
+            println!("raids {} begun, {} won", p.raids.0, p.raids.1);
             if std::env::var_os("LAB_REFUSED").is_some() {
                 println!("{:#?}", p.refused);
             }

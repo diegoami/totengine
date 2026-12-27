@@ -666,6 +666,12 @@ pub(crate) mod tests {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let rules = rules();
         assert_eq!(useful_corrections(&rules), SPENT_ATTACKERS);
+        // With missiles alone there is nothing to correct: those were spent all along.
+        let mut missiles = rules.clone();
+        for t in [24, 25, 33] {
+            missiles.sections.get_mut("UNITS").unwrap().rows[t][13] = "000000000000000".into();
+        }
+        assert_eq!(useful_corrections(&missiles), 0);
         let (mut checked, mut stay) = (0, 0);
         for line in include_str!("../../../docs/evidence/spent-attacker-vectors.txt")
             .lines()

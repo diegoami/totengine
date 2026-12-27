@@ -34,6 +34,7 @@ pub mod capture_production;
 pub mod capture_units;
 pub mod caravan;
 pub mod cascade;
+pub mod character;
 pub mod citizens;
 pub mod city_info;
 pub mod city_names;
@@ -404,6 +405,8 @@ pub struct WorldState {
     /// The state of the original's unit AI ([`native_ai`]); none until a civ of the policy
     /// `original-units-1` runs its units.
     pub native_ai: Option<Box<native_ai::NativeAi>>,
+    /// Settings of ours for civs of the policy `character-1` ([`character`]); empty in every other game.
+    pub(crate) cast: character::Cast,
     /// The automated units of people ([`native_ai`]'s `automated`), where a session has asked for their work.
     pub(crate) automation: native_ai::automated::Automation,
     /// The barbarians' turn, where a session has asked for it.
@@ -584,6 +587,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         combat_rng: combat::CrtRand::new(rng_seed as u32),
         rng_seed,
         native_ai: None,
+        cast: Default::default(),
         automation: Default::default(),
         barbarians: Default::default(),
         city_news: Vec::new(),
@@ -980,6 +984,10 @@ impl WorldState {
         if let Some(ai) = &self.native_ai {
             mix(&mut h, b"native-ai|");
             mix(&mut h, &ai.digest(self));
+        }
+        if let Some(cast) = self.cast.digest() {
+            mix(&mut h, b"characters|");
+            mix(&mut h, cast.as_bytes());
         }
         if let Some(automation) = self.automation_digest() {
             mix(&mut h, b"automation|");

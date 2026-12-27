@@ -34,30 +34,45 @@ impl LineUp {
         self.0.iter().all(|p| *p == self.0[0]).then_some(self.0[0])
     }
 
-    /// The seats the original's AI does not play, a bit each.
-    pub(crate) fn others(&self) -> u8 {
+    /// The seats with a character ([`crate::character`]), a bit each.
+    pub(crate) fn characters(&self) -> u8 {
         (1..8)
-            .filter(|&civ| self.of(civ) != AiPolicy::OriginalUnits1)
+            .filter(|&civ| self.of(civ) == AiPolicy::Character1)
             .fold(0, |bits, civ| bits | 1 << civ)
     }
 
-    /// Whether the original's AI plays any seat.
+    /// The seats the original's ported AI does not run, a bit each.
+    pub(crate) fn others(&self) -> u8 {
+        (1..8)
+            .filter(|&civ| !self.of(civ).runs_the_originals())
+            .fold(0, |bits, civ| bits | 1 << civ)
+    }
+
+    /// Whether the original's ported AI runs any seat.
     pub(crate) fn has_the_originals(&self) -> bool {
-        self.0.contains(&AiPolicy::OriginalUnits1)
+        self.0.iter().any(|p| p.runs_the_originals())
+    }
+
+    /// A policy of a watched seat: those of every game, and `character-1`.
+    fn policy(id: &str) -> Result<AiPolicy, String> {
+        match id {
+            crate::character::POLICY => Ok(AiPolicy::Character1),
+            _ => AiPolicy::parse(id),
+        }
     }
 
     /// Reads what [`LineUp`] prints: a policy for all, then exceptions by civ number, as in
     /// `original-units-1,3=builtin-1`.
     pub fn parse(text: &str) -> Result<Self, String> {
         let mut parts = text.split(',');
-        let mut all = Self::from(AiPolicy::parse(parts.next().unwrap_or_default())?);
+        let mut all = Self::from(Self::policy(parts.next().unwrap_or_default())?);
         for part in parts {
             let seat = part.split_once('=').and_then(|(civ, id)| {
                 let civ = civ.parse().ok().filter(|c| (1..8).contains(c))?;
                 Some((civ, id))
             });
             let (civ, id) = seat.ok_or_else(|| format!("{part}: a civ, 1 to 7, = and a policy"))?;
-            all = all.with(civ, AiPolicy::parse(id)?);
+            all = all.with(civ, Self::policy(id)?);
         }
         Ok(all)
     }

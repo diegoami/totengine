@@ -79,7 +79,9 @@ fn main() {
                 AiPolicy::BuiltIn1 => {
                     Box::new(BuiltInAi::new(&rules, u64::from(seed), civ as u8).unwrap())
                 }
-                AiPolicy::OriginalUnits1 => panic!("original-units-1 plays generated games only"),
+                AiPolicy::OriginalUnits1 | AiPolicy::Character1 => {
+                    panic!("{} plays elsewhere", policy.id())
+                }
             });
         }
         for _ in 0..turns {

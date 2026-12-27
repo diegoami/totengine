@@ -309,7 +309,7 @@ impl Facts {
         let human_wonder_group_minimum =
             human_wonder_range(world.human_mask, &civs.map(|civ| civ.scoring.wonder_groups)).0;
 
-        let leader = leader_at(rules, world.ai_state.leader_ids[owner]);
+        let leader = leader_of(world, rules, owner);
         let landmass = chooser::Landmass {
             marks: world.ai_state.landmass_flags[owner][region],
             city_size_sum: ai.tables[owner].sizes[region],
@@ -466,6 +466,18 @@ impl Facts {
 
 fn signed_byte(value: Option<u32>) -> i8 {
     value.unwrap_or_default() as u8 as i8
+}
+
+/// The leader's three traits, or the civ's own temper.
+pub(super) fn leader_of(world: &WorldState, rules: &Rules, civ: usize) -> wonders::Leader {
+    match world.temper(civ) {
+        Some(t) => wonders::Leader {
+            aggression: t.attack,
+            expansion: t.expand,
+            civilization: t.civilize,
+        },
+        None => leader_at(rules, world.ai_state.leader_ids[civ]),
+    }
 }
 
 fn leader_at(rules: &Rules, leader: i16) -> wonders::Leader {

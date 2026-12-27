@@ -205,10 +205,23 @@ class Old:
         self.regions = [d[at + 16 * k:at + 16 * k + 16] for k in range(64)]
         at += 1024
         units, cities = u("<2h", d, g + 0x2E)
-        self.units = [d[at + 26 * k:at + 26 * k + 26] for k in range(units)]
-        at += 26 * units
-        self.cities = [d[at + 84 * k:at + 84 * k + 84] for k in range(cities)]
-        at += 84 * cities
+        # 0x2c has a number behind each record, 0 for a unit or city that is gone; a unit's has two bytes more.
+        own = self.number == 0x2C
+        size = 32 if own else 26
+        self.units = [d[at + size * k:at + size * k + 26] for k in range(units)]
+        self.unit_lives = [not own or any(d[at + size * k + 26:at + size * k + 30]) for k in range(units)]
+        at += size * units
+        size = 88 if own else 84
+        self.cities = [d[at + size * k:at + size * k + 84] for k in range(cities)]
+        self.city_lives = [not own or any(d[at + size * k + 84:at + size * k + 88]) for k in range(cities)]
+        at += size * cities
+        # Some authors' files say one owner in a city's record and another on its tile.
+        self.odd = set()
+        for k, c in enumerate(self.cities):
+            x, y = u("<2h", c)
+            tile = self.tiles[y * (self.w // 2) + x // 2] if self.city_lives[k] else None
+            if tile and tile[5] >> 4 != c[8]:
+                self.odd.add(k)
         self.leaders, self.cursor = d[at:at + 63], d[at + 63:at + 67]
         at += 67 + 48 * (1 if d[g + 0x1A] == 0 else bin(d[g + 0x23]).count("1"))
         self.power, self.layout, self.views = d[at:at + 1200], d[at + 1200:at + 1306], d[at + 1306:at + 1386]
@@ -286,14 +299,14 @@ def compare(o, old):
         same("unit: orders", u[17], {11: 12, 27: 28}.get(want[15], want[15]))
         same("unit: home to destination", u[18:24], want[16:22])
         same("unit: stack", u[26:30], want[22:26])
-        same("unit: alive", struct.unpack_from("<I", u, 30)[0] != 0, True)
+        same("unit: alive", struct.unpack_from("<I", u, 30)[0] != 0, old.unit_lives[k])
     for k, want in enumerate(old.cities):
         c = raw(0x5FD150 + 92 * k, 92)
         x, y = struct.unpack_from("<2h", want)
         same("city: place", struct.unpack_from("<3h", c), (x, y, 0))
         same("city: flags to worked tiles", c[6:54], want[4:52])
         same("city: trade to unrest", c[60:86], want[58:84])
-        same("city: alive", struct.unpack_from("<I", c, 86)[0] != 0, True)
+        same("city: alive", struct.unpack_from("<I", c, 86)[0] != 0, old.city_lives[k])
         making, now = struct.unpack("bb", bytes([want[57], c[59]]))
         # By name: from the spaceship's first part on, Test of Time's numbers are one higher.
         same("city: production", now, making if making > -35 else making - 1)
@@ -301,6 +314,8 @@ def compare(o, old):
         for b in range(1, 35):
             same("asked: buildings", o.call(0x43002E, k, b) != 0, built >> b & 1 != 0)
         same("asked: transporter", o.call(0x43002E, k, 35) != 0, False)
+        if not old.city_lives[k] or k in old.odd:
+            continue
         same("asked: city on its tile", signed(o.call(0x57042E, x, y, 0)), struct.unpack("b", want[8:9])[0])
         same("asked: owner of its tile", signed(o.call(0x570169, x, y, 0)), struct.unpack("b", want[8:9])[0])
     same("leaders", b"".join(raw(0x606F48 + 60 * k + 3, 1) + raw(0x606F48 + 60 * k + 5, 1) + raw(0x606F48 + 60 * k + 4, 1)
@@ -319,10 +334,10 @@ def fnv(data):
     return h
 
 
-def converted(original, tot, mge):
-    """The conversion's part of the report, and a line for each file."""
+def converted(original, tot, mge, spoil=True):
+    """The conversion's part of the report, and a line for each file. `spoil` works on the first one, Rome."""
     tool = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")) / "release/examples/convert_old"
-    lines, checks, bad = [], Counter(), Counter()
+    lines, checks, bad, odd = [], Counter(), Counter(), 0
     with tempfile.TemporaryDirectory() as out:
         subprocess.run([tool, mge, out], check=True)
         for line in (Path(out) / "list").read_text().splitlines():
@@ -333,12 +348,17 @@ def converted(original, tot, mge):
             wrong = compare(original, old) if taken else Counter({"not taken": 1})
             checks.update(wrong.keys())
             bad.update({k: v for k, v in wrong.items() if v})
+            odd += len(old.odd)
             lines.append(f"{name}|0x{old.number:x}|{len(source)}|{fnv(source):016x}|{len(data)}|{fnv(data):016x}|"
                          f"{'read to the end' if taken and at == len(data) else f'stopped at {at}'}|{old.w}x{old.h}|"
                          f"{len(old.units)}|{len(old.cities)}|{sum(wrong.values())}")
         some = (Path(out) / "0").read_bytes()
     today = [original.load(p.read_bytes()) == (True, p.stat().st_size) for p in installed(tot)
              if p.read_bytes()[10] == 0x32 and p.suffix.lower() == ".scn"]
+    if not spoil:
+        return {"files": len(lines), "read to the end": sum("|read to the end|" in x for x in lines),
+                "kinds of comparison": sorted(checks), "differences": dict(bad),
+                "cities whose tile has another owner in the old file already": odd}, lines
     # What the comparison says to a conversion with one mistake in it: Rome, with its last city's or unit's record spoilt.
     first = Old((Path(mge) / lines[0].split("|")[0]).read_bytes())
     behind = 63 + 4 + 60 + 1386 + 100 + 340
@@ -399,8 +419,15 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--write", action="store_true")
     p.add_argument("--check", action="store_true")
+    p.add_argument("--folder", help="convert and compare the older files under this folder instead, and print the result")
     a = p.parse_args()
     tot, mge = os.environ.get("CIVTOT_HOME"), os.environ.get("CIVMGE_HOME")
+    if a.folder and tot:
+        original = Original((Path(tot) / "civ2.bak").read_bytes())
+        report, lines = converted(original, tot, a.folder, spoil=False)
+        print(HEADER + "\n".join(lines))
+        print(json.dumps(report, indent=1))
+        return int(bool(report["differences"]))
     if not (tot and mge):
         print("skipping: CIVTOT_HOME and CIVMGE_HOME are both needed")
         return 0

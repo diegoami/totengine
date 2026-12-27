@@ -53,6 +53,7 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 | `further-types.json` | `crates/engine/src/original_production/situation.rs` | `types_past_the` | 2 |
 | `further-types-answer.json` | `crates/engine/src/original_production/chooser_wrapper.rs` | `types_past_the` | 1 |
 | `further-types-checksum.json` | `crates/engine/src/original_production/state.rs` | `further_types_are` | 2 |
+| `old-save-numbered.json` | `crates/tot-kit/src/old_save.rs` | `old_save` (`-p tot-kit --lib`) | 7 |
 | `road-search.json` | `crates/engine/src/connections.rs` | `connections` | 6 |
 | `move-unit.json` | `crates/engine/src/effects.rs` | `native_move_unit` | 15 |
 
@@ -63,6 +64,7 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 - The scenario event MOVEUNIT sends a computer civilization's units on their way, in new games.
 - The original's AI builds in scenarios with more than 80 unit types. No computer city chose anything there before: American War of Independence, Napoleon I, the Spanish Civil War, Korea, Burma and others.
 - The original's AI plays scenarios of several maps where no unit stands on the others: Napoleon I, Battle World War II, Lost Colony.
+- Scenarios of the last version of Multiplayer Gold (0x2c) open and are played by both AIs, as the older ones are.
 - Games with many cities or trade routes play faster, most with our own AI.
 - A scenario's folder may bear an accent.
 - Watching: nations read as such ("France takes Ulm from Austria"), a calendar of turns is not written twice, long names fit the Follow button, long event texts keep their lines and show where they are cut.
@@ -121,3 +123,26 @@ Mutations: `staged-talks.json`, `crates/engine/src/native_ai/parley.rs`, `native
 * Tiles in sight are marked, not sorted; the Rules' advances are read once instead of twice.
 
 Eight rounds each, results equal but for the time: Cradle of Blood 11.8 to 7.2 seconds, Mongols 10.2 to 4.3, the Fall of Rome 4.1 to 1.9 (`builtin-1`). The original's AI, which looks at the world itself, gains little.
+
+## Multiplayer Gold's last version, 0x2c
+
+`row35-old-scenarios.md` refused it for want of files. 14 scenarios of the Scenario League have the number. It is 0x28 with a number behind each unit (4 bytes, and 2 more that are 0 in every file) and each city (4 bytes): the unit's or city's own, and **0 for one that is gone**. Measured, not read anywhere: each file then ends at its last byte, all 2,036 cities have their names in place, the units of number 0 are the ones off the map, and the units counted by type and civ are the file's own tables, without one difference in 14 files. We keep the number, so what is gone stays gone.
+
+*Native*, `tools/old_save_check.py --folder`, evidence `old-saves-league.json`: civ2.bak's loader reads our conversion of 27 downloaded files (15 of 0x2c, 12 of 0x28) to the last byte, and its memory agrees with the old files in all 45 kinds of comparison. 14 cities stand on a tile that is another's in the author's own file; both are carried over, and the check names their number.
+
+Refused: a saved game with events under way, as before, and a game of several people of number 0x2c, whose form nobody has seen here.
+
+24 scenarios for the ages that Test of Time's own are thin in, each opened with both AIs:
+
+| Age | Scenarios |
+| --- | --- |
+| Middle Ages | Hundred Years' War, The Age of Crusades, The Viking Age, Reconquista, War of the Roses, The Teutonic Knights |
+| Renaissance and early modern | The Italian Wars, The Spanish Armada, The Thirty Years' War, The English Civil War, Sengoku Jidai, The Habsburg Bid for Mastery |
+| Napoleonic | The Age of Napoleon, Bonaparte II, War of 1812 |
+| Industrial | Blood and Iron, The Boer War, The Great Game |
+| First World War | The First World War, World War One |
+| Cold War | Iron Curtain, The Falklands War, Yom Kipur, Six Days and Six Hours |
+
+## Open: DESTROYACIVILIZATION
+
+Eight Test of Time scenarios and four of the older ones name it. The original has it: the parser `0x4d886a` sets 0x400 in the event's word `+4`; the handler `0x4d1f1b` takes the civ named (-3 and -4 are the trigger's two), leaves one that is dead, sets the game's end `0x5f46f4` to 4 for the person whose turn it is, and calls `0x4bc2d3(civ, 1, 1)`: units and cities go, wonders become -2, borders and the map's marks are cleared, the civ's bit in `0x60765a` falls, and `0x488499` may begin a new tribe. Not ported. No scenario is stopped by it.

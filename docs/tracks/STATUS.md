@@ -257,6 +257,8 @@ Pull request 911 merged: the Falklands War won to a plan, by hand and by a progr
 
 Pull request 912 merged: the original's AI remembers who has noticed a unit; 12,513 of 12,546 whole visits equal the original's. Gate at e4d3a0d0: Rust 1436 passed, 0 failed, 29 ignored; desktop 261 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. 28 listed wins: 24 by the same side, four with new seeds. Falklands program 47 of 48.
 
+Pull request 913 merged: a recorded win is watched on the map (--replay); units cross between maps, offered to no client yet. Gate at b505500d: Rust 1449 passed, 0 failed, 29 ignored; desktop 266 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. No change of play in games on one map.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

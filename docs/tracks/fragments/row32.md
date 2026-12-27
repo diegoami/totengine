@@ -191,7 +191,7 @@ As the Huns decide the Fall of Rome, the next trial was theirs. **It does not he
 
 `7 target K V`: after the civ's strategy pass a note to attack, worth V, for the K objective cities of its enemies nearest to its own. The original's pass writes such notes for foreign cities with a worth of 2 to 4 and sends idle attackers by them; so nothing ported changes.
 
-Tuning on seeds 1 to 12, the Huns' version, mean difference to `original-units-1`: +5.9 (3 4), +1.8 (3 12), +5.3 (8 12), +7.6 (1 30); then +2.9 (2 30), +3.8 (1 99), **+11.2** (3 30), +7.0 (1 12). All eight were better, and that was the seeds: the Huns of `original-units-1` have 8.6 on average there, and 13.6 to 14.2 on those below.
+Tuning on seeds 1 to 12, the Huns' version, mean difference to `original-units-1`: +5.9 (3 4), +1.8 (3 12), +5.3 (8 12), +7.6 (1 30); then +2.9 (2 30), +3.8 (1 99), **+11.2** (3 30), +7.0 (1 12). All eight were better, most likely because of the seeds: the Huns of `original-units-1` have 8.6 on average there, and 13.6 to 14.2 on those below.
 
 Judged with `3 30`, both rows fixed before they were played:
 

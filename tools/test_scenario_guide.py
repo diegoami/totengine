@@ -89,6 +89,11 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(text.count("| Fours |"), 2)
         self.assertEqual(text.count("| Ones |"), 3)
 
+    def test_the_likeliest_win_is_named_beside_the_first(self):
+        rare, often, best = result(("1", [0, 2, 0, 1, 0], 4, 16, 1)), result(("1", [0, 3, 0, 0, 0], 1, 15, 1)), result(("1", [1, 0, 0, 2, 0], 9, 20, 0))
+        won = entry({guide.ORIGINAL: rare, guide.OWN: often, "builtin-1,1=original-units-1": best})
+        self.assertEqual([row["show"]["seed"] for *_, row in guide.shown(won)], [4, 1, 9])
+
     def test_without_a_win_the_best_game_is_named(self):
         lost = entry({guide.ORIGINAL: result(("1", [0, 0, 0, 3, 0], 2, 9, 3)), guide.OWN: result(("1", [0, 0, 1, 2, 0], 7, 11, 2))})
         text = "\n".join(guide.section(lost))

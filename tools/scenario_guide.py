@@ -146,15 +146,18 @@ def gather(args):
 def shown(entry):
     """The games the page names, `(lineup, civ, row)`: the wins, in the order of the line-ups. Without a win, the best game."""
     rows = [(lineup, civ, row) for lineup, result in entry["results"].items() for civ, row in result["civs"].items()]
-    # For each civ its first line-up that wins, and the first with a decisive victory if that one has none.
-    first = {}
+    # For each civ the first line-up that wins, the one that wins most often, and one with a decisive victory.
+    winners = {}
     for row in rows:
         if row[2]["show"]["verdict"] < 2:
-            first.setdefault(row[1], []).append(row)
+            winners.setdefault(row[1], []).append(row)
     wins = []
-    for won in first.values():
-        decisive = [row for row in won if row[2]["show"]["verdict"] == 0][:1]
-        wins += won[:1] + [row for row in decisive if row is not won[0]]
+    for won in winners.values():
+        often = max(won, key=lambda row: sum(row[2]["counts"][:2]))
+        some = [won[0], often] + [row for row in won if row[2]["show"]["verdict"] == 0]
+        # The decisive one only where neither of the others is.
+        some = some[:2] if min(row[2]["show"]["verdict"] for row in some[:2]) == 0 else some[:3]
+        wins += [row for k, row in enumerate(some) if row not in some[:k]]
     if wins:
         return sorted(wins, key=rows.index)
     return sorted(rows, key=lambda r: (r[2]["show"]["verdict"], -r[2]["show"]["points"]))[:1]

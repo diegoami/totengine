@@ -109,6 +109,17 @@ class Arena(unittest.TestCase):
         self.assertEqual(names["odd-original-3"], "builtin-1,3=original-units-1")
         self.assertEqual(sum(1 for _, _, _, s in arena.BENCH for _ in arena.line_ups(s)), 50)
 
+    def test_the_first_pass_is_the_core_and_nothing_is_left_out(self):
+        jobs = list(arena.passes(list(range(1, 13))))
+        games = [(key, name, seed) for key, _, name, _, seeds in jobs for seed in seeds]
+        self.assertEqual((len(games), len(set(games))), (600, 600))
+        first = {(key, name) for key, name, _ in games[:180]}
+        self.assertEqual(len(first), 30)
+        self.assertEqual({s for *_, s in games[:180]}, set(range(1, 7)))
+        self.assertIn(("bronze", "own"), first)
+        self.assertIn(("fall-7", "odd-original-7"), first)
+        self.assertEqual(len(list(arena.passes([1], "fall-7"))), 4)
+
     def test_a_file_holds_one_line_up_and_a_seed_once(self):
         for games in ([game(1, 1, 1), game(1, 1, 1)], [game(1, 1, 1), game(2, 1, 1, "builtin-1")]):
             with self.assertRaises(SystemExit):

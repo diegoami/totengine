@@ -373,6 +373,10 @@ impl Client {
                 }
                 Ok(Some(true))
             }
+            Modal::WorldSeats => {
+                self.watch_generated()?;
+                Ok(Some(true))
+            }
             Modal::Goal => {
                 let goal = self.choice.ok_or("Select a goal explicitly")? as usize;
                 self.set_goal(Some(goal))?;
@@ -461,6 +465,10 @@ impl Client {
                 true
             }
             Some(Modal::ScenarioStart(choice)) if choice.seats_open => {
+                self.choose_seat(seats::Choice::Back);
+                true
+            }
+            Some(Modal::WorldSeats) => {
                 self.choose_seat(seats::Choice::Back);
                 true
             }
@@ -833,6 +841,7 @@ impl Client {
             modal,
             Modal::Scenarios
                 | Modal::ScenarioStart(_)
+                | Modal::WorldSeats
                 | Modal::OriginalSaves
                 | Modal::OriginalSaveReport { .. }
         ) {

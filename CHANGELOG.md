@@ -94,6 +94,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Watch from the command line**: `totplay --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1` starts a watched game without a click, and `totdesktop` takes the same words.
 - An older edition's scenario with an events file for each civilization (Ancient Empires 3500 BC) uses the one of the civilization you play or look from, and says which. Small blue digits of some sheets no longer show at river mouths.
 - **Scenarios of the older editions** (Multiplayer Gold, Fantastic Worlds, Conflicts in Civilization) can be opened, watched and played: put a scenario's folder into the Test of Time installation. ToTEngine converts them, plays them by Test of Time's rules and says so; the original Test of Time refuses them.
 - The desktop client draws the pictures of a map tile as one; the film view is up to a third faster.
@@ -144,7 +145,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Experimental AI
 
-- **Characters**, a first step (`character-1`): the original's ported AI with settings of ours for a civilization, for watched scenarios only and never called the original's AI. The only sheet so far gives the Fall of Rome's Visigoths another temper, with no gain shown; the original's AI itself never reads one.
+- **Characters**, a first step (`character-1`): the original's ported AI with settings of ours for a civilization, for watched scenarios only and never called the original's AI. No setting tried so far made a civilization play better, so none is offered; the original's AI itself never reads one.
 - `original-units-1`: caravans on a ship step ashore or go on to choose a city; a city without food to spare may be given an irrigated tile; a surprise attack on a person counts double and may cost a republic or democracy its government. A saved game in which one of these came up is refused.
 - A transport of the experimental `original-units-1` no longer gets stuck when it comes to the sea a second time in one turn (14 of 96 long games had one).
 - Computer civs of the experimental `original-units-1` bribe units as the original's do (#883). This changes how the policy plays: a checkpoint of this policy from an earlier build is refused when loaded if an envoy met a unit in the open in it.

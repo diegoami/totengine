@@ -193,3 +193,23 @@ fn native_hungry_city_tile_vectors() {
     }
     assert!(lines.0 == 1500 && lines.1 > 200, "{lines:?}");
 }
+
+/// Production asks for a leader's traits here alone; a character's temper stands in for them.
+#[test]
+fn a_character_builds_by_its_own_temper() {
+    let rules = rules();
+    let mut w = campaign(1, 1).game.world;
+    let civ = usize::from(w.living_civs()[0]);
+    let read = |w: &crate::WorldState| {
+        let l = super::inputs::leader_of(w, &rules, civ);
+        [l.aggression, l.expansion, l.civilization]
+    };
+    let leader = read(&w);
+    let own = leader.map(|t| if t == 1 { -1 } else { t + 1 });
+    let [a, e, c] = own;
+    let sheet = format!("character-1\nscenario 0000000000000000\n{civ} temper {a} {e} {c}");
+    w.cast = crate::character::Sheet::parse(&sheet).unwrap().cast;
+    assert_eq!(read(&w), own);
+    w.cast = Default::default();
+    assert_eq!(read(&w), leader);
+}

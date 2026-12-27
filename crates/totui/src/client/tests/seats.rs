@@ -2,7 +2,7 @@
 use super::super::seats::Choice;
 use super::*;
 use engine::lineup::LineUp;
-use AiPolicy::{BuiltIn1, OriginalUnits1};
+use AiPolicy::{BuiltIn1, Character1, OriginalUnits1};
 
 const FILE: &str = "FallRome/ROMFALL.scn";
 
@@ -153,4 +153,68 @@ fn a_new_world_is_watched_with_a_bot_for_each_seat() {
     assert_eq!(c.loaded.as_ref().unwrap().session.lineup(), Some(odd));
     // For one game only.
     assert!(c.world_seats.is_none());
+}
+
+/// A character is offered where our sheet has one, under its own name and sign, and nowhere else.
+#[test]
+fn a_character_is_a_bot_of_its_own() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = start_box(scratch.path()) else {
+        return;
+    };
+    let Some(Modal::ScenarioStart(choice)) = &c.modal else {
+        panic!("{}", c.status);
+    };
+    let characters = choice.characters;
+    assert_ne!(characters, 0);
+    let has = |civ: u8| characters >> civ & 1 != 0;
+    let with = (1..8).find(|&civ| has(civ)).unwrap();
+    // The original's AI plays them all until somebody chooses a character.
+    assert_eq!(lineup(&c), OriginalUnits1.into());
+    button(&mut c, "Who plays whom");
+    assert_no_overlaps(&c, "who plays whom, with characters");
+    assert!(shows(&c, "It is not the original's AI."));
+    for civ in 1..8 {
+        let round: &[AiPolicy] = match has(civ) {
+            true => &[Character1, BuiltIn1, OriginalUnits1],
+            false => &[BuiltIn1, OriginalUnits1],
+        };
+        for bot in round {
+            c.action(Action::Seats(Choice::Civ(civ))).unwrap();
+            assert_eq!(lineup(&c).of(civ), *bot, "civ {civ}");
+        }
+    }
+    button(&mut c, "◊ All characters");
+    for civ in 1..8 {
+        let bot = if has(civ) { Character1 } else { OriginalUnits1 };
+        assert_eq!(lineup(&c).of(civ), bot);
+    }
+    // One of them, watched.
+    button(&mut c, "All: the original's AI");
+    c.action(Action::Seats(Choice::Civ(with))).unwrap();
+    c.seed = "7".into();
+    key(&mut c, "Enter");
+    assert!(c.watching(), "{}", c.status);
+    let bots = "● the original's AI · ◊ a ToTEngine character";
+    assert!(c.status.contains(bots) && shows(&c, bots), "{}", c.status);
+    let odd = LineUp::from(OriginalUnits1).with(with, Character1);
+    assert_eq!(c.loaded.as_ref().unwrap().session.lineup(), Some(odd));
+}
+
+/// A scenario without a sheet of ours has no such bot.
+#[test]
+fn no_character_without_a_sheet() {
+    let scratch = tempfile::tempdir().unwrap();
+    let file = "Scenario/Hannibal/Hannibal.scn";
+    let Some(mut c) = start_box(scratch.path()) else {
+        return;
+    };
+    if !Path::new(&c.home).join(file).is_file() {
+        return;
+    }
+    c.pick_scenario(file).unwrap();
+    button(&mut c, "Who plays whom");
+    assert!(!shows(&c, "character"));
+    c.action(Action::Seats(Choice::Characters)).unwrap();
+    assert_eq!(lineup(&c), OriginalUnits1.into());
 }

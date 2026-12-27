@@ -119,6 +119,7 @@ impl ValueContext {
             .and_then(|row| row.get(9))
             .and_then(|n| n.trim().parse::<i8>().ok())
             .ok_or("missing or invalid LEADERS civilized modifier")?;
+        let leader_modifier = world.temper(c).map_or(leader_modifier, |t| t.civilize);
         let scenario_flags = world
             .ai_state
             .scenario_flags

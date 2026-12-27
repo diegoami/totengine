@@ -1205,6 +1205,7 @@ mod tests {
         }
         let improvements = road.iter().map(|&r| if r { 0x10 } else { 0 }).collect();
         WorldState {
+            cast: Default::default(),
             game_over: None,
             production_context: None,
             power_order: [0; 8],

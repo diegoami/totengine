@@ -100,8 +100,19 @@ impl NativeAi {
 }
 
 impl WorldState {
+    /// The leader's bent for expansion (`0x606f49`).
+    pub(crate) fn leader_expansion(&self, rules: &Rules, civ: usize) -> i32 {
+        self.temper(civ).map_or_else(
+            || crate::restart::expansion(rules, self.ai_state.leader_ids[civ]),
+            |t| i32::from(t.expand),
+        )
+    }
+
     /// The leader's aggression and civilization (`0x606f48`, `0x606f4a`).
-    pub(super) fn leader_temper(&self, rules: &Rules, civ: usize) -> (i32, i32) {
+    pub(crate) fn leader_temper(&self, rules: &Rules, civ: usize) -> (i32, i32) {
+        if let Some(t) = self.temper(civ) {
+            return (i32::from(t.attack), i32::from(t.civilize));
+        }
         let row = usize::try_from(self.ai_state.leader_ids[civ])
             .ok()
             .and_then(|leader| rules.section("LEADERS")?.rows.get(leader));

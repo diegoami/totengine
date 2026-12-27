@@ -36,6 +36,8 @@ pub(super) struct ScenarioChoice {
     /// For watching, a bot for each seat instead of one for all; its page is open.
     pub seats: Option<engine::lineup::LineUp>,
     pub seats_open: bool,
+    /// The civs our sheet for the scenario has a character for ([`engine::character`]), a bit each.
+    pub characters: u8,
     /// The starting date in the scenario's own labels (#330).
     pub date: Option<String>,
 }
@@ -238,6 +240,11 @@ impl Client {
         let built_in = policy == AiPolicy::BuiltIn1;
         let original = seats.iter().map(|&c| built_in && blocker(c).is_none());
         let original: Vec<bool> = original.collect();
+        let sheet = engine::character::Sheet::shipped(engine::character::scenario_key(&sav));
+        let characters = sheet.map_or(0, |s| {
+            let has = seats.iter().filter(|&&c| s.cast.has(c));
+            has.fold(0, |bits, c| bits | 1 << c)
+        });
         let scenario =
             engine::scenario::is_scenario_file(&sav) || engine::scenario::is_scenario_save(&sav);
         if let Some(why) = seats
@@ -267,6 +274,7 @@ impl Client {
             picked: false,
             seats: None,
             seats_open: false,
+            characters,
         })));
         Ok(())
     }

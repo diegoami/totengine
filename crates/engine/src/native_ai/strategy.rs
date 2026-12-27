@@ -145,7 +145,7 @@ impl WorldState {
             active: i32::from(civ),
             viewer: usize::from(viewer),
             player: usize::from(viewer),
-            expansion: crate::restart::expansion(rules, self.ai_state.leader_ids[c]),
+            expansion: self.leader_expansion(rules, c),
             landmasses: lands,
         };
         let mut state = MissionState {

@@ -696,7 +696,9 @@ playing alike. The setup screen has a Watch button for a new world, played by
 the opponents chosen there.
 
 **Who plays whom…** in the box gives each civilization a bot of its own: ● the
-original's AI or ○ ToTEngine's own. A click on a civilization's bot changes it;
+original's AI or ○ ToTEngine's own. In the Fall of Rome some civilizations also have
+◊ a ToTEngine character: the original's rules with settings of ours, which is not the
+original's AI. A click on a civilization's bot changes it;
 Enter watches, Esc goes back and keeps the choice. While you watch, the legend
 shows each one's sign. ToTEngine's own AI knows no treaties: when it attacks a
 civilization it is at peace with, the two are at war. This is for watching only;

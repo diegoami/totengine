@@ -122,6 +122,7 @@ impl Watching {
 pub(super) fn bot_name(bot: AiPolicy) -> &'static str {
     match bot {
         AiPolicy::OriginalUnits1 => "the original's AI",
+        AiPolicy::Character1 => "a ToTEngine character",
         AiPolicy::BuiltIn1 => "ToTEngine's own AI",
         AiPolicy::AiV1 => "ToTEngine's first AI",
     }

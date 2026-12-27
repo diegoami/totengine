@@ -33,12 +33,12 @@ fn rules_text() -> String {
     )
 }
 
-pub(super) fn rules() -> Rules {
+pub(crate) fn rules() -> Rules {
     tot_kit::parse_rules(&rules_text())
 }
 
 /// A small world: four civs on 40 x 30, so that they meet early.
-pub(super) fn config(seed: u32) -> NewGameConfig {
+pub(crate) fn config(seed: u32) -> NewGameConfig {
     NewGameConfig {
         gameplay_seed: seed,
         civilizations: 4,
@@ -52,7 +52,7 @@ pub(super) fn config(seed: u32) -> NewGameConfig {
     }
 }
 
-pub(super) fn campaign(seed: u32, rounds: u32) -> Campaign {
+pub(crate) fn campaign(seed: u32, rounds: u32) -> Campaign {
     let mut c =
         Campaign::with_policy(config(seed), rules(), AiPolicy::OriginalUnits1).expect("a campaign");
     c.advance(rounds).expect("rounds");

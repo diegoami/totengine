@@ -2011,6 +2011,8 @@ mod tests {
                 if n(2) == 1 {
                     let mut rand = crate::combat::CrtRand::new(n(3));
                     assert_eq!(drawn_delay(n(1) as i32, &mut rand), n(4) as i32, "{line}");
+                    // No choice, no draw.
+                    assert_eq!(rand.draws(), u64::from(n(1) > 1), "{line}");
                     delays += 1;
                 }
                 continue;
@@ -2028,7 +2030,18 @@ mod tests {
             }
             let knows = |c: usize, a: usize| known[&a] >> c & 1 != 0;
             // In an older game an event that names an advance never happens.
-            let before = e.clone().check_flags(&Ctx::default(), &knows).len();
+            let named = |e: &tot_kit::Event| e.trigger.param("technology").is_some();
+            assert_eq!(e.has_rules_left_out(), e.file.events.iter().any(named));
+            let before: Vec<i32> = e
+                .clone()
+                .check_flags(&Ctx::default(), &knows)
+                .iter()
+                .map(|effect| match effect {
+                    Effect::ChangeMoney { amount, .. } => amount - 1,
+                    other => panic!("{other:?}"),
+                })
+                .collect();
+            assert!(before.iter().all(|&k| !named(&e.file.events[k as usize])));
             e.keep_all_rules(0);
             let paid: Vec<(i32, Option<usize>)> = e
                 .check_flags(&Ctx::default(), &knows)
@@ -2048,7 +2061,7 @@ mod tests {
             });
             let native: Vec<(i32, Option<usize>)> = native.collect();
             assert_eq!(paid, native, "{line}");
-            assert!(before <= paid.len());
+            assert!(before.len() <= paid.len());
             flags += 1;
             acted += paid.len();
         }
@@ -2081,6 +2094,11 @@ mod tests {
         // A plain delay stays what it is, and a file without either needs no rule.
         let plain = EventEngine::new(parse_events(&one.replace("randomize\n", "")).unwrap());
         assert!(!plain.has_rules_left_out());
+        // The word behind another action is that action's.
+        let other = one
+            .replace("randomize\n", "")
+            .replace("@ENDIF", "BESTOWIMPROVEMENT\nrandomize\n@ENDIF");
+        assert!(!EventEngine::new(parse_events(&other).unwrap()).has_rules_left_out());
         assert_eq!(plain.delay_of(0, &plain.file.events[0]), 9);
     }
 

@@ -662,9 +662,9 @@ fn each_civs_own_events_are_taken() {
     }
     // The others have none, and play with what `Events.txt` says.
     assert_eq!(start("Egyptians").1, None);
-    // Two files that could be the same civ's, one that could be two civs' (Persians and Phoenicians), one that is
+    // Two files that could be the same civ's, one that could be two civs' (Independent Greeks and Indians), one that is
     // nobody's: then none is taken.
-    for name in ["events-mac.txt", "Events-P.txt", "Events-old.txt"] {
+    for name in ["events-mac.txt", "Events-In.txt", "Events-old.txt"] {
         write(name, 73).unwrap();
         let mut c = client();
         c.pick_scenario(path).unwrap();

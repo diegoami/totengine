@@ -221,6 +221,8 @@ Caravans ashore, the irrigated tile, pillagers and the surprise attack, with eve
 
 Soft edges between kinds of ground, gate (2026-12-27): at `e3f89637`, every step of `make test` green (Rust: 1351 passed 0 failed 29 ignored), desktop suite 239 passed, `make check-browser` green. No play changes. Arena at `07534c96`, `original-units-1` in every seat: Fall of Rome, seeds 1 to 84, West Rome median 28.5, 6 to 40, 6 victories (16, 20, 60, 43, 73, 40), 24 stalemates; AE 1200 BC, seeds 1 to 24, medians Egypt 16.5, Assyria 14, Greeks 5, Babylon 3, Minor Powers 3, Sea Peoples 2.5, Hittites 0, no victory.
 
+Lab stream, final report merged (2026-12-27, documents only): the scripted West Rome wins seed 122 against `builtin-1` on play `07534c96`, 37 of 95 objectives, board `699be4065d7c6a56`; the orchestrator played and replayed it again in its own container with the same board. No victory against `original-units-1` in 120 seeds.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

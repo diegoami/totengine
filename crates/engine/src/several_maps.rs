@@ -480,8 +480,13 @@ mod tests {
             let closed = crate::terrain_work::closed_terrains(&its, 0);
             assert_eq!(closed, [0, 1 << 6, 1, 0][map], "map {map}");
             assert_eq!(
-                crate::terrain_work::terrain_rows_from(&ours, GROUND_APART * map),
+                crate::terrain_work::terrain_rows_from(&ours, ground_of(row_on(map, 9))),
                 crate::terrain_work::terrain_rows(&its)
+            );
+            use crate::pollution::impassable_land;
+            assert_eq!(
+                impassable_land(&ours, row_on(map, 9)),
+                impassable_land(&its, 9)
             );
             let mut villages = 0;
             for i in 0..alone.map.terrain.len() {

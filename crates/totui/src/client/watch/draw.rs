@@ -94,10 +94,34 @@ fn diamond(draws: &mut Vec<Draw>, x: f64, y: f64, hw: f64, hh: f64, color: &str,
     }
 }
 
+/// The place of a plate: left, top, width and height.
+type Plate = (f64, f64, f64, f64);
+
+/// The plate for words with their middle at `x`.
+pub(super) fn plate_of(x: f64, y: f64, words: &str, size: u32) -> Plate {
+    let (w, h) = (width(words, size) + 12., f64::from(size) + 5.);
+    ((x - w / 2.).round(), y, w, h)
+}
+
+/// Moves a plate up or down until it covers none of the others.
+pub(super) fn clear_of(taken: &[Plate], (x, mut y, w, h): Plate, up: bool) -> f64 {
+    // Each move passes at least one of them for good.
+    for _ in 0..=taken.len() {
+        let hit = taken.iter().find(|t| {
+            x < t.0 + t.2 + 2. && t.0 < x + w + 2. && y < t.1 + t.3 + 2. && t.1 < y + h + 2.
+        });
+        match hit {
+            Some(t) if up => y = t.1 - h - 3.,
+            Some(t) => y = t.1 + t.3 + 3.,
+            None => break,
+        }
+    }
+    y
+}
+
 /// Words on a plate of a civ's colour, their middle at `x`.
 fn plate(draws: &mut Vec<Draw>, x: f64, y: f64, civ: u8, words: &str, size: u32) {
-    let (w, h) = (width(words, size) + 12., f64::from(size) + 5.);
-    let x = (x - w / 2.).round();
+    let (x, y, w, h) = plate_of(x, y, words, size);
     draws.push(rect(x - 1., y - 1., w + 2., h + 2., edge(civ)));
     draws.push(rect(x, y, w, h, color(civ)));
     draws.push(text(x + 6., y + 1., words, size, ink(civ)));
@@ -312,16 +336,19 @@ impl Client {
             }
         }
         // Names lie over the figures, which would hide them.
+        let mut taken = Vec::new();
         for (town, units, (x, y)) in names.into_iter().filter(|_| words) {
             let line = match units {
                 0 => town.name.clone(),
                 n => format!("{} · {n}", town.name),
             };
-            plate(draws, x, y + 14. * self.zoom, town.owner, &line, PLATE);
+            let y = y + 14. * self.zoom;
+            plate(draws, x, y, town.owner, &line, PLATE);
+            taken.push(plate_of(x, y, &line, PLATE));
         }
         if let Some(f) = fight {
             let decided = matches!(beat, Some(Beat::Outcome(..)));
-            self.fight_draw(draws, v, f, decided, t);
+            self.fight_draw(draws, v, f, &mut taken, (decided, t));
         }
         if let Some(Beat::City(at, owner, _)) = beat {
             if let Some((x, y)) = self.spot(v, place(*at)) {
@@ -443,7 +470,15 @@ impl Client {
 
     /// Attacker and defender side by side with their names, the arrow between them, and in the end
     /// a cross over the one who falls.
-    fn fight_draw(&self, draws: &mut Vec<Draw>, v: &HumanView, f: &Fight, decided: bool, t: f64) {
+    /// The plates in `taken` stay readable.
+    fn fight_draw(
+        &self,
+        draws: &mut Vec<Draw>,
+        v: &HumanView,
+        f: &Fight,
+        taken: &mut Vec<Plate>,
+        (decided, t): (bool, f64),
+    ) {
         let Some(there) = self.spot(v, place(f.at)) else {
             return;
         };
@@ -485,8 +520,17 @@ impl Client {
         } else {
             (below(from), above(there))
         };
-        plate(draws, a.0, a.1, f.attacker.0, &name(f.attacker.0), 17);
-        plate(draws, d.0, d.1, f.defender.0, &name(f.defender.0), 17);
+        let attacker_up = from.1 <= there.1;
+        for (civ, at, up) in [
+            (f.attacker.0, a, attacker_up),
+            (f.defender.0, d, !attacker_up),
+        ] {
+            let words = name(civ);
+            let place = plate_of(at.0, at.1, &words, 17);
+            let y = clear_of(taken, place, up);
+            plate(draws, at.0, y, civ, &words, 17);
+            taken.push((place.0, y, place.2, place.3));
+        }
         if decided && show_loser {
             let (x, y) = if f.won { there } else { at };
             let (r, y) = (20. * z, y - 16. * z);

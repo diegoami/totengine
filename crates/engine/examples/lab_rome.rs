@@ -30,6 +30,18 @@ const GOLD: i8 = -38;
 
 type At = (u16, u16);
 
+/// The eight steps from a tile on the diamond grid.
+const AROUND: [(i16, i16); 8] = [
+    (1, 1),
+    (1, -1),
+    (-1, 1),
+    (-1, -1),
+    (2, 0),
+    (-2, 0),
+    (0, 2),
+    (0, -2),
+];
+
 struct Files {
     bytes: Vec<u8>,
     rules: Rules,
@@ -81,6 +93,13 @@ struct Story {
     held: BTreeMap<At, u8>,
     points: Vec<(i16, i32)>,
     lines: Vec<String>,
+    /// Soldiers of ours at the end of the last look, and the losses by twenty turns: in our own
+    /// turn, in a city that held, in one that fell, in the open.
+    army: BTreeMap<usize, (u8, At)>,
+    dead: BTreeMap<i16, [usize; 4]>,
+    raised: BTreeMap<i16, usize>,
+    /// Of each city of ours: guards, strikers and enemies within three steps when we ended the turn.
+    posture: BTreeMap<At, (usize, usize, usize)>,
 }
 
 impl Story {
@@ -95,13 +114,47 @@ impl Story {
             if w > 0 && old.is_some_and(|o| o != c.owner && (o == 1 || c.owner == 1)) {
                 let sign = if c.owner == 1 { '+' } else { '-' };
                 let (name, other) = (&c.name, if c.owner == 1 { old.unwrap() } else { c.owner });
-                self.lines.push(format!("{turn}:{sign}{w} {name}({other})"));
+                let had = self.posture.get(&at).filter(|_| c.owner != 1);
+                let had = had.map_or(String::new(), |h| format!(" {}g{}a v{}", h.0, h.1, h.2));
+                self.lines
+                    .push(format!("{turn}:{sign}{w} {name}({other}){had}"));
             }
         }
         self.points.push((turn, points));
     }
 
+    /// Compares our army with the last look; `ours` when it was our own turn that passed.
+    fn losses(&mut self, v: &HumanView, ours: bool) {
+        let now: BTreeMap<usize, (u8, At)> = (v.observation.units.iter())
+            .filter(|u| u.owner == 1)
+            .map(|u| (u.index, (u.type_id, (u.x, u.y))))
+            .collect();
+        let part = v.observation.turn / 20 * 20;
+        let row = self.dead.entry(part).or_default();
+        for (slot, (kind, at)) in &self.army {
+            if now.get(slot).is_some_and(|n| n.0 == *kind) {
+                continue;
+            }
+            let city = v.observation.cities.iter().find(|c| (c.x, c.y) == *at);
+            row[match city {
+                _ if ours => 0,
+                Some(c) if c.owner == 1 => 1,
+                Some(_) => 2,
+                None => 3,
+            }] += 1;
+        }
+        let new = now
+            .iter()
+            .filter(|(k, n)| self.army.get(k).is_none_or(|o| o.0 != n.0));
+        *self.raised.entry(part).or_default() += new.count();
+        self.army = now;
+    }
+
     fn print(&self) {
+        println!(
+            "lost (own turn, city held, city fell, open) {:?} raised {:?}",
+            self.dead, self.raised
+        );
         let every = |t: &&(i16, i32)| {
             [1, 2, 3, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110].contains(&t.0)
         };
@@ -162,6 +215,14 @@ impl Player<'_> {
             .iter()
             .map(|e| e.net_shields)
             .sum();
+        let riots = (v.observation.city_economy.iter())
+            .filter(|e| e.unhappy > e.happy)
+            .count();
+        let mut builds: BTreeMap<i8, usize> = BTreeMap::new();
+        for item in v.observation.cities.iter().filter_map(|c| c.building) {
+            *builds.entry(item).or_default() += 1;
+        }
+        println!("riots {riots} of {} builds {builds:?}", v.cities.len());
         let mut kinds: BTreeMap<u8, usize> = BTreeMap::new();
         for u in v.observation.units.iter().filter(|u| u.owner == 1) {
             *kinds.entry(u.type_id).or_default() += 1;
@@ -182,6 +243,22 @@ impl Player<'_> {
             can.join(", "),
             kinds.join(", ")
         );
+    }
+
+    fn posture(&mut self, v: &HumanView) {
+        let enemies = self.enemies(v);
+        let posts = self.garrisons(v);
+        self.story.posture = (v.observation.cities.iter())
+            .filter(|c| c.owner == 1)
+            .map(|c| {
+                let at = (c.x, c.y);
+                let there = posts.get(&at).map_or(&[][..], Vec::as_slice);
+                let strikes = |u: &&UnitView| self.defense(u.type_id) == 0.;
+                let strikers = there.iter().filter(strikes).count();
+                let near = enemies.iter().filter(|e| apart(v, (e.x, e.y), at) <= 3);
+                (at, (there.len() - strikers, strikers, near.count()))
+            })
+            .collect();
     }
 
     /// Notes which objectives West Rome holds, for the story of a game.
@@ -255,15 +332,20 @@ impl Player<'_> {
 
     /// Defenders a city should have.
     fn need(&self, v: &HumanView, at: At, enemies: &[UnitView]) -> usize {
+        let sight = if self.strategy == Strategy::Active {
+            self.knob("sight", 3) as i32
+        } else {
+            3
+        };
         let near = (enemies.iter())
-            .filter(|u| apart(v, (u.x, u.y), at) <= 3)
+            .filter(|u| apart(v, (u.x, u.y), at) <= sight)
             .count();
         if self.strategy == Strategy::Active {
             // Money is there; what a city can feed is the limit.
             let near = near.div_ceil(2);
             return match self.worth(at) {
-                3.. => self.knob("major", 3) + near.min(5),
-                1 | 2 => self.knob("minor", 2) + near.min(4),
+                3.. => self.knob("major", 6) + near.min(5),
+                1 | 2 => self.knob("minor", 3) + near.min(4),
                 _ => self.knob("other", 1) + near.min(self.knob("othermore", 1)),
             };
         }
@@ -283,6 +365,56 @@ impl Player<'_> {
         v.units.iter().copied().find(|e| e.slot == slot)
     }
 
+    /// The landmass of each known tile: a number for each, none for the sea and the unknown.
+    fn lands(v: &HumanView) -> Vec<Option<u16>> {
+        let o = &v.observation;
+        let (w2, half) = (i32::from(o.w2), i32::from(o.w2 / 2));
+        let dry = |i: usize| o.seen[i].is_some_and(|t| t.terrain != 10);
+        let mut land: Vec<Option<u16>> = vec![None; o.seen.len()];
+        let mut count = 0;
+        for start in 0..land.len() {
+            if land[start].is_some() || !dry(start) {
+                continue;
+            }
+            count += 1;
+            land[start] = Some(count);
+            let mut open = vec![start as i32];
+            while let Some(i) = open.pop() {
+                let y = i / half;
+                let x = i % half * 2 + y % 2;
+                for (dx, dy) in AROUND {
+                    let (mut nx, ny) = (x + i32::from(dx), y + i32::from(dy));
+                    if o.wraps {
+                        nx = nx.rem_euclid(w2);
+                    }
+                    let j = ny * half + nx / 2;
+                    if nx < 0 || nx >= w2 || ny < 0 || j as usize >= land.len() {
+                        continue;
+                    }
+                    if land[j as usize].is_none() && dry(j as usize) {
+                        land[j as usize] = Some(count);
+                        open.push(j);
+                    }
+                }
+            }
+        }
+        land
+    }
+
+    /// Whether no enemy stands near the straight way of a unit to a place.
+    fn quiet(&self, v: &HumanView, enemies: &[UnitView], u: &UnitView, to: At) -> bool {
+        let steps = apart(v, (u.x, u.y), to).max(1);
+        let margin = self.knob("margin", 2) as i32;
+        // Who besieges the place itself is no reason to leave it alone.
+        let last = self.knob("last", 3) as i32;
+        (0..(steps - last).max(0)).all(|k| {
+            let part =
+                |a: u16, b: u16| (i32::from(a) + (i32::from(b) - i32::from(a)) * k / steps) as u16;
+            let at = (part(u.x, to.0), part(u.y, to.1));
+            !(enemies.iter()).any(|e| apart(v, (e.x, e.y), at) <= margin)
+        })
+    }
+
     fn garrisons(&self, v: &HumanView) -> BTreeMap<At, Vec<UnitView>> {
         let mut out: BTreeMap<At, Vec<UnitView>> = BTreeMap::new();
         for u in &v.observation.units {
@@ -299,6 +431,7 @@ impl Player<'_> {
         }
         self.talk();
         if self.strategy == Strategy::Active {
+            self.please();
             self.economize();
             self.strike_by_odds();
             self.post();
@@ -456,13 +589,35 @@ impl Player<'_> {
         self.strike();
     }
 
+    /// Nothing West Rome could learn helps it in time: the share of science goes to luxuries, and
+    /// half the cities, which would riot from about turn 40, work.
+    fn please(&mut self) {
+        let Some(r) = self.s.view().rates else { return };
+        if self.knob("lux", 1) == 1 && r.science > 0 {
+            self.send(Command::Rates {
+                tax: r.cap,
+                science: 0,
+            });
+        }
+    }
+
     /// Sells one building a turn in each city where the treasury gains and nobody riots or starves.
     fn economize(&mut self) {
-        for city in self.s.view().cities {
+        let first = self.s.view();
+        let enemies = self.enemies(&first);
+        let posts = self.garrisons(&first);
+        for city in first.cities {
             // A quote names the treasury, which the last sale changed.
             let v = self.s.view();
             let row = v.city_production.iter().find(|p| p.index == city.slot);
             let Some(row) = row else { continue };
+            let c = v.observation.cities.iter().find(|c| c.index == city.slot);
+            // What falls to an enemy soon, or is never paid for again, is worth its price only.
+            let lost = c.is_some_and(|c| {
+                let near = |e: &&UnitView| apart(&v, (e.x, e.y), (c.x, c.y)) <= 2;
+                let have = posts.get(&(c.x, c.y)).map_or(0, Vec::len);
+                enemies.iter().filter(near).count() > have * self.knob("doomed", 2)
+            }) || v.observation.turn >= self.knob("sale", 95) as i16;
             let mut best = None;
             for (improvement, quote) in &row.improvements {
                 // Palace, barracks, walls and the coast's guns stay.
@@ -478,6 +633,7 @@ impl Player<'_> {
                 let safe = (a.unhappy <= a.happy || a.unhappy <= b.unhappy)
                     && (a.food_surplus >= 0 || a.food_surplus >= b.food_surplus)
                     && a.net_shields >= b.net_shields;
+                let gain = if lost { quote.income } else { gain };
                 if gain > 0 && safe && best.is_none_or(|(g, _)| gain > g) {
                     best = Some((gain, *quote));
                 }
@@ -514,8 +670,7 @@ impl Player<'_> {
                         && apart(&v, here, (c.x, c.y)) == 1
                         && !v.observation.units.iter().any(|e| (e.x, e.y) == (c.x, c.y))
                         && !v.contacts.iter().any(|k| {
-                            k.civilization == c.owner
-                                && k.relationship == ContactRelationship::Peace
+                            k.civilization == c.owner && k.relationship != ContactRelationship::War
                         })
                 });
                 if let Some(c) = open {
@@ -527,6 +682,11 @@ impl Player<'_> {
                 }
                 let inside = own.contains(&here);
                 let left = posts.get(&here).map_or(0, Vec::len);
+                let calm = |owner: u8| {
+                    (v.contacts.iter()).any(|c| {
+                        c.civilization == owner && c.relationship == ContactRelationship::CeaseFire
+                    })
+                };
                 if inside && left <= self.need(&v, here, &[]) {
                     continue;
                 }
@@ -536,7 +696,9 @@ impl Player<'_> {
                 };
                 // The best defender of each tile beside us; a city or a fortified post counts more.
                 let mut tiles: BTreeMap<At, f64> = BTreeMap::new();
-                for e in enemies.iter().filter(|e| apart(&v, here, (e.x, e.y)) == 1) {
+                for e in
+                    (enemies.iter()).filter(|e| apart(&v, here, (e.x, e.y)) == 1 && !calm(e.owner))
+                {
                     let at = (e.x, e.y);
                     let city = v.observation.cities.iter().any(|c| (c.x, c.y) == at);
                     let bonus = if city { 2. } else { 1.2 };
@@ -595,11 +757,22 @@ impl Player<'_> {
         }
         spare.retain(|u| u.moves_left > 0);
         want.sort_by_key(|w| std::cmp::Reverse(w.0));
+        let active = self.strategy == Strategy::Active;
+        let lands = if active { Self::lands(&v) } else { Vec::new() };
+        let land = |at: At| {
+            let i = usize::from(at.1) * usize::from(v.observation.w2 / 2) + usize::from(at.0 / 2);
+            lands.get(i).copied().flatten()
+        };
+        let far = self.knob("far", 12) as i32;
         for (_, at, count) in want {
             for _ in 0..count {
                 let near = (spare.iter().enumerate())
+                    .filter(|(_, u)| land((u.x, u.y)) == land(at))
                     .map(|(i, u)| (apart(&v, (u.x, u.y), at), i))
-                    .filter(|(d, _)| *d <= 12)
+                    .filter(|(d, i)| {
+                        let free = *d <= 2 || !active;
+                        *d <= far && (free || self.quiet(&v, &enemies, &spare[*i], at))
+                    })
                     .min();
                 let Some((_, i)) = near else { break };
                 let u = spare.swap_remove(i);
@@ -616,14 +789,21 @@ impl Player<'_> {
             .filter(|c| c.relationship != ContactRelationship::War)
             .map(|c| c.civilization)
             .collect();
-        let active = self.strategy == Strategy::Active;
-        let reach = if active {
-            self.knob("reach", 12) as i32
+        // Arelate falls to the barbarians before the first turn and is weakly held.
+        let early = active && v.observation.turn <= self.knob("early", 12) as i16;
+        // Only the last board counts: what is taken then need not be held for long.
+        let reach = if active && v.observation.turn >= self.knob("late", 200) as i16 {
+            self.knob("latereach", 8) as i32
+        } else if early {
+            12
+        } else if active {
+            self.knob("reach", 0) as i32
         } else {
             9
         };
         let lost: Vec<(At, i32)> = (v.observation.cities.iter())
             .filter(|c| c.owner != 1 && !calm.contains(&c.owner))
+            .filter(|c| !early || (c.owner == 0 && self.worth((c.x, c.y)) >= 3))
             .map(|c| ((c.x, c.y), c.owner, self.worth((c.x, c.y))))
             .filter(|(_, _, worth)| active || *worth > 0)
             .map(|(at, owner, worth)| {
@@ -638,7 +818,7 @@ impl Player<'_> {
         for u in spare {
             let here = (u.x, u.y);
             let goal = (lost.iter())
-                .filter(|(at, _)| apart(&v, here, *at) <= reach)
+                .filter(|(at, _)| land(here) == land(*at) && apart(&v, here, *at) <= reach)
                 .map(|&(at, prize)| (apart(&v, here, at) - prize, at))
                 .min();
             let (Some((_, at)), true) = (goal, self.attack(u.type_id) >= 40.) else {
@@ -648,25 +828,16 @@ impl Player<'_> {
                 continue;
             }
             // To the free tile beside it that is nearest to us.
-            let beside = [
-                (1, 1),
-                (1, -1),
-                (-1, 1),
-                (-1, -1),
-                (2, 0),
-                (-2, 0),
-                (0, 2),
-                (0, -2),
-            ]
-            .into_iter()
-            .map(|(dx, dy)| (at.0.wrapping_add_signed(dx), at.1.wrapping_add_signed(dy)))
-            .filter(|t| {
-                !v.observation
-                    .units
-                    .iter()
-                    .any(|e| (e.x, e.y) == *t && e.owner != 1)
-            })
-            .min_by_key(|t| apart(&v, here, *t));
+            let beside = AROUND
+                .into_iter()
+                .map(|(dx, dy)| (at.0.wrapping_add_signed(dx), at.1.wrapping_add_signed(dy)))
+                .filter(|t| {
+                    !v.observation
+                        .units
+                        .iter()
+                        .any(|e| (e.x, e.y) == *t && e.owner != 1)
+                })
+                .min_by_key(|t| apart(&v, here, *t));
             if let (Some(to), Some(unit)) = (beside, Self::entity(&v, u.index)) {
                 self.send(Command::GoTo { unit, to });
             }
@@ -716,7 +887,9 @@ impl Player<'_> {
                 worth(*a).total_cmp(&worth(*b))
             });
             let walls = choices.contains(&WALLS).then_some(WALLS);
-            let killer = units().find(|&i| self.rules.unit_attack(i as usize) >= Some(15));
+            // The Assassin; Flame Archers (25), who defend and cost less, did worse in the trials.
+            let kind = self.knob("killer", 44) as i8;
+            let killer = units().find(|&i| i == kind);
             let armed = posts.get(&at).into_iter().flatten();
             let killers =
                 armed.filter(|u| self.rules.unit_attack(usize::from(u.type_id)) >= Some(8));
@@ -726,7 +899,7 @@ impl Player<'_> {
             let rich = usize::from(v.observation.treasury > self.knob("rich", 1000) as i32);
             let wanted = match self.worth(at) {
                 0 => 1 + near / 3 + rich * self.knob("arm", 1),
-                _ => self.knob("killers", 2) + near / 2,
+                _ => self.knob("killers", 1) + near / 2,
             };
             let kill = active && killer.is_some() && killers < wanted;
             let item = if kill && have >= 2 && near > 0 {
@@ -783,6 +956,25 @@ impl Player<'_> {
                 } else {
                     (60, 400)
                 };
+                // An empty box doubles the price; the next turn's shields halve it again.
+                let c = v.observation.cities.iter().find(|c| c.index == city.slot);
+                let calm = c.is_none_or(|c| {
+                    !(enemies.iter()).any(|e| apart(&v, (e.x, e.y), (c.x, c.y)) <= 3)
+                });
+                // In a quiet place only the last shields are bought: the price rises by the square.
+                if self.strategy == Strategy::Active
+                    && calm
+                    && quote.price > self.knob("cheap", 120) as i32
+                {
+                    continue;
+                }
+                if self.knob("patient", 1) == 1
+                    && self.strategy == Strategy::Active
+                    && quote.stored == 0
+                    && calm
+                {
+                    continue;
+                }
                 if quote.price <= purse - keep && quote.price < most {
                     self.send(Command::Buy { city, quote });
                 }
@@ -933,7 +1125,12 @@ impl Player<'_> {
                 if std::env::var_os("LAB_MEANS").is_some() && played % 15 == 0 {
                     self.means();
                 }
+                let v = self.s.view();
+                self.story.losses(&v, false);
                 self.turn();
+                let v = self.s.view();
+                self.story.losses(&v, true);
+                self.posture(&v);
             } else {
                 if !self.s.barbarians_move() && self.s.may_wake_barbarians() {
                     self.send(Command::WakeBarbarians);

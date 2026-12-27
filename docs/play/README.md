@@ -10,7 +10,13 @@ the original's AI (`original-units-1`).
 
 A seat that only ends its turns loses all 24 decisively.
 
-**To see a game again**, with the scenario in the folder its file names ([where it comes from](../scenarios.md)):
+**To watch a game again on the map**, with the scenario in the folder its file names ([where it comes from](../scenarios.md)):
+
+```sh
+cargo run --release -p totui --bin totplay -- --replay=docs/play/falklands/program-seed1001.orders --film
+```
+
+`--features desktop --bin totdesktop` opens a window of its own. Without `--film` the watching screen has its frame. For the result alone:
 
 ```sh
 cargo build --release -p totui --example seat
@@ -18,4 +24,4 @@ python3 tools/player/seat.py replay docs/play/falklands/program-seed1001.orders
 ```
 
 It gives the recorded orders to a new game and prints the result. A record belongs to its build: when computer play changes, the same orders
-meet another game and are refused. The program's game is recorded anew then; the game by hand (`hand-seed1.orders`) can be seen again at commit `debdf767`. [How a program or a person at a prompt takes a seat](protocol.md).
+meet another game and are refused. The program's game is recorded anew then; the game by hand (`hand-seed1.orders`) can be seen again at commit `4e8d53db`: `git checkout 4e8d53db`. [How a program or a person at a prompt takes a seat](protocol.md).

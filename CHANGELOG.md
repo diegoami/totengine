@@ -16,6 +16,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- The notes before a scenario no longer call misspelt event words missing features: the original passes over them too.
 - **The original's AI remembers who has noticed a unit**, as the original does, instead of asking who sees it now. Its games take another course; one saved before may no longer load.
 - In a space race the original's AI chooses buildings as the original does. Parts of a ship are still nobody's to build.
 - The original's AI no longer looks for villages, city sites, coasts and new lands on ground that a scenario closes to units. A saved scenario game with that AI and such ground may no longer load.
@@ -47,6 +48,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- In new games scenario events that ask for a flag and an advance happen, and a delay of random length is drawn, as in the original (Midgard, Fantasy, Necrociv, American Civil War and others).
 - The scenario event DESTROYACIVILIZATION wipes a civilization out, in new games (War of 1812, the Falklands War, Yom Kippur and others).
 - The scenario event MOVEUNIT sends a computer civilization's units on their way, in new games; a named unit type is heeded, as ToTPP mends it.
 - New games of Constantine keep two events apart that a typing error in its file ran together, as in the original.
@@ -111,6 +113,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- Watching a game begins at the capital of the side you follow, at every speed; at the fastest the camera goes to its cities that change hands.
+- **Watch a recorded win**: `totplay --replay=docs/play/falklands/program-seed1001.orders`, the same for `totdesktop`: a side played to a plan, on the map, to the recorded board.
 - **[A scenario won to a plan](docs/play/README.md)**: the Falklands War as the British against the original's AI, first by hand, then by a program that plays the seat by itself. A program can sit in any seat of a scenario and sees what a person there sees.
 - **[Scenarios to watch, and who comes out ahead](docs/scenario-guide.md)**: computer players among themselves in 28 scenarios, 24 games for each choice of players, with the commands to watch them.
 - A scenario that sets thresholds and marks no city says that nobody can win.

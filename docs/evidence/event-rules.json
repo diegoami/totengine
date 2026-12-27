@@ -1,0 +1,22 @@
+{
+ "source": "native probe",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "declaration": "CHECKFLAG with technology= and DELAY with Randomize, executed from the unpatched civ2.bak under Unicorn. Each context of kind F is an Events.txt body written here: some CHECKFLAG events with a civ or a wildcard, a flag or a mask, a threshold or a count, a state, and mostly a technology. The original's own parser 0x4d3e44 reads it, the flag words of the civs are laid down, and its evaluator 0x574c3e runs; every event that acts gives its number in gold to the civ the trigger hands on. Who knows which advance comes from a table (0x49c820 is replaced by it). Out come the events that act, with that civ. Kind D is an event with DELAY: the parser draws `rand() % delay` once where `randomize` stands before the delay= line, and keeps the whole delay where it stands behind it. Out comes the delay in the record, for a state of the C runtime's generator. The report adds a NEGOTIATION whose action is MAKEAGGRESSION on ANYBODY: the talk is forbidden and no war begun. CIVTOT_HOME=... python3 tools/event_rules_check.py [--check]",
+ "seen": {
+  "CHECKFLAG contexts": 1500,
+  "events that act": 3864,
+  "contexts another way if everybody knew everything": 413,
+  "DELAY contexts": 400
+ },
+ "NEGOTIATION with MAKEAGGRESSION, by whom": {
+  "ANYBODY": {
+   "may talk": 0,
+   "wars": 0
+  },
+  "Old Golds": {
+   "may talk": 0,
+   "wars": 1
+  }
+ },
+ "vectors_sha256": "c1c93180e06201ec77aa9d161c6b1f95c0649d18ff8206bd07859e49550f2531"
+}

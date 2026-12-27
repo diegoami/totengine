@@ -109,6 +109,12 @@ class Seat:
         self.wait("state")
         return self.state
 
+    def recorded(self):
+        """The game as a file to show it again, with the build it is made with and, if it is over, the board it ended on."""
+        board = (self.over or {}).get("board")
+        known = {"board": board, "commit": self.hello.get("commit")}
+        return {**self.start, **{k: v for k, v in known.items() if v}, "orders": self.orders}
+
     def end_turn(self):
         return self.act("end_turn")
 
@@ -317,7 +323,7 @@ class Prompt(Seat):
             r = self.act(k, file=os.path.abspath(w[1]))
             if r["ok"] and k == "save":
                 with open(w[1] + ".orders", "w") as f:
-                    json.dump({**self.start, "orders": self.orders}, f)
+                    json.dump(self.recorded(), f)
             elif r["ok"]:
                 self.messages, self.over = [], None
                 with open(w[1] + ".orders") as f:
@@ -366,6 +372,9 @@ def replay(path, show=None):
             show(seat, o, r)
         if r["type"] == "result" and not r["ok"]:
             raise ValueError(f"refused on replay: {r['error']}")
+    if game.get("board") and (seat.over or {}).get("board") != game["board"]:
+        made = f", made with {game['commit']}" if game.get("commit") else ""
+        raise ValueError(f"another board than the recorded {game['board']}{made}: {seat.over}")
     return seat
 
 

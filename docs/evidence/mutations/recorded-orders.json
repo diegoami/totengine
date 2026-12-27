@@ -1,0 +1,27 @@
+[
+ [
+  "answers-stand-among-the-orders",
+  "(_, true) => answers.push_back(o.clone()),",
+  "(_, true) => orders.push_back(o.clone()),"
+ ],
+ [
+  "any-civ",
+  "civ.filter(|c| (1..8).contains(c))",
+  "civ"
+ ],
+ [
+  "a-minus-overflows",
+  "i.checked_neg().ok_or(\"build: no such improvement\")?",
+  "-i"
+ ],
+ [
+  "no-order-of-its-own-for-a-seat",
+  "Phase::Opponents if s.advance(1) == 0",
+  "Phase::Opponents if s.advance(256) == 0"
+ ],
+ [
+  "any-board",
+  "sum.ok_or(\"its board is no checksum\")?",
+  "sum.unwrap_or(0)"
+ ]
+]

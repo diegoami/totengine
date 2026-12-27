@@ -112,6 +112,21 @@ Counted without tests: 226 loops over units and 183 over cities, 380 comparisons
 
 **Still open:** the original's AI keeps its terrain bytes and seed for one map (`native_ai/frame.rs`, `run.rs`, `ai_ferry/settler.rs`: slice 6); `builtin-1` likewise (`ai.rs`, `ai/strategy.rs`: with slice 3); the clients' names, costs and pictures of terrain by map (slice 5); the 145 uses of `map_id` once more with slice 3; notices and event texts that name a place.
 
+## Slice 3a: a person's unit crosses (2026-12-27)
+
+`crossing.rs` asks the four ported kernels with the engine's world, for the command `Cross { unit, map }` (`cross 5 77 2` in a checkpoint, `cross 5 2` in the log); `HumanSession::ways_across` tells a client which maps are open. Nobody is offered it yet.
+
+* **Native** (the kernels, 2,000 contexts each, ported before): who may use a transporter or cross by itself, which maps are open, who is let in there, what happens to cargo and stacks. **Static** (`0x549ce7`): a transporter on the tile comes before the unit's own ability, and in a city neither does.
+* The move itself is done with the engine's own `sail` and `place_at_head`. `the_crossing_does_what_the_kernel_does` compares place, order, orders and ship of everybody on the tile with the kernel's result: 4,529 crossings by all types of Midgard over all its links, 72 passengers, all equal.
+* The file's transporters work from both ends, 11 of 12: that at (60, 38) has no mark on either map, and the original asks for the mark.
+* It costs no movement and x and y stay. **Policy:** a unit without movement left does not cross; a refusal changes nothing (the original takes the unit's Go To).
+* Only a game on all maps writes the word; the log and the checkpoint of another refuse it with `NO_SUCH_MAP`.
+* **On a second map now tested by themselves:** the road search (about 2,800 pairs on four maps, none leading to another map) and barbarians (46, 204 steps), each against the world with that map alone.
+
+**Not here:** crossing from a city by its Transporter improvement (`0x549eeb`), building a transporter (`0x549` onward, `BUILDTRANSPORTER`), Go To across maps, `builtin-1` and the original's AI. **For the start of a game (slice 5):** a person can only take a civ that lives on the first map (three of seven in Midgard), because the seat is chosen before the other maps come in.
+
+> `crossing.json`: `crates/engine/src/crossing.rs`, filter `cross`; needs the installation (Midgard).
+
 **docs/evidence/mutations/README.md**
 
 > `several-maps.json`: `crates/engine/src/several_maps.rs`, filter `several_maps`; needs the installation (Midgard).

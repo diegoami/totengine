@@ -1,0 +1,231 @@
+{
+ "source": "native probe",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "declaration": "What the original makes of words in an event file that it does not know, and of a block without its @ENDIF. The original's own parser 0x4d3e44 (unpatched civ2.bak under Unicorn) reads small files written here: an event with one known action, and a foreign word before or after it, or in the trigger's place; and two events with something else where the first one's @ENDIF should be. MOVEUNIT is run over a few units with its rectangle written in other ways. The words are those the scenarios of docs/lab/scenarios-by-age.md hold, and the actions the original knows, for comparison. Out comes, for each word, whether the file is taken and which bytes of the event's record differ from those of the event without the word. CIVTOT_HOME=... python3 tools/event_misspelt_check.py [--check]",
+ "bytes changed by a word among the actions": {
+  "MAKEAGRESSION": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "GIVETECHOLOGY": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "CREATEUINT": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "CUSTONCE": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "HASTRIGGERED": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "NO BROADCAST": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "ENDTEXT": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "RANDOMTURN": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "CITYTAKEN": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "UNITKILLED": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "RECEIVEDTECHNOLOGY": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "CITYPRODUCTION": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "RANDOM": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "^": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "FLAG=1": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "TURN": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "UNIT=ANYUNIT": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "receiver=TRIGGERDEFENDER": {
+   "kind": "foreign",
+   "before": [],
+   "after": []
+  },
+  "JUSTONCE": {
+   "kind": "known",
+   "before": [
+    "+0x4"
+   ],
+   "after": [
+    "+0x4"
+   ]
+  },
+  "MAKEAGGRESSION": {
+   "kind": "known",
+   "before": [
+    "+0x4",
+    "+0x68",
+    "+0x69",
+    "+0x6a",
+    "+0x6c",
+    "+0x6d",
+    "+0x6e",
+    "+0xfa",
+    "+0xfb"
+   ],
+   "after": [
+    "+0x4",
+    "+0x68",
+    "+0x69",
+    "+0x6a",
+    "+0x6c",
+    "+0x6d",
+    "+0x6e",
+    "+0xfa",
+    "+0xfb"
+   ]
+  },
+  "GIVETECHNOLOGY": {
+   "kind": "known",
+   "before": [
+    "+0x5",
+    "+0x106",
+    "+0x107"
+   ],
+   "after": [
+    "+0x5",
+    "+0x106",
+    "+0x107"
+   ]
+  },
+  "DESTROYACIVILIZATION": {
+   "kind": "known",
+   "before": [
+    "+0x5",
+    "+0x105"
+   ],
+   "after": [
+    "+0x5",
+    "+0x105"
+   ]
+  },
+  "ENDGAMEOVERRIDE": {
+   "kind": "known",
+   "before": [
+    "+0x5"
+   ],
+   "after": [
+    "+0x5"
+   ]
+  },
+  "ENDGAME": {
+   "kind": "known",
+   "before": [
+    "+0x5",
+    "+0x8"
+   ],
+   "after": [
+    "+0x5",
+    "+0x8"
+   ]
+  }
+ },
+ "a word in the trigger's place": {
+  "NEGOCIATION": {
+   "events": 2,
+   "trigger word": 0,
+   "the next event is whole": true
+  },
+  "TURNTURN=11": {
+   "events": 2,
+   "trigger word": 0,
+   "the next event is whole": true
+  },
+  "TURN=20": {
+   "events": 2,
+   "trigger word": 0,
+   "the next event is whole": true
+  },
+  "FLAG": {
+   "events": 2,
+   "trigger word": 0,
+   "the next event is whole": true
+  },
+  "HASTRIGGERED": {
+   "events": 2,
+   "trigger word": 0,
+   "the next event is whole": true
+  }
+ },
+ "in the place of @ENDIF, another event after it": {
+  "nothing": {
+   "events": 2,
+   "both whole": true
+  },
+  "@ENDI": {
+   "events": 2,
+   "both whole": true
+  },
+  "@ENDIFY": {
+   "events": 2,
+   "both whole": true
+  },
+  "ENDIF": {
+   "events": 2,
+   "both whole": true
+  },
+  "@END": {
+   "events": 2,
+   "both whole": true
+  }
+ },
+ "units MOVEUNIT sends, by how its rectangle is written": {
+  "one line": 3,
+  "with blanks": 3,
+  "a corner a line": 0,
+  "two lines": 0,
+  "an empty line before it": 0
+ }
+}

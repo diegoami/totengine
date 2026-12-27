@@ -284,6 +284,11 @@ pub enum Command {
         unit: Entity,
         go_on: bool,
     },
+    /// To the same place on another map, one of [`HumanSession::ways_across`]; in games on all maps only.
+    Cross {
+        unit: Entity,
+        map: usize,
+    },
     /// Unload (`U`): wake the sentried cargo in the unit's stack
     /// ([`crate::transport`]).
     Unload {
@@ -2062,6 +2067,13 @@ impl HumanSession {
             && (0..4).any(|map| crate::terrain_work::closed_terrains(&self.game.rules, map) != 0)
     }
 
+    /// The maps this unit can go to from where it stands ([`Command::Cross`]), in map order, and whether each is open
+    /// to it now; or the sentence that says why there is none.
+    pub fn ways_across(&self, unit: Entity) -> Result<Vec<(usize, bool)>, &'static str> {
+        self.unit(unit)?;
+        self.game.world.ways_across(&self.game.rules, unit.slot)
+    }
+
     /// Whether units keep off closed terrain in this game ([`Command::CloseTerrain`]).
     pub fn closes_terrain(&self) -> bool {
         self.game.world.terrain_closed
@@ -3222,6 +3234,13 @@ impl HumanSession {
                 Some(Order::GoTo {
                     unit: unit.slot,
                     to,
+                })
+            }
+            (None, Command::Cross { unit, map }) => {
+                self.unit(unit)?;
+                Some(Order::Cross {
+                    unit: unit.slot,
+                    map,
                 })
             }
             (None, Command::Unload { unit }) => {

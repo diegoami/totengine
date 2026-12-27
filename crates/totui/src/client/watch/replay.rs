@@ -1,0 +1,187 @@
+//! A recorded game in the watching screen: one side is played by the orders of a file ([`crate::seat::Recorded`]), and
+//! what happens is told as in any watched game. The game runs in a session of its own, as when it was played; the
+//! screen's session only looks on ([`HumanSession::look_on`]).
+
+use super::*;
+use crate::seat::{self, Recorded};
+use std::path::Path;
+
+/// How the recorded game ended here.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum End {
+    /// On the recorded board, on another, or the file names none.
+    Board(Option<bool>),
+    /// This build does not play it to its end.
+    Broken(String),
+}
+
+pub(super) struct Played {
+    recorded: Recorded,
+    /// The side that is played, and what it is called.
+    pub(super) civ: u8,
+    side: String,
+    player: HumanSession,
+    end: Option<End>,
+    /// The end has been told as well.
+    said: bool,
+}
+
+impl std::fmt::Debug for Played {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "Played({}, {:?})", self.civ, self.end)
+    }
+}
+
+impl Played {
+    /// Nothing is left to play or to tell.
+    pub(super) fn done(&self) -> bool {
+        self.said
+    }
+
+    pub(super) fn ended(&self) -> bool {
+        self.end.is_some()
+    }
+
+    /// The next step of the game `screen` looks on at; none when it has ended.
+    pub(super) fn step(&mut self, screen: &mut HumanSession) -> Option<WatchStep> {
+        if self.end.is_some() {
+            return None;
+        }
+        let recorded = &mut self.recorded;
+        let (went, step) = screen.played_step(&mut self.player, |player| recorded.step(player));
+        let board = screen.deadline().map(|d| d.board.checksum());
+        self.end = match (went, board) {
+            (Err(why), _) => Some(End::Broken(why)),
+            (_, Some(_)) if self.recorded.unfinished() => {
+                Some(End::Broken("it was over before its last order".into()))
+            }
+            (_, Some(board)) => Some(End::Board(self.recorded.board.map(|b| b == board))),
+            (Ok(true), None) => None,
+            (Ok(false), None) => Some(End::Broken(
+                "its orders end before the scenario does".into(),
+            )),
+        };
+        Some(step)
+    }
+
+    /// That this is another game than the recorded one, and where that one is to be seen.
+    fn otherwise(&self) -> Vec<String> {
+        let mut lines =
+            vec!["This build of ToTEngine plays the recorded game otherwise.".to_string()];
+        lines.push(match &self.recorded.commit {
+            Some(commit) => {
+                format!("To see it, use the build it was made with: git checkout {commit}")
+            }
+            None => "A recording belongs to the build it was made with; the file does not name it."
+                .into(),
+        });
+        lines
+    }
+
+    /// What the end says of the recording, with the played side's own verdict when the scenario has given one.
+    pub(super) fn end_lines(&self, verdict: Option<&str>) -> Vec<String> {
+        let verdict = verdict.map_or(String::new(), |v| format!("{v}, "));
+        let first = format!(
+            "{}: {verdict}played to a plan, by recorded orders.",
+            self.side
+        );
+        let last = match &self.end {
+            Some(End::Board(Some(true))) => "The board is the recorded one, to the last unit.",
+            Some(End::Board(None)) => "The file does not say which board it ended on.",
+            Some(End::Board(Some(false))) => {
+                let mut lines = vec![first];
+                lines.extend(self.otherwise());
+                return lines;
+            }
+            Some(End::Broken(why)) => {
+                let mut lines = self.otherwise();
+                lines.insert(1, format!("It stopped here: {why}."));
+                return lines;
+            }
+            None => return vec![first],
+        };
+        vec![first, last.into()]
+    }
+}
+
+impl Client {
+    /// Shows the recorded game of a file, and whom `follow` names. `file` is a path of the computer, its scenario one of the Test of Time folder.
+    pub(in crate::client) fn start_replay(
+        &mut self,
+        file: &str,
+        follow: Option<&str>,
+    ) -> Result<Option<Follow>, String> {
+        let wrong = |why: String| format!("--replay={file}: {why}");
+        let recorded = Recorded::load(Path::new(file)).map_err(wrong)?;
+        let path = self.scenario_named(&recorded.scenario).map_err(wrong)?;
+        self.pick_scenario(&path).map_err(wrong)?;
+        let Some(Modal::ScenarioStart(mut choice)) = self.modal.take() else {
+            return Err(wrong("the client has no start box for its scenario".into()));
+        };
+        let civs = &choice.preflight.civs;
+        let Some(seat) = civs.iter().position(|c| c.civ == recorded.civ) else {
+            let civ = recorded.civ;
+            return Err(wrong(format!("civilization {civ} is not in {path}")));
+        };
+        let names: Vec<_> = civs.iter().map(|c| (c.civ, c.name.clone())).collect();
+        let follow = follow.map(|who| start::followed(who, &names)).transpose()?;
+        choice.civ = seat;
+        self.show_recorded(&choice, recorded).map_err(wrong)?;
+        Ok(follow)
+    }
+
+    fn show_recorded(
+        &mut self,
+        choice: &scenario::ScenarioChoice,
+        recorded: Recorded,
+    ) -> Result<(), String> {
+        let (seed, policy) = (recorded.seed, recorded.policy);
+        let seat = choice.preflight.civs.get(choice.civ);
+        let civ = seat.ok_or("Choose a civilization")?.civ;
+        let (resources, files, identity) = self.checked_scenario(choice)?;
+        seat::refuses(policy, &resources, &files, civ)?;
+        let atlas = Atlas::load(&resources)?;
+        let mut player = seat::begin(&resources, &files, civ, policy, seed, &identity)?;
+        // Its own game is only there to be put aside, so the simplest bot will do.
+        let bots = AiPolicy::BuiltIn1.into();
+        let mut screen = crate::watched::session(&resources, &files, civ, bots, None, seed)?;
+        screen.look_on(&mut player)?;
+        let side = screen.watched_name(civ);
+        self.enter_scenario(resources, atlas, screen, identity, files.bytes)?;
+        self.begin_watching(policy.into(), seed, civ, Follow::Civ(civ));
+        self.status = format!(
+            "Watching {} · {} played to a plan, by recorded orders, against {} · seed {seed}",
+            choice.path,
+            Side::new(&side).the(),
+            bot_name(policy)
+        );
+        if let Some(w) = self.watch.as_mut() {
+            w.played = Some(Box::new(Played {
+                recorded,
+                civ,
+                side,
+                player,
+                end: None,
+                said: false,
+            }));
+        }
+        Ok(())
+    }
+
+    /// The end of the recorded game, after its last round: the scenario's result has a box of its own.
+    pub(super) fn tell_replay_end(&mut self) {
+        let Some(played) = self.watch.as_mut().and_then(|w| w.played.as_mut()) else {
+            return;
+        };
+        played.said = true;
+        let lines = played.end_lines(None);
+        let broken = matches!(played.end, Some(End::Broken(_)));
+        self.status = lines.last().cloned().unwrap_or_default();
+        if broken {
+            self.open(Modal::Notice {
+                title: "The recorded game",
+                lines,
+            });
+        }
+    }
+}

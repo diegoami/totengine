@@ -208,6 +208,11 @@ pub enum Order {
         unit: usize,
         to: (u16, u16),
     },
+    /// To the same place on another map ([`crate::crossing`]); in games on all maps only.
+    Cross {
+        unit: usize,
+        map: usize,
+    },
     /// Unload (`U`, `0x549b3d`): wake the sentried land units in the stack
     /// ([`crate::transport`]).
     Unload {
@@ -397,6 +402,8 @@ pub enum OrderResult {
     Pillaged,
     /// The unit was airlifted to the chosen city.
     Airlifted,
+    /// The unit is on the other map.
+    Crossed,
     /// An interceptor shot the airlifted unit down on its arrival.
     ShotDown,
     /// The original's unit AI ran the civ's unit `unit`; `fought` when it attacked another civ. What
@@ -421,6 +428,7 @@ impl Order {
             | Order::SetHomeCity { unit }
             | Order::TerrainJob { unit, .. }
             | Order::GoTo { unit, .. }
+            | Order::Cross { unit, .. }
             | Order::Move { unit, .. }
             | Order::MoveSure { unit, .. } => Some(unit),
             _ => None,
@@ -498,6 +506,7 @@ impl fmt::Display for Order {
             Order::Automate { unit } => write!(f, "automate {unit}"),
             Order::GoTo { unit, to } => write!(f, "goto {unit} {} {}", to.0, to.1),
             Order::Unload { unit } => write!(f, "unload {unit}"),
+            Order::Cross { unit, map } => write!(f, "cross {unit} {map}"),
             Order::Landfall { unit, to } => write!(f, "landfall {unit} {} {}", to.0, to.1),
             Order::Paradrop { unit, to, sure } => {
                 write!(f, "paradrop {unit} {} {}", to.0, to.1)?;
@@ -606,6 +615,7 @@ impl fmt::Display for OrderResult {
             OrderResult::Fortified => write!(f, "fortified"),
             OrderResult::Sentried => write!(f, "sentried"),
             OrderResult::OrdersCleared => write!(f, "orders-cleared"),
+            OrderResult::Crossed => write!(f, "crossed"),
             OrderResult::Disbanded(shields) => write!(f, "disbanded {shields}"),
             OrderResult::WonderHelped(added, left) => write!(f, "wonder-helped {added} {left}"),
             OrderResult::RouteEstablished(gold) => write!(f, "route-established {gold}"),
@@ -784,6 +794,10 @@ impl Order {
             }),
             ["automate", u] => Some(Order::Automate {
                 unit: u.parse().ok()?,
+            }),
+            ["cross", u, map] => Some(Order::Cross {
+                unit: u.parse().ok()?,
+                map: map.parse().ok()?,
             }),
             ["unload", u] => Some(Order::Unload {
                 unit: u.parse().ok()?,
@@ -1568,6 +1582,10 @@ impl WorldState {
             },
             Order::GoTo { unit, to } => match self.start_goto(rules, civ, unit, to) {
                 Ok(()) => OrderResult::GoToSet,
+                Err(why) => OrderResult::Rejected(why),
+            },
+            Order::Cross { unit, map } => match self.cross_to(rules, civ, unit, map) {
+                Ok(()) => OrderResult::Crossed,
                 Err(why) => OrderResult::Rejected(why),
             },
             Order::Unload { unit } => match self.units.get(unit) {
@@ -2420,6 +2438,10 @@ impl Game {
                 events.is_some_and(EventEngine::destroys_civs),
                 crate::air::CIVS_DESTROYED,
             )
+            | when(
+                events.is_some_and(EventEngine::has_rules_left_out),
+                crate::events::EVENT_RULES,
+            )
     }
 
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
@@ -2454,6 +2476,10 @@ impl Game {
         if corrections & crate::events::EVENTS_APART != 0 {
             let events = self.events.as_mut();
             events.ok_or("this game has no events")?.read_apart()?;
+        }
+        if corrections & crate::events::EVENT_RULES != 0 {
+            let events = self.events.as_mut().ok_or("this game has no events")?;
+            events.keep_all_rules(self.world.rng_seed as u32);
         }
         self.world.corrections |= corrections;
         self.log_line(&format!(
@@ -2692,6 +2718,9 @@ impl Game {
         let (text, map) = crate::several_maps::without_map_word(text);
         let mut order = Order::parse(&text).ok_or("bad order")?;
         crate::several_maps::put_map(order.place_mut(), map, &self.world)?;
+        if matches!(order, Order::Cross { .. }) && self.world.map.maps() < 2 {
+            return Err(crate::several_maps::NO_SUCH_MAP);
+        }
         Ok(order)
     }
 

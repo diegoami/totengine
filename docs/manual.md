@@ -767,6 +767,25 @@ $env:CIVTOT_HOME = "D:\games\CIVTOT"
 .\totdesktop.exe --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1
 ```
 
+#### Watching a recorded win
+
+A game that was played to a plan can be shown again from its orders. One side
+is played by the orders of the file, the computer plays the others, and the
+screen is that of any watched game:
+
+```bash
+cargo run --release -p totui --bin totplay -- --replay=docs/play/falklands/program-seed1001.orders
+cargo run --release -p totui --features desktop --bin totdesktop -- --replay=docs/play/falklands/program-seed1001.orders
+```
+
+`--follow`, `--speed` and `--film` go with it; the scenario, the seed and who
+plays are in the file, so `--watch`, `--seed` and `--bots` do not. The file may
+lie anywhere; its scenario has to be in the Test of Time folder. The side played
+to the plan has the mark ▲. At the end the result says how it did, and whether
+the board is the recorded one. A recording belongs to the build it was made
+with: another may play the game otherwise, and then says so. `docs/play` has the
+recorded games, each beside the plan it follows.
+
 #### What you see
 
 Each round is played in one go and then told, scene by scene. The camera goes

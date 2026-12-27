@@ -102,6 +102,69 @@ fn the_camera_stops_at_the_end_of_the_map() {
     }
 }
 
+/// It begins at home, whoever is followed, and shows nothing beyond the map.
+#[test]
+fn it_begins_where_the_followed_side_is_at_home() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    let (mut places, mut elsewhere) = (std::collections::BTreeSet::new(), 0);
+    for civ in 1..8 {
+        c.pan = (5000., 5000.);
+        c.show_from(Some(Follow::Civ(civ)), None, false);
+        let v = c.view().unwrap();
+        let at = c
+            .loaded
+            .as_ref()
+            .unwrap()
+            .session
+            .watched_home(civ)
+            .unwrap();
+        let there = v.observation.cities.iter().find(|k| (k.x, k.y) == at);
+        assert_eq!(there.unwrap().owner, civ);
+        assert!(c.spot_for_tests(at).is_some(), "{civ} at {at:?}");
+        let (_, my, _, mh) = c.map_rect();
+        let bottom = c.pan.1 + f64::from(v.observation.h - 1) * 16. * c.zoom;
+        assert!(c.pan.1 <= my + 39. && bottom >= my + mh - 1., "{civ}");
+        places.insert(at);
+        let first = v.observation.cities.iter().find(|k| k.owner == civ);
+        elsewhere += usize::from(first.map(|k| (k.x, k.y)) != Some(at));
+    }
+    assert_eq!(places.len(), 7);
+    assert!(elsewhere > 0, "the capital, not any city");
+}
+
+/// At the fastest speed nothing glides, but the city that is told of is in the picture.
+#[test]
+fn the_fastest_speed_shows_the_city_it_tells_of() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    key(&mut c, "4");
+    let mut moved = 0;
+    for _ in 0..4000 {
+        let (pan, had) = (c.pan, show(&c).caption.clone());
+        pass(&mut c, 5.);
+        let Some((_, line)) = show(&c).caption.clone().filter(|l| Some(l) != had.as_ref()) else {
+            continue;
+        };
+        let towns = c.view().unwrap().observation.cities;
+        let told = towns
+            .iter()
+            .find(|k| line.contains(&format!("take {} from", k.name)));
+        if let Some(k) = told.filter(|_| line.contains("West Romans")) {
+            assert!(c.comfortably_in_view((k.x, k.y), true), "{line}");
+            moved += usize::from(c.pan != pan);
+        }
+        if moved > 1 {
+            return;
+        }
+    }
+    panic!("{moved} times");
+}
+
 /// Ticks until the round has been played and its telling begins.
 fn play_round(c: &mut Client) {
     for _ in 0..4000 {

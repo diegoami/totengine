@@ -128,7 +128,7 @@ Steps A and B of [the plan](../../lab/characters-plan.md), as the orchestrator p
 - **A sheet** (`crates/engine/src/character/*.txt`) names the scenario by a fingerprint of its map size, city places, owners and objective flags, and the civs by number. All versions of the Fall of Rome have one fingerprint. Numbers and remarks only, nothing of an installation. `engine::character` describes the lines.
 - **Setting 1, temper**: attack, expand and civilize, in place of the leader's. Read wherever the port reads a leader's traits: government, rates, liking, war, talks, worth of an advance, production, Settlers.
 - **Where it is taken**: a watched seat (`LineUp`), the arena and `watch_scenario`. `AiPolicy::parse`, which reads saves and options, does not know it; campaigns and a person's game refuse it. No format changed.
-- **In the start box**: *Who plays whom…* offers it for the civs that have settings, and *All characters* chooses it for all of them. Scenarios without a sheet and new worlds do not show it. Nothing chooses it by itself.
+- **In the start box**: *Who plays whom…* would offer it for the civs that have settings, and *All characters* chooses it for all of them. Scenarios without a sheet and new worlds do not show it. Nothing chooses it by itself.
 - **A new tribe** in the slot does not inherit the settings.
 
 **An empty character is `original-units-1`** (*engine run*): the same order log and the same checksum after every round, to the deadline, in the Fall of Rome, AE 1200 BC, Hannibal and Constantine, for all seats and for one seat (seed 3; `CHARACTER_ROUNDS=204`, five minutes). The suite plays the first four rounds of each. The Visigoths' twelve bench games of `original-units-1` came out as in the bench.
@@ -137,9 +137,13 @@ Steps A and B of [the plan](../../lab/characters-plan.md), as the orchestrator p
 
 `tools/arena.py run ... --characters SHEET` and the examples' last argument take another sheet.
 
+### After step A
+
+Two settings were tried and taken out again, holding objective cities and targets for the Huns; then the Visigoths' temper as well, by the orchestrator's decision. No sheet of ours is left, so the clients offer no ◊; the policy, the format of a sheet, the seat and its sign stay. The whole record is in [the plan](../../lab/characters-plan.md#6-what-was-tried).
+
 ## Texts for the shared files
 
-**`CHANGELOG.md`** (Unreleased): **A bot for each civilization** when a scenario is watched, in both clients: the original's AI, ToTEngine's own or, where one is written, a ToTEngine character, with signs in the legend (row 32).
+**`CHANGELOG.md`** (Unreleased): **A bot for each civilization** when a scenario is watched, in both clients: the original's AI or ToTEngine's own, with signs in the legend (row 32).
 
 **`AGENTS.md`**:
 
@@ -151,7 +155,7 @@ Steps A and B of [the plan](../../lab/characters-plan.md), as the orchestrator p
 
 **`Makefile`** (`test`): `python3 -m unittest discover -s tools -p 'test_arena.py'` and `tools/arena.py` in a `py_compile` line.
 
-**`docs/scenario-engine-baseline.json`**: the page for a new world changes `crates/totui/src/client/mod.rs`, `routes.rs` and `scenario.rs`.
+**`docs/scenario-engine-baseline.json`**: characters change `crates/engine/src/human.rs`, `lib.rs`, `movement.rs`, `newgame.rs` and `crates/totui/src/client/scenario.rs`.
 
 ## Two points of the picture
 

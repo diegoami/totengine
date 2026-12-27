@@ -216,6 +216,30 @@ impl Client {
         Ok(())
     }
 
+    /// Whom it follows, how fast from 0, and whether it stands.
+    #[cfg(test)]
+    pub(super) fn watch_for_tests(&self) -> (Follow, usize, bool) {
+        let w = self.watch.as_ref().expect("a watched game");
+        let speed = Speed::ALL.iter().position(|s| s.0 == w.speed);
+        (w.follow, speed.unwrap(), w.paused)
+    }
+
+    /// Whom the camera follows, how fast and with what on the screen, as the command line asked.
+    pub(super) fn show_from(&mut self, follow: Option<Follow>, speed: Option<usize>, film: bool) {
+        if let (Some(follow), Some(w)) = (follow, self.watch.as_mut()) {
+            w.follow = follow;
+            self.open_show();
+        }
+        let status = self.status.clone();
+        let speed = speed
+            .and_then(|s| Speed::ALL.get(s))
+            .map(|s| Key::Speed(s.0));
+        for key in speed.into_iter().chain(film.then_some(Key::Film)) {
+            let _ = self.watch_action(key);
+        }
+        self.status = status;
+    }
+
     fn begin_watching(&mut self, lineup: LineUp, seed: u64, viewer: u8, follow: Follow) {
         let pixels = self.stage_pixels;
         self.watch = Some(Box::new(Watching {

@@ -55,6 +55,16 @@ cargo run --release -p totui --bin totplay                          # browser
 cargo run --release -p totui --features desktop --bin totdesktop    # window
 ```
 
+**Watch a scenario play itself**, without a click, in the browser or in the window:
+
+```bash
+export CIVTOT_HOME=/path/to/CIVTOT
+cargo run --release -p totui --bin totplay -- --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1
+```
+
+The [user guide](docs/manual.md#watching-from-the-command-line) has the commands for Windows and the other choices.
+
 For the demo without ToT, the simplest pack is the `isotrident/` folder of the
 v0.16.0 download: point `TOTENGINE_ISOTRIDENT` at it, or copy it beside the
 built programs (`target/release/isotrident/`). `tools/prepare_isotrident.py`

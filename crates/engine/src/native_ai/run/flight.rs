@@ -125,12 +125,12 @@ impl Thought<'_> {
                 types,
                 terrain_def: self.bytes.terrain[1].to_vec(),
                 unit_bytes,
-                // Scenario's specially designated civ is outside the generated policy.
                 words: [
                     i32::from(w.research_settings.flags),
                     i32::from(w.ai_state.scenario_flags.unwrap_or(0)),
                     i32::from(w.turn),
-                    -1,
+                    // The civ the scenario is about; 0 for none, whose units do not come here.
+                    (w.scenario_objectives).map_or(0, |o| i32::from(o.protagonist_word)),
                 ],
             },
         );

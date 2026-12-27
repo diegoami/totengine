@@ -1,0 +1,124 @@
+//! A scenario with nobody in any seat, as both clients open it: the same files, seat and events, so that the examples
+//! `arena` and `watch_scenario` play the very game that a client shows for the same file, bots and seed.
+
+use crate::resources::{Resources, ScenarioFiles};
+use engine::character::Sheet;
+use engine::human::{HumanSession, ScenarioInput};
+use engine::lineup::LineUp;
+use engine::scenario::{Preflight, ScenarioCiv};
+use std::path::Path;
+use tot_kit::SaveFile;
+
+/// Which of a scenario's civs is chosen before anybody chooses: the one the file marks as a person's, else the first.
+pub(crate) fn first_seat(civs: &[ScenarioCiv]) -> usize {
+    civs.iter().position(|c| c.human_in_file).unwrap_or(0)
+}
+
+fn preflight(resources: &Resources, files: &ScenarioFiles) -> Result<Preflight, String> {
+    let (events, lua) = (files.events.as_ref(), files.lua);
+    let unread = files.events_unreadable;
+    engine::scenario::preflight(&files.bytes, &resources.rules, events, unread, lua)
+}
+
+/// The game nobody plays, seen from `viewer`'s side.
+pub(crate) fn session(
+    resources: &Resources,
+    files: &ScenarioFiles,
+    viewer: u8,
+    lineup: LineUp,
+    sheet: Option<Sheet>,
+    seed: u64,
+) -> Result<HumanSession, String> {
+    let input = ScenarioInput {
+        path: &files.path,
+        snapshot: &files.bytes,
+        rules: resources.rules.clone(),
+        events: files.event_engine(),
+    };
+    HumanSession::watch_scenario_with(input, viewer, lineup, sheet, seed)
+}
+
+/// A scenario of an installation, ready to be watched many times.
+pub struct Watched {
+    resources: Resources,
+    files: ScenarioFiles,
+    /// The file as decoded, after the conversion of an older one.
+    pub saved: SaveFile,
+    /// The seat a client chooses when it opens the file; an older scenario's events can go by it.
+    pub viewer: u8,
+}
+
+impl Watched {
+    /// `path` is the file's, inside the installation `home`.
+    pub fn load(home: &Path, path: &Path) -> Result<Self, String> {
+        let real = |p: &Path| {
+            p.canonicalize()
+                .map_err(|e| format!("{}: {e}", p.display()))
+        };
+        let (root, file) = (real(home)?, real(path)?);
+        let inside = file.strip_prefix(&root).map_err(|_| {
+            let (file, root) = (file.display(), root.display());
+            format!("{file} is not in the installation {root} (CIVTOT_HOME)")
+        })?;
+        let relative = inside.to_string_lossy().replace('\\', "/");
+        let (mut resources, mut files) = Resources::load_scenario(&root, &relative)?;
+        let saved = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
+        resources.use_events_of(&mut files, saved.player_civ);
+        let preflight = preflight(&resources, &files)?;
+        let seat = preflight.civs.get(first_seat(&preflight.civs));
+        let viewer = seat.ok_or("no civilization has units or cities")?.civ;
+        resources.use_events_of(&mut files, viewer);
+        Ok(Self {
+            resources,
+            files,
+            saved,
+            viewer,
+        })
+    }
+
+    pub fn resources(&self) -> &Resources {
+        &self.resources
+    }
+
+    /// The scenario file, converted if it was an older one.
+    pub fn bytes(&self) -> &[u8] {
+        &self.files.bytes
+    }
+
+    pub fn events(&self) -> Option<&tot_kit::EventFile> {
+        self.files.events.as_ref()
+    }
+
+    pub fn preflight(&self) -> Result<Preflight, String> {
+        preflight(&self.resources, &self.files)
+    }
+
+    /// The folder above, if the Rules, events and pictures are its.
+    pub fn lent_by(&self) -> Option<&str> {
+        self.files.lent_by.as_deref()
+    }
+
+    pub fn session(
+        &self,
+        lineup: LineUp,
+        sheet: Option<Sheet>,
+        seed: u64,
+    ) -> Result<HumanSession, String> {
+        let (resources, files) = (&self.resources, &self.files);
+        session(resources, files, self.viewer, lineup, sheet, seed)
+    }
+}
+
+/// The scenario a tool's first word names, in the installation of `CIVTOT_HOME`, and the sheet of characters its last
+/// one may name.
+pub fn from_words(path: &str, sheet: Option<&String>) -> Result<(Watched, Option<Sheet>), String> {
+    let home = std::env::var("CIVTOT_HOME").map_err(|_| "set CIVTOT_HOME to the installation")?;
+    let sheet = match sheet {
+        None => None,
+        Some(path) => {
+            let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+            Some(Sheet::parse(&text).map_err(|e| format!("{path}: {e}"))?)
+        }
+    };
+    Ok((Watched::load(Path::new(&home), Path::new(path))?, sheet))
+}

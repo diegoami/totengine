@@ -1,5 +1,0 @@
-character-1
-# The Fall of Rome, all its versions.
-scenario a2b27539c016dd77
-# The Visigoths: the scenario leaves them the traits of an ordinary game's peaceful tribe.
-5 temper 1 1 0

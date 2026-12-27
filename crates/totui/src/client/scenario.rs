@@ -233,11 +233,7 @@ impl Client {
                 AiPolicy::AiV1
             }
         };
-        let civ = preflight
-            .civs
-            .iter()
-            .position(|c| c.human_in_file)
-            .unwrap_or(0);
+        let civ = crate::watched::first_seat(&preflight.civs);
         // The original's AI, where it can play the file: a scenario's own, or a save whose round goes on.
         let blocker = |human| {
             let own = files.own_events.iter().find(|e| e.civ == human);

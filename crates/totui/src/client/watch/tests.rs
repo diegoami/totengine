@@ -721,3 +721,64 @@ fn constantines_events_come_apart_in_new_games_only() {
     assert_eq!(which & 32, 32, "{line}");
     assert_eq!(restore(&text).checkpoint(&identity), text);
 }
+
+/// The arena's way to open a scenario and the client's give one game for one seed: a converted file with an events file
+/// of its own for the seat, and one of today's. Self-skips without the installations.
+#[test]
+fn the_arena_plays_the_game_the_client_shows() {
+    let (Ok(tot), Ok(mge)) = (std::env::var("CIVTOT_HOME"), std::env::var("CIVMGE_HOME")) else {
+        eprintln!("skipping: CIVTOT_HOME or CIVMGE_HOME unset");
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let old = scratch.path().join("home");
+    let from = Path::new(&mge).join("SCENARIO/ALEXANDR");
+    with_old_scenario(&old, Path::new(&tot), &from);
+    let path = old.join("Old/Alexandr.scn");
+    let marks = |session: &mut HumanSession| {
+        let start = session.view().observation.turn;
+        while session.view().observation.turn < start + 3 {
+            assert_ne!(session.advance(500), 0);
+        }
+        let mut sum = 0;
+        session.edit_world_for_tests(|w, _| sum = w.checksum());
+        (session.view().observation.civ, sum)
+    };
+    let both = |home: &Path, path: &Path| {
+        let bots = LineUp::parse("original-units-1,2=builtin-1").unwrap();
+        let arena = crate::watched::Watched::load(home, path).unwrap();
+        let mut session = arena.session(bots, None, 9).unwrap();
+        let saves = scratch.path().join("saves");
+        let mut c = Client::with_fallback(home.display().to_string(), saves, None);
+        let words = [
+            format!("--watch={}", path.display()),
+            format!("--bots={bots}"),
+        ];
+        let mut words: Vec<std::ffi::OsString> = words.map(Into::into).into();
+        words.push("--seed=9".into());
+        let watch = start::watch_of(&mut words).unwrap().unwrap();
+        c.watch_from_command(&watch).unwrap();
+        let shown = marks(&mut c.loaded.as_mut().unwrap().session);
+        assert_eq!(marks(&mut session), shown, "{}", path.display());
+        (arena.viewer, shown)
+    };
+    let (viewer, plain) = both(&old, &path);
+    assert!(tot_kit::old_save::old_number(&std::fs::read(&path).unwrap()).is_some());
+    // An event in the first round, for that seat alone: the game is another, and still the same for both.
+    let world = engine::boot(
+        &crate::watched::Watched::load(&old, &path).unwrap().saved,
+        0,
+    );
+    let first = world.turn;
+    let name = world.civ_name(viewer);
+    let own = format!("Events-{name}.txt");
+    let event = format!("@BEGINEVENTS\n@IF\nTURN\nturn={}\n@THEN\nCHANGEMONEY\nreceiver={name}\namount=500\n@ENDIF\n@ENDEVENTS\n", first + 1);
+    std::fs::write(old.join("Old").join(own), event).unwrap();
+    assert_ne!(both(&old, &path).1, plain);
+
+    let today = Path::new(&tot);
+    both(today, &today.join("Scenario/Hannibal/Hannibal.scn"));
+    // A file outside the installation is refused by name.
+    let why = crate::watched::Watched::load(today, &path).err().unwrap();
+    assert!(why.contains("is not in the installation"), "{why}");
+}

@@ -521,6 +521,7 @@ impl WorldState {
     /// The next unit the loop runs: two passes over the slots from the highest down (`0x51b414`).
     fn next_native_unit(&mut self, rules: &Rules, civ: u8) -> Option<usize> {
         let last = self.units.len() as i32 - 1;
+        let air_first = self.aircraft_go_first(civ);
         let mut at = self.native_ai.as_ref()?.cursor;
         let mut found = None;
         while found.is_none() && at.pass < 2 {
@@ -535,6 +536,7 @@ impl WorldState {
                 .units
                 .get(slot)
                 .is_some_and(|u| u.owner == civ && Self::native_kind(rules, u.type_id))
+                && (!air_first || at.pass != 0 || self.is_air(rules, slot))
                 && self.can_act(slot)
             {
                 found = Some(slot);
@@ -542,6 +544,16 @@ impl WorldState {
         }
         self.native_ai.as_mut()?.cursor = at;
         found
+    }
+
+    /// `0x51b42e..0x51b46e`: the first turn of the civ a scenario with the option [`relations::STAGED`] is
+    /// about begins with its aircraft.
+    fn aircraft_go_first(&self, civ: u8) -> bool {
+        self.staged(relations::STAGED)
+            && self.turn == 1
+            && self
+                .scenario_objectives
+                .is_some_and(|o| o.protagonist_word == i16::from(civ))
     }
 
     /// Whether movement is counted in road steps here, as the original's unit AI takes it.

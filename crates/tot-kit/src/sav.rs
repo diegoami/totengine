@@ -11,7 +11,7 @@
 //! | offset | size | contents |
 //! |---|---|---|
 //! | 0 | 8 | magic `CIVILIZE` |
-//! | 10 | 2 | version u16 (`0x32`, or `0x33` = ToTPP-extended: front sections identical, maps 14 B/tile) |
+//! | 10 | 2 | version u16 (`0x32`; `0x31`, without the 168 B before the transporters; `0x33` = ToTPP-extended: front sections identical, maps 14 B/tile, in its older releases all but the last) |
 //! | 12 | 640 | unit transport relationships (Rules.txt-derived settings) |
 //! | 652 | 16 | menu |
 //! | 668 | 38 | game block: turn i16, year i16, **difficulty u8@684**, seed word ×2 @685–688, **rivals u8@689** (§RG-1) |
@@ -854,8 +854,54 @@ pub const OFF_CIV_PROPS: usize = 2944;
 pub const CIV_PROPS_STRIDE: usize = 3348;
 pub const OFF_TRANSPORTERS: usize = 29728;
 
-/// Parse a `0x32`/`0x33` SAV or SCN. For `0x33` (ToTPP-extended) this
-/// decodes the same sections with 14-B/tile maps; the extra tile byte and the
+/// Where the maps, units and cities of a file lie.
+struct Frame {
+    /// The first byte of each map, and of what follows the last.
+    maps: Vec<usize>,
+    blobs_end: usize,
+    cities: usize,
+}
+
+impl Frame {
+    /// Anti-fabrication (#49/#58): every city slot must hold a 2..15-byte printable name, NUL-padded
+    /// to +15, at +34. A name may be empty (its first byte cleared) in a slot without a city, and for a
+    /// city that stands on a tile marked as a city's; then another slot must have a proper name. The
+    /// framing of a file of an older edition is checked by its conversion, and any name may be empty.
+    fn check(&self, data: &[u8], hdr: &MapHeader, count: usize) -> Result<(), SavError> {
+        let converted = crate::old_save::old_number(data).is_some();
+        let (w, h) = (hdr.stored_w(), hdr.stored_h());
+        let mut named = 0;
+        for slot in 0..count {
+            let city = &data[self.cities + 92 * slot..self.cities + 92 * (slot + 1)];
+            let name = &city[34..50];
+            let len = name.iter().position(|&b| b == 0).unwrap_or(16);
+            let printable = (name[..len].iter()).all(|&ch| (32..127).contains(&ch) || ch >= 0xA0);
+            let word = |at: usize| usize::from(u16::from_le_bytes([city[at], city[at + 1]]));
+            let there = || {
+                let (x, y, map) = (word(0), word(2), word(4));
+                let tile = y * w + x / 2;
+                x / 2 < w
+                    && y < h
+                    && (x + y) % 2 == 0
+                    && map < hdr.map_count()
+                    && data[self.maps[map] + 7 * w * h + 6 * tile + 1] & 0x02 != 0
+            };
+            let empty = city[86..90] == [0; 4];
+            match len {
+                2..=15 if printable && name[15] == 0 => named += 1,
+                0 if name[15] == 0 && (empty || converted || there()) => {}
+                _ => return Err(SavError::NoCityChain),
+            }
+        }
+        if named == 0 && count > 0 && !converted {
+            return Err(SavError::NoCityChain);
+        }
+        Ok(())
+    }
+}
+
+/// Parse a `0x31`, `0x32` or `0x33` SAV or SCN. For `0x33` (ToTPP-extended) this
+/// decodes the same sections with up to 14 B/tile; the extra tile byte and the
 /// ToTPP tail after the cities (Lua state etc.) are out of scope here.
 ///
 /// A file of an older edition is converted first ([`crate::old_save`]).
@@ -865,7 +911,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         return Err(SavError::BadMagic);
     }
     let version = u16le(data, 10)?;
-    if version != 0x0032 && version != 0x0033 {
+    if !matches!(version, 0x0031..=0x0033) {
         return Err(SavError::UnknownVersion(version));
     }
     if data.len() < OFF_CIV_NAMES + 7 * 242 {
@@ -967,10 +1013,12 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
     }
 
     // transporters: fixed 168 B, then u32 count, then count × 14 B (#49)
-    let transporter_count = u32le(data, OFF_TRANSPORTERS + 168)?;
+    // Version 0x31 has the count at once, without the 168 bytes (evidence §Version 0x31).
+    let fixed = if version == 0x0031 { 0 } else { 168 };
+    let transporter_count = u32le(data, OFF_TRANSPORTERS + fixed)?;
     let mut pos = (transporter_count as usize)
         .checked_mul(14)
-        .and_then(|n| n.checked_add(OFF_TRANSPORTERS + 172))
+        .and_then(|n| n.checked_add(OFF_TRANSPORTERS + fixed + 4))
         .ok_or(SavError::Truncated("transporters"))?;
     if data.len() < pos.saturating_add(16) {
         return Err(SavError::Truncated("map header"));
@@ -991,33 +1039,10 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
     // then the 2*hdr5*hdr6 blob and the 10240-byte blob
     // all sizes are checked: header fields are untrusted (#64)
     let surface = hdr.surface();
-    // ToTPP's 0x33 adds one byte per tile after the tile records (meaning
-    // open), so its maps are 14 B/tile + 2; the map count, blobs, units and
-    // cities are as in 0x32 (evidence §ToTPP 0x33 framing, #331).
-    let n_blocks = hdr.map_count();
-    let per_tile = if version == 0x0033 { 14 } else { 13 };
-    let per_map = surface.checked_mul(per_tile).and_then(|n| n.checked_add(2));
-    let blob = (hdr.raw[5] as usize)
-        .checked_mul(hdr.raw[6] as usize)
-        .and_then(|n| n.checked_mul(2));
-    let blob10240_end = per_map
-        .and_then(|p| p.checked_mul(n_blocks))
-        .zip(blob)
-        .and_then(|(m, b)| pos.checked_add(m)?.checked_add(b)?.checked_add(10240))
-        .filter(|&end| end <= data.len())
-        .ok_or(SavError::Truncated("map section"))?;
-    let per_map = per_map.unwrap_or(0);
-    let mut maps = Vec::with_capacity(n_blocks);
-    for m in 0..n_blocks {
-        let base = pos + m * per_map;
-        let vis = data[base..base + 7 * surface].to_vec();
-        let tiles = data[base + 7 * surface..base + 13 * surface].to_vec();
-        maps.push(MapBlock {
-            visibility: vis,
-            tile_fields: tiles,
-        });
-    }
-
+    // ToTPP's 0x33 adds one byte per tile after a map's tile records and its trailer (meaning open);
+    // blobs, units and cities are as in 0x32. Its older releases leave that byte out of the last map,
+    // so a file with one map has none at all (evidence §ToTPP 0x33 framing, #331).
+    //
     // units and cities: the game block's own counts frame them. i16@698 =
     // unit count (RAM 0x607666, the loop bound of start placement and the
     // unit loops), i16@700 = city count; both match every save whose
@@ -1025,29 +1050,51 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
     // the std-lab series), and they also frame fresh games with fewer
     // cities than the chain scan could anchor on (evidence §Record counts).
     // Units are 40 B each from the end of the 10240 blob, then 92-B cities.
-    // Anti-fabrication (#49/#58): every city slot must hold a 2..15-byte
-    // printable name, NUL-padded to +15, at +34.
+    let n_blocks = hdr.map_count();
+    let blob = (hdr.raw[5] as usize)
+        .checked_mul(hdr.raw[6] as usize)
+        .and_then(|n| n.checked_mul(2));
     let unit_count = u16le(data, 698)? as usize;
     let n_cities = u16le(data, 700)? as usize;
-    let city_offset = blob10240_end + 40 * unit_count;
-    let tables_end = city_offset + 92 * n_cities;
-    if tables_end > data.len() {
-        return Err(SavError::Truncated("unit/city tables"));
-    }
-    for c in 0..n_cities {
-        let name = &data[city_offset + 92 * c + 34..city_offset + 92 * c + 50];
-        let j = name.iter().position(|&b| b == 0).unwrap_or(16);
-        let printable = name[..j]
-            .iter()
-            .all(|&ch| (32..127).contains(&ch) || (0xA0..=0xFF).contains(&ch));
-        // The older editions' have a city without a name; their framing is checked by the conversion.
-        let named = j >= 2 || (j == 0 && crate::old_save::old_number(data).is_some());
-        if !named || j == 16 || !printable || name[15] != 0 {
-            return Err(SavError::NoCityChain);
+    let frame = |extra: usize| {
+        let bases: Option<Vec<usize>> = (0..=n_blocks)
+            .map(|m| {
+                let tiles = surface.checked_mul(13 * m + m.min(extra))?;
+                pos.checked_add(tiles)?.checked_add(2 * m)
+            })
+            .collect();
+        let (maps, blobs_end) = bases
+            .zip(blob)
+            .and_then(|(b, blob)| {
+                let end = b.last()?.checked_add(blob)?.checked_add(10240)?;
+                Some((b, end))
+            })
+            .filter(|&(_, end)| end <= data.len())
+            .ok_or(SavError::Truncated("map section"))?;
+        let cities = blobs_end + 40 * unit_count;
+        if cities + 92 * n_cities > data.len() {
+            return Err(SavError::Truncated("unit/city tables"));
         }
-    }
+        let frame = Frame {
+            maps,
+            blobs_end,
+            cities,
+        };
+        frame.check(data, &hdr, n_cities).map(|()| frame)
+    };
+    let framed = match version {
+        0x0033 => frame(n_blocks).or_else(|why| frame(n_blocks - 1).map_err(|_| why)),
+        _ => frame(0),
+    }?;
+    let (blob10240_end, city_offset) = (framed.blobs_end, framed.cities);
+    let tables_end = city_offset + 92 * n_cities;
+    let maps = (framed.maps[..n_blocks].iter())
+        .map(|&base| MapBlock {
+            visibility: data[base..base + 7 * surface].to_vec(),
+            tile_fields: data[base + 7 * surface..base + 13 * surface].to_vec(),
+        })
+        .collect();
     let mut units = Vec::with_capacity(unit_count);
-    let city_offset = blob10240_end + 40 * unit_count;
     for u in 0..unit_count {
         let start = blob10240_end + 40 * u;
         let mut raw = [0u8; 40];
@@ -1430,6 +1477,118 @@ mod tests {
         assert_eq!(h.stored_index(0, 0), Some(0));
         assert_eq!(h.stored_index(3, 1), Some(h.stored_w() + 1));
         assert!(h.stored_index(h.raw[0] as usize, 0).is_none());
+    }
+
+    /// A file of `version` with maps of 8 by 4, `extra` of them with ToTPP's byte a tile, transporters,
+    /// one unit, and a city on each map; every map's terrain is its number and one.
+    fn framed(version: u16, maps: usize, extra: usize, transporters: usize) -> Vec<u8> {
+        const SURFACE: usize = 16;
+        let mut d = synthetic();
+        let fixed = if version == 0x31 { 0 } else { 168 };
+        d.truncate(OFF_TRANSPORTERS + fixed);
+        d[10..12].copy_from_slice(&version.to_le_bytes());
+        d[698..702].copy_from_slice(&[1, 0, maps as u8, 0]);
+        d.extend((transporters as u32).to_le_bytes());
+        d.extend(vec![7; 14 * transporters]);
+        for v in [8, 4, SURFACE as i16, 1, 0, 0, 0, maps as i16 - 1] {
+            d.extend(v.to_le_bytes());
+        }
+        for map in 0..maps {
+            d.extend([0; 7 * SURFACE]);
+            for tile in 0..SURFACE {
+                d.extend([
+                    map as u8 + 1,
+                    if tile == map { 2 } else { 0 },
+                    0,
+                    0,
+                    0,
+                    0xF0,
+                ]);
+            }
+            d.extend([0; 2]);
+            d.extend(vec![0x55; if map < extra { SURFACE } else { 0 }]);
+        }
+        d.extend([0; 10240]);
+        let mut unit = [0; 40];
+        (unit[0], unit[8], unit[30]) = (2, 9, 1);
+        d.extend(unit);
+        for map in 0..maps {
+            let mut city = [0; 92];
+            (city[0], city[4], city[86]) = (2 * map as u8, map as u8, 1);
+            city[34..38].copy_from_slice(b"City");
+            d.extend(city);
+        }
+        d
+    }
+
+    /// Where the first city's record begins in a file of [`framed`].
+    fn first_city(d: &[u8], maps: usize) -> usize {
+        d.len() - 92 * maps
+    }
+
+    #[test]
+    fn every_framing_of_the_maps_is_read() {
+        for (version, maps, extra, transporters) in [
+            (0x31, 1, 0, 0),
+            (0x31, 4, 0, 3),
+            (0x32, 1, 0, 2),
+            (0x32, 4, 0, 0),
+            (0x33, 1, 1, 0),
+            (0x33, 1, 0, 5),
+            (0x33, 3, 3, 0),
+            (0x33, 3, 2, 9),
+        ] {
+            let what = format!("{version:#x}, {maps} maps, {extra} longer");
+            let sav = parse_sav(&framed(version, maps, extra, transporters)).expect(&what);
+            assert_eq!(sav.transporter_count as usize, transporters, "{what}");
+            assert_eq!((sav.maps.len(), sav.cities.len()), (maps, maps), "{what}");
+            assert_eq!((sav.units[0].x(), sav.units[0].id()), (2, 1), "{what}");
+            for (m, map) in sav.maps.iter().enumerate() {
+                assert_eq!(map.terrain_histogram()[m + 1], 16, "{what}, map {m}");
+                assert!(map.has_city(m), "{what}, map {m}");
+                assert_eq!(sav.cities[m].name(), "City", "{what}");
+            }
+        }
+        // Another number of longer maps is no framing the game writes.
+        assert!(parse_sav(&framed(0x33, 3, 1, 0)).is_err());
+        assert_eq!(
+            parse_sav(&framed(0x30, 1, 0, 0)),
+            Err(SavError::UnknownVersion(0x30))
+        );
+    }
+
+    #[test]
+    fn a_city_without_a_name_stands_on_its_tile() {
+        // The first byte of the second city's name is cleared, as the original leaves it.
+        let nameless = |change: &dyn Fn(&mut [u8])| {
+            let mut d = framed(0x32, 2, 0, 0);
+            let at = first_city(&d, 2) + 92;
+            d[at + 34] = 0;
+            change(&mut d[at..]);
+            parse_sav(&d).map(|s| s.cities.len())
+        };
+        let refused = Err(SavError::NoCityChain);
+        assert_eq!(nameless(&|_| {}), Ok(2));
+        assert_eq!(nameless(&|c| c[4] = 0), refused, "no city there on map 0");
+        assert_eq!(nameless(&|c| c[4] = 2), refused, "there are two maps");
+        assert_eq!(nameless(&|c| c[0] = 4), refused, "no city on that tile");
+        assert_eq!(nameless(&|c| c[0] = 3), refused, "no such place");
+        assert_eq!(nameless(&|c| c[2] = 200), refused, "off the map");
+        assert_eq!(nameless(&|c| c[49] = 1), refused, "the name's last byte");
+        // A slot without a city may hold anything but a wrong name.
+        assert_eq!(nameless(&|c| (c[0], c[86]) = (4, 0)), Ok(2));
+        // What lies behind the maps is no map, whatever it holds.
+        let mut d = framed(0x32, 2, 0, 0);
+        let city = first_city(&d, 2) + 92;
+        let behind = first_city(&d, 2) - 40 - 10240;
+        (d[city], d[city + 4], d[city + 34]) = (2, 2, 0);
+        d[behind + 7 * 16 + 6 + 1] = 2;
+        assert_eq!(parse_sav(&d).err(), Some(SavError::NoCityChain));
+        // Some slot has a name.
+        let mut d = framed(0x32, 1, 0, 0);
+        let at = first_city(&d, 1);
+        d[at + 34] = 0;
+        assert_eq!(parse_sav(&d).err(), Some(SavError::NoCityChain));
     }
 
     #[test]

@@ -155,18 +155,19 @@ fn a_new_world_is_watched_with_a_bot_for_each_seat() {
     assert!(c.world_seats.is_none());
 }
 
-/// A character is offered where our sheet has one, under its own name and sign, and nowhere else.
+/// A character is offered where a sheet has one, under its own name and sign, and nowhere else. (No sheet of ours is
+/// left; the page is asked as if one had the Visigoths.)
 #[test]
 fn a_character_is_a_bot_of_its_own() {
     let scratch = tempfile::tempdir().unwrap();
     let Some(mut c) = start_box(scratch.path()) else {
         return;
     };
-    let Some(Modal::ScenarioStart(choice)) = &c.modal else {
-        panic!("{}", c.status);
-    };
-    let characters = choice.characters;
-    assert_ne!(characters, 0);
+    let characters = 1 << 5;
+    match &mut c.modal {
+        Some(Modal::ScenarioStart(choice)) => choice.characters = characters,
+        _ => panic!("{}", c.status),
+    }
     let has = |civ: u8| characters >> civ & 1 != 0;
     let with = (1..8).find(|&civ| has(civ)).unwrap();
     // The original's AI plays them all until somebody chooses a character.
@@ -205,14 +206,9 @@ fn a_character_is_a_bot_of_its_own() {
 #[test]
 fn no_character_without_a_sheet() {
     let scratch = tempfile::tempdir().unwrap();
-    let file = "Scenario/Hannibal/Hannibal.scn";
     let Some(mut c) = start_box(scratch.path()) else {
         return;
     };
-    if !Path::new(&c.home).join(file).is_file() {
-        return;
-    }
-    c.pick_scenario(file).unwrap();
     button(&mut c, "Who plays whom");
     assert!(!shows(&c, "character"));
     c.action(Action::Seats(Choice::Characters)).unwrap();

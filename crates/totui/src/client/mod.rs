@@ -19,6 +19,7 @@ mod science;
 mod seats;
 mod selection;
 mod setup;
+pub mod start;
 pub mod storage;
 mod style;
 mod tips;

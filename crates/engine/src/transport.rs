@@ -499,6 +499,7 @@ mod tests {
                 owner: vec![15; n],
                 resource_seed: 0,
                 huts_enabled: false,
+                other_seeds: Vec::new(),
             };
             if computer {
                 w.native_ai.as_mut().unwrap().tables[1].policy[1] = f[16].parse().unwrap();
@@ -647,6 +648,7 @@ mod tests {
             owner: vec![15; n],
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w.cities.iter_mut().for_each(|c| c.city_id = 0);
         let mut settlers = w.units[0].clone();

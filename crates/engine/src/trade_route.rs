@@ -496,6 +496,7 @@ mod tests {
                 owner: vec![15; n],
                 resource_seed: 0,
                 huts_enabled: false,
+                other_seeds: Vec::new(),
             };
             w.human_mask = human;
             w.game_flags = 0x10;

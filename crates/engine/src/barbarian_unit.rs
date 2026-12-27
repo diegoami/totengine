@@ -287,8 +287,8 @@ impl Visit<'_> {
 
     /// `0x5706e4`.
     fn impassable(&self, at: (i32, i32)) -> bool {
-        let terrain = self.w.map.terrain[self.w.index(at.0, at.1).unwrap()];
-        crate::terrain_work::impassable(self.rules, usize::from(terrain))
+        let ground = self.w.map.ground(self.w.index(at.0, at.1).unwrap());
+        crate::terrain_work::impassable(self.rules, ground)
     }
 
     fn bits(&self, at: (i32, i32)) -> u8 {
@@ -598,11 +598,8 @@ impl Visit<'_> {
                 if let Some(u) = standing {
                     score += if u.owner == self.civ { PRIZE } else { -PRIZE };
                 }
-                let terrain = w.map.terrain[w.index(to.0, to.1).unwrap()];
-                score += self
-                    .rules
-                    .terrain_move_cost(usize::from(terrain))
-                    .unwrap_or(1) as i32;
+                let ground = w.map.ground(w.index(to.0, to.1).unwrap());
+                score += self.rules.terrain_move_cost(ground).unwrap_or(1) as i32;
                 score += ask.draw(0, 3) + 4 * w.unit_ai_nearest_city(to, None).1;
             } else {
                 if let Some(city) = w.foreign_city(to, self.civ) {

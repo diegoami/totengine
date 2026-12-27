@@ -362,6 +362,7 @@ mod tests {
             owner: owner_nib,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         let mut unit_t = w.units[0].clone();
         unit_t.id = 0;
@@ -506,6 +507,7 @@ mod site_tests {
             owner: owner_nib,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         // The harness world wraps east-west (the flat flag is clear).
         w.game_flags = 0;
@@ -822,6 +824,7 @@ mod founder_tests {
             owner: owner_nib,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w.game_flags = 0;
         let template = w.cities[0].clone();
@@ -1101,6 +1104,7 @@ mod partisan_tests {
             owner: owner_nib,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w.game_flags = 0;
         let template = w.cities[0].clone();
@@ -1325,6 +1329,7 @@ mod claim_tests {
             owner: owner_nib,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w.game_flags = 0;
         for (k, r) in reps.iter().enumerate() {
@@ -1555,7 +1560,8 @@ impl WorldState {
     /// city tile flag of `0x42fe9b`.
     fn heal_defense_rating(&self, rules: &Rules, v: &crate::Unit) -> i32 {
         let t = usize::from(v.type_id);
-        let terrain = self.map.terrain_at(v.x, v.y).unwrap_or(0);
+        let tile = self.map.stored_index(v.x, v.y);
+        let terrain = tile.map_or(0, |i| self.map.ground(i));
         let river = self
             .map
             .stored_index(v.x, v.y)
@@ -1566,7 +1572,7 @@ impl WorldState {
             flags: rules.unit_flags(t).unwrap_or(0),
             domain: rules.unit_domain(t).unwrap_or(0),
             veteran: v.veteran,
-            terrain_defense: rules.terrain_defense(terrain as usize).unwrap_or(2) as u8,
+            terrain_defense: rules.terrain_defense(terrain).unwrap_or(2) as u8,
             river,
             fortified: v.orders == 2,
             fortress: self
@@ -1879,6 +1885,7 @@ mod gates_tests {
             owner: owner_nib,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w.game_flags = 0;
         let mut unit_t = w.units[0].clone();
@@ -2069,6 +2076,7 @@ mod heal_tests {
             owner: owner_nib,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w.game_flags = crate::combat::GAME_FLAG_PERSISTENT_DAMAGE;
         w.turn = globals[9] as i16;

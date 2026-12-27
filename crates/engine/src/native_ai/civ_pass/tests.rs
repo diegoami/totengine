@@ -194,6 +194,7 @@ fn mapped(base: &WorldState, f: &Fields) -> WorldState {
         owner,
         resource_seed: 0,
         huts_enabled: false,
+        other_seeds: Vec::new(),
     };
     w
 }

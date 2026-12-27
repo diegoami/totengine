@@ -307,6 +307,7 @@ mod tests {
                 owner,
                 resource_seed: 0,
                 huts_enabled: false,
+                other_seeds: Vec::new(),
             };
             w.human_mask = humans.parse().unwrap();
             w.techs = [[0; 13]; 8];

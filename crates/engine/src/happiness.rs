@@ -457,6 +457,7 @@ mod tests {
                 known_improvements: std::array::from_fn(|_| Vec::new()),
                 resource_seed: 0,
                 huts_enabled: false,
+                other_seeds: Vec::new(),
             };
             let tile = w.map.stored_index(x, y).unwrap();
             if fortress {

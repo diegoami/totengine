@@ -215,6 +215,8 @@ Lab stream (scripted player, fight labels, every civ's verdict), gate (2026-12-2
 
 The repaired unit table, the late first city, scenario sheets and the arena, gate (2026-12-27): at `4e55e3f9`, every step of `make test` green (Rust: 1341 passed 0 failed 28 ignored; a first run was stopped by its time limit beside a measurement and repeated alone), desktop suite 234 passed, `make check-browser` green. Arena on that commit, `original-units-1` in every seat: Fall of Rome, seeds 1 to 84, West Rome median 28, 9 to 40, 7 victories (67, 26, 56, 16, 76, 43, 10), 22 stalemates; AE 1200 BC, seeds 1 to 24, medians Egypt 16, Assyria 12.5, Greeks 5, Sea Peoples 4, Babylon 3.5, Minor Powers 3, Hittites 0 (without a city in 21). Figures of earlier commits come from games in which computer cities could build a remark of the file.
 
+Row 32, a bot for each seat of a watched new world, gate (2026-12-27): at `009c67a4`, every step of `make test` green (Rust: 1342 passed 0 failed 28 ignored), desktop suite 235 passed, `make check-browser` green. No play changes. The container restarted in between; the Rust part and the browser check were run again in full on the same commit.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

@@ -31,11 +31,6 @@ const CITY_WALLS_FACTOR: i32 = 6;
 
 type Tile = (u16, u16);
 
-/// Which parts of the policy play, a bit each, while they are being judged.
-const GUARDS: u8 = 1;
-const ARMY: u8 = 2;
-const GOLD: u8 = 4;
-
 /// What the policy reads of a unit type.
 #[derive(Debug, Clone)]
 struct Kind {
@@ -76,7 +71,6 @@ struct Board {
 
 pub struct BuiltIn2 {
     base: BuiltInAi,
-    parts: u8,
     kinds: Vec<Kind>,
     turn: i16,
     /// Units that need no more orders this turn.
@@ -116,18 +110,15 @@ impl BuiltIn2 {
                 past_walls: flags & crate::combat::FLAG_NEGATES_WALLS != 0,
             }
         };
-        let parts = std::env::var("B2_PARTS").ok().and_then(|p| p.parse().ok());
         Ok(Self::with(
             BuiltInAi::new(rules, seed, civ)?,
             (0..rules.unit_names().len()).map(kind).collect(),
-            parts.unwrap_or(GUARDS | ARMY | GOLD),
         ))
     }
 
-    fn with(base: BuiltInAi, kinds: Vec<Kind>, parts: u8) -> Self {
+    fn with(base: BuiltInAi, kinds: Vec<Kind>) -> Self {
         Self {
             base,
-            parts,
             kinds,
             turn: i16::MIN,
             done: HashSet::new(),
@@ -141,10 +132,6 @@ impl BuiltIn2 {
             ways: HashMap::new(),
             waits: HashMap::new(),
         }
-    }
-
-    fn plays(&self, part: u8) -> bool {
-        self.parts & part != 0
     }
 
     fn kind(&self, u: &UnitView) -> &Kind {
@@ -445,11 +432,7 @@ impl BuiltIn2 {
                 })
                 .collect();
         here.sort_unstable_by(|a, b| b.cmp(a));
-        let n = if self.plays(GUARDS) {
-            self.need(obs, c)
-        } else {
-            1
-        };
+        let n = self.need(obs, c);
         here.into_iter().take(n).map(|(_, u)| u.0).collect()
     }
 
@@ -480,23 +463,21 @@ impl BuiltIn2 {
     fn production(&mut self, obs: &Observation, b: &Board) -> Option<Order> {
         let short =
             |s: &Self, c: &CityView| s.need(obs, c).saturating_sub(s.guards(obs, b, c).len());
-        if self.plays(GUARDS) {
-            for c in obs.cities.iter().filter(|c| c.owner == obs.civ) {
-                if self.looked.contains(&c.index) || short(self, c) == 0 {
-                    continue;
-                }
-                self.looked.insert(c.index);
-                // `builtin-1` has no say in this city's production this turn.
-                self.base.base.base.done.insert(usize::MAX - c.index);
-                let Some(item) = self.guard_type(obs).map(|t| t as i8) else {
-                    continue;
-                };
-                if c.building != Some(item) {
-                    return Some(Order::SetProduction {
-                        city: c.index,
-                        item,
-                    });
-                }
+        for c in obs.cities.iter().filter(|c| c.owner == obs.civ) {
+            if self.looked.contains(&c.index) || short(self, c) == 0 {
+                continue;
+            }
+            self.looked.insert(c.index);
+            // `builtin-1` has no say in this city's production this turn.
+            self.base.base.base.done.insert(usize::MAX - c.index);
+            let Some(item) = self.guard_type(obs).map(|t| t as i8) else {
+                continue;
+            };
+            if c.building != Some(item) {
+                return Some(Order::SetProduction {
+                    city: c.index,
+                    item,
+                });
             }
         }
         None
@@ -656,11 +637,7 @@ impl BuiltIn2 {
         let mut short: Vec<(usize, &CityView, usize)> = Vec::new();
         for c in obs.cities.iter().filter(|c| c.owner == obs.civ) {
             let guards = self.guards(obs, b, c);
-            let lacks = if self.plays(GUARDS) {
-                self.need(obs, c) - guards.len()
-            } else {
-                usize::from(guards.is_empty())
-            };
+            let lacks = self.need(obs, c) - guards.len();
             let lacks = lacks.saturating_sub(self.called.get(&c.index).copied().unwrap_or(0));
             if lacks > 0 {
                 short.push((lacks, c, guards.len()));
@@ -716,9 +693,6 @@ impl BuiltIn2 {
                     Some(order) => return Some(order),
                     None => continue,
                 }
-            }
-            if !self.plays(ARMY) {
-                continue;
             }
             if let Some(order) = self.attack(obs, b, u, 0.) {
                 return Some(order);
@@ -785,12 +759,12 @@ impl BuiltIn2 {
 
     /// What `builtin-1` would do, with the units this policy orders out of its hands.
     fn others(&mut self, obs: &Observation) -> Order {
-        let army = self.plays(ARMY);
         let ours = |u: &&UnitView| {
             let k = &self.kinds[usize::from(u.type_id)];
             u.owner == obs.civ
                 && (self.done.contains(&u.index)
-                    || army && (k.domain == 1 || k.domain == 0 && k.role != ROLE_SETTLE))
+                    || k.domain == 1
+                    || k.domain == 0 && k.role != ROLE_SETTLE)
         };
         let ours: HashSet<usize> = obs.units.iter().filter(ours).map(|u| u.index).collect();
         self.base.base.begin(obs);
@@ -827,7 +801,7 @@ impl BuiltIn2 {
 
 impl Player for BuiltIn2 {
     fn fresh(&self) -> Box<dyn Player> {
-        Box::new(Self::with(self.base.anew(), self.kinds.clone(), self.parts))
+        Box::new(Self::with(self.base.anew(), self.kinds.clone()))
     }
 
     fn reads_economy(&self, turn: i16) -> bool {
@@ -839,9 +813,6 @@ impl Player for BuiltIn2 {
     }
 
     fn action_cap(&self) -> usize {
-        if !self.plays(ARMY) {
-            return crate::player::ACTION_CAP;
-        }
         ORDERS
     }
 
@@ -884,18 +855,16 @@ impl Player for BuiltIn2 {
                 return order;
             }
         }
-        if self.plays(ARMY) || self.plays(GUARDS) {
-            if let Some(order) = self.army(obs, &b) {
-                self.last = match order {
-                    Order::Move { unit, to } => Some((unit, Some(to))),
-                    Order::OccupyCity { unit, .. } | Order::Fortify { unit } => Some((unit, None)),
-                    _ => None,
-                };
-                return order;
-            }
+        if let Some(order) = self.army(obs, &b) {
+            self.last = match order {
+                Order::Move { unit, to } => Some((unit, Some(to))),
+                Order::OccupyCity { unit, .. } | Order::Fortify { unit } => Some((unit, None)),
+                _ => None,
+            };
+            return order;
         }
         let order = self.others(obs);
-        if order == Order::EndTurn && self.plays(GOLD) {
+        if order == Order::EndTurn {
             // Last, when it is known where soldiers are missing.
             if let Some(order) = self.purchase(obs, &b) {
                 return order;

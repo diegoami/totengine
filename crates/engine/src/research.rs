@@ -424,6 +424,16 @@ impl crate::WorldState {
     }
 
     pub fn observe_research(&self, rules: &Rules, civ: u8) -> ResearchView {
+        self.observe_research_in(rules, &TechTree::from_rules(rules), civ)
+    }
+
+    /// The same with the Rules' tree, for whoever has read it already.
+    pub(crate) fn observe_research_in(
+        &self,
+        rules: &Rules,
+        tree: &TechTree,
+        civ: u8,
+    ) -> ResearchView {
         let Some(state) = self.research.get(civ as usize) else {
             return ResearchView {
                 free_advances: 0,
@@ -433,7 +443,6 @@ impl crate::WorldState {
                 available: Vec::new(),
             };
         };
-        let tree = TechTree::from_rules(rules);
         let known: Vec<bool> = (0..tree.techs.len())
             .map(|t| {
                 self.techs[civ as usize]

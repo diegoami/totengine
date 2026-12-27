@@ -1064,18 +1064,18 @@ impl WorldState {
             }
         }
         let w2 = 2 * self.map.stored_w as i32;
-        let mut indices = Vec::new();
+        let mut seen = vec![false; self.map.stored_w * self.map.stored_h];
         for (x, y) in spots {
             if y < 0 || w2 == 0 {
                 continue;
             }
             if let Some(i) = self.map.stored_index(x.rem_euclid(w2) as u16, y as u16) {
-                indices.push(i);
+                seen[i] = true;
             }
         }
-        indices.sort_unstable();
-        indices.dedup();
-        indices
+        (seen.iter().enumerate())
+            .filter_map(|(i, &seen)| seen.then_some(i))
+            .collect()
     }
 
     pub fn reveal(&mut self, civ: u8) {
@@ -1146,6 +1146,20 @@ impl WorldState {
             .filter(|(_, u)| u.owner == civ)
             .map(|(i, u)| (*i, u.orders))
             .collect();
+        // Whom the economy of the own cities asks about: the civ's units, and whoever stands in one of the cities.
+        let mut home = vec![false; self.map.stored_w * self.map.stored_h];
+        for k in self.cities.iter().filter(|k| k.city_id != 0) {
+            if let Some(i) = self.map.stored_index(k.x, k.y) {
+                home[i] |= (k.owner & 0x0F) as u8 == civ;
+            }
+        }
+        let concerned: Vec<&crate::Unit> = (self.units.iter())
+            .filter(|u| {
+                let at = self.map.stored_index(u.x, u.y);
+                u.id != 0 && (u.owner == civ || at.is_none_or(|i| home[i]))
+            })
+            .collect();
+        let concerned = || concerned.iter().copied();
         let cities: Vec<_> = self
             .cities
             .iter()
@@ -1170,7 +1184,10 @@ impl WorldState {
                     size: k.size,
                     building: own.then_some(k.building),
                     shield_box: own.then_some(k.shield_box),
-                    output: own.then(|| self.city_output(rules, i)),
+                    output: own.then(|| {
+                        let support = self.unit_support_among(rules, i, concerned());
+                        self.city_output_paying(rules, i, support)
+                    }),
                 }
             })
             .collect();
@@ -1202,13 +1219,14 @@ impl WorldState {
             .map(|k| {
                 let city = &self.cities[k.index];
                 let output = k.output.unwrap();
-                let net_shields = output.shields - self.unit_support(rules, k.index);
+                let net_shields =
+                    output.shields - self.unit_support_among(rules, k.index, concerned());
                 let finance =
                     self.split_city_trade(rules, k.index, output.trade, net_shields.max(0));
-                let mood = self.city_happiness_with_luxuries(rules, k.index, finance.luxuries);
-                let settlers = self
-                    .units
-                    .iter()
+                let mood =
+                    self.city_happiness_stages_among(rules, k.index, finance.luxuries, concerned())
+                        [4];
+                let settlers = concerned()
                     .filter(|u| {
                         u.id != 0
                             && u.owner == civ
@@ -1247,7 +1265,7 @@ impl WorldState {
             treasury: self.treasury.get(c).copied().unwrap_or(0),
             government: self.governments.get(c).copied().unwrap_or(0),
             techs: self.techs.get(c).copied().unwrap_or([0; 13]),
-            research: self.observe_research(rules, civ),
+            research: self.observe_research_in(rules, &tree, civ),
             leader_id: self.ai_state.leader_ids.get(c).copied().unwrap_or(-1),
             research_flags: self.research_settings.flags,
             scenario_flags: self.ai_state.scenario_flags,

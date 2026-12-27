@@ -53,6 +53,7 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 | `further-types.json` | `crates/engine/src/original_production/situation.rs` | `types_past_the` | 2 |
 | `further-types-answer.json` | `crates/engine/src/original_production/chooser_wrapper.rs` | `types_past_the` | 1 |
 | `further-types-checksum.json` | `crates/engine/src/original_production/state.rs` | `further_types_are` | 2 |
+| `road-search.json` | `crates/engine/src/connections.rs` | `connections` | 6 |
 | `move-unit.json` | `crates/engine/src/effects.rs` | `native_move_unit` | 15 |
 
 ### `CHANGELOG.md` (Unreleased)
@@ -62,6 +63,7 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 - The scenario event MOVEUNIT sends a computer civilization's units on their way, in new games.
 - The original's AI builds in scenarios with more than 80 unit types. No computer city chose anything there before: American War of Independence, Napoleon I, the Spanish Civil War, Korea, Burma and others.
 - The original's AI plays scenarios of several maps where no unit stands on the others: Napoleon I, Battle World War II, Lost Colony.
+- Games with many cities or trade routes play faster, most with our own AI.
 - A scenario's folder may bear an accent.
 - Watching: nations read as such ("France takes Ulm from Austria"), a calendar of turns is not written twice, long names fit the Follow button, long event texts keep their lines and show where they are cut.
 
@@ -106,6 +108,16 @@ The option is made for one design: the civs 1, 3, 6 and 7 have their friends and
 
 Played with seed 1 for 110 seconds, four at a time: Ancient Steel to turn 125, Cradle of Blood to 99 and 86, Dictator II to 63, Dictator V to 31, Fortress Europe to 29, SubWar to 279, nothing unported met.
 
-**`builtin-1` in Cradle of Blood is slow, not endless.** The file has no limit of turns. Alone on a core a round takes 1.8 seconds, 1,400 orders of 1.3 ms. Of 40 samples 22 were in `WorldState::observe`, which computes every city's output again before each order. Left as it is.
+**`builtin-1` in Cradle of Blood is slow, not endless.** The file has no limit of turns. Alone on a core a round takes 1.8 seconds, 1,400 orders of 1.3 ms. Of 40 samples 22 were in `WorldState::observe`, which computes every city's output again before each order. See below for what became of it.
 
 Mutations: `staged-talks.json`, `crates/engine/src/native_ai/parley.rs`, `native_staged_talks`, 18 of 18; `staged-loop.json`, `crates/engine/src/native_ai.rs`, `the_loop_visits`, 5 of 5.
+
+## Faster observations
+
+`WorldState::observe` asked 72 of 100 instructions of a round of `builtin-1` in Cradle of Blood. Nothing is kept from one order to the next that an order could make wrong:
+
+* The search for the shortest way (`0x48c9c5`, `connections.rs`) ran anew for each city's road to the capital and each trade route, for each observation: 71 of 100 instructions in the Mongols. It reads the terrain, the size and edge of the map, the closed kinds and the target, and nothing else; so its result is kept with a copy of just that, and taken only when all of it is equal. From a place on the water, and in worlds narrower than 96, the place itself matters to the search, and it runs for itself as before.
+* The units are gone through once for the civ's cities instead of four times for each.
+* Tiles in sight are marked, not sorted; the Rules' advances are read once instead of twice.
+
+Eight rounds each, results equal but for the time: Cradle of Blood 11.8 to 7.2 seconds, Mongols 10.2 to 4.3, the Fall of Rome 4.1 to 1.9 (`builtin-1`). The original's AI, which looks at the world itself, gains little.

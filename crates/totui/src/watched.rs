@@ -14,6 +14,19 @@ pub(crate) fn first_seat(civs: &[ScenarioCiv]) -> usize {
     civs.iter().position(|c| c.human_in_file).unwrap_or(0)
 }
 
+/// Whether the scenario's objectives make anybody win or lose at its end. A file can lack them, or count them and leave
+/// every threshold at 0; then only the score is left.
+pub fn can_be_won(sav: &SaveFile) -> bool {
+    // As the count itself asks for them (`engine::victory::objective_score`).
+    let asked = sav.ai_state.scenario_flags.unwrap_or(0) & 2 != 0;
+    let set = |o: tot_kit::ScenarioObjectives| {
+        let least = [o.decisive_victory, o.marginal_victory];
+        let most = [o.marginal_defeat, o.decisive_defeat];
+        least.iter().chain(&most).any(|&t| t != 0)
+    };
+    asked && sav.objectives.is_some_and(set)
+}
+
 fn preflight(resources: &Resources, files: &ScenarioFiles) -> Result<Preflight, String> {
     let (events, lua) = (files.events.as_ref(), files.lua);
     let unread = files.events_unreadable;

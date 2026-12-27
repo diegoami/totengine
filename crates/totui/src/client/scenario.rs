@@ -41,6 +41,8 @@ pub(super) struct ScenarioChoice {
     pub seats_open: bool,
     /// The civs our sheet for the scenario has a character for ([`engine::character`]), a bit each.
     pub characters: u8,
+    /// Somebody can win by the scenario's objectives.
+    pub winnable: bool,
     /// The starting date in the scenario's own labels (#330).
     pub date: Option<String>,
 }
@@ -283,6 +285,7 @@ impl Client {
             seats: None,
             seats_open: false,
             characters,
+            winnable: !scenario || crate::watched::can_be_won(&sav),
         })));
         Ok(())
     }
@@ -795,6 +798,10 @@ impl Client {
                     style::TYPE_SMALL,
                     style::TEXT,
                 ));
+                if !choice.winnable {
+                    let words = "No objectives: nobody can win.";
+                    draws.push(text(212., 194., words, style::TYPE_SMALL, style::WARN));
+                }
                 draws.push(text(
                     212.,
                     214.,

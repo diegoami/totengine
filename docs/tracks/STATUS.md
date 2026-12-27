@@ -235,6 +235,8 @@ A watched game from the command line, gate (2026-12-27): at `fde07854` (pull req
 
 Option 0x8000 and more file versions, gate (2026-12-27): at `b29bf526` (pull request 899), every step of `make test` green (Rust: 1386 passed 0 failed 29 ignored), desktop suite 253 passed, `make check-browser` green.
 
+City pictures, faster turns and Constantine's events, gate (2026-12-27): at `99cc3335` (pull request 900), every step of `make test` green (Rust: 1390 passed 0 failed 29 ignored), desktop suite 254 passed, `make check-browser` green. The 14 wins of issue 896 hold on it.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

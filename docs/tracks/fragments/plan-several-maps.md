@@ -1,4 +1,4 @@
-# Plan: several maps in play (Midgard, Warring States)
+# Plan: several maps in play (Midgard)
 
 **A plan only; whether and when is the owner's decision** (`docs/codex-goal.md`, last row of the table). Asked for by the orchestrator, 2026-12-27. Sizes are counts in this tree (`crates/engine/src`, tests left out), not days.
 
@@ -8,13 +8,13 @@ The engine loads the first map and plays that alone, for every policy.
 
 | Scenario | Maps | On the first map | On the others |
 | --- | --- | --- | --- |
-| Midgard | 4 | civs 1, 2 and 6 with a city each, 51 of 75 units | civs 3, 4, 5 and 7 with all their cities (4 of 8) |
+| Midgard | 4 | civs 1, 2 and 6 with a city each, 51 of 70 units | civs 3, 4, 5 and 7 with all their cities (4 of 8) |
 
 **The target is Midgard** (orchestrator, 2026-12-27, after the probe below). There four of seven civs are out of reach today.
 
 ## The probe: what the maps are (static, read from the files)
 
-**Midgard**, 122 x 163: the surface, the sea, the underground and the sky. 8 cities on all four (4, 1, 2, 1) and 69 units. 12 transporters. 6 map links, all from the surface: four to the underground, one to the sea, one to the sky. Of 80 unit types 75 are barred from some map, 50 may use a transporter, 42 cross by themselves. 20 of its 151 events name a map (14 the first, 3 the second, 2 the third, 1 the fourth). No Lua. It is the scenario the native rules were made for.
+**Midgard**, 122 x 163: the surface, the sea, the underground and the sky. 8 cities on all four (4, 1, 2, 1) and 70 units. 12 transporters. 6 map links, all from the surface: four to the underground, one to the sea, one to the sky. Of 80 unit types 75 are barred from some map, 50 may use a transporter, 42 cross by themselves. 20 of its 151 events name a map (14 the first, 3 the second, 2 the third, 1 the fourth). No Lua. It is the scenario the native rules were made for.
 
 **Warring States is no case for this plan**, though it was the first choice here before. 224 x 250, twice the same coasts:
 

@@ -1048,8 +1048,7 @@ above. Addresses marked ✓ were spot-checked by hand.
 - JUSTONCE has already latched, so a JUSTONCE event queues once. Without
   JUSTONCE, each firing queues its own timer.
 - `Randomize` on DELAY is rolled once at load with CRT `rand()`
-  (`0x4d9bfa`). The engine does not model this and uses the full delay; the
-  preflight lists it. No installed scenario uses it.
+  (`0x4d9bfa`).
 
 **CHANGETERRAIN** (`0x4d2a3a`)
 - Area: x runs from corner 1 to corner 2, y from corner 1 to corner 4,

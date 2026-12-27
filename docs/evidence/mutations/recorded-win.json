@@ -11,8 +11,8 @@
  ],
  [
   "short-orders-are-an-end",
-  "(Ok(true), None) => None,",
-  "(Ok(_), None) => None,"
+  "Some(End::Broken(\n                \"its orders end before the scenario does\".into(),\n            ))",
+  "Some(End::Board(None))"
  ],
  [
   "a-refusal-is-passed-over",

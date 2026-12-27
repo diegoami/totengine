@@ -357,7 +357,7 @@ HEAD = """# Scenarios to watch, and who wins them
 
 {state}
 
-Each scenario plays itself here: a computer player for every civilization, and you look on. The first command of a pair opens your browser, the second a window of its own. What to do once and each time before it, and how to play one yourself: [step by step](https://github.com/diegoami/totengine/issues/905). The commands for Windows and the other choices: [the user guide](manual.md#watching-from-the-command-line).
+Each scenario plays itself here: a computer player for every civilization, and you look on. The first command of a pair opens your browser, the second a window of its own. What to do once and each time before it, and how to play one yourself: [step by step](https://github.com/diegoami/totengine/issues/905). The commands for Windows and the other choices: [the user guide](manual.md#watching-from-the-command-line). While it plays, **Space** holds it, **1** to **4** set the speed, **F** follows another civilization, **V** shows the whole map, **H** shows only the map with the list and the messages lying on it, and **L** and **M** hide those two.
 
 **Two kinds of computer player.** "The original's AI" is the original game's, ported; "ToTEngine's own" is ours and weaker. The same file, players and seed play the same game until computer play changes.
 

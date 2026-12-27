@@ -69,3 +69,18 @@ The first version of this page said that nothing was to be repaired in Hannibal.
 * No choice list shows the remark, in older games either. An older game still takes the order, so that it replays.
 * Of the installed Rules only Constantine's has no such line.
 * The figures above in this page are from games with the fault; the visits of single units do not depend on it.
+
+**The same nine games after the repair** (engine run), cities at the end, civs 1 to 7 in the order of the file:
+
+| Game | With the fault | Repaired |
+| --- | --- | --- |
+| Hannibal 1 / 7 / 23, Rome - the Tribes - Macedon - Carthage | 40-5-8-90 / 47-5-8-79 / 51-4-8-66 | 37-6-9-84 / 35-4-19-86 / 40-4-9-89 |
+| Hannibal, Macedon's units | 21 / 16 / 18 | **114 / 155 / 109** |
+| AE 1 (Sea Peoples - Babylonians - Hittites - Assyrians - Egyptians - Greeks - Minor Powers) | 45-28-0-14-31-24-9 | 7-15-0-33-43-35-6 |
+| AE 7 | 4-0-0-71-37-26-15 | 0-0-1-49-55-27-7 |
+| AE 23 | 18-0-0-57-39-28-8 | 18-21-0-28-45-25-8 |
+| Fall of Rome 1 (West Rome - Anglo-Saxons - Francs - Vandals - Visigoths - Byzantines - Huns) | 32-13-1-20-7-59-0 | 29-7-3-19-6-55-5 |
+| Fall of Rome 7 | 13-0-0-15-6-22-69 | 21-17-0-18-7-48-12 |
+| Fall of Rome 23 | 12-11-0-18-4-37-47 | 16-9-1-22-7-34-44 |
+
+Macedon wakes up, and Carthage has a quarter more units. **Rome still hoards 30,000 and makes money in most cities**: that part is the scenario's. The outcomes of a seed are other ones now; the table of AE games in [row9-road-steps.md](row9-road-steps.md) is from before.

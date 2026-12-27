@@ -27,6 +27,8 @@ The original counts movement in road steps: the first row of `@COSMIC` (byte `0x
 
 ## AE 1200 BC watched to its deadline
 
+*These games had the fault of the remark in the unit table ([row9-watched.md](row9-watched.md)); a seed ends otherwise now. Speed, stalls and missing locals are not touched by it.*
+
 **Engine run**, release build, `original-units-1` in every seat, 151 rounds to turn 152, other work on the same 4 cores. No panic, no stall, no local missing, every living civ with a player.
 
 | Seed | Cities at the deadline, turn 150 | Mean turn | Slowest |

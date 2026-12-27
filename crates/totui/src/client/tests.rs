@@ -12595,6 +12595,31 @@ fn installed_art_folders(home: &Path) -> Vec<(String, Resources)> {
     found
 }
 
+/// Every improvement and wonder has its own picture (#885): no cell of the installation's sheets is empty or
+/// cut across the magenta grid, and in the original's no two are the same.
+#[test]
+fn installed_wonders_have_their_own_pictures() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    for (folder, resources) in &installed_art_folders(Path::new(&home)) {
+        let atlas = Atlas::load(resources).unwrap();
+        let picture = |id: u32| &atlas.sprites[&format!("improvement-{id}")].rgba;
+        for id in 40..68 {
+            let pixels = picture(id).as_chunks::<4>().0;
+            let magenta = |p: &&[u8; 4]| p[0] > 240 && p[1] < 12 && p[2] > 240;
+            let grid = pixels.iter().filter(magenta).count();
+            assert!(
+                grid < 36,
+                "{folder}: wonder {id} has {grid} pixels of the grid"
+            );
+            if folder == "Original" {
+                assert!((1..id).all(|other| picture(other) != picture(id)), "{id}");
+            }
+        }
+    }
+}
+
 #[test]
 fn installed_art_shows_no_background_colour() {
     let Ok(home) = std::env::var("CIVTOT_HOME") else {

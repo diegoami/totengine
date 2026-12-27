@@ -11,6 +11,8 @@ pub struct Atlas {
 }
 /// Improvements 1..=39 and wonders 40..=67.
 pub(super) const IMPROVEMENT_PICTURES: u32 = 68;
+/// The first wonder's row in `@IMPROVE`.
+const WONDERS_FROM: u32 = 40;
 impl Atlas {
     pub fn load(resources: &Resources) -> Result<Self, String> {
         if resources.isotrident.is_some() {
@@ -278,16 +280,20 @@ impl Atlas {
                 },
             )?;
         }
-        // The improvement and wonder pictures (#568): 36x20 cells of
-        // `Icons.bmp` in `@IMPROVE` order, eight to a row from (343, 1) with a
-        // one-pixel magenta grid.
+        // The improvement and wonder pictures (#568): 36x20 cells of `Icons.bmp` in `@IMPROVE` order with a one-pixel
+        // magenta grid. The forty improvements stand eight to a row from (343, 1), the 28 wonders seven to a row
+        // from (343, 106) (#885, static: `0x43c750..0x43c7ee`).
         for id in 1..IMPROVEMENT_PICTURES {
+            let (at, row, top) = match id.checked_sub(WONDERS_FROM) {
+                Some(wonder) => (wonder, 7, 106),
+                None => (id, 8, 1),
+            };
             add(
                 format!("improvement-{id}"),
                 "icons",
                 Rect {
-                    x: 343 + (id % 8) * 37,
-                    y: 1 + (id / 8) * 21,
+                    x: 343 + (at % row) * 37,
+                    y: top + (at / row) * 21,
                     w: 36,
                     h: 20,
                 },

@@ -60,7 +60,9 @@ Counted without tests: 226 loops over units and 183 over cities, 380 comparisons
 
 **Agreed with the orchestrator (2026-12-27):** the split into x, y and map in exactly one place each for reading, writing, views and the order log, and every y that a client, an agent or a save sees is the plain one; every product of a y and every height used as a bound is looked at; correction bit 256 asks for the other maps, only where somebody lives there and only after slice 3; Midgard without the bit stays today's game to the byte, as a test.
 
-**There so far:** `several_maps.rs` with the places and `boot_all_maps` (tests only). Midgard boots with 70 units and 8 cities on their own four maps, five parked units stay off the board, and five scenarios with one map give the same world by either way.
+**There so far:** `several_maps.rs` with the places and `boot_all_maps` (tests only). Midgard boots with 70 units and 8 cities on their own four maps, five parked units stay off the board. `each_map_is_what_it_is_alone` asks every tile, unit and city of the four maps and compares with a world that has that map alone; it found the city radius, which knew the first map only. `tile_index` and `own_row` are the one place for a map's bounds: the site map, the look-about, the road search, the city radius, the poles' rules of ships and barbarians and the latitude of goods use it.
+
+**Still open in slice 1:** the regions of the long walk (`region.rs`: other maps answer 0), the 17 loops over all tiles, the 145 uses of `map_id`, products of a y, the views, the order log, saving and checkpoints with bit 256, Midgard without the bit as a test, twelve scenarios and three generated games round by round.
 
 ## Order
 

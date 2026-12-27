@@ -86,8 +86,8 @@ impl WorldState {
     fn shores(&self) -> HashSet<(u8, u8)> {
         let mut pairs = HashSet::new();
         for i in 0..self.map.terrain.len() {
-            let y = (i / self.map.stored_w) as i32;
-            let x = 2 * (i % self.map.stored_w) as i32 + (y & 1);
+            let (x, y) = self.map.place(i);
+            let (x, y) = (i32::from(x), i32::from(y));
             if self.is_ocean_tile(x, y) {
                 continue;
             }

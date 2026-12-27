@@ -187,8 +187,12 @@ pub(crate) enum Seen {
 pub(crate) type Tell<'a> = dyn FnMut(Seen) -> Option<[[u32; 8]; 8]> + 'a;
 
 impl Run<'_> {
+    fn index(&self, x: i32, y: i32) -> Option<usize> {
+        crate::several_maps::tile_index(self.i.width, self.i.height, self.tiles.len(), x, y)
+    }
+
     fn inside(&self, x: i32, y: i32) -> bool {
-        y >= 0 && self.i.height > y && x >= 0 && self.i.width > x
+        self.index(x, y).is_some()
     }
 
     /// `0x566ae2`: the column of a position that may have wrapped.
@@ -205,7 +209,7 @@ impl Run<'_> {
     }
 
     fn cell(&self, x: i32, y: i32) -> usize {
-        ((self.i.width >> 1) * y + (x >> 1)) as usize
+        self.index(x, y).expect("asked for a tile inside the map")
     }
 
     fn tile(&self, x: i32, y: i32) -> [u8; 6] {

@@ -351,9 +351,10 @@ pub(crate) mod tests {
             crate::events::EVENTS_APART,
             SENT_UNITS,
             crate::native_ai::parley::whole::TALKS,
+            crate::several_maps::ALL_MAPS,
             CIVS_DESTROYED,
         ];
-        assert_eq!(bits, [1, 2, 4, 8, 16, 32, 64, 128, 512]);
+        assert_eq!(bits, [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]);
     }
 
     const DX: [i32; 8] = [1, 2, 1, 0, -1, -2, -1, 0];

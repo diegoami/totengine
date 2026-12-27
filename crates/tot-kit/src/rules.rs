@@ -219,6 +219,39 @@ impl Rules {
         }
     }
 
+    /// `@LEADERS2`, what each leader may do with the eight groups of advances; 0 where nothing is said.
+    pub fn leader_groups(&self) -> crate::LeaderGroups {
+        let rows = self.section("LEADERS2").map_or(&[][..], |s| &s.rows);
+        std::array::from_fn(|leader| {
+            let row = rows.get(leader).and_then(|r| r.first());
+            let mut states = row.into_iter().flat_map(|text| text.chars());
+            std::array::from_fn(|_| {
+                let state = states.next().and_then(|c| c.to_digit(10));
+                state.unwrap_or(0) as u8
+            })
+        })
+    }
+
+    /// Puts other states in the place of those of `@LEADERS2`. The file's own lines stay.
+    pub fn set_leader_groups(&mut self, groups: &crate::LeaderGroups) {
+        let section = (self.sections.entry("LEADERS2".into())).or_insert_with(|| Section {
+            name: "LEADERS2".into(),
+            raw_lines: Vec::new(),
+            rows: Vec::new(),
+            comments: Vec::new(),
+        });
+        let rows = groups.len().max(section.rows.len());
+        section.rows.resize(rows, vec![String::new()]);
+        section.comments.resize(rows, Default::default());
+        for (row, states) in section.rows.iter_mut().zip(groups) {
+            let text = states.iter().map(|s| char::from(b'0' + s % 10)).collect();
+            match row.first_mut() {
+                Some(first) => *first = text,
+                None => row.push(text),
+            }
+        }
+    }
+
     pub fn unit_names(&self) -> Vec<&str> {
         self.section("UNITS")
             .map(|s| s.rows.iter().map(|r| r[0].as_str()).collect())

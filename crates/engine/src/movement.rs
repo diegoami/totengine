@@ -378,7 +378,7 @@ impl WorldState {
             let lost_at_sea = if battle.is_some() {
                 // A surviving air attacker: its charge, a missile spent, and
                 // the fuel check on its own tile (#564).
-                if self.units[unit_idx].id != 0 && !self.after_air_attack(rules, unit_idx) {
+                if self.units[unit_idx].id != 0 && !self.after_attack(rules, unit_idx) {
                     landing = self.air_landing(rules, unit_idx, true);
                 }
                 self.trireme_check(rules, unit_idx)
@@ -1252,6 +1252,7 @@ mod tests {
             turn_begun: 0,
             long_moves: Default::default(),
             terrain_closed: false,
+            corrections: 0,
             name_counters: [0; 21],
             city_lists: None,
         }

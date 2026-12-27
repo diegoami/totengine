@@ -306,6 +306,7 @@ impl Client {
             })?;
         }
         session.ask_city_names()?;
+        session.ask_corrections()?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         self.status = format!(
             "Experimental scenario: {} as the {}{}. Not faithful scenario play; see the gaps shown before starting.",

@@ -1,0 +1,40 @@
+# Row 9: the watched Fall of Rome, looked over for foolish play
+
+Branch `claude/row9-original-ai-clients`. Labels as in the [row 9 fragment](row9.md). No original game was run.
+
+## What was looked at
+
+**Engine run:** three watched games (seeds 1, 7, 23) to their deadline, 113 rounds, `original-units-1` in every seat, the world written out after every round and searched by script (not kept in the repository). **Native:** the odd unit-turns were played again by the original's unit loop `0x51b414` from the same positions, in the harness of `tools/ai_visit_live_check.py`: 644 visits.
+
+| What a viewer might call foolish | How often | The original, from the same position |
+| --- | --- | --- |
+| Gold unspent | No. West Rome's 10,000 are down to 600 to 1,500 by turn 28, and stay there. The barbarians keep about 2,000 to 4,000 | not compared; purchases are native in rows of their own |
+| Empty cities | West Rome 0 to 2 at a time; most empty ones are the barbarians' | not compared |
+| A land unit beside an enemy that does nothing for three rounds or more | about 50 of 45,000 to 55,000 unit-turns a game, mostly badly damaged units | 104 of 114 visits equal. **Two faults, below** |
+| Walking to and fro, four rounds or more | 4 to 26 units a game | 295 of 296 equal |
+| Standing in the open for eight rounds or more | mostly infantry holding a post | 229 of 235 equal (a sample) |
+| Ships that never leave | in port, 10 to 14 a game for West Rome and as many for the East | not compared |
+
+## Fault 1, repaired: an attacker that is spent by its attack
+
+The Assassin of the Fall of Rome has the type flag `0x1000`, "destroyed after attacking". Here only aircraft were removed after a victory; a victorious Assassin stayed and struck again the next turn.
+
+**Native** (`tools/spent_attacker_check.py`, 900 battles through the whole move routine): after a victory the attacker with the flag is gone in **all 483**, land unit, ship and aircraft alike, of a person, a computer civ or the barbarians, whether the target stood in the open, in a city, in a fortress or at sea. No land unit and no ship without the flag is. *Static:* the code is `0x5450ee` and `0x5451f3`; bribed units are like any others, since nothing there reads how a unit was come by.
+
+* `WorldState::after_attack`. Games against `original-units-1` have it at once; a saved one in which such a unit won before is refused with the plain sentence for that policy.
+* **Everybody else asks for it:** `Command::Corrections { which }`, `corrections 1` in the checkpoint, `Q <turn> <civ> corrections 1` in the order log. `which` is a set of bits, so later corrections of this kind need no new word. Asked at the start only, and only where the rules have such a type on land or at sea: other games keep the checkpoint they had. Both clients and the watching mode ask.
+* Replay `native_spent_attacker_vectors`, 900 of 900; without the correction 416 winners stay. Mutations: `mutations/spent-attacker.json`.
+
+## Fault 2, left: who has noticed a unit
+
+The East Roman Emperor and a few others now and then step back and stop where the original goes on: 7 of the 644 visits. The unit AI asks byte `+0x0b` of the unit, the civs that have noticed it. The original stores it and changes it in some twenty places; the engine derives it from who sees the tile now (decision 0010, point 7). With the engine's byte given to the original, those visits are equal. Storing it needs all those places, a job of its own. The other differences are a talk that breaks a visit off, one order left after an attack, and one unit elsewhere.
+
+## The army in Africa that turns round every turn
+
+Five or six West Roman units (seed 7, turns 32 to 40) go a step north and a step south for years. Their goals come from the strategy pass at the start of the civ's turn (`0x505df1`), which sends each unit to the best "note" of its kind on its own landmass. Africa and Europe are one landmass there, by way of Egypt, and the notes change from turn to turn: now a place in the west of Africa, now one in Europe. **Each link is native on its own**: the pass and the ageing of the notes (`strategy-missions.md`), and the visits that write notes and walk (above). A whole round, pass and visits together, was not compared.
+
+## Texts for the registries
+
+* `CHANGELOG.md`: "A unit whose type is destroyed after attacking (the Assassin of the Fall of Rome) is gone after a victory too, in new games and against the original's AI."
+* `docs/evidence/README.md`: "Spent attackers (`spent-attacker.json`, `tools/spent_attacker_check.py`): who is left after an attack, 900 battles, replayed by `native_spent_attacker_vectors`; 11 mutations." `ai-visit-scenario.json` is regenerated: 1,066 visits, 1,038 equal, 21 equal but for the noticed byte.
+* `docs/evidence/mutations/README.md`: `spent-attacker.json`, `crates/engine/src/air.rs`, test `spent_attacker`.

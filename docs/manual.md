@@ -284,6 +284,9 @@ On wide windows the messages join as their own column:
   the less is left, the likelier it stays where it is with its turn over. A
   unit's first step of a turn always succeeds. A unit on **Go To** tries
   again next turn.
+- **Units that are spent by attacking:** some unit types are destroyed after they attack, whether they win or lose:
+  missiles, and in some scenarios units on land such as the Assassin of the Fall of Rome. In games begun before
+  this only aircraft were; there a victorious Assassin stays, and those games play on as they were.
 - **Closed terrain:** some scenarios close a terrain, such as the mountains of Hannibal. Only aircraft, and unit types
   the scenario exempts, may enter it: no step, attack, landing or conquest there. Paratroops may still be dropped on it, as
   in the original. A game started before this rule plays on without it.

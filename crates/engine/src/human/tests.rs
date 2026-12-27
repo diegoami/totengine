@@ -3952,3 +3952,58 @@ fn a_game_names_its_cities_from_the_lists() {
     found(&mut old, Some("Mine"));
     assert_eq!(old.checkpoint("x"), late.checkpoint("x"));
 }
+
+/// The corrections a new game asks for (#117): only what its rules need, once, before anything is played; checkpoint
+/// and log say which, and a game without them has none.
+#[test]
+fn a_new_game_asks_for_the_corrections_its_rules_need() {
+    let save = crate::tests_support::rail_loop_save((23, 7), (40, 32), false);
+    let policy = crate::campaign::AiPolicy::AiV1;
+    let start =
+        |rules| HumanSession::scenario("test.sav", &save, rules, None, 1, policy, 9).unwrap();
+    let mut plain = start(rules());
+    plain.ask_corrections().unwrap();
+    assert!(
+        !plain.checkpoint("x").contains("corrections"),
+        "nothing to correct"
+    );
+    let spending = || {
+        let mut rules = rules();
+        let land = (0..rules.sections["UNITS"].rows.len())
+            .find(|&t| rules.unit_domain(t) == Some(0))
+            .unwrap();
+        let row = &mut rules.sections.get_mut("UNITS").unwrap().rows[land];
+        row.resize(14, String::new());
+        row[13] = "001000000000000".into();
+        rules
+    };
+    let mut s = start(spending());
+    let ask = |s: &HumanSession, which| Request {
+        civ: 1,
+        revision: s.revision,
+        id: s.next_request_id().unwrap(),
+        command: Command::Corrections { which },
+    };
+    for wrong in [0, 2, 3] {
+        let request = ask(&s, wrong);
+        assert!(s.submit(request).is_err(), "{wrong}");
+    }
+    s.ask_corrections().unwrap();
+    assert!(s.game.world.corrected(crate::air::SPENT_ATTACKERS));
+    choose(&mut s);
+    send(&mut s, Command::EndTurn);
+    let text = s.checkpoint("x");
+    assert_eq!(text.matches(" corrections 1\n").count(), 1);
+    let loaded = HumanSession::restore_with(spending(), "x", &text, Some((&save, None))).unwrap();
+    assert!(loaded.game.world.corrected(crate::air::SPENT_ATTACKERS));
+    assert_eq!((loaded.view(), loaded.checkpoint("x")), (s.view(), text));
+    assert!(s.game.log().contains(" 1 corrections 1\n"));
+    // Too late: a game that has begun without goes on without.
+    let mut late = start(spending());
+    choose(&mut late);
+    send(&mut late, Command::EndTurn);
+    late.ask_corrections().unwrap();
+    let request = ask(&late, 1);
+    assert!(late.submit(request).unwrap_err().contains("has begun"));
+    assert!(!late.game.world.corrected(crate::air::SPENT_ATTACKERS));
+}

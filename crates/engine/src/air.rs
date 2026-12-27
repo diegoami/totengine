@@ -51,6 +51,22 @@ pub enum Landing {
     Crashed,
 }
 
+/// [`WorldState::corrected`]: a unit whose type is destroyed after attacking is gone after a victory too, on
+/// land and at sea as in the air.
+pub(crate) const SPENT_ATTACKERS: u32 = 1;
+
+/// The corrections that make a difference under these rules.
+pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
+    let types = rules.section("UNITS").map_or(0, |s| s.rows.len());
+    let spent = |t| rules.unit_flags(t).unwrap_or(0) & crate::combat::FLAG_ONE_SHOT != 0;
+    let concerned = (0..types).any(|t| spent(t) && rules.unit_domain(t) != Some(DOMAIN_AIR));
+    if concerned {
+        SPENT_ATTACKERS
+    } else {
+        0
+    }
+}
+
 impl WorldState {
     fn type_flags(&self, rules: &Rules, unit: usize) -> u32 {
         rules
@@ -191,14 +207,25 @@ impl WorldState {
         bomber && !carrier
     }
 
+    /// Whether this game plays by a correction the engine got after others had begun: those that asked for it
+    /// ([`crate::human::Command::Corrections`]), and all against `original-units-1`.
+    pub(crate) fn corrected(&self, correction: u32) -> bool {
+        self.corrections & correction != 0
+            || (self.native_ai.as_ref()).is_some_and(|ai| ai.civs != 0)
+    }
+
     /// After an attack `attacker` survived (`0x54502c`): an air unit of
-    /// range other than 1 spends its movement and a missile is spent.
-    /// Returns whether the attacker is gone.
-    pub(crate) fn after_air_attack(&mut self, rules: &Rules, attacker: usize) -> bool {
-        if self.units[attacker].id == 0 || !self.is_air(rules, attacker) {
+    /// range other than 1 spends its movement, and a unit whose type is
+    /// destroyed after attacking is spent, on land and sea too (`0x5450ee`, `0x5451f3`:
+    /// the Assassin of the Fall of Rome). Returns whether the attacker is gone.
+    ///
+    /// Older games keep all but the missiles ([`WorldState::corrected`]).
+    pub(crate) fn after_attack(&mut self, rules: &Rules, attacker: usize) -> bool {
+        let air = self.is_air(rules, attacker);
+        if self.units[attacker].id == 0 || !(air || self.corrected(SPENT_ATTACKERS)) {
             return false;
         }
-        if self.air_range(rules, attacker) != 1 {
+        if air && self.air_range(rules, attacker) != 1 {
             self.units[attacker].moves_left = 0;
         }
         if self.type_flags(rules, attacker) & crate::combat::FLAG_ONE_SHOT != 0 {
@@ -293,11 +320,17 @@ pub(crate) mod tests {
     /// A probe unit type: (id, domain, moves, range, attack, defense, hit
     /// points, firepower, hold, flags), as in `tools/air_units_check.py`.
     type ProbeType = (u8, u8, u32, u32, u32, u32, u32, u32, u32, u32);
-    const TYPES: [ProbeType; 16] = [
+    const TYPES: [ProbeType; 21] = [
         (20, 0, 1, 0, 1, 1, 1, 1, 0, 0),
         (21, 0, 1, 0, 4, 2, 1, 1, 0, 0),
         (22, 0, 2, 0, 2, 3, 2, 1, 0, 0),
         (23, 0, 1, 0, 6, 4, 2, 1, 0, 0x100),
+        // Destroyed after attacking, or the same without it (`tools/spent_attacker_check.py`).
+        (24, 0, 1, 0, 15, 1, 1, 3, 0, 0x1000),
+        (25, 0, 2, 0, 9, 2, 2, 1, 0, 0x1000),
+        (26, 0, 1, 0, 15, 1, 1, 3, 0, 0),
+        (33, 2, 5, 0, 12, 2, 2, 2, 0, 0x1001),
+        (34, 2, 5, 0, 12, 2, 2, 2, 0, 1),
         (30, 2, 4, 0, 4, 2, 2, 1, 3, 0),
         (31, 2, 5, 0, 1, 9, 4, 2, 0, 0x81),
         (32, 2, 3, 0, 10, 2, 3, 2, 0, 0x09),
@@ -624,6 +657,42 @@ pub(crate) mod tests {
             *checked.entry(kind.to_string()).or_default() += 1;
         }
         assert_eq!(checked.values().sum::<usize>(), 1000, "{checked:?}");
+    }
+
+    /// Every native vector of `tools/spent_attacker_check.py` (#117): who is left after an attack, of a person, a
+    /// computer civ or the barbarians. A game without the correction differs only by the winners that stay.
+    #[test]
+    fn native_spent_attacker_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let rules = rules();
+        assert_eq!(useful_corrections(&rules), SPENT_ATTACKERS);
+        let (mut checked, mut stay) = (0, 0);
+        for line in include_str!("../../../docs/evidence/spent-attacker-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            let mut p = probe_world(&base, &rules, &f);
+            let mut old = p.w.clone();
+            old.step_unit(&rules, p.mover, p.dest.0, p.dest.1);
+            p.w.corrections = SPENT_ATTACKERS;
+            p.w.step_unit(&rules, p.mover, p.dest.0, p.dest.1);
+            assert_eq!(
+                p.w.combat_rng.state().to_string(),
+                f[14],
+                "CRT state: {line}"
+            );
+            check_after(&p.w, &rules, &f, p.origin, p.dest, line);
+            let alive =
+                |w: &crate::WorldState| w.units.iter().map(|u| u.id != 0).collect::<Vec<_>>();
+            let differ: Vec<usize> = (0..old.units.len())
+                .filter(|&u| alive(&old)[u] != alive(&p.w)[u])
+                .collect();
+            assert!(differ.is_empty() || differ == [p.mover], "{line}");
+            stay += differ.len();
+            checked += 1;
+        }
+        assert_eq!((checked, stay), (900, 416));
     }
 
     /// Every native vector of `tools/helicopter_capture_check.py` (#564): a

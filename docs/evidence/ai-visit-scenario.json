@@ -2,21 +2,20 @@
   "source": "native probe against the driver",
   "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
   "declaration": "Hold unit visits of `original-units-1` games of the installed scenarios against the unpatched ToT unit loop. The Rust test plays the four installed scenarios that the policy accepts, 40 turns each, from the plans their files hold, with a person who only answers and ends turns; and two saves of them, whose round goes on in the person's turn. It keeps the world before every visit that the 21st run cut off, and before one other visit for each game, unit role and span of two turns. The comparison is that of tools/ai_visit_live_check.py, with each scenario's own Rules.txt, scenario flags and maps.",
-  "visits": 1033,
+  "visits": 1066,
   "visits_by_role": {
     "cut 0 attack": {
-      "equal": 144,
-      "equal but for the kept noticed byte": 19
+      "equal": 160,
+      "equal but for the kept noticed byte": 18
     },
     "cut 1 defend": {
-      "equal": 5
+      "equal": 19
     },
     "cut 4 transport": {
-      "different": 1,
-      "equal": 2
+      "equal": 14
     },
     "cut 5 Settlers": {
-      "equal": 51,
+      "equal": 38,
       "different": 2
     },
     "cut 6 Diplomat": {
@@ -33,9 +32,9 @@
       "equal": 122
     },
     "sample 2 warship": {
-      "equal": 92,
+      "equal": 99,
       "equal but for the kept noticed byte": 1,
-      "different": 3
+      "different": 4
     },
     "sample 4 transport": {
       "equal": 81
@@ -45,27 +44,25 @@
       "different": 1
     },
     "sample 6 Diplomat": {
-      "equal": 53
+      "equal": 51
     },
     "sample 7 caravan": {
-      "equal": 111,
-      "different": 2
+      "equal": 113
     }
   },
   "runs_by_role": {
     "cut 0 attack": {
-      "equal": 2637,
-      "different": 19
+      "equal": 2803,
+      "different": 18
     },
     "cut 1 defend": {
-      "equal": 105
+      "equal": 259
     },
     "cut 4 transport": {
-      "equal": 36,
-      "different": 1
+      "equal": 154
     },
     "cut 5 Settlers": {
-      "equal": 654,
+      "equal": 513,
       "different": 2
     },
     "cut 6 Diplomat": {
@@ -75,34 +72,36 @@
       "equal": 2458
     },
     "sample 0 attack": {
-      "equal": 355,
+      "equal": 342,
       "different": 2
     },
     "sample 1 defend": {
       "equal": 140
     },
     "sample 2 warship": {
-      "equal": 379,
-      "different": 4
+      "equal": 369,
+      "different": 5
     },
     "sample 4 transport": {
-      "equal": 144
+      "equal": 123
     },
     "sample 5 Settlers": {
-      "equal": 112,
+      "equal": 125,
       "different": 1
     },
     "sample 6 Diplomat": {
-      "equal": 156
+      "equal": 162
     },
     "sample 7 caravan": {
-      "equal": 327,
-      "different": 2
+      "equal": 344
     }
   },
   "cut_off_visits": {
     "caravan, land: free steps to and fro, one goal, mission c": {
       "equal; cut off by the original too": 88
+    },
+    "attack, land: refusals on one tile, no go-to, mission D": {
+      "equal; cut off by the original too": 52
     },
     "attack, land: free steps along a way, one goal, mission 1": {
       "equal; cut off by the original too": 48
@@ -115,27 +114,27 @@
       "equal but for the kept noticed byte; the original's visit ends: by itself": 9,
       "equal but for the kept noticed byte; cut off by the original too": 2
     },
-    "attack, land: refusals on one tile, no go-to, mission D": {
-      "equal; cut off by the original too": 38
-    },
     "Settlers, land: free steps to and fro, one goal, mission 2": {
       "equal; cut off by the original too": 30
     },
     "attack, land: free steps to and fro, one goal, mission 1": {
       "equal; cut off by the original too": 23
     },
-    "Settlers, land: refusals on one tile, no go-to, mission s": {
-      "equal; cut off by the original too": 14
-    },
     "attack, land: free steps along a way, no go-to, mission 9": {
       "equal; cut off by the original too": 7,
       "equal but for the kept noticed byte; cut off by the original too": 2,
       "equal but for the kept noticed byte; the original's visit ends: by itself": 5
     },
+    "defend, land: refusals on one tile, no go-to, mission D": {
+      "equal; cut off by the original too": 14
+    },
+    "transport, sea: refusals on one tile, no go-to, mission T": {
+      "equal; cut off by the original too": 14
+    },
     "caravan, land: free steps along a way, one goal, mission c": {
       "equal; cut off by the original too": 5
     },
-    "Settlers, land: refusals on one tile, no go-to, mission c": {
+    "Settlers, land: refusals on one tile, no go-to, mission s": {
       "equal; cut off by the original too": 4
     },
     "defend, land: free steps to and fro, one goal, mission 1": {
@@ -150,18 +149,17 @@
     "Settlers, land: refusals on one tile, no go-to, mission 9": {
       "different; the original's visit ends: meeting": 2
     },
-    "Settlers, land: refusals on one tile, no go-to, mission B": {
+    "Settlers, land: refusals on one tile, no go-to, mission c": {
       "equal; cut off by the original too": 2
     },
-    "transport, sea: refusals to and fro, one goal, mission I": {
-      "different; cut off by the original too": 1,
+    "attack, land: paid steps along a way, no go-to, mission 9": {
+      "equal; cut off by the original too": 2
+    },
+    "Settlers, land: refusals on one tile, no go-to, mission B": {
       "equal; cut off by the original too": 1
     },
-    "Settlers, land: refusals to and fro, no go-to, mission s": {
+    "Settlers, land: refusals to and fro, one goal, mission c": {
       "equal; cut off by the original too": 1
-    },
-    "attack, land: paid steps along a way, one goal, mission 9": {
-      "equal but for the kept noticed byte; the original's visit ends: meeting": 1
     },
     "attack, land: refusals to and fro, no go-to, mission D": {
       "equal; cut off by the original too": 1
@@ -174,9 +172,6 @@
     },
     "defend, land: free steps along a way, one goal, mission 1": {
       "equal; cut off by the original too": 1
-    },
-    "transport, sea: refusals on one tile, no go-to, mission I": {
-      "equal; cut off by the original too": 1
     }
   },
   "first_differences": {
@@ -185,38 +180,35 @@
     "sample 2 warship: after a read of stack garbage (-0x11c): elsewhere: other units": 3,
     "cut 5 Settlers: ends meeting": 2,
     "cut 0 attack: the original's own noticed byte: x,y,step,goto-x,goto-y": 2,
-    "cut 4 transport: after a read of stack garbage (-0x11c,-0x16c): elsewhere: other units": 1,
-    "cut 0 attack: the original's own noticed byte: ends meeting": 1,
     "sample 2 warship: the original's own noticed byte: ends earlier": 1,
     "sample 5 Settlers: goto-x,goto-y": 1,
-    "sample 7 caravan: goes on: meeting": 1,
-    "sample 7 caravan: goes on: runs": 1,
     "cut 0 attack: the original's own noticed byte: x,spent,step,goto-x": 1,
     "cut 0 attack: the original's own noticed byte: x,y,spent,step,goto-x,goto-y,rand": 1,
     "cut 0 attack: the original's own noticed byte: goto-y": 1,
     "cut 0 attack: the original's own noticed byte: y,spent,step,orders,goto-y,draws": 1,
     "sample 0 attack: the original's own noticed byte: x,y,step,orders,goto-x,goto-y,rand": 1,
-    "sample 0 attack: the original's own noticed byte: x,y,step,orders,goto-x,goto-y": 1
+    "sample 0 attack: the original's own noticed byte: x,y,step,orders,goto-x,goto-y": 1,
+    "sample 2 warship: goes on: runs": 1
   },
   "visits_by_scenario": {
     "The Fall of Rome": {
-      "equal": 125,
-      "of": 126
+      "equal": 127,
+      "of": 127
     },
     "Hannibal": {
       "equal": 90,
       "of": 90
     },
     "Roman Civil Wars": {
-      "equal": 191,
-      "of": 198
+      "equal": 226,
+      "of": 230
     },
     "Constantine": {
       "equal": 376,
       "of": 396
     },
     "The Fall of Rome, 429dec.sav": {
-      "equal": 128,
+      "equal": 127,
       "of": 129
     },
     "Hannibal, Hannibal1.sav": {

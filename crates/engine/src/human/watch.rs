@@ -305,6 +305,10 @@ impl HumanSession {
         if session.may_close_terrain() {
             session.game.close_terrain(viewer);
         }
+        match session.may_correct() {
+            0 => {}
+            which => session.game.correct(viewer, which)?,
+        }
         if let Some(lists) = session.may_name_cities() {
             session.game.name_cities(viewer, lists)?;
         }

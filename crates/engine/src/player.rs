@@ -2264,6 +2264,20 @@ impl Game {
         self.log_line(&format!("Q {} {civ} close-terrain", self.world.turn));
     }
 
+    /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
+    /// them, and the log says which.
+    pub(crate) fn correct(&mut self, civ: u8, corrections: u32) -> Result<(), &'static str> {
+        if corrections == 0 || corrections & !crate::air::useful_corrections(&self.rules) != 0 {
+            return Err("these rules have no such correction");
+        }
+        self.world.corrections = corrections;
+        self.log_line(&format!(
+            "Q {} {civ} corrections {corrections}",
+            self.world.turn
+        ));
+        Ok(())
+    }
+
     /// From here on new cities are called after the lists that came with the rules, everybody's. Older games number them,
     /// so a session asks for it. The log keeps the lists' mark, not their text.
     pub(crate) fn name_cities(&mut self, civ: u8, lists: u64) -> Result<(), &'static str> {
@@ -2520,6 +2534,11 @@ impl Game {
                         g.close_terrain(c);
                         Ok(())
                     }),
+                    [_, civ, "corrections", which] => civ
+                        .parse()
+                        .ok()
+                        .zip(which.parse().ok())
+                        .map(|(c, which)| g.correct(c, which)),
                     [_, civ, "city-names", lists] => civ
                         .parse()
                         .ok()

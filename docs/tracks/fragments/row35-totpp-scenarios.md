@@ -187,3 +187,24 @@ Eight Test of Time scenarios of the Scenario League and three of the older ones 
 * At the end the sweep over all city slots left enters the **fallen** civ around each as the one that has the land (`0x4bcc14`).
 
 What follows is what follows any fall: a new tribe in the slot where there is room (`0x488499`, evidence of its own), or a person's defeat. *Not carried over:* the spaceship (`0x487c18`), and a mark on other civs' units that stood under a treaty with the fallen (`0x4bc4af..0x4bc53e`), which the engine does not have.
+
+## What of the event files is really missing (2026-12-27)
+
+The preflight, and with it the column "Missing" of [`scenarios-by-age.md`](../../lab/scenarios-by-age.md), counted words as ours to do that are nothing to the original either, and read the events in the way of older games, which runs two events together at a lacking `@ENDIF`.
+
+*Native* (`tools/event_misspelt_check.py`, evidence `event-misspelt.json`): the original's parser `0x4d3e44` takes a file with a misspelt or unknown word among the actions, and the event's record is the same, byte for byte, as without the word: 18 words as the scenarios have them, before and after another action (`MAKEAGRESSION`, `CREATEUINT`, `GIVETECHOLOGY`, `HASTRIGGERED`, `NO BROADCAST`, `CUSTONCE` …). An event with an unknown trigger (`NEGOCIATION`, `TURNTURN=11`, `TURN=20`) is there and never happens. A block without its `@ENDIF`, or with `@ENDI`, `ENDIF`, `@END`, ends at the next `@IF`, which new games do since correction 32. MOVEUNIT's rectangle must stand on the one line after `maprect`; four lines with a corner each (Burma Campaign) send nobody, and neither does a block that lacks the word MOVEUNIT (Operation Sea Lion, Total War).
+
+So these scenarios play as in the original there. The preflight says so in lines of their own ("Words in the events that the original passes over too, misspelt mostly", "Events that never happen, in the original neither"), and reads the events as a new game does.
+
+**Left of the 116, then, were two rules, and both are kept now** (*native*, `tools/event_rules_check.py`, evidence `event-rules.json`, `event-rules-vectors.txt`: 1,500 event files with CHECKFLAG through the parser and the evaluator `0x574c3e`, 400 delays; replayed by `native_event_rules_vectors`):
+
+* **CHECKFLAG with `technology=`**: a named civ must know the advance too (`0x574d5b`); for Everybody and Somebody the word means nothing. Before, such an event never happened. Necrociv has 12, The Time Threat Paradox 6; of the installed games Midgard 16 and Fantasy 7.
+* **DELAY with Randomize**: `rand() % delay`, drawn once when the file is read, so never the whole delay (Macro.txt says "between zero and the delay"). Before, the whole. Necrociv has 4, American Civil War 3, The Time Threat Paradox 1, Midgard 2, Fantasy 2. *Engine policy:* the original's generator stands wherever the program left it, so there is no draw to copy; ours comes from the game's seed and the event's number. The original takes the word only before the line `delay=`, where every one of these files has it; the engine does not see a difference.
+
+Correction 1024 ("event rules") of new games whose events have one of the two; older games go on as they were.
+
+**Not missing after all:** the two NEGOTIATION events with an action, in The Falklands War, forbid the talk, which is done, and their `MAKEAGGRESSION` on `anybody` begins no war in the original (same report). For ships only: ENDGAMEOVERRIDE (Necrociv, The Lost Colony), ALPHACENTAURIARRIVAL (Necrociv 32, The Lost Colony 17, El Aurens). For several maps: TRANSPORT, CHANGETERRAIN on other maps.
+
+A difference left: with an empty line between `maprect` and its corners the original sends nobody; the engine looks past the line. No scenario of the 116 was seen to have it.
+
+**Registry texts.** docs/evidence/README.md: "`event-misspelt.json` (`tools/event_misspelt_check.py`): what the original makes of words in an event file it does not know, of a block without `@ENDIF` and of MOVEUNIT's rectangle on several lines." CHANGELOG.md, Fixed: "The notes before a scenario no longer call misspelt event words missing features: the original passes over them too." Makefile, `py_compile`: `tools/event_misspelt_check.py`, `tools/event_rules_check.py`. docs/evidence/README.md also: "`event-rules.json`, `event-rules-vectors.txt` (`tools/event_rules_check.py`): CHECKFLAG with an advance, DELAY with Randomize", and at "**DELAY**" the sentence "The engine does not model this and uses the full delay; the preflight lists it. No installed scenario uses it." is to go: Midgard and Fantasy use it. docs/evidence/mutations/README.md: "`event-rules.json`, `crates/engine/src/events.rs`, test filter `events::tests`: 11". CHANGELOG.md, Fixed: "New games of scenarios keep two rules of the events that were left out: a flag asked together with an advance, and a delay of random length."

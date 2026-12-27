@@ -210,11 +210,18 @@ pub struct Ctx {
 /// ([`EventEngine::with_apart`]).
 pub(crate) const EVENTS_APART: u32 = 32;
 
+/// The same: CHECKFLAG asks whether its civ knows the advance of `technology=`, and a DELAY with Randomize is drawn. Before,
+/// the first never came true and the second waited its whole time. The bit itself is asked, not
+/// [`crate::WorldState::corrected`], for games of the original's AI go on as they began too.
+pub(crate) const EVENT_RULES: u32 = 1024;
+
 #[derive(Clone)]
 pub struct EventEngine {
     pub file: EventFile,
     /// The file read as the original reads it, where that differs ([`EventEngine::with_apart`]).
     apart: Option<Box<EventFile>>,
+    /// [`EVENT_RULES`] hold, with the seed of the random delays ([`EventEngine::keep_all_rules`]).
+    rules_from: Option<u32>,
     fired: HashSet<usize>,
     /// Every TEXT box fired so far, in order — also returned as effects.
     /// Sessions read new entries by index; a cloned engine (transactional
@@ -359,6 +366,35 @@ impl EventEngine {
         self.has_action("MOVEUNIT")
     }
 
+    /// Whether an event needs what [`EVENT_RULES`] brings.
+    pub(crate) fn has_rules_left_out(&self) -> bool {
+        let read = [Some(&self.file), self.apart.as_deref()];
+        read.into_iter().flatten().flat_map(|f| &f.events).any(|e| {
+            let mut halves = std::iter::once(&e.trigger).chain(&e.and);
+            halves.any(|t| t.keyword == "CHECKFLAG" && t.param("technology").is_some())
+                || random_delay(e).is_some()
+        })
+    }
+
+    /// From here on [`EVENT_RULES`] hold. The original draws each delay once, when it reads the file (`rand() % delay` at
+    /// `0x4d9bfa`); here `seed` and the event's number make it, so that a saved game needs no word for it.
+    pub(crate) fn keep_all_rules(&mut self, seed: u32) {
+        self.rules_from = Some(seed);
+    }
+
+    /// The turns the actions of event `i` wait.
+    fn delay_of(&self, i: usize, e: &tot_kit::Event) -> i32 {
+        if let (Some(seed), Some(most)) = (self.rules_from, random_delay(e)) {
+            let mut rand = crate::combat::CrtRand::new(seed.wrapping_add(i as u32));
+            // The first number of neighbouring seeds is nearly the same.
+            rand.rand();
+            return drawn_delay(most, &mut rand);
+        }
+        let delay = e.actions.iter().find(|a| a.keyword == "DELAY");
+        let turns = delay.and_then(|a| a.param("delay"));
+        turns.and_then(|v| v.number()).unwrap_or(0)
+    }
+
     /// Whether an event wipes a civilization out.
     pub(crate) fn destroys_civs(&self) -> bool {
         self.has_action("DESTROYACIVILIZATION")
@@ -375,6 +411,7 @@ impl EventEngine {
         EventEngine {
             file,
             apart: None,
+            rules_from: None,
             fired: HashSet::new(),
             log: Vec::new(),
             flags: [0; 8],
@@ -604,7 +641,7 @@ impl EventEngine {
         effects.extend(self.fire_with("TURNINTERVAL", ctx, roll));
         effects.extend(self.fire_with("RANDOMTURN", ctx, roll));
         effects.extend(self.received_technology(ctx, knows, future));
-        effects.extend(self.check_flags(ctx));
+        effects.extend(self.check_flags(ctx, knows));
         effects
     }
 
@@ -781,7 +818,8 @@ impl EventEngine {
 
     /// The turn-start CHECKFLAG pass (civ2.bak 0x574c3e), then the decay of
     /// every flag not in the continuous word (0x5750e5).
-    pub fn check_flags(&mut self, ctx: &Ctx) -> Vec<Effect> {
+    /// `knows` is [`Self::turn_start`]'s.
+    pub fn check_flags(&mut self, ctx: &Ctx, knows: &dyn Fn(usize, usize) -> bool) -> Vec<Effect> {
         let mut effects = Vec::new();
         if !self.init_flags {
             return effects;
@@ -805,6 +843,10 @@ impl EventEngine {
                 let Some(test) = FlagTest::of(t) else {
                     continue;
                 };
+                let advance = t.param("technology");
+                if advance.is_some() && self.rules_from.is_none() {
+                    continue;
+                }
                 let who = word_of(t.param("who")).unwrap_or("").trim();
                 if who.eq_ignore_ascii_case("SOMEBODY") {
                     // Each matching civ 1..=7 runs the event as the
@@ -824,7 +866,12 @@ impl EventEngine {
                     }
                 } else if let Some(c) = self.civ_id(who).filter(|&c| c > 0) {
                     // A named civ (never the barbarians: 0x574d52).
-                    if test.passes(self.flags[c]) {
+                    // `0x574d5b`: an advance is asked of a named civ alone.
+                    let known = advance.is_none_or(|a| {
+                        let number = a.number().and_then(|n| usize::try_from(n).ok());
+                        number.is_some_and(|n| knows(c, n))
+                    });
+                    if known && test.passes(self.flags[c]) {
                         let mut cx = ctx.clone();
                         cx.attacker = Some(self.civ_names[c].clone());
                         self.activate(i, e, half, &cx, &mut effects);
@@ -854,13 +901,7 @@ impl EventEngine {
         if has("JUSTONCE") {
             self.fired.insert(i);
         }
-        let delay = e
-            .actions
-            .iter()
-            .find(|a| a.keyword == "DELAY")
-            .and_then(|a| a.param("delay"))
-            .and_then(|v| v.number())
-            .unwrap_or(0);
+        let delay = self.delay_of(i, e);
         if !delayed && delay > 0 {
             self.pending.push((i, delay, ctx.clone()));
             return;
@@ -1186,6 +1227,23 @@ fn mask_value(v: &Value) -> Option<u32> {
     }
 }
 
+/// The `delay=` of a DELAY that Randomize follows. (The original wants the word before that line, where every scenario has it.)
+fn random_delay(e: &tot_kit::Event) -> Option<i32> {
+    let at = e.actions.iter().position(|a| a.keyword == "DELAY")?;
+    let next = e.actions.get(at + 1)?;
+    let turns = e.actions[at].param("delay")?.number()?;
+    (next.keyword == "RANDOMIZE").then_some(turns)
+}
+
+/// `0x4d9be5..0x4d9c35`: never the whole of the delay; without a draw where there is no choice.
+fn drawn_delay(most: i32, rand: &mut crate::combat::CrtRand) -> i32 {
+    if most < 2 {
+        0
+    } else {
+        rand.rand() as i32 % most
+    }
+}
+
 /// A parsed CHECKFLAG condition (civ2.bak parse 0x4d6200…0x4d68e7, test
 /// 0x574cf6…0x574e47).
 struct FlagTest {
@@ -1200,11 +1258,6 @@ struct FlagTest {
 
 impl FlagTest {
     fn of(t: &tot_kit::Command) -> Option<FlagTest> {
-        // technology= adds a known-advance test the engine does not
-        // evaluate here; such a trigger never fires (unverified scope).
-        if t.param("technology").is_some() {
-            return None;
-        }
         let mask = match (t.param("mask"), t.param("flag").and_then(|v| v.number())) {
             (Some(m), _) => mask_value(m)?,
             (None, Some(n)) if (0..32).contains(&n) => 1u32 << n,
@@ -1515,7 +1568,7 @@ mod tests {
                         }
                         "CHECKFLAG" => {
                             e.flags = std::array::from_fn(|c| (n(6) as u32 >> c & 1) << 3);
-                            e.check_flags(&ctx)
+                            e.check_flags(&ctx, &|_, _| false)
                         }
                         trigger => e.fire(trigger, &ctx),
                     };
@@ -1957,6 +2010,120 @@ mod tests {
         );
         assert!(eng.pending.is_empty());
         assert!(start(&mut eng, &ctx, &mut no).is_empty());
+    }
+
+    /// `tools/event_rules_check.py`: who gets the gold of a CHECKFLAG with an advance, and how long a random DELAY waits.
+    #[test]
+    fn native_event_rules_vectors() {
+        let civs = [
+            "Raiders",
+            "Reds",
+            "Blues",
+            "Greens",
+            "Old Golds",
+            "Whites",
+            "Blacks",
+            "Greys",
+        ];
+        let (mut flags, mut acted, mut delays) = (0, 0, 0);
+        let vectors = include_str!("../../../docs/evidence/event-rules-vectors.txt");
+        for line in vectors.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<&str> = line.split('\t').collect();
+            if f[0] == "D" {
+                let n = |i: usize| f[i].parse::<u32>().unwrap();
+                // The word behind the line has no effect in the original; no scenario writes it so.
+                if n(2) == 1 {
+                    let mut rand = crate::combat::CrtRand::new(n(3));
+                    assert_eq!(drawn_delay(n(1) as i32, &mut rand), n(4) as i32, "{line}");
+                    // No choice, no draw.
+                    assert_eq!(rand.draws(), u64::from(n(1) > 1), "{line}");
+                    delays += 1;
+                }
+                continue;
+            }
+            let known: std::collections::BTreeMap<usize, u8> = f[2]
+                .split(',')
+                .map(|w| w.split_once(':').unwrap())
+                .map(|(a, m)| (a.parse().unwrap(), m.parse().unwrap()))
+                .collect();
+            let text = f[3].replace('|', "\n");
+            let mut e = EventEngine::new(parse_events(&text).unwrap());
+            e.civ_names = civs.map(String::from);
+            for (flag, word) in e.flags.iter_mut().zip(f[1].split(',')) {
+                *flag = word.parse().unwrap();
+            }
+            let knows = |c: usize, a: usize| known[&a] >> c & 1 != 0;
+            // In an older game an event that names an advance never happens.
+            let named = |e: &tot_kit::Event| e.trigger.param("technology").is_some();
+            assert_eq!(e.has_rules_left_out(), e.file.events.iter().any(named));
+            let before: Vec<i32> = e
+                .clone()
+                .check_flags(&Ctx::default(), &knows)
+                .iter()
+                .map(|effect| match effect {
+                    Effect::ChangeMoney { amount, .. } => amount - 1,
+                    other => panic!("{other:?}"),
+                })
+                .collect();
+            assert!(before.iter().all(|&k| !named(&e.file.events[k as usize])));
+            e.keep_all_rules(0);
+            let paid: Vec<(i32, Option<usize>)> = e
+                .check_flags(&Ctx::default(), &knows)
+                .into_iter()
+                .map(|effect| match effect {
+                    Effect::ChangeMoney { receiver, amount } => {
+                        let to = |c: &&str| c.eq_ignore_ascii_case(&receiver);
+                        (amount - 1, civs.iter().position(to))
+                    }
+                    other => panic!("{other:?}"),
+                })
+                .collect();
+            let native = f[4].split(' ').filter(|w| *w != "-").map(|w| {
+                let (event, civ) = w.split_once(':').unwrap();
+                let civ = civ.parse::<i32>().unwrap();
+                (event.parse().unwrap(), usize::try_from(civ).ok())
+            });
+            let native: Vec<(i32, Option<usize>)> = native.collect();
+            assert_eq!(paid, native, "{line}");
+            assert!(before.len() <= paid.len());
+            flags += 1;
+            acted += paid.len();
+        }
+        assert_eq!((flags, acted), (1500, 3864));
+        assert!(delays > 250, "{delays}");
+    }
+
+    /// The delay of an event is the same whenever it is asked, less than the file says, and not the same for all.
+    #[test]
+    fn a_random_delay_is_drawn_once_for_a_game() {
+        let one = "@IF\nTURN\nturn=Every\n@THEN\nDELAY\nrandomize\ndelay=9\nCHANGEMONEY\nreceiver=A\namount=1\n@ENDIF\n";
+        let file = parse_events(&one.repeat(30)).unwrap();
+        let mut e = EventEngine::new(file.clone());
+        assert!(e.has_rules_left_out());
+        let waits = |e: &EventEngine| -> Vec<i32> {
+            file.events
+                .iter()
+                .enumerate()
+                .map(|(i, ev)| e.delay_of(i, ev))
+                .collect()
+        };
+        assert_eq!(waits(&e), [9; 30], "an older game");
+        e.keep_all_rules(7);
+        let drawn = waits(&e);
+        assert_eq!(drawn, waits(&e));
+        assert!(drawn.iter().all(|d| (0..9).contains(d)), "{drawn:?}");
+        assert!(drawn.iter().collect::<HashSet<_>>().len() > 4, "{drawn:?}");
+        e.keep_all_rules(8);
+        assert_ne!(drawn, waits(&e));
+        // A plain delay stays what it is, and a file without either needs no rule.
+        let plain = EventEngine::new(parse_events(&one.replace("randomize\n", "")).unwrap());
+        assert!(!plain.has_rules_left_out());
+        // The word behind another action is that action's.
+        let other = one
+            .replace("randomize\n", "")
+            .replace("@ENDIF", "BESTOWIMPROVEMENT\nrandomize\n@ENDIF");
+        assert!(!EventEngine::new(parse_events(&other).unwrap()).has_rules_left_out());
+        assert_eq!(plain.delay_of(0, &plain.file.events[0]), 9);
     }
 
     #[test]

@@ -199,7 +199,7 @@ impl Client {
         let mut preflight = engine::scenario::preflight(
             &files.bytes,
             &resources.rules,
-            files.events.as_ref(),
+            files.events_of_a_new_game(),
             files.events_unreadable,
             files.lua,
         )?;

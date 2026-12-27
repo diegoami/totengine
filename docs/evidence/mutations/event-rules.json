@@ -1,0 +1,57 @@
+[
+  [
+    "an advance is not asked",
+    "number.is_some_and(|n| knows(c, n))",
+    "number.is_some()"
+  ],
+  [
+    "older games play it too",
+    "advance.is_some() && self.rules_from.is_none()",
+    "false"
+  ],
+  [
+    "never",
+    "advance.is_some() && self.rules_from.is_none()",
+    "advance.is_some()"
+  ],
+  [
+    "the whole delay can be drawn",
+    "rand.rand() as i32 % most",
+    "rand.rand() as i32 % (most + 1)"
+  ],
+  [
+    "a delay of one is drawn",
+    "if most < 2 {",
+    "if most < 1 {"
+  ],
+  [
+    "every event draws the same",
+    "seed.wrapping_add(i as u32)",
+    "seed"
+  ],
+  [
+    "every game draws the same",
+    "seed.wrapping_add(i as u32)",
+    "i as u32"
+  ],
+  [
+    "the word anywhere",
+    "let next = e.actions.get(at + 1)?;",
+    "let next = e.actions.iter().find(|a| a.keyword == \"RANDOMIZE\")?;"
+  ],
+  [
+    "older games draw too",
+    "if let (Some(seed), Some(most)) = (self.rules_from, random_delay(e)) {",
+    "if let (seed, Some(most)) = (self.rules_from.unwrap_or(0), random_delay(e)) {"
+  ],
+  [
+    "a delay is not asked for",
+    "|| random_delay(e).is_some()",
+    ""
+  ],
+  [
+    "a flag's advance is not asked for",
+    "t.keyword == \"CHECKFLAG\" && t.param(\"technology\").is_some()",
+    "t.keyword.is_empty()"
+  ]
+]

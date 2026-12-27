@@ -249,6 +249,9 @@ fn a_game_on_all_maps() {
         (first.world.corrections, all.world.corrections),
         (0, ALL_MAPS)
     );
+    // The third map's ground 0 is closed by its own table.
+    let closed = |g: &Game| crate::terrain_work::closed_terrains(&g.rules, 2);
+    assert_eq!((closed(&first), closed(&all)), (0, 1));
     let far = |u: &&Unit| u.id != 0 && map_of(u.y) > 0 && u.y < 4 * ROWS_APART;
     let far: Vec<_> = all.world.units.iter().filter(far).collect();
     assert_eq!(far.len(), 19);

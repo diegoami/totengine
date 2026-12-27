@@ -143,6 +143,12 @@ pub const APPLIED_ACTIONS: [&str; 21] = [
     "ENABLETECHNOLOGY",
 ];
 
+/// Actions the original knows and this engine does not do.
+const KNOWN_TO_THE_ORIGINAL: [&str; 4] =
+    ["TRANSPORT", "ENDGAMEOVERRIDE", "DELAYPERFLAG", "ADVTEXT"];
+/// Triggers the same, but for NEGOTIATION.
+const TRIGGERS_OF_THE_ORIGINAL: [&str; 1] = ["ALPHACENTAURIARRIVAL"];
+
 pub mod phase;
 
 fn summarize(list: &mut Vec<(String, usize)>, key: &str) {
@@ -175,8 +181,8 @@ fn event_gaps_on(events: &EventFile, all_maps: bool) -> Vec<String> {
     // Triggers whose game event the engine cannot produce yet.
     let mut missing_feature = Vec::new();
     let mut actions = Vec::new();
-    let mut flag_tech = 0;
-    let mut delay_random = 0;
+    // Words that are nothing to the original either (native: `tools/event_misspelt_check.py`).
+    let (mut no_trigger, mut no_action) = (Vec::new(), Vec::new());
     let mut other_map = 0;
     let mut aggression = 0;
     let mut media = 0;
@@ -187,25 +193,26 @@ fn event_gaps_on(events: &EventFile, all_maps: bool) -> Vec<String> {
             let t = half.keyword.to_ascii_uppercase();
             // A NEGOTIATION without actions forbids talks and does nothing else; that is done
             // (`crate::negotiation`). Actions would run at a question the engine does not put.
-            if t == "NEGOTIATION" && e.actions.is_empty() {
+            // Nor is a war on nobody in particular one, in the original neither (`tools/event_rules_check.py`).
+            let idle = |a: &tot_kit::Command| {
+                let whom = a.param("whom").and_then(|v| v.word());
+                a.keyword == "MAKEAGGRESSION"
+                    && whom.is_some_and(|w| w.eq_ignore_ascii_case("ANYBODY"))
+            };
+            if t == "NEGOTIATION" && e.actions.iter().all(idle) {
                 continue;
             }
             if !FIRED_TRIGGERS.contains(&t.as_str()) {
                 let list = match t.as_str() {
                     "NEGOTIATION" => &mut missing_feature,
-                    _ => &mut triggers,
+                    t if TRIGGERS_OF_THE_ORIGINAL.contains(&t) => &mut triggers,
+                    _ => &mut no_trigger,
                 };
                 summarize(list, &t);
-            } else if t == "CHECKFLAG" && half.param("technology").is_some() {
-                flag_tech += 1;
             }
         }
-        for (n, a) in e.actions.iter().enumerate() {
+        for a in &e.actions {
             let k = a.keyword.to_ascii_uppercase();
-            let next = e.actions.get(n + 1).map(|c| c.keyword.as_str());
-            if k == "DELAY" && next == Some("RANDOMIZE") {
-                delay_random += 1;
-            }
             if !all_maps
                 && k == "CHANGETERRAIN"
                 && a.param("map").and_then(|v| v.number()).unwrap_or(0) != 0
@@ -239,7 +246,8 @@ fn event_gaps_on(events: &EventFile, all_maps: bool) -> Vec<String> {
                 // A trigger, not an action: the original's parser passes over the word here
                 // (docs/evidence/no-schism.json).
                 "NOSCHISM" => {}
-                _ => summarize(&mut actions, &k),
+                k if KNOWN_TO_THE_ORIGINAL.contains(&k) => summarize(&mut actions, k),
+                _ => summarize(&mut no_action, &k),
             }
         }
     }
@@ -262,19 +270,19 @@ fn event_gaps_on(events: &EventFile, all_maps: bool) -> Vec<String> {
             counted(&actions)
         ));
     }
-    if flag_tech > 0 {
+    if !no_trigger.is_empty() {
         gaps.push(format!(
-            "CHECKFLAG with technology= never fires ({flag_tech} event{})",
-            if flag_tech == 1 { "" } else { "s" }
+            "Events that never happen, in the original neither, for it does not know their trigger: {}",
+            counted(&no_trigger)
+        ));
+    }
+    if !no_action.is_empty() {
+        gaps.push(format!(
+            "Words in the events that the original passes over too, misspelt mostly: {}",
+            counted(&no_action)
         ));
     }
     let plural = |n: usize| if n == 1 { "" } else { "s" };
-    if delay_random > 0 {
-        gaps.push(format!(
-            "DELAY with Randomize waits the full delay ({delay_random} event{})",
-            plural(delay_random)
-        ));
-    }
     if other_map > 0 {
         gaps.push(format!(
             "CHANGETERRAIN on maps other than 0 does nothing ({other_map} action{})",
@@ -831,6 +839,21 @@ mod tests {
                 .iter()
                 .any(|g| g.contains("FLAG") || g.contains("CONTINUOUS")),
             "{flag_gaps:?}"
+        );
+        // Words the original does not know are no gap of ours; those it knows are.
+        let misspelt = event_gaps(
+            &tot_kit::parse_events(
+                "@IF\nNEGOCIATION\ntalker=A\n@THEN\nMAKEAGRESSION\nwho=A\nwhom=B\nTRANSPORT\nHasTriggered\n@ENDIF\n",
+            )
+            .unwrap(),
+        );
+        assert_eq!(
+            misspelt,
+            [
+                "Event actions that do nothing yet: TRANSPORT",
+                "Events that never happen, in the original neither, for it does not know their trigger: NEGOCIATION",
+                "Words in the events that the original passes over too, misspelt mostly: MAKEAGRESSION, HASTRIGGERED",
+            ]
         );
         // TEXT boxes are shown (#326): no gap for them.
         assert!(!gaps.iter().any(|g| g.contains("TEXT")), "{gaps:?}");

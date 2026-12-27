@@ -19,7 +19,7 @@ def game(seed, points, verdict, seconds=2.0, gaps=0):
     """`points` and `verdict` of civs 1 and 4."""
     end, ranks = [0] * 8, [4] * 8
     (end[1], end[4]), (ranks[1], ranks[4]) = points, verdict
-    return {"seed": seed, "end": end, "verdict": ranks, "seconds": seconds, "gaps": gaps}
+    return {"seed": seed, "end": end, "verdict": ranks, "seconds": seconds, "gaps": gaps, "deadline": 50, "rounds": 50, "end_cities": [1] * 8}
 
 
 def entry(results, **more):
@@ -52,17 +52,29 @@ class GuideTests(unittest.TestCase):
             game(1, (16, 3), (1, 4)), game(2, (21, 9), (0, 3)), game(3, (29, 8), (0, 3), 4.0), game(4, (9, 12), (3, 2)))}
         row = guide.counted(games, fact(None))
         self.assertEqual((row["games"], row["seconds"]), (4, 2))
-        self.assertEqual(row["civs"]["1"], {"counts": [2, 1, 0, 1, 0], "show": {"seed": 2, "points": 21, "verdict": 0}})
+        self.assertEqual(row["civs"]["1"], {"counts": [2, 1, 0, 1, 0], "show": {"seed": 2, "points": 21, "verdict": 0}, "conquests": 0})
         self.assertEqual(row["civs"]["4"]["show"], {"seed": 4, "points": 12, "verdict": 2})
         # Without a win the most points count, not the seed.
         lost = {g["seed"]: g for g in (game(1, (6, 0), (3, 4)), game(2, (9, 0), (3, 4)))}
-        self.assertEqual(guide.counted(lost, fact())["civs"], {"1": {"counts": [0, 0, 0, 2, 0], "show": {"seed": 2, "points": 9, "verdict": 3}}})
+        self.assertEqual(guide.counted(lost, fact())["civs"], {"1": {"counts": [0, 0, 0, 2, 0], "show": {"seed": 2, "points": 9, "verdict": 3}, "conquests": 0}})
+
+    def test_a_conquest_is_a_decisive_victory(self):
+        early = {**game(3, (30, 0), (None, None)), "verdict": [None] * 8, "deadline": None, "rounds": 41}
+        alone = {**early, "end_cities": [3, 9, 0, 0, 0, 0, 0, 0]}
+        row = guide.counted({2: game(2, (29, 0), (0, 4)), 3: {**alone, "seed": 1}}, fact(None))["civs"]
+        self.assertEqual(row["1"], {"counts": [2, 0, 0, 0, 0], "show": {"seed": 1, "points": 30, "verdict": 0, "conquest": 41}, "conquests": 1})
+        self.assertEqual((row["4"]["counts"], row["4"]["conquests"]), ([0, 0, 0, 0, 2], 0))
+        with self.assertRaises(SystemExit):
+            guide.counted({3: early}, fact())
+        text = "\n".join(guide.section(entry({guide.OWN: {"games": 2, "faulty": 0, "seconds": 1, "civs": {"1": row["1"]}}})))
+        self.assertIn("**Ones: conquest of everybody after 41 turns,** with 30 points", text)
+        self.assertIn("They win 2 of 2 games so, 1 of them by conquest.", text)
 
     def test_only_sound_games_count(self):
         games = {1: game(1, (29, 3), (0, 4), gaps=7), 2: game(2, (16, 3), (1, 4)), 3: game(3, (4, 3), (4, 4))}
         row = guide.counted(games, fact())
         self.assertEqual((row["games"], row["faulty"]), (2, 1))
-        self.assertEqual(row["civs"]["1"], {"counts": [0, 1, 0, 0, 1], "show": {"seed": 2, "points": 16, "verdict": 1}})
+        self.assertEqual(row["civs"]["1"], {"counts": [0, 1, 0, 0, 1], "show": {"seed": 2, "points": 16, "verdict": 1}, "conquests": 0})
 
     def test_the_page_names_every_win_with_its_commands(self):
         wins = entry({guide.ORIGINAL: result(("1", [0, 0, 0, 3, 0], 2, 9, 3)),

@@ -164,18 +164,40 @@ def seats(fact):
     return [chosen] if chosen else [c["civ"] for c in fact["civs"]]
 
 
+def conqueror(game):
+    """Who alone was left when the game ended before its last turn."""
+    left = [civ for civ in range(1, 8) if game["end_cities"][civ]]
+    return left[0] if game["deadline"] is None and len(left) == 1 else None
+
+
+def judged(game):
+    """The game with a verdict for everybody: who conquers all others has won decisively, and they have lost."""
+    if None not in game["verdict"][1:]:
+        return game
+    winner = conqueror(game)
+    if winner is None:
+        raise SystemExit(f"seed {game['seed']}: the game ended before its last turn and nobody conquered it")
+    return {**game, "verdict": [0 if civ == winner else 4 for civ in range(8)], "conquest": game["rounds"]}
+
+
+def shown_as(game, civ):
+    show = {"seed": game["seed"], "points": game["end"][civ], "verdict": game["verdict"][civ]}
+    return {**show, "conquest": game["conquest"]} if game.get("conquest") and show["verdict"] == 0 else show
+
+
 def counted(games, fact):
     """How often each civ that counts won with this line-up, and the game to show: a decisive victory before a marginal
     one, then the earliest seed. Only sound games count; how many were not is kept."""
     played = len(games)
-    games = {seed: g for seed, g in games.items() if not g["gaps"]}
+    games = {seed: judged(g) for seed, g in games.items() if not g["gaps"]}
     row = {"games": len(games), "faulty": played - len(games), "seconds": round(sum(g["seconds"] for g in games.values()) / len(games)), "civs": {}}
     for civ in seats(fact):
         verdicts = [g["verdict"][civ] for g in games.values()]
         best = min(games.values(), key=lambda g: (g["verdict"][civ], 0 if g["verdict"][civ] < 2 else -g["end"][civ], g["seed"]))
         row["civs"][str(civ)] = {
             "counts": [verdicts.count(k) for k in range(5)],
-            "show": {"seed": best["seed"], "points": best["end"][civ], "verdict": best["verdict"][civ]},
+            "show": shown_as(best, civ),
+            "conquests": sum(conqueror(g) == civ for g in games.values()),
         }
     return row
 
@@ -232,9 +254,9 @@ def replay(args):
             words = argparse.Namespace(binary=str(arena.ARENA), scenario=str(Path(args.home) / entry["path"]), lineup=lineup, jobs=1)
             env = {**arena.os.environ, "CIVTOT_HOME": str(args.home)}
             line = subprocess.run(arena.command(words, [want["seed"]]), capture_output=True, text=True, env=env).stdout
-            game = json.loads(line) if line.strip() else {"end": [None] * 8, "verdict": [None] * 8}
-            got = {"seed": want["seed"], "points": game["end"][int(civ)], "verdict": game["verdict"][int(civ)]}
-            if game.get("gaps"):
+            game = json.loads(line) if line.strip() else None
+            got = shown_as(judged(game), int(civ)) if game else {}
+            if game and game["gaps"]:
                 got["faulty"] = True
             if got != want:
                 wrong += 1
@@ -318,7 +340,10 @@ def section(entry):
         name, verdict = entry["civs"][civ], VERDICTS[s["verdict"]]
         close = ", the closest contest" if civ in named else ""
         named.add(civ)
-        often = f" They win {sum(row['counts'][:2])} of {sum(row['counts'])} games so." if s["verdict"] < 2 else ""
+        by = f", {row['conquests']} of them by conquest" if row.get("conquests") else ""
+        often = f" They win {sum(row['counts'][:2])} of {sum(row['counts'])} games so{by}." if s["verdict"] < 2 else ""
+        if s.get("conquest"):
+            verdict = f"conquest of everybody after {s['conquest']} turns,"
         lead = f"**{name}{close}: {verdict}** with {s['points']} points" if s["verdict"] < 2 else f"Nobody wins. The best game: the {name}, {verdict} with {s['points']} points"
         out += [f"{lead}, {bots(lineup, entry)}, seed {s['seed']}.{often}", "", *commands(entry, lineup, s["seed"], civ), ""]
     return out

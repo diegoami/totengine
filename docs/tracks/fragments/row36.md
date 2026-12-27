@@ -57,6 +57,8 @@ The search for wins by seeds and line-ups ended with this version (owner, 2026-1
 - **The end.** The result box is that of the played side, with its own verdict, and says whether the board is the recorded one. Files name it since now (`board`); without it the box says that it does not know. Where an order does not fit, the show stops and says at which.
 - **A file is anybody's.** Its scenario has to be one of the installation's list; sizes are bounded; bad files and orders are refused with a sentence. A test gives every order with numbers from the smallest to the largest there are.
 
+- **Where one looks.** Every watched game begins at the capital of the side that is followed, else at a city or a unit of it, and never beyond the map's edge. At the fastest speed, where nothing glides, the camera is put on the city of the followed side that the caption tells of. In a recorded game what the played side does comes first when a round has more than fits.
+
 ### Texts for the shared files
 
 **`CHANGELOG.md`** (Unreleased): **Watch a recorded win**: `totplay --replay=docs/play/falklands/program-seed1001.orders`, the same for `totdesktop`: a side played to a plan, on the map, to the recorded board (row 36).
@@ -66,5 +68,8 @@ The search for wins by seeds and line-ups ended with this version (owner, 2026-1
 | `look-on.json` | `crates/engine/src/human/watch.rs` | `looking_on` (`-p engine --lib`) | 4 |
 | `recorded-win.json` | `crates/totui/src/client/watch/replay.rs` | `replay` (`-p totui --lib`) | 6 |
 | `recorded-orders.json` | `crates/totui/src/seat.rs` | `replay` (`-p totui --lib`) | 5 |
+| `watch-home.json` | `crates/engine/src/human/watch.rs` | `it_begins_where` (`-p totui --lib`) | 1 |
+| `watch-places.json` | `crates/totui/src/client/watch/show.rs` | `watch::` (`-p totui --lib`) | 5 |
+| `watch-begins.json` | `crates/totui/src/client/watch.rs` | `it_begins_where` (`-p totui --lib`) | 1 |
 
 **`docs/scenario-engine-baseline.json`**: part (d) changes `crates/totui/src/client/scenario.rs` (a game begins in `seat::begin`).

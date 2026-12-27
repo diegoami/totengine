@@ -427,6 +427,19 @@ impl HumanSession {
             .unwrap_or_else(|| format!("Civilization {civ}"))
     }
 
+    /// Where to begin looking at a civ: its capital, else a city of it, else a unit.
+    pub fn watched_home(&self, civ: u8) -> Option<(u16, u16)> {
+        let world = &self.game.world;
+        let own = |c: &&crate::City| c.city_id != 0 && c.owner & 15 == u16::from(civ);
+        let mut cities = world.cities.iter().filter(own);
+        let first = cities.clone().next();
+        let city = cities.find(|c| c.has_building(crate::capital::PALACE));
+        let city = city.or(first).map(|c| (c.x, c.y));
+        let mut units = world.units.iter();
+        let unit = units.find(|u| u.id != 0 && u.owner == civ);
+        city.or_else(|| unit.map(|u| (u.x, u.y)))
+    }
+
     /// The scenario's objectives as they stand, for whoever they decide for.
     pub fn watched_objectives(&self, rule: ObjectiveCountRule) -> Option<ObjectiveScore> {
         let world = &self.game.world;

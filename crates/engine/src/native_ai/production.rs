@@ -2,7 +2,7 @@
 //! The chooser reads a private view, then the wrapper's successful plan is
 //! committed in order. The unit AI's RNG is also committed only on success.
 
-mod inputs;
+pub(super) mod inputs;
 mod purchases;
 mod queries;
 #[cfg(test)]
@@ -20,7 +20,7 @@ use tot_kit::Rules;
 
 #[derive(Clone, Debug, Default)]
 pub(super) struct State {
-    cities: ProductionState,
+    pub(super) cities: ProductionState,
     notices: [[u8; WONDERS]; 8],
 }
 
@@ -341,6 +341,8 @@ impl WorldState {
         input.game.current_civ = active_civ;
         let result = chooser_wrapper::choose_and_apply(input, &application, &mut queries, &mut rng)
             .map_err(wrapper_refusal)?;
+        #[cfg(test)]
+        super::tests::production_live::asked(self, rules, ai, &facts, city, active_civ, &result);
         ai.rng = rng;
         Ok(result)
     }

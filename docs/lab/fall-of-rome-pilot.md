@@ -313,4 +313,22 @@ Trials on the way, all against `original-units-1`, seeds 1 to 8, one change at a
 
 The settings were chosen on seeds 1 to 8 against `original-units-1`. Seeds 9 to 24 of that opponent, and all seeds of `builtin-1`, were not used to choose the final ones, except that seeds 9 to 16 were looked at once for the luxuries.
 
+Two last rounds of tuning on engine `8e1b2162`, seeds 1 to 16 against `original-units-1`, not replayed, brought no gain. The spread between seeds is about six points, so a mean has an error of about 1.6. The player stays as it was on `5b1b2e1c`.
+
+| Setting | Median | Mean |
+| --- | --- | --- |
+| **As it is: garrisons 6 and 3, Assassins, no raids** | 26 | 25.6 |
+| Raids: spare guards and Assassins march together | 25.5 | 24.6 |
+| Garrisons 4 and 2 | 22 | 22.5 |
+| Garrisons 8 and 4 | 21.5 | 23.0 |
+| Scholae instead of Assassins | 26 | 24.9 |
+| No strikers | 28 | 25.1 |
+| Purchases up to 250 gold | 24 | 23.8 |
+| Bolder ways to besieged cities | 24.5 | 23.9 |
+| Spare guards evened out between objective cities | 20.5 | 21.5 |
+| The same without strikers | 24.5 | 24.4 |
+| The same over 20 steps, major garrisons of 5 | 26 | 25.4 |
+
+The code of the raids is in commit `6b89012e`, that of the evening out in `a4081645`.
+
 Of the four questions: (a) the first five turns cost only Eburacum, which falls in the first round with twenty enemies within three steps, and Arelate, held by the barbarians from the start, comes back; (b) peace is made with the Francs and the Visigoths, while the Anglo-Saxons, Vandals and Huns offered no talks in the two games whose contacts were printed (seeds 5 and 9); (c) late retaking showed no gain; (d) inciting and bribing were not tried, as the gold is spent on garrisons by about turn 15.

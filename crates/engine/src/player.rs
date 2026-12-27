@@ -1005,6 +1005,13 @@ pub trait Player {
         None
     }
 
+    /// Whether the next [`Player::act`] of this turn may read what the civ's cities bring in
+    /// ([`Observation::city_economy`], [`CityView::output`]). They are most of the work of an observation; for a player
+    /// that says no they are left out.
+    fn reads_economy(&self, _turn: i16) -> bool {
+        true
+    }
+
     /// A player of the same kind as it was built, with none of what it has seen or done since:
     /// the player of a new tribe in the same slot.
     fn fresh(&self) -> Box<dyn Player>;
@@ -1047,11 +1054,19 @@ impl WorldState {
     /// Mark the tiles a civ currently sees as seen: distance ≤ 1 around its
     /// units, the city radius around its cities.
     pub(crate) fn visible_indices(&self, civ: u8) -> Vec<usize> {
-        let mut spots: Vec<(i32, i32)> = Vec::new();
+        let w2 = 2 * self.map.stored_w as i32;
+        let mut seen = vec![false; self.map.stored_w * self.map.stored_h];
+        let mut spot = |x: i32, y: i32| {
+            if y >= 0 && w2 != 0 {
+                if let Some(i) = self.map.stored_index(x.rem_euclid(w2) as u16, y as u16) {
+                    seen[i] = true;
+                }
+            }
+        };
         for u in self.units.iter().filter(|u| u.id != 0 && u.owner == civ) {
-            spots.push((u.x as i32, u.y as i32));
+            spot(u.x as i32, u.y as i32);
             for (dx, dy) in NEIGHBOURS {
-                spots.push((u.x as i32 + dx, u.y as i32 + dy));
+                spot(u.x as i32 + dx, u.y as i32 + dy);
             }
         }
         for c in self
@@ -1060,22 +1075,11 @@ impl WorldState {
             .filter(|c| c.city_id != 0 && (c.owner & 0x0F) as u8 == civ)
         {
             for k in 0..21 {
-                spots.push((c.x as i32 + RADIUS_DX[k], c.y as i32 + RADIUS_DY[k]));
+                spot(c.x as i32 + RADIUS_DX[k], c.y as i32 + RADIUS_DY[k]);
             }
         }
-        let w2 = 2 * self.map.stored_w as i32;
-        let mut seen = vec![false; self.map.stored_w * self.map.stored_h];
-        for (x, y) in spots {
-            if y < 0 || w2 == 0 {
-                continue;
-            }
-            if let Some(i) = self.map.stored_index(x.rem_euclid(w2) as u16, y as u16) {
-                seen[i] = true;
-            }
-        }
-        (seen.iter().enumerate())
-            .filter_map(|(i, &seen)| seen.then_some(i))
-            .collect()
+        let seen = seen.iter().enumerate();
+        seen.filter_map(|(i, &s)| s.then_some(i)).collect()
     }
 
     pub fn reveal(&mut self, civ: u8) {
@@ -1112,6 +1116,27 @@ impl WorldState {
 
     /// The observation of `civ` (decision 0003).
     pub fn observe(&self, rules: &Rules, civ: u8, last: Option<OrderResult>) -> Observation {
+        self.observe_with(rules, civ, last, true)
+    }
+
+    /// The observation `player` is given for its next order.
+    pub(crate) fn observe_for(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        last: Option<OrderResult>,
+        player: &dyn Player,
+    ) -> Observation {
+        self.observe_with(rules, civ, last, player.reads_economy(self.turn))
+    }
+
+    fn observe_with(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        last: Option<OrderResult>,
+        economy: bool,
+    ) -> Observation {
         let bit = 1u8 << (civ & 7);
         let c = civ as usize;
         // The tiles [`WorldState::sees_now`] answers yes for, found once.
@@ -1148,12 +1173,13 @@ impl WorldState {
             .collect();
         // Whom the economy of the own cities asks about: the civ's units, and whoever stands in one of the cities.
         let mut home = vec![false; self.map.stored_w * self.map.stored_h];
-        for k in self.cities.iter().filter(|k| k.city_id != 0) {
+        for k in (self.cities.iter()).filter(|k| economy && k.city_id != 0) {
             if let Some(i) = self.map.stored_index(k.x, k.y) {
                 home[i] |= (k.owner & 0x0F) as u8 == civ;
             }
         }
         let concerned: Vec<&crate::Unit> = (self.units.iter())
+            .filter(|_| economy)
             .filter(|u| {
                 let at = self.map.stored_index(u.x, u.y);
                 u.id != 0 && (u.owner == civ || at.is_none_or(|i| home[i]))
@@ -1184,7 +1210,7 @@ impl WorldState {
                     size: k.size,
                     building: own.then_some(k.building),
                     shield_box: own.then_some(k.shield_box),
-                    output: own.then(|| {
+                    output: (own && economy).then(|| {
                         let support = self.unit_support_among(rules, i, concerned());
                         self.city_output_paying(rules, i, support)
                     }),
@@ -1215,7 +1241,7 @@ impl WorldState {
         });
         let city_economy = cities
             .iter()
-            .filter(|k| k.owner == civ)
+            .filter(|k| economy && k.owner == civ)
             .map(|k| {
                 let city = &self.cities[k.index];
                 let output = k.output.unwrap();
@@ -2310,7 +2336,9 @@ impl Game {
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
     /// them, and the log says which.
     pub(crate) fn correct(&mut self, civ: u8, corrections: u32) -> Result<(), &'static str> {
-        if corrections == 0 || corrections & !self.useful_corrections() != 0 {
+        // Which policies play is the session's to know, so it says whether whole talks matter.
+        use crate::native_ai::parley::whole::TALKS;
+        if corrections == 0 || corrections & !(self.useful_corrections() | TALKS) != 0 {
             return Err("these rules have no such correction");
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {
@@ -2484,7 +2512,8 @@ impl Game {
                 let order = match player.blind(last.as_ref()) {
                     Some(order) => order,
                     None => {
-                        let obs = self.world.observe(&self.rules, civ, last.take());
+                        let last = last.take();
+                        let obs = self.world.observe_for(&self.rules, civ, last, &*player);
                         player.act(&obs)
                     }
                 };
@@ -2556,6 +2585,8 @@ impl Game {
         mut observer: impl FnMut(&Game),
     ) -> Result<Game, String> {
         let mut native = false;
+        // Whose turn the session's round had come to.
+        let mut next = 1;
         for (n, line) in lines {
             let at = n + 1;
             if !native && line.contains(" unit-ai = ") {
@@ -2564,6 +2595,7 @@ impl Game {
                 g.rules.end_unit_table();
             }
             if let Some(rest) = line.strip_prefix("R ") {
+                next = 1;
                 g.close_turn();
                 let want = rest.split_whitespace().nth(1).unwrap_or("");
                 let got = format!("{:016x}", g.world.checksum());
@@ -2605,17 +2637,23 @@ impl Game {
                         .map(|(c, lists)| g.name_cities(c, lists)),
                     [_, civ, "wake-barbarians"] => civ.parse().ok().map(|c| g.wake_barbarians(c)),
                     [_, "0", "barbarian-turn"] => {
+                        next = 0;
                         g.begin_barbarians();
                         Some(Ok(()))
                     }
                     [_, "0", "barbarian-visit"] => {
-                        g.barbarian_visit();
+                        let over = g.barbarian_visit() == crate::barbarian_turn::Visit::Over;
+                        next = u8::from(over);
                         Some(Ok(()))
                     }
                     [_, "0", "ransom", answer @ ("pay" | "refuse")] => {
                         Some(g.answer_ransom(*answer == "pay"))
                     }
-                    [_, _, "parley", _, answers] => {
+                    [_, person, "parley" | "demand" | "plea", _, answers] => {
+                        // A talk that comes up when the round reaches the person is held in its turn, begun before.
+                        if person.parse() == Ok(next) {
+                            g.begin_turn(next);
+                        }
                         let answers: Vec<bool> = answers
                             .chars()
                             .filter(|c| *c != '-')
@@ -2648,6 +2686,7 @@ impl Game {
                 ),
                 _ => return Err(format!("line {at}: malformed")),
             };
+            next = civ + u8::from(order == Order::EndTurn);
             let got = g.submit(civ, order).to_string();
             if got != want {
                 return Err(format!("line {at}: result {got}, log says {want}"));

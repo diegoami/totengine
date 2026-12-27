@@ -20,12 +20,12 @@ Branch `claude/row9-original-ai-clients`. No save, checkpoint, recording or vers
 | The door `0x449032` | the emissary may be refused; a war is declared all the same | ported, native |
 | Situation `0x44729b` | liking, strength per landmass, fear, broken treaties, wonders, the price of peace | ported, native |
 | Turn to speak `0x529fbd` | with troops near its cities: complaint, ultimatum, war. **Always: the civ's attitude moves** | the attitude is ported, native; the complaint is not |
-| Demand `0x52b2a4` | every 32nd turn: help against a stronger foe, for gold and an advance; a crusade | not ported |
-| An ally's plea `0x44b355` | the person's ally went to war: help, or it takes offence | not ported; no alliance with a person arises |
+| Demand `0x52b2a4` | every 32nd turn: help against a stronger foe, for gold and an advance; a crusade | ported since, [row9-allies.md](row9-allies.md) |
+| An ally's plea `0x44b355` | the person's ally went to war: help, or it takes offence | ported since, [row9-allies.md](row9-allies.md) |
 | A person who leads `0x46e354` | after turn 200, against a person far ahead, the civs stand together: treaties are marked as ending, and liking falls every round | **ported**, native |
 | Space race `0x5537c9` | without spaceships: a person who knows Space Flight. The civs behind it turn on that person | ported, native inside the talk; also given to the Diplomats' choice, which read 0 |
 
-**The parts of the window left out**, and the way round each, which the original goes itself when there is nothing to say: exchange, gift and demand of advances (`0x449748`, `TAKECIV`, `OVERABARREL`, `GIVECIV`), the demand to break with a third civ (`CANCELTREATY`), the offer of an alliance (`PROPOSEALLIANCE`), a last
+**The parts of the window left out** at first (most are in now, [row9-allies.md](row9-allies.md)), and the way round each, which the original goes itself when there is nothing to say: exchange, gift and demand of advances (`0x449748`, `TAKECIV`, `OVERABARREL`, `GIVECIV`), the demand to break with a third civ (`CANCELTREATY`), the offer of an alliance (`PROPOSEALLIANCE`), a last
 city's grovelling (`GROVEL`), troops near its cities (`PLEASECITY`), the person's menu (answered "goodbye"), all talks of allies. Tribute **is** in, although the task allowed to leave it out: without it a civ that would have asked for gold declares war at once, which the original does only when the person refuses or cannot pay.
 Also not kept: the count of attacks between two civs (`0x5f68f8`; at 10 the civ gives up a war it means, static) and foreign news (`DECLAREWAR`, `CANCELPEACE`, `WARENDS` for those with an embassy).
 

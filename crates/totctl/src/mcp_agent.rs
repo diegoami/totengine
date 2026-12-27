@@ -659,7 +659,9 @@ fn decision_json(decision: &Decision, rules: &tot_kit::Rules) -> Value {
             "type": "ransom", "decision": id, "city": entity(city), "gold": gold,
         }),
         // Only against `original-units-1`, which this adapter refuses.
-        Decision::Emissary { id, civ, key, gold } => json!({
+        Decision::Emissary {
+            id, civ, key, gold, ..
+        } => json!({
             "type": "emissary", "decision": id, "civilization": civ, "box": key, "gold": gold,
         }),
     }

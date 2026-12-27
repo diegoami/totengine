@@ -1033,6 +1033,11 @@ impl Player for BuiltInAi {
         })
     }
 
+    /// Only the choice of production does, once a turn ([`AiV1::production`]).
+    fn reads_economy(&self, turn: i16) -> bool {
+        self.production && (self.base.base.turn != turn || !self.base.base.production_done)
+    }
+
     fn act(&mut self, obs: &Observation) -> Order {
         if self.researches {
             if let Some(order) = self.research(obs) {
@@ -1171,5 +1176,90 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
         assert!(!refused.is_empty(), "the campaign meets zones of control");
         assert!(refused.values().all(|&n| n == 1), "{refused:?}");
         assert!(refused.len() * 10 < moved, "{} of {moved}", refused.len());
+    }
+
+    /// A player that is always shown everything.
+    struct Shown(Box<dyn Player>);
+
+    impl Player for Shown {
+        fn act(&mut self, obs: &crate::player::Observation) -> crate::player::Order {
+            self.0.act(obs)
+        }
+
+        fn blind(
+            &mut self,
+            last: Option<&crate::player::OrderResult>,
+        ) -> Option<crate::player::Order> {
+            self.0.blind(last)
+        }
+
+        fn fresh(&self) -> Box<dyn Player> {
+            Box::new(Shown(self.0.fresh()))
+        }
+    }
+
+    /// What a player says it does not read is left out of its view, and its game is the same.
+    #[test]
+    fn a_view_without_the_economy_gives_the_same_game() {
+        use crate::campaign::AiPolicy;
+        let rules = tot_kit::parse_rules(&format!(
+            "{}\n{}",
+            include_str!("../tests/fixtures/campaign-rules.txt"),
+            include_str!("../tests/fixtures/builtin-settings.txt")
+        ));
+        for policy in [AiPolicy::BuiltIn1, AiPolicy::OriginalUnits1] {
+            let play = |shown: bool| {
+                let config = crate::newgame::NewGameConfig {
+                    world: crate::worldgen::WorldConfig {
+                        seed: 3,
+                        width: 40,
+                        height: 30,
+                        ..Default::default()
+                    },
+                    gameplay_seed: 3,
+                    ..Default::default()
+                };
+                let mut g = Game::generated(config, rules.clone()).unwrap();
+                let civs: Vec<u8> = g.world.living_civs().into_iter().collect();
+                for civ in civs {
+                    let player = policy.player(&g.rules, 3, civ).unwrap();
+                    g.players[usize::from(civ)] = Some(if shown {
+                        Box::new(Shown(player))
+                    } else {
+                        player
+                    });
+                }
+                (0..60).for_each(|_| g.play_turn());
+                g.log().to_string()
+            };
+            let log = play(false);
+            assert!(log == play(true), "{policy:?}");
+            assert_eq!(log.contains("= prod-set"), policy == AiPolicy::BuiltIn1);
+        }
+    }
+
+    /// The tiles a civ sees are those of [`crate::WorldState::sees_now`], each once and in order.
+    #[test]
+    fn the_visible_tiles_are_those_it_sees() {
+        let mut g = Game::new(
+            "s.sav",
+            &synthetic_save_bytes(),
+            1,
+            tot_kit::parse_rules(RULES),
+            None,
+        )
+        .unwrap();
+        g.world.units[0].x = 0;
+        g.world.units[0].y = 0;
+        let w = &g.world;
+        for civ in 0..8 {
+            let (columns, rows) = (w.map.stored_w as u16, w.map.stored_h as u16);
+            let tiles = (0..rows).flat_map(|y| (0..columns).map(move |x| (2 * x + y % 2, y)));
+            let seen: Vec<usize> = tiles
+                .enumerate()
+                .filter_map(|(i, (x, y))| w.sees_now(civ, x, y).then_some(i))
+                .collect();
+            assert_eq!(w.visible_indices(civ), seen, "{civ}");
+        }
     }
 }

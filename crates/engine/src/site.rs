@@ -247,6 +247,29 @@ fn live_record(m: &crate::MapState, t: usize) -> Record {
     r
 }
 
+/// The lines of `tools/barred_ground_check.py` of one kind: the line of the older tool, the rules with the terrains
+/// barred, and the seed of the villages.
+#[cfg(test)]
+pub(crate) fn barred_ground(kind: &'static str) -> impl Iterator<Item = (String, u16, u16)> {
+    let lines = include_str!("../../../docs/evidence/barred-ground-vectors.txt").lines();
+    lines.filter_map(move |line| {
+        let (case, outcome) = (line.strip_prefix(kind)?.strip_prefix(' ')?).split_once(" -> ")?;
+        let (case, tail) = case.split_once(" bars:").unwrap();
+        let (bars, seed) = tail.split_once(" seed:").unwrap_or((tail, "0"));
+        let bars = u16::from_str_radix(bars, 16).unwrap();
+        Some((format!("{case} -> {outcome}"), bars, seed.parse().unwrap()))
+    })
+}
+
+/// `rules` with these terrains barred to units.
+#[cfg(test)]
+pub(crate) fn barring(mut rules: tot_kit::Rules, bars: u16) -> tot_kit::Rules {
+    let closed = crate::nuclear::tests::rules_closing(bars);
+    let terrain = closed.section("TERRAIN").unwrap().clone();
+    rules.sections.insert("TERRAIN".into(), terrain);
+    rules
+}
+
 impl<'w> SiteMap<'w> {
     /// The helpers' view of a world: the surface map's tiles as the original's 6-byte records
     /// (the bytes the helpers read are exact; the unread bits of bytes `+0`, `+2` are the
@@ -254,6 +277,22 @@ impl<'w> SiteMap<'w> {
     /// for ocean only, and the hut-enable bit of the surface map is `huts_enabled`.
     pub fn from_world(world: &'w crate::WorldState) -> SiteMap<'w> {
         SiteMap::of(&world.map, &world.cities, world.game_flags)
+    }
+
+    /// [`Self::from_world`] with the ground the rules bar to units: no village stands there (`0x57093f`) and no unit
+    /// of the original's AI looks at it (`0x57073a`). A unit lent to a person in a game whose opponents have
+    /// another AI goes on without, as it always has.
+    pub(crate) fn of_the_ai(world: &'w crate::WorldState, rules: &tot_kit::Rules) -> SiteMap<'w> {
+        let mut sites = SiteMap::from_world(world);
+        if !world.native_ai.as_ref().is_some_and(|ai| ai.lent) {
+            let closed = crate::terrain_work::closed_terrains(rules);
+            for (t, landing) in sites.landing[0].iter_mut().enumerate() {
+                if closed >> t & 1 != 0 {
+                    *landing = -2;
+                }
+            }
+        }
+        sites
     }
 
     /// [`Self::from_world`] for a caller that changes units meanwhile.

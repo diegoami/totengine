@@ -1,0 +1,87 @@
+[
+ [
+  "an ally's patience",
+  "            + if word & ALLIANCE != 0 { 2 } else { 0 }\n",
+  ""
+ ],
+ [
+  "peace starts afresh",
+  "            *self.patience() = 0;\n        }\n        let attitude",
+  "        }\n        let attitude"
+ ],
+ [
+  "armed for the first time",
+  "&& self.word() & NUCLEAR == 0;",
+  "&& self.word() & NUCLEAR != 0;"
+ ],
+ [
+  "the enemy the person has met",
+  "self.w.towards(person, k) & (CONTACT | WAR) == CONTACT",
+  "self.w.towards(person, k) & CONTACT == CONTACT"
+ ],
+ [
+  "those it has fought",
+  "if word & (WAR | FOUGHT) == WAR | FOUGHT {",
+  "if word & WAR == WAR {"
+ ],
+ [
+  "the strongest foe",
+  "if other > most {",
+  "if other >= most {"
+ ],
+ [
+  "the weakest foe",
+  "if other < least {",
+  "if other <= least {"
+ ],
+ [
+  "an ally's gold",
+  "|| self.s.firmness != 2 && !more",
+  "|| self.s.firmness != 2"
+ ],
+ [
+  "half of what there is",
+  "self.s.price.min(half.max(100))",
+  "self.s.price.min(half.max(50))"
+ ],
+ [
+  "calmer after gold",
+  "            self.calm();\n            let worth = favour(gold);",
+  "            let worth = favour(gold);"
+ ],
+ [
+  "an ally is not cursed",
+  "self.s.held_back && !self.allied() && self.received()?",
+  "self.s.held_back && self.received()?"
+ ],
+ [
+  "an advance before gold",
+  "if whole && self.give_advance()? {",
+  "if whole && gold != 0 && self.give_advance()? {"
+ ],
+ [
+  "all it has, last",
+  "if refused && whole && self.grovel()? {",
+  "if whole && self.grovel()? {"
+ ],
+ [
+  "paid for the alliance",
+  "deal.paid |= self.tribute",
+  "deal.paid = self.tribute"
+ ],
+ [
+  "an ally is welcome",
+  "(false, w) if w & ALLIANCE != 0 => \"WELCOMEALLY\",\n",
+  "(false, w) if w & ALLIANCE == ALLIANCE | 0x40 => \"WELCOMEALLY\",\n"
+ ],
+ [
+  "its own war at the end",
+  "        if whole {\n            self.news_of_the_war();\n        }\n",
+  ""
+ ],
+ [
+  "at the gates",
+  "        s.gates = self.stands_at_the_gates();\n        if s.gates {",
+  "        if self.stands_at_the_gates() {"
+ ]
+]

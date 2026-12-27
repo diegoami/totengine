@@ -316,6 +316,10 @@ class LandWar(Settling):
             u = self.go(u, min(spots, key=lambda s: best[s]))
             if not u or self.apart(self.at(u), target) != 1 or u["moves_left"] <= 0:
                 continue
+            self.look()  # from afar the city was perhaps still another's
+            city = self.foreign_city_at(target)
+            if not city or self.bond(target):
+                return False
             r = self.act("price", unit=u["index"], city=city["index"])
             price, gold = r.get("price"), self.state["civ"]["gold"]
             said = "".join(c for c in str(r.get("error")) if c.isdigit())
@@ -331,6 +335,11 @@ class LandWar(Settling):
                 self.go(u, self.rally(self.nearness(target)))
             return False
         return False
+
+    def bond(self, target):
+        """Is it the city of a friend?"""
+        owner = self.foreign_city_at(target)["owner"]
+        return any(o["civ"] == owner and o["relation"] in ("Peace", "Alliance") for o in self.state["others"])
 
     def groups(self, army):
         """Small groups, each with a shield; envoys go with the best covered one."""
@@ -693,7 +702,7 @@ class LandWar(Settling):
     def danger(self, p):
         """How hard a city is pressed: catapults seen near it lately count, and fade in some turns."""
         near = sum(1 for e in self.state["seen_units"] if self.kind(e)["domain"] == LAND and self.apart(self.at(e), p) <= 4
-                   and self.kind(e)["attack"] * self.kind(e)["firepower"] >= 6 and not self.friend(e["owner"]))
+                   and self.kind(e)["attack"] * self.kind(e)["firepower"] >= self.rule.get("strong", 6) and not self.friend(e["owner"]))
         old = self.alarm.get(p, 0.0)
         self.alarm[p] = max(near, old * 0.85)
         return self.alarm[p]
@@ -713,7 +722,7 @@ class LandWar(Settling):
         return tuple(max(a, b) for a, b in zip(base, least)) if least else base
 
     def striker(self, u):
-        return self.fighter(u) and self.kind(u)["attack"] * self.kind(u)["firepower"] >= 4 and not self.precious(u)
+        return self.fighter(u) and self.kind(u)["attack"] * self.kind(u)["firepower"] >= self.rule.get("striker", 4) and not self.precious(u)
 
     def shieldman(self, u):
         return self.fighter(u) and self.kind(u)["defense"] >= 2 and not self.striker(u)

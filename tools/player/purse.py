@@ -62,10 +62,10 @@ class Purse(LandWar):
         self.posts()
         self.voyages([t for t in wares if self.foreign_city_at(t)])
 
-    def errands(self, wares, each=2):
+    def errands(self, wares, each=2, limits=None, first=()):
         """By land: every city we want has envoys of its own, who keep to it until it is ours, and then stay near."""
-        self.sent = {i: t for i, t in self.sent.items() if self.unit(i) and self.foreign_city_at(t)}
-        ways = {}
+        self.sent = {i: t for i, t in self.sent.items() if self.unit(i) and self.foreign_city_at(t) and not self.bond(t)}
+        ways, limits, wares = {}, limits or {}, list(first) + [t for t in wares if t not in first]
         for t in wares:
             ways[t], _ = self.field(LAND, t)  # as the road is today: a way that is closed is no way
         free = [u for u in self.units if self.envoy(u) and u["index"] not in self.sent and u["orders"] != 3 and self.terrain(self.at(u)) != OCEAN]
@@ -76,7 +76,7 @@ class Purse(LandWar):
                 days = lambda u: ways[t].get(self.at(u), 10 ** 6) / self.kind(u)["move"]
                 u = min(free, key=days)
                 left = self.rule.get("last_day", 150) - self.state["turn"]
-                if days(u) <= min(self.rule.get("errand", 30), left + 1):
+                if days(u) <= min(limits.get(t, self.rule.get("errand", 30)), left + 1):
                     self.sent[u["index"]] = t
                     free.remove(u)
                     self.note(f"  an envoy sets out from {self.at(u)} to {self.foreign_city_at(t)['name']}, {days(u):.0f} days")
@@ -94,6 +94,12 @@ class Purse(LandWar):
                 u = self.unit(i)
                 if u:
                     self.note(f"    envoy {i} for {t} is at {self.at(u)}, {ways[t].get(self.at(u), 999) / self.kind(u)['move']:.1f} days")
+
+    betray = False  # may cities of friends be bought?
+
+    def bond(self, target):
+        """The city belongs to a friend by now: to buy it would be war with him."""
+        return not self.betray and super().bond(target)
 
     def posts(self):
         """Near every city that counts and may fall, but not in it, an envoy waits: it is bought back the next day."""
@@ -267,7 +273,7 @@ class Purse(LandWar):
                         self.dismissed = getattr(self, "dismissed", 0) + 1
                         self.look()
 
-    def voyages(self, wares):
+    def voyages(self, wares, ports=None):
         """Ships take envoys to the water beside a city, or to the shore nearest to it."""
         for i, (target, water, shore) in list(self.missions.items()):
             ship = self.unit(i)
@@ -276,7 +282,7 @@ class Purse(LandWar):
         self.busy_ships = set(self.missions) | {i for f in self.fronts.values() for i in f.get("hulls", set()) | f.get("ship", set())}
         hulls = [u for u in self.units if self.kind(u)["domain"] == SEA and self.kind(u)["hold"] and u["index"] not in self.busy_ships]
         for ship in hulls:
-            if not self.city_at(self.at(ship)):
+            if not self.city_at(self.at(ship)) or ports and self.at(ship) not in ports:
                 continue
             aboard = [u for u in self.here(self.at(ship), LAND) if self.envoy(u) and u["moves_left"] > 0 and u["index"] not in self.sent
                       and u["orders"] != 3][:2]
@@ -324,7 +330,7 @@ class Purse(LandWar):
                     if self.unit(u["index"]):
                         self.sent[u["index"]] = target
         # Envoys without an errand go where ships are.
-        ports = [self.at(u) for u in hulls if self.city_at(self.at(u)) and u["index"] not in self.missions]
+        ports = [] if ports else [self.at(u) for u in hulls if self.city_at(self.at(u)) and u["index"] not in self.missions]
         for u in list(self.units):
             if self.envoy(u) and self.city_at(self.at(u)) and ports and self.at(u) not in ports and u["orders"] != 3 and u["moves_left"] > 0 \
                     and u["index"] not in self.sent and u["index"] not in self.posted:

@@ -257,9 +257,9 @@ impl WorldState {
                 2 * self.map.stored_w as i32,
                 self.game_flags & 0x8000 != 0,
                 c.x as i32,
-                c.y as i32,
+                crate::several_maps::without_map(c.y).into(),
                 o.x as i32,
-                o.y as i32,
+                crate::several_maps::without_map(o.y).into(),
             );
             if d < best || capital.is_none() {
                 capital = Some(i);

@@ -1,13 +1,15 @@
 //! `checkpoint_bytes HOME DIR write|read [all-maps]`: three games with a person (`builtin-1` behind a person's commands)
 //! are saved midway, in a round and after it, to DIR; `read` loads the files of another build there, plays the same
-//! games itself, and compares files and order logs byte by byte. With `all-maps` Midgard asks for its other maps.
+//! games itself (with the scenarios' events), and compares files and order logs byte by byte. With `all-maps` Midgard asks for its other maps.
 #[path = "../tests/pilot/mod.rs"]
 mod pilot;
 
 use engine::campaign::AiPolicy;
+use engine::events::EventEngine;
 use engine::human::{Command, HumanSession, Phase};
 use engine::newgame::NewGameConfig;
 use std::path::Path;
+use tot_kit::parse_events;
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -36,6 +38,8 @@ fn main() -> Result<(), String> {
     ];
     for (path, table, name, policy, rounds) in games {
         let rules = rules(table)?;
+        let mut events = None;
+        let engine = |e: &Option<tot_kit::EventFile>| e.clone().map(EventEngine::new);
         let (mut s, save) = if name.is_empty() {
             let config = NewGameConfig {
                 gameplay_seed: 9,
@@ -47,8 +51,13 @@ fn main() -> Result<(), String> {
             )
         } else {
             let save = read(path)?;
+            events = read(&path.replace(path.rsplit('/').next().unwrap(), "Events.txt"))
+                .ok()
+                .map(|text| parse_events(&tot_kit::latin1(&text)))
+                .transpose()
+                .map_err(|e| format!("{path}: {e:?}"))?;
             (
-                HumanSession::scenario(path, &save, rules.clone(), None, 1, policy, 9)?,
+                HumanSession::scenario(path, &save, rules.clone(), engine(&events), 1, policy, 9)?,
                 Some(save),
             )
         };
@@ -89,7 +98,7 @@ fn main() -> Result<(), String> {
             }
             let theirs =
                 std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-            let given = save.as_ref().map(|save| (&save[..], None));
+            let given = save.as_ref().map(|save| (&save[..], engine(&events)));
             let loaded = HumanSession::restore_with(rules.clone(), "x", &theirs, given)?;
             println!(
                 "{}: {} bytes, the same file {}, loaded and saved again the same {}",

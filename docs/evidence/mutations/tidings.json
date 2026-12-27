@@ -1,0 +1,92 @@
+[
+  [
+    "everybody hears of treaties",
+    "change.filter(|_| hears(a, b))",
+    "change"
+  ],
+  [
+    "an embassy with one is not enough",
+    "(word(a) | word(b)) & EMBASSY != 0",
+    "word(a) & word(b) & EMBASSY != 0"
+  ],
+  [
+    "Marco Polo tells nothing",
+    "(EMBASSIES_EVERYWHERE.iter()).any(|&w| world.has_active_wonder(rules, human, w))",
+    "false"
+  ],
+  [
+    "all wonders go with a city",
+    "self.wonders[w] == slot as i16",
+    "self.wonders[w] >= 0"
+  ],
+  [
+    "what the person did not know was taken",
+    "            .filter(|&a| known(&world.techs[h], a))\n",
+    ""
+  ],
+  [
+    "old Partisans rise again",
+    "                && !self.partisans.contains(&u.id)\n",
+    ""
+  ],
+  [
+    "every envoy was sent home",
+    "((u.x, u.y) != at).then_some",
+    "true.then_some"
+  ],
+  [
+    "works lost to nobody",
+    "(world.units.iter()).any(|u| u.id != 0 && u.owner == civ && (u.x, u.y) == at)",
+    "true"
+  ],
+  [
+    "a first Palace moves the capital",
+    "had && now.has_building(PALACE)",
+    "now.has_building(PALACE)"
+  ],
+  [
+    "allies' conquests like any",
+    "if word(owner) & ALLIANCE != 0 {\n                    Side::AllyWon",
+    "if false {\n                    Side::AllyWon"
+  ],
+  [
+    "a second city begins it again",
+    "(Some(w), _) if elsewhere(slot, now.building) || w >= told.len() => continue",
+    "(Some(w), _) if w >= told.len() => continue"
+  ],
+  [
+    "begun again and again",
+    "told[w] |= 1;",
+    ""
+  ],
+  [
+    "given up again and again",
+    "told[old] |= 2;",
+    ""
+  ],
+  [
+    "given up while another city builds it",
+    "unbuilt(w) && !elsewhere(slot, before.item)",
+    "unbuilt(w)"
+  ],
+  [
+    "a broken peace is a war",
+    "before & (PEACE | ALLIANCE) == PEACE",
+    "false"
+  ],
+  [
+    "a war's end is unheard",
+    "else if went & WAR != 0",
+    "else if went & EMBASSY != 0"
+  ],
+  [
+    "the end is nobody's doing",
+    "(!turn && civ != c).then_some(civ)",
+    "None"
+  ],
+  [
+    "trade never ends",
+    "out.push(Dispatch::TradeEnded {\n                        city: before.name.clone(),\n                        with: with.name.clone(),\n                    });",
+    "let _ = with;"
+  ]
+]

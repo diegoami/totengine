@@ -1,0 +1,7 @@
+[
+ [
+  "raids on every map",
+  "c.map_id == 0 && crate::several_maps::map_of(c.y) == 0;",
+  "c.map_id == 0;"
+ ]
+]

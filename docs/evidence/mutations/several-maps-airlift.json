@@ -1,0 +1,7 @@
+[
+ [
+  "flown to another map",
+  "                    && crate::several_maps::same_map(c.y, self.cities[source].y)\n",
+  ""
+ ]
+]

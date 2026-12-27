@@ -159,7 +159,12 @@ offer them too ([below](#experimental-scenario-play)).
 - How a civilization feels about you changes from turn to turn: broken treaties, your
   strength and your place among the powers count.
 - **News of the other civilizations** opens when your turn begins: declarations of war, attacks on
-  your units, units they bribed, cities you have lost, and what their Diplomats did. It is kept in
+  your units, units they bribed, cities you have lost, and what their Diplomats did. A city whose people
+  were bought to revolt says so: no battle was lost there. You also hear which wonder or advance went
+  with a city, of Partisans, of a new embassy, of your envoy sent home, of works pillaged near your
+  cities and of trade that ended with a city's fall. Of the others you hear when they begin, change, give up
+  or finish a wonder, move their capital, split or perish; and of their treaties, wars and conquests as long as you have an
+  embassy with one of the two, Marco Polo's Embassy or the United Nations, and of your allies' in any case. It is kept in
   **World > Messages**. **Advisors > Known contacts** (F3) shows how you stand with each.
 
 A game you began before these talks of allies and advances were there goes on without them.
@@ -706,6 +711,8 @@ box before the start says so.
 
 ### Watching a scenario play itself
 
+New to this? [The short way](watching.md) is one page: the commands, and the few keys you need.
+
 In the preflight box, **Watch: … plays every civ** starts the scenario with a
 computer player in every seat, yours too. Nobody is asked anything, and the
 game goes on by itself to the scenario's end and beyond. The button names who
@@ -734,7 +741,8 @@ Both programs start a watched scenario at once when they are told which:
 | `--bots=WHO` | `original-units-1` (the original's AI), `builtin-1` (ToTEngine's own), or one with exceptions by civilization number: `builtin-1,1=original-units-1`. Without it, what the box would choose |
 | `--follow=CIV` | whom the camera follows: a name, a number or `everybody`. It does not change the game |
 | `--speed=1..4` | slow, normal, fast, fastest |
-| `--film` | only the map, as with the key H; L and M hide the list and the messages |
+| `--film` | only the map, as with the key H; L and M hide the list of civilizations and that of events |
+| `--turn=N` | plays on to turn N at once and tells from there, as with the key G |
 
 A name with spaces needs quotes around the whole word: `"--watch=Scenario/Roman Civil Wars/RomCivWars.SCN"`. A word that does not fit is answered with what does.
 
@@ -778,7 +786,7 @@ cargo run --release -p totui --bin totplay -- --replay=docs/play/falklands/progr
 cargo run --release -p totui --features desktop --bin totdesktop -- --replay=docs/play/falklands/program-seed1001.orders
 ```
 
-`--follow`, `--speed` and `--film` go with it; the scenario, the seed and who
+`--follow`, `--speed`, `--film` and `--turn` go with it; the scenario, the seed and who
 plays are in the file, so `--watch`, `--seed` and `--bots` do not. The file may
 lie anywhere; its scenario has to be in the Test of Time folder. The side played
 to the plan has the mark ▲. At the end the result says how it did, and whether
@@ -791,11 +799,23 @@ recorded games, each beside the plan it follows.
 Each round is played in one go and then told, scene by scene. The camera goes
 to a place that matters and stays there while units march, an attack is
 announced and decided, or a city changes hands. Garrisons, workers and marches
-at home are left out; cards bring the scenario's own messages and a summary.
+at home are left out; a small box brings the scenario's own messages.
 Every civilization has a colour, the same on its units' shields, its cities'
-names and the captions, and a list names them with their cities and
+names and in the list of events, and a list names them with their cities and
 objectives. A number on a shield counts the units on that tile, and the number
 after a city's name those inside.
+
+**The list of events** stands at the right, in a column of its own or over a
+film's right edge. Each entry has a small sign for its kind (a fight, a city
+taken or destroyed, an army on the march, a message of the scenario, a war, a
+treaty) and a sentence, in which every name is written in its owner's colour.
+In a fight the winner is named first and in bold, and the sign has the
+winner's colour. Several attacks of one civilization on the same place are one
+entry. The newest entry is the lowest, and each turn has a heading. A click on
+an entry pauses the game and takes the camera there, marked in white; the wheel
+or Page Up and Page Down go back through the game, and a click on **▼ newer** at
+the foot returns to the present. The faster the game runs, the fewer entries a
+turn has: what weighs most.
 
 | Key | Button | What it does |
 | --- | --- | --- |
@@ -806,8 +826,17 @@ after a city's name those inside.
 | F | Follow | Whose story is told: one civilization's, everybody's, or nobody's, and then the camera stays. In a scenario that is about no one side, also whose result is shown at the end |
 | H | Film | Only the map, over the whole window; the date, the civilizations and what is told lie on it on a ground the map shines through. H again brings the controls back |
 | L | | The list of the civilizations, there or not |
-| M | | The messages and captions, there or not |
+| M | | The list of events, then one line for each scene, then nothing in words |
+| Page Up, Page Down | | Back in the list of events, and forward |
+| G | Turn | Asks for a turn and plays on to it at once, without telling. A turn that lies behind is reached by playing the same game again from its start; the box says how long that takes |
+| N | in the box of G | On without telling to the next thing that matters: a city of the side you follow changes hands, a civilization is gone, or an event of the scenario speaks |
+| End | in the box of G | To the scenario's end and its result |
 | + and - | | Closer and farther |
+
+On the way to a turn, a thing that matters or the end the head line says which
+turn it is at. Space or Esc stops there, and 1 to 4 go on telling from there.
+It is the same game whichever way you go through it: the same seed gives the
+same boards. The Fall of Rome takes some 20 seconds to its end.
 
 A window you open yourself, a report for example, holds the game until you
 close it. A scenario that is about no one side judges each civilization by its
@@ -823,7 +852,7 @@ machine:
 | Slow | a minute or more | some hours |
 | Normal | about 40 seconds | more than an hour |
 | Fast | about 7 seconds | about 13 minutes |
-| Fastest | half a second; only what the log says is told | about a minute |
+| Fastest | half a second; only the list of events tells | about a minute |
 
 A watched game cannot be saved. The seed on the screen plays the same game
 again: type it under **Generated seed** on the setup screen before you open

@@ -359,7 +359,7 @@ HEAD = """# Scenarios to watch, and who wins them
 
 {state}
 
-Each scenario plays itself here: a computer player for every civilization, and you look on. The first command of a pair opens your browser, the second a window of its own. Set `CIVTOT_HOME` to your Test of Time installation first; [the user guide](manual.md#watching-from-the-command-line) has the commands for Windows and for the packaged programs.
+Each scenario plays itself here: a computer player for every civilization, and you look on. The first command of a pair opens your browser, the second a window of its own. What to do once and each time before it, and how to play one yourself: [step by step](https://github.com/diegoami/totengine/issues/905). The commands for Windows and the other choices: [the user guide](manual.md#watching-from-the-command-line).
 
 **Two kinds of computer player.** "The original's AI" is the original game's, ported; "ToTEngine's own" is ours and weaker. The same file, players and seed play the same game until computer play changes.
 

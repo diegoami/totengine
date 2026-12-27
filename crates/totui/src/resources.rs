@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 
+mod old_sheets;
 pub mod original;
 
 pub const ART_NAMES: [&str; 8] = [
@@ -468,6 +469,31 @@ impl Resources {
         Self::load_scenario_inputs(home, relative, None, true)
     }
 
+    /// The Rules beside an older edition's scenario, with what today's have besides from Test of Time's own
+    /// ([`tot_kit::old_save::modern_rules`]). Those join the resource identity.
+    fn complete_old_rules(&mut self, root: &Path) -> Result<(), String> {
+        let whole = |r: &tot_kit::Rules| r.section("IMPROVE").is_some_and(|s| s.rows.len() >= 68);
+        if let Some(path) = client_rules_path(root)? {
+            let bytes = read(&path)?;
+            let standard = tot_kit::parse_rules(&tot_kit::latin1(&bytes));
+            self.rules = tot_kit::old_save::modern_rules(&self.rules, &standard);
+            let relative = path.strip_prefix(root).unwrap_or(&path);
+            self.sources.insert(
+                "rules-completed-from".into(),
+                Source {
+                    relative: relative.to_string_lossy().replace('\\', "/"),
+                    bytes: bytes.len(),
+                    fingerprint: fingerprint(&bytes),
+                },
+            );
+        }
+        if whole(&self.rules) {
+            Ok(())
+        } else {
+            Err("A scenario of an older edition needs the Rules of Test of Time: put its folder into that installation".into())
+        }
+    }
+
     /// Restore with the adapter's private copy of the selected file. The
     /// scenario folder still supplies the same checked dependencies. Without `lent` nothing comes
     /// from the folder above, as before that was done: older checkpoints are bound to those inputs.
@@ -506,6 +532,14 @@ impl Resources {
                 read(&path)?
             }
         };
+        // An older edition's file is converted here, once: what a saved game keeps is the result, which says what it was.
+        let bytes = tot_kit::old_save::modern_save(&bytes)
+            .map_err(|e| format!("This file cannot be converted: {e}"))?
+            .into_owned();
+        if tot_kit::old_save::old_number(&bytes).is_some() {
+            resources.complete_old_rules(&root)?;
+            resources.modern_sheets(&root, &relative)?;
+        }
         resources.sources.insert(
             "scenario".into(),
             Source {
@@ -530,7 +564,11 @@ impl Resources {
                     fingerprint: fingerprint(&data),
                 },
             );
-            match tot_kit::parse_events(&tot_kit::latin1(&data)) {
+            let parse = match tot_kit::old_save::old_number(&bytes) {
+                Some(_) => tot_kit::parse_events_apart,
+                None => tot_kit::parse_events,
+            };
+            match parse(&tot_kit::latin1(&data)) {
                 Ok(file) => events = Some(file),
                 Err(_) => events_unreadable = true,
             }
@@ -591,6 +629,73 @@ impl Resources {
             }
         }
         text
+    }
+
+    /// Whether the file `key` was read from lies in the folder of `scenario`.
+    fn beside(&self, key: &str, scenario: &str) -> bool {
+        let folder = scenario.rsplit_once('/').map_or("", |(folder, _)| folder);
+        self.sources.get(key).is_some_and(|s| {
+            let at = s.relative.get(..folder.len());
+            at.is_some_and(|at| at.eq_ignore_ascii_case(folder))
+        })
+    }
+
+    /// The sheets beside an older edition's scenario, with their cells where Test of Time has them.
+    fn modern_sheets(&mut self, root: &Path, scenario: &str) -> Result<(), String> {
+        let original = child(root, "Original")?
+            .map(|p| contained(root, p))
+            .transpose()?;
+        for key in ART_NAMES {
+            if !self.beside(key, scenario) {
+                continue;
+            }
+            let mut today = None;
+            if matches!(key, "icons" | "city" | "dialog") {
+                for (folder, end) in original
+                    .iter()
+                    .map(PathBuf::as_path)
+                    .chain([root])
+                    .flat_map(|f| [(f, ".bmp"), (f, ".gif")])
+                {
+                    if let Some(path) = child(folder, &format!("{key}{end}"))? {
+                        today = Some(decode(&read(&contained(root, path)?)?)?);
+                        break;
+                    }
+                }
+            }
+            if let Some(sheet) = self.sheets.get_mut(key) {
+                *sheet = old_sheets::modern(key, sheet, today.as_ref());
+            }
+        }
+        Ok(())
+    }
+
+    /// What an older edition's scenario does not bring itself, so that Test of Time's own stands in for it.
+    pub(crate) fn borrowed(&self, scenario: &str) -> Option<String> {
+        let names = [
+            ("rules", "its Rules"),
+            ("units", "unit pictures"),
+            ("cities", "city pictures"),
+            ("terrain1", "terrain pictures"),
+            ("terrain2", "coast, road and river pictures"),
+        ];
+        let absent = names
+            .into_iter()
+            .filter(|(key, _)| !self.beside(key, scenario));
+        let absent: Vec<&str> = absent.map(|(_, name)| name).collect();
+        let events = if self.sources.contains_key("events") {
+            ""
+        } else {
+            " It has no Events.txt."
+        };
+        match absent.is_empty() {
+            true => events.trim().strip_suffix('.').map(str::to_owned),
+            false => Some(format!(
+                "Not beside this scenario, so Test of Time's own stand in: {}.{events}",
+                absent.join(", ")
+            )),
+        }
+        .map(|line| line.trim_end_matches('.').to_owned())
     }
 
     pub(crate) fn describe_source(&self) -> Option<&str> {

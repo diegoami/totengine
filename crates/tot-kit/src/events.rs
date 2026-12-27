@@ -120,6 +120,17 @@ fn parse_value(s: &str) -> Value {
 /// Parse an Events.txt body. `data` may start anywhere (the
 /// `@BEGINEVENTS` line itself is optional).
 pub fn parse_events(data: &str) -> Result<EventFile, EventError> {
+    parse(data, false)
+}
+
+/// [`parse_events`], and a block without its `@ENDIF` ends at the next `@IF`, as in the original (static, `0x4d3e44`: an
+/// event is there from its `@IF` on, and that word is taken wherever it stands). [`parse_events`] runs the two together,
+/// which games of today's scenarios are saved with (Constantine has an `@ENDI`), so only the older editions' files are read so.
+pub fn parse_events_apart(data: &str) -> Result<EventFile, EventError> {
+    parse(data, true)
+}
+
+fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
     let mut out = EventFile::default();
     let mut events = Vec::new();
     let mut lines = data.lines().enumerate().peekable();
@@ -219,6 +230,13 @@ pub fn parse_events(data: &str) -> Result<EventFile, EventError> {
         // consume actions until @ENDIF
         let mut actions: Vec<Command> = Vec::new();
         loop {
+            // The original stops reading at this word in whatever block it stands, and at the end of the file.
+            if lines.peek().is_none_or(|(_, l)| {
+                let l = l.trim();
+                l.eq_ignore_ascii_case("@ENDEVENTS") || apart && l.eq_ignore_ascii_case("@IF")
+            }) {
+                break;
+            }
             match lines.next() {
                 Some((lno, l)) => {
                     let lt = l.trim();
@@ -354,12 +372,7 @@ pub fn parse_events(data: &str) -> Result<EventFile, EventError> {
                     actions.push(cmd);
                     let _ = lno;
                 }
-                None => {
-                    return Err(EventError::UnclosedBlock {
-                        line: lineno,
-                        what: "@ENDIF",
-                    })
-                }
+                None => break,
             }
         }
         events.push(Event {
@@ -391,6 +404,23 @@ mod tests {
             [Value::Word("Test victory.avi".into())]
         );
         assert_eq!(file.events[0].actions[1].keyword, "ENDGAME");
+    }
+
+    #[test]
+    fn a_block_without_its_end_is_closed_as_in_the_original() {
+        let event = |turn: u32| format!("@IF\nTURN\nturn={turn}\n@THEN\nPLAYCDTRACK\n{turn}\n");
+        let whole = |turn: u32| event(turn) + "@ENDIF\n";
+        let want = parse_events(&(whole(5) + &whole(6))).unwrap();
+        for end in ["", "@endevents\nstray\n", "\n @ENDEVENTS"] {
+            let open = whole(5) + &event(6) + end;
+            assert_eq!(parse_events(&open).unwrap().events, want.events);
+            assert_eq!(parse_events_apart(&open).unwrap().events, want.events);
+        }
+        let open = event(5) + "@ENDI\n\n" + &whole(6);
+        let apart = parse_events_apart(&open).unwrap().events;
+        assert_eq!((apart.len(), &apart[1]), (2, &want.events[1]));
+        assert_eq!(parse_events(&open).unwrap().events.len(), 1);
+        assert!(parse_events("@IF\nTURN\nturn=5\n").is_err());
     }
 
     #[test]

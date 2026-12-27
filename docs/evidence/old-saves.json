@@ -1,0 +1,121 @@
+{
+ "opened version numbers of 65536": [
+  48,
+  49,
+  50
+ ],
+ "files": {
+  "Test of Time": [
+   {
+    "version": "0x32",
+    "answer": "read on",
+    "bytes read": 29896,
+    "count": {
+     ".sav": 20,
+     ".scn": 22
+    }
+   },
+   {
+    "version": "0x33",
+    "answer": "refused (2): LOADOLDSAVE",
+    "bytes read": 12,
+    "count": {
+     ".sav": 3,
+     ".scn": 1
+    }
+   }
+  ],
+  "Multiplayer Gold": [
+   {
+    "version": "0x27",
+    "answer": "refused (2): LOADOLDSAVE",
+    "bytes read": 12,
+    "count": {
+     ".sav": 1,
+     ".scn": 30
+    }
+   },
+   {
+    "version": "0x28",
+    "answer": "refused (2): LOADOLDSAVE",
+    "bytes read": 12,
+    "count": {
+     ".scn": 11
+    }
+   }
+  ]
+ },
+ "same file, another number": {
+  "an MGE scenario as 0x32": "read on",
+  "Fall of Rome as 0x27": "LOADOLDSAVE",
+  "Fall of Rome without its first word": "LOADNOTSAVE"
+ },
+ "converted": {
+  "files": 48,
+  "read to the end": 48,
+  "kinds of comparison": [
+   "advances: first, known by",
+   "asked: buildings",
+   "asked: city on its tile",
+   "asked: owner of its tile",
+   "asked: terrain",
+   "asked: transporter",
+   "city: alive",
+   "city: flags to worked tiles",
+   "city: place",
+   "city: production",
+   "city: trade to unrest",
+   "civ: advances",
+   "civ: army",
+   "civ: contacts, throne room, spaceship",
+   "civ: counts by kind",
+   "civ: flags, gold",
+   "civ: goals",
+   "civ: regions",
+   "civ: research, treaties, attitudes",
+   "civ: sources",
+   "fallen civs",
+   "game: active unit to the ranks",
+   "game: difficulty to the start",
+   "game: flags",
+   "game: opponents",
+   "game: rules",
+   "game: turn, year",
+   "game: warming and counts",
+   "history and ranks",
+   "leaders",
+   "map: memories",
+   "map: regions",
+   "map: size, seed",
+   "map: tiles",
+   "map: work",
+   "names",
+   "power history",
+   "scenario parameters",
+   "unit: alive",
+   "unit: home to destination",
+   "unit: kind to aid",
+   "unit: orders",
+   "unit: place",
+   "unit: stack",
+   "wonders"
+  ],
+  "differences": {},
+  "today's scenarios, read to the end by the same run": "22 of 22",
+  "spoilt": {
+   "cut short by one byte": "not taken",
+   "a unit's orders one higher": {
+    "unit: orders": 1
+   },
+   "a city's production one lower": {
+    "city: production": 1
+   },
+   "a city's buildings": {
+    "asked: buildings": 1
+   },
+   "a goal's map": {
+    "civ: goals": 1
+   }
+  }
+ }
+}

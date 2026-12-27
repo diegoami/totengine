@@ -36,10 +36,20 @@ A ground with its edges is one picture, put together once (`Atlas::picture`, nam
 | Hannibal | 15.4 / **13.0** | 20.1 / **19.2** | 27.1 / **23.6** |
 | Warring States | 19.0 / **12.8** | 26.2 / **21.5** | 76.2 / **45.4** |
 
-The time the host needs for a frame is the same within a millisecond or two. Drawn together and drawn singly give the same screen, 0 of 2,073,600 pixels different in nine scenes; 3,150 grounds put together by the page equal those of `Atlas::picture`. **Not measured:** the desktop client. It draws as many pictures as before, one more at the edge of the unexplored, but holds more textures.
+The time the host needs for a frame is the same within a millisecond or two. Drawn together and drawn singly give the same screen, 0 of 2,073,600 pixels different in nine scenes; 3,150 grounds put together by the page equal those of `Atlas::picture`.
+
+**The desktop client** paints with SDL's software renderer everywhere, so a virtual screen of 1920 x 1080 shows what a computer without one does. Film view, milliseconds to draw, median of three runs of 120 frames: before the edges, with them, and with a tile's pictures drawn as one (`atlas::together`), which brought it back where the edges had cost up to 2 ms.
+
+| | Size 1 | Size 1/2 | Size 1/4 |
+| --- | --- | --- | --- |
+| Fall of Rome | 65.5 / 65.8 / **47.9** | 31.3 / 31.9 / **30.0** | 36.1 / 36.5 / **31.8** |
+| Hannibal | 57.5 / 58.0 / **46.1** | 22.6 / 22.4 / **21.6** | 30.6 / 29.2 / **27.6** |
+| Warring States | 55.6 / 58.1 / **36.7** | 27.5 / 29.6 / **25.4** | 71.2 / 71.0 / **49.2** |
+
+Drawn together and drawn singly in the same process give the same screen in nine scenes. The last column of pixels is left out of that: read back from the renderer it changes from frame to frame, drawn either way.
 
 ## Texts for the registries
 
 * `CHANGELOG.md`: "Two kinds of ground now run into each other as in the original, and known land fades into the unexplored, in every game and with the sheets of sixteen terrains. The browser map draws faster."
 * `docs/evidence/README.md`: "Soft edges (`ground-edges.json`, `ground-edges-vectors.txt`, `tools/ground_edges_check.py`): 600 tiles painted by civ2.bak, equal in every pixel; 22 mutations." The atlas manifest is `client-atlas-v8.json`: 59 new pictures (`edge-*`, `dark-*`), the 353 of v7 unchanged. `import-dependencies.json` counts 412.
-* `docs/evidence/mutations/README.md`: the two lists above.
+* `docs/evidence/mutations/README.md`: the two lists above, and `tile-together.json` (7, `client/atlas.rs`, test `drawn_as_one`).

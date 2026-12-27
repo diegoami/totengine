@@ -487,26 +487,17 @@ impl BuiltIn2 {
     fn purchase(&mut self, obs: &Observation, b: &Board) -> Option<Order> {
         let closer = obs.closer.as_ref()?;
         let gold = obs.treasury - RESERVE;
-        let mut best: Option<((i32, i32, std::cmp::Reverse<usize>), &CityView)> = None;
-        for c in obs
-            .cities
-            .iter()
-            .filter(|c| c.owner == obs.civ && !self.bought.contains(&c.index))
-        {
+        let asked = |c: &&CityView| c.owner == obs.civ && !self.bought.contains(&c.index);
+        let wants = obs.cities.iter().filter(asked).filter_map(|c| {
             let short = self
                 .need(obs, c)
-                .saturating_sub(self.guards(obs, b, c).len()) as i32;
+                .saturating_sub(self.guards(obs, b, c).len());
             let front = Self::at(obs, (c.x, c.y))
                 .map_or(FAR, |i| self.front.as_ref().map_or(FAR, |f| f.1[i]));
-            if short == 0 && front == FAR {
-                continue;
-            }
-            let key = (short, -i32::from(front), std::cmp::Reverse(c.index));
-            if best.as_ref().is_none_or(|(k, _)| key > *k) {
-                best = Some((key, c));
-            }
-        }
-        let ((short, ..), c) = best?;
+            (short > 0 || front != FAR).then_some((short, front, c))
+        });
+        let (short, _, c) =
+            wants.max_by_key(|&(short, front, c)| (short, std::cmp::Reverse((front, c.index))))?;
         let city = c.index;
         let item = match short {
             0 => self.army_type(obs),

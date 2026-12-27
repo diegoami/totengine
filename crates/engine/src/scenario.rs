@@ -68,6 +68,32 @@ pub struct Preflight {
     pub gaps: Vec<String>,
 }
 
+/// What that means where cities are missing: no city at all on the map that is played, or whose cities are all elsewhere.
+fn cities_elsewhere(sav: &tot_kit::SaveFile, world: &crate::WorldState) -> String {
+    let has = |civ: u8, played: bool| {
+        (sav.cities.iter())
+            .any(|c| c.city_id() != 0 && c.owner() as u8 & 15 == civ && (c.map_id() == 0) == played)
+    };
+    if (1..8).any(|c| has(c, false)) && !(1..8).any(|c| has(c, true)) {
+        return ". No city of any civilization stands on the map that is played".into();
+    }
+    let gone: Vec<&str> = (1..8u8)
+        .filter(|&c| has(c, false) && !has(c, true))
+        .filter_map(|c| world.civs.iter().find(|v| v.id == c))
+        .map(|v| v.plural.trim())
+        .collect();
+    match gone.split_last() {
+        None => String::new(),
+        Some((last, [])) => format!(". Without any city here: the {last}"),
+        Some((last, others)) => {
+            format!(
+                ". Without any city here: the {} and the {last}",
+                others.join(", the ")
+            )
+        }
+    }
+}
+
 /// Triggers the engine fires today (turn loop, battles, captures; NOSCHISM where a computer civ
 /// that loses its capital would split in civil war).
 pub const FIRED_TRIGGERS: [&str; 12] = [
@@ -550,10 +576,11 @@ pub fn preflight(
         gaps.insert(
             0,
             format!(
-                "Only the first of {} maps is played: {units} unit{} and {cities} cit{} on the other maps are left out",
+                "Only the first of {} maps is played: {units} unit{} and {cities} cit{} on the other maps are left out{}",
                 sav.maps.len(),
                 if units == 1 { "" } else { "s" },
                 if cities == 1 { "y" } else { "ies" },
+                cities_elsewhere(&sav, &world),
             ),
         );
     }

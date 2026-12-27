@@ -181,6 +181,31 @@ impl Rules {
     // semantics are PROVEN; everything else stays raw) ----
 
     /// `@UNITS` names in id order (index = Rules @UNITS row).
+    /// How many unit types the original reads: `@UNITS` ends at the first empty line, or the first that begins with `;`
+    /// (`0x413559..0x413592`). The shipped files go on with remarks, one of which begins with `:` by mistake and reads as
+    /// a row. Remarks before the first type are passed over here, for the short tables of tests.
+    pub fn unit_types(&self) -> usize {
+        let Some(section) = self.section("UNITS") else {
+            return 0;
+        };
+        let ends = |l: &&String| l.trim().is_empty() || l.trim_start().starts_with(';');
+        let table = section.raw_lines.iter().skip_while(ends);
+        table
+            .take_while(|l| !ends(l))
+            .count()
+            .min(section.rows.len())
+    }
+
+    /// Drops the rows of `@UNITS` past the table's end ([`Rules::unit_types`]). The file's own lines stay.
+    pub fn end_unit_table(&mut self) {
+        let types = self.unit_types();
+        if types < self.unit_names().len() {
+            let section = self.sections.get_mut("UNITS").unwrap();
+            section.rows.truncate(types);
+            section.comments.truncate(types);
+        }
+    }
+
     pub fn unit_names(&self) -> Vec<&str> {
         self.section("UNITS")
             .map(|s| s.rows.iter().map(|r| r[0].as_str()).collect())
@@ -889,5 +914,21 @@ mod tests {
         // not panic (the real 11-row check is env-gated in tests/)
         let r = parse_rules(FIXTURE);
         assert!(!r.terrain_semantic_ok());
+    }
+
+    /// The remark in the shipped files that begins with `:` is no unit; nor is anything after the table's end.
+    #[test]
+    fn the_unit_table_ends_at_the_first_empty_line_or_remark() {
+        let text = "@UNITS\n; name, until\nSettlers, nil, 0\nPhalanx, nil, 0 ; the first\n\n; Sound effects may be\n\
+                    : Extra1.wav through extra8.wav\n; 8-bit\n@NEXT\nRow\n";
+        let mut rules = parse_rules(text);
+        assert_eq!((rules.unit_names().len(), rules.unit_types()), (3, 2));
+        rules.end_unit_table();
+        assert_eq!(rules.unit_names(), ["Settlers", "Phalanx"]);
+        assert_eq!(rules.section("UNITS").unwrap().comments.len(), 2);
+        assert_eq!(emit_rules(&rules), text, "the file's lines stay");
+        let remark = parse_rules("@UNITS\nSettlers, nil, 0\n; a remark\nPhalanx, nil, 0\n");
+        assert_eq!(remark.unit_types(), 1);
+        assert_eq!(parse_rules("@COSMIC\n3\n").unit_types(), 0);
     }
 }

@@ -1786,7 +1786,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
         fs::write(out, serde_json::to_string_pretty(&measured).unwrap() + "\n").unwrap();
     }
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/evidence/client-atlas-v6.json"
+        "../../../../docs/evidence/client-atlas-v7.json"
     ))
     .unwrap();
     // Different owned installs remain supported; this evidence binds the reference install.
@@ -1795,7 +1795,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        249 + resources.rules.unit_names().len().min(80)
+        273 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -12211,7 +12211,7 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         // Its rules close a terrain, and both ways to begin keep units off it.
         assert!(text.contains(" close-terrain\n"), "{path}");
         // Its Assassin is destroyed after attacking.
-        assert!(text.contains(" corrections 1\n"), "{path}");
+        assert!(text.contains(" corrections 13\n"), "{path}");
         // New cities are called after the tribes' lists, from where the file stands.
         assert!(text.contains(" city-names "), "{path}");
         let session = &c.loaded.as_ref().unwrap().session;
@@ -12594,6 +12594,80 @@ fn installed_art_folders(home: &Path) -> Vec<(String, Resources)> {
         }
     }
     found
+}
+
+/// The sheets of sixteen terrains (#886): every tile, river mouth and coast of Hannibal and Warring States is cut within
+/// the sheet's green grid and has something on it, and the Rules' `@OVERLAYS` give a tall picture its height.
+#[test]
+fn installed_sheets_of_sixteen_terrains_are_cut_along_their_grid() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    for (path, tall, usual) in [
+        ("Scenario/Hannibal/Hannibal.scn", 11, 3),
+        ("Scenario/china/Warring States.scn", 5, 3),
+    ] {
+        if !Path::new(&home).join(path).is_file() {
+            continue;
+        }
+        let (resources, _) = Resources::load_scenario(Path::new(&home), path).unwrap();
+        let atlas = Atlas::load(&resources).unwrap();
+        let ground = |t: u32| atlas.sprites.contains_key(&format!("terrain-{t}-0"));
+        assert!((0..12).all(ground), "{path}");
+        for (name, sprite) in &atlas.sprites {
+            let prefix = name.split('-').next().unwrap();
+            if ![
+                "terrain", "overlay", "road", "rail", "river", "mouth", "coast",
+            ]
+            .contains(&prefix)
+            {
+                continue;
+            }
+            let line = |p: &&[u8; 4]| p[3] != 0 && p[1] > 230 && p[0] < 30 && p[2] < 30;
+            let pixels = sprite.rgba.as_chunks::<4>().0;
+            assert!(
+                pixels.iter().filter(line).count() < 20,
+                "{path}: {name} holds a grid line"
+            );
+            if ["river", "mouth", "coast"].contains(&prefix) {
+                assert!(pixels.iter().any(|p| p[3] != 0), "{path}: {name} is empty");
+            }
+        }
+        assert_eq!(
+            atlas.overlay(tall, 15, 0),
+            Some((format!("overlay-{tall}-15"), 48.))
+        );
+        assert_eq!(
+            atlas.overlay(usual, 5, 0),
+            Some((format!("overlay-{usual}-5"), 32.))
+        );
+        assert_eq!(atlas.overlay(10, 0, 0), None);
+    }
+}
+
+/// Every improvement and wonder has its own picture (#885): no cell of the installation's sheets is empty or
+/// cut across the magenta grid, and in the original's no two are the same.
+#[test]
+fn installed_wonders_have_their_own_pictures() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    for (folder, resources) in &installed_art_folders(Path::new(&home)) {
+        let atlas = Atlas::load(resources).unwrap();
+        let picture = |id: u32| &atlas.sprites[&format!("improvement-{id}")].rgba;
+        for id in 40..68 {
+            let pixels = picture(id).as_chunks::<4>().0;
+            let magenta = |p: &&[u8; 4]| p[0] > 240 && p[1] < 12 && p[2] > 240;
+            let grid = pixels.iter().filter(magenta).count();
+            assert!(
+                grid < 36,
+                "{folder}: wonder {id} has {grid} pixels of the grid"
+            );
+            if folder == "Original" {
+                assert!((1..id).all(|other| picture(other) != picture(id)), "{id}");
+            }
+        }
+    }
 }
 
 #[test]

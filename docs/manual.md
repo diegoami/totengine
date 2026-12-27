@@ -288,6 +288,10 @@ On wide windows the messages join as their own column:
 - **Units that are spent by attacking:** some unit types are destroyed after they attack, whether they win or lose:
   missiles, and in some scenarios units on land such as the Assassin of the Fall of Rome. In games begun before
   this only aircraft were; there a victorious Assassin stays, and those games play on as they were.
+- **Late first cities:** a computer civilization that founds its first city after turn 40, as a new tribe in a dead one's place
+  does, gets help as in the original: irrigated land around it, and a city of size 2 to 10 with a Temple, a
+  Marketplace and a Library, with a unit in it. Land and cities you can see are left as they are. New games only, and
+  games against the original's AI.
 - **Road steps:** in most games a move takes a unit three tiles along a road. A scenario can say otherwise: AE 1200 BC
   has four, China's scenarios two. New games there count movement in those steps, as the original does ("Moves: 1 1/4");
   games begun before go on counting in thirds.

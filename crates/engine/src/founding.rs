@@ -16,6 +16,8 @@
 //!   improvements cleared;
 //! - **the civ's first city gets the Palace** (`0x4300af(city, 1)`);
 //! - the tile gets the city bit (byte +1 `0x02`) and loses a fortress (`0x40`);
+//! - **a computer civ's first city founded late** gets help (#884, native, `tools/late_first_city_check.py`),
+//!   in games that ask for it;
 //! - the tiles around are claimed (`0x43334e` calls `0x4326d7`, [`crate::fertility`]);
 //! - **build item** = among buildable units of Rules role 1 (defend), the
 //!   best defence / cost; ties go to the later unit (`0x432d47`..
@@ -49,7 +51,64 @@ pub(crate) const PALACE: usize = 1;
 /// saved city (evidence §City founding).
 pub const CITY_REFRESH: u32 = 0x20000;
 
+/// [`WorldState::corrected`]: a computer civ whose first city comes late gets help with it (#884).
+pub(crate) const LATE_FIRST_CITY: u32 = 4;
+/// The turn from which its surroundings are irrigated; after it the city is larger and has a unit.
+const LATE: i16 = 40;
+/// Temple, Marketplace and Library.
+const HELP: [usize; 3] = [4, 5, 6];
+
 impl WorldState {
+    /// `0x432ed5..0x43318d`: what a computer civ gets with its first city, as after a tribe's restart. It sees the
+    /// city's surroundings. From turn 40 on the neighbours that can be irrigated are; after turn 40 the city has a size
+    /// of 2 to 10, by the turn, and three buildings, and a unit of the kind it was to build, unless that is what
+    /// the tribe begins with. What a person sees is left as it is, a city too; the unit comes all the same.
+    fn late_first_city(&mut self, rules: &Rules, idx: usize) {
+        let (x, y, civ) = {
+            let c = &self.cities[idx];
+            (c.x, c.y, (c.owner & 0x0f) as u8)
+        };
+        if self.city_counts[usize::from(civ)] != 1 || self.is_human(civ) {
+            return;
+        }
+        let watched = |w: &Self, i: usize| w.map.visible[i] & w.human_mask != 0;
+        let rows = crate::terrain_work::terrain_rows(rules);
+        for k in 0..CENTRE {
+            let Some(at) = self.offset_tile(x, y, RADIUS_DX[k], RADIUS_DY[k]) else {
+                continue;
+            };
+            let i = self.map.stored_index(at.0, at.1).unwrap();
+            self.map.visible[i] |= 1 << civ;
+            // `yes` in the terrain's column for irrigation (record `+6`, -2).
+            let waters = (rows.get(usize::from(self.map.terrain[i] & 0x0f)))
+                .is_some_and(|r| r.results[0] == -2);
+            if self.turn >= LATE && k < 8 && !watched(self, i) && waters {
+                self.map.improvements[i] |= crate::pillage::IRRIGATION;
+            }
+        }
+        if self.turn <= LATE {
+            return;
+        }
+        if (self.map.stored_index(x, y)).is_some_and(|i| !watched(self, i)) {
+            let city = &mut self.cities[idx];
+            city.size = ((self.turn - 20) / 20).clamp(2, 10) as u16;
+            for b in HELP {
+                city.buildings[b >> 3] |= 1 << (b & 7);
+            }
+        }
+        let settlers = rules
+            .section("INITIAL_SETTINGS")
+            .and_then(|s| {
+                let leader = usize::try_from(self.ai_state.leader_ids[usize::from(civ)]).ok()?;
+                s.rows.get(leader)?.get(1)?.trim().parse::<i32>().ok()
+            })
+            .unwrap_or(0);
+        let item = i32::from(self.cities[idx].building);
+        if let Some(kind) = usize::try_from(item).ok().filter(|_| item != settlers) {
+            self.spawn_unit(rules, kind, civ, x, y);
+        }
+    }
+
     /// Why `unit` cannot found a city here, if it cannot.
     pub fn found_city_problem(&self, rules: &Rules, unit: usize) -> Option<&'static str> {
         let u = self.units.get(unit)?;
@@ -289,6 +348,9 @@ impl WorldState {
             self.map.improvements[i] = self.map.improvements[i] & !0x40 | 0x02;
             self.map.owner[i] = civ & 0x0F;
         }
+        if self.corrected(LATE_FIRST_CITY) {
+            self.late_first_city(rules, idx);
+        }
         self.claim_founded_tiles((x, y), civ);
         self.track_production_foundation(idx);
         // create_city ends with the supply/demand refresh (0x43335a), which clears the
@@ -317,6 +379,94 @@ Phalanx, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 1, nil, 000000000000000\n\
 Pikemen, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 1, Feu, 000000000000000\n\
 @IMPROVE\nNothing, 0, 0, nil\nPalace, 10, 0, nil\n\
 @TERRAIN\nDesert, 1, 2, 0, 1, 0\nPlains, 1, 2, 1, 1, 0\nGrassland, 1, 2, 2, 0, 0\n";
+
+    /// Every founding of `tools/late_first_city_check.py` (#884).
+    #[test]
+    fn native_late_first_city_vectors() {
+        let (mut larger, mut units, mut watered) = (0, 0, 0);
+        for line in include_str!("../../../docs/evidence/late-first-city-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let list = |f: &str| -> Vec<Vec<i64>> {
+                (f.split('+').filter(|r| *r != "-"))
+                    .map(|r| r.split(',').map(|v| v.parse().unwrap()).collect())
+                    .collect()
+            };
+            let f: Vec<&str> = line.split(' ').collect();
+            let n = |k: usize| f[k].parse::<i64>().unwrap();
+            let (at, irrigable) = (list(f[5])[0].clone(), n(6));
+            let mut text = String::from("@TERRAIN\n");
+            for t in 0..11 {
+                let yes = if irrigable >> t & 1 != 0 { "yes" } else { "no" };
+                text += &format!("Ground, 1, 2, 1, 1, 1, {yes}, 1, 5, 1, no, 0, 0, 0, no, no\n");
+            }
+            text += "\n@UNITS\n";
+            for t in 0..24 {
+                text += &format!(
+                    "Unit{t}, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n"
+                );
+            }
+            text += "\n@INITIAL_SETTINGS\n0,0,1\n0,0,1\n0,0,1\n0,0,1\n0,0,1\n";
+            text += &format!("0,{},1\n", f[8]);
+            let rules = tot_kit::parse_rules(&text);
+            let mut w = crate::boot(&synthetic_save(), 1);
+            let civ = n(1) as u8;
+            (w.turn, w.human_mask) = (n(0) as i16, n(2) as u8);
+            w.game_flags = if f[4] == "1" { 0x8010 } else { 0x10 };
+            w.ai_state.leader_ids = [5; 8];
+            w.units.iter_mut().for_each(|u| u.id = 0);
+            w.map.stored_w = 10;
+            w.map.stored_h = 20;
+            w.map.terrain = vec![0; 200];
+            w.map.improvements = vec![0; 200];
+            w.map.visible = vec![0; 200];
+            w.map.owner = vec![0x0f; 200];
+            for t in list(f[9]) {
+                let i = w.map.stored_index(t[0] as u16, t[1] as u16).unwrap();
+                w.map.terrain[i] = t[2] as u8;
+                w.map.improvements[i] = t[3] as u8;
+                w.map.visible[i] = t[4] as u8;
+            }
+            w.city_counts[usize::from(civ)] = n(3) as i16;
+            let mut city = w.cities[0].clone();
+            (city.x, city.y, city.owner) = (at[0] as u16, at[1] as u16, u16::from(civ));
+            (city.size, city.buildings, city.building) = (1, [0; 5], n(7) as i8);
+            w.cities = vec![city];
+            let before = w.map.clone();
+            w.late_first_city(&rules, 0);
+            let c = &mut w.cities[0];
+            if n(3) == 1 {
+                // The Palace of a first city is `create_city`'s.
+                c.buildings[0] |= 1 << PALACE;
+            }
+            let built: String = c.buildings.iter().map(|b| format!("{b:02x}")).collect();
+            assert_eq!(
+                (c.size.to_string(), built.as_str()),
+                (f[11].to_string(), f[12]),
+                "{line}"
+            );
+            let unit = w.units.iter().find(|u| u.id != 0);
+            assert_eq!(unit.map_or(-1, |u| i64::from(u.type_id)), n(13), "{line}");
+            assert!(unit.is_none_or(|u| (u.x, u.y, u.owner) == (at[0] as u16, at[1] as u16, civ)));
+            // The new unit's own sight is not the block's.
+            let mut changed = Vec::new();
+            for y in 0..20u16 {
+                for x in (y % 2..20).step_by(2) {
+                    let i = w.map.stored_index(x, y).unwrap();
+                    let now = (w.map.improvements[i], w.map.visible[i]);
+                    if now != (before.improvements[i], before.visible[i]) {
+                        changed.push(vec![i64::from(x), i64::from(y), now.0.into(), now.1.into()]);
+                    }
+                    watered += usize::from(now.0 != before.improvements[i]);
+                }
+            }
+            assert_eq!(changed, list(f[14]), "{line}");
+            larger += usize::from(f[11] != "1");
+            units += usize::from(unit.is_some());
+        }
+        assert_eq!((larger, units, watered), (276, 337, 799));
+    }
 
     #[test]
     fn native_city_slot_vectors() {

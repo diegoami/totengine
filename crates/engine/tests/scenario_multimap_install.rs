@@ -98,6 +98,11 @@ fn midgard_boots_map_zero_and_the_preflight_says_so() {
         "{:?}",
         p.gaps
     );
+    // Four of the seven civs have their only city elsewhere.
+    let (_, gone) = p.gaps[0]
+        .split_once(". Without any city here: the ")
+        .unwrap();
+    assert_eq!(gone.split("the ").count(), 4, "{gone}");
 }
 
 /// ToTPP `0x33` (#331): maps are `14 × surface + 2` (one extra byte per
@@ -166,7 +171,8 @@ fn warring_states_opens_on_its_first_map() {
     let rules = tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
     let p = engine::scenario::preflight(&bytes, &rules, None, false, true).unwrap();
     assert!(
-        p.gaps[0].starts_with("Only the first of 2 maps is played: 120 units and 120 cities"),
+        p.gaps[0].starts_with("Only the first of 2 maps is played: 120 units and 120 cities")
+            && p.gaps[0].ends_with("No city of any civilization stands on the map that is played"),
         "{:?}",
         p.gaps
     );

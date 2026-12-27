@@ -103,6 +103,10 @@ impl Campaign {
         policy: AiPolicy,
     ) -> Result<Self, String> {
         let mut game = Game::generated(config, rules)?;
+        if policy == AiPolicy::OriginalUnits1 {
+            // As the original reads it ([`crate::air::UNIT_TABLE`]).
+            game.rules.end_unit_table();
+        }
         for civ in config.slots(&game.rules)? {
             let seed = u64::from(config.gameplay_seed);
             game.players[civ as usize] = Some(policy.player(&game.rules, seed, civ)?);

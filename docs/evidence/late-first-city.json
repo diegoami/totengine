@@ -1,0 +1,14 @@
+{
+  "source": "native probe",
+  "command": "python3 tools/late_first_city_check.py --check",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "seen": {
+    "foundings": 800,
+    "with a larger city": 276,
+    "with a unit": 337,
+    "with irrigated tiles": 328,
+    "tiles irrigated": 799
+  },
+  "vectors_sha256": "8060bb0337636caf443f93f07bdb7823afb5f4debd74e4807004a8828b05fb3e",
+  "scope": "What a computer civ's first city gets when it is founded late (#884): the block 0x432ed5..0x43318d of the city creation\n0x432810 in the unpatched civ2.bak, under Unicorn.\n\nThe block is entered with the frame the routine has there: the city's record made, the civ's count of cities raised and\nthe unit to build chosen. Native are the buildings 0x4300af, the improvements 0x570f40, sight 0x5711c9 and every test of a\ntile. Replaced: the creation of a unit 0x56a1c0 (type, civ and place recorded) and the two calls for network games.\n\nA context is a turn, a civ and who is a person, how many cities the civ has, the ground of the city and its neighbours,\nwhich terrains can be irrigated, who sees which tile, what stands there already, the unit to build and the tribe's type of\nSettlers, on a round or flat map, at its edges too.\n\n  python3 tools/late_first_city_check.py --write | --check"
+}

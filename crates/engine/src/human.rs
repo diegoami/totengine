@@ -1750,6 +1750,10 @@ impl HumanSession {
             // It would play, but not from the plans in the file.
             return Err("original-units-1 begins a scenario with Game::take_over_plans".into());
         }
+        if policy == crate::campaign::AiPolicy::OriginalUnits1 {
+            // As the original reads it ([`crate::air::UNIT_TABLE`]).
+            game.rules.end_unit_table();
+        }
         for civ in opponents {
             if civ != human {
                 game.players[civ as usize] = Some(policy.player_in(&game, seed, civ)?);
@@ -1971,6 +1975,26 @@ impl HumanSession {
         } else {
             0
         }
+    }
+
+    /// Who plays `civ` when nobody does it by hand.
+    fn policy_of(&self, civ: u8) -> crate::campaign::AiPolicy {
+        match &self.watch {
+            Some(watch) => watch.lineup.of(civ),
+            None => self.policy,
+        }
+    }
+
+    /// The players keep the tables of the rules, which a correction may have changed.
+    pub(super) fn seat_players_anew(&mut self) -> Result<(), &'static str> {
+        for civ in 1..8u8 {
+            if self.game.players[usize::from(civ)].is_some() {
+                let player = self.policy_of(civ).player_in(&self.game, self.seed, civ);
+                self.game.players[usize::from(civ)] =
+                    Some(player.map_err(|_| "no player under the corrected rules")?);
+            }
+        }
+        Ok(())
     }
 
     /// Asks for [`Command::Corrections`] where these rules need any and nothing has been played.
@@ -2462,6 +2486,7 @@ impl HumanSession {
                 .map(|(_, c)| c.clone()),
         );
         observation.cities.sort_by_key(|c| c.index);
+        let types = self.game.rules.unit_types();
         HumanView {
             ending: self.game.ending(),
             retirement_warning: self.game.retirement_warning(),
@@ -2632,12 +2657,14 @@ impl HumanSession {
                 .map(|c| {
                     let items = (-67..=79)
                         .filter(|&item| {
-                            self.game.world.can_set_production(
-                                &self.game.rules,
-                                self.human,
-                                c.index,
-                                item,
-                            )
+                            // Never a remark of the file, in older games either.
+                            usize::try_from(item).map_or(true, |t| t < types)
+                                && self.game.world.can_set_production(
+                                    &self.game.rules,
+                                    self.human,
+                                    c.index,
+                                    item,
+                                )
                         })
                         .collect();
                     (
@@ -3519,6 +3546,7 @@ impl HumanSession {
                     return Err("this game has begun, or its rules have no such correction");
                 }
                 self.game.correct(self.human, which)?;
+                self.seat_players_anew()?;
             }
             Command::CityNames { lists } => {
                 if crate::city_names::mark(&self.game.rules) != Some(lists) {
@@ -3740,11 +3768,10 @@ impl HumanSession {
         {
             return;
         }
-        let policy = match &self.watch {
-            Some(watch) => watch.lineup.of(civ),
-            None => self.policy,
-        };
-        self.game.players[c] = policy.player_in(&self.game, self.seed, civ).ok();
+        self.game.players[c] = self
+            .policy_of(civ)
+            .player_in(&self.game, self.seed, civ)
+            .ok();
     }
 
     fn close_round(&mut self) {

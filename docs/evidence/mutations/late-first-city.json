@@ -1,0 +1,15 @@
+[
+ ["only the first city", "if self.city_counts[usize::from(civ)] != 1 || self.is_human(civ) {", "if self.is_human(civ) {"],
+ ["not a person's", "if self.city_counts[usize::from(civ)] != 1 || self.is_human(civ) {", "if self.city_counts[usize::from(civ)] != 1 {"],
+ ["the civ sees the surroundings", "            self.map.visible[i] |= 1 << civ;\n            // `yes`", "            // `yes`"],
+ ["from turn 40 on", "if self.turn >= LATE && k < 8", "if self.turn > LATE && k < 8"],
+ ["the neighbours alone", "if self.turn >= LATE && k < 8", "if self.turn >= LATE && k < 9"],
+ ["not what a person sees", "k < 8 && !watched(self, i) && waters", "k < 8 && waters"],
+ ["only what can be irrigated", "k < 8 && !watched(self, i) && waters", "k < 8 && !watched(self, i)"],
+ ["larger only after turn 40", "        if self.turn <= LATE {\n            return;", "        if self.turn < LATE {\n            return;"],
+ ["a city a person sees stays small", ".is_some_and(|i| !watched(self, i)) {", ".is_some() {"],
+ ["the size by the turn", "((self.turn - 20) / 20).clamp(2, 10)", "((self.turn - 20) / 20).clamp(1, 10)"],
+ ["the largest", "((self.turn - 20) / 20).clamp(2, 10)", "((self.turn - 20) / 20).clamp(2, 11)"],
+ ["the three buildings", "const HELP: [usize; 3] = [4, 5, 6];", "const HELP: [usize; 3] = [4, 5, 7];"],
+ ["no unit of the kind it begins with", ".filter(|_| item != settlers)", ".filter(|_| item >= 0)"]
+]

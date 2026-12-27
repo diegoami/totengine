@@ -253,6 +253,9 @@ when a later fix added breakages.
 | `watch-begins.json` | `crates/totui/src/client/watch.rs` | `watch` (`-p totui --lib`) | 1 |
 | `watch-home.json` | `crates/engine/src/human/watch.rs` | `watch` (`-p engine --lib`) | 1 |
 | `watch-places.json` | `crates/totui/src/client/watch/show.rs` | `watch` (`-p totui --lib`) | 5 |
+| `watch-list.json` | `crates/totui/src/client/watch/list.rs` | `watch` (`-p totui --lib`) | 17 |
+| `watch-choice.json` | `crates/totui/src/client/watch/show.rs` | `watch` (`-p totui --lib`) | 20 |
+| `watch-pact.json` | `crates/engine/src/human/watch.rs` | `watch` (`-p engine --lib`) | 7 |
 | `noticed.json`, `noticed-ai*.json`, `noticed-movement.json`, `-removal.json`, `-bribe.json`, `-airdrop.json`, `-capture.json` | `crates/engine/src/native_ai/noticed.rs`, `native_ai.rs`, `native_ai/…` and the module each names | `native_ai::` | 42 |
 | `road-search.json` | `crates/engine/src/connections.rs` | `connections` | 6 |
 | `whole-talks.json` | `crates/engine/src/native_ai/parley/whole.rs` | `native_ai::parley` | 92 |

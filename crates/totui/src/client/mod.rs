@@ -5171,6 +5171,10 @@ impl Client {
                 // The current round in the title keeps the turn visible
                 // through opponent phases (#283).
                 // Scenario dates read as the original writes them (#330).
+                // A watched game is a round ahead of what is told: one date, the one being told.
+                if let Some(when) = self.told_when() {
+                    return format!("{name} · {when}");
+                }
                 match self
                     .view()
                     .map(|v| (v.observation.turn, self.date_label(&v.observation)))

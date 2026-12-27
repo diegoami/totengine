@@ -8,6 +8,9 @@ Owner, 2026-12-27, after watching OpenCiv2 play Hannibal: telling who is who com
 - **`Draw::Words`** is a line of several colours for both clients, with a dark edge and a room it never leaves; `style::wrap_parts` breaks it into lines. It is not tied to watching.
 - **`Sight::Pact`** (`engine::human::watch`): two civs stand otherwise to each other than before the step, read from the treaty words. It reaches no rule and no random number.
 - **M** goes from the list to one line for each scene (as before the list) and to nothing.
+- **On the way to a turn** (`watch::jump`) each round brings the entries that the fastest speed would; the way takes no longer for it (Fall of Rome to turn 111, browser client: 30 s, 33 s before; engine run). Going back clears the list, for the game is played anew.
+- The menu bar's date is that of the head line: the round being told, not the one the engine has reached.
+- Checks: `docs/evidence/mutations/watch-list.json`, `watch-choice.json` (both `-p totui --lib`, filter `watch::tests`, with `CIVTOT_HOME`) and `watch-pact.json` (filter `human::watch`).
 - Open: a click on the list while the game runs at the fastest speed can meet the entry that has just moved up; paused or scrolled back it cannot.
 
 ## Registry texts

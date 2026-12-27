@@ -99,6 +99,8 @@ Two faults of the first version, `aa3c4c49`: the march of a computer's units beg
 * **The space race** no longer stops the building: Battle, Hidden, Atolon, Gulf War, Zeus, Napoleon, World War 79, only with `original-units-1`.
 * **Constantine**, from the first round: a new game asks for its corrections before the opening events and not after them, so those are read apart as well. Main with only that order changed gives the same 60 checksums, with both AIs.
 
+*Then the space race and DESTROYACIVILIZATION against `c2940bb6`*, the same 142 games: 141 equal to the last round, with Multiplayer Gold's Napoleon and American Independence among them. New World with `original-units-1` differs from round 36, where its event wipes the Africans out. Hidden and Zeus, where the race is on, do not differ in 40 rounds.
+
 ## One scenario of each age in the client
 
 Watched in the browser client at 1920 × 1080, start box, normal, film and fast: Cradle of Blood (bronze), Mongols (medieval), American War of Independence (18th century), Napoléon I, American Civil War, Red October (First World War), Battle of France, Vietnam, Bitterfrost V (fantasy). Terrain, units, cities, names, dates and tables are each scenario's own. Repaired, in `watch/show.rs`, `watch/draw.rs` and `resources.rs`: "France take Nürnberg from the Austria"; "Turn 2 · Turn 2"; a cut "Follow Khaarov Commonwe"; event lines broken after a word or two; an event text cut without a sign; a folder with an accent was listed and then refused.

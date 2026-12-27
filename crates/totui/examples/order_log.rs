@@ -30,10 +30,7 @@ fn main() -> Result<(), String> {
         let mut game = scenario.session(lineup, None, seed)?;
         let begun = game.view().observation.turn;
         let start = Instant::now();
-        let limit = scenario
-            .saved
-            .calendar
-            .map_or(0, |c| c.maximum_turns as i16);
+        let limit = scenario.saved.calendar.map_or(0, |c| c.maximum_turns);
         let last = begun.saturating_add(turns).min(limit.max(begun));
         while game.view().observation.turn < last && game.advance(4096) > 0 {}
         let seconds = start.elapsed().as_secs_f64();

@@ -1,0 +1,12 @@
+[
+  [
+    "it crashed unseen",
+    "self.units[unit].id = id;\n                self.refresh_native_unit_notes(rules, unit, civ);\n                self.units[unit].id = 0;",
+    ""
+  ],
+  [
+    "an envoy is remembered",
+    "self.set_noticed(envoy, 0);",
+    ""
+  ]
+]

@@ -1,0 +1,22 @@
+[
+  [
+    "the whole ring",
+    "if k < 21 {\n                near",
+    "if k < 45 {\n                near"
+  ],
+  [
+    "barbarians look too",
+    "& !1 & !(1 << owner)",
+    "& !(1 << owner)"
+  ],
+  [
+    "its own civ too",
+    "& !1 & !(1 << owner)",
+    "& !1"
+  ],
+  [
+    "what was known is lost",
+    "self.noticed_by(unit) | near",
+    "near"
+  ]
+]

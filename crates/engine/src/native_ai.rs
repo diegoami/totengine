@@ -25,7 +25,6 @@
 //!
 //! * what the strategy pass does for a person's civ, the barbarians and the kinds not covered, and which of its
 //!   calls are counted and not done (`strategy`);
-//! * the byte `+0x0b` (who has noticed the unit) is answered by the engine's own sight rule;
 //! * the draws come from a generator of this block's own, so they never move the battle stream;
 //! * the senate and the water bodies are not ported, and not reached by the kinds covered;
 //! * a frame local that was never written ends the visit and spends the unit. The campaigns require none.
@@ -35,6 +34,7 @@ pub(crate) mod civ_pass;
 mod frame;
 mod mixed;
 mod notes;
+mod noticed;
 pub mod parley;
 mod production;
 mod refresh;
@@ -79,6 +79,8 @@ pub struct UnitMemory {
     pub mission: u8,
     /// Byte `+0x10`: refusals in a row; 0 again at each turn's start (`0x47023e`).
     pub wait: u8,
+    /// Byte `+0x0b`: the civs that have noticed it ([`noticed`]).
+    pub noticed: u8,
 }
 
 impl UnitMemory {
@@ -90,6 +92,7 @@ impl UnitMemory {
             step: 0xff,
             mission: 0x58,
             wait: 0,
+            noticed: 0,
         }
     }
 }
@@ -375,7 +378,7 @@ impl NativeAi {
             };
             out.extend((slot as u32).to_le_bytes());
             out.extend(m.flags.to_le_bytes());
-            out.extend([m.step, m.mission, m.wait, u.work]);
+            out.extend([m.step, m.mission, m.wait, m.noticed, u.work]);
             out.extend([u8::from(u.moved), u8::from(u.paradropped)]);
             let (x, y) = u.goto.unwrap_or((u16::MAX, u16::MAX));
             for w in [x, y, u.carrier.unwrap_or(u16::MAX)] {

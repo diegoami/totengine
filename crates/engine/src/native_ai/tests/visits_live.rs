@@ -291,7 +291,17 @@ impl Watch {
     }
 }
 
-/// `x,y,flags,spent,damage,step,mission,work,wait,orders,goto-x,goto-y`, and the two generators; `gone` for a
+/// Byte `+0x0b`, or 255 in a world in which this policy plays no civ: there the engine does not keep it.
+fn told_noticed(w: &WorldState, slot: usize) -> u8 {
+    if w.keeps_noticed() {
+        w.noticed_by(slot)
+    } else {
+        255
+    }
+}
+
+/// `x,y,flags,spent,damage,step,mission,work,wait,orders,goto-x,goto-y,noticed`, and the two generators; `gone`
+/// for a
 /// unit that is no more.
 fn record(w: &WorldState, rules: &Rules, slot: usize, id: u32) -> String {
     let rng = w.native_ai.as_ref().unwrap().rng.state();
@@ -314,6 +324,7 @@ fn record(w: &WorldState, rules: &Rules, slot: usize, id: u32) -> String {
         i32::from(u.orders),
         i32::from(x),
         i32::from(y),
+        i32::from(told_noticed(w, slot)),
     ]);
     format!("{fields} {rng:08x} {:08x}", w.combat_rng.state())
 }
@@ -372,9 +383,13 @@ fn hex(bytes: &[u8]) -> String {
 fn rest(w: &WorldState, civ: usize) -> String {
     let units: Vec<String> = w.units[..w.unit_count()]
         .iter()
-        .map(|u| match u.id {
+        .enumerate()
+        .map(|(slot, u)| match u.id {
             0 => "-".into(),
-            _ => format!("{},{},{},{}", u.x, u.y, u.orders, u.damage),
+            _ => {
+                let noticed = told_noticed(w, slot);
+                format!("{},{},{},{},{noticed}", u.x, u.y, u.orders, u.damage)
+            }
         })
         .collect();
     let ai = w.native_ai.as_ref().unwrap();

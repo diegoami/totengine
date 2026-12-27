@@ -6,7 +6,7 @@ the original's AI (`original-units-1`).
 
 | Scenario | Seat | By hand | The program | Read |
 | --- | --- | --- | --- | --- |
-| The Falklands War | British | decisive victory (seed 1) | 24 of 24 decisive on seeds 1001 to 1024; 23 of 24 on a second set, 7001 to 7024 (7003 lost) | [plan](falklands/strategy.md), [diary](falklands/diary.md), [how it was judged](falklands/judged.md) |
+| The Falklands War | British | decisive victory (seed 1) | 24 of 24 on seeds 1001 to 1024, 23 of 24 on 7001 to 7024 (7003 lost). Since then the original's AI plays more like the original: 24 of 24 on 1001 to 1024 again (one of them marginal), 23 of 24 on fresh seeds 8001 to 8024 (8014 lost) | [plan](falklands/strategy.md), [diary](falklands/diary.md), [how it was judged](falklands/judged.md) |
 
 A seat that only ends its turns loses all 24 decisively.
 
@@ -14,7 +14,8 @@ A seat that only ends its turns loses all 24 decisively.
 
 ```sh
 cargo build --release -p totui --example seat
-python3 tools/player/seat.py replay docs/play/falklands/hand-seed1.orders
+python3 tools/player/seat.py replay docs/play/falklands/program-seed1001.orders
 ```
 
-It gives the recorded orders to a new game and prints the result. [How a program or a person at a prompt takes a seat](protocol.md).
+It gives the recorded orders to a new game and prints the result. A record belongs to its build: when computer play changes, the same orders
+meet another game and are refused. The program's game is recorded anew then; the game by hand (`hand-seed1.orders`) can be seen again at commit `debdf767`. [How a program or a person at a prompt takes a seat](protocol.md).

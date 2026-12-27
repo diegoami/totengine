@@ -180,6 +180,12 @@ impl WorldState {
         } else {
             self.treaty_on_step(rules, unit, to)
         };
+        // A unit without an attack is turned back before the original asks whose friends they are (`0x54d644`).
+        let harmless = rules.unit_attack(usize::from(type_id)) == Some(0);
+        let treaty = match treaty {
+            TreatyStep::Ally | TreatyStep::Expel { .. } if harmless => TreatyStep::Stop,
+            treaty => treaty,
+        };
         match treaty {
             TreatyStep::Rest => {
                 self.allied_rest(rules, unit, to);
@@ -278,6 +284,11 @@ impl WorldState {
             // It crashed on the tile it had entered or fought from, and had seen what lies there
             // (`0x5500e2`, before the crash at `0x5504ac`).
             self.see_from(rules, type_id, civ, if after_attack { at } else { to });
+            if self.units[unit].id == 0 {
+                self.units[unit].id = id;
+                self.refresh_native_unit_notes(rules, unit, civ);
+                self.units[unit].id = 0;
+            }
         }
         if self.units[unit].id != id {
             return fought && rival.is_some_and(|o| o != 0);
@@ -445,7 +456,7 @@ impl WorldState {
 
     /// `0x54daa9..0x54dcb9` between computer civs: the envoy goes to its civ's largest city, the capital before
     /// others. (After a person's step its civ also takes offence.)
-    fn expel_envoy(&mut self, rules: &Rules, civ: u8, envoy: usize) {
+    pub(super) fn expel_envoy(&mut self, rules: &Rules, civ: u8, envoy: usize) {
         let owner = self.units[envoy].owner;
         let worth = |city: &crate::City| {
             let palace = city.has_building(crate::capital::PALACE);
@@ -457,6 +468,7 @@ impl WorldState {
         if let Some(home) = home {
             let at = (self.cities[home].x, self.cities[home].y);
             self.place_at_head(&[envoy], at);
+            self.set_noticed(envoy, 0);
         }
         self.tally(|t| t.expelled += 1);
         self.refresh_native_unit_notes(rules, envoy, civ);

@@ -1,0 +1,7 @@
+[
+  [
+    "a bribed unit is not noticed by its old civ",
+    "self.notice(target, owner);",
+    ""
+  ]
+]

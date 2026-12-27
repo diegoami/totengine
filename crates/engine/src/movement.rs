@@ -505,11 +505,14 @@ impl WorldState {
         let charge = if roll { cost } else { cost.min(remaining) };
         // Entering a tile puts the unit (with a ship, its cargo) at the head
         // of the stack there (#563).
-        if domain == 2 {
-            self.sail(rules, unit_idx, (x, y));
+        let ground = self.ground_owner(x, y);
+        let movers = if domain == 2 {
+            self.sail(rules, unit_idx, (x, y))
         } else {
             self.place_at_head(&[unit_idx], (x, y));
-        }
+            vec![unit_idx]
+        };
+        self.stepped_unnoticed(&movers, ground);
         let unit = &mut self.units[unit_idx];
         let civ = unit.owner;
         unit.moves_left = if zoc_ended {
@@ -654,6 +657,7 @@ impl WorldState {
             .collect();
         for i in shown {
             self.map.visible[i] |= 1 << (civ & 7);
+            self.shown(i, civ);
         }
     }
 

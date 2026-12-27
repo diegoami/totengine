@@ -1,0 +1,12 @@
+[
+  [
+    "bombers see all",
+    "self.noticed(w, slot) & 1 << owner",
+    "1 << owner"
+  ],
+  [
+    "bombers see none",
+    "self.noticed(w, slot) & 1 << owner",
+    "0"
+  ]
+]

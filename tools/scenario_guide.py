@@ -222,11 +222,13 @@ def bots(lineup, entry):
     return f"the original's for the {entry['civs'][civ]}, ToTEngine's own for the others"
 
 
-def words(entry, lineup, seed):
+def words(entry, lineup, seed, civ=None):
     file = f"--watch={entry['path']}"
     if " " in file:
         file = f'"{file}"'
-    return f"{file} --seed={seed} --bots={lineup}"
+    # The camera goes with the civ named, and where each is judged for itself so does the result.
+    follow = f" --follow={civ}" if civ else ""
+    return f"{file} --seed={seed} --bots={lineup}{follow}"
 
 
 def told(entry, lineup, civ, counts):
@@ -267,17 +269,20 @@ def section(entry):
                 continue
             out.append(f"| {bots(lineup, entry)} | {entry['civs'][civ]} | {c[0] + c[1]} | {c[0]} | {c[2]} | {c[3] + c[4]} | "
                        f"{result['games']} | {result['seconds']} s |")
+    silent = [bots(l, entry) for l, r in entry["results"].items() if not any(told(entry, l, c, x["counts"]) for c, x in r["civs"].items())]
+    if silent:
+        out += ["", f"No civilization won with {' or with '.join(silent)}, {result['games']} games each."]
     out.append("")
     for lineup, civ, row in rows:
         s = row["show"]
         name, verdict = entry["civs"][civ], VERDICTS[s["verdict"]]
         lead = f"**{name}: {verdict}** with {s['points']} points" if s["verdict"] < 2 else f"Nobody wins. The best game: the {name}, {verdict} with {s['points']} points"
-        out += [f"{lead}, {bots(lineup, entry)}, seed {s['seed']}:", "", *commands(entry, lineup, s["seed"]), ""]
+        out += [f"{lead}, {bots(lineup, entry)}, seed {s['seed']}:", "", *commands(entry, lineup, s["seed"], civ), ""]
     return out
 
 
-def commands(entry, lineup, seed):
-    w = words(entry, lineup, seed)
+def commands(entry, lineup, seed, civ=None):
+    w = words(entry, lineup, seed, civ)
     return ["```bash", f"cargo run --release -p totui --bin totplay -- {w}",
             f"cargo run --release -p totui --features desktop --bin totdesktop -- {w}", "```"]
 

@@ -70,7 +70,7 @@ class GuideTests(unittest.TestCase):
             "The objectives of the Ones decide: 15 of 30 points are a marginal victory, 20 a decisive one; 10 or fewer a marginal defeat, 5 or",
             "| the original's for the Ones, ToTEngine's own for the others | Ones | 2 | 1 | 1 | 0 | 3 | 7 s |",
             "**Ones: decisive victory** with 22 points",
-            '--bin totplay -- "--watch=Scenario/A TALE/tale.scn" --seed=5 --bots=builtin-1,1=original-units-1',
+            '--bin totplay -- "--watch=Scenario/A TALE/tale.scn" --seed=5 --bots=builtin-1,1=original-units-1 --follow=1',
             '--bin totdesktop -- "--watch=Scenario/A TALE/tale.scn" --seed=5',
             "100 B.C. to 50 B.C. Multiplayer Gold Edition: copy `SCENARIO/A TALE` from there to `Scenario/A TALE` in your",
         ):
@@ -88,6 +88,10 @@ class GuideTests(unittest.TestCase):
         # The table leaves out whoever neither won nor has a bot of its own.
         self.assertEqual(text.count("| Fours |"), 2)
         self.assertEqual(text.count("| Ones |"), 3)
+        self.assertNotIn("No civilization won", text)
+        none = {civ: {**row, "counts": [0, 0, 3, 0, 0]} for civ, row in won["results"][guide.ORIGINAL]["civs"].items()}
+        won["results"][guide.ORIGINAL] = {"games": 3, "seconds": 1, "civs": none}
+        self.assertIn("No civilization won with the original's AI for all, 3 games each.", "\n".join(guide.section(won)))
 
     def test_the_likeliest_win_is_named_beside_the_first(self):
         rare, often, best = result(("1", [0, 2, 0, 1, 0], 4, 16, 1)), result(("1", [0, 3, 0, 0, 0], 1, 15, 1)), result(("1", [1, 0, 0, 2, 0], 9, 20, 0))

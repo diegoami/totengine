@@ -233,3 +233,36 @@ On this pin, both full campaigns independently replayed their original turn-111 
 | Earlier diplomacy with field bribery and city revolts | 18 / 89 | 1,201 |
 
 The diplomacy campaign secured three further cities by revolt after turn 28. At turn 52 it held 36 known opening objective points with 27 cities, 121 units and 2,507 gold. The same-pin garrison campaign held 30 known points at turn 52. The diplomacy campaign fell to 18 known points by turn 90. Its turn-52 checkpoint was saved and independently replayed for a later defense continuation. The 37-point marginal-victory threshold applies to the original deadline board.
+
+## The player as public code, and a bench
+
+From here on the player is `crates/engine/examples/lab_rome.rs`. The earlier programs were private and are not at hand, so no row below continues one of theirs. All runs start from the installed `FallRome/ROMFALL.scn` (Deity, turn 0), not from the native December save of the earlier tables: units have their full movement, and the opening events run. Objectives are counted on the pre-event board of turn 111 by ToTPP's rule. **None of these is a victory of the pilot.**
+
+**Bench: a computer in every seat, West Rome's too.** Engine `7a0e9e80`, seeds 1 to 24 for each AI, `examples/watch_scenario`. This says what an AI gets in that seat as a computer civilization, which a person's seat is not.
+
+| AI in all seven seats | Objectives of West Rome: median | Lowest to highest | 37 or more |
+| --- | --- | --- | --- |
+| `original-units-1` | 29 | 4 to 40 | 2 of 24 |
+| `builtin-1` | 13 | 7 to 37 | 1 of 24 |
+
+**The scripted player in the person's seat.** The policy `hold` keeps garrisons by the worth of a city and the enemies in sight, builds walls in objective cities, hurries defenders, offers and accepts peace, and pays small sums. It knows the seat's view and which cities are objectives. Same rules of play as `7a0e9e80`, seeds 1 to 8. Each game was replayed from its checkpoint in a second process, with the same board checksum and result.
+
+| Opponents | Seeds 1 to 8 | Median | Verdicts |
+| --- | --- | --- | --- |
+| `builtin-1` | 29, 29, 25, 33, 30, 25, 30, 27 | 29 | 1 stalemate, 5 marginal and 2 decisive defeats |
+| `original-units-1` | 14, 14, 22, 15, 21, 11, 16, 12 | 14.5 | 8 decisive defeats |
+
+End Turn alone, seed 1 only, not replayed: 7 against `builtin-1`, 9 against `original-units-1`.
+
+**Caravans.** `trade` is `hold` with caravans built in safe cities and sent to own cities 6 to 20 tiles away. Seeds 1 to 4, not replayed.
+
+| Opponents | `hold` | `trade` | Routes made |
+| --- | --- | --- | --- |
+| `builtin-1` | 29, 29, 25, 33 | 32, 24, 27, 26 | 103 to 133 |
+| `original-units-1` | 14, 14, 22, 15 | 10, 8, 23, 21 | 54 to 102 |
+
+No gain shows on four seeds, and four are too few to call it a loss. The player also wasted orders there: hundreds were refused while a long journey waited for its answer or no route was known.
+
+A policy `retake`, which sends attackers to lost objectives, was tried on seed 1 only: 23 against `builtin-1`, 15 against `original-units-1`.
+
+What stands out: every scripted game ends with 200 gold or less, and against the original's AI the same player does worse than that AI does in the seat itself.

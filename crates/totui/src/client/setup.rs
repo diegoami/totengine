@@ -372,17 +372,6 @@ impl Wizard {
     }
 }
 
-/// The column of a city picture: the original's size steps, which differ by row (the extra
-/// step it gives a capital is not drawn).
-fn city_column(row: u8, size: u16) -> u8 {
-    let steps = match row {
-        0..=3 => [3, 5, 7],
-        4 => [4, 7, 10],
-        _ => [4, 10, 18],
-    };
-    steps.iter().filter(|&&s| size > s).count() as u8
-}
-
 /// Two columns of tribes, and one of everything else.
 fn row_rect(step: Step, row: usize) -> (f64, f64, f64, f64) {
     if step == Step::Tribe {
@@ -431,12 +420,13 @@ impl Client {
             })
     }
 
-    /// The sprite of a city of `owner`: the picture of its style and era in a game with tribes,
-    /// else the plain one for `large`.
-    pub(super) fn city_sprite(&self, owner: u8, size: u16, large: bool) -> String {
+    /// The sprite of a city of `owner`: the original's choice by style, era, size, palace and walls; the plain one for
+    /// `large` where the civs have no style, or the sheet no such picture.
+    pub(super) fn city_sprite(&self, owner: u8, size: u16, at: (u16, u16), large: bool) -> String {
         let styled = self.loaded.as_ref().and_then(|l| {
-            let row = l.session.city_rows()[usize::from(owner & 7)]?;
-            let name = format!("city-{row}-{}", city_column(row, size));
+            let look = l.session.city_look(&l.city_styles, owner, size, at)?;
+            let kind = if look.walled { "city-walled" } else { "city" };
+            let name = format!("{kind}-{}-{}", look.row, look.column);
             l.atlas.sprites.contains_key(&name).then_some(name)
         });
         styled.unwrap_or_else(|| format!("city-{}", u8::from(large)))

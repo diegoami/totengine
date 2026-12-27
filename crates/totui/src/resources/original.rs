@@ -316,6 +316,7 @@ impl OriginalCapture {
                 path,
                 bytes: snapshot,
                 events: Some(events),
+                events_apart: None,
                 events_unreadable: false,
                 lua: false,
                 lent_by: None,

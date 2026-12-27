@@ -245,11 +245,10 @@ fn a_scenario_begins_with_the_plans_in_its_file_or_says_why_not() {
         assert_eq!(raided.native_ai.as_ref().unwrap().civs, 1 << civ);
     });
 
-    let why = blocked(&scenario_file(0x8000), rules());
-    assert!(
-        why.ends_with("it has the option for civilizations that wait (0x8000)"),
-        "{why}"
-    );
+    // The option for a scenario whose civs 1, 3, 6 and 7 have their friends and foes given is no reason.
+    let staged = tot_kit::parse_sav(&scenario_file(0x8000)).unwrap();
+    assert_eq!(staged.ai_state.scenario_flags, Some(0x8000));
+    assert_eq!(crate::native_ai::scenario_blocker(&staged), None);
     bytes[660] &= !0x40;
     // A save of a scenario, whose turn this fixture cannot go on with.
     let why = blocked(&bytes, rules());

@@ -46,7 +46,7 @@ pub(crate) fn session(
         path: &files.path,
         snapshot: &files.bytes,
         rules: resources.rules.clone(),
-        events: files.events.clone().map(engine::events::EventEngine::new),
+        events: files.event_engine(),
     };
     HumanSession::watch_scenario_with(input, viewer, lineup, sheet, seed)
 }

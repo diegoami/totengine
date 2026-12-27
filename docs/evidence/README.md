@@ -11565,3 +11565,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 **Soft edges between kinds of ground**: [`ground-edges.json`](ground-edges.json), [`ground-edges-vectors.txt`](ground-edges-vectors.txt), by `tools/ground_edges_check.py`: 600 tiles cut, composed and painted by civ2.bak, equal in every pixel of 15-bit colour (the 120 of sixteen-terrain sheets at ToTPP's places as read statically). The client's atlas manifest is [`client-atlas-v8.json`](client-atlas-v8.json).
 
 **Older editions' files**: [`old-saves.json`](old-saves.json), [`old-saves-vectors.txt`](old-saves-vectors.txt), by `tools/old_save_check.py`: civ2.bak's own loader refuses the versions 0x27 and 0x28, and reads all 48 of ToTEngine's conversions to the last byte, without a difference to the old files in units, cities, tiles and 45 kinds of comparison. The conversion itself is client policy: no original does this step.
+
+**Talks with friends and foes given** (scenario option 0x8000): [`staged-talks.json`](staged-talks.json), [`staged-talks-vectors.txt`](staged-talks-vectors.txt), by `tools/staged_talks_check.py`: 1,000 whole talks and 304 weighings, half of them of allies, replayed by `native_staged_talks`.
+
+**City pictures**: [`city-look-vectors.txt`](city-look-vectors.txt), by `tools/city_look_check.py`: which picture of the `Cities` sheet a city has (`0x53805c`), 1,500 cities and all 56 pictures, replayed by `native_city_look_vectors`. The client's atlas manifest is [`client-atlas-v9.json`](client-atlas-v9.json).

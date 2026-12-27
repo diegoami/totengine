@@ -704,7 +704,7 @@ impl Client {
                     y: y - 44.,
                     w: 64.,
                     h: 48.,
-                    sprite: self.city_sprite(c.owner, c.size, c.size >= 8),
+                    sprite: self.city_sprite(c.owner, c.size, (c.x, c.y), c.size >= 8),
                 });
             }
             if !t.available && k != 20 {

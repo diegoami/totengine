@@ -40,11 +40,6 @@ const PLANS: usize = 0xc92;
 /// The bits of word `+6` the block keeps ([`UnitMemory::flags`]).
 const MARKS: u16 = 0x38b;
 
-/// The scenario option for a scenario whose third civ waits for its fourth turn, and whose civs 1, 3, 6 and 7 have
-/// their friends and foes given. The unit loop's part of it (`0x51b46b`) and the talks' (`0x448991`, `0x45098c`)
-/// are not ported, and no installed file has it.
-const STAGED: u16 = 0x8000;
-
 /// Why this policy cannot play a scenario, or `None`.
 pub fn scenario_blocker(sav: &SaveFile) -> Option<String> {
     if !crate::scenario::is_scenario_file(sav) && !crate::scenario::is_scenario_save(sav) {
@@ -55,9 +50,6 @@ pub fn scenario_blocker(sav: &SaveFile) -> Option<String> {
         return Some(format!(
             "it has {maps} maps, and the original's AI moves on one here"
         ));
-    }
-    if sav.ai_state.scenario_flags.unwrap_or(0) & STAGED != 0 {
-        return Some("it has the option for civilizations that wait (0x8000)".into());
     }
     None
 }

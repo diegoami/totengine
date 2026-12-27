@@ -111,7 +111,7 @@ impl WorldState {
         if turn < minimum {
             return created;
         }
-        let tree = crate::research::TechTree::from_rules(rules);
+        let tree = crate::research::TechTree::of(rules);
         let advanced = rules
             .unit_prereq_raw(22)
             .and_then(|p| tree.by_abbrev(p))

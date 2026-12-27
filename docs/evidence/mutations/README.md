@@ -227,6 +227,11 @@ when a later fix added breakages.
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
 | `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 15 of 16; "the start is no tile of the walk" survives, before and after row 14 |
+| `city-look.json` | `crates/engine/src/city_look.rs` | `city_look` | 13 |
+| `events-apart.json` | `crates/engine/src/events.rs` | `come_apart` | 6 |
+| `save-frames.json` | `crates/tot-kit/src/sav.rs` | `sav::` (`-p tot-kit --lib`) | 16 |
+| `staged-talks.json` | `crates/engine/src/native_ai/parley.rs` | `native_staged_talks` | 18 |
+| `staged-loop.json` | `crates/engine/src/native_ai.rs` | `the_loop_visits` | 5 |
 | `own-events.json` | `crates/totui/src/resources.rs` | `own_events` | 5 |
 | `old-save.json` | `crates/tot-kit/src/old_save.rs` | `-p tot-kit` | 25 |
 | `old-sheets.json` | `crates/totui/src/resources/old_sheets.rs` | `old_c` | 15 |

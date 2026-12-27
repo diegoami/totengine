@@ -24,17 +24,6 @@ const NAME_BYTES: usize = 4 * NAME_CHARS;
 /// City styles the original's dialog offers (rows of the `Cities` sheet).
 pub const CITY_STYLES: u8 = 4;
 
-/// The city-picture rows the era overrides select.
-const ROW_INDUSTRIAL: u8 = 4;
-const ROW_MODERN: u8 = 5;
-const ROW_RENAISSANCE: u8 = 6;
-
-/// The advances of the era overrides.
-const AUTOMOBILE: usize = 5;
-const ELECTRONICS: usize = 24;
-const INDUSTRIALIZATION: usize = 37;
-const INVENTION: usize = 38;
-
 const STREAM: u32 = 0x7269_6265;
 
 /// A leader name typed by the player.
@@ -475,21 +464,8 @@ impl WorldState {
     /// Invention, Industrialization and Automobile with Electronics, each replacing the last.
     pub fn city_row(&self, civ: u8) -> Option<u8> {
         let style = self.civs.iter().find(|c| c.id == civ)?.style?;
-        let knows = |a: usize| {
-            self.techs
-                .get(usize::from(civ))
-                .is_some_and(|t| t[a / 8] >> (a % 8) & 1 != 0)
-        };
-        let mut row = style;
-        if knows(INVENTION) {
-            row = ROW_RENAISSANCE;
-        }
-        if knows(INDUSTRIALIZATION) {
-            row = ROW_INDUSTRIAL;
-        }
-        if knows(AUTOMOBILE) && knows(ELECTRONICS) {
-            row = ROW_MODERN;
-        }
+        let techs = self.techs.get(usize::from(civ))?;
+        let row = crate::city_look::row(civ, style, self.game_mode == 2, techs);
         Some(row)
     }
 }

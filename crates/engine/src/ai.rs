@@ -71,7 +71,7 @@ pub struct AiV0 {
 
 impl AiV0 {
     pub fn new(rules: &Rules, seed: u64, civ: u8) -> Self {
-        let tree = crate::research::TechTree::from_rules(rules);
+        let tree = crate::research::TechTree::of(rules);
         let units = (0..rules.unit_names().len())
             .map(|t| UnitInfo {
                 role: rules.unit_role(t).unwrap_or(0),

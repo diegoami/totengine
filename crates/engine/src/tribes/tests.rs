@@ -305,6 +305,10 @@ fn a_new_civ_takes_its_leaders_name_or_the_label_of_its_slot() {
 
 #[test]
 fn the_city_row_follows_the_style_and_then_the_eras() {
+    const AUTOMOBILE: usize = 5;
+    const ELECTRONICS: usize = 24;
+    const INDUSTRIALIZATION: usize = 37;
+    const INVENTION: usize = 38;
     let mut g = Game::generated(config(player(9)), rules()).unwrap();
     assert_eq!(g.world.city_row(3), Some(3));
     let learn = |g: &mut Game, a: usize| g.world.techs[3][a / 8] |= 1 << (a % 8);

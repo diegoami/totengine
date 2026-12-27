@@ -7,6 +7,7 @@
 //! remains the faithful target).
 use super::*;
 use crate::resources::original::{retain_selectable_saves, OriginalCapture};
+use engine::city_look::CityStyles;
 use engine::scenario::Preflight;
 
 use super::setup::opponents_label;
@@ -73,13 +74,12 @@ fn restore_loaded(
         resources.rules.clone(),
         &identity,
         text,
-        Some((
-            &files.bytes,
-            files.events.map(engine::events::EventEngine::new),
-        )),
+        Some((&files.bytes, files.event_engine())),
     )?;
     let atlas = Atlas::load(&resources)?;
+    let city_styles = CityStyles::of(&resources.rules, &files.bytes);
     Ok(Loaded {
+        city_styles,
         resources,
         atlas,
         identity,
@@ -326,7 +326,7 @@ impl Client {
                 path: &files.path,
                 snapshot: &files.bytes,
                 rules: resources.rules.clone(),
-                events: files.events.map(engine::events::EventEngine::new),
+                events: files.event_engine(),
             },
             civ.civ,
             choice.policy,
@@ -379,7 +379,9 @@ impl Client {
         let assets = storage::nonce()?;
         self.report_return = None;
         self.reset_notices();
+        let city_styles = CityStyles::of(&resources.rules, &snapshot);
         self.loaded = Some(Loaded {
+            city_styles,
             resources,
             atlas,
             session,

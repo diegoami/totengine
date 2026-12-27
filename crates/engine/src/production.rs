@@ -145,7 +145,7 @@ impl WorldState {
         else {
             return t;
         };
-        let tree = crate::research::TechTree::from_rules(rules);
+        let tree = crate::research::TechTree::of(rules);
         let Some(k) = tree.by_abbrev(until) else {
             return t;
         };

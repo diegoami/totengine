@@ -132,6 +132,8 @@ class Purse(LandWar):
 
     envoy_lack = {}
 
+    shy = 1  # how near to a stranger's city an envoy does not like to sleep; friends send home who stands on their fields
+
     def steal_on(self, u, target, cost):
         """An envoy's day on the road: as near as can be, to sleep where no soldier of a stranger is near."""
         if not u or u["moves_left"] <= 0:
@@ -140,6 +142,7 @@ class Purse(LandWar):
         soldiers = [self.at(e) for e in self.state["seen_units"] if self.kind(e)["attack"] and e["owner"] not in friends
                     and self.kind(e)["domain"] == LAND]
         reach, _ = self.field(LAND, self.at(u), u["moves_left"])
+        strangers = [self.at(c) for c in self.state["seen_cities"]]
 
         # Who waits longer dares more.
         best, day = self.patience.get((u["index"], target), (10 ** 6, self.state["turn"]))
@@ -155,7 +158,7 @@ class Purse(LandWar):
             else:
                 near = [self.apart(p, e) for e in soldiers]
                 risk = 1.5 * (min(near, default=9) <= 1) + 0.7 * (min(near, default=9) == 2) + 1.0 * any(
-                    self.foreign_city_at(q) for q in self.around(p)) + 0.4 * self.on_road(p)
+                    self.apart(p, q) <= self.shy for q in strangers) + 0.4 * self.on_road(p)
                 risk /= waited
             return cost[p] / self.kind(u)["move"] + risk - 0.1 * self.ground(p)
         places = [p for p in reach if p in cost and not self.foes_at(p) and not self.foreign_city_at(p)]
@@ -273,7 +276,7 @@ class Purse(LandWar):
                         self.dismissed = getattr(self, "dismissed", 0) + 1
                         self.look()
 
-    def voyages(self, wares, ports=None):
+    def voyages(self, wares, ports=None, buy=True, due=None):
         """Ships take envoys to the water beside a city, or to the shore nearest to it."""
         for i, (target, water, shore) in list(self.missions.items()):
             ship = self.unit(i)
@@ -295,6 +298,8 @@ class Purse(LandWar):
                     continue
                 landing = self.landing_for(ship, t)
                 plan = landing and self.stages(self.at(ship), landing[0], self.kind(ship)["move"] // self.parts)
+                if plan and due and (len(plan) > due or self.bond(t) and len(plan) != due):
+                    continue  # at a friend's city one arrives on the day, neither before nor after
                 if plan:
                     worth = (len(plan) + 3 + 4 * sought.count(t)) * self.guess(t) / self.objectives().get(t, 0.6)
                     if best is None or worth < best[0]:
@@ -318,7 +323,7 @@ class Purse(LandWar):
                 ship = self.unit(i)
             if not ship or self.at(ship) != water:
                 continue
-            for u in [u for u in self.cargo(ship) if self.envoy(u)]:
+            for u in [u for u in self.cargo(ship) if self.envoy(u)] if buy else []:
                 self.act("wake", unit=u["index"])
                 u = self.unit(u["index"])
                 if self.apart(water, target) == 1:

@@ -8,6 +8,7 @@ from skills import LAND, OCEAN, SEA
 
 SCENARIO, CIV = "FallRome/ROMFALL.scn", 1
 LONDINIUM, EBURACUM, GESORIACUM = (24, 38), (22, 28), (29, 45)
+ATHENS = (66, 90)
 ROMA, SYRACUSAE, CARTHAGO, ARELATE, CAESARAUGUSTA = (47, 79), (47, 93), (38, 96), (33, 71), (20, 78)
 FRANCS, VANDALS, VISIGOTHS, BYZANTINES, HUNS = 3, 4, 5, 6, 7
 LAST = 110  # the last turn we move in; the count is taken when turn 111 begins
@@ -105,16 +106,25 @@ class Rome(Purse):
         self.rule["bribe"] = self.spree(self.state["civ"]["gold"])
         self.rule["reserve"] = 100 if days > 3 else 0
         self.plan["posts"] = [self.at(c) for c in self.cities if self.objectives().get(self.at(c))]
+        if days <= 0:
+            self.voyages(self.shopping(), buy=False)
+            self.armada(days)
+            self.look()
+            for _ in range(3):
+                self.finale()
         shop = self.shopping()
         huns = [p for p in shop if self.foreign_city_at(p)["owner"] == HUNS]
         self.rule["errand"] = 3 if t < LAST - 18 else 9
         self.errands([p for p in shop if p not in huns][:12] if t > 1 else [ARELATE], each=1, limits={p: 9 for p in huns}, first=huns)
-        if t >= self.MOLES:
-            self.moles()
-        self.britain()
-        self.posts()
-        if days <= 0:
-            self.finale()
+        if days > 0:
+            if t >= self.MOLES:
+                self.moles()
+            self.britain()
+            if t >= 60:
+                self.harbour()
+            if days <= 30:
+                self.armada(days)
+            self.posts()
         self.quiet()
         self.sally()
         self.garrisons()
@@ -131,7 +141,49 @@ class Rome(Purse):
             here = [u for u in self.here(GESORIACUM, LAND) if self.envoy(u) and u["index"] not in self.sent]
             if self.state["civ"]["gold"] > 2000 and LONDINIUM in lost:
                 self.commissions = {} if ships and here else {GESORIACUM: "Roman Warship" if not ships else "Diplomat"}
-        self.voyages(lost, [GESORIACUM])
+        self.voyages(lost, [GESORIACUM], buy=self.state["turn"] < LAST)
+
+    PORTS = (SYRACUSAE, CARTHAGO, (50, 90), ROMA, (51, 113))
+
+    def harbour(self):
+        """Idle ships lie in the southern ports."""
+        ports = [q for q in self.PORTS if self.city_at(q)]
+        for u in self.ships():
+            if u["index"] in self.missions or self.at(u) in ports or u["moves_left"] <= 0 or self.at(u) == GESORIACUM:
+                continue
+            sea, _ = self.field(SEA, self.at(u))
+            near = [q for q in ports if q in sea]
+            if near:
+                self.go(u, min(near, key=lambda q: sea[q] + 40 * self.parts * sum(self.kind(x)["domain"] == SEA for x in self.here(q))))
+
+    def ships(self):
+        return [u for u in self.units if self.kind(u)["domain"] == SEA and self.kind(u)["hold"]]
+
+    def armada(self, days):
+        """The last weeks: ships and envoys in the southern ports, for every point on the shores."""
+        ports, gold = [q for q in self.PORTS if self.city_at(q)], self.state["civ"]["gold"]
+        for q in ports:
+            ships = sum(self.kind(u)["domain"] == SEA and self.kind(u)["hold"] > 0 for u in self.here(q))
+            envoys = sum(self.envoy(u) and u["index"] not in self.sent for u in self.here(q, LAND))
+            if days > 2 and (ships or q == SYRACUSAE) and envoys < 2 * max(ships, 1):
+                self.commissions[q] = "Diplomat"
+            elif q == SYRACUSAE and not ships and days > 2:
+                self.commissions[q] = "Roman Warship"
+        if days <= 9:
+            points = self.objectives()
+            goals = [q for q in points if self.foreign_city_at(q) and self.prices.get(q, 0) < 10 ** 5
+                     and (self.bond(q) or self.guess(q) <= self.rule["bribe"])]
+            if ATHENS in goals and self.bond(ATHENS) and days > 1:  # one ship waits for the best of them
+                keep = [u["index"] for u in self.here(SYRACUSAE, SEA) if self.kind(u)["hold"]][:1]
+                self.fronts["athens"] = {"hulls": set(keep)}
+            else:
+                self.fronts.pop("athens", None)
+            self.voyages(sorted(goals, key=lambda q: self.guess(q) / points[q]), ports, buy=days > 0, due=days + 1)
+
+    def stages(self, start, goal, moves):
+        """These ships sleep on the open sea."""
+        way = self.way(SEA, start, goal)
+        return way and [way[min(k + moves, len(way)) - 1] for k in range(0, len(way), moves)]
 
     # The end. Friends have the points that nobody can take from us any more on the last turn.
 
@@ -164,8 +216,10 @@ class Rome(Purse):
             if not self.bond(q) and LAST - t <= 8 and left <= self.kind(u)["move"] and self.bribe(q, u):
                 continue
             u = self.unit(i)
-            if u and left > self.kind(u)["move"] - 2 and u["moves_left"] > 0:
+            if u and left > self.kind(u)["move"] - 1 and u["moves_left"] > 0:
+                self.shy = 2 if self.bond(q) else 1
                 self.steal_on(u, q, ways[q])
+                self.shy = 1
                 u = self.unit(i)
                 if u:
                     self.note(f"    envoy {i} for {self.foreign_city_at(q)['name']} waits at {self.at(u)}, {ways[q].get(self.at(u), 999) / 6:.1f} days")
@@ -177,15 +231,17 @@ class Rome(Purse):
         """The last day: every envoy asks the price of the best city in his reach, and the cheapest points are bought first."""
         self.betray = True
         points, offers, used = self.objectives(), [], set()
-        envoys = [u for u in self.units if self.envoy(u) and u["moves_left"] > 1 and self.terrain(self.at(u)) != OCEAN]
+        envoys = [u for u in self.units if self.envoy(u) and u["moves_left"] > 1]
         reach = {u["index"]: self.field(LAND, self.at(u), u["moves_left"] - 1)[0] for u in envoys}
         goals = sorted((q for q in points if self.foreign_city_at(q) and self.prices.get(q, 0) < 10 ** 5), key=lambda q: (-points[q], self.guess(q)))
         for q in goals:
-            beside = [s for s in self.around(q) if self.terrain(s) not in (None, OCEAN) and not self.foes_at(s) and not self.foreign_city_at(s)]
+            beside = [s for s in self.around(q) if self.terrain(s) is not None and not self.foes_at(s) and not self.foreign_city_at(s)]
             able = [(min(reach[u["index"]][s] for s in beside if s in reach[u["index"]]), u["index"]) for u in envoys
                     if u["index"] not in used and any(s in reach[u["index"]] for s in beside)]
             for _, i in sorted(able)[:2]:
                 best = reach[i]
+                if self.unit(i)["orders"] == 3:
+                    self.act("wake", unit=i)
                 u = self.go(self.unit(i), min((s for s in beside if s in best), key=lambda s: best[s]))
                 used.add(i)
                 if u and self.apart(self.at(u), q) == 1 and u["moves_left"] > 0:
@@ -251,7 +307,7 @@ class Rome(Purse):
             if not price or not b or "unit_type" not in b:
                 continue
             if p in self.commissions:
-                most = 950
+                most = 950 if p == GESORIACUM else 260 if gold() > 1500 else 0
             elif b["name"] == INFANTRY:
                 most = (170 if worth >= 3 else 120 if worth else 0) if men < want[0] and (alarm >= 0.8 or men == 0) else 0
             elif self.crusade(p):

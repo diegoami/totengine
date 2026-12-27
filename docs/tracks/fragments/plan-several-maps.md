@@ -43,6 +43,17 @@ Ported with native vectors, called by nothing: who may cross and where (`map_tra
 
 Slices 1 to 3 already make Midgard playable against `builtin-1`, once that knows how to cross; 6 is what the original's AI needs. For comparison: slice 6 is about the work of rows 9 and E4 together, less what is ported; slice 1 touches more files than any change so far, and no other stream should work in the engine while it is made.
 
+## A way into slice 1 that touches little (to be judged, nothing is built)
+
+The engine asks for tiles through `WorldState::map` and finds units by their x and y; cities already carry a `map_id`, and most uses keep to `map_id == 0`. So instead of teaching about 1,060 uses a map number:
+
+* The world holds the other maps beside `map`. `on_map(m, work)` makes map `m` the current one for `work`, as the original does with `0x6762f8`, and puts the old one back.
+* While a map is current, **units of the other maps stand on no tile of it** (their place is kept aside, x and y are off the map, which every use already has to bear: `stored_index` answers `None`), and the current map's cities are those with `map_id == 0`.
+* A use that forgets its map then finds nothing instead of a stranger on the same x, y. That is the failure a test can see: every unit and every city is asked for on each map and must be found on its own alone.
+* With one map there is nothing to switch and nothing kept aside: not a byte changes.
+
+Open: loops over all units of a civ (support, counts, upkeep, visibility) must go over all maps, and each needs a look whether it reads the unit's tile. These are the uses to list first.
+
 ## Order
 
 Slices 1 to 3 with `builtin-1`, then the clients' switch between maps (5), then round and events (4), the original's AI (6) last. One SHA a slice, each green by itself. The bar for each: every game with one map stays the same to the last byte (goldens, saves, order logs, view hashes), shown on at least twelve scenarios and three generated games, and a test that fails when a use forgets its map.

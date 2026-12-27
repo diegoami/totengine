@@ -827,7 +827,10 @@ impl Player<'_> {
             .collect();
         // Arelate falls to the barbarians before the first turn and is weakly held.
         let early = active && v.observation.turn <= self.knob("early", 12) as i16;
-        if active && self.knob("raid", 1) == 1 {
+        if active && self.knob("level", 1) == 1 {
+            self.level(&v, &enemies, &lands, &mut spare);
+        }
+        if active && self.knob("raid", 0) == 1 {
             self.gather(&v, &enemies, &lands, &mut spare);
         }
         // Only the last board counts: what is taken then need not be held for long.
@@ -881,6 +884,59 @@ impl Player<'_> {
                 self.send(Command::GoTo { unit, to });
             }
         }
+    }
+
+    /// Spare guards go where the fewest are over the need, so that no objective stands bare beside
+    /// a city full of them.
+    fn level(
+        &mut self,
+        v: &HumanView,
+        enemies: &[UnitView],
+        lands: &[Option<u16>],
+        spare: &mut Vec<UnitView>,
+    ) {
+        let land = |at: At| {
+            let i = usize::from(at.1) * usize::from(v.observation.w2 / 2) + usize::from(at.0 / 2);
+            lands.get(i).copied().flatten()
+        };
+        let posts = self.garrisons(v);
+        // Over the need, and who is on his way counts where he goes.
+        let mut over: BTreeMap<At, i32> = (v.observation.cities.iter())
+            .filter(|c| c.owner == 1)
+            .map(|c| {
+                let at = (c.x, c.y);
+                let have = posts.get(&at).map_or(0, Vec::len) as i32;
+                (at, have - self.need(v, at, enemies) as i32)
+            })
+            .collect();
+        let far = self.knob("levelfar", 12) as i32;
+        let mut goers = Vec::new();
+        for u in spare.iter() {
+            let here = (u.x, u.y);
+            let Some(&mine) = over.get(&here) else {
+                continue;
+            };
+            // A worthless city keeps no surplus; elsewhere a journey must be worth it.
+            let least = if self.worth(here) == 0 { 1 } else { 2 };
+            let goal = (over.iter())
+                .filter(|(at, n)| self.worth(**at) > 0 && mine - **n >= least && **at != here)
+                .filter(|(at, _)| land(**at) == land(here) && apart(v, here, **at) <= far)
+                .filter(|(at, _)| self.quiet(v, enemies, u, **at))
+                .min_by_key(|(at, n)| {
+                    // Three points are worth two guards more, four steps one.
+                    (4 * **n - 3 * self.worth(**at) + apart(v, here, **at), **at)
+                })
+                .map(|(at, _)| *at);
+            if let (Some(to), Some(unit)) = (goal, Self::entity(v, u.index)) {
+                *over.entry(here).or_default() -= 1;
+                *over.entry(to).or_default() += 1;
+                goers.push((u.index, unit, to));
+            }
+        }
+        for &(_, unit, to) in &goers {
+            self.send(Command::GoTo { unit, to });
+        }
+        spare.retain(|u| !goers.iter().any(|g| g.0 == u.index));
     }
 
     /// Raids on lost objectives: whoever is spare gathers in the city of ours nearest to one, and
@@ -1101,7 +1157,7 @@ impl Player<'_> {
                 .filter(|_| self.strategy == Strategy::Trade && near == 0 && c.size > 3)
             {
                 Some(caravan)
-            } else if active && have > need + 1 && killer.is_some() && self.knob("raid", 1) == 1 {
+            } else if active && have > need + 1 && killer.is_some() && self.knob("raid", 0) == 1 {
                 killer
             } else if have < need + 1 {
                 guard

@@ -420,6 +420,10 @@ mod tests {
                         );
                     }
                     assert!(w.units[unit].moves_left == 9 && w.units[unit].moved);
+                    // It looks around there.
+                    let u = &w.units[unit];
+                    let i = w.map.stored_index(u.x, u.y).unwrap();
+                    assert!(w.map.visible[i] & 2 != 0);
                 }
             }
         }
@@ -509,6 +513,56 @@ mod tests {
         put(&mut w, &rules, 2, 3, there);
         let j = w.map.stored_index(there.0, there.1).unwrap();
         w.map.owner[j] = 3;
+        assert_eq!(w.ways_across(&rules, unit), Err(NO_WAY));
+    }
+
+    /// A flyer that has every link, in rules of our own: Midgard's types reach one map each by themselves, and are
+    /// barred from none they reach.
+    #[test]
+    fn several_maps_to_choose_from() {
+        let Some((mut w, mut rules)) = midgard() else {
+            eprintln!("skipping: Midgard not installed");
+            return;
+        };
+        let kind = (0..80).find(|&k| rules.unit_domain(k) == Some(1)).unwrap();
+        let field = |rules: &mut Rules, at: usize, text: &str| {
+            let rows = &mut rules.sections.get_mut("UNITS_ADVANCED").unwrap().rows;
+            rows[kind][at] = text.into();
+        };
+        field(&mut rules, 1, "0");
+        field(&mut rules, 5, "111111");
+        let at = (0..w.map.surface())
+            .map(|i| w.map.place(i))
+            .find(|&(x, y)| {
+                (0..4).all(|m| {
+                    let i = w.map.stored_index(x, row_on(m, y)).unwrap();
+                    w.map.owner[i] == 0xF && w.map.improvements[i] == 0
+                })
+            })
+            .unwrap();
+        let unit = put(&mut w, &rules, kind, 1, at);
+        assert_eq!(
+            w.ways_across(&rules, unit),
+            Ok(vec![(1, true), (2, true), (3, true)])
+        );
+        // Somebody's city without a unit: the choice is closed, though the crossing itself would let it in.
+        let city = w
+            .cities
+            .iter()
+            .position(|c| c.city_id != 0 && map_of(c.y) == 2)
+            .unwrap();
+        (w.cities[city].x, w.cities[city].y) = (at.0, row_on(2, at.1));
+        let i = w.map.stored_index(at.0, row_on(2, at.1)).unwrap();
+        (w.map.improvements[i], w.map.owner[i]) = (2, 3);
+        assert_eq!(
+            w.ways_across(&rules, unit),
+            Ok(vec![(1, true), (2, false), (3, true)])
+        );
+        assert!(w.ask_to_cross(&rules, unit, 2, false).0);
+        assert_eq!(w.cross_to(&rules, 1, unit, 2), Err(NO_WAY));
+        assert_eq!(w.clone().cross_to(&rules, 1, unit, 3), Ok(()));
+        // Barred from the first map its links lead to: the original then refuses all of them.
+        field(&mut rules, 1, "1110");
         assert_eq!(w.ways_across(&rules, unit), Err(NO_WAY));
     }
 }

@@ -662,7 +662,7 @@ mod tests {
                 let (road, rail) = (i % 41 != 0, i % 17 != 0 && i % 41 != 0);
                 (alone.map.road[i], alone.map.rail[i]) = (road, rail);
                 (all.map.road[j], all.map.rail[j]) = (road, rail);
-                let bits = 0x10 * u8::from(road) | 0x20 * u8::from(rail);
+                let bits = (0x10 * u8::from(road)) | (0x20 * u8::from(rail));
                 alone.map.improvements[i] |= bits;
                 all.map.improvements[j] |= bits;
             }
@@ -731,7 +731,7 @@ mod tests {
                 let one = alone.units.len();
                 assert_eq!(one, all.units.len());
                 alone.units.push(unit.clone());
-                unit.y = row_on(map, unit.y);
+                (unit.x, unit.y) = (x, row_on(map, y));
                 all.units.push(unit);
                 let same = one;
                 troop.push((one, same));

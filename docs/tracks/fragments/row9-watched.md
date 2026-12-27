@@ -89,7 +89,13 @@ Macedon wakes up, and Carthage has a quarter more units. **Rome still hoards 30,
 
 **Native probe:** `tools/production_live_check.py`, evidence [`production-live.json`](../../evidence/production-live.json). The engine plays Hannibal, the Fall of Rome and AE 1200 BC with `original-units-1` in every seat and keeps the world before every so-manyth question. The unpatched wrapper `0x434d81(city, 99)`, with its chooser `0x47e26b`, answers on the same position. What the last city recalculation published (`0x6537d0..0x65389c`) is the engine's own; that and the unit loop are the limits of this claim.
 
-@@PROD@@
+| Scenario, seed 7 | Asked | Equal: the item and the random state left |
+| --- | --- | --- |
+| Hannibal, 200 turns | 141 | **141** |
+| of them Rome with 10,000 gold or more | 46 | **46** |
+| of them Rome with 28,000 gold or more | 18 | **18** |
+| The Fall of Rome, to its end | 66 | **66** |
+| AE 1200 BC, to its end | 190 | **190** |
 
 **Rome's gold.** Rome builds what the original would build on the same positions, in the years in which its gold stands at the cap too. The purchase (`0x4c821f`, native in 2,000 contexts) never buys an item outright; it adds a fraction of the gold to what is being built. So the hoard is the original's behaviour under this scenario's Rules, not a fault of ours.
 

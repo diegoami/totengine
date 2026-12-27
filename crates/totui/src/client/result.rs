@@ -10,7 +10,8 @@ use std::path::Path;
 
 use engine::deadline::Deadline;
 use engine::victory::{
-    date_step, scenario_result, DateStep, ObjectiveCountRule, ObjectiveScore, ScenarioResult,
+    date_step, objective_score, scenario_result, DateStep, ObjectiveCountRule, ObjectiveScore,
+    ScenarioResult,
 };
 
 use super::ending::Screen;
@@ -135,11 +136,12 @@ impl Client {
         };
         let watching = self.watching();
         let board = &deadline.board;
-        // Nobody's seat: the side the scenario is about.
+        // Nobody's seat: the side the scenario is about, else the one the person follows.
         let seat = board
             .scenario_objectives
             .and_then(|o| o.protagonist())
             .and_then(|civ| u8::try_from(civ).ok())
+            .or_else(|| self.watched_side())
             .filter(|_| watching)
             .unwrap_or(loaded.session.view().observation.civ);
         let rule = installed_rule(&self.home);
@@ -179,6 +181,9 @@ impl Client {
             Some(result) => {
                 self.result_lines(&mut lines, deadline, result);
                 self.rating_lines(&mut lines, difficulty, &leader, &result.score);
+                if watching {
+                    lines.extend(self.verdicts_of_others(deadline, seat, rule));
+                }
                 if let Some(o) = &result.objectives {
                     lines.extend(
                         rule_lines(o.rule)
@@ -201,6 +206,31 @@ impl Client {
         // Enter is the answer it names: on, when the game plays itself.
         self.focus_button = usize::from(watching);
         self.status = status;
+    }
+
+    /// Without a protagonist each civ is judged by its own objectives: the verdicts of the others,
+    /// two to a line.
+    fn verdicts_of_others(
+        &self,
+        deadline: &Deadline,
+        seat: u8,
+        rule: ObjectiveCountRule,
+    ) -> Vec<(bool, String)> {
+        let board = &deadline.board;
+        if (board.scenario_objectives).is_none_or(|o| o.protagonist().is_some()) {
+            return Vec::new();
+        }
+        let others: Vec<String> = (board.living_civs().into_iter())
+            .filter(|&civ| civ != 0 && civ != seat)
+            .filter_map(|civ| {
+                let o = objective_score(board, civ, rule)?;
+                let verdict = self.label(435 + o.verdict.rank(), o.verdict.name());
+                Some(format!("{}: {}, {verdict}", board.civ_name(civ), o.own))
+            })
+            .collect();
+        (others.chunks(2))
+            .map(|pair| (false, pair.join("  ·  ")))
+            .collect()
     }
 
     /// The score window's lines for a scenario.
@@ -333,6 +363,82 @@ mod tests {
                 key: "Enter".into(),
             },
         );
+    }
+
+    /// AE 1200 BC is about no one side: F chooses whose result it is, and all are judged.
+    /// Self-skips without CIVTOT_HOME or the scenario.
+    #[test]
+    fn without_a_protagonist_every_civ_has_its_verdict() {
+        let path = "Scenario/ToT_AE-1200BC/ae-1200b.scn";
+        let home = std::env::var("CIVTOT_HOME").unwrap_or_default();
+        if home.is_empty() || !Path::new(&home).join(path).is_file() {
+            eprintln!("skipping: no AE 1200 BC");
+            return;
+        }
+        let (resources, mut files) =
+            crate::resources::Resources::load_scenario(home.as_ref(), path).unwrap();
+        // Maximum Turns, the protagonist (none) and the thresholds: the limit becomes one turn.
+        let save = tot_kit::parse_sav(&files.bytes).unwrap();
+        let o = save.objectives.unwrap();
+        assert_eq!(o.protagonist(), None);
+        let words = |limit: i16| -> Vec<u8> {
+            let (v, m) = (o.decisive_victory, o.marginal_victory);
+            [limit, 0, v, m, o.marginal_defeat, o.decisive_defeat]
+                .iter()
+                .flat_map(|w| w.to_le_bytes())
+                .collect()
+        };
+        let stored = words(save.calendar.unwrap().maximum_turns);
+        let at: Vec<usize> = (0..files.bytes.len() - 12)
+            .filter(|&i| files.bytes[i..i + 12] == stored[..])
+            .collect();
+        assert_eq!(at.len(), 1);
+        files.bytes[at[0]..at[0] + 12].copy_from_slice(&words(save.turn as i16 + 1));
+
+        let scratch = tempfile::tempdir().unwrap();
+        let mut c = Client::with_fallback(home, scratch.path().join("saves"), None);
+        c.pick_scenario(path).unwrap();
+        let Some(Modal::ScenarioStart(choice)) = c.modal.take() else {
+            panic!("no preflight");
+        };
+        c.start_watching(&choice).unwrap();
+        c.modal = None;
+        let bot = engine::campaign::AiPolicy::BuiltIn1;
+        let input = engine::human::ScenarioInput {
+            path: &files.path,
+            snapshot: &files.bytes,
+            rules: resources.rules.clone(),
+            events: files.events.map(engine::events::EventEngine::new),
+        };
+        let mut session = HumanSession::watch_scenario(input, 1, bot, 7).unwrap();
+        while session.deadline().is_none() {
+            session.watch_step().expect("the round goes on");
+        }
+        let civs = session.watched_civs();
+        let board = session.deadline().unwrap().board.clone();
+        c.loaded.as_mut().unwrap().session = session;
+
+        let rule = installed_rule(&c.home);
+        let mut sides = Vec::new();
+        for _ in 0..2 {
+            let side = c.watched_side().unwrap();
+            c.open_result();
+            let Some(Modal::Ending(screen)) = c.modal.take() else {
+                panic!("no result");
+            };
+            assert!(screen.lines.len() <= 21, "{} lines", screen.lines.len());
+            let text: Vec<&str> = screen.lines.iter().map(|l| l.1.as_str()).collect();
+            let text = text.join("\n");
+            // The others in short; the one followed has the window's own lines.
+            for (civ, name) in &civs {
+                let o = objective_score(&board, *civ, rule).unwrap();
+                let line = format!("{name}: {}, {}", o.own, o.verdict.name());
+                assert_eq!(text.contains(&line), *civ != side, "{line}\n{text}");
+            }
+            sides.push(side);
+            c.watch_action(crate::client::watch::Key::Follow).unwrap();
+        }
+        assert_ne!(sides[0], sides[1]);
     }
 
     /// Self-skips without CIVTOT_HOME or the save.

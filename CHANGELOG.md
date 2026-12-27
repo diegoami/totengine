@@ -91,6 +91,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- Watching: a fight's labels no longer cover city names, a unit type that names its civilization says it once, and in a scenario without a protagonist F chooses whose result is shown, with every other civilization's verdict below it.
 - **Who plays whom**: a watched scenario can have another computer player in each seat, the original's AI or ToTEngine's own, chosen on a page of the start box; the legend shows who is who.
 - **AE 1200 BC** can be played against, and watched with, the original's AI (experimental).
 - **Each civilization's own version of the Fall of Rome** (`FallRome/SCN`) opens, plays and can be watched, with that civilization's victory conditions; its rules, events and pictures come from the folder above, which is ours and said so.

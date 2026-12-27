@@ -38,3 +38,23 @@ Five or six West Roman units (seed 7, turns 32 to 40) go a step north and a step
 * `CHANGELOG.md`: "A unit whose type is destroyed after attacking (the Assassin of the Fall of Rome) is gone after a victory too, in new games and against the original's AI."
 * `docs/evidence/README.md`: "Spent attackers (`spent-attacker.json`, `tools/spent_attacker_check.py`): who is left after an attack, 900 battles, replayed by `native_spent_attacker_vectors`; 11 mutations." `ai-visit-scenario.json` is regenerated: 1,066 visits, 1,038 equal, 21 equal but for the noticed byte.
 * `docs/evidence/mutations/README.md`: `spent-attacker.json`, `crates/engine/src/air.rs`, test `spent_attacker`.
+
+## AE 1200 BC and Hannibal, the same way (2026-12-27)
+
+**Engine run:** seeds 1, 7 and 23, AE 1200 BC to turn 150 and Hannibal to turn 206, `original-units-1` in every seat. **Native:** the odd unit-turns again by the original's unit loop.
+
+| | AE 1200 BC | Hannibal |
+| --- | --- | --- |
+| Visits given to the original | 1,791 | 973 |
+| Equal | **1,790** | 972 |
+| Walking to and fro | 47, 50 and 55 units, nearly all **Greek**: up to 53 turns each | 17 to 31 units a game, Roman Archers and Carthaginian horse |
+| Idle beside an enemy | 3 to 8 units; an Egyptian Legion stands 28 rounds | one unit in three games |
+| Gold | the large civs level off near 2,000, the winner of seed 7 at 3,800 | Rome 31,000 |
+
+**The Greeks on the beach.** They are at war with Egypt and the Hittites and have one merchant ship to carry anybody. Their rams and chariots choose targets across the sea, walk out of the city towards them and back in. The original does exactly the same from the same positions.
+
+**Peace on paper in Hannibal.** In all three games every war ends at turn 32. *Native rule* (`relations.rs`, `0x5294bb`): every sixteenth turn a civ forgets those it has not met since, and with them the war. The scenario's NEGOTIATION clauses forbid Rome, Carthage, Macedon and the Tribes to talk, and who may not talk does not meet. They fight on all the same: cities change hands between Rome and Carthage throughout all three games. Only what shows "at war" is wrong, for example in the watching mode. Each half is native; that the two together do this in the original is concluded, not shown.
+
+**Rome hoards and stands still.** By turn 100, 24 to 41 of its 47 cities make money (Capitalization), and some 380 of its 550 units are Roman Garrisons. The Rules give Rome's best infantry no movement (Hastatii, Roman Garrison: 0), and its legions come from events. It was written for a person who plays Carthage. The choice of what to build is native in its own probes and was **not** compared on these positions.
+
+Nothing to repair was found in either scenario.

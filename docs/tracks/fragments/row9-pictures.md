@@ -31,7 +31,7 @@ The layout is **ToTPP's own**, not the original's, whose sheets have eleven terr
 | Size 2 to 10, (turn - 20) / 20; Temple, Marketplace, Library | after turn 40 | a person sees the city's tile |
 | A unit of the kind the city was to build | after turn 40 | that is what the tribe begins with (`@INITIAL_SETTINGS`) |
 
-Correction bit 4 (`founding::LATE_FIRST_CITY`): games against `original-units-1` at once, others in new games that ask. It matters under all Rules, so **every new game the clients start now has a line `corrections 4`** (5 with the Assassin, 6 with other road steps). Replay `native_late_first_city_vectors`, 800 of 800. Mutations: `mutations/late-first-city.json`, 13.
+Correction bit 4 (`founding::LATE_FIRST_CITY`): games against `original-units-1` at once, others in new games that ask. It matters under all Rules, so **every new game the clients start now has a line `corrections 4`** (5 with the Assassin, 6 with other road steps). Replay `native_late_first_city_vectors`, 800 of 800. Mutations: `mutations/late-first-city.json`, 13 of 13 killed.
 
 ## Maps that are not played
 

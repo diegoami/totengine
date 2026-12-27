@@ -9,8 +9,8 @@ from skills import LAND, OCEAN, SEA
 SCENARIO, CIV = "FallRome/ROMFALL.scn", 1
 LONDINIUM, EBURACUM, GESORIACUM = (24, 38), (22, 28), (29, 45)
 ATHENS, DUROCORTORUM = (66, 90), (34, 52)
-ROMA, SYRACUSAE, CARTHAGO, ARELATE, CAESARAUGUSTA = (47, 79), (47, 93), (38, 96), (33, 71), (20, 78)
-FRANCS, VANDALS, VISIGOTHS, BYZANTINES, HUNS = 3, 4, 5, 6, 7
+ROMA, SYRACUSAE, CARTHAGO, ARELATE = (47, 79), (47, 93), (38, 96), (33, 71)
+FRANCS, VISIGOTHS, BYZANTINES, HUNS = 3, 5, 6, 7
 LAST = 110  # the last turn we move in; the count is taken when turn 111 begins
 EAST = [(58, 72), (55, 69), (52, 66), (49, 57), (60, 62), (47, 65), (50, 70)]  # from here envoys leave for the Huns
 INFANTRY, ASSASSIN = "WRE Roman Inf.", "Assassin"
@@ -126,6 +126,7 @@ class Rome(Purse):
                 self.armada(days)
             if days == 1:
                 self.break_with_byzantium()
+                self.settle_accounts()
             self.posts()
             self.on_demand(shop)
         self.quiet()
@@ -154,7 +155,7 @@ class Rome(Purse):
 
     def britain(self):
         """Londinium counts three points and is bought back from the sea: a ship and envoys in Gesoriacum."""
-        self.commissions, self.rule["port"] = {}, None
+        self.commissions = {}
         lost = [q for q in (LONDINIUM, EBURACUM) if self.foreign_city_at(q) and self.guess(q) < 1500]
         if lost and self.city_at(GESORIACUM):
             ships = [u for u in self.units if self.kind(u)["domain"] == SEA and self.kind(u)["hold"] and self.apart(self.at(u), GESORIACUM) <= 14]
@@ -208,16 +209,14 @@ class Rome(Purse):
 
     # The end. Friends have the points that nobody can take from us any more on the last turn.
 
-    MOLES = 76
-    FAR = [(120, 96), (98, 108), (103, 99), (66, 90), (90, 116), (120, 92), (130, 104)]  # Babylon, Jerusalem, Palmyra, Athens, Memphis, Ctesiphon, Basra
+    MOLES = 88
 
     def moles(self):
-        """Envoys walk through the land of friends to the cities worth most and wait beside them for the last day."""
+        """Envoys wait near the cities of friends for the last day, a day's walk away: who stands on their fields is sent home."""
         self.lurking = {i: q for i, q in self.lurking.items() if self.unit(i) and self.foreign_city_at(q)}
         points, t = self.objectives(), self.state["turn"]
-        near = sorted((q for q in points if self.foreign_city_at(q) and self.bond(q) and q not in self.FAR), key=lambda q: self.guess(q) / points[q])
-        wanted = [q for q in self.FAR if self.foreign_city_at(q)] + (near if t >= LAST - 24 else [])
-        ways = {q: self.field(LAND, q, through=True)[0] for q in set(wanted) | set(self.lurking.values())}
+        wanted = sorted((q for q in points if self.foreign_city_at(q) and self.bond(q)), key=lambda q: self.guess(q) / points[q])
+        ways = {q: self.field(LAND, q)[0] for q in set(wanted) | set(self.lurking.values())}
         free = [u for u in self.units if self.envoy(u) and u["index"] not in self.sent and u["index"] not in self.lurking and u["index"] not in self.reserved and self.terrain(self.at(u)) != OCEAN]
         for turn in range(2):
             for q in wanted:
@@ -225,7 +224,7 @@ class Rome(Purse):
                     continue
                 days = lambda u: ways[q].get(self.at(u), 10 ** 6) / self.kind(u)["move"]
                 u = min(free, key=days)
-                if days(u) <= LAST - t + 1:
+                if days(u) <= min(LAST - t + 1, 8):
                     self.lurking[u["index"]] = q
                     free.remove(u)
                     self.note(f"  an envoy goes to wait at {self.foreign_city_at(q)['name']}, {days(u):.0f} days")
@@ -268,6 +267,16 @@ class Rome(Purse):
             self.betray = True
             self.open_with(BYZANTINES)
             self.betray = False
+
+    def settle_accounts(self):
+        """A friend who sits in cities that were ours: they are cheap, and worth a day of his anger."""
+        points = self.objectives()
+        for owner in (FRANCS, VISIGOTHS):
+            cheap = [q for q in points if self.foreign_city_at(q) and self.foreign_city_at(q)["owner"] == owner and self.bond(q) and self.guess(q) <= 500 * points[q]]
+            if sum(points[q] for q in cheap) >= 3:
+                self.betray = True
+                self.open_with(owner)
+                self.betray = False
 
     def paths(self):
         """What each envoy can reach today, with a move to spare."""
@@ -336,8 +345,7 @@ class Rome(Purse):
                     break
         return sum(self.deal(i, q) for _, price, i, q in sorted(offers) if self.foreign_city_at(q) and price <= self.state["civ"]["gold"])
 
-    CRUSADE = int(__import__("os").environ.get("CR", 14))
-    DEAR = int(__import__("os").environ.get("DEAR", 700))
+    CRUSADE = 14
 
     def crusade(self, p):
         """The first turns every eastern city sends envoys to the Huns."""

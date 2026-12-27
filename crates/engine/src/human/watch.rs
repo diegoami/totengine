@@ -248,6 +248,18 @@ impl HumanSession {
         sheet: Option<Sheet>,
         seed: u64,
     ) -> Result<Self, String> {
+        Self::watch_scenario_but(input, viewer, lineup, sheet, seed, 0)
+    }
+
+    /// The same without the corrections in `unwanted` ([`HumanSession::ask_corrections_but`]).
+    pub fn watch_scenario_but(
+        input: ScenarioInput<'_>,
+        viewer: u8,
+        lineup: impl Into<LineUp>,
+        sheet: Option<Sheet>,
+        seed: u64,
+        unwanted: u32,
+    ) -> Result<Self, String> {
         let lineup = lineup.into();
         let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
         let scenario = scenario_key(&saved);
@@ -286,7 +298,15 @@ impl HumanSession {
             game.take_over_plans(input.snapshot, resumed)?;
         }
         game.world.cast = cast.only(lineup.characters());
-        Self::watch(game, origin, viewer, lineup, seed, 1..=7, resumed)
+        Self::watch(
+            game,
+            origin,
+            viewer,
+            lineup,
+            seed,
+            1..=7,
+            (resumed, unwanted),
+        )
     }
 
     /// A generated game that plays itself.
@@ -304,9 +324,10 @@ impl HumanSession {
         let game = Game::generated(config, rules)?;
         let seed = u64::from(config.gameplay_seed);
         let origin = Origin::Generated(config);
-        Self::watch(game, origin, viewer, lineup, seed, slots, false)
+        Self::watch(game, origin, viewer, lineup, seed, slots, (false, 0))
     }
 
+    /// `resumed`: the file's round goes on; `unwanted`: corrections left out.
     fn watch(
         mut game: Game,
         origin: Origin,
@@ -314,7 +335,7 @@ impl HumanSession {
         lineup: LineUp,
         seed: u64,
         civs: impl IntoIterator<Item = u8>,
-        resumed: bool,
+        (resumed, unwanted): (bool, u32),
     ) -> Result<Self, String> {
         game.world.human_mask = 0;
         if lineup.has_the_originals() {
@@ -343,7 +364,7 @@ impl HumanSession {
         // The turn's start may have put a person's question.
         session.decision = None;
         // First of all, for an opening event may need one.
-        match session.may_correct() {
+        match session.may_correct() & !unwanted {
             0 => {}
             which => {
                 session.game.correct(viewer, which)?;

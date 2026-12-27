@@ -909,12 +909,13 @@ impl crate::WorldState {
         let protected_at_lowest_difficulty = self.difficulty == 0 && self.is_human(defender.owner);
         let from_ocean =
             self.map.terrain_at(attacker.x, attacker.y) == Some(crate::movement::OCEAN_TERRAIN);
+        let after = self.size_after_attack(rules, self.cities[index].size);
         let city = &mut self.cities[index];
         city.flags |= 0x20;
         if from_ocean || city.has_building(8) || great_wall || protected_at_lowest_difficulty {
             return;
         }
-        city.size = city.size.saturating_sub(1);
+        city.size = after;
         if city.size == 0 {
             self.destroy_surface_city(rules, index);
         } else {
@@ -1025,8 +1026,12 @@ impl crate::WorldState {
         // `0x544698`: a beaten defender outside a city, fortress or owned
         // airbase takes its whole stack (`0x53fef0`), head first; otherwise
         // the loser dies alone (`0x53fd49`), a ship at sea with its cargo.
-        let stack_kill = loser == def_idx && self.stack_dies(x, y);
-        let others: Vec<usize> = if stack_kill {
+        let on_open_ground = loser == def_idx && self.stack_dies(x, y);
+        let alone = on_open_ground && self.dies_alone(rules);
+        let stack_kill = on_open_ground && !alone;
+        let others: Vec<usize> = if alone {
+            self.loaded_on(rules, loser)
+        } else if stack_kill {
             self.tile_stack(x, y)
                 .into_iter()
                 .filter(|&i| i != loser)
@@ -1040,19 +1045,21 @@ impl crate::WorldState {
                 .map(|i| self.units[i].clone())
                 .collect()
         } else {
-            // A sunk ship's cargo goes first, last selected first.
-            others
-                .iter()
-                .rev()
-                .map(|&i| self.units[i].clone())
-                .chain(std::iter::once(killed.clone()))
-                .collect()
+            // A sunk ship's cargo goes first: last selected first, or by ToTPP's rule in the order of the square.
+            let mut first: Vec<_> = others.iter().map(|&i| self.units[i].clone()).collect();
+            if !alone {
+                first.reverse();
+            }
+            first.push(killed.clone());
+            first
         };
         self.remove_land_unit(loser);
         let also_killed = self.kill_units(&others);
         if rules.unit_domain(killed.type_id as usize) == Some(DOMAIN_SEA) {
             self.release_cargo(loser, (killed.x, killed.y));
-            self.ships_first(rules, (killed.x, killed.y));
+            if !alone {
+                self.ships_first(rules, (killed.x, killed.y));
+            }
         }
         let removed_coordinate = if loser == attacker_idx {
             -200_i16
@@ -1080,7 +1087,7 @@ impl crate::WorldState {
 use tot_kit::Rules;
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// The world of one line of `tools/ai_odds_check.py` or `tools/battle_modifiers_check.py`: its Rules,
@@ -1172,75 +1179,83 @@ mod tests {
 
     #[test]
     fn native_battle_city_loss() {
+        let text = include_str!("../../../docs/evidence/battle-city-loss-vectors.txt");
+        for line in text.lines().filter(|line| !line.starts_with('#')) {
+            replay_city_loss(line, None);
+        }
+    }
+
+    /// One battle of `tools/battle_city_loss_check.py`, with ToTPP's `CityPopulationLossAttack` if a value is given
+    /// (`tools/totpp_battle_check.py`).
+    pub(crate) fn replay_city_loss(line: &str, row: Option<i64>) {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let expiry = tot_kit::parse_rules("@CIVILIZE\nAdvance,0,0,nil,nil,0,0 ; CoL\n@ENDWONDER\nnil\nnil\nnil\nnil\nnil\nnil\nCoL\n");
-        for line in include_str!("../../../docs/evidence/battle-city-loss-vectors.txt")
-            .lines()
-            .filter(|line| !line.starts_with('#'))
-        {
-            let (inputs, expected) = line.split_once(" -> ").unwrap();
-            let [direction, ocean, difficulty, humans, wall, expired, size, seed, cities, units] =
-                inputs
-                    .split_whitespace()
-                    .collect::<Vec<_>>()
-                    .try_into()
-                    .unwrap();
-            let (mut rules, mut world, _, target) = probe_battle(
-                &base,
-                [
-                    direction, "2", "0", "0", "10", difficulty, humans, "0", wall, cities, units,
-                ],
+        let (inputs, expected) = line.split_once(" -> ").unwrap();
+        let [direction, ocean, difficulty, humans, wall, expired, size, seed, cities, units] =
+            inputs
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .try_into()
+                .unwrap();
+        let (mut rules, mut world, _, target) = probe_battle(
+            &base,
+            [
+                direction, "2", "0", "0", "10", difficulty, humans, "0", wall, cities, units,
+            ],
+        );
+        if expired == "1" {
+            rules.sections.extend(
+                expiry
+                    .sections
+                    .iter()
+                    .map(|(name, section)| (name.clone(), section.clone())),
             );
-            if expired == "1" {
-                rules.sections.extend(
-                    expiry
-                        .sections
-                        .iter()
-                        .map(|(name, section)| (name.clone(), section.clone())),
-                );
-                world.techs[3][0] = 1;
-            }
-            world.combat_rng = CrtRand::new(seed.parse().unwrap());
-            for i in 0..world.units.len() {
-                let u = &world.units[i];
-                world.units[i].moves_left =
-                    world.movement_allowance(&rules, usize::from(u.type_id), u.owner, u.damage);
-            }
-            let origin = world.map.stored_index(10, 10).unwrap();
-            if ocean == "1" {
-                world.map.terrain[origin] = crate::movement::OCEAN_TERRAIN;
-            }
-            let tile = world.map.stored_index(target.0, target.1).unwrap();
-            world.map.improvements[tile] = 1;
-            world.city_counts = [0; 8];
-            for city in world.cities.iter().filter(|city| city.city_id != 0) {
-                world.city_counts[usize::from(city.owner)] += 1;
-            }
-            if size != "0" {
-                let city = &mut world.cities[1];
-                city.size = size.parse().unwrap();
-                city.flags = 0;
-                city.known_to = 1 << 2;
-                city.known_sizes[1] = 7;
-                world.map.improvements[tile] |= 2;
-            }
-            let battle = world.attack(&rules, 0, target.0, target.1).unwrap();
-            let city = world.cities.get(1).filter(|city| city.city_id != 0);
-            let got = format!(
-                "{} {} {} {} {} {} {} {} {} {}",
-                u8::from(battle.outcome.attacker_won),
-                u8::from(city.is_some()),
-                city.map_or(0, |city| city.size),
-                city.map_or(0, |city| city.flags),
-                city.map_or(0, |city| city.known_to),
-                city.map_or(0, |city| city.known_sizes[1]),
-                world.city_counts[2],
-                world.map.improvements[tile] & 3,
-                world.combat_rng.state(),
-                world.combat_rng.draws(),
-            );
-            assert_eq!(got, expected, "{inputs}");
+            world.techs[3][0] = 1;
         }
+        if let Some(row) = row {
+            crate::totpp::tests::add(&mut rules, &format!("CityPopulationLossAttack, {row}"));
+            world.corrections |= crate::totpp::SCENARIO_RULES;
+        }
+        world.combat_rng = CrtRand::new(seed.parse().unwrap());
+        for i in 0..world.units.len() {
+            let u = &world.units[i];
+            world.units[i].moves_left =
+                world.movement_allowance(&rules, usize::from(u.type_id), u.owner, u.damage);
+        }
+        let origin = world.map.stored_index(10, 10).unwrap();
+        if ocean == "1" {
+            world.map.terrain[origin] = crate::movement::OCEAN_TERRAIN;
+        }
+        let tile = world.map.stored_index(target.0, target.1).unwrap();
+        world.map.improvements[tile] = 1;
+        world.city_counts = [0; 8];
+        for city in world.cities.iter().filter(|city| city.city_id != 0) {
+            world.city_counts[usize::from(city.owner)] += 1;
+        }
+        if size != "0" {
+            let city = &mut world.cities[1];
+            city.size = size.parse().unwrap();
+            city.flags = 0;
+            city.known_to = 1 << 2;
+            city.known_sizes[1] = 7;
+            world.map.improvements[tile] |= 2;
+        }
+        let battle = world.attack(&rules, 0, target.0, target.1).unwrap();
+        let city = world.cities.get(1).filter(|city| city.city_id != 0);
+        let got = format!(
+            "{} {} {} {} {} {} {} {} {} {}",
+            u8::from(battle.outcome.attacker_won),
+            u8::from(city.is_some()),
+            city.map_or(0, |city| city.size),
+            city.map_or(0, |city| city.flags),
+            city.map_or(0, |city| city.known_to),
+            city.map_or(0, |city| city.known_sizes[1]),
+            world.city_counts[2],
+            world.map.improvements[tile] & 3,
+            world.combat_rng.state(),
+            world.combat_rng.draws(),
+        );
+        assert_eq!(got, expected, "{inputs}");
     }
 
     /// The replay of `docs/evidence/battle-modifiers-vectors.txt` (`tools/battle_modifiers_check.py`): real

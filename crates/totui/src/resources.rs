@@ -126,6 +126,8 @@ pub struct ScenarioFiles {
     pub lent_by: Option<String>,
     /// Events files that the author made one for each civ (an older edition's scenarios).
     pub own_events: Vec<OwnEvents>,
+    /// Whether a new game follows the rules the scenario asks ToTPP for ([`engine::totpp`]).
+    pub totpp_rules: bool,
 }
 
 /// The events for a game as `civ`: "Ancient Empires 3500 BC" has `Events-H.txt` for the Hittites and so on, and a batch
@@ -138,6 +140,15 @@ pub struct OwnEvents {
 }
 
 impl ScenarioFiles {
+    /// The engine's corrections that a new game is to leave out.
+    pub fn unwanted(&self) -> u32 {
+        if self.totpp_rules {
+            0
+        } else {
+            engine::totpp::SCENARIO_RULES
+        }
+    }
+
     /// The events for a game.
     pub fn event_engine(&self) -> Option<engine::events::EventEngine> {
         let events = engine::events::EventEngine::new(self.events.clone()?);
@@ -677,6 +688,7 @@ impl Resources {
                 lua,
                 lent_by: lender.as_deref().map(within),
                 own_events,
+                totpp_rules: true,
             },
         ))
     }

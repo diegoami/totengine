@@ -2,6 +2,7 @@ mod emissary;
 mod replay;
 mod seats;
 mod start;
+mod totpp;
 mod versions;
 
 use super::*;

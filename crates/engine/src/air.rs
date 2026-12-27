@@ -354,8 +354,9 @@ pub(crate) mod tests {
             crate::several_maps::ALL_MAPS,
             CIVS_DESTROYED,
             crate::events::EVENT_RULES,
+            crate::totpp::SCENARIO_RULES,
         ];
-        assert_eq!(bits, [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]);
+        assert_eq!(bits, [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048]);
     }
 
     const DX: [i32; 8] = [1, 2, 1, 0, -1, -2, -1, 0];

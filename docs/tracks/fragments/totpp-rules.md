@@ -1,0 +1,43 @@
+# The rules a scenario asks ToTPP for: battles and cities
+
+Branch `claude/lab-fall-of-rome`. Owner, 2026-12-27: "ToT scenarios playing like they are supposed to is the HIGHEST PRIORITY". The page for readers is [docs/totpp.md](../../totpp.md); this is the record of the first part.
+
+**Rules.** `crates/engine/src/totpp.rs`: `NoStackKills`, `CityPopulationLossAttack`, `CityPopulationLossCapture`. A new game asks for them by the correction 2048 where the scenario's rules have a row that differs from the original; without it nothing changes, and an older save goes on without. **Choice:** "ToTPP rules: on / off" in the start box of both clients, `--totpp=off|scenario`, `ARENA_TOTPP=off`, `totpp=off` for the seat.
+
+**Read** in the installed library (0.18.4), and checked natively: `tools/totpp_library.py` maps it beside the unpatched original and lets it write its own patches; `tools/totpp_battle_check.py` then runs 1,680 contexts, 600 battles (150 of them against ships with aeroplanes aboard), 432 attacked cities, 648 captures.
+
+| Row | The library's place in the original | What was not to be guessed |
+| --- | --- | --- |
+| `NoStackKills` | the call of the stack kill, `0x544700` | cargo dies by the ship it is loaded on, in the order of the square, before the ship; aeroplanes and other ships' cargo stay; the order of the square is left alone, where the original sorts it after a ship is lost |
+| `CityPopulationLossAttack` | `0x5447dd` | 1 is "none" and 2 "never the last"; a wall, the Great Wall, an attack from the sea still spare the city |
+| `CityPopulationLossCapture` | `0x53dc0e` | the dice for an AI's last citizen are thrown before it, so the later game's luck is the same |
+
+A name counts in any case, the first of two rows counts (Operation Sea Lion has two of three rows twice).
+
+**Not looked at:** the switches of a person's `TOTPP.ini`. **Not done:** all other rows; the start box names them for the scenario.
+
+**What it changes.** Whole games, the original's AI in every seat, seeds 1 to 24, the mode off and on, by `examples/arena.rs`. Objectives at the end; "chance" is the share of 10,000 random sign changes with a mean difference as large.
+
+| Scenario | Civ | Median off, on | Mean difference | Chance |
+| --- | --- | --- | ---: | ---: |
+| The Fall of Rome | West Romans | 29, 31 | +1.7 | 0.53 |
+
+No difference is shown there: the battles go otherwise, the war does not. (Verdicts of West Rome, best to worst: 1, 2, 6, 4, 11 off; 0, 1, 9, 5, 9 on.)
+
+## Texts for the shared registries
+
+**docs/evidence/README.md**
+
+> [`totpp-battle.json`](totpp-battle.json), [`totpp-battle-vectors.txt`](totpp-battle-vectors.txt) (`tools/totpp_battle_check.py`, `tools/totpp_library.py`): battles, attacked cities and captures played by the original with the installed ToTPP library's own patches in it, for three rows of `@COSMIC2`. Replayed by `totpp::tests::native_battles_under_the_rows`. [Fragment](../tracks/fragments/totpp-rules.md).
+
+**docs/evidence/mutations/README.md**
+
+> `totpp.json` (`crates/engine/src/totpp.rs`, test filter `totpp`): 11, all noticed.
+
+**CHANGELOG.md**, Added
+
+> New games follow three rules that scenarios ask ToTPP for: in the Fall of Rome, Ancient Empires, Constantine, Hannibal and others a beaten defender dies alone, and a city keeps its citizens as its author wanted. "ToTPP rules" in the start box, or `--totpp=off`, plays by the unpatched original's rules. The box names what a scenario asks for and does not get yet.
+
+**Makefile**, `py_compile`: `tools/totpp_library.py tools/totpp_battle_check.py`.
+
+**AGENTS.md**, bits of `corrections`: 2048 is `totpp::SCENARIO_RULES`.

@@ -1,0 +1,100 @@
+"""The installed TOTPP.dll beside the original program, for native probes of what it changes.
+
+ToTPP (the Test of Time Patch Project, by TheNamelessOne) is a library the owner's `civ2.exe` loads; it writes calls to
+its own routines over places of the original. Here the library is mapped where it was linked to lie, and its own
+installers write their patches into the unpatched `civ2.bak` that a probe already runs. The rows of `@COSMIC2` come from
+the probe: the library's look-up is answered with them. Nothing of the library is kept in the repository.
+"""
+
+import hashlib
+import struct
+from pathlib import Path
+
+BASE = 0x10000000
+SHA256 = 'f92c67b1c3e232330fa093328713970f88ca65011a68215da8394bbf12c9e5a3'  # 0.18.4
+CONFIG, STACK_TOP, STUB = 0x10090000, 0x10098000, 0x10099000
+VIRTUAL_PROTECT = 0x10025058
+MEMMOVE, MEMSET = 0x100237AC, 0x100237A0
+LOG, ON_RULES, LOOK_UP = 0x10003A48, 0x1001872B, 0x10004A9C
+
+STACK_KILLS = 0x1001AAD2
+CITY_POPULATION = 0x10003DFE
+
+
+def read(home):
+    library = (Path(home) / 'TOTPP.dll').read_bytes()
+    if hashlib.sha256(library).hexdigest() != SHA256:
+        raise SystemExit('another TOTPP.dll than the one these addresses were read in')
+    return library
+
+
+class Library:
+    """Maps the library into `o`'s machine (an `Original` of the probes) and runs `installers`."""
+
+    def __init__(self, o, library, installers):
+        from unicorn import UC_HOOK_CODE
+        self.o, self.rows, self.asked, self.readers = o, {}, [], []
+        cpu = o.cpu
+        cpu.mem_map(BASE, 0x100000)
+        pe = struct.unpack_from('<I', library, 0x3C)[0]
+        count, optional = struct.unpack_from('<H', library, pe + 6)[0], struct.unpack_from('<H', library, pe + 20)[0]
+        for i in range(count):
+            _, address, size, raw = struct.unpack_from('<IIII', library, pe + 24 + optional + 40 * i + 8)
+            cpu.mem_write(BASE + address, library[raw:raw + size])
+        # VirtualProtect(address, size, protection, old): everything may be written here.
+        cpu.mem_write(STUB, b'\x31\xc0\x40\xc2\x10\x00')
+        cpu.mem_write(VIRTUAL_PROTECT, struct.pack('<I', STUB))
+        for address, answer in ((MEMMOVE, self._memmove), (MEMSET, self._memset), (LOG, self._log),
+                                (ON_RULES, self._on_rules), (LOOK_UP, self._look_up)):
+            cpu.hook_add(UC_HOOK_CODE, answer, begin=address, end=address)
+        cpu.mem_write(CONFIG, struct.pack('<I', 1) * 256)  # every switch of TOTPP.ini on
+        for installer in installers:
+            assert self.call(installer, CONFIG) == 1, hex(installer)
+        cpu.ctl_flush_tb()
+
+    def call(self, address, *args):
+        cpu, o = self.o.cpu, self.o
+        esp = STACK_TOP - 4 * len(args) - 4
+        cpu.mem_write(esp, struct.pack(f'<{len(args) + 1}I', STUB + 0x10, *args))
+        cpu.reg_write(o.sp, esp)
+        cpu.emu_start(address, STUB + 0x10, count=100000)
+        assert cpu.reg_read(o.ip) == STUB + 0x10, hex(cpu.reg_read(o.ip))
+        return cpu.reg_read(o.ax)
+
+    def rules(self, **rows):
+        """The rows of `@COSMIC2` from here on; what the library reads once with a Rules file it reads now."""
+        self.rows = rows
+        for reader in self.readers:
+            self.call(reader)
+
+    def _arguments(self, cpu, count):
+        return struct.unpack(f'<{count}I', cpu.mem_read(cpu.reg_read(self.o.sp) + 4, 4 * count))
+
+    def _return(self, cpu, value):
+        esp = cpu.reg_read(self.o.sp)
+        cpu.reg_write(self.o.ax, value & 0xFFFFFFFF)
+        cpu.reg_write(self.o.ip, struct.unpack('<I', cpu.mem_read(esp, 4))[0])
+        cpu.reg_write(self.o.sp, esp + 4)
+
+    def _memmove(self, cpu, *_):
+        to, source, size = self._arguments(cpu, 3)
+        cpu.mem_write(to, bytes(cpu.mem_read(source, size)))
+        self._return(cpu, to)
+
+    def _memset(self, cpu, *_):
+        to, value, size = self._arguments(cpu, 3)
+        cpu.mem_write(to, bytes([value & 255]) * size)
+        self._return(cpu, to)
+
+    def _log(self, cpu, *_):
+        self._return(cpu, 0)
+
+    def _on_rules(self, cpu, *_):
+        self.readers.append(self._arguments(cpu, 1)[0])
+        self._return(cpu, 0)
+
+    def _look_up(self, cpu, *_):
+        key, default = self._arguments(cpu, 2)
+        name = bytes(cpu.mem_read(key, 40)).split(b'\0')[0].decode('latin1')
+        self.asked.append(name)
+        self._return(cpu, self.rows.get(name, default))

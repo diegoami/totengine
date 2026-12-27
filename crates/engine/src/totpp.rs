@@ -1,0 +1,137 @@
+//! The rules a scenario asks ToTPP for.
+//!
+//! ToTPP, the Test of Time Patch Project by TheNamelessOne, is a library that the installed `civ2.exe` loads. A scenario
+//! made for it asks for other rules by rows of the section `@COSMIC2` of its Rules file. What each row does was read in the
+//! library (0.18.4) and is described in `docs/totpp.md`; the code here is our own. Natively checked by
+//! `tools/totpp_battle_check.py`, where the library itself writes its patches into the original program.
+//!
+//! * **`NoStackKills`** other than 0: of the units on a square without a city, a fortress or an airbase only the beaten
+//!   defender dies. A beaten ship with room for cargo takes the units that are loaded on it, and nobody else.
+//! * **`CityPopulationLossAttack`**, a city whose defender was beaten, and **`CityPopulationLossCapture`**, a city that
+//!   was taken: 1, it loses no citizen; 2, it loses one but never its last; any other value, as in the original. What
+//!   spares a city in the original still does, and the dice are thrown all the same.
+//!
+//! A new game asks for these rules by [`SCENARIO_RULES`], unless the player does not want them. Older games do without.
+
+use tot_kit::Rules;
+
+use crate::WorldState;
+
+/// The correction ([`WorldState::corrections`]) by which a game follows the rows named here, where its rules have them.
+pub const SCENARIO_RULES: u32 = 2048;
+
+/// A row, and whether its value asks for something else than the original does.
+type Row = (&'static str, fn(i64) -> bool);
+
+/// The rows a game follows.
+const FOLLOWED: [Row; 3] = [
+    ("NoStackKills", |v| v != 0),
+    ("CityPopulationLossAttack", |v| matches!(v, 1 | 2)),
+    ("CityPopulationLossCapture", |v| matches!(v, 1 | 2)),
+];
+
+/// The rows of these rules that a game can follow and that change it, in our order.
+pub fn asked(rules: &Rules) -> Vec<&'static str> {
+    FOLLOWED
+        .iter()
+        .filter(|(name, differs)| rules.cosmic2(name).is_some_and(differs))
+        .map(|(name, _)| *name)
+        .collect()
+}
+
+/// The other rows that change play, judged by the
+/// defaults the library's author gives. Rows about pictures and sizes of tables are not among them. The movement rows
+/// have two forms, `Name, 1, N` and `Name, N`; what of them is the original's anyway is not worked out here, but for a
+/// third of a move by road.
+const NOT_FOLLOWED: [Row; 25] = [
+    ("MovementMultipliers", |v| v != 0),
+    ("RailroadMultiplier", |_| true),
+    ("RiverMultiplier", |_| true),
+    ("AlpineMultiplier", |_| true),
+    ("NavigableRiversIntercardinal", |v| v == 0),
+    ("ImpassableAir", |v| v != 0),
+    ("FortifyDefense", |v| v != 3),
+    ("FortressDefense", |v| v != 4),
+    ("CityWallsDefense", |v| v != 6),
+    ("CoastalFortressDefense", |v| v != 4),
+    ("AegisVSAirDefense", |v| v != 6),
+    ("AegisVSMissileDefense", |v| v != 10),
+    ("SAMDefense", |v| v != 4),
+    ("SDIDefense", |v| v != 4),
+    ("TerrainDefenseForAir", |v| v == 0),
+    ("TerrainDefenseForSea", |v| v == 0),
+    ("TradeGoldMultiplier", |v| v != 100),
+    ("TradeScienceMultiplier", |v| v != 100),
+    ("NoIncrementalRushBuy", |v| v != 0),
+    ("ProductionCarryOver", |v| v != 0),
+    ("LWPreserveVeterancy", |v| v != 0),
+    ("AICapitalizationLimit", |v| v != 512),
+    ("BarbOffensiveUnitLimit", |v| v != 16),
+    ("PlayableTribes", |v| v & 0xfe != 0xfe),
+    ("PlayableDifficulties", |v| v & 0x3f != 0x3f),
+];
+
+/// The rows of these rules that ask for something no game follows yet.
+pub fn not_followed(rules: &Rules) -> Vec<&'static str> {
+    NOT_FOLLOWED
+        .iter()
+        .filter(|(name, differs)| rules.cosmic2(name).is_some_and(differs))
+        .map(|(name, _)| *name)
+        .collect()
+}
+
+/// What a city of `size` keeps when it would lose a citizen, by the value of its row.
+fn keeps(row: Option<i64>, size: u16) -> u16 {
+    match row {
+        Some(1) => size,
+        Some(2) if size <= 1 => size,
+        _ => size.saturating_sub(1),
+    }
+}
+
+impl WorldState {
+    fn row(&self, rules: &Rules, name: &str) -> Option<i64> {
+        (self.corrections & SCENARIO_RULES != 0)
+            .then(|| rules.cosmic2(name))
+            .flatten()
+    }
+
+    /// Whether a beaten defender dies without the others on its square.
+    pub(crate) fn dies_alone(&self, rules: &Rules) -> bool {
+        self.row(rules, "NoStackKills").is_some_and(|v| v != 0)
+    }
+
+    /// The units loaded on `ship`, wherever the ship is.
+    pub(crate) fn loaded_on(&self, rules: &Rules, ship: usize) -> Vec<usize> {
+        let u = &self.units[ship];
+        let kind = usize::from(u.type_id);
+        if rules.unit_domain(kind) != Some(2) || rules.unit_hold(kind).unwrap_or(0) == 0 {
+            return Vec::new();
+        }
+        self.tile_stack(u.x, u.y)
+            .into_iter()
+            .filter(|&i| {
+                let cargo = &self.units[i];
+                cargo.carrier == Some(ship as u16)
+                    && rules.unit_domain(usize::from(cargo.type_id)) != Some(2)
+            })
+            .collect()
+    }
+
+    /// The size of a city of `size` whose defender was beaten and that nothing protects.
+    pub(crate) fn size_after_attack(&self, rules: &Rules, size: u16) -> u16 {
+        keeps(self.row(rules, "CityPopulationLossAttack"), size)
+    }
+
+    /// The size of a city of `size` that was taken and would be `left` in the original.
+    pub(crate) fn size_left_by_capture(&self, rules: &Rules, size: u16, left: u16) -> u16 {
+        if left < size {
+            keeps(self.row(rules, "CityPopulationLossCapture"), size)
+        } else {
+            left
+        }
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests;

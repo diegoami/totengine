@@ -4006,6 +4006,46 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
     assert!(!late.game.world.corrected(crate::air::SPENT_ATTACKERS));
 }
 
+/// The rules a scenario asks ToTPP for (`crate::totpp`): a new game has them, unless the player leaves them out; a saved
+/// one goes on as it began; and rules without a row that differs know no such correction.
+#[test]
+fn a_new_game_follows_the_rules_its_scenario_asks_totpp_for() {
+    use crate::totpp::SCENARIO_RULES;
+    let save = crate::tests_support::rail_loop_save((23, 7), (40, 32), false);
+    let policy = crate::campaign::AiPolicy::AiV1;
+    let asking = |rows: &str| {
+        let mut rules = rules();
+        crate::totpp::tests::add(&mut rules, rows);
+        rules
+    };
+    let start =
+        |rules| HumanSession::scenario("test.sav", &save, rules, None, 1, policy, 9).unwrap();
+    for (rows, unwanted, written) in [
+        ("NoStackKills, 1", 0, 20 | SCENARIO_RULES),
+        ("NoStackKills, 1", SCENARIO_RULES, 20),
+        ("NoStackKills, 0", 0, 20),
+        ("RailroadMultiplier, 1, 5", 0, 20),
+    ] {
+        let mut s = start(asking(rows));
+        s.ask_corrections_but(unwanted).unwrap();
+        assert_eq!(s.follows_totpp_rules(), written != 20, "{rows}");
+        choose(&mut s);
+        send(&mut s, Command::EndTurn);
+        let text = s.checkpoint("x");
+        assert!(
+            text.contains(&format!(" corrections {written}\n")),
+            "{rows}"
+        );
+        let source = Some((save.as_slice(), None));
+        let loaded = HumanSession::restore_with(asking(rows), "x", &text, source).unwrap();
+        assert_eq!(loaded.follows_totpp_rules(), written != 20, "{rows}");
+        assert_eq!(loaded.checkpoint("x"), text);
+        // A game without them cannot take them up when it has begun.
+        s.ask_corrections().unwrap();
+        assert_eq!(s.follows_totpp_rules(), written != 20, "{rows}");
+    }
+}
+
 /// The remark line of the shipped `@UNITS` that begins with `:` (`UNIT_TABLE`): no city offers it, in no game. A new
 /// game's rules end where the original's do, for its players too; an older game goes on with the unit more, so that it
 /// replays.

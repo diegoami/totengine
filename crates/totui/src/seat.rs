@@ -32,7 +32,7 @@ pub fn begin(
     };
     let mut s = HumanSession::scenario_initialized_current(input, civ, policy, seed, identity)?;
     // First, for an event of the opening turn may need one.
-    s.ask_corrections()?;
+    s.ask_corrections_but(files.unwanted())?;
     // The events of the turn the scenario begins on, as in the original.
     if s.may_run_opening_events() {
         submit(&mut s, Command::OpeningEvents)?;

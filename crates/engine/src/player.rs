@@ -2379,6 +2379,10 @@ impl Game {
                 events.is_some_and(EventEngine::has_rules_left_out),
                 crate::events::EVENT_RULES,
             )
+            | when(
+                !crate::totpp::asked(&self.rules).is_empty(),
+                crate::totpp::SCENARIO_RULES,
+            )
     }
 
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for

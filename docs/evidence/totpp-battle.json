@@ -1,0 +1,31 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "library": {
+    "name": "TOTPP.dll 0.18.4, by TheNamelessOne",
+    "sha256": "f92c67b1c3e232330fa093328713970f88ca65011a68215da8394bbf12c9e5a3"
+  },
+  "patches": {
+    "NoStackKills": "0x544700",
+    "CityPopulationLossAttack": "0x5447dd",
+    "CityPopulationLossCapture": "0x53dc0e"
+  },
+  "answered_by_the_probe": "the look-up of @COSMIC2 rows, the log, memmove, memset and VirtualProtect",
+  "contexts": {
+    "capture 0": 216,
+    "capture 1": 216,
+    "capture 2": 216,
+    "city 0": 144,
+    "city 1": 144,
+    "city 2": 144,
+    "loss 0 carrier": 15,
+    "loss 0 land": 15,
+    "loss 0 sea": 15,
+    "loss 0 shore": 15,
+    "loss 1 carrier": 135,
+    "loss 1 land": 135,
+    "loss 1 sea": 135,
+    "loss 1 shore": 135
+  },
+  "vectors_sha256": "fe267d1590dfd38d4f8f2ff8b0f1d714b50d446f3fc5bdafc9e97f6448635dfb",
+  "scope": "Rows of ToTPP's @COSMIC2 about battles, played by the original with the installed library's own patches in it.\n\n`tools/totpp_library.py` maps TOTPP.dll (0.18.4) beside the unpatched civ2.bak and lets the library write its calls into\nit: NoStackKills over the stack kill at 0x544700, CityPopulationLossAttack over 0x5447dd and CityPopulationLossCapture\nover 0x53dc0e. Then the contexts of three older probes run again:\n\n* loss    - tools/unit_loss_check.py's battles at sea, on shore and on land, with NoStackKills, from another seed; the\n            carrier kind is the sea kind with aeroplanes on the defender's square;\n* city    - tools/battle_city_loss_check.py's cities whose defender was attacked, sizes 1, 2 and 4;\n* capture - the population part 0x53da34..0x53dc1f of a capture, as in tools/capture_check.py.\n\nA line starts with its part and the value of the row, 0 included: there the library does what the original does."
+}

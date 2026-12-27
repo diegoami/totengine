@@ -37,6 +37,27 @@ pub(crate) fn rules() -> Rules {
     tot_kit::parse_rules(&rules_text())
 }
 
+/// [`rules`] with so many unit types; the last is the best that anybody can build, the others past the 80th nobody's.
+pub(crate) fn with_types(count: usize) -> Rules {
+    let text = rules_text();
+    let (before, rest) = text.split_once("@UNITS\n").unwrap();
+    let (rows, after) = rest.split_once('@').unwrap();
+    let mut units: Vec<String> = (rows.lines().filter(|l| !l.trim().is_empty()))
+        .map(String::from)
+        .collect();
+    let row = |name: &str, prerequisite: &str| {
+        format!("{name}, nil, 0, 1., 0, 3a, 3d, 1h, 1f, 1, 0, 1, {prerequisite}, 000000000000000")
+    };
+    while units.len() < count {
+        units.push(row("Nobody's", "no"));
+    }
+    units[count - 1] = row("Best", "nil");
+    let text = format!("{before}@UNITS\n{}\n\n@{after}", units.join("\n"));
+    let rules = tot_kit::parse_rules(&text);
+    assert_eq!(rules.section("UNITS").unwrap().rows.len(), count);
+    rules
+}
+
 /// [`rules`] with one unit type in the air.
 fn airborne(kind: u8) -> Rules {
     let text = rules_text();
@@ -372,6 +393,25 @@ fn native_computer_steps() {
         total > 900 && seen["zone"] > 100 && seen["roll-failed"] > 80,
         "{seen:?}"
     );
+}
+
+/// The original has 100 advances: what a file lists after them is not read.
+#[test]
+fn rows_after_the_hundredth_advance_count_for_nothing() {
+    use crate::ai_research::ValueRules;
+    let text = rules_text();
+    let (before, rest) = text.split_once("@CIVILIZE\n").unwrap();
+    let rows: Vec<&str> = rest.lines().take_while(|l| !l.is_empty()).collect();
+    let after = rest.lines().skip(rows.len()).collect::<Vec<_>>().join("\n");
+    let with = |more: usize| {
+        let more = vec!["Beyond, 99, 9, nil, nil, 0, 0"; more];
+        let all = [rows.as_slice(), &more].concat().join("\n");
+        let rules = tot_kit::parse_rules(&format!("{before}@CIVILIZE\n{all}\n{after}"));
+        format!("{:?}", ValueRules::from_rules(&rules).unwrap().advances)
+    };
+    assert!(rows.len() <= 100, "{}", rows.len());
+    let full = 100 - rows.len();
+    assert_eq!(with(full + 1), with(full));
 }
 
 /// The order of the slots and the number of runs, held against the ported loop `0x51b414`

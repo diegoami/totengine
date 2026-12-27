@@ -393,10 +393,31 @@ impl WorldState {
                     if self.hold_order_pass(i + 1) {
                         return;
                     }
+                } else if self.corrected(crate::air::SENT_UNITS) {
+                    self.march(rules, i);
                 }
             } else {
                 self.units[i].orders = begin_turn_orders(orders);
             }
+        }
+    }
+
+    /// A computer's unit that an event has sent somewhere (MOVEUNIT) and that no AI of the original's runs: it goes on
+    /// (engine policy). A defender in a city, and the last unit of one, stay, as the original's AI leaves them;
+    /// they are the player's again.
+    fn march(&mut self, rules: &Rules, unit: usize) {
+        let u = &self.units[unit];
+        let (at, civ) = ((u.x, u.y), u.owner);
+        let at_home = (self.cities.iter())
+            .any(|c| c.city_id != 0 && (c.x, c.y) == at && (c.owner & 0x0f) as u8 == civ);
+        let alone = || {
+            let mut here = self.units.iter().filter(|o| o.id != 0 && (o.x, o.y) == at);
+            here.nth(1).is_none()
+        };
+        if at_home && (rules.unit_role(usize::from(u.type_id)) == Some(1) || alone()) {
+            self.units[unit].orders = NONE;
+        } else {
+            self.advance_goto(rules, unit);
         }
     }
 

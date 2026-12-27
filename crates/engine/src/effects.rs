@@ -52,6 +52,11 @@ pub enum Applied {
         count: u32,
         at: (u16, u16),
     },
+    /// So many units of civ `civ` are on their way (MOVEUNIT).
+    Sent {
+        civ: u8,
+        units: usize,
+    },
     /// Civ `civ` received advance `advance` (GIVETECHNOLOGY).
     Advance {
         civ: u8,
@@ -96,6 +101,86 @@ impl WorldState {
             .iter()
             .find(|c| c.plural.eq_ignore_ascii_case(n))
             .map(|c| c.id)
+    }
+
+    /// MOVEUNIT (`0x4d26e2`): the units, the last slot first, that belong to the computer civ, stand between the
+    /// corners and have no lasting orders, go to `to`; the AI leaves them alone on the way (mission `0x37`).
+    ///
+    /// The unpatched original compares the type with the unit's slot, so that a named type sends whoever stands
+    /// in that slot; here it is compared with the unit's type, as in ToTPP (`[MoveUnitEvent]`), for which the
+    /// scenarios that name one were made.
+    fn send_units(
+        &mut self,
+        rules: &Rules,
+        unit: Option<&str>,
+        owner: &str,
+        (rect, map): ([(i32, i32); 4], i32),
+        to: (i32, i32),
+        number: Option<i32>,
+    ) -> Applied {
+        const MISSION: u8 = 0x37;
+        if !self.corrected(crate::air::SENT_UNITS) {
+            return Applied::Skipped("this game began before MOVEUNIT was played".into());
+        }
+        let Some(civ) = self.civ_by_name(owner) else {
+            return Applied::Skipped(format!("unknown civ {owner:?}"));
+        };
+        let lives = self.ai_state.alive_mask >> civ & 1 != 0;
+        if !lives || self.is_human(civ) {
+            return Applied::Skipped(format!("{owner:?} is no living computer civ"));
+        }
+        let kind = unit.map(|name| {
+            let mut names = rules.unit_names().into_iter();
+            names.position(|n| n.trim().eq_ignore_ascii_case(name.trim()))
+        });
+        if kind == Some(None) {
+            return Applied::Skipped(format!("unknown unit {unit:?}"));
+        }
+        let goal = (u16::try_from(to.0), u16::try_from(to.1));
+        let (Ok(x), Ok(y), 0) = (goal.0, goal.1, map) else {
+            return Applied::Skipped("off the map that is played".into());
+        };
+        let mut sent = 0;
+        for slot in (0..self.units.len()).rev() {
+            let u = &self.units[slot];
+            let t = usize::from(u.type_id);
+            let (at, bound) = ((i32::from(u.x), i32::from(u.y)), &rect);
+            let inside = bound[0].0 <= at.0
+                && bound[1].0 >= at.0
+                && bound[2].0 >= at.0
+                && bound[3].0 <= at.0
+                && bound[0].1 <= at.1
+                && bound[1].1 <= at.1
+                && bound[2].1 >= at.1
+                && bound[3].1 >= at.1;
+            // Asleep, at work, under way and on alert are lasting orders; no orders and fortified are not.
+            let free = matches!(u.orders, 0..=2 | 0x80..=0xff);
+            if u.id == 0
+                || u.owner != civ
+                || kind.flatten().is_some_and(|k| k != t)
+                || rules.unit_attack(t).unwrap_or(0) as i8 >= 0x63
+                || !free
+                || !inside
+                || self.map.stored_index(u.x, u.y).is_none()
+            {
+                continue;
+            }
+            let id = u.id;
+            let unit = &mut self.units[slot];
+            unit.orders = crate::goto::GOTO;
+            unit.goto = Some((x, y));
+            if let Some(ai) = &mut self.native_ai {
+                ai.memory(slot, id).mission = MISSION;
+            }
+            sent += 1;
+            if number.is_some_and(|n| n <= sent && n != -2) {
+                break;
+            }
+        }
+        Applied::Sent {
+            civ,
+            units: sent as usize,
+        }
     }
 
     /// RECEIVEDTECHNOLOGY inputs: per civ, the advances it knows (native
@@ -243,6 +328,14 @@ impl WorldState {
                 *t = changed_money(*t, *amount);
                 Applied::Money { civ, treasury: *t }
             }
+            Effect::MoveUnit {
+                unit,
+                owner,
+                rect,
+                map,
+                to,
+                number,
+            } => self.send_units(rules, unit.as_deref(), owner, (*rect, *map), *to, *number),
             // Handler 0x4d2102: each unit scans the locations (from a CRT
             // `rand() % n` start under Randomize, no wraparound) for the
             // first valid one. InCapital puts it in the owner's first Palace
@@ -867,6 +960,115 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
             c.plural = "Others".into();
         }
         (w, tot_kit::parse_rules(RULES))
+    }
+
+    /// Every context of `tools/move_unit_check.py`: the original's parser and handler on the text, with ToTPP's
+    /// comparison of the type in the contexts `T`.
+    #[test]
+    fn native_move_unit_vectors() {
+        let (mut base, _) = world();
+        let names = [
+            "Raiders",
+            "Reds",
+            "Blues",
+            "Greens",
+            "Old Golds",
+            "Whites",
+            "Blacks",
+            "Greys",
+        ];
+        let civ = base.civs[0].clone();
+        base.civs = (1..8)
+            .map(|id| {
+                let mut c = civ.clone();
+                (c.id, c.plural) = (id, names[usize::from(id)].into());
+                c
+            })
+            .collect();
+        (base.map.stored_w, base.map.stored_h) = (20, 30);
+        let types: Vec<String> = (0..80)
+            .map(|i| {
+                let name = match i {
+                    12 => "Anybody".into(),
+                    41 => "Unit 7".into(),
+                    _ => format!("Unit {i}"),
+                };
+                let attack = if i == 9 { 99 } else { 1 };
+                format!(
+                    "{name}, nil, 0, 1., 0, {attack}a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000"
+                )
+            })
+            .collect();
+        let rules = tot_kit::parse_rules(&format!("@UNITS\n{}\n", types.join("\n")));
+        let unit = base.units[0].clone();
+        base.corrections = crate::air::SENT_UNITS;
+        // The engine's name for the original's civ 0, whatever the file calls it.
+        let named = |c: usize| if c == 0 { "Barbarians" } else { names[c] }.to_string();
+        let (mut contexts, mut sent) = (0, 0);
+        let vectors = include_str!("../../../docs/evidence/move-unit-vectors.txt");
+        for line in vectors.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<&str> = line.split('\t').collect();
+            let number = |i: usize| f[i].parse::<usize>().unwrap();
+            let list = |t: &str| -> Vec<i32> { t.split(',').map(|v| v.parse().unwrap()).collect() };
+            let mut w = base.clone();
+            w.ai_state.alive_mask = number(3) as u8;
+            w.human_mask = number(4) as u8;
+            w.units = (f[5].split(';').enumerate())
+                .map(|(slot, text)| {
+                    let v = list(text);
+                    let mut u = unit.clone();
+                    // Units on other maps are not in the engine's world.
+                    let here = v[6] != 0 && v[5] == 0;
+                    u.id = if here { slot as u32 + 1 } else { 0 };
+                    (u.x, u.y, u.type_id) = (v[0] as u16, v[1] as u16, v[2] as u8);
+                    (u.owner, u.orders, u.goto) = (v[3] as u8, v[4] as u8, None);
+                    u
+                })
+                .collect();
+            let text: Vec<String> = f[6]
+                .split('|')
+                .map(|l| match l.to_lowercase().as_str() {
+                    "owner=raiders" => "owner=Barbarians".into(),
+                    _ => l.to_string(),
+                })
+                .collect();
+            let mut events = EventEngine::new(tot_kit::parse_events(&text.join("\n")).unwrap());
+            assert!(events.sends_units());
+            let ctx = Ctx {
+                attacker: Some(named(number(1))),
+                defender: Some(named(number(2))),
+                unit: Some("Unit 3".into()),
+                ..Default::default()
+            };
+            let before = w.clone();
+            let applied = w.fire_event(&rules, &mut events, "UNITKILLED", &ctx);
+            assert_eq!(applied.len(), 1, "{line}");
+            let got: Vec<Vec<i32>> = (0..w.units.len())
+                .filter(|&i| w.units[i].goto.is_some())
+                .map(|i| {
+                    let (x, y) = w.units[i].goto.unwrap();
+                    vec![i as i32, x.into(), y.into()]
+                })
+                .collect();
+            let want: Vec<Vec<i32>> = match f[7] {
+                "-" => Vec::new(),
+                some => some.split(';').map(list).collect(),
+            };
+            assert_eq!(got, want, "{line}");
+            for (new, old) in w.units.iter().zip(&before.units) {
+                let orders = if new.goto.is_some() { 0x0c } else { old.orders };
+                assert_eq!(new.orders, orders);
+            }
+            (contexts, sent) = (contexts + 1, sent + got.len());
+            // A game that began before sends nobody.
+            let mut old = before.clone();
+            old.corrections = 0;
+            let mut events = EventEngine::new(tot_kit::parse_events(&text.join("\n")).unwrap());
+            old.fire_event(&rules, &mut events, "UNITKILLED", &ctx);
+            assert!(old.units.iter().all(|u| u.goto.is_none()));
+        }
+        assert_eq!(contexts, 3000);
+        assert!(sent > 2500, "{sent}");
     }
 
     #[test]

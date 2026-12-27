@@ -3,7 +3,20 @@
 //! food and count foreign units before the room check. Both are explicit inputs.
 
 const NO_RECOMMENDATION: i32 = 999;
-pub const UNIT_TYPES: usize = 80;
+/// The rows of the tables by unit type: ToTPP allows 127, the original has [`NATIVE_UNIT_TYPES`]. The rows past the
+/// Rules' own are those of a type nobody can build, so a game of 80 types is played as if the tables ended there.
+pub const UNIT_TYPES: usize = 127;
+pub const NATIVE_UNIT_TYPES: usize = 80;
+
+/// A table by unit type from a native vector, which has the original's rows; `rest` stands in the others.
+#[cfg(test)]
+pub(super) fn native_rows<T: Copy>(rest: T, mut read: impl FnMut(usize) -> T) -> [T; UNIT_TYPES] {
+    let mut rows = [rest; UNIT_TYPES];
+    for (at, row) in rows[..NATIVE_UNIT_TYPES].iter_mut().enumerate() {
+        *row = read(at);
+    }
+    rows
+}
 pub const WONDERS: usize = 28;
 pub const ADVANCES: usize = 100;
 pub const PLAN_NOTES: usize = 16;
@@ -244,7 +257,7 @@ impl<'a> Situation<'a> {
             .cities
             .iter()
             .filter(|c| c.live)
-            .any(|c| c.owner >= 8 || !(-67..80).contains(&c.production))
+            .any(|c| c.owner >= 8 || !(-67..UNIT_TYPES as i32).contains(&i32::from(c.production)))
             || input
                 .units
                 .iter()

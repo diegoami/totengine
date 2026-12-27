@@ -5,12 +5,14 @@
     python3 tools/scenario_survey.py --table OUT.jsonl
 
 LIST has a scenario a line: a name, its ages (comma between them) and the path of the file, with tabs between
-them; a path "-" and a fourth field say why there is no file. OUT gets a line of JSON a scenario, with names and
+them; a path "-" and a fourth field say why there is no file. A path without a leading "/" is inside the
+installation of CIVTOT_HOME, where the files have to lie. OUT gets a line of JSON a scenario, with names and
 numbers only. A scenario that OUT holds already is not asked again. Nothing of a scenario is run but its board.
 """
 
 import argparse
 import json
+import os
 import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
@@ -24,7 +26,9 @@ SHORT = {"original-units-1": "original's AI", "builtin-1": "own bot"}
 def ask(*args, wait):
     """The example's line, or what stopped it."""
     try:
-        run = subprocess.run([SURVEY, *map(str, args)], capture_output=True, text=True, timeout=wait)
+        path, *rest = map(str, args)
+        path = Path(os.environ["CIVTOT_HOME"]) / path
+        run = subprocess.run([SURVEY, path, *rest], capture_output=True, text=True, timeout=wait)
     except subprocess.TimeoutExpired:
         return {"error": f"hangs: no answer in {wait} s"}
     if run.returncode or not run.stdout.strip():

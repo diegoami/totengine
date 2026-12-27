@@ -9,7 +9,6 @@ use crate::city_production::retained_shields;
 
 const FIRST_WONDER: i8 = -40;
 const LAST_WONDER: i8 = -67;
-const ASK_CHOOSER: i32 = 99;
 const WONDER_GROUPS: usize = 4;
 const STARTED: u8 = 1;
 const ABANDONED: u8 = 2;
@@ -158,10 +157,11 @@ pub struct Outcome {
 /// Plan a production change from an immutable caller snapshot. The chooser
 /// callback runs only for `Choose`. The wonder callback runs only when the
 /// original asks whether the owner still holds a potentially abandoned wonder.
+/// `None` is no answer: the original takes every number from 99 on for that, where ToTPP has unit types.
 pub fn wrap<E>(
     input: &Inputs<'_>,
     request: Request,
-    choose: impl FnOnce(&[u8; UNIT_TYPES]) -> Result<i32, E>,
+    choose: impl FnOnce(&[u8; UNIT_TYPES]) -> Result<Option<i32>, E>,
     active_wonder: impl FnOnce(u8, usize) -> bool,
 ) -> Result<Outcome, Error<E>> {
     if input.scope.network_game {
@@ -191,11 +191,7 @@ pub fn wrap<E>(
     let selected = match request {
         Request::Choose => {
             let answer = choose(&counts).map_err(Error::Chooser)?;
-            if answer < ASK_CHOOSER {
-                Some(Production::from_code(answer)?)
-            } else {
-                None
-            }
+            answer.map(Production::from_code).transpose()?
         }
         Request::Apply(production) => Some(production),
     };

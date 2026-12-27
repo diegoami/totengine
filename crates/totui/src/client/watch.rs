@@ -19,7 +19,7 @@ mod show;
 #[cfg(test)]
 mod tests;
 
-use show::Show;
+use show::{Show, Side};
 
 /// The result waits this long for a "Stop here".
 const RESULT: Duration = Duration::from_secs(20);
@@ -417,7 +417,7 @@ impl Client {
                     Follow::Here => next(0).unwrap_or(Follow::Everybody),
                 };
                 self.status = match w.follow {
-                    Follow::Civ(_) => format!("Following the {}.", self.followed()),
+                    Follow::Civ(_) => format!("Following {}.", Side::new(&self.followed()).the()),
                     Follow::Everybody => "Following everybody.".into(),
                     Follow::Here => "The camera stays where you put it.".into(),
                 };
@@ -452,7 +452,7 @@ impl Client {
                 }
                 loaded.session.watch_from(next.map(|c| c.0))?;
                 self.status = match next {
-                    Some((_, name)) => format!("The map as the {name} know it."),
+                    Some((_, name)) => format!("The map as known to {}.", Side::new(name).the()),
                     None => "The whole map.".into(),
                 };
                 self.city = None;

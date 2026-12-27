@@ -342,19 +342,20 @@ impl HumanSession {
         });
         // The turn's start may have put a person's question.
         session.decision = None;
-        if session.game.may_run_opening_events() {
-            session.game.run_opening_events(viewer)?;
-        }
-        // As a new game of a person's asks for it.
-        if session.may_close_terrain() {
-            session.game.close_terrain(viewer);
-        }
+        // First of all, for an opening event may need one.
         match session.may_correct() {
             0 => {}
             which => {
                 session.game.correct(viewer, which)?;
                 session.seat_players_anew()?;
             }
+        }
+        if session.game.may_run_opening_events() {
+            session.game.run_opening_events(viewer)?;
+        }
+        // As a new game of a person's asks for it.
+        if session.may_close_terrain() {
+            session.game.close_terrain(viewer);
         }
         if let Some(lists) = session.may_name_cities() {
             session.game.name_cities(viewer, lists)?;
@@ -452,11 +453,13 @@ impl HumanSession {
             .collect()
     }
 
-    /// How often the original's AI came to something its port lacks: a value nobody wrote, or a place it
-    /// does not reach. 0 in every game that is sound.
+    /// How often the original's AI came to something its port lacks: a value nobody wrote, a place it does not reach, or
+    /// a city it could not choose an item for. 0 in every game that is sound.
     pub fn unported_reads(&self) -> u64 {
         let ai = self.game.world.native_ai.as_ref();
-        ai.map_or(0, |ai| ai.tally.missing + ai.tally.off_the_map)
+        ai.map_or(0, |ai| {
+            ai.tally.missing + ai.tally.off_the_map + ai.tally.production_refusals
+        })
     }
 
     /// Whose move it is, 0 the barbarians' and `None` the end of the round.

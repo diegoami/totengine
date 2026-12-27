@@ -947,6 +947,49 @@ pub(crate) mod tests {
         assert_eq!((w.units[0].orders, w.units[0].goto), (NONE, Some((8, 2))));
     }
 
+    /// The units of a computer civ that an event has sent (MOVEUNIT) walk at its turn's start, in games that play the
+    /// action; its garrisons stay.
+    #[test]
+    fn a_computers_sent_units_march_and_its_garrisons_stay() {
+        let rules = rules();
+        let sent = |corrections: u32, change: &dyn Fn(&mut WorldState)| {
+            let mut w = world((2, 2));
+            (w.human_mask, w.corrections) = (0, corrections);
+            for c in &mut w.cities {
+                c.city_id = 0;
+            }
+            (w.units[0].orders, w.units[0].goto) = (GOTO, Some((8, 2)));
+            change(&mut w);
+            for _ in 0..3 {
+                w.start_turn(&rules);
+                w.turn_begun = 0;
+                w.begin_civ_turn(&rules, 1);
+            }
+            (w.units[0].x, w.units[0].orders)
+        };
+        let on = crate::air::SENT_UNITS;
+        assert_eq!(sent(on, &|_| ()), (8, NONE));
+        assert_eq!(sent(0, &|_| ()), (2, GOTO), "an older game");
+        let city = |w: &mut WorldState, owner: u16| {
+            let c = &mut w.cities[0];
+            (c.city_id, c.x, c.y, c.owner, c.map_id) = (7, 2, 2, owner, 0);
+        };
+        assert_eq!(sent(on, &|w| city(w, 1)), (2, NONE), "a defender");
+        // The Settlers are no defenders: they stay as the last of the city, and go when another holds it.
+        let settlers = |w: &mut WorldState| {
+            city(w, 1);
+            w.units[0].type_id = 0;
+        };
+        assert_eq!(sent(on, &settlers), (2, NONE), "the last one");
+        let relieved = |w: &mut WorldState| {
+            settlers(w);
+            let mut other = w.units[0].clone();
+            (other.id, other.type_id, other.orders, other.goto) = (10, 1, NONE, None);
+            w.units[1] = other;
+        };
+        assert_eq!(sent(on, &relieved), (8, NONE));
+    }
+
     /// The first tile the finder names for unit 0 toward `target`.
     fn first_step(w: &mut WorldState, rules: &Rules, target: (u16, u16)) -> Option<(u16, u16)> {
         let u = &mut w.units[0];

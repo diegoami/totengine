@@ -439,6 +439,43 @@ fn an_adjective_has_no_article_before_a_unit() {
     }
 }
 
+#[test]
+fn a_side_named_as_a_state_reads_as_one() {
+    use super::show::Side;
+    for (name, wanted) in [
+        ("West Romans", "the West Romans"),
+        ("The Tribe", "the Tribe"),
+        ("French", "the French"),
+        ("Sung Chinese", "the Sung Chinese"),
+        ("United States", "the United States"),
+        ("British Empire", "the British Empire"),
+        ("Austria", "Austria"),
+        ("South Vietnam", "South Vietnam"),
+        ("everybody", "everybody"),
+    ] {
+        assert_eq!(Side::new(name).the(), wanted);
+    }
+}
+
+/// An author's lines stay as they are where they fit; a longer one runs on in the next, and a cut is seen.
+#[test]
+fn an_events_long_lines_run_on() {
+    use super::show::card_lines;
+    let long = "^^ None have seen the bowmaster since he was hired to scout around the old mill\n\
+                ^^ and the dark woods.\n^\n^^ Nobody asks.\n";
+    assert_eq!(
+        card_lines(long),
+        [
+            "None have seen the bowmaster since he was hired to scout around the old",
+            "mill and the dark woods.",
+            "Nobody asks."
+        ]
+    );
+    let many: String = (0..12).map(|n| format!("Line {n}.\n")).collect();
+    let lines = card_lines(&many);
+    assert_eq!((lines.len(), lines[9].as_str()), (10, "Line 9. …"));
+}
+
 /// The marks for the layout at a line's start are never drawn: not on the card, in the log, or in the
 /// ordinary event box. Self-skips without CIVTOT_HOME.
 #[test]

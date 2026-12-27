@@ -14,6 +14,35 @@ The files are the Scenario League wiki's; none is in the repository. Names and n
 
 Mutations: `save-frames.json`, `crates/tot-kit/src/sav.rs`, test filter `sav::`, 16 of 16.
 
+## MOVEUNIT: a computer's army goes where the scenario sends it
+
+18 of the 48 scenarios have it, 477 actions in all, most of the industrial age and the World Wars among them. Of the installed ones two spare files of Hannibal have it.
+
+**What the original does** (*native*, `tools/move_unit_check.py`, evidence `move-unit.json`, `move-unit-vectors.txt`: 3,000 event files read by its parser `0x4d3e44` and run by its handler `0x4d26e2`): it goes through the units from the last slot down. A unit of the named civ between the four corners gets the orders "Go to", the destination and the mission `0x37`, which the strategy pass then leaves alone (`0x508799`). Left out are units asleep, at work, under way or on alert, and missiles. A person's units and a dead civ's are not sent. `numbertomove` is required: without it, or with a remark behind a name, the original refuses the whole file.
+
+**A defect of the original, and whom we follow.** It compares the unit type of the event with the number of the unit's *slot* (`0x4d284c`), so that `unit=` with a name sends whoever stands in that slot; only ANYUNIT works. In 456 of 1,419 contexts with a name that makes a difference. ToTPP mends it (`[MoveUnitEvent]`, on in the installed `TOTPP.ini`) by comparing the unit's type. The engine does as ToTPP, for which the scenarios that name a type were made.
+
+**Which games.** A correction bit of new games, 64, asked for only where the events have the action; older games go on without. It is asked for before the opening events now, for one of them may need it; `may_run_opening_events` allows that.
+
+**What becomes of the order.** With the original's AI the unit's visit carries it out, as in the original: units in the open march, a city's defenders stay (Frederick the Great, 25 turns: of 3,198 unit turns without a step 2,830 were in cities). `builtin-1` does not know the order, so the turn's order pass walks it (`WorldState::march`, engine policy); a defender in a city and the last unit of one stay.
+
+**Not done:** units on other maps than the first.
+
+Mutations: `move-unit.json`, `crates/engine/src/effects.rs`, `native_move_unit`, 15 of 15.
+
+## Unit types past the 80th
+
+The original has 80 rows: a civ's record counts its units by type in 80 bytes, and its own parser knows no further type. ToTPP's `[Units]` adds some, and Burma Campaign and the Spanish Civil War use them. The strategy pass already passed over their count; when it disbanded such a unit it asked for the count all the same and crashed. Now the living units are asked (`strategy_missions.rs`). `a_unit_of_a_type_past_the_table_is_disbanded_too` takes the native cases in which a unit is disbanded and gives its type the number 82. Both scenarios play since, the Spanish Civil War to its deadline.
+
+## Smaller stoppers
+
+* **Several maps of which only the first is lived on** (Battle World War II, The Lost Colony): the original's AI plays them, and the preflight says that nobody lives on the others. Where somebody does, it refuses as before.
+* **A row after the hundredth advance** (The Lost Colony has 101): not read, as the original has room for 100. It stopped both AIs.
+* **No last turn:** the preflight says so. `ARENA_TURNS`, and `--turns` of `tools/arena.py run`, stop a game after that many rounds.
+
+* **Cities without a unit on the other maps** (Napoléon I, 14 that its script keeps): played as well, and the preflight names how many are left out and whose.
+* **A unit without hit points** (Napoléon I's placeholder "DO NOT USE", which only its script forbids to build): the defender's rating divides by them, in the original too (`0x53fb60`). Such a unit counts as having one point here.
+
 ## Registry texts
 
 ### `docs/evidence/mutations/README.md`
@@ -21,11 +50,39 @@ Mutations: `save-frames.json`, `crates/tot-kit/src/sav.rs`, test filter `sav::`,
 | `save-frames.json` | `crates/tot-kit/src/sav.rs` | `sav::` (`-p tot-kit --lib`) | 16 |
 | `staged-talks.json` | `crates/engine/src/native_ai/parley.rs` | `native_staged_talks` | 18 |
 | `staged-loop.json` | `crates/engine/src/native_ai.rs` | `the_loop_visits` | 5 |
+| `further-types.json` | `crates/engine/src/original_production/situation.rs` | `types_past_the` | 2 |
+| `further-types-answer.json` | `crates/engine/src/original_production/chooser_wrapper.rs` | `types_past_the` | 1 |
+| `further-types-checksum.json` | `crates/engine/src/original_production/state.rs` | `further_types_are` | 2 |
+| `move-unit.json` | `crates/engine/src/effects.rs` | `native_move_unit` | 15 |
 
 ### `CHANGELOG.md` (Unreleased)
 
 - Scenarios of Test of Time's first version (0x31) and of ToTPP's older releases (0x33) open, and so do files with a city that has no name.
-- The original's AI plays scenarios with the option for civilizations whose friends and foes are given (0x8000): Cradle of Blood, Ancient Steel and others. It treats an ally in talks as the original does.
+- The original's AI plays scenarios with the option for civilizations whose friends and foes are given (0x8000): Cradle of Blood, Ancient Steel and others.
+- The scenario event MOVEUNIT sends a computer civilization's units on their way, in new games.
+- The original's AI builds in scenarios with more than 80 unit types. No computer city chose anything there before: American War of Independence, Napoleon I, the Spanish Civil War, Korea, Burma and others.
+- The original's AI plays scenarios of several maps where no unit stands on the others: Napoleon I, Battle World War II, Lost Colony.
+- A scenario's folder may bear an accent.
+- Watching: nations read as such ("France takes Ulm from Austria"), a calendar of turns is not written twice, long names fit the Follow button, long event texts keep their lines and show where they are cut.
+
+## One scenario of each age in the client
+
+Watched in the browser client at 1920 × 1080, start box, normal, film and fast: Cradle of Blood (bronze), Mongols (medieval), American War of Independence (18th century), Napoléon I, American Civil War, Red October (First World War), Battle of France, Vietnam, Bitterfrost V (fantasy). Terrain, units, cities, names, dates and tables are each scenario's own. Repaired, in `watch/show.rs`, `watch/draw.rs` and `resources.rs`: "France take Nürnberg from the Austria"; "Turn 2 · Turn 2"; a cut "Follow Khaarov Commonwe"; event lines broken after a word or two; an event text cut without a sign; a folder with an accent was listed and then refused.
+
+## More than 80 unit types: nobody built anything
+
+The American War of Independence ran 90 rounds without one city changing hands. Every one of its cities starts on Capitalization, where the original's city phase leaves it (`0x4c62b2`, `0x4c7760`), until the chooser `0x434d81` is asked: after a discovery, a lost defender, a change of the landmass's policy. It was asked 1,064 times in 90 rounds and **refused each time by our port** (`InvalidFacts`): a living unit of a type from 80 on, anywhere in the world, was outside its tables. The refusal was counted and shown nowhere.
+
+Of the scenarios looked at, those with units of ToTPP's further types were hit: American War of Independence, Napoléon I, Spanish Civil War, Korean War Redux, Vietnam, Burma, Caesar's Gallic Wars, Kyokujitsu, Operation Sea Lion, El Aurens have more than 81 rows. What this file and the table said of them before ("plays to its end") was true and empty.
+
+* The tables by type have 127 rows (`UNIT_TYPES`). Rows past the Rules' own are of a type nobody can build. *Ours*: how ToTPP itself walks its longer tables is not known here; they are walked as the original walks its 80.
+* The original takes 99 and more for "no answer" of the chooser. ToTPP has types there; the chooser's own word for nothing is 999, so its answer is read before the wrapper.
+* The checksum of a game has the further rows only where one is set. Four games of the Fall of Rome begun before replay to the same board. A saved game of `original-units-1` in one of these scenarios goes otherwise now, and is refused with the usual sentence.
+* `HumanSession::unported_reads`, which `watch_scenario` and the survey print, counts these refusals from now on. 0 in every scenario tried since.
+
+American War of Independence, seed 1, 90 rounds: 47 attacks and no city before, 567 attacks and 9 cities now.
+
+Three tests of the vectors' code refused type 80 or 81 as past the table; the limit they hold is 127 now, and 81, 99 and 126 are tested as answers.
 
 ## Option 0x8000: Cradle of Blood and five others for the original's AI
 
@@ -43,7 +100,9 @@ The option is made for one design: the civs 1, 3, 6 and 7 have their friends and
 
 *Native*, `tools/staged_talks_check.py`, evidence `staged-talks.json`, `staged-talks-vectors.txt`: 1,000 whole talks `0x450421`, of which 222 end otherwise without the option, and 304 times the weighing `0x44729b` for itself, half of them of allies. All replayed.
 
-**Found by it:** the weighing left out five places for allies, in every game: an ally's missiles are not feared, its civ is 25 points calmer and never above 74, asks firmly only when it means war, and does not break its treaties. They are ported now. So games of `original-units-1` with an ally of the person can go differently.
+**Found by it:** the weighing left out five places for allies, in every game: an ally's missiles are not feared, its civ is 25 points calmer and never above 74, asks firmly only when it means war, and does not break its treaties. They are ported now, and **no game shows it yet**: talks of allies are not ported, so the engine holds none (`WorldState::open_window`), and nothing else weighs a person. The same holds for what the option says of an allied 7. A build that differs in these five places alone played eight games of 60 turns to the same byte.
+
+**Saved games.** 24 games of `original-units-1` saved at `6089c79f`, before other changes of that AI's play, are all refused with the usual sentence ("This game was saved by a build of ToTEngine in which the original's AI (experimental) played differently …"); four of `builtin-1` load and end with the same board.
 
 Played with seed 1 for 110 seconds, four at a time: Ancient Steel to turn 125, Cradle of Blood to 99 and 86, Dictator II to 63, Dictator V to 31, Fortress Europe to 29, SubWar to 279, nothing unported met.
 

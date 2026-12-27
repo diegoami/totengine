@@ -1,0 +1,77 @@
+[
+  [
+    "an older game sends too",
+    "        if !self.corrected(crate::air::SENT_UNITS) {\n            return Applied::Skipped(\"this game began",
+    "        if false {\n            return Applied::Skipped(\"this game began"
+  ],
+  [
+    "a dead civ",
+    "if !lives || self.is_human(civ) {",
+    "if self.is_human(civ) {"
+  ],
+  [
+    "a person's units",
+    "if !lives || self.is_human(civ) {",
+    "if !lives {"
+  ],
+  [
+    "from the first slot",
+    "for slot in (0..self.units.len()).rev() {",
+    "for slot in 0..self.units.len() {"
+  ],
+  [
+    "the left side",
+    "bound[0].0 <= at.0",
+    "bound[3].0 <= at.0"
+  ],
+  [
+    "the right side",
+    "bound[1].0 >= at.0",
+    "bound[2].0 >= at.0"
+  ],
+  [
+    "the upper side",
+    "bound[0].1 <= at.1",
+    "bound[1].1 <= at.1"
+  ],
+  [
+    "the lower side",
+    "bound[2].1 >= at.1",
+    "bound[3].1 >= at.1"
+  ],
+  [
+    "sleepers",
+    "matches!(u.orders, 0..=2 | 0x80..=0xff)",
+    "matches!(u.orders, 0..=3 | 0x80..=0xff)"
+  ],
+  [
+    "not the fortified",
+    "matches!(u.orders, 0..=2 | 0x80..=0xff)",
+    "matches!(u.orders, 0..=1 | 0x80..=0xff)"
+  ],
+  [
+    "those under way",
+    "matches!(u.orders, 0..=2 | 0x80..=0xff)",
+    "matches!(u.orders, 0..=2 | 0x0c | 0x80..=0xff)"
+  ],
+  [
+    "missiles",
+    "                || rules.unit_attack(t).unwrap_or(0) as i8 >= 0x63\n",
+    ""
+  ],
+  [
+    "any type",
+    "                || kind.flatten().is_some_and(|k| k != t)\n",
+    ""
+  ],
+  [
+    "one too many",
+    "number.is_some_and(|n| n <= sent && n != -2)",
+    "number.is_some_and(|n| n < sent && n != -2)"
+  ],
+  [
+    "others' units",
+    "                || u.owner != civ\n",
+    ""
+  ]
+]

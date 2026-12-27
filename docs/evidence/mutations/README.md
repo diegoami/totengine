@@ -232,6 +232,10 @@ when a later fix added breakages.
 | `save-frames.json` | `crates/tot-kit/src/sav.rs` | `sav::` (`-p tot-kit --lib`) | 16 |
 | `staged-talks.json` | `crates/engine/src/native_ai/parley.rs` | `native_staged_talks` | 18 |
 | `staged-loop.json` | `crates/engine/src/native_ai.rs` | `the_loop_visits` | 5 |
+| `move-unit.json` | `crates/engine/src/effects.rs` | `native_move_unit` | 15 |
+| `further-types.json` | `crates/engine/src/original_production/situation.rs` | `types_past_the` | 2 |
+| `further-types-answer.json` | `crates/engine/src/original_production/chooser_wrapper.rs` | `types_past_the` | 1 |
+| `further-types-checksum.json` | `crates/engine/src/original_production/state.rs` | `further_types_are` | 2 |
 | `own-events.json` | `crates/totui/src/resources.rs` | `own_events` | 5 |
 | `old-save.json` | `crates/tot-kit/src/old_save.rs` | `-p tot-kit` | 25 |
 | `old-sheets.json` | `crates/totui/src/resources/old_sheets.rs` | `old_c` | 15 |

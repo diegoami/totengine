@@ -64,6 +64,7 @@ pub mod human;
 pub mod huts;
 pub mod incident;
 pub mod incite;
+pub mod lineup;
 pub mod losses;
 pub mod map_choice;
 pub mod map_crossing;

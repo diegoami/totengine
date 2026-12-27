@@ -3685,7 +3685,11 @@ impl HumanSession {
         {
             return;
         }
-        self.game.players[c] = self.policy.player(&self.game.rules, self.seed, civ).ok();
+        let policy = match &self.watch {
+            Some(watch) => watch.lineup.of(civ),
+            None => self.policy,
+        };
+        self.game.players[c] = policy.player(&self.game.rules, self.seed, civ).ok();
     }
 
     fn close_round(&mut self) {

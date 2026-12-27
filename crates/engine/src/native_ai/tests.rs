@@ -17,7 +17,7 @@ use std::cell::Cell;
 mod caravan_whole;
 mod diplomat_whole;
 pub(super) mod land_whole;
-mod scenarios;
+pub(super) mod scenarios;
 pub(super) mod settler_live;
 mod settler_whole;
 mod visits_automated;

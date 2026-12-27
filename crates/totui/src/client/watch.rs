@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use engine::campaign::AiPolicy;
 use engine::human::{Sight, WatchStep};
+use engine::lineup::LineUp;
 
 use super::*;
 
@@ -82,7 +83,7 @@ pub(super) struct Watching {
     paused: bool,
     follow: Follow,
     film: bool,
-    bot: AiPolicy,
+    lineup: LineUp,
     seed: u64,
     /// The civ whose figures go with the whole map.
     viewer: u8,
@@ -130,7 +131,7 @@ fn watched_session(
     resources: &Resources,
     files: &crate::resources::ScenarioFiles,
     viewer: u8,
-    bot: AiPolicy,
+    lineup: LineUp,
     seed: u64,
 ) -> Result<HumanSession, String> {
     let input = engine::human::ScenarioInput {
@@ -139,7 +140,7 @@ fn watched_session(
         rules: resources.rules.clone(),
         events: files.events.clone().map(engine::events::EventEngine::new),
     };
-    HumanSession::watch_scenario(input, viewer, bot, seed)
+    HumanSession::watch_scenario(input, viewer, lineup, seed)
 }
 
 impl Client {
@@ -165,16 +166,19 @@ impl Client {
             Ok(seed) => seed,
             Err(_) => random_seed()?.parse().map_err(|_| "seed")?,
         };
-        let bot = choice.bot();
-        let session = watched_session(&resources, &files, viewer, bot, seed)?;
+        let lineup = choice.lineup();
+        let session = watched_session(&resources, &files, viewer, lineup, seed)?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         // The next game is another one unless the player types this seed again.
         self.seed = random_seed().unwrap_or_default();
-        self.begin_watching(bot, seed, viewer, Follow::Civ(viewer));
+        self.begin_watching(lineup, seed, viewer, Follow::Civ(viewer));
         self.status = format!(
-            "Watching {} · {} plays every civilization · seed {seed}",
+            "Watching {} · {} · seed {seed}",
             choice.path,
-            self.watch.as_ref().map_or("", |w| bot_name(w.bot))
+            match lineup.alike() {
+                Some(bot) => format!("{} plays every civilization", bot_name(bot)),
+                None => seats::who(&lineup),
+            }
         );
         Ok(())
     }
@@ -196,7 +200,7 @@ impl Client {
         self.begin(session, resources, atlas)?;
         self.remember_setup(None);
         self.seed = random_seed().unwrap_or_default();
-        self.begin_watching(bot, u64::from(seed), viewer, Follow::Everybody);
+        self.begin_watching(bot.into(), u64::from(seed), viewer, Follow::Everybody);
         self.status = format!(
             "Watching a new world · {} plays every civilization · seed {seed}",
             bot_name(bot)
@@ -204,14 +208,14 @@ impl Client {
         Ok(())
     }
 
-    fn begin_watching(&mut self, bot: AiPolicy, seed: u64, viewer: u8, follow: Follow) {
+    fn begin_watching(&mut self, lineup: LineUp, seed: u64, viewer: u8, follow: Follow) {
         let pixels = self.stage_pixels;
         self.watch = Some(Box::new(Watching {
             speed: Speed::Normal,
             paused: false,
             follow,
             film: false,
-            bot,
+            lineup,
             seed,
             viewer,
             clock: Duration::ZERO,

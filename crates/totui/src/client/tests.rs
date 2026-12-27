@@ -1,4 +1,5 @@
 mod emissary;
+mod seats;
 mod versions;
 
 use super::*;

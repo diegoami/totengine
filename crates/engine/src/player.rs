@@ -1809,6 +1809,7 @@ impl WorldState {
                 if let Err(why) = self.step_treaty(rules, unit, to, sure) {
                     return OrderResult::Rejected(why);
                 }
+                self.others_attack(rules, unit, to);
 
                 let out = match events {
                     Some(ev) => self.move_unit_with_events(rules, ev, unit, to.0, to.1).0,

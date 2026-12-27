@@ -6,7 +6,7 @@
 //! [`WorldState::strategy_missions`]; native by their replays). This module hands it the world and the
 //! block, in the original's order, and keeps what it leaves. **Engine policy** here:
 //!
-//! * **A person's civ and the barbarians: tables only.** The pass is worked out for them on a copy of the world, and
+//! * **A person's civ, one another policy plays ([`super::mixed`]) and the barbarians: tables only.** The pass is worked out for them on a copy of the world, and
 //!   their tables and notes are kept; no unit, order, city or government of theirs is touched, though the original
 //!   touches some. It happens before the first computer civ's pass of a turn, not in a turn of their own.
 //! * **Orders only for the kinds the unit AI runs.** The pass also gives ships and aircraft orders.
@@ -73,8 +73,12 @@ impl WorldState {
         if ai.watched != self.turn {
             ai.watched = self.turn;
             // A person with automated units has a pass of the own turn.
-            let watched =
-                |&c: &u8| c == BARBARIANS || self.is_human(c) && !self.automation_works(c);
+            let others = ai.others;
+            let watched = |&c: &u8| {
+                c == BARBARIANS
+                    || self.is_human(c) && !self.automation_works(c)
+                    || others >> c & 1 != 0 && self.civ_alive(c)
+            };
             for other in (BARBARIANS..8).filter(watched) {
                 self.watch(rules, &mut ai, other, &lands);
             }

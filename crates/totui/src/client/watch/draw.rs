@@ -8,6 +8,7 @@ const HEAD_H: f64 = 38.;
 const HEAD: u32 = 22;
 const CAPTION: u32 = 27;
 const PLATE: u32 = 15;
+const SIGN: f64 = 22.;
 const ROW: f64 = 24.;
 
 /// Strong and far apart; the barbarians black.
@@ -125,7 +126,7 @@ impl Client {
             HEAD,
             style::TEXT_BRIGHT,
         ));
-        let about = format!("{} · seed {}", bot_name(w.bot), w.seed);
+        let about = format!("{} · seed {}", seats::who(&w.lineup), w.seed);
         let x = mx + mw - 12. - width(&about, style::TYPE_SMALL);
         draws.push(text(
             x,
@@ -185,6 +186,10 @@ impl Client {
         let names = table.iter().map(|r| width(&r.1, 17)).fold(60., f64::max);
         let (cities, points) = (names + 52., names + 118.);
         let wide = if counts { points + 84. } else { cities + 58. };
+        // In a game of several bots each civ bears the sign of its own.
+        let mixed = w.lineup.alike().is_none();
+        let signs = if mixed { SIGN } else { 0. };
+        let (cities, points, wide) = (cities + signs, points + signs, wide + signs);
         let (x, y) = (mx + 8., my + HEAD_H + 9.);
         draws.push(rect(
             x,
@@ -211,7 +216,11 @@ impl Client {
             }
             draws.push(rect(x + 8., y + 2., 20., 16., edge(*civ)));
             draws.push(rect(x + 9., y + 3., 18., 14., color(*civ)));
-            draws.push(text(x + 38., y + 1., name, 17, style::TEXT_BRIGHT));
+            draws.push(text(x + 38. + signs, y + 1., name, 17, style::TEXT_BRIGHT));
+            if mixed && *civ != 0 {
+                let sign = seats::sign(w.lineup.of(*civ));
+                draws.push(text(x + 38., y + 1., sign, 17, style::GOLD));
+            }
             draws.push(text(
                 x + cities,
                 y + 1.,

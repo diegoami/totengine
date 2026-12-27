@@ -10,6 +10,7 @@
 //! seed plays the same game again.
 
 use super::*;
+use crate::lineup::LineUp;
 use crate::player::OrderResult;
 use crate::victory::{objective_score, ObjectiveCountRule, ObjectiveScore};
 use crate::WorldState;
@@ -19,6 +20,7 @@ use crate::WorldState;
 pub(super) struct Watch {
     /// The whole map with everything on it, not one civ's knowledge.
     whole: bool,
+    pub(super) lineup: LineUp,
 }
 
 /// Something to see in one step.
@@ -230,9 +232,10 @@ impl HumanSession {
     pub fn watch_scenario(
         input: ScenarioInput<'_>,
         viewer: u8,
-        policy: crate::campaign::AiPolicy,
+        lineup: impl Into<LineUp>,
         seed: u64,
     ) -> Result<Self, String> {
+        let lineup = lineup.into();
         let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
         let mode = crate::scenario::start_mode(
             &saved,
@@ -258,10 +261,10 @@ impl HumanSession {
         )?;
         // Every seat's plans are taken over, so nobody may be a person by now.
         game.world.human_mask = 0;
-        if policy == crate::campaign::AiPolicy::OriginalUnits1 {
+        if lineup.has_the_originals() {
             game.take_over_plans(input.snapshot, resumed)?;
         }
-        Self::watch(game, origin, viewer, policy, seed, 1..=7, resumed)
+        Self::watch(game, origin, viewer, lineup, seed, 1..=7, resumed)
     }
 
     /// A generated game that plays itself.
@@ -269,8 +272,9 @@ impl HumanSession {
         config: NewGameConfig,
         rules: Rules,
         viewer: u8,
-        policy: crate::campaign::AiPolicy,
+        lineup: impl Into<LineUp>,
     ) -> Result<Self, String> {
+        let lineup = lineup.into();
         let slots = config.slots(&rules)?;
         if !slots.contains(&viewer) {
             return Err("the civilization looked at is outside the generated setup".into());
@@ -278,24 +282,38 @@ impl HumanSession {
         let game = Game::generated(config, rules)?;
         let seed = u64::from(config.gameplay_seed);
         let origin = Origin::Generated(config);
-        Self::watch(game, origin, viewer, policy, seed, slots, false)
+        Self::watch(game, origin, viewer, lineup, seed, slots, false)
     }
 
     fn watch(
         mut game: Game,
         origin: Origin,
         viewer: u8,
-        policy: crate::campaign::AiPolicy,
+        lineup: LineUp,
         seed: u64,
         civs: impl IntoIterator<Item = u8>,
         resumed: bool,
     ) -> Result<Self, String> {
         game.world.human_mask = 0;
+        // Told apart from its own before anything is played.
+        if lineup.has_the_originals() && lineup.others() != 0 {
+            game.world.others_play(lineup.others());
+        }
+        for civ in civs {
+            game.players[usize::from(civ)] = Some(lineup.of(civ).player_in(&game, seed, civ)?);
+        }
         let initial = InitialKnowledge::Engine { resumed };
-        let mut session = Self::with_game(game, origin, viewer, policy, seed, civs, initial)?;
-        session.game.players[usize::from(viewer)] =
-            Some(policy.player_in(&session.game, seed, viewer)?);
-        session.watch = Some(Watch { whole: true });
+        // The session's one policy names what plays: the original's AI, if it plays at all.
+        let policy = if lineup.has_the_originals() {
+            crate::campaign::AiPolicy::OriginalUnits1
+        } else {
+            lineup.of(viewer)
+        };
+        let mut session = Self::with_game(game, origin, viewer, policy, seed, [], initial)?;
+        session.watch = Some(Watch {
+            whole: true,
+            lineup,
+        });
         // The turn's start may have put a person's question.
         session.decision = None;
         if session.game.may_run_opening_events() {
@@ -317,6 +335,11 @@ impl HumanSession {
         }
         session.look_again();
         Ok(session)
+    }
+
+    /// Who plays whom, in a game nobody plays.
+    pub fn lineup(&self) -> Option<LineUp> {
+        self.watch.map(|w| w.lineup)
     }
 
     /// Whether nobody plays this game.

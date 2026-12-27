@@ -1,0 +1,14 @@
+[
+ ["own civs", "            ai.civs &= !civs;", "            ai.civs |= civs;"],
+ ["who is another's", "ai.others >> civ & 1 != 0)\n    }", "ai.others >> civ & 1 == 0)\n    }"],
+ ["only the others", "others >> c & 1 != 0) {\n            if !self", "others >> c & 1 == 0) {\n            if !self"],
+ ["once a turn", "others == 0 || ai.watched == self.turn", "others == 0"],
+ ["the turn asked", "ai.watched == self.turn", "ai.watched != self.turn"],
+ ["no turn of its own", "(mark, i16::MIN)).0", "(mark, self.turn)).0"],
+ ["a new tribe", "if held_by != mark && held_by != 0 {", "if false {"],
+ ["the same tribe", "if held_by != mark && held_by != 0 {", "if held_by != 0 {"],
+ ["treaties grow older", "            self.relations_step(rules, civ);\n", ""],
+ ["the battle", "            self.fight_ends_treaties(rules, unit, rival, to);\n", "            let _ = (rules, rival);\n"],
+ ["whose battle", "        if !self.is_anothers(civ) {", "        if self.is_anothers(civ) {"],
+ ["the rival", "(o.x, o.y) == to && o.owner != civ;\n        if", "(o.x, o.y) == to && o.owner == civ;\n        if"]
+]

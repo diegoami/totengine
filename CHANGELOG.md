@@ -91,6 +91,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Who plays whom**: a watched scenario can have another computer player in each seat, the original's AI or ToTEngine's own, chosen on a page of the start box; the legend shows who is who.
 - **AE 1200 BC** can be played against, and watched with, the original's AI (experimental).
 - **Each civilization's own version of the Fall of Rome** (`FallRome/SCN`) opens, plays and can be watched, with that civilization's victory conditions; its rules, events and pictures come from the folder above, which is ours and said so.
 - The original's AI (experimental) also goes on from the saves of the Fall of Rome and from Hannibal1.sav, for the seat that made them.

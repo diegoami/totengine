@@ -4,19 +4,20 @@
 //!
 //! cargo run --release -p engine --example watch_scenario -- SCENARIO [BOT] [SEED] [TURNS]
 //!
+//! BOT is a policy for all, with exceptions by civ number: `original-units-1,3=builtin-1`.
 //! `Rules.txt` and `Events.txt` are read from the scenario's folder, or from the one above it.
 #[path = "shared/files.rs"]
 mod files;
 
-use engine::campaign::AiPolicy;
 use engine::human::{HumanSession, Sight};
+use engine::lineup::LineUp;
 use engine::victory::{objective_score, ObjectiveCountRule};
 use std::time::Instant;
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let path = args.first().ok_or("which scenario?")?;
-    let bot = AiPolicy::parse(args.get(1).map_or("builtin-1", String::as_str))?;
+    let bot = LineUp::parse(args.get(1).map_or("builtin-1", String::as_str))?;
     let number = |at: usize, or: i64| args.get(at).map_or(Ok(or), |a| a.parse());
     let seed = number(2, 7).map_err(|_| "seed")? as u64;
     let turns = number(3, 113).map_err(|_| "turns")?;
@@ -57,8 +58,7 @@ fn main() -> Result<(), String> {
     }
     let view = s.view();
     println!(
-        "{path} {} seed {seed}: turn {}, {:?}, {:.0} s, slowest turn {} with {:.2} s; {steps} steps, {moves} moves, {fights} attacks, {taken} cities changed hands",
-        bot.id(),
+        "{path} {bot} seed {seed}: turn {}, {:?}, {:.0} s, slowest turn {} with {:.2} s; {steps} steps, {moves} moves, {fights} attacks, {taken} cities changed hands",
         view.observation.turn,
         view.phase,
         start.elapsed().as_secs_f64(),

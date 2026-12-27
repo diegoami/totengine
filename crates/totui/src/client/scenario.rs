@@ -33,6 +33,9 @@ pub(super) struct ScenarioChoice {
     pub original: Vec<bool>,
     /// `policy` is the person's own choice: it holds for watching too ([`ScenarioChoice::bot`]).
     pub picked: bool,
+    /// For watching, a bot for each seat instead of one for all; its page is open.
+    pub seats: Option<engine::lineup::LineUp>,
+    pub seats_open: bool,
     /// The starting date in the scenario's own labels (#330).
     pub date: Option<String>,
 }
@@ -256,6 +259,8 @@ impl Client {
             policy,
             original,
             picked: false,
+            seats: None,
+            seats_open: false,
         })));
         Ok(())
     }
@@ -634,8 +639,15 @@ impl Client {
                     add(352., 552., 120., 28., "Next page".into(), Action::Page(1));
                 }
             }
+            Modal::ScenarioStart(choice) if choice.seats_open => {
+                b.extend(seats::buttons(choice));
+            }
             Modal::ScenarioStart(choice) => {
                 if choice.offers_original() {
+                    let rows = choice.preflight.civs.len().div_ceil(4) as f64;
+                    let (y, label) = (238. + rows * 36., "Who plays whom…");
+                    let open = Action::Seats(seats::Choice::Open);
+                    add(632., y, 180., 26., label.into(), open);
                     let label = opponents_label(choice.policy);
                     add(440., 200., 366., 30., label, Action::Opponents);
                 }
@@ -655,7 +667,10 @@ impl Client {
                     116.,
                     312.,
                     30.,
-                    format!("Watch: {} plays every civ", watch::bot_name(choice.bot())),
+                    match choice.lineup().alike() {
+                        Some(bot) => format!("Watch: {} plays every civ", watch::bot_name(bot)),
+                        None => "Watch: each civ with its own bot".into(),
+                    },
                     Action::WatchScenario,
                 );
             }
@@ -701,6 +716,7 @@ impl Client {
                     y += 12.;
                 }
             }
+            Modal::ScenarioStart(choice) if choice.seats_open => seats::draws(choice, draws),
             Modal::ScenarioStart(choice) => {
                 let p = &choice.preflight;
                 draws.push(text(

@@ -4158,6 +4158,9 @@ fn the_files_own_groups_of_advances_hold() {
         assert!(asked(&same).checkpoint("x").contains(" corrections 20\n"));
     }
     let who = leader(&asked(&plain));
+    assert!(asked(&file(&|g| g[who][3] = 0))
+        .checkpoint("x")
+        .contains(" corrections 65556\n"));
     let other = file(&|g| (g[who][3], g[who][0]) = (0, 1));
     let s = asked(&other);
     let text = s.checkpoint("x");

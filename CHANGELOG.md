@@ -149,7 +149,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Experimental AI
 
-- The original's AI plays scenarios with the option for civilizations whose friends and foes are given (0x8000): Cradle of Blood, Ancient Steel, WWII and others. In talks it treats an ally as the original does, in every game.
+- The original's AI plays scenarios with the option for civilizations whose friends and foes are given (0x8000): Cradle of Blood, Ancient Steel, WWII and others. Its rules for talks with an ally are complete, but have no effect yet: such talks are not held.
 - **Characters**, a first step (`character-1`): the original's ported AI with settings of ours for a civilization, for watched scenarios only and never called the original's AI. No setting tried so far made a civilization play better, so none is offered; the original's AI itself never reads one.
 - `original-units-1`: caravans on a ship step ashore or go on to choose a city; a city without food to spare may be given an irrigated tile; a surprise attack on a person counts double and may cost a republic or democracy its government. A saved game in which one of these came up is refused.
 - A transport of the experimental `original-units-1` no longer gets stuck when it comes to the sea a second time in one turn (14 of 96 long games had one).

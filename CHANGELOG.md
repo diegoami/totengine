@@ -96,6 +96,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- A scenario that sets no objectives says so in its start box and in its result: nobody can win it by them.
 - **Cities are drawn in the style of their people and age**, with walls and the larger capital, as in the original, in every game.
 - Scenarios of Test of Time's first version (0x31) and of ToTPP's older releases (0x33) open, and so do files with a city that has no name.
 - **Watch from the command line**: `totplay --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1` starts a watched game without a click, and `totdesktop` takes the same words.

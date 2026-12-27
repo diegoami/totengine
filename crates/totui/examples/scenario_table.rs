@@ -64,6 +64,16 @@ fn facts(home: &Path, path: &str) -> Result<String, String> {
 
 fn watch(home: &Path, path: &str, bot: AiPolicy, patience: u64) -> Result<String, String> {
     let (resources, files, saved) = open(home, path)?;
+    let live = |first: bool| {
+        let there = |c: &&tot_kit::CityRecord| c.city_id() != 0 && (c.map_id() == 0) == first;
+        saved.cities.iter().filter(there).count()
+    };
+    if live(true) == 0 && live(false) > 0 {
+        let elsewhere = live(false);
+        return Err(format!(
+            "no game: all {elsewhere} cities are on another map than the first, the only one played"
+        ));
+    }
     let limit = saved.calendar.map_or(0, |c| c.maximum_turns);
     let viewer = saved.player_civ.clamp(1, 7);
     if bot == AiPolicy::OriginalUnits1 {
@@ -108,6 +118,10 @@ fn watch(home: &Path, path: &str, bot: AiPolicy, patience: u64) -> Result<String
             (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
         });
     let names: Vec<(u8, String)> = game.watched_civs();
+    let ended = match &names[..] {
+        [(_, last)] if ended == "over" => format!("conquest by {last}"),
+        _ => ended.to_string(),
+    };
     let table = |c: u8, cities: usize, own: Option<i32>| {
         let name = names.iter().find(|n| n.0 == c);
         let name = name.map_or_else(|| format!("civ {c}"), |n| n.1.clone());

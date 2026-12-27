@@ -10,17 +10,19 @@ What differs:
 
 - `hello.scenario` has the civs, the last turn, the objective cities with their points and the thresholds.
 - a unit also has `hp_most`, `fuel` and `name`; a foreign unit in sight has `index` and `hp`.
-- a city also has `price`, `required`, `turns` and `support`; the items of `building` are named.
+- a city of `seen_cities` has `walled`, as the map's picture shows it.
+- a city of ours also has `price`, `required`, `turns` and `support`; the items of `building` are named.
 - `sure: true` on `move`, `paradrop` or `pillage` is the yes to a treaty question. Without it the order is refused.
 - `question` for `ransom`, `rates`, `emissary` and `talks` are this engine's own; `messages` are the news before it.
+- `price` (`unit`, `city`) is what the menu of Incite a Revolt shows a Diplomat beside the city.
 - `save` and `load` write and read an engine checkpoint. It derives from private files: keep it out of git.
 - `game_over` comes at the scenario's deadline, with the verdict by its thresholds and the checksum of the board.
 
-`tools/player/seat.py` is the other end: a class `Seat` for player programs, a prompt for a person, and `replay`,
+`tools/player/seat.py` is the other end: a class `Seat` for player programs and `replay`,
 which gives the orders of a finished game again and must end on the same board. Files `*.orders` hold a scenario's
-path, seat, seed and orders only; that is how a win is shown again.
+path, seat, seed and orders only; that is how a win is shown again. `hand.py` is a prompt for a person.
 
     cargo build --release -p totui --example seat
-    python3 tools/player/seat.py serve /tmp/a.sock Scenario/Falklands/falkland.scn 6 1 &
-    echo 's' | python3 tools/player/seat.py ask /tmp/a.sock      # `?` lists the orders
+    python3 tools/player/hand.py serve /tmp/a.sock Scenario/Falklands/falkland.scn 6 1 &
+    echo 's' | python3 tools/player/hand.py ask /tmp/a.sock      # `?` lists the orders
     python3 tools/player/seat.py replay docs/play/falklands/GAME.orders

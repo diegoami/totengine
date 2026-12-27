@@ -36,6 +36,7 @@ def game(job):
             end = p.over
         else:
             end = p.play()
+        out["cities"] = len(p.cities)
         out.update({k: end.get(k) for k in ("verdict", "won", "own", "deciding", "total", "turn", "reason", "board")})
         if orders:
             with open(f"{orders}/{module}-{seed}.orders", "w") as f:

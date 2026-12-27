@@ -6,6 +6,7 @@ replace them.
 """
 import heapq
 import math
+import random
 from functools import lru_cache
 
 from seat import Seat
@@ -50,9 +51,25 @@ class Player(Seat):
         self.plan = plan or {}
         self.rule = {**DEFAULTS, **self.plan.get("rules", {})}
         self.log, self.blocked, self.walls = log, set(), set()
+        self.known, self.dice = {}, random.Random(seed)  # garrisons last seen; the player's own dice
         self.garrison, self.armies = {}, {}  # by the city's place: defenders last counted; the army sent there
         super().__init__(scenario, civ, seed, **more)
         self.parts = self.hello["move_fragments"]
+
+    # Talks: hear everybody, sign nothing for nothing, take money. A cease-fire that was paid for is one we may end.
+
+    ACCEPT = ("EMISSARY", "GIVECASH", "CASHFORPEACE", "GROVEL")
+
+    def on_question(self, q):
+        if q["ask"] == "emissary":
+            truce = q["section"] in ("PROPOSECEASE", "WALLCEASE", "GRANTCEASE") and q["civ"] in self.rule.get("truce", ())
+            yes = truce or q["section"] in self.rule.get("accept", self.ACCEPT)
+            if q["section"] != "EMISSARY":
+                self.note(f"civ {q['civ']}: {q['section']} {q['gold']} -> {'yes' if yes else 'no'}")
+            return {"answer": int(yes)}
+        if q["ask"] == "ransom":
+            return {"answer": int(self.state is not None and q["gold"] * 3 < self.state["civ"]["gold"])}
+        return super().on_question(q)
 
     def note(self, text):
         if self.log:
@@ -89,12 +106,18 @@ class Player(Seat):
     def peaceful(self):
         return {o["civ"] for o in self.state["others"] if o["relation"] in ("Peace", "Alliance", "CeaseFire")}
 
+    quarry = frozenset()  # civs whose city our army is about to storm, whatever was signed
+
     def enemies(self):
-        quiet = self.peaceful()
+        quiet = self.peaceful() - self.quarry
         return [u for u in self.state["seen_units"] if u["owner"] not in quiet]
 
     def enemies_at(self, p):
         return [u for u in self.enemies() if self.at(u) == p]
+
+    def foes_at(self, p):
+        """Whoever holds the place, truce or not."""
+        return [u for u in self.state["seen_units"] if self.at(u) == p]
 
     def here(self, p, *domains):
         return [u for u in self.units if self.at(u) == p and (not domains or self.kind(u)["domain"] in domains)]
@@ -108,6 +131,10 @@ class Player(Seat):
 
     # The odds of a battle (crates/engine/src/combat.rs): strengths, firepower, then round by round.
 
+    def walled(self, p):
+        city = self.foreign_city_at(p)
+        return city["walled"] if city else p in self.walls
+
     def defence(self, d, p, attacker):
         k, a = self.kind(d), self.kind(attacker)
         ground = 2
@@ -119,7 +146,7 @@ class Player(Seat):
         half = 2
         if k["domain"] == LAND:
             half = 3 if city or d.get("orders") == 2 else 2
-            if city and p in self.walls and a["domain"] == LAND and not self.flag(attacker, HOWITZER):
+            if city and self.walled(p) and a["domain"] == LAND and not self.flag(attacker, HOWITZER):
                 half = 6
         strength = strength * half // 2
         if d["veteran"]:
@@ -128,12 +155,14 @@ class Player(Seat):
             strength *= 2
         return strength
 
-    def chance(self, u, d, p):
+    def chance(self, u, d, p, left=None):
+        """`left`: the movement he will have there, when he is not there yet."""
         k, e = self.kind(u), self.kind(d)
+        left = u["moves_left"] if left is None else left
         a = k["attack"] * 8
         if u["veteran"]:
             a += a // 2
-        a = a * min(u["moves_left"], self.parts) // self.parts
+        a = a * min(left, self.parts) // self.parts
         fire, back = k["firepower"], e["firepower"]
         if k["domain"] == SEA and e["domain"] == LAND:
             fire = back = 1
@@ -142,9 +171,51 @@ class Player(Seat):
         fire, back = max(fire, 1), max(back, 1)
         return battle(a, self.defence(d, p, u), -(-(d["hp"] or 10) // fire), -(-(u["hp"] or 10) // back))
 
+    def expected(self, target):
+        """The garrison: as seen now, as seen last, or what such a city usually has."""
+        foes = [u for u in self.state["seen_units"] if self.at(u) == target]
+        if foes:
+            self.known[target] = foes
+        if target in self.known:
+            return self.known[target]
+        kind = next((i for i, k in self.kinds.items() if k["name"] == self.rule.get("shield", "Infantry")), 2)
+        hp = self.kinds[kind]["hp"]
+        hp = hp if hp >= 10 else hp * 10
+        return [{"type": kind, "name": self.kinds[kind]["name"], "hp": hp, "hp_most": hp, "veteran": True,
+                 "x": target[0], "y": target[1]}] * self.rule.get("unknown", 3)
+
+    def forecast(self, army, target, games=60):
+        """How often the army, (unit, movement left there) each, empties the city: the battles played in the head."""
+        foes = self.expected(target)
+        order = sorted(army, key=lambda a: -self.kind(a[0])["attack"] * self.kind(a[0])["firepower"])
+        table = {}
+        for i, (u, left) in enumerate(order):
+            for j, d in enumerate(foes):
+                k, e = self.kind(u), self.kind(d)
+                a = k["attack"] * 8 * (3 if u["veteran"] else 2) // 2 * min(left, self.parts) // self.parts
+                strength = self.defence(d, target, u)
+                table[i, j] = (round_chance(a, strength), max(k["firepower"], 1), max(e["firepower"], 1), strength)
+        wins = 0
+        for _ in range(games):
+            alive = [d["hp"] for d in foes]
+            for i, (u, _) in enumerate(order):
+                j = max((j for j in range(len(foes)) if alive[j] > 0),
+                        key=lambda j: table[i, j][3] * alive[j], default=None)
+                if j is None:
+                    break
+                p, fire, back, _ = table[i, j]
+                hp = u["hp"]
+                while hp > 0 and alive[j] > 0:
+                    if self.dice.random() < p:
+                        alive[j] -= fire
+                    else:
+                        hp -= back
+            wins += all(a <= 0 for a in alive)
+        return wins / games
+
     def odds(self, u, p):
         """Against the best defender in sight there; None when nobody is seen."""
-        foes = self.enemies_at(p)
+        foes = [u for u in self.state["seen_units"] if self.at(u) == p]
         if any(self.kind(f)["domain"] == AIR for f in foes) and not self.foreign_city_at(p) \
                 and not self.flag(u, FIGHTER):
             return 0.0
@@ -174,21 +245,28 @@ class Player(Seat):
             return 1
         return (self.hello["terrain"][qb[2]]["move_cost"] or 1) * self.parts
 
-    def field(self, domain, start, most=10 ** 6, goal=None, beside=False):
-        """The least cost to every place within `most`, and where each is come from. An enemy's place can only be the end."""
-        foes = {self.at(u) for u in self.state["seen_units"]}
+    def field(self, domain, start, most=10 ** 6, goal=None, through=False):
+        """The least cost to every place within `most`, and where each is come from. An enemy's place can only be the end,
+        unless `through`: for a long way ahead, where he will not stand for ever."""
+        foes = set() if through else {self.at(u) for u in self.state["seen_units"]}
         hers = {self.at(c) for c in self.state["seen_cities"]}
         best, back, heap = {start: 0}, {}, [(0, start)]
         while heap:
             d, p = heapq.heappop(heap)
             if d > best[p] or (p != start and (p in foes or p in hers)):
                 continue
+            if domain == SEA and p != start and self.city_at(p):
+                continue  # a ship that calls at a port wakes its cargo there
             if p == goal:
                 break
             for q in self.around(p):
                 if not self.enters(domain, q, goal) and not (domain == LAND and q == goal):
                     continue
                 n = d + self.cost(domain, p, q) if self.terrain(q) is not None else d + self.parts
+                if p == start and most < n:
+                    n = max(most, 0)  # a rested unit gets onto any ground beside it, and is tired then
+                    if most < self.parts:
+                        continue
                 if n <= most and n < best.get(q, 10 ** 9):
                     best[q], back[q] = n, p
                     heapq.heappush(heap, (n, q))
@@ -231,6 +309,14 @@ class Player(Seat):
             if not r["ok"]:
                 if "move refused" in r["error"]:
                     self.blocked.add(p)
+                elif "zone of control" in r["error"]:
+                    # Where one of ours stands others may follow, and an envoy may go anywhere.
+                    here = self.at(self.unit(i))
+                    envoy = next((e for e in self.here(here) if self.kind(e)["role"] in (6, 7) and e["moves_left"] > 0), None)
+                    if envoy and envoy["index"] != i and self.act("move", unit=envoy["index"], to=list(p))["ok"] \
+                            and self.act("move", unit=i, to=list(p))["ok"]:
+                        continue
+                    self.blocked.add(p)
                 break
         return self.unit(i)
 
@@ -247,10 +333,12 @@ class Player(Seat):
                 continue
         return u
 
-    def attack(self, u, p):
+    def attack(self, u, p, sure=False):
         """One attack on the neighbour `p`; True when it was won."""
-        i, name, foes = u["index"], self.kind(u)["name"], self.enemies_at(p)
+        i, name, foes = u["index"], self.kind(u)["name"], self.foes_at(p)
         r = self.act("move", unit=i, to=list(p))
+        if not r.get("ok") and (sure or p == getattr(self, "goal", None) or foes and foes[0]["owner"] in self.quarry):
+            r = self.act("move", unit=i, to=list(p), sure=True)  # the truce ends here
         won = r.get("won")
         self.note(f"  {name} {i} hits {foes[0]['name'] if foes else '?'} at {p}: {'won' if won else r.get('error') or 'lost'}")
         return won

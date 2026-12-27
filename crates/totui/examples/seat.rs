@@ -8,6 +8,7 @@
 //! SCENARIO lies in the installation of `CIVTOT_HOME`, CIV is a number, POLICY plays every other seat
 //! (`original-units-1` without one). `tools/player/seat.py` is the other end, for a person at a prompt too.
 use engine::campaign::AiPolicy;
+use engine::city_look::CityStyles;
 use engine::events::EventEngine;
 use engine::human::{
     Command, Decision, Dispatch, Entity, HumanSession, HumanView, Notice, Phase, Request,
@@ -98,6 +99,7 @@ fn submit(s: &mut HumanSession, command: Command) -> Result<Option<OrderResult>,
 
 struct Seat {
     f: Files,
+    styles: CityStyles,
     s: HumanSession,
     civ: u8,
     /// How much of the news has been told.
@@ -358,9 +360,14 @@ impl Seat {
                     "talks": c.peace_talks_available})
             })
             .collect();
+        // The walls stand on the map's picture of a city.
+        let walled = |c: &engine::player::CityView| {
+            let look = self.s.city_look(&self.styles, c.owner, c.size, (c.x, c.y));
+            look.is_some_and(|l| l.walled)
+        };
         let foreign: Vec<Value> = (o.cities.iter())
             .filter(|c| c.owner != self.civ)
-            .map(|c| json!({"index": c.index, "owner": c.owner, "name": c.name, "x": c.x, "y": c.y, "size": c.size}))
+            .map(|c| json!({"index": c.index, "owner": c.owner, "name": c.name, "x": c.x, "y": c.y, "size": c.size, "walled": walled(c)}))
             .collect();
         json!({
             "type": kind, "player": self.civ, "turn": o.turn, "date": self.date(&v),
@@ -808,6 +815,23 @@ impl Seat {
         Ok(())
     }
 
+    fn price(&self, a: &Value) -> Result<Value, String> {
+        let v = self.s.view();
+        let unit = Self::entity(&v.units, number(a, "unit")?)?;
+        let city = Self::entity(&v.known_cities, number(a, "city")?)?;
+        let u = v.observation.units.iter().find(|u| u.index == unit.slot);
+        let c = v.observation.cities.iter().find(|c| c.index == city.slot);
+        let (u, c) = (u.ok_or("no unit")?, c.ok_or("no city")?);
+        if u.x.abs_diff(c.x) + u.y.abs_diff(c.y) != 2 {
+            return Err("not beside the city".into());
+        }
+        let quote = self.s.preview_incite(unit, city)?;
+        let quote = quote.map_err(|why| format!("{why:?}"))?;
+        Ok(
+            json!({"type": "result", "action": "price", "ok": true, "price": quote.price, "twice": quote.twice}),
+        )
+    }
+
     fn act(&mut self, a: &Value, lines: &mut Lines) -> Result<(), String> {
         let action = a["action"].as_str().unwrap_or("").to_string();
         let error =
@@ -843,6 +867,14 @@ impl Seat {
                     }
                     Err(why) => self.say(&error(why)),
                 }
+                return Ok(());
+            }
+            // What the price menu of Incite a Revolt shows a Diplomat beside the city.
+            "price" => {
+                self.say(&match self.price(a) {
+                    Ok(v) => v,
+                    Err(why) => error(why),
+                });
                 return Ok(());
             }
             _ if self.over => {
@@ -934,6 +966,7 @@ fn main() -> Result<(), String> {
     }
     let s = f.start(civ, policy, seed)?;
     let mut seat = Seat {
+        styles: CityStyles::of(f.rules(), &f.files.bytes),
         f,
         s,
         civ,

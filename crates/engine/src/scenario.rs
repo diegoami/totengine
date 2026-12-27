@@ -167,6 +167,10 @@ fn counted(list: &[(String, usize)]) -> String {
 
 /// Event gaps: triggers that never fire and actions that do nothing.
 pub fn event_gaps(events: &EventFile) -> Vec<String> {
+    event_gaps_on(events, false)
+}
+
+fn event_gaps_on(events: &EventFile, all_maps: bool) -> Vec<String> {
     let mut triggers = Vec::new();
     // Triggers whose game event the engine cannot produce yet.
     let mut missing_feature = Vec::new();
@@ -202,7 +206,10 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
             if k == "DELAY" && next == Some("RANDOMIZE") {
                 delay_random += 1;
             }
-            if k == "CHANGETERRAIN" && a.param("map").and_then(|v| v.number()).unwrap_or(0) != 0 {
+            if !all_maps
+                && k == "CHANGETERRAIN"
+                && a.param("map").and_then(|v| v.number()).unwrap_or(0) != 0
+            {
                 other_map += 1;
             }
             if k == "MAKEAGGRESSION" {
@@ -513,6 +520,31 @@ pub fn preflight(
     events_unreadable: bool,
     lua: bool,
 ) -> Result<Preflight, String> {
+    preflight_on(save, rules, events, events_unreadable, lua, false)
+}
+
+/// Whether a game of this file can be played on all its maps ([`crate::several_maps`]): somebody lives on another map
+/// than the first, and not all cities do while the armies stand on the first and only Lua scripts, which are not run,
+/// join the two.
+pub fn has_all_maps(sav: &tot_kit::SaveFile, lua: bool) -> bool {
+    let (units, cities) = lives_elsewhere(sav);
+    sav.maps.len() > 1 && (units, cities) != (0, 0) && !(lua && needs_its_scripts(sav))
+}
+
+fn needs_its_scripts(sav: &tot_kit::SaveFile) -> bool {
+    let mut cities = sav.cities.iter().filter(|c| c.city_id() != 0).peekable();
+    cities.peek().is_some() && cities.all(|c| c.map_id() != 0)
+}
+
+/// [`preflight`] of a game on all maps of the file with `all_maps`: everybody can be taken, and nobody is left out.
+pub fn preflight_on(
+    save: &[u8],
+    rules: &Rules,
+    events: Option<&EventFile>,
+    events_unreadable: bool,
+    lua: bool,
+    all_maps: bool,
+) -> Result<Preflight, String> {
     let sav = tot_kit::parse_sav(save).map_err(|e| {
         if save.get(10..12) == Some(&[0x33, 0][..]) {
             format!("This file cannot be decoded yet ({e}); this variant of the ToTPP-extended (0x33) layout is not supported yet")
@@ -520,7 +552,14 @@ pub fn preflight(
             format!("This file cannot be decoded yet ({e})")
         }
     })?;
-    let world = crate::boot(&sav, 0);
+    let world = if all_maps {
+        if !has_all_maps(&sav, lua) {
+            return Err("This scenario cannot be played on more than its first map".into());
+        }
+        crate::several_maps::boot_all_maps(&sav, 0)
+    } else {
+        crate::boot(&sav, 0)
+    };
     let civs: Vec<ScenarioCiv> = (1..8u8)
         .filter(|&c| world.civ_alive(c))
         .map(|c| ScenarioCiv {
@@ -576,7 +615,9 @@ pub fn preflight(
     ];
     if sav.maps.len() > 1 {
         let (units, cities) = lives_elsewhere(&sav);
-        let what = if (units, cities) == (0, 0) {
+        let what = if all_maps {
+            format!("Played on all {} maps", sav.maps.len())
+        } else if (units, cities) == (0, 0) {
             format!(
                 "Only the first of {} maps is played; nobody lives on the others",
                 sav.maps.len()
@@ -626,9 +667,7 @@ pub fn preflight(
     }
     if lua {
         gaps.push("Lua scripts beside the scenario are not run".into());
-        let cities = sav.cities.iter().filter(|c| c.city_id() != 0);
-        let maps: Vec<_> = cities.map(|c| c.map_id()).collect();
-        if !maps.is_empty() && maps.iter().all(|&map| map != 0) {
+        if needs_its_scripts(&sav) {
             gaps.insert(1, "Cannot be played as it was meant: every city lies on another map than the armies, and only the scenario's Lua scripts, which are not run, join the two".into());
         }
     }
@@ -636,7 +675,7 @@ pub fn preflight(
         gaps.push("Events.txt is present but could not be read; no events run".into());
     }
     if let Some(e) = events {
-        gaps.extend(event_gaps(e));
+        gaps.extend(event_gaps_on(e, all_maps));
     }
     let unknown_units = world
         .units

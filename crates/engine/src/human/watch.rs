@@ -239,6 +239,17 @@ impl HumanSession {
         Self::watch_scenario_with(input, viewer, lineup, None, seed)
     }
 
+    /// The same on all maps of the file ([`crate::several_maps`]).
+    pub fn watch_on_all_maps(
+        input: ScenarioInput<'_>,
+        viewer: u8,
+        lineup: impl Into<LineUp>,
+        sheet: Option<Sheet>,
+        seed: u64,
+    ) -> Result<Self, String> {
+        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, true)
+    }
+
     /// The same with this sheet of characters for the seats of `character-1`, not our own one for the
     /// scenario ([`Sheet::shipped`]). A seat without settings plays as one of `original-units-1`.
     pub fn watch_scenario_with(
@@ -248,7 +259,17 @@ impl HumanSession {
         sheet: Option<Sheet>,
         seed: u64,
     ) -> Result<Self, String> {
-        let lineup = lineup.into();
+        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, false)
+    }
+
+    fn watch_scenario_on(
+        input: ScenarioInput<'_>,
+        viewer: u8,
+        lineup: LineUp,
+        sheet: Option<Sheet>,
+        seed: u64,
+        all_maps: bool,
+    ) -> Result<Self, String> {
         let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
         let scenario = scenario_key(&saved);
         if sheet.is_some_and(|s| s.scenario != scenario) {
@@ -269,8 +290,9 @@ impl HumanSession {
             len: input.snapshot.len(),
             fingerprint: crate::player::fnv64(input.snapshot),
             seed,
+            all_maps,
         });
-        let (mut game, resumed) = Game::scenario_human(
+        let (mut game, resumed) = Game::scenario_human_on(
             input.path,
             input.snapshot,
             seed,
@@ -279,6 +301,7 @@ impl HumanSession {
             viewer,
             true,
             mode,
+            all_maps,
         )?;
         // Every seat's plans are taken over, so nobody may be a person by now.
         game.world.human_mask = 0;

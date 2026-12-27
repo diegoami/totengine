@@ -603,3 +603,77 @@ fn a_saved_game_goes_on(home: &Path, path: &str) {
     assert_eq!(restored.view(), v, "{path}");
     assert_eq!(restored.checkpoint(&identity), text);
 }
+
+/// An older scenario with an Events file for each civ: the preflight names the one of the chosen civ, the game has its
+/// events, and a saved game finds them again. The files are made up; self-skips without both installations.
+#[test]
+fn each_civs_own_events_are_taken() {
+    let (Ok(tot), Ok(mge)) = (std::env::var("CIVTOT_HOME"), std::env::var("CIVMGE_HOME")) else {
+        eprintln!("skipping: CIVTOT_HOME or CIVMGE_HOME unset");
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let home = scratch.path().join("home");
+    let from = Path::new(&mge).join("SCENARIO/ALEXANDR");
+    with_old_scenario(&home, Path::new(&tot), &from);
+    let events = |turn: u32| {
+        format!("@BEGINEVENTS\n@IF\nTURN\nturn={turn}\n@THEN\nTEXT\nHello\nENDTEXT\n@ENDIF\n@ENDEVENTS\n")
+    };
+    let write = |name: &str, turn| std::fs::write(home.join("Old").join(name), events(turn));
+    write("Events-M.txt", 71).unwrap();
+    write("events_per.TXT", 72).unwrap();
+    let client = || {
+        let home = home.to_string_lossy().into_owned();
+        Client::with_fallback(home, scratch.path().join("saves"), None)
+    };
+    let path = "Old/Alexandr.scn";
+    let bound = |c: &Client| c.loaded.as_ref().unwrap().identity.clone();
+    let start = |name: &str| {
+        let mut c = client();
+        c.pick_scenario(path).unwrap();
+        let Some(Modal::ScenarioStart(choice)) = &mut c.modal else {
+            panic!("{}", c.status);
+        };
+        let civs = &choice.preflight.civs;
+        choice.civ = civs.iter().position(|c| c.name.contains(name)).unwrap();
+        let shown = choice.events[choice.civ].clone();
+        assert!(choice.preflight.gaps[1].contains("an Events file for each civilization"));
+        let choice = choice.clone();
+        c.start_scenario(&choice).unwrap();
+        (c, shown)
+    };
+    for (name, file) in [
+        ("Macedonian", "Events-M.txt"),
+        ("Persians", "events_per.TXT"),
+    ] {
+        let (c, shown) = start(name);
+        assert_eq!(shown.as_deref(), Some(file));
+        let line = format!("\nevents old/{} ", file.to_lowercase());
+        assert!(bound(&c).contains(&line), "{}", bound(&c));
+        let loaded = c.loaded.as_ref().unwrap();
+        let text = loaded.session.checkpoint(&loaded.identity);
+        let origin = HumanSession::checkpoint_scenario(&text).unwrap();
+        let mut again = client();
+        let snapshot = loaded.scenario_snapshot.as_ref().unwrap();
+        storage::save_scenario(&again.saves, name, &text, snapshot).unwrap();
+        again.restore_scenario(&origin, &text).unwrap();
+        assert_eq!(bound(&again), bound(&c));
+        assert_eq!(again.view(), c.view());
+    }
+    // The others have none, and play with what `Events.txt` says.
+    assert_eq!(start("Egyptians").1, None);
+    // Two files that could be the same civ's, or one that is nobody's: none is taken.
+    write("events-mac.txt", 73).unwrap();
+    let (c, shown) = {
+        let mut c = client();
+        c.pick_scenario(path).unwrap();
+        let Some(Modal::ScenarioStart(choice)) = &c.modal else {
+            panic!("{}", c.status);
+        };
+        (choice.preflight.gaps.join("|"), choice.events.clone())
+    };
+    assert!(
+        shown.iter().all(Option::is_none) && !c.contains("for each civilization"),
+        "{c}"
+    );
+}

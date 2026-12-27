@@ -9,8 +9,9 @@ use std::time::Instant;
 use totui::resources::{list_scenarios, Resources};
 
 fn watch(home: &Path, path: &str, bot: AiPolicy, patience: u64) -> Result<String, String> {
-    let (resources, files) = Resources::load_scenario(home, path)?;
+    let (mut resources, mut files) = Resources::load_scenario(home, path)?;
     let saved = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
+    resources.use_events_of(&mut files, saved.player_civ);
     let limit = saved.calendar.map_or(0, |c| c.maximum_turns);
     let viewer = saved.player_civ.clamp(1, 7);
     if bot == AiPolicy::OriginalUnits1 {

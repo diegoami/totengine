@@ -56,6 +56,7 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 33 | **Several maps in play** (Warring States: all 120 cities stand on the second map; Midgard: 4 maps) | plan: `tracks/fragments/plan-several-maps.md` | *owner decides* |
 | 34 | **Characters**, our own settings for a civ on top of the original's AI (`character-1`): first West Rome and Byzantium hold their objective cities; watching only | plan: `lab/characters-plan.md`; owner agreed 2026-12-27 | in progress |
 | 35 | **Scenarios of all ages** (owner, 2026-12-27): the older scenario files (save versions 39 and 40) of Civ II, Fantastic Worlds and Multiplayer Gold, "Ancient Empires 3500 BC" among them | a table by age, what each needs | in progress |
+| 36 | **A scenario guide** (owner, 2026-12-27): every scenario that plays, by age; who wins with which AI, settings and seed; one command to start each win in the browser and on the desktop | `docs/scenario-guide.md` | in progress |
 | - | [PR 845](https://github.com/diegoami/totengine/pull/845), a new policy `settler-1` | *owner decides*: it is an invention, not the original's Settlers; do not merge, do not extend | parked |
 | - | Scenario deadlines and objective victories (#856), headless scenario play (#855), walkthroughs (#857), engine comparison (#859, #860) | the **lab stream's**, see [parallel-work.md](parallel-work.md) | not ours |
 | - | Spaceship (#97), several maps in play, hotseat, a new version number, making the original AI the default | *owner decides* | parked |

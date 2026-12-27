@@ -100,6 +100,19 @@ fn edges(
     Ok(())
 }
 
+/// Several sheets have the numbers 1 to 4 in light blue in the lower left corner of the river mouths' cells. In the original
+/// the tile drawn next covers them; here the known map may end there.
+fn clear_label(mouth: &mut Sprite) {
+    let (w, h) = (mouth.w as i32, mouth.h as i32);
+    for (i, p) in mouth.rgba.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        let (x, y) = (i as i32 % w, i as i32 / w);
+        let outside = (2 * x + 1 - w).abs() * h + (2 * y + 1 - h).abs() * w > w * h;
+        if outside && p[..3] == [0, 255, 255] {
+            *p = [0; 4];
+        }
+    }
+}
+
 /// What land shows towards the sea has a picture of its own.
 pub(super) const SEA: &str = "s";
 
@@ -621,6 +634,11 @@ impl Atlas {
                 }
             }
         }
+        for index in 0..4 {
+            if let Some(mouth) = sprites.get_mut(&format!("mouth-{index}")) {
+                clear_label(mouth);
+            }
+        }
         let cut = |rect, mask| resources.crop("terrain1", rect, mask);
         edges(cut, terrains(&resources.rules), &mut sprites)?;
         let overlays = overlays.into_iter().map(|(t, o)| (t, o.count)).collect();
@@ -880,6 +898,22 @@ mod tests {
         assert!(tiles == 480 && soft > 200, "{tiles} {soft}");
         let installed = std::env::var("CIVTOT_HOME").is_ok();
         assert!(compared == 480 || !installed, "{compared}");
+    }
+
+    #[test]
+    fn a_river_mouths_label_is_cleared_and_its_water_stays() {
+        let blue = [0, 255, 255, 255];
+        let mut mouth = Sprite {
+            w: 64,
+            h: 32,
+            rgba: [blue; 64 * 32].concat(),
+        };
+        mouth.rgba[4 * (64 * 30 + 3)..][..4].copy_from_slice(&[9, 9, 9, 255]);
+        clear_label(&mut mouth);
+        let at = |x: usize, y: usize| &mouth.rgba[4 * (64 * y + x)..][..4];
+        assert_eq!([at(0, 31), at(63, 0), at(8, 27)], [[0; 4]; 3]);
+        assert_eq!([at(32, 16), at(1, 15), at(31, 31)], [blue; 3]);
+        assert_eq!(at(3, 30), [9, 9, 9, 255]);
     }
 
     /// Tile pictures on the same place become one, in their order; anything between them, beside them or of another kind

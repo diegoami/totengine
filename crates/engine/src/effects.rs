@@ -169,6 +169,9 @@ impl WorldState {
             let unit = &mut self.units[slot];
             unit.orders = crate::goto::GOTO;
             unit.goto = Some((x, y));
+            if !self.sent.contains(&(slot, id)) {
+                self.sent.push((slot, id));
+            }
             if let Some(ai) = &mut self.native_ai {
                 ai.memory(slot, id).mission = MISSION;
             }
@@ -1055,6 +1058,12 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
                 some => some.split(';').map(list).collect(),
             };
             assert_eq!(got, want, "{line}");
+            let mut under_way: Vec<_> = (w.sent.iter().rev())
+                .map(|&(slot, id)| (slot as i32, id))
+                .collect();
+            under_way.sort_unstable();
+            let ours: Vec<_> = (got.iter()).map(|g| (g[0], g[0] as u32 + 1)).collect();
+            assert_eq!(under_way, ours, "{line}");
             for (new, old) in w.units.iter().zip(&before.units) {
                 let orders = if new.goto.is_some() { 0x0c } else { old.orders };
                 assert_eq!(new.orders, orders);

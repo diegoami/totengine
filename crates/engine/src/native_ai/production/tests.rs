@@ -237,3 +237,36 @@ fn types_past_the_originals_are_built_and_counted() {
     let counted = |from: usize| (ai.tables.iter()).any(|t| t.types[from..].iter().any(|&n| n > 0));
     assert!(counted(99));
 }
+
+/// Once the Apollo Program stood and a civ knew what a ship's part takes, or somebody built one, no computer city chose
+/// anything any more. The engine has no ships; everything else goes on.
+#[test]
+fn the_apollo_program_and_a_ships_part_stop_no_choice() {
+    let mut game = campaign(3, 30);
+    let w = &mut game.game.world;
+    let civ = w.living_civs()[0];
+    w.wonders[25] = w.cities.iter().position(|c| c.city_id != 0).unwrap() as i16;
+    w.techs[usize::from(civ)] = [0xff; 13];
+    let own = |c: &crate::City| c.city_id != 0 && c.owner == u16::from(civ);
+    let city = w.cities.iter().position(own).unwrap();
+    w.cities[city].building = -37;
+    let choices = |game: &Campaign| {
+        let t = &game.game.world.native_ai.as_ref().unwrap().tally;
+        (t.production_refusals, t.production_choices)
+    };
+    let before = choices(&game);
+    let rules = rules();
+    let part = rules.improvement_prereq_raw(37).map(str::to_string);
+    game.game.world.ask_production(&rules, city);
+    let after = choices(&game);
+    assert_eq!(after, (0, before.1 + 1), "{part:?}");
+    assert!(!(-38..=-36).contains(&game.game.world.cities[city].building));
+    game.advance(20).unwrap();
+    assert_eq!(choices(&game).0, 0);
+    assert!(game
+        .game
+        .world
+        .cities
+        .iter()
+        .all(|c| !(-38..=-36).contains(&c.building)));
+}

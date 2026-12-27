@@ -53,6 +53,10 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 | `further-types.json` | `crates/engine/src/original_production/situation.rs` | `types_past_the` | 2 |
 | `further-types-answer.json` | `crates/engine/src/original_production/chooser_wrapper.rs` | `types_past_the` | 1 |
 | `further-types-checksum.json` | `crates/engine/src/original_production/state.rs` | `further_types_are` | 2 |
+| `old-save-numbered.json` | `crates/tot-kit/src/old_save.rs` | `old_save` (`-p tot-kit --lib`) | 7 |
+| `sent-units.json` | `crates/engine/src/unit_orders.rs` | `goto::` | 2 |
+| `no-ships.json` | `crates/engine/src/native_ai/production/inputs.rs` | `the_apollo` | 2 |
+| `road-search.json` | `crates/engine/src/connections.rs` | `connections` | 6 |
 | `move-unit.json` | `crates/engine/src/effects.rs` | `native_move_unit` | 15 |
 
 ### `CHANGELOG.md` (Unreleased)
@@ -62,8 +66,27 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 - The scenario event MOVEUNIT sends a computer civilization's units on their way, in new games.
 - The original's AI builds in scenarios with more than 80 unit types. No computer city chose anything there before: American War of Independence, Napoleon I, the Spanish Civil War, Korea, Burma and others.
 - The original's AI plays scenarios of several maps where no unit stands on the others: Napoleon I, Battle World War II, Lost Colony.
+- Scenarios of the last version of Multiplayer Gold (0x2c) open and are played by both AIs, as the older ones are.
+- The original's AI goes on building when the Apollo Program stands or a city makes a spaceship's part. No computer city chose anything from then on, in long new games too.
+- Games with many cities or trade routes play faster, most with our own AI.
 - A scenario's folder may bear an accent.
 - Watching: nations read as such ("France takes Ulm from Austria"), a calendar of turns is not written twice, long names fit the Follow button, long event texts keep their lines and show where they are cut.
+
+## The Apollo Program stopped all building
+
+Counted over the 86 installed, Multiplayer Gold and downloaded scenarios that `original-units-1` plays (25 seconds each, seed 1): nothing missing and nothing off the map, and refused choices of cities in ten of them, all for one reason, `SpaceRace`: Apocalypse, Hidden, Battle, Atolon, Gulf War, Zeus, American Independence, Napoleon (Multiplayer Gold's), World War 79 and the Thirty Years' War. Five of them built nothing at all from the first turn. The chooser's space race is not ported, and it refused **every** city as soon as one city anywhere made a part of a ship, or wonder 25 was not to be had any more and the civ knew what a part takes. An ordinary long game gets there as well.
+
+The engine has no ships. So a part is nobody's to build now (engine policy), a city whose item is one counts as at the Capitalization, and all else is chosen as before. What the original does in a space race stays open.
+
+## MOVEUNIT sends whom it sends
+
+Two faults of the first version, `aa3c4c49`: the march of a computer's units began in games without the action (found and mended by the orchestrator, `0181814b`), and where the action is, it also moved units that had Go To orders from the scenario's file. The world keeps the units an event has sent (`WorldState::sent`, by slot and own number, rebuilt by replay), and only those march.
+
+*Against main* (`59e4f045`, before MOVEUNIT), the checksum of the world after every round, 142 games of seed 1 (one of 16): all 62 installed scenarios of both editions with `original-units-1` (40 rounds) and `builtin-1` (10 rounds), and longer ones of Alexander (`builtin-1,1=original-units-1`, 201 rounds), the Fall of Rome (seed 16, 121), 1200 BC (61), Cradle of Blood (13), Mongols (26 and 61), Warlords of China (61). 113 are equal to the last round. The others differ for three reasons, and no other:
+
+* **MOVEUNIT** is played: American Independence, Crusades, World War I, American Civil War, Jihad, Battle of France 1944. From the first round where an event of the first turn has it.
+* **The space race** no longer stops the building: Battle, Hidden, Atolon, Gulf War, Zeus, Napoleon, World War 79, only with `original-units-1`.
+* **Constantine**, from the first round: a new game asks for its corrections before the opening events and not after them, so those are read apart as well. Main with only that order changed gives the same 60 checksums, with both AIs.
 
 ## One scenario of each age in the client
 
@@ -106,6 +129,41 @@ The option is made for one design: the civs 1, 3, 6 and 7 have their friends and
 
 Played with seed 1 for 110 seconds, four at a time: Ancient Steel to turn 125, Cradle of Blood to 99 and 86, Dictator II to 63, Dictator V to 31, Fortress Europe to 29, SubWar to 279, nothing unported met.
 
-**`builtin-1` in Cradle of Blood is slow, not endless.** The file has no limit of turns. Alone on a core a round takes 1.8 seconds, 1,400 orders of 1.3 ms. Of 40 samples 22 were in `WorldState::observe`, which computes every city's output again before each order. Left as it is.
+**`builtin-1` in Cradle of Blood is slow, not endless.** The file has no limit of turns. Alone on a core a round takes 1.8 seconds, 1,400 orders of 1.3 ms. Of 40 samples 22 were in `WorldState::observe`, which computes every city's output again before each order. See below for what became of it.
 
 Mutations: `staged-talks.json`, `crates/engine/src/native_ai/parley.rs`, `native_staged_talks`, 18 of 18; `staged-loop.json`, `crates/engine/src/native_ai.rs`, `the_loop_visits`, 5 of 5.
+
+## Faster observations
+
+`WorldState::observe` asked 72 of 100 instructions of a round of `builtin-1` in Cradle of Blood. Nothing is kept from one order to the next that an order could make wrong:
+
+* The search for the shortest way (`0x48c9c5`, `connections.rs`) ran anew for each city's road to the capital and each trade route, for each observation: 71 of 100 instructions in the Mongols. It reads the terrain, the size and edge of the map, the closed kinds and the target, and nothing else; so its result is kept with a copy of just that, and taken only when all of it is equal. From a place on the water, and in worlds narrower than 96, the place itself matters to the search, and it runs for itself as before.
+* The units are gone through once for the civ's cities instead of four times for each.
+* Tiles in sight are marked, not sorted; the Rules' advances are read once instead of twice.
+
+Eight rounds each, results equal but for the time: Cradle of Blood 11.8 to 7.2 seconds, Mongols 10.2 to 4.3, the Fall of Rome 4.1 to 1.9 (`builtin-1`). The original's AI, which looks at the world itself, gains little.
+
+## Multiplayer Gold's last version, 0x2c
+
+`row35-old-scenarios.md` refused it for want of files. 14 scenarios of the Scenario League have the number. It is 0x28 with a number behind each unit (4 bytes, and 2 more that are 0 in every file) and each city (4 bytes): the unit's or city's own, and **0 for one that is gone**. Measured, not read anywhere: each file then ends at its last byte, all 2,036 cities have their names in place, the units of number 0 are the ones off the map, and the units counted by type and civ are the file's own tables, without one difference in 14 files. We keep the number, so what is gone stays gone.
+
+*Native*, `tools/old_save_check.py --folder`, evidence `old-saves-league.json`: civ2.bak's loader reads our conversion of 27 downloaded files (15 of 0x2c, 12 of 0x28) to the last byte, and its memory agrees with the old files in all 45 kinds of comparison. 14 cities stand on a tile that is another's in the author's own file; both are carried over, and the check names their number.
+
+Refused: a saved game with events under way, as before, and a game of several people of number 0x2c, whose form nobody has seen here.
+
+24 scenarios for the ages that Test of Time's own are thin in, each opened with both AIs:
+
+| Age | Scenarios |
+| --- | --- |
+| Middle Ages | Hundred Years' War, The Age of Crusades, The Viking Age, Reconquista, War of the Roses, The Teutonic Knights |
+| Renaissance and early modern | The Italian Wars, The Spanish Armada, The Thirty Years' War, The English Civil War, Sengoku Jidai, The Habsburg Bid for Mastery |
+| Napoleonic | The Age of Napoleon, Bonaparte II, War of 1812 |
+| Industrial | Blood and Iron, The Boer War, The Great Game |
+| First World War | The First World War, World War One |
+| Cold War | Iron Curtain, The Falklands War, Yom Kipur, Six Days and Six Hours |
+
+Looked at in the client: Hundred Years' War, Italian Wars, Spanish Armada, Age of Crusades, Age of Napoleon, Iron Curtain. Repaired: a dull purple (135, 84, 135) stood behind the cities; 13 of the 23 `Cities` sheets have it where the installed ones have grey, and it is cleared the same way.
+
+## Open: DESTROYACIVILIZATION
+
+Eight Test of Time scenarios and four of the older ones name it. The original has it: the parser `0x4d886a` sets 0x400 in the event's word `+4`; the handler `0x4d1f1b` takes the civ named (-3 and -4 are the trigger's two), leaves one that is dead, sets the game's end `0x5f46f4` to 4 for the person whose turn it is, and calls `0x4bc2d3(civ, 1, 1)`: units and cities go, wonders become -2, borders and the map's marks are cleared, the civ's bit in `0x60765a` falls, and `0x488499` may begin a new tribe. Not ported. No scenario is stopped by it.

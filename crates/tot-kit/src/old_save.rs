@@ -1,17 +1,20 @@
-//! Saves and scenarios of the older editions (numbers `0x27` and `0x28`), put into the form of `0x32`.
+//! Saves and scenarios of the older editions (numbers `0x27`, `0x28` and `0x2c`), put into the form of `0x32`.
 //!
 //! **This conversion is ToTEngine's own.** The original refuses these files (`0x45f0f8`, message `LOADOLDSAVE`;
 //! `docs/evidence/old-saves.json`) and converts nothing. What it takes over, decides and leaves empty is listed in
 //! `docs/tracks/fragments/row35-old-scenarios.md`; `tools/old_save_check.py` has civ2.bak's own loader read every result.
 //!
 //! The old layout is known from its description in OpenCiv2 Cleanroom (F06, F02 appendix A; no code taken) and holds on all
-//! 42 installed files: each ends at its last byte, and the units counted by type and civ are those on the map.
+//! 42 installed files: each ends at its last byte, and the units counted by type and civ are those on the map. `0x2c`, of
+//! the last version of Multiplayer Gold, was measured on 14 scenarios of that edition: it is `0x28` but for a unit's and a
+//! city's own number behind each record, 0 for one that is gone.
 use crate::rules::{emit_rules, parse_rules, Rules, Section};
 use crate::sav::{SavError, MAGIC, OFF_CIV_PROPS, OFF_MENU, OFF_TRANSPORTERS};
 use std::borrow::Cow;
 
 const COMPACT: u16 = 0x27;
 const WIDE: u16 = 0x28;
+const NUMBERED: u16 = 0x2c;
 const MODERN: u16 = 0x32;
 /// The original's writer puts `0x1a` behind the first word and its loader does not look at it (`0x47d4f3`): a converted
 /// file keeps its old number there.
@@ -35,7 +38,7 @@ pub fn old_number(data: &[u8]) -> Option<u16> {
     if data.get(..8)? != MAGIC {
         return None;
     }
-    let old = |n: u16| (n == COMPACT || n == WIDE).then_some(n);
+    let old = |n: u16| matches!(n, COMPACT | WIDE | NUMBERED).then_some(n);
     match u16::from_le_bytes([*data.get(10)?, *data.get(11)?]) {
         MODERN => old(u16::from(data[MARK])),
         number => old(number),
@@ -67,7 +70,7 @@ fn copy(to: &mut [u8], at: usize, from: &[u8]) {
 /// The game block, the names and the civs.
 type Front = (Vec<u8>, Vec<u8>, Vec<Vec<u8>>);
 
-/// The game block and the eight civs as `0x28` has them. `0x27` has 93 advances and 54 kinds of unit; the rest is zero.
+/// The game block and the eight civs as `0x28` and `0x2c` have them. `0x27` has 93 advances and 54 kinds of unit; the rest is zero.
 fn front(r: &mut Reader, number: u16) -> Result<Front, SavError> {
     let parts = |r: &mut Reader, size, parts: &[(usize, usize)]| -> Result<Vec<u8>, SavError> {
         let mut block = vec![0; size];
@@ -198,8 +201,18 @@ pub fn modern_save(data: &[u8]) -> Result<Cow<'_, [u8]>, SavError> {
     let work = r.take(2 * across as usize * down as usize)?;
     let regions = r.take(64 * 16)?;
     let count = |at| usize::try_from(word(&game, at)).map_err(|_| SavError::Truncated("counts"));
-    let units = r.take(26 * count(0x2e)?)?;
-    let cities = r.take(84 * count(0x30)?)?;
+    // Behind the record of `0x2c` stands its number, and behind a unit's one word more, 0 in every file seen.
+    let (unit_size, city_size) = if number == NUMBERED {
+        (32, 88)
+    } else {
+        (26, 84)
+    };
+    let units = r.take(unit_size * count(0x2e)?)?;
+    let cities = r.take(city_size * count(0x30)?)?;
+    let numbered = |record: &[u8], end: usize, nth: u32| match record.get(end..end + 4) {
+        Some(own) => u32::from_le_bytes([own[0], own[1], own[2], own[3]]),
+        None => nth,
+    };
     let leaders = match game[0x1a] {
         0 => 1,
         _ => game[0x23].count_ones() as usize,
@@ -211,6 +224,10 @@ pub fn modern_save(data: &[u8]) -> Result<Cow<'_, [u8]>, SavError> {
     let parameters = r.take(if scenario { 100 } else { 0 })?;
     let fallen = r.take(0x152)?;
     let seats = r.take(if game[0x1a] == 0 { 0 } else { 0x494 })?;
+    // What a game of several people looks like in `0x2c` nobody has seen here.
+    if number == NUMBERED && game[0x1a] != 0 {
+        return Err(SavError::UnknownVersion(number));
+    }
     if r.data[r.at..].starts_with(b"EVNT") {
         return Err(SavError::OldEvents);
     }
@@ -249,11 +266,11 @@ pub fn modern_save(data: &[u8]) -> Result<Cow<'_, [u8]>, SavError> {
         new.push(region[15]);
     }
     new.resize(start + 256 * 40, 0);
-    for (old, id) in units.as_chunks::<26>().0.iter().zip(1..) {
-        new.extend(unit(old, id));
+    for (old, nth) in units.chunks_exact(unit_size).zip(1..) {
+        new.extend(unit(old, numbered(old, 26, nth)));
     }
-    for (old, id) in cities.as_chunks::<84>().0.iter().zip(1..) {
-        new.extend(city(old, id));
+    for (old, nth) in cities.chunks_exact(city_size).zip(1..) {
+        new.extend(city(old, numbered(old, 84, nth)));
     }
     new.extend_from_slice(turns);
     // Of a leader's row the original uses which names are the author's own (`0x462301`); its new end is a leader's own words.
@@ -387,11 +404,17 @@ mod tests {
         }
         d.extend([1, 0, 1, 0, 0, 0x20, 5, 2, 0, 0, 0, 0, 0, 0, 0, 11]);
         d.extend([0, 40, 3, 0, 1, 0, 0xff, 0xff, 0xfe, 0xff]);
+        if number == NUMBERED {
+            d.extend([70, 1, 0, 0, 0, 0]);
+        }
         let mut city = vec![41; 84];
         copy(&mut city, 0, &[1, 0, 1, 0]);
         copy(&mut city, 32, b"Old Town\0\0\0\0\0\0\0\0");
         copy(&mut city, 52, &[2, 0, 0, 0, 0x7c, -39i8 as u8]);
         d.extend(city);
+        if number == NUMBERED {
+            d.extend([80, 1, 0, 0]);
+        }
         d.extend(vec![50; 67]);
         d.extend(vec![51; 48]);
         d.extend(vec![52; 1386]);
@@ -402,7 +425,7 @@ mod tests {
 
     #[test]
     fn every_block_goes_to_its_place() {
-        for number in [COMPACT, WIDE] {
+        for number in [COMPACT, WIDE, NUMBERED] {
             let source = old(number);
             let new = modern_save(&source).unwrap();
             let at = |from: usize, n: usize| &new[from..from + n];
@@ -479,9 +502,14 @@ mod tests {
             assert!(at(regions + 64 * 40, 192 * 40).iter().all(|&b| b == 0));
 
             let units = regions + 10240;
+            let own = if number == NUMBERED {
+                [70, 80, 1]
+            } else {
+                [1, 1, 0]
+            };
             let unit = [
                 1, 0, 1, 0, 0, 0, 0, 0x20, 5, 2, 0, 0, 0, 0, 0, 0, 0, 12, 0, 40, 3, 0, 1, 0, 0, 0,
-                0xff, 0xff, 0xfe, 0xff, 1, 0, 0, 0, 2, 0, 2, 0, 0, 0,
+                0xff, 0xff, 0xfe, 0xff, own[0], own[2], 0, 0, 2, 0, 2, 0, 0, 0,
             ];
             assert_eq!(at(units, 40), unit);
             let city = units + 40;
@@ -489,7 +517,7 @@ mod tests {
             assert_eq!(at(city + 34, 9), b"Old Town\0");
             // Buildings 34 to 38 of the old list are 34 and 36 to 39; a wonder is one further.
             assert_eq!(at(city + 54, 6), [2, 0, 0, 0, 0xf4, -40i8 as u8]);
-            assert_eq!(at(city + 85, 7), [41, 1, 0, 0, 0, 0, 0]);
+            assert_eq!(at(city + 85, 7), [41, own[1], own[2], 0, 0, 0, 0]);
             let rest = city + 92;
             assert_eq!(
                 (new[rest + 66], at(rest + 114, 14)),
@@ -527,13 +555,27 @@ mod tests {
         flat[map] = 0;
         assert_eq!(modern_save(&flat), Err(SavError::NoMap));
         // Other numbers are not this module's.
-        for number in [0x26u8, 0x2c, 0x30, 0x32, 0x33] {
+        for number in [0x26u8, 0x2b, 0x30, 0x32, 0x33] {
             let mut other = good.clone();
             other[10] = number;
             assert_eq!(old_number(&other), None);
             assert_eq!(modern_save(&other).unwrap(), other);
         }
         assert_eq!(old_number(b"SOMETHING ELSE"), None);
+        // A unit or city that is gone stays so, and a game of several people is refused where nobody knows its form.
+        let mut numbered = old(NUMBERED);
+        let units = map + 14 + 13 * 4 + 2 + 1024;
+        assert_eq!(numbered[units + 26..][..2], [70, 1]);
+        numbered[units + 26..][..4].fill(0);
+        numbered[units + 32 + 84..][..4].fill(0);
+        let new = modern_save(&numbered).unwrap();
+        let at = 29728 + 172 + 72 + 10240;
+        assert_eq!(new[at + 30..][..4], [0; 4]);
+        assert_eq!(new[at + 40 + 86..][..4], [0; 4]);
+        numbered[12 + 0x1a] = 3;
+        numbered[12 + 0x23] = 1;
+        numbered.extend(vec![0; 0x494]);
+        assert_eq!(modern_save(&numbered), Err(SavError::UnknownVersion(0x2c)));
     }
 
     #[test]

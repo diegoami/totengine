@@ -329,6 +329,16 @@ impl WorldState {
     /// Fundamentalism exempts type flag `+5 & 0x08` (Rules bit 11).
     /// Exempt units still consume an ordinal in the free-unit allowance.
     pub fn unit_support(&self, rules: &Rules, idx: usize) -> i32 {
+        self.unit_support_among(rules, idx, self.units.iter())
+    }
+
+    /// The same, looking only at `units`: all of the city's civ at least, in their order.
+    pub(crate) fn unit_support_among<'a>(
+        &self,
+        rules: &Rules,
+        idx: usize,
+        units: impl Iterator<Item = &'a crate::Unit>,
+    ) -> i32 {
         let Some(c) = self.cities.get(idx) else {
             return 0;
         };
@@ -337,7 +347,7 @@ impl WorldState {
         let free = std::array::from_fn(|k| rules.cosmic_row(13 + k).unwrap_or(0) as i32);
         let mut n = 0;
         let mut support = 0;
-        for u in &self.units {
+        for u in units {
             if u.id == 0 || u.owner != civ || u.home as usize != idx {
                 continue;
             }
@@ -367,6 +377,11 @@ impl WorldState {
     ///
     /// Recurring routes use partner cities' cached pre-route trade.
     pub fn city_output(&self, rules: &Rules, idx: usize) -> CityOutput {
+        self.city_output_paying(rules, idx, self.unit_support(rules, idx))
+    }
+
+    /// The same, when [`Self::unit_support`] of the city is known already.
+    pub(crate) fn city_output_paying(&self, rules: &Rules, idx: usize, support: i32) -> CityOutput {
         let Some(c) = self.cities.get(idx) else {
             return CityOutput::default();
         };
@@ -394,7 +409,6 @@ impl WorldState {
         let p = if powered { 2.min(q) } else { 0 };
         let mut shields = tile_shields + tile_shields * p / 4 + tile_shields * q / 4;
         // waste
-        let support = self.unit_support(rules, idx);
         // 0x4c3c9e..0x4c3d17: no waste for civ 0 and two governments, nor in a city that builds a
         // Palace (item -1) while no other city of its civ has one.
         let first_palace = c.building == -(PALACE as i8) && !self.palace_elsewhere(idx);
@@ -704,6 +718,47 @@ pub(crate) mod tests {
             "{} wrong, the first: {}",
             wrong.len(),
             wrong[0]
+        );
+    }
+
+    /// What an observation says of a civ's cities, from one list of units for all of them, is what each city answers
+    /// when it is asked alone.
+    #[test]
+    fn an_observations_economy_is_each_citys_own() {
+        use crate::native_ai::tests::{campaign, rules};
+        let rules = rules();
+        let (mut cities, mut paid, mut unhappy) = (0, 0, 0);
+        for seed in 1..=4 {
+            let mut game = campaign(seed, 0);
+            game.game.world.difficulty = 5;
+            for _ in 0..12 {
+                game.advance(10).unwrap();
+                // Units abroad make a democracy unhappy.
+                let mut w = game.game.world.clone();
+                w.governments = [6; 8];
+                for civ in w.living_civs() {
+                    let seen = w.observe(&rules, civ, None);
+                    let own = seen.cities.iter().filter(|k| k.owner == civ);
+                    assert_eq!(own.clone().count(), seen.city_economy.len());
+                    for (city, economy) in own.zip(&seen.city_economy) {
+                        let i = city.index;
+                        let output = w.city_output(&rules, i);
+                        let support = w.unit_support(&rules, i);
+                        assert_eq!(city.output, Some(output));
+                        assert_eq!(economy.net_shields, output.shields - support);
+                        let mood =
+                            w.city_happiness_with_luxuries(&rules, i, economy.finance.luxuries);
+                        assert_eq!((economy.happy, economy.unhappy), (mood.happy, mood.unhappy));
+                        cities += 1;
+                        paid += usize::from(support > 0);
+                        unhappy += usize::from(mood.unhappy > 0);
+                    }
+                }
+            }
+        }
+        assert!(
+            cities > 100 && paid > 20 && unhappy > 5,
+            "{cities} {paid} {unhappy}"
         );
     }
 }

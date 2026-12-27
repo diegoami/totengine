@@ -11573,3 +11573,5 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 **Every installed scenario by age**: [`scenarios-by-age.txt`](scenarios-by-age.txt), engine runs by `crates/totui/examples/scenario_table.rs`: each scenario of both editions played to its end with each AI in every seat, seed 1.
 
 **An event sends units** (the action MOVEUNIT): [`move-unit.json`](move-unit.json), [`move-unit-vectors.txt`](move-unit-vectors.txt), by `tools/move_unit_check.py`: 3,000 event files through the original's own parser and handler, replayed by `native_move_unit_vectors`. The original compares a named unit type with a unit's slot; ToTPP mends it, and so does the engine.
+
+**Scenarios of Multiplayer Gold's last version** (0x2c): [`old-saves-league.json`](old-saves-league.json), by `tools/old_save_check.py --folder`: the original's loader reads our conversion of 27 downloaded files (15 of 0x2c, 12 of 0x28) to the last byte, and its memory agrees with the old files. The files are not installed, so the run needs the reader's own copies.

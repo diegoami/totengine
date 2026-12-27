@@ -625,6 +625,11 @@ pub fn preflight(
     }
     if lua {
         gaps.push("Lua scripts beside the scenario are not run".into());
+        let cities = sav.cities.iter().filter(|c| c.city_id() != 0);
+        let maps: Vec<_> = cities.map(|c| c.map_id()).collect();
+        if !maps.is_empty() && maps.iter().all(|&map| map != 0) {
+            gaps.insert(1, "Cannot be played as it was meant: every city lies on another map than the armies, and only the scenario's Lua scripts, which are not run, join the two".into());
+        }
     }
     if events_unreadable {
         gaps.push("Events.txt is present but could not be read; no events run".into());

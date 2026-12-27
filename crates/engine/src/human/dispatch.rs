@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::diplomat::Detail;
-use crate::native_ai::parley::{Question, Said};
+use crate::native_ai::parley::{About, Cause, Question, Said};
 
 const CEASE_FIRE: u32 = 2;
 const PEACE: u32 = 4;
@@ -19,6 +19,7 @@ pub enum Dispatch {
         civ: u8,
         key: &'static str,
         gold: i32,
+        about: About,
     },
     /// Units of `civ` (0: barbarians) attacked at `at`; `kind` is the attacker's type where it is known, `lost`
     /// the types of the person's units that fell.
@@ -221,8 +222,14 @@ impl Game {
         self.world = world;
         let answers: String = answers.iter().map(|&a| if a { 'y' } else { 'n' }).collect();
         let answers = if answers.is_empty() { "-" } else { &answers };
+        // Replayed by the answers alone; the words say what the talk was about.
+        let what = match meeting.cause {
+            Cause::Meeting => "parley",
+            Cause::Demand => "demand",
+            Cause::Plea(_) => "plea",
+        };
         self.log_line(&format!(
-            "Q {} {} parley {} {answers}",
+            "Q {} {} {what} {} {answers}",
             self.world.turn, meeting.person, meeting.civ
         ));
         Heard::Done(meeting.civ, said)
@@ -250,12 +257,19 @@ impl HumanSession {
                     civ,
                     key: s.key,
                     gold: s.gold,
+                    about: s.about,
                 });
             }
-            if let Some(Question { key, gold }) = open {
+            if let Some(Question { key, gold, about }) = open {
                 self.foreign.told = said.len();
                 let id = self.allocate_decision();
-                self.decision = Some(Decision::Emissary { id, civ, key, gold });
+                self.decision = Some(Decision::Emissary {
+                    id,
+                    civ,
+                    key,
+                    gold,
+                    about,
+                });
             } else {
                 (self.foreign.told, self.foreign.answers) = (0, Vec::new());
             }

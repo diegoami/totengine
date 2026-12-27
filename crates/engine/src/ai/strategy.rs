@@ -229,6 +229,35 @@ impl BuiltInAi {
         if start >= parents.len() || end >= parents.len() || start == end {
             return None;
         }
+        // Where foreigners stand, and for Settlers the tiles beside their units: asked for every tile below.
+        let settles = self.base.base.units[unit.type_id as usize].role == ROLE_SETTLE;
+        let (mut taken, mut near) = (vec![false; parents.len()], Vec::new());
+        // The path stays on the tiles of its unit's kind of row and column, as every tile of the map is.
+        let of_the_map = |x: u16, y: u16| (x ^ y ^ unit.x ^ unit.y) & 1 == 0 && x < obs.w2;
+        let foreign = obs.units.iter();
+        let foreign = foreign.filter(|u| u.owner != obs.civ && of_the_map(u.x, u.y));
+        let cities = obs.cities.iter();
+        let cities = cities.filter(|c| c.owner != obs.civ && of_the_map(c.x, c.y));
+        let places = foreign.clone().map(|u| (u.x, u.y));
+        for (x, y) in places.chain(cities.map(|c| (c.x, c.y))) {
+            if let Some(tile) = taken.get_mut(index(x, y)) {
+                *tile = true;
+            }
+        }
+        if settles {
+            near = vec![false; parents.len()];
+            let w2 = i32::from(obs.w2);
+            for u in foreign {
+                for (dx, dy) in NEIGHBOURS.into_iter().chain([(0, 0)]) {
+                    let (x, y) = (i32::from(u.x) + dx, i32::from(u.y) + dy);
+                    if (0..i32::from(obs.h)).contains(&y) {
+                        if let Some(tile) = near.get_mut(index(x.rem_euclid(w2) as u16, y as u16)) {
+                            *tile = true;
+                        }
+                    }
+                }
+            }
+        }
         let mut queue = VecDeque::from([(unit.x, unit.y)]);
         parents[start] = start;
         while let Some((x, y)) = queue.pop_front() {
@@ -244,30 +273,10 @@ impl BuiltInAi {
                 {
                     continue;
                 }
-                let enemy = obs
-                    .units
-                    .iter()
-                    .any(|u| u.owner != obs.civ && (u.x, u.y) == next)
-                    || obs
-                        .cities
-                        .iter()
-                        .any(|c| c.owner != obs.civ && (c.x, c.y) == next);
-                if enemy && (next != target || !self.safe_attack(obs, unit, next)) {
+                if taken[ni] && (next != target || !self.safe_attack(obs, unit, next)) {
                     continue;
                 }
-                if self.base.base.units[unit.type_id as usize].role == ROLE_SETTLE
-                    && obs.units.iter().any(|u| {
-                        u.owner != obs.civ
-                            && diamond_distance(
-                                i32::from(obs.w2),
-                                false,
-                                i32::from(u.x),
-                                i32::from(u.y),
-                                nx,
-                                ny,
-                            ) <= 1
-                    })
-                {
+                if settles && near[ni] {
                     continue;
                 }
                 parents[ni] = index(x, y);

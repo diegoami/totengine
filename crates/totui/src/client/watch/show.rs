@@ -76,7 +76,7 @@ pub(super) struct Show {
     pub(super) head: Head,
     /// The objectives of each civ when the watching began.
     opening: Vec<(u8, i32)>,
-    beats: VecDeque<Beat>,
+    pub(super) beats: VecDeque<Beat>,
     /// The beat on the screen, when it began, how long it lasts and where the camera came from.
     now: Option<(Beat, Duration, Duration)>,
     pan: ((f64, f64), (f64, f64)),
@@ -175,6 +175,16 @@ pub(super) fn ease(t: f64) -> f64 {
 fn does(name: &str, verb: &str) -> String {
     let many = name.ends_with('s') || name.ends_with("men");
     format!("{name} {verb}{}", if many { "" } else { "s" })
+}
+
+/// "The Tribe" of a scenario's name table, before a unit: "Tribe Gallic Warriors".
+pub(super) fn without_article(adjective: &str) -> &str {
+    let (first, rest) = adjective.split_once(' ').unwrap_or(("", adjective));
+    if first.eq_ignore_ascii_case("the") {
+        rest.trim_start()
+    } else {
+        adjective
+    }
 }
 
 /// A unit with whose it is, "Vandal Horsemen". A type that names the civ itself says it once: "Sea
@@ -521,7 +531,7 @@ impl Client {
     pub(in crate::client) fn tell_event(&mut self, words: &str) {
         let lines: Vec<String> = words
             .lines()
-            .flat_map(|l| pedia::wrap(l.trim(), 58))
+            .flat_map(|l| pedia::wrap(unmarked(l.trim()), 58))
             .filter(|l| !l.is_empty())
             .take(8)
             .collect();
@@ -532,12 +542,12 @@ impl Client {
         }
     }
 
-    /// Plural and adjective.
+    /// Plural and adjective, as it stands before a unit.
     pub(super) fn civ_words(&self, civ: u8) -> (String, String) {
         let names = self.loaded.as_ref().map(|l| l.session.names_of(civ));
         let names = names.map(|n| (n.plural, n.adjective)).unwrap_or_default();
         let adjective = result::adjective_of(&names.0, &names.1);
-        (names.0, adjective)
+        (names.0, without_article(&adjective).into())
     }
 
     fn city_line(&self, from: Option<u8>, to: Option<u8>, name: &str) -> String {

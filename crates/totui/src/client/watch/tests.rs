@@ -424,3 +424,44 @@ fn a_type_that_names_its_civ_says_it_once() {
         assert_eq!(owned(civ, unit), wanted);
     }
 }
+
+#[test]
+fn an_adjective_has_no_article_before_a_unit() {
+    use super::show::{owned, without_article};
+    for (stored, unit, wanted) in [
+        ("The Tribe", "Gallic Warriors", "Tribe Gallic Warriors"),
+        ("the Tribe", "Archer", "Tribe Archer"),
+        ("Theban", "Archer", "Theban Archer"),
+        ("West Roman", "Legion", "West Roman Legion"),
+        ("The", "Archer", "The Archer"),
+    ] {
+        assert_eq!(owned(without_article(stored), unit), wanted);
+    }
+}
+
+/// The marks for the layout at a line's start are never drawn: not on the card, in the log, or in the
+/// ordinary event box. Self-skips without CIVTOT_HOME.
+#[test]
+fn an_events_layout_marks_are_not_drawn() {
+    let words = "^^ROMANS SITED!\n^\n^A party has landed.\nA battle is expected! 2^3\n";
+    let bare = [
+        "ROMANS SITED!",
+        "A party has landed.",
+        "A battle is expected! 2^3",
+    ];
+    let boxed = event_box_lines(words);
+    assert_eq!(boxed, [bare[0], "", bare[1], bare[2]]);
+
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    c.watch.as_mut().unwrap().speed = Speed::Normal;
+    c.tell_event(words);
+    let beats = &show(&c).beats;
+    let card = beats.iter().rev().find_map(|b| match b {
+        Beat::Card(_, lines) => Some(lines.clone()),
+        _ => None,
+    });
+    assert_eq!(card.unwrap(), bare);
+}

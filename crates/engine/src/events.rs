@@ -2036,7 +2036,7 @@ mod tests {
                 .map(|effect| match effect {
                     Effect::ChangeMoney { receiver, amount } => {
                         let to = |c: &&str| c.eq_ignore_ascii_case(&receiver);
-                        (amount - 1, civs.iter().position(|c| to(&c)))
+                        (amount - 1, civs.iter().position(to))
                     }
                     other => panic!("{other:?}"),
                 })

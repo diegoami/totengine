@@ -266,6 +266,10 @@ impl HumanSession {
                 };
                 let place = request.command.place_mut();
                 crate::several_maps::put_map(place, map, &session.game.world)?;
+                let cross = matches!(request.command, Command::Cross { .. });
+                if cross && session.game.world.map.maps() < 2 {
+                    return Err(crate::several_maps::NO_SUCH_MAP.into());
+                }
                 session.replaying = true;
                 let replayed = session.submit(request);
                 session.replaying = false;
@@ -348,6 +352,7 @@ impl Command {
                 unit.id,
                 if go_on { "yes" } else { "no" }
             ),
+            Self::Cross { unit, map } => format!("cross {} {} {map}", unit.slot, unit.id),
             Self::Unload { unit } => format!("unload {} {}", unit.slot, unit.id),
             Self::Landfall { unit, to } => {
                 format!("landfall {} {} {} {}", unit.slot, unit.id, to.0, to.1)
@@ -583,6 +588,13 @@ impl Command {
                     id: id.parse().ok()?,
                 },
                 go_on: *answer == "yes",
+            }),
+            ["cross", slot, id, map] => Some(Self::Cross {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                map: map.parse().ok()?,
             }),
             ["unload", slot, id] => Some(Self::Unload {
                 unit: Entity {
@@ -1006,5 +1018,153 @@ mod pillage_text_tests {
         assert!(!read(&with(&text))
             .err()
             .is_some_and(|why| why.contains(NO_SUCH_MAP)));
+    }
+
+    /// A person's unit goes to another map and back by command: it costs nothing, the log and the checkpoint have it,
+    /// both are read again, and a game on the first map alone refuses them.
+    #[test]
+    fn several_maps_are_crossed_by_a_person() {
+        use crate::human::{Command, Entity, HumanSession, Request};
+        use crate::several_maps::{map_of, ALL_MAPS, NO_SUCH_MAP};
+        let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+            eprintln!("skipping: no installation");
+            return;
+        };
+        let read = |rel: &str| std::fs::read(home.join(rel)).ok();
+        let (Some(save), Some(rules)) = (read("Midgard/Midgard.SCN"), read("Midgard/Rules.txt"))
+        else {
+            eprintln!("skipping: Midgard not installed");
+            return;
+        };
+        // The settlers of the first map's civs begin on three of the file's own transporters: at the scenario's start
+        // nobody stands near one.
+        let save = {
+            let (sav, mut save) = (tot_kit::parse_sav(&save).unwrap(), save);
+            let row = sav.map_header.stored_w();
+            let tiles =
+                tot_kit::OFF_TRANSPORTERS + 172 + 14 * 12 + 16 + 7 * sav.map_header.surface();
+            for (civ, (x, y)) in [(1, (73u16, 25u16)), (2, (107, 19)), (6, (45, 15))] {
+                let settler = |u: &tot_kit::sav::UnitRecord| {
+                    u.id() != 0 && u.owner() & 15 == civ && u.map_id() == 0
+                };
+                let slot = sav.units.iter().position(settler).unwrap();
+                let at = sav.unit_region.0 + 40 * slot;
+                save[at..at + 2].copy_from_slice(&x.to_le_bytes());
+                save[at + 2..at + 4].copy_from_slice(&y.to_le_bytes());
+                let tile = tiles + 6 * (usize::from(y) * row + usize::from(x) / 2);
+                assert_eq!(save[tile + 1] & 0x82, 0x82);
+                save[tile + 1] |= 1;
+                save[tile + 5] = save[tile + 5] & 0x0F | civ << 4;
+            }
+            save
+        };
+        let rules = || tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
+        let start = |human: u8, maps: bool| {
+            let policy = crate::campaign::AiPolicy::BuiltIn1;
+            let mut s =
+                HumanSession::scenario("Midgard", &save, rules(), None, human, policy, 3).unwrap();
+            if maps {
+                send(&mut s, Command::Corrections { which: ALL_MAPS }).unwrap();
+            }
+            s
+        };
+        fn send(s: &mut HumanSession, command: Command) -> Result<(), &'static str> {
+            let (view, id) = (s.view(), s.next_request_id().unwrap());
+            let (civ, revision) = (view.observation.civ, view.revision);
+            let request = Request {
+                civ,
+                revision,
+                id,
+                command,
+            };
+            s.submit(request).map(|_| ())
+        }
+        let restored =
+            |text: &str| HumanSession::restore_with(rules(), "x", text, Some((&save, None)));
+        let mut crossed = 0;
+        for human in [1, 2, 6] {
+            let mut s = start(human, true);
+            while s.phase() == crate::human::Phase::Opponents && s.advance(16) > 0 {}
+            // The session takes nothing before the first question is answered.
+            if let Some(crate::human::Decision::Research { id, available, .. }) = s.view().decision
+            {
+                let advance = available[0];
+                send(
+                    &mut s,
+                    Command::Research {
+                        decision: id,
+                        advance,
+                    },
+                )
+                .unwrap();
+            }
+            for unit in s.view().units {
+                let Ok(ways) = s.ways_across(unit) else {
+                    continue;
+                };
+                let Some(&(map, _)) = ways.iter().find(|w| w.1) else {
+                    continue;
+                };
+                let u = |s: &HumanSession| {
+                    let u = &s.game.world.units[unit.slot];
+                    (u.x, u.y, u.moves_left)
+                };
+                let before = u(&s);
+                if send(&mut s, Command::Cross { unit, map }).is_err() {
+                    assert_eq!(u(&s), before);
+                    continue;
+                }
+                let after = u(&s);
+                assert_eq!(
+                    (after.0, map_of(after.1), after.2),
+                    (before.0, map, before.2)
+                );
+                assert!(s
+                    .game
+                    .log()
+                    .ends_with(&format!("cross {} {map} = crossed\n", unit.slot)));
+                // What stands around it there is seen.
+                let i = s.game.world.map.stored_index(after.0, after.1).unwrap();
+                assert!(s.view().observation.seen[i].is_some());
+                crossed += 1;
+                let back = map_of(before.1);
+                if s.ways_across(unit).is_ok_and(|w| w.contains(&(back, true)))
+                    && send(&mut s, Command::Cross { unit, map: back }).is_ok()
+                {
+                    assert_eq!(u(&s), before);
+                }
+            }
+            let nobody = Entity { slot: 0, id: 1 };
+            assert!(s.ways_across(nobody).is_err());
+            let text = s.checkpoint("x");
+            assert_eq!(restored(&text).unwrap().checkpoint("x"), text);
+            let log = s.game.log().to_string();
+            // (Of the others the log differs before, by what civs of other maps do.)
+            if human != 1 {
+                continue;
+            }
+            let without: String = log
+                .lines()
+                .filter(|l| !l.contains(" corrections "))
+                .map(|l| format!("{l}\n"))
+                .collect();
+            let old = start(human, false).game;
+            let skip = old.log().lines().count();
+            let why = crate::player::Game::replay_records(
+                *old,
+                without.lines().enumerate().skip(skip),
+                |_| {},
+            );
+            assert!(why.err().unwrap().contains(NO_SUCH_MAP));
+            let words = text.lines().find(|l| l.contains(" cross ")).unwrap();
+            let revision = start(human, false).view().revision;
+            let words = words.splitn(5, ' ').last().unwrap();
+            let plain = start(human, false).checkpoint("x");
+            let line = format!("\ninput {human} {revision} 9 {words}\nend\n");
+            let why = restored(&plain.replace("\nend\n", &line));
+            assert_eq!(why.err().unwrap(), NO_SUCH_MAP);
+        }
+        assert!(crossed > 2, "{crossed}");
+        eprintln!("{crossed} crossed");
     }
 }

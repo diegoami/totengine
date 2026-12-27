@@ -10,7 +10,13 @@ the original's AI (`original-units-1`).
 
 A seat that only ends its turns loses all 24 decisively.
 
-**To see a game again**, with the scenario in the folder its file names ([where it comes from](../scenarios.md)):
+**To watch a game again on the map**, with the scenario in the folder its file names ([where it comes from](../scenarios.md)):
+
+```sh
+cargo run --release -p totui --bin totplay -- --replay=docs/play/falklands/program-seed1001.orders --film
+```
+
+`--features desktop --bin totdesktop` opens a window of its own. Without `--film` the watching screen has its frame. For the result alone:
 
 ```sh
 cargo build --release -p totui --example seat

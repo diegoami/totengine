@@ -827,6 +827,8 @@ pub struct SaveFile {
     /// `0x5f6900`, `0x49c820`), bit n = advance n.
     pub techs: [[u8; 13]; 8],
     pub transporter_count: u32,
+    /// The transporters' records, 14 bytes each (issue #49).
+    pub transporters: Vec<[u8; 14]>,
     pub map_header: MapHeader,
     pub maps: Vec<MapBlock>,
     /// The 10240-B block after the maps: the landmass table, 256 × 40 B
@@ -1023,6 +1025,12 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         .checked_mul(14)
         .and_then(|n| n.checked_add(OFF_TRANSPORTERS + fixed + 4))
         .ok_or(SavError::Truncated("transporters"))?;
+    let first = OFF_TRANSPORTERS + fixed + 4;
+    let transporters = (data.get(first..pos))
+        .ok_or(SavError::Truncated("transporters"))?
+        .as_chunks::<14>()
+        .0
+        .to_vec();
     if data.len() < pos.saturating_add(16) {
         return Err(SavError::Truncated("map header"));
     }
@@ -1200,6 +1208,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         research_settings,
         techs,
         transporter_count,
+        transporters,
         map_header: hdr,
         maps,
         landmass_table: data[blob10240_end - 10240..blob10240_end].to_vec(),

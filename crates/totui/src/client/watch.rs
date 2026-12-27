@@ -217,12 +217,12 @@ impl Client {
         (w.follow, speed.unwrap(), w.paused)
     }
 
-    /// Ends the beat or box on the screen at the next tick.
+    /// Ends the beat or box on the screen at the next tick. The rounds told so far.
     #[cfg(test)]
-    pub(super) fn watch_hurry_for_tests(&mut self) {
-        if let Some(w) = self.watch.as_mut() {
-            w.clock += Duration::from_secs(30);
-        }
+    pub(super) fn watch_hurry_for_tests(&mut self) -> u32 {
+        let w = self.watch.as_mut().expect("a watched game");
+        w.clock += Duration::from_secs(30);
+        w.show.told_for_tests()
     }
 
     /// Whom the camera follows, how fast and with what on the screen, as the command line asked.

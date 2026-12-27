@@ -92,6 +92,11 @@ impl Show {
         self.now.is_none() && self.beats.is_empty()
     }
 
+    #[cfg(test)]
+    pub(super) fn told_for_tests(&self) -> u32 {
+        self.rounds
+    }
+
     /// When the picture next changes; at once while something moves.
     pub(super) fn until(&self) -> Duration {
         match &self.now {

@@ -340,6 +340,8 @@ pub(crate) fn generate_for(
         turn_begun: 0,
         long_moves: Default::default(),
         terrain_closed: false,
+        name_counters: [0; 21],
+        city_lists: None,
     };
     tribes::apply(&mut world, rules, &config, &slots)?;
     // After the last placement, from the same generator, as in the original (`0x48c663`).

@@ -220,9 +220,15 @@ impl WorldState {
         let city_id = self.next_city_id;
         self.next_city_id = self.next_city_id.wrapping_add(1);
         let building = self.initial_build(rules, civ);
+        // The original leaves a city without a list nameless; ours keeps the number (engine policy).
+        let named = self.next_city_name(rules, civ);
+        if let Some((leader, counter, _)) = &named {
+            self.name_counters[*leader] = *counter;
+        }
+        let name = (named.and_then(|(_, _, name)| name)).unwrap_or_else(|| format!("{plural} {n}"));
         let city = City {
             map_id: 0,
-            name: format!("{plural} {n}"),
+            name,
             x,
             y,
             size: 1,

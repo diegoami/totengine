@@ -262,7 +262,10 @@ impl HumanSession {
                 session.replaying = true;
                 let replayed = session.submit(request);
                 session.replaying = false;
-                replayed.map_err(differs)?;
+                replayed.map_err(|why| match why {
+                    crate::city_names::LISTS_CHANGED => why.into(),
+                    _ => differs(why),
+                })?;
             } else {
                 return Err("invalid human checkpoint operation".into());
             }
@@ -299,6 +302,7 @@ impl Command {
             Self::AskLongMoves => "ask-long-moves".into(),
             Self::OpeningEvents => "opening-events".into(),
             Self::CloseTerrain => "close-terrain".into(),
+            Self::CityNames { lists } => format!("city-names {lists:016x}"),
             Self::LiveUnits => "live-units".into(),
             Self::WakeBarbarians => "wake-barbarians".into(),
             Self::AnswerRansom { decision, pay } => {
@@ -526,6 +530,9 @@ impl Command {
             ["ask-long-moves"] => Some(Self::AskLongMoves),
             ["opening-events"] => Some(Self::OpeningEvents),
             ["close-terrain"] => Some(Self::CloseTerrain),
+            ["city-names", lists] => Some(Self::CityNames {
+                lists: u64::from_str_radix(lists, 16).ok()?,
+            }),
             ["live-units"] => Some(Self::LiveUnits),
             ["wake-barbarians"] => Some(Self::WakeBarbarians),
             ["ransom", id, answer @ ("pay" | "refuse")] => Some(Self::AnswerRansom {

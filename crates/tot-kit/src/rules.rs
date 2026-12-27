@@ -46,6 +46,8 @@ pub struct Rules {
     /// Section names in original file order (emit follows this).
     pub order: Vec<String>,
     pub sections: RuleSections,
+    /// The text of the game's `City.txt`, for whoever has read it beside the Rules: not part of the Rules' own text.
+    pub city_lists: Option<std::sync::Arc<str>>,
 }
 
 /// Parsed sections and the wonder expiry slots derived from them.

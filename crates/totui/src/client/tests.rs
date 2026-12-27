@@ -11721,6 +11721,50 @@ mod new_game {
         );
     }
 
+    /// The name box proposes the tribe's next name (#117, row 30); a game saved with it needs the same lists again,
+    /// and says so. The setup screen's game has no tribes and proposes nothing.
+    #[test]
+    fn a_new_game_proposes_the_tribes_names() {
+        let f = Fixture::new();
+        let lists = f.rules_root().join("Original/City.txt");
+        fs::write(
+            &lists,
+            "@PEOPLE 0\r\nFirst Town\r\nSecond Town\r\n@STOP\r\n",
+        )
+        .unwrap();
+        let mut c = open(&f, "New game");
+        finish(&mut c);
+        ready(&mut c);
+        research(&mut c);
+        key(&mut c, "b");
+        assert!(matches!(c.modal, Some(Modal::Name)), "{}", c.status);
+        assert_eq!(c.entry, "First Town");
+        key(&mut c, "Enter");
+        assert_eq!(c.view().unwrap().cities.len(), 1, "{}", c.status);
+        let session = |c: &Client| c.loaded.as_ref().unwrap().session.proposed_city_name();
+        assert_eq!(session(&c).as_deref(), Some("Second Town"));
+        let text = c.checkpoint().unwrap();
+        assert!(text.contains(" city-names ") && !text.contains("Town"));
+        c.modal = None;
+        key(&mut c, "Ctrl+s");
+        edit(&mut c, "towns");
+        key(&mut c, "Enter");
+        let load = |c: &mut Client| {
+            key(c, "Ctrl+l");
+            edit(c, "towns");
+            key(c, "Enter");
+        };
+        load(&mut c);
+        assert_eq!(c.checkpoint().unwrap(), text);
+        fs::remove_file(&lists).unwrap();
+        let mut c = f.client();
+        start(&mut c);
+        assert_eq!(session(&c), None);
+        load(&mut c);
+        assert!(!c.checkpoint().unwrap().contains(" city-names "));
+        assert!(c.status.contains("City.txt"), "{}", c.status);
+    }
+
     #[test]
     fn every_choice_reaches_the_game_and_is_remembered() {
         let f = Fixture::new();
@@ -12158,6 +12202,13 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         assert_eq!(text.contains(" opening-events"), asks, "{path}");
         // Its rules close a terrain, and both ways to begin keep units off it.
         assert!(text.contains(" close-terrain\n"), "{path}");
+        // New cities are called after the tribes' lists, from where the file stands.
+        assert!(text.contains(" city-names "), "{path}");
+        let session = &c.loaded.as_ref().unwrap().session;
+        assert!(
+            session.proposed_city_name().is_some_and(|n| !n.is_empty()),
+            "{path}"
+        );
     }
 }
 

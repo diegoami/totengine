@@ -36,6 +36,7 @@ pub mod caravan;
 pub mod cascade;
 pub mod citizens;
 pub mod city_info;
+pub mod city_names;
 pub mod city_phase;
 pub mod city_production;
 pub mod civil_war;
@@ -422,6 +423,10 @@ pub struct WorldState {
     pub(crate) long_moves: goto::LongMoves,
     /// Units keep off terrain the rules close ([`human::Command::CloseTerrain`]); not part of the checksum.
     pub(crate) terrain_closed: bool,
+    /// How many cities each leader has named, from the save; only a game with `city_lists` goes on counting.
+    pub(crate) name_counters: [u8; 21],
+    /// The lists new cities are named from ([`human::Command::CityNames`]); not part of the checksum, as names are not.
+    pub(crate) city_lists: Option<std::sync::Arc<city_names::CityNames>>,
 }
 
 /// Boot a world from a parsed scenario/save. `rng_seed` seeds the kernel's
@@ -584,6 +589,8 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         turn_begun: 0,
         long_moves: Default::default(),
         terrain_closed: false,
+        name_counters: sav.name_counters,
+        city_lists: None,
     }
 }
 

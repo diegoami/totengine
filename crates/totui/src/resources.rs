@@ -281,7 +281,7 @@ impl Resources {
         let rules_bytes = load("rules", &rules_path)?;
         // Original Rules text is byte-oriented; keep the existing decoder's
         // Latin-1-compatible policy rather than silently replacing characters.
-        let rules = tot_kit::parse_rules(&tot_kit::latin1(&rules_bytes));
+        let mut rules = tot_kit::parse_rules(&tot_kit::latin1(&rules_bytes));
         let mut sheets = BTreeMap::new();
         let mut missing = Vec::new();
         for key in ART_NAMES {
@@ -321,6 +321,19 @@ impl Resources {
         let labels = select("labels", &[".txt"])?
             .and_then(|path| load_text("labels", path))
             .and_then(|bytes| tot_kit::Labels::parse(&tot_kit::latin1(&bytes)));
+        // The lists for the names of new cities: this folder's, else those of the original game. Not part of an identity,
+        // which older saves hold: a game that uses them keeps their mark (`Command::CityNames`).
+        let original = child(&root, "Original")?
+            .map(|p| contained(&root, p))
+            .transpose()?;
+        let city_dirs: Vec<&PathBuf> = [Some(&folder), original.as_ref(), Some(&root)]
+            .into_iter()
+            .flatten()
+            .filter(|p| p.is_dir())
+            .collect();
+        rules.city_lists = select_in(&city_dirs, "city", &[".txt"])?
+            .and_then(|path| read(&path).ok())
+            .map(|bytes| tot_kit::latin1(&bytes).into());
         Ok(Self {
             rules,
             sources,

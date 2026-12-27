@@ -11551,3 +11551,5 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`ai-visit-staged.json`](ai-visit-staged.json), [`ai-visit-staged-vectors.txt`](ai-visit-staged-vectors.txt): 2,800 staged visits, bribes among them, by `tools/ai_visit_staged_check.py`, replayed by `native_ai::tests::visits_staged`, and the tile byte of a founding. [Row 7 fragment](../tracks/fragments/row7.md).
 
 **Closed terrain** (row 29): who may step onto terrain the rules close, 1,700 contexts of the move routine, and that a paradrop never asks. `python3 tools/closed_terrain_check.py --check`. Needs both editions' files (`bash tools/cloud_setup.sh mge`), runs ToT only.
+
+**City names** (row 30): [`city-names.json`](city-names.json), [`city-names-vectors.txt`](city-names-vectors.txt), by `tools/city_names_check.py`: the original's routine `0x4323af` on authored lists, 1,500 contexts, replayed by `native_city_names_vectors`. A tribe's list, then `@EXTRA`, then from the start again; names are not checked for use.

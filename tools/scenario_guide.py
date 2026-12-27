@@ -293,6 +293,7 @@ def replay(args):
     if wrong:
         raise SystemExit(f"{wrong} games are not as the page says: search and gather again")
     data["commit"] = commit
+    data.pop("superseded", None)
     DATA.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
     print(f"all {len(tasks)} games are as the page says")
 
@@ -438,6 +439,9 @@ def glance(data):
 def render(data):
     commit = data["commit"]
     state = f"Every game named here was replayed on engine commit `{commit[:8]}`." if commit else "**Not replayed yet**: the games named here may not be current."
+    if commit and data.get("superseded"):
+        state += (" Computer play changes after that commit: on a newer version the same seed plays another game. To see the games of this page, "
+                  f"`git checkout {commit[:8]}` first.")
     second = f' "ToTEngine\'s second" is ours as well and newer, `{SECOND}` in the commands.' if any(SECOND in e["results"] for e in data["scenarios"]) else ""
     lines = [HEAD.format(state=state, second=second), *glance(data)]
     for age in AGES:

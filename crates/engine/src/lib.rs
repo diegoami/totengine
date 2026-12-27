@@ -46,6 +46,7 @@ pub mod coast_goto;
 pub mod combat;
 pub mod connections;
 pub mod conquest_tech;
+pub mod crossing;
 pub mod deadline;
 pub mod diplomat;
 pub mod effects;
@@ -449,6 +450,8 @@ pub struct WorldState {
     pub(crate) city_lists: Option<std::sync::Arc<city_names::CityNames>>,
     /// What the file has on its other maps, until a game asks for it ([`several_maps`]); not part of the checksum.
     pub(crate) elsewhere: Option<std::sync::Arc<several_maps::Elsewhere>>,
+    /// The transporters of a game on all maps ([`crossing`]); they never change, and are not part of the checksum.
+    pub(crate) transporters: Vec<map_transporter::Transporter>,
 }
 
 /// Boot a world from a parsed scenario/save. `rng_seed` seeds the kernel's
@@ -555,6 +558,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         name_counters: sav.name_counters,
         city_lists: None,
         elsewhere: several_maps::Elsewhere::of(sav),
+        transporters: Vec::new(),
     }
 }
 

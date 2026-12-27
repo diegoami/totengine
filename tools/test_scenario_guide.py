@@ -175,6 +175,11 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(guide.PAGE.read_text(), guide.render(data))
         self.assertTrue(data["commit"], "replay the games before the page is committed")
 
+    def test_a_page_whose_play_has_changed_says_so(self):
+        data = {"commit": "0123456789", "scenarios": [entry({}, objectives=None)]}
+        self.assertNotIn("git checkout", guide.render(data))
+        self.assertIn("another game. To see the games of this page, `git checkout 01234567` first.", guide.render({**data, "superseded": True}))
+
     def test_the_table_at_the_top(self):
         won = entry({guide.OWN: result(("1", [0, 2, 0, 1, 0], 2, 16, 1))})
         data = {"commit": None, "scenarios": [won, {**won, "name": "To, Come", "results": {}}, entry({}, name="Plain", objectives=None),

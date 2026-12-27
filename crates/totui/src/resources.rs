@@ -294,13 +294,10 @@ impl Resources {
             .canonicalize()
             .map_err(|e| format!("installation directory: {e}"))?;
         let profile = profile.replace('\\', "/");
-        if profile
-            .split('/')
-            .any(|p| p.is_empty() || p == "." || p == ".." || p.contains(':') || !p.is_ascii())
-        {
-            return Err(
-                "profile must be a relative ASCII directory without . or .. components".into(),
-            );
+        if profile.split('/').any(|p| {
+            p.is_empty() || p == "." || p == ".." || p.contains(':') || p.contains(char::is_control)
+        }) {
+            return Err("profile must be a relative directory without . or .. components".into());
         }
         let mut folder = root.clone();
         for part in profile.split('/') {

@@ -564,10 +564,10 @@ impl Client {
         let Some(w) = self.watch.as_ref().filter(|_| shown) else {
             return Vec::new();
         };
-        let (mx, my, _, mh) = self.map_rect();
-        let mut x = mx + 6.;
-        let mut out = Vec::new();
-        let mut add = |w: f64, label: String, action| {
+        let (mx, my, mw, mh) = self.map_rect();
+        let mut out: Vec<Button> = Vec::new();
+        let add = |out: &mut Vec<Button>, w: f64, label: String, action| {
+            let x = out.last().map_or(mx + 6., |b| b.x + b.w + 5.);
             out.push(Button {
                 x,
                 y: my + mh + 6.,
@@ -576,29 +576,37 @@ impl Client {
                 label,
                 action,
             });
-            x += w + 5.;
         };
         let pause = if w.paused {
             "Play [Space]"
         } else {
             "Pause [Space]"
         };
-        add(108., pause.into(), Action::Watch(Key::Pause));
-        add(70., "Step [S]".into(), Action::Watch(Key::Step));
+        add(&mut out, 108., pause.into(), Action::Watch(Key::Pause));
+        add(&mut out, 70., "Step [S]".into(), Action::Watch(Key::Step));
         for (n, (speed, name)) in Speed::ALL.into_iter().enumerate() {
             let mark = if speed == w.speed { "● " } else { "" };
             let label = format!("{mark}{name} [{}]", n + 1);
-            add(92., label, Action::Watch(Key::Speed(speed)));
+            add(&mut out, 92., label, Action::Watch(Key::Speed(speed)));
         }
         let from = self.loaded.as_ref().and_then(|l| {
             let civ = l.session.watched_from()?;
             Some(l.session.watched_name(civ))
         });
         let from = from.unwrap_or_else(|| "Whole map".into());
-        add(124., format!("{from} [V]"), Action::Watch(Key::View));
+        add(
+            &mut out,
+            124.,
+            format!("{from} [V]"),
+            Action::Watch(Key::View),
+        );
         let follow = format!("Follow {} [F]", self.followed());
-        add(156., follow, Action::Watch(Key::Follow));
-        add(72., "Film [H]".into(), Action::Watch(Key::Film));
+        // A long name ("Khaarov Commonwealth") makes the button wider, up to what the last one leaves.
+        let room =
+            (mw - 6. - 5. - 72. - (out.last().map_or(0., |b| b.x + b.w + 5. - mx))).max(156.);
+        let wide = (width(&follow, style::TYPE_SMALL) + 22.).clamp(156., room);
+        add(&mut out, wide, follow, Action::Watch(Key::Follow));
+        add(&mut out, 72., "Film [H]".into(), Action::Watch(Key::Film));
         out
     }
 

@@ -57,6 +57,13 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 - Scenarios of Test of Time's first version (0x31) and of ToTPP's older releases (0x33) open, and so do files with a city that has no name.
 - The original's AI plays scenarios with the option for civilizations whose friends and foes are given (0x8000): Cradle of Blood, Ancient Steel and others.
 - The scenario event MOVEUNIT sends a computer civilization's units on their way, in new games.
+- The original's AI plays scenarios of several maps where no unit stands on the others: Napoleon I, Battle World War II, Lost Colony.
+- A scenario's folder may bear an accent.
+- Watching: nations read as such ("France takes Ulm from Austria"), a calendar of turns is not written twice, long names fit the Follow button, long event texts keep their lines and show where they are cut.
+
+## One scenario of each age in the client
+
+Watched in the browser client at 1920 × 1080, start box, normal, film and fast: Cradle of Blood (bronze), Mongols (medieval), American War of Independence (18th century), Napoléon I, American Civil War, Red October (First World War), Battle of France, Vietnam, Bitterfrost V (fantasy). Terrain, units, cities, names, dates and tables are each scenario's own. Repaired, in `watch/show.rs`, `watch/draw.rs` and `resources.rs`: "France take Nürnberg from the Austria"; "Turn 2 · Turn 2"; a cut "Follow Khaarov Commonwe"; event lines broken after a word or two; an event text cut without a sign; a folder with an accent was listed and then refused.
 
 ## Option 0x8000: Cradle of Blood and five others for the original's AI
 

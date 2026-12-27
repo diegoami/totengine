@@ -1,0 +1,21 @@
+{
+  "source": "native probe",
+  "command": "python3 tools/totpp_movement_check.py --check",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "library": {
+    "name": "TOTPP.dll 0.18.4, by TheNamelessOne",
+    "sha256": "f92c67b1c3e232330fa093328713970f88ca65011a68215da8394bbf12c9e5a3"
+  },
+  "patches": [
+    "0x54e9e2",
+    "0x54ea0e",
+    "0x54eaf5",
+    "0x54eafb",
+    "0x413611",
+    "and the signs of bytes read as movement"
+  ],
+  "steps": 3520,
+  "rules": 40,
+  "vectors_sha256": "4c3b414cb9cd3c12152ea614cb3c134176ec649c4298d32eecd8972f983e8a05",
+  "scope": "The movement rows of ToTPP's @COSMIC2, played by the original with the installed library's own patches in it.\n\n`tools/totpp_library.py` maps TOTPP.dll (0.18.4) beside the unpatched civ2.bak; the library reads the rows, sets the parts\nof a move (byte 0x5f5eb8) and writes its calls into the step 0x54c69b. The contexts are those of\ntools/movement_step_check.py that count movement (plain, stack, capture, aboard, board, ship, air), other numbers of\nthem, under these rows: those of our scenarios, and others at random in both forms. A type's whole movement goes through\nthe library's own limit (0x1001849c).\n\nLines keep the form of movement-step-vectors.txt; behind it the first row of @COSMIC, the rows, written\n`Name:value:value` with / between them, and the parts of a move the library made of them.\n\n  python3 tools/totpp_movement_check.py [--check]"
+}

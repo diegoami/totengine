@@ -243,6 +243,9 @@ when a later fix added breakages.
 | `destroy-civ.json` | `crates/engine/src/removal.rs` | `wiped_out` (needs `CIVTOT_HOME`) | 9 |
 | `destroy-civ-event.json` | `crates/engine/src/effects.rs` | `an_event_destroys` | 2 |
 | `tidings.json` | `crates/engine/src/human/dispatch/tidings.rs` | `human::dispatch` | 18 |
+| `totpp.json` | `crates/engine/src/totpp.rs` | `totpp` | 21 |
+| `totpp-ways.json` | `crates/engine/src/totpp/ways.rs` | `tot` | 13 |
+| `filed-groups.json` | `crates/engine/src/research.rs` | `files_own_groups` | 3 |
 | `event-rules.json` | `crates/engine/src/events.rs`, `player.rs` | `event_rules`, `random_delay` | 11 |
 | `several-maps.json` | `crates/engine/src/several_maps.rs` | `several_maps` | 29 |
 | `several-maps-*.json` (ten lists: the round and the events by map) | the module each names | `several_maps`; needs the installation (Midgard) | 24 |

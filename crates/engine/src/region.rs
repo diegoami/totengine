@@ -197,7 +197,7 @@ impl WorldState {
 
     /// `0x4030f0`: the tile is inside the map.
     pub(crate) fn on_map(&self, x: i32, y: i32) -> bool {
-        x >= 0 && x < self.logical_width() && y >= 0 && y < self.map.stored_h as i32
+        self.index(x, y).is_some()
     }
 
     /// `0x57012c`: whether the tile is ocean.

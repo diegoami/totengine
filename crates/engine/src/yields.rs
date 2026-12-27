@@ -105,7 +105,7 @@ impl WorldState {
         let w2 = 2 * self.map.stored_w as i32;
         let x = (city.x as i32 + RADIUS_DX[k]).rem_euclid(w2.max(1));
         let y = city.y as i32 + RADIUS_DY[k];
-        if y < 0 || y >= self.map.stored_h as i32 {
+        if y < 0 {
             return look;
         }
         let Some(i) = self.map.stored_index(x as u16, y as u16) else {

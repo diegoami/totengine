@@ -31,6 +31,32 @@ pub fn row_on(map: usize, y: u16) -> u16 {
     }
 }
 
+/// The stored tile at (x, y) for whoever holds the tiles in a list of its own: `width` and `height` are one map's, in
+/// tile coordinates, `tiles` how many the list has.
+pub(crate) fn tile_index(width: i32, height: i32, tiles: usize, x: i32, y: i32) -> Option<usize> {
+    if x < 0 || y < 0 || x >= width {
+        return None;
+    }
+    let row = width >> 1;
+    if y < height {
+        return Some((row * y + (x >> 1)) as usize);
+    }
+    let apart = i32::from(ROWS_APART);
+    let (map, y) = (y / apart, y % apart);
+    let index = (map * height + y) * row + (x >> 1);
+    let there = height <= apart && y < height && ((map + 1) * height * row) as usize <= tiles;
+    there.then_some(index as usize)
+}
+
+/// The number of a row on its own map, for rules that ask how near an edge is.
+pub(crate) fn own_row(height: i32, y: i32) -> i32 {
+    if y < height {
+        y
+    } else {
+        y % i32::from(ROWS_APART)
+    }
+}
+
 /// The place without its map, as the original's records have it.
 pub fn without_map(y: u16) -> u16 {
     y % ROWS_APART
@@ -167,6 +193,69 @@ mod tests {
             u16::MAX,
         ] {
             assert_eq!(map.stored_index(0, y), None, "{y}");
+        }
+    }
+
+    /// Whoever stands on a later map finds what it would find were that map alone in the world.
+    #[test]
+    fn each_map_is_what_it_is_alone() {
+        let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+            eprintln!("skipping: no installation");
+            return;
+        };
+        let read = |rel: &str| std::fs::read(home.join(rel)).ok();
+        let (Some(bytes), Some(rules)) = (read("Midgard/Midgard.SCN"), read("Midgard/Rules.txt"))
+        else {
+            eprintln!("skipping: Midgard not installed");
+            return;
+        };
+        let rules = tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
+        let sav = tot_kit::parse_sav(&bytes).unwrap();
+        let all = boot_all_maps(&sav, 1);
+        let (width, height) = (all.logical_width(), all.map.stored_h as i32);
+        for map in 0..4 {
+            // The file as if this map were its only one.
+            let mut alone = sav.clone();
+            alone.maps = vec![sav.maps[map].clone()];
+            for u in &mut alone.units {
+                u.raw[4] = if usize::from(u.map_id()) == map { 0 } else { 1 };
+            }
+            for c in &mut alone.cities {
+                c.raw[4] = if usize::from(c.map_id()) == map { 0 } else { 1 };
+            }
+            let alone = crate::boot(&alone, 1);
+            let here = |y: i32| y + map as i32 * i32::from(ROWS_APART);
+            let sites = [&all, &alone].map(crate::site::SiteMap::from_world);
+            for y in -2..height + 2 {
+                for x in (y & 1..width).step_by(2) {
+                    let t = if y < 0 { y } else { here(y) };
+                    assert_eq!(all.index(x, t).is_some(), alone.index(x, y).is_some());
+                    assert_eq!(all.on_map(x, t), alone.on_map(x, y));
+                    assert_eq!(all.is_ocean_tile(x, t), alone.is_ocean_tile(x, y));
+                    assert_eq!(sites[0].inside(x, t), sites[1].inside(x, y));
+                    assert_eq!(sites[0].record(x, t, 0), sites[1].record(x, y, 0));
+                    assert_eq!(sites[0].city_owner(x, t, 0), sites[1].city_owner(x, y, 0));
+                    assert_eq!(sites[0].unit_owner(x, t, 0), sites[1].unit_owner(x, y, 0));
+                    let head =
+                        [(&all, t), (&alone, y)].map(|(w, y)| w.head_of((x, y)).map(|u| u.id));
+                    assert_eq!(head[0], head[1], "({x}, {y}) on map {map}");
+                    let city = [(&all, t), (&alone, y)].map(|(w, y)| w.any_city((x, y)));
+                    assert_eq!(city[0], city[1]);
+                }
+            }
+            for (i, city) in alone
+                .cities
+                .iter()
+                .enumerate()
+                .filter(|(_, c)| c.city_id != 0)
+            {
+                assert_eq!(
+                    all.city_output(&rules, i),
+                    alone.city_output(&rules, i),
+                    "{}",
+                    city.name
+                );
+            }
         }
     }
 }

@@ -183,7 +183,8 @@ class GuideTests(unittest.TestCase):
         self.assertIn("| Ancient | [A Tale](#a-tale) | Ones | ToTEngine's own for all | 2 of 3 |", page)
         self.assertIn("| Ancient | [Lost](#lost) | nobody |", page)
         self.assertIn("they can be watched all the same: [Plain](#plain).", page)
-        self.assertIn("**Still to be played**: To, Come.", page)
+        self.assertIn("computer players among themselves", page)
+        self.assertIn("**Not played enough to say**: To, Come.", page)
         self.assertNotIn("### To, Come", page)
         self.assertEqual(guide.anchor("The Fall of Rome, the Huns' version"), "#the-fall-of-rome-the-huns-version")
 

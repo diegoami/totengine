@@ -385,11 +385,13 @@ def commands(entry, lineup, seed, civ=None):
             f"cargo run --release -p totui --features desktop --bin totdesktop -- {w}", "```"]
 
 
-HEAD = """# Scenarios to watch, and who wins them
+HEAD = """# Scenarios to watch, and who comes out ahead
+
+**These are games of computer players among themselves.** They show which side comes out ahead with which AI. They are not a way to win: nobody plays to a plan here, and a seed only starts the same game again.
 
 {state}
 
-Each scenario plays itself here: a computer player for every civilization, and you look on. The first command of a pair opens your browser, the second a window of its own. What to do once and each time before it, and how to play one yourself: [step by step](https://github.com/diegoami/totengine/issues/905). The commands for Windows and the other choices: [the user guide](manual.md#watching-from-the-command-line). While it plays, **Space** holds it, **1** to **4** set the speed, **F** follows another civilization, **V** shows the whole map, **H** shows only the map with the list and the messages lying on it, and **L** and **M** hide those two.
+Each scenario plays itself: a computer player for every civilization, and you look on. The first command of a pair opens your browser, the second a window of its own. What to do once and each time before it, and how to play one yourself: [step by step](https://github.com/diegoami/totengine/issues/905). The commands for Windows and the other choices: [the user guide](manual.md#watching-from-the-command-line). While it plays, **Space** holds it, **1** to **4** set the speed, **F** follows another civilization, **V** shows the whole map, **H** shows only the map with the list and the messages lying on it, and **L** and **M** hide those two.
 
 **Two kinds of computer player.** "The original's AI" is the original game's, ported; "ToTEngine's own" is ours and weaker.{second} The same file, players and seed play the same game until computer play changes.
 
@@ -413,8 +415,8 @@ def anchor(name):
 
 def glance(data):
     """A row a scenario: who wins it most often, and how often."""
-    lines = ["## At a glance", "", "Who wins most often, and with whom at the controls. The commands are under each scenario.", "",
-             "| Age | Scenario | Winner | Who plays | Won |", "| --- | --- | --- | --- | ---: |"]
+    lines = ["## At a glance", "", "Which side comes out ahead most often, and with which computer players. The commands are under each scenario.", "",
+             "| Age | Scenario | Comes out ahead | Who plays | Won |", "| --- | --- | --- | --- | ---: |"]
     none, later = [], []
     for entry in data["scenarios"]:
         link = f"[{entry['name']}]({anchor(entry['name'])})"
@@ -429,7 +431,7 @@ def glance(data):
             lines.append(f"| {entry['age']} | {link} | {who} | {bots(lineup, entry)} | {f'{sum(c[:2])} of {sum(c)}' if row['show']['verdict'] < 2 else ''} |")
     lines += ["", f"**Nobody can win these**, for they set no objectives; they can be watched all the same: {'; '.join(none)}.", ""]
     if later:
-        lines += [f"**Still to be played**: {'; '.join(later)}.", ""]
+        lines += [f"**Not played enough to say**: {'; '.join(later)}.", ""]
     return lines
 
 

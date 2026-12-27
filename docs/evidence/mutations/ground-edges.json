@@ -1,0 +1,12 @@
+[
+ ["from level -4 on", "        if level < -4. {\n            return out;", "        if level <= -4. {\n            return out;"],
+ ["also from afar", "        if level < -4. {\n            return out;", "        if level < -9. {\n            return out;"],
+ ["the unexplored one level nearer", "usize::from(level > -4.) << k", "usize::from(level >= -4.) << k"],
+ ["the same ground has none", ".filter(|&t| t != terrain)", ".filter(|_| true)"],
+ ["the sea has none", "if terrain != 10 && kinds", "if kinds"],
+ ["towards the sea", "                    Some(10) => out.ground.push_str(atlas::SEA),\n", ""],
+ ["the unexplored over the sea too", "        let mut kinds: [Option<u8>; 4] = [None; 4];", "        if terrain == 10 {\n            return out;\n        }\n        let mut kinds: [Option<u8>; 4] = [None; 4];"],
+ ["the four neighbours' order", "let (dx, dy) = [(1, -1), (1, 1), (-1, 1), (-1, -1)][k];", "let (dx, dy) = [(1, -1), (-1, 1), (1, 1), (-1, -1)][k];"],
+ ["round the world", "        (x + dx).rem_euclid(w2)\n", "        x + dx\n"],
+ ["past the end is not unexplored", "    if nx < 0 || nx >= w2 || ny < 0 || ny >= i32::from(h) {\n        return None;", "    if nx < 0 || nx >= w2 || ny < 0 || ny >= i32::from(h) {\n        return Some(None);"]
+]

@@ -173,7 +173,7 @@ fn connection(
                 return failure(stream, "404 Not Found", "Unknown sprite");
             };
             // A picture these sheets do not have: the page draws nothing there and paints the rest (#886).
-            let Some(sprite) = atlas.sprites.get(key) else {
+            let Some(sprite) = atlas.picture(key) else {
                 return response(stream, "204 No Content", "application/octet-stream", &[]);
             };
             let mut data = Vec::with_capacity(sprite.rgba.len() + 8);

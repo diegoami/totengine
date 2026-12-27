@@ -12,7 +12,7 @@ The layout is **ToTPP's own**, not the original's, whose sheets have eleven terr
 * Units past number 79 are on further rows of the units sheet (Warring States has 189).
 * A picture that a sheet does not have no longer stops the browser: the host answers 204, the page leaves the place empty and paints the rest.
 
-**In every game, the original's sheets too:** woods, hills and mountains now show the picture that joins them to their diagonal neighbours of the same terrain, sixteen of them (*static:* `0x46549f..0x4655c8`, weights `0x5d15e8`). Before, one of the first eight stood there by the tile's place. The three pictures of the ground follow the original's table `0x5d4898`. **Engine policy:** a neighbour the player does not know does not join; the original looks at the true map. Not drawn: the original's soft edges between grounds (`0x4656bd..0x46579b`).
+**In every game, the original's sheets too:** woods, hills and mountains now show the picture that joins them to their diagonal neighbours of the same terrain, sixteen of them (*static:* `0x46549f..0x4655c8`, weights `0x5d15e8`). Before, one of the first eight stood there by the tile's place. The three pictures of the ground follow the original's table `0x5d4898`. **Engine policy:** a neighbour the player does not know does not join; the original looks at the true map. The soft edges between grounds: [row9-edges.md](row9-edges.md).
 
 ## Wonders (#885)
 

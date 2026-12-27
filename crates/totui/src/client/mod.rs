@@ -5925,6 +5925,7 @@ impl Client {
         let original_art = self
             .atlas()
             .is_some_and(|atlas| atlas.sprites.contains_key("road-0"));
+        let soft_edges = self.atlas().is_some_and(atlas::Atlas::soft_edges);
         // The tiles with an aircraft in view: an airbase shows it (#568).
         let air_tiles: std::collections::BTreeSet<(u16, u16)> = self
             .loaded
@@ -5956,12 +5957,18 @@ impl Client {
                     continue;
                 }
                 let variant = atlas::ground_variant(x, y);
+                let edges = if soft_edges {
+                    let at = (i32::from(x), i32::from(y));
+                    Edges::of(grid, &o.seen, at.0, at.1, tile.terrain, level)
+                } else {
+                    Edges::default()
+                };
                 draws.push(Draw::Sprite {
                     x: px - 32. * self.zoom,
                     y: py - 16. * self.zoom,
                     w: 64. * self.zoom,
                     h: 32. * self.zoom,
-                    sprite: format!("terrain-{}-{variant}", tile.terrain),
+                    sprite: format!("terrain-{}-{variant}{}", tile.terrain, edges.ground),
                 });
                 if self.grid {
                     // The tile's diamond outline (View > Show Map Grid).
@@ -6142,6 +6149,10 @@ impl Client {
                     } else {
                         draws.push(mark(6., -10., 4., 4., "#4a3a2a"));
                     }
+                }
+                // Over everything on the tile.
+                if edges.dark != 0 {
+                    draws.push(overlay(format!("dark-{}", edges.dark)));
                 }
             }
         }
@@ -6417,35 +6428,97 @@ fn river_piece(
     diagonals((w2, h, wraps), seen, x, y, joins)
 }
 
+/// What a tile's ground shows of its four diagonal neighbours (static `0x4654ba..0x46559f` and `0x4661b9..0x46642e`,
+/// native `tools/ground_edges_check.py`).
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Edges {
+    /// Appended to the ground's name ([`atlas::Atlas::picture`]): empty, or `~` and the neighbours' grounds.
+    ground: String,
+    /// The unexplored neighbours: north-east 1, south-east 2, south-west 4, north-west 8.
+    dark: usize,
+}
+
+impl Edges {
+    /// A neighbour with the same ground gives no edge, nor does the end of the map; the sea has its coast instead of
+    /// edges, but the unexplored covers it too. The original looks at the true map: under an unexplored neighbour's dots
+    /// lies its true ground, and is covered. Here nothing of it is told (client policy).
+    fn of(
+        grid: (u16, u16, bool),
+        seen: &[Option<engine::player::TileView>],
+        x: i32,
+        y: i32,
+        terrain: u8,
+        level: f64,
+    ) -> Self {
+        let mut out = Self::default();
+        // `0x4656b3`; the unexplored from one level nearer on (`0x4661b9`).
+        if level < -4. {
+            return out;
+        }
+        let mut kinds: [Option<u8>; 4] = [None; 4];
+        for (k, kind) in kinds.iter_mut().enumerate() {
+            match diagonal(grid, seen, x, y, k) {
+                None => {}
+                Some(None) => out.dark |= usize::from(level > -4.) << k,
+                Some(Some(n)) => *kind = Some(n.terrain).filter(|&t| t != terrain),
+            }
+        }
+        if terrain != 10 && kinds.iter().any(Option::is_some) {
+            out.ground.push('~');
+            for (k, kind) in kinds.into_iter().enumerate() {
+                if k > 0 {
+                    out.ground.push('.');
+                }
+                match kind {
+                    Some(10) => out.ground.push_str(atlas::SEA),
+                    Some(t) => out.ground.push_str(&t.to_string()),
+                    None => {}
+                }
+            }
+        }
+        out
+    }
+}
+
+/// The neighbour of `(x, y)` to the north-east (0), south-east, south-west or north-west (3): `None` past the end of the
+/// map, `Some(None)` when nobody has seen it.
+fn diagonal(
+    (w2, h, wraps): (u16, u16, bool),
+    seen: &[Option<engine::player::TileView>],
+    x: i32,
+    y: i32,
+    k: usize,
+) -> Option<Option<engine::player::TileView>> {
+    let (dx, dy) = [(1, -1), (1, 1), (-1, 1), (-1, -1)][k];
+    let (w2, ny) = (i32::from(w2), y + dy);
+    let nx = if wraps {
+        (x + dx).rem_euclid(w2)
+    } else {
+        x + dx
+    };
+    if nx < 0 || nx >= w2 || ny < 0 || ny >= i32::from(h) {
+        return None;
+    }
+    let at = ny as usize * (w2 as usize / 2) + nx as usize / 2;
+    seen.get(at).copied()
+}
+
 /// The diagonal neighbours of `(x, y)` that are known and `join` it: north-east 1, south-east 2, south-west 4,
 /// north-west 8, as the original numbers its pictures (static, `0x46549f..0x4655c8`).
 fn diagonals(
-    (w2, h, wraps): (u16, u16, bool),
+    grid: (u16, u16, bool),
     seen: &[Option<engine::player::TileView>],
     x: i32,
     y: i32,
     join: impl Fn(&engine::player::TileView) -> bool,
 ) -> usize {
-    let columns = usize::from(w2) / 2;
-    let mut mask = 0;
-    for (bit, (dx, dy)) in [(1, -1), (1, 1), (-1, 1), (-1, -1)].iter().enumerate() {
-        let mut nx = x + dx;
-        if wraps {
-            nx = nx.rem_euclid(i32::from(w2));
-        }
-        let ny = y + dy;
-        if nx < 0 || nx >= i32::from(w2) || ny < 0 || ny >= i32::from(h) {
-            continue;
-        }
-        let neighbour = seen
-            .get(ny as usize * columns + nx as usize / 2)
-            .copied()
-            .flatten();
-        if neighbour.is_some_and(|n| join(&n)) {
-            mask |= 1 << bit;
-        }
-    }
-    mask
+    (0..4)
+        .filter(|&k| {
+            diagonal(grid, seen, x, y, k)
+                .flatten()
+                .is_some_and(|n| join(&n))
+        })
+        .fold(0, |mask, k| mask | 1 << k)
 }
 
 /// Sprite names for the road and railroad drawn on tile `(x, y)`: a piece per

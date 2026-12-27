@@ -1,0 +1,25 @@
+{
+  "source": "native probe",
+  "command": "python3 tools/ground_edges_check.py --check",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "sheets_sha256": {
+    "Original": "5b591d8811069228e0f74b073ef42fd3f1db1d15357545016a9bda3a7b521734",
+    "FallRome": "14296081a26d040d2513cb469b5f0d82315acda79c863223a5a84bbb4c16e9fc",
+    "Fantasy": "b268281daf60daa2febd110c9bea196b3a76c2c6f86d684c1736239bb89770ef",
+    "Midgard": "29b474ee006ea4f2c5f67a71334923c16504230083735d08ee846141f6a4931c",
+    "Scifi": "42323dec9fad8a6bf6fb57803e251d114de31363e89ce385eaad48609a215fc3",
+    "Scenario/Roman Civil Wars": "1544749ed4433f1061eafbbba7480dd2fc2d5342959a1b16746e35fc2e11149d",
+    "Scenario/ToT_AE-1200BC": "19c2a3c6c701653e9a50a917a15a9d9b2ad38f104653e87e67ba46d65768d99c",
+    "Scenario/ToT_Constantine": "36985e0bc7860cae1d3f3769690de296c9983c5af338c2bed3987ae03226ee3d",
+    "Scenario/Hannibal": "2a871258e14b77f1c5bf3daa72043bf82b79401d33ce816f89f84f536405510c",
+    "Scenario/china": "8769f805b7f979e6389a33f9c11c513c3724c19160f1a44e793defe2e9c2742c"
+  },
+  "seen": {
+    "tiles": 480,
+    "tiles with a soft edge": 298,
+    "tiles at the unexplored": 131,
+    "tiles of a sheet of sixteen": 120
+  },
+  "vectors_sha256": "44d6e115282892eb5c97d74dc07814e3c189ceee1556205959a11f9c121f9e62",
+  "scope": "The soft edges between two kinds of ground, painted by the unpatched civ2.bak under Unicorn, pixel by pixel.\n\n**Loading.** The original cuts the grounds, the mask (\"Dither\"), the picture of the unexplored (\"Blank\") and the one that land\nshows towards the sea out of an installed `Terrain1` sheet with its own cutter 0x43bb4d, and puts the quarters together\nwith its own loop 0x43b13a..0x43b33d, fills and blits included.\n\n**Drawing.** The blocks 0x46549f..0x4657a0 (the ground and its neighbours' quarters) and 0x4661b9..0x466433 (the unexplored)\nof the tile routine 0x464ebc then paint a tile of a small map onto a surface. Compared are which quarters they paint and\nevery pixel of the tile in 15-bit colour, as a hash.\n\nA sheet of sixteen terrains is ToTPP's: its cells stand 165 pixels lower and its tables are the patch's own. There the\noriginal's loop and blits paint, with the places read in TOTPP.dll (0x1001cf0a, 0x1001cf8e), and the choice of the quarters is\nthis probe's own. Those lines say so.\n\nReplaced: the allocator, locks, the log, SetRect, IntersectRect and OffsetRect. The palette's colour 10, which the mask is\npainted without, is black as in every palette of the installation. No picture leaves this program, only hashes.\n\n  python3 tools/ground_edges_check.py --write | --check"
+}

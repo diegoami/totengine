@@ -658,7 +658,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 }
                 Draw::Tile { x, y, w, h, sprite } => {
                     if !sprites.contains_key(&sprite) {
-                        if let Some(s) = client.atlas().and_then(|a| a.sprites.get(&sprite)) {
+                        if let Some(s) = client.atlas().and_then(|a| a.picture(&sprite)) {
                             let mut t = tc
                                 .create_texture_static(PixelFormatEnum::RGBA32, s.w, s.h)
                                 .map_err(|e| e.to_string())?;
@@ -699,7 +699,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     x, y, w, h, sprite, ..
                 } => {
                     if !sprites.contains_key(&sprite) {
-                        if let Some(s) = client.atlas().and_then(|a| a.sprites.get(&sprite)) {
+                        if let Some(s) = client.atlas().and_then(|a| a.picture(&sprite)) {
                             let mut t = tc
                                 .create_texture_static(PixelFormatEnum::RGBA32, s.w, s.h)
                                 .map_err(|e| e.to_string())?;

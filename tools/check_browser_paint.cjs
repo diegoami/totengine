@@ -68,7 +68,7 @@ async function open(browser, first, setup = {}) {
       const key = url.pathname.split("/").pop();
       (host.sprites[key] ||= []).push(Date.now());
       const status = await host.sprite(key);
-      return reply(status, "application/octet-stream", status === 200 ? sprite : "");
+      return reply(status, "application/octet-stream", status === 200 ? host.picture?.(key) || sprite : "");
     }
     return reply(404, "text/plain", "");
   });
@@ -77,6 +77,14 @@ async function open(browser, first, setup = {}) {
 }
 const painted = (page, revision) => page.waitForFunction(
   (r) => paintedFrame?.revision === r && !busy, revision, { timeout: 8000 });
+// A picture of one colour in the host's format.
+function plain(w, h, rgba) {
+  const out = Buffer.alloc(8 + 4 * w * h);
+  out.writeUInt32LE(w, 0);
+  out.writeUInt32LE(h, 4);
+  for (let i = 0; i < w * h; i++) out.set(rgba, 8 + 4 * i);
+  return out;
+}
 // The script has the newer frame but has not painted it.
 const loading = (page, revision) => page.waitForFunction(
   (r) => frame?.revision === r && paintedFrame?.revision !== r, revision, { timeout: 8000 });
@@ -626,6 +634,55 @@ const cases = {
     await city.page.waitForFunction(() => !busy);
     await city.page.mouse.up({ clickCount: 2 });
     await expectClicks(city.page, city.host, ["click", "double_click"]);
+  },
+
+  // A ground and its soft edges are one picture, put together here from parts that each come once (`Atlas::picture`).
+  async "a ground takes its neighbours' edges"(browser) {
+    const colours = { "terrain-2-1": [10, 0, 0, 255], "edge-3-0": [0, 20, 0, 255], "edge-s-2": [0, 0, 30, 255] };
+    const { page, host } = await open(browser, frame(1, "Map", { sprites: ["terrain-2-1", "terrain-2-1~3..s.9", "terrain-2-1~3..."] }), {
+      picture: (key) => plain(...(key.startsWith("terrain") ? [64, 32] : [32, 16]), colours[key]),
+      // This sheet has no ground 9.
+      sprite: (key) => (key === "edge-9-3" ? 204 : 200),
+    });
+    await painted(page, 1);
+    const at = (key, x, y) => page.evaluate(([k, x, y]) =>
+      [...paintedImages.get(k).getContext("2d").getImageData(x, y, 1, 1).data], [key, x, y]);
+    const all = "terrain-2-1~3..s.9";
+    assert.deepEqual(await at(all, 40, 5), colours["edge-3-0"]);
+    assert.deepEqual(await at(all, 63, 15), colours["edge-3-0"]);
+    assert.deepEqual(await at(all, 40, 16), colours["terrain-2-1"]);
+    assert.deepEqual(await at(all, 31, 31), colours["edge-s-2"]);
+    assert.deepEqual(await at(all, 5, 5), colours["terrain-2-1"]);
+    assert.deepEqual(await at("terrain-2-1~3...", 5, 20), colours["terrain-2-1"]);
+    assert.deepEqual(await at("terrain-2-1", 40, 5), colours["terrain-2-1"]);
+    // No composed name is asked of the host, and no part twice.
+    assert.deepEqual(Object.keys(host.sprites).sort(), ["edge-3-0", "edge-9-3", "edge-s-2", "terrain-2-1"]);
+    assert(Object.values(host.sprites).every((asked) => asked.length === 1));
+    assert.deepEqual(host.errors, []);
+  },
+
+  // Tile pictures on the same place are drawn as one, in their order; anything between them, or beside, keeps them apart.
+  async "the pictures of a tile are drawn as one"(browser) {
+    const colours = { "terrain-9-0": [9, 9, 9, 255], "river-3": [0, 0, 200, 255], "road-1": [200, 0, 0, 255], "terrain-1-0": [0, 90, 0, 255] };
+    const on = (key, x) => ({ kind: "sprite", x, y: 200, w: 64, h: 32, sprite: key });
+    const first = frame(1, "Map");
+    first.draws.push(on("terrain-9-0", 100), on("river-3", 100), on("road-1", 100), on("terrain-1-0", 164), on("road-1", 228),
+      { kind: "line", x: 0, y: 0, x2: 5, y2: 5, color: "#fff", width: 1 }, on("river-3", 228));
+    const { page, host } = await open(browser, first, {
+      picture: (key) => (key === "road-1" ? plain(32, 32, colours[key]) : plain(64, 32, colours[key])),
+      // The sheet lacks this ground: what stands on it keeps its size.
+      sprite: (key) => (key === "terrain-9-0" ? 204 : 200),
+    });
+    await painted(page, 1);
+    assert.deepEqual(await page.evaluate(() => paintedFrame.draws.filter((d) => d.kind === "sprite").map((d) => d.sprite)),
+      ["terrain-9-0+river-3+road-1", "terrain-1-0", "road-1", "river-3"]);
+    const at = (x) => page.evaluate(([x]) =>
+      [...paintedImages.get("terrain-9-0+river-3+road-1").getContext("2d").getImageData(x, 10, 1, 1).data], [x]);
+    assert.deepEqual([await at(10), await at(50)], [colours["road-1"], colours["river-3"]]);
+    // The frame itself stays as the host sent it, and each picture is asked for once.
+    assert.equal(await page.evaluate(() => frame.draws.filter((d) => d.kind === "sprite").length), 6);
+    assert(Object.values(host.sprites).every((asked) => asked.length === 1), JSON.stringify(host.sprites));
+    assert.deepEqual(host.errors, []);
   },
 
   async "a press is refused when only the text field changed"(browser) {

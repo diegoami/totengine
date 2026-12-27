@@ -27,7 +27,13 @@ fn main() -> Result<(), String> {
         if tot_kit::old_save::old_number(&bytes).is_none() {
             continue;
         }
-        let new = tot_kit::old_save::modern_save(&bytes).map_err(|e| format!("{path:?}: {e}"))?;
+        let new = match tot_kit::old_save::modern_save(&bytes) {
+            Err(why @ tot_kit::SavError::OldEvents) => {
+                eprintln!("{path:?}: {why}");
+                continue;
+            }
+            new => new.map_err(|e| format!("{path:?}: {e}"))?,
+        };
         std::fs::write(out.join(n.to_string()), &new).map_err(|e| e.to_string())?;
         let path = path.strip_prefix(&folder).map_err(|e| e.to_string())?;
         list += &format!("{n} {}\n", path.display());

@@ -1,0 +1,9 @@
+[
+  ["a unit has 26 bytes", "(32, 88)", "(26, 88)"],
+  ["a city has 84 bytes", "(32, 88)", "(32, 84)"],
+  ["units are numbered anew", "unit(old, numbered(old, 26, nth))", "unit(old, nth)"],
+  ["cities are numbered anew", "city(old, numbered(old, 84, nth))", "city(old, nth)"],
+  ["a unit's number is taken elsewhere", "numbered(old, 26, nth)", "numbered(old, 28, nth)"],
+  ["games of several people are read", "number == NUMBERED && game[0x1a] != 0", "false"],
+  ["0x2c is not known", "COMPACT | WIDE | NUMBERED", "COMPACT | WIDE"]
+]

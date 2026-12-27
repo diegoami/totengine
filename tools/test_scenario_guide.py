@@ -26,7 +26,7 @@ def entry(results, **more):
     return {
         "age": "Ancient", "name": "A Tale", "edition": guide.MGE, "path": "Scenario/A TALE/tale.scn", "source": "SCENARIO/A TALE", "from": "100 B.C.", "to": "50 B.C.",
         "turn": 1, "limit": 50, "objectives": fact()["objectives"], "original": None, "civs": {"1": "Ones", "4": "Fours"},
-        "results": results, **more,
+        "results": results, "faulty": {}, **more,
     }
 
 
@@ -102,6 +102,11 @@ class GuideTests(unittest.TestCase):
         text = "\n".join(guide.section(lost))
         self.assertIn("Nobody wins. The best game: the Ones, stalemate with 11 points, ToTEngine's own for all, seed 7.", text)
         self.assertEqual(text.count("cargo run"), 2)
+
+    def test_a_line_up_with_faulty_games_is_named_and_not_counted(self):
+        text = "\n".join(guide.section(entry({guide.OWN: result(("1", [0, 1, 0, 2, 0], 2, 16, 1))}, faulty={guide.ORIGINAL: [5, 24]})))
+        self.assertIn("Not counted: the original's AI for all. In 5 of 24 games", text)
+        self.assertNotIn("| the original's AI for all |", text)
 
     def test_a_file_without_objectives_and_one_that_waits(self):
         plain = "\n".join(guide.section(entry({}, objectives=None)))

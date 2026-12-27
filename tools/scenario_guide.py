@@ -160,11 +160,17 @@ def gather(args):
         entry = {"age": AGES[age], "name": name, "edition": edition, "path": path, "source": source}
         entry |= {k: fact[k] for k in ("from", "to", "turn", "limit", "objectives", "original")}
         entry["civs"] = {str(c["civ"]): c["name"] for c in fact["civs"]}
-        entry["results"] = {}
+        entry["results"], entry["faulty"] = {}, {}
         for lineup in line_ups(fact):
             file = games_file(args.out, path, lineup)
-            if file.exists() and file.stat().st_size:
-                entry["results"][lineup] = counted(arena.load(file), fact, lineup)
+            if not file.exists() or not file.stat().st_size:
+                continue
+            games = arena.load(file)
+            faulty = sum(g["gaps"] > 0 for g in games.values())
+            if faulty:
+                entry["faulty"][lineup] = [faulty, len(games)]
+            else:
+                entry["results"][lineup] = counted(games, fact, lineup)
         scenarios.append(entry)
     DATA.write_text(json.dumps({"commit": None, "scenarios": scenarios}, indent=1, ensure_ascii=False) + "\n")
 
@@ -257,6 +263,8 @@ def section(entry):
                f"marginal defeat, {worst} or fewer a decisive one.")
     if entry["original"]:
         out.append(f"The original's AI cannot play it yet: {entry['original']}.")
+    for lineup, (faulty, games) in entry["faulty"].items():
+        out.append(f"Not counted: {bots(lineup, entry)}. In {faulty} of {games} games the original's AI came to something ToTEngine does not have yet.")
     rows = shown(entry)
     if not rows:
         return out + ["", "Not played yet.", ""]

@@ -164,6 +164,34 @@ class LandWar(Settling):
                 if not worked or not self.act("work", city=c["index"], square=worked[-1]).get("ok"):
                     break
 
+    def busy(self):
+        """Entertainers a calm city does not need go back to work, on the best square that is free."""
+        around = self.hello["city_squares"]
+        for c in list(self.cities):
+            for _ in range(4):
+                c = self.city_at(self.at(c))
+                if not c or c["disorder"] or not c["specialists"]:
+                    break
+                free = [k for k in range(20) if k not in c["worked"]]
+                hungry = c["food"] < 1
+                rank = lambda k: self.yields((c["x"] + around[k][0], c["y"] + around[k][1])) + (
+                    4 * self.food((c["x"] + around[k][0], c["y"] + around[k][1])) if hungry else 0)
+                done = False
+                for k in sorted(free, key=rank, reverse=True)[:4]:
+                    r = self.act("work", city=c["index"], square=k)
+                    if r.get("ok") and k in r["city"]["worked"]:
+                        done = True
+                        if r["city"]["disorder"]:
+                            self.act("work", city=c["index"], square=k)
+                            done = False
+                        break
+                if not done:
+                    break
+
+    def food(self, p):
+        q = self.squares.get(p)
+        return (self.hello["terrain"][q[2]]["food"] or 0) if q else 0
+
     # The way to a city, seen from the city.
 
     def nearness(self, target):
@@ -512,6 +540,8 @@ class LandWar(Settling):
     def wants(self, city):
         """What a city builds: its guard, Settlers while there is land, Diplomats and shields that are wanted, attackers as
         long as they can be fed."""
+        if self.at(city) in self.commissions:
+            return self.commissions[self.at(city)]
         kinds = [u["name"] for u in self.units]
         kinds += [c["building"]["name"] for c in self.cities if c["building"] and c["index"] != city["index"]]
         barracks = any(i["name"] == "Barracks" for i in city["improvements"])
@@ -527,6 +557,8 @@ class LandWar(Settling):
         if not barracks and kinds.count(shield) < 2 * len(self.cities) + 2:
             return shield
         return attacker
+
+    commissions = {}  # what a city builds whatever else is wanted, by its place
 
     def hinterland(self, city):
         return not self.threatened(self.at(city))
@@ -581,15 +613,40 @@ class LandWar(Settling):
 
     # Small ships.
 
+    def coastal(self, p):
+        return self.terrain(p) == OCEAN and any(self.terrain(q) not in (None, OCEAN) for q in self.around(p))
+
+    def stages(self, start, goal, moves):
+        """The voyage by days for a ship that must sleep beside land: the places of the nights, the goal last."""
+        best, back, line = {start: 0}, {}, [start]
+        for p in line:
+            if p == goal:
+                out = [goal]
+                while back[out[-1]] != start:
+                    out.append(back[out[-1]])
+                return out[::-1]
+            sea, _ = self.field(SEA, p, moves * self.parts, goal)
+            for q in sorted(sea, key=lambda q: self.apart(q, goal)):
+                if q not in best and (q == goal or self.coastal(q) and not self.foreign_shore(q)):
+                    best[q], back[q] = best[p] + 1, p
+                    line.append(q)
+        return None
+
+    def foreign_shore(self, p):
+        """Beside a city that is not ours nobody sleeps."""
+        return any(self.foreign_city_at(q) for q in self.around(p))
+
     def hug(self, ship, goal):
-        """A Trireme's day toward the goal: as far as it can and still sleep beside land."""
-        way = self.way(SEA, self.at(ship), goal)
-        if not way:
-            return ship
+        """A Trireme's day toward the goal, along the shortest voyage whose every night is beside land."""
         moves = ship["moves_left"] // self.parts
-        coast = [k for k, p in enumerate(way[:moves]) if k == len(way) - 1 or self.city_at(p)
-                 or any(self.terrain(q) not in (None, OCEAN) for q in self.around(p))]
-        return self.walk(ship, way[: (coast[-1] if coast else min(moves, len(way)) - 1) + 1])
+        if moves <= 0 or self.at(ship) == goal:
+            return ship
+        plan = self.stages(self.at(ship), goal, self.kind(ship)["move"] // self.parts)
+        if not plan:
+            self.note(f"no safe voyage from {self.at(ship)} to {goal}")
+            return ship
+        way = self.way(SEA, self.at(ship), plan[0])
+        return self.walk(ship, way) if way and len(way) <= moves else ship
 
     def embark(self, ship, people):
         """In a port those who sleep are taken along."""
@@ -629,3 +686,139 @@ class LandWar(Settling):
         war = [str(x["civ"]) for x in self.state["others"] if x["relation"] == "War"]
         self.note(f"= {points} points, {len(self.cities)} cities, {sum(c['shields'] for c in self.cities)} shields, "
                   f"gold {c['gold']}, war {''.join(war)}, " + " ".join(f"{k[:5]}{v}" for k, v in sorted(kinds.items())))
+
+    # Holding a realm: every city has the shields and the strikers its danger asks for, and the rest moves up.
+
+    def danger(self, p):
+        """How hard a city is pressed: catapults seen near it lately count, and fade in some turns."""
+        near = sum(1 for e in self.state["seen_units"] if self.kind(e)["domain"] == LAND and self.apart(self.at(e), p) <= 4
+                   and self.kind(e)["attack"] * self.kind(e)["firepower"] >= 6 and not self.friend(e["owner"]))
+        old = self.alarm.get(p, 0.0)
+        self.alarm[p] = max(near, old * 0.85)
+        return self.alarm[p]
+
+    alarm = {}
+
+    def friend(self, civ):
+        return any(o["civ"] == civ and o["relation"] in ("Peace", "Alliance") for o in self.state["others"])
+
+    def establishment(self, p):
+        """(shields, strikers) for a city: a base by what it is worth, more by its danger."""
+        worth, alarm = self.objectives().get(p, 0), self.danger(p)
+        base = (2, 0) if worth or self.rule.get("inner", 1) > 1 else (1, 0)
+        if alarm >= 0.3:
+            base = (3, 2) if worth else (2, 1)
+        if alarm >= 1.5:
+            base = (4, 3) if worth >= 3 else (3, 2)
+        least = self.plan.get("hold", {}).get(p)
+        return tuple(max(a, b) for a, b in zip(base, least)) if least else base
+
+    def striker(self, u):
+        return self.fighter(u) and self.kind(u)["attack"] * self.kind(u)["firepower"] >= 4 and not self.precious(u)
+
+    def shieldman(self, u):
+        return self.fighter(u) and self.kind(u)["defense"] >= 2 and not self.striker(u)
+
+    def garrisons(self):
+        """Spare men walk to the city that lacks most, the nearest first; what each city still lacks is what it builds."""
+        need, have = {}, {}
+        for c in self.cities:
+            p = self.at(c)
+            need[p] = list(self.establishment(p))
+            have[p] = [[u for u in self.here(p, LAND) if self.shieldman(u)], [u for u in self.here(p, LAND) if self.striker(u)]]
+        on_way = {}
+        for i, goal in list(self.orders_out.items()):
+            u = self.unit(i)
+            if not u or not self.city_at(goal) or self.at(u) == goal:
+                self.orders_out.pop(i)
+            else:
+                on_way.setdefault(goal, []).append(u)
+        for kind in (1, 0):
+            test = self.striker if kind else self.shieldman
+            lack = {p: need[p][kind] - len(have[p][kind]) - sum(test(u) for u in on_way.get(p, ())) for p in need}
+            spare = []
+            for p in need:
+                extra = len(have[p][kind]) - need[p][kind]
+                spare += sorted(have[p][kind], key=lambda u: -self.strength(u) if kind else -self.shield(u))[max(need[p][kind], 0):] if extra > 0 else []
+            spare += [u for u in self.units if test(u) and not self.city_at(self.at(u)) and u["index"] not in self.orders_out
+                      and u["index"] not in self.elsewhere() | self.retired and self.terrain(self.at(u)) != OCEAN]
+            for p in sorted(lack, key=lambda p: (-self.objectives().get(p, 0) * (self.alarm.get(p, 0) > 0.3), -lack[p])):
+                if lack[p] <= 0 or not spare:
+                    continue
+                cost, _ = self.field(LAND, p, through=True)
+                for u in sorted(spare, key=lambda u: cost.get(self.at(u), 10 ** 6))[: lack[p]]:
+                    if cost.get(self.at(u), 10 ** 6) <= self.rule.get("march", 12) * self.parts:
+                        self.orders_out[u["index"]] = p
+                        spare.remove(u)
+                        lack[p] -= 1
+            self.lack = {**getattr(self, "lack", {}), **{(p, kind): n for p, n in lack.items()}}
+        for i, goal in self.orders_out.items():
+            u = self.unit(i)
+            if u and u["moves_left"] > 0:
+                self.travel(u, goal)
+        for u in list(self.units):  # nobody without a task stays outside
+            u = self.unit(u["index"])
+            if u and self.fighter(u) and u["index"] not in self.orders_out and u["index"] not in self.elsewhere() | self.retired \
+                    and not self.city_at(self.at(u)) and self.terrain(self.at(u)) != OCEAN and u["moves_left"] > 0:
+                cost, _ = self.field(LAND, self.at(u))
+                homes = [q for q in need if q in cost]
+                if homes:
+                    self.go(u, min(homes, key=lambda q: cost[q]))
+
+    orders_out = {}
+
+    def thrift(self):
+        """Quiet cities that starve for shields let their worst surplus men go."""
+        for c in list(self.cities):
+            p = self.at(c)
+            if c["shields"] >= 2 or not c["support"] or self.alarm.get(p, 0) > 0.3:
+                continue
+            here = [u for u in self.here(p, LAND) if self.fighter(u) and u["home_city"] is not None and not self.precious(u)]
+            keep = self.establishment(p)
+            idle = sorted((u for u in here), key=lambda u: (self.strength(u) >= 3, self.shield(u), u["veteran"]))
+            if len(self.here(p, LAND)) > sum(keep) + 1 and idle and c["building"] and (c["shield_box"] or 0) < (c["required"] or 0):
+                self.act("disband", unit=idle[0]["index"])
+                self.look()
+
+    def workshops(self):
+        """Each city builds what it or its neighbours lack; gold goes first where a point is in danger."""
+        gold = lambda: self.state["civ"]["gold"]
+        shield, attacker = self.rule.get("shield", "Infantry"), self.rule.get("attacker", "Catapult")
+        def urgency(c):
+            p = self.at(c)
+            return -(self.alarm.get(p, 0) * (1 + self.objectives().get(p, 0)) + 2 * max(self.lack.get((p, 0), 0), 0))
+        total = sum(max(n, 0) for (_, k), n in self.lack.items() if k == 1)
+        for c in sorted(self.cities, key=urgency):
+            p = self.at(c)
+            barracks = any(i["name"] == "Barracks" for i in c["improvements"])
+            men = len([u for u in self.here(p, LAND) if self.shieldman(u)])
+            if men < self.establishment(p)[0] and (men < 2 or self.lack.get((p, 0), 0) > 0):
+                name = shield
+            elif self.lack.get((p, 1), 0) > 0 or barracks or total > 0 and c["shields"] >= 2:
+                name = attacker
+            else:
+                name = shield
+            b = c["building"]
+            if (b and "unit_type" in b or not c["shield_box"]) and not (b and b["name"] == name):
+                for t in c["can_build"]["units"]:
+                    if self.kinds[t]["name"] == name:
+                        c = self.act("build", city=c["index"], unit_type=t).get("city") or c
+                        break
+            price, alarm = c.get("price"), self.alarm.get(p, 0)
+            if not price:
+                continue
+            if alarm >= 0.5 and self.lack.get((p, 0), 0) + self.lack.get((p, 1), 0) > 0 and price <= min(gold() - 5, 170) \
+                    or price <= 45 and gold() - price >= 60:
+                self.act("buy", city=c["index"])
+
+    def hold(self):
+        """A day of holding what we have."""
+        self.blocked, self.front = set(), "hold"
+        self.sally()
+        self.raid()
+        self.quiet()
+        self.busy()
+        self.garrisons()
+        self.thrift()
+        self.workshops()
+        self.settle_down()

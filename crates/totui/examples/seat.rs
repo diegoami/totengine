@@ -195,7 +195,7 @@ impl Seat {
             .map(|k| {
                 json!({
                     "id": k, "name": self.unit_name(k as u8), "attack": r.unit_attack(k),
-                    "defense": r.unit_defense(k), "move": r.unit_move(k), "hp": r.unit_hits(k),
+                    "defense": r.unit_defense(k), "move": r.unit_move(k).map(|m| m * o.movement_parts), "hp": r.unit_hits(k),
                     "firepower": r.unit_firepower(k), "cost": r.unit_cost(k), "hold": r.unit_hold(k),
                     "domain": r.unit_domain(k), "role": r.unit_role(k), "range": r.unit_range(k),
                     "requires": r.unit_prereq_raw(k), "obsolete_by": r.unit_until_raw(k),
@@ -230,6 +230,9 @@ impl Seat {
             "type": "hello", "version": 2, "player": self.civ, "civ": self.civ,
             "map": {"width": o.w2, "height": o.h, "flat": !o.wraps},
             "directions": [[1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1], [0, -2]],
+            "city_squares": (0..21)
+                .map(|k| [engine::yields::RADIUS_DX[k], engine::yields::RADIUS_DY[k]])
+                .collect::<Vec<_>>(),
             "move_fragments": o.movement_parts,
             "unit_types": units, "improvements": improvements, "terrain": terrain,
             "advances": r.tech_defs().iter().enumerate()

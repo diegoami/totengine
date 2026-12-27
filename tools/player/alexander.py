@@ -18,7 +18,7 @@ class Macedon(LandWar):
 
     def __init__(self, *a, **k):
         plan = {"rules": {"precious": ("Companions",), "truce": (2, 3, 6), "cheap": 100, "bribe": 800, "front": 3, "envoys": 2},
-                "guards": {HALICARNASSUS: 3, SARDIS: 3, ANCYRA: 3, EPHESUS: 2, MILETUS: 2, ATHENS: 2, TYRE: 4, MEMPHIS: 4, GAZA: 3},
+                "guards": {PELLA: 1, THEBES: 1, SPARTA: 2, HALICARNASSUS: 3, SARDIS: 3, ANCYRA: 3, EPHESUS: 2, MILETUS: 2, ATHENS: 2, TYRE: 4, MEMPHIS: 4, GAZA: 3},
                 "setout": {SARDIS: 0}}
         super().__init__(*a, plan=plan, **k)
 
@@ -62,6 +62,7 @@ class Macedon(LandWar):
         self.hide_alexander()
         self.settle(self.home_land)
         self.quiet()
+        self.busy()
         self.economy()
         self.settle_down()
 

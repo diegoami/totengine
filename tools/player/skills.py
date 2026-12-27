@@ -14,8 +14,8 @@ from seat import Seat
 LAND, AIR, SEA = 0, 1, 2
 OCEAN = 10
 # Unit flags of the Rules.
-AMPHIBIOUS, SUBMARINE, FIGHTER, HOWITZER, CARRIER, PARATROOPER, MISSILE, AEGIS = (
-    0x4, 0x8, 0x10, 0x40, 0x80, 0x100, 0x1000, 0x2000)
+AMPHIBIOUS, SUBMARINE, FIGHTER, HOWITZER, CARRIER, PARATROOPER, PIKEMEN, MISSILE, AEGIS = (
+    0x4, 0x8, 0x10, 0x40, 0x80, 0x100, 0x400, 0x1000, 0x2000)
 
 DEFAULTS = {
     "strike": 0.45,     # least chance to attack a city's garrison from the air
@@ -151,6 +151,8 @@ class Player(Seat):
         strength = strength * half // 2
         if d["veteran"]:
             strength += strength // 2
+        if self.flag(d, PIKEMEN) and a["domain"] == LAND and a["move"] >= 2 * self.parts:
+            strength += strength // 2  # against horsemen
         if self.flag(d, AEGIS) and a["domain"] == AIR:
             strength *= 2
         return strength

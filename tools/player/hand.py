@@ -10,7 +10,8 @@ import sys
 
 from alexander import Macedon
 
-HELP = """b [X Y [R]]        the board around a place (terrain letter; own units A.., foreign a..)
+HELP = """w [N]  days as the program plays them    d [N]  days without a campaign
+b [X Y [R]]        the board around a place (terrain letter; own units A.., foreign a..)
 u [NAME]           own units            f  foreign units in sight      c  own cities
 C                  known foreign cities  s  the civ and its neighbours  o  objectives
 m U X,Y [X,Y ..]   move step by step, straight between places (into an enemy: an attack)     g U X,Y  go to    x U X,Y  move with the yes to an incident
@@ -38,6 +39,19 @@ class Prompt(Macedon):
         super().__init__(*a, log=lambda t: self.out.append(t), **k)
 
     targets, hold, workshop = [], False, None
+
+    chains = []  # (from, to, how many stay behind, how many the other needs): how reserves move up in quiet days
+
+    def forward(self):
+        for a, b, stay, need in self.chains:
+            if not self.city_at(a) or not self.city_at(b):
+                continue
+            keep = {u["index"] for u in sorted(self.here(a, 0), key=lambda u: -self.shield(u))[:stay]}
+            for u in sorted(self.here(a, 0), key=lambda u: -self.strength(u)):
+                if len(self.here(b, 0)) >= need:
+                    break
+                if u["index"] not in keep and self.fighter(u) and not self.precious(u) and u["hp"] >= 8 and u["moves_left"] > 0:
+                    self.travel(u, b)
 
     def war(self, *targets):
         self.targets = list(targets)
@@ -188,6 +202,22 @@ class Prompt(Macedon):
             r = self.end_turn()
             text = self.told()
             return text + "\n" + (json.dumps(self.over) if self.over else self.head())
+        if k == "d":  # the house kept as the skills keep it, no campaign, and the turn's end
+            said = []
+            for _ in range(n(1) if len(w) > 1 else 1):
+                self.sally()
+                self.raid()
+                self.quiet()
+                self.busy()
+                self.economy()
+                self.forward()
+                if self.chains:
+                    self.crossing()
+                self.settle_down()
+                self.end_turn()
+                said += self.out + [self.told(), self.head()]
+                self.out = []
+            return "\n".join(t for t in said if t)
         if k == "w":  # days as the plan's program would play them
             said = []
             for _ in range(n(1) if len(w) > 1 else 1):

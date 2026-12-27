@@ -31,87 +31,87 @@ PACK = "Test of Time, made by its players"
 LEAGUE = "The Scenario League"
 #: Whose archive has the scenario in a folder of its own: that one is copied, not the archive's first.
 INNER = ("HundredYrs", "Viking Age", "sengoku", "TAONv1.2")
-#: Age, name, edition, file, and what to copy from the older edition. Names and ages by hand, after
+#: Age, name, edition and file. Names and ages by hand, after
 #: `docs/evidence/scenarios-by-age.txt`; the order is the page's.
 CATALOGUE = [
-    (0, "Bronze Age, Ancient Empires 1200 BC", PACK, "Scenario/ToT_AE-1200BC/ae-1200b.scn", None),
-    (0, "Alexander the Great", MGE, "Scenario/ALEXANDR/Alexandr.scn", "SCENARIO/ALEXANDR"),
-    (0, "The Rise of Rome", MGE, "Scenario/ROME/ROME.SCN", "ROME.SCN and ROME.TXT"),
-    (0, "Hannibal", PACK, "Scenario/Hannibal/Hannibal.scn", None),
-    (0, "Roman Civil Wars", PACK, "Scenario/Roman Civil Wars/RomCivWars.SCN", None),
-    (0, "Constantine", PACK, "Scenario/ToT_Constantine/Const.scn", None),
-    (0, "The Fall of Rome", PACK, "FallRome/ROMFALL.scn", None),
-    (0, "The Fall of Rome, the West Romans' version", PACK, "FallRome/SCN/ROMFALL_WRE.scn", None),
-    (0, "The Fall of Rome, the Byzantines' version", PACK, "FallRome/SCN/ROMFALL_ERE.scn", None),
-    (0, "The Fall of Rome, the Huns' version", PACK, "FallRome/SCN/ROMFALL_HUN.scn", None),
-    (0, "The Fall of Rome, the Vandals' version", PACK, "FallRome/SCN/ROMFALL_VAN.scn", None),
-    (0, "The Fall of Rome, the Visigoths' version", PACK, "FallRome/SCN/ROMFALL_VIS.scn", None),
-    (0, "The Fall of Rome, the Francs' version", PACK, "FallRome/SCN/ROMFALL_FRA.scn", None),
-    (0, "The Fall of Rome, the Anglo-Saxons' version", PACK, "FallRome/SCN/ROMFALL_SAX.scn", None),
-    (1, "The Fall of Great Kesh", MGE, "Scenario/KESH/KESH.SCN", "SCENARIO/BESTONET/KESH"),
-    (1, "Jihad, the Rise of Islam", MGE, "Scenario/JIHAD/jihad.SCN", "SCENARIO/JIHAD"),
-    (1, "Cross and Crescent", MGE, "Scenario/CROSCRES/CROSCRES.SCN", "SCENARIO/BESTONET/CROSCRES"),
-    (1, "The Conquest of Britain", MGE, "Scenario/BRIT1011/BRITAIN.SCN", "SCENARIO/BESTONET/BRIT1011"),
-    (1, "The Crusades", MGE, "Scenario/CRUSADES/crusades.scn", "SCENARIO/CRUSADES"),
-    (1, "The Mongol Horde", MGE, "Scenario/MONGOL/mongol.SCN", "SCENARIO/MONGOL"),
-    (1, "Samurai", MGE, "Scenario/SAMURAI/SAMURAI.SCN", "SCENARIO/SAMURAI"),
-    (1, "Hundred Years' War", LEAGUE, "Scenario/HundredYrs/HundredYrs.scn", "https://sleague.civfanatics.com/index.php/Hundred_Years%27_War"),
-    (1, "The Age of Crusades", LEAGUE, "Scenario/AgeOfCrusades/MEDIEVAL.SCN", "https://sleague.civfanatics.com/index.php/The_Age_of_Crusades"),
-    (1, "The Viking Age", LEAGUE, "Scenario/Viking Age/Viking Age.scn", "https://sleague.civfanatics.com/index.php/The_Viking_Age"),
-    (1, "Reconquista", LEAGUE, "Scenario/Reconquista/Reconq.scn", "https://sleague.civfanatics.com/index.php/Reconquista"),
-    (1, "War of the Roses", LEAGUE, "Scenario/Rosewar/ROSEWAR.SCN", "https://sleague.civfanatics.com/index.php/War_of_the_Roses"),
-    (1, "The Teutonic Knights", LEAGUE, "Scenario/Orden/orden.scn", "https://sleague.civfanatics.com/index.php/The_Teutonic_Knights_%28Die_Ordensritter%29"),
-    (2, "The Age of Discovery", MGE, "Scenario/DISCOVER/DISCOVER.SCN", "SCENARIO/DISCOVER"),
-    (2, "The Italian Wars", LEAGUE, "Scenario/ItalianWars/Italy.scn", "https://sleague.civfanatics.com/index.php/The_Italian_Wars"),
-    (2, "The Spanish Armada", LEAGUE, "Scenario/Armada/armada.scn", "https://sleague.civfanatics.com/index.php/The_Spanish_Armada_v1.4"),
-    (2, "The Thirty Years' War", LEAGUE, "Scenario/30YearsWar/30years.SCN", "https://sleague.civfanatics.com/index.php/The_Thirty_Years%27_War_v2.3"),
-    (2, "The English Civil War", LEAGUE, "Scenario/EnglishCivilWar/1642-49.scn", "https://sleague.civfanatics.com/index.php/The_English_Civil_War_v2.3"),
-    (2, "Sengoku Jidai", LEAGUE, "Scenario/sengoku/sengoku.scn", "https://sleague.civfanatics.com/index.php/Sengoku_Jidai_v2.0"),
-    (2, "The Habsburg Bid for Mastery", LEAGUE, "Scenario/Habsburg/habsburg.scn", "https://sleague.civfanatics.com/index.php/The_Habsburg_Bid_for_Mastery_v2.0"),
-    (3, "Settle Cali.", MGE, "Scenario/REBEL/REBEL.SCN", "SCENARIO/BESTONET/REBEL"),
-    (3, "The American Revolution", MGE, "Scenario/INDEPEND/independ.scn", "SCENARIO/INDEPEND"),
-    (3, "The Age of Napoleon", MGE, "Scenario/NAPOLEON/napoleon.SCN", "SCENARIO/NAPOLEON"),
-    (3, "The Age of Napoleon, v1.2 of the Scenario League", LEAGUE, "Scenario/TAONv1.2/The Age of Napoleon.scn", "https://sleague.civfanatics.com/index.php/The_Age_of_Napoleon_v1.2"),
-    (3, "Bonaparte II", LEAGUE, "Scenario/Bonaparte2/bonapart.scn", "https://sleague.civfanatics.com/index.php/Bonaparte_II"),
-    (3, "War of 1812", LEAGUE, "Scenario/War1812/1812.scn", "https://sleague.civfanatics.com/index.php/War_of_1812_v1.2"),
-    (4, "The World of Jules Verne", MGE, "Scenario/VERNE/VERNE.SCN", "SCENARIO/VERNE"),
-    (4, "The American Civil War", MGE, "Scenario/CIVILWAR/civilwar.SCN", "SCENARIO/CIVILWAR"),
-    (4, "Blood and Iron", LEAGUE, "Scenario/BloodAndIron/blood&iron201.scn", "https://sleague.civfanatics.com/index.php/Blood_and_Iron_v2.01"),
-    (4, "The Boer War", LEAGUE, "Scenario/BoerWar/BoerWar.scn", "https://sleague.civfanatics.com/index.php/The_Boer_War_v1.4"),
-    (4, "The Great Game, Russia and England in Central Asia", LEAGUE, "Scenario/GreatGame/grtgame.scn", "https://sleague.civfanatics.com/index.php/The_Great_Game_-_Russia_and_England_in_Central_Asia_v2"),
-    (5, "The Great War", MGE, "Scenario/WW1/WW1.SCN", "SCENARIO/WW1"),
-    (5, "World War II, Europe", MGE, "Scenario/WWII/WWII.SCN", "WWII.SCN and WWII.TXT"),
-    (5, "East Wind, Rain", MGE, "Scenario/EASTWIND/EASTWIND.SCN", "SCENARIO/BESTONET/EASTWIND"),
-    (5, "The First World War", LEAGUE, "Scenario/WW1v2/WW1V2.SCN", "https://sleague.civfanatics.com/index.php/The_First_World_War_v2.0"),
-    (5, "World War One", LEAGUE, "Scenario/WorldWarOne/worldwarone.scn", "https://sleague.civfanatics.com/index.php/World_War_One_v2.0"),
-    (6, "Total War", MGE, "Scenario/WW79/WW79.SCN", "SCENARIO/WW79"),
-    (6, "Gulf War", MGE, "Scenario/GULFWAR/GULFWAR.SCN", "SCENARIO/BESTONET/GULFWAR"),
-    (6, "The Alien Invasion", MGE, "Scenario/ALIEN/ALIEN.SCN", "SCENARIO/ALIEN"),
-    (6, "X-COM", MGE, "Scenario/X-COM/X-COM.SCN", "SCENARIO/X-COM"),
-    (6, "USA 2010", MGE, "Scenario/USA2010/USA2010.SCN", "SCENARIO/BESTNET2/USA2010"),
-    (6, "Mammoth", MGE, "Scenario/MAMMOTH/MAMMOTH.SCN", "SCENARIO/BESTNET2/MAMMOTH"),
-    (6, "Paradise World", MGE, "Scenario/PARADISE/PARADISE.SCN", "SCENARIO/BESTNET2/PARADISE"),
-    (6, "Iron Curtain", LEAGUE, "Scenario/IronCurtain/Iron Curtain.scn", "https://sleague.civfanatics.com/index.php/Iron_Curtain_v1.2"),
-    (6, "The Falklands War", LEAGUE, "Scenario/Falklands/falkland.scn", "https://sleague.civfanatics.com/index.php/The_Falklands_War_v2.1"),
-    (6, "Yom Kipur, Day of Treason", LEAGUE, "Scenario/YomKipur/Yom Kipur War.scn", "https://sleague.civfanatics.com/index.php/Yom_Kipur_-Day_of_Treason_v2.0_%2B_Mod"),
-    (6, "Six Days and Six Hours", LEAGUE, "Scenario/SixDays/1967.scn", "https://sleague.civfanatics.com/index.php/Six_Days_and_Six_Hours"),
-    (7, "Atolon", MGE, "Scenario/ATOLON/ATOLON.SCN", "SCENARIO/BESTONET/ATOLON"),
-    (7, "Zeus", MGE, "Scenario/ZEUS/ZEUS.SCN", "SCENARIO/BESTONET/ZEUS"),
-    (7, "Hidden", MGE, "Scenario/HIDDEN/HIDDEN.SCN", "SCENARIO/BESTNET2/HIDDEN"),
-    (7, "The New World", MGE, "Scenario/NEWWORLD/NEWWORLD.SCN", "SCENARIO/NEWWORLD"),
-    (7, "Atlantis", MGE, "Scenario/ATLANTIS/ATLANTIS.SCN", "SCENARIO/ATLANTIS"),
-    (7, "Bears at Play", MGE, "Scenario/BEARS/BEARS.SCN", "SCENARIO/BESTNET2/BEARS"),
-    (7, "Santa is Coming", MGE, "Scenario/SANTA/Santa.scn", "SCENARIO/BESTNET2/SANTA"),
-    (7, "Battle of the Sexes", MGE, "Scenario/BATTLE/BATTLE.SCN", "SCENARIO/BESTNET2/BATTLE"),
-    (7, "The Age of Reptiles", MGE, "Scenario/DINOSAUR/DINOSAUR.SCN", "SCENARIO/DINOSAUR"),
-    (7, "Civ-Life!", MGE, "Scenario/BIO/BIO.SCN", "SCENARIO/BESTNET2/BIO"),
-    (7, "Midgard, of Fantastic Worlds", MGE, "Scenario/MIDGARD/MIDGARD.SCN", "SCENARIO/MIDGARD"),
-    (7, "Master of Magic", MGE, "Scenario/MOMJR/MOM_JR.SCN", "SCENARIO/MOMJR"),
-    (7, "Mars Now!", MGE, "Scenario/MARS/MARS.SCN", "SCENARIO/MARS"),
-    (7, "Ice Planet", MGE, "Scenario/ICEPLNET/ICEPLNET.SCN", "SCENARIO/ICEPLNET"),
-    (7, "Master of Orion", MGE, "Scenario/MOOJR/MOO_JR.SCN", "SCENARIO/MOOJR"),
-    (7, "After the Apocalypse", MGE, "Scenario/APOCALYP/apocalyp.scn", "SCENARIO/APOCALYP"),
-    (7, "Midgard, of Test of Time", TOT, "Midgard/Midgard.SCN", None),
+    (0, "Bronze Age, Ancient Empires 1200 BC", PACK, "Scenario/ToT_AE-1200BC/ae-1200b.scn"),
+    (0, "Alexander the Great", MGE, "Scenario/ALEXANDR/Alexandr.scn"),
+    (0, "The Rise of Rome", MGE, "Scenario/ROME/ROME.SCN"),
+    (0, "Hannibal", PACK, "Scenario/Hannibal/Hannibal.scn"),
+    (0, "Roman Civil Wars", PACK, "Scenario/Roman Civil Wars/RomCivWars.SCN"),
+    (0, "Constantine", PACK, "Scenario/ToT_Constantine/Const.scn"),
+    (0, "The Fall of Rome", PACK, "FallRome/ROMFALL.scn"),
+    (0, "The Fall of Rome, the West Romans' version", PACK, "FallRome/SCN/ROMFALL_WRE.scn"),
+    (0, "The Fall of Rome, the Byzantines' version", PACK, "FallRome/SCN/ROMFALL_ERE.scn"),
+    (0, "The Fall of Rome, the Huns' version", PACK, "FallRome/SCN/ROMFALL_HUN.scn"),
+    (0, "The Fall of Rome, the Vandals' version", PACK, "FallRome/SCN/ROMFALL_VAN.scn"),
+    (0, "The Fall of Rome, the Visigoths' version", PACK, "FallRome/SCN/ROMFALL_VIS.scn"),
+    (0, "The Fall of Rome, the Francs' version", PACK, "FallRome/SCN/ROMFALL_FRA.scn"),
+    (0, "The Fall of Rome, the Anglo-Saxons' version", PACK, "FallRome/SCN/ROMFALL_SAX.scn"),
+    (1, "The Fall of Great Kesh", MGE, "Scenario/KESH/KESH.SCN"),
+    (1, "Jihad, the Rise of Islam", MGE, "Scenario/JIHAD/jihad.SCN"),
+    (1, "Cross and Crescent", MGE, "Scenario/CROSCRES/CROSCRES.SCN"),
+    (1, "The Conquest of Britain", MGE, "Scenario/BRIT1011/BRITAIN.SCN"),
+    (1, "The Crusades", MGE, "Scenario/CRUSADES/crusades.scn"),
+    (1, "The Mongol Horde", MGE, "Scenario/MONGOL/mongol.SCN"),
+    (1, "Samurai", MGE, "Scenario/SAMURAI/SAMURAI.SCN"),
+    (1, "Hundred Years' War", LEAGUE, "Scenario/HundredYrs/HundredYrs.scn"),
+    (1, "The Age of Crusades", LEAGUE, "Scenario/AgeOfCrusades/MEDIEVAL.SCN"),
+    (1, "The Viking Age", LEAGUE, "Scenario/Viking Age/Viking Age.scn"),
+    (1, "Reconquista", LEAGUE, "Scenario/Reconquista/Reconq.scn"),
+    (1, "War of the Roses", LEAGUE, "Scenario/Rosewar/ROSEWAR.SCN"),
+    (1, "The Teutonic Knights", LEAGUE, "Scenario/Orden/orden.scn"),
+    (2, "The Age of Discovery", MGE, "Scenario/DISCOVER/DISCOVER.SCN"),
+    (2, "The Italian Wars", LEAGUE, "Scenario/ItalianWars/Italy.scn"),
+    (2, "The Spanish Armada", LEAGUE, "Scenario/Armada/armada.scn"),
+    (2, "The Thirty Years' War", LEAGUE, "Scenario/30YearsWar/30years.SCN"),
+    (2, "The English Civil War", LEAGUE, "Scenario/EnglishCivilWar/1642-49.scn"),
+    (2, "Sengoku Jidai", LEAGUE, "Scenario/sengoku/sengoku.scn"),
+    (2, "The Habsburg Bid for Mastery", LEAGUE, "Scenario/Habsburg/habsburg.scn"),
+    (3, "Settle Cali.", MGE, "Scenario/REBEL/REBEL.SCN"),
+    (3, "The American Revolution", MGE, "Scenario/INDEPEND/independ.scn"),
+    (3, "The Age of Napoleon", MGE, "Scenario/NAPOLEON/napoleon.SCN"),
+    (3, "The Age of Napoleon, v1.2 of the Scenario League", LEAGUE, "Scenario/TAONv1.2/The Age of Napoleon.scn"),
+    (3, "Bonaparte II", LEAGUE, "Scenario/Bonaparte2/bonapart.scn"),
+    (3, "War of 1812", LEAGUE, "Scenario/War1812/1812.scn"),
+    (4, "The World of Jules Verne", MGE, "Scenario/VERNE/VERNE.SCN"),
+    (4, "The American Civil War", MGE, "Scenario/CIVILWAR/civilwar.SCN"),
+    (4, "Blood and Iron", LEAGUE, "Scenario/BloodAndIron/blood&iron201.scn"),
+    (4, "The Boer War", LEAGUE, "Scenario/BoerWar/BoerWar.scn"),
+    (4, "The Great Game, Russia and England in Central Asia", LEAGUE, "Scenario/GreatGame/grtgame.scn"),
+    (5, "The Great War", MGE, "Scenario/WW1/WW1.SCN"),
+    (5, "World War II, Europe", MGE, "Scenario/WWII/WWII.SCN"),
+    (5, "East Wind, Rain", MGE, "Scenario/EASTWIND/EASTWIND.SCN"),
+    (5, "The First World War", LEAGUE, "Scenario/WW1v2/WW1V2.SCN"),
+    (5, "World War One", LEAGUE, "Scenario/WorldWarOne/worldwarone.scn"),
+    (6, "Total War", MGE, "Scenario/WW79/WW79.SCN"),
+    (6, "Gulf War", MGE, "Scenario/GULFWAR/GULFWAR.SCN"),
+    (6, "The Alien Invasion", MGE, "Scenario/ALIEN/ALIEN.SCN"),
+    (6, "X-COM", MGE, "Scenario/X-COM/X-COM.SCN"),
+    (6, "USA 2010", MGE, "Scenario/USA2010/USA2010.SCN"),
+    (6, "Mammoth", MGE, "Scenario/MAMMOTH/MAMMOTH.SCN"),
+    (6, "Paradise World", MGE, "Scenario/PARADISE/PARADISE.SCN"),
+    (6, "Iron Curtain", LEAGUE, "Scenario/IronCurtain/Iron Curtain.scn"),
+    (6, "The Falklands War", LEAGUE, "Scenario/Falklands/falkland.scn"),
+    (6, "Yom Kipur, Day of Treason", LEAGUE, "Scenario/YomKipur/Yom Kipur War.scn"),
+    (6, "Six Days and Six Hours", LEAGUE, "Scenario/SixDays/1967.scn"),
+    (7, "Atolon", MGE, "Scenario/ATOLON/ATOLON.SCN"),
+    (7, "Zeus", MGE, "Scenario/ZEUS/ZEUS.SCN"),
+    (7, "Hidden", MGE, "Scenario/HIDDEN/HIDDEN.SCN"),
+    (7, "The New World", MGE, "Scenario/NEWWORLD/NEWWORLD.SCN"),
+    (7, "Atlantis", MGE, "Scenario/ATLANTIS/ATLANTIS.SCN"),
+    (7, "Bears at Play", MGE, "Scenario/BEARS/BEARS.SCN"),
+    (7, "Santa is Coming", MGE, "Scenario/SANTA/Santa.scn"),
+    (7, "Battle of the Sexes", MGE, "Scenario/BATTLE/BATTLE.SCN"),
+    (7, "The Age of Reptiles", MGE, "Scenario/DINOSAUR/DINOSAUR.SCN"),
+    (7, "Civ-Life!", MGE, "Scenario/BIO/BIO.SCN"),
+    (7, "Midgard, of Fantastic Worlds", MGE, "Scenario/MIDGARD/MIDGARD.SCN"),
+    (7, "Master of Magic", MGE, "Scenario/MOMJR/MOM_JR.SCN"),
+    (7, "Mars Now!", MGE, "Scenario/MARS/MARS.SCN"),
+    (7, "Ice Planet", MGE, "Scenario/ICEPLNET/ICEPLNET.SCN"),
+    (7, "Master of Orion", MGE, "Scenario/MOOJR/MOO_JR.SCN"),
+    (7, "After the Apocalypse", MGE, "Scenario/APOCALYP/apocalyp.scn"),
+    (7, "Midgard, of Test of Time", TOT, "Midgard/Midgard.SCN"),
 ]
 #: Files that write their dates by month leave out the B.C.
 BEFORE_CHRIST = ("Alexandr.scn", "Hannibal.scn", "RomCivWars.SCN")
@@ -149,7 +149,7 @@ def games_file(out, path, lineup):
 
 def search(args):
     known = facts(args.home)
-    for _, name, _, path, _ in CATALOGUE:
+    for _, name, _, path in CATALOGUE:
         if args.only and args.only.lower() not in path.lower():
             continue
         for lineup in line_ups(known[path]):
@@ -204,9 +204,9 @@ def counted(games, fact):
 
 def gather(args):
     known, scenarios = facts(args.home), []
-    for age, name, edition, path, source in CATALOGUE:
+    for age, name, edition, path in CATALOGUE:
         fact = known[path]
-        entry = {"age": AGES[age], "name": name, "edition": edition, "path": path, "source": source}
+        entry = {"age": AGES[age], "name": name, "edition": edition, "path": path}
         entry |= {k: fact[k] for k in ("from", "to", "turn", "limit", "objectives", "original")}
         entry["civs"] = {str(c["civ"]): c["name"] for c in fact["civs"]}
         entry["results"], entry["faulty"] = {}, {}
@@ -299,12 +299,10 @@ def section(entry):
     if entry["path"].endswith(BEFORE_CHRIST):
         years += " B.C."
     years = years.rstrip(".")
-    if entry["edition"] == LEAGUE:
-        what = "the folder inside it" if folder.endswith(INNER) else "it"
-        out.append(f"{years}. For the older editions: [its page at the Scenario League]({entry['source']}) has the archive; unpack {what} into `{folder}` in "
-                   "your Test of Time installation. Programs in it are not needed.")
-    elif entry["source"]:
-        out.append(f"{years}. {entry['edition']}: copy `{entry['source']}` from there to `{folder}` in your Test of Time installation.")
+    if entry["edition"] in (LEAGUE, MGE):
+        # The archive of some holds the scenario in a folder of its own.
+        what = "The folder inside its archive goes" if folder.endswith(INNER) else "It goes"
+        out.append(f"{years}. {entry['edition']}. {what} into `{folder}` of your Test of Time installation; [where to get it](scenarios.md).")
     else:
         out.append(f"{years}. {entry['edition']}, in `{folder}`.")
     o = deciding(entry)
@@ -365,7 +363,7 @@ Each scenario plays itself here: a computer player for every civilization, and y
 
 **What a win is.** Points are the scenario's objectives, a major one three points, as ToTPP counts them with `[MajorObjective]` on. Without that in your `TOTPP.ini` the clients count each ordinary objective once and the major ones not at all, and may show another verdict. The tables say how a civilization fared by the scenario's own thresholds at its last turn. Where the objectives of one civilization decide, its defeat is a victory of the others; the tables count its own. Where each is judged by its own, they name the winners and whoever has a computer player of its own. *Games* are the sound ones. *Faulty* ones, in which the original's AI came to something ToTEngine does not have yet, are left out of everything else. *About a game* is how long one took without pictures, four at a time on a small server.
 
-**Older editions.** A scenario of the Multiplayer Gold Edition goes into the folder named with it, with everything that lay beside it there. ToTEngine converts it when it opens it, and plays by Test of Time's rules.
+**Scenarios of the older editions and of the Scenario League** are not part of Test of Time. [The list of all scenarios](scenarios.md) says where each comes from; put it into the folder named here, with everything that lay beside it. ToTEngine converts an older file when it opens it, and plays it by Test of Time's rules.
 
 These are games of our engine. They do not say how the original would end them.
 """

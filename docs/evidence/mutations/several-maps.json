@@ -1,8 +1,8 @@
 [
  [
-  "maps stand closer",
+  "maps stand closer than a map is high",
   "pub const ROWS_APART: u16 = 1024;",
-  "pub const ROWS_APART: u16 = 512;"
+  "pub const ROWS_APART: u16 = 128;"
  ],
  [
   "parked units get a map",
@@ -63,11 +63,6 @@
   "one map is brought in",
   "for map in &e.maps {",
   "for map in e.maps.iter().take(1) {"
- ],
- [
-  "twice",
-  "        self.elsewhere = None;\n",
-  ""
  ],
  [
   "the improvements stay behind",

@@ -65,10 +65,34 @@ Counted without tests: 226 loops over units and 183 over cities, 380 comparisons
 `several_maps.rs` holds the places, the bounds and the other maps. `boot` keeps what the file has on them aside; `Game::correct` with bit 256 brings it in, once, before anything has happened, and only where somebody lives there. **Nobody is offered the bit**: neither `useful_corrections` nor a client knows it.
 
 * `tile_index`, `block_index` and `own_row` are the one place for a map's bounds: the site map, the look-about, the road search, the city radius, the regions of long walks, the poles' rules of ships and barbarians and the latitude of goods use them, and `stored_index` its own.
-* Midgard with the bit: 70 units and 8 cities on their own four maps, seven civs alive instead of three; five parked units stay off the board.
+* Midgard with the bit: 70 units and 8 cities on their own four maps, seven civs alive instead of three; the file's five empty records stay off the board.
 * `each_map_is_what_it_is_alone` asks every tile, unit, city and region of the four maps and compares with a world that has that map alone. It found the city radius, which knew the first map only.
 * **One map stays what it was** (engine run): whole order logs, with the world's sum after each round, equal to main `a14130c8` in the games listed below. Midgard and Warring States without the bit are among them.
 * A sum of a world with one map is unchanged; no format changes.
+
+| Game | Line-up | Seed | Turns | Lines | Hash, both |
+| --- | --- | --- | --- | --- | --- |
+| AE-3500B.scn | `builtin-1` | 1 | 2 to 202 | 62,215 | `af52066c65368e21` |
+| Const.scn | `builtin-1` | 1 | 4 to 104 | 74,503 | `2a849ce2f768fb42` |
+| Const.scn | `original-units-1` | 1 | 4 to 104 | 64,519 | `450526b245176058` |
+| Hannibal.scn | `builtin-1` | 1 | 1 to 101 | 48,473 | `db3e847f596c9c87` |
+| Hannibal.scn | `original-units-1` | 1 | 1 to 101 | 46,812 | `ae97c633eaf6c758` |
+| Midgard.SCN | `builtin-1` | 1 | 1 to 101 | 9,844 | `890ce7ff4c169545` |
+| ROMFALL.scn | `original-units-1` | 16 | 0 to 111 | 68,855 | `48cee3695705ddd7` |
+| ROMFALL_ERE.scn | `original-units-1` | 1 | 0 to 60 | 33,288 | `05d177129910408f` |
+| ROMFALL_FRA.scn | `original-units-1` | 3 | 0 to 60 | 33,800 | `809f27623ee3cb16` |
+| ROMFALL_HUN.scn | `original-units-1` | 2 | 0 to 60 | 33,545 | `a24783c769c9ccf2` |
+| ROMFALL_SAX.scn | `builtin-1` | 2 | 0 to 60 | 34,568 | `204b897869440cf3` |
+| ROMFALL_VAN.scn | `builtin-1` | 1 | 0 to 60 | 34,568 | `e8495f149e96a806` |
+| ROMFALL_VIS.scn | `builtin-1` | 3 | 0 to 60 | 35,337 | `4042cdb932571651` |
+| ROMFALL_WRE.scn | `builtin-1,1=original-units-1` | 1 | 0 to 60 | 33,801 | `d57afc0b56d59f06` |
+| RomCivWars.SCN | `builtin-1` | 1 | 1 to 61 | 58,120 | `7dc3e161fbc5469c` |
+| RomCivWars.SCN | `original-units-1` | 1 | 1 to 164 | 151,049 | `b20facc804e6362d` |
+| Warring States.scn | `builtin-1` | 1 | 1 to 41 | 13,319 | `f44e067b03e83473` |
+| ae-1200b.scn | `original-units-1` | 1 | 1 to 150 | 79,654 | `ae4f6b838d1e7b0c` |
+| generated 5 | `builtin-1` | 5 | 1 to 202 | 11,321 | `49406b0a660b042f` |
+| generated 6 | `builtin-1` | 6 | 1 to 202 | 11,635 | `d276a1bc011974a8` |
+| generated 7 | `original-units-1` | 7 | 1 to 202 | 10,867 | `6a5b78772bdc3e27` |
 
 **Still open (1b, before anybody plays it):** the observation and what a person knows of the tiles (`Observation::seen`, the session's memory, both sized for the maps at the start), the order log's and the clients' plain y with its map, villages and terrain rules of the other maps (slice 2), `builtin-1`'s own arithmetic on the observation (`ai.rs`, `ai/strategy.rs`), saves and checkpoints with the bit, the 145 uses of `map_id` (a city in play has 0 there, so they hold as they are; to be read once more with slice 3).
 

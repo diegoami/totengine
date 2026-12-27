@@ -27,7 +27,7 @@ pub fn map_of(y: u16) -> usize {
     usize::from(y / ROWS_APART)
 }
 
-/// The row of `map` with the number `y` on it. A place off the board (the original parks units at negative
+/// The row of `map` with the number `y` on it. A place off the board (records have negative
 /// coordinates) stays where it is, on no map.
 pub fn row_on(map: usize, y: u16) -> u16 {
     if y < ROWS_APART {
@@ -263,6 +263,7 @@ mod tests {
             let (x, y) = map.place(i);
             assert_eq!(map.stored_index(x, y), Some(i));
             assert_eq!(map_of(y), i / map.surface());
+            assert_eq!((x + y) & 1, 0, "a tile's x and y are both even or both odd");
             for (dx, dy) in crate::movement::NEIGHBOURS {
                 let (nx, ny) = ((i32::from(x) + dx).rem_euclid(width), i32::from(y) + dy);
                 let there = u16::try_from(ny)
@@ -281,6 +282,13 @@ mod tests {
             }
         }
         assert!(found > map.terrain.len());
+        // What is off the board at a negative row stays there.
+        assert_eq!((row_on(1, 5), row_on(2, 65436)), (ROWS_APART + 5, 65436));
+        // Whoever holds the tiles in a list of its own finds the same.
+        for y in 0..5 * ROWS_APART {
+            let mine = tile_index(width, height.into(), map.terrain.len(), 3, y.into());
+            assert_eq!(mine, map.stored_index(3, y), "{y}");
+        }
         // The rows between two maps, and after the last, do not exist.
         for y in [
             height,

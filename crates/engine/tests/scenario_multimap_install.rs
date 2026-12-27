@@ -233,7 +233,9 @@ fn midgard_boots_with_all_its_maps() {
     for (u, record) in all.units.iter().zip(&sav.units) {
         assert_eq!((u.id, u.x), (record.id(), record.x()));
         if record.y() >= 1024 {
-            assert_eq!((u.y, all.map.stored_index(u.x, u.y)), (record.y(), None));
+            // Off the board, and nobody's: an empty record.
+            assert_eq!((u.id, u.y), (0, record.y()));
+            assert_eq!(all.map.stored_index(u.x, u.y), None);
             off += 1;
             continue;
         }

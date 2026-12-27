@@ -580,6 +580,23 @@ pub fn preflight(
                 "Only the first of {} maps is played; nobody lives on the others",
                 sav.maps.len()
             )
+        } else if units == 0 {
+            let whose: Vec<String> = (0..8u8)
+                .map(|civ| {
+                    let there = (sav.cities.iter()).filter(|c| {
+                        c.map_id() != 0 && c.city_id() != 0 && c.owner() as u8 & 15 == civ
+                    });
+                    (world.civ_name(civ), there.count())
+                })
+                .filter(|(_, n)| *n != 0)
+                .map(|(name, n)| format!("{} {n}", name.trim()))
+                .collect();
+            format!(
+                "Only the first of {} maps is played. Without any unit, and left out, on the others: {cities} cit{} ({})",
+                sav.maps.len(),
+                if cities == 1 { "y" } else { "ies" },
+                whose.join(", ")
+            )
         } else {
             format!(
                 "Only the first of {} maps is played: {units} unit{} and {cities} cit{} on the other maps are left out{}",

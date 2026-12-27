@@ -249,6 +249,9 @@ fn a_scenario_begins_with_the_plans_in_its_file_or_says_why_not() {
     let mut maps = tot_kit::parse_sav(&scenario_file(0)).unwrap();
     maps.maps.push(maps.maps[0].clone());
     assert_eq!(crate::native_ai::scenario_blocker(&maps), None);
+    // Nor are cities there without a unit.
+    (maps.cities[0].raw[4], maps.cities[0].raw[86]) = (1, 1);
+    assert_eq!(crate::native_ai::scenario_blocker(&maps), None);
     maps.units[1].raw[4] = 1;
     let why = crate::native_ai::scenario_blocker(&maps).unwrap();
     assert!(why.starts_with("it has 2 maps"), "{why}");

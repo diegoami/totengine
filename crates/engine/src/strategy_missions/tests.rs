@@ -729,3 +729,89 @@ fn native_mission_whole() {
         "{seen:?}"
     );
 }
+
+/// ToTPP has more than the original's 80 unit types, and a civ's record counts 80. The units that the original disbands
+/// go as well when their type has a number past the table; they brought the pass down once.
+#[test]
+fn a_unit_of_a_type_past_the_table_is_disbanded_too() {
+    const NEW: &str = "82";
+    let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+    let run = |given: &str| {
+        let mut c = case(&base, given);
+        let civ = c.inputs.civ;
+        let mut state = MissionState {
+            tables: &mut c.tables,
+            plan: &mut c.plan,
+            marks: &mut c.marks,
+            missions: &mut c.missions,
+            governments: &mut c.governments,
+        };
+        let (draws, mut drawn) = (&c.draws, 0);
+        let mut rand = || {
+            drawn += 1;
+            draws[(drawn - 1) % draws.len()]
+        };
+        let mut destroyed = false;
+        let mut note = |_: &mut WorldState, _: &mut MissionState, call: MissionCall| {
+            destroyed |= matches!(call, MissionCall::Destroyed { .. });
+        };
+        let kinds: Vec<u8> = c.world.units.iter().map(|u| u.type_id).collect();
+        let mut p = Pass::new(
+            &mut c.world,
+            &c.rules,
+            c.inputs,
+            &mut state,
+            &mut rand,
+            &mut note,
+        );
+        p.f = c.frame.clone();
+        p.missions();
+        let gone = p.report.disbanded.clone();
+        let left = |kind: u8| {
+            let mut own = c.world.units.iter().filter(|u| usize::from(u.owner) == civ);
+            own.any(|u| u.id != 0 && u.type_id == kind)
+        };
+        let last = gone.iter().any(|&u| {
+            let role = c.rules.unit_role(usize::from(kinds[u]));
+            role == Some(SETTLER as u8) && !left(kinds[u])
+        });
+        let homeless = c.world.city_counts[civ] == 0;
+        (gone, kinds, destroyed, last && homeless)
+    };
+    let (mut cases, mut settlers) = (0, 0);
+    for line in lines().filter(|l| l.starts_with("missions ")) {
+        let (given, _) = line.split_once(" -> ").unwrap();
+        let (gone, kinds, ..) = run(given);
+        let Some(&first) = gone.first() else { continue };
+        // The types that the original knows by their number stay as they are.
+        let known = [1, WARRIORS, 10, PARATROOPERS as u8, 22, BOMBER as u8];
+        if known.contains(&kinds[first]) {
+            continue;
+        }
+        let old = kinds[first].to_string();
+        // The rows of the type and of its units, by their first number; none is 0.
+        let renamed: Vec<String> = (given.split(' '))
+            .map(|field| match field.split_once('=') {
+                Some((key @ ("t" | "u"), rows)) => {
+                    let rows = rows.split('+').map(|row| {
+                        let (kind, rest) = row.split_once(',').unwrap_or((row, ""));
+                        let same = kind == old || kind.is_empty() && old == "0";
+                        format!("{},{rest}", if same { NEW } else { kind })
+                    });
+                    format!("{key}={}", rows.collect::<Vec<_>>().join("+"))
+                }
+                _ => field.to_string(),
+            })
+            .collect();
+        let (now, kinds, destroyed, last) = run(&renamed.join(" "));
+        assert_eq!(kinds[first], 82, "{given}");
+        assert_eq!(now, gone, "{given}");
+        // At the pass's end none is left; on the way one may still have been, and been upgraded.
+        assert!(last || !destroyed, "{given}");
+        (cases, settlers) = (
+            cases + 1,
+            settlers + usize::from(destroyed && now.len() == 1),
+        );
+    }
+    assert!(cases > 100 && settlers > 0, "{cases} {settlers}");
+}

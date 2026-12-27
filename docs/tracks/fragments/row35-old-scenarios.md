@@ -93,9 +93,27 @@ It has an Events file for each civ (`Events-H.txt` for the Hittites and so on, a
 
 ### Looked at
 
-Browser client, watched: Ancient Empires 3500 BC, Alexander, the Crusades, Napoleon, the American Civil War, World War II, Samurai, the Age of Reptiles, the New World. In a test: Alexander, the Crusades and the Civil War play two rounds with each AI, and a person's game is saved and restored the same.
+Browser client, watched: Ancient Empires 3500 BC, the Age of Discovery, the American Revolution, the Great War, Alexander, the Crusades, Napoleon, the American Civil War, World War II, Samurai, the Age of Reptiles, the New World. In a test: Alexander, the Crusades and the Civil War play two rounds with each AI, and a person's game is saved and restored the same.
 
 **Not looked at:** the building pictures in the city window; the desktop client (it shares the sheets and the drawing list).
+
+### Watched to the end
+
+*Engine run*, `cargo run --release -p totui --example scenario_table -- HOME SECONDS PART`: every seat with the same AI, seed 1, to the scenario's own limit of turns.
+
+| Age | Scenario | Turns | ToTEngine's own AI | The original's AI |
+| --- | --- | --- | --- | --- |
+| Ancient | Ancient Empires 3500 BC | 352 | to the deadline | to the deadline |
+| Ancient | Alexander the Great | 150 | to the deadline | to the deadline |
+| Medieval | The Crusades | 125 | to the deadline | to the deadline |
+| Early modern | The Age of Discovery | 250 | to the deadline | to the deadline |
+| Early modern | The American Revolution | 78 | to the deadline | to the deadline |
+| Napoleonic | The Age of Napoleon | 120 | to the deadline | to the deadline |
+| Industrial | The American Civil War | 84 | to the deadline | to the deadline |
+| World wars | The Great War | 66 | to the deadline | to the deadline |
+| World wars | World War II, Europe | 46 | to the deadline | not offered (option 0x8000) |
+
+The other 32 and today's scenarios are being run; in a first pass of 15 seconds each all of them started and played on.
 
 ### Open
 

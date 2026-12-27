@@ -662,18 +662,18 @@ fn each_civs_own_events_are_taken() {
     }
     // The others have none, and play with what `Events.txt` says.
     assert_eq!(start("Egyptians").1, None);
-    // Two files that could be the same civ's, or one that is nobody's: none is taken.
-    write("events-mac.txt", 73).unwrap();
-    let (c, shown) = {
+    // Two files that could be the same civ's, one that could be two civs' (Persians and Phoenicians), one that is
+    // nobody's: then none is taken.
+    for name in ["events-mac.txt", "Events-P.txt", "Events-old.txt"] {
+        write(name, 73).unwrap();
         let mut c = client();
         c.pick_scenario(path).unwrap();
         let Some(Modal::ScenarioStart(choice)) = &c.modal else {
             panic!("{}", c.status);
         };
-        (choice.preflight.gaps.join("|"), choice.events.clone())
-    };
-    assert!(
-        shown.iter().all(Option::is_none) && !c.contains("for each civilization"),
-        "{c}"
-    );
+        let gaps = choice.preflight.gaps.join("|");
+        assert!(choice.events.iter().all(Option::is_none), "{name}");
+        assert!(!gaps.contains("for each civilization"), "{gaps}");
+        std::fs::remove_file(home.join("Old").join(name)).unwrap();
+    }
 }

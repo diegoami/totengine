@@ -181,11 +181,7 @@ pub(crate) const NEIGHBOURS: [(i32, i32); 8] = [
 /// The road steps to a move, `@COSMIC` row 1 (`0x5f5eb8`), by its place: a scenario may leave out the comment that
 /// names the row.
 pub fn road_steps(rules: &Rules) -> u32 {
-    rules
-        .cosmic_row(0)
-        .and_then(|n| u32::try_from(n).ok())
-        .filter(|&n| n > 0)
-        .unwrap_or(3)
+    rules.cosmic_row(0).filter(|&n| n > 0).unwrap_or(3)
 }
 
 /// [`WorldState::corrected`]: movement is counted in road steps, as in the original, and not in thirds. It is the same

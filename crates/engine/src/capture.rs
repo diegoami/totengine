@@ -362,7 +362,10 @@ impl WorldState {
             let Some((x, y)) = partisan_tile(&inputs, &map) else {
                 continue;
             };
-            self.spawn_unit(rules, 9, victim, x as u16, y as u16);
+            // The conqueror notices them (`0x53f3c9`).
+            if let Some(unit) = self.spawn_unit(rules, 9, victim, x as u16, y as u16) {
+                self.notice(unit, captor);
+            }
         }
     }
 

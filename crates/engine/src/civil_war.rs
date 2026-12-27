@@ -680,10 +680,7 @@ impl WorldState {
             } else if (UNITS..UNITS + UNIT * self.units.len() as u32).contains(&a) {
                 let k = ((a - UNITS) / UNIT) as usize;
                 match (a - UNITS) % UNIT {
-                    9 => {
-                        self.units[k].owner = b;
-                        self.set_noticed(k, 0);
-                    }
+                    9 => self.units[k].owner = b,
                     0x12 => self.units[k].home = b,
                     _ => {}
                 }

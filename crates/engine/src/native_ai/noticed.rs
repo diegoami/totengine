@@ -3,8 +3,9 @@
 //! It is a memory, not a question of who looks now. A step clears it for the units that move (`0x56adfe`, called at
 //! `0x54fd72`) and marks, on land, the owner of the city or units there (`0x56aebe` at `0x54fd8c`); then the look-about `0x41f704`
 //! ([`crate::refresh`]) marks the mover for those beside it and those it sees for the mover's civ. A unit that stands still
-//! stays noticed when the others have left. A unit that is put elsewhere or handed over is cleared, for the original writes 0
-//! behind each such call of `0x569afe`, but for the airlift; a new one begins at 0 (`0x56a4f9`).
+//! stays noticed when the others have left. One that is put elsewhere without a step is cleared too, an envoy sent home or a
+//! paratrooper, but not one that is airlifted; a new one begins at 0 (`0x56a4f9`). A unit that changes sides, by a bribe, a
+//! revolt or a civil war, keeps the byte, and a bribed one is noticed by those it left (`0x4a855f`).
 //!
 //! Kept only in a game where this policy plays a civ. Where it lends its unit AI to a person's automated Settlers alone, the
 //! byte is answered as before, by who sees the tile now, so that older saved games go on as they did.

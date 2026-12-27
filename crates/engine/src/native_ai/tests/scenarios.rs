@@ -334,6 +334,7 @@ fn a_scenarios_units_keep_what_their_file_says() {
     let mut bytes = bytes;
     bytes[at + 6..at + 8].copy_from_slice(&0x0bffu16.to_le_bytes());
     (bytes[at + 0x0d], bytes[at + 0x0e], bytes[at + 0x10]) = (4, 0x57, 3);
+    bytes[at + 0x0b] = 0x48;
     let policy = AiPolicy::OriginalUnits1;
     let mut session =
         HumanSession::scenario("made.scn", &bytes, rules(), None, 1, policy, 7).unwrap();
@@ -341,6 +342,7 @@ fn a_scenarios_units_keep_what_their_file_says() {
         let memory = w.memory_of(1);
         assert_eq!(memory.flags, 0x38b);
         assert_eq!((memory.step, memory.mission, memory.wait), (4, 0x57, 3));
+        assert_eq!(memory.noticed, 0x48);
     });
 }
 

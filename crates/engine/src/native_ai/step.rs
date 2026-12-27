@@ -450,7 +450,7 @@ impl WorldState {
 
     /// `0x54daa9..0x54dcb9` between computer civs: the envoy goes to its civ's largest city, the capital before
     /// others. (After a person's step its civ also takes offence.)
-    fn expel_envoy(&mut self, rules: &Rules, civ: u8, envoy: usize) {
+    pub(super) fn expel_envoy(&mut self, rules: &Rules, civ: u8, envoy: usize) {
         let owner = self.units[envoy].owner;
         let worth = |city: &crate::City| {
             let palace = city.has_building(crate::capital::PALACE);

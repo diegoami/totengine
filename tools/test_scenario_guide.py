@@ -71,6 +71,13 @@ class GuideTests(unittest.TestCase):
         self.assertIn("**Ones: conquest of everybody after 41 turns,** with 30 points", text)
         self.assertIn("They win 2 of 2 games so, 1 of them by conquest.", text)
 
+    def test_an_event_that_removes_everybody_has_no_winner(self):
+        gone = {**game(1, (0, 0), (None, None)), "verdict": [None] * 8, "deadline": None, "rounds": 36, "end_cities": [0] * 8}
+        row = guide.counted({1: gone, 2: game(2, (16, 0), (1, 4))}, fact())
+        self.assertEqual((row["nobody"], row["civs"]["1"]["counts"]), (1, [0, 1, 0, 0, 1]))
+        text = "\n".join(guide.section(entry({guide.OWN: row})))
+        self.assertIn("count as lost for all: 1 of 2 with ToTEngine's own for all.", text)
+
     def test_only_sound_games_count(self):
         games = {1: game(1, (29, 3), (0, 4), gaps=7), 2: game(2, (16, 3), (1, 4)), 3: game(3, (4, 3), (4, 4))}
         row = guide.counted(games, fact())

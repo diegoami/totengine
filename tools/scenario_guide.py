@@ -178,9 +178,12 @@ def conqueror(game):
 
 
 def judged(game):
-    """The game with a verdict for everybody: who conquers all others has won decisively, and they have lost."""
+    """The game with a verdict for everybody: who conquers all others has won decisively, and they have lost.
+    An event can also remove every civilization; then all have lost."""
     if None not in game["verdict"][1:]:
         return game
+    if not any(game["end_cities"][1:]):
+        return {**game, "verdict": [4] * 8, "nobody": True}
     winner = conqueror(game)
     if winner is None:
         raise SystemExit(f"seed {game['seed']}: the game ended before its last turn and nobody conquered it")
@@ -198,6 +201,8 @@ def counted(games, fact):
     played = len(games)
     games = {seed: judged(g) for seed, g in games.items() if not g["gaps"]}
     row = {"games": len(games), "faulty": played - len(games), "seconds": round(sum(g["seconds"] for g in games.values()) / len(games)), "civs": {}}
+    if gone := sum(g.get("nobody", False) for g in games.values()):
+        row["nobody"] = gone
     for civ in seats(fact):
         verdicts = [g["verdict"][civ] for g in games.values()]
         best = min(games.values(), key=lambda g: (g["verdict"][civ], 0 if g["verdict"][civ] < 2 else -g["end"][civ], g["seed"]))
@@ -352,6 +357,9 @@ def section(entry):
                 continue
             out.append(f"| {bots(lineup, entry)} | {entry['civs'][civ]} | {c[0] + c[1]} | {c[0]} | {c[2]} | {c[3] + c[4]} | "
                        f"{result['games']} | {result['faulty']} | {result['seconds']} s |")
+    gone = [f"{r['nobody']} of {r['games']} with {bots(l, entry)}" for l, r in entry["results"].items() if r.get("nobody")]
+    if gone:
+        out += ["", f"In some games an event of the scenario removes every civilization before the last date, and they count as lost for all: {'; '.join(gone)}."]
     silent = [bots(l, entry) for l, r in entry["results"].items() if not any(told(entry, l, c, x["counts"]) for c, x in r["civs"].items())]
     if silent:
         out += ["", f"No civilization won with {' or with '.join(silent)}, {result['games']} games each."]

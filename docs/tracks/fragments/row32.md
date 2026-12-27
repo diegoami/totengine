@@ -185,6 +185,27 @@ The gain did not come again. Over all 84 unseen pairs it is +2.0 with a standard
 
 A single game spreads by about seven objectives, so an effect of less than about three would not have been seen here.
 
+### Instead: targets for the Huns (step C), within two rounds of tuning
+
+As the Huns decide the Fall of Rome, the next trial was theirs. **It does not help either, and is taken out again**; it is commit `e8bea618`, with its tests.
+
+`7 target K V`: after the civ's strategy pass a note to attack, worth V, for the K objective cities of its enemies nearest to its own. The original's pass writes such notes for foreign cities with a worth of 2 to 4 and sends idle attackers by them; so nothing ported changes.
+
+Tuning on seeds 1 to 12, the Huns' version, mean difference to `original-units-1`: +5.9 (3 4), +1.8 (3 12), +5.3 (8 12), +7.6 (1 30); then +2.9 (2 30), +3.8 (1 99), **+11.2** (3 30), +7.0 (1 12). All eight were better, and that was the seeds: the Huns of `original-units-1` have 8.6 on average there, and 13.6 to 14.2 on those below.
+
+Judged with `3 30`, both rows fixed before they were played:
+
+| Seeds | Median | Mean | Mean difference | 95 in 100 | Better, worse | Chance alone | Won, stalemate, lost |
+| --- | --- | --- | ---: | :---: | :---: | ---: | --- |
+| 101 to 124 | 17 to 11.5 | 14.2 to 14.2 | +0.0 | -5.5 to +5.2 | 10, 12 | 1.000 | 0, 2, 22 (before: 0, 0, 24) |
+| 201 to 260 | 10.5 to 4.5 | 13.6 to 13.4 | -0.2 | -4.4 to +4.2 | 29, 30 | 0.938 | 1, 3, 56 (before: 0, 1, 59) |
+
+### What is left, and what was learned
+
+- `character-1`, its sheets, its seat and sign stand (step A). The one setting is the temper, which shows nothing in twelve seeds; the only character is the Visigoths'.
+- **Twelve seeds are too few to tune on here.** Twice the best form of the tuning, and once even 24 unseen seeds, promised a gain that 60 more did not have. A next trial should tune on 60 or more seeds, about four minutes for each form on four cores.
+- Not tried: retaking a lost objective soon, and guarding the one door into Italy instead of every objective.
+
 ## Texts for the shared files
 
 **`CHANGELOG.md`** (Unreleased): **A bot for each civilization** when a scenario is watched, in both clients: the original's AI, ToTEngine's own or, where one is written, a ToTEngine character, with signs in the legend (row 32).

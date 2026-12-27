@@ -16,13 +16,11 @@
 //! # A remark.
 //! scenario 0123456789abcdef
 //! 5 temper 1 1 0
-//! 7 target 3 8
 //! ```
 //!
 //! | Setting | |
 //! | --- | --- |
 //! | `temper A E C` | attack, expand and civilize (-1 to 1), in place of the leader's in `@LEADERS` |
-//! | `target K V` | armies are drawn to the K nearest objective cities of its enemies, with a worth of V, 1 to 99 (`native_ai::target`) |
 
 use crate::WorldState;
 use tot_kit::SaveFile;
@@ -44,18 +42,10 @@ pub struct Temper {
     pub civilize: i8,
 }
 
-/// Enemy objective cities that armies are drawn to: how many, and how strongly.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Targets {
-    pub count: u8,
-    pub worth: i8,
-}
-
 /// The settings of one civ; what is `None` is as in `original-units-1`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Character {
     pub temper: Option<Temper>,
-    pub target: Option<Targets>,
 }
 
 /// A character for each civ slot.
@@ -146,18 +136,6 @@ impl Cast {
                 };
                 if character.temper.replace(temper).is_some() {
                     return Err("a second temper for this civ".into());
-                }
-            }
-            ["target", k, v] => {
-                let count = k.parse().ok().filter(|k| (1..=16).contains(k));
-                let worth = v.parse().ok().filter(|v| (1..=99).contains(v));
-                let (Some(count), Some(worth)) = (count, worth) else {
-                    return Err(
-                        "target has a number of cities, 1 to 16, and a worth, 1 to 99".into(),
-                    );
-                };
-                if character.target.replace(Targets { count, worth }).is_some() {
-                    return Err("a second target for this civ".into());
                 }
             }
             _ => return Err(format!("{line}: no such setting")),

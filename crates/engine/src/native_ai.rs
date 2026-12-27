@@ -43,7 +43,6 @@ mod run;
 mod saved;
 mod step;
 pub(crate) mod strategy;
-mod target;
 
 pub(crate) use saved::RESTARTS;
 pub use saved::{scenario_blocker, seat_blocker};
@@ -488,7 +487,6 @@ impl WorldState {
         self.computer_government_step(rules, civ, viewer);
         self.relations_step(rules, civ);
         self.strategy_pass(rules, civ, runs);
-        self.note_targets(rules, civ);
     }
 
     /// Carry out [`Order::UnitAi`] for `civ`: the next visit of its unit loop `0x51b414`.

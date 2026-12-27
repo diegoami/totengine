@@ -22,8 +22,6 @@ fn a_sheet_is_read_or_refused_with_its_line() {
     let s = sheet("\n# A remark.\n5 temper 1 1 -1 # and another\n").unwrap();
     assert_eq!(s.scenario, 0x0123_4567_89ab_cdef);
     assert_eq!(s.cast.of(5).temper, Some(KEEN));
-    let target = sheet("7 target 3 30").unwrap().cast.of(7).target.unwrap();
-    assert_eq!((target.count, target.worth), (3, 30));
     let with: Vec<u8> = (0..8).filter(|&c| s.cast.has(c)).collect();
     assert_eq!(with, [5]);
     assert_eq!(sheet("").unwrap().cast, Cast::default());
@@ -40,10 +38,6 @@ fn a_sheet_is_read_or_refused_with_its_line() {
         ("1 temper 0 2 0", "line 3"),
         ("1 temper 0 0 0\n1 temper 0 0 0", "line 4"),
         ("1 mood 3", "no such setting"),
-        ("1 target 3", "no such setting"),
-        ("1 target 0 3", "target has"),
-        ("1 target 3 100", "target has"),
-        ("1 target 3 30\n1 target 3 30", "line 4"),
     ] {
         let told = sheet(bad).unwrap_err();
         assert!(told.contains(why), "{bad}: {told}");

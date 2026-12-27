@@ -10,6 +10,8 @@ use super::*;
 /// Width of the column with the list, on a wide stage and on a narrow one.
 pub(super) const WIDE: f64 = 348.;
 pub(super) const NARROW: f64 = 268.;
+/// In a person's own game the map keeps more.
+pub(super) const OWN: f64 = 300.;
 const SIZE: u32 = 15;
 const LINE: f64 = 18.;
 const GAP: f64 = 6.;
@@ -32,6 +34,8 @@ pub(super) enum Sign {
     Event,
     War,
     Treaty,
+    /// Something is built, or a city has grown.
+    Built,
     /// How the one followed stands at the end of a round.
     Sum,
 }
@@ -45,9 +49,27 @@ pub(super) struct Item {
     pub(super) parts: Vec<Part>,
     /// What it says once a fight is decided.
     pub(super) then: Option<(u8, Vec<Part>)>,
+    /// All the words, for a click, where the list has room for the first of them only.
+    pub(super) whole: Option<String>,
 }
 
 impl Item {
+    pub(super) fn new(
+        sign: Sign,
+        civ: Option<u8>,
+        at: Option<(u16, u16)>,
+        parts: Vec<Part>,
+    ) -> Self {
+        Self {
+            sign,
+            civ,
+            at,
+            parts,
+            then: None,
+            whole: None,
+        }
+    }
+
     pub(super) fn decide(&mut self) {
         if let Some((civ, parts)) = self.then.take() {
             (self.civ, self.parts) = (Some(civ), parts);
@@ -71,7 +93,7 @@ pub(super) enum Told {
 }
 
 #[derive(Debug, Default)]
-pub(super) struct Chronicle {
+pub(in crate::client) struct Chronicle {
     entries: std::collections::VecDeque<Entry>,
     /// So many of the newest are below the picture.
     back: usize,
@@ -112,17 +134,23 @@ impl Chronicle {
         self.back = self.back.saturating_add_signed(by).min(most);
     }
 
-    pub(super) fn forget_the_place(&mut self) {
+    pub(in crate::client) fn forget_the_place(&mut self) {
         self.looked = None;
     }
 
-    pub(super) fn looked_at(&self) -> Option<(u16, u16)> {
+    pub(in crate::client) fn looked_at(&self) -> Option<(u16, u16)> {
         self.looked.map(|l| l.1)
     }
 
     #[cfg(test)]
     pub(super) fn all(&self) -> impl Iterator<Item = (&str, &Item)> {
         self.entries.iter().map(|e| (e.turn.as_str(), &e.item))
+    }
+
+    #[cfg(test)]
+    pub(in crate::client) fn words_for_tests(&self) -> Vec<String> {
+        let words = |i: &Item| i.parts.iter().map(|p| p.text.as_str()).collect();
+        self.entries.iter().map(|e| words(&e.item)).collect()
     }
 
     #[cfg(test)]
@@ -187,8 +215,13 @@ struct Row<'a> {
 
 impl Client {
     pub(in crate::client) fn list_shown(&self) -> bool {
-        (self.watching() && !self.city_open)
-            && self.watch.as_ref().is_some_and(|w| w.told == Told::List)
+        if self.city_open {
+            return false;
+        }
+        match self.watch.as_ref().filter(|_| self.watching()) {
+            Some(w) => w.told == Told::List,
+            None => self.own_list(),
+        }
     }
 
     /// Where the list is: in the column beside the map, or over a film's right edge.
@@ -202,6 +235,10 @@ impl Client {
             return Some((self.stage_w - WIDE - 8., top, WIDE, 768. - 8. - top));
         }
         let (x, w) = self.side()?;
+        if !self.watching() {
+            let top = self.frame_top() + 6.;
+            return Some((x, top, w, 768. - 8. - 38. - top));
+        }
         let (_, my, _, mh) = self.map_rect();
         let top = self.beside_the_map_top();
         // The way to all messages is below it on a wide stage.
@@ -209,12 +246,17 @@ impl Client {
         Some((x, top, w, my + mh - foot - top))
     }
 
+    #[cfg(test)]
+    pub(in crate::client) fn list_rect_for_tests(&self) -> Option<(f64, f64, f64, f64)> {
+        self.list_rect()
+    }
+
     /// What is seen of the list, from the lowest up.
     fn list_rows(&self) -> Vec<Row<'_>> {
-        let (Some(w), Some((_, top, wide, high))) = (self.watch.as_ref(), self.list_rect()) else {
+        let Some((_, top, wide, high)) = self.list_rect() else {
             return Vec::new();
         };
-        let list = &w.chronicle;
+        let list = &self.chronicle;
         let mut rows = Vec::new();
         // Under it stands how much is newer.
         let mut y = top + high - if list.back > 0 { LINE + 4. } else { 2. };
@@ -276,11 +318,11 @@ impl Client {
     }
 
     pub(in crate::client) fn list_draw(&self, draws: &mut Vec<Draw>) {
-        let (Some(w), Some((x, top, wide, high))) = (self.watch.as_ref(), self.list_rect()) else {
+        let Some((x, top, wide, high)) = self.list_rect() else {
             return;
         };
         let rows = self.list_rows();
-        let list = &w.chronicle;
+        let list = &self.chronicle;
         if self.filming() {
             if let Some(from) = rows.last().map(|r| r.y) {
                 let ground = super::draw::LIST_GLASS;
@@ -335,24 +377,30 @@ impl Client {
         }
         let hit = self.list_rows().into_iter().find_map(|r| {
             let (n, entry) = r.entry.filter(|_| (r.y..r.y + r.h).contains(&y))?;
-            Some((n, entry.item.at))
+            let cut = r.lines.last().and_then(|l| l.last());
+            let cut = cut.is_some_and(|p| p.text.ends_with('…'));
+            let whole = entry.item.whole.clone().filter(|_| cut);
+            Some((n, entry.item.at, whole))
         });
-        let Some(w) = self.watch.as_mut() else {
-            return true;
-        };
-        let Some((n, at)) = hit else {
+        let Some((n, at, whole)) = hit else {
             // The line that counts what is newer.
-            if w.chronicle.back > 0 && self.list_rect().is_some_and(|r| y >= r.1 + r.3 - LINE) {
+            if self.chronicle.back > 0 && self.list_rect().is_some_and(|r| y >= r.1 + r.3 - LINE) {
                 self.scroll_list(isize::MIN);
                 return true;
             }
             // A film's ground has no list where nothing stands.
             return !self.filming();
         };
+        if let Some(at) = at {
+            self.chronicle.looked = Some((n, at));
+        }
+        let Some(w) = self.watch.as_mut() else {
+            self.open_entry(at, whole);
+            return true;
+        };
         w.paused = true;
         self.status = "Paused. Space plays on.".into();
         if let Some(at) = at {
-            w.chronicle.looked = Some((n, at));
             self.show_place(at);
         }
         true
@@ -367,10 +415,8 @@ impl Client {
         over
     }
 
-    pub(super) fn scroll_list(&mut self, by: isize) {
-        if let Some(w) = self.watch.as_mut() {
-            w.chronicle.scroll(by);
-        }
+    pub(in crate::client) fn scroll_list(&mut self, by: isize) {
+        self.chronicle.scroll(by);
     }
 }
 
@@ -443,6 +489,14 @@ fn sign_draw(draws: &mut Vec<Draw>, x: f64, y: f64, item: &Item) {
                 line(l + 7., t + 7., l, t + 7.);
                 line(l, t + 7., l, t);
             }
+        }
+        // A house.
+        Sign::Built => {
+            line(3., 14., 14., 14.);
+            line(4., 8., 4., 14.);
+            line(13., 8., 13., 14.);
+            line(3., 8., 8., 3.);
+            line(9., 3., 14., 8.);
         }
         Sign::Sum => {
             line(4., 5., 13., 5.);

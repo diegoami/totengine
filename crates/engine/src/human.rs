@@ -475,6 +475,10 @@ pub struct HumanView {
     /// this session: a client shows the last `dispatch_serial - seen`.
     pub dispatches: Vec<Dispatch>,
     pub dispatch_serial: u64,
+    /// What the person's civ saw of the others' moves since their last turn ended, oldest first, and how much in this
+    /// session, as with the dispatches.
+    pub sights: Vec<Seen>,
+    pub sight_serial: u64,
     pub units: Vec<Entity>,
     /// Slots of the own units marked automated (`K`, [`crate::automate`]).
     pub automated: Vec<usize>,
@@ -581,6 +585,7 @@ pub struct HumanSession {
     event_serial: u64,
     /// News of the computer civs and the talk that waits for an answer.
     foreign: Box<Foreign>,
+    sights: Sights,
     /// Entries of the event engine's text log already examined.
     event_cursor: usize,
     /// Nobody plays: every civ has a computer player ([`HumanSession::watch_scenario`]).
@@ -1841,6 +1846,7 @@ impl HumanSession {
             event_texts: Vec::new(),
             event_serial: 0,
             foreign: Box::default(),
+            sights: Sights::default(),
             event_cursor: 0,
             watch: None,
             replaying: false,
@@ -2653,6 +2659,8 @@ impl HumanSession {
             event_serial: self.event_serial,
             dispatches: self.foreign.dispatches.clone(),
             dispatch_serial: self.foreign.serial,
+            sights: self.sights.list.clone(),
+            sight_serial: self.sights.serial,
             units: self
                 .game
                 .world
@@ -3529,6 +3537,7 @@ impl HumanSession {
             // Boxes already shown during this turn are not repeated next turn.
             self.event_texts.clear();
             self.foreign.dispatches.clear();
+            self.sights.list.clear();
             self.next_civ();
         }
         self.hear_emissaries();
@@ -3620,7 +3629,8 @@ impl HumanSession {
                 if !matches!(self.decision, Some(Decision::Ransom { id, .. }) if id == decision) {
                     return Err("no such ransom");
                 }
-                self.game.answer_ransom(pay)?;
+                // The barbarians' visit goes on: the city may fall now.
+                self.seeing(0, |s| s.watched(0, |game| game.answer_ransom(pay)))?;
                 self.decision = None;
             }
             Command::AnswerEmissary { decision, yes } => self.answer_emissary(decision, yes)?,
@@ -3746,7 +3756,7 @@ impl HumanSession {
                 let tribe = self.game.restarts(self.cursor);
                 // A turn start that loses the civ's last units leaves it no order to give.
                 let mut order = Order::EndTurn;
-                if self.game.begin_turn(self.cursor) {
+                if self.watched_turn(self.cursor) {
                     order = match player.blind(self.last_ai.as_ref()) {
                         Some(order) => order,
                         None => {
@@ -4010,12 +4020,16 @@ mod staged_round;
 use staged_round::StagedRound;
 
 mod watch;
-pub use watch::{Pact, Sight, WatchStep};
+pub use watch::{Sight, Standing, WatchStep};
+
+mod seen;
+pub use seen::Seen;
+use seen::Sights;
 
 mod dispatch;
 pub use crate::native_ai::parley::About;
 use dispatch::Foreign;
-pub use dispatch::{Deed, Dispatch};
+pub use dispatch::{Deed, Dispatch, Pact, Side, Work};
 
 mod checkpoint;
 pub use checkpoint::EXPERIMENTAL_CHANGED;

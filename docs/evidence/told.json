@@ -1,0 +1,355 @@
+{
+ "source": "static reading, and native probes made before",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "declaration": "Which boxes of Game.txt the original opens for what others do to a person, and who is told. Two parts, both from the unpatched civ2.bak. *Static*: every place that pushes the box's key, with the routine it stands in; the network's receiver 0x4f0c32 is left out, and a key that stands there alone is told in games over a network only. *Native*: the 2,000 to 2,300 executed missions each of incite, sabotage, poison, steal-tech and plant-nuclear (their own probes, in docs/evidence/) with a computer's envoy in a person's city and no network: how often each mission ran, and each box opened. Keys and addresses only; no text of the installation. CIVTOT_HOME=... python3 tools/told_check.py [--check]",
+ "boxes": {
+  "CIVILWAR": {
+   "opened at": [
+    "0x4a511a in 0x4a4e19"
+   ],
+   "over a network too": true
+  },
+  "ENEMYEMBASSY": {
+   "opened at": [
+    "0x4a5d6a in 0x4a53ab"
+   ],
+   "over a network too": true
+  },
+  "ENEMYINVESTIGATE": {
+   "opened at": [
+    "0x4a5f17 in 0x4a53ab"
+   ],
+   "over a network too": true
+  },
+  "STEAL": {
+   "opened at": [
+    "0x4a6759 in 0x4a53ab"
+   ],
+   "over a network too": true
+  },
+  "SABOTAGEONE": {
+   "opened at": [
+    "0x4a702a in 0x4a53ab"
+   ],
+   "over a network too": true
+  },
+  "SABOTAGETWO": {
+   "opened at": [
+    "0x4a6e4e in 0x4a53ab"
+   ],
+   "over a network too": true
+  },
+  "WATERSUPPLY": {
+   "opened at": [
+    "0x4a7213 in 0x4a53ab"
+   ],
+   "over a network too": true
+  },
+  "PLANTEDNUKE": {
+   "opened at": [
+    "0x4a73cd in 0x4a53ab"
+   ],
+   "over a network too": true
+  },
+  "PLANTEDNUKE2": {
+   "opened at": [],
+   "over a network too": true
+  },
+  "FOILEDAGAIN": {
+   "opened at": [],
+   "over a network too": true
+  },
+  "DESERTED": {
+   "opened at": [
+    "0x4a8722 in 0x4a7eb3"
+   ],
+   "over a network too": true
+  },
+  "BLEWITUP": {
+   "opened at": [
+    "0x4a8a54 in 0x4a88c9"
+   ],
+   "over a network too": true
+  },
+  "SNEAK": {
+   "opened at": [
+    "0x5421b3 in 0x541425"
+   ],
+   "over a network too": true
+  },
+  "BREAKCEASE": {
+   "opened at": [
+    "0x498f7e in 0x498dd9",
+    "0x542105 in 0x541425"
+   ],
+   "over a network too": true
+  },
+  "MISSILEATTACK": {
+   "opened at": [
+    "0x542a0e in 0x541425"
+   ],
+   "over a network too": true
+  },
+  "PEARLHARBOR": {
+   "opened at": [
+    "0x542af8 in 0x541425"
+   ],
+   "over a network too": true
+  },
+  "SDI": {
+   "opened at": [
+    "0x540cc6 in 0x540a13"
+   ],
+   "over a network too": true
+  },
+  "BATTERY": {
+   "opened at": [
+    "0x542c96 in 0x541425"
+   ],
+   "over a network too": true
+  },
+  "BATTERY2": {
+   "opened at": [
+    "0x542bfb in 0x541425"
+   ],
+   "over a network too": true
+  },
+  "SCRAMBLE": {
+   "opened at": [
+    "0x542d90 in 0x541425"
+   ],
+   "over a network too": true
+  },
+  "MULTIPLEWIN": {
+   "opened at": [
+    "0x544af2 in 0x541425"
+   ],
+   "over a network too": true
+  },
+  "MULTIPLELOSE": {
+   "opened at": [
+    "0x544ad1 in 0x541425"
+   ],
+   "over a network too": true
+  },
+  "CITYCAPTURE": {
+   "opened at": [
+    "0x53dfa9 in 0x53c765"
+   ],
+   "over a network too": true
+  },
+  "LOSTWONDER": {
+   "opened at": [
+    "0x53d7e1 in 0x53c765"
+   ],
+   "over a network too": true
+  },
+  "CAPTUREWONDER": {
+   "opened at": [
+    "0x53d763 in 0x53c765"
+   ],
+   "over a network too": true
+  },
+  "TOOKCIV": {
+   "opened at": [
+    "0x53b5f0 in 0x53b26b"
+   ],
+   "over a network too": true
+  },
+  "PARTISANS": {
+   "opened at": [
+    "0x53f4ac in 0x53c765"
+   ],
+   "over a network too": true
+  },
+  "UPYOURS": {
+   "opened at": [
+    "0x54de09 in 0x54c69b",
+    "0x54e028 in 0x54c69b",
+    "0x54e132 in 0x54c69b"
+   ],
+   "over a network too": true
+  },
+  "STARTWONDER": {
+   "opened at": [
+    "0x435218 in 0x434d81"
+   ],
+   "over a network too": true
+  },
+  "SWITCHWONDER": {
+   "opened at": [
+    "0x4353cf in 0x434d81"
+   ],
+   "over a network too": true
+  },
+  "ABANDONWONDER": {
+   "opened at": [
+    "0x4356d3 in 0x434d81",
+    "0x53d4a8 in 0x53c765"
+   ],
+   "over a network too": true
+  },
+  "ALMOSTWONDER": {
+   "opened at": [
+    "0x4c8af4 in 0x4c6208"
+   ],
+   "over a network too": true
+  },
+  "BUILT2": {
+   "opened at": [
+    "0x4c7e9d in 0x4c6208"
+   ],
+   "over a network too": true
+  },
+  "MOVECAPITAL": {
+   "opened at": [
+    "0x4c8dd2 in 0x4c8bae"
+   ],
+   "over a network too": true
+  },
+  "MANHATTAN": {
+   "opened at": [
+    "0x4c8f28 in 0x4c8bae"
+   ],
+   "over a network too": true
+  },
+  "CITYCAPTURE2": {
+   "opened at": [
+    "0x53e681 in 0x53c765"
+   ],
+   "over a network too": true
+  },
+  "CITYWINALLY": {
+   "opened at": [
+    "0x53e411 in 0x53c765"
+   ],
+   "over a network too": true
+  },
+  "CITYLOSEALLY": {
+   "opened at": [
+    "0x53e529 in 0x53c765"
+   ],
+   "over a network too": true
+  },
+  "SIGNPEACE": {
+   "opened at": [
+    "0x527baa in 0x526aca"
+   ],
+   "over a network too": false
+  },
+  "SIGNALLIED": {
+   "opened at": [
+    "0x52817f in 0x526aca"
+   ],
+   "over a network too": false
+  },
+  "SIGNNATO": {
+   "opened at": [
+    "0x528140 in 0x526aca"
+   ],
+   "over a network too": false
+  },
+  "DECLAREWAR": {
+   "opened at": [
+    "0x5286ce in 0x526aca"
+   ],
+   "over a network too": false
+  },
+  "CANCELPEACE": {
+   "opened at": [
+    "0x498f2d in 0x498dd9",
+    "0x5286b5 in 0x526aca",
+    "0x544dbe in 0x541425",
+    "0x544e59 in 0x541425"
+   ],
+   "over a network too": true
+  },
+  "CANCELALLIED": {
+   "opened at": [
+    "0x498edc in 0x498dd9",
+    "0x52839e in 0x526aca"
+   ],
+   "over a network too": false
+  },
+  "WARENDS": {
+   "opened at": [
+    "0x529b31 in 0x5292d6"
+   ],
+   "over a network too": true
+  },
+  "ALLYATTACKING": {
+   "opened at": [
+    "0x544dff in 0x541425",
+    "0x544ef9 in 0x541425"
+   ],
+   "over a network too": true
+  },
+  "ALLYUNDERATTACK": {
+   "opened at": [
+    "0x544ddd in 0x541425",
+    "0x544ed7 in 0x541425"
+   ],
+   "over a network too": true
+  },
+  "DESTROYED": {
+   "opened at": [
+    "0x48be12 in 0x48bb52"
+   ],
+   "over a network too": true
+  },
+  "SCHISM": {
+   "opened at": [
+    "0x454314 in 0x450421",
+    "0x53bcd3 in 0x53b99f"
+   ],
+   "over a network too": true
+  },
+  "LAUNCHED": {
+   "opened at": [
+    "0x551f8c in 0x551eb9"
+   ],
+   "over a network too": true
+  },
+  "BARBARIANS": {
+   "opened at": [
+    "0x46f53a in 0x46e6cd",
+    "0x50adea in 0x509a51",
+    "0x50ae11 in 0x509a51"
+   ],
+   "over a network too": true
+  },
+  "BARBARIANSLAND": {
+   "opened at": [
+    "0x509f92 in 0x509a51"
+   ],
+   "over a network too": true
+  },
+  "WESAW": {
+   "opened at": [
+    "0x48054a in 0x47e26b"
+   ],
+   "over a network too": false
+  },
+  "WESHOT": {
+   "opened at": [
+    "0x480509 in 0x47e26b"
+   ],
+   "over a network too": false
+  }
+ },
+ "a computer's envoy in a person's city": {
+  "missions": {
+   "embassy": 41,
+   "incite": 46,
+   "investigate": 5,
+   "poison": 25,
+   "sabotage": 10,
+   "steal": 88
+  },
+  "boxes": {
+   "embassy: ENEMYEMBASSY": 41,
+   "incite: CIVILWAR": 46,
+   "investigate: ENEMYINVESTIGATE": 5
+  }
+ }
+}

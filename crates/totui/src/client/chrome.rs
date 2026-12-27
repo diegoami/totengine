@@ -182,8 +182,9 @@ impl Client {
     /// The column at the map's right, its left edge and width: the side column, or in a watched game that with the
     /// list of events, which a narrow stage has as well.
     pub(super) fn side(&self) -> Option<(f64, f64)> {
-        if self.watching_map() && self.list_shown() {
+        if self.list_shown() && !self.filming() {
             let w = match self.side_x() {
+                Some(_) if !self.watching() => watch::LIST_OWN,
                 Some(_) => watch::LIST_WIDE,
                 None => watch::LIST_NARROW,
             };
@@ -205,7 +206,7 @@ impl Client {
 
     /// Height of the head line and the civs where they reach over the list of events as well.
     fn head_reach(&self) -> f64 {
-        if self.list_shown() && self.side_x().is_none() {
+        if self.watching() && self.list_shown() && self.side_x().is_none() {
             self.head_height() + 1.
         } else {
             0.
@@ -361,6 +362,15 @@ impl Client {
                     },
                     "Ctrl+G",
                     Action::Grid,
+                ),
+                item(
+                    if self.enhancements.hide_events {
+                        "Show the list of events"
+                    } else {
+                        "Hide the list of events"
+                    },
+                    "",
+                    Action::Events,
                 ),
                 item(
                     if self.fullscreen {
@@ -860,9 +870,12 @@ impl Client {
             .dock_rect()
             .map(|(x, y, w, h)| (x + 6., y + h - 32., w - 12.));
         // A narrow stage has only the list of events there.
-        let side = self.side_x().and(self.side()).map(|(x, w)| {
+        let side = self
+            .side()
+            .filter(|_| self.side_x().is_some() || !self.watching());
+        let side = side.map(|(x, w)| {
             let (_, my, _, mh) = self.map_rect();
-            let end = if self.list_shown() {
+            let end = if self.list_shown() && self.watching() {
                 my + mh
             } else {
                 768. - 8.
@@ -906,6 +919,11 @@ impl Client {
             return;
         };
         let top = self.frame_top() + self.head_reach();
+        if self.list_shown() && !self.watching() {
+            style::panel_frame(draws, x, top, w, 768. - 8. - top, false);
+            self.list_draw(draws);
+            return;
+        }
         if self.list_shown() {
             let (_, my, _, mh) = self.map_rect();
             style::panel_frame(draws, x, top, w, my + mh - top, false);
@@ -1518,7 +1536,7 @@ impl Client {
     /// The optional message dock (#313): a floating panel over the map's
     /// right side, newest first, as many rows as fit.
     pub(super) fn dock_rect(&self) -> Option<(f64, f64, f64, f64)> {
-        if !self.enhancements.message_dock || self.side_x().is_some() {
+        if !self.enhancements.message_dock || self.side_x().is_some() || self.list_shown() {
             return None;
         }
         let (mx, my, mw, mh) = self.map_rect();

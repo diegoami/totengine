@@ -470,6 +470,16 @@ impl Client {
         self.spot(&self.view()?, (f64::from(at.0), f64::from(at.1)))
     }
 
+    /// Where the list of events took the camera.
+    pub(in crate::client) fn mark_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
+        let place_there = self.chronicle.looked_at().map(place);
+        if let Some((x, y)) = place_there.and_then(|at| self.spot(v, at)) {
+            let (hw, hh) = (40. * self.zoom, 21. * self.zoom);
+            diamond(draws, x, y, hw + 2., hh + 2., "#101010", 6.);
+            diamond(draws, x, y, hw, hh, style::WHITE, 3.);
+        }
+    }
+
     fn stage_draw(&self, draws: &mut Vec<Draw>, v: &HumanView, w: &Watching) {
         let show = &w.show;
         let (beat, t) = match show.beat(w.clock) {
@@ -554,16 +564,7 @@ impl Client {
             plate(draws, x, y, town.owner, &line, PLATE);
             taken.push(plate_of(x, y, &line, PLATE));
         }
-        // Where the list of events took the camera.
-        if let Some((x, y)) = w
-            .chronicle
-            .looked_at()
-            .and_then(|at| self.spot(v, place(at)))
-        {
-            let (hw, hh) = (40. * self.zoom, 21. * self.zoom);
-            diamond(draws, x, y, hw + 2., hh + 2., "#101010", 6.);
-            diamond(draws, x, y, hw, hh, style::WHITE, 3.);
-        }
+        self.mark_draw(draws, v);
         if let Some(f) = fight {
             let decided = matches!(beat, Some(Beat::Outcome(..)));
             self.fight_draw(draws, v, f, &mut taken, (decided, t));

@@ -1,5 +1,6 @@
 mod emissary;
 mod jump;
+mod own_list;
 mod replay;
 mod seats;
 mod start;
@@ -574,6 +575,10 @@ pub(super) fn start(c: &mut Client) {
     button(c, "Start game");
     assert!(c.loaded.is_some(), "{}", c.status);
     research(c);
+}
+/// Plays without the list of events beside the map: what it would tell opens a box, and the map has its full width.
+pub(super) fn unlisted(c: &mut Client) {
+    c.enhancements.hide_events = true;
 }
 pub(super) fn founding(c: &mut Client) {
     key(c, "b");
@@ -2043,6 +2048,7 @@ fn quoted_city_purchase_and_sale_confirm_cancel_and_resume() {
 fn original_bindings_activation_mouse_stacking_and_blink_are_inert_or_validated() {
     let f = Fixture::new();
     let mut c = f.client();
+    unlisted(&mut c);
     start(&mut c);
     let before = c.checkpoint().unwrap();
     // S, F, R, I, M, O, E, a Settlers unit's P, Airlift (L) and a
@@ -4799,6 +4805,7 @@ fn keyboard_help_opens_from_map_button_and_city_and_is_inert() {
 fn notice_log_keeps_each_turn_once_with_an_inert_overlay_and_paged_dialog() {
     let f = Fixture::new();
     let mut c = f.client();
+    unlisted(&mut c);
     // The overlay is an opt-in enhancement (#284), off by default.
     assert!(!c.enhancements.notice_overlay);
     c.enhancements.notice_overlay = true;
@@ -5775,6 +5782,7 @@ fn city_window_starts_on_a_band_text_boundary() {
 fn layout_b_order_strip_and_message_dock_are_opt_in_and_inert() {
     let f = Fixture::new();
     let mut c = f.client();
+    unlisted(&mut c);
     start(&mut c);
     founding(&mut c);
     // Off by default: the map keeps its full height, no strip, no dock.
@@ -5873,6 +5881,7 @@ fn wide_stage_widens_the_map_centres_windows_and_toggles_full_screen() {
     assert_eq!(stage_width(1000, 0), WIDTH);
     let f = Fixture::new();
     let mut c = f.client();
+    unlisted(&mut c);
     // Setup is centred too.
     let display = |c: &mut Client, width: u32, fullscreen: bool| {
         let id = c.receipts.len() as u64 + 1;
@@ -6947,6 +6956,7 @@ fn private_scenario_snapshot_restores_after_source_replacement() {
 fn scenario_event_texts_open_as_pop_ups_one_at_a_time() {
     let f = Fixture::new();
     let mut c = f.client();
+    unlisted(&mut c);
     start(&mut c);
     let rules = tot_kit::parse_rules(&format!(
         "{}\n{}",
@@ -7100,6 +7110,7 @@ fn peace_proposal_can_go_back_and_resume_to_the_same_result() {
 fn scenario_game_over_shows_every_box_and_blocks_further_play() {
     let f = Fixture::new();
     let mut c = f.client();
+    unlisted(&mut c);
     start(&mut c);
     let rules = tot_kit::parse_rules(&format!(
         "{}\n{}",
@@ -7292,6 +7303,7 @@ fn installed_victory_input_fixture() {
 fn wide_stage_moves_messages_into_a_side_column() {
     let f = Fixture::new();
     let mut c = f.client();
+    unlisted(&mut c);
     let display = |c: &mut Client, width: u32| {
         let id = c.receipts.len() as u64 + 1;
         c.input(
@@ -10721,6 +10733,7 @@ fn zoom_presets_and_the_map_grid_are_presentation_only() {
 fn hidden_terrain_and_find_city_are_presentation_only() {
     let f = Fixture::new();
     let mut c = f.client();
+    unlisted(&mut c);
     start(&mut c);
     founding(&mut c);
     let before = c.checkpoint().unwrap();
@@ -12110,6 +12123,7 @@ fn log_lines(c: &Client) -> Vec<&str> {
 fn a_polluted_turn_opens_one_box_and_logs_every_notice_in_order() {
     let f = Fixture::new();
     let mut c = f.client();
+    unlisted(&mut c);
     start(&mut c);
     dirty_scene(&mut c, 16);
     dirty_turn(&mut c);
@@ -12145,6 +12159,7 @@ fn the_pollution_notices_read_the_installs_words() {
     )
     .unwrap();
     let mut c = f.client();
+    unlisted(&mut c);
     start(&mut c);
     dirty_scene(&mut c, 11);
     dirty_turn(&mut c);
@@ -12516,6 +12531,7 @@ fn the_golden_age_of_philosophy_is_told_and_its_advance_chosen() {
         assert!(rules.contains(last));
         fs::write(&path, rules.replace(last, &format!("{last}{more}"))).unwrap();
         let mut c = f.client();
+        unlisted(&mut c);
         start(&mut c);
         founding(&mut c);
         let edit = |w: &mut engine::WorldState| {

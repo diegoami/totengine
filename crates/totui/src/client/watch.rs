@@ -9,7 +9,7 @@
 use std::time::{Duration, Instant};
 
 use engine::campaign::AiPolicy;
-use engine::human::{Pact, Sight, WatchStep};
+use engine::human::{Sight, Standing, WatchStep};
 use engine::lineup::LineUp;
 
 use super::*;
@@ -17,15 +17,18 @@ use super::*;
 mod draw;
 mod jump;
 mod list;
+mod own;
 mod replay;
 mod show;
 #[cfg(test)]
 mod tests;
 
-use list::{Chronicle, Told};
+pub(super) use list::Chronicle;
+use list::Told;
 use show::{Show, Side};
 
 pub(super) const LIST_WIDE: f64 = list::WIDE;
+pub(super) const LIST_OWN: f64 = list::OWN;
 pub(super) const LIST_NARROW: f64 = list::NARROW;
 
 /// The result waits this long for a "Stop here".
@@ -105,7 +108,6 @@ pub(super) struct Watching {
     film: bool,
     list: bool,
     told: Told,
-    chronicle: Chronicle,
     lineup: LineUp,
     /// One side is played by the orders of a recorded game.
     played: Option<Box<replay::Played>>,
@@ -286,7 +288,6 @@ impl Client {
             film: false,
             list: true,
             told: Told::List,
-            chronicle: Chronicle::default(),
             lineup,
             played: None,
             travel: jump::Travel::new(origin, first),
@@ -474,12 +475,12 @@ impl Client {
             Key::End => return self.watch_go(jump::Goal::End),
             Key::Pause => {
                 w.paused = !w.paused;
-                w.chronicle.forget_the_place();
+                self.chronicle.forget_the_place();
                 self.status = if w.paused { "Paused." } else { "Playing." }.into();
             }
             Key::Step => {
                 w.paused = true;
-                w.chronicle.forget_the_place();
+                self.chronicle.forget_the_place();
                 if w.own_box.take().is_some() {
                     self.modal = None;
                 }
@@ -489,7 +490,7 @@ impl Client {
             Key::Speed(speed) => {
                 w.speed = speed;
                 w.paused = false;
-                w.chronicle.forget_the_place();
+                self.chronicle.forget_the_place();
                 if w.own_box.take().is_some() {
                     self.modal = None;
                 }

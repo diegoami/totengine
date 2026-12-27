@@ -778,6 +778,8 @@ enum Action {
     /// level are not decoded; the factors are the client's (`ZOOM_*`).
     ZoomSet(f64),
     /// View > Show Map Grid (Ctrl+G): the tile outlines over the terrain.
+    /// The list of events, there or not.
+    Events,
     Grid,
     /// Opens or closes one menu of the menu bar (#310).
     Menu(usize),
@@ -872,6 +874,13 @@ pub struct Client {
     /// Presentation-only message log (#284): each turn's notices, oldest
     /// first. Not part of checkpoints; a new game or a load starts it empty.
     notice_log: Vec<(i16, String)>,
+    /// The list of events, in a watched game and in a person's own.
+    chronicle: watch::Chronicle,
+    /// How many of the session's sights and dispatches are in it.
+    sight_seen: u64,
+    dispatch_listed: u64,
+    /// Cities and units lost in the others' moves, until the list sums them up.
+    lost: (usize, usize),
     /// The turn whose notices were last appended, so each turn logs once.
     notice_turn: Option<i16>,
     /// New notices arrived since the log or overlay was last dismissed.
@@ -991,6 +1000,10 @@ impl Client {
             closed: false,
             advancing: false,
             notice_log: Vec::new(),
+            chronicle: watch::Chronicle::default(),
+            sight_seen: 0,
+            dispatch_listed: 0,
+            lost: (0, 0),
             notice_turn: None,
             notice_unread: false,
             event_boxes: Vec::new(),
@@ -1254,6 +1267,7 @@ impl Client {
     fn notice_overlay(&self) -> bool {
         self.enhancements.notice_overlay
             && self.side_x().is_none()
+            && !self.list_shown()
             && self.notice_unread
             && self.modal.is_none()
             && !self.city_open
@@ -1297,6 +1311,8 @@ impl Client {
     }
     fn reset_notices(&mut self) {
         self.notice_log.clear();
+        self.chronicle = watch::Chronicle::default();
+        (self.sight_seen, self.dispatch_listed, self.lost) = (0, 0, (0, 0));
         self.notice_turn = None;
         self.notice_unread = false;
         self.event_boxes.clear();
@@ -1336,6 +1352,12 @@ impl Client {
             }
             return;
         }
+        if self.own_list() {
+            for words in std::mem::take(&mut self.event_boxes) {
+                self.list_event(v, &words);
+            }
+            return;
+        }
         if self.event_boxes.is_empty()
             || self.modal.is_some()
             || self.city_open
@@ -1367,6 +1389,12 @@ impl Client {
             self.sync_ending(&v);
         }
         self.hear_dispatches(&v);
+        self.list_the_others_moves(&v);
+        if self.own_list() {
+            // It tells them all; what asks for something is a decision and keeps its box.
+            self.dispatches.clear();
+            self.news.clear();
+        }
         self.open_dispatches(&v);
         self.open_news(&v);
         self.sync_event_boxes(&v);
@@ -1376,6 +1404,7 @@ impl Client {
         self.open_golden_age(&v);
         self.notice_turn = Some(turn);
         let mut told = lines.into_iter();
+        let logged = self.notice_log.len();
         for n in &v.notices {
             let line = if news::is_news(n) {
                 told.next().unwrap_or_default()
@@ -1384,6 +1413,10 @@ impl Client {
             };
             self.notice_log.push((turn, line));
         }
+        let news: Vec<String> = (self.notice_log[logged..].iter())
+            .map(|l| l.1.clone())
+            .collect();
+        self.list_news(&v, &news);
         let excess = self.notice_log.len().saturating_sub(MESSAGE_LOG_CAP);
         self.notice_log.drain(..excess);
         self.notice_unread = true;
@@ -2167,6 +2200,7 @@ impl Client {
                 if self.list_click(x, y) {
                     return Ok(());
                 }
+                self.chronicle.forget_the_place();
                 if self.minimap_click(x, y) {
                     return Ok(());
                 }
@@ -2244,6 +2278,13 @@ impl Client {
         }
         if let Some(result) = self.watch_key(key) {
             return result;
+        }
+        if self.map_surface() && self.list_shown() && matches!(key, "PageUp" | "PageDown") {
+            self.scroll_list(if key == "PageUp" { 8 } else { -8 });
+            return Ok(());
+        }
+        if !self.watching() {
+            self.chronicle.forget_the_place();
         }
         if key == "Alt+Enter" {
             return self.action(Action::FullScreen);
@@ -3678,6 +3719,18 @@ impl Client {
             Action::ZoomSet(f) => {
                 self.zoom = f.clamp(ZOOM_MAX_OUT, ZOOM_MAX_IN);
                 self.center();
+            }
+            Action::Events => {
+                self.enhancements.hide_events = !self.enhancements.hide_events;
+                let shown = if self.enhancements.hide_events {
+                    "hidden; what it tells opens boxes"
+                } else {
+                    "shown"
+                };
+                self.status = match storage::save_enhancements(&self.saves, &self.enhancements) {
+                    Ok(()) => format!("The list of events is {shown}."),
+                    Err(why) => format!("The list of events is {shown} (not saved: {why})."),
+                };
             }
             Action::Grid => {
                 self.grid = !self.grid;
@@ -6341,6 +6394,9 @@ impl Client {
                     ));
                 }
             }
+        }
+        if !self.watching() {
+            self.mark_draw(draws, v);
         }
         let cursor = if self.moving { None } else { self.inspect };
         if let Some((x, y)) = cursor {

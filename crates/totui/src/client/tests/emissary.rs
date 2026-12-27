@@ -2,7 +2,7 @@
 //! of the other civs' moves.
 use super::super::emissary::{DISPATCH_TITLE, OUR_WORDS};
 use super::*;
-use engine::human::{About, Deed, Dispatch};
+use engine::human::{About, Deed, Dispatch, Pact, Side, Work};
 
 #[path = "../../../../engine/tests/pilot/mod.rs"]
 mod pilot;
@@ -377,6 +377,182 @@ fn every_box_has_the_installations_words() {
         said.contains(&format!("from {} of the {}", names.leader, names.plural)),
         "{said}"
     );
+}
+
+/// Every kind of news has words, filled in, and those a player needs to know what happened to them.
+fn check_news(c: &Client, native: bool) {
+    let v = c.view().unwrap();
+    let (me, civ) = (v.observation.civ, other(c));
+    let third = (1..8).find(|&k| k != me && k != civ).unwrap();
+    let session = &c.loaded.as_ref().unwrap().session;
+    let (own, them) = (session.names_of(me), session.names_of(civ));
+    let sparta = || String::from("Sparta");
+    let wonder = |work, city| Dispatch::Wonder {
+        civ,
+        wonder: 3,
+        work,
+        city,
+    };
+    let library = c.item_name(-43);
+    let mut news = vec![
+        (
+            Dispatch::Revolt {
+                civ,
+                city: sparta(),
+            },
+            vec!["Sparta", &own.plural, &them.adjective],
+        ),
+        (
+            Dispatch::Embassy {
+                civ,
+                city: sparta(),
+            },
+            vec!["Sparta", &them.plural, "embassy"],
+        ),
+        (
+            Dispatch::Investigated {
+                civ,
+                city: sparta(),
+            },
+            vec!["Sparta", &them.plural],
+        ),
+        (
+            Dispatch::NukeStopped {
+                civ,
+                city: sparta(),
+            },
+            vec!["Sparta", &them.plural, "nuclear"],
+        ),
+        (
+            Dispatch::WonderLost { civ, wonder: 3 },
+            vec![&library, "lost"],
+        ),
+        (
+            Dispatch::Partisans { city: sparta() },
+            vec!["Sparta", "artisans"],
+        ),
+        (
+            Dispatch::EnvoyExpelled {
+                civ,
+                kind: 46,
+                at: (60, 40),
+            },
+            vec![&them.plural],
+        ),
+        (
+            Dispatch::Pillaged { civ, at: (60, 40) },
+            vec![&them.adjective, "pillage"],
+        ),
+        (
+            Dispatch::TradeEnded {
+                city: sparta(),
+                with: "Argos".into(),
+            },
+            vec!["Sparta", "Argos"],
+        ),
+        (wonder(Work::Begun, None), vec![&them.plural, &library]),
+        (wonder(Work::GivenUp, None), vec![&them.plural, &library]),
+        (
+            wonder(Work::Built, Some(sparta())),
+            vec!["Sparta", &them.adjective, &library],
+        ),
+        (
+            Dispatch::CapitalMoved {
+                civ,
+                city: sparta(),
+            },
+            vec!["Sparta", &them.adjective],
+        ),
+        (
+            Dispatch::CivDestroyed { civ, by: None },
+            vec![&them.adjective],
+        ),
+        (
+            Dispatch::CivDestroyed {
+                civ: third,
+                by: Some(civ),
+            },
+            vec![&them.plural, "destroyed"],
+        ),
+        (
+            Dispatch::CivilWar { civ, rebels: third },
+            vec![&them.adjective],
+        ),
+    ];
+    let (gardens, advance) = (c.item_name(-41), c.tech_name(5));
+    news.push((
+        wonder(Work::ChangedFrom(1), None),
+        vec![&them.plural, &gardens, &library],
+    ));
+    news.push((
+        Dispatch::AdvanceTaken { civ, advance: 5 },
+        vec![&them.plural, &advance],
+    ));
+    for side in [Side::AllyWon, Side::AllyLost, Side::Others] {
+        let taken = Dispatch::CityTaken {
+            civ,
+            from: third,
+            city: sparta(),
+            side,
+        };
+        news.push((taken, vec!["Sparta", &them.plural]));
+    }
+    for pact in [
+        Pact::Peace,
+        Pact::Alliance,
+        Pact::War,
+        Pact::PeaceBroken,
+        Pact::AllianceEnded,
+        Pact::WarOver,
+    ] {
+        news.push((
+            Dispatch::Pact {
+                civ,
+                other: third,
+                pact,
+            },
+            vec![&them.plural],
+        ));
+    }
+    let mut sections = std::collections::BTreeSet::new();
+    for (n, wanted) in &news {
+        let (who, text) = c.dispatch_text(&v, n);
+        assert_eq!(who, None);
+        assert!(!text.contains(['%', '^', '\n']), "{text}");
+        for word in wanted {
+            assert!(text.contains(word), "{text}\n{word}");
+        }
+        let section = crate::tidings::section(n);
+        let again = matches!(n, Dispatch::CivDestroyed { by: None, .. });
+        assert!(again || sections.insert(section), "{section}");
+        // The installation has a box for each but pillage and trade.
+        let known = c.game_box(section).is_some_and(|b| !b.text.is_empty());
+        let ours = ["PILLAGED", "TRADEENDED"].contains(&section);
+        assert_eq!(known, native && !ours, "{section}");
+    }
+}
+
+#[test]
+fn every_kind_of_news_has_words() {
+    let f = Fixture::new();
+    check_news(&small(&f, "5"), false);
+}
+
+#[test]
+fn every_kind_of_news_has_the_installations_words() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        eprintln!("skipping: CIVTOT_HOME unset");
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    button(&mut c, "New game");
+    for _ in 0..20 {
+        if c.wizard.is_some() {
+            key(&mut c, "Enter");
+        }
+    }
+    check_news(&c, true);
 }
 
 #[test]

@@ -177,7 +177,7 @@ impl Client {
         l.session = session;
         w.played = played;
         w.show = Show::default();
-        w.chronicle = Chronicle::default();
+        self.chronicle = Chronicle::default();
         // What was told of the game is told anew; how it is watched stays.
         let watch = self.watch.take();
         self.reset_notices();

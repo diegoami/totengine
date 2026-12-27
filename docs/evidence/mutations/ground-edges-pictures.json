@@ -1,0 +1,14 @@
+[
+ ["black dots alone", "let seen = move |(x, c): (usize, &u16)| *c == 0 || x < from || x >= to;", "let seen = move |(x, c): (usize, &u16)| *c == 0;"],
+ ["not the clear pixels", "let seen = move |(x, c): (usize, &u16)| *c == 0 || x < from || x >= to;", "let seen = move |(x, c): (usize, &u16)| *c != 0 || x < from || x >= to;"],
+ ["the row's end", "map_or(0, |last| last + 1)", "map_or(0, |last| last)"],
+ ["the cells below the roads", "let y = grounds * 33 + 84;", "let y = grounds * 33 + 117;"],
+ ["the sea's own picture", "cell(196, y, true)?", "cell(131, y, true)?"],
+ ["the unexplored's own picture", "cell(131, y, true)?", "cell(196, y, true)?"],
+ ["the first of a ground's pictures", "let ground = sprites.get(&format!(\"terrain-{id}-0\"))?;", "let ground = sprites.get(&format!(\"terrain-{id}-1\"))?;"],
+ ["the quarters' places", "const QUARTERS: [(u32, u32); 4] = [(32, 0), (32, 16), (0, 16), (0, 0)];", "const QUARTERS: [(u32, u32); 4] = [(32, 0), (0, 16), (32, 16), (0, 0)];"],
+ ["a quarter of the unexplored", "if quarters >> k & 1 == 0 {", "if quarters >> k & 1 != 0 {"],
+ ["what a ground's picture lacks", "if *dot && p[3] != 0 { *p }", "if *dot { [p[0], p[1], p[2], 255] }"],
+ ["over the ground", "if let Some(under) = out.rgba.get_mut(at..at + 4).filter(|_| p[3] != 0) {", "if let Some(under) = out.rgba.get_mut(at..at + 4) {"],
+ ["the table of the three pictures", "const TABLE: [u32; 16] = [0, 1, 2, 1,", "const TABLE: [u32; 16] = [0, 1, 1, 1,"]
+]

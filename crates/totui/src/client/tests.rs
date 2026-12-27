@@ -1786,7 +1786,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
         fs::write(out, serde_json::to_string_pretty(&measured).unwrap() + "\n").unwrap();
     }
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/evidence/client-atlas-v7.json"
+        "../../../../docs/evidence/client-atlas-v8.json"
     ))
     .unwrap();
     // Different owned installs remain supported; this evidence binds the reference install.
@@ -1795,7 +1795,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        273 + resources.rules.unit_names().len().min(80)
+        332 + resources.rules.unit_names().len().min(80)
     );
 }
 

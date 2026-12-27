@@ -94,6 +94,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Soft edges**: two kinds of ground run into each other as in the original, and known land fades into the unexplored, in every game and with the sheets of sixteen terrains. The browser map draws faster.
 - Event texts no longer show the original's layout mark `^`; a watched unit reads "Tribe Gallic Warriors", not "The Tribe Gallic Warriors".
 - A new world that is watched can have another computer player in each seat too, from the setup screen.
 - **Scenario sheets with sixteen terrains** (Hannibal, Warring States) are drawn by their own layout, mountains and coasts included (#886); woods, hills and mountains join up as in the original, in every game; wonders from the 47th on have their own pictures (#885).

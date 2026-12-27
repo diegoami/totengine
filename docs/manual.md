@@ -473,7 +473,8 @@ On wide windows the messages join as their own column:
   restores the standard zoom, **Ctrl+Z** is the maximum zoom in (twice the
   standard size), **Shift+X** a medium zoom out and **Ctrl+X** the maximum
   zoom out, where a whole world fits on the screen (View menu). Far out the
-  map leaves out roads, rivers and names. **Ctrl+G** shows or hides the map
+  map leaves out roads, rivers, names and the soft edges between two kinds of
+  ground. **Ctrl+G** shows or hides the map
   grid, the outline of every tile. **t** (View > Show Hidden Terrain) opens a
   small box in the corner and, until you close it, shows the bare land you
   know: no units, cities, roads, rivers, farms, mines or fortresses.

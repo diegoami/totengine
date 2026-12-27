@@ -78,17 +78,57 @@ function showError(s, transient = false) {
   error.textContent = s;
   error.style.display = s ? "block" : "none";
 }
+// The pictures of a tile that lie on each other, 64 x 32 without half-transparent pixels: ground, woods, river, fields,
+// roads. A map has several to a tile, and one drawn picture costs what the next does, so they are drawn as one.
+const TILE_PICTURE = /^(terrain|overlay|river|mouth|road|rail|irrigation|farmland|mine|pollution|dark)(-|$)/;
+// So many of them are kept beyond those on the screen.
+const TOGETHER_KEPT = 4096;
+function together(draws) {
+  const out = [];
+  let last = null;
+  for (const d of draws) {
+    if (d.kind !== "sprite" || d.w !== 2 * d.h || !TILE_PICTURE.test(d.sprite)) {
+      last = null;
+      out.push(d);
+    } else if (last && last.x === d.x && last.y === d.y && last.w === d.w && last.h === d.h) {
+      last.sprite += "+" + d.sprite;
+    } else {
+      last = { ...d };
+      out.push(last);
+    }
+  }
+  return out;
+}
 // A failed sprite stays cached this long, so however often frames arrive
 // the host is asked again at most this often (#499).
 const SPRITE_RETRY_MS = 1500;
+// Pictures one over the other, each at its place on the tile; those that the sheets lack are left out.
+async function onto(layers) {
+  const parts = await Promise.all(layers.map(([name]) => name && sprite(name)));
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 32;
+  const g = c.getContext("2d");
+  parts.forEach((part, i) => part && !part.missing && g.drawImage(part, layers[i][1], layers[i][2]));
+  return c;
+}
 async function sprite(key) {
   if (sprites.has(key)) return sprites.get(key);
   const promise = (async () => {
+    // What stands on one tile ([`together`]), or a ground with its neighbours' edges, `terrain-2-1~3...s`
+    // (`Atlas::picture`): put together here, once, and drawn as one picture.
+    const layers = key.split("+"), [ground, corners] = key.split("~");
+    if (layers.length > 1) return onto(layers.map((layer) => [layer, 0, 0]));
+    if (corners !== undefined)
+      return onto([[ground, 0, 0], ...corners.split(".").map((kind, k) =>
+        [kind && `edge-${kind}-${k}`, k < 2 ? 32 : 0, k === 1 || k === 2 ? 16 : 0])]);
     let r = await fetch(`/sprite/${assets}/${key}`);
     if (!r.ok) throw Error("Artwork unavailable: " + key);
     if (r.status === 204) {
       console.warn("These sheets have no picture " + key);
-      return document.createElement("canvas");
+      const none = document.createElement("canvas");
+      none.missing = true;
+      return none;
     }
     const buffer = await r.arrayBuffer(),
       v = new DataView(buffer),
@@ -233,6 +273,7 @@ async function paint(next) {
     sprites.clear();
   }
   const serial = ++paintSerial;
+  next = { ...next, draws: together(next.draws) };
   const keys = [
     ...new Set(
       next.draws.filter((d) => d.kind === "sprite" || d.kind === "unit_sprite" || d.kind === "tile").map((d) => d.sprite),
@@ -240,6 +281,8 @@ async function paint(next) {
   ];
   const images = await Promise.all(keys.map(sprite));
   const ready = new Map(keys.map((k, i) => [k, images[i]]));
+  if (sprites.size > TOGETHER_KEPT + ready.size)
+    for (const k of sprites.keys()) if (/[+~]/.test(k) && !ready.has(k)) sprites.delete(k);
   if (serial !== paintSerial) return;
   paintedFrame = next;
   paintedImages = ready;

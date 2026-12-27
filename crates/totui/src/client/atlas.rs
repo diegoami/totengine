@@ -1,6 +1,9 @@
 use crate::resources::{Mask, Rect, Resources};
+use image::RgbaImage;
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
+#[derive(Clone)]
 pub struct Sprite {
     pub w: u32,
     pub h: u32,
@@ -11,6 +14,93 @@ pub struct Atlas {
     /// The terrains with a picture over their ground, as `overlay-<terrain>-<n>`, and how many there are.
     pub(super) overlays: BTreeMap<u8, u32>,
 }
+
+/// The upper left corners of a tile's quarters, by the neighbour they lie towards: north-east, south-east, south-west,
+/// north-west.
+const QUARTERS: [(u32, u32); 4] = [(32, 0), (32, 16), (0, 16), (0, 0)];
+
+/// The soft edges between two kinds of ground, as the original puts them together when it loads its sheets (static
+/// `0x43b13a..0x43b33d`, native `tools/ground_edges_check.py`). `Terrain1` has a mask with black dots along the diamond's
+/// sides ("Dither"), a picture for the unexplored ("Blank") and one that land shows towards the sea. A ground's own
+/// picture is seen where the mask is black: `edge-<ground>-<quarter>`. ToTPP does the same for its
+/// sixteen terrains, whose cells stand that much lower (`TOTPP.dll` `0x1001cf0a`).
+///
+/// Sheets without these cells have no soft edges.
+fn edges(
+    cut: impl Fn(Rect, Mask) -> Result<RgbaImage, String>,
+    grounds: u32,
+    sprites: &mut BTreeMap<String, Sprite>,
+) -> Result<(), String> {
+    let cell = |x, y, keyed| {
+        let rect = Rect { x, y, w: 64, h: 32 };
+        let mask = Mask {
+            keyed,
+            ..Default::default()
+        };
+        cut(rect, mask)
+    };
+    let y = grounds * 33 + 84;
+    let Ok(mask) = cell(1, y, false) else {
+        return Ok(());
+    };
+    let colours: Vec<u16> = mask
+        .pixels()
+        .map(|p| engine::palette::rgb555(p[0], p[1], p[2]))
+        .collect();
+    // The original's pictures begin and end in each row with the first and the last pixel that has not the colour of the
+    // cell's corner. Beyond them the mask covers nothing, so what a ground has outside the diamond is seen too.
+    let dots: Vec<bool> = colours
+        .chunks(64)
+        .flat_map(|row| {
+            let painted = |c: &u16| *c != colours[0];
+            let from = row.iter().position(painted).unwrap_or(64);
+            let to = row.iter().rposition(painted).map_or(0, |last| last + 1);
+            let seen = move |(x, c): (usize, &u16)| *c == 0 || x < from || x >= to;
+            row.iter().enumerate().map(seen)
+        })
+        .collect();
+    let seen_through = |ground: &[u8]| -> Vec<u8> {
+        let pixels = ground.as_chunks::<4>().0.iter().zip(&dots);
+        pixels
+            .flat_map(|(p, dot)| if *dot && p[3] != 0 { *p } else { [0; 4] })
+            .collect()
+    };
+    let mut kinds = vec![(SEA.to_string(), cell(196, y, true)?.into_raw())];
+    kinds.extend((0..16).filter(|&id| id != 10).filter_map(|id| {
+        let ground = sprites.get(&format!("terrain-{id}-0"))?;
+        Some((id.to_string(), ground.rgba.clone()))
+    }));
+    for (kind, ground) in kinds {
+        let rgba = seen_through(&ground);
+        for (k, (left, top)) in QUARTERS.into_iter().enumerate() {
+            let row = |y: u32| (((top + y) * 64 + left) * 4) as usize;
+            let quarter = (0..16).flat_map(|y| rgba[row(y)..row(y) + 128].to_vec());
+            let sprite = Sprite {
+                w: 32,
+                h: 16,
+                rgba: quarter.collect(),
+            };
+            sprites.insert(format!("edge-{kind}-{k}"), sprite);
+        }
+    }
+    // The unexplored covers a tile's edge after everything on it: one picture for all its quarters.
+    let dark = seen_through(&cell(131, y, true)?.into_raw());
+    for quarters in 1..16 {
+        let mut rgba = dark.clone();
+        for (i, p) in rgba.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let at = (i as u32 % 64 / 32 * 32, i as u32 / 64 / 16 * 16);
+            let k = QUARTERS.iter().position(|q| *q == at).unwrap_or(0);
+            if quarters >> k & 1 == 0 {
+                *p = [0; 4];
+            }
+        }
+        sprites.insert(format!("dark-{quarters}"), Sprite { w: 64, h: 32, rgba });
+    }
+    Ok(())
+}
+
+/// What land shows towards the sea has a picture of its own.
+pub(super) const SEA: &str = "s";
 
 /// Where the pictures over the ground (woods, hills, mountains) stand on the `Terrain2` sheet: 1, 3 or 16 of them,
 /// 32, 48 or 64 pixels high. The original has its three at fixed places; ToTPP reads others from the Rules'
@@ -530,12 +620,42 @@ impl Atlas {
                 }
             }
         }
+        let cut = |rect, mask| resources.crop("terrain1", rect, mask);
+        edges(cut, terrains(&resources.rules), &mut sprites)?;
         let overlays = overlays.into_iter().map(|(t, o)| (t, o.count)).collect();
         Ok(Self { sprites, overlays })
     }
 }
 
 impl Atlas {
+    /// A picture by its name. `terrain-2-1~3...s` is the ground `terrain-2-1` with the edges `edge-3-0` and `edge-s-3`
+    /// on it, a place for each quarter: put together once and drawn as one picture.
+    pub fn picture(&self, name: &str) -> Option<Cow<'_, Sprite>> {
+        let Some((ground, corners)) = name.split_once('~') else {
+            return self.sprites.get(name).map(Cow::Borrowed);
+        };
+        let mut out = self.sprites.get(ground)?.clone();
+        for (k, kind) in corners.split('.').enumerate().take(4) {
+            let Some(edge) = self.sprites.get(&format!("edge-{kind}-{k}")) else {
+                continue;
+            };
+            let (left, top) = QUARTERS[k];
+            for (i, p) in edge.rgba.as_chunks::<4>().0.iter().enumerate() {
+                let (x, y) = (left + i as u32 % edge.w, top + i as u32 / edge.w);
+                let at = ((y * out.w + x) * 4) as usize;
+                if let Some(under) = out.rgba.get_mut(at..at + 4).filter(|_| p[3] != 0) {
+                    under.copy_from_slice(p);
+                }
+            }
+        }
+        Some(Cow::Owned(out))
+    }
+
+    /// Whether these sheets have soft edges.
+    pub(super) fn soft_edges(&self) -> bool {
+        self.sprites.contains_key("dark-1")
+    }
+
     /// The picture over the ground of `terrain`, and its height: of sixteen the one for `joined`, the neighbours of
     /// the same terrain (north-east 1, south-east 2, south-west 4, north-west 8), of three the one for the
     /// ground's own `variant`.
@@ -560,4 +680,160 @@ impl Atlas {
 pub(super) fn ground_variant(x: u16, y: u16) -> u32 {
     const TABLE: [u32; 16] = [0, 1, 2, 1, 0, 1, 2, 2, 1, 2, 0, 1, 2, 0, 0, 1];
     TABLE[usize::from((x ^ y).wrapping_add(x >> 1) & 15)]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::client::Edges;
+    use crate::resources::{crop, decode};
+    use engine::palette::rgb555;
+    use engine::player::TileView;
+    use sha2::{Digest, Sha256};
+
+    const VECTORS: &str = include_str!("../../../../docs/evidence/ground-edges-vectors.txt");
+
+    /// A sheet's grounds and edges, or `None` without the installation.
+    fn cut(folder: &str, grounds: u32) -> Option<Atlas> {
+        let home = std::env::var("CIVTOT_HOME").ok()?;
+        let folder = std::path::Path::new(&home).join(folder.replace('_', " "));
+        let folder = match folder.is_dir() {
+            true => folder,
+            // Names that have an underscore of their own.
+            false => std::path::Path::new(&home).join(folder.to_str()?.replace("ToT ", "ToT_")),
+        };
+        let sheet = std::fs::read_dir(folder).ok()?.flatten().find(|f| {
+            f.file_name()
+                .to_string_lossy()
+                .eq_ignore_ascii_case("terrain1.bmp")
+        })?;
+        let sheet = decode(&std::fs::read(sheet.path()).unwrap()).unwrap();
+        let mut sprites = BTreeMap::new();
+        for (id, v) in (0..grounds).flat_map(|id| (0..3).map(move |v| (id, v))) {
+            let rect = Rect {
+                x: 1 + v * 65,
+                y: 1 + id * 33,
+                w: 64,
+                h: 32,
+            };
+            let mask = Mask {
+                keyed: true,
+                ..Default::default()
+            };
+            let image = crop(&sheet, rect, mask).unwrap();
+            let sprite = Sprite {
+                w: 64,
+                h: 32,
+                rgba: image.into_raw(),
+            };
+            sprites.insert(format!("terrain-{id}-{v}"), sprite);
+        }
+        edges(|rect, mask| crop(&sheet, rect, mask), grounds, &mut sprites).unwrap();
+        let overlays = BTreeMap::new();
+        Some(Atlas { sprites, overlays })
+    }
+
+    /// What the probe hashes: the pictures one over the other on a surface of `0x1234`, in 15-bit colour.
+    fn hash(atlas: &Atlas, names: &[String]) -> String {
+        let mut surface = vec![0x1234u16; 64 * 32];
+        for name in names {
+            let picture = atlas.picture(name).unwrap();
+            assert_eq!((picture.w, picture.h), (64, 32), "{name}");
+            for (under, p) in surface.iter_mut().zip(picture.rgba.as_chunks::<4>().0) {
+                if p[3] != 0 {
+                    *under = rgb555(p[0], p[1], p[2]);
+                }
+            }
+        }
+        let bytes: Vec<u8> = surface.iter().flat_map(|p| p.to_le_bytes()).collect();
+        format!("{:x}", Sha256::digest(&bytes))[..16].to_string()
+    }
+
+    /// `docs/evidence/ground-edges-vectors.txt` (`tools/ground_edges_check.py`): which edges a tile has, and with the
+    /// installation every pixel of the ground, its edges and the unexplored over them, as civ2.bak paints them.
+    #[test]
+    fn native_ground_edges_vectors() {
+        let (mut tiles, mut compared, mut soft) = (0, 0, 0);
+        let mut atlas: Option<(&str, Option<Atlas>)> = None;
+        for line in VECTORS.lines().filter(|l| l.starts_with("tile: ")) {
+            let f: Vec<&str> = line.split(' ').collect();
+            let pair = |s: &str, by| -> (i32, i32) {
+                let (a, b) = s.split_once(by).unwrap();
+                (a.parse().unwrap(), b.parse().unwrap())
+            };
+            let ((w2, h), at) = (pair(f[2], 'x'), pair(f[4], ','));
+            let level: f64 = f[5].parse().unwrap();
+            let seen: Vec<Option<TileView>> = f[6]
+                .chars()
+                .zip(f[7].chars())
+                .map(|(ground, unseen)| {
+                    (unseen == '0').then(|| TileView {
+                        terrain: ground.to_digit(16).unwrap() as u8,
+                        river: false,
+                        special: false,
+                        road: false,
+                        rail: false,
+                    })
+                })
+                .collect();
+            let grid = (w2 as u16, h as u16, f[3] == "0");
+            let terrain: u8 = f[9].parse().unwrap();
+            let got = Edges::of(grid, &seen, at.0, at.1, terrain, level);
+            // Client policy: the ground of a tile nobody has seen is not told. The original puts it under the
+            // unexplored's dots, which cover it, but for the one level that has these edges and not those.
+            let hidden = Edges::of(grid, &seen, at.0, at.1, terrain, 0.).dark;
+            let kinds: Vec<&str> = (f[11].split('.').enumerate())
+                .map(|(k, kind)| if hidden >> k & 1 != 0 { "" } else { kind })
+                .collect();
+            let kinds = kinds.join(".");
+            let ground = match kinds.as_str() {
+                "..." => String::new(),
+                kinds => format!("~{kinds}"),
+            };
+            let want = (ground, f[12].parse::<usize>().unwrap());
+            assert_eq!((got.ground.clone(), got.dark), want, "{line}");
+            tiles += 1;
+            soft += usize::from(!got.ground.is_empty());
+            if atlas.as_ref().is_none_or(|a| a.0 != f[1]) {
+                atlas = Some((f[1], cut(f[1], 11)));
+            }
+            let Some((_, Some(atlas))) = &atlas else {
+                continue;
+            };
+            let mut names = Vec::new();
+            if terrain != 10 {
+                let variant = ground_variant(at.0 as u16, at.1 as u16);
+                assert_eq!(variant.to_string(), f[10], "{line}");
+                // With the grounds of the unseen neighbours, as the original paints them.
+                names.push(format!("terrain-{terrain}-{variant}~{}", f[11]));
+            }
+            names.extend((got.dark != 0).then(|| format!("dark-{}", got.dark)));
+            assert_eq!(hash(atlas, &names), f[13], "{line}");
+            compared += 1;
+        }
+        assert!(tiles == 480 && soft > 200, "{tiles} {soft}");
+        let installed = std::env::var("CIVTOT_HOME").is_ok();
+        assert!(compared == 480 || !installed, "{compared}");
+    }
+
+    /// The same for the two installed sheets of sixteen grounds, whose cells stand where ToTPP reads them.
+    #[test]
+    fn native_edges_of_sixteen_grounds() {
+        let mut compared = 0;
+        let mut atlas: Option<(&str, Option<Atlas>)> = None;
+        for line in VECTORS.lines().filter(|l| l.starts_with("sixteen: ")) {
+            let f: Vec<&str> = line.split(' ').collect();
+            if atlas.as_ref().is_none_or(|a| a.0 != f[1]) {
+                atlas = Some((f[1], cut(f[1], 16)));
+            }
+            let Some((_, Some(atlas))) = &atlas else {
+                continue;
+            };
+            let mut names = vec![format!("terrain-{}-{}~{}", f[2], f[3], f[4])];
+            names.extend((f[5] != "0").then(|| format!("dark-{}", f[5])));
+            assert_eq!(hash(atlas, &names), f[7], "{line}");
+            compared += 1;
+        }
+        assert!(compared == 120 || std::env::var("CIVTOT_HOME").is_err());
+    }
 }

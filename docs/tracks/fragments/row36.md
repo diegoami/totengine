@@ -47,3 +47,24 @@ The games were counted between pull requests 902 and 909. After each merge some 
 The search for wins by seeds and line-ups ended with this version (owner, 2026-12-27): it shows computer players among themselves, and learning to win is a work of its own. The scenarios left are named on the page. A game in which an event of the scenario removes every civilization counts as lost for all (War of 1812). `search --later` plays the line-ups with `builtin-2`.
 
 **`docs/codex-goal.md`**, row 36: done but for what `builtin-2` adds.
+
+## (d) A recorded win in the watching screen
+
+`totplay` and `totdesktop` take `--replay=FILE` with a file of orders (`tools/player/seat.py`, `docs/play/*/*.orders`), and with it `--follow`, `--speed` and `--film`. One side is played by the orders; the screen, its keys and the telling are those of a watched game.
+
+- **One reader.** What an order means, how a seat is opened and the reading of a file are `crates/totui/src/seat.rs`; `examples/seat.rs` and the clients share it, and a game begun from the start box begins there too. The 24 judged games of the Falklands end on their boards as before the move.
+- **Nobody notices the onlooker.** The game runs in a session of its own, as it was played. The screen's session borrows its world between two steps (`HumanSession::look_on`, `played_step`, engine policy) and only looks. No rule, no play and no saved format changed. A test plays one game with and without an onlooker: 1,200 steps, the same checksum after each.
+- **The end.** The result box is that of the played side, with its own verdict, and says whether the board is the recorded one. Files name it since now (`board`); without it the box says that it does not know. Where an order does not fit, the show stops and says at which.
+- **A file is anybody's.** Its scenario has to be one of the installation's list; sizes are bounded; bad files and orders are refused with a sentence. A test gives every order with numbers from the smallest to the largest there are.
+
+### Texts for the shared files
+
+**`CHANGELOG.md`** (Unreleased): **Watch a recorded win**: `totplay --replay=docs/play/falklands/program-seed1001.orders`, the same for `totdesktop`: a side played to a plan, on the map, to the recorded board (row 36).
+
+**`docs/evidence/mutations/README.md`**:
+
+| `look-on.json` | `crates/engine/src/human/watch.rs` | `looking_on` (`-p engine --lib`) | 4 |
+| `recorded-win.json` | `crates/totui/src/client/watch/replay.rs` | `replay` (`-p totui --lib`) | 6 |
+| `recorded-orders.json` | `crates/totui/src/seat.rs` | `replay` (`-p totui --lib`) | 5 |
+
+**`docs/scenario-engine-baseline.json`**: `crates/totui/src/lib.rs`, `crates/totui/src/client/scenario.rs`, `crates/totui/src/client/tests.rs`, if they are pinned.

@@ -527,6 +527,9 @@ impl Client {
 
     /// Plays the game on, a slice at a time, until a round is over and can be told.
     fn play_on(&mut self) {
+        if (self.watch.as_ref()).is_some_and(|w| w.played.as_ref().is_some_and(|p| p.ended())) {
+            return self.tell_replay_end();
+        }
         let begun = Instant::now();
         let fastest = self
             .watch
@@ -540,8 +543,13 @@ impl Client {
             let (Some(l), Some(w)) = (self.loaded.as_mut(), self.watch.as_mut()) else {
                 return;
             };
-            let step = l.session.watch_step();
-            let over = step.as_ref().is_none_or(|s| s.civ.is_none());
+            let step = match w.played.as_mut() {
+                Some(played) => played.step(&mut l.session),
+                None => l.session.watch_step(),
+            };
+            // A recorded game can end anywhere in a round.
+            let over = step.as_ref().is_none_or(|s| s.civ.is_none())
+                || w.played.as_ref().is_some_and(|p| p.ended());
             w.show.steps.extend(step);
             if over {
                 break;

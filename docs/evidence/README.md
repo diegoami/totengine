@@ -11583,3 +11583,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 **An event wipes a civilization out** (DESTROYACIVILIZATION): [`destroy-civ.json`](destroy-civ.json), [`destroy-civ-vectors.txt`](destroy-civ-vectors.txt), by `tools/destroy_civ_check.py`: 30 living civs of five installed worlds, each wiped out by the original's `0x4bc2d3`, equal in cities, units, counts, routes, wonders and the marks on every tile.
 
 **Building in a space race**: [`original-production-race-vectors.txt`](original-production-race-vectors.txt) (600 contexts of the improvements, `tools/original_production_home_check.py`) and [`original-production-race-composed-vectors.txt`](original-production-race-composed-vectors.txt) (193 worlds through the whole chooser `0x47e26b`, `tools/original_production_composed_check.py`), with the Apollo Program standing and no part of a ship to be had.
+
+**Words in an event file the original does not know**: [`event-misspelt.json`](event-misspelt.json) (`tools/event_misspelt_check.py`): what it makes of them, of a block without `@ENDIF` and of MOVEUNIT's rectangle on several lines.
+
+**Two rules of events**: [`event-rules.json`](event-rules.json), [`event-rules-vectors.txt`](event-rules-vectors.txt) (`tools/event_rules_check.py`): CHECKFLAG with an advance (1,500 files), DELAY with Randomize (400 delays).

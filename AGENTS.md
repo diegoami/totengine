@@ -158,7 +158,9 @@ A person answers `Decision::Ransom` with `Command::AnswerRansom`.
 
 **Watching** (row 28): `engine::human::watch` is a session with nobody's seat, `client::watch` its controls, `client::result` a scenario's result at the deadline. A watched game has no checkpoint. [Fragment](docs/tracks/fragments/lab-fall-of-rome.md).
 
-**Corrections** (row 31): a rule repaired after games had begun is one bit of `Command::Corrections` (`air::SPENT_ATTACKERS`, `movement::ROAD_STEPS`); a new game asks for those its rules need, `original-units-1` has them always, older journals replay without. Add a bit, not a new word.
+**Corrections** (row 31): a rule repaired after games had begun is one bit of `Command::Corrections` (`air::SPENT_ATTACKERS` 1, `movement::ROAD_STEPS` 2, `founding::LATE_FIRST_CITY` 4, `air::UNIT_TABLE` 8); a new game asks for those its rules need, `original-units-1` has them always, older journals replay without. Add a bit, not a new word.
+
+**Bots by seat** (row 32): `engine::lineup::LineUp` is a policy for each seat of a watched game; `native_ai::mixed` keeps the tables and treaties of civs that another policy plays beside `original-units-1`. `tools/arena.py bench` and `report` measure line-ups ([bench](docs/lab/scenario-bench.md)). `original-units-1` stays the faithful policy; [characters](docs/lab/characters-plan.md) wait for the owner. [Fragment](docs/tracks/fragments/row32.md).
 
 **Automated units** (goal row 10): `native_ai/automated.rs` is a person's loop, not the computer's `run.rs`; `native_automated_visits` replays 2,400 native turns. Its unit AI state is lent for a visit in games whose opponents have none: never read `native_ai` outside one. A lent state holds no talks (`NativeAi::lent`): a meeting there leaves its marks at once.
 

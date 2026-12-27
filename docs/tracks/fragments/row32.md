@@ -102,7 +102,36 @@ Not done, because it changes a format.
 3. **News** of the computer civs' moves is told for the whole game or not at all; it would have to hold for both kinds.
 4. **The start box** would use the page for playing as well, without the person's own seat, and scenario experiments and the MCP entry would take a line-up.
 
-About two or three days of a session's work, most of it tests of saving and loading.
+Size: about 300 lines, half of them tests of saving and loading (*estimate*).
 
 **To try by hand.** **Open scenario**, `FallRome/ROMFALL.scn`, **Who plays whom…**, click the Huns' bot, Enter. The legend shows ○ for the Huns.
 
+**Mutations**: `mutations/mixed-bots.json` 12 of 12 killed, and the one line of `strategy.rs` that works out the others' tables. A first run left one alive (the others' own counts); the test now asks for it.
+
+
+## Part 3: the arena
+
+`examples/arena.rs` plays a scenario to its deadline for many seeds side by side and prints a line of JSON a game: line-up, seed, objectives and cities of every civ at the start, every tenth round and at the deadline, each verdict, and `gaps`, the count of reads of anything unwritten (`HumanSession::unported_reads`, 0 in a sound game). Civs are numbers and no file is named, so nothing of an installation is in it.
+`tools/arena.py` keeps the lines (`run`), counts them up (`table`), holds two line-ups against each other seed by seed (`compare`: exact permutation test up to 16 pairs, bootstrap interval) and names close games and upsets (`watch`). `bench` and `report` are the whole of [the bench](../../lab/scenario-bench.md): 50 line-ups, 600 games.
+
+- The arena and `watch_scenario` give the same result for the same seed and line-up (Fall of Rome, seed 7).
+- `tools/test_arena.py`: 11 tests of the counting, on games made up there.
+- **The figures wait** for the repair of what computer players may build (row 9's branch).
+
+## Part 4: characters
+
+A plan only: [characters-plan.md](../../lab/characters-plan.md). The owner decides.
+
+## Texts for the shared files
+
+**`CHANGELOG.md`** (Unreleased): **A bot for each civilization** when a scenario is watched, in both clients: the original's AI or ToTEngine's own, with signs in the legend (row 32).
+
+**`AGENTS.md`**:
+
+> **Bots by seat** (row 32): `engine::lineup::LineUp` is a policy for each seat of a watched game; `native_ai::mixed` keeps the tables and treaties of civs that another policy plays beside `original-units-1`. `tools/arena.py bench` and `report` measure line-ups ([bench](docs/lab/scenario-bench.md)). `original-units-1` stays the faithful policy; [characters](docs/lab/characters-plan.md) wait for the owner. [Fragment](docs/tracks/fragments/row32.md).
+
+**`docs/evidence/mutations/README.md`**: | `mixed-bots.json` | `crates/engine/src/native_ai/mixed.rs` | `mixed::` | 12/12 |
+
+**`Makefile`** (`test`): `python3 -m unittest discover -s tools -p 'test_arena.py'` and `tools/arena.py` in a `py_compile` line.
+
+**`docs/scenario-engine-baseline.json`**: part 3 changes no pinned file.

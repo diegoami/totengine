@@ -34,6 +34,12 @@ Mutations: `move-unit.json`, `crates/engine/src/effects.rs`, `native_move_unit`,
 
 The original has 80 rows: a civ's record counts its units by type in 80 bytes, and its own parser knows no further type. ToTPP's `[Units]` adds some, and Burma Campaign and the Spanish Civil War use them. The strategy pass already passed over their count; when it disbanded such a unit it asked for the count all the same and crashed. Now the living units are asked (`strategy_missions.rs`). No test of its own: both scenarios play since, the Spanish Civil War to its deadline.
 
+## Smaller stoppers
+
+* **Several maps of which only the first is lived on** (Battle World War II, The Lost Colony): the original's AI plays them, and the preflight says that nobody lives on the others. Where somebody does, it refuses as before.
+* **A row after the hundredth advance** (The Lost Colony has 101): not read, as the original has room for 100. It stopped both AIs.
+* **No last turn:** the preflight says so. `ARENA_TURNS`, and `--turns` of `tools/arena.py run`, stop a game after that many rounds.
+
 ## Registry texts
 
 ### `docs/evidence/mutations/README.md`

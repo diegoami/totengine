@@ -4,6 +4,8 @@
 //!
 //! cargo run --release -p engine --example arena -- SCENARIO LINEUP SEEDS [JOBS [CHARACTERS]]
 //!
+//! ARENA_TURNS=N stops a game after N rounds, for a scenario without a limit of turns; the line has no deadline then.
+//!
 //! LINEUP is a policy for all with exceptions by civ number (`original-units-1,3=builtin-1`), SEEDS a list
 //! as `1-12,20`. Civs are numbers and the scenario is not named, so nothing of the installation is in the
 //! output. CHARACTERS is a sheet for the seats of `character-1`, in place of our own.
@@ -23,7 +25,7 @@ use std::time::Instant;
 const RULE: ObjectiveCountRule = ObjectiveCountRule::TotppMajorObjectives;
 /// How often the objectives are noted on the way.
 const EVERY: u32 = 10;
-/// A scenario without a limit of its own ends here.
+/// A scenario without a limit of its own ends here, unless ARENA_TURNS says otherwise.
 const LONGEST: u32 = 400;
 
 /// Civs 0, the barbarians, to 7.
@@ -61,7 +63,9 @@ fn play(
     let start = table(&s);
     let mut way = Vec::new();
     let (mut rounds, mut last_living) = (0, [0; 8]);
-    while rounds < LONGEST {
+    let longest = std::env::var("ARENA_TURNS").map_or(Ok(LONGEST), |n| n.parse());
+    let longest = longest.map_err(|_| "ARENA_TURNS is a number")?;
+    while rounds < longest {
         let ends_round = s.watched_mover().is_none();
         if s.advance(1) == 0 {
             break;

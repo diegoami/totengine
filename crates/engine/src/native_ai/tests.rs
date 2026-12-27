@@ -374,6 +374,25 @@ fn native_computer_steps() {
     );
 }
 
+/// The original has 100 advances: what a file lists after them is not read.
+#[test]
+fn rows_after_the_hundredth_advance_count_for_nothing() {
+    use crate::ai_research::ValueRules;
+    let text = rules_text();
+    let (before, rest) = text.split_once("@CIVILIZE\n").unwrap();
+    let rows: Vec<&str> = rest.lines().take_while(|l| !l.is_empty()).collect();
+    let after = rest.lines().skip(rows.len()).collect::<Vec<_>>().join("\n");
+    let with = |more: usize| {
+        let more = vec!["Beyond, 99, 9, nil, nil, 0, 0"; more];
+        let all = [rows.as_slice(), &more].concat().join("\n");
+        let rules = tot_kit::parse_rules(&format!("{before}@CIVILIZE\n{all}\n{after}"));
+        format!("{:?}", ValueRules::from_rules(&rules).unwrap().advances)
+    };
+    assert!(rows.len() <= 100, "{}", rows.len());
+    let full = 100 - rows.len();
+    assert_eq!(with(full + 1), with(full));
+}
+
 /// The order of the slots and the number of runs, held against the ported loop `0x51b414`
 /// ([`WorldState::units_loop`]).
 #[test]

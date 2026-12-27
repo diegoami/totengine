@@ -46,7 +46,7 @@ pub fn scenario_blocker(sav: &SaveFile) -> Option<String> {
         return Some("it is a saved game without a scenario, which nobody has checked".into());
     }
     let maps = sav.maps.len();
-    if maps > 1 {
+    if maps > 1 && crate::scenario::lives_elsewhere(sav) != (0, 0) {
         return Some(format!(
             "it has {maps} maps, and the original's AI moves on one here"
         ));

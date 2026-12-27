@@ -68,6 +68,14 @@ pub struct Preflight {
     pub gaps: Vec<String>,
 }
 
+/// The units and cities that live on other maps than the first.
+pub(crate) fn lives_elsewhere(sav: &tot_kit::SaveFile) -> (usize, usize) {
+    // Live records only: dead slots carry fill in their map byte.
+    let units = (sav.units.iter()).filter(|u| u.map_id() != 0 && u.id() != 0);
+    let cities = (sav.cities.iter()).filter(|c| c.map_id() != 0 && c.city_id() != 0);
+    (units.count(), cities.count())
+}
+
 /// What that means where cities are missing: no city at all on the map that is played, or whose cities are all elsewhere.
 fn cities_elsewhere(sav: &tot_kit::SaveFile, world: &crate::WorldState) -> String {
     let has = |civ: u8, played: bool| {
@@ -566,27 +574,25 @@ pub fn preflight(
         ENGINE_OPPONENTS.to_string(),
     ];
     if sav.maps.len() > 1 {
-        // Live records only: dead slots carry fill in their map byte.
-        let units = sav
-            .units
-            .iter()
-            .filter(|u| u.map_id() != 0 && u.id() != 0)
-            .count();
-        let cities = sav
-            .cities
-            .iter()
-            .filter(|c| c.map_id() != 0 && c.city_id() != 0)
-            .count();
-        gaps.insert(
-            0,
+        let (units, cities) = lives_elsewhere(&sav);
+        let what = if (units, cities) == (0, 0) {
+            format!(
+                "Only the first of {} maps is played; nobody lives on the others",
+                sav.maps.len()
+            )
+        } else {
             format!(
                 "Only the first of {} maps is played: {units} unit{} and {cities} cit{} on the other maps are left out{}",
                 sav.maps.len(),
                 if units == 1 { "" } else { "s" },
                 if cities == 1 { "y" } else { "ies" },
                 cities_elsewhere(&sav, &world),
-            ),
-        );
+            )
+        };
+        gaps.insert(0, what);
+    }
+    if is_scenario_file(&sav) && world.scenario_limit().is_none() {
+        gaps.push("The scenario sets no last turn: nobody is told the result, and it goes on until you stop or an event ends it".into());
     }
     if world.date().is_none() {
         gaps.push(

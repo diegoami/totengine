@@ -685,6 +685,10 @@ installation's `TOTPP.ini`, a major objective counts three points; without
 it, only the ordinary objectives count, one point each, as in the unpatched
 game. Play goes on afterwards.
 
+A scenario whose file sets no last turn, as Cradle of Blood's, never comes to
+a result: it goes on until you stop, or until one of its events ends it. The
+box before the start says so.
+
 ### Watching a scenario play itself
 
 In the preflight box, **Watch: … plays every civ** starts the scenario with a

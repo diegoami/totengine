@@ -86,7 +86,8 @@ def run(args):
     if not todo:
         return
     with open(out, "a") as file:
-        code = subprocess.run(command(args, todo), stdout=file).returncode
+        turns = {"ARENA_TURNS": str(args.turns)} if getattr(args, "turns", None) else {}
+        code = subprocess.run(command(args, todo), stdout=file, env={**os.environ, **turns}).returncode
     out.write_text("".join(json.dumps(g, separators=(",", ":")) + "\n" for g in load(out).values()))
     if code:
         raise SystemExit(f"{out}: some games failed")
@@ -386,6 +387,7 @@ def main():
     p.add_argument("--jobs", type=int)
     p.add_argument("--binary", default=str(ARENA))
     p.add_argument("--characters", help="a sheet for the seats of character-1, in place of the engine's own")
+    p.add_argument("--turns", type=int, help="stop after so many rounds; for scenarios without a limit of turns")
     p.set_defaults(go=run)
     p = parts.add_parser("bench")
     p.add_argument("out")

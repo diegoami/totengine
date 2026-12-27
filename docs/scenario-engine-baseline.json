@@ -9,10 +9,10 @@
     "crates/engine/src/events.rs": "395cbba93e552b847c270cb24915fba0da5ad4ec1935ee4c5a5ba69a49ff11f5",
     "crates/engine/src/effects.rs": "fe9abf287291851b91c71b6e8da985a8499b8280df63813bcf0a56f866a8b756",
     "crates/engine/src/turn.rs": "489c610ab2d55ec9377f204ddbd2af3ec2e6de51ee7e9e6a8f971315dd562a0d",
-    "crates/engine/src/player.rs": "32fde2c911b5c2edc8b60becd5931ef6f3d21eb6885f2130478c7592de8f30dd",
+    "crates/engine/src/player.rs": "677d81e5051278882a7027050fa11b587f24a3323cef2644d899a1e36bafaac5",
     "crates/engine/src/human.rs": "79818986807121747ace83f876d638d54da54b16c51be70d23805eb92d511571",
     "crates/engine/src/human/checkpoint.rs": "7a76110c3cba0698787113a0f724e18b36ba97882c26c4f8f1c8b5cef3e97a43",
-    "crates/engine/src/lib.rs": "e756e79fe40428519630730e8790475709c9cbb939511b7e6e4c88a72a6d3bde",
+    "crates/engine/src/lib.rs": "d04dc65d9102a8557431a642fb18978f5a00d1a3dd6a52c76c9975404949110c",
     "crates/tot-kit/src/rules.rs": "11e6e91fc465061d4677f27570899628448c4de40ba265e33eeee68435425eec",
     "crates/totui/src/client/mod.rs": "8dc527df9e5f839f24d600b46a95dcf8907311d165291ace9aca2de924e63071",
     "crates/totui/src/resources.rs": "7ed55c418722877dc2299b656254989779fab3b8bfaf2ddb54f7f4df85cd47bd",
@@ -41,7 +41,7 @@
     "crates/totui/src/client/desktop.rs": "b56f8cfa18e11f5077eac33a839c53b44f2fc999c9474a47b40e2a85c0fd4196",
     "crates/totui/src/client/play.js": "827baf9d28e1b78a41a87c254cdca0e4417be7290e3ebc409a1055d6397b02f0",
     "crates/totui/src/client/pedia.rs": "daaeb8d7b9c34661a2f0cafa9fd0a030fae6bbfb22b897119fc16902c1feeb43",
-    "crates/engine/src/movement.rs": "f2ece41f8497fdc19e2144225cf5c8dedf9b8fb4c70fe87febb694f6f1bd7ef3",
+    "crates/engine/src/movement.rs": "06baba418b655d052f1dff80e43c654095a3cec698516d7130a15f38baaf9a2e",
     "crates/engine/src/scenario/opponent_founding.rs": "937010ec715c0560c2287b852bd2754c976b3af76c808739a67ed44923647212"
   },
   "triggers": {

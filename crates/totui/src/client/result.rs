@@ -336,7 +336,7 @@ mod tests {
                 path: &files.path,
                 snapshot: &files.bytes,
                 rules: resources.rules.clone(),
-                events: files.events.map(engine::events::EventEngine::new),
+                events: files.event_engine(),
             },
             1,
             engine::campaign::AiPolicy::BuiltIn1,
@@ -408,7 +408,7 @@ mod tests {
             path: &files.path,
             snapshot: &files.bytes,
             rules: resources.rules.clone(),
-            events: files.events.map(engine::events::EventEngine::new),
+            events: files.event_engine(),
         };
         let mut session = HumanSession::watch_scenario(input, 1, bot, 7).unwrap();
         while session.deadline().is_none() {

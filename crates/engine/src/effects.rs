@@ -402,7 +402,7 @@ impl WorldState {
                     return Applied::Skipped(format!("invalid advance {technology}"));
                 };
                 let prereqs: Vec<[Option<usize>; 2]> = if *collapse {
-                    crate::research::TechTree::from_rules(rules)
+                    crate::research::TechTree::of(rules)
                         .techs
                         .iter()
                         .map(|t| t.prereqs)

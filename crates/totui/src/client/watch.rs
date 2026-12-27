@@ -147,7 +147,7 @@ fn watched_session(
         path: &files.path,
         snapshot: &files.bytes,
         rules: resources.rules.clone(),
-        events: files.events.clone().map(engine::events::EventEngine::new),
+        events: files.event_engine(),
     };
     HumanSession::watch_scenario(input, viewer, lineup, seed)
 }

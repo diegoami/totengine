@@ -1183,7 +1183,7 @@ impl WorldState {
         });
         // Prerequisites are civ-wide. Resolve the tree once per observation,
         // rather than reparsing it for every candidate in every own city.
-        let tree = crate::research::TechTree::from_rules(rules);
+        let tree = crate::research::TechTree::of(rules);
         let available: [bool; 36] = std::array::from_fn(|id| {
             rules.improvement_cost(id).is_some()
                 && match rules.improvement_prereq_raw(id) {
@@ -1302,7 +1302,7 @@ impl WorldState {
             None | Some("nil") => true,
             Some("no") => false,
             Some(abbrev) => {
-                let tree = crate::research::TechTree::from_rules(rules);
+                let tree = crate::research::TechTree::of(rules);
                 tree.by_abbrev(abbrev).is_some_and(|t| {
                     self.techs
                         .get(civ as usize)
@@ -2270,10 +2270,21 @@ impl Game {
         self.log_line(&format!("Q {} {civ} close-terrain", self.world.turn));
     }
 
+    /// The corrections that make a difference under these rules and events.
+    pub(crate) fn useful_corrections(&self) -> u32 {
+        let apart = self.events.as_ref().is_some_and(EventEngine::has_apart);
+        crate::air::useful_corrections(&self.rules)
+            | if apart {
+                crate::events::EVENTS_APART
+            } else {
+                0
+            }
+    }
+
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
     /// them, and the log says which.
     pub(crate) fn correct(&mut self, civ: u8, corrections: u32) -> Result<(), &'static str> {
-        if corrections == 0 || corrections & !crate::air::useful_corrections(&self.rules) != 0 {
+        if corrections == 0 || corrections & !self.useful_corrections() != 0 {
             return Err("these rules have no such correction");
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {
@@ -2281,6 +2292,10 @@ impl Game {
         }
         if corrections & crate::air::UNIT_TABLE != 0 {
             self.rules.end_unit_table();
+        }
+        if corrections & crate::events::EVENTS_APART != 0 {
+            let events = self.events.as_mut();
+            events.ok_or("this game has no events")?.read_apart()?;
         }
         self.world.corrections |= corrections;
         self.log_line(&format!(

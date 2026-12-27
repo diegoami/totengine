@@ -72,10 +72,7 @@ fn restore_loaded(
         resources.rules.clone(),
         &identity,
         text,
-        Some((
-            &files.bytes,
-            files.events.map(engine::events::EventEngine::new),
-        )),
+        Some((&files.bytes, files.event_engine())),
     )?;
     let atlas = Atlas::load(&resources)?;
     let city_styles = CityStyles::of(&resources.rules, &files.bytes);
@@ -330,7 +327,7 @@ impl Client {
                 path: &files.path,
                 snapshot: &files.bytes,
                 rules: resources.rules.clone(),
-                events: files.events.map(engine::events::EventEngine::new),
+                events: files.event_engine(),
             },
             civ.civ,
             choice.policy,

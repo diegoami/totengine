@@ -1978,7 +1978,7 @@ impl HumanSession {
     /// The corrections a game may still ask for.
     fn may_correct(&self) -> u32 {
         if self.may_choose_rules() {
-            crate::air::useful_corrections(&self.game.rules) & !self.game.world.corrections
+            self.game.useful_corrections() & !self.game.world.corrections
         } else {
             0
         }

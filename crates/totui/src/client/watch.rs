@@ -71,8 +71,12 @@ pub(super) enum Key {
     View,
     /// The next to follow: each civ, everybody, nobody.
     Follow,
-    /// Only the map with its head line, captions and legend, to be filmed.
+    /// Only the map with its head line, captions and the civs, to be filmed.
     Film,
+    /// The list of the civs, there or not.
+    List,
+    /// What is told in words, there or not.
+    Told,
     /// Closer or farther.
     Zoom(i32),
 }
@@ -83,6 +87,8 @@ pub(super) struct Watching {
     paused: bool,
     follow: Follow,
     film: bool,
+    list: bool,
+    told: bool,
     lineup: LineUp,
     seed: u64,
     /// The civ whose figures go with the whole map.
@@ -232,6 +238,8 @@ impl Client {
             paused: false,
             follow,
             film: false,
+            list: true,
+            told: true,
             lineup,
             seed,
             viewer,
@@ -426,7 +434,7 @@ impl Client {
             Key::Film => {
                 w.film = !w.film;
                 self.status = if w.film {
-                    "Only the map; H brings the controls back."
+                    "Only the map; H brings the controls back, L and M hide the list and the messages."
                 } else {
                     "The controls are back."
                 }
@@ -435,6 +443,16 @@ impl Client {
                 self.pan.0 += self.anchor().0 - anchor.0;
                 self.pan.1 += self.anchor().1 - anchor.1;
                 self.snap_pan();
+            }
+            Key::List => {
+                w.list = !w.list;
+                let how = if w.list { "shown" } else { "hidden" };
+                self.status = format!("The list of civilizations is {how} (L).");
+            }
+            Key::Told => {
+                w.told = !w.told;
+                let how = if w.told { "shown" } else { "hidden" };
+                self.status = format!("The messages are {how} (M).");
             }
             Key::Zoom(by) => {
                 let level = w.level as i32 + by;
@@ -500,6 +518,8 @@ impl Client {
             "v" => Key::View,
             "f" => Key::Follow,
             "h" => Key::Film,
+            "l" => Key::List,
+            "m" => Key::Told,
             "z" | "+" | "=" => Key::Zoom(1),
             "x" | "-" => Key::Zoom(-1),
             _ => return None,

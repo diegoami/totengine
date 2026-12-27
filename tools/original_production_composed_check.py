@@ -17,6 +17,8 @@ import original_production_effects_check as effects
 
 REPORT = "original-production-composed.json"
 VECTORS = "original-production-composed-vectors.txt"
+RACE = "original-production-race-composed-vectors.txt"
+SPACE_FLIGHT = 76
 IDENTITY = "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14"
 NONE = -2147483648
 
@@ -24,7 +26,7 @@ NONE = -2147483648
 class Probe(effects.Probe):
     def __init__(self):
         super().__init__()
-        self.whole_capture = None
+        self.whole_capture, self.racing = None, False
         assert hashlib.sha256(self.native.data).hexdigest() == IDENTITY
         for address in (0x4862EE, 0x4862E9, 0x4862BB):
             self.uc.hook_add(UC_HOOK_CODE, self._code, None, address, address)
@@ -227,7 +229,8 @@ class Probe(effects.Probe):
         city = effects.city_address(args[0])
         owner = self.byte(city + 10)
         item = self.signed(city + 59)
-        if self.helper(0x55376F) or self.helper(0x5537C9, owner) or -38 <= item <= -36:
+        race = self.helper(0x55376F) + self.helper(0x5537C9, owner)
+        if race and not self.racing or -38 <= item <= -36:
             return None, "space race"
         if any(self.dword(0x6762E8 + 4 * index) for index in range(1, 5)):
             return None, "several maps"
@@ -250,7 +253,9 @@ class Probe(effects.Probe):
                                 supplied=oracle.get("supplied"))
         finally:
             self.capture, self.whole_capture = None, None
-        assert data["space"] == 0
+        assert data["space"] == race
+        if self.racing:
+            label = f"race{race}-{label}"
         assert not any(draw[1] == "rand" for draw in result["draws"])
         if "answer" in oracle:
             assert (result["answer"], self.dword(production.OWN_STATE), self.dword(production.RAND_STATE)) == (
@@ -386,6 +391,39 @@ def evidence(limit=None):
     return {REPORT: (json.dumps(report, indent=2) + "\n").encode(), VECTORS: vectors}
 
 
+def race_cases():
+    """The worlds above with the Apollo Program standing and no part of a ship to be built, since ToTEngine has none. In
+    half of them the people know Space Flight, so that a computer civ may fear them."""
+    for number, (label, state, raw, computed, advice, cache) in enumerate(cases()):
+        world = state["world"]
+        world["wonder_city"][25] = 0
+        world["options"] &= ~0x80
+        world["game_flags"] &= ~2
+        world["difficulty"] = max(1, world["difficulty"])
+        for civ in worlds.CIVS:
+            byte, bit = SPACE_FLIGHT // 8, 1 << SPACE_FLIGHT % 8
+            known = state["civs"][civ]["advances"]
+            knows = number % 2 and world["humans"] >> civ & 1 or number % 5 == 0
+            known[byte] = known.get(byte, 0) | bit if knows else known.get(byte, 0) & ~bit
+        yield label, state, raw, computed, advice, cache
+
+
+def race_evidence():
+    probe = Probe()
+    probe.racing = True
+    rows, skipped, chosen = [], Counter(), Counter()
+    for label, state, raw, computed, advice, cache in race_cases():
+        result, skip = probe.compare_row(label, state, raw, computed, advice, cache)
+        if skip:
+            skipped[skip] += 1
+            continue
+        rows.append(result[0])
+        chosen[result[0][:5]] += 1
+    print(len(rows), dict(chosen), dict(skipped))
+    head = "# Whole unpatched ToT chooser with a space race on (its local -0x54 is the digit in the label), no part to be built"
+    return {RACE: ("\n".join([head, *rows]) + "\n").encode()}
+
+
 def legacy_evidence(directory, suite, limit):
     """Keep installed-save inputs outside Git in independently bounded chunks."""
     probe = Probe()
@@ -444,13 +482,14 @@ def main():
     mode.add_argument("--legacy-out", type=Path)
     parser.add_argument("--legacy-suite", choices=("all", "saved", "track-p"), default="all")
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--race", action="store_true", help="only the contexts with a space race")
     args = parser.parse_args()
     if not os.environ.get("CIVTOT_HOME"):
         parser.error("set CIVTOT_HOME to the original Test of Time installation")
     if args.legacy_out:
         print(json.dumps(legacy_evidence(args.legacy_out, args.legacy_suite, args.limit), indent=2))
         return
-    outputs = evidence(args.limit)
+    outputs = race_evidence() if args.race else evidence(args.limit)
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
         for name, data in outputs.items():
@@ -461,7 +500,7 @@ def main():
             raise SystemExit("does not match: " + ", ".join(differ))
         for name in outputs:
             print("ok", name)
-    print(outputs[REPORT].decode(), end="")
+    print(outputs.get(REPORT, b"").decode(), end="")
 
 
 if __name__ == "__main__":

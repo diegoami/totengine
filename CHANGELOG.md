@@ -16,6 +16,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- In a space race the original's AI chooses buildings as the original does. Parts of a ship are still nobody's to build.
 - The original's AI no longer looks for villages, city sites, coasts and new lands on ground that a scenario closes to units. A saved scenario game with that AI and such ground may no longer load.
 - Warring States says before it starts that it cannot be played as it was meant: it needs its Lua scripts.
 - Scenarios of the last version of Multiplayer Gold (0x2c) open and are played by both AIs, as the older ones are.
@@ -45,6 +46,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- The scenario event DESTROYACIVILIZATION wipes a civilization out, in new games (War of 1812, the Falklands War, Yom Kippur and others).
 - The scenario event MOVEUNIT sends a computer civilization's units on their way, in new games; a named unit type is heeded, as ToTPP mends it.
 - New games of Constantine keep two events apart that a typing error in its file ran together, as in the original.
 - Barbarians and the original's AI pillage tiles with several improvements near a person's city, the mine before the road, as in the original (barbarians in new games).
@@ -108,6 +110,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **[Scenarios to watch, and who wins them](docs/scenario-guide.md)**: 20 scenarios searched, 24 games for each choice of computer players, with the commands to watch the wins; 35 that set no objectives, with the command to watch them.
+- A scenario that sets thresholds and marks no city says that nobody can win.
+- Watching a game: nothing lies on the map any more. It has the room of the top band and reaches its frame, the civilizations stand beside it and what is told above it. In the film view both lie on a see-through ground; **L** hides the list and **M** the messages.
+- Words keep to their boxes with a wide system font (DejaVu Serif), in both clients.
 - A scenario that sets no objectives says so in its start box and in its result: nobody can win it by them.
 - **Cities are drawn in the style of their people and age**, with walls and the larger capital, as in the original, in every game.
 - Scenarios of Test of Time's first version (0x31) and of ToTPP's older releases (0x33) open, and so do files with a city that has no name.

@@ -94,8 +94,15 @@ fn wheel_input(pointer: (i32, i32), y: i32, direction: sdl2::mouse::MouseWheelDi
     }
 }
 fn color(s: &str) -> Color {
-    let n = u32::from_str_radix(s.trim_start_matches('#'), 16).unwrap_or(0);
-    Color::RGB((n >> 16) as u8, (n >> 8) as u8, n as u8)
+    let digits = s.trim_start_matches('#');
+    let n = u32::from_str_radix(digits, 16).unwrap_or(0);
+    // Eight digits end in how much covers what is below, as in the browser.
+    let (n, cover) = if digits.len() == 8 {
+        (n >> 8, n as u8)
+    } else {
+        (n, 255)
+    };
+    Color::RGBA((n >> 16) as u8, (n >> 8) as u8, n as u8, cover)
 }
 fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
     if ctrl {
@@ -227,6 +234,16 @@ fn font_path() -> PathBuf {
         PathBuf::from("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
     }
 }
+/// How much smaller a face is drawn so that words keep to the places laid out for them. The layout counts on a letter of
+/// about half its size in width, as in Times New Roman and Liberation Serif; DejaVu Serif is a quarter wider, and looks
+/// as large when it is drawn smaller. `play.js` does the same.
+fn face_scale(font: &fontdue::Font) -> f32 {
+    let words = "The West Romans take Mogontiacum from the Francs 0123456789";
+    let advance = |c| font.metrics(c, 100.).advance_width / 100.;
+    let letter = words.chars().map(advance).sum::<f32>() / words.chars().count() as f32;
+    (0.5 / letter).clamp(0.75, 1.)
+}
+
 /// So many pictures are kept as textures; the next frame makes those it needs anew.
 const PICTURES_KEPT: usize = 8192;
 
@@ -256,6 +273,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
         fontdue::FontSettings::default(),
     )
     .map_err(str::to_owned)?;
+    let face = face_scale(&font);
     let animation_start = Instant::now();
     let sdl = sdl2::init()?;
     let video = sdl.video()?;
@@ -277,6 +295,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
         .software()
         .build()
         .map_err(|e| e.to_string())?;
+    canvas.set_blend_mode(BlendMode::Blend);
     canvas
         .set_logical_size(WIDTH, HEIGHT)
         .map_err(|e| e.to_string())?;
@@ -736,7 +755,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 } => {
                     let cache_key = (text.clone(), size, s.clone());
                     if !text_cache.contains_key(&cache_key) {
-                        let cut = size as f32 * sharp;
+                        let cut = size as f32 * face * sharp;
                         let layout = fontdue::layout::TextStyle::new(&text, cut, 0);
                         let mut glyphs = fontdue::layout::Layout::new(
                             fontdue::layout::CoordinateSystem::PositiveYDown,
@@ -786,6 +805,8 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         // On whole device pixels.
                         let whole = |v: f64| (v as f32 * sharp).round() / sharp;
                         let (w, h) = (q.width as f32 / sharp, q.height as f32 / sharp);
+                        // The middle of the line stays where it is.
+                        let y = y + f64::from(size) * f64::from(1. - face) / 2.;
                         canvas.copy_f(t, None, FRect::new(whole(x), whole(y), w, h))?;
                     }
                 }
@@ -795,7 +816,10 @@ pub fn run(mut client: Client) -> Result<(), String> {
             if entry.id == editor.field && client.focused {
                 let offset = editor.value[..editor.cursor]
                     .chars()
-                    .map(|c| font.metrics(c, 18.).advance_width)
+                    .map(|c| {
+                        font.metrics(c, super::style::TYPE_TITLE as f32 * face)
+                            .advance_width
+                    })
                     .sum::<f32>()
                     .min((entry.w - 16.) as f32);
                 canvas.set_draw_color(Color::RGB(250, 235, 170));
@@ -823,6 +847,23 @@ pub fn run(mut client: Client) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_wide_face_is_drawn_smaller() {
+        for (file, low, high) in [
+            ("liberation/LiberationSerif-Regular", 1., 1.),
+            ("dejavu/DejaVuSerif", 0.84, 0.9),
+        ] {
+            let path = format!("/usr/share/fonts/truetype/{file}.ttf");
+            let Ok(bytes) = std::fs::read(&path) else {
+                eprintln!("skipping: {path} is not installed");
+                continue;
+            };
+            let font = fontdue::Font::from_bytes(bytes, Default::default()).unwrap();
+            let scale = face_scale(&font);
+            assert!((low..=high).contains(&scale), "{file}: {scale}");
+        }
+    }
 
     #[test]
     fn wheel_away_scrolls_up_natural_scrolling_flips_and_keeps_the_pointer() {

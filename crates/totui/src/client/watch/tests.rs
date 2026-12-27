@@ -819,3 +819,42 @@ fn constantines_events_come_apart_in_new_games_only() {
     assert_eq!(which & 32, 32, "{line}");
     assert_eq!(restore(&text).checkpoint(&identity), text);
 }
+
+/// Nothing that is told lies on the map in the usual view; in a film it does, the map shines through it, and L and M take
+/// the list and the messages away.
+#[test]
+fn a_film_shows_the_map_through_its_words_and_hides_them() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    c.stage_w = 1365.;
+    let has = |c: &Client, words: &str| {
+        (c.frame().draws.iter()).any(|d| matches!(d, Draw::Text { text, .. } if text == words))
+    };
+    let glass = |c: &Client| {
+        (c.frame().draws.iter())
+            .filter(|d| matches!(d, Draw::Rect { color, .. } if color.len() == 9))
+            .count()
+    };
+    // The map has the room of the band, up to the menu, and the list stands beside it.
+    let (_, y, w, h) = c.map_rect();
+    assert!(y < 40. && h > 600., "{y} {h}");
+    let beside =
+        |d: &Draw| matches!(d, Draw::Text { x, text, .. } if text == "Byzantines" && *x > w);
+    assert!(c.frame().draws.iter().any(beside));
+    assert_eq!(glass(&c), 0);
+    key(&mut c, "l");
+    assert!(!has(&c, "Byzantines"));
+    key(&mut c, "l");
+    key(&mut c, "h");
+    assert!(has(&c, "Byzantines") && glass(&c) == 1);
+    key(&mut c, "l");
+    assert!(!has(&c, "Byzantines") && glass(&c) == 0);
+    c.watch.as_mut().unwrap().show.caption = Some((1, "Something is told".into()));
+    assert!(has(&c, "Something is told") && glass(&c) == 1);
+    key(&mut c, "m");
+    assert!(!has(&c, "Something is told") && glass(&c) == 0);
+    key(&mut c, "h");
+    assert!(!has(&c, "Something is told"));
+}

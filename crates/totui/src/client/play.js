@@ -155,6 +155,19 @@ async function sprite(key) {
   });
   return promise;
 }
+const FACE = '"Times New Roman","Liberation Serif",Tinos,"DejaVu Serif",Georgia,serif';
+// How much smaller a wide face is drawn so that words keep to their places, as
+// `face_scale` of the desktop client does.
+let faceScaled = 0;
+function faceScale(ctx) {
+  if (!faceScaled) {
+    const words = "The West Romans take Mogontiacum from the Francs 0123456789";
+    ctx.font = `100px ${FACE}`;
+    const letter = ctx.measureText(words).width / 100 / words.length;
+    faceScaled = Math.min(1, Math.max(0.75, 0.5 / letter));
+  }
+  return faceScaled;
+}
 function drawCanvas() {
   if (!paintedFrame) return;
   // Draw in logical stageW x 768 coordinates; the transform maps them onto the
@@ -175,9 +188,9 @@ function drawCanvas() {
         // Same serif face family as the desktop client, matching the
         // original's serif treatment (decision 0009, #439); the desktop client
         // loads a serif TTF for the same reason.
-        ctx.font = `${d.size}px "Times New Roman","Liberation Serif",Tinos,"DejaVu Serif",Georgia,serif`;
+        ctx.font = `${d.size * faceScale(ctx)}px ${FACE}`;
         ctx.textBaseline = "top";
-        ctx.fillText(d.text, d.x, d.y);
+        ctx.fillText(d.text, d.x, d.y + (d.size * (1 - faceScale(ctx))) / 2);
         break;
       case "tile":
         ctx.save();ctx.translate(d.x,d.y);ctx.fillStyle=ctx.createPattern(paintedImages.get(d.sprite),"repeat");ctx.fillRect(0,0,d.w,d.h);ctx.restore();break;

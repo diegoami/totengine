@@ -28,6 +28,9 @@ ASK, ELIGIBLE, WEIGH, SCORED = 0x480CBD, 0x480CD7, 0x48276F, 0x48282A
 WONDERS = {0x4810D6: 0, 0x4814A6: 6, 0x480EF4: 10, 0x4813F6: 21}
 REPORT = 'original-production-home.json'
 VECTORS = 'original-production-home-vectors.txt'
+RACE = 'original-production-race-vectors.txt'
+# Advances 72 to 79 in a civ's own record, which 0x49c820 asks; bit 4 is 76, Space Flight.
+SPACE_FLIGHT = 0x5F6900 + 9
 
 
 class HomeProbe(chooser.Machine):
@@ -150,7 +153,11 @@ class HomeProbe(chooser.Machine):
             fields += [case['active_wonders']]
             rows = [weights, fields, treaties, [x for point in case['points'] for x in point], case['best']]
             kind = 'space' if case['space'] else 'weight' if weigh is not None else 'home'
-            line = ' | '.join([label, *(' '.join(map(str, row)) for row in rows)])
+            race = []
+            if kind == 'space':       # the race, and whether the owner knows Space Flight
+                owner = self.local(0x3FC)
+                race = [f"{case['space']} {int(bool(self.native.get(SPACE_FLIGHT + 3348 * owner, '<B') & 0x10))}"]
+            line = ' | '.join([label, *race, *(' '.join(map(str, row)) for row in rows)])
             return kind, line, result['edges'], self.spy, case['overridden']
         finally:
             self.capture = None
@@ -221,6 +228,8 @@ def directed_controls(index, kind, city, owner):
         else:
             place.pop(13, None)
         carry[0x2B4] = index % 8
+    if kind == 'space':
+        totals.append((SPACE_FLIGHT + 3348 * owner, 'B', pick((0, 0x10))))
     controls = carry, totals, city_size, bits, government, science, trait, place, stale_size, treaties
     return controls, mask, weigh
 
@@ -253,6 +262,23 @@ def scoped_branches(machine):
             if any(lo <= address < hi for lo, hi in ranges) for way in ways}
 
 
+def race(args):
+    """The contexts with the chooser's local -0x54 at 1 and 2, in a file of their own."""
+    with multiprocessing.Pool(args.jobs, initializer=start_worker) as pool:
+        batches = pool.map(job, [('space', index) for index in range(1000, 1600)], chunksize=4)
+    lines = [line for batch in batches for kind, line, *_ in batch if kind == 'space']
+    text = ('# Native ToT 1.1 home improvement points in a space race: label | race, knows Space Flight | '
+            'the fields of the other vectors.\n' + '\n'.join(lines) + '\n')
+    if args.out:
+        (args.out / RACE).write_text(text, encoding='utf-8')
+    print(len(lines), Counter(line.split(' | ')[1] for line in lines))
+    if args.check:
+        same = (args.check / RACE).read_text(encoding='utf-8') == text
+        print(f'{"ok" if same else "FAIL"} {RACE}')
+        return int(not same)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     target = ap.add_mutually_exclusive_group(required=True)
@@ -261,9 +287,12 @@ def main():
     ap.add_argument('--jobs', type=int, default=2)
     ap.add_argument('--seeds', type=int, default=160)
     ap.add_argument('--directed', type=int, default=1050)
+    ap.add_argument('--race', action='store_true', help='only the contexts with a space race, 600 of them')
     args = ap.parse_args()
     if not os.environ.get('CIVTOT_HOME'):
         ap.error('CIVTOT_HOME must name the private ToT installation')
+    if args.race:
+        return race(args)
     specs = [('seed', index) for index in range(7100, 7100 + args.seeds)]
     specs += [('directed', index) for index in range(args.directed)]
     specs += [('weight', index) for index in range(80)]

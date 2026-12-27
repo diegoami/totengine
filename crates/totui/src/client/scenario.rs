@@ -640,7 +640,7 @@ impl Client {
                 }
             }
             Modal::ScenarioStart(choice) if choice.seats_open => {
-                b.extend(seats::buttons(choice));
+                b.extend(seats::buttons(&seats::Page::of_scenario(choice)));
             }
             Modal::ScenarioStart(choice) => {
                 if choice.offers_original() {
@@ -674,6 +674,7 @@ impl Client {
                     Action::WatchScenario,
                 );
             }
+            Modal::WorldSeats => b.extend(seats::buttons(&self.world_page())),
             _ => {}
         }
         b
@@ -716,7 +717,10 @@ impl Client {
                     y += 12.;
                 }
             }
-            Modal::ScenarioStart(choice) if choice.seats_open => seats::draws(choice, draws),
+            Modal::WorldSeats => seats::draws(&self.world_page(), draws),
+            Modal::ScenarioStart(choice) if choice.seats_open => {
+                seats::draws(&seats::Page::of_scenario(choice), draws)
+            }
             Modal::ScenarioStart(choice) => {
                 let p = &choice.preflight;
                 draws.push(text(

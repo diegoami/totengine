@@ -120,3 +120,37 @@ fn a_seat_without_the_originals_ai_has_no_page() {
     c.action(Action::Seats(Choice::Open)).unwrap();
     assert!(shows(&c, "Start experimental game"));
 }
+
+/// The same page for a new world, from the setup screen; the open demo has it too.
+#[test]
+fn a_new_world_is_watched_with_a_bot_for_each_seat() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    (c.civs, c.size, c.seed) = (4, 2, "5".into());
+    assert_no_overlaps(&c, "setup");
+    button(&mut c, "Who plays whom when watched");
+    assert_no_overlaps(&c, "who plays whom");
+    assert!(shows(&c, "Civilization 4") && !shows(&c, "Civilization 5"));
+    // It begins with the opponents chosen on the screen.
+    assert_eq!(c.world_lineup(), BuiltIn1.into());
+    c.action(Action::Seats(Choice::Civ(2))).unwrap();
+    key(&mut c, "Escape");
+    assert!(c.modal.is_none() && c.loaded.is_none());
+    assert!(shows(&c, "Watch: each civ with its own bot"));
+    // Choosing the opponents chooses for all again.
+    button(&mut c, "Opponents: ");
+    assert_eq!(c.world_lineup(), OriginalUnits1.into());
+    button(&mut c, "Who plays whom when watched");
+    c.action(Action::Seats(Choice::Civ(3))).unwrap();
+    // A seat beyond the civs there will be does not make it a mixed game.
+    c.action(Action::Seats(Choice::Civ(7))).unwrap();
+    let odd = LineUp::from(OriginalUnits1).with(3, BuiltIn1);
+    assert_eq!(c.world_lineup(), odd);
+    key(&mut c, "Enter");
+    assert!(c.watching() && c.modal.is_none(), "{}", c.status);
+    let bots = "● the original's AI · ○ ToTEngine's own AI";
+    assert!(c.status.contains(bots) && c.status.contains("seed 5"));
+    assert_eq!(c.loaded.as_ref().unwrap().session.lineup(), Some(odd));
+    // For one game only.
+    assert!(c.world_seats.is_none());
+}

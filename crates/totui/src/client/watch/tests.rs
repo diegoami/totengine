@@ -391,3 +391,36 @@ fn a_scenario_is_watched_paused_stepped_and_seen_from_other_sides() {
     let log = &c.notice_log;
     assert!(log.iter().any(|(_, l)| l.contains(" take ")), "{log:?}");
 }
+
+#[test]
+fn a_fights_labels_leave_the_names_of_cities_readable() {
+    use super::draw::{clear_of, plate_of};
+    let city = plate_of(200., 100., "Mediolanum · 4", 15);
+    let below = plate_of(205., 118., "Vandals", 15);
+    let taken = [city, below];
+    let meets = |y: f64, h: f64| taken.iter().any(|t| y < t.1 + t.3 && t.1 < y + h);
+    for up in [true, false] {
+        let label = plate_of(210., 104., "West Romans", 17);
+        let y = clear_of(&taken, label, up);
+        assert!(!meets(y, label.3), "{y}");
+        assert_eq!(y < label.1, up);
+    }
+    // Beside them it stays where it was.
+    let far = plate_of(500., 104., "Huns", 17);
+    assert_eq!(clear_of(&taken, far, true), far.1);
+}
+
+#[test]
+fn a_type_that_names_its_civ_says_it_once() {
+    use super::show::owned;
+    for (civ, unit, wanted) in [
+        ("Sea People", "Sea Peoples", "Sea Peoples"),
+        ("Hun", "Hun Archer", "Hun Archer"),
+        ("West Roman", "Roman Warship", "West Roman Warship"),
+        ("West Roman", "WRE Legion", "West Roman WRE Legion"),
+        ("Vandal", "Horsemen", "Vandal Horsemen"),
+        ("", "Archer", "Archer"),
+    ] {
+        assert_eq!(owned(civ, unit), wanted);
+    }
+}

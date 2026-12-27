@@ -177,6 +177,22 @@ fn does(name: &str, verb: &str) -> String {
     format!("{name} {verb}{}", if many { "" } else { "s" })
 }
 
+/// A unit with whose it is, "Vandal Horsemen". A type that names the civ itself says it once: "Sea
+/// Peoples", "Hun Archer", and "West Roman Warship" for the West Romans' Roman Warship.
+pub(super) fn owned(adjective: &str, unit: &str) -> String {
+    if adjective.is_empty() {
+        return unit.into();
+    }
+    if unit.to_lowercase().starts_with(&adjective.to_lowercase()) {
+        return unit.into();
+    }
+    let last = adjective.rsplit(' ').next().unwrap_or(adjective);
+    match unit.split_once(' ') {
+        Some((first, rest)) if first.eq_ignore_ascii_case(last) => format!("{adjective} {rest}"),
+        _ => format!("{adjective} {unit}"),
+    }
+}
+
 /// Something worth telling, at one step of the round.
 #[derive(Debug, Clone)]
 struct Event {
@@ -872,10 +888,8 @@ impl Client {
 
     fn caption_of(&self, beat: &Beat) -> Option<Caption> {
         let show = &self.watch.as_ref()?.show;
-        let unit = |(civ, kind): (u8, u8)| {
-            let name = self.item_name(kind as i8);
-            format!("{} {name}", self.civ_words(civ).1)
-        };
+        let unit =
+            |(civ, kind): (u8, u8)| owned(&self.civ_words(civ).1, &self.item_name(kind as i8));
         match beat {
             Beat::Attack(f) => {
                 let place = match (show.town(f.at), show.town_near(f.at, 5)) {

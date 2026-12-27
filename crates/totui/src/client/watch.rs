@@ -448,6 +448,14 @@ impl Client {
         Ok(())
     }
 
+    /// The one civ the camera follows, else the one whose figures go with the map.
+    pub(super) fn watched_side(&self) -> Option<u8> {
+        self.watch.as_ref().map(|w| match w.follow {
+            Follow::Civ(civ) => civ,
+            _ => w.viewer,
+        })
+    }
+
     /// The name of what the camera follows.
     fn followed(&self) -> String {
         let follow = self.watch.as_ref().map(|w| w.follow);

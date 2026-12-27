@@ -709,12 +709,13 @@ after a city's name those inside.
 | S | Step | One thing to see, then hold |
 | 1 to 4 | Slow, Normal, Fast, Fastest | How much is told, and how quickly |
 | V | Whole map | The whole map, then the map as each civilization knows it |
-| F | Follow | Whose story is told: one civilization's, everybody's, or nobody's, and then the camera stays |
+| F | Follow | Whose story is told: one civilization's, everybody's, or nobody's, and then the camera stays. In a scenario that is about no one side, also whose result is shown at the end |
 | H | Film | Only the map with its captions and legend, over the whole window; H again brings the controls back |
 | + and - | | Closer and farther |
 
 A window you open yourself, a report for example, holds the game until you
-close it. The result waits 20 seconds for **Stop here**, then the game plays
+close it. A scenario that is about no one side judges each civilization by its
+own objectives, and its result lists them all. The result waits 20 seconds for **Stop here**, then the game plays
 on.
 
 To film it, press H and use any screen recorder: the client does not record.

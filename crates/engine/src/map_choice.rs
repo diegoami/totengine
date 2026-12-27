@@ -16,7 +16,7 @@
 //! can offer, and answer with, a map that the test `0x57393c` had refused. The crossing
 //! ([`crate::map_crossing`]) then refuses impassable terrain, but not a barred map.
 //!
-//! **Nothing calls this**: the engine plays one map and holds no link table.
+//! Called by [`crate::crossing`].
 
 use crate::map_transit::MAX_LINKS;
 

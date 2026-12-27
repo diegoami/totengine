@@ -1,12 +1,14 @@
-# Scenarios to watch, and who wins them
+# Scenarios to watch, and who comes out ahead
 
-Every game named here was replayed on engine commit `937e3069`.
+**These are games of computer players among themselves.** They show which side comes out ahead with which AI. They are not a way to win: nobody plays to a plan here, and a seed only starts the same game again.
 
-Each scenario plays itself here: a computer player for every civilization, and you look on. The first command of a pair opens your browser, the second a window of its own. What to do once and each time before it, and how to play one yourself: [step by step](https://github.com/diegoami/totengine/issues/905). The commands for Windows and the other choices: [the user guide](manual.md#watching-from-the-command-line). While it plays, **Space** holds it, **1** to **4** set the speed, **F** follows another civilization, **V** shows the whole map, **H** shows only the map with the list and the messages lying on it, and **L** and **M** hide those two.
+Every game named here was replayed on engine commit `81bc1627`. Computer play changes after that commit: on a newer version the same seed plays another game. To see the games of this page, `git checkout 81bc1627` first.
+
+Each scenario plays itself: a computer player for every civilization, and you look on. The first command of a pair opens your browser, the second a window of its own. What to do once and each time before it, and how to play one yourself: [step by step](https://github.com/diegoami/totengine/issues/905). The commands for Windows and the other choices: [the user guide](manual.md#watching-from-the-command-line). While it plays, **Space** holds it, **1** to **4** set the speed, **F** follows another civilization, **V** shows the whole map, **H** shows only the map with the list and the messages lying on it, and **L** and **M** hide those two.
 
 **Two kinds of computer player.** "The original's AI" is the original game's, ported; "ToTEngine's own" is ours and weaker. The same file, players and seed play the same game until computer play changes.
 
-**What a win is.** Points are the scenario's objectives, a major one three points, as ToTPP counts them with `[MajorObjective]` on. Without that in your `TOTPP.ini` the clients count each ordinary objective once and the major ones not at all, and may show another verdict. The tables say how a civilization fared by the scenario's own thresholds at its last turn. Where the objectives of one civilization decide, its defeat is a victory of the others; the tables count its own. Where each is judged by its own, they name the winners and whoever has a computer player of its own. *Games* are the sound ones. *Faulty* ones, in which the original's AI came to something ToTEngine does not have yet, are left out of everything else. *About a game* is roughly how long one took without pictures on a small server that played four or more at a time, some of them with an earlier and slower build; alone it is quicker.
+**What a win is.** Points are the scenario's objectives, a major one three points, as ToTPP counts them with `[MajorObjective]` on. Without that in your `TOTPP.ini` the clients count each ordinary objective once and the major ones not at all, and may show another verdict. The tables say how a civilization fared by the scenario's own thresholds at its last turn. Where the objectives of one civilization decide, its defeat is a victory of the others; the tables count its own. Where each is judged by its own, they name the winners and whoever has a computer player of its own. *Games* are the sound ones; they were counted while the engine was still changing, so a count can be off by a game, but every game a command starts was replayed on the commit above. *Faulty* ones, in which the original's AI came to something ToTEngine does not have yet, are left out of everything else. *About a game* is roughly how long one took without pictures on a small server that played four or more at a time, some of them with an earlier and slower build; alone it is quicker.
 
 **Scenarios of the older editions and of the Scenario League** are not part of Test of Time. [The list of all scenarios](scenarios.md) says where each comes from; put it into the folder named here, with everything that lay beside it. ToTEngine converts an older file when it opens it, and plays it by Test of Time's rules.
 
@@ -14,13 +16,14 @@ These are games of our engine. They do not say how the original would end them.
 
 ## At a glance
 
-Who wins most often, and with whom at the controls. The commands are under each scenario.
+Which side comes out ahead most often, and with which computer players. The commands are under each scenario.
 
-| Age | Scenario | Winner | Who plays | Won |
+| Age | Scenario | Comes out ahead | Who plays | Won |
 | --- | --- | --- | --- | ---: |
 | Ancient | [Bronze Age, Ancient Empires 1200 BC](#bronze-age-ancient-empires-1200-bc) | Sea Peoples | the original's for the Sea Peoples, ToTEngine's own for the others | 24 of 24 |
 | Ancient | [Alexander the Great](#alexander-the-great) | Macedonian Greeks | the original's for the Macedonian Greeks, ToTEngine's own for the others | 16 of 24 |
 | Ancient | [Hannibal](#hannibal) | nobody | the original's for the Carthaginians, ToTEngine's own for the others |  |
+| Ancient | [Roman Civil Wars](#roman-civil-wars) | nobody | the original's for the Syrian Legions, ToTEngine's own for the others |  |
 | Ancient | [Constantine](#constantine) | Western Dyarchy | the original's for the Western Dyarchy, ToTEngine's own for the others | 24 of 24 |
 | Ancient | [The Fall of Rome](#the-fall-of-rome) | West Romans | the original's for the West Romans, ToTEngine's own for the others | 24 of 24 |
 | Ancient | [The Fall of Rome, the West Romans' version](#the-fall-of-rome-the-west-romans-version) | West Romans | the original's for the West Romans, ToTEngine's own for the others | 24 of 24 |
@@ -32,16 +35,23 @@ Who wins most often, and with whom at the controls. The commands are under each 
 | Ancient | [The Fall of Rome, the Anglo-Saxons' version](#the-fall-of-rome-the-anglo-saxons-version) | Anglo-Saxons | the original's for the Anglo-Saxons, ToTEngine's own for the others | 8 of 24 |
 | Medieval | [Jihad, the Rise of Islam](#jihad-the-rise-of-islam) | Byzantines | the original's for the Byzantines, ToTEngine's own for the others | 24 of 24 |
 | Medieval | [The Crusades](#the-crusades) | Seljuk Turks | the original's for the Seljuk Turks, ToTEngine's own for the others | 24 of 24 |
+| Renaissance and discovery | [The Spanish Armada](#the-spanish-armada) | Spanish | the original's for the Spanish, ToTEngine's own for the others | 24 of 24 |
+| Renaissance and discovery | [The Thirty Years' War](#the-thirty-years-war) | Polish | the original's for the Danish, ToTEngine's own for the others | 18 of 24 |
 | 18th century and Napoleonic | [The American Revolution](#the-american-revolution) | British | the original's for the British, ToTEngine's own for the others | 24 of 24 |
 | 18th century and Napoleonic | [The Age of Napoleon](#the-age-of-napoleon) | French | the original's for the French, ToTEngine's own for the others | 24 of 24 |
+| 18th century and Napoleonic | [Bonaparte II](#bonaparte-ii) | French | the original's for the French, ToTEngine's own for the others | 24 of 24 |
+| 18th century and Napoleonic | [War of 1812](#war-of-1812) | Americans | ToTEngine's own for all | 15 of 24 |
 | Industrial | [The American Civil War](#the-american-civil-war) | Federals | the original's for the Federals, ToTEngine's own for the others | 18 of 24 |
+| Industrial | [The Boer War](#the-boer-war) | Boers | the original's for the Boers, ToTEngine's own for the others | 24 of 24 |
 | World wars | [The Great War](#the-great-war) | Central Powers | the original's for the Central Powers, ToTEngine's own for the others | 9 of 24 |
 | World wars | [World War II, Europe](#world-war-ii-europe) | Axis | the original's for the Axis, ToTEngine's own for the others | 23 of 24 |
 | World wars | [The First World War](#the-first-world-war) | Germans | the original's for the Germans, ToTEngine's own for the others | 4 of 24 |
+| Modern | [The Falklands War](#the-falklands-war) | Argentinians | the original's for the Argentinians, ToTEngine's own for the others | 24 of 24 |
+| Modern | [Yom Kipur, Day of Treason](#yom-kipur-day-of-treason) | Israelis | ToTEngine's own for all | 24 of 24 |
 
 **Nobody can win these**, for they set no objectives; they can be watched all the same: [Cross and Crescent](#cross-and-crescent); [Samurai](#samurai); [Hundred Years' War](#hundred-years-war); [The Age of Crusades](#the-age-of-crusades); [The Viking Age](#the-viking-age); [Reconquista](#reconquista); [War of the Roses](#war-of-the-roses); [The Teutonic Knights](#the-teutonic-knights); [The Age of Discovery](#the-age-of-discovery); [The Italian Wars](#the-italian-wars); [The English Civil War](#the-english-civil-war); [Sengoku Jidai](#sengoku-jidai); [Settle Cali.](#settle-cali); [The Age of Napoleon, v1.2 of the Scenario League](#the-age-of-napoleon-v12-of-the-scenario-league); [The World of Jules Verne](#the-world-of-jules-verne); [Gulf War](#gulf-war); [X-COM](#x-com); [USA 2010](#usa-2010); [Mammoth](#mammoth); [Paradise World](#paradise-world); [Six Days and Six Hours](#six-days-and-six-hours); [The New World](#the-new-world); [Atlantis](#atlantis); [Bears at Play](#bears-at-play); [Santa is Coming](#santa-is-coming); [Battle of the Sexes](#battle-of-the-sexes); [The Age of Reptiles](#the-age-of-reptiles); [Civ-Life!](#civ-life); [Midgard, of Fantastic Worlds](#midgard-of-fantastic-worlds); [Master of Magic](#master-of-magic); [Mars Now!](#mars-now); [Ice Planet](#ice-planet); [Master of Orion](#master-of-orion); [After the Apocalypse](#after-the-apocalypse); [Midgard, of Test of Time](#midgard-of-test-of-time).
 
-**Still to be played**: The Rise of Rome; Roman Civil Wars; The Fall of Great Kesh; The Conquest of Britain; The Mongol Horde; The Spanish Armada; The Thirty Years' War; The Habsburg Bid for Mastery; Bonaparte II; War of 1812; Blood and Iron; The Boer War; The Great Game, Russia and England in Central Asia; East Wind, Rain; World War One; Total War; The Alien Invasion; Iron Curtain; The Falklands War; Yom Kipur, Day of Treason; Atolon; Zeus; Hidden.
+**Not played enough to say**: The Rise of Rome; The Fall of Great Kesh; The Conquest of Britain; The Mongol Horde; The Habsburg Bid for Mastery; Blood and Iron; The Great Game, Russia and England in Central Asia; East Wind, Rain; World War One; Total War; The Alien Invasion; Iron Curtain; Atolon; Zeus; Hidden.
 
 ## Ancient
 
@@ -138,6 +148,30 @@ Nobody wins. The best game: the Carthaginians, stalemate with 29 points, the ori
 ```bash
 cargo run --release -p totui --bin totplay -- --watch=Scenario/Hannibal/Hannibal.scn --seed=2 --bots=builtin-1,6=original-units-1 --follow=6
 cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/Hannibal/Hannibal.scn --seed=2 --bots=builtin-1,6=original-units-1 --follow=6
+```
+
+### Roman Civil Wars
+
+Dec 55 to Feb 27 B.C. Test of Time, made by its players, in `Scenario/Roman Civil Wars`.
+Each civilization is judged by its own objectives: 24 of 53 points are a marginal victory, 36 a decisive one; 12 or fewer a marginal defeat, 6 or fewer a decisive one.
+
+| Who plays | Civilization | Won | Decisive | Stalemate | Lost | Games | Faulty | About a game |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| the original's for the Roman Senate, ToTEngine's own for the others | Roman Senate | 0 | 0 | 24 | 0 | 24 | 0 | 49 s |
+| the original's for the Syrian Legions, ToTEngine's own for the others | Syrian Legions | 0 | 0 | 8 | 16 | 24 | 0 | 51 s |
+| the original's for the Gauls, ToTEngine's own for the others | Gauls | 0 | 0 | 6 | 18 | 24 | 0 | 44 s |
+| the original's for the Egyptians, ToTEngine's own for the others | Egyptians | 0 | 0 | 2 | 22 | 24 | 0 | 41 s |
+| the original's for the Parthians, ToTEngine's own for the others | Parthians | 0 | 0 | 7 | 17 | 24 | 0 | 74 s |
+| the original's for the Spanish Legions, ToTEngine's own for the others | Spanish Legions | 0 | 0 | 0 | 24 | 24 | 0 | 50 s |
+| the original's for the Cisalpine Legions, ToTEngine's own for the others | Cisalpine Legions | 0 | 0 | 0 | 24 | 24 | 0 | 40 s |
+
+No civilization won with the original's AI for all or with ToTEngine's own for all, 24 games each.
+
+Nobody wins. The best game: the Syrian Legions, stalemate with 21 points, the original's for the Syrian Legions, ToTEngine's own for the others, seed 10.
+
+```bash
+cargo run --release -p totui --bin totplay -- "--watch=Scenario/Roman Civil Wars/RomCivWars.SCN" --seed=10 --bots=builtin-1,2=original-units-1 --follow=2
+cargo run --release -p totui --features desktop --bin totdesktop -- "--watch=Scenario/Roman Civil Wars/RomCivWars.SCN" --seed=10 --bots=builtin-1,2=original-units-1 --follow=2
 ```
 
 ### Constantine
@@ -494,6 +528,107 @@ cargo run --release -p totui --bin totplay -- --watch=Scenario/ItalianWars/Italy
 cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/ItalianWars/Italy.scn --seed=1 --bots=original-units-1
 ```
 
+### The Spanish Armada
+
+Jan 1584 to Jan 1589. The Scenario League. It goes into `Scenario/Armada` of your Test of Time installation; [where to get it](scenarios.md).
+The objectives of the Spanish decide: 12 of 41 points are a marginal victory, 24 a decisive one; 10 or fewer a marginal defeat, 8 or fewer a decisive one.
+
+| Who plays | Civilization | Won | Decisive | Stalemate | Lost | Games | Faulty | About a game |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| the original's AI for all | Spanish | 6 | 0 | 3 | 15 | 24 | 0 | 6 s |
+| ToTEngine's own for all | Spanish | 0 | 0 | 0 | 24 | 24 | 0 | 5 s |
+| the original's for the Spanish, ToTEngine's own for the others | Spanish | 24 | 1 | 0 | 0 | 24 | 0 | 6 s |
+
+**Spanish: decisive victory** with 24 points, the original's for the Spanish, ToTEngine's own for the others, seed 7. They win 24 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/Armada/armada.scn --seed=7 --bots=builtin-1,6=original-units-1 --follow=6
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/Armada/armada.scn --seed=7 --bots=builtin-1,6=original-units-1 --follow=6
+```
+
+**Spanish, the closest contest: marginal victory** with 12 points, the original's AI for all, seed 1. They win 6 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/Armada/armada.scn --seed=1 --bots=original-units-1 --follow=6
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/Armada/armada.scn --seed=1 --bots=original-units-1 --follow=6
+```
+
+### The Thirty Years' War
+
+Mar 1618 to June 1648. The Scenario League. It goes into `Scenario/30YearsWar` of your Test of Time installation; [where to get it](scenarios.md).
+Each civilization is judged by its own objectives: 45 of 253 points are a marginal victory, 60 a decisive one; 35 or fewer a marginal defeat, 25 or fewer a decisive one.
+
+| Who plays | Civilization | Won | Decisive | Stalemate | Lost | Games | Faulty | About a game |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| the original's AI for all | Spanish | 5 | 0 | 16 | 3 | 24 | 0 | 30 s |
+| the original's AI for all | Swedish | 11 | 2 | 7 | 6 | 24 | 0 | 30 s |
+| the original's AI for all | Protestants | 1 | 0 | 4 | 19 | 24 | 0 | 30 s |
+| ToTEngine's own for all | Polish | 4 | 0 | 15 | 5 | 24 | 0 | 24 s |
+| the original's for the Imperials, ToTEngine's own for the others | Imperials | 0 | 0 | 0 | 24 | 24 | 0 | 30 s |
+| the original's for the Imperials, ToTEngine's own for the others | Polish | 11 | 1 | 10 | 3 | 24 | 0 | 30 s |
+| the original's for the Danish, ToTEngine's own for the others | Danish | 0 | 0 | 0 | 24 | 24 | 0 | 29 s |
+| the original's for the Danish, ToTEngine's own for the others | Polish | 18 | 2 | 4 | 2 | 24 | 0 | 29 s |
+| the original's for the French, ToTEngine's own for the others | French | 0 | 0 | 0 | 24 | 24 | 0 | 31 s |
+| the original's for the French, ToTEngine's own for the others | Polish | 10 | 0 | 11 | 3 | 24 | 0 | 31 s |
+| the original's for the Spanish, ToTEngine's own for the others | Danish | 1 | 0 | 4 | 19 | 24 | 0 | 26 s |
+| the original's for the Spanish, ToTEngine's own for the others | Spanish | 0 | 0 | 7 | 17 | 24 | 0 | 26 s |
+| the original's for the Spanish, ToTEngine's own for the others | Polish | 7 | 0 | 12 | 5 | 24 | 0 | 26 s |
+| the original's for the Swedish, ToTEngine's own for the others | Swedish | 0 | 0 | 1 | 23 | 24 | 0 | 33 s |
+| the original's for the Swedish, ToTEngine's own for the others | Polish | 2 | 0 | 14 | 8 | 24 | 0 | 33 s |
+| the original's for the Polish, ToTEngine's own for the others | Danish | 1 | 0 | 11 | 12 | 24 | 0 | 28 s |
+| the original's for the Polish, ToTEngine's own for the others | Polish | 0 | 0 | 8 | 16 | 24 | 0 | 28 s |
+| the original's for the Protestants, ToTEngine's own for the others | Polish | 10 | 0 | 12 | 2 | 24 | 0 | 38 s |
+| the original's for the Protestants, ToTEngine's own for the others | Protestants | 0 | 0 | 0 | 24 | 24 | 0 | 38 s |
+
+**Polish: decisive victory** with 61 points, the original's for the Danish, ToTEngine's own for the others, seed 6. They win 18 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/30YearsWar/30years.SCN --seed=6 --bots=builtin-1,2=original-units-1 --follow=6
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/30YearsWar/30years.SCN --seed=6 --bots=builtin-1,2=original-units-1 --follow=6
+```
+
+**Polish, the closest contest: decisive victory** with 62 points, the original's for the Imperials, ToTEngine's own for the others, seed 19. They win 11 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/30YearsWar/30years.SCN --seed=19 --bots=builtin-1,1=original-units-1 --follow=6
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/30YearsWar/30years.SCN --seed=19 --bots=builtin-1,1=original-units-1 --follow=6
+```
+
+**Swedish: decisive victory** with 64 points, the original's AI for all, seed 12. They win 11 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/30YearsWar/30years.SCN --seed=12 --bots=original-units-1 --follow=5
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/30YearsWar/30years.SCN --seed=12 --bots=original-units-1 --follow=5
+```
+
+**Spanish: marginal victory** with 45 points, the original's AI for all, seed 2. They win 5 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/30YearsWar/30years.SCN --seed=2 --bots=original-units-1 --follow=4
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/30YearsWar/30years.SCN --seed=2 --bots=original-units-1 --follow=4
+```
+
+**Protestants: marginal victory** with 47 points, the original's AI for all, seed 11. They win 1 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/30YearsWar/30years.SCN --seed=11 --bots=original-units-1 --follow=7
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/30YearsWar/30years.SCN --seed=11 --bots=original-units-1 --follow=7
+```
+
+**Danish: marginal victory** with 49 points, the original's for the Spanish, ToTEngine's own for the others, seed 1. They win 1 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/30YearsWar/30years.SCN --seed=1 --bots=builtin-1,4=original-units-1 --follow=2
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/30YearsWar/30years.SCN --seed=1 --bots=builtin-1,4=original-units-1 --follow=2
+```
+
+**Danish, the closest contest: marginal victory** with 48 points, the original's for the Polish, ToTEngine's own for the others, seed 19. They win 1 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/30YearsWar/30years.SCN --seed=19 --bots=builtin-1,6=original-units-1 --follow=2
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/30YearsWar/30years.SCN --seed=19 --bots=builtin-1,6=original-units-1 --follow=2
+```
+
 ### The English Civil War
 
 Aug 1642 to Jan 1649. The Scenario League. It goes into `Scenario/EnglishCivilWar` of your Test of Time installation; [where to get it](scenarios.md).
@@ -583,6 +718,58 @@ cargo run --release -p totui --bin totplay -- "--watch=Scenario/TAONv1.2/The Age
 cargo run --release -p totui --features desktop --bin totdesktop -- "--watch=Scenario/TAONv1.2/The Age of Napoleon.scn" --seed=1 --bots=original-units-1
 ```
 
+### Bonaparte II
+
+May 1803 to Sept 1815. The Scenario League. It goes into `Scenario/Bonaparte2` of your Test of Time installation; [where to get it](scenarios.md).
+The objectives of the French decide: 50 of 251 points are a marginal victory, 120 a decisive one; 36 or fewer a marginal defeat, 30 or fewer a decisive one.
+
+| Who plays | Civilization | Won | Decisive | Stalemate | Lost | Games | Faulty | About a game |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| the original's AI for all | French | 22 | 0 | 2 | 0 | 24 | 0 | 77 s |
+| ToTEngine's own for all | French | 17 | 0 | 7 | 0 | 24 | 0 | 90 s |
+| the original's for the French, ToTEngine's own for the others | French | 24 | 0 | 0 | 0 | 24 | 0 | 66 s |
+
+**French: marginal victory** with 79 points, the original's for the French, ToTEngine's own for the others, seed 1. They win 24 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/Bonaparte2/bonapart.scn --seed=1 --bots=builtin-1,3=original-units-1 --follow=3
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/Bonaparte2/bonapart.scn --seed=1 --bots=builtin-1,3=original-units-1 --follow=3
+```
+
+**French, the closest contest: marginal victory** with 55 points, ToTEngine's own for all, seed 1. They win 17 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/Bonaparte2/bonapart.scn --seed=1 --bots=builtin-1 --follow=3
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/Bonaparte2/bonapart.scn --seed=1 --bots=builtin-1 --follow=3
+```
+
+### War of 1812
+
+July 1812 to June 1816. The Scenario League. It goes into `Scenario/War1812` of your Test of Time installation; [where to get it](scenarios.md).
+The objectives of the Americans decide: 24 of 28 points are a marginal victory, 27 a decisive one; 20 or fewer a marginal defeat, 10 or fewer a decisive one.
+
+| Who plays | Civilization | Won | Decisive | Stalemate | Lost | Games | Faulty | About a game |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| the original's AI for all | Americans | 4 | 2 | 0 | 20 | 24 | 0 | 2 s |
+| ToTEngine's own for all | Americans | 15 | 9 | 8 | 1 | 24 | 0 | 2 s |
+| the original's for the Americans, ToTEngine's own for the others | Americans | 7 | 2 | 0 | 17 | 24 | 0 | 2 s |
+
+In some games an event of the scenario removes every civilization before the last date, and they count as lost for all: 20 of 24 with the original's AI for all; 17 of 24 with the original's for the Americans, ToTEngine's own for the others.
+
+**Americans: decisive victory** with 28 points, ToTEngine's own for all, seed 2. They win 15 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/War1812/1812.scn --seed=2 --bots=builtin-1 --follow=5
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/War1812/1812.scn --seed=2 --bots=builtin-1 --follow=5
+```
+
+**Americans, the closest contest: decisive victory** with 28 points, the original's for the Americans, ToTEngine's own for the others, seed 7. They win 7 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/War1812/1812.scn --seed=7 --bots=builtin-1,5=original-units-1 --follow=5
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/War1812/1812.scn --seed=7 --bots=builtin-1,5=original-units-1 --follow=5
+```
+
 ## Industrial
 
 ### The World of Jules Verne
@@ -612,6 +799,31 @@ The objectives of the Federals decide: 46 of 60 points are a marginal victory, 5
 ```bash
 cargo run --release -p totui --bin totplay -- --watch=Scenario/CIVILWAR/civilwar.SCN --seed=2 --bots=builtin-1,5=original-units-1 --follow=5
 cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/CIVILWAR/civilwar.SCN --seed=2 --bots=builtin-1,5=original-units-1 --follow=5
+```
+
+### The Boer War
+
+Jan 1899 to July 1914. The Scenario League. It goes into `Scenario/BoerWar` of your Test of Time installation; [where to get it](scenarios.md).
+The objectives of the Boers decide: 18 of 39 points are a marginal victory, 25 a decisive one; 12 or fewer a marginal defeat, 6 or fewer a decisive one.
+
+| Who plays | Civilization | Won | Decisive | Stalemate | Lost | Games | Faulty | About a game |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| the original's AI for all | Boers | 18 | 0 | 6 | 0 | 24 | 0 | 21 s |
+| ToTEngine's own for all | Boers | 1 | 0 | 23 | 0 | 24 | 0 | 17 s |
+| the original's for the Boers, ToTEngine's own for the others | Boers | 24 | 20 | 0 | 0 | 24 | 0 | 18 s |
+
+**Boers: decisive victory** with 25 points, the original's for the Boers, ToTEngine's own for the others, seed 2. They win 24 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/BoerWar/BoerWar.scn --seed=2 --bots=builtin-1,5=original-units-1 --follow=5
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/BoerWar/BoerWar.scn --seed=2 --bots=builtin-1,5=original-units-1 --follow=5
+```
+
+**Boers, the closest contest: marginal victory** with 22 points, the original's AI for all, seed 1. They win 18 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/BoerWar/BoerWar.scn --seed=1 --bots=original-units-1 --follow=5
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/BoerWar/BoerWar.scn --seed=1 --bots=original-units-1 --follow=5
 ```
 
 ## World wars
@@ -725,6 +937,56 @@ The file sets no objectives to win by, so nobody wins: the game goes to its last
 ```bash
 cargo run --release -p totui --bin totplay -- --watch=Scenario/PARADISE/PARADISE.SCN --seed=1 --bots=original-units-1
 cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/PARADISE/PARADISE.SCN --seed=1 --bots=original-units-1
+```
+
+### The Falklands War
+
+Apr 1982 to Apr 1983. The Scenario League. It goes into `Scenario/Falklands` of your Test of Time installation; [where to get it](scenarios.md).
+The objectives of the Argentinians decide: 6 of 9 points are a marginal victory, 9 a decisive one; 3 or fewer a marginal defeat, 0 or fewer a decisive one.
+
+| Who plays | Civilization | Won | Decisive | Stalemate | Lost | Games | Faulty | About a game |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| the original's AI for all | Argentinians | 13 | 6 | 0 | 11 | 24 | 0 | 0 s |
+| ToTEngine's own for all | Argentinians | 23 | 18 | 0 | 1 | 24 | 0 | 0 s |
+| the original's for the Argentinians, ToTEngine's own for the others | Argentinians | 24 | 22 | 0 | 0 | 24 | 0 | 0 s |
+
+**Argentinians: decisive victory** with 9 points, the original's for the Argentinians, ToTEngine's own for the others, seed 1. They win 24 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/Falklands/falkland.scn --seed=1 --bots=builtin-1,5=original-units-1 --follow=5
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/Falklands/falkland.scn --seed=1 --bots=builtin-1,5=original-units-1 --follow=5
+```
+
+**Argentinians, the closest contest: decisive victory** with 9 points, the original's AI for all, seed 3. They win 13 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/Falklands/falkland.scn --seed=3 --bots=original-units-1 --follow=5
+cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Scenario/Falklands/falkland.scn --seed=3 --bots=original-units-1 --follow=5
+```
+
+### Yom Kipur, Day of Treason
+
+Oct 1973 to Oct 1976. The Scenario League. It goes into `Scenario/YomKipur` of your Test of Time installation; [where to get it](scenarios.md).
+The objectives of the Israelis decide: 14 of 35 points are a marginal victory, 20 a decisive one; 14 or fewer a marginal defeat, 5 or fewer a decisive one.
+
+| Who plays | Civilization | Won | Decisive | Stalemate | Lost | Games | Faulty | About a game |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| the original's AI for all | Israelis | 23 | 11 | 0 | 1 | 24 | 0 | 11 s |
+| ToTEngine's own for all | Israelis | 24 | 24 | 0 | 0 | 24 | 0 | 56 s |
+| the original's for the Israelis, ToTEngine's own for the others | Israelis | 24 | 24 | 0 | 0 | 24 | 0 | 27 s |
+
+**Israelis: decisive victory** with 28 points, ToTEngine's own for all, seed 1. They win 24 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- "--watch=Scenario/YomKipur/Yom Kipur War.scn" --seed=1 --bots=builtin-1 --follow=5
+cargo run --release -p totui --features desktop --bin totdesktop -- "--watch=Scenario/YomKipur/Yom Kipur War.scn" --seed=1 --bots=builtin-1 --follow=5
+```
+
+**Israelis, the closest contest: decisive victory** with 21 points, the original's AI for all, seed 3. They win 23 of 24 games so.
+
+```bash
+cargo run --release -p totui --bin totplay -- "--watch=Scenario/YomKipur/Yom Kipur War.scn" --seed=3 --bots=original-units-1 --follow=5
+cargo run --release -p totui --features desktop --bin totdesktop -- "--watch=Scenario/YomKipur/Yom Kipur War.scn" --seed=3 --bots=original-units-1 --follow=5
 ```
 
 ### Six Days and Six Hours

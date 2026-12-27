@@ -197,7 +197,8 @@ impl WorldState {
     }
 
     /// A ship steps to `to` (ocean, or its own city) taking its cargo.
-    pub(crate) fn sail(&mut self, rules: &Rules, ship: usize, to: (u16, u16)) {
+    /// Answers with all that moved.
+    pub(crate) fn sail(&mut self, rules: &Rules, ship: usize, to: (u16, u16)) -> Vec<usize> {
         let from = (self.units[ship].x, self.units[ship].y);
         let from_land = self
             .map
@@ -242,6 +243,7 @@ impl WorldState {
                 }
             }
         }
+        group
     }
 
     /// Re-order a tile's stack ships first, otherwise keeping its order, as
@@ -499,6 +501,7 @@ mod tests {
                 owner: vec![15; n],
                 resource_seed: 0,
                 huts_enabled: false,
+                other_seeds: Vec::new(),
             };
             if computer {
                 w.native_ai.as_mut().unwrap().tables[1].policy[1] = f[16].parse().unwrap();
@@ -647,6 +650,7 @@ mod tests {
             owner: vec![15; n],
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w.cities.iter_mut().for_each(|c| c.city_id = 0);
         let mut settlers = w.units[0].clone();

@@ -102,6 +102,69 @@ fn the_camera_stops_at_the_end_of_the_map() {
     }
 }
 
+/// It begins at home, whoever is followed, and shows nothing beyond the map.
+#[test]
+fn it_begins_where_the_followed_side_is_at_home() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    let (mut places, mut elsewhere) = (std::collections::BTreeSet::new(), 0);
+    for civ in 1..8 {
+        c.pan = (5000., 5000.);
+        c.show_from(Some(Follow::Civ(civ)), None, false);
+        let v = c.view().unwrap();
+        let at = c
+            .loaded
+            .as_ref()
+            .unwrap()
+            .session
+            .watched_home(civ)
+            .unwrap();
+        let there = v.observation.cities.iter().find(|k| (k.x, k.y) == at);
+        assert_eq!(there.unwrap().owner, civ);
+        assert!(c.spot_for_tests(at).is_some(), "{civ} at {at:?}");
+        let (_, my, _, mh) = c.map_rect();
+        let bottom = c.pan.1 + f64::from(v.observation.h - 1) * 16. * c.zoom;
+        assert!(c.pan.1 <= my + 39. && bottom >= my + mh - 1., "{civ}");
+        places.insert(at);
+        let first = v.observation.cities.iter().find(|k| k.owner == civ);
+        elsewhere += usize::from(first.map(|k| (k.x, k.y)) != Some(at));
+    }
+    assert_eq!(places.len(), 7);
+    assert!(elsewhere > 0, "the capital, not any city");
+}
+
+/// At the fastest speed nothing glides, but the city that is told of is in the picture.
+#[test]
+fn the_fastest_speed_shows_the_city_it_tells_of() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    key(&mut c, "4");
+    let mut moved = 0;
+    for _ in 0..4000 {
+        let (pan, had) = (c.pan, show(&c).caption.clone());
+        pass(&mut c, 5.);
+        let Some((_, line)) = show(&c).caption.clone().filter(|l| Some(l) != had.as_ref()) else {
+            continue;
+        };
+        let towns = c.view().unwrap().observation.cities;
+        let told = towns
+            .iter()
+            .find(|k| line.contains(&format!("take {} from", k.name)));
+        if let Some(k) = told.filter(|_| line.contains("West Romans")) {
+            assert!(c.comfortably_in_view((k.x, k.y), true), "{line}");
+            moved += usize::from(c.pan != pan);
+        }
+        if moved > 1 {
+            return;
+        }
+    }
+    panic!("{moved} times");
+}
+
 /// Ticks until the round has been played and its telling begins.
 fn play_round(c: &mut Client) {
     for _ in 0..4000 {
@@ -119,6 +182,8 @@ fn a_round_is_told_scene_by_scene_and_catches_up_with_the_game() {
     let Some(mut c) = rome(scratch.path()) else {
         return;
     };
+    // In captions and cards, without the list of events.
+    key(&mut c, "m");
     let before = show(&c).pieces.clone();
     let opening = show(&c).head.clone();
     assert!(opening.when.ends_with("Turn 0"), "{}", opening.when);
@@ -852,9 +917,190 @@ fn a_film_shows_the_map_through_its_words_and_hides_them() {
     key(&mut c, "l");
     assert!(!has(&c, "Byzantines") && glass(&c) == 0);
     c.watch.as_mut().unwrap().show.caption = Some((1, "Something is told".into()));
+    // The list of events takes the caption's place; without it the caption is there, and then nothing.
+    assert!(!has(&c, "Something is told"));
+    key(&mut c, "m");
     assert!(has(&c, "Something is told") && glass(&c) == 1);
     key(&mut c, "m");
     assert!(!has(&c, "Something is told") && glass(&c) == 0);
     key(&mut c, "h");
     assert!(!has(&c, "Something is told"));
+}
+
+/// Every entry in the colours of those it names, the winner of a fight first and bold.
+#[test]
+fn the_list_of_events_says_who_is_who() {
+    use super::draw::letters;
+    use super::list::Sign;
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    c.stage_w = 1365.;
+    key(&mut c, "3");
+    for _ in 0..4000 {
+        pass(&mut c, 5.);
+        if c.view().unwrap().observation.turn >= 3 {
+            break;
+        }
+    }
+    let civs: Vec<_> = (0..8).map(|civ| (civ, c.civ_words(civ))).collect();
+    let list = &c.watch.as_ref().unwrap().chronicle;
+    let items: Vec<_> = list.all().collect();
+    let turns: std::collections::BTreeSet<_> = items.iter().map(|i| i.0).collect();
+    assert!(turns.len() >= 2 && items.len() <= 3 * 10, "{items:#?}");
+    let (mut fights, mut taken) = (0, 0);
+    for (_, item) in &items {
+        // "Francs", "Franc Knights": in the Francs' own colour.
+        for part in &item.parts {
+            let named = civs.iter().find(|(_, (plural, _))| *plural == part.text);
+            if let Some((civ, _)) = named {
+                assert_eq!(part.color, letters(*civ), "{item:?}");
+            }
+        }
+        match item.sign {
+            Sign::Fight if item.then.is_none() => {
+                fights += 1;
+                let winner = item.civ.unwrap();
+                assert!(item.parts[0].bold && item.parts[0].color == letters(winner));
+                assert!(item.parts[2].color != letters(winner), "{item:?}");
+            }
+            Sign::Taken => {
+                taken += 1;
+                assert_eq!(item.parts[0].color, letters(item.civ.unwrap()));
+                assert!(item.parts[1].text.starts_with(" take"), "{item:?}");
+            }
+            _ => {}
+        }
+    }
+    assert!(fights > 0 && taken > 0, "{items:#?}");
+}
+
+#[test]
+fn an_entry_takes_the_camera_there_and_the_wheel_goes_back() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    // Beside the map on both stages, and over a film's right edge.
+    for (width, film) in [(1024., false), (1365., false), (1365., true)] {
+        c.stage_w = width;
+        if film != c.filming() {
+            key(&mut c, "h");
+        }
+        let (mx, my, mw, mh) = c.map_rect();
+        let (x, y, w, h) = c.list_rect().unwrap();
+        assert!(x + w <= width && y >= my && y + h <= 768.);
+        assert_eq!(film, x < mx + mw, "{x} {mx} {mw}");
+        assert!(film || y + h <= my + mh);
+        // The controls lie under it.
+        let ends = c.watch_buttons().into_iter().map(|b| b.x + b.w);
+        assert!(ends.fold(0., f64::max) <= width - 8.);
+    }
+    key(&mut c, "h");
+    key(&mut c, "4");
+    for _ in 0..4000 {
+        pass(&mut c, 5.);
+        if c.view().unwrap().observation.turn >= 6 {
+            break;
+        }
+    }
+    let list = |c: &Client| c.watch.as_ref().unwrap().chronicle.back();
+    let (x, y, _, h) = c.list_rect().unwrap();
+    let (x, middle) = (x + 60., y + h / 2.);
+    let wheel = |delta| Input::Wheel {
+        x,
+        y: middle,
+        delta,
+    };
+    send(&mut c, wheel(1));
+    assert_eq!(list(&c), 0, "nothing is newer than the newest");
+    send(&mut c, wheel(-1));
+    let back = list(&c);
+    assert!(back > 0);
+    // What comes meanwhile does not move the page.
+    let turn = c.view().unwrap().observation.turn;
+    for _ in 0..4000 {
+        pass(&mut c, 5.);
+        if c.view().unwrap().observation.turn >= turn + 2 {
+            break;
+        }
+    }
+    assert!(list(&c) > back);
+    // Beside the list the wheel does nothing.
+    let now = list(&c);
+    send(
+        &mut c,
+        Input::Wheel {
+            x: 200.,
+            y: 400.,
+            delta: -1,
+        },
+    );
+    assert_eq!(list(&c), now);
+
+    // A click on each line that is there: the game waits, and the place is in the picture.
+    assert!(c.frame().advancing);
+    let mut places = 0;
+    let mut at = y + 4.;
+    while at < y + h - 24. {
+        send(&mut c, Input::Click { x, y: at });
+        if let Some(place) = c.watch.as_ref().unwrap().chronicle.looked_at() {
+            places += 1;
+            assert!(!c.frame().advancing);
+            assert!(c.comfortably_in_view(place, true), "{place:?}");
+        }
+        at += 20.;
+    }
+    assert!(places > 5, "{places}");
+    // The line with what is newer leads back to it, and the game goes on by the key.
+    send(&mut c, Input::Click { x, y: y + h - 6. });
+    assert_eq!(list(&c), 0);
+    key(&mut c, " ");
+    assert!(c.frame().advancing && c.watch.as_ref().unwrap().chronicle.looked_at().is_none());
+}
+
+#[test]
+fn names_in_an_authors_words_take_their_owners_colours() {
+    use super::draw::letters;
+    use super::list::coloured;
+    let names = [
+        ("Romans".to_string(), 1),
+        ("West Romans".to_string(), 2),
+        ("Köln".to_string(), 3),
+        (String::new(), 4),
+    ];
+    let parts = coloured("The West Romans, not Romansch, take Köln.", &names);
+    let said: String = parts.iter().map(|p| p.text.as_str()).collect();
+    assert_eq!(said, "The West Romans, not Romansch, take Köln.");
+    let named: Vec<_> = (parts.iter())
+        .filter(|p| p.color != style::TEXT)
+        .map(|p| (p.text.as_str(), p.color.as_str()))
+        .collect();
+    assert_eq!(named, [("West Romans", letters(2)), ("Köln", letters(3))]);
+}
+
+#[test]
+fn lines_of_several_colours_keep_to_their_room() {
+    let parts = [
+        Part::new("West Roman WRE Legion", "#ff0000").bold(),
+        Part::new(" beats Anglo-Saxon ", "#ffffff"),
+        Part::new("Rome", "#00ff00"),
+        Part::new("'s Archer; 12 units fall", "#ffffff"),
+    ];
+    let whole: String = parts.iter().map(|p| p.text.as_str()).collect();
+    for room in [90., 140., 260., 900.] {
+        let lines = style::wrap_parts(&parts, 15, room);
+        let said: Vec<String> = (lines.iter())
+            .map(|l| l.iter().map(|p| p.text.as_str()).collect())
+            .collect();
+        assert_eq!(said.concat(), whole);
+        for line in &said {
+            assert!(style::letters_width(line.trim_end(), 15) <= room, "{line}");
+        }
+        // A word of two colours is not broken.
+        assert!(said.iter().any(|l| l.contains("Rome's")), "{said:?}");
+        assert_eq!(lines.len() == 1, room == 900.);
+    }
+    assert!(style::wrap_parts(&[], 15, 100.).concat().is_empty());
 }

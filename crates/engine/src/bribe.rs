@@ -176,6 +176,7 @@ impl WorldState {
         u.home = home.map_or(0xff, |(c, _)| c as u8);
         u.moves_left = moves_left;
         u.orders = crate::unit_orders::NONE;
+        self.notice(target, owner);
         if let Some(i) = self.map.stored_index(at.0, at.1) {
             self.map.owner[i] = briber & 0x0f;
         }

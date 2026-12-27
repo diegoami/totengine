@@ -29,7 +29,7 @@
 //! just before counts as returning. Without a map (-1) the unit spends its movement and stays, and the
 //! routine still answers yes.
 //!
-//! **Nothing calls this**: the engine plays one map. Units here are records of the tile's x, y, with the
+//! Called by [`crate::crossing`] for its answer. Units here are records of the tile's x, y, with the
 //! original's own stack links.
 
 use crate::map_choice::{city_owner, is_sea, unit_owner};

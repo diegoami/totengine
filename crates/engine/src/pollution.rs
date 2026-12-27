@@ -131,11 +131,11 @@ pub struct CityPollution {
 
 /// The terrains the rules close to all units, bit `t` for terrain `t`: field 15 of the `@TERRAIN`
 /// row is `yes`, which the original keeps as -2 in the landing table (`0x66f8c6`, `0x5706e4`).
-pub(crate) fn impassable_land(rules: &Rules) -> u16 {
+pub(crate) fn impassable_land(rules: &Rules, y: u16) -> u16 {
     let rows = rules.section("TERRAIN").map_or(&[][..], |s| &s.rows);
     (0..11)
         .filter(|&t| {
-            rows.get(t)
+            rows.get(crate::several_maps::ground_of(y) + t)
                 .and_then(|r| r.get(15))
                 .is_some_and(|v| v.trim().eq_ignore_ascii_case("yes"))
         })
@@ -341,9 +341,14 @@ impl WorldState {
     /// irrigation and mines; of the rest a pattern of tiles dries to desert or plains. Returns
     /// the tiles redrawn for `watcher`.
     pub fn warm_terrain(&mut self, severity: i8, watcher: u8) -> Vec<(u16, u16)> {
+        self.warm_map(0, severity, watcher)
+    }
+
+    fn warm_map(&mut self, map: usize, severity: i8, watcher: u8) -> Vec<(u16, u16)> {
         let severity = i32::from(severity);
         let mut drawn = Vec::new();
-        for i in 0..self.map.terrain.len() {
+        let surface = self.map.terrain.len() / self.map.maps();
+        for i in map * surface..(map + 1) * surface {
             let at = self.map.place(i);
             let (x, y) = (i32::from(at.0), i32::from(at.1));
             let terrain = self.map.terrain[i] & 15;
@@ -407,14 +412,20 @@ impl WorldState {
             civ: (self.cities[index].owner & 7) as u8,
             quiet: false,
         };
-        let done = self.city_pollution(index, intensity, impassable_land(rules), watch, true);
-        self.count_pollution(done.counted);
+        let done = self.city_pollution(
+            index,
+            intensity,
+            impassable_land(rules, self.cities[index].y),
+            watch,
+            true,
+        );
+        self.count_pollution(done.counted, self.cities[index].y);
         done
     }
 
     /// New polluted tiles on the live counter `0x607662`.
-    pub(crate) fn count_pollution(&mut self, tiles: u16) {
-        let polluted = &mut self.warming.live.polluted;
+    pub(crate) fn count_pollution(&mut self, tiles: u16, y: u16) {
+        let polluted = &mut self.warming.at(y).polluted;
         *polluted = polluted.wrapping_add(tiles as i16);
     }
 
@@ -422,7 +433,7 @@ impl WorldState {
     /// the live counter `0x607660`.
     pub(crate) fn count_tally(&mut self, index: usize) {
         let seen = self.tally_pollution(index);
-        let tally = &mut self.warming.live.tally;
+        let tally = &mut self.warming.at(self.cities[index].y).tally;
         *tally = tally.wrapping_add(seen as i16);
     }
 
@@ -432,7 +443,9 @@ impl WorldState {
     pub fn global_warming(&mut self, watch: Watch) -> (Vec<MapWarming>, Vec<(u16, u16)>) {
         let mut solar = vec![0; self.warming.maps.len()];
         for city in self.cities.iter().filter(|c| c.city_id != 0) {
-            if let Some(count) = solar.get_mut(usize::from(city.map_id)) {
+            if let Some(count) =
+                solar.get_mut(usize::from(city.map_id) + crate::several_maps::map_of(city.y))
+            {
                 *count += i32::from(city.has_building(SOLAR_PLANT));
             }
         }
@@ -440,8 +453,11 @@ impl WorldState {
             .warming
             .update(self.human_mask.count_ones() as i32, &solar, watch.quiet);
         let mut drawn = Vec::new();
-        for severity in steps.iter().filter(|s| s.map == 0).filter_map(|s| s.warmed) {
-            drawn = self.warm_terrain(severity, watch.civ);
+        let maps = self.map.maps();
+        for step in steps.iter().filter(|s| s.map < maps) {
+            if let Some(severity) = step.warmed {
+                drawn.extend(self.warm_map(step.map, severity, watch.civ));
+            }
         }
         (steps, drawn)
     }
@@ -512,6 +528,34 @@ impl Warming {
         };
         loaded.maps[0] = loaded.live;
         loaded
+    }
+
+    /// The rows of the other maps, which the loader takes as they are ([`Self::load`]). (Policy: what it spills there
+    /// from the dropped live copy is only known for the first map.)
+    pub(crate) fn elsewhere(saved: &tot_kit::SavedWarming, maps: usize) -> Vec<Counters> {
+        let rows = saved.maps.iter().take(maps).skip(1);
+        rows.map(|&(pressure, warmed, tally, polluted)| Counters {
+            pressure: pressure as i8,
+            warmed: warmed as i8,
+            tally: tally as i16,
+            polluted: polluted as i16,
+        })
+        .collect()
+    }
+
+    /// The other maps of the file come in.
+    pub(crate) fn join(&mut self, others: &[Counters]) {
+        self.maps.extend(others);
+    }
+
+    /// The counters of the map on which `y` lies: the live copy for the current one.
+    pub(crate) fn at(&mut self, y: u16) -> &mut Counters {
+        let map = crate::several_maps::map_of(y);
+        if map == self.current || map >= self.maps.len() {
+            &mut self.live
+        } else {
+            &mut self.maps[map]
+        }
     }
 
     /// Whether any counter was ever moved from 0 and is still there.
@@ -636,6 +680,7 @@ mod tests {
             owner: bytes(f["own"], 1),
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         let blank = base.cities[0].clone();
         w.cities = f
@@ -1048,6 +1093,7 @@ mod tests {
             owner,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w
     }

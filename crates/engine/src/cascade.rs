@@ -166,6 +166,7 @@ impl WorldState {
             .iter()
             .enumerate()
             .filter(|(_, c)| c.city_id != 0 && c.map_id == 0 && civs.contains(&(c.owner as u8)))
+            .filter(|(_, c)| crate::several_maps::same_map(c.y, at.1))
             .map(|(i, c)| (self.city_distance(at, c), std::cmp::Reverse(i), i))
             .min()
             .map(|(_, _, i)| i)
@@ -178,6 +179,7 @@ impl WorldState {
         for (i, c) in self.cities.iter().enumerate() {
             if c.city_id == 0
                 || c.map_id != 0
+                || !crate::several_maps::same_map(c.y, at.1)
                 || c.owner as u8 != civ
                 || !self.touches_water(i, body)
             {
@@ -348,6 +350,7 @@ mod tests {
             owner: vec![15; n],
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w.game_flags = 0x10;
         let template = w.cities[0].clone();

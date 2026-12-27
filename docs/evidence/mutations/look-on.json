@@ -1,0 +1,22 @@
+[
+ [
+  "the-game-is-not-given-back",
+  "        let done = act(player);\n        std::mem::swap(&mut self.game, &mut player.game);\n",
+  "        let done = act(player);\n"
+ ],
+ [
+  "another-game-is-looked-on",
+  "if self.origin.descriptor() != player.origin.descriptor()",
+  "if false"
+ ],
+ [
+  "a-watched-one-is-played",
+  "self.watch.is_none() || player.watch.is_some()",
+  "self.watch.is_none()"
+ ],
+ [
+  "whose-move-it-was",
+  "        self.cursor = player.cursor;\n        self.remember();",
+  "        self.remember();"
+ ]
+]

@@ -15,8 +15,8 @@
 //! A city that anybody owns on *this* tile refuses first. **Native quirk, ported**: the mark "barred"
 //! is never cleared, so one usable link to a barred map refuses every link after it in the list.
 //!
-//! **Nothing calls this.** The engine plays one map and holds no link table, so the caller supplies
-//! both. The answer names no map: choosing one is `0x573e89`, crossing is `0x571fa0`, neither ported.
+//! Called by [`crate::crossing`]. The answer names no map: choosing one is `0x573e89` ([`crate::map_choice`]), crossing
+//! is `0x571fa0` ([`crate::map_crossing`]).
 
 /// The most links the rules loader reads (`0x413f3d`), and the most maps a world has.
 pub const MAX_LINKS: usize = 16;

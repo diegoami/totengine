@@ -9,17 +9,24 @@
 use std::time::{Duration, Instant};
 
 use engine::campaign::AiPolicy;
-use engine::human::{Sight, WatchStep};
+use engine::human::{Pact, Sight, WatchStep};
 use engine::lineup::LineUp;
 
 use super::*;
 
 mod draw;
+mod jump;
+mod list;
+mod replay;
 mod show;
 #[cfg(test)]
 mod tests;
 
+use list::{Chronicle, Told};
 use show::{Show, Side};
+
+pub(super) const LIST_WIDE: f64 = list::WIDE;
+pub(super) const LIST_NARROW: f64 = list::NARROW;
 
 /// The result waits this long for a "Stop here".
 const RESULT: Duration = Duration::from_secs(20);
@@ -75,10 +82,19 @@ pub(super) enum Key {
     Film,
     /// The list of the civs, there or not.
     List,
-    /// What is told in words, there or not.
+    /// What is told in words: the list of events, a line for each scene, or nothing.
     Told,
+    /// Back in the list of events by so many, or forward.
+    Scroll(isize),
     /// Closer or farther.
     Zoom(i32),
+    /// The box that asks for a turn.
+    GoTo,
+    /// On without telling, to the next thing that matters or to the scenario's end.
+    Matters,
+    End,
+    /// Stays where it is on the way there.
+    Halt,
 }
 
 #[derive(Debug)]
@@ -88,8 +104,12 @@ pub(super) struct Watching {
     follow: Follow,
     film: bool,
     list: bool,
-    told: bool,
+    told: Told,
+    chronicle: Chronicle,
     lineup: LineUp,
+    /// One side is played by the orders of a recorded game.
+    played: Option<Box<replay::Played>>,
+    travel: jump::Travel,
     seed: u64,
     /// The civ whose figures go with the whole map.
     viewer: u8,
@@ -117,7 +137,7 @@ impl Watching {
 
     /// Nothing of the last round is left to tell.
     pub(super) fn told(&self) -> bool {
-        self.show.idle()
+        self.show.idle() && self.travel.goal.is_none()
     }
 
     fn zoom(&self) -> f64 {
@@ -167,10 +187,11 @@ impl Client {
         };
         let lineup = choice.lineup();
         let session = crate::watched::session(&resources, &files, viewer, lineup, None, seed)?;
-        self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
+        self.enter_scenario(resources, atlas, session, identity, files.bytes.clone())?;
         // The next game is another one unless the player types this seed again.
         self.seed = random_seed().unwrap_or_default();
-        self.begin_watching(lineup, seed, viewer, Follow::Civ(viewer));
+        let origin = jump::Origin::Scenario(files, lineup, seed);
+        self.begin_watching(lineup, seed, viewer, Follow::Civ(viewer), origin);
         self.status = format!(
             "Watching {} · {} · seed {seed}",
             choice.path,
@@ -186,19 +207,17 @@ impl Client {
             .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
         let (resources, atlas) = self.load_resources()?;
         let (lineup, viewer) = (self.world_lineup(), self.human);
-        let session = HumanSession::watch_generated(
-            self.setup_config(seed),
-            resources.rules.clone(),
-            viewer,
-            lineup,
-        )?;
+        let config = self.setup_config(seed);
+        let session =
+            HumanSession::watch_generated(config, resources.rules.clone(), viewer, lineup)?;
         self.report_return = None;
         self.begin(session, resources, atlas)?;
         self.remember_setup(None);
         self.seed = random_seed().unwrap_or_default();
         // Chosen for one game, like the opponents.
         self.world_seats = None;
-        self.begin_watching(lineup, u64::from(seed), viewer, Follow::Everybody);
+        let origin = jump::Origin::World(config, lineup);
+        self.begin_watching(lineup, u64::from(seed), viewer, Follow::Everybody, origin);
         self.status = format!(
             "Watching a new world · {} · seed {seed}",
             whole_words(&lineup)
@@ -214,10 +233,30 @@ impl Client {
         (w.follow, speed.unwrap(), w.paused)
     }
 
+    #[cfg(test)]
+    pub(super) fn travelling_for_tests(&self) -> bool {
+        self.travelling()
+    }
+
+    /// Whether all of the last round has been told.
+    #[cfg(test)]
+    pub(super) fn watch_told_for_tests(&self) -> bool {
+        self.watch.as_ref().is_none_or(|w| w.told())
+    }
+
+    /// Ends the beat or box on the screen at the next tick. The rounds told so far.
+    #[cfg(test)]
+    pub(super) fn watch_hurry_for_tests(&mut self) -> u32 {
+        let w = self.watch.as_mut().expect("a watched game");
+        w.clock += Duration::from_secs(30);
+        w.show.told_for_tests()
+    }
+
     /// Whom the camera follows, how fast and with what on the screen, as the command line asked.
     pub(super) fn show_from(&mut self, follow: Option<Follow>, speed: Option<usize>, film: bool) {
         if let (Some(follow), Some(w)) = (follow, self.watch.as_mut()) {
             w.follow = follow;
+            self.look_home();
             self.open_show();
         }
         let status = self.status.clone();
@@ -230,7 +269,15 @@ impl Client {
         self.status = status;
     }
 
-    fn begin_watching(&mut self, lineup: LineUp, seed: u64, viewer: u8, follow: Follow) {
+    fn begin_watching(
+        &mut self,
+        lineup: LineUp,
+        seed: u64,
+        viewer: u8,
+        follow: Follow,
+        origin: jump::Origin,
+    ) {
+        let first = self.view().map_or(0, |v| v.observation.turn);
         let pixels = self.stage_pixels;
         self.watch = Some(Box::new(Watching {
             speed: Speed::Normal,
@@ -238,8 +285,11 @@ impl Client {
             follow,
             film: false,
             list: true,
-            told: true,
+            told: Told::List,
+            chronicle: Chronicle::default(),
             lineup,
+            played: None,
+            travel: jump::Travel::new(origin, first),
             seed,
             viewer,
             clock: Duration::ZERO,
@@ -255,9 +305,18 @@ impl Client {
         self.active = None;
         self.inspect = None;
         self.zoom = self.watch.as_ref().map_or(1., |w| w.zoom());
-        self.center();
-        self.snap_pan();
+        self.look_home();
         self.open_show();
+    }
+
+    /// Puts the camera where the side that is followed is at home.
+    fn look_home(&mut self) {
+        let (Some(civ), Some(l)) = (self.watched_side(), &self.loaded) else {
+            return;
+        };
+        if let Some(at) = l.session.watched_home(civ) {
+            self.look_at(at);
+        }
     }
 
     /// The adapter's report of how many device pixels the stage's height has.
@@ -286,6 +345,7 @@ impl Client {
         let k = zoom / self.zoom;
         self.pan = (ax - (ax - self.pan.0) * k, ay - (ay - self.pan.1) * k);
         self.zoom = zoom;
+        self.keep_on_map();
         self.snap_pan();
     }
 
@@ -308,11 +368,12 @@ impl Client {
         };
         let held = self.modal.is_some() && w.own_box.map(|b| b.0) != Some(self.modal_id);
         // What the last round brought is still told when the game is over.
-        let goes_on = !w.show.idle()
-            || self
-                .loaded
-                .as_ref()
-                .is_some_and(|l| l.session.phase() == Phase::Opponents);
+        let goes_on = !w.show.idle() && w.travel.goal.is_none()
+            || w.played.as_ref().is_none_or(|p| !p.done())
+                && self
+                    .loaded
+                    .as_ref()
+                    .is_some_and(|l| l.session.phase() == Phase::Opponents);
         !w.paused && !held && !self.city_open && self.menu.is_none() && goes_on
     }
 
@@ -343,6 +404,9 @@ impl Client {
             }
             return;
         }
+        if self.travelling() {
+            return self.travel();
+        }
         self.show_tick();
     }
 
@@ -360,7 +424,8 @@ impl Client {
         let over = self.view().is_some_and(|v| v.phase == Phase::GameOver);
         let result = matches!(self.modal, Some(Modal::Ending(_)));
         let Some(w) = self.watch.as_mut() else { return };
-        if !own || over {
+        // Nothing comes after a recorded game, so what its end says stays.
+        if !own || over || w.played.as_ref().is_some_and(|p| p.ended()) && w.show.idle() {
             w.own_box = None;
             return;
         }
@@ -382,17 +447,33 @@ impl Client {
         if !self.watching() {
             return Err("Nothing is being watched".into());
         }
+        // The keys that stop, step or tell end a journey first.
+        let telling = matches!(key, Key::Pause | Key::Step | Key::Speed(_) | Key::Halt);
+        let halted = telling && self.stop_travel();
         let anchor = self.anchor();
         let Some(w) = self.watch.as_mut() else {
             return Ok(());
         };
         match key {
+            Key::Pause if halted => {
+                w.paused = true;
+                self.status.push_str(" Space plays on.");
+            }
+            Key::Halt => {}
+            Key::GoTo => {
+                self.open(Modal::GoToTurn);
+                self.entry.clear();
+            }
+            Key::Matters => return self.watch_go(jump::Goal::Matters),
+            Key::End => return self.watch_go(jump::Goal::End),
             Key::Pause => {
                 w.paused = !w.paused;
+                w.chronicle.forget_the_place();
                 self.status = if w.paused { "Paused." } else { "Playing." }.into();
             }
             Key::Step => {
                 w.paused = true;
+                w.chronicle.forget_the_place();
                 if w.own_box.take().is_some() {
                     self.modal = None;
                 }
@@ -402,6 +483,7 @@ impl Client {
             Key::Speed(speed) => {
                 w.speed = speed;
                 w.paused = false;
+                w.chronicle.forget_the_place();
                 if w.own_box.take().is_some() {
                     self.modal = None;
                 }
@@ -433,14 +515,13 @@ impl Client {
             Key::Film => {
                 w.film = !w.film;
                 self.status = if w.film {
-                    "Only the map; H brings the controls back, L and M hide the list and the messages."
+                    "Only the map; H brings the controls back, L and M hide the civilizations and the events."
                 } else {
                     "The controls are back."
                 }
                 .into();
-                // What was in the middle stays there.
-                self.pan.0 += self.anchor().0 - anchor.0;
-                self.pan.1 += self.anchor().1 - anchor.1;
+                self.keep_the_middle(anchor);
+                self.keep_on_map();
                 self.snap_pan();
             }
             Key::List => {
@@ -449,10 +530,16 @@ impl Client {
                 self.status = format!("The list of civilizations is {how} (L).");
             }
             Key::Told => {
-                w.told = !w.told;
-                let how = if w.told { "shown" } else { "hidden" };
-                self.status = format!("The messages are {how} (M).");
+                let (next, words) = match w.told {
+                    Told::List => (Told::Captions, "One line for each scene (M)."),
+                    Told::Captions => (Told::Nothing, "Nothing is told in words (M)."),
+                    Told::Nothing => (Told::List, "The list of events (M)."),
+                };
+                w.told = next;
+                self.status = words.into();
+                self.keep_the_middle(anchor);
             }
+            Key::Scroll(by) => self.scroll_list(by),
             Key::Zoom(by) => {
                 let level = w.level as i32 + by;
                 self.set_level(level);
@@ -482,12 +569,31 @@ impl Client {
         Ok(())
     }
 
+    /// What was in the middle of the map stays there when the map's window changes.
+    fn keep_the_middle(&mut self, before: (f64, f64)) {
+        let now = self.anchor();
+        self.pan.0 += now.0 - before.0;
+        self.pan.1 += now.1 - before.1;
+        self.snap_pan();
+    }
+
     /// The one civ the camera follows, else the one whose figures go with the map.
     pub(super) fn watched_side(&self) -> Option<u8> {
         self.watch.as_ref().map(|w| match w.follow {
             Follow::Civ(civ) => civ,
             _ => w.viewer,
         })
+    }
+
+    /// The side a recorded game's orders play.
+    pub(super) fn played_side(&self) -> Option<u8> {
+        self.watch.as_ref()?.played.as_ref().map(|p| p.civ)
+    }
+
+    /// What there is to say at the end of a recorded game; nothing for any other.
+    pub(super) fn recorded_end(&self, verdict: Option<&str>) -> Vec<String> {
+        let played = self.watch.as_ref().and_then(|w| w.played.as_ref());
+        played.map(|p| p.end_lines(verdict)).unwrap_or_default()
     }
 
     /// The name of what the camera follows.
@@ -519,6 +625,12 @@ impl Client {
             "h" => Key::Film,
             "l" => Key::List,
             "m" => Key::Told,
+            "PageUp" if self.list_shown() => Key::Scroll(8),
+            "PageDown" if self.list_shown() => Key::Scroll(-8),
+            "g" => Key::GoTo,
+            "n" => Key::Matters,
+            "End" => Key::End,
+            "Escape" if self.travelling() => Key::Halt,
             "z" | "+" | "=" => Key::Zoom(1),
             "x" | "-" => Key::Zoom(-1),
             _ => return None,
@@ -531,6 +643,10 @@ impl Client {
         self.modal = None;
         if let Some(w) = self.watch.as_mut() {
             w.own_box = None;
+            if let Some(played) = &w.played {
+                self.status = played.end_lines(None).pop().unwrap_or_default();
+                return;
+            }
             w.paused = !play_on;
         }
         self.status = if play_on {

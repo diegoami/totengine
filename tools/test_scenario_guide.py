@@ -2,6 +2,7 @@
 """The scenario guide's counting and its page, on scenarios made up here."""
 import copy
 import json
+import subprocess
 import unittest
 
 import arena
@@ -70,6 +71,13 @@ class GuideTests(unittest.TestCase):
         text = "\n".join(guide.section(entry({guide.OWN: {"games": 2, "faulty": 0, "seconds": 1, "civs": {"1": row["1"]}}})))
         self.assertIn("**Ones: conquest of everybody after 41 turns,** with 30 points", text)
         self.assertIn("They win 2 of 2 games so, 1 of them by conquest.", text)
+
+    def test_an_event_that_removes_everybody_has_no_winner(self):
+        gone = {**game(1, (0, 0), (None, None)), "verdict": [None] * 8, "deadline": None, "rounds": 36, "end_cities": [0] * 8}
+        row = guide.counted({1: gone, 2: game(2, (16, 0), (1, 4))}, fact())
+        self.assertEqual((row["nobody"], row["civs"]["1"]["counts"]), (1, [0, 1, 0, 0, 1]))
+        text = "\n".join(guide.section(entry({guide.OWN: row})))
+        self.assertIn("count as lost for all: 1 of 2 with ToTEngine's own for all.", text)
 
     def test_only_sound_games_count(self):
         games = {1: game(1, (29, 3), (0, 4), gaps=7), 2: game(2, (16, 3), (1, 4)), 3: game(3, (4, 3), (4, 4))}
@@ -144,6 +152,18 @@ class GuideTests(unittest.TestCase):
         both = entry({guide.OWN: result(("1", [0, 3, 0, 0, 0], 1, 16, 1)), alone: result(("1", [2, 1, 0, 0, 0], 1, 30, 0))})
         self.assertEqual(guide.shown(both)[0][0], alone)
 
+    def test_a_third_player_is_taken_up_when_played(self):
+        self.assertEqual(guide.later(fact(original="refused")), [guide.SECOND])
+        self.assertEqual(guide.later({**fact(), "objectives": None}), [])
+        first = {guide.OWN: result(("1", [0, 1, 0, 2, 0], 2, 16, 1))}
+        both = entry({**first, guide.SECOND: result(("1", [0, 3, 0, 0, 0], 5, 17, 1))})
+        page = guide.render({"commit": None, "scenarios": [both]})
+        self.assertIn("--seed=5 --bots=builtin-2 --follow=1", page)
+        self.assertIn("ToTEngine's second for all", page)
+        self.assertIn("`builtin-2` in the commands", page)
+        self.assertNotIn(guide.SECOND, guide.render({"commit": None, "scenarios": [entry(first)]}))
+        self.assertEqual(guide.bots("builtin-2,1=original-units-1", both), "the original's for the Ones, ToTEngine's second for the others")
+
     def test_a_scenario_half_searched_is_still_to_be_played(self):
         whole = entry({guide.OWN: {"games": 23, "faulty": 1}, guide.ORIGINAL: {"games": 24, "faulty": 0}})
         self.assertTrue(guide.finished(whole, 2, 24))
@@ -156,6 +176,23 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(guide.PAGE.read_text(), guide.render(data))
         self.assertTrue(data["commit"], "replay the games before the page is committed")
 
+    def test_a_page_whose_play_has_changed_says_so(self):
+        data = {"commit": "0123456789", "scenarios": [entry({}, objectives=None)]}
+        self.assertNotIn("git checkout", guide.render(data))
+        self.assertIn("another game. To see the games of this page, `git checkout 01234567` first.", guide.render({**data, "superseded": True}))
+
+    def test_recorded_games_name_commits_that_exist(self):
+        git = lambda *words: subprocess.run(["git", *words], cwd=guide.ROOT, capture_output=True, text=True)
+        there = lambda name: git("cat-file", "-e", f"{name}^{{commit}}").returncode == 0
+        whole = git("rev-parse", "--is-shallow-repository").stdout.strip() == "false"
+        files = sorted((guide.ROOT / "docs/play").glob("*/*.orders"))
+        self.assertTrue(files)
+        for file in files:
+            commit = json.loads(file.read_text()).get("commit")
+            if commit and not there(commit):
+                # A clone without all its history can lack it, but then it lacks the shorter name too.
+                self.assertFalse(whole or there(commit[:7]), f"{file.name} names {commit}, which is no commit")
+
     def test_the_table_at_the_top(self):
         won = entry({guide.OWN: result(("1", [0, 2, 0, 1, 0], 2, 16, 1))})
         data = {"commit": None, "scenarios": [won, {**won, "name": "To, Come", "results": {}}, entry({}, name="Plain", objectives=None),
@@ -164,7 +201,8 @@ class GuideTests(unittest.TestCase):
         self.assertIn("| Ancient | [A Tale](#a-tale) | Ones | ToTEngine's own for all | 2 of 3 |", page)
         self.assertIn("| Ancient | [Lost](#lost) | nobody |", page)
         self.assertIn("they can be watched all the same: [Plain](#plain).", page)
-        self.assertIn("**Still to be played**: To, Come.", page)
+        self.assertIn("computer players among themselves", page)
+        self.assertIn("**Not played enough to say**: To, Come.", page)
         self.assertNotIn("### To, Come", page)
         self.assertEqual(guide.anchor("The Fall of Rome, the Huns' version"), "#the-fall-of-rome-the-huns-version")
 

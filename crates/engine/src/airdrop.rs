@@ -217,7 +217,7 @@ impl WorldState {
             if self.map.improvements[i] & 0x42 == 0x40 {
                 score += 50;
             }
-            score += 3 * rules.terrain_defense(usize::from(terrain)).unwrap_or(0) as i32
+            score += 3 * rules.terrain_defense(self.map.ground(i)).unwrap_or(0) as i32
                 + self.air_distance((u.x, u.y), to);
             if score > best {
                 (best, pick) = (score, Some(to));
@@ -427,6 +427,7 @@ impl WorldState {
         (u.orders, u.carrier, u.goto) = (crate::unit_orders::NONE, None, None);
         self.place_at_head(&[unit], to);
         self.settle_tiles(from, to, civ);
+        self.set_noticed(unit, 0);
         self.units[unit].paradropped = true;
         let taken = city.filter(|_| owner != Some(civ));
         if taken.is_some() {
@@ -477,6 +478,8 @@ impl WorldState {
                     && c.map_id == 0
                     && c.owner & 0xFF == civ
                     && i != source
+                    // `0x54a700`: on the same map.
+                    && crate::several_maps::same_map(c.y, self.cities[source].y)
                     && c.has_building(AIRPORT)
             })
             .collect();
@@ -737,6 +740,7 @@ mod tests {
             owner,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         (w.difficulty, w.human_mask, w.game_flags) = (difficulty, humans, 0x10);
         w.techs = [[0; 13]; 8];

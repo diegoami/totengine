@@ -1,0 +1,72 @@
+[
+  [
+    "kept in every game",
+    "ai.civs & !self.human_mask != 0",
+    "true"
+  ],
+  [
+    "a lent civ counts",
+    "ai.civs & !self.human_mask != 0",
+    "ai.civs != 0"
+  ],
+  [
+    "never kept",
+    "ai.civs & !self.human_mask != 0",
+    "false"
+  ],
+  [
+    "whoever had the slot",
+    ".filter(|m| m.id == id)",
+    ".filter(|m| m.id == id || true)"
+  ],
+  [
+    "nobody at first where nothing is kept",
+    "None => self.watchers(unit),",
+    "None => 0,"
+  ],
+  [
+    "its own civ watches",
+    "civ != u.owner && self.sees_now",
+    "self.sees_now"
+  ],
+  [
+    "its own civ notices",
+    "civ < 8 && self.units[unit].owner != civ",
+    "civ < 8"
+  ],
+  [
+    "the last one alone",
+    "self.noticed_by(unit) | 1 << civ",
+    "1 << civ"
+  ],
+  [
+    "at sea too",
+    "self.map.terrain[i] == crate::movement::OCEAN_TERRAIN",
+    "false"
+  ],
+  [
+    "whoever holds the ground",
+    "self.city_owner_at(tile).or_else(unit)",
+    "self.city_owner_at(tile).or_else(unit).or(Some(self.map.owner[tile] & 15))"
+  ],
+  [
+    "units before the city",
+    "self.city_owner_at(tile).or_else(unit)",
+    "unit().or(self.city_owner_at(tile))"
+  ],
+  [
+    "a city shows its units",
+    "self.keeps_noticed() && self.city_owner_at(tile).is_none()",
+    "self.keeps_noticed()"
+  ],
+  [
+    "a step clears nothing",
+    "self.set_noticed(unit, 0);",
+    "self.set_noticed(unit, self.noticed_by(unit));"
+  ],
+  [
+    "the ground's owner is not told",
+    "if let Some(owner) = owner {",
+    "if let Some(owner) = owner.filter(|_| false) {"
+  ]
+]

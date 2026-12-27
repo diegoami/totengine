@@ -16,7 +16,7 @@
 //! the far end the first whose map fits, which is the same record. The human's command `0x549ce7` looks for a
 //! transporter first and for the unit's own ability ([`crate::map_transit`]) only after it (static reading).
 //!
-//! **Nothing calls this**: the engine plays one map and holds no link table.
+//! Called by [`crate::crossing`].
 
 use crate::map_choice::unit_owner;
 use crate::map_transit::{Crossing, MAX_LINKS};

@@ -23,3 +23,16 @@ reach of a city that the Fighters empty each turn.
 
 The skills under the program changed after this judgement (moves in fragments, war on land). Development seeds 2 to 5 were
 played again with them: four decisive victories. That is a check, not a new judgement.
+
+## Again, after the original's AI changed (2026-12-27)
+
+The AI of the other seat now remembers who has noticed a unit, as the original does, and plays other games. The program as it
+was: seeds 1001 to 1024 24 of 24 (23 decisive, one marginal), fresh seeds 8001 to 8024 23 of 24 (21 decisive, two marginal;
+8014 a decisive defeat). `program-seed1001.orders` is the game on the new build; `judged-1001.jsonl` holds the first judgement.
+
+## The two seeds that were lost outside, played again (2026-12-27)
+
+The orchestrator's checks lost seed 7003 on the first build and seed 8014 after the AI changed. With today's skills on main
+`1f28d4d`, seeds 7001 to 7008 and 8009 to 8016 were played once: 16 victories in 16, 14 decisive, 7003 a marginal and 8014 a
+decisive one. Skills and AI both changed since, so the lost games themselves cannot be seen again on this build, and I do
+not know what lost them. These seeds had been looked at, so this is a check and not a judgement.

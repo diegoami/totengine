@@ -185,6 +185,9 @@ pub struct MapBlock {
     pub visibility: Vec<u8>,
     /// 6 B per stored tile, in stored order.
     pub tile_fields: Vec<u8>,
+    /// The 2-B trailer: the seed of this map's villages and resources. Each map has its own (Midgard: 44, 28, 60, 38);
+    /// the header repeats the first one's.
+    pub seed: u16,
 }
 
 impl MapBlock {
@@ -824,6 +827,8 @@ pub struct SaveFile {
     /// `0x5f6900`, `0x49c820`), bit n = advance n.
     pub techs: [[u8; 13]; 8],
     pub transporter_count: u32,
+    /// The transporters' records, 14 bytes each (issue #49).
+    pub transporters: Vec<[u8; 14]>,
     pub map_header: MapHeader,
     pub maps: Vec<MapBlock>,
     /// The 10240-B block after the maps: the landmass table, 256 × 40 B
@@ -1020,6 +1025,12 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         .checked_mul(14)
         .and_then(|n| n.checked_add(OFF_TRANSPORTERS + fixed + 4))
         .ok_or(SavError::Truncated("transporters"))?;
+    let first = OFF_TRANSPORTERS + fixed + 4;
+    let transporters = (data.get(first..pos))
+        .ok_or(SavError::Truncated("transporters"))?
+        .as_chunks::<14>()
+        .0
+        .to_vec();
     if data.len() < pos.saturating_add(16) {
         return Err(SavError::Truncated("map header"));
     }
@@ -1092,6 +1103,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         .map(|&base| MapBlock {
             visibility: data[base..base + 7 * surface].to_vec(),
             tile_fields: data[base + 7 * surface..base + 13 * surface].to_vec(),
+            seed: u16::from_le_bytes([data[base + 13 * surface], data[base + 13 * surface + 1]]),
         })
         .collect();
     let mut units = Vec::with_capacity(unit_count);
@@ -1196,6 +1208,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         research_settings,
         techs,
         transporter_count,
+        transporters,
         map_header: hdr,
         maps,
         landmass_table: data[blob10240_end - 10240..blob10240_end].to_vec(),

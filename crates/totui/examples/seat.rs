@@ -10,10 +10,7 @@
 use engine::campaign::AiPolicy;
 use engine::city_look::CityStyles;
 use engine::events::EventEngine;
-use engine::human::{
-    Command, Decision, Dispatch, Entity, HumanSession, HumanView, Notice, Phase, Request,
-    ScenarioInput, TalksReply,
-};
+use engine::human::{Command, Decision, Dispatch, Entity, HumanSession, HumanView, Notice, Phase};
 use engine::player::OrderResult;
 use engine::production::Built;
 use engine::victory::{objective_score, ObjectiveCountRule};
@@ -22,6 +19,8 @@ use std::io::{BufRead, Write};
 use std::path::Path;
 use tot_kit::{Rules, SaveFile};
 use totui::resources::{Resources, ScenarioFiles};
+use totui::seat::{self, submit};
+use totui::tidings;
 
 type At = (u16, u16);
 
@@ -59,42 +58,20 @@ impl Files {
     }
 
     fn start(&self, civ: u8, policy: AiPolicy, seed: u64) -> Result<HumanSession, String> {
-        let input = ScenarioInput {
-            path: &self.files.path,
-            snapshot: &self.files.bytes,
-            rules: self.rules().clone(),
-            events: self.events(),
-        };
-        let id = &self.identity;
-        let mut s = HumanSession::scenario_initialized_current(input, civ, policy, seed, id)?;
-        // The order of `Client::start_scenario`.
-        s.ask_corrections()?;
-        if s.may_run_opening_events() {
-            submit(&mut s, Command::OpeningEvents)?;
-        }
-        if s.may_close_terrain() {
-            submit(&mut s, Command::CloseTerrain)?;
-        }
-        s.ask_city_names()?;
-        Ok(s)
+        seat::begin(
+            &self.resources,
+            &self.files,
+            civ,
+            policy,
+            seed,
+            &self.identity,
+        )
     }
 
     fn restore(&self, text: &str) -> Result<HumanSession, String> {
         let source = Some((self.files.bytes.as_slice(), self.events()));
         HumanSession::restore_with(self.rules().clone(), &self.identity, text, source)
     }
-}
-
-fn submit(s: &mut HumanSession, command: Command) -> Result<Option<OrderResult>, &'static str> {
-    let v = s.view();
-    let id = s.next_request_id()?;
-    let request = Request {
-        civ: v.observation.civ,
-        revision: v.revision,
-        id,
-        command,
-    };
-    s.submit(request).map(|r| r.result)
 }
 
 struct Seat {
@@ -109,13 +86,34 @@ struct Seat {
     over: bool,
 }
 
-fn number(v: &Value, key: &str) -> Result<i64, String> {
-    v[key].as_i64().ok_or(format!("{key}: a number is missing"))
-}
+impl tidings::Names for Seat {
+    fn civ(&self, civ: u8) -> engine::human::CivNames {
+        self.s.names_of(civ)
+    }
 
-fn place(v: &Value) -> Result<At, String> {
-    let part = |i: usize| v["to"][i].as_u64().and_then(|n| u16::try_from(n).ok());
-    Ok((part(0).ok_or("to: [x, y]")?, part(1).ok_or("to: [x, y]")?))
+    fn own(&self) -> u8 {
+        self.civ
+    }
+
+    fn item(&self, item: i8) -> String {
+        match u8::try_from(item) {
+            Ok(kind) => self.unit_name(kind),
+            Err(_) => self.improvement_name(usize::from(item.unsigned_abs())),
+        }
+    }
+
+    fn advance(&self, id: usize) -> String {
+        self.advance_name(id)
+    }
+
+    fn place(&self, at: At) -> String {
+        format!("at {},{}", at.0, at.1)
+    }
+
+    /// The seat speaks the engine's own words; the section names the original's box.
+    fn game_text(&self, _: &str) -> Option<String> {
+        None
+    }
 }
 
 impl Seat {
@@ -153,12 +151,6 @@ impl Seat {
     fn advance_name(&self, id: usize) -> String {
         let defs = self.f.rules().tech_defs();
         defs.get(id).map_or("?".into(), |d| d.name.clone())
-    }
-
-    fn entity(list: &[Entity], index: i64) -> Result<Entity, String> {
-        let wanted = usize::try_from(index).map_err(|_| "a negative index")?;
-        let found = list.iter().copied().find(|e| e.slot == wanted);
-        found.ok_or(format!("{index} is not there"))
     }
 
     fn date(&self, v: &HumanView) -> String {
@@ -227,7 +219,7 @@ impl Seat {
                 "protagonist": t.protagonist()})
         });
         json!({
-            "type": "hello", "version": 2, "player": self.civ, "civ": self.civ,
+            "type": "hello", "version": 2, "commit": seat::own_commit(), "player": self.civ, "civ": self.civ,
             "map": {"width": o.w2, "height": o.h, "flat": !o.wraps},
             "directions": [[1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1], [0, -2]],
             "city_squares": (0..21)
@@ -465,7 +457,9 @@ impl Seat {
                 json!({"type": "message", "section": key, "civ": civ, "gold": gold,
                     "text": format!("civ {civ} says {key} {gold} {about:?}")})
             }
-            other => json!({"type": "message", "section": "NEWS", "text": format!("{other:?}")}),
+            other => {
+                json!({"type": "message", "section": tidings::section(other), "text": tidings::text(other, self)})
+            }
         }
     }
 
@@ -473,9 +467,7 @@ impl Seat {
     fn question(&self, d: &Decision) -> Value {
         let yes_no = |yes: &str, no: &str| json!([{"id": 0, "role": no}, {"id": 1, "role": yes}]);
         let (ask, options, mut with) = match d {
-            Decision::Research {
-                available, default, ..
-            } => {
+            Decision::Research { available, .. } => {
                 let list = available.iter();
                 let list: Vec<Value> = list
                     .map(|a| json!({"id": a, "advance": a, "text": self.advance_name(*a)}))
@@ -483,7 +475,7 @@ impl Seat {
                 (
                     "research",
                     json!(list),
-                    json!({"default": default.unwrap_or(available[0])}),
+                    json!({"default": seat::proposed(d)}),
                 )
             }
             Decision::Government { eligible, .. } => {
@@ -496,7 +488,7 @@ impl Seat {
                 (
                     "government",
                     json!(list),
-                    json!({"default": eligible.last()}),
+                    json!({"default": seat::proposed(d)}),
                 )
             }
             Decision::Rates { opening, .. } => (
@@ -538,49 +530,6 @@ impl Seat {
         with
     }
 
-    fn answer(&self, d: &Decision, a: &Value, q: &Value) -> Result<Command, String> {
-        let given = a["answer"].as_i64().or(q["default"].as_i64()).unwrap_or(0);
-        let yes = given == 1;
-        Ok(match d {
-            Decision::Research { id, .. } => Command::Research {
-                decision: *id,
-                advance: given as usize,
-            },
-            Decision::Government { id, .. } => Command::Government {
-                decision: *id,
-                government: given as u8,
-            },
-            Decision::Rates { id, opening, .. } => Command::ReviewRates {
-                decision: *id,
-                science: a["science"].as_u64().map_or(opening[2], |n| n as u8),
-                tax: a["tax"].as_u64().map_or(opening[0], |n| n as u8),
-            },
-            Decision::Founding { id, .. } if !yes => Command::CancelFound { decision: *id },
-            Decision::Founding { id, .. } => {
-                let proposed = q["text"].as_str().unwrap_or("New City");
-                let name = a["text"].as_str().unwrap_or(proposed);
-                Command::NameCity {
-                    decision: *id,
-                    name: engine::player::CityName::new(name)?,
-                }
-            }
-            Decision::Ransom { id, .. } => Command::AnswerRansom {
-                decision: *id,
-                pay: yes,
-            },
-            Decision::Emissary { id, .. } => Command::AnswerEmissary { decision: *id, yes },
-            Decision::Talks { id, .. } => Command::ReplyToTalks {
-                decision: *id,
-                reply: match given {
-                    1 => TalksReply::PreviewPeace,
-                    2 => TalksReply::OfferPeace,
-                    3 => TalksReply::Back,
-                    _ => TalksReply::Leave,
-                },
-            },
-        })
-    }
-
     /// Lets the others move and asks what is to be asked, until the person may give an order or the game is over.
     fn settle(&mut self, lines: &mut Lines) -> Result<Vec<Value>, String> {
         let mut told = Vec::new();
@@ -607,7 +556,7 @@ impl Seat {
             loop {
                 self.say(&q);
                 let a = lines.next()?;
-                let sent = (self.answer(&d, &a, &q)).and_then(|c| Ok(submit(&mut self.s, c)?));
+                let sent = seat::answer(&self.s, &d, &a).and_then(|c| Ok(submit(&mut self.s, c)?));
                 match sent {
                     Ok(_) => break,
                     Err(why) => self.say(&json!({"type": "error", "error": why})),
@@ -633,195 +582,14 @@ impl Seat {
         })
     }
 
-    fn command(&self, a: &Value) -> Result<Command, String> {
-        let v = self.s.view();
-        let unit = || Self::entity(&v.units, number(a, "unit")?);
-        let city = || Self::entity(&v.cities, number(a, "city")?);
-        let any_city = || Self::entity(&v.known_cities, number(a, "city")?);
-        let job = |job: u8| Ok::<_, String>(Command::TerrainJob { unit: unit()?, job });
-        let sure = a["sure"].as_bool().unwrap_or(false);
-        use engine::terrain_work as work;
-        Ok(match a["action"].as_str().unwrap_or("") {
-            "move" => {
-                let (unit, to) = (unit()?, place(a)?);
-                if sure {
-                    return Ok(Command::MoveSure { unit, to });
-                }
-                if let Ok(engine::transport::Landfall::Unit(_)) = self.s.preview_landfall(unit, to)
-                {
-                    return Ok(Command::Landfall { unit, to });
-                }
-                if let Some((city, items)) = self.s.preview_caravan(unit, to)? {
-                    return Err(format!(
-                        "caravan options {items:?} at city {}: help_wonder or trade_route",
-                        city.slot
-                    ));
-                }
-                Command::Move { unit, to }
-            }
-            "goto" => Command::GoTo {
-                unit: unit()?,
-                to: place(a)?,
-            },
-            "found_city" => Command::BeginFound { unit: unit()? },
-            "road" => job(work::ROAD)?,
-            "irrigation" => job(work::IRRIGATE)?,
-            "mine" => job(work::MINE)?,
-            "transform" => job(work::TRANSFORM)?,
-            "airbase" => job(work::AIRBASE)?,
-            "fortress" => job(work::FORTRESS)?,
-            "pollution" => job(work::POLLUTION)?,
-            "pillage" => Command::Pillage {
-                unit: unit()?,
-                choice: a["choice"].as_u64().unwrap_or(0) as u8,
-                sure,
-            },
-            "fortify" => Command::Fortify { unit: unit()? },
-            "sentry" => Command::Sentry { unit: unit()? },
-            "disband" => Command::Disband { unit: unit()? },
-            "unload" => Command::Unload { unit: unit()? },
-            "home_city" => Command::SetHomeCity { unit: unit()? },
-            "automate" => Command::Automate { unit: unit()? },
-            "wake" => Command::ClearOrders { unit: unit()? },
-            "skip" => Command::Skip { unit: unit()? },
-            "airlift" => {
-                let city = Self::entity(&v.cities, number(a, "to_city")?)?;
-                Command::Airlift {
-                    unit: unit()?,
-                    city,
-                    risk: sure,
-                }
-            }
-            "paradrop" => Command::Paradrop {
-                unit: unit()?,
-                to: place(a)?,
-                sure,
-            },
-            "help_wonder" => Command::HelpWonder {
-                unit: unit()?,
-                city: city()?,
-            },
-            "trade_route" => Command::EstablishRoute {
-                unit: unit()?,
-                city: any_city()?,
-            },
-            "bribe" => Command::BribeUnit {
-                unit: unit()?,
-                to: place(a)?,
-                sabotage: false,
-            },
-            "mission" => {
-                let mission = number(a, "mission")? as u8;
-                Command::DiplomatMission {
-                    unit: unit()?,
-                    city: any_city()?,
-                    mission,
-                    sure,
-                }
-            }
-            "incite" => Command::InciteRevolt {
-                unit: unit()?,
-                city: any_city()?,
-                choice: 1,
-            },
-            "build" => {
-                let item = match (a["unit_type"].as_i64(), a["improvement"].as_i64()) {
-                    (Some(k), _) => k,
-                    (_, Some(i)) => -i,
-                    _ => return Err("build: unit_type or improvement".into()),
-                };
-                Command::Production {
-                    city: city()?,
-                    item: item as i8,
-                }
-            }
-            "buy" => {
-                let city = city()?;
-                let p = v.city_production.iter().find(|p| p.index == city.slot);
-                Command::Buy {
-                    city,
-                    quote: p.ok_or("no production")?.hurry?,
-                }
-            }
-            "sell" => {
-                let city = city()?;
-                let id = number(a, "improvement")?;
-                let p = v
-                    .city_production
-                    .iter()
-                    .find(|p| p.index == city.slot)
-                    .ok_or("no production")?;
-                let quote = p
-                    .improvements
-                    .iter()
-                    .find(|i| i64::from(i.0) == id)
-                    .ok_or("not there")?;
-                Command::Sell {
-                    city,
-                    quote: quote.1?,
-                }
-            }
-            "work" => Command::Worker {
-                city: city()?,
-                tile: number(a, "square")? as u8,
-            },
-            "specialist" => Command::Specialist {
-                city: city()?,
-                slot: number(a, "index")? as u8,
-            },
-            "rates" => Command::Rates {
-                science: number(a, "science")? as u8,
-                tax: number(a, "tax")? as u8,
-            },
-            "research_goal" => Command::Goal {
-                advance: a["advance"].as_u64().map(|n| n as usize),
-            },
-            "revolution" => Command::Revolution,
-            "talk" => Command::BeginTalks {
-                other: number(a, "civ")? as u8,
-            },
-            "end_turn" => Command::EndTurn,
-            other => return Err(format!("no action {other:?}")),
-        })
-    }
-
-    /// A step into a city nobody defends is an order of its own; the clients choose it as this does.
-    fn walk_in(&mut self, c: Command, why: &str) -> Result<Option<OrderResult>, String> {
-        let (Command::Move { unit, to } | Command::MoveSure { unit, to }) = c else {
-            return Err(why.into());
-        };
-        let v = self.s.view();
-        let there = v.observation.cities.iter().find(|k| (k.x, k.y) == to);
-        let there = there.filter(|_| why.contains("occupy it instead"));
-        let city = there.and_then(|k| v.known_cities.iter().find(|e| e.slot == k.index));
-        let city = *city.ok_or(why.to_string())?;
-        let order = match c {
-            Command::MoveSure { .. } => Command::OccupySure { unit, city },
-            _ => Command::Occupy { unit, city },
-        };
-        Ok(submit(&mut self.s, order)?)
-    }
-
-    /// The questions a person's client can show, asked for before the first order that needs them.
-    fn prepare(&mut self, command: &Command) -> Result<(), String> {
-        if matches!(
-            command,
-            Command::GoTo { .. } | Command::Automate { .. } | Command::SetHomeCity { .. }
-        ) && !self.s.asks_live_units()
-        {
-            submit(&mut self.s, Command::LiveUnits)?;
-        }
-        if *command == Command::EndTurn && !self.s.barbarians_move() && self.s.may_wake_barbarians()
-        {
-            submit(&mut self.s, Command::WakeBarbarians)?;
-        }
-        Ok(())
-    }
-
     fn price(&self, a: &Value) -> Result<Value, String> {
         let v = self.s.view();
-        let unit = Self::entity(&v.units, number(a, "unit")?)?;
-        let city = Self::entity(&v.known_cities, number(a, "city")?)?;
+        let one = |list: &[Entity], key: &str| -> Result<Entity, String> {
+            let index = a[key].as_u64().ok_or(format!("{key} is a number"))? as usize;
+            let found = list.iter().find(|e| e.slot == index).copied();
+            found.ok_or(format!("no such {key}: {index}"))
+        };
+        let (unit, city) = (one(&v.units, "unit")?, one(&v.known_cities, "city")?);
         let u = v.observation.units.iter().find(|u| u.index == unit.slot);
         let c = v.observation.cities.iter().find(|c| c.index == city.slot);
         let (u, c) = (u.ok_or("no unit")?, c.ok_or("no city")?);
@@ -886,11 +654,7 @@ impl Seat {
             }
             _ => {}
         }
-        let sent = self.command(a).and_then(|c| {
-            self.prepare(&c)?;
-            submit(&mut self.s, c).or_else(|why| self.walk_in(c, why))
-        });
-        let done = match sent {
+        let done = match seat::order(&mut self.s, a) {
             Ok(done) => done,
             Err(why) => {
                 self.say(&error(why));
@@ -961,12 +725,7 @@ fn main() -> Result<(), String> {
     let seed: u64 = seed.parse().map_err(|_| "SEED is a number")?;
     let policy = AiPolicy::parse(rest.first().map_or("original-units-1", String::as_str))?;
     let f = Files::load(path, civ)?;
-    if policy == AiPolicy::OriginalUnits1 {
-        let events = f.files.events.as_ref();
-        if let Some(why) = engine::native_ai::seat_blocker(&f.saved, f.rules(), events, civ) {
-            return Err(format!("the original's AI does not play this seat: {why}"));
-        }
-    }
+    seat::refuses(policy, &f.resources, &f.files, civ)?;
     let s = f.start(civ, policy, seed)?;
     let mut seat = Seat {
         styles: CityStyles::of(f.rules(), &f.files.bytes),

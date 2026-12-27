@@ -25,6 +25,15 @@ fn pass(w: &mut WorldState, rules: &Rules) -> Tally {
     w.native_ai.as_ref().unwrap().tally
 }
 
+/// The staged units have looked about, so that those who see one have noticed it.
+fn all_look(w: &mut WorldState) {
+    let new = || Box::new(NativeAi::new(1));
+    w.native_ai.get_or_insert_with(new).civs |= 1 << 2;
+    for slot in 0..w.units.len() {
+        w.set_noticed(slot, w.watchers(slot));
+    }
+}
+
 fn notes(w: &WorldState, civ: usize) -> Vec<(i16, i16, i8, i8)> {
     let notes = w.native_ai.as_ref().unwrap().tables[civ].notes;
     let held = notes.iter().filter(|n| n.kind >= 0);
@@ -344,6 +353,7 @@ fn old_units_are_disbanded_or_upgraded_and_counted() {
         (w.diplomacy[2][5], w.diplomacy[5][2]) = (0x2009, 0x2009);
         w.human_mask = 1 << 5;
         past(&mut w, &mut rules);
+        all_look(&mut w);
         let t = pass(&mut w, &rules);
         assert_eq!(
             (t.upgraded, t.disbanded),
@@ -418,6 +428,7 @@ fn a_hurt_rival_is_noted_when_it_is_seen() {
     for (at, seen) in [((22, 10), true), ((30, 10), false)] {
         let (mut w, rules) = stage(&[(GUARD, 2, 20, 10), (GUARD, 3, at.0, at.1)]);
         w.units[1].damage = 15;
+        all_look(&mut w);
         pass(&mut w, &rules);
         let noted = notes(&w, 2)
             .iter()

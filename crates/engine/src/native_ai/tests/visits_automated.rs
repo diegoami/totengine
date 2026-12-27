@@ -190,6 +190,12 @@ fn situations(seed: u32, rules: &Rules) -> Vec<Situation> {
         stage.w.reveal(civ);
         stage.w.combat_rng = crate::combat::CrtRand::new(stage.rng.next_u32());
         let yes = usize::from(stage.chance(25));
+        // As in the staged visits.
+        if number % 2 == 1 {
+            for slot in 0..stage.w.units.len() {
+                stage.w.set_noticed(slot, stage.w.watchers(slot));
+            }
+        }
         let crt = stage.w.combat_rng.state();
         let key = format!("{seed}/{number}-{kind}:{unit}:{yes}:{crt:08x}");
         let world = stage.w;
@@ -270,8 +276,6 @@ fn replay(seed: u32, rules: &Rules, vectors: &[&str]) -> [usize; 3] {
     for (s, line) in situations.iter().zip(vectors) {
         let (key, native) = line.split_once(' ').unwrap();
         assert_eq!(key, s.key);
-        // Where the original's own noticed byte makes another turn, the line has the one with ours.
-        let native = native.strip_prefix("noticed ").unwrap_or(native);
         let f: Vec<&str> = native.split(" | ").collect();
         let (visit, boxes, automated) = made(s, rules);
         let after = format!("{boxes},{}", u8::from(automated));

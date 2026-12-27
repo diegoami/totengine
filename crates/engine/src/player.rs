@@ -208,6 +208,11 @@ pub enum Order {
         unit: usize,
         to: (u16, u16),
     },
+    /// To the same place on another map ([`crate::crossing`]); in games on all maps only.
+    Cross {
+        unit: usize,
+        map: usize,
+    },
     /// Unload (`U`, `0x549b3d`): wake the sentried land units in the stack
     /// ([`crate::transport`]).
     Unload {
@@ -397,6 +402,8 @@ pub enum OrderResult {
     Pillaged,
     /// The unit was airlifted to the chosen city.
     Airlifted,
+    /// The unit is on the other map.
+    Crossed,
     /// An interceptor shot the airlifted unit down on its arrival.
     ShotDown,
     /// The original's unit AI ran the civ's unit `unit`; `fought` when it attacked another civ. What
@@ -421,10 +428,36 @@ impl Order {
             | Order::SetHomeCity { unit }
             | Order::TerrainJob { unit, .. }
             | Order::GoTo { unit, .. }
+            | Order::Cross { unit, .. }
             | Order::Move { unit, .. }
             | Order::MoveSure { unit, .. } => Some(unit),
             _ => None,
         }
+    }
+}
+
+impl Order {
+    /// The place the order names, if it names one.
+    pub(crate) fn place_mut(&mut self) -> Option<&mut (u16, u16)> {
+        match self {
+            Self::Move { to, .. }
+            | Self::MoveSure { to, .. }
+            | Self::GoTo { to, .. }
+            | Self::Landfall { to, .. }
+            | Self::Paradrop { to, .. }
+            | Self::BribeUnit { to, .. } => Some(to),
+            _ => None,
+        }
+    }
+
+    /// As the order log has it, with the map of the place in a game on several.
+    fn logged(mut self, several: bool) -> String {
+        let map = match self.place_mut() {
+            Some(to) if several => crate::several_maps::take_map(to),
+            _ => 0,
+        };
+        // The verb, the unit, x and y.
+        crate::several_maps::with_map(self.to_string(), 3, map)
     }
 }
 
@@ -473,6 +506,7 @@ impl fmt::Display for Order {
             Order::Automate { unit } => write!(f, "automate {unit}"),
             Order::GoTo { unit, to } => write!(f, "goto {unit} {} {}", to.0, to.1),
             Order::Unload { unit } => write!(f, "unload {unit}"),
+            Order::Cross { unit, map } => write!(f, "cross {unit} {map}"),
             Order::Landfall { unit, to } => write!(f, "landfall {unit} {} {}", to.0, to.1),
             Order::Paradrop { unit, to, sure } => {
                 write!(f, "paradrop {unit} {} {}", to.0, to.1)?;
@@ -581,6 +615,7 @@ impl fmt::Display for OrderResult {
             OrderResult::Fortified => write!(f, "fortified"),
             OrderResult::Sentried => write!(f, "sentried"),
             OrderResult::OrdersCleared => write!(f, "orders-cleared"),
+            OrderResult::Crossed => write!(f, "crossed"),
             OrderResult::Disbanded(shields) => write!(f, "disbanded {shields}"),
             OrderResult::WonderHelped(added, left) => write!(f, "wonder-helped {added} {left}"),
             OrderResult::RouteEstablished(gold) => write!(f, "route-established {gold}"),
@@ -759,6 +794,10 @@ impl Order {
             }),
             ["automate", u] => Some(Order::Automate {
                 unit: u.parse().ok()?,
+            }),
+            ["cross", u, map] => Some(Order::Cross {
+                unit: u.parse().ok()?,
+                map: map.parse().ok()?,
             }),
             ["unload", u] => Some(Order::Unload {
                 unit: u.parse().ok()?,
@@ -1480,6 +1519,10 @@ impl WorldState {
             },
             Order::GoTo { unit, to } => match self.start_goto(rules, civ, unit, to) {
                 Ok(()) => OrderResult::GoToSet,
+                Err(why) => OrderResult::Rejected(why),
+            },
+            Order::Cross { unit, map } => match self.cross_to(rules, civ, unit, map) {
+                Ok(()) => OrderResult::Crossed,
                 Err(why) => OrderResult::Rejected(why),
             },
             Order::Unload { unit } => match self.units.get(unit) {
@@ -2256,6 +2299,7 @@ impl Game {
     }
 
     fn record_order(&mut self, civ: u8, order: Order, result: &OrderResult) {
+        let order = order.logged(self.world.map.maps() > 1);
         self.log.push_str(&format!(
             "T {} C {civ} {order} = {result}\n",
             self.world.turn
@@ -2331,6 +2375,10 @@ impl Game {
                 events.is_some_and(EventEngine::destroys_civs),
                 crate::air::CIVS_DESTROYED,
             )
+            | when(
+                events.is_some_and(EventEngine::has_rules_left_out),
+                crate::events::EVENT_RULES,
+            )
     }
 
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
@@ -2350,6 +2398,7 @@ impl Game {
         }
         if corrections & ALL_MAPS != 0 {
             self.world.join_maps()?;
+            crate::several_maps::add_ground(&mut self.rules);
             self.world.start_turn(&self.rules);
             for civ in 1..8 {
                 self.world.reveal(civ);
@@ -2364,6 +2413,10 @@ impl Game {
         if corrections & crate::events::EVENTS_APART != 0 {
             let events = self.events.as_mut();
             events.ok_or("this game has no events")?.read_apart()?;
+        }
+        if corrections & crate::events::EVENT_RULES != 0 {
+            let events = self.events.as_mut().ok_or("this game has no events")?;
+            events.keep_all_rules(self.world.rng_seed as u32);
         }
         self.world.corrections |= corrections;
         self.log_line(&format!(
@@ -2593,6 +2646,17 @@ impl Game {
         Self::replay_records(g, lines, observer)
     }
 
+    /// An order of the log.
+    fn read_order(&self, text: &str) -> Result<Order, &'static str> {
+        let (text, map) = crate::several_maps::without_map_word(text);
+        let mut order = Order::parse(&text).ok_or("bad order")?;
+        crate::several_maps::put_map(order.place_mut(), map, &self.world)?;
+        if matches!(order, Order::Cross { .. }) && self.world.map.maps() < 2 {
+            return Err(crate::several_maps::NO_SUCH_MAP);
+        }
+        Ok(order)
+    }
+
     pub(crate) fn replay_records<'a>(
         mut g: Game,
         lines: impl Iterator<Item = (usize, &'a str)>,
@@ -2696,7 +2760,8 @@ impl Game {
             let (civ, order) = match f.as_slice() {
                 ["T", _, "C", c, rest] => (
                     c.parse::<u8>().map_err(|_| format!("line {at}: bad civ"))?,
-                    Order::parse(rest).ok_or_else(|| format!("line {at}: bad order"))?,
+                    g.read_order(rest)
+                        .map_err(|why| format!("line {at}: {why}"))?,
                 ),
                 _ => return Err(format!("line {at}: malformed")),
             };

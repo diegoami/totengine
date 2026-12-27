@@ -46,6 +46,7 @@ pub mod coast_goto;
 pub mod combat;
 pub mod connections;
 pub mod conquest_tech;
+pub mod crossing;
 pub mod deadline;
 pub mod diplomat;
 pub mod effects;
@@ -319,6 +320,8 @@ pub struct MapState {
     /// `0x5f5ed6` whose save location is not found yet; the engine
     /// assumes enabled.
     pub huts_enabled: bool,
+    /// The seeds of the maps after the first ([`several_maps`]).
+    pub other_seeds: Vec<u16>,
 }
 
 impl MapState {
@@ -332,10 +335,13 @@ impl MapState {
             return false;
         };
         self.huts_enabled
-            && i < self.surface()
             && self.terrain[i] != crate::movement::OCEAN_TERRAIN
             && self.owner[i] == 0xF
-            && crate::placement::hut_hash(self.resource_seed, x as i32, y as i32)
+            && crate::placement::hut_hash(
+                self.seed(several_maps::map_of(y)),
+                x as i32,
+                several_maps::without_map(y) as i32,
+            )
     }
     /// Logical (x, y) → stored index `y * stored_w + x / 2`: the game's
     /// own accessor (`0x56fff0`), with `x < 2 * stored_w`, `y < stored_h`
@@ -444,6 +450,8 @@ pub struct WorldState {
     pub(crate) city_lists: Option<std::sync::Arc<city_names::CityNames>>,
     /// What the file has on its other maps, until a game asks for it ([`several_maps`]); not part of the checksum.
     pub(crate) elsewhere: Option<std::sync::Arc<several_maps::Elsewhere>>,
+    /// The transporters of a game on all maps ([`crossing`]); they never change, and are not part of the checksum.
+    pub(crate) transporters: Vec<map_transporter::Transporter>,
 }
 
 /// Boot a world from a parsed scenario/save. `rng_seed` seeds the kernel's
@@ -550,6 +558,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         name_counters: sav.name_counters,
         city_lists: None,
         elsewhere: several_maps::Elsewhere::of(sav),
+        transporters: Vec::new(),
     }
 }
 
@@ -614,6 +623,7 @@ fn map_from(sav: &SaveFile, m: &tot_kit::sav::MapBlock) -> MapState {
         owner,
         resource_seed: sav.map_header.raw[4] as u16,
         huts_enabled: true,
+        other_seeds: Vec::new(),
     }
 }
 

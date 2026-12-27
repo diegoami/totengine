@@ -1,0 +1,452 @@
+//! The list of events at the right of a watched game: what happened, one entry an event, under a heading for each turn.
+//! Every name stands in its owner's colour. The newest entry is the lowest, so that the list reads downwards like any
+//! account and a new line always comes at the same place; the wheel goes back to the beginning.
+//!
+//! [`show`](super::show) chooses what is worth an entry and hands it over with the scene that shows it.
+
+use super::draw::{color, letters};
+use super::*;
+
+/// Width of the column with the list, on a wide stage and on a narrow one.
+pub(super) const WIDE: f64 = 348.;
+pub(super) const NARROW: f64 = 268.;
+const SIZE: u32 = 15;
+const LINE: f64 = 18.;
+const GAP: f64 = 6.;
+const HEADING: f64 = 24.;
+/// Left of the words is the sign.
+const INDENT: f64 = 30.;
+/// No entry has more lines.
+const MOST_LINES: usize = 3;
+/// A long game has some thousands; the oldest go first.
+const KEPT: usize = 5000;
+const NOTCH: usize = 3;
+
+/// What kind of thing it is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Sign {
+    Fight,
+    Taken,
+    Destroyed,
+    March,
+    Event,
+    War,
+    Treaty,
+    /// How the one followed stands at the end of a round.
+    Sum,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct Item {
+    pub(super) sign: Sign,
+    /// Whose colour the sign bears: a fight's winner, a city's new owner.
+    pub(super) civ: Option<u8>,
+    pub(super) at: Option<(u16, u16)>,
+    pub(super) parts: Vec<Part>,
+    /// What it says once a fight is decided.
+    pub(super) then: Option<(u8, Vec<Part>)>,
+}
+
+impl Item {
+    pub(super) fn decide(&mut self) {
+        if let Some((civ, parts)) = self.then.take() {
+            (self.civ, self.parts) = (Some(civ), parts);
+        }
+    }
+}
+
+#[derive(Debug)]
+struct Entry {
+    turn: String,
+    item: Item,
+}
+
+/// What is told in words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Told {
+    List,
+    /// One line for the scene on the screen, and a card for the round.
+    Captions,
+    Nothing,
+}
+
+#[derive(Debug, Default)]
+pub(super) struct Chronicle {
+    entries: std::collections::VecDeque<Entry>,
+    /// So many of the newest are below the picture.
+    back: usize,
+    /// The entry whose place the camera went to, counted from the newest, and the place.
+    looked: Option<(usize, (u16, u16))>,
+}
+
+impl Chronicle {
+    pub(super) fn push(&mut self, turn: &str, item: Item) {
+        self.entries.push_back(Entry {
+            turn: turn.into(),
+            item,
+        });
+        // Whoever reads what is past keeps his place.
+        if self.back > 0 {
+            self.back += 1;
+        }
+        if let Some(looked) = &mut self.looked {
+            looked.0 += 1;
+        }
+        if self.entries.len() > KEPT {
+            self.entries.pop_front();
+        }
+        self.scroll(0);
+    }
+
+    /// The fight announced last is decided.
+    pub(super) fn decide(&mut self) {
+        let open = self.entries.iter_mut().rev().take(20);
+        if let Some(e) = open.into_iter().find(|e| e.item.then.is_some()) {
+            e.item.decide();
+        }
+    }
+
+    /// Back in the game by so many entries, or forward.
+    pub(super) fn scroll(&mut self, by: isize) {
+        let most = self.entries.len().saturating_sub(1);
+        self.back = self.back.saturating_add_signed(by).min(most);
+    }
+
+    pub(super) fn forget_the_place(&mut self) {
+        self.looked = None;
+    }
+
+    pub(super) fn looked_at(&self) -> Option<(u16, u16)> {
+        self.looked.map(|l| l.1)
+    }
+
+    #[cfg(test)]
+    pub(super) fn all(&self) -> impl Iterator<Item = (&str, &Item)> {
+        self.entries.iter().map(|e| (e.turn.as_str(), &e.item))
+    }
+
+    #[cfg(test)]
+    pub(super) fn back(&self) -> usize {
+        self.back
+    }
+}
+
+/// Words of a civ's things, in its colour.
+pub(super) fn of(civ: u8, text: impl Into<String>) -> Part {
+    Part::new(text, letters(civ))
+}
+
+/// The words between.
+pub(super) fn plain(text: impl Into<String>) -> Part {
+    Part::new(text, style::TEXT)
+}
+
+/// An author's words, with the names of civs and cities in their colours. `names` are the names and their owners.
+pub(super) fn coloured(words: &str, names: &[(String, u8)]) -> Vec<Part> {
+    let mut out: Vec<Part> = Vec::new();
+    let mut between = String::new();
+    let (mut at, mut before) = (0, None);
+    while let Some(rest) = words.get(at..).filter(|r| !r.is_empty()) {
+        let starts = !before.is_some_and(char::is_alphanumeric);
+        let named = (names.iter().filter(|_| starts))
+            .filter(|(name, _)| !name.is_empty() && rest.starts_with(name.as_str()))
+            .filter(|(name, _)| !rest[name.len()..].starts_with(char::is_alphanumeric))
+            .max_by_key(|(name, _)| name.len());
+        let step = match named {
+            Some((name, civ)) => {
+                if !between.is_empty() {
+                    out.push(plain(std::mem::take(&mut between)));
+                }
+                out.push(of(*civ, name.as_str()));
+                name.len()
+            }
+            None => {
+                let c = rest.chars().next().unwrap_or(' ');
+                between.push(c);
+                c.len_utf8()
+            }
+        };
+        before = rest[..step].chars().next_back();
+        at += step;
+    }
+    if !between.is_empty() {
+        out.push(plain(between));
+    }
+    out
+}
+
+/// One thing in the column, from its top.
+struct Row<'a> {
+    y: f64,
+    h: f64,
+    /// Counted from the newest; `None` for a turn's heading.
+    entry: Option<(usize, &'a Entry)>,
+    lines: Vec<Vec<Part>>,
+    turn: &'a str,
+}
+
+impl Client {
+    pub(in crate::client) fn list_shown(&self) -> bool {
+        (self.watching() && !self.city_open)
+            && self.watch.as_ref().is_some_and(|w| w.told == Told::List)
+    }
+
+    /// Where the list is: in the column beside the map, or over a film's right edge.
+    pub(super) fn list_rect(&self) -> Option<(f64, f64, f64, f64)> {
+        if !self.list_shown() {
+            return None;
+        }
+        if self.filming() {
+            let civs = self.watch.as_ref().is_some_and(|w| w.list);
+            let top = if civs { 42. } else { 8. };
+            return Some((self.stage_w - WIDE - 8., top, WIDE, 768. - 8. - top));
+        }
+        let (x, w) = self.side()?;
+        let (_, my, _, mh) = self.map_rect();
+        let top = self.beside_the_map_top();
+        // The way to all messages is below it on a wide stage.
+        let foot = if self.side_x().is_some() { 38. } else { 6. };
+        Some((x, top, w, my + mh - foot - top))
+    }
+
+    /// What is seen of the list, from the lowest up.
+    fn list_rows(&self) -> Vec<Row<'_>> {
+        let (Some(w), Some((_, top, wide, high))) = (self.watch.as_ref(), self.list_rect()) else {
+            return Vec::new();
+        };
+        let list = &w.chronicle;
+        let mut rows = Vec::new();
+        // Under it stands how much is newer.
+        let mut y = top + high - if list.back > 0 { LINE + 4. } else { 2. };
+        let shown = list.entries.iter().rev().enumerate().skip(list.back);
+        for (n, entry) in shown {
+            let mut lines = style::wrap_parts(&entry.item.parts, SIZE, wide - INDENT - 10.);
+            if lines.len() > MOST_LINES {
+                lines.truncate(MOST_LINES);
+                if let Some(last) = lines.last_mut().and_then(|l| l.last_mut()) {
+                    last.text.push('…');
+                }
+            }
+            let h = LINE * lines.len() as f64 + GAP;
+            let earlier = list.entries.len().checked_sub(n + 2);
+            let first = earlier.is_none_or(|i| list.entries[i].turn != entry.turn);
+            // A turn's first entry is not without its heading.
+            let head = if first { HEADING } else { 0. };
+            if y - h - head < top {
+                // Where the room ends inside a turn, its heading stands at the top all the same.
+                if let Some(Row { turn, .. }) = rows.last().filter(|r: &&Row| r.entry.is_some()) {
+                    let turn = *turn;
+                    while y - HEADING < top {
+                        let Some(row) = rows.pop() else { break };
+                        y = row.y + row.h;
+                    }
+                    let still = |r: &Row| r.entry.is_some() && r.turn == turn;
+                    if rows.last().is_some_and(still) {
+                        rows.push(Row {
+                            y: y - HEADING,
+                            h: HEADING,
+                            entry: None,
+                            lines: Vec::new(),
+                            turn,
+                        });
+                    }
+                }
+                return rows;
+            }
+            y -= h;
+            rows.push(Row {
+                y,
+                h,
+                entry: Some((n, entry)),
+                lines,
+                turn: &entry.turn,
+            });
+            if first {
+                y -= HEADING;
+                rows.push(Row {
+                    y,
+                    h: HEADING,
+                    entry: None,
+                    lines: Vec::new(),
+                    turn: &entry.turn,
+                });
+            }
+        }
+        rows
+    }
+
+    pub(in crate::client) fn list_draw(&self, draws: &mut Vec<Draw>) {
+        let (Some(w), Some((x, top, wide, high))) = (self.watch.as_ref(), self.list_rect()) else {
+            return;
+        };
+        let rows = self.list_rows();
+        let list = &w.chronicle;
+        if self.filming() {
+            if let Some(from) = rows.last().map(|r| r.y) {
+                let ground = super::draw::LIST_GLASS;
+                draws.push(rect(x, from - 2., wide, top + high - from + 2., ground));
+            }
+        } else if rows.is_empty() {
+            let words = "What happens stands here.";
+            draws.push(text(x + 10., top + 6., words, SIZE, style::TEXT_DIM));
+        }
+        for row in &rows {
+            let Some((n, entry)) = row.entry else {
+                let (y, line) = (row.y + 3., row.y + HEADING / 2.);
+                let long = style::letters_width(row.turn, SIZE) * 1.06;
+                draws.push(text(x + 8., y, row.turn, SIZE, style::GOLD));
+                let from = x + 16. + long;
+                draws.push(rect(from, line, x + wide - 8. - from, 1., style::GOLD_DIM));
+                continue;
+            };
+            if list.looked.is_some_and(|l| l.0 == n) {
+                let h = row.h - GAP + 4.;
+                draws.push(rect(x + 3., row.y - 1., wide - 6., h, style::BUTTON));
+            }
+            sign_draw(draws, x + 7., row.y, &entry.item);
+            for (i, line) in row.lines.iter().enumerate() {
+                draws.push(Draw::Words {
+                    x: x + INDENT,
+                    y: row.y + LINE * i as f64,
+                    w: wide - INDENT - 8.,
+                    size: SIZE,
+                    edge: true,
+                    parts: line.clone(),
+                });
+            }
+        }
+        if list.back > 0 {
+            let words = format!("▼ {} newer", list.back);
+            let y = top + high - LINE - 2.;
+            draws.push(rect(x + 3., y, wide - 6., LINE, style::BUTTON));
+            draws.push(text(x + INDENT, y + 1., &words, SIZE, style::TEXT_BRIGHT));
+        }
+    }
+
+    fn on_list(&self, x: f64, y: f64) -> bool {
+        self.list_rect()
+            .is_some_and(|(lx, ly, w, h)| (lx..lx + w).contains(&x) && (ly..ly + h).contains(&y))
+    }
+
+    /// A click on an entry takes the camera to its place, and the game waits. True where the list took the click.
+    pub(in crate::client) fn list_click(&mut self, x: f64, y: f64) -> bool {
+        if self.modal.is_some() || !self.on_list(x, y) {
+            return false;
+        }
+        let hit = self.list_rows().into_iter().find_map(|r| {
+            let (n, entry) = r.entry.filter(|_| (r.y..r.y + r.h).contains(&y))?;
+            Some((n, entry.item.at))
+        });
+        let Some(w) = self.watch.as_mut() else {
+            return true;
+        };
+        let Some((n, at)) = hit else {
+            // The line that counts what is newer.
+            if w.chronicle.back > 0 && self.list_rect().is_some_and(|r| y >= r.1 + r.3 - LINE) {
+                self.scroll_list(isize::MIN);
+                return true;
+            }
+            // A film's ground has no list where nothing stands.
+            return !self.filming();
+        };
+        w.paused = true;
+        self.status = "Paused. Space plays on.".into();
+        if let Some(at) = at {
+            w.chronicle.looked = Some((n, at));
+            self.show_place(at);
+        }
+        true
+    }
+
+    /// The wheel over the list; true where it was over it.
+    pub(in crate::client) fn list_wheel(&mut self, x: f64, y: f64, delta: i32) -> bool {
+        let over = self.modal.is_none() && self.on_list(x, y);
+        if over {
+            self.scroll_list(if delta < 0 { 1 } else { -1 } * NOTCH as isize);
+        }
+        over
+    }
+
+    pub(super) fn scroll_list(&mut self, by: isize) {
+        if let Some(w) = self.watch.as_mut() {
+            w.chronicle.scroll(by);
+        }
+    }
+}
+
+/// A small sign for the kind of thing, on the colour of the civ it is about.
+fn sign_draw(draws: &mut Vec<Draw>, x: f64, y: f64, item: &Item) {
+    let ground = item.civ.map_or("#4a4a42", color);
+    let ink = item.civ.map_or("#ffffff", super::draw::ink);
+    draws.push(rect(x - 1., y - 1., 19., 19., "#c8c8c8"));
+    draws.push(rect(x, y, 17., 17., ground));
+    // In squares, not lines: a line has gaps where the desktop client enlarges it.
+    let mut line = |x1: f64, y1: f64, x2: f64, y2: f64| {
+        let n = (x2 - x1).abs().max((y2 - y1).abs()).max(1.);
+        if x1 == x2 || y1 == y2 {
+            let (w, h) = ((x2 - x1).abs() + 2., (y2 - y1).abs() + 2.);
+            draws.push(rect(x + x1.min(x2) - 1., y + y1.min(y2) - 1., w, h, ink));
+            return;
+        }
+        for i in 0..=n as i32 {
+            let t = f64::from(i) / n;
+            let (dx, dy) = ((x2 - x1) * t, (y2 - y1) * t);
+            draws.push(rect(x + x1 + dx - 1., y + y1 + dy - 1., 2., 2., ink));
+        }
+    };
+    match item.sign {
+        // Crossed swords.
+        Sign::Fight => {
+            line(3., 3., 14., 14.);
+            line(14., 3., 3., 14.);
+            line(2., 10., 6., 14.);
+            line(15., 10., 11., 14.);
+        }
+        // A flag on its pole.
+        Sign::Taken => {
+            line(5., 2., 5., 15.);
+            for i in 0..3 {
+                line(5., 4. + 2. * f64::from(i), 13., 4. + 2. * f64::from(i));
+            }
+        }
+        // A cross over a house.
+        Sign::Destroyed => {
+            line(3., 14., 14., 14.);
+            line(4., 3., 13., 12.);
+            line(13., 3., 4., 12.);
+        }
+        // An arrow.
+        Sign::March => {
+            line(2., 8., 14., 8.);
+            line(14., 8., 9., 3.);
+            line(14., 8., 9., 13.);
+        }
+        // A leaf with writing.
+        Sign::Event => {
+            for i in 0..3 {
+                let to = if i == 2 { 10. } else { 14. };
+                line(4., 4. + 4.5 * f64::from(i), to, 4. + 4.5 * f64::from(i));
+            }
+        }
+        // An exclamation mark.
+        Sign::War => {
+            line(8., 3., 9., 3.);
+            line(8., 3., 8., 10.);
+            line(9., 3., 9., 10.);
+            line(8., 14., 9., 14.);
+        }
+        // Two rings joined, as squares.
+        Sign::Treaty => {
+            for (l, t) in [(2., 3.), (7., 6.)] {
+                line(l, t, l + 7., t);
+                line(l + 7., t, l + 7., t + 7.);
+                line(l + 7., t + 7., l, t + 7.);
+                line(l, t + 7., l, t);
+            }
+        }
+        Sign::Sum => {
+            line(4., 5., 13., 5.);
+            line(4., 10., 13., 10.);
+        }
+    }
+}

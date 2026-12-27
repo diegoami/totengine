@@ -194,12 +194,8 @@ fn road_cost(rules: &Rules, parts: u32) -> u32 {
 }
 
 /// A step onto open ground of `terrain`.
-fn terrain_cost(rules: &Rules, terrain: u8, parts: u32) -> u32 {
-    parts
-        * rules
-            .terrain_move_cost(usize::from(terrain))
-            .unwrap_or(1)
-            .max(1)
+fn terrain_cost(rules: &Rules, terrain: usize, parts: u32) -> u32 {
+    parts * rules.terrain_move_cost(terrain).unwrap_or(1).max(1)
 }
 
 impl WorldState {
@@ -446,9 +442,10 @@ impl WorldState {
             return none;
         }
         let domain = rules.unit_domain(unit.type_id as usize).unwrap_or(0);
-        let Some(dest_terrain) = self.map.terrain_at(x, y) else {
+        let Some(dest) = self.map.stored_index(x, y) else {
             return none; // outside the decodable grid
         };
+        let (dest_terrain, dest_ground) = (self.map.terrain[dest], self.map.ground(dest));
         let is_ocean = dest_terrain == OCEAN_TERRAIN;
         // Domain gating (#563, `0x54c69b`): a ship enters ocean or its own
         // city (landfall is [`WorldState::landfall`]); a land unit enters an
@@ -480,7 +477,7 @@ impl WorldState {
                 } else if route.road {
                     road_cost(rules, self.movement_parts(rules))
                 } else {
-                    terrain_cost(rules, dest_terrain, self.movement_parts(rules))
+                    terrain_cost(rules, dest_ground, self.movement_parts(rules))
                 };
                 // Leaving an enemy-adjacent tile into another one ended the
                 // movement here; air units ignore zones of control (#564).
@@ -508,11 +505,14 @@ impl WorldState {
         let charge = if roll { cost } else { cost.min(remaining) };
         // Entering a tile puts the unit (with a ship, its cargo) at the head
         // of the stack there (#563).
-        if domain == 2 {
-            self.sail(rules, unit_idx, (x, y));
+        let ground = self.ground_owner(x, y);
+        let movers = if domain == 2 {
+            self.sail(rules, unit_idx, (x, y))
         } else {
             self.place_at_head(&[unit_idx], (x, y));
-        }
+            vec![unit_idx]
+        };
+        self.stepped_unnoticed(&movers, ground);
         let unit = &mut self.units[unit_idx];
         let civ = unit.owner;
         unit.moves_left = if zoc_ended {
@@ -550,7 +550,7 @@ impl WorldState {
 
     /// What an ordinary step of `unit_idx` onto its neighbour `to` costs, in
     /// parts of a move (`0x54e93b`).
-    fn step_cost(&self, rules: &Rules, unit_idx: usize, to: (u16, u16)) -> u32 {
+    pub(crate) fn step_cost(&self, rules: &Rules, unit_idx: usize, to: (u16, u16)) -> u32 {
         let u = &self.units[unit_idx];
         let t = usize::from(u.type_id);
         let parts = self.movement_parts(rules);
@@ -576,7 +576,7 @@ impl WorldState {
         {
             road_cost(rules, parts)
         } else {
-            terrain_cost(rules, self.map.terrain[b], parts)
+            terrain_cost(rules, self.map.ground(b), parts)
         }
     }
 
@@ -588,9 +588,7 @@ impl WorldState {
         let terrain = self.map.stored_index(to.0, to.1);
         rules.unit_domain(t) != Some(1)
             && rules.unit_advanced_flags(t) & crate::coast_goto::STANDS_ANYWHERE == 0
-            && terrain.is_some_and(|i| {
-                crate::terrain_work::impassable(rules, usize::from(self.map.terrain[i] & 0x0f))
-            })
+            && terrain.is_some_and(|i| crate::terrain_work::impassable(rules, self.map.ground(i)))
     }
 
     /// The refusal of a step onto closed terrain, in a game that has asked for it: the unit is marked as
@@ -659,6 +657,7 @@ impl WorldState {
             .collect();
         for i in shown {
             self.map.visible[i] |= 1 << (civ & 7);
+            self.shown(i, civ);
         }
     }
 
@@ -731,6 +730,7 @@ mod tests {
             owner: vec![0x0f; n],
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         for r in records(f[8]) {
             let i = w.map.stored_index(r[0] as u16, r[1] as u16).unwrap();
@@ -1317,6 +1317,7 @@ mod tests {
                 owner: vec![0xF; surface],
                 resource_seed: 0,
                 huts_enabled: false,
+                other_seeds: Vec::new(),
             },
             rng: Lcg64::new(1),
             combat_rng: crate::combat::CrtRand::new(1),
@@ -1335,6 +1336,7 @@ mod tests {
             name_counters: [0; 21],
             city_lists: None,
             elsewhere: None,
+            transporters: Vec::new(),
         }
     }
 

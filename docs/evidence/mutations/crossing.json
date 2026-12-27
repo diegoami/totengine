@@ -1,0 +1,92 @@
+[
+ [
+  "a transporter without its mark",
+  "here[1] & 0x82 == 0x82 && here[5] >> 4 != 0xF",
+  "here[5] >> 4 != 0xF"
+ ],
+ [
+  "from inside a city",
+  "        if self.city_at(u.x, u.y).is_some() {\n            return Err(IN_A_CITY);\n        }\n",
+  ""
+ ],
+ [
+  "without movement",
+  "        if u.moves_left == 0 {\n            return Err(SPENT);\n        }\n",
+  ""
+ ],
+ [
+  "the links for transporters are its own",
+  "use_site: rules.unit_map_field(kind, 4) as i16",
+  "use_site: rules.unit_map_field(kind, 5) as i16"
+ ],
+ [
+  "its own links are the transporters'",
+  "let native = rules.unit_map_field(kind, 5) as i16;",
+  "let native = rules.unit_map_field(kind, 4) as i16;"
+ ],
+ [
+  "nobody is barred",
+  "rules.unit_map_field(usize::from(type_id), 1) as u8",
+  "0 * rules.unit_map_field(usize::from(type_id), 1) as u8"
+ ],
+ [
+  "a closed map will do",
+  "contains(&(map, true))",
+  "iter().any(|w| w.0 == map)"
+ ],
+ [
+  "the kernel is not asked",
+  "        if !self.ask_to_cross(rules, unit, map, false).0 {\n            return Err(NOT_LET_IN);\n        }\n",
+  ""
+ ],
+ [
+  "a ship leaves its cargo",
+  "        let group = if domain == 2 {\n            self.sail(rules, unit, to)\n        } else {",
+  "        let group = if domain == 9 {\n            self.sail(rules, unit, to)\n        } else {"
+ ],
+ [
+  "the unarmed stay on top",
+  "if rules.unit_attack(kind).unwrap_or(0) == 0 {",
+  "if false {"
+ ],
+ [
+  "it has not moved",
+  "        self.units[unit].moved = true;\n",
+  ""
+ ],
+ [
+  "the place on the first map",
+  "(u.x, row_on(map, without_map(u.y)))",
+  "(u.x, without_map(u.y))"
+ ],
+ [
+  "nobody looks around",
+  "        self.reveal(civ);\n",
+  ""
+ ],
+ [
+  "anybody's unit",
+  "u.id != 0 && u.owner == civ)",
+  "u.id != 0)"
+ ],
+ [
+  "who stands there is not seen",
+  "self.map.improvements[i] & !1 | flag(standing, 1)",
+  "self.map.improvements[i] & !1"
+ ],
+ [
+  "the far record's map",
+  "                    (word(6), word(8), r[10] as i8),",
+  "                    (word(6), word(8), r[4] as i8),"
+ ],
+ [
+  "it stays noticed",
+  "        self.stepped_unnoticed(&group, ground);\n",
+  ""
+ ],
+ [
+  "the owner does not notice",
+  "let ground = self.ground_owner(to.0, to.1);",
+  "let ground = self.ground_owner(to.0, to.1).filter(|_| false);"
+ ]
+]

@@ -103,6 +103,7 @@ fn world(f: &[&str]) -> WorldState {
         owner: read(4, 5),
         resource_seed: 0,
         huts_enabled: false,
+        other_seeds: Vec::new(),
     };
     let (city, unit) = (w.cities[0].clone(), w.units[0].clone());
     w.cities = rows(f[2])

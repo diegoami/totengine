@@ -199,11 +199,13 @@ impl WorldState {
         }
         // The original counts all surface slots, then advances past the
         // chosen slot before validating it. Preserve that indexing behavior.
+        // Raids go for the first map's cities alone (`0x46ebf3`, `0x46ecc4`).
+        let first_map = |c: &crate::City| c.map_id == 0 && crate::several_maps::map_of(c.y) == 0;
         let mut choice =
-            self.barbarian_roll(self.cities.iter().filter(|c| c.map_id == 0).count() as i32);
+            self.barbarian_roll(self.cities.iter().filter(|c| first_map(c)).count() as i32);
         let mut city = 0;
         while choice >= 0 && city < self.cities.len() {
-            if self.cities[city].map_id == 0 {
+            if first_map(&self.cities[city]) {
                 choice -= 1;
             }
             city += 1;
@@ -211,7 +213,7 @@ impl WorldState {
         let Some(c) = self.cities.get(city) else {
             return created;
         };
-        if c.city_id == 0 || c.map_id != 0 || self.human_mask & (1 << (c.owner & 7)) == 0 {
+        if c.city_id == 0 || !first_map(c) || self.human_mask & (1 << (c.owner & 7)) == 0 {
             return created;
         }
         let chance = self.arrival_chance(city);
@@ -249,7 +251,7 @@ impl WorldState {
             let (x, y) = (x as u16, y as u16);
             let impassable = rules
                 .section("TERRAIN")
-                .and_then(|s| s.rows.get(self.map.terrain[i] as usize))
+                .and_then(|s| s.rows.get(self.map.ground(i)))
                 .and_then(|r| r.get(15))
                 .is_some_and(|v| v.eq_ignore_ascii_case("yes"));
             let c = &self.cities[city];

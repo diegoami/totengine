@@ -902,6 +902,7 @@ mod tests {
             owner: tile_owner,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         (w.human_mask, w.game_flags) = (number(f[8]) as u8, 0x10);
         w.techs = [[0; 13]; 8];

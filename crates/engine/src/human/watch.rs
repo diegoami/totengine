@@ -61,6 +61,31 @@ pub enum Sight {
         from: Option<u8>,
         to: Option<u8>,
     },
+    /// Two civs stand otherwise to each other than before; `by` is the one that moved, if one of them did.
+    Pact { by: u8, with: u8, now: Pact },
+}
+
+/// How two civs stand to each other, by their treaty word (`crate::treaty_break`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pact {
+    War,
+    CeaseFire,
+    Peace,
+    Alliance,
+}
+
+impl Pact {
+    fn of(word: u32) -> Option<Self> {
+        [
+            (0x2000, Self::War),
+            (8, Self::Alliance),
+            (4, Self::Peace),
+            (2, Self::CeaseFire),
+        ]
+        .into_iter()
+        .find(|(bit, _)| word & bit != 0)
+        .map(|(_, pact)| pact)
+    }
 }
 
 /// What one step of a watched game did.
@@ -87,6 +112,11 @@ type CityRow = (u32, u8, (u16, u16), String);
 struct Before {
     units: Vec<UnitRow>,
     cities: Vec<CityRow>,
+    pacts: [[Option<Pact>; 8]; 8],
+}
+
+fn pacts(world: &WorldState) -> [[Option<Pact>; 8]; 8] {
+    std::array::from_fn(|a| std::array::from_fn(|b| Pact::of(world.diplomacy[a][b])))
 }
 
 impl Before {
@@ -109,6 +139,7 @@ impl Before {
                 .iter()
                 .map(|c| (c.city_id, (c.owner & 15) as u8, (c.x, c.y), c.name.clone()))
                 .collect(),
+            pacts: pacts(world),
         }
     }
 
@@ -220,6 +251,21 @@ impl Before {
                     at: (n.x, n.y),
                     from: old.filter(|_| same).map(|o| o.1),
                     to,
+                });
+            }
+        }
+        let now = pacts(world);
+        for a in 1..8 {
+            for b in a + 1..8 {
+                let Some(pact) = now[a][b].filter(|_| now[a][b] != self.pacts[a][b]) else {
+                    continue;
+                };
+                let (a, b) = (a as u8, b as u8);
+                let (by, with) = if civ == Some(b) { (b, a) } else { (a, b) };
+                out.push(Sight::Pact {
+                    by,
+                    with,
+                    now: pact,
                 });
             }
         }
@@ -427,6 +473,19 @@ impl HumanSession {
             .unwrap_or_else(|| format!("Civilization {civ}"))
     }
 
+    /// Where to begin looking at a civ: its capital, else a city of it, else a unit.
+    pub fn watched_home(&self, civ: u8) -> Option<(u16, u16)> {
+        let world = &self.game.world;
+        let own = |c: &&crate::City| c.city_id != 0 && c.owner & 15 == u16::from(civ);
+        let mut cities = world.cities.iter().filter(own);
+        let first = cities.clone().next();
+        let city = cities.find(|c| c.has_building(crate::capital::PALACE));
+        let city = city.or(first).map(|c| (c.x, c.y));
+        let mut units = world.units.iter();
+        let unit = units.find(|u| u.id != 0 && u.owner == civ);
+        city.or_else(|| unit.map(|u| (u.x, u.y)))
+    }
+
     /// The scenario's objectives as they stand, for whoever they decide for.
     pub fn watched_objectives(&self, rule: ObjectiveCountRule) -> Option<ObjectiveScore> {
         let world = &self.game.world;
@@ -480,6 +539,10 @@ impl HumanSession {
             self.last_ai,
             Some(OrderResult::Attacked { .. } | OrderResult::UnitAi { fought: true, .. })
         );
+        Some(self.seen_since(&before, civ, fought))
+    }
+
+    fn seen_since(&self, before: &Before, civ: Option<u8>, fought: bool) -> WatchStep {
         let mut sights = before.compare(&self.game.world, civ);
         let battle = civ.and_then(|c| before.battle(&self.game.world, &self.game.rules, c));
         // First, so that what fell and who took the city follow it.
@@ -487,11 +550,61 @@ impl HumanSession {
         if !self.sees_everything() {
             sights.retain(|s| self.watcher_sees(s));
         }
-        Some(WatchStep {
+        WatchStep {
             civ,
             fought: fought && civ.is_some() && !sights.is_empty(),
             sights,
-        })
+        }
+    }
+
+    /// Looks on at the game of `player`, a session somebody plays, in place of the one this session came with. Both
+    /// begin from the same file. The game itself is lent: `player` has it only while [`HumanSession::played_step`] runs,
+    /// and plays then as if nobody looked.
+    pub fn look_on(&mut self, player: &mut HumanSession) -> Result<(), &'static str> {
+        if self.watch.is_none() || player.watch.is_some() {
+            return Err("one session looks on, the other plays");
+        }
+        if self.origin.descriptor() != player.origin.descriptor() {
+            return Err("the two games did not begin alike");
+        }
+        std::mem::swap(&mut self.game, &mut player.game);
+        self.cursor = player.cursor;
+        self.look_again();
+        Ok(())
+    }
+
+    /// Lets `act` play on in the session that lends its game, and tells what there was to see: a move of the civ whose
+    /// turn it is, or the end of the round.
+    pub fn played_step<T>(
+        &mut self,
+        player: &mut HumanSession,
+        act: impl FnOnce(&mut HumanSession) -> T,
+    ) -> (T, WatchStep) {
+        std::mem::swap(&mut self.game, &mut player.game);
+        let civ = if player.phase() == Phase::Human {
+            Some(player.human)
+        } else {
+            player.watched_mover()
+        };
+        let before = Before::new(&player.game.world);
+        let done = act(player);
+        std::mem::swap(&mut self.game, &mut player.game);
+        if civ.is_none() {
+            // The last round's boxes have had their time.
+            self.event_texts.clear();
+        }
+        self.cursor = player.cursor;
+        self.remember();
+        self.revision += 1;
+        let fought = matches!(
+            if civ == Some(player.human) {
+                &player.last_human
+            } else {
+                &player.last_ai
+            },
+            Some(OrderResult::Attacked { .. } | OrderResult::UnitAi { fought: true, .. })
+        );
+        (done, self.seen_since(&before, civ, fought))
     }
 
     /// Whether the civ looked at would know of it: its own things, and what happens in its sight.
@@ -509,6 +622,7 @@ impl HumanSession {
                 at,
                 ..
             } => attacker.0 == me || defender.0 == me || near(at),
+            Sight::Pact { by, with, .. } => *by == me || *with == me,
             Sight::City { at, from, to, .. } => *from == Some(me) || *to == Some(me) || near(at),
         }
     }
@@ -591,6 +705,41 @@ mod tests {
         HumanSession::watch_generated(config, rules, viewer, bot).unwrap()
     }
 
+    #[test]
+    fn a_new_treaty_or_war_is_seen_once_with_whose_doing_it_is() {
+        let mut s = generated(1);
+        let world = &mut s.game.world;
+        world.diplomacy[1][2] = 1 | 4;
+        world.diplomacy[2][1] = 1 | 4;
+        let before = Before::new(world);
+        assert!(before.compare(world, Some(2)).is_empty());
+        // Other bits of the word are no treaty.
+        world.diplomacy[1][2] |= 0x10;
+        assert!(before.compare(world, Some(2)).is_empty());
+        for (word, now) in [
+            (0x2001, Pact::War),
+            (3, Pact::CeaseFire),
+            (9, Pact::Alliance),
+        ] {
+            world.diplomacy[1][2] = word;
+            world.diplomacy[2][1] = word;
+            for (mover, by, with) in [(Some(2), 2, 1), (Some(1), 1, 2), (None, 1, 2)] {
+                assert_eq!(
+                    before.compare(world, mover),
+                    [Sight::Pact { by, with, now }]
+                );
+            }
+        }
+        let pact = Sight::Pact {
+            by: 2,
+            with: 1,
+            now: Pact::War,
+        };
+        assert!(s.watcher_sees(&pact));
+        s.human = 3;
+        assert!(!s.watcher_sees(&pact));
+    }
+
     /// Plays `rounds` rounds; every sight on the way agrees with the world after its step.
     fn play(s: &mut HumanSession, rounds: usize, mut each: impl FnMut(&mut HumanSession, u32)) {
         let mut left = rounds;
@@ -614,6 +763,11 @@ mod tests {
                         assert_eq!(city.map(|c| (c.owner & 15) as u8), *to, "{name}");
                     }
                     Sight::Gone { .. } => {}
+                    Sight::Pact { by, with, now } => {
+                        let word = w.diplomacy[usize::from(*by)][usize::from(*with)];
+                        assert_ne!(by, with);
+                        assert_eq!(Pact::of(word), Some(*now));
+                    }
                     Sight::Battle {
                         attacker, defender, ..
                     } => assert_ne!(attacker.0, defender.0),
@@ -623,6 +777,93 @@ mod tests {
             each(s, steps);
             left -= usize::from(step.civ.is_none());
         }
+    }
+
+    /// A person's game goes the same way whether anybody looks on or not, and the onlooker sees all of it.
+    #[test]
+    fn looking_on_changes_nothing() {
+        let config = NewGameConfig {
+            gameplay_seed: 7,
+            ..Default::default()
+        };
+        let rules = || {
+            tot_kit::parse_rules(concat!(
+                include_str!("../../tests/fixtures/campaign-rules.txt"),
+                "\n",
+                include_str!("../../tests/fixtures/builtin-settings.txt")
+            ))
+        };
+        let played = || HumanSession::generated(config, rules(), 1).unwrap();
+        // Walks about, ends its turns, and takes the first of what is asked.
+        let act = |s: &mut HumanSession| {
+            if s.phase() == Phase::Opponents {
+                return assert_eq!(s.advance(1), 1);
+            }
+            let view = s.view();
+            let mut give = |command| {
+                let request = Request {
+                    civ: 1,
+                    revision: s.view().revision,
+                    id: s.next_request_id().unwrap(),
+                    command,
+                };
+                s.submit(request).is_ok()
+            };
+            match view.decision {
+                Some(Decision::Research { id, available, .. }) => {
+                    let (decision, advance) = (id, available[0]);
+                    assert!(give(Command::Research { decision, advance }));
+                }
+                Some(d) => panic!("{d:?}"),
+                None => {
+                    // To the first side that will have it, while there is anybody to walk.
+                    let walks = view.observation.units.iter();
+                    let walks = walks.filter(|u| u.owner == 1 && u.moves_left > 0);
+                    let walked = walks.zip(&view.units).any(|(u, &unit)| {
+                        let sides = [(2, 0), (1, 1), (0, 2), (1, -1), (-1, 1), (-2, 0)];
+                        sides.into_iter().any(|(x, y)| {
+                            let to = (u.x.checked_add_signed(x), u.y.checked_add_signed(y));
+                            let (Some(x), Some(y)) = to else {
+                                return false;
+                            };
+                            give(Command::Move { unit, to: (x, y) })
+                        })
+                    });
+                    assert!(walked || give(Command::EndTurn));
+                }
+            }
+        };
+        let (mut alone, mut seen) = (played(), played());
+        let watched = |viewer| {
+            HumanSession::watch_generated(config, rules(), viewer, AiPolicy::BuiltIn1).unwrap()
+        };
+        let mut screen = watched(1);
+        assert!(alone.look_on(&mut seen).is_err(), "it has a player");
+        assert!(watched(1).look_on(&mut watched(2)).is_err(), "nobody plays");
+        let other = NewGameConfig {
+            gameplay_seed: 8,
+            ..config
+        };
+        let mut other = HumanSession::generated(other, rules(), 1).unwrap();
+        assert!(screen.look_on(&mut other).is_err(), "another game");
+        screen.look_on(&mut seen).unwrap();
+        let (mut own, mut rounds, mut everybodys) = (0, 0, 0);
+        for _ in 0..1200 {
+            act(&mut alone);
+            let ((), step) = screen.played_step(&mut seen, act);
+            assert_eq!(screen.game.world.checksum(), alone.game.world.checksum());
+            assert_eq!(screen.watched_mover(), alone.watched_mover());
+            rounds += usize::from(step.civ.is_none());
+            let walked = |s: &Sight| matches!(s, Sight::Moved { owner: 1, .. });
+            own += usize::from(step.civ == Some(1) && step.sights.iter().any(walked));
+            everybodys += usize::from(step.civ > Some(1) && !step.sights.is_empty());
+        }
+        assert!(
+            rounds > 5 && own > 0 && everybodys > 5,
+            "{rounds} {own} {everybodys}"
+        );
+        let units = screen.view().observation.units;
+        assert!(units.iter().any(|u| u.owner > 1), "the whole map is seen");
     }
 
     #[test]

@@ -282,6 +282,11 @@ pub enum Command {
         unit: Entity,
         go_on: bool,
     },
+    /// To the same place on another map, one of [`HumanSession::ways_across`]; in games on all maps only.
+    Cross {
+        unit: Entity,
+        map: usize,
+    },
     /// Unload (`U`): wake the sentried cargo in the unit's stack
     /// ([`crate::transport`]).
     Unload {
@@ -2057,7 +2062,14 @@ impl HumanSession {
     pub fn may_close_terrain(&self) -> bool {
         self.may_choose_rules()
             && !self.game.world.terrain_closed
-            && crate::terrain_work::closed_terrains(&self.game.rules) != 0
+            && (0..4).any(|map| crate::terrain_work::closed_terrains(&self.game.rules, map) != 0)
+    }
+
+    /// The maps this unit can go to from where it stands ([`Command::Cross`]), in map order, and whether each is open
+    /// to it now; or the sentence that says why there is none.
+    pub fn ways_across(&self, unit: Entity) -> Result<Vec<(usize, bool)>, &'static str> {
+        self.unit(unit)?;
+        self.game.world.ways_across(&self.game.rules, unit.slot)
     }
 
     /// Whether units keep off closed terrain in this game ([`Command::CloseTerrain`]).
@@ -2749,6 +2761,9 @@ impl HumanSession {
             self.decision = None;
         }
         self.collect_event_texts();
+        // A game that has just taken in its other maps.
+        let tiles = self.game.world.map.terrain.len();
+        self.known_tiles.resize(tiles, None);
         if self.saved_initial.is_some() {
             return;
         }
@@ -3219,6 +3234,13 @@ impl HumanSession {
                     to,
                 })
             }
+            (None, Command::Cross { unit, map }) => {
+                self.unit(unit)?;
+                Some(Order::Cross {
+                    unit: unit.slot,
+                    map,
+                })
+            }
             (None, Command::Unload { unit }) => {
                 self.unit(unit)?;
                 Some(Order::Unload { unit: unit.slot })
@@ -3566,7 +3588,14 @@ impl HumanSession {
                 self.game.close_terrain(self.human);
             }
             Command::Corrections { which } => {
-                if which == 0 || which & !self.may_correct() != 0 {
+                // The other maps are taken when asked for, but not offered yet.
+                let may = self.may_correct();
+                let maps = if self.may_choose_rules() && self.game.world.lives_elsewhere() {
+                    crate::several_maps::ALL_MAPS
+                } else {
+                    0
+                };
+                if which == 0 || which & !(may | maps) != 0 {
                     return Err("this game has begun, or its rules have no such correction");
                 }
                 self.game.correct(self.human, which)?;
@@ -3717,7 +3746,7 @@ impl HumanSession {
                 let tribe = self.game.restarts(self.cursor);
                 // A turn start that loses the civ's last units leaves it no order to give.
                 let mut order = Order::EndTurn;
-                if self.game.begin_turn(self.cursor) {
+                if self.watched_turn(self.cursor) {
                     order = match player.blind(self.last_ai.as_ref()) {
                         Some(order) => order,
                         None => {
@@ -3981,12 +4010,12 @@ mod staged_round;
 use staged_round::StagedRound;
 
 mod watch;
-pub use watch::{Sight, WatchStep};
+pub use watch::{Pact, Sight, WatchStep};
 
 mod dispatch;
 pub use crate::native_ai::parley::About;
 use dispatch::Foreign;
-pub use dispatch::{Deed, Dispatch};
+pub use dispatch::{Deed, Dispatch, PactNews, Side, Work};
 
 mod checkpoint;
 pub use checkpoint::EXPERIMENTAL_CHANGED;

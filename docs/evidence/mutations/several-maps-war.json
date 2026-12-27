@@ -1,0 +1,22 @@
+[
+ [
+  "the central city of the world",
+  ".filter(|(_, c)| crate::several_maps::map_of(c.y) == map)",
+  ".filter(|_| map < 9)"
+ ],
+ [
+  "the war on the first map",
+  "let here = crate::several_maps::map_of(at);",
+  "let here = 0 * crate::several_maps::map_of(at);"
+ ],
+ [
+  "the Palace on the first map",
+  "cities[i].live && cities[i].map == map &&",
+  "cities[i].live && cities[i].map == 0 && map >= 0 &&"
+ ],
+ [
+  "cities of all maps rebel",
+  "map: i32::from(c.map_id) + map_number(c.y),",
+  "map: i32::from(c.map_id) + here as i32,"
+ ]
+]

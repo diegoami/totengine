@@ -281,7 +281,7 @@ impl WorldState {
     /// captor's reputation byte `0x5f68c6` and the option byte `0x607690` are 0 (so the extra
     /// veteran roll `p` is never drawn) and the screen's civ is none; the unit byte `+0x11`, the
     /// notices, the AI note and the wonder-14 hook are not modelled.
-    fn raise_partisans(
+    pub(crate) fn raise_partisans(
         &mut self,
         rules: &Rules,
         city: usize,
@@ -303,9 +303,10 @@ impl WorldState {
         for (civ, row) in advances.iter_mut().enumerate() {
             *row = advance_bits(self, civ);
         }
+        let ground = crate::several_maps::ground_of(self.cities[city].y);
         let mut values = [0i8; 16];
         for (t, value) in values.iter_mut().enumerate() {
-            *value = rules.terrain_defense(t).unwrap_or(0) as i8;
+            *value = rules.terrain_defense(ground + t).unwrap_or(0) as i8;
         }
         let mut offsets = [(0i8, 0i8); 20];
         for (k, o) in offsets.iter_mut().enumerate() {
@@ -362,7 +363,10 @@ impl WorldState {
             let Some((x, y)) = partisan_tile(&inputs, &map) else {
                 continue;
             };
-            self.spawn_unit(rules, 9, victim, x as u16, y as u16);
+            // The conqueror notices them (`0x53f3c9`).
+            if let Some(unit) = self.spawn_unit(rules, 9, victim, x as u16, y as u16) {
+                self.notice(unit, captor);
+            }
         }
     }
 

@@ -320,6 +320,7 @@ impl WorldState {
             ai.tally.ship_decisions += 1;
         }
         let memory = *ai.memory(unit, id);
+        let keeps_noticed = self.keeps_noticed_in(&ai);
         let me = usize::from(civ);
         let tables = std::mem::take(&mut ai.tables[me]);
         let plans = std::mem::take(&mut ai.plans[me]);
@@ -331,7 +332,7 @@ impl WorldState {
             rec: UnitRecord {
                 flags: memory.flags,
                 spent: self.movement_spent(rules, unit).1,
-                b0b: self.noticed_by(unit),
+                b0b: self.noticed_in(keeps_noticed.then_some(&ai.units), unit),
                 step: memory.step,
                 mission: memory.mission,
                 goto: self.units[unit]
@@ -344,6 +345,7 @@ impl WorldState {
             plans,
             foreign_plans: &ai.plans,
             unit_memories: &ai.units,
+            keeps_noticed,
             ask: Answers {
                 rng: &mut ai.rng,
                 ai_notes: &[],
@@ -389,6 +391,9 @@ impl WorldState {
         (ai.tables[me], ai.plans[me]) = (tables, plans);
         let kept = ai.memory(unit, id);
         (kept.flags, kept.step, kept.mission, kept.wait) = (rec.flags, rec.step, rec.mission, wait);
+        if keeps_noticed {
+            kept.noticed = rec.b0b;
+        }
         ai.tally.pillages += u64::from(acted);
         ai.tally.lone_stacks += asked;
         ai.tally.aircraft_decisions += u64::from(flight.aircraft);
@@ -404,7 +409,8 @@ impl WorldState {
         }
         self.native_ai = Some(ai);
         // The counts of types, which the run held apart from the world.
-        for &(owner, kind) in &bribed {
+        for &(owner, kind, target) in &bribed {
+            self.notice(target, owner);
             self.count_type(owner, kind, false);
             self.count_type(civ, kind, true);
             self.tally(|t| t.bribes += 1);
@@ -512,12 +518,18 @@ struct Thought<'a> {
     plans: CivPlans,
     foreign_plans: &'a [CivPlans; 8],
     unit_memories: &'a [super::UnitMemory],
+    /// Whether they tell who has noticed a unit ([`super::noticed`]).
+    keeps_noticed: bool,
     ask: Answers<'a>,
     envoy_role: Option<u8>,
     flight: flight::Effects,
 }
 
 impl Thought<'_> {
+    fn noticed(&self, w: &WorldState, unit: usize) -> u8 {
+        w.noticed_in(self.keeps_noticed.then_some(self.unit_memories), unit)
+    }
+
     fn f(&self, off: u32) -> i32 {
         self.frame.get(off).unwrap_or_else(|| self.ask.missing(off))
     }
@@ -1118,7 +1130,7 @@ impl Thought<'_> {
         if self.f(0x104) == i32::from(PARTISANS) {
             let visible = (0..w.units.len())
                 .filter(|&i| w.units[i].id != 0)
-                .map(|i| (i, w.noticed_by(i)))
+                .map(|i| (i, self.noticed(w, i)))
                 .collect();
             let hunt = w.ferry_partisan_scan(
                 rules,

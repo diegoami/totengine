@@ -30,7 +30,7 @@ pub(super) struct ScenarioEnd {
 }
 
 /// The flags and Maximum Turns of a scenario file; 0 without a limit.
-fn limit_of(snapshot: Option<&Vec<u8>>) -> (u16, i16) {
+pub(super) fn limit_of(snapshot: Option<&Vec<u8>>) -> (u16, i16) {
     snapshot
         .and_then(|bytes| tot_kit::parse_sav(bytes).ok())
         .and_then(|save| Some((save.research_settings.flags, save.calendar?.maximum_turns)))
@@ -143,6 +143,7 @@ impl Client {
             .and_then(|civ| u8::try_from(civ).ok())
             .or_else(|| self.watched_side())
             .filter(|_| watching)
+            .map(|civ| self.played_side().unwrap_or(civ))
             .unwrap_or(loaded.session.view().observation.civ);
         let rule = installed_rule(&self.home);
         let result = scenario_result(&deadline.board, &loaded.resources.rules, seat, rule);
@@ -171,7 +172,14 @@ impl Client {
         } else {
             lines.push((false, format!("{civ}, {date}")));
         }
-        let mut status = PLAY_GOES_ON.to_string();
+        let verdict =
+            (result.as_ref()).and_then(|r| r.objectives.as_ref().map(|o| o.verdict.name()));
+        let recorded = self.recorded_end(verdict);
+        let after = match recorded.last() {
+            Some(line) => line.clone(),
+            None => PLAY_GOES_ON.to_string(),
+        };
+        let mut status = after.clone();
         match &result {
             None => lines.push((
                 false,
@@ -191,20 +199,22 @@ impl Client {
                             .filter(|l| !l.is_empty())
                             .map(|l| (false, l.into())),
                     );
-                    status = format!("{}. {PLAY_GOES_ON}", o.verdict.name());
+                    status = format!("{}. {after}", o.verdict.name());
                 }
             }
         }
+        let goes_on = watching && recorded.is_empty();
+        lines.extend(recorded.into_iter().enumerate().map(|(i, l)| (i == 0, l)));
         self.city_open = false;
         self.menu = None;
         self.open(Modal::Ending(Screen {
             title: "Scenario complete",
             lines,
             // "Stop here" is the box's No.
-            keep: watching.then(|| ("Stop here [Esc]".into(), "Play on [Enter]".into())),
+            keep: goes_on.then(|| ("Stop here [Esc]".into(), "Play on [Enter]".into())),
         }));
         // Enter is the answer it names: on, when the game plays itself.
-        self.focus_button = usize::from(watching);
+        self.focus_button = usize::from(goes_on);
         self.status = status;
     }
 

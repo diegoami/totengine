@@ -284,7 +284,7 @@ impl WorldState {
     /// route searches' cost cache left as they leave it.
     pub fn build_region_maps(&self, rules: &Rules, cache: &mut PathCache) -> RegionMaps {
         let (cw, ch) = self.coarse_size();
-        let count = self.map.maps().max(1);
+        let count = self.map.maps();
         let mut maps = RegionMaps::empty(cw, ch * count as i32);
         maps.height = ch;
         let of = crate::several_maps::block_rows;
@@ -565,6 +565,7 @@ mod tests {
             owner,
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         (w.human_mask, w.game_flags) = (f[0].parse::<u8>().unwrap(), 0x10);
         w.diplomacy = [[0; 8]; 8];

@@ -1,0 +1,27 @@
+# Scenarios played to win
+
+One seat of a scenario is played as a person would play it: first by hand, turn by turn, with a diary; then a program
+is written that follows the plan by itself, and it is judged on games nobody has looked at. The other seats are played by
+the original's AI (`original-units-1`).
+
+| Scenario | Seat | By hand | The program | Read |
+| --- | --- | --- | --- | --- |
+| The Falklands War | British | decisive victory (seed 1) | 24 of 24 on seeds 1001 to 1024, 23 of 24 on 7001 to 7024 (7003 lost). Since then the original's AI plays more like the original: 24 of 24 on 1001 to 1024 again (one of them marginal), 23 of 24 on fresh seeds 8001 to 8024 (8014 lost) | [plan](falklands/strategy.md), [diary](falklands/diary.md), [how it was judged](falklands/judged.md) |
+
+A seat that only ends its turns loses all 24 decisively.
+
+**To watch a game again on the map**, with the scenario in the folder its file names ([where it comes from](../scenarios.md)):
+
+```sh
+cargo run --release -p totui --bin totplay -- --replay=docs/play/falklands/program-seed1001.orders --film
+```
+
+`--features desktop --bin totdesktop` opens a window of its own. Without `--film` the watching screen has its frame. For the result alone:
+
+```sh
+cargo build --release -p totui --example seat
+python3 tools/player/seat.py replay docs/play/falklands/program-seed1001.orders
+```
+
+It gives the recorded orders to a new game and prints the result. A record belongs to its build: when computer play changes, the same orders
+meet another game and are refused. The program's game is recorded anew then; the game by hand (`hand-seed1.orders`) can be seen again at commit `4e8d53db`: `git checkout 4e8d53db`. [How a program or a person at a prompt takes a seat](protocol.md).

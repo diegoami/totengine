@@ -54,7 +54,8 @@ impl WorldState {
         let flat = self.game_flags & 0x8000 != 0;
         let mut best: Option<(usize, i32)> = None;
         for (i, c) in self.cities.iter().enumerate() {
-            if c.city_id == 0 || c.map_id != 0 || c.owner & 0xFF != u16::from(civ) {
+            let here = crate::several_maps::same_map(c.y, y);
+            if c.city_id == 0 || c.map_id != 0 || !here || c.owner & 0xFF != u16::from(civ) {
                 continue;
             }
             let d = crate::placement::diamond_distance(
@@ -265,6 +266,7 @@ mod tests {
                 owner,
                 resource_seed: 0,
                 huts_enabled: false,
+                other_seeds: Vec::new(),
             };
             w.game_flags = 0x10;
             let template = w.cities[0].clone();

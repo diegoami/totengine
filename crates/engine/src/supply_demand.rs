@@ -33,7 +33,7 @@
 
 use tot_kit::Rules;
 
-use crate::yields::{special, RADIUS_DX, RADIUS_DY};
+use crate::yields::{RADIUS_DX, RADIUS_DY};
 use crate::WorldState;
 
 /// Advances the formulas test (`0x49c820`).
@@ -610,7 +610,7 @@ impl WorldState {
                 continue;
             };
             *count += 1;
-            if special(self.map.resource_seed, byte0, tx, ty) != 0 {
+            if self.map.special_at(byte0, tx, ty) != 0 {
                 *count += 3;
             }
             radius.rivers += i32::from(self.map.river[i]);
@@ -815,6 +815,7 @@ mod tests {
             owner: vec![15; n],
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         }
     }
 

@@ -1,0 +1,22 @@
+[
+ [
+  "counted on the first map",
+  "self.warming.at(y).polluted",
+  "self.warming.live.polluted"
+ ],
+ [
+  "the first map warms",
+  "self.warm_map(step.map, severity, watch.civ)",
+  "self.warm_map(0, severity, watch.civ)"
+ ],
+ [
+  "the whole world warms",
+  "for i in map * surface..(map + 1) * surface {",
+  "for i in 0..self.map.terrain.len() {"
+ ],
+ [
+  "the others have no counters",
+  "        self.maps.extend(others);\n",
+  ""
+ ]
+]

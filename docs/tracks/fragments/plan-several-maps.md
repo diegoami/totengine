@@ -94,7 +94,65 @@ Counted without tests: 226 loops over units and 183 over cities, 380 comparisons
 | generated 6 | `builtin-1` | 6 | 1 to 202 | 11,635 | `d276a1bc011974a8` |
 | generated 7 | `original-units-1` | 7 | 1 to 202 | 10,867 | `6a5b78772bdc3e27` |
 
-**Still open (1b, before anybody plays it):** the observation and what a person knows of the tiles (`Observation::seen`, the session's memory, both sized for the maps at the start), the order log's and the clients' plain y with its map, villages and terrain rules of the other maps (slice 2), `builtin-1`'s own arithmetic on the observation (`ai.rs`, `ai/strategy.rs`), saves and checkpoints with the bit, the 145 uses of `map_id` (a city in play has 0 there, so they hold as they are; to be read once more with slice 3).
+## Slice 1b: log, checkpoint, views (2026-12-27)
+
+* **One word for the map**: a place on another map is written plain, with `@map` after its y (`move 3 12 30 @2 = ...`, `goto 3 77 12 30 @2`), by `take_map` and `with_map`, and read by `without_map_word` and `put_map`, for order logs and checkpoints alike. On the first map there is no word, so older texts and every game with one map are what they were. A game that is played on the first map alone refuses the word with a sentence (`NO_SUCH_MAP`).
+* **`Observation::on_map`** cuts what a civ sees down to one map with plain places: the observation of a world with that map alone, for each of the eight seats and four maps. Clients and agents are to go through it (slice 5). Inside the engine, players and session keep the map in y.
+* What a person knows of the tiles grows with the world when the maps come in.
+* `examples/checkpoint_bytes.rs`: three games with a person (generated and Fall of Rome against the original's AI, Midgard against `builtin-1`), saved inside a round and after it by this build and by main `a14130c8`: **all six files and three order logs the same bytes, each build loads the other's** (engine run). With bit 256 Midgard's seven civs play 40 rounds, are saved and loaded.
+
+## Slice 2: terrain rules, resources and villages by map (2026-12-27)
+
+**Static** (the original's program): changing the map (`0x56e2c3`) copies that map's 33 terrain rows of 24 bytes from `0x66f8b0 + 792 * map` into the one table its rules read (`0x5d11e8`: movement, defence, yields, works) and takes that map's seed from `0x670518 + 36 * map`. The closed terrains it asks by map directly (`0x5706e4`; native before, `tools/` of the site helpers). From the files: each map's block ends with its own seed (Midgard 44, 28, 60, 38). No new native probe was made: the kernels are the ported ones, asked with another map's rows and seed.
+
+* In a game on all maps `@TERRAIN1` to `@TERRAIN3` follow in `@TERRAIN`, 64 rows to a map (`add_ground`), and a tile's row is `MapState::ground`. Read by: city yields, step and route costs, defence, closed terrain, works and transformations, pollution and nuclear fallout, partisans, paradrops, barbarians, villages, the road search.
+* Resources and villages go by the map's own seed and its plain rows.
+* `each_map_is_what_it_is_alone` compares all of it with the world that has that map, its terrain and its seed alone: every tile's cost, defence, resource and village, every unit's steps, every city's output. Midgard closes terrain 6 on its second map and 0 on its third.
+* A map without a table of its own gets the first one's (policy; the original looks in the game's own `Rules.txt`, `0x486659`). Both installed scenarios with several maps bring all four.
+
+**Still open:** the original's AI keeps its terrain bytes and seed for one map (`native_ai/frame.rs`, `run.rs`, `ai_ferry/settler.rs`: slice 6); `builtin-1` likewise (`ai.rs`, `ai/strategy.rs`: with slice 3); the clients' names, costs and pictures of terrain by map (slice 5); the 145 uses of `map_id` once more with slice 3; notices and event texts that name a place.
+
+## Slice 3a: a person's unit crosses (2026-12-27)
+
+`crossing.rs` asks the four ported kernels with the engine's world, for the command `Cross { unit, map }` (`cross 5 77 2` in a checkpoint, `cross 5 2` in the log); `HumanSession::ways_across` tells a client which maps are open. Nobody is offered it yet.
+
+* **Native** (the kernels, 2,000 contexts each, ported before): who may use a transporter or cross by itself, which maps are open, who is let in there, what happens to cargo and stacks. **Static** (`0x549ce7`): a transporter on the tile comes before the unit's own ability, and in a city neither does.
+* The move itself is done with the engine's own `sail` and `place_at_head`. `the_crossing_does_what_the_kernel_does` compares place, order, orders and ship of everybody on the tile with the kernel's result: 4,529 crossings by all types of Midgard over all its links, 72 passengers, all equal.
+* The file's transporters work from both ends, 11 of 12: that at (60, 38) has no mark on either map, and the original asks for the mark.
+* It costs no movement and x and y stay. **Policy:** a unit without movement left does not cross; a refusal changes nothing (the original takes the unit's Go To).
+* Only a game on all maps writes the word; the log and the checkpoint of another refuse it with `NO_SUCH_MAP`.
+* **On a second map now tested by themselves:** the road search (about 2,800 pairs on four maps, none leading to another map) and barbarians (46, 204 steps), each against the world with that map alone.
+
+**Not here:** crossing from a city by its Transporter improvement (`0x549eeb`), building a transporter (`0x549` onward, `BUILDTRANSPORTER`), Go To across maps, `builtin-1` and the original's AI. **For the start of a game (slice 5):** a person can only take a civ that lives on the first map (three of seven in Midgard), because the seat is chosen before the other maps come in.
+
+> `crossing.json`: `crates/engine/src/crossing.rs`, filter `cross`; needs the installation (Midgard).
+
+## Slice 4: the round and the events by map (2026-12-27)
+
+What the original does was read in its program (**static**) by every place where it looks at a city's or unit's map word (`0x5fd154`, `0x607c5c`); the kernels are the ones ported before.
+
+| What | The original | Address |
+| --- | --- | --- |
+| Capital's distance (corruption, waste) | by the coordinates alone, any map | `0x4c1530` (native before) |
+| A caravan's miles | likewise; neither city is asked for its map | `0x4338a8..0x433dfb` |
+| Nearest city, healing, escape of units, the new Palace, a civil war | the own (current) map only | `0x435e6c`, `0x53b721`, `0x53baee`, `0x53ccd4` |
+| Distance of a unit from its home when shields are short | a unit on another map is passed over | `0x4c2019` |
+| Airlift | the own map | `0x54a700` |
+| Barbarian raids from the land | the **first** map's cities only | `0x46ebf3`, `0x46ecc4` |
+| Pollution, solar plants, warming | counted by map; each map warms by itself | `0x46fa3e`, `0x46fb49` |
+| `CREATEUNIT` | each place may name a map | Macro.txt, `0x4d2102` |
+| `CHANGETERRAIN`, `MOVEUNIT` | `Map=`; afterwards the cities of that map claim their tiles | `0x4d2dc5`, `0x4d2830` |
+| `UNITKILLED` | `Map=` that map alone; without it every battle | `0x4d3353` |
+| Byte `+0x0b` at a crossing | cleared for all who cross, then the owner of the ground there notices | `0x571fa0`, native |
+
+* Tests put cities, units, pollution, a siege, a civil war, paratroopers and marches on each of the four maps and compare with the world that has that map alone. They found the new Palace after a civil war, which was looked for on the first map.
+* **Today's games of Midgard take `CREATEUNIT`'s places all on the first map**: 86 of its 238 places name another. Games on the first map alone keep doing so, or older ones would not replay.
+* The reader keeps those maps now. The fingerprint of the events in a checkpoint leaves them out, so that older games of Midgard load; `checkpoint_bytes.rs` plays with the scenarios' events since.
+* **Policy:** the counters of the other maps are taken from the file as they stand.
+
+**Still open:** the original's AI and `builtin-1` on other maps; crossing from a city, building a transporter, Go To across maps; the event action `TRANSPORT`; the clients (slice 5), with notices and event texts that name a place.
+
+> `several-maps-pollution.json` (`pollution.rs`), `-events` (`events.rs`), `-effects` (`effects.rs`), `-war` (`civil_war.rs`), `-yields` (`yields.rs`), `-trade` (`trade_route.rs`), `-capital` (`capital.rs`), `-nearest` (`huts.rs`), `-raids` (`barbarians.rs`), `-airlift` (`airdrop.rs`): all in `crates/engine/src`, filter `several_maps`; they need the installation (Midgard).
 
 **docs/evidence/mutations/README.md**
 

@@ -204,7 +204,8 @@ impl WorldState {
         let mut blocked = [false; 16];
         if !ignore {
             if let Some(terrain) = rules.section("TERRAIN") {
-                for (i, row) in terrain.rows.iter().take(11).enumerate() {
+                let first = crate::several_maps::ground_of(to.1);
+                for (i, row) in terrain.rows.iter().skip(first).take(11).enumerate() {
                     blocked[i] = row.get(15).is_some_and(|s| s.eq_ignore_ascii_case("yes"));
                 }
             }
@@ -362,6 +363,7 @@ mod tests {
             known_improvements: std::array::from_fn(|_| Vec::new()),
             resource_seed: 0,
             huts_enabled: false,
+            other_seeds: Vec::new(),
         };
         w.game_flags = 0;
         w.diplomacy = [[0; 8]; 8];

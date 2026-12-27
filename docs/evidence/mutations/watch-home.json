@@ -1,0 +1,7 @@
+[
+ [
+  "any-city-for-the-capital",
+  "let city = city.or(first).map(",
+  "let city = first.or(city).map("
+ ]
+]

@@ -8,10 +8,10 @@ Counted by `tools/lua_census.py` (text only, nothing run), all names in [`lua-us
 
 | Scenario | Lines read | Hooks | Maps | What it leans on |
 | --- | ---: | ---: | --- | --- |
-| Warring States (installed) | 6,909 | 22 of the 33 | 2 lived on | every hook that decides something: defender, combat round by round, city yield, what may be built |
+| Warring States (installed) | 6,909 | 23 of the 29 | 2 lived on | every hook that decides something: defender, combat round by round, city yield, what may be built |
 | American War of Independence | 10,255 | 17 | 1 | its old event file, read and played by a Lua engine of its own; combat; munitions by key |
-| Napoléon I (events 1.5) | 9,060 | 11 | 1 (14 cities kept on the second) | 365 texts, treaties, money, the turn; a menu by key |
-| Caesar's Gallic Wars | 2,527 | 9 | 1 | 330 created units, 94 texts, advances |
+| Napoléon I (events 1.5) | 9,060 | 12 | 1 (14 cities kept on the second) | 365 texts, treaties, money, the turn; a menu by key |
+| Caesar's Gallic Wars | 2,527 | 10 | 1 | 330 created units, 94 texts, advances |
 | Lalande 21185 (`Scifi/events.lua`, installed) | 534 | 6 | - | ToTPP's own example, small: the first test |
 
 ### Hooks

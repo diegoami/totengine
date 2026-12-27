@@ -1,0 +1,34 @@
+//! Lets a scenario play itself with its Lua scripts and says what they printed, told and could not do.
+//!
+//! cargo run --release -p totui --example scripts_run -- SCENARIO [BOT] [SEED] [TURNS]
+use engine::lineup::LineUp;
+use std::time::Instant;
+use totui::watched::from_words;
+
+fn main() -> Result<(), String> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let path = args.first().ok_or("which scenario?")?;
+    let bot = LineUp::parse(args.get(1).map_or("builtin-1", String::as_str))?;
+    let number = |at: usize, or: i64| args.get(at).map_or(Ok(or), |a| a.parse());
+    let seed = number(2, 1).map_err(|_| "seed")? as u64;
+    let turns = number(3, 10).map_err(|_| "turns")?;
+    let (scenario, sheet) = from_words(path, None)?;
+    let mut s = scenario.session(bot, sheet, seed)?;
+    let first = i64::from(s.view().observation.turn);
+    let start = Instant::now();
+    let mut heard = 0;
+    loop {
+        let view = s.view();
+        let new = (view.event_serial - heard).min(view.event_texts.len() as u64) as usize;
+        for text in &view.event_texts[view.event_texts.len() - new..] {
+            println!("[{}] {}", view.observation.turn, text.replace('\n', " | "));
+        }
+        heard = view.event_serial;
+        if i64::from(view.observation.turn) >= first + turns || s.watch_step().is_none() {
+            break;
+        }
+    }
+    let turn = s.view().observation.turn;
+    println!("turn {turn} after {:.1} s", start.elapsed().as_secs_f64());
+    Ok(())
+}

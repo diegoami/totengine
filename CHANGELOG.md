@@ -5,6 +5,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+### Added
+
+- **Lua scripts of scenarios** (experimental, first part): scenarios made for ToTPP, the Test of Time Patch Project by TheNamelessOne, run their `events.lua` in new games, shut in and with a limit of work. Told so far: that the scenario has begun, and each new turn. Games saved before go on without scripts.
+
 ### Performance
 
 - ToTEngine's own AI is shown what its cities bring in only while it decides what to build: another 1.5 to 4.5 times as fast.

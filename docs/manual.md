@@ -666,10 +666,19 @@ saved turn: your map, what your units have left to move, and the events
 that have already happened. Keep the save in the scenario's own folder.
 Where a save cannot resume, the preflight says why. What the preflight will tell you about: opponents are
 played by ToTEngine's own AI rather than the original's; some event
-actions are missing; Lua scripts are not run; in multi-map scenarios
-only the first map is played. Warring States says that it cannot be played
-as it was meant: its cities lie on a second map, and only its Lua scripts
-bring their new units to the first and hand over a city that falls.
+actions are missing; in multi-map scenarios only the first map is played.
+Warring States says that it cannot be played as it was meant: its cities
+lie on a second map, and only its Lua scripts bring their new units to the
+first and hand over a city that falls.
+
+**Scripts** (experimental). Scenarios made for the community's patch ToTPP can
+bring Lua scripts, an `events.lua` and files beside it. A new game runs them;
+one saved before ToTEngine could, goes on without. They run shut in: a script
+sees its scenario's own text files and nothing else of your computer, cannot
+write a file or start a program, and is stopped if it does not come to an end.
+If one fails, a box says which and why, and the game goes on. So far they are
+told that the scenario has begun and that a turn begins, and can change the
+world and its rules; what they ask you is answered with the first choice.
 Starting a scenario replaces a running
 game, and its checkpoints re-verify the scenario file on load.
 

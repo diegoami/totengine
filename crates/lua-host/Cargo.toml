@@ -4,8 +4,13 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "placeholder — see docs/plan.md"
+description = "Lua 5.3 for the scripts of scenarios made with ToTPP: a sandbox and the civ.* interface"
+
 [dependencies]
+engine = { path = "../engine" }
+tot-kit = { path = "../tot-kit" }
+# Exactly Lua 5.3 (5.3.6), built from the sources the crate brings: nothing has to be installed (decision 0001).
+mlua = { version = "0.12.3", default-features = false, features = ["lua53", "vendored", "send"] }
 
 [lints]
 workspace = true

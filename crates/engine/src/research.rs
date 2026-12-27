@@ -239,7 +239,7 @@ pub struct ResearchView {
 }
 
 /// The group of an advance (`@CIVILIZE2`), whose state each leader has of his own.
-pub(crate) fn tech_group(rules: &Rules, tech: usize) -> Option<usize> {
+pub fn tech_group(rules: &Rules, tech: usize) -> Option<usize> {
     rules
         .section("CIVILIZE2")
         .and_then(|s| s.rows.get(tech))

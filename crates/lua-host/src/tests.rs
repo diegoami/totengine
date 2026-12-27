@@ -1,0 +1,936 @@
+//! Small scripts of our own, one for each thing the interface's description says. The world is the engine's little test
+//! save: a map of 8 by 4, a unit of civ 1 at (3, 4)... and so on, with rules of a few lines.
+
+use super::*;
+use engine::WorldState;
+
+const RULES: &str = "@COSMIC
+3 ; Road movement multiplier
+2 ; 1 in x chance Trireme lost
+2 ; Food eaten
+10 ; Food box
+10 ; Shield box
+@UNITS
+Settlers,nil,0,1.,0,0a,1d,2h,1f,4,0,5,nil,000000000000000
+Phalanx,Bro,0,1.,0,1a,2d,1h,1f,2,0,1,Bro,000000000000011
+Trireme,nil,2,3.,0,1a,1d,1h,1f,4,2,4,nil,000000000100000
+@TERRAIN
+Desert,1,2,0,1,0,yes,1,5,5,yes,1,5,3,Pln,no,; Drt
+Plains,1,2,1,1,0,yes,1,5,1,For,0,15,0,Grs,no,; Pln
+Grassland,1,2,2,1,0,yes,1,5,2,For,0,10,0,Hil,no,; Grs
+Forest,2,3,1,2,0,Pln,0,5,0,no,0,0,0,Grs,yes,; For
+@IMPROVE
+Nothing,1,0,nil
+Palace,10,0,Mas
+Barracks,4,1,nil
+";
+
+fn rules() -> Rules {
+    let mut text = format!("{RULES}@CIVILIZE\n");
+    for id in tot_kit::ADVANCE_IDS {
+        text += &format!("The {id},4,1,nil,nil,0,3 ; {id}\n");
+    }
+    tot_kit::parse_rules(&text)
+}
+
+/// 16 by 16, all plains.
+fn world() -> WorldState {
+    let mut w = engine::boot(&engine::tests_support::synthetic_save(), 1);
+    (w.map.stored_w, w.map.stored_h) = (8, 16);
+    let n = 128;
+    w.map.terrain = vec![1; n];
+    for flags in [
+        &mut w.map.river,
+        &mut w.map.special,
+        &mut w.map.road,
+        &mut w.map.rail,
+    ] {
+        *flags = vec![false; n];
+    }
+    for bytes in [
+        &mut w.map.improvements,
+        &mut w.map.visible,
+        &mut w.map.fertility,
+        &mut w.map.site_bits,
+        &mut w.map.landmass,
+    ] {
+        *bytes = vec![0; n];
+    }
+    w.map.owner = vec![0xf; n];
+    w.map.known_improvements = std::array::from_fn(|_| vec![0; n]);
+    w.cities.truncate(1);
+    let c = &mut w.cities[0];
+    (c.x, c.y, c.owner, c.city_id, c.name) = (8, 8, 1, 1, "Roma".into());
+    w.ai_state.alive_mask = 0b111;
+    w.ai_state.leader_ids = [0, 0, 1, 2, 3, 4, 5, 6];
+    w.human_mask = 2;
+    w
+}
+
+struct Stage {
+    host: LuaHost,
+    world: WorldState,
+}
+
+impl Stage {
+    fn with(files: &[(&str, &str)], seed: u64) -> Self {
+        let mut all = ScriptFiles::default();
+        for (name, text) in files {
+            all.insert(name, machine::bytes_of(text));
+        }
+        let host = LuaHost::new(Arc::new(all), seed);
+        host.set_rules(&rules());
+        let world = world();
+        Self { host, world }
+    }
+
+    fn new(script: &str) -> Self {
+        let mut stage = Self::with(&[("events.lua", script)], 1);
+        stage.tell(Hook::Start);
+        stage
+    }
+
+    fn tell(&mut self, hook: Hook<'_>) -> Answer {
+        self.host.call(Board::Play(&mut self.world), hook)
+    }
+
+    fn told(&self) -> Vec<String> {
+        let news = self.host.news().into_iter();
+        news.map(|n| match n {
+            ScriptNews::Text(t) => t,
+            ScriptNews::Trouble(t) => format!("! {t}"),
+        })
+        .collect()
+    }
+}
+
+/// Runs the lines on the little world; every one of them has to hold.
+fn holds(script: &str) -> Stage {
+    let stage = Stage::new(script);
+    assert_eq!(
+        stage.told(),
+        Vec::<String>::new(),
+        "printed: {:?}",
+        stage.host.printed()
+    );
+    stage
+}
+
+#[test]
+fn it_is_lua_5_3() {
+    holds("assert(_VERSION == 'Lua 5.3' and 7 // 2 == 3 and 3 | 4 == 7 and math.type(3.0) == 'float')");
+}
+
+#[test]
+fn nothing_of_the_machine_can_be_reached() {
+    holds(
+        "assert(dofile == nil and loadfile == nil and string.dump == nil and collectgarbage('count') == 0)
+        for _, name in ipairs {'execute', 'remove', 'rename', 'getenv', 'exit', 'tmpname'} do assert(os[name] == nil, name) end
+        for name in pairs(debug) do assert(name == 'getinfo' or name == 'traceback', name) end
+        assert(package.loadlib == nil and package.searchers == nil and package.cpath == nil)
+        for _, name in ipairs {'io', 'os', 'ffi', '..\\\\secret', 'C:\\\\Windows\\\\x'} do assert(not pcall(require, name), name) end
+        assert(getmetatable(civ.getTribe(1)) == false)
+        assert(not pcall(setmetatable, {}, {__gc = print}) and not pcall(setmetatable, {}, {__mode = 'k'}))
+        assert(select(2, load('return +')):find('unexpected symbol', 1, true))",
+    );
+}
+
+/// A script reads the texts of its own folder, and by no path anything else, though it is there.
+#[test]
+fn only_the_scenarios_own_texts_can_be_read() {
+    let secret = std::env::current_exe().unwrap();
+    let script = r"
+        local folder = string.gsub(debug.getinfo(1).source, '@(.*)events.lua', '%1')
+        local lines = {}
+        for line in io.lines(folder .. '\\Old\\Events.TXT') do lines[#lines + 1] = line end
+        assert(#lines == 3 and lines[1] == '@IF' and lines[2] == '' and lines[3] == 'caf\xe9' and #lines[3] == 4)
+        local f = io.open('old/events.txt', 'rb')
+        assert(f:read() == '@IF' and f:read 'L' == '\n' and f:read(2) == 'ca' and f:read '*a' == 'f\xe9\n')
+        assert(f:read 'l' == nil and f:close() and not pcall(f.write, f, 'x'))
+        assert(select(2, io.open 'numbers.txt':read('n', 'n')) == -3.5)
+        for _, path in ipairs {[[SECRET]], '/etc/passwd', '..\\Rules.txt', 'old/../../x.txt', 'old/../old/events.txt',
+            'C:\\Windows\\win.ini', 'C:', '\\\\server\\x', 'file:///etc/passwd', '', '.', 'old', 'missing.txt',
+            folder .. '..\\x.txt', 'old/events.txt\0'} do
+          assert(io.open(path) == nil and not pcall(io.lines, path), path)
+        end
+        assert(io.open(nil) == nil)
+        for _, mode in ipairs {'w', 'a', 'r+', 'w+', 'wb', 'a+'} do assert(io.open('old/events.txt', mode) == nil, mode) end
+        for _, name in ipairs {'close', 'input', 'output', 'popen', 'read', 'tmpfile', 'write'} do
+          local ok, why = pcall(io[name], 'x')
+          assert(not ok and why:find('cannot use files', 1, true), name)
+        end"
+        .replace("SECRET", &secret.display().to_string());
+    let files = [
+        ("events.lua", script.as_str()),
+        ("Old/Events.txt", "@IF\r\n\r\ncaf\u{e9}\r\n"),
+        ("numbers.txt", " 12 -3.5"),
+    ];
+    let mut stage = Stage::with(&files, 1);
+    stage.tell(Hook::Start);
+    assert_eq!(stage.told(), Vec::<String>::new());
+}
+
+/// A compiled function can hold anything, so none is taken, though Lua itself would.
+#[test]
+fn compiled_code_is_refused() {
+    let compiled = mlua::Lua::new()
+        .load("return 7")
+        .into_function()
+        .unwrap()
+        .dump(true);
+    let mut files = ScriptFiles::default();
+    files.insert(
+        "events.lua",
+        b"assert(load(io.open('code.txt'):read 'a') == nil) assert(not pcall(require, 'code'))"
+            .to_vec(),
+    );
+    files.insert("code.txt", compiled.clone());
+    files.insert("code.lua", compiled);
+    let mut stage = Stage::with(&[], 1);
+    stage.host = LuaHost::new(Arc::new(files), 1);
+    stage.tell(Hook::Start);
+    assert_eq!(stage.told(), Vec::<String>::new());
+}
+
+#[test]
+fn an_endless_script_ends() {
+    for script in [
+        "while true do end",
+        "while true do pcall(function() while true do end end) end",
+        "local function f() xpcall(f, f) f() end f()",
+        "coroutine.wrap(function() while true do end end)()",
+        "while true do coroutine.resume(coroutine.create(function() while true do end end)) end",
+        "string.rep('a', 60000):find('.-.-.-.-.-b')",
+        "for i = 1, 1e9 do local s = string.rep('x', 1000000) end",
+        "local t = {} for i = 1, 1e9 do table.insert(t, 1, i) end",
+        "table.move({}, 1, 1 << 40, 2)",
+        "local t = {} for i = 1, 1e6 do t[i] = i end while true do next(t) end",
+        "repeat until os.time() < 0",
+    ] {
+        let stage = Stage::with(&[("events.lua", script)], 1);
+        stage.host.shared.allow(20_000_000);
+        let Stage { host, mut world } = stage;
+        host.call(Board::Play(&mut world), Hook::Start);
+        let news = host.news();
+        let [ScriptNews::Trouble(text)] = &news[..] else {
+            panic!("{script}: {news:?}");
+        };
+        assert!(
+            text.contains("too long")
+                || text.contains("not enough memory")
+                || text.contains("stack overflow"),
+            "{script}: {text}"
+        );
+    }
+}
+
+#[test]
+fn a_greedy_script_ends() {
+    for script in [
+        "local s = 'x' while true do s = s .. s end",
+        "local t = {} while true do t[#t + 1] = {} end",
+        "local t = {} while true do t = {t, string.rep('y', 1 << 20)} end",
+        "string.rep('x', 1 << 40)",
+    ] {
+        let stage = Stage::new(script);
+        let told = stage.told();
+        assert_eq!(told.len(), 1, "{script}: {told:?}");
+        assert!(
+            told[0].contains("memory")
+                || told[0].contains("too long")
+                || told[0].contains("too large"),
+            "{script}: {told:?}"
+        );
+    }
+}
+
+/// A hook that fails says so once and is asked again; one that runs over is left alone.
+#[test]
+fn the_game_goes_on_without_a_hook_that_fails() {
+    let mut stage = Stage::new(
+        "local n = 0
+        civ.scen.onTurn(function(turn) n = n + 1 if turn > 5 then civ.ui.text('turn', n) end nothing.at = all end)
+        civ.scen.onScenarioLoaded(function() while true do end end)",
+    );
+    stage.host.shared.allow(1_000_000);
+    stage.tell(Hook::Turn(1));
+    let told = stage.told();
+    assert_eq!(told.len(), 1);
+    assert!(
+        told[0].starts_with("! A script of this scenario failed (onTurn): events.lua:2:"),
+        "{told:?}"
+    );
+    stage.tell(Hook::Turn(2));
+    assert!(stage.told().is_empty(), "the same trouble is told once");
+    stage.tell(Hook::Turn(6));
+    assert_eq!(stage.told(), ["turn\n3"]);
+    stage.tell(Hook::ScenarioLoaded);
+    assert!(stage.told()[0].ends_with("The game goes on without it."));
+    stage.tell(Hook::ScenarioLoaded);
+    assert!(stage.told().is_empty());
+    stage.tell(Hook::Turn(7));
+    assert_eq!(
+        stage.told(),
+        ["turn\n4"],
+        "the other hook has an allowance of its own"
+    );
+}
+
+/// Two games of one seed are the same, another seed is another; a question leaves no draw behind.
+#[test]
+fn draws_and_clock_follow_the_seed() {
+    let script = "
+        math.randomseed(os.time())
+        local seen = {}
+        function draw() for i = 1, 5 do seen[#seen + 1] = math.random(1000) end return table.concat(seen, ' ') .. os.date(' %c') end
+        civ.scen.onSave(draw)";
+    let game = |seed, asked| {
+        let mut stage = Stage::with(&[("events.lua", script)], seed);
+        stage.tell(Hook::Start);
+        if asked {
+            let look = stage.world.clone();
+            stage.host.call(Board::Look(&look), Hook::Save);
+        }
+        stage.tell(Hook::Save)
+    };
+    assert_eq!(game(1, false), game(1, false));
+    assert_ne!(game(1, false), game(2, false));
+    // A number of the script's own as the seed is another in another game.
+    let fixed =
+        "math.randomseed(5) civ.scen.onSave(function() return tostring(math.random(30000)) end)";
+    let draw = |seed| {
+        let mut stage = Stage::with(&[("events.lua", fixed)], seed);
+        stage.tell(Hook::Start);
+        stage.tell(Hook::Save)
+    };
+    assert_eq!(draw(1), draw(1));
+    assert_ne!(draw(1), draw(2));
+    let (Answer::Text(alone), Answer::Text(asked)) = (game(1, false), game(1, true)) else {
+        panic!("no text");
+    };
+    assert!(asked.ends_with(&alone), "{asked} / {alone}");
+    holds(
+        "for i = 1, 200 do
+          local r = math.random()
+          assert(r >= 0 and r < 1 and math.random(3) <= 3 and math.random(-2, 2) >= -2)
+        end
+        assert(math.random(5, 5) == 5 and not pcall(math.random, 0) and not pcall(math.random, 2, 1))
+        assert(not pcall(math.random, 2.5))
+        assert(os.time {year = 2000, month = 1, day = 1, hour = 0} == 946684800)
+        assert(os.date('%Y-%m-%d %H:%M:%S', 951782400) == '2000-02-29 00:00:00')
+        assert(os.date('*t', 951782400).yday == 60 and os.date('%A', 951782400) == 'Tuesday')
+        assert(os.time() < os.time() and os.clock() <= os.clock())",
+    );
+}
+
+#[test]
+fn tables_are_gone_through_in_one_order() {
+    holds(
+        "local t = {b = 1, a = 2, [3] = 3, [1.5] = 4, [-1] = 5, [true] = 6, [civ.getTribe(2)] = 7, [civ.getTribe(1)] = 8}
+        local order = {}
+        for k, v in pairs(t) do order[#order + 1] = v end
+        assert(table.concat(order) == '65432187' or error(table.concat(order)))
+        local k, seen = nil, {}
+        repeat k = next(t, k) if k ~= nil then seen[#seen + 1] = t[k] end until k == nil
+        assert(table.concat(seen) == table.concat(order), table.concat(seen))
+        assert(next({}) == nil)
+        assert(not pcall(next, {}, 1))
+        for k in pairs(t) do t[k] = nil end
+        assert(next(t) == nil)
+        local own = setmetatable({}, {__pairs = function() return function(_, k) if not k then return 1, 2 end end end})
+        for k, v in pairs(own) do assert(k == 1 and v == 2) end
+        assert(not pcall(pairs, nil))
+        assert(tostring({}) ~= tostring({}) and tostring(print):find '^function: ' and #string.format('%s', {}) == 15)
+        assert(tostring(nil) == 'nil' and tostring(1.5) == '1.5' and not pcall(tostring))
+        local list = {5, 3, 9, 1, 1, 7, 2}
+        table.sort(list) assert(table.concat(list) == '1123579')
+        table.sort(list, function(a, b) return a > b end) assert(table.concat(list) == '9753211')
+        local many = {} for i = 1, 1000 do many[i] = {math.random(9), i} end
+        table.sort(many, function(a, b) return a[1] < b[1] end)
+        for i = 2, 1000 do assert(many[i - 1][1] < many[i][1] or many[i - 1][1] == many[i][1] and many[i - 1][2] < many[i][2]) end",
+    );
+}
+
+/// Our patterns against Lua's own, over all short patterns of a small alphabet and some longer ones.
+#[test]
+fn patterns_match_as_luas_own() {
+    use mlua::{Function, Lua};
+    let own = Stage::new("");
+    let ours: Table = own.host.lua.globals().get("string").unwrap();
+    let plain = Lua::new();
+    let theirs: Table = plain.globals().get("string").unwrap();
+    let show = r#"
+        local string = ...
+        return function(name, ...)
+          local all = table.pack(pcall(string[name], ...))
+          if not all[1] then return "error" end
+          for i = 2, all.n do all[i] = tostring(all[i]) end
+          return table.concat(all, "|", 2, all.n)
+        end"#;
+    let ours: Function = own.host.lua.load(show).call(ours).unwrap();
+    let theirs: Function = plain.load(show).call(theirs).unwrap();
+    let letters = [
+        "a", "b", ".", "%a", "%d", "[ab]", "[^a]", "*", "+", "-", "?", "(", ")", "()", "^", "$",
+        "%1", "%b()", "%f[%w]", "%", "[", "]", "%A", "[%d-]", "[a-c]",
+    ];
+    let mut patterns: Vec<String> = vec![
+        "([^\r\n]+)".into(),
+        "^(%w+)%s*=%s*(.-)%s*$".into(),
+        "((a)(b))%2".into(),
+        "%s*(%-?%d+%.?%d*)".into(),
+        "[]a]".into(),
+        "[^]a]".into(),
+        "[%a_][%w_]*".into(),
+        "%f[%a]%a+%f[%A]".into(),
+        "(()a*())".into(),
+        ".-b()".into(),
+        "[a-]".into(),
+        "[%]]".into(),
+        "%z".into(),
+        "[[:alpha:]]".into(),
+        String::new(),
+    ];
+    for a in letters {
+        for b in letters {
+            for c in ["", "a", "*", "(", ")", "%1", "$", "?"] {
+                patterns.push(format!("{a}{b}{c}"));
+            }
+        }
+    }
+    let texts = ["", "a", "ab", "(ab) 12-b", "aab=bba 3.5]", "x\ny\r\nz_[a]"];
+    let mut cases = 0;
+    for text in texts {
+        for pattern in &patterns {
+            own.host.shared.begin();
+            for from in [1, 2, -1, 0, 9] {
+                for name in ["find", "match"] {
+                    let args = (name, text, pattern.as_str(), from);
+                    let (a, b): (String, String) =
+                        (ours.call(args).unwrap(), theirs.call(args).unwrap());
+                    assert_eq!(a, b, "{name} {text:?} {pattern:?} {from}");
+                    cases += 1;
+                }
+            }
+            for by in ["<%0>", "%1", "%%", "%2", "%x"] {
+                for most in [None, Some(0), Some(1)] {
+                    let args = ("gsub", text, pattern.as_str(), by, most);
+                    let (a, b): (String, String) =
+                        (ours.call(args).unwrap(), theirs.call(args).unwrap());
+                    assert_eq!(a, b, "gsub {text:?} {pattern:?} {by:?} {most:?}");
+                    cases += 1;
+                }
+            }
+        }
+    }
+    assert!(cases > 500_000, "{cases}");
+    holds(
+        "local all = {}
+        for k, v in string.gmatch('a=1, b=22', '(%w+)=(%w+)') do all[#all + 1] = k .. v end
+        assert(table.concat(all, ' ') == 'a1 b22')
+        local n = 0 for w in ('abc'):gmatch '' do n = n + 1 end assert(n == 4)
+        assert(('hello world'):gsub('o', {o = '0'}) == 'hell0 w0rld')
+        assert(('abc'):gsub('%w', function(c) if c == 'b' then return 'X' end end) == 'aXc')
+        assert(('a.b'):find('.', 1, true) == 2 and ('a'):find('', 10) == nil)
+        assert(not pcall(string.gsub, 'a', 'a', function() return {} end))",
+    );
+}
+
+#[test]
+fn require_finds_the_scenarios_files_and_ours() {
+    let mut stage = Stage::with(
+        &[
+            (
+                "Events.lua",
+                "local here = string.gsub(debug.getinfo(1).source, '@', '')
+                local folder = string.gsub(here, 'events.lua', '')
+                assert(string.find(package.path, folder, 1, true) == nil)
+                package.path = package.path .. ';' .. folder .. 'Lua\\\\?.lua;' .. civ.getToTDir() .. '\\\\lua\\\\?.lua'
+                assert(require('Inner').name == 'Inner' and require 'Inner' == require 'Inner')
+                assert(require('beside') == true and require 'functions'.split('a,b;c', ',;') == 'a')
+                assert(require 'civlua'.domain.sea == 2)
+                local ok, why = pcall(require, 'gen')
+                assert(not ok and tostring(why):find(\"module 'gen' is not in the scenario's folder\", 1, true))
+                assert(debug.getinfo(1).currentline == 10, debug.getinfo(1).currentline)",
+            ),
+            ("Lua/inner.lua", "local name = ... return {name = name}"),
+            ("beside.lua", "\u{ef}\u{bb}\u{bf}-- a mark of Windows' editors before it\n"),
+        ],
+        1,
+    );
+    stage.tell(Hook::Start);
+    assert_eq!(stage.told(), Vec::<String>::new());
+}
+
+/// The module `civlua` does what its description says.
+#[test]
+fn civlua_does_as_described() {
+    let mut stage = holds(
+        "local civlua, func = require 'civlua', require 'functions'
+        local state = {}
+        for i = 1, 2 do civlua.justOnce(civlua.property(state, 'once'), function() state.n = (state.n or 0) + 1 end) end
+        assert(state.n == 1 and state.once == true)
+        local tiles, tribes = 0, 0
+        for tile in civlua.iterateTiles() do tiles = tiles + 1 assert((tile.x + tile.y) % 2 == 0) end
+        for tribe in civlua.iterateTribes() do assert(tribe.id == tribes) tribes = tribes + 1 end
+        assert(tiles == 128 and tribes == 8)
+        assert(civlua.findUnitType 'Phalanx'.id == 1 and civlua.findUnitType 'phalanx' == nil)
+        assert(civlua.findCity 'Roma'.id == 0 and civlua.findTribe 'Testers'.id == 1)
+        assert(civlua.findCapital(civ.getTribe(1)) == nil)
+        civ.addImprovement(civ.getCity(0), civ.getImprovement(1))
+        assert(civlua.findCapital(civ.getTribe(1)) == civ.getCity(0))
+        local kind, own, other = civ.getUnitType(1), civ.getTribe(1), civ.getTribe(2)
+        local free, city = civ.getTile(2, 2, 0), civ.getTile(8, 8, 0)
+        assert(civlua.isValidUnitLocation(kind, own, free) and civlua.isValidUnitLocation(kind, own, city))
+        assert(not civlua.isValidUnitLocation(kind, other, city) and not civlua.isValidUnitLocation(kind, own, nil))
+        assert(not civlua.isValidUnitLocation(civ.getUnitType(2), own, free))
+        local two = civlua.createUnit(kind, own, {{99, 99, 0}, {2, 2, 0}}, {count = 2, veteran = true, homeCity = civ.getCity(0)})
+        assert(#two == 2 and two[1].location == free and two[2].veteran and two[1].homeCity.name == 'Roma')
+        assert(not civlua.isValidUnitLocation(kind, other, free))
+        assert(#civlua.createUnit(kind, own, {}, {inCapital = true, randomize = false}) == 1)
+        assert(#civlua.createUnit(kind, own, {{99, 99, 0}}) == 0)
+        local kept = {1, 'a \"b\"\\n', {x = true, y = 1.5}, own, free, kind, city = civ.getCity(0), unit = two[1], t = civ.getTech(3),
+          i = civ.getImprovement(2), w = civ.getWonder(4), g = civ.getTerrain(0, 1, 2), b = civ.getBaseTerrain(0, 1)}
+        local again = civlua.unserialize(civlua.serialize(kept))
+        for i = 1, 2 do assert(again[i] == kept[i]) end
+        assert(again[3].x == true and again[3].y == 1.5)
+        for _, k in ipairs {4, 5, 6, 'city', 'unit', 't', 'i', 'w', 'g', 'b'} do assert(again[k] == kept[k], k) end
+        assert(not pcall(civlua.serialize, print))
+        assert(select('#', func.splitlines 'a\\r\\nb\\nc') == 3)
+        local list = {1, 2, 3} func.shuffle(list) table.sort(list) assert(table.concat(list) == '123')
+        civ.scen.onSave(function() return civlua.serialize({n = 7}) end)
+        civ.scen.onLoad(function(text) civ.ui.text(tostring(civlua.unserialize(text).n)) end)",
+    );
+    let Answer::Text(saved) = stage.tell(Hook::Save) else {
+        panic!("no text");
+    };
+    stage.tell(Hook::Load(&saved));
+    assert_eq!(stage.told(), ["7"]);
+}
+
+#[test]
+fn objects_are_what_the_world_has() {
+    holds(
+        "local w, h, maps = civ.getAtlasDimensions()
+        assert(w == 16 and h == 16 and maps == 1 and civ.getMapDimensions() == 16)
+        assert(civ.getTile(1, 2, 0) == nil and civ.getTile(2, 2, 1) == nil and civ.getTile(-2, 2, 0) == nil)
+        assert(civ.getUnit(99) == nil and civ.getCity(5) == nil and civ.getTribe(8) == nil and civ.getUnitType(3) == nil)
+        assert(civ.getTech(100) == nil and civ.getImprovement(40) == nil and civ.getWonder(28) == nil and civ.getMap(1) == nil)
+        local u, c, t = civ.getUnit(0), civ.getCity(0), civ.getTribe(1)
+        assert(civ.isUnit(u) and civ.isCity(c) and civ.isTribe(t) and not civ.isUnit(c) and not civ.isCity(3) and not civ.isTile(nil))
+        assert(civ.isTile(u.location) and civ.isUnitType(u.type) and civ.isBaseTerrain(u.location.baseTerrain))
+        assert(civ.isTerrain(u.location.terrain) and civ.isImprovement(civ.getImprovement(1)) and civ.isWonder(civ.getWonder(0)))
+        assert(civ.isTech(civ.getTech(0)) and civ.isLeader(t.leader) and civ.isMap(civ.getMap(0)))
+        assert(civ.getUnit(0) == u and ({[u] = 5})[civ.getUnit(0)] == 5 and u ~= civ.getUnit(1))
+        assert(u.owner == t and u.type.name == 'Settlers' and u.location.x == 3 and u.hitpoints == 20 and u.damage == 0)
+        assert(u.order == -1 and u.gotoTile == nil and u.carriedBy == nil and u.nothing == nil)
+        assert(c.name == 'Roma' and c.size == 1 and c.owner == t and c.location == civ.getTile(8, 8, 0) and c.location.city == c)
+        assert(c.sizeForTribe[t] == 0 and #c.tradeRoutes == 0 and c.tradeRoutes[0] == nil)
+        assert(t.name == 'Testers' and t.isHuman and t.active and t.numUnits == 1 and t.numCities == 1)
+        assert(not civ.getTribe(2).isHuman and not civ.getTribe(5).active and t.ishuman == nil)
+        assert(civ.getTribe(0).name == 'Barbarians' and civ.getTribe(0).leader == nil)
+        assert(civ.getPlayerTribe() == t and civ.getCurrentTribe() == nil and civ.getActiveUnit() == nil)
+        local seen = 0 for unit in civ.iterateUnits() do assert(unit.id == seen) seen = seen + 1 end assert(seen == 2)
+        for city in civ.iterateCities() do assert(city == c) end
+        for unit in u.location.units do assert(unit == u) end
+        assert(u.location.defender == t and civ.getTile(2, 2, 0).defender == nil and civ.getTile(2, 2, 0).units() == nil)
+        assert(tostring(u) == 'Unit<type=Settlers, owner=1, damage=0, moveSpent=' .. u.moveSpent .. ', x=3, y=4, z=0>' or error(tostring(u)))
+        assert(civ.getMap(0).width == 16 and civ.getMap(0):getBaseTerrain(1).name == 'Plains')
+        assert(civ.getTurn() == 1 and civ.getGameYear() == -4000 and civ.game.difficulty == 4)
+        assert(civ.cosmic.roadMultiplier == 3 and civ.cosmic.foodRows == 10 and civ.cosmic.numberOfUnitTypes == 3)
+        assert(totpp.version.minor >= 16 and totpp.patches.NothingOfTheKind == false)
+        local p = civ.getUnitType(1)
+        assert(p.attack == 1 and p.defense == 2 and p.hitpoints == 10 and p.move == 3 and p.cost == 2 and p.role == 1 and p.flags == 3)
+        assert(p.prereq.id == 8 and p.expires.id == 8 and civ.getUnitType(0).prereq == nil and p.domain == 0)
+        local b = civ.getBaseTerrain(0, 1)
+        assert(b.abbrev == 'Pln' and b.moveCost == 1 and b.canIrrigate and b.irrigateTo == nil and not b.canMine)
+        assert(b.mineTo == civ.getBaseTerrain(0, 3) and b.transformTo.type == 2 and b.mineTurns == 15 and not b.impassable)
+        assert(civ.getBaseTerrain(0, 3).impassable and civ.getTerrain(0, 0, 0).shields == 1 and civ.getTerrain(0, 1, 0).food == 1)
+        assert(p:canEnter(civ.getTile(2, 2, 0)) and civ.canEnter(p, u.location))",
+    );
+}
+
+#[test]
+fn what_a_script_sets_is_in_the_world() {
+    let stage = holds(
+        "local u, c, t, o = civ.getUnit(0), civ.getCity(0), civ.getTribe(1), civ.getTribe(2)
+        u.damage, u.veteran, u.homeCity, u.order = 7, true, c, 2
+        assert(u.damage == 7 and u.hitpoints == 13 and u.veteran and u.homeCity == c and u.order == 2)
+        u.homeCity = nil assert(u.homeCity == nil)
+        u.gotoTile = civ.getTile(6, 6, 0) assert(u.gotoTile.x == 6 and u.order == 12)
+        u.moveSpent = 1 assert(u.moveSpent == 1)
+        u.owner = o assert(u.owner == o)
+        c.name, c.shields, c.food, c.originalOwner = 'Nova Roma', 12, -3, o
+        assert(c.name == 'Nova Roma' and c.shields == 12 and c.food == -3 and c.originalOwner == o)
+        c.currentProduction = civ.getUnitType(1) assert(c.currentProduction == civ.getUnitType(1))
+        c.currentProduction = civ.getImprovement(2) assert(c.currentProduction.name == 'Barracks')
+        c.currentProduction = civ.getWonder(3) assert(c.currentProduction == civ.getWonder(3))
+        c.sizeForTribe[o] = 4 assert(c.sizeForTribe[o] == 4)
+        t.money, t.researchProgress, t.researching, t.betrayals = 40000, 9, civ.getTech(5), 2
+        assert(t.money == 40000 and t.researchProgress == 9 and t.researching.id == 5 and t.betrayals == 2)
+        t.researching = nil assert(t.researching == nil)
+        t.treaties[o] = 0x2001 t.attitude[o] = 100 t.reputation[o] = -10
+        assert(t.treaties[o] == 0x2001 and o.treaties[t] ~= 0x2001 and t.attitude[o] == 100 and t.reputation[o] == -10)
+        t.name, t.adjective = 'Tested', 'Testy' assert(t.name == 'Tested')
+        local g = civ.getTile(4, 4, 0)
+        g.improvements, g.river, g.owner, g.visibility = 0x90, true, o, 0x82
+        assert(g.improvements == -112 and g.river and g.owner == o and g.visibility == -126)
+        g.terrainType = 0 assert(g.terrainType % 16 == 0 and g.baseTerrain.name == 'Desert' and g.river)
+        g.baseTerrain = civ.getBaseTerrain(0, 2) assert(g.terrain.type == 2 and g.fertility == 0)
+        g.visibleImprovements[t] = 4 assert(g.visibleImprovements[t] == 4)
+        g.owner = nil assert(g.owner == nil)
+        civ.game.rules.flatWorld = true assert(civ.game.rules.flatWorld)
+        for _, wrong in ipairs {function() u.id = 3 end, function() u.damage = 1.5 end, function() c.owner = 2 end,
+          function() t.isHuman = false end, function() g.x = 2 end, function() civ.cosmic.nothing = 1 end} do
+          assert(not pcall(wrong), _)
+        end",
+    );
+    let w = &stage.world;
+    assert_eq!((w.units[0].damage, w.units[0].owner), (7, 2));
+    assert_eq!((w.treasury[1], w.diplomacy[1][2]), (40_000, 0x2001));
+    let tile = w.map.stored_index(4, 4).unwrap();
+    assert!(w.map.road[tile] && !w.map.rail[tile] && w.map.improvements[tile] == 0x90);
+}
+
+/// A changed rule is what the engine's own accessors read, and the game is given it once.
+#[test]
+fn a_script_changes_the_rules() {
+    let stage = holds(
+        "local p, b, g = civ.getUnitType(1), civ.getBaseTerrain(0, 1), civ.getTerrain(0, 1, 0)
+        p.attack, p.defense, p.hitpoints, p.firepower, p.move, p.cost, p.role, p.hold = 5, 6, 30, 2, 6, 9, 0, 3
+        p.flags, p.prereq, p.expires, p.domain, p.range, p.tribeMayBuild = 5, nil, civ.getTech(8), 1, 2, 6
+        assert(p.attack == 5 and p.hitpoints == 30 and p.move == 6 and p.flags == 5 and p.tribeMayBuild == 6)
+        b.moveCost, b.defense, b.canIrrigate, b.mineTo, b.impassable, g.food = 3, 4, false, nil, true, 7
+        assert(b.moveCost == 3 and not b.canIrrigate and b.mineTo == nil and b.impassable and g.food == 7)
+        civ.cosmic.shieldRows = 8 assert(civ.cosmic.shieldRows == 8)
+        civ.getImprovement(2).cost, civ.getImprovement(2).upkeep = 7, 3
+        totpp.movementMultipliers.railroad = 4 assert(totpp.movementMultipliers.railroad == 4 and totpp.movementMultipliers.road == nil)",
+    );
+    let r = stage.host.new_rules().expect("changed");
+    let unit = (
+        r.unit_attack(1),
+        r.unit_defense(1),
+        r.unit_hits(1),
+        r.unit_firepower(1),
+    );
+    assert_eq!(unit, (Some(5), Some(6), Some(3), Some(2)));
+    let more = (
+        r.unit_move(1),
+        r.unit_cost(1),
+        r.unit_role(1),
+        r.unit_hold(1),
+        r.unit_flags(1),
+    );
+    assert_eq!(more, (Some(2), Some(9), Some(0), Some(3), Some(5)));
+    assert_eq!(
+        (r.unit_prereq_raw(1), r.unit_until_raw(1)),
+        (Some("nil"), Some("Bro"))
+    );
+    assert_eq!(
+        (r.unit_domain(1), r.unit_range(1), r.unit_civ_mask(0)),
+        (Some(1), Some(2), 255)
+    );
+    assert_eq!(
+        (
+            r.terrain_move_cost(1),
+            r.terrain_defense(1),
+            r.terrain_yield(1, 0)
+        ),
+        (Some(3), Some(4), Some(7))
+    );
+    assert!(engine::terrain_work::impassable(&r, 1));
+    assert_eq!(
+        (
+            r.cosmic_row(4),
+            r.improvement_cost(2),
+            r.improvement_upkeep(2)
+        ),
+        (Some(8), Some(7), Some(3))
+    );
+    assert_eq!(stage.host.new_rules(), None, "given once");
+    assert_eq!(
+        holds("civ.getUnitType(1).attack = 1").host.new_rules(),
+        None,
+        "nothing changed"
+    );
+}
+
+#[test]
+fn acts_go_through_the_engine() {
+    let stage = holds(
+        "local t, o, kind, at = civ.getTribe(1), civ.getTribe(2), civ.getUnitType(1), civ.getTile(2, 2, 0)
+        local u = civ.createUnit(kind, o, at)
+        assert(u.owner == o and u.type == kind and u.location == at and at.defender == o and not u.veteran and u.order == -1)
+        u:teleport(civ.getTile(6, 2, 0)) assert(u.location.x == 6 and at.defender == nil and at.improvements & 1 == 0 and u.location.improvements & 1 == 1)
+        civ.teleportUnit(u, at) assert(u.location == at)
+        civ.deleteUnit(u) assert(at.defender == nil and civ.getUnit(u.id) == nil)
+        assert(not t:hasTech(civ.getTech(4)))
+        t:giveTech(civ.getTech(4)) assert(civ.hasTech(t, civ.getTech(4)) and civ.getTech(4).researched)
+        civ.takeTech(t, civ.getTech(4)) assert(not t:hasTech(civ.getTech(4)))
+        civ.giveTech(civ.getTribe(5), civ.getTech(4)) assert(not civ.getTribe(5):hasTech(civ.getTech(4)), 'nobody lives there')
+        local c = civ.getCity(0)
+        c:addImprovement(civ.getImprovement(2)) assert(c:hasImprovement(civ.getImprovement(2)))
+        civ.removeImprovement(c, civ.getImprovement(2)) assert(not civ.hasImprovement(c, civ.getImprovement(2)))
+        local n = civ.createCity(o, civ.getTile(2, 12, 0))
+        assert(n.owner == o and n.size == 1 and civ.createCity(o, n.location) == nil)
+        n.size = 4 civ.captureCity(n, t) assert(n.owner == t and n.size < 4)
+        civ.deleteCity(n) assert(civ.getTile(2, 12, 0).city == nil and n.owner == t)
+        t.treaties[o], o.treaties[t] = 1, 1
+        civ.makeAggression(t, o) assert(t.treaties[o] & 0x2000 ~= 0)
+        civ.getWonder(3):destroy() assert(civ.getWonder(3).destroyed and civ.getWonder(3).city == nil)
+        civ.getWonder(4).city = c assert(civ.getWonder(4).city == c)
+        civ.enableTechGroup(t, 3, 2) assert(not pcall(civ.enableTechGroup, t, 8, 0) and not pcall(civ.enableTechGroup, t, 1, 3))
+        o:kill() assert(not o.active and o.numUnits == 0)
+        assert(not pcall(civ.createUnit, 1, t, at) and not pcall(civ.deleteUnit, nil))
+        civ.playSound('x.wav') civ.playVideo('x.avi') civ.playMusic(3) civ.sleep(100) civ.ui.redrawMap() civ.ui.centerView(at)
+        civ.endGame(true)",
+    );
+    assert!(stage.world.game_over.is_some_and(|over| over.endscreens));
+}
+
+/// Texts and boxes reach the person's screen; nobody is asked yet, so the first option is taken.
+#[test]
+fn boxes_are_told_and_answered() {
+    let stage = Stage::new(
+        "civ.ui.text('one', 'two')
+        local d = civ.ui.createDialog()
+        d.title, d.width = 'Title', 300
+        assert(civ.isDialog(d) and d.title == 'Title' and d.width == 300)
+        d:addText('What now?') d:addOption('Nothing', 5) d:addOption('Much', 6)
+        d:addCheckbox('Tick', 1, true) d:addCheckbox('Tock', 2)
+        d:addImage(civ.ui.loadImage('x.bmp', 0, 0, 8, 8))
+        assert(d:show() == 5 and d:getCheckboxState(1) and not d:getCheckboxState(2))
+        assert(not pcall(d.show, d))
+        local e = civ.ui.createDialog() e:addText('Known.') assert(e:show() == 0)",
+    );
+    assert_eq!(
+        stage.told(),
+        ["one\ntwo", "Title\nWhat now?\nNothing", "Known."]
+    );
+}
+
+/// A question may read the world and may not change it.
+#[test]
+fn a_question_changes_nothing() {
+    let stage = Stage::new(
+        "civ.scen.onSave(function() assert(civ.getTribe(1).money) civ.getTribe(1).money = 5 end)",
+    );
+    let (world, money) = (stage.world.clone(), stage.world.treasury[1]);
+    stage.host.call(Board::Look(&world), Hook::Save);
+    assert_eq!(world.treasury[1], money);
+    assert!(stage.told()[0].contains("nothing can be changed"));
+}
+
+/// A person's game with scripts, on the engine's little scenario.
+mod games {
+    use super::*;
+    use engine::campaign::AiPolicy;
+    use engine::events::EventEngine;
+    use engine::human::{Command, Decision, HumanSession, Request};
+
+    const SCRIPT: &str = "
+        local civlua = require 'civlua'
+        local state = {turns = 0, seen = {}}
+        civ.scen.onLoad(function(text) state = civlua.unserialize(text) end)
+        civ.scen.onSave(function() return civlua.serialize(state) end)
+        civ.scen.onScenarioLoaded(function() civ.ui.text('Loaded on turn ' .. civ.getTurn()) end)
+        civ.scen.onTurn(function(turn)
+          state.turns = state.turns + 1
+          state.seen[turn] = math.random(1000000)
+          civ.getTribe(1).money = 100 * turn + math.random(50)
+          civ.getUnitType(1).cost = 3 + turn % 2
+          civ.ui.text('Turn ' .. turn .. ' of ' .. civ.getTribe(1).name)
+          if turn == 4 then civ.createUnit(civ.getUnitType(1), civ.getTribe(1), civ.getTile(6, 2, 0)).homeCity = nil end
+        end)";
+
+    fn game_rules() -> Rules {
+        tot_kit::parse_rules(concat!(
+            include_str!("../../engine/tests/fixtures/campaign-rules.txt"),
+            "\n",
+            include_str!("../../engine/tests/fixtures/builtin-settings.txt")
+        ))
+    }
+
+    fn save() -> Vec<u8> {
+        let mut bytes = engine::tests_support::synthetic_save_bytes();
+        bytes[660] = 0x50;
+        bytes.extend([0; 1453 + 60 + 100]);
+        bytes
+    }
+
+    fn events(script: Option<&str>) -> Option<EventEngine> {
+        let mut files = ScriptFiles::default();
+        if let Some(script) = script {
+            files.insert("events.lua", machine::bytes_of(script));
+        }
+        let scripts = Some(source(files));
+        Some(EventEngine::new(Default::default()).with_scripts(scripts))
+    }
+
+    fn begin(script: Option<&str>, seed: u64) -> HumanSession {
+        let events = events(script);
+        let mut s = HumanSession::scenario(
+            "d.scn",
+            &save(),
+            game_rules(),
+            events,
+            1,
+            AiPolicy::BuiltIn1,
+            seed,
+        )
+        .unwrap();
+        s.ask_corrections().unwrap();
+        send(&mut s, Command::OpeningEvents);
+        s
+    }
+
+    fn send(s: &mut HumanSession, command: Command) {
+        let (id, revision) = (s.next_request_id().unwrap(), s.view().revision);
+        let request = Request {
+            civ: 1,
+            revision,
+            id,
+            command,
+        };
+        s.submit(request).unwrap();
+    }
+
+    fn end_turn(s: &mut HumanSession) {
+        while let Some(decision) = s.view().decision {
+            let command = match decision {
+                Decision::Research { id, available, .. } => Command::Research {
+                    decision: id,
+                    advance: available[0],
+                },
+                Decision::Government { id, eligible } => Command::Government {
+                    decision: id,
+                    government: eligible[0],
+                },
+                Decision::Rates { id, opening, .. } => Command::ReviewRates {
+                    decision: id,
+                    science: opening[2],
+                    tax: opening[0],
+                },
+                other => panic!("{other:?}"),
+            };
+            send(s, command);
+        }
+        send(s, Command::EndTurn);
+        for _ in 0..50 {
+            s.advance(256);
+        }
+    }
+
+    fn again(text: &str, script: Option<&str>) -> Result<HumanSession, String> {
+        HumanSession::restore_with(game_rules(), "d", text, Some((&save(), events(script))))
+    }
+
+    /// Played, saved, loaded and played on is the same as played at one go; another seed is another game.
+    #[test]
+    fn a_saved_game_goes_on_with_its_scripts() {
+        let mut s = begin(Some(SCRIPT), 9);
+        let texts = s.view().event_texts;
+        assert_eq!(texts, ["Loaded on turn 1", "Turn 1 of Testers"]);
+        for _ in 0..4 {
+            end_turn(&mut s);
+        }
+        let units = s
+            .view()
+            .observation
+            .units
+            .iter()
+            .filter(|u| u.owner == 1)
+            .count();
+        assert_eq!((s.view().observation.turn, units), (5, 2));
+        assert!(
+            (500..=550).contains(&s.view().observation.treasury),
+            "{}",
+            s.view().observation.treasury
+        );
+        let text = s.checkpoint("d");
+        let marks = text.lines().rev().nth(1).unwrap();
+        assert!(
+            marks.starts_with("scripts ") && marks.contains(" rules "),
+            "{marks}"
+        );
+        assert_eq!(s.checkpoint("d"), text, "to save is no event");
+        let mut loaded = again(&text, Some(SCRIPT)).unwrap();
+        assert_eq!(loaded.checkpoint("d"), text);
+        end_turn(&mut s);
+        end_turn(&mut loaded);
+        assert_eq!(s.checkpoint("d"), loaded.checkpoint("d"));
+        assert!(s.view().event_texts.contains(&"Turn 6 of Testers".into()));
+        // Every part of the state is in the marks.
+        for (from, to) in [
+            ("math.random(1000000)", "math.random(2000000)"),
+            ("3 + turn % 2", "4 + turn % 2"),
+        ] {
+            assert!(SCRIPT.contains(from));
+            assert!(
+                again(&text, Some(&SCRIPT.replace(from, to))).is_err(),
+                "{from}"
+            );
+        }
+        assert!(again(&text, None).is_err());
+        let mut other = begin(Some(SCRIPT), 10);
+        (0..4).for_each(|_| end_turn(&mut other));
+        assert_ne!(other.checkpoint("d").lines().rev().nth(1), Some(marks));
+    }
+
+    /// The same scenario without scripts, or by a game that did not ask for them, is what it was.
+    #[test]
+    fn a_game_without_scripts_knows_nothing_of_them() {
+        let play = |events, ask: bool| {
+            let mut s = HumanSession::scenario(
+                "d.scn",
+                &save(),
+                game_rules(),
+                events,
+                1,
+                AiPolicy::BuiltIn1,
+                9,
+            )
+            .unwrap();
+            if ask {
+                s.ask_corrections().unwrap();
+            }
+            (0..3).for_each(|_| end_turn(&mut s));
+            s.checkpoint("d")
+        };
+        let without = play(events(None), false);
+        let others = without.replacen("\nadvance", "\ninput 1 0 1 corrections 1059\nadvance", 1);
+        assert!(others != without && !engine::scripts::asked_for(&others));
+        assert!(!without.contains("scripts "));
+        assert_eq!(
+            play(events(Some(SCRIPT)), false),
+            without,
+            "scripts that nobody asked for"
+        );
+        assert!(again(&without, Some(SCRIPT)).is_ok_and(|s| s.checkpoint("d") == without));
+        assert!(!engine::scripts::asked_for(&without));
+        let with = play(events(Some(SCRIPT)), true);
+        assert!(engine::scripts::asked_for(&with) && with.contains("\nscripts "));
+    }
+
+    /// The end of the game by a script is the end by an event; a script that fails at the start leaves a game that plays.
+    #[test]
+    fn a_script_ends_the_game_or_fails() {
+        let mut s = begin(
+            Some("civ.scen.onTurn(function(turn) if turn == 2 then civ.endGame(true) end end)"),
+            1,
+        );
+        end_turn(&mut s);
+        assert!(s.view().game_over.is_some());
+        let mut s = begin(Some("this is not Lua"), 1);
+        assert!(s.view().event_texts[0]
+            .starts_with("A script of this scenario failed (at the start): events.lua:1:"));
+        end_turn(&mut s);
+        assert_eq!(s.view().observation.turn, 2);
+        let text = s.checkpoint("d");
+        assert_eq!(
+            again(&text, Some("this is not Lua"))
+                .unwrap()
+                .checkpoint("d"),
+            text
+        );
+    }
+}

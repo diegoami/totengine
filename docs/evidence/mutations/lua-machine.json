@@ -1,0 +1,87 @@
+[
+  [
+    "compiled code is taken",
+    ".set_mode(ChunkMode::Text)",
+    ""
+  ],
+  [
+    "the allowance has no end",
+    "if before.saturating_add(work) > self.allowance.load(Relaxed) {",
+    "if before.saturating_add(work) == 0 {"
+  ],
+  [
+    "one more try after the end",
+    "self.spent.store(u64::MAX / 2, Relaxed);",
+    "self.spent.store(0, Relaxed);"
+  ],
+  [
+    "the seed is left out of the draws",
+    "random: Mutex::new(CrtRand::new(mix(seed, 1) as u32)),",
+    "random: Mutex::new(CrtRand::new(1)),"
+  ],
+  [
+    "the seed is left out of randomseed",
+    "CrtRand::new(mix(mix(s.seed, 3), own) as u32)",
+    "CrtRand::new(own as u32)"
+  ],
+  [
+    "the clock stands",
+    "self.clock.fetch_add(1, Relaxed)",
+    "self.clock.load(Relaxed)"
+  ],
+  [
+    "a question keeps its draws",
+    "*self.random.lock().unwrap() = random;",
+    "let _ = random;"
+  ],
+  [
+    "a question keeps its clock",
+    "self.clock.store(clock, Relaxed);",
+    "let _ = clock;"
+  ],
+  [
+    "keys as Lua has them",
+    "keys.sort_by(before);",
+    ""
+  ],
+  [
+    "any library folder",
+    "Err(_) => continue,",
+    "Err(path) => match shared.files.get(path) { Some((_, b)) => b.to_vec(), None => return Err(error(\"no\")) },"
+  ],
+  [
+    "the entry by its name on the disk",
+    "&format!(\"@{FOLDER}{}\", ScriptFiles::ENTRY)",
+    "\"@Events.lua\""
+  ],
+  [
+    "a mark of the editor is Lua",
+    "strip_prefix(b\"\\xef\\xbb\\xbf\")",
+    "strip_prefix(b\"never\")"
+  ],
+  [
+    "an unchanged cell is news",
+    "if crate::cells::cell(&rules, section, row, column) != Some(text.as_str()) {",
+    "if row < usize::MAX {"
+  ],
+  [
+    "random of an empty range",
+    "if low > high {",
+    "if low > high + 9 {"
+  ],
+  [
+    "random never the highest",
+    "(width as f64 + 1.0)",
+    "(width as f64)"
+  ],
+  [
+    "March before February",
+    "(month + 9) % 12",
+    "(month + 8) % 12"
+  ],
+  [
+    "an empty match behind the last counts",
+    "found.filter(|f| Some(f.1) != last) {\n            count += 1;",
+    "found {\n            count += 1;"
+  ]
+]

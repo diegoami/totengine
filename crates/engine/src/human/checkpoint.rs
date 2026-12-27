@@ -67,6 +67,9 @@ impl HumanSession {
                 }
             }
         }
+        if let Some(marks) = self.game.script_marks() {
+            text.push_str(&format!("scripts {marks}\n"));
+        }
         text.push_str("end\n");
         text
     }
@@ -277,6 +280,8 @@ impl HumanSession {
                     crate::city_names::LISTS_CHANGED => why.into(),
                     _ => differs(why),
                 })?;
+            } else if line.starts_with("scripts ") {
+                // What the replayed scripts have come to is compared with it when all is written again below.
             } else {
                 return Err("invalid human checkpoint operation".into());
             }

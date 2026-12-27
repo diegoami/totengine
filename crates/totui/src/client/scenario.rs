@@ -564,6 +564,9 @@ impl Client {
                 Resources::load_scenario_inputs(&home, &origin.path, snapshot, lent).map_err(
                     |e| format!("This checkpoint needs the scenario {}: {e}", origin.path),
                 )?;
+            if !engine::scripts::asked_for(text) {
+                resources.leave_scripts(&mut files);
+            }
             let lent = files.lent_by.is_some();
             let own: Vec<u8> = files.own_events.iter().map(|e| e.civ).collect();
             if let Some(civ) = civ {

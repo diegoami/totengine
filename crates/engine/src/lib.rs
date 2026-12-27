@@ -103,6 +103,7 @@ pub mod rng;
 pub mod sabotage;
 pub mod saved_knowledge;
 pub mod scenario;
+pub mod scripts;
 pub mod several_maps;
 pub mod site;
 pub mod stack_integrity;
@@ -452,6 +453,8 @@ pub struct WorldState {
     pub(crate) elsewhere: Option<std::sync::Arc<several_maps::Elsewhere>>,
     /// The transporters of a game on all maps ([`crossing`]); they never change, and are not part of the checksum.
     pub(crate) transporters: Vec<map_transporter::Transporter>,
+    /// The scenario's own scripts, where the game has asked for them ([`scripts`]); not part of the checksum.
+    pub(crate) scripts: scripts::Scripts,
 }
 
 /// Boot a world from a parsed scenario/save. `rng_seed` seeds the kernel's
@@ -559,6 +562,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         city_lists: None,
         elsewhere: several_maps::Elsewhere::of(sav),
         transporters: Vec::new(),
+        scripts: scripts::Scripts::default(),
     }
 }
 

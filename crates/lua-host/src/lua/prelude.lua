@@ -1,0 +1,318 @@
+-- What a script finds when it begins. Run once, with the host's own functions, before anything of the scenario's.
+-- `W` holds the way to the world: the host puts new functions there for each call and takes them away after it.
+local W, host = ...
+
+local type, select, error, rawget = type, select, error, rawget
+local pack, unpack = table.pack, table.unpack
+local rawtostring = tostring
+
+-- Caught errors do not catch the end of a script's allowance.
+local rawpcall, rawxpcall, rawresume = pcall, xpcall, coroutine.resume
+local function passed(ok, ...)
+  -- To clear up after an error can take a thousand times what an instruction does.
+  if not ok then host.charge(200000) end
+  host.check()
+  return ok, ...
+end
+-- It is asked before as well: a function that is its own handler would else unwind without end.
+pcall = function(f, ...)
+  host.check()
+  return passed(rawpcall(f, ...))
+end
+xpcall = function(f, handler, ...)
+  host.check()
+  return passed(rawxpcall(f, handler, ...))
+end
+coroutine.resume = function(co, ...)
+  host.check()
+  return passed(rawresume(co, ...))
+end
+
+-- The same order each time: Lua's own hangs on addresses and on the hour.
+local keys, after = host.keys, host.after
+pairs = function(t)
+  local meta = getmetatable(t)
+  local own = type(meta) == "table" and rawget(meta, "__pairs")
+  if own then
+    local f, s, i = own(t)
+    return f, s, i
+  end
+  if type(t) ~= "table" then
+    error("bad argument #1 to 'pairs' (table expected, got " .. type(t) .. ")", 2)
+  end
+  local order, i = keys(t), 0
+  return function()
+    while true do
+      i = i + 1
+      local key = order[i]
+      if key == nil then return nil end
+      local value = rawget(t, key)
+      if value ~= nil then return key, value end
+    end
+  end, t, nil
+end
+next = function(t, key)
+  local found = after(t, key)
+  if found == nil then return nil end
+  return found, rawget(t, found)
+end
+
+-- Tables and functions are named by a number of their own and not by their address.
+local names, named = setmetatable({}, {__mode = "k"}), 0
+tostring = function(...)
+  if select("#", ...) == 0 then
+    error("bad argument #1 to 'tostring' (value expected)", 2)
+  end
+  local v = ...
+  local kind = type(v)
+  if kind == "table" or kind == "function" or kind == "thread" then
+    local meta = getmetatable(v)
+    if not (type(meta) == "table" and meta.__tostring) then
+      if not names[v] then
+        named = named + 1
+        names[v] = named
+      end
+      return string.format("%s: %08x", kind, names[v])
+    end
+  end
+  return rawtostring(v)
+end
+local rawformat = string.format
+string.format = function(form, ...)
+  local all = pack(...)
+  for i = 1, all.n do
+    local kind = type(all[i])
+    if kind == "table" or kind == "function" or kind == "thread" or kind == "userdata" then
+      all[i] = tostring(all[i])
+    end
+  end
+  return rawformat(form, unpack(all, 1, all.n))
+end
+print = function(...)
+  local all = pack(...)
+  for i = 1, all.n do all[i] = tostring(all[i]) end
+  host.print(table.concat(all, "\t"))
+end
+
+-- What goes over many places in one instruction is counted.
+local charge = host.charge
+local rawinsert, rawremove, rawconcat, rawmove = table.insert, table.remove, table.concat, table.move
+local function far(from, to)
+  if math.type(from) == "integer" and math.type(to) == "integer" and to > from then charge(to - from) end
+end
+table.insert = function(t, ...)
+  if select("#", ...) == 2 then far((...), #t) end
+  return rawinsert(t, ...)
+end
+table.remove = function(t, ...)
+  if select("#", ...) > 0 then far((...), #t) end
+  return rawremove(t, ...)
+end
+table.concat = function(t, ...)
+  if type(t) == "table" then far(0, #t) end
+  local text = rawconcat(t, ...)
+  charge(#text // 16)
+  return text
+end
+table.move = function(t, from, to, ...)
+  far(from, to)
+  return rawmove(t, from, to, ...)
+end
+table.unpack = function(t, i, j)
+  if j then far(i or 1, j) end
+  return unpack(t, i or 1, j or #t)
+end
+local rawrep = string.rep
+string.rep = function(s, n, sep)
+  if math.type(n) == "integer" and n > 0 then
+    charge((#s + (sep and #sep or 0) + 1) * n // 16)
+  end
+  return rawrep(s, n, sep)
+end
+string.dump = nil
+
+-- Lua's sort picks its middle by the clock in large tables; this one is a merge, always the same.
+table.sort = function(t, before)
+  before = before or function(a, b) return a < b end
+  local n = #t
+  local from, to = t, {}
+  local size = 1
+  while size < n do
+    for low = 1, n, 2 * size do
+      local a, middle, last = low, low + size, low + 2 * size - 1
+      if last > n then last = n end
+      local b = middle
+      for i = low, last do
+        if a < middle and a <= last and (b > last or not before(from[b], from[a])) then
+          to[i] = from[a]
+          a = a + 1
+        else
+          to[i] = from[b]
+          b = b + 1
+        end
+      end
+    end
+    from, to = to, from == t and {} or from
+    size = 2 * size
+  end
+  if from ~= t then
+    for i = 1, n do t[i] = from[i] end
+  end
+end
+
+local rawsetmeta = setmetatable
+setmetatable = function(t, meta)
+  if type(meta) == "table" and (rawget(meta, "__gc") or rawget(meta, "__mode")) then
+    error("a scenario's script cannot use __gc or __mode", 2)
+  end
+  return rawsetmeta(t, meta)
+end
+collectgarbage = function() return 0 end
+
+-- Nothing of the machine: no files, no programs, no other libraries.
+dofile, loadfile = nil, nil
+load = host.load
+package = {path = host.path, loaded = {}, config = "\\\n;\n?\n!\n-\n"}
+require = function(name)
+  local loaded = package.loaded
+  if loaded[name] ~= nil then return loaded[name] end
+  local chunk = host.find(name, package.path)
+  local value = chunk(name)
+  if value ~= nil then
+    loaded[name] = value
+  elseif loaded[name] == nil then
+    loaded[name] = true
+  end
+  return loaded[name]
+end
+for _, name in ipairs {"coroutine", "math", "string", "table", "utf8"} do
+  package.loaded[name] = _G[name]
+end
+
+-- The texts of the scenario's own folder can be read, and nothing can be written.
+local function opened(path)
+  local text = type(path) == "string" and host.text(path)
+  if not text then return nil, tostring(path) .. ": there is no such file in the scenario's folder", 2 end
+  -- As a file opened for text reads on Windows.
+  text = text:gsub("\r\n", "\n")
+  local at = 1
+  local file = {}
+  local function one(how)
+    how = type(how) == "string" and how:gsub("^%*", ""):sub(1, 1) or how
+    if math.type(how) == "integer" then
+      if at > #text then return how == 0 and "" or nil end
+      at = at + how
+      return text:sub(at - how, at - 1)
+    elseif how == "a" then
+      local rest = text:sub(at)
+      at = #text + 1
+      return rest
+    elseif how == "n" then
+      local from, to = text:find("^%s*[+-]?[%w.]+", at)
+      if not from then return nil end
+      at = to + 1
+      return tonumber(text:sub(from, to))
+    elseif how ~= "l" and how ~= "L" then
+      error("bad argument to 'read' (invalid format)", 3)
+    elseif at > #text then
+      return nil
+    end
+    local stop = text:find("\n", at, true) or #text + 1
+    local line = text:sub(at, how == "L" and stop or stop - 1)
+    at = stop + 1
+    return line
+  end
+  function file:read(...)
+    if select("#", ...) == 0 then return one "l" end
+    local all = pack(...)
+    for i = 1, all.n do all[i] = one(all[i]) end
+    return unpack(all, 1, all.n)
+  end
+  function file:lines(how) return function() return one(how or "l") end end
+  function file:close() return true end
+  function file:write() error("a scenario's script cannot write files", 2) end
+  return file
+end
+io = {
+  open = function(path, mode)
+    if mode and not mode:find "^r[bt]?$" then return nil, path .. ": a scenario's script cannot write files", 13 end
+    return opened(path)
+  end,
+  lines = function(path, how)
+    local file, why = opened(path)
+    if not file then error(why, 2) end
+    return file:lines(how)
+  end,
+}
+for _, name in ipairs {"close", "input", "output", "popen", "read", "tmpfile", "write"} do
+  io[name] = function() error("io." .. name .. ": a scenario's script cannot use files", 2) end
+end
+
+-- The objects: what a name of theirs means is the host's to say.
+local methods = {}
+local meta = {
+  __index = function(object, name)
+    local method = methods[name]
+    if method and W.can(object, name) then return method end
+    return W.get(object, name)
+  end,
+  __newindex = function(object, name, value) W.set(object, name, value) end,
+  __tostring = function(object) return W.name(object) end,
+  __len = function(object) return W.get(object, "#") end,
+}
+
+local function act(name)
+  return function(...) return W.act(name, ...) end
+end
+
+local hooks = {}
+local function hook(name)
+  return function(f)
+    if type(f) ~= "function" then
+      error("civ.scen." .. name .. " expects a function", 2)
+    end
+    hooks[name] = f
+  end
+end
+
+-- A list of values that are looked up and set by name in the host.
+local function shelf(which, more)
+  return rawsetmeta(more or {}, {
+    __index = function(_, name) return W.get(which, name) end,
+    __newindex = function(_, name, value) W.set(which, name, value) end,
+  })
+end
+
+local function each(step)
+  return function()
+    local at = -1
+    return function()
+      local found
+      at, found = W.act(step, at)
+      return found
+    end
+  end
+end
+
+civ = {scen = {}, ui = {}}
+for name in host.words "acts" do civ[name] = act(name) end
+for name in host.words "ui" do civ.ui[name] = act("ui." .. name) end
+for name in host.words "hooks" do civ.scen[name] = hook(name) end
+for name in host.words "methods" do methods[name] = act(name) end
+civ.iterateCities, civ.iterateUnits = each "nextCity", each "nextUnit"
+civ.getMapDimensions = civ.getAtlasDimensions
+methods.getTerrain = act "terrainOf"
+civ.cosmic = shelf "cosmic"
+civ.game = shelf("game", {rules = shelf "gameRules"})
+civ.scen.params = shelf "params"
+civ.scen.compatibility = shelf "compatibility"
+totpp = {
+  version = {major = 0, minor = 18, patch = 4},
+  patches = shelf "patches",
+  movementMultipliers = shelf "multipliers",
+  roadTrade = shelf "roadTrade",
+  mod = shelf "mod",
+}
+
+host.words = nil
+return meta, hooks

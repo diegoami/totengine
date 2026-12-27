@@ -348,6 +348,7 @@ pub(crate) fn generate_for(
         city_lists: None,
         elsewhere: None,
         transporters: Vec::new(),
+        scripts: Default::default(),
     };
     tribes::apply(&mut world, rules, &config, &slots)?;
     // After the last placement, from the same generator, as in the original (`0x48c663`).

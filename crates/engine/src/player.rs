@@ -2258,6 +2258,7 @@ impl Game {
         };
         let fired = |game: &Self| game.events.as_ref().map(EventEngine::fired_count);
         let before = fired(self);
+        self.world.scripts.wake();
         let result = self
             .world
             .apply_order(&self.rules, self.events.as_mut(), civ, order);
@@ -2268,6 +2269,7 @@ impl Game {
             }
         }
         self.settle_city_news();
+        self.after_scripts();
         if before != fired(self) {
             // An event may have changed who may talk to whom.
             self.look_up_bars();
@@ -2379,6 +2381,10 @@ impl Game {
                 events.is_some_and(EventEngine::has_rules_left_out),
                 crate::events::EVENT_RULES,
             )
+            | when(
+                events.is_some_and(|e| e.scripts().is_some()),
+                crate::scripts::SCRIPTS,
+            )
     }
 
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
@@ -2423,6 +2429,9 @@ impl Game {
             "Q {} {civ} corrections {corrections}",
             self.world.turn
         ));
+        if corrections & crate::scripts::SCRIPTS != 0 {
+            self.start_scripts()?;
+        }
         Ok(())
     }
 
@@ -2448,6 +2457,7 @@ impl Game {
             return Err("this game has no opening events to run");
         }
         self.opening = false;
+        self.tell_scripts(crate::scripts::Hook::Turn(i32::from(self.world.turn)));
         if let Some(events) = self.events.as_mut() {
             self.world.round_events(&self.rules, events);
         }
@@ -2486,6 +2496,7 @@ impl Game {
             .world
             .close_round(&self.rules, self.events.as_mut(), sum);
         self.look_at_deadline();
+        self.tell_scripts(crate::scripts::Hook::Turn(i32::from(self.world.turn)));
         self.world
             .open_round(&self.rules, self.events.as_mut(), sum, reset_movement)
     }

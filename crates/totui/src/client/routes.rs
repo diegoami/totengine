@@ -366,7 +366,11 @@ impl Client {
                 Ok(Some(false))
             }
             Modal::ScenarioStart(choice) => {
-                self.start_scenario(choice)?;
+                if choice.seats_open {
+                    self.start_watching(choice)?;
+                } else {
+                    self.start_scenario(choice)?;
+                }
                 Ok(Some(true))
             }
             Modal::Goal => {
@@ -454,6 +458,10 @@ impl Client {
             }
             Some(Modal::Scenarios | Modal::OriginalSaves) => {
                 self.modal = None;
+                true
+            }
+            Some(Modal::ScenarioStart(choice)) if choice.seats_open => {
+                self.choose_seat(seats::Choice::Back);
                 true
             }
             Some(Modal::ScenarioStart(_)) => {

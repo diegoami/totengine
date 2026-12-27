@@ -33,6 +33,7 @@
 pub(crate) mod automated;
 pub(crate) mod civ_pass;
 mod frame;
+mod mixed;
 mod notes;
 pub mod parley;
 mod production;
@@ -222,6 +223,8 @@ struct Cursor {
 pub struct NativeAi {
     /// The civs it runs, one bit each.
     pub civs: u8,
+    /// Computer civs that another policy plays beside it ([`mixed`]); 0 in every game of one policy.
+    pub(crate) others: u8,
     cursor: Cursor,
     pub(crate) units: Vec<UnitMemory>,
     /// The strategy pass's tables and the unit AI's own, one per civ.
@@ -263,6 +266,7 @@ impl NativeAi {
     fn new(seed: u32) -> Self {
         NativeAi {
             civs: 0,
+            others: 0,
             cursor: Cursor {
                 turn: i16::MIN,
                 civ: 0,
@@ -289,6 +293,18 @@ impl NativeAi {
             regions: RegionCache::lazy(),
             tally: Tally::default(),
         }
+    }
+
+    /// A new tribe begins in the slot: nothing is left of the old one's plans, nor of the others' with it.
+    fn forget(&mut self, civ: u8) {
+        let c = usize::from(civ);
+        (self.tables[c], self.plans[c]) = Default::default();
+        self.production.reset_civ(civ);
+        self.begin_civ_pass(civ);
+        for plans in &mut self.plans {
+            (plans.pair[c], plans.stamps[c]) = (0, -1);
+        }
+        self.patience[c] = 0;
     }
 
     /// The memory of the unit `id` in `slot`, begun anew when the slot held another unit.
@@ -362,6 +378,9 @@ impl NativeAi {
         self.production.append_digest(&mut out);
         for pass in &self.passes {
             pass.append_digest(&mut out);
+        }
+        if self.others != 0 {
+            out.push(self.others);
         }
         if world.human_mask != 0 {
             out.extend(self.senate);
@@ -443,13 +462,7 @@ impl WorldState {
         // A living civ runs every turn: a missed one means the slot was dead in between.
         let (held_by, ran) = ai.tribes[c];
         if held_by != mark || turn.wrapping_sub(ran) > 1 {
-            (ai.tables[c], ai.plans[c]) = Default::default();
-            ai.production.reset_civ(civ);
-            ai.begin_civ_pass(civ);
-            for plans in &mut ai.plans {
-                (plans.pair[c], plans.stamps[c]) = (0, -1);
-            }
-            ai.patience[c] = 0;
+            ai.forget(civ);
         }
         ai.tribes[c] = (mark, turn);
         ai.civs |= 1 << civ;
@@ -462,6 +475,7 @@ impl WorldState {
             pass: 0,
             slot: last,
         };
+        self.others_turn(rules);
         let viewer = self.viewer();
         self.computer_government_step(rules, civ, viewer);
         self.relations_step(rules, civ);

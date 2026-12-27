@@ -6,14 +6,14 @@ use crate::human::{Command, Decision, HumanSession, Phase, Request};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub(super) struct Installed {
+pub(in crate::native_ai) struct Installed {
     pub path: String,
     pub bytes: Vec<u8>,
     pub rules: Rules,
     pub events: Option<EventEngine>,
 }
 
-pub(super) fn installed(path: &str) -> Option<Installed> {
+pub(in crate::native_ai) fn installed(path: &str) -> Option<Installed> {
     let home = PathBuf::from(std::env::var_os("CIVTOT_HOME")?);
     let file = home.join(path);
     let bytes = std::fs::read(&file).ok()?;

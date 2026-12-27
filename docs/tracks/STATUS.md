@@ -209,6 +209,8 @@ Row 32, first part, gate (2026-12-27): at `a5719ea5`, every step of `make test` 
 
 Row 31 and AE 1200 BC, gate (2026-12-27): at `5ea5a82e`, every step of `make test` green (Rust: 1323 passed 0 failed 28 ignored), desktop suite 226 passed, `make check-browser` green. With `original-units-1` in every seat on that commit: Fall of Rome, seeds 1 to 24, West Rome 14 to 35 objectives, median 25.5, no victory; AE 1200 BC, seeds 1 to 12, medians Egypt 16.5, Babylon and Assyria 6.5, Greeks 5, Minor Powers 4, Sea Peoples 3, Hittites 0.
 
+Row 32, second part, gate (2026-12-27): at `d57fb81c`, every step of `make test` green (Rust: 1332 passed 0 failed 28 ignored), desktop suite 229 passed, `make check-browser` green. Fall of Rome with `original-units-1` in every seat at `5ea5a82e`, seeds 25 to 84: four West Roman victories, seeds 33 (40), 61 (38), 66 (38) and 27 (37); with seeds 1 to 24 that is 4 of 84.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

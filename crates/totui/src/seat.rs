@@ -321,6 +321,15 @@ pub fn order(s: &mut HumanSession, a: &Value) -> Result<Option<OrderResult>, Str
     }
 }
 
+/// The commit this build was made from, if it knows.
+pub fn own_commit() -> Option<&'static str> {
+    Some(env!("TOTENGINE_BUILD")).filter(|c| is_commit(c))
+}
+
+fn is_commit(text: &str) -> bool {
+    (7..=40).contains(&text.len()) && text.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 /// More orders than any game has, and more text.
 const MOST_ORDERS: usize = 1_000_000;
 const MOST_BYTES: u64 = 64 << 20;
@@ -336,6 +345,8 @@ pub struct Recorded {
     pub policy: AiPolicy,
     /// The checksum of the board it ended on; older files do not name it.
     pub board: Option<u64>,
+    /// The commit of the build it was made with, if the file names one.
+    pub commit: Option<String>,
     /// The orders, and apart from them the answers: the file has an answer before the order that brought the question.
     orders: VecDeque<Value>,
     answers: VecDeque<Value>,
@@ -387,12 +398,20 @@ impl Recorded {
                 Some(sum.ok_or("its board is no checksum")?)
             }
         };
+        let commit = match &v["commit"] {
+            Value::Null => None,
+            commit => {
+                let named = commit.as_str().filter(|c| is_commit(c));
+                Some(named.ok_or("its commit is none")?.to_string())
+            }
+        };
         Ok(Self {
             scenario: word("scenario")?,
             civ: civ.ok_or("its civilization is not one from 1 to 7")?,
             seed: count("seed")?,
             policy: AiPolicy::parse(&policy)?,
             board,
+            commit,
             orders,
             answers,
             given: 0,

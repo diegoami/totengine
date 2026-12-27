@@ -236,7 +236,7 @@ The diplomacy campaign secured three further cities by revolt after turn 28. At 
 
 ## The player as public code, and a bench
 
-From here on the player is `crates/engine/examples/lab_rome.rs`. The earlier programs were private and are not at hand, so no row below continues one of theirs. All runs start from the installed `FallRome/ROMFALL.scn` (Deity, turn 0), not from the native December save of the earlier tables: units have their full movement, and the opening events run. Objectives are counted on the pre-event board of turn 111 by ToTPP's rule. **None of these is a victory of the pilot.**
+From here on the player is `crates/engine/examples/lab_rome.rs`. The earlier programs were private and are not at hand, so no row below continues one of theirs. All runs start from the installed `FallRome/ROMFALL.scn` (Deity, turn 0), not from the native December save of the earlier tables: units have their full movement, and the opening events run. Objectives are counted on the pre-event board of turn 111 by ToTPP's rule. The rows of this section hold no victory of the pilot; the next section does.
 
 **Bench: a computer in every seat, West Rome's too.** Engine `7a0e9e80`, seeds 1 to 24 for each AI, `examples/watch_scenario`. This says what an AI gets in that seat as a computer civilization, which a person's seat is not.
 
@@ -266,3 +266,36 @@ No gain shows on four seeds, and four are too few to call it a loss. The player 
 A policy `retake`, which sends attackers to lost objectives, was tried on seed 1 only: 23 against `builtin-1`, 15 against `original-units-1`.
 
 What stands out: every scripted game ends with 200 gold or less, and against the original's AI the same player does worse than that AI does in the seat itself.
+
+## Victories: the policy `active`
+
+Everything here is on engine commit `5b1b2e1c`, in which a new scenario game has closed terrain (since `1103dd60`). Rows from before that commit, those above, are not comparable. Opening: the installed `FallRome/ROMFALL.scn`, West Rome in the person's seat, Deity (difficulty 5 in the file), turn 0. Every order goes through `HumanSession::submit`, as a client's does; refused orders change nothing. The result is ToTPP's count on the pre-event board of turn 111. Each game was made again from its checkpoint in a second process and gave the same board checksum and result.
+
+*The table of all strategies against both opponents is still being measured. The first twelve games of `active` against `original-units-1`, seeds 1 to 12, each replayed:* 23, 38, 31, 32, 35, 25, 22, 36, 23, 34, 27, 23. Seed 2 is a marginal victory, 38 of 96 objectives, board `8a3a29169fb0b26d`.
+
+`active` differs from `hold` in what the trials below showed to matter:
+
+- **Science goes to luxuries.** Rates of 70% tax and 30% luxury. With the opening's 30% science, 16 of 28 cities were in disorder on turn 45 of seed 9; with luxuries, 1 of 30, and taxes were 376 instead of 282.
+- **Garrisons that arrive.** Objectives used to fall with no or one guard while 80 to 120 infantry stood elsewhere: units were sent across straits, or not at all because enemies stood at the besieged city. Now a unit goes to a city on its own landmass, up to 12 steps, when no enemy is near the way except on the last three steps. Six guards for a city of three points, three for one of one point, more for enemies in sight.
+- **No marches in the open.** Sending attackers after every lost objective cost as many soldiers in the open as in the cities, about 130 a game. Only Arelate, which the barbarians hold weakly from the start, is taken back, on turn 4 or 5. That gives 37 with Eburacum lost.
+- **Killing by the odds.** A unit attacks an enemy beside its city when the rounds of the fight promise it. One Assassin in each objective city, more under siege.
+- **Money.** A building whose upkeep exceeds what it earns is sold, one a city a turn. In quiet cities only the last shields are bought (up to 120 gold), and never from an empty box.
+
+Trials on the way, all against `original-units-1`, seeds 1 to 8, one change at a time but on successive states of the player, not replayed. They were run on uncommitted states between `9e637d29` and `5b1b2e1c`. Eight seeds spread by about five points, so differences of two or three are not findings.
+
+| Change | Median | Mean |
+| --- | --- | --- |
+| Marches after lost cities within 12 steps | 19 | 19.0 |
+| No such marches, transfers up to 4 steps | 24.5 | 23.8 |
+| Only the last shields are bought (120 gold) | 26.5 | 25.5 |
+| Flame Archers instead of Assassins | 19 | 17.9 |
+| Early return to Arelate, one Assassin a city | 26.5 | 25.9 |
+| Transfers up to 12 steps by a quiet way | 28 | 27.8 |
+| Luxuries for science (seeds 1 to 16) | 28 | 27.7 |
+| Ways to a besieged city, garrisons 6 and 3 | 31.5 | 30.3 |
+| Garrisons 9 and 4 | 27 | 26.3 |
+| Lost objectives attacked from turn 100 | 31 | 29.6 |
+
+The settings were chosen on seeds 1 to 8 against `original-units-1`. Seeds 9 to 24 of that opponent, and all seeds of `builtin-1`, were not used to choose the final ones, except that seeds 9 to 16 were looked at once for the luxuries.
+
+Of the four questions: (a) the first five turns cost only Eburacum, which falls in the first round with twenty enemies within three steps, and Arelate, held by the barbarians from the start, comes back; (b) peace is made with the Francs and the Visigoths, while the Anglo-Saxons, Vandals and Huns offered no talks in the two games whose contacts were printed (seeds 5 and 9); (c) late retaking showed no gain; (d) inciting and bribing were not tried, as the gold is spent on garrisons by about turn 15.

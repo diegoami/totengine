@@ -135,3 +135,9 @@ A plan only: [characters-plan.md](../../lab/characters-plan.md). The owner decid
 **`Makefile`** (`test`): `python3 -m unittest discover -s tools -p 'test_arena.py'` and `tools/arena.py` in a `py_compile` line.
 
 **`docs/scenario-engine-baseline.json`**: the page for a new world changes `crates/totui/src/client/mod.rs`, `routes.rs` and `scenario.rs`.
+
+## Two points of the picture
+
+- **`^` at the start of a line** of the game's texts is a mark for the layout and is never drawn. *Static*: the box's text routine `0x5585f7` takes one or two of them off (`0x55869e..0x5586cb`); `^` gives the line a line of its own, `^^` centres it as well (`0x559bd3`, `0x559c3e`).
+  The watched game's card, the log and the ordinary event box all drew it; none does now. Centring is not done: our boxes set every line at the left.
+- **"The Tribe Gallic Warriors"** reads "Tribe Gallic Warriors": an adjective of a scenario's name table loses its article before a unit. The result box keeps the table's words.

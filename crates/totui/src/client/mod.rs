@@ -790,14 +790,22 @@ struct CityClick {
     y: f64,
     session_revision: u64,
 }
-/// Lines of one event TEXT box in the notice dialog: each source line
+/// A line of the game's texts without its marks for the layout. The original takes one or two `^` off a
+/// line's start and never draws them (static, `0x55869e..0x5586cb`): `^` gives the line a line of its own instead
+/// of running it on in the paragraph (an empty one, if nothing follows), `^^` centres it as well (`0x559c3e`).
+fn unmarked(line: &str) -> &str {
+    let line = line.strip_prefix('^').unwrap_or(line);
+    line.strip_prefix('^').unwrap_or(line)
+}
+
+/// Lines of one event TEXT box in the notice dialog, without their layout marks ([`unmarked`]): each source line
 /// word-wrapped to the dialog, at most [`EVENT_BOX_LINES`] (Macro.txt allows
 /// ten lines of 255 characters; longer boxes end with an ellipsis).
 fn event_box_lines(text: &str) -> Vec<String> {
     let mut lines: Vec<String> = text
         .lines()
         .flat_map(|l| {
-            let w = pedia::wrap(l, 68);
+            let w = pedia::wrap(unmarked(l), 68);
             if w.is_empty() {
                 vec![String::new()]
             } else {
@@ -1265,7 +1273,7 @@ impl Client {
                 .min(v.event_texts.len());
             let turn = v.observation.turn;
             for t in &v.event_texts[v.event_texts.len() - new..] {
-                let first = t.lines().map(str::trim).find(|l| !l.is_empty());
+                let first = (t.lines().map(|l| unmarked(l.trim()).trim())).find(|l| !l.is_empty());
                 self.notice_log.push((
                     turn,
                     format!("Event: {}", first.unwrap_or("(empty message)")),

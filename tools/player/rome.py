@@ -113,7 +113,7 @@ class Rome(Purse):
             self.finale()
         self.reserved = {u["index"] for u in self.units if self.envoy(u) and self.at(u) in self.PORTS} if t >= 70 else set()
         shop = self.shopping()
-        huns = [p for p in shop if self.foreign_city_at(p)["owner"] == HUNS]
+        huns = [p for p in shop if self.foreign_city_at(p)["owner"] == HUNS] if t <= 45 else []
         self.rule["errand"] = 3 if t < LAST - 18 else 9
         self.errands([p for p in shop if p not in huns][:12] if t > 1 else [ARELATE], each=1, limits={p: 9 for p in huns}, first=huns)
         if days > 0:
@@ -127,12 +127,30 @@ class Rome(Purse):
             if days == 1:
                 self.break_with_byzantium()
             self.posts()
+            self.on_demand(shop)
         self.quiet()
         self.sally()
         self.garrisons()
         self.workshops()
         self.quiet()
         self.settle_down()
+
+    dear_order = False
+
+    def on_demand(self, shop):
+        """A city that was lost and has no envoy on the way gets one from the workshop nearest to it."""
+        points, self.dear_order = self.objectives(), False
+        for q in shop:
+            if 45 < self.state["turn"] < 80 and points.get(q, 0) < 3:
+                continue
+            if not points.get(q) or not self.foreign_city_at(q) or self.guess(q) > 1300 or q in self.sent.values() and any(
+                    v == q and self.unit(i) and self.apart(self.at(self.unit(i)), q) <= 9 for i, v in self.sent.items()):
+                continue
+            cost, _ = self.field(LAND, q)
+            near = [c for c in self.cities if cost.get(self.at(c), 10 ** 6) <= 18 and c["shields"] >= 1 and self.at(c) not in self.commissions]
+            if near:
+                self.dear_order |= points[q] >= 3
+                self.commissions[self.at(min(near, key=lambda c: cost[self.at(c)] - 2 * c["shields"]))] = "Diplomat"
 
     def britain(self):
         """Londinium counts three points and is bought back from the sea: a ship and envoys in Gesoriacum."""
@@ -373,7 +391,8 @@ class Rome(Purse):
             if b["name"] == "Diplomat":
                 rush = t == 0 and (p in EAST or p == DUROCORTORUM)
                 ordered = p in self.commissions
-                hurry = rush or self.crusade(p) and gold() > 1500 or gold() > 4000 and envoys < 10 or gold() > 1200 and (envoys < quota or ordered)
+                hurry = rush or self.crusade(p) and gold() > 1500 or gold() > 4000 and envoys < 10 or gold() > 1200 and envoys < quota and t <= 45 \
+                    or ordered and gold() > (500 if t <= 45 or t >= 80 or self.dear_order else 2000)
                 if hurry and self.fund(c, 1 if rush else 0) and b["name"] == "Diplomat":
                     envoys += c["shield_box"] >= 72
                 continue

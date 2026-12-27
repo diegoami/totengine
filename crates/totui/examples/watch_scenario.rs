@@ -1,19 +1,17 @@
-//! Lets an installed scenario play itself ([`HumanSession::watch_scenario`]) and prints how it went:
+//! Lets an installed scenario play itself ([`engine::human::HumanSession::watch_scenario`]) and prints how it went:
 //! the time of each turn, what there was to see, the state it ended in, and the count of objectives
 //! at the deadline.
 //!
-//! cargo run --release -p engine --example watch_scenario -- SCENARIO [BOT] [SEED] [TURNS] [CHARACTERS]
+//! cargo run --release -p totui --example watch_scenario -- SCENARIO [BOT] [SEED] [TURNS] [CHARACTERS]
 //!
 //! BOT is a policy for all, with exceptions by civ number: `original-units-1,3=builtin-1`.
 //! CHARACTERS is a sheet for the seats of `character-1` ([`engine::character`]), in place of our own.
-//! `Rules.txt` and `Events.txt` are read from the scenario's folder, or from the one above it.
-#[path = "shared/files.rs"]
-mod files;
-
-use engine::human::{HumanSession, Sight};
+//! SCENARIO lies in the installation of `CIVTOT_HOME` and is opened as the clients open it ([`totui::watched`]).
+use engine::human::Sight;
 use engine::lineup::LineUp;
 use engine::victory::{objective_score, ObjectiveCountRule};
 use std::time::Instant;
+use totui::watched::from_words;
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -22,15 +20,13 @@ fn main() -> Result<(), String> {
     let number = |at: usize, or: i64| args.get(at).map_or(Ok(or), |a| a.parse());
     let seed = number(2, 7).map_err(|_| "seed")? as u64;
     let turns = number(3, 113).map_err(|_| "turns")?;
-    let files = files::Files::load(path)?;
-    if let Some(folder) = &files.lent_by {
-        println!("Rules and events of the folder above, {}", folder.display());
+    let (scenario, sheet) = from_words(path, args.get(4))?;
+    if let Some(folder) = scenario.lent_by() {
+        println!("Rules and events of the folder above, {folder}");
     }
-    let key = engine::character::scenario_key(&files.saved);
+    let key = engine::character::scenario_key(&scenario.saved);
     println!("scenario {key:016x}");
-    let sheet = files::characters(args.get(4))?;
-    let viewer = files.saved.player_civ.max(1);
-    let mut s = HumanSession::watch_scenario_with(files.input(), viewer, bot, sheet, seed)?;
+    let mut s = scenario.session(bot, sheet, seed)?;
     let first = s.view().observation.turn;
     let (start, mut round) = (Instant::now(), Instant::now());
     let (mut steps, mut moves, mut fights, mut taken, mut slowest) = (0, 0, 0, 0, (0., 0));

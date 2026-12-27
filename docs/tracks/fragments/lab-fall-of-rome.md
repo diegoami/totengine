@@ -46,7 +46,7 @@ The other scenarios that have their `Rules.txt` beside them, seed 7, 250 turns, 
 The variants in subfolders (`FallRome/SCN`, `Hannibal/Part1`) have no `Rules.txt` beside them and were not run.
 
 ```sh
-cargo run --release -p engine --example watch_scenario -- "$CIVTOT_HOME/FallRome/ROMFALL.scn" builtin-1 7 113
+cargo run --release -p totui --example watch_scenario -- "$CIVTOT_HOME/FallRome/ROMFALL.scn" builtin-1 7 113
 CIVTOT_HOME=... NODE_PATH=$(npm root -g) node tools/check_watch_browser.cjs /somewhere/outside target/release/totplay FallRome/ROMFALL.scn 7 111
 ```
 

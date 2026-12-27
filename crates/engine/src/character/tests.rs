@@ -19,6 +19,15 @@ fn sheet(lines: &str) -> Result<Sheet, String> {
 
 #[test]
 fn a_sheet_is_read_or_refused_with_its_line() {
+    let hold = sheet("1 hold 2 3 near build")
+        .unwrap()
+        .cast
+        .of(1)
+        .hold
+        .unwrap();
+    assert_eq!((hold.minor, hold.major), (2, 3));
+    let means = (hold.stay, hold.build, hold.send, hold.near);
+    assert_eq!(means, (false, true, false, true));
     let s = sheet("\n# A remark.\n5 temper 1 1 -1 # and another\n").unwrap();
     assert_eq!(s.scenario, 0x0123_4567_89ab_cdef);
     assert_eq!(s.cast.of(5).temper, Some(KEEN));
@@ -38,6 +47,12 @@ fn a_sheet_is_read_or_refused_with_its_line() {
         ("1 temper 0 2 0", "line 3"),
         ("1 temper 0 0 0\n1 temper 0 0 0", "line 4"),
         ("1 mood 3", "no such setting"),
+        ("1 hold 2 3", "hold has"),
+        ("1 hold 2 3 near", "hold has"),
+        ("1 hold 2 10 stay", "hold has"),
+        ("1 hold 2 3 stay stay", "hold has"),
+        ("1 hold 2 3 fight", "hold has"),
+        ("1 hold 2 3 stay\n1 hold 2 3 stay", "line 4"),
     ] {
         let told = sheet(bad).unwrap_err();
         assert!(told.contains(why), "{bad}: {told}");

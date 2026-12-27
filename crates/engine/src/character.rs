@@ -16,11 +16,13 @@
 //! # A remark.
 //! scenario 0123456789abcdef
 //! 5 temper 1 1 0
+//! 1 hold 2 3 stay build
 //! ```
 //!
 //! | Setting | |
 //! | --- | --- |
 //! | `temper A E C` | attack, expand and civilize (-1 to 1), in place of the leader's in `@LEADERS` |
+//! | `hold M N MEANS` | an objective city that counts one is to have M defenders, one that counts three N: they `stay`, the city `build`s them, soldiers near by are `send` for; `near`: only while an enemy is (`native_ai::hold`) |
 
 use crate::WorldState;
 use tot_kit::SaveFile;
@@ -42,10 +44,52 @@ pub struct Temper {
     pub civilize: i8,
 }
 
+/// How many defenders an objective city is to have, 0 to 9, and by what means ([`crate::native_ai`]'s `hold`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Hold {
+    /// In a city that counts one, and in one that counts three.
+    pub minor: u8,
+    pub major: u8,
+    pub stay: bool,
+    pub build: bool,
+    pub send: bool,
+    /// Only while an enemy is near.
+    pub near: bool,
+}
+
+impl Hold {
+    fn parse(words: &[&str]) -> Option<Self> {
+        let [minor, major, means @ ..] = words else {
+            return None;
+        };
+        let count = |t: &str| t.parse().ok().filter(|t| (0..=9).contains(t));
+        let mut hold = Self {
+            minor: count(minor)?,
+            major: count(major)?,
+            ..Self::default()
+        };
+        for word in means {
+            let mean = match *word {
+                "stay" => &mut hold.stay,
+                "build" => &mut hold.build,
+                "send" => &mut hold.send,
+                "near" => &mut hold.near,
+                _ => return None,
+            };
+            // No word twice.
+            if std::mem::replace(mean, true) {
+                return None;
+            }
+        }
+        (hold.stay || hold.build || hold.send).then_some(hold)
+    }
+}
+
 /// The settings of one civ; what is `None` is as in `original-units-1`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Character {
     pub temper: Option<Temper>,
+    pub hold: Option<Hold>,
 }
 
 /// A character for each civ slot.
@@ -136,6 +180,14 @@ impl Cast {
                 };
                 if character.temper.replace(temper).is_some() {
                     return Err("a second temper for this civ".into());
+                }
+            }
+            ["hold", ref rest @ ..] => {
+                let hold = Hold::parse(rest).ok_or(
+                    "hold has two numbers, 0 to 9, and one or more of stay, build, send; near",
+                )?;
+                if character.hold.replace(hold).is_some() {
+                    return Err("a second hold for this civ".into());
                 }
             }
             _ => return Err(format!("{line}: no such setting")),

@@ -321,7 +321,7 @@ def section(entry):
         out.append(f"Not counted: {bots(lineup, entry)}. All {games} games were faulty.")
     rows = shown(entry)
     if not rows:
-        return out + ["", "Not played yet.", ""]
+        return [*out, ""]
     out += ["", "| Who plays | Civilization | Won | Decisive | Stalemate | Lost | Games | Faulty | About a game |", "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for lineup, result in entry["results"].items():
         for civ, row in result["civs"].items():
@@ -371,12 +371,44 @@ These are games of our engine. They do not say how the original would end them.
 """
 
 
+def waits(entry):
+    """Whether it can be won and has not been played enough to say by whom."""
+    return bool(deciding(entry)) and not entry["results"] and not entry["faulty"]
+
+
+def anchor(name):
+    """The link to a heading, as GitHub makes it."""
+    return "#" + "".join(c for c in name.lower().replace(" ", "-") if c.isalnum() or c in "-_")
+
+
+def glance(data):
+    """A row a scenario: who wins it most often, and how often."""
+    lines = ["## At a glance", "", "Who wins most often, and with whom at the controls. The commands are under each scenario.", "",
+             "| Age | Scenario | Winner | Who plays | Won |", "| --- | --- | --- | --- | ---: |"]
+    none, later = [], []
+    for entry in data["scenarios"]:
+        link = f"[{entry['name']}]({anchor(entry['name'])})"
+        if waits(entry):
+            later.append(entry["name"])
+        elif not deciding(entry):
+            none.append(link)
+        elif entry["results"]:
+            lineup, civ, row = shown(entry)[0]
+            c = row["counts"]
+            who = entry["civs"][civ] if row["show"]["verdict"] < 2 else "nobody"
+            lines.append(f"| {entry['age']} | {link} | {who} | {bots(lineup, entry)} | {f'{sum(c[:2])} of {sum(c)}' if row['show']['verdict'] < 2 else ''} |")
+    lines += ["", f"**Nobody can win these**, for they set no objectives; they can be watched all the same: {', '.join(none)}.", ""]
+    if later:
+        lines += [f"**Still to be played**: {', '.join(later)}.", ""]
+    return lines
+
+
 def render(data):
     commit = data["commit"]
     state = f"Every game named here was replayed on engine commit `{commit[:8]}`." if commit else "**Not replayed yet**: the games named here may not be current."
-    lines = [HEAD.format(state=state)]
+    lines = [HEAD.format(state=state), *glance(data)]
     for age in AGES:
-        entries = [e for e in data["scenarios"] if e["age"] == age]
+        entries = [e for e in data["scenarios"] if e["age"] == age and not waits(e)]
         if entries:
             lines += [f"## {age}", ""]
             for entry in entries:

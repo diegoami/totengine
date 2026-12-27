@@ -138,6 +138,18 @@ class GuideTests(unittest.TestCase):
         self.assertIn("## Ancient\n\n### A Tale", done)
         self.assertNotIn("## Medieval", done)
 
+    def test_the_table_at_the_top(self):
+        won = entry({guide.OWN: result(("1", [0, 2, 0, 1, 0], 2, 16, 1))})
+        data = {"commit": None, "scenarios": [won, {**won, "name": "To, Come", "results": {}}, entry({}, name="Plain", objectives=None),
+                                              entry({guide.OWN: result(("1", [0, 0, 1, 2, 0], 2, 9, 2))}, name="Lost")]}
+        page = guide.render(data)
+        self.assertIn("| Ancient | [A Tale](#a-tale) | Ones | ToTEngine's own for all | 2 of 3 |", page)
+        self.assertIn("| Ancient | [Lost](#lost) | nobody |", page)
+        self.assertIn("they can be watched all the same: [Plain](#plain).", page)
+        self.assertIn("**Still to be played**: To, Come.", page)
+        self.assertNotIn("### To, Come", page)
+        self.assertEqual(guide.anchor("The Fall of Rome, the Huns' version"), "#the-fall-of-rome-the-huns-version")
+
     def test_the_catalogue_is_in_order_and_names_each_file_once(self):
         ages = [age for age, *_ in guide.CATALOGUE]
         self.assertEqual(ages, sorted(ages))

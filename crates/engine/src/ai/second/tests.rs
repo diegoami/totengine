@@ -1,0 +1,206 @@
+use super::*;
+use crate::campaign::AiPolicy;
+use crate::human::HumanSession;
+use crate::lineup::LineUp;
+use crate::newgame::{generate, NewGameConfig};
+use crate::player::TileView;
+
+const LEGION: u8 = 1;
+
+/// Unit 1 attacks with 6 and defends with 1, unit 2 is as the fixture has it.
+fn rules() -> Rules {
+    let mut rules = tot_kit::parse_rules(&format!(
+        "{}\n{}",
+        include_str!("../../../tests/fixtures/campaign-rules.txt"),
+        include_str!("../../../tests/fixtures/builtin-settings.txt")
+    ));
+    rules.sections.get_mut("UNITS").unwrap().rows[1][5] = "6a".into();
+    rules
+}
+
+fn unit(index: usize, owner: u8, x: u16, y: u16) -> UnitView {
+    UnitView {
+        index,
+        type_id: LEGION,
+        owner,
+        x,
+        y,
+        moves_left: if owner == 1 { 3 } else { 0 },
+        veteran: false,
+    }
+}
+
+fn city(index: usize, owner: u8, x: u16, y: u16) -> CityView {
+    CityView {
+        index,
+        name: String::new(),
+        owner,
+        x,
+        y,
+        size: 3,
+        building: None,
+        shield_box: None,
+        output: None,
+    }
+}
+
+/// Open land of 20 by 16, all of it known.
+fn field(rules: &Rules) -> Observation {
+    let world = generate(Default::default(), rules).unwrap();
+    let mut obs = world.observe(rules, 1, None);
+    (obs.w2, obs.h, obs.wraps) = (40, 16, false);
+    let land = TileView {
+        terrain: 1,
+        river: false,
+        special: false,
+        road: false,
+        rail: false,
+    };
+    obs.seen = vec![Some(land); 20 * 16];
+    obs.improvements = vec![0; 20 * 16];
+    obs.research.target = Some(0);
+    obs.research.available = vec![0];
+    obs.units.clear();
+    obs.unit_orders.clear();
+    obs.cities.clear();
+    obs.city_economy.clear();
+    obs
+}
+
+fn bot(rules: &Rules) -> BuiltIn2 {
+    BuiltIn2::new(rules, 7, 1).unwrap()
+}
+
+#[test]
+fn a_lone_guard_digs_in_and_stays() {
+    let rules = rules();
+    let mut obs = field(&rules);
+    obs.cities = vec![city(0, 1, 10, 8)];
+    obs.units = vec![unit(0, 1, 10, 8)];
+    let mut ai = bot(&rules);
+    assert_eq!(ai.act(&obs), Order::Fortify { unit: 0 });
+    obs.unit_orders = vec![(0, 2)];
+    obs.turn += 1;
+    assert_eq!(ai.act(&obs), Order::EndTurn, "it is dug in already");
+}
+
+#[test]
+fn a_threatened_city_calls_the_nearest_soldier() {
+    let rules = rules();
+    let mut obs = field(&rules);
+    obs.cities = vec![city(0, 1, 10, 8)];
+    obs.units = vec![
+        unit(0, 1, 10, 8),
+        unit(1, 1, 18, 8),
+        unit(2, 1, 24, 8),
+        unit(3, 2, 6, 6),
+    ];
+    obs.unit_orders = vec![(0, 2)];
+    let mut ai = bot(&rules);
+    let first = ai.act(&obs);
+    assert!(
+        matches!(first, Order::SetProduction { city: 0, .. }),
+        "the city builds a guard too"
+    );
+    let Order::Move { unit, to } = ai.act(&obs) else {
+        panic!("nobody comes")
+    };
+    assert_eq!(unit, 1);
+    assert!(BuiltIn2::distance(&obs, to, (10, 8)) < BuiltIn2::distance(&obs, (18, 8), (10, 8)));
+}
+
+#[test]
+fn an_attack_is_weighed_by_its_chance_and_by_what_falls() {
+    let rules = rules();
+    let mut obs = field(&rules);
+    obs.units = vec![unit(0, 1, 10, 8), unit(1, 2, 12, 8)];
+    let ai = bot(&rules);
+    let even = ai.chance(&obs, &obs.units[0], &obs.units[1], None);
+    assert!((0.5..1.).contains(&even), "{even}");
+    let hold = city(5, 2, 12, 8);
+    assert!(ai.chance(&obs, &obs.units[0], &obs.units[1], Some(&hold)) < even);
+    let worth = |obs: &Observation| {
+        let at = obs.index(12, 8).unwrap();
+        ai.worth(obs, &BuiltIn2::board(obs), &obs.units[0], at)
+            .unwrap()
+            .0
+    };
+    let one = worth(&obs);
+    obs.units.push(unit(2, 2, 12, 8));
+    assert!(worth(&obs) > one, "a stack in the open falls together");
+}
+
+#[test]
+fn the_chance_is_that_of_the_battles_fought() {
+    // 48 against 24 of strength, ten hit points each: counted from the engine's own round loop.
+    let rules = rules();
+    let mut obs = field(&rules);
+    obs.units = vec![unit(0, 1, 10, 8), unit(1, 2, 12, 8)];
+    let ai = bot(&rules);
+    let (a, d) = (&obs.units[0], &obs.units[1]);
+    let side = |strength: i32, k: &Kind| crate::combat::Fighter {
+        strength,
+        hp: k.hits,
+        firepower: k.fire,
+        damage: 0,
+        wonder7: false,
+    };
+    let mut rand = crate::combat::CrtRand::new(1);
+    let (attack, defense) = (ai.kind(a).attack * 8, ai.strength(&obs, d, None, None));
+    let won = (0..4000)
+        .filter(|_| {
+            let (a, d) = (side(attack, ai.kind(a)), side(defense, ai.kind(d)));
+            crate::combat::resolve(&mut rand, a, d, false).attacker_won
+        })
+        .count();
+    let chance = ai.chance(&obs, a, d, None);
+    assert!(
+        (chance - won as f64 / 4000.).abs() < 0.03,
+        "{chance} and {won}"
+    );
+}
+
+#[test]
+fn an_army_marches_on_the_nearest_city_and_takes_an_empty_one() {
+    let rules = rules();
+    let mut obs = field(&rules);
+    obs.cities = vec![city(0, 2, 30, 8)];
+    obs.units = vec![unit(0, 1, 10, 8)];
+    let mut ai = bot(&rules);
+    assert_eq!(
+        ai.act(&obs),
+        Order::Move {
+            unit: 0,
+            to: (12, 8)
+        }
+    );
+    obs.units[0].x = 28;
+    obs.turn += 1;
+    assert_eq!(ai.act(&obs), Order::OccupyCity { unit: 0, city: 0 });
+}
+
+#[test]
+fn it_is_for_watched_games_only_and_no_save_names_it() {
+    assert!(AiPolicy::parse(POLICY).is_err());
+    let line = LineUp::parse("builtin-1,3=builtin-2").unwrap();
+    assert_eq!(line.of(3), AiPolicy::BuiltIn2);
+    assert_eq!(line.to_string(), "builtin-1,3=builtin-2");
+    let config = NewGameConfig::default();
+    assert!(HumanSession::generated_with_policy(config, rules(), 1, AiPolicy::BuiltIn2).is_err());
+}
+
+#[test]
+fn a_watched_game_of_it_is_the_same_twice() {
+    let play = || {
+        let bots = LineUp::from(AiPolicy::BuiltIn2);
+        let mut s =
+            HumanSession::watch_generated(NewGameConfig::default(), rules(), 1, bots).unwrap();
+        for _ in 0..40 {
+            s.advance(256);
+        }
+        s.order_log().to_string()
+    };
+    let log = play();
+    assert!(log.contains("= fortified"));
+    assert_eq!(log, play());
+}

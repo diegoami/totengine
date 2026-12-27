@@ -904,3 +904,6 @@ impl Player for BuiltIn2 {
         order
     }
 }
+
+#[cfg(test)]
+mod tests;

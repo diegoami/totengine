@@ -228,8 +228,13 @@ impl Parley<'_, '_, '_> {
     }
 
     fn teach(&mut self, to: u8, row: i32) {
-        self.w
-            .grant_advance_with_rules(self.rules, to, row.max(0) as usize);
+        let advance = row.max(0) as usize;
+        if self.w.knows_advance_native(to, advance) && self.w.turn != 0 {
+            // A native quirk: what the Great Library has just brought is granted again, and counted.
+            let acquired = &mut self.w.research[usize::from(to)].acquired;
+            *acquired = acquired.wrapping_add(1);
+        }
+        self.w.grant_advance_with_rules(self.rules, to, advance);
         if to == self.person {
             self.say_about("LEARNED", About::advance(row));
         }

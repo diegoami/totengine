@@ -463,5 +463,10 @@
   "news: the boast",
   "prey > 0 && pressed(prey as u8, self.civ)",
   "prey > 0 && pressed(self.civ, prey as u8)"
+ ],
+ [
+  "taught what the Library brought",
+  "*acquired = acquired.wrapping_add(1);",
+  "*acquired = acquired.wrapping_add(0);"
  ]
 ]

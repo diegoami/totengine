@@ -29,6 +29,7 @@ The older evidence (`person-talks`, `staged-talks`) replays unchanged.
 
 * A civ that has nuclear missiles for the first time comes in without asking (`EMISSARYFORCE`), in demands and calls only: a meeting's talk has looked at the missiles before.
 * An ally's **gift** of an advance (`EXCHANGEGIFT`) is in `0x449748` but cannot occur in a talk the civ opens. It belongs to the person's own menu.
+* The Great Library's owner gets an advance twice in the count when a civ learns it only to teach it (`0x49dedf` grants what is known already). Ported.
 * In a scenario without a Senate the Eiffel Tower protects nobody's name when a treaty is broken (`0x444a7e`). `treaty_break` obeys it in games with bit 128 only.
 
 **Policy**
@@ -49,6 +50,23 @@ A game without bit 128 holds the talks it held: allies are silent, nothing new i
 
 `Decision::Emissary` and `Dispatch::Spoke` carry `about` (third civ, advance, what is offered for it, the rows left). `mcp_agent.rs` got only the `..` it needs to compile: an agent sees the box and the gold, not yet the civ or the advance.
 
+## builtin-1's look after every order (a commit of its own)
+
+`BuiltInAi` reads what its cities bring in only while it sets production, once a turn. `Player::reads_economy` says so, and `WorldState::observe_for` leaves it out of the other orders' views. `visible_indices` marks a map instead of sorting a list, and `BuiltInAi::path` asks a map of the foreign units and cities made once a search. `examples/order_log.rs` prints the turns, the seconds and a hash of the whole order log.
+
+Seed 1, `builtin-1` in every seat, to the deadline, release build, a busy 4-core cloud machine (**engine run**):
+
+| Scenario | Lines of the log | Before | After | Hash |
+| --- | --- | --- | --- | --- |
+| Fall of Rome | 72,968 | 84.1 s | 23.4 s | same |
+| Ancient Empires 1200 BC | 106,504 | 72.1 s | 33.4 s | same |
+| Ancient Empires 3500 BC | 153,863 | 92.6 s | 45.9 s | same |
+| Roman Civil Wars | 182,537 | 192.5 s | 74.8 s | same |
+| Constantine | 157,959 | 255.3 s | 74.2 s | same |
+| Hannibal | 107,865 | 422.6 s | 73.6 s | same |
+
+**Whole games against the base `0181814b`**, watched, to the deadline: Fall of Rome with `original-units-1` seed 16, with `builtin-1,1=original-units-1` and with `builtin-1` seed 1; AE 1200 BC with both line-ups of the original's AI: all five the same to the last line. **Roman Civil Wars with `original-units-1` differs** (141,320 lines before, 151,049 after): three of its terrains are barred, and the units no longer look at them. With that one repair switched off it is the base's game again.
+
 ## Texts for the shared registries
 
 **docs/evidence/README.md**
@@ -57,7 +75,7 @@ A game without bit 128 holds the talks it held: allies are silent, nothing new i
 
 **docs/evidence/mutations/README.md**
 
-> `whole-talks.json`: `crates/engine/src/native_ai/parley/whole.rs`, filter `native_ai::parley`.
+> `whole-talks.json`: `crates/engine/src/native_ai/parley/whole.rs`, filter `native_ai::parley`; `whole-talks-joints.json`: `parley.rs`, the same filter.
 
 **CHANGELOG.md**
 

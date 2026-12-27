@@ -17,7 +17,10 @@ fn main() -> Result<(), String> {
         .map_err(|_| usage)?;
     let lineup = args.next().unwrap_or("builtin-1".into());
     let lineup = LineUp::parse(&lineup)?;
-    let seed = args.next().map_or(Ok(1), |n| n.parse()).map_err(|_| usage)?;
+    let seed = args
+        .next()
+        .map_or(Ok(1), |n| n.parse())
+        .map_err(|_| usage)?;
     let home = Path::new(&home);
     for path in list_scenarios(home) {
         if !path.to_ascii_lowercase().ends_with(".scn") || !path.contains(&part) {
@@ -27,7 +30,10 @@ fn main() -> Result<(), String> {
         let mut game = scenario.session(lineup, None, seed)?;
         let begun = game.view().observation.turn;
         let start = Instant::now();
-        let limit = scenario.saved.calendar.map_or(0, |c| c.maximum_turns as i16);
+        let limit = scenario
+            .saved
+            .calendar
+            .map_or(0, |c| c.maximum_turns as i16);
         let last = begun.saturating_add(turns).min(limit.max(begun));
         while game.view().observation.turn < last && game.advance(4096) > 0 {}
         let seconds = start.elapsed().as_secs_f64();

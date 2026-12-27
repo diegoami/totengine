@@ -77,6 +77,8 @@ fn scope_and_input(parts: [&str; 3]) -> HomeImprovementInputs {
         civs_with_city_on_landmass: home.next(),
         wall_advances_known: home.next(),
         active_wonders: home.next(),
+        race: 0,
+        knows_space_flight: false,
     };
     home.finish();
     treaties.finish();
@@ -165,13 +167,6 @@ fn native_home_improvement_scope() {
             },
             SituationError::SeveralMaps,
         ),
-        (
-            Scope {
-                space_race: true,
-                ..Scope::default()
-            },
-            SituationError::SpaceRace,
-        ),
     ] {
         assert_eq!(HomeImprovementScorer::new(scope, &input).err(), Some(error));
     }
@@ -183,5 +178,49 @@ fn native_home_improvement_scope() {
     assert_eq!(
         HomeImprovementScorer::new(Scope::default(), &input).err(),
         Some(SituationError::InvalidRecord)
+    );
+}
+
+/// The same loop with a space race on: `-0x54` is 1 or 2, and the owner knows Space Flight or not. The two stand before
+/// the fields of the vectors above.
+#[test]
+fn native_space_race_scores() {
+    let vectors = include_str!("../../../../../docs/evidence/original-production-race-vectors.txt");
+    let (mut contexts, mut differ) = (0, std::collections::BTreeSet::new());
+    for line in vectors.lines().filter(|l| !l.starts_with('#')) {
+        let parts: Vec<&str> = line.split(" | ").collect();
+        let [label, race, weights, home, treaties, points, _best] = parts[..] else {
+            panic!("{line}");
+        };
+        let mut input = scope_and_input([weights, home, treaties]);
+        let mut fields = Fields::new(race);
+        (input.race, input.knows_space_flight) = (fields.next(), fields.flag());
+        fields.finish();
+        let mut points = Fields::new(points);
+        while points.0.clone().next().is_some() {
+            let item = points.next::<u8>();
+            let native = ImprovementPoints {
+                points: points.next(),
+                marked: points.flag(),
+            };
+            let score: i32 = points.next();
+            let raw = HomeImprovementScorer { input: &input }
+                .points(item)
+                .unwrap();
+            assert_eq!(raw, native, "{label}, item {item}");
+            assert_eq!(input.weights.score(raw), score, "{label}, item {item}");
+            let (race, knows) = (input.race, input.knows_space_flight);
+            (input.race, input.knows_space_flight) = (0, false);
+            if (HomeImprovementScorer { input: &input }).points(item) != Some(native) {
+                differ.insert(item);
+            }
+            (input.race, input.knows_space_flight) = (race, knows);
+        }
+        contexts += 1;
+    }
+    assert_eq!(contexts, 600);
+    assert_eq!(
+        differ.into_iter().collect::<Vec<_>>(),
+        [12, 22, 23, 24, 25, 26]
     );
 }

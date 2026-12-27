@@ -319,6 +319,10 @@ pub(in crate::original_production) fn native_row_with(
         naval_game_flag: game.bit(),
         human_defence_preference: game.bit(),
         player_preferences_present: game.bit(),
+        race: match label.as_bytes() {
+            [b'r', b'a', b'c', b'e', race, b'-', ..] => race - b'0',
+            _ => 0,
+        },
     };
     let move_mult = NonZeroU8::new(game.number()).unwrap();
     let aqueduct_limit = game.number();
@@ -815,6 +819,19 @@ fn native_composed_chooser() {
         stats.iter().all(|count| *count > 0) && draws > 0,
         "{stats:?}, {draws}"
     );
+}
+
+/// The whole chooser with a space race on and no part of a ship to be built.
+#[test]
+fn native_composed_chooser_in_a_space_race() {
+    let vectors =
+        include_str!("../../../../../docs/evidence/original-production-race-composed-vectors.txt");
+    let mut races = [0; 3];
+    for line in vectors.lines().filter(|line| !line.starts_with('#')) {
+        native_row(line, false);
+        races[usize::from(line.as_bytes()[4] - b'0')] += 1;
+    }
+    assert!(races[0] == 0 && races[1] > 50 && races[2] > 50, "{races:?}");
 }
 
 #[test]

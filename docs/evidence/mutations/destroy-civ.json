@@ -1,0 +1,47 @@
+[
+  [
+    "the first unit in a stack clears its mark",
+    "if let Some(i) = tile.filter(|_| stacked)",
+    "if let Some(i) = tile.filter(|_| false)"
+  ],
+  [
+    "no mark is cleared",
+    "stacked |= self.tile_stack(x, y).len() > 1;",
+    "stacked = true;"
+  ],
+  [
+    "the land of the others stays theirs",
+    "self.map.site_bits[i] = civ;",
+    "let _ = civ;"
+  ],
+  [
+    "bit 8 stays",
+    "self.map.fertility[i] &= 7;",
+    "self.map.fertility[i] &= 15;"
+  ],
+  [
+    "the civ stays alive",
+    "self.ai_state.alive_mask &= !(1 << civ);",
+    ""
+  ],
+  [
+    "it still sees the map",
+    "crate::restart::hide_map(self, civ);\n    }",
+    "}"
+  ],
+  [
+    "the cities stay",
+    "self.erase_city(slot);",
+    ""
+  ],
+  [
+    "the units stay",
+    "self.remove_land_unit(unit);",
+    ""
+  ],
+  [
+    "they are not counted off",
+    "*count = count.wrapping_sub(1);",
+    ""
+  ]
+]

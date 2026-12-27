@@ -55,7 +55,10 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 | `further-types-checksum.json` | `crates/engine/src/original_production/state.rs` | `further_types_are` | 2 |
 | `old-save-numbered.json` | `crates/tot-kit/src/old_save.rs` | `old_save` (`-p tot-kit --lib`) | 7 |
 | `sent-units.json` | `crates/engine/src/unit_orders.rs` | `goto::` | 2 |
-| `no-ships.json` | `crates/engine/src/native_ai/production/inputs.rs` | `the_apollo` | 2 |
+| `no-ships.json` | `crates/engine/src/native_ai/production/inputs.rs` | `the_apollo` | 4 |
+| `space-race.json` | `crates/engine/src/original_production/home_improvements.rs` | `space_race` | 7 |
+| `destroy-civ.json` | `crates/engine/src/removal.rs` | `wiped_out` (needs `CIVTOT_HOME`) | 9 |
+| `destroy-civ-event.json` | `crates/engine/src/effects.rs` | `an_event_destroys` | 2 |
 | `road-search.json` | `crates/engine/src/connections.rs` | `connections` | 6 |
 | `move-unit.json` | `crates/engine/src/effects.rs` | `native_move_unit` | 15 |
 
@@ -68,25 +71,35 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 - The original's AI plays scenarios of several maps where no unit stands on the others: Napoleon I, Battle World War II, Lost Colony.
 - Scenarios of the last version of Multiplayer Gold (0x2c) open and are played by both AIs, as the older ones are.
 - The original's AI goes on building when the Apollo Program stands or a city makes a spaceship's part. No computer city chose anything from then on, in long new games too.
+- The scenario event DESTROYACIVILIZATION wipes a civilization out, in new games.
 - Games with many cities or trade routes play faster, most with our own AI.
 - A scenario's folder may bear an accent.
 - Watching: nations read as such ("France takes Ulm from Austria"), a calendar of turns is not written twice, long names fit the Follow button, long event texts keep their lines and show where they are cut.
 
 ## The Apollo Program stopped all building
 
-Counted over the 86 installed, Multiplayer Gold and downloaded scenarios that `original-units-1` plays (25 seconds each, seed 1): nothing missing and nothing off the map, and refused choices of cities in ten of them, all for one reason, `SpaceRace`: Apocalypse, Hidden, Battle, Atolon, Gulf War, Zeus, American Independence, Napoleon (Multiplayer Gold's), World War 79 and the Thirty Years' War. Five of them built nothing at all from the first turn. The chooser's space race is not ported, and it refused **every** city as soon as one city anywhere made a part of a ship, or wonder 25 was not to be had any more and the civ knew what a part takes. An ordinary long game gets there as well.
+Counted over the 86 installed, Multiplayer Gold and downloaded scenarios that `original-units-1` plays (25 seconds each, seed 1): nothing missing and nothing off the map, and refused choices of cities in ten of them, all for one reason, `SpaceRace`: Apocalypse, Hidden, Battle, Atolon, Gulf War, Zeus, American Independence, Napoleon (Multiplayer Gold's), World War 79 and the Thirty Years' War. Five of them built nothing at all from the first turn. The chooser's space race was not ported, and it refused **every** city as soon as one city anywhere made a part of a ship, or wonder 25 was not to be had any more and the civ knew what a part takes. An ordinary long game gets there as well.
 
-The engine has no ships. So a part is nobody's to build now (engine policy), a city whose item is one counts as at the Capitalization, and all else is chosen as before. What the original does in a space race stays open.
+*What the original does.* Its chooser `0x47e26b` keeps in the local `-0x54` how much of a race there is: `0x55376f()` (option 0x80 not set, and wonder 25 not to be had any more or a person knows Space Flight) and `0x5537c9(civ)` (a person may be first).
+
+* **Option 0x80 set, as in eight of the ten**, Multiplayer Gold's Napoleon and American Independence among them: the value is 0, everything is chosen as without a race, and a part cannot be built (*native*, `spaceship_controls` in `original_production_eligibility_check.py`). So the original picks a part in none of Napoleon's choices.
+* **Not set** (Hidden, Zeus, usual new games): the value is 1 or 2. It changes six buildings and nothing else but the parts: University and Research Lab only while the civ does not know Space Flight; at 2 no Stock Exchange without a mood that asks for it, and no Sewer; Supermarket 2 and Superhighways 6 points later for each.
+
+*Native*: 600 contexts of the home improvements with the value at 1 and 2 (`original_production_home_check.py --race`, `original-production-race-vectors.txt`), and the whole chooser in 193 worlds with Apollo built and no part to be had, 119 with 1 and 74 with 2 (`original_production_composed_check.py --race`, `original-production-race-composed-vectors.txt`). All replayed; the older vectors are unchanged.
+
+*Ours (engine policy)*: there are no ships in the engine, so a part is nobody's to build and the original's next choice holds; a city whose item is a part, as a scenario's file can have it, counts as at the Capitalization. **Open:** the points of the parts themselves (`0x4823af..0x482544`) and so how often the original would pick one where the race is on.
 
 ## MOVEUNIT sends whom it sends
 
 Two faults of the first version, `aa3c4c49`: the march of a computer's units began in games without the action (found and mended by the orchestrator, `0181814b`), and where the action is, it also moved units that had Go To orders from the scenario's file. The world keeps the units an event has sent (`WorldState::sent`, by slot and own number, rebuilt by replay), and only those march.
 
-*Against main* (`59e4f045`, before MOVEUNIT), the checksum of the world after every round, 142 games of seed 1 (one of 16): all 62 installed scenarios of both editions with `original-units-1` (40 rounds) and `builtin-1` (10 rounds), and longer ones of Alexander (`builtin-1,1=original-units-1`, 201 rounds), the Fall of Rome (seed 16, 121), 1200 BC (61), Cradle of Blood (13), Mongols (26 and 61), Warlords of China (61). 113 are equal to the last round. The others differ for three reasons, and no other:
+*Against main* (`59e4f045`, before MOVEUNIT), the checksum of the world after every round, 140 games of seed 1 (one of 16): all 62 installed scenarios of both editions with `builtin-1` (10 rounds) and the 60 of them that `original-units-1` plays (40 rounds), and longer ones of Alexander (`builtin-1,1=original-units-1`, 201 rounds), the Fall of Rome (seed 16, 121), 1200 BC (61), Cradle of Blood (13), Mongols (26 and 61), Warlords of China (61). 111 are equal to the last round. The others differ for three reasons, and no other:
 
 * **MOVEUNIT** is played: American Independence, Crusades, World War I, American Civil War, Jihad, Battle of France 1944. From the first round where an event of the first turn has it.
 * **The space race** no longer stops the building: Battle, Hidden, Atolon, Gulf War, Zeus, Napoleon, World War 79, only with `original-units-1`.
 * **Constantine**, from the first round: a new game asks for its corrections before the opening events and not after them, so those are read apart as well. Main with only that order changed gives the same 60 checksums, with both AIs.
+
+*Then the space race and DESTROYACIVILIZATION against `c2940bb6`, and again on row 9's talks and barred ground against `078a5492`*, the same 140 games: 139 equal to the last round both times, with Multiplayer Gold's Napoleon and American Independence among them. New World with `original-units-1` differs from round 36, where its event wipes the Africans out. Hidden and Zeus, where the race is on, do not differ in 40 rounds.
 
 ## One scenario of each age in the client
 
@@ -164,6 +177,13 @@ Refused: a saved game with events under way, as before, and a game of several pe
 
 Looked at in the client: Hundred Years' War, Italian Wars, Spanish Armada, Age of Crusades, Age of Napoleon, Iron Curtain. Repaired: a dull purple (135, 84, 135) stood behind the cities; 13 of the 23 `Cities` sheets have it where the installed ones have grey, and it is cleared the same way.
 
-## Open: DESTROYACIVILIZATION
+## DESTROYACIVILIZATION
 
-Eight Test of Time scenarios and four of the older ones name it. The original has it: the parser `0x4d886a` sets 0x400 in the event's word `+4`; the handler `0x4d1f1b` takes the civ named (-3 and -4 are the trigger's two), leaves one that is dead, sets the game's end `0x5f46f4` to 4 for the person whose turn it is, and calls `0x4bc2d3(civ, 1, 1)`: units and cities go, wonders become -2, borders and the map's marks are cleared, the civ's bit in `0x60765a` falls, and `0x488499` may begin a new tribe. Not ported. No scenario is stopped by it.
+Eight Test of Time scenarios of the Scenario League and three of the older ones (War of 1812, Falklands War, Yom Kipur) name it, and three of Multiplayer Gold's own (Ice Planet, Midgard, New World). The handler `0x4d1f1b` takes the civ named, or the trigger's (-3, -4), leaves one that is dead, and calls `0x4bc2d3(civ, 1, 1)`. Played now (`WorldState::wipe_out`), in new games: correction bit 512 (`CIVS_DESTROYED`), asked for only where the events have the action and read as the bit itself, so an older saved game goes on as it did.
+
+*Native*, `tools/destroy_civ_check.py`, evidence `destroy-civ.json`, `destroy-civ-vectors.txt`: all 30 living civs of five installed worlds, each wiped out by the original. Cities, units, counts, routes, wonders (destroyed for good, -2), and four kinds of mark on every tile agree. Two oddities are kept as they are:
+
+* After the first unit that does not stand alone, a tile's "unit here" mark is no longer cleared: the flag `-0x28` is never reset. Marks without a unit stay behind, which the original's path finders read.
+* At the end the sweep over all city slots left enters the **fallen** civ around each as the one that has the land (`0x4bcc14`).
+
+What follows is what follows any fall: a new tribe in the slot where there is room (`0x488499`, evidence of its own), or a person's defeat. *Not carried over:* the spaceship (`0x487c18`), and a mark on other civs' units that stood under a treaty with the fallen (`0x4bc4af..0x4bc53e`), which the engine does not have.

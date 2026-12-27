@@ -13,8 +13,8 @@
 //! * [`WorldState::claim_captured_tiles`] is `0x53dc97..0x53dd54` of the capture routine.
 //!
 //! A city's removal (`0x434a0b`, [`crate::removal`]) sets bit 8 on the 45 land tiles and clears the
-//! owner's site bits. The other callers of the setters `0x57131f` and `0x5716d5` are the cheat menu's
-//! civ removal (`0x4bc9..`), a treaty's city transfer (`0x4b98db`) and the network's receivers.
+//! owner's site bits. The other callers of the setters `0x57131f` and `0x5716d5` are the removal of
+//! a whole civ (`0x4bc2d3`, [`WorldState::wipe_out`]), a treaty's city transfer (`0x4b98db`) and the network's receivers.
 //! No terrain job, pollution or civil war writes either value (static).
 //!
 //! Evidence: `tools/site_fertility_check.py`, `docs/evidence/site-fertility.json`.

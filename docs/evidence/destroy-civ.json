@@ -1,0 +1,16 @@
+{
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "binary": "civ2.bak, Test of Time 1.1, unpatched",
+ "evidence": "native probe",
+ "command": "python3 tools/destroy_civ_check.py --check",
+ "contexts": 30,
+ "worlds": [
+  "Original/Ph_Auto2.SAV",
+  "FallRome/ROMFALL.scn",
+  "Scenario/Hannibal/Hannibal.scn",
+  "Scenario/Roman Civil Wars/RomCivWars.SCN",
+  "Scenario/ToT_Constantine/Const.scn"
+ ],
+ "vectors_sha256": "2ae0fd12b89d4d0a87d2f1a08075b192c0f12dc7f472c7bddbcf0211ab121e11",
+ "scope": "DESTROYACIVILIZATION: the handler `0x4d1f1b` calls `0x4bc2d3(civ, 1, 1)`. The probe runs `0x4bc2d3(civ, 1, 0)` for every living civ of each world: units, cities, routes, wonders and the marks on the map. The last argument would begin a new tribe by `0x488499`, which has evidence of its own."
+}

@@ -201,10 +201,15 @@ fn export_production_live() {
                     engine: String::new(),
                 }));
                 let last = session.view().observation.turn + turns.parse::<i16>().unwrap();
-                while session.view().observation.turn < last
-                    && session.view().game_over.is_none()
-                    && session.watch_step().is_some()
-                {}
+                // The view is dear: once a round.
+                while let Some(step) = session.watch_step() {
+                    if step.civ.is_none() {
+                        let view = session.view();
+                        if view.observation.turn >= last || view.game_over.is_some() {
+                            break;
+                        }
+                    }
+                }
                 let watch = WATCH.take().unwrap();
                 let mut rules = s.rules.clone();
                 rules.end_unit_table();

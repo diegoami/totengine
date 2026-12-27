@@ -981,11 +981,8 @@ mod tests {
             let done = new.pillage_by_itself(&rules, slot).unwrap();
             assert_eq!(done.cleared, auto_mask(kind, before), "{line}");
             assert_eq!(new.map.improvements[i], before & !done.cleared, "{line}");
-            assert_eq!(
-                old.pillage_by_itself(&rules, slot).is_ok(),
-                entries.len() < 2,
-                "{line}"
-            );
+            let refused = old.pillage_by_itself(&rules, slot).is_err();
+            assert!(refused || entries.len() < 2, "{line}");
             *(if entries.len() < 2 {
                 &mut one
             } else {

@@ -110,3 +110,9 @@ The audit of the three parts showed Hannibal worse than before: 46 % of all step
 Written on 2026-12-27, before its games: judged on **seeds 1049 to 1060**, one seat among `builtin-1`, with and without. It stays if the objectives over all seats are not lower with *chance alone* below 0.05, and no scenario is worse below 0.01; it is there for the eye, so a gain is not asked for.
 
 The games of the whole policy (1037 to 1048) had begun without it. They were stopped after the 180 of `builtin-1` among the original's AI, which it does not touch, and 12 of `builtin-2`, which nobody looked at and which are thrown away. The whole is played with the correction, or without it if it falls.
+
+**It stays.** Objectives over all seats 35.2 without and 35.5 with it (chance alone 0.514): no difference. The scenarios lie between 34.4 → 33.1 (Fall of Rome, chance 0.307) and 37.8 → 40.2 (Napoleon, chance 0.077), and none is worse at the limit set.
+
+### The whole, against the AI that ships
+
+Written on 2026-12-27, before its games. While `builtin-2` was judged, `original-units-1` changed on `main` (pull request 912: its units remember who has noticed them). So the comparison among the original's AI is played twice: on the build of the judged parts with seeds 1037 to 1048, and on the build merged with `main` with **seeds 1061 to 1072**, both sides anew. The rule is that of the parts: `builtin-2` holds up if its mean over all seats is higher than `builtin-1`'s with *chance alone* below 0.01, and no scenario is worse below 0.01. A scenario that is worse is named, whatever its chance.

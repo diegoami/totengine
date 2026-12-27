@@ -16,6 +16,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- The notes before a scenario no longer call misspelt event words missing features: the original passes over them too.
 - **The original's AI remembers who has noticed a unit**, as the original does, instead of asking who sees it now. Its games take another course; one saved before may no longer load.
 - In a space race the original's AI chooses buildings as the original does. Parts of a ship are still nobody's to build.
 - The original's AI no longer looks for villages, city sites, coasts and new lands on ground that a scenario closes to units. A saved scenario game with that AI and such ground may no longer load.
@@ -47,6 +48,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- In new games scenario events that ask for a flag and an advance happen, and a delay of random length is drawn, as in the original (Midgard, Fantasy, Necrociv, American Civil War and others).
 - The scenario event DESTROYACIVILIZATION wipes a civilization out, in new games (War of 1812, the Falklands War, Yom Kippur and others).
 - The scenario event MOVEUNIT sends a computer civilization's units on their way, in new games; a named unit type is heeded, as ToTPP mends it.
 - New games of Constantine keep two events apart that a typing error in its file ran together, as in the original.

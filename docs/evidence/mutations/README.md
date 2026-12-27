@@ -242,6 +242,7 @@ when a later fix added breakages.
 | `space-race.json` | `crates/engine/src/original_production/home_improvements.rs` | `space_race` | 7 |
 | `destroy-civ.json` | `crates/engine/src/removal.rs` | `wiped_out` (needs `CIVTOT_HOME`) | 9 |
 | `destroy-civ-event.json` | `crates/engine/src/effects.rs` | `an_event_destroys` | 2 |
+| `event-rules.json` | `crates/engine/src/events.rs`, `player.rs` | `event_rules`, `random_delay` | 11 |
 | `several-maps.json` | `crates/engine/src/several_maps.rs` | `several_maps` | 29 |
 | `crossing.json` | `crates/engine/src/crossing.rs` | `cross`; needs the installation (Midgard) | 16 |
 | `look-on.json` | `crates/engine/src/human/watch.rs` | `looking_on` (`-p engine --lib`) | 4 |

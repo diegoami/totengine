@@ -130,6 +130,44 @@ fn startup_delay_and_latch_state_are_rebuilt_before_checkpoint_operations() {
     assert_eq!(back.checkpoint(DEPENDENCIES), text);
 }
 
+/// A flag and an advance asked together: a new game keeps the rule and says so in its log, an older one goes on without.
+#[test]
+fn a_flag_with_an_advance_counts_in_new_games_and_is_saved_with_them() {
+    let save = snapshot();
+    let asks = |advance: usize, gold: i32| {
+        format!(
+            "@IF\nCHECKFLAG\nwho=Testers\ntechnology={advance}\nflag=1\nstate=on\n@THEN\nJUSTONCE\nCHANGEMONEY\n\
+             receiver=Testers\namount={gold}\n@ENDIF\n"
+        )
+    };
+    let event =
+        "@INITFLAG\n@IF\nTURN\nturn=Every\n@THEN\nFLAG\ncontinuous\nwho=Testers\nflag=1\nstate=on\n\
+         GIVETECHNOLOGY\nreceiver=Testers\ntechnology=3\n@ENDIF\n"
+            .to_string()
+            + &asks(3, 5_000) + &asks(80, 11_000);
+    let gold = |new: bool| {
+        let mut s = initialized(&save, &event);
+        if new {
+            s.ask_corrections().unwrap();
+        }
+        for _ in 0..3 {
+            choose(&mut s);
+            send(&mut s, Command::EndTurn);
+            while s.phase() == Phase::Opponents {
+                s.advance(64);
+            }
+        }
+        let text = s.checkpoint(DEPENDENCIES);
+        let bit = crate::events::EVENT_RULES;
+        assert_eq!(s.game.world.corrections & bit, if new { bit } else { 0 });
+        let back = restore(&save, &event, &text, DEPENDENCIES).unwrap();
+        assert_eq!(back.view(), s.view());
+        assert_eq!(back.checkpoint(DEPENDENCIES), text);
+        s.game.world.treasury[1]
+    };
+    assert_eq!(gold(true) - gold(false), 5_000);
+}
+
 #[test]
 fn initializer_assertions_are_verified_before_any_journal_entry() {
     let save = snapshot();

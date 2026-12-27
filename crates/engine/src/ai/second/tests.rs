@@ -204,3 +204,52 @@ fn a_watched_game_of_it_is_the_same_twice() {
     assert!(log.contains("= fortified"));
     assert_eq!(log, play());
 }
+
+#[test]
+fn it_buys_at_a_persons_price_and_conditions() {
+    let rules = rules();
+    let mut world = generate(Default::default(), &rules).unwrap();
+    let settler = world
+        .units
+        .iter()
+        .position(|u| u.id != 0 && u.owner == 1 && u.type_id == 0);
+    let founded = world.apply_order(
+        &rules,
+        None,
+        1,
+        Order::FoundCity {
+            unit: settler.unwrap(),
+        },
+    );
+    let OrderResult::Founded(city) = founded else {
+        panic!("{founded}")
+    };
+    world.treasury[1] = 5000;
+    // What is in production, how much is stored, disorder, and an empty treasury.
+    for (item, stored, disorder, gold) in [
+        (LEGION as i8, 0, 0, 5000),
+        (LEGION as i8, 7, 0, 5000),
+        (LEGION as i8, 7, 1, 5000),
+        (-2, 3, 1, 5000),
+        (-39, 0, 0, 5000),
+        (LEGION as i8, 200, 0, 5000),
+        (LEGION as i8, 0, 0, 1),
+    ] {
+        let c = &mut world.cities[city];
+        (c.building, c.shield_box, c.flags) = (item, stored, disorder);
+        world.treasury[1] = gold;
+        let (mut person, mut computer) = (world.clone(), world.clone());
+        (person.human_mask, computer.human_mask) = (1 << 1, 0);
+        let quote = person.quote_hurry(&rules, 1, city);
+        assert_eq!(quote, computer.hurry_price(&rules, 1, city));
+        let Ok(quote) = quote else { continue };
+        let buys = Order::BuyProduction { city, quote };
+        let results = [&mut person, &mut computer].map(|w| w.apply_order(&rules, None, 1, buys));
+        assert_eq!(results[0], results[1]);
+        assert_eq!(person.treasury, computer.treasury);
+        assert_eq!(
+            person.cities[city].shield_box,
+            computer.cities[city].shield_box
+        );
+    }
+}

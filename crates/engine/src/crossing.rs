@@ -1,0 +1,514 @@
+//! A unit crosses to another map, for a person's command (`0x549ce7`): the ported kernels asked with the engine's world.
+//!
+//! * **Where** (static, `0x549dbe..0x549ec1`): outside a city a transporter on the tile comes first
+//!   ([`crate::map_transporter`]), to its far end; else the unit's own ability ([`crate::map_transit`]), where a
+//!   person picks when more than one map is reachable ([`crate::map_choice`]). A crossing keeps x and y.
+//! * **Whether** the unit is let in there, [`crate::map_crossing::cross`] says, native.
+//! * **What then happens** is done with the engine's own moves, which take a ship's cargo along and renumber the
+//!   stacks: no movement is spent, a unit without an attack goes to the bottom, sleepers wake, a village is entered.
+//!   `the_crossing_does_what_the_kernel_does` compares the two.
+//!
+//! **Policy.** A unit without movement left does not cross: in the original it is no longer the one a person commands. A
+//! refusal changes nothing; the original takes the unit's Go To from it. After 48 crossings on an automatic order the
+//! original asks whether to go on; the engine has no such orders across maps.
+//!
+//! **Not here:** a unit in a city. There the original's command is for cities with the Transporter improvement, once a
+//! turn for each, like an airlift (`0x549eeb`).
+
+use crate::map_choice::{choose_map, Chooser};
+use crate::map_crossing::{cross, Callees, Kind, Passage, Rider, Setting, Show, Spot};
+use crate::map_transit::{native_transit, Crossing, Traveller};
+use crate::map_transporter::{may_use, transporter_at, Passenger, Transporter};
+use crate::several_maps::{map_of, row_on, without_map};
+use crate::WorldState;
+use tot_kit::Rules;
+
+/// `NOTRANSPORTER`, in our words.
+pub(crate) const NO_WAY: &str = "this unit has no way to another map from here";
+pub(crate) const IN_A_CITY: &str =
+    "from a city only its transporter leads to other maps, and that is not built yet";
+pub(crate) const NOT_LET_IN: &str = "the unit cannot stand at this place on the other map";
+pub(crate) const SPENT: &str = "the unit has no movement left";
+
+/// The records of the save's transporter section (`0x6031e8`, 14 bytes each): x, y, map, x, y, map, tag.
+pub(crate) fn transporters(sav: &tot_kit::SaveFile) -> Vec<Transporter> {
+    let records = sav.transporters.iter();
+    records
+        .map(|r| {
+            let word = |at: usize| i16::from_le_bytes([r[at], r[at + 1]]);
+            Transporter {
+                ends: [
+                    (word(0), word(2), r[4] as i8),
+                    (word(6), word(8), r[10] as i8),
+                ],
+                tag: r[11] as i8,
+            }
+        })
+        .collect()
+}
+
+fn links(rules: &Rules) -> Vec<(i8, i8)> {
+    let links = rules.transport_relationships();
+    links.iter().map(|&(a, b)| (a as i8, b as i8)).collect()
+}
+
+struct Quiet;
+
+impl Callees for Quiet {
+    fn refresh(&mut self, _: &mut Passage, _: usize) {}
+    fn hut(&mut self, _: &mut Passage, _: usize) {}
+    fn stop_asked(&mut self, _: &Passage, _: usize) -> bool {
+        false
+    }
+    fn show(&mut self, _: &Passage, _: Show) {}
+}
+
+impl WorldState {
+    /// The tile at x and the plain row y on each map, as the original's records have it.
+    fn spots(&self, rules: &Rules, x: u16, y: u16) -> Vec<Spot> {
+        let spot = |map: usize| {
+            let at = (x, row_on(map, y));
+            let i = self.map.stored_index(at.0, at.1)?;
+            let flag = |on: bool, bit: u8| if on { bit } else { 0 };
+            let standing = self.units.iter().any(|u| u.id != 0 && (u.x, u.y) == at);
+            Some(Spot {
+                tile: [
+                    self.map.terrain[i]
+                        | flag(self.map.special[i], 0x40)
+                        | flag(self.map.river[i], 0x80),
+                    self.map.improvements[i] & !1 | flag(standing, 1),
+                    0,
+                    self.map.landmass[i],
+                    self.map.visible[i],
+                    self.map.owner[i] << 4,
+                ],
+                impassable: crate::terrain_work::closed_terrains(rules, map),
+                seed: self.map.seed(map),
+                huts: self.map.huts_enabled,
+            })
+        };
+        (0..self.map.maps()).filter_map(spot).collect()
+    }
+
+    /// The maps the unit can go to from where it stands, in map order, and whether each is open; or why it cannot.
+    pub(crate) fn ways_across(
+        &self,
+        rules: &Rules,
+        unit: usize,
+    ) -> Result<Vec<(usize, bool)>, &'static str> {
+        let u = (self.units.get(unit)).filter(|u| u.id != 0 && u.owner < 8);
+        let u = u.ok_or("no such unit")?;
+        let (map, y) = (map_of(u.y), without_map(u.y));
+        let spots = self.spots(rules, u.x, y);
+        if spots.len() < 2 || map >= spots.len() {
+            return Err(NO_WAY);
+        }
+        if self.city_at(u.x, u.y).is_some() {
+            return Err(IN_A_CITY);
+        }
+        if u.moves_left == 0 {
+            return Err(SPENT);
+        }
+        let kind = usize::from(u.type_id);
+        let here = &spots[map].tile;
+        let crossings: Vec<Crossing> = (spots.iter())
+            .map(|s| Crossing {
+                tile: s.tile,
+                impassable: s.impassable,
+            })
+            .collect();
+        let (links, flags) = (links(rules), rules.unit_advanced_flags(kind));
+        // `0x5704fa`: the tile has a transporter, and an owner.
+        if here[1] & 0x82 == 0x82 && here[5] >> 4 != 0xF {
+            let at = transporter_at(&self.transporters, u.x as i16, y as i16, map as i8);
+            let passenger = Passenger {
+                use_site: rules.unit_map_field(kind, 4) as i16,
+                flags,
+                owner: u.owner,
+            };
+            let far = at.and_then(|at| {
+                let site = &self.transporters[at];
+                let far = usize::try_from(site.far_end(map as i8)).ok()?;
+                let there = crossings.get(far)?;
+                may_use(&passenger, site, &links, there).then_some(far)
+            });
+            if let Some(far) = far {
+                return Ok(vec![(far, true)]);
+            }
+        }
+        let barred = |type_id: u8| rules.unit_map_field(usize::from(type_id), 1) as u8;
+        let stack: Vec<u8> = (self.tile_stack(u.x, u.y).iter())
+            .map(|&i| barred(self.units[i].type_id))
+            .collect();
+        let domain = rules.unit_domain(kind).unwrap_or(0) as i8;
+        let native = rules.unit_map_field(kind, 5) as i16;
+        let traveller = Traveller {
+            native,
+            barred: barred(u.type_id),
+            hold: rules.unit_hold(kind).unwrap_or(0) as i8,
+            domain,
+            flags,
+            owner: u.owner,
+        };
+        if !native_transit(&traveller, &stack, map, &links, &crossings, true) {
+            return Err(NO_WAY);
+        }
+        let chooser = Chooser {
+            native,
+            domain,
+            owner: u.owner,
+            slot: unit,
+            map,
+            human: true,
+            turn: self.turn as u16,
+        };
+        let tiles: Vec<[u8; 6]> = spots.iter().map(|s| s.tile).collect();
+        let mut entries = Vec::new();
+        let only = choose_map(&chooser, &links, &tiles, true, &mut |menu| {
+            entries = menu.entries.clone();
+            None
+        });
+        if let Some(only) = only {
+            entries.push((only, true));
+        }
+        if entries.iter().any(|&(_, open)| open) {
+            Ok(entries)
+        } else {
+            Err(NO_WAY)
+        }
+    }
+
+    /// Everybody at the unit's x and y on any map as the original's records have them, with the slot of each.
+    fn passage(&self, rules: &Rules, unit: usize) -> (Passage, Vec<usize>) {
+        let (x, y) = (self.units[unit].x, without_map(self.units[unit].y));
+        let mut slots = Vec::new();
+        let mut riders = Vec::new();
+        for map in 0..self.map.maps() {
+            let stack = self.tile_stack(x, row_on(map, y));
+            let first = slots.len();
+            for (k, &slot) in stack.iter().enumerate() {
+                let u = &self.units[slot];
+                let near = |k: usize| (first + k) as i16;
+                riders.push(Rider {
+                    x: x as i16,
+                    y: y as i16,
+                    map: map as i16,
+                    kind: usize::from(u.type_id),
+                    owner: u.owner as i8,
+                    status: 0,
+                    spent: 0,
+                    seen: 0xFF,
+                    last: -1,
+                    fuel: 0,
+                    counter: 0,
+                    orders: u.orders as i8,
+                    // By slot; the caller of a crossing in earnest has to translate it.
+                    ship: u.carrier.map_or(-1, |c| c as i16),
+                    prev: if k == 0 { -1 } else { near(k - 1) },
+                    next: if k + 1 == stack.len() {
+                        -1
+                    } else {
+                        near(k + 1)
+                    },
+                    live: true,
+                });
+            }
+            slots.extend(stack);
+        }
+        let ship = |slot: i16| slots.iter().position(|&s| s as i16 == slot);
+        for rider in &mut riders {
+            rider.ship = ship(rider.ship).map_or(-1, |s| s as i16);
+        }
+        let passage = Passage {
+            units: riders,
+            spots: self.spots(rules, x, y),
+            current_map: map_of(self.units[unit].y),
+        };
+        (passage, slots)
+    }
+
+    /// The kernel's answer; with `go` it moves the units of the passage.
+    fn ask_to_cross(
+        &self,
+        rules: &Rules,
+        unit: usize,
+        map: usize,
+        go: bool,
+    ) -> (bool, Passage, Vec<usize>) {
+        let kinds: Vec<Kind> = (0..rules.unit_names().len())
+            .map(|t| Kind {
+                flags: rules.unit_flags(t).unwrap_or(0),
+                domain: rules.unit_domain(t).unwrap_or(0) as i8,
+                range: rules.unit_range(t).unwrap_or(0) as i8,
+                attack: rules.unit_attack(t).unwrap_or(0) as i8,
+                hold: rules.unit_hold(t).unwrap_or(0) as i8,
+                role: rules.unit_role(t).unwrap_or(0) as i8,
+                advanced: rules.unit_advanced_flags(t),
+            })
+            .collect();
+        let setting = Setting {
+            kinds: &kinds,
+            human_mask: self.human_mask,
+            on_screen: -1,
+            quiet: true,
+            air_huts: false,
+            turn: self.turn,
+            allowance: 1,
+            policy_one: false,
+        };
+        let (mut passage, slots) = self.passage(rules, unit);
+        let me = slots.iter().position(|&s| s == unit).unwrap();
+        let mode = if go { 2 } else { 0 };
+        let yes = cross(&mut passage, &setting, me, Some(map), mode, &mut Quiet);
+        (yes, passage, slots)
+    }
+
+    /// The unit goes to `map`, one of its [`Self::ways_across`].
+    pub(crate) fn cross_to(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+        map: usize,
+    ) -> Result<(), &'static str> {
+        if !(self.units.get(unit)).is_some_and(|u| u.id != 0 && u.owner == civ) {
+            return Err("not your unit");
+        }
+        if self.map.maps() < 2 {
+            return Err(crate::several_maps::NO_SUCH_MAP);
+        }
+        if !self.ways_across(rules, unit)?.contains(&(map, true)) {
+            return Err(NO_WAY);
+        }
+        if !self.ask_to_cross(rules, unit, map, false).0 {
+            return Err(NOT_LET_IN);
+        }
+        let u = &self.units[unit];
+        let (kind, to) = (usize::from(u.type_id), (u.x, row_on(map, without_map(u.y))));
+        let domain = rules.unit_domain(kind).unwrap_or(0);
+        let village = self.map.hut_at(to.0, to.1);
+        if domain == 2 {
+            self.sail(rules, unit, to);
+        } else {
+            self.place_at_head(&[unit], to);
+        }
+        if rules.unit_attack(kind).unwrap_or(0) == 0 {
+            let mut stack = self.tile_stack(to.0, to.1);
+            stack.retain(|&i| i != unit);
+            stack.push(unit);
+            self.number_stack(&stack);
+        }
+        self.units[unit].moved = true;
+        let there = self.map.stored_index(to.0, to.1).expect("asked for");
+        self.map.owner[there] = civ;
+        self.wake_orders_after_move(rules, unit);
+        if village && domain == 0 {
+            self.enter_hut(rules, unit);
+        }
+        if self.units[unit].id != 0 {
+            self.refresh_native_unit_notes(rules, unit, civ);
+        }
+        self.reveal(civ);
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::unit_orders::SENTRY;
+
+    fn midgard() -> Option<(WorldState, Rules)> {
+        let home = std::path::PathBuf::from(std::env::var_os("CIVTOT_HOME")?);
+        let read = |rel: &str| std::fs::read(home.join(rel)).ok();
+        let mut rules = tot_kit::parse_rules(&String::from_utf8_lossy(&read("Midgard/Rules.txt")?));
+        crate::several_maps::add_ground(&mut rules);
+        let sav = tot_kit::parse_sav(&read("Midgard/Midgard.SCN")?).unwrap();
+        let mut w = crate::several_maps::boot_all_maps(&sav, 5);
+        w.start_turn(&rules);
+        Some((w, rules))
+    }
+
+    fn put(w: &mut WorldState, rules: &Rules, kind: usize, owner: u8, at: (u16, u16)) -> usize {
+        let unit = w.spawn_unit(rules, kind, owner, at.0, at.1).unwrap();
+        w.units[unit].moves_left = 9;
+        unit
+    }
+
+    /// Every type at many places of all maps: where it may go, the engine's crossing leaves the units of the tile as
+    /// the kernel does: who is on which map, in which order, with which orders and ship.
+    #[test]
+    fn the_crossing_does_what_the_kernel_does() {
+        let Some((world, rules)) = midgard() else {
+            eprintln!("skipping: Midgard not installed");
+            return;
+        };
+        let types = rules.unit_names().len();
+        let (mut went, mut refused, mut with_cargo, mut met) = ([[0; 4]; 4], 0, 0, 0);
+        for i in (0..world.map.terrain.len()).step_by(23) {
+            let at = world.map.place(i);
+            for kind in 0..types {
+                let sea = world.map.terrain[i] == crate::movement::OCEAN_TERRAIN;
+                let domain = rules.unit_domain(kind).unwrap_or(0);
+                if (domain == 2) != sea && domain != 1 || (kind * 7 + i) % 5 != 0 {
+                    continue;
+                }
+                let mut w = world.clone();
+                if w.units.iter().any(|u| u.id != 0 && (u.x, u.y) == at)
+                    || w.city_at(at.0, at.1).is_some()
+                {
+                    continue;
+                }
+                // Somebody of its own on the other maps, and passengers with a ship.
+                for map in (0..4).filter(|&m| m != map_of(at.1) && (kind + i + m) % 3 == 0) {
+                    let there = (at.0, row_on(map, without_map(at.1)));
+                    let j = w.map.stored_index(there.0, there.1).unwrap();
+                    if w.map.terrain[j] != crate::movement::OCEAN_TERRAIN && w.map.owner[j] == 0xF {
+                        put(&mut w, &rules, 2, 1, there);
+                        w.map.owner[j] = 1;
+                    }
+                }
+                let unit = put(&mut w, &rules, kind, 1, at);
+                w.map.owner[i] = 1;
+                if domain == 2 && rules.unit_hold(kind).unwrap_or(0) > 0 {
+                    for named in [true, false] {
+                        let passenger = put(&mut w, &rules, 2, 1, at);
+                        w.units[passenger].orders = SENTRY;
+                        w.units[passenger].carrier = named.then_some(unit as u16);
+                    }
+                    let ship = [unit];
+                    w.place_at_head(&ship, at);
+                }
+                let Ok(ways) = w.ways_across(&rules, unit) else {
+                    refused += 1;
+                    continue;
+                };
+                for (map, _) in ways.into_iter().filter(|w| w.1) {
+                    let mut w = w.clone();
+                    let (yes, passage, slots) = w.ask_to_cross(&rules, unit, map, true);
+                    let village = w.map.hut_at(at.0, row_on(map, without_map(at.1)));
+                    assert_eq!(w.cross_to(&rules, 1, unit, map).is_ok(), yes);
+                    if !yes || village {
+                        refused += usize::from(!yes);
+                        continue;
+                    }
+                    went[map_of(at.1)][map] += 1;
+                    let count = |m: usize| w.tile_stack(at.0, row_on(m, without_map(at.1))).len();
+                    met += usize::from(count(map) > 1);
+                    for (rider, &slot) in passage.units.iter().zip(&slots) {
+                        let u = &w.units[slot];
+                        let say = format!("type {kind} from {at:?} to {map}, unit {slot}");
+                        assert_eq!(
+                            (u.x as i16, map_of(u.y) as i16),
+                            (rider.x, rider.map),
+                            "{say}"
+                        );
+                        assert_eq!(u.orders as i8, rider.orders, "{say}");
+                        let ship = usize::try_from(rider.ship).ok().map(|s| slots[s] as u16);
+                        assert_eq!(u.carrier, ship, "{say}");
+                        with_cargo +=
+                            usize::from(ship.is_some() && slot != unit && rider.map == map as i16);
+                        let stack = w.tile_stack(u.x, u.y);
+                        let next = stack
+                            .iter()
+                            .position(|&s| s == slot)
+                            .and_then(|p| stack.get(p + 1));
+                        assert_eq!(
+                            next.copied(),
+                            usize::try_from(rider.next).ok().map(|n| slots[n]),
+                            "{say}"
+                        );
+                    }
+                    assert!(w.units[unit].moves_left == 9 && w.units[unit].moved);
+                }
+            }
+        }
+        eprintln!("{went:?}, {refused} refused, {with_cargo} passengers, {met} met their own");
+        // Every link of the rules was used both ways.
+        assert!(
+            [1, 2, 3].iter().all(|&m| went[0][m] > 0 && went[m][0] > 0),
+            "{went:?}"
+        );
+        assert!(refused > 100 && met > 10);
+    }
+
+    /// The twelve transporters of the file, each used from both ends by a type that may, and by none that may not.
+    #[test]
+    fn the_transporters_of_the_file() {
+        let Some((world, rules)) = midgard() else {
+            eprintln!("skipping: Midgard not installed");
+            return;
+        };
+        assert_eq!(world.transporters.len(), 12);
+        let (mut used, mut marks) = (0, 0);
+        for site in &world.transporters {
+            for (x, y, map) in site.ends {
+                let at = (x as u16, row_on(map as usize, y as u16));
+                let i = world.map.stored_index(at.0, at.1).unwrap();
+                let marked = world.map.improvements[i] & 0x82 == 0x82;
+                marks += usize::from(marked);
+                for kind in 0..rules.unit_names().len() {
+                    let mut w = world.clone();
+                    if w.units.iter().any(|u| u.id != 0 && (u.x, u.y) == at) {
+                        continue;
+                    }
+                    let unit = put(&mut w, &rules, kind, 1, at);
+                    w.map.owner[i] = 1;
+                    let far = site.far_end(map) as usize;
+                    let may = rules.unit_map_field(kind, 4) != 0;
+                    match w.ways_across(&rules, unit) {
+                        Ok(ways) if may && marked && ways == [(far, true)] => {
+                            if w.cross_to(&rules, 1, unit, far).is_ok() {
+                                assert_eq!((w.units[unit].x, map_of(w.units[unit].y)), (at.0, far));
+                                used += 1;
+                            }
+                        }
+                        Ok(_) => assert!(rules.unit_map_field(kind, 5) != 0, "type {kind}"),
+                        Err(why) => assert_eq!(why, NO_WAY),
+                    }
+                }
+            }
+        }
+        // One of them, at (60, 38), has no mark on either map: nobody can use it, in the original either.
+        assert_eq!(marks, 22);
+        assert!(used > 100);
+    }
+
+    #[test]
+    fn who_cannot_cross() {
+        let Some((mut w, rules)) = midgard() else {
+            eprintln!("skipping: Midgard not installed");
+            return;
+        };
+        let city = w
+            .cities
+            .iter()
+            .position(|c| c.city_id != 0 && map_of(c.y) == 0)
+            .unwrap();
+        let (at, owner) = (
+            (w.cities[city].x, w.cities[city].y),
+            w.cities[city].owner as u8 & 15,
+        );
+        let unit = put(&mut w, &rules, 0, owner, at);
+        assert_eq!(w.ways_across(&rules, unit), Err(IN_A_CITY));
+        assert_eq!(w.cross_to(&rules, owner ^ 1, unit, 2), Err("not your unit"));
+        let site = w.transporters[0].ends[0];
+        let at = (site.0 as u16, site.1 as u16);
+        let kind = (0..80)
+            .find(|&k| rules.unit_map_field(k, 4) & 1 != 0 && rules.unit_domain(k) == Some(0));
+        let unit = put(&mut w, &rules, kind.unwrap(), 1, at);
+        let i = w.map.stored_index(at.0, at.1).unwrap();
+        w.map.owner[i] = 1;
+        assert_eq!(w.ways_across(&rules, unit), Ok(vec![(2, true)]));
+        assert_eq!(w.cross_to(&rules, 1, unit, 3), Err(NO_WAY));
+        w.units[unit].moves_left = 0;
+        assert_eq!(w.ways_across(&rules, unit), Err(SPENT));
+        w.units[unit].moves_left = 3;
+        // A stranger at the other end.
+        let there = (at.0, row_on(2, at.1));
+        put(&mut w, &rules, 2, 3, there);
+        let j = w.map.stored_index(there.0, there.1).unwrap();
+        w.map.owner[j] = 3;
+        assert_eq!(w.ways_across(&rules, unit), Err(NO_WAY));
+    }
+}

@@ -67,6 +67,10 @@ pub(crate) const PILLAGERS: u32 = 16;
 /// it does nothing. Asked for where the events have it.
 pub(crate) const SENT_UNITS: u32 = 64;
 
+/// The event action DESTROYACIVILIZATION wipes a civ out ([`WorldState::wipe_out`]); in older games it does nothing. Asked
+/// for where the events have it, and read as the bit itself, not by [`WorldState::corrected`].
+pub(crate) const CIVS_DESTROYED: u32 = 128;
+
 /// The corrections that make a difference under these rules.
 pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
     let types = rules.section("UNITS").map_or(0, |s| s.rows.len());

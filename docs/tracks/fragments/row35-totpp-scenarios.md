@@ -57,6 +57,8 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 | `sent-units.json` | `crates/engine/src/unit_orders.rs` | `goto::` | 2 |
 | `no-ships.json` | `crates/engine/src/native_ai/production/inputs.rs` | `the_apollo` | 4 |
 | `space-race.json` | `crates/engine/src/original_production/home_improvements.rs` | `space_race` | 7 |
+| `destroy-civ.json` | `crates/engine/src/removal.rs` | `wiped_out` (needs `CIVTOT_HOME`) | 9 |
+| `destroy-civ-event.json` | `crates/engine/src/effects.rs` | `an_event_destroys` | 2 |
 | `road-search.json` | `crates/engine/src/connections.rs` | `connections` | 6 |
 | `move-unit.json` | `crates/engine/src/effects.rs` | `native_move_unit` | 15 |
 
@@ -69,6 +71,7 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 - The original's AI plays scenarios of several maps where no unit stands on the others: Napoleon I, Battle World War II, Lost Colony.
 - Scenarios of the last version of Multiplayer Gold (0x2c) open and are played by both AIs, as the older ones are.
 - The original's AI goes on building when the Apollo Program stands or a city makes a spaceship's part. No computer city chose anything from then on, in long new games too.
+- The scenario event DESTROYACIVILIZATION wipes a civilization out, in new games.
 - Games with many cities or trade routes play faster, most with our own AI.
 - A scenario's folder may bear an accent.
 - Watching: nations read as such ("France takes Ulm from Austria"), a calendar of turns is not written twice, long names fit the Follow button, long event texts keep their lines and show where they are cut.
@@ -172,6 +175,13 @@ Refused: a saved game with events under way, as before, and a game of several pe
 
 Looked at in the client: Hundred Years' War, Italian Wars, Spanish Armada, Age of Crusades, Age of Napoleon, Iron Curtain. Repaired: a dull purple (135, 84, 135) stood behind the cities; 13 of the 23 `Cities` sheets have it where the installed ones have grey, and it is cleared the same way.
 
-## Open: DESTROYACIVILIZATION
+## DESTROYACIVILIZATION
 
-Eight Test of Time scenarios and four of the older ones name it. The original has it: the parser `0x4d886a` sets 0x400 in the event's word `+4`; the handler `0x4d1f1b` takes the civ named (-3 and -4 are the trigger's two), leaves one that is dead, sets the game's end `0x5f46f4` to 4 for the person whose turn it is, and calls `0x4bc2d3(civ, 1, 1)`: units and cities go, wonders become -2, borders and the map's marks are cleared, the civ's bit in `0x60765a` falls, and `0x488499` may begin a new tribe. Not ported. No scenario is stopped by it.
+Eight Test of Time scenarios of the Scenario League and four of the older ones name it, and three of Multiplayer Gold's own (Ice Planet, Midgard, New World). The handler `0x4d1f1b` takes the civ named, or the trigger's (-3, -4), leaves one that is dead, and calls `0x4bc2d3(civ, 1, 1)`. Played now (`WorldState::wipe_out`), in new games: correction bit 128 (`CIVS_DESTROYED`), asked for only where the events have the action and read as the bit itself, so an older saved game goes on as it did.
+
+*Native*, `tools/destroy_civ_check.py`, evidence `destroy-civ.json`, `destroy-civ-vectors.txt`: all 30 living civs of five installed worlds, each wiped out by the original. Cities, units, counts, routes, wonders (destroyed for good, -2), and four kinds of mark on every tile agree. Two oddities are kept as they are:
+
+* After the first unit that does not stand alone, a tile's "unit here" mark is no longer cleared: the flag `-0x28` is never reset. Marks without a unit stay behind, which the original's path finders read.
+* At the end the sweep over all city slots left enters the **fallen** civ around each as the one that has the land (`0x4bcc14`).
+
+What follows is what follows any fall: a new tribe in the slot where there is room (`0x488499`, evidence of its own), or a person's defeat. *Not carried over:* the spaceship (`0x487c18`), and a mark on other civs' units that stood under a treaty with the fallen (`0x4bc4af..0x4bc53e`), which the engine does not have.

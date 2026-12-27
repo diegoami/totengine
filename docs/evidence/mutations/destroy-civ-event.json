@@ -1,0 +1,12 @@
+[
+  [
+    "older games play it too",
+    "if self.corrections & crate::air::CIVS_DESTROYED == 0 {",
+    "if false {"
+  ],
+  [
+    "a dead civ is wiped out again",
+    "self.ai_state.alive_mask >> c & 1 != 0;",
+    "true;"
+  ]
+]

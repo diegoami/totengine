@@ -943,3 +943,16 @@ fn a_civ_lost_at_its_turn_start_gives_no_orders_and_replays() {
     }
     assert!(losses > 0, "no seed lost a civ at its turn start");
 }
+/// Wiped out by an event (`0x4bc2d3`), a tribe has an heir like one that fell in war; a new one lives in the slot, with
+/// nothing of the old one's.
+#[test]
+fn a_tribe_wiped_out_by_an_event_is_restarted_too() {
+    let mut g = game(3, rules());
+    let old: Vec<u32> = units_of(&g, 2).iter().map(|u| u.id).collect();
+    g.world.wipe_out(2);
+    assert!(units_of(&g, 2).is_empty() && g.world.ai_state.alive_mask & 4 == 0);
+    g.check_endings();
+    assert_eq!(g.restarts(2), 1);
+    assert!(g.world.ai_state.alive_mask & 4 != 0);
+    assert!(!old.is_empty() && !units_of(&g, 2).is_empty());
+}

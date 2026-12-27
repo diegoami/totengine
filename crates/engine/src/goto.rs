@@ -970,6 +970,15 @@ pub(crate) mod tests {
         let on = crate::air::SENT_UNITS;
         assert_eq!(sent(on, &|_| ()), (8, NONE));
         assert_eq!(sent(0, &|_| ()), (2, GOTO), "an older game");
+        // The original's AI for another civ makes every correction hold ([`WorldState::corrected`]), but not this one.
+        let beside = |w: &mut WorldState| {
+            let mut ai = crate::native_ai::NativeAi::new(1);
+            ai.civs = 1 << 2;
+            w.native_ai = Some(Box::new(ai));
+            assert!(w.corrected(on));
+        };
+        assert_eq!(sent(0, &beside), (2, GOTO), "beside the original's AI");
+        assert_eq!(sent(on, &beside), (8, NONE));
         let city = |w: &mut WorldState, owner: u16| {
             let c = &mut w.cities[0];
             (c.city_id, c.x, c.y, c.owner, c.map_id) = (7, 2, 2, owner, 0);

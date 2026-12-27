@@ -16,13 +16,13 @@ Mutations: `save-frames.json`, `crates/tot-kit/src/sav.rs`, test filter `sav::`,
 
 ## MOVEUNIT: a computer's army goes where the scenario sends it
 
-18 of the 48 scenarios have it, 477 actions in all, most of the industrial age and the World Wars among them. Of the installed ones two spare files of Hannibal have it.
+18 of the 48 scenarios have it, 477 actions in all, most of the industrial age and the World Wars among them. Of the installed ones two spare files of Hannibal have it, and of Multiplayer Gold's the American Independence, the Crusades, World War I and the American Civil War: their games go otherwise since.
 
 **What the original does** (*native*, `tools/move_unit_check.py`, evidence `move-unit.json`, `move-unit-vectors.txt`: 3,000 event files read by its parser `0x4d3e44` and run by its handler `0x4d26e2`): it goes through the units from the last slot down. A unit of the named civ between the four corners gets the orders "Go to", the destination and the mission `0x37`, which the strategy pass then leaves alone (`0x508799`). Left out are units asleep, at work, under way or on alert, and missiles. A person's units and a dead civ's are not sent. `numbertomove` is required: without it, or with a remark behind a name, the original refuses the whole file.
 
 **A defect of the original, and whom we follow.** It compares the unit type of the event with the number of the unit's *slot* (`0x4d284c`), so that `unit=` with a name sends whoever stands in that slot; only ANYUNIT works. In 456 of 1,419 contexts with a name that makes a difference. ToTPP mends it (`[MoveUnitEvent]`, on in the installed `TOTPP.ini`) by comparing the unit's type. The engine does as ToTPP, for which the scenarios that name a type were made.
 
-**Which games.** A correction bit of new games, 64, asked for only where the events have the action; older games go on without. It is asked for before the opening events now, for one of them may need it; `may_run_opening_events` allows that.
+**Which games.** A correction bit of new games, 64, asked for only where the events have the action; older games go on without. The bit itself is asked, not `WorldState::corrected`, which holds in every game with the original's AI: found by replaying the listed wins, for with it every computer unit with Go To orders marched in scenarios that lack the action. It is asked for before the opening events now, for one of them may need it; `may_run_opening_events` allows that.
 
 **What becomes of the order.** With the original's AI the unit's visit carries it out, as in the original: units in the open march, a city's defenders stay (Frederick the Great, 25 turns: of 3,198 unit turns without a step 2,830 were in cities). `builtin-1` does not know the order, so the turn's order pass walks it (`WorldState::march`, engine policy); a defender in a city and the last unit of one stay.
 

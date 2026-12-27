@@ -119,7 +119,7 @@ impl WorldState {
         number: Option<i32>,
     ) -> Applied {
         const MISSION: u8 = 0x37;
-        if !self.corrected(crate::air::SENT_UNITS) {
+        if self.corrections & crate::air::SENT_UNITS == 0 {
             return Applied::Skipped("this game began before MOVEUNIT was played".into());
         }
         let Some(civ) = self.civ_by_name(owner) else {

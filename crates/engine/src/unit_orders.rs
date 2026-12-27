@@ -393,7 +393,9 @@ impl WorldState {
                     if self.hold_order_pass(i + 1) {
                         return;
                     }
-                } else if self.corrected(crate::air::SENT_UNITS) {
+                } else if self.corrections & crate::air::SENT_UNITS != 0 {
+                    // The bit itself: in other games a computer's Go To orders stay as they were, against the
+                    // original's AI too, for which [`WorldState::corrected`] holds without it.
                     self.march(rules, i);
                 }
             } else {

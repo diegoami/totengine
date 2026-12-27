@@ -266,7 +266,7 @@ pub struct NativeAi {
 }
 
 impl NativeAi {
-    fn new(seed: u32) -> Self {
+    pub(crate) fn new(seed: u32) -> Self {
         NativeAi {
             civs: 0,
             others: 0,

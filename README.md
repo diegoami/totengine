@@ -65,7 +65,7 @@ cargo run --release -p totui --features desktop --bin totdesktop -- --watch=Fall
 
 The [user guide](docs/manual.md#watching-from-the-command-line) has the commands for Windows and the other choices.
 
-How to run a scenario step by step, to watch it or to play it: [issue 905](https://github.com/diegoami/totengine/issues/905). Every scenario we use, by age, with its source and its file: [the list](docs/scenarios.md). Who wins which, with which computer players, and the command to watch it: [the guide](docs/scenario-guide.md). The experiments with the computer players, their raw games and what came out: [totengine-lab](https://github.com/diegoami/totengine-lab).
+Scenarios won to a plan, by hand and by a program: [played to win](docs/play/README.md). How to run a scenario step by step, to watch it or to play it: [issue 905](https://github.com/diegoami/totengine/issues/905). Every scenario we use, by age, with its source and its file: [the list](docs/scenarios.md). Who wins which, with which computer players, and the command to watch it: [the guide](docs/scenario-guide.md). The experiments with the computer players, their raw games and what came out: [totengine-lab](https://github.com/diegoami/totengine-lab).
 
 For the demo without ToT, the simplest pack is the `isotrident/` folder of the
 v0.16.0 download: point `TOTENGINE_ISOTRIDENT` at it, or copy it beside the

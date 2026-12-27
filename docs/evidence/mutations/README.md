@@ -242,7 +242,7 @@ when a later fix added breakages.
 | `space-race.json` | `crates/engine/src/original_production/home_improvements.rs` | `space_race` | 7 |
 | `destroy-civ.json` | `crates/engine/src/removal.rs` | `wiped_out` (needs `CIVTOT_HOME`) | 9 |
 | `destroy-civ-event.json` | `crates/engine/src/effects.rs` | `an_event_destroys` | 2 |
-| `several-maps.json` | `crates/engine/src/several_maps.rs` | `several_maps` | 15 |
+| `several-maps.json` | `crates/engine/src/several_maps.rs` | `several_maps` | 29 |
 | `road-search.json` | `crates/engine/src/connections.rs` | `connections` | 6 |
 | `whole-talks.json` | `crates/engine/src/native_ai/parley/whole.rs` | `native_ai::parley` | 92 |
 | `whole-talks-joints.json` | `crates/engine/src/native_ai/parley.rs` | `native_ai::parley` | 17 |

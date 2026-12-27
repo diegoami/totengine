@@ -709,11 +709,10 @@ pub(super) fn together(draws: Vec<Draw>) -> Vec<Draw> {
         "dark",
     ];
     let mut out: Vec<Draw> = Vec::with_capacity(draws.len());
-    // Whether the last one is a tile's picture.
+    // Whether the last sprite is a tile's picture.
     let mut open = false;
     for draw in draws {
         let Draw::Sprite { x, y, w, h, sprite } = &draw else {
-            open = false;
             out.push(draw);
             continue;
         };
@@ -906,6 +905,7 @@ mod tests {
             on(0., 32., "terrain-9-0"),
             on(0., 32., "river-3"),
             on(0., 32., "road-1"),
+            on(0., 32., "dark-1"),
             on(64., 32., "terrain-1-0"),
             on(64., 48., "overlay-1-0"),
             on(64., 32., "road-1"),
@@ -922,7 +922,7 @@ mod tests {
             })
             .collect();
         let want = [
-            "terrain-9-0+river-3+road-1",
+            "terrain-9-0+river-3+road-1+dark-1",
             "terrain-1-0",
             "overlay-1-0",
             "road-1",
@@ -942,13 +942,15 @@ mod tests {
         let sprites = BTreeMap::from([
             ("river-3".to_string(), plain([1, 1, 1, 255], 0)),
             ("road-1".to_string(), plain([2, 2, 2, 255], 32)),
+            ("dark-3".to_string(), plain([3, 3, 3, 255], 48)),
         ]);
         let overlays = BTreeMap::new();
         let atlas = Atlas { sprites, overlays };
         // These sheets have no ground 9.
-        let tile = atlas.picture("terrain-9-0+river-3+road-1").unwrap();
+        let tile = atlas.picture("terrain-9-0+river-3+road-1+dark-3").unwrap();
         let at = |x: usize| tile.rgba[4 * x];
-        assert_eq!((tile.w, tile.h, at(31), at(32)), (64, 32, 1, 2));
+        assert_eq!((tile.w, tile.h), (64, 32));
+        assert_eq!([at(31), at(32), at(47), at(48)], [1, 2, 2, 3]);
         assert!(atlas.picture("terrain-9-0+road-7").is_none());
     }
 

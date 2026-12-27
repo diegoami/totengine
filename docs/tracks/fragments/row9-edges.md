@@ -52,4 +52,4 @@ Drawn together and drawn singly in the same process give the same screen in nine
 
 * `CHANGELOG.md`: "Two kinds of ground now run into each other as in the original, and known land fades into the unexplored, in every game and with the sheets of sixteen terrains. The browser map draws faster."
 * `docs/evidence/README.md`: "Soft edges (`ground-edges.json`, `ground-edges-vectors.txt`, `tools/ground_edges_check.py`): 600 tiles painted by civ2.bak, equal in every pixel; 22 mutations." The atlas manifest is `client-atlas-v8.json`: 59 new pictures (`edge-*`, `dark-*`), the 353 of v7 unchanged. `import-dependencies.json` counts 412.
-* `docs/evidence/mutations/README.md`: the two lists above, and `tile-together.json` (8, `client/atlas.rs`, test `drawn_as_one`).
+* `docs/evidence/mutations/README.md`: the two lists above, and `tile-together.json` (7, `client/atlas.rs`, test `drawn_as_one`).

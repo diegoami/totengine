@@ -33,6 +33,34 @@ pub(super) struct Bytes {
     pub landing: [i8; 16],
 }
 
+/// The terrain bytes that a question about irrigating or mining a tile reads (`0x56cf7a`): the last two are the
+/// governments from which a computer does it, not the turns the work takes.
+pub(super) fn work_bytes(rules: &Rules) -> Vec<TerrainBytes> {
+    let Some(terrain) = rules.section("TERRAIN") else {
+        return Vec::new();
+    };
+    crate::terrain_work::terrain_rows(rules)
+        .into_iter()
+        .zip(&terrain.rows)
+        .enumerate()
+        .map(|(i, (work, row))| {
+            let minimum = |field| {
+                row.get::<usize>(field)
+                    .and_then(|value| value.trim().parse::<i8>().ok())
+                    .unwrap_or(0)
+            };
+            [
+                rules.terrain_yield(i, crate::yields::TRADE).unwrap_or(0) as i8,
+                work.results[0],
+                work.results[1],
+                work.turns[0] as i8,
+                minimum(9),
+                minimum(13),
+            ]
+        })
+        .collect()
+}
+
 impl Bytes {
     pub fn of(rules: &Rules) -> Self {
         let byte = |v: Option<u32>| i32::from(v.unwrap_or(0) as u8 as i8);
@@ -65,28 +93,7 @@ impl Bytes {
             out.terrain[1][t] = rules.terrain_defense(t).unwrap_or(0) as i8;
             out.terrain[2][t] = rules.terrain_yield(t, 0).unwrap_or(0) as i8;
         }
-        if let Some(terrain) = rules.section("TERRAIN") {
-            out.work = crate::terrain_work::terrain_rows(rules)
-                .into_iter()
-                .zip(&terrain.rows)
-                .enumerate()
-                .map(|(i, (work, row))| {
-                    let minimum = |field| {
-                        row.get::<usize>(field)
-                            .and_then(|value| value.trim().parse::<i8>().ok())
-                            .unwrap_or(0)
-                    };
-                    [
-                        rules.terrain_yield(i, crate::yields::TRADE).unwrap_or(0) as i8,
-                        work.results[0],
-                        work.results[1],
-                        work.turns[0] as i8,
-                        minimum(9),
-                        minimum(13),
-                    ]
-                })
-                .collect();
-        }
+        out.work = work_bytes(rules);
         for (t, byte) in out.landing.iter_mut().enumerate() {
             // The original leaves the rows past the ocean's at 0.
             *byte = match crate::terrain_work::impassable(rules, t) {
@@ -298,5 +305,24 @@ impl Callees for Answers<'_> {
         {
             self.bribed.push((owner, kind));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A computer irrigates plains from the first government on, though the work takes five turns.
+    #[test]
+    fn the_work_bytes_end_with_the_governments() {
+        let rules = tot_kit::parse_rules(
+            "@TERRAIN\nDesert, 1,2, 1,1,0, yes, 1, 5, 5, yes, 1, 5, 3, Pln,no,\n\
+             Plains, 1,2, 1,1,0, yes, 1, 5, 1, For, 0,15, 0, Grs,no,\n",
+        );
+        let work = work_bytes(&rules);
+        assert_eq!((work[0][4], work[0][5]), (5, 3));
+        assert_eq!((work[1][1], work[1][3], work[1][4]), (-2, 5, 1));
+        assert_eq!((work[1][2], work[1][5]), (3, 0));
+        assert!(work_bytes(&tot_kit::parse_rules("@COSMIC\n3\n")).is_empty());
     }
 }

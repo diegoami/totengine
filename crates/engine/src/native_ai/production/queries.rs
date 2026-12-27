@@ -5,13 +5,11 @@ use std::collections::BTreeMap;
 
 use tot_kit::Rules;
 
-use crate::ai_ferry::settler::TerrainBytes;
 use crate::movement::{NEIGHBOURS, OCEAN_TERRAIN};
 use crate::native_ai::NativeAi;
 use crate::original_production::{chooser, effects, situation, units};
 use crate::site::SiteMap;
 use crate::stack_walk::SUM_LIMIT;
-use crate::terrain_work::terrain_rows;
 use crate::yields::{special, RADIUS_DX, RADIUS_DY};
 use crate::WorldState;
 
@@ -253,19 +251,7 @@ impl chooser::Queries for WorldQueries<'_> {
         if let Some((tile, bits)) = self.gift {
             sites.active_tiles[tile][1] |= bits;
         }
-        let work: Vec<TerrainBytes> = terrain_rows(self.rules)
-            .into_iter()
-            .map(|row| {
-                [
-                    0,
-                    row.results[0],
-                    row.results[1],
-                    0,
-                    row.turns[0] as i8,
-                    row.turns[1] as i8,
-                ]
-            })
-            .collect();
+        let work = crate::native_ai::frame::work_bytes(self.rules);
         let government = self.world.governments[usize::from(owner)];
         chooser::RingQueries {
             nearest_port_distance: self.nearest_port(record.x, record.y, owner),

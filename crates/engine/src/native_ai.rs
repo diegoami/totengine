@@ -33,7 +33,6 @@
 pub(crate) mod automated;
 pub(crate) mod civ_pass;
 mod frame;
-mod hold;
 mod mixed;
 mod notes;
 pub mod parley;
@@ -129,10 +128,6 @@ pub struct Tally {
     /// Visits, and dispatcher runs in them.
     pub visits: u64,
     pub runs: u64,
-    /// Cities a character has set to build a defender ([`hold`]).
-    pub defenders_asked: u64,
-    /// Soldiers it has sent to one.
-    pub defenders_sent: u64,
     /// Visits ended by the run count (`0x14`).
     pub cut_offs: u64,
     /// Reads of a frame local nothing had written, and the last one's offset.
@@ -237,8 +232,6 @@ pub struct NativeAi {
     pub(crate) plans: [CivPlans; 8],
     /// Who held each civ slot when it last ran ([`WorldState::tribe_mark`]) and on which turn.
     tribes: [(u64, i16); 8],
-    /// The units that keep a post in this turn of a civ ([`hold`]), by slot and id; none without a character.
-    posts: Vec<(usize, u32)>,
     /// The last turn in which the tables of a person's civ and the barbarians were worked out.
     watched: i16,
     pub(crate) rng: OrigRng,
@@ -286,7 +279,6 @@ impl NativeAi {
             tables: Box::default(),
             plans: Default::default(),
             tribes: [(0, i16::MIN); 8],
-            posts: Vec::new(),
             watched: i16::MIN,
             // Its own stream: another start than the world's generators.
             rng: OrigRng::new(seed ^ 0x0055_4aa0),
@@ -393,10 +385,6 @@ impl NativeAi {
         if self.others != 0 {
             out.push(self.others);
         }
-        for (slot, id) in &self.posts {
-            out.extend((*slot as u32).to_le_bytes());
-            out.extend(id.to_le_bytes());
-        }
         if world.human_mask != 0 {
             out.extend(self.senate);
             out.extend(self.patience.map(|v| v as u8));
@@ -485,7 +473,6 @@ impl WorldState {
         }
         ai.tribes[c] = (mark, turn);
         ai.civs |= 1 << civ;
-        ai.posts.clear();
         for (slot, id) in own {
             ai.memory(slot, id).wait = 0;
         }
@@ -500,7 +487,6 @@ impl WorldState {
         self.computer_government_step(rules, civ, viewer);
         self.relations_step(rules, civ);
         self.strategy_pass(rules, civ, runs);
-        self.hold_cities(rules, civ);
     }
 
     /// Carry out [`Order::UnitAi`] for `civ`: the next visit of its unit loop `0x51b414`.
@@ -550,7 +536,6 @@ impl WorldState {
                 .get(slot)
                 .is_some_and(|u| u.owner == civ && Self::native_kind(rules, u.type_id))
                 && self.can_act(slot)
-                && !self.keeps_a_post(slot)
             {
                 found = Some(slot);
             }

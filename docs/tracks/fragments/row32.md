@@ -139,7 +139,7 @@ Steps A and B of [the plan](../../lab/characters-plan.md), as the orchestrator p
 
 ### Step B: holding objective cities
 
-**It does not help.** The setting exists, is tested, and is in none of our sheets, so no seat of the clients uses it.
+**It does not help, and is taken out again.** The setting is built, tested (32 of 32 mutations) and measured in commit `b8875820`; the code after it does not have it. This is its record.
 
 `CIV hold M N MEANS`: an objective city that counts one is to have M defenders, one that counts three N. Means, one or more: `stay` (the best defenders inside are left out of the unit loop), `build` (a city short of them builds one), `send` (soldiers within six steps come); with `near` only while an enemy's soldier is within three steps. All of it happens between the ported strategy pass and the unit loop (`native_ai/hold.rs`); no ported function changed.
 
@@ -177,9 +177,13 @@ The first line is one "likely" among four questions, and `original-units-1` did 
 
 The gain did not come again. Over all 84 unseen pairs it is +2.0 with a standard error of 1.3.
 
-**Why is not known.** On the tuning seeds every form with `stay` lost ground for West Rome, and one could think that is because a soldier with a post no longer strikes out at besiegers. The unseen seeds do not bear that out: there `3 6 stay build` did no worse than the original's AI. A single game spreads by about seven objectives, so an effect of less than about three would not have been seen here.
+**Why.** Looked at afterwards, turn by turn, in seeds 1 to 12 and in the 84 unseen games (*engine runs*):
 
-**Recommendation:** leave holding out of the sheets, and do not go on to steps C and D on the strength of this. If the owner wants characters for their look rather than their strength, targets (step C) are the next thing one could see on the map.
+- **West Rome's game is decided by the Huns.** Its objectives go with theirs at a correlation of -0.82. Where the Huns end with 20 or more (35 of 84 games) West Rome has 16.9 on average, in the other 49 games 31.1. With the best form of holding the Huns get there in 32 of 84 and the two averages are 19.4 and 31.9: nearly the same two kinds of game, nearly as often.
+- **They come by one door.** In the two bad games of seeds 1 to 12 (6 and 10) the Huns take Narona by turn 13, later Ravenna, Mediolanum and Genua, and West Rome's soldiers fall from about 100 to 21 and 41. In the others they stay out of Italy, though Narona falls in four of them too, and the army grows to between 101 and 142.
+- **Garrisons are thin everywhere**: of 120 objectives lost in those twelve games 105 had one soldier or none at the round's start. But most of those are the same outlying places in every game, and two or three guards more in each of two dozen cities do not close the one door. Where the Huns did attack in strength, cities with four defenders fell as well (seed 12 with holding, Ravenna and Genua).
+
+A single game spreads by about seven objectives, so an effect of less than about three would not have been seen here.
 
 ## Texts for the shared files
 
@@ -190,8 +194,6 @@ The gain did not come again. Over all 84 unseen pairs it is +2.0 with a standard
 > **Bots by seat** (row 32): `engine::lineup::LineUp` is a policy for each seat of a watched game; `native_ai::mixed` keeps the tables and treaties of civs that another policy plays beside `original-units-1`. `tools/arena.py bench` and `report` measure line-ups ([bench](docs/lab/scenario-bench.md)). `character-1` is that AI with settings of ours from a sheet (`engine::character`), for watched seats only; `original-units-1` stays the faithful policy and never has one ([plan](docs/lab/characters-plan.md)). [Fragment](docs/tracks/fragments/row32.md).
 
 **`docs/evidence/mutations/README.md`**: | `character.json` | `crates/engine/src/character.rs` | `character::` | 9/9 |
-
-| `hold.json` | `crates/engine/src/native_ai/hold.rs` | `hold::tests` | 32/32 |
 
 | `mixed-bots.json` | `crates/engine/src/native_ai/mixed.rs` | `mixed::` | 12/12 |
 

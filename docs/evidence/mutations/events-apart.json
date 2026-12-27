@@ -1,0 +1,32 @@
+[
+ [
+  "only where the readings differ",
+  "apart.filter(|a| *a != self.file).map(Box::new)",
+  "apart.map(Box::new)"
+ ],
+ [
+  "what has happened moves along",
+  "self.fired.iter().map(|&i| places[i]).collect()",
+  "self.fired.clone()"
+ ],
+ [
+  "what waits moves along",
+  "waiting.0 = places[waiting.0];",
+  "waiting.0 += 0;"
+ ],
+ [
+  "the halves move along",
+  "active[new] = self.active[old];",
+  "active[old] = self.active[old];"
+ ],
+ [
+  "each event once",
+  "next = place + 1;",
+  "next = place;"
+ ],
+ [
+  "the events are the others",
+  "(active, None, *apart)",
+  "(active, None, self.file.clone())"
+ ]
+]

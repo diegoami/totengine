@@ -29,7 +29,7 @@ impl WorldState {
         if civ >= 8 || !self.has_active_wonder(rules, civ, 14) {
             return Vec::new();
         }
-        let tree = TechTree::from_rules(rules);
+        let tree = TechTree::of(rules);
         let known = |tech: usize| {
             self.techs[civ as usize]
                 .get(tech / 8)

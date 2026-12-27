@@ -120,10 +120,22 @@ The other 32 and today's scenarios are being run; in a first pass of 15 seconds 
 * The author's `.sav` rule ("saving embeds the events") does not apply to ours: a saved game reads the file again.
 * World War II and East Wind, Rain have the option 0x8000 ("civilizations that wait"), for which the original's AI is not offered; the built-in one plays.
 * The original takes one of a scenario's `.ALT` files at random when it opens it (*static*, `0x463d4d..0x463e55`). The clients do not list or draw them.
-* **Finding for today's files, not changed:** in "Constantine" the author wrote `@ENDI` for `@ENDIF` (line 801). Our reader runs two events together there; the original has two. Putting it right would move saved games of Constantine, so it needs a bit in the corrections, like the others. For the older files it is right from the start (`parse_events_apart`).
+* Constantine's `@ENDI`: see below.
 * "Ancient Empires 1200 BC" and "Constantine" hold units with the old order 27 (15 and 23): somebody's conversion missed that shift. The original loads them so.
 
+## Three things for the scenarios of today as well
+
+**Cities look as in the original.** In every scenario, the Fall of Rome included, all cities had one of two ancient pictures; only generated games knew a style. *Native*, the original's routine `0x53805c` on 1,500 cities made up at random (`tools/city_look_check.py`, `city-look-vectors.txt`, all 56 pictures): the style of the leader's row in the Rules (in a saved game the person's own choice), then the Renaissance with Invention, the factories with Industrialization, the modern towns with Automobile and Electronics (in the Fantasy game advances 94, 93 and 91); four sizes; a capital one size larger, always one's own and up to difficulty 2 a computer's; walls with City Walls or a working Great Wall. The barbarians know no advance. The conversion had lost nothing. `engine::city_look`; the atlas has the 28 walled pictures too (`client-atlas-v9.json`: 440 pictures, the 412 of v8 unchanged). Only what is seen. *Not native:* whether the Great Wall works is asked of the engine's own rule.
+
+**Constantine's `@ENDI`** (line 801, for `@ENDIF`): two events ran as one, so the Sappers of one chance in six brought the Hermits along. A new game asks for the original's reading, `corrections` bit 32 (`EVENTS_APART`); saved games go on as they were. Only the clients read both; tools that call `EventEngine::new` keep the first reading.
+
+**ToTEngine's own AI was slow for no reason of its own:** each look at the world built the tree of advances anew from the Rules' text. It is kept now for as long as the Rules do not change (`RuleSections::kept`). The end of the Crusades, the American Revolution and the Civil War is the same to the last bit with both AIs, in a half to three quarters of the time.
+
 ## Texts for the registries
+
+* `CHANGELOG.md`: "Cities are drawn in the style of their people and age, with walls, in every scenario." "New games of Constantine keep two events apart that a typing error ran together." "The computer's turns are faster, most of all with ToTEngine's own AI."
+* `docs/evidence/README.md`: "City pictures (`city-look-vectors.txt`, `tools/city_look_check.py`): 1,500 cities, `0x53805c`." The atlas manifest is `client-atlas-v9.json`; `import-dependencies.json` counts 440.
+* `docs/evidence/mutations/README.md`: `city-look.json` (13, `engine/src/city_look.rs`, test `city_look`), `events-apart.json` (6, `engine/src/events.rs`, test `come_apart`).
 
 * `CHANGELOG.md`: "Scenarios of the older editions (Multiplayer Gold, Fantastic Worlds, Conflicts in Civilization) can be opened, watched and played: put a scenario's folder into the Test of Time installation. ToTEngine converts them, and says so; the original Test of Time refuses them."
 * `docs/evidence/README.md`: "Older editions' files (`old-saves.json`, `old-saves-vectors.txt`, `tools/old_save_check.py`): the original's loader refuses 0x27 and 0x28; it reads all 48 conversions to the end, without a difference to the old files."

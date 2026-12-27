@@ -1787,7 +1787,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
         fs::write(out, serde_json::to_string_pretty(&measured).unwrap() + "\n").unwrap();
     }
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/evidence/client-atlas-v8.json"
+        "../../../../docs/evidence/client-atlas-v9.json"
     ))
     .unwrap();
     // Different owned installs remain supported; this evidence binds the reference install.
@@ -1796,7 +1796,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        332 + resources.rules.unit_names().len().min(80)
+        360 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -11823,11 +11823,12 @@ mod new_game {
         );
         edit(&mut c, "Athena");
         key(&mut c, "Enter");
+        // The first city has the palace, which shows one size larger (`0x5384a4`).
         assert!(c
             .frame()
             .draws
             .iter()
-            .any(|d| matches!(d, Draw::Sprite { sprite, .. } if sprite == "city-2-0")));
+            .any(|d| matches!(d, Draw::Sprite { sprite, .. } if sprite == "city-2-1")));
 
         let memory = load_setup_memory(&f.saves()).unwrap().new_game.unwrap();
         assert_eq!(
@@ -12710,13 +12711,13 @@ fn installed_art_shows_no_background_colour() {
         // Grey is also a colour of the pictures themselves, so it is only reported. The purple left
         // is paint of the sheet inside a picture whose corner is magenta, which the original draws
         // too: a railroad hub's corners and the "GB" signature (FallRome), coast pieces cut from a
-        // sheet laid out for ToTPP (china), specks of city pictures (the other two) and one pixel.
+        // sheet laid out for ToTPP (china), specks of city pictures, walled or not (the other two) and one pixel.
         // The files in SCN are shown with FallRome's own pictures.
         let painted = match folder.trim_end_matches("/SCN") {
             "FallRome" | "Scenario/FallRome" => 1053,
             "Scenario/china" => 1118,
-            "Scenario/Roman Civil Wars" => 33,
-            "Scenario/ToT_AE-1200BC" => 78,
+            "Scenario/Roman Civil Wars" => 67,
+            "Scenario/ToT_AE-1200BC" => 109,
             "Scifi" => 1,
             _ => 0,
         };

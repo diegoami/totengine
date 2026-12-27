@@ -16,9 +16,10 @@
 //! env-gated test against the real install lives in `tests/rules_install.rs`
 //! (skips without `CIVTOT_HOME`).
 
+use std::any::Any;
 use std::collections::BTreeMap;
 use std::ops::{Deref, DerefMut};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 /// One `@SECTION`: parsed rows plus everything needed to re-emit the file
 /// byte-identically.
@@ -55,6 +56,17 @@ pub struct Rules {
 pub struct RuleSections {
     sections: BTreeMap<String, Section>,
     wonder_expiries: OnceLock<Vec<Option<usize>>>,
+    kept: OnceLock<Arc<dyn Any + Send + Sync>>,
+}
+
+impl RuleSections {
+    /// What `make` derives from these sections, made once and kept until a section changes. For one type only: another asked
+    /// for later is made anew each time.
+    pub fn kept<T: Any + Send + Sync>(&self, make: impl Fn() -> T) -> Arc<T> {
+        let kept = self.kept.get_or_init(|| Arc::new(make()));
+        let same = Arc::clone(kept).downcast::<T>();
+        same.unwrap_or_else(|_| Arc::new(make()))
+    }
 }
 
 impl Deref for RuleSections {
@@ -69,6 +81,7 @@ impl DerefMut for RuleSections {
     fn deref_mut(&mut self) -> &mut Self::Target {
         // A caller can edit either @CIVILIZE or @ENDWONDER through this map.
         self.wonder_expiries.take();
+        self.kept.take();
         &mut self.sections
     }
 }
@@ -840,6 +853,24 @@ mod tests {
         assert_eq!(r.unit_flags(2), None);
         assert_eq!(r.unit_attack(0), Some(5));
         assert_eq!(r.unit_defense(0), Some(3));
+    }
+
+    #[test]
+    fn what_is_kept_is_made_once_and_anew_after_a_change() {
+        let mut r = parse_rules(FIXTURE);
+        let made = std::cell::Cell::new(0);
+        let count = |r: &Rules| {
+            *r.sections.kept(|| {
+                made.set(made.get() + 1);
+                r.sections.len()
+            })
+        };
+        assert_eq!((count(&r), count(&r), made.get()), (5, 5, 1));
+        assert_eq!((count(&r.clone()), made.get()), (5, 1));
+        assert_eq!(*r.sections.kept(|| "another type"), "another type");
+        r.sections.remove("COSMIC");
+        assert_eq!((count(&r), made.get()), (4, 2));
+        assert_eq!(r.sections, r.clone().sections);
     }
 
     #[test]

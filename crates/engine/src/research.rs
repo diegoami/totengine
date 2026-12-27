@@ -100,6 +100,11 @@ pub struct TechTree {
 }
 
 impl TechTree {
+    /// The tree of these Rules, made once for as long as they do not change.
+    pub fn of(rules: &Rules) -> std::sync::Arc<Self> {
+        rules.sections.kept(|| Self::from_rules(rules))
+    }
+
     pub fn from_rules(rules: &Rules) -> Self {
         let defs = rules.tech_defs();
         let fixed = rules
@@ -344,7 +349,7 @@ impl crate::WorldState {
         if self.research_cost(rules, civ).is_none() {
             return Vec::new();
         }
-        let tree = TechTree::from_rules(rules);
+        let tree = TechTree::of(rules);
         let rows: Vec<CandidateRow> = (0..tree.techs.len().min(100))
             .map(|id| {
                 let t = &tree.techs[id];
@@ -377,7 +382,7 @@ impl crate::WorldState {
     /// Native `0x49c8d4(goal, a)`: is `a` the goal or one of its (transitive)
     /// prerequisites? `nil`/`no` prerequisites end the walk.
     pub fn on_goal_path(rules: &Rules, goal: usize, a: usize) -> bool {
-        let tree = TechTree::from_rules(rules);
+        let tree = TechTree::of(rules);
         let mut stack = vec![goal];
         let mut seen = [false; 100];
         while let Some(g) = stack.pop() {
@@ -397,7 +402,7 @@ impl crate::WorldState {
     /// May the human set `advance` as its goal: a defined, enabled advance the
     /// civ does not know yet (the goal chooser's filter beyond this is not decoded).
     pub fn goal_is_valid(&self, rules: &Rules, civ: u8, advance: usize) -> bool {
-        self.goal_valid_in(rules, &TechTree::from_rules(rules), civ, advance)
+        self.goal_valid_in(rules, &TechTree::of(rules), civ, advance)
     }
 
     fn goal_valid_in(&self, rules: &Rules, tree: &TechTree, civ: u8, advance: usize) -> bool {
@@ -417,7 +422,7 @@ impl crate::WorldState {
 
     /// Every advance the human may set as a goal, in ascending order.
     pub fn goal_choices(&self, rules: &Rules, civ: u8) -> Vec<usize> {
-        let tree = TechTree::from_rules(rules);
+        let tree = TechTree::of(rules);
         (0..100)
             .filter(|&a| self.goal_valid_in(rules, &tree, civ, a))
             .collect()
@@ -433,7 +438,7 @@ impl crate::WorldState {
                 available: Vec::new(),
             };
         };
-        let tree = TechTree::from_rules(rules);
+        let tree = TechTree::of(rules);
         let known: Vec<bool> = (0..tree.techs.len())
             .map(|t| {
                 self.techs[civ as usize]

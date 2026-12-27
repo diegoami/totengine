@@ -7,6 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Performance
 
+- The computer's turns are faster, most of all with ToTEngine's own AI: the tree of advances is built once.
 - Large scenarios play about three times as fast against the built-in computer players (#868).
 - Large scenarios spend less time on opponent turns by resolving wonder
   expiry advances once per ruleset (#822).
@@ -33,6 +34,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- New games of Constantine keep two events apart that a typing error in its file ran together, as in the original.
 - Barbarians and the original's AI pillage tiles with several improvements near a person's city, the mine before the road, as in the original (barbarians in new games).
 - **The unit table ends where the original ends it**: a remark in the shipped `Rules.txt` was taken for a unit that computer cities built and never finished. New games of every AI, and all games against the original's, play without it; no choice list shows it.
 - A computer civilization whose first city comes late gets the original's help with it, in new games (#884).
@@ -94,6 +96,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Cities are drawn in the style of their people and age**, with walls and the larger capital, as in the original, in every game.
 - Scenarios of Test of Time's first version (0x31) and of ToTPP's older releases (0x33) open, and so do files with a city that has no name.
 - **Watch from the command line**: `totplay --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1` starts a watched game without a click, and `totdesktop` takes the same words.
 - An older edition's scenario with an events file for each civilization (Ancient Empires 3500 BC) uses the one of the civilization you play or look from, and says which. Small blue digits of some sheets no longer show at river mouths.

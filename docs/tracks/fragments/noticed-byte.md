@@ -31,17 +31,19 @@ The engine asked who sees the tile now (decision 0010, point 7). So a unit that 
 
 | | before | now |
 | --- | ---: | ---: |
-| eight games of 520 rounds | 9,502 of 9,596 | LIVE |
-| five scenarios and two saved games, 40 turns | 1,104 of 1,144 | SCEN |
+| eight games of 520 rounds | 9,502 of 9,596 | 12,513 of 12,546 |
+| five scenarios and two saved games, 40 turns | 1,104 of 1,144 | 1,174 of 1,182 |
 | staged visits that needed our byte | 12 of 2,800 | 0 |
 
-LEFT
+What is left. In the long games all 33 read a stack word nothing had written (`-0x11c`, `-0x16c`; known, not reproducible). In the scenarios 4 do the same; 2 keep an old destination in the record of a unit that has no orders any more; 2 go on after a talk with the person's civ, where our game stops to ask the person (inferred from the last meeting in both, not traced further).
+
+**Found on the way, and repaired:** a unit without an attack is turned back before the original asks whose units stand there (`0x54d644`). The engine let a Settlers unit step up to an ally's units, which costs its move, and send home an envoy. 2 of 12,209 visits.
 
 The staged visits begin with all who see a unit having noticed it in every other situation.
 
 ## What changes in games
 
-Every game of `original-units-1` differs from `main`, from the first round in which a unit was noticed and left; `builtin-1` games are the same in every round (GAMES).
+Every game of `original-units-1` differs from `main`, from the first round in which a unit was noticed and left; `builtin-1` games are the same in every round (69 of 69, compared after each round with `a14130c8`; of 72 others 3 are equal, two of them refusals, and Alexander with `builtin-1,1=original-units-1` differs from round 8).
 
 **Older saves:** the byte is part of the policy's fingerprinted state, so a saved game of `original-units-1` begun before is refused with the usual sentence. Games of `builtin-1` go on, also where a person's automated Settlers borrow the original's unit AI: there no civ is the policy's, and the byte is answered as before (a correction bit could change that; not asked for).
 
@@ -53,13 +55,13 @@ Every game of `original-units-1` differs from `main`, from the first round in wh
 
 ## Texts for the shared registries
 
-**docs/evidence/README.md**, "Whole unit visits": 9,961 visits become LIVEN; add:
+**docs/evidence/README.md**, "Whole unit visits": 9,961 visits become 12,546; add:
 
 > The original keeps its own byte `+0x0b` (who has noticed a unit) in these visits, and it is compared for every unit; see the [fragment](../tracks/fragments/noticed-byte.md).
 
 **docs/evidence/mutations/README.md**
 
-> `noticed.json` (`crates/engine/src/native_ai/noticed.rs`) and `noticed-ai-refresh.json`, `-ai-run.json`, `-ai-run-flight.json`, `-ai-step.json`, `-ai-strategy.json`, `-ai-saved.json` (`native_ai/…`), `noticed-ai.json` (`native_ai.rs`), `noticed-movement.json`, `-removal.json`, `-bribe.json`, `-airdrop.json`, `-capture.json`: who has noticed a unit. Test filter `native_ai::`. MUTS
+> `noticed.json` (`crates/engine/src/native_ai/noticed.rs`) and `noticed-ai-refresh.json`, `-ai-run.json`, `-ai-run-flight.json`, `-ai-step.json`, `-ai-strategy.json`, `-ai-saved.json` (`native_ai/…`), `noticed-ai.json` (`native_ai.rs`), `noticed-movement.json`, `-removal.json`, `-bribe.json`, `-airdrop.json`, `-capture.json`: who has noticed a unit. Test filter `native_ai::`. MUTN
 
 **CHANGELOG.md**, Changed
 

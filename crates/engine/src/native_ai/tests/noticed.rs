@@ -173,3 +173,13 @@ fn a_settler_is_turned_back_by_an_ally_and_an_envoy() {
         );
     }
 }
+
+#[test]
+fn a_taken_citys_old_owner_has_noticed_the_taker() {
+    let (mut w, rules) = field(&[(GUARD, 2, 20, 10)]);
+    city_at(&mut w, (22, 10), 3);
+    city_at(&mut w, (36, 14), 3);
+    w.refresh_city_statistics();
+    w.occupy_city(&rules, None, 0, 0).unwrap();
+    assert_eq!((tile_of(&w, 0), w.noticed_by(0)), ((22, 10), 1 << 3));
+}

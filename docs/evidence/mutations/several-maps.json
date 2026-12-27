@@ -73,5 +73,45 @@
   "what the cities worked",
   "        self.special.append(&mut other.special);\n",
   ""
+ ],
+ [
+  "the word stands elsewhere",
+  "words.insert(y + 1, &mark);",
+  "words.insert(y, &mark);"
+ ],
+ [
+  "the place stays tall",
+  "    at.1 = without_map(at.1);\n",
+  ""
+ ],
+ [
+  "the word is read past",
+  "    at.1 = row_on(map, at.1);\n",
+  ""
+ ],
+ [
+  "a map that is not there",
+  "    if map >= w.map.maps() {\n        return Err(NO_SUCH_MAP);\n    }\n",
+  ""
+ ],
+ [
+  "a view of the first map's tiles",
+  "let tiles = map * surface..(map + 1) * surface;",
+  "let tiles = 0..surface;"
+ ],
+ [
+  "a view with everybody's units",
+  "        one.units.retain(|u| map_of(u.y) == map);\n",
+  ""
+ ],
+ [
+  "a view with everybody's cities",
+  "        one.cities.retain(|c| map_of(c.y) == map);\n",
+  ""
+ ],
+ [
+  "a view with tall places",
+  "            *y = without_map(*y);\n",
+  ""
  ]
 ]

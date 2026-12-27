@@ -12,6 +12,7 @@
 //! for [`ALL_MAPS`]. What is still missing here: terrain rules by
 //! map, the villages of the other maps, and every way from one map to another.
 
+use crate::player::Observation;
 use crate::{City, MapState, Unit, WorldState};
 use std::sync::Arc;
 
@@ -35,6 +36,78 @@ pub fn row_on(map: usize, y: u16) -> u16 {
     } else {
         y
     }
+}
+
+impl Observation {
+    /// What of it lies on one map, as an observation of a world with that map alone: the way to whoever draws one map
+    /// or speaks of its places. Lists that go by a unit's or city's index keep everybody.
+    pub fn on_map(&self, map: usize) -> Observation {
+        let surface = usize::from(self.w2) / 2 * usize::from(self.h);
+        let tiles = map * surface..(map + 1) * surface;
+        let mut one = self.clone();
+        one.seen = self.seen.get(tiles.clone()).unwrap_or(&[]).to_vec();
+        one.improvements = self.improvements.get(tiles).unwrap_or(&[]).to_vec();
+        one.units.retain(|u| map_of(u.y) == map);
+        one.cities.retain(|c| map_of(c.y) == map);
+        for y in
+            (one.units.iter_mut().map(|u| &mut u.y)).chain(one.cities.iter_mut().map(|c| &mut c.y))
+        {
+            *y = without_map(*y);
+        }
+        one
+    }
+}
+
+/// Why a log or checkpoint is refused that names a map its game is not played on.
+pub const NO_SUCH_MAP: &str =
+    "It names a place on another map, but its game is played on the first map alone.";
+
+/// Splits a place into the plain one, which stays, and its map.
+pub(crate) fn take_map(at: &mut (u16, u16)) -> usize {
+    let map = map_of(at.1);
+    at.1 = without_map(at.1);
+    map
+}
+
+/// The one way a map is written beside a plain place, in order logs and checkpoints: the word `@map` after the y, which
+/// is word `y` of the text. Nothing for the first map, and so nothing in any game that has one map.
+pub(crate) fn with_map(text: String, y: usize, map: usize) -> String {
+    if map == 0 {
+        return text;
+    }
+    let mut words: Vec<&str> = text.split(' ').collect();
+    let mark = format!("@{map}");
+    words.insert(y + 1, &mark);
+    words.join(" ")
+}
+
+/// The reverse: the text without the word, and the map; 0 when there is none.
+pub(crate) fn without_map_word(text: &str) -> (std::borrow::Cow<'_, str>, usize) {
+    let of = |word: &str| word.strip_prefix('@').and_then(|map| map.parse().ok());
+    match text.split(' ').find_map(of) {
+        Some(map) => {
+            let words: Vec<&str> = text.split(' ').filter(|w| of(w).is_none()).collect();
+            (words.join(" ").into(), map)
+        }
+        None => (text.into(), 0),
+    }
+}
+
+/// Puts a map that was read back into its place.
+pub(crate) fn put_map(
+    at: Option<&mut (u16, u16)>,
+    map: usize,
+    w: &WorldState,
+) -> Result<(), &'static str> {
+    if map == 0 {
+        return Ok(());
+    }
+    if map >= w.map.maps() {
+        return Err(NO_SUCH_MAP);
+    }
+    let at = at.ok_or("a map without a place")?;
+    at.1 = row_on(map, at.1);
+    Ok(())
 }
 
 /// The stored tile at (x, y) for whoever holds the tiles in a list of its own: `width` and `height` are one map's, in
@@ -347,6 +420,19 @@ mod tests {
                     let city = [(&all, t), (&alone, y)].map(|(w, y)| w.any_city((x, y)));
                     assert_eq!(city[0], city[1]);
                 }
+            }
+            // What a civ sees of this map is what it would see there.
+            for civ in 0..8 {
+                let sees = |w: &WorldState| {
+                    let mut w = w.clone();
+                    w.reveal(civ);
+                    w.observe(&rules, civ, None)
+                };
+                let (one, mine) = (sees(&all).on_map(map), sees(&alone).on_map(0));
+                assert_eq!((one.w2, one.h), (mine.w2, mine.h));
+                assert_eq!(one.seen, mine.seen, "civ {civ}, map {map}");
+                assert_eq!(one.improvements, mine.improvements);
+                assert_eq!((one.units, one.cities), (mine.units, mine.cities));
             }
             use crate::region::RegionCache;
             let regions =

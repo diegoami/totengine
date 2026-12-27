@@ -62,7 +62,7 @@ impl HumanSession {
                         r.civ,
                         r.revision,
                         r.id,
-                        r.command.encode()
+                        r.command.saved(self.game.world.map.maps() > 1)
                     ));
                 }
             }
@@ -243,7 +243,8 @@ impl HumanSession {
                 }
             } else if let Some(rest) = line.strip_prefix("input ") {
                 let mut fields = rest.splitn(4, ' ');
-                let request = Request {
+                let map;
+                let mut request = Request {
                     civ: fields
                         .next()
                         .and_then(|v| v.parse().ok())
@@ -256,9 +257,15 @@ impl HumanSession {
                         .next()
                         .and_then(|v| v.parse().ok())
                         .ok_or("invalid request ID")?,
-                    command: Command::decode(fields.next().ok_or("missing command")?)
-                        .ok_or("invalid command")?,
+                    command: {
+                        let text = fields.next().ok_or("missing command")?;
+                        let (text, on) = crate::several_maps::without_map_word(text);
+                        map = on;
+                        Command::decode(&text).ok_or("invalid command")?
+                    },
                 };
+                let place = request.command.place_mut();
+                crate::several_maps::put_map(place, map, &session.game.world)?;
                 session.replaying = true;
                 let replayed = session.submit(request);
                 session.replaying = false;
@@ -280,6 +287,29 @@ impl HumanSession {
 }
 
 impl Command {
+    /// The place the command names, if it names one.
+    pub(crate) fn place_mut(&mut self) -> Option<&mut (u16, u16)> {
+        match self {
+            Self::Move { to, .. }
+            | Self::MoveSure { to, .. }
+            | Self::GoTo { to, .. }
+            | Self::Landfall { to, .. }
+            | Self::Paradrop { to, .. }
+            | Self::BribeUnit { to, .. } => Some(to),
+            _ => None,
+        }
+    }
+
+    /// As a checkpoint has it, with the map of the place in a game on several.
+    fn saved(mut self, several: bool) -> String {
+        let map = match self.place_mut() {
+            Some(to) if several => crate::several_maps::take_map(to),
+            _ => 0,
+        };
+        // The verb, the unit's slot and number, x and y.
+        crate::several_maps::with_map(self.encode(), 4, map)
+    }
+
     pub(super) fn encode(self) -> String {
         match self {
             Self::BeginTalks { other } => format!("talk-v1 {other}"),
@@ -880,5 +910,101 @@ mod pillage_text_tests {
             .encode(),
             "pillage 7 42 66 1"
         );
+    }
+
+    /// Midgard with its people, played by one of them on all maps: the log and the checkpoint name the map of a place by
+    /// a word of its own, and read it again; a game on the first map alone has no such word and refuses it.
+    #[test]
+    fn several_maps_have_a_word_in_log_and_checkpoint() {
+        use crate::human::{Command, Entity, HumanSession, Request};
+        use crate::several_maps::{row_on, ALL_MAPS, NO_SUCH_MAP};
+        let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+            eprintln!("skipping: no installation");
+            return;
+        };
+        let read = |rel: &str| std::fs::read(home.join(rel)).ok();
+        let (Some(save), Some(rules)) = (read("Midgard/Midgard.SCN"), read("Midgard/Rules.txt"))
+        else {
+            eprintln!("skipping: Midgard not installed");
+            return;
+        };
+        let rules = || tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
+        let start = || {
+            let policy = crate::campaign::AiPolicy::BuiltIn1;
+            HumanSession::scenario("Midgard", &save, rules(), None, 1, policy, 3).unwrap()
+        };
+        let send = |s: &mut HumanSession, command| {
+            let view = s.view();
+            s.submit(Request {
+                civ: 1,
+                revision: view.revision,
+                id: s.next_request_id().unwrap(),
+                command,
+            })
+        };
+        let mut all = start();
+        send(&mut all, Command::Corrections { which: ALL_MAPS }).unwrap();
+        // One of the person's units stands on another map (put there: nobody can cross yet).
+        let slot = all
+            .game
+            .world
+            .units
+            .iter()
+            .position(|u| u.id != 0 && u.owner == 1)
+            .unwrap();
+        let order = crate::player::Order::Move {
+            unit: slot,
+            to: (12, row_on(2, 30)),
+        };
+        let line = |game: &crate::player::Game| game.log().lines().last().unwrap().to_string();
+        all.game.submit(1, order);
+        assert!(
+            line(&all.game).contains(&format!("move {slot} 12 30 @2 = ")),
+            "{}",
+            line(&all.game)
+        );
+        let log = all.game.log().to_string();
+        let again = |log: &str| {
+            let game = start().game;
+            let skip = game.log().lines().count();
+            crate::player::Game::replay_records(*game, log.lines().enumerate().skip(skip), |_| {})
+        };
+        assert_eq!(again(&log).unwrap().log(), log);
+        // The same without the bit: refused with a sentence.
+        let without: String = log
+            .lines()
+            .filter(|l| !l.contains(" corrections "))
+            .map(|l| format!("{l}\n"))
+            .collect();
+        assert!(again(&without).err().unwrap().contains(NO_SUCH_MAP));
+
+        let mut all = start();
+        send(&mut all, Command::Corrections { which: ALL_MAPS }).unwrap();
+        let unit = Entity {
+            slot,
+            id: all.game.world.units[slot].id,
+        };
+        let far = Command::GoTo {
+            unit,
+            to: (12, row_on(2, 30)),
+        };
+        let text = all.checkpoint("x");
+        let read = |text: &str| HumanSession::restore_with(rules(), "x", text, Some((&save, None)));
+        assert_eq!(read(&text).unwrap().checkpoint("x"), text);
+        // A Go To to another map: whatever the game says to it, the saved command says the map.
+        let saved = far.clone().saved(true);
+        assert_eq!(saved, format!("goto {slot} {} 12 30 @2", unit.id));
+        assert_eq!(
+            far.saved(false),
+            format!("goto {slot} {} 12 {}", unit.id, row_on(2, 30))
+        );
+        let revision = start().view().revision;
+        let with =
+            |text: &str| text.replace("\nend\n", &format!("\ninput 1 {revision} 9 {saved}\nend\n"));
+        let plain = start().checkpoint("x");
+        assert!(read(&with(&plain)).err().unwrap().contains(NO_SUCH_MAP));
+        assert!(!read(&with(&text))
+            .err()
+            .is_some_and(|why| why.contains(NO_SUCH_MAP)));
     }
 }

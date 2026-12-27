@@ -428,6 +428,31 @@ impl Order {
     }
 }
 
+impl Order {
+    /// The place the order names, if it names one.
+    pub(crate) fn place_mut(&mut self) -> Option<&mut (u16, u16)> {
+        match self {
+            Self::Move { to, .. }
+            | Self::MoveSure { to, .. }
+            | Self::GoTo { to, .. }
+            | Self::Landfall { to, .. }
+            | Self::Paradrop { to, .. }
+            | Self::BribeUnit { to, .. } => Some(to),
+            _ => None,
+        }
+    }
+
+    /// As the order log has it, with the map of the place in a game on several.
+    fn logged(mut self, several: bool) -> String {
+        let map = match self.place_mut() {
+            Some(to) if several => crate::several_maps::take_map(to),
+            _ => 0,
+        };
+        // The verb, the unit, x and y.
+        crate::several_maps::with_map(self.to_string(), 3, map)
+    }
+}
+
 impl fmt::Display for Order {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -2256,6 +2281,7 @@ impl Game {
     }
 
     fn record_order(&mut self, civ: u8, order: Order, result: &OrderResult) {
+        let order = order.logged(self.world.map.maps() > 1);
         self.log.push_str(&format!(
             "T {} C {civ} {order} = {result}\n",
             self.world.turn
@@ -2593,6 +2619,14 @@ impl Game {
         Self::replay_records(g, lines, observer)
     }
 
+    /// An order of the log.
+    fn read_order(&self, text: &str) -> Result<Order, &'static str> {
+        let (text, map) = crate::several_maps::without_map_word(text);
+        let mut order = Order::parse(&text).ok_or("bad order")?;
+        crate::several_maps::put_map(order.place_mut(), map, &self.world)?;
+        Ok(order)
+    }
+
     pub(crate) fn replay_records<'a>(
         mut g: Game,
         lines: impl Iterator<Item = (usize, &'a str)>,
@@ -2696,7 +2730,8 @@ impl Game {
             let (civ, order) = match f.as_slice() {
                 ["T", _, "C", c, rest] => (
                     c.parse::<u8>().map_err(|_| format!("line {at}: bad civ"))?,
-                    Order::parse(rest).ok_or_else(|| format!("line {at}: bad order"))?,
+                    g.read_order(rest)
+                        .map_err(|why| format!("line {at}: {why}"))?,
                 ),
                 _ => return Err(format!("line {at}: malformed")),
             };

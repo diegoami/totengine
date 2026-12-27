@@ -94,7 +94,14 @@ Counted without tests: 226 loops over units and 183 over cities, 380 comparisons
 | generated 6 | `builtin-1` | 6 | 1 to 202 | 11,635 | `d276a1bc011974a8` |
 | generated 7 | `original-units-1` | 7 | 1 to 202 | 10,867 | `6a5b78772bdc3e27` |
 
-**Still open (1b, before anybody plays it):** the observation and what a person knows of the tiles (`Observation::seen`, the session's memory, both sized for the maps at the start), the order log's and the clients' plain y with its map, villages and terrain rules of the other maps (slice 2), `builtin-1`'s own arithmetic on the observation (`ai.rs`, `ai/strategy.rs`), saves and checkpoints with the bit, the 145 uses of `map_id` (a city in play has 0 there, so they hold as they are; to be read once more with slice 3).
+## Slice 1b: log, checkpoint, views (2026-12-27)
+
+* **One word for the map**: a place on another map is written plain, with `@map` after its y (`move 3 12 30 @2 = ...`, `goto 3 77 12 30 @2`), by `take_map` and `with_map`, and read by `without_map_word` and `put_map`, for order logs and checkpoints alike. On the first map there is no word, so older texts and every game with one map are what they were. A game that is played on the first map alone refuses the word with a sentence (`NO_SUCH_MAP`).
+* **`Observation::on_map`** cuts what a civ sees down to one map with plain places: the observation of a world with that map alone, for each of the eight seats and four maps. Clients and agents are to go through it (slice 5). Inside the engine, players and session keep the map in y.
+* What a person knows of the tiles grows with the world when the maps come in.
+* `examples/checkpoint_bytes.rs`: three games with a person (generated and Fall of Rome against the original's AI, Midgard against `builtin-1`), saved inside a round and after it by this build and by main `a14130c8`: **all six files and three order logs the same bytes, each build loads the other's** (engine run). With bit 256 Midgard's seven civs play 40 rounds, are saved and loaded.
+
+**Still open:** villages and terrain rules of the other maps (slice 2), `builtin-1`'s own arithmetic on the observation (`ai.rs`, `ai/strategy.rs`): on the other maps it does not find its way yet; the 145 uses of `map_id` once more with slice 3; notices and event texts that name a place, with the clients.
 
 **docs/evidence/mutations/README.md**
 

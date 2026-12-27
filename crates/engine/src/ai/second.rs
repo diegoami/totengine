@@ -70,6 +70,8 @@ struct Board {
     own: Vec<Vec<usize>>,
     foreign: Vec<Vec<usize>>,
     city: Vec<Option<usize>>,
+    /// Tiles beside a foreigner.
+    zone: Vec<bool>,
 }
 
 pub struct BuiltIn2 {
@@ -89,6 +91,9 @@ pub struct BuiltIn2 {
     called: HashMap<usize, usize>,
     /// Steps to the nearest foreign city by land, and the state of the board it was counted for.
     front: Option<(u64, Vec<u16>)>,
+    /// How many guards each own city should have, and the way to it for soldiers it calls, of the same state.
+    needs: HashMap<usize, usize>,
+    ways: HashMap<usize, Vec<u16>>,
     /// Since when a unit has waited before a city.
     waits: HashMap<usize, i16>,
 }
@@ -132,6 +137,8 @@ impl BuiltIn2 {
             bought: HashSet::new(),
             called: HashMap::new(),
             front: None,
+            needs: HashMap::new(),
+            ways: HashMap::new(),
             waits: HashMap::new(),
         }
     }
@@ -159,6 +166,7 @@ impl BuiltIn2 {
             own: vec![Vec::new(); n],
             foreign: vec![Vec::new(); n],
             city: vec![None; n],
+            zone: vec![false; n],
         };
         for (k, u) in obs.units.iter().enumerate() {
             if let Some(i) = Self::at(obs, (u.x, u.y)) {
@@ -175,7 +183,26 @@ impl BuiltIn2 {
                 b.city[i] = Some(k);
             }
         }
+        for i in (0..n).filter(|&i| !b.foreign[i].is_empty()) {
+            let u = &obs.units[b.foreign[i][0]];
+            for to in NEIGHBOURS.iter().filter_map(|&s| obs.beside((u.x, u.y), s)) {
+                if let Some(k) = Self::at(obs, to) {
+                    // As `builtin-1` sees it: soldiers ashore hold the land around them, ships the sea.
+                    b.zone[k] |= Self::ocean(obs, i) == Self::ocean(obs, k);
+                }
+            }
+        }
         b
+    }
+
+    /// Whether a zone of control bars the step, as far as the civ sees.
+    fn barred(&self, b: &Board, u: &UnitView, from: usize, to: usize) -> bool {
+        let held = self.base.base.base.units[usize::from(u.type_id)].held;
+        held && b.zone[from]
+            && b.zone[to]
+            && b.own[to].is_empty()
+            && b.city[to].is_none()
+            && b.city[from].is_none()
     }
 
     fn ocean(obs: &Observation, i: usize) -> bool {
@@ -383,8 +410,12 @@ impl BuiltIn2 {
         far
     }
 
-    /// How many guards the city should have.
-    fn need(&self, obs: &Observation, c: &CityView) -> usize {
+    /// How many guards the city should have, as counted this turn.
+    fn need(&self, _obs: &Observation, c: &CityView) -> usize {
+        self.needs.get(&c.index).copied().unwrap_or(1)
+    }
+
+    fn count_need(&self, obs: &Observation, c: &CityView) -> usize {
         let near = |t: Tile, d: i32| Self::distance(obs, (c.x, c.y), t) <= d;
         let threat = (obs.units.iter())
             .filter(|u| u.owner != obs.civ && near((u.x, u.y), NEAR))
@@ -496,21 +527,18 @@ impl BuiltIn2 {
         }
         let ((short, ..), c) = best?;
         let city = c.index;
-        let item = if short > 0 {
-            self.guard_type(obs)
-        } else {
-            self.army_type(obs)
+        let item = match short {
+            0 => self.army_type(obs),
+            _ => self.guard_type(obs),
         };
+        let item = item.map(|t| t as i8);
         let Some(item) = item else {
             self.bought.insert(city);
             return self.purchase(obs, b);
         };
-        if c.building != Some(item as i8) {
+        if c.building != Some(item) {
             // An improvement that is under way goes on, unless the city is in need.
-            return Some(Order::SetProduction {
-                city,
-                item: item as i8,
-            });
+            return Some(Order::SetProduction { city, item });
         }
         self.bought.insert(city);
         let quote = closer.hurry.iter().find(|q| q.0 == city).map(|q| q.1);
@@ -566,7 +594,8 @@ impl BuiltIn2 {
 
     /// The step from `u`'s tile that brings it nearest by `far`.
     fn follow(&self, obs: &Observation, b: &Board, u: &UnitView, far: &[u16]) -> Option<Tile> {
-        let here = far[Self::at(obs, (u.x, u.y))?];
+        let from = Self::at(obs, (u.x, u.y))?;
+        let here = far[from];
         let mut best: Option<(u16, i32, Tile)> = None;
         for step in NEIGHBOURS {
             let Some(to) = obs.beside((u.x, u.y), step) else {
@@ -578,6 +607,7 @@ impl BuiltIn2 {
             if foreign
                 || Self::ocean(obs, i)
                 || far[i] > here
+                || self.barred(b, u, from, i)
                 || self.been.contains(&(u.index, to.0, to.1))
             {
                 continue;
@@ -640,6 +670,7 @@ impl BuiltIn2 {
         // Soldiers are called to the cities that lack them, an empty one first.
         short.sort_by_key(|(lacks, c, has)| (*has, std::cmp::Reverse(*lacks), c.index));
         for (_, c, _) in short {
+            let way = self.ways.remove(&c.index);
             let free = |u: &&UnitView| {
                 u.owner == obs.civ
                     && u.moves_left > 0
@@ -648,17 +679,18 @@ impl BuiltIn2 {
                     && self.kind(u).soldier()
                     && self.kind(u).defense > 0
             };
-            let far = Self::steps(obs, b, [((c.x, c.y), 0)], CALL);
+            let far = way.unwrap_or_else(|| Self::steps(obs, b, [((c.x, c.y), 0)], CALL));
             let candidates = obs.units.iter().filter(free).filter_map(|u| {
                 let d = far[Self::at(obs, (u.x, u.y))?];
                 (d > 0 && d != FAR).then_some((d, u.index, u))
             });
-            let Some((_, _, u)) = candidates.min_by_key(|k| (k.0, k.1)) else {
-                continue;
-            };
-            if let Some(to) = self.follow(obs, b, u, &far) {
-                // It goes on as far as it can; the call holds for the turn.
-                let arrives = Self::at(obs, to).is_some_and(|i| far[i] == 0);
+            let nearest = candidates.min_by_key(|k| (k.0, k.1)).map(|k| k.2);
+            let step = nearest.and_then(|u| Some((u, self.follow(obs, b, u, &far)?)));
+            // It goes on as far as it can; the call holds for the turn.
+            let arrives =
+                step.is_some_and(|(_, to)| Self::at(obs, to).is_some_and(|i| far[i] == 0));
+            self.ways.insert(c.index, far);
+            if let Some((u, to)) = step {
                 if arrives || u.moves_left <= obs.movement_parts {
                     *self.called.entry(c.index).or_default() += 1;
                     self.done.insert(u.index);
@@ -788,6 +820,8 @@ impl BuiltIn2 {
         });
         let from: Vec<_> = foreign.chain(raiders.map(|u| ((u.x, u.y), 1))).collect();
         self.front = Some((state, Self::steps(obs, b, from, FAR - 1)));
+        self.ways.clear();
+        self.needs = own().map(|c| (c.index, self.count_need(obs, c))).collect();
     }
 }
 
@@ -805,6 +839,9 @@ impl Player for BuiltIn2 {
     }
 
     fn action_cap(&self) -> usize {
+        if !self.plays(ARMY) {
+            return crate::player::ACTION_CAP;
+        }
         ORDERS
     }
 

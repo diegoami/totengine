@@ -71,4 +71,7 @@ Written on 2026-12-27, before the first judged game.
 - **Then the whole**, on 1037 to 1048: the same seats against `builtin-1` alone among the original's AI, and `builtin-2` in all seats.
 - **Measured**: objectives at the deadline, a major one three.
 - **A part holds up** if the mean over all seats is higher with *chance alone* below 0.01 (pairs by seed, signs swapped, as in the bench), and no scenario is clearly worse: none with a loss at *chance alone* below 0.01, its seats taken together.
+- The unit is the seed: the difference is averaged over the seats first, so that seats that share a game count once.
 - What does not hold up is taken out.
+
+Tried in tuning (seeds 1 to 4, 8 seats, among `builtin-1` and among the original's AI) and left out: city walls on the border, and three guards for a small threat. Sums over the seats: 161 and 328 objectives without, 148 and 325 with walls, 162 and 327 with more guards. That is no difference four seeds can show, so nothing more was tuned by such knobs.

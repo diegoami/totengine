@@ -271,7 +271,22 @@ What stands out: every scripted game ends with 200 gold or less, and against the
 
 Everything here is on engine commit `5b1b2e1c`, in which a new scenario game has closed terrain (since `1103dd60`). Rows from before that commit, those above, are not comparable. Opening: the installed `FallRome/ROMFALL.scn`, West Rome in the person's seat, Deity (difficulty 5 in the file), turn 0. Every order goes through `HumanSession::submit`, as a client's does; refused orders change nothing. The result is ToTPP's count on the pre-event board of turn 111. Each game was made again from its checkpoint in a second process and gave the same board checksum and result.
 
-*The table of all strategies against both opponents is still being measured. The first twelve games of `active` against `original-units-1`, seeds 1 to 12, each replayed:* 23, 38, 31, 32, 35, 25, 22, 36, 23, 34, 27, 23. Seed 2 is a marginal victory, 38 of 96 objectives, board `8a3a29169fb0b26d`.
+| Strategy | Opponents | Seeds | Median | Lowest to highest | 37 or more |
+| --- | --- | --- | --- | --- | --- |
+| `end-turn` | `original-units-1` | 1 to 8 | 6.5 | 3 to 10 | 0 |
+| `hold` | `original-units-1` | 1 to 8 | 14.5 | 11 to 22 | 0 |
+| `retake` | `original-units-1` | 1 to 8 | 16 | 11 to 29 | 0 |
+| `trade` | `original-units-1` | 1 to 8 | 20 | 8 to 25 | 0 |
+| `active` | `original-units-1` | 1 to 24 | 25 | 13 to 38 | 1 (seed 2: 38) |
+| `active`, seeds not tuned on | `original-units-1` | 9 to 24 | 23 | 13 to 34 | 0 |
+| `end-turn` | `builtin-1` | 1 to 8 | 9 | 6 to 15 | 0 |
+| `hold` | `builtin-1` | 1 to 8 | 29 | 24 to 33 | 0 |
+| `retake` | `builtin-1` | 1 to 8 | 30.5 | 25 to 40 | 1 (seed 4: 40) |
+| `active` | `builtin-1` | 1 to 24 | 33 | 31 to 37 | 1 (seed 11: 37) |
+
+`trade` against `builtin-1` was not finished. The victory of seed 2 has the board `8a3a29169fb0b26d`, 38 of 96 objectives. An earlier state of the player, `9e637d29`, won five of seeds 1 to 8 against `builtin-1` (38, 37, 37, 33, 38, 35, 31, 37, each replayed); what was added later for the harder opponent costs points there. On seeds it was not tuned on, `active` wins no game against `original-units-1`.
+
+**These rows are superseded.** Main has since spent the Assassin after a victory, and a repair of what computer players may build is on its way; both change how games go. On `6fd6f1c7`, with the spent Assassin and with raids added to the player, seed 2 gave 37 of 95, a marginal victory, board `da40c9d04a4a22ac`, replayed. The comparison with the original's AI in the same seat waits for the repaired commit. None of 492 saved games of this player orders a row of `@UNITS` after the 61st, so its own orders do not depend on the repair; its opponents' do.
 
 `active` differs from `hold` in what the trials below showed to matter:
 
@@ -297,5 +312,23 @@ Trials on the way, all against `original-units-1`, seeds 1 to 8, one change at a
 | Lost objectives attacked from turn 100 | 31 | 29.6 |
 
 The settings were chosen on seeds 1 to 8 against `original-units-1`. Seeds 9 to 24 of that opponent, and all seeds of `builtin-1`, were not used to choose the final ones, except that seeds 9 to 16 were looked at once for the luxuries.
+
+Two last rounds of tuning on engine `8e1b2162`, seeds 1 to 16 against `original-units-1`, not replayed, brought no gain. The spread between seeds is about six points, so a mean has an error of about 1.6. The player stays as it was on `5b1b2e1c`.
+
+| Setting | Median | Mean |
+| --- | --- | --- |
+| **As it is: garrisons 6 and 3, Assassins, no raids** | 26 | 25.6 |
+| Raids: spare guards and Assassins march together | 25.5 | 24.6 |
+| Garrisons 4 and 2 | 22 | 22.5 |
+| Garrisons 8 and 4 | 21.5 | 23.0 |
+| Scholae instead of Assassins | 26 | 24.9 |
+| No strikers | 28 | 25.1 |
+| Purchases up to 250 gold | 24 | 23.8 |
+| Bolder ways to besieged cities | 24.5 | 23.9 |
+| Spare guards evened out between objective cities | 20.5 | 21.5 |
+| The same without strikers | 24.5 | 24.4 |
+| The same over 20 steps, major garrisons of 5 | 26 | 25.4 |
+
+The code of the raids is in commit `6b89012e`, that of the evening out in `a4081645`.
 
 Of the four questions: (a) the first five turns cost only Eburacum, which falls in the first round with twenty enemies within three steps, and Arelate, held by the barbarians from the start, comes back; (b) peace is made with the Francs and the Visigoths, while the Anglo-Saxons, Vandals and Huns offered no talks in the two games whose contacts were printed (seeds 5 and 9); (c) late retaking showed no gain; (d) inciting and bribing were not tried, as the gold is spent on garrisons by about turn 15.

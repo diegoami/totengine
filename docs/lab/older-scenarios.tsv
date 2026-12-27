@@ -1,0 +1,25 @@
+title	age	wiki page	archive	file inside	number	last turn	objective points at the start	protagonist (civ number, 0 none)	thresholds: decisive victory, marginal victory, marginal defeat, decisive defeat
+Hundred Years' War	Middle Ages	https://sleague.civfanatics.com/index.php/Hundred_Years%27_War	https://sleague.civfanatics.com/images/8/8a/HundredYrs.zip	HundredYrs/HundredYrs.scn	0x2c	0	0		
+The Age of Crusades	Middle Ages	https://sleague.civfanatics.com/index.php/The_Age_of_Crusades	https://sleague.civfanatics.com/images/5/50/AgeOfCrusades.zip	MEDIEVAL.SCN	0x2c	500	0		
+The Viking Age	Middle Ages	https://sleague.civfanatics.com/index.php/The_Viking_Age	https://sleague.civfanatics.com/images/0/01/90223_VikingAge.zip	Viking Age/Viking Age.scn	0x2c	350	0		
+Reconquista	Middle Ages	https://sleague.civfanatics.com/index.php/Reconquista	https://sleague.civfanatics.com/images/9/90/Reconquista.zip	Reconq.scn	0x28	200	0		
+War of the Roses	Middle Ages	https://sleague.civfanatics.com/index.php/War_of_the_Roses	https://sleague.civfanatics.com/images/3/3e/Rosewar.zip	ROSEWAR.SCN	0x28	365	0		
+The Teutonic Knights (Die Ordensritter)	Middle Ages	https://sleague.civfanatics.com/index.php/The_Teutonic_Knights_%28Die_Ordensritter%29	https://sleague.civfanatics.com/images/e/ec/Orden.zip	orden.scn	0x28	200	0		
+The Italian Wars	Renaissance and early modern	https://sleague.civfanatics.com/index.php/The_Italian_Wars	https://sleague.civfanatics.com/images/2/21/Italien.zip	Italy.scn	0x2c	200	0		
+The Spanish Armada v1.4	Renaissance and early modern	https://sleague.civfanatics.com/index.php/The_Spanish_Armada_v1.4	https://sleague.civfanatics.com/images/2/22/Armada14.zip	armada.scn	0x2c	61	41	6	24 12 10 8
+The Thirty Years' War v2.3	Renaissance and early modern	https://sleague.civfanatics.com/index.php/The_Thirty_Years%27_War_v2.3	https://sleague.civfanatics.com/images/c/c8/30yw23.zip	30years.SCN	0x28	122	253	0	60 45 35 25
+The English Civil War v2.3	Renaissance and early modern	https://sleague.civfanatics.com/index.php/The_English_Civil_War_v2.3	https://sleague.civfanatics.com/images/5/56/1642-49_23.zip	1642-49.scn	0x28	77	0		
+Sengoku Jidai v2.0	Renaissance and early modern	https://sleague.civfanatics.com/index.php/Sengoku_Jidai_v2.0	https://sleague.civfanatics.com/images/2/2a/Sengoku2.0.zip	sengoku/sengoku.scn	0x2c	120	0		
+The Habsburg Bid for Mastery v2.0	Renaissance and early modern	https://sleague.civfanatics.com/index.php/The_Habsburg_Bid_for_Mastery_v2.0	https://sleague.civfanatics.com/images/5/5d/Habsburg20.zip	habsburg.scn	0x28	406	146	4	116 87 58 29
+The Age of Napoleon v1.2	Napoleonic	https://sleague.civfanatics.com/index.php/The_Age_of_Napoleon_v1.2	https://sleague.civfanatics.com/images/e/e6/TAONv1.2.zip	TAONv1.2/The Age of Napoleon.scn	0x2c	228	22	3	
+Bonaparte II	Napoleonic	https://sleague.civfanatics.com/index.php/Bonaparte_II	https://sleague.civfanatics.com/images/1/13/Boney2F.zip	bonapart.scn	0x28	75	251	3	120 50 36 30
+War of 1812 v1.2	Napoleonic	https://sleague.civfanatics.com/index.php/War_of_1812_v1.2	https://sleague.civfanatics.com/images/d/d6/Warmil12.zip	1812.scn	0x28	48	28	5	27 24 20 10
+Blood and Iron v2.01	Industrial	https://sleague.civfanatics.com/index.php/Blood_and_Iron_v2.01	https://sleague.civfanatics.com/images/8/88/BloodandIron201.zip	blood&iron201.scn	0x2c	296	170	0	136 102 68 34
+The Boer War v1.4	Industrial	https://sleague.civfanatics.com/index.php/The_Boer_War_v1.4	https://sleague.civfanatics.com/images/b/b0/Boerwar14.zip	BoerWar.scn	0x28	187	39	5	25 18 12 6
+The Great Game - Russia and England in Central Asia v2	Industrial	https://sleague.civfanatics.com/index.php/The_Great_Game_-_Russia_and_England_in_Central_Asia_v2	https://sleague.civfanatics.com/images/8/8d/Ggame2.zip	grtgame.scn	0x28	168	166	1	98 76 56 26
+The First World War v2.0	First World War	https://sleague.civfanatics.com/index.php/The_First_World_War_v2.0	https://sleague.civfanatics.com/images/d/d8/WW1_20.zip	WW1V2.SCN	0x28	53	160	3	90 75 60 40
+World War One v2.0	First World War	https://sleague.civfanatics.com/index.php/World_War_One_v2.0	https://sleague.civfanatics.com/images/4/40/WorldWarOne20.zip	worldwarone.scn	0x2c	60	201	3	100 80 60 40
+Iron Curtain v1.2	Cold War	https://sleague.civfanatics.com/index.php/Iron_Curtain_v1.2	https://sleague.civfanatics.com/images/0/0f/Version_1.2.zip	Iron Curtain.scn	0x2c	200	168	1	50 40 30 20
+The Falklands War v2.1	Cold War	https://sleague.civfanatics.com/index.php/The_Falklands_War_v2.1	https://sleague.civfanatics.com/images/f/fc/Falklands21.zip	falkland.scn	0x28	12	9	5	9 6 3 0
+Yom Kipur -Day of Treason v2.0 + Mod	Cold War	https://sleague.civfanatics.com/index.php/Yom_Kipur_-Day_of_Treason_v2.0_%2B_Mod	https://sleague.civfanatics.com/images/b/b3/Yom_Kipur_-Day_of_Treason_1973_v2.0.zip	Yom Kipur War.scn	0x2c	37	35	5	20 14 14 5
+Six Days and Six Hours	Cold War	https://sleague.civfanatics.com/index.php/Six_Days_and_Six_Hours	https://sleague.civfanatics.com/images/7/72/Six.zip	1967.scn	0x2c	200	0		

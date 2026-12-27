@@ -606,7 +606,9 @@ fn what_reaches_from_map_to_map() {
             research_cost: 30_000,
             flags: 0,
         };
-        crate::trade_route::route_revenue(w, &rules, &delivery, 200, 201, &mut || 0)
+        [(200, 201), (201, 200)].map(|(home, dest)| {
+            crate::trade_route::route_revenue(w, &rules, &delivery, home, dest, &mut || 0)
+        })
     };
     (w.cities[200].route_trade, w.cities[201].route_trade) = (20, 20);
     // Two landmasses either way, so only the miles could differ.
@@ -616,7 +618,7 @@ fn what_reaches_from_map_to_map() {
     let i = one.map.stored_index(next.0, next.1).unwrap();
     one.map.landmass[i] = 63;
     assert_eq!(revenue(&one), far);
-    assert!(far > 0);
+    assert!(far[0] > 0 && far[1] > 0);
     // Their own map only.
     assert_eq!(w.nearest_city(next.0, next.1).map(|c| c.0), Some(200));
     assert_eq!(w.nearest_city(there.0, there.1).map(|c| c.0), Some(201));
@@ -686,7 +688,11 @@ fn events_name_a_map() {
     let engine = |text: &str| EventEngine::new(tot_kit::parse_events(text).unwrap());
     let place = |w: &WorldState, map: usize| {
         let good = |w: &WorldState, at: (u16, u16), i: usize| {
-            i / w.map.surface() == map && free_land(w, at, i)
+            // Free on the first map as well, where a game on that one alone puts it.
+            let first = i % w.map.surface();
+            i / w.map.surface() == map
+                && free_land(w, at, i)
+                && free_land(w, w.map.place(first), first)
         };
         tile(w, 50, good)
     };
@@ -718,12 +724,14 @@ fn events_name_a_map() {
         // A game on the first map alone takes the place there, or nowhere, as it always has.
         let (sav, _) = midgard().unwrap();
         let mut old = crate::boot(&sav, 1);
-        let mut events = engine(&file.replace(&format!("map={map}\n"), ""));
-        for (_, applied) in old.fire_event(&ours, &mut events, "UNITKILLED", &battle(0)) {
-            if let Applied::Created { at: made, .. } = applied {
-                assert_eq!(made, (at.0, plain));
-            }
-        }
+        // (Civ 3 has nobody on the first map.)
+        let file = file.replace(&format!("map={map}\n"), "");
+        let mut events = engine(&file.replace(&owner, &old.civ_name(2)));
+        let done = old.fire_event(&ours, &mut events, "UNITKILLED", &battle(0));
+        let [(_, Applied::Created { at: made, .. })] = done.as_slice() else {
+            panic!("{done:?}");
+        };
+        assert_eq!(*made, (at.0, plain));
         // The units of that map alone go, to a place on it.
         let file = format!(
             "@IF\nUNITKILLED\nunit=ANYUNIT\nattacker=ANYBODY\ndefender=ANYBODY\n@THEN\nMOVEUNIT\nunit=ANYUNIT\nowner={owner}\nmap={map}\n\
@@ -883,4 +891,31 @@ fn raids_and_airlifts_know_one_map() {
     let none = raids(&w);
     eprintln!("{some} raiders, without a city on the first map {none}");
     assert!(some > 20 && none == 0);
+}
+
+/// A civ that loses its capital builds the next one on the same map or not at all (`0x53ccd4`).
+#[test]
+fn the_next_capital_is_on_the_same_map() {
+    for (map, moves) in [(0, true), (2, false)] {
+        let Some((mut w, rules, ..)) = pair(0) else {
+            eprintln!("skipping: Midgard not installed");
+            return;
+        };
+        for c in &mut w.cities {
+            c.city_id = 0;
+        }
+        let on = |map: usize| {
+            move |w: &WorldState, at: (u16, u16), i: usize| {
+                i / w.map.surface() == map && free_land(w, at, i)
+            }
+        };
+        let (at, next) = (tile(&w, 300, on(0)), tile(&w, 600, on(map)));
+        // (Slot 0 is never chosen, and the smallest gap would do.)
+        city(&mut w, 200, 2, at, 12);
+        city(&mut w, 201, 2, next, 14);
+        w.cities[200].buildings[0] |= 2;
+        (w.treasury[2], w.city_counts[2]) = (20_000, 2);
+        w.capture_for_incite(&rules, 200, 1, 0);
+        assert_eq!(w.cities[201].has_building(1), moves, "map {map}");
+    }
 }

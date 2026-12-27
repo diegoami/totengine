@@ -30,7 +30,7 @@ Branch `claude/row9-original-ai-clients`. Only what is seen changes: no rule, fo
 
 A ground with its edges is one picture, put together once (`Atlas::picture`, name `terrain-2-1~3...s`). The browser page does that itself from 59 small pictures more, and it now also draws the pictures that lie on one tile (ground, river, field, roads) as one. **Engine run**, headless Chromium without a graphics card, film view of 1920 x 1080, milliseconds to draw, median of three runs, before and after:
 
-| | Usual zoom | One step out... | ...and two |
+| | Size 1 | Size 1/2 (level -4, the last with edges) | Size 1/4 (no edges) |
 | --- | --- | --- | --- |
 | Fall of Rome | 18.7 / **17.0** | 22.9 / **22.3** | 33.4 / **19.0** |
 | Hannibal | 15.4 / **13.0** | 20.1 / **19.2** | 27.1 / **23.6** |

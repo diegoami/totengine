@@ -1,0 +1,13 @@
+[
+ ["not with a destination already", "if u.orders == GOTO_ORDERS || !self.is_ocean", "if u.orders == 255 || !self.is_ocean"],
+ ["on the sea alone", "|| !self.is_ocean_tile(i32::from(u.x), i32::from(u.y))", "|| self.is_ocean_tile(i32::from(u.x), i32::from(u.y))"],
+ ["grounds no unit lands on", "        sites.landing[0] = landing;\n        let anywhere", "        let _ = landing;\n        let anywhere"],
+ ["a type that stands anywhere", "let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x10 != 0;", "let anywhere = false;"],
+ ["all eight neighbours", "(0..8).find(|&j| {", "(0..7).find(|&j| {"],
+ ["the first that passes", "(0..8).find(|&j| {", "(0..8).rev().find(|&j| {"],
+ ["not onto the sea", "                && !sites.is_ocean(x, y, 0)\n                && (anywhere", "                && (anywhere"],
+ ["land that counts for the civ", ".is_some_and(|&n| n != 0)", ".is_some()"],
+ ["nothing there, nowhere to go", "        if size == 0 {", "        if size == 255 {"],
+ ["any count will do", "        if size == 0 {", "        if size <= 1 {"],
+ ["east and west", "let x = self.wrap_x(i32::from(u.x) + i32::from(dx));", "let x = self.wrap_x(i32::from(u.x) - i32::from(dx));"]
+]

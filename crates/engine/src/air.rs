@@ -59,6 +59,10 @@ pub(crate) const SPENT_ATTACKERS: u32 = 1;
 /// have a unit more, a remark of the file, which their cities may be building.
 pub(crate) const UNIT_TABLE: u32 = 8;
 
+/// [`WorldState::corrected`]: a computer's unit spoils a tile that holds several improvements
+/// ([`WorldState::pillage_by_barbarian`]); older barbarians leave such a tile alone.
+pub(crate) const PILLAGERS: u32 = 16;
+
 /// The corrections that make a difference under these rules.
 pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
     let types = rules.section("UNITS").map_or(0, |s| s.rows.len());
@@ -67,6 +71,7 @@ pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
     let by_road = crate::movement::road_steps(rules) != 3;
     let remarks = rules.unit_types() < rules.unit_names().len();
     crate::founding::LATE_FIRST_CITY
+        | PILLAGERS
         | (if remarks { UNIT_TABLE } else { 0 })
         | (if concerned { SPENT_ATTACKERS } else { 0 })
         | (if by_road {
@@ -675,7 +680,7 @@ pub(crate) mod tests {
     fn native_spent_attacker_vectors() {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let rules = rules();
-        let always = crate::founding::LATE_FIRST_CITY;
+        let always = crate::founding::LATE_FIRST_CITY | PILLAGERS;
         assert_eq!(useful_corrections(&rules), SPENT_ATTACKERS | always);
         // With missiles alone there is nothing to correct: those were spent all along.
         let mut missiles = rules.clone();

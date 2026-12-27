@@ -44,9 +44,10 @@
 //! modifier alone and together; the replay compares strengths, firepowers,
 //! rounds, draws, damage, promotion and loser (#815).
 //!
-//! Not applied: the doubled surprise attack on a person
+//! The doubled surprise attack on a person
 //! ([`WorldState::surprise_attack`](crate::WorldState::surprise_attack) says
-//! when), the fall of a government that breaks its word, the blast of an
+//! when) and the fall of a government that breaks its word are those of
+//! `original-units-1` alone. Not applied: the blast of an
 //! attack of 99 or more on a defended tile, and battles with game flag `0x10`
 //! clear, which the original stops after one round.
 
@@ -880,8 +881,9 @@ impl crate::WorldState {
     /// being at war with it.
     ///
     /// [`Self::attack`] does not ask it: the original ends the treaties and declares the war in the same battle
-    /// (MAKEAGGRESSION, `0x5424cc`), so only the first attack is doubled, while the engine's computer
-    /// players keep ignoring treaties ([`crate::treatymove`]) and every attack of theirs would be.
+    /// (MAKEAGGRESSION, `0x5424cc`), so only the first attack is doubled, while the engine's other computer
+    /// players keep ignoring treaties ([`crate::treatymove`]) and every attack of theirs would be. The attacks of
+    /// `original-units-1` do ask it, before the treaties end (`break_faith` in `native_ai::step`).
     pub fn surprise_attack(&self, attacker: u8, defender: u8) -> bool {
         let (a, d) = (usize::from(attacker & 7), usize::from(defender & 7));
         let (of_defender, of_attacker) = (self.diplomacy[a][d], self.diplomacy[d][a]);
@@ -931,7 +933,12 @@ impl crate::WorldState {
     /// kept a stack-mate alive. The attacker stays on its tile and spends
     /// one movement point (oracle: moves spent 0 → 15).
     pub fn attack(&mut self, rules: &Rules, attacker_idx: usize, x: u16, y: u16) -> Option<Battle> {
-        self.fight(rules, attacker_idx, x, y, false)
+        // The native driver ends the treaties before it gives the order, and says what they were.
+        let surprise = self
+            .native_ai
+            .as_mut()
+            .is_some_and(|ai| std::mem::take(&mut ai.surprise));
+        self.fight(rules, attacker_idx, x, y, surprise)
     }
 
     /// [`Self::attack`], and whether it is a [surprise](Self::surprise_attack).
@@ -1265,13 +1272,11 @@ mod tests {
             w.combat_rng = CrtRand::new(f[11].parse().unwrap());
             let surprise = w.surprise_attack(a, d);
             let government: u8 = f[10].parse().unwrap();
-            if surprise && government >= 5 {
-                // `0x541fcb`: a computer's republic or democracy that breaks its word may fall (`0x528781`,
-                // which draws once more). The engine does not have that rule.
-                let roll = w.combat_rng.rand() % 100;
-                if roll >= if government == 5 { 50 } else { 0 } {
-                    w.combat_rng.rand();
-                }
+            w.governments[usize::from(a)] = government;
+            w.ai_state.reputation = [0; 8];
+            // The fall itself (`0x528781`) begins with one draw more.
+            if surprise && w.breach_costs_government(&rules, a, d) {
+                w.combat_rng.rand();
             }
             let defender = w.select_defender(&rules, &w.units[0], to.0, to.1).unwrap();
             let s = w.strengths(&rules, &w.units[0], &w.units[defender], to, Some(surprise));

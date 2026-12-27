@@ -392,6 +392,30 @@ impl WorldState {
         Ok(out)
     }
 
+    /// What a computer's unit does: the worker alone, which picks for itself, without the menu a person is asked and
+    /// without the command's tests.
+    pub(crate) fn pillage_by_itself(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+    ) -> Result<Pillaged, &'static str> {
+        self.pillage_work(rules, unit, 0, Treaty::Answer(true))
+    }
+
+    /// The barbarians of older games go by the command, whose menu refuses them where a tile holds several
+    /// improvements ([`crate::air::PILLAGERS`]).
+    pub(crate) fn pillage_by_barbarian(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+    ) -> Result<Pillaged, &'static str> {
+        if self.corrected(crate::air::PILLAGERS) {
+            self.pillage_by_itself(rules, unit)
+        } else {
+            self.pillage(rules, unit, 0, true)
+        }
+    }
+
     /// The worker `0x4a35da(unit, choice)`; `choice` 0 lets it pick.
     pub(crate) fn pillage_work(
         &mut self,
@@ -936,6 +960,48 @@ mod tests {
         assert_eq!(auto_mask(9, 0x0C | 0x10), ROAD);
         assert_eq!(auto_mask(9, 0x0C | 0x30), RAILROAD);
         assert_eq!(auto_mask(9, 0x0C), MINE);
+    }
+
+    /// A computer's unit calls the worker, never the menu: where the native worker spoils one of several improvements,
+    /// so does it. The barbarians of older games go by the command, which refuses them there.
+    #[test]
+    fn a_computers_unit_picks_for_itself() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let rules = rules();
+        let (mut several, mut one) = (0, 0);
+        for line in include_str!("../../../docs/evidence/pillage-vectors.txt")
+            .lines()
+            .filter(|l| l.starts_with("cmd "))
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            let (mut old, slot, _) = probe_world(&base, &f);
+            old.corrections = 0;
+            let Ok(entries) = old.pillage_menu(&rules, slot) else {
+                continue;
+            };
+            let u = &old.units[slot];
+            let i = old.map.stored_index(u.x, u.y).unwrap();
+            let (kind, before) = (u.type_id, old.map.improvements[i]);
+            if old.is_human(u.owner) {
+                continue;
+            }
+            let mut new = old.clone();
+            new.corrections = crate::air::PILLAGERS;
+            let mut own = old.clone();
+            own.pillage_by_itself(&rules, slot).unwrap();
+            let done = new.pillage_by_barbarian(&rules, slot).unwrap();
+            assert_eq!(own.map.improvements, new.map.improvements, "{line}");
+            assert_eq!(done.cleared, auto_mask(kind, before), "{line}");
+            assert_eq!(new.map.improvements[i], before & !done.cleared, "{line}");
+            let refused = old.pillage_by_barbarian(&rules, slot).is_err();
+            assert!(refused || entries.len() < 2, "{line}");
+            *(if entries.len() < 2 {
+                &mut one
+            } else {
+                &mut several
+            }) += 1;
+        }
+        assert!(several > 20 && one > 20, "{several} {one}");
     }
 
     /// The player's command applies the treaty-break consequences `0x44af04`

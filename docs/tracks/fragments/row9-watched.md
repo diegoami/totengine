@@ -55,7 +55,7 @@ Five or six West Roman units (seed 7, turns 32 to 40) go a step north and a step
 
 **Peace on paper in Hannibal.** In all three games every war ends at turn 32. *Native rule* (`relations.rs`, `0x5294bb`): every sixteenth turn a civ forgets those it has not met since, and with them the war. The scenario's NEGOTIATION clauses forbid Rome, Carthage, Macedon and the Tribes to talk, and who may not talk does not meet. They fight on all the same: cities change hands between Rome and Carthage throughout all three games. Only what shows "at war" is wrong, for example in the watching mode. Each half is native; that the two together do this in the original is concluded, not shown.
 
-**Rome hoards and stands still.** By turn 100, 24 to 41 of its 47 cities make money (Capitalization), and some 380 of its 550 units are Roman Garrisons. The Rules give Rome's best infantry no movement (Hastatii, Roman Garrison: 0), and its legions come from events. It was written for a person who plays Carthage. The choice of what to build is native in its own probes and was **not** compared on these positions.
+**Rome hoards and stands still.** *(The original does the same, see the last section.)* By turn 100, 24 to 41 of its 47 cities make money (Capitalization), and some 380 of its 550 units are Roman Garrisons. The Rules give Rome's best infantry no movement (Hastatii, Roman Garrison: 0), and its legions come from events. It was written for a person who plays Carthage. The choice of what to build was compared on these positions later, see the last section.
 
 ## Fault 3, found late and repaired: cities that build a remark
 
@@ -84,3 +84,45 @@ The first version of this page said that nothing was to be repaired in Hannibal.
 | Fall of Rome 23 | 12-11-0-18-4-37-47 | 16-9-1-22-7-34-44 |
 
 Macedon wakes up, and Carthage has a quarter more units. **Rome still hoards 30,000 and makes money in most cities**: that part is the scenario's. The outcomes of a seed are other ones now; the table of AE games in [row9-road-steps.md](row9-road-steps.md) is from before.
+
+## What a city builds, asked on whole positions (2026-12-27)
+
+**Native probe:** `tools/production_live_check.py`, evidence [`production-live.json`](../../evidence/production-live.json). The engine plays Hannibal, the Fall of Rome and AE 1200 BC with `original-units-1` in every seat and keeps the world before every so-manyth question. The unpatched wrapper `0x434d81(city, 99)`, with its chooser `0x47e26b`, answers on the same position. What the last city recalculation published (`0x6537d0..0x65389c`) is the engine's own; that and the unit loop are the limits of this claim.
+
+| Scenario, seed 7 | Asked | Equal: the item and the random state left |
+| --- | --- | --- |
+| Hannibal, 200 turns | 141 | **141** |
+| of them Rome with 10,000 gold or more | 46 | **46** |
+| of them Rome with 28,000 gold or more | 18 | **18** |
+| The Fall of Rome, to its end | 66 | **66** |
+| AE 1200 BC, to its end | 190 | **190** |
+
+**Rome's gold.** Rome builds what the original would build on the same positions, in the years in which its gold stands at the cap too. The purchase (`0x4c821f`, native in 2,000 contexts) never buys an item outright; it adds a fraction of the gold to what is being built. So the hoard is the original's behaviour under this scenario's Rules, not a fault of ours.
+
+**Found by it and repaired:** a computer's city with no food to spare may be given an irrigated tile (`0x47ea70`). The question whether a tile can be irrigated (`0x56cf7a`) reads the government from which a computer does it; the engine handed it the turns the work takes, so that hardly any city got its tile. `original-units-1` alone, at once. **Native probe:** `tools/hungry_city_tile_check.py`, 1,500 cities, 504 of them with a tile, all replayed equal from the Rules' text to the tile ([`hungry-city-tile.json`](../../evidence/hungry-city-tile.json)); 17 of 17 mutations killed.
+
+**What moves the games** (engine runs, Fall of Rome, `original-units-1` in every seat, cities at turn 112, civs 0 to 7):
+
+| Seed | `76d8ac55` | caravans at sea | and the irrigated tiles (gifts) |
+| --- | --- | --- | --- |
+| 7 | 11-21-17-0-18-7-48-12 | 12-35-3-2-16-8-61-4 | 12-26-11-1-16-9-43-18 (197) |
+| 16 | 12-40-4-2-17-6-37-21 | 15-32-3-2-22-6-34-29 | 10-47-4-0-14-2-65-3 (160) |
+| 23 | 8-16-9-1-22-7-34-44 | 6-23-10-1-17-6-37-41 | 11-17-8-4-16-8-38-40 (149) |
+
+Pillaging moves no watched game: the AI and the barbarians pillage only where the nearest city is a person's. With a person as West Rome who only ends turns, seed 16, 110 turns: 72 pillages, 48 of them on tiles with several improvements. Of a road and a mine the mine goes first (`0x4a3762`); Partisans take the road. A caravan on a ship that finds no way ashore goes on to choose a city (`0x5109a1`), which is what moves the watched games; there are 58 to 69 such decisions in one. **Native:** every visit of a caravan at sea in two whole watched games (seeds 16 and 7, to turn 112) given to the original's unit loop, 152 of 152 equal (a one-off run of the visit probe, not in the evidence file, which samples only two of them).
+
+## Five visits that differed for reasons not known, traced
+
+| Visit | Cause | Whose |
+| --- | --- | --- |
+| Hannibal, a unit too many | the scenario's event UNITKILLED "Gallic Warriors" creates new ones at (36,36); the probe runs no events | nobody's |
+| AE 1200 BC, a meeting too few | the caravan meets the person's unit, the game stops for the talk, the visit goes on as a second one | nobody's |
+| AE 1200 BC, a caravan's mission byte and one draw | the way ashore from a ship (`0x510793..0x510983`) was not ported | older gap, **repaired**; native, 1,200 contexts, 11 of 11 mutations killed |
+| 429dec.sav, a note missing | a computer's unit pillaged by the person's command, whose menu refuses it where a tile holds several improvements | older gap, **repaired**: the worker `0x4a35da` alone; barbarians of all policies too |
+| 429dec.sav, the random state | a surprise attack on a person counts double (`0x541f00`), and a Republic or Democracy may fall over it (`0x541fcb`, `0x528781`) | older gap, **repaired**; held to the 160 surprises among the 3,680 native battles |
+
+None came with the repair of the unit table. The original's own slip in the caravan's choice is kept: it counts its own civ's cities for the other civs too (`0x51091c`).
+
+`Command::Corrections` bit 16 (`PILLAGERS`) is for the barbarians of the other policies' new games. The rest concerns `original-units-1` alone and holds at once. A checkpoint of that policy in which one of these cases came up is refused.
+
+The export of a world to the probes wrote four bytes too many of the table of advances, over the places of the Pyramids and the Colosseum. It is repaired; the visit evidence is written anew with it.

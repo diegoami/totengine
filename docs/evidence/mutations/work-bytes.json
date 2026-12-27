@@ -1,0 +1,6 @@
+[
+ ["the turns for the government", "                minimum(9),", "                work.turns[0] as i8,"],
+ ["mining's turns for the government", "                minimum(13),", "                work.turns[1] as i8,"],
+ ["the governments the other way round", "                minimum(9),\n                minimum(13),", "                minimum(13),\n                minimum(9),"],
+ ["the results the other way round", "                work.results[0],\n                work.results[1],", "                work.results[1],\n                work.results[0],"]
+]

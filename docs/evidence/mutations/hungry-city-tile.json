@@ -1,0 +1,15 @@
+[
+ ["at exactly nothing to spare", "let mut look_for_gift = input.food_surplus == 0", "let mut look_for_gift = input.food_surplus <= 0"],
+ ["not a person's city", "        && !is_human(input.owner, input.human_mask)\n        && input.city_flags & 0x40 == 0", "        && input.city_flags & 0x40 == 0"],
+ ["not a city with the flag", "        && input.city_flags & 0x40 == 0\n", ""],
+ ["not with Settlers to feed", "        && input.settlers == 0;", "        ;"],
+ ["only where irrigating comes first", "            && tile.irrigation == 1\n", "            && tile.irrigation >= 1\n"],
+ ["only where nothing is irrigated yet", "            && tile.improvements & 4 == 0\n            && tile.irrigation_rule < 0", "            && tile.irrigation_rule < 0"],
+ ["not where it makes other ground", "            && tile.irrigation_rule < 0\n", ""],
+ ["the last tile", "            candidate = Some((ring_slot, tile));", "            candidate = candidate.or(Some((ring_slot, tile)));"],
+ ["wheat ends the search", "            if tile.terrain == 1 && tile.resource {", "            if tile.terrain == 99 && tile.resource {"],
+ ["wheat alone", "            if tile.terrain == 1 && tile.resource {", "            if tile.terrain == 1 {"],
+ ["not where a person sees it", "candidate.filter(|(_, t)| t.visible_to & input.human_mask == 0)", "candidate.filter(|_| true)"],
+ ["a road unless on a river", "improvement_bits: if tile.river { 4 } else { 0x14 },", "improvement_bits: 0x14,"],
+ ["the city is fed", "        out.food_surplus += 1;", "        out.food_surplus += 0;"]
+]

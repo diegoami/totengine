@@ -356,7 +356,8 @@ pub(super) fn export_world(out: &mut impl Write, w: &WorldState, rules: &Rules) 
             overlay(out, address, &map.known_improvements[civ - 1]);
         }
     }
-    overlay(out, 0x6076d2, &knowledge);
+    // A hundred advances; the places of the wonders follow at once (`0x607736`).
+    overlay(out, 0x6076d2, &knowledge[..100]);
 }
 
 pub(super) fn export_rules(out: &mut impl Write, rules: &Rules) {

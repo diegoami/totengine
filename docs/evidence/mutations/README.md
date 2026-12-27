@@ -227,6 +227,9 @@ when a later fix added breakages.
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
 | `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 15 of 16; "the start is no tile of the walk" survives, before and after row 14 |
+| `caravan-ashore.json` | `crates/engine/src/ai_caravan.rs` | `caravan_ashore` | 11 |
+| `hungry-city-tile.json` | `crates/engine/src/original_production/effects.rs` | `hungry_city` | 13 |
+| `work-bytes.json` | `crates/engine/src/native_ai/frame.rs` | `work_bytes` | 4 |
 | `late-first-city.json` | `crates/engine/src/founding.rs` | `late_first_city` | 13 |
 | `mixed-bots.json` | `crates/engine/src/native_ai/mixed.rs` | `mixed` | 12 |
 | `spent-attacker.json` | `crates/engine/src/air.rs` | `spent_attacker` | 11 |

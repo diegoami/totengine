@@ -3964,7 +3964,7 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
     let mut plain = start(rules());
     plain.ask_corrections().unwrap();
     // The help for a late first city (4) is for all rules; these need no other.
-    assert!(plain.checkpoint("x").contains(" corrections 4\n"));
+    assert!(plain.checkpoint("x").contains(" corrections 20\n"));
     let spending = || {
         let mut rules = rules();
         let land = (0..rules.sections["UNITS"].rows.len())
@@ -3991,11 +3991,11 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
     choose(&mut s);
     send(&mut s, Command::EndTurn);
     let text = s.checkpoint("x");
-    assert_eq!(text.matches(" corrections 5\n").count(), 1);
+    assert_eq!(text.matches(" corrections 21\n").count(), 1);
     let loaded = HumanSession::restore_with(spending(), "x", &text, Some((&save, None))).unwrap();
     assert!(loaded.game.world.corrected(crate::air::SPENT_ATTACKERS));
     assert_eq!((loaded.view(), loaded.checkpoint("x")), (s.view(), text));
-    assert!(s.game.log().contains(" 1 corrections 5\n"));
+    assert!(s.game.log().contains(" 1 corrections 21\n"));
     // Too late: a game that has begun without goes on without.
     let mut late = start(spending());
     choose(&mut late);
@@ -4044,7 +4044,7 @@ fn a_remark_of_the_file_is_no_unit() {
         if asks {
             s = HumanSession::generated(config(), with_remark(), 1).unwrap();
             s.ask_corrections().unwrap();
-            assert!(s.checkpoint("x").contains(" corrections 12\n"));
+            assert!(s.checkpoint("x").contains(" corrections 28\n"));
             while s.view().phase == Phase::Opponents {
                 s.advance(256);
             }

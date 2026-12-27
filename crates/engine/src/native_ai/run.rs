@@ -62,6 +62,9 @@ pub(super) fn run_weight(orders: u8, air: bool) -> u32 {
 /// `-0x60` counts only when that tile held a rival (`-0x4c`, `0x51abec`), which writes `-0xa8` first.
 const STALE: [(u32, u32); 2] = [(0xa8, 0), (0x60, 0)];
 
+/// The mission byte of a caravan that steps ashore (`0x510983`).
+const ASHORE: u8 = 0x74;
+
 /// The frame before the routine writes anything.
 fn first_locals() -> BTreeMap<u32, u32> {
     #[cfg(test)]
@@ -362,7 +365,7 @@ impl WorldState {
             // The thought holds the mover's table until the finishing block returns.
             if self.units[unit].owner == civ {
                 let at = (self.units[unit].x, self.units[unit].y);
-                if let Ok(pillage) = self.pillage(rules, unit, 0, true) {
+                if let Ok(pillage) = self.pillage_by_itself(rules, unit) {
                     acted = true;
                     if pillage.ai_note {
                         self.note_pillage(rules, &mut thought.tables.notes, civ, at);
@@ -573,7 +576,7 @@ impl Thought<'_> {
 
     /// The land envoy decisions reached after prologue F. Their kernels return the native
     /// exits, while the caller owns the mission record, removal and the shared tails.
-    fn envoy(&mut self, w: &mut WorldState) -> Option<Exit> {
+    fn envoy(&mut self, w: &mut WorldState, rules: &Rules) -> Option<Exit> {
         let role = self.f(0xe0);
         if role == 6 {
             self.envoy_role = Some(6);
@@ -612,9 +615,14 @@ impl Thought<'_> {
         }
         if role == 7 {
             let u = &w.units[self.unit];
-            // The ocean disembark ring is outside the land kernel's admission.
-            if w.is_ocean_tile(i32::from(u.x), i32::from(u.y)) {
-                return None;
+            let sea =
+                (w.map.stored_index(u.x, u.y)).map_or(0, |tile| usize::from(w.map.landmass[tile]));
+            let size = self.tables.sizes[sea];
+            let own = &w.ai_state.landmass_flags[self.me];
+            if let Some(j) = w.caravan_ashore(rules, self.unit, self.bytes.landing, own, size) {
+                self.rec.mission = ASHORE;
+                self.take(&BTreeMap::from([(0xc4, j as u32), (0x160, j as u32)]));
+                return Some(Exit::Composed(Entry::Apply));
             }
             self.envoy_role = Some(7);
             let result = w.caravan_city_choice(
@@ -849,7 +857,7 @@ impl Thought<'_> {
             return exit;
         }
 
-        if let Some(exit) = self.envoy(w) {
+        if let Some(exit) = self.envoy(w, rules) {
             return exit;
         }
 

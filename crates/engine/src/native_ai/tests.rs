@@ -17,6 +17,7 @@ use std::cell::Cell;
 mod caravan_whole;
 mod diplomat_whole;
 pub(super) mod land_whole;
+pub(super) mod production_live;
 pub(super) mod scenarios;
 pub(super) mod settler_live;
 mod settler_whole;
@@ -1730,10 +1731,11 @@ fn a_guard_marks_a_site_for_a_fortress() {
 
 #[test]
 fn a_unit_pillages_beside_a_persons_city() {
-    for (human, pillaged) in [(1 << 3, 1), (0, 0)] {
+    // With a road beside the irrigation a person is asked which; the AI is not.
+    for (human, pillaged, road) in [(1 << 3, 1, 0), (1 << 3, 1, 0x10), (0, 0, 0)] {
         let (mut w, rules) = stage(&[(FOOT, 2, 20, 10), (WALL, 3, 26, 10)]);
         city_at(&mut w, (26, 10), 3);
-        improve(&mut w, (20, 10), 0x04);
+        improve(&mut w, (20, 10), 0x04 | road);
         w.human_mask = human;
         let t = turn(&mut w, &rules);
         let here = w.map.stored_index(20, 10).unwrap();
@@ -1754,6 +1756,31 @@ fn a_unit_pillages_beside_a_persons_city() {
         let ai = w.native_ai.as_ref().unwrap();
         assert_eq!(ai.tables[2].notes.contains(&note), pillaged == 1);
         assert!(!ai.tables[3].notes.contains(&note));
+    }
+}
+
+/// On a tile with a road and a mine the mine goes first, the road only the next time, when nothing but it is left
+/// (`0x4a3762..0x4a386d`): the AI's unit and the barbarians' alike. Neither spoils a bare road (`& 0x4c`).
+#[test]
+fn a_mine_goes_before_the_road() {
+    const ROAD: u8 = 0x10;
+    const MINE: u8 = 0x08;
+    let left = |w: &WorldState| w.map.improvements[w.map.stored_index(20, 10).unwrap()] & 0x7c;
+    let (mut w, rules) = stage(&[(FOOT, 2, 20, 10), (WALL, 3, 26, 10)]);
+    city_at(&mut w, (26, 10), 3);
+    improve(&mut w, (20, 10), ROAD | MINE);
+    w.human_mask = 1 << 3;
+    assert_eq!((turn(&mut w, &rules).pillages, left(&w)), (1, ROAD));
+
+    for (corrections, kept) in [(crate::air::PILLAGERS, ROAD), (0, ROAD | MINE)] {
+        let (mut w, rules) = stage(&[(FOOT, 0, 20, 10), (WALL, 3, 26, 10)]);
+        city_at(&mut w, (26, 10), 3);
+        improve(&mut w, (20, 10), ROAD | MINE);
+        w.human_mask = 1 << 3;
+        (w.native_ai, w.corrections) = (None, corrections);
+        w.visit_barbarian(&rules, None, 0);
+        assert_eq!(left(&w), kept, "corrections {corrections}");
+        assert_eq!((w.units[0].x, w.units[0].y), (20, 10));
     }
 }
 

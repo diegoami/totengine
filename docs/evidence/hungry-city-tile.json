@@ -1,0 +1,12 @@
+{
+  "source": "native probe",
+  "command": "python3 tools/hungry_city_tile_check.py --check",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "seen": {
+    "cities": 1500,
+    "with a tile": 504,
+    "on a river, without a road": 247
+  },
+  "vectors_sha256": "a3843fe992201c96f84ab8ad442c2a7636f44bddbceedba7997d8c09863b17a2",
+  "scope": "Which tile a computer's city with no food to spare gets irrigated: the ring 0x47e764..0x47eb86 of the production chooser\n0x47e26b in the unpatched civ2.bak, under Unicorn.\n\nThe block is entered with the frame the routine has there: the city, its owner and the food left over. Native are the question\nwhether a tile can be irrigated or mined (0x56cf7a, with the terrain table's results and the governments from which a\ncomputer does it), the water beside a tile, the resource test 0x5707a6 and the improvement 0x570f40. Replaced: the two calls\nfor network games. No units stand on the map.\n\nThe turns the work takes stand in the table too, always another number than the government, so that nobody can take one for\nthe other. A context is a round or flat map with grounds, rivers, improvements and who sees them, the persons, the city's flags\nand Settlers, the food left over, the civ's government, whether it knows the advance for farmland, and the terrain table.\n\n  python3 tools/hungry_city_tile_check.py --write | --check"
+}

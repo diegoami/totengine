@@ -19,7 +19,7 @@ const WONDER_START: usize = 40;
 const ITEM_COUNT: usize = WONDER_START + WONDERS;
 const SALE_ITEMS: [usize; 4] = [3, 26, 33, 11];
 
-pub(super) struct Facts {
+pub(in crate::native_ai) struct Facts {
     city: usize,
     cities: Vec<CitySlot>,
     units: Vec<UnitSlot>,
@@ -382,7 +382,7 @@ impl Facts {
         })
     }
 
-    pub(super) fn inputs(&self) -> chooser::Inputs<'_> {
+    pub(in crate::native_ai) fn inputs(&self) -> chooser::Inputs<'_> {
         let owner = usize::from(self.cities[self.city].owner);
         chooser::Inputs {
             situation: situation::Inputs {

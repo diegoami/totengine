@@ -164,7 +164,7 @@ impl WorldState {
     }
 
     /// The dispatcher `0x51b2bf`: the unit AI, then the step it chose.
-    fn visit_barbarian(
+    pub(crate) fn visit_barbarian(
         &mut self,
         rules: &Rules,
         events: Option<&mut EventEngine>,
@@ -216,7 +216,7 @@ impl WorldState {
         }
         if plan.end == End::Pillage {
             // The unit may have nothing left to spoil by the engine's own rules.
-            let _ = self.pillage(rules, unit, 0, true);
+            let _ = self.pillage_by_barbarian(rules, unit);
         }
         if matches!(plan.end, End::Land { .. }) {
             let at = (self.units[unit].x, self.units[unit].y);

@@ -253,6 +253,8 @@ pub struct NativeAi {
     /// Pairs, by speaker and listener, that a scenario's events forbid to talk ([`crate::negotiation`]): it
     /// follows from the events and is looked up again each round.
     pub(crate) barred: [u8; 8],
+    /// The battle about to be fought is a surprise ([`WorldState::surprise_attack`]); false outside a step.
+    pub(crate) surprise: bool,
     /// Attacks on a person's units since they were last taken: news, not state.
     pub(crate) blows: Vec<parley::Blow>,
     /// Missions of Diplomats at a person's cities, by civ and city: news too.
@@ -288,6 +290,7 @@ impl NativeAi {
             lent: false,
             waiting: Vec::new(),
             barred: [0; 8],
+            surprise: false,
             blows: Vec::new(),
             deeds: Vec::new(),
             regions: RegionCache::lazy(),

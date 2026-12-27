@@ -276,7 +276,7 @@ impl WorldState {
     ) -> Vec<usize> {
         let known: [bool; 100] =
             std::array::from_fn(|t| self.techs.iter().any(|b| b[t / 8] & (1 << (t % 8)) != 0));
-        let tree = TechTree::from_rules(rules);
+        let tree = TechTree::of(rules);
         let armor = rules
             .unit_prereq_raw(22)
             .and_then(|p| tree.by_abbrev(p))

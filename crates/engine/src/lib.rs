@@ -37,6 +37,7 @@ pub mod cascade;
 pub mod character;
 pub mod citizens;
 pub mod city_info;
+pub mod city_look;
 pub mod city_names;
 pub mod city_phase;
 pub mod city_production;

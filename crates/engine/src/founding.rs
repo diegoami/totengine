@@ -149,7 +149,7 @@ impl WorldState {
         match rules.unit_prereq_raw(t) {
             None | Some("nil") => true,
             Some("no") => false,
-            Some(abbrev) => crate::research::TechTree::from_rules(rules)
+            Some(abbrev) => crate::research::TechTree::of(rules)
                 .by_abbrev(abbrev)
                 .is_some_and(|k| {
                     self.techs

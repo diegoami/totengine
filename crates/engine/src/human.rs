@@ -1927,9 +1927,16 @@ impl HumanSession {
         self.game.world.ai_state.civ_flags[usize::from(self.human)] & 0x200 != 0
     }
 
-    /// The `Cities` sheet row of each civ's cities, in a game with tribes.
-    pub fn city_rows(&self) -> [Option<u8>; 8] {
-        std::array::from_fn(|civ| self.game.world.city_row(civ as u8))
+    /// The picture of `owner`'s city of `size` at `at`. `None` in a generated game without tribes, whose civs have no style.
+    pub fn city_look(
+        &self,
+        styles: &crate::city_look::CityStyles,
+        owner: u8,
+        size: u16,
+        at: (u16, u16),
+    ) -> Option<crate::city_look::CityLook> {
+        let (world, rules) = (&self.game.world, &self.game.rules);
+        world.city_look(rules, styles, self.human, owner, size, at)
     }
 
     #[cfg(test)]
@@ -1971,7 +1978,7 @@ impl HumanSession {
     /// The corrections a game may still ask for.
     fn may_correct(&self) -> u32 {
         if self.may_choose_rules() {
-            crate::air::useful_corrections(&self.game.rules) & !self.game.world.corrections
+            self.game.useful_corrections() & !self.game.world.corrections
         } else {
             0
         }

@@ -54,6 +54,8 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 | `further-types-answer.json` | `crates/engine/src/original_production/chooser_wrapper.rs` | `types_past_the` | 1 |
 | `further-types-checksum.json` | `crates/engine/src/original_production/state.rs` | `further_types_are` | 2 |
 | `old-save-numbered.json` | `crates/tot-kit/src/old_save.rs` | `old_save` (`-p tot-kit --lib`) | 7 |
+| `sent-units.json` | `crates/engine/src/unit_orders.rs` | `goto::` | 2 |
+| `no-ships.json` | `crates/engine/src/native_ai/production/inputs.rs` | `the_apollo` | 2 |
 | `road-search.json` | `crates/engine/src/connections.rs` | `connections` | 6 |
 | `move-unit.json` | `crates/engine/src/effects.rs` | `native_move_unit` | 15 |
 
@@ -65,9 +67,22 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 - The original's AI builds in scenarios with more than 80 unit types. No computer city chose anything there before: American War of Independence, Napoleon I, the Spanish Civil War, Korea, Burma and others.
 - The original's AI plays scenarios of several maps where no unit stands on the others: Napoleon I, Battle World War II, Lost Colony.
 - Scenarios of the last version of Multiplayer Gold (0x2c) open and are played by both AIs, as the older ones are.
+- The original's AI goes on building when the Apollo Program stands or a city makes a spaceship's part. No computer city chose anything from then on, in long new games too.
 - Games with many cities or trade routes play faster, most with our own AI.
 - A scenario's folder may bear an accent.
 - Watching: nations read as such ("France takes Ulm from Austria"), a calendar of turns is not written twice, long names fit the Follow button, long event texts keep their lines and show where they are cut.
+
+## The Apollo Program stopped all building
+
+Counted over the 86 installed, Multiplayer Gold and downloaded scenarios that `original-units-1` plays (25 seconds each, seed 1): nothing missing and nothing off the map, and refused choices of cities in ten of them, all for one reason, `SpaceRace`: Apocalypse, Hidden, Battle, Atolon, Gulf War, Zeus, American Independence, Napoleon (Multiplayer Gold's), World War 79 and the Thirty Years' War. Five of them built nothing at all from the first turn. The chooser's space race is not ported, and it refused **every** city as soon as one city anywhere made a part of a ship, or wonder 25 was not to be had any more and the civ knew what a part takes. An ordinary long game gets there as well.
+
+The engine has no ships. So a part is nobody's to build now (engine policy), a city whose item is one counts as at the Capitalization, and all else is chosen as before. What the original does in a space race stays open.
+
+## MOVEUNIT sends whom it sends
+
+Two faults of the first version, `aa3c4c49`: the march of a computer's units began in games without the action (found and mended by the orchestrator, `0181814b`), and where the action is, it also moved units that had Go To orders from the scenario's file. The world keeps the units an event has sent (`WorldState::sent`, by slot and own number, rebuilt by replay), and only those march.
+
+*Against main* (`59e4f045`), the checksum of the world after every round: Alexander (`builtin-1,1=original-units-1`, 201 rounds), the Fall of Rome (`original-units-1` seed 16 and `builtin-1` seed 1, 121 each), Constantine (81), 1200 BC (61), Cradle of Blood (`builtin-1`, 13), Mongols (`builtin-1` 26, `original-units-1` 61), Warlords of China (61): all equal.
 
 ## One scenario of each age in the client
 

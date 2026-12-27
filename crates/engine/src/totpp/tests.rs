@@ -20,6 +20,15 @@ fn native_battles_under_the_rows() {
     for line in text.lines().filter(|l| !l.starts_with('#')) {
         let (part, rest) = line.split_once(' ').unwrap();
         let (row, case) = rest.split_once(' ').unwrap();
+        if part == "defence" {
+            let values = row.split(',');
+            let rows: Vec<String> = (FOLLOWED[3..].iter().zip(values))
+                .map(|((name, _), v)| format!("{name}, {v}"))
+                .collect();
+            crate::combat::tests::replay_modifiers(case, Some(&rows.join("\n"))).unwrap();
+            *parts.entry(part.to_string()).or_default() += 1;
+            continue;
+        }
         let row: i64 = row.parse().unwrap();
         match part {
             "loss" => crate::losses::tests::replay(case, Some(row)),
@@ -39,6 +48,7 @@ fn native_battles_under_the_rows() {
             ("city 0", cities[0]),
             ("city 1", cities[1]),
             ("city 2", cities[2]),
+            ("defence", 1000),
             ("loss 0", losses[0]),
             ("loss 1", losses[1]),
         ]

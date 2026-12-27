@@ -10,11 +10,14 @@
 //! * **`CityPopulationLossAttack`**, a city whose defender was beaten, and **`CityPopulationLossCapture`**, a city that
 //!   was taken: 1, it loses no citizen; 2, it loses one but never its last; any other value, as in the original. What
 //!   spares a city in the original still does, and the dice are thrown all the same.
+//! * **The defence rows**, what defends a unit in halves ([`DefenseMultipliers`]), and `TerrainDefenseForAir` and
+//!   `TerrainDefenseForSea`: 0, the ground does not help an aeroplane or a ship that is attacked.
 //!
 //! A new game asks for these rules by [`SCENARIO_RULES`], unless the player does not want them. Older games do without.
 
 use tot_kit::Rules;
 
+use crate::combat::DefenseMultipliers;
 use crate::WorldState;
 
 /// The correction ([`WorldState::corrections`]) by which a game follows the rows named here, where its rules have them.
@@ -24,10 +27,20 @@ pub const SCENARIO_RULES: u32 = 2048;
 type Row = (&'static str, fn(i64) -> bool);
 
 /// The rows a game follows.
-const FOLLOWED: [Row; 3] = [
+const FOLLOWED: [Row; 13] = [
     ("NoStackKills", |v| v != 0),
     ("CityPopulationLossAttack", |v| matches!(v, 1 | 2)),
     ("CityPopulationLossCapture", |v| matches!(v, 1 | 2)),
+    ("FortifyDefense", |v| v != 3),
+    ("FortressDefense", |v| v != 4),
+    ("CityWallsDefense", |v| v != 6),
+    ("CoastalFortressDefense", |v| v != 4),
+    ("AegisVSAirDefense", |v| v != 6),
+    ("AegisVSMissileDefense", |v| v != 10),
+    ("SAMDefense", |v| v != 4),
+    ("SDIDefense", |v| v != 4),
+    ("TerrainDefenseForAir", |v| v == 0),
+    ("TerrainDefenseForSea", |v| v == 0),
 ];
 
 /// The rows of these rules that a game can follow and that change it, in our order.
@@ -43,23 +56,13 @@ pub fn asked(rules: &Rules) -> Vec<&'static str> {
 /// defaults the library's author gives. Rows about pictures and sizes of tables are not among them. The movement rows
 /// have two forms, `Name, 1, N` and `Name, N`; what of them is the original's anyway is not worked out here, but for a
 /// third of a move by road.
-const NOT_FOLLOWED: [Row; 25] = [
+const NOT_FOLLOWED: [Row; 15] = [
     ("MovementMultipliers", |v| v != 0),
     ("RailroadMultiplier", |_| true),
     ("RiverMultiplier", |_| true),
     ("AlpineMultiplier", |_| true),
     ("NavigableRiversIntercardinal", |v| v == 0),
     ("ImpassableAir", |v| v != 0),
-    ("FortifyDefense", |v| v != 3),
-    ("FortressDefense", |v| v != 4),
-    ("CityWallsDefense", |v| v != 6),
-    ("CoastalFortressDefense", |v| v != 4),
-    ("AegisVSAirDefense", |v| v != 6),
-    ("AegisVSMissileDefense", |v| v != 10),
-    ("SAMDefense", |v| v != 4),
-    ("SDIDefense", |v| v != 4),
-    ("TerrainDefenseForAir", |v| v == 0),
-    ("TerrainDefenseForSea", |v| v == 0),
     ("TradeGoldMultiplier", |v| v != 100),
     ("TradeScienceMultiplier", |v| v != 100),
     ("NoIncrementalRushBuy", |v| v != 0),
@@ -116,6 +119,28 @@ impl WorldState {
                     && rules.unit_domain(usize::from(cargo.type_id)) != Some(2)
             })
             .collect()
+    }
+
+    /// What defends a unit in this game.
+    pub(crate) fn defense_multipliers(&self, rules: &Rules) -> DefenseMultipliers {
+        let normal = DefenseMultipliers::default();
+        if self.corrections & SCENARIO_RULES == 0 {
+            return normal;
+        }
+        let halves = |name, normal| rules.cosmic2(name).map_or(normal, |v| v as i32);
+        let helps = |name| rules.cosmic2(name) != Some(0);
+        DefenseMultipliers {
+            fortified: halves("FortifyDefense", normal.fortified),
+            fortress: halves("FortressDefense", normal.fortress),
+            walls: halves("CityWallsDefense", normal.walls),
+            coastal: halves("CoastalFortressDefense", normal.coastal),
+            aegis_air: halves("AegisVSAirDefense", normal.aegis_air),
+            aegis_missile: halves("AegisVSMissileDefense", normal.aegis_missile),
+            sam: halves("SAMDefense", normal.sam),
+            sdi: halves("SDIDefense", normal.sdi),
+            air_uses_terrain: helps("TerrainDefenseForAir"),
+            sea_uses_terrain: helps("TerrainDefenseForSea"),
+        }
     }
 
     /// The size of a city of `size` whose defender was beaten and that nothing protects.

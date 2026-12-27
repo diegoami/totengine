@@ -46,8 +46,8 @@ Sorted by their files (rows of `@COSMIC2`, the format number, grounds and unit t
 | `MovementMultipliers` | not described by the author; files with it write the other rows as `Name, N` | no |
 | `NavigableRiversIntercardinal` | 0: ships that may use rivers go in all directions there; 1 | no |
 | `ImpassableAir` | 1: closed ground is closed to aeroplanes; 0 | no |
-| `FortifyDefense`, `FortressDefense`, `CityWallsDefense`, `CoastalFortressDefense`, `AegisVSAirDefense`, `AegisVSMissileDefense`, `SAMDefense`, `SDIDefense` | the defence in halves; 3, 4, 6, 4, 6, 10, 4, 4 | no |
-| `TerrainDefenseForAir`, `TerrainDefenseForSea` | 0: the ground does not help them; 1 | no |
+| `FortifyDefense`, `FortressDefense`, `CityWallsDefense`, `CoastalFortressDefense`, `AegisVSAirDefense`, `AegisVSMissileDefense`, `SAMDefense`, `SDIDefense` | the defence in halves; 3, 4, 6, 4, 6, 10, 4, 4 | yes, native |
+| `TerrainDefenseForAir`, `TerrainDefenseForSea` | 0: the ground does not help them; 1 | yes, native |
 | `TradeGoldMultiplier`, `TradeScienceMultiplier`, `TradeWonderMultiplier` | percent of what a caravan brings; 100 | no |
 | `NoIncrementalRushBuy` | 1: after buying, the city's production is locked for the turn; 0 | no |
 | `ProductionCarryOver` | 1: shields left over stay for the next item; three values: for units, improvements, wonders; 0 | no |
@@ -72,7 +72,7 @@ A new game of a scenario whose rules ask for a rule we follow does so. **ToTPP r
 
 A saved game says which it is (`corrections`, bit 2048), so one that began without goes on without. The values are always those of the scenario's own file: the switches of a person's `TOTPP.ini` are not looked at, though the library would be told by them.
 
-The original's AI is the unpatched program's and still reckons that a stack dies as one; the library does not teach it otherwise in what was read for these rows. Only the outcome changes.
+The original's AI is the unpatched program's and still reckons that a stack dies as one; the library does not teach it otherwise in what was read for these rows. The defence rows it does see, for it asks the routine that the library changes.
 
 ## 5. Second stage: what it changes without being asked
 

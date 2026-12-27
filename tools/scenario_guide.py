@@ -23,7 +23,8 @@ import arena
 ROOT = Path(__file__).resolve().parent.parent
 DATA, PAGE = ROOT / "docs/scenario-guide.json", ROOT / "docs/scenario-guide.md"
 FACTS = ROOT / "target/release/examples/scenario_facts"
-ORIGINAL, OWN = arena.ORIGINAL, arena.OWN
+ORIGINAL, OWN, SECOND = arena.ORIGINAL, arena.OWN, "builtin-2"
+PLAYERS = {ORIGINAL: "the original's", OWN: "ToTEngine's own", SECOND: "ToTEngine's second"}
 VERDICTS = ["decisive victory", "marginal victory", "stalemate", "marginal defeat", "decisive defeat"]
 AGES = ["Ancient", "Medieval", "Renaissance and discovery", "18th century and Napoleonic", "Industrial", "World wars",
         "Modern", "Fantasy and other"]
@@ -144,6 +145,11 @@ def line_ups(fact):
     return [ORIGINAL, OWN, *(f"{OWN},{civ}={ORIGINAL}" for civ in alone)]
 
 
+def later(fact):
+    """Line-ups of players that came after the first search. The page takes each up once it is played and does without it before."""
+    return [SECOND] if deciding(fact) else []
+
+
 def games_file(out, path, lineup):
     return Path(out) / f"{key_of(path)}.{lineup.replace(',', '+')}.jsonl"
 
@@ -153,7 +159,7 @@ def search(args):
     for _, name, _, path in CATALOGUE:
         if args.only and args.only.lower() not in path.lower():
             continue
-        for lineup in line_ups(known[path]):
+        for lineup in (later if args.later else line_ups)(known[path]):
             arena.run(argparse.Namespace(scenario=str(Path(args.home) / path), lineup=lineup, seeds=args.seeds, jobs=args.jobs,
                                          out=games_file(args.out, path, lineup), binary=str(arena.ARENA), home=args.home))
             print(name, lineup, flush=True)
@@ -228,6 +234,12 @@ def gather(args):
                 entry["faulty"][lineup] = len(games)
         if not finished(entry, len(line_ups(fact)), args.games):
             entry["results"], entry["faulty"] = {}, {}
+        else:
+            for lineup in later(fact):
+                file = games_file(args.out, path, lineup)
+                games = arena.load(file) if file.exists() else {}
+                if len(games) >= args.games and any(not g["gaps"] for g in games.values()):
+                    entry["results"][lineup] = counted(games, fact)
         scenarios.append(entry)
     DATA.write_text(json.dumps({"commit": None, "scenarios": scenarios}, indent=1, ensure_ascii=False) + "\n")
 
@@ -281,12 +293,12 @@ def replay(args):
 
 
 def bots(lineup, entry):
-    if lineup == ORIGINAL:
-        return "the original's AI for all"
-    if lineup == OWN:
-        return "ToTEngine's own for all"
-    civ = lineup.split(",")[1].split("=")[0]
-    return f"the original's for the {entry['civs'][civ]}, ToTEngine's own for the others"
+    """A line-up in words: one player for all, or one for the others and a civ with its own."""
+    others, *seats = lineup.split(",")
+    if not seats:
+        return f"{PLAYERS[others]}{' AI' if others == ORIGINAL else ''} for all"
+    civ, player = seats[0].split("=")
+    return f"{PLAYERS[player]} for the {entry['civs'][civ]}, {PLAYERS[others]} for the others"
 
 
 def words(entry, lineup, seed, civ=None):
@@ -371,9 +383,9 @@ HEAD = """# Scenarios to watch, and who wins them
 
 Each scenario plays itself here: a computer player for every civilization, and you look on. The first command of a pair opens your browser, the second a window of its own. What to do once and each time before it, and how to play one yourself: [step by step](https://github.com/diegoami/totengine/issues/905). The commands for Windows and the other choices: [the user guide](manual.md#watching-from-the-command-line). While it plays, **Space** holds it, **1** to **4** set the speed, **F** follows another civilization, **V** shows the whole map, **H** shows only the map with the list and the messages lying on it, and **L** and **M** hide those two.
 
-**Two kinds of computer player.** "The original's AI" is the original game's, ported; "ToTEngine's own" is ours and weaker. The same file, players and seed play the same game until computer play changes.
+**Two kinds of computer player.** "The original's AI" is the original game's, ported; "ToTEngine's own" is ours and weaker.{second} The same file, players and seed play the same game until computer play changes.
 
-**What a win is.** Points are the scenario's objectives, a major one three points, as ToTPP counts them with `[MajorObjective]` on. Without that in your `TOTPP.ini` the clients count each ordinary objective once and the major ones not at all, and may show another verdict. The tables say how a civilization fared by the scenario's own thresholds at its last turn. Where the objectives of one civilization decide, its defeat is a victory of the others; the tables count its own. Where each is judged by its own, they name the winners and whoever has a computer player of its own. *Games* are the sound ones. *Faulty* ones, in which the original's AI came to something ToTEngine does not have yet, are left out of everything else. *About a game* is roughly how long one took without pictures on a small server that played four or more at a time, some of them with an earlier and slower build; alone it is quicker.
+**What a win is.** Points are the scenario's objectives, a major one three points, as ToTPP counts them with `[MajorObjective]` on. Without that in your `TOTPP.ini` the clients count each ordinary objective once and the major ones not at all, and may show another verdict. The tables say how a civilization fared by the scenario's own thresholds at its last turn. Where the objectives of one civilization decide, its defeat is a victory of the others; the tables count its own. Where each is judged by its own, they name the winners and whoever has a computer player of its own. *Games* are the sound ones; they were counted while the engine was still changing, so a count can be off by a game, but every game a command starts was replayed on the commit above. *Faulty* ones, in which the original's AI came to something ToTEngine does not have yet, are left out of everything else. *About a game* is roughly how long one took without pictures on a small server that played four or more at a time, some of them with an earlier and slower build; alone it is quicker.
 
 **Scenarios of the older editions and of the Scenario League** are not part of Test of Time. [The list of all scenarios](scenarios.md) says where each comes from; put it into the folder named here, with everything that lay beside it. ToTEngine converts an older file when it opens it, and plays it by Test of Time's rules.
 
@@ -416,7 +428,8 @@ def glance(data):
 def render(data):
     commit = data["commit"]
     state = f"Every game named here was replayed on engine commit `{commit[:8]}`." if commit else "**Not replayed yet**: the games named here may not be current."
-    lines = [HEAD.format(state=state), *glance(data)]
+    second = f' "ToTEngine\'s second" is ours as well and newer, `{SECOND}` in the commands.' if any(SECOND in e["results"] for e in data["scenarios"]) else ""
+    lines = [HEAD.format(state=state, second=second), *glance(data)]
     for age in AGES:
         entries = [e for e in data["scenarios"] if e["age"] == age and not waits(e)]
         if entries:
@@ -443,6 +456,7 @@ def main():
     p.add_argument("out")
     p.add_argument("--only")
     p.add_argument("--seeds", default="1-24")
+    p.add_argument("--later", action="store_true", help=f"the line-ups with {SECOND} instead")
     p.add_argument("--jobs", type=int)
     p.set_defaults(go=search)
     p = parts.add_parser("gather")

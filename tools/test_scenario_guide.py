@@ -144,6 +144,18 @@ class GuideTests(unittest.TestCase):
         both = entry({guide.OWN: result(("1", [0, 3, 0, 0, 0], 1, 16, 1)), alone: result(("1", [2, 1, 0, 0, 0], 1, 30, 0))})
         self.assertEqual(guide.shown(both)[0][0], alone)
 
+    def test_a_third_player_is_taken_up_when_played(self):
+        self.assertEqual(guide.later(fact(original="refused")), [guide.SECOND])
+        self.assertEqual(guide.later({**fact(), "objectives": None}), [])
+        first = {guide.OWN: result(("1", [0, 1, 0, 2, 0], 2, 16, 1))}
+        both = entry({**first, guide.SECOND: result(("1", [0, 3, 0, 0, 0], 5, 17, 1))})
+        page = guide.render({"commit": None, "scenarios": [both]})
+        self.assertIn("--seed=5 --bots=builtin-2 --follow=1", page)
+        self.assertIn("ToTEngine's second for all", page)
+        self.assertIn("`builtin-2` in the commands", page)
+        self.assertNotIn(guide.SECOND, guide.render({"commit": None, "scenarios": [entry(first)]}))
+        self.assertEqual(guide.bots("builtin-2,1=original-units-1", both), "the original's for the Ones, ToTEngine's second for the others")
+
     def test_a_scenario_half_searched_is_still_to_be_played(self):
         whole = entry({guide.OWN: {"games": 23, "faulty": 1}, guide.ORIGINAL: {"games": 24, "faulty": 0}})
         self.assertTrue(guide.finished(whole, 2, 24))

@@ -33,7 +33,7 @@ pub fn can_be_won(sav: &SaveFile) -> bool {
 }
 
 fn preflight(resources: &Resources, files: &ScenarioFiles) -> Result<Preflight, String> {
-    let (events, lua) = (files.events.as_ref(), files.lua);
+    let (events, lua) = (files.events_of_a_new_game(), files.lua);
     let unread = files.events_unreadable;
     engine::scenario::preflight(&files.bytes, &resources.rules, events, unread, lua)
 }

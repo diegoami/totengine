@@ -19,7 +19,6 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 SURVEY = Path(__file__).resolve().parent.parent / "target/release/examples/scenario_survey"
-NO_ACTIONS = {"MAPRECT", "MOVETO", "ENDTEXT", "ENDIF", "@THEN", "@ENDI", "HASTRIGGERED", "ANYUNIT", "UNIT", "TURN", "TURNTURN"}
 SHORT = {"original-units-1": "original's AI", "builtin-1": "own bot"}
 
 
@@ -74,11 +73,12 @@ def missing(gaps):
         if gap.startswith("Only the first of"):
             out.append("the other maps")
         if gap.startswith(("Event actions that do nothing", "Events that never fire")):
-            # Coordinates and the lines of a block that was cut off are no actions.
-            names = dict.fromkeys(w for w in re.findall(r"@?[A-Z]{4,}", gap.split(":", 1)[1]))
-            out += [n for n in names if n not in NO_ACTIONS and n not in out]
-            if "@IF" in gap:
-                out.append("events not closed")
+            # Words the original does not know either have a line of their own, which is no gap.
+            out += re.findall(r"[A-Z]{4,}", gap.split(":", 1)[1])
+        for start, name in (("CHECKFLAG with technology", "CHECKFLAG technology"), ("DELAY with Randomize", "DELAY Randomize"),
+                            ("CHANGETERRAIN on maps", "CHANGETERRAIN on other maps")):
+            if gap.startswith(start):
+                out.append(name)
     return ", ".join(dict.fromkeys(out))
 
 

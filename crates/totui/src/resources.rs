@@ -143,6 +143,11 @@ impl ScenarioFiles {
         let events = engine::events::EventEngine::new(self.events.clone()?);
         Some(events.with_apart(self.events_apart.clone()))
     }
+
+    /// The events as a new game reads them, which is the original's way.
+    pub fn events_of_a_new_game(&self) -> Option<&tot_kit::EventFile> {
+        self.events_apart.as_ref().or(self.events.as_ref())
+    }
 }
 
 impl OwnEvents {

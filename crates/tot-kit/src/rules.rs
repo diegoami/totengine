@@ -495,6 +495,16 @@ impl Rules {
             .unwrap_or(0)
     }
 
+    /// `@UNITS_ADVANCED` fields about maps, as bits, the last written being bit 0: field B (1) the maps a type is barred
+    /// from; E (4) and F (5) the links of [`Rules::transport_relationships`] it may take by a transporter and by itself.
+    pub fn unit_map_field(&self, id: usize, field: usize) -> u16 {
+        self.section("UNITS_ADVANCED")
+            .and_then(|s| s.rows.get(id))
+            .and_then(|r| r.get(field))
+            .and_then(|s| u16::from_str_radix(s.trim(), 2).ok())
+            .unwrap_or(0)
+    }
+
     /// Unit "until" field (row field 1) as written: the advance that makes
     /// the unit obsolete, or `nil`.
     pub fn unit_until_raw(&self, id: usize) -> Option<&str> {

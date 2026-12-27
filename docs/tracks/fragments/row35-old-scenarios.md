@@ -48,7 +48,7 @@ The largest are 202 x 98 and 180 x 96; at most 684 units and 197 cities. No file
 * civ2.bak's own loader `0x461033` reads **48 of 48** to the last byte (`0x4622ea`; the calls for Windows, rules and pictures replaced). The same run reads all 22 scenarios of today, as a control.
 * What then stands in its memory is compared with the old file, read by the probe's own reader: 45 kinds of comparison, 9,078 units, 2,318 cities, all tiles, all eight civs, **no difference**. Terrain, a tile's owner, the city on it and every building are asked of the original's own functions.
 * Five files spoilt on purpose are all noticed.
-* `native_old_saves_vectors` converts them again and compares hashes. Mutations: `old-save.json` (24), `old-sheets.json` (15), all noticed.
+* `native_old_saves_vectors` converts them again and compares hashes. Mutations: `old-save.json` (25), `old-sheets.json` (15), all noticed.
 
 ### Every field: carried over, decided or empty
 
@@ -78,7 +78,8 @@ The largest are 202 x 98 and 180 x 96; at most 684 units and 197 cities. No file
 
 ### Rules, events, pictures
 
-* **Rules:** the scenario's own; missing sections, the building "Transporter" and its order, and the last lines of `@COSMIC` and `@CIVILIZE` come from `Original/Rules.txt`, which joins the saved game's identity. A folder without `Rules.txt` is played by Test of Time's. Whose rules hold is the owner's direction: Test of Time's, and the first line of the preflight says so.
+* **Rules:** the scenario's own; missing sections, the building "Transporter" and its order, and the last lines of `@COSMIC` and `@CIVILIZE` (an advance behind the hundredth is left out, as the original does) come from `Original/Rules.txt`, which joins the saved game's identity. A folder without `Rules.txt` is played by Test of Time's. Whose rules hold is the owner's direction: Test of Time's, and the first line of the preflight says so.
+* **A number in a leader's row** ends at its first other character, as in the original (*static*, `0x4868bf`): in "Paradise World" a comma is missing. Before, no AI could read those Rules; this can only turn that failure into a value.
 * **Events:** 24 of 25 files were read; in the American Civil War the last `@ENDIF` is missing. The original keeps such an event (*static*, `0x4d3e44`: it is there from its `@IF` on, and `@ENDEVENTS` or the end of the file ends the reading in any state), and so do we now. Now 25 of 25.
 * **Pictures:** the cells are **not** all in the same places, found by looking. `old_sheets.rs` moves them on opening: one ground picture instead of three (resources stand in the places of the others), units 48 lines high instead of 64, building pictures one or two places on, grey round the cities cleared. The large resource icons do not exist in the old sheet, so today's are used, as for the windows. *Client policy*, after the cut table in the clean-room reference (P03) and the installed sheets.
 * What is not in the folder comes from Test of Time, and the preflight names it.
@@ -100,4 +101,4 @@ Browser client, watched: Alexander, the Crusades, Napoleon, the American Civil W
 
 * `CHANGELOG.md`: "Scenarios of the older editions (Multiplayer Gold, Fantastic Worlds, Conflicts in Civilization) can be opened, watched and played: put a scenario's folder into the Test of Time installation. ToTEngine converts them, and says so; the original Test of Time refuses them."
 * `docs/evidence/README.md`: "Older editions' files (`old-saves.json`, `old-saves-vectors.txt`, `tools/old_save_check.py`): the original's loader refuses 0x27 and 0x28; it reads all 48 conversions to the end, without a difference to the old files."
-* `docs/evidence/mutations/README.md`: `old-save.json` (24, `tot-kit/src/old_save.rs`, `-p tot-kit`), `old-sheets.json` (15, `totui/src/resources/old_sheets.rs`, tests `old_c`).
+* `docs/evidence/mutations/README.md`: `old-save.json` (25, `tot-kit/src/old_save.rs`, `-p tot-kit`), `old-sheets.json` (15, `totui/src/resources/old_sheets.rs`, tests `old_c`).

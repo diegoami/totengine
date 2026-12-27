@@ -118,5 +118,10 @@
   "the missing sections",
   "        if old.section(name).is_none() {",
   "        if old.section(name).is_some() {"
+ ],
+ [
+  "a hundred advances",
+  "!row(line) || n <= 100",
+  "!row(line) || n <= 101"
  ]
 ]

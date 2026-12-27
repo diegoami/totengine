@@ -91,7 +91,7 @@ fn the_installed_old_rules_are_completed() {
                 for name in &standard.order {
                     assert!(rules.section(name).is_some(), "{path:?}: {name}");
                 }
-                assert!(names(&rules, "CIVILIZE").len() >= 100);
+                assert_eq!(names(&rules, "CIVILIZE").len(), 100);
                 assert_eq!(names(&rules, "COSMIC").len(), 32);
                 assert_eq!(modern_rules(&rules, &standard), rules);
                 seen += 1;

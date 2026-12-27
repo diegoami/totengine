@@ -312,6 +312,14 @@ pub fn modern_rules(old: &Rules, standard: &Rules) -> Rules {
     for name in ["COSMIC", "CIVILIZE"] {
         add(name, rows(name), usize::MAX);
     }
+    // The original reads a hundred advances and no more (`0x412f9c`); two of the old files have one behind them.
+    if let Some(advances) = rules.sections.get_mut("CIVILIZE") {
+        let mut n = 0;
+        advances.raw_lines.retain(|line| {
+            n += usize::from(row(line));
+            !row(line) || n <= 100
+        });
+    }
     for name in &standard.order {
         if old.section(name).is_none() {
             let section = standard.sections[name].clone();
@@ -597,6 +605,11 @@ mod tests {
             ["Old 92", "New 93", "New 99"]
         );
         assert_eq!(new.city_lists.as_deref(), Some("towns"));
+        // A hundred advances are read, whatever stands behind them.
+        let many = parse_rules(&list("CIVILIZE", 101, "Old"));
+        let many = modern_rules(&many, &standard);
+        let rows = &many.section("CIVILIZE").unwrap().rows;
+        assert_eq!((rows.len(), rows[99][0].as_str()), (100, "Old 99"));
         // Today's own, and what is completed already, stay as they are.
         assert_eq!(modern_rules(&new, &standard), new);
         assert_eq!(modern_rules(&standard, &standard), standard);

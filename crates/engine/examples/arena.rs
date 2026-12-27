@@ -2,14 +2,16 @@
 //! JSON a game: who held how many objectives and cities at the start, on the way and at the end.
 //! `tools/arena.py` keeps the lines, counts them up and compares two line-ups.
 //!
-//! cargo run --release -p engine --example arena -- SCENARIO LINEUP SEEDS [JOBS]
+//! cargo run --release -p engine --example arena -- SCENARIO LINEUP SEEDS [JOBS [CHARACTERS]]
 //!
 //! LINEUP is a policy for all with exceptions by civ number (`original-units-1,3=builtin-1`), SEEDS a list
 //! as `1-12,20`. Civs are numbers and the scenario is not named, so nothing of the installation is in the
-//! output. Objectives are counted as ToTPP does, a major one for three.
+//! output. CHARACTERS is a sheet for the seats of `character-1`, in place of our own.
+//! Objectives are counted as ToTPP does, a major one for three.
 #[path = "shared/files.rs"]
 mod files;
 
+use engine::character::Sheet;
 use engine::human::HumanSession;
 use engine::lineup::LineUp;
 use engine::victory::{objective_score, ObjectiveCountRule};
@@ -47,10 +49,15 @@ fn table(s: &HumanSession) -> (Counts, Counts) {
     (points, cities)
 }
 
-fn play(files: &files::Files, lineup: LineUp, seed: u64) -> Result<String, String> {
+fn play(
+    files: &files::Files,
+    lineup: LineUp,
+    sheet: Option<Sheet>,
+    seed: u64,
+) -> Result<String, String> {
     let began = Instant::now();
     let viewer = files.saved.player_civ.max(1);
-    let mut s = HumanSession::watch_scenario(files.input(), viewer, lineup, seed)?;
+    let mut s = HumanSession::watch_scenario_with(files.input(), viewer, lineup, sheet, seed)?;
     let start = table(&s);
     let mut way = Vec::new();
     let (mut rounds, mut last_living) = (0, [0; 8]);
@@ -121,13 +128,14 @@ fn seeds(text: &str) -> Result<Vec<u64>, String> {
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [path, lineup, wanted, ..] = args.as_slice() else {
-        return Err("arena SCENARIO LINEUP SEEDS [JOBS]".into());
+        return Err("arena SCENARIO LINEUP SEEDS [JOBS [CHARACTERS]]".into());
     };
     let (lineup, seeds) = (LineUp::parse(lineup)?, seeds(wanted)?);
     let cores = std::thread::available_parallelism().map_or(1, usize::from);
     let jobs = args.get(3).map_or(Ok(cores), |j| j.parse());
     let jobs = jobs.map_err(|_| "JOBS is a number")?.clamp(1, 64);
     let files = files::Files::load(path)?;
+    let sheet = files::characters(args.get(4))?;
     if files.lent_by.is_some() {
         eprintln!("with the Rules and events of the folder above");
     }
@@ -137,7 +145,7 @@ fn main() -> Result<(), String> {
             scope.spawn(|| {
                 while let Some(&seed) = seeds.get(next.fetch_add(1, Ordering::Relaxed)) {
                     let game = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        play(&files, lineup, seed)
+                        play(&files, lineup, sheet, seed)
                     }));
                     match game {
                         Ok(Ok(line)) => println!("{line}"),

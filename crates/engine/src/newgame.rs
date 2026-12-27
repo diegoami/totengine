@@ -332,6 +332,7 @@ pub(crate) fn generate_for(
         combat_rng: CrtRand::new(config.gameplay_seed),
         rng_seed: config.gameplay_seed as u64,
         native_ai: None,
+        cast: Default::default(),
         automation: Default::default(),
         barbarians: Default::default(),
         city_news: Vec::new(),

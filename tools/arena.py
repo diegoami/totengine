@@ -66,6 +66,16 @@ def load(path):
     return dict(sorted(games.items()))
 
 
+def command(args, seeds):
+    """The arena's words for these seeds. A sheet of characters comes after the number of jobs; keep the games of
+    another sheet in another file, for the line-up reads the same."""
+    sheet = getattr(args, "characters", None)
+    words = [args.binary, args.scenario, args.lineup, ",".join(map(str, seeds))]
+    if args.jobs or sheet:
+        words.append(str(args.jobs or os.cpu_count() or 1))
+    return words + ([sheet] if sheet else [])
+
+
 def run(args):
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -75,11 +85,8 @@ def run(args):
     todo = [s for s in seeds_of(args.seeds) if s not in held]
     if not todo:
         return
-    command = [args.binary, args.scenario, args.lineup, ",".join(map(str, todo))]
-    if args.jobs:
-        command.append(str(args.jobs))
     with open(out, "a") as file:
-        code = subprocess.run(command, stdout=file).returncode
+        code = subprocess.run(command(args, todo), stdout=file).returncode
     out.write_text("".join(json.dumps(g, separators=(",", ":")) + "\n" for g in load(out).values()))
     if code:
         raise SystemExit(f"{out}: some games failed")
@@ -378,6 +385,7 @@ def main():
     p.add_argument("out")
     p.add_argument("--jobs", type=int)
     p.add_argument("--binary", default=str(ARENA))
+    p.add_argument("--characters", help="a sheet for the seats of character-1, in place of the engine's own")
     p.set_defaults(go=run)
     p = parts.add_parser("bench")
     p.add_argument("out")

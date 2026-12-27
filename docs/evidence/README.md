@@ -11494,7 +11494,7 @@ computer units onto others under every treaty (`0x54c69b`). `python3 tools/civ_t
 Row 9 lets a computer civ speak to a person. The [person talks probe](person-talks.json) runs 6,000 contexts: the whole talk `0x450421` with every box recorded and answered, the change of a civ's attitude in its turn `0x529fbd`, and how the civs turn against a person who leads `0x46e354`. `python3 tools/person_talks_check.py --report docs/evidence/person-talks.json --vectors docs/evidence/person-talks-vectors.txt` repeats it.
 What is left out is in the [row 9 fragment](../tracks/fragments/row9.md).
 
-The [scenario visits](ai-visit-scenario.json) have the original's unit loop repeat 810 visits of four installed scenarios, begun with the plans in their files: `python3 tools/ai_visit_scenario_check.py` (`--check` regenerates it).
+The [scenario visits](ai-visit-scenario.json) have the original's unit loop repeat 1,066 and more visits of five installed scenarios, begun with the plans in their files: `python3 tools/ai_visit_scenario_check.py` (`--check` regenerates it).
 
 [`original-units-wide-v1.json`](original-units-wide-v1.json): 192 long games, seeds 1 to 32 at Chieftain, King and Deity, `original-units-1` and `builtin-1`, one row each, and 18 timed pairs, by `tools/original_ai_wide.py` (engine runs). [Row 8 fragment](../tracks/fragments/row8.md).
 
@@ -11553,3 +11553,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 **Closed terrain** (row 29): who may step onto terrain the rules close, 1,700 contexts of the move routine, and that a paradrop never asks. `python3 tools/closed_terrain_check.py --check`. Needs both editions' files (`bash tools/cloud_setup.sh mge`), runs ToT only.
 
 **City names** (row 30): [`city-names.json`](city-names.json), [`city-names-vectors.txt`](city-names-vectors.txt), by `tools/city_names_check.py`: the original's routine `0x4323af` on authored lists, 1,500 contexts, replayed by `native_city_names_vectors`. A tribe's list, then `@EXTRA`, then from the start again; names are not checked for use.
+
+**Spent attackers** (row 31): [`spent-attacker.json`](spent-attacker.json), [`spent-attacker-vectors.txt`](spent-attacker-vectors.txt), by `tools/spent_attacker_check.py`: who is left after an attack, 900 battles through the whole move routine, replayed by `native_spent_attacker_vectors`. A unit whose type is destroyed after attacking is gone after a victory too.
+
+**Road steps**: [`road-steps.json`](road-steps.json), [`road-steps-vectors.txt`](road-steps-vectors.txt), by `tools/road_steps_check.py`: movement with 1, 2, 4 and 5 road steps to a move, replayed by `native_road_steps_allowances` and `native_movement_step_vectors`.

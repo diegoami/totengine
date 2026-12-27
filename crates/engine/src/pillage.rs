@@ -161,7 +161,7 @@ impl WorldState {
     /// irrigation, a mine or a fortress it stands on (a road for Partisans) with
     /// the worker's own pick ([`Self::pillage_work`], which does nothing on a
     /// city tile).
-    pub fn ai_pillage_block(&self, unit: usize, score: i32) -> AiPillage {
+    pub fn ai_pillage_block(&self, rules: &Rules, unit: usize, score: i32) -> AiPillage {
         let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
             return AiPillage::Pass;
         };
@@ -179,7 +179,7 @@ impl WorldState {
         }
         // Everything else, a city tile included, takes the checks of open ground.
         // `0x568f99(unit) > [0x5f5eb8]`: more than one move left.
-        if score >= AI_SCORE_LIMIT || u.moves_left > ONE_MOVE {
+        if score >= AI_SCORE_LIMIT || u.moves_left > self.movement_parts(rules) {
             return AiPillage::Pass;
         }
         let human_city = self
@@ -214,7 +214,9 @@ impl WorldState {
             return AiPillage::Pass;
         };
         // `0x568da2(unit) > [0x5f5eb8]`.
-        if self.movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage) > ONE_MOVE {
+        if self.movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage)
+            > self.movement_parts(rules)
+        {
             return AiPillage::Pass;
         }
         let Ok(slot) = usize::try_from(f.city) else {
@@ -604,7 +606,7 @@ mod tests {
                 mate.stack_pos = k as u16 + 1;
                 w.units[free] = mate;
             }
-            let decision = w.ai_pillage_block(slot, score);
+            let decision = w.ai_pillage_block(&rules, slot, score);
             let want = match exit {
                 "stay" => AiPillage::Stay,
                 "pillaged" => AiPillage::Pillage,

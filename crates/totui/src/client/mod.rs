@@ -2424,12 +2424,13 @@ impl Client {
                     .parse::<u32>()
                     .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
                 let (resources, atlas) = self.load_resources()?;
-                let session = HumanSession::generated_with_policy(
+                let mut session = HumanSession::generated_with_policy(
                     self.setup_config(seed),
                     resources.rules.clone(),
                     self.human,
                     self.opponents,
                 )?;
+                session.ask_corrections()?;
                 self.begin(session, resources, atlas)?;
                 self.remember_setup(None);
             }

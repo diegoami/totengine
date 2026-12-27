@@ -207,6 +207,12 @@ pub enum Command {
     /// Units keep off terrain the scenario's rules close, everybody's, as in the original (`0x54cc29`). Of use
     /// once, at the start of a game ([`HumanSession::may_close_terrain`]). A game without it plays as before.
     CloseTerrain,
+    /// Play by the engine's corrections of its rules that came after other games had begun, one bit each
+    /// (`air::SPENT_ATTACKERS`). Asked once, at the start of a game ([`HumanSession::ask_corrections`]). A game without
+    /// it plays as before.
+    Corrections {
+        which: u32,
+    },
     /// New cities are called after the tribes' lists of `City.txt`, as in the original; `lists` is the mark of the text
     /// that came with the rules. Asked once, at the start of a game ([`HumanSession::ask_city_names`]). A game without
     /// it numbers them as before.
@@ -1746,7 +1752,7 @@ impl HumanSession {
         }
         for civ in opponents {
             if civ != human {
-                game.players[civ as usize] = Some(policy.player(&game.rules, seed, civ)?);
+                game.players[civ as usize] = Some(policy.player_in(&game, seed, civ)?);
             }
         }
         // A resumed save starts from the player's saved knowledge (#197):
@@ -1945,7 +1951,7 @@ impl HumanSession {
             && self.journal.iter().all(|op| {
                 matches!(op, Operation::Input(request) if matches!(
                     request.command,
-                    Command::OpeningEvents | Command::CloseTerrain | Command::CityNames { .. }
+                    Command::OpeningEvents | Command::CloseTerrain | Command::CityNames { .. } | Command::Corrections { .. }
                 ))
             })
     }
@@ -1956,6 +1962,30 @@ impl HumanSession {
         let tribes = !matches!(self.origin, Origin::Generated(_)) || self.game.world.has_tribes();
         crate::city_names::mark(&self.game.rules)
             .filter(|_| tribes && self.may_choose_rules() && self.game.world.city_lists.is_none())
+    }
+
+    /// The corrections a game may still ask for.
+    fn may_correct(&self) -> u32 {
+        if self.may_choose_rules() {
+            crate::air::useful_corrections(&self.game.rules) & !self.game.world.corrections
+        } else {
+            0
+        }
+    }
+
+    /// Asks for [`Command::Corrections`] where these rules need any and nothing has been played.
+    pub fn ask_corrections(&mut self) -> Result<(), &'static str> {
+        let which = self.may_correct();
+        if which == 0 {
+            return Ok(());
+        }
+        let request = Request {
+            civ: self.human,
+            revision: self.view().revision,
+            id: self.next_request_id()?,
+            command: Command::Corrections { which },
+        };
+        self.submit(request).map(|_| ())
     }
 
     /// Asks for [`Command::CityNames`] where the rules came with lists and nothing has been played.
@@ -2066,6 +2096,23 @@ impl HumanSession {
         self.game.world.reveal(self.human);
         self.remember();
         self.revision += 1;
+    }
+
+    /// `civ`'s player is gone, and it is born anew.
+    #[cfg(test)]
+    pub(crate) fn rebirth_for_tests(&mut self, civ: u8) {
+        self.game.players[usize::from(civ)] = None;
+        self.initial_living.retain(|&c| c != civ);
+        self.adopt_new_civ(civ);
+    }
+
+    /// The living civs that nobody plays, a person's own left out.
+    #[cfg(test)]
+    pub(crate) fn unplayed_for_tests(&self) -> Vec<u8> {
+        let living = self.game.world.living_civs();
+        (living.into_iter().filter(|&c| !self.game.world.is_human(c)))
+            .filter(|&c| self.game.players[usize::from(c)].is_none())
+            .collect()
     }
 
     pub fn preview_sale(
@@ -2949,6 +2996,7 @@ impl HumanSession {
                 | Command::OpeningEvents
                 | Command::CloseTerrain
                 | Command::CityNames { .. }
+                | Command::Corrections { .. }
                 | Command::WakeBarbarians
                 | Command::AnswerRansom { .. }
                 | Command::AnswerEmissary { .. }
@@ -3439,6 +3487,7 @@ impl HumanSession {
                 | Command::OpeningEvents
                 | Command::CloseTerrain
                 | Command::CityNames { .. }
+                | Command::Corrections { .. }
         ) && self.phase() != Phase::Human
         {
             return Err("not awaiting human input");
@@ -3464,6 +3513,12 @@ impl HumanSession {
                     return Err("this game has begun, or its rules close no terrain");
                 }
                 self.game.close_terrain(self.human);
+            }
+            Command::Corrections { which } => {
+                if which == 0 || which & !self.may_correct() != 0 {
+                    return Err("this game has begun, or its rules have no such correction");
+                }
+                self.game.correct(self.human, which)?;
             }
             Command::CityNames { lists } => {
                 if crate::city_names::mark(&self.game.rules) != Some(lists) {
@@ -3689,7 +3744,7 @@ impl HumanSession {
             Some(watch) => watch.lineup.of(civ),
             None => self.policy,
         };
-        self.game.players[c] = policy.player(&self.game.rules, self.seed, civ).ok();
+        self.game.players[c] = policy.player_in(&self.game, self.seed, civ).ok();
     }
 
     fn close_round(&mut self) {

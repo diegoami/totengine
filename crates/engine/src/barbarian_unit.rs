@@ -680,7 +680,7 @@ impl Visit<'_> {
         if best < PRIZE {
             if w.any_city(self.at).is_some() && stack <= 1 {
                 way = STAY;
-            } else if w.units[self.unit].moves_left <= 3
+            } else if w.units[self.unit].moves_left <= w.movement_parts(self.rules)
                 && near.city.is_some_and(|c| self.human(self.owner(c)))
             {
                 let bits = self.bits(self.at);

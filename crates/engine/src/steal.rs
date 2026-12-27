@@ -77,7 +77,6 @@ use crate::diplomat::{
     Answers, Detail, Outcome, CITY_STOLEN, ESTABLISH_EMBASSY, INDUSTRIAL_SABOTAGE, ROLE_DIPLOMAT,
     SPY_TYPE, STEAL_TECHNOLOGY,
 };
-use crate::pillage::ONE_MOVE;
 use crate::WorldState;
 
 /// Advance slot of Space Flight, whose civ mask `0x60771e` the space-race test reads.
@@ -219,6 +218,7 @@ impl WorldState {
     /// The escape routine `0x4a46c6(unit, mode, victim)`.
     pub(crate) fn spy_escape(
         &mut self,
+        rules: &Rules,
         unit: usize,
         mode: i32,
         victim: u8,
@@ -229,8 +229,9 @@ impl WorldState {
             (u.owner, u.type_id == SPY_TYPE, u.veteran, (u.x, u.y))
         };
         if mode >= 0 {
+            let parts = self.movement_parts(rules);
             let u = &mut self.units[unit];
-            u.moves_left = u.moves_left.saturating_sub(ONE_MOVE);
+            u.moves_left = u.moves_left.saturating_sub(parts);
         }
         if spy {
             let city = self.nearest_own_city(civ, at.0, at.1);
@@ -404,8 +405,9 @@ impl WorldState {
                 };
                 return self.run_mission(rules, unit, city, mission, answers, rand);
             }
+            let one = self.movement_parts(rules);
             let u = &mut self.units[unit];
-            u.moves_left = u.moves_left.saturating_sub(ONE_MOVE);
+            u.moves_left = u.moves_left.saturating_sub(one);
             return Ok(done(Detail::NothingToSteal, false, None));
         };
         let mut mode = 0;
@@ -414,7 +416,7 @@ impl WorldState {
                 return Ok(done(Detail::Declined, false, None));
             }
             // The pre-check `0x4a4bda`: the escape roll of mode -1.
-            if self.spy_escape(unit, -1, owner, rand).lost {
+            if self.spy_escape(rules, unit, -1, owner, rand).lost {
                 return Ok(done(Detail::Caught, true, None));
             }
             mode = 1;
@@ -424,7 +426,7 @@ impl WorldState {
             }
             if answers.specific == 1 {
                 // 0x4a6336: the pre-check comes first, then the technology list 0x53b26b.
-                if self.spy_escape(unit, -1, owner, rand).lost {
+                if self.spy_escape(rules, unit, -1, owner, rand).lost {
                     return Ok(done(Detail::Caught, true, None));
                 }
                 // 0x4a6385: the list `0x53b26b` (it grants by itself), then the escape with
@@ -442,7 +444,7 @@ impl WorldState {
                 if let Some(advance) = advance {
                     self.grant_advance_with_rules(rules, civ, advance);
                 }
-                let escape = self.spy_escape(unit, 1, owner, rand);
+                let escape = self.spy_escape(rules, unit, 1, owner, rand);
                 self.cities[city].flags |= CITY_STOLEN;
                 return Ok(done(
                     match advance {
@@ -483,7 +485,7 @@ impl WorldState {
         }
         self.grant_advance_with_rules(rules, civ, advance);
         self.cities[city].flags |= CITY_STOLEN;
-        let escape = self.spy_escape(unit, mode, owner, rand);
+        let escape = self.spy_escape(rules, unit, mode, owner, rand);
         Ok(done(
             Detail::Stolen {
                 advance: advance as u8,

@@ -269,7 +269,7 @@ impl WorldState {
                 continue;
             }
             lacking = true;
-            if u.moves_left >= 3 {
+            if u.moves_left >= self.movement_parts(rules) {
                 return Landfall::Unit(i);
             }
         }

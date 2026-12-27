@@ -121,7 +121,7 @@ impl Thought<'_> {
                 unit_fuel: i32::from(w.units[unit].work as i8),
                 allowance: i32::from(w.movement_spent(rules, unit).0),
                 moves_left: w.units[unit].moves_left as i32,
-                move_unit: 3,
+                move_unit: w.movement_parts(rules) as i32,
                 types,
                 terrain_def: self.bytes.terrain[1].to_vec(),
                 unit_bytes,
@@ -174,7 +174,7 @@ impl Thought<'_> {
             unit,
             &MissileInputs {
                 allowance: i32::from(w.movement_spent(rules, unit).0),
-                move_unit: 3,
+                move_unit: w.movement_parts(rules) as u8,
                 unit_words: tables.map(|t| t.attack_defence as i16),
                 city_words: w.city_counts,
                 byte_69ad: tables.map(|t| t.types[0x2d]),

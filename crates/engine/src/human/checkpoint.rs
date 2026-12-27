@@ -302,6 +302,7 @@ impl Command {
             Self::AskLongMoves => "ask-long-moves".into(),
             Self::OpeningEvents => "opening-events".into(),
             Self::CloseTerrain => "close-terrain".into(),
+            Self::Corrections { which } => format!("corrections {which}"),
             Self::CityNames { lists } => format!("city-names {lists:016x}"),
             Self::LiveUnits => "live-units".into(),
             Self::WakeBarbarians => "wake-barbarians".into(),
@@ -530,6 +531,9 @@ impl Command {
             ["ask-long-moves"] => Some(Self::AskLongMoves),
             ["opening-events"] => Some(Self::OpeningEvents),
             ["close-terrain"] => Some(Self::CloseTerrain),
+            ["corrections", which] => Some(Self::Corrections {
+                which: which.parse().ok()?,
+            }),
             ["city-names", lists] => Some(Self::CityNames {
                 lists: u64::from_str_radix(lists, 16).ok()?,
             }),

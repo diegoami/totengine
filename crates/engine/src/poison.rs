@@ -32,7 +32,7 @@ impl WorldState {
     /// The handler `0x4a7053`, with the CRT `rand()` supplied: see the module comment.
     pub(crate) fn poison_water(
         &mut self,
-        _rules: &Rules,
+        rules: &Rules,
         unit: usize,
         city: usize,
         answers: Answers,
@@ -62,7 +62,7 @@ impl WorldState {
         c.known_to |= 1u8.wrapping_shl(u32::from(civ));
         c.known_sizes[usize::from(civ & 7)] = c.size as u8;
         let mode = (rand() & 1) as i32;
-        let escape = self.spy_escape(unit, mode, owner, rand);
+        let escape = self.spy_escape(rules, unit, mode, owner, rand);
         Ok(done(
             Detail::Poisoned {
                 escaped: !escape.lost,

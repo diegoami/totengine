@@ -1,0 +1,21 @@
+{
+  "source": "native probe",
+  "command": "python3 tools/road_steps_check.py --check",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "road_steps_to_a_move": [
+    1,
+    2,
+    4,
+    5
+  ],
+  "allowances": 800,
+  "steps": 1360,
+  "steps_that_rolled": {
+    "1": 9,
+    "2": 46,
+    "4": 66,
+    "5": 63
+  },
+  "vectors_sha256": "b3a558e5ec691ccdf6c5e1d741c3805693c10f6d5182bcb8c5b738e5b0cc4d07",
+  "scope": "Movement where a move is not three road steps: the first row of @COSMIC, byte 0x5f5eb8, at 1, 2, 4 and 5.\n\nTwo probes of the unpatched civ2.bak that were made with 3, run again on the same harness:\n\n  allowance  a unit's whole movement 0x568da2: hit points lost, Nuclear Power, Lighthouse, Magellan's (movement_allowance_check.py)\n  step       one step of the move routine 0x54c69b, for a person and for a computer player: what it costs, whether the roll\n             lets a unit go on that has less left, what is left (movement_step_check.py, whose stand-ins and lines it keeps,\n             with the multiplier at the end; without its kinds `zone`, `edge` and `computer`, which do not count movement)\n\n  python3 tools/road_steps_check.py --write | --check"
+}

@@ -300,7 +300,7 @@ impl HumanSession {
             game.world.others_play(lineup.others());
         }
         for civ in civs {
-            game.players[usize::from(civ)] = Some(lineup.of(civ).player(&game.rules, seed, civ)?);
+            game.players[usize::from(civ)] = Some(lineup.of(civ).player_in(&game, seed, civ)?);
         }
         let initial = InitialKnowledge::Engine { resumed };
         // The session's one policy names what plays: the original's AI, if it plays at all.
@@ -322,6 +322,10 @@ impl HumanSession {
         // As a new game of a person's asks for it.
         if session.may_close_terrain() {
             session.game.close_terrain(viewer);
+        }
+        match session.may_correct() {
+            0 => {}
+            which => session.game.correct(viewer, which)?,
         }
         if let Some(lists) = session.may_name_cities() {
             session.game.name_cities(viewer, lists)?;

@@ -492,7 +492,7 @@ impl WorldState {
         if !(1..8).contains(&civ) || self.is_human(civ) {
             return OrderResult::Rejected("only a computer civilization's units run by themselves");
         }
-        if !supported(rules) {
+        if !self.counts_as_original(rules) {
             return OrderResult::Rejected(ROAD_MULTIPLIER);
         }
         let begun = self
@@ -537,6 +537,11 @@ impl WorldState {
         found
     }
 
+    /// Whether movement is counted in road steps here, as the original's unit AI takes it.
+    pub(crate) fn counts_as_original(&self, rules: &Rules) -> bool {
+        self.movement_parts(rules) == crate::movement::road_steps(rules)
+    }
+
     /// `0x56ca80`: the unit lives, is on the map, is not asleep (orders 3) and has moves left.
     fn can_act(&self, slot: usize) -> bool {
         self.units.get(slot).is_some_and(|u| {
@@ -552,10 +557,11 @@ impl WorldState {
 pub(crate) const ROAD_MULTIPLIER: &str =
     "original-units-1 needs Rules with a road multiplier of 3 (@COSMIC row 1)";
 
-/// Whether the policy plays under these Rules: the original counts movement in road steps and the
-/// engine in thirds, which agree for a road multiplier of 3.
+/// Whether the policy plays a generated game under these Rules, which counts movement in thirds: the original counts
+/// in road steps, and they agree for a road multiplier of 3. A scenario counts as the original does
+/// ([`WorldState::count_in_road_steps`]).
 pub(crate) fn supported(rules: &Rules) -> bool {
-    rules.road_multiplier().unwrap_or(3) == 3
+    crate::movement::road_steps(rules) == 3
 }
 
 /// The player of the policy `original-units-1`: `builtin-1` for the kinds
@@ -585,6 +591,11 @@ impl OriginalUnits {
         if !supported(rules) {
             return Err(ROAD_MULTIPLIER.into());
         }
+        Self::counting(rules, seed, civ)
+    }
+
+    /// For a world that counts movement as the original does.
+    pub(crate) fn counting(rules: &Rules, seed: u64, civ: u8) -> Result<Self, String> {
         Ok(OriginalUnits {
             inner: Box::new(BuiltInAi::new(rules, seed, civ)?.without_economy()),
             native: (0..rules.unit_names().len())

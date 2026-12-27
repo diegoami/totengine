@@ -172,6 +172,17 @@ pub enum Draw {
         color: String,
         size: u32,
     },
+    /// One line of several colours, each part after the one before it. A client draws the line
+    /// narrower where its face is wider than `w`.
+    Words {
+        x: f64,
+        y: f64,
+        w: f64,
+        size: u32,
+        /// A dark edge around the letters, for any ground.
+        edge: bool,
+        parts: Vec<Part>,
+    },
     Sprite {
         x: f64,
         y: f64,
@@ -207,6 +218,27 @@ pub enum Draw {
         color: String,
         width: f64,
     },
+}
+/// Words of one colour in a line of several ([`Draw::Words`]).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Part {
+    pub text: String,
+    pub color: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub bold: bool,
+}
+impl Part {
+    pub fn new(text: impl Into<String>, color: &str) -> Self {
+        Self {
+            text: text.into(),
+            color: color.into(),
+            bold: false,
+        }
+    }
+    #[must_use]
+    pub fn bold(self) -> Self {
+        Self { bold: true, ..self }
+    }
 }
 #[derive(Clone, Serialize)]
 pub struct Entry {
@@ -2130,6 +2162,9 @@ impl Client {
                 if let Some(b) = buttons.into_iter().find(|b| b.contains(x, y)) {
                     return self.action(b.action);
                 }
+                if self.list_click(x, y) {
+                    return Ok(());
+                }
                 if self.minimap_click(x, y) {
                     return Ok(());
                 }
@@ -2172,7 +2207,9 @@ impl Client {
                 if !x.is_finite() || !y.is_finite() {
                     return Err("Invalid pointer position".into());
                 }
-                self.wheel(x, delta.signum());
+                if !self.list_wheel(x, y, delta.signum()) {
+                    self.wheel(x, delta.signum());
+                }
                 Ok(())
             }
         }
@@ -6609,6 +6646,7 @@ fn shift(draws: &mut [Draw], dx: f64) {
             Draw::Tile { x, .. }
             | Draw::Rect { x, .. }
             | Draw::Text { x, .. }
+            | Draw::Words { x, .. }
             | Draw::Sprite { x, .. }
             | Draw::UnitSprite { x, .. }
             | Draw::Cursor { x, .. } => *x += dx,

@@ -3991,7 +3991,7 @@ mod staged_round;
 use staged_round::StagedRound;
 
 mod watch;
-pub use watch::{Sight, WatchStep};
+pub use watch::{Pact, Sight, WatchStep};
 
 mod dispatch;
 pub use crate::native_ai::parley::About;

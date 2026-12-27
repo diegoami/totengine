@@ -61,6 +61,31 @@ pub enum Sight {
         from: Option<u8>,
         to: Option<u8>,
     },
+    /// Two civs stand otherwise to each other than before; `by` is the one that moved, if one of them did.
+    Pact { by: u8, with: u8, now: Pact },
+}
+
+/// How two civs stand to each other, by their treaty word (`crate::treaty_break`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pact {
+    War,
+    CeaseFire,
+    Peace,
+    Alliance,
+}
+
+impl Pact {
+    fn of(word: u32) -> Option<Self> {
+        [
+            (0x2000, Self::War),
+            (8, Self::Alliance),
+            (4, Self::Peace),
+            (2, Self::CeaseFire),
+        ]
+        .into_iter()
+        .find(|(bit, _)| word & bit != 0)
+        .map(|(_, pact)| pact)
+    }
 }
 
 /// What one step of a watched game did.
@@ -87,6 +112,11 @@ type CityRow = (u32, u8, (u16, u16), String);
 struct Before {
     units: Vec<UnitRow>,
     cities: Vec<CityRow>,
+    pacts: [[Option<Pact>; 8]; 8],
+}
+
+fn pacts(world: &WorldState) -> [[Option<Pact>; 8]; 8] {
+    std::array::from_fn(|a| std::array::from_fn(|b| Pact::of(world.diplomacy[a][b])))
 }
 
 impl Before {
@@ -109,6 +139,7 @@ impl Before {
                 .iter()
                 .map(|c| (c.city_id, (c.owner & 15) as u8, (c.x, c.y), c.name.clone()))
                 .collect(),
+            pacts: pacts(world),
         }
     }
 
@@ -220,6 +251,21 @@ impl Before {
                     at: (n.x, n.y),
                     from: old.filter(|_| same).map(|o| o.1),
                     to,
+                });
+            }
+        }
+        let now = pacts(world);
+        for a in 1..8 {
+            for b in a + 1..8 {
+                let Some(pact) = now[a][b].filter(|_| now[a][b] != self.pacts[a][b]) else {
+                    continue;
+                };
+                let (a, b) = (a as u8, b as u8);
+                let (by, with) = if civ == Some(b) { (b, a) } else { (a, b) };
+                out.push(Sight::Pact {
+                    by,
+                    with,
+                    now: pact,
                 });
             }
         }
@@ -509,6 +555,7 @@ impl HumanSession {
                 at,
                 ..
             } => attacker.0 == me || defender.0 == me || near(at),
+            Sight::Pact { by, with, .. } => *by == me || *with == me,
             Sight::City { at, from, to, .. } => *from == Some(me) || *to == Some(me) || near(at),
         }
     }
@@ -591,6 +638,41 @@ mod tests {
         HumanSession::watch_generated(config, rules, viewer, bot).unwrap()
     }
 
+    #[test]
+    fn a_new_treaty_or_war_is_seen_once_with_whose_doing_it_is() {
+        let mut s = generated(1);
+        let world = &mut s.game.world;
+        world.diplomacy[1][2] = 1 | 4;
+        world.diplomacy[2][1] = 1 | 4;
+        let before = Before::new(world);
+        assert!(before.compare(world, Some(2)).is_empty());
+        // Other bits of the word are no treaty.
+        world.diplomacy[1][2] |= 0x10;
+        assert!(before.compare(world, Some(2)).is_empty());
+        for (word, now) in [
+            (0x2001, Pact::War),
+            (3, Pact::CeaseFire),
+            (9, Pact::Alliance),
+        ] {
+            world.diplomacy[1][2] = word;
+            world.diplomacy[2][1] = word;
+            for (mover, by, with) in [(Some(2), 2, 1), (Some(1), 1, 2), (None, 1, 2)] {
+                assert_eq!(
+                    before.compare(world, mover),
+                    [Sight::Pact { by, with, now }]
+                );
+            }
+        }
+        let pact = Sight::Pact {
+            by: 2,
+            with: 1,
+            now: Pact::War,
+        };
+        assert!(s.watcher_sees(&pact));
+        s.human = 3;
+        assert!(!s.watcher_sees(&pact));
+    }
+
     /// Plays `rounds` rounds; every sight on the way agrees with the world after its step.
     fn play(s: &mut HumanSession, rounds: usize, mut each: impl FnMut(&mut HumanSession, u32)) {
         let mut left = rounds;
@@ -614,6 +696,11 @@ mod tests {
                         assert_eq!(city.map(|c| (c.owner & 15) as u8), *to, "{name}");
                     }
                     Sight::Gone { .. } => {}
+                    Sight::Pact { by, with, now } => {
+                        let word = w.diplomacy[usize::from(*by)][usize::from(*with)];
+                        assert_ne!(by, with);
+                        assert_eq!(Pact::of(word), Some(*now));
+                    }
                     Sight::Battle {
                         attacker, defender, ..
                     } => assert_ne!(attacker.0, defender.0),

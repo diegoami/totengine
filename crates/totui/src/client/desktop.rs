@@ -244,6 +244,60 @@ fn face_scale(font: &fontdue::Font) -> f32 {
     (0.5 / letter).clamp(0.75, 1.)
 }
 
+type LettersKey = (String, u32, String);
+
+/// Makes the picture of a text, if there is none yet. `scale`: device pixels to one of the size.
+fn letters<'t>(
+    cache: &mut BTreeMap<LettersKey, sdl2::render::Texture<'t>>,
+    tc: &'t sdl2::render::TextureCreator<sdl2::video::WindowContext>,
+    font: &fontdue::Font,
+    scale: f32,
+    key: &LettersKey,
+) -> Result<(), String> {
+    if cache.contains_key(key) {
+        return Ok(());
+    }
+    let (text, size, s) = key;
+    let cut = *size as f32 * scale;
+    let layout = fontdue::layout::TextStyle::new(text, cut, 0);
+    let mut glyphs = fontdue::layout::Layout::new(fontdue::layout::CoordinateSystem::PositiveYDown);
+    glyphs.reset(&fontdue::layout::LayoutSettings::default());
+    glyphs.append(&[font], &layout);
+    let w = glyphs
+        .glyphs()
+        .iter()
+        .map(|g| g.x.ceil() as usize + g.width)
+        .max()
+        .unwrap_or(1)
+        .max(1);
+    let h = glyphs.height().ceil().max(cut) as usize;
+    let mut rgba = vec![0; w * h * 4];
+    let c = color(s);
+    for g in glyphs.glyphs() {
+        let (m, bitmap) = font.rasterize_config(g.key);
+        for yy in 0..m.height {
+            for xx in 0..m.width {
+                let px = g.x as usize + xx;
+                let py = g.y as usize + yy;
+                if px < w && py < h {
+                    let at = (py * w + px) * 4;
+                    rgba[at..at + 4].copy_from_slice(&[c.r, c.g, c.b, bitmap[yy * m.width + xx]]);
+                }
+            }
+        }
+    }
+    let mut t = tc
+        .create_texture_static(PixelFormatEnum::RGBA32, w as u32, h as u32)
+        .map_err(|e| e.to_string())?;
+    t.set_blend_mode(BlendMode::Blend);
+    t.update(None, &rgba, w * 4).map_err(|e| e.to_string())?;
+    if cache.len() > 512 {
+        cache.clear();
+    }
+    cache.insert(key.clone(), t);
+    Ok(())
+}
+
 /// So many pictures are kept as textures; the next frame makes those it needs anew.
 const PICTURES_KEPT: usize = 8192;
 
@@ -746,6 +800,54 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         canvas.copy_f(t, None, FRect::new(near(x), near(y), near(w), near(h)))?;
                     }
                 }
+                Draw::Words {
+                    x,
+                    y,
+                    w,
+                    size,
+                    edge,
+                    parts,
+                } => {
+                    let wide = |t: &str| {
+                        // Whole pixels for each letter, as the layout of `letters` counts them.
+                        let cut = size as f32 * face * sharp;
+                        let advance = |c| font.metrics(c, cut).advance_width.ceil();
+                        t.chars().map(advance).sum::<f32>() / sharp
+                    };
+                    let all: f32 = parts.iter().map(|p| wide(&p.text)).sum();
+                    // Narrower where the face is wider than its room.
+                    let narrow = (w as f32 / all.max(1.)).min(1.);
+                    let y = y + f64::from(size) * f64::from(1. - face) / 2.;
+                    let whole = |v: f32| (v * sharp).round() / sharp;
+                    // The edges first: none may lie on its neighbour's letters.
+                    for dark in [true, false] {
+                        if dark && !edge {
+                            continue;
+                        }
+                        let mut at = x as f32;
+                        for p in &parts {
+                            let color = if dark { "#000000" } else { p.color.as_str() };
+                            let key = (p.text.clone(), size, color.to_string());
+                            letters(&mut text_cache, &tc, &font, face * sharp, &key)?;
+                            let next = at + wide(&p.text) * narrow;
+                            if let Some(t) = text_cache.get(&key) {
+                                let q = t.query();
+                                let (tw, th) =
+                                    (q.width as f32 / sharp * narrow, q.height as f32 / sharp);
+                                let places: &[(f32, f32)] = match (dark, p.bold) {
+                                    (true, _) => &[(-1., 0.), (1., 0.), (0., -1.), (0., 1.)],
+                                    (false, true) => &[(0., 0.), (0.6, 0.)],
+                                    (false, false) => &[(0., 0.)],
+                                };
+                                for (dx, dy) in places {
+                                    let (tx, ty) = (whole(at) + dx, whole(y as f32) + dy);
+                                    canvas.copy_f(t, None, FRect::new(tx, ty, tw, th))?;
+                                }
+                            }
+                            at = next;
+                        }
+                    }
+                }
                 Draw::Text {
                     x,
                     y,
@@ -753,53 +855,8 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     color: s,
                     size,
                 } => {
-                    let cache_key = (text.clone(), size, s.clone());
-                    if !text_cache.contains_key(&cache_key) {
-                        let cut = size as f32 * face * sharp;
-                        let layout = fontdue::layout::TextStyle::new(&text, cut, 0);
-                        let mut glyphs = fontdue::layout::Layout::new(
-                            fontdue::layout::CoordinateSystem::PositiveYDown,
-                        );
-                        glyphs.reset(&fontdue::layout::LayoutSettings::default());
-                        glyphs.append(&[&font], &layout);
-                        let w = glyphs
-                            .glyphs()
-                            .iter()
-                            .map(|g| g.x.ceil() as usize + g.width)
-                            .max()
-                            .unwrap_or(1)
-                            .max(1);
-                        let h = glyphs.height().ceil().max(cut) as usize;
-                        let mut rgba = vec![0; w * h * 4];
-                        let c = color(&s);
-                        for g in glyphs.glyphs() {
-                            let (m, bitmap) = font.rasterize_config(g.key);
-                            for yy in 0..m.height {
-                                for xx in 0..m.width {
-                                    let px = g.x as usize + xx;
-                                    let py = g.y as usize + yy;
-                                    if px < w && py < h {
-                                        let at = (py * w + px) * 4;
-                                        rgba[at..at + 4].copy_from_slice(&[
-                                            c.r,
-                                            c.g,
-                                            c.b,
-                                            bitmap[yy * m.width + xx],
-                                        ]);
-                                    }
-                                }
-                            }
-                        }
-                        let mut t = tc
-                            .create_texture_static(PixelFormatEnum::RGBA32, w as u32, h as u32)
-                            .map_err(|e| e.to_string())?;
-                        t.set_blend_mode(BlendMode::Blend);
-                        t.update(None, &rgba, w * 4).map_err(|e| e.to_string())?;
-                        if text_cache.len() > 512 {
-                            text_cache.clear();
-                        }
-                        text_cache.insert(cache_key.clone(), t);
-                    }
+                    let cache_key = (text, size, s);
+                    letters(&mut text_cache, &tc, &font, face * sharp, &cache_key)?;
                     if let Some(t) = text_cache.get(&cache_key) {
                         let q = t.query();
                         // On whole device pixels.

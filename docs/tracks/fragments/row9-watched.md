@@ -27,7 +27,7 @@ The Assassin of the Fall of Rome has the type flag `0x1000`, "destroyed after at
 
 ## Fault 2, left: who has noticed a unit
 
-The East Roman Emperor and a few others now and then step back and stop where the original goes on: 7 of the 644 visits. The unit AI asks byte `+0x0b` of the unit, the civs that have noticed it. The original stores it and changes it in some twenty places; the engine derives it from who sees the tile now (decision 0010, point 7). With the engine's byte given to the original, those visits are equal. Storing it needs all those places, a job of its own. The other differences are a talk that breaks a visit off, one order left after an attack, and one unit elsewhere.
+The East Roman Emperor and a few others now and then step back and stop where the original goes on: 8 of the 644 visits. The unit AI asks byte `+0x0b` of the unit, the civs that have noticed it. The original stores it and changes it in some twenty places; the engine derives it from who sees the tile now (decision 0010, point 7). With the engine's byte given to the original, those visits are equal. Storing it needs all those places, a job of its own. The other differences are a talk that breaks a visit off, one order left after an attack, and one unit elsewhere.
 
 ## The army in Africa that turns round every turn
 

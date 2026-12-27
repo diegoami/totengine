@@ -286,7 +286,7 @@ Everything here is on engine commit `5b1b2e1c`, in which a new scenario game has
 
 `trade` against `builtin-1` was not finished. The victory of seed 2 has the board `8a3a29169fb0b26d`, 38 of 96 objectives. An earlier state of the player, `9e637d29`, won five of seeds 1 to 8 against `builtin-1` (38, 37, 37, 33, 38, 35, 31, 37, each replayed); what was added later for the harder opponent costs points there. On seeds it was not tuned on, `active` wins no game against `original-units-1`.
 
-**These rows are superseded.** Main has since spent the Assassin after a victory, and a repair of what computer players may build is on its way; both change how games go. On `6fd6f1c7`, with the spent Assassin and with raids added to the player, seed 2 gave 37 of 95, a marginal victory, board `da40c9d04a4a22ac`, replayed. The comparison with the original's AI in the same seat waits for the repaired commit. None of 492 saved games of this player orders a row of `@UNITS` after the 61st, so its own orders do not depend on the repair; its opponents' do.
+**These rows are superseded.** Main has since spent the Assassin after a victory, and a repair of what computer players may build is on its way; both change how games go. On `6fd6f1c7`, with the spent Assassin and with raids added to the player, seed 2 gave 37 of 95, a marginal victory, board `da40c9d04a4a22ac`, replayed. The final numbers are in the last section. None of 492 saved games of this player orders a row of `@UNITS` after the 61st, so its own orders do not depend on the repair; its opponents' do.
 
 `active` differs from `hold` in what the trials below showed to matter:
 
@@ -332,3 +332,41 @@ Two last rounds of tuning on engine `8e1b2162`, seeds 1 to 16 against `original-
 The code of the raids is in commit `6b89012e`, that of the evening out in `a4081645`.
 
 Of the four questions: (a) the first five turns cost only Eburacum, which falls in the first round with twenty enemies within three steps, and Arelate, held by the barbarians from the start, comes back; (b) peace is made with the Francs and the Visigoths, while the Anglo-Saxons, Vandals and Huns offered no talks in the two games whose contacts were printed (seeds 5 and 9); (c) late retaking showed no gain; (d) inciting and bribing were not tried, as the gold is spent on garrisons by about turn 15.
+
+## The final measurement
+
+Everything in this section is on engine commit `6089c79f`; the player was frozen before any of these seeds was played. Opening: the installed `FallRome/ROMFALL.scn`, West Rome in the person's seat, Deity, turn 0. Orders go through `HumanSession::submit`. The count is ToTPP's on the pre-event board of turn 111. All 112 games of the table were made again in a second process with the same board and result.
+
+| Strategy | Opponents | Seeds | Median | Lowest to highest | 37 or more |
+| --- | --- | --- | --- | --- | --- |
+| `end-turn` | `original-units-1` | 101 to 108 | 4.5 | 3 to 12 | 0 |
+| `hold` | `original-units-1` | 101 to 108 | 13.5 | 10 to 22 | 0 |
+| `retake` | `original-units-1` | 101 to 108 | 11.5 | 3 to 27 | 0 |
+| `trade` | `original-units-1` | 101 to 108 | 17.5 | 12 to 23 | 0 |
+| `active` | `original-units-1` | 101 to 124 | 24.5 | 13 to 35 | 0 |
+| `end-turn` | `builtin-1` | 101 to 108 | 10.5 | 6 to 17 | 0 |
+| `hold` | `builtin-1` | 101 to 108 | 29.5 | 24 to 32 | 0 |
+| `retake` | `builtin-1` | 101 to 108 | 29.5 | 24 to 33 | 0 |
+| `trade` | `builtin-1` | 101 to 108 | 28 | 25 to 32 | 0 |
+| `active` | `builtin-1` | 101 to 124 | 33 | 28 to 37 | 1 |
+
+**The verified victory** is seed 122 against `builtin-1`: 37 of 95 objectives, Marginal Victory, board `699be4065d7c6a56`, 1,661 orders, none refused. It is one of 24 seeds tried, and 37 is the least that wins.
+
+**Against `original-units-1` there is no victory on this commit.** After the 24 seeds of the table, seeds 125 to 220 were searched too (not replayed, as none won). Over all 120 seeds the median is 24.5, the range 11 to 36: 10 stalemates, 39 marginal and 71 decisive defeats. The victories of seed 2 above belong to older commits, on which play was different, and seed 2 was a tuning seed.
+
+**Against the original's AI in the same seat** (`tools/arena.py`, seeds 101 to 124, all other seats the same AI): median 23.5, mean 23.0, range 9 to 37, one victory (seed 105). The scripted player's mean is 24.7. The difference of 1.7 has an error of 2.2, and the player is ahead on 14 seeds and behind on 10: no difference is shown.
+
+### What a person playing West Rome could learn
+
+From the counts of these games; the trials behind them are on the commits named above. A script is no measure of what a good player can reach.
+
+1. **Take Arelate at once.** The barbarians hold it weakly, and it is worth three points. The script took it back in all 24 games against the original's AI, by turn 5 or 6. With Eburacum lost that makes exactly the 37 of a marginal victory, so from there on it is a matter of losing nothing.
+2. **Do not count on Eburacum or Narona.** They fell in all 24 games. Losing Narona too puts the count at 36, one short: some lost city has to be won back, and the script has no good answer to that.
+3. **The defeat is slow.** The mean is 36 on turn 10, 33 on turn 40, 28 on turn 80 and 25 on turn 110. After Narona the most frequent losses are Leptis Magna and Caesarea to the Vandals (18 and 17 of 24 games) and Ravenna to the Huns (15).
+4. **Put science into luxuries on the first turn.** Taxes stay at 70%. With science at 30%, half the cities were in disorder by turn 45 in the game looked at; nothing learned would help in time.
+5. **Guard the objectives, not the map**: about six units in a city of three points and three in one of one point. Fewer and more both did worse.
+6. **Do not chase.** Lone attackers sent through open country were the largest waste, and even seven units together were mostly wiped out in the night beside their target. Move by quiet ground, and strike from inside a city.
+7. **Spend the 10,000 gold early but not on whole units.** Let a city build a turn first, then buy the rest: the price rises steeply with what is missing. Sell buildings that cost more than they earn.
+8. **Talk to the Francs and the Visigoths.** Both made peace in the games looked at. The Huns, Vandals and Anglo-Saxons did not offer talks there.
+
+Not tried: bribing units and inciting cities, the fleet, and a planned retreat to fewer cities.

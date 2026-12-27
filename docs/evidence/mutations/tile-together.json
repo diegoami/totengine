@@ -1,0 +1,9 @@
+[
+ ["the same place alone", "if (&*x0, &*y0, &*w0, &*h0) == (x, y, w, h) {", "if (&*y0, &*w0, &*h0) == (y, w, h) {"],
+ ["not onto another kind", "        open = on_a_tile;\n", "        open = true;\n"],
+ ["not of another kind", "(open, on_a_tile, out.last_mut())", "(open, true, out.last_mut())"],
+ ["in their order", "for layer in layers.filter(", "for layer in layers.rev().filter("],
+ ["what is clear stays clear", "                    if p[3] != 0 {\n                        *under = *p;\n                    }", "                    *under = *p;"],
+ ["the unexplored too", "        \"dark\",\n    ];", "        \"none\",\n    ];"],
+ ["the ground too", "        \"terrain\",\n        \"overlay\",", "        \"none\",\n        \"overlay\","]
+]

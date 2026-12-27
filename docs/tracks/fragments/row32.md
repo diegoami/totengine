@@ -115,8 +115,8 @@ Size: about 300 lines, half of them tests of saving and loading (*estimate*).
 `tools/arena.py` keeps the lines (`run`), counts them up (`table`), holds two line-ups against each other seed by seed (`compare`: exact permutation test up to 16 pairs, bootstrap interval) and names close games and upsets (`watch`). `bench` and `report` are the whole of [the bench](../../lab/scenario-bench.md): 50 line-ups, 600 games. It plays the Fall of Rome and the all-alike Bronze Age first, with half the seeds, so that `report` can be read after 180 games.
 
 - The arena and `watch_scenario` give the same result for the same seed and line-up (Fall of Rome, seed 7).
-- `tools/test_arena.py`: 12 tests of the counting, on games made up there.
-- **The figures wait** for the repair of what computer players may build (row 9's branch).
+- `tools/test_arena.py`: 13 tests of the counting, on games made up there.
+- **Played** on `main` `6089c79f`, 600 games, no gaps. The original's AI alone among ToTEngine's own does surely better in all 14 seats asked; the other way round none does surely better and 8 surely worse. Tables, limits and seeds to watch: [the bench](../../lab/scenario-bench.md).
 
 ## Part 4: characters
 

@@ -94,6 +94,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- The desktop client draws the pictures of a map tile as one; the film view is up to a third faster.
 - **Soft edges**: two kinds of ground run into each other as in the original, and known land fades into the unexplored, in every game and with the sheets of sixteen terrains. The browser map draws faster.
 - Event texts no longer show the original's layout mark `^`; a watched unit reads "Tribe Gallic Warriors", not "The Tribe Gallic Warriors".
 - A new world that is watched can have another computer player in each seat too, from the setup screen.

@@ -1,3 +1,4 @@
+use super::Draw;
 use crate::resources::{Mask, Rect, Resources};
 use image::RgbaImage;
 use std::borrow::Cow;
@@ -629,8 +630,22 @@ impl Atlas {
 
 impl Atlas {
     /// A picture by its name. `terrain-2-1~3...s` is the ground `terrain-2-1` with the edges `edge-3-0` and `edge-s-3`
-    /// on it, a place for each quarter: put together once and drawn as one picture.
+    /// on it, a place for each quarter: put together once and drawn as one picture. `terrain-2-1+river-3+road-1` are the
+    /// pictures of a tile one over the other ([`together`]); those that the sheets lack are left out.
     pub fn picture(&self, name: &str) -> Option<Cow<'_, Sprite>> {
+        if name.contains('+') {
+            let mut layers = name.split('+').filter_map(|layer| self.picture(layer));
+            let mut out = layers.next()?.into_owned();
+            for layer in layers.filter(|l| (l.w, l.h) == (out.w, out.h)) {
+                let over = layer.rgba.as_chunks::<4>().0;
+                for (under, p) in out.rgba.as_chunks_mut::<4>().0.iter_mut().zip(over) {
+                    if p[3] != 0 {
+                        *under = *p;
+                    }
+                }
+            }
+            return Some(Cow::Owned(out));
+        }
         let Some((ground, corners)) = name.split_once('~') else {
             return self.sprites.get(name).map(Cow::Borrowed);
         };
@@ -674,6 +689,57 @@ impl Atlas {
         let height = f64::from(self.sprites.get(&name)?.h);
         Some((name, height))
     }
+}
+
+/// The pictures of a tile that lie on each other, 64 x 32 without half-transparent pixels, drawn as one: a map has
+/// several to a tile, and one drawn picture costs what the next does. `play.js` does the same for the browser.
+#[cfg_attr(not(feature = "desktop"), allow(dead_code))]
+pub(super) fn together(draws: Vec<Draw>) -> Vec<Draw> {
+    const TILE_PICTURES: [&str; 11] = [
+        "terrain",
+        "overlay",
+        "river",
+        "mouth",
+        "road",
+        "rail",
+        "irrigation",
+        "farmland",
+        "mine",
+        "pollution",
+        "dark",
+    ];
+    let mut out: Vec<Draw> = Vec::with_capacity(draws.len());
+    // Whether the last sprite is a tile's picture.
+    let mut open = false;
+    for draw in draws {
+        let Draw::Sprite { x, y, w, h, sprite } = &draw else {
+            out.push(draw);
+            continue;
+        };
+        let kind = sprite.split('-').next().unwrap_or_default();
+        let on_a_tile = *w == 2. * *h && TILE_PICTURES.contains(&kind);
+        if let (
+            true,
+            true,
+            Some(Draw::Sprite {
+                x: x0,
+                y: y0,
+                w: w0,
+                h: h0,
+                sprite: under,
+            }),
+        ) = (open, on_a_tile, out.last_mut())
+        {
+            if (&*x0, &*y0, &*w0, &*h0) == (x, y, w, h) {
+                under.push('+');
+                under.push_str(sprite);
+                continue;
+            }
+        }
+        open = on_a_tile;
+        out.push(draw);
+    }
+    out
 }
 
 /// Which of its three pictures a tile's ground has (static, `0x4655ed`, table `0x5d4898`).
@@ -814,6 +880,78 @@ mod tests {
         assert!(tiles == 480 && soft > 200, "{tiles} {soft}");
         let installed = std::env::var("CIVTOT_HOME").is_ok();
         assert!(compared == 480 || !installed, "{compared}");
+    }
+
+    /// Tile pictures on the same place become one, in their order; anything between them, beside them or of another kind
+    /// keeps them apart. The pictures are laid over each other, and what the sheets lack is left out.
+    #[test]
+    fn the_pictures_of_a_tile_are_drawn_as_one() {
+        let on = |x: f64, h: f64, name: &str| Draw::Sprite {
+            x,
+            y: 5.,
+            w: 64.,
+            h,
+            sprite: name.into(),
+        };
+        let line = || Draw::Line {
+            x: 0.,
+            y: 0.,
+            x2: 1.,
+            y2: 1.,
+            color: "#fff".into(),
+            width: 1.,
+        };
+        let draws = vec![
+            on(0., 32., "terrain-9-0"),
+            on(0., 32., "river-3"),
+            on(0., 32., "road-1"),
+            on(0., 32., "dark-1"),
+            on(64., 32., "terrain-1-0"),
+            on(64., 48., "overlay-1-0"),
+            on(64., 32., "road-1"),
+            line(),
+            on(64., 32., "road-2"),
+            on(64., 32., "city-1"),
+            on(64., 32., "dark-3"),
+        ];
+        let names: Vec<_> = together(draws)
+            .into_iter()
+            .filter_map(|d| match d {
+                Draw::Sprite { sprite, .. } => Some(sprite),
+                _ => None,
+            })
+            .collect();
+        let want = [
+            "terrain-9-0+river-3+road-1+dark-1",
+            "terrain-1-0",
+            "overlay-1-0",
+            "road-1",
+            "road-2",
+            "city-1",
+            "dark-3",
+        ];
+        assert_eq!(names, want);
+
+        let plain = |colour: [u8; 4], from: usize| Sprite {
+            w: 64,
+            h: 32,
+            rgba: (0..64 * 32)
+                .flat_map(|i| if i % 64 >= from { colour } else { [0; 4] })
+                .collect(),
+        };
+        let sprites = BTreeMap::from([
+            ("river-3".to_string(), plain([1, 1, 1, 255], 0)),
+            ("road-1".to_string(), plain([2, 2, 2, 255], 32)),
+            ("dark-3".to_string(), plain([3, 3, 3, 255], 48)),
+        ]);
+        let overlays = BTreeMap::new();
+        let atlas = Atlas { sprites, overlays };
+        // These sheets have no ground 9.
+        let tile = atlas.picture("terrain-9-0+river-3+road-1+dark-3").unwrap();
+        let at = |x: usize| tile.rgba[4 * x];
+        assert_eq!((tile.w, tile.h), (64, 32));
+        assert_eq!([at(31), at(32), at(47), at(48)], [1, 2, 2, 3]);
+        assert!(atlas.picture("terrain-9-0+road-7").is_none());
     }
 
     /// The same for the two installed sheets of sixteen grounds, whose cells stand where ToTPP reads them.

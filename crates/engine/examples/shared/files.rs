@@ -11,7 +11,8 @@ pub struct Files {
     pub saved: SaveFile,
     pub rules: Rules,
     events: Option<EventFile>,
-    /// An Events.txt is there and says something nobody here can read.
+    /// An Events.txt is there and says something nobody here can read. Not every example asks.
+    #[allow(dead_code)]
     pub events_unreadable: bool,
     /// The folder above, if the files are its.
     pub lent_by: Option<PathBuf>,
@@ -45,6 +46,8 @@ impl Files {
         })
     }
 
+    /// Not every example that has these files asks for them.
+    #[allow(dead_code)]
     pub fn events(&self) -> Option<&EventFile> {
         self.events.as_ref()
     }

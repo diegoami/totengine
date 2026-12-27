@@ -1,0 +1,74 @@
+# `builtin-2`: our own AI, bettered
+
+Everything here is an *engine run*; the original game was not run. `builtin-1` stays as it is. `builtin-2` is a policy of its own, chosen by name, for watched scenarios and the arena.
+
+## 1. Where `builtin-1` loses
+
+**Question.** Where does `builtin-1` lose what it should keep, and where does it stand still?
+
+Measured with `crates/totui/examples/bot_audit.rs` and `tools/bot_audit.py`: eight scenarios, seeds 1 to 4, one bot for all seats, engine `9f3e13ec` with the counting hook. Means are for one civ in one game.
+
+- **at cap**: turns that ended because the 200 orders a player may give were used up.
+- **empty, one guard**: cities lost that had no defender, or one, when the taker's turn began. **held by <=1**: turns of cities with at most one defender.
+- **bad odds**: attacks in which the engine's own odds (`attack_odds`) gave the defender more strength.
+- **steps back**: steps onto one of the last twelve places the unit stood on. **idle 10+**: turns of soldiers that had not moved for ten turns, the first two of each city left out.
+- **ships laden**: turns of ships at sea with a land unit on their tile.
+- **in reach, never attacked**: foreign objectives at the end within six tiles of a city of the civ, and how many of them it had not attacked once.
+
+### `builtin-1` in every seat
+
+| Games | at cap | cities lost | empty | one guard | held by <=1 | attacks | won | bad odds | steps back | idle 10+ | built | never moved | ships laden | in reach | never attacked | gold |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| alexander | 1 % | 16.4 | 42 % | 54 % | 90 % | 29.5 | 87 % | 8 % | 29 % | 10 % | 79.0 | 20 % | 0 % | 0.9 | 79 % | 4425.0 |
+| bronze | 0 % | 39.1 | 32 % | 63 % | 85 % | 106.4 | 78 % | 16 % | 2 % | 1 % | 213.8 | 13 % | 0 % | 3.3 | 67 % | 11133.3 |
+| civilwar | 8 % | 5.0 | 71 % | 29 % | 80 % | 14.6 | 82 % | 8 % | 24 % | 1 % | 116.4 | 6 % | 0 % | 3.6 | 92 % | 8977.2 |
+| constantine | 21 % | 18.0 | 25 % | 69 % | 76 % | 91.7 | 68 % | 27 % | 48 % | 21 % | 226.6 | 33 % | 0 % | 3.5 | 69 % | 9197.3 |
+| fall | 3 % | 25.6 | 56 % | 42 % | 94 % | 79.2 | 70 % | 24 % | 29 % | 1 % | 130.3 | 13 % | 0 % | 4.8 | 73 % | 12769.7 |
+| hannibal | 19 % | 9.6 | 35 % | 55 % | 36 % | 52.0 | 72 % | 16 % | 43 % | 25 % | 131.3 | 41 % | 0 % | 1.0 | 83 % | 14472.0 |
+| napoleon | 10 % | 36.7 | 33 % | 63 % | 85 % | 122.5 | 73 % | 18 % | 32 % | 1 % | 176.0 | 12 % | 0 % | 5.1 | 66 % | 14612.6 |
+| wwii | 35 % | 9.9 | 57 % | 41 % | 74 % | 26.5 | 75 % | 15 % | 31 % | 9 % | 95.5 | 43 % | 0 % | 6.4 | 81 % | 11571.0 |
+
+### The original's AI in every seat
+
+Its battles are not in the order log, so attacks and their odds are missing.
+
+| Games | cities lost | empty | one guard | held by <=1 | idle 10+ | built | never moved | ships laden | in reach | never attacked | gold |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| alexander | 4.8 | 46 % | 36 % | 26 % | 12 % | 99.4 | 24 % | 17 % | 2.4 | 94 % | 679.9 |
+| bronze | 18.5 | 32 % | 45 % | 28 % | 10 % | 330.0 | 43 % | 14 % | 2.8 | 71 % | 1303.9 |
+| civilwar | 1.0 | 61 % | 25 % | 34 % | 19 % | 93.6 | 49 % | 0 % | 4.4 | 98 % | 2179.8 |
+| constantine | 3.1 | 34 % | 53 % | 55 % | 14 % | 231.9 | 12 % | 12 % | 4.3 | 97 % | 2070.1 |
+| fall | 14.4 | 45 % | 37 % | 24 % | 10 % | 200.1 | 23 % | 7 % | 4.8 | 93 % | 741.7 |
+| hannibal | 7.9 | 23 % | 47 % | 24 % | 7 % | 291.4 | 10 % | 4 % | 1.4 | 97 % | 7083.1 |
+| napoleon | 4.8 | 54 % | 35 % | 16 % | 22 % | 232.6 | 27 % | 2 % | 6.8 | 93 % | 1895.8 |
+| wwii | 2.2 | 11 % | 49 % | 21 % | 18 % | 94.1 | 41 % | 3 % | 4.6 | 95 % | 1712.9 |
+
+### What looks foolish to a person watching
+
+Fall of Rome, seed 1, `builtin-1` for all, looked at in the browser client at turns 3, 12 and 25:
+
+- Nearly every city shows a "1": one defender, on the border as in the interior.
+- A stack of 24, later 34, Huns stands beside one city.
+- Roman warships sail up and down the Adriatic without anybody on board; six soldiers stand in Sicily with nowhere to go.
+- The West Romans hold 8,383 gold at turn 12 and 12,558 at turn 25 while they lose city after city.
+
+## 2. Three causes, and a change for each
+
+| | Cause | In numbers | Change |
+| --- | --- | --- | --- |
+| **1. Guards** | One defender a city wherever the city lies, chosen for its defence alone and never fortified | 74 to 94 % of city turns with at most one defender in seven of eight scenarios (the original's AI: 16 to 55 %); 90 % and more of the lost cities had none or one | Two to four guards where the enemy is near, one elsewhere; they fortify; soldiers are called over; a city that lacks guards builds them first |
+| **2. Armies** | Soldiers walk by what is unseen, and attack by a rule that knows no hit points, fire power or walls; the 200 orders run out | a fifth to a half of all steps lead back in six of eight; 8 to 27 % of attacks at bad odds, 35 % for Byzantium; two thirds to nine tenths of the objectives in reach never attacked; at the cap in 19 % of turns (Hannibal), 21 % (Constantine), 35 % (WWII; the Axis and the Allies in every one) | One map of distances to the enemy a turn, and armies follow it; they gather before a city; an attack is weighed by the real chance of the battle and what falls or is lost; 1,000 orders |
+| **3. Gold** | Never spent | 4,400 to 14,600 gold a civ at the end, 30,000 for the empires (the original's AI: 700 to 7,100) | Each turn guards are bought where they lack, then soldiers where the front is nearest |
+
+Not among the three: ships carry nobody (0 % laden in all eight).
+
+## 3. How it is judged
+
+Written on 2026-12-27, before the first judged game.
+
+- **Tuning**: seeds 1 to 12 only. The parts are switched on one after another.
+- **Judged, each part once, on seeds nobody has looked at**: part 1 on 1001 to 1012, part 2 on 1013 to 1024, part 3 on 1025 to 1036. Each time `builtin-2` with the new part against `builtin-2` without it (part 1: against `builtin-1`), alone among `builtin-1`, in 15 seats: Fall of Rome 1, 6, 7; Bronze Age 4, 5; Hannibal 1, 6; WWII 1, 3; American Civil War 5, 6; Napoleon 3, 6; Alexander 1; Constantine 5.
+- **Then the whole**, on 1037 to 1048: the same seats against `builtin-1` alone among the original's AI, and `builtin-2` in all seats.
+- **Measured**: objectives at the deadline, a major one three.
+- **A part holds up** if the mean over all seats is higher with *chance alone* below 0.01 (pairs by seed, signs swapped, as in the bench), and no scenario is clearly worse: none with a loss at *chance alone* below 0.01, its seats taken together.
+- What does not hold up is taken out.

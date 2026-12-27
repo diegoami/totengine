@@ -462,6 +462,11 @@ impl HumanSession {
         })
     }
 
+    /// The whole board of a game nobody plays, for tools that count what the bots do.
+    pub fn watched_board(&self) -> Option<&WorldState> {
+        self.watch.map(|_| &self.game.world)
+    }
+
     /// Whose move it is, 0 the barbarians' and `None` the end of the round.
     pub fn watched_mover(&self) -> Option<u8> {
         (self.cursor < 8).then_some(self.cursor)

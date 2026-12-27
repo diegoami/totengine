@@ -342,6 +342,7 @@ pub(crate) fn generate_for(
         long_moves: Default::default(),
         terrain_closed: false,
         corrections: 0,
+        sent: Vec::new(),
         name_counters: [0; 21],
         city_lists: None,
     };

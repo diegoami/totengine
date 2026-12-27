@@ -83,13 +83,6 @@ impl Facts {
         {
             return Err(chooser::Error::SeveralMaps);
         }
-        if world
-            .cities
-            .iter()
-            .any(|city| city.city_id != 0 && (-38..=-36).contains(&city.building))
-        {
-            return Err(chooser::Error::SpaceRace);
-        }
         let map_width = i16::try_from(world.map.stored_w.saturating_mul(2))
             .map_err(|_| chooser::Error::InvalidFacts)?;
         let landmass_at = |x, y| {
@@ -180,7 +173,7 @@ impl Facts {
                 founder: city.original_owner,
                 size: city.size as u8 as i8,
                 flags: city.flags,
-                production: city.building,
+                production: without_ship(city.building),
                 shield_box: city.shield_box as i16,
                 shield_output: city.gross_shields,
                 buildings: u64::from_le_bytes([
@@ -243,8 +236,10 @@ impl Facts {
                 mask | (knows << civ)
             })
         });
-        let item_advances =
-            std::array::from_fn(|item| rules.improvement_prereq_raw(item).map_or(-2, lookup));
+        let item_advances = std::array::from_fn(|item| match rules.improvement_prereq_raw(item) {
+            Some(raw) if !SHIP.contains(&item) => lookup(raw),
+            _ => -2,
+        });
         let improvement_rows = rules
             .section("IMPROVE")
             .map(|section| section.rows.as_slice());
@@ -461,6 +456,20 @@ impl Facts {
             // This policy is headless. Notice bits still latch.
             autoplay: true,
         }
+    }
+}
+
+/// The parts of a spaceship. There are none in the engine, so nobody can build them for these questions (engine policy):
+/// without this the chooser, whose space race is not ported, refused every city of every civ once the Apollo Program
+/// stood or somebody built a part.
+const SHIP: std::ops::RangeInclusive<usize> = 36..=38;
+
+/// A city whose item is a part of a ship, as a scenario's file can have it, is at the Capitalization.
+fn without_ship(item: i8) -> i8 {
+    if SHIP.contains(&usize::from(item.unsigned_abs())) && item < 0 {
+        -39
+    } else {
+        item
     }
 }
 

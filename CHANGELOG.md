@@ -7,6 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Performance
 
+- Games with many cities or trade routes play about twice as fast with ToTEngine's own AI.
 - The computer's turns are faster, most of all with ToTEngine's own AI: the tree of advances is built once.
 - Large scenarios play about three times as fast against the built-in computer players (#868).
 - Large scenarios spend less time on opponent turns by resolving wonder
@@ -14,6 +15,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- Scenarios of the last version of Multiplayer Gold (0x2c) open and are played by both AIs, as the older ones are.
+- The original's AI goes on building when the Apollo Program stands or a city makes a spaceship's part. Computer cities could choose nothing from then on. No part of a ship is built. A saved game with that AI in which this is so may no longer load.
+- City pictures of older scenarios no longer show a dull purple edge.
 - The original's AI builds in scenarios with more than 80 unit types. No computer city chose anything there before: American War of Independence, Napoleon I, the Spanish Civil War, Korea, Burma and others. A saved game with that AI in such a scenario no longer loads.
 - The original's AI plays scenarios of several maps where no unit stands on the others: Napoleon I, Battle World War II, Lost Colony.
 - A scenario's folder may bear an accent.

@@ -1,0 +1,12 @@
+[
+  [
+    "the parts of a ship are offered",
+    "Some(raw) if !SHIP.contains(&item) => lookup(raw)",
+    "Some(raw) => lookup(raw)"
+  ],
+  [
+    "a part in the making stays one",
+    "production: without_ship(city.building)",
+    "production: city.building"
+  ]
+]

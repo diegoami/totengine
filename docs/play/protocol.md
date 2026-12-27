@@ -1,0 +1,26 @@
+# The seat: how a program or a person at a prompt plays
+
+`crates/totui/examples/seat.rs` opens a scenario as the clients do and lets another program sit in one seat. They
+talk in JSON lines over standard input and output, near to OpenCiv2's protocol for bots (`docs/BOTS.md` there): the
+same words `hello`, `turn`, `state`, `result`, `question`, `message`, `game_over`, and the same actions `move`,
+`goto`, `build`, `buy`, `fortify`, `end_turn` and so on, with `unit` and `city` as the `index` of the last `turn`.
+Nothing goes out that the seat does not see in a client.
+
+What differs:
+
+- `hello.scenario` has the civs, the last turn, the objective cities with their points and the thresholds.
+- a unit also has `hp_most`, `fuel` and `name`; a foreign unit in sight has `index` and `hp`.
+- a city also has `price`, `required`, `turns` and `support`; the items of `building` are named.
+- `sure: true` on `move`, `paradrop` or `pillage` is the yes to a treaty question. Without it the order is refused.
+- `question` for `ransom`, `rates`, `emissary` and `talks` are this engine's own; `messages` are the news before it.
+- `save` and `load` write and read an engine checkpoint. It derives from private files: keep it out of git.
+- `game_over` comes at the scenario's deadline, with the verdict by its thresholds and the checksum of the board.
+
+`tools/player/seat.py` is the other end: a class `Seat` for player programs, a prompt for a person, and `replay`,
+which gives the orders of a finished game again and must end on the same board. Files `*.orders` hold a scenario's
+path, seat, seed and orders only; that is how a win is shown again.
+
+    cargo build --release -p totui --example seat
+    python3 tools/player/seat.py serve /tmp/a.sock Scenario/Falklands/falkland.scn 6 1 &
+    echo 's' | python3 tools/player/seat.py ask /tmp/a.sock      # `?` lists the orders
+    python3 tools/player/seat.py replay docs/play/falklands/GAME.orders

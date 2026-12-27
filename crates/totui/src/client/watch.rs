@@ -511,6 +511,7 @@ impl Client {
                 // What was in the middle stays there.
                 self.pan.0 += self.anchor().0 - anchor.0;
                 self.pan.1 += self.anchor().1 - anchor.1;
+                self.keep_on_map();
                 self.snap_pan();
             }
             Key::List => {

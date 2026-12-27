@@ -183,14 +183,15 @@ class GuideTests(unittest.TestCase):
 
     def test_recorded_games_name_commits_that_exist(self):
         git = lambda *words: subprocess.run(["git", *words], cwd=guide.ROOT, capture_output=True, text=True)
-        if git("rev-parse", "--is-shallow-repository").stdout.strip() != "false":
-            self.skipTest("no history here")
+        there = lambda name: git("cat-file", "-e", f"{name}^{{commit}}").returncode == 0
+        whole = git("rev-parse", "--is-shallow-repository").stdout.strip() == "false"
         files = sorted((guide.ROOT / "docs/play").glob("*/*.orders"))
         self.assertTrue(files)
         for file in files:
             commit = json.loads(file.read_text()).get("commit")
-            if commit:
-                self.assertEqual(git("cat-file", "-e", f"{commit}^{{commit}}").returncode, 0, f"{file.name} names {commit}")
+            if commit and not there(commit):
+                # A clone without all its history can lack it, but then it lacks the shorter name too.
+                self.assertFalse(whole or there(commit[:7]), f"{file.name} names {commit}, which is no commit")
 
     def test_the_table_at_the_top(self):
         won = entry({guide.OWN: result(("1", [0, 2, 0, 1, 0], 2, 16, 1))})

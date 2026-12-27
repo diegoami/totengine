@@ -86,3 +86,5 @@ G asks for a turn, N goes to the next thing that matters, End to the end, `--tur
 A test in `tools/test_scenario_guide.py` holds the commits named in `docs/play/*/*.orders` against git: one had been written down wrongly.
 
 **`CHANGELOG.md`** (Unreleased): **Move through a watched game**: to a turn (G, `--turn=N`), to the next thing that matters (N), to the end (End), and back (row 36).
+
+**`docs/evidence/mutations/README.md`**: | `watch-jump.json` | `crates/totui/src/client/watch/jump.rs` | `jump` (`-p totui --lib`) | 7 |

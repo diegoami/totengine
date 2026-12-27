@@ -816,7 +816,7 @@ after a city's name those inside.
 On the way to a turn, a thing that matters or the end the head line says which
 turn it is at. Space or Esc stops there, and 1 to 4 go on telling from there.
 It is the same game whichever way you go through it: the same seed gives the
-same boards. The Fall of Rome takes some 15 seconds to its end.
+same boards. The Fall of Rome takes some 20 seconds to its end.
 
 A window you open yourself, a report for example, holds the game until you
 close it. A scenario that is about no one side judges each civilization by its

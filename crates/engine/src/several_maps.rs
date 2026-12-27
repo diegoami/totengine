@@ -8,10 +8,16 @@
 //!
 //! The landmasses need nothing: the original numbers them 64 to a map in one table of 256 (static, from the files).
 //!
-//! **Not used by a game yet.** [`crate::boot`] loads the first map alone. What is still missing here: terrain rules by
+//! **Not used by a game yet.** [`crate::boot`] loads the first map alone and keeps the others aside, until a game asks
+//! for [`ALL_MAPS`]. What is still missing here: terrain rules by
 //! map, the villages of the other maps, and every way from one map to another.
 
-use crate::{MapState, WorldState};
+use crate::{City, MapState, Unit, WorldState};
+use std::sync::Arc;
+
+/// A correction: the game is played on all maps of its file, not on the first alone. Of use only where somebody lives
+/// on another map. **No client asks for it yet.**
+pub(crate) const ALL_MAPS: u32 = 256;
 
 /// Rows from one map's first to the next one's. The original's maps have at most 256.
 pub const ROWS_APART: u16 = 1024;
@@ -34,18 +40,50 @@ pub fn row_on(map: usize, y: u16) -> u16 {
 /// The stored tile at (x, y) for whoever holds the tiles in a list of its own: `width` and `height` are one map's, in
 /// tile coordinates, `tiles` how many the list has.
 pub(crate) fn tile_index(width: i32, height: i32, tiles: usize, x: i32, y: i32) -> Option<usize> {
-    if x < 0 || y < 0 || x >= width {
+    if x < 0 || x >= width {
         return None;
     }
-    let row = width >> 1;
-    if y < height {
-        return Some((row * y + (x >> 1)) as usize);
+    cell_index(
+        i32::from(ROWS_APART),
+        (width >> 1, height),
+        tiles,
+        x >> 1,
+        y,
+    )
+}
+
+/// The same for the blocks of four by four that long walks go by (`region.rs`).
+pub(crate) fn block_index(width: i32, height: i32, blocks: usize, x: i32, y: i32) -> Option<usize> {
+    if x < 0 || x >= width {
+        return None;
     }
-    let apart = i32::from(ROWS_APART);
+    cell_index(BLOCK_ROWS_APART, (width, height), blocks, x, y)
+}
+
+/// The rows of blocks of `map`.
+pub(crate) fn block_rows(map: usize, height: i32) -> std::ops::Range<i32> {
+    let first = BLOCK_ROWS_APART * map as i32;
+    first..first + height
+}
+
+const BLOCK_ROWS_APART: i32 = ROWS_APART as i32 / 4;
+
+fn cell_index(
+    apart: i32,
+    (row, height): (i32, i32),
+    cells: usize,
+    x: i32,
+    y: i32,
+) -> Option<usize> {
+    if y < 0 {
+        return None;
+    }
+    if y < height {
+        return Some((row * y + x) as usize);
+    }
     let (map, y) = (y / apart, y % apart);
-    let index = (map * height + y) * row + (x >> 1);
-    let there = height <= apart && y < height && ((map + 1) * height * row) as usize <= tiles;
-    there.then_some(index as usize)
+    let there = height <= apart && y < height && ((map + 1) * height * row) as usize <= cells;
+    there.then_some(((map * height + y) * row + x) as usize)
 }
 
 /// The number of a row on its own map, for rules that ask how near an edge is.
@@ -90,32 +128,91 @@ impl MapState {
     }
 }
 
-/// [`crate::boot`] with all the maps of the file: their tiles, units and cities.
-pub fn boot_all_maps(sav: &tot_kit::SaveFile, rng_seed: u64) -> WorldState {
-    let mut w = crate::boot(sav, rng_seed);
-    for (map, block) in sav.maps.iter().enumerate().skip(1) {
-        w.map.append(crate::map_from(sav, block));
-        for (unit, record) in w.units.iter_mut().zip(&sav.units) {
-            if usize::from(record.map_id()) != map || record.id() == 0 {
+/// What a file has on its other maps, kept beside the world until a game asks for it.
+#[derive(Debug)]
+pub(crate) struct Elsewhere {
+    maps: Vec<MapState>,
+    /// By slot, with the map in their y.
+    units: Vec<(usize, Unit)>,
+    cities: Vec<(usize, City)>,
+}
+
+impl Elsewhere {
+    pub(crate) fn of(sav: &tot_kit::SaveFile) -> Option<Arc<Elsewhere>> {
+        let mut e = Elsewhere {
+            maps: Vec::new(),
+            units: Vec::new(),
+            cities: Vec::new(),
+        };
+        e.maps = (sav.maps.iter().skip(1))
+            .map(|m| crate::map_from(sav, m))
+            .collect();
+        let stacks = crate::units_from(&sav.units);
+        for (i, record) in sav.units.iter().enumerate() {
+            let map = usize::from(record.map_id());
+            if map == 0 || record.id() == 0 {
                 continue;
             }
+            let mut unit = stacks[i].clone();
             unit.id = record.id();
             unit.y = row_on(map, unit.y);
             unit.goto = unit.goto.map(|(x, y)| (x, row_on(map, y)));
+            e.units.push((i, unit));
+        }
+        for (i, record) in sav.cities.iter().enumerate() {
+            let map = usize::from(record.map_id());
+            if map == 0 || record.city_id() == 0 {
+                continue;
+            }
+            let mut city = crate::city_from(record);
+            // To the rules "map 0" asks whether a city is in the world that is played.
+            city.map_id = 0;
+            city.y = row_on(map, city.y);
+            e.cities.push((i, city));
+        }
+        (!e.maps.is_empty()).then(|| Arc::new(e))
+    }
+}
+
+impl WorldState {
+    /// Whether somebody lives on another map than the first, and is not in this world yet.
+    pub(crate) fn lives_elsewhere(&self) -> bool {
+        (self.elsewhere.as_ref()).is_some_and(|e| !e.units.is_empty() || !e.cities.is_empty())
+    }
+
+    /// Bring in the other maps of the file with all who live there. Only before anything has happened: their slots are
+    /// free until somebody new takes them.
+    pub(crate) fn join_maps(&mut self) -> Result<(), &'static str> {
+        let e = self.elsewhere.clone().ok_or("this world has one map")?;
+        let taken = e.units.iter().any(|(i, _)| self.units[*i].id != 0)
+            || e.cities.iter().any(|(i, _)| self.cities[*i].city_id != 0);
+        if taken {
+            return Err("the game has begun without the other maps");
+        }
+        self.elsewhere = None;
+        for map in &e.maps {
+            self.map.append(map.clone());
+        }
+        for (i, unit) in &e.units {
             if let Some(civ) = usize::from(unit.owner).checked_sub(1) {
-                if let Some(civ) = w.civs.get_mut(civ) {
+                if let Some(civ) = self.civs.get_mut(civ) {
                     civ.unit_count += 1;
                 }
             }
+            self.units[*i] = unit.clone();
         }
-        for (city, record) in w.cities.iter_mut().zip(&sav.cities) {
-            if usize::from(record.map_id()) != map {
-                continue;
-            }
-            // Elsewhere "map 0" asks whether a city is in the world that is played.
-            (city.city_id, city.map_id) = (record.city_id(), 0);
-            city.y = row_on(map, city.y);
+        for (i, city) in &e.cities {
+            self.cities[*i] = city.clone();
         }
+        Ok(())
+    }
+}
+
+/// [`crate::boot`] with all the maps of the file: their tiles, units and cities.
+pub fn boot_all_maps(sav: &tot_kit::SaveFile, rng_seed: u64) -> WorldState {
+    let mut w = crate::boot(sav, rng_seed);
+    if w.elsewhere.is_some() {
+        w.join_maps().expect("nothing has happened yet");
     }
     w
 }
@@ -243,6 +340,18 @@ mod tests {
                     assert_eq!(city[0], city[1]);
                 }
             }
+            use crate::region::RegionCache;
+            let regions =
+                [&all, &alone].map(|w| RegionCache::lazy().get(w, &rules).cloned().unwrap());
+            let blocks = regions[1].land.len();
+            let mine = map * blocks..(map + 1) * blocks;
+            assert!(regions[1]
+                .land
+                .iter()
+                .chain(&regions[1].sea)
+                .any(|&b| b != 0));
+            assert_eq!(regions[0].land[mine.clone()], regions[1].land);
+            assert_eq!(regions[0].sea[mine], regions[1].sea);
             for (i, city) in alone
                 .cities
                 .iter()
@@ -256,6 +365,45 @@ mod tests {
                     city.name
                 );
             }
+        }
+    }
+
+    /// A game takes the other maps in once, before anything has happened, and only where somebody lives there.
+    #[test]
+    fn a_game_asks_for_the_other_maps() {
+        let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+            eprintln!("skipping: no installation");
+            return;
+        };
+        let game = |file: &str, rules: &str| {
+            let rules = std::fs::read(home.join(rules)).ok()?;
+            let rules = tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
+            crate::player::Game::new(file, &std::fs::read(home.join(file)).ok()?, 3, rules, None)
+                .ok()
+        };
+        let Some(mut midgard) = game("Midgard/Midgard.SCN", "Midgard/Rules.txt") else {
+            eprintln!("skipping: Midgard not installed");
+            return;
+        };
+        let alive = |g: &crate::player::Game| (1..8).filter(|&c| g.world.civ_alive(c)).count();
+        assert_eq!((midgard.world.map.maps(), alive(&midgard)), (1, 3));
+        assert_eq!(
+            midgard.useful_corrections() & ALL_MAPS,
+            0,
+            "nobody is offered it yet"
+        );
+        midgard.correct(1, ALL_MAPS).unwrap();
+        assert_eq!((midgard.world.map.maps(), alive(&midgard)), (4, 7));
+        let far = |u: &&Unit| u.id != 0 && map_of(u.y) > 0 && u.y < 4 * ROWS_APART;
+        let far: Vec<_> = midgard.world.units.iter().filter(far).collect();
+        assert_eq!(far.len(), 19);
+        assert!(far.iter().any(|u| u.moves_left > 0));
+        assert!(midgard.correct(1, ALL_MAPS).is_err(), "once");
+        if let Some(mut rome) = game(
+            "Scenario/FallRome/ROMFALL.scn",
+            "Scenario/FallRome/Rules.txt",
+        ) {
+            assert!(rome.correct(1, ALL_MAPS).is_err());
         }
     }
 }

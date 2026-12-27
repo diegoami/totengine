@@ -2338,8 +2338,22 @@ impl Game {
     pub(crate) fn correct(&mut self, civ: u8, corrections: u32) -> Result<(), &'static str> {
         // Which policies play is the session's to know, so it says whether whole talks matter.
         use crate::native_ai::parley::whole::TALKS;
-        if corrections == 0 || corrections & !(self.useful_corrections() | TALKS) != 0 {
+        use crate::several_maps::ALL_MAPS;
+        // Nobody offers the other maps yet ([`crate::several_maps`]).
+        let maps = if self.world.lives_elsewhere() {
+            ALL_MAPS
+        } else {
+            0
+        };
+        if corrections == 0 || corrections & !(self.useful_corrections() | TALKS | maps) != 0 {
             return Err("these rules have no such correction");
+        }
+        if corrections & ALL_MAPS != 0 {
+            self.world.join_maps()?;
+            self.world.start_turn(&self.rules);
+            for civ in 1..8 {
+                self.world.reveal(civ);
+            }
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {
             self.world.count_in_road_steps(&self.rules);

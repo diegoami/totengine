@@ -60,9 +60,21 @@ Counted without tests: 226 loops over units and 183 over cities, 380 comparisons
 
 **Agreed with the orchestrator (2026-12-27):** the split into x, y and map in exactly one place each for reading, writing, views and the order log, and every y that a client, an agent or a save sees is the plain one; every product of a y and every height used as a bound is looked at; correction bit 256 asks for the other maps, only where somebody lives there and only after slice 3; Midgard without the bit stays today's game to the byte, as a test.
 
-**There so far:** `several_maps.rs` with the places and `boot_all_maps` (tests only). Midgard boots with 70 units and 8 cities on their own four maps, five parked units stay off the board. `each_map_is_what_it_is_alone` asks every tile, unit and city of the four maps and compares with a world that has that map alone; it found the city radius, which knew the first map only. `tile_index` and `own_row` are the one place for a map's bounds: the site map, the look-about, the road search, the city radius, the poles' rules of ships and barbarians and the latitude of goods use it.
+## Slice 1a: the world with all its maps (2026-12-27)
 
-**Still open in slice 1:** the regions of the long walk (`region.rs`: other maps answer 0), the 17 loops over all tiles, the 145 uses of `map_id`, products of a y, the views, the order log, saving and checkpoints with bit 256, Midgard without the bit as a test, twelve scenarios and three generated games round by round.
+`several_maps.rs` holds the places, the bounds and the other maps. `boot` keeps what the file has on them aside; `Game::correct` with bit 256 brings it in, once, before anything has happened, and only where somebody lives there. **Nobody is offered the bit**: neither `useful_corrections` nor a client knows it.
+
+* `tile_index`, `block_index` and `own_row` are the one place for a map's bounds: the site map, the look-about, the road search, the city radius, the regions of long walks, the poles' rules of ships and barbarians and the latitude of goods use them, and `stored_index` its own.
+* Midgard with the bit: 70 units and 8 cities on their own four maps, seven civs alive instead of three; five parked units stay off the board.
+* `each_map_is_what_it_is_alone` asks every tile, unit, city and region of the four maps and compares with a world that has that map alone. It found the city radius, which knew the first map only.
+* **One map stays what it was** (engine run): whole order logs, with the world's sum after each round, equal to main `a14130c8` in the games listed below. Midgard and Warring States without the bit are among them.
+* A sum of a world with one map is unchanged; no format changes.
+
+**Still open (1b, before anybody plays it):** the observation and what a person knows of the tiles (`Observation::seen`, the session's memory, both sized for the maps at the start), the order log's and the clients' plain y with its map, villages and terrain rules of the other maps (slice 2), `builtin-1`'s own arithmetic on the observation (`ai.rs`, `ai/strategy.rs`), saves and checkpoints with the bit, the 145 uses of `map_id` (a city in play has 0 there, so they hold as they are; to be read once more with slice 3).
+
+**docs/evidence/mutations/README.md**
+
+> `several-maps.json`: `crates/engine/src/several_maps.rs`, filter `several_maps`; needs the installation (Midgard).
 
 ## Order
 

@@ -1,0 +1,82 @@
+[
+ [
+  "maps stand closer",
+  "pub const ROWS_APART: u16 = 1024;",
+  "pub const ROWS_APART: u16 = 512;"
+ ],
+ [
+  "parked units get a map",
+  "    if y < ROWS_APART {\n        y + ROWS_APART * map as u16",
+  "    if true {\n        y.wrapping_add(ROWS_APART * map as u16)"
+ ],
+ [
+  "one map only",
+  "map < self.maps() && row < self.stored_h",
+  "map < 1 && row < self.stored_h"
+ ],
+ [
+  "rows between the maps exist",
+  "map < self.maps() && row < self.stored_h",
+  "map < self.maps()"
+ ],
+ [
+  "a tile's place loses its map",
+  "(x as u16, row_on(map, row as u16))",
+  "(x as u16, row as u16)"
+ ],
+ [
+  "the zigzag",
+  "2 * (tile % self.stored_w) + (row & 1)",
+  "2 * (tile % self.stored_w)"
+ ],
+ [
+  "the lists end late",
+  "((map + 1) * height * row) as usize <= cells",
+  "((map - 1) * height * row) as usize <= cells"
+ ],
+ [
+  "a list knows one map",
+  "then_some(((map * height + y) * row + x) as usize)",
+  "then_some((y * row + x) as usize)"
+ ],
+ [
+  "blocks of the next map",
+  "let first = BLOCK_ROWS_APART * map as i32;",
+  "let first = BLOCK_ROWS_APART * (map as i32 + 1);"
+ ],
+ [
+  "units stay on the first map",
+  "            unit.y = row_on(map, unit.y);\n",
+  ""
+ ],
+ [
+  "cities stay on the first map",
+  "            city.y = row_on(map, city.y);\n",
+  ""
+ ],
+ [
+  "cities stay out of the world",
+  "            city.map_id = 0;\n",
+  ""
+ ],
+ [
+  "one map is brought in",
+  "for map in &e.maps {",
+  "for map in e.maps.iter().take(1) {"
+ ],
+ [
+  "twice",
+  "        self.elsewhere = None;\n",
+  ""
+ ],
+ [
+  "the improvements stay behind",
+  "        self.improvements.append(&mut other.improvements);\n",
+  ""
+ ],
+ [
+  "what the cities worked",
+  "        self.special.append(&mut other.special);\n",
+  ""
+ ]
+]

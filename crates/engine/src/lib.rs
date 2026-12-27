@@ -442,6 +442,8 @@ pub struct WorldState {
     pub(crate) name_counters: [u8; 21],
     /// The lists new cities are named from ([`human::Command::CityNames`]); not part of the checksum, as names are not.
     pub(crate) city_lists: Option<std::sync::Arc<city_names::CityNames>>,
+    /// What the file has on its other maps, until a game asks for it ([`several_maps`]); not part of the checksum.
+    pub(crate) elsewhere: Option<std::sync::Arc<several_maps::Elsewhere>>,
 }
 
 /// Boot a world from a parsed scenario/save. `rng_seed` seeds the kernel's
@@ -547,6 +549,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         sent: Vec::new(),
         name_counters: sav.name_counters,
         city_lists: None,
+        elsewhere: several_maps::Elsewhere::of(sav),
     }
 }
 

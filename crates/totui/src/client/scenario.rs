@@ -192,6 +192,15 @@ impl Client {
             files.events_unreadable,
             files.lua,
         )?;
+        if let Some(folder) = &files.lent_by {
+            preflight.gaps.insert(
+                0,
+                format!(
+                    "Rules, events and pictures come from {folder}, the folder above. That is ToTEngine's own: \
+                     the original looks only beside the file and in Original"
+                ),
+            );
+        }
         // The built-in opponent needs the Rules' research tables. Renamed
         // advances resolve by the original's fixed slot identifiers (#329);
         // Rules it still cannot read fall back to AI v1, and say so.
@@ -540,16 +549,28 @@ impl Client {
         } else {
             snapshot.take()
         };
-        let legacy = Resources::load_scenario_inputs(&home, &origin.path, legacy_snapshot)
-            .map_err(|e| format!("This checkpoint needs the scenario {}: {e}", origin.path))
-            .and_then(|(resources, files)| {
-                let identity = if text.starts_with("totengine-human 3\n") {
-                    resources.scenario_identity()
-                } else {
-                    resources.identity()
-                };
-                restore_loaded(resources, files, identity, text)
-            });
+        let restore = |snapshot, lent| {
+            let (resources, files) =
+                Resources::load_scenario_inputs(&home, &origin.path, snapshot, lent).map_err(
+                    |e| format!("This checkpoint needs the scenario {}: {e}", origin.path),
+                )?;
+            let lent = files.lent_by.is_some();
+            let identity = if text.starts_with("totengine-human 3\n") {
+                resources.scenario_identity()
+            } else {
+                resources.identity()
+            };
+            Ok((restore_loaded(resources, files, identity, text), lent))
+        };
+        let legacy = match restore(legacy_snapshot.clone(), true) {
+            // Saved before the folder above lent anything.
+            Ok((Err(e), true)) => match restore(legacy_snapshot, false) {
+                Ok((Ok(loaded), _)) => Ok(loaded),
+                _ => Err(e),
+            },
+            Ok((loaded, _)) => loaded,
+            Err(e) => Err(e),
+        };
         let (loaded, focus) = match legacy {
             Ok(loaded) => {
                 let focus = loaded.session.saved_order_focus();

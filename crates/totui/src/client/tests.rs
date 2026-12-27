@@ -1,4 +1,5 @@
 mod emissary;
+mod versions;
 
 use super::*;
 use std::fs;
@@ -12626,7 +12627,8 @@ fn installed_art_shows_no_background_colour() {
         // is paint of the sheet inside a picture whose corner is magenta, which the original draws
         // too: a railroad hub's corners and the "GB" signature (FallRome), coast pieces cut from a
         // sheet laid out for ToTPP (china), specks of city pictures (the other two) and one pixel.
-        let painted = match folder.as_str() {
+        // The files in SCN are shown with FallRome's own pictures.
+        let painted = match folder.trim_end_matches("/SCN") {
             "FallRome" | "Scenario/FallRome" => 1053,
             "Scenario/china" => 1118,
             "Scenario/Roman Civil Wars" => 33,

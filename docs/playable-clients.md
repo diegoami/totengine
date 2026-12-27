@@ -286,8 +286,9 @@ Other event support (#328) also follows the original:
 
 The preflight still lists what is missing: the actions of a NEGOTIATION event, sounds, and the few partial cases.
 
-The scenario's folder supplies its Rules, Events and art; interface sheets the
-folder lacks come from `Original`, then the install root. Files the decoders
+The scenario's folder supplies its Rules, Events and art; without a `Rules.txt`
+of its own, the folder above does (ours, not the original's: row 32). Interface
+sheets the folder lacks come from `Original`, then the install root. Files the decoders
 cannot frame are rejected with a reason. Starting replaces a running game.
 
 Engine checkpoints of a scenario game record the scenario's install-relative

@@ -318,6 +318,7 @@ impl OriginalCapture {
                 events: Some(events),
                 events_unreadable: false,
                 lua: false,
+                lent_by: None,
             },
             bytes: buffers,
             identity,

@@ -337,3 +337,46 @@ fn installed_original_crops_match_retained_browser_measurements() {
     assert_eq!(resources.sheets["terrain1"].dimensions(), (640, 480));
     assert_eq!(resources.rules.unit_names().len(), 81);
 }
+/// A scenario file in a subfolder without Rules takes them, the events and the pictures from the folder
+/// above; one with Rules of its own, or right under the installation's root, takes nothing.
+#[test]
+fn a_file_in_a_subfolder_borrows_from_the_folder_above() {
+    let f = Fixture::new();
+    let put = |path: &str, bytes: &[u8]| {
+        let path = f.0.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
+    };
+    put("Story/Rules.txt", b"@COSMIC\n7\n");
+    put("Story/events.TXT", b"@BEGINEVENTS\n@ENDEVENTS\n");
+    put("Story/Units.bmp", &encoded(ImageFormat::Bmp));
+    put("Original/Cities.bmp", &encoded(ImageFormat::Bmp));
+    put("Story/SCN/one.scn", b"one");
+    let from = |r: &Resources, key: &str| r.sources.get(key).map(|s| s.relative.clone());
+    let (lent, files) = Resources::load_scenario(&f.0, "Story/SCN/one.scn").unwrap();
+    assert_eq!(files.lent_by.as_deref(), Some("Story"));
+    assert!(files.events.is_some() && files.bytes == b"one");
+    assert_eq!(from(&lent, "rules").unwrap(), "Story/Rules.txt");
+    assert_eq!(from(&lent, "events").unwrap(), "Story/Events.txt");
+    assert_eq!(from(&lent, "units").unwrap(), "Story/Units.bmp");
+    assert_eq!(from(&lent, "cities").unwrap(), "Original/Cities.bmp");
+
+    // As it was before: the root's Rules and no events.
+    let (alone, files) =
+        Resources::load_scenario_inputs(&f.0, "Story/SCN/one.scn", None, false).unwrap();
+    assert!(files.lent_by.is_none() && files.events.is_none());
+    assert_eq!(from(&alone, "rules").unwrap(), "Rules.txt");
+    assert_ne!(alone.scenario_identity(), lent.scenario_identity());
+
+    // Its own come first, and Rules of its own end the borrowing.
+    put("Story/SCN/Units.bmp", &encoded(ImageFormat::Bmp));
+    let (own, _) = Resources::load_scenario(&f.0, "Story/SCN/one.scn").unwrap();
+    assert_eq!(from(&own, "units").unwrap(), "Story/SCN/Units.bmp");
+    put("Story/SCN/Rules.txt", b"@COSMIC\n5\n");
+    let (own, files) = Resources::load_scenario(&f.0, "Story/SCN/one.scn").unwrap();
+    assert!(files.lent_by.is_none() && files.events.is_none());
+    assert_eq!(from(&own, "rules").unwrap(), "Story/SCN/Rules.txt");
+    put("Bare/two.scn", b"two");
+    let (_, files) = Resources::load_scenario(&f.0, "Bare/two.scn").unwrap();
+    assert!(files.lent_by.is_none());
+}

@@ -33,6 +33,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- Barbarians and the original's AI pillage tiles with several improvements near a person's city, the mine before the road, as in the original (barbarians in new games).
 - **The unit table ends where the original ends it**: a remark in the shipped `Rules.txt` was taken for a unit that computer cities built and never finished. New games of every AI, and all games against the original's, play without it; no choice list shows it.
 - A computer civilization whose first city comes late gets the original's help with it, in new games (#884).
 - **A unit whose type is destroyed after attacking** (the Assassin of the Fall of Rome) is gone after a victory too, as in the original, in new games and against the original's AI.
@@ -93,6 +94,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- Event texts no longer show the original's layout mark `^`; a watched unit reads "Tribe Gallic Warriors", not "The Tribe Gallic Warriors".
 - A new world that is watched can have another computer player in each seat too, from the setup screen.
 - **Scenario sheets with sixteen terrains** (Hannibal, Warring States) are drawn by their own layout, mountains and coasts included (#886); woods, hills and mountains join up as in the original, in every game; wonders from the 47th on have their own pictures (#885).
 - The scenario page says which civilizations have no city on the map that is played (Midgard, Warring States).
@@ -138,6 +140,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Experimental AI
 
+- `original-units-1`: caravans on a ship step ashore or go on to choose a city; a city without food to spare may be given an irrigated tile; a surprise attack on a person counts double and may cost a republic or democracy its government. A saved game in which one of these came up is refused.
 - A transport of the experimental `original-units-1` no longer gets stuck when it comes to the sea a second time in one turn (14 of 96 long games had one).
 - Computer civs of the experimental `original-units-1` bribe units as the original's do (#883). This changes how the policy plays: a checkpoint of this policy from an earlier build is refused when loaded if an envoy met a unit in the open in it.
 - Computer civs of the experimental `original-units-1` meet, make war, peace and alliances and exchange advances by the original's rules, and their units keep to treaties (#117). Older checkpoints of this policy no longer replay.

@@ -14,7 +14,7 @@
     "crates/engine/src/human/checkpoint.rs": "7a76110c3cba0698787113a0f724e18b36ba97882c26c4f8f1c8b5cef3e97a43",
     "crates/engine/src/lib.rs": "2a77b362aadad0c08cacc1af1dff56112db025c15334c7417231a896d6745ab9",
     "crates/tot-kit/src/rules.rs": "44f08f0890c96b5f3622bfd2d9ac7c979c0c8ff938a632e56d5e3849c7f217e6",
-    "crates/totui/src/client/mod.rs": "33809563447c6809ae717d7a4a1ff5f7f60a7538783abd5f35793b0545821b64",
+    "crates/totui/src/client/mod.rs": "0d93d916d6165b75fb9ae7156f40e07c9ead78c7d4a3a890c33748f0cce7ae9c",
     "crates/totui/src/resources.rs": "43507d61c2b0f74b957f96e89f91d42c038a17e939a0f066aefb1831bef80bd6",
     "crates/lua-host/src/lib.rs": "6b007b10ce03d7c0d713a45e53a8b89b89394a67b05873991ae23a41827cbbc8",
     "crates/engine/src/human/initializer.rs": "07a5545f5a0e1dd24fed4649cf7defcbcf9820d1c82859d738e24340f9038856",

@@ -1,0 +1,7 @@
+[
+ [
+  "a capital 2,000 rows away",
+  "crate::several_maps::without_map(o.y).into()",
+  "i32::from(o.y)"
+ ]
+]

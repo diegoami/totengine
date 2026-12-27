@@ -1,0 +1,12 @@
+[
+ [
+  "2,000 rows of miles",
+  "crate::several_maps::without_map(y2.max(0) as u16).into()",
+  "y2"
+ ],
+ [
+  "2,000 rows of miles the other way",
+  "crate::several_maps::without_map(y1.max(0) as u16).into()",
+  "y1"
+ ]
+]

@@ -4,10 +4,10 @@
   "audit_sha": "2f37ab49a56dbcb2091977162518604ae3b6ea0b",
   "meaning": "Manually audited implementation coverage, not native conformance or runtime admission. Source changes require a new audit.",
   "source_sha256": {
-    "crates/tot-kit/src/events.rs": "c684fd4fce8d107af3c99714a92e709b26cee97c193f83b9bf9da0526f2a7642",
+    "crates/tot-kit/src/events.rs": "99f40520ff48bec80b6b8d45432eee4b69f173ea2e23b286983ca6565bf92ac5",
     "crates/tot-kit/src/sav.rs": "a7be3dca725068bec5f4991c9d8bd84bcd7759dfdb18f3bb53c60c48064e6454",
-    "crates/engine/src/events.rs": "dc05043444353e60b8dd5dd4f6ccc438cf95cd20bc51c7f1784e642fd09946c7",
-    "crates/engine/src/effects.rs": "c7f17546b4530fed266ff0d9b3acb27b2754cea6d9654468f65877a4ebcfc2d1",
+    "crates/engine/src/events.rs": "4ba51a61bcba4c2528863f3c07a3eb67288c08bd6eafdab18e5cd634e58b07aa",
+    "crates/engine/src/effects.rs": "96e3e1386c5a9cd3e146978023cf37071f8b800705a5a10fb670636ba1c2153b",
     "crates/engine/src/turn.rs": "489c610ab2d55ec9377f204ddbd2af3ec2e6de51ee7e9e6a8f971315dd562a0d",
     "crates/engine/src/player.rs": "9775e102f72b50c6214436af048d546118eb091467cc523c71a5268d5630d60e",
     "crates/engine/src/human.rs": "2750dd82aea503aae5b19fdd079d9ca48a5a9558b6e1209c96f4e749cb750a34",

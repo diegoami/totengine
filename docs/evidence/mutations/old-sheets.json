@@ -53,5 +53,25 @@
   "today's windows",
   "        \"city\" | \"dialog\" => {",
   "        \"city\" => {"
+ ],
+ [
+  "the grey as well",
+  "KEY | GREY)",
+  "KEY)"
+ ],
+ [
+  "from the edge only",
+  "(0..w * h).filter(edge).collect()",
+  "(0..w * h).collect()"
+ ],
+ [
+  "the seventh row of cities",
+  ".chain([347])",
+  ".chain([333])"
+ ],
+ [
+  "the fortress and its like",
+  "[143, 208, 273, 338]",
+  "[208, 273, 338]"
  ]
 ]

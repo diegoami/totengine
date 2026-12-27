@@ -7,7 +7,8 @@
 //! * `Units`: cells of 64 x 48 every 49 lines, not 64 x 64 every 65. The tile's diamond is the lower half of both.
 //! * `Icons`: no empty place before the first building and no "Transporter", so the buildings stand one or two places
 //!   earlier; the large resource icons are missing.
-//! * `City` and `Dialog` are another edition's windows: today's are used. `Terrain2`, `Cities` and `People` fit.
+//! * `Cities`: the cells fit, but round the tile's diamond they are grey, a second colour that is left out.
+//! * `City` and `Dialog` are another edition's windows: today's are used. `Terrain2` and `People` fit.
 use super::{Rect, RgbaImage};
 use image::imageops::{crop_imm, replace};
 
@@ -22,6 +23,34 @@ fn copy(from: &RgbaImage, r: Rect, to: &mut RgbaImage, x: u32, y: u32) {
         x.into(),
         y.into(),
     );
+}
+
+const KEY: [u8; 3] = [255, 0, 255];
+const GREY: [u8; 3] = [135, 135, 135];
+
+/// Turns the grey round the picture in a cell into the sheet's purple: what is reached from the cell's edge through those
+/// two. The same grey within a picture stays.
+fn clear_corners(sheet: &mut RgbaImage, x: u32, y: u32) {
+    let (w, h) = (64, 48);
+    let mut seen = [false; 64 * 48];
+    let edge = |i: &u32| [0, w - 1].contains(&(i % w)) || [0, h - 1].contains(&(i / w));
+    let mut open: Vec<u32> = (0..w * h).filter(edge).collect();
+    while let Some(i) = open.pop() {
+        let (dx, dy) = (i % w, i / w);
+        let pixel = sheet.get_pixel_mut(x + dx, y + dy);
+        if std::mem::replace(&mut seen[i as usize], true) || !matches!(rgb(pixel), KEY | GREY) {
+            continue;
+        }
+        pixel.0[..3].copy_from_slice(&KEY);
+        let beside = [(dx > 0, 1), (dy > 0, w)];
+        open.extend(beside.iter().filter(|(is, _)| *is).map(|(_, by)| i - by));
+        let beside = [(dx + 1 < w, 1), (dy + 1 < h, w)];
+        open.extend(beside.iter().filter(|(is, _)| *is).map(|(_, by)| i + by));
+    }
+}
+
+fn rgb(pixel: &image::Rgba<u8>) -> [u8; 3] {
+    [pixel[0], pixel[1], pixel[2]]
 }
 
 /// `sheet` as Test of Time has it. `today` is Test of Time's own sheet of that name, which some need.
@@ -67,6 +96,13 @@ pub(super) fn modern(key: &str, sheet: &RgbaImage, today: Option<&RgbaImage>) ->
                 copy(sheet, Rect { x, y, w: 36, h: 20 }, &mut new, x, y);
             }
         }
+        "cities" if sheet.dimensions() == (640, 480) => {
+            let styles = (0..6).map(|row| 39 + 49 * row).chain([347]);
+            let cities = styles.flat_map(|y| (0..4).map(move |c| (1 + 65 * c, y)));
+            for (x, y) in cities.chain([143, 208, 273, 338].map(|x| (x, 423))) {
+                clear_corners(&mut new, x, y);
+            }
+        }
         "city" | "dialog" => {
             if let Some(today) = today {
                 new = today.clone();
@@ -92,6 +128,37 @@ mod tests {
                 mark,
             ])
         })
+    }
+
+    #[test]
+    fn the_grey_round_an_old_city_is_cleared_and_the_grey_in_it_stays() {
+        let paint = |c: [u8; 3]| Rgba([c[0], c[1], c[2], 255]);
+        let mut old = RgbaImage::from_pixel(640, 480, paint(GREY));
+        let wall = |x: u32, y: u32| (20..40).contains(&x) && (20..30).contains(&y);
+        let inside = |x: u32, y: u32| (24..36).contains(&x) && (23..27).contains(&y);
+        for (left, top) in [(196, 88), (1, 347), (143, 423)] {
+            for (x, y) in (0..64).flat_map(|x| (0..48).map(move |y| (x, y))) {
+                let colour = match (inside(x, y), wall(x, y)) {
+                    (true, _) => GREY,
+                    (_, true) => [90, 60, 30],
+                    _ if (x + y) % 7 < 3 => KEY,
+                    _ => GREY,
+                };
+                old.put_pixel(left + x, top + y, paint(colour));
+            }
+        }
+        let new = modern("cities", &old, None);
+        for (left, top) in [(196, 88), (1, 347), (143, 423)] {
+            for (x, y) in (0..64).flat_map(|x| (0..48).map(move |y| (x, y))) {
+                let was = old.get_pixel(left + x, top + y);
+                let want = if wall(x, y) { *was } else { paint(KEY) };
+                assert_eq!(*new.get_pixel(left + x, top + y), want, "{x},{y}");
+            }
+        }
+        // Outside the cells nothing is touched.
+        for (x, y) in [(0, 0), (300, 100), (195, 88), (143, 422), (1, 343)] {
+            assert_eq!(new.get_pixel(x, y), old.get_pixel(x, y));
+        }
     }
 
     #[test]

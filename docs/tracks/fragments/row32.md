@@ -102,7 +102,7 @@ Not done, because it changes a format.
 3. **News** of the computer civs' moves is told for the whole game or not at all; it would have to hold for both kinds.
 4. **The start box** would use the page for playing as well, without the person's own seat, and scenario experiments and the MCP entry would take a line-up.
 
-About two or three days of a session's work, most of it tests of saving and loading.
+Size: about 300 lines, half of them tests of saving and loading (*estimate*).
 
 **To try by hand.** **Open scenario**, `FallRome/ROMFALL.scn`, **Who plays whom…**, click the Huns' bot, Enter. The legend shows ○ for the Huns.
 

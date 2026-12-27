@@ -419,6 +419,13 @@ impl HumanSession {
             .collect()
     }
 
+    /// How often the original's AI came to something its port lacks: a value nobody wrote, or a place it
+    /// does not reach. 0 in every game that is sound.
+    pub fn unported_reads(&self) -> u64 {
+        let ai = self.game.world.native_ai.as_ref();
+        ai.map_or(0, |ai| ai.tally.missing + ai.tally.off_the_map)
+    }
+
     /// Whose move it is, 0 the barbarians' and `None` the end of the round.
     pub fn watched_mover(&self) -> Option<u8> {
         (self.cursor < 8).then_some(self.cursor)

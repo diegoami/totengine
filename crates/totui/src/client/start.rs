@@ -16,7 +16,7 @@ To watch a scenario play itself:
   --bots=WHO     who plays: original-units-1, builtin-1, or a mixture (the default is that of the start box)
   --follow=CIV   whom the camera follows: a civilization's name or number, or everybody
   --speed=1..4   slow, normal, fast, fastest
-  --film         only the map, with captions and legend (the key H)
+  --film         only the map, with captions and the civs (the key H)
 CIVTOT_HOME names the Test of Time folder.";
 
 const BOTS: &str = "\

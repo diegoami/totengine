@@ -159,7 +159,17 @@ impl Client {
         if self.filming() {
             return (self.stage_w / 2., 390.);
         }
+        if self.watching_map() {
+            let (x, y, w, h) = self.map_rect();
+            return (x + w / 2., y + h / 2.);
+        }
         (380. + (self.map_rect().2 - MAP.2) / 2., 390.)
+    }
+
+    /// A watched game's map screen: nobody has a treasury or a unit to move, so the top band gives its room to the
+    /// map, and the overview goes to the side column.
+    pub(super) fn watching_map(&self) -> bool {
+        self.watching() && !self.city_open && !self.filming()
     }
 
     /// Left edge of the side column (#337) when the stage is wide enough
@@ -173,6 +183,9 @@ impl Client {
 
     /// Top of the side column and of the map's right edge: below the band.
     pub(super) fn frame_top(&self) -> f64 {
+        if self.watching_map() {
+            return MENU_H + 4.;
+        }
         MENU_H + BAND_H + 4.
     }
 
@@ -187,11 +200,36 @@ impl Client {
         let right = self
             .side_x()
             .map_or(self.stage_w - MAP.0, |sx| sx - SIDE_GAP);
+        if self.watching_map() {
+            // Down to the client's one line at the bottom.
+            let (x, y) = (SIDE_GAP, self.frame_top());
+            return (x, y, (right - x).max(64.), 738. - y - STRIP_H);
+        }
         let w = (right - x).max(64.);
         if self.enhancements.order_strip || self.watching() {
             (x, y, w, h - STRIP_H)
         } else {
             (x, y, w, h)
+        }
+    }
+
+    /// The stone around a watched game's map, over the tiles that reach beyond it.
+    pub(super) fn frame_draw(&self, draws: &mut Vec<Draw>) {
+        let (x, y, w, h) = self.map_rect();
+        let end = y + h + STRIP_H;
+        for (x, y, w, h) in [
+            (0., MENU_H, self.stage_w, y - MENU_H),
+            (0., y, x, 768. - y),
+            (x + w, y, self.stage_w - x - w, 768. - y),
+            (x, end, w, 768. - end),
+        ] {
+            draws.push(Draw::Tile {
+                x,
+                y,
+                w,
+                h,
+                sprite: "panel-mid".into(),
+            });
         }
     }
 
@@ -205,8 +243,8 @@ impl Client {
     /// its unit or city sprite to be drawn and hit-tested.
     pub(super) fn in_view(&self, px: f64, py: f64) -> bool {
         let (mx, my, mw, mh) = self.map_rect();
-        if self.filming() {
-            // The window's edges cut what lies on them.
+        if self.filming() || self.watching_map() {
+            // The window's edges cut what lies on them, or the frame does ([`Self::frame_draw`]).
             let over = 60. * self.zoom;
             return (mx - over..mx + mw + over).contains(&px)
                 && (my - over..my + mh + over).contains(&py);
@@ -663,8 +701,16 @@ impl Client {
         (INFO_X, STATUS_PANEL.1, ox - INFO_X - 8., STATUS_PANEL.3)
     }
 
-    /// The overview cell `(x, y, w, h)` at the right of the band.
+    /// The overview cell `(x, y, w, h)` at the right of the band; in a watched game under the list of the civs in the side
+    /// column, and nowhere on a stage without one.
     fn overview_rect(&self) -> (f64, f64, f64, f64) {
+        if self.watching_map() {
+            let (w, h) = (OVERVIEW_W - 4., BAND_H - 8.);
+            return match self.side_x() {
+                Some(x) => (x + (SIDE_W - w) / 2., self.roster_bottom() + 4., w, h),
+                None => (0., -1000., w, h),
+            };
+        }
         (
             self.stage_w - OVERVIEW_W - 4.,
             MENU_H + 4.,
@@ -685,6 +731,10 @@ impl Client {
     pub(super) fn band_buttons(&self, v: &HumanView) -> Vec<Button> {
         let mut b = self.strip_buttons(v);
         b.extend(self.watch_buttons());
+        if self.watching_map() {
+            b.extend(self.message_buttons());
+            return b;
+        }
         let (ix, iy, iw, ih) = self.info_rect();
         let mut add = |x, y, w, h, label: String, action| {
             b.push(Button {
@@ -757,27 +807,26 @@ impl Client {
             "Scroll map right".into(),
             Action::Pan(-iw * 0.6, 0.),
         );
-        if let Some((x, y, w, h)) = self.dock_rect() {
-            add(
-                x + 6.,
-                y + h - 32.,
-                w - 12.,
-                26.,
-                format!("All messages ({})", self.notice_log.len()),
-                Action::Messages,
-            );
-        }
-        if let Some(sx) = self.side_x() {
-            add(
-                sx + 6.,
-                768. - 8. - 30.,
-                CW,
-                26.,
-                format!("All messages ({})", self.notice_log.len()),
-                Action::Messages,
-            );
-        }
+        b.extend(self.message_buttons());
         b
+    }
+
+    /// The way to all messages, at the foot of the dock or of the side column.
+    fn message_buttons(&self) -> Vec<Button> {
+        let dock = self
+            .dock_rect()
+            .map(|(x, y, w, h)| (x + 6., y + h - 32., w - 12.));
+        let side = self.side_x().map(|x| (x + 6., 768. - 8. - 30., CW));
+        (dock.into_iter().chain(side))
+            .map(|(x, y, w)| Button {
+                x,
+                y,
+                w,
+                h: 26.,
+                label: format!("All messages ({})", self.notice_log.len()),
+                action: Action::Messages,
+            })
+            .collect()
     }
 
     /// The date as the original writes it, with the game's `Labels.txt`
@@ -811,6 +860,12 @@ impl Client {
         let cx = x + 6.;
         let bottom = top + h - 44.;
         let mut y = top + 8.;
+        if self.watching_map() {
+            self.roster_draw(draws, x, top);
+            self.overview_draw(draws, v);
+            let (_, oy, _, oh) = self.overview_rect();
+            y = oy + oh + 8.;
+        }
         let turn = self.notice_turn;
         let header = match turn {
             // "New" only on the turn they arrived and until read.

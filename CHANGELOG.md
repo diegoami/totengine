@@ -108,6 +108,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- Watching a game: nothing lies on the map any more. It has the room of the top band and reaches its frame, the civilizations stand beside it and what is told above it. In the film view both lie on a see-through ground; **L** hides the list and **M** the messages.
+- Words keep to their boxes with a wide system font (DejaVu Serif), in both clients.
 - A scenario that sets no objectives says so in its start box and in its result: nobody can win it by them.
 - **Cities are drawn in the style of their people and age**, with walls and the larger capital, as in the original, in every game.
 - Scenarios of Test of Time's first version (0x31) and of ToTPP's older releases (0x33) open, and so do files with a city that has no name.

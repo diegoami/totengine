@@ -119,15 +119,6 @@ impl Show {
             .map(|(_, t)| t)
     }
 
-    /// The tile a beat is about.
-    pub(super) fn focus(&self) -> Option<(u16, u16)> {
-        match &self.now.as_ref()?.0 {
-            Beat::Attack(f) | Beat::Outcome(f, _) => Some(f.at),
-            Beat::City(at, ..) => Some(*at),
-            _ => None,
-        }
-    }
-
     /// The beat's lasting effect on the stage.
     fn apply(&mut self, beat: &Beat) {
         match beat {
@@ -525,7 +516,7 @@ impl Client {
         // The outermost half tiles are cut off with it: their corners are black.
         let (top, bottom) = (0., (f64::from(v.observation.h) - 1.) * 16. * z);
         if bottom > mh {
-            let (low, high) = (my + mh - bottom, my + 38. - top);
+            let (low, high) = (my + mh - bottom, my + self.head_height() - top);
             self.pan.1 = self.pan.1.clamp(low.min(high), high);
         }
         let right = (f64::from(v.observation.w2) - 1.) * 32. * z;

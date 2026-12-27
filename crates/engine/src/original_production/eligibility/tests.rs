@@ -167,7 +167,7 @@ fn native_eligibility_refuses_unsupported_inputs() {
 
     let eligibility = Eligibility::new(rules(), Civ::default(), Settings::default()).unwrap();
     assert_eq!(
-        eligibility.unit(80, None),
+        eligibility.unit(UNIT_TYPES, None),
         Err(EligibilityError::InvalidItem)
     );
     assert_eq!(eligibility.wonder(28), Err(EligibilityError::InvalidItem));

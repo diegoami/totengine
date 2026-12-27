@@ -50,6 +50,9 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 | `save-frames.json` | `crates/tot-kit/src/sav.rs` | `sav::` (`-p tot-kit --lib`) | 16 |
 | `staged-talks.json` | `crates/engine/src/native_ai/parley.rs` | `native_staged_talks` | 18 |
 | `staged-loop.json` | `crates/engine/src/native_ai.rs` | `the_loop_visits` | 5 |
+| `further-types.json` | `crates/engine/src/original_production/situation.rs` | `types_past_the` | 2 |
+| `further-types-answer.json` | `crates/engine/src/original_production/chooser_wrapper.rs` | `types_past_the` | 1 |
+| `further-types-checksum.json` | `crates/engine/src/original_production/state.rs` | `further_types_are` | 2 |
 | `move-unit.json` | `crates/engine/src/effects.rs` | `native_move_unit` | 15 |
 
 ### `CHANGELOG.md` (Unreleased)
@@ -57,6 +60,7 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 - Scenarios of Test of Time's first version (0x31) and of ToTPP's older releases (0x33) open, and so do files with a city that has no name.
 - The original's AI plays scenarios with the option for civilizations whose friends and foes are given (0x8000): Cradle of Blood, Ancient Steel and others.
 - The scenario event MOVEUNIT sends a computer civilization's units on their way, in new games.
+- The original's AI builds in scenarios with more than 80 unit types. No computer city chose anything there before: American War of Independence, Napoleon I, the Spanish Civil War, Korea, Burma and others.
 - The original's AI plays scenarios of several maps where no unit stands on the others: Napoleon I, Battle World War II, Lost Colony.
 - A scenario's folder may bear an accent.
 - Watching: nations read as such ("France takes Ulm from Austria"), a calendar of turns is not written twice, long names fit the Follow button, long event texts keep their lines and show where they are cut.
@@ -64,6 +68,21 @@ The original has 80 rows: a civ's record counts its units by type in 80 bytes, a
 ## One scenario of each age in the client
 
 Watched in the browser client at 1920 × 1080, start box, normal, film and fast: Cradle of Blood (bronze), Mongols (medieval), American War of Independence (18th century), Napoléon I, American Civil War, Red October (First World War), Battle of France, Vietnam, Bitterfrost V (fantasy). Terrain, units, cities, names, dates and tables are each scenario's own. Repaired, in `watch/show.rs`, `watch/draw.rs` and `resources.rs`: "France take Nürnberg from the Austria"; "Turn 2 · Turn 2"; a cut "Follow Khaarov Commonwe"; event lines broken after a word or two; an event text cut without a sign; a folder with an accent was listed and then refused.
+
+## More than 80 unit types: nobody built anything
+
+The American War of Independence ran 90 rounds without one city changing hands. Every one of its cities starts on Capitalization, where the original's city phase leaves it (`0x4c62b2`, `0x4c7760`), until the chooser `0x434d81` is asked: after a discovery, a lost defender, a change of the landmass's policy. It was asked 1,064 times in 90 rounds and **refused each time by our port** (`InvalidFacts`): a living unit of a type from 80 on, anywhere in the world, was outside its tables. The refusal was counted and shown nowhere.
+
+Of the scenarios looked at, those with units of ToTPP's further types were hit: American War of Independence, Napoléon I, Spanish Civil War, Korean War Redux, Vietnam, Burma, Caesar's Gallic Wars, Kyokujitsu, Operation Sea Lion, El Aurens have more than 81 rows. What this file and the table said of them before ("plays to its end") was true and empty.
+
+* The tables by type have 127 rows (`UNIT_TYPES`). Rows past the Rules' own are of a type nobody can build. *Ours*: how ToTPP itself walks its longer tables is not known here; they are walked as the original walks its 80.
+* The original takes 99 and more for "no answer" of the chooser. ToTPP has types there; the chooser's own word for nothing is 999, so its answer is read before the wrapper.
+* The checksum of a game has the further rows only where one is set. Four games of the Fall of Rome begun before replay to the same board. A saved game of `original-units-1` in one of these scenarios goes otherwise now, and is refused with the usual sentence.
+* `HumanSession::unported_reads`, which `watch_scenario` and the survey print, counts these refusals from now on. 0 in every scenario tried since.
+
+American War of Independence, seed 1, 90 rounds: 47 attacks and no city before, 567 attacks and 9 cities now.
+
+Three tests of the vectors' code refused type 80 or 81 as past the table; the limit they hold is 127 now, and 81, 99 and 126 are tested as answers.
 
 ## Option 0x8000: Cradle of Blood and five others for the original's AI
 

@@ -1,4 +1,5 @@
 use super::*;
+use crate::original_production::situation::native_rows;
 
 const VECTORS: &str =
     include_str!("../../../../../docs/evidence/original-production-state-vectors.txt");
@@ -43,6 +44,13 @@ impl<'a> Fields<'a> {
             map: self.next(),
         }
     }
+}
+
+fn counts(line: &str) -> [u8; UNIT_TYPES] {
+    let mut fields = Fields::new(line);
+    let row = native_rows(0, |_| fields.next());
+    fields.finish();
+    row
 }
 
 fn fixtures(kind: &str) -> impl Iterator<Item = Vec<&'static str>> + '_ {
@@ -271,9 +279,9 @@ fn native_production_state_queue_updates() {
             panic!("invalid queue row")
         };
         let [civ, old, answer, observed]: [i8; 4] = Fields::new(input).array();
-        let initial = ProductionCounts::from_row(Fields::new(initial).array());
-        let during: [u8; UNIT_TYPES] = Fields::new(during).array();
-        let expected: [u8; UNIT_TYPES] = Fields::new(expected).array();
+        let initial = ProductionCounts::from_row(counts(initial));
+        let during = counts(during);
+        let expected = counts(expected);
         let mut tracker = ProductionState::new(Scope::default()).unwrap();
         tracker.keep_production_counts(civ as u8, initial).unwrap();
         let current = tracker.production_counts(civ as u8).unwrap();
@@ -457,11 +465,20 @@ fn native_production_state_scope() {
     assert_eq!(tracker.begin_civ_round(8), Err(StateError::InvalidRecord));
     assert_eq!(tracker.production_counts(8), Err(StateError::InvalidRecord));
     assert_eq!(
-        ProductionCounts::default().without_current(80),
+        ProductionCounts::default().without_current(UNIT_TYPES as i8),
         Err(StateError::InvalidRecord)
     );
     assert_eq!(
-        ProductionCounts::default().with_result(80),
+        ProductionCounts::default().with_result(UNIT_TYPES as i8),
         Err(StateError::InvalidRecord)
     );
+}
+
+/// The checksum of a game without ToTPP's further types is what it was when the tables had 80 rows.
+#[test]
+fn further_types_are_in_the_checksum_only_where_there_are_any() {
+    let mut row = [7; UNIT_TYPES];
+    assert_eq!(in_digest(&row), row);
+    row[NATIVE_UNIT_TYPES..].fill(0);
+    assert_eq!(in_digest(&row), [7; 80]);
 }

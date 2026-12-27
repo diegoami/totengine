@@ -220,7 +220,7 @@ pub fn score(input: &Inputs<'_>, best: Best) -> Result<Outcome, Error> {
         || input.first_human >= 8
         || input.strongest_civ >= 8
         || input.leader.civilization == -3
-        || !(-67..=79).contains(&input.city.production)
+        || !(-67..super::situation::UNIT_TYPES as i32).contains(&i32::from(input.city.production))
         || input.city.wonder_under_way && current.is_none()
         || best.choice <= -40 && best.wonder_points.is_none()
     {

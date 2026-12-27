@@ -120,8 +120,9 @@ impl WorldState {
             t.military = r.words(MILITARY);
             t.strength = r.words(STRENGTH);
             t.wonders = r.bytes(WONDERS);
-            t.types = r.bytes(TYPES);
-            t.building = r.bytes(BUILDING);
+            // The record has the original's 80; the next pass counts them all.
+            t.types[..80].copy_from_slice(&r.bytes::<80>(TYPES));
+            t.building[..80].copy_from_slice(&r.bytes::<80>(BUILDING));
             t.military_units = r.word(MILITARY_UNITS);
             t.ships = r.word(SHIPS);
             t.attack = r.word(ATTACK);

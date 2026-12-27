@@ -37,6 +37,27 @@ pub(crate) fn rules() -> Rules {
     tot_kit::parse_rules(&rules_text())
 }
 
+/// [`rules`] with so many unit types; the last is the best that anybody can build, the others past the 80th nobody's.
+pub(crate) fn with_types(count: usize) -> Rules {
+    let text = rules_text();
+    let (before, rest) = text.split_once("@UNITS\n").unwrap();
+    let (rows, after) = rest.split_once('@').unwrap();
+    let mut units: Vec<String> = (rows.lines().filter(|l| !l.trim().is_empty()))
+        .map(String::from)
+        .collect();
+    let row = |name: &str, prerequisite: &str| {
+        format!("{name}, nil, 0, 1., 0, 3a, 3d, 1h, 1f, 1, 0, 1, {prerequisite}, 000000000000000")
+    };
+    while units.len() < count {
+        units.push(row("Nobody's", "no"));
+    }
+    units[count - 1] = row("Best", "nil");
+    let text = format!("{before}@UNITS\n{}\n\n@{after}", units.join("\n"));
+    let rules = tot_kit::parse_rules(&text);
+    assert_eq!(rules.section("UNITS").unwrap().rows.len(), count);
+    rules
+}
+
 /// [`rules`] with one unit type in the air.
 fn airborne(kind: u8) -> Rules {
     let text = rules_text();

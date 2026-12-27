@@ -608,19 +608,10 @@ impl<'a, 's, 'c> Pass<'a, 's, 'c> {
             t.military_units = t.military_units.saturating_sub(1);
         }
         t.units = t.units.saturating_sub(1);
-        // The original counts its 80 types. ToTPP's further ones have no place in the table: their units are asked.
-        let left = t.types.get_mut(kind).map(|n| {
+        let last = t.types.get_mut(kind).is_some_and(|n| {
             *n = n.saturating_sub(1);
-            *n
+            *n == 0
         });
-        let last = left.map_or_else(
-            || {
-                !(self.w.units.iter()).any(|o| {
-                    o.id != 0 && usize::from(o.owner) == civ && usize::from(o.type_id) == kind
-                })
-            },
-            |n| n == 0,
-        );
         self.report.disbanded.push(u);
         if row.role == SETTLER && self.w.city_counts[civ] == 0 && last {
             self.call(MissionCall::Destroyed { by: -1 });

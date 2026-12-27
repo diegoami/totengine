@@ -453,11 +453,13 @@ impl HumanSession {
             .collect()
     }
 
-    /// How often the original's AI came to something its port lacks: a value nobody wrote, or a place it
-    /// does not reach. 0 in every game that is sound.
+    /// How often the original's AI came to something its port lacks: a value nobody wrote, a place it does not reach, or
+    /// a city it could not choose an item for. 0 in every game that is sound.
     pub fn unported_reads(&self) -> u64 {
         let ai = self.game.world.native_ai.as_ref();
-        ai.map_or(0, |ai| ai.tally.missing + ai.tally.off_the_map)
+        ai.map_or(0, |ai| {
+            ai.tally.missing + ai.tally.off_the_map + ai.tally.production_refusals
+        })
     }
 
     /// Whose move it is, 0 the barbarians' and `None` the end of the round.

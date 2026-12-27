@@ -739,6 +739,9 @@ fn a_unit_of_a_type_past_the_table_is_disbanded_too() {
     let run = |given: &str| {
         let mut c = case(&base, given);
         let civ = c.inputs.civ;
+        let new = (c.world.units.iter())
+            .filter(|u| u.id != 0 && usize::from(u.owner) == civ && u.type_id == 82);
+        c.tables[civ].types[82] = new.count() as u8;
         let mut state = MissionState {
             tables: &mut c.tables,
             plan: &mut c.plan,

@@ -1,5 +1,9 @@
 use super::*;
+use crate::original_production::situation::native_rows;
 use std::cell::Cell;
+
+/// The request with which the original's callers have it choose.
+const ASK_CHOOSER: i32 = 99;
 
 struct Numbers<'a>(std::str::SplitWhitespace<'a>);
 
@@ -91,7 +95,7 @@ pub(in crate::original_production) fn against_native<T>(
         .collect();
     city_fields.done();
     let mut starting_counts = group();
-    let production_counts = std::array::from_fn(|_| starting_counts.take());
+    let production_counts = native_rows(0, |_| starting_counts.take());
     starting_counts.done();
     let mut wonder_fields = group();
     let wonder_places = std::array::from_fn(|_| wonder_fields.take());
@@ -103,7 +107,7 @@ pub(in crate::original_production) fn against_native<T>(
     let mut chooser_fields = group();
     let expected_chooser = chooser_fields
         .flag()
-        .then(|| std::array::from_fn(|_| chooser_fields.take()));
+        .then(|| native_rows(0, |_| chooser_fields.take()));
     chooser_fields.done();
     let mut active_fields = group();
     let expected_active = active_fields.flag().then(|| {
@@ -116,7 +120,7 @@ pub(in crate::original_production) fn against_native<T>(
     active_fields.done();
     let mut result = group();
     let final_production = result.production();
-    let final_counts = std::array::from_fn(|_| result.take());
+    let final_counts = native_rows(0, |_| result.take());
     result.done();
     let mut effect_fields = group();
     let effects = (0..effect_fields.take::<usize>())
@@ -210,7 +214,7 @@ fn replay(line: &str) -> (bool, bool) {
                     chooser_counts,
                     "{label}: queued counts seen by the chooser"
                 );
-                Ok::<i32, ()>(answer)
+                Ok::<_, ()>(Some(answer).filter(|&n| n < ASK_CHOOSER))
             },
             |owner, wonder| {
                 assert_eq!(
@@ -283,6 +287,38 @@ fn inputs<'a>(cities: &'a [CitySlot], counts: &'a [u8; UNIT_TYPES]) -> Inputs<'a
     }
 }
 
+/// ToTPP's types past the original's 80, those from 99 on too, are orders like any other.
+#[test]
+fn a_type_past_the_originals_is_taken() {
+    let cities = [CitySlot {
+        live: true,
+        owner: 2,
+        production: 82,
+        shields: 17,
+    }];
+    let mut counts = [0; UNIT_TYPES];
+    counts[82] = 1;
+    let input = inputs(&cities, &counts);
+    for (answer, now) in [(Some(81), 81), (Some(99), 99), (Some(126), 126), (None, 82)] {
+        let out = wrap(
+            &input,
+            Request::Choose,
+            |queued| {
+                assert_eq!(queued[82], 0);
+                Ok::<_, ()>(answer)
+            },
+            |_, _| unreachable!(),
+        );
+        let out = out.unwrap();
+        assert_eq!(i32::from(out.production.code()), now);
+        assert_eq!(out.production_counts[now as usize], 1);
+    }
+    assert_eq!(
+        Production::from_code(127),
+        Err(Refusal::InvalidProduction(127))
+    );
+}
+
 #[test]
 fn native_production_wrapper_chooser_errors_do_not_change_caller_state() {
     let cities = [CitySlot {
@@ -309,7 +345,6 @@ fn native_production_wrapper_chooser_errors_do_not_change_caller_state() {
     assert_eq!(cities[0].production, 3);
     assert_eq!(cities[0].shields, 17);
     for (answer, refusal) in [
-        (81, Refusal::InvalidProduction(81)),
         (-39 - 29, Refusal::InvalidProduction(-68)),
         (-36, Refusal::SpaceshipProduction),
     ] {
@@ -318,7 +353,7 @@ fn native_production_wrapper_chooser_errors_do_not_change_caller_state() {
             Request::Choose,
             |queued| {
                 assert_eq!(queued[3], 255);
-                Ok::<_, ()>(answer)
+                Ok::<_, ()>(Some(answer))
             },
             |_, _| unreachable!(),
         );

@@ -4113,7 +4113,9 @@ impl HumanSession {
                         });
                     }
                 }
-            } else if !self.game.world.living_civs().contains(&self.cursor) {
+            } else if !self.game.world.living_civs().contains(&self.cursor)
+                || self.game.is_passed_over(self.cursor)
+            {
                 self.next_civ();
             } else if self
                 .staged_round

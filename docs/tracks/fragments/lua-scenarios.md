@@ -289,7 +289,7 @@ sides, Wellington, the end of L'Élan, and the defeat when Paris falls.
    `take_over_plans` marks every civ as counted in the first turn, the person too, whose pass only runs on a copy. So
    `own_counts` keeps the population that stands in the file, here 1 for France instead of 215, through the first round. The loot
    goes by it.
-3. **Austria moves before the player's first turn** and takes regiments. In the original the first round begins with the player's
+3. (mended by slice 10) **Austria moves before the player's first turn** and takes regiments. In the original the first round begins with the player's
    civ (`0x4745a5`, known since row 23b).
 
 **And the author's own:** a unit of the player's that is on none of his lists, a captured Prussian gun for one, still in Berlin when
@@ -328,6 +328,37 @@ Firenze now costs 39 francs on turn 2 instead of 2,215.
 Recorded games: Hannibal by the program ends on the same board; the Fall of Rome by the program (`program-seed4021`) has to be
 recorded anew, best after the first round begins with the player.
 
+## Slice 10: the player begins (correction 536870912, `engine::first_round::PLAYER_BEGINS`)
+
+**The original:** its round goes through the civs in order and passes over those before the one in `0x5d1570` (`0x4745a5`; *native
+probe* up to the choice of the first civ, `tools/scenario_opening_check.py`, 1,200 cases). The loader puts the file's player there
+(`0x461d6c`), choosing another civ for a scenario that one (*static*, `0x4fb596`), and after that civ's turn it is 0 again
+(`0x474cde`). So the civs before the player, and the barbarians, have no turn at all in the first round.
+
+**Here:** the same in new games of scenario files, in all modes: a person's, a program's seat, and a watched game, which begins with
+the player whom the file names. Asked for only where a living civ would otherwise move before. Generated games and saved ones stay.
+A civ that is passed over is not counted either, so whoever takes one of its cities in the first round loots by the number in the
+file, as in the original.
+
+**What changes, both corrections together** (`-a-` people or crossings, `-c-` who begins; old and new games with seed 1 and the
+original's AI on the same build). A person's seat as the file's player, who only ends turns:
+
+| Scenario | Civ | Asks | At the first turn | Five turns on |
+| --- | --- | --- | --- | --- |
+| Napoléon | 6 | a c | three regiments more | 693 gold, was 83 |
+| Caesar | 6 | a c | two units and 200 gold more | 76 units and 5 cities, were 49 and 6 |
+| American War | 6 | a c | two units more | 113 units, were 108 |
+| Fall of Rome, West | 1 | a | the same | 8,521 gold, was 7,628 |
+| Fall of Rome, East, Huns, Saxons, Vandals, Visigoths, Franks | 6, 2 to 7 | c, most a | the Saxons keep two units, the others the same | up to four units or a few gold |
+| Hannibal | 6 | c | the same | the same |
+| Warring States | 1 | a | the same | the same |
+| Korea, Roman Civil Wars, 1200 BC, Constantine | 1 or 3 | none | the same | the same |
+
+Watched for 20 turns, the games whose file names civ 1 (or Korea's, whose first living civ is its player) end the same city for city.
+The others go another way: Napoléon's France has 33 cities instead of 40, Caesar 8 instead of 7, the Americans 36 instead of 28, Rome
+against Hannibal 32 instead of 30. Midgard was not played: the original's AI wants all of its maps, which this comparison did not
+open. Its file names civ 1, so nobody new begins there.
+
 Not there yet: `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand.
 
-Mutations: `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told`, `as-filed`, `as-filed-file`, `as-filed-rules` in `docs/evidence/mutations`.
+Mutations: `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told`, `as-filed`, `as-filed-file`, `as-filed-rules`, `first-round` in `docs/evidence/mutations`.

@@ -2211,6 +2211,10 @@ pub struct Game {
     pub(crate) filed_groups: Option<tot_kit::LeaderGroups>,
     /// How its unit types go from map to map, as the scenario's file has it ([`crate::filed`]).
     pub(crate) filed_transports: Vec<[u16; 4]>,
+    /// The player whom the scenario's file names, and the civ that begins this round where not the first does
+    /// ([`crate::first_round`]); 0 for none.
+    pub(crate) about: u8,
+    pub(crate) begins: u8,
     /// The maps' own resources in a file of ToTPP's, for a game with scripts ([`WorldState::resource_at`]).
     pub(crate) filed_resources: crate::scripts::Resources,
     /// The original's end conditions ([`crate::victory`]).
@@ -2276,6 +2280,8 @@ impl Game {
             deadline: None,
             filed_groups: None,
             filed_transports: Vec::new(),
+            about: 0,
+            begins: 0,
             filed_resources: Vec::new(),
             log,
         })
@@ -2342,6 +2348,8 @@ impl Game {
             deadline: None,
             filed_groups: None,
             filed_transports: Vec::new(),
+            about: 0,
+            begins: 0,
             filed_resources: Vec::new(),
             log,
         })
@@ -2481,6 +2489,8 @@ impl Game {
                     .leader_groups
                     .filter(|_| tot_kit::old_save::old_number(save).is_none()),
                 opening: !resumed && crate::scenario::is_scenario_file(&sav),
+                about: sav.player_civ,
+                begins: 0,
                 filed_transports: match tot_kit::old_save::old_number(save) {
                     None => sav.unit_transports,
                     Some(_) => Vec::new(),
@@ -2696,6 +2706,10 @@ impl Game {
             )
             | when(self.is_filed_otherwise(), crate::filed::AS_FILED)
             | when(
+                self.who_begins().is_some(),
+                crate::first_round::PLAYER_BEGINS,
+            )
+            | when(
                 self.filed_groups
                     .is_some_and(|filed| crate::research::groups_differ(&self.rules, &filed)),
                 crate::research::FILED_GROUPS,
@@ -2716,6 +2730,9 @@ impl Game {
         if corrections & crate::research::FILED_GROUPS != 0 {
             let filed = self.filed_groups.ok_or("this file has no such states")?;
             self.rules.set_leader_groups(&filed);
+        }
+        if corrections & crate::first_round::PLAYER_BEGINS != 0 {
+            self.begins = self.who_begins().unwrap_or(0);
         }
         if corrections & crate::filed::AS_FILED != 0 {
             self.begin_as_filed();
@@ -2802,6 +2819,7 @@ impl Game {
     }
 
     pub(crate) fn close_turn(&mut self) -> crate::turn::TurnSummary {
+        self.begins = 0;
         let turn = self.world.turn;
         let summary = if self.world.game_over.is_some() {
             // Nothing runs any more.
@@ -2923,6 +2941,9 @@ impl Game {
         for civ in self.world.living_civs() {
             if self.world.game_over.is_some() {
                 break;
+            }
+            if self.is_passed_over(civ) {
+                continue;
             }
             let tribe = self.restarts(civ);
             let Some(mut player) = self.players.get_mut(civ as usize).and_then(Option::take) else {

@@ -40,8 +40,6 @@ a copy of the script gave France the cities that the treaties ask for. Nobody ha
 
 ## Where ToTEngine is not as the original yet
 
-* The civs before France move once before her first turn: Austria attacks and takes some regiments. In the original the first
-  round begins with the player.
 * Out of a city no unit goes to the other map.
 
 A program plays by `tools/player/seat.py`; `key`, `pick` and `cross` in [the protocol](../protocol.md) are for scenarios like this one.

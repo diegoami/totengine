@@ -26,6 +26,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **You move first.** A new game of a scenario begins with your civilization, as in the original; those before it in the list wait a round. Austria used to attack Napoléon before he could do anything.
 - In new games of Napoléon the allies' recruits, marshals and most French units can go from one map to the other: who may is written in the scenario's file, not in its rules.
 - In new games of many scenarios (the Fall of Rome, Hannibal and Napoléon among them) the first city lost could cost all your gold.
 - In new games of scenarios with sixteen kinds of ground (made for ToTPP: Hannibal, the American War, Napoléon, Caesar, Warring States) whales, wheat, iron and the other special resources give what their own rows of the rules say. They were read from the wrong rows, and cities went hungry that the author had fed.

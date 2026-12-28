@@ -288,6 +288,39 @@ The weights were chosen on seeds 1 to 12; those games judge nothing.
 
 It holds: 20.0 to 23.3 over all seats, better in 11 seeds and worse in none, by chance alone in less than 1 of 1,000, and no scenario is worse. Seat 4 of the Bronze Age, worse in the tuning, is better here (16.9 to 19.8). Most goes to Carthage (Hannibal 6), to seat 5 of the Bronze Age and to seat 3 of World War II.
 
+**Result, the same seats among `builtin-1`** (seeds 1125 to 1136):
+
+| Seats | Without | With | Difference | Seeds better, worse | Chance alone |
+| --- | ---: | ---: | ---: | :---: | ---: |
+| alexander, 1 | 28.1 | 27.9 | -0.2 | 3, 4 | 0.766 |
+| bronze, 4 | 32.3 | 37.3 | +5.0 | 10, 2 | 0.043 |
+| bronze, 5 | 24.8 | 32.3 | +7.6 | 11, 1 | 0.003 |
+| civilwar, 5 | 46.9 | 56.1 | +9.2 | 12, 0 | under 0.001 |
+| civilwar, 6 | 58.3 | 59.7 | +1.3 | 10, 0 | 0.002 |
+| constantine, 5 | 26.4 | 40.2 | +13.8 | 12, 0 | under 0.001 |
+| fall, 1 | 45.9 | 52.2 | +6.2 | 10, 2 | 0.042 |
+| fall, 6 | 41.8 | 47.0 | +5.2 | 8, 4 | 0.115 |
+| fall, 7 | 16.6 | 45.9 | +29.3 | 12, 0 | under 0.001 |
+| hannibal, 1 | 31.0 | 31.1 | +0.1 | 1, 0 | 1.000 |
+| hannibal, 6 | 26.5 | 37.0 | +10.5 | 12, 0 | under 0.001 |
+| napoleon, 3 | 42.9 | 44.8 | +1.9 | 11, 0 | under 0.001 |
+| napoleon, 6 | 32.1 | 42.1 | +10.0 | 10, 2 | 0.011 |
+| wwii, 1 | 44.3 | 53.3 | +9.0 | 11, 0 | under 0.001 |
+| wwii, 3 | 52.2 | 57.1 | +4.8 | 12, 0 | under 0.001 |
+| **alexander** | 28.1 | 27.9 | -0.2 | 3, 4 | 0.766 |
+| **bronze** | 28.5 | 34.8 | +6.3 | 12, 0 | under 0.001 |
+| **civilwar** | 52.6 | 57.9 | +5.2 | 12, 0 | under 0.001 |
+| **constantine** | 26.4 | 40.2 | +13.8 | 12, 0 | under 0.001 |
+| **fall** | 34.8 | 48.4 | +13.6 | 12, 0 | under 0.001 |
+| **hannibal** | 28.8 | 34.0 | +5.3 | 12, 0 | under 0.001 |
+| **napoleon** | 37.5 | 43.5 | +6.0 | 10, 2 | 0.004 |
+| **wwii** | 48.3 | 55.2 | +6.9 | 12, 0 | under 0.001 |
+| **all** | 36.7 | 44.3 | +7.6 | 12, 0 | under 0.001 |
+
+Better in all twelve seeds, and in every scenario but Alexander, which is even.
+
+These games were played before a slip was mended: `builtin-2` counted distances across the edge of a map the wrong way round, as if round worlds were flat and flat ones round. In a look at 50 turns of each scenario the mending changed the games of Hannibal and Alexander only.
+
 ## 7. Over the water
 
 **Question.** Soldiers of `builtin-2` who can reach no enemy by land stand at home or wander. Does it play better if they cross the sea? Taken from the games of a person: soldiers gather in the port nearest to a good beach; a wave sails when it has two men more than the city behind the beach was last seen to have, or after a wait with three; the ships keep to that beach and come back for the next wave; gold buys a ship first only when a whole wave sleeps in the port.

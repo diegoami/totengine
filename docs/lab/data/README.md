@@ -30,5 +30,8 @@ What the lab player of the Fall of Rome came to, a line a game, from the lines i
 | `m-without`, `m-with` | 1061 to 1072 | as `w-without` and `w-with`, on the build merged with `main` |
 | `t-without`, `t-with` | 1073 to 1084 | the same in the four scenarios with ToTPP rows, played by those rows |
 | `u-without`, `u-with` | 1085 to 1096 | the same in the two with rows about buying as well |
+| `siege-parts-all`, `-nostack`, `-notype`, `-nostorm` | 1113 to 1124 | section 6: one seat of `builtin-2` among `original-units-1`, with all three pieces and with one left out |
+| `siege-without`, `siege-with` | 1101 to 1112 | the same without and with the pieces |
+| `siege-b1-without`, `siege-b1-with` | 1125 to 1136 | the same among `builtin-1` |
 
 `seconds` were taken on a machine that did other work as well. The lines of the parts say `builtin-2` for whatever parts were switched on; the switch is gone.

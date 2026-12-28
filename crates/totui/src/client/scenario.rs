@@ -354,7 +354,7 @@ impl Client {
             date,
             title: about.title,
             intro: about.text,
-            picture: brief::Picture::of(&home, &files.path),
+            picture: brief::Picture::of(home, &files.path),
             meant,
             page: brief::Page::Front,
             events: (0..files.levels.len().max(1))

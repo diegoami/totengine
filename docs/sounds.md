@@ -303,8 +303,8 @@ otherwise (`0x5935cd`, `0x593213`); for us, play what can be read and be silent 
 ## 10. What ToTEngine plays
 
 Both clients, since #322. Code: `crates/totui/src/sounds.rs` (the files), `client/sound.rs` (what is heard),
-`client/speaker.rs` (desktop), `play.js` (browser). Nobody has listened to it where it was built: checked are the names
-against `docs/evidence/sounds.json` (the attacks of all 80 types of the three families, each with and without `@SOUNDS`,
+`client/speaker.rs` (desktop), `play.js` (browser). The owner has listened to sound and music, 2026-12-28: "Both are good";
+loudness, amount and timing stay as they are. Checked besides are the names against `docs/evidence/sounds.json` (the attacks of all 80 types of the three families, each with and without `@SOUNDS`,
 against land and air), what the desktop mixer writes with SDL's disk driver, and what the browser's Web Audio is told to
 begin.
 

@@ -693,11 +693,12 @@ const cases = {
       return page.evaluate(() => begun.length);
     };
     assert.equal(await show(frame(2, "Two", { volume: 7, sounds: [cue(1, "old.wav"), cue(2, "early.wav")] })), 0);
-    assert.match(await page.locator("#error").textContent(), /^Sound begins with your first key/);
+    assert.match(await page.locator("#hint").textContent(), /Sound begins with your first key/);
+    assert.equal(await page.locator("#error").textContent(), "");
     host.state = frame(3, "Three", { volume: 7, sounds: [cue(2, "early.wav")] });
     await page.keyboard.press("c");
     await painted(page, 3);
-    assert.equal(await page.locator("#error").textContent(), "");
+    assert.equal(await page.locator("#hint").textContent(), "");
     const both = [cue(3, "a b.wav"), cue(4, "gone.wav")];
     assert.equal(await show(frame(4, "Four", { volume: 7, sounds: both })), 1);
     assert.deepEqual(await page.evaluate(() => begun[0]), [2, 2, 0.5]);

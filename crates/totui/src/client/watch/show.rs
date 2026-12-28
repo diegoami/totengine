@@ -427,7 +427,7 @@ pub(super) struct Entries {
 
 impl Entries {
     /// The entry of an event that a scene is about to show, the first time.
-    fn show(&mut self, e: &Event) -> Option<Beat> {
+    pub(super) fn show(&mut self, e: &Event) -> Option<Beat> {
         let i = match e.kind {
             EventKind::Battle(..) => *self.battles.get(&e.step)?,
             _ => (self.items.iter()).position(|l| {

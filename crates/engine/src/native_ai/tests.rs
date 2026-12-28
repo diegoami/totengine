@@ -1728,11 +1728,6 @@ fn a_land_type_of_any_role_is_the_unit_ais_in_a_new_game() {
         );
         let rules = tot_kit::parse_rules(&rules_text().replace(row, &general));
         let case = format!("hold {hold} role {role}");
-        assert_eq!(
-            crate::native_ai::has_odd_land_kinds(&rules),
-            old != new,
-            "{case}"
-        );
         let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let mut player = OriginalUnits::counting(&rules, 1, 2).unwrap();
         for (corrections, native) in [(0, old), (EVERY_LAND_ROLE, new)] {

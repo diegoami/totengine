@@ -2435,10 +2435,6 @@ impl Game {
                     .is_some_and(|filed| crate::research::groups_differ(&self.rules, &filed)),
                 crate::research::FILED_GROUPS,
             )
-            | when(
-                crate::native_ai::has_odd_land_kinds(&self.rules),
-                crate::native_ai::EVERY_LAND_ROLE,
-            )
             | crate::totpp::useful_corrections(&self.rules)
     }
 

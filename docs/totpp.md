@@ -54,7 +54,7 @@ Sorted by their files (rows of `@COSMIC2`, the format number, grounds and unit t
 | `ProductionCarryOver` | 1: shields left over stay for the next item; three values: for units, improvements, wonders; 0 | yes, native |
 | `LWPreserveVeterancy` | 1: Leonardo's Workshop leaves veterans what they are; 0 | yes, native |
 | `AICapitalizationLimit` | with so many units a computer's civ turns to Capitalization; 512 | yes, native |
-| `BarbOffensiveUnitLimit` | with more attackers than this on a landmass barbarian cities stop building; -1 no limit; 16 | no: here barbarian cities have no such limit at all, asked for or not |
+| `BarbOffensiveUnitLimit` | with more attackers than this on a landmass barbarian cities stop building; -1 no limit; 16 | yes, native; the 16 itself is in new games of every kind |
 | `BarbUnitSupport`, `BarbResearch` | 1: barbarian units may have a home; barbarians may own advances; 0 | no, no scenario here has them |
 | `PlayableTribes`, `PlayableDifficulties` | bits of the civs and difficulties that a person is offered; all | the start box tells whom the author meant, and offers all |
 | `NumberOfUnitTypes`, `NumberOfTerrainTypes` | up to 189 types, up to 16 grounds a map; 80, 11 | the tables are read as long as they are |

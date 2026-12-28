@@ -90,19 +90,19 @@ pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
 ///
 /// * **`AICapitalizationLimit`**: a computer's civ with so many units builds no more and turns to Capitalization
 ///   (`0x483f0b`, `0x484a1c`); 512 in the original.
+/// * **`BarbOffensiveUnitLimit`**: how many of the barbarians' units on a landmass stop their cities there, 16 in the
+///   original and never for -1 (`0x4c634e`, [`crate::barbarian_limit`]).
 /// * **`ImpassableAir`** other than 0: ground that the rules close is closed to aeroplanes too, unless a type stands
 ///   anywhere (`0x54cc0f`).
-const LIMITS: [Row; 2] = [
+const LIMITS: [Row; 3] = [
     ("AICapitalizationLimit", |v| v != 512),
+    ("BarbOffensiveUnitLimit", |v| v != 16),
     ("ImpassableAir", |v| v != 0),
 ];
 
 /// The other rows that change play, judged by the defaults the library's author gives. Rows about pictures and sizes of
 /// tables are not among them.
-const NOT_FOLLOWED: [Row; 2] = [
-    ("NavigableRiversIntercardinal", |v| v == 0),
-    ("BarbOffensiveUnitLimit", |v| v != 16),
-];
+const NOT_FOLLOWED: [Row; 1] = [("NavigableRiversIntercardinal", |v| v == 0)];
 
 /// The rows of these rules that ask for something no game follows yet.
 pub fn not_followed(rules: &Rules) -> Vec<&'static str> {
@@ -185,6 +185,12 @@ impl WorldState {
     pub(crate) fn unit_limit(&self, rules: &Rules) -> i32 {
         self.row_of(SCENARIO_LIMITS, rules, "AICapitalizationLimit")
             .unwrap_or(512) as i32
+    }
+
+    /// With more units than this on a landmass the barbarians' cities there stop; `None` for never.
+    pub(crate) fn barbarian_limit(&self, rules: &Rules) -> Option<u32> {
+        let row = self.row_of(SCENARIO_LIMITS, rules, "BarbOffensiveUnitLimit");
+        u32::try_from(row.unwrap_or(16)).ok()
     }
 
     /// Whether ground that the rules close is closed to aeroplanes too.

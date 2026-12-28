@@ -409,7 +409,8 @@ impl NativeAi {
 
 /// The correction ([`WorldState::corrections`]) by which the original's unit AI orders the land units of the roles it knows
 /// from ships and aeroplanes too (2, 3 and 4), as it does whatever a scenario calls them. In older games `builtin-1`
-/// orders them, which knows no treaties.
+/// orders them, which knows no treaties. The barbarians' limit ([`crate::barbarian_limit`]) goes with it, so every new game
+/// has it.
 pub(crate) const EVERY_LAND_ROLE: u32 = 262144;
 
 /// Land types that carry nothing and have a role of [`EVERY_LAND_ROLE`].
@@ -423,13 +424,6 @@ fn odd_land_kind(rules: &Rules, type_id: u8) -> bool {
 fn admits(rules: &Rules, corrections: u32, type_id: u8) -> bool {
     WorldState::native_kind(rules, type_id)
         || corrections & EVERY_LAND_ROLE != 0 && odd_land_kind(rules, type_id)
-}
-
-/// Whether these rules have such types.
-pub(crate) fn has_odd_land_kinds(rules: &Rules) -> bool {
-    (0..rules.unit_types())
-        .filter_map(|t| u8::try_from(t).ok())
-        .any(|t| odd_land_kind(rules, t) && !WorldState::native_kind(rules, t))
 }
 
 impl WorldState {

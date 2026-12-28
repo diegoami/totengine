@@ -81,6 +81,7 @@ pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
     crate::founding::LATE_FIRST_CITY
         | PILLAGERS
         | crate::production::UNIT_ENDS_SHIELDS
+        | crate::native_ai::EVERY_LAND_ROLE
         | (if remarks { UNIT_TABLE } else { 0 })
         | (if concerned { SPENT_ATTACKERS } else { 0 })
         | (if by_road {
@@ -724,8 +725,10 @@ pub(crate) mod tests {
     fn native_spent_attacker_vectors() {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let rules = rules();
-        let always =
-            crate::founding::LATE_FIRST_CITY | PILLAGERS | crate::production::UNIT_ENDS_SHIELDS;
+        let always = crate::founding::LATE_FIRST_CITY
+            | PILLAGERS
+            | crate::production::UNIT_ENDS_SHIELDS
+            | crate::native_ai::EVERY_LAND_ROLE;
         assert_eq!(useful_corrections(&rules), SPENT_ATTACKERS | always);
         // With missiles alone there is nothing to correct: those were spent all along.
         let mut missiles = rules.clone();

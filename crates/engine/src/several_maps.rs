@@ -18,7 +18,7 @@ use std::sync::Arc;
 /// The bit of [`WorldState::corrections`] of a game that is played on all maps of its file, not on the first alone. It
 /// is set at the start, by the word `all-maps` of its setup ([`crate::human::HumanSession::scenario_on_all_maps`]), and
 /// cannot be asked for later. **No client offers it yet.**
-pub(crate) const ALL_MAPS: u32 = 256;
+pub(crate) const ALL_MAPS: u64 = 256;
 
 /// Rows from one map's first to the next one's. The original's maps have at most 256.
 pub const ROWS_APART: u16 = 1024;
@@ -277,7 +277,7 @@ fn add_rows(rules: &mut tot_kit::Rules, count: usize) {
 
 /// Resources are read by the grounds of the rules, up to sixteen, where they have more than eleven ([`WorldState::resource_row`]). Older games go on
 /// as they began, by the original's eleven.
-pub(crate) const SIXTEEN_GROUNDS: u32 = 33_554_432;
+pub(crate) const SIXTEEN_GROUNDS: u64 = 33_554_432;
 
 /// How many grounds a map has ([`tot_kit::Rules::grounds_in`]): Napoleon has two maps with sixteen and two with eleven, the
 /// Korean War Redux one with fourteen.

@@ -29,19 +29,19 @@ use crate::combat::DefenseMultipliers;
 use crate::WorldState;
 
 /// The correction ([`WorldState::corrections`]) by which a game follows the rows about battles, where its rules have them.
-pub const SCENARIO_RULES: u32 = 2048;
+pub const SCENARIO_RULES: u64 = 2048;
 /// The same for the movement rows.
-pub const SCENARIO_MOVEMENT: u32 = 8192;
+pub const SCENARIO_MOVEMENT: u64 = 8192;
 /// The same for the rows about production and trade ([`production`]).
-pub const SCENARIO_PRODUCTION: u32 = 16384;
+pub const SCENARIO_PRODUCTION: u64 = 16384;
 /// The same for the rows of [`LIMITS`].
-pub const SCENARIO_LIMITS: u32 = 32768;
+pub const SCENARIO_LIMITS: u64 = 32768;
 /// The same for the section `@ATTACKS` ([`attacks`]).
-pub const SCENARIO_ATTACKS: u32 = 67_108_864;
+pub const SCENARIO_ATTACKS: u64 = 67_108_864;
 /// What the library mends without being asked ([`unasked`]), wherever the rules ask it for something.
-pub const UNASKED: u32 = 524288;
+pub const UNASKED: u64 = 524288;
 /// All of them: what a player leaves out who wants the rules of the unpatched original.
-pub const ALL_PARTS: u32 = SCENARIO_RULES
+pub const ALL_PARTS: u64 = SCENARIO_RULES
     | SCENARIO_MOVEMENT
     | SCENARIO_PRODUCTION
     | SCENARIO_LIMITS
@@ -86,8 +86,8 @@ pub fn asked(rules: &Rules) -> Vec<&'static str> {
 }
 
 /// The corrections that make a difference under these rules.
-pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
-    let when = |asked: bool, bit: u32| if asked { bit } else { 0 };
+pub(crate) fn useful_corrections(rules: &Rules) -> u64 {
+    let when = |asked: bool, bit: u64| if asked { bit } else { 0 };
     when(!asked_of(&FOLLOWED, rules).is_empty(), SCENARIO_RULES)
         | when(!ways::asked(rules).is_empty(), SCENARIO_MOVEMENT)
         | when(
@@ -144,7 +144,7 @@ impl WorldState {
     }
 
     /// The first value of a row, in a game that follows this part of the rows.
-    fn row_of(&self, part: u32, rules: &Rules, name: &str) -> Option<i64> {
+    fn row_of(&self, part: u64, rules: &Rules, name: &str) -> Option<i64> {
         (self.corrections & part != 0)
             .then(|| rules.cosmic2(name))
             .flatten()

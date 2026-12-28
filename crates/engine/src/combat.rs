@@ -1405,7 +1405,7 @@ pub(crate) mod tests {
     pub(crate) fn replay_modifiers(
         line: &str,
         rows: Option<&str>,
-        more: u32,
+        more: u64,
     ) -> Result<bool, String> {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let hex = |s: &str| u32::from_str_radix(s, 16).unwrap();

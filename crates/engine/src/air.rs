@@ -53,26 +53,26 @@ pub enum Landing {
 
 /// [`WorldState::corrected`]: a unit whose type is destroyed after attacking is gone after a victory too, on
 /// land and at sea as in the air.
-pub(crate) const SPENT_ATTACKERS: u32 = 1;
+pub(crate) const SPENT_ATTACKERS: u64 = 1;
 
 /// [`WorldState::corrected`]: the unit table ends where the original ends it ([`Rules::end_unit_table`]). Older games
 /// have a unit more, a remark of the file, which their cities may be building.
-pub(crate) const UNIT_TABLE: u32 = 8;
+pub(crate) const UNIT_TABLE: u64 = 8;
 
 /// [`WorldState::corrected`]: a computer's unit spoils a tile that holds several improvements
 /// ([`WorldState::pillage_by_barbarian`]); older barbarians leave such a tile alone.
-pub(crate) const PILLAGERS: u32 = 16;
+pub(crate) const PILLAGERS: u64 = 16;
 
 /// [`WorldState::corrected`]: the event action MOVEUNIT sends units ([`crate::events::Effect::MoveUnit`]); in older games
 /// it does nothing. Asked for where the events have it.
-pub(crate) const SENT_UNITS: u32 = 64;
+pub(crate) const SENT_UNITS: u64 = 64;
 
 /// The event action DESTROYACIVILIZATION wipes a civ out ([`WorldState::wipe_out`]); in older games it does nothing. Asked
 /// for where the events have it, and read as the bit itself, not by [`WorldState::corrected`].
-pub(crate) const CIVS_DESTROYED: u32 = 512;
+pub(crate) const CIVS_DESTROYED: u64 = 512;
 
 /// The corrections that make a difference under these rules.
-pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
+pub(crate) fn useful_corrections(rules: &Rules) -> u64 {
     let types = rules.section("UNITS").map_or(0, |s| s.rows.len());
     let spent = |t| rules.unit_flags(t).unwrap_or(0) & crate::combat::FLAG_ONE_SHOT != 0;
     let concerned = (0..types).any(|t| spent(t) && rules.unit_domain(t) != Some(DOMAIN_AIR));
@@ -253,7 +253,7 @@ impl WorldState {
 
     /// Whether this game plays by a correction the engine got after others had begun: those that asked for it
     /// ([`crate::human::Command::Corrections`]), and all against `original-units-1`.
-    pub(crate) fn corrected(&self, correction: u32) -> bool {
+    pub(crate) fn corrected(&self, correction: u64) -> bool {
         self.corrections & correction != 0
             || (self.native_ai.as_ref()).is_some_and(|ai| ai.civs != 0)
     }
@@ -415,6 +415,8 @@ pub(crate) mod tests {
                 134217728, 16777216, 268435456, 536870912, 1073741824
             ]
         );
+        // The number has 64 bits, but a recording is JSON, whose numbers some programs read exactly up to 2^53 only.
+        assert!(bits.iter().all(|b| *b < 1 << 53));
     }
 
     const DX: [i32; 8] = [1, 2, 1, 0, -1, -2, -1, 0];

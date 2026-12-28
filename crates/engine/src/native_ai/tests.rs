@@ -1823,12 +1823,12 @@ fn a_ship_of_any_role_is_the_unit_ais_in_a_new_game() {
 /// The player that a plan wraps around the ported AI's hands the corrections on.
 #[test]
 fn a_plans_layer_hands_the_corrections_on() {
-    struct Told(std::rc::Rc<Cell<u32>>);
+    struct Told(std::rc::Rc<Cell<u64>>);
     impl Player for Told {
         fn act(&mut self, _: &Observation) -> Order {
             Order::EndTurn
         }
-        fn corrected(&mut self, _: &Rules, corrections: u32) {
+        fn corrected(&mut self, _: &Rules, corrections: u64) {
             self.0.set(corrections);
         }
         fn fresh(&self) -> Box<dyn Player> {

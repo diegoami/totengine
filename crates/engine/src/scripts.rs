@@ -18,7 +18,7 @@ use crate::WorldState;
 use tot_kit::Rules;
 
 /// [`WorldState::corrected`]: the scenario's own Lua scripts run. The bit itself is asked.
-pub(crate) const SCRIPTS: u32 = 4096;
+pub(crate) const SCRIPTS: u64 = 4096;
 
 pub use fight::{Dice, Rolled, Round};
 
@@ -32,10 +32,10 @@ pub fn files_change_in(checkpoint: &str) -> bool {
     has_asked_for(checkpoint, crate::file_sets::FILES_CHANGE)
 }
 
-fn has_asked_for(checkpoint: &str, bit: u32) -> bool {
+fn has_asked_for(checkpoint: &str, bit: u64) -> bool {
     checkpoint.lines().any(|line| {
         let which = line.split_once(" corrections ").map(|(_, which)| which);
-        let which = which.and_then(|w| w.split(' ').next()?.parse::<u32>().ok());
+        let which = which.and_then(|w| w.split(' ').next()?.parse::<u64>().ok());
         which.is_some_and(|w| w & bit != 0)
     })
 }

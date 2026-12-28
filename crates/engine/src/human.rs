@@ -225,7 +225,7 @@ pub enum Command {
     /// (`air::SPENT_ATTACKERS`). Asked once, at the start of a game ([`HumanSession::ask_corrections`]). A game without
     /// it plays as before.
     Corrections {
-        which: u32,
+        which: u64,
     },
     /// New cities are called after the tribes' lists of `City.txt`, as in the original; `lists` is the mark of the text
     /// that came with the rules. Asked once, at the start of a game ([`HumanSession::ask_city_names`]). A game without
@@ -2106,7 +2106,7 @@ impl HumanSession {
     }
 
     /// The corrections a game may still ask for.
-    fn may_correct(&self) -> u32 {
+    fn may_correct(&self) -> u64 {
         if self.may_choose_rules() {
             let talks = self.watch.is_none() && self.policy.runs_the_originals();
             let talks = if talks {
@@ -2121,7 +2121,7 @@ impl HumanSession {
     }
 
     /// What a new game asks for, but for `unwanted`.
-    fn to_ask_for(&self, unwanted: u32) -> u32 {
+    fn to_ask_for(&self, unwanted: u64) -> u64 {
         let may = self.may_correct() & !unwanted;
         // The original's reading of the events holds in place of the earlier one, which games saved with it still ask for.
         let replaced = match may & crate::events::EVENTS_AS_ORIGINAL {
@@ -2157,7 +2157,7 @@ impl HumanSession {
     }
 
     /// The corrections this game goes by. A recorded game names them, so that a later build plays it by the same ones.
-    pub fn corrections_in_force(&self) -> u32 {
+    pub fn corrections_in_force(&self) -> u64 {
         self.game.world.corrections
     }
 
@@ -2167,7 +2167,7 @@ impl HumanSession {
     }
 
     /// The same without those in `unwanted`, which a player may leave out ([`crate::totpp::ALL_PARTS`]).
-    pub fn ask_corrections_but(&mut self, unwanted: u32) -> Result<(), &'static str> {
+    pub fn ask_corrections_but(&mut self, unwanted: u64) -> Result<(), &'static str> {
         let which = self.to_ask_for(unwanted);
         if which == 0 {
             return Ok(());

@@ -450,7 +450,7 @@ pub struct WorldState {
     /// Units keep off terrain the rules close ([`human::Command::CloseTerrain`]); not part of the checksum.
     pub(crate) terrain_closed: bool,
     /// The corrections this game has asked for ([`WorldState::corrected`]); not part of the checksum.
-    pub(crate) corrections: u32,
+    pub(crate) corrections: u64,
     /// The barbarians' units on each landmass as their cities last left them ([`barbarian_limit`]). Not part of the checksum:
     /// it follows from what was played.
     pub(crate) barbarians_ashore: Option<Box<[u16; 256]>>,

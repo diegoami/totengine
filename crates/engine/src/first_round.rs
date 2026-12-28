@@ -9,7 +9,7 @@
 use crate::player::Game;
 
 /// The correction by which the player begins.
-pub(crate) const PLAYER_BEGINS: u32 = 536870912;
+pub(crate) const PLAYER_BEGINS: u64 = 536870912;
 
 impl Game {
     /// The civ that would begin, if the round of this scenario has yet to start and another one would move before it.

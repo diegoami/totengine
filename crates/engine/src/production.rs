@@ -54,7 +54,7 @@ pub enum Built {
 
 /// The correction ([`WorldState::corrections`]) by which a person's city drops what is left of its shields after a unit
 /// (`0x4c748e`, reached for a person alone at `0x4c6b80`), as after an improvement. In older games it stays.
-pub(crate) const UNIT_ENDS_SHIELDS: u32 = 131072;
+pub(crate) const UNIT_ENDS_SHIELDS: u64 = 131072;
 
 const CAPITALIZATION: i8 = -39;
 const FIRST_WONDER: usize = 40;

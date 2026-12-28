@@ -12392,8 +12392,8 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         assert!(text.contains(" close-terrain\n"), "{path}");
         // Its Assassin is destroyed after attacking, and it asks ToTPP for rules about battles and movement. It
         // has a type with the submarine's flag.
-        const SHIPS_AS_ORIGINAL: u32 = 16777216;
-        const MOOD_AS_ORIGINAL: u32 = 1073741824;
+        const SHIPS_AS_ORIGINAL: u64 = 16777216;
+        const MOOD_AS_ORIGINAL: u64 = 1073741824;
         let which = 7733277
             | SHIPS_AS_ORIGINAL
             | MOOD_AS_ORIGINAL

@@ -187,7 +187,7 @@ pub fn road_steps(rules: &Rules) -> u32 {
 
 /// [`WorldState::corrected`]: movement is counted in road steps, as in the original, and not in thirds. It is the same
 /// where three road steps make a move.
-pub(crate) const ROAD_STEPS: u32 = 2;
+pub(crate) const ROAD_STEPS: u64 = 2;
 
 /// A step along a road: one part where a game counts in road steps, else thirds, M road tiles to a move.
 fn road_cost(rules: &Rules, parts: u32) -> u32 {

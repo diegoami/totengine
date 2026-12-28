@@ -224,7 +224,7 @@ pub fn transition(v: &MoodTransitionInput) -> MoodTransition {
 /// The correction ([`WorldState::corrections`]) by which specialists beyond the sixteenth bring in nothing
 /// ([`crate::citizens::specialist_counts`]) and the barbarians, who know no advance, get nothing from one for their temples,
 /// cathedrals and colosseums. In older games those entertain and these calm.
-pub(crate) const MOOD_AS_ORIGINAL: u32 = 1073741824;
+pub(crate) const MOOD_AS_ORIGINAL: u64 = 1073741824;
 
 impl WorldState {
     pub(crate) fn mood_as_original(&self) -> bool {

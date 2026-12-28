@@ -49,7 +49,7 @@ pub const FLAG_TRIREME: u32 = 1 << 5;
 /// "Can make amphibious assaults" (Rules unit flags bit 2, `+4 & 0x4`).
 pub const FLAG_AMPHIBIOUS: u32 = 1 << 2;
 /// The correction ([`WorldState::corrections`]) by which a ship disbanded at sea takes its square with it.
-pub(crate) const SHIP_TAKES_ALL: u32 = 1048576;
+pub(crate) const SHIP_TAKES_ALL: u64 = 1048576;
 const LIGHTHOUSE: usize = 3;
 const SEAFARING: usize = 75;
 const NAVIGATION: usize = 57;

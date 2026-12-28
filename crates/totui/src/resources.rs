@@ -48,6 +48,17 @@ fn child(directory: &Path, name: &str) -> Result<Option<PathBuf>, String> {
     Ok(found)
 }
 
+/// The folder `name` in `directory`, in any case of its letters. Of several the one spelt just so is meant: a scenario
+/// `Napoleon` may lie beside `NAPOLEON`.
+fn folder_in(directory: &Path, name: &str) -> Result<Option<PathBuf>, String> {
+    let entries = fs::read_dir(directory).map_err(|e| format!("cannot read folder: {e}"))?;
+    let mut entries = entries.flatten();
+    match entries.find(|e| e.file_name() == name && e.path().is_dir()) {
+        Some(entry) => Ok(Some(entry.path())),
+        None => child(directory, name),
+    }
+}
+
 fn contained(root: &Path, path: PathBuf) -> Result<PathBuf, String> {
     let resolved = path
         .canonicalize()
@@ -345,6 +356,7 @@ fn own_events(
             },
             rules: None,
             name,
+            by_lot: false,
         });
     }
     Ok(found)
@@ -463,7 +475,7 @@ impl Resources {
         for part in profile.split('/') {
             folder = contained(
                 &root,
-                child(&folder, part)?
+                folder_in(&folder, part)?
                     .ok_or_else(|| format!("profile directory missing: {profile}"))?,
             )?;
             if !folder.is_dir() {
@@ -729,8 +741,10 @@ impl Resources {
 
     /// The Rules beside an older edition's scenario, with what today's have besides from Test of Time's own
     /// ([`tot_kit::old_save::modern_rules`]). Those join the resource identity.
-    fn complete_old_rules(&mut self, root: &Path) -> Result<(), String> {
+    /// Answers with Test of Time's own.
+    fn complete_old_rules(&mut self, root: &Path) -> Result<Option<tot_kit::Rules>, String> {
         let whole = |r: &tot_kit::Rules| r.section("IMPROVE").is_some_and(|s| s.rows.len() >= 68);
+        let mut from = None;
         if let Some(path) = client_rules_path(root)? {
             let bytes = read(&path)?;
             let standard = tot_kit::parse_rules(&tot_kit::latin1(&bytes));
@@ -744,9 +758,10 @@ impl Resources {
                     fingerprint: fingerprint(&bytes),
                 },
             );
+            from = Some(standard);
         }
         if whole(&self.rules) {
-            Ok(())
+            Ok(from)
         } else {
             Err("A scenario of an older edition needs the Rules of Test of Time: put its folder into that installation".into())
         }
@@ -795,8 +810,10 @@ impl Resources {
         let bytes = tot_kit::old_save::modern_save(&bytes)
             .map_err(|e| format!("This file cannot be converted: {e}"))?
             .into_owned();
-        if tot_kit::old_save::old_number(&bytes).is_some() {
-            resources.complete_old_rules(&root)?;
+        let old = tot_kit::old_save::old_number(&bytes).is_some();
+        let mut standard = None;
+        if old {
+            standard = resources.complete_old_rules(&root)?;
             resources.modern_sheets(&root, &relative)?;
         }
         resources.sources.insert(
@@ -822,18 +839,22 @@ impl Resources {
                     fingerprint: fingerprint(&data),
                 },
             );
-            let old = tot_kit::old_save::old_number(&bytes).is_some();
             events = sets::events_of(&data, old);
         }
-        let (sets, levels) = match tot_kit::old_save::old_number(&bytes) {
-            Some(_) => (own_events(&root, &dir, folder, &bytes)?, Vec::new()),
-            None => sets::before_the_game(&root, lender.as_ref().unwrap_or(&dir), file)?,
+        let at_home = lender.as_ref().unwrap_or(&dir);
+        let all_parts = sets::all_parts(at_home, file, standard.as_ref());
+        let (mut sets, levels) = if old {
+            (own_events(&root, &dir, folder, &bytes)?, Vec::new())
+        } else {
+            sets::before_the_game(&root, at_home, file)?
         };
         // A file that the author's program copies is chosen, not drawn.
-        let drawn = sets.is_empty();
-        let all_parts = sets::all_parts(lender.as_ref().unwrap_or(&dir), file);
+        let one_only = old && sets.is_empty();
+        if sets.is_empty() && !old {
+            sets = sets::by_lot(&root, at_home)?;
+        }
         let follow = !all_parts.is_empty();
-        let not_done_yet = sets::not_done_yet(&dir, lender.as_ref(), file, drawn, follow);
+        let not_done_yet = sets::not_done_yet(&dir, lender.as_ref(), file, one_only, follow);
         let about = tot_kit::parse_sav(&bytes).map_or(0, |sav| sav.player_civ);
         let mut lua = false;
         let mut found = engine::scripts::ScriptFiles::default();

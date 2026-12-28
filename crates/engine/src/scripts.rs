@@ -834,6 +834,11 @@ impl crate::player::Game {
         let news = host.news();
         if let Some(events) = &mut self.events {
             for news in news {
+                if let (ScriptNews::Text(text) | ScriptNews::Pictured(text, _), Some(parts)) =
+                    (&news, &mut events.parts)
+                {
+                    parts.told(text);
+                }
                 let text = match news {
                     ScriptNews::Sound(name) => {
                         events.sound(&name);

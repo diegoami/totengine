@@ -247,6 +247,8 @@ fn event_gaps_on(events: &EventFile, all_maps: bool) -> Vec<String> {
                 // A trigger, not an action: the original's parser passes over the word here
                 // (docs/evidence/no-schism.json).
                 "NOSCHISM" => {}
+                // Done in a game on all maps (`tools/event_ways_check.py`).
+                "TRANSPORT" | "DELAYPERFLAG" if all_maps => {}
                 k if KNOWN_TO_THE_ORIGINAL.contains(&k) => summarize(&mut actions, k),
                 _ => summarize(&mut no_action, &k),
             }

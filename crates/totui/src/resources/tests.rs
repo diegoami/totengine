@@ -140,6 +140,16 @@ fn traversal_missing_and_ambiguous_resources_have_diagnostics() {
             .err()
             .unwrap()
             .contains("ambiguous"));
+        // Two folders that differ in case alone, as two scenarios may: the one that is named, and no guess.
+        let folder = tempfile::tempdir().unwrap();
+        for name in ["NAPOLEON", "Napoleon"] {
+            fs::create_dir(folder.path().join(name)).unwrap();
+        }
+        for name in ["NAPOLEON", "Napoleon"] {
+            let found = folder_in(folder.path(), name).unwrap();
+            assert_eq!(found, Some(folder.path().join(name)));
+        }
+        assert!(folder_in(folder.path(), "napoleon").is_err());
     }
 }
 

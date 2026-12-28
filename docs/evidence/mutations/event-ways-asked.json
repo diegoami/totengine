@@ -1,0 +1,7 @@
+[
+ [
+  "the Rules' links for ever",
+  "        let changed = self.ways.get(&(kind as u8, field as u8));",
+  "        let changed = self.ways.get(&(kind as u8, 99));"
+ ]
+]

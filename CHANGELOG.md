@@ -7,8 +7,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Hannibal's road, judged**: a program won all 24 of 24 fresh games by the author's own ending (`docs/play/hannibal/road.md`).
 - **Midgard on all four maps**, by you and by the computer players, who cross between the worlds. The start box offers all maps or the first alone, and as opponents our own or, as an experiment, the original's AI; Warring States offers it too. Watched games of both play with the original's AI by default. Not yet: building a passage, and leaving a city by its own Transporter.
 - No city builds a unit that the rules bar from its map.
+- **Napoléon's seasons:** the rules change by themselves in November and April, where the author has you save, run a program and load. New games only.
 - **Pictures in the boxes of scripts** (BMP and GIF files of the scenario's own folder), in both clients; and scripts hear at once of the unit you take in hand.
 - **Scenarios with scripts have room for 1,024 cities**, as ToTPP has them; Warring States stopped founding cities around turn 47. Other games keep 255. Scripts can make trade routes and take them away, and `builtin-2` plays these scenarios at a bearable speed.
 - **Lua scripts of scenarios** (experimental, first part): scenarios made for ToTPP, the Test of Time Patch Project by TheNamelessOne, run their `events.lua` in new games, shut in and with a limit of work. Told so far: that the scenario has begun, each new turn, deaths in battle, cities taken, founded and lost, what cities complete, bribes, each civilization's turn and its cities, the unit that acts; they are asked about talks and civil wars, what a city may build, how battles go, and whether the game ends, what cities yield, who defends, where cities may be founded and what it costs to buy. Their questions are put to you, and they hear the keys you press on the map. In these games a civilization's cities are worked at the start of its own turn, as in the original. Games saved before go on without scripts.
@@ -69,6 +71,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **Midgard: the Buteos spread.** Their flying Settlers were refused every city under the original's AI; now they found them as in the original. Games on Midgard's four maps with the original's AI that were saved on the version before do not load.
+- In games on all maps the event actions TRANSPORT and DELAYPERFLAG work.
+- **Events drawn by lot** (#937): a new game of Operation Market Garden has one of nine files of events, one of the Burma Campaign one of five, by its seed, as the original draws them; the start box and the messages say so. Six Days and Six Hours (1967) goes through its four parts by itself.
 - **Eight more scenarios change by themselves** (#937): in new games of Dictator VII, A House Divided, the Battle of France, Burma, Fortress Europe, Germanicus, the Korean War Redux and Vietnam the rules change with the seasons and the war when the author's message comes; no batch file is needed. Dictator VII changes its events too.
 - In Hannibal a line in the list of events says so when a part begins whose city is taken already; the author wants the cities taken in the order of the events.
 - **No event is lost** (#937). New games read a scenario's events as the original does, whatever slips its author has made: Warlords of China has 75 events more, Red October 37, the Korean War 25, and in Fortress Europe and the Spanish Civil War the units arrive where a remark stands behind the place. Games saved before go on as they began.
@@ -145,6 +150,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Music in both clients** (#322): the pieces of the scenario's folder `Music`, or of `Music` in your installation under ToTPP's names, and what scenarios ask for by events and scripts. Of the scenarios of Test of Time only Warring States brings any. Shift+M switches it, Game > Game Options has a volume of its own.
+- Two scenario folders whose names differ in case alone (`NAPOLEON`, `Napoleon`) no longer keep each other from starting.
 - **The guide to scenarios counted anew** on the rules as they are now: 30 scenarios, 24 games for each line-up (`docs/scenario-guide.md`).
 - The hint that sound waits for the first key or click stands small in the corner, no longer in the red strip of errors.
 - **When a scenario's author ends the game**, a screen shows the author's last words, the objectives and the points. Before, a line in the list was all.

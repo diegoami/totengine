@@ -250,6 +250,9 @@ impl Client {
         if let Some(line) = files.path_said() {
             preflight.gaps.insert(usize::from(converted), line.into());
         }
+        if let Some(line) = files.lot_said() {
+            preflight.gaps.insert(usize::from(converted), line);
+        }
         if let Some(folder) = &files.lent_by {
             preflight.gaps.insert(
                 usize::from(converted),
@@ -389,17 +392,20 @@ impl Client {
 
     /// Starts the game the preflight showed.
     pub(super) fn start_scenario(&mut self, choice: &ScenarioChoice) -> Result<(), String> {
-        let (resources, files, identity) = self.checked_scenario(choice)?;
+        let (mut resources, mut files, _) = self.checked_scenario(choice)?;
+        let seed: u64 = random_seed()?.parse().map_err(|_| "seed")?;
+        let drawn = resources.draw_events(&mut files, seed);
+        let identity = resources.scenario_identity();
         let atlas = Atlas::load(&resources)?;
         let civ = choice
             .preflight
             .civs
             .get(choice.civ)
             .ok_or("Choose a civilization")?;
-        let seed: u64 = random_seed()?.parse().map_err(|_| "seed")?;
         let policy = choice.policy;
         let session = crate::seat::begin(&resources, &files, civ.civ, policy, seed, &identity)?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
+        self.tell_of_the_lot(drawn);
         self.opening = true;
         let several = if choice.all_maps {
             " (experimental)"
@@ -417,6 +423,15 @@ impl Client {
             }
         );
         Ok(())
+    }
+
+    /// Which events a new game has, where they were drawn by lot; the original keeps such a line in its `Report.txt`.
+    pub(super) fn tell_of_the_lot(&mut self, drawn: Option<String>) {
+        if let (Some(file), Some(l)) = (drawn, &self.loaded) {
+            let turn = l.session.view().observation.turn;
+            let line = format!("The events of this game were drawn by lot: {file}");
+            self.notice_log.push((turn, line));
+        }
     }
 
     /// Puts a started scenario in the place of the game before.

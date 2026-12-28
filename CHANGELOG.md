@@ -80,6 +80,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **Kyokujitsu goes through its fourteen parts by itself**, on all four maps, and has its own pictures; it was shown with those of the science-fiction game. The start box says what its first part asks for.
 - **The Spanish Civil War and the Korean War Redux have their own grounds**: ToTPP lets a scenario have any number from 11 to 16, and ToTEngine knew the two ends alone. New games read their special resources from the right rows; the pictures of ground, roads and towns are whole.
 - **The Korean War Alpha** changes with the seasons by itself, on the turns its ReadMe gives.
 - In new games specialists beyond a city's sixteenth bring in nothing, and advances do not make the barbarians' temples, cathedrals and colosseums work, as in the original.
@@ -166,6 +167,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Special resources are on the map**: whales, wheat, coal, gold and the others, in both clients and in the city window; no version drew them before. So are villages, the shield on grassland and the palisade before your fortified units. The panel, the foot line and the tooltips name them ("Ocean, Whales"). `docs/map-pictures.md` lists what is drawn and what is not yet.
 - A scenario's title picture stands beside its author's introduction. The start screen has the original's sound until a game begins; Game > Pick Music chooses a piece.
 - **The box before a scenario begins** has the scenario's name, its author's introduction, the sides and a large button to begin. Options and what is different from the original have pages of their own. Game > About This Scenario shows the introduction again.
 - **Recorded games keep playing on later builds**: a recording names the corrections of the engine it was played by, and `--replay` and `seat.py` ask for no others.

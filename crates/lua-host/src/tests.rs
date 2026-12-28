@@ -2213,4 +2213,29 @@ mod questions {
         stage.host.asks_for(Whom::Looks);
         assert_eq!(may(), Some(true));
     }
+
+    /// A battle leaves the kept answers; what happens to a city, a new turn and an order do not.
+    #[test]
+    fn what_cities_may_build_is_kept_through_battles() {
+        let mut stage = Stage::new(
+            "local n = 0
+            civ.scen.onCanBuild(function(default, city, item) if item == civ.getUnitType(0) then n = n + 1 end return n % 2 == 1 end)
+            civ.scen.onUnitKilled(function() end)
+            civ.scen.onCityTaken(function() end)",
+        );
+        stage.host.asks_for(Whom::Game);
+        let may = |stage: &Stage| stage.host.may_build(&stage.world, 0, 0);
+        assert_eq!(may(&stage), Some(true));
+        let (loser, winner) = (0, 1);
+        stage.tell(Hook::UnitKilled { loser, winner });
+        assert_eq!(may(&stage), Some(true));
+        stage.tell(Hook::CityTaken { city: 0, from: 2 });
+        assert_eq!(may(&stage), Some(false));
+        stage.host.turn_of(1);
+        assert_eq!(may(&stage), Some(true));
+        stage.host.asks_for(Whom::Order);
+        assert_eq!(may(&stage), Some(false));
+        stage.tell(Hook::UnitKilled { loser, winner });
+        assert_eq!(may(&stage), Some(true));
+    }
 }

@@ -213,17 +213,25 @@ impl LuaHost {
         usize::from(self.whom.load(Relaxed) == Whom::Game as usize)
     }
 
-    /// Something happens, and what cities may build can be another thing after it. A person's eyes keep what they have seen
-    /// through battles and as each unit is taken in hand: it is asked anew where it is ordered.
+    /// Something happens, and what cities may build can be another thing after it. Battles, deaths and units taken in hand
+    /// leave the answers as they are, for the eyes and for the computer players, who fight before they build: it is asked
+    /// anew where it is ordered, for each city as its turn comes, and when a civ's turn begins or a city changes.
     fn forget_after(&self, hook: &Hook<'_>) {
         use Hook::*;
-        self.forget(Whom::Game);
         self.forget(Whom::Order);
         let passing = matches!(
             hook,
-            ActivateUnit { .. } | InitiateCombat { .. } | Round(_) | ResolveCombat { .. }
+            ActivateUnit { .. }
+                | InitiateCombat { .. }
+                | Round(_)
+                | ResolveCombat { .. }
+                | UnitKilled { .. }
+                | ChooseDefender { .. }
+                | CityYield { .. }
+                | Negotiation { .. }
         );
-        if !passing && !matches!(hook, ChooseDefender { .. } | CityYield { .. }) {
+        if !passing {
+            self.forget(Whom::Game);
             self.forget(Whom::Looks);
         }
     }

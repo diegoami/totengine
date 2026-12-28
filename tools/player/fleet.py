@@ -110,6 +110,30 @@ class Fleet(Purse):
             elif u["orders"] == 3:
                 self.act("wake", unit=u["index"])
 
+    def voyage_together(self, ships, waters):
+        """Each ship on a square of its own, as one enemy ship sinks all that lie on one; and nobody arrives before the others
+        can arrive on the same day."""
+        def plans(i):
+            h = self.unit(i)
+            self.moored = {self.at(self.unit(k)) for k in ships if k != i and self.unit(k) and self.terrain(self.at(self.unit(k))) == OCEAN}
+            sea, _ = self.field(SEA, self.at(h))
+            goals = sorted((w for w in waters if w in sea and w not in self.moored), key=lambda w: sea[w])
+            found = ((self.stages(self.at(h), w, self.kind(h)["move"] // self.parts), w) for w in goals)
+            return next(((p, w) for p, w in found if p), (None, None))
+        there = lambda i: self.at(self.unit(i)) in waters
+        ships = [i for i in ships if self.unit(i)]
+        days = {i: 0 if there(i) else len(plans(i)[0] or [0] * 9) for i in ships}
+        for i in sorted(ships, key=lambda i: days[i]):
+            if there(i) or days[i] == 1 and max(days.values()) > 1:
+                continue
+            plan, goal = plans(i)
+            if plan:
+                way = self.way(SEA, self.at(self.unit(i)), plan[0])
+                if way:
+                    self.walk(self.unit(i), way)
+                    self.look()
+        self.moored = frozenset()
+
     def sail(self, target, me):
         hulls = [self.unit(i) for i in me["hulls"]]
         afloat = [u for u in map(self.unit, me["army"]) if u and self.terrain(self.at(u)) == OCEAN or u and any(self.at(u) == self.at(h) for h in hulls)]
@@ -124,14 +148,7 @@ class Fleet(Purse):
             return
         ground, _, shore, _ = lands[0]
         waters = {w for g, _, s, w in lands if s == shore}
-        for h in hulls:
-            h = self.unit(h["index"])
-            if not h or self.at(h) in waters:
-                continue
-            sea, _ = self.field(SEA, self.at(h))
-            goals = [w for w in waters if w in sea]
-            if goals:
-                self.hug(h, min(goals, key=lambda w: sea[w]))
+        self.voyage_together([h["index"] for h in hulls], waters)
         self.look()
         hulls = [self.unit(i) for i in me["hulls"] if self.unit(i)]
         there = [h for h in hulls if self.at(h) in waters]

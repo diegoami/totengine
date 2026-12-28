@@ -13,8 +13,8 @@ Diplomats are the army.
 1. **Sell the empire's buildings**, one a city and turn, those whose upkeep they do not earn. About 15,000 gold in ten turns.
 2. **Turn 0: seven Diplomats at once**, one from Durocortorum to Arelate (three points, held by barbarians), the others from
    the cities east of Italy to the Huns.
-3. **Buy the Huns' cities** in the first twenty turns, 300 to 1,000 gold each. When this fails, they overrun Italy by turn 60 and
-   the game is lost. This is the most important thing after the money.
+3. **Buy the Huns' cities** in the first twenty turns, 300 to 1,000 gold each. I had called this the most important thing after the
+   money. Measured, it shows no difference: see below.
 4. **Peace** with the Francs and Visigoths whenever they offer it, small tributes included. Never touch a Byzantine city before
    the end: they are allies, and as enemies they take everything.
 5. **What is lost is bought back** next day or soon, for 50 to 200 gold. The town nearest to it makes the Diplomat. Three
@@ -27,6 +27,23 @@ Diplomats are the army.
 10. **Turn 110: buy all that can be reached**, the cheapest points first. Nobody has the time to take it back.
 
 `tools/player/rome.py` is this plan for the skills in `purse.py` and `landwar.py`.
+
+## What carries the wins
+
+Another session played the program with one part left out, on the same twelve seeds each time (5001 to 5012, build `8dc327c7`;
+[the table](https://github.com/diegoami/totengine/blob/868483ad/docs/lab/characters-plan.md)). No criterion was fixed before, and twelve games show only large differences.
+
+| Left out | Won of 12 | Mean points |
+| --- | ---: | ---: |
+| nothing | 9 | |
+| selling buildings (1, 8) | 0 | -24 |
+| buying back (5) | 1 | -17 |
+| paying in steps (6) | 4 | -13 |
+| the last days (7 to 10) | 7 | -6 |
+| peace (4) | 5 | -6 |
+| the Huns' cities early (3) | 8 | -3, no difference shown |
+
+**Money, and buying back with it, carry the plan.** My sentence about the Huns came from a few games by hand and was wrong.
 
 ## Two rules this plan uses
 

@@ -37,3 +37,17 @@ cargo run --release -p totui --bin totplay -- --replay=docs/play/hannibal/road-s
 - The aim is met with **at least 20 victories in 24**. A crash, a game that hangs, and a game that only wins by points count as lost.
 - Three arms on the same seeds: the program, a seat that only ends its turns, the original's AI in our seat.
 - The program is not changed between the first and the last seed.
+
+**While it was running (2026-12-28).** The raw lines say "crash" for games that had reached the author's end: after the end my `seat.py` closed the engine without reading its last
+message, both waited for each other, and after 20 seconds the judge wrote "crash" over the result. The judgement was left as it was. The orchestrating session then decided, when
+the first four games were known to have reached the author's end:
+
+- A game counts as won if and only if its recorded orders, given to a new game on the same build, bring the author's "You have won" before any other end.
+- A game whose orders do not reach it is lost, whatever the reason, and so is one that hung or crashed before its end.
+- Both numbers stand here side by side: the raw count by the letter of the criterion above, and the count by replay.
+
+**A second run ends the discussion**, fixed before any of its seeds was played:
+
+- Seeds **3601 to 3624**, which nobody has played or looked at. The same program and the same engine; the seat is mended (commit `1f54a9a`), nothing else.
+- The criterion is the one above to the letter: at least **20 victories in 24**, only the author's victory counts, a crash or a hang is a loss.
+- The two other arms are not played again.

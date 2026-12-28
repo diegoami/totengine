@@ -1,0 +1,37 @@
+[
+  [
+    "buying settles nothing",
+    "self.cities[index].flags |= BOUGHT;",
+    "self.cities[index].flags |= 0;"
+  ],
+  [
+    "the first of three values is for all",
+    "if values.len() >= 3 {",
+    "if values.len() > 3 {"
+  ],
+  [
+    "two values are taken apart",
+    "if values.len() >= 3 {",
+    "if values.len() >= 2 {"
+  ],
+  [
+    "an old game carries over",
+    "self.corrections & SCENARIO_PRODUCTION == 0",
+    "false"
+  ],
+  [
+    "the workshop ignores its row",
+    ".is_some_and(|v| v != 0)\n    }\n\n    /// What a caravan's",
+    ".is_some_and(|v| v == 1)\n    }\n\n    /// What a caravan's"
+  ],
+  [
+    "science is paid as gold",
+    "share(\"TradeScienceMultiplier\")",
+    "share(\"TradeGoldMultiplier\")"
+  ],
+  [
+    "gold is paid whole",
+    "share(\"TradeGoldMultiplier\"),",
+    "revenue,"
+  ]
+]

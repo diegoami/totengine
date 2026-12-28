@@ -50,6 +50,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **More of ToTPP's rules** (#916), in new games of scenarios that ask for them: production that was bought cannot be changed or bought again the same turn, shields left over stay for the next item, Leonardo's Workshop keeps veterans, what caravans bring in gold and science, how many units a computer's civilization builds, and ground closed to aeroplanes. The start box says for which civilizations the author made the scenario; all can still be taken.
+- In every new game the shields left over after a unit are dropped in a person's city, as the original does.
 - **Scenarios play by the rules they ask ToTPP for** (#916), in new games: in the Fall of Rome, Ancient Empires, Constantine, Hannibal and others a beaten defender dies alone, a city keeps its citizens, a wall is worth what its author wanted, and roads, railroads and rivers carry as far. "ToTPP rules" in the start box, or `--totpp=off`, plays as `civ2.bak` does, without the patch. The box names what a scenario asks for and does not get yet.
 - New games of six scenarios, the American Civil War among them, forbid and allow advances to each side as the scenario's file says, and not only as its Rules file does.
 - In new games scenario events that ask for a flag and an advance happen, and a delay of random length is drawn, as in the original (Midgard, Fantasy, Necrociv, American Civil War and others).

@@ -84,6 +84,7 @@ fn read_inputs<'a>(
         attitude_at_treaty_tail: fields.next(),
         types,
         owner_unit_count: fields.next(),
+        unit_limit: 512,
         owner_city_count: fields.next(),
         landmass_trade_units: fields.next(),
         policy: fields.next(),

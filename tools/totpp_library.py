@@ -16,12 +16,18 @@ CONFIG, STACK_TOP, STUB = 0x10090000, 0x10098000, 0x10099000
 VIRTUAL_PROTECT = 0x10025058
 MEMMOVE, MEMSET = 0x100237AC, 0x100237A0
 LOG, ON_RULES, LOOK_UP = 0x10003A48, 0x1001872B, 0x10004A9C
-LOOK_UP_ALL, TO_SCRIPTS = 0x10004B0F, 0x10007262
+LOOK_UP_ALL, LOOK_UP_SOME, TO_SCRIPTS = 0x10004B0F, 0x10004AB5, 0x10007262
 
 STACK_KILLS = 0x1001AAD2
 CITY_POPULATION = 0x10003DFE
 DEFENCE = 0x10004CD9
 MOVEMENT = 0x100180C7
+CARRY_OVER = 0x100169B3
+WORKSHOP = 0x10013DE2
+TRADE = 0x1001DC84
+RUSH_BUY = 0x10003C45
+IMPASSABLE_AIR = 0x10005CFF
+AI_TWEAKS = 0x1000221F
 
 
 def read(home):
@@ -49,7 +55,7 @@ class Library:
         cpu.mem_write(VIRTUAL_PROTECT, struct.pack('<I', STUB))
         for address, answer in ((MEMMOVE, self._memmove), (MEMSET, self._memset), (LOG, self._log),
                                 (ON_RULES, self._on_rules), (LOOK_UP, self._look_up),
-                                (LOOK_UP_ALL, self._look_up_all), (TO_SCRIPTS, self._log)):
+                                (LOOK_UP_ALL, self._look_up_all), (LOOK_UP_SOME, self._look_up_some), (TO_SCRIPTS, self._log)):
             cpu.hook_add(UC_HOOK_CODE, answer, begin=address, end=address)
         cpu.mem_write(CONFIG, struct.pack('<I', 1) * 256)  # every switch of TOTPP.ini on
         for installer in installers:
@@ -107,6 +113,16 @@ class Library:
         values += [default] * (count - len(values))
         cpu.mem_write(to, struct.pack(f'<{count}i', *(min(max(v, low), high) for v in values)))
         self._return(cpu, -1 if row is None else min(len(row), count))
+
+    def _look_up_some(self, cpu, *_):
+        """The values a row has, and nothing written for those it has not."""
+        key, to, count = self._arguments(cpu, 3)
+        name = bytes(cpu.mem_read(key, 40)).split(b'\0')[0].decode('latin1')
+        self.asked.append(name)
+        row = self.rows.get(name)
+        values = [*(row or ())][:count]
+        cpu.mem_write(to, struct.pack(f'<{len(values)}i', *values))
+        self._return(cpu, -1 if row is None else len(values))
 
     def _look_up(self, cpu, *_):
         key, default = self._arguments(cpu, 2)

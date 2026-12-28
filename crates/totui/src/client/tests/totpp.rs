@@ -74,9 +74,9 @@ fn the_command_line_says_it_too() {
     }
 }
 
-/// What it asks for and does not get is named, and what the player left out.
+/// What it asks for and does not get is named, what the player left out, and whom the author made it for.
 #[test]
-fn the_start_box_names_the_rules_that_are_not_followed() {
+fn the_start_box_says_what_the_author_asked_for() {
     let scratch = tempfile::tempdir().unwrap();
     let Some(mut c) = client(scratch.path(), ASKS) else {
         return;
@@ -87,13 +87,19 @@ fn the_start_box_names_the_rules_that_are_not_followed() {
         c.scenario_draws(c.modal.as_ref().unwrap(), &mut draws);
         serde_json::to_string(&draws).unwrap()
     };
-    let Some(Modal::ScenarioStart(choice)) = &c.modal else {
-        panic!("{}", c.status)
+    let gaps = |c: &Client| match &c.modal {
+        Some(Modal::ScenarioStart(choice)) => choice.preflight.gaps.clone(),
+        _ => panic!("{}", c.status),
     };
-    let gaps = &choice.preflight.gaps;
-    let gap = gaps.iter().find(|g| g.contains("asks ToTPP")).unwrap();
-    assert!(gap.ends_with(": PlayableTribes"));
+    // All that the Fall of Rome asks for is followed; whom its author made it for is told.
+    assert!(!gaps(&c).iter().any(|g| g.contains("asks ToTPP")));
+    let meant = "Its author made it to be played as: West Romans. You may play any";
+    assert_eq!(gaps(&c)[0], meant);
     assert!(!said(&c).contains("Left out by your choice"));
     c.action(Action::TotppRules).unwrap();
     assert!(said(&c).contains("Left out by your choice"));
+    // The Huns' version has the Rules of the folder above, which name the West Romans.
+    if c.pick_scenario("FallRome/SCN/ROMFALL_HUN.scn").is_ok() {
+        assert!(!gaps(&c).iter().any(|g| g.contains("Its author made it")));
+    }
 }

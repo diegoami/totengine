@@ -340,7 +340,7 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 
 **docs/evidence/mutations/README.md**
 
-> `visits-maps.json` (`crates/engine/src/native_ai/run.rs`) and `visits-maps-sight.json` (`crossing.rs`), filter `native_visits_on`: 5.
+> `visits-maps.json` (`crates/engine/src/native_ai/run.rs`) and `visits-maps-sight.json` (`crossing.rs`), filters `native_visits_on` and `whoever_crosses`: 5.
 
 ## The event actions TRANSPORT and DELAYPERFLAG (2026-12-28)
 

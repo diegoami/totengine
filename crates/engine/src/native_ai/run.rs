@@ -549,9 +549,9 @@ impl WorldState {
         id: u32,
         effect: SettlerEffect,
     ) {
-        // The founding `0x4a3201` looks at no domain: flying Settlers, the Buteos', found and join as others do. On one
-        // map they are left as they were in older games.
-        let flying = self.map.maps() > 1;
+        // The founding `0x4a3201` looks at no domain: flying Settlers, the Buteos', found and join as others do. In a
+        // game on the first map alone they are refused, as they were in older games.
+        let flying = self.corrections & crate::several_maps::ALL_MAPS != 0;
         let Some(u) = self.units.get(unit).filter(|u| {
             u.id == id
                 && id != 0

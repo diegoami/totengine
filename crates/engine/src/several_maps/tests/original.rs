@@ -23,6 +23,8 @@ fn games(map: usize, everybody: bool) -> Option<[Game; 2]> {
     let fresh = crate::human::ScenarioStartMode::FreshTurn;
     Some([(all, ours), (alone, its)].map(|(mut world, rules)| {
         world.human_mask = 0;
+        // Both by the rules of a game on all maps.
+        world.corrections = ALL_MAPS;
         world.start_turn(&rules);
         // Raids land on the first map alone.
         world.seed_word = 0;
@@ -461,7 +463,7 @@ fn an_event_opens_a_way_and_closes_it() {
     };
     let at = tile(&w, 40, deep);
     let unit = w.spawn_unit(&rules, kind, 1, at.0, at.1).unwrap();
-    let mut change = |on: bool, w: &mut WorldState| {
+    let change = |on: bool, w: &mut WorldState| {
         let effect = Effect::ChangeWays {
             unit_name: name.to_uppercase(),
             field: 5,
@@ -476,4 +478,33 @@ fn an_event_opens_a_way_and_closes_it() {
     assert!(change(true, &mut w));
     assert_ne!(w.checksum(), before);
     assert!(!change(false, &mut w));
+}
+
+/// Who crosses by itself sees there what it sees at a step: a type that sees two squares, all of them.
+#[test]
+fn whoever_crosses_sees_as_far_as_ever() {
+    let Some((w, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    let at = tile(&w, 300, |w, at, i| map_of(at.1) == 3 && free_land(w, at, i));
+    let far = (at.0, row_on(0, without_map(at.1)));
+    let sees = |sharp: bool| {
+        let mut w = w.clone();
+        let kind = (0..rules.unit_names().len()).find(|&t| {
+            rules.unit_domain(t) == Some(1) && (rules.unit_flags(t).unwrap_or(0) & 1 != 0) == sharp
+        });
+        let unit = w.spawn_unit(&rules, kind.unwrap(), 7, at.0, at.1).unwrap();
+        w.map.visible.fill(0);
+        w.go_across_by_itself(&rules, 7, unit, 0);
+        let seen = |(dx, dy): (i32, i32)| {
+            let near = w.offset_tile(far.0, far.1, dx, dy).unwrap();
+            w.map.visible[w.map.stored_index(near.0, near.1).unwrap()] >> 7 & 1 != 0
+        };
+        [(1, 1), (2, 2), (0, 4)].map(seen)
+    };
+    assert_eq!(
+        (sees(false), sees(true)),
+        ([true, false, false], [true, true, true])
+    );
 }

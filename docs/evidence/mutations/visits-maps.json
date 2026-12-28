@@ -1,7 +1,7 @@
 [
  [
   "flying Settlers found nothing",
-  "        let flying = self.map.maps() > 1;",
+  "        let flying = self.corrections & crate::several_maps::ALL_MAPS != 0;",
   "        let flying = false;"
  ],
  [

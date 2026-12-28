@@ -1,5 +1,11 @@
 # Hannibal: how the program is judged
 
+> **What these wins do not show.** The author's scenario has five parts. When certain cities fall, the player is to run a batch file that puts other
+> events and rules in place, and so the war changes. ToTEngine plays the first part to the end: 74 of the 349 events (74, 77, 66, 59 and 73 in the
+> basic version). Everything below, the 24 of 24, the game by hand and the two comparison seats, is won or lost **against the first part only**, not
+> against the scenario as its author meant it. Found by the scenario audit on 2026-12-28, after the judgement. When the parts are built, the
+> program is judged again, on new seeds.
+
 **Fixed before the judgement** (2026-12-28), and pushed before any of its seeds was played:
 
 - Seat: the Carthaginians. All other seats: `original-units-1`. ToTPP's rules, as the scenario asks.

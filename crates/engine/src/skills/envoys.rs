@@ -4,7 +4,7 @@
 //! asks for twice the price in the treasury, and for no treaty with the owner; its Diplomat steals an advance
 //! instead. So both are looked at before.
 
-use super::Skill;
+use super::{End, Skill};
 use crate::ai::AiV0;
 use crate::movement::OCEAN_TERRAIN;
 use crate::placement::diamond_distance;
@@ -47,6 +47,8 @@ pub(crate) struct Mission {
     pub envoys: usize,
     /// The most gold for one point of an objective.
     pub pays: i32,
+    /// At the end any price is paid that the treasury bears.
+    pub end: Option<End>,
 }
 
 struct Kind {
@@ -246,6 +248,7 @@ impl Envoys {
             return;
         }
         let Some(closer) = &obs.closer else { return };
+        let end = self.mission.end.and_then(|e| e.left(obs.turn));
         let mut wares: Vec<(i32, usize, i32, Tile)> = Vec::new();
         for c in &obs.cities {
             let at = (c.x, c.y);
@@ -256,7 +259,10 @@ impl Envoys {
             let points = closer.objectives.iter().find(|o| o.0 == c.index);
             let ours = if self.once.contains(&at) { OURS } else { 0 };
             let worth = points.map_or(ours, |p| p.1 * 10);
-            let most = self.mission.pays.saturating_mul(worth) / 10;
+            let most = match end {
+                Some(_) => i32::MAX,
+                None => self.mission.pays.saturating_mul(worth) / 10,
+            };
             let price = self.price(obs, c);
             if worth > 0 && price <= most && !closer.friends.contains(&c.owner) {
                 wares.push((price * 10 / worth, c.index, most, at));
@@ -301,6 +307,10 @@ impl Envoys {
         let mine = |i: &usize| (obs.units.iter()).any(|u| u.index == *i && u.owner == obs.civ);
         self.sent
             .retain(|i, t| mine(i) && prey.iter().any(|p| p.at == *t));
+        // Nobody sets out for a city that he reaches after the last turn.
+        let days_left = self.mission.end.map_or(DAYS, |e| {
+            u32::try_from(e.last - obs.turn).map_or(DAYS, |left| left.min(DAYS))
+        });
         for p in prey {
             if self.sent.values().any(|t| *t == p.at) {
                 continue;
@@ -308,7 +318,7 @@ impl Envoys {
             let days = |u: &UnitView| {
                 let i = Self::at(obs, (u.x, u.y))?;
                 let turns = p.far[i] / (self.kind(u).moves * obs.movement_parts);
-                (p.far[i] != FAR && turns <= DAYS).then_some(p.far[i])
+                (p.far[i] != FAR && turns <= days_left).then_some(p.far[i])
             };
             let free = obs.units.iter().filter(|u| {
                 u.owner == obs.civ && self.kind(u).envoy && !self.sent.contains_key(&u.index)

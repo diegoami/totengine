@@ -113,7 +113,7 @@ fn sold(order: Option<Order>) -> Option<u8> {
 fn the_dearest_building_goes_and_one_a_turn() {
     let mut obs = town(&[6, 12, 15]);
     obs.improvement_upkeep[6] = 3;
-    let mut purse = Purse::new(1 << 6 | 1 << 15);
+    let mut purse = Purse::new(1 << 6 | 1 << 15, None);
     assert_eq!(sold(purse.order(&obs)), Some(6), "what costs most to keep");
     assert_eq!(sold(purse.order(&obs)), None, "one a city and turn");
     obs.turn += 1;
@@ -128,7 +128,7 @@ fn the_dearest_building_goes_and_one_a_turn() {
 #[test]
 fn what_was_built_since_is_not_sold() {
     let mut obs = town(&[6]);
-    let mut purse = Purse::new(1 << 6 | 1 << 15);
+    let mut purse = Purse::new(1 << 6 | 1 << 15, None);
     assert_eq!(sold(purse.order(&obs)), Some(6));
     for kinds in [&[][..], &[6], &[6, 15]] {
         obs.turn += 1;
@@ -149,7 +149,7 @@ fn what_a_city_needs_stays() {
     let goes = |kind: u8, change: fn(&mut Observation)| {
         let mut obs = town(&[kind]);
         change(&mut obs);
-        sold(Purse::new(u64::MAX).order(&obs)).is_some()
+        sold(Purse::new(u64::MAX, None).order(&obs)).is_some()
     };
     for kind in [5, 10, 22] {
         assert!(!goes(kind, |o| o.city_economy[0].finance.taxes = 10));
@@ -160,7 +160,7 @@ fn what_a_city_needs_stays() {
         let edge = |n: i32| {
             let mut obs = town(&[kind]);
             obs.city_economy[0].unhappy = n;
-            sold(Purse::new(u64::MAX).order(&obs)).is_some()
+            sold(Purse::new(u64::MAX, None).order(&obs)).is_some()
         };
         assert!(edge(4 - calms) && !edge(5 - calms), "{kind}");
     }
@@ -168,7 +168,7 @@ fn what_a_city_needs_stays() {
         let at = |n: u16| {
             let mut obs = town(&[kind]);
             obs.cities[0].size = n;
-            sold(Purse::new(u64::MAX).order(&obs)).is_some()
+            sold(Purse::new(u64::MAX, None).order(&obs)).is_some()
         };
         assert!(at(size - 1) && !at(size), "{kind}");
     }
@@ -213,7 +213,16 @@ impl Land {
     }
 
     fn skill(&self, envoys: usize, pays: i32) -> Envoys {
-        Envoys::new(&self.rules, 7, 1, Mission { envoys, pays })
+        Envoys::new(
+            &self.rules,
+            7,
+            1,
+            Mission {
+                envoys,
+                pays,
+                end: None,
+            },
+        )
     }
 
     /// Lets the skill order what it wants this turn, its steps carried out; what it ordered.

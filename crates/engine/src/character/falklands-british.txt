@@ -1,0 +1,4 @@
+character-1
+# A strike from the air: 56 of 60 judged games won, original-units-1 in the seat 33 (docs/lab/characters-plan.md, section 8).
+scenario f7d462d118c85783
+6 strikes 30

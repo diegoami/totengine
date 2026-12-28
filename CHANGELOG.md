@@ -137,6 +137,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **"British, our character"**: when the Falklands War is watched, a computer player that strikes from the air can take the British seat. Its aircraft attack what they can beat, only as far as they can come home from, and a helicopter takes a town that nobody holds; the original's AI does the rest. Of 24 fresh games it won 23, the original's AI in the same seat 8.
+- **`builtin-2` takes strong cities better**: it buys soldiers by the garrisons they will meet and storms in waves.
 - The start box says so when a scenario's author changes its rules or events during the game (eleven scenarios beside Hannibal) or leaves them to the lot, and ToTEngine does not do it yet.
 - **A scenario's opening** can be read in one box, page by page, before the first choice, and an entry of the list that is cut says "… more".
 - **The result of a watched scenario stays** until it is answered. It closed after 20 seconds, and the game played on.

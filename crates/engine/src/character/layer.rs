@@ -8,6 +8,7 @@ use super::Plan;
 use crate::player::{Observation, Order, OrderResult, Player};
 use crate::skills::envoys::{Envoys, Mission};
 use crate::skills::purse::Purse;
+use crate::skills::strike::Strike;
 use crate::skills::Skill;
 use tot_kit::Rules;
 
@@ -50,6 +51,9 @@ pub(crate) fn skills(plan: &Plan, rules: &Rules, seed: u64, civ: u8) -> Vec<Box<
             pays: plan.pays,
         };
         skills.push(Box::new(Envoys::new(rules, seed, civ, mission)));
+    }
+    if plan.strikes > 0 {
+        skills.push(Box::new(Strike::new(rules, plan.strikes)));
     }
     skills
 }

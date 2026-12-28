@@ -27,6 +27,7 @@ pub(super) fn sign(bot: AiPolicy) -> &'static str {
         AiPolicy::OriginalUnits1 => "●",
         // Of the common signs every desktop font has (WGL4); a half-filled circle is not one.
         AiPolicy::Character1 => "◊",
+        AiPolicy::BuiltIn2 => "□",
         _ => "○",
     }
 }
@@ -45,7 +46,8 @@ pub(super) fn who(lineup: &LineUp) -> String {
     bots.sort_by_key(|bot| match bot {
         AiPolicy::OriginalUnits1 => 0,
         AiPolicy::Character1 => 1,
-        _ => 2,
+        AiPolicy::BuiltIn2 => 2,
+        _ => 3,
     });
     let named = |bot: &AiPolicy| format!("{} {}", sign(*bot), watch::bot_name(*bot));
     bots.iter().map(named).collect::<Vec<_>>().join(" · ")
@@ -56,6 +58,8 @@ fn next(bot: AiPolicy, civ: u8, characters: u8) -> AiPolicy {
     match bot {
         AiPolicy::OriginalUnits1 if characters >> civ & 1 != 0 => AiPolicy::Character1,
         AiPolicy::Character1 => AiPolicy::BuiltIn1,
+        // Only here and by name: a person does not play against it yet.
+        AiPolicy::BuiltIn1 => AiPolicy::BuiltIn2,
         _ => setup::other_opponents(bot),
     }
 }

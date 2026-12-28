@@ -22,6 +22,7 @@
 
 use std::collections::HashSet;
 
+pub mod second;
 mod strategy;
 
 use tot_kit::Rules;
@@ -752,7 +753,8 @@ impl AiV1 {
         }
     }
 
-    fn act_with_research(&mut self, obs: &Observation, research: bool, production: bool) -> Order {
+    /// Forgets the last turn, at the first look at a new one.
+    fn begin(&mut self, obs: &Observation) {
         if self.base.turn != obs.turn {
             self.base.turn = obs.turn;
             self.base.done.clear();
@@ -762,6 +764,10 @@ impl AiV1 {
             self.pending_to = None;
             self.barred.clear();
         }
+    }
+
+    fn act_with_research(&mut self, obs: &Observation, research: bool, production: bool) -> Order {
+        self.begin(obs);
         let to = self.pending_to.take();
         if let Some(unit) = self.pending_unit.take() {
             if let (Some((x, y)), Some(OrderResult::Rejected(ZONE_REFUSED | CLOSED_REFUSED))) =
@@ -838,6 +844,8 @@ pub struct BuiltInAi {
     /// Units the pillage block already ordered this turn (a refused order
     /// must not repeat).
     pillage_tried: Vec<(usize, i16)>,
+    /// Units another policy orders ([`second`]); none in `builtin-1`.
+    kept: HashSet<usize>,
 }
 
 /// A number as the original reads it from a leader's row (`0x4868bf`, `atoi`): up to the first other character. One old
@@ -918,6 +926,7 @@ impl BuiltInAi {
             ),
             paradrop_tried: Vec::new(),
             pillage_tried: Vec::new(),
+            kept: HashSet::new(),
             groups,
             leader_groups,
             rng: start.clone(),
@@ -1012,9 +1021,10 @@ impl BuiltInAi {
     }
 }
 
-impl Player for BuiltInAi {
-    fn fresh(&self) -> Box<dyn Player> {
-        Box::new(Self {
+impl BuiltInAi {
+    /// This player as it was built.
+    fn anew(&self) -> Self {
+        Self {
             base: self.base.anew(),
             production: self.production,
             researches: self.researches,
@@ -1030,26 +1040,12 @@ impl Player for BuiltInAi {
             paradrop_range: self.paradrop_range,
             paradrop_tried: Vec::new(),
             pillage_tried: Vec::new(),
-        })
+            kept: HashSet::new(),
+        }
     }
 
-    /// Only the choice of production does, once a turn ([`AiV1::production`]).
-    fn reads_economy(&self, turn: i16) -> bool {
-        self.production && (self.base.base.turn != turn || !self.base.base.production_done)
-    }
-
-    fn act(&mut self, obs: &Observation) -> Order {
-        if self.researches {
-            if let Some(order) = self.research(obs) {
-                return order;
-            }
-        }
-        if let Some(order) = self.paradrop_order(obs) {
-            return order;
-        }
-        if let Some(order) = self.pillage_order(obs) {
-            return order;
-        }
+    /// Production, Settlers and units: what is left when research, the paradrop and the pillage have been asked.
+    fn cities_and_units(&mut self, obs: &Observation) -> Order {
         let order = self.base.act_with_research(obs, false, self.production);
         let mut chosen = self.strategic_order(obs, order);
         if chosen == Order::EndTurn {
@@ -1061,7 +1057,7 @@ impl Player for BuiltInAi {
                 .iter()
                 .filter(|u| u.owner == obs.civ && u.moves_left > 0)
             {
-                if self.is_garrison(obs, unit) {
+                if self.is_garrison(obs, unit) || self.kept.contains(&unit.index) {
                     continue;
                 }
                 let candidate = self.strategic_order(
@@ -1094,6 +1090,32 @@ impl Player for BuiltInAi {
             }
         }
         chosen
+    }
+}
+
+impl Player for BuiltInAi {
+    fn fresh(&self) -> Box<dyn Player> {
+        Box::new(self.anew())
+    }
+
+    /// Only the choice of production does, once a turn ([`AiV1::production`]).
+    fn reads_economy(&self, turn: i16) -> bool {
+        self.production && (self.base.base.turn != turn || !self.base.base.production_done)
+    }
+
+    fn act(&mut self, obs: &Observation) -> Order {
+        if self.researches {
+            if let Some(order) = self.research(obs) {
+                return order;
+            }
+        }
+        if let Some(order) = self.paradrop_order(obs) {
+            return order;
+        }
+        if let Some(order) = self.pillage_order(obs) {
+            return order;
+        }
+        self.cities_and_units(obs)
     }
 }
 

@@ -8,7 +8,9 @@ use std::collections::BTreeMap;
 use tot_kit::Rules;
 
 use crate::newgame::NewGameConfig;
-use crate::player::{CityName, Game, Observation, Order, OrderResult, ACTION_CAP};
+#[cfg(test)]
+use crate::player::ACTION_CAP;
+use crate::player::{CityName, Game, Observation, Order, OrderResult};
 use crate::production::Built;
 
 mod diplomacy;
@@ -3814,6 +3816,7 @@ impl HumanSession {
                 self.staged_round.as_mut().unwrap().pending_city_pass = false;
             } else if let Some(mut player) = self.game.players[self.cursor as usize].take() {
                 let tribe = self.game.restarts(self.cursor);
+                let cap = player.action_cap();
                 // A turn start that loses the civ's last units leaves it no order to give.
                 let mut order = Order::EndTurn;
                 if self.watched_turn(self.cursor) {
@@ -3844,7 +3847,7 @@ impl HumanSession {
                     self.game.players[self.cursor as usize] = Some(player);
                 }
                 self.actions += usize::from(order != Order::UnitAi);
-                if !same_tribe || order == Order::EndTurn || self.actions >= ACTION_CAP {
+                if !same_tribe || order == Order::EndTurn || self.actions >= cap {
                     self.next_civ();
                 }
             } else {

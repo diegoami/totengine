@@ -1,0 +1,12 @@
+[
+ [
+  "older saves are refused",
+  "let older = [(true, pictures), (false, lent)];",
+  "let older = [(true, false), (false, lent)];"
+ ],
+ [
+  "older saves keep the wrong pictures",
+  "                pictures = resources.take_family_of(&home, &files)?;\n",
+  "                pictures = false;\n"
+ ]
+]

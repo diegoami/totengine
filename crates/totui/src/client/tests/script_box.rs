@@ -349,3 +349,41 @@ fn boxes_of_scripts_have_their_pictures() {
     key(&mut c, "Enter");
     assert!(!matches!(c.modal, Some(Modal::Script(_))));
 }
+
+/// Scripts hear of the unit that waits for its order without any order of the person's, and know a click from the game's
+/// own choice.
+#[test]
+fn scripts_hear_of_the_unit_that_waits() {
+    let f = Fixture::new();
+    let script = "
+        civ.scen.onScenarioLoaded(function()
+          for x = 4, 8, 2 do civ.createUnit(civ.getUnitType(2), civ.getTribe(1), civ.getTile(x, 2, 0)) end
+        end)
+        civ.scen.onActivateUnit(function(unit, source)
+          if unit.owner.id == 1 then civ.ui.text('Heard ' .. unit.id .. ' ' .. tostring(source)) end
+        end)";
+    let mut c = begun_with(&f, script);
+    on(&mut c);
+    let heard = |c: &Client| -> Vec<String> {
+        let texts = c.view().unwrap().event_texts.clone();
+        texts
+            .into_iter()
+            .filter(|t| t.starts_with("Heard"))
+            .collect()
+    };
+    let first = c.active.unwrap();
+    assert!(c.moving);
+    assert_eq!(heard(&c), [format!("Heard {} false", first.slot)]);
+    key(&mut c, "ArrowUp");
+    input(&mut c, Input::Tick);
+    assert_eq!(heard(&c).len(), 1, "said once");
+    let units = c.view().unwrap().units;
+    let other = *units.iter().rev().find(|u| **u != first).unwrap();
+    c.action(Action::Unit(other)).unwrap();
+    input(&mut c, Input::Tick);
+    assert_eq!(
+        heard(&c).last().unwrap(),
+        &format!("Heard {} true", other.slot)
+    );
+    assert_eq!(heard(&c).len(), 2);
+}

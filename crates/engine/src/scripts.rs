@@ -168,9 +168,11 @@ pub enum Hook<'a> {
     },
     /// May the civ fall apart?
     Schism(u8),
-    /// The unit is the next to act. `repeats`: it goes on with a Go To.
+    /// The unit is the next to act. `chosen`: a person took it, by the mouse or a list, and not the game. `repeats`: it goes
+    /// on with a Go To.
     ActivateUnit {
         unit: usize,
+        chosen: bool,
         repeats: bool,
     },
     /// Does the game end? The number is the original's reason: 3 conquest, 4 the person's defeat, 5 the date, 6 an event
@@ -344,6 +346,10 @@ pub trait ScriptHost: Send + Sync {
     fn hears_keys(&self) -> bool {
         false
     }
+    /// Whether they have one for the unit that is the next to act.
+    fn hears_units(&self) -> bool {
+        false
+    }
     /// For whom the scripts are asked from here on.
     fn asks_for(&self, _whom: Whom) {}
 }
@@ -430,15 +436,36 @@ impl WorldState {
     ///
     /// ToTPP says it before the order, when the game picks the unit (*static*: `0x51b5e2` in the loop of a computer civ,
     /// `0x4741eb` for the person). The computer players here pick a unit by giving it an order, so it is told just before
-    /// that. *Policy:* a person's unit is told the same way.
+    /// that. A person's unit is told as soon as it waits for its order ([`crate::player::Game::pick_unit`]), and here if it
+    /// gets one without that.
     pub(crate) fn activate_for_scripts(&mut self, unit: usize) {
+        self.activate_unit_for_scripts(unit, false);
+    }
+
+    fn activate_unit_for_scripts(&mut self, unit: usize, chosen: bool) {
         let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
             return;
         };
         let (now, repeats) = (Some((unit, u.id)), u.orders == crate::goto::GOTO);
         if self.has_scripts() && !self.scripts.quiet && self.scripts.active != now {
             self.scripts.active = now;
-            self.tell_scripts(Hook::ActivateUnit { unit, repeats });
+            self.tell_scripts(Hook::ActivateUnit {
+                unit,
+                chosen,
+                repeats,
+            });
+        }
+    }
+
+    /// A script has made another unit the active one than `before`. It is not told of that: the hook is for what the person
+    /// and the game choose, as a script for ToTPP says that relies on it (Napoleon).
+    fn adopt_unit_of_scripts(&mut self, before: Option<usize>) {
+        let held = self.scripts.host.as_ref().and_then(|h| h.held());
+        let other = held.filter(|&unit| Some(unit) != before);
+        if let Some((slot, unit)) = other.and_then(|slot| Some((slot, self.units.get(slot)?))) {
+            if unit.id != 0 {
+                self.scripts.active = Some((slot, unit.id));
+            }
         }
     }
 
@@ -696,6 +723,27 @@ impl crate::player::Game {
         Ok(())
     }
 
+    /// The person has a unit in hand, which waits for its order: by their own choice, or as the next in the row.
+    pub(crate) fn pick_unit(
+        &mut self,
+        civ: u8,
+        unit: usize,
+        chosen: bool,
+    ) -> Result<(), &'static str> {
+        if !self.begin_turn(civ) {
+            return Err("no turn to play");
+        }
+        let turn = self.world.turn;
+        self.world.activate_unit_for_scripts(unit, chosen);
+        self.world.adopt_unit_of_scripts(Some(unit));
+        self.settle_city_news();
+        self.after_scripts();
+        let chosen = u8::from(chosen);
+        self.log_line(&format!("Q {turn} {civ} pick {unit} {chosen}"));
+        self.check_endings();
+        Ok(())
+    }
+
     /// The person presses a key that the scripts may listen to, with a unit in hand or none.
     pub(crate) fn press_key(
         &mut self,
@@ -712,6 +760,7 @@ impl crate::player::Game {
         let turn = self.world.turn;
         host.hold(unit);
         self.tell_scripts(Hook::KeyPress(code));
+        self.world.adopt_unit_of_scripts(unit);
         self.settle_city_news();
         self.after_scripts();
         let unit = unit.map_or("-".into(), |u| u.to_string());
@@ -1430,7 +1479,16 @@ mod tests {
         for unit in [0, 0, 1, 1, 0, 9] {
             w.activate_for_scripts(unit);
         }
-        let told = |unit: usize, repeats| format!("{:?}", Hook::ActivateUnit { unit, repeats });
+        let told = |unit: usize, repeats| {
+            format!(
+                "{:?}",
+                Hook::ActivateUnit {
+                    unit,
+                    chosen: false,
+                    repeats
+                }
+            )
+        };
         assert_eq!(
             notes.take(),
             [told(0, false), told(1, true), told(0, false)]

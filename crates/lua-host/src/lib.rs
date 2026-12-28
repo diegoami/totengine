@@ -483,9 +483,12 @@ impl LuaHost {
                 let answer = call("onSchism", one(tribe(victim)?))?;
                 return Ok(Answer::Yes(objects::truth(&answer)));
             }
-            Hook::ActivateUnit { unit: at, repeats } => {
-                // The game chose it, not a key or the mouse.
-                let args = [unit(at)?, Value::Boolean(false), Value::Boolean(repeats)];
+            Hook::ActivateUnit {
+                unit: at,
+                chosen,
+                repeats,
+            } => {
+                let args = [unit(at)?, Value::Boolean(chosen), Value::Boolean(repeats)];
                 call("onActivateUnit", MultiValue::from_vec(args.into()))?
             }
             Hook::FormattedDate { turn, text } => {
@@ -827,6 +830,10 @@ impl ScriptHost for LuaHost {
 
     fn hears_keys(&self) -> bool {
         self.listens(1, "onKeyPress")
+    }
+
+    fn hears_units(&self) -> bool {
+        self.listens(1, "onActivateUnit")
     }
 
     fn asks_for(&self, whom: Whom) {

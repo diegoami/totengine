@@ -677,9 +677,7 @@ pub fn preflight_on(
         }
     }
     if lua {
-        gaps.push(
-            "Its Lua scripts run (experimental). Not done yet: they hear of a unit you pick only at its first order".into(),
-        );
+        gaps.push("Its Lua scripts run (experimental)".into());
         if !all_maps && needs_its_scripts(&sav) {
             gaps.insert(1, "Cannot be played as it was meant on the first map alone: every city lies on another map than the armies, and the scenario's Lua scripts join the two".into());
         }

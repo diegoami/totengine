@@ -295,6 +295,42 @@ impl Client {
         digit || self.modal.is_some()
     }
 
+    /// Tells the scenario's scripts of the unit in hand as soon as it waits for its order: once, until another does or the
+    /// next turn begins.
+    pub(super) fn tell_of_unit(&mut self) {
+        let hears = |l: &Loaded| l.session.scripts_hear_units();
+        if !self.loaded.as_ref().is_some_and(hears) {
+            return;
+        }
+        let Some(unit) = self.active.filter(|_| self.moving && self.map_surface()) else {
+            return;
+        };
+        let Some(v) = self.view() else {
+            return;
+        };
+        let told = Some((unit, v.observation.turn));
+        if self.told_unit == told || v.phase != Phase::Human || v.decision.is_some() {
+            return;
+        }
+        self.told_unit = told;
+        let (chosen, words) = (self.clicked.take() == Some(unit), self.status.clone());
+        if self.order(Command::PickUnit { unit, chosen }).is_ok() {
+            self.follow_script_unit();
+            let turn = v.observation.turn;
+            // What a script has put in its place is known to it; not so the next one if the unit is gone.
+            let held = self
+                .loaded
+                .as_ref()
+                .and_then(|l| l.session.unit_of_scripts());
+            if let Some(held) = held.filter(|&held| Some(held) == self.active) {
+                self.told_unit = Some((held, turn));
+            }
+            if self.modal.is_none() {
+                self.status = words;
+            }
+        }
+    }
+
     /// Takes the unit in hand that a script has made the active one.
     fn follow_script_unit(&mut self) {
         let session = self.loaded.as_ref().map(|l| &l.session);

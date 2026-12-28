@@ -248,6 +248,12 @@ pub enum Command {
         option: u16,
         boxes: u64,
     },
+    /// The unit the person has in hand waits for its order now: for the scenario's scripts, which are told of it at once.
+    /// `chosen`: the person took it, and not the game as the next in the row.
+    PickUnit {
+        unit: Entity,
+        chosen: bool,
+    },
     /// A key for the scenario's scripts, by ToTPP's number, with the unit the person has in hand.
     PressKey {
         code: u16,
@@ -2212,6 +2218,12 @@ impl HumanSession {
         }
     }
 
+    /// Whether a script of the scenario is to be told of the unit in hand ([`Command::PickUnit`]).
+    pub fn scripts_hear_units(&self) -> bool {
+        let host = self.game.world.scripts.host();
+        self.watch.is_none() && host.is_some_and(|host| host.hears_units())
+    }
+
     /// Whether a script of the scenario listens to the keys ([`Command::PressKey`]).
     pub fn scripts_hear_keys(&self) -> bool {
         let host = self.game.world.scripts.host();
@@ -3311,6 +3323,7 @@ impl HumanSession {
                 | Command::AnswerEmissary { .. }
                 | Command::AnswerScript { .. }
                 | Command::PressKey { .. }
+                | Command::PickUnit { .. }
                 | Command::AskLongMoves
                 | Command::LiveUnits
                 | Command::LongMove { .. }
@@ -3875,6 +3888,20 @@ impl HumanSession {
                 }
                 self.game.answer_script(self.human, option, boxes)?;
                 self.decision = None;
+                self.scripts_have_acted();
+            }
+            Command::PickUnit { unit, chosen } => {
+                if self.cursor != self.human || self.decision.is_some() {
+                    return Err("another matter waits first");
+                }
+                if self.long_move_question().is_some() {
+                    return Err("a unit's long move waits for an answer");
+                }
+                self.unit(unit)?;
+                if !self.scripts_hear_units() {
+                    return Err("no script of this game hears of units");
+                }
+                self.game.pick_unit(self.human, unit.slot, chosen)?;
                 self.scripts_have_acted();
             }
             Command::PressKey { code, unit } => {

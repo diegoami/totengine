@@ -940,7 +940,7 @@ mod games {
     use super::*;
     use engine::campaign::AiPolicy;
     use engine::events::EventEngine;
-    use engine::human::{Command, Decision, HumanSession, Request};
+    use engine::human::{Command, Decision, Entity, HumanSession, Request};
 
     const SCRIPT: &str = "
         local civlua = require 'civlua'
@@ -1586,6 +1586,78 @@ mod games {
                 unit: None,
             },
         );
+    }
+
+    /// The unit a person has in hand is told at once and once: not again at its order, nor where a script has chosen it.
+    #[test]
+    fn scripts_hear_of_the_unit_in_hand() {
+        let script = "
+            local mine = {}
+            civ.scen.onScenarioLoaded(function()
+              for x = 4, 6, 2 do mine[#mine + 1] = civ.createUnit(civ.getUnitType(2), civ.getTribe(1), civ.getTile(x, 2, 0)) end
+            end)
+            civ.scen.onActivateUnit(function(unit, source)
+              if unit.owner.id ~= 1 then return end
+              assert(civ.getActiveUnit() == unit and civ.getCurrentTribe().id == 1)
+              civ.ui.text(unit.id .. ' ' .. tostring(source))
+              if source and unit == mine[1] then mine[2]:activate() end
+            end)
+            civ.scen.onKeyPress(function(key) mine[key]:activate() end)";
+        let mut s = begin(Some(script), 9);
+        settle(&mut s);
+        assert!(s.scripts_hear_units());
+        let mut mine = s.view().units.clone();
+        let mine = mine.split_off(mine.len() - 3);
+        let mut heard = s.view().event_serial;
+        let mut told = |s: &HumanSession| {
+            let v = s.view();
+            let new = (v.event_serial - heard) as usize;
+            heard = v.event_serial;
+            v.event_texts[v.event_texts.len() - new.min(v.event_texts.len())..].join(", ")
+        };
+        let line = |unit: Entity, chosen: bool| format!("{} {chosen}", unit.slot);
+        let pick = |unit, chosen| Command::PickUnit { unit, chosen };
+        send(&mut s, pick(mine[0], false));
+        assert_eq!(told(&s), line(mine[0], false));
+        send(&mut s, pick(mine[0], true));
+        send(&mut s, Command::Skip { unit: mine[0] });
+        assert_eq!(told(&s), "", "it is still the same");
+        // The script takes another unit instead, and hears nothing of that.
+        send(&mut s, pick(mine[1], true));
+        assert_eq!(told(&s), line(mine[1], true));
+        assert_eq!(s.unit_of_scripts(), Some(mine[2]));
+        send(&mut s, Command::Skip { unit: mine[2] });
+        assert_eq!(told(&s), "");
+        send(
+            &mut s,
+            Command::PressKey {
+                code: 1,
+                unit: Some(mine[2]),
+            },
+        );
+        send(&mut s, Command::Skip { unit: mine[1] });
+        assert_eq!(told(&s), "");
+        end_turn(&mut s);
+        settle(&mut s);
+        told(&s);
+        send(&mut s, pick(mine[1], false));
+        assert_eq!(told(&s), line(mine[1], false), "each turn anew");
+        let request = Request {
+            civ: 1,
+            revision: s.view().revision,
+            id: s.next_request_id().unwrap(),
+            command: pick(
+                Entity {
+                    slot: mine[0].slot,
+                    id: 9999,
+                },
+                false,
+            ),
+        };
+        assert!(s.submit(request).is_err());
+        let saved = s.checkpoint("d");
+        assert_eq!(again(&saved, Some(script)).unwrap().checkpoint("d"), saved);
+        assert!(!begin(Some("civ.scen.onTurn(function() end)"), 9).scripts_hear_units());
     }
 
     /// Whom the scripts let no one talk to is offered no talks, and to look for it leaves no trace.

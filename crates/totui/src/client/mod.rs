@@ -941,6 +941,9 @@ pub struct Client {
     /// Scenario event TEXT boxes (#326) waiting to open, oldest first, and
     /// the session's `event_serial` already taken into the queue.
     event_boxes: Vec<(String, Vec<engine::scripts::ScriptPicture>)>,
+    /// The unit the person has chosen last, and that of which the scripts have heard in this turn.
+    clicked: Option<Entity>,
+    told_unit: Option<(Entity, i16)>,
     /// Those with pictures, which open a box although they stand in the list of events.
     picture_boxes: Vec<(String, Vec<engine::scripts::ScriptPicture>)>,
     event_seen: u64,
@@ -1067,6 +1070,8 @@ impl Client {
             notice_unread: false,
             event_boxes: Vec::new(),
             picture_boxes: Vec::new(),
+            clicked: None,
+            told_unit: None,
             ending_seen: None,
             warning_seen: None,
             scenario_end: result::ScenarioEnd::default(),
@@ -1384,6 +1389,7 @@ impl Client {
         self.notice_unread = false;
         self.event_boxes.clear();
         self.picture_boxes.clear();
+        (self.clicked, self.told_unit) = (None, None);
         self.event_seen = 0;
         self.opening = false;
         self.news.clear();
@@ -2157,6 +2163,7 @@ impl Client {
             self.pending_city_click = None;
         }
         let result = self.handle(input.clone(), id);
+        self.tell_of_unit();
         if was_overlay && self.modal.is_none() && !self.city_open {
             self.focus_end_if_idle();
         }
@@ -3932,6 +3939,7 @@ impl Client {
                 self.select_at(at)?;
             }
             Action::Unit(unit) => {
+                self.clicked = Some(unit);
                 let v = self.view().ok_or("Start a game first")?;
                 if !v.units.contains(&unit) {
                     return Err("Unit selection changed".into());

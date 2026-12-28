@@ -172,6 +172,9 @@ What Warring States needs besides its second map.
   files of version 0x33, and checkpoints and orders never held it. The checksum of a world mixes one byte as before, and
   the word for homes from 255 on. The civil war gives its results by the numbers of cities and units: the original's
   addresses of the cities from 480 on are those of its units.
+* **The unit in hand:** the client tells the game of a person's unit as soon as it waits for its order
+  (`Command::PickUnit`), once until another does or the next turn begins. `source` is true where the person clicked it or
+  took it from a list. A unit that a script makes the active one is not told, which Napoléon's scripts rely on.
 * **Pictures** (`civ.ui.loadImage`, `dialog:addImage`): the scripts and the game know only the name; the client shows it,
   above the text (*policy*: up to eight side by side, shrunk into the box). They are read once with the scenario: BMP
   and GIF files of its own folder whose name stands in one of its Lua files, no links, at most 200, 1,600 pixels a side
@@ -195,6 +198,6 @@ What Warring States needs besides its second map.
 
 * **onGetFormattedDate** writes the date in both clients.
 
-Not there yet: `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand, a person's onActivateUnit when a unit is picked and not at its first order.
+Not there yet: `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand.
 
 Mutations: `lua-cities`, `lua-asks` in `docs/evidence/mutations`.

@@ -606,6 +606,10 @@ fn export_visits_scenarios() {
                     false => start(&s, human, 5),
                 };
                 let mut session = session.unwrap();
+                // Of what a new game asks for, only that the original's unit AI orders every land role.
+                session
+                    .ask_corrections_but(!crate::native_ai::EVERY_LAND_ROLE)
+                    .unwrap();
                 let kept =
                     visits_live::watched(&s.rules, game, 2, || rest(&mut session, human, turns));
                 visits_live::export_game(path, game, &s.rules, kept);

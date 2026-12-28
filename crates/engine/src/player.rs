@@ -1053,6 +1053,9 @@ pub trait Player {
         true
     }
 
+    /// The game plays by these corrections from now on ([`WorldState::corrections`]).
+    fn corrected(&mut self, _rules: &Rules, _corrections: u32) {}
+
     /// A player of the same kind as it was built, with none of what it has seen or done since:
     /// the player of a new tribe in the same slot.
     fn fresh(&self) -> Box<dyn Player>;
@@ -2432,6 +2435,10 @@ impl Game {
                     .is_some_and(|filed| crate::research::groups_differ(&self.rules, &filed)),
                 crate::research::FILED_GROUPS,
             )
+            | when(
+                crate::native_ai::has_odd_land_kinds(&self.rules),
+                crate::native_ai::EVERY_LAND_ROLE,
+            )
             | crate::totpp::useful_corrections(&self.rules)
     }
 
@@ -2465,6 +2472,9 @@ impl Game {
             events.keep_all_rules(self.world.rng_seed as u32);
         }
         self.world.corrections |= corrections;
+        for player in self.players.iter_mut().flatten() {
+            player.corrected(&self.rules, self.world.corrections);
+        }
         self.log_line(&format!(
             "Q {} {civ} corrections {corrections}",
             self.world.turn

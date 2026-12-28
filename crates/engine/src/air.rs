@@ -361,13 +361,14 @@ pub(crate) mod tests {
             crate::totpp::SCENARIO_LIMITS,
             crate::research::FILED_GROUPS,
             crate::production::UNIT_ENDS_SHIELDS,
+            crate::native_ai::EVERY_LAND_ROLE,
         ];
         // 4096 is kept for the scenarios' Lua scripts.
         assert_eq!(
             bits,
             [
                 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 8192, 16384, 32768, 65536,
-                131072
+                131072, 262144
             ]
         );
     }

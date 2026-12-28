@@ -86,7 +86,9 @@ impl AiPolicy {
             return Err(WATCHED_ONLY.into());
         }
         if self.runs_the_originals() && game.world.counts_as_original(&game.rules) {
-            return Ok(Box::new(OriginalUnits::counting(&game.rules, seed, civ)?));
+            let mut player = OriginalUnits::counting(&game.rules, seed, civ)?;
+            player.corrected(&game.rules, game.world.corrections);
+            return Ok(Box::new(player));
         }
         self.player(&game.rules, seed, civ)
     }

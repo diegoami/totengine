@@ -37,6 +37,10 @@ pub enum Applied {
         group: usize,
         civs: u32,
     },
+    /// The links between maps changed that a unit type goes by.
+    Ways {
+        kind: usize,
+    },
     /// A civ's betrayals, or what it thinks of another, changed.
     Reputation {
         civ: u8,
@@ -317,7 +321,7 @@ impl WorldState {
         (out, fired)
     }
 
-    fn apply_effect(&mut self, rules: &Rules, e: &Effect) -> Applied {
+    pub(crate) fn apply_effect(&mut self, rules: &Rules, e: &Effect) -> Applied {
         match e {
             Effect::EndGame { endscreens } => {
                 let outcome = *self.game_over.get_or_insert(crate::events::EventGameOver {
@@ -523,6 +527,28 @@ impl WorldState {
                 } else {
                     Applied::Taken { civ, advances }
                 }
+            }
+            // Handler `0x567874`, `tools/event_ways_check.py`.
+            Effect::ChangeWays {
+                unit_name,
+                field,
+                link,
+                on,
+            } => {
+                let name = |n: &&str| n.trim().eq_ignore_ascii_case(unit_name.trim());
+                let Some(kind) = rules.unit_names().iter().position(name) else {
+                    return Applied::Skipped(format!("unknown unit {unit_name:?}"));
+                };
+                if self.map.maps() < 2 {
+                    return Applied::Skipped("there is one map".into());
+                }
+                let links = self.links_of(rules, kind, (*field).into());
+                let links = match on {
+                    true => links | 1 << link,
+                    false => links & !(1 << link),
+                };
+                self.ways.insert((kind as u8, *field), links);
+                Applied::Ways { kind }
             }
             // Handler `0x567ba2`, `tools/event_gifts_check.py`.
             Effect::EnableTechnology {

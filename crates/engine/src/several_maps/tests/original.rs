@@ -441,3 +441,39 @@ fn nobody_near_is_nobody_at_all() {
         assert_eq!(target, if map == 0 { foe as i32 } else { -1 }, "map {map}");
     }
 }
+
+/// An event opens and closes a way between the maps for a type (TRANSPORT), for whoever plays it.
+#[test]
+fn an_event_opens_a_way_and_closes_it() {
+    use crate::events::Effect;
+    let Some((mut w, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    w.start_turn(&rules);
+    // The H Warrior crosses by transporters alone; the links 0, 1, 2 and 5 lead below.
+    let (kind, name) = (2, rules.unit_names()[2].to_string());
+    let deep = |w: &WorldState, at: (u16, u16), i: usize| {
+        let below = w.map.stored_index(at.0, row_on(2, at.1));
+        map_of(at.1) == 0 && free_land(w, at, i) && {
+            below.is_some_and(|j| (1..5).contains(&w.map.terrain[j]) && w.map.improvements[j] == 0)
+        }
+    };
+    let at = tile(&w, 40, deep);
+    let unit = w.spawn_unit(&rules, kind, 1, at.0, at.1).unwrap();
+    let mut change = |on: bool, w: &mut WorldState| {
+        let effect = Effect::ChangeWays {
+            unit_name: name.to_uppercase(),
+            field: 5,
+            link: 1,
+            on,
+        };
+        w.apply_effect(&rules, &effect);
+        w.ways_across(&rules, unit)
+            .is_ok_and(|ways| ways.contains(&(2, true)))
+    };
+    let before = w.checksum();
+    assert!(change(true, &mut w));
+    assert_ne!(w.checksum(), before);
+    assert!(!change(false, &mut w));
+}

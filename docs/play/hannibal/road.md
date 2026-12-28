@@ -13,6 +13,8 @@ for it takes Croton and Lilybaeum too early.)
 What the author's parts bring, as seen in play: part 2 a Roman army by sea to Spain; part 3 begins with the plunder of Hadria, 500 gold; part 5 announces a Roman
 landing in Carthage. In the practice games Rome fell before that landing mattered.
 
+**By hand** the road was won afterwards, on turn 74: [the plan in words and the diary](road-diary.md).
+
 **How it was learned.** The scenario had been won by hand before the parts were built ([diary.md](diary.md)). The road itself was **not** played by hand first: the author's
 ReadMe and his messages name the cities, and the program was taught not to take them early. Practice seeds 41 to 47: the author's victory in all seven, on turns 63 to 69.
 Two of them (43 and 44) hung at first in an endless loop, a man aboard a ship who was ordered to storm a town; that was mended and they were played anew.

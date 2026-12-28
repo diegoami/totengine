@@ -12,6 +12,7 @@ use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 mod maps;
 mod old_sheets;
 pub mod original;
+mod sets;
 
 pub const ART_NAMES: [&str; 8] = [
     "terrain1", "terrain2", "units", "cities", "city", "icons", "people", "dialog",
@@ -114,6 +115,9 @@ pub struct Resources {
     scripts: Option<(usize, u64)>,
     /// What the maps are called, in a game on several ([`Resources::on_all_maps`]).
     pub map_names: Vec<String>,
+    /// The pictures of the scenario's folder that its scripts name, by their path as [`engine::scripts::plain`] has it. They
+    /// are for the screen alone and no part of the identity.
+    pub told_pictures: BTreeMap<String, RgbaImage>,
 }
 
 /// The scenario-specific inputs of an experimental scenario load.
@@ -133,6 +137,8 @@ pub struct ScenarioFiles {
     pub lent_by: Option<String>,
     /// Events files that the author made one for each civ (an older edition's scenarios).
     pub own_events: Vec<OwnEvents>,
+    /// Which files its author means to be used and are not yet, a line each ([`sets`]).
+    pub not_done_yet: Vec<String>,
     /// The Lua files of the folder, if an `events.lua` begins them.
     pub scripts: Option<engine::scripts::ScriptFiles>,
     /// Whether a new game follows the rules the scenario asks ToTPP for ([`engine::totpp`]).
@@ -232,6 +238,52 @@ fn scripts(
         }
     }
     Ok(())
+}
+
+/// How many pictures beside the words of scripts there may be, how large a side, and how many pixels all of them.
+const PICTURES: usize = 200;
+const PICTURE_SIDE: u32 = 1600;
+const PICTURE_PIXELS: usize = 8 * 1024 * 1024;
+
+/// The BMP and GIF files of a scenario's folder whose name stands in one of its Lua files, if those load pictures at all.
+/// Whatever is a link, too large, too many or not to be read is left out: the box then comes without it.
+fn told_pictures(
+    root: &Path,
+    dir: &Path,
+    within: &str,
+    deep: usize,
+    lua: &str,
+    all: &mut BTreeMap<String, RgbaImage>,
+) {
+    let mut entries: Vec<_> = fs::read_dir(dir).into_iter().flatten().flatten().collect();
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let small = name.to_lowercase();
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        if kind.is_dir() && deep < SCRIPT_DEPTH {
+            let within = format!("{within}{name}/");
+            told_pictures(root, &entry.path(), &within, deep + 1, lua, all);
+            continue;
+        }
+        let named = (small.ends_with(".bmp") || small.ends_with(".gif")) && lua.contains(&small);
+        if !kind.is_file() || !named || all.len() == PICTURES {
+            continue;
+        }
+        let bytes = contained(root, entry.path()).and_then(|path| read(&path));
+        let Ok(picture) = bytes.and_then(|bytes| decode(&bytes)) else {
+            continue;
+        };
+        let (w, h) = picture.dimensions();
+        let weight = |p: &RgbaImage| p.width() as usize * p.height() as usize;
+        if w.max(h) <= PICTURE_SIDE
+            && all.values().map(weight).sum::<usize>() + weight(&picture) <= PICTURE_PIXELS
+        {
+            all.insert(engine::scripts::plain(&format!("{within}{name}")), picture);
+        }
+    }
 }
 
 impl OwnEvents {
@@ -526,6 +578,7 @@ impl Resources {
             pedia,
             labels,
             map_names: Vec::new(),
+            told_pictures: BTreeMap::new(),
         })
     }
 
@@ -624,6 +677,7 @@ impl Resources {
             pedia: None,
             labels: None,
             map_names: Vec::new(),
+            told_pictures: BTreeMap::new(),
         })
     }
 
@@ -748,6 +802,9 @@ impl Resources {
             Some(_) => own_events(&root, &dir, folder, &bytes)?,
             None => Vec::new(),
         };
+        // A file for each civ is chosen, not drawn.
+        let drawn = own_events.is_empty();
+        let not_done_yet = sets::not_done_yet(&dir, lender.as_ref(), file, drawn);
         let mut lua = false;
         let mut found = engine::scripts::ScriptFiles::default();
         if let Some(lender) = &lender {
@@ -756,6 +813,17 @@ impl Resources {
         scripts(&root, &dir, "", 0, &mut found)?;
         let found = Some(found).filter(|f| f.has_entry());
         resources.scripts = found.as_ref().map(|f| (f.iter().count(), f.mark()));
+        if let Some(files) = &found {
+            let lua = files
+                .iter()
+                .filter(|(name, _)| name.to_lowercase().ends_with(".lua"));
+            let lua: String = lua
+                .map(|(_, bytes)| tot_kit::latin1(bytes).to_lowercase() + "\n")
+                .collect();
+            if lua.contains("loadimage") {
+                told_pictures(&root, &dir, "", 0, &lua, &mut resources.told_pictures);
+            }
+        }
         for dir in std::iter::once(&dir).chain(&lender) {
             lua |= child(dir, "lua")?.is_some_and(|p| p.is_dir());
             lua |= fs::read_dir(dir).into_iter().flatten().flatten().any(|e| {
@@ -776,6 +844,7 @@ impl Resources {
                 lua,
                 lent_by: lender.as_deref().map(within),
                 own_events,
+                not_done_yet,
                 scripts: found,
                 totpp_rules: true,
             },

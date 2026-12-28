@@ -74,7 +74,13 @@ fn main() -> Result<(), String> {
         if v.observation.turn >= first + turns {
             break;
         }
+        let picking = Instant::now();
         press(&mut s, &keys, &mut asked)?;
+        println!(
+            "[{}] units and keys: {:.1} s",
+            v.observation.turn,
+            picking.elapsed().as_secs_f64()
+        );
         if s.phase() == Phase::Human && s.view().decision.is_none() {
             seat::submit(&mut s, Command::EndTurn)?;
         }
@@ -102,24 +108,25 @@ fn main() -> Result<(), String> {
 /// Presses each key with each of the first units in hand, and answers what comes of it.
 fn press(s: &mut HumanSession, keys: &[u16], asked: &mut u64) -> Result<(), String> {
     let units: Vec<_> = s.view().units.iter().copied().take(6).collect();
-    for &code in keys {
+    // Without a key: each unit is only taken in hand, as a person looks for the one to move.
+    let hears = s.scripts_hear_units().then_some(None);
+    for code in hears.into_iter().chain(keys.iter().copied().map(Some)) {
         for &unit in &units {
             if s.phase() != Phase::Human || !s.view().units.contains(&unit) {
                 continue;
             }
-            seat::submit(
-                s,
-                Command::PressKey {
-                    code,
-                    unit: Some(unit),
-                },
-            )?;
+            let (chosen, held) = (true, Some(unit));
+            let command = match code {
+                None => Command::PickUnit { unit, chosen },
+                Some(code) => Command::PressKey { code, unit: held },
+            };
+            seat::submit(s, command)?;
             for _ in 0..20 {
                 let Some(decision) = s.view().decision else {
                     break;
                 };
                 if let Decision::Script { question, .. } = &decision {
-                    println!("key {code}: {} | {:?}", question.title, question.options);
+                    println!("key {code:?}: {} | {:?}", question.title, question.options);
                 }
                 *asked += 1;
                 let command = seat::answer(s, &decision, &serde_json::json!({"answer": 0}))?;

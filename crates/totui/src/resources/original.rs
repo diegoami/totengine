@@ -301,6 +301,7 @@ impl OriginalCapture {
             pedia: Some(pedia),
             labels: Some(labels),
             map_names: Vec::new(),
+            told_pictures: BTreeMap::new(),
         };
         let mut identity = format!(
             "{}dependency-set {}\npresentation {}\n",
@@ -324,6 +325,7 @@ impl OriginalCapture {
                 lua: false,
                 lent_by: None,
                 own_events: Vec::new(),
+                not_done_yet: Vec::new(),
                 scripts: None,
                 totpp_rules: true,
             },

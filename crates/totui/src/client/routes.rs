@@ -427,6 +427,10 @@ impl Client {
                 self.status = "A government must be chosen; Anarchy continues until you do.".into();
                 true
             }
+            Some(Modal::Script(asked)) if asked.only_tells() => {
+                self.modal = None;
+                true
+            }
             Some(Modal::Script(_)) => {
                 self.status = "The scenario waits for your answer.".into();
                 true

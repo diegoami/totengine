@@ -78,4 +78,7 @@ them decisive**, 2 stalemates, one marginal defeat; 30 to 50 points, median 42.0
 `again-b437bc11.jsonl`. Its best game was seed 4024, 50 points.
 
 And on build `202235a2`, where barbarian cities pay no taxes: **21 victories in 24, 16 of them decisive**, one stalemate, two decisive defeats; 19 to 52
-points, median 43.0. The same seeds again. Lines per game: `again-202235a2.jsonl`. The game to watch is now `program-seed4009.orders`, 52 points.
+points, median 43.0. The same seeds again. Lines per game: `again-202235a2.jsonl`. Its best game was seed 4009, 52 points.
+
+And on build `4d5b8244`, where the original's AI orders land units that carry others: **19 victories in 24, 14 of them decisive**, 3 stalemates, two decisive
+defeats; 17 to 49 points, median 42.5. The same seeds again. Lines per game: `again-4d5b8244.jsonl`. The game to watch is now `program-seed4021.orders`, 49 points.

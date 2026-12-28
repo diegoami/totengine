@@ -58,13 +58,18 @@ and five squares a move. The plan is the one judged above; only its reckoning of
 
 Lines per game: `judged-4001.jsonl`, `idle-4001.jsonl`, `original-ai-4001.jsonl` (civ 1 is West Rome; `verdict` 0 is a decisive
 victory, 4 a decisive defeat). One game to watch:
-`program-seed4017.orders`, 54 points. The orders of seeds 4001 and 4017 were given again and ended on the same boards.
+seed 4017, 54 points, recorded at commit `b095a9d1`. The orders of seeds 4001 and 4017 were given again and ended on the same boards.
 The file names build `c6f2496`; the seat had one line more by then (`ways`), which was committed after the build, the engine is the same.
 
 Not shown: how a person fares with the plan. Nobody has won this scenario by hand here.
 
-## Outside check (by ToTPP's rules)
+## The same games once more, 2026-12-28
 
-Played by the orchestrating session, engine as main: seeds 9101 to 9112, **9 victories in 12** (5 decisive: 44, 46, 45, 46, 46; 4
-marginal: 41, 40, 39, 39), two stalemates (9110: 32, 9112: 35) and one marginal defeat (9101: 31). With the judgement above
-that is 30 of 36.
+A rule of ToTEngine's was put right: when a person's city completes a unit, the shields left over are dropped, as in the
+original. The program is unchanged. Played by the orchestrating session on build `6cc9c981`, seeds 4001 to 4024 again: **19 victories in
+24, 15 of them decisive**, 4 stalemates, one marginal defeat (seed 4017, 28 points); 28 to 51 points, median 43.5. The seeds were known by
+then, so this says that the program still meets its criterion, and is no new judgement. Lines per game: `again-4001.jsonl`. The game to
+watch is now `program-seed4019.orders`, 51 points.
+
+Outside check before that change, on seeds nobody had used, 9101 to 9112: **9 victories in 12** (5 decisive: 44, 46, 45, 46, 46; 4 marginal: 41,
+40, 39, 39), two stalemates (32, 35) and one marginal defeat (31).

@@ -6,7 +6,6 @@ use super::situation::{Scope, SituationError, UNIT_TYPES};
 
 const NO_CANDIDATE: i32 = 999;
 const CAPITALIZATION: i32 = -39;
-const UNIT_LIMIT: i16 = 512;
 const DIPLOMACY: i8 = 6;
 const TRADE: i8 = 7;
 const SPY: u8 = 47;
@@ -45,6 +44,8 @@ pub struct EnvoyInputs<'a> {
     pub attitude_at_treaty_tail: u8,
     pub types: &'a [EnvoyType; UNIT_TYPES],
     pub owner_unit_count: i16,
+    /// From so many on the civ turns to Capitalization ([`crate::WorldState::unit_limit`]).
+    pub unit_limit: i32,
     pub owner_city_count: i16,
     pub landmass_trade_units: u8,
     pub policy: u8,
@@ -136,7 +137,7 @@ impl<'a> EnvoyScorer<'a> {
     /// Score an already eligible unit, or return no score when its role or
     /// the city flags exclude it from the envoy pass.
     pub fn score(&self, unit: u8) -> Option<EnvoyScored> {
-        if self.input.owner_unit_count >= UNIT_LIMIT {
+        if i32::from(self.input.owner_unit_count) >= self.input.unit_limit {
             return None;
         }
         let kind = *self.input.types.get(usize::from(unit))?;
@@ -159,7 +160,7 @@ impl<'a> EnvoyScorer<'a> {
     /// Visit envoy roles in ascending type order. Unit recommendations are
     /// carried through untouched; envoys compete for the building slot.
     pub fn choose(&self, mut best: EnvoyBest, mut eligible: impl FnMut(u8) -> bool) -> EnvoyPass {
-        if self.input.owner_unit_count >= UNIT_LIMIT {
+        if i32::from(self.input.owner_unit_count) >= self.input.unit_limit {
             if best.overall.choice == NO_CANDIDATE {
                 best.overall.choice = CAPITALIZATION;
             }

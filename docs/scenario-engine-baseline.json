@@ -18,7 +18,7 @@
     "crates/totui/src/resources.rs": "cc9ddcb1ada7f27ad9d3db704d59de68087d88f79f63eaa8b028cecde96bfd0d",
     "crates/lua-host/src/lib.rs": "6b007b10ce03d7c0d713a45e53a8b89b89394a67b05873991ae23a41827cbbc8",
     "crates/engine/src/human/initializer.rs": "07a5545f5a0e1dd24fed4649cf7defcbcf9820d1c82859d738e24340f9038856",
-    "crates/totui/src/client/scenario.rs": "06454e0418bee7b1552a98c7dd8dbe0fd5366f0d95535342326226fc8a88ef24",
+    "crates/totui/src/client/scenario.rs": "3ca9834a7b634269dde878e0c5f5c40c4c039a151ce65c8ba8e155eb5a6f8980",
     "crates/engine/src/saved_knowledge.rs": "269ecf197f6a0c03554a0a0c96973855d6cd1f1f0a189248bae291fd11a1f2f4",
     "crates/engine/src/saved_knowledge/update.rs": "93889cf1bc92083d4db74a3113c496e62ee542c165979c9a992fe3736676a7b6",
     "crates/engine/src/saved_knowledge/city_memory.rs": "82951cf9147f2e61397150f4c1d471ca5d152d3fd6a28eee7422bd8791319efe",
@@ -41,7 +41,7 @@
     "crates/totui/src/client/desktop.rs": "f267d5cecaebd1bc94224d4f58500e6a3828f2e0236d42e431a2fbdde49395c8",
     "crates/totui/src/client/play.js": "3c4634c7c2c651bca544ea459833338ae3891e2d8a676588dd7eb898fbdccd72",
     "crates/totui/src/client/pedia.rs": "daaeb8d7b9c34661a2f0cafa9fd0a030fae6bbfb22b897119fc16902c1feeb43",
-    "crates/engine/src/movement.rs": "3ef9229e11a5b7a38886cdcd75fa61fed8cb9c87d6f623c84b4203a4c7c4a499",
+    "crates/engine/src/movement.rs": "0664a552b2ae894c236a9e3c13a1d2b97bd551cf6a1728b200d5b84582ea64ab",
     "crates/engine/src/scenario/opponent_founding.rs": "937010ec715c0560c2287b852bd2754c976b3af76c808739a67ed44923647212"
   },
   "triggers": {

@@ -243,7 +243,9 @@ when a later fix added breakages.
 | `destroy-civ.json` | `crates/engine/src/removal.rs` | `wiped_out` (needs `CIVTOT_HOME`) | 9 |
 | `destroy-civ-event.json` | `crates/engine/src/effects.rs` | `an_event_destroys` | 2 |
 | `tidings.json` | `crates/engine/src/human/dispatch/tidings.rs` | `human::dispatch` | 18 |
-| `totpp.json` | `crates/engine/src/totpp.rs` | `totpp` | 21 |
+| `totpp.json` | `crates/engine/src/totpp.rs` | `totpp` | 26 |
+| `totpp-production.json` | `crates/engine/src/totpp/production.rs` | `totpp` | 7 |
+| `unit-shields.json` | `crates/engine/src/production.rs` | `totpp` | 4 |
 | `totpp-ways.json` | `crates/engine/src/totpp/ways.rs` | `tot` | 13 |
 | `filed-groups.json` | `crates/engine/src/research.rs` | `files_own_groups` | 3 |
 | `event-rules.json` | `crates/engine/src/events.rs`, `player.rs` | `event_rules`, `random_delay` | 11 |

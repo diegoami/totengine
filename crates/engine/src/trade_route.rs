@@ -284,10 +284,11 @@ impl WorldState {
             let v = i32::from(self.ai_state.attitudes[a][b]) + ATTITUDE_DROP;
             self.ai_state.attitudes[a][b] = v.clamp(0, 100) as u8;
         }
+        let (gold, science) = self.paid(rules, revenue);
         if commodity >= 0 {
-            self.treasury[usize::from(civ)] += revenue;
+            self.treasury[usize::from(civ)] += gold;
             let r = &mut self.research[usize::from(civ)];
-            r.progress = (i32::from(r.progress) + revenue) as i16;
+            r.progress = (i32::from(r.progress) + science) as i16;
         } else {
             let c = &mut self.cities[dest];
             let feast = (i32::from(c.size as i8) + 1) * food_rows / 2;
@@ -299,7 +300,10 @@ impl WorldState {
             let supply = self.pick_supply(home, dest, commodity);
             self.add_route(dest, home, supply, connection, refresh);
         }
-        RouteDelivery { revenue, home }
+        RouteDelivery {
+            revenue: if commodity >= 0 { gold } else { revenue },
+            home,
+        }
     }
 
     /// The loop at `0x434228`: the best of the destination's three supplies for the return
@@ -390,7 +394,7 @@ impl WorldState {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::combat::CrtRand;
 
@@ -439,171 +443,178 @@ mod tests {
     /// `rand()` stream.
     #[test]
     fn native_trade_route_vectors() {
-        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
-        let unit_template = base.units.iter().find(|u| u.id != 0).unwrap().clone();
-        let city_template = base.cities[0].clone();
-        let rules = tot_kit::parse_rules("@COSMIC\n3\n2\n2\n10\n10\n\n");
-        let (mut goods, mut food, mut replaced, mut homeless, mut capped) = (0, 0, 0, 0, 0);
-        for line in include_str!("../../../docs/evidence/trade-route-delivery-vectors.txt")
-            .lines()
-            .filter(|l| !l.starts_with('#'))
-        {
-            let f: Vec<&str> = line.split_whitespace().collect();
-            let arrow = f.iter().position(|&t| t == "->").unwrap();
-            assert_eq!(arrow, 22, "{line}");
-            let (human, civ, unit_type, commodity) =
-                (num(f[0]) as u8, num(f[1]) as u8, num(f[2]) as u8, num(f[3]));
-            let (has_home, flags, turn) = (num(f[4]) != 0, num(f[5]) as u16, num(f[6]) as i16);
-            let techs: Vec<bool> = f[7].chars().map(|c| c == '1').collect();
-            let (connection, research_cost, seed) =
-                (num(f[8]) as i32, num(f[9]) as i32, num(f[10]) as u32);
-            let (treasury, bulbs, feast) =
-                (num(f[11]) as i32, num(f[12]) as i16, num(f[13]) as i32);
-            let lands: Vec<u8> = f[14].split(',').map(|v| v.parse().unwrap()).collect();
-            let mut w = base.clone();
-            w.cities = (0..8)
-                .map(|_| {
-                    let mut c = city_template.clone();
-                    c.city_id = 0;
-                    c
-                })
-                .collect();
-            for slot in 0..7 {
-                describe(&mut w, slot, f[15 + slot]);
-            }
-            let n = 200;
-            let mut landmass = vec![0u8; n];
-            for (slot, land) in [(2, lands[0]), (3, lands[1])] {
-                let (x, y) = (w.cities[slot].x as usize, w.cities[slot].y as usize);
-                landmass[y * 10 + x / 2] = land;
-            }
-            w.map = crate::MapState {
-                stored_w: 10,
-                stored_h: 20,
-                terrain: vec![2; n],
-                landmass,
-                landmass_values: vec![100; 2 * n],
-                landmass_sizes: Vec::new(),
-                fertile_land: Vec::new(),
-                site_bits: vec![0; n],
-                fertility: vec![0; n],
-                special: vec![false; n],
-                river: vec![false; n],
-                road: vec![false; n],
-                rail: vec![false; n],
-                improvements: vec![0; n],
-                visible: vec![0; n],
-                known_improvements: std::array::from_fn(|_| vec![0; n]),
-                owner: vec![15; n],
-                resource_seed: 0,
-                huts_enabled: false,
-                other_seeds: Vec::new(),
-            };
-            w.human_mask = human;
-            w.game_flags = 0x10;
-            w.turn = turn;
-            w.research_settings.flags = flags;
-            w.techs = [[0; 13]; 8];
-            for (t, on) in [TECH_EARLY_A, TECH_EARLY_B, TECH_CUT_A, TECH_CUT_B]
-                .iter()
-                .zip(&techs)
-            {
-                if *on {
-                    w.techs[usize::from(civ)][t >> 3] |= 1 << (t & 7);
-                }
-            }
-            w.treasury[usize::from(civ)] = treasury;
-            w.research[usize::from(civ)].progress = bulbs;
-            w.ai_state.attitudes = [[50; 8]; 8];
-            w.combat_rng = CrtRand::new(seed);
-            let mut dead = unit_template.clone();
-            dead.id = 0;
-            w.units = vec![dead; 8];
-            let (hx, hy) = (w.cities[2].x, w.cities[2].y);
-            let u = &mut w.units[5];
-            *u = unit_template.clone();
-            (u.id, u.type_id, u.owner, u.x, u.y) = (100, unit_type, civ, hx, hy);
-            u.work = commodity as u8;
-            u.home = if has_home { 2 } else { 0xff };
-            let fixed = |_: &WorldState, _: u8, _: (u16, u16), _: (u16, u16)| connection;
-            // The probe recorded the refreshes 0x430232 instead of running them.
-            let refreshed = std::cell::RefCell::new(Vec::new());
-            let record = |_: &mut WorldState, city: usize| {
-                refreshed.borrow_mut().push(format!("refresh:{city}"));
-            };
-            let hooks = RouteHooks {
-                connection: &fixed,
-                refresh: &record,
-            };
-            let delivery = w.apply_route(&rules, 5, 3, research_cost, feast, &hooks);
-            // The native outcome.
-            let events: Vec<&str> = f[arrow + 1].split('+').collect();
-            let (treasury_after, bulbs_after) =
-                (num(f[arrow + 2]) as i32, num(f[arrow + 3]) as i16);
-            assert_eq!(w.treasury[usize::from(civ)], treasury_after, "{line}");
-            assert_eq!(w.research[usize::from(civ)].progress, bulbs_after, "{line}");
-            assert!(events.contains(&"delete:5"), "{line}");
-            let native: Vec<&str> = events
-                .iter()
-                .copied()
-                .filter(|e| e.starts_with("refresh:"))
-                .collect();
-            assert_eq!(
-                *refreshed.borrow(),
-                native,
-                "the refresh calls, in order: {line}"
-            );
-            assert_eq!(w.units[5].id, 0, "{line}");
-            let mut attitudes = [[50i32; 8]; 8];
-            for e in events.iter().filter(|e| e.starts_with("attitude:")) {
-                let p: Vec<i64> = e["attitude:".len()..].split(':').map(num).collect();
-                let cell = &mut attitudes[p[0] as usize][p[1] as usize];
-                *cell = (*cell + p[2] as i32).clamp(0, 100);
-            }
-            for a in 0..8 {
-                for b in 0..8 {
-                    assert_eq!(
-                        i32::from(w.ai_state.attitudes[a][b]),
-                        attitudes[a][b],
-                        "{line}"
-                    );
-                }
-            }
-            for (k, slot) in [2usize, 3].into_iter().enumerate() {
-                let p: Vec<&str> = f[arrow + 4 + k].split(',').collect();
-                let c = &w.cities[slot];
-                assert_eq!(i64::from(c.route_count), num(p[0]), "{line}");
-                let commodities = list(p[1]);
-                let partners = list(p[2]);
-                for i in 0..3 {
-                    assert_eq!(i64::from(c.route_commodities[i]), commodities[i], "{line}");
-                    assert_eq!(i64::from(c.route_partners[i]), partners[i], "{line}");
-                }
-                let flags = u32::from_str_radix(p[3].trim_start_matches("0x"), 16).unwrap();
-                assert_eq!(c.flags, flags, "the refresh flag: {line}");
-                assert_eq!(i64::from(c.food_box as i16), num(p[4]), "{line}");
-            }
-            assert_eq!(w.combat_rng.state(), num(f[arrow + 6]) as u32, "{line}");
-            if commodity >= 0 {
-                goods += 1;
-                assert_eq!(delivery.revenue, treasury_after - treasury, "{line}");
-                if delivery.revenue >= 200 {
-                    capped += 1;
-                }
-            } else {
-                food += 1;
-            }
-            // A full slot table before (three routes) is the replacement branch.
-            if f[15 + 2].split(',').nth(5) == Some("3") && commodity >= 0 {
-                replaced += 1;
-            }
-            if !has_home {
-                homeless += 1;
+        let mut seen = [0; 5];
+        let text = include_str!("../../../docs/evidence/trade-route-delivery-vectors.txt");
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            for (n, is) in seen.iter_mut().zip(replay(line, None)) {
+                *n += usize::from(is);
             }
         }
+        let [goods, food, replaced, homeless, capped] = seen;
         assert!(
             goods >= 800 && food >= 100 && replaced >= 100 && homeless >= 50 && capped >= 100,
             "{goods} {food} {replaced} {homeless} {capped}"
         );
+    }
+
+    /// One arrival of `tools/trade_route_check.py`, with ToTPP's rows about trade if any are given
+    /// (`tools/totpp_production_check.py`): whether it brought goods or food, replaced a route, came from nowhere, and
+    /// brought 200 or more.
+    pub(crate) fn replay(line: &str, rows: Option<&str>) -> [bool; 5] {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let unit_template = base.units.iter().find(|u| u.id != 0).unwrap().clone();
+        let city_template = base.cities[0].clone();
+        let mut rules = tot_kit::parse_rules("@COSMIC\n3\n2\n2\n10\n10\n\n");
+        let f: Vec<&str> = line.split_whitespace().collect();
+        let arrow = f.iter().position(|&t| t == "->").unwrap();
+        assert_eq!(arrow, 22, "{line}");
+        let (human, civ, unit_type, commodity) =
+            (num(f[0]) as u8, num(f[1]) as u8, num(f[2]) as u8, num(f[3]));
+        let (has_home, flags, turn) = (num(f[4]) != 0, num(f[5]) as u16, num(f[6]) as i16);
+        let techs: Vec<bool> = f[7].chars().map(|c| c == '1').collect();
+        let (connection, research_cost, seed) =
+            (num(f[8]) as i32, num(f[9]) as i32, num(f[10]) as u32);
+        let (treasury, bulbs, feast) = (num(f[11]) as i32, num(f[12]) as i16, num(f[13]) as i32);
+        let lands: Vec<u8> = f[14].split(',').map(|v| v.parse().unwrap()).collect();
+        let mut w = base.clone();
+        if let Some(rows) = rows {
+            crate::totpp::tests::add(&mut rules, rows);
+            w.corrections |= crate::totpp::SCENARIO_PRODUCTION;
+        }
+        w.cities = (0..8)
+            .map(|_| {
+                let mut c = city_template.clone();
+                c.city_id = 0;
+                c
+            })
+            .collect();
+        for slot in 0..7 {
+            describe(&mut w, slot, f[15 + slot]);
+        }
+        let n = 200;
+        let mut landmass = vec![0u8; n];
+        for (slot, land) in [(2, lands[0]), (3, lands[1])] {
+            let (x, y) = (w.cities[slot].x as usize, w.cities[slot].y as usize);
+            landmass[y * 10 + x / 2] = land;
+        }
+        w.map = crate::MapState {
+            stored_w: 10,
+            stored_h: 20,
+            terrain: vec![2; n],
+            landmass,
+            landmass_values: vec![100; 2 * n],
+            landmass_sizes: Vec::new(),
+            fertile_land: Vec::new(),
+            site_bits: vec![0; n],
+            fertility: vec![0; n],
+            special: vec![false; n],
+            river: vec![false; n],
+            road: vec![false; n],
+            rail: vec![false; n],
+            improvements: vec![0; n],
+            visible: vec![0; n],
+            known_improvements: std::array::from_fn(|_| vec![0; n]),
+            owner: vec![15; n],
+            resource_seed: 0,
+            huts_enabled: false,
+            other_seeds: Vec::new(),
+        };
+        w.human_mask = human;
+        w.game_flags = 0x10;
+        w.turn = turn;
+        w.research_settings.flags = flags;
+        w.techs = [[0; 13]; 8];
+        for (t, on) in [TECH_EARLY_A, TECH_EARLY_B, TECH_CUT_A, TECH_CUT_B]
+            .iter()
+            .zip(&techs)
+        {
+            if *on {
+                w.techs[usize::from(civ)][t >> 3] |= 1 << (t & 7);
+            }
+        }
+        w.treasury[usize::from(civ)] = treasury;
+        w.research[usize::from(civ)].progress = bulbs;
+        w.ai_state.attitudes = [[50; 8]; 8];
+        w.combat_rng = CrtRand::new(seed);
+        let mut dead = unit_template.clone();
+        dead.id = 0;
+        w.units = vec![dead; 8];
+        let (hx, hy) = (w.cities[2].x, w.cities[2].y);
+        let u = &mut w.units[5];
+        *u = unit_template.clone();
+        (u.id, u.type_id, u.owner, u.x, u.y) = (100, unit_type, civ, hx, hy);
+        u.work = commodity as u8;
+        u.home = if has_home { 2 } else { 0xff };
+        let fixed = |_: &WorldState, _: u8, _: (u16, u16), _: (u16, u16)| connection;
+        // The probe recorded the refreshes 0x430232 instead of running them.
+        let refreshed = std::cell::RefCell::new(Vec::new());
+        let record = |_: &mut WorldState, city: usize| {
+            refreshed.borrow_mut().push(format!("refresh:{city}"));
+        };
+        let hooks = RouteHooks {
+            connection: &fixed,
+            refresh: &record,
+        };
+        let delivery = w.apply_route(&rules, 5, 3, research_cost, feast, &hooks);
+        // The native outcome.
+        let events: Vec<&str> = f[arrow + 1].split('+').collect();
+        let (treasury_after, bulbs_after) = (num(f[arrow + 2]) as i32, num(f[arrow + 3]) as i16);
+        assert_eq!(w.treasury[usize::from(civ)], treasury_after, "{line}");
+        assert_eq!(w.research[usize::from(civ)].progress, bulbs_after, "{line}");
+        assert!(events.contains(&"delete:5"), "{line}");
+        let native: Vec<&str> = events
+            .iter()
+            .copied()
+            .filter(|e| e.starts_with("refresh:"))
+            .collect();
+        assert_eq!(
+            *refreshed.borrow(),
+            native,
+            "the refresh calls, in order: {line}"
+        );
+        assert_eq!(w.units[5].id, 0, "{line}");
+        let mut attitudes = [[50i32; 8]; 8];
+        for e in events.iter().filter(|e| e.starts_with("attitude:")) {
+            let p: Vec<i64> = e["attitude:".len()..].split(':').map(num).collect();
+            let cell = &mut attitudes[p[0] as usize][p[1] as usize];
+            *cell = (*cell + p[2] as i32).clamp(0, 100);
+        }
+        for a in 0..8 {
+            for b in 0..8 {
+                assert_eq!(
+                    i32::from(w.ai_state.attitudes[a][b]),
+                    attitudes[a][b],
+                    "{line}"
+                );
+            }
+        }
+        for (k, slot) in [2usize, 3].into_iter().enumerate() {
+            let p: Vec<&str> = f[arrow + 4 + k].split(',').collect();
+            let c = &w.cities[slot];
+            assert_eq!(i64::from(c.route_count), num(p[0]), "{line}");
+            let commodities = list(p[1]);
+            let partners = list(p[2]);
+            for i in 0..3 {
+                assert_eq!(i64::from(c.route_commodities[i]), commodities[i], "{line}");
+                assert_eq!(i64::from(c.route_partners[i]), partners[i], "{line}");
+            }
+            let flags = u32::from_str_radix(p[3].trim_start_matches("0x"), 16).unwrap();
+            assert_eq!(c.flags, flags, "the refresh flag: {line}");
+            assert_eq!(i64::from(c.food_box as i16), num(p[4]), "{line}");
+        }
+        assert_eq!(w.combat_rng.state(), num(f[arrow + 6]) as u32, "{line}");
+        let goods = commodity >= 0;
+        if goods {
+            assert_eq!(delivery.revenue, treasury_after - treasury, "{line}");
+        }
+        // A full slot table before (three routes) is the replacement branch.
+        let full = f[15 + 2].split(',').nth(5) == Some("3");
+        [
+            goods,
+            !goods,
+            goods && full,
+            !has_home,
+            goods && delivery.revenue >= 200,
+        ]
     }
 }

@@ -1,0 +1,22 @@
+[
+  [
+    "the shields stay after a person's unit",
+    "c.shield_box = if ends { 0 } else { (box_now - cost) as u16 };",
+    "c.shield_box = (box_now - cost) as u16;"
+  ],
+  [
+    "older games drop them too",
+    "self.corrections & UNIT_ENDS_SHIELDS != 0\n            &&",
+    "true\n            &&"
+  ],
+  [
+    "a computer's city drops them",
+    "&& self.human_mask & (1 << civ) != 0\n            && !stays(Item::Unit)",
+    "&& !stays(Item::Unit)"
+  ],
+  [
+    "the scenario's row for units counts for nothing",
+    "\n            && !stays(Item::Unit)",
+    ""
+  ]
+]

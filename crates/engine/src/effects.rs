@@ -1572,7 +1572,7 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
                 .collect();
             cases += 1;
             assert_eq!(ours, rows(f[8]), "{line}\n{applied:?}");
-            let homes: Vec<i32> = made.iter().map(|u| i32::from(u.home)).collect();
+            let homes: Vec<i32> = made.iter().map(|u| i32::from(u.home as u8)).collect();
             assert_eq!(homes, numbers(f[9]), "{line}");
             assert!(made.iter().all(|u| u.owner == owner), "{line}");
             assert_eq!(w.combat_rng.state().to_string(), f[10], "{line}");

@@ -2195,7 +2195,13 @@ mod heal_tests {
                 "orders\n{}",
                 short
             );
-            assert_eq!(i64::from(w.units[mover].home), after[1], "home\n{}", short);
+            // The original wrote a byte.
+            assert_eq!(
+                i64::from(w.units[mover].home as u8),
+                after[1],
+                "home\n{}",
+                short
+            );
             let mission = match got.mission_write {
                 Some(b) => i64::from(b),
                 None => i64::from(initial_mission),

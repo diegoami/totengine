@@ -11594,3 +11594,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`totpp-battle.json`](totpp-battle.json), [`totpp-battle-vectors.txt`](totpp-battle-vectors.txt) (`tools/totpp_battle_check.py`, `tools/totpp_library.py`): battles, attacked cities and captures played by the original with the installed ToTPP library's own patches in it, for thirteen rows of `@COSMIC2`. Replayed by `totpp::tests::native_battles_under_the_rows`. [Fragment](../tracks/fragments/totpp-rules.md).
 
 [`totpp-movement.json`](totpp-movement.json), [`totpp-movement-vectors.txt`](totpp-movement-vectors.txt) (`tools/totpp_movement_check.py`): 3,520 steps of the original under the library's movement rows. Replayed by `movement::tests::native_movement_steps_under_totpps_rows`.
+
+[`totpp-production.json`](totpp-production.json), [`totpp-production-vectors.txt`](totpp-production-vectors.txt) (`tools/totpp_production_check.py`): caravans, shields left over and veterans under the library's rows. Replayed by `totpp::tests::native_production_and_trade_under_the_rows`.
+
+[`totpp-limits.json`](totpp-limits.json) (`tools/totpp_limits_check.py`): when a computer's civ stops building units, and whether closed ground is asked about for an aeroplane, under the library's rows.

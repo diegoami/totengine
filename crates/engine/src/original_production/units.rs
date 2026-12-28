@@ -160,6 +160,8 @@ pub struct Inputs<'a> {
     pub counts: &'a [UnitCount; UNIT_TYPES],
     /// The civilization unit-total word `0x5f690e` for the ceiling check.
     pub military_units: u16,
+    /// From so many on the civ turns to Capitalization ([`crate::WorldState::unit_limit`]).
+    pub unit_limit: i32,
     /// The census count of this owner's units, before any moves in this call.
     pub own_units: u16,
     pub flagged_settlers: i32,
@@ -216,7 +218,7 @@ pub fn score_units(
         return Err(UnitsError::SpaceRace);
     }
     let mut choices = input.starting_choices;
-    if input.military_units >= 512 {
+    if i32::from(input.military_units as i16) >= input.unit_limit {
         if choices.item == NO_CHOICE {
             choices.item = CAPITALIZATION;
         }

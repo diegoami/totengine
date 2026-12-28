@@ -38,5 +38,10 @@
   "a key on one map",
   "        (self.maps() > 1).then(|| self.map_name(self.map_shown))",
   "        Some(self.map_name(self.map_shown))"
+ ],
+ [
+  "only the map in sight counts",
+  "            Some(whole) => Cow::Owned(whole),",
+  "            Some(_) => Cow::Borrowed(v),"
  ]
 ]

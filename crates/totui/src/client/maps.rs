@@ -4,6 +4,7 @@
 
 use super::*;
 use engine::several_maps::{place_on, split};
+use std::borrow::Cow;
 
 /// How a map other than the first looks: its pictures, and the Rules with its own table of terrains.
 pub(super) struct Look {
@@ -100,6 +101,20 @@ impl Client {
         } else {
             view
         })
+    }
+
+    /// What the person has on all maps, for a figure or a question that is not about the map in sight, whose view is `v`.
+    pub(super) fn all_of<'a>(&self, v: &'a HumanView) -> Cow<'a, HumanView> {
+        match self.whole_view().filter(|_| self.maps() > 1) {
+            Some(whole) => Cow::Owned(whole),
+            None => Cow::Borrowed(v),
+        }
+    }
+
+    /// An own unit, on whichever map, has moves left.
+    pub(super) fn can_still_move(&self, v: &HumanView) -> bool {
+        let o = &self.all_of(v).observation;
+        (o.units.iter()).any(|u| u.owner == o.civ && u.moves_left > 0)
     }
 
     /// The place on the map shown, for the game.

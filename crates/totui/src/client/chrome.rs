@@ -921,14 +921,7 @@ impl Client {
                 .into(),
                 Action::Work,
             );
-        } else if v.phase == Phase::Human
-            && v.decision.is_none()
-            && !v
-                .observation
-                .units
-                .iter()
-                .any(|u| u.owner == v.observation.civ && u.moves_left > 0)
-        {
+        } else if v.phase == Phase::Human && v.decision.is_none() && !self.can_still_move(v) {
             add(
                 ix + 6.,
                 iy + ih - 48.,
@@ -1143,7 +1136,8 @@ impl Client {
         v: &HumanView,
         (x, y, w, _h): (f64, f64, f64, f64),
     ) {
-        let o = &v.observation;
+        let whole = self.all_of(v);
+        let o = &whole.observation;
         let own = |owner: u8| owner == o.civ;
         let cities = o.cities.iter().filter(|c| own(c.owner)).count();
         let units = o.units.iter().filter(|u| own(u.owner)).count();
@@ -1237,7 +1231,7 @@ impl Client {
         (x, y, w, h): (f64, f64, f64, f64),
     ) {
         let o = &v.observation;
-        let idle = !o.units.iter().any(|u| u.owner == o.civ && u.moves_left > 0);
+        let idle = !self.can_still_move(v);
         let mode = match v.phase {
             Phase::Human if v.decision.is_some() => "Choice Required",
             Phase::Human if self.moving => "Moving Units",

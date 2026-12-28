@@ -143,6 +143,13 @@ fn orders_are_for_the_map_in_sight() {
     key(&mut c, ".");
     assert!(!c.moving);
     assert_eq!((c.active, c.active_position()), (Some(unit), None));
+    // Its people are counted, and the turn is not over, though none of them is in sight.
+    assert!(
+        has(&c, "1C 1U") && !has(&c, "End of Turn"),
+        "{:?}",
+        texts(&c)
+    );
+    assert!(!c.buttons().iter().any(|b| matches!(b.action, Action::End)));
     let known = c
         .view()
         .unwrap()
@@ -262,6 +269,15 @@ fn a_unit_crosses_to_another_map() {
     }
     assert!(refused > 0);
     assert!(crossed > 0, "nobody of Midgard has a way at the start");
+}
+
+/// The page passes on only the keys it lists; `n` it had.
+#[test]
+fn the_page_passes_the_keys_on() {
+    let js = include_str!("../play.js");
+    let letters = js.split("(!editing && /^[").nth(1).unwrap();
+    let letters = letters.split("]$/").next().unwrap();
+    assert!(letters.contains('.') && letters.contains('n'), "{letters}");
 }
 
 /// A game on one map has neither key, button nor menu entry, and its title says nothing of maps.

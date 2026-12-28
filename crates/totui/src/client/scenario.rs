@@ -744,7 +744,8 @@ impl Client {
                         format!("Maps: only the first of {}", choice.maps)
                     };
                     let beside = choice.offers_original();
-                    let (x, w) = if beside { (290., 144.) } else { (440., 366.) };
+                    // At its left are the words that nobody can win, and "Play as:".
+                    let (x, w) = if beside { (386., 148.) } else { (440., 366.) };
                     add(x, 200., w, 30., label, Action::AllMaps);
                 }
                 if choice.offers_original() {
@@ -753,15 +754,21 @@ impl Client {
                     let open = Action::Seats(seats::Choice::Open);
                     add(632., y, 180., 26., label.into(), open);
                     let label = opponents_label(choice.policy);
-                    add(440., 200., 366., 30., label, Action::Opponents);
+                    let narrow = choice.maps > 1 || !choice.totpp.is_empty();
+                    let (x, w) = if narrow { (540., 266.) } else { (440., 366.) };
+                    add(x, 200., w, 30., label, Action::Opponents);
                 }
                 if !choice.totpp.is_empty() {
                     let mode = if choice.totpp_rules { "on" } else { "off" };
+                    let (x, y, w, h) = match choice.maps {
+                        1 => (386., 200., 148., 30.),
+                        _ => (668., 150., 144., 24.),
+                    };
                     add(
-                        290.,
-                        200.,
-                        144.,
-                        30.,
+                        x,
+                        y,
+                        w,
+                        h,
                         format!("ToTPP rules: {mode}"),
                         Action::TotppRules,
                     );

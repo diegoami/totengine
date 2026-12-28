@@ -624,7 +624,10 @@ pub fn preflight_on(
     if sav.maps.len() > 1 {
         let (units, cities) = lives_elsewhere(&sav);
         let what = if all_maps {
-            format!("Played on all {} maps", sav.maps.len())
+            format!(
+                "Played on all {} maps. Not there yet: building a passage between them, and leaving a city by its own Transporter",
+                sav.maps.len()
+            )
         } else if (units, cities) == (0, 0) {
             format!(
                 "Only the first of {} maps is played; nobody lives on the others",

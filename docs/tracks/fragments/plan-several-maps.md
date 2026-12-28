@@ -199,6 +199,29 @@ What a person has in a game on several maps:
 
 > `client-maps.json` (`client/maps.rs`), `-resources` (`resources/maps.rs`), `-watch` (`client/watch/draw.rs`), `-order` (`client/mod.rs`), `-list` (`client/watch/own.rs`): in `crates/totui/src`, filter `maps`, target `-p totui --lib`.
 
+## Slice 3b and 4b: our bots on all maps, and the offer (2026-12-28)
+
+* **`ai/worlds.rs`**, a wrapper: for each map one `builtin-1` or `builtin-2`, which sees that map alone (`Observation::on_map`) with the Rules that have its table of terrains. Both bots are unchanged. The one door is `AiPolicy::player_in`; on one map the seat has the bot itself.
+* **Crossing.** A passage that leads to better than there is here (a foreign city, then unseen land, then an unknown edge) is shown to the map's bot as a foreign city that nobody holds. So it gathers, marches and buys there by its own habits; who stands on it crosses, and stays ten turns at least. A passage is a transporter on a known tile, or a place where one of the civ's units that cross by themselves found the command open. Settlers without room for a city go by the same ways.
+* **`Observation::across`** (`Player::looks_across`): the transporters on known tiles, and which own units can cross now. What a person can see or ask.
+* **The Buteos** have only fliers, which our bots leave standing. To a people whose settlers fly, its types without a range are shown as land units and the open sea as poor land.
+* **The start box** has "Maps: all 4", chosen already where `scenario::has_all_maps` says yes: Midgard, and saves of fantasy games. Recorded games stay on the first map. The destination box is a small one.
+* **Region maps** (`region.rs`): a walk builds the part of its own map alone. Barbarians had built all four for each step, 74 % of the time of a game on four maps.
+
+| Midgard, seven bots alike, no events, turn 1 to 45 | |
+| --- | --- |
+| `builtin-1`, `builtin-2`, seed 4 | every people has five units and two cities or more at home; units of three peoples or more have crossed |
+
+With events, to turn 161 (*engine run*, seeds 3 to 5, `builtin-2`): 60 to 280 crossings; Merfolk and Stygians found cities on the surface, Buteos come down when the clouds are known. At turn 150 the scenario's own story thins out the surface. Speed: 20 to 22 s for 140 turns, against 4 to 5 s on the first map alone; loading a person's game costs as much.
+
+All of it is **policy**; how the original's AI does it is slice 6.
+
+**For a person against `builtin-2`:** it is barred by `WATCHED_ONLY`, for a saved game replays its opponents and `builtin-2` still changes. It takes: its name in `AiPolicy::parse`; the rule of `original-units-1` that an update may refuse its saves, with that sentence (`EXPERIMENTAL_CHANGED`), or a version in the name that is frozen; a choice in the start box; tests of save and load. Not needed for crossing: `builtin-1` does that now.
+
+> `worlds.json` (`ai/worlds.rs`, filter `worlds`), `worlds-across.json` (`crossing.rs`, `worlds`), `worlds-regions.json` (`region.rs`, `each_map_is`); `client-maps-offer.json` (`crates/totui/src/client/scenario.rs`, `maps`, target `-p totui --lib`).
+>
+> CHANGELOG: **Midgard is played on all four maps**, by you and by the computer players, who cross between the worlds; the start box still offers the first map alone.
+
 **docs/evidence/mutations/README.md**
 
 > `several-maps.json`: `crates/engine/src/several_maps.rs`, filter `several_maps`; needs the installation (Midgard).

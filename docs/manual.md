@@ -703,12 +703,29 @@ saved turn: your map, what your units have left to move, and the events
 that have already happened. Keep the save in the scenario's own folder.
 Where a save cannot resume, the preflight says why. What the preflight will tell you about: opponents are
 played by ToTEngine's own AI rather than the original's; some event
-actions are missing; Lua scripts are not run; in multi-map scenarios
-only the first map is played. Warring States says that it cannot be played
+actions are missing; Lua scripts are not run. Warring States says that it cannot be played
 as it was meant: its cities lie on a second map, and only its Lua scripts
 bring their new units to the first and hand over a city that falls.
 Starting a scenario replaces a running
 game, and its checkpoints re-verify the scenario file on load.
+
+### Several maps
+
+Midgard is four worlds, one above the other: the Surface World, the Undersea World, the Underworld and the Cloud World.
+**Maps: all 4** in its start box is chosen already; a click takes **only the first**, where three of the seven peoples
+live. The same goes for a save the original made of such a game. Watching works on all maps too.
+
+You see one map at a time. The title line begins with its name, and the small map has a key in its corner, **2/4**:
+it, the key **.** or **View > Next Map** shows the next. The figures at the left, the reports and **Find City** are
+about all maps, and a unit or city you choose brings its map into sight; **V** or **C** goes back to the unit that waits.
+
+**N**, or **Orders > Move To Another World**, sends the selected unit across, to the same place on the other map. Some
+do so by themselves where the ground beyond allows it: the Merfolk between the sea floor and the Surface, the Buteos
+between the clouds and the Surface. Others need a passage, a picture on the map that you find by exploring. Where there
+is no way, the line at the bottom says why. The computer players find and use these ways as well.
+
+Not there yet: building a passage, leaving a city by its own Transporter, a Go To to another map, and the original's AI,
+which plays on one map here. Loading a long game takes longer than on one map: about twenty seconds after 140 turns.
 
 Barbarians act in every game: they march, take cities and spoil land.
 Before one walks into a city of yours that has no unit in it, their
@@ -911,7 +928,7 @@ missing or partial:
 
 - Ferrying, airlift and paradrop by the computer players.
 - Faithful import of original saves and scenarios (the experimental
-  entry above is not that), multiple maps, native SAV export.
+  entry above is not that), native SAV export.
 - Full diplomacy and negotiations (against the original's AI: what is listed there); the original's messages about a moved
   capital, a civil war or an advance taken with a city.
 - Building teleporters, and fuller original workflows

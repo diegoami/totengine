@@ -178,6 +178,40 @@ impl WorldState {
         }
     }
 
+    /// The transporters on tiles the civ knows, and which of `units` can cross now: what a person learns by looking and
+    /// by the command.
+    pub(crate) fn look_across(
+        &self,
+        rules: &Rules,
+        seen: &crate::player::Observation,
+        units: &[usize],
+    ) -> crate::player::Across {
+        let sites = self.transporters.iter().filter(|t| t.tag != -1);
+        let ends = sites.flat_map(|t| t.ends.map(|end| (t, end)));
+        let known = |(t, (_, _, map)): (&Transporter, (i16, i16, i8))| {
+            // The first end's place counts ([`transporter_at`]).
+            let (x, y, _) = t.ends[0];
+            let (x, y) = (u16::try_from(x).ok()?, u16::try_from(y).ok()?);
+            let at = (x, row_on(usize::try_from(map).ok()?, y));
+            let i = self.map.stored_index(at.0, at.1)?;
+            let shown = self.map.improvements[i] & 0x82 == 0x82;
+            let there = usize::try_from(t.far_end(map)).ok()?;
+            (shown && seen.seen.get(i).is_some_and(Option::is_some)).then_some((at, there))
+        };
+        let open = units.iter().filter_map(|&unit| {
+            let ways = self.ways_across(rules, unit).ok()?;
+            let ways = ways.into_iter().filter(|w| w.1).map(|w| w.0);
+            let maps: Vec<usize> = ways
+                .filter(|&map| self.ask_to_cross(rules, unit, map, false).0)
+                .collect();
+            (!maps.is_empty()).then_some((unit, maps))
+        });
+        crate::player::Across {
+            sites: ends.filter_map(known).collect(),
+            open: open.collect(),
+        }
+    }
+
     /// Everybody at the unit's x and y on any map as the original's records have them, with the slot of each.
     fn passage(&self, rules: &Rules, unit: usize) -> (Passage, Vec<usize>) {
         let (x, y) = (self.units[unit].x, without_map(self.units[unit].y));

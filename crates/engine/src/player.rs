@@ -970,6 +970,15 @@ pub struct Closer {
     pub hurry: Vec<(usize, crate::city_production::HurryQuote)>,
 }
 
+/// What a person can find out of the ways to other maps, for a player that asks ([`Player::looks_across`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Across {
+    /// The transporters on known tiles, the place with its map in it, and the map each leads to.
+    pub sites: Vec<((u16, u16), usize)>,
+    /// The own units asked about that can cross now from where they stand, by slot, and to which maps.
+    pub open: Vec<(usize, Vec<usize>)>,
+}
+
 impl Observation {
     /// Where [`Observation::seen`] keeps the tile, on whatever map it is; `None` off the board.
     pub fn index(&self, x: i32, y: i32) -> Option<usize> {
@@ -1056,6 +1065,8 @@ pub struct Observation {
     pub movement_parts: u32,
     /// Only for a player that asks ([`Player::looks_closer`]).
     pub closer: Option<Closer>,
+    /// Only for a player that asks, in a game on several maps ([`Player::looks_across`]).
+    pub across: Option<Across>,
     /// What a land unit's step costs along each way ([`WorldState::ways`]).
     pub ways: crate::totpp::ways::Ways,
 }
@@ -1082,6 +1093,11 @@ pub trait Player {
 
     /// Whether the observation carries [`Closer`].
     fn looks_closer(&self) -> bool {
+        false
+    }
+
+    /// Whether the observation tells of the ways to other maps ([`Across`]), and whether for this own unit.
+    fn looks_across(&self, _turn: i16, _unit: usize) -> bool {
         false
     }
 
@@ -1208,6 +1224,11 @@ impl WorldState {
         let mut seen = self.observe_with(rules, civ, last, player.reads_economy(self.turn));
         if player.looks_closer() {
             seen.closer = Some(self.look_closer(rules, &seen));
+        }
+        let asks = |u: &&UnitView| u.owner == civ && player.looks_across(self.turn, u.index);
+        if self.map.maps() > 1 && seen.units.iter().any(|u| asks(&u)) {
+            let units: Vec<usize> = seen.units.iter().filter(asks).map(|u| u.index).collect();
+            seen.across = Some(self.look_across(rules, &seen, &units));
         }
         seen
     }
@@ -1442,6 +1463,7 @@ impl WorldState {
             last_result: last,
             movement_parts: self.movement_parts(rules),
             closer: None,
+            across: None,
             ways: self.ways(rules),
         }
     }

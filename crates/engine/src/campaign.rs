@@ -6,6 +6,7 @@
 //! This restores private AI RNG/state as well as world RNG/state, at O(turns)
 //! cost. It is not a native `.SAV` or an instant state snapshot.
 use crate::ai::second::BuiltIn2;
+use crate::ai::worlds::Worlds;
 use crate::ai::{AiV1, BuiltInAi};
 use crate::character::layer::Layer;
 use crate::native_ai::OriginalUnits;
@@ -90,6 +91,16 @@ impl AiPolicy {
     ) -> Result<Box<dyn Player>, String> {
         if matches!(self, Self::Character1 | Self::BuiltIn2) && game.world.human_mask != 0 {
             return Err(WATCHED_ONLY.into());
+        }
+        let maps = game.world.map.maps();
+        if maps > 1 && matches!(self, Self::BuiltIn1 | Self::BuiltIn2) {
+            let player = |rules: &Rules| -> Result<Box<dyn Player>, String> {
+                Ok(match self {
+                    Self::BuiltIn2 => Box::new(BuiltIn2::new(rules, seed, civ)?),
+                    _ => Box::new(BuiltInAi::new(rules, seed, civ)?),
+                })
+            };
+            return Ok(Box::new(Worlds::new(&game.rules, civ, maps, player)?));
         }
         if self == Self::BuiltIn2 {
             return Ok(Box::new(BuiltIn2::new(&game.rules, seed, civ)?));

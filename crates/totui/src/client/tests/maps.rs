@@ -1,4 +1,4 @@
-//! Midgard on all its maps. No client offers such a game yet, so the tests ask for its start box themselves.
+//! Midgard on all its maps.
 use super::*;
 use engine::several_maps::{place_on, split};
 
@@ -12,7 +12,7 @@ fn start_box(saves: PathBuf, civ: u8) -> Option<Client> {
         return None;
     }
     let mut c = seeded_client(home, saves);
-    c.pick_scenario_on(MIDGARD, true).unwrap();
+    c.pick_scenario(MIDGARD).unwrap();
     let Some(Modal::ScenarioStart(choice)) = &mut c.modal else {
         panic!("no start box: {}", c.status);
     };
@@ -256,8 +256,16 @@ fn a_unit_crosses_to_another_map() {
             };
             let open = ways.iter().find(|w| w.1).unwrap().0;
             assert!(has(&c, "Destination Map"));
+            assert!(c.asks(), "one of the small boxes");
+            assert_eq!(c.choice, Some(open as i32), "the only way is chosen");
+            assert_eq!(
+                c.buttons()
+                    .iter()
+                    .filter(|b| matches!(b.action, Action::Choose(_)))
+                    .count(),
+                1
+            );
             assert!(has(&c, &c.map_name(open)), "{:?}", texts(&c));
-            c.choice = Some(open as i32);
             key(&mut c, "Enter");
             let v = c.whole_view().unwrap();
             let u = v.observation.units.iter().find(|u| u.index == unit.slot);
@@ -364,4 +372,100 @@ fn an_entry_of_the_list_leads_to_its_map() {
     );
     c.open_entry_for_tests(at);
     assert_eq!(c.map_shown, 1);
+}
+
+/// The start box offers all maps and has chosen them; a click takes the first alone, with the civs that live there.
+#[test]
+fn the_start_box_offers_all_maps() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = start_box(scratch.path().join("saves"), 2) else {
+        return;
+    };
+    let civs = |c: &Client| match &c.modal {
+        Some(Modal::ScenarioStart(s)) => (s.preflight.civs.len(), s.preflight.civs[s.civ].civ),
+        _ => panic!("no start box"),
+    };
+    assert_eq!(civs(&c), (7, 2));
+    assert!(has(&c, "Played on all 4 maps"), "{:?}", texts(&c));
+    button(&mut c, "Maps: all 4");
+    assert_eq!(civs(&c), (3, 2));
+    button(&mut c, "Maps: only the first of 4");
+    assert_eq!(civs(&c), (7, 2));
+    // Who lives elsewhere is not there on the first map.
+    button(&mut c, "○ Merfolk");
+    assert_eq!(civs(&c).1, 5);
+    button(&mut c, "Maps: all 4");
+    assert_eq!(civs(&c).0, 3);
+    c.action(Action::Accept).unwrap();
+    quiet(&mut c);
+    assert_eq!(c.maps(), 1);
+    // A scenario whose people live on one map has no such choice.
+    c.pick_scenario("FallRome/ROMFALL.scn").unwrap();
+    assert!(!c.buttons().iter().any(|b| b.label.starts_with("Maps:")));
+}
+
+/// A person's game goes on for turns among opponents on all maps, and is the same when it is loaded.
+#[test]
+fn opponents_play_on_all_maps_against_a_person() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = midgard(scratch.path().join("saves"), 5) else {
+        return;
+    };
+    let first = c.view().unwrap().observation.turn;
+    for _ in 0..6 {
+        key(&mut c, "Ctrl+n");
+        if c.modal.is_some() {
+            key(&mut c, "Enter");
+        }
+        quiet(&mut c);
+    }
+    let turn = c.view().unwrap().observation.turn;
+    assert_eq!(turn, first + 6, "{}", c.status);
+    let l = c.loaded.as_mut().unwrap();
+    let mut abroad = 0;
+    l.session.edit_world_for_tests(|w, _| {
+        let units = w.units.iter().filter(|u| u.id != 0 && u.owner != 5);
+        abroad = units.filter(|u| split((u.x, u.y)).0 > 0).count();
+    });
+    assert!(abroad > 4, "the others live on their maps: {abroad}");
+    let text = c.checkpoint().unwrap();
+    let origin = HumanSession::checkpoint_scenario(&text).unwrap();
+    let mut again = seeded_client(c.home.clone(), scratch.path().join("saves"));
+    again.restore_scenario(&origin, &text).unwrap();
+    assert_eq!(again.checkpoint().unwrap(), text);
+}
+
+/// A save the original made of such a game goes on, on all maps as well.
+#[test]
+fn a_save_of_the_original_goes_on_on_all_maps() {
+    let scratch = tempfile::tempdir().unwrap();
+    for file in ["Midgard/Oc_Auto.SAV", "Fantasy/Ya_Auto.SAV"] {
+        let Ok(home) = std::env::var("CIVTOT_HOME") else {
+            return;
+        };
+        if !Path::new(&home).join(file).is_file() {
+            continue;
+        }
+        let mut c = seeded_client(home, scratch.path().join("saves"));
+        c.pick_scenario(file).unwrap();
+        println!("{file}: {:?}", texts(&c));
+        c.action(Action::Accept).unwrap();
+        quiet(&mut c);
+        assert_eq!(c.maps(), 4, "{}", c.status);
+        assert_eq!(lacking(&c), Vec::<String>::new());
+        let first = c.view().unwrap().observation.turn;
+        for _ in 0..3 {
+            key(&mut c, "Ctrl+n");
+            if c.modal.is_some() {
+                key(&mut c, "Enter");
+            }
+            quiet(&mut c);
+        }
+        assert_eq!(
+            c.view().unwrap().observation.turn,
+            first + 3,
+            "{}",
+            c.status
+        );
+    }
 }

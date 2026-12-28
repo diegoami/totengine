@@ -6138,8 +6138,8 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
     button(&mut c, "Open scenario (experimental)");
     assert!(matches!(c.modal, Some(Modal::Scenarios)), "{}", c.status);
     assert!(c.scenarios.iter().any(|p| p == "FallRome/ROMFALL.scn"));
-    // Multi-map files, ToTPP's 0x33 included, open on their first map and
-    // say so (#331).
+    // Multi-map files, ToTPP's 0x33 included, on their first map alone
+    // say so (#331); `tests::maps` opens Midgard on all.
     for (path, maps) in [
         ("Midgard/Midgard.SCN", 4),
         ("Scenario/china/Warring States.scn", 2),
@@ -6147,7 +6147,7 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
         if !c.scenarios.iter().any(|p| p == path) {
             continue;
         }
-        c.pick_scenario(path).unwrap();
+        c.pick_scenario_on(path, Some(false)).unwrap();
         let Some(Modal::ScenarioStart(choice)) = &c.modal else {
             panic!("no {path} preflight: {}", c.status);
         };

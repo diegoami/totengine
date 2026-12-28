@@ -1,0 +1,12 @@
+[
+ [
+  "the choice is not offered",
+  "                if choice.maps > 1 {",
+  "                if choice.maps > 9 {"
+ ],
+ [
+  "the first map by itself",
+  "        let all_maps = all_maps.unwrap_or(maps > 1);",
+  "        let all_maps = all_maps.unwrap_or(false);"
+ ]
+]

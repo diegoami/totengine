@@ -28,8 +28,10 @@ pub(super) struct ScenarioChoice {
     pub preflight: Preflight,
     /// The Events file that the author made for each of `preflight.civs`, if there are such.
     pub events: Vec<Option<String>>,
-    /// The game is played on all maps of the file ([`engine::several_maps`]). Nothing offers it yet.
+    /// The game is played on all maps of the file ([`engine::several_maps`]).
     pub all_maps: bool,
+    /// How many maps a game of this file can be played on; 1 where only the first is offered.
+    pub maps: usize,
     /// Index into `preflight.civs`.
     pub civ: usize,
     pub policy: AiPolicy,
@@ -199,15 +201,24 @@ impl Client {
 
     /// Reads the chosen file and opens its preflight; nothing starts yet.
     pub(super) fn pick_scenario(&mut self, path: &str) -> Result<(), String> {
-        self.pick_scenario_on(path, false)
+        self.pick_scenario_on(path, None)
     }
 
-    /// The same for a game on all maps of the file.
-    pub(super) fn pick_scenario_on(&mut self, path: &str, all_maps: bool) -> Result<(), String> {
+    /// The same for a game on all maps of the file, or on the first alone; by itself on all, if it can be.
+    pub(super) fn pick_scenario_on(
+        &mut self,
+        path: &str,
+        all_maps: Option<bool>,
+    ) -> Result<(), String> {
         let home = self.scenario_home()?.to_path_buf();
         let (mut resources, mut files) = crate::resources::Resources::load_scenario(&home, path)?;
         let sav = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
         resources.use_events_of(&mut files, sav.player_civ);
+        let maps = match engine::scenario::has_all_maps(&sav, files.lua) {
+            true => sav.maps.len(),
+            false => 1,
+        };
+        let all_maps = all_maps.unwrap_or(maps > 1);
         let mut preflight = engine::scenario::preflight_on(
             &files.bytes,
             &resources.rules,
@@ -308,6 +319,7 @@ impl Client {
             lua: files.lua,
             preflight,
             all_maps,
+            maps,
             civ,
             policy,
             original,
@@ -717,6 +729,16 @@ impl Client {
                 b.extend(seats::buttons(&seats::Page::of_scenario(choice)));
             }
             Modal::ScenarioStart(choice) => {
+                if choice.maps > 1 {
+                    let label = if choice.all_maps {
+                        format!("Maps: all {}", choice.maps)
+                    } else {
+                        format!("Maps: only the first of {}", choice.maps)
+                    };
+                    let beside = choice.offers_original();
+                    let (x, w) = if beside { (290., 144.) } else { (440., 366.) };
+                    add(x, 200., w, 30., label, Action::AllMaps);
+                }
                 if choice.offers_original() {
                     let rows = choice.preflight.civs.len().div_ceil(4) as f64;
                     let (y, label) = (238. + rows * 36., "Who plays whom…");

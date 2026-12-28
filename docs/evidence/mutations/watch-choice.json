@@ -98,5 +98,10 @@
     "what is left stands under the next turn",
     "        self.list_the_rest();\n        self.set_stage();\n        self.set_head();",
     "        self.set_stage();\n        self.set_head();\n        self.list_the_rest();"
+  ],
+  [
+    "the game goes on over the entries",
+    "let told = !w.show.idle();",
+    "let told = w.show.now.is_some();"
   ]
 ]

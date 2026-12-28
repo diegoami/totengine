@@ -427,7 +427,7 @@ pub(super) struct Entries {
 
 impl Entries {
     /// The entry of an event that a scene is about to show, the first time.
-    fn show(&mut self, e: &Event) -> Option<Beat> {
+    pub(super) fn show(&mut self, e: &Event) -> Option<Beat> {
         let i = match e.kind {
             EventKind::Battle(..) => *self.battles.get(&e.step)?,
             _ => (self.items.iter()).position(|l| {
@@ -581,7 +581,8 @@ impl Client {
     pub(super) fn show_tick(&mut self) {
         let Some(w) = self.watch.as_mut() else { return };
         let clock = w.clock;
-        let told = w.show.now.is_some();
+        // Entries for the list alone are something told as well: at the fastest speed there is nothing else.
+        let told = !w.show.idle();
         if let Some((beat, t)) = w.show.beat(clock) {
             if matches!(beat, Beat::Pan(..)) {
                 let ((x, y), (to_x, to_y)) = w.show.pan;

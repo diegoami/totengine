@@ -1081,6 +1081,7 @@ fn names_in_an_authors_words_take_their_owners_colours() {
     use super::list::coloured;
     let names = [
         ("Romans".to_string(), 1),
+        ("West".to_string(), 5),
         ("West Romans".to_string(), 2),
         ("Köln".to_string(), 3),
         (String::new(), 4),
@@ -1382,4 +1383,67 @@ fn the_way_to_a_turn_fills_the_list() {
     // Back: the game is played anew, and so is its list.
     arrive(&mut c, 3);
     assert_eq!(turns(&c), there[..3]);
+}
+
+/// Several fights of one entry are told in a scene: the entry comes with the first, and not again among the others.
+#[test]
+fn a_scene_shows_an_entry_once() {
+    use super::list::Sign;
+    use super::show::{list_the_others, Entries, Event, EventKind, Fight, Listed};
+    let fight = |step| Event {
+        step,
+        at: (4, 4),
+        weight: 4,
+        kind: EventKind::Battle(
+            Fight {
+                attacker: (1, 2),
+                defender: (2, 2),
+                from: (3, 3),
+                at: (4, 4),
+                won: true,
+                fell: 1,
+            },
+            Vec::new(),
+        ),
+    };
+    let mut entries = Entries {
+        items: vec![Listed {
+            step: 2,
+            item: item(Sign::Fight, "both fights"),
+            worth: 60,
+            shown: false,
+        }],
+        battles: [(2, 0), (5, 0)].into(),
+        ..Entries::default()
+    };
+    let mut beats: Vec<Beat> = entries.show(&fight(2)).into_iter().collect();
+    beats.extend(entries.show(&fight(5)));
+    list_the_others(entries, 9, &mut beats);
+    assert!(matches!(beats[..], [Beat::List(_)]), "{beats:?}");
+}
+
+/// At the fastest speed a round brings only entries for the list. Once they are in it the result of a deadline has its
+/// moment, however fast the machine plays the next round.
+#[test]
+fn the_game_waits_until_the_entries_are_listed() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    key(&mut c, "4");
+    for _ in 0..4000 {
+        pass(&mut c, 5.);
+        let beats = &show(&c).beats;
+        if !beats.is_empty() && beats.iter().all(|b| matches!(b, Beat::List(_))) {
+            break;
+        }
+    }
+    assert!(!show(&c).idle(), "a round brings entries");
+    let (before, listed) = (revision(&c), c.chronicle.all().count());
+    pass(&mut c, 5.);
+    assert!(show(&c).idle(), "nothing is played in the same tick");
+    assert_eq!(revision(&c), before);
+    assert!(c.chronicle.all().count() > listed);
+    pass(&mut c, 5.);
+    assert!(revision(&c) > before);
 }

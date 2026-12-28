@@ -418,7 +418,10 @@ impl BuiltIn2 {
             worst.fold(1., f64::min)
         });
         let chance = each.sum::<f64>() / targets.len() as f64;
-        chance * f64::from(4 + k.moves.min(3)) / (f64::from(k.cost + 1) * (1.2 - chance))
+        let price = if part(8) { 6 } else { 1 };
+        let holds = if part(16) { 4 + k.defense.min(4) } else { 1 };
+        chance * f64::from((4 + k.moves.min(3)) * holds)
+            / (f64::from(k.cost + price) * (1.2 - chance))
     }
 
     fn targets<'a>(&self, obs: &'a Observation, from: &CityView) -> Vec<&'a CityView> {

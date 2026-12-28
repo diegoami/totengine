@@ -434,6 +434,7 @@ when a later fix added breakages.
 | `lua-asks.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 8 |
 | `lua-ends.json` | `crates/engine/src/victory.rs` | `scripts::` | 7 |
 | `sound.json` | `crates/totui/src/client/sound.rs` | `sound` (`-p totui --lib`) | 8 |
+| `event-end.json` | `crates/totui/src/client/result.rs` | `event` (`-p totui --lib`) | 4 |
 | `worlds.json` | `crates/engine/src/ai/worlds.rs` | `worlds` | 15 |
 | `worlds-across.json` | `crates/engine/src/crossing.rs` | `worlds` | 2 |
 | `worlds-regions.json` | `crates/engine/src/region.rs` | `each_map_is` | 1 |

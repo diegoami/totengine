@@ -1,0 +1,32 @@
+[
+  [
+    "the correction does nothing",
+    "corrections & EVERY_LAND_ROLE != 0 && odd_land_kind(rules, type_id)",
+    "corrections & EVERY_LAND_ROLE != 0 && false"
+  ],
+  [
+    "older games have it too",
+    "corrections & EVERY_LAND_ROLE != 0 && odd_land_kind(rules, type_id)",
+    "odd_land_kind(rules, type_id)"
+  ],
+  [
+    "role 2 is left out",
+    "Some(2..=4)",
+    "Some(3..=4)"
+  ],
+  [
+    "role 4 is left out",
+    "Some(2..=4)",
+    "Some(2..=3)"
+  ],
+  [
+    "those that carry others are taken in",
+    "matches!(rules.unit_role(t), Some(2..=4))\n        && rules.unit_hold(t).unwrap_or(0) == 0",
+    "matches!(rules.unit_role(t), Some(2..=4))"
+  ],
+  [
+    "the policy is not told",
+    "        self.native = admitted(rules, corrections);\n",
+    "        let _ = (rules, corrections);\n"
+  ]
+]

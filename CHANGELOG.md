@@ -16,6 +16,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- In new games the computer's generals and other land units with a ship's or an aeroplane's role keep its treaties like all its units; in the Roman Civil Wars Egypt broke its alliance with the Senate in the first turns.
+- In new games the barbarians' cities stop building where more than 16 of their units stand on a landmass, as the original's do.
+- In new games a ship disbanded at sea takes the units on its square with it, as in the original, and the question says how many. They used to stay on the water.
 - `?` opens the help on keys in the desktop client, on English and German keyboards. Text input is switched off while no field is open, so it never did.
 - A scenario watched at the fastest speed on a fast machine always shows its result at the end; it could play on past the last turn without it.
 - Watching at speed: a scenario's message from the middle of a round could be missing from the log and the list on a fast computer.
@@ -51,6 +54,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- Scenarios made for ToTPP also get what ToTPP mends everywhere: an advance taken away is no longer counted, the Pikemen flag holds against hurt riders, two cities across the date line share no square, global warming counts the sea rightly, events may lower a reputation, and a disbanded ship takes only its cargo along.
 - **More of ToTPP's rules** (#916), in new games of scenarios that ask for them: production that was bought cannot be changed or bought again the same turn, shields left over stay for the next item, Leonardo's Workshop keeps veterans, what caravans bring in gold and science, how many units a computer's civilization builds, and ground closed to aeroplanes. The start box says for which civilizations the author made the scenario; all can still be taken.
 - In every new game the shields left over after a unit are dropped in a person's city, as the original does.
 - **Scenarios play by the rules they ask ToTPP for** (#916), in new games: in the Fall of Rome, Ancient Empires, Constantine, Hannibal and others a beaten defender dies alone, a city keeps its citizens, a wall is worth what its author wanted, and roads, railroads and rivers carry as far. "ToTPP rules" in the start box, or `--totpp=off`, plays as `civ2.bak` does, without the patch. The box names what a scenario asks for and does not get yet.
@@ -120,6 +124,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **The American Revolution won by hand as the British**, a marginal victory with 28 points: plan, diary and recorded game in `docs/play/independence`.
 - **A better computer player of our own to watch, `builtin-2`**: it guards its border cities, gathers its armies and weighs its battles, and spends its gold. In one seat among the original's AI it ends with about three times the points of `builtin-1`. For scenarios nobody plays yet: `totplay --watch=FallRome/ROMFALL.scn --seed=1081 --bots=original-units-1,7=builtin-2 --follow=Huns`, or a click on a seat in *Who plays whom*.
 - **Midgard has the pictures of the fantasy game** for its units, cities and people; older saved games show them too.
 - **Hannibal won by hand as the Carthaginians**, a decisive victory with all 46 points, by the ToTPP rules the scenario asks for; no computer player had won it. The plan, the diary and the recorded game are in `docs/play/hannibal`, and `tools/player/hannibal.py` is a program that follows the plan; it is still to be judged.

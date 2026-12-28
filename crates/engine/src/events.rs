@@ -45,11 +45,11 @@ pub enum Effect {
     /// DESTROYACIVILIZATION: the civ of this name is wiped out.
     DestroyCivilization(String),
     /// MODIFYREPUTATION: add `amount` to `who`'s betrayals, or with `whom` to what `who` thinks of
-    /// that civ.
+    /// that civ. A negative one is for games with [`crate::totpp::UNASKED`], and with `whom` alone.
     ModifyReputation {
         who: String,
         whom: Option<String>,
-        amount: u8,
+        amount: i32,
     },
     /// Macro.txt: create `count` units (default 1) at the FIRST valid
     /// location of `locations`; later entries are fallbacks tried in order
@@ -1142,13 +1142,17 @@ impl EventEngine {
                     let modifier = a.param("modifier").and_then(|v| v.number());
                     let whom = word_of(a.param("whom")).map(|w| resolve_civ(w, ctx));
                     let whom = whom.filter(|_| modifier.is_some());
-                    // The original's parser takes no number with a sign.
-                    let amount = if whom.is_some() { modifier } else { betray };
-                    if let (Some(w), Some(n @ 0..)) = (word_of(a.param("who")), amount) {
+                    // The original's parser takes no number with a sign, ToTPP's one before `modifier=`.
+                    let amount = if whom.is_some() {
+                        modifier
+                    } else {
+                        betray.filter(|&n| n >= 0)
+                    };
+                    if let (Some(w), Some(n)) = (word_of(a.param("who")), amount) {
                         effects.push(Effect::ModifyReputation {
                             who: resolve_civ(w, ctx),
                             whom,
-                            amount: n as u8,
+                            amount: n,
                         });
                     }
                 }

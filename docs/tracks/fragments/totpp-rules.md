@@ -21,9 +21,22 @@ A name counts in any case, the first of two rows counts (Operation Sea Lion has 
 
 | Scenario | Civ | Median off, on | Mean difference | Chance |
 | --- | --- | --- | ---: | ---: |
-| The Fall of Rome | West Romans | 29, 31 | +1.7 | 0.53 |
+| The Fall of Rome | West Romans | 29, 33 | +4.8 | 0.09 |
+| | Byzantines | 30.5, 39.5 | +3.9 | 0.07 |
+| | Huns | 14.5, 2.5 | -6.5 | 0.11 |
+| | Vandals | 7, 9 | +1.4 | 0.05 |
+| Ancient Empires | Egyptians | 16, 18.5 | +2.0 | 0.006 |
+| | Sea Peoples | 2, 5.5 | +3.2 | 0.02 |
+| | Assyrians | 15, 13.5 | +0.5 | 0.83 |
+| Constantine | Western Dyarchy | 16, 16 | +0.5 | 0.49 |
+| | Eastern Dyarchy | 23, 23 | +0.8 | 0.005 |
+| | Germans | 8, 10.5 | +1.3 | 0.08 |
+| Hannibal | Carthaginians | 18, 18 | -0.5 | 0.32 |
+| | Romans | 27, 28 | +1.7 | 0.03 |
 
-No difference is shown there: the battles go otherwise, the war does not. (Verdicts of West Rome, best to worst: 1, 2, 6, 4, 11 off; 0, 1, 9, 5, 9 on.)
+The Fall of Rome and Hannibal ask for battles and movement alone; Ancient Empires and Constantine were measured with production and limits too. Some twenty civs were compared, so a single value near 0.05 says little. The tables stand before correction 262144.
+
+Verdicts of West Rome, best to worst: 1, 2, 6, 4, 11 off; 1, 3, 10, 5, 5 on. Of the Western Dyarchy: 0, 22, 2 off; 0, 23, 1 on.
 
 # Movement
 
@@ -50,7 +63,7 @@ A person's city whose production was bought says so when it is to be changed or 
 
 Correction 32768 (`totpp.rs`, `LIMITS`): `AICapitalizationLimit` and `ImpassableAir`, checked by `tools/totpp_limits_check.py` at the places the library patches (`0x483f0b`, `0x484a1c`, `0x54cc0f`). `PlayableTribes` is told in the start box, "Its author made it to be played as: West Romans", and nobody is refused: the seven versions of the Fall of Rome share one Rules file here, which names the West Romans alone.
 
-**Found beside it, not changed.** The original stops a barbarian city's production where more than 16 of their attackers are on its landmass (`0x4c634e`); ToTEngine's barbarian cities have no limit. Of our scenarios only Constantine has the row, with 120.
+**`BarbOffensiveUnitLimit`** is followed with the limits since the barbarians' cities have one at all ([land-roles.md](land-roles.md)); of our scenarios only Constantine has the row, with 120.
 
 **Put right beside it, correction 131072** (`production::UNIT_ENDS_SHIELDS`), in new games of every kind: after a person's *unit* the original drops what is left of the shields (`0x4c748e`, reached for a person at `0x4c6b80`), as it does after an improvement. ToTEngine kept them. `ProductionCarryOver` for units still keeps them where a scenario asks for it. The native cases are the `carry` lines of `tools/totpp_production_check.py`. Computer civs and older games are as before.
 

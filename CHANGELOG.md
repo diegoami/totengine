@@ -7,6 +7,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Midgard on all four maps**, by you and by the computer players, who cross between the worlds. The start box offers all maps or the first alone, and as opponents our own or, as an experiment, the original's AI; Warring States offers it too. Watched games of both play with the original's AI by default. Not yet: building a passage, and leaving a city by its own Transporter.
+- No city builds a unit that the rules bar from its map.
 - **Pictures in the boxes of scripts** (BMP and GIF files of the scenario's own folder), in both clients; and scripts hear at once of the unit you take in hand.
 - **Scenarios with scripts have room for 1,024 cities**, as ToTPP has them; Warring States stopped founding cities around turn 47. Other games keep 255. Scripts can make trade routes and take them away, and `builtin-2` plays these scenarios at a bearable speed.
 - **Lua scripts of scenarios** (experimental, first part): scenarios made for ToTPP, the Test of Time Patch Project by TheNamelessOne, run their `events.lua` in new games, shut in and with a limit of work. Told so far: that the scenario has begun, each new turn, deaths in battle, cities taken, founded and lost, what cities complete, bribes, each civilization's turn and its cities, the unit that acts; they are asked about talks and civil wars, what a city may build, how battles go, and whether the game ends, what cities yield, who defends, where cities may be founded and what it costs to buy. Their questions are put to you, and they hear the keys you press on the map. In these games a civilization's cities are worked at the start of its own turn, as in the original. Games saved before go on without scripts.
@@ -142,6 +144,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Sound**: a "Test sound" button beside the volume, a line that says what to do when no device opens (WSL needs `libpulse0`), a limit on the loudness when several sounds fall together, and the attack sounds of the rules in force where a scenario changes them.
+- **Hannibal on its author's road**: `docs/play/hannibal/road-seed41.orders`, a program's game through all five parts to the author's own end on turn 64.
 - **Sound in both clients** (#322): the WAV files of your installation and of the scenario, for steps, fights, cities, wonders and more, chosen as the original chooses them, and what scenarios play by events and scripts. Shift+S switches it, Game > Game Options has the volume. No music yet.
 - In the browser the upper row's 1 to 4 set a watched game's speed again.
 - **Winter on the map**: the scripts of Napoléon I and Caesar's Gallic Wars choose other pictures of the ground for the season, and the client shows them.

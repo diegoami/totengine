@@ -6,7 +6,7 @@ exports.run=async ({page,resizeViewport,state,key,click,save,load,idle,fixture,s
  async function point(f){const d=f.draws.find(d=>d.kind==='sprite'&&d.sprite.startsWith('city-'));if(!d)throw Error('city sprite absent');const r=await page.locator('#game').boundingBox();return [r.x+(d.x+d.w/2)*r.width/f.width,r.y+(d.y+d.h*.6)*r.height/768]}
  async function opened(){await page.waitForFunction(()=>frame.draws.some(d=>d.kind==='text'&&d.text.startsWith('Population ')));await idle()}
  async function compare(name){await key('Control+s');await save(name);if(!fs.readFileSync(path.join(saves,name+'.cth')).equals(fs.readFileSync(fixture)))throw Error('double click changed gameplay '+name)}
- async function menusAfterCity(){await click('Game');await idle();if(!(await state()).draws.some(d=>d.kind==='text'&&d.text==='Save game…'))throw Error('menus unreachable after closing the city');await key('Escape')}
+ async function menusAfterCity(){await click('Game');await idle();if(!(await state()).draws.some(d=>d.kind==='text'&&d.text==='Save Game'))throw Error('menus unreachable after closing the city');await key('Escape')}
  await map();let [x,y]=await point(await state());await page.mouse.dblclick(x,y,{delay:50});await opened();await compare('citydouble');
  await page.screenshot({path:path.join(out,'city-double-click.png')});
  await resizeViewport(1440,1000);await map();[x,y]=await point(await state());

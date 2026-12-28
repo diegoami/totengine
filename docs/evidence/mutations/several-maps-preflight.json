@@ -1,0 +1,17 @@
+[
+ [
+  "scripts do not matter",
+  "&& !(lua && needs_its_scripts(sav))",
+  ""
+ ],
+ [
+  "offered to all",
+  "sav.maps.len() > 1 && (units, cities) != (0, 0)",
+  "(units, cities) != (9, 9)"
+ ],
+ [
+  "the events' gap stays",
+  "            if !all_maps\n                && k == \"CHANGETERRAIN\"",
+  "            if k == \"CHANGETERRAIN\""
+ ]
+]

@@ -62,19 +62,19 @@ pub enum Sight {
         to: Option<u8>,
     },
     /// Two civs stand otherwise to each other than before; `by` is the one that moved, if one of them did.
-    Pact { by: u8, with: u8, now: Pact },
+    Pact { by: u8, with: u8, now: Standing },
 }
 
 /// How two civs stand to each other, by their treaty word (`crate::treaty_break`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Pact {
+pub enum Standing {
     War,
     CeaseFire,
     Peace,
     Alliance,
 }
 
-impl Pact {
+impl Standing {
     fn of(word: u32) -> Option<Self> {
         [
             (0x2000, Self::War),
@@ -109,18 +109,18 @@ struct UnitRow {
 }
 type CityRow = (u32, u8, (u16, u16), String);
 
-struct Before {
+pub(super) struct Before {
     units: Vec<UnitRow>,
     cities: Vec<CityRow>,
-    pacts: [[Option<Pact>; 8]; 8],
+    pacts: [[Option<Standing>; 8]; 8],
 }
 
-fn pacts(world: &WorldState) -> [[Option<Pact>; 8]; 8] {
-    std::array::from_fn(|a| std::array::from_fn(|b| Pact::of(world.diplomacy[a][b])))
+fn pacts(world: &WorldState) -> [[Option<Standing>; 8]; 8] {
+    std::array::from_fn(|a| std::array::from_fn(|b| Standing::of(world.diplomacy[a][b])))
 }
 
 impl Before {
-    fn new(world: &WorldState) -> Self {
+    pub(super) fn new(world: &WorldState) -> Self {
         Self {
             units: world
                 .units
@@ -145,7 +145,7 @@ impl Before {
 
     /// The attack of `civ`'s step, read from what it left: the units that fell or were hurt on one
     /// tile, and beside it the unit of the civ that fell, was hurt, moved or spent movement.
-    fn battle(&self, world: &WorldState, rules: &Rules, civ: u8) -> Option<Sight> {
+    pub(super) fn battle(&self, world: &WorldState, rules: &Rules, civ: u8) -> Option<Sight> {
         let live = |slot: usize, id: u32| world.units.get(slot).filter(|u| u.id == id);
         let units = || self.units.iter().enumerate().filter(|(_, u)| u.id != 0);
         let gone = |(slot, u): &(usize, &UnitRow)| live(*slot, u.id).is_none();
@@ -198,7 +198,7 @@ impl Before {
             })
     }
 
-    fn compare(&self, world: &WorldState, civ: Option<u8>) -> Vec<Sight> {
+    pub(super) fn compare(&self, world: &WorldState, civ: Option<u8>) -> Vec<Sight> {
         let mut out = Vec::new();
         for (unit, row) in self.units.iter().enumerate() {
             let UnitRow {
@@ -285,6 +285,17 @@ impl HumanSession {
         Self::watch_scenario_with(input, viewer, lineup, None, seed)
     }
 
+    /// The same on all maps of the file ([`crate::several_maps`]).
+    pub fn watch_on_all_maps(
+        input: ScenarioInput<'_>,
+        viewer: u8,
+        lineup: impl Into<LineUp>,
+        sheet: Option<Sheet>,
+        seed: u64,
+    ) -> Result<Self, String> {
+        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (0, true))
+    }
+
     /// The same with this sheet of characters for the seats of `character-1`, not our own one for the
     /// scenario ([`Sheet::shipped`]). A seat without settings plays as one of `original-units-1`.
     pub fn watch_scenario_with(
@@ -294,7 +305,7 @@ impl HumanSession {
         sheet: Option<Sheet>,
         seed: u64,
     ) -> Result<Self, String> {
-        Self::watch_scenario_but(input, viewer, lineup, sheet, seed, 0)
+        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (0, false))
     }
 
     /// The same without the corrections in `unwanted` ([`HumanSession::ask_corrections_but`]).
@@ -306,7 +317,17 @@ impl HumanSession {
         seed: u64,
         unwanted: u32,
     ) -> Result<Self, String> {
-        let lineup = lineup.into();
+        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (unwanted, false))
+    }
+
+    fn watch_scenario_on(
+        input: ScenarioInput<'_>,
+        viewer: u8,
+        lineup: LineUp,
+        sheet: Option<Sheet>,
+        seed: u64,
+        (unwanted, all_maps): (u32, bool),
+    ) -> Result<Self, String> {
         let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
         let scenario = scenario_key(&saved);
         if sheet.is_some_and(|s| s.scenario != scenario) {
@@ -327,8 +348,9 @@ impl HumanSession {
             len: input.snapshot.len(),
             fingerprint: crate::player::fnv64(input.snapshot),
             seed,
+            all_maps,
         });
-        let (mut game, resumed) = Game::scenario_human(
+        let (mut game, resumed) = Game::scenario_human_on(
             input.path,
             input.snapshot,
             seed,
@@ -337,6 +359,7 @@ impl HumanSession {
             viewer,
             true,
             mode,
+            all_maps,
         )?;
         // Every seat's plans are taken over, so nobody may be a person by now.
         game.world.human_mask = 0;
@@ -634,7 +657,7 @@ impl HumanSession {
     }
 
     /// Whether the civ looked at would know of it: its own things, and what happens in its sight.
-    fn watcher_sees(&self, sight: &Sight) -> bool {
+    pub(super) fn watcher_sees(&self, sight: &Sight) -> bool {
         let me = self.human;
         let near = |at: &(u16, u16)| self.game.world.sees_now(me, at.0, at.1);
         match sight {
@@ -743,11 +766,11 @@ mod tests {
         world.diplomacy[1][2] |= 0x10;
         assert!(before.compare(world, Some(2)).is_empty());
         for (word, now) in [
-            (0x2001, Pact::War),
+            (0x2001, Standing::War),
             // War goes before what the word had.
-            (0x2005, Pact::War),
-            (3, Pact::CeaseFire),
-            (9, Pact::Alliance),
+            (0x2005, Standing::War),
+            (3, Standing::CeaseFire),
+            (9, Standing::Alliance),
         ] {
             world.diplomacy[1][2] = word;
             world.diplomacy[2][1] = word;
@@ -761,7 +784,7 @@ mod tests {
         let pact = Sight::Pact {
             by: 2,
             with: 1,
-            now: Pact::War,
+            now: Standing::War,
         };
         assert!(s.watcher_sees(&pact));
         s.human = 3;
@@ -794,7 +817,7 @@ mod tests {
                     Sight::Pact { by, with, now } => {
                         let word = w.diplomacy[usize::from(*by)][usize::from(*with)];
                         assert_ne!(by, with);
-                        assert_eq!(Pact::of(word), Some(*now));
+                        assert_eq!(Standing::of(word), Some(*now));
                     }
                     Sight::Battle {
                         attacker, defender, ..

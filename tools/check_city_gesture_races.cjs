@@ -180,11 +180,11 @@ exports.run = async ({page, state, key, click, save, load, idle, fixture, saves}
     await tab.goto(origin);
     await tab.waitForFunction(() => typeof frame !== 'undefined' && frame?.phase === 'Human' && !busy);
     if (tabTicks < 1) throw Error('second tab did not resume authorized opponents');
-    const completed = await tab.evaluate(() => frame.draws.find(d => d.text?.includes('· Turn '))?.text);
+    const completed = await tab.evaluate(() => frame.draws.find(d => d.text?.includes(', turn '))?.text);
     if (!completed) throw Error('reconnected tab has no turn label');
     await tab.waitForTimeout(1800); // Include a periodic refresh during Human.
     if (await tab.evaluate(() => frame.phase) !== 'Human' ||
-        await tab.evaluate(() => frame.draws.find(d => d.text?.includes('· Turn '))?.text) !== completed)
+        await tab.evaluate(() => frame.draws.find(d => d.text?.includes(', turn '))?.text) !== completed)
       throw Error('reconnected tab started an additional round');
   } finally {
     if (tab) await tab.close();

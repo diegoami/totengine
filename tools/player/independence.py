@@ -35,6 +35,7 @@ class British(Purse):
     LONELY, KEEP, SHIFT, BAND = 0.2, 2, 16, 3    # see strikes, bombard, shipping, day
     HERO = True
     ROSTER = (3, 2)    # men in a town with three points, and with one
+    CONVOYS = {BOSTON: 3}    # guns that sail there together; Philadelphia from the sea did not pay on eight seeds
     CONVOY = 3    # guns that sail to Boston together
     CROSS, GROUP = 4, 3    # the day Brooklyn's army goes over to New York, and how many sleep on a square there
 
@@ -45,7 +46,7 @@ class British(Purse):
         super().__init__(*a, plan=plan, **k)
         self.route, self.storms, self.aims, self.since = {}, [], {}, {}
         self.drawn, self.links, self.nears, self.convoy = 0, {}, {}, 0
-        self.posted = {}
+        self.posted, self.landed_at, self.goal_today = {}, {}, (0, None)
 
     nearness = Carthage.nearness
 
@@ -318,22 +319,38 @@ class British(Purse):
                 continue
             self.route.pop(i, None)
             if p == HALIFAX:
-                guns = self.passengers(HALIFAX)
-                goal = BOSTON if self.foreign_city_at(BOSTON) and (self.state["turn"] < self.SHIFT or self.foreign_city_at(NEW_YORK)) else self.needy()
+                men = self.passengers(HALIFAX)
+                goal = self.convoy_goal()
                 hulls = [h for h in self.units if self.kind(h)["domain"] == SEA and self.kind(h)["hold"] >= 3 and self.at(h) == HALIFAX]
-                if goal == BOSTON and sum(g["name"] == GUN for g in guns) >= self.CONVOY and len(hulls) >= 2:
+                need = self.CONVOYS.get(goal)
+                if need and sum(g["name"] == GUN for g in men) >= need and len(hulls) >= 2:
                     self.convoy = self.state["turn"]  # all of them on one day
-                if goal and guns and (len(guns) >= 4 if goal != BOSTON else self.convoy == self.state["turn"]):
-                    men = guns[: self.kind(u)["hold"]]
+                if goal and men and (self.convoy == self.state["turn"] if need else len(men) >= 4):
+                    men = men[: self.kind(u)["hold"]]
                     self.board(u, men)
                     self.route[i] = goal
+                    self.landed_at[goal] = self.state["turn"]
                     self.note(f"  ship {i} sails for {goal} with {[m['name'] for m in men]}")
-                    self.sail_to(u, goal if self.city_at(goal) else (70, 32))
+                    self.sail_to(u, goal if self.city_at(goal) else {BOSTON: (70, 32), PHILADELPHIA: (47, 51)}[goal])
             elif p[1] < 80:
                 self.sail_to(u, HALIFAX)
 
     def landed(self, q):
         return any(self.apart(self.at(u), q) <= 2 for u in self.units if u["name"] == GUN)
+
+    def convoy_goal(self):
+        """Boston from the sea, then Philadelphia from the Delaware; a town that threw one convoy back waits for the other's turn.
+        One goal a day."""
+        if self.goal_today[0] != self.state["turn"]:
+            self.goal_today = (self.state["turn"], self.choose_convoy())
+        q = self.goal_today[1]
+        return q if q and (self.foreign_city_at(q) or self.city_at(q)) else None
+
+    def choose_convoy(self):
+        open_ = [q for q in self.CONVOYS if self.foreign_city_at(q)]
+        if self.foreign_city_at(NEW_YORK):
+            open_ = [q for q in open_ if q == BOSTON]
+        return min(open_, key=lambda q: (self.landed_at.get(q, 0), q != BOSTON)) if open_ else self.needy()
 
     def needy(self):
         """The port nearest to the towns that are still wanted."""
@@ -537,7 +554,12 @@ class British(Purse):
         army = self.fronts.get(name, {}).get("army", set())
         old = self.aims.get(name)
         if old in towns and any(self.unit(i) for i in army) and self.state["turn"] - self.since.get(name, 0) < 12:
-            return [old] + [q for q in towns if q != old]
+            near = self.nearness(old)
+            hope = self.forecast([(self.unit(i), self.parts) for i in army if self.unit(i) and self.strength(self.unit(i)) >= 3
+                                  and near.get(self.at(self.unit(i)), 10 ** 6) <= 14 * self.parts], old)
+            if hope >= 0.4:
+                return [old] + [q for q in towns if q != old]
+            self.fronts[name]["army"] = set()  # a siege without hope is given up
         if not men or not towns:
             return towns
         free = [u for u in men if u["index"] not in {g["index"] for c in self.cities for g in self.guards(self.at(c))}]
@@ -547,6 +569,9 @@ class British(Purse):
             able = [u for u in free if near.get(self.at(u), 10 ** 6) <= 14 * self.parts]
             days = min((near[self.at(u)] / self.parts for u in able), default=99)
             sure = self.forecast([(u, self.parts) for u in able], q) if able else 0
+            if sure < 0.3:
+                rank[q] = (False, 0)
+                continue
             rank[q] = (sure >= 0.8, sure * (self.objectives().get(q, 0) + 0.3) / (days + 4))
         out = sorted(towns, key=lambda q: rank[q], reverse=True)
         if out[0] != old:

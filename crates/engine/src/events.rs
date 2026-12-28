@@ -227,6 +227,8 @@ pub struct EventEngine {
     /// Sessions read new entries by index; a cloned engine (transactional
     /// rollback) carries its log with it.
     pub log: Vec<EventText>,
+    /// The pictures that scripts want beside their last texts, by the place in `log`; for the screen alone.
+    pub(crate) pictures: Vec<(usize, Vec<crate::scripts::ScriptPicture>)>,
     /// Per-civ flag words, civs 0..=7 (civ2.bak: the @INITFLAG record's
     /// `+0x88 + civ*4`).
     pub flags: [u32; 8],
@@ -418,6 +420,7 @@ impl EventEngine {
             rules_from: None,
             fired: HashSet::new(),
             log: Vec::new(),
+            pictures: Vec::new(),
             flags: [0; 8],
             continuous: 0,
             active: vec![[false; 2]; n],

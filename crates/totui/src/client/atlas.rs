@@ -197,7 +197,18 @@ pub(super) const IMPROVEMENT_PICTURES: u32 = 68;
 /// The first wonder's row in `@IMPROVE`.
 const WONDERS_FROM: u32 = 40;
 impl Atlas {
+    /// The pictures of a game, and those beside the words of its scripts.
     pub fn load(resources: &Resources) -> Result<Self, String> {
+        let mut atlas = Self::of_the_game(resources)?;
+        for (file, image) in &resources.told_pictures {
+            let (w, h) = image.dimensions();
+            let rgba = image.as_raw().clone();
+            atlas.sprites.insert(told_name(file), Sprite { w, h, rgba });
+        }
+        Ok(atlas)
+    }
+
+    fn of_the_game(resources: &Resources) -> Result<Self, String> {
         if resources.isotrident.is_some() {
             return super::isotrident::atlas(resources);
         }
@@ -646,11 +657,50 @@ impl Atlas {
     }
 }
 
+/// The name of a picture beside a script's words: letters and digits, whatever its path is.
+fn told_name(file: &str) -> String {
+    let mark = file.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3)
+    });
+    format!("told-{mark:016x}")
+}
+
+/// The name of the picture a script wants.
+pub(super) fn told_picture(picture: &engine::scripts::ScriptPicture) -> String {
+    let name = told_name(&engine::scripts::plain(&picture.file));
+    match picture.part {
+        Some([x, y, w, h]) => format!("{name}@{x}.{y}.{w}.{h}"),
+        None => name,
+    }
+}
+
 impl Atlas {
+    /// `x.y.w.h` of a picture.
+    fn part(&self, whole: &str, part: &str) -> Option<Sprite> {
+        let whole = self.sprites.get(whole)?;
+        let numbers: Option<Vec<usize>> = part.split('.').map(|n| n.parse().ok()).collect();
+        let [x, y, w, h] = numbers?[..] else {
+            return None;
+        };
+        let (right, bottom) = (x.checked_add(w)?, y.checked_add(h)?);
+        if w == 0 || h == 0 || right > whole.w as usize || bottom > whole.h as usize {
+            return None;
+        }
+        let row = |y: usize| &whole.rgba[4 * (y * whole.w as usize + x)..][..4 * w];
+        Some(Sprite {
+            w: w as u32,
+            h: h as u32,
+            rgba: (y..bottom).flat_map(row).copied().collect(),
+        })
+    }
+
     /// A picture by its name. `terrain-2-1~3...s` is the ground `terrain-2-1` with the edges `edge-3-0` and `edge-s-3`
     /// on it, a place for each quarter: put together once and drawn as one picture. `terrain-2-1+river-3+road-1` are the
     /// pictures of a tile one over the other ([`together`]); those that the sheets lack are left out.
     pub fn picture(&self, name: &str) -> Option<Cow<'_, Sprite>> {
+        if let Some((whole, part)) = name.split_once('@') {
+            return self.part(whole, part).map(Cow::Owned);
+        }
         if name.contains('+') {
             let mut layers = name.split('+').filter_map(|layer| self.picture(layer));
             let mut out = layers.next()?.into_owned();

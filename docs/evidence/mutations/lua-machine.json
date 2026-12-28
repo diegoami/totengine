@@ -86,7 +86,7 @@
  ],
  [
   "the clock does not stop it",
-  "if late || before",
+  "if self.gave_up() || before",
   "if before"
  ],
  [

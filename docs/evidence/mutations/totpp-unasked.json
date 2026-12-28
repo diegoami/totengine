@@ -1,0 +1,12 @@
+[
+  [
+    "the mends come in every game",
+    "self.corrections & UNASKED != 0",
+    "true || self.corrections & UNASKED != 0"
+  ],
+  [
+    "they never come",
+    "self.corrections & UNASKED != 0",
+    "false && self.corrections & UNASKED != 0"
+  ]
+]

@@ -246,6 +246,15 @@ when a later fix added breakages.
 | `totpp.json` | `crates/engine/src/totpp.rs` | `totpp` | 26 |
 | `totpp-production.json` | `crates/engine/src/totpp/production.rs` | `totpp` | 7 |
 | `unit-shields.json` | `crates/engine/src/production.rs` | `totpp` | 4 |
+| `land-roles.json` | `crates/engine/src/native_ai.rs` | `land_type_of_any_role` | 6 |
+| `barbarian-limit.json` | `crates/engine/src/barbarian_limit.rs` | `barbarian_limit::` | 10 |
+| `ship-disband.json` | `crates/engine/src/losses.rs` | `native_disbanded` | 5 |
+| `totpp-unasked.json` | `crates/engine/src/totpp/unasked.rs` | `unasked` | 2 |
+| `totpp-unasked-effects.json` | `crates/engine/src/effects.rs` | `unasked` | 3 |
+| `totpp-unasked-warming.json` | `crates/engine/src/pollution.rs` | `unasked` | 1 |
+| `totpp-unasked-squares.json` | `crates/engine/src/workers.rs` | `unasked` | 1 |
+| `totpp-unasked-battles.json` | `crates/engine/src/combat.rs` | `unasked` | 1 |
+| `totpp-unasked-ships.json` | `crates/engine/src/losses.rs` | `unasked` | 1 |
 | `totpp-ways.json` | `crates/engine/src/totpp/ways.rs` | `tot` | 13 |
 | `filed-groups.json` | `crates/engine/src/research.rs` | `files_own_groups` | 3 |
 | `event-rules.json` | `crates/engine/src/events.rs`, `player.rs` | `event_rules`, `random_delay` | 11 |

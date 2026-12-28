@@ -101,6 +101,14 @@ Persians. Nine turns without looking cost five points, as three turns did in gam
 ships, save 1,000 gold, and take the other ten points in the **last three turns**: Tyre and Memphis from the sea, Sardis, Ephesus,
 Ancyra and Gaza with Diplomats. That is 21 exactly.
 
+## A trial: the banker (seeds 11 to 14, development)
+
+The idea came from West Rome: stay home, settle, sell what the shields make, and buy everything on the last days. The west would cost about 2,600
+gold at the prices I was asked early on, Gaza about 500, and Tyre and Memphis would have to be stormed as well: 21 points exactly. A program that only did the
+first half had **1,662, 389, 2,161 and 1,495 gold on turn 135**, and in two of the four games it had lost three points at home by then. So home alone does
+not pay for it. Hannibal's lesson does not carry over either: no unit that can be built here ignores walls, stacks die as one, and Macedonia
+makes 16 shields a turn where Carthage made 140.
+
 ## What is known now
 
 1. A stack in the open dies as one. Three to a square, on hills or in forest, or in a city.

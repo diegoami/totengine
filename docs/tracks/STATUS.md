@@ -281,6 +281,8 @@ Pull request 925 merged: both clients can show a game on several maps, one at a 
 
 Pull request 926 merged: Hannibal is won by hand as the Carthaginians, and a program follows the plan; it is still to be judged. Gate at 5772c0d2: Rust 1541 passed, 0 failed, 29 ignored; desktop 315 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The hand game plays on commit 00fc4a2.
 
+Pull request 927 merged: a better computer player of our own (builtin-2) for watched scenarios, Midgard's own pictures, and the empty layer for characters. Gate at 30718355: Rust 1557 passed, 0 failed, 29 ignored; desktop 316 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Outside check of builtin-2: 5.3 -> 20.0 points, better in 32 of 32 games.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

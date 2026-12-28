@@ -19,6 +19,7 @@ pub mod air;
 pub mod airdrop;
 mod allocation;
 pub mod automate;
+mod barbarian_limit;
 mod barbarian_turn;
 pub mod barbarian_unit;
 pub mod barbarians;
@@ -443,6 +444,9 @@ pub struct WorldState {
     pub(crate) terrain_closed: bool,
     /// The corrections this game has asked for ([`WorldState::corrected`]); not part of the checksum.
     pub(crate) corrections: u32,
+    /// The barbarians' units on each landmass as their cities last left them ([`barbarian_limit`]). Not part of the checksum:
+    /// it follows from what was played.
+    pub(crate) barbarians_ashore: Option<Box<[u16; 256]>>,
     /// The units that MOVEUNIT has sent and that are still under way, by slot and own number. Not part of the checksum:
     /// it follows from the events, and where the units stand is.
     pub(crate) sent: Vec<(usize, u32)>,
@@ -556,6 +560,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         long_moves: Default::default(),
         terrain_closed: false,
         corrections: 0,
+        barbarians_ashore: None,
         sent: Vec::new(),
         name_counters: sav.name_counters,
         city_lists: None,

@@ -1,0 +1,17 @@
+[
+  [
+    "the advance stays counted",
+    "self.research[c].acquired.wrapping_sub(1)",
+    "self.research[c].acquired"
+  ],
+  [
+    "a negative number is refused always",
+    "*amount < 0 && !self.mended()",
+    "*amount < 0"
+  ],
+  [
+    "a negative number is taken always",
+    "*amount < 0 && !self.mended()",
+    "*amount < 0 && false"
+  ]
+]

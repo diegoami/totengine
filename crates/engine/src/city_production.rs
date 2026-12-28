@@ -664,11 +664,11 @@ pub fn sale_value(cost: u8, rows: u8) -> i32 {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::rng::GameRng;
 
-    fn authored_city(cost: u8, rows: u8) -> (WorldState, Rules) {
+    pub(crate) fn authored_city(cost: u8, rows: u8) -> (WorldState, Rules) {
         let mut text = format!("@COSMIC\n3\n2\n2\n10\n{rows}\n@UNITS\n");
         for i in 0..2 {
             text.push_str(&format!(

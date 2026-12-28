@@ -2,22 +2,32 @@
   "source": "native probe against the driver",
   "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
   "declaration": "Hold unit visits of `original-units-1` games of the installed scenarios against the unpatched ToT unit loop. The Rust test plays the five installed scenarios that the policy accepts, one of them (AE 1200 BC) with four road steps to a move, 40 turns each, from the plans their files hold, with a person who only answers and ends turns; and two saves of them, whose round goes on in the person's turn. It keeps the world before every visit that the 21st run cut off, and before one other visit for each game, unit role and span of two turns. The comparison is that of tools/ai_visit_live_check.py, with each scenario's own Rules.txt, scenario flags and maps.",
-  "visits": 1182,
+  "visits": 1252,
   "visits_by_role": {
     "cut 0 attack": {
-      "equal": 141
+      "equal": 197
     },
     "cut 1 defend": {
-      "equal": 6
+      "equal": 7
+    },
+    "cut 2 warship on land": {
+      "equal": 1
+    },
+    "cut 3 air on land": {
+      "equal": 1,
+      "different": 1
+    },
+    "cut 4 transport": {
+      "equal": 40
     },
     "cut 5 Settlers": {
-      "equal": 50
+      "equal": 52
     },
     "cut 6 Diplomat": {
-      "equal": 16
+      "equal": 10
     },
     "cut 7 caravan": {
-      "equal": 161
+      "equal": 115
     },
     "sample 0 attack": {
       "equal": 141,
@@ -27,135 +37,176 @@
       "equal": 143
     },
     "sample 2 warship": {
-      "equal": 120,
+      "equal": 106,
+      "different": 4
+    },
+    "sample 2 warship on land": {
+      "equal": 10,
       "different": 3
     },
+    "sample 3 air on land": {
+      "equal": 21
+    },
     "sample 4 transport": {
-      "equal": 101,
-      "different": 1
+      "equal": 100,
+      "different": 2
     },
     "sample 5 Settlers": {
       "equal": 100
     },
     "sample 6 Diplomat": {
-      "equal": 67
+      "equal": 65
     },
     "sample 7 caravan": {
-      "equal": 128,
+      "equal": 129,
       "different": 2
     }
   },
   "runs_by_role": {
     "cut 0 attack": {
-      "equal": 2241
+      "equal": 3203
     },
     "cut 1 defend": {
-      "equal": 91
+      "equal": 114
+    },
+    "cut 2 warship on land": {
+      "equal": 11
+    },
+    "cut 3 air on land": {
+      "equal": 18,
+      "different": 1
+    },
+    "cut 4 transport": {
+      "equal": 443
     },
     "cut 5 Settlers": {
-      "equal": 571
+      "equal": 594
     },
     "cut 6 Diplomat": {
-      "equal": 307
+      "equal": 167
     },
     "cut 7 caravan": {
-      "equal": 2932
+      "equal": 1926
     },
     "sample 0 attack": {
-      "equal": 403,
+      "equal": 434,
       "different": 2
     },
     "sample 1 defend": {
-      "equal": 173
+      "equal": 164
     },
     "sample 2 warship": {
-      "equal": 450,
+      "equal": 412,
+      "different": 4
+    },
+    "sample 2 warship on land": {
+      "equal": 63,
       "different": 3
     },
+    "sample 3 air on land": {
+      "equal": 59
+    },
     "sample 4 transport": {
-      "equal": 191,
-      "different": 1
+      "equal": 178,
+      "different": 2
     },
     "sample 5 Settlers": {
-      "equal": 134
+      "equal": 133
     },
     "sample 6 Diplomat": {
-      "equal": 195
+      "equal": 194
     },
     "sample 7 caravan": {
-      "equal": 425,
+      "equal": 436,
       "different": 2
     }
   },
   "cut_off_visits": {
     "caravan, land: free steps to and fro, one goal, mission c": {
-      "equal; cut off by the original too": 112
-    },
-    "caravan, land: refusals on one tile, no go-to, mission c": {
-      "equal; cut off by the original too": 43
-    },
-    "attack, land: refusals on one tile, no go-to, mission D": {
-      "equal; cut off by the original too": 40
+      "equal; cut off by the original too": 59
     },
     "attack, land: free steps along a way, one goal, mission 1": {
-      "equal; cut off by the original too": 37
+      "equal; cut off by the original too": 47
     },
-    "Settlers, land: refusals on one tile, no go-to, mission c": {
-      "equal; cut off by the original too": 32
+    "caravan, land: refusals on one tile, no go-to, mission c": {
+      "equal; cut off by the original too": 47
     },
-    "attack, land: free steps to and fro, one goal, mission 1": {
-      "equal; cut off by the original too": 21
+    "attack, land: refusals on one tile, no go-to, mission D": {
+      "equal; cut off by the original too": 44
     },
     "attack, land: free steps along a way, one goal, mission 9": {
-      "equal; cut off by the original too": 19
+      "equal; cut off by the original too": 40
     },
-    "Diplomat, land: free steps to and fro, one goal, mission S": {
-      "equal; cut off by the original too": 11
+    "attack, land: free steps to and fro, one goal, mission 1": {
+      "equal; cut off by the original too": 39
+    },
+    "transport, sea: refusals on one tile, no go-to, mission T": {
+      "equal; cut off by the original too": 38
+    },
+    "Settlers, land: refusals on one tile, no go-to, mission c": {
+      "equal; cut off by the original too": 33
     },
     "Settlers, land: refusals on one tile, no go-to, mission s": {
-      "equal; cut off by the original too": 10
-    },
-    "attack, land: free steps to and fro, no go-to, mission 9": {
-      "equal; cut off by the original too": 10
+      "equal; cut off by the original too": 11
     },
     "attack, land: free steps along a way, no go-to, mission 9": {
+      "equal; cut off by the original too": 11
+    },
+    "attack, land: free steps to and fro, no go-to, mission 9": {
       "equal; cut off by the original too": 7
     },
-    "Settlers, land: refusals on one tile, no go-to, mission B": {
-      "equal; cut off by the original too": 5
+    "caravan, land: free steps along a way, one goal, mission c": {
+      "equal; cut off by the original too": 6
     },
-    "attack, land: paid steps along a way, one goal, mission 9": {
+    "Settlers, land: refusals on one tile, no go-to, mission B": {
       "equal; cut off by the original too": 5
     },
     "Diplomat, land: free steps along a way, one goal, mission S": {
       "equal; cut off by the original too": 4
     },
-    "caravan, land: free steps along a way, one goal, mission c": {
+    "Diplomat, land: free steps to and fro, one goal, mission S": {
+      "equal; cut off by the original too": 4
+    },
+    "attack, land: paid steps to and fro, no go-to, mission 9": {
       "equal; cut off by the original too": 3
     },
     "defend, land: refusals on one tile, no go-to, mission D": {
       "equal; cut off by the original too": 3
     },
-    "Settlers, land: free steps along a way, one goal, mission 1": {
-      "equal; the original's visit ends: found-city": 1,
-      "equal; cut off by the original too": 1
+    "Diplomat, land: free steps to and fro, no go-to, mission S": {
+      "equal; cut off by the original too": 2
+    },
+    "Settlers, land: free steps to and fro, one goal, mission 1": {
+      "equal; cut off by the original too": 2
+    },
+    "attack, land: paid steps along a way, no go-to, mission 9": {
+      "equal; cut off by the original too": 2
+    },
+    "attack, land: refusals to and fro, no go-to, mission D": {
+      "equal; cut off by the original too": 2
     },
     "caravan, land: refusals to and fro, one goal, mission c": {
       "equal; cut off by the original too": 2
     },
-    "defend, land: free steps along a way, one goal, mission 1": {
+    "defend, land: free steps to and fro, one goal, mission 1": {
       "equal; cut off by the original too": 2
     },
-    "Diplomat, land: free steps to and fro, no go-to, mission S": {
-      "equal; cut off by the original too": 1
+    "transport, sea: refusals to and fro, one goal, mission T": {
+      "equal; cut off by the original too": 2
     },
     "Settlers, land: refusals to and fro, one goal, mission s": {
       "equal; cut off by the original too": 1
     },
-    "attack, land: paid steps along a way, no go-to, mission 9": {
+    "air, land: paid steps along a way, no go-to, mission 9": {
+      "different; cut off by the original too": 1
+    },
+    "air, land: refusals on one tile, no go-to, mission D": {
       "equal; cut off by the original too": 1
     },
-    "attack, land: refusals to and fro, no go-to, mission D": {
+    "attack, land: free steps along a way, one goal, mission d": {
+      "equal; cut off by the original too": 1
+    },
+    "attack, land: paid steps along a way, one goal, mission 9": {
       "equal; cut off by the original too": 1
     },
     "caravan, land: free steps along a way, one goal, mission 9": {
@@ -163,12 +214,23 @@
     },
     "defend, land: free steps along a way, one goal, mission 9": {
       "equal; cut off by the original too": 1
+    },
+    "defend, land: free steps along a way, one goal, mission F": {
+      "equal; cut off by the original too": 1
+    },
+    "warship, land: refusals on one tile, no go-to, mission D": {
+      "equal; cut off by the original too": 1
     }
   },
   "first_differences": {
-    "sample 2 warship: after a read of stack garbage (-0x11c): elsewhere: other units": 3,
-    "sample 0 attack: goto-x,goto-y": 2,
+    "sample 2 warship: after a read of stack garbage (-0x11c): elsewhere: other units": 4,
+    "sample 2 warship on land: goes on: runs": 2,
     "sample 7 caravan: goes on: meeting": 2,
+    "cut 3 air on land: x,y,step,goto-x,goto-y,noticed": 1,
+    "sample 0 attack: goto-x,goto-y": 1,
+    "sample 0 attack: goes on: meeting": 1,
+    "sample 2 warship on land: goes on: meeting": 1,
+    "sample 4 transport: after a read of stack garbage (-0x16c): work": 1,
     "sample 4 transport: after a read of stack garbage (-0x11c): mission,goto-x,goto-y": 1
   },
   "visits_by_scenario": {
@@ -181,12 +243,12 @@
       "of": 88
     },
     "Roman Civil Wars": {
-      "equal": 154,
-      "of": 157
+      "equal": 222,
+      "of": 229
     },
     "Constantine": {
-      "equal": 401,
-      "of": 401
+      "equal": 397,
+      "of": 399
     },
     "AE 1200 BC": {
       "equal": 140,

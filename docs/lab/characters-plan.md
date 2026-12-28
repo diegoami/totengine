@@ -217,7 +217,7 @@ Fixed here before anything is built. Always the character in West Rome's seat ag
 - Games of `original-units-1` and `builtin-1` stay equal, order log by order log, in the four scenarios of the bench.
 - If slice 2 falls, the plan does not carry over to this AI, and that is the answer.
 
-Watched seats only. A game a person plays against a character needs the sheet's name in the save, which is not done without the owner's word.
+Watched seats only. **Decided by the owner, 2026-12-28:** our own AIs do not become opponents in a person's game; the purpose is scenarios that play as meant and are won. So a person against a character is off the list, and with it the save format it would have needed.
 
 ### Slice 2: tuning, and what is judged
 

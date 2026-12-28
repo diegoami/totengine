@@ -296,3 +296,23 @@ The gain is most likely real, but a slice stays only with 3 points, and no form 
 The cities of a named civ early: it was to come only if slice 2 left gold over, and the program without them lost nothing that could be shown.
 
 So **West Rome's character is slice 2.** What is left is the final test on seeds 6901 to 6924.
+
+## 8. The next one: the British of the Falklands
+
+*A look before a design, 2026-12-28; nothing is built.* `tools/player/falklands.py` on `c6528871` with one part of its plan left out at a time, seeds 5001 to 5012, never used before (*engine runs*). Argentina's points decide: the fewer, the better.
+
+| Left out | Won of 12 | Decisive | Argentina's points, mean |
+| --- | ---: | ---: | ---: |
+| nothing | 12 | 9 | 0.8 |
+| the aircraft: they stay where they are | 5 | 2 | 4.8 |
+| the transports: nobody is landed | 7 | 4 | 4.2 |
+| hunting what stands beside a taken city | 11 | 8 | 1.2 |
+| sailing on turn 0 | 12 | 10 | 0.5 |
+| guards sent from city to city | 12 | 10 | 0.5 |
+| buying, and the fleet in port | 12 | 10 | 0.5 |
+| luxuries against riots | 12 | 9 | 0.8 |
+| *the original's AI in the seat* | *4* | *3* | *5.2* |
+
+One game of the original's AI (seed 5008) ended before the deadline with only the British left, and counts as their conquest.
+
+**The blow carries it, from the air and by landing.** Of the rest nothing shows in twelve games. So this character needs what West Rome's did not: aircraft that strike a city's defenders and come home, and troops who land beside it and walk in, on the same turn. `purse` and `envoys` do nothing for it.

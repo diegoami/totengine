@@ -420,7 +420,7 @@ Added when section 7 was judged and before any of these games was looked at: sin
 | with ships, without the skill | 5 | 41.5 | | 43 |
 | with ships and the skill | 0 | 43.0 | 0.125 | 48 |
 
-"Ended by his death" are the games that stopped before the last turn without a verdict; that this is the reason was seen in the three games traced before, not looked up in each of these.
+"Ended by his death" are the games that stopped before the last turn without a verdict; the author's message was looked up in the two without ships, not in the five with them.
 
 **The skill holds and stays in `builtin-2`.** No game ends that way with it, and the mean is not lower. Few games end that way without it, so by the count of the games alone the use is likely and not sure (7 of 96 against none). With ships Carthage then wins all 48, 47 of them at 43 objectives and one at 42.
 

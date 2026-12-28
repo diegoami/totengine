@@ -17,3 +17,5 @@ A policy of its own for watched scenarios and the arena, chosen by name (`--bots
 **`docs/watching.md`**: the row `--bots=` can name `builtin-2` as our newer one. It shows most in one or two seats among another bot; with it in every seat the fronts of Napoleon and Constantine hardly move. Three games with commands: section 6 of the lab's report.
 
 **`docs/architecture.md`** or wherever the skills are listed: `skills/odds.rs`, the chance of a battle on land and who defends; `skills/landing.rs`, soldiers over the sea in waves; `skills/keep.rs`, a unit whose death loses the game stays far from the enemy (Hannibal, from part 2 on); `skills/tiles.rs`, ways by land and sea for these. For any policy; `builtin-2` uses all but the landing.
+
+**`docs/scenario-engine-baseline.json`**, again: `skills/keep.rs` changes the pinned `events.rs`, `human.rs` and `player.rs`: the observation of a policy that looks closer names the units whose death ends the game, read from the events in force. No event, trigger, action or save changed.

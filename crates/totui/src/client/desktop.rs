@@ -104,12 +104,6 @@ fn color(s: &str) -> Color {
     };
     Color::RGBA((n >> 16) as u8, (n >> 8) as u8, n as u8, cover)
 }
-/// "?" opens the keyboard help (#284) and "." shows the next map. Taken from text input, not a keycode, so they work on
-/// any layout.
-fn typed(text: &str) -> Option<Input> {
-    matches!(text, "?" | ".").then(|| Input::Key { key: text.into() })
-}
-
 fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
     if ctrl {
         if shift {
@@ -126,6 +120,11 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
             Keycode::O => Some("Ctrl+o".into()),
             _ => None,
         };
+    }
+    // Without an open field there is no text input (it is switched off), so these go by the key: `?` stands over the slash
+    // of English keyboards and over the `ß` of German ones.
+    if k == Keycode::Question || shift && (k == Keycode::Slash || k.into_i32() == 0xDF) {
+        return Some("?".into());
     }
     if shift {
         match k {
@@ -172,6 +171,7 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
         Keycode::Space => " ",
         Keycode::Plus | Keycode::Equals => "+",
         Keycode::Minus => "-",
+        Keycode::Period => ".",
         Keycode::A => "a",
         Keycode::B => "b",
         Keycode::V => "v",
@@ -548,7 +548,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                                 value: e.value,
                             })
                         }
-                        None => typed(&text),
+                        None => None,
                     }
                 }
                 Event::KeyDown {
@@ -1341,9 +1341,9 @@ mod tests {
 
     #[test]
     fn original_keys_and_modifiers_are_preserved() {
-        assert_eq!(typed("."), Some(Input::Key { key: ".".into() }));
-        assert_eq!(typed("?"), Some(Input::Key { key: "?".into() }));
-        assert_eq!(typed("a"), None);
+        assert_eq!(key(Keycode::Period, false, false).as_deref(), Some("."));
+        assert_eq!(key(Keycode::Slash, true, false).as_deref(), Some("?"));
+        assert_eq!(key(Keycode::Slash, false, false), None);
         for (k, want) in [
             (Keycode::A, "a"),
             (Keycode::B, "b"),

@@ -419,6 +419,14 @@ impl WorldState {
     }
 
     fn production_city(&self, civ: u8, index: usize) -> Result<(), &'static str> {
+        self.own_city(civ, index)?;
+        if self.human_mask & (1 << civ) == 0 {
+            return Err("requires a human surface city");
+        }
+        Ok(())
+    }
+
+    fn own_city(&self, civ: u8, index: usize) -> Result<(), &'static str> {
         let city = self.cities.get(index).ok_or("no such city")?;
         if city.city_id == 0 {
             return Err("no such city");
@@ -426,7 +434,7 @@ impl WorldState {
         if civ >= 8 || city.owner & 15 != u16::from(civ) {
             return Err("not your city");
         }
-        if city.map_id != 0 || self.human_mask & (1 << civ) == 0 {
+        if city.map_id != 0 {
             return Err("requires a human surface city");
         }
         Ok(())
@@ -447,6 +455,17 @@ impl WorldState {
         index: usize,
     ) -> Result<HurryQuote, &'static str> {
         self.production_city(civ, index)?;
+        self.hurry_price(rules, civ, index)
+    }
+
+    /// [`Self::quote_hurry`] for a computer's city too, where the policy buys as a person does.
+    pub(crate) fn hurry_price(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        index: usize,
+    ) -> Result<HurryQuote, &'static str> {
+        self.own_city(civ, index)?;
         let city = &self.cities[index];
         if city.flags & crate::totpp::BOUGHT != 0 {
             return Err(crate::totpp::LOCKED);
@@ -500,7 +519,7 @@ impl WorldState {
         index: usize,
         expected: HurryQuote,
     ) -> Result<(), &'static str> {
-        let current = self.quote_hurry(rules, civ, index)?;
+        let current = self.hurry_price(rules, civ, index)?;
         if current != expected {
             return Err("stale purchase quote");
         }

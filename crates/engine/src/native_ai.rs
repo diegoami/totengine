@@ -571,6 +571,7 @@ impl WorldState {
                 .is_some_and(|u| u.owner == civ && self.orders_kind(rules, u.type_id))
                 && (!air_first || at.pass != 0 || self.is_air(rules, slot))
                 && self.can_act(slot)
+                && !self.is_the_plans(rules, slot)
             {
                 found = Some(slot);
             }

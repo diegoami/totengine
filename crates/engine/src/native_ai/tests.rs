@@ -59,6 +59,19 @@ pub(crate) fn with_types(count: usize) -> Rules {
     rules
 }
 
+/// [`rules`] with a Diplomat, and its type: a unit of the sixth role.
+pub(crate) fn with_envoy() -> (Rules, u8) {
+    let text = rules_text();
+    let (before, rest) = text.split_once("@UNITS\n").unwrap();
+    let (rows, after) = rest.split_once('@').unwrap();
+    let row = "Envoy, nil, 0, 2., 0, 0a, 0d, 1h, 1f, 3, 0, 6, nil, 000000000000000";
+    let units = format!("{}\n{row}", rows.trim());
+    let rules = tot_kit::parse_rules(&format!("{before}@UNITS\n{units}\n\n@{after}"));
+    let kind = units.lines().filter(|l| !l.trim().is_empty()).count() - 1;
+    assert_eq!(rules.unit_role(kind), Some(6));
+    (rules, kind as u8)
+}
+
 /// [`rules`] with one unit type in the air.
 fn airborne(kind: u8) -> Rules {
     let text = rules_text();
@@ -1737,6 +1750,27 @@ fn a_land_type_of_any_role_is_the_unit_ais_in_a_new_game() {
             assert_eq!(player.native[3], native, "{case}");
         }
     }
+}
+
+/// The player that a plan wraps around the ported AI's hands the corrections on.
+#[test]
+fn a_plans_layer_hands_the_corrections_on() {
+    struct Told(std::rc::Rc<Cell<u32>>);
+    impl Player for Told {
+        fn act(&mut self, _: &Observation) -> Order {
+            Order::EndTurn
+        }
+        fn corrected(&mut self, _: &Rules, corrections: u32) {
+            self.0.set(corrections);
+        }
+        fn fresh(&self) -> Box<dyn Player> {
+            Box::new(Told(self.0.clone()))
+        }
+    }
+    let told = std::rc::Rc::new(Cell::new(0));
+    let mut layer = crate::character::layer::Layer::new(Vec::new(), Box::new(Told(told.clone())));
+    layer.corrected(&rules(), EVERY_LAND_ROLE);
+    assert_eq!(told.get(), EVERY_LAND_ROLE);
 }
 
 /// A type destroyed after attacking is spent by the attack it wins, on land as in the air (`0x5451f3`): the

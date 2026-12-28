@@ -48,7 +48,7 @@ What you can change in the line:
 | --- | --- |
 | `--watch=FILE` | which scenario; the file as seen from your Test of Time folder. With a space in the name, quotes go around the whole word: `"--watch=Scenario/Roman Civil Wars/RomCivWars.SCN"` |
 | `--seed=16` | which game: the same number plays the same game, another number another one. Leave it out for a surprise |
-| `--bots=original-units-1` | who plays: the original game's AI, or `builtin-1`, our own |
+| `--bots=original-units-1` | who plays: the original game's AI, or our own: `builtin-2`, the better one, or `builtin-1`. One side can differ: `original-units-1,7=builtin-2` |
 | `--follow=Huns` | whom the camera follows |
 | `--turn=60` | begins to show at turn 60 |
 

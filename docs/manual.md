@@ -786,7 +786,7 @@ Both programs start a watched scenario at once when they are told which:
 | --- | --- |
 | `--watch=FILE` | the scenario, from the Test of Time folder; `CIVTOT_HOME` names that folder |
 | `--seed=N` | the same seed with the same bots plays the same game; without it a random one |
-| `--bots=WHO` | `original-units-1` (the original's AI), `builtin-1` (ToTEngine's own), or one with exceptions by civilization number: `builtin-1,1=original-units-1`. Without it, what the box would choose |
+| `--bots=WHO` | `original-units-1` (the original's AI), `builtin-1` or the better `builtin-2` (ToTEngine's own), or one with exceptions by civilization number: `builtin-1,1=original-units-1`. Without it, what the box would choose |
 | `--follow=CIV` | whom the camera follows: a name, a number or `everybody`. It does not change the game |
 | `--speed=1..4` | slow, normal, fast, fastest |
 | `--totpp=off` | without the rules the scenario asks ToTPP for; `--totpp=scenario`, with them, is the default |

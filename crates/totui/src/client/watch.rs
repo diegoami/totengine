@@ -153,6 +153,7 @@ pub(super) fn bot_name(bot: AiPolicy) -> &'static str {
         AiPolicy::OriginalUnits1 => "the original's AI",
         AiPolicy::Character1 => "a ToTEngine character",
         AiPolicy::BuiltIn1 => "ToTEngine's own AI",
+        AiPolicy::BuiltIn2 => "ToTEngine's new AI",
         AiPolicy::AiV1 => "ToTEngine's first AI",
     }
 }

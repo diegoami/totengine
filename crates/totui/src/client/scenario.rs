@@ -598,7 +598,9 @@ impl Client {
         } else {
             snapshot.take()
         };
-        let restore_as = |snapshot, lent, civ: Option<u8>| {
+        // `family`: the save is bound to the pictures of its game's family. An older one is bound to the ordinary
+        // game's, and shows those of the family all the same.
+        let restore_as = |snapshot, lent, family: bool, civ: Option<u8>| {
             let (mut resources, mut files) =
                 Resources::load_scenario_inputs(&home, &origin.path, snapshot, lent).map_err(
                     |e| format!("This checkpoint needs the scenario {}: {e}", origin.path),
@@ -608,6 +610,7 @@ impl Client {
             if let Some(civ) = civ {
                 resources.use_events_of(&mut files, civ);
             }
+            let mut pictures = family && resources.take_family_of(&home, &files)?;
             if origin.all_maps {
                 resources.on_all_maps_of(&home, &mut files)?;
             }
@@ -616,27 +619,35 @@ impl Client {
             } else {
                 resources.identity()
             };
+            if !family {
+                pictures = resources.take_family_of(&home, &files)?;
+            }
             let loaded = restore_loaded(resources, files, identity, text);
-            Ok::<_, String>((loaded, lent, own))
+            Ok::<_, String>((loaded, lent, pictures, own))
         };
-        let restore = |snapshot: Option<Vec<u8>>, lent| {
-            let (mut loaded, lent, own) = restore_as(snapshot.clone(), lent, None)?;
+        let restore = |snapshot: Option<Vec<u8>>, lent, family| {
+            let (mut loaded, lent, pictures, own) =
+                restore_as(snapshot.clone(), lent, family, None)?;
             // With events of each civ's own the saved game is bound to those of the one that is played.
             for civ in own {
                 if loaded.is_err() {
-                    let next = restore_as(snapshot.clone(), lent, Some(civ))?.0;
+                    let next = restore_as(snapshot.clone(), lent, family, Some(civ))?.0;
                     loaded = next.or(loaded);
                 }
             }
-            Ok((loaded, lent))
+            Ok((loaded, lent, pictures))
         };
-        let legacy = match restore(legacy_snapshot.clone(), true) {
-            // Saved before the folder above lent anything.
-            Ok((Err(e), true)) => match restore(legacy_snapshot, false) {
-                Ok((Ok(loaded), _)) => Ok(loaded),
-                _ => Err(e),
-            },
-            Ok((loaded, _)) => loaded,
+        let legacy = match restore(legacy_snapshot.clone(), true, true) {
+            Ok((Err(e), lent, pictures)) => {
+                // Saved before the family's pictures were taken, or before the folder above lent anything.
+                let older = [(true, pictures), (false, lent)];
+                let mut older = older.iter().filter(|o| o.1).map(|o| {
+                    let loaded = restore(legacy_snapshot.clone(), o.0, false);
+                    loaded.and_then(|l| l.0)
+                });
+                older.find(Result::is_ok).unwrap_or(Err(e))
+            }
+            Ok((loaded, ..)) => loaded,
             Err(e) => Err(e),
         };
         let (loaded, focus) = match legacy {

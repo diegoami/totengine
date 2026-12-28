@@ -6,7 +6,7 @@ and Hannibal himself, whose death loses the war from part 2 on, never fights and
 import re
 
 import hannibal
-from hannibal import LAND, LILYBAEUM, OCEAN, ROME
+from hannibal import LAND, LILYBAEUM, MESSANA, OCEAN, RHEGIUM, ROME
 
 SCENARIO, CIV = hannibal.SCENARIO, hannibal.CIV
 PLACENTIA, HADRIA, CROTON = (87, 25), (104, 52), (118, 82)
@@ -61,6 +61,37 @@ class Road(hannibal.Carthage):
                 self.attack(self.unit(best), q)
                 self.look()
         super().last_storm([i for i in ids if self.unit(i)], [i for i in fighters if self.unit(i)])
+
+    # Lilybaeum's men.
+
+    def islanders(self):
+        return [u for u in self.units if self.zone(u) == "sicily" and self.fighter(u)]
+
+    def waiting(self, port, guards=True):
+        """Eight men stay in Sicily until Lilybaeum is ours, for its time comes late and nobody else would be there."""
+        men = super().waiting(port, guards)
+        if port == MESSANA and not self.city_at(LILYBAEUM) and self.part >= 2:
+            stay = {u["index"] for u in sorted(self.islanders(), key=lambda u: -self.strength(u))[:8]}
+            men = [u for u in men if u["index"] not in stay]
+        return men
+
+    def shipping(self):
+        super().shipping()
+        if not self.due(LILYBAEUM) or self.part < 4 or len(self.islanders()) >= 8 or not self.city_at(MESSANA) or not self.city_at(RHEGIUM):
+            return
+        for u in sorted((u for u in self.units if self.zone(u) == "italy" and self.fighter(u) and self.fit(u) and u["moves_left"] > 0),
+                        key=lambda u: self.apart(self.at(u), RHEGIUM))[:10]:
+            if self.at(u) != RHEGIUM:
+                self.travel(u, RHEGIUM)
+        for s in [u["index"] for u in self.fleet() if self.apart(self.at(u), MESSANA) <= 6 and u["moves_left"] > 0]:
+            ship = self.unit(s)
+            if self.at(ship) != RHEGIUM and not self.here(self.at(ship), LAND) or self.at(ship) == MESSANA:
+                ship = self.go(ship, RHEGIUM)
+            men = [u for u in self.here(RHEGIUM, LAND) if self.fighter(u) and self.fit(u)][:3]
+            if ship and self.at(ship) == RHEGIUM and men and ship["moves_left"] > 0:
+                self.board(ship, men)
+                self.go(self.unit(s), MESSANA)
+                self.look()
 
     # The man himself.
 

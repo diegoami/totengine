@@ -15,6 +15,7 @@
 use super::*;
 use engine::movement::{movement_allowance, MovementInput, OCEAN_TERRAIN};
 use engine::player::{Observation, UnitView};
+use engine::totpp::ways::Cost;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -126,7 +127,6 @@ pub(super) fn plan(rules: &tot_kit::Rules, o: &Observation, u: &UnitView) -> Pla
     let domain = rules.unit_domain(usize::from(u.type_id)).unwrap_or(0);
     let full = full_moves(rules, o, u);
     let parts = o.movement_parts;
-    let road = parts / rules.road_multiplier().unwrap_or(3).max(1);
     let mut blocked = vec![false; tiles];
     let zoc = zones(o);
     let refuses = holds(rules, u);
@@ -155,7 +155,7 @@ pub(super) fn plan(rules: &tot_kit::Rules, o: &Observation, u: &UnitView) -> Pla
             return None;
         }
         if domain != 0 {
-            return Some(3);
+            return Some(parts);
         }
         let left = o.seen.get(from).copied().flatten();
         let along = |way: fn(&engine::player::TileView) -> bool| {
@@ -166,19 +166,23 @@ pub(super) fn plan(rules: &tot_kit::Rules, o: &Observation, u: &UnitView) -> Pla
             let dx = x.abs_diff(nx);
             dx == 1 || dx == o.w2 - 1
         };
-        Some(if along(|t| t.rail) {
-            0
-        } else if flags & ALL_AS_ROAD != 0
-            || along(|t| t.road)
-            || (diagonal && tile.river && left.is_some_and(|t| t.river))
-        {
-            road.max(1)
+        let cost = if along(|t| t.rail) {
+            o.ways.rail
+        } else if flags & ALL_AS_ROAD != 0 {
+            o.ways.alpine
+        } else if along(|t| t.road) {
+            o.ways.road
+        } else if diagonal && tile.river && left.is_some_and(|t| t.river) {
+            o.ways.river
         } else {
-            rules
-                .terrain_move_cost(usize::from(tile.terrain))
-                .unwrap_or(1)
-                .max(1)
-                * parts
+            Cost::Ground
+        };
+        Some(match cost {
+            Cost::Parts(n) => n,
+            Cost::Ground => {
+                let ground = rules.terrain_move_cost(usize::from(tile.terrain));
+                ground.unwrap_or(1).max(1) * parts
+            }
         })
     };
     if origin >= tiles {

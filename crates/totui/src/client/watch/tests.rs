@@ -74,9 +74,10 @@ fn rome(scratch: &Path) -> Option<Client> {
     let mut c = Client::with_fallback(home, scratch.join("saves"), None);
     c.seed = "7".into();
     c.pick_scenario(file).unwrap();
-    // The bot of these expectations, whatever the engine proposes.
+    // The bot and the rules of these expectations, whatever the engine proposes.
     if let Some(Modal::ScenarioStart(choice)) = &mut c.modal {
         choice.picked = true;
+        choice.totpp_rules = false;
     }
     click(&mut c, "Watch: ToTEngine's own AI plays every civ");
     Some(c)

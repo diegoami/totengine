@@ -51,6 +51,12 @@ fn a_wrong_word_says_what_fits() {
         ("--watch=x|--watch=y", "--watch is there twice"),
         ("--watch=x|--seed=-1", "a whole number from 0"),
         ("--watch=x|--seed=", "--seed needs a value"),
+        ("--watch=x|--totpp=on", "off does not"),
+        ("--totpp=off", "goes with --watch=FILE"),
+        (
+            "--replay=x|--totpp=off",
+            "--totpp does not go with --replay",
+        ),
         ("--watch=x|--speed=0", "1 is slow"),
         ("--watch=x|--speed=5", "4 fastest"),
         ("--watch=x|--bots=nobody", "original-units-1,3=builtin-1"),

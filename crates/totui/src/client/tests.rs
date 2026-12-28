@@ -7,6 +7,7 @@ mod own_list;
 mod replay;
 mod seats;
 mod start;
+mod totpp;
 mod versions;
 
 use super::*;
@@ -12251,8 +12252,10 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         assert_eq!(text.contains(" opening-events"), asks, "{path}");
         // Its rules close a terrain, and both ways to begin keep units off it.
         assert!(text.contains(" close-terrain\n"), "{path}");
-        // Its Assassin is destroyed after attacking.
-        assert!(text.contains(" corrections 29\n"), "{path}");
+        // Its Assassin is destroyed after attacking, and it asks ToTPP for rules about battles and movement.
+        let which = 29 | engine::totpp::ALL_PARTS;
+        let asked = format!(" corrections {which}\n");
+        assert!(text.contains(&asked), "{path}");
         // New cities are called after the tribes' lists, from where the file stands.
         assert!(text.contains(" city-names "), "{path}");
         let session = &c.loaded.as_ref().unwrap().session;

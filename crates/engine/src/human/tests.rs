@@ -4007,6 +4007,52 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
     assert!(!late.game.world.corrected(crate::air::SPENT_ATTACKERS));
 }
 
+/// The rules a scenario asks ToTPP for (`crate::totpp`): a new game has them, unless the player leaves them out; a saved
+/// one goes on as it began; and rules without a row that differs know no such correction.
+#[test]
+fn a_new_game_follows_the_rules_its_scenario_asks_totpp_for() {
+    use crate::totpp::SCENARIO_RULES;
+    let save = crate::tests_support::rail_loop_save((23, 7), (40, 32), false);
+    let policy = crate::campaign::AiPolicy::AiV1;
+    let asking = |rows: &str| {
+        let mut rules = rules();
+        crate::totpp::tests::add(&mut rules, rows);
+        rules
+    };
+    let start =
+        |rules| HumanSession::scenario("test.sav", &save, rules, None, 1, policy, 9).unwrap();
+    for (rows, unwanted, written) in [
+        ("NoStackKills, 1", 0, 20 | SCENARIO_RULES),
+        ("NoStackKills, 1", crate::totpp::ALL_PARTS, 20),
+        ("NoStackKills, 0", 0, 20),
+        (
+            "RailroadMultiplier, 1, 5",
+            0,
+            20 | crate::totpp::SCENARIO_MOVEMENT,
+        ),
+        ("RailroadMultiplier, 1, 5", crate::totpp::ALL_PARTS, 20),
+        ("RoadMultiplier, 1, 3", 0, 20),
+    ] {
+        let mut s = start(asking(rows));
+        s.ask_corrections_but(unwanted).unwrap();
+        assert_eq!(s.follows_totpp_rules(), written != 20, "{rows}");
+        choose(&mut s);
+        send(&mut s, Command::EndTurn);
+        let text = s.checkpoint("x");
+        assert!(
+            text.contains(&format!(" corrections {written}\n")),
+            "{rows}"
+        );
+        let source = Some((save.as_slice(), None));
+        let loaded = HumanSession::restore_with(asking(rows), "x", &text, source).unwrap();
+        assert_eq!(loaded.follows_totpp_rules(), written != 20, "{rows}");
+        assert_eq!(loaded.checkpoint("x"), text);
+        // A game without them cannot take them up when it has begun.
+        s.ask_corrections().unwrap();
+        assert_eq!(s.follows_totpp_rules(), written != 20, "{rows}");
+    }
+}
+
 /// The remark line of the shipped `@UNITS` that begins with `:` (`UNIT_TABLE`): no city offers it, in no game. A new
 /// game's rules end where the original's do, for its players too; an older game goes on with the unit more, so that it
 /// replays.
@@ -4074,4 +4120,57 @@ fn a_remark_of_the_file_is_no_unit() {
         let again = HumanSession::restore(with_remark(), "x", &text).unwrap();
         assert_eq!((again.view(), again.checkpoint("x")), (s.view(), text));
     }
+}
+
+/// The leaders' groups of advances are the file's, which the original's loader puts over the rules' (`0x45f285`): a new
+/// game asks for it where they differ in a group that has an advance, and what was begun without goes on without.
+#[test]
+fn the_files_own_groups_of_advances_hold() {
+    let plain = crate::tests_support::rail_loop_save((23, 7), (40, 32), false);
+    let policy = crate::campaign::AiPolicy::AiV1;
+    let with_groups = || {
+        let mut rules = rules();
+        let more = "@CIVILIZE2\n3\n0\n\n@LEADERS2\n00020000\n00020000\n00020000\n00020000\n00020000\n00020000\n00020000\n00020000\n";
+        let sections = tot_kit::parse_rules(more).sections;
+        for name in ["CIVILIZE2", "LEADERS2"] {
+            rules
+                .sections
+                .extend([(name.to_string(), sections[name].clone())]);
+        }
+        rules
+    };
+    let asked = |save: &[u8]| {
+        let mut s =
+            HumanSession::scenario("test.sav", save, with_groups(), None, 1, policy, 9).unwrap();
+        s.ask_corrections().unwrap();
+        s
+    };
+    let leader = |s: &HumanSession| s.game.world.ai_state.leader_ids[1] as usize;
+    let flag = |s: &HumanSession, tech| s.game.world.tech_group_flag(&s.game.rules, 1, tech);
+    let ruled = with_groups().leader_groups();
+    let file = |change: &dyn Fn(&mut tot_kit::LeaderGroups)| {
+        let (mut save, mut groups) = (plain.clone(), ruled);
+        change(&mut groups);
+        save[29728..29896].copy_from_slice(groups.as_flattened());
+        save
+    };
+    // As the rules have them, or otherwise only in a group without an advance: nothing to ask for.
+    for same in [file(&|_| ()), file(&|g| g[3][5] = 1)] {
+        assert!(asked(&same).checkpoint("x").contains(" corrections 20\n"));
+    }
+    let who = leader(&asked(&plain));
+    assert!(asked(&file(&|g| g[who][3] = 0))
+        .checkpoint("x")
+        .contains(" corrections 65556\n"));
+    let other = file(&|g| (g[who][3], g[who][0]) = (0, 1));
+    let s = asked(&other);
+    let text = s.checkpoint("x");
+    assert!(text.contains(&format!(" corrections {}\n", 20 + 65536)));
+    assert_eq!((flag(&s, 0), flag(&s, 1)), (0, 1));
+    let source = Some((other.as_slice(), None));
+    let again = HumanSession::restore_with(with_groups(), "x", &text, source).unwrap();
+    assert_eq!((flag(&again, 0), flag(&again, 1)), (0, 1));
+    let old =
+        HumanSession::scenario("test.sav", &other, with_groups(), None, 1, policy, 9).unwrap();
+    assert_eq!((flag(&old, 0), flag(&old, 1)), (2, 0));
 }

@@ -323,6 +323,7 @@ impl OriginalCapture {
                 lua: false,
                 lent_by: None,
                 own_events: Vec::new(),
+                totpp_rules: true,
             },
             bytes: buffers,
             identity,

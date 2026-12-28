@@ -688,7 +688,13 @@ fn the_odds_in_the_air_are_the_engines() {
         if !in_city {
             w.cities[slot].city_id = 0;
         }
-        for by in [fighter, fighter + 1] {
+        // Rested, and with a third of a move left, which weakens the attack.
+        for (by, left) in [
+            (fighter, 30),
+            (fighter, 1),
+            (fighter + 1, 30),
+            (fighter + 1, 1),
+        ] {
             for (kind, veteran) in [
                 (1, false),
                 (1, true),
@@ -700,7 +706,7 @@ fn the_odds_in_the_air_are_the_engines() {
                     let mut u = template.clone();
                     (u.id, u.owner, u.type_id, u.x, u.y) = (id, owner, type_id, x, y);
                     (u.veteran, u.orders, u.damage) = (veteran, if in_city { 2 } else { 0xff }, 0);
-                    u.moves_left = 30;
+                    u.moves_left = left;
                     u
                 };
                 w.units = vec![unit(1, civ, by, false), unit(2, foe, kind, veteran)];
@@ -737,13 +743,13 @@ fn the_odds_in_the_air_are_the_engines() {
                 let theirs = f64::from(won) / 400.;
                 assert!(
                     (ours - theirs).abs() < 0.09,
-                    "{by} on {kind} {in_city}: {ours} {theirs}"
+                    "{by} {left} on {kind} {in_city}: {ours} {theirs}"
                 );
                 seen += 1;
             }
         }
     }
-    assert!(seen >= 16, "{seen}");
+    assert!(seen >= 36, "{seen}");
 }
 
 /// Of targets worth the same, the same one is chosen every time.

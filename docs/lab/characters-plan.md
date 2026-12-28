@@ -351,6 +351,15 @@ From 10 to 50 nothing differs that sixty games could tell apart; 30 is the middl
 
 **Judged is**, fixed before its games: `6 strikes 30` alone, seeds 8301 to 8360, against `original-units-1` in the seat, both on one build. It stays if Argentina holds at least **1 point less** on average, *chance alone* under 0.01; the scenario has nine points in all. **The character counts** if on seeds 8901 to 8924, played once at the very end, it wins at least **18 of 24** and Argentina's points are fewer than against `original-units-1` with *chance alone* under 0.05: that AI wins about half of its games here, so 24 games cannot show more.
 
+**Judged, and it stays.** Seeds 8301 to 8360, both sides on `2a924647`, and the character's games played twice with the same result (*engine runs*):
+
+| The British played by | Decisive | Marginal | Lost | Won of 60 | Argentina's points, mean |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `original-units-1` | 30 | 3 | 27 | 33 | 3.70 |
+| the character | 47 | 9 | 4 | **56** | **0.85** |
+
+**2.85 points fewer for Argentina**, better in 30 of 60 and worse in 5, *chance alone* under 0.0001. In the other games neither gave Argentina more. Eleven games of the one and 24 of the other ended before the deadline with only the British left; they count as their conquest.
+
 ## 9. Hannibal: a design, and what it waits for
 
 *Proposal, 2026-12-28; nothing is built.* The plan is [`docs/play/hannibal/strategy.md`](../play/hannibal/strategy.md): its program won 24 of 24 as Carthage, `original-units-1` in that seat none.

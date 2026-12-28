@@ -749,8 +749,9 @@ class Caesar(Player):
             if not best:
                 if len(self.state['seen_units']) != stirred:
                     continue
-                forts = [q for q in blockers if q in self._stacks and q in self._war and any(f['name'] in ('Outpost', 'Oppidum') for f in self._stacks[q])]
-                if forts and sum(1 for u in us if u['name'] in FODDER and u['moves_left'] >= self.parts) >= 14:
+                able = sum(1 for u in us if u['name'] in FODDER and u['moves_left'] >= self.parts)
+                forts = [q for q in blockers if q in self._stacks and q in self._war and able >= (14 if any(f['name'] in ('Outpost', 'Oppidum') for f in self._stacks[q]) else 6)]
+                if forts:
                     q = min(forts, key=lambda q: self.crow(q, main))
                     self.wear(q, ids, price=0.5)
                     self.look(); self.eyes()
@@ -758,7 +759,7 @@ class Caesar(Player):
                         self.hunt(0.6, 0.88, among=ids, targets=[q])
                         self.eyes()
                     if q not in self._stacks:
-                        self.say(f'   the outpost at {q} is gone')
+                        self.say(f'   the way past {q} is free')
                         continue
                 break
             stop = best[1]
@@ -791,8 +792,11 @@ class Caesar(Player):
                 if s:
                     o = self.worst(u, q, u['moves_left'] - f[s])
                     c.append((round(o, 2) if o < 0.93 or self.worth(u) < 100 else 0.99, -f[s], i, s, b))
-        if not c or max(c)[0] < 0.6:
+        many = sum(1 for i in ids if self.unit(i) and self.unit(i)['name'] in FODDER) >= 14
+        if not c or max(c, key=lambda x: x[:3])[0] < 0.6 and not many:
             return
+        if max(c, key=lambda x: x[:3])[0] < 0.6:  # one cheap man brings the war, the others wear them down
+            c = [x for x in c if self.unit(x[2])['name'] in FODDER] or c
         o, _, i, s, b = max(c, key=lambda x: x[:3])
         u = self.unit(i)
         if s != self.at(u):

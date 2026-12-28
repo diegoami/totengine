@@ -51,3 +51,31 @@ the first four games were known to have reached the author's end:
 - Seeds **3601 to 3624**, which nobody has played or looked at. The same program and the same engine; the seat is mended (commit `1f54a9a`), nothing else.
 - The criterion is the one above to the letter: at least **20 victories in 24**, only the author's victory counts, a crash or a hang is a loss.
 - The two other arms are not played again.
+
+### The first run, seeds 3501 to 3524
+
+Played from a frozen checkout of commit `82ca964` on the engine of `f572cf8` (`a3dc3a50` merged).
+
+| In the Carthaginian seat | Author's victory |
+| --- | ---: |
+| **the program, counted by replay** (the rule settled during the run) | **24 of 24** |
+| the program, raw count to the letter of the criterion | 0 of 24: every line says "crash", after the end of the game |
+| the original's AI | 0 of 24 |
+| nobody (only ends its turns) | 0 of 24 |
+
+By the letter the first run fails, for a fault of the judge and not of the play. By replay it meets its aim. That is why there is a second run.
+
+All games of the program ended on turns 63 to 74 (median 64) with 41 to 46 points. The parts began:
+
+| Part | Turns | Median |
+| --- | --- | ---: |
+| 2 | 18 to 48 | 23 |
+| 3 | 24 to 57 | 38.5 |
+| 4 | 31 to 59 | 41.5 |
+| 5 | 31 to 62 | 44 |
+
+The original's AI: 16 marginal defeats, 16 to 20 points; 8 games ended by an event before the deadline (seeds 3505, 3509, 3517, 3518, 3519, 3522, 3523, 3524, after 88 to 193 rounds). The
+bench does not say which event; that it was a victory is not to be believed, for Carthage had not more than 18 points in any of these eight. Nobody in the seat: 24 decisive defeats, 10 to 12 points.
+
+Raw lines, untouched: `road-judged-3501.jsonl`; the replays: `road-replayed-3501.txt`; the other arms: `road-original-ai-3501.jsonl`, `road-idle-3501.jsonl`. Three of the games to check or watch:
+`road-seed3504.orders` (fewest points, 41), `road-seed3505.orders` and `road-seed3507.orders` (the longest, 74 turns).

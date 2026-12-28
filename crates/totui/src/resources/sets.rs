@@ -1395,6 +1395,19 @@ impl Resources {
     }
 }
 
+/// What a player has to know of the way through the parts, by the start file. Hannibal's author: "You have to go this certain
+/// path, or you can't win." Kyokujitsu's texts say that Shanghai must fall, but not by when.
+const WAY_THROUGH: [(&str, &str); 2] = [
+    (
+        "Hannibal.scn",
+        "Take the cities in the order its events name; the parts follow it",
+    ),
+    (
+        "kjitsu.SCN",
+        "Each of the first five parts has an aim, and one that is missed ends the game. The first: Shanghai has to be taken before turn 5",
+    ),
+];
+
 /// All parts of a scenario at one level, read.
 pub(super) struct AllParts {
     /// The mark of the events the game begins with, if it has a file of them, and one of all files.
@@ -1629,19 +1642,12 @@ impl ScenarioFiles {
         sets.find(|s| s.civ.is_none_or(|c| c == civ) && (s.level.is_empty() || s.level == level))
     }
 
-    /// What the start box says of parts that end with the fall of a city: Hannibal's. Its author: "You have to go this
-    /// certain path, or you can't win."
+    /// What the start box says of the way through the parts ([`WAY_THROUGH`]).
     pub fn path_said(&self) -> Option<&'static str> {
-        let (parts, _) = self.parts_in_force()?;
-        let falls = |p: &Part| {
-            let event = p.ends.first().zip(p.events.as_ref());
-            let event = event.and_then(|(end, all)| all.events.get(end.after));
-            event.is_some_and(|e| e.trigger.keyword == "CITYTAKEN")
-        };
-        parts
-            .iter()
-            .any(falls)
-            .then_some("Take the cities in the order its events name; the parts follow it")
+        self.parts_in_force()?;
+        let start = self.path.rsplit('/').next()?;
+        let mut all = WAY_THROUGH.iter();
+        all.find(|w| w.0.eq_ignore_ascii_case(start)).map(|w| w.1)
     }
 
     /// How many files the events of a new game are drawn from by lot; 0 where there is nothing to draw.

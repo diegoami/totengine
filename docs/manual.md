@@ -829,7 +829,7 @@ events says so. A game saved before this was built goes on as it began.
   attrition, and the war of 1973 in two.
 - **Kyokujitsu** has fourteen parts of four months, from July 1937 to the end of
   1941, on four maps. Each of the first five asks for something: in the first,
-  Shanghai has to fall by turn 5, or the game is lost. From the sixth on they
+  Shanghai has to be taken before turn 5, or the game is lost. From the sixth on they
   follow by the calendar. Play the army or the navy of Japan; the computer has the
   other.
 - **Dictator VII** has eleven seasons, each with its own events and rules.

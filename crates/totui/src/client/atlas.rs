@@ -334,15 +334,7 @@ impl Atlas {
         // FORTRESS, AIRBASE and AIRBASE (with an aircraft) on the sheet's last
         // row: 64 x 48 cells at x = 208, 273, 338 and y = 423 (the tile's
         // diamond is the lower 32 rows), like the city pictures.
-        // Behind them the three transporters (the loader `0x43dcd5`), by the kind of each.
-        for (name, x) in [
-            ("fortress", 208),
-            ("airbase-0", 273),
-            ("airbase-1", 338),
-            ("transporter-0", 403),
-            ("transporter-1", 468),
-            ("transporter-2", 533),
-        ] {
+        for (name, x) in [("fortress", 208), ("airbase-0", 273), ("airbase-1", 338)] {
             add(
                 name.into(),
                 "cities",
@@ -357,6 +349,27 @@ impl Atlas {
                     ..Default::default()
                 },
             )?;
+        }
+        // Behind them the three transporters (the loader `0x43dcd5`), by the kind of each. A scenario's own sheet may end
+        // before: then there is a mark in their place.
+        for (name, x) in [
+            ("transporter-0", 403),
+            ("transporter-1", 468),
+            ("transporter-2", 533),
+        ] {
+            let cell = Rect {
+                x,
+                y: 423,
+                w: 64,
+                h: 48,
+            };
+            let mask = Mask {
+                keyed: true,
+                ..Default::default()
+            };
+            if resources.crop("cities", cell, mask).is_ok() {
+                add(name.into(), "cities", cell, mask)?;
+            }
         }
         // The four river mouths (`Terrain2`, cells 1 to 4 of the row at y = 331 with the
         // sheet's "River Mouths" label): the river entering the ocean tile

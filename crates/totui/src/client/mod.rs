@@ -6606,13 +6606,16 @@ impl Client {
                 // A fortress is tile bits 0x40, an airbase 0x42 (the city bit with
                 // it; a city is 0x02 with neither 0xC0 bit, `0x57042e`).
                 let transporter = imp & 0x82 == 0x82;
-                if original_art && transporter {
+                let picture = transporter
+                    .then(|| self.transporter_picture((x, y)))
+                    .filter(|name| self.atlas().is_some_and(|a| a.sprites.contains_key(name)));
+                if let Some(sprite) = picture {
                     draws.push(Draw::Sprite {
                         x: fx,
                         y: fy - 16. * z,
                         w: fw,
                         h: 48. * z,
-                        sprite: self.transporter_picture((x, y)),
+                        sprite,
                     });
                 } else if transporter {
                     draws.push(mark(-6., -8., 12., 12., "#7a5cc0"));

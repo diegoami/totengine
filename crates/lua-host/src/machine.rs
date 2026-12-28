@@ -64,8 +64,6 @@ pub struct Shared {
     pub printed: Mutex<VecDeque<String>>,
     pub dialogs: Mutex<BTreeMap<u32, Dialog>>,
     pub next_dialog: AtomicI64,
-    /// Units just lost, while the hooks that tell of them run.
-    pub ghosts: Mutex<Vec<(usize, engine::Unit)>>,
     /// Cities as they were before a script did away with them or they fell: their records can still be read.
     pub lost_cities: Mutex<BTreeMap<u16, engine::City>>,
     pub every_move: AtomicBool,
@@ -112,7 +110,6 @@ impl Shared {
             printed: Mutex::default(),
             dialogs: Mutex::default(),
             next_dialog: AtomicI64::new(0),
-            ghosts: Mutex::default(),
             lost_cities: Mutex::default(),
             every_move: AtomicBool::new(false),
             current_tribe: AtomicI64::new(-1),
@@ -502,7 +499,8 @@ pub fn first_line(why: &Error) -> String {
         .split("\nstack traceback:")
         .next()
         .unwrap_or("")
-        .replace(FOLDER, "");
+        .replace(FOLDER, "")
+        .replace(LIBRARY, "");
     text.trim().to_string()
 }
 

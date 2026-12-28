@@ -460,8 +460,14 @@ impl WorldState {
         if !self.civ_alive(civ) || silent {
             return (Vec::new(), None);
         }
-        // `0x45049b`: the scenario may forbid the person to address the civ, though not the meeting.
-        if cause == Cause::Meeting && self.barred(person, civ) {
+        // `0x45049b`: the scenario may forbid the person to address the civ, though not the meeting. Its scripts are asked
+        // after its events (`0x450496`).
+        let hook = crate::scripts::Hook::Negotiation {
+            talker: person,
+            listener: civ,
+        };
+        if cause == Cause::Meeting && (self.barred(person, civ) || !self.scripts_would_allow(hook))
+        {
             self.meet_after_the_window(person, civ);
             return (Vec::new(), None);
         }

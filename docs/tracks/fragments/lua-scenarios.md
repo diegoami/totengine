@@ -94,3 +94,26 @@ ToTPP: onTurn; then for each civ onTribeTurnBegin, its cities, onCityProcessingC
 **Not as in ToTPP, or not there yet:** `tribe.isHuman` cannot be set; `reputation`, `turnsSinceCapture` and `peaceTurns` are kept for the scripts alone and begin at 0; no custom resources, `relocate`, trade routes by script, attacks per turn, spaceships; sounds, films, music, images and the view do nothing.
 
 Mutations: `lua-machine`, `lua-prelude`, `lua-objects`, `lua-scripts`, `lua-copies` in `docs/evidence/mutations`.
+
+## Slice 2: what happens (2026-12-28)
+
+ToTPP puts a jump of its own at the places below (*static*, its table of patches at `0x10010cb8`), and at most of them the original asks its macro event just before.
+
+| Hook | Original | Here |
+| --- | --- | --- |
+| onUnitKilled | `0x53fea0`, in the routine of a death in battle, before the unit goes | `WorldState::fight`: each death in the order of UNITKILLED, cargo and stacks too. Other losses are no deaths there either: the routine has two callers, both in battles |
+| onCityTaken | `0x53ddb1`, in the capture, once the owner has changed | `capture_city`; so for `civ.captureCity` and a bought revolt too, and not where the city falls |
+| onCityProduction | `0x4c660f`, `0x4c66aa`, `0x4c6ee9`, `0x4c6f33` | `city_phase`, before the city chooses anew |
+| onCityFounded | `0x4333e9`, the end of `0x432810` | `create_city`: villages, new tribes and scripts too |
+| onCityDestroyed | `0x4348f8` | `destroy_surface_city`, while the city still stands; not for a civ that is wiped out |
+| onBribeUnit | `0x4a8804` | `change_sides` |
+| onSchism | `0x53b9af`, after NOSCHISM | `capital_phase_with_events` |
+| onNegotiation | `0x450496`, `0x526b10` | `talk`, `open_window`, the talks a person is offered |
+
+* A hook that gives nothing back to onSchism or onNegotiation says no; one that fails says yes (`0x100137ad`, `0x10013b22`).
+* A script may do anything at a death: take the unit away itself, or put another into its slot, which then lives.
+* The macro events of a capture and a battle run after the script here, before it in ToTPP. No scenario at hand has both.
+* onCityFounded may give back a function for a founding that is called off. A person's city is founded here only once it has its name, so it is never called.
+* **Caesar's** play reaches turn 44 and then the original's limit of 2,048 units; ToTPP has a higher one (4,096 in the installed `TOTPP.ini`). `civlua.createUnit` stops there without a failure.
+
+Mutations: `lua-hooks`, `lua-deaths` in `docs/evidence/mutations`.

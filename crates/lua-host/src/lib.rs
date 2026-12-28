@@ -213,11 +213,14 @@ impl LuaHost {
     fn run(&self, hook: Hook<'_>) -> mlua::Result<Answer> {
         let lua = &self.lua;
         let tribe = |id: u8| wrap(lua, Obj::Tribe(id));
+        let unit = |slot: usize| wrap(lua, Obj::Unit(slot as u16));
+        let city = |slot: usize| wrap(lua, Obj::City(slot as u16));
+        let two = |a: Value, b: Value| MultiValue::from_vec(vec![a, b]);
+        let one = |a: Value| MultiValue::from_vec(vec![a]);
         let call = |name: &str, args: MultiValue| -> mlua::Result<Value> {
             let f: Option<Function> = self.hooks.raw_get(name)?;
             f.map_or(Ok(Value::Nil), |f| f.call(args))
         };
-        let _ = tribe;
         let nothing = || ().into_lua_multi(lua);
         let value = match hook {
             Hook::Start => {
@@ -228,6 +231,39 @@ impl LuaHost {
             Hook::Load(text) => call("onLoad", acts::string(lua, text)?.into_lua_multi(lua)?)?,
             Hook::Save => call("onSave", nothing()?)?,
             Hook::Turn(turn) => call("onTurn", turn.into_lua_multi(lua)?)?,
+            Hook::UnitKilled { loser, winner } => {
+                call("onUnitKilled", two(unit(loser)?, unit(winner)?))?
+            }
+            Hook::CityTaken { city: taken, from } => {
+                call("onCityTaken", two(city(taken)?, tribe(from)?))?
+            }
+            Hook::CityProduction {
+                city: at,
+                item,
+                unit: made,
+            } => {
+                let made = match made {
+                    Some(made) => unit(made)?,
+                    None => wrap(lua, objects::item(item))?,
+                };
+                call("onCityProduction", two(city(at)?, made))?
+            }
+            // The function it may give back is for a founding that is called off; here the city is only founded once it
+            // has its name.
+            Hook::CityFounded { city: new } => call("onCityFounded", one(city(new)?))?,
+            Hook::CityDestroyed { city: lost } => call("onCityDestroyed", one(city(lost)?))?,
+            Hook::BribeUnit { unit: bought, from } => {
+                call("onBribeUnit", two(unit(bought)?, tribe(from)?))?
+            }
+            // To give nothing back is to say no, as in ToTPP (*static*, `0x100137ad`, `0x10013b22`).
+            Hook::Negotiation { talker, listener } => {
+                let answer = call("onNegotiation", two(tribe(talker)?, tribe(listener)?))?;
+                return Ok(Answer::Yes(objects::truth(&answer)));
+            }
+            Hook::Schism(victim) => {
+                let answer = call("onSchism", one(tribe(victim)?))?;
+                return Ok(Answer::Yes(objects::truth(&answer)));
+            }
         };
         Ok(acts::answer(&value))
     }
@@ -241,6 +277,14 @@ fn hook_name(hook: &Hook<'_>) -> &'static str {
         Hook::Load(_) => "onLoad",
         Hook::Save => "onSave",
         Hook::Turn(_) => "onTurn",
+        Hook::UnitKilled { .. } => "onUnitKilled",
+        Hook::CityTaken { .. } => "onCityTaken",
+        Hook::CityProduction { .. } => "onCityProduction",
+        Hook::CityFounded { .. } => "onCityFounded",
+        Hook::CityDestroyed { .. } => "onCityDestroyed",
+        Hook::BribeUnit { .. } => "onBribeUnit",
+        Hook::Negotiation { .. } => "onNegotiation",
+        Hook::Schism(_) => "onSchism",
     }
 }
 
@@ -253,6 +297,9 @@ impl ScriptHost for LuaHost {
         let depth = self.depth.fetch_add(1, Relaxed);
         if depth == 0 {
             self.shared.begin();
+        }
+        if let (Hook::CityDestroyed { city }, Board::Play(world)) = (hook, &board) {
+            self.shared.remember_city(world, city);
         }
         let moment = matches!(board, Board::Look(_)).then(|| self.shared.moment());
         let answer = if depth >= DEEP {
@@ -277,6 +324,10 @@ impl ScriptHost for LuaHost {
 
     fn new_rules(&self) -> Option<Rules> {
         self.shared.new_rules()
+    }
+
+    fn turn_of(&self, civ: u8) {
+        self.shared.current_tribe.store(civ.into(), Relaxed);
     }
 
     fn news(&self) -> Vec<ScriptNews> {

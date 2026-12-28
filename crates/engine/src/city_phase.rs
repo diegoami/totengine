@@ -256,6 +256,16 @@ impl WorldState {
             };
             self.city_news
                 .push(crate::events::CityNews::Built { item, builder: civ });
+            // At once, as the original asks its events (`0x4c660f`, `0x4c66aa`, `0x4c6f33`).
+            let unit = match *built {
+                Built::Unit(unit) => Some(unit),
+                _ => None,
+            };
+            self.tell_scripts(crate::scripts::Hook::CityProduction {
+                city: index,
+                item,
+                unit,
+            });
         }
         // Check the production that just ran before a later chooser can change it.
         let holds_settler = chooses_production

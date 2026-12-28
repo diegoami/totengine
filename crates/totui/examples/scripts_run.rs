@@ -29,6 +29,16 @@ fn main() -> Result<(), String> {
         }
     }
     let turn = s.view().observation.turn;
+    for (civ, name) in s.watched_civs() {
+        let units = s
+            .view()
+            .observation
+            .units
+            .iter()
+            .filter(|u| u.owner == civ)
+            .count();
+        println!("civ {civ} {name}: {units} units");
+    }
     println!("turn {turn} after {:.1} s", start.elapsed().as_secs_f64());
     Ok(())
 }

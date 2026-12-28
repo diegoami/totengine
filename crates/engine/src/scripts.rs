@@ -114,6 +114,41 @@ pub enum Hook<'a> {
     Load(&'a str),
     Save,
     Turn(i32),
+    /// A death in battle, before the unit is taken off the map: its slot, and the slot of the one that killed it.
+    UnitKilled {
+        loser: usize,
+        winner: usize,
+    },
+    /// The city has its new owner; `from` was the old one.
+    CityTaken {
+        city: usize,
+        from: u8,
+    },
+    /// What a city has completed, by the number of its record, and the unit if it is one.
+    CityProduction {
+        city: usize,
+        item: i32,
+        unit: Option<usize>,
+    },
+    CityFounded {
+        city: usize,
+    },
+    /// The city is about to go.
+    CityDestroyed {
+        city: usize,
+    },
+    /// The unit has its new owner; `from` was the old one.
+    BribeUnit {
+        unit: usize,
+        from: u8,
+    },
+    /// May they talk?
+    Negotiation {
+        talker: u8,
+        listener: u8,
+    },
+    /// May the civ fall apart?
+    Schism(u8),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -140,6 +175,8 @@ pub trait ScriptHost: Send + Sync {
     /// The rules, if a script has changed them since the last time.
     fn new_rules(&self) -> Option<Rules>;
     fn news(&self) -> Vec<ScriptNews>;
+    /// Whose turn it is, for scripts that ask.
+    fn turn_of(&self, _civ: u8) {}
 }
 
 /// The machine a world is told of. A copy of the world gets a quiet one.
@@ -182,6 +219,40 @@ impl WorldState {
             None => Answer::None,
         }
     }
+
+    /// Asks the scenario's scripts something that may be: false only where they say so. In a copy of the world they can
+    /// answer and change nothing.
+    pub(crate) fn scripts_allow(&mut self, hook: Hook<'_>) -> bool {
+        if self.scripts.quiet {
+            return self.scripts_would_allow(hook);
+        }
+        self.tell_scripts(hook) != Answer::Yes(false)
+    }
+
+    /// The same for a mere look.
+    pub(crate) fn scripts_would_allow(&self, hook: Hook<'_>) -> bool {
+        let host = self.scripts.host.as_ref();
+        host.is_none_or(|h| h.call(Board::Look(self), hook) != Answer::Yes(false))
+    }
+
+    /// From now on this world tells `host`.
+    pub fn give_scripts(&mut self, host: Arc<dyn ScriptHost>) {
+        self.scripts = Scripts {
+            host: Some(host),
+            quiet: false,
+        };
+    }
+
+    pub(crate) fn has_scripts(&self) -> bool {
+        self.scripts.host.is_some()
+    }
+
+    /// Whose turn it is, for scripts that ask.
+    pub(crate) fn turn_of_scripts(&self, civ: u8) {
+        if let Some(host) = self.scripts.host.as_ref().filter(|_| !self.scripts.quiet) {
+            host.turn_of(civ);
+        }
+    }
 }
 
 impl crate::player::Game {
@@ -191,10 +262,7 @@ impl crate::player::Game {
         let source = source.ok_or("this game has no scripts")?.clone();
         let host = (source.start)(source.files, self.world.rng_seed);
         host.set_rules(&self.rules);
-        self.world.scripts = Scripts {
-            host: Some(host),
-            quiet: false,
-        };
+        self.world.give_scripts(host);
         self.tell_scripts(Hook::Start);
         self.tell_scripts(Hook::ScenarioLoaded);
         Ok(())
@@ -271,9 +339,19 @@ impl WorldState {
         self.city_at(x, y)
     }
 
-    /// The person whose game it is, or nobody's in a game that is watched.
+    /// The person whose game it is. ToTPP always has one; in a game that is watched it is the civ the scenario is about,
+    /// or else the first that lives (*policy*), though nobody `isHuman` there.
     pub fn script_person(&self) -> Option<u8> {
-        (self.human_mask != 0).then(|| self.human_mask.trailing_zeros() as u8)
+        let lives = |c: &u8| self.ai_state.alive_mask >> c & 1 != 0;
+        let about = self.scenario_objectives.and_then(|o| o.protagonist());
+        let about = about.and_then(|c| u8::try_from(c).ok());
+        match self.human_mask {
+            0 => about
+                .filter(|c| (1..8).contains(c))
+                .filter(lives)
+                .or_else(|| (1..8).find(lives)),
+            mask => Some(mask.trailing_zeros() as u8),
+        }
     }
 
     /// How a computer civ bears a person's demands; only the original's AI counts it.
@@ -453,18 +531,63 @@ impl WorldState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+    use crate::capture::no_schism_tests::{holders, occupy, rules, world};
+    use crate::player::Order;
+    use std::sync::Mutex;
 
-    /// Counts what it is told, and spends a civ's money each time.
-    struct Counter(AtomicUsize);
+    type Act = Box<dyn Fn(&mut WorldState, Hook<'_>) + Send + Sync>;
 
-    impl ScriptHost for Counter {
-        fn call(&self, board: Board<'_>, _: Hook<'_>) -> Answer {
-            self.0.fetch_add(1, Relaxed);
-            if let Board::Play(world) = board {
-                world.treasury[1] -= 1;
+    /// Notes what it is told, with the state of what it is told of, does `act`, and says yes to everything but `no`.
+    struct Notes {
+        heard: Mutex<Vec<String>>,
+        act: Act,
+        no: &'static str,
+    }
+
+    fn noted(w: &WorldState, hook: Hook<'_>) -> String {
+        let unit = |i: usize| {
+            let u = &w.units[i];
+            let state = if u.id == 0 { "gone" } else { "there" };
+            format!("unit {i} of {} {state} at {},{}", u.owner, u.x, u.y)
+        };
+        let city = |i: usize| {
+            let c = &w.cities[i];
+            let state = if c.city_id == 0 { "gone" } else { "there" };
+            format!("city {i} of {} {state}", c.owner)
+        };
+        match hook {
+            Hook::UnitKilled { loser, winner } => format!("{} by {}", unit(loser), unit(winner)),
+            Hook::CityTaken { city: c, from } => format!("{} from {from}", city(c)),
+            Hook::CityProduction {
+                city: c,
+                item,
+                unit: u,
+            } => {
+                format!("{} makes {item}: {}", city(c), u.map_or("-".into(), unit))
             }
-            Answer::Yes(true)
+            Hook::CityFounded { city: c } => format!("{} founded", city(c)),
+            Hook::CityDestroyed { city: c } => format!("{} falls", city(c)),
+            Hook::BribeUnit { unit: u, from } => format!("{} from {from}", unit(u)),
+            other => format!("{other:?}"),
+        }
+    }
+
+    impl ScriptHost for Notes {
+        fn call(&self, board: Board<'_>, hook: Hook<'_>) -> Answer {
+            let world = match &board {
+                Board::Play(w) => &**w,
+                Board::Look(w) => w,
+            };
+            let mut line = noted(world, hook);
+            if matches!(board, Board::Look(_)) {
+                line += " (a look)";
+            }
+            let answer = Answer::Yes(self.no.is_empty() || !line.contains(self.no));
+            self.heard.lock().unwrap().push(line);
+            if let Board::Play(world) = board {
+                (self.act)(world, hook);
+            }
+            answer
         }
         fn set_rules(&self, _: &Rules) {}
         fn new_rules(&self) -> Option<Rules> {
@@ -475,20 +598,195 @@ mod tests {
         }
     }
 
+    impl Notes {
+        fn give(w: &mut WorldState, no: &'static str, act: Act) -> Arc<Notes> {
+            let heard = Mutex::default();
+            let notes = Arc::new(Notes { heard, act, no });
+            w.give_scripts(notes.clone());
+            notes
+        }
+
+        fn on(w: &mut WorldState) -> Arc<Notes> {
+            Self::give(w, "", Box::new(|_, _| ()))
+        }
+
+        fn take(&self) -> Vec<String> {
+            std::mem::take(&mut self.heard.lock().unwrap())
+        }
+    }
+
     /// A trial in a copy of the world is told to nobody; the copy that takes the world's place is the world.
     #[test]
     fn scripts_hear_of_the_game_and_not_of_its_copies() {
-        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut w = world(0, false);
         assert_eq!(w.tell_scripts(Hook::Turn(1)), Answer::None);
-        let counter = Arc::new(Counter(AtomicUsize::new(0)));
-        w.scripts.host = Some(counter.clone());
+        let notes = Notes::give(&mut w, "Schism", Box::new(|w, _| w.treasury[1] -= 1));
         let money = w.treasury[1];
         assert_eq!(w.tell_scripts(Hook::Turn(1)), Answer::Yes(true));
         let mut trial = w.clone();
         assert_eq!(trial.tell_scripts(Hook::Turn(2)), Answer::None);
-        assert_eq!((counter.0.load(Relaxed), trial.treasury[1]), (1, money - 1));
+        assert_eq!(
+            (notes.take(), trial.treasury[1]),
+            (vec!["Turn(1)".into()], money - 1)
+        );
+        // A copy may ask, and is only looked at.
+        assert!(!trial.scripts_allow(Hook::Schism(2)) && !w.scripts_would_allow(Hook::Schism(3)));
+        assert!(trial.scripts_allow(Hook::Turn(3)));
+        assert_eq!(
+            notes.take(),
+            [
+                "Schism(2) (a look)",
+                "Schism(3) (a look)",
+                "Turn(3) (a look)"
+            ]
+        );
+        assert_eq!(trial.treasury[1], money - 1);
         trial.scripts.wake();
-        assert_eq!(trial.tell_scripts(Hook::Turn(2)), Answer::Yes(true));
-        assert_eq!(counter.0.load(Relaxed), 2);
+        assert!(!trial.scripts_allow(Hook::Schism(2)));
+        assert_eq!(
+            (notes.take(), trial.treasury[1]),
+            (vec!["Schism(2)".into()], money - 2)
+        );
+    }
+
+    /// Enemies of civ 2 at (4, 4), beside the army of civ 1 at (6, 4), in slots 1 and 2.
+    fn field(w: &mut WorldState, enemies: usize) {
+        for i in 0..enemies {
+            let mut enemy = w.units[0].clone();
+            (enemy.id, enemy.owner, enemy.x, enemy.stack_pos) = (2 + i as u32, 2, 4, i as u16);
+            (enemy.type_id, enemy.damage) = (0, 9);
+            w.units.push(enemy);
+        }
+        // Damage stays from battle to battle, so the weak ones fall.
+        w.game_flags |= 0x10;
+    }
+
+    const ATTACK: Order = Order::Move {
+        unit: 0,
+        to: (4, 4),
+    };
+
+    fn alive(w: &WorldState) -> Vec<(usize, u8)> {
+        let units = w.units.iter().enumerate();
+        units
+            .filter(|(_, u)| u.id != 0)
+            .map(|(i, u)| (i, u.owner))
+            .collect()
+    }
+
+    /// Each death is told before the unit goes, the whole stack head first, and nothing else changes by the telling.
+    #[test]
+    fn scripts_hear_of_each_death_before_it() {
+        let mut w = world(0, false);
+        field(&mut w, 2);
+        let mut plain = w.clone();
+        let notes = Notes::on(&mut w);
+        w.apply_order(&rules(), None, 1, ATTACK);
+        plain.apply_order(&rules(), None, 1, ATTACK);
+        assert_eq!(w.checksum(), plain.checksum());
+        let heard = notes.take();
+        let by = "by unit 0 of 1 there at 6,4";
+        let stack = [
+            format!("unit 1 of 2 there at 4,4 {by}"),
+            format!("unit 2 of 2 there at 4,4 {by}"),
+        ];
+        assert_eq!((heard.as_slice(), alive(&w)), (&stack[..], vec![(0, 1)]));
+        // The attacker falls alone.
+        let mut w = world(0, false);
+        field(&mut w, 2);
+        w.units[0].damage = 9;
+        w.units[1].damage = 0;
+        w.units[1].veteran = true;
+        let notes = Notes::on(&mut w);
+        w.apply_order(&rules(), None, 1, ATTACK);
+        assert_eq!(
+            notes.take(),
+            ["unit 0 of 1 there at 6,4 by unit 1 of 2 there at 4,4"]
+        );
+        assert_eq!(alive(&w), [(1, 2), (2, 2)]);
+    }
+
+    /// What a script does at a death stands: a unit taken away is gone, and one put into its slot lives.
+    #[test]
+    fn a_script_may_act_at_a_death() {
+        let mut w = world(0, false);
+        field(&mut w, 2);
+        let act = |w: &mut WorldState, hook: Hook<'_>| {
+            if let Hook::UnitKilled { loser: 1, .. } = hook {
+                w.script_delete_unit(1);
+                assert_eq!(w.script_create_unit(&rules(), 0, 3, (20, 4)), Some(1));
+                w.script_delete_unit(2);
+            }
+        };
+        let notes = Notes::give(&mut w, "", Box::new(act));
+        w.apply_order(&rules(), None, 1, ATTACK);
+        assert_eq!(notes.take().len(), 1, "the second was gone before its turn");
+        assert_eq!(alive(&w), [(0, 1), (1, 3)]);
+    }
+
+    /// A city taken, the war within its civ allowed or not, and a city that falls.
+    #[test]
+    fn scripts_hear_of_cities_that_change_hands_or_fall() {
+        let mut w = world(0, false);
+        let notes = Notes::on(&mut w);
+        occupy(&mut w, None, 0);
+        let heard = notes.take();
+        assert_eq!(heard, ["Schism(2)", "city 0 of 1 there from 2"]);
+        assert_eq!(holders(&w).count_ones(), 3, "a civil war");
+        let mut w = world(0, false);
+        let notes = Notes::give(&mut w, "Schism", Box::new(|_, _| ()));
+        occupy(&mut w, None, 0);
+        assert_eq!(
+            (notes.take().len(), holders(&w)),
+            (2, 0b110),
+            "no civil war"
+        );
+        w.script_delete_city(&rules(), 3);
+        assert_eq!(notes.take(), ["city 3 of 2 there falls"]);
+        assert_eq!(w.cities[3].city_id, 0);
+        // One that is already gone is not told of again.
+        w.script_delete_city(&rules(), 3);
+        assert!(notes.take().is_empty());
+        w.script_capture_city(&rules(), 2, 1);
+        assert_eq!(notes.take(), ["city 2 of 1 there from 2"]);
+        w.script_delete_city(&rules(), 2);
+        notes.take();
+        assert_eq!(w.script_create_city(&rules(), 2, (30, 10)), Some(2));
+        assert_eq!(notes.take(), ["city 2 of 2 there founded"]);
+    }
+
+    /// What a city has completed is there when it is told.
+    #[test]
+    fn scripts_hear_of_what_a_city_makes() {
+        let mut w = world(0, false);
+        for (city, item) in [(0, 1), (1, -2), (2, -41)] {
+            (w.cities[city].building, w.cities[city].shield_box) = (item, 5000);
+        }
+        let notes = Notes::on(&mut w);
+        w.run_turn(&rules(), None);
+        let heard = notes.take();
+        let made: Vec<&str> = heard
+            .iter()
+            .map(String::as_str)
+            .filter(|h| h.contains("makes"))
+            .collect();
+        assert_eq!(
+            made[..2],
+            [
+                "city 2 of 2 there makes -41: -",
+                "city 1 of 2 there makes -2: -"
+            ]
+        );
+        let (x, y) = (w.cities[0].x, w.cities[0].y);
+        let unit = w
+            .units
+            .iter()
+            .rposition(|u| u.owner == 2 && (u.x, u.y) == (x, y))
+            .unwrap();
+        assert_eq!(
+            made[2],
+            format!("city 0 of 2 there makes 1: unit {unit} of 2 there at {x},{y}")
+        );
+        assert!(w.cities[1].has_building(2) && w.wonders[1] == 2);
     }
 }

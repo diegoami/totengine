@@ -1,0 +1,52 @@
+[
+  [
+    "no answer is yes",
+    "return Ok(Answer::Yes(objects::truth(&answer)));\n            }\n            Hook::Schism",
+    "return Ok(Answer::Yes(answer.is_nil() || objects::truth(&answer)));\n            }\n            Hook::Schism"
+  ],
+  [
+    "talker and listener the wrong way round",
+    "two(tribe(talker)?, tribe(listener)?)",
+    "two(tribe(listener)?, tribe(talker)?)"
+  ],
+  [
+    "loser and winner the wrong way round",
+    "two(unit(loser)?, unit(winner)?)",
+    "two(unit(winner)?, unit(loser)?)"
+  ],
+  [
+    "a unit made is its type",
+    "Some(made) => unit(made)?,",
+    "Some(_) => wrap(lua, objects::item(item))?,"
+  ],
+  [
+    "a lost city is forgotten",
+    "            self.shared.remember_city(world, city);\n",
+    ""
+  ],
+  [
+    "nobody's turn",
+    "self.shared.current_tribe.store(civ.into(), Relaxed);",
+    ""
+  ],
+  [
+    "a question keeps its draws",
+    "            self.shared.back_to(moment);\n",
+    ""
+  ],
+  [
+    "the same trouble again and again",
+    ".insert(format!(\"{place} {what} {gone}\"))",
+    ".insert(format!(\"{place} {what} {count}\"))"
+  ],
+  [
+    "one that ran over is asked again",
+    "self.shared.exhausted() || ",
+    ""
+  ],
+  [
+    "the allowance is not renewed",
+    "            self.shared.begin();\n",
+    ""
+  ]
+]

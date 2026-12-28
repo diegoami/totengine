@@ -314,6 +314,7 @@ fn draws_and_clock_follow_the_seed() {
           local r = math.random()
           assert(r >= 0 and r < 1 and math.random(3) <= 3 and math.random(-2, 2) >= -2)
         end
+        local seen = {} for i = 1, 200 do seen[math.random(3)] = true end assert(seen[1] and seen[2] and seen[3])
         assert(math.random(5, 5) == 5 and not pcall(math.random, 0) and not pcall(math.random, 2, 1))
         assert(not pcall(math.random, 2.5))
         assert(os.time {year = 2000, month = 1, day = 1, hour = 0} == 946684800)
@@ -337,6 +338,8 @@ fn tables_are_gone_through_in_one_order() {
         assert(not pcall(next, {}, 1))
         for k in pairs(t) do t[k] = nil end
         assert(next(t) == nil)
+        local list, seen = {1, 2, 3, 4}, 0
+        for k in pairs(list) do seen = seen + 1 list[k + 1] = nil end assert(seen == 2, 'what goes on the way is passed over')
         local own = setmetatable({}, {__pairs = function() return function(_, k) if not k then return 1, 2 end end end})
         for k, v in pairs(own) do assert(k == 1 and v == 2) end
         assert(not pcall(pairs, nil))
@@ -911,6 +914,30 @@ mod games {
         assert!(engine::scripts::asked_for(&with) && with.contains("\nscripts "));
     }
 
+    /// Whom the scripts let no one talk to is offered no talks, and to look for it leaves no trace.
+    #[test]
+    fn scripts_forbid_talks() {
+        let offered = |script: &str| {
+            let mut bytes = engine::tests_support::synthetic_peace_save(50);
+            bytes[660] = 0x50;
+            bytes.extend([0; 1453 + 60 + 100]);
+            let events = events(Some(script));
+            let policy = AiPolicy::BuiltIn1;
+            let mut s = HumanSession::scenario("p.scn", &bytes, game_rules(), events, 1, policy, 9);
+            let s = s.as_mut().unwrap();
+            s.ask_corrections().unwrap();
+            let contacts = s.view().contacts;
+            assert_eq!(s.checkpoint("d"), s.checkpoint("d"));
+            contacts.iter().filter(|c| c.peace_talks_available).count()
+        };
+        let ban = "civ.scen.onNegotiation(function(talker, listener) return not (talker.isHuman and listener.id == 2) end)";
+        assert_eq!((offered(""), offered(ban)), (1, 0));
+        assert_eq!(
+            offered("civ.scen.onNegotiation(function() return true end)"),
+            1
+        );
+    }
+
     /// The end of the game by a script is the end by an event; a script that fails at the start leaves a game that plays.
     #[test]
     fn a_script_ends_the_game_or_fails() {
@@ -933,4 +960,79 @@ mod games {
             text
         );
     }
+}
+
+/// Each hook gets the objects its description names, and gives back what it says.
+#[test]
+fn hooks_get_their_objects() {
+    let mut stage = Stage::new(
+        "local function tell(...) civ.ui.text(table.concat({...}, ' ')) end
+        civ.scen.onUnitKilled(function(loser, winner) tell(loser.id, loser.owner.id, winner.id, winner.type.name, loser.location.x) end)
+        civ.scen.onCityTaken(function(city, defender) tell(city.name, city.owner.id, defender.id) end)
+        civ.scen.onCityProduction(function(city, prod)
+          tell(city.name, prod.name or prod.type.name, tostring(civ.isUnit(prod)), tostring(civ.isImprovement(prod)), tostring(civ.isWonder(prod)))
+        end)
+        civ.scen.onCityFounded(function(city) tell('new', city.name) return function() error 'not called' end end)
+        civ.scen.onCityDestroyed(function(city) tell('gone', city.name) kept = city end)
+        civ.scen.onBribeUnit(function(unit, previousOwner) tell(unit.owner.id, previousOwner.id) end)
+        civ.scen.onNegotiation(function(talker, listener) if talker.id < 3 then return talker.id < listener.id end end)
+        civ.scen.onSchism(function(tribe) return tribe.id == 1 end)
+        civ.scen.onTurn(function() tell(kept.name, tostring(kept.location.city), civ.getCurrentTribe().id) end)",
+    );
+    let city = 0;
+    for hook in [
+        Hook::UnitKilled {
+            loser: 1,
+            winner: 0,
+        },
+        Hook::CityTaken { city, from: 2 },
+        Hook::CityProduction {
+            city,
+            item: 1,
+            unit: Some(1),
+        },
+        Hook::CityProduction {
+            city,
+            item: -2,
+            unit: None,
+        },
+        Hook::CityFounded { city },
+        Hook::CityDestroyed { city },
+        Hook::BribeUnit { unit: 0, from: 2 },
+    ] {
+        assert_eq!(stage.tell(hook), Answer::None);
+    }
+    stage.world.cities[0].city_id = 0;
+    stage.host.turn_of(4);
+    stage.tell(Hook::Turn(3));
+    assert_eq!(
+        stage.told(),
+        [
+            "1 2 0 Settlers 5",
+            "Roma 1 2",
+            "Roma Phalanx true false false",
+            "Roma Barracks false true false",
+            "new Roma",
+            "gone Roma",
+            "1 2",
+            "Roma nil 4",
+        ]
+    );
+    let mut talk = |talker, listener| stage.tell(Hook::Negotiation { talker, listener });
+    let answers = [talk(1, 2), talk(2, 1), talk(3, 1)];
+    // To say nothing is to say no.
+    assert_eq!(
+        answers,
+        [Answer::Yes(true), Answer::Yes(false), Answer::Yes(false)]
+    );
+    let schism = [stage.tell(Hook::Schism(1)), stage.tell(Hook::Schism(2))];
+    assert_eq!(schism, [Answer::Yes(true), Answer::Yes(false)]);
+    // Without a hook, and where it fails, all is allowed.
+    let mut other = Stage::new("civ.scen.onSchism(function(tribe) return tribe.nothing.at end)");
+    let hook = Hook::Negotiation {
+        talker: 1,
+        listener: 2,
+    };
+    assert_eq!(other.tell(hook), Answer::None);
+    assert_eq!(other.tell(Hook::Schism(1)), Answer::None);
 }

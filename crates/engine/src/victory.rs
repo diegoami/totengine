@@ -849,6 +849,7 @@ impl Game {
             return false;
         }
         let tribe = self.restarts(civ);
+        self.world.turn_of_scripts(civ);
         self.world.begin_civ_turn(&self.rules, civ);
         self.check_endings();
         let plays = self.world.game_over.is_none()

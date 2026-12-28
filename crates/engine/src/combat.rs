@@ -1048,7 +1048,34 @@ impl crate::WorldState {
                 .chain(std::iter::once(killed.clone()))
                 .collect()
         };
-        self.remove_land_unit(loser);
+        let mut others = others;
+        if self.has_scripts() {
+            // As the original calls its events (`0x53fea0`): before each is taken off the map, in the order of
+            // `kill_events`.
+            let order: Vec<usize> = match stack_kill {
+                true => self.tile_stack(x, y),
+                false => others.iter().rev().copied().chain([loser]).collect(),
+            };
+            let mut order: Vec<(usize, u32)> =
+                order.into_iter().map(|i| (i, self.units[i].id)).collect();
+            for &(fallen, id) in &order {
+                if self.units[fallen].id == id {
+                    self.tell_scripts(crate::scripts::Hook::UnitKilled {
+                        loser: fallen,
+                        winner,
+                    });
+                }
+            }
+            // A script may have taken one away itself, and put another in its slot.
+            order.retain(|&(i, id)| self.units[i].id == id);
+            let order: Vec<usize> = order.into_iter().map(|(i, _)| i).collect();
+            others.retain(|i| order.contains(i));
+            if order.contains(&loser) {
+                self.remove_land_unit(loser);
+            }
+        } else {
+            self.remove_land_unit(loser);
+        }
         let also_killed = self.kill_units(&others);
         if rules.unit_domain(killed.type_id as usize) == Some(DOMAIN_SEA) {
             self.release_cargo(loser, (killed.x, killed.y));

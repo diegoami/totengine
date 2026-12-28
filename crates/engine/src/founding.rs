@@ -362,6 +362,8 @@ impl WorldState {
         c.gross_food = out.food.clamp(0, 255) as u8;
         c.gross_shields = out.shields.clamp(0, 255) as u8;
         c.gross_trade = out.trade.clamp(0, u16::MAX as i32) as u16;
+        // `0x4333e9`, at the end of the original's routine: for villages, new tribes and scripts too.
+        self.tell_scripts(crate::scripts::Hook::CityFounded { city: idx });
         Some(idx)
     }
 }

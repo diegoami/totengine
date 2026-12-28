@@ -95,6 +95,8 @@ function civlua.createUnit(kind, tribe, places, options)
     end
     if tile then
       local unit = civ.createUnit(kind, tribe, tile)
+      -- The game has no room for more units.
+      if not unit then break end
       unit.veteran = options.veteran
       unit.homeCity = options.homeCity
       made[#made + 1] = unit

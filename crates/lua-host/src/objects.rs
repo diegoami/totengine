@@ -309,13 +309,8 @@ fn attributes(u: &engine::Unit) -> i64 {
         | bit(u.automated, 0x8000)
 }
 
-/// The unit an object stands for: the living one of the slot, or the one just lost whose hook is running.
-pub fn unit(shared: &Shared, w: &WorldState, slot: u16) -> Result<engine::Unit> {
-    let ghosts = shared.ghosts.lock().unwrap();
-    let ghost = ghosts.iter().rev().find(|g| g.0 == usize::from(slot));
-    if let Some((_, unit)) = ghost {
-        return Ok(unit.clone());
-    }
+/// The record of a unit's slot. One that is gone can still be read, as in ToTPP, until another takes its place.
+pub fn unit(w: &WorldState, slot: u16) -> Result<engine::Unit> {
     let found = w.units.get(usize::from(slot)).cloned();
     found.ok_or_else(|| Error::runtime(format!("there is no unit {slot}")))
 }
@@ -479,7 +474,7 @@ pub fn get(shared: &Shared, lua: &Lua, w: &WorldState, of: &Value, key: &Value) 
             _ => Ok(Value::Nil),
         },
         Obj::Unit(slot) => {
-            let u = unit(shared, w, slot)?;
+            let u = unit(w, slot)?;
             let kind = usize::from(u.type_id);
             match name {
                 "id" => int(slot),

@@ -485,6 +485,9 @@ impl WorldState {
             c.building = 0;
             c.flags |= crate::founding::CITY_REFRESH;
             self.upgrade_obsolete_units(rules, owner);
+            // `0x53ddb1`, where the original asks CITYTAKEN too.
+            let from = old_owner;
+            self.tell_scripts(crate::scripts::Hook::CityTaken { city, from });
         }
         // The technology the conqueror takes with the city (`0x53e702`, [`crate::conquest_tech`])
         // comes before the production part (`0x53e8b5`), so a build the new advance unlocks is kept.
@@ -601,7 +604,7 @@ pub(crate) mod no_schism_tests {
     const TAKEN: &str =
         "@IF\nCITYTAKEN\ncity=ANYCITY\n@THEN\nTEXT\nA city fell.\nENDTEXT\n@ENDIF\n";
 
-    pub(super) fn rules() -> Rules {
+    pub(crate) fn rules() -> Rules {
         tot_kit::parse_rules(concat!(
             include_str!("../tests/fixtures/campaign-rules.txt"),
             "\n",
@@ -652,14 +655,14 @@ pub(crate) mod no_schism_tests {
         w.ai_state.power_reference = 1;
     }
 
-    pub(super) fn world(slot: usize, human: bool) -> WorldState {
+    pub(crate) fn world(slot: usize, human: bool) -> WorldState {
         let mut w = crate::newgame::generate(Default::default(), &rules()).unwrap();
         let template = crate::boot(&crate::tests_support::synthetic_save(), 1).cities[0].clone();
         place(&mut w, &template, slot, human);
         w
     }
 
-    pub(super) fn occupy(
+    pub(crate) fn occupy(
         w: &mut WorldState,
         events: Option<&mut EventEngine>,
         city: usize,
@@ -668,7 +671,7 @@ pub(crate) mod no_schism_tests {
     }
 
     /// The civs that hold a city.
-    pub(super) fn holders(w: &WorldState) -> u8 {
+    pub(crate) fn holders(w: &WorldState) -> u8 {
         w.cities
             .iter()
             .filter(|c| c.city_id != 0)

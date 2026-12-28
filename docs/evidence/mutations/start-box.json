@@ -1,0 +1,42 @@
+[
+ [
+  "the button to begin has no frame",
+  "answer.unwrap_or(0)",
+  "answer.map_or(0, |_| 0)"
+ ],
+ [
+  "idle words are named",
+  "|| after(\"Words in the events that the original passes over too\").is_some()",
+  "|| false"
+ ],
+ [
+  "the order of the cities is behind a button",
+  "\"Take the cities in the order\",",
+  "\"Take no city\","
+ ],
+ [
+  "nobody can win against the author's word",
+  "match self.preflight.gaps.iter().any(ends) {",
+  "match false {"
+ ],
+ [
+  "a long text ends without a way to the rest",
+  "let more = lines > room;",
+  "let more = false;"
+ ],
+ [
+  "the last page does not come",
+  "Page::Words(_) if n + 1 < all",
+  "Page::Words(_) if n + 2 < all"
+ ],
+ [
+  "the dates twice",
+  "!choice.intro.iter().any(|p| p.text.contains(d.as_str()))",
+  "!d.is_empty()"
+ ],
+ [
+  "the first page is not left for the game's own text",
+  "if replaces {\n            notes",
+  "if false {\n            notes"
+ ]
+]

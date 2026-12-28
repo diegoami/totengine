@@ -418,6 +418,10 @@ when a later fix added breakages.
 | `lua-eyes.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 4 |
 | `lua-seasons.json` | `crates/engine/src/file_sets.rs` | `file_sets` | 4 |
 | `lua-seasons-told.json` | `crates/engine/src/scripts.rs` | `file_sets` | 3 |
+| `as-filed.json` | `crates/engine/src/filed.rs` | `filed` | 9 |
+| `as-filed-rules.json` | `crates/tot-kit/src/rules.rs` | `filed` (`-p engine --lib`) | 4 |
+| `as-filed-file.json` | `crates/tot-kit/src/sav.rs` | `transport` (`-p tot-kit --lib`) | 4 |
+| `first-round.json`, `first-round-game.json` | `crates/engine/src/first_round.rs`, `player.rs` | `first_round` | 6, 2 |
 | `lua-objects.json` | `crates/lua-host/src/objects.rs` | `tests` (`-p lua-host --lib`) | 12 |
 | `lua-scripts.json` | `crates/engine/src/scripts.rs` | `tests` (`-p lua-host --lib`) | 11 |
 | `lua-copies.json` | `crates/engine/src/scripts.rs` | `scripts_` | 4 |
@@ -443,7 +447,7 @@ when a later fix added breakages.
 | `worlds-across.json` | `crates/engine/src/crossing.rs` | `worlds` | 2 |
 | `worlds-regions.json` | `crates/engine/src/region.rs` | `each_map_is` | 1 |
 | `ai-map-way.json` | `crates/engine/src/ai_map_way.rs` | `ai_map_way` | 19 |
-| `ai-map-way-goes.json` | `crates/engine/src/native_ai/run.rs` | `several_maps::tests::original` | 5 |
+| `ai-map-way-goes.json` | `crates/engine/src/native_ai/run.rs` | `several_maps::tests::original` | 6 |
 | `ai-map-way-goal.json` | `crates/engine/src/crossing.rs` | `a_transporter_is_found` | 1 |
 | `maps-original-frame.json` | `crates/engine/src/native_ai/frame.rs` | `several_maps::tests::original` | 7 |
 | `maps-original-air.json` | `crates/engine/src/ai_ferry/air.rs` | `nobody_near` | 1 |
@@ -456,6 +460,17 @@ when a later fix added breakages.
 | `maps-original-palace.json` | `crates/engine/src/production.rs` | `palace` | 2 |
 | `client-maps-offer.json` | `crates/totui/src/client/scenario.rs` | `maps` (`-p totui --lib`) | 2 |
 | `maps-original-offer.json` | `crates/totui/src/client/scenario.rs` | `plays_on_all_maps` (`-p totui --lib`) | 1 |
+| `visits-maps.json` | `crates/engine/src/native_ai/run.rs` | `native_visits_on` | 4 |
+| `visits-maps-sight.json` | `crates/engine/src/crossing.rs` | `whoever_crosses` | 1 |
+| `event-ways.json` | `crates/engine/src/events.rs` | `native_event_ways` | 8 |
+| `event-ways-effect.json` | `crates/engine/src/effects.rs` | `an_event_opens` | 1 |
+| `event-ways-asked.json` | `crates/engine/src/crossing.rs` | `an_event_opens` | 1 |
+| `ship-roles.json` | `crates/engine/src/native_ai.rs` | `a_ship_of_any_role` | 2 |
+| `ship-roles-step.json` | `crates/engine/src/native_ai/step.rs` | `ship_role` | 2 |
+| `submarine-step.json` | `crates/engine/src/air.rs` | `native_submarine_step` | 3 |
+| `submarine-port.json` | `crates/engine/src/combat.rs` | `native_submarine_step` | 1 |
+| `starts-by-lot.json` | `crates/totui/src/resources/sets.rs` | `resources::sets` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 3 |
+| `start-box.json` | `crates/totui/src/client/brief.rs` | `start_box` (`-p totui --lib`) | 8 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

@@ -24,6 +24,7 @@ pub(super) mod settler_live;
 mod settler_whole;
 mod visits_automated;
 pub(crate) mod visits_live;
+mod visits_maps;
 mod visits_staged;
 
 fn rules_text() -> String {

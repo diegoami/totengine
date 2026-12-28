@@ -769,6 +769,9 @@ pub struct SaveFile {
     /// The state of each leader's eight groups of advances (bytes @29728..29896, from version 0x32 on). The original's
     /// loader puts them over those of `@LEADERS2` (`0x45f285`).
     pub leader_groups: Option<LeaderGroups>,
+    /// How each unit type goes from map to map, four masks as [`crate::Rules::set_unit_transports`] takes them. The
+    /// original's loader puts them over those of `@UNITS_ADVANCED` (`0x461401..0x461485`).
+    pub unit_transports: Vec<[u16; 4]>,
     /// Saved power ranking, weakest to strongest (bytes @974..982;
     /// RAM 0x60777a). The shield-row adjustment reads the final slot.
     pub power_order: [u8; 8],
@@ -780,6 +783,9 @@ pub struct SaveFile {
     /// `None` for a file that is no scenario (neither flag 0x40 nor 0x80), and when the
     /// parameter block lies past the end of the file; decoded zeros are `Some`.
     pub objectives: Option<ScenarioObjectives>,
+    /// What a scenario calls itself: the words @2 of its parameters (RAM `0x5f5e52`), up to the first zero.
+    /// The original shows them as `%STRING0` of the box `@SCENARIO`.
+    pub scenario_name: Option<String>,
     /// The events the file carries itself, in the order of the scenario's event file.
     pub events: Option<Vec<crate::saved_events::SavedEvent>>,
     /// Saved civ city counts (i16@112, RAM 0x5f6910). Founding increments
@@ -851,6 +857,33 @@ pub struct SaveFile {
     pub unit_region: (usize, usize),
     /// Offset of city record 0 (its name sits at +34).
     pub city_offset: usize,
+}
+
+/// The eighty types of the original, and in a file of ToTPP's with more of them all: its section `UNIT` behind everything
+/// else has its length, the name, a byte with the number of types and first of all the same four words for each (written at
+/// `0x1001e769` of `TOTPP.dll` 0.18.4; 48 more bytes for each type follow).
+fn unit_transports(data: &[u8]) -> Vec<[u16; 4]> {
+    let read = |bytes: &[u8]| -> Vec<[u16; 4]> {
+        let word = |row: &[u8; 8], i: usize| u16::from_le_bytes([row[2 * i], row[2 * i + 1]]);
+        let rows = bytes.as_chunks::<8>().0.iter();
+        rows.map(|row| std::array::from_fn(|i| word(row, i)))
+            .collect()
+    };
+    let table = &data[OFF_TRANSPORT_REL..OFF_MENU];
+    let tail = data.get(OFF_TRANSPORTERS..).unwrap_or_default();
+    let section = |at: usize| {
+        let length = u32::from_le_bytes(tail.get(at.checked_sub(4)?..at)?.try_into().ok()?);
+        let types = usize::from(*tail.get(at + 4)?);
+        let rows = tail.get(at + 5..at + 5 + 8 * types)?;
+        // The name alone may stand anywhere.
+        let whole = types > 80 && length as usize == 1 + 56 * types && rows.starts_with(table);
+        whole.then_some(rows)
+    };
+    let named = (tail.windows(4).enumerate()).filter(|(_, name)| name == b"UNIT");
+    let all = (data.get(10) == Some(&0x33))
+        .then(|| named.filter_map(|(at, _)| section(at)).next_back())
+        .flatten();
+    read(all.unwrap_or(table))
 }
 
 /// Fixed offsets proven by the walker arithmetic (`assert pos == 12+1238`).
@@ -1170,9 +1203,16 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
     let pos = tables_end + 1453 + 60 * leaders;
     let events = crate::saved_events::read(data, pos, flags & 0xc0 != 0);
     let mut objectives = None;
+    let mut scenario_name = None;
     let scenario = if flags & 0xc0 != 0 {
         let parameters = data.get(pos..pos + 100);
         objectives = parameters.and_then(ScenarioObjectives::read);
+        scenario_name = parameters.and_then(|b| {
+            let name = b[2..82].split(|&c| c == 0).next()?;
+            let name: String = name.iter().map(|&c| c as char).collect();
+            let name = name.replace(char::is_control, " ").trim().to_string();
+            (!name.is_empty()).then_some(name)
+        });
         ai_state.scenario_flags = parameters.map(|b| u16::from_le_bytes([b[0], b[1]]));
         calendar = parameters.map(|b| CalendarSettings {
             launch_turn: i16::from_le_bytes([data[672], data[673]]),
@@ -1200,6 +1240,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
     });
     Ok(SaveFile {
         leader_groups,
+        unit_transports: unit_transports(data),
         name_counters,
         version,
         turn,
@@ -1215,6 +1256,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         ai_state,
         calendar,
         objectives,
+        scenario_name,
         events,
         city_counts,
         barbarian_level,
@@ -1558,6 +1600,39 @@ mod tests {
             d.extend(city);
         }
         d
+    }
+
+    /// Eighty types stand at the front. ToTPP writes all of them once more behind everything, if there are more.
+    #[test]
+    fn the_transport_masks_of_all_types_are_read() {
+        let mut d = framed(0x33, 1, 0, 0);
+        let row = |id: usize| [id as u16, 1, 2, 0x8001];
+        let bytes = |id| row(id).into_iter().flat_map(u16::to_le_bytes);
+        let front: Vec<u8> = (0..80).flat_map(bytes).collect();
+        d[OFF_TRANSPORT_REL..OFF_MENU].copy_from_slice(&front);
+        let read = |d: &[u8]| parse_sav(d).unwrap().unit_transports;
+        let some: Vec<_> = (0..80).map(row).collect();
+        assert_eq!(read(&d), some);
+        let section = |types: u8, length: u32| {
+            let mut all = length.to_le_bytes().to_vec();
+            all.extend(b"UNIT");
+            all.push(types);
+            all.extend((0..usize::from(types)).flat_map(bytes));
+            all.extend(vec![9; 48 * usize::from(types)]);
+            all
+        };
+        let with = |section: Vec<u8>| [&d[..], b"UNITED", &section, b"UNIT"].concat();
+        let whole = with(section(90, 1 + 56 * 90));
+        assert_eq!(read(&whole), (0..90).map(row).collect::<Vec<_>>());
+        // Another length, a torn section, other first types, the original's version: what stands at the front holds.
+        assert_eq!(read(&with(section(90, 56 * 90))), some);
+        assert_eq!(read(&whole[..d.len() + 100]), some);
+        let mut other = whole.clone();
+        other[d.len() + 6 + 9] ^= 1;
+        assert_eq!(read(&other), some);
+        let mut older = whole;
+        older[10] = 0x32;
+        assert_eq!(read(&older), some);
     }
 
     /// Where the first map begins in a file of [`framed`] without transporters.

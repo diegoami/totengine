@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 
+pub mod intro;
 mod maps;
 mod old_sheets;
 pub mod original;
@@ -170,6 +171,8 @@ pub struct ScenarioFiles {
     pub scripts: Option<engine::scripts::ScriptFiles>,
     /// Whether a new game follows the rules the scenario asks ToTPP for ([`engine::totpp`]).
     pub totpp_rules: bool,
+    /// The only corrections of the engine that the game may ask for, where a recording names them.
+    pub only: Option<u32>,
 }
 
 impl ScenarioFiles {
@@ -182,11 +185,11 @@ impl ScenarioFiles {
 
     /// The engine's corrections that a new game is to leave out.
     pub fn unwanted(&self) -> u32 {
-        if self.totpp_rules {
-            0
-        } else {
-            engine::totpp::ALL_PARTS
-        }
+        let left_out = match self.totpp_rules {
+            true => 0,
+            false => engine::totpp::ALL_PARTS,
+        };
+        left_out | self.only.map_or(0, |only| !only)
     }
 
     /// The events for a game.
@@ -903,6 +906,7 @@ impl Resources {
             not_done_yet,
             scripts: found,
             totpp_rules: true,
+            only: None,
         };
         resources.look_for_parts(&mut files);
         Ok((resources, files))

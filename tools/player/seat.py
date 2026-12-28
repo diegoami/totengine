@@ -20,18 +20,24 @@ class Over(Exception):
 
 
 class Seat:
-    def __init__(self, scenario, civ, seed, policy="original-units-1", program=None):
+    def __init__(self, scenario, civ, seed, policy="original-units-1", program=None, corrections=None):
         program = program or os.environ.get("SEAT", f"{ROOT}/target/release/examples/seat")
         self.start = {"scenario": scenario, "civ": civ, "seed": seed, "policy": policy}
-        self.pipe = subprocess.Popen([program, scenario, str(civ), str(seed), policy],
+        self.pipe = subprocess.Popen([program, scenario, str(civ), str(seed), policy]
+                                     + ([] if corrections is None else [f"corrections={corrections}"]),
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.civ, self.orders, self.messages, self.over = civ, [], [], None
         self.state, self.squares = None, {}
         self.hello = self.read()
-        self.kinds = {u["id"]: u for u in self.hello["unit_types"]}
+        self.learn()
         self.width = self.hello["map"]["width"]
         self.flat = self.hello["map"]["flat"]
         self.wait("turn")
+
+    def learn(self):
+        """What is kept of the rules; they can change during a game."""
+        self.kinds = {u["id"]: u for u in self.hello["unit_types"]}
+        self.parts = self.hello["move_fragments"]
 
     # What the game says.
 
@@ -55,6 +61,9 @@ class Seat:
                 self.write(answer)
             elif m["type"] in ("turn", "state"):
                 self.state = m
+                if m.get("rules"):  # the scenario has changed them: another season
+                    self.hello.update(m["rules"])
+                    self.learn()
                 self.squares = {(s[0], s[1]): s for s in m["squares"]}
             elif m["type"] == "game_over":
                 self.over = m
@@ -81,6 +90,8 @@ class Seat:
         self.apply(order, result)
         if action in ("end_turn", "load"):
             self.wait("turn")
+        elif action in ("key", "pick", "cross"):
+            self.look()  # a script may have done anything
         elif result.get("won") is not None or "occupied" in str(result.get("outcome")) or self.carries(order):
             self.look()  # a stack fell, or a cargo moved
         return result
@@ -110,14 +121,16 @@ class Seat:
     def recorded(self):
         """The game as a file to show it again, with the build it is made with and, if it is over, the board it ended on."""
         board = (self.over or {}).get("board")
-        known = {"board": board, "commit": self.hello.get("commit")}
-        return {**self.start, **{k: v for k, v in known.items() if v}, "orders": self.orders}
+        known = {"board": board, "commit": self.hello.get("commit"), "corrections": self.hello.get("corrections")}
+        return {**self.start, **{k: v for k, v in known.items() if v is not None}, "orders": self.orders}
 
     def end_turn(self):
         return self.act("end_turn")
 
     def close(self):
         self.pipe.stdin.close()
+        for _ in self.pipe.stdout:  # after the end of a game its last message may still wait to be read, and so the engine to stop
+            pass
         self.pipe.wait(20)
 
     # The map: x is doubled, a step east is x + 2.
@@ -126,14 +139,15 @@ class Seat:
         x, y = at[0] + side[0], at[1] + side[1]
         if not self.flat:
             x %= self.width
-        return (x, y) if 0 <= x < self.width and 0 <= y < self.hello["map"]["height"] else None
+        # Another map's rows count on from 1024 times its number.
+        return (x, y) if 0 <= x < self.width and at[1] // 1024 == y // 1024 and y % 1024 < self.hello["map"]["height"] else None
 
     def around(self, at):
         return [p for p in (self.step(at, side) for side in SIDES) if p]
 
     def straight(self, a, b):
         """The steps of a straight line, the last one onto `b`."""
-        if (b[0] + b[1]) % 2 or not (0 <= b[0] < self.width and 0 <= b[1] < self.hello["map"]["height"]):
+        if (b[0] + b[1]) % 2 or not (0 <= b[0] < self.width and 0 <= b[1] % 1024 < self.hello["map"]["height"]):
             raise ValueError(f"no such place: {b}")
         out = []
         while a != b:
@@ -159,7 +173,7 @@ def replay(path, show=None):
         def on_question(self, q):
             return next(answers)
 
-    seat = Again(game["scenario"], game["civ"], game["seed"], game["policy"])
+    seat = Again(game["scenario"], game["civ"], game["seed"], game["policy"], corrections=game.get("corrections"))
     for o in orders:
         if "action" not in o:
             continue
@@ -169,6 +183,9 @@ def replay(path, show=None):
             show(seat, o, r)
         if r["type"] == "result" and not r["ok"]:
             raise ValueError(f"refused on replay: {r['error']}")
+    if not game.get("board"):
+        print(f"{path} names no board, so nobody can tell whether this is the recorded game; it was made with "
+              f"{game.get('commit') or 'a build it does not name'}", file=sys.stderr)
     if game.get("board") and (seat.over or {}).get("board") != game["board"]:
         made = f", made with {game['commit']}" if game.get("commit") else ""
         raise ValueError(f"another board than the recorded {game['board']}{made}: {seat.over}")

@@ -708,15 +708,18 @@ checkpoints or recordings.
 
 **Open scenario (experimental)** on setup — or **Game > Open scenario…**
 during a game — lists the `.scn` and `.sav` files in your installation
-and shows a **preflight** before anything starts: the turn, map size,
-playable civilizations, and every gap the engine knows about. Nothing
-starts until you accept it.
+and opens a box before anything starts. First stands what the scenario is called and what its author tells
+about it, as in the original: the words come from the text file beside the scenario. **… more** shows the rest of a
+long text. What you must know before you begin stands in orange below it. Choose your side at **You play**, then
+**Begin** (Enter). **Options** has the author's levels, the maps, ToTPP's rules and the opponents, as far as the
+scenario has such choices; **What is different here** says what is not as in the original. During the game
+**Game > About This Scenario** shows the author's words again.
 
-**Opponents: built-in** beside "Play as:" changes to **the original's AI (experimental)** on a
+**Opponents: built-in** among the options changes to **the original's AI** (on several maps still experimental) on a
 click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
 Constantine, Warring States and Midgard on all its maps. The computer civilizations then begin with the plans that are stored in the
 scenario's file. They keep off terrain its rules close to units, and do not speak to those its events forbid them to.
-Other scenarios say among the gaps why it is not offered: Midgard on its first map alone, for example. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
+Other scenarios say at **What is different here** why it is not offered: Midgard on its first map alone, for example. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
 
 ![ToTEngine today — the experimental scenario listing over setup: the installation's .scn and .sav files, paged, with the gaps-disclosed-before-starting note](manual/screenshots/scenario-preflight.png)
 
@@ -733,7 +736,7 @@ them, and the date a scenario with a limit of turns ends on. A
 single-player save, also one of a scenario you were playing, resumes its
 saved turn: your map, what your units have left to move, and the events
 that have already happened. Keep the save in the scenario's own folder.
-Where a save cannot resume, the preflight says why. What the preflight will tell you about: opponents are
+Where a save cannot resume, the box says why. What it will tell you about: opponents are
 played by ToTEngine's own AI rather than the original's; some event
 actions are missing. Warring States is played on both its maps by its scripts; a game of it without
 them says that it cannot be played as it was meant.

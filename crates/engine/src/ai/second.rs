@@ -2,12 +2,15 @@
 //! stays as it is; what differs here was measured first (`docs/lab/builtin-2.md`).
 //!
 //! It plays by what its civ sees: the units in sight, the cities it knows, and what a person reads off the picture
-//! ([`Closer`]). Settlers, research, the paradrop and the improvements are `builtin-1`'s.
+//! ([`Closer`]). Which of its units the game hangs on it knows from the scenario's events, as a person knows it from
+//! the messages, and keeps them out of every fight ([`crate::skills::keep`]). Settlers, research, the paradrop and the improvements are `builtin-1`'s.
 use super::{BuiltInAi, NEIGHBOURS, ROLE_DEFEND, ROLE_SETTLE};
 use crate::movement::{CLOSED_REFUSED, ZONE_REFUSED};
 use crate::player::{CityView, Observation, Order, OrderResult, Player, UnitView};
+use crate::skills::keep::Keep;
 use crate::skills::odds::{Kind, Odds};
 use crate::skills::tiles::{self, at, ocean, Tile, Tiles, FAR};
+use crate::skills::{vital, Skill};
 use std::collections::{HashMap, HashSet, VecDeque};
 use tot_kit::Rules;
 
@@ -77,6 +80,7 @@ pub struct BuiltIn2 {
     trails: HashMap<usize, VecDeque<Tile>>,
     /// Who held the foreign cities when they were last in sight, by slot: type and whether a veteran.
     garrisons: HashMap<usize, Vec<(usize, bool)>>,
+    keep: Keep,
 }
 
 impl BuiltIn2 {
@@ -102,6 +106,7 @@ impl BuiltIn2 {
             waits: HashMap::new(),
             trails: HashMap::new(),
             garrisons: HashMap::new(),
+            keep: Keep::new(odds.clone()),
             odds,
         }
     }
@@ -257,7 +262,7 @@ impl BuiltIn2 {
         };
         let mut here: Vec<(i32, std::cmp::Reverse<usize>)> =
             (b.own[i].iter().map(|&k| &obs.units[k]))
-                .filter(|u| self.kind(u).soldier() && self.kind(u).defense > 0)
+                .filter(|u| self.kind(u).soldier() && self.kind(u).defense > 0 && !vital(obs, u))
                 .map(|u| {
                     let k = self.kind(u);
                     // Of equals the one that is of less use elsewhere.
@@ -513,6 +518,7 @@ impl BuiltIn2 {
                     && u.moves_left > 0
                     && !self.done.contains(&u.index)
                     && !posts.contains(&u.index)
+                    && !vital(obs, u)
                     && self.kind(u).soldier()
                     && self.kind(u).defense > 0
             };
@@ -540,7 +546,7 @@ impl BuiltIn2 {
             .iter()
             .filter(|u| u.owner == obs.civ && u.moves_left > 0)
         {
-            if self.done.contains(&u.index) || !self.kind(u).soldier() {
+            if self.done.contains(&u.index) || !self.kind(u).soldier() || vital(obs, u) {
                 continue;
             }
             if posts.contains(&u.index) {
@@ -663,6 +669,7 @@ impl Player for BuiltIn2 {
     fn learn_rules(&mut self, rules: &Rules) {
         self.base.learn_rules(rules);
         self.odds = Odds::new(rules);
+        self.keep = Keep::new(self.odds.clone());
     }
 
     fn fresh(&self) -> Box<dyn Player> {
@@ -722,6 +729,9 @@ impl Player for BuiltIn2 {
             if let Some(order) = self.production(obs, &b) {
                 return order;
             }
+        }
+        if let Some(order) = self.keep.order(obs) {
+            return order;
         }
         if let Some(order) = self.army(obs, &b) {
             self.last = match order {

@@ -263,6 +263,35 @@ impl Rules {
         }
     }
 
+    /// Puts other masks in the place of the fields D, E and F of `@UNITS_ADVANCED`: the sites a type may build, those it may
+    /// use, and the links it goes by itself. The first word of each is what the original works out from D. The file's own
+    /// lines stay.
+    pub fn set_unit_transports(&mut self, masks: &[[u16; 4]]) {
+        for (id, masks) in masks.iter().enumerate().take(self.unit_count()) {
+            for (field, &mask) in (3..6).zip(&masks[1..]) {
+                if self.unit_map_field(id, field) == mask {
+                    continue;
+                }
+                let section =
+                    (self.sections.entry("UNITS_ADVANCED".into())).or_insert_with(|| Section {
+                        name: "UNITS_ADVANCED".into(),
+                        raw_lines: Vec::new(),
+                        rows: Vec::new(),
+                        comments: Vec::new(),
+                    });
+                // What the loader takes for a type without a row (`0x4138df..0x413952`).
+                let plain = ["11111111", "0", "0", "0", "0", "0", "0"].map(String::from);
+                let rows = section.rows.len().max(id + 1);
+                section.rows.resize(rows, plain.to_vec());
+                section.comments.resize(rows, Default::default());
+                let row = &mut section.rows[id];
+                let has = row.len();
+                row.extend(plain.into_iter().skip(has));
+                row[field] = format!("{mask:016b}");
+            }
+        }
+    }
+
     /// How many unit types there are.
     pub fn unit_count(&self) -> usize {
         self.section("UNITS").map_or(0, |s| s.rows.len())

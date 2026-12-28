@@ -47,7 +47,7 @@ fn begun_with(f: &Fixture, script: &str) -> Client {
     fs::write(folder.join("events.lua"), script).unwrap();
     let mut c = f.client();
     c.pick_scenario("Scenario/Own/Own.scn").unwrap();
-    button(&mut c, "Start experimental game");
+    button(&mut c, "Begin");
     c
 }
 

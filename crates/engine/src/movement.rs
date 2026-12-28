@@ -1411,6 +1411,7 @@ mod tests {
             city_lists: None,
             elsewhere: None,
             transporters: Vec::new(),
+            ways: Default::default(),
             scripts: Default::default(),
         }
     }

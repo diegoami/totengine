@@ -8,6 +8,7 @@ use engine::human::{About, Deed, Dispatch, PactNews, Side, Work};
 mod pilot;
 
 const LABEL: &str = "Opponents: the original's AI (experimental)";
+const ONE_MAP: &str = "Opponents: the original's AI";
 
 fn policy(c: &Client) -> String {
     let text = c.checkpoint().unwrap();
@@ -666,10 +667,13 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
     };
     let f = Fixture::new();
     let client = || Client::new(home.display().to_string(), f.0.join("scenario-saves"));
-    let offered = |c: &Client| {
-        c.buttons()
-            .iter()
-            .any(|b| matches!(b.action, Action::Opponents))
+    let offered = |c: &mut Client| {
+        c.start_box_page(brief::Page::Options);
+        let is = |b: &Button| matches!(b.action, Action::Opponents);
+        let offered = c.buttons().iter().any(is);
+        // Who plays now is named with what is different.
+        c.start_box_page(brief::Page::Different(0));
+        offered
     };
     // On all the maps it plays, by a click and not beforehand; not on the first alone.
     for path in ["Midgard/Midgard.SCN", "Scenario/china/Warring States.scn"] {
@@ -677,7 +681,7 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
             let mut c = client();
             c.pick_scenario(path).unwrap();
             assert!(
-                offered(&c) && has_text(&c, "opponents: builtin-1"),
+                offered(&mut c) && has_text(&c, "opponents: builtin-1"),
                 "{path}"
             );
             assert_no_overlaps(&c, "preflight of several maps");
@@ -692,7 +696,7 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
         if path.starts_with("Midgard") {
             c.action(Action::AllMaps).unwrap();
         }
-        assert!(!offered(&c), "{path}");
+        assert!(!offered(&mut c), "{path}");
         let said = has_text(&c, "The original's AI (experimental) is not offered here");
         assert!(said, "{path}");
         c.action(Action::Opponents).unwrap();
@@ -706,20 +710,20 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
     if home.join(path).is_file() {
         let mut c = client();
         c.pick_scenario(path).unwrap();
-        assert!(offered(&c), "{path}");
+        assert!(offered(&mut c), "{path}");
     }
     // A save goes on in its round, for the player who made it and nobody else.
     let path = "Scenario/FallRome/429dec.sav";
     if home.join(path).is_file() {
         let mut c = client();
         c.pick_scenario(path).unwrap();
-        assert!(offered(&c), "{path}");
+        assert!(offered(&mut c), "{path}");
         c.action(Action::Opponents).unwrap();
         c.action(Action::ScenarioCiv(1)).unwrap();
-        assert!(!offered(&c) && has_text(&c, "opponents: builtin-1"));
+        assert!(!offered(&mut c) && has_text(&c, "opponents: builtin-1"));
         c.action(Action::ScenarioCiv(0)).unwrap();
         c.action(Action::Opponents).unwrap();
-        button(&mut c, "Start experimental game");
+        button(&mut c, "Begin");
         assert_eq!(policy(&c), "policy original-units-1", "{}", c.status);
     }
     let path = "Scenario/Hannibal/Hannibal.scn";
@@ -728,15 +732,17 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
     }
     let mut c = client();
     c.pick_scenario(path).unwrap();
-    assert!(offered(&c) && has_text(&c, "opponents: builtin-1"));
+    assert!(offered(&mut c) && has_text(&c, "opponents: builtin-1"));
     assert_no_overlaps(&c, "preflight");
     button(&mut c, "Opponents: built-in");
-    assert!(has_text(&c, LABEL) && has_text(&c, "opponents: original-units-1"));
+    assert!(has_text(&c, ONE_MAP) && !has_text(&c, "(experimental)"));
+    c.start_box_page(brief::Page::Different(0));
+    assert!(has_text(&c, "opponents: original-units-1"));
     // The gap that says the engine's AI plays is gone.
-    assert!(!has_text(&c, "played by the engine AI") && has_text(&c, "plans in the file"));
+    assert!(!has_text(&c, "ToTEngine's own AI") && has_text(&c, "plans in the file"));
     // The other way into a game keeps its own choice.
     assert_eq!(c.opponents, AiPolicy::BuiltIn1);
-    button(&mut c, "Start experimental game");
+    button(&mut c, "Begin");
     assert_eq!(policy(&c), "policy original-units-1");
     assert!(
         c.status.contains("against the original's AI"),
@@ -761,6 +767,7 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
 
     // Chosen anew for the next one.
     c.pick_scenario(path).unwrap();
+    c.start_box_page(brief::Page::Different(0));
     assert!(has_text(&c, "opponents: builtin-1"));
 }
 

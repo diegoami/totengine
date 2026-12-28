@@ -78,6 +78,7 @@ impl Reading {
             pages: files.iter().flat_map(pages).collect(),
             at: 0,
             before_a_choice: false,
+            from_minister: false,
         }
     }
 

@@ -672,6 +672,8 @@ impl Client {
                 for (x, label, by) in [(212., "Quieter", -1), (342., "Louder", 1)] {
                     add(x, VOLUME_Y, 120., 30., label.into(), Action::Volume(by));
                 }
+                let test = "Test sound".into();
+                add(692., VOLUME_Y, 120., 30., test, Action::TestSound);
             }
             Modal::Messages => {
                 if self.notice_log.len() > super::MESSAGE_ROWS {

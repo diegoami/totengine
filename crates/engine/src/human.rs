@@ -2321,10 +2321,21 @@ impl HumanSession {
         view
     }
 
+    /// The Rules the game goes by now: scripts write into them, and an author may exchange them ([`crate::file_sets`]).
+    pub fn rules_in_force(&self) -> &Rules {
+        &self.game.rules
+    }
+
     /// The order log, for what replays it without the players.
     #[doc(hidden)]
     pub fn order_log(&self) -> &str {
         self.game.log()
+    }
+
+    /// As when a scenario exchanges its Rules during the game.
+    #[cfg(any(test, feature = "test-hooks"))]
+    pub fn edit_rules_for_tests(&mut self, edit: impl FnOnce(&mut Rules)) {
+        edit(&mut self.game.rules);
     }
 
     /// Tests only (feature `test-hooks`, which only dev-dependencies enable):

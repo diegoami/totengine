@@ -27,6 +27,9 @@ const OWN: usize = 3;
 const KEPT: usize = 24;
 /// Of the decoded files so many samples are kept.
 const SAMPLES_KEPT: usize = 24 * 1024 * 1024;
+/// The name of a sound that is made here, to judge the loudness by and to hear whether anything is heard.
+pub(super) const TONE: &str = "test tone";
+
 /// The end of a fight is heard after its noise, and between them the gun, once for each time here. The original has it with
 /// each explosion that it draws; these clients draw none, so the times are ours.
 const AFTER: u32 = 1200;
@@ -325,7 +328,7 @@ impl Client {
         let mut own = OWN;
         let mut chosen: Vec<(String, u32)> = Vec::new();
         for cue in pending {
-            let its_own = matches!(cue, Cue::Own(_));
+            let its_own = matches!(cue, Cue::Own(_) | Cue::Sample);
             let room = if its_own { &mut own } else { &mut room };
             if *room == 0 {
                 continue;
@@ -367,7 +370,8 @@ impl Client {
         let Some(l) = &self.loaded else {
             return Vec::new();
         };
-        let (rules, sounds) = (&l.resources.rules, &l.resources.sounds);
+        // A scenario may exchange its Rules, and with them `@SOUNDS`, during the game.
+        let (rules, sounds) = (l.session.rules_in_force(), &l.resources.sounds);
         let cheers = ["Cheers1", "Cheers2", "Cheers3"][self.hearing.known.cheers % 3];
         let one = match cue {
             Cue::Fight(fight) => {
@@ -378,7 +382,7 @@ impl Client {
                     .collect();
             }
             Cue::Own(name) => name,
-            Cue::Sample => "Menuok",
+            Cue::Sample => return vec![(TONE.into(), 0)],
             Cue::Step(false) => "Movpiece",
             Cue::Step(true) => "Neg1",
             Cue::Founded => "Bldcity",
@@ -422,6 +426,9 @@ impl Client {
 
     /// What is in the file of a cue; `None` is silence.
     pub fn sound(&mut self, name: &str) -> Option<Arc<Pcm>> {
+        if name == TONE {
+            return Some(Arc::new(tone()));
+        }
         if let Some(known) = self.hearing.decoded.get(name) {
             return known.clone();
         }
@@ -438,9 +445,9 @@ impl Client {
         pcm
     }
 
-    /// The adapter has no way to be heard: one line, and the game goes on in silence.
+    /// The adapter has no way to be heard: one line says what to do, and the game goes on in silence.
     pub fn sound_fails(&mut self, why: &str) {
-        self.status = format!("No sound: {why}. The game goes on in silence.");
+        self.status = why.into();
         self.revision += 1;
     }
 
@@ -458,7 +465,7 @@ impl Client {
     }
 
     /// Something to judge the loudness by.
-    fn sample(&mut self) {
+    pub(super) fn sample(&mut self) {
         self.cue(Cue::Sample);
     }
 
@@ -467,6 +474,23 @@ impl Client {
             Ok(()) => said,
             Err(why) => format!("{said} Not saved: {why}"),
         };
+    }
+}
+
+/// Two notes of a third of a second, at half the full loudness.
+fn tone() -> Pcm {
+    const RATE: u32 = 22_050;
+    let note = |pitch: f64| {
+        (0..RATE / 3).map(move |i| {
+            let at = f64::from(i) / f64::from(RATE);
+            let fades = (1. - at * 3.) * (at * 200.).min(1.);
+            ((at * pitch * std::f64::consts::TAU).sin() * fades * 16_384.) as i16
+        })
+    };
+    Pcm {
+        rate: RATE,
+        channels: 1,
+        samples: note(523.25).chain(note(784.)).collect(),
     }
 }
 

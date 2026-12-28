@@ -230,6 +230,9 @@ impl Client {
         if let Some(line) = files.sets_said() {
             preflight.gaps.insert(usize::from(converted), line.into());
         }
+        if let Some(line) = files.path_said() {
+            preflight.gaps.insert(usize::from(converted), line.into());
+        }
         if let Some(folder) = &files.lent_by {
             preflight.gaps.insert(
                 usize::from(converted),

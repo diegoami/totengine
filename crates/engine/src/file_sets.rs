@@ -100,6 +100,15 @@ impl EventEngine {
         parts.filter_map(|p| p.rules.as_ref())
     }
 
+    /// The trigger of the event that ends the part in force, if there is only one such event.
+    fn what_ends_this_part(&self) -> Option<tot_kit::Command> {
+        let parts = self.parts.as_ref()?;
+        match parts.parts[parts.at].ends.as_slice() {
+            [end] => Some(self.event(end.after)?.trigger.clone()),
+            _ => None,
+        }
+    }
+
     /// Goes on to the part whose time has come, with the events it has of its own: nothing of these has happened yet. The
     /// numbers of the part before and of this one.
     fn next_part(&mut self) -> Option<(usize, usize)> {
@@ -190,9 +199,59 @@ impl Game {
         let nobody = crate::events::Ctx::default();
         self.world
             .fire_event(&self.rules, events, "SCENARIOLOADED", &nobody);
+        self.tell_of_a_city_taken_too_early();
         self.look_up_bars();
         self.settle_city_news();
         self.check_endings();
+    }
+
+    /// Rules from a file with the changes that this game made to its own when it began: the grounds of the other maps stand
+    /// behind those of the first, and remarks among the units are gone.
+    fn as_this_game_has(&self, rules: &Rules) -> Rules {
+        let mut rules = rules.clone();
+        let has = |bit: u32| self.world.corrections & bit != 0;
+        if self.world.map.maps() > 1 {
+            crate::several_maps::add_ground(&mut rules);
+            if has(crate::several_maps::SIXTEEN_GROUNDS) {
+                crate::several_maps::add_sixteen_grounds(&mut rules);
+            }
+        }
+        if has(crate::air::UNIT_TABLE) {
+            rules.end_unit_table();
+        }
+        rules
+    }
+
+    /// When the city whose capture ends this part has fallen already, the part cannot end so; the player is told. The
+    /// author of Hannibal says: "You have to go this certain path, or you can't win."
+    fn tell_of_a_city_taken_too_early(&mut self) {
+        let Some(events) = self.events.as_mut() else {
+            return;
+        };
+        let Some(trigger) = events.what_ends_this_part() else {
+            return;
+        };
+        let word = |name: &str| trigger.param(name).and_then(|v| v.word()).map(str::trim);
+        let ("CITYTAKEN", Some(city), Some(who)) =
+            (trigger.keyword.as_str(), word("city"), word("attacker"))
+        else {
+            return;
+        };
+        let mut cities = self.world.cities.iter();
+        let taken = cities.any(|c| {
+            let owner = self.world.civ_name(c.owner as u8 & 15);
+            c.map_id == 0
+                && c.size > 0
+                && c.name.trim().eq_ignore_ascii_case(city)
+                && owner.eq_ignore_ascii_case(who)
+        });
+        if taken {
+            let text = format!(
+                "This part ends when the {who} capture {city}, which is theirs already. Its author wants it taken in this part."
+            );
+            let audience = crate::events::Audience::Everyone;
+            events.log.push(crate::events::EventText { text, audience });
+        }
     }
 
     /// The author's next Rules: what a unit has spent of its movement stays spent, what it has left is reckoned anew.
@@ -207,10 +266,8 @@ impl Game {
             world.units.iter().map(left).collect()
         };
         let spent = spent(self);
-        exchange(&mut self.rules, old, new);
-        if self.world.corrections & crate::air::UNIT_TABLE != 0 {
-            self.rules.end_unit_table();
-        }
+        let (old, new) = (self.as_this_game_has(old), self.as_this_game_has(new));
+        exchange(&mut self.rules, &old, &new);
         for (slot, spent) in spent.into_iter().enumerate() {
             let u = &self.world.units[slot];
             let kind = usize::from(u.type_id);

@@ -433,3 +433,17 @@ fn the_defender_is_the_one_that_holds_best_in_the_end() {
     assert_eq!(holds(&obs), Some(2));
     assert_eq!(odds.defender(&obs, &obs.units[0], (14, 8)), None);
 }
+
+/// Over the seam it is a step where the world is round, and the whole width where it is flat.
+#[test]
+fn the_edges_of_a_map_meet_only_on_a_round_world() {
+    let rules = rules();
+    let mut obs = field(&rules);
+    let (west, east) = ((0, 4), (obs.w2 - 2, 4));
+    obs.wraps = true;
+    assert_eq!(BuiltIn2::distance(&obs, west, east), 1);
+    assert_eq!(obs.beside(west, (-2, 0)), Some(east));
+    obs.wraps = false;
+    assert!(BuiltIn2::distance(&obs, west, east) > 4);
+    assert_eq!(obs.beside(west, (-2, 0)), None);
+}

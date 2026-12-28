@@ -457,6 +457,10 @@ impl EventEngine {
         self.fired.extend(events);
     }
 
+    pub(crate) fn event(&self, number: usize) -> Option<&tot_kit::Event> {
+        self.file.events.get(number)
+    }
+
     /// Another file takes the place of this one, and nothing of it has happened.
     pub(crate) fn begin_file(&mut self, file: EventFile) {
         self.active = vec![[false; 2]; file.events.len()];

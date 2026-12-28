@@ -711,6 +711,30 @@ const cases = {
     assert.deepEqual(host.errors, []);
   },
 
+  // Five at once, each as loud as can be, do not break up; one alone that is not loud stays as it is.
+  async "loud sounds together stay below the full loudness"(browser) {
+    const { page, host } = await open(browser, frame(1, "One"));
+    await painted(page, 1);
+    const peak = (sounds, level) => page.evaluate(async ([sounds, level]) => {
+      const audio = new OfflineAudioContext(2, 22050, 44100), way = soundWay(audio);
+      const buffer = audio.createBuffer(1, 11025, 22050), data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = level * (Math.floor(i / 25) % 2 ? 1 : -1);
+      for (let n = 0; n < sounds; n++) {
+        const source = audio.createBufferSource();
+        source.buffer = buffer;
+        source.connect(way);
+        source.start();
+      }
+      const out = (await audio.startRendering()).getChannelData(0);
+      return out.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+    }, [sounds, level]);
+    const [five, one] = [await peak(5, 1), await peak(1, 0.2)];
+    assert(five < 0.97 && five > 0.5, `five: ${five}`);
+    assert(one > 0.17 && one < 0.23, `one: ${one}`);
+    console.log(`     peaks: five loud ones ${five.toFixed(2)}, one quiet one (0.2) ${one.toFixed(2)}`);
+    assert.deepEqual(host.errors, []);
+  },
+
   // Tile pictures on the same place are drawn as one, in their order; anything between them, or beside, keeps them apart.
   async "the pictures of a tile are drawn as one"(browser) {
     const colours = { "terrain-9-0": [9, 9, 9, 255], "river-3": [0, 0, 200, 255], "road-1": [200, 0, 0, 255], "terrain-1-0": [0, 90, 0, 255] };

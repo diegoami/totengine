@@ -2332,6 +2332,12 @@ impl HumanSession {
         self.game.log()
     }
 
+    /// As when a scenario exchanges its Rules during the game.
+    #[cfg(any(test, feature = "test-hooks"))]
+    pub fn edit_rules_for_tests(&mut self, edit: impl FnOnce(&mut Rules)) {
+        edit(&mut self.game.rules);
+    }
+
     /// Tests only (feature `test-hooks`, which only dev-dependencies enable):
     /// edit the world in place, then refresh the human's sight and the view
     /// as an accepted order does. The edit is not an order, so a checkpoint

@@ -87,6 +87,10 @@ class Carthage(Purse):
 
     # Who and where.
 
+    def due(self, q):
+        """Is this town theirs, and is it time to take it? Here always; `hannibal_road.py` follows the author's order."""
+        return bool(self.foreign_city_at(q))
+
     def zone(self, u):
         x, y = u["x"], u["y"]
         if self.terrain((x, y)) == OCEAN and not self.city_at((x, y)):
@@ -221,7 +225,7 @@ class Carthage(Purse):
         men = [u for u in self.here(port, LAND) if self.mover(u) and u["moves_left"] > 0 and (guards or u["name"] != GUARD)]
         men.sort(key=lambda u: -self.strength(u))
         # Sicily is finished before Italy gets everybody.
-        if port == MESSANA and any(self.foreign_city_at(q) for q in SICILY):
+        if port == MESSANA and any(self.due(q) for q in SICILY):
             men = men[10:]
         return men
 
@@ -271,6 +275,12 @@ class Carthage(Purse):
             if self.unit(s) and self.unit(s)["moves_left"] > 0:
                 self.go(self.unit(s), port)
 
+    beach = (85, 91), (86, 92)    # the first landing: from which water, on which ground
+
+    def bridge(self):
+        """Our port in Sicily that the ships from Africa go to."""
+        return LILYBAEUM if self.city_at(LILYBAEUM) else None
+
     def shipping(self):
         if "ships" in self.without:
             return
@@ -286,23 +296,23 @@ class Carthage(Purse):
             p = self.at(u)
             loaded = not self.city_at(p) and self.here(p, LAND)
             if loaded:
-                to = MESSANA if ours else LILYBAEUM if self.city_at(LILYBAEUM) else CLUPEA
+                to = MESSANA if ours else self.bridge() or CLUPEA
             elif i in self.strait:
                 to = MESSANA
             elif p == NEW_CARTHAGE and self.waiting(NEW_CARTHAGE):
-                to = MESSANA if ours else LILYBAEUM if self.city_at(LILYBAEUM) else CLUPEA
+                to = MESSANA if ours else self.bridge() or CLUPEA
                 self.board(u, self.waiting(NEW_CARTHAGE)[:3])
             else:
                 to = CLUPEA
             if p != to:
                 self.go(u, to)
         self.look()
-        if not self.city_at(LILYBAEUM):
+        if not self.bridge():
             ready, hulls = self.waiting(CLUPEA), [u for u in self.fleet() if self.at(u) == CLUPEA]
             if len(hulls) >= 2 and len([u for u in ready if u["name"] != GUARD and self.fit(u)]) >= 2 * len(hulls) + 1:
-                self.land(CLUPEA, (85, 91), (86, 92))
+                self.land(CLUPEA, *self.beach)
         else:
-            self.cross(CLUPEA, LILYBAEUM, 12)
+            self.cross(CLUPEA, self.bridge(), 12)
         if ours and self.city_at(RHEGIUM):
             self.cross(MESSANA, RHEGIUM)
         elif ours and len([u for u in self.waiting(MESSANA, False) if self.fit(u)]) >= 14:
@@ -357,7 +367,7 @@ class Carthage(Purse):
     def chances(self):
         """Whoever stands beside a town with enough good attackers storms it, whatever the goal of the day."""
         for q in [SAGUNTUM, CIRTA, RUSCINO] + SICILY + ITALY + FEEDERS + [TEANUM, ROME]:
-            if self.over or not self.foreign_city_at(q) or self.foreign_city_at(q)["owner"] == 5:
+            if self.over or not self.due(q) or self.foreign_city_at(q)["owner"] == 5:
                 continue
             foes = len(self.foes_at(q))
             if not foes:
@@ -419,7 +429,7 @@ class Carthage(Purse):
         ids = [i for i in ids if i not in hurt and self.unit(i)]
         self.clearing(ids)
         ids = [i for i in ids if self.unit(i)]
-        towns = [q for q in towns if self.foreign_city_at(q)]
+        towns = [q for q in towns if self.due(q)]
         if not ids or not towns:
             return
         mid = Counter(self.at(self.unit(i)) for i in ids).most_common(1)[0][0]
@@ -510,7 +520,7 @@ class Carthage(Purse):
             self.note(f"  a wave of {len(there)} leaves Ruscino")
         self.clearing(self.wave)
         if self.wave:
-            goal = next((q for q in ((80, 24), (82, 34), (87, 25), (76, 32)) if self.foreign_city_at(q)), None)
+            goal = next((q for q in ((80, 24), (82, 34), (87, 25), (76, 32)) if self.due(q)), None)
             if goal:
                 self.close_in([i for i in self.wave if self.unit(i)], goal)
         self.clearing([i for i in home if self.unit(i)])
@@ -547,7 +557,7 @@ class Carthage(Purse):
     def sicily(self):
         bound = self.posts(("sicily",))
         ids = self.loose("sicily", bound)
-        towns = [q for q in SICILY if self.foreign_city_at(q)]
+        towns = [q for q in SICILY if self.due(q)]
         if towns:
             self.camp("sicily", ids, towns, 5)
         elif self.city_at(MESSANA):
@@ -560,18 +570,18 @@ class Carthage(Purse):
     def italy(self):
         bound = self.posts(("italy",))
         ids = self.thin(self.loose("italy", bound))
-        points = [q for q in ITALY if self.foreign_city_at(q)]
+        points = [q for q in ITALY if self.due(q)]
         turn = self.state["turn"]
         south = [i for i in ids if self.unit(i)["y"] > 50]
         north = [i for i in ids if i not in south]
         fighters = [i for i in ids if self.fighter(self.unit(i)) and self.fit(self.unit(i))]
-        rome = self.foreign_city_at(ROME) and self.city_at((96, 48)) and turn >= 60 and \
+        rome = self.due(ROME) and self.city_at((96, 48)) and turn >= 60 and \
             (len(points) <= 2 and turn < 190 and len(fighters) >= 25 or len(fighters) >= 80)
         if rome:
             self.last_storm(ids, fighters)
             return
-        feeders = [q for q in FEEDERS if self.foreign_city_at(q)] if len(points) <= 4 else []
-        heights = [TEANUM] if self.foreign_city_at(TEANUM) and self.city_at(ROME) else []
+        feeders = [q for q in FEEDERS if self.due(q)] if len(points) <= 4 else []
+        heights = [TEANUM] if self.due(TEANUM) and self.city_at(ROME) else []
         if heights and len(fighters) >= 30:
             self.close_in(fighters, TEANUM)
             if len([1 for i in fighters if self.unit(i) and self.apart(self.at(self.unit(i)), TEANUM) == 1]) >= 24:

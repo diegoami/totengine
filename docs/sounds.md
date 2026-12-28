@@ -311,7 +311,10 @@ Ours, not the original's:
 - At most four new sounds a second, one at the fastest speed of a watched game, the weightiest first; three of the scenario's
   own besides. A watched game lets hear what is in the picture, and nothing while it jumps to a turn or to the end.
 - The enemies' steps are silent in a person's own game, where they are not drawn.
-- A volume, and Shift+S for on and off (Game > Game Options; kept for both clients).
+- The sum of what sounds is kept below the full loudness: the desktop mixer turns it down at 0.95, the browser has a compressor
+  and a curve after it.
+- The attack is looked up in the Rules in force: some scenarios exchange them, and `@SOUNDS` with them, during the game.
+- A volume, a test sound of two notes made by the client, and Shift+S for on and off (Game > Game Options; kept for both clients).
 - The folder that lends to a scenario's versions comes after the scenario's own.
 
 Not yet: the start menu's loop, audiences (fanfares, drums, answers), partisans, the throne room, other refusals than

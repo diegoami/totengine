@@ -315,6 +315,8 @@ Pull request 943 merged: eight more scenarios change their rules by themselves w
 
 Pull request 944 merged: sound in both clients, chosen as the original chooses it. Gate at ce6fe832: Rust 1717 passed, 0 failed, 29 ignored; desktop 352 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The owner's ears are still to judge loudness and timing.
 
+Pull request 945 merged: Midgard on all four maps, with our bots or the original's AI. Gate at 9c9d64cd: Rust 1738 passed, 0 failed, 29 ignored; desktop 356 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Warring States offers the original's AI too.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

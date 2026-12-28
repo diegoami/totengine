@@ -923,6 +923,14 @@ where they can beat who holds them, fly home to a carrier or a city of theirs, a
 games it had not been tuned on it won 56, the original's AI 33. On the command line it is
 `--bots=original-units-1,6=character-1`.
 
+In Hannibal the Carthaginians have one that is made differently: **ToTEngine's own army with the author's plan**, and
+nothing of the original's AI. The army and the towns are those of `builtin-2`. The plan is the author's: five cities
+that must fall in his order, Placentia, Hadria, Croton, Lilybaeum and Rome, each of which begins the next part of his
+story. It sells costly buildings first, goes over the sea, touches no city before its time and keeps Hannibal out of every
+fight, for his death loses the war. It sees what Carthage sees and pays what everybody pays. In 60 games it had not been
+tuned on it won the war as the author tells it 60 times, the original's AI in its place never. On the command line it is
+`--bots=original-units-1,6=character-1`.
+
 The setup screen has the same page for a new world, **Who plays whom when
 watched…**, where the civilizations are still numbers.
 

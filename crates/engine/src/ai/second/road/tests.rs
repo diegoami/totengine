@@ -162,3 +162,80 @@ fn ships_go_only_for_those_who_hold_the_road() {
     let sails = |o: &Order| matches!(o, Order::Sentry { .. });
     assert!((0..30).all(|_| !sails(&ai.act(&obs))));
 }
+
+/// Three of theirs in it and `n` men of ours, all beside their city 1 at (20, 8); each of theirs holds far better than ours attack.
+fn siege(n: usize) -> Observation {
+    let mut obs = field(&rules());
+    obs.cities = vec![city(0, 1, 2, 2), city(1, 2, 20, 8), city(2, 2, 34, 8)];
+    let ring: Vec<Tile> = tiles::around(&obs, (20, 8)).collect();
+    let men = (0..n).map(|k| {
+        let (x, y) = ring[k % ring.len()];
+        unit(10 + k, 1, x, y)
+    });
+    obs.units = men.collect();
+    obs.units.push(unit(0, 1, 2, 2));
+    obs.units.extend((0..3).map(|k| unit(100 + k, 2, 20, 8)));
+    obs.closer = Some(closer(&[1], true));
+    obs
+}
+
+/// Whether it storms the city, with legions that attack with 2 only.
+fn storms(mut ai: BuiltIn2, obs: &Observation) -> bool {
+    (0..200)
+        .map(|_| ai.act(obs))
+        .take_while(|o| *o != Order::EndTurn)
+        .any(|o| matches!(o, Order::Move { to: (20, 8), .. }))
+}
+
+#[test]
+fn where_no_single_battle_is_worth_it_enough_men_storm_on_one_day() {
+    let mut rules = rules();
+    let rows = &mut rules.sections.get_mut("UNITS").unwrap().rows;
+    (rows[1][5], rows[1][6]) = ("2a".into(), "3d".into());
+    let bot = || bot(&rules);
+    assert!(
+        !storms(bot().on_road(vec![1]), &siege(8)),
+        "they are too few"
+    );
+    assert!(storms(bot().on_road(vec![1]), &siege(150)));
+    assert!(storms(bot().on_road(vec![1, 2]), &siege(150)));
+    // Nobody storms so without a road, nor a city whose turn it is not.
+    assert!(!storms(bot(), &siege(150)));
+    assert!(!storms(bot().on_road(vec![2, 1]), &siege(150)));
+    // Who has not a move left does not count.
+    let mut tired = siege(150);
+    tired
+        .units
+        .iter_mut()
+        .filter(|u| u.index > 14)
+        .for_each(|u| u.moves_left = 0);
+    assert!(!storms(bot().on_road(vec![1]), &tired));
+}
+
+#[test]
+fn a_storm_goes_on_with_fewer_than_it_began_with() {
+    let mut rules = rules();
+    let rows = &mut rules.sections.get_mut("UNITS").unwrap().rows;
+    (rows[1][5], rows[1][6]) = ("2a".into(), "3d".into());
+    let odds = Odds::new(&rules);
+    let ready = |road: &mut Road, n: usize, turn: i16| {
+        let mut obs = siege(n);
+        obs.turn = turn;
+        road.look(&obs);
+        road.muster(&obs, &Tiles::of(&obs), &odds);
+        road.storms((20, 8))
+    };
+    let mut fresh = Road::new(vec![1], &odds);
+    let least = (1..200)
+        .find(|&n| ready(&mut Road::new(vec![1], &odds), n, 1))
+        .unwrap();
+    assert!(!ready(&mut fresh, least - 1, 1));
+    assert!(ready(&mut fresh, least, 1));
+    assert!(ready(&mut fresh, least * 6 / 10, 1), "it has begun");
+    assert!(
+        !ready(&mut fresh, least * 3 / 10, 1),
+        "too many have fallen"
+    );
+    assert!(ready(&mut fresh, least, 1));
+    assert!(!ready(&mut fresh, least * 6 / 10, 2), "another day");
+}

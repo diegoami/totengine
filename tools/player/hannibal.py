@@ -401,7 +401,7 @@ class Carthage(Purse):
                 fields[key] = self.field(LAND, *key)[0]
             places = [x for x in fields[key] if x in near and not self.foes_at(x) and not self.foreign_city_at(x)]
             if places:
-                to = min(places, key=lambda x: (near[x], -self.ground(x)))
+                to = min(places, key=lambda x: (near[x], -self.footing(x)))
                 if to != self.at(u):
                     self.go(u, to)
         self.look()

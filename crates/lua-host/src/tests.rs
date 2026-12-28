@@ -1161,7 +1161,10 @@ mod games {
             civ.scen.onTribeTurnBegin(function(turn, tribe) say('begins', turn, tribe) end)
             civ.scen.onTribeTurnEnd(function(turn, tribe) say('ends', turn, tribe) end)";
         let file = "@IF\nSCENARIOLOADED\n@THEN\nTEXT\nevent loaded\nENDTEXT\n@ENDIF\n\
-            @IF\nTURN\nturn=1\n@THEN\nTEXT\nevent turn 1\nENDTEXT\n@ENDIF\n";
+            @IF\nTURN\nturn=1\n@THEN\nTEXT\nevent turn 1\nENDTEXT\n@ENDIF\n\
+            @IF\nTURN\nturn=1\n@THEN\nDELAY\ndelay=1\nTEXT\nput off\nENDTEXT\nCHANGEMONEY\nreceiver=Anybody\namount=1\n@ENDIF\n\
+            @IF\nTURN\nturn=1\n@THEN\nDELAY\ndelay=2\nTEXT\nput off longer\nENDTEXT\n@ENDIF\n\
+            @IF\nTURN\nturn=2\n@THEN\nTEXT\nevent turn 2\nENDTEXT\n@ENDIF\n";
         for person in [1, 2] {
             let mut files = ScriptFiles::default();
             files.insert("events.lua", machine::bytes_of(script));
@@ -1240,7 +1243,12 @@ mod games {
                 count("begins 2 1"),
             ];
             assert_eq!(begun, [usize::from(person == 1), 1, 1], "{news:?}");
-            assert_eq!(count("event turn 2") + count("script loaded 2"), 0);
+            assert_eq!(count("script loaded 2"), 0);
+            assert_eq!(count("put off longer"), 0, "counted once a turn");
+            // What was put off comes before onTurn, and TURN after it (`TOTPP.dll`, `0x47452a`).
+            let place = |text: &str| news.iter().position(|t| t == text);
+            let order = ["put off", "script turn 2", "event turn 2"].map(place);
+            assert!(order[0].is_some() && order.is_sorted(), "{news:?}");
         }
     }
 

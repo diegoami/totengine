@@ -154,7 +154,7 @@ class Player(Seat):
         ground = 2
         t = self.terrain(p)
         if t is not None:
-            ground = self.hello["terrain"][t]["defense"] or 2
+            ground = self.ground(p)["defense"] or 2
             if self.rivers and self.squares[p][4]:
                 ground += 1
         strength = k["defense"] * 4 * ground
@@ -247,7 +247,7 @@ class Player(Seat):
         if domain == AIR:
             return p == goal or not self.base(p)
         t = self.terrain(p)
-        if t is None or self.hello["terrain"][t].get("closed"):
+        if t is None or self.ground(p).get("closed"):
             return False
         if domain == SEA:
             return t == OCEAN or self.city_at(p) is not None
@@ -263,7 +263,7 @@ class Player(Seat):
             way = "rail" if level == 2 else "road" if level == 1 else "river" if qa[4] and qb[4] and a[1] != b[1] and a[0] != b[0] else None
             if way and ways[way] is not None:
                 return ways[way]
-        return (self.hello["terrain"][qb[2]]["move_cost"] or 1) * self.parts
+        return (self.ground(b)["move_cost"] or 1) * self.parts
 
     def field(self, domain, start, most=10 ** 6, goal=None, through=False):
         """The least cost to every place within `most`, and where each is come from. An enemy's place can only be the end,
@@ -517,11 +517,11 @@ class Player(Seat):
             t = self.terrain(p)
             if t in (None, OCEAN) or self.enemies_at(p) or self.foreign_city_at(p):
                 continue
-            if (self.hello["terrain"][t]["move_cost"] or 1) > 1:
+            if (self.ground(p)["move_cost"] or 1) > 1:
                 continue
             for w in self.around(p):
                 if self.terrain(w) == OCEAN and not self.enemies_at(w) and w in sea:
-                    ground = self.hello["terrain"][t]["defense"]
+                    ground = self.ground(p)["defense"]
                     found.append((self.apart(w, target) != 1, sea[w], -ground, w, p))
         return min(found)[3:] if found else None
 

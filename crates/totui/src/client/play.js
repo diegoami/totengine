@@ -80,7 +80,7 @@ function showError(s, transient = false) {
 }
 // The pictures of a tile that lie on each other, 64 x 32 without half-transparent pixels: ground, woods, river, fields,
 // roads. A map has several to a tile, and one drawn picture costs what the next does, so they are drawn as one.
-const TILE_PICTURE = /^(terrain|overlay|river|mouth|road|rail|irrigation|farmland|mine|pollution|dark)(-|$)/;
+const TILE_PICTURE = /^(terrain|overlay|river|mouth|road|rail|irrigation|farmland|mine|pollution|special|shield|village|dark)(-|$)/;
 // So many of them are kept beyond those on the screen.
 const TOGETHER_KEPT = 4096;
 function together(draws) {

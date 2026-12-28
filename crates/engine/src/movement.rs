@@ -563,7 +563,7 @@ impl WorldState {
         if boarding {
             self.board(rules, unit_idx, (x, y));
         }
-        let hut = self.map.hut_at(x, y);
+        let hut = self.village_at(rules, x, y);
         self.map.owner[dest_idx] = civ & 0x0F;
         // Arrival observation's order writes: nearby sentries/goto units wake
         // (`unit_orders`). Visibility and contact stay with their own code.
@@ -1412,6 +1412,7 @@ mod tests {
             elsewhere: None,
             transporters: Vec::new(),
             ways: Default::default(),
+            to_build: Default::default(),
             scripts: Default::default(),
         }
     }

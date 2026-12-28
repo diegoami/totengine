@@ -1,0 +1,17 @@
+{
+ "source": "native probe",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "declaration": "Building a transporter between maps, executed from the unpatched civ2.bak under Unicorn: * the maps a type can build from, 0x5729e2, which fills the word 0x5f471c; * the block 0x516d97..0x517000 of the unit AI 0x50ee31, from a hand-made frame: a computer's Settlers begin one; * the person's command 0x5733a0 with its menus of maps and of kinds; * the end of the work, job 11 in 0x4a2560, which writes the record and marks the tile on both maps; * 0x572e57, which takes a transporter away again (pillage, a new city, CHANGETERRAIN). Replaced: rand 0x5b11d0, its answers are an input and its calls are counted; the menus' boxes, whose entries are recorded and whose answer is the first, second, ... open entry, or none in the menu of maps; sounds, redraws and what the civs remember of a tile (0x57027a). Not reached: a link to a map that is not there, which the original takes for open. The world is that of tools/ai_map_way_check.py. The vectors hold synthetic numbers only. CIVTOT_HOME=... python3 tools/map_building_check.py [--check]",
+ "contexts": 1500,
+ "seen": {
+  "block: builds": 134,
+  "block: draws": 289,
+  "command: yes": 654,
+  "command: a menu": 469,
+  "command: two menus": 89,
+  "work: a transporter": 1340,
+  "taken away": 770,
+  "block: on": 1366
+ },
+ "vectors_sha256": "3c0de2c5bf278b54e184144f8838b4b0b5e3448ce2fe4fd46ff86010046aba39"
+}

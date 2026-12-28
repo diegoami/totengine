@@ -4,7 +4,7 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 
 **Step 0, the start box says so** (`crates/totui/src/resources/sets.rs`, client). Its first lines name what is not done yet, for a person's game and a watched one. A scenario is known by files in its folder; the table holds names and numbers of ours. No rule, save or recording changes.
 
-* During the game: Kyokujitsu 14 parts, Korean War Alpha 7, Napoleon I 4 (the others are done since, steps 2 and 3).
+* During the game: all done since, steps 2, 3, 7 and 8, and Napoleon by its scripts.
 * By lot: done since, step 5.
 
 **Step 1, the files for a side, a level or a start** (same file, `AuthorSet`). What the author's program copies before the game is taken by itself, for a person's game and a watched one:
@@ -52,7 +52,6 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 * What a unit has spent of its movement stays spent, as the original's saved games have it (*static*, unit byte 10; the engine counts what is left).
 * A new game asks from the start for the corrections that any of its sets needs: some have other road steps in winter alone.
 * **Followed as the files have it:** Fortress Europe tells of November 1943 on turn 19, an evident slip for 49. Vietnam's Easter Offensive on turn 85 has other Rules if anybody has gone into Cambodia (events 285 and 365); an invasion of the North alone counts as none, as its menu has no choice for it.
-* Not done: Kyokujitsu, which goes by what was won and has its people on other maps; Korean War Alpha, whose author never says when.
 
 **Step 4, names and pictures** (client). `HumanSession::way` says which part is in force and which of the author's messages have led on; `sets.rs`, `PICTURES`, has what the author's menu puts in place with each choice: the ground, the units, in two scenarios the cities. They go by the messages and not by the parts alone: Germanicus has five sheets of units for three sets of Rules, Fortress Europe one for each half-year. `Client::sync_files` takes them with the names of the part's Rules when the way has grown. They are for the eye: no part of the identity, nothing in a saved game, so that the table may grow. A watched game that is begun again has the first ones. A picture that is missing leaves the old ones, with a line in the messages.
 
@@ -73,6 +72,16 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 * Recorded games, `arena` and the other tools begin from the `.scn`.
 * The boxes that some authors wrote for each start (`Germanicus3.txt`) are not shown.
 
+**Step 7, the Korean War Alpha** (same correction). No event of its says when to change, but its `Readme.txt` does: "In each June turn of each game year (including the starting turn) ... select the Summer option for that year ... For each December turn of each year ... select the Winter option". It begins in June 1950, and a turn is a month. So a new game has the summer's Rules from the start, where `Rules.txt` in the folder is an older version of them, winter comes on turns 7, 19 and 31 and summer on 13, 25 and 37 (`Part::turns`). What an event says goes before a turn. In winter the ground costs up to twice as much.
+
+**Step 8, Kyokujitsu** (same correction). A straight chain of fourteen parts, each with events, Rules and units, and by season cities and the ground of three maps. The first five end by one of up to three messages, for how well it went, all leading on; a lost part is ended by the file's own ENDGAME. Parts 6 to 13 end on turns 25, 29 ... 53.
+
+* It is played on all four maps from the start, as the clients offer for such files; the army and the navy of Japan have no city on the first one. Its author means two persons at one computer; here one plays, and an AI has the other.
+* The folder has no `Units.bmp`, `Cities.bmp`, `Terrain1`, `3`, `5` and `7`: its author has the player put the first part's there. So the pictures of a first part are taken too, if the folder has none; before, the ordinary game's were shown. `kbrink.scn`, the start of the last part, has its own as well.
+* A watched game loses on turn 5, since no AI takes Shanghai in time. With the flag held up that its fall raises, a game with the original's AI in every seat went through all parts, each on its turn: 5, 9, 13 ... 53. A round with the original's AI takes 1 second at the start and 2.4 at the end, with 2,040 units, `builtin-1` 1.3 and `builtin-2` 4.2 (release build, as the clients play).
+* The start box says that a missed aim ends the game and that Shanghai has to be taken before turn 5: the author's texts say that it must fall, but not by when.
+* Its house rules (no wars of one's own, no planes over "the Void") are the player's to keep.
+
 ## Texts for the shared registries
 
 **CHANGELOG.md**, Added
@@ -81,7 +90,7 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 >
 > Scenarios whose author made events or rules for each side, level or start have the right ones without a batch file: Ancient Steel, Total War, Iwo Jima, The Eurasian Wars, Bitterfrost V, Cradle of Blood, Kyokujitsu's second start, and Hannibal's Advanced version.
 
-> In a new game of Hannibal the five parts follow each other by themselves, and in Dictator VII, A House Divided, the Battle of France, Burma, Fortress Europe, Germanicus, the Korean War Redux and Vietnam the rules change with the seasons and the war; no batch file is needed. The names and pictures follow.
+> In a new game of Hannibal the five parts follow each other by themselves, and in Dictator VII, A House Divided, the Battle of France, Burma, Fortress Europe, Germanicus, the Korean War Redux and Vietnam the rules change with the seasons and the war, and Kyokujitsu goes through its fourteen parts; no batch file is needed. The names and pictures follow.
 
 **AGENTS.md**, bits of `corrections`: 8388608 is `file_sets::FILES_CHANGE`.
 
@@ -91,6 +100,6 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 
 **docs/evidence/mutations/README.md**
 
-> `file-parts.json` (`crates/engine/src/file_sets.rs`, test filter `file_sets`): 9; `file-rules.json` (same file and filter): 8; `file-pictures.json` (`crates/totui/src/client/maps.rs`, filter `pictures`, `-p totui --lib`, with the scenarios installed): 4; `file-pictures-table.json` (`crates/totui/src/resources/sets.rs`, the same): 3; `events-by-lot.json` (the same file, filter `resources::sets`): 6; `starts-by-lot.json` (the same file, filter `installed_starts`): 3; `file-parts-events.json` (`crates/engine/src/events.rs`, same filter): 4. All noticed.
+> `file-parts.json` (`crates/engine/src/file_sets.rs`, test filter `file_sets`): 9; `file-rules.json` (same file and filter): 8; `file-pictures.json` (`crates/totui/src/client/maps.rs`, filter `pictures`, `-p totui --lib`, with the scenarios installed): 4; `file-pictures-table.json` (`crates/totui/src/resources/sets.rs`, the same): 3; `events-by-lot.json` (the same file, filter `resources::sets`): 6; `starts-by-lot.json` (the same file, filter `installed_starts`): 3; `kyokujitsu.json` (the same file, filter `installed_kyokujitsu`): 2; `kyokujitsu-pictures.json` (`crates/totui/src/client/maps.rs`, the same): 1; `file-parts-events.json` (`crates/engine/src/events.rs`, same filter): 4. All noticed.
 
 > `file-changes.json` (`crates/totui/src/resources/sets.rs`, test filter `sets`, `-p totui --lib`, with `CIVTOT_HOME` holding the League's scenarios): 10. All noticed.

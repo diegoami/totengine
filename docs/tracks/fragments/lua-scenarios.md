@@ -176,7 +176,9 @@ What Warring States needs besides its second map.
   (`several_maps::resource_row`). They were read, and written for scripts, by eleven everywhere, so whales, wheat and iron
   gave what another row says. Compared with the yields stored in the files: Napoleon's 48 French cities and the American
   War's 21 British ones now agree in food, shields and trade, all of them; before, 18 and 4 agreed in food. Warring States:
-  shields of 10 of 13 cities agree after the scripts have spoken, food and trade are often higher than stored (open).
+  with what its script adds for buildings the food of 65 of the 66 cities of civs 2 to 7 agrees. Qin's agrees better
+  under despotism than under the monarchy it has in the file, so its yields were probably stored before that change; its
+  script also tops up cities that go hungry, which shows in those of the barbarians.
   Caesar: 27 of 57 agree in food; there cities on the same ground differ in the file itself. In games with scripts only:
   Hannibal has sixteen grounds too, and by the same rows all its 102 cities would agree, now 52 do.
 * **Nuclear weapons** (`onUseNuclearWeapon`, *static*, `0x10012327`): asked once no SDI city has turned the missile back. A

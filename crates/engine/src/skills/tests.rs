@@ -79,6 +79,7 @@ fn economy(index: usize, kinds: &[u8]) -> CityEconomyView {
         buildings,
         growth_block: None,
         available_improvements: Vec::new(),
+        scripted_units: None,
     }
 }
 

@@ -238,8 +238,9 @@ fn error(text: impl Into<String>) -> Error {
     Error::runtime(text.into())
 }
 
-/// Sets up a new Lua. Gives back the table by which prelude functions reach the world, and the hooks of the script.
-pub fn build(shared: &Arc<Shared>) -> Result<(Lua, Table, Table)> {
+/// Sets up a new Lua. Gives back the table by which prelude functions reach the world, the hooks of the script, and the
+/// functions it is handed for what the game would do.
+pub fn build(shared: &Arc<Shared>) -> Result<(Lua, Table, Table, Table)> {
     use mlua::{LuaOptions, StdLib};
     let libraries =
         StdLib::TABLE | StdLib::STRING | StdLib::MATH | StdLib::UTF8 | StdLib::COROUTINE;
@@ -255,9 +256,10 @@ pub fn build(shared: &Arc<Shared>) -> Result<(Lua, Table, Table)> {
     let way = lua.create_table()?;
     let host = host_functions(&lua, shared)?;
     let prelude = lua.load(include_str!("lua/prelude.lua"));
-    let (meta, hooks): (Table, Table) = prelude.set_name("=game").call((&way, host))?;
+    let (meta, hooks, defaults): (Table, Table, Table) =
+        prelude.set_name("=game").call((&way, host))?;
     lua.set_named_registry_value(objects::META, meta)?;
-    Ok((lua, way, hooks))
+    Ok((lua, way, hooks, defaults))
 }
 
 /// The keys of a table in our order: truths, numbers, texts, objects of the interface, and last what has no order of its own.

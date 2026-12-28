@@ -80,7 +80,7 @@ impl CrtRand {
     }
     /// `rand() % n` as the combat loop takes it: skipped (0, no draw) when
     /// `n <= 1`.
-    fn roll(&mut self, n: i32) -> i32 {
+    pub(crate) fn roll(&mut self, n: i32) -> i32 {
         if n - 1 > 0 {
             (self.rand() as i32) % n
         } else {
@@ -639,7 +639,7 @@ impl crate::WorldState {
 
     /// `0x568d14`. The original divides by it, and would stop at a unit without hit points, as a scenario's
     /// placeholder may be ("DO NOT USE" of Napoleon I, which its script forbids to build): here it has one point.
-    fn hp_max(rules: &Rules, u: &crate::Unit) -> i32 {
+    pub(crate) fn hp_max(rules: &Rules, u: &crate::Unit) -> i32 {
         (rules.unit_hits(u.type_id as usize).unwrap_or(1) as i32 * 10).max(1)
     }
 
@@ -990,7 +990,36 @@ impl crate::WorldState {
             wonder7: self.has_active_wonder(rules, u.owner, 7),
         };
         let (fa, fd) = (fighter(&att, a, fire.0), fighter(&def, d, fire.1));
-        let o = resolve(&mut self.combat_rng, fa, fd, second_roll);
+        let scripted = if self.has_scripts() {
+            let dice = crate::scripts::Dice {
+                attacker: a,
+                attacker_power: fire.0,
+                defender: d,
+                defender_power: fire.1,
+            };
+            let ids = (att.id, def.id);
+            let pair = (attacker_idx, def_idx);
+            let fought = self.fight_by_script(rules, pair, dice, second_roll, surprise);
+            if (self.units[attacker_idx].id, self.units[def_idx].id) != ids {
+                // The script has taken one of the two off the map: there is nothing left to settle.
+                return None;
+            }
+            fought
+        } else {
+            None
+        };
+        let both_dead = scripted
+            .as_ref()
+            .is_some_and(|f| f.attacker_dead && f.defender_dead);
+        let nobody_dead = scripted
+            .as_ref()
+            .is_some_and(|f| !f.attacker_dead && !f.defender_dead);
+        let mut o = match scripted {
+            Some(fought) => fought.outcome,
+            None => resolve(&mut self.combat_rng, fa, fd, second_roll),
+        };
+        // Then the defender goes first, and the attacker after it (`0x544648`, `0x544985`).
+        o.attacker_won |= both_dead;
         let one_shot = |u: &crate::Unit| {
             rules.unit_flags(u.type_id as usize).unwrap_or(0) & FLAG_ONE_SHOT != 0
         };
@@ -1013,6 +1042,19 @@ impl crate::WorldState {
         self.units[attacker_idx].moves_left = att_left;
         self.units[def_idx].damage = def_damage;
         self.units[def_idx].moves_left = def_left;
+        if nobody_dead {
+            // The script has ended it: both stand where they stood.
+            return Some(Battle {
+                killed: def.clone(),
+                attacker: att,
+                defender: def,
+                attack: a,
+                defense: d,
+                outcome: o,
+                also_killed: Vec::new(),
+                kill_events: Vec::new(),
+            });
+        }
         let (winner, loser) = if o.attacker_won {
             (attacker_idx, def_idx)
         } else {
@@ -1090,6 +1132,17 @@ impl crate::WorldState {
         self.units[loser].y = removed_coordinate;
         if o.attacker_won {
             self.city_after_defender_loss(rules, &att, &def);
+        }
+        if both_dead && self.units[attacker_idx].id == att.id {
+            self.tell_scripts(crate::scripts::Hook::UnitKilled {
+                loser: attacker_idx,
+                winner: def_idx,
+            });
+            if self.units[attacker_idx].id == att.id {
+                self.remove_land_unit(attacker_idx);
+                (self.units[attacker_idx].x, self.units[attacker_idx].y) =
+                    (-200_i16 as u16, -200_i16 as u16);
+            }
         }
         Some(Battle {
             attacker: att,

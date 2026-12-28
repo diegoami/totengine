@@ -174,7 +174,7 @@ impl WorldState {
         self.civ_city_phases(rules, civ, food_routes, sum, false);
     }
 
-    fn civ_city_phases(
+    pub(crate) fn civ_city_phases(
         &mut self,
         rules: &Rules,
         civ: u8,

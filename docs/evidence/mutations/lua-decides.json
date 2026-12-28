@@ -1,0 +1,22 @@
+[
+ [
+  "each order activates again",
+  " && self.scripts.active != now",
+  ""
+ ],
+ [
+  "no activation",
+  "            self.tell_scripts(Hook::ActivateUnit { unit, repeats });\n",
+  "            let _ = repeats;\n"
+ ],
+ [
+  "what cities may build is the rules'",
+  "        said.unwrap_or(by_rules)",
+  "        said.map_or(by_rules, |_| by_rules)"
+ ],
+ [
+  "an order is not asked about",
+  "            Answer::Yes(may) => may,\n            _ => by_rules,",
+  "            _ => by_rules,"
+ ]
+]

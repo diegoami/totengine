@@ -378,13 +378,21 @@ pub fn act(
             let open = |i| !engine::terrain_work::impassable(&rules, w.map.ground(i));
             yes(anywhere || tile.is_some_and(open))
         }
+        "resolveCombat" => {
+            let lives = |at: usize| -> Result<bool> {
+                let u = crate::objects::unit(w, a.unit(at)? as u16)?;
+                Ok(crate::objects::hit_points(&shared.rules(), &u) > 0)
+            };
+            yes(lives(0)? && lives(1)?)
+        }
         "canBuild" => {
             let city = a.city(w, 0)?;
             let Some(item) = crate::objects::item_number(a.value(1)) else {
                 return a.wrong(1, "unittype, improvement or wonder");
             };
             let civ = (w.cities[city].owner & 15) as u8;
-            yes(w.can_set_production(&shared.rules(), civ, city, item))
+            // The rules alone: what onCanBuild is handed too (`0x10009455`).
+            yes(w.can_build_by_rules(&shared.rules(), civ, city, item))
         }
 
         "createUnit" => {

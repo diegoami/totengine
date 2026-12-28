@@ -519,7 +519,10 @@ impl WorldState {
         match self.next_native_unit(rules, civ) {
             None => OrderResult::UnitAiDone,
             Some(unit) => {
-                let fought = self.visit_unit(rules, events, civ, unit);
+                self.activate_for_scripts(unit);
+                // A script may have taken it, or its moves.
+                let acts = self.units[unit].owner == civ && self.can_act(unit);
+                let fought = acts && self.visit_unit(rules, events, civ, unit);
                 OrderResult::UnitAi { unit, fought }
             }
         }

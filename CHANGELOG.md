@@ -7,7 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
-- **Lua scripts of scenarios** (experimental, first part): scenarios made for ToTPP, the Test of Time Patch Project by TheNamelessOne, run their `events.lua` in new games, shut in and with a limit of work. Told so far: that the scenario has begun, each new turn, deaths in battle, cities taken, founded and lost, what cities complete, bribes; they are asked about talks and civil wars. Games saved before go on without scripts.
+- **Lua scripts of scenarios** (experimental, first part): scenarios made for ToTPP, the Test of Time Patch Project by TheNamelessOne, run their `events.lua` in new games, shut in and with a limit of work. Told so far: that the scenario has begun, each new turn, deaths in battle, cities taken, founded and lost, what cities complete, bribes, each civilization's turn and its cities, the unit that acts; they are asked about talks and civil wars, what a city may build, how battles go, and whether the game ends. In these games a civilization's cities are worked at the start of its own turn, as in the original. Games saved before go on without scripts.
 
 ### Performance
 

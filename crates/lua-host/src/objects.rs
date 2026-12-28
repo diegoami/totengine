@@ -315,6 +315,12 @@ pub fn unit(w: &WorldState, slot: u16) -> Result<engine::Unit> {
     found.ok_or_else(|| Error::runtime(format!("there is no unit {slot}")))
 }
 
+/// What is left of a unit's hit points, never less than none (`0x568d3e`).
+pub fn hit_points(rules: &Rules, u: &engine::Unit) -> i64 {
+    let whole = 10 * cells::number(rules, "UNITS", u.type_id.into(), c::UNIT_HITS);
+    (whole - i64::from(u.damage)).max(0)
+}
+
 /// The city of a slot: the living one, or the one that was there last.
 pub fn city(shared: &Shared, w: &WorldState, slot: u16) -> Result<engine::City> {
     let found = w.cities.get(usize::from(slot));
@@ -488,10 +494,7 @@ pub fn get(shared: &Shared, lua: &Lua, w: &WorldState, of: &Value, key: &Value) 
                 "ownerId" => int(u.owner),
                 "homeCity" => some(lua, (u.home != 0xff).then_some(Obj::City(u.home.into()))),
                 "damage" => int(u.damage as i8),
-                "hitpoints" => {
-                    let whole = 10 * cells::number(rules, "UNITS", kind, c::UNIT_HITS);
-                    int(whole - i64::from(u.damage))
-                }
+                "hitpoints" => int(hit_points(rules, &u)),
                 "moveSpent" => {
                     let all = w.movement_allowance(rules, kind, u.owner, u.damage);
                     int(all.saturating_sub(u.moves_left) as i8)
@@ -1121,7 +1124,8 @@ pub fn set(
                     }
                 }
                 "owner" => u.owner = tribe_of(value)?,
-                "damage" => u.damage = number()? as u8,
+                // A script can heal more than was hurt; the record would go below zero, here it stops there (*policy*).
+                "damage" => u.damage = number()?.clamp(0, 255) as u8,
                 "moveSpent" => u.moves_left = (i64::from(all) - number()?.max(0)).max(0) as u32,
                 "order" => u.orders = number()? as u8,
                 "attributes" => {

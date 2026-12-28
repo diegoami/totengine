@@ -375,6 +375,10 @@ when a later fix added breakages.
 | `lua-copies.json` | `crates/engine/src/scripts.rs` | `scripts_hear` | 2 |
 | `lua-hooks.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 10 |
 | `lua-deaths.json` | `crates/engine/src/combat.rs` | `scripts::` | 5 |
+| `lua-battles.json` | `crates/engine/src/scripts/fight.rs` | `battles` (`-p lua-host --lib`) | 10 |
+| `lua-rounds.json` | `crates/engine/src/scripts/round.rs` | `games` (`-p lua-host --lib`) | 7 |
+| `lua-decides.json` | `crates/engine/src/scripts.rs` | `games` (`-p lua-host --lib`) | 4 |
+| `lua-ends.json` | `crates/engine/src/victory.rs` | `scripts::` | 7 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

@@ -914,6 +914,72 @@ mod games {
         assert!(engine::scripts::asked_for(&with) && with.contains("\nscripts "));
     }
 
+    /// Each civ's turn begins, has its cities worked, moves its units and ends, civ after civ, and so with the barbarians
+    /// first; the round the scenario begins on works no city.
+    #[test]
+    fn a_round_has_the_order_of_the_original() {
+        let script = "
+            local log, box, town = {}, nil, nil
+            civ.scen.onScenarioLoaded(function() town = civ.createCity(civ.getTribe(1), civ.getTile(2, 2, 0)) end)
+            local function note(what, turn, tribe) log[#log + 1] = what .. turn .. '.' .. tribe.id end
+            civ.scen.onTurn(function(turn) log[#log + 1] = 'turn' .. turn end)
+            civ.scen.onTribeTurnBegin(function(turn, tribe)
+              note('begin', turn, tribe)
+              if tribe.id == 1 then box = town.shields end
+            end)
+            civ.scen.onCityProcessingComplete(function(turn, tribe)
+              note('cities', turn, tribe)
+              if tribe.id == 1 then log[#log + 1] = tostring(box ~= town.shields) end
+            end)
+            civ.scen.onTribeTurnEnd(function(turn, tribe) note('end', turn, tribe) assert(civ.getCurrentTribe() == tribe) end)
+            civ.scen.onSave(function() return table.concat(log, ' ') end)
+            civ.scen.onKeyPress(function() end)";
+        let script = format!("{script}\nlocal save = nil civ.scen.onTurn(function(turn) log[#log + 1] = 'turn' .. turn if turn == 3 then civ.ui.text(table.concat(log, ' ')) end end)");
+        let mut s = begin(Some(&script), 9);
+        end_turn(&mut s);
+        end_turn(&mut s);
+        let texts = s.view().event_texts;
+        assert_eq!(
+            texts,
+            ["turn1 begin1.1 cities1.1 false end1.1 begin1.2 cities1.2 end1.2 \
+              turn2 begin2.0 cities2.0 end2.0 begin2.1 cities2.1 true end2.1 begin2.2 cities2.2 end2.2 turn3"]
+        );
+        let text = s.checkpoint("d");
+        assert_eq!(again(&text, Some(&script)).unwrap().checkpoint("d"), text);
+    }
+
+    /// What a script lets cities build is what the person is offered and what the computer builds.
+    #[test]
+    fn scripts_decide_what_is_built() {
+        let script = "
+            civ.scen.onScenarioLoaded(function()
+              for i = 1, 2 do civ.createCity(civ.getTribe(i), civ.getTile(4 * i - 2, 2, 0)) end
+            end)
+            -- Unit 5 becomes a defender in the second turn, and the computer has to hear of it.
+            civ.scen.onTurn(function(turn) if turn == 2 then civ.getUnitType(5).role = 1 end end)
+            civ.scen.onCanBuild(function(default, city, item) return item == civ.getUnitType(5) or item == civ.getImprovement(3) end)";
+        for policy in [AiPolicy::AiV1, AiPolicy::BuiltIn1] {
+            let events = events(Some(script));
+            let mut s =
+                HumanSession::scenario("d.scn", &save(), game_rules(), events, 1, policy, 9)
+                    .unwrap();
+            s.ask_corrections().unwrap();
+            assert_eq!(s.view().production_choices[0].1, [-3, 5]);
+            send(&mut s, Command::OpeningEvents);
+            (0..3).for_each(|_| end_turn(&mut s));
+            let log = s.order_log().to_string();
+            let built: Vec<&str> = log.lines().filter(|l| l.contains(" C 2 prod ")).collect();
+            assert!(!built.is_empty(), "{policy:?} {log}");
+            for line in built {
+                let item = line.split(' ').nth(6).unwrap();
+                assert!(
+                    ["5", "-3"].contains(&item) && line.ends_with("= prod-set"),
+                    "{policy:?} {line}"
+                );
+            }
+        }
+    }
+
     /// Whom the scripts let no one talk to is offered no talks, and to look for it leaves no trace.
     #[test]
     fn scripts_forbid_talks() {
@@ -959,6 +1025,60 @@ mod games {
                 .checkpoint("d"),
             text
         );
+    }
+
+    /// A script hears of each unit before its order, once, and of each end of the game, which it can call off.
+    #[test]
+    fn scripts_hear_who_acts_and_that_it_ends() {
+        let script = "
+            local told, ended = {}, {}
+            civ.scen.onScenarioLoaded(function()
+              for x = 4, 8, 2 do civ.createUnit(civ.getUnitType(2), civ.getTribe(2), civ.getTile(x, 2, 0)) end
+            end)
+            civ.scen.onActivateUnit(function(unit, source, repeats)
+              assert(civ.getActiveUnit() == unit and unit.owner == civ.getCurrentTribe() and source == false)
+              told[#told + 1] = unit.owner.id .. ':' .. unit.id .. (repeats and 'r' or '')
+            end)
+            civ.scen.onGameEnds(function(reason) ended[#ended + 1] = reason return civ.getTurn() > 3 end)
+            civ.scen.onTurn(function(turn)
+              civ.ui.text(table.concat(told, ' ') .. '|' .. table.concat(ended, ' '))
+              told = {}
+              if turn > 2 then civ.endGame(false) end
+            end)";
+        for policy in [AiPolicy::AiV1, AiPolicy::BuiltIn1] {
+            let events = events(Some(script));
+            let mut s =
+                HumanSession::scenario("d.scn", &save(), game_rules(), events, 1, policy, 9)
+                    .unwrap();
+            s.ask_corrections().unwrap();
+            send(&mut s, Command::OpeningEvents);
+            let mut texts = Vec::new();
+            for over in [false, false, true] {
+                end_turn(&mut s);
+                texts.push(s.view().event_texts.join(" "));
+                assert_eq!(s.view().game_over.is_some(), over, "{texts:?}");
+            }
+            // Everyone the log has an order for was told, in that order, but no one twice in a row.
+            let mut acted: Vec<String> = Vec::new();
+            let log = s.order_log().to_string();
+            for line in log.lines().filter(|l| l.starts_with("T 1 C 2 ")) {
+                let words: Vec<&str> = line.split(' ').collect();
+                if ["move", "skip", "fortify", "goto"].contains(&words[4]) {
+                    acted.push(format!("2:{}", words[5]));
+                }
+            }
+            acted.dedup();
+            assert!(!acted.is_empty(), "{policy:?} {log}");
+            assert_eq!(
+                texts[0],
+                format!("{}|", acted.join(" ")),
+                "{policy:?} {log}"
+            );
+            assert!(
+                texts[1].ends_with('|') && texts[2].ends_with("|6"),
+                "{texts:?}"
+            );
+        }
     }
 }
 
@@ -1027,6 +1147,31 @@ fn hooks_get_their_objects() {
     );
     let schism = [stage.tell(Hook::Schism(1)), stage.tell(Hook::Schism(2))];
     assert_eq!(schism, [Answer::Yes(true), Answer::Yes(false)]);
+    // What a city may build: the script has the game's own answer at hand, and the last word.
+    let script = "civ.scen.onCanBuild(function(default, city, item)
+        assert(city.name == 'Roma' and city:canBuild(item) == default(city, item))
+        if civ.isWonder(item) then return true end
+        if item == civ.getImprovement(2) then return end
+        return default(city, item) end)";
+    let build = |script: &str| {
+        let mut stage = Stage::new(script);
+        stage.world.wonders[1] = -2;
+        let host: Arc<LuaHost> = Arc::new(LuaHost::new(stage.host.shared.files.clone(), 1));
+        host.set_rules(&rules());
+        host.call(Board::Play(&mut stage.world), Hook::Start);
+        stage.world.give_scripts(host.clone());
+        let may = |item| stage.world.can_set_production(&rules(), 1, 0, item);
+        let all = [0, 1, 2, -1, -2, -41].map(may);
+        assert_eq!(host.news(), []);
+        assert!(
+            !stage.world.can_set_production(&rules(), 2, 0, 0),
+            "another's city"
+        );
+        all
+    };
+    // Settlers, a Phalanx without Bronze Working, a Trireme, a Palace without Masonry, Barracks, a lost wonder.
+    assert_eq!(build(""), [true, false, true, false, true, false]);
+    assert_eq!(build(script), [true, false, true, false, false, true]);
     // Without a hook, and where it fails, all is allowed.
     let mut other = Stage::new("civ.scen.onSchism(function(tribe) return tribe.nothing.at end)");
     let hook = Hook::Negotiation {
@@ -1035,4 +1180,169 @@ fn hooks_get_their_objects() {
     };
     assert_eq!(other.tell(hook), Answer::None);
     assert_eq!(other.tell(Hook::Schism(1)), Answer::None);
+}
+
+/// Battles that a script takes a hand in, fought by the engine.
+mod battles {
+    use super::*;
+
+    /// Unit 0 of civ 1 at (6, 6) attacks unit 1 of civ 2 at (6, 8), ten hit points each and more to the attacker.
+    fn field(script: &str, seed: u32) -> Stage {
+        let mut stage = Stage::new(script);
+        let w = &mut stage.world;
+        w.game_flags |= 0x10;
+        w.combat_rng = engine::combat::CrtRand::new(seed);
+        for (i, (x, y, owner)) in [(6, 6, 1), (6, 8, 2)].into_iter().enumerate() {
+            let u = &mut w.units[i];
+            (u.x, u.y, u.owner, u.type_id) = (x, y, owner, 1);
+            (u.moves_left, u.damage, u.veteran, u.orders) = (3, 0, false, 0xff);
+        }
+        stage
+    }
+
+    /// Fights it and says who lives.
+    fn fight(stage: Stage) -> (Stage, [bool; 2]) {
+        let Stage { host, mut world } = stage;
+        let host = Arc::new(host);
+        world.give_scripts(host.clone());
+        world.attack(&rules(), 0, 6, 8).unwrap();
+        let lives = [world.units[0].id != 0, world.units[1].id != 0];
+        world.give_scripts(Arc::new(LuaHost::new(Default::default(), 0)));
+        let host = Arc::into_inner(host).expect("the world has let go of it");
+        (Stage { host, world }, lives)
+    }
+
+    const TOLD: &str = "civ.scen.onUnitKilled(function(loser, winner) civ.ui.text('dead', loser.id, winner.id, loser.hitpoints) end)";
+
+    /// The description's own example: five rounds, every other one the script's.
+    #[test]
+    fn a_script_fights_the_rounds_it_wants() {
+        let script = "
+            civ.scen.onInitiateCombat(function(attacker, defender, attackerDie, attackerPower, defenderDie, defenderPower, isSneakAttack)
+              assert(attacker.id == 0 and defender.id == 1 and attackerPower == 1 and defenderPower == 1 and isSneakAttack == false)
+              return coroutine.create(function()
+                local round = 0
+                while round < 5 and attacker.hitpoints >= 0 and defender.hitpoints >= 0 do
+                  if round % 2 == 0 then
+                    attacker.damage = attacker.damage + 2
+                    assert(coroutine.yield(true, defender) == nil)
+                  else
+                    local result = coroutine.yield(false, attackerDie * 1000, attackerPower * 3)
+                    assert(result.winner == attacker and result.attackerRoll > result.defenderRoll and result.reroll == false)
+                    assert(result.attackerRoll < attackerDie * 1000 and result.defenderRoll < defenderDie)
+                  end
+                  round = round + 1
+                end
+                civ.ui.text(round, attacker.damage, defender.damage)
+              end)
+            end)";
+        let (stage, lives) = fight(field(&format!("{script}\n{TOLD}"), 5));
+        assert_eq!(
+            (stage.told(), lives),
+            (vec!["5\n6\n6".to_string()], [true, true])
+        );
+        assert_eq!(
+            (stage.world.units[0].damage, stage.world.units[1].damage),
+            (6, 6)
+        );
+        assert_eq!(
+            stage.world.units[0].moves_left, 0,
+            "the attack has cost its move"
+        );
+    }
+
+    /// Nobody, one or both can be dead at the end; the defender is told of first.
+    #[test]
+    fn the_end_is_what_the_script_leaves() {
+        let own = |a: i32, d: i32| {
+            format!(
+                "civ.scen.onInitiateCombat(function(attacker, defender)
+                  return coroutine.create(function() attacker.damage, defender.damage = {a}, {d} coroutine.yield(true, attacker) end)
+                end)\n{TOLD}"
+            )
+        };
+        for (a, d, told, lives) in [
+            (3, 4, vec![], [true, true]),
+            (3, 10, vec!["dead\n1\n0\n0"], [true, false]),
+            (12, 4, vec!["dead\n0\n1\n0"], [false, true]),
+            (
+                10,
+                10,
+                vec!["dead\n1\n0\n0", "dead\n0\n1\n0"],
+                [false, false],
+            ),
+        ] {
+            let (stage, left) = fight(field(&own(a, d), 5));
+            assert_eq!(
+                (stage.told(), left),
+                (told.iter().map(|t| t.to_string()).collect(), lives),
+                "{a} {d}"
+            );
+        }
+        // What the script leaves out stays; a number that is none ends the battle with a sentence.
+        for (yielded, dead) in [("false", 1), ("false, nil, 9", 1), ("false, 1.5", 0)] {
+            let script = format!(
+                "civ.scen.onInitiateCombat(function() return coroutine.create(function() while true do
+                  local r = coroutine.yield({yielded}) if r.winner.hitpoints == 0 or civ.getUnit(0).hitpoints * civ.getUnit(1).hitpoints == 0 then return end
+                end end) end)"
+            );
+            let (stage, lives) = fight(field(&script, 5));
+            assert_eq!(
+                lives.iter().filter(|l| !**l).count(),
+                dead,
+                "{yielded}: {:?}",
+                stage.told()
+            );
+        }
+        // One without an end is ended.
+        let endless = "civ.scen.onInitiateCombat(function(a, d) return coroutine.create(function() while true do coroutine.yield(true, a) end end) end)";
+        assert_eq!(fight(field(endless, 5)).1, [true, true]);
+        // The script takes one away itself.
+        let gone = "civ.scen.onInitiateCombat(function(a, d) civ.deleteUnit(d) end)";
+        let mut stage = field(gone, 5);
+        let host = Arc::new(LuaHost::new(stage.host.shared.files.clone(), 1));
+        host.set_rules(&rules());
+        host.call(Board::Play(&mut stage.world), Hook::Start);
+        stage.world.give_scripts(host);
+        assert!(stage.world.attack(&rules(), 0, 6, 8).is_none());
+        assert_eq!(
+            (stage.world.units[0].id != 0, stage.world.units[1].id),
+            (true, 0)
+        );
+    }
+
+    /// The older hook with the game's own function is the game's own battle, draw for draw; another answer ends it.
+    #[test]
+    fn the_games_own_function_is_the_games_battle() {
+        let own = "civ.scen.onResolveCombat(function(default, defender, attacker)
+            assert(defender.id == 1 and attacker.id == 0) return default(defender, attacker) end)";
+        let coroutine = "civ.scen.onInitiateCombat(function(attacker, defender) return coroutine.create(function()
+            while attacker.hitpoints > 0 and defender.hitpoints > 0 do coroutine.yield(false) end end) end)";
+        let mut won = 0;
+        let hurt = |script: &str, seed| {
+            let mut stage = field(script, seed);
+            stage.world.units[1].damage = 8;
+            stage
+        };
+        for seed in 0..300 {
+            let (plain, lives) = fight(hurt("", seed));
+            won += usize::from(lives[0]);
+            for script in [own, coroutine] {
+                let (stage, same) = fight(hurt(script, seed));
+                assert_eq!(stage.told(), Vec::<String>::new());
+                assert_eq!(
+                    (stage.world.checksum(), same),
+                    (plain.world.checksum(), lives),
+                    "{seed}"
+                );
+                assert_eq!(stage.world.combat_rng, plain.world.combat_rng);
+            }
+        }
+        assert!((20..280).contains(&won), "{won}");
+        let (_, lives) = fight(field(
+            "civ.scen.onResolveCombat(function() return false end)",
+            1,
+        ));
+        assert_eq!(lives, [true, true]);
+    }
 }

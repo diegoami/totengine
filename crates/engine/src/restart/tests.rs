@@ -25,7 +25,7 @@ fn rules_with(extra: &str) -> Rules {
     tot_kit::parse_rules(&format!("{CAMPAIGN}{extra}"))
 }
 
-fn rules() -> Rules {
+pub(crate) fn rules() -> Rules {
     rules_with(&leaders(|i| i % 7 + 1))
 }
 
@@ -41,7 +41,7 @@ fn config(civilizations: u8) -> NewGameConfig {
     }
 }
 
-fn game(civilizations: u8, rules: Rules) -> Game {
+pub(crate) fn game(civilizations: u8, rules: Rules) -> Game {
     let mut g = Game::generated(config(civilizations), rules).unwrap();
     for civ in 1..=civilizations {
         g.players[usize::from(civ)] = Some(Box::new(AiV1::new(&g.rules, 7, civ)));
@@ -50,7 +50,7 @@ fn game(civilizations: u8, rules: Rules) -> Game {
 }
 
 /// The civ loses every unit and city, without anybody noticing yet.
-fn wipe(g: &mut Game, civ: u8) {
+pub(crate) fn wipe(g: &mut Game, civ: u8) {
     for u in g.world.units.iter_mut().filter(|u| u.owner == civ) {
         u.id = 0;
     }

@@ -21,11 +21,16 @@ mod pattern;
 mod tests;
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 
-use engine::scripts::{Answer, Board, Hook, ScriptFiles, ScriptHost, ScriptNews, ScriptSource};
-use mlua::{Function, IntoLuaMulti, Lua, MultiValue, Table, Value};
+use engine::scripts::{
+    Answer, Board, Dice, Hook, Rolled, Round, ScriptFiles, ScriptHost, ScriptNews, ScriptSource,
+};
+use engine::WorldState;
+use mlua::thread::ThreadStatus;
+use mlua::{Function, IntoLuaMulti, Lua, MultiValue, Table, Thread, Value};
 use tot_kit::Rules;
 
 use acts::Ground;
@@ -67,6 +72,8 @@ pub(crate) const HOOKS: [&str; 31] = [
     "onCityProcessingComplete",
 ];
 
+/// The last wonder's number as a city's item, below 0.
+const LAST_WONDER: i32 = 67;
 /// How deep hooks may call for each other.
 const DEEP: u32 = 16;
 /// After so many failures a hook is left alone.
@@ -80,12 +87,25 @@ pub fn source(files: ScriptFiles) -> ScriptSource {
     }
 }
 
+/// A battle a script takes round by round.
+struct Fight {
+    rounds: Thread,
+    dice: Dice,
+    units: (usize, usize),
+}
+
 pub struct LuaHost {
     shared: Arc<Shared>,
     lua: Lua,
     /// Where the prelude finds the functions that reach the world, while a hook runs.
     way: Table,
     hooks: Table,
+    /// The functions a script gets handed for what the game would do.
+    defaults: Table,
+    /// The battles under way that scripts take round by round, the innermost last.
+    fights: Mutex<Vec<Fight>>,
+    /// What onCanBuild has said of each item of a city, from item -67 on, until something happens.
+    may_build: Mutex<HashMap<usize, Vec<Option<bool>>>>,
     depth: AtomicU32,
     failures: Mutex<std::collections::BTreeMap<&'static str, u32>>,
 }
@@ -93,12 +113,15 @@ pub struct LuaHost {
 impl LuaHost {
     pub fn new(files: Arc<ScriptFiles>, seed: u64) -> Self {
         let shared = Arc::new(Shared::new(files, seed));
-        let (lua, way, hooks) = machine::build(&shared).expect("our own prelude runs");
+        let (lua, way, hooks, defaults) = machine::build(&shared).expect("our own prelude runs");
         Self {
             shared,
             lua,
             way,
             hooks,
+            defaults,
+            fights: Mutex::default(),
+            may_build: Mutex::default(),
             depth: AtomicU32::new(0),
             failures: Mutex::default(),
         }
@@ -210,6 +233,63 @@ impl LuaHost {
         }
     }
 
+    /// Lets the script of the battle under way say what the next round is to be (`0x10013418`).
+    fn round(&self, last: Option<Rolled>) -> mlua::Result<Round> {
+        let mut fights = self.fights.lock().unwrap();
+        let Some(Fight {
+            rounds,
+            dice,
+            units,
+        }) = fights.pop()
+        else {
+            return Ok(Round::Over);
+        };
+        // The script's own code may bring about another battle.
+        drop(fights);
+        let lua = &self.lua;
+        let unit = |slot: usize| wrap(lua, Obj::Unit(slot as u16));
+        let given = match last {
+            None => MultiValue::new(),
+            Some(last) => {
+                let result = lua.create_table()?;
+                let winner = if last.attacker_won { units.0 } else { units.1 };
+                result.set("winner", unit(winner)?)?;
+                result.set("attackerRoll", last.attacker)?;
+                result.set("defenderRoll", last.defender)?;
+                result.set("reroll", last.reroll)?;
+                MultiValue::from_vec(vec![Value::Table(result)])
+            }
+        };
+        let said: MultiValue = rounds.resume(given)?;
+        if rounds.status() != ThreadStatus::Resumable {
+            return Ok(Round::Over);
+        }
+        let value = |at: usize| said.get(at).unwrap_or(&Value::Nil);
+        let round = if objects::truth(value(0)) {
+            Round::Own
+        } else {
+            // What it leaves out stays as the battle began.
+            let number = |at: usize, or: i32| match value(at) {
+                Value::Nil => Ok(or),
+                given => {
+                    objects::whole(given).map(|n| n.clamp(i32::MIN.into(), i32::MAX.into()) as i32)
+                }
+            };
+            Round::Fight(Dice {
+                attacker: number(1, dice.attacker)?,
+                attacker_power: number(2, dice.attacker_power)?,
+                defender: number(3, dice.defender)?,
+                defender_power: number(4, dice.defender_power)?,
+            })
+        };
+        self.fights.lock().unwrap().push(Fight {
+            rounds,
+            dice,
+            units,
+        });
+        Ok(round)
+    }
+
     fn run(&self, hook: Hook<'_>) -> mlua::Result<Answer> {
         let lua = &self.lua;
         let tribe = |id: u8| wrap(lua, Obj::Tribe(id));
@@ -231,6 +311,18 @@ impl LuaHost {
             Hook::Load(text) => call("onLoad", acts::string(lua, text)?.into_lua_multi(lua)?)?,
             Hook::Save => call("onSave", nothing()?)?,
             Hook::Turn(turn) => call("onTurn", turn.into_lua_multi(lua)?)?,
+            Hook::TribeTurnBegin { turn, civ } => call(
+                "onTribeTurnBegin",
+                two(Value::Integer(turn.into()), tribe(civ)?),
+            )?,
+            Hook::CitiesDone { turn, civ } => {
+                let args = two(Value::Integer(turn.into()), tribe(civ)?);
+                call("onCityProcessingComplete", args)?
+            }
+            Hook::TribeTurnEnd { turn, civ } => call(
+                "onTribeTurnEnd",
+                two(Value::Integer(turn.into()), tribe(civ)?),
+            )?,
             Hook::UnitKilled { loser, winner } => {
                 call("onUnitKilled", two(unit(loser)?, unit(winner)?))?
             }
@@ -264,6 +356,67 @@ impl LuaHost {
                 let answer = call("onSchism", one(tribe(victim)?))?;
                 return Ok(Answer::Yes(objects::truth(&answer)));
             }
+            Hook::ActivateUnit { unit: at, repeats } => {
+                // The game chose it, not a key or the mouse.
+                let args = [unit(at)?, Value::Boolean(false), Value::Boolean(repeats)];
+                call("onActivateUnit", MultiValue::from_vec(args.into()))?
+            }
+            // To give nothing back is to say no, as in ToTPP (`0x1001367a`).
+            Hook::GameEnds(reason) => {
+                let answer = call("onGameEnds", one(Value::Integer(reason.into())))?;
+                return Ok(Answer::Yes(objects::truth(&answer)));
+            }
+            Hook::CanBuild { city: at, item } => {
+                let args = MultiValue::from_vec(vec![
+                    Value::Function(self.defaults.raw_get("canBuild")?),
+                    city(at)?,
+                    wrap(lua, objects::item(item))?,
+                ]);
+                let answer = call("onCanBuild", args)?;
+                return Ok(Answer::Yes(objects::truth(&answer)));
+            }
+            Hook::InitiateCombat {
+                attacker,
+                defender,
+                dice,
+                surprise,
+            } => {
+                let args = MultiValue::from_vec(vec![
+                    unit(attacker)?,
+                    unit(defender)?,
+                    Value::Integer(dice.attacker.into()),
+                    Value::Integer(dice.attacker_power.into()),
+                    Value::Integer(dice.defender.into()),
+                    Value::Integer(dice.defender_power.into()),
+                    Value::Boolean(surprise),
+                ]);
+                // Anything but a coroutine leaves the battle to the game.
+                let Value::Thread(rounds) = call("onInitiateCombat", args)? else {
+                    return Ok(Answer::Yes(false));
+                };
+                let mut fights = self.fights.lock().unwrap();
+                if self.depth.load(Relaxed) == 1 {
+                    // One the game has broken off is over.
+                    fights.clear();
+                }
+                fights.push(Fight {
+                    rounds,
+                    dice,
+                    units: (attacker, defender),
+                });
+                return Ok(Answer::Yes(true));
+            }
+            Hook::Round(last) => return self.round(last).map(Answer::Round),
+            // The game's own function says whether both live (`0x1000939a`).
+            Hook::ResolveCombat { attacker, defender } => {
+                let args = MultiValue::from_vec(vec![
+                    Value::Function(self.defaults.raw_get("resolveCombat")?),
+                    unit(defender)?,
+                    unit(attacker)?,
+                ]);
+                let answer = call("onResolveCombat", args)?;
+                return Ok(Answer::Yes(objects::truth(&answer)));
+            }
         };
         Ok(acts::answer(&value))
     }
@@ -277,6 +430,9 @@ fn hook_name(hook: &Hook<'_>) -> &'static str {
         Hook::Load(_) => "onLoad",
         Hook::Save => "onSave",
         Hook::Turn(_) => "onTurn",
+        Hook::TribeTurnBegin { .. } => "onTribeTurnBegin",
+        Hook::CitiesDone { .. } => "onCityProcessingComplete",
+        Hook::TribeTurnEnd { .. } => "onTribeTurnEnd",
         Hook::UnitKilled { .. } => "onUnitKilled",
         Hook::CityTaken { .. } => "onCityTaken",
         Hook::CityProduction { .. } => "onCityProduction",
@@ -285,14 +441,25 @@ fn hook_name(hook: &Hook<'_>) -> &'static str {
         Hook::BribeUnit { .. } => "onBribeUnit",
         Hook::Negotiation { .. } => "onNegotiation",
         Hook::Schism(_) => "onSchism",
+        Hook::InitiateCombat { .. } | Hook::Round(_) => "onInitiateCombat",
+        Hook::ResolveCombat { .. } => "onResolveCombat",
+        Hook::CanBuild { .. } => "onCanBuild",
+        Hook::ActivateUnit { .. } => "onActivateUnit",
+        Hook::GameEnds(_) => "onGameEnds",
     }
 }
 
 impl ScriptHost for LuaHost {
     fn call(&self, board: Board<'_>, hook: Hook<'_>) -> Answer {
         let name = hook_name(&hook);
+        if let Hook::ActivateUnit { unit, .. } = hook {
+            self.shared.active_unit.store(unit as i64, Relaxed);
+        }
         if !name.is_empty() && self.hooks.raw_get::<Value>(name).is_ok_and(|f| f.is_nil()) {
             return Answer::None;
+        }
+        if matches!(board, Board::Play(_)) {
+            self.forget();
         }
         let depth = self.depth.fetch_add(1, Relaxed);
         if depth == 0 {
@@ -326,8 +493,53 @@ impl ScriptHost for LuaHost {
         self.shared.new_rules()
     }
 
+    fn may_build(&self, world: &WorldState, city: usize, item: i32) -> Option<bool> {
+        if self
+            .hooks
+            .raw_get::<Value>("onCanBuild")
+            .is_ok_and(|f| f.is_nil())
+        {
+            return None;
+        }
+        let at = usize::try_from(item + LAST_WONDER).ok()?;
+        if let Some(said) = self.may_build.lock().unwrap().get(&city) {
+            return said.get(at).copied().flatten();
+        }
+        // All items of the city at once: to open the way to the world costs more than most answers.
+        let count = LAST_WONDER as usize + self.shared.rules().unit_names().len();
+        let moment = self.shared.moment();
+        self.shared.begin();
+        let depth = self.depth.fetch_add(1, Relaxed);
+        let mut said = vec![None; count];
+        let answers = self.with_world(Board::Look(world), || {
+            for (at, said) in said.iter_mut().enumerate() {
+                let item = at as i32 - LAST_WONDER;
+                if depth < DEEP {
+                    if let Answer::Yes(may) = self.run(Hook::CanBuild { city, item })? {
+                        *said = Some(may);
+                    }
+                }
+            }
+            Ok(())
+        });
+        self.depth.fetch_sub(1, Relaxed);
+        self.shared.back_to(moment);
+        if let Err(why) = answers {
+            self.trouble("onCanBuild", &why);
+        }
+        let answer = said.get(at).copied().flatten();
+        self.may_build.lock().unwrap().insert(city, said);
+        answer
+    }
+
+    fn forget(&self) {
+        self.may_build.lock().unwrap().clear();
+    }
+
     fn turn_of(&self, civ: u8) {
+        self.forget();
         self.shared.current_tribe.store(civ.into(), Relaxed);
+        self.shared.active_unit.store(-1, Relaxed);
     }
 
     fn news(&self) -> Vec<ScriptNews> {

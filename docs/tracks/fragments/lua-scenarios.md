@@ -117,3 +117,28 @@ ToTPP puts a jump of its own at the places below (*static*, its table of patches
 * **Caesar's** play reaches turn 44 and then the original's limit of 2,048 units; ToTPP has a higher one (4,096 in the installed `TOTPP.ini`). `civlua.createUnit` stops there without a failure.
 
 Mutations: `lua-hooks`, `lua-deaths` in `docs/evidence/mutations`.
+
+## Slice 3: what decides (2026-12-28)
+
+**The order of the round.** In games with scripts, and only there, each civ's cities are worked at the start of its own turn (`scripts/round.rs`). The original does it in `0x4725c8`: ToTPP tells onTribeTurnBegin at `0x4725d8`, onCityProcessingComplete at `0x47273e` (and `0x47690b`, `0x564116`), onTribeTurnEnd at `0x474cdd` (*static*). What moves with it:
+
+* the treasury, its limit and the upkeep of improvements, a civ at a time;
+* the marks for one airlift a turn, and the notices of a person's cities, which come at the start of that person's turn;
+* civ 0 comes first, before civ 1;
+* the turn's number, onTurn and the macro events stay between the last civ and the first.
+
+The round in which the scenario begins works no city (*policy*: as in games without scripts, where the first pass is at the round's end).
+
+| Hook | Original | Here |
+| --- | --- | --- |
+| onCanBuild | the wrapper `0x100132ee`, its first argument the game's own answer (`0x10009455`) | one gate, `scripts_let_build`, for the list a person sees, an order, and both kinds of computer player. If the script fails the rules decide; in ToTPP it is a no |
+| onInitiateCombat | start `0x100136d7`, the coroutine's turn `0x10013418`, a round `0x10011d03`, the end `0x10011f7b` | `scripts/fight.rs`. A battle ends after 10,000 rounds (*policy*) |
+| onResolveCombat | the older way, asked before each round | the same place |
+| onActivateUnit | `0x51b5e2` in a computer civ's loop, `0x4741eb` and others for a person | before the first order to another unit than the last. *Policy:* a person's unit too, until the clients can say which unit is picked |
+| onGameEnds | `0x474137`, once an end is there; no answer is a no | 3 conquest, 4 defeat, 5 the date, 6 an event or a script. Called off, play goes on as after "keep playing". The person's defeat ends the game all the same (*policy*). A retirement is not asked about, a scenario's last turn neither (the engine only keeps the board of it) |
+
+* **The rules change in play.** What a script sets in a unit type, a terrain or the cosmic values is told to the computer players before their next order.
+* **What it costs.** A script can take its time over each of some two hundred items. All of a city's items are asked in one go and the answers kept until something happens; one who watches is shown the rules' own answers, as nobody orders there.
+* **What it showed.** `builtin-1` in every seat, seed 1, 100 seconds on this machine: the American War to turn 79, Caesar to 51, Napoléon to 29, one failure in the three (Napoléon's turn 8, a tile of the second map).
+
+Mutations: `lua-battles`, `lua-rounds`, `lua-decides`, `lua-ends` in `docs/evidence/mutations`.

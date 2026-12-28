@@ -584,6 +584,8 @@ pub struct EndState {
     peace_turns: Option<i16>,
     /// Civilizations with a city or a settler when last looked at (bit n = civ n).
     standing: u8,
+    /// The scripts of the scenario have been asked about the end that has come.
+    told: bool,
     /// The last round close raised the year-2000 warning.
     warning: bool,
     /// How often each leader has been taken ([`crate::restart`]).
@@ -748,6 +750,47 @@ impl Game {
     /// its slot ([`crate::restart`]), whose player is dropped. Then the game may be over: the
     /// human's own loss is a defeat, and fewer than two civilizations left a conquest.
     pub(crate) fn check_endings(&mut self) {
+        self.look_for_endings();
+        self.ask_scripts_of_the_end();
+    }
+
+    /// A scenario's scripts can say that the game goes on (ToTPP's onGameEnds, *static*: `0x474137`, once for each end).
+    /// A retirement does not pass there. *Policy:* the person's defeat is told and ends the game all the same, because
+    /// there is nobody left to play on.
+    fn ask_scripts_of_the_end(&mut self) {
+        if self.end.told || !self.world.has_scripts() {
+            return;
+        }
+        let Some(over) = self.world.game_over else {
+            return;
+        };
+        let cause = self.end.ending.as_ref().map(|e| e.cause);
+        self.end.told = true;
+        let reason = match cause {
+            Some(cause) => cause.reason(),
+            None => Some(6),
+        };
+        let Some(reason) = reason else {
+            return;
+        };
+        // Scripts are told nothing of a game that is over.
+        self.world.game_over = None;
+        let ends = self.tell_scripts(crate::scripts::Hook::GameEnds(reason))
+            != crate::scripts::Answer::Yes(false);
+        if ends || cause == Some(Cause::Defeat) {
+            self.world.game_over = Some(over);
+            return;
+        }
+        // An end a script made just now is not asked about: it would be asked for ever.
+        self.end.told = self.world.game_over.is_some();
+        if cause.is_some() {
+            self.end.ending = None;
+            self.end.continued = true;
+            self.world.research_settings.flags |= 0x20;
+        }
+    }
+
+    fn look_for_endings(&mut self) {
         let now = standing(&self.world, &self.rules);
         let lost = self.end.standing & !now;
         // A civil war's new civ took a leader.
@@ -824,7 +867,10 @@ impl Game {
         }
         match date_step(flags, 0, 0, self.world.turn, self.world.year) {
             DateStep::RetireWarning => self.end.warning = true,
-            DateStep::Retire => self.end_game(Cause::DateLimit, self.human()),
+            DateStep::Retire => {
+                self.end_game(Cause::DateLimit, self.human());
+                self.ask_scripts_of_the_end();
+            }
             _ => {}
         }
     }
@@ -849,7 +895,7 @@ impl Game {
             return false;
         }
         let tribe = self.restarts(civ);
-        self.world.turn_of_scripts(civ);
+        self.begin_scripted_turn(civ);
         self.world.begin_civ_turn(&self.rules, civ);
         self.check_endings();
         let plays = self.world.game_over.is_none()
@@ -868,6 +914,9 @@ impl Game {
             return Err("game over");
         }
         // Already done in a session; a replay has no order to begin the turn with.
+        if self.world.has_scripts() && !self.world.turn_has_begun(civ) {
+            self.begin_turn(civ);
+        }
         self.world.begin_civ_turn(&self.rules, civ);
         self.log
             .push_str(&format!("Q {} {civ} retire\n", self.world.turn));
@@ -883,6 +932,7 @@ impl Game {
         self.log
             .push_str(&format!("Q {} {civ} play-on\n", self.world.turn));
         self.end.continued = true;
+        self.end.told = false;
         self.world.research_settings.flags |= 0x20;
         self.world.game_over = None;
         Ok(())

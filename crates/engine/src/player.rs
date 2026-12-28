@@ -437,6 +437,41 @@ impl Order {
 }
 
 impl Order {
+    /// The unit the order is for.
+    fn unit(&self) -> Option<usize> {
+        match *self {
+            Self::Move { unit, .. }
+            | Self::OccupyCity { unit, .. }
+            | Self::MoveSure { unit, .. }
+            | Self::OccupySure { unit, .. }
+            | Self::FoundCity { unit, .. }
+            | Self::FoundNamedCity { unit, .. }
+            | Self::SkipUnit { unit, .. }
+            | Self::Fortify { unit, .. }
+            | Self::Sentry { unit, .. }
+            | Self::ClearOrders { unit, .. }
+            | Self::Disband { unit, .. }
+            | Self::SetHomeCity { unit, .. }
+            | Self::TerrainJob { unit, .. }
+            | Self::Automate { unit, .. }
+            | Self::GoTo { unit, .. }
+            | Self::Cross { unit, .. }
+            | Self::Unload { unit, .. }
+            | Self::Landfall { unit, .. }
+            | Self::Paradrop { unit, .. }
+            | Self::Pillage { unit, .. }
+            | Self::Airlift { unit, .. }
+            | Self::HelpWonder { unit, .. }
+            | Self::EstablishRoute { unit, .. }
+            | Self::DiplomatMission { unit, .. }
+            | Self::StealSpecific { unit, .. }
+            | Self::SabotageSpecific { unit, .. }
+            | Self::InciteRevolt { unit, .. }
+            | Self::BribeUnit { unit, .. } => Some(unit),
+            _ => None,
+        }
+    }
+
     /// The place the order names, if it names one.
     pub(crate) fn place_mut(&mut self) -> Option<&mut (u16, u16)> {
         match self {
@@ -943,6 +978,8 @@ pub struct CityEconomyView {
     pub buildings: [u8; 5],
     pub growth_block: Option<u8>,
     pub available_improvements: Vec<u8>,
+    /// The unit types this city may build, where a scenario's scripts decide that; `None` where the rules alone do.
+    pub scripted_units: Option<Vec<usize>>,
 }
 
 /// One seen tile (decision 0003): terrain and its static features.
@@ -1051,6 +1088,9 @@ pub trait Player {
         true
     }
 
+    /// A scenario's scripts have changed the rules: what the player keeps of them is read again.
+    fn learn_rules(&mut self, _rules: &Rules) {}
+
     /// A player of the same kind as it was built, with none of what it has seen or done since:
     /// the player of a new tribe in the same slot.
     fn fresh(&self) -> Box<dyn Player>;
@@ -1068,13 +1108,26 @@ thread_local! {
 impl WorldState {
     /// Shared production legality for command validation and human pickers.
     pub fn can_set_production(&self, rules: &Rules, civ: u8, city: usize, item: i8) -> bool {
-        let Some(c) = self
-            .cities
-            .get(city)
-            .filter(|c| c.city_id != 0 && c.owner & 15 == u16::from(civ))
-        else {
+        let own = |c: &crate::City| c.city_id != 0 && c.owner & 15 == u16::from(civ);
+        if !self.cities.get(city).is_some_and(own) {
             return false;
-        };
+        }
+        let by_rules = self.can_build_by_rules(rules, civ, city, item);
+        self.scripts_let_build(city, item.into(), by_rules)
+    }
+
+    /// [`Self::can_set_production`] for an order: the scenario's scripts are asked anew.
+    fn may_set_production(&self, rules: &Rules, civ: u8, city: usize, item: i8) -> bool {
+        let own = |c: &crate::City| c.city_id != 0 && c.owner & 15 == u16::from(civ);
+        self.cities.get(city).is_some_and(own) && {
+            let by_rules = self.can_build_by_rules(rules, civ, city, item);
+            self.scripts_let_build_now(city, item.into(), by_rules)
+        }
+    }
+
+    /// The same by the rules alone, whatever a scenario's scripts say.
+    pub fn can_build_by_rules(&self, rules: &Rules, civ: u8, city: usize, item: i8) -> bool {
+        let c = &self.cities[city];
         if item >= 0 {
             self.can_build_unit(rules, civ, item as usize)
         } else {
@@ -1155,7 +1208,18 @@ impl WorldState {
 
     /// The observation of `civ` (decision 0003).
     pub fn observe(&self, rules: &Rules, civ: u8, last: Option<OrderResult>) -> Observation {
-        self.observe_with(rules, civ, last, true)
+        self.observe_with(rules, civ, last, true, true)
+    }
+
+    /// The same for the one who watches a game: a scenario's scripts are not asked what a city may build, because a script
+    /// can take long over it and nobody here orders anything.
+    pub(crate) fn observe_watched(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        last: Option<OrderResult>,
+    ) -> Observation {
+        self.observe_with(rules, civ, last, true, false)
     }
 
     /// The observation `player` is given for its next order.
@@ -1166,7 +1230,7 @@ impl WorldState {
         last: Option<OrderResult>,
         player: &dyn Player,
     ) -> Observation {
-        self.observe_with(rules, civ, last, player.reads_economy(self.turn))
+        self.observe_with(rules, civ, last, player.reads_economy(self.turn), true)
     }
 
     fn observe_with(
@@ -1175,6 +1239,7 @@ impl WorldState {
         civ: u8,
         last: Option<OrderResult>,
         economy: bool,
+        ask_scripts: bool,
     ) -> Observation {
         let bit = 1u8 << (civ & 7);
         let c = civ as usize;
@@ -1317,9 +1382,25 @@ impl WorldState {
                         .city_growth_context(rules, k.index)
                         .and_then(|v| v.blocking_improvement()),
                     available_improvements: (2..36)
-                        .filter(|&id| !city.has_building(id) && available[id])
+                        .filter(|&id| {
+                            let own = !city.has_building(id) && available[id];
+                            if ask_scripts {
+                                self.scripts_let_build(k.index, -(id as i32), own)
+                            } else {
+                                own
+                            }
+                        })
                         .map(|id| id as u8)
                         .collect(),
+                    scripted_units: (ask_scripts && self.has_scripts()).then(|| {
+                        let types = 0..rules.unit_names().len();
+                        types
+                            .filter(|&t| {
+                                let own = self.can_build_unit(rules, civ, t);
+                                self.scripts_let_build(k.index, t as i32, own)
+                            })
+                            .collect()
+                    }),
                 }
             })
             .collect();
@@ -1818,7 +1899,7 @@ impl WorldState {
                 if (c.owner & 0x0F) as u8 != civ {
                     return OrderResult::Rejected("not your city");
                 }
-                let ok = self.can_set_production(rules, civ, city, item);
+                let ok = self.may_set_production(rules, civ, city, item);
                 if !ok {
                     return OrderResult::Rejected("cannot build");
                 }
@@ -1999,6 +2080,8 @@ pub struct Game {
     pub(crate) deadline: Option<crate::deadline::Deadline>,
     /// The original's end conditions ([`crate::victory`]).
     pub(crate) end: crate::victory::EndState,
+    /// The civs whose players have yet to hear of the rules that scripts have changed (bit n = civ n).
+    pub(crate) rules_news: u8,
 }
 
 impl Game {
@@ -2048,6 +2131,7 @@ impl Game {
         );
         Ok(Game {
             end: crate::victory::EndState::generated(&world, &rules),
+            rules_news: 0,
             world,
             rules,
             events: None,
@@ -2110,6 +2194,7 @@ impl Game {
         );
         Ok(Game {
             end: crate::victory::EndState::new(&world, &rules),
+            rules_news: 0,
             world,
             rules,
             events,
@@ -2202,6 +2287,7 @@ impl Game {
         Ok((
             Game {
                 end: crate::victory::EndState::new(&world, &rules),
+                rules_news: 0,
                 world,
                 rules,
                 events,
@@ -2259,6 +2345,19 @@ impl Game {
         let fired = |game: &Self| game.events.as_ref().map(EventEngine::fired_count);
         let before = fired(self);
         self.world.scripts.wake();
+        if self.world.is_human(civ) && !matches!(order, Order::Move { .. } | Order::GoTo { .. }) {
+            self.world.scripts.forget();
+        }
+        if self.world.has_scripts() && !self.world.turn_has_begun(civ) {
+            // A session has begun the turn already; a replayed log only has its orders.
+            self.begin_turn(civ);
+        }
+        if let Some(unit) = order.unit().filter(|_| self.world.has_scripts()) {
+            if self.world.units.get(unit).is_some_and(|u| u.owner == civ) {
+                self.world.activate_for_scripts(unit);
+                self.after_scripts();
+            }
+        }
         let result = self
             .world
             .apply_order(&self.rules, self.events.as_mut(), civ, order);
@@ -2464,6 +2563,10 @@ impl Game {
         for c in 1..8 {
             self.world.reveal(c);
         }
+        if self.world.has_scripts() && self.world.turn_has_begun(civ) {
+            // The person is the first to move: that turn began when the game was opened, before there were scripts.
+            self.begin_scripted_turn(civ);
+        }
         self.look_up_bars();
         self.log_line(&format!("Q {} {civ} opening-events", self.world.turn));
         self.check_endings();
@@ -2475,6 +2578,13 @@ impl Game {
         let summary = if self.world.game_over.is_some() {
             // Nothing runs any more.
             self.world.run_turn(&self.rules, self.events.as_mut())
+        } else if self.world.has_scripts() {
+            // Each civ's cities were worked as its turn began.
+            self.end_scripted_turn();
+            self.world.production_context = None;
+            let summary = self.next_round(crate::turn::TurnSummary::default(), true);
+            self.begin_scripted_turn(0);
+            summary
         } else {
             let sum = self.world.city_passes(&self.rules);
             self.next_round(sum, true)
@@ -2587,6 +2697,7 @@ impl Game {
             let orders = if self.begin_turn(civ) { ACTION_CAP } else { 0 };
             let mut given = 0;
             while given < orders {
+                self.tell_rules(civ, &mut *player);
                 let order = match player.blind(last.as_ref()) {
                     Some(order) => order,
                     None => {

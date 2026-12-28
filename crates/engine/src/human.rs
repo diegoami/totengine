@@ -2494,10 +2494,11 @@ impl HumanSession {
     }
 
     fn build_view(&self) -> HumanView {
-        let mut observation =
-            self.game
-                .world
-                .observe(&self.game.rules, self.human, self.last_human.clone());
+        let (world, rules, last) = (&self.game.world, &self.game.rules, self.last_human.clone());
+        let mut observation = match self.watch {
+            Some(_) => world.observe_watched(rules, self.human, last),
+            None => world.observe(rules, self.human, last),
+        };
         observation.seen = self.known_tiles.clone();
         for (i, known) in self.known_tiles.iter().enumerate() {
             if let Some(cell) = observation.improvements.get_mut(i) {
@@ -2691,18 +2692,20 @@ impl HumanSession {
                 .iter()
                 .filter(|c| c.owner == self.human)
                 .map(|c| {
-                    let items = (-67..=79)
-                        .filter(|&item| {
-                            // Never a remark of the file, in older games either.
-                            usize::try_from(item).map_or(true, |t| t < types)
-                                && self.game.world.can_set_production(
-                                    &self.game.rules,
-                                    self.human,
-                                    c.index,
-                                    item,
-                                )
-                        })
-                        .collect();
+                    let items =
+                        (-67..=79)
+                            .filter(|&item| {
+                                // Never a remark of the file, in older games either.
+                                usize::try_from(item).map_or(true, |t| t < types)
+                                    && match self.watch {
+                                        // Nobody orders here, so no script is asked.
+                                        Some(_) => world
+                                            .can_build_by_rules(rules, self.human, c.index, item),
+                                        None => world
+                                            .can_set_production(rules, self.human, c.index, item),
+                                    }
+                            })
+                            .collect();
                     (
                         Entity {
                             slot: c.index,
@@ -2972,7 +2975,17 @@ impl HumanSession {
         }
         // The owner's turn-start order pass (`unit_orders`): Fortifying
         // units are Fortified before the human sees the turn.
-        if !self.game.begin_turn(self.human) || self.decision.is_some() {
+        let mut plays = false;
+        let human = self.human;
+        if self.game.world.has_scripts() && !self.game.world.turn_has_begun(human) {
+            self.record_turn_notices(false, |game| {
+                plays = game.begin_turn(human);
+                game.scripted_city_turn()
+            });
+        } else {
+            plays = self.game.begin_turn(human);
+        }
+        if !plays || self.decision.is_some() {
             return;
         }
         if self
@@ -3747,6 +3760,7 @@ impl HumanSession {
                 // A turn start that loses the civ's last units leaves it no order to give.
                 let mut order = Order::EndTurn;
                 if self.game.begin_turn(self.cursor) {
+                    self.game.tell_rules(self.cursor, &mut *player);
                     order = match player.blind(self.last_ai.as_ref()) {
                         Some(order) => order,
                         None => {

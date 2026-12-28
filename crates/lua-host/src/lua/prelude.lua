@@ -315,4 +315,7 @@ totpp = {
 }
 
 host.words = nil
-return meta, hooks
+return meta, hooks, {
+  resolveCombat = act "resolveCombat",
+  canBuild = act "canBuild",
+}

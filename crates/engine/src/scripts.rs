@@ -6,6 +6,9 @@
 //!
 //! A copy of a world (a preview, a computer player's trial) is told of nothing that happens in it: its handle is *quiet*.
 
+mod fight;
+mod round;
+
 use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
@@ -15,6 +18,8 @@ use tot_kit::Rules;
 
 /// [`WorldState::corrected`]: the scenario's own Lua scripts run. The bit itself is asked.
 pub(crate) const SCRIPTS: u32 = 4096;
+
+pub use fight::{Dice, Rolled, Round};
 
 /// Whether the game of a checkpoint runs its scenario's scripts: it has asked for the correction [`SCRIPTS`].
 pub fn asked_for(checkpoint: &str) -> bool {
@@ -114,6 +119,19 @@ pub enum Hook<'a> {
     Load(&'a str),
     Save,
     Turn(i32),
+    /// A civ's turn begins, before its cities are worked; its cities are done, before its units move; its turn is over.
+    TribeTurnBegin {
+        turn: i32,
+        civ: u8,
+    },
+    CitiesDone {
+        turn: i32,
+        civ: u8,
+    },
+    TribeTurnEnd {
+        turn: i32,
+        civ: u8,
+    },
     /// A death in battle, before the unit is taken off the map: its slot, and the slot of the one that killed it.
     UnitKilled {
         loser: usize,
@@ -149,6 +167,33 @@ pub enum Hook<'a> {
     },
     /// May the civ fall apart?
     Schism(u8),
+    /// The unit is the next to act. `repeats`: it goes on with a Go To.
+    ActivateUnit {
+        unit: usize,
+        repeats: bool,
+    },
+    /// Does the game end? The number is the original's reason: 3 conquest, 4 the person's defeat, 5 the date, 6 an event
+    /// or a script (1 and 2, the spaceship, do not happen here).
+    GameEnds(u32),
+    /// May the city build the item, by the number of its record?
+    CanBuild {
+        city: usize,
+        item: i32,
+    },
+    /// A battle begins. Yes if the script takes it round by round, with [`Hook::Round`] from then on.
+    InitiateCombat {
+        attacker: usize,
+        defender: usize,
+        dice: Dice,
+        surprise: bool,
+    },
+    /// What of the next round? `last` is how the last one went, if the game fought it.
+    Round(Option<Rolled>),
+    /// The older way: does the battle go on? Asked before each round where [`Hook::InitiateCombat`] is not taken.
+    ResolveCombat {
+        attacker: usize,
+        defender: usize,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -157,6 +202,7 @@ pub enum Answer {
     None,
     Yes(bool),
     Text(String),
+    Round(Round),
 }
 
 /// What a script has for the person's screen, in order.
@@ -177,6 +223,17 @@ pub trait ScriptHost: Send + Sync {
     fn news(&self) -> Vec<ScriptNews>;
     /// Whose turn it is, for scripts that ask.
     fn turn_of(&self, _civ: u8) {}
+    /// What onCanBuild says of an item of a city; `None` where nobody asks. A script can take its time over each of some
+    /// two hundred items, and a computer player and a person's view ask for all of them again and again, so a host may keep
+    /// its answers until the next [`Board::Play`], [`ScriptHost::turn_of`] or [`ScriptHost::forget`].
+    fn may_build(&self, world: &WorldState, city: usize, item: i32) -> Option<bool> {
+        match self.call(Board::Look(world), Hook::CanBuild { city, item }) {
+            Answer::Yes(may) => Some(may),
+            _ => None,
+        }
+    }
+    /// Something has changed that scripts were not told of.
+    fn forget(&self) {}
 }
 
 /// The machine a world is told of. A copy of the world gets a quiet one.
@@ -184,6 +241,9 @@ pub trait ScriptHost: Send + Sync {
 pub(crate) struct Scripts {
     host: Option<Arc<dyn ScriptHost>>,
     quiet: bool,
+    round: round::Round,
+    /// The unit that was activated last in this turn, by its slot and number.
+    active: Option<(usize, u32)>,
 }
 
 impl Clone for Scripts {
@@ -191,6 +251,8 @@ impl Clone for Scripts {
         Self {
             host: self.host.clone(),
             quiet: true,
+            round: self.round.clone(),
+            active: self.active,
         }
     }
 }
@@ -202,6 +264,13 @@ impl fmt::Debug for Scripts {
 }
 
 impl Scripts {
+    /// What a city may build is to be asked again.
+    pub(crate) fn forget(&self) {
+        if let Some(host) = &self.host {
+            host.forget();
+        }
+    }
+
     /// The world that holds this is the game's own, also where a copy of it took its place.
     pub(crate) fn wake(&mut self) {
         self.quiet = false;
@@ -209,6 +278,22 @@ impl Scripts {
 }
 
 impl WorldState {
+    /// A unit gets an order: it is the active one now, and the scripts hear of it once until another is.
+    ///
+    /// ToTPP says it before the order, when the game picks the unit (*static*: `0x51b5e2` in the loop of a computer civ,
+    /// `0x4741eb` for the person). The computer players here pick a unit by giving it an order, so it is told just before
+    /// that. *Policy:* a person's unit is told the same way.
+    pub(crate) fn activate_for_scripts(&mut self, unit: usize) {
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
+            return;
+        };
+        let (now, repeats) = (Some((unit, u.id)), u.orders == crate::goto::GOTO);
+        if self.has_scripts() && !self.scripts.quiet && self.scripts.active != now {
+            self.scripts.active = now;
+            self.tell_scripts(Hook::ActivateUnit { unit, repeats });
+        }
+    }
+
     /// Tells the scenario's scripts of something that happens in the game.
     pub(crate) fn tell_scripts(&mut self, hook: Hook<'_>) -> Answer {
         if self.scripts.quiet {
@@ -240,7 +325,30 @@ impl WorldState {
         self.scripts = Scripts {
             host: Some(host),
             quiet: false,
+            round: Default::default(),
+            active: None,
         };
+        self.scripts.round.opening = self.turn;
+    }
+
+    /// Whether a city may build an item, by the number of its record: `by_rules`, or what the scenario's scripts say
+    /// instead (`0x100132ee`). To ask changes nothing. The answers of a city are kept until something happens
+    /// ([`ScriptHost::may_build`]).
+    pub(crate) fn scripts_let_build(&self, city: usize, item: i32, by_rules: bool) -> bool {
+        let host = self.scripts.host.as_ref();
+        let said = host.and_then(|h| h.may_build(self, city, item));
+        said.unwrap_or(by_rules)
+    }
+
+    /// The same, asked anew: for an order that is about to be carried out.
+    pub(crate) fn scripts_let_build_now(&self, city: usize, item: i32, by_rules: bool) -> bool {
+        let Some(host) = &self.scripts.host else {
+            return by_rules;
+        };
+        match host.call(Board::Look(self), Hook::CanBuild { city, item }) {
+            Answer::Yes(may) => may,
+            _ => by_rules,
+        }
     }
 
     pub(crate) fn has_scripts(&self) -> bool {
@@ -300,6 +408,14 @@ impl crate::player::Game {
         answer
     }
 
+    /// Lets a player read the rules again, if scripts have changed them since it last did.
+    pub(crate) fn tell_rules(&mut self, civ: u8, player: &mut dyn crate::player::Player) {
+        if self.rules_news >> civ & 1 != 0 {
+            self.rules_news &= !(1 << civ);
+            player.learn_rules(&self.rules);
+        }
+    }
+
     /// The rules as the scripts have left them hold from here on, and their texts join those of the events.
     pub(crate) fn after_scripts(&mut self) {
         let Some(host) = &self.world.scripts.host else {
@@ -307,6 +423,7 @@ impl crate::player::Game {
         };
         if let Some(rules) = host.new_rules() {
             self.rules = rules;
+            self.rules_news = 0xff;
         }
         let news = host.news();
         if let Some(events) = &mut self.events {
@@ -578,6 +695,10 @@ mod tests {
                 Board::Play(w) => &**w,
                 Board::Look(w) => w,
             };
+            // The battles are the game's own here.
+            if let Hook::InitiateCombat { .. } | Hook::ResolveCombat { .. } = hook {
+                return Answer::None;
+            }
             let mut line = noted(world, hook);
             if matches!(board, Board::Look(_)) {
                 line += " (a look)";
@@ -753,6 +874,74 @@ mod tests {
         notes.take();
         assert_eq!(w.script_create_city(&rules(), 2, (30, 10)), Some(2));
         assert_eq!(notes.take(), ["city 2 of 2 there founded"]);
+    }
+
+    /// Each end is asked about once. One that is called off lets the game go on; the person's defeat is one all the same.
+    #[test]
+    fn scripts_are_asked_whether_the_game_ends() {
+        use crate::restart::tests::{game, rules, wipe};
+        let none = Vec::<String>::new();
+        for ends in [true, false] {
+            let no = if ends { "" } else { "GameEnds" };
+            let mut g = game(2, rules());
+            g.world.game_flags |= 0x100;
+            let notes = Notes::give(&mut g.world, no, Box::new(|_, _| ()));
+            wipe(&mut g, 2);
+            g.check_endings();
+            assert_eq!(notes.take(), ["GameEnds(3)"]);
+            assert_eq!(
+                (g.world.game_over.is_some(), g.ending().is_some()),
+                (ends, ends)
+            );
+            g.check_endings();
+            assert_eq!(notes.take(), none);
+            // Play went on, so a conquest is none any more, as after the original's own question.
+            assert_eq!(g.world.research_settings.flags & 0x20 != 0, !ends);
+            if !ends {
+                g.world.script_end_game(false);
+                g.check_endings();
+                g.world.script_end_game(false);
+                g.check_endings();
+                assert_eq!(notes.take(), ["GameEnds(6)", "GameEnds(6)"]);
+                assert!(g.world.game_over.is_none());
+            }
+            wipe(&mut g, 1);
+            g.world.human_mask = 2;
+            g.check_endings();
+            if !ends {
+                assert_eq!(notes.take(), ["GameEnds(4)"]);
+                assert!(g.world.game_over.is_some());
+            }
+
+            let mut g = game(2, rules());
+            let notes = Notes::give(&mut g.world, no, Box::new(|_, _| ()));
+            g.world.year = 2020;
+            g.after_round(g.world.turn - 1);
+            assert_eq!(notes.take(), ["GameEnds(5)"]);
+            assert_eq!(g.world.game_over.is_some(), ends);
+            g.world.game_over = None;
+            g.retire(1).unwrap();
+            assert!(!notes.take().iter().any(|h| h.starts_with("GameEnds")));
+        }
+    }
+
+    /// The unit that gets an order is told of once, until another one is.
+    #[test]
+    fn scripts_hear_of_the_unit_that_acts() {
+        let mut w = world(0, false);
+        field(&mut w, 1);
+        let notes = Notes::on(&mut w);
+        w.units[1].orders = crate::goto::GOTO;
+        for unit in [0, 0, 1, 1, 0, 9] {
+            w.activate_for_scripts(unit);
+        }
+        let told = |unit: usize, repeats| format!("{:?}", Hook::ActivateUnit { unit, repeats });
+        assert_eq!(
+            notes.take(),
+            [told(0, false), told(1, true), told(0, false)]
+        );
+        w.clone().activate_for_scripts(1);
+        assert!(notes.take().is_empty());
     }
 
     /// What a city has completed is there when it is told.

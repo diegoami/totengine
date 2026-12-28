@@ -55,7 +55,7 @@ Begun on 2026-12-28, stands at turn 9 of 120. It is **not finished and not won**
 | Turn | What happened |
 | ---: | --- |
 | 1, August 1805 | Stuttgart, Frankfurt, Verona, Nürnberg, without a loss. Light infantry against the militias; the Guard, with Napoléon on its square, against the regiment in Nürnberg. |
-| 2 | Austria attacks 13 times and takes nothing. 16 of its units die in the open the same day; the first 15 shells all hit. The Emperor sets out for Prag. |
+| 2 | Austria attacks 13 times and takes nothing. 17 of its units die in the open the same day; all 15 shells at them hit. The Emperor sets out for Prag. |
 | 3 | Venezia and Ulm. Archduke Charles, alone in Ulm with a quarter of his strength, costs me eight units. |
 | 4, winter | München. The first storm on Prag fails: four units lost, among them three of cavalry, the last at odds of 0.89. |
 | 5, December | **Prag**, with the Guard and two regiments beside the Emperor. Trieste, Ratisbon, Innsbruck. |

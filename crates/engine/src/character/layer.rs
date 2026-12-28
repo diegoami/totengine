@@ -8,7 +8,7 @@ use super::Plan;
 use crate::player::{Observation, Order, OrderResult, Player};
 use crate::skills::envoys::{Envoys, Mission};
 use crate::skills::purse::Purse;
-use crate::skills::{End, Skill};
+use crate::skills::Skill;
 use tot_kit::Rules;
 
 /// Orders in one turn, the skills' and the ported AI's together.
@@ -41,18 +41,13 @@ impl Layer {
 /// What the plan asks for.
 pub(crate) fn skills(plan: &Plan, rules: &Rules, seed: u64, civ: u8) -> Vec<Box<dyn Skill>> {
     let mut skills: Vec<Box<dyn Skill>> = Vec::new();
-    let end = (plan.end_turns > 0).then_some(End {
-        last: plan.last_turn,
-        turns: plan.end_turns,
-    });
     if plan.sells != 0 {
-        skills.push(Box::new(Purse::new(plan.sells, end)));
+        skills.push(Box::new(Purse::new(plan.sells)));
     }
     if plan.envoys > 0 {
         let mission = Mission {
             envoys: plan.envoys.into(),
             pays: plan.pays,
-            end,
         };
         skills.push(Box::new(Envoys::new(rules, seed, civ, mission)));
     }

@@ -4,7 +4,7 @@
 //! ([`crate::ai_purchase`]), a person for two and more, and the sale brings one a shield: to sell what that AI has
 //! built would make gold out of its discount.
 
-use super::{End, Skill};
+use super::Skill;
 use crate::player::{CityEconomyView, Observation, Order};
 use std::collections::{HashMap, HashSet};
 
@@ -14,7 +14,6 @@ const AQUEDUCT: u8 = 9;
 const CATHEDRAL: u8 = 11;
 const COLOSSEUM: u8 = 14;
 const SEWER: u8 = 23;
-const WALLS: u8 = 8;
 /// Each adds a half to the taxes.
 const HOUSES_OF_MONEY: [u8; 3] = [5, 10, 22];
 /// The taxes of a city from which on such a house is kept.
@@ -23,7 +22,6 @@ const TAXES: i32 = 10;
 pub(crate) struct Purse {
     /// The kinds that may go, a bit each.
     sells: u64,
-    end: Option<End>,
     turn: i16,
     /// Cities that were asked this turn.
     asked: HashSet<usize>,
@@ -32,11 +30,9 @@ pub(crate) struct Purse {
 }
 
 impl Purse {
-    /// At the end everything goes, the walls on the last turn.
-    pub(crate) fn new(sells: u64, end: Option<End>) -> Self {
+    pub(crate) fn new(sells: u64) -> Self {
         Self {
             sells,
-            end,
             turn: i16::MIN,
             asked: HashSet::new(),
             stock: HashMap::new(),
@@ -84,16 +80,9 @@ impl Skill for Purse {
                 continue;
             };
             let keep = |id: u8| obs.improvement_upkeep[usize::from(id)];
-            let end = self.end.and_then(|e| e.left(obs.turn));
-            let sells = match end {
-                Some(0) => u64::MAX,
-                Some(_) => !(1 << WALLS),
-                None => self.sells,
-            };
-            let may = sells & self.stock.get(city).copied().unwrap_or(0);
+            let may = self.sells & self.stock.get(city).copied().unwrap_or(0);
             let going = quotes.iter().filter(|q| {
-                may >> q.improvement & 1 != 0
-                    && (end.is_some() || !Self::needed(q.improvement, size, economy))
+                may >> q.improvement & 1 != 0 && !Self::needed(q.improvement, size, economy)
             });
             // The dearest to keep first.
             let quote = going.max_by_key(|q| (keep(q.improvement), q.income, 255 - q.improvement));

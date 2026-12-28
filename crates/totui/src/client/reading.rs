@@ -50,6 +50,23 @@ impl Reading {
         }
     }
 
+    /// Lines that fit the box already.
+    pub(super) fn of_lines(title: &str, lines: &[String]) -> Self {
+        let parts: Vec<_> = lines.chunks(EVENT_BOX_LINES).collect();
+        let page = |(i, part): (usize, &&[String])| Page {
+            title: match parts.len() {
+                1 => title.into(),
+                n => format!("{title}, page {} of {n}", i + 1),
+            },
+            lines: part.to_vec(),
+        };
+        Self {
+            pages: parts.iter().enumerate().map(page).collect(),
+            at: 0,
+            before_a_choice: false,
+        }
+    }
+
     pub(super) fn page(&self) -> Option<&Page> {
         self.pages.get(self.at)
     }

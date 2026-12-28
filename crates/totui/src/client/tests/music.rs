@@ -226,3 +226,47 @@ fn scripts_that_choose_nothing_are_left_in_peace() {
     key(&mut c, "Shift+m");
     assert_eq!(now(&c).unwrap().1, "one.mp3");
 }
+
+/// The menu plays what is picked, and has only what is there.
+#[test]
+fn a_track_is_picked_from_the_list() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let none = c.action(Action::PickMusic(None));
+    assert!(none.unwrap_err().contains("disc's tracks"));
+    pieces(&f, &mut c, &["Alien", "Ode to Joy", "The Dome"]);
+    let before = c.checkpoint().unwrap();
+    c.modal = None;
+    c.action(Action::PickMusic(None)).unwrap();
+    assert_no_overlaps(&c, "pick music");
+    let labels: Vec<_> = c.buttons().into_iter().map(|b| b.label).collect();
+    assert_eq!(labels[..3], ["Ode to Joy", "Alien", "The Dome"]);
+    button(&mut c, "The Dome");
+    assert_eq!(now(&c).unwrap().1, "the dome.mp3");
+    assert!(c.modal.is_none());
+    // By key too: the frame is on the first.
+    c.action(Action::PickMusic(None)).unwrap();
+    key(&mut c, "Enter");
+    assert_eq!(now(&c).unwrap().1, "ode to joy.mp3");
+    assert!(c.action(Action::PickMusic(Some(4))).is_err());
+    c.options.music = false;
+    assert!(c.action(Action::PickMusic(None)).is_err());
+    assert_eq!(c.checkpoint().unwrap(), before);
+}
+
+/// The last screen has the hall of fame's piece, which does not begin again when it plays.
+#[test]
+fn the_end_has_its_music() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    pieces(&f, &mut c, &["Alien", "Ode to Joy"]);
+    c.sync_music(false);
+    assert_eq!(now(&c).unwrap().1, "alien.mp3");
+    c.play_the_end();
+    let joy = now(&c).unwrap();
+    assert_eq!(joy.1, "ode to joy.mp3");
+    c.play_the_end();
+    assert_eq!(now(&c).unwrap(), joy);
+}

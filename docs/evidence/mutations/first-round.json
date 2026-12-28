@@ -1,0 +1,32 @@
+[
+  [
+    "nobody is passed over",
+    "civ < self.begins",
+    "civ > 8 && civ < self.begins"
+  ],
+  [
+    "the player is passed over too",
+    "civ < self.begins",
+    "civ <= self.begins"
+  ],
+  [
+    "the file's player begins before a person",
+    "person.unwrap_or(self.about)",
+    "{ let _ = person; self.about }"
+  ],
+  [
+    "a dead civ begins",
+    " && alive(first)",
+    ""
+  ],
+  [
+    "it is asked for where nobody would move before",
+    " && others)",
+    ")"
+  ],
+  [
+    "a game that has begun asks",
+    "(self.opening && ",
+    "("
+  ]
+]

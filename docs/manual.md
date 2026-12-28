@@ -217,6 +217,10 @@ patch ToTPP uses: `Funeral March.mp3`, `Ode to Joy.mp3`, `Crusade.mp3`,
 `They're Here.mp3`, `The Dome.mp3`. One piece follows the other by chance, and
 scenarios choose their own (Warring States brings 46). **Shift+M** switches
 the music on and off, and Game Options has a volume of its own for it.
+**Game > Pick Music** plays a track of your choice.
+
+The start screen has the original's loop until a game begins; **Shift+S**
+switches all sounds off.
 
 *The desktop version in WSL* is heard through Windows: WSLg (Windows 11, or a
 current WSL on Windows 10) sets `PULSE_SERVER`, and SDL finds it if the package
@@ -504,7 +508,8 @@ that waits for its order; the city window has them all.
   16 before its fuel runs out. Helicopters need no fuel. A
   Carrier takes every aircraft on its square along, a Submarine its
   missiles. Only Fighters attack Bombers in the open; a missile is used up
-  by its attack. Only Helicopters, like land units, can take an
+  by its attack. A Submarine cannot attack units on land or in a port, only
+  at sea (in games begun with this version). Only Helicopters, like land units, can take an
   undefended city; other aircraft and ships cannot. Moving onto
   an enemy unit asks *Confirm air attack?*.
 - Damaged units heal at the start of your turn if they did not move the
@@ -707,15 +712,18 @@ checkpoints or recordings.
 
 **Open scenario (experimental)** on setup — or **Game > Open scenario…**
 during a game — lists the `.scn` and `.sav` files in your installation
-and shows a **preflight** before anything starts: the turn, map size,
-playable civilizations, and every gap the engine knows about. Nothing
-starts until you accept it.
+and opens a box before anything starts. First stands what the scenario is called and what its author tells
+about it, as in the original: the words come from the text file beside the scenario. **… more** shows the rest of a
+long text. The author's title picture stands beside them, if there is one; **Larger** shows it large. What you must know before you begin stands in orange below it. Choose your side at **You play**, then
+**Begin** (Enter). **Options** has the author's levels, the maps, ToTPP's rules and the opponents, as far as the
+scenario has such choices; **What is different here** says what is not as in the original. During the game
+**Game > About This Scenario** shows the author's words again.
 
-**Opponents: built-in** beside "Play as:" changes to **the original's AI (experimental)** on a
+**Opponents: built-in** among the options changes to **the original's AI** (on several maps still experimental) on a
 click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
 Constantine, Warring States and Midgard on all its maps. The computer civilizations then begin with the plans that are stored in the
 scenario's file. They keep off terrain its rules close to units, and do not speak to those its events forbid them to.
-Other scenarios say among the gaps why it is not offered: Midgard on its first map alone, for example. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
+Other scenarios say at **What is different here** why it is not offered: Midgard on its first map alone, for example. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
 
 ![ToTEngine today — the experimental scenario listing over setup: the installation's .scn and .sav files, paged, with the gaps-disclosed-before-starting note](manual/screenshots/scenario-preflight.png)
 
@@ -732,7 +740,7 @@ them, and the date a scenario with a limit of turns ends on. A
 single-player save, also one of a scenario you were playing, resumes its
 saved turn: your map, what your units have left to move, and the events
 that have already happened. Keep the save in the scenario's own folder.
-Where a save cannot resume, the preflight says why. What the preflight will tell you about: opponents are
+Where a save cannot resume, the box says why. What it will tell you about: opponents are
 played by ToTEngine's own AI rather than the original's; some event
 actions are missing. Warring States is played on both its maps by its scripts; a game of it without
 them says that it cannot be played as it was meant.
@@ -840,6 +848,12 @@ Garden** come on other days, and the Japanese of the **Burma Campaign** attack
 elsewhere. The original draws one by lot for each new game, and so does
 ToTEngine. The start box says it before the game and a line in the messages
 names the file drawn. In a watched game the same seed draws the same file.
+
+Some scenarios have several starts too, files that end in `.alt` beside the
+scenario's own: **Germanicus**, **Operation Market Garden**, and MicroProse's
+**Jules Verne** and **Samurai**. These are drawn in the same way. If you would
+rather choose, click *Start: by lot* or *Events: by lot* in the start box until
+it shows the number of the file you want.
 
 Others again made files for each side or level, which a batch file puts in place
 before the game. You need not run it: ToTEngine takes the events and rules for

@@ -1036,13 +1036,14 @@ const PICTURES: [(&str, When, Pictures); 39] = [
 /// The pictures of a game that has come so far, if its author exchanges them.
 pub(crate) fn pictures_on(start: &str, way: &engine::file_sets::Way) -> Option<Pictures> {
     let last = way.events.last()?;
+    let start = start_name(start);
     let fits = |when: &When| match when {
         When::Part(part) => *part == way.part,
         When::PartAfter(part, event) => *part == way.part && way.events.contains(event),
         When::Event(event) => event == last,
     };
     let mut all = PICTURES.iter();
-    all.find(|(of, when, _)| of.eq_ignore_ascii_case(start) && fits(when))
+    all.find(|(of, when, _)| of.eq_ignore_ascii_case(&start) && fits(when))
         .map(|p| p.2)
 }
 
@@ -1314,7 +1315,7 @@ impl ScenarioFiles {
     }
 
     /// How many files the events of a new game are drawn from by lot; 0 where there is nothing to draw.
-    fn lot(&self) -> usize {
+    pub(crate) fn lot(&self) -> usize {
         let others = self.sets.iter().filter(|s| s.by_lot).count();
         others + usize::from(others > 0)
     }
@@ -1350,9 +1351,15 @@ impl Resources {
 
     /// Draws the events of a new game, where the original does (`0x567d2b`: `rand() % n` over `EVENTS*.TXT`), and names the
     /// file. The same seed draws the same. What was drawn joins the resource identity, by which a saved game knows it.
-    pub fn draw_events(&mut self, files: &mut ScenarioFiles, seed: u64) -> Option<String> {
-        let lot = Some(files.lot() as u64).filter(|&n| n > 0)?;
-        let drawn = (mixed(seed) % lot) as usize;
+    /// `by_hand` is a file that the person has chosen instead.
+    pub fn draw_events(
+        &mut self,
+        files: &mut ScenarioFiles,
+        seed: u64,
+        by_hand: Option<usize>,
+    ) -> Option<String> {
+        let lot = Some(files.lot()).filter(|&n| n > 0)?;
+        let drawn = by_hand.unwrap_or((mixed(seed) % lot as u64) as usize) % lot;
         // What stands in the folder comes first, the others after it by their names; `sets` holds nothing else then.
         self.use_set(files, drawn.checked_sub(1));
         let source = self.sources.get("events")?;
@@ -1434,6 +1441,53 @@ fn mixed(seed: u64) -> u64 {
     let z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     let z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
     z ^ (z >> 31)
+}
+
+/// The files a new game of the scenario at `path` may begin from: its own first, then the `*.ALT` beside it by their names.
+/// The original takes one of them, each as likely (`0x463cdf..0x463e5a`).
+pub(crate) fn starts(home: &Path, path: &str) -> Vec<String> {
+    let mut all = vec![path.to_string()];
+    let (Some((folder, file)), Ok(root)) = (path.rsplit_once('/'), home.canonicalize()) else {
+        return all;
+    };
+    let ends = |name: &str, with: &str| name.to_ascii_lowercase().ends_with(with);
+    let Ok(dir) = contained(&root, root.join(folder)) else {
+        return all;
+    };
+    if ends(file, ".scn") {
+        let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
+        let mut others: Vec<String> = entries
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|name| ends(name, ".alt"))
+            .collect();
+        others.sort_by_key(|name| name.to_ascii_lowercase());
+        all.extend(others.iter().map(|name| format!("{folder}/{name}")));
+    }
+    all
+}
+
+/// The start of a new game by its seed, or the one of [`starts`] that the person has chosen. A copy of the scenario's own
+/// file is that file.
+pub(crate) fn draw_start(home: &Path, path: &str, seed: u64, by_hand: Option<usize>) -> String {
+    let mut all = starts(home, path);
+    let count = all.len();
+    // Mixed twice, so that it goes its own way beside the lot of the events.
+    let drawn = by_hand.unwrap_or((mixed(mixed(seed)) % count as u64) as usize) % count;
+    let data = |path: &str| read(&home.join(path)).ok();
+    let same = data(&all[drawn]).is_none_or(|d| data(path) == Some(d));
+    all.swap_remove(if same { 0 } else { drawn })
+}
+
+/// The scenario's own name for a start file of it: `Germanicus3.alt` is `Germanicus.scn` to the tables here.
+pub(crate) fn start_name(file: &str) -> String {
+    let lower = file.to_ascii_lowercase();
+    match lower.strip_suffix(".alt") {
+        Some(stem) => format!(
+            "{}.scn",
+            stem.trim_end_matches(|c: char| c.is_ascii_digit())
+        ),
+        None => file.into(),
+    }
 }
 
 /// The files `EVENTS*.TXT` in `dir`, by their names, `Events.txt` first.
@@ -1568,6 +1622,8 @@ mod tests {
             sets.into_iter().map(|s| s.name).collect()
         };
         assert_eq!(names(&root), ["Events2.txt", "EVENTS3.TXT"]);
+        assert_eq!(start_name("Germanicus12.ALT"), "germanicus.scn");
+        assert_eq!(start_name("BoF1944.scn"), "BoF1944.scn");
         assert!(names(&plain.0.canonicalize().unwrap()).is_empty());
     }
 
@@ -1743,7 +1799,7 @@ mod tests {
             let mut identities = std::collections::BTreeMap::new();
             let mut seasons = Vec::new();
             for seed in 0..100 {
-                let name = resources.draw_events(&mut files, seed);
+                let name = resources.draw_events(&mut files, seed, None);
                 assert_eq!(name.is_some(), count > 0, "{path}");
                 let all = files.parts_in_force().map(|p| p.0);
                 assert_eq!(

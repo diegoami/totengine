@@ -47,7 +47,7 @@ fn each_civ_gets_its_own_bot_in_the_start_box() {
     assert_no_overlaps(&c, "start box");
     button(&mut c, "Who plays whom");
     assert_no_overlaps(&c, "who plays whom");
-    assert!(shows(&c, "Anglo-Saxons") && !shows(&c, "Start experimental game"));
+    assert!(shows(&c, "Anglo-Saxons") && !shows(&c, "Begin"));
     c.action(Action::Seats(Choice::Civ(3))).unwrap();
     c.action(Action::Seats(Choice::Civ(7))).unwrap();
     let odd = LineUp::from(OriginalUnits1)
@@ -61,8 +61,9 @@ fn each_civ_gets_its_own_bot_in_the_start_box() {
 
     // Back keeps it; the person's own opponents are one policy, and choosing them chooses for all.
     key(&mut c, "Escape");
+    key(&mut c, "Escape");
     assert!(shows(&c, "Watch: each civ with its own bot"));
-    assert!(shows(&c, "Start experimental game"));
+    assert!(shows(&c, "Begin"));
     button(&mut c, "Opponents: built-in");
     assert_eq!(lineup(&c), OriginalUnits1.into());
     button(&mut c, "Who plays whom");
@@ -124,7 +125,7 @@ fn a_seat_without_the_originals_ai_has_no_page() {
     assert_eq!(lineup(&c), BuiltIn1.into());
     assert!(!shows(&c, "Who plays whom"));
     c.action(Action::Seats(Choice::Open)).unwrap();
-    assert!(shows(&c, "Start experimental game"));
+    assert!(shows(&c, "Begin"));
 }
 
 /// The same page for a new world, from the setup screen; the open demo has it too.

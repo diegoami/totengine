@@ -1,0 +1,12 @@
+[
+  [
+    "those beyond the sixteenth entertain",
+    "    if !as_original {",
+    "    if true || !as_original {"
+  ],
+  [
+    "sixteen places",
+    "for slot in 0..16",
+    "for slot in 0..15"
+  ]
+]

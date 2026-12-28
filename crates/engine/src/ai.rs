@@ -404,6 +404,15 @@ impl AiV1 {
                     && (budget >= obs.improvement_upkeep[id as usize]
                         || obs.treasury >= 20 + 10 * obs.improvement_upkeep[id as usize])
             };
+            // The type of unit a city is at; those beyond the byte's numbers above 0 in games with scripts only.
+            let made = |v: &crate::player::CityView| {
+                let item = v.building?;
+                let kind = match e.scripted_units {
+                    Some(_) => crate::scripts::unit_in_item(item)?,
+                    None => usize::try_from(item).ok()?,
+                };
+                self.base.units.get(kind)
+            };
             let mut want = None;
             if !defended {
                 want = self.base.best_defender(obs, c.index).map(|t| t as i8);
@@ -424,15 +433,7 @@ impl AiV1 {
                 let queued_settlers = own
                     .iter()
                     .filter(|v| {
-                        v.index != c.index
-                            && v.building.is_some_and(|id| {
-                                id >= 0
-                                    && self
-                                        .base
-                                        .units
-                                        .get(id as usize)
-                                        .is_some_and(|t| t.role == ROLE_SETTLE)
-                            })
+                        v.index != c.index && made(v).is_some_and(|t| t.role == ROLE_SETTLE)
                     })
                     .count();
                 if own.len() < 24
@@ -459,14 +460,7 @@ impl AiV1 {
                     .iter()
                     .filter(|v| {
                         v.index != c.index
-                            && v.building.is_some_and(|id| {
-                                id >= 0
-                                    && self
-                                        .base
-                                        .units
-                                        .get(id as usize)
-                                        .is_some_and(|t| t.role != ROLE_SETTLE && t.defense > 0)
-                            })
+                            && made(v).is_some_and(|t| t.role != ROLE_SETTLE && t.defense > 0)
                     })
                     .count();
                 if want.is_none() && field + queued_field < own.len() * 4 + 2 {
@@ -487,17 +481,7 @@ impl AiV1 {
             }
             let queued = own
                 .iter()
-                .filter(|v| {
-                    v.index != c.index
-                        && v.building.is_some_and(|t| {
-                            t >= 0
-                                && self
-                                    .base
-                                    .units
-                                    .get(t as usize)
-                                    .is_some_and(|u| u.role == ROLE_SETTLE)
-                        })
-                })
+                .filter(|v| v.index != c.index && made(v).is_some_and(|u| u.role == ROLE_SETTLE))
                 .count();
             if want.is_none()
                 && own.len() < 24
@@ -551,14 +535,7 @@ impl AiV1 {
                     .iter()
                     .filter(|other| {
                         other.index != c.index
-                            && other.building.is_some_and(|id| {
-                                id >= 0
-                                    && self
-                                        .base
-                                        .units
-                                        .get(id as usize)
-                                        .is_some_and(|t| t.role == 0 && t.attack > t.defense)
-                            })
+                            && made(other).is_some_and(|t| t.role == 0 && t.attack > t.defense)
                     })
                     .count();
                 if attacks + queued < own.len() / 2 + 1 {

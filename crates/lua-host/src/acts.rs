@@ -385,6 +385,16 @@ pub fn act(
             };
             yes(lives(0)? && lives(1)?)
         }
+        // What onChooseDefender is handed (`0x100093ec`).
+        "chooseDefender" => {
+            let at = a.place(0)?;
+            let attacker = match a.value(1) {
+                Value::Nil => None,
+                _ => Some(a.unit(1)?),
+            };
+            let unit = w.script_default_defender(&shared.rules(), at, attacker);
+            give(unit.map(|i| Obj::Unit(i as u16)))
+        }
         "canBuild" => {
             let city = a.city(w, 0)?;
             let Some(item) = crate::objects::item_number(a.value(1)) else {

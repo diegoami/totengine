@@ -286,13 +286,35 @@ impl HumanSession {
                 return Err("invalid human checkpoint operation".into());
             }
         }
-        if !ended || lines.next().is_some() || session.checkpoint(resources) != text {
+        let again = session.checkpoint(resources);
+        if !ended || lines.next().is_some() || but_for_scripts(&again) != but_for_scripts(text) {
             return Err(differs(
                 "human checkpoint state/transcript differs from reconstruction",
             ));
         }
+        if again != text {
+            session.event_texts.push(OTHER_MEMORY.into());
+            session.event_serial += 1;
+        }
         Ok(session)
     }
+}
+
+/// What a person is told where only the scripts' own state is another than at the save.
+const OTHER_MEMORY: &str =
+    "The scripts of this scenario remember something else than when the game was saved. The game itself is the same.";
+
+/// A checkpoint without the mark of what its scripts keep for themselves. They are asked for a person's eyes too, what a
+/// city may build for one, and one that counts how often comes to another number when the game is played again without the
+/// looks. All that is the game's own has to be the same.
+fn but_for_scripts(text: &str) -> String {
+    let lines = text
+        .lines()
+        .map(|line| match line.strip_prefix("scripts ") {
+            Some(marks) => marks.split_once(" rules ").map_or(line, |(_, rules)| rules),
+            None => line,
+        });
+    lines.collect::<Vec<_>>().join("\n")
 }
 
 impl Command {

@@ -1205,6 +1205,10 @@ mod tests {
 /// Test fixtures shared with the doc tests (not public API).
 pub mod tests_support {
     use crate::goto;
+    /// The correction by which a game runs its scenario's scripts ([`crate::scripts`]).
+    pub fn plays_by_scripts(world: &mut crate::WorldState) {
+        world.corrections |= crate::scripts::SCRIPTS;
+    }
 
     /// Small named two-seat scenario for testing SDK and client peace talks.
     pub fn synthetic_peace_save(attitude: u8) -> Vec<u8> {

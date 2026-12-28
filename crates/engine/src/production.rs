@@ -189,26 +189,21 @@ impl WorldState {
             (self.city_output(rules, idx).shields - self.unit_support(rules, idx)).max(0)
         };
         let rows = self.shield_rows(rules, civ);
-        let item = if item >= 0 {
-            self.upgraded_build(rules, civ, item as usize) as i8
-        } else {
-            item
+        let item = match self.unit_item(item) {
+            Some(unit) => self.upgraded_build(rules, civ, unit) as i8,
+            None => item,
         };
+        let unit = self.unit_item(item);
         if let Some(c) = self.cities.get_mut(idx) {
             c.building = item;
         }
-        let unit_slot = if item >= 0 {
-            self.available_unit_slot(rules, civ, item as usize)
-        } else {
-            None
-        };
+        let unit_slot = unit.and_then(|unit| self.available_unit_slot(rules, civ, unit));
         let c = &mut self.cities[idx];
         if item != CAPITALIZATION {
             c.shield_box = (c.shield_box as i32 + net).clamp(0, u16::MAX as i32) as u16;
         }
         let box_now = c.shield_box as i32;
-        if item >= 0 {
-            let t = item as usize;
+        if let Some(t) = unit {
             let cost = rules.unit_cost(t)? as i32 * rows;
             if box_now < cost {
                 return None;

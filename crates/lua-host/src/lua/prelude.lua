@@ -318,4 +318,5 @@ host.words = nil
 return meta, hooks, {
   resolveCombat = act "resolveCombat",
   canBuild = act "canBuild",
+  chooseDefender = act "chooseDefender",
 }

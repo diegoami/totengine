@@ -1130,8 +1130,8 @@ impl WorldState {
     /// The same by the rules alone, whatever a scenario's scripts say.
     pub fn can_build_by_rules(&self, rules: &Rules, civ: u8, city: usize, item: i8) -> bool {
         let c = &self.cities[city];
-        if item >= 0 {
-            self.can_build_unit(rules, civ, item as usize)
+        if let Some(unit) = self.unit_item(item) {
+            self.can_build_unit(rules, civ, unit)
         } else {
             let id = -(item as i32) as usize;
             (1..68).contains(&id)
@@ -2356,9 +2356,6 @@ impl Game {
         let fired = |game: &Self| game.events.as_ref().map(EventEngine::fired_count);
         let before = fired(self);
         self.world.scripts.wake();
-        if self.world.is_human(civ) && !matches!(order, Order::Move { .. } | Order::GoTo { .. }) {
-            self.world.scripts.forget();
-        }
         if self.world.has_scripts() && !self.world.turn_has_begun(civ) {
             // A session has begun the turn already; a replayed log only has its orders.
             self.begin_turn(civ);
@@ -2701,6 +2698,12 @@ impl Game {
     /// turn (or [`ACTION_CAP`]), in civ order; then the world turn runs. A civ destroyed for good
     /// earlier in the round gets no turn, and one that destroys itself ends its own there.
     pub fn play_turn(&mut self) {
+        self.world.scripts.plays(true);
+        self.play_whole_turn();
+        self.world.scripts.plays(false);
+    }
+
+    fn play_whole_turn(&mut self) {
         if self.world.game_over.is_some() {
             return;
         }

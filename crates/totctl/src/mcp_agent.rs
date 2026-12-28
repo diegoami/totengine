@@ -523,10 +523,10 @@ impl AgentGame {
     }
 
     fn item_name(&self, item: i8) -> String {
-        if item >= 0 {
+        if let Some(unit) = engine::scripts::unit_in_item(item) {
             self.rules
                 .unit_names()
-                .get(item as usize)
+                .get(unit)
                 .map_or_else(|| format!("Unit {item}"), |s| s.to_string())
         } else {
             self.rules

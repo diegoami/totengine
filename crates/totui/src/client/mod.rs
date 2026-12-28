@@ -4539,11 +4539,11 @@ impl Client {
         let Some(l) = &self.loaded else {
             return String::new();
         };
-        if item >= 0 {
+        if let Some(unit) = engine::scripts::unit_in_item(item) {
             l.resources
                 .rules
                 .unit_names()
-                .get(item as usize)
+                .get(unit)
                 .unwrap_or(&"Unknown unit")
                 .to_string()
         } else {

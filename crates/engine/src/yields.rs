@@ -385,7 +385,8 @@ impl WorldState {
         let Some(c) = self.cities.get(idx) else {
             return CityOutput::default();
         };
-        let [food, tile_shields, trade] = self.worked_yield(rules, idx);
+        let ([food, tile_shields, trade], [more_shields, more_trade]) =
+            self.scripted_yield(rules, idx);
         let food = food + self.food_route_balance(idx);
         let civ = (c.owner & 0x0F) as u8;
         let gov = self.governments.get(civ as usize).copied().unwrap_or(0);
@@ -424,10 +425,16 @@ impl WorldState {
             waste = waste.clamp(0, shields);
         }
         shields -= waste;
+        let mut kept = trade - corruption;
+        if self.has_scripts() {
+            // *Policy:* a script takes away what there is and no more; the original's bytes would go round.
+            shields = (shields + more_shields).max(0);
+            kept = (kept + more_trade).max(0);
+        }
         CityOutput {
             food,
             shields,
-            trade: trade - corruption,
+            trade: kept,
             corruption,
             waste,
         }

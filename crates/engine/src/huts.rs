@@ -398,9 +398,15 @@ impl WorldState {
                         o = 1;
                         continue;
                     }
-                    if self.map.stored_index(u.x, u.y).is_none_or(|i| {
-                        site_value(self.map.site_bits[i], self.map.fertility[i]) < 12
-                    }) {
+                    // ToTPP asks a scenario's script in the place of the ground's worth (`0x54af1c`).
+                    let hook = crate::scripts::Hook::CanFoundCity { unit, tribe: true };
+                    let poor = match self.ask_scripts(hook) {
+                        crate::scripts::Answer::Yes(may) => !may,
+                        _ => self.map.stored_index(u.x, u.y).is_none_or(|i| {
+                            site_value(self.map.site_bits[i], self.map.fertility[i]) < 12
+                        }),
+                    };
+                    if poor {
                         o = 5;
                         continue;
                     }

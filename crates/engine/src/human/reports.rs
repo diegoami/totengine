@@ -291,8 +291,8 @@ pub fn defense(view: &HumanView, rules: &Rules) -> Vec<DefenseRow> {
         counts.entry(u.type_id).or_default().0 += 1;
     }
     for c in o.cities.iter().filter(|c| c.owner == o.civ) {
-        if let Some(item) = c.building.filter(|i| *i >= 0) {
-            counts.entry(item as u8).or_default().1 += 1;
+        if let Some(unit) = c.building.and_then(crate::scripts::unit_in_item) {
+            counts.entry(unit as u8).or_default().1 += 1;
         }
     }
     counts

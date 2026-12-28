@@ -175,6 +175,27 @@ pub enum Hook<'a> {
     /// Does the game end? The number is the original's reason: 3 conquest, 4 the person's defeat, 5 the date, 6 an event
     /// or a script (1 and 2, the spaceship, do not happen here).
     GameEnds(u32),
+    /// What five numbers change of a city's yield? `base` is the food, shields and trade of its worked tiles.
+    CityYield {
+        city: usize,
+        base: [i32; 3],
+    },
+    /// Who defends the tile? `battle`: the battle follows.
+    ChooseDefender {
+        at: (u16, u16),
+        attacker: usize,
+        battle: bool,
+    },
+    /// May the unit found a city where it stands? `tribe`: it would be a village that joins it.
+    CanFoundCity {
+        unit: usize,
+        tribe: bool,
+    },
+    /// What does it cost to buy what the city builds, for the game's own `price`?
+    RushPrice {
+        city: usize,
+        price: i32,
+    },
     /// May the city build the item, by the number of its record?
     CanBuild {
         city: usize,
@@ -203,6 +224,15 @@ pub enum Answer {
     Yes(bool),
     Text(String),
     Round(Round),
+    Unit(usize),
+    Number(i32),
+    Yield([i32; 5]),
+}
+
+/// The unit type a city's item is, if it is one, also beyond the 128 that a byte has room for above 0. What a city builds
+/// is asked by [`WorldState::unit_item`], which reads those so in games with scripts only; this is for names.
+pub fn unit_in_item(item: i8) -> Option<usize> {
+    (item >= 0 || item < -67).then_some(usize::from(item as u8))
 }
 
 /// What a script has for the person's screen, in order.
@@ -232,8 +262,20 @@ pub trait ScriptHost: Send + Sync {
             _ => None,
         }
     }
-    /// Something has changed that scripts were not told of.
+    /// What onCalculateCityYield adds to a city: food, shields before and after waste, trade before and after corruption.
+    /// It is asked at each count of a city, so a host may keep answers as with [`ScriptHost::may_build`].
+    fn city_yield(&self, world: &WorldState, city: usize, base: [i32; 3]) -> [i32; 5] {
+        match self.call(Board::Look(world), Hook::CityYield { city, base }) {
+            Answer::Yield(changes) => changes,
+            _ => [0; 5],
+        }
+    }
+    /// Something has changed that scripts were not told of: what was kept since [`ScriptHost::plays`] was called last is to
+    /// be asked again.
     fn forget(&self) {}
+    /// From here on the game itself plays, or no more. What is kept while it plays must not hang on what a person looked at
+    /// in between, for a saved game is played again without the looks: a host keeps the two apart.
+    fn plays(&self, _yes: bool) {}
 }
 
 /// The machine a world is told of. A copy of the world gets a quiet one.
@@ -268,6 +310,13 @@ impl Scripts {
     pub(crate) fn forget(&self) {
         if let Some(host) = &self.host {
             host.forget();
+        }
+    }
+
+    /// [`ScriptHost::plays`].
+    pub(crate) fn plays(&self, yes: bool) {
+        if let Some(host) = &self.host {
+            host.plays(yes);
         }
     }
 
@@ -340,6 +389,91 @@ impl WorldState {
         said.unwrap_or(by_rules)
     }
 
+    /// Asks the scripts something without letting them change the world.
+    pub(crate) fn ask_scripts(&self, hook: Hook<'_>) -> Answer {
+        let host = self.scripts.host.as_ref();
+        host.map_or(Answer::None, |host| host.call(Board::Look(self), hook))
+    }
+
+    /// The food, shields and trade of a city's worked tiles with what a scenario's script adds (ToTPP's
+    /// onCalculateCityYield, *static*: `0x4c3355`), and the shields and trade it adds after waste and corruption
+    /// (`0x4c4903`).
+    pub(crate) fn scripted_yield(&self, rules: &Rules, city: usize) -> ([i32; 3], [i32; 2]) {
+        let base = self.worked_yield(rules, city);
+        let Some(host) = &self.scripts.host else {
+            return (base, [0; 2]);
+        };
+        let [food, shields, shields_after, trade, trade_after] = host.city_yield(self, city, base);
+        let changed = [base[0] + food, base[1] + shields, base[2] + trade];
+        (changed.map(|n| n.max(0)), [shields_after, trade_after])
+    }
+
+    /// The defender the scripts name instead of `pick`, where it is one that stands there.
+    pub(crate) fn scripts_defender(&self, pick: usize, attacker: usize, at: (u16, u16)) -> usize {
+        let battle = false;
+        let said = self.ask_scripts(Hook::ChooseDefender {
+            at,
+            attacker,
+            battle,
+        });
+        self.defender_said(pick, attacker, at, said)
+    }
+
+    /// The same where the battle follows (`0x54162e`).
+    pub(crate) fn scripts_defender_in_battle(
+        &mut self,
+        pick: usize,
+        attacker: usize,
+        at: (u16, u16),
+    ) -> usize {
+        let battle = true;
+        let said = self.tell_scripts(Hook::ChooseDefender {
+            at,
+            attacker,
+            battle,
+        });
+        self.defender_said(pick, attacker, at, said)
+    }
+
+    fn defender_said(&self, pick: usize, attacker: usize, at: (u16, u16), said: Answer) -> usize {
+        let Answer::Unit(unit) = said else {
+            return pick;
+        };
+        let foe = self.units.get(attacker).map(|a| a.owner);
+        let stands = |u: &crate::Unit| u.id != 0 && (u.x, u.y) == at && Some(u.owner) != foe;
+        // *Policy:* one that is not there cannot defend.
+        if self.units.get(unit).is_some_and(stands) {
+            unit
+        } else {
+            pick
+        }
+    }
+
+    /// The game's own choice of a defender, for a script that asks for it.
+    pub fn script_default_defender(
+        &self,
+        rules: &Rules,
+        at: (u16, u16),
+        attacker: Option<usize>,
+    ) -> Option<usize> {
+        let attacker = self.units.get(attacker?)?;
+        self.select_defender(rules, attacker, at.0, at.1)
+    }
+
+    /// Why a unit may not found a city although the rules let it, if a scenario's script says so (`0x547991`).
+    pub(crate) fn scripts_forbid_city(&self, unit: usize, tribe: bool) -> Option<&'static str> {
+        let may = self.scripts_would_allow(Hook::CanFoundCity { unit, tribe });
+        (!may).then_some("this scenario allows no city here")
+    }
+
+    /// What it costs to buy a city's item.
+    pub(crate) fn scripts_price(&self, city: usize, price: i32) -> i32 {
+        match self.ask_scripts(Hook::RushPrice { city, price }) {
+            Answer::Number(own) => own.max(0),
+            _ => price,
+        }
+    }
+
     /// The same, asked anew: for an order that is about to be carried out.
     pub(crate) fn scripts_let_build_now(&self, city: usize, item: i32, by_rules: bool) -> bool {
         let Some(host) = &self.scripts.host else {
@@ -377,7 +511,8 @@ impl crate::player::Game {
     }
 
     /// What a saved game keeps of its scripts: the length and a mark of the text of onSave, and a mark of the rules as they
-    /// stand after the scripts' changes. The replay brings both about again, and has to come to the same.
+    /// stand after the scripts' changes. The replay brings both about again. The rules have to be the same, and where the text is not, the person
+    /// is told.
     pub(crate) fn script_marks(&self) -> Option<String> {
         let host = self.world.scripts.host.as_ref()?;
         let text = match host.call(Board::Look(&self.world), Hook::Save) {

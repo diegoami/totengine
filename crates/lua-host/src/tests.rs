@@ -868,11 +868,20 @@ mod games {
             ("3 + turn % 2", "4 + turn % 2"),
         ] {
             assert!(SCRIPT.contains(from));
-            assert!(
-                again(&text, Some(&SCRIPT.replace(from, to))).is_err(),
-                "{from}"
-            );
+            let other = again(&text, Some(&SCRIPT.replace(from, to)));
+            if from.starts_with("math") {
+                // The scripts' own memory alone: the game goes on, and says so.
+                let texts = other.unwrap().view().event_texts;
+                assert!(texts.last().unwrap().contains("remember"), "{texts:?}");
+            } else {
+                assert!(other.is_err(), "{from}");
+            }
         }
+        assert!(!loaded
+            .view()
+            .event_texts
+            .iter()
+            .any(|t| t.contains("remember")));
         assert!(again(&text, None).is_err());
         let mut other = begin(Some(SCRIPT), 10);
         (0..4).for_each(|_| end_turn(&mut other));
@@ -978,6 +987,35 @@ mod games {
                 );
             }
         }
+    }
+
+    /// What is asked for a person's eyes leaves the game as it is: one that is looked at often, one never, and the save.
+    #[test]
+    fn looks_do_not_change_the_game() {
+        let script = "
+            local n, state = 0, {}
+            civ.scen.onScenarioLoaded(function()
+              for i = 1, 2 do civ.createCity(civ.getTribe(i), civ.getTile(4 * i - 2, 2, 0)) end
+            end)
+            civ.scen.onSave(function() return tostring(n) end)
+            civ.scen.onCanBuild(function(default, city, item) n = n + 1 return default(city, item) end)
+            civ.scen.onCalculateCityYield(function(city) if civ.getTribe(1).money > 40 then error('rich') end return 1, 1, 0, 0, 0 end)";
+        let play = |looks: usize| {
+            let mut s = begin(Some(script), 3);
+            for _ in 0..3 {
+                for _ in 0..looks {
+                    s.view();
+                    let city = s.view().observation.cities[0].index;
+                    let _ = s.preview_production(engine::human::Entity { slot: city, id: 1 }, 1);
+                }
+                end_turn(&mut s);
+            }
+            s
+        };
+        let (never, often) = (play(0), play(60));
+        assert_eq!(never.order_log(), often.order_log());
+        let text = often.checkpoint("d");
+        assert!(again(&text, Some(script)).is_ok());
     }
 
     /// Whom the scripts let no one talk to is offered no talks, and to look for it leaves no trace.
@@ -1344,5 +1382,222 @@ mod battles {
             1,
         ));
         assert_eq!(lives, [true, true]);
+    }
+}
+
+/// What a script says of a city, of who defends it, and of who may found one.
+mod cities {
+    use super::*;
+    use engine::huts::HutOutcome;
+
+    /// The world with a city that works two tiles, told by the script. A script counts in `n` how often it is asked.
+    fn ruled(script: &str) -> (WorldState, Arc<LuaHost>) {
+        let Stage { host, mut world } = Stage::new(script);
+        let host = Arc::new(host);
+        let c = &mut world.cities[0];
+        (c.size, c.worked, c.buildings, c.route_count) = (1, 0b11 | 1 << 20, [0; 5], 0);
+        world.give_scripts(host.clone());
+        (world, host)
+    }
+
+    /// The five numbers of the description, each at its place, and asked for once as long as the city is as it was.
+    #[test]
+    fn a_script_changes_what_a_city_yields() {
+        let (plain, _) = ruled("");
+        let before = plain.city_output(&rules(), 0);
+        let base = plain.worked_yield(&rules(), 0);
+        let script = |five: &str| {
+            format!(
+                "local n = 0
+                civ.scen.onCalculateCityYield(function(city, food, shields, trade)
+                  assert(city.name == 'Roma' and food == {} and shields == {} and trade == {})
+                  n = n + 1
+                  return {five}
+                end)
+                civ.scen.onTurn(function() civ.ui.text(n) end)",
+                base[0], base[1], base[2]
+            )
+        };
+        let (mut world, host) = ruled(&script("2, 10, 3, 20, 4"));
+        let mut more = world.clone();
+        let after = world.city_output(&rules(), 0);
+        assert_eq!(after, world.city_output(&rules(), 0));
+        assert_eq!(after.food, before.food + 2);
+        assert_eq!(after.shields + after.waste, base[1] + 10 + 3);
+        assert_eq!(after.trade + after.corruption, base[2] + 20 + 4);
+        // Another city's route goes by what is there before the last of the five.
+        let route = i32::from(world.pre_route_trade(&rules(), 0));
+        assert_eq!(route + 4, after.trade);
+        let asked = |world: &mut WorldState| {
+            host.call(Board::Play(world), Hook::Turn(1));
+            match &host.news()[..] {
+                [ScriptNews::Text(n)] => n.clone(),
+                other => panic!("{other:?}"),
+            }
+        };
+        assert_eq!(asked(&mut world), "1");
+        // The turn has told a script something, so it is asked again; so is a city that has changed, and one the game
+        // itself counts after a person has looked.
+        world.city_output(&rules(), 0);
+        more.cities[0].size = 2;
+        more.city_output(&rules(), 0);
+        host.plays(true);
+        world.city_output(&rules(), 0);
+        host.plays(false);
+        world.city_output(&rules(), 0);
+        assert_eq!(asked(&mut world), "4");
+        // No less than nothing, and four numbers are none.
+        let (world, _) = ruled(&script("-100, 0, -100, 0, -100"));
+        let after = world.city_output(&rules(), 0);
+        assert_eq!((after.food, after.shields, after.trade), (0, 0, 0));
+        let (world, host) = ruled(&script("1, 1, 1, 1"));
+        assert_eq!(world.city_output(&rules(), 0), before);
+        assert!(matches!(&host.news()[..], [ScriptNews::Trouble(_)]));
+    }
+
+    /// Two units of civ 2 stand at (6, 8), and unit 0 of civ 1 comes from (6, 6).
+    fn siege(script: &str) -> (WorldState, Arc<LuaHost>) {
+        let (mut world, host) = ruled(script);
+        world.combat_rng = engine::combat::CrtRand::new(5);
+        for (i, (y, owner, kind)) in [(6, 1, 1), (8, 2, 1), (8, 2, 0)].into_iter().enumerate() {
+            if world.units.len() == i {
+                let next = world.units[0].clone();
+                world.units.push(next);
+            }
+            let u = &mut world.units[i];
+            (u.id, u.x, u.y, u.owner, u.type_id) = (i as u32 + 1, 6, y, owner, kind);
+            (u.moves_left, u.damage, u.orders, u.stack_pos) = (3, 0, 0xff, i as u16);
+        }
+        world.units.truncate(3);
+        world.game_flags |= 0x10;
+        (world, host)
+    }
+
+    #[test]
+    fn a_script_chooses_the_defender() {
+        let script = "civ.scen.onChooseDefender(function(default, tile, attacker, isCombat)
+              local own = default(tile, attacker)
+              civ.ui.text(own.id, attacker.id, tile.x, tile.y, tostring(isCombat))
+              for unit in tile.units do if unit ~= own then return unit end end
+            end)";
+        let (mut world, host) = siege(script);
+        let told = |host: &LuaHost| match &host.news()[..] {
+            [ScriptNews::Text(text)] => text.clone(),
+            other => panic!("{other:?}"),
+        };
+        let odds = |w: &WorldState| w.attack_odds(&rules(), 0, (6, 8)).unwrap().defender;
+        assert_eq!(odds(&siege("").0), Some(1));
+        assert_eq!((odds(&world), host.news()), (Some(2), Vec::new()));
+        world.attack(&rules(), 0, 6, 8).unwrap();
+        assert_eq!(told(&host), "1\n0\n6\n8\ntrue");
+        assert!(world.units[2].damage != 0 && world.units[1].damage == 0 || world.units[2].id == 0);
+        // One who is not there cannot defend, and nothing is a failure.
+        for (answer, troubles) in [("attacker", 0), ("nil", 1)] {
+            let (mut world, host) = siege(&format!(
+                "civ.scen.onChooseDefender(function(default, tile, attacker) return {answer} end)"
+            ));
+            assert_eq!(odds(&world), Some(1));
+            host.news();
+            world.attack(&rules(), 0, 6, 8).unwrap();
+            assert_eq!(host.news().len(), 0, "told once");
+            assert!(
+                host.failures[1].lock().unwrap().count.len() == troubles,
+                "{answer}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_script_forbids_cities_and_grants_tribes() {
+        let script = |yes: &str| {
+            format!("civ.scen.onCanFoundCity(function(unit, advancedTribe) return advancedTribe == {yes} end)")
+        };
+        let settler = |script: &str| {
+            let (mut world, _) = siege(script);
+            (world.units[0].type_id, world.units[0].x) = (0, 2);
+            world
+        };
+        assert!(settler("").found_city(&rules(), 0).is_ok());
+        assert!(settler(&script("false")).found_city(&rules(), 0).is_ok());
+        let mut world = settler(&script("true"));
+        let refused = world.found_city(&rules(), 0);
+        assert_eq!(refused, Err("this scenario allows no city here"));
+        // The ground is worth nothing here, so no tribe settles unless the script lets it.
+        let tribes = |script: &str| {
+            let mut tribes = 0;
+            for seed in 0..200 {
+                let mut world = settler(script);
+                world.cities[0].city_id = 0;
+                world.city_counts = [0; 8];
+                world.turn = 100;
+                world.combat_rng = engine::combat::CrtRand::new(seed);
+                let found = world.enter_hut(&rules(), 0);
+                tribes += usize::from(matches!(found, HutOutcome::City(_)));
+            }
+            tribes
+        };
+        assert_eq!((tribes(""), tribes(&script("false"))), (0, 0));
+        assert!(tribes(&script("true")) > 0);
+    }
+
+    #[test]
+    fn a_script_sets_the_price() {
+        let price = |script: &str| {
+            let (mut world, _) = ruled(script);
+            (world.cities[0].building, world.cities[0].shield_box) = (1, 0);
+            world.quote_hurry(&rules(), 1, 0).map(|q| q.price)
+        };
+        let own = price("").unwrap();
+        assert!(own > 0);
+        let script =
+            "civ.scen.onGetRushBuyCost(function(city, cost) return cost * 2 + #city.name end)";
+        assert_eq!(price(script), Ok(2 * own + 4));
+        assert_eq!(
+            price("civ.scen.onGetRushBuyCost(function() return -5 end)"),
+            Ok(0)
+        );
+    }
+
+    /// Unit types beyond 127 are items below the last wonder's in the same byte, in games with scripts and nowhere else.
+    #[test]
+    fn cities_build_units_beyond_the_byte() {
+        let far = "Far,nil,0,1.,0,3a,1d,1h,1f,2,0,0,nil,000000000000000\n";
+        let text = RULES.replace("@TERRAIN", &format!("{}@TERRAIN", far.repeat(147)));
+        let mut text = format!("{text}@CIVILIZE\n");
+        for id in tot_kit::ADVANCE_IDS {
+            text += &format!("The {id},4,1,nil,nil,0,3 ; {id}\n");
+        }
+        let rules = tot_kit::parse_rules(&text);
+        let (mut world, host) = ruled("");
+        host.set_rules(&rules);
+        let item = 149_u8 as i8;
+        assert_eq!(item, -107);
+        (world.cities[0].building, world.cities[0].shield_box) = (item, 500);
+        let mut older = world.clone();
+        assert!(!older.can_set_production(&rules, 1, 0, item));
+        assert_eq!(older.production_step(&rules, 0), None);
+        engine::tests_support::plays_by_scripts(&mut world);
+        assert!(world.can_set_production(&rules, 1, 0, item));
+        assert!(!world.can_set_production(&rules, 1, 0, 150_u8 as i8));
+        let view = world.city_production_view(&rules, 1, 0).unwrap();
+        assert_eq!(view.required, Some(20));
+        let made = world.production_step(&rules, 0);
+        let Some(engine::production::Built::Unit(unit)) = made else {
+            panic!("{made:?}");
+        };
+        assert_eq!(
+            (world.units[unit].type_id, world.cities[0].shield_box),
+            (149, 482)
+        );
+        let script = "civ.scen.onTurn(function() local city = civ.getCity(0)
+              assert(city.currentProduction == civ.getUnitType(149))
+              city.currentProduction = civ.getUnitType(130)
+            end)";
+        let mut stage = Stage::new(script);
+        stage.host.set_rules(&rules);
+        stage.world.cities[0].building = item;
+        stage.tell(Hook::Turn(1));
+        assert_eq!(stage.told(), Vec::<String>::new());
+        assert_eq!(stage.world.cities[0].building, 130_u8 as i8);
     }
 }

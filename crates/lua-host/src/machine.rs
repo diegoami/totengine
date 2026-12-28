@@ -191,17 +191,19 @@ impl Shared {
         self.kept.lock().unwrap().insert((what, a, b), value);
     }
 
-    /// The draws and the clock as they stand, and back to them: a mere question leaves no trace.
-    pub fn moment(&self) -> (CrtRand, i64) {
+    /// The draws, the clock and how much has been told, and back to them: a mere question leaves no trace.
+    pub fn moment(&self) -> (CrtRand, i64, usize) {
         (
             self.random.lock().unwrap().clone(),
             self.clock.load(Relaxed),
+            self.news.lock().unwrap().len(),
         )
     }
 
-    pub fn back_to(&self, (random, clock): (CrtRand, i64)) {
+    pub fn back_to(&self, (random, clock, told): (CrtRand, i64, usize)) {
         *self.random.lock().unwrap() = random;
         self.clock.store(clock, Relaxed);
+        self.news.lock().unwrap().truncate(told);
     }
 
     /// Each look at the clock finds it a second on, so that a script that waits for it comes to an end.

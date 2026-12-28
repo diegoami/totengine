@@ -648,6 +648,9 @@ enum Operation {
     Advance(usize),
 }
 
+/// The unit types that a city's item has numbers for ([`crate::WorldState::unit_item`]).
+const FAR_TYPES: usize = 189;
+
 impl HumanSession {
     /// Whether this person is asked "Continue moving unit?" ([`Command::AskLongMoves`]).
     pub fn asks_long_moves(&self) -> bool {
@@ -2534,6 +2537,13 @@ impl HumanSession {
         );
         observation.cities.sort_by_key(|c| c.index);
         let types = self.game.rules.unit_types();
+        // The items beyond the byte's numbers above 0 come last, in games with scripts only.
+        let far = if self.game.world.has_scripts() {
+            80..types.min(FAR_TYPES)
+        } else {
+            0..0
+        };
+        let far = far.map(|t| t as i8);
         HumanView {
             ending: self.game.ending(),
             retirement_warning: self.game.retirement_warning(),
@@ -2704,9 +2714,10 @@ impl HumanSession {
                 .map(|c| {
                     let items =
                         (-67..=79)
+                            .chain(far.clone())
                             .filter(|&item| {
                                 // Never a remark of the file, in older games either.
-                                usize::try_from(item).map_or(true, |t| t < types)
+                                crate::scripts::unit_in_item(item).is_none_or(|t| t < types)
                                     && match self.watch {
                                         // Nobody orders here, so no script is asked.
                                         Some(_) => world
@@ -3046,6 +3057,14 @@ impl HumanSession {
     }
 
     pub fn submit(&mut self, request: Request) -> Result<Response, &'static str> {
+        // What scripts were asked for the person's eyes must not decide, and an order can change it.
+        self.game.world.scripts.forget();
+        let answer = self.submit_now(request);
+        self.game.world.scripts.forget();
+        answer
+    }
+
+    fn submit_now(&mut self, request: Request) -> Result<Response, &'static str> {
         if self.watch.is_some() {
             return Err("nobody plays this game: it is watched");
         }
@@ -3710,6 +3729,13 @@ impl HumanSession {
     /// Clamped to 256 items. Calling while the human is thinking is a no-op.
     /// The round itself is not yet an interruptible city-phase continuation.
     pub fn advance(&mut self, budget: usize) -> usize {
+        self.game.world.scripts.plays(true);
+        let steps = self.play_on_for(budget);
+        self.game.world.scripts.plays(false);
+        steps
+    }
+
+    fn play_on_for(&mut self, budget: usize) -> usize {
         let mut steps = 0;
         while steps < budget.min(256) && self.phase() == Phase::Opponents {
             self.adopt_new_civ(self.cursor);

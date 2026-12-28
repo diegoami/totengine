@@ -658,7 +658,13 @@ impl crate::WorldState {
     /// tile is rated in tile-list order ([`crate::Unit::stack_pos`]); the
     /// LAST unit with `rating >= best` defends. Land units on an ocean tile
     /// are skipped, and the head of the stack defends when nobody else is there.
-    fn select_defender(&self, rules: &Rules, att: &crate::Unit, x: u16, y: u16) -> Option<usize> {
+    pub(crate) fn select_defender(
+        &self,
+        rules: &Rules,
+        att: &crate::Unit,
+        x: u16,
+        y: u16,
+    ) -> Option<usize> {
         let ocean = self.map.terrain_at(x, y) == Some(crate::movement::OCEAN_TERRAIN);
         let att_domain = rules.unit_domain(att.type_id as usize).unwrap_or(0);
         let att_flags = rules.unit_flags(att.type_id as usize).unwrap_or(0);
@@ -726,7 +732,8 @@ impl crate::WorldState {
         attacker: usize,
         (x, y): (u16, u16),
     ) -> Option<usize> {
-        self.select_defender(rules, self.units.get(attacker)?, x, y)
+        let pick = self.select_defender(rules, self.units.get(attacker)?, x, y)?;
+        Some(self.scripts_defender(pick, attacker, (x, y)))
     }
 
     /// The battle routine's odds mode, `0x541425(attacker, direction, 0)`, which the original's
@@ -749,7 +756,7 @@ impl crate::WorldState {
                 submarine_note: false,
             });
         }
-        let def_idx = self.select_defender(rules, att, x, y)?;
+        let def_idx = self.defender_against(rules, attacker, (x, y))?;
         let def = &self.units[def_idx];
         let Strengths {
             attack: mut a,
@@ -984,6 +991,7 @@ impl crate::WorldState {
             return None;
         }
         let def_idx = self.select_defender(rules, &att, x, y)?;
+        let def_idx = self.scripts_defender_in_battle(def_idx, attacker_idx, (x, y));
         let defender = self.units[def_idx].owner;
         if rules.unit_flags(at).unwrap_or(0) & FLAG_SUBMARINE != 0 && !self.is_human(defender) {
             // `0x541b0a` and `0x541b34`, shared with the odds-only path.

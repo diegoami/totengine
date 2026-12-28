@@ -1,0 +1,17 @@
+[
+  [
+    "the first message counts",
+    "let last = way.events.last()?;",
+    "let last = way.events.first()?;"
+  ],
+  [
+    "any part fits",
+    "        When::Part(part) => *part == way.part,",
+    "        When::Part(_) => true,"
+  ],
+  [
+    "any message fits",
+    "        When::Event(event) => event == last,",
+    "        When::Event(_) => true,"
+  ]
+]

@@ -52,7 +52,10 @@ pub(crate) struct Parts {
     /// Whom the scenario is about: the changes come when that civ would be playing.
     player: u8,
     at: usize,
-    due: Option<usize>,
+    /// The part whose time has come, and the event that has said so.
+    due: Option<(usize, usize)>,
+    /// The parts that such events have led to and the events, from the first on.
+    way: Vec<(usize, usize)>,
 }
 
 impl Parts {
@@ -67,6 +70,7 @@ impl Parts {
             player,
             at: 0,
             due: None,
+            way: Vec::new(),
             parts: parts.clone(),
         })
     }
@@ -77,9 +81,20 @@ impl Parts {
             e.after == event && (e.if_any.is_empty() || e.if_any.iter().any(|n| once.contains(n)))
         };
         if let Some(end) = self.parts[self.at].ends.iter().find(fits) {
-            self.due = Some(end.to);
+            self.due = Some((end.to, event));
         }
     }
+}
+
+/// How far a game is in a scenario whose author exchanges the files, for who shows it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Way {
+    /// The part in force.
+    pub part: usize,
+    /// The events with the author's messages that have led on, from the first; two can lead to the same part.
+    pub events: Vec<usize>,
+    /// The Rules of the part, as its file has them.
+    pub rules: Option<Arc<Rules>>,
 }
 
 impl EventEngine {
@@ -113,7 +128,9 @@ impl EventEngine {
     /// numbers of the part before and of this one.
     fn next_part(&mut self) -> Option<(usize, usize)> {
         let mut parts = self.parts.take()?;
-        let next = parts.due.take().filter(|&next| next != parts.at);
+        let due = parts.due.take();
+        parts.way.extend(due);
+        let next = due.map(|(to, _)| to).filter(|&next| next != parts.at);
         let change = next.map(|next| (std::mem::replace(&mut parts.at, next), next));
         if let Some(events) = next.and_then(|next| parts.parts[next].events.clone()) {
             self.begin_file(events);
@@ -155,6 +172,16 @@ fn exchange(rules: &mut Rules, old: &Rules, new: &Rules) {
 }
 
 impl Game {
+    /// How far the game has come in its author's files; `None` where they do not change.
+    pub(crate) fn way(&self) -> Option<Way> {
+        let parts = self.events.as_ref()?.parts.as_ref()?;
+        Some(Way {
+            part: parts.at,
+            events: parts.way.iter().map(|w| w.1).collect(),
+            rules: parts.parts[parts.at].rules.clone(),
+        })
+    }
+
     /// Goes on to the author's next files, if that is due and `civ` is the one who would do it: the person, or in a game
     /// nobody plays the civ the scenario is about. When that civ is dead, whoever comes next.
     pub(crate) fn change_files(&mut self, civ: u8) {

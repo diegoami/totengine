@@ -607,6 +607,361 @@ const EXCHANGED: [Exchanged; 10] = [
     },
 ];
 
+/// When pictures are in place: with a part, or since the event with the author's message was the last to lead on.
+enum When {
+    Part(usize),
+    /// The part, if this event has led on before.
+    PartAfter(usize, usize),
+    Event(usize),
+}
+
+/// Pictures by their key among the resources.
+type Pictures = &'static [(&'static str, &'static str)];
+
+const fn after(start: &'static str, when: When, files: Pictures) -> (&'static str, When, Pictures) {
+    (start, when, files)
+}
+
+/// The pictures that the author's menu puts in place with each choice. They are for the screen alone and no part of a saved
+/// game's identity. The first that fits holds.
+const PICTURES: [(&str, When, Pictures); 39] = [
+    after(
+        "Dictator7.scn",
+        When::Part(0),
+        &[
+            ("terrain1", "STerrain1.bmp"),
+            ("terrain2", "STerrain2.bmp"),
+            ("cities", "SCities.bmp"),
+            ("units", "Units1.bmp"),
+        ],
+    ),
+    after(
+        "Dictator7.scn",
+        When::Part(1),
+        &[
+            ("terrain1", "WTerrain1.bmp"),
+            ("terrain2", "WTerrain2.bmp"),
+            ("cities", "WCities.bmp"),
+            ("units", "Units2.bmp"),
+        ],
+    ),
+    after(
+        "Dictator7.scn",
+        When::Part(2),
+        &[
+            ("terrain1", "STerrain1.bmp"),
+            ("terrain2", "STerrain2.bmp"),
+            ("cities", "SCities.bmp"),
+            ("units", "Units3.bmp"),
+        ],
+    ),
+    after(
+        "Dictator7.scn",
+        When::Part(3),
+        &[
+            ("terrain1", "WTerrain1.bmp"),
+            ("terrain2", "WTerrain2.bmp"),
+            ("cities", "WCities.bmp"),
+            ("units", "Units4.bmp"),
+        ],
+    ),
+    after(
+        "Dictator7.scn",
+        When::Part(4),
+        &[
+            ("terrain1", "STerrain1.bmp"),
+            ("terrain2", "STerrain2.bmp"),
+            ("cities", "SCities.bmp"),
+            ("units", "Units5.bmp"),
+        ],
+    ),
+    after(
+        "Dictator7.scn",
+        When::Part(5),
+        &[
+            ("terrain1", "WTerrain1.bmp"),
+            ("terrain2", "WTerrain2.bmp"),
+            ("cities", "WCities.bmp"),
+            ("units", "Units6.bmp"),
+        ],
+    ),
+    after(
+        "Dictator7.scn",
+        When::Part(6),
+        &[
+            ("terrain1", "STerrain1.bmp"),
+            ("terrain2", "STerrain2.bmp"),
+            ("cities", "SCities.bmp"),
+            ("units", "Units7.bmp"),
+        ],
+    ),
+    after(
+        "Dictator7.scn",
+        When::Part(7),
+        &[
+            ("terrain1", "WTerrain1.bmp"),
+            ("terrain2", "WTerrain2.bmp"),
+            ("cities", "WCities.bmp"),
+            ("units", "Units8.bmp"),
+        ],
+    ),
+    after(
+        "Dictator7.scn",
+        When::Part(8),
+        &[
+            ("terrain1", "STerrain1.bmp"),
+            ("terrain2", "STerrain2.bmp"),
+            ("cities", "SCities.bmp"),
+            ("units", "Units9.bmp"),
+        ],
+    ),
+    after(
+        "Dictator7.scn",
+        When::Part(9),
+        &[
+            ("terrain1", "WTerrain1.bmp"),
+            ("terrain2", "WTerrain2.bmp"),
+            ("cities", "WCities.bmp"),
+            ("units", "Units10.bmp"),
+        ],
+    ),
+    after(
+        "Dictator7.scn",
+        When::Part(10),
+        &[
+            ("terrain1", "STerrain1.bmp"),
+            ("terrain2", "STerrain2.bmp"),
+            ("cities", "SCities.bmp"),
+            ("units", "Units11.bmp"),
+        ],
+    ),
+    after(
+        "AHD1861.scn",
+        When::Part(0),
+        &[
+            ("terrain1", "Summer/Terrain1.bmp"),
+            ("terrain2", "Summer/Terrain2.bmp"),
+            ("units", "Summer/Units.bmp"),
+        ],
+    ),
+    after(
+        "AHD1861.scn",
+        When::Part(1),
+        &[
+            ("terrain1", "Winter/Terrain1.bmp"),
+            ("terrain2", "Winter/Terrain2.bmp"),
+            ("units", "Winter/Units.bmp"),
+        ],
+    ),
+    after(
+        "BoF1944.scn",
+        When::Part(0),
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("terrain2", "sTerrain2.bmp"),
+            ("units", "Units1.bmp"),
+        ],
+    ),
+    after(
+        "BoF1944.scn",
+        When::Part(1),
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("terrain2", "sTerrain2.bmp"),
+            ("units", "Units2.bmp"),
+        ],
+    ),
+    after(
+        "BoF1944.scn",
+        When::Part(2),
+        &[
+            ("terrain1", "wTerrain1.bmp"),
+            ("terrain2", "wTerrain2.bmp"),
+            ("units", "Units3.bmp"),
+        ],
+    ),
+    after(
+        "BoF1944.scn",
+        When::Part(3),
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("terrain2", "sTerrain2.bmp"),
+            ("units", "Units4.bmp"),
+        ],
+    ),
+    after(
+        "Burma Campaign.SCN",
+        When::Part(0),
+        &[
+            ("terrain1", "Terrain1Dry.bmp"),
+            ("terrain2", "Terrain2Dry.bmp"),
+            ("cities", "CitiesDry.bmp"),
+        ],
+    ),
+    after(
+        "Burma Campaign.SCN",
+        When::Part(1),
+        &[
+            ("terrain1", "Terrain1Wet.bmp"),
+            ("terrain2", "Terrain2Wet.bmp"),
+            ("cities", "CitiesWet.bmp"),
+        ],
+    ),
+    after(
+        "FORTRESSv1-3BETA.scn",
+        When::Event(155),
+        &[
+            ("terrain1", "TERRAIN1SUMMER.bmp"),
+            ("terrain2", "TERRAIN2SUMMER.bmp"),
+            ("units", "UNITS42SUMMER.bmp"),
+        ],
+    ),
+    after(
+        "FORTRESSv1-3BETA.scn",
+        When::Event(163),
+        &[
+            ("terrain1", "TERRAIN1WINTER.bmp"),
+            ("terrain2", "TERRAIN2WINTER.bmp"),
+            ("units", "UNITS42WINTER.bmp"),
+        ],
+    ),
+    after(
+        "FORTRESSv1-3BETA.scn",
+        When::Event(167),
+        &[
+            ("terrain1", "TERRAIN1SUMMER.bmp"),
+            ("terrain2", "TERRAIN2SUMMER.bmp"),
+            ("units", "UNITS43SUMMER.bmp"),
+        ],
+    ),
+    after(
+        "FORTRESSv1-3BETA.scn",
+        When::Event(175),
+        &[
+            ("terrain1", "TERRAIN1WINTER.bmp"),
+            ("terrain2", "TERRAIN2WINTER.bmp"),
+            ("units", "UNITS43WINTER.bmp"),
+        ],
+    ),
+    after(
+        "FORTRESSv1-3BETA.scn",
+        When::Event(179),
+        &[
+            ("terrain1", "TERRAIN1SUMMER.bmp"),
+            ("terrain2", "TERRAIN2SUMMER.bmp"),
+            ("units", "UNITS44SUMMER.bmp"),
+        ],
+    ),
+    after(
+        "FORTRESSv1-3BETA.scn",
+        When::Event(187),
+        &[
+            ("terrain1", "TERRAIN1WINTER.bmp"),
+            ("terrain2", "TERRAIN2WINTER.bmp"),
+            ("units", "UNITS44WINTER.bmp"),
+        ],
+    ),
+    after(
+        "FORTRESSv1-3BETA.scn",
+        When::Event(191),
+        &[
+            ("terrain1", "TERRAIN1SUMMER.bmp"),
+            ("terrain2", "TERRAIN2SUMMER.bmp"),
+            ("units", "UNITS45SUMMER.bmp"),
+        ],
+    ),
+    after(
+        "Germanicus.scn",
+        When::Event(103),
+        &[
+            ("terrain1", "wTerrain1.bmp"),
+            ("terrain2", "wTerrain2.bmp"),
+            ("units", "units2.bmp"),
+        ],
+    ),
+    after(
+        "Germanicus.scn",
+        When::Event(104),
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("terrain2", "sTerrain2.bmp"),
+            ("units", "units3.bmp"),
+        ],
+    ),
+    after(
+        "Germanicus.scn",
+        When::Event(105),
+        &[
+            ("terrain1", "wTerrain1.bmp"),
+            ("terrain2", "wTerrain2.bmp"),
+            ("units", "units4.bmp"),
+        ],
+    ),
+    after(
+        "Germanicus.scn",
+        When::Event(106),
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("terrain2", "sTerrain2.bmp"),
+            ("units", "units5.bmp"),
+        ],
+    ),
+    after(
+        "KOREAN WAR ToTPP v1.scn",
+        When::Part(0),
+        &[("terrain1", "sTerrain1.bmp"), ("terrain2", "sTerrain2.bmp")],
+    ),
+    after(
+        "KOREAN WAR ToTPP v1.scn",
+        When::Part(1),
+        &[("terrain1", "wTerrain1.bmp"), ("terrain2", "wTerrain2.bmp")],
+    ),
+    after("Nam65.scn", When::Part(2), &[("units", "Units1.bmp")]),
+    after(
+        "Nam65.scn",
+        When::PartAfter(3, 365),
+        &[("units", "Units3.bmp")],
+    ),
+    after("Nam65.scn", When::Part(3), &[("units", "Units2.bmp")]),
+    after("Nam65.scn", When::Event(396), &[("units", "Units3.bmp")]),
+    after("Nam65.scn", When::Event(257), &[("units", "Units2.bmp")]),
+    after("Nam65.scn", When::Event(285), &[("units", "Units2.bmp")]),
+    after("Nam65.scn", When::Event(365), &[("units", "Units2.bmp")]),
+];
+
+/// The pictures of a game that has come so far, if its author exchanges them.
+pub(crate) fn pictures_on(start: &str, way: &engine::file_sets::Way) -> Option<Pictures> {
+    let last = way.events.last()?;
+    let fits = |when: &When| match when {
+        When::Part(part) => *part == way.part,
+        When::PartAfter(part, event) => *part == way.part && way.events.contains(event),
+        When::Event(event) => event == last,
+    };
+    let mut all = PICTURES.iter();
+    all.find(|(of, when, _)| of.eq_ignore_ascii_case(start) && fits(when))
+        .map(|p| p.2)
+}
+
+impl Resources {
+    /// The scenario's pictures `files`, from its folder.
+    pub(crate) fn exchanged_pictures(
+        &self,
+        home: &Path,
+        files: Pictures,
+    ) -> Result<Vec<(&'static str, image::RgbaImage)>, String> {
+        let scenario = self.sources.get("scenario").ok_or("no scenario")?;
+        let root = home.canonicalize().map_err(|e| e.to_string())?;
+        let file = root.join(&scenario.relative);
+        let dir = contained(&root, file.parent().ok_or("no folder")?.to_path_buf())?;
+        let load = |&(key, path): &(&'static str, &str)| {
+            let file = at(&dir, path).ok_or_else(|| format!("{path} is missing"))?;
+            let data = read(&contained(&root, file)?)?;
+            super::decode(&data).map(|sheet| (key, sheet))
+        };
+        files.iter().map(load).collect()
+    }
+}
+
 /// All parts of a scenario at one level, read.
 pub(super) struct AllParts {
     /// The mark of the events the game begins with, and one of all files.

@@ -872,6 +872,30 @@ struct Loaded {
     city_styles: engine::city_look::CityStyles,
     /// The second map's look and on, in a game on several.
     others: Vec<maps::Look>,
+    /// The events that had led on in the author's files when their names and pictures were taken last, and what they took
+    /// the place of ([`Client::sync_files`]).
+    files_shown: Option<Vec<usize>>,
+    first_files: Option<FirstFiles>,
+}
+
+/// What a game began with that its author's next files have replaced on the screen.
+struct FirstFiles {
+    rules: tot_kit::Rules,
+    sheets: Vec<(&'static str, image::RgbaImage)>,
+}
+
+impl Loaded {
+    /// The Rules and pictures the game began with, to go on from them or to begin it again.
+    fn show_first_files(&mut self) {
+        if let Some(first) = self.first_files.take() {
+            self.resources.rules = first.rules;
+            for (key, sheet) in first.sheets {
+                self.resources.sheets.insert(key.into(), sheet);
+            }
+            // Whatever is shown next is made anew.
+            self.files_shown = Some(vec![usize::MAX]);
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -1217,6 +1241,8 @@ impl Client {
             session,
             identity,
             scenario_snapshot: None,
+            files_shown: None,
+            first_files: None,
             city_styles: Default::default(),
             others: Vec::new(),
         });
@@ -2196,6 +2222,7 @@ impl Client {
         }
         let result = self.handle(input.clone(), id);
         self.tell_of_unit();
+        self.sync_files();
         self.sync_ground();
         if was_overlay && self.modal.is_none() && !self.city_open {
             self.focus_end_if_idle();
@@ -3618,6 +3645,8 @@ impl Client {
                                 identity,
                                 session,
                                 scenario_snapshot: None,
+                                files_shown: None,
+                                first_files: None,
                                 city_styles: Default::default(),
                                 others: Vec::new(),
                             });

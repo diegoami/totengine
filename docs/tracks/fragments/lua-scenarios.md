@@ -189,7 +189,8 @@ What Warring States needs besides its second map.
 * **Attacks per turn** (*static*, `0x100023fc`, `0x10002738`, `0x100027de`): the section `@ATTACKS` has a number for each
   type, ten to a line; past its end a type has none, without the section there is no limit. Counted before the original
   looks at what is left of the move, anew when the civ's turn begins. `attacksPerTurn` is nil without the section, and
-  `attackSpent` is the unit's count. In games with scripts only.
+  `attackSpent` is the unit's count. By
+  correction 67108864, scripts or not.
 * **The unit in hand:** the client tells the game of a person's unit as soon as it waits for its order
   (`Command::PickUnit`), once until another does or the next turn begins. `source` is true where the person clicked it or
   took it from a list. A unit that a script makes the active one is not told, which Napoléon's scripts rely on.

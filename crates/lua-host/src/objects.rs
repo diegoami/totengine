@@ -1162,7 +1162,7 @@ pub fn set(
                 }
                 "domainSpec" => u.work = number()? as u8,
                 "visibility" => w.script_set_noticed(slot, number()? as u8),
-                "attackSpent" => w.script_set_attacks_made(slot, number()? as u8),
+                "attackSpent" => w.set_attacks_made(slot, number()? as u8),
                 _ => return refused(),
             }
         }

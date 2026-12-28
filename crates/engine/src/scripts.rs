@@ -398,7 +398,7 @@ pub(crate) struct Scripts {
     /// ToTPP's custom resources, for each map that has them a byte for each tile.
     resources: Resources,
     /// How often units have attacked since their civ's turn began, with their numbers.
-    attacks: std::collections::BTreeMap<usize, (u32, u8)>,
+    pub(crate) attacks: std::collections::BTreeMap<usize, (u32, u8)>,
 }
 
 /// For each map its own resources, a byte for each tile, if it has them.
@@ -489,50 +489,6 @@ impl WorldState {
                 self.scripts.active = Some((slot, unit.id));
             }
         }
-    }
-
-    /// ToTPP's attacks per turn (*static*, `0x100023fc`): the section `@ATTACKS` of the rules has a number for each unit type,
-    /// ten to a line. A type past its end has none, and without the section there is no limit. In games with scripts.
-    pub fn attack_limit(&self, rules: &Rules, kind: usize) -> Option<u8> {
-        let table = rules.section("ATTACKS")?;
-        if self.corrections & SCRIPTS == 0 {
-            return None;
-        }
-        let cell = table.rows.get(kind / 10).and_then(|r| r.get(kind % 10));
-        let number = cell.and_then(|c| c.trim().parse::<i64>().ok());
-        Some(number.unwrap_or(0) as u8)
-    }
-
-    /// How often a unit has attacked in this turn.
-    pub fn attacks_made(&self, unit: usize) -> u8 {
-        let made = self.scripts.attacks.get(&unit);
-        let id = self.units.get(unit).map(|u| u.id);
-        made.filter(|m| Some(m.0) == id).map_or(0, |m| m.1)
-    }
-
-    pub fn script_set_attacks_made(&mut self, unit: usize, made: u8) {
-        if let Some(u) = self.units.get(unit).filter(|u| u.id != 0) {
-            self.scripts.attacks.insert(unit, (u.id, made));
-        }
-    }
-
-    pub(crate) fn may_attack_again(&self, rules: &Rules, unit: usize) -> bool {
-        let limit = self.attack_limit(rules, self.units[unit].type_id.into());
-        limit.is_none_or(|limit| self.attacks_made(unit) < limit)
-    }
-
-    /// Counted as ToTPP does (`0x10002738`): before the original looks whether the unit has enough of its move left.
-    pub(crate) fn count_attack(&mut self, unit: usize) {
-        if self.corrections & SCRIPTS != 0 {
-            self.script_set_attacks_made(unit, self.attacks_made(unit).saturating_add(1));
-        }
-    }
-
-    /// `civ`'s turn begins (`0x100027de`).
-    pub(crate) fn attacks_anew(&mut self, civ: u8) {
-        let units = &self.units;
-        let others = |unit: &usize| units.get(*unit).is_some_and(|u| u.owner != civ);
-        self.scripts.attacks.retain(|unit, _| others(unit));
     }
 
     /// Tells the scenario's scripts of something that happens in the game.
@@ -1197,7 +1153,6 @@ mod tests {
     use super::*;
     use crate::capture::no_schism_tests::{holders, occupy, rules, world};
     use crate::player::Order;
-    use crate::player::OrderResult;
     use std::sync::Mutex;
 
     type Act = Box<dyn Fn(&mut WorldState, Hook<'_>) + Send + Sync>;
@@ -1345,76 +1300,6 @@ mod tests {
             .filter(|(_, u)| u.id != 0)
             .map(|(i, u)| (i, u.owner))
             .collect()
-    }
-
-    /// ToTPP's attacks per turn: as many as the table says, none past its end, no limit without it or without scripts, and
-    /// all anew when the civ's turn begins.
-    #[test]
-    fn a_unit_has_its_attacks_of_a_turn() {
-        let with = |table: Option<&str>| {
-            let mut rules = rules();
-            if let Some(table) = table {
-                let table = tot_kit::parse_rules(&format!("@ATTACKS\n{table}\n"));
-                let table = table.section("ATTACKS").unwrap().clone();
-                rules.sections.insert("ATTACKS".into(), table);
-            }
-            rules
-        };
-        let spent = OrderResult::Rejected("this unit has made all its attacks of this turn");
-        // Civ 1 attacks to the left and to the right: how often it may.
-        let attacks = |rules: &Rules, bits: u32, kind: u8| {
-            let mut w = world(0, false);
-            field(&mut w, 1);
-            let mut right = w.units[1].clone();
-            (right.id, right.x) = (9, 8);
-            w.units.push(right);
-            w.corrections |= bits;
-            (w.units[0].type_id, w.units[0].moves_left) = (kind, 9);
-            let mut made = Vec::new();
-            for to in [(4, 4), (8, 4)] {
-                let order = Order::Move { unit: 0, to };
-                let result = w.apply_order(rules, None, 1, order);
-                if result != spent {
-                    assert!(
-                        matches!(result, OrderResult::Attacked { won: true }),
-                        "{result:?}"
-                    );
-                    made.push(to.0);
-                }
-                w.units[0].moves_left = 9;
-            }
-            (made.len(), w)
-        };
-        let kind = world(0, false).units[0].type_id;
-        let line = |n: u8| vec![n.to_string(); 10].join(",");
-        let lines = |n: u8| [line(n), line(n), line(n), line(n)].join("\n");
-        for (table, bits, want) in [
-            (Some(lines(0)), SCRIPTS, 0),
-            (Some(lines(1)), SCRIPTS, 1),
-            (Some(lines(2)), SCRIPTS, 2),
-            (Some(lines(1)), 0, 2),
-            (None, SCRIPTS, 2),
-        ] {
-            assert_eq!(
-                attacks(&with(table.as_deref()), bits, kind).0,
-                want,
-                "{table:?}"
-            );
-        }
-        let short = with(Some("3,4 ; and no more"));
-        let (_, mut w) = attacks(&with(Some(&lines(1))), SCRIPTS, kind);
-        let limits = [0, 1, 2, 40].map(|kind| w.attack_limit(&short, kind));
-        assert_eq!(limits, [Some(3), Some(4), Some(0), Some(0)]);
-        assert_eq!(w.attacks_made(0), 1);
-        w.attacks_anew(2);
-        assert_eq!(w.attacks_made(0), 1, "another civ's turn");
-        w.attacks_anew(1);
-        assert_eq!(w.attacks_made(0), 0);
-        // Another unit in the same place has made none.
-        w.script_set_attacks_made(0, 5);
-        assert_eq!(w.clone().attacks_made(0), 5);
-        w.units[0].id = 77;
-        assert_eq!(w.attacks_made(0), 0);
     }
 
     /// Each death is told before the unit goes, the whole stack head first, and nothing else changes by the telling.

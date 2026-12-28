@@ -10,11 +10,6 @@
   "number.map(|n| n as u8)"
  ],
  [
-  "the limit is for every game",
-  "        if self.corrections & SCRIPTS == 0 {\n            return None;\n        }\n        let cell",
-  "        let cell"
- ],
- [
   "another civ's turn gives them anew",
   "u.owner != civ);\n        self.scripts.attacks",
   "u.owner == civ);\n        self.scripts.attacks"
@@ -23,5 +18,10 @@
   "another unit in the slot has them",
   "made.filter(|m| Some(m.0) == id)",
   "made.filter(|_| id.is_some())"
+ ],
+ [
+  "sounds are taken for numbers",
+  "first.is_some_and(|cell| cell.trim().parse::<i64>().is_ok())",
+  "first.is_some()"
  ]
 ]

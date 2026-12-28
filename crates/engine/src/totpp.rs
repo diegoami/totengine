@@ -18,6 +18,8 @@
 //!
 //! * **The rows about production and trade** (`totpp/production.rs`).
 //!
+//! * **The section `@ATTACKS`** ([`attacks`]).
+//!
 //! A new game asks for these rules by a correction for each part, unless the player does not want them. Older games do
 //! without.
 
@@ -34,11 +36,17 @@ pub const SCENARIO_MOVEMENT: u32 = 8192;
 pub const SCENARIO_PRODUCTION: u32 = 16384;
 /// The same for the rows of [`LIMITS`].
 pub const SCENARIO_LIMITS: u32 = 32768;
+/// The same for the section `@ATTACKS` ([`attacks`]).
+pub const SCENARIO_ATTACKS: u32 = 67_108_864;
 /// What the library mends without being asked ([`unasked`]), wherever the rules ask it for something.
 pub const UNASKED: u32 = 524288;
 /// All of them: what a player leaves out who wants the rules of the unpatched original.
-pub const ALL_PARTS: u32 =
-    SCENARIO_RULES | SCENARIO_MOVEMENT | SCENARIO_PRODUCTION | SCENARIO_LIMITS | UNASKED;
+pub const ALL_PARTS: u32 = SCENARIO_RULES
+    | SCENARIO_MOVEMENT
+    | SCENARIO_PRODUCTION
+    | SCENARIO_LIMITS
+    | SCENARIO_ATTACKS
+    | UNASKED;
 
 /// A row, and whether its value asks for something else than the original does.
 type Row = (&'static str, fn(i64) -> bool);
@@ -73,6 +81,7 @@ pub fn asked(rules: &Rules) -> Vec<&'static str> {
     rows.extend(ways::asked(rules));
     rows.extend(asked_of(&production::FOLLOWED, rules));
     rows.extend(asked_of(&LIMITS, rules));
+    rows.extend(attacks::has_table(rules).then_some("ATTACKS"));
     rows
 }
 
@@ -86,6 +95,7 @@ pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
             SCENARIO_PRODUCTION,
         )
         | when(!asked_of(&LIMITS, rules).is_empty(), SCENARIO_LIMITS)
+        | when(attacks::has_table(rules), SCENARIO_ATTACKS)
         | when(!asked(rules).is_empty(), UNASKED)
 }
 
@@ -217,6 +227,7 @@ impl WorldState {
     }
 }
 
+pub(crate) mod attacks;
 mod production;
 #[cfg(test)]
 pub(crate) mod tests;

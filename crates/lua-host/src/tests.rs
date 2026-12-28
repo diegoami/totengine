@@ -874,7 +874,7 @@ fn nuclear_weapons_and_attacks_are_asked_for() {
     let table = table.section("ATTACKS").unwrap().clone();
     rules.sections.insert("ATTACKS".into(), table);
     stage.host.set_rules(&rules);
-    engine::tests_support::plays_by_scripts(&mut stage.world);
+    engine::tests_support::limits_attacks(&mut stage.world);
     stage.tell(Hook::Turn(2));
     assert_eq!(stage.told(), Vec::<String>::new());
     let rules = stage.host.new_rules().unwrap();

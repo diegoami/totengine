@@ -14,6 +14,8 @@ use crate::skills::{vital, Skill};
 use std::collections::{HashMap, HashSet, VecDeque};
 use tot_kit::Rules;
 
+pub(crate) mod road;
+
 pub const POLICY: &str = "builtin-2";
 
 /// Orders a turn: `builtin-1` leaves armies of more than a hundred units standing at 200.
@@ -81,6 +83,8 @@ pub struct BuiltIn2 {
     /// Who held the foreign cities when they were last in sight, by slot: type and whether a veteran.
     garrisons: HashMap<usize, Vec<(usize, bool)>>,
     keep: Keep,
+    /// An order in which cities are to fall, for a caller that has one.
+    road: Option<road::Road>,
 }
 
 impl BuiltIn2 {
@@ -107,6 +111,7 @@ impl BuiltIn2 {
             trails: HashMap::new(),
             garrisons: HashMap::new(),
             keep: Keep::new(odds.clone()),
+            road: None,
             odds,
         }
     }
@@ -350,6 +355,9 @@ impl BuiltIn2 {
     fn purchase(&mut self, obs: &Observation, b: &Board) -> Option<Order> {
         let closer = obs.closer.as_ref()?;
         let gold = obs.treasury - RESERVE;
+        if let Some(order) = self.buy_ship(obs, gold) {
+            return Some(order);
+        }
         let asked = |c: &&CityView| c.owner == obs.civ && !self.bought.contains(&c.index);
         let wants = obs.cities.iter().filter(asked).filter_map(|c| {
             let short = self
@@ -357,7 +365,7 @@ impl BuiltIn2 {
                 .saturating_sub(self.guards(obs, b, c).len());
             let front =
                 at(obs, (c.x, c.y)).map_or(FAR, |i| self.front.as_ref().map_or(FAR, |f| f.1[i]));
-            (short > 0 || front != FAR).then_some((short, front, c))
+            (short > 0 || front != FAR || self.road.is_some()).then_some((short, front, c))
         });
         let (short, _, c) =
             wants.max_by_key(|&(short, front, c)| (short, std::cmp::Reverse((front, c.index))))?;
@@ -403,6 +411,9 @@ impl BuiltIn2 {
             let city = b.city[i]
                 .map(|c| &obs.cities[c])
                 .filter(|c| c.owner != obs.civ);
+            if city.is_some_and(|c| self.later(c)) {
+                continue;
+            }
             let (value, order) = if b.foreign[i].is_empty() {
                 let Some(c) = city.filter(|_| self.kind(u).attack > 0) else {
                     continue;
@@ -519,6 +530,7 @@ impl BuiltIn2 {
                     && !self.done.contains(&u.index)
                     && !posts.contains(&u.index)
                     && !vital(obs, u)
+                    && !self.sails(u)
                     && self.kind(u).soldier()
                     && self.kind(u).defense > 0
             };
@@ -546,7 +558,8 @@ impl BuiltIn2 {
             .iter()
             .filter(|u| u.owner == obs.civ && u.moves_left > 0)
         {
-            if self.done.contains(&u.index) || !self.kind(u).soldier() || vital(obs, u) {
+            let ours = self.kind(u).soldier() && !vital(obs, u) && !self.sails(u);
+            if self.done.contains(&u.index) || !ours {
                 continue;
             }
             if posts.contains(&u.index) {
@@ -629,6 +642,7 @@ impl BuiltIn2 {
             let k = self.odds.kind(u);
             u.owner == obs.civ
                 && (self.done.contains(&u.index)
+                    || self.sails(u)
                     || k.domain == 1
                     || k.domain == 0 && k.role != ROLE_SETTLE)
         };
@@ -648,7 +662,9 @@ impl BuiltIn2 {
         if self.front.as_ref().is_some_and(|f| f.0 == state) {
             return;
         }
-        let foreign = obs.cities.iter().filter(|c| c.owner != obs.civ).map(|c| {
+        let foreign = obs.cities.iter();
+        let foreign = foreign.filter(|c| c.owner != obs.civ && !self.later(c));
+        let foreign = foreign.map(|c| {
             let guards = at(obs, (c.x, c.y)).map_or(0, |i| b.foreign[i].len());
             ((c.x, c.y), 2 * guards.min(4) as u16)
         });
@@ -670,6 +686,9 @@ impl Player for BuiltIn2 {
         self.base.learn_rules(rules);
         self.odds = Odds::new(rules);
         self.keep = Keep::new(self.odds.clone());
+        if let Some(road) = &mut self.road {
+            road.learn(&self.odds);
+        }
     }
 
     fn fresh(&self) -> Box<dyn Player> {
@@ -723,6 +742,9 @@ impl Player for BuiltIn2 {
         if let Some(order) = self.base.paradrop_order(obs) {
             return order;
         }
+        if let Some(road) = &mut self.road {
+            road.look(obs);
+        }
         let b = Self::board(obs);
         self.look_ahead(obs, &b);
         if self.base.reads_economy(obs.turn) {
@@ -731,6 +753,9 @@ impl Player for BuiltIn2 {
             }
         }
         if let Some(order) = self.keep.order(obs) {
+            return order;
+        }
+        if let Some(order) = self.road.as_mut().and_then(|r| r.sail(obs)) {
             return order;
         }
         if let Some(order) = self.army(obs, &b) {

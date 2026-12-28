@@ -2818,9 +2818,9 @@ impl Game {
             return Err("this game has no opening events to run");
         }
         self.opening = false;
-        self.tell_scripts(crate::scripts::Hook::Turn(i32::from(self.world.turn)));
+        let counted = self.tell_scripts_of_the_turn(&mut Vec::new());
         if let Some(events) = self.events.as_mut() {
-            self.world.round_events(&self.rules, events);
+            self.world.round_events(&self.rules, events, counted);
         }
         for c in 1..8 {
             self.world.reveal(c);
@@ -2869,9 +2869,27 @@ impl Game {
             .world
             .close_round(&self.rules, self.events.as_mut(), sum);
         self.look_at_deadline();
-        self.tell_scripts(crate::scripts::Hook::Turn(i32::from(self.world.turn)));
+        let mut sum = sum;
+        let counted = self.tell_scripts_of_the_turn(&mut sum.events);
+        let events = self.events.as_mut();
         self.world
-            .open_round(&self.rules, self.events.as_mut(), sum, reset_movement)
+            .open_round(&self.rules, events, sum, reset_movement, counted)
+    }
+
+    /// onTurn, between what was put off until this turn and TURN: `TOTPP.dll` 0.18.4 puts its call at `0x47452a` (static).
+    /// The answer: the first is done, and the round's events go on from there.
+    fn tell_scripts_of_the_turn(
+        &mut self,
+        done: &mut Vec<(crate::events::Effect, crate::effects::Applied)>,
+    ) -> bool {
+        if !self.world.has_scripts() || self.world.game_over.is_some() {
+            return false;
+        }
+        if let Some(events) = self.events.as_mut() {
+            done.extend(self.world.put_off_events(&self.rules, events));
+        }
+        self.tell_scripts(crate::scripts::Hook::Turn(i32::from(self.world.turn)));
+        true
     }
 
     pub(crate) fn close_staged_turn(

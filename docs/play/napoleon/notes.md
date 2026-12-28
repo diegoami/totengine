@@ -1,8 +1,22 @@
 # Napoléon I, 1805 to 1815: notes for a player
 
 By tootall, for the Test of Time Patch Project of TheNamelessOne; version 1.3 of the files (`Scenario/Napoleon/Napoleon.scn`).
-Played here as France against the original's AI: one game lost with Paris on turn 22, and one of 45 turns without orders, in which
-a copy of the script gave France the cities that the treaties ask for. Nobody has won it here yet.
+Nobody has won it here yet. Played as France against the original's AI, with the player's round first as in the original:
+
+| How | Seeds | Paris falls on turn |
+|---|---|---|
+| Without an order | 1 | 20 |
+| The whole army forward into Bavaria and Italy, no thought for money | 1, 2, 3 | 26, 23, 23 |
+| The cities held (below), the allies left on their map | 1, 2, 3 | not by 46, 33, 30 |
+| The cities held, the allies fetched over | 1, 2, 3 | 40, 27, not by 46 |
+
+So the opening can be lived through, and holding alone does not win: 8 to 13 of the 48 cities are left after 45 turns. Three games
+each are too few to say what the allies are worth.
+
+**Holding the cities**: taxes 7, luxuries 3 from the first turn (it begins with 4 and 2, and spends the treasure in nine turns);
+Régiments de Ligne built everywhere; no army stands in the open overnight; whatever steps beside a city is shot at from it (`k`), then
+attacked if that is likely to win, because a beaten stack is gone with all its men. The army that marches out on turn 1 meets the
+whole Austrian one before Ulm and Verona, and its stacks are beaten there one after another.
 
 ## How it is won and lost
 
@@ -24,9 +38,12 @@ a copy of the script gave France the cities that the treaties ask for. Nobody ha
   ones their lives. Have the army in cities by turn 4.
 * **The rules change by themselves.** The box that asks to save, leave and run a program can be closed; the next message says
   that it is done.
-* **The allies' recruits** come on the second map (European Powers). They walk one square a turn along their track to its end and go over with
-  `n`: Danes to København, others likewise. So do fallen marshals, guards and Hussars who come back. All French on foot
-  or horse can use these squares, but no Gendarmes.
+* **The allies' recruits** come on the second map (European Powers). They walk one square a turn along their track towards their
+  city, and from the square just before it (Transit Point) they go over with `n`, ten turns after they came: Danes to
+  København, others likewise. So do fallen marshals, Napoléon, guards and Hussars who come back (to Paris). Nobody goes
+  over while an enemy holds the city there. All French on foot or horse can use these squares, but no Gendarmes.
+* That map has its own terrain by the same numbers: what is a mountain on the first is a road there. A program asks
+  `Seat.ground`.
 * **From 44 lost units on** new regiments are no veterans any more; from 100 on the infantry no longer passes zones of control.
 * **Taken cities are in disorder**; it needs troops in them, or luxuries.
 

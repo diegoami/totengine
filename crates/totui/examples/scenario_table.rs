@@ -24,7 +24,7 @@ fn open(home: &Path, path: &str) -> Result<(Resources, ScenarioFiles, tot_kit::S
 
 fn facts(home: &Path, path: &str) -> Result<String, String> {
     let (resources, files, saved) = open(home, path)?;
-    let events = files.events.as_ref();
+    let events = files.events_of_a_new_game();
     let p = engine::scenario::preflight(&files.bytes, &resources.rules, events, false, false)?;
     let date = |d: Option<(i32, engine::calendar::DateStyle)>| {
         d.map_or("-".into(), |(n, style)| {
@@ -77,7 +77,7 @@ fn watch(home: &Path, path: &str, bot: AiPolicy, patience: u64) -> Result<String
     let limit = saved.calendar.map_or(0, |c| c.maximum_turns);
     let viewer = saved.player_civ.clamp(1, 7);
     if bot == AiPolicy::OriginalUnits1 {
-        let events = files.events.as_ref();
+        let events = files.events_of_a_new_game();
         if let Some(why) = engine::native_ai::seat_blocker(&saved, &resources.rules, events, viewer)
         {
             return Err(format!("not offered: {why}"));

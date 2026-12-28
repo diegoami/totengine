@@ -66,7 +66,10 @@ fn capture_binds_owned_buffers_and_has_no_public_arbitrary_pin_override() {
         capture.resources().rules.section("COSMIC").unwrap().rows[0][0],
         "3"
     );
-    assert_eq!(capture.files().events.as_ref().unwrap().events.len(), 1);
+    assert_eq!(
+        capture.files().events.first.as_ref().unwrap().events.len(),
+        1
+    );
     assert_eq!(
         capture.resources().labels.as_ref().unwrap().get(0),
         Some("Before")
@@ -252,6 +255,7 @@ fn installed_original_capture_retains_the_complete_reference_dependency_set() {
     assert!(capture
         .files()
         .events
+        .first
         .as_ref()
         .unwrap()
         .unknown_keywords
@@ -263,7 +267,7 @@ fn installed_original_capture_retains_the_complete_reference_dependency_set() {
             assert_eq!(source.bytes, bytes.len());
             serde_json::json!({"role":role,"path":source.relative,"length":bytes.len(),"fnv64":format!("{:016x}",source.fingerprint),"sha256":sha256(bytes),"dimensions":resources.sheets.get(role).map(|s|[s.width(),s.height()])})
         }).collect::<Vec<_>>();
-        let report = serde_json::json!({"schema":1,"dependency_set":OriginalCapture::SET,"presentation":OriginalCapture::PRESENTATION,"runtime_admitted":false,"inputs":inputs,"identity":capture.identity(),"identity_sha256":sha256(capture.identity().as_bytes()),"art_roles":resources.sheets.len(),"event_blocks":capture.files().events.as_ref().unwrap().events.len(),"source_length":capture.files().bytes.len(),"source_fnv64":format!("{:016x}",fingerprint(&capture.files().bytes))});
+        let report = serde_json::json!({"schema":1,"dependency_set":OriginalCapture::SET,"presentation":OriginalCapture::PRESENTATION,"runtime_admitted":false,"inputs":inputs,"identity":capture.identity(),"identity_sha256":sha256(capture.identity().as_bytes()),"art_roles":resources.sheets.len(),"event_blocks":capture.files().events.first.as_ref().unwrap().events.len(),"source_length":capture.files().bytes.len(),"source_fnv64":format!("{:016x}",fingerprint(&capture.files().bytes))});
         fs::write(path, serde_json::to_string_pretty(&report).unwrap() + "\n").unwrap();
     }
 }

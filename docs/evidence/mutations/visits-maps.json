@@ -10,11 +10,6 @@
   "&& map_of(self.units[unit].y) > 9 {"
  ],
  [
-  "the mark to fortify stays",
-  "            memory.flags &= !FORTIFY;\n            memory.step = crossing.to as u8;",
-  "            memory.step = crossing.to as u8;"
- ],
- [
   "the last direction stays",
   "            memory.step = crossing.to as u8;\n",
   ""

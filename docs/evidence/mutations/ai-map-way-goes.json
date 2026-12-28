@@ -6,12 +6,12 @@
  ],
  [
   "the transporter does not end the orders",
-  "            if passes {\n                self.units[unit].orders = NONE;\n            }\n",
+  "        if crossing.passes {\n            self.units[unit].orders = NONE;\n        }\n",
   ""
  ],
  [
   "decided and not gone",
-  "            self.go_across_by_itself(rules, civ, unit, to);\n",
+  "            self.go_across_by_itself(rules, civ, unit, crossing.to);\n",
   ""
  ],
  [
@@ -23,5 +23,10 @@
   "never means to expand",
   "                == Some(&crate::strategy_tables::EXPAND),",
   "                == Some(&99),"
+ ],
+ [
+  "the mark to fortify stays",
+  "            memory.flags &= !FORTIFY;\n            memory.step = crossing.to as u8;",
+  "            memory.step = crossing.to as u8;"
  ]
 ]

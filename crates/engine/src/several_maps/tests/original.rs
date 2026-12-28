@@ -316,6 +316,8 @@ fn a_transporter_is_found_and_taken() {
         let id = u.id;
         let ai = under_way.native_ai.as_mut().unwrap();
         ai.memory(unit, id).sent_on = 0;
+        // Even one that was to stand fortified begins anew there.
+        ai.memory(unit, id).flags |= crate::native_ai::FORTIFY;
         ai.next_is_for_tests(unit);
         under_way.run_unit_ai(&rules, None, 1);
         let u = &under_way.units[unit];

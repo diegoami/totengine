@@ -340,7 +340,7 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 
 **docs/evidence/mutations/README.md**
 
-> `visits-maps.json` (`crates/engine/src/native_ai/run.rs`) and `visits-maps-sight.json` (`crossing.rs`), filter `native_visits_on`: 6.
+> `visits-maps.json` (`crates/engine/src/native_ai/run.rs`) and `visits-maps-sight.json` (`crossing.rs`), filter `native_visits_on`: 5.
 
 ## Order
 

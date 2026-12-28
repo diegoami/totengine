@@ -45,3 +45,20 @@ and five squares a move. The plan is the one judged above; only its reckoning of
 - **Criterion:** at least **18 victories in 24**, marginal (37) or decisive (42). A crash is a lost game.
 - **Controls on the same seeds:** a seat that only ends its turns; and the original's AI (`original-units-1`) in our seat.
 - Development on these rules: seeds 1 to 12, played once each. Seeds 2 and 6 were lost (29 points each).
+
+## Result, 2026-12-28
+
+| In West Rome's seat, seeds 4001 to 4024 | victories | points, lowest to highest | median |
+|---|---|---|---|
+| **the program** | **21 of 24** (12 decisive, 9 marginal) | 32 to 54 | 41.5 |
+| the original's AI | 4 of 24 (2 decisive, 2 marginal) | 6 to 44 | 31.5 |
+| only ending turns | 0 of 24 (all decisive defeats) | 3 to 17 | 6.5 |
+
+**Criterion met.** On the same seed the program ends with more points than the original's AI in 22 of 24 games. The three games not won are stalemates: seeds 4005 (36 points), 4021 (32) and 4023 (35).
+
+Lines per game: `judged-4001.jsonl`, `idle-4001.jsonl`, `original-ai-4001.jsonl` (civ 1 is West Rome; `verdict` 0 is a decisive
+victory, 4 a decisive defeat). One game to watch:
+`program-seed4017.orders`, 54 points. The orders of seeds 4001 and 4017 were given again and ended on the same boards.
+The file names build `c6f2496`; the seat had one line more by then (`ways`), which was committed after the build, the engine is the same.
+
+Not shown: how a person fares with the plan. Nobody has won this scenario by hand here.

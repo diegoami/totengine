@@ -42,3 +42,9 @@ One test game showed that an ally's city can be bought as well, and that this is
 
 It ended with about 25 points against the same opponents. Its report says so itself: buying cities was not tried, because
 the gold was gone for garrisons by turn 15.
+
+## By ToTPP's rules (2026-12-28)
+
+With the beaten unit dying alone, cities that keep their citizens in attacks, and slower railroads, the same plan won 10 of 12
+test games and then 21 of 24 fresh ones. The old rules had given 23 of 24. Two of the lost test games ended with 29 points: in
+the one I read, seed 2, only one Hun city was bought, on turn 27, and the Huns took Italy. I have not yet read the three stalemates.

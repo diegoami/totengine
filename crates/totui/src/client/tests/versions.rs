@@ -412,6 +412,36 @@ fn choice_civ(c: &Client) -> u8 {
     c.view().unwrap().observation.civ
 }
 
+/// The person ends one turn after the other until `turn`.
+fn idle_until(game: &mut HumanSession, civ: u8, turn: i16) {
+    for _ in 0..4000 {
+        let v = game.view();
+        if v.observation.turn >= turn {
+            return;
+        }
+        if v.phase == Phase::Opponents {
+            game.advance(64);
+            continue;
+        }
+        let command = match v.decision {
+            Some(Decision::Research { id, available, .. }) => Command::Research {
+                decision: id,
+                advance: available[0],
+            },
+            Some(other) => panic!("{other:?}"),
+            None => Command::EndTurn,
+        };
+        let request = engine::human::Request {
+            civ,
+            revision: game.view().revision,
+            id: game.next_request_id().unwrap(),
+            command,
+        };
+        game.submit(request).unwrap();
+    }
+    panic!("turn {turn} does not come");
+}
+
 /// The House Divided has winter from turn 8 and spring from turn 13: the ground costs more, the game says so, and a saved
 /// game comes back the same.
 #[test]
@@ -456,34 +486,7 @@ fn installed_seasons_change_in_a_house_divided() {
     let civ = 1;
     let mut game =
         crate::seat::begin(&resources, &files, civ, AiPolicy::BuiltIn1, 3, &identity).unwrap();
-    let send = |game: &mut HumanSession, command| {
-        let request = engine::human::Request {
-            civ,
-            revision: game.view().revision,
-            id: game.next_request_id().unwrap(),
-            command,
-        };
-        game.submit(request).map(|_| ())
-    };
-    for _ in 0..400 {
-        let v = game.view();
-        if v.observation.turn >= 9 {
-            break;
-        }
-        if v.phase == Phase::Opponents {
-            game.advance(64);
-            continue;
-        }
-        let command = match v.decision {
-            Some(Decision::Research { id, available, .. }) => Command::Research {
-                decision: id,
-                advance: available[0],
-            },
-            Some(other) => panic!("{other:?}"),
-            None => Command::EndTurn,
-        };
-        send(&mut game, command).unwrap();
-    }
+    idle_until(&mut game, civ, 9);
     assert_eq!((game.view().observation.turn, cost(&game)), (9, "2".into()));
     let text = game.checkpoint(&identity);
     let source = Some((&files.bytes[..], files.event_engine()));
@@ -594,6 +597,121 @@ fn installed_pictures_of_every_part_are_there() {
                 let sheets = resources.exchanged_pictures(home, files);
                 assert!(!sheets.unwrap_or_else(|e| panic!("{path}: {e}")).is_empty());
             }
+        }
+    }
+}
+
+/// A new game draws its events by lot and says which; saved and loaded, it goes on with them.
+#[test]
+fn installed_events_are_drawn_by_lot() {
+    let path = "Scenario/League/Operation_Market_Garden/Market-Garden.scn";
+    let Some(home) = installed(path) else {
+        return;
+    };
+    let mut drawn = std::collections::BTreeSet::new();
+    for seed in ["1", "2", "3", "4", "5", "6"] {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
+        c.pick_scenario(path).unwrap();
+        c.seed = seed.into();
+        c.action(Action::WatchScenario).unwrap();
+        let line = c.notice_log.iter().find(|l| l.1.contains("drawn by lot"));
+        let line = line.expect(seed).1.clone();
+        let l = c.loaded.as_ref().unwrap();
+        let source = &l.resources.sources["events"].relative;
+        assert!(line.ends_with(source.rsplit('/').next().unwrap()), "{line}");
+        assert_eq!(l.identity, l.resources.scenario_identity());
+        drawn.insert(line);
+    }
+    assert!(drawn.len() > 2, "{drawn:?}");
+    // A person's game: the seed is the computer's own.
+    let scratch = tempfile::tempdir().unwrap();
+    let client = || seeded_client(home.clone(), scratch.path().join("saves"));
+    let has = |c: &Client| {
+        c.loaded.as_ref().unwrap().resources.sources["events"]
+            .relative
+            .clone()
+    };
+    let mut others = 0;
+    for _ in 0..8 {
+        let mut c = client();
+        c.pick_scenario(path).unwrap();
+        assert!(choice(&c).preflight.gaps[0].contains("by lot from 9 files"));
+        assert_no_overlaps(&c, path);
+        button(&mut c, "Start experimental game");
+        others += usize::from(!has(&c).ends_with("/Events.txt"));
+        let text = c.checkpoint().unwrap_or_else(|| panic!("{}", c.status));
+        let mut again = client();
+        let origin = HumanSession::checkpoint_scenario(&text).unwrap();
+        again.restore_scenario(&origin, &text).unwrap();
+        assert_eq!(has(&again), has(&c));
+        assert_eq!(again.checkpoint().unwrap(), text);
+    }
+    assert!(others > 0);
+}
+
+/// A scenario of an older edition in four parts, each with its events and Rules, by the turns of its author's messages.
+#[test]
+fn installed_parts_follow_in_an_older_scenario() {
+    let path = "Scenario/Older/Six_Days_and_Six_Hours/1967.scn";
+    let Some(home) = installed(path) else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    c.pick_scenario(path).unwrap();
+    let gaps = choice(&c).preflight.gaps.join(" ");
+    assert!(!gaps.contains("events files") && !gaps.contains("by lot"));
+    c.action(Action::WatchScenario).unwrap();
+    let l = c.loaded.as_mut().unwrap();
+    let mut seen = vec![(1, 0)];
+    while l.session.view().observation.turn < 52 && l.session.advance(1) > 0 {
+        let part = l.session.way().expect("its parts").part;
+        if part != seen.last().unwrap().1 {
+            seen.push((l.session.view().observation.turn, part));
+        }
+    }
+    let parts: Vec<_> = seen.iter().map(|s| s.1).collect();
+    assert_eq!(parts, [0, 1, 2, 3], "{seen:?}");
+    for ((turn, _), message) in seen[1..].iter().zip([4, 39, 47]) {
+        assert!((message..=message + 1).contains(turn), "{seen:?}");
+    }
+}
+
+/// Napoleon's scripts say in November and in April that the files change: roads are slower in winter. A game saved in winter
+/// comes back the same.
+#[test]
+fn installed_seasons_change_by_the_words_of_napoleons_scripts() {
+    let path = "Scenario/Napoleon/Napoleon.scn";
+    let Some(home) = installed(path) else {
+        return;
+    };
+    let (resources, files) = Resources::load_scenario(Path::new(&home), path).unwrap();
+    let identity = resources.scenario_identity();
+    let civ = 1;
+    let mut game =
+        crate::seat::begin(&resources, &files, civ, AiPolicy::BuiltIn1, 3, &identity).unwrap();
+    let road = |g: &HumanSession| {
+        let cosmic = g.rules_in_force().section("COSMIC").unwrap();
+        cosmic.rows[0][0].clone()
+    };
+    // The game begins in August 1805.
+    for (turn, steps) in [(3, "3"), (4, "2"), (8, "2"), (9, "3")] {
+        idle_until(&mut game, civ, turn);
+        assert_eq!(
+            (game.view().observation.turn, road(&game)),
+            (turn, steps.into())
+        );
+        if turn == 4 {
+            let text = game.checkpoint(&identity);
+            let source = Some((&files.bytes[..], files.event_engine()));
+            let again =
+                HumanSession::restore_with(resources.rules.clone(), &identity, &text, source)
+                    .unwrap();
+            assert_eq!(
+                (again.checkpoint(&identity), road(&again)),
+                (text, "2".into())
+            );
         }
     }
 }

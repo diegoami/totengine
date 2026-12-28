@@ -20,7 +20,7 @@ struct Envelope {
     input: Input,
 }
 fn response(stream: &mut TcpStream, status: &str, kind: &str, bytes: &[u8]) -> std::io::Result<()> {
-    write!(stream,"HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nCross-Origin-Resource-Policy: same-origin\r\nContent-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'\r\nConnection: close\r\n\r\n",bytes.len())?;
+    write!(stream,"HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nCross-Origin-Resource-Policy: same-origin\r\nContent-Security-Policy: default-src 'self'; media-src 'self' blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'\r\nConnection: close\r\n\r\n",bytes.len())?;
     stream.write_all(bytes)
 }
 fn failure(stream: &mut TcpStream, status: &str, message: &str) -> std::io::Result<()> {
@@ -51,6 +51,20 @@ pub fn serve(client: Client, open: bool, port: u16) -> Result<(), String> {
         }
     }
     Ok(())
+}
+/// A name out of an address: `%20` and the like.
+fn decoded(name: &str) -> Option<String> {
+    let mut out = Vec::new();
+    let mut bytes = name.bytes();
+    while let Some(b) = bytes.next() {
+        out.push(if b == b'%' {
+            let digits = [bytes.next()?, bytes.next()?];
+            u8::from_str_radix(std::str::from_utf8(&digits).ok()?, 16).ok()?
+        } else {
+            b
+        });
+    }
+    String::from_utf8(out).ok()
 }
 fn open_browser(url: &str) -> std::io::Result<std::process::Child> {
     #[cfg(windows)]
@@ -190,7 +204,7 @@ fn connection(
             if client.frame().assets != asset {
                 return failure(stream, "409 Conflict", "Resources changed; refresh");
             }
-            let Some(pcm) = client.sound(&name.replace("%20", " ")) else {
+            let Some(pcm) = decoded(name).and_then(|name| client.sound(&name)) else {
                 return response(stream, "204 No Content", "application/octet-stream", &[]);
             };
             let mut data = Vec::with_capacity(pcm.samples.len() * 2 + 8);
@@ -198,6 +212,18 @@ fn connection(
             data.extend_from_slice(&u32::from(pcm.channels).to_le_bytes());
             data.extend(pcm.samples.iter().flat_map(|s| s.to_le_bytes()));
             response(stream, "200 OK", "application/octet-stream", &data)
+        }
+        ("GET", p) if p.starts_with("/music/") => {
+            let Some((asset, name)) = p[7..].split_once('/') else {
+                return failure(stream, "404 Not Found", "Unknown piece");
+            };
+            if client.frame().assets != asset {
+                return failure(stream, "409 Conflict", "Resources changed; refresh");
+            }
+            match decoded(name).and_then(|name| client.music(&name)) {
+                Some(bytes) => response(stream, "200 OK", "audio/mpeg", &bytes),
+                None => response(stream, "204 No Content", "application/octet-stream", &[]),
+            }
         }
         ("POST", "/input") => {
             if headers.get("origin").map(String::as_str) != Some(origin)

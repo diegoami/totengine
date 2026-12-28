@@ -151,6 +151,8 @@ struct Known {
     dispatches: u64,
     /// The question that stands, and whose it is.
     audience: Option<(u64, u8)>,
+    /// The cities that celebrated at the last turn's begin.
+    joy: Option<Vec<usize>>,
     /// The person had units left to move.
     moving: bool,
     /// Counted on, for the lot of the cheers: no number of the game's.
@@ -299,6 +301,9 @@ impl Client {
                     work: Work::Built,
                     ..
                 } => self.cue(Cue::Finished(WONDERS.saturating_add(*wonder))),
+                Dispatch::CivDestroyed { .. } => {
+                    self.play(&music::FUNERAL);
+                }
                 Dispatch::Partisans { .. } => self.cue(Cue::Partisans),
                 Dispatch::Spoke { civ, key, .. } => self.cue(Cue::Answer(*civ, key)),
                 _ => {}
@@ -335,8 +340,16 @@ impl Client {
                 }
             }
             let cities = self.loaded.as_ref().map(|l| l.session.city_moods());
-            if cities.is_some_and(|all| all.iter().any(|c| c.1)) {
+            let cities = cities.unwrap_or_default();
+            if cities.iter().any(|c| c.1) {
                 self.cue(Cue::Disorder);
+            }
+            // "We love the king" day has no sound, but its music.
+            let joy = cities.iter().filter(|c| c.2).map(|c| c.0).collect();
+            let before = self.hearing.known.joy.replace(joy).unwrap_or_default();
+            let known = self.hearing.known.joy.iter().flatten();
+            if known.clone().any(|id| !before.contains(id)) {
+                self.play(&music::JOY);
             }
         }
         let moving = mine && self.can_still_move(v);
@@ -360,7 +373,9 @@ impl Client {
     fn choose(&mut self) {
         let mut pending = std::mem::take(&mut self.hearing.pending);
         self.beat_the_drums();
-        if std::mem::take(&mut self.hearing.loaded) || !self.options.sound {
+        let past = std::mem::take(&mut self.hearing.loaded);
+        self.sync_music(past);
+        if past || !self.options.sound {
             return;
         }
         pending.sort_by_key(|cue| std::cmp::Reverse(cue.weight()));
@@ -570,7 +585,7 @@ impl Client {
         self.cue(Cue::Sample);
     }
 
-    fn keep_sound_options(&mut self, said: String) {
+    pub(super) fn keep_sound_options(&mut self, said: String) {
         self.status = match self.options.save(&self.saves) {
             Ok(()) => said,
             Err(why) => format!("{said} Not saved: {why}"),

@@ -230,6 +230,15 @@ pub(crate) const EVENT_RULES: u32 = 1024;
 /// How the engine's own words for the action ENDGAME begin, in [`EventEngine::log`].
 pub const ENDGAME_SAID: &str = "Game over: scenario ENDGAME.";
 
+/// A piece of music that an event or a script asks for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Music {
+    /// A track of the original's disc, 2 to 14.
+    Track(i32),
+    /// A file of the folder `Music`.
+    File(String),
+}
+
 /// Whoever listens does so after each step of the game; more than this in one go nobody could hear.
 const SOUNDS_KEPT: usize = 32;
 
@@ -252,6 +261,8 @@ pub struct EventEngine {
     /// The last sounds that events and scripts asked for, and how many there were; for the ear alone, and in no save.
     pub(crate) sounds: Vec<String>,
     pub(crate) sounds_made: u64,
+    /// The last piece of music asked for, and how many there were.
+    pub(crate) music: Option<(u64, Music)>,
     /// Per-civ flag words, civs 0..=7 (civ2.bak: the @INITFLAG record's
     /// `+0x88 + civ*4`).
     pub flags: [u32; 8],
@@ -371,6 +382,11 @@ impl EventEngine {
         )
     }
 
+    pub(crate) fn ask_for_music(&mut self, music: Music) {
+        let asked = self.music.as_ref().map_or(0, |m| m.0);
+        self.music = Some((asked + 1, music));
+    }
+
     /// Keeps a sound for the clients to play.
     pub(crate) fn sound(&mut self, name: &str) {
         if self.sounds.len() == SOUNDS_KEPT {
@@ -480,6 +496,7 @@ impl EventEngine {
             log: Vec::new(),
             sounds: Vec::new(),
             sounds_made: 0,
+            music: None,
             pictures: Vec::new(),
             flags: [0; 8],
             continuous: 0,
@@ -1161,6 +1178,7 @@ impl EventEngine {
                 "PLAYCDTRACK" => {
                     if let Some(n) = a.args.first().and_then(|v| v.number()) {
                         effects.push(Effect::PlayTrack(n));
+                        self.ask_for_music(Music::Track(n));
                     }
                 }
                 "PLAYWAVEFILE" => {

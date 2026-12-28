@@ -327,6 +327,8 @@ function soundWay(audio) {
     points[i] = over <= 0 ? x : Math.sign(x) * (0.7 + 0.25 * Math.tanh(over / 0.25));
   }
   curve.curve = points;
+  // The music comes in here, behind the volume of the sounds.
+  gain.press = press;
   gain.connect(press).connect(fifth).connect(curve).connect(audio.destination);
   return gain;
 }
@@ -336,6 +338,8 @@ function wakeSound() {
     try {
       audio = new AudioContext();
       loudness = soundWay(audio);
+      musicLoudness = audio.createGain();
+      musicLoudness.connect(loudness.press);
     } catch {
       audio = null;
       return;
@@ -392,6 +396,41 @@ async function beatDrums(cue) {
   mine.source.connect(loudness);
   mine.source.start(audio.currentTime + (cue.after || 0) / 1000);
 }
+// The piece of music that the frame names. It is fetched whole: the host serves one request at a time, and a page that
+// takes its time over a file would hold the game up.
+let musicLoudness = null, piece = null;
+async function playMusic(next) {
+  const wanted = next.music_volume ? next.music : null;
+  musicLoudness.gain.value = ((next.music_volume || 0) / 10) ** 2;
+  if ((wanted?.serial ?? null) === (piece?.serial ?? null)) return;
+  if (piece?.element) {
+    piece.element.pause();
+    URL.revokeObjectURL(piece.element.src);
+  }
+  const mine = (piece = wanted ? { serial: wanted.serial, element: null } : null);
+  if (!mine) return;
+  const over = (failed) => {
+    if (piece === mine) tellMusic({ type: "music_over", serial: mine.serial, failed });
+  };
+  try {
+    const r = await fetch(`/music/${next.assets}/${encodeURIComponent(wanted.name)}`);
+    if (r.status !== 200) throw Error("no such piece");
+    const data = await r.blob();
+    if (piece !== mine) return;
+    mine.element = new Audio(URL.createObjectURL(data));
+    mine.element.onended = () => over(false);
+    audio.createMediaElementSource(mine.element).connect(musicLoudness);
+    await mine.element.play();
+  } catch (e) {
+    // It was stopped, or another began.
+    if (piece === mine && e.name !== "AbortError") over(true);
+  }
+}
+function tellMusic(input) {
+  if (staleHost || frame?.music?.serial !== input.serial) return;
+  if (busy) setTimeout(() => tellMusic(input), 100);
+  else send(input);
+}
 // Every sound has a number: a page plays those above the last it knows, and none of those before it was opened.
 function hear(next) {
   const last = (next.sounds || []).reduce((n, cue) => Math.max(n, cue.serial), 0);
@@ -402,9 +441,12 @@ function hear(next) {
     soundBuffers.clear();
   }
   const volume = next.volume || 0;
-  if (audio) beatDrums(volume ? next.drums : null);
+  if (audio) {
+    beatDrums(volume ? next.drums : null);
+    playMusic(next);
+  }
   if (loudness) loudness.gain.value = (volume / 10) ** 2;
-  if (!fresh.length || !volume) return;
+  if ((!fresh.length || !volume) && !(next.music && next.music_volume && !audio)) return;
   if (!audio) {
     // No fault, so not where errors stand.
     document.querySelector("#hint").textContent = "🔇 Sound begins with your first key or click";
@@ -533,7 +575,7 @@ function shownText() {
   return entry.hidden ? null : entry.value;
 }
 // Inputs that do not depend on what is on screen.
-const UNSEEN_OK = ["focus", "display", "tick", "pixels"];
+const UNSEEN_OK = ["focus", "display", "tick", "pixels", "music_over"];
 async function send(input, requestId = id(), focusRequest = null) {
   // Nothing this page sends is accepted any more (#291).
   if (!frame || staleHost) return;
@@ -545,7 +587,7 @@ async function send(input, requestId = id(), focusRequest = null) {
   }
   // Locally rejected input is still newer intent. It must cancel an older
   // queued gesture even though it cannot safely act on the pending selection.
-  if (!["double_click", "tick"].includes(input.type)) {
+  if (!["double_click", "tick", "music_over"].includes(input.type)) {
     pendingDoubleClick = null;
     if (input.type !== "click") lastClick = null;
   }

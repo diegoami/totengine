@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 const MOST_FILES: usize = 1000;
 /// Four minutes of the installation's usual sound (22 kHz, one channel, eight bits).
 const MOST_BYTES: u64 = 6 * 1024 * 1024;
+/// Half an hour at 192 kbit/s.
+const MOST_MUSIC: u64 = 45 * 1024 * 1024;
 const LONGEST_NAME: usize = 80;
 
 /// What a file sounds like: 16-bit samples, those of the channels in turn.
@@ -43,15 +45,33 @@ pub enum Place {
 /// The files by their names in small letters.
 #[derive(Debug, Clone, Default)]
 pub struct SoundFiles {
+    /// The pieces of the folder `Music` instead, MP3 files.
+    music: bool,
     places: BTreeMap<Place, BTreeMap<String, PathBuf>>,
 }
 
 impl SoundFiles {
+    pub fn music() -> Self {
+        Self {
+            music: true,
+            ..Self::default()
+        }
+    }
+
+    fn kind(&self) -> (&'static str, &'static str) {
+        if self.music {
+            ("music", ".mp3")
+        } else {
+            ("sound", ".wav")
+        }
+    }
+
     /// Takes up the folder `Sound` in `folder`, which lies in the installation `root`; both are resolved paths.
     pub fn add(&mut self, place: Place, root: &Path, folder: &Path) {
+        let (folder_name, ending) = self.kind();
         let mut found = BTreeMap::new();
         for dir in entries(folder) {
-            if !named(&dir, "sound") {
+            if !named(&dir, folder_name) {
                 continue;
             }
             let Some(dir) = inside(root, &dir).filter(|d| d.is_dir()) else {
@@ -63,7 +83,7 @@ impl SoundFiles {
                 };
                 let name = name.to_ascii_lowercase();
                 let plain = name.bytes().all(|b| b.is_ascii_graphic() || b == b' ');
-                if !name.ends_with(".wav") || !plain || name.len() > LONGEST_NAME {
+                if !name.ends_with(ending) || !plain || name.len() > LONGEST_NAME {
                     continue;
                 }
                 if let Some(path) = inside(root, &file).filter(|p| p.is_file()) {
@@ -88,7 +108,7 @@ impl SoundFiles {
     /// in any case, and without its ending.
     pub fn find(&self, name: &str) -> Option<String> {
         let name = name.trim().rsplit(['/', '\\']).next()?.to_ascii_lowercase();
-        let whole = format!("{name}.wav");
+        let whole = format!("{name}{}", self.kind().1);
         [name, whole].into_iter().find(|n| self.path(n).is_some())
     }
 
@@ -96,13 +116,22 @@ impl SoundFiles {
         self.places.is_empty()
     }
 
-    /// What is in the file; `None` is silence.
-    pub fn read(&self, name: &str) -> Option<Pcm> {
+    /// The file as it is, for a player of its own.
+    pub fn bytes(&self, name: &str) -> Option<Vec<u8>> {
+        self.load(name, MOST_MUSIC)
+    }
+
+    fn load(&self, name: &str, most: u64) -> Option<Vec<u8>> {
         use std::io::Read;
         let mut bytes = Vec::new();
         let file = fs::File::open(self.path(name)?).ok()?;
-        file.take(MOST_BYTES + 1).read_to_end(&mut bytes).ok()?;
-        (bytes.len() as u64 <= MOST_BYTES).then(|| parse(&bytes))?
+        file.take(most + 1).read_to_end(&mut bytes).ok()?;
+        (bytes.len() as u64 <= most).then_some(bytes)
+    }
+
+    /// What is in the file; `None` is silence.
+    pub fn read(&self, name: &str) -> Option<Pcm> {
+        parse(&self.load(name, MOST_BYTES)?)
     }
 }
 

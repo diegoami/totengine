@@ -237,9 +237,10 @@ fn a_recorded_game_is_played_by_its_own_corrections() {
     let Some(home) = home(scratch.path()) else {
         return;
     };
-    // For civ 2 the first round begins otherwise by the last of them.
+    // For civ 2 the first round begins otherwise by this one, `engine::first_round::PLAYER_BEGINS`.
     let all = begin(&home, 2, None).corrections_in_force();
-    let last = 1 << all.ilog2();
+    let last = 536870912;
+    assert!(all & last != 0);
     let mut game = record_by(&home, 2, Some(all & !last));
     let end = |game: &Value| {
         let mut shown = show(scratch.path(), &home, game, "|--speed=4").unwrap();

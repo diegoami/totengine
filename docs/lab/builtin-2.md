@@ -489,3 +489,15 @@ The same over the eleven seats outside Hannibal:
 So `builtin-2` goes over the water now. How much it brings differs widely. The two sides of Hannibal carry most of the mean: Rome (seat 1) gains 8.5 objectives, Carthage (seat 6) 5.4. For Carthage it is the difference between a stalemate and a victory: without ships 47 of 48 games ended in a stalemate and one in a marginal victory, with ships 44 in a marginal victory. The gain elsewhere is small, about one point in ten, and clear by itself only in the Bronze Age (+1.0, 0.002). In the Crusades, Constantine and Fall of Rome nothing can be told from chance.
 
 This is the second test of the same ships. The first, in section 7, had twelve seeds and missed its mark; its difference over all, +0.7, points the same way. The tests are not added up. Not played: ships among `builtin-1`, and `builtin-2` with ships in every seat.
+
+**Games worth watching with ships**, the best of 48 and so not the usual course. Each was played again on this build, with the same end; they were not looked at in the browser. The other seats are the original's AI. The games named in sections 5 and 6 go differently on this `main`: the Huns of seed 1102, for one, now end with 1 objective. These replace them.
+
+- **Carthage wins its war** (Hannibal, seed 1191): from 18 cities and 12 objectives to 102 and 43, a marginal victory. Rome is left with one city. This one is the usual course: 44 of 48 games end so.
+- **Byzantium takes everything** (Crusades, seed 1231): from 12 cities and 9 objectives to 66 and 49, while Seljuks, French and Fatimids perish. Without ships the same seed gives 5. The mean is 9.9.
+- **The free Greeks instead of Alexander** (Alexander, seed 1210): from 6 cities and 5 objectives to 32 and 27. They outlive everybody, Macedonia and Persia included, and the game ends early, in turn 114, for want of an enemy. Without ships the same seed gives 6. The mean is 8.2.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/Hannibal/Hannibal.scn --seed=1191 --bots=original-units-1,6=builtin-2 --follow=6
+cargo run --release -p totui --bin totplay -- --watch=Scenario/CRUSADES/crusades.scn --seed=1231 --bots=original-units-1,6=builtin-2 --follow=6
+cargo run --release -p totui --bin totplay -- --watch=Scenario/ALEXANDR/Alexandr.scn --seed=1210 --bots=original-units-1,2=builtin-2 --follow=2
+```

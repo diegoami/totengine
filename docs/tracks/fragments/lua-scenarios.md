@@ -142,3 +142,33 @@ The round in which the scenario begins works no city (*policy*: as in games with
 * **What it showed.** `builtin-1` in every seat, seed 1, 100 seconds on this machine: the American War to turn 79, Caesar to 51, Napoléon to 29, one failure in the three (Napoléon's turn 8, a tile of the second map).
 
 Mutations: `lua-battles`, `lua-rounds`, `lua-decides`, `lua-ends` in `docs/evidence/mutations`.
+
+## Slice 4, first part: cities, defenders, more unit types (2026-12-28)
+
+What Warring States needs besides its second map.
+
+| Hook | Original | Here |
+| --- | --- | --- |
+| onCalculateCityYield | `0x4c3355`, before the food routes and the factories: changes 1, 2 and 4 are added to food, shields and trade; `0x4c4903`, after waste and corruption: 3 and 5 | `scripted_yield`, in `city_output` and in the trade that routes go by. Nothing falls below 0 (*policy*). All five have to be numbers, or the call has failed |
+| onChooseDefender | `0x54162e` where the battle follows, and `0x512258`, `0x512316`, `0x51a028`, `0x4eb606`, `0x4e3768` in the AI | `defender_against`, `attack_odds`, `fight`. An answer that is no unit is a failure, and the game chooses (`0x10012ccf`); so it does if the unit is not there (*policy*) |
+| onCanFoundCity | `0x547991` and `0x4a327e`, after all the game's own tests, so it can only forbid; `0x54af1c` for a village that would join, in the place of the ground's worth of 12 | `found_city_problem`, `found_native_city`, `enter_hut` |
+| onGetRushBuyCost | the price of the game goes in | `quote_hurry` |
+
+* **Unit types beyond 127.** No wider word is needed. A city's item is one signed byte in ToTPP too: below -67 it is a unit type less 256 (`0x100037c3`), so -128 to -68 are the types 128 to 188, and 189 is ToTPP's limit. Read so in games with 4096 only. The original's AI (`original-units-1`) still chooses among the first 127.
+* **Questions leave no trace.** What is asked for a person's eyes (the city window, a view) and what the game asks while it plays are kept, counted and given up apart, because a saved game is played again without the looks. A text told in such a question is dropped.
+* **A script that counts how often it is asked** comes to another number at the replay. If the text of onSave is all that differs, the game is loaded and says so in a box; the rules, the world, the log and the draws have to be the same as before.
+
+Not there yet: `city:relocate`, custom resources (one byte more for each tile in a file of version 0x33, `0x100173d7`), the second map.
+
+## Slice 5: the person (2026-12-28)
+
+* **Boxes with a choice are questions.** A hook that only tells something runs as a coroutine; where its box has options or boxes to tick it stops, and goes on with the answer (`Decision::Script`, `Command::AnswerScript`). *Policy:* the game goes on up to the end of the order or the step it is at, and only then the person is asked; in ToTPP it stands still inside the hook. So the turn's macro events come before the rest of an onTurn that asks. Nobody acts before the answer.
+* Hooks whose answer the game waits for, boxes within a script's own coroutine or a function given to `string.gsub`, and games of computers get the first option and the boxes as they are.
+* A box without a choice is told, as before. Several hooks that wait are asked in their order.
+* **onKeyPress** gets the keys pressed on the map while the person may act, by ToTPP's numbers (letters and digits as ASCII, 161 to 169 the keypad, 176 to 187 F1 to F12, 192 to 199 the arrows, 208 Enter, 210 Escape, 211 Tab, 214 Backspace; 256 more with Shift, 512 with Ctrl). The game does with the key what it does otherwise, as there, but for the digits above the letters: those are the script's alone where one listens.
+* `civ.getActiveUnit()` is the unit in hand, and one a script activates is taken in hand.
+* **Played:** a seat without a will (`totui/examples/scripts_seat.rs`) in the American War, Caesar and Napoléon with `builtin-1`: the mercenaries of the one, all menus and help boxes of the other, saved games that come out the same. A look of the person takes 3 ms in Caesar and 22 in Napoléon.
+
+Not there yet: pictures in boxes, dates by script, `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand, a person's onActivateUnit when a unit is picked and not at its first order.
+
+Mutations: `lua-cities`, `lua-asks` in `docs/evidence/mutations`.

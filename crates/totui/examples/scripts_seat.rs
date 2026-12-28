@@ -28,8 +28,13 @@ fn main() -> Result<(), String> {
     let mut s = seat::begin(&resources, &files, civ, policy, seed, &identity)?;
     let start = Instant::now();
     let (first, mut heard, mut asked) = (s.view().observation.turn, 0, 0u64);
+    let (mut looks, mut looked) = (0u32, std::time::Duration::ZERO);
     loop {
+        let look = Instant::now();
         let v = s.view();
+        if v.phase == Phase::Human {
+            (looks, looked) = (looks + 1, looked + look.elapsed());
+        }
         let new = (v.event_serial - heard).min(v.event_texts.len() as u64) as usize;
         for text in &v.event_texts[v.event_texts.len() - new..] {
             println!("[{}] {}", v.observation.turn, text.replace('\n', " | "));
@@ -79,6 +84,10 @@ fn main() -> Result<(), String> {
         s.phase(),
         start.elapsed().as_secs_f64()
     );
+    println!(
+        "a look of the person takes {:.0} ms",
+        looked.as_secs_f64() * 1e3 / f64::from(looks.max(1))
+    );
     let text = s.checkpoint(&identity);
     let source = Some((files.bytes.as_slice(), files.event_engine()));
     let again = HumanSession::restore_with(resources.rules.clone(), &identity, &text, source)?;
@@ -105,9 +114,12 @@ fn press(s: &mut HumanSession, keys: &[u16], asked: &mut u64) -> Result<(), Stri
                 },
             )?;
             for _ in 0..20 {
-                let Some(decision @ Decision::Script { .. }) = s.view().decision else {
+                let Some(decision) = s.view().decision else {
                     break;
                 };
+                if let Decision::Script { question, .. } = &decision {
+                    println!("key {code}: {} | {:?}", question.title, question.options);
+                }
                 *asked += 1;
                 let command = seat::answer(s, &decision, &serde_json::json!({"answer": 0}))?;
                 seat::submit(s, command)?;

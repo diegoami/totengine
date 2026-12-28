@@ -685,7 +685,12 @@ If one fails, a box says which and why, and the game goes on. So far they are
 told that the scenario has begun, that a turn begins, of battles, of cities won
 and lost and of what they make; they can forbid talks and civil wars, say what a
 city may build, take over battles, call off the end of the game, and change the
-world and its rules; your cities do their work at the start of your turn there; what they ask you is answered with the first choice.
+world and its rules. In these games your cities do their work at the start of
+your turn. A script can ask you something in a box: mark an option with the
+arrow keys, tick what is to be ticked, and Enter answers. It also hears the keys
+you press on the map, by which many scenarios have menus, help and special
+orders; the scenario's own notes say which. The digits above the letters are the
+script's there, and units move by the keypad.
 Starting a scenario replaces a running
 game, and its checkpoints re-verify the scenario file on load.
 

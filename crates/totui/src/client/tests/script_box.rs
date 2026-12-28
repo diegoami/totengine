@@ -88,7 +88,14 @@ fn a_person_answers_a_script_and_its_keys() {
         key(&mut c, "Enter");
         patience -= 1;
         let v = c.view().unwrap();
-        assert!(patience > 0, "{:?} {:?} {:?} {}", v.decision, v.phase, v.event_texts, c.status);
+        assert!(
+            patience > 0,
+            "{:?} {:?} {:?} {}",
+            v.decision,
+            v.phase,
+            v.event_texts,
+            c.status
+        );
     }
     assert!(told);
     assert!(

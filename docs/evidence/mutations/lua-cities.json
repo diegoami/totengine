@@ -1,0 +1,37 @@
+[
+ [
+  "the later shields are the earlier",
+  "let [food, shields, shields_after, trade, trade_after]",
+  "let [food, shields_after, shields, trade, trade_after]"
+ ],
+ [
+  "a city yields less than nothing",
+  "changed.map(|n| n.max(0))",
+  "changed"
+ ],
+ [
+  "who is not there defends",
+  "        if self.units.get(unit).is_some_and(stands) {",
+  "        if self.units.get(unit).is_some() {"
+ ],
+ [
+  "a battle is no battle",
+  "        let battle = true;",
+  "        let battle = false;"
+ ],
+ [
+  "nobody forbids a city",
+  "        (!may).then_some(\"this scenario allows no city here\")",
+  "        (!may).then_some(\"\").filter(|_| false)"
+ ],
+ [
+  "a price below nothing",
+  "Answer::Number(own) => own.max(0)",
+  "Answer::Number(own) => own"
+ ],
+ [
+  "no far types",
+  "    (!(-67..0).contains(&item)).then_some(usize::from(item as u8))",
+  "    (item >= 0).then_some(usize::from(item as u8))"
+ ]
+]

@@ -1,0 +1,42 @@
+[
+  [
+    "the past is heard after a load",
+    "if std::mem::take(&mut self.hearing.loaded) || !self.options.sound {",
+    "if !self.options.sound {"
+  ],
+  [
+    "heard while it is off",
+    "if std::mem::take(&mut self.hearing.loaded) || !self.options.sound {",
+    "if std::mem::take(&mut self.hearing.loaded) {"
+  ],
+  [
+    "the lightest first",
+    "std::cmp::Reverse(cue.weight())",
+    "cue.weight()"
+  ],
+  [
+    "a hail",
+    "            if *room == 0 {",
+    "            if false {"
+  ],
+  [
+    "the others' moves again and again",
+    "self.hearing.known.sights = v.sight_serial;",
+    ""
+  ],
+  [
+    "a missing file of the author's is replaced",
+    "(!name.is_empty() && !name.starts_with('<')).then_some(name)",
+    "(!name.is_empty() && !name.starts_with('<') && !name.starts_with('g')).then_some(name)"
+  ],
+  [
+    "a unit falls in a city as elsewhere",
+    "== Some(1) && !shelter && !missile",
+    "== Some(1) && !missile"
+  ],
+  [
+    "nobody left, again and again",
+    "&& mine && !moving {",
+    "|| mine && !moving {"
+  ]
+]

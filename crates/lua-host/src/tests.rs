@@ -110,6 +110,7 @@ impl Stage {
                 format!("{t} <{}>", all.collect::<Vec<_>>().join(", "))
             }
             ScriptNews::Trouble(t) => format!("! {t}"),
+            ScriptNews::Sound(name) => format!("sound {name}"),
         })
         .collect()
     }
@@ -807,7 +808,7 @@ fn acts_go_through_the_engine() {
         civ.enableTechGroup(t, 3, 2) assert(not pcall(civ.enableTechGroup, t, 8, 0) and not pcall(civ.enableTechGroup, t, 1, 3))
         o:kill() assert(not o.active and o.numUnits == 0)
         assert(not pcall(civ.createUnit, 1, t, at) and not pcall(civ.deleteUnit, nil))
-        civ.playSound('x.wav') civ.playVideo('x.avi') civ.playMusic(3) civ.sleep(100) civ.ui.redrawMap() civ.ui.centerView(at)
+        civ.playVideo('x.avi') civ.playMusic(3) civ.sleep(100) civ.ui.redrawMap() civ.ui.centerView(at)
         civ.endGame(true)",
     );
     assert!(stage.world.game_over.is_some_and(|over| over.endscreens));

@@ -494,7 +494,8 @@ that waits for its order; the city window has them all.
   16 before its fuel runs out. Helicopters need no fuel. A
   Carrier takes every aircraft on its square along, a Submarine its
   missiles. Only Fighters attack Bombers in the open; a missile is used up
-  by its attack. Only Helicopters, like land units, can take an
+  by its attack. A Submarine cannot attack units on land or in a port, only
+  at sea (in games begun with this version). Only Helicopters, like land units, can take an
   undefended city; other aircraft and ships cannot. Moving onto
   an enemy unit asks *Confirm air attack?*.
 - Damaged units heal at the start of your turn if they did not move the

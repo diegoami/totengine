@@ -6,7 +6,7 @@
 //! its dispatcher `0x51b2bf` and the computer civ's unit loop `0x51b414`. `builtin-1` orders what is left:
 //! land units that carry others and kinds of unusual roles, of which the Rules of the game have none. In a new game
 //! the land units of the roles 2 to 4 ([`EVERY_LAND_ROLE`]), those that carry others ([`LAND_CARRIERS`]) and ships of every role
-//! ([`EVERY_SHIP_ROLE`]) are the original's too.
+//! ([`SHIPS_AS_ORIGINAL`]) are the original's too.
 //!
 //! * **The loop is an order.** [`OriginalUnits`] answers [`Order::UnitAi`] until the engine says it is
 //!   done. Each such order runs one visit: the loop's next unit and all its dispatcher runs
@@ -435,10 +435,11 @@ pub(crate) const EVERY_LAND_ROLE: u32 = 262144;
 pub(crate) const LAND_CARRIERS: u32 = 4194304;
 
 /// The correction by which the original's unit AI orders ships of every role it knows, not only warships (2) and
-/// transports (4). In older games `builtin-1` orders them.
-pub(crate) const EVERY_SHIP_ROLE: u32 = 16777216;
+/// transports (4); in older games `builtin-1` orders them. And by which everybody's submarines keep off units on land
+/// ([`WorldState::submarine_refused`]).
+pub(crate) const SHIPS_AS_ORIGINAL: u32 = 16777216;
 
-/// Ships of a role of [`EVERY_SHIP_ROLE`].
+/// Ships of a role of [`SHIPS_AS_ORIGINAL`].
 fn odd_ship(rules: &Rules, type_id: u8) -> bool {
     let t = usize::from(type_id);
     rules.unit_domain(t) == Some(2) && matches!(rules.unit_role(t), Some(0 | 1 | 3 | 5..=7))
@@ -478,7 +479,7 @@ fn admits(rules: &Rules, corrections: u32, type_id: u8) -> bool {
     WorldState::native_kind(rules, type_id)
         || corrections & EVERY_LAND_ROLE != 0 && odd_land_kind(rules, type_id)
         || corrections & LAND_CARRIERS != 0 && land_carrier(rules, type_id)
-        || corrections & EVERY_SHIP_ROLE != 0 && odd_ship(rules, type_id)
+        || corrections & SHIPS_AS_ORIGINAL != 0 && odd_ship(rules, type_id)
 }
 
 impl WorldState {

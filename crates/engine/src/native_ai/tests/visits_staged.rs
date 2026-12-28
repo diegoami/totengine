@@ -681,7 +681,7 @@ fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
     }
     let ships = ship_role(seed).is_some();
     if ships {
-        base.corrections |= crate::native_ai::EVERY_SHIP_ROLE;
+        base.corrections |= crate::native_ai::SHIPS_AS_ORIGINAL;
     }
     let civs: Vec<u8> = (1..8u8)
         .filter(|&c| {
@@ -867,7 +867,7 @@ fn a_ship_role_without_movement_is_never_visited() {
     let rows = &mut rules.sections.get_mut("UNITS").unwrap().rows;
     rows[usize::from(WARSHIP)][3] = "0.".into();
     let mut base = campaign(1, 30).game.world;
-    base.corrections |= crate::native_ai::EVERY_SHIP_ROLE;
+    base.corrections |= crate::native_ai::SHIPS_AS_ORIGINAL;
     let civ = base.living_civs()[0];
     base.techs[usize::from(civ)].fill(0xff);
     let mut stage = Stage::new(base, &rules, 1, civ, 0);

@@ -182,14 +182,10 @@ impl WorldState {
         };
         // A unit without an attack is turned back before the original asks whose friends they are (`0x54d644`).
         let harmless = rules.unit_attack(usize::from(type_id)) == Some(0);
-        // Two sorts of ships never fight here. Those of [`super::EVERY_SHIP_ROLE`] can come to it.
         let ship = rules.unit_domain(usize::from(type_id)) == Some(2)
-            && self.corrections & super::EVERY_SHIP_ROLE != 0;
+            && self.corrections & super::SHIPS_AS_ORIGINAL != 0;
         let envoy_ship = ship && role == Some(ROLE_DIPLOMAT);
-        let flags = rules.unit_flags(usize::from(type_id)).unwrap_or(0);
-        let sub_ashore = ship
-            && flags & crate::combat::FLAG_SUBMARINE != 0
-            && self.map.terrain_at(to.0, to.1) != Some(crate::movement::OCEAN_TERRAIN);
+        let sub_ashore = self.submarine_refused(rules, unit, to.0, to.1);
         let treaty = match treaty {
             TreatyStep::Ally | TreatyStep::Expel { .. } if harmless => TreatyStep::Stop,
             // A submarine is turned back from units on land first of all (`0x54d4b5`).

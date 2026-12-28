@@ -6,7 +6,7 @@
   ],
   [
     "without being asked",
-    "corrections & EVERY_SHIP_ROLE != 0 && odd_ship",
+    "corrections & SHIPS_AS_ORIGINAL != 0 && odd_ship",
     "odd_ship"
   ]
 ]

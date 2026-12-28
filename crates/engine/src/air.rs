@@ -76,6 +76,8 @@ pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
     let types = rules.section("UNITS").map_or(0, |s| s.rows.len());
     let spent = |t| rules.unit_flags(t).unwrap_or(0) & crate::combat::FLAG_ONE_SHOT != 0;
     let concerned = (0..types).any(|t| spent(t) && rules.unit_domain(t) != Some(DOMAIN_AIR));
+    let hides = |t| rules.unit_flags(t).unwrap_or(0) & FLAG_SUBMARINE != 0;
+    let submarines = (0..types).any(|t| hides(t) && rules.unit_attack(t).unwrap_or(0) > 0);
     let by_road = crate::movement::road_steps(rules) != 3;
     let remarks = rules.unit_types() < rules.unit_names().len();
     crate::founding::LATE_FIRST_CITY
@@ -86,6 +88,11 @@ pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
         | crate::treasury::UNTAXED_BARBARIANS
         | (if remarks { UNIT_TABLE } else { 0 })
         | (if concerned { SPENT_ATTACKERS } else { 0 })
+        | (if submarines {
+            crate::native_ai::SHIPS_AS_ORIGINAL
+        } else {
+            0
+        })
         | (if by_road {
             crate::movement::ROAD_STEPS
         } else {
@@ -232,6 +239,15 @@ impl WorldState {
             .iter()
             .any(|&i| self.type_flags(rules, i) & FLAG_CARRIER != 0);
         bomber && !carrier
+    }
+
+    /// Whether `attacker`'s attack on units at `(x, y)` is refused because its type has the submarine's flag and they are not
+    /// at sea (`0x54d4b5`; a port is land). The original asks no more of the type, so that a scenario's land units and
+    /// aircraft with the flag are turned back too, and says nothing (`tools/submarine_step_check.py`).
+    pub(crate) fn submarine_refused(&self, rules: &Rules, attacker: usize, x: u16, y: u16) -> bool {
+        self.corrections & crate::native_ai::SHIPS_AS_ORIGINAL != 0
+            && self.type_flags(rules, attacker) & FLAG_SUBMARINE != 0
+            && self.map.terrain_at(x, y) != Some(crate::movement::OCEAN_TERRAIN)
     }
 
     /// Whether this game plays by a correction the engine got after others had begun: those that asked for it
@@ -384,7 +400,7 @@ pub(crate) mod tests {
             crate::several_maps::SIXTEEN_GROUNDS,
             crate::totpp::SCENARIO_ATTACKS,
             crate::events::EVENTS_AS_ORIGINAL,
-            crate::native_ai::EVERY_SHIP_ROLE,
+            crate::native_ai::SHIPS_AS_ORIGINAL,
         ];
         // 4096 is kept for the scenarios' Lua scripts.
         assert_eq!(
@@ -753,7 +769,9 @@ pub(crate) mod tests {
             | crate::production::UNIT_ENDS_SHIELDS
             | crate::native_ai::EVERY_LAND_ROLE
             | crate::losses::SHIP_TAKES_ALL
-            | crate::treasury::UNTAXED_BARBARIANS;
+            | crate::treasury::UNTAXED_BARBARIANS
+            // Type 32 has the submarine's flag.
+            | crate::native_ai::SHIPS_AS_ORIGINAL;
         assert_eq!(useful_corrections(&rules), SPENT_ATTACKERS | always);
         // With missiles alone there is nothing to correct: those were spent all along.
         let mut missiles = rules.clone();
@@ -788,6 +806,50 @@ pub(crate) mod tests {
             checked += 1;
         }
         assert_eq!((checked, stay), (900, 416));
+    }
+
+    /// Every native vector of `tools/submarine_step_check.py`: whoever has the submarine's flag is turned back from units
+    /// on land, by land, sea or air, and fights at sea. A game without the correction fights everywhere.
+    #[test]
+    fn native_submarine_step_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut rules = rules();
+        let rows = &mut rules.sections.get_mut("UNITS").unwrap().rows;
+        for (id, like, flags) in [
+            (27, 21, "000000000001000"),
+            (46, 42, "100000000001001"),
+            (47, 44, "001000000001000"),
+        ] {
+            rows[id] = rows[like].clone();
+            rows[id][13] = flags.into();
+        }
+        let (mut fought, mut refused) = (0, 0);
+        for line in include_str!("../../../docs/evidence/submarine-step-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            let mut p = probe_world(&base, &rules, &f);
+            // The other rule about one's own attack, of a missile that is spent, is no matter here.
+            p.w.corrections = SPENT_ATTACKERS;
+            let mut old = p.w.clone();
+            p.w.corrections |= crate::native_ai::SHIPS_AS_ORIGINAL;
+            let out = p.w.step_unit(&rules, p.mover, p.dest.0, p.dest.1);
+            let state = p.w.combat_rng.state().to_string();
+            assert_eq!(state, f[14], "CRT state: {line}");
+            check_after(&p.w, &rules, &f, p.origin, p.dest, line);
+            let fights = out.battle.is_some();
+            assert_eq!(fights, f[13] != "0", "{line}");
+            assert_ne!(
+                fights,
+                p.w.submarine_refused(&rules, p.mover, p.dest.0, p.dest.1)
+            );
+            let before = old.step_unit(&rules, p.mover, p.dest.0, p.dest.1);
+            assert!(before.battle.is_some(), "{line}");
+            fought += usize::from(fights);
+            refused += usize::from(!fights);
+        }
+        assert_eq!((fought, refused), (625, 575));
     }
 
     /// Every native vector of `tools/helicopter_capture_check.py` (#564): a

@@ -1810,7 +1810,11 @@ fn a_ship_of_any_role_is_the_unit_ais_in_a_new_game() {
         let native = WorldState::native_kind(&rules, 3);
         assert!(!(native && odd), "{case}");
         assert_eq!(admits(&rules, 0, 3), native, "{case}");
-        assert_eq!(admits(&rules, EVERY_SHIP_ROLE, 3), native || odd, "{case}");
+        assert_eq!(
+            admits(&rules, SHIPS_AS_ORIGINAL, 3),
+            native || odd,
+            "{case}"
+        );
     }
     assert!(!has_odd_ships(&tot_kit::parse_rules(&rules_text())));
 }

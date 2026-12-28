@@ -387,6 +387,7 @@ mod tests {
         let f = tests::Fixture::new();
         let mut client = f.client();
         tests::start(&mut client);
+        tests::unlisted(&mut client);
         tests::dirty_scene(&mut client, 16);
         let press = |client: &mut Client, id: u64, input: &str| {
             let body = format!(
@@ -411,9 +412,11 @@ mod tests {
         };
         let turn = client.view().unwrap().observation.turn;
         let line = "The Nuclear Plant in Athena has melted down.";
+        // The city's name stands in its owner's colour, a part of its own.
+        let told = line.split("Athena").last().unwrap();
         let mut answer = press(&mut client, 70001, r#"{"type":"key","key":"Ctrl+n"}"#);
         for id in 70002..72000 {
-            if answer.contains(line) {
+            if answer.contains(told) {
                 break;
             }
             // The page polls the opponents' turns with ticks and answers dialogs with keys.
@@ -425,7 +428,7 @@ mod tests {
             answer = press(&mut client, id, input);
         }
         assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
-        assert!(answer.contains(line), "{}", client.status);
+        assert!(answer.contains(told), "{}", client.status);
         assert_eq!(client.view().unwrap().observation.turn, turn + 1);
         assert_eq!(tests::news_box(&client)[0], line);
         press(&mut client, 72001, r#"{"type":"key","key":"Enter"}"#);

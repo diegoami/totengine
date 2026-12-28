@@ -37,7 +37,7 @@ Played by the orchestrating session, not by me, on commit `33e7b80d`: seeds 9001
 
 # Second judgement: by the rules the scenario asks for
 
-Written before the games were played, 2026-12-28. The engine is `87cea4d` merged into this branch: main's computer player, and
+Written before the games were played, 2026-12-28. The engine is `87cea4d` merged into this branch (the same files as main `998ce62`, merged while the games ran): main's computer player, and
 ToTPP's rules on, as `Rules.txt` asks: only the beaten unit dies, attacks do not shrink cities, roads and railroads carry three
 and five squares a move. The plan is the one judged above; only its reckoning of roads and railroads was mended.
 

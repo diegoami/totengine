@@ -133,4 +133,79 @@ Written on 2026-12-27, before its games. While `builtin-2` was judged, `original
 
 Better in 12 of 12 seeds in every scenario (chance alone under 0.001), and no single seat is worse. **It holds up.**
 
-**`builtin-2` in every seat**, the same seeds: a warning for whoever wants to watch. In Napoleon and Constantine the fronts hardly move: after a whole game every power holds within 0.4 objectives of what it began with in Napoleon, and within 1.2 in Constantine. The bot keeps its own cities better than it takes well-kept ones. The other six move: in the Fall of Rome the West Romans fall from 35 to 18, in the Bronze Age, Alexander, WWII and Hannibal small powers go under. A game with one or two seats of `builtin-2` among another bot has more to see.
+**`builtin-2` in every seat**, the same seeds: a warning for whoever wants to watch. In Napoleon and Constantine the fronts hardly move: after a whole game every power holds within 0.4 objectives of what it began with in Napoleon, and within 1.2 in Constantine. The bot keeps its own cities better than it takes well-kept ones. The other six move: in the Fall of Rome the West Romans fall from 35 to 18, in the Bronze Age the third power loses half of its objectives, and in the American Civil War the fourth power loses all it had. A game with one or two seats of `builtin-2` among another bot has more to see.
+
+**Second comparison, seeds 1061 to 1072**, merged with `main` dd0b8075, `original-units-1` as it is now:
+
+| | `builtin-1` | `builtin-2` |
+| --- | ---: | ---: |
+| alexander | 0.0 | 11.6 |
+| bronze | 0.0 | 11.7 |
+| civilwar | 14.2 | 30.9 |
+| constantine | 9.8 | 21.8 |
+| fall | 2.8 | 16.7 |
+| hannibal | 9.4 | 25.2 |
+| napoleon | 3.8 | 12.4 |
+| wwii | 8.4 | 18.3 |
+| **all** | **6.0** | **18.7** |
+
+Better in 12 of 12 seeds in every scenario (chance alone under 0.001), no single seat worse. **It holds up against the AI that ships.**
+
+### What the eye sees: the audit again
+
+One bot in all seats, seeds 1 to 4, `builtin-1` → `builtin-2` with the correction, on the merged build.
+
+| | Cities held by one or none | Steps back | Back into a city | Attacks at bad odds | Attacks won | Gold at the end |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| alexander | 90 → 39 % | 29 → 13 % | 51 → 12 % | 8 → 5 % | 87 → 88 % | 4,425 → 106 |
+| bronze | 85 → 56 % | 2 → 4 % | 1 → 4 % | 16 → 11 % | 78 → 87 % | 11,133 → 277 |
+| civilwar | 80 → 65 % | 24 → 18 % | 18 → 13 % | 8 → 25 % | 82 → 79 % | 8,977 → 251 |
+| constantine | 76 → 40 % | 48 → 21 % | 48 → 25 % | 27 → 9 % | 68 → 88 % | 9,197 → 158 |
+| fall | 94 → 48 % | 29 → 21 % | 37 → 18 % | 24 → 14 % | 70 → 82 % | 12,770 → 235 |
+| hannibal | 36 → 32 % | 43 → 8 % | 56 → 8 % | 16 → 31 % | 72 → 72 % | 14,472 → 256 |
+| napoleon | 85 → 27 % | 32 → 22 % | 32 → 20 % | 18 → 6 % | 73 → 91 % | 14,613 → 295 |
+| wwii | 74 → 38 % | 31 → 22 % | 40 → 14 % | 15 → 6 % | 75 → 92 % | 11,571 → 380 |
+
+What did not get better:
+
+- **Attacks at bad odds** rose in the American Civil War (8 → 25 %) and in Hannibal (16 → 31 %).
+- **Among its own kind it takes few cities.** Cities that changed hands in one game (seed 1, same bot in all seats, `original-units-1` / `builtin-1` / `builtin-2`): Napoleon 49 / 270 / 6, Constantine 30 / 170 / 9, Alexander 27 / 116 / 12, Fall of Rome 113 / 162 / 60, Bronze Age 171 / 390 / 123. Much of `builtin-1`'s was empty cities passing to and fro.
+- **A strong city stops it.** In the first game below more than a hundred Huns stand around Rome at the end, and its four defenders hold.
+- **Ships** still carry nobody.
+
+### Seconds a game
+
+Seed 1, one bot in all seats, to the deadline, one game at a time on an idle machine; in brackets the slowest turn.
+
+| | Turns | `original-units-1` | `builtin-1` | `builtin-2` |
+| --- | ---: | ---: | ---: | ---: |
+| alexander | 149 | 5 (0.08) | 6 (0.08) | 3 (0.04) |
+| bronze | 149 | 20 (0.17) | 20 (0.17) | 20 (0.27) |
+| civilwar | 83 | 7 (0.25) | 5 (0.10) | 5 (0.09) |
+| constantine | 185 | 42 (0.39) | 48 (0.49) | 19 (0.22) |
+| fall | 111 | 18 (0.23) | 16 (0.18) | 17 (0.38) |
+| hannibal | 203 | 46 (0.33) | 50 (0.40) | 59 (0.64) |
+| napoleon | 119 | 11 (0.16) | 21 (0.25) | 12 (0.16) |
+| wwii | 45 | 10 (0.32) | 11 (0.37) | 10 (0.24) |
+
+## 5. Games worth watching
+
+Chosen from the judged games of the second comparison because the seat gained much, so they are the best of twelve and not the usual course. Each was played again on the final build and looked at in the browser. The other seats are the original's AI.
+
+**The Huns overrun the Balkans** (Fall of Rome, seed 1072): from 10 cities and 8 objectives to 46 and 35, more than any other power, with the siege of Rome at the end. With `original-units-1` or `builtin-1` in their seat the same seed leaves them one city. The usual game of `builtin-2` there: 18.8 objectives.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=FallRome/ROMFALL.scn --seed=1072 --bots=original-units-1,7=builtin-2 --follow=Huns
+```
+
+**Alexander goes east** (Alexander, seed 1071): Macedonia from 3 cities and 7 objectives to 16 and 17, most of it in the last forty turns, against a Persia that itself grows from 8 cities to 24. With the original's AI Macedonia ends at 8 objectives. The usual game: 11.6.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/ALEXANDR/Alexandr.scn --seed=1071 --bots=original-units-1,1=builtin-2 --follow=1
+```
+
+**The Confederates cross the Ohio** (American Civil War, seed 1062): from 26 objectives to 37, with Louisville, Cincinnati and Indianapolis, while the Federals fall from 30 to 23. With the original's AI the Confederates end at 25. The usual game: 29.9.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/CIVILWAR/civilwar.SCN --seed=1062 --bots=original-units-1,6=builtin-2 --follow=6
+```

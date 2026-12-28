@@ -205,7 +205,15 @@ scenario: steps, fights, cities, wonders and what a scenario's author has
 chosen. **Shift+S** switches them on and off; **Game > Game Options** has the
 volume as well. A browser lets a page be heard after your first key or click
 on it only. Without an installation, or without a sound device, the game is
-silent. There is no music yet.
+silent. There is no music yet. **Test sound**, beside the volume, plays two
+notes that need no installation, and tries the device again if it failed.
+
+*The desktop version in WSL* is heard through Windows: WSLg (Windows 11, or a
+current WSL on Windows 10) sets `PULSE_SERVER`, and SDL finds it if the package
+`libpulse0` is there. If it stays silent: `echo $PULSE_SERVER` should name
+`/mnt/wslg/PulseServer`; then `sudo apt install libpulse0`, and
+`wsl --shutdown` in Windows starts WSL and its sound anew. The browser version
+does not need any of this.
 
 **The list of events** at the right tells what your civilization saw and heard
 while the others moved: fights, cities taken, wars and treaties, what their
@@ -807,7 +815,8 @@ events says so. A game saved before this was built goes on as it began.
   winter and units can lose strength. What a unit has already spent of its
   movement stays spent.
 
-The pictures do not change with them yet. In Fortress Europe the winter of
+The names and pictures change with them: snow on the ground, and units that
+look as their author drew them for that year. In Fortress Europe the winter of
 November 1943 comes on turn 19, as its file has it.
 
 A few scenarios of this kind play only their first part yet, and some have

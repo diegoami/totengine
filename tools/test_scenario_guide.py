@@ -79,6 +79,28 @@ class GuideTests(unittest.TestCase):
         text = "\n".join(guide.section(entry({guide.OWN: row})))
         self.assertIn("count as lost for all: 1 of 2 with ToTEngine's own for all.", text)
 
+    def test_a_game_the_author_ends_early_is_lost_where_it_is_known_to_be(self):
+        path = "Scenario/Hannibal/Hannibal.scn"
+        fallen = {**game(1, (17, 28), (None, None)), "verdict": [None] * 8, "deadline": None, "rounds": 80}
+        games = {1: fallen, 2: game(2, (16, 0), (1, 4))}
+        row = guide.counted(games, fact(), path)
+        self.assertEqual((row["ended"], row["civs"]["1"]["counts"]), (1, [0, 1, 0, 0, 1]))
+        with self.assertRaises(SystemExit):
+            guide.counted(games, fact(), "Scenario/A TALE/tale.scn")
+        # Who is left alone has won all the same.
+        alone = {**fallen, "end_cities": [0, 9, 0, 0, 0, 0, 0, 0]}
+        self.assertNotIn("ended", guide.counted({1: alone}, fact(), path))
+        page = "\n".join(guide.section(entry({guide.OWN: row}, path=path)))
+        self.assertIn("In some games Hannibal falls, and an event of the author ends the game as lost for the Ones before the last date: "
+                      "1 of 2 with ToTEngine's own for all.", page)
+
+    def test_a_scenario_that_asks_for_the_patch_is_marked(self):
+        won = entry({guide.OWN: result(("1", [0, 2, 0, 1, 0], 2, 16, 1))}, name="Asks", path="FallRome/ROMFALL.scn")
+        page = guide.render({"commit": None, "scenarios": [won, entry(won["results"])]})
+        self.assertIn("[Asks](#asks) † | Ones |", page)
+        self.assertIn("[A Tale](#a-tale) | Ones |", page)
+        self.assertEqual(page.count("with `--totpp=off`"), 1)
+
     def test_only_sound_games_count(self):
         games = {1: game(1, (29, 3), (0, 4), gaps=7), 2: game(2, (16, 3), (1, 4)), 3: game(3, (4, 3), (4, 4))}
         row = guide.counted(games, fact())

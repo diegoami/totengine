@@ -12,6 +12,9 @@ use crate::sounds::Pcm;
 const RATE: i32 = 44_100;
 /// So many are heard at once, as in the original (`0x59490b`); a new one waits for nobody and is left out.
 const VOICES: usize = 5;
+/// The sum never gets louder than this: it is turned down at once, and up again within about a third of a second.
+const CEILING: f32 = 0.95;
+const RECOVERY: f32 = 0.000_2;
 
 struct Voice {
     pcm: Arc<Pcm>,
@@ -19,21 +22,34 @@ struct Voice {
     wait: u64,
     /// Where in the sound it is, in frames of its own.
     at: f64,
+    /// It begins again at its end, until it is taken away.
+    again: bool,
 }
 
 struct Mixer {
     voices: Vec<Voice>,
     gain: f32,
+    /// How far the sum is turned down just now, 1 for not at all.
+    held: f32,
     /// Frames of the device in a second.
     rate: f64,
 }
 
 impl Mixer {
     fn add(&mut self, pcm: Arc<Pcm>, after: u32) {
-        if self.voices.len() < VOICES {
-            let wait = (f64::from(after) / 1000. * self.rate) as u64;
-            self.voices.push(Voice { pcm, wait, at: 0. });
+        if self.voices.iter().filter(|v| !v.again).count() < VOICES {
+            self.voice(pcm, after, false);
         }
+    }
+
+    fn voice(&mut self, pcm: Arc<Pcm>, after: u32, again: bool) {
+        let wait = (f64::from(after) / 1000. * self.rate) as u64;
+        self.voices.push(Voice {
+            pcm,
+            wait,
+            at: 0.,
+            again,
+        });
     }
 }
 
@@ -53,6 +69,9 @@ impl AudioCallback for Mixer {
                     voice.wait -= 1;
                     continue;
                 }
+                if voice.again && voice.at >= last as f64 {
+                    voice.at -= last as f64;
+                }
                 let frame = voice.at as usize;
                 if frame >= last {
                     break;
@@ -68,11 +87,17 @@ impl AudioCallback for Mixer {
                 voice.at += step;
             }
         }
-        for sample in out.iter_mut() {
-            *sample = sample.clamp(-1., 1.);
+        for pair in out.as_chunks_mut::<2>().0 {
+            let peak = pair[0].abs().max(pair[1].abs());
+            self.held += (1. - self.held) * RECOVERY;
+            if peak * self.held > CEILING {
+                self.held = CEILING / peak;
+            }
+            pair.iter_mut().for_each(|sample| *sample *= self.held);
         }
-        self.voices
-            .retain(|v| (v.at as usize) < v.pcm.samples.len() / usize::from(v.pcm.channels));
+        self.voices.retain(|v| {
+            v.again || (v.at as usize) < v.pcm.samples.len() / usize::from(v.pcm.channels)
+        });
     }
 }
 
@@ -81,6 +106,8 @@ pub(super) struct Speaker {
     device: Option<AudioDevice<Mixer>>,
     failed: bool,
     heard: u64,
+    /// The number of what goes on and on.
+    drums: Option<u64>,
 }
 
 impl Speaker {
@@ -90,6 +117,7 @@ impl Speaker {
             device: None,
             failed: false,
             heard: 0,
+            drums: None,
         }
     }
 
@@ -103,6 +131,7 @@ impl Speaker {
         let device = audio.open_playback(None, &wanted, |spec| Mixer {
             voices: Vec::new(),
             gain: 0.,
+            held: 1.,
             rate: f64::from(spec.freq.max(1)),
         })?;
         device.resume();
@@ -113,37 +142,62 @@ impl Speaker {
     pub(super) fn hear(
         &mut self,
         cues: &[SoundCue],
+        drums: Option<&SoundCue>,
         volume: u8,
         mut sound: impl FnMut(&str) -> Option<Arc<Pcm>>,
     ) -> Option<String> {
         let heard = self.heard;
         self.heard = cues.iter().map(|c| c.serial).fold(heard, u64::max);
-        if self.failed {
+        // Whoever asks for the test sound has perhaps mended something.
+        let again = |c: &SoundCue| c.serial > heard && c.name == super::sound::TONE;
+        if self.failed && !cues.iter().any(again) {
             return None;
         }
+        self.failed = false;
         let gain = (f32::from(volume) / 10.).powi(2);
         let fresh = cues.iter().filter(|c| c.serial > heard && volume > 0);
         let fresh: Vec<_> = fresh
             .filter_map(|c| Some((sound(&c.name)?, c.after)))
             .collect();
+        let drums = drums.filter(|_| volume > 0);
+        let change = drums.map(|d| d.serial) != self.drums;
+        let drums = drums.filter(|_| change);
+        let beat = drums.and_then(|d| Some((sound(&d.name)?, d.after)));
         if self.device.is_none() {
-            if fresh.is_empty() {
+            if fresh.is_empty() && beat.is_none() {
                 return None;
             }
             match self.open() {
                 Ok(device) => self.device = Some(device),
                 Err(why) => {
                     self.failed = true;
-                    return Some(why);
+                    return Some(advice(&why, std::path::Path::new("/mnt/wslg").exists()));
                 }
             }
         }
         let mut mixer = self.device.as_mut()?.lock();
         mixer.gain = gain;
+        if change {
+            self.drums = drums.map(|d| d.serial);
+            mixer.voices.retain(|v| !v.again);
+            if let Some((pcm, after)) = beat {
+                mixer.voice(pcm, after, true);
+            }
+        }
         for (pcm, after) in fresh {
             mixer.add(pcm, after);
         }
         None
+    }
+}
+
+/// What the person can do about it. `wsl`: Linux within Windows, where sound goes through a PulseAudio server of Windows'.
+fn advice(why: &str, wsl: bool) -> String {
+    let why = why.trim().trim_end_matches('.');
+    if wsl {
+        format!("No sound ({why}). Try: sudo apt install libpulse0, then \"wsl --shutdown\" in Windows; or the browser version.")
+    } else {
+        format!("No sound ({why}). Game > Game Options has a test sound, which tries again.")
     }
 }
 
@@ -155,6 +209,7 @@ mod tests {
         Mixer {
             voices: Vec::new(),
             gain: 1.,
+            held: 1.,
             rate: 44_100.,
         }
     }
@@ -181,18 +236,46 @@ mod tests {
     }
 
     #[test]
-    fn loud_ones_do_not_turn_over_and_the_sixth_is_left_out() {
+    fn five_loud_ones_stay_below_the_ceiling_and_the_sixth_is_left_out() {
         let mut m = mixer();
         for _ in 0..12 {
-            m.add(pcm(44_100, 1, &[30_000; 4]), 0);
+            m.add(pcm(44_100, 1, &[-32_768; 4]), 0);
         }
         assert_eq!(m.voices.len(), VOICES);
         let mut out = [0.; 4];
         m.callback(&mut out);
-        assert_eq!(out, [1.; 4]);
+        let peak = |out: &[f32]| out.iter().fold(0f32, |p, s| p.max(s.abs()));
+        assert!((0.94..=CEILING + 1e-6).contains(&peak(&out)), "{out:?}");
         assert_eq!(m.voices.len(), VOICES, "they go on at the next call");
         m.callback(&mut out);
         assert!(m.voices.is_empty());
+        // One that is not loud is as it was again, a while later.
+        m.callback(&mut vec![0.; 200_000]);
+        m.add(pcm(44_100, 1, &[16_384; 2]), 0);
+        m.callback(&mut out);
+        assert!((peak(&out) - 0.5).abs() < 0.001, "{out:?}");
+    }
+
+    #[test]
+    fn drums_go_on_beside_the_five_until_they_are_taken_away() {
+        let mut m = mixer();
+        m.voice(pcm(44_100, 1, &[8192, 16_384, 0]), 0, true);
+        for _ in 0..6 {
+            m.add(pcm(44_100, 1, &[0; 2]), 0);
+        }
+        assert_eq!(m.voices.len(), VOICES + 1);
+        let mut out = [0.; 14];
+        m.callback(&mut out);
+        let left: Vec<f32> = out.iter().step_by(2).copied().collect();
+        assert_eq!(left, [0.25, 0.5, 0., 0.25, 0.5, 0., 0.25]);
+        assert_eq!(m.voices.len(), 1);
+    }
+
+    #[test]
+    fn the_advice_names_what_wsl_needs() {
+        let said = advice("dsp: No such audio device.", true);
+        assert!(said.starts_with("No sound (dsp: No such audio device). Try: sudo apt"));
+        assert!(said.len() <= 160 && !advice("x", false).contains("apt"));
     }
 
     #[test]

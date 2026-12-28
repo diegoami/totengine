@@ -693,11 +693,12 @@ const cases = {
       return page.evaluate(() => begun.length);
     };
     assert.equal(await show(frame(2, "Two", { volume: 7, sounds: [cue(1, "old.wav"), cue(2, "early.wav")] })), 0);
-    assert.match(await page.locator("#error").textContent(), /^Sound begins with your first key/);
+    assert.match(await page.locator("#hint").textContent(), /Sound begins with your first key/);
+    assert.equal(await page.locator("#error").textContent(), "");
     host.state = frame(3, "Three", { volume: 7, sounds: [cue(2, "early.wav")] });
     await page.keyboard.press("c");
     await painted(page, 3);
-    assert.equal(await page.locator("#error").textContent(), "");
+    assert.equal(await page.locator("#hint").textContent(), "");
     const both = [cue(3, "a b.wav"), cue(4, "gone.wav")];
     assert.equal(await show(frame(4, "Four", { volume: 7, sounds: both })), 1);
     assert.deepEqual(await page.evaluate(() => begun[0]), [2, 2, 0.5]);
@@ -706,8 +707,39 @@ const cases = {
     assert.equal(await show(frame(6, "Six", { volume: 0, sounds: [cue(5, "a b.wav")] })), 1);
     assert.equal(await show(frame(7, "Seven", { volume: 7, sounds: [cue(6, "a b.wav")] })), 2);
     assert.deepEqual(host.sounds, ["a b.wav", "gone.wav"]);
+    // What goes on and on begins once and stops when the frame names it no more.
+    const drums = { drums: cue(7, "a b.wav"), volume: 7 };
+    assert.equal(await show(frame(8, "Eight", drums)), 3);
+    assert.equal(await show(frame(9, "Nine", drums)), 3);
+    assert.equal(await page.evaluate(() => drums.source.loop), true);
+    assert.equal(await show(frame(10, "Ten", { volume: 7 })), 3);
+    assert.equal(await page.evaluate(() => drums), null);
     for (const [i, odd] of [{ volume: "loud" }, { sounds: 5, volume: 7 }, { sounds: [null], volume: 7 }, {}].entries())
-      assert.equal(await show(frame(8 + i, `Odd ${i}`, odd)), 2);
+      assert.equal(await show(frame(11 + i, `Odd ${i}`, odd)), 3);
+    assert.deepEqual(host.errors, []);
+  },
+
+  // Five at once, each as loud as can be, do not break up; one alone that is not loud stays as it is.
+  async "loud sounds together stay below the full loudness"(browser) {
+    const { page, host } = await open(browser, frame(1, "One"));
+    await painted(page, 1);
+    const peak = (sounds, level) => page.evaluate(async ([sounds, level]) => {
+      const audio = new OfflineAudioContext(2, 22050, 44100), way = soundWay(audio);
+      const buffer = audio.createBuffer(1, 11025, 22050), data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = level * (Math.floor(i / 25) % 2 ? 1 : -1);
+      for (let n = 0; n < sounds; n++) {
+        const source = audio.createBufferSource();
+        source.buffer = buffer;
+        source.connect(way);
+        source.start();
+      }
+      const out = (await audio.startRendering()).getChannelData(0);
+      return out.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+    }, [sounds, level]);
+    const [five, one] = [await peak(5, 1), await peak(1, 0.2)];
+    assert(five < 0.97 && five > 0.5, `five: ${five}`);
+    assert(one > 0.17 && one < 0.23, `one: ${one}`);
+    console.log(`     peaks: five loud ones ${five.toFixed(2)}, one quiet one (0.2) ${one.toFixed(2)}`);
     assert.deepEqual(host.errors, []);
   },
 

@@ -72,12 +72,9 @@ let transientError = false;
 // The host has restarted since this page loaded: its token is refused, so
 // only a reload can help and no later message replaces that one (#291).
 let staleHost = false;
-// What is said where there is no error: that the page cannot be heard yet (#322).
-let soundHint = "";
 function showError(s, transient = false) {
   if (staleHost) return;
   transientError = transient;
-  s ||= soundHint;
   error.textContent = s;
   error.style.display = s ? "block" : "none";
 }
@@ -311,18 +308,34 @@ setInterval(() => {
 let paintSerial = 0, pixelsSent = 0;
 // Sound (#322). Browsers let a page be heard after its first key or click only.
 let audio = null, loudness = null, heard = null, soundsOf = "", playing = 0;
-const soundBuffers = new Map();
-function wakeSound() {
-  if (soundHint) {
-    const shown = error.textContent === soundHint;
-    soundHint = "";
-    if (shown) showError("");
+const soundBuffers = new Map(), SOUNDS_AT_ONCE = 5;
+// The volume, and after it what keeps several loud sounds at once from breaking up: a compressor, and a curve that bends
+// what still gets through, up to five times the full loudness, to below 1.
+function soundWay(audio) {
+  const gain = audio.createGain(), press = audio.createDynamicsCompressor();
+  const fifth = audio.createGain(), curve = audio.createWaveShaper();
+  Object.assign(press.threshold, { value: -9 });
+  Object.assign(press.knee, { value: 6 });
+  Object.assign(press.ratio, { value: 12 });
+  Object.assign(press.attack, { value: 0.002 });
+  Object.assign(press.release, { value: 0.2 });
+  // Such a compressor makes everything louder by about a half; that is taken back here.
+  fifth.gain.value = 0.65 / SOUNDS_AT_ONCE;
+  const points = new Float32Array(4097);
+  for (let i = 0; i < points.length; i++) {
+    const x = (i / 2048 - 1) * SOUNDS_AT_ONCE, over = Math.abs(x) - 0.7;
+    points[i] = over <= 0 ? x : Math.sign(x) * (0.7 + 0.25 * Math.tanh(over / 0.25));
   }
+  curve.curve = points;
+  gain.connect(press).connect(fifth).connect(curve).connect(audio.destination);
+  return gain;
+}
+function wakeSound() {
+  document.querySelector("#hint").textContent = "";
   if (!audio) {
     try {
       audio = new AudioContext();
-      loudness = audio.createGain();
-      loudness.connect(audio.destination);
+      loudness = soundWay(audio);
     } catch {
       audio = null;
       return;
@@ -356,13 +369,28 @@ async function playSound(cue) {
   const buffer = await soundBuffer(cue.name);
   const late = performance.now() - asked;
   // What comes much too late belongs to nothing on the screen any more.
-  if (!buffer || late > 2000 || playing >= 5) return;
+  if (!buffer || late > 2000 || playing >= SOUNDS_AT_ONCE) return;
   const source = audio.createBufferSource();
   source.buffer = buffer;
   source.connect(loudness);
   source.onended = () => playing--;
   playing++;
   source.start(audio.currentTime + Math.max(0, (cue.after || 0) - late) / 1000);
+}
+// One that goes on and on while the frame names it: the drums of an audience, after its fanfare.
+let drums = null;
+async function beatDrums(cue) {
+  if ((cue?.serial ?? null) === (drums?.serial ?? null)) return;
+  drums?.source?.stop();
+  const mine = (drums = cue ? { serial: cue.serial, source: null } : null);
+  if (!mine) return;
+  const buffer = await soundBuffer(cue.name);
+  if (!buffer || drums !== mine) return;
+  mine.source = audio.createBufferSource();
+  mine.source.buffer = buffer;
+  mine.source.loop = true;
+  mine.source.connect(loudness);
+  mine.source.start(audio.currentTime + (cue.after || 0) / 1000);
 }
 // Every sound has a number: a page plays those above the last it knows, and none of those before it was opened.
 function hear(next) {
@@ -374,12 +402,12 @@ function hear(next) {
     soundBuffers.clear();
   }
   const volume = next.volume || 0;
+  if (audio) beatDrums(volume ? next.drums : null);
   if (loudness) loudness.gain.value = (volume / 10) ** 2;
   if (!fresh.length || !volume) return;
   if (!audio) {
-    // It stays until then, where no other message stands.
-    soundHint = "Sound begins with your first key or click on this page";
-    if (!error.textContent) showError("");
+    // No fault, so not where errors stand.
+    document.querySelector("#hint").textContent = "🔇 Sound begins with your first key or click";
     return;
   }
   for (const cue of fresh) playSound(cue);

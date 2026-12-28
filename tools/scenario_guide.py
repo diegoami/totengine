@@ -119,6 +119,14 @@ CATALOGUE = [
 BEFORE_CHRIST = ("Alexandr.scn", "Hannibal.scn", "RomCivWars.SCN")
 
 
+#: Whose rules ask for those of the community's patch (`@COSMIC2`), by folder; see `docs/totpp.md`.
+TOTPP = ("Scenario/ToT_AE-1200BC/", "Scenario/Hannibal/", "Scenario/ToT_Constantine/", "FallRome/")
+#: Where the author's own event ends the game as lost for the one whose objectives decide, and what sets it off. A game's
+#: line says only that it ended early. Hannibal has one more such event, a win: Carthage takes Rome in its fifth part.
+#: That one has not happened in the games counted, or it would have to be told apart here.
+ENDED = {"Scenario/Hannibal/Hannibal.scn": "Hannibal falls"}
+
+
 def key_of(path):
     return Path(path).with_suffix("").as_posix().replace("/", "_").replace(" ", "-").lower()
 
@@ -177,7 +185,7 @@ def conqueror(game):
     return left[0] if game["deadline"] is None and len(left) == 1 else None
 
 
-def judged(game):
+def judged(game, path=None):
     """The game with a verdict for everybody: who conquers all others has won decisively, and they have lost.
     An event can also remove every civilization; then all have lost."""
     if None not in game["verdict"][1:]:
@@ -185,6 +193,8 @@ def judged(game):
     if not any(game["end_cities"][1:]):
         return {**game, "verdict": [4] * 8, "nobody": True}
     winner = conqueror(game)
+    if winner is None and path in ENDED:
+        return {**game, "verdict": [4] * 8, "ended": True}
     if winner is None:
         raise SystemExit(f"seed {game['seed']}: the game ended before its last turn and nobody conquered it")
     return {**game, "verdict": [0 if civ == winner else 4 for civ in range(8)], "conquest": game["rounds"]}
@@ -195,14 +205,16 @@ def shown_as(game, civ):
     return {**show, "conquest": game["conquest"]} if game.get("conquest") and show["verdict"] == 0 else show
 
 
-def counted(games, fact):
+def counted(games, fact, path=None):
     """How often each civ that counts won with this line-up, and the game to show: a decisive victory before a marginal
     one, then the earliest seed. Only sound games count; how many were not is kept."""
     played = len(games)
-    games = {seed: judged(g) for seed, g in games.items() if not g["gaps"]}
+    games = {seed: judged(g, path) for seed, g in games.items() if not g["gaps"]}
     row = {"games": len(games), "faulty": played - len(games), "seconds": round(sum(g["seconds"] for g in games.values()) / len(games)), "civs": {}}
     if gone := sum(g.get("nobody", False) for g in games.values()):
         row["nobody"] = gone
+    if early := sum(g.get("ended", False) for g in games.values()):
+        row["ended"] = early
     for civ in seats(fact):
         verdicts = [g["verdict"][civ] for g in games.values()]
         best = min(games.values(), key=lambda g: (g["verdict"][civ], 0 if g["verdict"][civ] < 2 else -g["end"][civ], g["seed"]))
@@ -234,7 +246,7 @@ def gather(args):
                 continue
             games = arena.load(file)
             if any(not g["gaps"] for g in games.values()):
-                entry["results"][lineup] = counted(games, fact)
+                entry["results"][lineup] = counted(games, fact, path)
             else:
                 entry["faulty"][lineup] = len(games)
         if not finished(entry, len(line_ups(fact)), args.games):
@@ -244,7 +256,7 @@ def gather(args):
                 file = games_file(args.out, path, lineup)
                 games = arena.load(file) if file.exists() else {}
                 if len(games) >= args.games and any(not g["gaps"] for g in games.values()):
-                    entry["results"][lineup] = counted(games, fact)
+                    entry["results"][lineup] = counted(games, fact, path)
         scenarios.append(entry)
     DATA.write_text(json.dumps({"commit": None, "scenarios": scenarios}, indent=1, ensure_ascii=False) + "\n")
 
@@ -281,7 +293,7 @@ def replay(args):
         env = {**arena.os.environ, "CIVTOT_HOME": str(args.home)}
         line = subprocess.run(arena.command(words, [want["seed"]]), capture_output=True, text=True, env=env).stdout
         game = json.loads(line) if line.strip() else None
-        got = shown_as(judged(game), int(civ)) if game else {}
+        got = shown_as(judged(game, entry["path"]), int(civ)) if game else {}
         return {**got, "faulty": True} if game and game["gaps"] else got
 
     tasks = [(entry, lineup, civ, row["show"]) for entry in data["scenarios"] for lineup, civ, row in shown(entry)]
@@ -343,6 +355,9 @@ def section(entry):
     whose = f"The objectives of the {entry['civs'][str(o['protagonist'])]} decide" if o["protagonist"] else "Each civilization is judged by its own objectives"
     out.append(f"{whose}: {marginal} of {o['total']} points are a marginal victory, {decisive} a decisive one; {bad} or fewer a "
                f"marginal defeat, {worst} or fewer a decisive one.")
+    if entry["path"].startswith(TOTPP):
+        out.append("† Its author asks for rules of the community's patch ToTPP, such as no stack kills. These games follow them; "
+                   "with `--totpp=off` the same seed plays another game.")
     if entry["original"]:
         out.append(f"The original's AI cannot play it yet: {entry['original']}.")
     for lineup, games in entry["faulty"].items():
@@ -361,6 +376,10 @@ def section(entry):
     gone = [f"{r['nobody']} of {r['games']} with {bots(l, entry)}" for l, r in entry["results"].items() if r.get("nobody")]
     if gone:
         out += ["", f"In some games an event of the scenario removes every civilization before the last date, and they count as lost for all: {'; '.join(gone)}."]
+    early = [f"{r['ended']} of {r['games']} with {bots(l, entry)}" for l, r in entry["results"].items() if r.get("ended")]
+    if early:
+        out += ["", f"In some games {ENDED[entry['path']]}, and an event of the author ends the game as lost for the "
+                    f"{entry['civs'][str(o['protagonist'])]} before the last date: {'; '.join(early)}."]
     silent = [bots(l, entry) for l, r in entry["results"].items() if not any(told(entry, l, c, x["counts"]) for c, x in r["civs"].items())]
     if silent:
         out += ["", f"No civilization won with {' or with '.join(silent)}, {result['games']} games each."]
@@ -386,6 +405,10 @@ def commands(entry, lineup, seed, civ=None):
             f"cargo run --release -p totui --features desktop --bin totdesktop -- {w}", "```"]
 
 
+#: On which commits the games were counted. The replay names its own.
+COUNTED = ("most were counted on engine commit `4d5b8244`, the four scenarios that a later correction changed on `a3dc3a50`, "
+           "and every game a command starts was replayed on the commit above")
+
 HEAD = """# Scenarios to watch, and who comes out ahead
 
 **These are games of computer players among themselves.** They show which side comes out ahead with which AI. They are not a way to win: nobody plays to a plan here, and a seed only starts the same game again.
@@ -396,7 +419,7 @@ Each scenario plays itself: a computer player for every civilization, and you lo
 
 **Two kinds of computer player.** "The original's AI" is the original game's, ported; "ToTEngine's own" is ours and weaker.{second} The same file, players and seed play the same game until computer play changes.
 
-**What a win is.** Points are the scenario's objectives, a major one three points, as ToTPP counts them with `[MajorObjective]` on. Without that in your `TOTPP.ini` the clients count each ordinary objective once and the major ones not at all, and may show another verdict. The tables say how a civilization fared by the scenario's own thresholds at its last turn. Where the objectives of one civilization decide, its defeat is a victory of the others; the tables count its own. Where each is judged by its own, they name the winners and whoever has a computer player of its own. *Games* are the sound ones; they were counted while the engine was still changing, so a count can be off by a game, but every game a command starts was replayed on the commit above. *Faulty* ones, in which the original's AI came to something ToTEngine does not have yet, are left out of everything else. *About a game* is roughly how long one took without pictures on a small server that played four or more at a time, some of them with an earlier and slower build; alone it is quicker.
+**What a win is.** Points are the scenario's objectives, a major one three points, as ToTPP counts them with `[MajorObjective]` on. Without that in your `TOTPP.ini` the clients count each ordinary objective once and the major ones not at all, and may show another verdict. The tables say how a civilization fared by the scenario's own thresholds at its last turn. Where the objectives of one civilization decide, its defeat is a victory of the others; the tables count its own. Where each is judged by its own, they name the winners and whoever has a computer player of its own. *Games* are the sound ones; {counted}. *Faulty* ones, in which the original's AI came to something ToTEngine does not have yet, are left out of everything else. *About a game* is roughly how long one took without pictures on a small server that played four at a time; alone it is quicker.
 
 **Scenarios of the older editions and of the Scenario League** are not part of Test of Time. [The list of all scenarios](scenarios.md) says where each comes from; put it into the folder named here, with everything that lay beside it. ToTEngine converts an older file when it opens it, and plays it by Test of Time's rules.
 
@@ -429,7 +452,8 @@ def glance(data):
             lineup, civ, row = shown(entry)[0]
             c = row["counts"]
             who = entry["civs"][civ] if row["show"]["verdict"] < 2 else "nobody"
-            lines.append(f"| {entry['age']} | {link} | {who} | {bots(lineup, entry)} | {f'{sum(c[:2])} of {sum(c)}' if row['show']['verdict'] < 2 else ''} |")
+            lines.append(f"| {entry['age']} | {link}{' †' if entry['path'].startswith(TOTPP) else ''} | {who} | {bots(lineup, entry)} | {f'{sum(c[:2])} of {sum(c)}' if row['show']['verdict'] < 2 else ''} |")
+    lines += ["", "† Its author asks for [rules of the community's patch ToTPP](totpp.md), and these games follow them."]
     lines += ["", f"**Nobody can win these**, for they set no objectives; they can be watched all the same: {'; '.join(none)}.", ""]
     if later:
         lines += [f"**Not played enough to say**: {'; '.join(later)}.", ""]
@@ -443,7 +467,7 @@ def render(data):
         state += (" Computer play changes after that commit: on a newer version the same seed plays another game. To see the games of this page, "
                   f"`git checkout {commit[:8]}` first.")
     second = f' "ToTEngine\'s second" is ours as well and newer, `{SECOND}` in the commands.' if any(SECOND in e["results"] for e in data["scenarios"]) else ""
-    lines = [HEAD.format(state=state, second=second), *glance(data)]
+    lines = [HEAD.format(state=state, second=second, counted=COUNTED), *glance(data)]
     for age in AGES:
         entries = [e for e in data["scenarios"] if e["age"] == age and not waits(e)]
         if entries:

@@ -72,7 +72,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
-- **Eight more scenarios change by themselves** (#937): in new games of Dictator VII, A House Divided, the Battle of France, Burma, Fortress Europe, Germanicus, the Korean War Redux and Vietnam the rules change with the seasons and the war when the author's message comes; no batch file is needed. Dictator VII changes its events too. Names and pictures of units are still those of the first set.
+- **Eight more scenarios change by themselves** (#937): in new games of Dictator VII, A House Divided, the Battle of France, Burma, Fortress Europe, Germanicus, the Korean War Redux and Vietnam the rules change with the seasons and the war when the author's message comes; no batch file is needed. Dictator VII changes its events too.
 - In Hannibal a line in the list of events says so when a part begins whose city is taken already; the author wants the cities taken in the order of the events.
 - **No event is lost** (#937). New games read a scenario's events as the original does, whatever slips its author has made: Warlords of China has 75 events more, Red October 37, the Korean War 25, and in Fortress Europe and the Spanish Civil War the units arrive where a remark stands behind the place. Games saved before go on as they began.
 - **Attacks of a turn**: where a scenario's rules have ToTPP's table of numbers (`@ATTACKS`, the Korean War Redux), a unit attacks no oftener than it says. It goes with "ToTPP rules" in the start box.
@@ -148,6 +148,15 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **The guide to scenarios counted anew** on the rules as they are now: 30 scenarios, 24 games for each line-up (`docs/scenario-guide.md`).
+- The hint that sound waits for the first key or click stands small in the corner, no longer in the red strip of errors.
+- **When a scenario's author ends the game**, a screen shows the author's last words, the objectives and the points. Before, a line in the list was all.
+- **Sound**: an audience has its fanfare, drums and answers; partisans, a second sale, a city that a unit cannot take, the city window's pages and the Manhattan Project are heard too.
+- **Scenarios that change during the game change their looks too**: the names and pictures of units, ground and cities follow the author's files, so A House Divided has snow and winter coats in January.
+- **Scenarios with scripts are about twice as fast**: a person's round in Warring States takes 3.7 seconds instead of 7.2, the longest wait without a new picture 1.7 instead of 3.3. The games are the same.
+- **Hannibal's road won by hand**: `docs/play/hannibal/road-diary.md` has the plan in ten points and the diary, `road-hand-seed51.orders` the game.
+- **Sound**: a "Test sound" button beside the volume, a line that says what to do when no device opens (WSL needs `libpulse0`), a limit on the loudness when several sounds fall together, and the attack sounds of the rules in force where a scenario changes them.
+- **Hannibal on its author's road**: `docs/play/hannibal/road-seed41.orders`, a program's game through all five parts to the author's own end on turn 64.
 - **Sound in both clients** (#322): the WAV files of your installation and of the scenario, for steps, fights, cities, wonders and more, chosen as the original chooses them, and what scenarios play by events and scripts. Shift+S switches it, Game > Game Options has the volume. No music yet.
 - In the browser the upper row's 1 to 4 set a watched game's speed again.
 - **Winter on the map**: the scripts of Napoléon I and Caesar's Gallic Wars choose other pictures of the ground for the season, and the client shows them.

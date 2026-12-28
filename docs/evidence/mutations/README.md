@@ -300,6 +300,7 @@ when a later fix added breakages.
 | `skills-envoys.json` | `crates/engine/src/skills/envoys.rs` | `skills::` | 14 |
 | `file-changes.json` | `crates/totui/src/resources/sets.rs` | `sets` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 10 |
 | `event-slips.json` | `crates/tot-kit/src/events.rs` | `native_slips` (`-p tot-kit --lib`) | 11 |
+| `file-pictures.json`, `file-pictures-table.json` | `crates/totui/src/client/maps.rs`, `resources/sets.rs` | `pictures` (`-p totui --lib`); need the League's scenarios in `CIVTOT_HOME` | 7 |
 | `file-rules.json` | `crates/engine/src/file_sets.rs` | `file_sets` | 8 |
 | `file-parts.json`, `file-parts-events.json` | `crates/engine/src/file_sets.rs`, `events.rs` | `file_sets` | 13 |
 | `client-family.json` | `crates/totui/src/resources/maps.rs` | `maps` (`-p totui --lib`) | 2 |
@@ -438,6 +439,7 @@ when a later fix added breakages.
 | `lua-asks.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 8 |
 | `lua-ends.json` | `crates/engine/src/victory.rs` | `scripts::` | 7 |
 | `sound.json` | `crates/totui/src/client/sound.rs` | `sound` (`-p totui --lib`) | 8 |
+| `event-end.json` | `crates/totui/src/client/result.rs` | `event` (`-p totui --lib`) | 4 |
 | `worlds.json` | `crates/engine/src/ai/worlds.rs` | `worlds` | 15 |
 | `worlds-across.json` | `crates/engine/src/crossing.rs` | `worlds` | 2 |
 | `worlds-regions.json` | `crates/engine/src/region.rs` | `each_map_is` | 1 |

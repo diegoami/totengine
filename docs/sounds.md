@@ -141,16 +141,24 @@ The local player is the doer or the victim, except where noted.
 | Sabotage in a city | MEDEXPL if the doer is the local player and knows advance `0x23`, else SPYSOUND | `0x4a6d51`, `0x4a6d66` |
 | Bribe a unit | SPYSOUND | `0x4a85d4` |
 | Sabotage a unit | SMALLEXP | `0x4a89c7` |
-| An audience opens (herald window) | one of FANFARE1–8: (map seed `0x6705a8` + number of the other civ) mod 8, so **a civ keeps its fanfare for the whole game** | `0x47a28d`, `0x47ab5a`, `0x498dc5` |
+| An audience opens (herald window) | one of FANFARE1–8: (resource seed + number of the other civ) mod 8. The seed is the fifth word of the map header (`0x6705a8`), with several maps that of the map in use (`0x56e4a6`); on one map **a civ keeps its fanfare for the whole game** | `0x47a28d`, `0x47ab5a`, `0x498dc5` |
 | ... and when the fanfare is over | a drum loop DRUM?L until the audience ends | `0x47a1d1`, `0x47a534` |
 
 `DRUM` + culture (A, B or C) + `L` loop, `Y`, `0`, `N` answers. The culture letter comes from the
 byte table `0x5c5ea8`, by the absolute value of the civ's leader word at `0x5f68ae + civ * 3348`. In the
 order of `@LEADERS`, rows 0 to 20: `C B C A C C A C A C A B C B C B C C B C A`.
 
-During the audience an answer sounds once, by its tone (`0x47a54b`, about 90 calls beside the texts):
-**Y** agrees (`ALLIANCE`, `TREATY`, `ACCEPT`, `WELCOMEALLY`), **0** is lukewarm (`NOEXCHANGEMEDIUM`, `EXCHANGEPETTY`,
-`PERHAPS...`), **N** refuses or threatens (`PROVOKE`, `CANCELALLY`, `NOEXCHANGEMAD`). Fanfare, drums and answers
+During the audience an answer sounds with the text, by its tone (`0x47a54b`, 90 calls). `tones.keys` in
+`docs/evidence/sounds.json` has all 92 keys of `Game.txt`, `tones.calls` the call behind each (*static*, followed by
+`tools/sounds_check.py`; every key has one tone only, and all 92 exist in the four `Game.txt` of the installation):
+
+- **Y** (17 keys) agrees or is friendly: `ACCEPT`, `ALLIANCE`, `TREATY`, `CEASEFIRE`, `WELCOME...`, `HOWDY...`, `GIVEMORE...`.
+- **0** (32) is lukewarm: `NOEXCHANGEMEDIUM`, `EXCHANGEPETTY`, `PERHAPS...` (but `PERHAPSDIDNTPROVE` is N), `NOCONTACT`.
+- **N** (43) refuses, demands or threatens: `PROVOKE0` to `2`, `TRIBUTE0` to `9`, `CANCELALLY`, `NOPEACE`, `NOEXCHANGEMAD`.
+
+A key that is not in the list has no answer. The answer comes just before its box, and only while the herald stands idle:
+one that falls into his entrance or into another answer is dropped, not queued (`0x47a5ba..0x47a5df`). So `DOODY`, for
+which the program asks Y and then 0, sounds Y. Fanfare, drums and answers
 need the graphic option *Diplomacy Screen* (`0x60763c` bit 4), and the loop begins only when the fanfare is over.
 
 ## 5. Combat
@@ -311,10 +319,16 @@ Ours, not the original's:
 - At most four new sounds a second, one at the fastest speed of a watched game, the weightiest first; three of the scenario's
   own besides. A watched game lets hear what is in the picture, and nothing while it jumps to a turn or to the end.
 - The enemies' steps are silent in a person's own game, where they are not drawn.
-- A volume, and Shift+S for on and off (Game > Game Options; kept for both clients).
+- The sum of what sounds is kept below the full loudness: the desktop mixer turns it down at 0.95, the browser has a compressor
+  and a curve after it.
+- The attack is looked up in the Rules in force: some scenarios exchange them, and `@SOUNDS` with them, during the game.
+- A volume, a test sound of two notes made by the client, and Shift+S for on and off (Game > Game Options; kept for both clients).
 - The folder that lends to a scenario's versions comes after the scenario's own.
 
-Not yet: the start menu's loop, audiences (fanfares, drums, answers), partisans, the throne room, other refusals than
-the two above, the city window's clicks, LARGEXPL after the Manhattan Project. Music needs files: the tracks of the disc or
+Also audiences (the civ's fanfare, its drums until the audience ends, answers by their tone, each once, whether the herald is
+busy or not), partisans, LARGEXPL 1.2 seconds after the Manhattan Project's NEWONDER, a second sale in a turn, a city that the unit
+cannot take, the city window's pages.
+
+Not yet: the start menu's loop, the throne room, the other refusals. Music needs files: the tracks of the disc or
 ToTPP's `Music` folder, an MP3 decoder for the desktop client (the browser has one), `PLAYCDTRACK` and `civ.playMusic` (which
 the engine does not hand on yet), and a second volume. Videos (`PLAYAVIFILE`) need a decoder of the disc's old AVI formats.

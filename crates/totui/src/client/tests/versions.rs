@@ -908,6 +908,11 @@ fn installed_kyokujitsu_goes_through_its_parts() {
     let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
     c.pick_scenario(&path).unwrap();
     assert!(choice(&c).all_maps);
+    let aim = "Shanghai has to be taken before turn 5";
+    assert!(choice(&c).preflight.gaps.iter().any(|g| g.contains(aim)));
+    // It stands on the first page, before anything is opened.
+    let page = texts_of(&c);
+    assert!(page.join(" ").contains(aim), "{page:?}");
     c.action(Action::WatchScenario).unwrap();
     c.sync_files();
     let shows = |c: &Client, key: &str, file: &str| {

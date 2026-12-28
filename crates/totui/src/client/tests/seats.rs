@@ -214,11 +214,24 @@ fn a_character_is_a_bot_of_its_own() {
 #[test]
 fn no_character_without_a_sheet() {
     let scratch = tempfile::tempdir().unwrap();
-    let Some(mut c) = start_box_of("Scenario/Hannibal/Hannibal.scn", scratch.path()) else {
+    let Some(mut c) = start_box_of("Scenario/ToT_Constantine/Const.scn", scratch.path()) else {
         return;
     };
     button(&mut c, "Who plays whom");
     assert!(!shows(&c, "character"));
     c.action(Action::Seats(Choice::Characters)).unwrap();
     assert_eq!(lineup(&c), OriginalUnits1.into());
+}
+
+/// Hannibal has one, for the Carthaginians alone.
+#[test]
+fn hannibal_has_a_character() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = start_box_of("Scenario/Hannibal/Hannibal.scn", scratch.path()) else {
+        return;
+    };
+    button(&mut c, "Who plays whom");
+    button(&mut c, "◊ All characters");
+    let with = LineUp::from(OriginalUnits1).with(6, Character1);
+    assert_eq!(lineup(&c), with);
 }

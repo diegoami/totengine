@@ -204,9 +204,9 @@ Counted on `4d5b8244`. Hannibal, Ancient Empires 1200 BC, the Crusades and the R
 
 ### A road for characters, 2026-12-28
 
-A line `road C...` in a sheet gives cities by slot in the order in which they are to fall; the seat is then played by `builtin-2`'s army and towns, over the sea too, and touches none before its turn (`crates/engine/src/ai/second/road.rs`; `Landing::aim`). Without a road `builtin-2` plays as before. No client offers a character with one yet: Hannibal's is to be judged after the step that moves all games. `examples/arena` can add who holds given cities at the end and whether an event ended the game (`ARENA_OWNERS`). No format of a save, checkpoint or recording has changed.
+A line `road C...` in a sheet gives cities by slot in the order in which they are to fall; the seat is then played by `builtin-2`'s army and towns, over the sea too, and touches none before its turn (`crates/engine/src/ai/second/road.rs`; `Landing::aim`). Without a road `builtin-2` plays as before. Where enough men stand beside the city whose turn it is to take it on one day, they storm it, though no single attack is worth it. **The Carthaginians of Hannibal** are the first character with a road (`crates/engine/src/character/hannibal.txt`), offered in both clients for watched games: ToTEngine's own army with the author's plan, not the original's AI. *Judged*, engine runs on `bb6ae5a7`, seeds 7101 to 7160: 60 of 60 won by the author's own ending, `original-units-1` in the seat 0; *final test*, seeds 7901 to 7924, played once: 23 of 24 and 0. For `CHANGELOG.md`: "Watching Hannibal, Carthage can be played by a character of ours that follows the author's five parts and wins them." `examples/arena` can add who holds given cities at the end and whether an event ended the game (`ARENA_OWNERS`). No format of a save, checkpoint or recording has changed.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
-| `builtin-2-road.json` | `crates/engine/src/ai/second/road.rs` | `road` | 7 |
+| `builtin-2-road.json` | `crates/engine/src/ai/second/road.rs` | `road` | 12 |
 

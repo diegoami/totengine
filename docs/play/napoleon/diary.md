@@ -50,7 +50,7 @@ After seven months: 58 towns, 125 units, 18 lost by the scenario's own count, 3,
 
 ## The real game, seed 2: nothing taken back
 
-Begun on 2026-12-28, stands at turn 18 of 120. It is **not finished and not won**: 4 of the 13 objective cities are French (Paris, Venezia, Hanover, Leipzig), 10 are needed.
+Begun on 2026-12-28, stands at turn 36 of 120. It is **not finished and not won**: 5 of the 13 objective cities are French (Paris, Venezia, Hanover, Leipzig, Warszawa), 10 are needed.
 
 | Turn | What happened |
 | ---: | --- |
@@ -69,6 +69,14 @@ Begun on 2026-12-28, stands at turn 18 of 120. It is **not finished and not won*
 | 15, 16 | On turn 15 all ten shells hit, before Leipzig and Hanover; on turn 16 four of ten at Leipzig and beside it. But every regiment on the Emperor's square dies, and after 44 lost units France's recruits are no longer veterans. |
 | 17, December | Kutusov takes München, which I had left to one regiment of cavalry and two guns. **Leipzig**: Blücher is beaten by eight shells from the Emperor's square. Brunswick and Köln in the same month. |
 | 18, January 1807 | The Russians take Ulm, which stood empty. 61 towns, 131 units, 404 francs. |
+| 19, 20 | **Dresden**, Magdeburg and **Berlin**: guns beside the Emperor first, infantry in behind them. Hanover, left empty, is lost and retaken a month later. |
+| 21 to 24 | Küstrin, Stettin, Hamburg, Posen, Lübeck. Denmark joins. München is left to Kutusov: twelve shells in two months bring him down to 22 of 40 points, and a month later he has 38 again. |
+| 26, 27 | Thorn taken, lost and retaken. The British land at empty Calais and take Amiens. A command of mine that sends reserves forward had taken the men out of Flanders, and once out of Paris itself; I saw that in time. |
+| 29, December 1807 | **Warszawa** by four shells. The Poles join. |
+| 30, 31 | Münster and **Lublin**. |
+| 32 to 34, May 1808 | Königsberg, three months, 14 shells. At the same time the British take Amsterdam, Bruxelles, Anvers and Liège. |
+| 35, June | **Treaty of Tilsit: peace with Prussia and Russia.** 1,000 francs; Berlin, Stettin and Königsberg go back. Spain joins the Allies. Murat is beaten in Lübeck and goes to Napoli; Le Havre is lost. |
+| 36, July | The army marches west. British troops hold nine towns in France, the Netherlands and Germany. 61 towns, 182 units, 344 francs. |
 
 What it taught beyond the learning game:
 
@@ -80,3 +88,5 @@ What it taught beyond the learning game:
    Prussia while peace lasts.
 6. **The infantry must keep up with the guns.** In the five months from August to December I lost 30 units, many of them in the open around the Emperor. I had bought too many guns and too little to stand before them.
 7. **An empty town is a lost town** (Firenze, Köln, Ulm), and a town with guns alone is nearly one (Ratisbon, München). My worst habit in this game.
+8. **The peace of Tilsit returns only Berlin, Breslau, Königsberg and Stettin.** Hanover, Leipzig and Warszawa, which count for the victory, stay French. Danzig stays Prussian if it has not been taken before; I did not take it, and that may have been a mistake.
+9. **The whole coast needs garrisons while the army is far away.** One regiment each in Calais, Amsterdam, Anvers and Le Havre is not enough: the British come with several batteries.

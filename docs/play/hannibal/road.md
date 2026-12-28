@@ -122,6 +122,8 @@ Lines per game: `road-judged-3601.jsonl`.
 | 5 | 32 to 200 | 45 |
 
 Two victories came late. In seed 3714 (turn 124) Hadria fell only on turn 112. In seed 3721 Lilybaeum, which begins part 5, stood from turn 46 to turn 200 although 230 archers were in Italy: all men had left
-Sicily and none came back, so the game was won on turn 203 of 204. That is a weakness of the program, mended after the judgement (it keeps eight men in Sicily).
+Sicily and none came back, so the game was won on turn 203 of 204. That is a weakness of the program. A repair was tried after the judgement (eight men stay in Sicily) and
+**taken back**, for it did harm: on the same twelve practice seeds, 54 to 65, the judged program won 12 and the changed one 11. On seed 65 the eight men were missing in Italy. With an earlier look the change
+won 16 of 18. Taken back, the program plays seeds 48, 63, 65 and 3721 to the end on the same turns as the judged one (66, 184, 72, 203). Only a fetch by ship from Italy was kept, for when Lilybaeum is still Roman eight turns after its time.
 
 Lines per game: `road-judged-3701.jsonl`, `road-original-ai-3701.jsonl`, `road-idle-3701.jsonl`.

@@ -239,7 +239,7 @@ impl WorldState {
 
     /// Mark a tile occupied after a unit arrived, claiming it, and free the
     /// tile the unit left when nobody is left there (`0x569547`, `0x569856`).
-    fn settle_tiles(&mut self, from: (u16, u16), to: (u16, u16), civ: u8) {
+    pub(crate) fn settle_tiles(&mut self, from: (u16, u16), to: (u16, u16), civ: u8) {
         if !self.units.iter().any(|u| u.id != 0 && (u.x, u.y) == from) {
             if let Some(i) = self.map.stored_index(from.0, from.1) {
                 self.map.improvements[i] &= !OCCUPIED;
@@ -567,12 +567,13 @@ impl WorldState {
     /// The owner's city pass (`0x4709d1`) clears the airlift mark of each of
     /// the civ's cities.
     pub(crate) fn clear_airlift_marks(&mut self, civ: u8) {
+        let marks = self.day_marks();
         for c in self
             .cities
             .iter_mut()
             .filter(|c| c.city_id != 0 && c.owner & 15 == u16::from(civ))
         {
-            c.flags &= !CITY_AIRLIFTED;
+            c.flags &= !marks;
         }
     }
 }

@@ -175,28 +175,28 @@ impl Client {
         }
         let words = self.words_end.as_ref().or(self.last_words.as_ref());
         let words = words.filter(|(turn, _)| *turn + 1 >= v.observation.turn);
-        let words = words.map_or_else(Vec::new, |(_, words)| {
+        let mut words = words.map_or_else(Vec::new, |(_, words)| {
             let mut words = event_lines(words);
             words.retain(|l| !l.trim().is_empty());
             words
         });
         // What an author says last matters most.
-        let room = SCREEN_LINES.saturating_sub(below.len());
-        let left_out = words.len().saturating_sub(room);
-        let mut lines: Vec<(bool, String)> = Vec::new();
+        let room = (SCREEN_LINES.saturating_sub(below.len()) as f64 * 20. - 12.)
+            / super::ending::WORDS_LINE;
+        let left_out = words.len().saturating_sub(room as usize);
         if left_out > 0 {
-            lines.push((true, "…".into()));
+            words.drain(..=left_out.min(words.len() - 1));
+            words.insert(0, "…".into());
         }
-        let skip = if left_out > 0 { left_out + 1 } else { 0 };
-        lines.extend(words.into_iter().skip(skip).map(|l| (true, l)));
-        if !lines.is_empty() && lines.len() + below.len() < SCREEN_LINES {
-            lines.push((false, String::new()));
-        }
-        lines.append(&mut below);
         self.menu = None;
+        // The box with these same words, and what else was told of the round.
+        if let Some(w) = self.watch.as_mut() {
+            w.end_the_telling();
+        }
         self.open(Modal::Ending(Screen {
             title: "The end of the scenario",
-            lines,
+            words,
+            lines: below,
             keep: None,
         }));
         self.status = self.game_over_line().into();
@@ -295,6 +295,7 @@ impl Client {
         self.menu = None;
         self.open(Modal::Ending(Screen {
             title: "Scenario complete",
+            words: Vec::new(),
             lines,
             // "Stop here" is the box's No.
             keep: goes_on.then(|| ("Stop here [Esc]".into(), "Play on [Enter]".into())),

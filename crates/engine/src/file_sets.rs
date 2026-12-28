@@ -41,6 +41,8 @@ pub struct Part {
     pub rules: Option<Arc<Rules>>,
     /// The first that fits holds.
     pub ends: Vec<End>,
+    /// The words by which a script tells the player to go on to this part, from whichever other; empty if none does.
+    pub told: String,
     /// What the part is, for the player: "Winter".
     pub name: String,
 }
@@ -57,6 +59,10 @@ pub(crate) struct Parts {
     /// The parts that such events have led to and the events, from the first on.
     way: Vec<(usize, usize)>,
 }
+
+/// Stands for an event in [`Way::events`] where a script's words have led on, with the part's number added: no file has so
+/// many events.
+const BY_WORD: usize = 1 << 24;
 
 impl Parts {
     /// `events` is how many events the file has that the game begins with.
@@ -84,6 +90,14 @@ impl Parts {
             self.due = Some((end.to, event));
         }
     }
+
+    /// A script of the scenario has told the player `text`.
+    pub fn told(&mut self, text: &str) {
+        let asks = |p: &Part| !p.told.is_empty() && text.contains(&p.told);
+        if let Some(part) = self.parts.iter().position(asks) {
+            self.due = Some((part, BY_WORD + part));
+        }
+    }
 }
 
 /// How far a game is in a scenario whose author exchanges the files, for who shows it.
@@ -91,7 +105,8 @@ impl Parts {
 pub struct Way {
     /// The part in force.
     pub part: usize,
-    /// The events with the author's messages that have led on, from the first; two can lead to the same part.
+    /// The events with the author's messages that have led on, from the first; two can lead to the same part. A script's
+    /// words have a number above those of all events.
     pub events: Vec<usize>,
     /// The Rules of the part, as its file has them.
     pub rules: Option<Arc<Rules>>,

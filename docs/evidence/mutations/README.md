@@ -416,6 +416,8 @@ when a later fix added breakages.
 | `lua-prelude.json` | `crates/lua-host/src/lua/prelude.lua` | `tests` (`-p lua-host --lib`) | 19 |
 | `lua-speed.json` | `crates/lua-host/src/lua/prelude.lua` | `tests` (`-p lua-host --lib`) | 8 |
 | `lua-eyes.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 4 |
+| `lua-seasons.json` | `crates/engine/src/file_sets.rs` | `file_sets` | 4 |
+| `lua-seasons-told.json` | `crates/engine/src/scripts.rs` | `file_sets` | 3 |
 | `lua-objects.json` | `crates/lua-host/src/objects.rs` | `tests` (`-p lua-host --lib`) | 12 |
 | `lua-scripts.json` | `crates/engine/src/scripts.rs` | `tests` (`-p lua-host --lib`) | 11 |
 | `lua-copies.json` | `crates/engine/src/scripts.rs` | `scripts_` | 4 |
@@ -435,6 +437,8 @@ when a later fix added breakages.
 | `lua-ends.json` | `crates/engine/src/victory.rs` | `scripts::` | 7 |
 | `sound.json` | `crates/totui/src/client/sound.rs` | `sound` (`-p totui --lib`) | 8 |
 | `event-end.json` | `crates/totui/src/client/result.rs` | `event` (`-p totui --lib`) | 4 |
+| `music.json` | `crates/totui/src/client/music.rs` | `music` (`-p totui --lib`) | 6 |
+| `events-by-lot.json` | `crates/totui/src/resources/sets.rs` | `lot` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 6 |
 | `worlds.json` | `crates/engine/src/ai/worlds.rs` | `worlds` | 15 |
 | `worlds-across.json` | `crates/engine/src/crossing.rs` | `worlds` | 2 |
 | `worlds-regions.json` | `crates/engine/src/region.rs` | `each_map_is` | 1 |

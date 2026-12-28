@@ -1,6 +1,7 @@
 use super::*;
 use crate::events::{Ctx, EventEngine};
 use crate::player::Order;
+use crate::scripts::{Answer, Board, Hook, ScriptHost, ScriptNews};
 use std::path::PathBuf;
 use tot_kit::parse_events;
 
@@ -315,6 +316,7 @@ fn seasons(summer: Arc<Rules>, winter: Arc<Rules>) -> EventEngine {
         rules: Some(rules),
         ends: vec![End::new(0, 1), End::new(1, 0)],
         name: name.into(),
+        ..Default::default()
     };
     let parts = [part(summer, "Summer"), part(winter, "Winter")];
     EventEngine::new(parse_events(events).unwrap()).with_parts(parts.into(), 1)
@@ -473,4 +475,94 @@ fn a_city_taken_too_early_is_told() {
         let count = said(&game).iter().filter(|t| t.starts_with(&line)).count();
         assert_eq!(count, told);
     }
+}
+
+/// Scripts that say what the test puts here, and keep the Rules they are given.
+#[derive(Default)]
+struct Speaker {
+    says: std::sync::Mutex<Vec<ScriptNews>>,
+    rules: std::sync::Mutex<Option<Rules>>,
+}
+
+impl ScriptHost for Speaker {
+    fn call(&self, _: Board<'_>, _: Hook<'_>) -> Answer {
+        Answer::None
+    }
+    fn set_rules(&self, rules: &Rules) {
+        *self.rules.lock().unwrap() = Some(rules.clone());
+    }
+    fn new_rules(&self) -> Option<Rules> {
+        None
+    }
+    fn news(&self) -> Vec<ScriptNews> {
+        std::mem::take(&mut self.says.lock().unwrap())
+    }
+}
+
+/// Where scripts tell the player to change the Rules, their words lead to the part that has them, from any other; they wait
+/// for the player's turn as an event's do, and the scripts get the Rules as well.
+#[test]
+fn the_words_of_a_script_change_the_rules() {
+    let warriors = |attack: &str| {
+        let row = format!("Warriors, nil, 0, 1., 0, {attack}a");
+        rules_with(&[(WARRIORS, &row)])
+    };
+    let part = |(attack, told): (&str, &str)| Part {
+        rules: Some(warriors(attack)),
+        told: told.into(),
+        ..Default::default()
+    };
+    let parts = [("1", ""), ("2", "winter ONE"), ("3", "winter TWO")];
+    let parts: Arc<[Part]> = parts.map(part).into();
+    let with = |corrected: bool| {
+        let events = EventEngine::new(Default::default()).with_parts(parts.clone(), 1);
+        let mut game = game(events);
+        if corrected {
+            game.correct(1, FILES_CHANGE).unwrap();
+        }
+        game.world.human_mask = 0;
+        let host = Arc::new(Speaker::default());
+        game.world.give_scripts(host.clone());
+        (game, host)
+    };
+    let attack = |rules: &Rules| rules.section("UNITS").unwrap().rows[1][5].clone();
+    let (mut game, host) = with(true);
+    let mut round = |news: Vec<ScriptNews>| {
+        *host.says.lock().unwrap() = news;
+        game.close_turn();
+        game.after_scripts();
+        let before = attack(&game.rules);
+        game.begin_turn(1);
+        if let Some(rules) = &*host.rules.lock().unwrap() {
+            assert_eq!(attack(rules), attack(&game.rules));
+        }
+        let changes = said(&game)
+            .iter()
+            .filter(|t| t.contains("The rules"))
+            .count();
+        (before, attack(&game.rules), changes)
+    };
+    let words = |text: &str| ScriptNews::Text(text.into());
+    let seen = |before: &str, now: &str, changes| (before.into(), now.into(), changes);
+    // Neither other words, nor none, nor a trouble or a sound of that name.
+    let trouble = ScriptNews::Trouble("winter ONE".into());
+    let sound = ScriptNews::Sound("winter ONE".into());
+    let other = vec![words("Winter one"), words(""), trouble, sound];
+    assert_eq!(round(other), seen("1a", "1a", 0));
+    let pictured = ScriptNews::Pictured("It is winter TWO.".into(), Vec::new());
+    assert_eq!(round(vec![pictured]), seen("1a", "3a", 1));
+    // The words that are in force already change nothing.
+    assert_eq!(round(vec![words("winter TWO")]), seen("3a", "3a", 1));
+    let both = vec![words("winter TWO"), words("winter ONE\nor so")];
+    assert_eq!(round(both), seen("3a", "2a", 2));
+
+    let (mut game, host) = with(false);
+    host.says.lock().unwrap().push(words("winter ONE"));
+    game.after_scripts();
+    game.close_turn();
+    game.begin_turn(1);
+    assert_eq!(
+        (attack(&game.rules), said(&game)),
+        ("1a".into(), vec!["winter ONE"])
+    );
 }

@@ -457,8 +457,9 @@ fn a_scenario_is_watched_paused_stepped_and_seen_from_other_sides() {
     key(&mut c, "h");
     assert_eq!((labels(&c), c.map_rect()), (shown, map));
 
-    // Fastest: whole rounds, and the log keeps what happened.
-    key(&mut c, "4");
+    // Fastest: whole rounds, and the log keeps what happened. The browser names the upper row's digits so.
+    key(&mut c, "Digit4");
+    assert_eq!(c.watch.as_ref().unwrap().speed, Speed::Fastest);
     let turn = |c: &Client| c.view().unwrap().observation.turn;
     let now = turn(&c);
     for _ in 0..4000 {

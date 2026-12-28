@@ -289,7 +289,11 @@ impl OriginalCapture {
             );
         }
         let path = sources["scenario"].relative.clone();
+        let mut sounds = crate::sounds::SoundFiles::default();
+        sounds.add(crate::sounds::Place::Original, &root, &folder);
+        sounds.add(crate::sounds::Place::Installation, &root, &root);
         let resources = Resources {
+            sounds,
             rules,
             sources,
             text_sources,

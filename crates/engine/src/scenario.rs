@@ -241,8 +241,9 @@ fn event_gaps_on(events: &EventFile, all_maps: bool) -> Vec<String> {
                 k if k.contains('.') => {}
                 // CREATEUNIT's coordinate block.
                 "LOCATIONS" | "ENDLOCATIONS" => {}
-                "PLAYCDTRACK" | "DONTPLAYWONDERS" => {}
-                "PLAYWAVEFILE" | "PLAYAVIFILE" => media += 1,
+                // Sounds are the clients' (#322).
+                "PLAYCDTRACK" | "DONTPLAYWONDERS" | "PLAYWAVEFILE" => {}
+                "PLAYAVIFILE" => media += 1,
                 // A trigger, not an action: the original's parser passes over the word here
                 // (docs/evidence/no-schism.json).
                 "NOSCHISM" => {}
@@ -297,7 +298,7 @@ fn event_gaps_on(events: &EventFile, all_maps: bool) -> Vec<String> {
     }
     if media > 0 {
         gaps.push(format!(
-            "Event sounds and videos are not played ({media} action{})",
+            "Event videos are not played ({media} action{})",
             plural(media)
         ));
     }
@@ -812,15 +813,17 @@ mod tests {
             .unwrap(),
         );
         assert_eq!(forbids, Vec::<String>::new());
-        // Sounds say why they change nothing (#328). NOSCHISM is applied (#799): no gap.
+        // The clients play sounds (#322), videos not. NOSCHISM is applied (#799): no gap.
         let media = event_gaps(
             &tot_kit::parse_events(
-                "@IF\nTURN\nturn=1\n@THEN\nPLAYWAVEFILE\nx.wav\n@ENDIF\n@IF\nNOSCHISM\ndefender=A\n@THEN\n@ENDIF\n",
+                "@IF\nTURN\nturn=1\n@THEN\nPLAYWAVEFILE\nx.wav\nPLAYAVIFILE\nx.avi\n@ENDIF\n@IF\nNOSCHISM\ndefender=A\n@THEN\n@ENDIF\n",
             )
             .unwrap(),
         );
         assert!(
-            media.iter().any(|g| g.starts_with("Event sounds")),
+            media
+                .iter()
+                .any(|g| g.starts_with("Event videos are not played (1 action)")),
             "{media:?}"
         );
         assert!(!media.iter().any(|g| g.contains("NOSCHISM")), "{media:?}");

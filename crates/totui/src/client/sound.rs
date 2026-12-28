@@ -1,0 +1,564 @@
+//! What is to be heard (#322): cues made from what the client knows already, for the adapters to play.
+//!
+//! A cue has a number, like the entries of the list of events: an adapter plays those above the last it has heard, so a
+//! refresh or a new page plays nothing again. Nothing here reaches the engine or a saved game.
+//!
+//! Which file belongs to which cue is read from the original's program: `docs/sounds.md`, whose sections are named here, and
+//! `docs/evidence/sounds.json`.
+
+use std::collections::{BTreeMap, VecDeque};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use engine::human::{Dispatch, Notice, Sight, Work};
+use engine::player::OrderResult;
+use engine::production::Built;
+
+use super::*;
+use crate::sounds::Pcm;
+
+/// So many begin in one second at most, the weightiest first; the scenario's own come besides.
+const A_SECOND: usize = 4;
+/// At the fastest speed of a watched game, where a round takes half a second.
+const A_SECOND_FAST: usize = 1;
+/// So many of the scenario's own in one go.
+const OWN: usize = 3;
+/// The frame keeps the last cues for an adapter that was busy.
+const KEPT: usize = 24;
+/// Of the decoded files so many samples are kept.
+const SAMPLES_KEPT: usize = 24 * 1024 * 1024;
+/// The end of a fight is heard after its noise, and between them the gun, once for each time here. The original has it with
+/// each explosion that it draws; these clients draw none, so the times are ours.
+const AFTER: u32 = 1200;
+const GUN: [u32; 2] = [300, 750];
+
+/// A sound for the adapters.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SoundCue {
+    pub serial: u64,
+    /// The file, by the name it has in [`crate::sounds::SoundFiles`].
+    pub name: String,
+    /// Milliseconds until it begins.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub after: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Cue {
+    /// `true` for a step that a rule forbids.
+    Step(bool),
+    Fight(Fight),
+    Founded,
+    /// The person took a city or lost it.
+    CityFalls,
+    /// No unit is left to move.
+    NobodyLeft,
+    /// By its id; also what a civ of others has finished.
+    Finished(u8),
+    /// A caravan, or another type, arrives; `true` where it helps to build a wonder.
+    Caravan(u8, bool),
+    Government,
+    Sale,
+    /// Bought, or a city renamed.
+    Agreed,
+    Disorder,
+    Spy,
+    UnitSabotaged,
+    Nuke,
+    /// A unit of this type is out of fuel.
+    NoFuel(u8),
+    LostAtSea,
+    /// The scenario's own, by the name its author gives.
+    Own(String),
+    /// Something to judge the loudness by.
+    Sample,
+}
+
+/// An attack by units' types.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Fight {
+    pub(super) attacker: u8,
+    pub(super) defender: Option<u8>,
+    /// The attacker won, if it is decided already.
+    pub(super) won: Option<bool>,
+    pub(super) in_city: bool,
+    /// Its end alone, after its noise was heard.
+    pub(super) end: bool,
+}
+
+/// A wonder's id is this much above its slot.
+const WONDERS: u8 = 39;
+
+impl Cue {
+    fn weight(&self) -> u8 {
+        match self {
+            Self::Own(_) | Self::Sample => 100,
+            Self::Nuke => 95,
+            Self::CityFalls => 90,
+            Self::Finished(id) if *id >= WONDERS => 80,
+            Self::Government => 75,
+            Self::Disorder => 65,
+            Self::Fight(_) => 60,
+            Self::Founded => 55,
+            Self::NoFuel(_) | Self::LostAtSea => 50,
+            Self::Finished(_) => 40,
+            Self::Caravan(..) | Self::Sale | Self::Agreed => 35,
+            Self::Spy | Self::UnitSabotaged => 35,
+            Self::NobodyLeft => 20,
+            Self::Step(_) => 10,
+        }
+    }
+}
+
+/// What the client has heard of the game, and what is to be played.
+#[derive(Default)]
+pub(super) struct Hearing {
+    pending: Vec<Cue>,
+    out: VecDeque<SoundCue>,
+    serial: u64,
+    /// When the last ones began.
+    begun: Vec<Instant>,
+    /// How much of the session is heard already.
+    known: Known,
+    /// A saved game has been loaded: what lies behind it is not heard again.
+    loaded: bool,
+    decoded: BTreeMap<String, Option<Arc<Pcm>>>,
+}
+
+#[derive(Default)]
+struct Known {
+    scenario: u64,
+    sights: u64,
+    turn: Option<i16>,
+    dispatches: u64,
+    /// The person had units left to move.
+    moving: bool,
+    /// Counted on, for the lot of the cheers: no number of the game's.
+    cheers: usize,
+}
+
+impl Hearing {
+    /// Another game is on the screen.
+    pub(super) fn forget(&mut self) {
+        self.known = Known::default();
+        self.pending.clear();
+        self.decoded.clear();
+    }
+
+    pub(super) fn a_save_is_loaded(&mut self) {
+        self.loaded = true;
+    }
+
+    pub(super) fn cue(&mut self, cue: Cue) {
+        self.pending.push(cue);
+    }
+}
+
+impl Client {
+    pub(super) fn cue(&mut self, cue: Cue) {
+        self.hearing.cue(cue);
+    }
+
+    /// The attack that an order may be: the unit's type, and what stands in its way.
+    pub(super) fn who_fights(&self, command: &Command, v: &HumanView) -> Option<Fight> {
+        let (unit, to) = match command {
+            Command::Move { unit, to } | Command::MoveSure { unit, to } => (*unit, Some(*to)),
+            Command::GoTo { unit, .. } => (*unit, None),
+            _ => (self.active?, None),
+        };
+        let o = &v.observation;
+        let own = o.units.iter().find(|u| u.index == unit.slot)?;
+        let foe = to.and_then(|to| {
+            let mut there = o.units.iter().filter(|u| (u.x, u.y) == to);
+            there.find(|u| u.owner != o.civ)
+        });
+        Some(Fight {
+            attacker: own.type_id,
+            defender: foe.map(|u| u.type_id),
+            won: None,
+            in_city: o.cities.iter().any(|c| Some((c.x, c.y)) == to),
+            end: false,
+        })
+    }
+
+    /// What the person's own order did.
+    pub(super) fn hear_order(&mut self, result: Option<&OrderResult>, fight: Option<Fight>) {
+        let kind = fight.map_or(0, |f| f.attacker);
+        let cue = match result {
+            Some(OrderResult::Moved | OrderResult::GoToSet) => Cue::Step(false),
+            Some(OrderResult::Attacked { won }) => {
+                let Some(fight) = fight else { return };
+                Cue::Fight(Fight {
+                    won: Some(*won),
+                    ..fight
+                })
+            }
+            Some(OrderResult::MissileStrike { intercepted: false }) => Cue::Nuke,
+            Some(OrderResult::Occupied { .. }) => Cue::CityFalls,
+            Some(OrderResult::Founded(_)) => Cue::Founded,
+            Some(OrderResult::ImprovementSold(_)) => Cue::Sale,
+            Some(OrderResult::ProductionBought | OrderResult::CityRenamed) => Cue::Agreed,
+            Some(OrderResult::GovernmentSet) => Cue::Government,
+            Some(OrderResult::RouteEstablished(_)) => Cue::Caravan(kind, false),
+            Some(OrderResult::WonderHelped(..)) => Cue::Caravan(kind, true),
+            Some(OrderResult::MissionDone { .. } | OrderResult::Bribed { .. }) => Cue::Spy,
+            Some(OrderResult::UnitSabotaged { .. }) => Cue::UnitSabotaged,
+            Some(OrderResult::OutOfFuel { .. }) => Cue::NoFuel(kind),
+            Some(OrderResult::LostAtSea { .. }) => Cue::LostAtSea,
+            _ => return,
+        };
+        self.cue(cue);
+    }
+
+    /// The scenario's own sounds since the last time. In a watched game they wait for their place in the telling.
+    pub(super) fn hear_scenario(&mut self) {
+        let Some(l) = &self.loaded else { return };
+        let (made, names) = l.session.scenario_sounds();
+        let new = usize::try_from(made.saturating_sub(self.hearing.known.scenario));
+        let new = new.unwrap_or(names.len()).min(names.len());
+        let names = names[names.len() - new..].to_vec();
+        self.hearing.known.scenario = made;
+        for name in names {
+            if !self.watching() {
+                self.cue(Cue::Own(name));
+            } else if !self.travelling() {
+                self.tell_sound(name);
+            }
+        }
+    }
+
+    /// What is new in the person's game: the others' moves in sight, the turn's news, the cities' moods.
+    fn hear_the_game(&mut self) {
+        if let Some(v) = self.whole_view().filter(|_| !self.watching()) {
+            self.hear_view(&v);
+        }
+    }
+
+    pub(super) fn hear_view(&mut self, v: &HumanView) {
+        let me = v.observation.civ;
+        let new = usize::try_from(v.sight_serial.saturating_sub(self.hearing.known.sights));
+        let new = new.unwrap_or(v.sights.len()).min(v.sights.len());
+        self.hearing.known.sights = v.sight_serial;
+        for seen in &v.sights[v.sights.len() - new..] {
+            match &seen.sight {
+                Sight::Battle {
+                    attacker,
+                    defender,
+                    at,
+                    won,
+                    ..
+                } => self.cue(Cue::Fight(Fight {
+                    attacker: attacker.1,
+                    defender: Some(defender.1),
+                    won: Some(*won),
+                    in_city: (v.observation.cities.iter()).any(|c| (c.x, c.y) == *at),
+                    end: false,
+                })),
+                Sight::City { from, to, .. } if *from == Some(me) && *to != Some(me) => {
+                    self.cue(Cue::CityFalls);
+                }
+                _ => {}
+            }
+        }
+        let new = usize::try_from(
+            v.dispatch_serial
+                .saturating_sub(self.hearing.known.dispatches),
+        );
+        let new = new.unwrap_or(v.dispatches.len()).min(v.dispatches.len());
+        self.hearing.known.dispatches = v.dispatch_serial;
+        for told in &v.dispatches[v.dispatches.len() - new..] {
+            if let Dispatch::Wonder {
+                wonder,
+                work: Work::Built,
+                ..
+            } = told
+            {
+                self.cue(Cue::Finished(WONDERS.saturating_add(*wonder)));
+            }
+        }
+        let turn = Some(v.observation.turn);
+        let mine = v.phase == Phase::Human;
+        if mine && self.hearing.known.turn != turn {
+            self.hearing.known.turn = turn;
+            for notice in &v.notices {
+                match notice {
+                    Notice::Production(_, Built::Wonder(w)) => {
+                        self.cue(Cue::Finished(WONDERS.saturating_add(*w)));
+                    }
+                    Notice::Production(_, Built::Improvement(i)) => self.cue(Cue::Finished(*i)),
+                    _ => {}
+                }
+            }
+            let cities = self.loaded.as_ref().map(|l| l.session.city_moods());
+            if cities.is_some_and(|all| all.iter().any(|c| c.1)) {
+                self.cue(Cue::Disorder);
+            }
+        }
+        let moving = mine && self.can_still_move(v);
+        if std::mem::replace(&mut self.hearing.known.moving, moving) && mine && !moving {
+            self.cue(Cue::NobodyLeft);
+        }
+    }
+
+    /// After each input: takes up what is new and chooses what is heard of it.
+    pub(super) fn listen(&mut self) {
+        self.hear_scenario();
+        self.hear_the_game();
+        let mut pending = std::mem::take(&mut self.hearing.pending);
+        if std::mem::take(&mut self.hearing.loaded) || !self.options.sound {
+            return;
+        }
+        pending.sort_by_key(|cue| std::cmp::Reverse(cue.weight()));
+        let now = Instant::now();
+        let fastest = self.at_the_fastest();
+        let hearing = &mut self.hearing;
+        hearing
+            .begun
+            .retain(|t| now.duration_since(*t) < Duration::from_secs(1));
+        let most = if fastest { A_SECOND_FAST } else { A_SECOND };
+        let mut room = most.saturating_sub(hearing.begun.len());
+        let mut own = OWN;
+        let mut chosen: Vec<(String, u32)> = Vec::new();
+        for cue in pending {
+            let its_own = matches!(cue, Cue::Own(_));
+            let room = if its_own { &mut own } else { &mut room };
+            if *room == 0 {
+                continue;
+            }
+            let mut files = self.files_of(&cue);
+            // Two at once are but louder.
+            files.retain(|new| !chosen.contains(new));
+            if files.is_empty() {
+                continue;
+            }
+            *room -= 1;
+            if !its_own {
+                self.hearing.begun.push(now);
+            }
+            chosen.extend(files);
+        }
+        for (name, after) in chosen {
+            let hearing = &mut self.hearing;
+            hearing.serial += 1;
+            if hearing.out.len() == KEPT {
+                hearing.out.pop_front();
+            }
+            let serial = hearing.serial;
+            hearing.out.push_back(SoundCue {
+                serial,
+                name,
+                after,
+            });
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn forget_the_noise_for_tests(&mut self) {
+        self.hearing.begun.clear();
+    }
+
+    /// A cue's files, as many as there are, and when each begins.
+    fn files_of(&mut self, cue: &Cue) -> Vec<(String, u32)> {
+        let Some(l) = &self.loaded else {
+            return Vec::new();
+        };
+        let (rules, sounds) = (&l.resources.rules, &l.resources.sounds);
+        let cheers = ["Cheers1", "Cheers2", "Cheers3"][self.hearing.known.cheers % 3];
+        let one = match cue {
+            Cue::Fight(fight) => {
+                let files = noise(rules, fight);
+                let found = files.into_iter();
+                return found
+                    .filter_map(|(name, after)| Some((sounds.find(&name)?, after)))
+                    .collect();
+            }
+            Cue::Own(name) => name,
+            Cue::Sample => "Menuok",
+            Cue::Step(false) => "Movpiece",
+            Cue::Step(true) => "Neg1",
+            Cue::Founded => "Bldcity",
+            Cue::CityFalls => "Barracks",
+            Cue::NobodyLeft => "Endoturn",
+            Cue::Finished(id) => finished(*id).unwrap_or(cheers),
+            Cue::Caravan(FREIGHT, _) => "Diesel",
+            Cue::Caravan(_, false) => "Mrktplce",
+            Cue::Caravan(_, true) => cheers,
+            Cue::Government => "Newgovt",
+            Cue::Sale => "Sell",
+            Cue::Agreed => "Pos1",
+            Cue::Disorder => "Civdisor",
+            Cue::Spy => "Spysound",
+            Cue::UnitSabotaged => "Smallexp",
+            Cue::Nuke => "Nukexplo",
+            Cue::NoFuel(..30) => "Engnsput",
+            Cue::NoFuel(_) => "Jetsputr",
+            Cue::LostAtSea => "Boatsink",
+        };
+        if one == cheers {
+            self.hearing.known.cheers += 1;
+        }
+        sounds.find(one).map(|name| (name, 0)).into_iter().collect()
+    }
+
+    /// The last cues, for the frame; nothing while the sound is off.
+    pub(super) fn cues(&self) -> Vec<SoundCue> {
+        let on = self.options.sound;
+        self.hearing.out.iter().filter(|_| on).cloned().collect()
+    }
+
+    /// How loud, 0 to 10.
+    pub(super) fn loudness(&self) -> u8 {
+        if self.options.sound {
+            self.options.volume.min(10)
+        } else {
+            0
+        }
+    }
+
+    /// What is in the file of a cue; `None` is silence.
+    pub fn sound(&mut self, name: &str) -> Option<Arc<Pcm>> {
+        if let Some(known) = self.hearing.decoded.get(name) {
+            return known.clone();
+        }
+        let sounds = &self.loaded.as_ref()?.resources.sounds;
+        // Only by the name that a cue has: nothing else is looked for.
+        sounds.find(name).filter(|n| n == name)?;
+        let pcm = sounds.read(name).map(Arc::new);
+        let length = |p: &Option<Arc<Pcm>>| p.as_ref().map_or(0, |p| p.samples.len());
+        let decoded = &mut self.hearing.decoded;
+        if decoded.values().map(length).sum::<usize>() + length(&pcm) > SAMPLES_KEPT {
+            decoded.clear();
+        }
+        decoded.insert(name.into(), pcm.clone());
+        pcm
+    }
+
+    /// The adapter has no way to be heard: one line, and the game goes on in silence.
+    pub fn sound_fails(&mut self, why: &str) {
+        self.status = format!("No sound: {why}. The game goes on in silence.");
+        self.revision += 1;
+    }
+
+    pub(super) fn switch_sound(&mut self) {
+        self.options.sound = !self.options.sound;
+        let state = if self.options.sound { "on" } else { "off" };
+        self.keep_sound_options(format!("Sound {state}."));
+        self.sample();
+    }
+
+    pub(super) fn set_volume(&mut self, by: i8) {
+        self.options.volume = self.options.volume.saturating_add_signed(by).min(10);
+        self.keep_sound_options(format!("Volume {} of 10.", self.options.volume));
+        self.sample();
+    }
+
+    /// Something to judge the loudness by.
+    fn sample(&mut self) {
+        self.cue(Cue::Sample);
+    }
+
+    fn keep_sound_options(&mut self, said: String) {
+        self.status = match self.options.save(&self.saves) {
+            Ok(()) => said,
+            Err(why) => format!("{said} Not saved: {why}"),
+        };
+    }
+}
+
+const FREIGHT: u8 = 49;
+
+/// What a city finishes: section 4, `production` in the evidence. The others are cheered.
+fn finished(id: u8) -> Option<&'static str> {
+    Some(match id {
+        2 => "Barracks",
+        9 => "Aqueduct",
+        10 => "Newbank",
+        11 => "Cathedrl",
+        22 => "Stkmarkt",
+        36..=38 => "Bldspcsh",
+        WONDERS.. => "Newonder",
+        _ => return None,
+    })
+}
+
+/// The file that the Rules name for a type in `@SOUNDS`: its line, up to a space, a comma or a `;`. An empty line or one
+/// that begins with `;` ends the section.
+fn named_by_the_rules(rules: &tot_kit::Rules, kind: u8) -> Option<&str> {
+    let lines = rules.section("SOUNDS")?.raw_lines.iter();
+    let mut lines = lines.take_while(|l| !l.trim().is_empty() && !l.starts_with(';'));
+    let line = lines.nth(usize::from(kind))?;
+    let name = line.split([' ', '\t', ',', ';', '\r']).next()?;
+    (!name.is_empty() && !name.starts_with('<')).then_some(name)
+}
+
+/// What an attack begins with, and the gun that is heard with its explosions: section 5.
+pub(super) fn attack(
+    rules: &tot_kit::Rules,
+    kind: u8,
+    against_air: bool,
+) -> (Option<String>, Option<&'static str>) {
+    if let Some(name) = named_by_the_rules(rules, kind) {
+        return (Some(name.into()), None);
+    }
+    let id = usize::from(kind);
+    let flags = rules.unit_flags(id).unwrap_or(0);
+    let strength = rules.unit_attack(id).unwrap_or(0);
+    let begins = |name: &str| (Some(name.to_string()), None);
+    let jet = kind >= 30;
+    match (kind, rules.unit_domain(id).unwrap_or(0)) {
+        (54..=61, _) => begins(&format!("Extra{}", kind - 53)),
+        (51..=53, _) => begins(&format!("Custom{}", kind - 50)),
+        _ if flags & SPENT != 0 && strength >= 99 => (None, None),
+        _ if flags & SPENT != 0 => begins("Missile"),
+        (_, 1) if against_air => begins(if jet { "Jetcombt" } else { "Aircombt" }),
+        (_, 1) if rules.unit_range(id) == Some(0) => begins("Helishot"),
+        (_, 1) => begins(if jet { "Jetbomb" } else { "Divebomb" }),
+        (_, 2) if flags & engine::air::FLAG_SUBMARINE != 0 => begins("Torpedos"),
+        (37..=40, 2) => (None, Some("Navbttle")),
+        (_, 2) => (None, Some("Biggun")),
+        (17, _) => begins("Elephant"),
+        (15 | 16 | 18 | 19, _) => begins("Swrdhors"),
+        (20 | 21, _) => begins("Cavalry"),
+        (7 | 9 | 10 | 11, _) => begins("Infantry"),
+        (8 | 12 | 13 | 14, _) => begins("Mchnguns"),
+        (23, _) => begins("Catapult"),
+        (24..=26, _) => (Some("Fire---".into()), Some("Medgun")),
+        (22, _) => (None, Some("Medgun")),
+        _ => begins("Swordfgt"),
+    }
+}
+
+/// The flag of a type that is destroyed after attacking.
+const SPENT: u32 = 1 << 12;
+
+/// What is heard when a unit of type `kind` falls: section 5, `fall` in the evidence. `shelter`: it defended in a city.
+fn fall(rules: &tot_kit::Rules, kind: u8, shelter: bool, gun: bool) -> Option<&'static str> {
+    let id = usize::from(kind);
+    let missile = rules.unit_flags(id).unwrap_or(0) & SPENT != 0;
+    if rules.unit_domain(id) == Some(1) && !shelter && !missile {
+        return Some(if kind >= 30 { "Jetcrash" } else { "Divcrash" });
+    }
+    gun.then_some("Largexpl")
+}
+
+/// The files of a fight, and when each begins.
+fn noise(rules: &tot_kit::Rules, fight: &Fight) -> Vec<(String, u32)> {
+    let domain = |kind: u8| rules.unit_domain(usize::from(kind));
+    let against_air = fight.defender.and_then(domain) == Some(1);
+    let (begins, gun) = attack(rules, fight.attacker, against_air);
+    let mut all = Vec::new();
+    let mut after = 0;
+    if !fight.end {
+        all.extend(begins.map(|name| (name, 0)));
+        all.extend(gun.iter().flat_map(|g| GUN.map(|at| (g.to_string(), at))));
+        after = AFTER;
+    }
+    let fallen = match fight.won {
+        Some(true) => fight.defender.map(|kind| (kind, fight.in_city)),
+        Some(false) => Some((fight.attacker, false)),
+        None => None,
+    };
+    let fell = fallen.and_then(|(kind, shelter)| fall(rules, kind, shelter, gun.is_some()));
+    all.extend(fell.map(|name| (name.to_string(), after)));
+    all
+}

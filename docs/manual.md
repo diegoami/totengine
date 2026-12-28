@@ -200,6 +200,13 @@ in a scenario with a last turn how many there are.
 
 ![ToTEngine today — the map screen after founding a city: menu bar, the top band with population, date, gold, rates and research on the left, the mode, location and end-of-turn prompt in the middle, the circular overview on the right, and the map full width below](manual/screenshots/map.png)
 
+**Sound.** Both clients play the sounds of your installation and of the
+scenario: steps, fights, cities, wonders and what a scenario's author has
+chosen. **Shift+S** switches them on and off; **Game > Game Options** has the
+volume as well. A browser lets a page be heard after your first key or click
+on it only. Without an installation, or without a sound device, the game is
+silent. There is no music yet.
+
 **The list of events** at the right tells what your civilization saw and heard
 while the others moved: fights, cities taken, wars and treaties, what their
 Diplomats did to you, then the news of your own cities and the scenario's

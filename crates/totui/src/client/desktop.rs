@@ -135,6 +135,7 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
             Keycode::R => return Some("Shift+r".into()),
             Keycode::D => return Some("Shift+d".into()),
             Keycode::P => return Some("Shift+p".into()),
+            Keycode::S => return Some("Shift+s".into()),
             _ => (),
         }
     }
@@ -388,6 +389,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
     let mut text_cache = BTreeMap::new();
     let mut assets = String::new();
     let mut pump = sdl.event_pump()?;
+    let mut speaker = super::speaker::Speaker::new(&sdl);
     let mut id = 0u64;
     let mut painted_revision = None;
     let mut editor = super::editor::Editor::default();
@@ -670,6 +672,9 @@ pub fn run(mut client: Client) -> Result<(), String> {
             break;
         }
         let frame = client.frame();
+        if let Some(why) = speaker.hear(&frame.sounds, frame.volume, |name| client.sound(name)) {
+            client.sound_fails(&why);
+        }
         // Apply the player's full-screen choice (#321); the next pass reports
         // the window's actual state back to the client.
         if frame.fullscreen != display.1 {

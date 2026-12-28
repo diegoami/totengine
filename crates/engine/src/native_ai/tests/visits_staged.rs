@@ -859,6 +859,26 @@ fn native_staged_visits_of_every_ship_role() {
     assert_eq!((left_out, others), (0, (0, 0, 0)));
 }
 
+/// Mines and forts that a scenario makes ships without movement stay where they are: whatever their owner knows and has
+/// built, the loop finds nothing that can act.
+#[test]
+fn a_ship_role_without_movement_is_never_visited() {
+    let mut rules = rules_of(SHIP_ROLES[0].0);
+    let rows = &mut rules.sections.get_mut("UNITS").unwrap().rows;
+    rows[usize::from(WARSHIP)][3] = "0.".into();
+    let mut base = campaign(1, 30).game.world;
+    base.corrections |= crate::native_ai::EVERY_SHIP_ROLE;
+    let civ = base.living_civs()[0];
+    base.techs[usize::from(civ)].fill(0xff);
+    let mut stage = Stage::new(base, &rules, 1, civ, 0);
+    let sea = stage.tiles(true);
+    let at = stage.pick(&sea).unwrap();
+    let mine = stage.put(WARSHIP, civ, at, NONE);
+    assert!(stage.w.orders_kind(&rules, WARSHIP));
+    stage.w.start_turn(&rules);
+    assert!(!stage.w.can_act(mine));
+}
+
 /// Make every visit of the seeds again: how many were compared and left out, and of the first the bribes, those that
 /// agree without the bought unit's sight, and the envoys that came aboard.
 fn replayed(

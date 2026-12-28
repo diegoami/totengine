@@ -430,6 +430,7 @@ when a later fix added breakages.
 | `lua-homes.json` | `crates/engine/src/lib.rs` | `allocation` | 4 |
 | `lua-asks.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 8 |
 | `lua-ends.json` | `crates/engine/src/victory.rs` | `scripts::` | 7 |
+| `sound.json` | `crates/totui/src/client/sound.rs` | `sound` (`-p totui --lib`) | 8 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

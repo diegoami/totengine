@@ -78,13 +78,17 @@ def random_case(rng):
     if owner == 0 and family == 0:
         difficulty = 5      # below it the draw reads a local that nothing wrote
     draws = [rng.choice((0, 0, 0, 1, 6, 12, 18, 50, 100, 250, 384, 576, 1152, rng.randrange(32768))) for _ in range(3)]
+    damage, turn = rng.choice((0, 0, 3, 9, 10, 20)), rng.choice((0, 5, 19, 20, 24, 25, 60, 150, 300, 599))
+    if owner == 0 and rng.random() < 0.3:
+        # Wounded, late and in science fiction: the one draw of barbarians that asks how far the map is.
+        family, damage, turn, draws[0] = 1, 20, 599, 32 * rng.randrange(1, 32)
     return {"map": here, "at": at, "owner": owner, "sites": sites, "links": links, "fly": fly, "use": use,
             "barred": rng.choice((0, 0, 0, 1 << rng.randrange(4))), "domain": rng.choice((0, 0, 0, 1, 2)),
             "role": rng.choice((0, 1, 2, 3, 4, 4, 5, 5, 6, 7)), "flags": rng.choice((0, 0, 0, 0x10)),
             "tiles": tiles, "impassable": [sum(1 << t for t in range(16) if rng.random() < 0.1) for _ in range(4)],
             "off": [rng.randrange(256) for _ in range(6)], "orders": 12 if going else rng.choice((255, 255, 3, 28)),
-            "goal": goal, "damage": rng.choice((0, 0, 3, 9, 10, 20)), "family": family,
-            "turn": rng.choice((0, 5, 19, 20, 24, 25, 60, 150, 300, 599)), "difficulty": difficulty,
+            "goal": goal, "damage": damage, "family": family,
+            "turn": turn, "difficulty": difficulty,
             "leader": rng.randrange(21), "home": rng.randrange(4), "policy": rng.choice((0, 1, 4, 4, 5)),
             "target": rng.randrange(4), "limit": rng.choice((1, 3, 6, 6, 9)), "flat": rng.random() < 0.3,
             "draws": draws, "noise": rng.randrange(1 << 30)}

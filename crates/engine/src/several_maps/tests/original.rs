@@ -297,7 +297,10 @@ fn a_transporter_is_found_and_taken() {
         eprintln!("{site:?} from {from:?}: {story:?}");
         if map_of(w.units[unit].y) == far {
             assert_eq!(split((w.units[unit].x, w.units[unit].y)), (far, at));
-            assert_ne!(w.units[unit].orders, crate::goto::GOTO);
+            // It digs in there, and its last Go To names the place on this map now.
+            let u = &w.units[unit];
+            assert_eq!(u.orders, crate::unit_orders::FORTIFYING);
+            assert_eq!(u.goto, Some((at.0, row_on(far, at.1))));
             assert!(story[..story.len() - 1].iter().any(|s| s.2 == Some(at)));
             taken += 1;
         }

@@ -11,26 +11,26 @@
   "contexts": 3000,
   "seed": 5745,
   "outcomes": {
-    "the draw says go": 1398,
-    "a transporter near": 805
+    "the draw says go": 1383,
+    "a transporter near": 799
   },
   "block_exits": {
-    "crossed": 578,
-    "sent": 210,
-    "on": 2122,
-    "passed": 90
+    "passed": 105,
+    "on": 2099,
+    "sent": 220,
+    "crossed": 576
   },
   "contexts_reaching": {
-    "draw: fantasy": 949,
-    "draw: science fiction": 480,
-    "draw: barbarians": 623,
-    "draw: whole barbarians": 417,
-    "draw: early barbarians": 195,
-    "block: crosses by itself": 578,
-    "block: takes the transporter": 90,
-    "block: leaves the transporter": 44,
-    "block: sent to a transporter": 210,
-    "a usable link": 1065
+    "draw: fantasy": 958,
+    "draw: science fiction": 495,
+    "draw: barbarians": 620,
+    "draw: whole barbarians": 282,
+    "draw: early barbarians": 136,
+    "block: crosses by itself": 576,
+    "block: takes the transporter": 105,
+    "block: leaves the transporter": 40,
+    "block: sent to a transporter": 220,
+    "a usable link": 1096
   },
   "replaced": [
     "0x571fa0, recorded",
@@ -43,5 +43,5 @@
     "barbarians in an ordinary game below the highest difficulty: the draw reads a local nothing wrote",
     "a transporter on the map without its record"
   ],
-  "vectors_sha256": "36fdefc15dffe3e3c0451bae8cddc6836d285ab8922b24e637db18503a903d2e"
+  "vectors_sha256": "51533aed1ba4374a8535aef923746a8a96fecf7c056b35229ab2d6d8d9639a00"
 }

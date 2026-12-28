@@ -378,7 +378,7 @@ mod tests {
                 Step::Sent(..) => 3,
             }] += 1;
         }
-        assert_eq!((goes, near), (1398, 805));
-        assert_eq!(steps, [2122, 578, 90, 210]);
+        assert_eq!((goes, near), (1383, 799));
+        assert_eq!(steps, [2099, 576, 105, 220]);
     }
 }

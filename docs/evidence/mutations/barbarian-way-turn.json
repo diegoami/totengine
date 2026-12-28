@@ -1,10 +1,5 @@
 [
  [
-  "whoever bars does not bar",
-  "            if self.let_in(rules, unit, map) {",
-  "            if self.let_in(rules, unit, map) || true {"
- ],
- [
   "it goes on over there",
   "            // Without orders the dispatcher spends the rest of its movement.\n            return true;",
   "            return false;"

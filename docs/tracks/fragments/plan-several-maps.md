@@ -462,7 +462,7 @@ One new word in the order log and the checkpoint, `transport`.
 
 **docs/evidence/mutations/README.md**
 
-> `barbarian-way.json` (`crates/engine/src/barbarian_unit.rs`) and `barbarian-way-turn.json` (`barbarian_turn.rs`), filter `barbarians_go`: 3; `barbarian-way-lot.json` (`ai_map_way.rs`, filter `native_ai_map_way`): 2.
+> `barbarian-way.json` (`crates/engine/src/barbarian_unit.rs`) and `barbarian-way-turn.json` (`barbarian_turn.rs`), filter `barbarians_go`: 2; `barbarian-way-lot.json` (`ai_map_way.rs`, filter `native_ai_map_way`): 1. Two more were tried and cannot show: the original asks twice whether the unit is in a city and whether somebody bars the place, and so do we.
 
 **CHANGELOG.md**, Added
 

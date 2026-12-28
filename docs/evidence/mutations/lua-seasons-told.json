@@ -1,0 +1,17 @@
+[
+  [
+    "a text with a picture does not count",
+    "ScriptNews::Text(text) | ScriptNews::Pictured(text, _), Some(parts)",
+    "ScriptNews::Text(text), Some(parts)"
+  ],
+  [
+    "a trouble counts",
+    "ScriptNews::Text(text) | ScriptNews::Pictured(text, _), Some(parts)",
+    "ScriptNews::Text(text) | ScriptNews::Pictured(text, _) | ScriptNews::Trouble(text), Some(parts)"
+  ],
+  [
+    "a sound counts",
+    "ScriptNews::Text(text) | ScriptNews::Pictured(text, _), Some(parts)",
+    "ScriptNews::Text(text) | ScriptNews::Pictured(text, _) | ScriptNews::Sound(text), Some(parts)"
+  ]
+]

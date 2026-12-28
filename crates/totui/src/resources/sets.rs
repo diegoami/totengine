@@ -301,13 +301,14 @@ const BEFORE_THE_GAME: [Copied; 44] = [
 /// A file and its mark.
 type Marked = (&'static str, u64);
 
-/// One part: what it is, its events and its Rules if it brings any, and the number of the event that ends it and leads to
-/// the next one.
+/// One part: what it is, its events and its Rules if it brings any, the number of the event that ends it and leads to the
+/// next one, and the words of a script that lead to it.
 struct PartFiles {
     name: &'static str,
     events: Option<Marked>,
     rules: Option<Marked>,
     ends: Option<usize>,
+    told: &'static str,
 }
 
 const fn events(
@@ -322,6 +323,7 @@ const fn events(
         events,
         rules: None,
         ends,
+        told: "",
     }
 }
 
@@ -332,6 +334,7 @@ const fn rules(name: &'static str, path: &'static str, mark: u64) -> PartFiles {
         events: None,
         rules,
         ends: None,
+        told: "",
     }
 }
 
@@ -342,6 +345,15 @@ const fn both(name: &'static str, events: Marked, rules: Marked, ends: Option<us
         events,
         rules,
         ends,
+        told: "",
+    }
+}
+
+/// Rules that a script tells the player to put in place, by these words.
+const fn told(name: &'static str, path: &'static str, mark: u64, words: &'static str) -> PartFiles {
+    PartFiles {
+        told: words,
+        ..rules(name, path, mark)
     }
 }
 
@@ -365,7 +377,7 @@ const BURMA: &[PartFiles] = &[
     rules("Monsoon", "RulesWet.txt", 0x9617_6ad0_9f37_55e2),
 ];
 
-const EXCHANGED: [Exchanged; 15] = [
+const EXCHANGED: [Exchanged; 16] = [
     Exchanged {
         // Base: Placentia, Hadria, Croton and Lilybaeum fall.
         start: "Hannibal.scn",
@@ -644,6 +656,39 @@ const EXCHANGED: [Exchanged; 15] = [
             (13, 1, &[]),
             (14, 0, &[]),
         ],
+    },
+    Exchanged {
+        // Its events are scripts, which know the month and how tired the French are: from the hundredth unit they lose on,
+        // the second Rules of each season.
+        start: "Napoleon.scn",
+        events: None,
+        files: &[
+            told(
+                "Summer",
+                "Rules/rules_summer_1.txt",
+                0x93d1_2b65_c0cc_2db6,
+                "SUMMER FILE CHANGES (use bat file ONE)",
+            ),
+            told(
+                "Winter",
+                "Rules/rules_winter_1.txt",
+                0x3f65_3ba2_9213_ab43,
+                "WINTER FILE CHANGES (use bat file ONE)",
+            ),
+            told(
+                "Summer",
+                "Rules/rules_summer_2.txt",
+                0xb8f4_8021_37b2_21b1,
+                "SUMMER FILE CHANGES (use bat file TWO)",
+            ),
+            told(
+                "Winter",
+                "Rules/rules_winter_2.txt",
+                0xa041_a7ae_5009_ed08,
+                "WINTER FILE CHANGES (use bat file TWO)",
+            ),
+        ],
+        ends: &[],
     },
     Exchanged {
         // The Easter Offensive hangs on whether anybody has gone into Cambodia.
@@ -1023,8 +1068,8 @@ impl Resources {
 
 /// All parts of a scenario at one level, read.
 pub(super) struct AllParts {
-    /// The mark of the events the game begins with, and one of all files.
-    first: u64,
+    /// The mark of the events the game begins with, if it has a file of them, and one of all files.
+    first: Option<u64>,
     mark: u64,
     parts: Arc<[Part]>,
 }
@@ -1074,10 +1119,11 @@ pub(super) fn all_parts(
                 ends: (part.ends.iter().map(|&event| End::new(event, k + 1)))
                     .chain(everywhere.clone())
                     .collect(),
+                told: part.told.into(),
                 name: part.name.into(),
             });
         }
-        let first = all.events.or(all.files[0].events)?.1;
+        let first = all.events.or(all.files[0].events).map(|e| e.1);
         let mark = fingerprint(&marks);
         let parts = parts.into();
         Some(AllParts { first, mark, parts })
@@ -1350,7 +1396,7 @@ impl Resources {
         let begins = |p: &AllParts| {
             // The Rules in place are those of the first part.
             let rules = p.parts[0].rules.as_ref();
-            Some(p.first) == events && rules.is_none_or(|r| r.sections == self.rules.sections)
+            p.first == events && rules.is_none_or(|r| r.sections == self.rules.sections)
         };
         let found = files.all_parts.iter().position(begins);
         files.parts = found;
@@ -1731,6 +1777,36 @@ mod tests {
             seasons.sort();
             seasons.dedup();
             assert_eq!(seasons.len(), if count > 0 { parts } else { 0 }, "{path}");
+        }
+    }
+
+    /// Napoleon has no file of events: its scripts say by these words which Rules the player shall put in place, and each
+    /// of the four is said by one of their texts.
+    #[test]
+    fn installed_napoleon_changes_by_the_words_of_its_scripts() {
+        let Some(home) = std::env::var_os("CIVTOT_HOME").map(PathBuf::from) else {
+            return;
+        };
+        for path in [
+            "Scenario/Napoleon/Napoleon.scn",
+            "Scenario/League/Napoleon/Napoleon.scn",
+        ] {
+            if !home.join(path).is_file() {
+                continue;
+            }
+            let (mut resources, mut files) = Resources::load_scenario(&home, path).unwrap();
+            assert!(files.not_done_yet.is_empty() && files.events.first.is_none());
+            let (all, _) = files.parts_in_force().unwrap();
+            let names: Vec<_> = all.iter().map(|p| p.name.as_str()).collect();
+            assert_eq!(names, ["Summer", "Winter", "Summer", "Winter"]);
+            let lua = files.scripts.as_ref().unwrap();
+            let lua: String = (lua.iter()).map(|(_, b)| tot_kit::latin1(b)).collect();
+            for part in all.iter() {
+                assert!(part.rules.is_some() && lua.matches(&part.told).count() == 1);
+            }
+            assert!(resources.scenario_identity().contains("\nparts 4 "));
+            resources.leave_parts(&mut files);
+            assert!(files.parts_in_force().is_none());
         }
     }
 }

@@ -47,6 +47,17 @@ fn child(directory: &Path, name: &str) -> Result<Option<PathBuf>, String> {
     Ok(found)
 }
 
+/// The folder `name` in `directory`, in any case of its letters. Of several the one spelt just so is meant: a scenario
+/// `Napoleon` may lie beside `NAPOLEON`.
+fn folder_in(directory: &Path, name: &str) -> Result<Option<PathBuf>, String> {
+    let entries = fs::read_dir(directory).map_err(|e| format!("cannot read folder: {e}"))?;
+    let mut entries = entries.flatten();
+    match entries.find(|e| e.file_name() == name && e.path().is_dir()) {
+        Some(entry) => Ok(Some(entry.path())),
+        None => child(directory, name),
+    }
+}
+
 fn contained(root: &Path, path: PathBuf) -> Result<PathBuf, String> {
     let resolved = path
         .canonicalize()
@@ -124,6 +135,9 @@ pub struct Resources {
     pub told_pictures: BTreeMap<String, RgbaImage>,
     /// For the ear alone, and no part of the identity either.
     pub sounds: crate::sounds::SoundFiles,
+    pub music: crate::sounds::SoundFiles,
+    /// The scenario's scripts, if they choose the music.
+    pub music_scripts: Option<std::sync::Arc<engine::scripts::ScriptFiles>>,
 }
 
 /// The scenario-specific inputs of an experimental scenario load.
@@ -460,7 +474,7 @@ impl Resources {
         for part in profile.split('/') {
             folder = contained(
                 &root,
-                child(&folder, part)?
+                folder_in(&folder, part)?
                     .ok_or_else(|| format!("profile directory missing: {profile}"))?,
             )?;
             if !folder.is_dir() {
@@ -488,6 +502,7 @@ impl Resources {
             Ok(None)
         };
         let mut sounds = crate::sounds::SoundFiles::default();
+        let mut music = crate::sounds::SoundFiles::music();
         {
             use crate::sounds::Place;
             let places = [
@@ -499,6 +514,9 @@ impl Resources {
             for (place, folder) in places {
                 if let Some(folder) = folder {
                     sounds.add(place, &root, folder);
+                    if place != Place::Original {
+                        music.add(place, &root, folder);
+                    }
                 }
             }
         }
@@ -602,6 +620,8 @@ impl Resources {
             map_names: Vec::new(),
             told_pictures: BTreeMap::new(),
             sounds,
+            music,
+            music_scripts: None,
         })
     }
 
@@ -703,6 +723,8 @@ impl Resources {
             map_names: Vec::new(),
             told_pictures: BTreeMap::new(),
             sounds: Default::default(),
+            music: Default::default(),
+            music_scripts: None,
         })
     }
 
@@ -848,6 +870,9 @@ impl Resources {
             let lua: String = lua
                 .map(|(_, bytes)| tot_kit::latin1(bytes).to_lowercase() + "\n")
                 .collect();
+            if lua.contains("onselectmusic") {
+                resources.music_scripts = Some(files.clone().into());
+            }
             if lua.contains("loadimage") || lua.contains("loadterrain") {
                 told_pictures(&root, &dir, "", 0, &lua, &mut resources.told_pictures);
             }
@@ -926,7 +951,7 @@ impl Resources {
 
     /// For a saved game that began before scripts were run: it goes on without them.
     pub(crate) fn leave_scripts(&mut self, files: &mut ScenarioFiles) {
-        self.scripts = None;
+        (self.scripts, self.music_scripts) = (None, None);
         files.scripts = None;
     }
 

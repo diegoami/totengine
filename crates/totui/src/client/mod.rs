@@ -680,6 +680,8 @@ fn pillage_label(entry: u8) -> &'static str {
 }
 #[derive(Clone)]
 enum Action {
+    /// In a scenario's start box: on all its maps, or on the first alone.
+    AllMaps,
     /// A box to tick in a script's question, and a page of its text.
     Tick(usize),
     ScriptText(i32),
@@ -730,6 +732,7 @@ enum Action {
     /// Flips one game option.
     ToggleOption(routes::GameOption),
     Volume(i8),
+    TestSound,
     /// Opens the message log.
     Messages,
     /// Hides the new-messages overlay on the map.
@@ -2763,6 +2766,10 @@ impl Client {
             Action::Options => self.open(Modal::Options),
             Action::ToggleOption(option) => self.toggle_option(option),
             Action::Volume(by) => self.set_volume(by),
+            Action::TestSound => {
+                self.sample();
+                self.status = "Two notes: that is how loud it is.".into();
+            }
             Action::Contacts => {
                 self.view().ok_or("Start a game first")?;
                 self.open(Modal::Contacts);
@@ -2787,6 +2794,18 @@ impl Client {
                             choice.policy = AiPolicy::BuiltIn1;
                             choice.picked = false;
                         }
+                    }
+                }
+            }
+            Action::AllMaps => {
+                if let Some(Modal::ScenarioStart(choice)) = &self.modal {
+                    let civ = choice.preflight.civs.get(choice.civ).map(|c| c.civ);
+                    let (path, all) = (choice.path.clone(), !choice.all_maps);
+                    self.pick_scenario_on(&path, Some(all))?;
+                    if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                        let civs = choice.preflight.civs.iter();
+                        let same = civs.map(|c| c.civ).position(|c| Some(c) == civ);
+                        choice.civ = same.unwrap_or(choice.civ);
                     }
                 }
             }

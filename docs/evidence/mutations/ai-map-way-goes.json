@@ -1,0 +1,27 @@
+[
+ [
+  "never asks",
+  "        if let Some(exit) = self.another_map(w, rules) {",
+  "        if let Some(exit) = None {"
+ ],
+ [
+  "the transporter does not end the orders",
+  "            if passes {\n                self.units[unit].orders = NONE;\n            }\n",
+  ""
+ ],
+ [
+  "decided and not gone",
+  "            self.go_across_by_itself(rules, civ, unit, to);\n",
+  ""
+ ],
+ [
+  "the word of the map is not kept",
+  "                self.sent_on = map as i16;\n",
+  ""
+ ],
+ [
+  "never means to expand",
+  "                == Some(&crate::strategy_tables::EXPAND),",
+  "                == Some(&99),"
+ ]
+]

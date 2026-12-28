@@ -671,16 +671,27 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
             .iter()
             .any(|b| matches!(b.action, Action::Opponents))
     };
-    for path in [
-        "Midgard/Midgard.SCN",
-        "Scenario/china/Warring States.scn",
-        "Scenario/Hannibal/Ha_Auto.SAV",
-    ] {
+    // On all the maps it plays, by a click and not beforehand; not on the first alone.
+    for path in ["Midgard/Midgard.SCN", "Scenario/china/Warring States.scn"] {
+        if home.join(path).is_file() {
+            let mut c = client();
+            c.pick_scenario(path).unwrap();
+            assert!(
+                offered(&c) && has_text(&c, "opponents: builtin-1"),
+                "{path}"
+            );
+            assert_no_overlaps(&c, "preflight of several maps");
+        }
+    }
+    for path in ["Midgard/Midgard.SCN", "Scenario/Hannibal/Ha_Auto.SAV"] {
         if !home.join(path).is_file() {
             continue;
         }
         let mut c = client();
         c.pick_scenario(path).unwrap();
+        if path.starts_with("Midgard") {
+            c.action(Action::AllMaps).unwrap();
+        }
         assert!(!offered(&c), "{path}");
         let said = has_text(&c, "The original's AI (experimental) is not offered here");
         assert!(said, "{path}");

@@ -248,17 +248,18 @@ fn a_scenario_begins_with_the_plans_in_its_file_or_says_why_not() {
     // More maps are no reason while nobody lives there.
     let mut maps = tot_kit::parse_sav(&scenario_file(0)).unwrap();
     maps.maps.push(maps.maps[0].clone());
-    assert_eq!(crate::native_ai::scenario_blocker(&maps), None);
+    assert_eq!(crate::native_ai::scenario_blocker(&maps, false), None);
     // Nor are cities there without a unit.
     (maps.cities[0].raw[4], maps.cities[0].raw[86]) = (1, 1);
-    assert_eq!(crate::native_ai::scenario_blocker(&maps), None);
+    assert_eq!(crate::native_ai::scenario_blocker(&maps, false), None);
     maps.units[1].raw[4] = 1;
-    let why = crate::native_ai::scenario_blocker(&maps).unwrap();
+    let why = crate::native_ai::scenario_blocker(&maps, false).unwrap();
     assert!(why.starts_with("it has 2 maps"), "{why}");
+    assert_eq!(crate::native_ai::scenario_blocker(&maps, true), None);
     // The option for a scenario whose civs 1, 3, 6 and 7 have their friends and foes given is no reason.
     let staged = tot_kit::parse_sav(&scenario_file(0x8000)).unwrap();
     assert_eq!(staged.ai_state.scenario_flags, Some(0x8000));
-    assert_eq!(crate::native_ai::scenario_blocker(&staged), None);
+    assert_eq!(crate::native_ai::scenario_blocker(&staged, false), None);
     bytes[660] &= !0x40;
     // A save of a scenario, whose turn this fixture cannot go on with.
     let why = blocked(&bytes, rules());

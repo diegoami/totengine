@@ -205,7 +205,15 @@ scenario: steps, fights, cities, wonders and what a scenario's author has
 chosen. **Shift+S** switches them on and off; **Game > Game Options** has the
 volume as well. A browser lets a page be heard after your first key or click
 on it only. Without an installation, or without a sound device, the game is
-silent. There is no music yet.
+silent. There is no music yet. **Test sound**, beside the volume, plays two
+notes that need no installation, and tries the device again if it failed.
+
+*The desktop version in WSL* is heard through Windows: WSLg (Windows 11, or a
+current WSL on Windows 10) sets `PULSE_SERVER`, and SDL finds it if the package
+`libpulse0` is there. If it stays silent: `echo $PULSE_SERVER` should name
+`/mnt/wslg/PulseServer`; then `sudo apt install libpulse0`, and
+`wsl --shutdown` in Windows starts WSL and its sound anew. The browser version
+does not need any of this.
 
 **The list of events** at the right tells what your civilization saw and heard
 while the others moved: fights, cities taken, wars and treaties, what their
@@ -694,10 +702,10 @@ playable civilizations, and every gap the engine knows about. Nothing
 starts until you accept it.
 
 **Opponents: built-in** beside "Play as:" changes to **the original's AI (experimental)** on a
-click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC and
-Constantine. The computer civilizations then begin with the plans that are stored in the
+click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
+Constantine, Warring States and Midgard on all its maps. The computer civilizations then begin with the plans that are stored in the
 scenario's file. They keep off terrain its rules close to units, and do not speak to those its events forbid them to.
-Other scenarios say among the gaps why it is not offered: several maps, for example. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
+Other scenarios say among the gaps why it is not offered: Midgard on its first map alone, for example. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
 
 ![ToTEngine today — the experimental scenario listing over setup: the installation's .scn and .sav files, paged, with the gaps-disclosed-before-starting note](manual/screenshots/scenario-preflight.png)
 
@@ -716,10 +724,8 @@ saved turn: your map, what your units have left to move, and the events
 that have already happened. Keep the save in the scenario's own folder.
 Where a save cannot resume, the preflight says why. What the preflight will tell you about: opponents are
 played by ToTEngine's own AI rather than the original's; some event
-actions are missing; in multi-map scenarios only the first map is played.
-Warring States says that it cannot be played as it was meant: its cities
-lie on a second map, and only its Lua scripts bring their new units to the
-first and hand over a city that falls.
+actions are missing. Warring States is played on both its maps by its scripts; a game of it without
+them says that it cannot be played as it was meant.
 
 **Scripts** (experimental). Scenarios made for the community's patch ToTPP can
 bring Lua scripts, an `events.lua` and files beside it. A new game runs them;
@@ -738,6 +744,26 @@ orders; the scenario's own notes say which. The digits above the letters are the
 script's there, and units move by the keypad.
 Starting a scenario replaces a running
 game, and its checkpoints re-verify the scenario file on load.
+
+### Several maps
+
+Midgard is four worlds, one above the other: the Surface World, the Undersea World, the Underworld and the Cloud World.
+**Maps: all 4** in its start box is chosen already; a click takes **only the first**, where three of the seven peoples
+live. The same goes for a save the original made of such a game. Watching works on all maps too.
+
+You see one map at a time. The title line begins with its name, and the small map has a key in its corner, **2/4**:
+it, the key **.** or **View > Next Map** shows the next. The figures at the left, the reports and **Find City** are
+about all maps, and a unit or city you choose brings its map into sight; **V** or **C** goes back to the unit that waits.
+
+**N**, or **Orders > Move To Another World**, sends the selected unit across, to the same place on the other map. Some
+do so by themselves where the ground beyond allows it: the Merfolk between the sea floor and the Surface, the Buteos
+between the clouds and the Surface. Others need a passage, a picture on the map that you find by exploring. Where there
+is no way, the line at the bottom says why. The computer players find and use these ways as well; the original's AI
+(experimental) sends its units across by ones and twos, as chance and its plans for the land they stand on have it.
+A city builds nothing that its map does not let in.
+
+Not there yet: building a passage, which the original's AI does too, leaving a city by its own Transporter, and a Go
+To to another map. Loading a long game takes longer than on one map: about twenty seconds after 140 turns.
 
 Barbarians act in every game: they march, take cities and spoil land.
 Before one walks into a city of yours that has no unit in it, their
@@ -999,13 +1025,13 @@ missing or partial:
 
 - Ferrying, airlift and paradrop by the computer players.
 - Faithful import of original saves and scenarios (the experimental
-  entry above is not that), multiple maps, native SAV export.
+  entry above is not that), native SAV export.
 - Full diplomacy and negotiations (against the original's AI: what is listed there); the original's messages about a moved
   capital, a civil war or an advance taken with a city.
 - Building teleporters, and fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.
-- Native victory handling; the original's AI in scenarios with several maps.
+- Native victory handling; passages between maps that units build.
 
 A required but unsupported phase stops with a clear message and can
 still be saved; it is never silently answered.

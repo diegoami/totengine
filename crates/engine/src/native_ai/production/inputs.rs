@@ -143,7 +143,8 @@ impl Facts {
                 .and_then(|section| section.rows.get(kind))
                 .and_then(|row| row.get(1))
                 .and_then(|bits| u8::from_str_radix(bits.trim(), 2).ok())
-                .unwrap_or_default();
+                .unwrap_or_default()
+                >> crate::several_maps::map_of(target.y);
             census_types[kind] = UnitType {
                 role: rule.role,
                 flags: rule.flags,
@@ -345,7 +346,7 @@ impl Facts {
             // An advance nobody ever knows, and none.
             let (never, always) = (-2, -1);
             for (kind, rule) in eligibility_types.iter_mut().enumerate().take(rule_count) {
-                let by_rules = world.can_build_unit(rules, owner as u8, kind);
+                let by_rules = world.can_build_unit_at(rules, owner as u8, target.y, kind);
                 let may = world.scripts_let_build(city, kind as i32, by_rules);
                 if !may {
                     rule.prerequisite = never;

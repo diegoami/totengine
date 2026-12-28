@@ -375,6 +375,7 @@ fn native_computer_steps() {
             mission: 0,
             wait: extra[1].parse().unwrap(),
             noticed: w.watchers(0),
+            sent_on: -1,
         };
         let direction = records(f[7])[0][2] as u8;
         let fought = w.take_step(&rules, None, 2, 0, direction);

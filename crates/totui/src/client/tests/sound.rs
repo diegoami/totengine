@@ -7,8 +7,8 @@ use engine::human::{Notice, Seen, Sight};
 
 const FILES: &[&str] = &[
     "Movpiece", "Endoturn", "Bldcity", "Newonder", "Newgovt", "Sell", "Civdisor", "Cheers1",
-    "Cheers2", "Cheers3", "Swordfgt", "Neg1", "Pos1", "Menuok", "Horn", "Barracks", "Biggun",
-    "Largexpl", "Divcrash",
+    "Cheers2", "Cheers3", "Swordfgt", "Neg1", "Pos1", "Horn", "Barracks", "Biggun", "Largexpl",
+    "Divcrash",
 ];
 
 fn fight(attacker: u8, defender: u8, won: Option<bool>) -> Cue {
@@ -79,7 +79,11 @@ fn an_order_is_heard_once_and_changes_nothing() {
     c.cue(Cue::Step(false));
     c.listen();
     assert_eq!(since(&c, 0).0, Vec::<String>::new(), "it is off");
+    // Switched on again, what came in between is not made up for.
+    later(&mut c);
     key(&mut c, "Shift+s");
+    let (sample, last) = since(&c, last);
+    assert_eq!(sample, ["test tone"]);
     later(&mut c);
     c.cue(Cue::Step(false));
     c.listen();
@@ -144,15 +148,18 @@ fn a_fight_has_the_sound_the_rules_name_or_the_originals_choice() {
     start(&mut c);
     sounds(&f, &mut c);
     let mut row = |kind: u8, domain: u8, sound: &str| {
-        let rules = &mut c.loaded.as_mut().unwrap().resources.rules;
-        let units = rules.sections.get_mut("UNITS").unwrap();
-        while units.rows.len() <= usize::from(kind) {
-            units.rows.push(units.rows[0].clone());
-        }
-        units.rows[usize::from(kind)][2] = domain.to_string();
-        let table = tot_kit::parse_rules(&format!("@SOUNDS\n{sound}\n"));
-        let table = table.section("SOUNDS").unwrap().clone();
-        rules.sections.insert("SOUNDS".into(), table);
+        // Those in force count, not those the scenario began with.
+        let session = &mut c.loaded.as_mut().unwrap().session;
+        session.edit_rules_for_tests(|rules| {
+            let units = rules.sections.get_mut("UNITS").unwrap();
+            while units.rows.len() <= usize::from(kind) {
+                units.rows.push(units.rows[0].clone());
+            }
+            units.rows[usize::from(kind)][2] = domain.to_string();
+            let table = tot_kit::parse_rules(&format!("@SOUNDS\n{sound}\n"));
+            let table = table.section("SOUNDS").unwrap().clone();
+            rules.sections.insert("SOUNDS".into(), table);
+        });
     };
     row(32, 2, "Horn ; Settlers\n<none>\ngone.wav, x");
     row(28, 1, "Horn ; Settlers\n<none>\ngone.wav, x");
@@ -288,7 +295,9 @@ fn the_turns_news_is_heard() {
         Notice::Production(0, engine::production::Built::Improvement(4)),
     ];
     c.hear_view(&v);
+    let once = c.hearing.waiting_for_tests();
     c.hear_view(&v);
+    assert_eq!(c.hearing.waiting_for_tests(), once, "each once");
     c.listen();
     let (heard, last) = since(&c, 0);
     assert_eq!(
@@ -375,9 +384,16 @@ fn the_loudness_is_kept_for_the_next_time() {
         (10, "Volume 10 of 10.")
     );
     assert!(
-        since(&c, 0).0.contains(&"menuok.wav".to_string()),
+        since(&c, 0).0.contains(&"test tone".to_string()),
         "a sample"
     );
+    let last = c.frame().sounds.last().unwrap().serial;
+    later(&mut c);
+    button(&mut c, "Test sound");
+    assert_eq!(since(&c, last).0, ["test tone"]);
+    let tone = c.sound("test tone").unwrap();
+    assert!((0.5..1.).contains(&tone.seconds()));
+    assert!(tone.samples.iter().all(|s| s.abs() <= 16_384));
     button(&mut c, "Quieter");
     button(&mut c, "Sound effects");
     assert_eq!((c.frame().volume, c.status.as_str()), (0, "Sound off."));

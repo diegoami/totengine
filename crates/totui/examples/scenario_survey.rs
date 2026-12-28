@@ -34,7 +34,7 @@ fn list(items: &[String]) -> String {
 fn describe(files: &Watched) -> Result<String, String> {
     let sav = &files.saved;
     let look = files.preflight()?;
-    let blocker = engine::native_ai::scenario_blocker(sav);
+    let blocker = engine::native_ai::scenario_blocker(sav, files.on_all_maps());
     let (units, cities) = (look.civs.iter()).fold((0, 0), |n, c| (n.0 + c.units, n.1 + c.cities));
     Ok(format!(
         "\"rules_above\":{},\"version\":{},\"maps\":{},\"width\":{},\"height\":{},\"turn\":{},\"limit\":{},\"options\":{},\"scenario\":{},\"objectives\":{},\"civs\":{},\"units\":{units},\"cities\":{cities},\"refused\":{},\"gaps\":{}",

@@ -49,6 +49,9 @@ pub struct Rules {
     pub sections: RuleSections,
     /// The text of the game's `City.txt`, for whoever has read it beside the Rules: not part of the Rules' own text.
     pub city_lists: Option<std::sync::Arc<str>>,
+    /// Work on the land knows ToTPP's five further grounds too, by the names `Bbb` to `Fff`: for games that ask for it. Not part
+    /// of the Rules' own text.
+    pub all_grounds: bool,
 }
 
 /// Parsed sections and the wonder expiry slots derived from them.

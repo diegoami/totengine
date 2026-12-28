@@ -1,0 +1,22 @@
+[
+  [
+    "the names of ToTPP are not known",
+    "ABBREVIATIONS[..grounds]",
+    "ABBREVIATIONS[..11]"
+  ],
+  [
+    "the further grounds have no rows",
+    ".take(grounds)",
+    ".take(11)"
+  ],
+  [
+    "every game knows them",
+    "rules.all_grounds && crate::several_maps::sixteen_from",
+    "crate::several_maps::sixteen_from"
+  ],
+  [
+    "also where the rules have eleven",
+    "rules.all_grounds && crate::several_maps::sixteen_from(rules, first)",
+    "rules.all_grounds"
+  ]
+]

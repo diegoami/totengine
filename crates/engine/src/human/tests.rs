@@ -4032,13 +4032,18 @@ fn a_new_game_reads_the_resources_of_sixteen_grounds() {
     let mut plain = start(rules());
     plain.ask_corrections().unwrap();
     assert!(!plain.game.world.corrected(SIXTEEN_GROUNDS));
-    let row = |s: &HumanSession| s.game.world.resource_row(&s.game.rules, 1, 3);
-    for (asks, first) in [(true, 19), (false, 14)] {
+    assert!(!plain.game.rules.all_grounds);
+    let row = |s: &HumanSession| {
+        let worked = crate::terrain_work::terrain_rows(&s.game.rules).len();
+        (s.game.world.resource_row(&s.game.rules, 1, 3), worked)
+    };
+    for (asks, first) in [(true, (19, 16)), (false, (14, 11))] {
         let mut s = start(sixteen());
         if asks {
             s.ask_corrections().unwrap();
         } else {
-            s.ask_corrections_but(SIXTEEN_GROUNDS).unwrap();
+            s.ask_corrections_but(SIXTEEN_GROUNDS | crate::terrain_work::ALL_GROUNDS)
+                .unwrap();
         }
         choose(&mut s);
         send(&mut s, Command::EndTurn);

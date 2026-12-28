@@ -71,6 +71,10 @@ turn 50 to turn 49 (48 men slept in the open without a legion and died).
 New in it: **healthy legions storm ordinary towns** at odds near one, where cheap men die by the dozen; against a stronghold or on Aduatuca's
 walls they cannot, and there the cheap men go first. With legions in every town and every column hardly anybody died at night until the revolt.
 
+The orders are in [hand-seed61.orders](hand-seed61.orders): build `35041cf3`, corrections 4064213142, up to the beginning of turn 91 (November 51). The game was not
+played to its end, so there is no board in the file. Played again from the orders alone it came to the same turn, money, towns and units as the
+save of that turn.
+
 ## What stands between 32 and 50 points
 
 1. **The sum itself.** The Arverni's towns are worth 19 points and are closed until the sixteenth conquest. Of the other 57 points,

@@ -7,6 +7,7 @@ mod own_list;
 mod replay;
 mod script_box;
 mod seats;
+mod sound;
 mod start;
 mod totpp;
 mod versions;

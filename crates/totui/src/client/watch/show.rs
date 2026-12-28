@@ -7,6 +7,7 @@ use std::collections::VecDeque;
 
 use super::list::{coloured, of, plain, Item, Sign, Told};
 use super::*;
+use crate::client::sound::Cue;
 
 /// How far around a scene's middle things belong to it, in map units (a tile is two wide).
 const AROUND: (i32, i32) = (10, 9);
@@ -61,6 +62,8 @@ pub(super) enum Beat {
     List(Item),
     /// The fight in the list is decided.
     Decide,
+    /// The scenario's own, at the place where it came.
+    Sound(String),
 }
 
 /// A caption and the civ whose colour it bears.
@@ -613,10 +616,12 @@ impl Client {
                 None => return false,
                 Some(Beat::List(item)) => self.chronicle.push(&w.show.head.when, item),
                 Some(Beat::Decide) => self.chronicle.decide(),
+                Some(Beat::Sound(name)) => self.hearing.cue(Cue::Own(name)),
                 Some(beat) => break beat,
             }
         };
         let (speed, clock) = (w.speed, w.clock);
+        self.hear_beat(&beat);
         let seconds = match &beat {
             Beat::Pan(at, loose) => {
                 let Some(seconds) = self.aim(*at, *loose) else {
@@ -631,7 +636,7 @@ impl Client {
             Beat::City(..) => 2.4,
             Beat::Say(..) => 1.9,
             Beat::Card(_, lines) => 3. + 0.5 * lines.len() as f64,
-            Beat::List(_) | Beat::Decide => 0.,
+            Beat::List(_) | Beat::Decide | Beat::Sound(_) => 0.,
         };
         let caption = self.caption_of(&beat);
         let Some(w) = self.watch.as_mut() else {
@@ -799,6 +804,7 @@ impl Client {
                     self.sync_event_boxes(&v);
                 }
             }
+            self.hear_scenario();
             let Some(w) = self.watch.as_mut() else {
                 return false;
             };
@@ -899,6 +905,7 @@ impl Client {
             }
         }
         if speed == Speed::Fastest {
+            self.hear_events(&events);
             // One of the followed side's, if there is any.
             let taken = || events.iter().filter(|e| e.weight == 12);
             let own = taken().rfind(|e| self.concerns(e, follow));
@@ -937,6 +944,60 @@ impl Client {
             let told = w.speed != Speed::Fastest || w.travel.heed;
             if told && w.travel.goal.is_none() && !lines.is_empty() {
                 w.show.beats.push_back(Beat::Card(String::new(), lines));
+            }
+        }
+    }
+
+    /// A sound of the scenario's, before the words that come with it.
+    pub(in crate::client) fn tell_sound(&mut self, name: String) {
+        if let Some(w) = self.watch.as_mut() {
+            w.show.beats.push_back(Beat::Sound(name));
+        }
+    }
+
+    pub(in crate::client) fn at_the_fastest(&self) -> bool {
+        (self.watch.as_ref()).is_some_and(|w| w.speed == Speed::Fastest)
+    }
+
+    /// The noise of what is shown now, if it is in the picture.
+    fn hear_beat(&mut self, beat: &Beat) {
+        let (at, cue) = match beat {
+            Beat::March(ways) => match ways.first() {
+                Some(way) => (way.2, Cue::Step(false)),
+                None => return,
+            },
+            Beat::Attack(f) => (f.at, self.noise_of(f, false)),
+            Beat::Outcome(f, _) => (f.at, self.noise_of(f, true)),
+            Beat::City(at, Some(_), _) => (*at, Cue::CityFalls),
+            _ => return,
+        };
+        if self.place_in_sight(at) {
+            self.hearing.cue(cue);
+        }
+    }
+
+    /// A fight as it is announced, or its end.
+    fn noise_of(&self, f: &Fight, end: bool) -> Cue {
+        let in_city = (self.watch.as_ref()).is_some_and(|w| w.show.town(f.at).is_some());
+        Cue::Fight(crate::client::sound::Fight {
+            attacker: f.attacker.1,
+            defender: Some(f.defender.1),
+            won: end.then_some(f.won),
+            in_city,
+            end,
+        })
+    }
+
+    /// The fastest speed shows no scene: what lies in the picture is heard, as much of it as there is room for.
+    fn hear_events(&mut self, events: &[Event]) {
+        for e in events {
+            let cue = match &e.kind {
+                EventKind::Battle(f, _) => self.noise_of(f, false),
+                EventKind::City(Some(_), Some(_), _) => Cue::CityFalls,
+                _ => continue,
+            };
+            if self.place_in_sight(e.at) {
+                self.hearing.cue(cue);
             }
         }
     }
@@ -1543,7 +1604,12 @@ impl Client {
             }
             Beat::City(_, owner, line) => Some((owner.unwrap_or(0), line.clone())),
             Beat::Say(civ, line) => Some((*civ, line.clone())),
-            Beat::Pan(..) | Beat::March(_) | Beat::Card(..) | Beat::List(_) | Beat::Decide => None,
+            Beat::Pan(..)
+            | Beat::March(_)
+            | Beat::Card(..)
+            | Beat::List(_)
+            | Beat::Decide
+            | Beat::Sound(_) => None,
         }
     }
 }

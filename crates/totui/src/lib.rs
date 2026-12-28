@@ -2,6 +2,7 @@
 pub mod client;
 pub mod resources;
 pub mod seat;
+pub mod sounds;
 pub mod tidings;
 pub mod watched;
 use std::io::{self, BufRead, BufReader, Write};

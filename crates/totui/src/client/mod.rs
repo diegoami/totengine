@@ -23,6 +23,9 @@ mod script_box;
 mod seats;
 mod selection;
 mod setup;
+mod sound;
+#[cfg(feature = "desktop")]
+mod speaker;
 pub mod start;
 pub mod storage;
 mod style;
@@ -288,6 +291,11 @@ pub struct Frame {
     /// `route` also shows each step from there back along `parent`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub route: Vec<RouteStep>,
+    /// The last sounds (#322): an adapter plays those above the last number it has heard.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sounds: Vec<sound::SoundCue>,
+    /// How loud, 0 (off) to 10.
+    pub volume: u8,
 }
 fn is_zero(wait: &u32) -> bool {
     *wait == 0
@@ -721,6 +729,7 @@ enum Action {
     Options,
     /// Flips one game option.
     ToggleOption(routes::GameOption),
+    Volume(i8),
     /// Opens the message log.
     Messages,
     /// Hides the new-messages overlay on the map.
@@ -1016,6 +1025,7 @@ pub struct Client {
     enhancements: storage::Enhancements,
     /// The original's Game Options, persisted beside the saves.
     options: routes::GameOptions,
+    hearing: sound::Hearing,
     pan: (f64, f64),
     zoom: f64,
     /// View > Show Map Grid (Ctrl+G); presentation only, not in checkpoints.
@@ -1089,6 +1099,7 @@ impl Client {
             opening: false,
             saves,
             options,
+            hearing: Default::default(),
             // An explicit home (e.g. CIVTOT_HOME) wins; otherwise the last
             // successfully started ToT directory is remembered (#266).
             home: if home.is_empty() {
@@ -1398,6 +1409,7 @@ impl Client {
         self.ground_shown.clear();
         self.event_seen = 0;
         self.opening = false;
+        self.hearing.forget();
         self.news.clear();
         self.dispatch_seen = 0;
         self.dispatches.clear();
@@ -1960,6 +1972,8 @@ impl Client {
             })?;
         }
         let v = loaded.session.view();
+        let fighters = self.who_fights(&command, &v);
+        let loaded = self.loaded.as_mut().ok_or("Start a game first")?;
         let submitted = loaded.session.submit(Request {
             civ: v.observation.civ,
             revision: v.revision,
@@ -1975,6 +1989,14 @@ impl Client {
                 if matches!(command, Command::Pillage { .. }) {
                     self.pillage_order_refusal(error);
                 }
+                if [
+                    engine::movement::ZONE_REFUSED,
+                    engine::movement::CLOSED_REFUSED,
+                ]
+                .contains(&error)
+                {
+                    self.cue(sound::Cue::Step(true));
+                }
                 if error == engine::movement::ZONE_REFUSED {
                     self.open_zone_box();
                 }
@@ -1986,6 +2008,7 @@ impl Client {
             }
         };
         let outcome = result.result.clone();
+        self.hear_order(outcome.as_ref(), fighters);
         self.status = result
             .result
             .map_or_else(|| "Decision ready".into(), |r| r.to_string());
@@ -2187,6 +2210,7 @@ impl Client {
         }
         self.sync_notices();
         self.sync_watch();
+        self.listen();
         self.revision += 1;
         // A watched game ticks for hours; a tick sent twice does no harm there.
         if !(self.watching() && matches!(input, Input::Tick)) {
@@ -2396,7 +2420,8 @@ impl Client {
         if let Some(result) = self.menu_key(key) {
             return result;
         }
-        if let Some(result) = self.watch_key(key) {
+        // The digits above the letters have a name of their own for a scenario's scripts alone.
+        if let Some(result) = self.watch_key(key.strip_prefix("Digit").unwrap_or(key)) {
             return result;
         }
         if self.map_surface() && self.list_shown() && matches!(key, "PageUp" | "PageDown") {
@@ -2410,6 +2435,10 @@ impl Client {
             return self.action(Action::FullScreen);
         }
         if self.script_key(key) {
+            return Ok(());
+        }
+        if key == "Shift+s" {
+            self.switch_sound();
             return Ok(());
         }
         // The upper row's digits move a unit too, where no script listens.
@@ -2706,6 +2735,7 @@ impl Client {
             Action::Settings => self.open(Modal::Settings),
             Action::Options => self.open(Modal::Options),
             Action::ToggleOption(option) => self.toggle_option(option),
+            Action::Volume(by) => self.set_volume(by),
             Action::Contacts => {
                 self.view().ok_or("Start a game first")?;
                 self.open(Modal::Contacts);
@@ -3554,6 +3584,7 @@ impl Client {
                                 &text,
                             )?;
                             l.session = restored;
+                            self.hearing.a_save_is_loaded();
                         } else {
                             let (resources, atlas) = self.load_resources()?;
                             let identity = resources.identity();
@@ -3561,6 +3592,7 @@ impl Client {
                                 HumanSession::restore(resources.rules.clone(), &identity, &text)?;
                             let assets = storage::nonce()?;
                             self.reset_notices();
+                            self.hearing.a_save_is_loaded();
                             self.loaded = Some(Loaded {
                                 resources,
                                 atlas,
@@ -5394,6 +5426,8 @@ impl Client {
                 wait: 0,
                 tips: Vec::new(),
                 route: Vec::new(),
+                sounds: Vec::new(),
+                volume: 0,
             };
         }
         let mut draws = vec![rect(0., 0., self.stage_w, 768., style::BG)];
@@ -5965,6 +5999,8 @@ impl Client {
             wait: if watching { self.watch_wait() } else { 0 },
             tips,
             route,
+            sounds: self.cues(),
+            volume: self.loudness(),
         }
     }
     /// "West Romans: May 430, turn 1 of 111". A watched game is a round ahead of what is told, and says what is told.

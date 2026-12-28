@@ -121,6 +121,8 @@ pub struct Resources {
     /// The pictures of the scenario's folder that its scripts name, by their path as [`engine::scripts::plain`] has it. They
     /// are for the screen alone and no part of the identity.
     pub told_pictures: BTreeMap<String, RgbaImage>,
+    /// For the ear alone, and no part of the identity either.
+    pub sounds: crate::sounds::SoundFiles,
 }
 
 /// The scenario-specific inputs of an experimental scenario load.
@@ -483,6 +485,21 @@ impl Resources {
             }
             Ok(None)
         };
+        let mut sounds = crate::sounds::SoundFiles::default();
+        {
+            use crate::sounds::Place;
+            let places = [
+                (Place::Own, Some(&folder)),
+                (Place::Lent, lender),
+                (Place::Original, fallback.as_ref()),
+                (Place::Installation, Some(&root)),
+            ];
+            for (place, folder) in places {
+                if let Some(folder) = folder {
+                    sounds.add(place, &root, folder);
+                }
+            }
+        }
         let art_dirs: Vec<&PathBuf> = [Some(&folder), lender, fallback.as_ref(), Some(&root)]
             .into_iter()
             .flatten()
@@ -582,6 +599,7 @@ impl Resources {
             labels,
             map_names: Vec::new(),
             told_pictures: BTreeMap::new(),
+            sounds,
         })
     }
 
@@ -682,6 +700,7 @@ impl Resources {
             labels: None,
             map_names: Vec::new(),
             told_pictures: BTreeMap::new(),
+            sounds: Default::default(),
         })
     }
 

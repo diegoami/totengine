@@ -266,7 +266,6 @@ impl LuaHost {
         for name in names {
             before.push(self.way.raw_get::<Value>(name)?);
         }
-        self.way.raw_set("stale", true)?;
         let result = self.lua.scope(|scope| {
             let way = &self.way;
             way.raw_set(

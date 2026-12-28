@@ -251,7 +251,7 @@ end
 -- The objects: what a name of theirs means is the host's to say.
 -- A script asks for the same things many times over: Warring States for the place and the owner of each unit, millions of
 -- times a turn. What the host has said is kept until the world can have changed: `W.stale` is set where a call into the
--- script begins and ends, and before each thing it sets or does.
+-- script ends, and before each thing it sets or does.
 local methods, said, none = {}, {}, {}
 local function kept(about)
   if W.stale then

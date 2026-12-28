@@ -843,7 +843,8 @@ mod games {
         s.submit(request).unwrap();
     }
 
-    fn end_turn(s: &mut HumanSession) {
+    /// Answers what the game itself asks.
+    fn settle(s: &mut HumanSession) {
         while let Some(decision) = s.view().decision {
             let command = match decision {
                 Decision::Research { id, available, .. } => Command::Research {
@@ -863,6 +864,10 @@ mod games {
             };
             send(s, command);
         }
+    }
+
+    fn end_turn(s: &mut HumanSession) {
+        settle(s);
         send(s, Command::EndTurn);
         for _ in 0..50 {
             s.advance(256);
@@ -1266,6 +1271,40 @@ mod games {
         // Without a function for them keys do nothing.
         let mut s = begin(Some(""), 3);
         refused(&mut s, key(65, None));
+    }
+
+    /// The unit that acted last in a turn is told of anew in the next, and what the city pass at the start of the person's
+    /// turn has made is among that turn's notices.
+    #[test]
+    fn a_new_turn_begins_anew() {
+        let script = "
+            civ.scen.onScenarioLoaded(function()
+              local city = civ.createCity(civ.getTribe(1), civ.getTile(2, 2, 0))
+              city.currentProduction, city.shields = civ.getUnitType(2), 500
+              for unit in civ.iterateUnits() do civ.deleteUnit(unit) end
+              civ.createUnit(civ.getUnitType(2), civ.getTribe(1), city.location)
+            end)
+            civ.scen.onActivateUnit(function(unit) civ.ui.text('acts ' .. unit.id) end)";
+        let mut s = begin(Some(script), 3);
+        let mut told = 0;
+        for turn in 1..4 {
+            let v = s.view();
+            let made =
+                |n: &engine::human::Notice| matches!(n, engine::human::Notice::Production(..));
+            assert_eq!(
+                v.notices.iter().any(made),
+                turn > 1,
+                "{turn} {:?}",
+                v.notices
+            );
+            settle(&mut s);
+            let unit = v.units[0];
+            send(&mut s, Command::Skip { unit });
+            let acts = |t: &&String| **t == format!("acts {}", unit.slot);
+            told += s.view().event_texts.iter().filter(acts).count();
+            end_turn(&mut s);
+        }
+        assert_eq!(told, 3);
     }
 
     /// Whom the scripts let no one talk to is offered no talks, and to look for it leaves no trace.
@@ -1732,6 +1771,16 @@ mod cities {
         // Another city in its place has nothing of it.
         world.cities[0].city_id = 77;
         assert_eq!(world.city_output(&rules(), 0), before);
+        // A factory works on what comes before the waste and not on what comes after it.
+        let made = |said: &str| {
+            let (mut world, _) = ruled(&script(said));
+            world.cities[0].buildings[1] = 0x80;
+            let made = count(&mut world);
+            made.shields + made.waste
+        };
+        let plain = made("return 0, 0, 0, 0, 0");
+        assert!(made("return 0, 10, 0, 0, 0") > plain + 10);
+        assert_eq!(made("return 0, 0, 10, 0, 0"), plain + 10);
         // No less than nothing, and four numbers are none.
         let (mut world, _) = ruled(&script("return -100, 0, -100, 0, -100"));
         let after = count(&mut world);
@@ -1950,5 +1999,74 @@ mod cities {
         stage.tell(Hook::Turn(1));
         assert_eq!(stage.told(), Vec::<String>::new());
         assert_eq!(stage.world.cities[0].building, 130_u8 as i8);
+    }
+}
+
+/// What the person is asked, straight from the host.
+mod questions {
+    use super::*;
+
+    fn asked(host: &LuaHost) -> Option<String> {
+        host.question().map(|q| q.options.join(" "))
+    }
+
+    const ASK: &str = "local function ask(...) local d = civ.ui.createDialog()
+        for i, o in ipairs {...} do d:addOption(o, i) end return d:show() end\n";
+
+    /// Several hooks wait in their order; what one asks next comes before the others, and each finds its own tribe.
+    #[test]
+    fn questions_wait_in_their_order() {
+        let script = format!(
+            "{ASK} civ.scen.onTurn(function(turn)
+            local first = ask(turn .. 'a', 'x') local second = ask(turn .. 'b', 'x')
+            civ.ui.text(turn, first, second, civ.getCurrentTribe().id) end)"
+        );
+        let mut stage = Stage::new(&script);
+        for civ in [1, 2] {
+            stage.host.turn_of(civ);
+            stage.tell(Hook::Turn(civ.into()));
+        }
+        stage.host.turn_of(3);
+        for expected in ["1a x", "1b x", "2a x", "2b x"] {
+            assert_eq!(asked(&stage.host).as_deref(), Some(expected));
+            stage.host.answer(&mut stage.world, 1, 0);
+        }
+        assert_eq!(asked(&stage.host), None);
+        assert_eq!(stage.told(), ["1\n2\n2\n1", "2\n2\n2\n2"]);
+        assert_eq!(stage.host.shared.current_tribe.load(Relaxed), 3);
+        // In a game of computers the first option is taken.
+        let mut stage = Stage::new(&script);
+        stage.world.human_mask = 0;
+        stage.host.turn_of(1);
+        stage.tell(Hook::Turn(1));
+        assert_eq!(asked(&stage.host), None);
+        assert_eq!(stage.told().last().unwrap(), "1\n1\n1\n1");
+    }
+
+    /// A script that stops its hook by itself has no question, whatever it hands out.
+    #[test]
+    fn only_a_box_is_a_question() {
+        let mut stage = Stage::new(
+            "civ.scen.onTurn(function() local d = civ.ui.createDialog()
+              d:addOption('a', 1) d:addOption('b', 2) coroutine.yield({}, d) end)",
+        );
+        stage.tell(Hook::Turn(1));
+        assert_eq!(asked(&stage.host), None);
+        assert!(stage.told()[0].contains("attempt to yield from outside a coroutine"));
+    }
+
+    /// What was answered for a person's eyes is not the game's answer.
+    #[test]
+    fn looks_and_the_game_are_answered_apart() {
+        let stage = Stage::new(
+            "local n = 0 civ.scen.onCanBuild(function(default, city, item)
+              if item == civ.getUnitType(0) then n = n + 1 end return n == 1 end)",
+        );
+        let may = || stage.host.may_build(&stage.world, 0, 0);
+        assert_eq!([may(), may()], [Some(true); 2]);
+        stage.host.asks_for(Whom::Game);
+        assert_eq!([may(), may()], [Some(false); 2]);
+        stage.host.asks_for(Whom::Looks);
+        assert_eq!(may(), Some(true));
     }
 }

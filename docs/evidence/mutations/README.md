@@ -385,13 +385,13 @@ when a later fix added breakages.
 | `lua-prelude.json` | `crates/lua-host/src/lua/prelude.lua` | `tests` (`-p lua-host --lib`) | 17 |
 | `lua-objects.json` | `crates/lua-host/src/objects.rs` | `tests` (`-p lua-host --lib`) | 12 |
 | `lua-scripts.json` | `crates/engine/src/scripts.rs` | `tests` (`-p lua-host --lib`) | 11 |
-| `lua-copies.json` | `crates/engine/src/scripts.rs` | `scripts_hear` | 3 |
+| `lua-copies.json` | `crates/engine/src/scripts.rs` | `scripts_` | 4 |
 | `lua-hooks.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 11 |
 | `lua-deaths.json` | `crates/engine/src/combat.rs` | `scripts::` | 5 |
 | `lua-battles.json` | `crates/engine/src/scripts/fight.rs` | `battles` (`-p lua-host --lib`) | 10 |
 | `lua-rounds.json` | `crates/engine/src/scripts/round.rs` | `games` (`-p lua-host --lib`) | 7 |
 | `lua-decides.json` | `crates/engine/src/scripts.rs` | `games` (`-p lua-host --lib`) | 3 |
-| `lua-cities.json` | `crates/engine/src/scripts.rs` | `cities` (`-p lua-host --lib`) | 8 |
+| `lua-cities.json` | `crates/engine/src/scripts.rs` | `cities` (`-p lua-host --lib`) | 7 |
 | `lua-asks.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 8 |
 | `lua-ends.json` | `crates/engine/src/victory.rs` | `scripts::` | 7 |
 

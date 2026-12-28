@@ -30,11 +30,6 @@
   "Answer::Number(own) => own"
  ],
  [
-  "no far types",
-  "    (!(-67..0).contains(&item)).then_some(usize::from(item as u8))",
-  "    (item >= 0).then_some(usize::from(item as u8))"
- ],
- [
   "another city inherits the yield",
   ".filter(|(of, _)| Some(*of) == id)",
   ""

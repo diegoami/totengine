@@ -51,7 +51,7 @@
  ],
  [
   "what is kept outlives a call",
-  "        self.way.raw_set(\"stale\", true)?;\n        let result",
-  "        let result"
+  "        self.way.raw_set(\"stale\", true)?;\n        result",
+  "        result"
  ]
 ]

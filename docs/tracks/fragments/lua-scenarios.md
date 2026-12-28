@@ -167,6 +167,8 @@ What Warring States needs besides its second map.
 * **`city:relocate`** (`0x10010a5b`): the record gets another place, the two tiles their marks, and nothing else changes.
 * **Speed.** Warring States reads the place and the owner of each unit some 25 million times in three turns. The prelude keeps what the host has said until the world can have changed: a call begins or ends, or the script sets or does something. A turn takes about five seconds with `builtin-1` in every seat, a sixth of the time before.
 
+* **What still fails in 61 turns**, watched, `builtin-1`, seed 1. Two are the scenario's own slips: at turn 40 it sets a ruler's name to `Wei` without quotes, which is nothing, and once it asks for a tile beyond the map's edge. The rest follow from the limit of 2,048 units: 2,040 stood after 47 turns, and from turn 46 on `civ.createUnit` gives nothing back. ToTPP's installed `TOTPP.ini` allows 4,096.
+
 ## Slice 5: the person (2026-12-28)
 
 * **Boxes with a choice are questions.** A hook that only tells something runs as a coroutine; where its box has options or boxes to tick it stops, and goes on with the answer (`Decision::Script`, `Command::AnswerScript`). *Policy:* the game goes on up to the end of the order or the step it is at, and only then the person is asked; in ToTPP it stands still inside the hook. So the turn's macro events come before the rest of an onTurn that asks. Nobody acts before the answer.

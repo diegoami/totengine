@@ -256,7 +256,7 @@ pub(in crate::original_production) fn native_row_with(
             kind: units.number(),
             landmass: units.number(),
             flags: units.number(),
-            home: units.number(),
+            home: crate::home_of_byte(units.number()),
         })
         .collect();
     let mut types = rows.next().unwrap();

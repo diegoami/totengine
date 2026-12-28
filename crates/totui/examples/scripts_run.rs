@@ -24,6 +24,23 @@ fn main() -> Result<(), String> {
             println!("[{}] {}", view.observation.turn, text.replace('\n', " | "));
         }
         heard = view.event_serial;
+        // The scenario's last turn has come: here the clients show how it ended.
+        if let Some(end) = s.deadline() {
+            for rule in [
+                engine::victory::ObjectiveCountRule::Original,
+                engine::victory::ObjectiveCountRule::TotppMajorObjectives,
+            ] {
+                let aim = end.board.scenario_objectives.and_then(|o| o.protagonist());
+                let civ = aim.and_then(|c| u8::try_from(c).ok()).unwrap_or(1);
+                match engine::victory::objective_score(&end.board, civ, rule) {
+                    Some(score) => {
+                        println!("{rule:?}: civ {civ} has {}, {:?}", score.own, score.verdict)
+                    }
+                    None => println!("{rule:?}: no objectives decide"),
+                }
+            }
+            break;
+        }
         if i64::from(view.observation.turn) >= first + turns || s.watch_step().is_none() {
             break;
         }
@@ -42,6 +59,12 @@ fn main() -> Result<(), String> {
     let all = s.view().observation.units.len();
     let cities = s.view().observation.cities.len();
     println!("{all} units in all, with the barbarians', and {cities} cities");
+    // The orders, their results and a checksum of the world for each round: two builds that play alike have the same.
+    let log = s.order_log().as_bytes();
+    let mark = log.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+        (h ^ u64::from(*b)).wrapping_mul(0x0000_0100_0000_01b3)
+    });
+    println!("log of {} bytes, mark {mark:016x}", log.len());
     println!("turn {turn} after {:.1} s", start.elapsed().as_secs_f64());
     Ok(())
 }

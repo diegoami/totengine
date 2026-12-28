@@ -236,7 +236,7 @@ impl WorldState {
         self.cities
             .iter()
             .position(|c| c.city_id == 0)
-            .or_else(|| (self.cities.len() < 255).then_some(self.cities.len()))
+            .or_else(|| (self.cities.len() < self.most_cities()).then_some(self.cities.len()))
     }
 
     pub(crate) fn create_city(&mut self, rules: &Rules, civ: u8, x: u16, y: u16) -> Option<usize> {

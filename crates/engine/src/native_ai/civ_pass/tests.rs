@@ -166,7 +166,8 @@ fn mapped(base: &WorldState, f: &Fields) -> WorldState {
         .map(|(i, v)| {
             let mut unit = blank.clone();
             (unit.id, unit.stack_pos, unit.orders) = (1 + i as u32, i as u16, 0xff);
-            (unit.type_id, unit.owner, unit.home) = (v[0] as u8, v[1] as u8, v[2] as u8);
+            (unit.type_id, unit.owner, unit.home) =
+                (v[0] as u8, v[1] as u8, crate::home_of_byte(v[2] as u8));
             (unit.x, unit.y) = (v[3] as u16, v[4] as u16);
             (unit.goto, unit.carrier, unit.damage) = (None, None, 0);
             unit

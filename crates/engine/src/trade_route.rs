@@ -217,7 +217,7 @@ impl WorldState {
     }
 
     /// `0x433518`: write one route slot and set the city's refresh flag `0x20000`.
-    fn set_route_slot(&mut self, a: usize, slot: usize, b: usize, commodity: i32) {
+    pub(crate) fn set_route_slot(&mut self, a: usize, slot: usize, b: usize, commodity: i32) {
         let c = &mut self.cities[a];
         c.route_partners[slot] = b as i16;
         c.route_commodities[slot] = commodity.clamp(-1, 15) as i8;
@@ -228,7 +228,7 @@ impl WorldState {
     /// (`0x42fffc`), else city 0.
     fn caravan_home(&self, unit: usize) -> usize {
         let u = &self.units[unit];
-        if u.home != 0xff {
+        if u.home != crate::NO_HOME {
             return usize::from(u.home);
         }
         self.cities
@@ -544,7 +544,7 @@ pub(crate) mod tests {
         *u = unit_template.clone();
         (u.id, u.type_id, u.owner, u.x, u.y) = (100, unit_type, civ, hx, hy);
         u.work = commodity as u8;
-        u.home = if has_home { 2 } else { 0xff };
+        u.home = if has_home { 2 } else { crate::NO_HOME };
         let fixed = |_: &WorldState, _: u8, _: (u16, u16), _: (u16, u16)| connection;
         // The probe recorded the refreshes 0x430232 instead of running them.
         let refreshed = std::cell::RefCell::new(Vec::new());

@@ -39,7 +39,7 @@ fn fresh_world_has_only_valid_starting_units_and_no_saved_caches() {
         for u in &w.units {
             assert_eq!((u.x + u.y) % 2, 0);
             assert_ne!(w.map.terrain_at(u.x, u.y), Some(10));
-            assert_eq!(u.home, 255);
+            assert_eq!(u.home, engine::NO_HOME);
             let at = w.map.stored_index(u.x, u.y).unwrap();
             assert_eq!(w.map.owner[at], u.owner);
             assert_eq!(w.map.improvements[at], 1);

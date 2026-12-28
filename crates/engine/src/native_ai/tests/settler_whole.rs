@@ -391,7 +391,7 @@ fn settler_whole_join_replay() {
         let [role5, region, own_region, distance, city, count, limit, home, x, y, before, stop, after]: [&str; 13] =
             fields.split(',').collect::<Vec<_>>().try_into().unwrap();
         let city = number(city);
-        world.units[0].home = number(home) as u8;
+        world.units[0].home = crate::home_of_byte(number(home) as u8);
         world.cities.clear();
         if let Ok(city) = usize::try_from(city) {
             world.cities.resize(city + 1, city_template.clone());

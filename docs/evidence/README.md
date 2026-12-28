@@ -11608,3 +11608,5 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`totpp-unasked.json`](totpp-unasked.json) (`tools/totpp_unasked_check.py`): what ToTPP mends without being asked, in the original with its patches. [Fragment](../tracks/fragments/totpp-unasked.md).
 
 [`airbase-yield.json`](airbase-yield.json) (`tools/airbase_yield_check.py`): what a square with an airbase yields in Test of Time and in MGE, 30 squares; they differ on every one with an airbase. [Note for the lab](../lab/openciv2-airbase-yield.md).
+
+[`ai-visit-land-carriers.json`](ai-visit-land-carriers.json) (`tools/ai_visit_staged_check.py`): 2,100 staged visits of land units that carry others. [Fragment](../tracks/fragments/land-carriers.md).

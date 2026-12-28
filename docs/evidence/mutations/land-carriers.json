@@ -1,0 +1,22 @@
+[
+  [
+    "the correction does nothing",
+    "corrections & LAND_CARRIERS != 0 && land_carrier(rules, type_id)",
+    "corrections & LAND_CARRIERS != 0 && false"
+  ],
+  [
+    "older games have it too",
+    "corrections & LAND_CARRIERS != 0 && land_carrier(rules, type_id)",
+    "land_carrier(rules, type_id)"
+  ],
+  [
+    "one that carries nothing counts",
+    "rules.unit_hold(t).unwrap_or(0) > 0",
+    "rules.unit_hold(t).is_some()"
+  ],
+  [
+    "ships count",
+    "rules.unit_domain(t) == Some(0)\n        && matches!(rules.unit_role(t), Some(0..=7))",
+    "matches!(rules.unit_role(t), Some(0..=7))"
+  ]
+]

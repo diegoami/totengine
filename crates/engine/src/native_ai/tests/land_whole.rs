@@ -268,7 +268,7 @@ pub(super) fn export_world(out: &mut impl Write, w: &WorldState, rules: &Rules) 
                     u.work,
                     mem.wait,
                     u.orders,
-                    u.home,
+                    u.home as u8,
                 ],
             );
             units.set(base + 0x14, x.to_le_bytes());
@@ -310,7 +310,7 @@ pub(super) fn export_world(out: &mut impl Write, w: &WorldState, rules: &Rules) 
     );
     overlay(out, 0x607772, &w.ai_state.power_ranks);
     overlay(out, 0x60777a, &w.power_order);
-    overlay(out, 0x5f5eb8, &[rules.road_multiplier().unwrap_or(3) as u8]);
+    overlay(out, 0x5f5eb8, &[crate::movement::road_steps(rules) as u8]);
     overlay(out, 0x5f5ed6, &[u8::from(map.huts_enabled)]);
     overlay(out, 0x607736, &w.wonders.map(i16::to_le_bytes).concat());
     overlay(out, 0x5dd53c, &ai.rng.state().to_le_bytes());

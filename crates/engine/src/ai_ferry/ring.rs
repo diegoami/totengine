@@ -241,7 +241,7 @@ impl WorldState {
         while cur >= 0 {
             let member = &self.units[cur as usize];
             if rules.unit_role(usize::from(member.type_id)).unwrap_or(0) as i8 == 7 {
-                chosen = if member.home == 0xff {
+                chosen = if member.home == crate::NO_HOME {
                     -1
                 } else {
                     i32::from(member.home)
@@ -978,7 +978,7 @@ pub(crate) mod tests {
             (r.x, r.y) = (v[3] as u16, v[4] as u16);
             r.stack_pos = v[5] as u16;
             r.orders = v[6] as u8;
-            r.home = v[7] as u8;
+            r.home = crate::home_of_byte(v[7] as u8);
         }
         let words: Vec<u32> = words
             .split(',')

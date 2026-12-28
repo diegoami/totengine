@@ -1772,7 +1772,7 @@ impl WorldState {
             let atk = i32::from(rules.unit_attack(type_id).unwrap_or(0) as u8 as i8);
             if atk < def {
                 out.mission_write = Some(0x46);
-                self.units[unit].home = inp.own_slot as u8;
+                self.units[unit].home = inp.own_slot as u16;
                 put(&mut out.frame, 0x12c, 0);
                 put(&mut out.frame, 0xc4, 8);
                 out.stop = "51b1de";
@@ -2123,7 +2123,7 @@ mod heal_tests {
             rec.veteran = v[6] & 0x2000 != 0;
             rec.orders = v[7] as u8;
             rec.damage = v[8] as u8;
-            rec.home = v[9] as u8;
+            rec.home = crate::home_of_byte(v[9] as u8);
         }
         w
     }
@@ -2195,7 +2195,13 @@ mod heal_tests {
                 "orders\n{}",
                 short
             );
-            assert_eq!(i64::from(w.units[mover].home), after[1], "home\n{}", short);
+            // The original wrote a byte.
+            assert_eq!(
+                i64::from(w.units[mover].home as u8),
+                after[1],
+                "home\n{}",
+                short
+            );
             let mission = match got.mission_write {
                 Some(b) => i64::from(b),
                 None => i64::from(initial_mission),

@@ -252,7 +252,7 @@ impl WorldState {
                 automated: false,
                 goto: None,
                 carrier: None,
-                home: 0xff,
+                home: crate::NO_HOME,
                 id: 0,
             },
         )
@@ -390,7 +390,7 @@ impl WorldState {
                         .filter(|v| {
                             v.id != 0
                                 && v.owner == civ
-                                && v.home == 0xff
+                                && v.home == crate::NO_HOME
                                 && rules.unit_role(v.type_id as usize) == Some(ROLE_SETTLE)
                         })
                         .count();
@@ -527,7 +527,7 @@ impl WorldState {
                         .filter(|v| {
                             v.id != 0
                                 && v.owner == civ
-                                && v.home == 0xff
+                                && v.home == crate::NO_HOME
                                 && rules.unit_role(v.type_id as usize) == Some(ROLE_SETTLE)
                         })
                         .count() as i32;
@@ -863,7 +863,7 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
         assert_eq!(w.enter_hut(&rules, 0), HutOutcome::Unit(1));
         assert_eq!(
             (w.units[1].type_id, w.units[1].moves_left, w.units[1].home),
-            (1, 3, 255)
+            (1, 3, crate::NO_HOME)
         );
         let rules = tot_kit::parse_rules("@CIVILIZE\nDisabled,5,1,no,nil,0,0 ; Dis\nLegal,5,1,nil,nil,0,0 ; Leg\n@CIVILIZE2\n2\n-1\n@LEADERS2\n00100000\n");
         assert!(!w.hut_tech_group_allowed(&rules, 1, 0));

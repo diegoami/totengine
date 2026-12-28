@@ -100,7 +100,8 @@ fn case(base: &WorldState, f: &[&str]) -> Case {
         (unit.type_id, unit.owner) = (v[0] as u8, v[1] as u8);
         (unit.x, unit.y) = (v[2] as i16 as u16, v[3] as i16 as u16);
         unit.id = if v[4] != 0 { 100 + i as u32 } else { 0 };
-        (unit.damage, unit.orders, unit.home) = (v[7] as u8, v[8] as u8, v[9] as u8);
+        (unit.damage, unit.orders, unit.home) =
+            (v[7] as u8, v[8] as u8, crate::home_of_byte(v[9] as u8));
         (unit.carrier, unit.goto) = (None, None);
         if v[10] >= 0 {
             if v[11] < 0 {
@@ -294,7 +295,7 @@ fn image(w: &WorldState, tables: &[CivTables; 8], marks: &[UnitMarks], f: &Frame
         put(b, &words(&[u.x, u.y]));
         put(b + 8, &[u.type_id, u.owner]);
         put(b + 0x0c, &[u.damage]);
-        put(b + 0x12, &[u.home]);
+        put(b + 0x12, &[u.home as u8]);
     }
     for (i, c) in w.cities.iter().enumerate() {
         put(CITIES + 92 * i as u32 + 6, &c.flags.to_le_bytes());

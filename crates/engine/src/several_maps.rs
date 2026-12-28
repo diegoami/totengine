@@ -336,7 +336,7 @@ impl Elsewhere {
             tiles.resource_seed = map.seed;
             e.maps.push(tiles);
         }
-        let stacks = crate::units_from(&sav.units);
+        let stacks = crate::units_from(sav);
         for (i, record) in sav.units.iter().enumerate() {
             let map = usize::from(record.map_id());
             if map == 0 || record.id() == 0 {

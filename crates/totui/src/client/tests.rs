@@ -6138,11 +6138,11 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
     button(&mut c, "Open scenario (experimental)");
     assert!(matches!(c.modal, Some(Modal::Scenarios)), "{}", c.status);
     assert!(c.scenarios.iter().any(|p| p == "FallRome/ROMFALL.scn"));
-    // Multi-map files, ToTPP's 0x33 included, open on their first map and
-    // say so (#331).
-    for (path, maps) in [
-        ("Midgard/Midgard.SCN", 4),
-        ("Scenario/china/Warring States.scn", 2),
+    // Multi-map files open on their first map and say so (#331). One with
+    // Lua scripts, which reach over all maps, is played on all of them.
+    for (path, first) in [
+        ("Midgard/Midgard.SCN", "Only the first of 4 maps"),
+        ("Scenario/china/Warring States.scn", "Played on all 2 maps"),
     ] {
         if !c.scenarios.iter().any(|p| p == path) {
             continue;
@@ -6152,7 +6152,7 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
             panic!("no {path} preflight: {}", c.status);
         };
         assert!(
-            choice.preflight.gaps[0].starts_with(&format!("Only the first of {maps} maps")),
+            choice.preflight.gaps[0].starts_with(first),
             "{:?}",
             choice.preflight.gaps
         );

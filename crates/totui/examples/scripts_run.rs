@@ -39,6 +39,8 @@ fn main() -> Result<(), String> {
             .count();
         println!("civ {civ} {name}: {units} units");
     }
+    let all = s.view().observation.units.len();
+    println!("{all} units in all, with the barbarians'");
     println!("turn {turn} after {:.1} s", start.elapsed().as_secs_f64());
     Ok(())
 }

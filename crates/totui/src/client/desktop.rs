@@ -1399,9 +1399,10 @@ mod tests {
         ] {
             assert_eq!(key(k, false, false).as_deref(), Some(want));
         }
-        assert_eq!(key(Keycode::Q, false, false), None);
+        // Nothing of the game's own, but a scenario's scripts may listen.
+        assert_eq!(key(Keycode::Q, false, false).as_deref(), Some("q"));
+        assert_eq!(key(Keycode::B, true, false).as_deref(), Some("Shift+b"));
         assert_eq!(key(Keycode::B, false, true), None);
-        assert_eq!(key(Keycode::B, true, false), None);
         assert_eq!(key(Keycode::S, true, true), None);
     }
 }

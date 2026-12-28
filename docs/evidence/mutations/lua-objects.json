@@ -1,62 +1,62 @@
 [
-  [
-    "improvements without a sign",
-    "\"improvements\" => int(map.improvements[i] as i8)",
-    "\"improvements\" => int(map.improvements[i])"
-  ],
-  [
-    "orders without a sign",
-    "\"order\" => int(u.orders as i8)",
-    "\"order\" => int(u.orders)"
-  ],
-  [
-    "hit points once",
-    "let whole = 10 * cells",
-    "let whole = cells"
-  ],
-  [
-    "a new object each time",
-    "made.raw_set(obj.code(), &new)?;",
-    ""
-  ],
-  [
-    "2.5 is 2",
-    "return Err(Error::runtime(\"number has no integer representation\"));",
-    "return Ok(2);"
-  ],
-  [
-    "the river is lost with the ground",
-    "\"terrainType\" => w.map.terrain[i] = (number()? & 15) as u8,",
-    "\"terrainType\" => { w.map.terrain[i] = (number()? & 15) as u8; w.map.river[i] = false; }"
-  ],
-  [
-    "treaties both ways",
-    "0 => w.diplomacy[a][b] = number()? as u32,",
-    "0 => { w.diplomacy[a][b] = number()? as u32; w.diplomacy[b][a] = w.diplomacy[a][b]; }"
-  ],
-  [
-    "moves without the road",
-    "number()? / steps))",
-    "number()?))"
-  ],
-  [
-    "wonders one off",
-    "Obj::Wonder((-n - 40) as u8)",
-    "Obj::Wonder((-n - 39) as u8)"
-  ],
-  [
-    "a unit of another owner defends",
-    "let first = w.tile_stack(x, at).first().map(|&u| w.units[u].owner);",
-    "let first = Some(0u8);"
-  ],
-  [
-    "a Go To without its order",
-    "(u.orders, u.goto) = (engine::goto::GOTO, Some((x, row_on(map, y))));",
-    "u.goto = Some((x, row_on(map, y)));"
-  ],
-  [
-    "reputation is forgotten",
-    "_ => shared.keep(Kept::Reputation, a, b, i64::from(number()? as i8)),",
-    "_ => {}"
-  ]
+ [
+  "improvements without a sign",
+  "\"improvements\" => int(map.improvements[i] as i8)",
+  "\"improvements\" => int(map.improvements[i])"
+ ],
+ [
+  "orders without a sign",
+  "\"order\" => int(u.orders as i8)",
+  "\"order\" => int(u.orders)"
+ ],
+ [
+  "hit points once",
+  "let whole = 10 * cells",
+  "let whole = cells"
+ ],
+ [
+  "a new object each time",
+  "    if !found.is_nil() {\n        return Ok(found);\n    }\n    let new",
+  "    let new"
+ ],
+ [
+  "2.5 is 2",
+  "return Err(Error::runtime(\"number has no integer representation\"));",
+  "return Ok(2);"
+ ],
+ [
+  "the river is lost with the ground",
+  "\"terrainType\" => w.map.terrain[i] = (number()? & 15) as u8,",
+  "\"terrainType\" => { w.map.terrain[i] = (number()? & 15) as u8; w.map.river[i] = false; }"
+ ],
+ [
+  "treaties both ways",
+  "0 => w.diplomacy[a][b] = number()? as u32,",
+  "0 => { w.diplomacy[a][b] = number()? as u32; w.diplomacy[b][a] = w.diplomacy[a][b]; }"
+ ],
+ [
+  "moves without the road",
+  "number()? / steps))",
+  "number()?))"
+ ],
+ [
+  "wonders one off",
+  "Obj::Wonder((-n - 40) as u8)",
+  "Obj::Wonder((-n - 39) as u8)"
+ ],
+ [
+  "a unit of another owner defends",
+  "let first = w.tile_stack(x, at).first().map(|&u| w.units[u].owner);",
+  "let first = Some(0u8);"
+ ],
+ [
+  "a Go To without its order",
+  "(u.orders, u.goto) = (engine::goto::GOTO, Some((x, row_on(map, y))));",
+  "u.goto = Some((x, row_on(map, y)));"
+ ],
+ [
+  "reputation is forgotten",
+  "_ => shared.keep(Kept::Reputation, a, b, i64::from(number()? as i8)),",
+  "_ => {}"
+ ]
 ]

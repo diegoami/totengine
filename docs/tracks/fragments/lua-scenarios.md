@@ -158,7 +158,14 @@ What Warring States needs besides its second map.
 * **Questions leave no trace.** What is asked for a person's eyes (the city window, a view) and what the game asks while it plays are kept, counted and given up apart, because a saved game is played again without the looks. A text told in such a question is dropped.
 * **A script that counts how often it is asked** comes to another number at the replay. If the text of onSave is all that differs, the game is loaded and says so in a box; the rules, the world, the log and the draws have to be the same as before.
 
-Not there yet: `city:relocate`, custom resources (one byte more for each tile in a file of version 0x33, `0x100173d7`), the second map.
+* **onCalculateCityYield is told, not asked.** ToTPP calls it when it counts a city anew, and Warring States uses it as a clock: it moves units there, takes supplies and asks about borders. So here too it is told at a count (`refresh_city_totals`) and at no other time; what it said stands until the next one, for looks and for trials in a copy of the world.
+
+## Slice 4, second part: Warring States (2026-12-28)
+
+* **All maps.** A new game of a scenario with scripts is played on all maps of the file (`ScenarioFiles::on_all_maps`), and Napoléon too names tiles of its second one. The original's AI knows the first map alone: with it in a seat the game keeps to that, and the note before the start says what this means.
+* **Resources of its own** (custom resources, `0x100173d7`; the file `0x100175ab`): in a file of version 0x33 a map whose seed is negative has one byte more for each tile, after its trailer: 0 none, 1 or 2. That was the byte of the framing whose meaning was open (#331). Grassland has none. The engine uses them in games with scripts only (`resource_at`); `tile.terrain =` sets them and `map:copyDefaultResources` begins with the seed's pattern. The search for city sites of the original's AI still goes by the pattern.
+* **`city:relocate`** (`0x10010a5b`): the record gets another place, the two tiles their marks, and nothing else changes.
+* **Speed.** Warring States reads the place and the owner of each unit some 25 million times in three turns. The prelude keeps what the host has said until the world can have changed: a call begins or ends, or the script sets or does something. A turn takes about five seconds with `builtin-1` in every seat, a sixth of the time before.
 
 ## Slice 5: the person (2026-12-28)
 

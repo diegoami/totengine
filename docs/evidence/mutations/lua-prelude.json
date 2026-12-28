@@ -1,77 +1,87 @@
 [
-  [
-    "a caught error ends the count",
-    "  if not ok then host.charge(200000) end\n  host.check()\n",
-    ""
-  ],
-  [
-    "next as Lua has it",
-    "next = function(t, key)",
-    "local _ = function(t, key)"
-  ],
-  [
-    "a table's address",
-    "tostring = function(...)",
-    "local _ = function(...)"
-  ],
-  [
-    "weak tables",
-    "or rawget(meta, \"__mode\")",
-    ""
-  ],
-  [
-    "finalizers",
-    "rawget(meta, \"__gc\") or ",
-    ""
-  ],
-  [
-    "string.dump stays",
-    "string.dump = nil",
-    ""
-  ],
-  [
-    "dofile stays",
-    "dofile, loadfile = nil, nil",
-    ""
-  ],
-  [
-    "repeats cost nothing",
-    "    charge((#s + (sep and #sep or 0) + 1) * n // 16)\n",
-    ""
-  ],
-  [
-    "moves cost nothing",
-    "  far(from, to)\n  return rawmove",
-    "  return rawmove"
-  ],
-  [
-    "inserts cost nothing",
-    "if select(\"#\", ...) == 2 then far((...), #t) end",
-    ""
-  ],
-  [
-    "the sort is not stable",
-    "not before(from[b], from[a])",
-    "before(from[a], from[b])"
-  ],
-  [
-    "modules are loaded each time",
-    "if loaded[name] ~= nil then return loaded[name] end",
-    ""
-  ],
-  [
-    "files can be opened to write",
-    "if mode and not mode:find \"^r[bt]?$\" then",
-    "if false then"
-  ],
-  [
-    "Windows' line ends stay",
-    "text = text:gsub(\"\\r\\n\", \"\\n\")",
-    "text = text"
-  ],
-  [
-    "a key that went is shown",
-    "if value ~= nil then return key, value end",
-    "return key, value"
-  ]
+ [
+  "a caught error ends the count",
+  "  if not ok then host.charge(200000) end\n  host.check()\n",
+  ""
+ ],
+ [
+  "next as Lua has it",
+  "next = function(t, key)",
+  "local _ = function(t, key)"
+ ],
+ [
+  "a table's address",
+  "tostring = function(...)",
+  "local _ = function(...)"
+ ],
+ [
+  "weak tables",
+  "or rawget(meta, \"__mode\")",
+  ""
+ ],
+ [
+  "finalizers",
+  "rawget(meta, \"__gc\") or ",
+  ""
+ ],
+ [
+  "string.dump stays",
+  "string.dump = nil",
+  ""
+ ],
+ [
+  "dofile stays",
+  "dofile, loadfile = nil, nil",
+  ""
+ ],
+ [
+  "repeats cost nothing",
+  "    charge((#s + (sep and #sep or 0) + 1) * n // 16)\n",
+  ""
+ ],
+ [
+  "moves cost nothing",
+  "  far(from, to)\n  return rawmove",
+  "  return rawmove"
+ ],
+ [
+  "inserts cost nothing",
+  "if select(\"#\", ...) == 2 then far((...), #t) end",
+  ""
+ ],
+ [
+  "the sort is not stable",
+  "not before(from[b], from[a])",
+  "before(from[a], from[b])"
+ ],
+ [
+  "modules are loaded each time",
+  "if loaded[name] ~= nil then return loaded[name] end",
+  ""
+ ],
+ [
+  "files can be opened to write",
+  "if mode and not mode:find \"^r[bt]?$\" then",
+  "if false then"
+ ],
+ [
+  "Windows' line ends stay",
+  "text = text:gsub(\"\\r\\n\", \"\\n\")",
+  "text = text"
+ ],
+ [
+  "a key that went is shown",
+  "if value ~= nil then return key, value end",
+  "return key, value"
+ ],
+ [
+  "a value set is not seen",
+  "    W.stale = true\n    W.set(object, name, value)",
+  "    W.set(object, name, value)"
+ ],
+ [
+  "what is done is not seen",
+  "    W.stale = true\n    return W.act(name, ...)",
+  "    return W.act(name, ...)"
+ ]
 ]

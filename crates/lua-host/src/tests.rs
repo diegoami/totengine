@@ -1410,7 +1410,8 @@ fn hooks_get_their_objects() {
     ] {
         assert_eq!(stage.tell(hook), Answer::None);
     }
-    stage.world.cities[0].city_id = 0;
+    // Another may use the slot's record.
+    (stage.world.cities[0].city_id, stage.world.cities[0].name) = (0, "Nobody".into());
     stage.host.turn_of(4);
     stage.tell(Hook::Turn(3));
     assert_eq!(

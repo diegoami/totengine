@@ -6,8 +6,8 @@
  ],
  [
   "idle words are named",
-  "    // Words that are nothing to the original either.\n    if after(",
-  "    // Words that are nothing to the original either.\n    if false && after("
+  "|| after(\"Words in the events that the original passes over too\").is_some()",
+  "|| false"
  ],
  [
   "the order of the cities is behind a button",

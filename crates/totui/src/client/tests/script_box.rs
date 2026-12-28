@@ -273,7 +273,7 @@ fn boxes_of_scripts_have_their_pictures() {
     fs::write(at("tall.bmp"), bmp(10, 900)).unwrap();
     fs::write(at("unnamed.bmp"), bmp(5, 5)).unwrap();
     fs::write(at("broken.bmp"), b"BM no picture").unwrap();
-    fs::write(at("huge.bmp"), bmp(1601, 1)).unwrap();
+    fs::write(at("huge.bmp"), bmp(1601, 2)).unwrap();
     fs::write(f.rules_root().join("Scenario/out.bmp"), bmp(5, 5)).unwrap();
     #[cfg(unix)]
     std::os::unix::fs::symlink(f.rules_root().join("Scenario/out.bmp"), at("link.bmp")).unwrap();
@@ -289,7 +289,8 @@ fn boxes_of_scripts_have_their_pictures() {
           box('pictures\\\\GOOD.bmp', 0)
           box('Pictures/Good.bmp', 0, 10, 20, 30, 40)
           box('Pictures/Good.bmp', 0, 1190, 0, 30, 40)
-          for _, name in ipairs {'broken', 'huge', 'link', 'none'} do box('Pictures/' .. name .. '.bmp', 0) end
+          for _, name in ipairs {'broken.bmp', 'huge.bmp', 'link.bmp', 'none.bmp'} do box('Pictures/' .. name, 0) end
+          box('../out.bmp', 0)
           box('../out.bmp', 0)
           box('Pictures/tall.bmp', 3)
         end)";

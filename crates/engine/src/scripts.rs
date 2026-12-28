@@ -335,6 +335,11 @@ pub trait ScriptHost: Send + Sync {
     fn held(&self) -> Option<usize> {
         None
     }
+    /// Why the game is at an end: a script went on and on in a way that only the clock could stop. What came after would not
+    /// be the same on another computer.
+    fn gave_up(&self) -> Option<&'static str> {
+        None
+    }
     /// Whether the scripts have a function for the keys.
     fn hears_keys(&self) -> bool {
         false

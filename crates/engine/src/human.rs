@@ -2260,7 +2260,7 @@ impl HumanSession {
     }
 
     pub fn phase(&self) -> Phase {
-        if self.game.world.game_over.is_some() {
+        if self.game.world.game_over.is_some() || self.gave_up().is_some() {
             Phase::GameOver
         } else if self.watch.is_some() {
             if self.game.world.turn >= 30_001 {
@@ -3222,6 +3222,9 @@ impl HumanSession {
     }
 
     pub fn submit(&mut self, request: Request) -> Result<Response, &'static str> {
+        if let Some(why) = self.gave_up() {
+            return Err(why);
+        }
         // What scripts were asked for the person's eyes must not decide. After a step they need not be asked again for them:
         // what a city may build is asked anew where it is ordered.
         self.game.world.scripts.forget(Whom::Order);
@@ -3241,7 +3244,12 @@ impl HumanSession {
         if !step {
             self.game.world.scripts.forget(Whom::Looks);
         }
-        answer
+        let Some(why) = self.gave_up() else {
+            return answer;
+        };
+        self.collect_event_texts();
+        self.revision += 1;
+        Err(why)
     }
 
     fn submit_now(&mut self, request: Request) -> Result<Response, &'static str> {
@@ -3943,6 +3951,11 @@ impl HumanSession {
         }
     }
 
+    /// Why this game cannot go on, nor be saved, if a script of its scenario never came to an end.
+    pub fn gave_up(&self) -> Option<&'static str> {
+        self.game.world.scripts.host()?.gave_up()
+    }
+
     /// Each work item is one AI order, skipped civilization, or atomic round.
     /// Clamped to 256 items. Calling while the human is thinking is a no-op.
     /// The round itself is not yet an interruptible city-phase continuation.
@@ -3955,7 +3968,10 @@ impl HumanSession {
 
     fn play_on_for(&mut self, budget: usize) -> usize {
         let mut steps = 0;
-        while steps < budget.min(256) && self.phase() == Phase::Opponents {
+        while steps < budget.min(256)
+            && self.phase() == Phase::Opponents
+            && self.gave_up().is_none()
+        {
             self.adopt_new_civ(self.cursor);
             if self.cursor == 8 {
                 #[cfg(test)]

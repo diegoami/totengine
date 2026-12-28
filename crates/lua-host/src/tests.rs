@@ -311,14 +311,19 @@ fn the_functions_that_count_are_luas_own() {
     );
 }
 
-/// Counted work buys time, to an end: 20 seconds for a script that shows nothing, a minute for one that works.
+/// Each call from the game has its own time, whatever lies between them.
 #[test]
-fn a_heavy_turn_has_more_time_than_an_idle_one() {
-    let seconds = |work| machine::patience(20_000, work) / 1000;
-    assert_eq!([0, 180_000_000, 1_000_000_000].map(seconds), [20, 56, 60]);
+fn time_between_the_calls_is_nobodys() {
+    let mut stage =
+        Stage::new("civ.scen.onTurn(function() for i = 1, 20000 do end civ.ui.text('well') end)");
+    stage.host.shared.allow_ms(1500);
+    std::thread::sleep(std::time::Duration::from_millis(1600));
+    stage.tell(Hook::Turn(1));
+    assert_eq!(stage.told(), ["well"]);
+    assert_eq!(stage.host.gave_up(), None);
 }
 
-/// What cannot be counted is stopped by the clock, and the hook is left alone from then on.
+/// What cannot be counted is stopped by the clock, and no script is called from then on.
 #[test]
 fn operators_on_long_texts_are_stopped_by_the_clock() {
     for line in ["local x = a .. 'b'", "local x = a == b", "local x = a < b"] {
@@ -331,16 +336,14 @@ fn operators_on_long_texts_are_stopped_by_the_clock() {
         let start = std::time::Instant::now();
         stage.tell(Hook::Turn(1));
         assert!(start.elapsed().as_secs() < 60, "{line}");
-        let told = stage.told();
-        assert!(
-            told[0].contains("too long") && told[0].ends_with("goes on without it."),
-            "{line}: {told:?}"
+        assert_eq!(stage.told(), [format!("! {}", machine::GAVE_UP)], "{line}");
+        assert_eq!(stage.host.gave_up(), Some(machine::GAVE_UP));
+        assert!(matches!(stage.tell(Hook::ScenarioLoaded), Answer::None));
+        assert_eq!(
+            stage.told(),
+            Vec::<String>::new(),
+            "nothing is called any more"
         );
-        let start = std::time::Instant::now();
-        stage.tell(Hook::Turn(2));
-        assert!(start.elapsed().as_millis() < 200, "it is not asked again");
-        stage.tell(Hook::ScenarioLoaded);
-        assert_eq!(stage.told(), ["well"], "the next call has its own time");
     }
 }
 
@@ -1503,6 +1506,74 @@ mod games {
             "{good:?}"
         );
         assert!(bad.len() <= 20, "{} {bad:?}", bad.len());
+    }
+
+    /// Where only the clock could end a script the game ends too: no order, no step, and the sentence is told.
+    #[test]
+    fn a_game_does_not_outlive_its_clock() {
+        fn soon(files: ScriptFiles) -> ScriptSource {
+            ScriptSource {
+                files: files.into(),
+                start: |files, seed| {
+                    let host = LuaHost::new(files, seed);
+                    host.shared.allow_ms(1000);
+                    std::sync::Arc::new(host)
+                },
+            }
+        }
+        let endless = "
+            local a = string.rep('a', 1 << 24)
+            civ.scen.onTurn(function(turn) while turn == 3 do local x = a .. 'b' end end)
+            civ.scen.onKeyPress(function(key) while key == 49 do local x = a .. 'b' end end)";
+        let events = || {
+            let mut files = ScriptFiles::default();
+            files.insert("events.lua", machine::bytes_of(endless));
+            Some(EventEngine::new(Default::default()).with_scripts(Some(soon(files))))
+        };
+        let input = engine::human::ScenarioInput {
+            path: "d.scn",
+            snapshot: &save(),
+            rules: game_rules(),
+            events: events(),
+        };
+        let bots = engine::lineup::LineUp::parse("builtin-1").unwrap();
+        let mut s = HumanSession::watch_scenario(input, 1, bots, 9).unwrap();
+        for _ in 0..10_000 {
+            if s.advance(1) == 0 {
+                break;
+            }
+        }
+        assert_eq!(s.view().phase, engine::human::Phase::GameOver);
+        assert_eq!(s.gave_up(), Some(machine::GAVE_UP));
+        assert_eq!(s.view().observation.turn, 3);
+        assert_eq!(s.view().event_texts.last().unwrap(), machine::GAVE_UP);
+        assert!(s.watch_step().is_none());
+
+        let policy = AiPolicy::BuiltIn1;
+        let begun = HumanSession::scenario("d.scn", &save(), game_rules(), events(), 1, policy, 9);
+        let mut s = begun.unwrap();
+        s.ask_corrections().unwrap();
+        send(&mut s, Command::OpeningEvents);
+        settle(&mut s);
+        send(
+            &mut s,
+            Command::PressKey {
+                code: 50,
+                unit: None,
+            },
+        );
+        assert_eq!(s.gave_up(), None);
+        for code in [49, 50] {
+            let request = Request {
+                civ: 1,
+                revision: s.view().revision,
+                id: s.next_request_id().unwrap(),
+                command: Command::PressKey { code, unit: None },
+            };
+            assert_eq!(s.submit(request).unwrap_err(), machine::GAVE_UP);
+            assert_eq!(s.view().phase, engine::human::Phase::GameOver);
+            assert_eq!(s.view().event_texts.last().unwrap(), machine::GAVE_UP);
+        }
     }
 
     /// Whom the scripts let no one talk to is offered no talks, and to look for it leaves no trace.

@@ -301,6 +301,9 @@ impl HumanSession {
                 return Err("invalid human checkpoint operation".into());
             }
         }
+        if let Some(why) = session.gave_up() {
+            return Err(why.into());
+        }
         let again = session.checkpoint(resources);
         if !ended || lines.next().is_some() || but_for_scripts(&again) != but_for_scripts(text) {
             return Err(differs(

@@ -2239,6 +2239,10 @@ impl Client {
                             self.advancing = false;
                             self.schedule_turn_from_inspection();
                             self.status=match self.view().unwrap().phase {Phase::Human=>"Your turn. Choose actions or resolve the required choice.",Phase::Eliminated=>"Your civilization has no units or cities. Load a checkpoint or start a new game.",Phase::TurnLimit=>"Turn limit reached. Save a checkpoint to preserve this game.",Phase::GameOver=>"Game over. You can save a checkpoint, load a game or start a new game.",Phase::Opponents=>"Opponents playing"}.into();
+                            let ended = self.loaded.as_ref().and_then(|l| l.session.gave_up());
+                            if let Some(why) = ended {
+                                self.status = why.into();
+                            }
                             self.required();
                         }
                     }
@@ -3498,6 +3502,9 @@ impl Client {
                     }
                     Modal::Save => {
                         let l = self.loaded.as_ref().ok_or("Start a game first")?;
+                        if let Some(why) = l.session.gave_up() {
+                            return Err(why.into());
+                        }
                         let checkpoint = l.session.checkpoint(&l.identity);
                         if let Some(snapshot) = &l.scenario_snapshot {
                             storage::save_scenario(

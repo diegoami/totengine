@@ -401,16 +401,9 @@ impl WorldState {
     /// The crossing of a computer's unit, whose orders the finishing block has given already. Its Go To names a place,
     /// not a map (static: `0x607c70` is read by [`crate::ai_map_way`] alone), and so leads to the place on the new one.
     pub(crate) fn go_across_by_itself(&mut self, rules: &Rules, civ: u8, unit: usize, map: usize) {
-        let (id, orders, moved) = {
-            let u = &mut self.units[unit];
-            u.goto = u.goto.map(|(x, y)| (x, row_on(map, without_map(y))));
-            (u.id, u.orders, u.moved)
-        };
-        self.go_across(rules, civ, unit, map);
         let u = &mut self.units[unit];
-        if u.id == id {
-            (u.orders, u.moved) = (orders, moved);
-        }
+        u.goto = u.goto.map(|(x, y)| (x, row_on(map, without_map(y))));
+        self.go_across(rules, civ, unit, map);
     }
 
     fn go_across(&mut self, rules: &Rules, civ: u8, unit: usize, map: usize) {

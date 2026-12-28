@@ -277,7 +277,7 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 
 **What changed.** The driver's tables of terrain, ground and seed are the unit's map's (`native_ai/frame.rs`); the loops ask `City::lies_by`; a scenario's stored notes keep their map; the order of the city pass.
 
-**Proof** (*engine runs*): `the_originals_ai_on_every_map_as_on_that_map_alone`, Midgard's maps each among four and alone, every order, unit and city equal over 40 rounds (12 games of 110 rounds tried by hand, all equal; raids off, which know the first map only); `a_visit_knows_nothing_of_the_other_maps`, 2,184 visits of every type with and without cities and units on the other maps; `the_originals_ai_on_all_maps_at_once`; the kernels' native vectors as before. **Not native:** no visit was run in the original on a second map; that is 6e.
+**Proof** (*engine runs*): `the_originals_ai_on_every_map_as_on_that_map_alone`, Midgard's maps each among four and alone, every order, unit and city equal over 40 rounds (12 games of 110 rounds tried by hand, all equal; raids off, which know the first map only); `a_visit_knows_nothing_of_the_other_maps`, 1,088 visits of every type with and without cities and units on the other maps, a third of them on a map without a city of the civ and a third on one without any; `the_originals_ai_on_all_maps_at_once`; the kernels' native vectors as before. **Not native:** no visit was run in the original on a second map; that is 6e.
 
 **No correction bit:** games on one map run the same code with the same numbers, and there was no game of this policy on more.
 
@@ -309,7 +309,7 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 
 **docs/evidence/mutations/README.md**
 
-> `ai-map-way.json` (`crates/engine/src/ai_map_way.rs`, filter `ai_map_way`), `ai-map-way-goes.json` (`native_ai/run.rs`, `several_maps::tests::original`), `ai-map-way-goal.json` (`crossing.rs`, `a_transporter_is_found`), `maps-original-frame.json` (`native_ai/frame.rs`, `several_maps::tests::original`), `-air` (`ai_ferry/air.rs`), `-cities` (`several_maps.rs`) and `-near` (`site.rs`, all three `a_visit_knows`), `-turns` (`turn.rs`, `cities_take_turns`), `-notes` (`native_ai/saved.rs`, `a_note_keeps`), `-blocker` (`native_ai/saved.rs`, `or_says_why_not`), `-barred` (`founding.rs`, `a_city_builds_only`) and `-palace` (`production.rs`, `palace`), `-offer` (`totui/src/client/scenario.rs`, `plays_on_all_maps`).
+> `ai-map-way.json` (`crates/engine/src/ai_map_way.rs`, filter `ai_map_way`), `ai-map-way-goes.json` (`native_ai/run.rs`, `several_maps::tests::original`), `ai-map-way-goal.json` (`crossing.rs`, `a_transporter_is_found`), `maps-original-frame.json` (`native_ai/frame.rs`, `several_maps::tests::original`), `-air` (`ai_ferry/air.rs`), `-cities` (`several_maps.rs`) and `-near` (`site.rs`, all three `nobody_near`), `-turns` (`turn.rs`, `cities_take_turns`), `-notes` (`native_ai/saved.rs`, `a_note_keeps`), `-blocker` (`native_ai/saved.rs`, `or_says_why_not`), `-barred` (`founding.rs`, `a_city_builds_only`) and `-palace` (`production.rs`, `palace`), `-offer` (`totui/src/client/scenario.rs`, `plays_on_all_maps`).
 
 **CHANGELOG.md**, Added
 

@@ -387,3 +387,55 @@ fn a_visit_has_the_seed_of_its_map() {
     });
     assert_eq!(seeds.collect::<Vec<_>>(), [44, 28, 60, 38]);
 }
+
+/// Who is on another map is nobody's nearest city, nor a bomber's target, even when there is no other.
+#[test]
+fn nobody_near_is_nobody_at_all() {
+    use crate::ai_ferry::air::{AirBombInputs, AirCombatType};
+    let Some((mut w, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    w.cities.iter_mut().for_each(|c| c.city_id = 0);
+    w.units.iter_mut().for_each(|u| u.id = 0);
+    w.human_mask = 0;
+    w.diplomacy = Default::default();
+    let on = |w: &WorldState, n: usize, map: usize| {
+        tile(w, n, |w, at, i| map_of(at.1) == map && free_land(w, at, i))
+    };
+    let here = on(&w, 500, 0);
+    let bomber = w.spawn_unit(&rules, 4, 1, here.0, here.1).unwrap();
+    for map in [2, 0] {
+        let mut w = w.clone();
+        let (town, camp) = (on(&w, 600, map), on(&w, 700, map));
+        city(&mut w, 200, 1, town, 3);
+        let foe = w.spawn_unit(&rules, 2, 2, camp.0, camp.1).unwrap();
+        let at = (i32::from(here.0), i32::from(here.1));
+        let found = (map == 0).then_some(200);
+        assert_eq!(w.unit_ai_nearest_city(at, None).0, found);
+        assert_eq!(w.unit_ai_nearest_city(at, Some(1)).0, found);
+        let sites = crate::site::SiteMap::from_world(&w);
+        assert_eq!(sites.nearest_city(at.0, at.1).map(|c| c.0), found);
+        let strong = AirCombatType {
+            attack: 9,
+            hp: 9,
+            fp: 9,
+            ..Default::default()
+        };
+        let bomb = w.air_bomb(
+            &rules,
+            bomber,
+            &AirBombInputs {
+                f58: 1,
+                role: 3,
+                type_arg: 4,
+                at,
+                types: vec![strong; 80],
+                terrain_def: vec![1; 16],
+                unit_bytes: vec![(0, 0xFF); w.units.len()],
+            },
+        );
+        let target = bomb.frame[&0x54] as i32;
+        assert_eq!(target, if map == 0 { foe as i32 } else { -1 }, "map {map}");
+    }
+}

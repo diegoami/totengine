@@ -201,7 +201,7 @@ impl WorldState {
         let sites = SiteMap::from_world(self);
         let reach = inp.allowance / inp.move_unit;
         for (i, v) in self.units.iter().enumerate() {
-            if v.id == 0 || !crate::several_maps::same_map(v.y, self.units[unit].y) {
+            if v.id == 0 {
                 continue;
             }
             let owner = i32::from(v.owner as i8);

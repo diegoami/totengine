@@ -6,8 +6,8 @@
  ],
  [
   "the allowance has no end",
-  "late || before.saturating_add(work) > self.allowance.load(Relaxed)",
-  "late || before.saturating_add(work) == 0"
+  "self.gave_up() || before.saturating_add(work) > self.allowance.load(Relaxed)",
+  "self.gave_up() || before.saturating_add(work) == 0"
  ],
  [
   "one more try after the end",

@@ -1,0 +1,27 @@
+[
+ [
+  "one attack more",
+  "self.attacks_made(unit) < limit",
+  "self.attacks_made(unit) <= limit"
+ ],
+ [
+  "no limit past the table's end",
+  "Some(number.unwrap_or(0) as u8)",
+  "number.map(|n| n as u8)"
+ ],
+ [
+  "another civ's turn gives them anew",
+  "u.owner != civ);\n        self.scripts.attacks",
+  "u.owner == civ);\n        self.scripts.attacks"
+ ],
+ [
+  "another unit in the slot has them",
+  "made.filter(|m| Some(m.0) == id)",
+  "made.filter(|_| id.is_some())"
+ ],
+ [
+  "sounds are taken for numbers",
+  "first.is_some_and(|cell| cell.trim().parse::<i64>().is_ok())",
+  "first.is_some()"
+ ]
+]

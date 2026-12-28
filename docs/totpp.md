@@ -97,5 +97,6 @@ With `Enabled=1` in the installation's `TOTPP.ini` these hold in every scenario.
 | `MajorObjective` | three points | three in every game | nothing to do |
 | `CityUnitLimits`, `NoLimits` | 1024 cities and 4096 units, more gold and people | 255 and 2048 | leave: it changes the saved file, and is a matter of size |
 | `TeleporterMapCheck`, `NativeTransport` | units kept off barred maps | no client offers several maps | leave until one does |
-| `TransformOcean`, `TransformTech`, `NavigableRivers`, `SettlerFlags`, `ImprovementFlags`, `AttacksPerTurn` | only with flags or sections in the file | not followed | with the rows a file asks for, not here |
+| `TransformOcean`, `TransformTech`, `NavigableRivers`, `SettlerFlags`, `ImprovementFlags` | only with flags or sections in the file | not followed | with the rows a file asks for, not here |
+| `AttacksPerTurn` | the section `@ATTACKS` says how often a type may attack in a turn | yes, `totpp/attacks.rs` (correction 67108864) | **built**; The Korean War v2.0 has numbers for ninety types, 1 to 3 |
 | The others | windows, sound, pictures, keys, processor load | | no play |

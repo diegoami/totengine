@@ -37,8 +37,9 @@ impl WorldState {
 }
 
 impl Game {
-    /// The start of `civ`'s turn in a game with scripts, before its units have their orders. Nothing in other games.
+    /// The start of `civ`'s turn in a game with scripts, before its units have their orders. In others its units have their attacks anew, and no more.
     pub(crate) fn begin_scripted_turn(&mut self, civ: u8) {
+        self.world.attacks_anew(civ);
         if !self.world.has_scripts() {
             return;
         }

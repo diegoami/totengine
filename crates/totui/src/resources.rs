@@ -821,7 +821,7 @@ impl Resources {
             let lua: String = lua
                 .map(|(_, bytes)| tot_kit::latin1(bytes).to_lowercase() + "\n")
                 .collect();
-            if lua.contains("loadimage") {
+            if lua.contains("loadimage") || lua.contains("loadterrain") {
                 told_pictures(&root, &dir, "", 0, &lua, &mut resources.told_pictures);
             }
         }

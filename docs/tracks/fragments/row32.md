@@ -201,3 +201,12 @@ Rows for `docs/evidence/mutations/README.md` (the first is there with 9):
 For the changelog: *The scenario guide's tables are played again on the final rules: 30 scenarios that set objectives, 24 games a line-up; The Rise of Rome and World War One are new. Scenarios whose author asks for ToTPP's rules bear a †. A game of Hannibal that the author's own event ends when Hannibal falls counts as lost.*
 
 Counted on `4d5b8244`. Hannibal, Ancient Empires 1200 BC, the Crusades and the Roman Civil Wars were counted on `a3dc3a50`, for a correction changes their games. The other 26: three seeds a line-up on both commits, 270 games, all the same. All 64 games the page names were replayed on `ed19ae1f`. `builtin-2` has no rows yet.
+
+### A road for characters, 2026-12-28
+
+A line `road C...` in a sheet gives cities by slot in the order in which they are to fall; the seat is then played by `builtin-2`'s army and towns, over the sea too, and touches none before its turn (`crates/engine/src/ai/second/road.rs`; `Landing::aim`). Without a road `builtin-2` plays as before. No client offers a character with one yet: Hannibal's is to be judged after the step that moves all games. `examples/arena` can add who holds given cities at the end and whether an event ended the game (`ARENA_OWNERS`). No format of a save, checkpoint or recording has changed.
+
+| List | File | Test filter | Breakages |
+| --- | --- | --- | --- |
+| `builtin-2-road.json` | `crates/engine/src/ai/second/road.rs` | `road` | 7 |
+

@@ -5,6 +5,7 @@
 //! they go by stand in the sheet.
 
 use super::Plan;
+use crate::ai::second::BuiltIn2;
 use crate::player::{Observation, Order, OrderResult, Player};
 use crate::skills::envoys::{Envoys, Mission};
 use crate::skills::purse::Purse;
@@ -56,6 +57,21 @@ pub(crate) fn skills(plan: &Plan, rules: &Rules, seed: u64, civ: u8) -> Vec<Box<
         skills.push(Box::new(Strike::new(rules, plan.strikes)));
     }
     skills
+}
+
+/// Who has the seat after the skills in place of the ported AI, where the plan has a road.
+pub(crate) fn army(
+    plan: &Plan,
+    rules: &Rules,
+    seed: u64,
+    civ: u8,
+) -> Result<Option<Box<dyn Player>>, String> {
+    let road = plan.cities();
+    if road.is_empty() {
+        return Ok(None);
+    }
+    let army = BuiltIn2::new(rules, seed, civ)?.on_road(road);
+    Ok(Some(Box::new(army)))
 }
 
 impl Player for Layer {

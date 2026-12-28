@@ -16,6 +16,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- A scenario watched at the fastest speed on a fast machine always shows its result at the end; it could play on past the last turn without it.
 - Watching at speed: a scenario's message from the middle of a round could be missing from the log and the list on a fast computer.
 - The notes before a scenario no longer call misspelt event words missing features: the original passes over them too.
 - **The original's AI remembers who has noticed a unit**, as the original does, instead of asking who sees it now. Its games take another course; one saved before may no longer load.

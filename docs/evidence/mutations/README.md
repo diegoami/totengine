@@ -257,7 +257,7 @@ when a later fix added breakages.
 | `watch-home.json` | `crates/engine/src/human/watch.rs` | `watch` (`-p engine --lib`) | 1 |
 | `watch-places.json` | `crates/totui/src/client/watch/show.rs` | `watch` (`-p totui --lib`) | 5 |
 | `watch-list.json` | `crates/totui/src/client/watch/list.rs` | `watch` (`-p totui --lib`) | 17 |
-| `watch-choice.json` | `crates/totui/src/client/watch/show.rs` | `watch` (`-p totui --lib`) | 20 |
+| `watch-choice.json` | `crates/totui/src/client/watch/show.rs` | `watch` (`-p totui --lib`) | 21 |
 | `watch-pact.json` | `crates/engine/src/human/watch.rs` | `watch` (`-p engine --lib`) | 7 |
 | `seen.json` | `crates/engine/src/human/seen.rs` | `human` (`-p engine --lib`) | 6 |
 | `own-list.json` | `crates/totui/src/client/watch/own.rs` | `own_list` (`-p totui --lib`) | 12 |

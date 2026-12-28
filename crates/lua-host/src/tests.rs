@@ -1563,6 +1563,7 @@ mod games {
             },
         );
         assert_eq!(s.gave_up(), None);
+        let saved = s.checkpoint("d");
         for code in [49, 50] {
             let request = Request {
                 civ: 1,
@@ -1574,6 +1575,17 @@ mod games {
             assert_eq!(s.view().phase, engine::human::Phase::GameOver);
             assert_eq!(s.view().event_texts.last().unwrap(), machine::GAVE_UP);
         }
+        // The last save before it loads, and goes on.
+        let scenario = Some((&save()[..], events()));
+        let mut s = HumanSession::restore_with(game_rules(), "d", &saved, scenario).unwrap();
+        assert_eq!((s.gave_up(), s.checkpoint("d")), (None, saved));
+        send(
+            &mut s,
+            Command::PressKey {
+                code: 50,
+                unit: None,
+            },
+        );
     }
 
     /// Whom the scripts let no one talk to is offered no talks, and to look for it leaves no trace.

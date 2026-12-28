@@ -1,15 +1,17 @@
 # Which sound the original plays for what (#322)
 
 Source: `civ2.bak` (Test of Time 1.1, no ToTPP), read with capstone. **Everything here is
-*static*** unless a line says *run* (executed under Unicorn). Nobody listened to the
-original for this file. Addresses are those of `civ2.bak`.
+*static*** unless a line says *run* (that piece of the program was executed under Unicorn by
+`tools/sounds_check.py`; result `docs/evidence/sounds.json`). Nobody listened to the
+original for this file. Addresses are those of `civ2.bak`; those of `TOTPP.dll` (0.18.4) begin with `0x1001`.
 
 **Local player** below means the civ of the person at this screen (`0x67a6e0`), and **quiet
 game** the word `0x6031b8` that suppresses notices.
 
 ## 1. The play routine
 
-`0x45a4b0(number, mode, loop, callback)`. 229 calls, all listed in section 4 or 7.
+`0x45a4b0(number, mode, loop, callback)`. 229 calls, all covered by sections 4, 5 and 7. *Run*: names for all numbers, the
+`CHEERS` lot, the folder order, the switched-off option and the stop.
 
 1. A negative number stops the sound with that number (`0x594a18`). This works even with sounds off.
 2. Option **Sound Effects** off (bit `0x10` of byte `0x60763a`): nothing plays.
@@ -86,11 +88,11 @@ do differ in case (`sound`, `Sound`, `.Wav`, `.WAV`), so the lookup must ignore 
 | Event | Condition | File | Evidence |
 |---|---|---|---|
 | A unit steps to another tile | see "When a step is heard" below; once a step | MOVPIECE | `0x54f7f7`, `0x54fd16`; conditions `0x54f1e6..0x54f4be` |
-| The order to move is refused: closed terrain, zone of control | the mover is a person's and moves in their turn; the order is a direct one | NEG1 | `0x54ccb4` (terrain), `0x54cd77` (ZOC); the Go To forms `0x572224`, `0x572335` |
+| The order to move is refused: closed terrain, zone of control | the local player's own unit, not in a quiet game (`0x65b640`), moved by a direct order | NEG1 | `0x54ccb4` (terrain), `0x54cd77` (ZOC); the Go To forms `0x572224`, `0x572335` |
 | A unit without attack is told to attack (`NONCOMBAT`) | as above | NEG1 | `0x54d6a8` |
 | A unit that cannot occupy is told to enter a foreign city (`OCCUPY`) | as above, attack below 99 | NEG1 | `0x54e78e` |
 | Units expelled from a border (`UPMINE`, `UPYOURS`, `UPYOURSTOO`) | with the box | FEEDBK03 | `0x54dd4a..0x54e126` |
-| An aircraft runs out of fuel and is lost | its civ is the one whose turn it is | type below 30: ENGNSPUT; 30 and up: JETSPUTR | `0x55044c`, `0x550461` |
+| An aircraft runs out of fuel and is lost | the local player's own, not in a quiet game | type below 30: ENGNSPUT; 30 and up: JETSPUTR | `0x55044c`, `0x550461` |
 | A trireme is lost at sea | as above | BOATSINK | `0x55070b` |
 
 **When a step is heard.** The local player sees the unit: it is theirs, they have it in view, or it
@@ -106,14 +108,14 @@ steps next to a tile of theirs (`0x570599` answers their civ), or the map is rev
 | Event | Condition | File | Evidence |
 |---|---|---|---|
 | No unit is left to move | each time the turn falls from "moving units" into waiting. It is **not** the key that ends the turn. In view mode nothing plays | ENDOTURN | `0x4738ad` |
-| A city is founded | by a person's own command, with the box `FOUNDED`; not a computer's |  BLDCITY | `0x547b68` |
-| A wonder is finished | the local player's city, not in a quiet game | NEWONDER | `0x4c7c5b` |
+| A city is founded | by a person's own command, with the box `FOUNDED`; not a computer's | BLDCITY | `0x547b68` |
+| A wonder is finished | **any** civ's, not in a quiet game | NEWONDER | `0x4c7c5b`, condition `0x4c7b19..0x4c7b54`; file *run* |
 | Manhattan Project finished | the local player owns or knows the city; after NEWONDER | LARGEXPL | `0x4c8f11` |
-| A spaceship part is finished (improvements 36–38) | **any** civ's, not in a quiet game | BLDSPCSH | `0x4c7c84` |
-| Another improvement is finished | the local player's city, not in a quiet game | by improvement: 2 Barracks BARRACKS, 9 Aqueduct AQUEDUCT, 10 Bank NEWBANK, 11 Cathedral CATHEDRL, 22 Stock Exchange STKMARKT, **all others CHEERS** | `0x4c7d5c`, table `0x4c7d3d` |
+| A spaceship part is finished (improvements 36–38) | **any** civ's, not in a quiet game | BLDSPCSH | `0x4c7c84`; file *run* |
+| Another improvement is finished | the local player's city, not in a quiet game | by improvement: 2 Barracks BARRACKS, 9 Aqueduct AQUEDUCT, 10 Bank NEWBANK, 11 Cathedral CATHEDRL, 22 Stock Exchange STKMARKT, **all others CHEERS** | `0x4c7d5c`, table `0x4c7d3d`; *run* |
 | A **unit** is finished | | none | no call |
 | Civil disorder, new or going on | each turn, the local player's city, not in a quiet game, unless the message option for it is off (bit `0x10` of `0x607642`) | CIVDISOR | `0x4c9a0c` |
-| Order restored, "We love the king" day | | none | no call |
+| Order restored, "We love the king" day | | none; the king's day changes the **music**, section 6 | no call |
 | **An advance is discovered** | | none in the program itself | no call |
 | Revolution begun | after "yes" | REVOLT (no such file: silent) | `0x40bf16` |
 | A new government is chosen | a person's, on the choice in `PICKGOVT` | NEWGOVT | `0x525763` |
@@ -124,7 +126,7 @@ steps next to a tile of theirs (`0x570599` answers their civ), or the map is rev
 | City window: a key or button that changes the view | | MOVPIECE | `0x4ed280..0x4ed4dc` |
 | A city is taken | the local player takes or loses it | BARRACKS | `0x53de03` |
 | Partisans appear | the local player took or lost the city | INFANTRY | `0x53f2c5` |
-| A caravan's trade route | an own unit's arrival; `CARAVANOTHER` as well | Caravan (and other types) MRKTPLCE; type 49, Freight, DIESEL | `0x433eb1`, `0x434379` |
+| A caravan's trade route | a person's caravan arrives; or another civ's arrives in a person's city (`CARAVANOTHER`) | Caravan (and other types) MRKTPLCE; type 49, Freight, DIESEL | `0x433eb1`, `0x434379` |
 | A caravan helps build a wonder | a person's | type 49 DIESEL, others CHEERS | `0x54c416`, `0x54c42b` |
 | Throne room: improvement offered / built | | CHEERS | `0x43f25a`, `0x43f396` |
 | Throne room: a click that is not possible | | FEEDBK04 | `0x44104d..0x441288` |
@@ -143,7 +145,13 @@ The local player is the doer or the victim, except where noted.
 | ... and when the fanfare is over | a drum loop DRUM?L until the audience ends | `0x47a1d1`, `0x47a534` |
 
 `DRUM` + culture (A, B or C) + `L` loop, `Y`, `0`, `N` answers. The culture letter comes from the
-byte table `0x5c5ea8`, by the absolute value of the civ's leader word at `0x5f68ae + civ * 0x594`.
+byte table `0x5c5ea8`, by the absolute value of the civ's leader word at `0x5f68ae + civ * 3348`. In the
+order of `@LEADERS`, rows 0 to 20: `C B C A C C A C A C A B C B C B C C B C A`.
+
+During the audience an answer sounds once, by its tone (`0x47a54b`, about 90 calls beside the texts):
+**Y** agrees (`ALLIANCE`, `TREATY`, `ACCEPT`, `WELCOMEALLY`), **0** is lukewarm (`NOEXCHANGEMEDIUM`, `EXCHANGEPETTY`,
+`PERHAPS...`), **N** refuses or threatens (`PROVOKE`, `CANCELALLY`, `NOEXCHANGEMAD`). Fanfare, drums and answers
+need the graphic option *Diplomacy Screen* (`0x60763c` bit 4), and the loop begins only when the fanfare is over.
 
 ## 5. Combat
 
@@ -152,7 +160,8 @@ sees one of the two units (or the whole map).
 
 ### The attack
 
-One sound when the attack begins, by the **attacker's** type (`0x542ee4..0x5435cb`).
+One sound when the attack begins, by the **attacker's** type (`0x542ee4..0x5435cb`). *Run* for the 80 types
+of all three families, with and without `@SOUNDS`, against land and air.
 
 1. **The section `@SOUNDS` of `Rules.txt`** (read by `0x413c19..`): 80 lines, one a unit type, in the
    order of `@UNITS`. A name is cut at the first space, tab, comma or `;`; without a dot it gets
@@ -189,7 +198,7 @@ One sound when the attack begins, by the **attacker's** type (`0x542ee4..0x5435c
 The section `@ATTACKS` has **nothing to do with sounds**. No file of the installation has it; it
 is ToTPP's number of attacks a turn (section 6).
 
-### The end (`0x54401c..0x544185`)
+### The end (`0x54401c..0x544185`, *run*)
 
 | Who falls | File |
 |---|---|
@@ -205,15 +214,47 @@ A nuclear explosion (`0x540726`) plays NUKEXPLO if the local player sees the til
 
 **`PLAYWAVEFILE`** (`0x4d1818`): the file named, in the folders 1–3 of section 3; it needs Sound
 Effects on. It uses the name as it stands: no `.wav` is added. A missing file is silent. It plays
-for everyone, whatever they can see.
+whatever the local player can see. The family's folder matters: Midgard's `Shortking.wav` lies only in `Fantasy/Sound`.
 
-**`PLAYCDTRACK`** (`0x4d19d7`) asks for a track number of the disc, 2 or more. *Details: next version.*
+**`PLAYCDTRACK`** (`0x4d19d7`): track 2 to 14, and only with the game's own disc in the drive (14 tracks).
+It cuts off the track that plays, even if it is the same one; afterwards the music goes on by lot. It needs Music on.
 
-**Options** (`@GAMEOPTIONS`): Sound Effects (`0x60763a`, bit `0x10`) and Music (bit `0x08`). There is
+**Options** (`@GAMEOPTIONS`, `0x4bb535`): Sound Effects (`0x60763a`, bit `0x10`) and Music (bit `0x08`). There is
 no option by kind of sound and no volume.
 
-**ToTPP**: *next version.* Known from its strings: patches "DirectShow sound" and "DirectShow
-music", a folder `Music`, `civ.playSound`, `civ.playMusic`, `civ.scen.onSelectMusic`.
+### Music (`0x45aa97`, `0x45a8ae`)
+
+| When | Track |
+|---|---|
+| in the background, one after the other | by lot from 4 to 14, never the same twice running. The lot is the rules' generator `rand()` (`0x5b11d0`); ours must not be |
+| a civ is destroyed (`DESTROYED`), and the scene of the archaeologists after one's own end | 2, at once |
+| "We love the king" day begins in a city of the local player, message on | 3, if it does not play already |
+| Hall of fame | 3 |
+| Credits | 13 |
+| Menu *Pick Music* | the one picked, line + 2 |
+
+Tracks 2 to 14: Funeral March, Ode to Joy, Crusade, Alien, Mongol Horde, The Apocalypse, Jurassic Jungle, New World,
+Tolkien, Mars Expedition, Jules Verne, They're Here, The Dome.
+
+The installation has no music files, only the disc has.
+
+### What ToTPP 0.18.4 changes (*static*, `TOTPP.dll`)
+
+| Patch in `TOTPP.ini` | What it does |
+|---|---|
+| `[DirectShowAudio]` (on in the owner's installation), `0x1001a35e` | The seven calls that play a file (table, unit, event) go to Windows' DirectShow: **any format Windows can read**, any rate, 16 bits. The limit of five sounds no longer holds for them. Looped sounds and the fanfare still use the old mixer (`0x1001a680`). Folders, names and options stay the same. Key `DisableMenuLoop=1` silences the menu music |
+| `[DirectShowMusic]` (off there), `0x1001574e` | The tracks are files in `<installation>\Music\`: `Funeral March.mp3`, `Ode to Joy.mp3`, ... (the names above + `.mp3`). No disc is needed. The background lot is 4 to 14 from ToTPP's own generator, and may repeat |
+| `[Units]` | `@SOUNDS` may have as many lines as there are unit types (`0x1001fccc`) |
+| `[AttacksPerTurn]` | reads `@ATTACKS`: attacks a turn by unit type, no sound |
+
+Lua:
+
+- `civ.playSound(name)` (`0x1000b8f6`) runs the routine of `PLAYWAVEFILE`: same folders, same option.
+- `civ.playMusic(number)` (`0x1000b80d`) runs that of `PLAYCDTRACK`. `civ.playMusic(name)` plays an absolute path, or
+  `<scenario>\Music\name`, then `<installation>\Music\name`; the patch `[DirectShowMusic]` must be on.
+- `civ.scen.onSelectMusic` is asked before each track (`docs/refs/totpp-api-zerobrane.lua`).
+
+There is no volume anywhere.
 
 ## 7. Menus
 
@@ -222,7 +263,7 @@ music", a folder `Music`, `civ.playSound`, `civ.playMusic`, `civ.scen.onSelectMu
 | Start menu | MENULOOP, looped | `0x419e44`, `0x419659` |
 | A choice confirmed in the dialogs before a game | MENUOK | 60 or so calls, `0x4120e2..0x56ee5d` |
 | The menus are left for the game | MENULOOP stops, MENUEND | `0x412969` |
-| Network games: "our turn to move", casualties | NEWONDER | `0x475668`, `0x563f9b`, `0x5651fb` |
+| Network games: "our turn to move" | NEWONDER | `0x475668`, `0x563f9b`, `0x5651fb` |
 
 The boxes *during* a game have no sound of their own.
 
@@ -243,6 +284,10 @@ otherwise (`0x5935cd`, `0x593213`); for us, play what can be read and be silent 
 
 ## 9. Unknown or assumed
 
-- REVOLT and BUY exist as numbers only. No file, so no sound: assumed to be meant that way.
-- Not traced yet: which of the drum answers belongs to what, GUILLOTN (`0x4f3cf9`, no direct caller
-  found), the network client's repeats of the events (`0x4f0c32`), ToTPP's side, films.
+- **Nobody heard it.** Sections 4 and 7 rest on reading: the conditions in front of a call were not run.
+- REVOLT, BUY and the other numbers without a file: assumed silent on purpose.
+- GUILLOTN (`0x4f3cf9`): nothing in the program calls that routine directly. LETTER: no call found.
+- The network client repeats some of these sounds when a message arrives (`0x4f0c32`, `0x4683f8`); not worked out.
+- When a sound of a computer's turn comes relative to its animation: not measured.
+- A mistake we may keep out: with a missing file named in `@SOUNDS` the original is silent. Falling back to the
+  built-in choice would be friendlier, but it is not what the original does.

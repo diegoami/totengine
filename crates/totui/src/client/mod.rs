@@ -14,6 +14,7 @@ mod ending;
 mod isotrident;
 mod maps;
 mod marks;
+mod music;
 mod news;
 mod paths;
 mod result;
@@ -152,6 +153,12 @@ pub enum Input {
     /// Presentation-only and accepted at any revision, like the display.
     Pixels {
         height: u32,
+    },
+    /// The piece of music with this number has come to its end, or could not be played. Presentation-only and accepted at any
+    /// revision, like the display.
+    MusicOver {
+        serial: u64,
+        failed: bool,
     },
     Tick,
 }
@@ -299,6 +306,10 @@ pub struct Frame {
     pub drums: Option<sound::SoundCue>,
     /// How loud, 0 (off) to 10.
     pub volume: u8,
+    /// The piece of music that plays, and how loud.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub music: Option<music::Piece>,
+    pub music_volume: u8,
 }
 fn is_zero(wait: &u32) -> bool {
     *wait == 0
@@ -735,6 +746,7 @@ enum Action {
     /// Flips one game option.
     ToggleOption(routes::GameOption),
     Volume(i8),
+    MusicVolume(i8),
     TestSound,
     /// Opens the message log.
     Messages,
@@ -1036,6 +1048,7 @@ pub struct Client {
     /// The original's Game Options, persisted beside the saves.
     options: routes::GameOptions,
     hearing: sound::Hearing,
+    musician: music::Musician,
     pan: (f64, f64),
     zoom: f64,
     /// View > Show Map Grid (Ctrl+G); presentation only, not in checkpoints.
@@ -1113,6 +1126,7 @@ impl Client {
             saves,
             options,
             hearing: Default::default(),
+            musician: Default::default(),
             // An explicit home (e.g. CIVTOT_HOME) wins; otherwise the last
             // successfully started ToT directory is remembered (#266).
             home: if home.is_empty() {
@@ -1425,6 +1439,7 @@ impl Client {
         (self.last_words, self.words_end) = (None, None);
         self.end_shown = false;
         self.hearing.forget();
+        self.musician.forget();
         self.news.clear();
         self.dispatch_seen = 0;
         self.dispatches.clear();
@@ -2187,6 +2202,12 @@ impl Client {
         if self.receipts.len() >= 100_000 {
             return Err("Client input limit reached; save and restart".into());
         }
+        if let Input::MusicOver { serial, failed } = input {
+            self.music_is_over(serial, failed);
+            self.revision += 1;
+            self.receipts.insert(id, (revision, input));
+            return Ok(());
+        }
         if let Input::Pixels { height } = input {
             self.set_stage_pixels(height);
             self.revision += 1;
@@ -2402,7 +2423,7 @@ impl Client {
                 }
             }
             Input::Key { key } => self.key(&key),
-            Input::Display { .. } | Input::Pixels { .. } => Ok(()),
+            Input::Display { .. } | Input::Pixels { .. } | Input::MusicOver { .. } => Ok(()),
             Input::Wheel { x, y, delta } => {
                 if !x.is_finite() || !y.is_finite() {
                     return Err("Invalid pointer position".into());
@@ -2455,6 +2476,10 @@ impl Client {
             return self.action(Action::FullScreen);
         }
         if self.script_key(key) {
+            return Ok(());
+        }
+        if key == "Shift+m" {
+            self.switch_music();
             return Ok(());
         }
         if key == "Shift+s" {
@@ -2756,6 +2781,7 @@ impl Client {
             Action::Options => self.open(Modal::Options),
             Action::ToggleOption(option) => self.toggle_option(option),
             Action::Volume(by) => self.set_volume(by),
+            Action::MusicVolume(by) => self.set_music_volume(by),
             Action::TestSound => {
                 self.sample();
                 self.status = "Two notes: that is how loud it is.".into();
@@ -5467,6 +5493,8 @@ impl Client {
                 sounds: Vec::new(),
                 drums: None,
                 volume: 0,
+                music: None,
+                music_volume: 0,
             };
         }
         let mut draws = vec![rect(0., 0., self.stage_w, 768., style::BG)];
@@ -6041,6 +6069,8 @@ impl Client {
             sounds: self.cues(),
             drums: self.drums(),
             volume: self.loudness(),
+            music: self.piece(),
+            music_volume: self.music_loudness(),
         }
     }
     /// "West Romans: May 430, turn 1 of 111". A watched game is a round ahead of what is told, and says what is told.

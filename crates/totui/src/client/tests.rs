@@ -3,6 +3,7 @@ mod emissary;
 mod jump;
 mod maps;
 mod marks;
+mod music;
 mod own_list;
 mod replay;
 mod script_box;
@@ -7221,9 +7222,8 @@ fn scenario_game_over_shows_every_box_and_blocks_further_play() {
     let Some(Modal::Ending(screen)) = &c.modal else {
         panic!("no end: {}", c.status);
     };
-    assert_eq!(screen.lines[0], (true, "Test victory.".to_string()));
-    assert_eq!(screen.lines[1].1, "");
-    assert!(screen.lines[2]
+    assert_eq!(screen.words, ["Test victory."]);
+    assert!(screen.lines[0]
         .1
         .ends_with("The scenario's author ends the game here."));
     assert!(
@@ -7301,10 +7301,21 @@ fn an_end_by_an_event_shows_the_authors_words_and_no_verdict_of_ours() {
         panic!("no end: {}", c.status);
     };
     let lines: Vec<&str> = screen.lines.iter().map(|l| l.1.as_str()).collect();
-    assert!(lines.len() <= 21, "{lines:?}");
-    assert_eq!((lines[0], lines[1]), ("…", "Years go by."));
-    let won = lines.iter().position(|l| *l == "You have won!!!").unwrap();
-    assert!(lines[won + 1].ends_with("ends the game here."), "{lines:?}");
+    let words = &screen.words;
+    assert_eq!(
+        (words[0].as_str(), words[1].as_str()),
+        ("…", "Years go by.")
+    );
+    assert_eq!(words.last().unwrap(), "You have won!!!");
+    assert!(lines[0].ends_with("ends the game here."), "{lines:?}");
+    // All of it stands above the button.
+    let below = |y: &f64| *y > 575. && *y < 595.;
+    let draws = c.frame().draws.into_iter();
+    let mut texts = draws.filter_map(|d| match d {
+        Draw::Text { y, text, .. } if lines.contains(&text.as_str()) => Some(y),
+        _ => None,
+    });
+    assert!(!texts.any(|y| below(&y)));
     for word in ["Victory", "Defeat", "nobody wins", "ENDGAME"] {
         assert!(!lines.iter().any(|l| l.contains(word)), "{lines:?}");
     }

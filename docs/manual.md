@@ -205,8 +205,18 @@ scenario: steps, fights, cities, wonders and what a scenario's author has
 chosen. **Shift+S** switches them on and off; **Game > Game Options** has the
 volume as well. A browser lets a page be heard after your first key or click
 on it only. Without an installation, or without a sound device, the game is
-silent. There is no music yet. **Test sound**, beside the volume, plays two
+silent. **Test sound**, beside the volume, plays two
 notes that need no installation, and tries the device again if it failed.
+
+**Music** plays where there are files for it: MP3 files in the folder `Music`
+of the scenario, or in one of that name in your Test of Time folder. The
+game's own music is on its disc only; as files it needs the names that the
+patch ToTPP uses: `Funeral March.mp3`, `Ode to Joy.mp3`, `Crusade.mp3`,
+`Alien.mp3`, `Mongol Horde.mp3`, `The Apocalypse.mp3`, `Jurassic Jungle.mp3`,
+`New World.mp3`, `Tolkien.mp3`, `Mars Expedition.mp3`, `Jules Verne.mp3`,
+`They're Here.mp3`, `The Dome.mp3`. One piece follows the other by chance, and
+scenarios choose their own (Warring States brings 46). **Shift+M** switches
+the music on and off, and Game Options has a volume of its own for it.
 
 *The desktop version in WSL* is heard through Windows: WSLg (Windows 11, or a
 current WSL on Windows 10) sets `PULSE_SERVER`, and SDL finds it if the package

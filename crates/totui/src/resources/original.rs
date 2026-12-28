@@ -292,8 +292,12 @@ impl OriginalCapture {
         let mut sounds = crate::sounds::SoundFiles::default();
         sounds.add(crate::sounds::Place::Original, &root, &folder);
         sounds.add(crate::sounds::Place::Installation, &root, &root);
+        let mut music = crate::sounds::SoundFiles::music();
+        music.add(crate::sounds::Place::Installation, &root, &root);
         let resources = Resources {
             sounds,
+            music,
+            music_scripts: None,
             rules,
             sources,
             text_sources,

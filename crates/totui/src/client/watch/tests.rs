@@ -669,7 +669,7 @@ fn a_saved_game_goes_on(home: &Path, path: &str) {
     assert_eq!((files.bytes[10], number), (0x32, Some(0x27)));
     let identity = resources.scenario_identity();
     let events = |f: &crate::resources::ScenarioFiles| {
-        f.events.clone().map(engine::events::EventEngine::new)
+        f.events.first.clone().map(engine::events::EventEngine::new)
     };
     let input = engine::human::ScenarioInput {
         path: &files.path,
@@ -872,7 +872,7 @@ fn constantines_events_come_apart_in_new_games_only() {
     let load = || crate::resources::Resources::load_scenario(Path::new(&home), path).unwrap();
     let (resources, files) = load();
     let count = |e: &Option<tot_kit::EventFile>| e.as_ref().unwrap().events.len();
-    assert_eq!(count(&files.events_apart), count(&files.events) + 1);
+    assert_eq!(count(&files.events.apart), count(&files.events.first) + 1);
     let identity = resources.scenario_identity();
     let start = || {
         let input = engine::human::ScenarioInput {

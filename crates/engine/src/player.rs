@@ -2629,6 +2629,10 @@ impl Game {
                 crate::events::EVENTS_APART,
             )
             | when(
+                events.is_some_and(EventEngine::has_original),
+                crate::events::EVENTS_AS_ORIGINAL,
+            )
+            | when(
                 events.is_some_and(EventEngine::sends_units),
                 crate::air::SENT_UNITS,
             )
@@ -2679,6 +2683,12 @@ impl Game {
         if corrections & crate::events::EVENTS_APART != 0 {
             let events = self.events.as_mut();
             events.ok_or("this game has no events")?.read_apart()?;
+        }
+        if corrections & crate::events::EVENTS_AS_ORIGINAL != 0 {
+            let events = self.events.as_mut();
+            events
+                .ok_or("this game has no events")?
+                .read_as_original()?;
         }
         if corrections & crate::events::EVENT_RULES != 0 {
             let events = self.events.as_mut().ok_or("this game has no events")?;

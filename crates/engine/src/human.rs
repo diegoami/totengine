@@ -2098,7 +2098,13 @@ impl HumanSession {
             } else {
                 0
             };
-            (self.game.useful_corrections() | talks) & !self.game.world.corrections
+            let useful = self.game.useful_corrections() | talks;
+            // The original's reading of the events holds in place of the earlier one.
+            let replaced = match useful & crate::events::EVENTS_AS_ORIGINAL {
+                0 => 0,
+                _ => crate::events::EVENTS_APART,
+            };
+            useful & !replaced & !self.game.world.corrections
         } else {
             0
         }

@@ -69,7 +69,9 @@ const fn copied(
     }
 }
 
-const BEFORE_THE_GAME: [Copied; 43] = [
+const BEFORE_THE_GAME: [Copied; 44] = [
+    // It is delivered with the ordinary game's Rules in place.
+    copied("Dictator7.scn", 0, "", "Events/Events1.txt", "rules1.txt"),
     copied(
         "Hannibal.scn",
         0,
@@ -366,7 +368,7 @@ pub(super) fn all_parts(dir: &Path, start: &str) -> Vec<AllParts> {
             if fingerprint(&data) != mark {
                 return None;
             }
-            let events = tot_kit::parse_events_apart(&tot_kit::latin1(&data)).ok()?;
+            let events = tot_kit::parse_events_as_original(&tot_kit::latin1(&data)).ok()?;
             parts.push(Part {
                 events: Some(events),
                 ends: last
@@ -395,23 +397,45 @@ pub(super) struct Read<T> {
     pub it: T,
 }
 
-/// The events as today's saved games hold them, as a new game reads them if that is otherwise, and whether the file could
-/// not be read.
-pub(super) type Events = (Option<tot_kit::EventFile>, Option<tot_kit::EventFile>, bool);
+/// An events file in the readings that games of ours have had.
+#[derive(Clone, Default, PartialEq)]
+pub struct Events {
+    /// As the oldest saved games hold it.
+    pub first: Option<tot_kit::EventFile>,
+    /// With two events apart that a misspelt `@ENDIF` runs together, if that is otherwise.
+    pub apart: Option<tot_kit::EventFile>,
+    /// As the original reads it and every new game, if that is otherwise than both.
+    pub original: Option<tot_kit::EventFile>,
+    pub unreadable: bool,
+}
 
-/// The events of a file, and those of an older edition's scenario, which were always read in the new way.
+impl Events {
+    pub fn of_a_new_game(&self) -> Option<&tot_kit::EventFile> {
+        let read = self.original.as_ref().or(self.apart.as_ref());
+        read.or(self.first.as_ref())
+    }
+}
+
+/// The events of a file, and those of an older edition's scenario, which were always read with events apart.
 pub(super) fn events_of(data: &[u8], old: bool) -> Events {
     let text = tot_kit::latin1(data);
     let apart = tot_kit::parse_events_apart(&text).ok();
-    if old {
-        let unread = apart.is_none();
-        return (apart, None, unread);
+    let (first, apart) = if old {
+        (apart, None)
+    } else {
+        let first = tot_kit::parse_events(&text).ok();
+        let apart = apart.filter(|a| first.as_ref().is_some_and(|e| e != a));
+        (first, apart)
+    };
+    let without = apart.as_ref().or(first.as_ref());
+    let original = tot_kit::parse_events_as_original(&text).ok();
+    let original = original.filter(|o| without.is_some_and(|e| e != o));
+    Events {
+        unreadable: first.is_none(),
+        first,
+        apart,
+        original,
     }
-    // Saved games of today's scenarios hold the first reading; a new game asks for the other.
-    let events = tot_kit::parse_events(&text).ok();
-    let apart = apart.filter(|a| events.as_ref().is_some_and(|e| e != a));
-    let unread = events.is_none();
-    (events, apart, unread)
 }
 
 /// The files the author made for a game as one civ (or everybody, `None`), at one level.
@@ -426,7 +450,7 @@ pub struct AuthorSet {
 
 impl AuthorSet {
     pub fn events(&self) -> Option<&tot_kit::EventFile> {
-        self.events.it.0.as_ref()
+        self.events.it.of_a_new_game()
     }
 
     pub fn rules(&self) -> Option<&tot_kit::Rules> {
@@ -565,17 +589,12 @@ impl Resources {
             return;
         }
         let before = files.before.get_or_insert_with(|| Before {
-            events: (
-                files.events.clone(),
-                files.events_apart.clone(),
-                files.events_unreadable,
-            ),
+            events: files.events.clone(),
             events_source: self.sources.get("events").cloned(),
             rules: self.rules.clone(),
             rules_source: self.sources.get("rules").cloned(),
         });
-        let events = set.map_or(&before.events, |s| &s.events.it).clone();
-        (files.events, files.events_apart, files.events_unreadable) = events;
+        files.events = set.map_or(&before.events, |s| &s.events.it).clone();
         let source = set.map_or(before.events_source.clone(), |s| {
             Some(s.events.source.clone())
         });

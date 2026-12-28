@@ -1,0 +1,32 @@
+[
+  [
+    "always the file in place",
+    "let drawn = (mixed(seed) % lot) as usize;",
+    "let drawn = (mixed(seed) % lot / lot) as usize;"
+  ],
+  [
+    "the last file is never drawn",
+    "others + usize::from(others > 0)",
+    "others"
+  ],
+  [
+    "a lot is taken for a set",
+    "self.sets.iter().filter(|s| !s.by_lot);",
+    "self.sets.iter();"
+  ],
+  [
+    "the older editions draw too",
+    "if one_only && !parts_follow && files > 1",
+    "if false && one_only && !parts_follow && files > 1"
+  ],
+  [
+    "Events.txt is drawn twice",
+    "files.into_iter().skip(1).map(read_one)",
+    "files.into_iter().map(read_one)"
+  ],
+  [
+    "Rules are not completed",
+    "standard.map_or(own.clone(), |s| tot_kit::old_save::modern_rules(&own, s))",
+    "standard.map_or(own.clone(), |_| own.clone())"
+  ]
+]

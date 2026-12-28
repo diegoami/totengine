@@ -54,11 +54,15 @@ pub(crate) struct Parts {
     /// Whom the scenario is about: the changes come when that civ would be playing.
     player: u8,
     at: usize,
-    /// The part whose time has come, and the event that has said so; none if a script has.
-    due: Option<(usize, Option<usize>)>,
+    /// The part whose time has come, and the event that has said so.
+    due: Option<(usize, usize)>,
     /// The parts that such events have led to and the events, from the first on.
     way: Vec<(usize, usize)>,
 }
+
+/// Stands for an event in [`Way::events`] where a script's words have led on, with the part's number added: no file has so
+/// many events.
+const BY_WORD: usize = 1 << 24;
 
 impl Parts {
     /// `events` is how many events the file has that the game begins with.
@@ -83,7 +87,7 @@ impl Parts {
             e.after == event && (e.if_any.is_empty() || e.if_any.iter().any(|n| once.contains(n)))
         };
         if let Some(end) = self.parts[self.at].ends.iter().find(fits) {
-            self.due = Some((end.to, Some(event)));
+            self.due = Some((end.to, event));
         }
     }
 
@@ -91,7 +95,7 @@ impl Parts {
     pub fn told(&mut self, text: &str) {
         let asks = |p: &Part| !p.told.is_empty() && text.contains(&p.told);
         if let Some(part) = self.parts.iter().position(asks) {
-            self.due = Some((part, None));
+            self.due = Some((part, BY_WORD + part));
         }
     }
 }
@@ -101,7 +105,8 @@ impl Parts {
 pub struct Way {
     /// The part in force.
     pub part: usize,
-    /// The events with the author's messages that have led on, from the first; two can lead to the same part.
+    /// The events with the author's messages that have led on, from the first; two can lead to the same part. A script's
+    /// words have a number above those of all events.
     pub events: Vec<usize>,
     /// The Rules of the part, as its file has them.
     pub rules: Option<Arc<Rules>>,
@@ -139,9 +144,7 @@ impl EventEngine {
     fn next_part(&mut self) -> Option<(usize, usize)> {
         let mut parts = self.parts.take()?;
         let due = parts.due.take();
-        parts
-            .way
-            .extend(due.and_then(|(to, event)| Some((to, event?))));
+        parts.way.extend(due);
         let next = due.map(|(to, _)| to).filter(|&next| next != parts.at);
         let change = next.map(|next| (std::mem::replace(&mut parts.at, next), next));
         if let Some(events) = next.and_then(|next| parts.parts[next].events.clone()) {

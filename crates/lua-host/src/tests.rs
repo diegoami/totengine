@@ -111,6 +111,7 @@ impl Stage {
             }
             ScriptNews::Trouble(t) => format!("! {t}"),
             ScriptNews::Sound(name) => format!("sound {name}"),
+            ScriptNews::Music(music) => format!("{music:?}"),
         })
         .collect()
     }
@@ -809,7 +810,7 @@ fn acts_go_through_the_engine() {
         civ.enableTechGroup(t, 3, 2) assert(not pcall(civ.enableTechGroup, t, 8, 0) and not pcall(civ.enableTechGroup, t, 1, 3))
         o:kill() assert(not o.active and o.numUnits == 0)
         assert(not pcall(civ.createUnit, 1, t, at) and not pcall(civ.deleteUnit, nil))
-        civ.playVideo('x.avi') civ.playMusic(3) civ.sleep(100) civ.ui.redrawMap() civ.ui.centerView(at)
+        civ.playVideo('x.avi') civ.sleep(100) civ.ui.redrawMap() civ.ui.centerView(at)
         civ.endGame(true)",
     );
     assert!(stage.world.game_over.is_some_and(|over| over.endscreens));
@@ -1241,6 +1242,75 @@ mod games {
             assert_eq!(begun, [usize::from(person == 1), 1, 1], "{news:?}");
             assert_eq!(count("event turn 2") + count("script loaded 2"), 0);
         }
+    }
+
+    /// A second machine with the same scripts chooses the music on a copy of the board. It draws, counts, kills and pays, and the
+    /// game with its own scripts, which draw from the same functions, ends each turn as its twin that was never asked.
+    #[test]
+    fn the_choice_of_music_leaves_no_trace_in_the_game() {
+        let script = "local n = 0
+            civ.scen.onTurn(function (turn)
+                n = n + 1
+                civ.getTribe(1).money = 100 + math.random(1000) + n
+            end)
+            civ.scen.onSelectMusic(function (track)
+                n = n + 100
+                math.randomseed(track)
+                civ.getTribe(1).money = math.random(7)
+                for u in civ.iterateUnits() do civ.deleteUnit(u) end
+                civ.playSound('no.wav')
+                civ.ui.text('no')
+                civ.playMusic('Piece ' .. n .. '.mp3')
+                return track
+            end)";
+        let mut files = ScriptFiles::default();
+        files.insert("events.lua", script.as_bytes().to_vec());
+        let aside = LuaHost::new(files.into(), 5);
+        let (mut asked, mut twin) = (begin(Some(script), 9), begin(Some(script), 9));
+        aside.set_rules(asked.rules_in_force());
+        asked.ask_aside(&aside, Hook::Start);
+        for turn in 1..=4 {
+            let before = asked.view();
+            let answer = asked.ask_aside(&aside, Hook::SelectMusic(7));
+            drop(answer);
+            let wanted = engine::events::Music::File(format!("Piece {}.mp3", turn * 100));
+            let news = aside.news();
+            assert!(news.contains(&ScriptNews::Music(wanted)), "{news:?}");
+            assert_eq!(asked.view(), before);
+            end_turn(&mut asked);
+            end_turn(&mut twin);
+            assert_eq!(asked.checkpoint("d"), twin.checkpoint("d"));
+            assert_eq!(asked.scenario_sounds().0, 0);
+            assert_eq!(asked.scenario_music(), None);
+        }
+        assert!(
+            asked.view().observation.treasury > 100,
+            "the game's own scripts draw"
+        );
+    }
+
+    /// `civ.playMusic` in the game itself, by number and by name.
+    #[test]
+    fn a_script_asks_for_a_piece() {
+        use engine::events::Music;
+        let script = "civ.scen.onTurn(function (turn)
+                if turn % 2 == 0 then civ.playMusic(3) else civ.playMusic('My Song.mp3') end
+                civ.playSound('Horn.wav')
+            end)";
+        let mut s = begin(Some(script), 9);
+        let (first, _) = s.scenario_music().unwrap();
+        for _ in 0..2 {
+            end_turn(&mut s);
+            let turn = s.view().observation.turn;
+            let wanted = if turn % 2 == 0 {
+                Music::Track(3)
+            } else {
+                Music::File("My Song.mp3".into())
+            };
+            assert_eq!(s.scenario_music().unwrap().1, &wanted);
+        }
+        assert_eq!(s.scenario_music().unwrap().0, first + 2);
+        assert_eq!(s.scenario_sounds().1.last().unwrap(), "Horn.wav");
     }
 
     /// Played, saved, loaded and played on is the same as played at one go; another seed is another game.

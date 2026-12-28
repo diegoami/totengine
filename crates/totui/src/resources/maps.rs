@@ -192,6 +192,8 @@ impl Resources {
             map_names: Vec::new(),
             told_pictures: self.told_pictures.clone(),
             sounds: Default::default(),
+            music: Default::default(),
+            music_scripts: None,
             scripts: self.scripts,
             parts: self.parts,
         }

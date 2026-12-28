@@ -441,6 +441,8 @@ when a later fix added breakages.
 | `lua-ends.json` | `crates/engine/src/victory.rs` | `scripts::` | 7 |
 | `sound.json` | `crates/totui/src/client/sound.rs` | `sound` (`-p totui --lib`) | 8 |
 | `event-end.json` | `crates/totui/src/client/result.rs` | `event` (`-p totui --lib`) | 4 |
+| `music.json` | `crates/totui/src/client/music.rs` | `music` (`-p totui --lib`) | 6 |
+| `events-by-lot.json` | `crates/totui/src/resources/sets.rs` | `lot` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 6 |
 | `worlds.json` | `crates/engine/src/ai/worlds.rs` | `worlds` | 15 |
 | `worlds-across.json` | `crates/engine/src/crossing.rs` | `worlds` | 2 |
 | `worlds-regions.json` | `crates/engine/src/region.rs` | `each_map_is` | 1 |

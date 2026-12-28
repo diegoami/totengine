@@ -74,6 +74,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **Events drawn by lot** (#937): a new game of Operation Market Garden has one of nine files of events, one of the Burma Campaign one of five, by its seed, as the original draws them; the start box and the messages say so. Six Days and Six Hours (1967) goes through its four parts by itself.
 - **Eight more scenarios change by themselves** (#937): in new games of Dictator VII, A House Divided, the Battle of France, Burma, Fortress Europe, Germanicus, the Korean War Redux and Vietnam the rules change with the seasons and the war when the author's message comes; no batch file is needed. Dictator VII changes its events too.
 - In Hannibal a line in the list of events says so when a part begins whose city is taken already; the author wants the cities taken in the order of the events.
 - **No event is lost** (#937). New games read a scenario's events as the original does, whatever slips its author has made: Warlords of China has 75 events more, Red October 37, the Korean War 25, and in Fortress Europe and the Spanish Civil War the units arrive where a remark stands behind the place. Games saved before go on as they began.
@@ -150,6 +151,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Music in both clients** (#322): the pieces of the scenario's folder `Music`, or of `Music` in your installation under ToTPP's names, and what scenarios ask for by events and scripts. Of the scenarios of Test of Time only Warring States brings any. Shift+M switches it, Game > Game Options has a volume of its own.
+- Two scenario folders whose names differ in case alone (`NAPOLEON`, `Napoleon`) no longer keep each other from starting.
 - **The guide to scenarios counted anew** on the rules as they are now: 30 scenarios, 24 games for each line-up (`docs/scenario-guide.md`).
 - The hint that sound waits for the first key or click stands small in the corner, no longer in the red strip of errors.
 - **When a scenario's author ends the game**, a screen shows the author's last words, the objectives and the points. Before, a line in the list was all.

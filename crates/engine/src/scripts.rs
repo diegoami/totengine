@@ -122,6 +122,9 @@ pub enum Board<'a> {
 /// What a script is told or asked, with the names of the interface's description.
 #[derive(Debug, Clone, Copy)]
 pub enum Hook<'a> {
+    /// Which piece of music shall be next, instead of this track; asked of a machine of its own alone
+    /// ([`crate::human::HumanSession::ask_aside`]).
+    SelectMusic(i32),
     /// The files themselves are run, before any hook.
     Start,
     ScenarioLoaded,
@@ -317,6 +320,8 @@ pub enum ScriptNews {
     Trouble(String),
     /// `civ.playSound`: a file's name.
     Sound(String),
+    /// `civ.playMusic`.
+    Music(crate::events::Music),
 }
 
 pub trait ScriptHost: Send + Sync {
@@ -837,6 +842,10 @@ impl crate::player::Game {
                 let text = match news {
                     ScriptNews::Sound(name) => {
                         events.sound(&name);
+                        continue;
+                    }
+                    ScriptNews::Music(music) => {
+                        events.ask_for_music(music);
                         continue;
                     }
                     ScriptNews::Text(text) | ScriptNews::Trouble(text) => text,

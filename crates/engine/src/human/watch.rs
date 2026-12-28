@@ -434,7 +434,7 @@ impl HumanSession {
         // The turn's start may have put a person's question.
         session.decision = None;
         // First of all, for an opening event may need one.
-        match session.may_correct() & !unwanted {
+        match session.to_ask_for(unwanted) {
             0 => {}
             which => {
                 session.game.correct(viewer, which)?;

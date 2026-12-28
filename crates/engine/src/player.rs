@@ -2620,10 +2620,29 @@ impl Game {
     pub(crate) fn useful_corrections(&self) -> u32 {
         let events = self.events.as_ref();
         let when = |asked: bool, bit: u32| if asked { bit } else { 0 };
-        crate::air::useful_corrections(&self.rules)
+        // What a later part of the scenario needs is asked for from the start.
+        let mut rules = vec![&self.rules];
+        rules.extend(events.iter().flat_map(|e| e.rules_of_parts()).map(|r| &**r));
+        let of_rules = rules.into_iter().fold(0, |all, rules| {
+            all | crate::air::useful_corrections(rules)
+                | when(
+                    crate::native_ai::has_land_carriers(rules),
+                    crate::native_ai::LAND_CARRIERS,
+                )
+                | when(
+                    crate::several_maps::any_sixteen(rules, self.world.map.maps()),
+                    crate::several_maps::SIXTEEN_GROUNDS,
+                )
+                | crate::totpp::useful_corrections(rules)
+        });
+        of_rules
             | when(
                 events.is_some_and(EventEngine::has_apart),
                 crate::events::EVENTS_APART,
+            )
+            | when(
+                events.is_some_and(EventEngine::has_original),
+                crate::events::EVENTS_AS_ORIGINAL,
             )
             | when(
                 events.is_some_and(EventEngine::sends_units),
@@ -2650,15 +2669,6 @@ impl Game {
                     .is_some_and(|filed| crate::research::groups_differ(&self.rules, &filed)),
                 crate::research::FILED_GROUPS,
             )
-            | when(
-                crate::native_ai::has_land_carriers(&self.rules),
-                crate::native_ai::LAND_CARRIERS,
-            )
-            | when(
-                crate::several_maps::any_sixteen(&self.rules, self.world.map.maps()),
-                crate::several_maps::SIXTEEN_GROUNDS,
-            )
-            | crate::totpp::useful_corrections(&self.rules)
     }
 
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
@@ -2688,6 +2698,12 @@ impl Game {
         if corrections & crate::events::EVENTS_APART != 0 {
             let events = self.events.as_mut();
             events.ok_or("this game has no events")?.read_apart()?;
+        }
+        if corrections & crate::events::EVENTS_AS_ORIGINAL != 0 {
+            let events = self.events.as_mut();
+            events
+                .ok_or("this game has no events")?
+                .read_as_original()?;
         }
         if corrections & crate::events::EVENT_RULES != 0 {
             let events = self.events.as_mut().ok_or("this game has no events")?;

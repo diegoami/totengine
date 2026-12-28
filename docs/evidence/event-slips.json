@@ -1,0 +1,24 @@
+{
+ "source": "native probe",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "declaration": "What the original makes of event files with slips of their authors. Its own parser 0x4d3e44, civ2.bak under Unicorn. It goes through the file line by line and knows only whether it stands behind @IF, @THEN or @ENDIF. So * @IF begins an event wherever it stands: after an event without its @ENDIF or its @THEN, after another @IF, after @AND; * without @THEN the actions are passed over, and the event does nothing; a further trigger takes the place of the first; * `locations` takes ten lines at most (0x4d7fc4..0x4d81b6), blank ones and remarks among them, and whatever words they hold. A line that begins with a number is a place, kept under the number of its line; `endlocations` ends the list. Afterwards as many places count as there were, from the first on: with a blank line between them the last is left out and one is 0,0; * the halves of an @AND are joined at the line behind @ENDIF, a blank one mostly. Without an @ENDIF, or with the next @IF right behind it, they never are, and the event never happens (0x575cbe asks the first half for a mark that it does not get); * the parameters of CREATEUNIT, its list among them, count until it has its unit, owner, veteran, home city and a place. What stands behind is passed over, `count=` too; * a place such as 33.123 is 33 and 0; InCapital stands for a list, and one behind it is passed over; * @THEN behind @ENDIF, where \"IF\" is written for \"@IF\", goes on with the event before (not tried behind an @AND, whose halves then differ); * an event holds one action of a kind: a second CREATEUNIT is written over the first. Each context is a file written here, of events with and without such slips. Out comes every record: its trigger, its actions and its places. A file that the original refuses is noted as refused. Records without a trigger (an @IF alone) are left out. CIVTOT_HOME=... python3 tools/event_slips_check.py --report docs/evidence/event-slips.json --vectors docs/evidence/event-slips-vectors.txt",
+ "seen": {
+  "@IF after @AND": 138,
+  "@IF twice": 284,
+  "@THEN@THEN": 214,
+  "IF without its mark": 199,
+  "InCapital, with a list behind it or without": 578,
+  "count= behind the list": 783,
+  "events": 5143,
+  "files": 1500,
+  "lists before other parameters": 1434,
+  "lists of more than ten": 791,
+  "lists with blank lines or remarks": 929,
+  "lists without their end": 860,
+  "no @ENDIF": 374,
+  "no @THEN": 385,
+  "no line behind the event": 911,
+  "refused": 161
+ },
+ "vectors_sha256": "a71191106849f0d7ee327c4d60abe1f1292ac4a5ee1c1a7384c8cf71b287ba08"
+}

@@ -361,4 +361,4 @@ The rest stays with the ported AI: Spain, Africa and the mainland, where it does
 
 **In slices**, once `landing` and the storm are judged: 1, landing and storm with a sheet for Sicily, the first six towns; 2, `muster` with `purse`; 3, `garrison` and the strait to Italy; 4, Rome last. The criterion is that of section 7: 60 fresh seeds a slice, 3 points and *chance alone* under 0.01, and at the end 12 of 24 won. Seeds: tuning 7001 to 7060, judged 7101 and on by hundreds, final 7901 to 7924.
 
-A game of this scenario takes about four times as long as the Fall of Rome.
+A game of this scenario takes about two and a half times as long as one of the Fall of Rome: 60 seeds on both sides about 13 minutes a side here.

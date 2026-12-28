@@ -1,0 +1,17 @@
+[
+ [
+  "a picture no script names is read",
+  ") && lua.contains(&small);",
+  ");"
+ ],
+ [
+  "a picture of any size is read",
+  "if w.max(h) <= PICTURE_SIDE\n",
+  "if w.max(h) <= PICTURE_SIDE * 9\n"
+ ],
+ [
+  "links are followed",
+  "if !kind.is_file() || !named",
+  "if kind.is_dir() || !named"
+ ]
+]

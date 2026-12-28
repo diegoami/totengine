@@ -1,0 +1,17 @@
+[
+ [
+  "a unit a script has chosen is told",
+  "                self.scripts.active = Some((slot, unit.id));\n",
+  "                let _ = (slot, unit.id);\n"
+ ],
+ [
+  "a person's choice is taken for the game's",
+  "self.world.activate_unit_for_scripts(unit, chosen);",
+  "self.world.activate_unit_for_scripts(unit, false);"
+ ],
+ [
+  "the unit in hand is told each time",
+  "&& self.scripts.active != now {",
+  "{"
+ ]
+]

@@ -7,6 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Pictures in the boxes of scripts** (BMP and GIF files of the scenario's own folder), in both clients; and scripts hear at once of the unit you take in hand.
 - **Scenarios with scripts have room for 1,024 cities**, as ToTPP has them; Warring States stopped founding cities around turn 47. Other games keep 255. Scripts can make trade routes and take them away, and `builtin-2` plays these scenarios at a bearable speed.
 - **Lua scripts of scenarios** (experimental, first part): scenarios made for ToTPP, the Test of Time Patch Project by TheNamelessOne, run their `events.lua` in new games, shut in and with a limit of work. Told so far: that the scenario has begun, each new turn, deaths in battle, cities taken, founded and lost, what cities complete, bribes, each civilization's turn and its cities, the unit that acts; they are asked about talks and civil wars, what a city may build, how battles go, and whether the game ends, what cities yield, who defends, where cities may be founded and what it costs to buy. Their questions are put to you, and they hear the keys you press on the map. In these games a civilization's cities are worked at the start of its own turn, as in the original. Games saved before go on without scripts.
 
@@ -21,6 +22,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **A slow computer can no longer change a game with scripts.** The clock that stops a script without an end could cut an honest one short on a very busy machine; the game then went another way, and a saved game might not load. Scripts are now stopped by counted work alone, the same everywhere. Where only the clock can stop one, after two minutes, the game ends with a sentence and the last save before it still loads.
 - In new games of scenarios whose land units carry others, the Boer War and the Fall of Rome among them, the computer orders these as the original does, and those asleep on one that falls wake up.
 - In new games the barbarians' cities bring them no taxes, as in the original. They used to grow rich and buy units.
 - Ending the turn over a required choice that was closed with Esc opens the choice again and says why; it used to ask about movable units and then refuse. Other orders say what has to be answered first.

@@ -262,6 +262,9 @@ seconds for 25 turns.
 * The files are known by their marks (`sets.rs`, `EXCHANGED`); with others the start box says that only the first is played.
 * **Seen in the browser:** turn 4 (November 1805) has snow, the author's message and "The rules of the scenario change:
   Winter"; the road's three steps are two until turn 9 (April). A person's game saved in winter comes back the same.
+* **Silent in Napoléon:** its scripts name eight sounds, and the author's archive (`Napoleon_v1.3.zip`) has `Winter.wav` alone.
+  Missing are `FUNERAL`, `Gendarmes`, `IntroductorySong`, `Marseillaise 1`, `MilitaryFANFARE_1`, `RuleBritannia` and `Spring`
+  (`.wav`); in the scenario's folder `Sound` they would be found. Caesar's five are all there.
 
 Not there yet: `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand.
 

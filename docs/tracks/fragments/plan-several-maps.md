@@ -390,6 +390,8 @@ No change of a format: the order log and the checkpoint have one new word, `tran
 
 **Open:** barbarians who go to another map (`0x509a51`); leaving a city by its Transporter; a Go To across maps.
 
+**`ai-visit-scenario.json` renewed.** It did not regenerate since `ecffd68b` (the barbarians' cities stop where more than sixteen of their units stand), which changes the play of new games on purpose. It did not at `9d710bbb` either, which wrote it: that commit plays 1,220 visits, the file said 1,252; why is not known. Now 1,202 of 1,216 are equal; before it was 1,238 of 1,252.
+
 **docs/evidence/README.md**
 
 > [`map-building.json`](map-building.json) and [`map-building-vectors.txt`](map-building-vectors.txt) (`tools/map_building_check.py`): building transporters between maps, 1,500 contexts; replayed by `native_map_building_vectors`. `client-atlas-v10.json` replaces v9 in `installed_atlas_matches_retained_numeric_manifest`: the same sprites and `transporter-0` to `-2`.

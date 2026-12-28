@@ -615,7 +615,10 @@ fn installed_events_are_drawn_by_lot() {
         c.pick_scenario(path).unwrap();
         c.seed = seed.into();
         c.action(Action::WatchScenario).unwrap();
-        let line = c.notice_log.iter().find(|l| l.1.contains("drawn by lot"));
+        let line = c
+            .notice_log
+            .iter()
+            .find(|l| l.1.starts_with("The events of this game were drawn by lot"));
         let line = line.expect(seed).1.clone();
         let l = c.loaded.as_ref().unwrap();
         let source = &l.resources.sources["events"].relative;
@@ -713,5 +716,94 @@ fn installed_seasons_change_by_the_words_of_napoleons_scripts() {
                 (text, "2".into())
             );
         }
+    }
+}
+
+/// A new game begins from the scenario's own file or one of the `*.ALT` beside it, by lot or as the person has chosen; it is
+/// saved and loaded with that one, and its parts and pictures are the scenario's.
+#[test]
+fn installed_starts_are_drawn_by_lot() {
+    // How many files, events files, and starts that are no copy of the scenario's own.
+    for (path, starts, lots, kinds) in [
+        (
+            "Scenario/League/Germanicus_on_the_Rhine/Germanicus.scn",
+            5,
+            0,
+            5,
+        ),
+        (
+            "Scenario/League/Operation_Market_Garden/Market-Garden.scn",
+            9,
+            9,
+            7,
+        ),
+        ("Scenario/League/Burma_Campaign/Burma Campaign.SCN", 5, 5, 1),
+        ("Scenario/MGE/VERNE/VERNE.SCN", 6, 0, 6),
+        ("Scenario/MGE/SAMURAI/SAMURAI.SCN", 2, 0, 2),
+        ("FallRome/ROMFALL.scn", 1, 0, 1),
+    ] {
+        let Some(home) = installed(path) else {
+            continue;
+        };
+        let scratch = tempfile::tempdir().unwrap();
+        let client = || seeded_client(home.clone(), scratch.path().join("saves"));
+        let begins = |c: &Client| {
+            let sources = &c.loaded.as_ref().unwrap().resources.sources;
+            sources["scenario"].relative.clone()
+        };
+        let mut seen = std::collections::BTreeSet::new();
+        // By hand first, each in its turn, then the lot again.
+        for by_hand in (1..=starts).chain([0, 0]) {
+            let mut c = client();
+            c.pick_scenario(path).unwrap();
+            assert_eq!(
+                (choice(&c).starts, choice(&c).lots),
+                (starts, lots),
+                "{path}"
+            );
+            assert_no_overlaps(&c, path);
+            let line = format!("one of {starts} files by lot");
+            let said = choice(&c).preflight.gaps.iter().any(|g| g.contains(&line));
+            assert_eq!(said, starts > 1, "{path}");
+            for _ in 0..if starts > 1 { by_hand } else { 0 } {
+                button(&mut c, "Start: ");
+            }
+            button(&mut c, "Start experimental game");
+            let text = c
+                .checkpoint()
+                .unwrap_or_else(|| panic!("{path} {by_hand}: {}", c.status));
+            if starts > 1 {
+                let name = begins(&c).rsplit('/').next().unwrap().to_string();
+                let how = if by_hand > 0 {
+                    "chosen"
+                } else {
+                    "drawn by lot"
+                };
+                let line = format!("The start of this game was {how}: ");
+                let line = c.notice_log.iter().find(|l| l.1.starts_with(&line));
+                assert!(line.unwrap().1.ends_with(&name), "{path} {by_hand}");
+            }
+            if by_hand > 0 {
+                seen.insert(begins(&c));
+            }
+            let l = c.loaded.as_ref().unwrap();
+            assert_eq!(
+                l.session.way().is_some(),
+                path.contains("League") && kinds != 7,
+                "{path}"
+            );
+            let mut again = client();
+            let origin = HumanSession::checkpoint_scenario(&text).unwrap();
+            assert_eq!(origin.path, begins(&c));
+            again.restore_scenario(&origin, &text).unwrap();
+            assert_eq!(begins(&again), begins(&c), "{path}");
+            assert_eq!(again.view(), c.view(), "{path}");
+            assert_eq!(again.checkpoint().unwrap(), text, "{path}");
+        }
+        assert_eq!(seen.len(), kinds, "{path} {seen:?}");
+        // The lot finds them all, by the seed.
+        let drawn = |seed| crate::resources::draw_start(Path::new(&home), path, seed, None);
+        let by_lot: std::collections::BTreeSet<_> = (0..200).map(drawn).collect();
+        assert_eq!(by_lot, seen, "{path}");
     }
 }

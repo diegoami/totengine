@@ -13,7 +13,7 @@ mod maps;
 mod old_sheets;
 pub mod original;
 mod sets;
-pub(crate) use sets::pictures_on;
+pub(crate) use sets::{draw_start, pictures_on, starts};
 pub use sets::{AuthorSet, Events};
 
 pub const ART_NAMES: [&str; 8] = [
@@ -841,6 +841,7 @@ impl Resources {
             events = sets::events_of(&data, old);
         }
         let at_home = lender.as_ref().unwrap_or(&dir);
+        let file = &*sets::start_name(file);
         let all_parts = sets::all_parts(at_home, file, standard.as_ref());
         let (mut sets, levels) = if old {
             (own_events(&root, &dir, folder, &bytes)?, Vec::new())

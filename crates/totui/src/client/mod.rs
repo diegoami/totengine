@@ -728,6 +728,9 @@ enum Action {
     TotppRules,
     /// The next of the levels the scenario's author made files for.
     AuthorLevel,
+    /// The next of the files a new game may begin from, or have its events from, instead of the lot.
+    NextStart,
+    NextEvents,
     /// Opens the page that gives each civ of a watched scenario its own bot, and the choices on it.
     Seats(seats::Choice),
     Civs,
@@ -2855,6 +2858,16 @@ impl Client {
             Action::AuthorLevel => {
                 if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                     choice.level = (choice.level + 1) % choice.levels.len().max(1);
+                }
+            }
+            Action::NextStart => {
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    choice.start = scenario::next_file(choice.start, choice.starts);
+                }
+            }
+            Action::NextEvents => {
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    choice.lot = scenario::next_file(choice.lot, choice.lots);
                 }
             }
             Action::TotppRules => {

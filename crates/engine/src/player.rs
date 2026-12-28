@@ -2096,6 +2096,10 @@ impl WorldState {
                 {
                     return OrderResult::Rejected("undefended enemy city: occupy it instead");
                 }
+                if defended && self.submarine_refused(rules, unit, to.0, to.1) {
+                    // The original's refusal has no words.
+                    return OrderResult::Rejected("submarines cannot attack units on land");
+                }
                 if defended && self.air_attack_refused(rules, unit, to.0, to.1) {
                     // The original's FIGHTER (#564).
                     return OrderResult::Rejected("only Fighters may attack enemy air units");
@@ -2650,6 +2654,10 @@ impl Game {
                 | when(
                     crate::native_ai::has_land_carriers(rules),
                     crate::native_ai::LAND_CARRIERS,
+                )
+                | when(
+                    crate::native_ai::has_odd_ships(rules),
+                    crate::native_ai::SHIPS_AS_ORIGINAL,
                 )
                 | when(
                     crate::several_maps::any_sixteen(rules, self.world.map.maps()),

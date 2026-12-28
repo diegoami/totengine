@@ -481,3 +481,36 @@ fn a_dear_envoy_is_paid_in_steps() {
     closer(&mut l.obs).hurry.clear();
     assert_eq!(skill.order(&l.obs), Some(back));
 }
+
+/// A computer's city sells as a person's does: one building a turn, for as much, by the quote it was shown.
+#[test]
+fn a_computers_city_sells_one_building_a_turn() {
+    let rules = crate::native_ai::tests::rules();
+    let mut w = crate::newgame::generate(Default::default(), &rules).unwrap();
+    let civ = w.living_civs()[0];
+    let u = w.units.iter().find(|u| u.owner == civ).unwrap();
+    let (x, y) = (u.x, u.y);
+    let city = w.create_city(&rules, civ, x, y).unwrap();
+    w.start_turn(&rules);
+    w.cities[city].buildings[0] |= 1 << 3 | 1 << 6;
+    let ask = |w: &crate::WorldState, id| w.sale_price(&rules, civ, city, id);
+    let shown = [ask(&w, 3).unwrap(), ask(&w, 6).unwrap()];
+    w.human_mask = 1 << civ;
+    let person = [3, 6].map(|id| w.quote_sale(&rules, civ, city, id).unwrap());
+    assert_eq!(shown, person);
+    w.human_mask = 0;
+    let gold = w.treasury[usize::from(civ)];
+    let sell = |w: &mut crate::WorldState, quote| {
+        w.apply_order(&rules, None, civ, Order::SellImprovement { city, quote })
+    };
+    assert_eq!(sell(&mut w, shown[0]), OrderResult::ImprovementSold(3));
+    assert_eq!(w.treasury[usize::from(civ)], gold + shown[0].income);
+    let mut again = shown[1];
+    again.treasury += shown[0].income;
+    assert!(ask(&w, 6).is_err());
+    assert!(matches!(sell(&mut w, again), OrderResult::Rejected(_)));
+    w.start_turn(&rules);
+    w.run_city_phase(&rules, city, &mut Default::default())
+        .unwrap();
+    assert!(ask(&w, 6).is_ok(), "the next turn it may sell again");
+}

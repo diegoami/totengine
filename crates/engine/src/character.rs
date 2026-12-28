@@ -38,9 +38,9 @@ pub(crate) mod layer;
 /// The policy's name, and the first line of a sheet.
 pub const POLICY: &str = "character-1";
 
-/// Our own sheets. None: no setting tried so far made a civ play better (`docs/lab/characters-plan.md`), so the
-/// clients offer no character. No name or text of an installation belongs in one.
-const SHEETS: [&str; 0] = [];
+/// Our own sheets, each judged on games it was not made with (`docs/lab/characters-plan.md`). The clients offer a
+/// character where one has a civ. No name or text of an installation belongs in one.
+const SHEETS: [&str; 1] = [include_str!("character/west-rome.txt")];
 
 /// The role of Diplomats and Spies in the Rules.
 pub(crate) const ENVOY: u8 = 6;

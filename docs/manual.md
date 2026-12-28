@@ -775,6 +775,13 @@ Enter watches, Esc goes back and keeps the choice. While you watch, the list
 shows each one's sign. ToTEngine's own AI knows no treaties: when it attacks a
 civilization it is at peace with, the two are at war. This is for watching only;
 a game you play has one kind of opponents.
+In the Fall of Rome the West Romans have a third, ◊ **West Romans, our character**: the original's AI with a plan of
+ours before it. Each turn it sells buildings that do not earn their keep and sends Diplomats who buy cities, first those
+it lost; then the original's AI has the turn. It sees what its civilization sees and pays what a city asks. In 60 games
+that it had not been tuned on it won 54, the original's AI in the same seat 9. It is for watching only, and it is not
+the original's AI. **◊ All characters** chooses it in one click.
+On the command line it is `--bots=original-units-1,1=character-1`.
+
 The setup screen has the same page for a new world, **Who plays whom when
 watched…**, where the civilizations are still numbers.
 

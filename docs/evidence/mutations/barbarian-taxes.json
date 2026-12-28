@@ -1,0 +1,17 @@
+[
+  [
+    "they pay in every game",
+    "let untaxed = civ == 0 && self.corrections & UNTAXED_BARBARIANS != 0;",
+    "let untaxed = false;"
+  ],
+  [
+    "older games spare them too",
+    "let untaxed = civ == 0 && self.corrections & UNTAXED_BARBARIANS != 0;",
+    "let untaxed = civ == 0;"
+  ],
+  [
+    "nobody pays",
+    "let untaxed = civ == 0 && self.corrections & UNTAXED_BARBARIANS != 0;",
+    "let untaxed = self.corrections & UNTAXED_BARBARIANS != 0;"
+  ]
+]

@@ -1,0 +1,12 @@
+[
+  [
+    "the correction does nothing",
+    "            self.rules.all_grounds = true;\n",
+    ""
+  ],
+  [
+    "nobody asks for it",
+    "crate::several_maps::SIXTEEN_GROUNDS | crate::terrain_work::ALL_GROUNDS,",
+    "crate::several_maps::SIXTEEN_GROUNDS,"
+  ]
+]

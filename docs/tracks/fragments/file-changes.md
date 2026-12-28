@@ -78,7 +78,8 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 
 * It is played on all four maps from the start, as the clients offer for such files; the army and the navy of Japan have no city on the first one. Its author means two persons at one computer; here one plays, and an AI has the other.
 * The folder has no `Units.bmp`, `Cities.bmp`, `Terrain1`, `3`, `5` and `7`: its author has the player put the first part's there. So the pictures of a first part are taken too, if the folder has none; before, the ordinary game's were shown. `kbrink.scn`, the start of the last part, has its own as well.
-* A watched game loses on turn 5, since no AI takes Shanghai in time. With the flag held up that its fall raises, a game with the original's AI in every seat went through all parts, each on its turn: 5, 9, 13 ... 53. A round took 3 to 18 seconds there, other work running.
+* A watched game loses on turn 5, since no AI takes Shanghai in time. With the flag held up that its fall raises, a game with the original's AI in every seat went through all parts, each on its turn: 5, 9, 13 ... 53. A round with the original's AI takes 1 second at the start and 2.4 at the end, with 2,040 units, `builtin-1` 1.3 and `builtin-2` 4.2 (release build, as the clients play).
+* The start box says that a missed aim ends the game and that Shanghai has to be taken before turn 5: the author's texts say that it must fall, but not by when.
 * Its house rules (no wars of one's own, no planes over "the Void") are the player's to keep.
 
 ## Texts for the shared registries

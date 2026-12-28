@@ -66,6 +66,12 @@ The British of the Falklands War have one too, whose aircraft strike and fly hom
 cargo run --release -p totui --bin totplay -- --watch=Scenario/Falklands/falkland.scn --seed=8904 --follow=6 --speed=1 --bots=original-units-1,6=character-1
 ```
 
+Carthage in Hannibal has one as well: ToTEngine's own army with the plan of the scenario's author, not the original's AI. Five cities fall in his order, Hannibal stays out of every fight, and on turn 73 Rome is taken and the author says that the war is won. With the original's AI in its seat Carthage never got there in 60 games.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/Hannibal/Hannibal.scn --seed=7158 --follow=6 --bots=original-units-1,6=character-1
+```
+
 ## 4. Move through the game
 
 | Key | What it does |

@@ -174,6 +174,7 @@ fn plain(gap: &str) -> Option<String> {
 fn known_first(gap: &str) -> bool {
     let begins = [
         "Take the cities in the order",
+        "Each of the first five parts has an aim",
         "The events of a new game are drawn by lot",
         "A new game begins from one of ",
         "The author changes its",

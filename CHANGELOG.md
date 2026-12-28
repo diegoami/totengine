@@ -7,6 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Hannibal, a character to watch**: Carthage follows the author's road through all five parts, `--bots=original-units-1,6=character-1`. Judged on fresh seeds it won 60 of 60 and 23 of 24 games by the author's own ending; the original's AI in its place won none. It is ToTEngine's own army with the author's plan.
 - **Passages between the maps**: in games on all maps Settlers who may build transporters (Midgard's G Miner and Dwarf) do so with **Q**, and the original's AI does too. Passages are drawn; before, they were on no map. Pillaging one, or founding a city there, removes it at both ends.
 - `tools/stored_values.py` holds what scenario files store of their cities against the engine and against the original's own routines: 82,548 of 82,845 values are equal.
 - **Hannibal's road, judged**: a program won 24 of 24 fresh games by the author's own ending, counted by replay, and 22 of 24 in a second run by the letter of its criterion (`docs/play/hannibal/road.md`).
@@ -32,6 +33,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- The player programs in `tools/player` stopped at their first battle since pull request 955; they play again.
 - Messages of the very beginning of your turn are shown at once and no longer after your next order.
 - **You move first.** A new game of a scenario begins with your civilization, as in the original; those before it in the list wait a round. Austria used to attack Napoléon before he could do anything.
 - In new games of Napoléon the allies' recruits, marshals and most French units can go from one map to the other: who may is written in the scenario's file, not in its rules.

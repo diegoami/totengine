@@ -426,7 +426,9 @@ impl BuiltIn2 {
                     },
                 )
             } else {
-                match self.worth(obs, b, u, i) {
+                let worth = self.worth(obs, b, u, i);
+                let worth = worth.map(|w| (self.least(to).map_or(w.0, |v| w.0.max(v)), w.1));
+                match worth {
                     Some((value, chance)) if value > 0. && chance >= least => {
                         (value, Order::Move { unit: u.index, to })
                     }
@@ -747,6 +749,9 @@ impl Player for BuiltIn2 {
         }
         let b = Self::board(obs);
         self.look_ahead(obs, &b);
+        if let Some(road) = &mut self.road {
+            road.muster(obs, &b, &self.odds);
+        }
         if self.base.reads_economy(obs.turn) {
             if let Some(order) = self.production(obs, &b) {
                 return order;

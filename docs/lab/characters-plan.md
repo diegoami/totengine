@@ -454,3 +454,11 @@ The first two rows are of an older build than the others. Without the sales the 
 
 Every character that comes now can have a road: it needs cities by slot, no code.
 
+### The last change before the judgement
+
+On the rules of `2019d893` (ships of unusual roles, the people counted at the start, the first round) the same seeds went worse: 19 of 24 (7001 to 7024) instead of 23, *engine runs*. In four of the five others only Rome was left: 24 men of Rome, most of them veterans, behind the three of its walls, and 250 archers around, none of whom would win a single battle. `builtin-2` weighs every attack alone and gave none. But each wears a defender down, and nobody heals before the day is over; so it is done by hand and by the player's program.
+
+**So on a road the army storms the city whose turn it is** once the men beside it are as many as it takes to bring down one defender after the other, by what each does on the average; a storm that has begun goes on down to half of that. With it 23 of 24, on turns 78 to 139. The other, 7020, was ended by an event on turn 66, long before Rome fell.
+
+**From here on the play is frozen.** The judged games are played on the commit that brings this text.
+

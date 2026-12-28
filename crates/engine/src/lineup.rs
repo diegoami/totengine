@@ -49,7 +49,7 @@ impl LineUp {
     }
 
     /// Whether the original's ported AI runs any seat.
-    pub(crate) fn has_the_originals(&self) -> bool {
+    pub fn has_the_originals(&self) -> bool {
         self.0.iter().any(|p| p.runs_the_originals())
     }
 

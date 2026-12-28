@@ -437,6 +437,41 @@ impl Order {
 }
 
 impl Order {
+    /// The unit the order is for.
+    fn unit(&self) -> Option<usize> {
+        match *self {
+            Self::Move { unit, .. }
+            | Self::OccupyCity { unit, .. }
+            | Self::MoveSure { unit, .. }
+            | Self::OccupySure { unit, .. }
+            | Self::FoundCity { unit, .. }
+            | Self::FoundNamedCity { unit, .. }
+            | Self::SkipUnit { unit, .. }
+            | Self::Fortify { unit, .. }
+            | Self::Sentry { unit, .. }
+            | Self::ClearOrders { unit, .. }
+            | Self::Disband { unit, .. }
+            | Self::SetHomeCity { unit, .. }
+            | Self::TerrainJob { unit, .. }
+            | Self::Automate { unit, .. }
+            | Self::GoTo { unit, .. }
+            | Self::Cross { unit, .. }
+            | Self::Unload { unit, .. }
+            | Self::Landfall { unit, .. }
+            | Self::Paradrop { unit, .. }
+            | Self::Pillage { unit, .. }
+            | Self::Airlift { unit, .. }
+            | Self::HelpWonder { unit, .. }
+            | Self::EstablishRoute { unit, .. }
+            | Self::DiplomatMission { unit, .. }
+            | Self::StealSpecific { unit, .. }
+            | Self::SabotageSpecific { unit, .. }
+            | Self::InciteRevolt { unit, .. }
+            | Self::BribeUnit { unit, .. } => Some(unit),
+            _ => None,
+        }
+    }
+
     /// The place the order names, if it names one.
     pub(crate) fn place_mut(&mut self) -> Option<&mut (u16, u16)> {
         match self {
@@ -943,6 +978,8 @@ pub struct CityEconomyView {
     pub buildings: [u8; 5],
     pub growth_block: Option<u8>,
     pub available_improvements: Vec<u8>,
+    /// The unit types this city may build, where a scenario's scripts decide that; `None` where the rules alone do.
+    pub scripted_units: Option<Vec<usize>>,
 }
 
 /// One seen tile (decision 0003): terrain and its static features.
@@ -1080,6 +1117,12 @@ pub trait Player {
         true
     }
 
+    /// The game plays by these corrections from now on ([`WorldState::corrections`]).
+    fn corrected(&mut self, _rules: &Rules, _corrections: u32) {}
+
+    /// A scenario's scripts have changed the rules: what the player keeps of them is read again.
+    fn learn_rules(&mut self, _rules: &Rules) {}
+
     /// Whether the observation carries [`Closer`].
     fn looks_closer(&self) -> bool {
         false
@@ -1107,15 +1150,28 @@ thread_local! {
 impl WorldState {
     /// Shared production legality for command validation and human pickers.
     pub fn can_set_production(&self, rules: &Rules, civ: u8, city: usize, item: i8) -> bool {
-        let Some(c) = self
-            .cities
-            .get(city)
-            .filter(|c| c.city_id != 0 && c.owner & 15 == u16::from(civ))
-        else {
+        let own = |c: &crate::City| c.city_id != 0 && c.owner & 15 == u16::from(civ);
+        if !self.cities.get(city).is_some_and(own) {
             return false;
-        };
-        if item >= 0 {
-            self.can_build_unit(rules, civ, item as usize)
+        }
+        let by_rules = self.can_build_by_rules(rules, civ, city, item);
+        self.scripts_let_build(city, item.into(), by_rules)
+    }
+
+    /// [`Self::can_set_production`] for an order: the scenario's scripts are asked anew.
+    fn may_set_production(&self, rules: &Rules, civ: u8, city: usize, item: i8) -> bool {
+        let own = |c: &crate::City| c.city_id != 0 && c.owner & 15 == u16::from(civ);
+        self.cities.get(city).is_some_and(own) && {
+            let by_rules = self.can_build_by_rules(rules, civ, city, item);
+            self.scripts_let_build_now(city, item.into(), by_rules)
+        }
+    }
+
+    /// The same by the rules alone, whatever a scenario's scripts say.
+    pub fn can_build_by_rules(&self, rules: &Rules, civ: u8, city: usize, item: i8) -> bool {
+        let c = &self.cities[city];
+        if let Some(unit) = self.unit_item(item) {
+            self.can_build_unit(rules, civ, unit)
         } else {
             let id = -(item as i32) as usize;
             (1..68).contains(&id)
@@ -1194,7 +1250,18 @@ impl WorldState {
 
     /// The observation of `civ` (decision 0003).
     pub fn observe(&self, rules: &Rules, civ: u8, last: Option<OrderResult>) -> Observation {
-        self.observe_with(rules, civ, last, true)
+        self.observe_with(rules, civ, last, true, true)
+    }
+
+    /// The same for the one who watches a game: a scenario's scripts are not asked what a city may build, because a script
+    /// can take long over it and nobody here orders anything.
+    pub(crate) fn observe_watched(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        last: Option<OrderResult>,
+    ) -> Observation {
+        self.observe_with(rules, civ, last, true, false)
     }
 
     /// The observation `player` is given for its next order.
@@ -1205,7 +1272,7 @@ impl WorldState {
         last: Option<OrderResult>,
         player: &dyn Player,
     ) -> Observation {
-        let mut seen = self.observe_with(rules, civ, last, player.reads_economy(self.turn));
+        let mut seen = self.observe_with(rules, civ, last, player.reads_economy(self.turn), true);
         if player.looks_closer() {
             seen.closer = Some(self.look_closer(rules, &seen));
         }
@@ -1239,6 +1306,7 @@ impl WorldState {
         civ: u8,
         last: Option<OrderResult>,
         economy: bool,
+        ask_scripts: bool,
     ) -> Observation {
         let bit = 1u8 << (civ & 7);
         let c = civ as usize;
@@ -1381,9 +1449,25 @@ impl WorldState {
                         .city_growth_context(rules, k.index)
                         .and_then(|v| v.blocking_improvement()),
                     available_improvements: (2..36)
-                        .filter(|&id| !city.has_building(id) && available[id])
+                        .filter(|&id| {
+                            let own = !city.has_building(id) && available[id];
+                            if ask_scripts {
+                                self.scripts_let_build(k.index, -(id as i32), own)
+                            } else {
+                                own
+                            }
+                        })
                         .map(|id| id as u8)
                         .collect(),
+                    scripted_units: (ask_scripts && self.has_scripts()).then(|| {
+                        let types = 0..rules.unit_names().len();
+                        types
+                            .filter(|&t| {
+                                let own = self.can_build_unit(rules, civ, t);
+                                self.scripts_let_build(k.index, t as i32, own)
+                            })
+                            .collect()
+                    }),
                 }
             })
             .collect();
@@ -1884,7 +1968,7 @@ impl WorldState {
                 if (c.owner & 0x0F) as u8 != civ {
                     return OrderResult::Rejected("not your city");
                 }
-                let ok = self.can_set_production(rules, civ, city, item);
+                let ok = self.may_set_production(rules, civ, city, item);
                 if !ok {
                     return OrderResult::Rejected("cannot build");
                 }
@@ -2065,8 +2149,12 @@ pub struct Game {
     pub(crate) deadline: Option<crate::deadline::Deadline>,
     /// The leaders' groups of advances as the scenario's file has them.
     pub(crate) filed_groups: Option<tot_kit::LeaderGroups>,
+    /// The maps' own resources in a file of ToTPP's, for a game with scripts ([`WorldState::resource_at`]).
+    pub(crate) filed_resources: crate::scripts::Resources,
     /// The original's end conditions ([`crate::victory`]).
     pub(crate) end: crate::victory::EndState,
+    /// The civs whose players have yet to hear of the rules that scripts have changed (bit n = civ n).
+    pub(crate) rules_news: u8,
 }
 
 impl Game {
@@ -2116,6 +2204,7 @@ impl Game {
         );
         Ok(Game {
             end: crate::victory::EndState::generated(&world, &rules),
+            rules_news: 0,
             world,
             rules,
             events: None,
@@ -2124,6 +2213,7 @@ impl Game {
             opening: false,
             deadline: None,
             filed_groups: None,
+            filed_resources: Vec::new(),
             log,
         })
     }
@@ -2179,6 +2269,7 @@ impl Game {
         );
         Ok(Game {
             end: crate::victory::EndState::new(&world, &rules),
+            rules_news: 0,
             world,
             rules,
             events,
@@ -2187,6 +2278,7 @@ impl Game {
             opening: false,
             deadline: None,
             filed_groups: None,
+            filed_resources: Vec::new(),
             log,
         })
     }
@@ -2309,6 +2401,7 @@ impl Game {
         Ok((
             Game {
                 end: crate::victory::EndState::new(&world, &rules),
+                rules_news: 0,
                 world,
                 rules,
                 events,
@@ -2317,6 +2410,9 @@ impl Game {
                 log,
                 deadline: None,
                 // Of an older edition's file the conversion made them.
+                filed_resources: (sav.maps.iter())
+                    .map(|map| map.resources.clone().map(std::sync::Arc::new))
+                    .collect(),
                 filed_groups: sav
                     .leader_groups
                     .filter(|_| tot_kit::old_save::old_number(save).is_none()),
@@ -2369,6 +2465,17 @@ impl Game {
         };
         let fired = |game: &Self| game.events.as_ref().map(EventEngine::fired_count);
         let before = fired(self);
+        self.world.scripts.wake();
+        if self.world.has_scripts() && !self.world.turn_has_begun(civ) {
+            // A session has begun the turn already; a replayed log only has its orders.
+            self.begin_turn(civ);
+        }
+        if let Some(unit) = order.unit().filter(|_| self.world.has_scripts()) {
+            if self.world.units.get(unit).is_some_and(|u| u.owner == civ) {
+                self.world.activate_for_scripts(unit);
+                self.after_scripts();
+            }
+        }
         let result = self
             .world
             .apply_order(&self.rules, self.events.as_mut(), civ, order);
@@ -2379,6 +2486,7 @@ impl Game {
             }
         }
         self.settle_city_news();
+        self.after_scripts();
         if before != fired(self) {
             // An event may have changed who may talk to whom.
             self.look_up_bars();
@@ -2491,6 +2599,10 @@ impl Game {
                 crate::events::EVENT_RULES,
             )
             | when(
+                events.is_some_and(|e| e.scripts().is_some()),
+                crate::scripts::SCRIPTS,
+            )
+            | when(
                 self.filed_groups
                     .is_some_and(|filed| crate::research::groups_differ(&self.rules, &filed)),
                 crate::research::FILED_GROUPS,
@@ -2527,11 +2639,22 @@ impl Game {
             let events = self.events.as_mut().ok_or("this game has no events")?;
             events.keep_all_rules(self.world.rng_seed as u32);
         }
+        if corrections & crate::scripts::SCRIPTS != 0
+            && self.rules.unit_types() > crate::scripts::UNIT_TYPES
+        {
+            return Err(crate::scripts::TOO_MANY_TYPES);
+        }
         self.world.corrections |= corrections;
+        for player in self.players.iter_mut().flatten() {
+            player.corrected(&self.rules, self.world.corrections);
+        }
         self.log_line(&format!(
             "Q {} {civ} corrections {corrections}",
             self.world.turn
         ));
+        if corrections & crate::scripts::SCRIPTS != 0 {
+            self.start_scripts()?;
+        }
         Ok(())
     }
 
@@ -2557,11 +2680,16 @@ impl Game {
             return Err("this game has no opening events to run");
         }
         self.opening = false;
+        self.tell_scripts(crate::scripts::Hook::Turn(i32::from(self.world.turn)));
         if let Some(events) = self.events.as_mut() {
             self.world.round_events(&self.rules, events);
         }
         for c in 1..8 {
             self.world.reveal(c);
+        }
+        if self.world.has_scripts() && self.world.turn_has_begun(civ) {
+            // The person is the first to move: that turn began when the game was opened, before there were scripts.
+            self.begin_scripted_turn(civ);
         }
         self.look_up_bars();
         self.log_line(&format!("Q {} {civ} opening-events", self.world.turn));
@@ -2574,6 +2702,13 @@ impl Game {
         let summary = if self.world.game_over.is_some() {
             // Nothing runs any more.
             self.world.run_turn(&self.rules, self.events.as_mut())
+        } else if self.world.has_scripts() {
+            // Each civ's cities were worked as its turn began.
+            self.end_scripted_turn();
+            self.world.production_context = None;
+            let summary = self.next_round(crate::turn::TurnSummary::default(), true);
+            self.begin_scripted_turn(0);
+            summary
         } else {
             let sum = self.world.city_passes(&self.rules);
             self.next_round(sum, true)
@@ -2595,6 +2730,7 @@ impl Game {
             .world
             .close_round(&self.rules, self.events.as_mut(), sum);
         self.look_at_deadline();
+        self.tell_scripts(crate::scripts::Hook::Turn(i32::from(self.world.turn)));
         self.world
             .open_round(&self.rules, self.events.as_mut(), sum, reset_movement)
     }
@@ -2665,6 +2801,13 @@ impl Game {
     /// turn (or [`ACTION_CAP`]), in civ order; then the world turn runs. A civ destroyed for good
     /// earlier in the round gets no turn, and one that destroys itself ends its own there.
     pub fn play_turn(&mut self) {
+        self.world.scripts.asks_for(crate::scripts::Whom::Game);
+        self.play_whole_turn();
+        self.answer_scripts_for_nobody();
+        self.world.scripts.asks_for(crate::scripts::Whom::Looks);
+    }
+
+    fn play_whole_turn(&mut self) {
         if self.world.game_over.is_some() {
             return;
         }
@@ -2689,6 +2832,7 @@ impl Game {
             };
             let mut given = 0;
             while given < orders {
+                self.tell_rules(civ, &mut *player);
                 let order = match player.blind(last.as_ref()) {
                     Some(order) => order,
                     None => {
@@ -2810,6 +2954,12 @@ impl Game {
                             Ok(())
                         }
                     }),
+                    [_, civ, "script-answer", option, boxes] => (civ.parse().ok())
+                        .zip(option.parse().ok().zip(boxes.parse().ok()))
+                        .map(|(c, (option, boxes))| g.answer_script(c, option, boxes)),
+                    [_, civ, "key", code, unit] => (civ.parse().ok())
+                        .zip(code.parse().ok())
+                        .map(|(c, code)| g.press_key(c, code, unit.parse().ok())),
                     [_, civ, "play-on"] => civ.parse().ok().map(|c| g.play_on(c)),
                     [_, civ, "opening-events"] => civ.parse().ok().map(|c| g.run_opening_events(c)),
                     [_, civ, "close-terrain"] => civ.parse().ok().map(|c| {

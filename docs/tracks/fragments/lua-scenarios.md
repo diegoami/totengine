@@ -1,0 +1,188 @@
+# Scenarios with Lua scripts
+
+ToTPP, the Test of Time Patch Project, is by **TheNamelessOne**; its Lua interface is described in `docs/refs/totpp-api-zerobrane.lua` (ProfGarfield). What is marked *TOTPP.dll* was read in the installed library (0.18.4, static): behaviour in our words, no code of theirs.
+
+## Step 1: what the scripts use (2026-12-27)
+
+Counted by `tools/lua_census.py` (text only, nothing run), all names in [`lua-usage.tsv`](../../lab/data/lua-usage.tsv). All 75 archives of the 54 Scenario League files were looked into, archives inside archives by name: **three have Lua**. The Korean War Redux has none (its rules need ToTPP, its events are an `Events.txt`), nor has any other.
+
+| Scenario | Lines read | Hooks | Maps | What it leans on |
+| --- | ---: | ---: | --- | --- |
+| Warring States (installed) | 6,909 | 23 of the 29 | 2 lived on | every hook that decides something: defender, combat round by round, city yield, what may be built |
+| American War of Independence | 10,255 | 17 | 1 | its old event file, read and played by a Lua engine of its own; combat; munitions by key |
+| Napoléon I (events 1.5) | 9,060 | 12 | 1 (14 cities kept on the second) | 365 texts, treaties, money, the turn; a menu by key |
+| Caesar's Gallic Wars | 2,527 | 10 | 1 | 330 created units, 94 texts, advances |
+| Lalande 21185 (`Scifi/events.lua`, installed) | 534 | 6 | - | ToTPP's own example, small: the first test |
+
+### Hooks
+
+W Warring States, A American War of Independence, N Napoléon, C Caesar, S science fiction.
+
+| Hook | Used by | In the engine today | To do |
+| --- | --- | --- | --- |
+| onLoad, onSave | all | a checkpoint replays the inputs, so a script's state comes back by itself | keep the text of onSave and compare it after a load |
+| onScenarioLoaded | W A N | `fire_event("SCENARIOLOADED")` in `Game::scenario_human` | same place |
+| onTurn | all | `round_events`, before the movement is given | same place, before the macro events |
+| onTribeTurnBegin, onCityProcessingComplete, onTribeTurnEnd | W | **order differs**: the engine runs all civs' cities at the round's end, ToTPP each civ's own at the start of its turn | see "Order" |
+| onUnitKilled | all | `Battle::kill_events`, `move_unit_with_events` | also losses that are no battle, as far as TOTPP.dll counts them |
+| onCityTaken | W A N C | CITYTAKEN in three places | same places |
+| onCityProduction | all | `city_news`, told at the round's end | at once, where the item is finished |
+| onActivateUnit | W A N | none; a person's session knows whose turn a unit has | new; also for computer units |
+| onCanBuild | W A N C | `can_build_unit`, `can_set_production`, the chooser's eligibility | one gate for all three |
+| onNegotiation, onSchism | W A N C (S) | `negotiation.rs`, `no_schism.rs` | same places |
+| onBribeUnit, onCityFounded | W A | `bribe.rs`, `founding.rs` | same places |
+| onCanFoundCity | W | `found_city_problem` | same place |
+| onChooseDefender | W | `select_defender` | same place; the original's AI asks it too |
+| onInitiateCombat, onResolveCombat | W, A | `combat::resolve` plays all rounds in one go | rounds one by one, the coroutine between |
+| onCalculateCityYield | W | `city_totals` | five amounts at their places |
+| onGetFormattedDate | W | `calendar.rs` | the client's date |
+| onKeyPress | W A N C | none | a command of the person with ToTPP's key numbers |
+| onGameEnds | A | `victory.rs`, ENDGAME | same place |
+| onSelectMusic | W | no music of scenarios | answered, plays nothing |
+| onCentauriArrival | A | no spaceships | never happens |
+
+Not used by any: onCityDestroyed, onGetRushBuyCost, onUseNuclearWeapon (last, onCityDestroyed with the others as its place exists).
+
+### Objects and functions
+
+* **There already, to be shown as they are:** units (place, type, owner, home, damage, orders, veteran, Go To, carrier), cities (size, owner, food, shields, buildings, specialists, workers, name), tiles (terrain, river, improvements, what each civ knows of them, owner, visibility, landmass, fertility), tribes (money, advances, research, treaties, attitude, reputation, rates, government).
+* **Through engine functions that exist:** createUnit, deleteUnit, teleportUnit, giveTech, takeTech, captureCity, createCity, makeAggression, killTribe, enableTechGroup, destroyWonder, endGame. The macro events use most of them.
+* **Missing in the engine:** deleteCity on its own and `city:relocate` (W); a tile's resource chosen by hand, `tile.terrain =` (W, 63 `getTerrain`: it paints whose land a tile is with it); a unit's `domainSpec`, `attackSpent` and visibility.
+* **The rules change in play.** Scripts set a unit type's attack, defence, firepower, movement, who may build it, a terrain's yield and defence, `@COSMIC` values. The engine hands about an immutable `Rules`: a game with scripts needs its own copy that is changed between two calls, and changed back by replay alone.
+* **Dialogs with a real choice are few**: in Warring States three (land taken over, a city looted, a tribe settled) and a test menu; in Napoléon a menu by key and two at a turn's start; in the American War the menus by key. All others only tell something and have one button. **The description has no section on dialogs**: read from TOTPP.dll (title, width, height, text, options, checkboxes, images, `show`).
+* **More than 127 unit types.** Warring States has 189; a city's item is one signed byte here (`City::building`) and in the file, so types from 128 on read as buildings. How ToTPP tells them apart is to be read in TOTPP.dll.
+* **Language:** `debug.getinfo(1).source` and `.currentline` (how each script finds its folder), `package.path`, `os.time`, `os.date`, `load` (saves), `print`, `io.lines` (the American War reads its `importedEvents.txt`), and once the wait `repeat until os.time() > t`. So the sandbox gives stand-ins of its own (agreed 2026-12-27): `debug.getinfo` with these two fields and a made-up path, a clock that counts its calls, `io.lines` and `io.open` for reading the texts of the scenario's folder. `io.write` is never reached and is refused.
+* **Modules:** `civlua` and `functions` are ToTPP's and in no scenario folder but one: written anew here. All others come with the scenarios.
+
+### Order
+
+ToTPP: onTurn; then for each civ onTribeTurnBegin, its cities, onCityProcessingComplete, its units, onTribeTurnEnd. The engine: each civ's units in turn, then all cities, then the turn's number and onTurn. Warring States gives and takes a civ's money, yields and supply between those hooks, so it needs the right order. The staged rounds of imports have a city pass at each civ's start already (`run_staged_city_pass`). **Agreed:** in games with scripts (correction 4096) and only there, a civ's cities are worked at the start of its turn, as in the original.
+
+### Slices
+
+1. **Host:** Lua 5.3 vendored, the sandbox with its limits, `require`, our `civlua` and `functions`, seeded draws, the objects to read; the hooks onLoad, onSave, onScenarioLoaded, onTurn; correction 4096, and the mark of the script files in the setup of a game. Test: the science fiction script, small scripts for each function.
+2. **What happens:** onUnitKilled, onCityTaken, onCityProduction, onNegotiation, onSchism, onBribeUnit, onCityFounded; functions that change the world; texts. Then Caesar, Napoléon and the American War play with computers in all seats.
+3. **What decides:** onCanBuild, onResolveCombat, the changing rules, onActivateUnit, the order of the round.
+4. **Warring States:** yields, defender, combat by rounds, the tribe hooks, relocate, resources, item numbers above 127, both maps (needs `claude/row9-original-ai-clients`).
+5. **The person:** onKeyPress, dialogs with choices as questions of the seat, both clients; images; the date.
+6. **The rest** of the description.
+
+## Slice 1: the host (2026-12-27)
+
+**What runs.** A new game of a scenario with an `events.lua` asks for its scripts (correction 4096), as both clients, `arena` and `watch_scenario` do. The files are run, then onScenarioLoaded, then onTurn before the macro events of every round, the opening turn too. All that a script reads and sets in the world and its rules works already but the few things listed below; the other hooks are taken and not called yet.
+
+* **Caesar** 25 turns, the **American War** 15, **Napoléon** 12, with `builtin-1` in every seat, seed 1: their texts, reinforcements and payments come. One failure in the three: Napoléon's turn 8 names a tile of the second map, which is not in play. Warring States needs both maps. (`totui/examples/scripts_run.rs` prints what is told.)
+
+**The sandbox** (`machine.rs`, `lua/prelude.lua`):
+
+| Danger | Answer |
+| --- | --- |
+| Files, programs, libraries, compiled code | `string`, `table`, `math`, `utf8`, `coroutine` only; `load` takes text alone; no `string.dump`, `package.loadlib`, `os.execute` |
+| Reading outside the folder | nothing is opened: the `.lua`, `.txt` and `.csv` files of the scenario's folder (three folders deep, no links, 32 MB, 1,000 files) are read when the game is opened, and `io.open`, `io.lines` and `require` look there |
+| No end | 1,000 million instructions a call; what does much in one instruction (patterns, `rep`, `concat`, `move`, `sort`, a caught error) is counted too, and catching the error does not help. Lua's patterns are our own port, held against the library's in more than 500,000 cases, for theirs cannot be stopped |
+| Few instructions on huge texts | the functions of `string` and `utf8` are counted by the length they read or give; for the operators (`..`, `==`, `<`) there is a clock: 20 seconds for one call from the game, up to 60 where much work was counted, then the hook is left alone. That is not reproducible |
+| Memory | 512 MB; Warring States comes to 205, the others stay below 13 |
+| Another game at the replay | `math.random` (15 bits, as on Windows) and `os.time` from the game's seed; `pairs` and `next` in one order (truths, numbers, texts, objects), `table.sort` without its look at the clock, `tostring` of a table without its address; `__gc` and `__mode` refused |
+
+**A script that fails** ends that call with a sentence to the player, once for each trouble, and is asked again the next time, as in ToTPP; it is left alone after it ran over or failed 50 times. *Policy.*
+
+**Previews.** A copy of the world is told of nothing; a question asked of one leaves no draw and no change behind.
+
+**Saved games.** The replay brings the scripts' state and the changed rules about again. The checkpoint of such a game has a line `scripts LENGTH MARK rules MARK` before its end: the text of onSave and the rules as they stand, and a load that comes to others is refused. The script files are in the identity of the resources. A game saved before has neither, asks for no 4096 and loads as it did (test with Warring States).
+
+**Read in TOTPP.dll** (0.18.4, static): the fields of units (`0x1000d528`, `0x1000d834`), tiles (`0x1000c44c`, `0x1000c788`), cities (`0x1000ba32`, `0x1000bdc6`), tribes (`0x1000e1b1`, `0x1000e4bd`), `civ.game` (`0x1000f96d`) are the bytes of the original's records, with their signs: `tile.improvements` of a polluted road is -112, no order is -1. Functions call the original's: createUnit `0x56a1c0`, captureCity `0x53c765`, makeAggression `0x53ac50`, canEnter `0x57073a`, teleport `0x56c174` and `0x569afe`, giveTech `0x49dedf`. A box: `createDialog` `0x1000b137`, `addOption(text, number)`, `show()` gives the number.
+
+**Not as in ToTPP, or not there yet:** `tribe.isHuman` cannot be set; `reputation`, `turnsSinceCapture` and `peaceTurns` are kept for the scripts alone and begin at 0; no custom resources, `relocate`, trade routes by script, attacks per turn, spaceships; sounds, films, music, images and the view do nothing.
+
+Mutations: `lua-machine`, `lua-prelude`, `lua-objects`, `lua-scripts`, `lua-copies` in `docs/evidence/mutations`.
+
+## Slice 2: what happens (2026-12-28)
+
+ToTPP puts a jump of its own at the places below (*static*, its table of patches at `0x10010cb8`), and at most of them the original asks its macro event just before.
+
+| Hook | Original | Here |
+| --- | --- | --- |
+| onUnitKilled | `0x53fea0`, in the routine of a death in battle, before the unit goes | `WorldState::fight`: each death in the order of UNITKILLED, cargo and stacks too. Other losses are no deaths there either: the routine has two callers, both in battles |
+| onCityTaken | `0x53ddb1`, in the capture, once the owner has changed | `capture_city`; so for `civ.captureCity` and a bought revolt too, and not where the city falls |
+| onCityProduction | `0x4c660f`, `0x4c66aa`, `0x4c6ee9`, `0x4c6f33` | `city_phase`, before the city chooses anew |
+| onCityFounded | `0x4333e9`, the end of `0x432810` | `create_city`: villages, new tribes and scripts too |
+| onCityDestroyed | `0x4348f8` | `destroy_surface_city`, while the city still stands; not for a civ that is wiped out |
+| onBribeUnit | `0x4a8804` | `change_sides` |
+| onSchism | `0x53b9af`, after NOSCHISM | `capital_phase_with_events` |
+| onNegotiation | `0x450496`, `0x526b10` | `talk`, `open_window`, the talks a person is offered |
+
+* A hook that gives nothing back to onSchism or onNegotiation says no; one that fails says yes (`0x100137ad`, `0x10013b22`).
+* A script may do anything at a death: take the unit away itself, or put another into its slot, which then lives.
+* The macro events of a capture and a battle run after the script here, before it in ToTPP. No scenario at hand has both.
+* onCityFounded may give back a function for a founding that is called off. A person's city is founded here only once it has its name, so it is never called.
+* **Caesar's** play reaches turn 44 and then the original's limit of 2,048 units; ToTPP has a higher one (4,096 in the installed `TOTPP.ini`). `civlua.createUnit` stops there without a failure.
+
+Mutations: `lua-hooks`, `lua-deaths` in `docs/evidence/mutations`.
+
+## Slice 3: what decides (2026-12-28)
+
+**The order of the round.** In games with scripts, and only there, each civ's cities are worked at the start of its own turn (`scripts/round.rs`). The original does it in `0x4725c8`: ToTPP tells onTribeTurnBegin at `0x4725d8`, onCityProcessingComplete at `0x47273e` (and `0x47690b`, `0x564116`), onTribeTurnEnd at `0x474cdd` (*static*). What moves with it:
+
+* the treasury, its limit and the upkeep of improvements, a civ at a time;
+* the marks for one airlift a turn, and the notices of a person's cities, which come at the start of that person's turn;
+* civ 0 comes first, before civ 1;
+* the turn's number, onTurn and the macro events stay between the last civ and the first.
+
+The round in which the scenario begins works no city (*policy*: as in games without scripts, where the first pass is at the round's end).
+
+| Hook | Original | Here |
+| --- | --- | --- |
+| onCanBuild | the wrapper `0x100132ee`, its first argument the game's own answer (`0x10009455`) | one gate, `scripts_let_build`, for the list a person sees, an order, and both kinds of computer player. If the script fails the rules decide; in ToTPP it is a no |
+| onInitiateCombat | start `0x100136d7`, the coroutine's turn `0x10013418`, a round `0x10011d03`, the end `0x10011f7b` | `scripts/fight.rs`. A battle ends after 10,000 rounds (*policy*) |
+| onResolveCombat | the older way, asked before each round | the same place |
+| onActivateUnit | `0x51b5e2` in a computer civ's loop, `0x4741eb` and others for a person | before the first order to another unit than the last. *Policy:* a person's unit too, until the clients can say which unit is picked |
+| onGameEnds | `0x474137`, once an end is there; no answer is a no | 3 conquest, 4 defeat, 5 the date, 6 an event or a script. Called off, play goes on as after "keep playing". The person's defeat ends the game all the same (*policy*). A retirement is not asked about, a scenario's last turn neither (the engine only keeps the board of it) |
+
+* **The rules change in play.** What a script sets in a unit type, a terrain or the cosmic values is told to the computer players before their next order.
+* **What it costs.** A script can take its time over each of some two hundred items. All of a city's items are asked in one go and the answers kept until something happens; one who watches is shown the rules' own answers, as nobody orders there.
+* **What it showed.** `builtin-1` in every seat, seed 1, 100 seconds on this machine: the American War to turn 79, Caesar to 51, Napoléon to 29, one failure in the three (Napoléon's turn 8, a tile of the second map).
+
+Mutations: `lua-battles`, `lua-rounds`, `lua-decides`, `lua-ends` in `docs/evidence/mutations`.
+
+## Slice 4, first part: cities, defenders, more unit types (2026-12-28)
+
+What Warring States needs besides its second map.
+
+| Hook | Original | Here |
+| --- | --- | --- |
+| onCalculateCityYield | `0x4c3355`, before the food routes and the factories: changes 1, 2 and 4 are added to food, shields and trade; `0x4c4903`, after waste and corruption: 3 and 5 | `scripted_yield`, in `city_output` and in the trade that routes go by. Nothing falls below 0 (*policy*). All five have to be numbers, or the call has failed |
+| onChooseDefender | `0x54162e` where the battle follows, and `0x512258`, `0x512316`, `0x51a028`, `0x4eb606`, `0x4e3768` in the AI | `defender_against`, `attack_odds`, `fight`. An answer that is no unit is a failure, and the game chooses (`0x10012ccf`); so it does if the unit is not there (*policy*) |
+| onCanFoundCity | `0x547991` and `0x4a327e`, after all the game's own tests, so it can only forbid; `0x54af1c` for a village that would join, in the place of the ground's worth of 12 | `found_city_problem`, `found_native_city`, `enter_hut` |
+| onGetRushBuyCost | the price of the game goes in | `quote_hurry` |
+
+* **Unit types beyond 127.** No wider word is needed. A city's item is one signed byte in ToTPP too: below -67 it is a unit type less 256 (`0x100037c3`), so -128 to -68 are the types 128 to 188, and 189 is ToTPP's limit. Read so in games with 4096 only. The original's AI (`original-units-1`) still chooses among the first 127.
+* **Questions leave no trace.** What is asked for a person's eyes (the city window, a view) and what the game asks while it plays are kept, counted and given up apart, because a saved game is played again without the looks. A text told in such a question is dropped.
+* **A script that counts how often it is asked** comes to another number at the replay. If the text of onSave is all that differs, the game is loaded and says so in a box; the rules, the world, the log and the draws have to be the same as before.
+
+* **onCalculateCityYield is told, not asked.** ToTPP calls it when it counts a city anew, and Warring States uses it as a clock: it moves units there, takes supplies and asks about borders. So here too it is told at a count (`refresh_city_totals`) and at no other time; what it said stands until the next one, for looks and for trials in a copy of the world.
+
+## Slice 4, second part: Warring States (2026-12-28)
+
+* **All maps.** A new game of a scenario with scripts is played on all maps of the file (`ScenarioFiles::on_all_maps`), and Napoléon too names tiles of its second one. The original's AI knows the first map alone: with it in a seat the game keeps to that, and the note before the start says what this means.
+* **Resources of its own** (custom resources, `0x100173d7`; the file `0x100175ab`): in a file of version 0x33 a map whose seed is negative has one byte more for each tile, after its trailer: 0 none, 1 or 2. That was the byte of the framing whose meaning was open (#331). Grassland has none. The engine uses them in games with scripts only (`resource_at`); `tile.terrain =` sets them and `map:copyDefaultResources` begins with the seed's pattern. The search for city sites of the original's AI still goes by the pattern.
+* **`city:relocate`** (`0x10010a5b`): the record gets another place, the two tiles their marks, and nothing else changes.
+* **Speed.** Warring States reads the place and the owner of each unit some 25 million times in three turns. The prelude keeps what the host has said until the world can have changed: a call begins or ends, or the script sets or does something. A turn takes about five seconds with `builtin-1` in every seat, a sixth of the time before.
+
+* **What still fails in 61 turns**, watched, `builtin-1`, seed 1. Two are the scenario's own slips: at turn 40 it sets a ruler's name to `Wei` without quotes, which is nothing, and once it asks for a tile beyond the map's edge. The rest followed from the limit of 2,048 units, which 2,040 had all but reached after 47 turns.
+
+* **4,096 units** in games with scripts (`WorldState::most_units`), as the installed `TOTPP.ini` has it; all other games keep 2,048. ToTPP writes its number over the original's and takes the same steps from it (*static*, `0x10002e13`): a civ's soldiers may be up to 100 fewer, and the last 8 slots are the person's. Looked at for a slot beyond 2,047: `Unit::carrier`, `Unit::stack_pos` and the original's links (16 bits, room to 32,767), the objects of the scripts (16 bits), orders and checkpoints (slots are written as numbers), and what the original's production counts by slot, which stopped at 2,048 and now goes to the end. No array is as long as the units. A stack of 2,048 is still taken for a ring by the original's repair of stacks.
+
+## Slice 5: the person (2026-12-28)
+
+* **Boxes with a choice are questions.** A hook that only tells something runs as a coroutine; where its box has options or boxes to tick it stops, and goes on with the answer (`Decision::Script`, `Command::AnswerScript`). *Policy:* the game goes on up to the end of the order or the step it is at, and only then the person is asked; in ToTPP it stands still inside the hook. So the turn's macro events come before the rest of an onTurn that asks. Nobody acts before the answer.
+* Hooks whose answer the game waits for, boxes within a script's own coroutine or a function given to `string.gsub`, and games of computers get the first option and the boxes as they are.
+* A box without a choice is told, as before. Several hooks that wait are asked in their order.
+* **onKeyPress** gets the keys pressed on the map while the person may act, by ToTPP's numbers (letters and digits as ASCII, 161 to 169 the keypad, 176 to 187 F1 to F12, 192 to 199 the arrows, 208 Enter, 210 Escape, 211 Tab, 214 Backspace; 256 more with Shift, 512 with Ctrl). The game does with the key what it does otherwise, as there, but for the digits above the letters: those are the script's alone where one listens.
+* `civ.getActiveUnit()` is the unit in hand, and one a script activates is taken in hand.
+* **Played:** a seat without a will (`totui/examples/scripts_seat.rs`) in the American War, Caesar and Napoléon with `builtin-1`: the mercenaries of the one, all menus and help boxes of the other, saved games that come out the same. A look of the person takes 3 ms in Caesar and 22 in Napoléon.
+
+* **onGetFormattedDate** writes the date in both clients.
+
+Not there yet: pictures in boxes, `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand, a person's onActivateUnit when a unit is picked and not at its first order.
+
+Mutations: `lua-cities`, `lua-asks` in `docs/evidence/mutations`.

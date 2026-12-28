@@ -36,7 +36,6 @@ pub const HELP_WONDER: u8 = 2;
 /// The Caravan-like role (`@UNITS` role 7).
 pub const ROLE_CARAVAN: u8 = 7;
 /// Production items `<= -0x28` are wonders (improvement ids from 40).
-const FIRST_WONDER: i32 = 0x28;
 /// The orders byte of a Go To (`0x0c`).
 const GOTO_ORDERS: u8 = 0x0c;
 /// City flag byte `+0x07`, bit 2: the AI keeps its caravan out.
@@ -102,7 +101,7 @@ impl WorldState {
             if usize::from(u.home) != city {
                 items.push(ESTABLISH_ROUTE);
             }
-            if i32::from(c.building) <= -FIRST_WONDER {
+            if crate::scripts::wonder_in_item(c.building).is_some() {
                 items.push(HELP_WONDER);
             }
             return Arrival::Menu(items);

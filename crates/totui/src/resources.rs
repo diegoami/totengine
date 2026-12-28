@@ -110,6 +110,8 @@ pub struct Resources {
     /// names for dates (#330). Client presentation only, like `pedia`, and
     /// bound by the format-3 scenario dependency identity.
     pub labels: Option<tot_kit::Labels>,
+    /// How many Lua files a scenario has, and their mark; part of the identity of a game that runs them.
+    scripts: Option<(usize, u64)>,
     /// What the maps are called, in a game on several ([`Resources::on_all_maps`]).
     pub map_names: Vec<String>,
 }
@@ -131,6 +133,8 @@ pub struct ScenarioFiles {
     pub lent_by: Option<String>,
     /// Events files that the author made one for each civ (an older edition's scenarios).
     pub own_events: Vec<OwnEvents>,
+    /// The Lua files of the folder, if an `events.lua` begins them.
+    pub scripts: Option<engine::scripts::ScriptFiles>,
     /// Whether a new game follows the rules the scenario asks ToTPP for ([`engine::totpp`]).
     pub totpp_rules: bool,
 }
@@ -145,6 +149,13 @@ pub struct OwnEvents {
 }
 
 impl ScenarioFiles {
+    /// Whether a new game is to be played on all maps of the file: where scripts run, which reach over all of them. The
+    /// original's AI knows the first map alone, so with it in a seat the game keeps to that.
+    pub fn scripts_need_all_maps(&self) -> bool {
+        let maps = || tot_kit::parse_sav(&self.bytes).map_or(0, |save| save.maps.len());
+        self.scripts.is_some() && maps() > 1
+    }
+
     /// The engine's corrections that a new game is to leave out.
     pub fn unwanted(&self) -> u32 {
         if self.totpp_rules {
@@ -156,14 +167,71 @@ impl ScenarioFiles {
 
     /// The events for a game.
     pub fn event_engine(&self) -> Option<engine::events::EventEngine> {
-        let events = engine::events::EventEngine::new(self.events.clone()?);
-        Some(events.with_apart(self.events_apart.clone()))
+        let scripts = self.scripts.clone().map(lua_host::source);
+        // Scripts alone are events too; where a game does without them, an empty file is as good as none.
+        let file = match (&self.events, &scripts) {
+            (None, None) => return None,
+            (file, _) => file.clone().unwrap_or_default(),
+        };
+        let events = engine::events::EventEngine::new(file);
+        Some(
+            events
+                .with_apart(self.events_apart.clone())
+                .with_scripts(scripts),
+        )
     }
 
     /// The events as a new game reads them, which is the original's way.
     pub fn events_of_a_new_game(&self) -> Option<&tot_kit::EventFile> {
         self.events_apart.as_ref().or(self.events.as_ref())
     }
+}
+
+/// The most a scenario's scripts and texts may weigh together, how many there may be, and how deep their folders may lie.
+const SCRIPT_BYTES: usize = 32 * 1024 * 1024;
+const SCRIPT_FILES: usize = 1000;
+const SCRIPT_DEPTH: usize = 3;
+
+/// All Lua files of a scenario's folder and the folders in it, and the texts, which a script may read. Links are left out:
+/// what they lead to is not the scenario's.
+fn scripts(
+    root: &Path,
+    dir: &Path,
+    within: &str,
+    deep: usize,
+    all: &mut engine::scripts::ScriptFiles,
+) -> Result<(), String> {
+    let mut entries: Vec<_> = (fs::read_dir(dir).map_err(|e| e.to_string())?)
+        .flatten()
+        .collect();
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let kind = entry.file_type().map_err(|e| e.to_string())?;
+        let small = name.to_ascii_lowercase();
+        let wanted = [".lua", ".txt", ".csv"]
+            .iter()
+            .any(|end| small.ends_with(end));
+        if kind.is_dir() && deep < SCRIPT_DEPTH {
+            scripts(
+                root,
+                &entry.path(),
+                &format!("{within}{name}/"),
+                deep + 1,
+                all,
+            )?;
+        } else if kind.is_file() && wanted {
+            all.insert(
+                &format!("{within}{name}"),
+                read(&contained(root, entry.path())?)?,
+            );
+        }
+        let weight = all.iter().map(|(_, bytes)| bytes.len()).sum::<usize>();
+        if weight > SCRIPT_BYTES || all.iter().count() > SCRIPT_FILES {
+            return Err("the scenario's scripts and texts are too many".into());
+        }
+    }
+    Ok(())
 }
 
 impl OwnEvents {
@@ -453,6 +521,7 @@ impl Resources {
             missing,
             profile,
             text_sources,
+            scripts: None,
             isotrident: None,
             pedia,
             labels,
@@ -544,6 +613,7 @@ impl Resources {
             sheets,
             missing: vec![],
             text_sources: BTreeMap::new(),
+            scripts: None,
             profile: if rules_path.is_some() {
                 "ToT rules + Isotrident"
             } else {
@@ -679,6 +749,13 @@ impl Resources {
             None => Vec::new(),
         };
         let mut lua = false;
+        let mut found = engine::scripts::ScriptFiles::default();
+        if let Some(lender) = &lender {
+            scripts(&root, lender, "", SCRIPT_DEPTH, &mut found)?;
+        }
+        scripts(&root, &dir, "", 0, &mut found)?;
+        let found = Some(found).filter(|f| f.has_entry());
+        resources.scripts = found.as_ref().map(|f| (f.iter().count(), f.mark()));
         for dir in std::iter::once(&dir).chain(&lender) {
             lua |= child(dir, "lua")?.is_some_and(|p| p.is_dir());
             lua |= fs::read_dir(dir).into_iter().flatten().flatten().any(|e| {
@@ -699,6 +776,7 @@ impl Resources {
                 lua,
                 lent_by: lender.as_deref().map(within),
                 own_events,
+                scripts: found,
                 totpp_rules: true,
             },
         ))
@@ -737,7 +815,16 @@ impl Resources {
                 None => text.push_str(&format!("text-{key} absent\n")),
             }
         }
+        if let Some((files, mark)) = self.scripts {
+            text.push_str(&format!("scripts {files} {mark:016x}\n"));
+        }
         text
+    }
+
+    /// For a saved game that began before scripts were run: it goes on without them.
+    pub(crate) fn leave_scripts(&mut self, files: &mut ScenarioFiles) {
+        self.scripts = None;
+        files.scripts = None;
     }
 
     /// Takes the events that the author made for a game as `civ`, if there are such; they join the resource identity.

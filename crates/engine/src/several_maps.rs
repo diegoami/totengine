@@ -226,6 +226,11 @@ pub fn without_map(y: u16) -> u16 {
 /// Rows from the terrain of one map to that of the next in the rules of a game on several maps ([`add_ground`]).
 pub(crate) const GROUND_APART: usize = 64;
 
+/// The first terrain row of a map in `@TERRAIN` of a game on all maps.
+pub fn ground_row(map: usize) -> usize {
+    GROUND_APART * map
+}
+
 /// The first terrain row of the map on which `y` lies.
 pub(crate) fn ground_of(y: u16) -> usize {
     GROUND_APART * map_of(y)
@@ -256,7 +261,7 @@ pub(crate) fn add_ground(rules: &mut tot_kit::Rules) {
 
 impl MapState {
     /// The row of the tile's terrain in the rules.
-    pub(crate) fn ground(&self, tile: usize) -> usize {
+    pub fn ground(&self, tile: usize) -> usize {
         let terrain = usize::from(self.terrain[tile] & 0x0F);
         if self.other_seeds.is_empty() {
             return terrain;

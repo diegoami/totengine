@@ -96,7 +96,7 @@ impl WorldState {
         let Some(c) = self.cities.get(idx) else {
             return 0;
         };
-        let trade = self.worked_yield(rules, idx)[2];
+        let trade = self.scripted_yield(rules, idx).0[2];
         let gov = self
             .governments
             .get((c.owner & 15) as usize)

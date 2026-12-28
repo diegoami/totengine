@@ -147,3 +147,56 @@ fn midgard_looks_like_the_fantasy_game_and_older_saves_load() {
     fantastic(&again);
     assert_eq!(again.checkpoint().unwrap(), old);
 }
+
+/// A game of a scenario with Lua scripts saves and loads with them; one that was saved before scripts were run has them
+/// neither in its inputs nor in its identity, and goes on without.
+#[test]
+fn scripts_run_in_new_games_and_not_in_older_ones() {
+    let path = "Scenario/china/Warring States.scn";
+    let Some(home) = installed(path) else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let client = || seeded_client(home.clone(), scratch.path().join("saves"));
+    let restore = |text: &str| {
+        let mut again = client();
+        let origin = HumanSession::checkpoint_scenario(text).unwrap();
+        again.restore_scenario(&origin, text).map(|_| again)
+    };
+    let mut c = client();
+    c.pick_scenario(path).unwrap();
+    button(&mut c, "Start experimental game");
+    let text = c.checkpoint().unwrap();
+    assert!(engine::scripts::asked_for(&text) && text.contains("\nscripts "));
+    assert!(c
+        .view()
+        .unwrap()
+        .event_texts
+        .iter()
+        .any(|t| t.contains("WARRING STATES")));
+    let again = restore(&text).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(again.checkpoint().unwrap(), text);
+
+    let (mut resources, mut files) =
+        Resources::load_scenario_inputs(Path::new(&home), path, None, true).unwrap();
+    let with = resources.scenario_identity();
+    resources.leave_scripts(&mut files);
+    let identity = resources.scenario_identity();
+    assert!(with.starts_with(&identity) && with[identity.len()..].starts_with("scripts "));
+    let old = HumanSession::scenario_initialized_current(
+        engine::human::ScenarioInput {
+            path: &files.path,
+            snapshot: &files.bytes,
+            rules: resources.rules.clone(),
+            events: files.event_engine(),
+        },
+        1,
+        AiPolicy::BuiltIn1,
+        3,
+        &identity,
+    )
+    .unwrap();
+    let text = old.checkpoint(&identity);
+    let again = restore(&text).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(again.checkpoint().unwrap(), text);
+}

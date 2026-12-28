@@ -2,6 +2,7 @@
 
 Sell what costs keep, make archers, take Sicily by ship, cross the strait, go up Italy round Rome, and storm Rome last.
 """
+import os
 from collections import Counter
 from heapq import heappop, heappush
 
@@ -24,6 +25,9 @@ GUARD, ARCHER, SHIP, MONEY = "Garrison", "Archers", "Quinquireme", "(Capitalizat
 
 
 class Carthage(Purse):
+    # Parts of the plan to leave out, to measure what each is worth: archers (cavalry instead), sales, waves, ships, guards.
+    without = frozenset(filter(None, os.environ.get("WITHOUT", "").split(",")))
+
     def __init__(self, *a, **k):
         super().__init__(*a, plan={}, **k)
         self.goals, self.strait, self.storms = {}, set(), []
@@ -123,10 +127,9 @@ class Carthage(Purse):
     # Gold and yards.
 
     def trade(self):
-        cost = {i["id"]: i["cost"] * 10 for i in self.hello["improvements"]}
         names = {i["name"]: i["cost"] * 10 for i in self.hello["improvements"]}
         foes = [self.at(e) for e in self.state["seen_units"] if e["owner"] != 5]
-        for c in list(self.cities):
+        for c in list(self.cities) if "sales" not in self.without else ():
             have = {i["id"] for i in c["improvements"]}
             p = self.at(c)
             far = (c["x"] < 60 or c["y"] >= 80) and not any(self.apart(e, p) <= 6 for e in foes)
@@ -144,7 +147,6 @@ class Carthage(Purse):
                     and self.state["civ"]["gold"] > c["price"] + 50:
                 self.act("buy", city=c["index"])
         self.look()
-        del cost
 
     def wanted(self, c):
         p, turn = self.at(c), self.state["turn"]
@@ -153,12 +155,14 @@ class Carthage(Purse):
         if fleet < yards.get(p, 0):
             return SHIP
         have, zone = len(self.guards(p)), self.zone(c)
+        if "guards" in self.without and zone == "italy":
+            have = 3
         if zone in self.crowded and have >= 1:
             return MONEY
         need = 3 if zone == "italy" else 3 if p == CIRTA else 1 if zone in ("africa", "sicily") or turn < 60 else 2
         if have < need or not any(i["id"] == BARRACKS for i in c["improvements"]):
             return GUARD
-        return ARCHER
+        return "Cavalry" if "archers" in self.without else ARCHER
 
     def yards(self):
         idle = Counter(self.zone(u) for u in self.units if self.fighter(u) and u["index"] not in self.wave)
@@ -178,7 +182,7 @@ class Carthage(Purse):
         gold = self.state["civ"]["gold"]
         cap = 400 if gold > 2500 else 250 if gold > 1200 else cap
         """Units are bought in the steps their prices allow: a cheap one, then the dearer one on another day."""
-        steps = sorted((k["cost"] * 10, i) for i, k in self.kinds.items() if k["name"] in (GUARD, ARCHER, "Carthaginian"))
+        steps = sorted((k["cost"] * 10, i) for i, k in self.kinds.items() if k["name"] in (GUARD, ARCHER, "Carthaginian") or "archers" in self.without and k["name"] == "Cavalry")
         front = lambda c: self.zone(c) == "italy" and len(self.guards(self.at(c))) < 3
         for c in sorted(self.cities, key=lambda c: (-(self.wanted(c) == SHIP and len(self.fleet()) < 3), -front(c), -(c["shield_box"] or 0))):
             b = c["building"]
@@ -268,6 +272,8 @@ class Carthage(Purse):
                 self.go(self.unit(s), port)
 
     def shipping(self):
+        if "ships" in self.without:
+            return
         self.strait &= {u["index"] for u in self.fleet()}
         ours = self.city_at(MESSANA)
         for u in self.fleet():
@@ -494,12 +500,12 @@ class Carthage(Purse):
         """Hannibal's way: Spain's soldiers gather in Ruscino and cross the mountains twenty at a time, never fewer."""
         self.blocked = set()
         self.wave = {i for i in self.wave if i in ids}
-        if len(self.wave) < 6:
+        if len(self.wave) < (1 if "waves" in self.without else 6):
             self.wave = set()
         late = self.state["turn"] > 150
         home = [i for i in ids if i not in self.wave and not (self.at(self.unit(i)) == NEW_CARTHAGE and self.airmen(i))]
         there = [i for i in home if self.apart(self.at(self.unit(i)), RUSCINO) <= 1 and self.fit(self.unit(i))]
-        if len(there) >= size and not self.wave and not late:
+        if len(there) >= (1 if "waves" in self.without else size) and not self.wave and not late:
             self.wave = set(there)
             self.note(f"  a wave of {len(there)} leaves Ruscino")
         self.clearing(self.wave)

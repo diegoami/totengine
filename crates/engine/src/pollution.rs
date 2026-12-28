@@ -394,7 +394,7 @@ impl WorldState {
                 let (x, y) = self.offset_tile(at.0, at.1, dx, dy)?;
                 let sea = self.map.terrain_at(x, y)? & 15 == OCEAN;
                 let twice = matches!((dx, dy), (-1, 1) | (0, 2) | (1, 1) | (2, 0));
-                Some(i32::from(sea) * if twice { 2 } else { 1 })
+                Some(i32::from(sea) * if twice && !self.mended() { 2 } else { 1 })
             })
             .sum()
     }
@@ -616,7 +616,7 @@ impl Warming {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::collections::HashMap;
 
@@ -932,18 +932,25 @@ mod tests {
 
     #[test]
     fn native_warming_terrain_vectors() {
-        let base = base();
         let all = contexts("terrain");
         assert_eq!(all.len(), 300);
-        for (line, f, o) in all {
-            let before = world(&base, &f);
-            let mut w = before.clone();
-            let drawn = w.warm_terrain(num(&f, "severity") as i8, num(&f, "observer") as u8);
-            check_map(&before, &w, &o, line);
-            let notice = (f["quiet"] == "0").then(|| "BOX:GLOBALWARMING".to_string());
-            let events = notice.into_iter().chain(draws(&drawn)).collect();
-            assert_eq!(joined(events), o["events"], "{line}");
+        for (line, ..) in all {
+            terrain_pass(line, 0);
         }
+    }
+
+    /// One terrain pass of the vectors, in a game with these corrections.
+    pub(crate) fn terrain_pass(line: &str, corrections: u32) {
+        let (input, output) = line.split_once(" -> ").unwrap();
+        let (f, o) = (fields(input), fields(output));
+        let mut before = world(&base(), &f);
+        before.corrections = corrections;
+        let mut w = before.clone();
+        let drawn = w.warm_terrain(num(&f, "severity") as i8, num(&f, "observer") as u8);
+        check_map(&before, &w, &o, line);
+        let notice = (f["quiet"] == "0").then(|| "BOX:GLOBALWARMING".to_string());
+        let events = notice.into_iter().chain(draws(&drawn)).collect();
+        assert_eq!(joined(events), o["events"], "{line}");
     }
 
     #[test]

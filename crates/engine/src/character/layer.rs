@@ -37,6 +37,10 @@ impl Layer {
 }
 
 impl Player for Layer {
+    fn learn_rules(&mut self, rules: &tot_kit::Rules) {
+        self.inner.learn_rules(rules);
+    }
+
     fn act(&mut self, obs: &Observation) -> Order {
         if self.turn != obs.turn {
             (self.turn, self.done) = (obs.turn, 0);
@@ -57,6 +61,10 @@ impl Player for Layer {
 
     fn reads_economy(&self, turn: i16) -> bool {
         self.at_work(turn) || self.inner.reads_economy(turn)
+    }
+
+    fn corrected(&mut self, rules: &tot_kit::Rules, corrections: u32) {
+        self.inner.corrected(rules, corrections);
     }
 
     /// A plan is for the civ the scenario begins with: a new tribe in its slot has the ported AI alone.

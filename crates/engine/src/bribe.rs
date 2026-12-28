@@ -191,6 +191,11 @@ impl WorldState {
             };
             self.fire_event(rules, events, "BRIBEUNIT", &ctx);
         }
+        // `0x4a8804`.
+        self.tell_scripts(crate::scripts::Hook::BribeUnit {
+            unit: target,
+            from: owner,
+        });
     }
 
     /// A computer civ asks for the unit on `to` (`0x4a7eb3`): its envoy steps there, or its unit AI finds an

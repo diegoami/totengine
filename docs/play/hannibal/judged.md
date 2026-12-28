@@ -47,4 +47,7 @@ Since build `7e96ee7f` a new game of Hannibal goes on to the author's next parts
 9404: **4 decisive victories in 4, each with all 46 points**. Part 2 began on turns 19, 32, 19 and 19, part 3 on turns 29, 35, 30 and 36. No later part was
 seen. The author begins part 4 when *Croton* falls during part 3, and part 5 when *Lilybaeum* falls during part 4 (*read in the events files*); the program
 takes Sicily first, and Lilybaeum with it. The original would stay in part 3 in the same way. This is a look and no judgement: four games, on seeds that had been
-played before the parts. To watch: `program-seed9401.orders`, on build `7e96ee7f` and later. The game of seed 3118 plays at commit `bfaf0e1`.
+played before the parts.  The game of seed 3118 plays at commit `bfaf0e1`.
+
+The same four seeds once more on build `4580952c`, where the special resources of the scenario's sixteen grounds give what the rules say (50 of its 102 cities
+had wrong yields before): **4 of 4 again, 46 points each**. To watch: `program-seed9402.orders`.

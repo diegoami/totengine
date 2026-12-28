@@ -110,7 +110,7 @@ fn the_box_has_the_troubles_and_an_end() {
 #[test]
 fn reports_have_names_for_numbers_and_the_wonders_of_all() {
     let f = Fixture::new();
-    let mut c = playing(&f);
+    let c = playing(&f);
     let own = c.view().unwrap().observation.civ;
     let name = |c: &Client, civ| c.loaded.as_ref().unwrap().session.names_of(civ).plural;
     let mine = format!("{} (you)", name(&c, own));

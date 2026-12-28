@@ -142,6 +142,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Sound in both clients** (#322): the WAV files of your installation and of the scenario, for steps, fights, cities, wonders and more, chosen as the original chooses them, and what scenarios play by events and scripts. Shift+S switches it, Game > Game Options has the volume. No music yet.
+- In the browser the upper row's 1 to 4 set a watched game's speed again.
 - **Winter on the map**: the scripts of Napoléon I and Caesar's Gallic Wars choose other pictures of the ground for the season, and the client shows them.
 - The keys of a stack name their units ("Activate unit 195" stood there), paused opponents say how to go on, the strip "Opponents are moving" no longer covers an open box, and a unit without an attack is not asked to confirm one.
 - **"British, our character"**: when the Falklands War is watched, a computer player that strikes from the air can take the British seat. Its aircraft attack what they can beat, only as far as they can come home from, and a helicopter takes a town that nobody holds; the original's AI does the rest. Of 24 fresh games it won 23, the original's AI in the same seat 8.

@@ -341,19 +341,24 @@ impl Client {
         self.open_entry(Some(at), None);
     }
 
+    /// Whether a place, which has its map in it, is in the picture.
+    pub(super) fn place_in_sight(&self, at: (u16, u16)) -> bool {
+        let (map, (x, y)) = engine::several_maps::split(at);
+        let Some(v) = self.view().filter(|_| map == self.map_shown) else {
+            return false;
+        };
+        let px = self.pan.0 + f64::from(x) * 32. * self.zoom;
+        let py = self.pan.1 + f64::from(y) * 16. * self.zoom;
+        let mut copies = self.copies(&v.observation, px).into_iter();
+        copies.any(|px| self.in_view(px, py))
+    }
+
     /// A click on an entry of the person's own list: its place, and all of its words where the list cut them.
     pub(super) fn open_entry(&mut self, at: Option<(u16, u16)>, whole: Option<Texts>) {
         // Entries have the places of all maps.
         let at = at.map(engine::several_maps::split);
         if let Some((map, (x, y))) = at {
-            let sight = |c: &Self| {
-                let v = c.view()?;
-                let px = c.pan.0 + f64::from(x) * 32. * c.zoom;
-                let py = c.pan.1 + f64::from(y) * 16. * c.zoom;
-                let mut copies = c.copies(&v.observation, px).into_iter();
-                copies.find(|&px| c.in_view(px, py))
-            };
-            if map != self.map_shown || sight(self).is_none() {
+            if !self.place_in_sight(engine::several_maps::place_on(map, (x, y))) {
                 self.show_map(map);
                 self.center_on(x, y);
             }

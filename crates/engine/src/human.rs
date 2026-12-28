@@ -2952,6 +2952,22 @@ impl HumanSession {
         found.map_or(&[], |(_, pictures)| pictures)
     }
 
+    /// How many sounds the scenario's events and scripts have asked for in this session, and the names of the last of
+    /// them. They are for the ear alone: no view, order or save has them.
+    pub fn scenario_sounds(&self) -> (u64, &[String]) {
+        let events = self.game.events.as_ref();
+        events.map_or((0, &[]), |e| (e.sounds_made, &e.sounds))
+    }
+
+    /// The person's cities by slot, each with whether it is in disorder and whether it celebrates.
+    pub fn city_moods(&self) -> Vec<(usize, bool, bool)> {
+        let cities = self.game.world.cities.iter().enumerate();
+        cities
+            .filter(|(_, c)| c.city_id != 0 && c.owner & 15 == u16::from(self.human))
+            .map(|(i, c)| (i, c.flags & 1 != 0, c.flags & 2 != 0))
+            .collect()
+    }
+
     /// Takes the event TEXT boxes fired since the last call that the human
     /// may see. Runs after every AI step, round and human input, so boxes
     /// fired by opponents wait for the human's turn in order.

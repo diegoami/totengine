@@ -306,9 +306,78 @@ setInterval(() => {
   if (paintedFrame?.draws.some(d => (d.kind === "unit_sprite" || d.kind === "cursor") && d.blink)) drawCanvas();
 }, 100);
 let paintSerial = 0, pixelsSent = 0;
+// Sound (#322). Browsers let a page be heard after its first key or click only.
+let audio = null, loudness = null, heard = null, soundsOf = "", toldSilent = false, playing = 0;
+const soundBuffers = new Map();
+function wakeSound() {
+  if (!audio) {
+    try {
+      audio = new AudioContext();
+      loudness = audio.createGain();
+      loudness.connect(audio.destination);
+    } catch {
+      audio = null;
+      return;
+    }
+  }
+  if (audio.state === "suspended") audio.resume().catch(() => {});
+}
+for (const gesture of ["pointerdown", "keydown"]) addEventListener(gesture, wakeSound, true);
+function soundBuffer(name) {
+  let buffer = soundBuffers.get(name);
+  if (!buffer) {
+    buffer = (async () => {
+      const r = await fetch(`/sound/${soundsOf}/${encodeURIComponent(name)}`);
+      if (r.status !== 200) return null;
+      const data = await r.arrayBuffer(), head = new DataView(data);
+      const rate = head.getUint32(0, true), channels = head.getUint32(4, true);
+      const samples = new Int16Array(data, 8), length = Math.floor(samples.length / channels);
+      const made = audio.createBuffer(channels, length, rate);
+      for (let c = 0; c < channels; c++) {
+        const out = made.getChannelData(c);
+        for (let i = 0; i < length; i++) out[i] = samples[i * channels + c] / 32768;
+      }
+      return made;
+    })().catch(() => null);
+    soundBuffers.set(name, buffer);
+  }
+  return buffer;
+}
+async function playSound(cue) {
+  const asked = performance.now();
+  const buffer = await soundBuffer(cue.name);
+  const late = performance.now() - asked;
+  // What comes much too late belongs to nothing on the screen any more.
+  if (!buffer || late > 2000 || playing >= 5) return;
+  const source = audio.createBufferSource();
+  source.buffer = buffer;
+  source.connect(loudness);
+  source.onended = () => playing--;
+  playing++;
+  source.start(audio.currentTime + Math.max(0, (cue.after || 0) - late) / 1000);
+}
+// Every sound has a number: a page plays those above the last it knows, and none of those before it was opened.
+function hear(next) {
+  const last = (next.sounds || []).reduce((n, cue) => Math.max(n, cue.serial), 0);
+  const fresh = heard === null ? [] : (next.sounds || []).filter((cue) => cue.serial > heard);
+  heard = Math.max(heard ?? 0, last);
+  if (soundsOf !== next.assets) {
+    soundsOf = next.assets;
+    soundBuffers.clear();
+  }
+  if (loudness) loudness.gain.value = (next.volume / 10) ** 2;
+  if (!fresh.length || !next.volume) return;
+  if (!audio) {
+    if (!toldSilent) showError("Sound begins with your first key or click on this page", true);
+    toldSilent = true;
+    return;
+  }
+  for (const cue of fresh) playSound(cue);
+}
 async function paint(next) {
   if (frame && next.revision < frame.revision) return;
   frame = next;
+  hear(next);
   document.body.classList.toggle("film", !!next.film);
   if (assets !== next.assets) {
     assets = next.assets;
@@ -656,7 +725,7 @@ addEventListener("keydown", (e) => {
   if (["Enter", "Escape", "Tab", "ShiftTab", "ArrowLeft", "ArrowRight",
        "ArrowUp", "ArrowDown", "PageUp", "PageDown", "End", " ", "+", "-", "=",
        "Ctrl+s", "Ctrl+l", "Ctrl+n", "Ctrl+z", "Ctrl+x", "Ctrl+g", "Ctrl+r", "Ctrl+o", "Shift+z", "Shift+x",
-       "Shift+t", "Shift+c", "Shift+r", "Shift+d", "Shift+p",
+       "Shift+t", "Shift+c", "Shift+r", "Shift+d", "Shift+p", "Shift+s",
        "Backspace", "Delete", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"].includes(key) ||
       (!editing && /^[abvcwzxfghiknprmeostl123456789?.]$/.test(key)) ||
       // For a scenario's scripts, which may listen to any key.

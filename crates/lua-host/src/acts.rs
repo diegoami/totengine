@@ -532,8 +532,12 @@ pub fn act(
             none()
         }
 
+        "playSound" => {
+            shared.tell(ScriptNews::Sound(a.text(lua, 0)?));
+            none()
+        }
         // Nobody hears or sees these here.
-        "sleep" | "playMusic" | "playSound" | "playVideo" | "ui.centerView" | "ui.redrawMap"
+        "sleep" | "playMusic" | "playVideo" | "ui.centerView" | "ui.redrawMap"
         | "ui.redrawTile" | "ui.setZoom" | "ui.zoomIn" | "ui.zoomOut" => none(),
         "ui.loadTerrain" => {
             let map = a.whole(0)?;

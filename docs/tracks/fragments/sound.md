@@ -15,3 +15,4 @@ Owner, 2026-12-28.
 ### `CHANGELOG.md` (Unreleased)
 
 - **Sound** in both clients: the installation's and the scenario's own WAV files, for steps, fights, cities, wonders and more, chosen as the original chooses them, and what scenarios play by events and scripts. Shift+S, and a volume in Game Options. No music yet.
+- Second part: an audience's fanfare, drums and answers, partisans, a second sale, a city that the unit cannot take, the city window's pages, the bang after the Manhattan Project. A sound that goes on is part of the frame (`Frame::drums`) until it ends.

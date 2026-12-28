@@ -325,6 +325,32 @@ fn only_a_city_worth_its_price_is_gone_for() {
     assert!(!l.turn(&mut skill).is_empty());
 }
 
+/// A scenario may have more kinds of ground than the original's eleven, and close some of them.
+#[test]
+fn an_envoy_knows_every_ground() {
+    let across = |rules: &Rules, terrain: u8| {
+        let mut l = land();
+        l.rules = rules.clone();
+        l.put(0, 10, 8);
+        for row in l.obs.seen.chunks_mut(20) {
+            for tile in row[7..9].iter_mut().flatten() {
+                tile.terrain = terrain;
+            }
+        }
+        let mut skill = l.skill(1, 5000);
+        !l.turn(&mut skill).is_empty()
+    };
+    let open = land().rules;
+    assert!(across(&open, 0) && across(&open, 11) && across(&open, 15));
+    assert!(!across(&open, 10), "the sea");
+    let mut closed = open.clone();
+    let rows = &mut closed.sections.get_mut("TERRAIN").unwrap().rows;
+    rows.resize(16, vec![String::new(); 16]);
+    rows[11].resize(16, String::new());
+    rows[11][15] = "yes".into();
+    assert!(!across(&closed, 11) && across(&closed, 12));
+}
+
 /// The cheapest point first, each city one envoy, the nearest.
 #[test]
 fn each_city_gets_the_nearest_envoy() {

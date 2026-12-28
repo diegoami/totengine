@@ -1157,11 +1157,12 @@ impl crate::WorldState {
             self.remove_land_unit(loser);
         }
         let also_killed = self.kill_units(&others);
-        if rules.unit_domain(killed.type_id as usize) == Some(DOMAIN_SEA) {
+        let ship = rules.unit_domain(killed.type_id as usize) == Some(DOMAIN_SEA);
+        if ship || self.corrections & crate::native_ai::LAND_CARRIERS != 0 {
             self.release_cargo(loser, (killed.x, killed.y));
-            if !alone {
-                self.ships_first(rules, (killed.x, killed.y));
-            }
+        }
+        if ship && !alone {
+            self.ships_first(rules, (killed.x, killed.y));
         }
         let removed_coordinate = if loser == attacker_idx {
             -200_i16

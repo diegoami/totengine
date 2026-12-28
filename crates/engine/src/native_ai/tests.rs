@@ -1735,6 +1735,7 @@ fn a_land_type_of_any_role_is_the_unit_ais_in_a_new_game() {
         (0, 4, false, true),
         (0, 8, false, false),
         (1, 3, false, false),
+        (1, 0, false, false),
     ] {
         let general = format!(
             "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, {hold}, {role}, no, 000000000000000"
@@ -1749,6 +1750,36 @@ fn a_land_type_of_any_role_is_the_unit_ais_in_a_new_game() {
             assert_eq!(w.orders_kind(&rules, 3), native, "{case}");
             assert_eq!(player.native[3], native, "{case}");
         }
+    }
+}
+
+/// A land type that carries others is the original's to order in a new game that has this correction, and asked for where
+/// the rules have one.
+#[test]
+fn a_land_carrier_is_the_unit_ais_in_a_new_game() {
+    let row = "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000";
+    for (domain, hold, role, carrier) in [
+        (0, 1, 0, true),
+        (0, 8, 3, true),
+        (0, 1, 8, false),
+        (0, 0, 0, false),
+        (2, 4, 4, false),
+    ] {
+        let unit = format!(
+            "Unit 3, nil, {domain}, 1., 0, 1a, 2d, 1h, 1f, 2, {hold}, {role}, no, 000000000000000"
+        );
+        let rules = tot_kit::parse_rules(&rules_text().replace(row, &unit));
+        let case = format!("domain {domain} hold {hold} role {role}");
+        let others = tot_kit::parse_rules(&rules_text());
+        assert!(!has_land_carriers(&others), "{case}");
+        assert_eq!(has_land_carriers(&rules), carrier, "{case}");
+        let native = WorldState::native_kind(&rules, 3);
+        assert_eq!(admits(&rules, 0, 3), native, "{case}");
+        assert_eq!(
+            admits(&rules, LAND_CARRIERS, 3),
+            native || carrier,
+            "{case}"
+        );
     }
 }
 

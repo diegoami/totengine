@@ -1,0 +1,41 @@
+{
+  "source": "native probe",
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "declaration": "Have the original's computer unit loop make 2,800 staged visits, for the Rust replay `native_staged_visits`. The Rust test stages authored situations on small generated worlds under the fixture's rules: ships under way, attacks on stacks and on a city's last defenders with friends and paratroopers near by, Diplomats and strong attackers short of a rival, transports that arrive or are refused, ground units of every role before an empty city, land units alone at sea, own stacks in the way, units as they stand, and envoys beside units and ships in the open, which the original bribes or not by itself (0x4a88c9), and weak attackers beside a unit dug in, which its unit AI may buy (0x4a7eb3). The unpatched 0x51b414 makes each visit, as in tools/ai_visit_live_check.py. A second part runs the original's founding 0x432810 on tiles with every improvement byte but a map transporter's. Byte +0x0b, who has noticed a unit, is kept by both sides and compared, the unit's after each run and everybody's at the end. In every other situation all who see a unit have noticed it at the start. A line holds the key, the unit's record after each dispatcher run, how the visit ended (`cut` at the 21st run, or the call at which the comparison stops) and a hash (FNV-1a, 64 bits) of what it left elsewhere.",
+  "visits": 2100,
+  "runs": 4849,
+  "by_kind": {
+    "0": 129,
+    "1": 127,
+    "2": 128,
+    "3": 127,
+    "4": 122,
+    "5": 130,
+    "6": 121,
+    "7": 117,
+    "8": 127,
+    "9": 118,
+    "10": 132,
+    "11": 122,
+    "12": 300,
+    "13": 300
+  },
+  "ends": {
+    "-": 1885,
+    "capture": 72,
+    "cut": 5,
+    "drop": 11,
+    "hut": 16,
+    "mission": 67,
+    "remove": 24,
+    "route": 20
+  },
+  "read_stack_garbage": 1,
+  "land_hold_by_seed": {
+    "8": 1,
+    "9": 2,
+    "10": 3
+  },
+  "vectors_sha256": "e562baa8c8995e050d12e1a181360bbf7ebe2fcb2f88c7070f431cae0b33dd35"
+}

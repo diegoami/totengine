@@ -2659,6 +2659,10 @@ impl Game {
                     .is_some_and(|filed| crate::research::groups_differ(&self.rules, &filed)),
                 crate::research::FILED_GROUPS,
             )
+            | when(
+                crate::native_ai::has_land_carriers(&self.rules),
+                crate::native_ai::LAND_CARRIERS,
+            )
             | crate::totpp::useful_corrections(&self.rules)
     }
 
@@ -3012,6 +3016,9 @@ impl Game {
                     [_, civ, "key", code, unit] => (civ.parse().ok())
                         .zip(code.parse().ok())
                         .map(|(c, code)| g.press_key(c, code, unit.parse().ok())),
+                    [_, civ, "pick", unit, chosen @ ("0" | "1")] => (civ.parse().ok())
+                        .zip(unit.parse().ok())
+                        .map(|(c, unit)| g.pick_unit(c, unit, *chosen == "1")),
                     [_, civ, "play-on"] => civ.parse().ok().map(|c| g.play_on(c)),
                     [_, civ, "opening-events"] => civ.parse().ok().map(|c| g.run_opening_events(c)),
                     [_, civ, "close-terrain"] => civ.parse().ok().map(|c| {

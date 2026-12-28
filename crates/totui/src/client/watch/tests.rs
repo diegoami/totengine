@@ -896,7 +896,25 @@ fn constantines_events_come_apart_in_new_games_only() {
     let text = new.checkpoint(&identity);
     let line = text.lines().find(|l| l.contains(" corrections ")).unwrap();
     let which: u32 = line.rsplit(' ').next().unwrap().parse().unwrap();
-    assert_eq!(which & 32, 32, "{line}");
+    // The original's reading, which has them apart too, in the place of the one that did no more than that.
+    let (apart, original) = (32, 134217728);
+    assert_eq!(which & (apart | original), original, "{line}");
+    let read = files.events_of_a_new_game().unwrap().events.len();
+    assert_eq!(read, count(&files.events.apart));
+    assert_eq!(restore(&text).checkpoint(&identity), text);
+    // A game that was saved with the earlier one goes on with it.
+    let mut between = start();
+    let request = engine::human::Request {
+        civ: 1,
+        revision: between.view().revision,
+        id: between.next_request_id().unwrap(),
+        command: engine::human::Command::Corrections {
+            which: which & !original | apart,
+        },
+    };
+    between.submit(request).unwrap();
+    let text = between.checkpoint(&identity);
+    assert!(text.contains(&format!(" corrections {}\n", which & !original | apart)));
     assert_eq!(restore(&text).checkpoint(&identity), text);
 }
 

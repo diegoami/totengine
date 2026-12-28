@@ -9,10 +9,13 @@ use super::BuiltIn2;
 use crate::player::{CityView, Observation, Order, UnitView};
 use crate::skills::landing::Landing;
 use crate::skills::odds::Odds;
+use crate::skills::tiles::{self, at, ocean, Tile, Tiles};
 use crate::skills::Skill;
 
 /// How many soldiers stay in each city of a land they sail from.
 const STAY: usize = 1;
+/// What share of the men a storm needs is enough to go on with it once it has begun.
+const BEGUN: f64 = 0.5;
 /// The most that is paid for a ship.
 const SHIP: i32 = 900;
 
@@ -24,6 +27,8 @@ pub(super) struct Road {
     landing: Landing,
     /// Whether there is a city to sail for; to the landing none named means any.
     calls: bool,
+    /// The city whose turn it is, where there are men enough around it to take it today, and since when.
+    storm: Option<(i16, Tile)>,
 }
 
 impl Road {
@@ -33,6 +38,7 @@ impl Road {
             fallen: 0,
             landing: Landing::new(odds.clone(), Vec::new(), STAY),
             calls: false,
+            storm: None,
         }
     }
 
@@ -61,6 +67,44 @@ impl Road {
         self.landing.aim(goals);
     }
 
+    /// Looks whether the men beside the city whose turn it is can take it today, one after the other. Single battles may
+    /// be hopeless there; but each wears the defender down, and nobody heals before the day is over.
+    pub(super) fn muster(&mut self, obs: &Observation, tiles: &Tiles, odds: &Odds) {
+        let begun = self.storm.take().filter(|s| s.0 == obs.turn).map(|s| s.1);
+        let key = self.cities.get(self.fallen);
+        let Some(c) = key.and_then(|&k| obs.cities.iter().find(|c| c.index == k)) else {
+            return;
+        };
+        let there = (c.x, c.y);
+        let Some(i) = at(obs, there).filter(|&i| !tiles.foreign[i].is_empty()) else {
+            return;
+        };
+        let men: Vec<&UnitView> = tiles::around(obs, there)
+            .filter_map(|t| at(obs, t))
+            .filter(|&k| !ocean(obs, k))
+            .flat_map(|k| tiles.own[k].iter().map(|&u| &obs.units[u]))
+            .filter(|u| u.moves_left > 0 && odds.kind(u).soldier() && odds.kind(u).attack > 1)
+            .collect();
+        // How many it takes to bring one down, by what they do to it on the average.
+        let takes = |d: &UnitView| {
+            let done = men.iter().map(|u| {
+                let (chance, worn) = odds.weigh(obs, u, d, Some(c));
+                chance + worn
+            });
+            men.len() as f64 / done.sum::<f64>().max(1e-9)
+        };
+        let holds = tiles.foreign[i].iter().map(|&u| &obs.units[u]);
+        let share = if begun == Some(there) { BEGUN } else { 1. };
+        if !men.is_empty() && men.len() as f64 >= share * holds.map(takes).sum::<f64>() {
+            self.storm = Some((obs.turn, there));
+        }
+    }
+
+    /// Whether the city there is stormed today.
+    pub(super) fn storms(&self, there: Tile) -> bool {
+        self.storm.is_some_and(|s| s.1 == there)
+    }
+
     /// An order for the ships and those who go with them.
     pub(super) fn sail(&mut self, obs: &Observation) -> Option<Order> {
         self.calls.then(|| self.landing.order(obs)).flatten()
@@ -81,6 +125,12 @@ impl BuiltIn2 {
 
     pub(super) fn later(&self, c: &CityView) -> bool {
         self.road.as_ref().is_some_and(|r| r.later(c.index))
+    }
+
+    /// What an attack on the tile counts for at least: where all storm nobody stands back.
+    pub(super) fn least(&self, there: Tile) -> Option<f64> {
+        let storms = self.road.as_ref().is_some_and(|r| r.storms(there));
+        storms.then_some(1.)
     }
 
     pub(super) fn sails(&self, u: &UnitView) -> bool {

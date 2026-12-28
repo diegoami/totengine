@@ -352,7 +352,7 @@ cargo run --release -p totui --bin totplay -- --watch=Scenario/ToT_AE-1200BC/ae-
 cargo run --release -p totui --bin totplay -- --watch=Scenario/Hannibal/Hannibal.scn --seed=1111 --bots=original-units-1,6=builtin-2 --follow=6
 ```
 
-**What it does not know: that a unit may be the game.** On that build a new game of Hannibal goes on to the author's second part when four cities have fallen, and from then on it ends when the unit Hannibal is killed. In 3 of the 12 seeds (1102, 1105 and 1112) the game of Carthage stopped at turn 71 or 78 without a verdict; that this unit's death ended them is read from the author's rule, not from the games.
+**What it does not know: that a unit may be the game.** On that build a new game of Hannibal goes on to the author's second part when four cities have fallen, and from then on it ends when the unit Hannibal is killed. In 3 of the 12 seeds (1102, 1105 and 1112) the game of Carthage stopped at turn 71 or 78 without a verdict; played again to look, all three end with the author's message "HANNIBAL IS DEAD! You have lost! The war has failed!".
 
 ## 7. Over the water
 
@@ -367,3 +367,11 @@ Tuned on seeds 1 to 4 in the thirteen seats that had voyages in a first look at 
 3. The fifteen seats of section 6, seeds 1161 to 1164, among `original-units-1`: reported, to see what ships change where the war is on land.
 
 **The build** (added after one file of the side without ships had been played on an older one, and before any game with ships; that file is thrown away). Both sides stand on `main` of 28 December (`73910e0b`). There a game of Hannibal goes on to the author's second part when Placentia, Hadria, Croton and Lilybaeum have fallen, and ends when the unit Hannibal is killed. Ships make Lilybaeum fall sooner, so such games may stop sooner, at fewer points. They count as they come out. To tell the two apart, seats 1 and 6 of Hannibal are played on the older build with one part too, the same seeds; that is reported and not judged.
+
+## 8. A unit the game hangs on
+
+**Question.** Where the scenario ends the game as lost when a named unit of one's own dies, does `builtin-2` play better if it keeps that unit out of every fight? It knows such units from the scenario's events, as a person knows them from the messages: UNITKILLED of a type by its name, with its own civ as the defender, and ENDGAME for it. The unit goes to the safest city it can reach by land, first of all far from the enemy (in a city that is attacked the best defender fights, and that may be this unit), and is neither guard nor army. Of the installed scenarios only Hannibal has such an event, from its second part on.
+
+It is a skill for any policy, `skills/keep.rs`.
+
+**Criterion, written before the judged games.** Seat 6 of Hannibal among `original-units-1` and among `builtin-1`, seeds 1165 to 1188, both sides with the ships of section 7 as they are judged there. The skill stays if with it no more games end by the death of Hannibal than without, and the mean of the objectives is not lower by chance alone in less than 1 of 100. Whether it was needed is a second question: if hardly a game ends that way without it, these games cannot show its use, and that is said. Seeds 1102, 1105 and 1112 were looked at before and judge nothing.

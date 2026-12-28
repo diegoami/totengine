@@ -377,6 +377,7 @@ impl Client {
         let policy = choice.policy;
         let session = crate::seat::begin(&resources, &files, civ.civ, policy, seed, &identity)?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
+        self.opening = true;
         self.status = format!(
             "Experimental scenario: {} as the {}{}. Not faithful scenario play; see the gaps shown before starting.",
             choice.path,

@@ -92,7 +92,7 @@ pub(crate) fn record_city_births(
         raw[9] = unit.owner;
         raw[12] = unit.damage;
         raw[17] = unit.orders;
-        raw[18] = unit.home;
+        raw[18] = unit.home as u8;
         raw[30..34].copy_from_slice(&unit.id.to_le_bytes());
         saved.maps[0].tile_fields[6 * tile + 1] |= 1;
         world.map.improvements[tile] |= 1;
@@ -1517,7 +1517,7 @@ pub(crate) fn stage_naval_arrival(
             || unit.id == 0
             || (unit.x, unit.y) != location
             || (unit.type_id, unit.orders, unit.veteran) != (kind, orders, veteran)
-            || (unit.owner, unit.home, unit.damage, unit.is_leader) != (0, 255, 0, false)
+            || (unit.owner, unit.home, unit.damage, unit.is_leader) != (0, crate::NO_HOME, 0, false)
             || usize::from(unit.stack_pos) != stack_pos
         {
             return None;
@@ -1529,7 +1529,7 @@ pub(crate) fn stage_naval_arrival(
         raw[6..8].copy_from_slice(&(u16::from(veteran) << 13).to_le_bytes());
         raw[8] = kind;
         raw[17] = orders;
-        raw[18] = unit.home;
+        raw[18] = unit.home as u8;
         raw[30..34].copy_from_slice(&unit.id.to_le_bytes());
     }
     link_stack(&mut observed, world, &order).ok()?;

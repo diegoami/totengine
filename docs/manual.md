@@ -207,8 +207,11 @@ messages, under one heading for each of your turns. Every name is written in
 its owner's colour, a fight's winner is named first and in bold, and a last
 line counts the cities you lost and the units that fell. What you could not
 see is not told. A click on an entry goes to its place, marked in white, and
-opens a long message whole; the wheel or Page Up and Page Down go back.
-Nothing else opens a box unless it asks you something. **View > Hide the list
+opens a long message whole, where the entry ends in "more"; the wheel or
+Page Up and Page Down go back. When a scenario begins with long messages, they
+come once in one box, before your first choice: Enter or the right arrow turns
+the page, the left arrow goes back, Esc closes it. Nothing else opens a box
+unless it asks you something. **View > Hide the list
 of events** gives the room to the map; then the messages open as boxes, as in
 the original, and on wide windows the latest ones stand in their own column:
 
@@ -928,8 +931,9 @@ same boards. The Fall of Rome takes some 20 seconds to its end.
 
 A window you open yourself, a report for example, holds the game until you
 close it. A scenario that is about no one side judges each civilization by its
-own objectives, and its result lists them all. The result waits 20 seconds for **Stop here**, then the game plays
-on.
+own objectives, and its result lists them all. The result stays until you
+answer it, at every speed and in the film view: **Play on** or **Stop here**.
+The game waits behind it.
 
 To film it, press H and use any screen recorder: the client does not record.
 How long Fall of Rome takes, following the West Romans, on a four-core

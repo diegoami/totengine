@@ -1,0 +1,24 @@
+{"seed": 4001, "cities": 48, "verdict": "Decisive Victory", "won": true, "own": 47, "deciding": 47, "total": 97, "turn": 111, "reason": "deadline", "board": "a4b7b46de840578a", "seconds": 377.6}
+{"seed": 4002, "cities": 38, "verdict": "Marginal Victory", "won": true, "own": 37, "deciding": 37, "total": 96, "turn": 111, "reason": "deadline", "board": "aeeb080bca869d22", "seconds": 349.9}
+{"seed": 4003, "cities": 30, "verdict": "Stalemate", "won": false, "own": 35, "deciding": 35, "total": 97, "turn": 111, "reason": "deadline", "board": "e9ce368a782c7360", "seconds": 326.8}
+{"seed": 4004, "cities": 43, "verdict": "Decisive Victory", "won": true, "own": 45, "deciding": 45, "total": 96, "turn": 111, "reason": "deadline", "board": "fdb9d559aa901cf1", "seconds": 367.3}
+{"seed": 4005, "cities": 35, "verdict": "Marginal Victory", "won": true, "own": 40, "deciding": 40, "total": 97, "turn": 111, "reason": "deadline", "board": "7931414e5ea7f038", "seconds": 272.5}
+{"seed": 4006, "cities": 47, "verdict": "Decisive Victory", "won": true, "own": 46, "deciding": 46, "total": 97, "turn": 111, "reason": "deadline", "board": "4ee1f467a0ea3728", "seconds": 308.7}
+{"seed": 4007, "cities": 38, "verdict": "Marginal Victory", "won": true, "own": 41, "deciding": 41, "total": 96, "turn": 111, "reason": "deadline", "board": "9d4041f9178dadb1", "seconds": 287.9}
+{"seed": 4008, "cities": 44, "verdict": "Decisive Victory", "won": true, "own": 47, "deciding": 47, "total": 97, "turn": 111, "reason": "deadline", "board": "6f5f94ef59a9db65", "seconds": 296.9}
+{"seed": 4009, "cities": 48, "verdict": "Decisive Victory", "won": true, "own": 52, "deciding": 52, "total": 97, "turn": 111, "reason": "deadline", "board": "b152b0b1f6ecf550", "seconds": 257.8}
+{"seed": 4010, "cities": 38, "verdict": "Marginal Victory", "won": true, "own": 40, "deciding": 40, "total": 96, "turn": 111, "reason": "deadline", "board": "aefc87ca5188ef77", "seconds": 169.5}
+{"seed": 4011, "cities": 8, "verdict": "Decisive Defeat", "won": false, "own": 19, "deciding": 19, "total": 97, "turn": 111, "reason": "deadline", "board": "78890064996f7bf0", "seconds": 110.2}
+{"seed": 4012, "cities": 18, "verdict": "Decisive Defeat", "won": false, "own": 26, "deciding": 26, "total": 97, "turn": 111, "reason": "deadline", "board": "89424cb6ce119c3c", "seconds": 125.5}
+{"seed": 4013, "cities": 33, "verdict": "Marginal Victory", "won": true, "own": 38, "deciding": 38, "total": 96, "turn": 111, "reason": "deadline", "board": "12a568b55e400d25", "seconds": 171.2}
+{"seed": 4014, "cities": 39, "verdict": "Decisive Victory", "won": true, "own": 43, "deciding": 43, "total": 96, "turn": 111, "reason": "deadline", "board": "054bd0ce1a484af4", "seconds": 210.3}
+{"seed": 4015, "cities": 38, "verdict": "Decisive Victory", "won": true, "own": 43, "deciding": 43, "total": 96, "turn": 111, "reason": "deadline", "board": "610e38ccceebcfa8", "seconds": 211.8}
+{"seed": 4016, "cities": 47, "verdict": "Decisive Victory", "won": true, "own": 46, "deciding": 46, "total": 97, "turn": 111, "reason": "deadline", "board": "0dbeff02258ce403", "seconds": 236.5}
+{"seed": 4017, "cities": 45, "verdict": "Decisive Victory", "won": true, "own": 43, "deciding": 43, "total": 97, "turn": 111, "reason": "deadline", "board": "777292830ab88675", "seconds": 259.6}
+{"seed": 4018, "cities": 41, "verdict": "Decisive Victory", "won": true, "own": 43, "deciding": 43, "total": 96, "turn": 111, "reason": "deadline", "board": "6202c34123dabb2d", "seconds": 216.7}
+{"seed": 4019, "cities": 34, "verdict": "Decisive Victory", "won": true, "own": 42, "deciding": 42, "total": 97, "turn": 111, "reason": "deadline", "board": "e47be7d25582900f", "seconds": 164.3}
+{"seed": 4020, "cities": 46, "verdict": "Decisive Victory", "won": true, "own": 50, "deciding": 50, "total": 97, "turn": 111, "reason": "deadline", "board": "b2b43757588563e5", "seconds": 268.8}
+{"seed": 4021, "cities": 50, "verdict": "Decisive Victory", "won": true, "own": 49, "deciding": 49, "total": 97, "turn": 111, "reason": "deadline", "board": "0a3061aece1e6b2f", "seconds": 247.1}
+{"seed": 4022, "cities": 45, "verdict": "Decisive Victory", "won": true, "own": 42, "deciding": 42, "total": 97, "turn": 111, "reason": "deadline", "board": "692600ed31ac577d", "seconds": 262.0}
+{"seed": 4023, "cities": 39, "verdict": "Decisive Victory", "won": true, "own": 43, "deciding": 43, "total": 96, "turn": 111, "reason": "deadline", "board": "32ce99dcd4b158b3", "seconds": 217.7}
+{"seed": 4024, "cities": 42, "verdict": "Decisive Victory", "won": true, "own": 45, "deciding": 45, "total": 97, "turn": 111, "reason": "deadline", "board": "0a464b96675123e2", "seconds": 200.6}

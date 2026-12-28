@@ -414,7 +414,7 @@ fn apply_call(world: &mut WorldState, rules: &Rules, civ: u8, call: &str) {
                     automated: false,
                     goto: None,
                     carrier: None,
-                    home: 0xff,
+                    home: crate::NO_HOME,
                     id: 0,
                 },
             );

@@ -197,25 +197,25 @@ impl crate::WorldState {
     /// unit of `civ` at (x, y): the nearest city on the map (any owner, the later slot on a tie)
     /// when it is the civ's own, else 0xff; a civ-0 unit has none. Callers that the original
     /// follows with an explicit clear (the hut's AI path `54bd93`, nomads) do not use it.
-    pub(crate) fn original_home(&self, civ: u8, x: u16, y: u16) -> u8 {
+    pub(crate) fn original_home(&self, civ: u8, x: u16, y: u16) -> u16 {
         if civ == 0 {
-            return 0xff;
+            return crate::NO_HOME;
         }
         match self.nearest_city(x, y) {
             Some((i, _)) if i32::from(self.cities[i].owner as u8 as i8) == i32::from(civ) => {
-                i as u8
+                i as u16
             }
-            _ => 0xff,
+            _ => crate::NO_HOME,
         }
     }
 
     /// The home of a hut's mercenary: the creation routine's rule holds on the displayed (human)
     /// path, while the hut's AI path clears it at `54bd93` (evidence §Hut mercenaries).
-    pub(crate) fn hut_mercenary_home(&self, civ: u8, x: u16, y: u16) -> u8 {
+    pub(crate) fn hut_mercenary_home(&self, civ: u8, x: u16, y: u16) -> u16 {
         if self.human_mask & (1 << civ) != 0 {
             self.original_home(civ, x, y)
         } else {
-            0xff
+            crate::NO_HOME
         }
     }
 }
@@ -448,13 +448,13 @@ mod tests {
                         (civ, x as i32, y as i32, 0, 0, vec![]);
                     (i.civ_units, i.role, i.net_mode, i.human_mask) = (0, 9, 0, 0);
                     let native = create_unit(&i, &env);
-                    let home = native.writes[&(UNITS + 0x12)];
+                    let home = crate::home_of_byte(native.writes[&(UNITS + 0x12)]);
                     assert_eq!(
                         world.original_home(civ, x as u16, y as u16),
                         home,
                         "{civ} {x},{y}"
                     );
-                    owned += usize::from(home != 0xff);
+                    owned += usize::from(home != crate::NO_HOME);
                 }
             }
         }
@@ -466,7 +466,7 @@ mod tests {
                 let home = world.original_home(civ, x, y);
                 assert_eq!(world.hut_mercenary_home(civ, x, y), home);
                 world.human_mask = 0;
-                assert_eq!(world.hut_mercenary_home(civ, x, y), 0xff);
+                assert_eq!(world.hut_mercenary_home(civ, x, y), crate::NO_HOME);
             }
         }
     }

@@ -216,6 +216,21 @@ fn a_passage_is_shown_where_it_leads_to_better() {
     bot.plan(&riders);
     assert!(bot.passages[0].is_empty(), "{:?}", bot.passages);
 
+    // A settler from below found the way open; the riders beside him still cannot take it.
+    let mut found = riders.clone();
+    let mut settler = found
+        .units
+        .iter()
+        .find(|u| u.index == soldier)
+        .unwrap()
+        .clone();
+    (settler.index, settler.type_id) = (10_000, 73);
+    found.units.push(settler);
+    found.across.as_mut().unwrap().open = vec![(10_000, vec![2])];
+    bot.plan(&found);
+    assert!(bot.open.contains(&(site, 2)));
+    assert!(bot.passages[0].is_empty(), "{:?}", bot.passages);
+
     // A foreign city on the same land comes first.
     let mut foe = obs.clone();
     let near = (site.0 + 1, site.1 + 1);

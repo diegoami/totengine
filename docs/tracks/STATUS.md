@@ -287,6 +287,12 @@ Pull request 928 merged: in new games the original's AI orders land units of eve
 
 Pull request 929 merged: scenarios made for ToTPP run their Lua scripts, shut in and bounded (experimental). Gate at fc3ff7b9: Rust 1632 passed, 0 failed, 29 ignored; desktop 321 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Caesar's Gallic Wars was started in the browser client; ten attacks on the bounds all ended.
 
+Pull request 930 merged: West Rome, our character, can be watched; a turn over an open choice opens it again; all sixteen grounds have their names. Gate at 60c35cd9: Rust 1644 passed, 0 failed, 29 ignored; desktop 323 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Judged 54 of 60 against 9 of 60; outside check 7 of 8 against 1 of 8.
+
+Pull request 931 merged: barbarian cities bring no taxes in new games; a scenario's opening can be read in one box; a watched scenario's result stays. Gate at 9cb72a82: Rust 1649 passed, 0 failed, 29 ignored; desktop 327 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. West Rome's character passed its final test, 23 of 24.
+
+Pull request 932 merged: Hannibal's program wins 24 of 24 as the Carthaginians. Gate at e59c549b: Rust 1649 passed, 0 failed, 29 ignored; desktop 327 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Outside check 4 of 4.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

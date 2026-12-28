@@ -42,6 +42,7 @@ impl Client {
                     | Modal::Emissary { .. }
                     | Modal::Confirm { .. }
                     | Modal::Notice { .. }
+                    | Modal::Reading(_)
                     | Modal::Purchase { .. }
                     | Modal::Sale { .. }
                     | Modal::Revolution
@@ -85,6 +86,10 @@ impl Client {
                 (label, effects.collect())
             }
             Modal::Notice { title, lines } => (title, lines.clone()),
+            Modal::Reading(r) => {
+                let page = r.page()?;
+                (&page.title, page.lines.clone())
+            }
             Modal::Purchase { quote, .. } => ("Confirm purchase", self.purchase_lines(quote)),
             Modal::Sale { preview, .. } => ("Confirm improvement sale", self.sale_lines(preview)),
             Modal::Revolution => ("Revolution", self.revolution_lines()),
@@ -175,6 +180,10 @@ impl Client {
                 px < x - CLEAR || px > x + WIDE + CLEAR || py < y - CLEAR || py > y + high + CLEAR
             })
         };
+        if matches!(self.modal, Some(Modal::Reading(_))) {
+            // Beside the list, and its buttons at one place on every page.
+            return (right, low, WIDE, high);
+        }
         let corners = [(left, low), (right, low), (left, top), (right, top)];
         let (x, y) = corners.into_iter().find(free).unwrap_or((left, low));
         (x, y, WIDE, high)
@@ -225,12 +234,16 @@ impl Client {
             return all;
         };
         let (x, y, w, h) = self.asking_rect(&asking);
-        let told = matches!(self.modal, Some(Modal::Notice { .. }));
+        let told = match &self.modal {
+            Some(Modal::Notice { .. }) => true,
+            Some(Modal::Reading(r)) => r.last(),
+            _ => false,
+        };
         let (chosen, all): (Vec<Button>, _) =
             (all.into_iter()).partition(|b| matches!(b.action, Action::Choose(_)));
         let mut answers: Vec<Button> = (all.into_iter())
             .filter(|b| match b.action {
-                Action::Accept => true,
+                Action::Accept | Action::Page(_) => true,
                 // One is enough where nothing is asked; Esc closes it too.
                 Action::Cancel => !told,
                 _ => false,

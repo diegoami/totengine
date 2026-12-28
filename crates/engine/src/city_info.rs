@@ -244,7 +244,7 @@ mod tests {
         unit.type_id = 2;
         world.units.push(unit.clone());
         unit.id = 4;
-        unit.home = 0xff;
+        unit.home = crate::NO_HOME;
         unit.x = city.x;
         world.units.push(unit.clone());
         unit.id = 5;

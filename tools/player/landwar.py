@@ -23,6 +23,7 @@ RULES = {
     "reserve": 20,      # gold never spent
     "precious": (),     # units that fight only when it is safe
     "bribe": 450,       # the most a city is worth
+    "roof": 0.5,        # days of march a night inside a city is worth to an army on its way
 }
 
 
@@ -397,7 +398,7 @@ class LandWar(Settling):
                   and (self.city_at(p) or p not in taken)]
 
         def worth(p):
-            shelter = 0.5 if self.city_at(p) else 0.15 * (self.ground(p) - 2)
+            shelter = self.rule["roof"] if self.city_at(p) else 0.15 * (self.ground(p) - 2)
             return near[p] / self.parts - shelter
         return min(places, key=worth) if places else None
 

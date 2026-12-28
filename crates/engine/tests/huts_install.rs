@@ -47,7 +47,7 @@ fn live_hut_entries_match_outcomes_mutations_and_gameplay_rng() {
                 world.seed_word = (world.seed_word & 0xff00) | number(10) as u16;
                 world.combat_rng = engine::combat::CrtRand::new(number(2) as u32);
             }
-            "home" => world.units[number(1) as usize].home = number(2) as u8,
+            "home" => world.units[number(1) as usize].home = engine::home_of_byte(number(2) as u8),
             "result" => {
                 outcome = world.enter_hut(&rules, explorer);
                 let expected = match v[1] {
@@ -102,7 +102,7 @@ fn live_hut_entries_match_outcomes_mutations_and_gameplay_rng() {
                         number(3) as u8,
                         number(4) as u16,
                         number(5) as u16,
-                        number(6) as u8,
+                        engine::home_of_byte(number(6) as u8),
                         number(7) != 0
                     ),
                     "{name}"
@@ -136,7 +136,7 @@ fn live_hut_entries_match_outcomes_mutations_and_gameplay_rng() {
             }
             "explorer-home" => assert_eq!(
                 world.units[explorer].home,
-                number(1) as u8,
+                engine::home_of_byte(number(1) as u8),
                 "{name}: explorer home"
             ),
             "end" => cases += 1,

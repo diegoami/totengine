@@ -8856,7 +8856,7 @@ fn a_caravan_entering_its_own_wonder_city_meets_the_caravan_menu() {
             for unit in &units {
                 let u = &mut w.units[unit.slot];
                 u.type_id = caravan as u8;
-                u.home = own_home as u8;
+                u.home = own_home as u16;
                 u.moves_left = 3;
             }
             let rows = rules.cosmic_row(4).unwrap_or(10);
@@ -9016,7 +9016,7 @@ fn a_caravan_stepping_onto_a_foreign_city_establishes_the_route() {
             (w.units[slot].owner, w.units[slot].type_id) = (other, 1);
             let u = &mut w.units[units[0].slot];
             u.type_id = caravan as u8;
-            u.home = own_home as u8;
+            u.home = own_home as u16;
             u.moves_left = 3;
             placed = Some((city, slot, w.units[slot].id, own_home));
         });
@@ -10135,7 +10135,7 @@ fn a_caravan_go_to_meets_the_caravan_menu_at_its_destination() {
             w.cities[city].building = -(0x28 + 2);
             let u = &mut w.units[units[0].slot];
             u.type_id = caravan as u8;
-            u.home = own_home as u8;
+            u.home = own_home as u16;
             u.moves_left = 3;
             want = Some(city);
         });
@@ -12290,7 +12290,7 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         // Its rules close a terrain, and both ways to begin keep units off it.
         assert!(text.contains(" close-terrain\n"), "{path}");
         // Its Assassin is destroyed after attacking, and it asks ToTPP for rules about battles and movement.
-        let which = 1441821
+        let which = 3538973
             | engine::totpp::UNASKED
             | engine::totpp::SCENARIO_RULES
             | engine::totpp::SCENARIO_MOVEMENT;

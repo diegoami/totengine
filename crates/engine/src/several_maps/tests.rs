@@ -813,7 +813,7 @@ fn a_civil_war_stays_on_its_map() {
             for (k, &(x, y)) in places.iter().enumerate() {
                 city(w, 200 + k, 2, (x, row_on(m, y)), 8);
                 let unit = w.spawn_unit(rules, 2, 2, x, row_on(m, y)).unwrap();
-                w.units[unit].home = 0xFF;
+                w.units[unit].home = crate::NO_HOME;
             }
             w.cities[200].buildings[0] |= 2;
             // One city more on another map.

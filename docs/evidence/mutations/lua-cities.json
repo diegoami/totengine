@@ -33,5 +33,15 @@
   "another city inherits the yield",
   ".filter(|(of, _)| Some(*of) == id)",
   ""
+ ],
+ [
+  "a fourth route is made",
+  "        if count >= 3 {",
+  "        if count > 3 {"
+ ],
+ [
+  "the last route cannot be told from none",
+  "(0..i64::from(city.route_count)).contains(&at)",
+  "(0..3).contains(&at)"
  ]
 ]

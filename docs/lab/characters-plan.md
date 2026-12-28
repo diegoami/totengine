@@ -276,3 +276,54 @@ The last shields of a price cost most, so a dear Diplomat was paid by way of a c
 | 300 | 57 | 45.8 | -1.4 | 22, 33 | 0.20 |
 
 None is better, so none was judged: seeds 6201 to 6260 are unused. To the program steps were worth 13 points. *Hypothesis:* in the character's seat the ported AI's own purchases finish units for a gold a shield, so there is little left to save.
+
+### Slice 4: the last turns bring too little, and are taken out
+
+In the last N turns before the deadline everything a city came with was sold (the walls on the very last turn), any price the treasury bore was paid, and nobody set out for a city he would reach too late. Commit `ece495f7`; the code after it does not have it. Tuning, seeds 6001 to 6060, against slice 2 on the same seeds (*engine runs*):
+
+| N | Won of 60 | Mean points | Mean difference | Better, worse | Chance alone |
+| ---: | ---: | ---: | ---: | :---: | ---: |
+| none | 57 | 47.1 | | | |
+| 1 | 57 | 47.3 | +0.1 | 11, 4 | 0.14 |
+| 3 | 57 | 47.6 | +0.5 | 22, 2 | 0.0001 |
+| 5 | 57 | 47.7 | +0.6 | 26, 3 | 0.0005 |
+| 10 | 58 | 48.0 | +0.9 | 34, 8 | 0.0002 |
+
+The gain is most likely real, but a slice stays only with 3 points, and no form comes near. So none was judged: seeds 6301 to 6360 are unused. The program gained 6 points here, with ships, with cities of friends and by paying the last coin; a computer's civ may do neither of the last two.
+
+### Slice 5 is not built
+
+The cities of a named civ early: it was to come only if slice 2 left gold over, and the program without them lost nothing that could be shown.
+
+So **West Rome's character is slice 2.**
+
+### The final test: passed
+
+Seeds 6901 to 6924, played once, on `202235a2`, with the sheet as it is shipped (*engine runs*):
+
+| West Rome played by | Decisive | Marginal | Stalemate | Lost | Won of 24 | Mean points | Lowest to highest |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `original-units-1` | 1 | 1 | 7 | 15 | 2 | 27.7 | 6 to 44 |
+| the character | 20 | 3 | 0 | 1 | **23** | **45.4** | 20 to 53 |
+
+**+17.7 points on average**, better in 23 of 24, *chance alone* under 0.00001. Asked for were 12 of 24 and chance under 0.01.
+
+## 8. The next one: the British of the Falklands
+
+*A look before a design, 2026-12-28; nothing is built.* `tools/player/falklands.py` on `c6528871` with one part of its plan left out at a time, seeds 5001 to 5012, never used before (*engine runs*). Argentina's points decide: the fewer, the better.
+
+| Left out | Won of 12 | Decisive | Argentina's points, mean |
+| --- | ---: | ---: | ---: |
+| nothing | 12 | 9 | 0.8 |
+| the aircraft: they stay where they are | 5 | 2 | 4.8 |
+| the transports: nobody is landed | 7 | 4 | 4.2 |
+| hunting what stands beside a taken city | 11 | 8 | 1.2 |
+| sailing on turn 0 | 12 | 10 | 0.5 |
+| guards sent from city to city | 12 | 10 | 0.5 |
+| buying, and the fleet in port | 12 | 10 | 0.5 |
+| luxuries against riots | 12 | 9 | 0.8 |
+| *the original's AI in the seat* | *4* | *3* | *5.2* |
+
+One game of the original's AI (seed 5008) ended before the deadline with only the British left, and counts as their conquest.
+
+**The blow carries it, from the air and by landing.** Of the rest nothing shows in twelve games. So this character needs what West Rome's did not: aircraft that strike a city's defenders and come home, and troops who land beside it and walk in, on the same turn. `purse` and `envoys` do nothing for it.

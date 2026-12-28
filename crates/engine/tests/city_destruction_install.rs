@@ -20,7 +20,7 @@ fn original_city_destruction_state() {
         w.human_mask = v[0] as u8;
         let target = v[1] as usize;
         for u in &mut w.units {
-            u.home = target as u8;
+            u.home = target as u16;
         }
         w.units[0].type_id = 9;
         for c in &mut w.cities {
@@ -87,7 +87,7 @@ fn original_city_destruction_state() {
         );
         let mut actual: Vec<i64> = w.city_counts.iter().map(|&x| x as i64).collect();
         for u in &w.units {
-            actual.extend([i64::from(u.id != 0), u.home as i64]);
+            actual.extend([i64::from(u.id != 0), i64::from(u.home as u8)]);
         }
         for c in &w.cities {
             actual.extend([c.city_id as i64, c.flags as i64, c.route_count as i64]);

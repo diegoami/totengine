@@ -6,7 +6,7 @@ Every window of the original beside what the clients have. 2026-12-28; a table o
 that both stand in `Game.txt` and are named in the program, and for some windows the caller in `civ2.bak` (*static*). Nobody has compared them
 on the original's screen for this table. Ours: seen in Hannibal, turn 1, in the browser; the boxes and messages read in the code. Of the
 610 boxes 246 have their name in our code and 364 do not. That is no count of what is missing: many of the 364 belong to network games, the editor
-and cheats, and some are done in our own words.
+and cheats, and some are done in our own words. "None found" means that a search of the code for the box and its words gave nothing.
 
 **The words of the table.** *There*; *lacking*: there, but it says or does less; *missing*; *never*: cannot come up in this program.
 
@@ -61,9 +61,9 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 | Production moved on to a later unit (`UPGRADED`) | none found | missing |
 | Another civ learns an advance (`CIVADVANCE`) | none | missing |
 | A new order can be given now (`NEWFORTRESS`, `NEWRAILROAD` ...) | none | missing |
-| A unit is promoted (`PROMOTED`) | the star on the unit alone | missing |
+| A unit is promoted (`PROMOTED`) | the word "veteran" in the panel alone | missing |
 | **A tired unit is to attack** (`FATIGUE`) | no question before the attack | **missing** |
-| Enemies land near a city (`LANDING`) | in our code | there |
+| Enemies land near a city (`LANDING`) | none found | missing |
 | "Withdraw your troops" (`ADMIRECITY`, `INTRUDERS`) | none, as the manual says | missing |
 | Pollution, warming, meltdown, envoys, treaties, cities taken, civil war | in the list | there |
 

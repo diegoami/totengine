@@ -145,6 +145,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **The guide to scenarios counted anew** on the rules as they are now: 30 scenarios, 24 games for each line-up (`docs/scenario-guide.md`).
+- The hint that sound waits for the first key or click stands small in the corner, no longer in the red strip of errors.
 - **When a scenario's author ends the game**, a screen shows the author's last words, the objectives and the points. Before, a line in the list was all.
 - **Sound**: an audience has its fanfare, drums and answers; partisans, a second sale, a city that a unit cannot take, the city window's pages and the Manhattan Project are heard too.
 - **Scenarios that change during the game change their looks too**: the names and pictures of units, ground and cities follow the author's files, so A House Divided has snow and winter coats in January.

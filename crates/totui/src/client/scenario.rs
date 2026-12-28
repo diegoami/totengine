@@ -623,6 +623,9 @@ impl Client {
             if !engine::scripts::asked_for(text) {
                 resources.leave_scripts(&mut files);
             }
+            if !engine::scripts::files_change_in(text) {
+                resources.leave_parts(&mut files);
+            }
             let lent = files.lent_by.is_some();
             resources.use_set(&mut files, set);
             let mut pictures = family && resources.take_family_of(&home, &files)?;
@@ -739,20 +742,17 @@ impl Client {
                     let open = Action::Seats(seats::Choice::Open);
                     add(632., y, 180., 26., label.into(), open);
                     let label = opponents_label(choice.policy);
-                    let (w, label) = if choice.levels.is_empty() {
-                        (366., label)
-                    } else {
-                        (240., label.replace(" (experimental)", ""))
-                    };
-                    add(440., 200., w, 30., label, Action::Opponents);
+                    add(440., 200., 366., 30., label, Action::Opponents);
                 }
                 if let Some(level) = choice.levels.get(choice.level) {
+                    let rows = choice.preflight.civs.len().div_ceil(4) as f64;
+                    let label = format!("Level: {level} ▸");
                     add(
-                        686.,
-                        200.,
-                        120.,
-                        30.,
-                        format!("{level} ▸"),
+                        632.,
+                        268. + rows * 36.,
+                        180.,
+                        26.,
+                        label,
                         Action::AuthorLevel,
                     );
                 }

@@ -114,6 +114,8 @@ pub struct Resources {
     pub labels: Option<tot_kit::Labels>,
     /// How many Lua files a scenario has, and their mark; part of the identity of a game that runs them.
     scripts: Option<(usize, u64)>,
+    /// The same of the parts of a scenario whose author exchanges its events during the game.
+    parts: Option<(usize, u64)>,
     /// What the maps are called, in a game on several ([`Resources::on_all_maps`]).
     pub map_names: Vec<String>,
 }
@@ -140,6 +142,11 @@ pub struct ScenarioFiles {
     pub level: usize,
     /// What the folder has, while one of them is taken.
     before: Option<sets::Before>,
+    /// The parts of a scenario whose author exchanges its events during the game, at each level; the ones a new game has.
+    all_parts: Vec<sets::AllParts>,
+    parts: Option<usize>,
+    /// The player the file names.
+    about: u8,
     /// Which files its author means to be used and are not yet, a line each ([`sets`]).
     pub not_done_yet: Vec<String>,
     /// The Lua files of the folder, if an `events.lua` begins them.
@@ -173,12 +180,13 @@ impl ScenarioFiles {
             (None, None) => return None,
             (file, _) => file.clone().unwrap_or_default(),
         };
-        let events = engine::events::EventEngine::new(file);
-        Some(
-            events
-                .with_apart(self.events_apart.clone())
-                .with_scripts(scripts),
-        )
+        let events = engine::events::EventEngine::new(file)
+            .with_apart(self.events_apart.clone())
+            .with_scripts(scripts);
+        Some(match self.parts_in_force() {
+            Some((parts, about)) => events.with_parts(parts, about),
+            None => events,
+        })
     }
 
     /// The events as a new game reads them, which is the original's way.
@@ -521,6 +529,7 @@ impl Resources {
             profile,
             text_sources,
             scripts: None,
+            parts: None,
             isotrident: None,
             pedia,
             labels,
@@ -613,6 +622,7 @@ impl Resources {
             missing: vec![],
             text_sources: BTreeMap::new(),
             scripts: None,
+            parts: None,
             profile: if rules_path.is_some() {
                 "ToT rules + Isotrident"
             } else {
@@ -741,7 +751,10 @@ impl Resources {
         };
         // A file that the author's program copies is chosen, not drawn.
         let drawn = sets.is_empty();
-        let not_done_yet = sets::not_done_yet(&dir, lender.as_ref(), file, drawn);
+        let all_parts = sets::all_parts(lender.as_ref().unwrap_or(&dir), file);
+        let follow = !all_parts.is_empty();
+        let not_done_yet = sets::not_done_yet(&dir, lender.as_ref(), file, drawn, follow);
+        let about = tot_kit::parse_sav(&bytes).map_or(0, |sav| sav.player_civ);
         let mut lua = false;
         let mut found = engine::scripts::ScriptFiles::default();
         if let Some(lender) = &lender {
@@ -758,26 +771,28 @@ impl Resources {
             });
         }
         resources.profile = format!("Scenario (experimental): {relative}");
-        Ok((
-            resources,
-            ScenarioFiles {
-                all_maps: false,
-                path: relative,
-                bytes,
-                events,
-                events_apart,
-                events_unreadable,
-                lua,
-                lent_by: lender.as_deref().map(within),
-                sets,
-                levels,
-                level: 0,
-                before: None,
-                not_done_yet,
-                scripts: found,
-                totpp_rules: true,
-            },
-        ))
+        let mut files = ScenarioFiles {
+            all_maps: false,
+            path: relative,
+            bytes,
+            events,
+            events_apart,
+            events_unreadable,
+            lua,
+            lent_by: lender.as_deref().map(within),
+            sets,
+            levels,
+            level: 0,
+            before: None,
+            all_parts,
+            parts: None,
+            about,
+            not_done_yet,
+            scripts: found,
+            totpp_rules: true,
+        };
+        resources.look_for_parts(&mut files);
+        Ok((resources, files))
     }
 
     /// Stable versioned Rules/art identity for human checkpoints. This is an
@@ -815,6 +830,9 @@ impl Resources {
         }
         if let Some((files, mark)) = self.scripts {
             text.push_str(&format!("scripts {files} {mark:016x}\n"));
+        }
+        if let Some((parts, mark)) = self.parts {
+            text.push_str(&format!("parts {parts} {mark:016x}\n"));
         }
         text
     }

@@ -3,7 +3,9 @@
 //! Rules and events exchanged during the game, and events files that the original draws by lot. Names and numbers only; a
 //! scenario is known by files that stand in its folder.
 use super::{child, contained, fingerprint, read, Resources, ScenarioFiles, Source};
+use engine::file_sets::Part;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 /// What the author's menu exchanges during the game, in how many parts, and a file by which the folder is known.
 struct Parts {
@@ -294,6 +296,93 @@ const BEFORE_THE_GAME: [Copied; 43] = [
     ),
 ];
 
+/// The events of one part of a scenario: the file, its mark, and the number of the event that ends the part.
+type PartFile = (&'static str, u64, Option<usize>);
+
+/// The parts of a scenario at one level, in their order; the first tells the levels apart. The marks keep another version of the scenario from being changed
+/// at the wrong place: it is played as far as its first part goes, and the start box says so.
+struct Exchanged {
+    start: &'static str,
+    files: &'static [PartFile],
+}
+
+/// Hannibal goes on when Placentia, Hadria, Croton and Lilybaeum have fallen to Carthage.
+const EXCHANGED: [Exchanged; 2] = [
+    Exchanged {
+        // Base.
+        start: "Hannibal.scn",
+        files: &[
+            ("Part1/events1_base.txt", 0x82e0_c0b2_f77f_1b2d, Some(70)),
+            ("Part2/events2_base.txt", 0x7ca6_59a1_fc43_ae4c, Some(73)),
+            ("Part3/events3_base.txt", 0xd7d2_6fb6_2f3e_d9ad, Some(64)),
+            ("Part4/events4_base.txt", 0x394c_bf92_8e82_122c, Some(53)),
+            ("Part5/events5_base.txt", 0x6220_685d_6d02_1fac, None),
+        ],
+    },
+    Exchanged {
+        // Advanced.
+        start: "Hannibal.scn",
+        files: &[
+            (
+                "Part1/events1_advanced.txt",
+                0x3aba_e1ed_e64d_750a,
+                Some(71),
+            ),
+            (
+                "Part2/events2_advanced.txt",
+                0xc4ba_0494_720a_e68a,
+                Some(74),
+            ),
+            (
+                "Part3/events3_advanced.txt",
+                0x8131_e964_4ac8_deb3,
+                Some(65),
+            ),
+            (
+                "Part4/events4_advanced.txt",
+                0x57e1_2668_6ce1_7dc4,
+                Some(51),
+            ),
+            ("Part5/events5_advanced.txt", 0x8a85_4cdd_33f8_c75a, None),
+        ],
+    },
+];
+
+/// All parts of a scenario at one level, read.
+pub(super) struct AllParts {
+    /// The mark of the first file, and one of them all.
+    first: u64,
+    mark: u64,
+    parts: Arc<[Part]>,
+}
+
+/// The parts of the start file `start`, where every file is there and is the one we know.
+pub(super) fn all_parts(dir: &Path, start: &str) -> Vec<AllParts> {
+    let read_all = |all: &Exchanged| {
+        let mut marks = Vec::new();
+        let mut parts = Vec::new();
+        for (k, &(path, mark, last)) in all.files.iter().enumerate() {
+            let data = read(&at(dir, path)?).ok()?;
+            if fingerprint(&data) != mark {
+                return None;
+            }
+            let events = tot_kit::parse_events_apart(&tot_kit::latin1(&data)).ok()?;
+            let ends_after = last.map(|event| (event, k + 1));
+            parts.push(Part { events, ends_after });
+            marks.extend(mark.to_le_bytes());
+        }
+        Some(AllParts {
+            first: all.files[0].1,
+            mark: fingerprint(&marks),
+            parts: parts.into(),
+        })
+    };
+    let own = EXCHANGED
+        .iter()
+        .filter(|e| e.start.eq_ignore_ascii_case(start));
+    own.filter_map(read_all).collect()
+}
+
 /// A file of the author's, read.
 pub(super) struct Read<T> {
     pub source: Source,
@@ -422,6 +511,12 @@ pub(super) fn before_the_game(
 }
 
 impl ScenarioFiles {
+    /// The parts of the game that begins with the events taken, and whom the scenario is about.
+    pub(super) fn parts_in_force(&self) -> Option<(Arc<[Part]>, u8)> {
+        let all = self.all_parts.get(self.parts?)?;
+        Some((all.parts.clone(), self.about))
+    }
+
     /// The author's set for a game as `civ` at the level chosen, if there is one.
     pub fn set_of(&self, civ: u8) -> Option<&AuthorSet> {
         let level = self.levels.get(self.level).copied().unwrap_or("");
@@ -483,6 +578,24 @@ impl Resources {
         let rules_source = own.map_or(before.rules_source.clone(), |r| Some(r.source.clone()));
         self.put("events", source);
         self.put("rules", rules_source);
+        self.look_for_parts(files);
+    }
+
+    /// The parts that begin with the events taken now join the resource identity.
+    pub(super) fn look_for_parts(&mut self, files: &mut ScenarioFiles) {
+        let events = self.sources.get("events").map(|s| s.fingerprint);
+        let found = files.all_parts.iter().position(|p| Some(p.first) == events);
+        files.parts = found;
+        self.parts = found.map(|i| {
+            let all = &files.all_parts[i];
+            (all.parts.len(), all.mark)
+        });
+    }
+
+    /// For a saved game that began before the files were exchanged: it goes on with the first.
+    pub(crate) fn leave_parts(&mut self, files: &mut ScenarioFiles) {
+        files.all_parts.clear();
+        self.look_for_parts(files);
     }
 
     /// Which set the saved game `text` was begun with, if one of them and not what stands in the folder.
@@ -513,17 +626,19 @@ fn drawn_from(dir: &Path) -> usize {
 }
 
 /// The lines for the start file `start` in `dir`, whose Rules and events come from `lender` if there is one.
-/// `drawn` is whether the original's lot is what stands between its several files.
+/// `drawn` is whether the original's lot is what stands between its several files, `parts_follow` whether the game goes on to
+/// the next part by itself.
 pub(super) fn not_done_yet(
     dir: &Path,
     lender: Option<&PathBuf>,
     start: &str,
     drawn: bool,
+    parts_follow: bool,
 ) -> Vec<String> {
     let dir = lender.map_or(dir, PathBuf::as_path);
     let mut lines: Vec<String> = DURING_THE_GAME
         .iter()
-        .filter(|_| !start.eq_ignore_ascii_case(LAST_PART))
+        .filter(|_| !parts_follow && !start.eq_ignore_ascii_case(LAST_PART))
         .find(|p| at(dir, p.known_by).is_some())
         .map(|p| {
             format!(
@@ -570,7 +685,7 @@ mod tests {
 
     #[test]
     fn the_start_box_says_which_files_are_not_used_yet() {
-        let said = |f: &Folder, start: &str| not_done_yet(&f.0, None, start, true);
+        let said = |f: &Folder, start: &str| not_done_yet(&f.0, None, start, true, false);
         let plain = Folder::new("plain", &["Events.txt", "a.scn"]);
         assert!(said(&plain, "a.scn").is_empty());
 
@@ -579,7 +694,7 @@ mod tests {
         assert_eq!(said(&parts, "a.scn"), [first]);
         // A start in a folder below, to which this one lends.
         let below = parts.0.join("part2");
-        let lent = not_done_yet(&below, Some(&parts.0), "a.scn", true);
+        let lent = not_done_yet(&below, Some(&parts.0), "a.scn", true, false);
         assert_eq!(lent, [first]);
         // The start of the last part has nothing more to come.
         let last = Folder::new("last", &["Events.txt", "k.bat"]);
@@ -589,7 +704,7 @@ mod tests {
         let lot = Folder::new("lot", &["events.txt", "Events2.txt", "EVENTS3.TXT"]);
         let line = "The original draws the events of each new game by lot from 3 files. Here they are always those of Events.txt yet";
         assert_eq!(said(&lot, "a.scn"), [line]);
-        assert!(not_done_yet(&lot.0, None, "a.scn", false).is_empty());
+        assert!(not_done_yet(&lot.0, None, "a.scn", false, false).is_empty());
     }
 
     #[test]
@@ -626,21 +741,39 @@ mod tests {
     }
 
     #[test]
-    fn installed_hannibal_says_that_only_its_first_part_is_played() {
+    fn installed_hannibal_has_all_its_parts() {
         let Some(home) = std::env::var_os("CIVTOT_HOME").map(PathBuf::from) else {
             return;
         };
-        for (path, says) in [
-            ("Scenario/Hannibal/Hannibal.scn", true),
-            ("Scenario/Hannibal/Part1/Hannibal.scn", true),
-            ("FallRome/ROMFALL.scn", false),
+        for (path, parts) in [
+            ("Scenario/Hannibal/Hannibal.scn", 5),
+            ("Scenario/Hannibal/Part1/Hannibal.scn", 5),
+            ("FallRome/ROMFALL.scn", 0),
         ] {
             if !home.join(path).is_file() {
                 continue;
             }
-            let (_, files) = super::super::Resources::load_scenario(&home, path).unwrap();
-            let parts = files.not_done_yet.iter().any(|l| l.contains("in 5 parts"));
-            assert_eq!(parts, says, "{path}");
+            let (mut resources, mut files) = Resources::load_scenario(&home, path).unwrap();
+            let count = |f: &ScenarioFiles| f.parts_in_force().map_or(0, |(p, _)| p.len());
+            assert!(files.not_done_yet.is_empty(), "{path}");
+            for level in 0..files.levels.len().max(1) {
+                files.level = level;
+                resources.use_events_of(&mut files, 6);
+                assert_eq!(count(&files), parts, "{path} {level}");
+                let line = resources.scenario_identity().contains("\nparts 5 ");
+                assert_eq!(line, parts > 0, "{path} {level}");
+                // Each part but the last ends with the fall of a city.
+                let all = files.parts_in_force().map(|p| p.0);
+                for part in all.iter().flat_map(|p| p.iter()) {
+                    let Some((event, _)) = part.ends_after else {
+                        continue;
+                    };
+                    assert_eq!(part.events.events[event].trigger.keyword, "CITYTAKEN");
+                }
+            }
+            resources.leave_parts(&mut files);
+            assert_eq!(count(&files), 0);
+            assert!(!resources.scenario_identity().contains("\nparts "));
         }
     }
 }

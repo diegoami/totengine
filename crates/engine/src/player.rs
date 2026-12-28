@@ -2472,7 +2472,7 @@ impl Game {
     }
 
     /// Whom the scenario's events forbid to talk, for the civs of `original-units-1`.
-    fn look_up_bars(&mut self) {
+    pub(crate) fn look_up_bars(&mut self) {
         if let Some(events) = &self.events {
             self.world.look_up_bars(events);
         }
@@ -2532,6 +2532,7 @@ impl Game {
             self.break_peace();
         }
         self.check_endings();
+        self.change_files(civ);
         result
     }
 
@@ -2631,6 +2632,10 @@ impl Game {
             | when(
                 events.is_some_and(|e| e.scripts().is_some()),
                 crate::scripts::SCRIPTS,
+            )
+            | when(
+                events.is_some_and(EventEngine::has_parts),
+                crate::file_sets::FILES_CHANGE,
             )
             | when(
                 self.filed_groups

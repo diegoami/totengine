@@ -188,6 +188,7 @@ impl Resources {
             labels: None,
             map_names: Vec::new(),
             scripts: self.scripts,
+            parts: self.parts,
         }
     }
 }

@@ -69,10 +69,7 @@ fn a_version_is_saved_and_loaded_and_older_saves_keep_their_rules() {
     let mut c = client();
     c.pick_scenario(path).unwrap();
     let said = "Scenario/Hannibal, the folder above";
-    let gaps = &choice(&c).preflight.gaps;
-    // What is not done yet comes first, then whose files these are.
-    assert!(gaps[0].contains("changes its events during the game, in 5 parts"));
-    assert!(gaps[1].contains(said));
+    assert!(choice(&c).preflight.gaps[0].contains(said));
     button(&mut c, "Start experimental game");
     let restore = |text: &str| {
         let mut again = client();
@@ -292,8 +289,9 @@ fn the_sets_an_author_made_are_taken_and_found_again() {
         let mut c = client();
         c.pick_scenario(&path).unwrap();
         for _ in 0..level {
-            c.action(Action::AuthorLevel).unwrap();
+            button(&mut c, "Level: ");
         }
+        assert_no_overlaps(&c, &path);
         let civs: Vec<u8> = (choice(&c).preflight.civs.iter()).map(|s| s.civ).collect();
         let seat = civs.iter().position(|&c| c == civ);
         let seat = seat.unwrap_or(choice(&c).civ);

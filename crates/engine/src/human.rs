@@ -317,6 +317,12 @@ pub enum Command {
         unit: Entity,
         map: usize,
     },
+    /// To another map by the Transporter of the city the unit is in, to one of
+    /// [`HumanSession::transporter_cities`].
+    CityTransport {
+        unit: Entity,
+        city: Entity,
+    },
     /// Build a transporter, one of [`HumanSession::transporters_to_build`]; in games on all maps only.
     BuildTransporter {
         unit: Entity,
@@ -2222,6 +2228,19 @@ impl HumanSession {
         self.game.world.ways_across(&self.game.rules, unit.slot)
     }
 
+    /// The own cities on other maps the unit can go to by the Transporter of the city it is in, or why it cannot.
+    pub fn transporter_cities(&self, unit: Entity) -> Result<Vec<Entity>, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        let list = w.transporter_cities(unit.slot)?.into_iter();
+        Ok(list
+            .map(|slot| Entity {
+                slot,
+                id: w.cities[slot].city_id,
+            })
+            .collect())
+    }
+
     /// Which of the original's three pictures the transporter at x, y of a map has.
     pub fn transporter_kind(&self, map: usize, (x, y): (u16, u16)) -> Option<u8> {
         let sites = &self.game.world.transporters;
@@ -3613,6 +3632,14 @@ impl HumanSession {
                 Some(Order::Cross {
                     unit: unit.slot,
                     map,
+                })
+            }
+            (None, Command::CityTransport { unit, city }) => {
+                self.unit(unit)?;
+                self.city(city, true)?;
+                Some(Order::CityTransport {
+                    unit: unit.slot,
+                    city: city.slot,
                 })
             }
             (None, Command::BuildTransporter { unit, map, kind }) => {

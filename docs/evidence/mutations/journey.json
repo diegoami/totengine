@@ -15,11 +15,6 @@
   "(u.id == j.unit && u.goto"
  ],
  [
-  "it crosses without movement",
-  "(u.x, u.y) == j.passage && u.moves_left > 0",
-  "(u.x, u.y) == j.passage"
- ],
- [
   "a computer's too",
   "        if self.map.maps() < 2 || !self.is_human(u.owner) {",
   "        if self.map.maps() < 2 {"

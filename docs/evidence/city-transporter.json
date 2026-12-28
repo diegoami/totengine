@@ -1,0 +1,17 @@
+{
+ "source": "native probe",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "declaration": "A unit leaves a city by its Transporter, executed from the unpatched civ2.bak under Unicorn: the person's command 0x549ce7 where the active unit stands in a city, with the executor 0x4a8bdf. Random units, cities of three civs on four maps, some with a Transporter (improvement 35) or the mark of this turn (0x20000000 of the word +6), wars, and units of the role that interrupts (3) near them. Replaced: the boxes, recorded by key, the list's entries too; its answer is the case's pick, and the question of the interrupters is answered \"Proceed\"; rand, whose calls are counted; drawing, sound, the choice of the map in sight (0x56e2c3) and the loss of the unit (0x56a8c2, recorded). The original's menu offers the command in a city only where the city has a Transporter (0x4c0224, static); the routine itself does not ask. The vectors hold synthetic numbers only. CIVTOT_HOME=... python3 tools/city_transporter_check.py [--check]",
+ "contexts": 800,
+ "seen": {
+  "TRANSPORT": 228,
+  "draws": 0,
+  "movement spent": 0,
+  "from a city without one": 68,
+  "with an enemy who could interrupt on the city's map": 29,
+  "NOTRANSPORTER2": 316,
+  "ALREADYTRANSPORTERED": 193,
+  "-": 63
+ },
+ "vectors_sha256": "8fe547ddbf6df99dbd03657e38a47310c92ce82d4390c5ab2364e2f04944dbf6"
+}

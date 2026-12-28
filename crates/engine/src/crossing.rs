@@ -14,8 +14,7 @@
 //!
 //! **The original's AI** asks [`crate::ai_map_way`] and goes the same way ([`WorldState::computer_way`]).
 //!
-//! **Not here:** a unit in a city. There the original's command is for cities with the Transporter improvement, once a
-//! turn for each, like an airlift (`0x549eeb`).
+//! **Not here:** a unit in a city ([`crate::city_transporter`]).
 
 use crate::ai_map_way::{Step, Times, Way};
 use crate::map_building::{put, take_away, Builder, Site};
@@ -29,8 +28,8 @@ use tot_kit::Rules;
 
 /// `NOTRANSPORTER`, in our words.
 pub(crate) const NO_WAY: &str = "this unit has no way to another map from here";
-pub(crate) const IN_A_CITY: &str =
-    "out of a city a unit goes to another map only by the city's own transporter, which ToTEngine does not have yet";
+pub const IN_A_CITY: &str =
+    "out of a city a unit goes to another map only by the city's own Transporter, which this one does not have";
 pub const NOT_LET_IN: &str = "the unit cannot stand at this place on the other map";
 pub(crate) const SPENT: &str = "the unit has no movement left";
 

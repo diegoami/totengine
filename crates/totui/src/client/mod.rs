@@ -399,6 +399,11 @@ enum Modal {
         unit: Entity,
         ways: Vec<(usize, bool)>,
     },
+    /// The cities on other maps that the unit can go to by its city's Transporter.
+    CityTransport {
+        unit: Entity,
+        cities: Vec<(Entity, String)>,
+    },
     /// Where the unit can build a transporter to: the choice, map and kind (`<< 4`), and its words.
     Transporter {
         unit: Entity,
@@ -2212,7 +2217,7 @@ impl Client {
                 self.schedule_unit(None, true);
             }
             Command::EndTurn => self.moving = false,
-            Command::Cross { unit, .. } => {
+            Command::Cross { unit, .. } | Command::CityTransport { unit, .. } => {
                 self.active = Some(unit);
                 self.center();
                 self.schedule_unit(Some(unit), false);
@@ -3661,6 +3666,13 @@ impl Client {
                         self.modal = None;
                         return self.order(Command::Cross { unit, map });
                     }
+                    Modal::CityTransport { unit, cities } => {
+                        let slot = self.choice.ok_or("Choose a city first")?;
+                        let city = cities.iter().find(|c| c.0.slot as i32 == slot);
+                        let city = city.ok_or("That city is not on the list")?.0;
+                        self.modal = None;
+                        return self.order(Command::CityTransport { unit, city });
+                    }
                     Modal::Transporter { unit, .. } => {
                         let pick = self.choice.ok_or("Choose a map first")?;
                         self.modal = None;
@@ -4863,6 +4875,9 @@ impl Client {
                 .map(|w| (w.0 as i32, self.map_name(w.0)))
                 .collect(),
             Some(Modal::Transporter { entries, .. }) => entries.clone(),
+            Some(Modal::CityTransport { cities, .. }) => (cities.iter())
+                .map(|(city, label)| (city.slot as i32, label.clone()))
+                .collect(),
             Some(Modal::FindCity) => {
                 let mut cities: Vec<_> = v
                     .observation
@@ -5130,6 +5145,7 @@ impl Client {
                 | Modal::FindCity
                 | Modal::Crossing { .. }
                 | Modal::Transporter { .. }
+                | Modal::CityTransport { .. }
                 | Modal::Caravan { .. }
                 | Modal::Diplomat { .. }
                 | Modal::Incite { .. }
@@ -5864,6 +5880,8 @@ impl Client {
                     // Game.txt @FINDCITY's title.
                     Modal::Crossing { .. } => "Destination Map",
                     Modal::Transporter { .. } => "Transporter Destination",
+                    // Game.txt @TRANSPORTERSELECT.
+                    Modal::CityTransport { .. } => "Select Target City For Transport",
                     Modal::FindCity => "Where in the heck is . . .",
                     // Game.txt @CARAVANMENU.
                     Modal::Caravan { .. } => "Caravan Options",
@@ -5971,6 +5989,7 @@ impl Client {
                     | Modal::FindCity
                     | Modal::Crossing { .. }
                     | Modal::Transporter { .. }
+                    | Modal::CityTransport { .. }
                     | Modal::Caravan { .. }
                     | Modal::Diplomat { .. }
                     | Modal::Incite { .. }

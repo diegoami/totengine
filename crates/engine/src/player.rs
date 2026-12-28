@@ -213,6 +213,11 @@ pub enum Order {
         unit: usize,
         map: usize,
     },
+    /// To a city on another map by the Transporters of both cities ([`crate::city_transporter`]).
+    CityTransport {
+        unit: usize,
+        city: usize,
+    },
     /// Build a transporter to another map ([`crate::map_building`]); in games on all maps only.
     BuildTransporter {
         unit: usize,
@@ -436,6 +441,7 @@ impl Order {
             | Order::GoTo { unit, .. }
             | Order::Cross { unit, .. }
             | Order::BuildTransporter { unit, .. }
+            | Order::CityTransport { unit, .. }
             | Order::Move { unit, .. }
             | Order::MoveSure { unit, .. } => Some(unit),
             _ => None,
@@ -464,6 +470,7 @@ impl Order {
             | Self::GoTo { unit, .. }
             | Self::Cross { unit, .. }
             | Self::BuildTransporter { unit, .. }
+            | Self::CityTransport { unit, .. }
             | Self::Unload { unit, .. }
             | Self::Landfall { unit, .. }
             | Self::Paradrop { unit, .. }
@@ -550,6 +557,7 @@ impl fmt::Display for Order {
             Order::GoTo { unit, to } => write!(f, "goto {unit} {} {}", to.0, to.1),
             Order::Unload { unit } => write!(f, "unload {unit}"),
             Order::Cross { unit, map } => write!(f, "cross {unit} {map}"),
+            Order::CityTransport { unit, city } => write!(f, "transport {unit} {city}"),
             Order::BuildTransporter { unit, map, kind } => {
                 write!(f, "transporter {unit} {map} {kind}")
             }
@@ -844,6 +852,10 @@ impl Order {
             ["cross", u, map] => Some(Order::Cross {
                 unit: u.parse().ok()?,
                 map: map.parse().ok()?,
+            }),
+            ["transport", u, city] => Some(Order::CityTransport {
+                unit: u.parse().ok()?,
+                city: city.parse().ok()?,
             }),
             ["transporter", u, map, kind] => Some(Order::BuildTransporter {
                 unit: u.parse().ok()?,
@@ -1866,6 +1878,10 @@ impl WorldState {
                     Err(refusal) => OrderResult::Rejected(refusal.message()),
                 }
             }
+            Order::CityTransport { unit, city } => match self.go_by_city(rules, civ, unit, city) {
+                Ok(()) => OrderResult::Crossed,
+                Err(why) => OrderResult::Rejected(why),
+            },
             Order::BuildTransporter { unit, map, kind } => {
                 match self.start_transporter(rules, civ, unit, (map, kind)) {
                     Ok(()) => OrderResult::JobStarted,
@@ -3078,7 +3094,10 @@ impl Game {
         let (text, map) = crate::several_maps::without_map_word(text);
         let mut order = Order::parse(&text).ok_or("bad order")?;
         crate::several_maps::put_map(order.place_mut(), map, &self.world)?;
-        let across = matches!(order, Order::Cross { .. } | Order::BuildTransporter { .. });
+        let across = matches!(
+            order,
+            Order::Cross { .. } | Order::BuildTransporter { .. } | Order::CityTransport { .. }
+        );
         if across && self.world.map.maps() < 2 {
             return Err(crate::several_maps::NO_SUCH_MAP);
         }

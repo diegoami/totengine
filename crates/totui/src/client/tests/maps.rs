@@ -651,3 +651,61 @@ fn a_go_to_leads_to_another_map() {
     println!("{} by a tile, {} by the list", gone[0], gone[1]);
     assert!(gone[0] > 0 && gone[1] > 0);
 }
+
+/// In a city `n` asks for a city on another map, or says by the building's own name why there is none.
+#[test]
+fn a_city_sends_a_unit_to_another_map() {
+    let scratch = tempfile::tempdir().unwrap();
+    let mut told = 0;
+    for civ in 1..8 {
+        let Some(mut c) = midgard(scratch.path().join("saves"), civ) else {
+            return;
+        };
+        let v = c.whole_view().unwrap();
+        let home = v
+            .observation
+            .cities
+            .iter()
+            .find(|c| c.owner == civ)
+            .cloned();
+        let Some(home) = home else {
+            continue;
+        };
+        let stands = |e: &&engine::human::Entity| {
+            let mut units = v.observation.units.iter();
+            units.any(|u| u.index == e.slot && (u.x, u.y) == (home.x, home.y))
+        };
+        let Some(&unit) = v.units.iter().find(stands) else {
+            continue;
+        };
+        c.active = Some(unit);
+        c.center();
+        key(&mut c, "n");
+        assert!(c.modal.is_none());
+        assert!(c.status.contains("Astral Portal"), "{}", c.status);
+        told += 1;
+        // The box as it is where both cities have one.
+        let city = engine::human::Entity {
+            slot: home.index,
+            id: v
+                .city_info
+                .iter()
+                .find(|c| c.index == home.index)
+                .unwrap()
+                .city_id,
+        };
+        let cities = vec![(city, "Asgard — Cloud World".to_string())];
+        c.open(Modal::CityTransport { unit, cities });
+        assert!(
+            has(&c, "Select Target City For Transport"),
+            "{:?}",
+            texts(&c)
+        );
+        assert!(has(&c, "Asgard — Cloud World"));
+        c.choice = Some(city.slot as i32);
+        key(&mut c, "Enter");
+        assert!(c.modal.is_none());
+        assert!(!c.checkpoint().unwrap().contains(" transport "), "refused");
+    }
+    assert!(told > 0);
+}

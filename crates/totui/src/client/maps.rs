@@ -323,7 +323,11 @@ impl Client {
     pub(super) fn open_crossing(&mut self) -> Result<(), String> {
         let unit = self.active.ok_or("Select an own unit first")?;
         let loaded = self.loaded.as_ref().ok_or("Start a game first")?;
-        let ways = loaded.session.ways_across(unit)?;
+        // In a city it is the original's "Select Target City For Transport".
+        let ways = match loaded.session.ways_across(unit) {
+            Err(engine::crossing::IN_A_CITY) => return self.open_city_transport(unit),
+            ways => ways?,
+        };
         if !ways.iter().any(|w| w.1) {
             return Err(engine::crossing::NOT_LET_IN.into());
         }
@@ -331,6 +335,30 @@ impl Client {
         self.open(Modal::Crossing { unit, ways });
         // The only way is chosen already.
         self.choice = (open.len() == 1).then(|| open[0] as i32);
+        Ok(())
+    }
+
+    fn open_city_transport(&mut self, unit: Entity) -> Result<(), String> {
+        let loaded = self.loaded.as_ref().ok_or("Start a game first")?;
+        // The building has another name in most scenarios.
+        let name = self.item_name(-(engine::city_transporter::TRANSPORTER as i8));
+        let list = loaded.session.transporter_cities(unit);
+        let list = list.map_err(|why| why.replace("Transporter", &name))?;
+        let v = self.whole_view().ok_or("No running game")?;
+        let cities: Vec<(Entity, String)> = (list.into_iter())
+            .map(|city| {
+                let mut known = v.observation.cities.iter();
+                let label = known.find(|c| c.index == city.slot).map(|c| {
+                    let (map, _) = split((c.x, c.y));
+                    format!("{} — {}", c.name, self.map_name(map))
+                });
+                (city, label.unwrap_or_else(|| format!("City {}", city.slot)))
+            })
+            .collect();
+        let only = (cities.len() == 1).then(|| cities[0].0.slot as i32);
+        self.page = 0;
+        self.open(Modal::CityTransport { unit, cities });
+        self.choice = only;
         Ok(())
     }
 

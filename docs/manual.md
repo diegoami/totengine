@@ -793,7 +793,8 @@ costs such a city its whole garrison. ToTEngine plays as if the ground were mark
 unit can come to, and after **Pick on map** you may change the map with **.** and click any place there. The unit walks
 to the nearest way it can use, crosses and goes on by itself. It knows the passages you have seen.
 
-Not there yet: leaving a city by its own Transporter. Loading a long game takes longer than on one map: about twenty seconds after 140 turns.
+Out of a city **N** leads to a city of yours on another map if both have the building for it, the Astral Portal in Midgard,
+the Transporter elsewhere. Each city sends or takes one unit a turn, ships too, and the unit keeps its movement. Loading a long game takes longer than on one map: about twenty seconds after 140 turns.
 
 Barbarians act in every game: they march, take cities and spoil land.
 Before one walks into a city of yours that has no unit in it, their

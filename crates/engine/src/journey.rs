@@ -255,12 +255,12 @@ impl WorldState {
     }
 
     /// A unit under a Go To has come to the end of a part of its journey: it crosses if the next one is on another map, and
-    /// has that part, or its orders end. False where there is nothing of that kind to do.
+    /// has that part, or its orders end. False where there is nothing of that kind to do. The unit has movement left.
     pub(crate) fn go_through(&mut self, rules: &Rules, unit: usize) -> bool {
         let u = &self.units[unit];
         let (id, civ) = (u.id, u.owner);
         let journey = self.journey_of(unit);
-        let Some(j) = journey.filter(|j| (u.x, u.y) == j.passage && u.moves_left > 0) else {
+        let Some(j) = journey.filter(|j| (u.x, u.y) == j.passage) else {
             return false;
         };
         self.journeys.remove(&unit);
@@ -462,6 +462,8 @@ mod tests {
         computer.human_mask = 0;
         let list = computer.goto_city_list(&rules, unit, true).cities;
         assert!(list.iter().all(|&c| map_of(computer.cities[c].y) == 0));
+        assert!(computer.start_goto(&rules, 3, unit, goal).is_err());
+        assert!(computer.journeys.is_empty());
         w.start_goto(&rules, 3, unit, goal).unwrap();
         let (_, maps) = walk(&mut w, &rules, unit);
         assert_eq!((w.units[unit].x, w.units[unit].y), goal);

@@ -388,7 +388,7 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 
 No change of a format: the order log and the checkpoint have one new word, `transporter`, as they got `cross`.
 
-**Open:** barbarians who go to another map (`0x509a51`); leaving a city by its Transporter.
+**Open:** barbarians who go to another map (`0x509a51`).
 
 **`ai-visit-scenario.json` renewed.** It did not regenerate since `ecffd68b` (the barbarians' cities stop where more than sixteen of their units stand), which changes the play of new games on purpose. It did not at `9d710bbb` either, which wrote it: that commit plays 1,220 visits, the file said 1,252; why is not known. Now 1,202 of 1,216 are equal; before it was 1,238 of 1,252.
 
@@ -416,11 +416,35 @@ No new word in the order log: `goto` names the map of its place already. No form
 
 **docs/evidence/mutations/README.md**
 
-> `journey.json` (`crates/engine/src/journey.rs`, filter `journey::`): 7; `journey-list.json` (`goto_list.rs`) and `journey-goto.json` (`goto.rs`), same filter: 2.
+> `journey.json` (`crates/engine/src/journey.rs`, filter `journey::`): 6; `journey-list.json` (`goto_list.rs`) and `journey-goto.json` (`goto.rs`), same filter: 2.
 
 **CHANGELOG.md**, Added
 
 > Go To (**G**) leads to other maps in games on all maps.
+
+## Out of a city by its Transporter (2026-12-28)
+
+**What a player sees.** In a city N asks for one of the own cities on other maps with the building (improvement 35, Midgard's Astral Portal). One unit a turn for each city.
+
+**Native** (`tools/city_transporter_check.py`, 800 contexts): the command `0x549ce7` in a city with the executor `0x4a8bdf`: the list, the marks of both cities, the unit's place. The unit keeps its movement and its orders, and no enemy interrupts, though the original has a question and a notice for that: it wants the enemy on the maps of both cities at once. **Static:** the original's menu asks for the building in the unit's own city (`0x4c0224`); the owner's city pass clears the marks (`0x470b5a`).
+
+**Policy.** A unit without movement does not go. A ship's cargo stays in the city, awake.
+
+One new word in the order log and the checkpoint, `transport`.
+
+**Open:** a computer's city with the building fetches a unit from another map when it chooses what to build (`0x480561..0x480c63`, read, not ported).
+
+**docs/evidence/README.md**
+
+> [`city-transporter.json`](city-transporter.json) and [`city-transporter-vectors.txt`](city-transporter-vectors.txt) (`tools/city_transporter_check.py`): out of a city by its Transporter, 800 contexts; replayed by `native_city_transporter_vectors`.
+
+**docs/evidence/mutations/README.md**
+
+> `city-transporter.json` (`crates/engine/src/city_transporter.rs`, filter `city_transporter`): 10.
+
+**CHANGELOG.md**, Added
+
+> In games on all maps a unit leaves a city by its Transporter (**N**).
 
 ## Order
 

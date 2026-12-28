@@ -6,10 +6,10 @@
   "source_sha256": {
     "crates/tot-kit/src/events.rs": "65ea2cf9fbf0c20f666be9e818490276f6307d397da4b877db85aa5f221bc216",
     "crates/tot-kit/src/sav.rs": "267dc47ee77f2c9f71ff45f59bbcebd71858123aeafb713c050df3a8ad8413a6",
-    "crates/engine/src/events.rs": "8d0dc09e0c3531fc4460b8537fae86c9ed644de4f1e369eafcb3c6b7acb03f89",
+    "crates/engine/src/events.rs": "7bea17e4baaf9c1a6e11bcbe19c31111f5ef60c7913706ede26224b63aa05609",
     "crates/engine/src/effects.rs": "eecdbb146229d3b7bc5ce66387ce9c354a2fbf1b12bf951a4d116bd083c30bbd",
-    "crates/engine/src/turn.rs": "682ea11fc8f5f11f00f98bc2fbf53f9db5bab80c25447c56186232b4556bd2d9",
-    "crates/engine/src/player.rs": "98f1b01075a5ad43a08498f02a12092be1428900007140361c8c7c93d5e75618",
+    "crates/engine/src/turn.rs": "8f8ab73dca444ee16a16b0aebf2bdb2d93e31cd75ea052deadfd1b191c527833",
+    "crates/engine/src/player.rs": "0a0e0835ab43f128c86e834d4a1900b21667424ba44391cd7990a7dafea0bfb4",
     "crates/engine/src/human.rs": "42a0268b1e33731767584190cc9ecf8bcc0997ea4c1e773e3453e17523e236b3",
     "crates/engine/src/human/checkpoint.rs": "866774f0944770191d1c12757b582f7efcc716732954cc171cc3728654e0a388",
     "crates/engine/src/lib.rs": "e26ca9366e4d48be90c61cc694fc3e3f6a2f49f4db0f22ed1e53aad2be8b74ef",

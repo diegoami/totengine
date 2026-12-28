@@ -277,6 +277,9 @@ when a later fix added breakages.
 | `marks.json`, `marks-units.json` | `crates/totui/src/client/marks.rs`, `selection.rs` | `marks` (`-p totui --lib`) | 6 |
 | `menus.json` | `crates/totui/src/client/chrome.rs` | `client` (`-p totui --lib`) | 5 |
 | `asking.json` | `crates/totui/src/client/asking.rs` | `asking` (`-p totui --lib`) | 7 |
+| `put-off.json`, `ground-names.json` | `crates/totui/src/client/mod.rs`, `tips.rs` | `tests::asking` (`-p totui --lib`) | 4 |
+| `reading.json`, `list-more.json` | `crates/totui/src/client/reading.rs`, `watch/list.rs` | `own_list` (`-p totui --lib`) | 11 |
+| `watch-result.json` | `crates/totui/src/client/watch.rs` | `the_result_stays` (`-p totui --lib`) | 1 |
 | `noticed.json`, `noticed-ai*.json`, `noticed-movement.json`, `-removal.json`, `-bribe.json`, `-airdrop.json`, `-capture.json` | `crates/engine/src/native_ai/noticed.rs`, `native_ai.rs`, `native_ai/…` and the module each names | `native_ai::` | 42 |
 | `road-search.json` | `crates/engine/src/connections.rs` | `connections` | 6 |
 | `whole-talks.json` | `crates/engine/src/native_ai/parley/whole.rs` | `native_ai::parley` | 92 |

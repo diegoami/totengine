@@ -131,6 +131,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **A scenario's opening** can be read in one box, page by page, before the first choice, and an entry of the list that is cut says "… more".
+- **The result of a watched scenario stays** until it is answered. It closed after 20 seconds, and the game played on.
 - **"West Romans, our character"**: when the Fall of Rome is watched, a computer player with a plan can take West Rome's seat. It sells the buildings that do not earn their keep and sends Diplomats to buy cities, what was lost first; then the original's AI plays the rest of the turn. It sees what its civilization sees and pays what a person pays. Of 60 fresh games it won 54, the original's AI in the same seat 9. ◊ in *Who plays whom*, or `--bots=original-units-1,1=character-1`.
 - **The American Revolution won by hand as the British**, a marginal victory with 28 points: plan, diary and recorded game in `docs/play/independence`.
 - **A better computer player of our own to watch, `builtin-2`**: it guards its border cities, gathers its armies and weighs its battles, and spends its gold. In one seat among the original's AI it ends with about three times the points of `builtin-1`. For scenarios nobody plays yet: `totplay --watch=FallRome/ROMFALL.scn --seed=1081 --bots=original-units-1,7=builtin-2 --follow=Huns`, or a click on a seat in *Who plays whom*.

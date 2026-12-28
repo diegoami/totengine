@@ -13,7 +13,9 @@ const SCRIPT: &str = "
       return got
     end
     civ.scen.onScenarioLoaded(function()
-      for x = 4, 8, 2 do civ.createUnit(civ.getUnitType(2), civ.getTribe(1), civ.getTile(x, 2, 0)) end
+      for x = 4, 6, 2 do civ.createUnit(civ.getUnitType(2), civ.getTribe(1), civ.getTile(x, 2, 0)) end
+      civ.ui.text('first this')
+      civ.ui.text('side ' .. box('Which side?', 1, 2, 0) .. ' ' .. civ.getTurn())
     end)
     civ.scen.onTurn(function(turn)
       if turn == 2 then civ.ui.text('got ' .. box('Which way?', 40, 3, 2)) end
@@ -76,6 +78,28 @@ fn on(c: &mut Client) {
 fn a_person_answers_a_script_and_its_keys() {
     let f = Fixture::new();
     let mut c = begun(&f);
+    // Asked as the scenario begins, before its opening events, once what was told before is read.
+    let mut told = false;
+    let mut patience = 30;
+    while !matches!(c.modal, Some(Modal::Script(_))) {
+        if let Some(Modal::Notice { lines, .. }) = &c.modal {
+            told |= lines.contains(&"first this".to_string());
+        }
+        key(&mut c, "Enter");
+        patience -= 1;
+        let v = c.view().unwrap();
+        assert!(patience > 0, "{:?} {:?} {:?} {}", v.decision, v.phase, v.event_texts, c.status);
+    }
+    assert!(told);
+    assert!(
+        labels(&c).contains(&"● Choice 1".into()),
+        "{:?}",
+        labels(&c)
+    );
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    let texts = c.view().unwrap().event_texts;
+    assert!(texts.contains(&"side 20 1".into()), "{texts:?}");
     on(&mut c);
     c.order(Command::EndTurn).unwrap();
     c.advancing = true;

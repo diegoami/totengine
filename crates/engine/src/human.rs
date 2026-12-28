@@ -3156,7 +3156,12 @@ impl HumanSession {
         if matches!(self.decision, Some(Decision::Script { .. }))
             && !matches!(
                 request.command,
-                Command::AnswerScript { .. } | Command::Retire
+                // A script can ask as the scenario begins, before all is said that a new game says.
+                Command::AnswerScript { .. }
+                    | Command::Retire
+                    | Command::OpeningEvents
+                    | Command::CloseTerrain
+                    | Command::CityNames { .. }
             )
         {
             return Err("a script of the scenario waits for an answer");

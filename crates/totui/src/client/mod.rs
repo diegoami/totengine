@@ -1224,7 +1224,12 @@ impl Client {
                 gold,
                 about,
             }) => self.open_emissary(id, civ, key, gold, about),
-            Some(Decision::Script { id, question }) => self.open_script_box(id, question),
+            Some(Decision::Script { id, question }) => {
+                let serial = self.view().map_or(0, |v| v.event_serial);
+                if self.event_boxes.is_empty() && serial == self.event_seen {
+                    self.open_script_box(id, question);
+                }
+            }
             None => self.open_long_move(),
         }
     }
@@ -1345,11 +1350,17 @@ impl Client {
             }
             return;
         }
-        if self.event_boxes.is_empty()
-            || self.modal.is_some()
+        if self.modal.is_some()
             || self.city_open
             || !matches!(v.phase, Phase::Human | Phase::GameOver)
         {
+            return;
+        }
+        if self.event_boxes.is_empty() {
+            // What a script told before it asks has been read now.
+            if matches!(v.decision, Some(Decision::Script { .. })) {
+                self.required();
+            }
             return;
         }
         let text = self.event_boxes.remove(0);

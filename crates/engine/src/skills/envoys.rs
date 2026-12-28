@@ -9,6 +9,7 @@ use crate::ai::AiV0;
 use crate::movement::OCEAN_TERRAIN;
 use crate::placement::diamond_distance;
 use crate::player::{CityView, Observation, Order, OrderResult, UnitView};
+use crate::terrain_work::impassable;
 use crate::totpp::ways::Cost;
 use crate::WorldState;
 use std::cmp::Reverse;
@@ -69,7 +70,8 @@ struct Prey {
 pub(crate) struct Envoys {
     mission: Mission,
     kinds: Vec<Kind>,
-    ground: Vec<u32>,
+    /// What a step onto each ground costs in moves; `None` where nobody walks. A scenario may have sixteen kinds.
+    ground: [Option<u32>; 16],
     /// Knows what can be built.
     builder: AiV0,
     turn: i16,
@@ -103,9 +105,10 @@ impl Envoys {
         Self {
             mission,
             kinds: (0..rules.unit_names().len()).map(kind).collect(),
-            ground: (0..=OCEAN_TERRAIN.into())
-                .map(|t| rules.terrain_move_cost(t).unwrap_or(1).max(1))
-                .collect(),
+            ground: std::array::from_fn(|t| {
+                let walked = t != usize::from(OCEAN_TERRAIN) && !impassable(rules, t);
+                walked.then(|| rules.terrain_move_cost(t).unwrap_or(1).max(1))
+            }),
             builder: AiV0::new(rules, seed, civ),
             turn: i16::MIN,
             once: HashSet::new(),
@@ -140,8 +143,9 @@ impl Envoys {
     /// What a step onto known ground costs a unit on foot, as far as the civ sees.
     fn step(&self, obs: &Observation, from: Tile, to: Tile) -> Option<u32> {
         let (a, b) = (Self::at(obs, from)?, Self::at(obs, to)?);
-        let ground = obs.seen[b].filter(|t| t.terrain != OCEAN_TERRAIN)?;
-        let whole = self.ground[usize::from(ground.terrain)] * obs.movement_parts;
+        let ground = obs.seen[b]?;
+        let moves = self.ground.get(usize::from(ground.terrain)).copied()??;
+        let whole = moves * obs.movement_parts;
         let Some(left) = obs.seen[a] else {
             return Some(whole);
         };

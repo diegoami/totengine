@@ -2,6 +2,7 @@
 //! scenario, as the original shows it once the file is chosen (`civ2.bak` `0x437740..0x437876`, the same at `0x41cb27`
 //! and `0x4fae28`). `%STRING0` is the scenario's own name, `%STRING1` and `%STRING2` are its first and last date.
 //! The file belongs to the installation: it is read with bounds, and what is not understood stays as it is written.
+use super::readme::windows_text;
 use super::{child, contained, decode, read};
 use image::{imageops, RgbaImage};
 use std::path::Path;
@@ -84,23 +85,6 @@ pub fn beside(home: &Path, relative: &str, strings: [&str; 3]) -> Option<Introdu
         return None;
     }
     read_box(&windows_text(&read(&path).ok()?), strings)
-}
-
-/// The bytes as Windows wrote them, with its quotation marks and dashes.
-fn windows_text(bytes: &[u8]) -> String {
-    let letter = |&b: &u8| match b {
-        0x85 => '…',
-        0x91 => '‘',
-        0x92 => '’',
-        0x93 => '“',
-        0x94 => '”',
-        0x95 => '•',
-        0x96 => '–',
-        0x97 => '—',
-        0x80..=0x9f => ' ',
-        b => b as char,
-    };
-    bytes.iter().map(letter).collect()
 }
 
 /// `^` begins a new line and `^^` a centred one; a line without either goes on with the line before. Empty lines stay

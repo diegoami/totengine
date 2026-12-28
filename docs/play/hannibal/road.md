@@ -17,6 +17,14 @@ landing in Carthage. In the practice games Rome fell before that landing mattere
 ReadMe and his messages name the cities, and the program was taught not to take them early. Practice seeds 41 to 47: the author's victory in all seven, on turns 63 to 69.
 Two of them (43 and 44) hung at first in an endless loop, a man aboard a ship who was ordered to storm a town; that was mended and they were played anew.
 
+**To watch:** `road-seed41.orders`, a practice game, 29,609 orders, played on the build of commit `f572cf8`. The author's victory on turn 64, with 46 points; 22 of the 38 attacks on
+Rome won. Given again to a new game it ends in the same way on the same turn, and the viewer shows Rome fall and the author's last words. A game that ends by an
+event has no board number in its record, so "the same board to the last unit" is not proved here.
+
+```sh
+cargo run --release -p totui --bin totplay -- --replay=docs/play/hannibal/road-seed41.orders --film
+```
+
 ## The judgement
 
 **Fixed on 2026-12-28, and pushed before any of its seeds was played:**

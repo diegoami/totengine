@@ -342,7 +342,7 @@ impl WorldState {
                 self.movement_allowance(rules, usize::from(u.type_id), new_owner, u.damage);
             let u = &mut self.units[k];
             u.owner = new_owner;
-            u.home = city as u8;
+            u.home = city as u16;
             u.moves_left = allowance;
             if u.orders != 1 && u.orders != 2 {
                 u.orders = 0xff;
@@ -438,7 +438,7 @@ mod tests {
                 w.map.improvements[i] = 0x04;
             }
             for u in &mut w.units {
-                u.home = 255;
+                u.home = crate::NO_HOME;
                 u.orders = 0;
             }
             let (ux, uy) = f[43].split_once(':').unwrap();

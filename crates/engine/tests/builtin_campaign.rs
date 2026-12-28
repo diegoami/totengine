@@ -207,7 +207,7 @@ fn army_occupies_a_cleared_city_and_transfers_its_economy() {
     army.x = 6;
     army.y = 4;
     army.moves_left = 3;
-    army.home = 255;
+    army.home = engine::NO_HOME;
     let mut defender = army.clone();
     defender.id = 2;
     defender.owner = 2;
@@ -315,7 +315,7 @@ fn a_captured_city_raises_the_victims_partisans_around_it() {
         army.x = 6;
         army.y = 4;
         army.moves_left = 3;
-        army.home = 255;
+        army.home = engine::NO_HOME;
         w.units = vec![army];
         w.governments[2] = 6;
         w.governments[1] = 1;
@@ -385,7 +385,7 @@ fn a_captured_build_the_conquest_advance_unlocks_is_kept() {
     army.x = 6;
     army.y = 4;
     army.moves_left = 3;
-    army.home = 255;
+    army.home = engine::NO_HOME;
     w.units = vec![army];
     w.human_mask |= 1 << 1;
     w.governments[1] = 6;
@@ -434,7 +434,7 @@ fn a_human_captor_keeps_a_buildable_production_or_takes_a_defender() {
         army.x = 6;
         army.y = 4;
         army.moves_left = 3;
-        army.home = 255;
+        army.home = engine::NO_HOME;
         w.units = vec![army];
         w.human_mask |= 1 << 1;
         w.governments[1] = 6;
@@ -568,7 +568,7 @@ fn losing_the_palace_city_splits_a_large_civ_in_a_civil_war() {
     army.x = 6;
     army.y = 4;
     army.moves_left = 3;
-    army.home = 255;
+    army.home = engine::NO_HOME;
     // A tile of two civs holds two stacks: a unit of the civ at war homed to a rebel city and a third
     // civ's unit on the same tile (milestone review #719, #721).
     let mut rebel = army.clone();
@@ -581,7 +581,7 @@ fn losing_the_palace_city_splits_a_large_civ_in_a_civil_war() {
     let mut bystander = rebel.clone();
     bystander.id = 3;
     bystander.owner = 3;
-    bystander.home = 255;
+    bystander.home = engine::NO_HOME;
     w.units = vec![army, rebel, bystander];
     w.treasury[2] = 1000;
     w.techs[2] = [0xff; 13];
@@ -693,7 +693,7 @@ fn size_one_occupation_destroys_city_routes_and_wonders_without_killing_attacker
     army.x = 6;
     army.y = 4;
     army.moves_left = 3;
-    army.home = 255;
+    army.home = engine::NO_HOME;
     w.units = vec![army];
     assert_eq!(
         w.apply_order(&rules, None, 1, Order::OccupyCity { unit: 0, city: 0 }),

@@ -318,7 +318,7 @@ fn operators_on_long_texts_are_stopped_by_the_clock() {
         let mut stage = Stage::new(&format!(
             "local a, b = string.rep('a', 1 << 24) .. 'x', string.rep('a', 1 << 24) .. 'y'
             civ.scen.onTurn(function() while true do pcall(function() while true do {line} end end) end end)
-            civ.scen.onScenarioLoaded(function() civ.ui.text('well') end)"
+            civ.scen.onScenarioLoaded(function() for i = 1, 20000 do end civ.ui.text('well') end)"
         ));
         stage.host.shared.allow_ms(300);
         let start = std::time::Instant::now();

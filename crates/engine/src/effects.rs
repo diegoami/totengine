@@ -400,7 +400,7 @@ impl WorldState {
                             .position(|c| c.city_id != 0 && c.name.trim().eq_ignore_ascii_case(h))
                     })
                     .filter(|&k| (self.cities[k].owner & 0x0F) as u8 == civ)
-                    .map_or(0xff, |k| k as u8);
+                    .map_or(crate::NO_HOME, |k| k as u16);
                 let mut created = Vec::new();
                 let mut first_at = None;
                 for _ in 0..*count {
@@ -1339,7 +1339,7 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
         (w.cities[2].x, w.cities[2].y, w.cities[2].city_id) = (6, 2, 3);
         w.cities[1].city_id = 2;
         w.cities[2].buildings[0] |= 1 << crate::founding::PALACE;
-        (w.units[0].x, w.units[0].y, w.units[0].home) = (4, 2, 0xff);
+        (w.units[0].x, w.units[0].y, w.units[0].home) = (4, 2, crate::NO_HOME);
         (w.units[1].x, w.units[1].y) = (4, 0);
         (w, rules)
     }
@@ -1453,7 +1453,7 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
             panic!()
         };
         assert_eq!(at, (4, 0));
-        assert_eq!(w.units[first].home, 0xff, "City1 is not theirs");
+        assert_eq!(w.units[first].home, crate::NO_HOME, "City1 is not theirs");
     }
 
     /// Every case of `tools/create_unit_check.py`, the original's handler whole: where each unit
@@ -1517,7 +1517,7 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
             let stand = |x: i32, y: i32, owner: i32, id: u32| {
                 let mut u = unit.clone();
                 (u.x, u.y, u.owner, u.id) = (x as u16, y as u16, owner as u8, id);
-                (u.type_id, u.home) = (5, 0xff);
+                (u.type_id, u.home) = (5, crate::NO_HOME);
                 u
             };
             let living = rows(f[4]);

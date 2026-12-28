@@ -139,8 +139,8 @@ pub fn disband_allowed(human_owned: bool, advanced_flags: u8) -> bool {
 }
 
 /// Whether Set Home City may rehome the unit in a city (`0x5488bf`).
-pub fn rehome_allowed(role: u8, home: u8) -> bool {
-    !(role == 7 && home != 0xff)
+pub fn rehome_allowed(role: u8, home: u16) -> bool {
+    !(role == 7 && home != crate::NO_HOME)
 }
 
 /// Native neighbour order `0x5d1600/0x5d1610`: eight neighbours, then the tile.
@@ -334,7 +334,7 @@ impl WorldState {
         if !rehome_allowed(role, home) {
             return Err("a caravan keeps its home city");
         }
-        self.units[unit].home = city as u8;
+        self.units[unit].home = city as u16;
         Ok(city)
     }
 
@@ -725,11 +725,16 @@ mod tests {
                 n(3),
                 n(4),
                 n(5) as u8,
-                n(6) as u8,
+                crate::home_of_byte(n(6) as u8),
                 n(7) != 0,
             );
-            let (removed, shields_after, home_after, go_home, keys) =
-                (n(8) != 0, n(9), n(10) as u8, n(11) != 0, f[12]);
+            let (removed, shields_after, home_after, go_home, keys) = (
+                n(8) != 0,
+                n(9),
+                crate::home_of_byte(n(10) as u8),
+                n(11) != 0,
+                f[12],
+            );
             if f[0] == "disband" {
                 // Every vector is a human-owned unit.
                 let allowed = disband_allowed(true, if nondisbandable { 2 } else { 0 });
@@ -787,7 +792,7 @@ mod tests {
             w.rehome_unit(&rules, 1, 1),
             Err("a caravan keeps its home city")
         );
-        w.units[1].home = 0xff;
+        w.units[1].home = crate::NO_HOME;
         assert_eq!(w.rehome_unit(&rules, 1, 1), Ok(4));
         assert_eq!(w.units[1].home, 4);
         // Non-disbandable binds human owners only.

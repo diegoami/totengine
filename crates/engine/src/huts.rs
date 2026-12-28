@@ -252,7 +252,7 @@ impl WorldState {
                 automated: false,
                 goto: None,
                 carrier: None,
-                home: 0xff,
+                home: crate::NO_HOME,
                 id: 0,
             },
         )
@@ -390,7 +390,7 @@ impl WorldState {
                         .filter(|v| {
                             v.id != 0
                                 && v.owner == civ
-                                && v.home == 0xff
+                                && v.home == crate::NO_HOME
                                 && rules.unit_role(v.type_id as usize) == Some(ROLE_SETTLE)
                         })
                         .count();
@@ -527,7 +527,7 @@ impl WorldState {
                         .filter(|v| {
                             v.id != 0
                                 && v.owner == civ
-                                && v.home == 0xff
+                                && v.home == crate::NO_HOME
                                 && rules.unit_role(v.type_id as usize) == Some(ROLE_SETTLE)
                         })
                         .count() as i32;

@@ -370,7 +370,7 @@ mod tests {
             let u = &mut w.units[slot];
             (u.type_id, u.owner, u.id) = (r[1] as u8, r[2] as u8, 100 + slot as u32);
             (u.x, u.y, u.orders) = (r[3] as u16, r[4] as u16, r[5] as u8);
-            (u.goto, u.damage, u.carrier, u.home) = (None, r[7] as u8, None, 255);
+            (u.goto, u.damage, u.carrier, u.home) = (None, r[7] as u8, None, crate::NO_HOME);
             (u.moved, u.paradropped, u.veteran) = (false, r[8] & 0x10 != 0, false);
             flag100[slot] = r[8] & 0x100 != 0;
             initial.push((slot, u.orders));

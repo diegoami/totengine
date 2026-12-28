@@ -173,7 +173,7 @@ impl WorldState {
         let moves_left = self.movement_allowance(rules, type_id, briber, damage);
         let u = &mut self.units[target];
         u.owner = briber;
-        u.home = home.map_or(0xff, |(c, _)| c as u8);
+        u.home = home.map_or(crate::NO_HOME, |(c, _)| c as u16);
         u.moves_left = moves_left;
         u.orders = crate::unit_orders::NONE;
         self.notice(target, owner);

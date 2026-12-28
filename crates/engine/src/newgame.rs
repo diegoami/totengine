@@ -239,7 +239,7 @@ pub(crate) fn generate_for(
             automated: false,
             goto: None,
             carrier: None,
-            home: 0xff,
+            home: crate::NO_HOME,
             id: units.len() as u32 + 1,
         });
     }

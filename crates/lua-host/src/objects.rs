@@ -491,7 +491,10 @@ pub fn get(shared: &Shared, lua: &Lua, w: &WorldState, of: &Value, key: &Value) 
                 "z" => int(engine::several_maps::map_of(u.y) as i64),
                 "owner" => some(lua, tribe(u.owner.into())),
                 "ownerId" => int(u.owner),
-                "homeCity" => some(lua, (u.home != 0xff).then_some(Obj::City(u.home.into()))),
+                "homeCity" => some(
+                    lua,
+                    (u.home != engine::NO_HOME).then_some(Obj::City(u.home)),
+                ),
                 "damage" => int(u.damage as i8),
                 "hitpoints" => int(hit_points(rules, &u)),
                 "moveSpent" => {
@@ -1124,8 +1127,8 @@ pub fn set(
                 "veteran" => u.veteran = truth(value),
                 "homeCity" => {
                     u.home = match (value, object(value)) {
-                        (Value::Nil, _) => 0xff,
-                        (_, Some(Obj::City(id))) => id as u8,
+                        (Value::Nil, _) => engine::NO_HOME,
+                        (_, Some(Obj::City(id))) => id,
                         _ => return Err(expected("city", value)),
                     }
                 }

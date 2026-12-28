@@ -2766,8 +2766,9 @@ impl HumanSession {
                     let home = self.game.world.units[u.index].home;
                     (
                         u.index,
-                        (home != 0xFF && usize::from(home) < self.game.world.cities.len())
-                            .then_some(usize::from(home)),
+                        (home != crate::NO_HOME
+                            && usize::from(home) < self.game.world.cities.len())
+                        .then_some(usize::from(home)),
                     )
                 })
                 .collect(),

@@ -642,7 +642,7 @@ pub(crate) mod no_schism_tests {
             w.map.owner[at] = 2;
         }
         let mut army = w.units[0].clone();
-        (army.id, army.type_id, army.owner, army.home) = (1, 1, 1, 255);
+        (army.id, army.type_id, army.owner, army.home) = (1, 1, 1, crate::NO_HOME);
         (army.x, army.y, army.moves_left, army.goto) = (6, 4, 3, None);
         (army.orders, army.carrier) = (crate::unit_orders::NONE, None);
         w.units = vec![army];
@@ -1007,7 +1007,8 @@ mod after_the_war_tests {
                 .map(|(i, v)| {
                     let mut u = unit.clone();
                     (u.x, u.y, u.id, u.type_id) = (v[0] as u16, v[1] as u16, i as u32 + 1, 2);
-                    (u.owner, u.home, u.stack_pos) = (v[2] as u8, v[3] as u8, 0);
+                    (u.owner, u.home, u.stack_pos) =
+                        (v[2] as u8, crate::home_of_byte(v[3] as u8), 0);
                     u
                 })
                 .collect();

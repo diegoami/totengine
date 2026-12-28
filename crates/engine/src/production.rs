@@ -256,7 +256,7 @@ impl WorldState {
                     automated: false,
                     goto: None,
                     carrier: None,
-                    home: idx as u8,
+                    home: idx as u16,
                     id: 0,
                 },
             )?;

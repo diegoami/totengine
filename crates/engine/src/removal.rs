@@ -44,7 +44,7 @@ impl WorldState {
                 continue;
             }
             if unit.type_id == 9 {
-                self.units[k].home = 255;
+                self.units[k].home = crate::NO_HOME;
                 continue;
             }
             if self.human_mask & (1 << unit.owner) == 0 {
@@ -65,7 +65,7 @@ impl WorldState {
                         })
                         .count();
                     if rules.unit_role(unit.type_id as usize) == Some(1) && defenders == 1 {
-                        self.units[k].home = other as u8;
+                        self.units[k].home = other as u16;
                         continue;
                     }
                     self.cities[other].flags |= 0x20;
@@ -374,7 +374,8 @@ mod dispatcher_tests {
                 }
                 let mut u = unit_t.clone();
                 u.id = 500 + k;
-                (u.x, u.y, u.owner, u.type_id, u.home) = (x, y, owner, kind, home);
+                (u.x, u.y, u.owner, u.type_id, u.home) =
+                    (x, y, owner, kind, crate::home_of_byte(home));
                 units.push(u);
             }
             // Stack positions per tile in slot order.
@@ -397,7 +398,7 @@ mod dispatcher_tests {
                     map: 0,
                     owner: u.owner as i8,
                     kind: u.type_id,
-                    home: u.home,
+                    home: u.home as u8,
                     live: true,
                     prev: -1,
                     next: -1,
@@ -448,8 +449,10 @@ mod dispatcher_tests {
                         .get(&(UNITS + 40 * i as u32 + 0x12))
                         .copied()
                         .unwrap_or(inputs.units[i].home);
+                    let home = crate::home_of_byte(home);
                     assert_eq!(u.home, home, "seed {seed}: unit {i} home");
-                    rehomed += usize::from(home != inputs.units[i].home && home != 0xff);
+                    rehomed +=
+                        usize::from(u.home as u8 != inputs.units[i].home && home != crate::NO_HOME);
                 } else {
                     deleted += 1;
                 }

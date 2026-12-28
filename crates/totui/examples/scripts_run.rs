@@ -42,6 +42,12 @@ fn main() -> Result<(), String> {
     let all = s.view().observation.units.len();
     let cities = s.view().observation.cities.len();
     println!("{all} units in all, with the barbarians', and {cities} cities");
+    // The orders, their results and a checksum of the world for each round: two builds that play alike have the same.
+    let log = s.order_log().as_bytes();
+    let mark = log.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+        (h ^ u64::from(*b)).wrapping_mul(0x0000_0100_0000_01b3)
+    });
+    println!("log of {} bytes, mark {mark:016x}", log.len());
     println!("turn {turn} after {:.1} s", start.elapsed().as_secs_f64());
     Ok(())
 }

@@ -1558,7 +1558,7 @@ fn defense_support_lines_count_homes_and_shields_and_stay_inert() {
             u.id = 9_000;
             u
         });
-    for (n, home) in [(0u32, city.index as u8), (1, 0xFF)] {
+    for (n, home) in [(0u32, city.index as u16), (1, crate::NO_HOME)] {
         let mut u = proto.clone();
         (u.id, u.owner, u.x, u.y, u.home) = (9_100 + n, s.human, city.x, city.y, home);
         u.type_id = 0;

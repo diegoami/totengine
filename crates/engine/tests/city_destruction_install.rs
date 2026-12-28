@@ -20,7 +20,7 @@ fn original_city_destruction_state() {
         w.human_mask = v[0] as u8;
         let target = v[1] as usize;
         for u in &mut w.units {
-            u.home = target as u8;
+            u.home = target as u16;
         }
         w.units[0].type_id = 9;
         for c in &mut w.cities {

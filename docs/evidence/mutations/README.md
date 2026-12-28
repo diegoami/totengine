@@ -411,6 +411,8 @@ when a later fix added breakages.
 | `pollution-news.json` | `crates/totui/src/client/news.rs` | `pollut`, with `-p totui` in place of `-p engine` | 12 |
 | `lua-machine.json` | `crates/lua-host/src/machine.rs` | `tests` (`-p lua-host --lib`) | 19 |
 | `lua-prelude.json` | `crates/lua-host/src/lua/prelude.lua` | `tests` (`-p lua-host --lib`) | 19 |
+| `lua-speed.json` | `crates/lua-host/src/lua/prelude.lua` | `tests` (`-p lua-host --lib`) | 8 |
+| `lua-eyes.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 4 |
 | `lua-objects.json` | `crates/lua-host/src/objects.rs` | `tests` (`-p lua-host --lib`) | 12 |
 | `lua-scripts.json` | `crates/engine/src/scripts.rs` | `tests` (`-p lua-host --lib`) | 11 |
 | `lua-copies.json` | `crates/engine/src/scripts.rs` | `scripts_` | 4 |

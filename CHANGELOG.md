@@ -13,6 +13,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Performance
 
+- Warring States plays about twice as fast: a round against `builtin-1` takes about 4 seconds instead of 7 to 8.
 - ToTEngine's own AI is shown what its cities bring in only while it decides what to build: another 1.5 to 4.5 times as fast.
 - Games with many cities or trade routes play about twice as fast with ToTEngine's own AI.
 - The computer's turns are faster, most of all with ToTEngine's own AI: the tree of advances is built once.

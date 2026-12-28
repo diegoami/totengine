@@ -263,6 +263,11 @@ impl Rules {
         }
     }
 
+    /// How many unit types there are.
+    pub fn unit_count(&self) -> usize {
+        self.section("UNITS").map_or(0, |s| s.rows.len())
+    }
+
     pub fn unit_names(&self) -> Vec<&str> {
         self.section("UNITS")
             .map(|s| s.rows.iter().map(|r| r[0].as_str()).collect())

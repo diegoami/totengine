@@ -304,6 +304,13 @@ fn the_functions_that_count_are_luas_own() {
     );
 }
 
+/// Counted work buys time, to an end: 20 seconds for a script that shows nothing, a minute for one that works.
+#[test]
+fn a_heavy_turn_has_more_time_than_an_idle_one() {
+    let seconds = |work| machine::patience(20_000, work) / 1000;
+    assert_eq!([0, 180_000_000, 1_000_000_000].map(seconds), [20, 56, 60]);
+}
+
 /// What cannot be counted is stopped by the clock, and the hook is left alone from then on.
 #[test]
 fn operators_on_long_texts_are_stopped_by_the_clock() {

@@ -15,18 +15,20 @@ use tot_kit::Rules;
 use crate::objects;
 use crate::pattern::{self, Capture};
 
-/// The most instructions, or as much work in Lua's libraries, of one call from the game. Warring States needs 60 million
+/// The most instructions, or as much work in Lua's libraries, of one call from the game. Warring States needs 180 million
 /// for its heaviest turn; this is some seconds.
 pub const ALLOWANCE: u64 = 1_000_000_000;
-/// The most memory of a script.
+/// The most memory of a script. Warring States comes to 205 MB in 40 turns, the three others stay below 13.
 const MEMORY: usize = 512 * 1024 * 1024;
 /// How often the count is looked at.
 const EVERY: u32 = 1_000;
-/// The emergency stop: as many seconds one call from the game may take. Lua's operators can take long over a text of many
-/// megabytes in one instruction, and nothing can be charged for them. This is not the same on every machine, so a saved
-/// game in which it came to that may not come out the same: no honest scenario comes near it. A build without
-/// optimization is some ten times as slow.
+/// The emergency stop: as many seconds one call from the game may take with little to show for it. Lua's operators can take
+/// long over a text of many megabytes in one instruction, and nothing can be charged for them. Counted work buys time, a
+/// second for each [`PACE`], up to three times as much in all: Warring States' heaviest turn counts 180 million, which is
+/// 3 seconds here and was 16 on a machine with twice as much to do as it could. This is not the same on every machine, so a
+/// saved game in which it came to that may not come out the same. A build without optimization is some ten times as slow.
 const SECONDS: u64 = if cfg!(debug_assertions) { 200 } else { 20 };
+const PACE: u64 = 5_000_000;
 /// The folders a script believes in. Nothing of the kind has to exist.
 pub const HOME: &str = "C:\\ToT";
 const FOLDER: &str = "C:\\ToT\\Scenario\\";
@@ -79,9 +81,9 @@ pub struct Shared {
     seed: u64,
     spent: AtomicU64,
     allowance: AtomicU64,
-    /// When the call began and when it has to end, in milliseconds since `awake`.
+    /// When the call began, in milliseconds since `awake`.
     awake: Instant,
-    until: AtomicU64,
+    began: AtomicU64,
     patience: AtomicU64,
     random: Mutex<CrtRand>,
     clock: AtomicI64,
@@ -121,6 +123,11 @@ fn mix(a: u64, b: u64) -> u64 {
 
 const TOO_LONG: &str = "the script ran too long";
 
+/// How many milliseconds a call may take that has done so much counted work.
+pub fn patience(least: u64, work: u64) -> u64 {
+    (least + work / (PACE / 1000)).min(3 * least)
+}
+
 impl Shared {
     pub fn new(files: Arc<ScriptFiles>, seed: u64) -> Self {
         Self {
@@ -129,7 +136,7 @@ impl Shared {
             spent: AtomicU64::new(0),
             allowance: AtomicU64::new(ALLOWANCE),
             awake: Instant::now(),
-            until: AtomicU64::new(u64::MAX),
+            began: AtomicU64::new(0),
             patience: AtomicU64::new(1000 * SECONDS),
             random: Mutex::new(CrtRand::new(mix(seed, 1) as u32)),
             // A day between 2001 and 2033, by the seed: scripts draw their own seed from the clock.
@@ -152,8 +159,7 @@ impl Shared {
     /// A new call from the game begins.
     pub fn begin(&self) {
         self.spent.store(0, Relaxed);
-        let until = self.now_in_ms().saturating_add(self.patience.load(Relaxed));
-        self.until.store(until, Relaxed);
+        self.began.store(self.now_in_ms(), Relaxed);
     }
 
     #[cfg(test)]
@@ -177,7 +183,8 @@ impl Shared {
     /// Counts work; past the allowance nothing goes on.
     pub fn charge(&self, work: u64) -> std::result::Result<(), String> {
         let before = self.spent.fetch_add(work, Relaxed);
-        let late = self.now_in_ms() > self.until.load(Relaxed);
+        let took = self.now_in_ms().saturating_sub(self.began.load(Relaxed));
+        let late = took > patience(self.patience.load(Relaxed), before);
         if late || before.saturating_add(work) > self.allowance.load(Relaxed) {
             // So that it stays past, however little comes after.
             self.spent.store(u64::MAX / 2, Relaxed);

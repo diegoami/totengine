@@ -59,6 +59,19 @@ pub(crate) fn with_types(count: usize) -> Rules {
     rules
 }
 
+/// [`rules`] with a Diplomat, and its type: a unit of the sixth role.
+pub(crate) fn with_envoy() -> (Rules, u8) {
+    let text = rules_text();
+    let (before, rest) = text.split_once("@UNITS\n").unwrap();
+    let (rows, after) = rest.split_once('@').unwrap();
+    let row = "Envoy, nil, 0, 2., 0, 0a, 0d, 1h, 1f, 3, 0, 6, nil, 000000000000000";
+    let units = format!("{}\n{row}", rows.trim());
+    let rules = tot_kit::parse_rules(&format!("{before}@UNITS\n{units}\n\n@{after}"));
+    let kind = units.lines().filter(|l| !l.trim().is_empty()).count() - 1;
+    assert_eq!(rules.unit_role(kind), Some(6));
+    (rules, kind as u8)
+}
+
 /// [`rules`] with one unit type in the air.
 fn airborne(kind: u8) -> Rules {
     let text = rules_text();

@@ -21,9 +21,16 @@
 //! | Setting | |
 //! | --- | --- |
 //! | `temper A E C` | attack, expand and civilize (-1 to 1), in place of the leader's in `@LEADERS` |
+//! | `purse G` | the plan's: the ported AI's purchases leave G gold alone |
+//! | `envoys N` | the plan's: with N above 0 the civ's Diplomats are the plan's, and the ported unit loop leaves them out |
+//!
+//! With one of the last two the civ has a **plan** ([`Plan`]): a layer of ours gives its own orders before the
+//! ported AI's ([`layer`]). It has no skills yet, so it gives none.
 
 use crate::WorldState;
-use tot_kit::SaveFile;
+use tot_kit::{Rules, SaveFile};
+
+pub(crate) mod layer;
 
 /// The policy's name, and the first line of a sheet.
 pub const POLICY: &str = "character-1";
@@ -31,6 +38,9 @@ pub const POLICY: &str = "character-1";
 /// Our own sheets. None: no setting tried so far made a civ play better (`docs/lab/characters-plan.md`), so the
 /// clients offer no character. No name or text of an installation belongs in one.
 const SHEETS: [&str; 0] = [];
+
+/// The role of Diplomats and Spies in the Rules.
+const ENVOY: u8 = 6;
 
 /// City flags of an objective and of a major objective.
 const OBJECTIVES: u32 = 0x1400_0000;
@@ -47,6 +57,16 @@ pub struct Temper {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Character {
     pub temper: Option<Temper>,
+    pub plan: Option<Plan>,
+}
+
+/// What a plan's layer goes by. All zero, it changes nothing.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Plan {
+    /// Gold the ported AI's purchases leave alone.
+    pub reserve: i32,
+    /// How many Diplomats the plan wants; with none they stay the ported AI's.
+    pub envoys: u8,
 }
 
 /// A character for each civ slot.
@@ -76,9 +96,14 @@ impl Cast {
         self.0[usize::from(civ & 7)] = Character::default();
     }
 
-    /// For the checksum; `None` for a game without characters, whose fingerprint stays as it was.
+    /// For the checksum; `None` for a game without characters, whose fingerprint stays as it was. A plan of zeros
+    /// changes nothing and leaves no mark.
     pub(crate) fn digest(&self) -> Option<String> {
-        (*self != Self::default()).then(|| format!("{:?}", self.0))
+        let mut cast = *self;
+        for character in &mut cast.0 {
+            character.plan = character.plan.filter(|p| *p != Plan::default());
+        }
+        (cast != Self::default()).then(|| format!("{:?}", cast.0))
     }
 }
 
@@ -139,6 +164,16 @@ impl Cast {
                     return Err("a second temper for this civ".into());
                 }
             }
+            ["purse", gold] => {
+                let gold = gold.parse().ok().filter(|g| (0..=30000).contains(g));
+                let plan = character.plan.get_or_insert_default();
+                plan.reserve = gold.ok_or("purse has a sum of gold, 0 to 30000")?;
+            }
+            ["envoys", n] => {
+                let n = n.parse().ok().filter(|n| *n <= 100);
+                let plan = character.plan.get_or_insert_default();
+                plan.envoys = n.ok_or("envoys has a number, 0 to 100")?;
+            }
             _ => return Err(format!("{line}: no such setting")),
         }
         Ok(())
@@ -167,6 +202,22 @@ impl WorldState {
     /// The traits of a civ with a temper of its own.
     pub(crate) fn temper(&self, civ: usize) -> Option<Temper> {
         self.cast.of(civ).temper
+    }
+
+    /// The gold the civ's purchases may use: all of it but what its plan reserves.
+    pub(crate) fn purse(&self, civ: usize) -> i32 {
+        let gold = self.treasury[civ];
+        let reserve = self.cast.of(civ).plan.map_or(0, |p| p.reserve);
+        gold.saturating_sub(reserve).max(gold.min(0))
+    }
+
+    /// Whether the unit is one that the civ's plan orders itself, and not the ported unit loop.
+    pub(crate) fn is_the_plans(&self, rules: &Rules, slot: usize) -> bool {
+        let u = &self.units[slot];
+        let plan = self.cast.of(usize::from(u.owner)).plan;
+        plan.is_some_and(|p| p.envoys > 0)
+            && rules.unit_role(usize::from(u.type_id)) == Some(ENVOY)
+            && Self::native_kind(rules, u.type_id)
     }
 }
 

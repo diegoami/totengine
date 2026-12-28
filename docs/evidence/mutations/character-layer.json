@@ -1,0 +1,7 @@
+[
+ ["the ported AI first", "        self.inner.act(obs)\n", "        self.skills.first_mut().and_then(|s| s.order(obs)).unwrap_or_else(|| self.inner.act(obs))\n"],
+ ["one skill only", "            self.done += 1;", "            self.done = self.skills.len();"],
+ ["only on the first turn", "if self.turn != obs.turn {", "if self.turn == i16::MIN {"],
+ ["the skills see no economy", "self.at_work(turn) || self.inner", "self.inner"],
+ ["the economy is always read", "self.done < self.skills.len())", "self.done <= self.skills.len())"]
+]

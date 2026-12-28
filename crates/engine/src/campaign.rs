@@ -6,6 +6,7 @@
 //! This restores private AI RNG/state as well as world RNG/state, at O(turns)
 //! cost. It is not a native `.SAV` or an instant state snapshot.
 use crate::ai::{AiV1, BuiltInAi};
+use crate::character::layer::Layer;
 use crate::native_ai::OriginalUnits;
 use crate::newgame::NewGameConfig;
 use crate::player::{Game, Player};
@@ -86,7 +87,12 @@ impl AiPolicy {
             return Err(WATCHED_ONLY.into());
         }
         if self.runs_the_originals() && game.world.counts_as_original(&game.rules) {
-            return Ok(Box::new(OriginalUnits::counting(&game.rules, seed, civ)?));
+            let ported = Box::new(OriginalUnits::counting(&game.rules, seed, civ)?);
+            let plan = game.world.cast.of(civ.into()).plan;
+            return Ok(match plan.filter(|_| self == Self::Character1) {
+                Some(_) => Box::new(Layer::new(Vec::new(), ported)),
+                None => ported,
+            });
         }
         self.player(&game.rules, seed, civ)
     }

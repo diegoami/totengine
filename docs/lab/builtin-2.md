@@ -321,6 +321,39 @@ Better in all twelve seeds, and in every scenario but Alexander, which is even.
 
 These games were played before a slip was mended: `builtin-2` counted distances across the edge of a map the wrong way round, as if round worlds were flat and flat ones round. In a look at 50 turns of each scenario the mending changed the games of Hannibal and Alexander only.
 
+So the three seats of those two scenarios were played again on the mended code, on the seeds of the whole: Alexander 1 12.8 instead of 10.1 (0.168), Hannibal 1 32.2 instead of 32.4, Hannibal 6 36.9 instead of 37.1. The result stands.
+
+**`builtin-2` in every seat** (seeds 1101 to 1104, `bot_audit`, reported and not judged; each pair is without and with the siege):
+
+| Scenario | Cities lost a civ | Attacks a civ | At bad odds | Steps back |
+| --- | ---: | ---: | ---: | ---: |
+| Fall of Rome | 9.0, 9.1 | 191, 217 | 14 %, 15 % | 21 %, 19 % |
+| Bronze Age | 23.0, 19.4 | 246, 293 | 10 %, 9 % | 6 %, 6 % |
+| Hannibal | 9.0, 10.5 | 369, 443 | 31 %, 26 % | 11 %, 5 % |
+| World War II | 2.4, 3.9 | 111, 106 | 6 %, 13 % | 23 %, 23 % |
+| Civil War | 1.6, 1.9 | 75, 73 | 25 %, 28 % | 16 %, 17 % |
+| Napoleon | 0.7, 1.0 | 284, 287 | 7 %, 6 % | 21 %, 21 % |
+| Alexander | 1.6, 2.4 | 101, 96 | 5 %, 6 % | 14 %, 16 % |
+| Constantine | 2.8, 3.2 | 278, 269 | 9 %, 17 % | 23 %, 24 % |
+
+A little more changes hands in seven of eight, but the fronts of Napoleon, the Civil War and Alexander stay stiff. More attacks at bad odds are the price of storms.
+
+A whole game with it in every seat, seed 1101, one run each on a busy machine: Fall of Rome 17.5 s without and 19.2 s with (`builtin-1`: 14.0), Bronze Age 24.9 and 35.6 (25.6), Hannibal 80.9 and 119.1 (57.5), World War II 10.9 and 11.3 (11.4).
+
+**Games worth watching**, the best of twelve on a build merged with `main` of 28 December (`281588d5`), so not the usual course. Section 5's games play differently now. The end was counted by the arena; they were not looked at in the browser again. The other seats are the original's AI.
+
+- **The Huns** (Fall of Rome, seed 1102): from 10 cities and 8 objectives to 52 and 40, against 24 for West Rome, a decisive victory by the count of the scenario. In the twelve seeds they end between 3 and 40.
+- **Seat 4 of the Bronze Age** (seed 1111): from 16 cities and 6 objectives to 76 and 32, a marginal victory by the scenario's own count.
+- **Carthage** (Hannibal, seed 1111): from 18 cities and 12 objectives to 90 and 37, against 9 for Rome.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=FallRome/ROMFALL.scn --seed=1102 --bots=original-units-1,7=builtin-2 --follow=7
+cargo run --release -p totui --bin totplay -- --watch=Scenario/ToT_AE-1200BC/ae-1200b.scn --seed=1111 --bots=original-units-1,4=builtin-2 --follow=4
+cargo run --release -p totui --bin totplay -- --watch=Scenario/Hannibal/Hannibal.scn --seed=1111 --bots=original-units-1,6=builtin-2 --follow=6
+```
+
+**What it does not know: that a unit may be the game.** On that build a new game of Hannibal goes on to the author's second part when four cities have fallen, and from then on it ends when the unit Hannibal is killed. In 3 of the 12 seeds (1102, 1105 and 1112) the game of Carthage stopped at turn 71 or 78 without a verdict; that this unit's death ended them is read from the author's rule, not from the games.
+
 ## 7. Over the water
 
 **Question.** Soldiers of `builtin-2` who can reach no enemy by land stand at home or wander. Does it play better if they cross the sea? Taken from the games of a person: soldiers gather in the port nearest to a good beach; a wave sails when it has two men more than the city behind the beach was last seen to have, or after a wait with three; the ships keep to that beach and come back for the next wave; gold buys a ship first only when a whole wave sleeps in the port.

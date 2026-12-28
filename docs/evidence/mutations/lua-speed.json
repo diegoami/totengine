@@ -1,0 +1,42 @@
+[
+ [
+  "a walk keeps to its list",
+  "        if W.stale or list ~= said[step] then",
+  "        if false then"
+ ],
+ [
+  "a walk does not see what has just happened",
+  "        if W.stale or list ~= said[step] then",
+  "        if list ~= said[step] then"
+ ],
+ [
+  "a walk does not see what happened before another question",
+  "        if W.stale or list ~= said[step] then",
+  "        if W.stale then"
+ ],
+ [
+  "a walk begins again",
+  "          at = list.at[i] or at\n",
+  "          at = list.at[i - 1] or -1\n"
+ ],
+ [
+  "what was painted is not seen",
+  "      for i = 1, #moved do said[moved[i]] = nil end\n",
+  ""
+ ],
+ [
+  "to give a unit away is a small thing",
+  "  irrigateBonus = true, mineBonus = true,\n",
+  "  irrigateBonus = true, mineBonus = true, owner = true,\n"
+ ],
+ [
+  "no tile is a tile",
+  "known or nil end",
+  "known end"
+ ],
+ [
+  "what is not a unit is nothing",
+  "      if value == none then return false end\n",
+  "      if value == none then return nil end\n"
+ ]
+]

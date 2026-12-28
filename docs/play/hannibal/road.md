@@ -93,3 +93,15 @@ start, for the program guards only one. Both are faults of the program and not b
 
 Lines per game: `road-judged-3601.jsonl`.
 
+## On the new engine: the third judgement of the road
+
+**Fixed on 2026-12-28, and pushed before any of its seeds was played:**
+
+- Seeds **3701 to 3724**. The aim is met with **at least 20 victories in 24**; only the author's "You have won" counts, in the judge's own lines.
+- All other seats `original-units-1`. The engine is `2019d893`, merged into this branch: the player moves first, people are counted when a game begins, ships of all roles go by
+  the original's AI.
+- Three arms on the same seeds: the program, a seat that only ends its turns, the original's AI in our seat.
+- A crash or a hang counts as a lost game. The program is not changed between the first and the last seed. Nobody has played or looked at any of these seeds.
+- The program was mended since the second run: all Hannibals live in one town (Castrum Album) with four guards, and nobody leaves a town for the road when an enemy is near; and the
+  Roman forts beside the hill before Rome are beaten first, for their zones of control bar the way (practice seed 41 stood there for 40 days).
+- Practice on this engine: seeds 41 to 53, 3620 and 3621, played after looking at them; with the program as it is now, eight games and eight victories.

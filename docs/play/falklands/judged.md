@@ -36,3 +36,14 @@ The orchestrator's checks lost seed 7003 on the first build and seed 8014 after 
 `1f28d4d`, seeds 7001 to 7008 and 8009 to 8016 were played once: 16 victories in 16, 14 decisive, 7003 a marginal and 8014 a
 decisive one. Skills and AI both changed since, so the lost games themselves cannot be seen again on this build, and I do
 not know what lost them. These seeds had been looked at, so this is a check and not a judgement.
+
+## On the engine of 2026-12-28
+
+**Fixed before its games were played, and pushed:**
+
+- Seeds **10001 to 10024**. The aim is met with **at least 20 victories in 24**, marginal or decisive.
+- All other seats `original-units-1`. The engine is `2019d893`, merged into this branch: the player moves first, people are counted when a game begins, ships of all roles go by
+  the original's AI.
+- Three arms on the same seeds: the program, a seat that only ends its turns, the original's AI in our seat.
+- A crash or a hang counts as a lost game. The program is not changed between the first and the last seed. Nobody has played or looked at any of these seeds.
+- The program is unchanged. Seeds 1 to 4 were played once on this engine as a trial: four decisive victories.

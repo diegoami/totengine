@@ -20,6 +20,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- Ending the turn over a required choice that was closed with Esc opens the choice again and says why; it used to ask about movable units and then refuse. Other orders say what has to be answered first.
+- The twelfth to sixteenth kind of ground of a scenario made for ToTPP has its name in the panel and at the pointer; "(Terrain)" stood there.
 - In new games the computer's generals and other land units with a ship's or an aeroplane's role keep its treaties like all its units; in the Roman Civil Wars Egypt broke its alliance with the Senate in the first turns.
 - In new games the barbarians' cities stop building where more than 16 of their units stand on a landmass, as the original's do.
 - In new games a ship disbanded at sea takes the units on its square with it, as in the original, and the question says how many. They used to stay on the water.

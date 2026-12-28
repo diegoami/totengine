@@ -33,7 +33,7 @@ pub use atlas::{Atlas, Sprite};
 use engine::campaign::AiPolicy;
 use engine::human::{
     Command, Decision, Entity, HumanSession, HumanView, Phase, ReportFamily, Request, TalksReply,
-    TalksStage,
+    TalksStage, OTHER_DECISION,
 };
 use engine::newgame::NewGameConfig;
 use engine::player::CityName;
@@ -871,6 +871,18 @@ struct CityClick {
 fn unmarked(line: &str) -> &str {
     let line = line.strip_prefix('^').unwrap_or(line);
     line.strip_prefix('^').unwrap_or(line)
+}
+
+/// What the person has to do before the game goes on, as the end of a sentence.
+fn still_asked(decision: &Decision) -> &'static str {
+    match decision {
+        Decision::Research { .. } => "choose what to research first.",
+        Decision::Founding { .. } => "name the new city first.",
+        Decision::Government { .. } => "choose a government first.",
+        Decision::Rates { .. } => "set the rates first.",
+        Decision::Talks { .. } => "finish the conversation first.",
+        _ => "answer the question first.",
+    }
 }
 
 /// Lines of one event TEXT box in the notice dialog, without their layout marks ([`unmarked`]): each source line
@@ -1915,6 +1927,10 @@ impl Client {
                 }
                 if error == engine::movement::ZONE_REFUSED {
                     self.open_zone_box();
+                }
+                // An order, where the game waits for an answer.
+                if let Some(decision) = v.decision.as_ref().filter(|_| error == OTHER_DECISION) {
+                    return Err(format!("No orders yet: {}", still_asked(decision)));
                 }
                 return Err(error.to_string());
             }
@@ -3570,6 +3586,12 @@ impl Client {
                 if v.phase != Phase::Human {
                     return Err("The game is not waiting for human orders".into());
                 }
+                if let Some(decision) = &v.decision {
+                    let why = format!("The turn cannot end yet: {}", still_asked(decision));
+                    self.required();
+                    self.status = why;
+                    return Ok(());
+                }
                 if v.observation
                     .units
                     .iter()
@@ -4364,13 +4386,7 @@ impl Client {
             self.status = v.observation.seen.get(at).and_then(|t| *t).map_or_else(
                 || format!("Unknown tile ({x}, {y})"),
                 |t| {
-                    let name = self
-                        .rules_here()
-                        .unwrap()
-                        .base_terrain_names()
-                        .get(t.terrain as usize)
-                        .unwrap_or(&"Terrain")
-                        .to_string();
+                    let name = tips::ground_name(self.rules_here().unwrap(), t.terrain);
                     let imp = v.observation.improvements.get(at).copied().unwrap_or(0);
                     format!(
                         "{name} ({x}, {y}){}{}{}{}",

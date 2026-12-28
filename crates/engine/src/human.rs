@@ -2061,6 +2061,16 @@ impl HumanSession {
         self.game.deadline.as_ref()
     }
 
+    /// The board on which an event or a script has ended the game; `None` while it goes on.
+    pub fn ended_board(&self) -> Option<crate::deadline::Deadline> {
+        let world = &self.game.world;
+        let over = world.game_over.as_ref()?;
+        Some(crate::deadline::Deadline {
+            turn: over.turn,
+            board: Box::new(world.clone()),
+        })
+    }
+
     /// Whether [`Command::OpeningEvents`] is of use now: a scenario with events has begun from its
     /// file and nothing has been played. Corrections may have been asked for: an opening event may need one.
     pub fn may_run_opening_events(&self) -> bool {
@@ -2968,6 +2978,36 @@ impl HumanSession {
     pub fn scenario_sounds(&self) -> (u64, &[String]) {
         let events = self.game.events.as_ref();
         events.map_or((0, &[]), |e| (e.sounds_made, &e.sounds))
+    }
+
+    /// The last piece of music that the scenario's events and scripts have asked for in this session, with its number; for the
+    /// ear alone.
+    pub fn scenario_music(&self) -> Option<(u64, &crate::events::Music)> {
+        let events = self.game.events.as_ref()?;
+        events.music.as_ref().map(|(n, music)| (*n, music))
+    }
+
+    /// Asks another machine for scripts than the game's own, on a copy of the board that is thrown away: whatever it does,
+    /// neither the game nor its random numbers nor its scripts know of it.
+    pub fn ask_aside(
+        &self,
+        host: &dyn crate::scripts::ScriptHost,
+        hook: crate::scripts::Hook<'_>,
+    ) -> crate::scripts::Answer {
+        let mut copy = self.game.world.clone();
+        host.call(crate::scripts::Board::Play(&mut copy), hook)
+    }
+
+    /// Which of the eight fanfares opens an audience with `civ`, the same all through a game, and its leader's place in
+    /// `@LEADERS`, by which the drums are chosen; for the ear alone.
+    pub fn audience_music(&self, civ: u8) -> (u8, u8) {
+        let w = &self.game.world;
+        let leader = w.ai_state.leader_ids.get(usize::from(civ));
+        let leader = leader.map_or(0, |id| id.unsigned_abs() % 21);
+        (
+            (w.map.resource_seed.wrapping_add(civ.into()) % 8) as u8,
+            leader as u8,
+        )
     }
 
     /// The person's cities by slot, each with whether it is in disorder and whether it celebrates.

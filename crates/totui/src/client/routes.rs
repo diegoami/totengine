@@ -22,6 +22,12 @@ const ROWS: [&str; 3] = ["Tax", "Luxury", "Science"];
 const SETTINGS_STEP: f64 = 52.;
 /// Under the three Game Options.
 const VOLUME_Y: f64 = 162. + 3. * SETTINGS_STEP;
+const MUSIC_VOLUME_Y: f64 = 162. + 5. * SETTINGS_STEP;
+
+/// A Game Option's row: the volume of the sounds stands between the third and the fourth.
+fn option_y(row: usize) -> f64 {
+    162. + (row + usize::from(row > 2)) as f64 * SETTINGS_STEP
+}
 
 const OPTIONS_FORMAT: &str = "totengine-game-options 1";
 
@@ -30,6 +36,7 @@ pub(super) enum GameOption {
     MouseMove,
     EnterClosesCity,
     Sound,
+    Music,
 }
 
 /// The original's Game Options that have an effect here. Both start on, which
@@ -47,6 +54,15 @@ pub(super) struct GameOptions {
     /// 0 to 10.
     #[serde(default = "usual_volume")]
     pub(super) volume: u8,
+    #[serde(default = "sound_is_on")]
+    pub(super) music: bool,
+    #[serde(default = "usual_music_volume")]
+    pub(super) music_volume: u8,
+}
+
+/// Below the sounds, which it is behind.
+fn usual_music_volume() -> u8 {
+    4
 }
 
 fn sound_is_on() -> bool {
@@ -75,6 +91,8 @@ impl GameOptions {
                 enter_closes_city: true,
                 sound: sound_is_on(),
                 volume: usual_volume(),
+                music: sound_is_on(),
+                music_volume: usual_music_volume(),
             })
     }
 
@@ -477,7 +495,7 @@ impl Client {
                 self.status = if self.view().is_some_and(|v| v.game_over.is_none()) {
                     result::PLAY_GOES_ON.into()
                 } else {
-                    "Game over. Save a checkpoint, load a game or start a new game.".into()
+                    self.game_over_line().into()
                 };
                 true
             }
@@ -662,7 +680,7 @@ impl Client {
                 for (i, (option, label, on)) in self.option_rows().into_iter().enumerate() {
                     add(
                         212.,
-                        162. + i as f64 * SETTINGS_STEP,
+                        option_y(i),
                         600.,
                         30.,
                         format!("[{}] {label}", if on { "x" } else { " " }),
@@ -671,6 +689,8 @@ impl Client {
                 }
                 for (x, label, by) in [(212., "Quieter", -1), (342., "Louder", 1)] {
                     add(x, VOLUME_Y, 120., 30., label.into(), Action::Volume(by));
+                    let music = Action::MusicVolume(by);
+                    add(x, MUSIC_VOLUME_Y, 120., 30., label.into(), music);
                 }
                 let test = "Test sound".into();
                 add(692., VOLUME_Y, 120., 30., test, Action::TestSound);
@@ -734,7 +754,7 @@ impl Client {
     }
 
     /// Game Options rows in the original's order (`@GAMEOPTIONS`).
-    fn option_rows(&self) -> [(GameOption, &'static str, bool); 3] {
+    fn option_rows(&self) -> [(GameOption, &'static str, bool); 4] {
         [
             (
                 GameOption::MouseMove,
@@ -751,6 +771,7 @@ impl Client {
                 "Sound effects (Shift+S)",
                 self.options.sound,
             ),
+            (GameOption::Music, "Music (Shift+M)", self.options.music),
         ]
     }
 
@@ -759,28 +780,34 @@ impl Client {
             "A click beside the selected unit, or a drag, moves it. Keys always move.",
             "Enter on a newly opened city window closes it. Esc always closes it.",
             "The sounds of your installation and of the scenario.",
+            "MP3 files of the scenario's folder Music, or of the installation's.",
         ]
         .iter()
         .enumerate()
         {
             draws.push(text(
                 222.,
-                196. + i as f64 * SETTINGS_STEP,
+                option_y(i) + 34.,
                 line,
                 style::TYPE_SMALL,
                 style::TEXT_DIM,
             ));
         }
-        draws.push(text(
-            470.,
-            VOLUME_Y + 7.,
-            &format!("Volume {} of 10", self.options.volume.min(10)),
-            style::TYPE_BODY,
-            style::TEXT,
-        ));
+        for (y, volume) in [
+            (VOLUME_Y, self.options.volume),
+            (MUSIC_VOLUME_Y, self.options.music_volume),
+        ] {
+            draws.push(text(
+                470.,
+                y + 7.,
+                &format!("Volume {} of 10", volume.min(10)),
+                style::TYPE_BODY,
+                style::TEXT,
+            ));
+        }
         draws.push(text(
             212.,
-            VOLUME_Y + SETTINGS_STEP,
+            MUSIC_VOLUME_Y + SETTINGS_STEP,
             "Saved beside your saves for both clients.",
             style::TYPE_SMALL,
             style::TEXT,
@@ -790,6 +817,7 @@ impl Client {
     pub(super) fn toggle_option(&mut self, option: GameOption) {
         let (flag, name) = match option {
             GameOption::Sound => return self.switch_sound(),
+            GameOption::Music => return self.switch_music(),
             GameOption::MouseMove => (&mut self.options.mouse_move, "Mouse movement"),
             GameOption::EnterClosesCity => (
                 &mut self.options.enter_closes_city,
@@ -1177,7 +1205,7 @@ pub(super) const HELP: [&[(&str, &str)]; 2] = [
         ("Shift+T", "Tax / lux / science rates"),
         ("Shift+R", "Revolution"),
         ("Ctrl+R", "Retire (asks first)"),
-        ("Shift+S", "Sound on or off"),
+        ("Shift+S / M", "Sound / music on or off"),
         ("", ""),
         ("Dialogs", ""),
         ("Arrows", "Select"),

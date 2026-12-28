@@ -51,6 +51,7 @@ I cannot show that it is the same board to the last unit.
 
 ## Two finds
 
-* The author's event at Saguntum fires at every capture, not only at the first, and makes a new unit "Hannibal" each time. In the first try there were three. Not checked: whether the
-  original does the same, and whether the death of any one of them ends the game.
+* The author's event at Saguntum fires at every capture, not only at the first, and makes a new unit "Hannibal" each time. In the first try there were three. The event has no
+  JUSTONCE, while the others at Saguntum have one, so it is so by the file itself, and in the original too; from part 2 on the death of any one of them ends the game. (Read in the
+  events files by the orchestrating session, not seen in the original.)
 * An order to attack from aboard a ship is refused ("ground units must land before attacking"). A program must not take that for a lost battle or try again without end.

@@ -42,6 +42,14 @@ pub enum Effect {
         technology: i32,
         state: u8,
     },
+    /// TRANSPORT: a unit type may use, build or cross by itself (fields 4, 3 and 5 of `@UNITS_ADVANCED`) one more of the
+    /// links between maps, or no longer.
+    ChangeWays {
+        unit_name: String,
+        field: u8,
+        link: u8,
+        on: bool,
+    },
     /// DESTROYACIVILIZATION: the civ of this name is wiped out.
     DestroyCivilization(String),
     /// MODIFYREPUTATION: add `amount` to `who`'s betrayals, or with `whom` to what `who` thinks of
@@ -219,6 +227,18 @@ pub(crate) const EVENTS_AS_ORIGINAL: u32 = 134217728;
 /// [`crate::WorldState::corrected`], for games of the original's AI go on as they began too.
 pub(crate) const EVENT_RULES: u32 = 1024;
 
+/// How the engine's own words for the action ENDGAME begin, in [`EventEngine::log`].
+pub const ENDGAME_SAID: &str = "Game over: scenario ENDGAME.";
+
+/// A piece of music that an event or a script asks for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Music {
+    /// A track of the original's disc, 2 to 14.
+    Track(i32),
+    /// A file of the folder `Music`.
+    File(String),
+}
+
 /// Whoever listens does so after each step of the game; more than this in one go nobody could hear.
 const SOUNDS_KEPT: usize = 32;
 
@@ -241,6 +261,8 @@ pub struct EventEngine {
     /// The last sounds that events and scripts asked for, and how many there were; for the ear alone, and in no save.
     pub(crate) sounds: Vec<String>,
     pub(crate) sounds_made: u64,
+    /// The last piece of music asked for, and how many there were.
+    pub(crate) music: Option<(u64, Music)>,
     /// Per-civ flag words, civs 0..=7 (civ2.bak: the @INITFLAG record's
     /// `+0x88 + civ*4`).
     pub flags: [u32; 8],
@@ -273,6 +295,8 @@ pub struct EventEngine {
     /// event index, turn starts left, and the trigger context captured
     /// when it fired.
     pub pending: Vec<(usize, i32, Ctx)>,
+    /// How long the actions behind a DELAYPERFLAG wait: found when the event first happens, and kept.
+    per_flag: std::collections::BTreeMap<usize, i32>,
     /// The scenario's Lua scripts, for a game that asks for them ([`crate::scripts`]).
     scripts: Option<crate::scripts::ScriptSource>,
     /// The files that a scenario's author exchanges during the game ([`crate::file_sets`]).
@@ -358,6 +382,11 @@ impl EventEngine {
         )
     }
 
+    pub(crate) fn ask_for_music(&mut self, music: Music) {
+        let asked = self.music.as_ref().map_or(0, |m| m.0);
+        self.music = Some((asked + 1, music));
+    }
+
     /// Keeps a sound for the clients to play.
     pub(crate) fn sound(&mut self, name: &str) {
         if self.sounds.len() == SOUNDS_KEPT {
@@ -421,6 +450,22 @@ impl EventEngine {
         turns.and_then(|v| v.number()).unwrap_or(0)
     }
 
+    /// DELAYPERFLAG (`0x5760d6`), in a game on all maps: in others it did nothing, and they go on so. The original draws
+    /// at that moment; here the game's seed and the event's number make the number, as for a random DELAY.
+    fn delay_per_flag(&mut self, i: usize, e: &tot_kit::Event) -> Option<i32> {
+        let action = e.actions.iter().position(|a| a.keyword == "DELAYPERFLAG");
+        let at = action.filter(|_| self.all_maps && self.init_flags)?;
+        if let Some(&kept) = self.per_flag.get(&i) {
+            return Some(kept);
+        }
+        let mut rand =
+            crate::combat::CrtRand::new(self.rules_from.unwrap_or(0).wrapping_add(i as u32));
+        rand.rand();
+        let delay = per_flag(&e.actions[at..], &self.flags, &mut || rand.rand() as i32)?;
+        self.per_flag.insert(i, delay);
+        Some(delay)
+    }
+
     /// Whether an event wipes a civilization out.
     pub(crate) fn destroys_civs(&self) -> bool {
         self.has_action("DESTROYACIVILIZATION")
@@ -451,6 +496,7 @@ impl EventEngine {
             log: Vec::new(),
             sounds: Vec::new(),
             sounds_made: 0,
+            music: None,
             pictures: Vec::new(),
             flags: [0; 8],
             continuous: 0,
@@ -460,6 +506,7 @@ impl EventEngine {
             towns: None,
             last_map: 0,
             all_maps: false,
+            per_flag: Default::default(),
             rulings: Default::default(),
             init_flags,
             pending: Vec::new(),
@@ -1037,7 +1084,8 @@ impl EventEngine {
         if has("JUSTONCE") {
             self.fired.insert(i);
         }
-        let delay = self.delay_of(i, e);
+        let per_flag = self.delay_per_flag(i, e);
+        let delay = per_flag.unwrap_or_else(|| self.delay_of(i, e));
         if !delayed && delay > 0 {
             self.pending.push((i, delay, ctx.clone()));
             return;
@@ -1130,6 +1178,7 @@ impl EventEngine {
                 "PLAYCDTRACK" => {
                     if let Some(n) = a.args.first().and_then(|v| v.number()) {
                         effects.push(Effect::PlayTrack(n));
+                        self.ask_for_music(Music::Track(n));
                     }
                 }
                 "PLAYWAVEFILE" => {
@@ -1303,6 +1352,30 @@ impl EventEngine {
                         });
                     }
                 }
+                // `0x4d958d`: all four or the file is not taken.
+                "TRANSPORT" => {
+                    let word =
+                        |key: &str| word_of(a.param(key)).map(|w| w.trim().to_ascii_uppercase());
+                    let field = match word("mode").as_deref() {
+                        Some("USE") => Some(4),
+                        Some("BUILD") => Some(3),
+                        Some("NATIVE") => Some(5),
+                        _ => None,
+                    };
+                    let on = state_on(a.param("state"));
+                    let link = a.param("type").and_then(|v| v.number());
+                    let link = link.filter(|l| (0..16).contains(l));
+                    if let (Some(unit), Some(field), Some(on), Some(link)) =
+                        (word_of(a.param("unit")), field, on, link)
+                    {
+                        effects.push(Effect::ChangeWays {
+                            unit_name: unit.to_string(),
+                            field,
+                            link: link as u8,
+                            on,
+                        });
+                    }
+                }
                 "MAKEAGGRESSION" => {
                     if let (Some(w), Some(m)) = (word_of(a.param("who")), word_of(a.param("whom")))
                     {
@@ -1384,6 +1457,29 @@ fn random_delay(e: &tot_kit::Event) -> Option<i32> {
     let next = e.actions.get(at + 1)?;
     let turns = e.actions[at].param("delay")?.number()?;
     (next.keyword == "RANDOMIZE").then_some(turns)
+}
+
+/// The delay of a DELAYPERFLAG, the first of these actions: the base and so many turns for each flag of the mask that any of
+/// the civs 1 to 7 has. With Randomize, those for the flags are drawn, never all of them. `None` for one that the
+/// original does not take.
+fn per_flag(
+    actions: &[tot_kit::Command],
+    flags: &[u32; 8],
+    rand: &mut dyn FnMut() -> i32,
+) -> Option<i32> {
+    let a = &actions[0];
+    let base = a.param("basedelay")?.number()?;
+    let each = a.param("perflagdelay")?.number()?;
+    let mask = mask_value(a.param("mask")?).filter(|&m| m != 0)?;
+    let set = flags[1..].iter().fold(0, |all, f| all | f & mask);
+    let most = i32::from(each as i16) * set.count_ones() as i32;
+    let random = actions.get(1).is_some_and(|a| a.keyword == "RANDOMIZE");
+    let more = match random {
+        true if most > 1 => rand() % most,
+        true => 0,
+        false => most,
+    };
+    Some(i32::from((i32::from(base as i16) + more) as i16))
 }
 
 /// `0x4d9be5..0x4d9c35`: never the whole of the delay; without a draw where there is no choice.
@@ -2283,6 +2379,85 @@ mod tests {
         }
         assert_eq!((flags, acted), (1500, 3864));
         assert!(delays > 250, "{delays}");
+    }
+
+    /// `tools/event_ways_check.py`: what TRANSPORT makes of a type's links, and how long the actions behind a DELAYPERFLAG
+    /// wait, the second time too.
+    #[test]
+    fn native_event_ways_vectors() {
+        let text = include_str!("../../../docs/evidence/event-ways-vectors.txt");
+        let numbers = |t: &str| -> Vec<u32> { t.split(':').map(|n| n.parse().unwrap()).collect() };
+        let (mut changed, mut refused, mut delays, mut drawn) = (0, 0, 0, 0);
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<&str> = line.split('\t').collect();
+            let lines = f[1].replace('|', "\n");
+            let event = |action: &str, flags: &str| {
+                parse_events(&format!(
+                    "{flags}@IF\nUNITKILLED\nunit=ANYUNIT\nattacker=ANYBODY\ndefender=ANYBODY\n@THEN\n{action}\n{lines}\n@ENDIF\n"
+                ))
+                .unwrap()
+            };
+            if f[0] == "T" {
+                let mut e = EventEngine::new(event("TRANSPORT", ""));
+                let file = e.file.clone();
+                let mut effects = Vec::new();
+                e.run_actions(0, &file.events[0], &Ctx::default(), &mut effects, false);
+                let units = |i: usize| match i {
+                    12 => "Anybody".into(),
+                    41 => "Unit 7".into(),
+                    _ => format!("Unit {i}"),
+                };
+                let got = effects.iter().find_map(|effect| match effect {
+                    Effect::ChangeWays {
+                        unit_name,
+                        field,
+                        link,
+                        on,
+                    } => {
+                        let unit = (0..80).find(|&i| units(i) == unit_name.trim())?;
+                        let mut words = numbers(f[2]);
+                        let word = &mut words[usize::from(*field) - 3];
+                        *word = match on {
+                            true => *word | 1 << link,
+                            false => *word & !(1 << link),
+                        };
+                        Some(format!("{unit} {}:{}:{}", words[0], words[1], words[2]))
+                    }
+                    _ => None,
+                });
+                assert_eq!(got.as_deref().unwrap_or("refused"), f[3], "{line}");
+                changed += usize::from(got.is_some());
+                refused += usize::from(got.is_none());
+                continue;
+            }
+            let mut e = EventEngine::new(event("DELAYPERFLAG", "@INITFLAG\n"));
+            let file = e.file.clone();
+            e.flags = numbers(f[2]).try_into().unwrap();
+            let mut asked = 0;
+            let mut rand = || {
+                asked += 1;
+                f[3].parse().unwrap()
+            };
+            let first = per_flag(&file.events[0].actions, &e.flags, &mut rand).unwrap();
+            let (delay, draws) = f[4].split_once(' ').unwrap();
+            assert_eq!(
+                (format!("{first}:{first}"), asked.to_string()),
+                (delay.into(), draws.into()),
+                "{line}"
+            );
+            delays += 1;
+            drawn += asked;
+            // In a game on one map it does nothing, on several it is kept from the first time on.
+            assert_eq!(e.delay_per_flag(0, &file.events[0]), None);
+            e.all_maps = true;
+            let mine = e.delay_per_flag(0, &file.events[0]).unwrap();
+            if asked == 0 {
+                assert_eq!(mine, first, "{line}");
+            }
+            e.flags = [u32::MAX; 8];
+            assert_eq!(e.delay_per_flag(0, &file.events[0]), Some(mine));
+        }
+        assert_eq!((changed, refused, delays, drawn), (562, 238, 800, 386));
     }
 
     /// The delay of an event is the same whenever it is asked, less than the file says, and not the same for all.

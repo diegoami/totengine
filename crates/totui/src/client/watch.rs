@@ -136,6 +136,11 @@ impl Watching {
         LEVELS.iter().rposition(|&l| l <= wanted).unwrap_or(2)
     }
 
+    /// Takes the last caption and card off the screen.
+    pub(super) fn end_the_telling(&mut self) {
+        self.show.hush();
+    }
+
     /// Nothing of the last round is left to tell.
     pub(super) fn told(&self) -> bool {
         self.show.idle() && self.travel.goal.is_none()
@@ -175,8 +180,7 @@ impl Client {
         &mut self,
         choice: &scenario::ScenarioChoice,
     ) -> Result<(), String> {
-        let (resources, files, identity) = self.checked_scenario(choice)?;
-        let atlas = Atlas::load(&resources)?;
+        let (mut resources, mut files, _) = self.checked_scenario(choice)?;
         let viewer = choice
             .preflight
             .civs
@@ -187,9 +191,13 @@ impl Client {
             Ok(seed) => seed,
             Err(_) => random_seed()?.parse().map_err(|_| "seed")?,
         };
+        let drawn = resources.draw_events(&mut files, seed);
+        let identity = resources.scenario_identity();
+        let atlas = Atlas::load(&resources)?;
         let lineup = choice.lineup();
         let session = crate::watched::session(&resources, &files, viewer, lineup, None, seed)?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes.clone())?;
+        self.tell_of_the_lot(drawn);
         // The next game is another one unless the player types this seed again.
         self.seed = random_seed().unwrap_or_default();
         let origin = jump::Origin::Scenario(files, lineup, seed);
@@ -658,6 +666,10 @@ impl Client {
     /// The answer to the result box: on, or a stop.
     pub(super) fn answer_result(&mut self, play_on: bool) {
         self.modal = None;
+        if self.view().is_some_and(|v| v.phase == Phase::GameOver) {
+            self.status = self.game_over_line().into();
+            return;
+        }
         if let Some(w) = self.watch.as_mut() {
             w.own_box = None;
             if let Some(played) = &w.played {

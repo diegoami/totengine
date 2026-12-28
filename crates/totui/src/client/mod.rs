@@ -14,6 +14,7 @@ mod ending;
 mod isotrident;
 mod maps;
 mod marks;
+mod music;
 mod news;
 mod paths;
 mod result;
@@ -152,6 +153,12 @@ pub enum Input {
     /// Presentation-only and accepted at any revision, like the display.
     Pixels {
         height: u32,
+    },
+    /// The piece of music with this number has come to its end, or could not be played. Presentation-only and accepted at any
+    /// revision, like the display.
+    MusicOver {
+        serial: u64,
+        failed: bool,
     },
     Tick,
 }
@@ -294,8 +301,15 @@ pub struct Frame {
     /// The last sounds (#322): an adapter plays those above the last number it has heard.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub sounds: Vec<sound::SoundCue>,
+    /// One that goes on and on, from `after` its first appearance until it is here no more.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub drums: Option<sound::SoundCue>,
     /// How loud, 0 (off) to 10.
     pub volume: u8,
+    /// The piece of music that plays, and how loud.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub music: Option<music::Piece>,
+    pub music_volume: u8,
 }
 fn is_zero(wait: &u32) -> bool {
     *wait == 0
@@ -732,6 +746,7 @@ enum Action {
     /// Flips one game option.
     ToggleOption(routes::GameOption),
     Volume(i8),
+    MusicVolume(i8),
     TestSound,
     /// Opens the message log.
     Messages,
@@ -989,6 +1004,10 @@ pub struct Client {
     event_seen: u64,
     /// A scenario has begun and its opening is not read yet.
     opening: bool,
+    /// The author's last words and their turn, for the end of the game; and whether that end has been shown.
+    last_words: Option<(i16, String)>,
+    words_end: Option<(i16, String)>,
+    end_shown: bool,
     /// The turn's news of meltdowns and warming, waiting for its one box.
     news: Vec<String>,
     /// How much of the engine's news of the other civs' moves has been taken up, and what still waits for its
@@ -1053,6 +1072,7 @@ pub struct Client {
     /// The original's Game Options, persisted beside the saves.
     options: routes::GameOptions,
     hearing: sound::Hearing,
+    musician: music::Musician,
     pan: (f64, f64),
     zoom: f64,
     /// View > Show Map Grid (Ctrl+G); presentation only, not in checkpoints.
@@ -1124,9 +1144,13 @@ impl Client {
             dispatches: Vec::new(),
             event_seen: 0,
             opening: false,
+            last_words: None,
+            words_end: None,
+            end_shown: false,
             saves,
             options,
             hearing: Default::default(),
+            musician: Default::default(),
             // An explicit home (e.g. CIVTOT_HOME) wins; otherwise the last
             // successfully started ToT directory is remembered (#266).
             home: if home.is_empty() {
@@ -1438,7 +1462,10 @@ impl Client {
         self.ground_shown.clear();
         self.event_seen = 0;
         self.opening = false;
+        (self.last_words, self.words_end) = (None, None);
+        self.end_shown = false;
         self.hearing.forget();
+        self.musician.forget();
         self.news.clear();
         self.dispatch_seen = 0;
         self.dispatches.clear();
@@ -1466,6 +1493,15 @@ impl Client {
                     turn,
                     format!("Event: {}", first.unwrap_or("(empty message)")),
                 ));
+                // The engine's own words for the end stand on its screen ([`result`]).
+                if t.starts_with(engine::events::ENDGAME_SAID) {
+                    // Other events of the turn may still speak; the words before this are those of the end.
+                    self.words_end = self.words_end.take().or(self.last_words.clone());
+                    continue;
+                }
+                if !t.starts_with("Video not played") {
+                    self.last_words = Some((turn, t.clone()));
+                }
                 self.event_boxes
                     .push((t.clone(), pictures.unwrap_or_default()));
             }
@@ -1543,6 +1579,7 @@ impl Client {
         self.open_news(&v);
         self.sync_event_boxes(&v);
         self.read_the_opening(&v);
+        self.sync_event_end(&v);
         if !new {
             return;
         }
@@ -2018,14 +2055,6 @@ impl Client {
                 if matches!(command, Command::Pillage { .. }) {
                     self.pillage_order_refusal(error);
                 }
-                if [
-                    engine::movement::ZONE_REFUSED,
-                    engine::movement::CLOSED_REFUSED,
-                ]
-                .contains(&error)
-                {
-                    self.cue(sound::Cue::Step(true));
-                }
                 if error == engine::movement::ZONE_REFUSED {
                     self.open_zone_box();
                 }
@@ -2199,6 +2228,12 @@ impl Client {
         if self.receipts.len() >= 100_000 {
             return Err("Client input limit reached; save and restart".into());
         }
+        if let Input::MusicOver { serial, failed } = input {
+            self.music_is_over(serial, failed);
+            self.revision += 1;
+            self.receipts.insert(id, (revision, input));
+            return Ok(());
+        }
         if let Input::Pixels { height } = input {
             self.set_stage_pixels(height);
             self.revision += 1;
@@ -2229,6 +2264,9 @@ impl Client {
         }
         // UI errors are shown and acknowledged; retrying one cannot change state.
         if let Err(error) = &result {
+            if sound::REFUSED.contains(&error.as_str()) {
+                self.hearing.cue(sound::Cue::Step(true));
+            }
             if error == engine::human::EXPERIMENTAL_CHANGED {
                 // Too long for the line at the foot, and the box that was open covers it.
                 self.open(Modal::Notice {
@@ -2412,7 +2450,7 @@ impl Client {
                 }
             }
             Input::Key { key } => self.key(&key),
-            Input::Display { .. } | Input::Pixels { .. } => Ok(()),
+            Input::Display { .. } | Input::Pixels { .. } | Input::MusicOver { .. } => Ok(()),
             Input::Wheel { x, y, delta } => {
                 if !x.is_finite() || !y.is_finite() {
                     return Err("Invalid pointer position".into());
@@ -2465,6 +2503,10 @@ impl Client {
             return self.action(Action::FullScreen);
         }
         if self.script_key(key) {
+            return Ok(());
+        }
+        if key == "Shift+m" {
+            self.switch_music();
             return Ok(());
         }
         if key == "Shift+s" {
@@ -2766,6 +2808,7 @@ impl Client {
             Action::Options => self.open(Modal::Options),
             Action::ToggleOption(option) => self.toggle_option(option),
             Action::Volume(by) => self.set_volume(by),
+            Action::MusicVolume(by) => self.set_music_volume(by),
             Action::TestSound => {
                 self.sample();
                 self.status = "Two notes: that is how loud it is.".into();
@@ -2931,6 +2974,7 @@ impl Client {
                 self.report_return_after_city();
             }
             Action::CityPanel(panel) => {
+                self.cue(sound::Cue::Look);
                 self.city_panel = panel;
                 self.city_panel_page = 0;
                 self.specialist_page = false;
@@ -2956,6 +3000,7 @@ impl Client {
                 });
             }
             Action::CityStep(delta) => {
+                self.cue(sound::Cue::Look);
                 self.close_city_production()?;
                 let v = self.view().ok_or("No running game")?;
                 let at = v
@@ -5475,7 +5520,10 @@ impl Client {
                 tips: Vec::new(),
                 route: Vec::new(),
                 sounds: Vec::new(),
+                drums: None,
                 volume: 0,
+                music: None,
+                music_volume: 0,
             };
         }
         let mut draws = vec![rect(0., 0., self.stage_w, 768., style::BG)];
@@ -6048,7 +6096,10 @@ impl Client {
             tips,
             route,
             sounds: self.cues(),
+            drums: self.drums(),
             volume: self.loudness(),
+            music: self.piece(),
+            music_volume: self.music_loudness(),
         }
     }
     /// "West Romans: May 430, turn 1 of 111". A watched game is a round ahead of what is told, and says what is told.

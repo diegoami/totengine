@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use sdl2::audio::{AudioCallback, AudioDevice, AudioSpecDesired};
 
+use super::music::Piece;
 use super::sound::SoundCue;
 use crate::sounds::Pcm;
 
@@ -22,9 +23,78 @@ struct Voice {
     wait: u64,
     /// Where in the sound it is, in frames of its own.
     at: f64,
+    /// It begins again at its end, until it is taken away.
+    again: bool,
+}
+
+/// A piece of music, decoded as it plays.
+struct Playing {
+    reader: nanomp3::Reader<std::io::Cursor<Vec<u8>>, f32>,
+    stereo: bool,
+    /// Decoded and not yet played, and how much of it is.
+    block: Vec<f32>,
+    used: usize,
+    /// The frames before and after the moment, and how far it is between them.
+    around: [[f32; 2]; 2],
+    part: f64,
+    step: f64,
+    gain: f32,
+    over: bool,
+}
+
+impl Playing {
+    fn new(bytes: Vec<u8>, rate: f64) -> Option<Self> {
+        let reader = nanomp3::Reader::<_, f32>::new(std::io::Cursor::new(bytes)).ok()?;
+        let own = reader.sample_rate();
+        (8000..=96_000).contains(&own).then(|| Self {
+            stereo: reader.channels() == Some(nanomp3::Channels::Stereo),
+            reader,
+            block: Vec::new(),
+            used: 0,
+            around: [[0.; 2]; 2],
+            part: 1.,
+            step: f64::from(own) / rate,
+            gain: 0.,
+            over: false,
+        })
+    }
+
+    fn sample(&mut self) -> Option<f32> {
+        if self.used == self.block.len() {
+            self.block.resize(2304, 0.);
+            let read = self.reader.read(&mut self.block).unwrap_or(0);
+            self.block.truncate(read);
+            self.used = 0;
+        }
+        let sample = self.block.get(self.used).copied()?;
+        self.used += 1;
+        Some(sample)
+    }
+
+    fn add_to(&mut self, out: &mut [f32]) {
+        for pair in out.as_chunks_mut::<2>().0 {
+            while self.part >= 1. {
+                self.part -= 1.;
+                let left = self.sample();
+                let right = if self.stereo { self.sample() } else { left };
+                let (Some(left), Some(right)) = (left, right) else {
+                    self.over = true;
+                    return;
+                };
+                self.around = [self.around[1], [left, right]];
+            }
+            let part = self.part as f32;
+            for (c, out) in pair.iter_mut().enumerate() {
+                let [here, next] = [self.around[0][c], self.around[1][c]];
+                *out += (here + (next - here) * part) * self.gain;
+            }
+            self.part += self.step;
+        }
+    }
 }
 
 struct Mixer {
+    music: Option<Playing>,
     voices: Vec<Voice>,
     gain: f32,
     /// How far the sum is turned down just now, 1 for not at all.
@@ -35,10 +105,19 @@ struct Mixer {
 
 impl Mixer {
     fn add(&mut self, pcm: Arc<Pcm>, after: u32) {
-        if self.voices.len() < VOICES {
-            let wait = (f64::from(after) / 1000. * self.rate) as u64;
-            self.voices.push(Voice { pcm, wait, at: 0. });
+        if self.voices.iter().filter(|v| !v.again).count() < VOICES {
+            self.voice(pcm, after, false);
         }
+    }
+
+    fn voice(&mut self, pcm: Arc<Pcm>, after: u32, again: bool) {
+        let wait = (f64::from(after) / 1000. * self.rate) as u64;
+        self.voices.push(Voice {
+            pcm,
+            wait,
+            at: 0.,
+            again,
+        });
     }
 }
 
@@ -58,6 +137,9 @@ impl AudioCallback for Mixer {
                     voice.wait -= 1;
                     continue;
                 }
+                if voice.again && voice.at >= last as f64 {
+                    voice.at -= last as f64;
+                }
                 let frame = voice.at as usize;
                 if frame >= last {
                     break;
@@ -73,6 +155,9 @@ impl AudioCallback for Mixer {
                 voice.at += step;
             }
         }
+        if let Some(music) = self.music.as_mut().filter(|m| !m.over) {
+            music.add_to(out);
+        }
         for pair in out.as_chunks_mut::<2>().0 {
             let peak = pair[0].abs().max(pair[1].abs());
             self.held += (1. - self.held) * RECOVERY;
@@ -81,8 +166,9 @@ impl AudioCallback for Mixer {
             }
             pair.iter_mut().for_each(|sample| *sample *= self.held);
         }
-        self.voices
-            .retain(|v| (v.at as usize) < v.pcm.samples.len() / usize::from(v.pcm.channels));
+        self.voices.retain(|v| {
+            v.again || (v.at as usize) < v.pcm.samples.len() / usize::from(v.pcm.channels)
+        });
     }
 }
 
@@ -91,6 +177,10 @@ pub(super) struct Speaker {
     device: Option<AudioDevice<Mixer>>,
     failed: bool,
     heard: u64,
+    /// The number of what goes on and on.
+    drums: Option<u64>,
+    /// The number of the piece that plays.
+    piece: Option<u64>,
 }
 
 impl Speaker {
@@ -100,6 +190,8 @@ impl Speaker {
             device: None,
             failed: false,
             heard: 0,
+            drums: None,
+            piece: None,
         }
     }
 
@@ -111,6 +203,7 @@ impl Speaker {
         };
         let audio = self.sdl.audio()?;
         let device = audio.open_playback(None, &wanted, |spec| Mixer {
+            music: None,
             voices: Vec::new(),
             gain: 0.,
             held: 1.,
@@ -124,6 +217,7 @@ impl Speaker {
     pub(super) fn hear(
         &mut self,
         cues: &[SoundCue],
+        drums: Option<&SoundCue>,
         volume: u8,
         mut sound: impl FnMut(&str) -> Option<Arc<Pcm>>,
     ) -> Option<String> {
@@ -140,8 +234,12 @@ impl Speaker {
         let fresh: Vec<_> = fresh
             .filter_map(|c| Some((sound(&c.name)?, c.after)))
             .collect();
+        let drums = drums.filter(|_| volume > 0);
+        let change = drums.map(|d| d.serial) != self.drums;
+        let drums = drums.filter(|_| change);
+        let beat = drums.and_then(|d| Some((sound(&d.name)?, d.after)));
         if self.device.is_none() {
-            if fresh.is_empty() {
+            if fresh.is_empty() && beat.is_none() {
                 return None;
             }
             match self.open() {
@@ -154,10 +252,58 @@ impl Speaker {
         }
         let mut mixer = self.device.as_mut()?.lock();
         mixer.gain = gain;
+        if change {
+            self.drums = drums.map(|d| d.serial);
+            mixer.voices.retain(|v| !v.again);
+            if let Some((pcm, after)) = beat {
+                mixer.voice(pcm, after, true);
+            }
+        }
         for (pcm, after) in fresh {
             mixer.add(pcm, after);
         }
         None
+    }
+}
+
+impl Speaker {
+    /// Plays the piece that the client names. Gives back its number when it is over, with `true` if it could not be played; or
+    /// why nothing can be heard.
+    pub(super) fn music(
+        &mut self,
+        piece: Option<&Piece>,
+        volume: u8,
+        bytes: impl FnOnce(&str) -> Option<Vec<u8>>,
+    ) -> Option<Result<(u64, bool), String>> {
+        let piece = piece.filter(|_| volume > 0 && !self.failed);
+        if self.device.is_none() {
+            piece?;
+            match self.open() {
+                Ok(device) => self.device = Some(device),
+                Err(why) => {
+                    self.failed = true;
+                    let wsl = std::path::Path::new("/mnt/wslg").exists();
+                    return Some(Err(advice(&why, wsl)));
+                }
+            }
+        }
+        let new = piece.map(|p| p.serial) != self.piece;
+        // Read before the device is held up.
+        let bytes = piece.filter(|_| new).and_then(|p| bytes(&p.name));
+        let mut mixer = self.device.as_mut()?.lock();
+        if new {
+            self.piece = piece.map(|p| p.serial);
+            let rate = mixer.rate;
+            mixer.music = bytes.and_then(|bytes| Playing::new(bytes, rate));
+        }
+        let serial = self.piece?;
+        match &mut mixer.music {
+            None => Some(Ok((serial, true))),
+            Some(music) => {
+                music.gain = (f32::from(volume) / 10.).powi(2);
+                music.over.then_some(Ok((serial, false)))
+            }
+        }
     }
 }
 
@@ -177,6 +323,7 @@ mod tests {
 
     fn mixer() -> Mixer {
         Mixer {
+            music: None,
             voices: Vec::new(),
             gain: 1.,
             held: 1.,
@@ -224,6 +371,67 @@ mod tests {
         m.add(pcm(44_100, 1, &[16_384; 2]), 0);
         m.callback(&mut out);
         assert!((peak(&out) - 0.5).abs() < 0.001, "{out:?}");
+    }
+
+    #[test]
+    fn drums_go_on_beside_the_five_until_they_are_taken_away() {
+        let mut m = mixer();
+        m.voice(pcm(44_100, 1, &[8192, 16_384, 0]), 0, true);
+        for _ in 0..6 {
+            m.add(pcm(44_100, 1, &[0; 2]), 0);
+        }
+        assert_eq!(m.voices.len(), VOICES + 1);
+        let mut out = [0.; 14];
+        m.callback(&mut out);
+        let left: Vec<f32> = out.iter().step_by(2).copied().collect();
+        assert_eq!(left, [0.25, 0.5, 0., 0.25, 0.5, 0., 0.25]);
+        assert_eq!(m.voices.len(), 1);
+    }
+
+    /// A quarter of a second of 440 Hz, made for this test.
+    #[test]
+    fn a_piece_is_brought_to_the_devices_rate_and_ends() {
+        let tone = include_bytes!("tests/data/tone.mp3").to_vec();
+        let mut m = mixer();
+        let mut music = Playing::new(tone.clone(), m.rate).unwrap();
+        music.gain = 0.5;
+        m.music = Some(music);
+        let mut out = vec![0.; 2 * 44_100];
+        m.callback(&mut out);
+        assert!(m.music.as_ref().unwrap().over);
+        let left: Vec<f32> = out.iter().step_by(2).copied().collect();
+        let heard = left.iter().rposition(|s| s.abs() > 0.01).unwrap();
+        assert!(
+            (10_000..=12_500).contains(&heard),
+            "a quarter of a second: {heard}"
+        );
+        let middle = &left[2205..2205 + 4410];
+        let turns = middle
+            .windows(2)
+            .filter(|w| w[0] < 0. && w[1] >= 0.)
+            .count();
+        assert!((43..=45).contains(&turns), "440 Hz: {turns} in a tenth");
+        let right: Vec<f32> = out.iter().skip(1).step_by(2).copied().collect();
+        assert_eq!(left, right, "one channel on both sides");
+        // The sum with the sounds has the same ceiling.
+        let mut music = Playing::new(tone.clone(), m.rate).unwrap();
+        music.gain = 20.;
+        m.music = Some(music);
+        m.callback(&mut out);
+        assert!(out.iter().all(|s| s.abs() <= CEILING + 1e-6));
+        for bad in [Vec::new(), b"no music at all".to_vec(), vec![0xFF; 5000]] {
+            assert!(Playing::new(bad, 44_100.).is_none_or(|mut p| {
+                p.add_to(&mut vec![0.; 200_000]);
+                p.over
+            }));
+        }
+        // A file cut short, or spoilt in the middle, comes to an end as well.
+        let mut spoilt = tone;
+        spoilt[700..900].fill(0x55);
+        spoilt.truncate(1200);
+        let mut music = Playing::new(spoilt, 44_100.).unwrap();
+        music.add_to(&mut vec![0.; 200_000]);
+        assert!(music.over);
     }
 
     #[test]

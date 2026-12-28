@@ -62,6 +62,10 @@ fn major_objectives(ini: &str) -> bool {
         .any(|(key, value)| key.trim().eq_ignore_ascii_case("Enabled") && value.trim() == "1")
 }
 
+/// So many lines fit between a screen's title and its buttons.
+const SCREEN_LINES: usize = 21;
+const GAME_OVER: &str = "Game over. Save a checkpoint, load a game or start a new game.";
+
 fn rule_lines(rule: ObjectiveCountRule) -> [&'static str; 2] {
     match rule {
         ObjectiveCountRule::Original => [
@@ -129,6 +133,96 @@ impl Client {
         }
     }
 
+    /// The game has been ended by an event or a script: once, after all the texts that came before, and in a watched game after
+    /// all is told.
+    pub(super) fn sync_event_end(&mut self, v: &HumanView) {
+        let told = |c: &Self| !c.watching() || c.watch.as_ref().is_some_and(|w| w.told());
+        let over = v.game_over.is_some() && v.ending.is_none() && !self.end_shown;
+        if !over
+            || self.modal.is_some()
+            || self.city_open
+            || !self.event_boxes.is_empty()
+            || !told(self)
+        {
+            return;
+        }
+        let end = self.loaded.as_ref().and_then(|l| l.session.ended_board());
+        let Some(end) = end else { return };
+        self.end_shown = true;
+        // A verdict only where the author asks for the original's closing screens: without them the original gives none, and by
+        // its objectives a game that the author calls won can look lost.
+        let judged = v.game_over.is_some_and(|over| over.endscreens);
+        let date = self
+            .date_label(&v.observation)
+            .unwrap_or_else(|| format!("turn {}", end.turn));
+        let mut below = vec![(
+            false,
+            format!("{date}. The scenario's author ends the game here."),
+        )];
+        let seat = self.judged_seat(&end);
+        let rule = installed_rule(&self.home);
+        let rules = self.loaded.as_ref().map(|l| &l.resources.rules);
+        if let Some(result) = rules.and_then(|r| scenario_result(&end.board, r, seat, rule)) {
+            if judged {
+                self.result_lines(&mut below, &end, &result);
+            } else {
+                self.counted_lines(&mut below, &end, &result);
+            }
+            if result.objectives.is_some() {
+                let how = rule_lines(rule).into_iter().filter(|l| !l.is_empty());
+                below.extend(how.map(|l| (false, l.into())));
+            }
+        }
+        let words = self.words_end.as_ref().or(self.last_words.as_ref());
+        let words = words.filter(|(turn, _)| *turn + 1 >= v.observation.turn);
+        let mut words = words.map_or_else(Vec::new, |(_, words)| {
+            let mut words = event_lines(words);
+            words.retain(|l| !l.trim().is_empty());
+            words
+        });
+        // What an author says last matters most.
+        let room = (SCREEN_LINES.saturating_sub(below.len()) as f64 * 20. - 12.)
+            / super::ending::WORDS_LINE;
+        let left_out = words.len().saturating_sub(room as usize);
+        if left_out > 0 {
+            words.drain(..=left_out.min(words.len() - 1));
+            words.insert(0, "…".into());
+        }
+        self.menu = None;
+        // The box with these same words, and what else was told of the round.
+        if let Some(w) = self.watch.as_mut() {
+            w.end_the_telling();
+        }
+        self.open(Modal::Ending(Screen {
+            title: "The end of the scenario",
+            words,
+            lines: below,
+            keep: None,
+        }));
+        self.status = self.game_over_line().into();
+    }
+
+    /// A watched game cannot be saved.
+    pub(super) fn game_over_line(&self) -> &'static str {
+        if self.watching() {
+            "The scenario is over."
+        } else {
+            GAME_OVER
+        }
+    }
+
+    /// The civ by whose side an end is counted: the person's; in a watched game, where it is nobody's seat, the side that
+    /// the scenario is about, else the one the person follows.
+    fn judged_seat(&self, deadline: &Deadline) -> u8 {
+        let person = (self.loaded.as_ref()).map_or(1, |l| l.session.view().observation.civ);
+        (deadline.board.scenario_objectives)
+            .and_then(|o| o.protagonist())
+            .and_then(|civ| u8::try_from(civ).ok())
+            .or_else(|| self.watched_side())
+            .filter(|_| self.watching())
+            .map_or(person, |civ| self.played_side().unwrap_or(civ))
+    }
+
     fn open_result(&mut self) {
         let Some(loaded) = &self.loaded else { return };
         let Some(deadline) = loaded.session.deadline() else {
@@ -136,15 +230,7 @@ impl Client {
         };
         let watching = self.watching();
         let board = &deadline.board;
-        // Nobody's seat: the side the scenario is about, else the one the person follows.
-        let seat = board
-            .scenario_objectives
-            .and_then(|o| o.protagonist())
-            .and_then(|civ| u8::try_from(civ).ok())
-            .or_else(|| self.watched_side())
-            .filter(|_| watching)
-            .map(|civ| self.played_side().unwrap_or(civ))
-            .unwrap_or(loaded.session.view().observation.civ);
+        let seat = self.judged_seat(deadline);
         let rule = installed_rule(&self.home);
         let result = scenario_result(&deadline.board, &loaded.resources.rules, seat, rule);
         let (mut leader, mut civ, difficulty) = self.names();
@@ -209,6 +295,7 @@ impl Client {
         self.menu = None;
         self.open(Modal::Ending(Screen {
             title: "Scenario complete",
+            words: Vec::new(),
             lines,
             // "Stop here" is the box's No.
             keep: goes_on.then(|| ("Stop here [Esc]".into(), "Play on [Enter]".into())),
@@ -262,12 +349,21 @@ impl Client {
         lines.push((false, format!("{total}: {}", result.score.final_score())));
     }
 
-    fn objective_lines(
+    /// The objectives and the points without what they would mean.
+    fn counted_lines(
         &self,
         lines: &mut Vec<(bool, String)>,
         deadline: &Deadline,
-        o: &ObjectiveScore,
+        result: &ScenarioResult,
     ) {
+        if let Some(o) = &result.objectives {
+            self.counts(lines, deadline, o);
+        }
+        let total = self.label(407, "Total Score");
+        lines.push((false, format!("{total}: {}", result.score.final_score())));
+    }
+
+    fn counts(&self, lines: &mut Vec<(bool, String)>, deadline: &Deadline, o: &ObjectiveScore) {
         let objectives = self.label(434, "Objectives");
         let whose = adjective(deadline, o.deciding_civ());
         lines.push((
@@ -279,6 +375,16 @@ impl Client {
             let own = adjective(deadline, i16::from(o.seat));
             lines.push((false, format!("{own} {objectives}: {}", o.own)));
         }
+    }
+
+    fn objective_lines(
+        &self,
+        lines: &mut Vec<(bool, String)>,
+        deadline: &Deadline,
+        o: &ObjectiveScore,
+    ) {
+        self.counts(lines, deadline, o);
+        let whose = adjective(deadline, o.deciding_civ());
         let t = &o.thresholds;
         for (label, ours, threshold) in [
             (435, "Decisive Victory", t.decisive_victory),

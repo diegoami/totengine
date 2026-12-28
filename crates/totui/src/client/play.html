@@ -49,6 +49,16 @@
       font-size: 11px;
       opacity: 0.7;
     }
+    #hint {
+      position: fixed;
+      right: 4px;
+      bottom: 16px;
+      pointer-events: none;
+      font-size: 12px;
+      color: #cfc8ac;
+      opacity: 0.85;
+    }
+    .film #hint,
     .film #build,
     .film a {
       display: none;
@@ -81,6 +91,7 @@
     />
   </div>
   <div id="build">ToT Engine __BUILD__</div>
+  <div id="hint" role="status"></div>
   <div id="error" role="status"></div>
   <a href="/artwork-license" target="_blank" rel="noopener" style="position:fixed;right:6px;top:4px;color:#f4f0d8;background:#2e3a5c;padding:1px 6px;font-size:12px">Licenses and artwork credits</a>
   <script src="/play.js" defer></script>

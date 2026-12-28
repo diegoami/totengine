@@ -136,6 +136,7 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
             Keycode::D => return Some("Shift+d".into()),
             Keycode::P => return Some("Shift+p".into()),
             Keycode::S => return Some("Shift+s".into()),
+            Keycode::M => return Some("Shift+m".into()),
             _ => (),
         }
     }
@@ -672,8 +673,22 @@ pub fn run(mut client: Client) -> Result<(), String> {
             break;
         }
         let frame = client.frame();
-        if let Some(why) = speaker.hear(&frame.sounds, frame.volume, |name| client.sound(name)) {
+        let why = speaker.hear(&frame.sounds, frame.drums.as_ref(), frame.volume, |name| {
+            client.sound(name)
+        });
+        if let Some(why) = why {
             client.sound_fails(&why);
+        }
+        let over = speaker.music(frame.music.as_ref(), frame.music_volume, |name| {
+            client.music(name)
+        });
+        match over {
+            Some(Ok((serial, failed))) => {
+                id += 1;
+                let _ = client.input(frame.revision, id, Input::MusicOver { serial, failed });
+            }
+            Some(Err(why)) => client.sound_fails(&why),
+            None => (),
         }
         // Apply the player's full-screen choice (#321); the next pass reports
         // the window's actual state back to the client.

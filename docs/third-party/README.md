@@ -13,6 +13,8 @@ MIT license files on 2026-11-20; existing notices remain unchanged.
 
 | Dependency | Selected license | Retained notice |
 | --- | --- | --- |
+| nanomp3-0.2.0 | MIT | [nanomp3-0.2.0.txt](nanomp3-0.2.0.txt) |
+| nanomp3-core-0.2.0 | MIT | [nanomp3-core-0.2.0.txt](nanomp3-core-0.2.0.txt) |
 | sha2-0.10.9 | MIT | [sha2-0.10.9.txt](sha2-0.10.9.txt) |
 | block-buffer-0.10.4 | MIT | [block-buffer-0.10.4.txt](block-buffer-0.10.4.txt) |
 | cpufeatures-0.2.17 | MIT | [cpufeatures-0.2.17.txt](cpufeatures-0.2.17.txt) |

@@ -80,7 +80,8 @@ ToTPP: onTurn; then for each civ onTribeTurnBegin, its cities, onCityProcessingC
 | Files, programs, libraries, compiled code | `string`, `table`, `math`, `utf8`, `coroutine` only; `load` takes text alone; no `string.dump`, `package.loadlib`, `os.execute` |
 | Reading outside the folder | nothing is opened: the `.lua`, `.txt` and `.csv` files of the scenario's folder (three folders deep, no links, 32 MB, 1,000 files) are read when the game is opened, and `io.open`, `io.lines` and `require` look there |
 | No end | 1,000 million instructions a call; what does much in one instruction (patterns, `rep`, `concat`, `move`, `sort`, a caught error) is counted too, and catching the error does not help. Lua's patterns are our own port, held against the library's in more than 500,000 cases, for theirs cannot be stopped |
-| Memory | 512 MB |
+| Few instructions on huge texts | the functions of `string` and `utf8` are counted by the length they read or give; for the operators (`..`, `==`, `<`) there is a clock: 20 seconds for one call from the game, up to 60 where much work was counted, then the hook is left alone. That is not reproducible |
+| Memory | 512 MB; Warring States comes to 205, the others stay below 13 |
 | Another game at the replay | `math.random` (15 bits, as on Windows) and `os.time` from the game's seed; `pairs` and `next` in one order (truths, numbers, texts, objects), `table.sort` without its look at the clock, `tostring` of a table without its address; `__gc` and `__mode` refused |
 
 **A script that fails** ends that call with a sentence to the player, once for each trouble, and is asked again the next time, as in ToTPP; it is left alone after it ran over or failed 50 times. *Policy.*

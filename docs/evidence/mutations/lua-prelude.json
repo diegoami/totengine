@@ -83,5 +83,15 @@
   "what is done is not seen",
   "    W.stale = true\n    return W.act(name, ...)",
   "    return W.act(name, ...)"
+ ],
+ [
+  "long texts are not counted",
+  "if size >= 1024 then host.charge(size // 4) end",
+  ""
+ ],
+ [
+  "the way through a text is not counted",
+  "  long(math.floor(math.max(0, math.min(to, #s) - math.max(from, 1) + 1)))\n",
+  ""
  ]
 ]

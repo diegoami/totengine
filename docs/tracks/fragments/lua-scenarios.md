@@ -266,6 +266,42 @@ seconds for 25 turns.
   Missing are `FUNERAL`, `Gendarmes`, `IntroductorySong`, `Marseillaise 1`, `MilitaryFANFARE_1`, `RuleBritannia` and `Spring`
   (`.wav`); in the scenario's folder `Sound` they would be found. Caesar's five are all there.
 
+## Slice 8: Napoléon played (2026-12-28)
+
+**How:** France against `original-units-1`, seed 1, through the player's seat. One game with simple rules for two fronts, lost
+with Paris in June 1807 (turn 22). One of 45 turns in which nothing was ordered and a copy of the script, kept outside the
+repository, handed France the cities that the treaties ask for.
+
+**Works together:** the opening texts, the boards of the keys 1, 4 and F3, `k` for guns and their shells, both seasons with
+attrition, Murat, Villeneuve, Charles, the raids and landings, the plunder of Venezia, the allies' spring recruits, the peaces of
+Pressburg and Tilsit with their indemnities and the cities given back, the fourth and fifth coalition, Portugal, Spain's change of
+sides, Wellington, the end of L'Élan, and the defeat when Paris falls.
+
+**What a player stumbles over, ours, not mended yet:**
+
+1. **Nobody can cross between the maps.** The original keeps each type's transport masks in the file (640 bytes at 12, 80 types
+   of four words: links built, build, use, own ability) and goes by those; we go by `@UNITS_ADVANCED`, where this scenario has only
+   zeros. ToTPP adds a section `UNIT` near the end: its size, `UNIT`, a byte with the number of types, then the same four words for
+   every type. In Napoléon the file lets exactly those cross whom the author names, all French ground units but the Gendarmes and
+   the minor allies. So no recruit of theirs reaches Europe, Corfu cannot be reached, nor København by land. Warring States has such
+   masks too.
+2. **The first city lost can cost the whole treasury** (2,215 francs for Firenze on turn 2). With the original's AI,
+   `take_over_plans` marks every civ as counted in the first turn, the person too, whose pass only runs on a copy. So
+   `own_counts` keeps the population that stands in the file, here 1 for France instead of 215, through the first round. The loot
+   goes by it.
+3. **Austria moves before the player's first turn** and takes regiments. In the original the first round begins with the player's
+   civ (`0x4745a5`, known since row 23b).
+
+**And the author's own:** a unit of the player's that is on none of his lists, a captured Prussian gun for one, still in Berlin when
+it is given back, stops the script for that turn (`events.lua:5982`). When an ally is lost, his city on the second map starves: its
+fields become sea. The messages still ask to save and to run a program; the next one says that it is done.
+
+**The player's seat** can press keys, pick units and cross now, knows the other maps, and is told when the rules change: in
+Napoléon's winter a unit's movement is counted in 6 parts, not 12.
+
+**A person's round** in Warring States, on a quiet machine: 2.5 seconds against `original-units-1`, 3.4 against `builtin-1`. In
+Napoléon 0.7 and 2.1.
+
 Not there yet: `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand.
 
 Mutations: `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told` in `docs/evidence/mutations`.

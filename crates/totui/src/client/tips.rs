@@ -29,16 +29,20 @@ pub(super) fn fuel_text(fuel: &[(usize, i32)], unit: usize) -> String {
         .map_or_else(String::new, |(_, n)| format!(" ({n})"))
 }
 
+/// A ground as the Rules name it.
+pub(super) fn ground_name(rules: &tot_kit::Rules, terrain: u8) -> String {
+    let names = rules.ground_names();
+    let name = names.get(usize::from(terrain)).filter(|n| !n.is_empty());
+    name.map_or_else(|| "Terrain".into(), ToString::to_string)
+}
+
 impl Client {
     pub(super) fn tip_lines(&self, v: &HumanView, x: u16, y: u16) -> Option<Vec<String>> {
         let o = &v.observation;
         let at = usize::from(y) * (usize::from(o.w2) / 2) + usize::from(x) / 2;
         let tile = o.seen.get(at).copied().flatten()?;
         let rules = self.rules_here()?;
-        let terrain = rules
-            .base_terrain_names()
-            .get(tile.terrain as usize)
-            .map_or_else(|| "Terrain".to_string(), ToString::to_string);
+        let terrain = ground_name(rules, tile.terrain);
         let mut lines = vec![format!("{terrain} ({x}, {y})")];
         let features: Vec<&str> = [
             (tile.river, "river"),

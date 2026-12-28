@@ -285,6 +285,8 @@ Pull request 927 merged: a better computer player of our own (builtin-2) for wat
 
 Pull request 928 merged: in new games the original's AI orders land units of every role, the barbarians have their limit, a ship disbanded at sea takes its square, and scenarios for ToTPP get what it mends unasked. Gate at 87f879c9: Rust 1570 passed, 0 failed, 29 ignored; desktop 317 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. West Rome's program 21 of 24 on it; the American Revolution is won by hand.
 
+Pull request 929 merged: scenarios made for ToTPP run their Lua scripts, shut in and bounded (experimental). Gate at fc3ff7b9: Rust 1632 passed, 0 failed, 29 ignored; desktop 321 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Caesar's Gallic Wars was started in the browser client; ten attacks on the bounds all ended.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

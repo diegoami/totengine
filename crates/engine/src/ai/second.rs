@@ -7,6 +7,7 @@ use super::{BuiltInAi, NEIGHBOURS, ROLE_DEFEND, ROLE_SETTLE};
 use crate::movement::{CLOSED_REFUSED, OCEAN_TERRAIN, ZONE_REFUSED};
 use crate::placement::diamond_distance;
 use crate::player::{CityView, Observation, Order, OrderResult, Player, UnitView};
+use crate::skills::odds::{Kind, Odds};
 use std::collections::{HashMap, HashSet, VecDeque};
 use tot_kit::Rules;
 
@@ -34,38 +35,8 @@ const WEAR: f64 = 0.7;
 /// Gold that is not spent.
 const RESERVE: i32 = 100;
 const FAR: u16 = u16::MAX;
-const CITY_WALLS_FACTOR: i32 = 6;
 
 type Tile = (u16, u16);
-
-/// What the policy reads of a unit type.
-#[derive(Debug, Clone)]
-struct Kind {
-    attack: i32,
-    defense: i32,
-    /// Hit points as a battle counts them, ten for each of the Rules.
-    hits: i32,
-    fire: i32,
-    domain: u8,
-    moves: i32,
-    cost: i32,
-    role: u8,
-    /// Used up by its attack.
-    one_shot: bool,
-    /// City walls do not help against it.
-    past_walls: bool,
-}
-
-impl Kind {
-    /// A land unit that fights or holds a place.
-    fn soldier(&self) -> bool {
-        self.domain == 0
-            && self.role != ROLE_SETTLE
-            && self.role < 6
-            && self.moves > 0
-            && (self.attack > 0 || self.defense > 0)
-    }
-}
 
 /// What is asked of the board more than once for an order.
 struct Board {
@@ -78,7 +49,7 @@ struct Board {
 
 pub struct BuiltIn2 {
     base: BuiltInAi,
-    kinds: Vec<Kind>,
+    odds: Odds,
     turn: i16,
     /// Units that need no more orders this turn.
     done: HashSet<usize>,
@@ -108,33 +79,13 @@ pub struct BuiltIn2 {
 impl BuiltIn2 {
     pub fn new(rules: &Rules, seed: u64, civ: u8) -> Result<Self, String> {
         let base = BuiltInAi::new(rules, seed, civ)?;
-        Ok(Self::with(base, Self::kinds_of(rules)))
+        Ok(Self::with(base, Odds::new(rules)))
     }
 
-    fn kinds_of(rules: &Rules) -> Vec<Kind> {
-        let byte = |v: Option<u32>| v.unwrap_or(0) as i32;
-        let kind = |t: usize| {
-            let flags = rules.unit_flags(t).unwrap_or(0);
-            Kind {
-                attack: byte(rules.unit_attack(t)),
-                defense: byte(rules.unit_defense(t)),
-                hits: (byte(rules.unit_hits(t)) * 10).max(1),
-                fire: byte(rules.unit_firepower(t)).max(1),
-                domain: rules.unit_domain(t).unwrap_or(0),
-                moves: byte(rules.unit_move(t)),
-                cost: byte(rules.unit_cost(t)).max(1),
-                role: rules.unit_role(t).unwrap_or(0),
-                one_shot: flags & crate::combat::FLAG_ONE_SHOT != 0,
-                past_walls: flags & crate::combat::FLAG_NEGATES_WALLS != 0,
-            }
-        };
-        (0..rules.unit_names().len()).map(kind).collect()
-    }
-
-    fn with(base: BuiltInAi, kinds: Vec<Kind>) -> Self {
+    fn with(base: BuiltInAi, odds: Odds) -> Self {
         Self {
             base,
-            kinds,
+            odds,
             turn: i16::MIN,
             done: HashSet::new(),
             been: HashSet::new(),
@@ -153,7 +104,7 @@ impl BuiltIn2 {
     }
 
     fn kind(&self, u: &UnitView) -> &Kind {
-        &self.kinds[usize::from(u.type_id)]
+        self.odds.kind(u)
     }
 
     fn distance(obs: &Observation, a: Tile, b: Tile) -> i32 {
@@ -214,130 +165,12 @@ impl BuiltIn2 {
         obs.seen[i].is_none_or(|t| t.terrain == OCEAN_TERRAIN)
     }
 
-    fn damage(obs: &Observation, unit: usize) -> i32 {
-        let closer = obs.closer.as_ref();
-        let found = closer.and_then(|c| {
-            c.damage
-                .binary_search_by_key(&unit, |d| d.0)
-                .ok()
-                .map(|i| c.damage[i].1)
-        });
-        found.unwrap_or(0).into()
-    }
-
-    /// How the ground helps a defender.
-    fn ground(&self, obs: &Observation, i: Option<usize>) -> i32 {
-        let kinds = &self.base.terrain_defense;
-        i.and_then(|i| obs.seen[i]).map_or(2, |t| {
-            let kind = kinds.get(usize::from(t.terrain)).copied();
-            kind.unwrap_or(2) + i32::from(t.river)
-        })
-    }
-
-    fn walled(obs: &Observation, c: &CityView) -> bool {
-        let closer = obs.closer.as_ref();
-        closer.is_some_and(|k| k.walled.contains(&c.index))
-    }
-
-    /// Strength of a defender against `by`, as the battle counts it.
-    fn holds(k: &Kind, veteran: bool, ground: i32, walled: bool, dug_in: bool, by: &Kind) -> i32 {
-        let mut d = k.defense * ground * 4;
-        if k.domain == 0 {
-            if walled && by.domain == 0 && !by.past_walls {
-                d = d * CITY_WALLS_FACTOR / 2;
-            } else if dug_in {
-                d = d * 3 / 2;
-            }
-        }
-        if veteran {
-            d += d / 2;
-        }
-        d
-    }
-
-    /// Strength of `u` as a defender on its tile, where the civ sees it; a foreigner in a city is taken to be fortified.
-    fn strength(&self, obs: &Observation, u: &UnitView, city: Option<&CityView>, by: &Kind) -> i32 {
-        let ground = self.ground(obs, Self::at(obs, (u.x, u.y)));
-        let walled = city.is_some_and(|c| Self::walled(obs, c));
-        let order = obs.unit_orders.iter().find(|o| o.0 == u.index);
-        let dug_in = order.map_or(city.is_some(), |o| matches!(o.1, 1 | 2));
-        Self::holds(self.kind(u), u.veteran, ground, walled, dug_in, by)
-    }
-
-    /// How likely the attacker wins, of 1, and how much of the defender's whole hit points it takes off on the average
-    /// when it loses, times how likely that is.
-    fn battle(ka: &Kind, kd: &Kind, attack: i32, defense: i32, hits: (i32, i32)) -> (f64, f64) {
-        if attack <= 0 {
-            return (0., 0.);
-        }
-        // One round: a number below each strength, the attacker's must be the higher.
-        let (x, y) = (f64::from(attack), f64::from(defense.max(1)));
-        let round = if x > y {
-            1. - (y + 1.) / (2. * x)
-        } else {
-            (x - 1.) / (2. * y)
-        };
-        let rounds = |hits: i32, fire: i32| ((hits.max(1) + fire - 1) / fire) as usize;
-        let (need, bear) = (rounds(hits.1, ka.fire), rounds(hits.0, kd.fire));
-        // The attacker wins `need` rounds before it loses `bear`; `left` is what it still lacks when it falls.
-        let mut won = vec![1.; bear + 1];
-        won[0] = 0.;
-        let mut left = vec![0.; bear + 1];
-        for lacks in 1..=need {
-            (won[0], left[0]) = (0., lacks as f64);
-            for lives in 1..=bear {
-                won[lives] = round * won[lives] + (1. - round) * won[lives - 1];
-                left[lives] = round * left[lives] + (1. - round) * left[lives - 1];
-            }
-        }
-        let worn = (1. - won[bear]) * need as f64 - left[bear];
-        (won[bear], worn / rounds(kd.hits, ka.fire) as f64)
-    }
-
-    /// `battle` of two units where they stand.
-    fn chance(
-        &self,
-        obs: &Observation,
-        a: &UnitView,
-        d: &UnitView,
-        city: Option<&CityView>,
-    ) -> (f64, f64) {
-        let (ka, kd) = (self.kind(a), self.kind(d));
-        let mut attack = ka.attack * 8;
-        if a.veteran {
-            attack += attack / 2;
-        }
-        let part = obs.movement_parts.max(1) as i32;
-        attack = attack * (a.moves_left as i32).min(part) / part;
-        let defense = self.strength(obs, d, city, ka);
-        let left = |k: &Kind, u: &UnitView| k.hits - Self::damage(obs, u.index);
-        Self::battle(ka, kd, attack, defense, (left(ka, a), left(kd, d)))
-    }
-
-    /// The foreigner who would defend `tile` against `a`.
-    fn defender<'a>(
-        &self,
-        obs: &'a Observation,
-        b: &Board,
-        i: usize,
-        a: &UnitView,
-    ) -> Option<&'a UnitView> {
-        let city = b.city[i].map(|c| &obs.cities[c]);
-        let rate = |u: &UnitView| {
-            let hits = self.kind(u).hits;
-            self.strength(obs, u, city, self.kind(a)) * (hits - Self::damage(obs, u.index)).max(1)
-                / hits
-        };
-        b.foreign[i]
-            .iter()
-            .map(|&k| &obs.units[k])
-            .max_by_key(|u| rate(u))
-    }
-
     /// What an attack on the tile is worth, in rows of shields: what may fall against what may be lost.
     fn worth(&self, obs: &Observation, b: &Board, a: &UnitView, i: usize) -> Option<(f64, f64)> {
         let k = self.kind(a);
-        let d = self.defender(obs, b, i, a)?;
+        let city = b.city[i].map(|c| &obs.cities[c]);
+        let there = b.foreign[i].iter().map(|&k| &obs.units[k]);
+        let d = self.odds.best(obs, a, there, city)?;
         // Only a fighter reaches an aircraft; a ship at sea is out of a soldier's way.
         if k.attack <= 0
             || self.kind(d).domain == 1
@@ -345,8 +178,7 @@ impl BuiltIn2 {
         {
             return None;
         }
-        let city = b.city[i].map(|c| &obs.cities[c]);
-        let (chance, worn) = self.chance(obs, a, d, city);
+        let (chance, worn) = self.odds.weigh(obs, a, d, city);
         let cost = |u: &UnitView| f64::from(self.kind(u).cost.min(30));
         let gain = match city {
             // One falls after another; the city is won with the last.
@@ -404,16 +236,7 @@ impl BuiltIn2 {
 
     /// What `k` is worth against the garrisons nearest to `at`, as last seen: how surely it wins for its price.
     fn against(&self, obs: &Observation, k: &Kind, targets: &[&CityView]) -> f64 {
-        let each = targets.iter().map(|c| {
-            let ground = self.ground(obs, Self::at(obs, (c.x, c.y)));
-            let walled = Self::walled(obs, c);
-            let worst = self.garrisons[&c.index].iter().map(|&(t, veteran)| {
-                let d = &self.kinds[t];
-                let defense = Self::holds(d, veteran, ground, walled, true, k);
-                Self::battle(k, d, k.attack * 8, defense, (k.hits, d.hits)).0
-            });
-            worst.fold(1., f64::min)
-        });
+        let each = (targets.iter()).map(|c| self.odds.storms(obs, k, c, &self.garrisons[&c.index]));
         let chance = each.sum::<f64>() / targets.len() as f64;
         // A place in the army has its price too, so the cheapest is not the best by its price alone.
         let use_of = (4 + k.moves.min(3)) * (4 + k.defense.min(4));
@@ -525,7 +348,7 @@ impl BuiltIn2 {
     }
 
     fn guard_type(&self, obs: &Observation, city: usize) -> Option<usize> {
-        let types = self.kinds.iter().enumerate();
+        let types = self.odds.kinds.iter().enumerate();
         let able = types.filter(|(t, k)| {
             k.soldier() && k.defense > 0 && self.base.base.base.buildable(obs, city, *t)
         });
@@ -537,7 +360,7 @@ impl BuiltIn2 {
 
     /// The soldier to buy in `from`: by the garrisons nearest to it, and at large while none was seen.
     fn army_type(&self, obs: &Observation, from: &CityView) -> Option<usize> {
-        let types = self.kinds.iter().enumerate();
+        let types = self.odds.kinds.iter().enumerate();
         let able = types.filter(|(t, k)| {
             k.soldier()
                 && k.attack > 1
@@ -557,7 +380,7 @@ impl BuiltIn2 {
     }
 
     fn army_type_at_large(&self, obs: &Observation, city: usize) -> Option<usize> {
-        let types = self.kinds.iter().enumerate();
+        let types = self.odds.kinds.iter().enumerate();
         let able = types.filter(|(t, k)| {
             k.soldier()
                 && k.attack > 1
@@ -879,7 +702,7 @@ impl BuiltIn2 {
     /// What `builtin-1` would do, with the units this policy orders out of its hands.
     fn others(&mut self, obs: &Observation) -> Order {
         let ours = |u: &&UnitView| {
-            let k = &self.kinds[usize::from(u.type_id)];
+            let k = self.odds.kind(u);
             u.owner == obs.civ
                 && (self.done.contains(&u.index)
                     || k.domain == 1
@@ -921,11 +744,11 @@ impl BuiltIn2 {
 impl Player for BuiltIn2 {
     fn learn_rules(&mut self, rules: &Rules) {
         self.base.learn_rules(rules);
-        self.kinds = Self::kinds_of(rules);
+        self.odds = Odds::new(rules);
     }
 
     fn fresh(&self) -> Box<dyn Player> {
-        Box::new(Self::with(self.base.anew(), self.kinds.clone()))
+        Box::new(Self::with(self.base.anew(), self.odds.clone()))
     }
 
     fn reads_economy(&self, turn: i16) -> bool {

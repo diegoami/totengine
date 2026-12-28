@@ -1,0 +1,11 @@
+[
+ ["what the city needs goes", "&& !Self::needed(q.improvement, size, economy)", "&& !(false && Self::needed(q.improvement, size, economy))"],
+ ["what was rebuilt is stock again", ".map_or(has, |stock| stock & has)", ".map_or(has, |_| has)"],
+ ["the cheapest to keep first", "keep(q.improvement), q.income, 255 - q.improvement", "-keep(q.improvement), q.income, 255 - q.improvement"],
+ ["more than one a turn", "if !self.asked.insert(*city) {", "if !self.asked.insert(*city) && false {"],
+ ["what is not on the list", "self.sells & self.stock", "u64::MAX & self.stock"],
+ ["a temple calms one", "TEMPLE => calms(2)", "TEMPLE => calms(1)"],
+ ["the aqueduct", "size >= 7", "size >= 8"],
+ ["the sewer", "size >= 15", "size >= 16"],
+ ["the taxes", "taxes >= TAXES", "taxes > TAXES"]
+]

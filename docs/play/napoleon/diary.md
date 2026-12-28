@@ -47,3 +47,26 @@ After seven months: 58 towns, 125 units, 18 lost by the scenario's own count, 3,
    town before turn 6, when Prag had two. So a part of the army should have marched there on turns 2 and 3. That is a plan, not yet tried.
 7. A gap in the scenario's script: the finance minister builds sold Recruitment Centers, dockyards and constabularies again for half of what their sale brings. Selling them every month would make money from nothing.
    I do not use it. By the author's script it would be so in the original too (read, not tried there).
+
+## The real game, seed 2: nothing taken back
+
+Begun on 2026-12-28, stands at turn 9 of 120. It is **not finished and not won**: 2 of the 13 objective cities are French (Paris, Venezia), 10 are needed.
+
+| Turn | What happened |
+| ---: | --- |
+| 1, August 1805 | Stuttgart, Frankfurt, Verona, Nürnberg, without a loss. Light infantry against the militias; the Guard, with Napoléon on its square, against the regiment in Nürnberg. |
+| 2 | Austria attacks 13 times and takes nothing. 16 of its units die in the open the same day; the first 15 shells all hit. The Emperor sets out for Prag. |
+| 3 | Venezia and Ulm. Archduke Charles, alone in Ulm with a quarter of his strength, costs me eight units. |
+| 4, winter | München. The first storm on Prag fails: four units lost, among them three of cavalry, the last at odds of 0.89. |
+| 5, December | **Prag**, with the Guard and two regiments beside the Emperor. Trieste, Ratisbon, Innsbruck. |
+| 6 | The Emperor marches from Prag, Soult from Ratisbon, on Wien. |
+| 7, February 1806 | **Wien**: three shells from the Emperor's square, one regiment. |
+| 8, March | **Austria makes peace** (Pressburg). Wien, Prag and Trieste must be left within a month. One regiment of the Guard could not get out of Prag and is lost; Kutusov beats the rearguard. |
+| 9, April | Summer. 58 towns, 139 units, 3,805 francs. War with Russia and England; Prussia still at peace. |
+
+What it taught beyond the learning game:
+
+1. **A leader's square is worth more than a second gun.** With Napoléon beside it a veteran line regiment beats a wounded or green one in a town about every second time. Each man has to be taken in hand (`pick`) first.
+2. **Never throw men at a leader** (Charles: defence 5, 40 points). Leave him to the guns, or walk round him.
+3. **The way from Nürnberg to Prag** goes over the hills (90,58) and (92,58). The road goes through Prussia, which the peace forbids, and the Prussian border posts have zones of control: go where one of your own stands.
+4. **Plan the way out before the peace.** The treaty comes at the beginning of the month after the third town has fallen, and gives one month to leave.

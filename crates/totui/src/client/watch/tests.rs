@@ -1421,3 +1421,29 @@ fn a_scene_shows_an_entry_once() {
     list_the_others(entries, 9, &mut beats);
     assert!(matches!(beats[..], [Beat::List(_)]), "{beats:?}");
 }
+
+/// At the fastest speed a round brings only entries for the list. Once they are in it the result of a deadline has its
+/// moment, however fast the machine plays the next round.
+#[test]
+fn the_game_waits_until_the_entries_are_listed() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    key(&mut c, "4");
+    for _ in 0..4000 {
+        pass(&mut c, 5.);
+        let beats = &show(&c).beats;
+        if !beats.is_empty() && beats.iter().all(|b| matches!(b, Beat::List(_))) {
+            break;
+        }
+    }
+    assert!(!show(&c).idle(), "a round brings entries");
+    let (before, listed) = (revision(&c), c.chronicle.all().count());
+    pass(&mut c, 5.);
+    assert!(show(&c).idle(), "nothing is played in the same tick");
+    assert_eq!(revision(&c), before);
+    assert!(c.chronicle.all().count() > listed);
+    pass(&mut c, 5.);
+    assert!(revision(&c) > before);
+}

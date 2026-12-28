@@ -432,7 +432,7 @@ No new word in the order log: `goto` names the map of its place already. No form
 
 One new word in the order log and the checkpoint, `transport`.
 
-**Open:** a computer's city with the building fetches a unit from another map when it chooses what to build (`0x480561..0x480c63`, read, not ported).
+A computer's city fetches units by it, below.
 
 **docs/evidence/README.md**
 
@@ -456,7 +456,7 @@ One new word in the order log and the checkpoint, `transport`.
 
 Games on all maps take another course from here on, for the lot is drawn from their numbers; `ai-visit-maps.json` is renewed.
 
-**Open:** raids still land on the first map alone.
+Raids land on the first map alone, and so they do in the original: `0x46e6cd` writes a 0 for the map everywhere, for the ship (`0x46e885`), the city (`0x46ebf7`, `0x46ec78`, `0x46ecc8`) and the units (`0x46f420`), *static*. Nothing is missing there.
 
 **docs/evidence/README.md**
 
@@ -469,6 +469,24 @@ Games on all maps take another course from here on, for the lot is drawn from th
 **CHANGELOG.md**, Added
 
 > In games on all maps barbarians go from map to map.
+
+## A computer's city fetches a unit by its Transporter (2026-12-28)
+
+**What a player sees.** On all maps the original's AI brings units from map to map by its cities' Transporters (Midgard's Astral Portal), one a turn for each city. It no longer flies units from one map to another by Airport, which it did by our fault.
+
+**Native** (`tools/city_fetch_check.py`, 1,200 contexts on three maps): sales, airlift and Transporter of the production chooser (`0x47fc61..0x480c63`). A city whose land is not under the policies 4 (expand) or 5 and whose Transporter has not worked this turn takes, from the first own city on another map that has one and at least three units (two under policy 4; two defenders if it wants a defender), the first unit whose role is the number of the policy. A city that has none of that kind ends the search. The movement is spent, the orders stay. As by command nobody can interrupt; the probe would have stopped there. The airlift and the fighters it fears are of the city's own map (`0x47feda`, `0x4802d0`).
+
+**docs/evidence/README.md**
+
+> [`city-fetch.json`](city-fetch.json) and [`city-fetch-vectors.txt`](city-fetch-vectors.txt) (`tools/city_fetch_check.py`): what a computer's city fetches when it chooses production, on several maps, 1,200 contexts; replayed by `native_city_fetch_vectors`.
+
+**docs/evidence/mutations/README.md**
+
+> `city-fetch.json` (`crates/engine/src/original_production/effects.rs`, filter `native_city_fetch`): 8; `city-fetch-world.json` (`native_ai/production/queries.rs`) and `city-fetch-marks.json` (`city_transporter.rs`), filter `a_computers_city_fetches`: 2.
+
+**CHANGELOG.md**, Fixed
+
+> In games on all maps the original's AI (experimental) no longer airlifts units to another map; its cities use their Transporters.
 
 ## Order
 

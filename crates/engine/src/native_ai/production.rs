@@ -379,6 +379,7 @@ impl WorldState {
                     .copy_from_slice(&effects.destination_buildings.to_le_bytes()[..5]);
                 self.treasury[usize::from(owner)] = effects.treasury;
             }
+            let fetched = effects.fetched;
             if let Some(airlift) = effects.airlift {
                 self.transfer_airlift(airlift.unit, airlift.source, airlift.destination);
                 if airlift.notice == Some(AirliftNotice::ShotDown) {
@@ -396,6 +397,9 @@ impl WorldState {
                     }
                     self.remove_land_unit(airlift.unit);
                 }
+            }
+            if let Some(from) = fetched {
+                self.fetch_by_city(from.unit, from.source, from.destination);
             }
         }
         for effect in outcome.application.effects {

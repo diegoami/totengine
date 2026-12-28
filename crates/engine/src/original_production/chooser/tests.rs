@@ -460,6 +460,7 @@ pub(in crate::original_production) fn native_row_with(
                 landmass: source.number(),
                 policy: source.number(),
                 foreign_neighbour: source.bit(),
+                elsewhere: false,
                 stack: None,
             };
             let defenders = source.number();
@@ -487,6 +488,7 @@ pub(in crate::original_production) fn native_row_with(
                     role: fighters.number(),
                     flags: fighters.number(),
                     movement: fighters.number(),
+                    elsewhere: false,
                 };
                 let fields = if legacy { 2 } else { city_rows.len() };
                 distances.push((0..fields).map(|_| fighters.number()).collect());

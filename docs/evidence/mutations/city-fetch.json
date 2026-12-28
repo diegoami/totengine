@@ -1,0 +1,42 @@
+[
+ [
+  "the airlift comes from another map",
+  "            || city.elsewhere\n",
+  ""
+ ],
+ [
+  "fighters of another map",
+  "            || candidate.elsewhere\n",
+  ""
+ ],
+ [
+  "from the same map too",
+  "            && city.elsewhere\n",
+  ""
+ ],
+ [
+  "from another's city",
+  "            && city.elsewhere\n            && city.owner == dest.owner\n",
+  "            && city.elsewhere\n"
+ ],
+ [
+  "from a city that has sent already",
+  "            && city.flags & TRANSPORTER_USED == 0;",
+  "            && city.flags & TRANSPORTER_USED < 999;"
+ ],
+ [
+  "the last defender goes",
+  "(dest.policy != 1 || stack.defenders >= 2) && stack.units >= minimum;",
+  "stack.units >= minimum;"
+ ],
+ [
+  "a stack of two is enough",
+  "        let minimum = if city.policy == 4 { 2 } else { 3 };\n        let spares",
+  "        let minimum = 2;\n        let spares"
+ ],
+ [
+  "the scan ends behind the last city",
+  "found.map_or(input.cities.len(), |(source, _)| source);",
+  "found.map_or(input.cities.len(), |_| input.cities.len());"
+ ]
+]

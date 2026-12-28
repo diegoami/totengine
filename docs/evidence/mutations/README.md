@@ -470,7 +470,11 @@ when a later fix added breakages.
 | `submarine-step.json` | `crates/engine/src/air.rs` | `native_submarine_step` | 3 |
 | `submarine-port.json` | `crates/engine/src/combat.rs` | `native_submarine_step` | 1 |
 | `starts-by-lot.json` | `crates/totui/src/resources/sets.rs` | `resources::sets` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 3 |
-| `start-box.json` | `crates/totui/src/client/brief.rs` | `start_box` (`-p totui --lib`) | 8 |
+| `start-box.json` | `crates/totui/src/client/brief.rs` | `start_box` (`-p totui --lib`) | 11 |
+| `crowded-city.json` | `crates/engine/src/citizens.rs` | `native_crowded_city` | 2 |
+| `crowded-city-mood.json` | `crates/engine/src/happiness.rs` | `native_crowded_city` | 2 |
+| `small-sounds.json` | `crates/totui/src/client/sound.rs` | `-p totui --lib`, see the fragment | 4 |
+| `start-box-words.json` | `crates/totui/src/resources/intro.rs` | `start_box` (`-p totui --lib`) | 5 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

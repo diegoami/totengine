@@ -7,7 +7,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
-- **Hannibal's road, judged**: a program won all 24 of 24 fresh games by the author's own ending (`docs/play/hannibal/road.md`).
+- `tools/stored_values.py` holds what scenario files store of their cities against the engine and against the original's own routines: 82,548 of 82,845 values are equal.
+- **Hannibal's road, judged**: a program won 24 of 24 fresh games by the author's own ending, counted by replay, and 22 of 24 in a second run by the letter of its criterion (`docs/play/hannibal/road.md`).
 - **Midgard on all four maps**, by you and by the computer players, who cross between the worlds. The start box offers all maps or the first alone, and as opponents our own or, as an experiment, the original's AI; Warring States offers it too. Watched games of both play with the original's AI by default. Not yet: building a passage, and leaving a city by its own Transporter.
 - No city builds a unit that the rules bar from its map.
 - **Napoléon's seasons:** the rules change by themselves in November and April, where the author has you save, run a program and load. New games only.
@@ -75,6 +76,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- In new games specialists beyond a city's sixteenth bring in nothing, and advances do not make the barbarians' temples, cathedrals and colosseums work, as in the original.
 - In new games of scenarios with ships of unusual roles, Hannibal and Constantine among them, the original's AI orders these ships too. Before, our own simple AI did.
 - In new games a submarine is turned back from units on land, ports included, as in the original. The flag also stops a scenario's land units and aircraft that have it, such as the Scout of the Fall of Rome.
 - New games of Germanicus, Market Garden, Verne and Samurai begin from one of the scenario's start files by lot, as in the original; the start box lets you choose one.
@@ -158,6 +160,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- A scenario's title picture stands beside its author's introduction. The start screen has the original's sound until a game begins; Game > Pick Music chooses a piece.
 - **The box before a scenario begins** has the scenario's name, its author's introduction, the sides and a large button to begin. Options and what is different from the original have pages of their own. Game > About This Scenario shows the introduction again.
 - **Recorded games keep playing on later builds**: a recording names the corrections of the engine it was played by, and `--replay` and `seat.py` ask for no others.
 - **Music in both clients** (#322): the pieces of the scenario's folder `Music`, or of `Music` in your installation under ToTPP's names, and what scenarios ask for by events and scripts. Of the scenarios of Test of Time only Warring States brings any. Shift+M switches it, Game > Game Options has a volume of its own.

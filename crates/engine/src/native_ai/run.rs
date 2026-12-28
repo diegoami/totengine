@@ -1140,7 +1140,11 @@ impl Thought<'_> {
                     landmass: self.f(0xfc),
                     found: self.f(0xa0),
                     unit_count: w.units.len() as i32,
-                    other_map: Vec::new(),
+                    other_map: (0..w.units.len())
+                        .filter(|&i| {
+                            !crate::several_maps::same_map(w.units[i].y, w.units[self.unit].y)
+                        })
+                        .collect(),
                     visible,
                 },
             );
@@ -1260,7 +1264,9 @@ impl Thought<'_> {
             f4: self.f(0xf4),
             map: 0,
             uflags: i32::from(self.rec.flags),
-            seed: w.map.resource_seed,
+            seed: w
+                .map
+                .seed(crate::several_maps::map_of(w.units[self.unit].y)),
             civ_byte: i32::from(w.governments[self.me]),
             terrain: self.bytes.work.clone(),
             landing: self.bytes.landing,

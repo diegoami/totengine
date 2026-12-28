@@ -109,7 +109,10 @@ impl WorldState {
         put(&mut out.frame, 0x30, -1);
         put(&mut out.frame, 0x48, 9999);
         for (i, city) in self.cities.iter().enumerate() {
-            if city.city_id == 0 || city.map_id != 0 || i32::from(city.owner as u8 as i8) != owner {
+            if city.city_id == 0
+                || !city.lies_by(self.units[unit].y)
+                || i32::from(city.owner as u8 as i8) != owner
+            {
                 continue;
             }
             let d = self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (city.x, city.y));
@@ -198,7 +201,7 @@ impl WorldState {
         let sites = SiteMap::from_world(self);
         let reach = inp.allowance / inp.move_unit;
         for (i, v) in self.units.iter().enumerate() {
-            if v.id == 0 {
+            if v.id == 0 || !crate::several_maps::same_map(v.y, self.units[unit].y) {
                 continue;
             }
             let owner = i32::from(v.owner as i8);
@@ -319,7 +322,7 @@ impl WorldState {
             for (i, city) in self.cities.iter().enumerate() {
                 put(&mut out.frame, 0x40, i as i64);
                 if city.city_id == 0
-                    || city.map_id != 0
+                    || !city.lies_by(self.units[unit].y)
                     || i32::from(city.owner as u8 as i8) != inp.f58
                 {
                     continue;
@@ -413,7 +416,7 @@ impl WorldState {
         let mine = side(bytes(unit).0);
         let mut best_score = 9999;
         for (i, v) in self.units.iter().enumerate() {
-            if v.id == 0 {
+            if v.id == 0 || !crate::several_maps::same_map(v.y, self.units[unit].y) {
                 continue;
             }
             let owner = i32::from(v.owner as i8);
@@ -566,7 +569,7 @@ impl WorldState {
             for (i, city) in self.cities.iter().enumerate() {
                 put(&mut out.frame, 0x40, i as i64);
                 if city.city_id == 0
-                    || city.map_id != 0
+                    || !city.lies_by(inp.at.1 as u16)
                     || i32::from(city.owner as u8 as i8) != inp.f58
                 {
                     continue;
@@ -664,7 +667,7 @@ impl WorldState {
             put(&mut out.frame, 0x40, i as i64);
             let owner = i32::from(city.owner as u8 as i8);
             if city.city_id == 0
-                || city.map_id != 0
+                || !city.lies_by(inp.at.1 as u16)
                 || self.human_mask >> (owner & 7) & 1 == 0
                 || (city.flags >> 16) & 1 == 0
             {
@@ -696,7 +699,7 @@ impl WorldState {
         for (i, city) in self.cities.iter().enumerate() {
             put(&mut out.frame, 0x40, i as i64);
             if city.city_id == 0
-                || city.map_id != 0
+                || !city.lies_by(inp.at.1 as u16)
                 || i32::from(city.owner as u8 as i8) != inp.f58
                 || self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (city.x, city.y)) > inp.f10
             {
@@ -813,7 +816,7 @@ impl WorldState {
             put(&mut out.frame, 0x40, i as i64);
             let owner = i32::from(city.owner as u8 as i8);
             if city.city_id == 0
-                || city.map_id != 0
+                || !city.lies_by(inp.at.1 as u16)
                 || owner == inp.f58
                 || self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 6 != 0
             {

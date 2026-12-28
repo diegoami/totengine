@@ -1,5 +1,7 @@
 use super::*;
 
+mod original;
+
 /// The small map of the tests three times.
 fn tall() -> MapState {
     let mut w = crate::boot(&crate::tests_support::synthetic_save(), 0);

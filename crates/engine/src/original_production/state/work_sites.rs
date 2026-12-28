@@ -74,7 +74,7 @@ impl WorldState {
         for allow_foreign in [false, true] {
             for (slot, city) in self.cities.iter().enumerate() {
                 let other = usize::from(city.owner & 0x0f);
-                if slot == index || city.city_id == 0 || city.map_id != 0 || other >= 8 {
+                if slot == index || city.city_id == 0 || !city.lies_by(source.y) || other >= 8 {
                     continue;
                 }
                 if other != owner && !(allow_foreign && self.diplomacy[owner][other] & 0x0c != 0) {

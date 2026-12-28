@@ -125,7 +125,7 @@ impl WorldState {
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
         let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & STANDS_ANYWHERE != 0;
         let mut sites = SiteMap::from_world(self);
-        sites.landing[0] = inp.landing;
+        sites.landing = [inp.landing; 4];
         let mut i = inp.start + 1;
         loop {
             put(&mut out.frame, 0x5c, i64::from(i));

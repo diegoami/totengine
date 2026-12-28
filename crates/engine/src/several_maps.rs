@@ -218,6 +218,14 @@ pub(crate) fn same_map(a: u16, b: u16) -> bool {
     map_of(a) == map_of(b)
 }
 
+impl City {
+    /// On the map of a place with the row `y`. The original's unit AI, and what the computer builds, look at the cities
+    /// and units of the current map alone: static, each of its loops compares the record's map with `0x6762f8`.
+    pub(crate) fn lies_by(&self, y: u16) -> bool {
+        self.map_id == 0 && same_map(self.y, y)
+    }
+}
+
 /// The place without its map, as the original's records have it.
 pub fn without_map(y: u16) -> u16 {
     y % ROWS_APART

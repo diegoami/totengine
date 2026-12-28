@@ -103,6 +103,19 @@ impl Record<'_> {
 }
 
 impl WorldState {
+    /// A note of the file in a game on all maps: its place says its map by itself.
+    fn placed(&self, note: AiSlot) -> AiSlot {
+        let map = usize::try_from(note.map).unwrap_or(0);
+        match u16::try_from(note.y) {
+            Ok(y) if (1..self.map.maps()).contains(&map) => AiSlot {
+                y: crate::several_maps::row_on(map, y) as i16,
+                map: 0,
+                ..note
+            },
+            _ => note,
+        }
+    }
+
     /// Begin the policy's block with what `save`, the bytes of the booted scenario, holds.
     pub(crate) fn take_over_plans(&mut self, save: &[u8], sav: &SaveFile) {
         let mut ai = NativeAi::new(self.rng_seed as u32);
@@ -127,9 +140,9 @@ impl WorldState {
             t.ships = r.word(SHIPS);
             t.attack = r.word(ATTACK);
             t.attack_defence = r.word(ATTACK_DEFENCE);
-            t.notes = r.notes(NOTES);
+            t.notes = r.notes(NOTES).map(|n| self.placed(n));
             let plans = &mut ai.plans[c];
-            plans.notes = r.notes(PLANS);
+            plans.notes = r.notes(PLANS).map(|n| self.placed(n));
             plans.pair = r.bytes::<8>(PAIR).map(|b| b as i8);
             plans.stamps = r.words::<8>(STAMPS).map(|w| w as i16);
             ai.passes[c].liked = r.words::<7>(LIKED).map(|w| w as i16);

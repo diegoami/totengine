@@ -16,13 +16,8 @@
   ],
   [
     "the older editions draw too",
-    "if old && !parts_follow && files > 1",
-    "if false && old && !parts_follow && files > 1"
-  ],
-  [
-    "parts are a lot",
-    "self.parts.iter().any(|p| p.events.is_some())",
-    "self.parts.iter().any(|p| p.events.is_some() && p.name.len() > 99)"
+    "if one_only && !parts_follow && files > 1",
+    "if false && one_only && !parts_follow && files > 1"
   ],
   [
     "Events.txt is drawn twice",

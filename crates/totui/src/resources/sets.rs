@@ -1433,20 +1433,13 @@ pub(super) fn by_lot(root: &Path, dir: &Path) -> Result<Vec<AuthorSet>, String> 
     files.into_iter().skip(1).map(read_one).collect()
 }
 
-impl AllParts {
-    /// The author exchanges the events, so that several files are no lot.
-    pub(super) fn has_events(&self) -> bool {
-        self.parts.iter().any(|p| p.events.is_some())
-    }
-}
-
 /// The lines for the start file `start` in `dir`, whose Rules and events come from `lender` if there is one.
-/// `old` is whether it is an older edition's, `parts_follow` whether the game goes on to the next part by itself.
+/// `one_only` is whether it is an older edition's and has no file for each civ, `parts_follow` whether the game goes on to the next part by itself.
 pub(super) fn not_done_yet(
     dir: &Path,
     lender: Option<&PathBuf>,
     start: &str,
-    old: bool,
+    one_only: bool,
     parts_follow: bool,
 ) -> Vec<String> {
     let dir = lender.map_or(dir, PathBuf::as_path);
@@ -1464,7 +1457,7 @@ pub(super) fn not_done_yet(
         .collect();
     let files = events_files(dir).len();
     // The older editions know no lot, so their scenarios mean something else by several files.
-    if old && !parts_follow && files > 1 && at(dir, "Events.txt").is_some() {
+    if one_only && !parts_follow && files > 1 && at(dir, "Events.txt").is_some() {
         lines.push(format!(
             "Its folder has {files} events files, of which only Events.txt is played. Read its author's text on the others"
         ));
@@ -1698,6 +1691,7 @@ mod tests {
             }
             let (mut resources, mut files) = Resources::load_scenario(&home, &path).unwrap();
             assert_eq!(files.lot(), count, "{path}");
+            assert!((1..8).all(|civ| files.set_of(civ).is_none()), "{path}");
             assert_eq!(files.lot_said().is_some(), count > 0, "{path}");
             let sav = tot_kit::parse_sav(&files.bytes).unwrap();
             let mut identities = std::collections::BTreeMap::new();

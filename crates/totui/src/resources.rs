@@ -826,11 +826,12 @@ impl Resources {
             sets::before_the_game(&root, at_home, file)?
         };
         // A file that the author's program copies is chosen, not drawn.
-        if sets.is_empty() && !old && !all_parts.iter().any(sets::AllParts::has_events) {
+        let one_only = old && sets.is_empty();
+        if sets.is_empty() && !old {
             sets = sets::by_lot(&root, at_home)?;
         }
         let follow = !all_parts.is_empty();
-        let not_done_yet = sets::not_done_yet(&dir, lender.as_ref(), file, old, follow);
+        let not_done_yet = sets::not_done_yet(&dir, lender.as_ref(), file, one_only, follow);
         let about = tot_kit::parse_sav(&bytes).map_or(0, |sav| sav.player_civ);
         let mut lua = false;
         let mut found = engine::scripts::ScriptFiles::default();

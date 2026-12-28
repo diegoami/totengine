@@ -245,7 +245,10 @@ impl Strike {
                 best = Some((worth, tile, aim));
             }
         };
-        for &target in &strangers {
+        // In the order of the map: a set has none, and the same seed must play the same game.
+        let mut targets: Vec<Tile> = strangers.iter().copied().collect();
+        targets.sort_unstable();
+        for target in targets {
             if self.declined.contains(&(u.index, target)) {
                 continue;
             }

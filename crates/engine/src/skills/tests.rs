@@ -475,7 +475,7 @@ fn air_rules() -> (Rules, u8) {
     // The last four types give their places: no more than eighty are allowed.
     let first = units.len() - 4;
     let rows = [
-        "Fighter, nil, 1, 10., 1, 7a, 3d, 2h, 2f, 12, 0, 1, nil, 000000000010001",
+        "Fighter, nil, 1, 10., 1, 7a, 3d, 2h, 2f, 12, 0, 3, nil, 000000000010001",
         "Helicopter, nil, 1, 6., 0, 10a, 3d, 2h, 2f, 16, 0, 0, nil, 100000000000001",
         "Carrier, nil, 2, 5., 0, 1a, 9d, 4h, 2f, 32, 0, 2, nil, 000000010000001",
         "Cruiser, nil, 2, 5., 0, 6a, 6d, 3h, 2f, 16, 0, 2, nil, 110000000000001",
@@ -603,7 +603,13 @@ fn it_attacks_at_the_chance_it_is_given_and_no_friend() {
         let fighter = s.fighter;
         s.put(0, 1, fighter, (4, 8), 10);
         change(&mut s);
-        attacks(&s.turn(&mut Strike::new(&s.rules, least)))
+        let given = s.turn(&mut Strike::new(&s.rules, least));
+        assert_eq!(
+            given.is_empty(),
+            attacks(&given) == 0,
+            "nobody goes for nothing"
+        );
+        attacks(&given)
     };
     let odds = |s: &Sky| {
         let of = |i: usize| s.obs.units.iter().find(|u| u.index == i).unwrap();
@@ -738,4 +744,32 @@ fn the_odds_in_the_air_are_the_engines() {
         }
     }
     assert!(seen >= 16, "{seen}");
+}
+
+/// Of targets worth the same, the same one is chosen every time.
+#[test]
+fn the_same_board_gets_the_same_orders() {
+    let play = || {
+        let mut s = sky();
+        let fighter = s.fighter;
+        s.obs.units.clear();
+        for i in 0..12 {
+            s.put(
+                20 + i,
+                2,
+                1,
+                (8 + 2 * (i as u16 % 4), 2 + 4 * (i as u16 / 4)),
+                0,
+            );
+        }
+        for i in 0..3 {
+            s.put(i, 1, fighter, (4, 8), 10);
+        }
+        s.turn(&mut Strike::new(&s.rules, 20))
+    };
+    let first = play();
+    assert!(first.len() > 6);
+    for _ in 0..20 {
+        assert_eq!(play(), first);
+    }
 }

@@ -6,5 +6,6 @@
  ["a refused step again", "self.closed.insert(to);", "let _ = to;"],
  ["a fighter takes cities", "if seen && kind.range == 0 {", "if seen {"],
  ["nobody takes a city", "offer(1000. + points, tile, Aim::Take(target, c.index));", "let _ = (points, tile, c.index, Aim::Take(target, 0));"],
- ["nobody flies home", "        self.go_home(obs, u, bases)\n", "        None\n"]
+ ["nobody flies home", "        self.go_home(obs, u, bases)\n", "        None\n"],
+ ["the targets have no order", "        targets.sort_unstable();\n", ""]
 ]

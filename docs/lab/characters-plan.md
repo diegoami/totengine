@@ -347,7 +347,9 @@ One game of the original's AI (seed 5008) ended before the deadline with only th
 
 From 10 to 50 nothing differs that sixty games could tell apart; 30 is the middle.
 
-**Judged is**, fixed before its games: `6 strikes 30` alone, seeds 8201 to 8260, against `original-units-1` in the seat, both on one build. It stays if Argentina holds at least **1 point less** on average, *chance alone* under 0.01; the scenario has nine points in all. **The character counts** if on seeds 8901 to 8924, played once at the very end, it wins at least **18 of 24** and Argentina's points are fewer than against `original-units-1` with *chance alone* under 0.05: that AI wins about half of its games here, so 24 games cannot show more.
+**A judgement that does not count.** On seeds 8201 to 8260 the character won 58 of 60 and `original-units-1` 39 (commit `e49247e5`). But the same seed did not play the same game twice: the skill walked an unordered set, and of targets worth the same it took another one each time. The order is that of the map now, and a test holds it. As that changes the games, they are judged anew on seeds nobody has played.
+
+**Judged is**, fixed before its games: `6 strikes 30` alone, seeds 8301 to 8360, against `original-units-1` in the seat, both on one build. It stays if Argentina holds at least **1 point less** on average, *chance alone* under 0.01; the scenario has nine points in all. **The character counts** if on seeds 8901 to 8924, played once at the very end, it wins at least **18 of 24** and Argentina's points are fewer than against `original-units-1` with *chance alone* under 0.05: that AI wins about half of its games here, so 24 games cannot show more.
 
 ## 9. Hannibal: a design, and what it waits for
 

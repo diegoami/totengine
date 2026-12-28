@@ -388,7 +388,7 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 
 No change of a format: the order log and the checkpoint have one new word, `transporter`, as they got `cross`.
 
-**Open:** barbarians who go to another map (`0x509a51`); leaving a city by its Transporter; a Go To across maps.
+**Open:** barbarians who go to another map (`0x509a51`); leaving a city by its Transporter.
 
 **`ai-visit-scenario.json` renewed.** It did not regenerate since `ecffd68b` (the barbarians' cities stop where more than sixteen of their units stand), which changes the play of new games on purpose. It did not at `9d710bbb` either, which wrote it: that commit plays 1,220 visits, the file said 1,252; why is not known. Now 1,202 of 1,216 are equal; before it was 1,238 of 1,252.
 
@@ -405,6 +405,22 @@ No change of a format: the order log and the checkpoint have one new word, `tran
 > In games on all maps Settlers build transporters (**Q**), for a person and the original's AI, and transporters are drawn.
 
 **AGENTS.md / STATUS.md**: row 33, slices 6a to 6e done, but barbarians across maps.
+
+## Go To across maps (2026-12-28)
+
+**What a player sees.** On all maps G lists the own cities of other maps that the unit can come to, with the map's name, and "Pick on map" takes a place on whatever map is shown. The unit walks to the passage, crosses and goes on, over as many turns as it takes. A Go To over water to another landmass goes by way of another map where that helps.
+
+**Policy, all of it.** Static: the original's G (`0x5493c7`) lists the cities of the current map, and only its AI reads the map word of a Go To. `engine::journey` looks for the way with the fewest steps over all maps, by the true map as the original's own search, but only by transporters the person has seen. It hands the walk to the original's step finder in parts of 15 steps, which never fails it: without that 1 of the first 2 far walks of the test ended halfway. A crossing needs movement left and costs none, as by command. A unit that is not let in, or meets somebody, loses its orders. Computer players do not use it.
+
+No new word in the order log: `goto` names the map of its place already. No format change.
+
+**docs/evidence/mutations/README.md**
+
+> `journey.json` (`crates/engine/src/journey.rs`, filter `journey::`): 7; `journey-list.json` (`goto_list.rs`) and `journey-goto.json` (`goto.rs`), same filter: 2.
+
+**CHANGELOG.md**, Added
+
+> Go To (**G**) leads to other maps in games on all maps.
 
 ## Order
 

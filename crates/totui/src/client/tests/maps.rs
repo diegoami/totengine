@@ -563,3 +563,91 @@ fn a_transporter_is_built_by_key() {
     println!("{begun} begun, {refused} refused, {seen} seen");
     assert!(begun > 0 && refused > 0);
 }
+
+/// `g` names the map of a city that is not on the one shown and sends the unit to the city's map; "Pick on map" takes a
+/// tile of whatever map is shown.
+#[test]
+fn a_go_to_leads_to_another_map() {
+    use engine::human::{GotoList, GotoOffer};
+    let scratch = tempfile::tempdir().unwrap();
+    let mut gone = [0, 0];
+    for civ in 1..8 {
+        let Some(mut c) = midgard(scratch.path().join("saves"), civ) else {
+            return;
+        };
+        let home = |c: &Client, unit: engine::human::Entity| {
+            let v = c.whole_view().unwrap();
+            let mut units = v.observation.units.iter();
+            split(
+                units
+                    .find(|u| u.index == unit.slot)
+                    .map(|u| (u.x, u.y))
+                    .unwrap(),
+            )
+        };
+        for (n, unit) in c.whole_view().unwrap().units.into_iter().enumerate() {
+            let (from, at) = home(&c, unit);
+            // The place of the unit on the other maps, for whoever has a way there.
+            for map in (0..4).filter(|&m| m != from) {
+                let by_list = n % 2;
+                if by_list == 1 {
+                    // As if a city of the person's stood there.
+                    let v = c.whole_view().unwrap();
+                    let Some(info) = v.city_info.first() else {
+                        continue;
+                    };
+                    let city = engine::human::Entity {
+                        slot: info.index,
+                        id: info.city_id,
+                    };
+                    let offer = GotoOffer {
+                        city,
+                        at: place_on(map, at),
+                        marks: Default::default(),
+                    };
+                    let list = GotoList {
+                        offers: vec![offer],
+                        show_all: false,
+                    };
+                    c.show_map(from);
+                    c.open(Modal::GoTo { unit, list });
+                    let (slot, label) = c.current_choices()[0].clone();
+                    assert!(
+                        label.ends_with(&format!(" — {}", c.map_name(map))),
+                        "{label}"
+                    );
+                    c.choice = Some(slot);
+                    key(&mut c, "Enter");
+                } else {
+                    c.goto_pick = Some(unit);
+                    c.show_map(map);
+                    assert_eq!(c.goto_pick, Some(unit), "the map may be changed meanwhile");
+                    c.goto_pick = None;
+                    c.status = c
+                        .order(Command::GoTo { unit, to: at })
+                        .map_or_else(|why| why, |()| c.status.clone());
+                }
+                let order = format!(" goto {} ", unit.slot);
+                let saved = c.checkpoint().unwrap();
+                let line = saved.lines().rfind(|l| l.contains(&order));
+                let there = |l: &str| match map {
+                    0 => !l.contains('@'),
+                    _ => l.contains(&format!("@{map}")),
+                };
+                if line.is_some_and(there) {
+                    gone[by_list] += 1;
+                    let waits = home(&c, c.active.unwrap());
+                    assert_eq!(
+                        c.map_shown, waits.0,
+                        "the map with the unit in hand is in sight"
+                    );
+                    break;
+                }
+                assert_eq!(home(&c, unit), (from, at), "{}", c.status);
+                c.modal = None;
+            }
+        }
+    }
+    println!("{} by a tile, {} by the list", gone[0], gone[1]);
+    assert!(gone[0] > 0 && gone[1] > 0);
+}

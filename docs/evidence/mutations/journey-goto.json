@@ -1,0 +1,7 @@
+[
+ [
+  "every part's end is the end",
+  "journey.is_none_or(|j| j.to == at)",
+  "journey.is_none_or(|j| j.to == at || true)"
+ ]
+]

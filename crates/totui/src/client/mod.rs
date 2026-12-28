@@ -1976,8 +1976,13 @@ impl Client {
         };
         at.map(|c| c.name.clone()).unwrap_or_default()
     }
+    /// An order whose place, if it names one, lies on the map shown.
     fn order(&mut self, command: Command) -> Result<(), String> {
-        let command = command.on_map(self.map_shown);
+        self.order_whole(command.on_map(self.map_shown))
+    }
+
+    /// An order whose place has its map in it.
+    fn order_whole(&mut self, command: Command) -> Result<(), String> {
         // The source city's name for the airlift notice, before the unit moves.
         let airlift_from = if matches!(command, Command::Airlift { .. }) {
             Some(self.airlift_city_name(None))
@@ -2176,6 +2181,15 @@ impl Client {
                     .and_then(|loaded| loaded.session.saved_order_focus())
                 {
                     self.active = Some(focus);
+                }
+                // A Go To may have led to another map.
+                let at = self.whole_view().and_then(|v| {
+                    let mut units = v.observation.units.iter();
+                    units.find(|u| u.index == unit.slot).map(|u| (u.x, u.y))
+                });
+                if at.is_some_and(|at| engine::several_maps::split(at).0 != self.map_shown) {
+                    self.active = Some(unit);
+                    self.center();
                 }
                 self.schedule_unit(Some(unit), false);
             }
@@ -3683,7 +3697,7 @@ impl Client {
                             .copied()
                             .ok_or("Go To destination changed")?;
                         self.modal = None;
-                        self.order(Command::GoTo { unit, to: offer.at })?;
+                        self.order_whole(Command::GoTo { unit, to: offer.at })?;
                         return Ok(());
                     }
                     Modal::Production { city } => {
@@ -4873,7 +4887,12 @@ impl Client {
                         .iter()
                         .find(|c| c.index == o.city.slot)
                         .map_or_else(|| format!("City {}", o.city.slot), |c| c.name.clone());
-                    (o.city.slot as i32, goto_label(&name, o.marks))
+                    let (map, _) = engine::several_maps::split(o.at);
+                    let mut label = goto_label(&name, o.marks);
+                    if map != self.map_shown {
+                        label += &format!(" — {}", self.map_name(map));
+                    }
+                    (o.city.slot as i32, label)
                 })
                 .collect(),
             Some(Modal::Airlift { offers, .. }) => offers

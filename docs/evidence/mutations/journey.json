@@ -1,0 +1,37 @@
+[
+ [
+  "an unseen transporter is used",
+  "near.filter(|&i| map.visible[i] >> u.owner & 1 != 0)",
+  "near.filter(|&i| map.visible[i] >> u.owner & 1 < 2)"
+ ],
+ [
+  "the whole way in one part",
+  "way[(on - 1).min(PART)]",
+  "way[on - 1]"
+ ],
+ [
+  "another order goes on with it",
+  "(u.id == j.unit && is_goto(u.orders) && u.goto",
+  "(u.id == j.unit && u.goto"
+ ],
+ [
+  "it crosses without movement",
+  "(u.x, u.y) == j.passage && u.moves_left > 0",
+  "(u.x, u.y) == j.passage"
+ ],
+ [
+  "a computer's too",
+  "        if self.map.maps() < 2 || !self.is_human(u.owner) {",
+  "        if self.map.maps() < 2 {"
+ ],
+ [
+  "no next part",
+  "        u.goto = next.or(u.goto);",
+  "        u.goto = u.goto.or(next);"
+ ],
+ [
+  "nobody crosses by itself",
+  "            by_itself,\n        }",
+  "            by_itself: Vec::new(),\n        }"
+ ]
+]

@@ -276,6 +276,22 @@ impl Client {
                 format!("The original's AI (experimental) is not offered here: {why}"),
             );
         }
+        // The rules in the folder above are not this version's own: they name the civ of another.
+        let meant = engine::totpp::meant_for_people(&resources.rules)
+            .filter(|_| files.lent_by.is_none())
+            .map(|civs| {
+                let names = (preflight.civs.iter()).filter(|c| civs >> c.civ & 1 != 0);
+                names.map(|c| c.name.clone()).collect::<Vec<_>>()
+            });
+        if let Some(names) = meant.filter(|names| !names.is_empty()) {
+            preflight.gaps.insert(
+                0,
+                format!(
+                    "Its author made it to be played as: {}. You may play any",
+                    names.join(", ")
+                ),
+            );
+        }
         let text = |(n, style)| engine::calendar::date_text(n, style, resources.labels.as_ref());
         let date = preflight.date.map(|start| match preflight.ends {
             Some(end) => format!("{} to {}", text(start), text(end)),

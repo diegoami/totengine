@@ -53,6 +53,7 @@ pub(in crate::native_ai) struct Facts {
     trade_routes: i8,
     best_production_strength: i16,
     movement_multiplier: NonZeroU8,
+    unit_limit: i32,
     limits: [u8; 2],
     sale_costs: [u8; 4],
     game: chooser::Game,
@@ -374,6 +375,7 @@ impl Facts {
             trade_routes: target.route_count,
             best_production_strength,
             movement_multiplier,
+            unit_limit: world.unit_limit(rules),
             limits: [
                 rules.cosmic_row(9).unwrap_or(8) as u8,
                 rules.cosmic_row(10).unwrap_or(12) as u8,
@@ -426,6 +428,7 @@ impl Facts {
                 },
                 units: &self.score_types,
                 movement_multiplier: self.movement_multiplier,
+                unit_limit: self.unit_limit,
                 aqueduct_limit: self.limits[0],
                 sewer_limit: self.limits[1],
                 sale_costs: self.sale_costs,

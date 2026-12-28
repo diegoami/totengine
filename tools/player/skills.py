@@ -147,12 +147,16 @@ class Player(Seat):
         city = self.foreign_city_at(p)
         return city["walled"] if city else p in self.walls
 
+    rivers = False  # a river adds half to the defence; off where the program was judged without knowing it (Rome, Hannibal, Alexander)
+
     def defence(self, d, p, attacker):
         k, a = self.kind(d), self.kind(attacker)
         ground = 2
         t = self.terrain(p)
         if t is not None:
             ground = self.hello["terrain"][t]["defense"] or 2
+            if self.rivers and self.squares[p][4]:
+                ground += 1
         strength = k["defense"] * 4 * ground
         city = self.foreign_city_at(p) or self.city_at(p)
         half = 2

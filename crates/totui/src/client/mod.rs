@@ -732,6 +732,7 @@ enum Action {
     /// Flips one game option.
     ToggleOption(routes::GameOption),
     Volume(i8),
+    TestSound,
     /// Opens the message log.
     Messages,
     /// Hides the new-messages overlay on the map.
@@ -2738,6 +2739,10 @@ impl Client {
             Action::Options => self.open(Modal::Options),
             Action::ToggleOption(option) => self.toggle_option(option),
             Action::Volume(by) => self.set_volume(by),
+            Action::TestSound => {
+                self.sample();
+                self.status = "Two notes: that is how loud it is.".into();
+            }
             Action::Contacts => {
                 self.view().ok_or("Start a game first")?;
                 self.open(Modal::Contacts);

@@ -311,7 +311,28 @@ setInterval(() => {
 let paintSerial = 0, pixelsSent = 0;
 // Sound (#322). Browsers let a page be heard after its first key or click only.
 let audio = null, loudness = null, heard = null, soundsOf = "", playing = 0;
-const soundBuffers = new Map();
+const soundBuffers = new Map(), SOUNDS_AT_ONCE = 5;
+// The volume, and after it what keeps several loud sounds at once from breaking up: a compressor, and a curve that bends
+// what still gets through, up to five times the full loudness, to below 1.
+function soundWay(audio) {
+  const gain = audio.createGain(), press = audio.createDynamicsCompressor();
+  const fifth = audio.createGain(), curve = audio.createWaveShaper();
+  Object.assign(press.threshold, { value: -9 });
+  Object.assign(press.knee, { value: 6 });
+  Object.assign(press.ratio, { value: 12 });
+  Object.assign(press.attack, { value: 0.002 });
+  Object.assign(press.release, { value: 0.2 });
+  // Such a compressor makes everything louder by about a half; that is taken back here.
+  fifth.gain.value = 0.65 / SOUNDS_AT_ONCE;
+  const points = new Float32Array(4097);
+  for (let i = 0; i < points.length; i++) {
+    const x = (i / 2048 - 1) * SOUNDS_AT_ONCE, over = Math.abs(x) - 0.7;
+    points[i] = over <= 0 ? x : Math.sign(x) * (0.7 + 0.25 * Math.tanh(over / 0.25));
+  }
+  curve.curve = points;
+  gain.connect(press).connect(fifth).connect(curve).connect(audio.destination);
+  return gain;
+}
 function wakeSound() {
   if (soundHint) {
     const shown = error.textContent === soundHint;
@@ -321,8 +342,7 @@ function wakeSound() {
   if (!audio) {
     try {
       audio = new AudioContext();
-      loudness = audio.createGain();
-      loudness.connect(audio.destination);
+      loudness = soundWay(audio);
     } catch {
       audio = null;
       return;
@@ -356,7 +376,7 @@ async function playSound(cue) {
   const buffer = await soundBuffer(cue.name);
   const late = performance.now() - asked;
   // What comes much too late belongs to nothing on the screen any more.
-  if (!buffer || late > 2000 || playing >= 5) return;
+  if (!buffer || late > 2000 || playing >= SOUNDS_AT_ONCE) return;
   const source = audio.createBufferSource();
   source.buffer = buffer;
   source.connect(loudness);

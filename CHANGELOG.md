@@ -7,6 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Hannibal's road, judged**: a program won all 24 of 24 fresh games by the author's own ending (`docs/play/hannibal/road.md`).
 - **Midgard on all four maps**, by you and by the computer players, who cross between the worlds. The start box offers all maps or the first alone, and as opponents our own or, as an experiment, the original's AI; Warring States offers it too. Watched games of both play with the original's AI by default. Not yet: building a passage, and leaving a city by its own Transporter.
 - No city builds a unit that the rules bar from its map.
 - **Napoléon's seasons:** the rules change by themselves in November and April, where the author has you save, run a program and load. New games only.
@@ -70,6 +71,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **Midgard: the Buteos spread.** Their flying Settlers were refused every city under the original's AI; now they found them as in the original. Games on Midgard's four maps with the original's AI that were saved on the version before do not load.
+- In games on all maps the event actions TRANSPORT and DELAYPERFLAG work.
 - **Events drawn by lot** (#937): a new game of Operation Market Garden has one of nine files of events, one of the Burma Campaign one of five, by its seed, as the original draws them; the start box and the messages say so. Six Days and Six Hours (1967) goes through its four parts by itself.
 - **Eight more scenarios change by themselves** (#937): in new games of Dictator VII, A House Divided, the Battle of France, Burma, Fortress Europe, Germanicus, the Korean War Redux and Vietnam the rules change with the seasons and the war when the author's message comes; no batch file is needed. Dictator VII changes its events too.
 - In Hannibal a line in the list of events says so when a part begins whose city is taken already; the author wants the cities taken in the order of the events.

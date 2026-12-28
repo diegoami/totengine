@@ -339,7 +339,7 @@ impl WorldState {
     }
 
     /// What the unit sees where it stands ([`Self::see_from`]).
-    fn see_far(&mut self, rules: &Rules, unit: usize) {
+    pub(crate) fn see_far(&mut self, rules: &Rules, unit: usize) {
         let u = &self.units[unit];
         self.see_from(rules, u.type_id, u.owner, (u.x, u.y));
     }

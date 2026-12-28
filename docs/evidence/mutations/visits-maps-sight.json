@@ -1,0 +1,7 @@
+[
+ [
+  "it sees one square",
+  "            self.see_far(rules, unit);\n",
+  ""
+ ]
+]

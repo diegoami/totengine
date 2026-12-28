@@ -295,9 +295,9 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 * **Field B** of `@UNITS_ADVANCED` bars a type from maps, and the test what a city may build, `0x49ed55`, asks it (*static*: its only reader besides `0x57393c`). We did not. Now no city builds such a type in a game on several maps, a person's neither. Of the installed scenarios only Midgard bars any.
 * A finished Palace took the Palace of cities on other maps too (`0x4c8cc6`). Repaired.
 
-**Engine runs**, Midgard with its events, all seats, seeds 3 to 5, to turn 140: 83 to 103 crossings, 11 to 15 seconds, no local read before it was written, no refused production. Goblins and Stygians found cities on the surface. **The Buteos stay at one city and four to nine units** in all three; whether the original's do is not known and belongs to 6e.
+**Engine runs**, Midgard with its events, all seats, seeds 3 to 5, to turn 140: 83 to 103 crossings, 11 to 15 seconds, no local read before it was written, no refused production. Goblins and Stygians found cities on the surface. The Buteos stayed at one city; that was a fault of ours (6e).
 
-**Policy.** The unit moves when the finishing block is done, not before it; the block reads nothing that hangs on the map. The record off the map is the first tile as it is now, not as it was when the game was loaded. Barbarians do not ask (their unit AI `0x509a51` does the same at `0x50a322`; not wired).
+**Policy.** The record off the map is the first tile as it is now, not as it was when the game was loaded. Barbarians do not ask (their unit AI `0x509a51` does the same at `0x50a322`; not wired).
 
 **Still open:** 6d, building a transporter (`0x516d97..0x517000`, order 11; in Midgard two types can: Dwarf and Goblin Miner), and barbarians who cross; 6e, whole visits against the original.
 
@@ -316,6 +316,56 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 > The original's AI (experimental) can be chosen for Warring States and for Midgard on all its maps, where its units go from map to map as the original's do. No city builds a unit that the rules bar from its map.
 
 **AGENTS.md / STATUS.md**: row 33, slices 6a to 6c done; 6d (building transporters) and 6e (whole visits) next.
+
+## Slice 6e: whole visits on four maps against the original (2026-12-28)
+
+**What a player sees.** In Midgard the original's AI plays all seven peoples as the original does. The Buteos, whose Settlers fly, found cities: 12 to 14 at turn 140 in three games, one before.
+
+**Native** (`tools/ai_visit_maps_check.py`, evidence `ai-visit-maps.json`): three watched games of 120 turns with events. 1,339 visits, all equal run by run and in what they left elsewhere; 346 of them go to another map. By map 452, 246, 381 and 260. A trial over 170 turns gave 2,129 of 2,129, with 606 crossings. The original has the tiles, terrains, seeds and knowledge of four maps, changes the map by its own `0x56e2c3` and crosses by its own `0x571fa0`; only the loading of pictures is left out. `native_visits_on_every_map` plays 60 turns again and holds each visit against the hash of the confirmed one.
+
+**Faults it found, all ours, all repaired:**
+
+* Flying Settlers were refused every city: 309 visits of the first run, cut off after 21 tries. The founding `0x4a3201` asks for no domain.
+* After a crossing the visit went on with the terrains of the map before.
+* A crossing clears the mark to stand fortified, and an aircraft sees two squares there too.
+* The finishing block runs after the crossing, not before: a rival in sight there ends the orders first, and the turn goes on differently.
+
+**A fault in Midgard's file, left as it is.** Every unit and city stands on a tile that belongs to nobody (nibble 15), 51 of 51; in no other installed scenario one does. The original does not mend it: its own save of turn 9 still has 42 of 56. So until somebody moves there, the original sees no zone of control around such units and no city on such a tile, whose whole garrison falls in one blow. Our rules ask the live units and the cities. In the first trial 3 of 898 visits differed by that; none of the 1,339 does. To do it as the original would change battles for a person as well, so it is the owner's to decide.
+
+**Flying Settlers on one map** are refused as before, for older games must replay. The original founds there too. It matters for *Alien* of the older editions (Eco Engineers); a correction bit would be needed.
+
+**docs/evidence/README.md**
+
+> [`ai-visit-maps.json`](ai-visit-maps.json) and [`ai-visit-maps-vectors.txt`](ai-visit-maps-vectors.txt) (`tools/ai_visit_maps_check.py`): 1,339 whole visits of the original's AI on Midgard's four maps, all equal; replayed by `native_visits_on_every_map`.
+
+**docs/evidence/mutations/README.md**
+
+> `visits-maps.json` (`crates/engine/src/native_ai/run.rs`) and `visits-maps-sight.json` (`crossing.rs`), filters `native_visits_on` and `whoever_crosses`: 5.
+
+## The event actions TRANSPORT and DELAYPERFLAG (2026-12-28)
+
+**What a player sees.** On all maps, events can open and close ways between the maps for a unit type (Time Threat 1 and 2, Necrociv, Lost Colony), and Midgard's corruption comes the later the more of its flags are set, not at once. The start box names neither among the gaps of a game on all maps.
+
+**Native** (`tools/event_ways_check.py`, 1,600 contexts): the parser, the effect `0x567874` and the delay `0x5760d6`.
+
+* TRANSPORT wants a unit, `mode=` use, build or native, `state=` and a link `type=` 0 to 15, in any order; without all four the original refuses the whole file, we pass over the action. It sets or clears one bit of field E, C or F of the type (`WorldState::links_of`).
+* DELAYPERFLAG waits `basedelay` and `perflagdelay` for each flag of the mask that any of the civs 1 to 7 has. With `randomize` the second part is drawn below its whole. It is found when the event first happens and kept.
+
+**Policy.** The number is drawn from the game's seed and the event's number, as for a random DELAY, so a save needs no word for it. Both act in games on all maps only: in others they did nothing before, and older games go on so. ToTEngine's own bots learn the ways when a game begins and do not notice a later change of a transporter's; a unit that finds itself able to cross still does.
+
+**Not tried:** the four scenarios of the audit are not here, so none of them has been played.
+
+**docs/evidence/README.md**
+
+> [`event-ways.json`](event-ways.json) and [`event-ways-vectors.txt`](event-ways-vectors.txt) (`tools/event_ways_check.py`): the event actions TRANSPORT and DELAYPERFLAG, 1,600 contexts; replayed by `native_event_ways_vectors`.
+
+**docs/evidence/mutations/README.md**
+
+> `event-ways.json` (`crates/engine/src/events.rs`, filter `native_event_ways`): 8; `event-ways-effect.json` (`effects.rs`) and `event-ways-asked.json` (`crossing.rs`), filter `an_event_opens`: 2.
+
+**CHANGELOG.md**, Added
+
+> In games on all maps the event actions TRANSPORT and DELAYPERFLAG work.
 
 ## Order
 

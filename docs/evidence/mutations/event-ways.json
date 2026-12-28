@@ -1,0 +1,42 @@
+[
+ [
+  "the barbarians' flags count",
+  "    let set = flags[1..].iter().fold(0, |all, f| all | f & mask);",
+  "    let set = flags[0..].iter().fold(0, |all, f| all | f & mask);"
+ ],
+ [
+  "each civ's flags count",
+  "    let most = i32::from(each as i16) * set.count_ones() as i32;",
+  "    let most = i32::from(each as i16) * flags[1..].iter().map(|f| (f & mask).count_ones() as i32).sum::<i32>() + 0 * set as i32;"
+ ],
+ [
+  "all of them can be drawn",
+  "        true if most > 1 => rand() % most,",
+  "        true if most > 1 => rand() % (most + 1),"
+ ],
+ [
+  "a draw without a choice",
+  "        true if most > 1 => rand() % most,",
+  "        true if most > 0 => rand() % most,"
+ ],
+ [
+  "found anew each time",
+  "        self.per_flag.insert(i, delay);\n",
+  ""
+ ],
+ [
+  "on one map too",
+  "        let at = action.filter(|_| self.all_maps && self.init_flags)?;",
+  "        let at = action.filter(|_| self.init_flags)?;"
+ ],
+ [
+  "use is build",
+  "                        Some(\"USE\") => Some(4),",
+  "                        Some(\"USE\") => Some(3),"
+ ],
+ [
+  "a seventeenth link",
+  "link.filter(|l| (0..16).contains(l));",
+  "link.filter(|l| (0..17).contains(l));"
+ ]
+]

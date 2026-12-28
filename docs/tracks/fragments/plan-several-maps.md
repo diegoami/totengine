@@ -342,6 +342,31 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 
 > `visits-maps.json` (`crates/engine/src/native_ai/run.rs`) and `visits-maps-sight.json` (`crossing.rs`), filter `native_visits_on`: 5.
 
+## The event actions TRANSPORT and DELAYPERFLAG (2026-12-28)
+
+**What a player sees.** On all maps, events can open and close ways between the maps for a unit type (Time Threat 1 and 2, Necrociv, Lost Colony), and Midgard's corruption comes the later the more of its flags are set, not at once. The start box names neither among the gaps of a game on all maps.
+
+**Native** (`tools/event_ways_check.py`, 1,600 contexts): the parser, the effect `0x567874` and the delay `0x5760d6`.
+
+* TRANSPORT wants a unit, `mode=` use, build or native, `state=` and a link `type=` 0 to 15, in any order; without all four the original refuses the whole file, we pass over the action. It sets or clears one bit of field E, C or F of the type (`WorldState::links_of`).
+* DELAYPERFLAG waits `basedelay` and `perflagdelay` for each flag of the mask that any of the civs 1 to 7 has. With `randomize` the second part is drawn below its whole. It is found when the event first happens and kept.
+
+**Policy.** The number is drawn from the game's seed and the event's number, as for a random DELAY, so a save needs no word for it. Both act in games on all maps only: in others they did nothing before, and older games go on so. ToTEngine's own bots learn the ways when a game begins and do not notice a later change of a transporter's; a unit that finds itself able to cross still does.
+
+**Not tried:** the four scenarios of the audit are not here, so none of them has been played.
+
+**docs/evidence/README.md**
+
+> [`event-ways.json`](event-ways.json) and [`event-ways-vectors.txt`](event-ways-vectors.txt) (`tools/event_ways_check.py`): the event actions TRANSPORT and DELAYPERFLAG, 1,600 contexts; replayed by `native_event_ways_vectors`.
+
+**docs/evidence/mutations/README.md**
+
+> `event-ways.json` (`crates/engine/src/events.rs`, filter `native_event_ways`): 8; `event-ways-effect.json` (`effects.rs`) and `event-ways-asked.json` (`crossing.rs`), filter `an_event_opens`: 2.
+
+**CHANGELOG.md**, Added
+
+> In games on all maps the event actions TRANSPORT and DELAYPERFLAG work.
+
 ## Order
 
 Slices 1 to 3 with `builtin-1`, then the clients' switch between maps (5), then round and events (4), the original's AI (6) last. One SHA a slice, each green by itself. The bar for each: every game with one map stays the same to the last byte (goldens, saves, order logs, view hashes), shown on at least twelve scenarios and three generated games, and a test that fails when a use forgets its map.

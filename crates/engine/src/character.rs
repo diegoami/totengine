@@ -6,6 +6,9 @@
 //! order for order. `original-units-1` itself never has a character: only seats of `character-1` get
 //! one ([`crate::lineup::LineUp`]), and everything here asks for it first.
 //!
+//! **One setting changes who plays:** with a `road` the seat has ToTEngine's own army, that of `builtin-2`, which follows
+//! the plan of the scenario's author, and nothing of the ported AI.
+//!
 //! For games nobody plays ([`crate::human::HumanSession::watch_scenario`]). Saves name one policy for
 //! all opponents and have no word for settings, so a person's game refuses the policy.
 //!

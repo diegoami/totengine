@@ -1,0 +1,12 @@
+[
+ [
+  "another map is in sight",
+  "        if map != self.map_shown {\n            return false;\n        }\n",
+  ""
+ ],
+ [
+  "the head line is silent",
+  "            Some(map) => format!(\"{when} · {map}\"),",
+  "            Some(_) => when,"
+ ]
+]

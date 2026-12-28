@@ -53,7 +53,11 @@ pub(crate) fn session(
         rules: resources.rules.clone(),
         events: files.event_engine(),
     };
-    HumanSession::watch_scenario_but(input, viewer, lineup, sheet, seed, files.unwanted())
+    let but = files.unwanted();
+    if files.all_maps {
+        return HumanSession::watch_on_all_maps(input, viewer, lineup, sheet, seed, but);
+    }
+    HumanSession::watch_scenario_but(input, viewer, lineup, sheet, seed, but)
 }
 
 /// A scenario of an installation, ready to be watched many times.

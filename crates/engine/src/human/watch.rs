@@ -285,15 +285,16 @@ impl HumanSession {
         Self::watch_scenario_with(input, viewer, lineup, None, seed)
     }
 
-    /// The same on all maps of the file ([`crate::several_maps`]).
+    /// The same on all maps of the file ([`crate::several_maps`]), without the corrections in `unwanted`.
     pub fn watch_on_all_maps(
         input: ScenarioInput<'_>,
         viewer: u8,
         lineup: impl Into<LineUp>,
         sheet: Option<Sheet>,
         seed: u64,
+        unwanted: u32,
     ) -> Result<Self, String> {
-        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (0, true))
+        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (unwanted, true))
     }
 
     /// The same with this sheet of characters for the seats of `character-1`, not our own one for the

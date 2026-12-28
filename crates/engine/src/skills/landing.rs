@@ -121,6 +121,14 @@ impl Landing {
         }
     }
 
+    /// Other cities to go for.
+    pub(crate) fn aim(&mut self, targets: Vec<usize>) {
+        if self.targets != targets {
+            self.targets = targets;
+            self.state = None;
+        }
+    }
+
     fn new_turn(&mut self) {
         self.sails.clear();
         self.idle.clear();

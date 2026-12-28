@@ -119,6 +119,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Hannibal won by hand as the Carthaginians**, a decisive victory with all 46 points, by the ToTPP rules the scenario asks for; no computer player had won it. The plan, the diary and the recorded game are in `docs/play/hannibal`, and `tools/player/hannibal.py` is a program that follows the plan; it is still to be judged.
 - **A program that wins the Fall of Rome as the West Romans** (`tools/player/rome.py`), by the ToTPP rules the scenario asks for: 21 of 24 fresh games, where the original's AI in the same seat wins 4. Its best game can be watched: `--replay=docs/play/rome/program-seed4019.orders`.
 - **The list of events in your own game**: what your civilization saw and heard while the others moved, against either computer player, with the scenario's messages and your cities' news, every name in its owner's colour; a click goes there. Boxes open only where something is asked.
 - **Who is who on your own map**: cities stand over their garrisons with their size and a plate in their owner's colour, units bear a shield with orders, health and stack, and a civilization has the same colour everywhere.

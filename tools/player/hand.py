@@ -87,7 +87,7 @@ class Prompt(Macedon):
                 q = self.squares.get(at)
                 cell = "    "
                 if q:
-                    t = self.TERRAIN[q[2]] if q[2] < 11 else "?"
+                    t = self.TERRAIN[q[2]] if q[2] < 11 else "#"
                     road = "=" if q[5] & 0x30 else ("%" if q[4] else " ")
                     fort = "^" if q[5] & 0x40 and not q[5] & 2 else ""
                     cell = t + road + fort
@@ -97,9 +97,9 @@ class Prompt(Macedon):
                     elif at in others:
                         cell = "#" + str(others[at]["owner"]) + (str(len(hers)) if hers else "")
                     elif mine:
-                        cell = self.TERRAIN[q[2]] + self.named(mine[0]["type"])[0].upper() + (str(len(mine)) if len(mine) > 1 else "")
+                        cell = t + self.named(mine[0]["type"])[0].upper() + (str(len(mine)) if len(mine) > 1 else "")
                     elif hers:
-                        cell = self.TERRAIN[q[2]] + "!" + self.named(hers[0]["type"])[0].lower() + (str(len(hers)) if len(hers) > 1 else "")
+                        cell = t + "!" + self.named(hers[0]["type"])[0].lower() + (str(len(hers)) if len(hers) > 1 else "")
                 line += f"{cell:<4}"
             out.append(line)
         return "\n".join(out)

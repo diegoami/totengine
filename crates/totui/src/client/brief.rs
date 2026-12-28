@@ -1,0 +1,746 @@
+//! The box before a scenario begins: what it is called, what its author tells (`resources/intro.rs`), whom one plays,
+//! and the button to begin. What a player must know before that stands on this first page; the options and what is
+//! different from the original have pages of their own. The same words of the author can be read during the game.
+use super::scenario::ScenarioChoice;
+use super::*;
+use crate::resources::intro::{self, Introduction, Paragraph};
+use engine::scenario::ENGINE_OPPONENTS;
+
+/// A page of the box; the numbers count its screens.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum Page {
+    #[default]
+    Front,
+    /// The author's whole text, where the first page has no room for it.
+    Words(usize),
+    Options,
+    Different(usize),
+}
+
+const LEFT: f64 = 212.;
+const ROOM: f64 = 600.;
+const TOP: f64 = 176.;
+/// From one line of the author's words to the next, and from one of the small lines.
+const WORDS: f64 = 20.;
+const SMALL: f64 = 18.;
+const CIV_STEP: f64 = 34.;
+const FOOT: f64 = 600.;
+const FOOT_H: f64 = 42.;
+/// The most lines on the first page that a player must know; the author's words keep a few.
+const MOST_NOTES: usize = 9;
+
+/// A line on the screen, and whether it is centred.
+type Line = (String, bool);
+
+fn plain_wrap(words: &str, size: u32, room: f64) -> Vec<String> {
+    let whole = [Part {
+        text: words.into(),
+        color: style::TEXT.into(),
+        bold: false,
+    }];
+    let lines = style::wrap_parts(&whole, size, room).into_iter();
+    let line = |parts: Vec<Part>| parts.into_iter().map(|p| p.text).collect::<String>();
+    lines.map(|l| line(l).trim_end().to_string()).collect()
+}
+
+/// The author's words in lines for `room`.
+fn author_lines(text: &[Paragraph], room: f64) -> Vec<Line> {
+    let lines = |p: &Paragraph| {
+        let lines = plain_wrap(&p.text, style::TYPE_BODY, room).into_iter();
+        lines.map(|l| (l, p.centred)).collect::<Vec<_>>()
+    };
+    text.iter().flat_map(lines).collect()
+}
+
+/// What an event waits for or does that this engine does not have, for somebody who has not read the file.
+fn in_words(keywords: &str) -> String {
+    let word = |k: &str| {
+        let bare = k.split(" ×").next().unwrap_or(k);
+        match bare {
+            "ALPHACENTAURIARRIVAL" => "a spaceship's arrival".into(),
+            "TRANSPORT" => "opening or closing ways between the maps".into(),
+            "ENDGAMEOVERRIDE" => "letting the game go on after its end".into(),
+            "DELAYPERFLAG" => "waiting longer for some civilizations".into(),
+            "ADVTEXT" => "changing what an advance is told to do".into(),
+            other => other.to_lowercase(),
+        }
+    };
+    let words: Vec<String> = keywords.split(", ").map(word).collect();
+    words.join("; ")
+}
+
+/// A line of the preflight as the box says it; `None` where nothing differs from the original.
+fn plain(gap: &str) -> Option<String> {
+    let after = |start: &str| gap.strip_prefix(start);
+    // Words that are nothing to the original either.
+    if after("Events that never happen, in the original neither").is_some()
+        || after("Words in the events that the original passes over too").is_some()
+    {
+        return None;
+    }
+    let said = if gap == ENGINE_OPPONENTS {
+        "The others are played by ToTEngine's own AI, which does not know the original's plans in the file".into()
+    } else if let Some(rest) = after("Events that never fire (trigger not supported): ") {
+        format!(
+            "Some events never happen here yet; they wait for: {}",
+            in_words(rest)
+        )
+    } else if after("Events that never fire because there is no diplomacy yet").is_some() {
+        "Events that wait for talks between two civilizations never happen here yet".into()
+    } else if let Some(rest) = after("Event actions that do nothing yet: ") {
+        format!(
+            "Some things its events do are left out here yet: {}",
+            in_words(rest)
+        )
+    } else if after("CHANGETERRAIN on maps other than 0").is_some() {
+        "Its events change nothing on the maps that are left out".into()
+    } else if after("MAKEAGGRESSION ").is_some() {
+        "When an event brings war, some of the original's messages about it are not shown".into()
+    } else if after("Event videos are not played").is_some() {
+        "The films of its events are not shown".into()
+    } else if after("ENDGAME ends the game").is_some() {
+        "When an event ends the game you see ToTEngine's own last screen, not the original's".into()
+    } else if let Some(rest) =
+        after("Starts a fresh engine turn: every unit gets its full movement again")
+    {
+        format!("The first turn begins anew: every unit has its full movement{rest}")
+    } else if after("Diplomacy, spaceflight and other unbuilt").is_some() {
+        "Talks, spaceships and some other parts of the game are simpler than in the original".into()
+    } else if after("For the file's player: starts from saved map").is_some() {
+        "The file's own player begins with the map as they knew it; what is seen later follows ToTEngine".into()
+    } else if after("Uses the legacy engine view on load").is_some() {
+        "What the file's own player knows of the map at the start can differ a little".into()
+    } else {
+        gap.into()
+    };
+    Some(said)
+}
+
+/// A line that a player must know before beginning: what of the scenario is missing or drawn, what follows by itself,
+/// in which order to take the cities.
+fn known_first(gap: &str) -> bool {
+    let begins = [
+        "Take the cities in the order",
+        "The events of a new game are drawn by lot",
+        "A new game begins from one of ",
+        "The author changes its",
+        "Its author made an Events file",
+        "Cannot be played as it was meant",
+        "The scenario sets no last turn",
+        "Events.txt is present but could not be read",
+        "Resumes the saved turn only",
+    ];
+    begins.iter().any(|b| gap.starts_with(b))
+        || gap.starts_with("Only the first of ") && !gap.ends_with("nobody lives on the others")
+        || gap.ends_with("missing from the Rules and cannot move")
+}
+
+fn counted(n: usize, one: &str, more: &str) -> String {
+    format!("{n} {}", if n == 1 { one } else { more })
+}
+
+/// As many of `parts` as there is room for, the first ones first.
+fn that_fit(head: &str, parts: &[String], size: u32, room: f64) -> String {
+    let mut out = head.to_string();
+    for (i, part) in parts.iter().enumerate() {
+        let next = format!("{out}{}{part}", if i == 0 { ": " } else { ", " });
+        if style::letters_width(&format!("{next} …"), size) * 1.06 > room {
+            return format!("{out} …");
+        }
+        out = next;
+    }
+    out
+}
+
+/// Where the parts of the first page stand; they are laid out from below, and the author's words have the rest.
+struct Front {
+    civs: f64,
+    notes: Vec<String>,
+    notes_y: f64,
+    /// So many lines of the author's words, and whether that is not all.
+    shown: usize,
+    more: bool,
+}
+
+impl ScenarioChoice {
+    fn rows(&self) -> f64 {
+        self.preflight.civs.len().div_ceil(4) as f64
+    }
+
+    /// Whether there is anything on the page of options.
+    fn has_options(&self) -> bool {
+        let chosen = self.maps > 1 || self.starts > 1 || self.lots > 1;
+        chosen || self.offers_original() || !self.levels.is_empty() || !self.totpp.is_empty()
+    }
+
+    #[cfg(test)]
+    pub(super) fn options_for_tests(&self) -> bool {
+        self.has_options()
+    }
+
+    /// The options in short: what is chosen, and first what is not as the box opens.
+    fn options_said(&self) -> String {
+        let mut parts = Vec::new();
+        if let Some(level) = self.levels.get(self.level) {
+            parts.push(format!("level {level}"));
+        }
+        for (what, chosen) in [("start", self.start), ("events", self.lot)] {
+            parts.extend(chosen.map(|n| format!("{what} {}", n + 1)));
+        }
+        if self.offers_original() && self.policy == AiPolicy::OriginalUnits1 {
+            parts.push("the original's AI".into());
+        }
+        if self.maps > 1 {
+            parts.push(match self.all_maps {
+                true => format!("all {} maps", self.maps),
+                false => "the first map only".into(),
+            });
+        }
+        if !self.totpp.is_empty() {
+            let place = if self.totpp_rules { parts.len() } else { 0 };
+            let mode = if self.totpp_rules { "on" } else { "off" };
+            parts.insert(place, format!("ToTPP rules {mode}"));
+        }
+        that_fit("Options", &parts, style::TYPE_SMALL, 280.)
+    }
+
+    /// What a player must know before beginning, in lines.
+    fn notes(&self, replaces: bool) -> Vec<String> {
+        let mut notes = Vec::new();
+        if replaces {
+            notes.push("Starting replaces the running game; save it first to keep it.".into());
+        }
+        if !self.winnable {
+            // An author's own ways to win are events that end the game.
+            let ends = |g: &String| g.starts_with("ENDGAME ends the game");
+            notes.push(match self.preflight.gaps.iter().any(ends) {
+                true => {
+                    "No objectives are counted: only an event of its author's can end it early."
+                        .into()
+                }
+                false => "No objectives: nobody can win.".into(),
+            });
+        }
+        let known = self.preflight.gaps.iter().filter(|g| known_first(g));
+        notes.extend(known.filter_map(|g| plain(g)));
+        let lines = |n: &String| plain_wrap(n, style::TYPE_SMALL, ROOM);
+        notes.iter().flat_map(lines).collect()
+    }
+
+    /// All that differs from the original, those lines among it.
+    fn different(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        if !self.totpp.is_empty() && !self.totpp_rules {
+            let left = self.totpp.join(", ");
+            out.push(format!(
+                "Left out by your choice, though the scenario asks ToTPP for it: {left}"
+            ));
+        }
+        let original = self.policy == AiPolicy::OriginalUnits1;
+        for gap in &self.preflight.gaps {
+            if gap.starts_with("Its author made it to be played as") {
+                continue;
+            }
+            if original && gap == ENGINE_OPPONENTS {
+                out.push(
+                    "The original's AI plays from the plans in the file; it seeks no alliances and \
+                     trades no advances with you yet"
+                        .into(),
+                );
+            } else {
+                out.extend(plain(gap));
+            }
+        }
+        if self.offers_original() && self.all_maps {
+            out.push(
+                "The original's AI is experimental on several maps, for you and for watching"
+                    .into(),
+            );
+        }
+        out
+    }
+
+    /// Those lines on their screens.
+    fn different_pages(&self) -> Vec<Vec<String>> {
+        let line = |what: &String| {
+            let lines = plain_wrap(what, style::TYPE_SMALL, ROOM - 16.).into_iter();
+            let mark = |(i, l): (usize, String)| match i {
+                0 => format!("• {l}"),
+                _ => format!("   {l}"),
+            };
+            lines.enumerate().map(mark).collect::<Vec<_>>()
+        };
+        let lines: Vec<String> = self.different().iter().flat_map(line).collect();
+        let most = ((FOOT - TOP - 34.) / SMALL) as usize;
+        lines.chunks(most).map(<[String]>::to_vec).collect()
+    }
+
+    fn words_pages(&self) -> Vec<Vec<Line>> {
+        let most = ((FOOT - TOP + 10.) / WORDS) as usize;
+        let lines = author_lines(&self.intro, ROOM);
+        lines.chunks(most).map(<[Line]>::to_vec).collect()
+    }
+
+    /// The screens of the page that is open, and the one it is at.
+    fn screens(&self) -> (usize, usize) {
+        match self.page {
+            Page::Words(n) => (n, self.words_pages().len()),
+            Page::Different(n) => (n, self.different_pages().len()),
+            Page::Front | Page::Options => (0, 1),
+        }
+    }
+
+    /// The page after this one: the next screen, then the first page again.
+    pub(super) fn next_page(&self) -> Page {
+        let (n, all) = self.screens();
+        match self.page {
+            Page::Words(_) if n + 1 < all => Page::Words(n + 1),
+            Page::Different(_) if n + 1 < all => Page::Different(n + 1),
+            _ => Page::Front,
+        }
+    }
+
+    fn front(&self, replaces: bool) -> Front {
+        let civs = 526. - self.rows() * CIV_STEP;
+        let mut notes = self.notes(replaces);
+        if notes.len() > MOST_NOTES {
+            notes.truncate(MOST_NOTES - 1);
+            notes.push("There is more to know: see What is different here.".into());
+        }
+        let notes_y = civs - 30. - notes.len() as f64 * SMALL;
+        let lines = author_lines(&self.intro, ROOM).len();
+        let room = ((notes_y - 6. - TOP) / WORDS).max(0.) as usize;
+        let more = lines > room;
+        Front {
+            civs,
+            notes,
+            notes_y,
+            shown: if more { room.saturating_sub(1) } else { lines },
+            more,
+        }
+    }
+}
+
+/// The introduction of the scenario `path`, whose file is `sav`, with its dates in the words of its labels; and those dates.
+pub(super) fn introduction(
+    home: &Path,
+    path: &str,
+    sav: &tot_kit::SaveFile,
+    labels: Option<&tot_kit::Labels>,
+) -> Introduction {
+    let world = engine::boot(sav, 0);
+    let date = |d: Option<(i32, _)>| {
+        d.map_or_else(String::new, |(n, style)| {
+            engine::calendar::date_text(n, style, labels)
+        })
+    };
+    let stem = path.rsplit('/').next().unwrap_or(path);
+    let stem = stem.rsplit_once('.').map_or(stem, |(stem, _)| stem);
+    let name = sav.scenario_name.as_deref().unwrap_or(stem);
+    let (from, to) = (date(world.date()), date(world.briefing_end()));
+    let mut found = intro::beside(home, path, [name, &from, &to]).unwrap_or_default();
+    if found.title.is_empty() {
+        found.title = name.into();
+    }
+    found
+}
+
+fn centred_x(line: &str, size: u32) -> f64 {
+    LEFT + ((ROOM - style::letters_width(line, size)) / 2.).max(0.)
+}
+
+fn draw_lines(lines: &[Line], y: f64, draws: &mut Vec<Draw>) {
+    for (i, (line, centred)) in lines.iter().enumerate() {
+        if line.is_empty() {
+            continue;
+        }
+        let size = style::TYPE_BODY;
+        let x = if *centred {
+            centred_x(line, size)
+        } else {
+            LEFT
+        };
+        draws.push(text(x, y + i as f64 * WORDS, line, size, style::TEXT));
+    }
+}
+
+impl Client {
+    /// Shows a page of the start box; the button that goes on has the focus.
+    pub(super) fn start_box_page(&mut self, page: Page) {
+        if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+            choice.page = page;
+            self.focus_the_answer();
+        }
+    }
+
+    pub(super) fn focus_the_answer(&mut self) {
+        let buttons = self.buttons();
+        let answer = (buttons.iter()).position(|b| matches!(b.action, Action::Accept));
+        self.focus_button = answer.unwrap_or(0);
+    }
+
+    pub(super) fn start_box_buttons(&self, choice: &ScenarioChoice) -> Vec<Button> {
+        let mut b = Vec::new();
+        let mut add = |x: f64, y: f64, w: f64, h: f64, label: String, action: Action| {
+            b.push(Button {
+                x,
+                y,
+                w,
+                h,
+                label,
+                action,
+            });
+        };
+        let page = |p| Action::StartPage(p);
+        match choice.page {
+            Page::Front => {
+                let front = choice.front(self.loaded.is_some());
+                if front.more {
+                    let y = TOP + front.shown as f64 * WORDS - 1.;
+                    let label = "… more".into();
+                    add(LEFT + ROOM - 90., y, 90., 24., label, page(Page::Words(0)));
+                }
+                for (i, c) in choice.preflight.civs.iter().enumerate() {
+                    let (col, row) = (i % 4, i / 4);
+                    add(
+                        LEFT + col as f64 * 152.,
+                        front.civs + row as f64 * CIV_STEP,
+                        144.,
+                        30.,
+                        format!("{} {}", if i == choice.civ { "●" } else { "○" }, c.name),
+                        Action::ScenarioCiv(i),
+                    );
+                }
+                if choice.has_options() {
+                    let label = choice.options_said();
+                    add(LEFT, 554., 296., 30., label, page(Page::Options));
+                }
+                let label = format!("What is different here ({})", choice.different().len());
+                let action = page(Page::Different(0));
+                add(LEFT + 304., 554., 296., 30., label, action);
+                add(
+                    LEFT,
+                    FOOT,
+                    200.,
+                    FOOT_H,
+                    "Begin [Enter]".into(),
+                    Action::Accept,
+                );
+                let watch = match choice.lineup().alike() {
+                    Some(bot) => format!("Watch: {} plays every civ", watch::bot_name(bot)),
+                    None => "Watch: each civ with its own bot".into(),
+                };
+                add(
+                    LEFT + 210.,
+                    FOOT,
+                    280.,
+                    FOOT_H,
+                    watch,
+                    Action::WatchScenario,
+                );
+                add(
+                    LEFT + 500.,
+                    FOOT,
+                    100.,
+                    FOOT_H,
+                    "Back [Esc]".into(),
+                    Action::Cancel,
+                );
+            }
+            Page::Options => {
+                for (i, (label, _, action)) in self.start_options(choice).into_iter().enumerate() {
+                    add(LEFT, 176. + i as f64 * 64., 270., 34., label, action);
+                }
+                add(
+                    LEFT,
+                    FOOT,
+                    200.,
+                    FOOT_H,
+                    "Done [Enter]".into(),
+                    Action::Accept,
+                );
+            }
+            Page::Words(n) | Page::Different(n) => {
+                let last = choice.next_page() == Page::Front;
+                let label = if last { "Done [Enter]" } else { "Next [Enter]" };
+                add(LEFT, FOOT, 200., FOOT_H, label.into(), Action::Accept);
+                if let Some(before) = n.checked_sub(1) {
+                    let before = match choice.page {
+                        Page::Words(_) => Page::Words(before),
+                        _ => Page::Different(before),
+                    };
+                    add(
+                        LEFT + 210.,
+                        FOOT,
+                        130.,
+                        FOOT_H,
+                        "Previous".into(),
+                        page(before),
+                    );
+                }
+                add(
+                    LEFT + 480.,
+                    FOOT,
+                    120.,
+                    FOOT_H,
+                    "Back [Esc]".into(),
+                    Action::Cancel,
+                );
+            }
+        }
+        b
+    }
+
+    /// The options that this scenario has: what the button says, what it means, and what it does.
+    fn start_options(&self, choice: &ScenarioChoice) -> Vec<(String, String, Action)> {
+        let mut out = Vec::new();
+        if let Some(level) = choice.levels.get(choice.level) {
+            out.push((
+                format!("Level: {level} ▸"),
+                "How hard its author made it. A click takes the next level.".into(),
+                Action::AuthorLevel,
+            ));
+        }
+        let lots = [
+            (
+                "Start",
+                choice.starts,
+                choice.start,
+                "The file the game begins from: drawn as in the original, or one that you choose.",
+                Action::NextStart,
+            ),
+            (
+                "Events",
+                choice.lots,
+                choice.lot,
+                "Which of its author's files of events: drawn as in the original, or one that you choose.",
+                Action::NextEvents,
+            ),
+        ];
+        for (what, of, chosen, why, action) in lots.into_iter().filter(|l| l.1 > 1) {
+            let label = match chosen {
+                Some(n) => format!("{what}: {} of {of} ▸", n + 1),
+                None => format!("{what}: by lot ▸"),
+            };
+            out.push((label, why.into(), action));
+        }
+        if !choice.totpp.is_empty() {
+            let mode = if choice.totpp_rules { "on" } else { "off" };
+            out.push((
+                format!("ToTPP rules: {mode}"),
+                "The scenario asks for rules of ToTPP, a later addition to the game. Off plays without them.".into(),
+                Action::TotppRules,
+            ));
+        }
+        if choice.maps > 1 {
+            let label = match choice.all_maps {
+                true => format!("Maps: all {}", choice.maps),
+                false => format!("Maps: only the first of {}", choice.maps),
+            };
+            let why = "On all of them, or on the first alone, where units and cities of the others are left out.";
+            out.push((label, why.into(), Action::AllMaps));
+        }
+        if choice.offers_original() {
+            // On the first map it plays as the original does; on several nobody has compared it.
+            let label = match (choice.policy, choice.all_maps) {
+                (AiPolicy::OriginalUnits1, true) => "Opponents: the original's AI (experimental)",
+                (AiPolicy::OriginalUnits1, false) => "Opponents: the original's AI",
+                _ => "Opponents: built-in",
+            };
+            let why = "Who plays the other civilizations against you: ToTEngine's own AI or the original's.";
+            out.push((label.into(), why.into(), Action::Opponents));
+            let open = Action::Seats(seats::Choice::Open);
+            let why = "For watching only: a computer player for each civilization.";
+            out.push(("Who plays whom…".into(), why.into(), open));
+        }
+        out
+    }
+
+    pub(super) fn start_box_draws(&self, choice: &ScenarioChoice, draws: &mut Vec<Draw>) {
+        let head = |title: &str, draws: &mut Vec<Draw>| {
+            let sizes = [style::TYPE_DISPLAY, style::TYPE_TITLE, style::TYPE_BODY];
+            let fits = |&s: &u32| style::letters_width(title, s) * 1.06 <= ROOM;
+            let size = sizes.into_iter().find(fits).unwrap_or(style::TYPE_SMALL);
+            let title = plain_wrap(title, size, ROOM).swap_remove(0);
+            draws.push(text(LEFT, 118., &title, size, style::TEXT_BRIGHT));
+        };
+        let small = |y: f64, line: &str, color: &str, draws: &mut Vec<Draw>| {
+            draws.push(text(LEFT, y, line, style::TYPE_SMALL, color));
+        };
+        let (at, screens) = choice.screens();
+        let paged = |title: String| match screens {
+            0 | 1 => title,
+            _ => format!("{title}, page {} of {screens}", at + 1),
+        };
+        let p = &choice.preflight;
+        match choice.page {
+            Page::Front => {
+                let front = choice.front(self.loaded.is_some());
+                head(&choice.title, draws);
+                // Many authors tell the dates themselves.
+                let told = |d: &&String| !choice.intro.iter().any(|p| p.text.contains(d.as_str()));
+                let mut about: Vec<String> = choice.date.iter().filter(told).cloned().collect();
+                about.push(counted(p.civs.len(), "civilization", "civilizations"));
+                if choice.maps > 1 && choice.all_maps {
+                    about.push(format!("{} maps", choice.maps));
+                }
+                small(150., &about.join(" · "), style::TEXT_DIM, draws);
+                let lines = author_lines(&choice.intro, ROOM);
+                draw_lines(&lines[..front.shown.min(lines.len())], TOP, draws);
+                if lines.is_empty() {
+                    small(
+                        TOP + 2.,
+                        "Its author wrote no introduction.",
+                        style::TEXT_DIM,
+                        draws,
+                    );
+                }
+                for (i, note) in front.notes.iter().enumerate() {
+                    small(front.notes_y + i as f64 * SMALL, note, style::WARN, draws);
+                }
+                let y = front.civs - 24.;
+                draws.push(text(
+                    LEFT,
+                    y,
+                    "You play",
+                    style::TYPE_BODY,
+                    style::TEXT_BRIGHT,
+                ));
+                let Some(civ) = p.civs.get(choice.civ) else {
+                    return;
+                };
+                let mut has = vec![format!(
+                    "{}, {}",
+                    counted(civ.units, "unit", "units"),
+                    counted(civ.cities, "city", "cities")
+                )];
+                has.push(if choice.meant.contains(&civ.name) {
+                    "its author made it for this side".into()
+                } else if !choice.meant.is_empty() {
+                    let meant = choice.meant.join(", ");
+                    format!("its author made it to be played as: {meant}")
+                } else if civ.human_in_file {
+                    "the side chosen in the file".into()
+                } else {
+                    String::new()
+                });
+                let events = choice.events.get(choice.level);
+                has.extend(events.and_then(|e| e.get(choice.civ)).cloned().flatten());
+                has.retain(|w| !w.is_empty());
+                let line = plain_wrap(&has.join(" · "), style::TYPE_SMALL, ROOM).swap_remove(0);
+                small(528., &line, style::TEXT, draws);
+            }
+            Page::Words(_) => {
+                head(&paged(choice.title.clone()), draws);
+                let pages = choice.words_pages();
+                draw_lines(pages.get(at).map_or(&[], Vec::as_slice), 156., draws);
+            }
+            Page::Options => {
+                head("Options", draws);
+                small(150., &choice.title, style::TEXT_DIM, draws);
+                for (i, (_, why, _)) in self.start_options(choice).iter().enumerate() {
+                    let lines = plain_wrap(why, style::TYPE_SMALL, 310.);
+                    for (n, line) in lines.iter().enumerate() {
+                        let y = 176. + i as f64 * 64. + n as f64 * SMALL;
+                        let size = style::TYPE_SMALL;
+                        draws.push(text(LEFT + 286., y, line, size, style::TEXT));
+                    }
+                }
+            }
+            Page::Different(_) => {
+                head(&paged("What is different here".into()), draws);
+                small(150., &choice.path, style::TEXT_DIM, draws);
+                let size = format!(
+                    "Turn {} · map {} × {} · opponents: {}",
+                    p.turn,
+                    p.width * 2,
+                    p.height,
+                    choice.policy.id()
+                );
+                small(150. + SMALL, &size, style::TEXT_DIM, draws);
+                let pages = choice.different_pages();
+                for (i, line) in pages.get(at).into_iter().flatten().enumerate() {
+                    let y = TOP + 22. + i as f64 * SMALL;
+                    small(y, line, style::TEXT, draws);
+                }
+            }
+        }
+    }
+
+    /// Game, About this scenario: its author's words again, during the game.
+    pub(super) fn read_about(&mut self) -> Result<(), String> {
+        let none = "This game is not a scenario";
+        let loaded = self.loaded.as_ref().ok_or(none)?;
+        let bytes = loaded.scenario_snapshot.as_ref().ok_or(none)?;
+        let path = &loaded.resources.sources.get("scenario").ok_or(none)?;
+        let sav = tot_kit::parse_sav(bytes).map_err(|e| e.to_string())?;
+        let labels = loaded.resources.labels.as_ref();
+        let about = introduction(Path::new(self.home.trim()), &path.relative, &sav, labels);
+        let mut lines: Vec<String> = author_lines(&about.text, 500.)
+            .into_iter()
+            .map(|l| l.0)
+            .collect();
+        if lines.is_empty() {
+            lines.push("Its author wrote no introduction.".into());
+        }
+        self.open(Modal::Reading(reading::Reading::of_lines(
+            &about.title,
+            &lines,
+        )));
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn technical_lines_are_said_in_words_or_not_at_all() {
+        let idle = "Words in the events that the original passes over too, misspelt mostly: HASTRIGGERED ×19";
+        assert_eq!(plain(idle), None);
+        let never = "Events that never happen, in the original neither, for it does not know their trigger: FLAG ×2";
+        assert_eq!(plain(never), None);
+        let said = plain("Events that never fire (trigger not supported): ALPHACENTAURIARRIVAL ×4");
+        assert!(said
+            .unwrap()
+            .ends_with("they wait for: a spaceship's arrival"));
+        let said = plain("Event actions that do nothing yet: DELAYPERFLAG ×6, TRANSPORT").unwrap();
+        assert!(said.ends_with(
+            "waiting longer for some civilizations; opening or closing ways between the maps"
+        ));
+        assert_eq!(plain("Something new").as_deref(), Some("Something new"));
+        assert!(plain(ENGINE_OPPONENTS)
+            .unwrap()
+            .contains("ToTEngine's own AI"));
+    }
+
+    #[test]
+    fn what_must_be_known_first_is_on_the_first_page() {
+        for gap in [
+            "Take the cities in the order its events name; the parts follow it",
+            "The events of a new game are drawn by lot from 9 files, as in the original",
+            "A new game begins from one of 5 files by lot, as in the original",
+            "Only the first of 2 maps is played: 120 units and 120 cities on the other maps are left out",
+        ] {
+            assert!(known_first(gap), "{gap}");
+        }
+        assert!(!known_first(ENGINE_OPPONENTS));
+        let empty = "Only the first of 2 maps is played; nobody lives on the others";
+        assert!(!known_first(empty));
+    }
+
+    #[test]
+    fn the_options_are_named_as_far_as_there_is_room() {
+        let parts = ["level Base".to_string(), "all 4 maps".into()];
+        assert_eq!(
+            that_fit("Options", &parts, 13, 280.),
+            "Options: level Base, all 4 maps"
+        );
+        assert_eq!(
+            that_fit("Options", &parts, 13, 140.),
+            "Options: level Base …"
+        );
+        assert_eq!(that_fit("Options", &[], 13, 140.), "Options");
+    }
+}

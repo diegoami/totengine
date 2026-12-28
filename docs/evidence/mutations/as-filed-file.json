@@ -1,0 +1,22 @@
+[
+  [
+    "the last eighty only",
+    "read(all.unwrap_or(table))",
+    "{ let _ = all; read(table) }"
+  ],
+  [
+    "any length will do",
+    " && length as usize == 1 + 56 * types",
+    ""
+  ],
+  [
+    "other first types will do",
+    " && rows.starts_with(table)",
+    ""
+  ],
+  [
+    "the original's files have it too",
+    "(data.get(10) == Some(&0x33))",
+    "(data.get(10).is_some())"
+  ]
+]

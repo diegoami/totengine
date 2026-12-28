@@ -10,14 +10,14 @@
     "files > 0"
   ],
   [
-    "a file for each civ is a lot too",
-    "if drawn && files",
-    "if (drawn || files > 0) && files"
+    "what the parts bring is a lot",
+    "if one_only && !parts_follow && files",
+    "if one_only && files"
   ],
   [
     "the last part still has more to come",
-    ".filter(|_| !start.eq_ignore_ascii_case(LAST_PART))",
-    ""
+    "!parts_follow && !start.eq_ignore_ascii_case(LAST_PART)",
+    "!parts_follow"
   ],
   [
     "events in place are enough",

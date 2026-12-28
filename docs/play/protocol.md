@@ -14,6 +14,13 @@ What differs:
 - a city of ours also has `price`, `required`, `turns` and `support`; the items of `building` are named.
 - `sure: true` on `move`, `paradrop` or `pillage` is the yes to a treaty question. Without it the order is refused.
 - `question` for `ransom`, `rates`, `emissary` and `talks` are this engine's own; `messages` are the news before it.
+- `key` (`key`: a letter or digit, or `code`: ToTPP's number; `unit`: the one in hand, if any) presses a key that the
+  scenario's scripts listen to, and `pick` (`unit`) takes a unit in hand. The result has `active`, the unit in hand after it:
+  in Napoléon `k` with a gun makes its shells, which are then the active unit. A box of the script is the question `script`.
+- `cross` (`unit`, and `map` if there is a choice) goes to another map from a square where a way begins. `map.maps` says how
+  many there are; the rows of another map count on from 1024 times its number.
+- A `turn` or `state` has `rules`: the tables of `hello` that have changed since (`move_fragments`, `ways`, `unit_types`,
+  `improvements`, `terrain`), as a scenario's seasons change them. Movement is counted in the new parts then.
 - `price` (`unit`, `city`) is what the menu of Incite a Revolt shows a Diplomat beside the city.
 - `save` and `load` write and read an engine checkpoint. It derives from private files: keep it out of git.
 - `game_over` comes at the scenario's deadline, with the verdict by its thresholds and the checksum of the board.

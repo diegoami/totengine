@@ -1,6 +1,7 @@
 //! One controller, filtered presentation and persistence for both native adapters.
 mod asking;
 mod atlas;
+mod brief;
 pub mod browser;
 mod chrome;
 mod city;
@@ -694,6 +695,10 @@ fn pillage_label(entry: u8) -> &'static str {
 }
 #[derive(Clone)]
 enum Action {
+    /// A page of a scenario's start box.
+    StartPage(brief::Page),
+    /// What its author told before it began.
+    AboutScenario,
     /// In a scenario's start box: on all its maps, or on the first alone.
     AllMaps,
     /// A box to tick in a script's question, and a page of its text.
@@ -728,6 +733,9 @@ enum Action {
     TotppRules,
     /// The next of the levels the scenario's author made files for.
     AuthorLevel,
+    /// The next of the files a new game may begin from, or have its events from, instead of the lot.
+    NextStart,
+    NextEvents,
     /// Opens the page that gives each civ of a watched scenario its own bot, and the choices on it.
     Seats(seats::Choice),
     Civs,
@@ -2533,7 +2541,13 @@ impl Client {
         }
         if key == "Enter" {
             if self.modal.is_some() {
+                let start_box =
+                    matches!(&self.modal, Some(Modal::ScenarioStart(c)) if !c.seats_open);
                 if let Some(b) = self.buttons().get(self.focus_button) {
+                    // There the frame stands on the button to begin, until Tab moves it.
+                    if start_box {
+                        return self.action(b.action.clone());
+                    }
                     if matches!(
                         b.action,
                         Action::Save
@@ -2844,7 +2858,11 @@ impl Client {
                 if let Some(Modal::ScenarioStart(choice)) = &self.modal {
                     let civ = choice.preflight.civs.get(choice.civ).map(|c| c.civ);
                     let (path, all) = (choice.path.clone(), !choice.all_maps);
+                    let page = choice.page;
+                    let focus = self.focus_button;
                     self.pick_scenario_on(&path, Some(all))?;
+                    self.start_box_page(page);
+                    self.focus_button = focus;
                     if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                         let civs = choice.preflight.civs.iter();
                         let same = civs.map(|c| c.civ).position(|c| Some(c) == civ);
@@ -2857,12 +2875,29 @@ impl Client {
                     choice.level = (choice.level + 1) % choice.levels.len().max(1);
                 }
             }
+            Action::NextStart => {
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    choice.start = scenario::next_file(choice.start, choice.starts);
+                }
+            }
+            Action::NextEvents => {
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    choice.lot = scenario::next_file(choice.lot, choice.lots);
+                }
+            }
             Action::TotppRules => {
                 if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                     choice.totpp_rules = !choice.totpp_rules;
                 }
             }
-            Action::Seats(seat) => self.choose_seat(seat),
+            Action::StartPage(page) => self.start_box_page(page),
+            Action::AboutScenario => self.read_about()?,
+            Action::Seats(seat) => {
+                self.choose_seat(seat);
+                if matches!(seat, seats::Choice::Open | seats::Choice::Back) {
+                    self.focus_the_answer();
+                }
+            }
             Action::WatchScenario => {
                 if let Some(Modal::ScenarioStart(choice)) = self.modal.clone() {
                     self.start_watching(&choice)?;
@@ -5172,7 +5207,10 @@ impl Client {
                     );
                 }
             }
-            if !matches!(modal,Modal::Purchase {quote,..} if quote.price > quote.treasury)
+            // A scenario's start box has its own.
+            let own = matches!(modal, Modal::ScenarioStart(choice) if !choice.seats_open);
+            if !own
+                && !matches!(modal,Modal::Purchase {quote,..} if quote.price > quote.treasury)
                 && !matches!(
                     modal,
                     Modal::Scenarios
@@ -5214,7 +5252,6 @@ impl Client {
                         Modal::Pedia { .. } => "Back to list [Enter]",
                         Modal::ScenarioStart(choice) if choice.seats_open => "Watch [Enter]",
                         Modal::WorldSeats => "Watch [Enter]",
-                        Modal::ScenarioStart(_) => "Start experimental game [Enter]",
                         // Game.txt @LANDFALL's choices (#563).
                         Modal::Confirm {
                             command: Command::Landfall { .. },
@@ -5245,18 +5282,20 @@ impl Client {
                 add(212., 450., 600., 40., label.into(), Action::Watch(end));
             }
             // A required government choice has no cancel button (owner decision).
-            if !matches!(
-                modal,
-                Modal::Government { .. }
-                    | Modal::Learn { .. }
-                    | Modal::Talks
-                    | Modal::Retire(_)
-                    | Modal::LongMove { .. }
-                    | Modal::Ransom { .. }
-                    | Modal::Emissary { .. }
-                    | Modal::Script(_)
-                    | Modal::Ending(_)
-            ) {
+            if !own
+                && !matches!(
+                    modal,
+                    Modal::Government { .. }
+                        | Modal::Learn { .. }
+                        | Modal::Talks
+                        | Modal::Retire(_)
+                        | Modal::LongMove { .. }
+                        | Modal::Ransom { .. }
+                        | Modal::Emissary { .. }
+                        | Modal::Script(_)
+                        | Modal::Ending(_)
+                )
+            {
                 add(
                     572.,
                     595.,
@@ -5770,7 +5809,8 @@ impl Client {
                     Modal::Scenarios => "Open scenario (experimental)",
                     Modal::ScenarioStart(choice) if choice.seats_open => "Who plays whom",
                     Modal::WorldSeats => "Who plays whom",
-                    Modal::ScenarioStart(_) => "Scenario preflight (experimental)",
+                    // Drawn with the rest of the box.
+                    Modal::ScenarioStart(_) => "",
                     Modal::OriginalSaves => "Inspect ToT save / scenario",
                     Modal::OriginalSaveReport { .. } => "ToT save inspection",
                     Modal::NewGame => "Start a new game? Unsaved progress will be lost.",
@@ -5954,7 +5994,9 @@ impl Client {
                 }
                 continue;
             }
-            let primary = matches!(b.action, Action::QuickStart);
+            let begin = matches!(b.action, Action::Accept)
+                && matches!(&self.modal, Some(Modal::ScenarioStart(c)) if !c.seats_open && c.page == brief::Page::Front);
+            let primary = begin || matches!(b.action, Action::QuickStart);
             let focused = i == self.focus_button;
             let fill = if primary {
                 if focused {
@@ -5968,7 +6010,7 @@ impl Client {
                 style::BUTTON
             };
             style::button(&mut draws, b.x, b.y, b.w, b.h, fill, focused);
-            if self.loaded.is_some() {
+            if self.loaded.is_some() && !begin {
                 draws.push(Draw::Tile {
                     x: b.x + 2.,
                     y: b.y + 2.,

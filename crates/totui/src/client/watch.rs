@@ -180,7 +180,6 @@ impl Client {
         &mut self,
         choice: &scenario::ScenarioChoice,
     ) -> Result<(), String> {
-        let (mut resources, mut files, _) = self.checked_scenario(choice)?;
         let viewer = choice
             .preflight
             .civs
@@ -191,7 +190,7 @@ impl Client {
             Ok(seed) => seed,
             Err(_) => random_seed()?.parse().map_err(|_| "seed")?,
         };
-        let drawn = resources.draw_events(&mut files, seed);
+        let (resources, files, drawn) = self.drawn_scenario(choice, seed)?;
         let identity = resources.scenario_identity();
         let atlas = Atlas::load(&resources)?;
         let lineup = choice.lineup();

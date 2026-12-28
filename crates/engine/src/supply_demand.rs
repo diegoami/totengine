@@ -938,7 +938,8 @@ mod tests {
                 .map(|(i, u)| {
                     let mut unit = unit_template.clone();
                     unit.id = if u[0] != 0 { 700 + i as u32 } else { 0 };
-                    (unit.home, unit.type_id, unit.work) = (u[1] as u8, u[2] as u8, u[3] as u8);
+                    (unit.home, unit.type_id, unit.work) =
+                        (crate::home_of_byte(u[1] as u8), u[2] as u8, u[3] as u8);
                     unit
                 })
                 .collect();

@@ -318,7 +318,7 @@ fn operators_on_long_texts_are_stopped_by_the_clock() {
         let mut stage = Stage::new(&format!(
             "local a, b = string.rep('a', 1 << 24) .. 'x', string.rep('a', 1 << 24) .. 'y'
             civ.scen.onTurn(function() while true do pcall(function() while true do {line} end end) end end)
-            civ.scen.onScenarioLoaded(function() civ.ui.text('well') end)"
+            civ.scen.onScenarioLoaded(function() for i = 1, 20000 do end civ.ui.text('well') end)"
         ));
         stage.host.shared.allow_ms(300);
         let start = std::time::Instant::now();
@@ -825,6 +825,24 @@ fn boxes_are_told_and_answered() {
 }
 
 /// A question may read the world and may not change it.
+/// An object is the same one in every call, so a script can keep things about it in a table.
+#[test]
+fn an_object_is_the_key_it_was() {
+    let mut stage = Stage::new(
+        "local about = {}
+        civ.scen.onTurn(function(turn)
+          for _, thing in ipairs {civ.getUnit(0), civ.getCity(0), civ.getTribe(1), civ.getUnitType(1), civ.getTile(8, 8, 0), civ.getTile(8, 8, 0).terrain} do
+            about[thing] = (about[thing] or 0) + 1
+            assert(about[thing] == turn)
+          end
+        end)",
+    );
+    for turn in 1..4 {
+        stage.tell(Hook::Turn(turn));
+    }
+    assert_eq!(stage.told(), Vec::<String>::new());
+}
+
 /// What the host has said once is said again until the world can have changed, by whatever hand.
 #[test]
 fn what_is_kept_is_what_stands() {
@@ -2038,6 +2056,61 @@ mod cities {
         assert_eq!(world.script_resource(tile), 0);
     }
 
+    /// Trade routes: three to a city, those behind a removed one move up, and the partner's trade comes in.
+    #[test]
+    fn a_script_makes_and_ends_trade_routes() {
+        let script = "civ.scen.onTurn(function()
+              local city, other = civ.getCity(0), civ.getCity(1)
+              local function goods() local all = {}
+                for i = 0, city.numTradeRoutes - 1 do
+                  local route = city.tradeRoutes[i]
+                  assert(route.from == city and route.to == other and civ.isTradeRoute(route))
+                  all[#all + 1] = route.commodity.id
+                end
+                return table.concat(all, ' ')
+              end
+              city:popTradeRoute()
+              for id = 3, 5 do city:addTradeRoute(other, civ.getCommodity(id)) end
+              assert(goods() == '3 4 5' and city.numTradeRoutes == 3)
+              local ok, why = pcall(city.addTradeRoute, city, other, civ.getCommodity(6))
+              assert(not ok and tostring(why):find('maximum number per city is 3', 1, true))
+              city:removeTradeRoute(0)
+              assert(goods() == '4 5')
+              ok, why = pcall(city.removeTradeRoute, city, 2)
+              assert(not ok and tostring(why):find('trade route 2, it is not in use', 1, true))
+              assert(not pcall(city.removeTradeRoute, city, -1) and not pcall(city.addTradeRoute, city, other, 3))
+              city.tradeRoutes[1]:remove()
+              assert(goods() == '4')
+              city:popTradeRoute() city:popTradeRoute()
+              assert(goods() == '')
+              city:addTradeRoute(other, civ.getCommodity(7))
+            end)";
+        let (mut world, host) = ruled(script);
+        let mut other = world.cities[0].clone();
+        (other.x, other.y, other.city_id, other.route_trade) = (2, 2, 2, 400);
+        world.cities.push(other);
+        let earned = |w: &WorldState| {
+            let made = w.city_output(&rules(), 0);
+            made.trade + made.corruption
+        };
+        let before = earned(&world);
+        host.call(Board::Play(&mut world), Hook::Turn(1));
+        assert_eq!(host.news(), []);
+        assert_eq!(
+            (world.cities[0].route_count, world.cities[1].route_count),
+            (1, 0)
+        );
+        assert_eq!(
+            (
+                world.cities[0].route_partners[0],
+                world.cities[0].route_commodities[0]
+            ),
+            (1, 7)
+        );
+        // Half of (400 + 4) / 8, as within one civ.
+        assert_eq!(earned(&world), before + 25);
+    }
+
     #[test]
     fn a_script_moves_a_city() {
         let script = "civ.scen.onTurn(function()
@@ -2212,5 +2285,30 @@ mod questions {
         assert_eq!([may(), may()], [Some(false); 2]);
         stage.host.asks_for(Whom::Looks);
         assert_eq!(may(), Some(true));
+    }
+
+    /// A battle leaves the kept answers; what happens to a city, a new turn and an order do not.
+    #[test]
+    fn what_cities_may_build_is_kept_through_battles() {
+        let mut stage = Stage::new(
+            "local n = 0
+            civ.scen.onCanBuild(function(default, city, item) if item == civ.getUnitType(0) then n = n + 1 end return n % 2 == 1 end)
+            civ.scen.onUnitKilled(function() end)
+            civ.scen.onCityTaken(function() end)",
+        );
+        stage.host.asks_for(Whom::Game);
+        let may = |stage: &Stage| stage.host.may_build(&stage.world, 0, 0);
+        assert_eq!(may(&stage), Some(true));
+        let (loser, winner) = (0, 1);
+        stage.tell(Hook::UnitKilled { loser, winner });
+        assert_eq!(may(&stage), Some(true));
+        stage.tell(Hook::CityTaken { city: 0, from: 2 });
+        assert_eq!(may(&stage), Some(false));
+        stage.host.turn_of(1);
+        assert_eq!(may(&stage), Some(true));
+        stage.host.asks_for(Whom::Order);
+        assert_eq!(may(&stage), Some(false));
+        stage.tell(Hook::UnitKilled { loser, winner });
+        assert_eq!(may(&stage), Some(true));
     }
 }

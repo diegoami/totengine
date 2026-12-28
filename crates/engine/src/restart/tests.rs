@@ -100,7 +100,7 @@ fn a_destroyed_tribe_is_restarted_in_its_slot() {
     assert_eq!(units.len(), 1, "one unit before turn 20");
     let u = units[0];
     assert_eq!(g.rules.unit_role(usize::from(u.type_id)), Some(5));
-    assert_eq!((u.home, u.damage, u.veteran), (0xff, 0, false));
+    assert_eq!((u.home, u.damage, u.veteran), (crate::NO_HOME, 0, false));
     assert!(u.moves_left > 0);
     // The record is the initializer's.
     assert_eq!(

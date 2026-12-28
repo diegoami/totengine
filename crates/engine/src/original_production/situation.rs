@@ -65,7 +65,7 @@ pub struct UnitSlot {
     pub kind: u8,
     pub landmass: u8,
     pub flags: u16,
-    pub home: u8,
+    pub home: u16,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -405,7 +405,7 @@ impl<'a> Situation<'a> {
             let kind = usize::from(unit.kind);
             if input.unit_types[kind].role == 5 {
                 out.flagged_settlers += i32::from(unit.flags & 0x0200 != 0);
-                if unit.home == 0xff {
+                if unit.home == crate::NO_HOME {
                     out.homeless_settlers += 1;
                     continue;
                 }

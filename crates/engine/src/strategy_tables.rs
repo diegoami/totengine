@@ -50,7 +50,7 @@ const FOUNDING_NOTE: i8 = 0x15;
 const SLEEP: u8 = 3;
 const ALERT: u8 = 0x10;
 const NO_ORDERS: u8 = 0xFF;
-const NO_HOME: u8 = 0xFF;
+use crate::NO_HOME;
 const SETTLER: i32 = 5;
 const CARAVAN: i32 = 7;
 const CITY_WALLS: usize = 8;

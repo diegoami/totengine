@@ -508,7 +508,8 @@ pub(crate) mod tests {
                 .enumerate()
                 .map(|(i, u)| {
                     let mut unit = unit0.clone();
-                    (unit.type_id, unit.owner, unit.home) = (u[0] as u8, u[1] as u8, u[2] as u8);
+                    (unit.type_id, unit.owner, unit.home) =
+                        (u[0] as u8, u[1] as u8, crate::home_of_byte(u[2] as u8));
                     unit.id = if u[3] == 1 { i as u32 + 1 } else { 0 };
                     let home = &world.cities[u[2] as usize];
                     (unit.x, unit.y, unit.stack_pos) = (home.x, home.y, i as u16);

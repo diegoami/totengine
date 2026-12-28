@@ -78,9 +78,9 @@ fn cases(rules: &Rules) -> Vec<Case> {
     let home = world
         .create_city(rules, owner, home_at.0, home_at.1)
         .unwrap();
-    world.units[unit].home = home as u8;
+    world.units[unit].home = home as u16;
     add("home-fallback", world.clone());
-    world.units[unit].home = 255;
+    world.units[unit].home = crate::NO_HOME;
     add("rest-fallback", world.clone());
 
     let own = world.create_city(rules, owner, own_at.0, own_at.1).unwrap();
@@ -90,7 +90,7 @@ fn cases(rules: &Rules) -> Vec<Case> {
     world.cities[own].route_trade = 26;
     add("own-winner-implicit-home", world.clone());
 
-    world.units[unit].home = home as u8;
+    world.units[unit].home = home as u16;
     world.cities[home].route_trade = 12;
     world.cities[foreign].route_trade = 31;
     world.ai_state.attitudes[usize::from(owner)][usize::from(rival)] = 40;

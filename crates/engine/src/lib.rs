@@ -208,9 +208,9 @@ pub struct Unit {
     /// are 3 (`transport`, #563). `None` when the word holds -1. Not part of
     /// round checksums.
     pub carrier: Option<u16>,
-    /// Home city index (record u8@18; 0xff = none). Supported settlers eat
+    /// Home city index (record u8@18, a word in ToTPP's files; none = [`NO_HOME`]). Supported settlers eat
     /// from their home city (evidence §T1-4 growth replay).
-    pub home: u8,
+    pub home: u16,
     /// Transient unit identity (record u32@30); 0 = a deleted slot.
     pub id: u32,
 }
@@ -519,7 +519,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         },
         techs: sav.techs,
         civs,
-        units: units_from(&sav.units),
+        units: units_from(sav),
         next_unit_id: sav
             .units
             .iter()
@@ -641,8 +641,15 @@ fn map_from(sav: &SaveFile, m: &tot_kit::sav::MapBlock) -> MapState {
 /// Map records to engine units and number each tile stack by walking the
 /// save's links from every head (prev = −1). Link values are unit
 /// indices (= record indices since the 2026-11-03 framing fix).
-fn units_from(recs: &[UnitRecord]) -> Vec<Unit> {
+fn units_from(sav: &SaveFile) -> Vec<Unit> {
+    let recs = &sav.units;
     let mut units: Vec<Unit> = recs.iter().map(unit_from).collect();
+    // ToTPP's files have a word for the home; only there can a city's number be beyond a byte.
+    if sav.version == 0x33 {
+        for (unit, r) in units.iter_mut().zip(recs) {
+            unit.home = u16::from_le_bytes([r.raw[18], r.raw[19]]);
+        }
+    }
     for (i, r) in recs.iter().enumerate() {
         if r.stack_prev() >= 0 {
             continue;
@@ -673,6 +680,17 @@ fn carrier_word(r: &UnitRecord) -> Option<u16> {
     (r.orders() == crate::unit_orders::SENTRY && word >= 0).then_some(word as u16)
 }
 
+/// No home city: 255 in the original's record of a unit, -1 in ToTPP's word at that place (*static*, `0x1000d5d0`).
+pub const NO_HOME: u16 = 0xffff;
+
+/// The home city of an original record's byte.
+pub fn home_of_byte(home: u8) -> u16 {
+    match home {
+        0xff => NO_HOME,
+        home => home.into(),
+    }
+}
+
 fn unit_from(r: &UnitRecord) -> Unit {
     // Units on maps other than 0 are dead slots in this map-0 engine (#331).
     let id = if r.map_id() == 0 { r.id() } else { 0 };
@@ -694,7 +712,7 @@ fn unit_from(r: &UnitRecord) -> Unit {
         automated: r.attr() & crate::automate::AUTOMATED != 0,
         goto: goto_target(r),
         carrier: carrier_word(r),
-        home: r.home(),
+        home: home_of_byte(r.home()),
         id,
     }
 }
@@ -982,10 +1000,14 @@ impl WorldState {
                 u.damage,
                 u.orders,
                 u.stack_pos,
-                u.home,
+                // One byte, as in the original; a home beyond it (ToTPP's many cities) is mixed whole below.
+                u.home as u8,
                 u.id
             );
             mix(&mut h, buf.as_bytes());
+            if u.home >= 255 && u.home != NO_HOME {
+                mix(&mut h, &u.home.to_le_bytes());
+            }
         }
         for c in &self.cities {
             mix(&mut h, &c.map_id.to_le_bytes());

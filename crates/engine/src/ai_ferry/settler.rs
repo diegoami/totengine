@@ -867,7 +867,7 @@ impl WorldState {
                 .and_then(|s| self.cities.get(s))
                 .map_or((0, 0), |c| (i32::from(c.x as i16), i32::from(c.y as i16)))
         };
-        let mut city = if u.home as i8 == -1 {
+        let mut city = if u.home == crate::NO_HOME {
             inp.own_slot
         } else {
             i32::from(u.home)

@@ -360,7 +360,7 @@ impl WorldState {
         while cur >= 0 {
             let member = &self.units[cur as usize];
             if rules.unit_role(usize::from(member.type_id)).unwrap_or(0) as i8 == 7
-                && member.home != 0xff
+                && member.home != crate::NO_HOME
             {
                 home = i32::from(member.home);
                 put(&mut out.frame, 0x40, i64::from(home));

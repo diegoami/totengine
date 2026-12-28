@@ -421,3 +421,13 @@ So **`muster` need not choose a soldier, and `garrison` falls away**: 150 lines 
 **In slices**, once `landing` and the storm are judged: 1, landing and storm with a sheet for Sicily, the first six towns; 2, `muster` with `purse`; 3, the strait to Italy; 4, Rome last. (`garrison` is out, see above.) The criterion is that of section 7: 60 fresh seeds a slice, 3 points and *chance alone* under 0.01, and at the end 12 of 24 won. Seeds: tuning 7001 to 7060, judged 7101 and on by hundreds, final 7901 to 7924.
 
 A game of this scenario takes about two and a half times as long as one of the Fall of Rome: 60 seeds on both sides about 13 minutes a side here.
+
+### The author's road, and what will count (2026-12-28, written before any judged game)
+
+The scenario's five parts are played now, and [the road](../play/hannibal/road.md) is known: Placentia, Hadria, Croton, Lilybaeum and Rome fall in this order, each in its own part, and from part 2 on Hannibal's death loses the war. **This replaces the design above**: the sheet follows the road and not the points.
+
+- **A game is won** when the author's own event ends it with Rome in Carthage's hands. The arena's line does not say so, so the owner of Rome is read from the board when the game ends. Hannibal's death, a game that goes to its last date, and a crash are not won, whatever the points.
+- **Seat:** Carthage is the character, all others `original-units-1`. Against it: `original-units-1` in that seat too, on the same seeds.
+- **Tuning** on seeds 7001 to 7060, as often as wanted. **Judged** once on 7101 to 7160: the character stays if it wins at least 30 of 60 and *chance alone* against the other side is under 0.01. **Final** on 7901 to 7924, once, with nothing changed after the judged games: at least 12 of 24.
+- If the judged games fail, the next try gets the next hundred, and this page keeps the failure.
+- `builtin-1` and `original-units-1` must play as before, order for order.

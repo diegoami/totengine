@@ -11,7 +11,7 @@
 * CREATEUNIT takes its parameters until it has all; what stands behind is passed over. Of two in one event the last holds.
 * The halves of an `@AND` are joined at the line behind `@ENDIF`. Where none follows, the event never happens.
 
-**On the real files** (private, so not a check of the repository): 126 event files of the installations and the Scenario League were read by the original's own parser, with the scenario's names of units and civs; where these go beyond what the original knows, known ones stood in. Triggers, their order and all places are the same as ours in 122; two of Kyokujitsu's could not be read that way, in either of its two folders.
+**On the real files** (private, so not a check of the repository): 150 event files that stand beside a scenario of the installations and the Scenario League were read by the original's own parser, with the scenario's names of units and civs. Triggers, their order and all places are the same as ours in 112; 34 more are the same with known names put in for those that only ToTPP knows, such as a unit past the 80th. Four are left, two of Kyokujitsu's in each of its two folders, which are refused for the names put in.
 
 | Scenario | Events before | now |
 | --- | ---: | ---: |

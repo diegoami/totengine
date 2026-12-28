@@ -459,17 +459,7 @@ impl AgentGame {
         }
         let view = self.session.view();
         let o = &view.observation;
-        let terrain = self
-            .rules
-            .section("TERRAIN")
-            .map(|s| {
-                s.rows
-                    .iter()
-                    .take(11)
-                    .filter_map(|r| r.first().cloned())
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
+        let terrain = self.rules.ground_names();
         let mut tiles = Vec::new();
         for ty in y.saturating_sub(radius)..=y.saturating_add(radius).min(o.h.saturating_sub(1)) {
             for tx in x.saturating_sub(radius * 2)..=x.saturating_add(radius * 2) {

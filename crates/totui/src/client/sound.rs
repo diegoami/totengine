@@ -595,14 +595,53 @@ fn two_notes() -> Pcm {
     }
 }
 
-/// How a civ's words sound: `Y` agrees, `0` is lukewarm, `N` refuses or threatens. Section 4 names these keys; the others are
-/// silent until they are read as well.
-fn tone(key: &str) -> Option<char> {
+/// How a civ's words sound: `Y` agrees, `0` is lukewarm, `N` refuses or threatens; `tones` in the evidence. No others sound.
+pub(super) fn tone(key: &str) -> Option<char> {
     Some(match key {
-        "ALLIANCE" | "TREATY" | "ACCEPT" | "WELCOMEALLY" => 'Y',
-        "NOEXCHANGEMEDIUM" | "EXCHANGEPETTY" => '0',
-        "PROVOKE" | "CANCELALLY" | "NOEXCHANGEMAD" => 'N',
-        _ if key.starts_with("PERHAPS") => '0',
+        "ACCEPT" | "ALLIANCE" | "ALLYPLEA" | "CEASEFIRE" | "DOODY" | "DOODYALLY" | "GIVEMORE"
+        | "GIVEMOREALLY" | "GIVEMORECIV" | "HOWDY" | "HOWDYALLY" | "HOWDYPEACE" | "MAPYES"
+        | "TREATY" | "WELCOME" | "WELCOMEALLY" | "WELCOMEPEACE" => 'Y',
+        "ALLIANCENOPATIENCE"
+        | "ALLIANCENOSMALL"
+        | "ALLIANCENOTHANKS"
+        | "ALLYBRAG"
+        | "APOLOGIZE"
+        | "ATWAR"
+        | "EXCHANGEGIFT"
+        | "EXCHANGEGIFT2"
+        | "EXCHANGEPETTY"
+        | "FEEBLE"
+        | "FEEBLEALLY"
+        | "HELLNOWEWONTGO"
+        | "MAPNO"
+        | "NOBETRAYWEAK"
+        | "NOCONTACT"
+        | "NOEXCHANGEMEDIUM"
+        | "NOTORIOUSBIG"
+        | "NOTORIOUSSMALL"
+        | "NOVIOLATORS"
+        | "OUTAHEREALLY"
+        | "PATIENCE"
+        | "PATIENCEALLY"
+        | "PEACENOPATIENCE"
+        | "PERHAPSBYE"
+        | "PERHAPSSECRET0"
+        | "PERHAPSSECRET1"
+        | "PERHAPSSOLIDARITY"
+        | "PERHAPSTHANKSANYWAY"
+        | "PERHAPSTHROWIN0"
+        | "PERHAPSTHROWIN1"
+        | "SYMPATHY"
+        | "UNFORTUNATE" => '0',
+        "ACCURSEDUN" | "ACCURSEDWALL" | "ALLIANCENOBETRAY" | "ALLIANCENODISLIKE"
+        | "ALLIANCENOWINNING" | "ATTITUDE" | "ATTITUDEALLY" | "ATTITUDEPEACE" | "BEGONE0"
+        | "BEGONE1" | "CANCELALLY" | "CONTINUEWAR" | "ETERNALALLIES" | "GIVECASH" | "GIVECIV"
+        | "GROVEL" | "KNOWNO" | "MERCBETRAY" | "MERCBETRAYALLY" | "MILITARYNO"
+        | "NOEXCHANGEMAD" | "NOPEACE" | "NOTORIOUSHATE" | "OUTAHERE" | "OVERABARREL"
+        | "PEACENOBETRAY" | "PEACENODISLIKE" | "PEACENOWINNING" | "PERHAPSDIDNTPROVE"
+        | "PROVOKE0" | "PROVOKE1" | "PROVOKE2" | "REJECT0" | "RID0" | "TAUNTALLY" | "TRIBUTE0"
+        | "TRIBUTE1" | "TRIBUTE2" | "TRIBUTE3" | "TRIBUTE8" | "TRIBUTE9" | "WASTING"
+        | "WORTHLESS" => 'N',
         _ => return None,
     })
 }

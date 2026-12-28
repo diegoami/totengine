@@ -966,6 +966,10 @@ pub struct Client {
     event_seen: u64,
     /// A scenario has begun and its opening is not read yet.
     opening: bool,
+    /// The author's last words and their turn, for the end of the game; and whether that end has been shown.
+    last_words: Option<(i16, String)>,
+    words_end: Option<(i16, String)>,
+    end_shown: bool,
     /// The turn's news of meltdowns and warming, waiting for its one box.
     news: Vec<String>,
     /// How much of the engine's news of the other civs' moves has been taken up, and what still waits for its
@@ -1101,6 +1105,9 @@ impl Client {
             dispatches: Vec::new(),
             event_seen: 0,
             opening: false,
+            last_words: None,
+            words_end: None,
+            end_shown: false,
             saves,
             options,
             hearing: Default::default(),
@@ -1413,6 +1420,8 @@ impl Client {
         self.ground_shown.clear();
         self.event_seen = 0;
         self.opening = false;
+        (self.last_words, self.words_end) = (None, None);
+        self.end_shown = false;
         self.hearing.forget();
         self.news.clear();
         self.dispatch_seen = 0;
@@ -1441,6 +1450,15 @@ impl Client {
                     turn,
                     format!("Event: {}", first.unwrap_or("(empty message)")),
                 ));
+                // The engine's own words for the end stand on its screen ([`result`]).
+                if t.starts_with(engine::events::ENDGAME_SAID) {
+                    // Other events of the turn may still speak; the words before this are those of the end.
+                    self.words_end = self.words_end.take().or(self.last_words.clone());
+                    continue;
+                }
+                if !t.starts_with("Video not played") {
+                    self.last_words = Some((turn, t.clone()));
+                }
                 self.event_boxes
                     .push((t.clone(), pictures.unwrap_or_default()));
             }
@@ -1518,6 +1536,7 @@ impl Client {
         self.open_news(&v);
         self.sync_event_boxes(&v);
         self.read_the_opening(&v);
+        self.sync_event_end(&v);
         if !new {
             return;
         }

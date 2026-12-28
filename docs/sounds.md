@@ -325,7 +325,10 @@ Ours, not the original's:
 - A volume, a test sound of two notes made by the client, and Shift+S for on and off (Game > Game Options; kept for both clients).
 - The folder that lends to a scenario's versions comes after the scenario's own.
 
-Not yet: the start menu's loop, audiences (fanfares, drums, answers), partisans, the throne room, other refusals than
-the two above, the city window's clicks, LARGEXPL after the Manhattan Project. Music needs files: the tracks of the disc or
+Also audiences (the civ's fanfare, its drums until the audience ends, answers by their tone, each once, whether the herald is
+busy or not), partisans, LARGEXPL 1.2 seconds after the Manhattan Project's NEWONDER, a second sale in a turn, a city that the unit
+cannot take, the city window's pages.
+
+Not yet: the start menu's loop, the throne room, the other refusals. Music needs files: the tracks of the disc or
 ToTPP's `Music` folder, an MP3 decoder for the desktop client (the browser has one), `PLAYCDTRACK` and `civ.playMusic` (which
 the engine does not hand on yet), and a second volume. Videos (`PLAYAVIFILE`) need a decoder of the disc's old AVI formats.

@@ -1,6 +1,6 @@
 //! What is heard (#322): each thing once, the weightiest first, nothing again after a refresh or a load, and nothing of it
 //! in the game. The sounds here are small ones of our own.
-use super::super::sound::{attack, Cue, Fight, SoundCue};
+use super::super::sound::{attack, tone, Cue, Fight, SoundCue};
 use super::*;
 use crate::sounds::{wav, Place, SoundFiles};
 use engine::human::{Notice, Seen, Sight};
@@ -535,4 +535,20 @@ fn the_great_bang_follows_its_wonder() {
         ("largexpl.wav".to_string(), 1200),
     ];
     assert_eq!(cues, both);
+}
+
+#[test]
+fn the_answers_have_the_originals_tones() {
+    let evidence = include_str!("../../../../../docs/evidence/sounds.json");
+    let evidence: serde_json::Value = serde_json::from_str(evidence).unwrap();
+    let keys = evidence["tones"]["keys"].as_object().unwrap();
+    assert_eq!(keys.len(), 92);
+    for (key, wanted) in keys {
+        assert_eq!(
+            tone(key).map(String::from).as_deref(),
+            wanted.as_str(),
+            "{key}"
+        );
+    }
+    assert_eq!(tone("AMBASSADORS OF NOBODY"), None);
 }

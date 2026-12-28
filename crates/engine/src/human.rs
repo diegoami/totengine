@@ -2061,6 +2061,16 @@ impl HumanSession {
         self.game.deadline.as_ref()
     }
 
+    /// The board on which an event or a script has ended the game; `None` while it goes on.
+    pub fn ended_board(&self) -> Option<crate::deadline::Deadline> {
+        let world = &self.game.world;
+        let over = world.game_over.as_ref()?;
+        Some(crate::deadline::Deadline {
+            turn: over.turn,
+            board: Box::new(world.clone()),
+        })
+    }
+
     /// Whether [`Command::OpeningEvents`] is of use now: a scenario with events has begun from its
     /// file and nothing has been played. Corrections may have been asked for: an opening event may need one.
     pub fn may_run_opening_events(&self) -> bool {

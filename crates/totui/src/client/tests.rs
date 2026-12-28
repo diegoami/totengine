@@ -7209,17 +7209,32 @@ fn scenario_game_over_shows_every_box_and_blocks_further_play() {
     assert_eq!(c.view().unwrap().phase, Phase::GameOver);
     assert!(!c.advancing);
     let checkpoint = c.checkpoint();
-    for expected in [
-        "Video not played: Test.avi",
-        "Test victory.",
-        "Game over: scenario ENDGAME.",
-    ] {
+    for expected in ["Video not played: Test.avi", "Test victory."] {
         let Some(Modal::Notice { lines, .. }) = &c.modal else {
             panic!("missing {expected}: {}", c.status);
         };
         assert!(lines.join(" ").contains(expected), "{lines:?}");
         key(&mut c, "Enter");
     }
+    // Then the end's own screen, with the author's last words first; no claim who has won but the objectives' verdict, for
+    // which this author asks.
+    let Some(Modal::Ending(screen)) = &c.modal else {
+        panic!("no end: {}", c.status);
+    };
+    assert_eq!(screen.lines[0], (true, "Test victory.".to_string()));
+    assert_eq!(screen.lines[1].1, "");
+    assert!(screen.lines[2]
+        .1
+        .ends_with("The scenario's author ends the game here."));
+    assert!(
+        screen.lines.iter().any(|l| l.1.starts_with("Total Score")),
+        "{:?}",
+        screen.lines
+    );
+    assert!(!screen.lines.iter().any(|l| l.1.contains("ENDGAME")));
+    let labels: Vec<_> = c.buttons().into_iter().map(|b| b.label).collect();
+    assert_eq!(labels, ["Close [Enter]"]);
+    key(&mut c, "Enter");
     assert!(c.modal.is_none());
     assert!(c
         .frame()
@@ -7244,6 +7259,63 @@ fn scenario_game_over_shows_every_box_and_blocks_further_play() {
     assert!(matches!(c.modal, Some(Modal::Save)));
     key(&mut c, "Escape");
     assert_eq!(c.checkpoint(), checkpoint);
+}
+
+/// An author who does not ask for the original's closing screens gets no verdict, and of a long text its end; with the list
+/// of events there is no other box.
+#[test]
+fn an_end_by_an_event_shows_the_authors_words_and_no_verdict_of_ours() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let rules = tot_kit::parse_rules(&format!(
+        "{}\n{}",
+        include_str!("../../../engine/tests/fixtures/campaign-rules.txt"),
+        include_str!("../../../engine/tests/fixtures/builtin-settings.txt")
+    ));
+    let long = "Years go by.\n".repeat(30);
+    let events = format!(
+        "@IF\nTURN\nturn=Every\n@THEN\nTEXT\n{long}^\nYou have won!!!\nENDTEXT\nENDGAME\n@ENDIF\n\
+         @IF\nTURN\nturn=Every\n@THEN\nTEXT\nA party of soldiers is sighted.\nENDTEXT\n@ENDIF\n"
+    );
+    let events = engine::events::EventEngine::new(tot_kit::parse_events(&events).unwrap());
+    c.loaded.as_mut().unwrap().session = HumanSession::scenario(
+        "test.sav",
+        &engine::tests_support::synthetic_save_bytes(),
+        rules,
+        Some(events),
+        1,
+        engine::campaign::AiPolicy::AiV1,
+        9,
+    )
+    .unwrap();
+    c.reset_notices();
+    c.modal = None;
+    research(&mut c);
+    key(&mut c, "Ctrl+n");
+    if matches!(c.modal, Some(Modal::Confirm { .. })) {
+        key(&mut c, "Enter");
+    }
+    ready(&mut c);
+    let Some(Modal::Ending(screen)) = &c.modal else {
+        panic!("no end: {}", c.status);
+    };
+    let lines: Vec<&str> = screen.lines.iter().map(|l| l.1.as_str()).collect();
+    assert!(lines.len() <= 21, "{lines:?}");
+    assert_eq!((lines[0], lines[1]), ("…", "Years go by."));
+    let won = lines.iter().position(|l| *l == "You have won!!!").unwrap();
+    assert!(lines[won + 1].ends_with("ends the game here."), "{lines:?}");
+    for word in ["Victory", "Defeat", "ENDGAME"] {
+        assert!(!lines.iter().any(|l| l.contains(word)), "{lines:?}");
+    }
+    key(&mut c, "Enter");
+    assert!(
+        c.modal.is_none() && c.status.starts_with("Game over."),
+        "{}",
+        c.status
+    );
+    input(&mut c, Input::Tick);
+    assert!(c.modal.is_none(), "shown once");
 }
 
 /// Write authored peace snapshots and matching checkpoints for real input tests

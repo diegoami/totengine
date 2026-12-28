@@ -98,7 +98,7 @@ fs.mkdirSync(out,{recursive:true});
   await click('Open scenario (experimental)');
   for(let n=0;n<40&&!has(await state(),knowledge);n++)await key('PageDown');
   await click(knowledge);
-  await click('What is different here');
+  await click((await state()).draws.find(d=>d.text?.startsWith('What is different here')).text);
   let t='';
   // Every page of it, until the button to begin is there again.
   for(let n=0;n<20;n++){

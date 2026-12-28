@@ -1,0 +1,22 @@
+[
+ [
+  "a home is taken from the byte alone",
+  "    if sav.version == 0x33 {",
+  "    if sav.version == 0x34 {"
+ ],
+ [
+  "a word is read in the original's files too",
+  "    if sav.version == 0x33 {",
+  "    if sav.version >= 0x32 {"
+ ],
+ [
+  "the checksum knows no home beyond a byte",
+  "            if u.home >= 255 && u.home != NO_HOME {",
+  "            if u.home >= 1255 && u.home != NO_HOME {"
+ ],
+ [
+  "none stays 255",
+  "        0xff => NO_HOME,",
+  "        0xfe => NO_HOME,"
+ ]
+]

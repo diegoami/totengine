@@ -1,9 +1,9 @@
 //! What a scenario's script asks the person, one box for each question, and the keys it listens to.
 //!
-//! ToTPP's boxes have a title, lines of text, options with round marks and boxes to tick. Pictures are left out. Enter
-//! takes what is marked; there is no way out without an answer, as Escape gives none in ToTPP that a script could read.
+//! ToTPP's boxes have a title, lines of text, options with round marks and boxes to tick. Its pictures stand above the
+//! text, side by side. Enter takes what is marked; there is no way out without an answer, as Escape gives none in ToTPP that a script could read.
 
-use engine::scripts::ScriptQuestion;
+use engine::scripts::{ScriptPicture, ScriptQuestion};
 
 use super::*;
 
@@ -15,8 +15,11 @@ const ROW: f64 = 29.;
 /// A question as it stands on the screen.
 #[derive(Clone)]
 pub(super) struct Asked {
-    pub(super) decision: u64,
+    /// None if it only tells something, with a picture.
+    decision: Option<u64>,
     pub(super) title: String,
+    /// The names of its pictures and their sizes on the screen.
+    pictures: Vec<(String, f64, f64)>,
     lines: Vec<String>,
     /// The first line that is shown.
     top: usize,
@@ -34,7 +37,34 @@ impl Asked {
     /// The lines of text there is room for above the rows.
     fn room(&self) -> usize {
         let (options, boxes) = self.rows();
-        ((585. - 160. - ROW * (options + boxes) as f64) / LINE) as usize
+        ((585. - self.below() - ROW * (options + boxes) as f64) / LINE) as usize
+    }
+
+    pub(super) fn only_tells(&self) -> bool {
+        self.decision.is_none()
+    }
+
+    /// Where the text begins, below the pictures.
+    fn below(&self) -> f64 {
+        let highest = self.pictures.iter().map(|p| p.2).fold(0., f64::max);
+        160. + if highest > 0. { highest + 12. } else { 0. }
+    }
+
+    /// Shrinks the pictures into the width of the box, and into the height that leaves room for some of the text.
+    fn fit(&mut self) {
+        let (options, boxes) = self.rows();
+        let words = LINE * self.lines.len().min(4) as f64;
+        let height = 585. - 172. - ROW * (options + boxes) as f64 - words;
+        if height < 40. {
+            self.pictures.clear();
+        }
+        let gaps = 8. * self.pictures.len().saturating_sub(1) as f64;
+        let wide: f64 = self.pictures.iter().map(|p| p.1).sum();
+        let high = self.pictures.iter().map(|p| p.2).fold(0., f64::max);
+        let by = ((600. - gaps) / wide).min(height / high).min(1.);
+        for (_, w, h) in &mut self.pictures {
+            (*w, *h) = ((*w * by).max(1.).floor(), (*h * by).max(1.).floor());
+        }
     }
 
     /// Moves the text by a page; false if it all fits.
@@ -53,7 +83,41 @@ impl Asked {
 }
 
 impl Client {
-    pub(super) fn open_script_box(&mut self, decision: u64, question: ScriptQuestion) {
+    /// Something told with a picture: a box like the others, with nothing to answer. False if it has no picture to show.
+    pub(super) fn open_told_box(&mut self, text: &str, pictures: Vec<ScriptPicture>) -> bool {
+        if self.sized(&pictures).is_empty() {
+            return false;
+        }
+        let question = ScriptQuestion {
+            text: vec![text.into()],
+            pictures,
+            ..Default::default()
+        };
+        self.open_script_box(None, question);
+        true
+    }
+
+    /// The names and sizes of the pictures there are. Each that is not there is said once in the messages.
+    fn sized(&mut self, pictures: &[ScriptPicture]) -> Vec<(String, f64, f64)> {
+        let mut found = Vec::new();
+        for picture in pictures {
+            let name = atlas::told_picture(picture);
+            match self.atlas().and_then(|a| a.picture(&name)) {
+                Some(p) => found.push((name, p.w.into(), p.h.into())),
+                None => {
+                    let file: String = picture.file.chars().take(80).collect();
+                    let line = format!("A picture of the scenario cannot be shown: {file}");
+                    if !self.notice_log.iter().any(|(_, l)| *l == line) {
+                        let turn = self.view().map_or(0, |v| v.observation.turn);
+                        self.notice_log.push((turn, line));
+                    }
+                }
+            }
+        }
+        found
+    }
+
+    pub(super) fn open_script_box(&mut self, decision: Option<u64>, question: ScriptQuestion) {
         self.city_open = false;
         self.moving = false;
         self.menu = None;
@@ -70,8 +134,9 @@ impl Client {
         };
         let title = question.title.lines().next().unwrap_or_default();
         let first = (!question.options.is_empty()).then_some(0);
-        self.open(Modal::Script(Asked {
+        let mut asked = Asked {
             decision,
+            pictures: self.sized(&question.pictures),
             title: if title.is_empty() {
                 "The scenario"
             } else {
@@ -82,9 +147,13 @@ impl Client {
             top: 0,
             options: question.options,
             boxes: question.boxes,
-        }));
+        };
+        asked.fit();
+        self.open(Modal::Script(asked));
         self.choice = first;
-        self.status = "The scenario waits for your answer.".into();
+        if decision.is_some() {
+            self.status = "The scenario waits for your answer.".into();
+        }
     }
 
     /// The answer as it is marked; the game goes on.
@@ -92,9 +161,13 @@ impl Client {
         let Some(Modal::Script(asked)) = &self.modal else {
             return Ok(());
         };
+        let Some(decision) = asked.decision else {
+            self.modal = None;
+            return Ok(());
+        };
         let ticked = asked.boxes.iter().take(64).enumerate();
         let command = Command::AnswerScript {
-            decision: asked.decision,
+            decision,
             option: self.choice.and_then(|c| c.try_into().ok()).unwrap_or(0),
             boxes: ticked.map(|(i, (_, on))| u64::from(*on) << i).sum(),
         };
@@ -180,9 +253,20 @@ impl Client {
     }
 
     pub(super) fn script_draws(&self, asked: &Asked, draws: &mut Vec<Draw>) {
+        let mut x = 212.;
+        for (sprite, w, h) in &asked.pictures {
+            draws.push(Draw::Sprite {
+                x,
+                y: 160.,
+                w: *w,
+                h: *h,
+                sprite: sprite.clone(),
+            });
+            x += w + 8.;
+        }
         let shown = asked.lines.iter().skip(asked.top).take(asked.room());
         for (i, line) in shown.enumerate() {
-            let y = 160. + LINE * i as f64;
+            let y = asked.below() + LINE * i as f64;
             draws.push(text(212., y, line, style::TYPE_SMALL, style::TEXT));
         }
     }
@@ -209,6 +293,42 @@ impl Client {
         }
         self.follow_script_unit();
         digit || self.modal.is_some()
+    }
+
+    /// Tells the scenario's scripts of the unit in hand as soon as it waits for its order: once, until another does or the
+    /// next turn begins.
+    pub(super) fn tell_of_unit(&mut self) {
+        let hears = |l: &Loaded| l.session.scripts_hear_units();
+        if !self.loaded.as_ref().is_some_and(hears) {
+            return;
+        }
+        let Some(unit) = self.active.filter(|_| self.moving && self.map_surface()) else {
+            return;
+        };
+        let Some(v) = self.view() else {
+            return;
+        };
+        let told = Some((unit, v.observation.turn));
+        if self.told_unit == told || v.phase != Phase::Human || v.decision.is_some() {
+            return;
+        }
+        self.told_unit = told;
+        let (chosen, words) = (self.clicked.take() == Some(unit), self.status.clone());
+        if self.order(Command::PickUnit { unit, chosen }).is_ok() {
+            self.follow_script_unit();
+            let turn = v.observation.turn;
+            // What a script has put in its place is known to it; not so the next one if the unit is gone.
+            let held = self
+                .loaded
+                .as_ref()
+                .and_then(|l| l.session.unit_of_scripts());
+            if let Some(held) = held.filter(|&held| Some(held) == self.active) {
+                self.told_unit = Some((held, turn));
+            }
+            if self.modal.is_none() {
+                self.status = words;
+            }
+        }
     }
 
     /// Takes the unit in hand that a script has made the active one.

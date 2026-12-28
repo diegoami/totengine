@@ -24,10 +24,19 @@ pub use fight::{Dice, Rolled, Round};
 
 /// Whether the game of a checkpoint runs its scenario's scripts: it has asked for the correction [`SCRIPTS`].
 pub fn asked_for(checkpoint: &str) -> bool {
+    has_asked_for(checkpoint, SCRIPTS)
+}
+
+/// Whether the game of a checkpoint goes on to its author's next files ([`crate::file_sets`]).
+pub fn files_change_in(checkpoint: &str) -> bool {
+    has_asked_for(checkpoint, crate::file_sets::FILES_CHANGE)
+}
+
+fn has_asked_for(checkpoint: &str, bit: u32) -> bool {
     checkpoint.lines().any(|line| {
         let which = line.split_once(" corrections ").map(|(_, which)| which);
         let which = which.and_then(|w| w.split(' ').next()?.parse::<u32>().ok());
-        which.is_some_and(|w| w & SCRIPTS != 0)
+        which.is_some_and(|w| w & bit != 0)
     })
 }
 
@@ -38,7 +47,7 @@ pub struct ScriptFiles {
 }
 
 /// Paths are looked up as Windows does: any case, either slash.
-fn plain(path: &str) -> String {
+pub fn plain(path: &str) -> String {
     let path = path.replace('\\', "/").to_lowercase();
     let parts = path.split('/').filter(|p| !p.is_empty() && *p != ".");
     parts.collect::<Vec<_>>().join("/")
@@ -168,9 +177,11 @@ pub enum Hook<'a> {
     },
     /// May the civ fall apart?
     Schism(u8),
-    /// The unit is the next to act. `repeats`: it goes on with a Go To.
+    /// The unit is the next to act. `chosen`: a person took it, by the mouse or a list, and not the game. `repeats`: it goes
+    /// on with a Go To.
     ActivateUnit {
         unit: usize,
+        chosen: bool,
         repeats: bool,
     },
     /// Does the game end? The number is the original's reason: 3 conquest, 4 the person's defeat, 5 the date, 6 an event
@@ -243,6 +254,15 @@ pub fn unit_in_item(item: i8) -> Option<usize> {
     (!(-67..0).contains(&item)).then_some(usize::from(item as u8))
 }
 
+/// A picture a script wants beside its words, by the path it names. Only the client looks at it: the game knows neither
+/// whether there is one nor what it shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScriptPicture {
+    pub file: String,
+    /// Left, top, width and height, if it is only a part of the file.
+    pub part: Option<[u32; 4]>,
+}
+
 /// A box of a script that wants an answer. The options are named by their place in the list.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ScriptQuestion {
@@ -253,6 +273,7 @@ pub struct ScriptQuestion {
     pub options: Vec<String>,
     /// Boxes to tick, and whether they are ticked as the question opens.
     pub boxes: Vec<(String, bool)>,
+    pub pictures: Vec<ScriptPicture>,
 }
 
 impl ScriptQuestion {
@@ -277,11 +298,16 @@ pub const UNIT_TYPES: usize = 189;
 pub(crate) const TOO_MANY_TYPES: &str =
     "This scenario has more than 189 types of units, which is the most ToTPP knows: it cannot be played with its scripts";
 
+/// For how many of the last texts the pictures are kept.
+pub(crate) const PICTURED: usize = 100;
+
 /// What a script has for the person's screen, in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ScriptNews {
     /// `civ.ui.text`, and dialogs that only tell something.
     Text(String),
+    /// The same with pictures.
+    Pictured(String, Vec<ScriptPicture>),
     /// The game's own sentence: a script was stopped.
     Trouble(String),
 }
@@ -320,8 +346,17 @@ pub trait ScriptHost: Send + Sync {
     fn held(&self) -> Option<usize> {
         None
     }
+    /// Why the game is at an end: a script went on and on in a way that only the clock could stop. What came after would not
+    /// be the same on another computer.
+    fn gave_up(&self) -> Option<&'static str> {
+        None
+    }
     /// Whether the scripts have a function for the keys.
     fn hears_keys(&self) -> bool {
+        false
+    }
+    /// Whether they have one for the unit that is the next to act.
+    fn hears_units(&self) -> bool {
         false
     }
     /// For whom the scripts are asked from here on.
@@ -410,15 +445,36 @@ impl WorldState {
     ///
     /// ToTPP says it before the order, when the game picks the unit (*static*: `0x51b5e2` in the loop of a computer civ,
     /// `0x4741eb` for the person). The computer players here pick a unit by giving it an order, so it is told just before
-    /// that. *Policy:* a person's unit is told the same way.
+    /// that. A person's unit is told as soon as it waits for its order ([`crate::player::Game::pick_unit`]), and here if it
+    /// gets one without that.
     pub(crate) fn activate_for_scripts(&mut self, unit: usize) {
+        self.activate_unit_for_scripts(unit, false);
+    }
+
+    fn activate_unit_for_scripts(&mut self, unit: usize, chosen: bool) {
         let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
             return;
         };
         let (now, repeats) = (Some((unit, u.id)), u.orders == crate::goto::GOTO);
         if self.has_scripts() && !self.scripts.quiet && self.scripts.active != now {
             self.scripts.active = now;
-            self.tell_scripts(Hook::ActivateUnit { unit, repeats });
+            self.tell_scripts(Hook::ActivateUnit {
+                unit,
+                chosen,
+                repeats,
+            });
+        }
+    }
+
+    /// A script has made another unit the active one than `before`. It is not told of that: the hook is for what the person
+    /// and the game choose, as a script for ToTPP says that relies on it (Napoleon).
+    fn adopt_unit_of_scripts(&mut self, before: Option<usize>) {
+        let held = self.scripts.host.as_ref().and_then(|h| h.held());
+        let other = held.filter(|&unit| Some(unit) != before);
+        if let Some((slot, unit)) = other.and_then(|slot| Some((slot, self.units.get(slot)?))) {
+            if unit.id != 0 {
+                self.scripts.active = Some((slot, unit.id));
+            }
         }
     }
 
@@ -676,6 +732,27 @@ impl crate::player::Game {
         Ok(())
     }
 
+    /// The person has a unit in hand, which waits for its order: by their own choice, or as the next in the row.
+    pub(crate) fn pick_unit(
+        &mut self,
+        civ: u8,
+        unit: usize,
+        chosen: bool,
+    ) -> Result<(), &'static str> {
+        if !self.begin_turn(civ) {
+            return Err("no turn to play");
+        }
+        let turn = self.world.turn;
+        self.world.activate_unit_for_scripts(unit, chosen);
+        self.world.adopt_unit_of_scripts(Some(unit));
+        self.settle_city_news();
+        self.after_scripts();
+        let chosen = u8::from(chosen);
+        self.log_line(&format!("Q {turn} {civ} pick {unit} {chosen}"));
+        self.check_endings();
+        Ok(())
+    }
+
     /// The person presses a key that the scripts may listen to, with a unit in hand or none.
     pub(crate) fn press_key(
         &mut self,
@@ -692,6 +769,7 @@ impl crate::player::Game {
         let turn = self.world.turn;
         host.hold(unit);
         self.tell_scripts(Hook::KeyPress(code));
+        self.world.adopt_unit_of_scripts(unit);
         self.settle_city_news();
         self.after_scripts();
         let unit = unit.map_or("-".into(), |u| u.to_string());
@@ -734,13 +812,22 @@ impl crate::player::Game {
         }
         let news = host.news();
         if let Some(events) = &mut self.events {
-            events.log.extend(news.into_iter().map(|news| {
-                let (ScriptNews::Text(text) | ScriptNews::Trouble(text)) = news;
-                crate::events::EventText {
+            for news in news {
+                let text = match news {
+                    ScriptNews::Text(text) | ScriptNews::Trouble(text) => text,
+                    ScriptNews::Pictured(text, pictures) => {
+                        if events.pictures.len() == PICTURED {
+                            events.pictures.remove(0);
+                        }
+                        events.pictures.push((events.log.len(), pictures));
+                        text
+                    }
+                };
+                events.log.push(crate::events::EventText {
                     text,
                     audience: crate::events::Audience::Everyone,
-                }
-            }));
+                });
+            }
         }
     }
 }
@@ -990,6 +1077,28 @@ impl WorldState {
             self.script_improvements(from, byte);
         }
         (self.cities[slot].x, self.cities[slot].y) = (x, y);
+        true
+    }
+
+    /// `city:addTradeRoute` (*static*, `0x1000adbf`): the next of the three places is written (`0x433518`), without the
+    /// caravan's payment and without a look for a weaker route. False if all are taken.
+    pub fn script_add_route(&mut self, city: usize, partner: usize, commodity: i8) -> bool {
+        let count = self.cities[city].route_count.max(0);
+        if count >= 3 {
+            return false;
+        }
+        self.cities[city].route_count = count + 1;
+        self.set_route_slot(city, count as usize, partner, commodity.into());
+        true
+    }
+
+    /// `city:removeTradeRoute` and its like (`0x10010b83`): the routes behind it move up (`0x433444`). False if there is none.
+    pub fn script_remove_route(&mut self, city: usize, at: i64) -> bool {
+        let city = &mut self.cities[city];
+        if !(0..i64::from(city.route_count)).contains(&at) {
+            return false;
+        }
+        crate::removal::remove_route(city, at as usize);
         true
     }
 
@@ -1379,7 +1488,16 @@ mod tests {
         for unit in [0, 0, 1, 1, 0, 9] {
             w.activate_for_scripts(unit);
         }
-        let told = |unit: usize, repeats| format!("{:?}", Hook::ActivateUnit { unit, repeats });
+        let told = |unit: usize, repeats| {
+            format!(
+                "{:?}",
+                Hook::ActivateUnit {
+                    unit,
+                    chosen: false,
+                    repeats
+                }
+            )
+        };
         assert_eq!(
             notes.take(),
             [told(0, false), told(1, true), told(0, false)]

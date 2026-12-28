@@ -51,7 +51,10 @@ impl WorldState {
         let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
             return out;
         };
-        if inp.f150 == 0 || i32::from(inp.counter) <= i32::from(inp.limit) >> 3 || u.home == 0xff {
+        if inp.f150 == 0
+            || i32::from(inp.counter) <= i32::from(inp.limit) >> 3
+            || u.home == crate::NO_HOME
+        {
             return out;
         }
         // A slot past the table reads the native table's zeroed record.

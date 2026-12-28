@@ -248,6 +248,8 @@ when a later fix added breakages.
 | `unit-shields.json` | `crates/engine/src/production.rs` | `totpp` | 4 |
 | `land-roles.json` | `crates/engine/src/native_ai.rs` | `land_type_of_any_role` | 6 |
 | `barbarian-taxes.json` | `crates/engine/src/treasury.rs` | `native_credits` | 3 |
+| `land-carriers.json` | `crates/engine/src/native_ai.rs` | `land_carrier` | 4 |
+| `land-carriers-wake.json` | `crates/engine/src/combat.rs` | `land_carrier` | 1 |
 | `barbarian-limit.json` | `crates/engine/src/barbarian_limit.rs` | `barbarian_limit::` | 10 |
 | `ship-disband.json` | `crates/engine/src/losses.rs` | `native_disbanded` | 5 |
 | `totpp-unasked.json` | `crates/engine/src/totpp/unasked.rs` | `unasked` | 2 |
@@ -293,7 +295,9 @@ when a later fix added breakages.
 | `character-purchases.json` | `crates/engine/src/native_ai/production/purchases.rs` | `native_purchase_leaves` | 2 |
 | `character-loop.json` | `crates/engine/src/native_ai.rs` | `character::` | 1 |
 | `skills-purse.json` | `crates/engine/src/skills/purse.rs` | `skills::` | 9 |
-| `skills-envoys.json` | `crates/engine/src/skills/envoys.rs` | `skills::` | 13 |
+| `skills-envoys.json` | `crates/engine/src/skills/envoys.rs` | `skills::` | 14 |
+| `file-changes.json` | `crates/totui/src/resources/sets.rs` | `sets` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 10 |
+| `file-parts.json`, `file-parts-events.json` | `crates/engine/src/file_sets.rs`, `events.rs` | `file_sets` | 14 |
 | `client-family.json` | `crates/totui/src/resources/maps.rs` | `maps` (`-p totui --lib`) | 2 |
 | `tile-together.json` | `crates/totui/src/client/atlas.rs` | `the_pictures_of_a_tile` | 7 |
 | `ground-edges.json` | `crates/totui/src/client/mod.rs` | `native_ground_edges` | 10 |
@@ -413,7 +417,11 @@ when a later fix added breakages.
 | `lua-battles.json` | `crates/engine/src/scripts/fight.rs` | `battles` (`-p lua-host --lib`) | 10 |
 | `lua-rounds.json` | `crates/engine/src/scripts/round.rs` | `games` (`-p lua-host --lib`) | 7 |
 | `lua-decides.json` | `crates/engine/src/scripts.rs` | `games` (`-p lua-host --lib`) | 3 |
-| `lua-cities.json` | `crates/engine/src/scripts.rs` | `cities` (`-p lua-host --lib`) | 7 |
+| `lua-cities.json` | `crates/engine/src/scripts.rs` | `cities` (`-p lua-host --lib`) | 9 |
+| `lua-pictures.json` | `crates/totui/src/client/script_box.rs` | `script_box` (`-p totui --lib`) | 4 |
+| `lua-picture-files.json` | `crates/totui/src/resources.rs` | `script_box` (`-p totui --lib`) | 3 |
+| `lua-picks.json` | `crates/engine/src/scripts.rs` | `unit_in_hand` (`-p lua-host --lib`) | 3 |
+| `lua-homes.json` | `crates/engine/src/lib.rs` | `allocation` | 4 |
 | `lua-asks.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 8 |
 | `lua-ends.json` | `crates/engine/src/victory.rs` | `scripts::` | 7 |
 

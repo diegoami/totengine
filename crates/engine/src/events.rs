@@ -227,6 +227,8 @@ pub struct EventEngine {
     /// Sessions read new entries by index; a cloned engine (transactional
     /// rollback) carries its log with it.
     pub log: Vec<EventText>,
+    /// The pictures that scripts want beside their last texts, by the place in `log`; for the screen alone.
+    pub(crate) pictures: Vec<(usize, Vec<crate::scripts::ScriptPicture>)>,
     /// Per-civ flag words, civs 0..=7 (civ2.bak: the @INITFLAG record's
     /// `+0x88 + civ*4`).
     pub flags: [u32; 8],
@@ -261,6 +263,8 @@ pub struct EventEngine {
     pub pending: Vec<(usize, i32, Ctx)>,
     /// The scenario's Lua scripts, for a game that asks for them ([`crate::scripts`]).
     scripts: Option<crate::scripts::ScriptSource>,
+    /// The files that a scenario's author exchanges during the game ([`crate::file_sets`]).
+    pub(crate) parts: Option<crate::file_sets::Parts>,
 }
 
 fn word_of(v: Option<&Value>) -> Option<&str> {
@@ -416,6 +420,7 @@ impl EventEngine {
             rules_from: None,
             fired: HashSet::new(),
             log: Vec::new(),
+            pictures: Vec::new(),
             flags: [0; 8],
             continuous: 0,
             active: vec![[false; 2]; n],
@@ -428,7 +433,25 @@ impl EventEngine {
             init_flags,
             pending: Vec::new(),
             scripts: None,
+            parts: None,
         }
+    }
+
+    /// These events have happened, for a test.
+    #[cfg(test)]
+    pub(crate) fn spend(&mut self, events: &[usize]) {
+        self.fired.extend(events);
+    }
+
+    /// Another file takes the place of this one, and nothing of it has happened.
+    pub(crate) fn begin_file(&mut self, file: EventFile) {
+        self.active = vec![[false; 2]; file.events.len()];
+        self.init_flags = file.init_flags;
+        self.file = file;
+        self.fired.clear();
+        self.pending.clear();
+        (self.flags, self.continuous) = ([0; 8], 0);
+        (self.towns, self.rulings) = (None, Default::default());
     }
 
     /// With the Lua scripts beside the scenario ([`crate::scripts`]); a scenario with scripts alone has an empty `file`.
@@ -918,6 +941,9 @@ impl EventEngine {
         if !delayed && delay > 0 {
             self.pending.push((i, delay, ctx.clone()));
             return;
+        }
+        if let Some(parts) = &mut self.parts {
+            parts.happened(i);
         }
         let continuous = has("CONTINUOUS");
         let collapse = has("COLLAPSE");

@@ -187,7 +187,9 @@ impl Resources {
             pedia: None,
             labels: None,
             map_names: Vec::new(),
+            told_pictures: self.told_pictures.clone(),
             scripts: self.scripts,
+            parts: self.parts,
         }
     }
 }

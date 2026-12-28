@@ -213,17 +213,25 @@ impl LuaHost {
         usize::from(self.whom.load(Relaxed) == Whom::Game as usize)
     }
 
-    /// Something happens, and what cities may build can be another thing after it. A person's eyes keep what they have seen
-    /// through battles and as each unit is taken in hand: it is asked anew where it is ordered.
+    /// Something happens, and what cities may build can be another thing after it. Battles, deaths and units taken in hand
+    /// leave the answers as they are, for the eyes and for the computer players, who fight before they build: it is asked
+    /// anew where it is ordered, for each city as its turn comes, and when a civ's turn begins or a city changes.
     fn forget_after(&self, hook: &Hook<'_>) {
         use Hook::*;
-        self.forget(Whom::Game);
         self.forget(Whom::Order);
         let passing = matches!(
             hook,
-            ActivateUnit { .. } | InitiateCombat { .. } | Round(_) | ResolveCombat { .. }
+            ActivateUnit { .. }
+                | InitiateCombat { .. }
+                | Round(_)
+                | ResolveCombat { .. }
+                | UnitKilled { .. }
+                | ChooseDefender { .. }
+                | CityYield { .. }
+                | Negotiation { .. }
         );
-        if !passing && !matches!(hook, ChooseDefender { .. } | CityYield { .. }) {
+        if !passing {
+            self.forget(Whom::Game);
             self.forget(Whom::Looks);
         }
     }
@@ -475,9 +483,12 @@ impl LuaHost {
                 let answer = call("onSchism", one(tribe(victim)?))?;
                 return Ok(Answer::Yes(objects::truth(&answer)));
             }
-            Hook::ActivateUnit { unit: at, repeats } => {
-                // The game chose it, not a key or the mouse.
-                let args = [unit(at)?, Value::Boolean(false), Value::Boolean(repeats)];
+            Hook::ActivateUnit {
+                unit: at,
+                chosen,
+                repeats,
+            } => {
+                let args = [unit(at)?, Value::Boolean(chosen), Value::Boolean(repeats)];
                 call("onActivateUnit", MultiValue::from_vec(args.into()))?
             }
             Hook::FormattedDate { turn, text } => {
@@ -659,7 +670,7 @@ impl ScriptHost for LuaHost {
         if let Hook::ActivateUnit { unit, .. } = hook {
             self.shared.active_unit.store(unit as i64, Relaxed);
         }
-        if !self.listens(part, name) {
+        if self.shared.gave_up() || !self.listens(part, name) {
             return Answer::None;
         }
         if !look {
@@ -684,7 +695,12 @@ impl ScriptHost for LuaHost {
             self.shared.back_to(moment);
         }
         let answer = answer.unwrap_or_else(|why| {
-            self.trouble(part, name, &why);
+            if self.shared.gave_up() {
+                let end = ScriptNews::Trouble(machine::GAVE_UP.into());
+                self.shared.news.lock().unwrap().push(end);
+            } else {
+                self.trouble(part, name, &why);
+            }
             Answer::None
         });
         self.depth.fetch_sub(1, Relaxed);
@@ -799,6 +815,10 @@ impl ScriptHost for LuaHost {
         waiting.rotate_left(others);
     }
 
+    fn gave_up(&self) -> Option<&'static str> {
+        self.shared.gave_up().then_some(machine::GAVE_UP)
+    }
+
     fn hold(&self, unit: Option<usize>) {
         let unit = unit.map_or(-1, |unit| unit as i64);
         self.shared.active_unit.store(unit, Relaxed);
@@ -810,6 +830,10 @@ impl ScriptHost for LuaHost {
 
     fn hears_keys(&self) -> bool {
         self.listens(1, "onKeyPress")
+    }
+
+    fn hears_units(&self) -> bool {
+        self.listens(1, "onActivateUnit")
     }
 
     fn asks_for(&self, whom: Whom) {

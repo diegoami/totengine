@@ -1,5 +1,11 @@
 # Hannibal: how the program is judged
 
+> **What these wins do not show.** The author's scenario has five parts. When certain cities fall, the player is to run a batch file that puts other
+> events and rules in place, and so the war changes. ToTEngine plays the first part to the end: 74 of the 349 events (74, 77, 66, 59 and 73 in the
+> basic version). Everything below, the 24 of 24, the game by hand and the two comparison seats, is won or lost **against the first part only**, not
+> against the scenario as its author meant it. Found by the scenario audit on 2026-12-28, after the judgement. When the parts are built, the
+> program is judged again, on new seeds.
+
 **Fixed before the judgement** (2026-12-28), and pushed before any of its seeds was played:
 
 - Seat: the Carthaginians. All other seats: `original-units-1`. ToTPP's rules, as the scenario asks.
@@ -34,3 +40,11 @@ That is one game of the 24; the others were not tried.
 
 Played by the orchestrating session on build `202235a2`, seeds 9401 to 9404, which nobody had used: **4 victories in 4**, 46, 44, 46 and 46 points. The recorded
 game of seed 3118 was given again there too and ended on its board.
+
+## The program on the five parts, 2026-12-28
+
+Since build `7e96ee7f` a new game of Hannibal goes on to the author's next parts. The orchestrating session gave the program, unchanged, seeds 9401 to
+9404: **4 decisive victories in 4, each with all 46 points**. Part 2 began on turns 19, 32, 19 and 19, part 3 on turns 29, 35, 30 and 36. No later part was
+seen. The author begins part 4 when *Croton* falls during part 3, and part 5 when *Lilybaeum* falls during part 4 (*read in the events files*); the program
+takes Sicily first, and Lilybaeum with it. The original would stay in part 3 in the same way. This is a look and no judgement: four games, on seeds that had been
+played before the parts. To watch: `program-seed9401.orders`, on build `7e96ee7f` and later. The game of seed 3118 plays at commit `bfaf0e1`.

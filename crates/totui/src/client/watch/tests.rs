@@ -753,7 +753,7 @@ fn each_civs_own_events_are_taken() {
         };
         let civs = &choice.preflight.civs;
         choice.civ = civs.iter().position(|c| c.name.contains(name)).unwrap();
-        let shown = choice.events[choice.civ].clone();
+        let shown = choice.events[0][choice.civ].clone();
         assert!(choice.preflight.gaps[1].contains("an Events file for each civilization"));
         let choice = choice.clone();
         c.start_scenario(&choice).unwrap();
@@ -789,7 +789,7 @@ fn each_civs_own_events_are_taken() {
             panic!("{}", c.status);
         };
         let gaps = choice.preflight.gaps.join("|");
-        assert!(choice.events.iter().all(Option::is_none), "{name}");
+        assert!(choice.events[0].iter().all(Option::is_none), "{name}");
         assert!(!gaps.contains("for each civilization"), "{gaps}");
         std::fs::remove_file(home.join("Old").join(name)).unwrap();
     }

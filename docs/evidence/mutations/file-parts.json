@@ -1,0 +1,52 @@
+[
+  [
+    "the event of another part ends this one",
+    "if last == event {",
+    "if last <= event {"
+  ],
+  [
+    "the player waits for nobody",
+    "if civ != player && self.world.civ_alive(player) {",
+    "if false {"
+  ],
+  [
+    "a dead player stops it",
+    "if civ != player && self.world.civ_alive(player) {",
+    "if civ != player {"
+  ],
+  [
+    "the scenario's player decides for a person",
+    "people.unwrap_or(parts.player)",
+    "{ let _ = people; parts.player }"
+  ],
+  [
+    "older games change too",
+    "self.world.corrections & FILES_CHANGE == 0 || ",
+    ""
+  ],
+  [
+    "the events of the load are not asked",
+    "        self.world\n            .fire_event(&self.rules, events, \"SCENARIOLOADED\", &nobody);",
+    "        let _ = nobody;"
+  ],
+  [
+    "it stays due",
+    "let next = parts.due.take();",
+    "let next = parts.due;"
+  ],
+  [
+    "the part does not count on",
+    "parts.at = next;",
+    ""
+  ],
+  [
+    "an event past the end is no fault",
+    "event < p.events.events.len() && ",
+    ""
+  ],
+  [
+    "one part is enough",
+    "parts.len() > 1 && ",
+    ""
+  ]
+]

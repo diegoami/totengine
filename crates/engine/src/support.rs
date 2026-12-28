@@ -278,7 +278,7 @@ mod tests {
                 u.id = a[0] as u32;
                 u.type_id = k as u8;
                 u.owner = a[2] as u8;
-                u.home = a[3] as u8;
+                u.home = crate::home_of_byte(a[3] as u8);
                 u.x = a[4] as u16;
                 u.y = a[5] as u16;
                 u.stack_pos = 0;

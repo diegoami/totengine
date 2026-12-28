@@ -80,7 +80,7 @@ ToTPP: onTurn; then for each civ onTribeTurnBegin, its cities, onCityProcessingC
 | Files, programs, libraries, compiled code | `string`, `table`, `math`, `utf8`, `coroutine` only; `load` takes text alone; no `string.dump`, `package.loadlib`, `os.execute` |
 | Reading outside the folder | nothing is opened: the `.lua`, `.txt` and `.csv` files of the scenario's folder (three folders deep, no links, 32 MB, 1,000 files) are read when the game is opened, and `io.open`, `io.lines` and `require` look there |
 | No end | 1,000 million instructions a call; what does much in one instruction (patterns, `rep`, `concat`, `move`, `sort`, a caught error) is counted too, and catching the error does not help. Lua's patterns are our own port, held against the library's in more than 500,000 cases, for theirs cannot be stopped |
-| Few instructions on huge texts | the functions of `string` and `utf8` are counted by the length they read or give; for the operators (`..`, `==`, `<`) there is a clock: 20 seconds for one call from the game, up to 60 where much work was counted, then the hook is left alone. That is not reproducible |
+| Few instructions on huge texts | the functions of `string` and `utf8` are counted by the length they read or give; for the operators (`..`, `==`, `<`) there is a clock: two minutes for one call from the game. It hangs on the computer, so it never decides how a game goes: the game ends there with a sentence, takes no more orders and cannot be saved |
 | Memory | 512 MB; Warring States comes to 205, the others stay below 13 |
 | Another game at the replay | `math.random` (15 bits, as on Windows) and `os.time` from the game's seed; `pairs` and `next` in one order (truths, numbers, texts, objects), `table.sort` without its look at the clock, `tostring` of a table without its address; `__gc` and `__mode` refused |
 
@@ -166,6 +166,21 @@ What Warring States needs besides its second map.
 * **All maps.** A new game of a scenario with scripts is played on all maps of the file (`ScenarioFiles::on_all_maps`), and Napoléon too names tiles of its second one. The original's AI knows the first map alone: with it in a seat the game keeps to that, and the note before the start says what this means.
 * **Resources of its own** (custom resources, `0x100173d7`; the file `0x100175ab`): in a file of version 0x33 a map whose seed is negative has one byte more for each tile, after its trailer: 0 none, 1 or 2. That was the byte of the framing whose meaning was open (#331). Grassland has none. The engine uses them in games with scripts only (`resource_at`); `tile.terrain =` sets them and `map:copyDefaultResources` begins with the seed's pattern. The search for city sites of the original's AI still goes by the pattern.
 * **`city:relocate`** (`0x10010a5b`): the record gets another place, the two tiles their marks, and nothing else changes.
+* **Trade routes by script:** `addTradeRoute` (`0x1000adbf`) writes the next of the three places and pays nothing, `removeTradeRoute`, `popTradeRoute` and `route:remove` (`0x10010b83`) move the others up. No scenario at hand uses them.
+* **Cities:** up to 1,024 in games with bit 4096 (`MaxCities` of ToTPP's own settings), 255 elsewhere. A unit's home is
+  a word in memory, -1 for none, as ToTPP has it (*static*, `0x1000d5d0`, `0x1000d8c9`); it is read as a word only from
+  files of version 0x33, and checkpoints and orders never held it. The checksum of a world mixes one byte as before, and
+  the word for homes from 255 on. The civil war gives its results by the numbers of cities and units: the original's
+  addresses of the cities from 480 on are those of its units.
+* **The unit in hand:** the client tells the game of a person's unit as soon as it waits for its order
+  (`Command::PickUnit`), once until another does or the next turn begins. `source` is true where the person clicked it or
+  took it from a list. A unit that a script makes the active one is not told, which Napoléon's scripts rely on.
+* **Pictures** (`civ.ui.loadImage`, `dialog:addImage`): the scripts and the game know only the name; the client shows it,
+  above the text (*policy*: up to eight side by side, shrunk into the box). They are read once with the scenario: BMP
+  and GIF files of its own folder whose name stands in one of its Lua files, no links, at most 200, 1,600 pixels a side
+  and 8 million pixels together. What is not there or cannot be read is left out, with a line in the messages; ToTPP
+  stops the script there. A text with a picture opens a box of its own beside its line in the list of events. A watched
+  game shows none. `image:getPixel` gives 0.
 * **Speed.** Warring States reads the place and the owner of each unit some 25 million times in three turns. The prelude keeps what the host has said until the world can have changed: a call begins or ends, or the script sets or does something. A turn takes about five seconds with `builtin-1` in every seat, a sixth of the time before.
 
 * **What still fails in 61 turns**, watched, `builtin-1`, seed 1. Two are the scenario's own slips: at turn 40 it sets a ruler's name to `Wei` without quotes, which is nothing, and once it asks for a tile beyond the map's edge. The rest followed from the limit of 2,048 units, which 2,040 had all but reached after 47 turns.
@@ -183,6 +198,6 @@ What Warring States needs besides its second map.
 
 * **onGetFormattedDate** writes the date in both clients.
 
-Not there yet: pictures in boxes, `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand, a person's onActivateUnit when a unit is picked and not at its first order.
+Not there yet: `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand.
 
 Mutations: `lua-cities`, `lua-asks` in `docs/evidence/mutations`.

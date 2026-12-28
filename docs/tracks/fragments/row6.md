@@ -143,7 +143,7 @@ Civ-rounds under each government since the line before:
 ## What a turn of this policy still has from `builtin-1`
 
 * **Under the Rules of the game: nothing.** Every unit type is run natively, and research, production, purchases, governments and rates are the original's. `builtin-1` is still asked and always ends its turn.
-* **Under other Rules:** the orders of land units that carry others, and of types of role 8 (and 0, 1, 3, 5 to 7 at sea), see `WorldState::native_kind`. Land types of the roles 2 to 4 are the original's in new games (`EVERY_LAND_ROLE`, [land-roles.md](land-roles.md)); older games go on without.
+* **Under other Rules:** the orders of types of role 8 (and 0, 1, 3, 5 to 7 at sea), see `WorldState::native_kind`. Land types of the roles 2 to 4 are the original's in new games (`EVERY_LAND_ROLE`, [land-roles.md](land-roles.md)), and so are land units that carry others (`LAND_CARRIERS`, [land-carriers.md](land-carriers.md)); older games go on without.
 
 Not `builtin-1`'s, but **missing for everybody**, so an original turn has it and ours has not (sizes in instructions, static reading):
 

@@ -166,10 +166,7 @@ impl WorldState {
         let mut best_city: Option<usize> = None;
         // The home city: the record byte `+0x12` (255 none), else the own
         // nearest city.
-        let mut home = i32::from(u.home);
-        if home == 0xFF {
-            home = -1;
-        }
+        let mut home = i32::from(u.home as i16);
         if home < 0 {
             home = inp.own_nearest;
         }
@@ -290,7 +287,7 @@ impl WorldState {
             // 255 none, or a landmass mismatch, leaves to the rest of the
             // unit AI.
             let record = i32::from(u.home);
-            if record == 0xFF {
+            if u.home == crate::NO_HOME {
                 out.stop = "510ee4";
                 return out;
             }
@@ -434,7 +431,7 @@ mod tests {
         (u.x, u.y) = (x as u16, y as u16);
         u.orders = orders;
         u.goto = Some((goto.0 as u16, goto.1 as u16));
-        u.home = home as u8;
+        u.home = crate::home_of_byte(home as u8);
         w
     }
 

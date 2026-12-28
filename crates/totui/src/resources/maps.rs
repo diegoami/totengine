@@ -80,6 +80,9 @@ impl Resources {
         }
         let root = (home.canonicalize()).map_err(|e| format!("installation directory: {e}"))?;
         let folder = family_folder(&root, family)?;
+        if let Some(folder) = &folder {
+            (self.sounds).add(crate::sounds::Place::Family, &root, folder);
+        }
         let mut taken = false;
         for key in ART_NAMES {
             // Beside the scenario, or in the folder above that lends to it, they stay.
@@ -188,6 +191,7 @@ impl Resources {
             labels: None,
             map_names: Vec::new(),
             told_pictures: self.told_pictures.clone(),
+            sounds: Default::default(),
             scripts: self.scripts,
             parts: self.parts,
         }

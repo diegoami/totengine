@@ -182,6 +182,23 @@ fn connection(
             data.extend_from_slice(&sprite.rgba);
             response(stream, "200 OK", "application/octet-stream", &data)
         }
+        // What a cue names, decoded: rate and channels, then 16-bit samples. The page never sees the file itself.
+        ("GET", p) if p.starts_with("/sound/") => {
+            let Some((asset, name)) = p[7..].split_once('/') else {
+                return failure(stream, "404 Not Found", "Unknown sound");
+            };
+            if client.frame().assets != asset {
+                return failure(stream, "409 Conflict", "Resources changed; refresh");
+            }
+            let Some(pcm) = client.sound(&name.replace("%20", " ")) else {
+                return response(stream, "204 No Content", "application/octet-stream", &[]);
+            };
+            let mut data = Vec::with_capacity(pcm.samples.len() * 2 + 8);
+            data.extend_from_slice(&pcm.rate.to_le_bytes());
+            data.extend_from_slice(&u32::from(pcm.channels).to_le_bytes());
+            data.extend(pcm.samples.iter().flat_map(|s| s.to_le_bytes()));
+            response(stream, "200 OK", "application/octet-stream", &data)
+        }
         ("POST", "/input") => {
             if headers.get("origin").map(String::as_str) != Some(origin)
                 || headers.get("x-totengine-token").map(String::as_str) != Some(token)

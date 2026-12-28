@@ -291,3 +291,30 @@ otherwise (`0x5935cd`, `0x593213`); for us, play what can be read and be silent 
 - When a sound of a computer's turn comes relative to its animation: not measured.
 - A mistake we may keep out: with a missing file named in `@SOUNDS` the original is silent. Falling back to the
   built-in choice would be friendlier, but it is not what the original does.
+
+## 10. What ToTEngine plays
+
+Both clients, since #322. Code: `crates/totui/src/sounds.rs` (the files), `client/sound.rs` (what is heard),
+`client/speaker.rs` (desktop), `play.js` (browser). Nobody has listened to it where it was built: checked are the names
+against `docs/evidence/sounds.json` (the attacks of all 80 types of the three families, each with and without `@SOUNDS`,
+against land and air), what the desktop mixer writes with SDL's disk driver, and what the browser's Web Audio is told to
+begin.
+
+As above: a step, a step that a zone of control or closed terrain forbids, the last unit moved, a city founded, taken or
+lost, wonders of any civ, improvements, disorder, a new government, sale, purchase, renaming, caravans, the envoys' missions,
+fuel, a trireme lost, the attack by the attacker's type, who falls, `PLAYWAVEFILE` and `civ.playSound`. An advance, a unit that is
+finished and "We love the king" day are silent, as in the original.
+
+Ours, not the original's:
+
+- The gun is heard twice in a fight, after 0.3 and 0.75 seconds, and the end after 1.2: these clients draw no explosions.
+- At most four new sounds a second, one at the fastest speed of a watched game, the weightiest first; three of the scenario's
+  own besides. A watched game lets hear what is in the picture, and nothing while it jumps to a turn or to the end.
+- The enemies' steps are silent in a person's own game, where they are not drawn.
+- A volume, and Shift+S for on and off (Game > Game Options; kept for both clients).
+- The folder that lends to a scenario's versions comes after the scenario's own.
+
+Not yet: the start menu's loop, audiences (fanfares, drums, answers), partisans, the throne room, other refusals than
+the two above, the city window's clicks, LARGEXPL after the Manhattan Project. Music needs files: the tracks of the disc or
+ToTPP's `Music` folder, an MP3 decoder for the desktop client (the browser has one), `PLAYCDTRACK` and `civ.playMusic` (which
+the engine does not hand on yet), and a second volume. Videos (`PLAYAVIFILE`) need a decoder of the disc's old AVI formats.

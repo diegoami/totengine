@@ -693,6 +693,7 @@ impl Client {
         };
         let assets = storage::nonce()?;
         self.reset_notices();
+        self.hearing.a_save_is_loaded();
         self.map_shown = 0;
         self.loaded = Some(loaded);
         self.assets = assets;

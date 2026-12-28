@@ -6,8 +6,8 @@
   ],
   [
     "an old game follows the rows",
-    "(self.corrections & SCENARIO_RULES != 0)",
-    "(self.corrections & SCENARIO_RULES == 0)"
+    "(self.corrections & part != 0)",
+    "(self.corrections & part == 0)"
   ],
   [
     "a ship without room takes somebody",
@@ -103,5 +103,30 @@
     "TerrainDefenseForSea counts for nothing",
     "helps(\"TerrainDefenseForSea\")",
     "true"
+  ],
+  [
+    "the limit is always the original's",
+    ".unwrap_or(512) as i32",
+    ".map_or(512, |_| 512) as i32"
+  ],
+  [
+    "the air is never closed",
+    "\"ImpassableAir\")\n            .is_some_and(|v| v != 0)",
+    "\"ImpassableAir\")\n            .is_some_and(|v| v > 9)"
+  ],
+  [
+    "the limits hang on the battles' part",
+    "self.row_of(SCENARIO_LIMITS, rules, \"AICapitalizationLimit\")",
+    "self.row_of(SCENARIO_RULES, rules, \"AICapitalizationLimit\")"
+  ],
+  [
+    "everybody is meant",
+    "(civs != 0 && civs != 0xfe).then_some(civs)",
+    "(civs != 0).then_some(civs)"
+  ],
+  [
+    "the barbarians are meant",
+    "as u8 & 0xfe;",
+    "as u8 & 0xff;"
   ]
 ]

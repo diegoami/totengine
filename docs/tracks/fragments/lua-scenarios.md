@@ -167,7 +167,9 @@ What Warring States needs besides its second map.
 * **`city:relocate`** (`0x10010a5b`): the record gets another place, the two tiles their marks, and nothing else changes.
 * **Speed.** Warring States reads the place and the owner of each unit some 25 million times in three turns. The prelude keeps what the host has said until the world can have changed: a call begins or ends, or the script sets or does something. A turn takes about five seconds with `builtin-1` in every seat, a sixth of the time before.
 
-* **What still fails in 61 turns**, watched, `builtin-1`, seed 1. Two are the scenario's own slips: at turn 40 it sets a ruler's name to `Wei` without quotes, which is nothing, and once it asks for a tile beyond the map's edge. The rest follow from the limit of 2,048 units: 2,040 stood after 47 turns, and from turn 46 on `civ.createUnit` gives nothing back. ToTPP's installed `TOTPP.ini` allows 4,096.
+* **What still fails in 61 turns**, watched, `builtin-1`, seed 1. Two are the scenario's own slips: at turn 40 it sets a ruler's name to `Wei` without quotes, which is nothing, and once it asks for a tile beyond the map's edge. The rest followed from the limit of 2,048 units, which 2,040 had all but reached after 47 turns.
+
+* **4,096 units** in games with scripts (`WorldState::most_units`), as the installed `TOTPP.ini` has it; all other games keep 2,048. ToTPP writes its number over the original's and takes the same steps from it (*static*, `0x10002e13`): a civ's soldiers may be up to 100 fewer, and the last 8 slots are the person's. Looked at for a slot beyond 2,047: `Unit::carrier`, `Unit::stack_pos` and the original's links (16 bits, room to 32,767), the objects of the scripts (16 bits), orders and checkpoints (slots are written as numbers), and what the original's production counts by slot, which stopped at 2,048 and now goes to the end. No array is as long as the units. A stack of 2,048 is still taken for a ring by the original's repair of stacks.
 
 ## Slice 5: the person (2026-12-28)
 

@@ -427,7 +427,7 @@ pub(super) struct Entries {
 
 impl Entries {
     /// The entry of an event that a scene is about to show, the first time.
-    fn show(&mut self, e: &Event) -> Option<Beat> {
+    pub(super) fn show(&mut self, e: &Event) -> Option<Beat> {
         let i = match e.kind {
             EventKind::Battle(..) => *self.battles.get(&e.step)?,
             _ => (self.items.iter()).position(|l| {
@@ -539,8 +539,9 @@ impl Client {
         }
     }
 
+    /// The stage has the units and cities of all maps, their places with the map in it.
     fn set_stage(&mut self) {
-        let Some(v) = self.view() else { return };
+        let Some(v) = self.whole_view() else { return };
         let places: BTreeMap<usize, u16> = v.unit_stack.iter().copied().collect();
         let pieces = v.observation.units.iter().map(|u| Piece {
             slot: u.index,
@@ -580,7 +581,8 @@ impl Client {
     pub(super) fn show_tick(&mut self) {
         let Some(w) = self.watch.as_mut() else { return };
         let clock = w.clock;
-        let told = w.show.now.is_some();
+        // Entries for the list alone are something told as well: at the fastest speed there is nothing else.
+        let told = !w.show.idle();
         if let Some((beat, t)) = w.show.beat(clock) {
             if matches!(beat, Beat::Pan(..)) {
                 let ((x, y), (to_x, to_y)) = w.show.pan;
@@ -694,7 +696,8 @@ impl Client {
 
     /// Puts the camera on a tile, at once.
     pub(super) fn look_at(&mut self, at: (u16, u16)) {
-        self.center_on(at.0, at.1);
+        let (x, y) = self.show_map_of(at);
+        self.center_on(x, y);
         // The action lies in the upper part: the captions have the lower one.
         let (_, my, _, mh) = self.map_rect();
         self.pan.1 += my + mh * 0.44 - self.anchor().1;
@@ -708,7 +711,12 @@ impl Client {
             return None;
         }
         let from = self.pan;
+        let shown = self.map_shown;
         self.look_at(at);
+        if self.map_shown != shown {
+            // To another map there is no way to glide.
+            return None;
+        }
         let to = std::mem::replace(&mut self.pan, from);
         if to == from {
             return None;
@@ -721,7 +729,7 @@ impl Client {
     }
 
     #[cfg(test)]
-    pub(super) fn look_at_for_tests(&mut self, at: (u16, u16)) {
+    pub(in crate::client) fn look_at_for_tests(&mut self, at: (u16, u16)) {
         self.look_at(at);
     }
 

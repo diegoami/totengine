@@ -30,7 +30,7 @@ pub fn begin(
         rules: resources.rules.clone(),
         events: files.event_engine(),
     };
-    let mut s = if files.on_all_maps(policy.runs_the_originals()) {
+    let mut s = if files.all_maps && !policy.runs_the_originals() {
         HumanSession::scenario_on_all_maps(input, civ, policy, seed, identity)?
     } else {
         HumanSession::scenario_initialized_current(input, civ, policy, seed, identity)?

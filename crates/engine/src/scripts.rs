@@ -1325,6 +1325,48 @@ mod tests {
         assert_eq!((last, unit_in_item(last)), (-68, Some(188)));
     }
 
+    /// Games with scripts can have twice as many units, with the original's reserves at the end; all others as ever. The
+    /// last slots carry and are carried like any other.
+    #[test]
+    fn scripts_have_room_for_more_units() {
+        for (corrections, most) in [(0, 2048), (SCRIPTS, 4096)] {
+            let mut w = world(0, false);
+            (w.corrections, w.human_mask) = (corrections, 2);
+            let soldier = w.units[0].clone();
+            let fill = |w: &mut WorldState, count: usize| {
+                w.units.resize(count, soldier.clone());
+                for (i, u) in w.units.iter_mut().enumerate() {
+                    // No civ has more than its share of soldiers.
+                    (u.id, u.owner, u.x) = (i as u32 + 1, (i % 8) as u8, 30);
+                }
+            };
+            let room = |w: &WorldState, civ| w.available_unit_slot(&rules(), civ, 0);
+            for (count, person, computer) in [
+                (most - 9, true, true),
+                (most - 8, true, false),
+                (most - 1, true, false),
+                (most, false, false),
+            ] {
+                fill(&mut w, count);
+                let slot = Some(count);
+                assert_eq!(room(&w, 1), slot.filter(|_| person), "{most} {count}");
+                assert_eq!(room(&w, 2), slot.filter(|_| computer), "{most} {count}");
+            }
+            for (soldiers, may) in [(most - 100, true), (most - 99, false)] {
+                fill(&mut w, soldiers);
+                w.units.iter_mut().for_each(|u| u.owner = 1);
+                assert_eq!(room(&w, 1).is_some(), may, "{most}");
+            }
+            fill(&mut w, most - 1);
+            let last = w.script_create_unit(&rules(), 0, 1, (4, 4)).unwrap();
+            assert_eq!(last, most - 1);
+            let copy = w.clone();
+            assert_eq!(copy.tile_stack(4, 4), [last]);
+            w.units[last].carrier = Some(last as u16 - 1);
+            assert_eq!(w.units[last].carrier.map(usize::from), Some(last - 1));
+        }
+    }
+
     /// The unit that gets an order is told of once, until another one is.
     #[test]
     fn scripts_hear_of_the_unit_that_acts() {

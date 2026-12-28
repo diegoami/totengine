@@ -133,7 +133,7 @@ impl WorldState {
                 item.active = self
                     .units
                     .iter()
-                    .take(0x800)
+                    .take(crate::allocation::MOST_UNITS)
                     .filter(|u| {
                         u.id != 0 && usize::from(u.owner) == owner && usize::from(u.type_id) == unit
                     })

@@ -625,7 +625,7 @@ impl WorldState {
     pub fn closed_to(&self, rules: &Rules, unit: usize, to: (u16, u16)) -> bool {
         let t = usize::from(self.units[unit].type_id);
         let terrain = self.map.stored_index(to.0, to.1);
-        rules.unit_domain(t) != Some(1)
+        (rules.unit_domain(t) != Some(1) || self.closes_the_air(rules))
             && rules.unit_advanced_flags(t) & crate::coast_goto::STANDS_ANYWHERE == 0
             && terrain.is_some_and(|i| crate::terrain_work::impassable(rules, self.map.ground(i)))
     }

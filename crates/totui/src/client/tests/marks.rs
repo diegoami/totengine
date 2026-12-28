@@ -164,3 +164,25 @@ fn a_title_says_whose_game_it_is_and_when() {
         .collect();
     assert_eq!(cut, order, "{seen:?}");
 }
+
+/// " of " in a leader's name is no count of turns.
+#[test]
+fn a_leaders_name_is_not_cut_in_the_middle() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    for width in (700..1100).rev().step_by(4) {
+        c.stage_w = f64::from(width);
+        let mut draws = Vec::new();
+        c.menu_bar_draw(&mut draws, "Ann of the Hill: 4000 B.C., turn 1");
+        let line = draws.into_iter().find_map(|d| match d {
+            Draw::Text { text, .. } => Some(text),
+            _ => None,
+        });
+        let line = line.unwrap();
+        assert!(
+            line.starts_with("Ann of the Hill") || line.ends_with('…'),
+            "{line}"
+        );
+    }
+}

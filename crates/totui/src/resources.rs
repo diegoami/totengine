@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 
+mod maps;
 mod old_sheets;
 pub mod original;
 
@@ -111,10 +112,14 @@ pub struct Resources {
     pub labels: Option<tot_kit::Labels>,
     /// How many Lua files a scenario has, and their mark; part of the identity of a game that runs them.
     scripts: Option<(usize, u64)>,
+    /// What the maps are called, in a game on several ([`Resources::on_all_maps`]).
+    pub map_names: Vec<String>,
 }
 
 /// The scenario-specific inputs of an experimental scenario load.
 pub struct ScenarioFiles {
+    /// The game is played on all maps of the file ([`engine::several_maps`]).
+    pub all_maps: bool,
     /// Install-relative path with `/` separators.
     pub path: String,
     pub bytes: Vec<u8>,
@@ -144,11 +149,11 @@ pub struct OwnEvents {
 }
 
 impl ScenarioFiles {
-    /// Whether a new game is played on all maps of the file: where scripts run, which reach over all of them. The
+    /// Whether a new game is to be played on all maps of the file: where scripts run, which reach over all of them. The
     /// original's AI knows the first map alone, so with it in a seat the game keeps to that.
-    pub fn on_all_maps(&self, originals: bool) -> bool {
+    pub fn scripts_need_all_maps(&self) -> bool {
         let maps = || tot_kit::parse_sav(&self.bytes).map_or(0, |save| save.maps.len());
-        self.scripts.is_some() && !originals && maps() > 1
+        self.scripts.is_some() && maps() > 1
     }
 
     /// The engine's corrections that a new game is to leave out.
@@ -520,6 +525,7 @@ impl Resources {
             isotrident: None,
             pedia,
             labels,
+            map_names: Vec::new(),
         })
     }
 
@@ -617,6 +623,7 @@ impl Resources {
             isotrident: Some(manifest.sprites),
             pedia: None,
             labels: None,
+            map_names: Vec::new(),
         })
     }
 
@@ -757,6 +764,7 @@ impl Resources {
         Ok((
             resources,
             ScenarioFiles {
+                all_maps: false,
                 path: relative,
                 bytes,
                 events,

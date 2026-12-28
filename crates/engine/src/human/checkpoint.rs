@@ -346,6 +346,14 @@ impl Command {
         }
     }
 
+    /// The command of a client that shows one map, with its place on that map ([`crate::several_maps::place_on`]).
+    pub fn on_map(mut self, map: usize) -> Self {
+        if let Some(to) = self.place_mut() {
+            *to = crate::several_maps::place_on(map, *to);
+        }
+        self
+    }
+
     /// As a checkpoint has it, with the map of the place in a game on several.
     fn saved(mut self, several: bool) -> String {
         let map = match self.place_mut() {

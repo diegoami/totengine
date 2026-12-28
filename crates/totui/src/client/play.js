@@ -658,7 +658,7 @@ addEventListener("keydown", (e) => {
        "Ctrl+s", "Ctrl+l", "Ctrl+n", "Ctrl+z", "Ctrl+x", "Ctrl+g", "Ctrl+r", "Ctrl+o", "Shift+z", "Shift+x",
        "Shift+t", "Shift+c", "Shift+r", "Shift+d", "Shift+p",
        "Backspace", "Delete", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"].includes(key) ||
-      (!editing && /^[abvcwzxfghiknprmeostl123456789?]$/.test(key)) ||
+      (!editing && /^[abvcwzxfghiknprmeostl123456789?.]$/.test(key)) ||
       // For a scenario's scripts, which may listen to any key.
       (!editing && /^([djquy0]|Digit[0-9]|Shift\+[a-z])$/.test(key))) {
     e.preventDefault();

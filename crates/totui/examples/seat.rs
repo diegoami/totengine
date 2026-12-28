@@ -8,10 +8,12 @@
 //! SCENARIO lies in the installation of `CIVTOT_HOME`, CIV is a number, POLICY plays every other seat
 //! (`original-units-1` without one). `tools/player/seat.py` is the other end, for a person at a prompt too.
 use engine::campaign::AiPolicy;
+use engine::city_look::CityStyles;
 use engine::events::EventEngine;
-use engine::human::{Command, Decision, Dispatch, HumanSession, HumanView, Notice, Phase};
+use engine::human::{Command, Decision, Dispatch, Entity, HumanSession, HumanView, Notice, Phase};
 use engine::player::OrderResult;
 use engine::production::Built;
+use engine::totpp::ways::Cost;
 use engine::victory::{objective_score, ObjectiveCountRule};
 use serde_json::{json, Map, Value};
 use std::io::{BufRead, Write};
@@ -39,6 +41,7 @@ impl Files {
         let (mut resources, mut files) = Resources::load_scenario(Path::new(&home), path)?;
         let saved = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
         resources.use_events_of(&mut files, civ);
+        resources.for_scripts(Path::new(&home), &mut files)?;
         let identity = resources.scenario_identity();
         Ok(Self {
             resources,
@@ -75,6 +78,7 @@ impl Files {
 
 struct Seat {
     f: Files,
+    styles: CityStyles,
     s: HumanSession,
     civ: u8,
     /// How much of the news has been told.
@@ -185,7 +189,7 @@ impl Seat {
             .map(|k| {
                 json!({
                     "id": k, "name": self.unit_name(k as u8), "attack": r.unit_attack(k),
-                    "defense": r.unit_defense(k), "move": r.unit_move(k), "hp": r.unit_hits(k),
+                    "defense": r.unit_defense(k), "move": r.unit_move(k).map(|m| m * o.movement_parts), "hp": r.unit_hits(k),
                     "firepower": r.unit_firepower(k), "cost": r.unit_cost(k), "hold": r.unit_hold(k),
                     "domain": r.unit_domain(k), "role": r.unit_role(k), "range": r.unit_range(k),
                     "requires": r.unit_prereq_raw(k), "obsolete_by": r.unit_until_raw(k),
@@ -220,7 +224,10 @@ impl Seat {
             "type": "hello", "version": 2, "commit": seat::own_commit(), "player": self.civ, "civ": self.civ,
             "map": {"width": o.w2, "height": o.h, "flat": !o.wraps},
             "directions": [[1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1], [0, -2]],
-            "move_fragments": o.movement_parts,
+            "city_squares": (0..21)
+                .map(|k| [engine::yields::RADIUS_DX[k], engine::yields::RADIUS_DY[k]])
+                .collect::<Vec<_>>(),
+            "move_fragments": o.movement_parts, "ways": self.ways(),
             "unit_types": units, "improvements": improvements, "terrain": terrain,
             "advances": r.tech_defs().iter().enumerate()
                 .map(|(i, d)| json!({"id": i, "name": d.name})).collect::<Vec<_>>(),
@@ -350,9 +357,14 @@ impl Seat {
                     "talks": c.peace_talks_available})
             })
             .collect();
+        // The walls stand on the map's picture of a city.
+        let walled = |c: &engine::player::CityView| {
+            let look = self.s.city_look(&self.styles, c.owner, c.size, (c.x, c.y));
+            look.is_some_and(|l| l.walled)
+        };
         let foreign: Vec<Value> = (o.cities.iter())
             .filter(|c| c.owner != self.civ)
-            .map(|c| json!({"index": c.index, "owner": c.owner, "name": c.name, "x": c.x, "y": c.y, "size": c.size}))
+            .map(|c| json!({"index": c.index, "owner": c.owner, "name": c.name, "x": c.x, "y": c.y, "size": c.size, "walled": walled(c)}))
             .collect();
         json!({
             "type": kind, "player": self.civ, "turn": o.turn, "date": self.date(&v),
@@ -367,6 +379,16 @@ impl Seat {
             "cities": v.cities.iter().filter_map(|c| self.city(&v, c.slot)).collect::<Vec<_>>(),
             "seen_cities": foreign, "squares": self.squares(&v, None),
         })
+    }
+
+    /// What a square costs a land unit by road, by railroad and along a river; null: the ground's own cost.
+    fn ways(&self) -> Value {
+        let parts = |c: Cost| match c {
+            Cost::Parts(n) => Some(n),
+            Cost::Ground => None,
+        };
+        let w = self.s.view().observation.ways;
+        json!({"road": parts(w.road), "rail": parts(w.rail), "river": parts(w.river)})
     }
 
     /// What the person was told since the last look.
@@ -582,6 +604,27 @@ impl Seat {
         })
     }
 
+    fn price(&self, a: &Value) -> Result<Value, String> {
+        let v = self.s.view();
+        let one = |list: &[Entity], key: &str| -> Result<Entity, String> {
+            let index = a[key].as_u64().ok_or(format!("{key} is a number"))? as usize;
+            let found = list.iter().find(|e| e.slot == index).copied();
+            found.ok_or(format!("no such {key}: {index}"))
+        };
+        let (unit, city) = (one(&v.units, "unit")?, one(&v.known_cities, "city")?);
+        let u = v.observation.units.iter().find(|u| u.index == unit.slot);
+        let c = v.observation.cities.iter().find(|c| c.index == city.slot);
+        let (u, c) = (u.ok_or("no unit")?, c.ok_or("no city")?);
+        if u.x.abs_diff(c.x) + u.y.abs_diff(c.y) != 2 {
+            return Err("not beside the city".into());
+        }
+        let quote = self.s.preview_incite(unit, city)?;
+        let quote = quote.map_err(|why| format!("{why:?}"))?;
+        Ok(
+            json!({"type": "result", "action": "price", "ok": true, "price": quote.price, "twice": quote.twice}),
+        )
+    }
+
     fn act(&mut self, a: &Value, lines: &mut Lines) -> Result<(), String> {
         let action = a["action"].as_str().unwrap_or("").to_string();
         let error =
@@ -617,6 +660,14 @@ impl Seat {
                     }
                     Err(why) => self.say(&error(why)),
                 }
+                return Ok(());
+            }
+            // What the price menu of Incite a Revolt shows a Diplomat beside the city.
+            "price" => {
+                self.say(&match self.price(a) {
+                    Ok(v) => v,
+                    Err(why) => error(why),
+                });
                 return Ok(());
             }
             _ if self.over => {
@@ -704,6 +755,7 @@ fn main() -> Result<(), String> {
     seat::refuses(policy, &f.resources, &f.files, civ)?;
     let s = f.start(civ, policy, seed)?;
     let mut seat = Seat {
+        styles: CityStyles::of(f.rules(), &f.files.bytes),
         f,
         s,
         civ,

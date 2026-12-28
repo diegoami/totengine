@@ -15,7 +15,7 @@ use crate::WorldState;
 
 const PORT_FACILITY: usize = 34;
 const NO_CITY_DISTANCE: i32 = 9999;
-const NATIVE_UNIT_COUNT_LIMIT: usize = 0x800;
+const NATIVE_UNIT_COUNT_LIMIT: usize = crate::allocation::MOST_UNITS;
 
 /// Native tile lookup selects the lowest live slot and follows its owner's
 /// stack. Retain the members outside `WorldQueries` so its airlift city

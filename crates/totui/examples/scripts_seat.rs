@@ -24,6 +24,7 @@ fn main() -> Result<(), String> {
         .collect();
     let (mut resources, mut files) = Resources::load_scenario(Path::new(&home), path)?;
     resources.use_events_of(&mut files, civ);
+    resources.for_scripts(Path::new(&home), &mut files)?;
     let identity = resources.scenario_identity();
     let mut s = seat::begin(&resources, &files, civ, policy, seed, &identity)?;
     let start = Instant::now();

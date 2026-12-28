@@ -678,7 +678,7 @@ pub fn preflight_on(
     }
     if lua {
         gaps.push(
-            "Its Lua scripts are run as far as ToTEngine knows ToTPP's interface (experimental)"
+            "Its Lua scripts run (experimental). Not done yet: pictures in their boxes, trade routes they make"
                 .into(),
         );
         if !all_maps && needs_its_scripts(&sav) {

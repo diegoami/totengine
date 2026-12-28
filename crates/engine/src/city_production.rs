@@ -226,6 +226,9 @@ impl WorldState {
             return Err("unsupported production cost");
         }
         let city = &self.cities[index];
+        if city.flags & crate::totpp::BOUGHT != 0 {
+            return Err(crate::totpp::LOCKED);
+        }
         let stored = i16::try_from(city.shield_box).map_err(|_| "unsupported signed shield box")?;
         let context = self
             .production_context
@@ -460,6 +463,9 @@ impl WorldState {
     ) -> Result<HurryQuote, &'static str> {
         self.production_city(civ, index)?;
         let city = &self.cities[index];
+        if city.flags & crate::totpp::BOUGHT != 0 {
+            return Err(crate::totpp::LOCKED);
+        }
         if city.building == -39 {
             return Err("capitalization cannot be bought");
         }
@@ -518,6 +524,7 @@ impl WorldState {
         }
         self.treasury[civ as usize] -= current.price;
         self.cities[index].shield_box = current.required;
+        self.settle_production(rules, index);
         self.production_context = Some(ProductionContext {
             civ,
             city: index,
@@ -866,6 +873,103 @@ mod tests {
         let before = w.checksum();
         assert!(w.change_quoted_production(&rules, 1, 1, quote).is_err());
         assert_eq!(before, w.checksum());
+    }
+
+    /// ToTPP's `NoIncrementalRushBuy` and `ProductionCarryOver` in whole turns of a city.
+    #[test]
+    fn totpp_settles_a_bought_production_and_carries_shields_over() {
+        use crate::totpp::{LOCKED, SCENARIO_PRODUCTION};
+        let start = |rows: &str| {
+            let (mut w, mut rules) = authored_city(4, 10);
+            crate::totpp::tests::add(&mut rules, rows);
+            w.corrections |= SCENARIO_PRODUCTION;
+            w.human_mask = 1 << 1;
+            w.treasury[1] = 1000;
+            w.cities[1].building = -4;
+            w.cities[1].shield_box = 5;
+            (w, rules)
+        };
+        let buy = |w: &mut WorldState, rules: &Rules| {
+            let quote = w.quote_hurry(rules, 1, 1).unwrap();
+            w.buy_production(rules, 1, 1, quote).unwrap();
+        };
+        let (mut w, rules) = start("NoIncrementalRushBuy, 1");
+        buy(&mut w, &rules);
+        assert_eq!(w.quote_hurry(&rules, 1, 1), Err(LOCKED));
+        assert_eq!(w.quote_production_change(&rules, 1, 1, 0), Err(LOCKED));
+        w.production_step(&rules, 1);
+        w.cities[1].building = -5;
+        assert!(w.quote_production_change(&rules, 1, 1, 0).is_ok());
+        assert_eq!(w.cities[1].flags & crate::totpp::BOUGHT, 0);
+        // A game that did not ask is not held.
+        for (rows, part) in [
+            ("NoIncrementalRushBuy, 0", SCENARIO_PRODUCTION),
+            ("NoIncrementalRushBuy, 1", 0),
+        ] {
+            let (mut w, rules) = start(rows);
+            w.corrections = part;
+            buy(&mut w, &rules);
+            assert!(w.quote_production_change(&rules, 1, 1, 0).is_ok(), "{rows}");
+        }
+        // What is left of the shields after a person's improvement and a wonder.
+        for (rows, improvement, wonder) in [
+            ("", false, false),
+            ("ProductionCarryOver, 1", true, true),
+            ("ProductionCarryOver, 0, 1, 0", true, false),
+            ("ProductionCarryOver, 1, 0, 1", false, true),
+        ] {
+            for (item, stays) in [(-4, improvement), (-39 - 1, wonder)] {
+                let (mut w, rules) = start(rows);
+                w.wonders = [-1; 28];
+                w.cities[1].building = item;
+                let cost = w.production_cost(&rules, item).unwrap_or(0);
+                let before = 900;
+                w.cities[1].shield_box = before;
+                let net = {
+                    let mut idle = w.clone();
+                    idle.cities[1].shield_box = 0;
+                    idle.production_step(&rules, 1);
+                    idle.cities[1].shield_box
+                };
+                assert!(w.production_step(&rules, 1).is_some(), "{rows} {item}");
+                let left = w.cities[1].shield_box;
+                assert_eq!(left != 0, stays, "{rows} {item}: {left}");
+                if stays {
+                    assert_eq!(i64::from(left), i64::from(before + net) - i64::from(cost));
+                }
+            }
+        }
+    }
+
+    /// A person's unit takes all the shields with it, in a game that has this correction; a computer's leaves the rest.
+    #[test]
+    fn totpp_or_not_a_persons_unit_ends_the_shields() {
+        use crate::production::UNIT_ENDS_SHIELDS;
+        use crate::totpp::SCENARIO_PRODUCTION;
+        let both = UNIT_ENDS_SHIELDS | SCENARIO_PRODUCTION;
+        for (rows, corrections, person, stays) in [
+            ("", UNIT_ENDS_SHIELDS, true, false),
+            ("", UNIT_ENDS_SHIELDS, false, true),
+            ("", 0, true, true),
+            ("ProductionCarryOver, 0, 1, 1", both, true, false),
+            ("ProductionCarryOver, 1, 0, 0", both, true, true),
+            (
+                "ProductionCarryOver, 1, 0, 0",
+                UNIT_ENDS_SHIELDS,
+                true,
+                false,
+            ),
+        ] {
+            let (mut w, mut rules) = authored_city(4, 10);
+            crate::totpp::tests::add(&mut rules, rows);
+            w.corrections = corrections;
+            w.human_mask = if person { 1 << 1 } else { 0 };
+            w.cities[1].building = 1;
+            w.cities[1].shield_box = 900;
+            assert!(w.production_step(&rules, 1).is_some(), "{rows}");
+            let left = w.cities[1].shield_box;
+            assert_eq!(left != 0, stays, "{rows} {corrections} {person}: {left}");
+        }
     }
 
     #[test]

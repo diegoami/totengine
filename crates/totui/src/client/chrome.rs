@@ -312,6 +312,28 @@ impl Client {
     }
 
     pub(super) fn menu_items(&self, m: usize) -> Vec<MenuItem> {
+        let mut items = self.all_menu_items(m);
+        // What only a game on several maps has.
+        let more = match m {
+            2 => Some(("Center View", "Next Map", ".", Action::NextMap)),
+            // The original's name and key for it.
+            3 => Some(("Airlift", "Move To Another World", "N", Action::Crossing)),
+            _ => None,
+        };
+        if let Some((after, label, key, action)) = more.filter(|_| self.maps() > 1) {
+            let at = items.iter().position(|i| i.label == after);
+            let at = at.map_or(items.len(), |i| i + 1);
+            // An order waits for the person's turn and a unit, as the one before it does.
+            let action = match items.get(at - 1).map(|i| &i.action) {
+                Some(Err(why)) => Err(*why),
+                _ => Ok(action),
+            };
+            items.insert(at, entry(label, key, action));
+        }
+        items
+    }
+
+    fn all_menu_items(&self, m: usize) -> Vec<MenuItem> {
         let v = self.view();
         let human = v.as_ref().is_some_and(|v| v.phase == Phase::Human);
         let order = |label: &str, key: &'static str, action: Action, unit: bool| {
@@ -603,7 +625,9 @@ impl Client {
         // The browser's licence link sits at the top-right corner. A long title gives up, one after the other, how many
         // turns there are, a leader's name (the ending screen has it; the tribe is never cut, #567), the scenario's, then
         // the turn and the date, both of which the band also shows. At last it ends in an ellipsis.
-        let room = self.stage_w - 198. - (title_x(MENUS.len()) + 8.);
+        // In a game on several maps the name of the one in sight stands before all that and is never cut.
+        let map = (self.map_title()).map_or_else(String::new, |map| format!("{map} · "));
+        let room = self.stage_w - 198. - (title_x(MENUS.len()) + 8.) - width(&map);
         let tribe = self.loaded.as_ref().and_then(|l| l.session.tribe());
         type Cut<'a> = &'a dyn Fn(&str) -> Option<String>;
         let shorter: [Cut; 5] = [
@@ -631,6 +655,7 @@ impl Client {
             let keep = (room / width("x")).floor().max(1.) as usize - 1;
             title = title.chars().take(keep).collect::<String>() + "…";
         }
+        let title = map + &title;
         let w = width(&title);
         draws.push(text(
             (self.stage_w - 198. - w).max(title_x(MENUS.len()) + 8.),
@@ -827,6 +852,19 @@ impl Client {
         )
     }
 
+    /// The switch between the maps of a game on several, in the corner that the disc leaves free: "2/4".
+    fn map_button(&self) -> Option<Button> {
+        let (x, y, _, _) = self.overview_rect();
+        (self.maps() > 1 && y > 0.).then(|| Button {
+            x: x + 4.,
+            y: y + 4.,
+            w: 36.,
+            h: 22.,
+            label: format!("{}/{}", self.map_shown + 1, self.maps()),
+            action: Action::NextMap,
+        })
+    }
+
     /// Centre and radius of the circular overview.
     fn overview_circle(&self) -> (f64, f64, f64) {
         let (x, y, w, h) = self.overview_rect();
@@ -839,6 +877,7 @@ impl Client {
     pub(super) fn band_buttons(&self, v: &HumanView) -> Vec<Button> {
         let mut b = self.strip_buttons(v);
         b.extend(self.watch_buttons());
+        b.extend(self.map_button());
         if self.watching_map() {
             b.extend(self.message_buttons());
             return b;
@@ -882,14 +921,7 @@ impl Client {
                 .into(),
                 Action::Work,
             );
-        } else if v.phase == Phase::Human
-            && v.decision.is_none()
-            && !v
-                .observation
-                .units
-                .iter()
-                .any(|u| u.owner == v.observation.civ && u.moves_left > 0)
-        {
+        } else if v.phase == Phase::Human && v.decision.is_none() && !self.can_still_move(v) {
             add(
                 ix + 6.,
                 iy + ih - 48.,
@@ -1104,7 +1136,8 @@ impl Client {
         v: &HumanView,
         (x, y, w, _h): (f64, f64, f64, f64),
     ) {
-        let o = &v.observation;
+        let whole = self.all_of(v);
+        let o = &whole.observation;
         let own = |owner: u8| owner == o.civ;
         let cities = o.cities.iter().filter(|c| own(c.owner)).count();
         let units = o.units.iter().filter(|u| own(u.owner)).count();
@@ -1198,7 +1231,7 @@ impl Client {
         (x, y, w, h): (f64, f64, f64, f64),
     ) {
         let o = &v.observation;
-        let idle = !o.units.iter().any(|u| u.owner == o.civ && u.moves_left > 0);
+        let idle = !self.can_still_move(v);
         let mode = match v.phase {
             Phase::Human if v.decision.is_some() => "Choice Required",
             Phase::Human if self.moving => "Moving Units",
@@ -1229,7 +1262,7 @@ impl Client {
                     .find(|u| u.owner == o.civ)
                     .map(|u| (u.x, u.y))
             });
-        let rules = self.loaded.as_ref().map(|l| &l.resources.rules);
+        let rules = self.rules_here();
         if let (Some(u), Some(rules), true) = (active, rules, self.moving) {
             // The original's Moving Units block (reference moving-units.png):
             // the icon with a health bar over it, `Moves:`, the order and the
@@ -1334,7 +1367,7 @@ impl Client {
                     style::TYPE_SMALL,
                     style::TEXT_BRIGHT,
                 ));
-                let rules = self.loaded.as_ref().map(|l| &l.resources.rules);
+                let rules = self.rules_here();
                 if let (Some(tile), Some(rules)) = (
                     o.seen.get(paths::stored(o, tx, ty)).copied().flatten(),
                     rules,
@@ -1520,7 +1553,10 @@ impl Client {
                 let here = (col < cols)
                     .then(|| o.seen.get(row * cols + col).copied().flatten())
                     .flatten()
-                    .map(|t| terrain_color(t.terrain));
+                    .map(|t| {
+                        let own = self.ground_color(t.terrain);
+                        own.unwrap_or(terrain_color(t.terrain))
+                    });
                 if run.map(|(_, c)| Some(c)) != Some(here) {
                     if let Some((start, c)) = run {
                         let x0 = (m.0 + shift + start as f64 * cw).max(left);
@@ -1579,6 +1615,25 @@ impl Client {
                 color: style::INSET.into(),
                 width: 2.,
             });
+        }
+        // The switch between the maps, a raised key as those of the band.
+        if let Some(b) = self.map_button().filter(|_| !self.city_open) {
+            draws.push(rect(b.x, b.y, b.w, b.h, style::INSET));
+            draws.push(rect(
+                b.x + 1.,
+                b.y + 1.,
+                b.w - 2.,
+                b.h - 2.,
+                style::BAND_KEY,
+            ));
+            draws.push(rect(b.x + 1., b.y + 1., b.w - 2., 1., style::BAND_LIGHT));
+            draws.push(text(
+                b.x + 8.,
+                b.y + 4.,
+                &b.label,
+                style::TYPE_SMALL,
+                style::MENU_TEXT,
+            ));
         }
     }
 

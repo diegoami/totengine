@@ -1,6 +1,7 @@
 mod asking;
 mod emissary;
 mod jump;
+mod maps;
 mod marks;
 mod own_list;
 mod replay;
@@ -12253,7 +12254,7 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         // Its rules close a terrain, and both ways to begin keep units off it.
         assert!(text.contains(" close-terrain\n"), "{path}");
         // Its Assassin is destroyed after attacking, and it asks ToTPP for rules about battles and movement.
-        let which = 29 | engine::totpp::ALL_PARTS;
+        let which = 131101 | engine::totpp::SCENARIO_RULES | engine::totpp::SCENARIO_MOVEMENT;
         let asked = format!(" corrections {which}\n");
         assert!(text.contains(&asked), "{path}");
         // New cities are called after the tribes' lists, from where the file stands.
@@ -12431,7 +12432,7 @@ fn k_automates_settlers_until_they_are_activated() {
         assert!(text.contains(&format!(" automate {} {}\n", unit.slot, unit.id)));
     }
     let js = include_str!("play.js");
-    assert!(js.contains("/^[abvcwzxfghiknprmeostl123456789?]$/"), "k");
+    assert!(js.contains("/^[abvcwzxfghiknprmeostl123456789?.]$/"), "k");
 }
 
 /// On railroads the automated unit asks "Continue moving unit?"; "No" gives it back to the player.

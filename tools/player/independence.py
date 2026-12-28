@@ -37,7 +37,7 @@ class British(Purse):
     ROSTER = (3, 2)    # men in a town with three points, and with one
     rivers = True
     EARLY = 0.4         # odds for the storm of New York on the first two days
-    NEVER_REST = True   # convoys go to Brooklyn until New York is ours
+    NEVER_REST = False  # convoys go to Brooklyn until New York is ours
     CONVOYS = {BOSTON: 3, NEW_YORK: 3}    # guns that sail there together; Philadelphia from the sea did not pay on eight seeds
     CONVOY = 3    # guns that sail to Boston together
     CROSS, GROUP = 4, 3    # the day Brooklyn's army goes over to New York, and how many sleep on a square there

@@ -944,6 +944,8 @@ pub struct Client {
     /// The unit the person has chosen last, and that of which the scripts have heard in this turn.
     clicked: Option<Entity>,
     told_unit: Option<(Entity, i16)>,
+    /// The sheets that scripts have chosen for the ground of each map, as they are shown.
+    ground_shown: Vec<Option<[String; 2]>>,
     /// Those with pictures, which open a box although they stand in the list of events.
     picture_boxes: Vec<(String, Vec<engine::scripts::ScriptPicture>)>,
     event_seen: u64,
@@ -1072,6 +1074,7 @@ impl Client {
             picture_boxes: Vec::new(),
             clicked: None,
             told_unit: None,
+            ground_shown: Vec::new(),
             ending_seen: None,
             warning_seen: None,
             scenario_end: result::ScenarioEnd::default(),
@@ -1390,6 +1393,7 @@ impl Client {
         self.event_boxes.clear();
         self.picture_boxes.clear();
         (self.clicked, self.told_unit) = (None, None);
+        self.ground_shown.clear();
         self.event_seen = 0;
         self.opening = false;
         self.news.clear();
@@ -2164,6 +2168,7 @@ impl Client {
         }
         let result = self.handle(input.clone(), id);
         self.tell_of_unit();
+        self.sync_ground();
         if was_overlay && self.modal.is_none() && !self.city_open {
             self.focus_end_if_idle();
         }

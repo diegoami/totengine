@@ -355,6 +355,11 @@ pub trait ScriptHost: Send + Sync {
     fn hears_units(&self) -> bool {
         false
     }
+    /// The two sheets a script has chosen for the ground of a map (`civ.ui.loadTerrain`), by the paths it names. The game
+    /// does not look at them.
+    fn ground_pictures(&self, _map: usize) -> Option<[String; 2]> {
+        None
+    }
     /// For whom the scripts are asked from here on.
     fn asks_for(&self, _whom: Whom) {}
 }

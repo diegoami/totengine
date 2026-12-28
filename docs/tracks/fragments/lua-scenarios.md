@@ -172,6 +172,9 @@ What Warring States needs besides its second map.
   files of version 0x33, and checkpoints and orders never held it. The checksum of a world mixes one byte as before, and
   the word for homes from 255 on. The civil war gives its results by the numbers of cities and units: the original's
   addresses of the cities from 480 on are those of its units.
+* **Summer and winter ground** (`civ.ui.loadTerrain`): the client puts the two sheets on that map, from the pictures it has
+  read with the scenario (bounds as for the boxes). Napoleon and Caesar change them with the season. Sheets that are not
+  there or do not fit leave the ground as it is, with a line in the messages.
 * **Sixteen grounds:** the rows of the special resources follow the grounds of their map, sixteen or eleven
   (`several_maps::resource_row`). They were read, and written for scripts, by eleven everywhere, so whales, wheat and iron
   gave what another row says. Compared with the yields stored in the files: Napoleon's 48 French cities and the American

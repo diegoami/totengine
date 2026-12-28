@@ -841,6 +841,10 @@ impl ScriptHost for LuaHost {
         self.listens(1, "onKeyPress")
     }
 
+    fn ground_pictures(&self, map: usize) -> Option<[String; 2]> {
+        self.shared.grounds.lock().unwrap().get(&map).cloned()
+    }
+
     fn hears_units(&self) -> bool {
         self.listens(1, "onActivateUnit")
     }

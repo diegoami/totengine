@@ -1,0 +1,7 @@
+[
+ ["the first skill is left out", "self.skills.get_mut(self.done)", "self.skills.get_mut(self.done + 1)"],
+ ["one skill only", "            self.done += 1;", "            self.done = self.skills.len();"],
+ ["only on the first turn", "if self.turn != obs.turn {", "if self.turn == i16::MIN {"],
+ ["the skills see no economy", "self.at_work(turn) || self.inner", "self.inner"],
+ ["the economy is always read", "self.done < self.skills.len())", "self.done <= self.skills.len())"]
+]

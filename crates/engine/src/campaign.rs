@@ -7,6 +7,7 @@
 //! cost. It is not a native `.SAV` or an instant state snapshot.
 use crate::ai::second::BuiltIn2;
 use crate::ai::{AiV1, BuiltInAi};
+use crate::character::layer::Layer;
 use crate::native_ai::OriginalUnits;
 use crate::newgame::NewGameConfig;
 use crate::player::{Game, Player};
@@ -94,7 +95,12 @@ impl AiPolicy {
             return Ok(Box::new(BuiltIn2::new(&game.rules, seed, civ)?));
         }
         if self.runs_the_originals() && game.world.counts_as_original(&game.rules) {
-            return Ok(Box::new(OriginalUnits::counting(&game.rules, seed, civ)?));
+            let ported = Box::new(OriginalUnits::counting(&game.rules, seed, civ)?);
+            let plan = game.world.cast.of(civ.into()).plan;
+            return Ok(match plan.filter(|_| self == Self::Character1) {
+                Some(_) => Box::new(Layer::new(Vec::new(), ported)),
+                None => ported,
+            });
         }
         self.player(&game.rules, seed, civ)
     }

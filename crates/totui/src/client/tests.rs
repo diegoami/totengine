@@ -7305,7 +7305,7 @@ fn an_end_by_an_event_shows_the_authors_words_and_no_verdict_of_ours() {
     assert_eq!((lines[0], lines[1]), ("…", "Years go by."));
     let won = lines.iter().position(|l| *l == "You have won!!!").unwrap();
     assert!(lines[won + 1].ends_with("ends the game here."), "{lines:?}");
-    for word in ["Victory", "Defeat", "ENDGAME"] {
+    for word in ["Victory", "Defeat", "nobody wins", "ENDGAME"] {
         assert!(!lines.iter().any(|l| l.contains(word)), "{lines:?}");
     }
     key(&mut c, "Enter");

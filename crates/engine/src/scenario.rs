@@ -532,11 +532,10 @@ pub fn preflight(
 }
 
 /// Whether a game of this file can be played on all its maps ([`crate::several_maps`]): somebody lives on another map
-/// than the first, and not all cities do while the armies stand on the first and only Lua scripts, which are not run,
-/// join the two.
-pub fn has_all_maps(sav: &tot_kit::SaveFile, lua: bool) -> bool {
+/// than the first.
+pub fn has_all_maps(sav: &tot_kit::SaveFile) -> bool {
     let (units, cities) = lives_elsewhere(sav);
-    sav.maps.len() > 1 && (units, cities) != (0, 0) && !(lua && needs_its_scripts(sav))
+    sav.maps.len() > 1 && (units, cities) != (0, 0)
 }
 
 fn needs_its_scripts(sav: &tot_kit::SaveFile) -> bool {
@@ -560,8 +559,12 @@ pub fn preflight_on(
             format!("This file cannot be decoded yet ({e})")
         }
     })?;
+    if lua && rules.unit_types() > crate::scripts::UNIT_TYPES {
+        return Err(crate::scripts::TOO_MANY_TYPES.into());
+    }
     let world = if all_maps {
-        if !has_all_maps(&sav, lua) {
+        // Scripts can use maps on which nobody lives.
+        if !has_all_maps(&sav) && !(lua && sav.maps.len() > 1) {
             return Err("This scenario cannot be played on more than its first map".into());
         }
         crate::several_maps::boot_all_maps(&sav, 0)
@@ -677,9 +680,12 @@ pub fn preflight_on(
         }
     }
     if lua {
-        gaps.push("Lua scripts beside the scenario are not run".into());
-        if needs_its_scripts(&sav) {
-            gaps.insert(1, "Cannot be played as it was meant: every city lies on another map than the armies, and only the scenario's Lua scripts, which are not run, join the two".into());
+        gaps.push(
+            "Its Lua scripts run (experimental). Not done yet: pictures in their boxes, trade routes they make"
+                .into(),
+        );
+        if !all_maps && needs_its_scripts(&sav) {
+            gaps.insert(1, "Cannot be played as it was meant on the first map alone: every city lies on another map than the armies, and the scenario's Lua scripts join the two".into());
         }
     }
     let rows = crate::totpp::not_followed(rules);

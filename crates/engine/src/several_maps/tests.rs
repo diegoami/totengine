@@ -995,8 +995,8 @@ fn a_client_sees_one_map_with_plain_places() {
     }
 }
 
-/// The preflight of a game on all maps offers everybody and leaves nobody out; Warring States, whose maps only its
-/// scripts join, is not offered.
+/// The preflight of a game on all maps offers everybody and leaves nobody out; Warring States is offered too, and says on
+/// its first map alone that this is not how it was meant.
 #[test]
 fn a_preflight_on_all_maps() {
     use crate::scenario::{has_all_maps, preflight_on};
@@ -1013,7 +1013,7 @@ fn a_preflight_on_all_maps() {
         let events = events.map(|text| tot_kit::parse_events(&tot_kit::latin1(&text)).unwrap());
         let sav = tot_kit::parse_sav(&save).unwrap();
         let found = preflight_on(&save, &rules, events.as_ref(), false, lua, all);
-        Some((has_all_maps(&sav, lua), found))
+        Some((has_all_maps(&sav), found))
     };
     let midgard = |all: bool| load("Midgard/Midgard.SCN", false, all);
     let (Some((yes, first)), Some((_, all))) = (midgard(false), midgard(true)) else {
@@ -1034,7 +1034,10 @@ fn a_preflight_on_all_maps() {
     );
     assert!(all.gaps[0].starts_with("Played on all 4 maps. "));
     if let Some((yes, found)) = load("Scenario/china/Warring States.scn", true, true) {
-        assert!(!yes && found.is_err());
+        let meant = |gaps: &[String]| !gaps.iter().any(|g| g.contains("as it was meant"));
+        assert!(yes && meant(&found.unwrap().gaps));
+        let (_, first) = load("Scenario/china/Warring States.scn", true, false).unwrap();
+        assert!(!meant(&first.unwrap().gaps));
     }
     if let Some((yes, found)) = load("Scenario/FallRome/ROMFALL.scn", false, true) {
         assert!(!yes && found.is_err());

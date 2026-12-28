@@ -186,8 +186,10 @@ pub struct MapBlock {
     /// 6 B per stored tile, in stored order.
     pub tile_fields: Vec<u8>,
     /// The 2-B trailer: the seed of this map's villages and resources. Each map has its own (Midgard: 44, 28, 60, 38);
-    /// the header repeats the first one's.
+    /// the header repeats the first one's. ToTPP makes it negative where the map has resources of its own.
     pub seed: u16,
+    /// ToTPP's custom resources, a byte for each tile: 0 none, 1 or 2. Only where the seed is negative.
+    pub resources: Option<Vec<u8>>,
 }
 
 impl MapBlock {
@@ -1056,9 +1058,8 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
     // then the 2*hdr5*hdr6 blob and the 10240-byte blob
     // all sizes are checked: header fields are untrusted (#64)
     let surface = hdr.surface();
-    // ToTPP's 0x33 adds one byte per tile after a map's tile records and its trailer (meaning open);
-    // blobs, units and cities are as in 0x32. Its older releases leave that byte out of the last map,
-    // so a file with one map has none at all (evidence §ToTPP 0x33 framing, #331).
+    // ToTPP's 0x33 adds one byte per tile after a map's tile records and its trailer: its resource, for a map whose
+    // seed is negative (static, `TOTPP.dll` 0.18.4 `0x100175ab`; #331). Blobs, units and cities are as in 0x32.
     //
     // units and cities: the game block's own counts frame them. i16@698 =
     // unit count (RAM 0x607666, the loop bound of start placement and the
@@ -1073,13 +1074,21 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         .and_then(|n| n.checked_mul(2));
     let unit_count = u16le(data, 698)? as usize;
     let n_cities = u16le(data, 700)? as usize;
-    let frame = |extra: usize| {
-        let bases: Option<Vec<usize>> = (0..=n_blocks)
-            .map(|m| {
-                let tiles = surface.checked_mul(13 * m + m.min(extra))?;
-                pos.checked_add(tiles)?.checked_add(2 * m)
-            })
-            .collect();
+    let own_resources = |base: usize| {
+        let seed = surface.checked_mul(13).and_then(|n| base.checked_add(n));
+        seed.is_some_and(|at| i16le(data, at).is_ok_and(|seed| seed < 0))
+    };
+    let frame = |extended: &dyn Fn(usize, usize) -> bool| {
+        let mut bases = Some(vec![pos]);
+        for m in 0..n_blocks {
+            bases = bases.and_then(|mut bases| {
+                let base = *bases.last()?;
+                let extra = usize::from(extended(m, base));
+                let tiles = surface.checked_mul(13 + extra)?;
+                bases.push(base.checked_add(tiles)?.checked_add(2)?);
+                Some(bases)
+            });
+        }
         let (maps, blobs_end) = bases
             .zip(blob)
             .and_then(|(b, blob)| {
@@ -1100,8 +1109,11 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         frame.check(data, &hdr, n_cities).map(|()| frame)
     };
     let framed = match version {
-        0x0033 => frame(n_blocks).or_else(|why| frame(n_blocks - 1).map_err(|_| why)),
-        _ => frame(0),
+        // A file whose seeds do not say it is read by what fits: a byte for every map, or for all but the last.
+        0x0033 => frame(&|_, base| own_resources(base))
+            .or_else(|_| frame(&|_, _| true))
+            .or_else(|why| frame(&|m, _| m + 1 < n_blocks).map_err(|_| why)),
+        _ => frame(&|_, _| false),
     }?;
     let (blob10240_end, city_offset) = (framed.blobs_end, framed.cities);
     let tables_end = city_offset + 92 * n_cities;
@@ -1110,6 +1122,10 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
             visibility: data[base..base + 7 * surface].to_vec(),
             tile_fields: data[base + 7 * surface..base + 13 * surface].to_vec(),
             seed: u16::from_le_bytes([data[base + 13 * surface], data[base + 13 * surface + 1]]),
+            resources: (version == 0x0033 && own_resources(base))
+                .then(|| data.get(base + 13 * surface + 2..base + 14 * surface + 2))
+                .flatten()
+                .map(<[u8]>::to_vec),
         })
         .collect();
     let mut units = Vec::with_capacity(unit_count);
@@ -1544,6 +1560,11 @@ mod tests {
         d
     }
 
+    /// Where the first map begins in a file of [`framed`] without transporters.
+    fn synthetic_maps() -> usize {
+        OFF_TRANSPORTERS + 168 + 4 + 16
+    }
+
     /// Where the first city's record begins in a file of [`framed`].
     fn first_city(d: &[u8], maps: usize) -> usize {
         d.len() - 92 * maps
@@ -1571,6 +1592,20 @@ mod tests {
                 assert!(map.has_city(m), "{what}, map {m}");
                 assert_eq!(sav.cities[m].name(), "City", "{what}");
             }
+        }
+        // A map with a negative seed has resources of its own, whichever map it is.
+        for own in 0..3 {
+            let (mut bytes, start) = (framed(0x33, 3, 0, 0), synthetic_maps());
+            let trailer = start + own * (13 * 16 + 2) + 13 * 16;
+            bytes[trailer..trailer + 2].copy_from_slice(&(-5i16).to_le_bytes());
+            let resources: Vec<u8> = (0..16).map(|i| i % 3).collect();
+            bytes.splice(trailer + 2..trailer + 2, resources.clone());
+            let sav = parse_sav(&bytes).unwrap();
+            for (m, map) in sav.maps.iter().enumerate() {
+                assert_eq!(map.terrain_histogram()[m + 1], 16);
+                assert_eq!(map.resources.as_ref(), (m == own).then_some(&resources));
+            }
+            assert_eq!(sav.cities.len(), 3);
         }
         // Another number of longer maps is no framing the game writes.
         assert!(parse_sav(&framed(0x33, 3, 1, 0)).is_err());

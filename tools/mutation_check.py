@@ -6,15 +6,19 @@ usage: python3 tools/mutation_check.py FILE.rs TEST_FILTER MUTATIONS.json [CARGO
 MUTATIONS.json is a list of [name, old_text, new_text]; every old_text must occur exactly once.
 Runs `cargo test -p engine --lib -- TEST_FILTER` per mutation and always restores the file; further
 arguments replace `-p engine --lib` (`-p tot-kit -p totctl`).
+A mutation whose test does not come to an end is killed after MUTATION_SECONDS (900) and counts as killed.
 A mutation that does not compile is reported separately and counts as not killed. Do not edit
 the file or run other cargo commands in the workspace meanwhile.
 """
 import json
+import os
 import subprocess
 import sys
 
 path, test, mutations = sys.argv[1], sys.argv[2], json.load(open(sys.argv[3]))
 target = sys.argv[4:] or ["-p", "engine", "--lib"]
+# `timeout` ends the test program together with cargo.
+limit = ["timeout", "--kill-after=5", os.environ.get("MUTATION_SECONDS", "900")]
 original = open(path).read()
 survivors = []
 try:
@@ -24,7 +28,7 @@ try:
             survivors.append(name)
             continue
         open(path, "w").write(original.replace(old, new))
-        r = subprocess.run(["cargo", "test", *target, "--", test],
+        r = subprocess.run([*limit, "cargo", "test", *target, "--", test],
                            capture_output=True, text=True)
         out = r.stdout + r.stderr
         compile_error = "could not compile" in out

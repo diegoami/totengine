@@ -356,6 +356,14 @@ impl WorldState {
         if a == 0 || b == 0 || self.turn == 0 || self.barred(a, b) {
             return;
         }
+        // `0x526b10`.
+        let hook = crate::scripts::Hook::Negotiation {
+            talker: a,
+            listener: b,
+        };
+        if !self.scripts_allow(hook) {
+            return;
+        }
         for (person, other) in [(a, b), (b, a)] {
             if self.is_human(person) && talks.watcher.viewer == person {
                 let since = self.stamp(person, other);

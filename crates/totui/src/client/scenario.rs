@@ -28,7 +28,8 @@ pub(super) struct ScenarioChoice {
     pub preflight: Preflight,
     /// The Events file that the author made for each of `preflight.civs`, if there are such.
     pub events: Vec<Option<String>>,
-    /// The game is played on all maps of the file ([`engine::several_maps`]).
+    /// The game is played on all maps of the file ([`engine::several_maps`]). A scenario
+    /// whose scripts reach over them is.
     pub all_maps: bool,
     /// How many maps a game of this file can be played on; 1 where only the first is offered.
     pub maps: usize,
@@ -214,11 +215,13 @@ impl Client {
         let (mut resources, mut files) = crate::resources::Resources::load_scenario(&home, path)?;
         let sav = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
         resources.use_events_of(&mut files, sav.player_civ);
-        let maps = match engine::scenario::has_all_maps(&sav, files.lua) {
+        // Scripts that reach over the maps leave no choice.
+        let scripts = files.scripts_need_all_maps();
+        let maps = match engine::scenario::has_all_maps(&sav) && !scripts {
             true => sav.maps.len(),
             false => 1,
         };
-        let all_maps = all_maps.unwrap_or(maps > 1);
+        let all_maps = scripts || all_maps.unwrap_or(maps > 1);
         let mut preflight = engine::scenario::preflight_on(
             &files.bytes,
             &resources.rules,
@@ -268,7 +271,9 @@ impl Client {
         };
         let seats: Vec<u8> = preflight.civs.iter().map(|c| c.civ).collect();
         let built_in = policy == AiPolicy::BuiltIn1;
-        let original = seats.iter().map(|&c| built_in && blocker(c).is_none());
+        let original = seats
+            .iter()
+            .map(|&c| built_in && !all_maps && blocker(c).is_none());
         let original: Vec<bool> = original.collect();
         let sheet = engine::character::Sheet::shipped(engine::character::scenario_key(&sav));
         let characters = sheet.map_or(0, |s| {
@@ -617,6 +622,9 @@ impl Client {
                 Resources::load_scenario_inputs(&home, &origin.path, snapshot, lent).map_err(
                     |e| format!("This checkpoint needs the scenario {}: {e}", origin.path),
                 )?;
+            if !engine::scripts::asked_for(text) {
+                resources.leave_scripts(&mut files);
+            }
             let lent = files.lent_by.is_some();
             let own: Vec<u8> = files.own_events.iter().map(|e| e.civ).collect();
             if let Some(civ) = civ {

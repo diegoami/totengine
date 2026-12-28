@@ -394,12 +394,10 @@ fn a_settler_without_room_travels() {
     assert_eq!(bot.at_passage, Some(settler), "next it is asked about");
 }
 
+type Told = std::rc::Rc<std::cell::RefCell<Vec<(usize, Option<OrderResult>)>>>;
+
 /// A player that gives one order a turn and keeps what it was told.
-struct Teller(
-    usize,
-    std::rc::Rc<std::cell::RefCell<Vec<(usize, Option<OrderResult>)>>>,
-    bool,
-);
+struct Teller(usize, Told, bool);
 
 impl Player for Teller {
     fn act(&mut self, obs: &Observation) -> Order {

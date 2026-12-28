@@ -72,9 +72,9 @@ pub struct AiV0 {
 }
 
 impl AiV0 {
-    pub fn new(rules: &Rules, seed: u64, civ: u8) -> Self {
+    fn unit_table(rules: &Rules) -> Vec<UnitInfo> {
         let tree = crate::research::TechTree::of(rules);
-        let units = (0..rules.unit_names().len())
+        (0..rules.unit_names().len())
             .map(|t| UnitInfo {
                 role: rules.unit_role(t).unwrap_or(0),
                 defense: rules.unit_defense(t).unwrap_or(0) as i32,
@@ -90,7 +90,11 @@ impl AiV0 {
                 held: rules.unit_domain(t).unwrap_or(0) == 0
                     && rules.unit_flags(t).unwrap_or(0) & 0x02 == 0,
             })
-            .collect();
+            .collect()
+    }
+
+    pub fn new(rules: &Rules, seed: u64, civ: u8) -> Self {
+        let units = Self::unit_table(rules);
         let start =
             Lcg64::new((seed as u32) ^ 0x5eed_0000 ^ (civ as u32).wrapping_mul(0x0101_0101));
         AiV0 {
@@ -115,7 +119,12 @@ impl AiV0 {
         }
     }
 
-    fn buildable(&self, obs: &Observation, t: usize) -> bool {
+    /// May this city build type `t`? A scenario's scripts can say otherwise than the rules.
+    fn buildable(&self, obs: &Observation, city: usize, t: usize) -> bool {
+        let shown = obs.city_economy.iter().find(|e| e.index == city);
+        if let Some(units) = shown.and_then(|e| e.scripted_units.as_ref()) {
+            return units.contains(&t);
+        }
         if self.units[t].civ_mask & (1 << obs.civ) == 0 {
             return false;
         }
@@ -126,10 +135,10 @@ impl AiV0 {
         }
     }
 
-    fn best_defender(&self, obs: &Observation) -> Option<usize> {
+    fn best_defender(&self, obs: &Observation, city: usize) -> Option<usize> {
         let mut best: Option<(i32, usize)> = None;
         for (t, u) in self.units.iter().enumerate() {
-            if u.role == ROLE_DEFEND && self.buildable(obs, t) {
+            if u.role == ROLE_DEFEND && self.buildable(obs, city, t) {
                 let score = u.defense * 100 / u.cost;
                 if best.is_none_or(|(s, _)| score >= s) {
                     best = Some((score, t));
@@ -139,8 +148,9 @@ impl AiV0 {
         best.map(|(_, t)| t)
     }
 
-    fn settler(&self, obs: &Observation) -> Option<usize> {
-        (0..self.units.len()).find(|&t| self.units[t].role == ROLE_SETTLE && self.buildable(obs, t))
+    fn settler(&self, obs: &Observation, city: usize) -> Option<usize> {
+        (0..self.units.len())
+            .find(|&t| self.units[t].role == ROLE_SETTLE && self.buildable(obs, city, t))
     }
 
     fn tile(&self, obs: &Observation, x: i32, y: i32) -> Option<crate::player::TileView> {
@@ -177,11 +187,12 @@ impl AiV0 {
                         .is_some_and(|i| i.role == ROLE_DEFEND)
             });
             let want = if !defended {
-                self.best_defender(obs)
+                self.best_defender(obs, c.index)
             } else if c.size >= 2 && own_cities < MAX_CITIES {
-                self.settler(obs).or_else(|| self.best_defender(obs))
+                self.settler(obs, c.index)
+                    .or_else(|| self.best_defender(obs, c.index))
             } else {
-                self.best_defender(obs)
+                self.best_defender(obs, c.index)
             };
             if let Some(t) = want {
                 if c.building != Some(t as i8) && !self.done.contains(&(usize::MAX - c.index)) {
@@ -270,6 +281,10 @@ impl AiV0 {
 }
 
 impl Player for AiV0 {
+    fn learn_rules(&mut self, rules: &Rules) {
+        self.units = Self::unit_table(rules);
+    }
+
     fn fresh(&self) -> Box<dyn Player> {
         Box::new(self.anew())
     }
@@ -391,9 +406,18 @@ impl AiV1 {
                     && (budget >= obs.improvement_upkeep[id as usize]
                         || obs.treasury >= 20 + 10 * obs.improvement_upkeep[id as usize])
             };
+            // The type of unit a city is at; those beyond the byte's numbers above 0 in games with scripts only.
+            let made = |v: &crate::player::CityView| {
+                let item = v.building?;
+                let kind = match e.scripted_units {
+                    Some(_) => crate::scripts::unit_in_item(item)?,
+                    None => usize::try_from(item).ok()?,
+                };
+                self.base.units.get(kind)
+            };
             let mut want = None;
             if !defended {
-                want = self.base.best_defender(obs).map(|t| t as i8);
+                want = self.base.best_defender(obs, c.index).map(|t| t as i8);
             }
             if want.is_none() && e.unhappy > e.happy {
                 want = [4, 14, 11]
@@ -411,15 +435,7 @@ impl AiV1 {
                 let queued_settlers = own
                     .iter()
                     .filter(|v| {
-                        v.index != c.index
-                            && v.building.is_some_and(|id| {
-                                id >= 0
-                                    && self
-                                        .base
-                                        .units
-                                        .get(id as usize)
-                                        .is_some_and(|t| t.role == ROLE_SETTLE)
-                            })
+                        v.index != c.index && made(v).is_some_and(|t| t.role == ROLE_SETTLE)
                     })
                     .count();
                 if own.len() < 24
@@ -428,7 +444,7 @@ impl AiV1 {
                     && settlers + queued_settlers < own.len() + 1
                     && e.net_shields > 0
                 {
-                    want = self.base.settler(obs).map(|id| id as i8);
+                    want = self.base.settler(obs, c.index).map(|id| id as i8);
                 }
                 let field = obs
                     .units
@@ -446,14 +462,7 @@ impl AiV1 {
                     .iter()
                     .filter(|v| {
                         v.index != c.index
-                            && v.building.is_some_and(|id| {
-                                id >= 0
-                                    && self
-                                        .base
-                                        .units
-                                        .get(id as usize)
-                                        .is_some_and(|t| t.role != ROLE_SETTLE && t.defense > 0)
-                            })
+                            && made(v).is_some_and(|t| t.role != ROLE_SETTLE && t.defense > 0)
                     })
                     .count();
                 if want.is_none() && field + queued_field < own.len() * 4 + 2 {
@@ -466,7 +475,7 @@ impl AiV1 {
                             t.role <= 1
                                 && t.domain == 0
                                 && t.attack > 0
-                                && self.base.buildable(obs, *id)
+                                && self.base.buildable(obs, c.index, *id)
                         })
                         .max_by_key(|(id, t)| (t.attack * 100 / t.cost, *id))
                         .map(|(id, _)| id as i8);
@@ -474,17 +483,7 @@ impl AiV1 {
             }
             let queued = own
                 .iter()
-                .filter(|v| {
-                    v.index != c.index
-                        && v.building.is_some_and(|t| {
-                            t >= 0
-                                && self
-                                    .base
-                                    .units
-                                    .get(t as usize)
-                                    .is_some_and(|u| u.role == ROLE_SETTLE)
-                        })
-                })
+                .filter(|v| v.index != c.index && made(v).is_some_and(|u| u.role == ROLE_SETTLE))
                 .count();
             if want.is_none()
                 && own.len() < 24
@@ -493,7 +492,7 @@ impl AiV1 {
                 && settlers + queued < own.len() / 3 + 1
                 && e.net_shields > 0
             {
-                want = self.base.settler(obs).map(|t| t as i8);
+                want = self.base.settler(obs, c.index).map(|t| t as i8);
             }
             // Continue an investment once started, after urgent safety/growth
             // checks. Available excludes already completed improvements.
@@ -538,14 +537,7 @@ impl AiV1 {
                     .iter()
                     .filter(|other| {
                         other.index != c.index
-                            && other.building.is_some_and(|id| {
-                                id >= 0
-                                    && self
-                                        .base
-                                        .units
-                                        .get(id as usize)
-                                        .is_some_and(|t| t.role == 0 && t.attack > t.defense)
-                            })
+                            && made(other).is_some_and(|t| t.role == 0 && t.attack > t.defense)
                     })
                     .count();
                 if attacks + queued < own.len() / 2 + 1 {
@@ -558,14 +550,14 @@ impl AiV1 {
                             t.role <= 1
                                 && t.domain == 0
                                 && t.attack > t.defense
-                                && self.base.buildable(obs, *id)
+                                && self.base.buildable(obs, c.index, *id)
                         })
                         .max_by_key(|(id, t)| (t.attack * 100 / t.cost, *id))
                         .map(|(id, _)| id as i8);
                 }
             }
             if want.is_none() {
-                want = self.base.best_defender(obs).map(|t| t as i8);
+                want = self.base.best_defender(obs, c.index).map(|t| t as i8);
             }
             if let Some(item) = want.filter(|&item| c.building != Some(item)) {
                 return Some(Order::SetProduction {
@@ -812,6 +804,10 @@ impl AiV1 {
 }
 
 impl Player for AiV1 {
+    fn learn_rules(&mut self, rules: &Rules) {
+        self.base.learn_rules(rules);
+    }
+
     fn fresh(&self) -> Box<dyn Player> {
         Box::new(self.anew())
     }
@@ -1095,6 +1091,10 @@ impl BuiltInAi {
 }
 
 impl Player for BuiltInAi {
+    fn learn_rules(&mut self, rules: &Rules) {
+        self.base.learn_rules(rules);
+    }
+
     fn fresh(&self) -> Box<dyn Player> {
         Box::new(self.anew())
     }

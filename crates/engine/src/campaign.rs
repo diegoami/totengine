@@ -62,7 +62,7 @@ impl AiPolicy {
     }
 
     /// Whether the original's ported AI runs the civ, with settings of ours or without.
-    pub(crate) fn runs_the_originals(self) -> bool {
+    pub fn runs_the_originals(self) -> bool {
         matches!(self, Self::OriginalUnits1 | Self::Character1)
     }
 

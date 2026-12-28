@@ -83,6 +83,8 @@ pub struct BuiltIn2 {
     /// Cities whose production was looked at, and bought, this turn.
     looked: HashSet<usize>,
     bought: HashSet<usize>,
+    /// What was ordered for a city that was to be bought, this turn.
+    ordered: HashSet<(usize, i8)>,
     /// Units on their way to a city short of guards, this turn.
     called: HashMap<usize, usize>,
     /// Steps to the nearest foreign city by land, and the state of the board it was counted for.
@@ -98,6 +100,11 @@ pub struct BuiltIn2 {
 
 impl BuiltIn2 {
     pub fn new(rules: &Rules, seed: u64, civ: u8) -> Result<Self, String> {
+        let base = BuiltInAi::new(rules, seed, civ)?;
+        Ok(Self::with(base, Self::kinds_of(rules)))
+    }
+
+    fn kinds_of(rules: &Rules) -> Vec<Kind> {
         let byte = |v: Option<u32>| v.unwrap_or(0) as i32;
         let kind = |t: usize| {
             let flags = rules.unit_flags(t).unwrap_or(0);
@@ -114,10 +121,7 @@ impl BuiltIn2 {
                 past_walls: flags & crate::combat::FLAG_NEGATES_WALLS != 0,
             }
         };
-        Ok(Self::with(
-            BuiltInAi::new(rules, seed, civ)?,
-            (0..rules.unit_names().len()).map(kind).collect(),
-        ))
+        (0..rules.unit_names().len()).map(kind).collect()
     }
 
     fn with(base: BuiltInAi, kinds: Vec<Kind>) -> Self {
@@ -130,6 +134,7 @@ impl BuiltIn2 {
             last: None,
             looked: HashSet::new(),
             bought: HashSet::new(),
+            ordered: HashSet::new(),
             called: HashMap::new(),
             front: None,
             needs: HashMap::new(),
@@ -441,10 +446,10 @@ impl BuiltIn2 {
         here.into_iter().take(n).map(|(_, u)| u.0).collect()
     }
 
-    fn guard_type(&self, obs: &Observation) -> Option<usize> {
+    fn guard_type(&self, obs: &Observation, city: usize) -> Option<usize> {
         let types = self.kinds.iter().enumerate();
         let able = types.filter(|(t, k)| {
-            k.soldier() && k.defense > 0 && self.base.base.base.buildable(obs, *t)
+            k.soldier() && k.defense > 0 && self.base.base.base.buildable(obs, city, *t)
         });
         let value =
             |k: &Kind| k.defense * k.hits * 100 / (k.cost + 2) + i32::from(k.role == ROLE_DEFEND);
@@ -452,10 +457,13 @@ impl BuiltIn2 {
             .map(|(t, _)| t)
     }
 
-    fn army_type(&self, obs: &Observation) -> Option<usize> {
+    fn army_type(&self, obs: &Observation, city: usize) -> Option<usize> {
         let types = self.kinds.iter().enumerate();
         let able = types.filter(|(t, k)| {
-            k.soldier() && k.attack > 1 && !k.one_shot && self.base.base.base.buildable(obs, *t)
+            k.soldier()
+                && k.attack > 1
+                && !k.one_shot
+                && self.base.base.base.buildable(obs, city, *t)
         });
         // An attack twice as strong is worth more than two attacks; so are hit points and firepower.
         let value =
@@ -475,7 +483,7 @@ impl BuiltIn2 {
             self.looked.insert(c.index);
             // `builtin-1` has no say in this city's production this turn.
             self.base.base.base.done.insert(usize::MAX - c.index);
-            let Some(item) = self.guard_type(obs).map(|t| t as i8) else {
+            let Some(item) = self.guard_type(obs, c.index).map(|t| t as i8) else {
                 continue;
             };
             if c.building != Some(item) {
@@ -505,8 +513,8 @@ impl BuiltIn2 {
             wants.max_by_key(|&(short, front, c)| (short, std::cmp::Reverse((front, c.index))))?;
         let city = c.index;
         let item = match short {
-            0 => self.army_type(obs),
-            _ => self.guard_type(obs),
+            0 => self.army_type(obs, city),
+            _ => self.guard_type(obs, city),
         };
         let item = item.map(|t| t as i8);
         let Some(item) = item else {
@@ -514,6 +522,11 @@ impl BuiltIn2 {
             return self.purchase(obs, b);
         };
         if c.building != Some(item) {
+            // Said once already: a scenario's script does not let the city build it.
+            if !self.ordered.insert((city, item)) {
+                self.bought.insert(city);
+                return self.purchase(obs, b);
+            }
             // An improvement that is under way goes on, unless the city is in need.
             return Some(Order::SetProduction { city, item });
         }
@@ -807,6 +820,11 @@ impl BuiltIn2 {
 }
 
 impl Player for BuiltIn2 {
+    fn learn_rules(&mut self, rules: &Rules) {
+        self.base.learn_rules(rules);
+        self.kinds = Self::kinds_of(rules);
+    }
+
     fn fresh(&self) -> Box<dyn Player> {
         Box::new(Self::with(self.base.anew(), self.kinds.clone()))
     }
@@ -830,6 +848,7 @@ impl Player for BuiltIn2 {
             self.been.clear();
             self.looked.clear();
             self.bought.clear();
+            self.ordered.clear();
             self.called.clear();
             self.last = None;
             let own = obs.units.iter().filter(|v| v.owner == obs.civ);

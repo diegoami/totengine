@@ -1069,6 +1069,14 @@ impl Player<'_> {
                     pay: self.strategy != Strategy::EndTurn && gold < 700 * worth,
                 }
             }
+            Decision::Script { id, question } => {
+                let (option, boxes) = question.first_answer();
+                Command::AnswerScript {
+                    decision: id,
+                    option,
+                    boxes,
+                }
+            }
             // Peace is worth a little gold.
             Decision::Emissary { id, gold, .. } => Command::AnswerEmissary {
                 decision: id,

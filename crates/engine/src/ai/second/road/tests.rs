@@ -198,6 +198,7 @@ fn where_no_single_battle_is_worth_it_enough_men_storm_on_one_day() {
         "they are too few"
     );
     assert!(storms(bot().on_road(vec![1]), &siege(150)));
+    assert!(storms(bot().on_road(vec![1, 2]), &siege(150)));
     // Nobody storms so without a road, nor a city whose turn it is not.
     assert!(!storms(bot(), &siege(150)));
     assert!(!storms(bot().on_road(vec![2, 1]), &siege(150)));

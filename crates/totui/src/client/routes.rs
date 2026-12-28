@@ -395,6 +395,7 @@ impl Client {
             | Modal::Notice { .. }
             | Modal::Help
             | Modal::Contacts
+            | Modal::PickMusic
             | Modal::Messages
             | Modal::Settings
             | Modal::Options => Ok(Some(true)),
@@ -516,6 +517,7 @@ impl Client {
                 Modal::Notice { .. }
                 | Modal::Help
                 | Modal::Contacts
+                | Modal::PickMusic
                 | Modal::Messages
                 | Modal::Settings
                 | Modal::Options,
@@ -620,6 +622,12 @@ impl Client {
                         if locked { "Locked" } else { "Lock" }.into(),
                         Action::RateLock(row),
                     );
+                }
+            }
+            Modal::PickMusic => {
+                for (i, (track, name)) in self.tracks().into_iter().enumerate() {
+                    let (x, y) = (212. + (i % 2) as f64 * 304., 172. + (i / 2) as f64 * 42.);
+                    add(x, y, 296., 34., name.into(), Action::PickMusic(Some(track)));
                 }
             }
             Modal::Contacts => {

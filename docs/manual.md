@@ -217,6 +217,10 @@ patch ToTPP uses: `Funeral March.mp3`, `Ode to Joy.mp3`, `Crusade.mp3`,
 `They're Here.mp3`, `The Dome.mp3`. One piece follows the other by chance, and
 scenarios choose their own (Warring States brings 46). **Shift+M** switches
 the music on and off, and Game Options has a volume of its own for it.
+**Game > Pick Music** plays a track of your choice.
+
+The start screen has the original's loop until a game begins; **Shift+S**
+switches all sounds off.
 
 *The desktop version in WSL* is heard through Windows: WSLg (Windows 11, or a
 current WSL on Windows 10) sets `PULSE_SERVER`, and SDL finds it if the package

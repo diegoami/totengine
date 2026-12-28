@@ -491,6 +491,8 @@ enum Modal {
     },
     /// Kingdom > Find City (`Shift+C`; Game.txt @FINDCITY, "Where in the
     /// heck is . . ."): the known cities by name and a "Zoom To City" accept.
+    /// The tracks to pick from.
+    PickMusic,
     FindCity,
     /// The Go To city list (`G`; Game.txt @GOTO, native `0x5493c7`, #623).
     GoTo {
@@ -699,6 +701,8 @@ enum Action {
     StartPage(brief::Page),
     /// What its author told before it began.
     AboutScenario,
+    /// Opens the list of tracks, or plays one.
+    PickMusic(Option<i32>),
     /// In a scenario's start box: on all its maps, or on the first alone.
     AllMaps,
     /// A box to tick in a script's question, and a page of its text.
@@ -1323,6 +1327,9 @@ impl Client {
             .map(|l| l.session.checkpoint(&l.identity))
     }
     fn open(&mut self, modal: Modal) {
+        if matches!(modal, Modal::Ending(_)) && !self.watching() {
+            self.play_the_end();
+        }
         self.modal = Some(modal);
         self.modal_id += 1;
         self.page = 0;
@@ -2560,6 +2567,7 @@ impl Client {
                             | Action::Tick(_)
                             | Action::ScriptText(_)
                             | Action::Page(-1)
+                            | Action::PickMusic(_)
                     ) {
                         return self.action(b.action.clone());
                     }
@@ -2731,6 +2739,23 @@ impl Client {
         }
     }
     fn action(&mut self, a: Action) -> Result<(), String> {
+        let before = self.loaded.is_none();
+        let confirms = matches!(
+            a,
+            Action::Accept | Action::ScenarioPick(_) | Action::Scenarios | Action::NewGameBoxes(_)
+        );
+        let done = self.act(a);
+        if before && done.is_ok() {
+            if self.loaded.is_some() {
+                self.cue(sound::Cue::Begun);
+            } else if confirms {
+                self.cue(sound::Cue::Confirmed);
+            }
+        }
+        done
+    }
+
+    fn act(&mut self, a: Action) -> Result<(), String> {
         if matches!(self.modal, Some(Modal::Wizard))
             && matches!(
                 a,
@@ -2892,6 +2917,7 @@ impl Client {
             }
             Action::StartPage(page) => self.start_box_page(page),
             Action::AboutScenario => self.read_about()?,
+            Action::PickMusic(track) => self.pick_music(track)?,
             Action::Seats(seat) => {
                 self.choose_seat(seat);
                 if matches!(seat, seats::Choice::Open | seats::Choice::Back) {
@@ -3166,6 +3192,7 @@ impl Client {
                     | Modal::Reading(_)
                     | Modal::Help
                     | Modal::Contacts
+                    | Modal::PickMusic
                     | Modal::Talks
                     | Modal::Messages
                     | Modal::Settings
@@ -5241,6 +5268,7 @@ impl Client {
                         | Modal::Notice { .. }
                         | Modal::Help
                         | Modal::Contacts
+                        | Modal::PickMusic
                         | Modal::Messages
                         | Modal::Settings
                         | Modal::Options => "Close [Enter]",
@@ -5333,6 +5361,7 @@ impl Client {
                         | Modal::Reading(_)
                         | Modal::Help
                         | Modal::Contacts
+                        | Modal::PickMusic
                         | Modal::Messages
                         | Modal::Settings
                         | Modal::Options
@@ -5777,6 +5806,8 @@ impl Client {
                     Modal::Reading(_) => "Message",
                     Modal::Help => "Keys",
                     Modal::Contacts => "Foreign Minister",
+                    // Game.txt @PICKMUSICTOT.
+                    Modal::PickMusic => "Select Music",
                     Modal::Talks => "Peace talks",
                     Modal::Messages => "Messages",
                     Modal::Settings => "Enhancements (optional, off by default)",

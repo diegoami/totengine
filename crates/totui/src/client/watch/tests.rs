@@ -457,8 +457,9 @@ fn a_scenario_is_watched_paused_stepped_and_seen_from_other_sides() {
     key(&mut c, "h");
     assert_eq!((labels(&c), c.map_rect()), (shown, map));
 
-    // Fastest: whole rounds, and the log keeps what happened.
-    key(&mut c, "4");
+    // Fastest: whole rounds, and the log keeps what happened. The browser names the upper row's digits so.
+    key(&mut c, "Digit4");
+    assert_eq!(c.watch.as_ref().unwrap().speed, Speed::Fastest);
     let turn = |c: &Client| c.view().unwrap().observation.turn;
     let now = turn(&c);
     for _ in 0..4000 {
@@ -669,7 +670,7 @@ fn a_saved_game_goes_on(home: &Path, path: &str) {
     assert_eq!((files.bytes[10], number), (0x32, Some(0x27)));
     let identity = resources.scenario_identity();
     let events = |f: &crate::resources::ScenarioFiles| {
-        f.events.clone().map(engine::events::EventEngine::new)
+        f.events.first.clone().map(engine::events::EventEngine::new)
     };
     let input = engine::human::ScenarioInput {
         path: &files.path,
@@ -872,7 +873,7 @@ fn constantines_events_come_apart_in_new_games_only() {
     let load = || crate::resources::Resources::load_scenario(Path::new(&home), path).unwrap();
     let (resources, files) = load();
     let count = |e: &Option<tot_kit::EventFile>| e.as_ref().unwrap().events.len();
-    assert_eq!(count(&files.events_apart), count(&files.events) + 1);
+    assert_eq!(count(&files.events.apart), count(&files.events.first) + 1);
     let identity = resources.scenario_identity();
     let start = || {
         let input = engine::human::ScenarioInput {
@@ -896,7 +897,25 @@ fn constantines_events_come_apart_in_new_games_only() {
     let text = new.checkpoint(&identity);
     let line = text.lines().find(|l| l.contains(" corrections ")).unwrap();
     let which: u32 = line.rsplit(' ').next().unwrap().parse().unwrap();
-    assert_eq!(which & 32, 32, "{line}");
+    // The original's reading, which has them apart too, in the place of the one that did no more than that.
+    let (apart, original) = (32, 134217728);
+    assert_eq!(which & (apart | original), original, "{line}");
+    let read = files.events_of_a_new_game().unwrap().events.len();
+    assert_eq!(read, count(&files.events.apart));
+    assert_eq!(restore(&text).checkpoint(&identity), text);
+    // A game that was saved with the earlier one goes on with it.
+    let mut between = start();
+    let request = engine::human::Request {
+        civ: 1,
+        revision: between.view().revision,
+        id: between.next_request_id().unwrap(),
+        command: engine::human::Command::Corrections {
+            which: which & !original | apart,
+        },
+    };
+    between.submit(request).unwrap();
+    let text = between.checkpoint(&identity);
+    assert!(text.contains(&format!(" corrections {}\n", which & !original | apart)));
     assert_eq!(restore(&text).checkpoint(&identity), text);
 }
 

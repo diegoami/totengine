@@ -289,7 +289,11 @@ impl OriginalCapture {
             );
         }
         let path = sources["scenario"].relative.clone();
+        let mut sounds = crate::sounds::SoundFiles::default();
+        sounds.add(crate::sounds::Place::Original, &root, &folder);
+        sounds.add(crate::sounds::Place::Installation, &root, &root);
         let resources = Resources {
+            sounds,
             rules,
             sources,
             text_sources,
@@ -320,9 +324,10 @@ impl OriginalCapture {
                 all_maps: false,
                 path,
                 bytes: snapshot,
-                events: Some(events),
-                events_apart: None,
-                events_unreadable: false,
+                events: super::Events {
+                    first: Some(events),
+                    ..Default::default()
+                },
                 lua: false,
                 lent_by: None,
                 sets: Vec::new(),

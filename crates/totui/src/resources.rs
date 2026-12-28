@@ -13,7 +13,7 @@ mod maps;
 mod old_sheets;
 pub mod original;
 mod sets;
-pub use sets::AuthorSet;
+pub use sets::{AuthorSet, Events};
 
 pub const ART_NAMES: [&str; 8] = [
     "terrain1", "terrain2", "units", "cities", "city", "icons", "people", "dialog",
@@ -121,6 +121,8 @@ pub struct Resources {
     /// The pictures of the scenario's folder that its scripts name, by their path as [`engine::scripts::plain`] has it. They
     /// are for the screen alone and no part of the identity.
     pub told_pictures: BTreeMap<String, RgbaImage>,
+    /// For the ear alone, and no part of the identity either.
+    pub sounds: crate::sounds::SoundFiles,
 }
 
 /// The scenario-specific inputs of an experimental scenario load.
@@ -130,10 +132,7 @@ pub struct ScenarioFiles {
     /// Install-relative path with `/` separators.
     pub path: String,
     pub bytes: Vec<u8>,
-    pub events: Option<tot_kit::EventFile>,
-    /// The events as the original reads them, where that is otherwise than `events`: two that a misspelt `@ENDIF` runs together.
-    pub events_apart: Option<tot_kit::EventFile>,
-    pub events_unreadable: bool,
+    pub events: sets::Events,
     /// Lua scripts sit beside the scenario.
     pub lua: bool,
     /// The folder above, when it lends its Rules, events and pictures ([`lending_folder`]).
@@ -179,12 +178,13 @@ impl ScenarioFiles {
     pub fn event_engine(&self) -> Option<engine::events::EventEngine> {
         let scripts = self.scripts.clone().map(lua_host::source);
         // Scripts alone are events too; where a game does without them, an empty file is as good as none.
-        let file = match (&self.events, &scripts) {
+        let file = match (&self.events.first, &scripts) {
             (None, None) => return None,
             (file, _) => file.clone().unwrap_or_default(),
         };
         let events = engine::events::EventEngine::new(file)
-            .with_apart(self.events_apart.clone())
+            .with_apart(self.events.apart.clone())
+            .with_original(self.events.original.clone())
             .with_scripts(scripts);
         Some(match self.parts_in_force() {
             Some((parts, about)) => events.with_parts(parts, about),
@@ -194,7 +194,7 @@ impl ScenarioFiles {
 
     /// The events as a new game reads them, which is the original's way.
     pub fn events_of_a_new_game(&self) -> Option<&tot_kit::EventFile> {
-        self.events_apart.as_ref().or(self.events.as_ref())
+        self.events.of_a_new_game()
     }
 }
 
@@ -485,6 +485,21 @@ impl Resources {
             }
             Ok(None)
         };
+        let mut sounds = crate::sounds::SoundFiles::default();
+        {
+            use crate::sounds::Place;
+            let places = [
+                (Place::Own, Some(&folder)),
+                (Place::Lent, lender),
+                (Place::Original, fallback.as_ref()),
+                (Place::Installation, Some(&root)),
+            ];
+            for (place, folder) in places {
+                if let Some(folder) = folder {
+                    sounds.add(place, &root, folder);
+                }
+            }
+        }
         let art_dirs: Vec<&PathBuf> = [Some(&folder), lender, fallback.as_ref(), Some(&root)]
             .into_iter()
             .flatten()
@@ -584,6 +599,7 @@ impl Resources {
             labels,
             map_names: Vec::new(),
             told_pictures: BTreeMap::new(),
+            sounds,
         })
     }
 
@@ -684,6 +700,7 @@ impl Resources {
             labels: None,
             map_names: Vec::new(),
             told_pictures: BTreeMap::new(),
+            sounds: Default::default(),
         })
     }
 
@@ -777,8 +794,7 @@ impl Resources {
                 fingerprint: fingerprint(&bytes),
             },
         );
-        let (mut events, mut events_apart) = (None, None);
-        let mut events_unreadable = false;
+        let mut events = sets::Events::default();
         let mut events_at = (child(&dir, "Events.txt")?, folder.to_string());
         if let (None, Some(lender)) = (&events_at.0, &lender) {
             events_at = (child(lender, "Events.txt")?, within(lender));
@@ -794,7 +810,7 @@ impl Resources {
                 },
             );
             let old = tot_kit::old_save::old_number(&bytes).is_some();
-            (events, events_apart, events_unreadable) = sets::events_of(&data, old);
+            events = sets::events_of(&data, old);
         }
         let (sets, levels) = match tot_kit::old_save::old_number(&bytes) {
             Some(_) => (own_events(&root, &dir, folder, &bytes)?, Vec::new()),
@@ -838,8 +854,6 @@ impl Resources {
             path: relative,
             bytes,
             events,
-            events_apart,
-            events_unreadable,
             lua,
             lent_by: lender.as_deref().map(within),
             sets,

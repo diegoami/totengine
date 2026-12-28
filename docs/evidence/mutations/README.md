@@ -299,7 +299,9 @@ when a later fix added breakages.
 | `skills-odds-air.json` | `crates/engine/src/skills/odds.rs` | `skills::` | 5 |
 | `skills-envoys.json` | `crates/engine/src/skills/envoys.rs` | `skills::` | 14 |
 | `file-changes.json` | `crates/totui/src/resources/sets.rs` | `sets` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 10 |
-| `file-parts.json`, `file-parts-events.json` | `crates/engine/src/file_sets.rs`, `events.rs` | `file_sets` | 14 |
+| `event-slips.json` | `crates/tot-kit/src/events.rs` | `native_slips` (`-p tot-kit --lib`) | 11 |
+| `file-rules.json` | `crates/engine/src/file_sets.rs` | `file_sets` | 8 |
+| `file-parts.json`, `file-parts-events.json` | `crates/engine/src/file_sets.rs`, `events.rs` | `file_sets` | 13 |
 | `client-family.json` | `crates/totui/src/resources/maps.rs` | `maps` (`-p totui --lib`) | 2 |
 | `tile-together.json` | `crates/totui/src/client/atlas.rs` | `the_pictures_of_a_tile` | 7 |
 | `ground-edges.json` | `crates/totui/src/client/mod.rs` | `native_ground_edges` | 10 |
@@ -411,6 +413,8 @@ when a later fix added breakages.
 | `pollution-news.json` | `crates/totui/src/client/news.rs` | `pollut`, with `-p totui` in place of `-p engine` | 12 |
 | `lua-machine.json` | `crates/lua-host/src/machine.rs` | `tests` (`-p lua-host --lib`) | 19 |
 | `lua-prelude.json` | `crates/lua-host/src/lua/prelude.lua` | `tests` (`-p lua-host --lib`) | 19 |
+| `lua-speed.json` | `crates/lua-host/src/lua/prelude.lua` | `tests` (`-p lua-host --lib`) | 8 |
+| `lua-eyes.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 4 |
 | `lua-objects.json` | `crates/lua-host/src/objects.rs` | `tests` (`-p lua-host --lib`) | 12 |
 | `lua-scripts.json` | `crates/engine/src/scripts.rs` | `tests` (`-p lua-host --lib`) | 11 |
 | `lua-copies.json` | `crates/engine/src/scripts.rs` | `scripts_` | 4 |
@@ -428,6 +432,24 @@ when a later fix added breakages.
 | `lua-homes.json` | `crates/engine/src/lib.rs` | `allocation` | 4 |
 | `lua-asks.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 8 |
 | `lua-ends.json` | `crates/engine/src/victory.rs` | `scripts::` | 7 |
+| `sound.json` | `crates/totui/src/client/sound.rs` | `sound` (`-p totui --lib`) | 8 |
+| `worlds.json` | `crates/engine/src/ai/worlds.rs` | `worlds` | 15 |
+| `worlds-across.json` | `crates/engine/src/crossing.rs` | `worlds` | 2 |
+| `worlds-regions.json` | `crates/engine/src/region.rs` | `each_map_is` | 1 |
+| `ai-map-way.json` | `crates/engine/src/ai_map_way.rs` | `ai_map_way` | 19 |
+| `ai-map-way-goes.json` | `crates/engine/src/native_ai/run.rs` | `several_maps::tests::original` | 5 |
+| `ai-map-way-goal.json` | `crates/engine/src/crossing.rs` | `a_transporter_is_found` | 1 |
+| `maps-original-frame.json` | `crates/engine/src/native_ai/frame.rs` | `several_maps::tests::original` | 7 |
+| `maps-original-air.json` | `crates/engine/src/ai_ferry/air.rs` | `nobody_near` | 1 |
+| `maps-original-cities.json` | `crates/engine/src/several_maps.rs` | `nobody_near` | 1 |
+| `maps-original-near.json` | `crates/engine/src/site.rs` | `nobody_near` | 1 |
+| `maps-original-turns.json` | `crates/engine/src/turn.rs` | `cities_take_turns` | 1 |
+| `maps-original-notes.json` | `crates/engine/src/native_ai/saved.rs` | `a_note_keeps` | 1 |
+| `maps-original-blocker.json` | `crates/engine/src/native_ai/saved.rs` | `or_says_why_not` | 2 |
+| `maps-original-barred.json` | `crates/engine/src/founding.rs` | `a_city_builds_only` | 2 |
+| `maps-original-palace.json` | `crates/engine/src/production.rs` | `palace` | 2 |
+| `client-maps-offer.json` | `crates/totui/src/client/scenario.rs` | `maps` (`-p totui --lib`) | 2 |
+| `maps-original-offer.json` | `crates/totui/src/client/scenario.rs` | `plays_on_all_maps` (`-p totui --lib`) | 1 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

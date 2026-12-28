@@ -2104,6 +2104,17 @@ impl HumanSession {
         }
     }
 
+    /// What a new game asks for, but for `unwanted`.
+    fn to_ask_for(&self, unwanted: u32) -> u32 {
+        let may = self.may_correct() & !unwanted;
+        // The original's reading of the events holds in place of the earlier one, which games saved with it still ask for.
+        let replaced = match may & crate::events::EVENTS_AS_ORIGINAL {
+            0 => 0,
+            _ => crate::events::EVENTS_APART,
+        };
+        may & !replaced
+    }
+
     /// Who plays `civ` when nobody does it by hand.
     fn policy_of(&self, civ: u8) -> crate::campaign::AiPolicy {
         match &self.watch {
@@ -2136,7 +2147,7 @@ impl HumanSession {
 
     /// The same without those in `unwanted`, which a player may leave out ([`crate::totpp::ALL_PARTS`]).
     pub fn ask_corrections_but(&mut self, unwanted: u32) -> Result<(), &'static str> {
-        let which = self.may_correct() & !unwanted;
+        let which = self.to_ask_for(unwanted);
         if which == 0 {
             return Ok(());
         }
@@ -2310,10 +2321,21 @@ impl HumanSession {
         view
     }
 
+    /// The Rules the game goes by now: scripts write into them, and an author may exchange them ([`crate::file_sets`]).
+    pub fn rules_in_force(&self) -> &Rules {
+        &self.game.rules
+    }
+
     /// The order log, for what replays it without the players.
     #[doc(hidden)]
     pub fn order_log(&self) -> &str {
         self.game.log()
+    }
+
+    /// As when a scenario exchanges its Rules during the game.
+    #[cfg(any(test, feature = "test-hooks"))]
+    pub fn edit_rules_for_tests(&mut self, edit: impl FnOnce(&mut Rules)) {
+        edit(&mut self.game.rules);
     }
 
     /// Tests only (feature `test-hooks`, which only dev-dependencies enable):
@@ -2934,6 +2956,22 @@ impl HumanSession {
     pub fn pictures_of_event(&self, serial: u64) -> &[crate::scripts::ScriptPicture] {
         let found = self.event_pictures.iter().find(|(s, _)| *s == serial);
         found.map_or(&[], |(_, pictures)| pictures)
+    }
+
+    /// How many sounds the scenario's events and scripts have asked for in this session, and the names of the last of
+    /// them. They are for the ear alone: no view, order or save has them.
+    pub fn scenario_sounds(&self) -> (u64, &[String]) {
+        let events = self.game.events.as_ref();
+        events.map_or((0, &[]), |e| (e.sounds_made, &e.sounds))
+    }
+
+    /// The person's cities by slot, each with whether it is in disorder and whether it celebrates.
+    pub fn city_moods(&self) -> Vec<(usize, bool, bool)> {
+        let cities = self.game.world.cities.iter().enumerate();
+        cities
+            .filter(|(_, c)| c.city_id != 0 && c.owner & 15 == u16::from(self.human))
+            .map(|(i, c)| (i, c.flags & 1 != 0, c.flags & 2 != 0))
+            .collect()
     }
 
     /// Takes the event TEXT boxes fired since the last call that the human

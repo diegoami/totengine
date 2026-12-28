@@ -34,7 +34,7 @@ pub fn can_be_won(sav: &SaveFile) -> bool {
 
 fn preflight(resources: &Resources, files: &ScenarioFiles) -> Result<Preflight, String> {
     let (events, lua) = (files.events_of_a_new_game(), files.lua);
-    let unread = files.events_unreadable;
+    let unread = files.events.unreadable;
     let all_maps = files.all_maps;
     let mut preflight = engine::scenario::preflight_on(
         &files.bytes,
@@ -64,7 +64,7 @@ pub(crate) fn session(
         events: files.event_engine(),
     };
     let but = files.unwanted();
-    if files.all_maps && !lineup.has_the_originals() {
+    if files.all_maps {
         return HumanSession::watch_on_all_maps(input, viewer, lineup, sheet, seed, but);
     }
     HumanSession::watch_scenario_but(input, viewer, lineup, sheet, seed, but)
@@ -124,7 +124,12 @@ impl Watched {
     }
 
     pub fn events(&self) -> Option<&tot_kit::EventFile> {
-        self.files.events.as_ref()
+        self.files.events_of_a_new_game()
+    }
+
+    /// A watched game takes in all maps of the file.
+    pub fn on_all_maps(&self) -> bool {
+        self.files.all_maps
     }
 
     pub fn preflight(&self) -> Result<Preflight, String> {

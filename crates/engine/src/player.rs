@@ -1015,6 +1015,15 @@ pub struct Closer {
     pub friends: Vec<u8>,
 }
 
+/// What a person can find out of the ways to other maps, for a player that asks ([`Player::looks_across`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Across {
+    /// The transporters on known tiles, the place with its map in it, and the map each leads to.
+    pub sites: Vec<((u16, u16), usize)>,
+    /// The own units asked about that can cross now from where they stand, by slot, and to which maps.
+    pub open: Vec<(usize, Vec<usize>)>,
+}
+
 impl Observation {
     /// Where [`Observation::seen`] keeps the tile, on whatever map it is; `None` off the board.
     pub fn index(&self, x: i32, y: i32) -> Option<usize> {
@@ -1101,6 +1110,8 @@ pub struct Observation {
     pub movement_parts: u32,
     /// Only for a player that asks ([`Player::looks_closer`]).
     pub closer: Option<Closer>,
+    /// Only for a player that asks, in a game on several maps ([`Player::looks_across`]).
+    pub across: Option<Across>,
     /// What a land unit's step costs along each way ([`WorldState::ways`]).
     pub ways: crate::totpp::ways::Ways,
 }
@@ -1133,6 +1144,11 @@ pub trait Player {
 
     /// Whether the observation carries [`Closer`].
     fn looks_closer(&self) -> bool {
+        false
+    }
+
+    /// Whether the observation tells of the ways to other maps ([`Across`]), and whether for this own unit.
+    fn looks_across(&self, _turn: i16, _unit: usize) -> bool {
         false
     }
 
@@ -1179,7 +1195,7 @@ impl WorldState {
     pub fn can_build_by_rules(&self, rules: &Rules, civ: u8, city: usize, item: i8) -> bool {
         let c = &self.cities[city];
         if let Some(unit) = self.unit_item(item) {
-            self.can_build_unit(rules, civ, unit)
+            self.can_build_unit_at(rules, civ, c.y, unit)
         } else {
             let id = -(item as i32) as usize;
             (1..68).contains(&id)
@@ -1283,6 +1299,11 @@ impl WorldState {
         let mut seen = self.observe_with(rules, civ, last, player.reads_economy(self.turn), true);
         if player.looks_closer() {
             seen.closer = Some(self.look_closer(rules, &seen));
+        }
+        let asks = |u: &&UnitView| u.owner == civ && player.looks_across(self.turn, u.index);
+        if self.map.maps() > 1 && seen.units.iter().any(|u| asks(&u)) {
+            let units: Vec<usize> = seen.units.iter().filter(asks).map(|u| u.index).collect();
+            seen.across = Some(self.look_across(rules, &seen, &units));
         }
         seen
     }
@@ -1496,7 +1517,7 @@ impl WorldState {
                         let types = 0..rules.unit_names().len();
                         types
                             .filter(|&t| {
-                                let own = self.can_build_unit(rules, civ, t);
+                                let own = self.can_build_unit_at(rules, civ, city.y, t);
                                 self.scripts_let_build(k.index, t as i32, own)
                             })
                             .collect()
@@ -1559,6 +1580,7 @@ impl WorldState {
             last_result: last,
             movement_parts: self.movement_parts(rules),
             closer: None,
+            across: None,
             ways: self.ways(rules),
         }
     }
@@ -2466,7 +2488,7 @@ impl Game {
     /// civs before the person would play theirs twice.
     pub(crate) fn take_over_plans(&mut self, save: &[u8], resumed: bool) -> Result<(), String> {
         let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
-        let why = crate::native_ai::scenario_blocker(&sav);
+        let why = crate::native_ai::scenario_blocker(&sav, self.world.map.maps() > 1);
         let restarts = !resumed && crate::scenario::is_scenario_save(&sav);
         let why = why.or(restarts.then(|| crate::native_ai::RESTARTS.into()));
         if let Some(why) = why {
@@ -2620,10 +2642,29 @@ impl Game {
     pub(crate) fn useful_corrections(&self) -> u32 {
         let events = self.events.as_ref();
         let when = |asked: bool, bit: u32| if asked { bit } else { 0 };
-        crate::air::useful_corrections(&self.rules)
+        // What a later part of the scenario needs is asked for from the start.
+        let mut rules = vec![&self.rules];
+        rules.extend(events.iter().flat_map(|e| e.rules_of_parts()).map(|r| &**r));
+        let of_rules = rules.into_iter().fold(0, |all, rules| {
+            all | crate::air::useful_corrections(rules)
+                | when(
+                    crate::native_ai::has_land_carriers(rules),
+                    crate::native_ai::LAND_CARRIERS,
+                )
+                | when(
+                    crate::several_maps::any_sixteen(rules, self.world.map.maps()),
+                    crate::several_maps::SIXTEEN_GROUNDS,
+                )
+                | crate::totpp::useful_corrections(rules)
+        });
+        of_rules
             | when(
                 events.is_some_and(EventEngine::has_apart),
                 crate::events::EVENTS_APART,
+            )
+            | when(
+                events.is_some_and(EventEngine::has_original),
+                crate::events::EVENTS_AS_ORIGINAL,
             )
             | when(
                 events.is_some_and(EventEngine::sends_units),
@@ -2650,15 +2691,6 @@ impl Game {
                     .is_some_and(|filed| crate::research::groups_differ(&self.rules, &filed)),
                 crate::research::FILED_GROUPS,
             )
-            | when(
-                crate::native_ai::has_land_carriers(&self.rules),
-                crate::native_ai::LAND_CARRIERS,
-            )
-            | when(
-                crate::several_maps::any_sixteen(&self.rules, self.world.map.maps()),
-                crate::several_maps::SIXTEEN_GROUNDS,
-            )
-            | crate::totpp::useful_corrections(&self.rules)
     }
 
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
@@ -2688,6 +2720,12 @@ impl Game {
         if corrections & crate::events::EVENTS_APART != 0 {
             let events = self.events.as_mut();
             events.ok_or("this game has no events")?.read_apart()?;
+        }
+        if corrections & crate::events::EVENTS_AS_ORIGINAL != 0 {
+            let events = self.events.as_mut();
+            events
+                .ok_or("this game has no events")?
+                .read_as_original()?;
         }
         if corrections & crate::events::EVENT_RULES != 0 {
             let events = self.events.as_mut().ok_or("this game has no events")?;

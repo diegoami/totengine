@@ -20,6 +20,12 @@ const sprite = Buffer.alloc(8 + 16, 255);
 sprite.writeUInt32LE(2, 0);
 sprite.writeUInt32LE(2, 4);
 
+// Two channels of two samples in the host's format: rate, channels, then 16-bit samples.
+const sound = Buffer.alloc(8 + 8);
+sound.writeUInt32LE(22050, 0);
+sound.writeUInt32LE(2, 4);
+sound.writeInt16LE(16384, 8 + 4);
+
 function frame(revision, label, extra = {}) {
   const draws = [{ kind: "text", x: 40, y: 20, text: label, size: 18, color: "#fff" }];
   for (const key of extra.sprites || [])
@@ -70,7 +76,20 @@ async function open(browser, first, setup = {}) {
       const status = await host.sprite(key);
       return reply(status, "application/octet-stream", status === 200 ? host.picture?.(key) || sprite : "");
     }
+    if (url.pathname.startsWith("/sound/")) {
+      const name = decodeURIComponent(url.pathname.split("/").pop());
+      (host.sounds ||= []).push(name);
+      return name === "gone.wav" ? reply(204, "application/octet-stream", "") : reply(200, "application/octet-stream", sound);
+    }
     return reply(404, "text/plain", "");
+  });
+  await page.addInitScript(() => {
+    window.begun = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (at) {
+      window.begun.push([this.buffer.length, this.buffer.numberOfChannels, this.buffer.getChannelData(0)[1]]);
+      return start.call(this, at);
+    };
   });
   await page.goto(origin);
   return { page, host };
@@ -658,6 +677,61 @@ const cases = {
     // No composed name is asked of the host, and no part twice.
     assert.deepEqual(Object.keys(host.sprites).sort(), ["edge-3-0", "edge-9-3", "edge-s-2", "terrain-2-1"]);
     assert(Object.values(host.sprites).every((asked) => asked.length === 1));
+    assert.deepEqual(host.errors, []);
+  },
+
+  // Sounds (#322): each once, none from before the page was opened, none before the first key, and no trouble for the picture.
+  async "a sound is heard once and never stops the picture"(browser) {
+    const cue = (serial, name) => ({ serial, name });
+    const { page, host } = await open(browser, frame(1, "One", { volume: 7, sounds: [cue(1, "old.wav")] }));
+    await painted(page, 1);
+    const show = async (next) => {
+      host.state = next;
+      await page.evaluate(() => refresh());
+      await painted(page, next.revision);
+      await page.waitForTimeout(150);
+      return page.evaluate(() => begun.length);
+    };
+    assert.equal(await show(frame(2, "Two", { volume: 7, sounds: [cue(1, "old.wav"), cue(2, "early.wav")] })), 0);
+    assert.match(await page.locator("#error").textContent(), /^Sound begins with your first key/);
+    host.state = frame(3, "Three", { volume: 7, sounds: [cue(2, "early.wav")] });
+    await page.keyboard.press("c");
+    await painted(page, 3);
+    assert.equal(await page.locator("#error").textContent(), "");
+    const both = [cue(3, "a b.wav"), cue(4, "gone.wav")];
+    assert.equal(await show(frame(4, "Four", { volume: 7, sounds: both })), 1);
+    assert.deepEqual(await page.evaluate(() => begun[0]), [2, 2, 0.5]);
+    // The same again, silence, then a known file: asked for once.
+    assert.equal(await show(frame(5, "Five", { volume: 7, sounds: both })), 1);
+    assert.equal(await show(frame(6, "Six", { volume: 0, sounds: [cue(5, "a b.wav")] })), 1);
+    assert.equal(await show(frame(7, "Seven", { volume: 7, sounds: [cue(6, "a b.wav")] })), 2);
+    assert.deepEqual(host.sounds, ["a b.wav", "gone.wav"]);
+    for (const [i, odd] of [{ volume: "loud" }, { sounds: 5, volume: 7 }, { sounds: [null], volume: 7 }, {}].entries())
+      assert.equal(await show(frame(8 + i, `Odd ${i}`, odd)), 2);
+    assert.deepEqual(host.errors, []);
+  },
+
+  // Five at once, each as loud as can be, do not break up; one alone that is not loud stays as it is.
+  async "loud sounds together stay below the full loudness"(browser) {
+    const { page, host } = await open(browser, frame(1, "One"));
+    await painted(page, 1);
+    const peak = (sounds, level) => page.evaluate(async ([sounds, level]) => {
+      const audio = new OfflineAudioContext(2, 22050, 44100), way = soundWay(audio);
+      const buffer = audio.createBuffer(1, 11025, 22050), data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = level * (Math.floor(i / 25) % 2 ? 1 : -1);
+      for (let n = 0; n < sounds; n++) {
+        const source = audio.createBufferSource();
+        source.buffer = buffer;
+        source.connect(way);
+        source.start();
+      }
+      const out = (await audio.startRendering()).getChannelData(0);
+      return out.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+    }, [sounds, level]);
+    const [five, one] = [await peak(5, 1), await peak(1, 0.2)];
+    assert(five < 0.97 && five > 0.5, `five: ${five}`);
+    assert(one > 0.17 && one < 0.23, `one: ${one}`);
+    console.log(`     peaks: five loud ones ${five.toFixed(2)}, one quiet one (0.2) ${one.toFixed(2)}`);
     assert.deepEqual(host.errors, []);
   },
 

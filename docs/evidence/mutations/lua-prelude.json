@@ -76,8 +76,8 @@
  ],
  [
   "a value set is not seen",
-  "    W.stale = true\n    W.set(object, name, value)",
-  "    W.set(object, name, value)"
+  "      W.stale = true\n    end\n    W.set(object, name, value)",
+  "    end\n    W.set(object, name, value)"
  ],
  [
   "what is done is not seen",

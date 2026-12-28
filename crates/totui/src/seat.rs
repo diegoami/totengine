@@ -30,7 +30,7 @@ pub fn begin(
         rules: resources.rules.clone(),
         events: files.event_engine(),
     };
-    let mut s = if files.all_maps && !policy.runs_the_originals() {
+    let mut s = if files.all_maps {
         HumanSession::scenario_on_all_maps(input, civ, policy, seed, identity)?
     } else {
         HumanSession::scenario_initialized_current(input, civ, policy, seed, identity)?
@@ -478,7 +478,9 @@ pub fn refuses(
         return Ok(());
     }
     let saved = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
-    let why = engine::native_ai::seat_blocker(&saved, &resources.rules, files.events.as_ref(), civ);
+    let events = files.events_of_a_new_game();
+    let why =
+        engine::native_ai::seat_blocker(&saved, &resources.rules, events, civ, files.all_maps);
     why.map_or(Ok(()), |why| {
         Err(format!("the original's AI does not play this seat: {why}"))
     })

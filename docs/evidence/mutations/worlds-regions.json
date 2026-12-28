@@ -1,0 +1,7 @@
+[
+ [
+  "the first map's part for every walk",
+  "            world.build_region_map(rules, &mut PathCache::default(), map, maps);",
+  "            world.build_region_map(rules, &mut PathCache::default(), 0, maps);"
+ ]
+]

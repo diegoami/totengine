@@ -110,6 +110,7 @@ impl Stage {
                 format!("{t} <{}>", all.collect::<Vec<_>>().join(", "))
             }
             ScriptNews::Trouble(t) => format!("! {t}"),
+            ScriptNews::Sound(name) => format!("sound {name}"),
         })
         .collect()
     }
@@ -807,7 +808,7 @@ fn acts_go_through_the_engine() {
         civ.enableTechGroup(t, 3, 2) assert(not pcall(civ.enableTechGroup, t, 8, 0) and not pcall(civ.enableTechGroup, t, 1, 3))
         o:kill() assert(not o.active and o.numUnits == 0)
         assert(not pcall(civ.createUnit, 1, t, at) and not pcall(civ.deleteUnit, nil))
-        civ.playSound('x.wav') civ.playVideo('x.avi') civ.playMusic(3) civ.sleep(100) civ.ui.redrawMap() civ.ui.centerView(at)
+        civ.playVideo('x.avi') civ.playMusic(3) civ.sleep(100) civ.ui.redrawMap() civ.ui.centerView(at)
         civ.endGame(true)",
     );
     assert!(stage.world.game_over.is_some_and(|over| over.endscreens));
@@ -924,6 +925,59 @@ fn an_object_is_the_key_it_was() {
         end)",
     );
     for turn in 1..4 {
+        stage.tell(Hook::Turn(turn));
+    }
+    assert_eq!(stage.told(), Vec::<String>::new());
+}
+
+/// A walk through the units meets those that are there, also where one walk is in another and units come and go on the way;
+/// and what is painted or paid on the way is seen at once.
+#[test]
+fn a_walk_meets_the_units_that_are_there() {
+    let mut stage = Stage::new(
+        "civ.scen.onTurn(function()
+          local kind, tribe, home = civ.getUnitType(1), civ.getTribe(1), civ.getCity(0).location
+          local new = {}
+          for i = 1, 4 do new[i] = civ.createUnit(kind, tribe, home) end
+          local function walk(at)
+            local ids = {}
+            for unit in civ.iterateUnits() do
+              ids[#ids + 1] = unit.id
+              if at then at(unit) end
+            end
+            return table.concat(ids, ' ')
+          end
+          assert(walk() == '0 1 2 3 4 5' and walk() == '0 1 2 3 4 5')
+          assert(walk(function(unit) assert(#walk() == 11) end) == '0 1 2 3 4 5')
+          -- The next one goes, and nothing is asked in between.
+          local last = civ.createUnit(kind, tribe, home)
+          assert(walk() == '0 1 2 3 4 5 6')
+          assert(walk(function(unit) if unit == new[4] then civ.deleteUnit(last) end end) == '0 1 2 3 4 5')
+          assert(walk() == '0 1 2 3 4 5')
+          -- One that is ahead goes, and what was asked right after it does not bring it back.
+          assert(walk(function(unit)
+            if unit == new[1] then civ.deleteUnit(new[3]) assert(civ.getUnit(0).owner == tribe) end
+          end) == '0 1 2 3 5')
+          -- One that comes is met if its slot is still ahead: the first here, not the second.
+          assert(walk(function(unit) if unit == new[2] then civ.createUnit(kind, tribe, home) end end) == '0 1 2 3 4 5')
+          civ.deleteUnit(new[3])
+          assert(walk(function(unit) if unit == new[4] then civ.createUnit(kind, tribe, home) end end) == '0 1 2 3 5')
+          local tile, plains, grass = civ.getTile(2, 2, 0), civ.getTerrain(0, 1, 0), civ.getTerrain(0, 2, 0)
+          assert(walk(function(unit)
+            tile.terrain = plains assert(tile.terrain == plains)
+            tile.terrain = grass assert(tile.terrain == grass and tile.terrain.type == 2)
+            tribe.money = unit.id assert(tribe.money == unit.id and civ.getUnit(0).owner == tribe)
+          end) == '0 1 2 3 4 5')
+          for i = 1, #new do civ.deleteUnit(civ.getUnit(1 + i)) end
+          local unit, other = civ.getUnit(0), civ.getTribe(2)
+          unit.owner = other assert(unit.owner == other)
+          unit.owner = tribe assert(unit.owner == tribe)
+          assert(walk() == '0 1' and civ.getTile(1, 0, 0) == nil and civ.getTile(1, 0, 0) == nil)
+          assert(civ.isUnit(home) == false and civ.isUnit(home) == false and civ.getTribe(9) == nil)
+          assert(home ~= tile and home == civ.getCity(0).location and new[1] ~= kind)
+        end)",
+    );
+    for turn in 1..3 {
         stage.tell(Hook::Turn(turn));
     }
     assert_eq!(stage.told(), Vec::<String>::new());
@@ -2561,6 +2615,35 @@ mod questions {
         assert_eq!([may(), may()], [Some(false); 2]);
         stage.host.asks_for(Whom::Looks);
         assert_eq!(may(), Some(true));
+    }
+
+    /// The eyes ask for all cities of a civ at once, the game for each as it comes to it.
+    #[test]
+    fn the_eyes_ask_for_all_cities_at_once() {
+        let mut stage = Stage::new(
+            "local asked = {}
+            civ.scen.onCanBuild(function(default, city, item)
+              if item == civ.getUnitType(0) then asked[#asked + 1] = city.id end return city.id == 1 end)
+            civ.scen.onTurn(function() civ.ui.text(table.concat(asked, ' ')) asked = {} end)",
+        );
+        let first = stage.world.cities[0].clone();
+        for (at, owner) in [(1u16, first.owner), (2, 2)] {
+            let mut city = first.clone();
+            (city.city_id, city.owner, city.x) = (90 + u32::from(at), owner, 2 * at);
+            stage.world.cities.push(city);
+        }
+        let may = |stage: &Stage, city| stage.host.may_build(&stage.world, city, 0);
+        for (whom, asked) in [(Whom::Looks, "1 0"), (Whom::Game, "1"), (Whom::Order, "1")] {
+            stage.host.asks_for(whom);
+            assert_eq!(may(&stage, 1), Some(true));
+            stage.tell(Hook::Turn(1));
+            assert_eq!(stage.told().pop().unwrap(), asked);
+            // Each city has the answer that was given for it.
+            let answers = [0, 1, 2].map(|c| may(&stage, c));
+            assert_eq!(answers, [Some(false), Some(true), Some(false)]);
+            stage.tell(Hook::Turn(2));
+            assert_eq!(stage.told().pop().unwrap(), "0 1 2");
+        }
     }
 
     /// A battle leaves the kept answers; what happens to a city, a new turn and an order do not.

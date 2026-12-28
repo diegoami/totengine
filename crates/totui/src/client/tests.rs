@@ -7,6 +7,7 @@ mod own_list;
 mod replay;
 mod script_box;
 mod seats;
+mod sound;
 mod start;
 mod totpp;
 mod versions;
@@ -4658,7 +4659,7 @@ fn scenario_pedia_route() {
             path: &files.path,
             snapshot: &files.bytes,
             rules: resources.rules,
-            events: files.events.map(engine::events::EventEngine::new),
+            events: files.events.first.map(engine::events::EventEngine::new),
         },
         1,
         engine::campaign::AiPolicy::BuiltIn1,
@@ -6131,7 +6132,7 @@ fn the_barbarians_ask_a_ransom_for_eburacum_and_lindum() {
             path: &files.path,
             snapshot: &files.bytes,
             rules: loaded.resources.rules.clone(),
-            events: files.events.map(engine::events::EventEngine::new),
+            events: files.events.first.map(engine::events::EventEngine::new),
         },
         1,
         engine::campaign::AiPolicy::BuiltIn1,
@@ -6179,7 +6180,7 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
     button(&mut c, "Open scenario (experimental)");
     assert!(matches!(c.modal, Some(Modal::Scenarios)), "{}", c.status);
     assert!(c.scenarios.iter().any(|p| p == "FallRome/ROMFALL.scn"));
-    // Multi-map files open on their first map and say so (#331). One with
+    // Multi-map files, on their first map alone, say so (#331); `tests::maps` opens Midgard on all. One with
     // Lua scripts, which reach over all maps, is played on all of them.
     for (path, first) in [
         ("Midgard/Midgard.SCN", "Only the first of 4 maps"),
@@ -6188,7 +6189,7 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
         if !c.scenarios.iter().any(|p| p == path) {
             continue;
         }
-        c.pick_scenario(path).unwrap();
+        c.pick_scenario_on(path, Some(false)).unwrap();
         let Some(Modal::ScenarioStart(choice)) = &c.modal else {
             panic!("no {path} preflight: {}", c.status);
         };
@@ -7270,7 +7271,7 @@ fn installed_peace_input_fixture() {
                 path: &files.path,
                 snapshot: &files.bytes,
                 rules: resources.rules,
-                events: files.events.map(engine::events::EventEngine::new),
+                events: files.events.first.map(engine::events::EventEngine::new),
             },
             1,
             engine::campaign::AiPolicy::BuiltIn1,

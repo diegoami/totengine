@@ -143,7 +143,7 @@ impl WorldState {
     /// Whether `civ` may build unit type `t` now (its Rules prerequisite is
     /// known, or none).
     pub fn can_build_unit(&self, rules: &Rules, civ: u8, t: usize) -> bool {
-        if civ >= 8 || t >= rules.unit_names().len() || rules.unit_civ_mask(t) & (1 << civ) == 0 {
+        if civ >= 8 || t >= rules.unit_count() || rules.unit_civ_mask(t) & (1 << civ) == 0 {
             return false;
         }
         match rules.unit_prereq_raw(t) {
@@ -160,17 +160,26 @@ impl WorldState {
         }
     }
 
+    /// The same in a city with the row `y`: field B of `@UNITS_ADVANCED` bars a type from maps, and no city there builds
+    /// it (`0x49ed9f`). A game on the first map alone does not ask (engine policy: older games stay as they were).
+    pub(crate) fn can_build_unit_at(&self, rules: &Rules, civ: u8, y: u16, t: usize) -> bool {
+        let barred = self.map.maps() > 1
+            && rules.unit_map_field(t, 1) >> crate::several_maps::map_of(y) & 1 != 0;
+        !barred && self.can_build_unit(rules, civ, t)
+    }
+
     /// The decoded initial build item: the buildable defender (role 1) with
     /// the best defence per cost, ties to the later unit; the first
     /// buildable unit if there is no defender.
-    pub fn initial_build(&self, rules: &Rules, civ: u8) -> i8 {
+    pub fn initial_build(&self, rules: &Rules, civ: u8, y: u16) -> i8 {
         let n = rules.unit_names().len();
         let mut item = (0..n)
-            .find(|&t| self.can_build_unit(rules, civ, t))
+            .find(|&t| self.can_build_unit_at(rules, civ, y, t))
             .unwrap_or(0);
         let mut best = 0;
         for t in 2..n.min(80) {
-            if rules.unit_role(t) != Some(ROLE_DEFEND) || !self.can_build_unit(rules, civ, t) {
+            if rules.unit_role(t) != Some(ROLE_DEFEND) || !self.can_build_unit_at(rules, civ, y, t)
+            {
                 continue;
             }
             let cost = rules.unit_cost(t).unwrap_or(1).max(1) as i32;
@@ -282,7 +291,7 @@ impl WorldState {
         self.next_city_id = self.next_city_id.max(max.wrapping_add(1));
         let city_id = self.next_city_id;
         self.next_city_id = self.next_city_id.wrapping_add(1);
-        let building = self.initial_build(rules, civ);
+        let building = self.initial_build(rules, civ, y);
         // The original leaves a city without a list nameless; ours keeps the number (engine policy).
         let named = self.next_city_name(rules, civ);
         if let Some((leader, counter, _)) = &named {
@@ -540,7 +549,7 @@ Pikemen, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 1, Feu, 000000000000000\n\
     fn initial_build_is_the_best_affordable_defender() {
         let rules = tot_kit::parse_rules(RULES);
         let w = crate::boot(&synthetic_save(), 1);
-        assert_eq!(w.initial_build(&rules, 1), 3);
+        assert_eq!(w.initial_build(&rules, 1, 0), 3);
     }
 
     /// Founding: only settlers, only on land away from cities; the settler

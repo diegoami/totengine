@@ -138,7 +138,8 @@ impl Client {
         let wrong = |why: String| format!("--replay={file}: {why}");
         let recorded = Recorded::load(Path::new(file)).map_err(wrong)?;
         let path = self.scenario_named(&recorded.scenario).map_err(wrong)?;
-        self.pick_scenario(&path).map_err(wrong)?;
+        // Its orders were given on the first map.
+        self.pick_scenario_on(&path, Some(false)).map_err(wrong)?;
         let Some(Modal::ScenarioStart(mut choice)) = self.modal.take() else {
             return Err(wrong("the client has no start box for its scenario".into()));
         };

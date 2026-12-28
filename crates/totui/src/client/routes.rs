@@ -20,6 +20,8 @@ pub(super) const GOVERNMENTS: [&str; 7] = [
 const ROWS: [&str; 3] = ["Tax", "Luxury", "Science"];
 /// Vertical step between Settings rows (seven rows fit above the footer note).
 const SETTINGS_STEP: f64 = 52.;
+/// Under the three Game Options.
+const VOLUME_Y: f64 = 162. + 3. * SETTINGS_STEP;
 
 const OPTIONS_FORMAT: &str = "totengine-game-options 1";
 
@@ -27,6 +29,7 @@ const OPTIONS_FORMAT: &str = "totengine-game-options 1";
 pub(super) enum GameOption {
     MouseMove,
     EnterClosesCity,
+    Sound,
 }
 
 /// The original's Game Options that have an effect here. Both start on, which
@@ -38,6 +41,20 @@ pub(super) struct GameOptions {
     format: String,
     pub(super) mouse_move: bool,
     pub(super) enter_closes_city: bool,
+    /// Files written before there was sound have neither.
+    #[serde(default = "sound_is_on")]
+    pub(super) sound: bool,
+    /// 0 to 10.
+    #[serde(default = "usual_volume")]
+    pub(super) volume: u8,
+}
+
+fn sound_is_on() -> bool {
+    true
+}
+
+fn usual_volume() -> u8 {
+    7
 }
 
 impl GameOptions {
@@ -56,11 +73,13 @@ impl GameOptions {
                 format: OPTIONS_FORMAT.into(),
                 mouse_move: true,
                 enter_closes_city: true,
+                sound: sound_is_on(),
+                volume: usual_volume(),
             })
     }
 
     /// Write then rename; a failure leaves the previous file in place.
-    fn save(&self, saves: &std::path::Path) -> Result<(), String> {
+    pub(super) fn save(&self, saves: &std::path::Path) -> Result<(), String> {
         let path = Self::path(saves).ok_or("no options path")?;
         let text = serde_json::to_string(self).map_err(|e| e.to_string())?;
         let temp = path.with_extension("json.new");
@@ -650,6 +669,11 @@ impl Client {
                         Action::ToggleOption(option),
                     );
                 }
+                for (x, label, by) in [(212., "Quieter", -1), (342., "Louder", 1)] {
+                    add(x, VOLUME_Y, 120., 30., label.into(), Action::Volume(by));
+                }
+                let test = "Test sound".into();
+                add(692., VOLUME_Y, 120., 30., test, Action::TestSound);
             }
             Modal::Messages => {
                 if self.notice_log.len() > super::MESSAGE_ROWS {
@@ -710,7 +734,7 @@ impl Client {
     }
 
     /// Game Options rows in the original's order (`@GAMEOPTIONS`).
-    fn option_rows(&self) -> [(GameOption, &'static str, bool); 2] {
+    fn option_rows(&self) -> [(GameOption, &'static str, bool); 3] {
         [
             (
                 GameOption::MouseMove,
@@ -722,6 +746,11 @@ impl Client {
                 "Enter closes the city window",
                 self.options.enter_closes_city,
             ),
+            (
+                GameOption::Sound,
+                "Sound effects (Shift+S)",
+                self.options.sound,
+            ),
         ]
     }
 
@@ -729,6 +758,7 @@ impl Client {
         for (i, line) in [
             "A click beside the selected unit, or a drag, moves it. Keys always move.",
             "Enter on a newly opened city window closes it. Esc always closes it.",
+            "The sounds of your installation and of the scenario.",
         ]
         .iter()
         .enumerate()
@@ -742,8 +772,15 @@ impl Client {
             ));
         }
         draws.push(text(
+            470.,
+            VOLUME_Y + 7.,
+            &format!("Volume {} of 10", self.options.volume.min(10)),
+            style::TYPE_BODY,
+            style::TEXT,
+        ));
+        draws.push(text(
             212.,
-            196. + 2. * SETTINGS_STEP,
+            VOLUME_Y + SETTINGS_STEP,
             "Saved beside your saves for both clients.",
             style::TYPE_SMALL,
             style::TEXT,
@@ -752,6 +789,7 @@ impl Client {
 
     pub(super) fn toggle_option(&mut self, option: GameOption) {
         let (flag, name) = match option {
+            GameOption::Sound => return self.switch_sound(),
             GameOption::MouseMove => (&mut self.options.mouse_move, "Mouse movement"),
             GameOption::EnterClosesCity => (
                 &mut self.options.enter_closes_city,
@@ -1139,6 +1177,7 @@ pub(super) const HELP: [&[(&str, &str)]; 2] = [
         ("Shift+T", "Tax / lux / science rates"),
         ("Shift+R", "Revolution"),
         ("Ctrl+R", "Retire (asks first)"),
+        ("Shift+S", "Sound on or off"),
         ("", ""),
         ("Dialogs", ""),
         ("Arrows", "Select"),

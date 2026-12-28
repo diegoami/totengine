@@ -256,3 +256,157 @@ The weights were chosen on seeds 1 to 12; those games judge nothing.
 | storm | 22.1 | +1.1 | 10, 2 | 0.006 | yes |
 
 `stack` stays because the criterion asks for no more than a higher mean, and because it is what the rule of the scenario says; the games do not show that it helps. `type` is worth most to Carthage (21.7 to 36.9) and to both seats of World War II (+4), and nothing or less to the Fall of Rome (21.2 to 19.6, 2 seeds better and 10 worse, 0.440). `storm` helps in World War II (+3.3), Napoleon (+1.9) and Hannibal (+1.2).
+
+**Result, the whole** (seeds 1101 to 1112, one seat among `original-units-1`):
+
+| Seats | Without | With | Difference | Seeds better, worse | Chance alone |
+| --- | ---: | ---: | ---: | :---: | ---: |
+| alexander, 1 | 8.9 | 10.1 | +1.2 | 4, 2 | 0.188 |
+| bronze, 4 | 16.9 | 19.8 | +2.9 | 7, 5 | 0.354 |
+| bronze, 5 | 20.3 | 27.2 | +6.8 | 11, 0 | under 0.001 |
+| civilwar, 5 | 32.2 | 33.0 | +0.8 | 7, 4 | 0.311 |
+| civilwar, 6 | 28.8 | 30.8 | +2.0 | 8, 3 | 0.118 |
+| constantine, 5 | 23.3 | 25.2 | +1.9 | 9, 3 | 0.014 |
+| fall, 1 | 17.1 | 18.8 | +1.8 | 8, 4 | 0.375 |
+| fall, 6 | 14.4 | 19.4 | +5.0 | 8, 4 | 0.168 |
+| fall, 7 | 23.6 | 22.1 | -1.5 | 5, 7 | 0.820 |
+| hannibal, 1 | 31.0 | 32.4 | +1.4 | 4, 0 | 0.125 |
+| hannibal, 6 | 21.2 | 37.1 | +15.9 | 12, 0 | under 0.001 |
+| napoleon, 3 | 14.8 | 16.0 | +1.2 | 7, 3 | 0.346 |
+| napoleon, 6 | 8.8 | 9.8 | +1.1 | 6, 0 | 0.031 |
+| wwii, 1 | 18.0 | 19.8 | +1.8 | 7, 4 | 0.190 |
+| wwii, 3 | 21.3 | 27.7 | +6.3 | 12, 0 | under 0.001 |
+| **alexander** | 8.9 | 10.1 | +1.2 | 4, 2 | 0.188 |
+| **bronze** | 18.6 | 23.5 | +4.9 | 10, 2 | 0.011 |
+| **civilwar** | 30.5 | 31.9 | +1.4 | 7, 1 | 0.078 |
+| **constantine** | 23.3 | 25.2 | +1.9 | 9, 3 | 0.014 |
+| **fall** | 18.4 | 20.1 | +1.8 | 6, 6 | 0.471 |
+| **hannibal** | 26.1 | 34.8 | +8.7 | 12, 0 | under 0.001 |
+| **napoleon** | 11.8 | 12.9 | +1.1 | 8, 3 | 0.115 |
+| **wwii** | 19.7 | 23.8 | +4.1 | 11, 1 | 0.001 |
+| **all** | 20.0 | 23.3 | +3.2 | 11, 0 | under 0.001 |
+
+It holds: 20.0 to 23.3 over all seats, better in 11 seeds and worse in none, by chance alone in less than 1 of 1,000, and no scenario is worse. Seat 4 of the Bronze Age, worse in the tuning, is better here (16.9 to 19.8). Most goes to Carthage (Hannibal 6), to seat 5 of the Bronze Age and to seat 3 of World War II.
+
+**Result, the same seats among `builtin-1`** (seeds 1125 to 1136):
+
+| Seats | Without | With | Difference | Seeds better, worse | Chance alone |
+| --- | ---: | ---: | ---: | :---: | ---: |
+| alexander, 1 | 28.1 | 27.9 | -0.2 | 3, 4 | 0.766 |
+| bronze, 4 | 32.3 | 37.3 | +5.0 | 10, 2 | 0.043 |
+| bronze, 5 | 24.8 | 32.3 | +7.6 | 11, 1 | 0.003 |
+| civilwar, 5 | 46.9 | 56.1 | +9.2 | 12, 0 | under 0.001 |
+| civilwar, 6 | 58.3 | 59.7 | +1.3 | 10, 0 | 0.002 |
+| constantine, 5 | 26.4 | 40.2 | +13.8 | 12, 0 | under 0.001 |
+| fall, 1 | 45.9 | 52.2 | +6.2 | 10, 2 | 0.042 |
+| fall, 6 | 41.8 | 47.0 | +5.2 | 8, 4 | 0.115 |
+| fall, 7 | 16.6 | 45.9 | +29.3 | 12, 0 | under 0.001 |
+| hannibal, 1 | 31.0 | 31.1 | +0.1 | 1, 0 | 1.000 |
+| hannibal, 6 | 26.5 | 37.0 | +10.5 | 12, 0 | under 0.001 |
+| napoleon, 3 | 42.9 | 44.8 | +1.9 | 11, 0 | under 0.001 |
+| napoleon, 6 | 32.1 | 42.1 | +10.0 | 10, 2 | 0.011 |
+| wwii, 1 | 44.3 | 53.3 | +9.0 | 11, 0 | under 0.001 |
+| wwii, 3 | 52.2 | 57.1 | +4.8 | 12, 0 | under 0.001 |
+| **alexander** | 28.1 | 27.9 | -0.2 | 3, 4 | 0.766 |
+| **bronze** | 28.5 | 34.8 | +6.3 | 12, 0 | under 0.001 |
+| **civilwar** | 52.6 | 57.9 | +5.2 | 12, 0 | under 0.001 |
+| **constantine** | 26.4 | 40.2 | +13.8 | 12, 0 | under 0.001 |
+| **fall** | 34.8 | 48.4 | +13.6 | 12, 0 | under 0.001 |
+| **hannibal** | 28.8 | 34.0 | +5.3 | 12, 0 | under 0.001 |
+| **napoleon** | 37.5 | 43.5 | +6.0 | 10, 2 | 0.004 |
+| **wwii** | 48.3 | 55.2 | +6.9 | 12, 0 | under 0.001 |
+| **all** | 36.7 | 44.3 | +7.6 | 12, 0 | under 0.001 |
+
+Better in all twelve seeds, and in every scenario but Alexander, which is even.
+
+These games were played before a slip was mended: `builtin-2` counted distances across the edge of a map the wrong way round, as if round worlds were flat and flat ones round. In a look at 50 turns of each scenario the mending changed the games of Hannibal and Alexander only.
+
+So the three seats of those two scenarios were played again on the mended code, on the seeds of the whole: Alexander 1 12.8 instead of 10.1 (0.168), Hannibal 1 32.2 instead of 32.4, Hannibal 6 36.9 instead of 37.1. The result stands.
+
+**`builtin-2` in every seat** (seeds 1101 to 1104, `bot_audit`, reported and not judged; each pair is without and with the siege):
+
+| Scenario | Cities lost a civ | Attacks a civ | At bad odds | Steps back |
+| --- | ---: | ---: | ---: | ---: |
+| Fall of Rome | 9.0, 9.1 | 191, 217 | 14 %, 15 % | 21 %, 19 % |
+| Bronze Age | 23.0, 19.4 | 246, 293 | 10 %, 9 % | 6 %, 6 % |
+| Hannibal | 9.0, 10.5 | 369, 443 | 31 %, 26 % | 11 %, 5 % |
+| World War II | 2.4, 3.9 | 111, 106 | 6 %, 13 % | 23 %, 23 % |
+| Civil War | 1.6, 1.9 | 75, 73 | 25 %, 28 % | 16 %, 17 % |
+| Napoleon | 0.7, 1.0 | 284, 287 | 7 %, 6 % | 21 %, 21 % |
+| Alexander | 1.6, 2.4 | 101, 96 | 5 %, 6 % | 14 %, 16 % |
+| Constantine | 2.8, 3.2 | 278, 269 | 9 %, 17 % | 23 %, 24 % |
+
+A little more changes hands in seven of eight, but the fronts of Napoleon, the Civil War and Alexander stay stiff. More attacks at bad odds are the price of storms.
+
+A whole game with it in every seat, seed 1101, one run each on a busy machine: Fall of Rome 17.5 s without and 19.2 s with (`builtin-1`: 14.0), Bronze Age 24.9 and 35.6 (25.6), Hannibal 80.9 and 119.1 (57.5), World War II 10.9 and 11.3 (11.4).
+
+**Games worth watching**, the best of twelve on a build merged with `main` of 28 December (`281588d5`), so not the usual course. Section 5's games play differently now. The end was counted by the arena; they were not looked at in the browser again. The other seats are the original's AI.
+
+- **The Huns** (Fall of Rome, seed 1102): from 10 cities and 8 objectives to 52 and 40, against 24 for West Rome, a decisive victory by the count of the scenario. In the twelve seeds they end between 3 and 40.
+- **Seat 4 of the Bronze Age** (seed 1111): from 16 cities and 6 objectives to 76 and 32, a marginal victory by the scenario's own count.
+- **Carthage** (Hannibal, seed 1111): from 18 cities and 12 objectives to 90 and 37, against 9 for Rome.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=FallRome/ROMFALL.scn --seed=1102 --bots=original-units-1,7=builtin-2 --follow=7
+cargo run --release -p totui --bin totplay -- --watch=Scenario/ToT_AE-1200BC/ae-1200b.scn --seed=1111 --bots=original-units-1,4=builtin-2 --follow=4
+cargo run --release -p totui --bin totplay -- --watch=Scenario/Hannibal/Hannibal.scn --seed=1111 --bots=original-units-1,6=builtin-2 --follow=6
+```
+
+**What it does not know: that a unit may be the game.** On that build a new game of Hannibal goes on to the author's second part when four cities have fallen, and from then on it ends when the unit Hannibal is killed. In 3 of the 12 seeds (1102, 1105 and 1112) the game of Carthage stopped at turn 71 or 78 without a verdict; played again to look, all three end with the author's message "HANNIBAL IS DEAD! You have lost! The war has failed!".
+
+## 7. Over the water
+
+**Question.** Soldiers of `builtin-2` who can reach no enemy by land stand at home or wander. Does it play better if they cross the sea? Taken from the games of a person: soldiers gather in the port nearest to a good beach; a wave sails when it has two men more than the city behind the beach was last seen to have, or after a wait with three; the ships keep to that beach and come back for the next wave; gold buys a ship first only when a whole wave sleeps in the port.
+
+Tuned on seeds 1 to 4 in the thirteen seats that had voyages in a first look at seven seats of eight scenarios: Hannibal 1 and 6, Napoleon 6, Alexander 2, Bronze Age 1, 6 and 7, World War II 6, Constantine 1, Crusades 1 and 6, Fall of Rome 2 and 4. Those games judge nothing. Larger waves (twice the defenders and two, at least five) were no better there and are not used.
+
+**Criterion, written before the judged games.** Without: `builtin-2` with section 6.
+
+1. The thirteen seats, seeds 1137 to 1148, one seat among `original-units-1`: ships hold if the mean over all seats is higher, by chance alone in less than 1 of 100, and no scenario is worse by the same measure.
+2. The same seats among `builtin-1`, seeds 1149 to 1160: not worse over all.
+3. The fifteen seats of section 6, seeds 1161 to 1164, among `original-units-1`: reported, to see what ships change where the war is on land.
+
+**The build** (added after one file of the side without ships had been played on an older one, and before any game with ships; that file is thrown away). Both sides stand on `main` of 28 December (`73910e0b`). There a game of Hannibal goes on to the author's second part when Placentia, Hadria, Croton and Lilybaeum have fallen, and ends when the unit Hannibal is killed. Ships make Lilybaeum fall sooner, so such games may stop sooner, at fewer points. They count as they come out. To tell the two apart, seats 1 and 6 of Hannibal are played on the older build with one part too, the same seeds; that is reported and not judged.
+
+**Result** (seeds 1137 to 1148, one seat among `original-units-1`):
+
+| Seats | Without | With | Difference | Seeds better, worse | Chance alone |
+| --- | ---: | ---: | ---: | :---: | ---: |
+| alexander, 2 | 5.0 | 6.6 | +1.6 | 5, 3 | 0.430 |
+| bronze, 1 | 3.8 | 2.3 | -1.5 | 4, 4 | 0.336 |
+| bronze, 6 | 4.8 | 5.9 | +1.2 | 5, 2 | 0.156 |
+| bronze, 7 | 2.5 | 4.2 | +1.8 | 6, 1 | 0.062 |
+| constantine, 1 | 2.7 | 1.7 | -1.0 | 3, 5 | 0.500 |
+| crusades, 1 | 0.0 | 0.3 | +0.3 | 2, 0 | 0.500 |
+| crusades, 6 | 29.3 | 26.7 | -2.7 | 4, 7 | 0.687 |
+| fall, 2 | 4.9 | 4.2 | -0.8 | 3, 6 | 0.559 |
+| fall, 4 | 9.7 | 10.8 | +1.1 | 8, 4 | 0.489 |
+| hannibal, 1 | 31.2 | 34.3 | +3.1 | 7, 2 | 0.047 |
+| hannibal, 6 | 37.0 | 41.4 | +4.4 | 11, 1 | 0.033 |
+| napoleon, 6 | 10.1 | 10.0 | -0.1 | 4, 5 | 1.000 |
+| wwii, 6 | 18.2 | 19.8 | +1.6 | 8, 4 | 0.141 |
+| **alexander** | 5.0 | 6.6 | +1.6 | 5, 3 | 0.430 |
+| **bronze** | 3.7 | 4.2 | +0.5 | 6, 3 | 0.488 |
+| **constantine** | 2.7 | 1.7 | -1.0 | 3, 5 | 0.500 |
+| **crusades** | 14.7 | 13.5 | -1.2 | 4, 7 | 0.728 |
+| **fall** | 7.3 | 7.5 | +0.2 | 7, 4 | 0.896 |
+| **hannibal** | 34.1 | 37.9 | +3.8 | 11, 1 | 0.012 |
+| **napoleon** | 10.1 | 10.0 | -0.1 | 4, 5 | 1.000 |
+| **wwii** | 18.2 | 19.8 | +1.6 | 8, 4 | 0.141 |
+| **all** | 12.2 | 12.9 | +0.7 | 7, 5 | 0.190 |
+
+**Ships do not hold.** The mean is higher by 0.7, by chance alone in 19 of 100 such cases; less than 1 of 100 was asked. So `builtin-2` does not go over the water, and points 2 and 3 of the criterion were not played.
+
+What the ships are good for is Hannibal. Without them Carthage ended at 37 objectives and a stalemate in all twelve games; with them at 43 and a marginal victory in eleven. The twelfth stopped at turn 65 with 24 objectives. The seat was one of thirteen and is not a test of its own: 0.033 for it, 0.012 for the two seats together. Hannibal on the older build with one part was not played after all, as nothing depends on it any more.
+
+The code stays as a skill for the characters, `skills/landing.rs`, which know whether their war is won over the sea. There it orders its soldiers and ships by itself, and a caller may name the cities it goes for. Before it was made to stand alone its games were the same, order for order, as those of the draft in eight scenarios. Standing alone under `builtin-2`, on tuning seeds 1 to 4, it took Carthage to 43, 43, 37 and 43 objectives; that shows that it works, not how well.
+
+## 8. A unit the game hangs on
+
+**Question.** Where the scenario ends the game as lost when a named unit of one's own dies, does `builtin-2` play better if it keeps that unit out of every fight? It knows such units from the scenario's events, as a person knows them from the messages: UNITKILLED of a type by its name, with its own civ as the defender, and ENDGAME for it. The unit goes to the safest city it can reach by land, first of all far from the enemy (in a city that is attacked the best defender fights, and that may be this unit), and is neither guard nor army. Of the installed scenarios only Hannibal has such an event, from its second part on.
+
+It is a skill for any policy, `skills/keep.rs`.
+
+**Criterion, written before the judged games.** Seat 6 of Hannibal among `original-units-1` and among `builtin-1`, seeds 1165 to 1188, both sides with the ships of section 7. The skill stays if with it no more games end by the death of Hannibal than without, and the mean of the objectives is not lower by chance alone in less than 1 of 100. Whether it was needed is a second question: if hardly a game ends that way without it, these games cannot show its use, and that is said. Seeds 1102, 1105 and 1112 were looked at before and judge nothing.
+
+Added when section 7 was judged and before any of these games was looked at: since `builtin-2` keeps to the land, the same is played without ships as well, same seeds and line-ups. Those games decide for `builtin-2`; the ones with ships are for the characters.

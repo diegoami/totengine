@@ -106,7 +106,7 @@ fn a_threatened_city_calls_the_nearest_soldier() {
         panic!("nobody comes")
     };
     assert_eq!(unit, 1);
-    assert!(BuiltIn2::distance(&obs, to, (10, 8)) < BuiltIn2::distance(&obs, (18, 8), (10, 8)));
+    assert!(tiles::apart(&obs, to, (10, 8)) < tiles::apart(&obs, (18, 8), (10, 8)));
 }
 
 #[test]
@@ -297,7 +297,7 @@ fn a_soldier_with_no_way_nearer_does_not_step_to_and_fro() {
     }
     // Back is allowed where it leads nearer.
     let left = *bot.trails[&1].back().unwrap();
-    far[BuiltIn2::at(&obs, left).unwrap()] = 4;
+    far[at(&obs, left).unwrap()] = 4;
     let to = bot.follow(&obs, &BuiltIn2::board(&obs), &obs.units[0], &far);
     assert_eq!(to, Some(left));
 }
@@ -432,4 +432,18 @@ fn the_defender_is_the_one_that_holds_best_in_the_end() {
     obs.closer = Some(closer);
     assert_eq!(holds(&obs), Some(2));
     assert_eq!(odds.defender(&obs, &obs.units[0], (14, 8)), None);
+}
+
+/// Over the seam it is a step where the world is round, and the whole width where it is flat.
+#[test]
+fn the_edges_of_a_map_meet_only_on_a_round_world() {
+    let rules = rules();
+    let mut obs = field(&rules);
+    let (west, east) = ((0, 4), (obs.w2 - 2, 4));
+    obs.wraps = true;
+    assert_eq!(tiles::apart(&obs, west, east), 1);
+    assert_eq!(obs.beside(west, (-2, 0)), Some(east));
+    obs.wraps = false;
+    assert!(tiles::apart(&obs, west, east) > 4);
+    assert_eq!(obs.beside(west, (-2, 0)), None);
 }

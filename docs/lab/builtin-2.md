@@ -424,3 +424,24 @@ Added when section 7 was judged and before any of these games was looked at: sin
 
 **The skill holds and stays in `builtin-2`.** No game ends that way with it, and the mean is not lower. Few games end that way without it, so by the count of the games alone the use is likely and not sure (7 of 96 against none). With ships Carthage then wins all 48, 47 of them at 43 objectives and one at 42.
 
+## 9. Ships once more, in a test that is large enough
+
+**Why Carthage?** A guess was that ships help where no target by land is left. A count of two games a seat says no: Carthage has a front by land and a voyage at once in 99 to 100 of 100 turns. Another guess was gold: Carthage spends about 180,000 a game and 1 to 2 % of it on ships, most others 1,700 to 23,000 and some a tenth to a quarter of it on the sea. So the sea was given only the gold the land left over. On the tuning seeds 1 to 12 that is no better:
+
+| Thirteen seats, seeds 1 to 12 | Mean | Difference | Seeds better, worse | Chance alone |
+| --- | ---: | ---: | :---: | ---: |
+| ashore | 11.1 | | | |
+| ships as in section 7 | 12.7 | +1.6 | 9, 3 | 0.046 |
+| ships with the gold left over | 12.4 | +1.3 | 8, 4 | 0.078 |
+
+The rule about gold is dropped. The ships as they were do better here, in twelve of thirteen seats, than in the judged games of section 7 (+0.7). The mean difference spreads by about 2 from seed to seed, so twelve seeds cannot tell a gain of 1 from chance. The question may have been put to too few games.
+
+**Question.** Do the ships of section 7, unchanged, make `builtin-2` better at large, by a gain worth having?
+
+**Criterion, written before the judged games.** Both sides on `main` of 28 December (`73910e0b`), with the unit kept back (section 8). The thirteen seats of section 7, one among `original-units-1`, 48 fresh seeds, 1189 to 1236. The games of section 7 and the tuning are not added in.
+
+1. Ships hold if the mean over all seats is higher, by chance alone in less than 1 of 100, and no scenario is worse by the same measure.
+2. And not for Carthage's sake only: the mean over the eleven seats outside Hannibal must be higher too, by chance alone in less than 5 of 100.
+3. If 1 or 2 fails, ships stay out of `builtin-2` and are not tried again without a new idea.
+
+With a true gain of 1 such a test finds it in about 8 of 10 cases, with a gain of 0.7 in about 4 of 10. All 48 seeds are played before anything is read. Above 24 seeds `tools/bot_judge.py` draws 100,000 of the ways to swap instead of going through all.

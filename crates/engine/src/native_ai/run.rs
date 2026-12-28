@@ -29,6 +29,7 @@ use crate::ai_rest::{
 use crate::airdrop::FLAG_PARATROOPER;
 use crate::events::EventEngine;
 use crate::goto::GOTO;
+use crate::map_building::BUILDING;
 use crate::pillage::{AiPillage, AiPillageFrame, PARTISANS};
 use crate::player::OrderResult;
 use crate::several_maps::{map_of, row_on};
@@ -523,6 +524,8 @@ impl WorldState {
             memory.flags &= !FORTIFY;
             memory.step = crossing.to as u8;
         } else {
+            // A crossing tried marks the unit, as a step does.
+            self.units[unit].moved = true;
             let memory = self.memory_mut(unit);
             memory.wait = memory.wait.wrapping_add(1);
             let orders = match memory.flags & FORTIFY {
@@ -1333,6 +1336,20 @@ impl Thought<'_> {
             },
         );
         self.take(&job.frame);
+        if w.map.maps() > 1 {
+            let u = &w.units[self.unit];
+            let ground = w.map.stored_index(u.x, u.y).map(|i| w.map.ground(i));
+            let asks = crate::crossing::Founds {
+                distance: self.f(0x38),
+                own: self.f(0x3c) == self.f(0x84),
+                closed: ground.is_some_and(|g| crate::terrain_work::impassable(rules, g)),
+            };
+            if w.computer_builds(rules, self.unit, asks) {
+                let orders = Some(crate::terrain_work::TRANSPORTER);
+                self.apply_settler_work_orders(w, orders, Some(BUILDING.into()));
+                return Exit::Composed(Entry::Finish);
+            }
+        }
         let ask = w.settler_ask(
             rules,
             self.unit,

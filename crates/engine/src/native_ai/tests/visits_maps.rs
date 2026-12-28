@@ -88,6 +88,11 @@ fn ways(out: &mut impl Write, rules: &Rules) {
         }
     }
     let links = rules.transport_relationships();
+    let pairs: Vec<(i8, i8)> = links.iter().map(|&(a, b)| (a as i8, b as i8)).collect();
+    for t in 0..rules.unit_names().len() {
+        let word = crate::map_building::builds_from(rules.unit_map_field(t, 3), &pairs);
+        overlay(out, 0x5f471c + 40 * t as u32, &word.to_le_bytes());
+    }
     for (i, &(a, b)) in links.iter().enumerate() {
         overlay(out, 0x5f5380 + 3 * i as u32, &[a, b, 0]);
     }
@@ -163,6 +168,8 @@ fn other_maps(out: &mut impl Write, w: &WorldState, rules: &Rules, map: usize) {
             overlay(out, base + 4, &(k as u16).to_le_bytes());
             let sent = w.memory_of(slot).sent_on;
             overlay(out, base + 0x18, &sent.to_le_bytes());
+            let aim = w.to_build.get(&slot).copied().unwrap_or(0);
+            overlay(out, base + 0x26, &[aim]);
         }
     }
     let paths = &w.native_ai.as_ref().unwrap().paths;
@@ -241,7 +248,20 @@ fn play(seed: u32, turns: i16) -> Option<(Rules, Vec<Visit>)> {
     let bot = AiPolicy::OriginalUnits1;
     let mut game = HumanSession::watch_on_all_maps(input, 1, bot, None, seed.into(), but).unwrap();
     let mut rules = None;
-    game.edit_world_for_tests(|_, r| rules = Some(r.clone()));
+    // The file's units and cities stand on nobody's ground; with this their tiles are theirs, in this game alone.
+    let owned = std::env::var_os("TOTENGINE_OWNED_GROUND").is_some();
+    game.edit_world_for_tests(|w, r| {
+        rules = Some(r.clone());
+        let units = w.units.iter().filter(|u| u.id != 0);
+        let units = units.map(|u| (u.x, u.y, u.owner));
+        let cities = w.cities.iter().filter(|c| c.city_id != 0);
+        let cities = cities.map(|c| (c.x, c.y, c.owner as u8 & 15));
+        for (x, y, owner) in units.chain(cities).filter(|_| owned) {
+            if let Some(i) = w.map.stored_index(x, y) {
+                w.map.owner[i] = owner;
+            }
+        }
+    });
     let rules = rules.unwrap();
     let last = game.view().observation.turn + turns;
     let kept = visits_live::watched(&rules, seed, 4, || {

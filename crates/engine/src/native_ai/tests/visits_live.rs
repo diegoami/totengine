@@ -374,7 +374,7 @@ fn done(
     // The village a ground unit stands on, or died on, was there when the visit began.
     let u = &after.units[unit];
     let flies = before.is_air(rules, unit);
-    if u.id == id && !flies && before.map.hut_at(u.x, u.y)
+    if u.id == id && !flies && before.village_at(rules, u.x, u.y)
         || after.units.len() != before.units.len()
     {
         out.push("hut");

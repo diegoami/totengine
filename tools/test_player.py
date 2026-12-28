@@ -63,6 +63,15 @@ class Ways(unittest.TestCase):
         p.hello["terrain"][HILLS]["closed"] = True
         self.assertIsNone(p.way(LAND, (0, 0), (4, 0)))
 
+    def test_another_map_has_its_own_ground_by_the_same_numbers(self):
+        p = board(["ggg"])
+        closed = [dict(row, closed=True, move_cost=5) if i == GRASS else row for i, row in enumerate(p.hello["terrain"])]
+        p.squares |= {(x, 1024): (x, 1024, GRASS, 0, 0, 0) for x in (0, 2, 4)}
+        p.hello["terrain_of_maps"] = [p.hello["terrain"], closed]
+        self.assertEqual(p.way(LAND, (0, 0), (4, 0)), [(2, 0), (4, 0)])
+        self.assertIsNone(p.way(LAND, (0, 1024), (4, 1024)))
+        self.assertEqual(p.cost(LAND, (0, 1024), (2, 1024)), 5 * p.parts)
+
     def test_a_foreigner_in_the_pass_closes_it_unless_one_looks_far_ahead(self):
         p = board(["ggg"])
         p.state["seen_units"] = [{"x": 2, "y": 0}]

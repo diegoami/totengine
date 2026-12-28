@@ -4,7 +4,7 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 
 **Step 0, the start box says so** (`crates/totui/src/resources/sets.rs`, client). Its first lines name what is not done yet, for a person's game and a watched one. A scenario is known by files in its folder; the table holds names and numbers of ours. No rule, save or recording changes.
 
-* During the game: Kyokujitsu 14 parts, Korean War Alpha 7, Napoleon I 4 (the others are done since, steps 2 and 3).
+* During the game: Kyokujitsu 14 parts (the others are done since, steps 2, 3 and 7; Napoleon by its scripts).
 * By lot: done since, step 5.
 
 **Step 1, the files for a side, a level or a start** (same file, `AuthorSet`). What the author's program copies before the game is taken by itself, for a person's game and a watched one:
@@ -52,7 +52,7 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 * What a unit has spent of its movement stays spent, as the original's saved games have it (*static*, unit byte 10; the engine counts what is left).
 * A new game asks from the start for the corrections that any of its sets needs: some have other road steps in winter alone.
 * **Followed as the files have it:** Fortress Europe tells of November 1943 on turn 19, an evident slip for 49. Vietnam's Easter Offensive on turn 85 has other Rules if anybody has gone into Cambodia (events 285 and 365); an invasion of the North alone counts as none, as its menu has no choice for it.
-* Not done: Kyokujitsu, which goes by what was won and has its people on other maps; Korean War Alpha, whose author never says when.
+* Not done: Kyokujitsu, which goes by what was won and has its people on other maps.
 
 **Step 4, names and pictures** (client). `HumanSession::way` says which part is in force and which of the author's messages have led on; `sets.rs`, `PICTURES`, has what the author's menu puts in place with each choice: the ground, the units, in two scenarios the cities. They go by the messages and not by the parts alone: Germanicus has five sheets of units for three sets of Rules, Fortress Europe one for each half-year. `Client::sync_files` takes them with the names of the part's Rules when the way has grown. They are for the eye: no part of the identity, nothing in a saved game, so that the table may grow. A watched game that is begun again has the first ones. A picture that is missing leaves the old ones, with a line in the messages.
 
@@ -72,6 +72,8 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 * The start box says that there is a lot, and lets the person choose a file of the start or of the events instead, one click each. A line in the messages names what was drawn or chosen.
 * Recorded games, `arena` and the other tools begin from the `.scn`.
 * The boxes that some authors wrote for each start (`Germanicus3.txt`) are not shown.
+
+**Step 7, the Korean War Alpha** (same correction). No event of its says when to change, but its `Readme.txt` does: "In each June turn of each game year (including the starting turn) ... select the Summer option for that year ... For each December turn of each year ... select the Winter option". It begins in June 1950, and a turn is a month. So a new game has the summer's Rules from the start, where `Rules.txt` in the folder is an older version of them, winter comes on turns 7, 19 and 31 and summer on 13, 25 and 37 (`Part::turns`). What an event says goes before a turn. In winter the ground costs up to twice as much.
 
 ## Texts for the shared registries
 

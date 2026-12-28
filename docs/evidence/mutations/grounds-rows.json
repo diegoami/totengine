@@ -1,0 +1,12 @@
+[
+  [
+    "older games too",
+    "matches!(grounds, 11 | 16) || self.mood_as_original()",
+    "true"
+  ],
+  [
+    "the first map alone",
+    "rules.grounds_in(own.take_while(|row| !row.is_empty()).count(), map)",
+    "rules.grounds_in(own.take_while(|row| !row.is_empty()).count(), 0)"
+  ]
+]

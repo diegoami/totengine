@@ -333,4 +333,37 @@ impl Client {
         self.choice = (open.len() == 1).then(|| open[0] as i32);
         Ok(())
     }
+
+    /// The picture of the transporter on a tile of the map in view, by its kind (`0x466129`).
+    pub(super) fn transporter_picture(&self, at: (u16, u16)) -> String {
+        let session = self.loaded.as_ref().map(|l| &l.session);
+        let kind = session.and_then(|s| s.transporter_kind(self.map_shown, at));
+        format!("transporter-{}", kind.unwrap_or(0))
+    }
+
+    /// The original's "Build Teleporter" (`q`): asks where to, of the places where one can stand.
+    pub(super) fn open_transporter(&mut self) -> Result<(), String> {
+        let unit = self.active.ok_or("Select an own unit first")?;
+        let loaded = self.loaded.as_ref().ok_or("Start a game first")?;
+        let maps = loaded.session.transporters_to_build(unit)?;
+        // The original's two menus, of maps and of its three kinds, in one.
+        let several = |kinds: &[u8]| kinds.len() > 1;
+        let entries: Vec<(i32, String)> = (maps.iter().filter(|to| to.open))
+            .flat_map(|to| to.kinds.iter().map(move |&kind| (to, kind)))
+            .map(|(to, kind)| {
+                let mut label = self.map_name(to.map);
+                if several(&to.kinds) {
+                    label += &format!(", type {kind}");
+                }
+                (to.map as i32 | i32::from(kind) << 4, label)
+            })
+            .collect();
+        if entries.is_empty() {
+            return Err("at this place on the other map no transporter can stand".into());
+        }
+        let only = (entries.len() == 1).then(|| entries[0].0);
+        self.open(Modal::Transporter { unit, entries });
+        self.choice = only;
+        Ok(())
+    }
 }

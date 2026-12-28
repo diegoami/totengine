@@ -1,0 +1,12 @@
+[
+ [
+  "no mark at the far end",
+  "            *marks = (*marks | 0x82) & !0x40;",
+  "            *marks &= !0x40;"
+ ],
+ [
+  "the far end stays",
+  "            self.map.improvements[there] &= !0x82;\n",
+  "            self.map.improvements[there] &= !0;\n"
+ ]
+]

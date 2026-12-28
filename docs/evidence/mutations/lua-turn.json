@@ -1,0 +1,17 @@
+[
+  [
+    "what was put off waits for the script",
+    "        if let Some(events) = self.events.as_mut() {\n            done.extend(self.world.put_off_events(&self.rules, events));\n        }\n        self.tell_scripts(crate::scripts::Hook::Turn(i32::from(self.world.turn)));\n        true",
+    "        self.tell_scripts(crate::scripts::Hook::Turn(i32::from(self.world.turn)));\n        if let Some(events) = self.events.as_mut() {\n            done.extend(self.world.put_off_events(&self.rules, events));\n        }\n        true"
+  ],
+  [
+    "the queue is counted twice",
+    "        self.tell_scripts(crate::scripts::Hook::Turn(i32::from(self.world.turn)));\n        true",
+    "        self.tell_scripts(crate::scripts::Hook::Turn(i32::from(self.world.turn)));\n        false"
+  ],
+  [
+    "no script hears of the turn",
+    "        self.tell_scripts(crate::scripts::Hook::Turn(i32::from(self.world.turn)));\n        true",
+    "        true"
+  ]
+]

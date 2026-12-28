@@ -28,6 +28,9 @@ TRADE = 0x1001DC84
 RUSH_BUY = 0x10003C45
 IMPASSABLE_AIR = 0x10005CFF
 AI_TWEAKS = 0x1000221F
+# Sixteen kinds of ground: its start-up puts down where the original's tables lie, the patch moves them.
+GROUNDS_BEGIN, GROUNDS = 0x10001267, 0x1001C93C
+GROUND_COUNTS, GROUND_TABLE = 0x10037428, 0x1003CFC0
 # What it mends without being asked.
 TAKE_TECHNOLOGY, PIKEMEN, MODIFY_REPUTATION = 0x1001AC35, 0x1001676A, 0x10013EAA
 GLOBAL_WARMING, WORKING_TILES, SHIP_DISBAND = 0x10005928, 0x10004860, 0x1001A110
@@ -73,6 +76,15 @@ class Library:
         cpu.emu_start(address, STUB + 0x10, count=100000)
         assert cpu.reg_read(o.ip) == STUB + 0x10, hex(cpu.reg_read(o.ip))
         return cpu.reg_read(o.ax)
+
+    def more_grounds(self, rows, grounds):
+        """The first map's `@TERRAIN` with up to sixteen grounds, as many rows for each resource. They lie as the original's."""
+        cpu = self.o.cpu
+        cpu.mem_write(GROUND_COUNTS, struct.pack('<4i', *[grounds] * 4))
+        for i, row in enumerate(rows[:3 * grounds]):
+            for offset, field in ((4, 1), (5, 2), (6, 3), (7, 4), (8, 5), (12, 7), (13, 11)):
+                if field < len(row) and row[field].lstrip('-').isdigit():
+                    cpu.mem_write(GROUND_TABLE + 24 * i + 4 + offset, bytes([int(row[field]) & 255]))
 
     def rules(self, **rows):
         """The rows of `@COSMIC2` from here on; what the library reads once with a Rules file it reads now."""

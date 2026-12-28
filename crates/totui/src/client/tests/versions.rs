@@ -818,3 +818,58 @@ fn installed_starts_are_drawn_by_lot() {
         assert_eq!(by_lot, seen, "{path}");
     }
 }
+
+/// The seasons of the Korean War Alpha go by the turn, as its author's text says, from the summer's Rules on; and a saved game
+/// is in the same season.
+#[test]
+fn installed_seasons_come_by_the_turn() {
+    let path = "Scenario/League/The_Korean_War_Alpha/Korea.scn";
+    let Some(home) = installed(path) else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let client = || seeded_client(home.clone(), scratch.path().join("saves"));
+    let mut c = client();
+    c.pick_scenario(path).unwrap();
+    assert!(!choice(&c)
+        .preflight
+        .gaps
+        .join(" ")
+        .contains("during the game"));
+    c.action(Action::WatchScenario).unwrap();
+    let hills = |l: &Loaded| l.session.rules_in_force().sections["TERRAIN"].rows[4][1].clone();
+    let l = c.loaded.as_mut().unwrap();
+    assert!(l.resources.sources["rules"]
+        .relative
+        .ends_with("/sRules.txt"));
+    let mut seen = vec![(1, hills(l))];
+    while l.session.view().observation.turn < 38 && l.session.advance(1) > 0 {
+        let now = hills(l);
+        if now != seen.last().unwrap().1 {
+            seen.push((l.session.view().observation.turn, now));
+        }
+    }
+    let seen: Vec<_> = seen
+        .iter()
+        .map(|(turn, cost)| (*turn, cost.trim()))
+        .collect();
+    let seasons = [
+        (1, "2"),
+        (7, "4"),
+        (13, "2"),
+        (19, "4"),
+        (25, "2"),
+        (31, "4"),
+        (37, "2"),
+    ];
+    assert_eq!(seen, seasons);
+    // A person's game, played to the first winter and loaded.
+    let mut c = client();
+    c.pick_scenario(path).unwrap();
+    button(&mut c, "Begin");
+    let text = c.checkpoint().unwrap();
+    let mut again = client();
+    let origin = HumanSession::checkpoint_scenario(&text).unwrap();
+    again.restore_scenario(&origin, &text).unwrap();
+    assert_eq!(again.checkpoint().unwrap(), text);
+}

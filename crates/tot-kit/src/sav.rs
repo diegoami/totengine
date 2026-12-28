@@ -735,6 +735,9 @@ pub struct SavedWarming {
     pub maps: [(u8, u8, u16, u16); 4],
 }
 
+/// By leader (the rows of `@LEADERS`) and group: 0 free, 1 not to be studied, 2 nor to be had in any way.
+pub type LeaderGroups = [[u8; 8]; 21];
+
 /// A parsed `0x32` (or `0x33`-front) save/scenario. See the module docs
 /// for the layout and the evidence trail.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -761,6 +764,9 @@ pub struct SaveFile {
     pub multiplayer: u8,
     pub player_civ: u8,
     pub active_civ: u8,
+    /// The state of each leader's eight groups of advances (bytes @29728..29896, from version 0x32 on). The original's
+    /// loader puts them over those of `@LEADERS2` (`0x45f285`).
+    pub leader_groups: Option<LeaderGroups>,
     /// Saved power ranking, weakest to strongest (bytes @974..982;
     /// RAM 0x60777a). The shield-row adjustment reads the final slot.
     pub power_order: [u8; 8],
@@ -1173,7 +1179,11 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         reference_civ: data[964],
         scenario,
     };
+    let leader_groups = (version != 0x0031).then(|| {
+        std::array::from_fn(|l| std::array::from_fn(|g| data[OFF_TRANSPORTERS + 8 * l + g]))
+    });
     Ok(SaveFile {
+        leader_groups,
         name_counters,
         version,
         turn,

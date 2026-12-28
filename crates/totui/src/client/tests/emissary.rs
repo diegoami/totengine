@@ -107,7 +107,7 @@ fn an_emissary_asks_and_the_game_goes_on_with_the_answer() {
     assert!(has_text(&c, "Emissary"));
     assert_no_overlaps(&c, "emissary");
     // Saved with the question open, it opens with it.
-    button(&mut c, "Save pending choice");
+    save_from_menu(&mut c);
     edit(&mut c, "asked");
     key(&mut c, "Enter");
     let saved = c.checkpoint().unwrap();

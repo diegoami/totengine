@@ -151,6 +151,10 @@ Better in 12 of 12 seeds in every scenario (chance alone under 0.001), and no si
 
 Better in 12 of 12 seeds in every scenario (chance alone under 0.001), no single seat worse. **It holds up against the AI that ships.**
 
+### Once more, by the rules the scenarios ask ToTPP for
+
+Written on 2026-12-28, before its games. Since pull request 920 a new game follows what its scenario asks ToTPP for. Four of the eight ask: the Fall of Rome, the Bronze Age, Hannibal and Constantine. Outside a city only the beaten defender dies there, a city keeps its citizens, and roads, rivers and rails carry otherwise. All games above were played without. So these four, 8 seats, are played once more among the original's AI, on **seeds 1073 to 1084**, `builtin-1` and `builtin-2` anew. The rule is the same: higher over all seats with *chance alone* below 0.01, no scenario worse below 0.01. `builtin-2` is not fitted to these rules: it still counts a whole stack in the open as falling.
+
 ### What the eye sees: the audit again
 
 One bot in all seats, seeds 1 to 4, `builtin-1` → `builtin-2` with the correction, on the merged build.

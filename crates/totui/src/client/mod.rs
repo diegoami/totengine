@@ -1,4 +1,5 @@
 //! One controller, filtered presentation and persistence for both native adapters.
+mod asking;
 mod atlas;
 pub mod browser;
 mod chrome;
@@ -11,6 +12,7 @@ mod editor;
 mod emissary;
 mod ending;
 mod isotrident;
+mod marks;
 mod news;
 mod paths;
 mod result;
@@ -669,6 +671,8 @@ enum Action {
     InspectOriginalSaves,
     ScenarioPick(String),
     ScenarioCiv(usize),
+    /// The rules a scenario asks ToTPP for, followed or not.
+    TotppRules,
     /// Opens the page that gives each civ of a watched scenario its own bot, and the choices on it.
     Seats(seats::Choice),
     Civs,
@@ -778,6 +782,8 @@ enum Action {
     /// level are not decoded; the factors are the client's (`ZOOM_*`).
     ZoomSet(f64),
     /// View > Show Map Grid (Ctrl+G): the tile outlines over the terrain.
+    /// The list of events, there or not.
+    Events,
     Grid,
     /// Opens or closes one menu of the menu bar (#310).
     Menu(usize),
@@ -872,6 +878,13 @@ pub struct Client {
     /// Presentation-only message log (#284): each turn's notices, oldest
     /// first. Not part of checkpoints; a new game or a load starts it empty.
     notice_log: Vec<(i16, String)>,
+    /// The list of events, in a watched game and in a person's own.
+    chronicle: watch::Chronicle,
+    /// How many of the session's sights and dispatches are in it.
+    sight_seen: u64,
+    dispatch_listed: u64,
+    /// Cities and units lost in the others' moves, until the list sums them up.
+    lost: (usize, usize),
     /// The turn whose notices were last appended, so each turn logs once.
     notice_turn: Option<i16>,
     /// New notices arrived since the log or overlay was last dismissed.
@@ -991,6 +1004,10 @@ impl Client {
             closed: false,
             advancing: false,
             notice_log: Vec::new(),
+            chronicle: watch::Chronicle::default(),
+            sight_seen: 0,
+            dispatch_listed: 0,
+            lost: (0, 0),
             notice_turn: None,
             notice_unread: false,
             event_boxes: Vec::new(),
@@ -1254,6 +1271,7 @@ impl Client {
     fn notice_overlay(&self) -> bool {
         self.enhancements.notice_overlay
             && self.side_x().is_none()
+            && !self.list_shown()
             && self.notice_unread
             && self.modal.is_none()
             && !self.city_open
@@ -1297,6 +1315,8 @@ impl Client {
     }
     fn reset_notices(&mut self) {
         self.notice_log.clear();
+        self.chronicle = watch::Chronicle::default();
+        (self.sight_seen, self.dispatch_listed, self.lost) = (0, 0, (0, 0));
         self.notice_turn = None;
         self.notice_unread = false;
         self.event_boxes.clear();
@@ -1336,6 +1356,12 @@ impl Client {
             }
             return;
         }
+        if self.own_list() {
+            for words in std::mem::take(&mut self.event_boxes) {
+                self.list_event(v, &words);
+            }
+            return;
+        }
         if self.event_boxes.is_empty()
             || self.modal.is_some()
             || self.city_open
@@ -1367,6 +1393,12 @@ impl Client {
             self.sync_ending(&v);
         }
         self.hear_dispatches(&v);
+        self.list_the_others_moves(&v);
+        if self.own_list() {
+            // It tells them all; what asks for something is a decision and keeps its box.
+            self.dispatches.clear();
+            self.news.clear();
+        }
         self.open_dispatches(&v);
         self.open_news(&v);
         self.sync_event_boxes(&v);
@@ -1376,6 +1408,7 @@ impl Client {
         self.open_golden_age(&v);
         self.notice_turn = Some(turn);
         let mut told = lines.into_iter();
+        let logged = self.notice_log.len();
         for n in &v.notices {
             let line = if news::is_news(n) {
                 told.next().unwrap_or_default()
@@ -1384,6 +1417,10 @@ impl Client {
             };
             self.notice_log.push((turn, line));
         }
+        let news: Vec<String> = (self.notice_log[logged..].iter())
+            .map(|l| l.1.clone())
+            .collect();
+        self.list_news(&v, &news);
         let excess = self.notice_log.len().saturating_sub(MESSAGE_LOG_CAP);
         self.notice_log.drain(..excess);
         self.notice_unread = true;
@@ -2167,6 +2204,7 @@ impl Client {
                 if self.list_click(x, y) {
                     return Ok(());
                 }
+                self.chronicle.forget_the_place();
                 if self.minimap_click(x, y) {
                     return Ok(());
                 }
@@ -2245,10 +2283,17 @@ impl Client {
         if let Some(result) = self.watch_key(key) {
             return result;
         }
+        if self.map_surface() && self.list_shown() && matches!(key, "PageUp" | "PageDown") {
+            self.scroll_list(if key == "PageUp" { 8 } else { -8 });
+            return Ok(());
+        }
+        if !self.watching() {
+            self.chronicle.forget_the_place();
+        }
         if key == "Alt+Enter" {
             return self.action(Action::FullScreen);
         }
-        if key == "F10" && self.map_surface() {
+        if key == "F10" && (self.map_surface() || self.menu_over_question()) {
             self.menu = Some(0);
             self.menu_row = Some(0);
             return Ok(());
@@ -2552,6 +2597,11 @@ impl Client {
                             choice.picked = false;
                         }
                     }
+                }
+            }
+            Action::TotppRules => {
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    choice.totpp_rules = !choice.totpp_rules;
                 }
             }
             Action::Seats(seat) => self.choose_seat(seat),
@@ -3678,6 +3728,18 @@ impl Client {
             Action::ZoomSet(f) => {
                 self.zoom = f.clamp(ZOOM_MAX_OUT, ZOOM_MAX_IN);
                 self.center();
+            }
+            Action::Events => {
+                self.enhancements.hide_events = !self.enhancements.hide_events;
+                let shown = if self.enhancements.hide_events {
+                    "hidden; what it tells opens boxes"
+                } else {
+                    "shown"
+                };
+                self.status = match storage::save_enhancements(&self.saves, &self.enhancements) {
+                    Ok(()) => format!("The list of events is {shown}."),
+                    Err(why) => format!("The list of events is {shown} (not saved: {why})."),
+                };
             }
             Action::Grid => {
                 self.grid = !self.grid;
@@ -4927,7 +4989,7 @@ impl Client {
                     Action::Cancel,
                 );
             }
-            return b;
+            return self.asking_buttons(b);
         }
         if self.city_open {
             return self.city_buttons();
@@ -5154,7 +5216,14 @@ impl Client {
                     .map(|p| {
                         let file = p.rsplit('/').next().unwrap_or(p);
                         let stem = file.rsplit_once('.').map_or(file, |(s, _)| s);
-                        format!("ToT Engine — {stem} · experimental scenario")
+                        // Whose game it is; nobody's when it is watched.
+                        let own = l.session.view().observation.civ;
+                        let people = l.session.names_of(own).plural;
+                        if self.watching() || people.is_empty() {
+                            format!("ToT Engine — {stem}")
+                        } else {
+                            format!("ToT Engine — {stem} · {people}")
+                        }
                     });
                 let tribe = self.tribe_name();
                 let name = if let Some(name) = &scenario {
@@ -5171,18 +5240,7 @@ impl Client {
                 // The current round in the title keeps the turn visible
                 // through opponent phases (#283).
                 // Scenario dates read as the original writes them (#330).
-                // A watched game is a round ahead of what is told: one date, the one being told.
-                if let Some(when) = self.told_when() {
-                    return format!("{name} · {when}");
-                }
-                match self
-                    .view()
-                    .map(|v| (v.observation.turn, self.date_label(&v.observation)))
-                {
-                    Some((turn, Some(date))) => format!("{name} · {date} · Turn {turn}"),
-                    Some((turn, None)) if turn > 0 => format!("{name} · Turn {turn}"),
-                    _ => name.to_string(),
-                }
+                self.title_line(name)
             },
         );
         // Layout B (#310/#314): with a game loaded the title sits at the right
@@ -5309,6 +5367,7 @@ impl Client {
             for line in lines {
                 draws.push(text(x + 16., y + 38., line, style::TYPE_SMALL, style::TEXT));
             }
+        } else if self.asking_draw(&mut draws) {
         } else if let Some(modal) = &self.modal {
             style::modal(&mut draws, 180., 105., 664., 550., self.loaded.is_some());
             // Advisors and reports carry the date, as the original's do.
@@ -5352,7 +5411,7 @@ impl Client {
                     Modal::Science => "Science advisor",
                     Modal::Notice { title, .. } => title,
                     Modal::Help => "Keys",
-                    Modal::Contacts => "Known contacts",
+                    Modal::Contacts => "Foreign Minister",
                     Modal::Talks => "Peace talks",
                     Modal::Messages => "Messages",
                     Modal::Settings => "Enhancements (optional, off by default)",
@@ -5461,94 +5520,6 @@ impl Client {
                         ));
                     }
                     Err(why) => draws.push(text(212., 570., why, style::TYPE_SMALL, style::WARN)),
-                }
-            }
-            if let Modal::Purchase { quote, .. } = modal {
-                let lines = [
-                    format!("Buy {}", self.item_name(quote.item)),
-                    format!("Cost: {} gold · treasury: {}", quote.price, quote.treasury),
-                    if quote.treasury >= quote.price {
-                        format!("Treasury after purchase: {}", quote.treasury - quote.price)
-                    } else {
-                        format!(
-                            "Need {} more gold",
-                            i64::from(quote.price) - i64::from(quote.treasury)
-                        )
-                    },
-                    format!("Shields: {} → {}", quote.stored, quote.required),
-                    "The item completes during the next production phase.".into(),
-                    if quote.price > quote.treasury {
-                        "Insufficient treasury. Purchase is unavailable."
-                    } else {
-                        "Confirm to pay and fill the shield box."
-                    }
-                    .into(),
-                ];
-                for (i, line) in lines.iter().enumerate() {
-                    draws.push(text(
-                        212.,
-                        190. + i as f64 * 40.,
-                        line,
-                        style::TYPE_BODY,
-                        style::TEXT,
-                    ));
-                }
-            }
-            if let Modal::Sale { preview, .. } = modal {
-                let q = preview.quote;
-                let a = preview.before;
-                let b = preview.after;
-                let lines = [
-                    format!(
-                        "Sell {} · refund {} gold",
-                        self.item_name(-(q.improvement as i8)),
-                        q.income
-                    ),
-                    format!("Treasury: {} → {}", q.treasury, q.treasury + q.income),
-                    "Removes this city's building and its effects.".into(),
-                    format!(
-                        "Food surplus: {:+} → {:+} · shields: {} → {}",
-                        a.food_surplus, b.food_surplus, a.net_shields, b.net_shields
-                    ),
-                    format!(
-                        "Tax: {} → {} · science: {} → {}",
-                        a.taxes, b.taxes, a.science, b.science
-                    ),
-                    format!(
-                        "Luxury: {} → {} · upkeep: {} → {}",
-                        a.luxuries, b.luxuries, a.upkeep, b.upkeep
-                    ),
-                    format!(
-                        "Happy: {} → {} · unhappy: {} → {}",
-                        a.happy, b.happy, a.unhappy, b.unhappy
-                    ),
-                    "Single-city sale. One improvement sale per turn.".into(),
-                ];
-                for (i, line) in lines.iter().enumerate() {
-                    draws.push(text(
-                        212.,
-                        180. + i as f64 * 40.,
-                        line,
-                        style::TYPE_BODY,
-                        style::TEXT,
-                    ));
-                }
-            }
-            if matches!(
-                modal,
-                Modal::Confirm {
-                    command: Command::Occupy { .. } | Command::OccupySure { .. },
-                    ..
-                }
-            ) {
-                for (i, line) in CAPTURE_EFFECTS.iter().enumerate() {
-                    draws.push(text(
-                        212.,
-                        220. + i as f64 * 30.,
-                        line,
-                        style::TYPE_BODY,
-                        style::TEXT,
-                    ));
                 }
             }
             if matches!(
@@ -5800,6 +5771,77 @@ impl Client {
             route,
         }
     }
+    /// "West Romans: May 430, turn 1 of 111". A watched game is a round ahead of what is told, and says what is told.
+    fn title_line(&self, name: &str) -> String {
+        let Some(v) = self.view() else {
+            return name.to_string();
+        };
+        let (date, turn) = self
+            .told_date()
+            .unwrap_or_else(|| (self.date_label(&v.observation), v.observation.turn));
+        if date.is_none() && turn <= 0 {
+            return name.to_string();
+        }
+        let date = date.map_or_else(String::new, |d| format!("{d}, "));
+        let last = self.last_turn().filter(|last| *last >= turn);
+        let last = last.map_or_else(String::new, |last| format!(" of {last}"));
+        format!("{name}: {date}turn {turn}{last}")
+    }
+    fn purchase_lines(&self, quote: &engine::city_production::HurryQuote) -> Vec<String> {
+        [
+            format!("Buy {}", self.item_name(quote.item)),
+            format!("Cost: {} gold · treasury: {}", quote.price, quote.treasury),
+            if quote.treasury >= quote.price {
+                format!("Treasury after purchase: {}", quote.treasury - quote.price)
+            } else {
+                format!(
+                    "Need {} more gold",
+                    i64::from(quote.price) - i64::from(quote.treasury)
+                )
+            },
+            format!("Shields: {} → {}", quote.stored, quote.required),
+            "The item completes during the next production phase.".into(),
+            if quote.price > quote.treasury {
+                "Insufficient treasury. Purchase is unavailable."
+            } else {
+                "Confirm to pay and fill the shield box."
+            }
+            .into(),
+        ]
+        .into()
+    }
+
+    fn sale_lines(&self, preview: &engine::city_production::SalePreview) -> Vec<String> {
+        let (q, a, b) = (preview.quote, preview.before, preview.after);
+        [
+            format!(
+                "Sell {} · refund {} gold",
+                self.item_name(-(q.improvement as i8)),
+                q.income
+            ),
+            format!("Treasury: {} → {}", q.treasury, q.treasury + q.income),
+            "Removes this city's building and its effects.".into(),
+            format!(
+                "Food surplus: {:+} → {:+} · shields: {} → {}",
+                a.food_surplus, b.food_surplus, a.net_shields, b.net_shields
+            ),
+            format!(
+                "Tax: {} → {} · science: {} → {}",
+                a.taxes, b.taxes, a.science, b.science
+            ),
+            format!(
+                "Luxury: {} → {} · upkeep: {} → {}",
+                a.luxuries, b.luxuries, a.upkeep, b.upkeep
+            ),
+            format!(
+                "Happy: {} → {} · unhappy: {} → {}",
+                a.happy, b.happy, a.unhappy, b.unhappy
+            ),
+            "Single-city sale. One improvement sale per turn.".into(),
+        ]
+        .into()
+    }
+
     fn feedback(&self) -> String {
         match self.status.as_str() {
             "moved" => "Unit moved".into(),
@@ -5996,7 +6038,6 @@ impl Client {
     }
     fn map_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
         let o = &v.observation;
-        let color = chrome::civ_color;
         let (mx, my, mw, mh) = self.map_rect();
         let point = |x: u16, y: u16| {
             (
@@ -6007,10 +6048,6 @@ impl Client {
         let grid = (o.w2, o.h, o.wraps);
         // View > Show Hidden Terrain is open (a presentation pass only).
         let bare = self.hidden_terrain();
-        // The marks and names on a small map shrink with it, as the original's do (`0x468100`); below
-        // five pixels a name is left out (client policy: nobody could read it).
-        let m = self.zoom.min(1.);
-        let name_size = (f64::from(style::TYPE_SMALL) * m).round() as u32;
         // What the original leaves out of a small map (`0x464ebc`, its zoom argument): rivers at
         // level -7, buildings and pollution from -5 down, coasts under -4, the rest from -4 down.
         let level = (self.zoom - 1.) / ZOOM_STEP;
@@ -6253,94 +6290,11 @@ impl Client {
         }
         // A watched game shows its own stage.
         let bare = bare || self.watching();
-        for c in o.cities.iter().filter(|_| !bare) {
-            let (px0, py) = point(c.x, c.y);
-            for px in self.copies(o, px0) {
-                if !self.in_view(px, py) {
-                    continue;
-                }
-                draws.push(Draw::Sprite {
-                    x: px - 32. * self.zoom,
-                    y: py - 34. * self.zoom,
-                    w: 64. * self.zoom,
-                    h: 48. * self.zoom,
-                    sprite: self.city_sprite(c.owner, c.size, (c.x, c.y), c.size > 4),
-                });
-                draws.push(rect(
-                    px - 5. * m,
-                    py - 30. * m,
-                    10. * m,
-                    8. * m,
-                    color(c.owner),
-                ));
-                if name_size >= 5 {
-                    draws.push(text(
-                        px - 30. * m,
-                        py + 20. * m,
-                        &c.name,
-                        name_size,
-                        color(c.owner),
-                    ));
-                }
-            }
+        if !bare {
+            self.marks_draw(draws, v);
         }
-        for u in self.display_units(v).into_iter().filter(|_| !bare) {
-            let (px0, py) = point(u.x, u.y);
-            for px in self.copies(o, px0) {
-                if !self.in_view(px, py) {
-                    continue;
-                }
-                let selected = self.active.is_some_and(|e| e.slot == u.index);
-                draws.push(Draw::UnitSprite {
-                    x: px - 32. * self.zoom,
-                    y: py - 48. * self.zoom,
-                    w: 64. * self.zoom,
-                    h: 64. * self.zoom,
-                    sprite: format!("unit-{}", u.type_id),
-                    unit: u.index,
-                    own: u.owner == o.civ,
-                    selected,
-                    moves_left: u.moves_left,
-                    blink: selected
-                        && self.moving
-                        && u.moves_left > 0
-                        && self.focused
-                        && self.modal.is_none()
-                        && v.phase == Phase::Human
-                        && v.decision.is_none(),
-                });
-                draws.push(rect(
-                    px - 4. * m,
-                    py - 45. * m,
-                    9. * m,
-                    10. * m,
-                    color(u.owner),
-                ));
-                if v.automated.contains(&u.index) && name_size >= 5 {
-                    // The original's shield has a `*` for the letter of the orders (`0x535fc3`).
-                    draws.push(text(px - 3. * m, py - 44. * m, "*", name_size, "#14110f"));
-                }
-                if let Some((_, hp, max)) =
-                    v.unit_health.iter().find(|(slot, _, _)| *slot == u.index)
-                {
-                    let ratio = f64::from(*hp) / f64::from((*max).max(1));
-                    let (bx, by, bw, bh) = (px - 18. * m, py - 52. * m, 36. * m, 4. * m);
-                    draws.push(rect(bx, by, bw, bh, "#322a25"));
-                    draws.push(rect(
-                        bx,
-                        by,
-                        bw * ratio,
-                        bh,
-                        if ratio > 0.6 {
-                            style::MOVE_OK
-                        } else if ratio > 0.3 {
-                            style::MOVE_SOME
-                        } else {
-                            style::MOVE_NONE
-                        },
-                    ));
-                }
-            }
+        if !self.watching() {
+            self.mark_draw(draws, v);
         }
         let cursor = if self.moving { None } else { self.inspect };
         if let Some((x, y)) = cursor {

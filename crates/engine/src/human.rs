@@ -477,6 +477,10 @@ pub struct HumanView {
     /// this session: a client shows the last `dispatch_serial - seen`.
     pub dispatches: Vec<Dispatch>,
     pub dispatch_serial: u64,
+    /// What the person's civ saw of the others' moves since their last turn ended, oldest first, and how much in this
+    /// session, as with the dispatches.
+    pub sights: Vec<Seen>,
+    pub sight_serial: u64,
     pub units: Vec<Entity>,
     /// Slots of the own units marked automated (`K`, [`crate::automate`]).
     pub automated: Vec<usize>,
@@ -583,6 +587,7 @@ pub struct HumanSession {
     event_serial: u64,
     /// News of the computer civs and the talk that waits for an answer.
     foreign: Box<Foreign>,
+    sights: Sights,
     /// Entries of the event engine's text log already examined.
     event_cursor: usize,
     /// Nobody plays: every civ has a computer player ([`HumanSession::watch_scenario`]).
@@ -606,13 +611,15 @@ impl Origin {
     fn descriptor(&self) -> String {
         match self {
             Self::Generated(config) => config.descriptor(),
-            Self::Scenario(s) => format!(
-                "scenario {} {} {:016x} {}",
-                crate::scenario::hex(s.path.as_bytes()),
-                s.len,
-                s.fingerprint,
-                s.seed
-            ),
+            Self::Scenario(s) => {
+                format!(
+                    "scenario {} {} {:016x} {}",
+                    crate::scenario::hex(s.path.as_bytes()),
+                    s.len,
+                    s.fingerprint,
+                    s.seed
+                ) + if s.all_maps { " all-maps" } else { "" }
+            }
         }
     }
 }
@@ -625,6 +632,8 @@ pub struct ScenarioOrigin {
     pub len: usize,
     pub fingerprint: u64,
     pub seed: u64,
+    /// The game is played on all maps of the file ([`crate::several_maps`]); the word `all-maps` ends its setup.
+    pub all_maps: bool,
 }
 
 impl ScenarioOrigin {
@@ -635,11 +644,17 @@ impl ScenarioOrigin {
         let len = f.next()?.parse().ok()?;
         let fingerprint = u64::from_str_radix(f.next()?, 16).ok()?;
         let seed = f.next()?.parse().ok()?;
+        let all_maps = match f.next() {
+            None => false,
+            Some("all-maps") => true,
+            Some(_) => return None,
+        };
         f.next().is_none().then_some(Self {
             path,
             len,
             fingerprint,
             seed,
+            all_maps,
         })
     }
 }
@@ -740,10 +755,12 @@ impl HumanSession {
             None,
             ScenarioKnowledgeRecipe::EngineSightV1,
             None,
+            false,
         )
     }
 
     /// `mode`: how the game starts; `None` as before #874, when no scenario's save resumed.
+    #[allow(clippy::too_many_arguments)]
     fn scenario_with_knowledge(
         input: ScenarioInput<'_>,
         human: u8,
@@ -752,6 +769,7 @@ impl HumanSession {
         projection: Option<crate::saved_knowledge::SavedMapKnowledge>,
         recipe: ScenarioKnowledgeRecipe,
         mode: Option<ScenarioStartMode>,
+        all_maps: bool,
     ) -> Result<Self, String> {
         let ScenarioInput {
             path,
@@ -773,7 +791,7 @@ impl HumanSession {
                 }
             }
         };
-        let (mut game, resumed) = Game::scenario_human(
+        let (mut game, resumed) = Game::scenario_human_on(
             path,
             save,
             seed,
@@ -782,6 +800,7 @@ impl HumanSession {
             human,
             projection.is_none(),
             mode,
+            all_maps,
         )?;
         if policy == crate::campaign::AiPolicy::OriginalUnits1 {
             game.take_over_plans(save, resumed)?;
@@ -797,6 +816,7 @@ impl HumanSession {
             len: save.len(),
             fingerprint: crate::player::fnv64(save),
             seed,
+            all_maps,
         });
         let initial = match projection {
             Some(p) => InitialKnowledge::Saved(p, recipe),
@@ -853,6 +873,28 @@ impl HumanSession {
             ScenarioKnowledgeRecipe::EngineSightV1
         };
         Self::scenario_initialized_recipe(input, human, policy, seed, dependencies, recipe)
+    }
+
+    /// [`Self::scenario_initialized_current`] on all maps of the file ([`crate::several_maps`]); it knows what the engine
+    /// sees at the start, not a saved view.
+    pub fn scenario_on_all_maps(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        let recipe = ScenarioKnowledgeRecipe::EngineSightV1;
+        Self::scenario_initialized_as(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            recipe,
+            false,
+            true,
+        )
     }
 
     /// Explicit opt-in for inspecting a saved round with per-civilization
@@ -1555,11 +1597,21 @@ impl HumanSession {
         dependencies: &str,
         recipe: ScenarioKnowledgeRecipe,
     ) -> Result<Self, String> {
-        Self::scenario_initialized_as(input, human, policy, seed, dependencies, recipe, false)
+        Self::scenario_initialized_as(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            recipe,
+            false,
+            false,
+        )
     }
 
     /// `fresh`: the checkpoint this restores began a scenario's save with a fresh turn, as every
     /// build before #874 did, and goes on so.
+    #[allow(clippy::too_many_arguments)]
     fn scenario_initialized_as(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1568,7 +1620,11 @@ impl HumanSession {
         dependencies: &str,
         recipe: ScenarioKnowledgeRecipe,
         fresh: bool,
+        all_maps: bool,
     ) -> Result<Self, String> {
+        if all_maps && recipe != ScenarioKnowledgeRecipe::EngineSightV1 {
+            return Err("a saved view knows the first map alone".into());
+        }
         if !dependencies.starts_with("totengine-scenario-dependencies 1\n")
             || dependencies.len() > 128 * 1024
         {
@@ -1657,6 +1713,7 @@ impl HumanSession {
             projection,
             base_recipe,
             Some(mode),
+            all_maps,
         )?;
         if matches!(
             base_recipe,
@@ -1728,6 +1785,7 @@ impl HumanSession {
             len: 0,
             fingerprint: 0,
             seed: 7,
+            all_maps: false,
         });
         let initial = InitialKnowledge::Engine { resumed: false };
         let policy = crate::campaign::AiPolicy::OriginalUnits1;
@@ -1843,6 +1901,7 @@ impl HumanSession {
             event_texts: Vec::new(),
             event_serial: 0,
             foreign: Box::default(),
+            sights: Sights::default(),
             event_cursor: 0,
             watch: None,
             replaying: false,
@@ -2024,7 +2083,17 @@ impl HumanSession {
 
     /// Asks for [`Command::Corrections`] where these rules need any and nothing has been played.
     pub fn ask_corrections(&mut self) -> Result<(), &'static str> {
-        let which = self.may_correct();
+        self.ask_corrections_but(0)
+    }
+
+    /// Whether this game follows the rules its scenario asks ToTPP for ([`crate::totpp`]).
+    pub fn follows_totpp_rules(&self) -> bool {
+        self.game.world.corrections & crate::totpp::ALL_PARTS != 0
+    }
+
+    /// The same without those in `unwanted`, which a player may leave out ([`crate::totpp::ALL_PARTS`]).
+    pub fn ask_corrections_but(&mut self, unwanted: u32) -> Result<(), &'static str> {
+        let which = self.may_correct() & !unwanted;
         if which == 0 {
             return Ok(());
         }
@@ -2065,6 +2134,10 @@ impl HumanSession {
         self.may_choose_rules()
             && !self.game.world.terrain_closed
             && (0..4).any(|map| crate::terrain_work::closed_terrains(&self.game.rules, map) != 0)
+    }
+
+    pub(crate) fn world_maps(&self) -> usize {
+        self.game.world.map.maps()
     }
 
     /// The maps this unit can go to from where it stands ([`Command::Cross`]), in map order, and whether each is open
@@ -2655,6 +2728,8 @@ impl HumanSession {
             event_serial: self.event_serial,
             dispatches: self.foreign.dispatches.clone(),
             dispatch_serial: self.foreign.serial,
+            sights: self.sights.list.clone(),
+            sight_serial: self.sights.serial,
             units: self
                 .game
                 .world
@@ -3531,6 +3606,7 @@ impl HumanSession {
             // Boxes already shown during this turn are not repeated next turn.
             self.event_texts.clear();
             self.foreign.dispatches.clear();
+            self.sights.list.clear();
             self.next_civ();
         }
         self.hear_emissaries();
@@ -3590,14 +3666,7 @@ impl HumanSession {
                 self.game.close_terrain(self.human);
             }
             Command::Corrections { which } => {
-                // The other maps are taken when asked for, but not offered yet.
-                let may = self.may_correct();
-                let maps = if self.may_choose_rules() && self.game.world.lives_elsewhere() {
-                    crate::several_maps::ALL_MAPS
-                } else {
-                    0
-                };
-                if which == 0 || which & !(may | maps) != 0 {
+                if which == 0 || which & !self.may_correct() != 0 {
                     return Err("this game has begun, or its rules have no such correction");
                 }
                 self.game.correct(self.human, which)?;
@@ -3622,7 +3691,8 @@ impl HumanSession {
                 if !matches!(self.decision, Some(Decision::Ransom { id, .. }) if id == decision) {
                     return Err("no such ransom");
                 }
-                self.game.answer_ransom(pay)?;
+                // The barbarians' visit goes on: the city may fall now.
+                self.seeing(0, |s| s.watched(0, |game| game.answer_ransom(pay)))?;
                 self.decision = None;
             }
             Command::AnswerEmissary { decision, yes } => self.answer_emissary(decision, yes)?,
@@ -4013,7 +4083,11 @@ mod staged_round;
 use staged_round::StagedRound;
 
 mod watch;
-pub use watch::{Pact, Sight, WatchStep};
+pub use watch::{Sight, Standing, WatchStep};
+
+mod seen;
+pub use seen::Seen;
+use seen::Sights;
 
 mod dispatch;
 pub use crate::native_ai::parley::About;

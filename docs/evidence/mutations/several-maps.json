@@ -143,5 +143,15 @@
   "the header's seed for all",
   "            tiles.resource_seed = map.seed;\n",
   ""
+ ],
+ [
+  "worked tiles with their map",
+  "                *at = split(*at).1;\n",
+  ""
+ ],
+ [
+  "present units with their map",
+  "                unit.position = split(unit.position).1;\n",
+  ""
  ]
 ]

@@ -87,7 +87,7 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 5. **Foreign Minister**: done (`docs/tracks/fragments/minister-and-saves.md`).
 6. **Before the attack**, the question to a tired unit, and promotion: done with 5.
 7. **Autosave each turn, City Report Options**: done with 5.
-8. **An audience of one's own**: exchange, gifts, alliance, tribute. Large, and it touches rules: how a computer civ answers must be read in the program first.
+8. **An audience of one's own**: exchange, gifts, alliance, tribute. Large, and it touches rules: how a computer civ answers must be read in the program first. Plan: `docs/tracks/audience-plan.md`.
 9. Demographics as in the original; the city's waste and corruption; the map of supported units.
 10. Casualties (the engine must keep them, and saved games with it), historians, rating and hall of fame.
 11. Spaceships, films, automatic production, archaeologists.

@@ -1,6 +1,6 @@
 # Caesar's Gallic Wars, played as Caesar by hand
 
-**Not won yet** (2026-12-28). Five games begun, none won. The best stood at 32 points in July 52 B.C.; 50 are a marginal
+**Not won yet** (2026-12-28). Five games that count, none won, and a sixth used as a drill. The best stood at 32 points in July 52 B.C.; 50 are a marginal
 victory, 70 a decisive one, 76 can be had. The scenario is by TheNamelessOne.
 
 The original's AI (`original-units-1`) plays the other peoples. House rules of the author kept: only the Romans, and the
@@ -22,6 +22,10 @@ What a reader should know about how these games were played:
 | 4 | 31 | `35041cf3` | stopped on turn 78 | 28 (32 on turn 75) |
 | 5 | 41 | `35041cf3` | put aside on turn 70 of 106 | 22 (25 on turn 66) |
 
+Game 6 (seed 51) does not count. From turn 12 it was played over and over from one save, to try a general that marches and storms by itself in an
+order given to it. Its best run had 11 points on turn 34, where game 5 by hand had 14; its last had 10 on turn 36, against 17. It
+seldom loses a stack at night but lets men wait too long. So the opening stays with the hand.
+
 Taken back: game 4 from turn 46 to turn 43 (the revolt of Ambiorix met only eight men in Nemotecena and twelve in Samarobriva); game 5 from
 turn 50 to turn 49 (48 men slept in the open without a legion and died).
 
@@ -40,6 +44,9 @@ turn 50 to turn 49 (48 men slept in the open without a legion and died).
   most towns, and seven points were gone within three turns.
 - Every lost legion brings unrest and disbands men elsewhere. More luxury ends the unrest the same day.
 - Brittany is closed by deep forest on the land side; its way in is by sea from Namnetum, and the Veneti crews are veterans.
+
+- A single hidden spearman beside the road stops a whole column by his zone of control. He has to be worn down first, even if the odds
+  of each man are poor.
 
 ## The plan as it stands
 

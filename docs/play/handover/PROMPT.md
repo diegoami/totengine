@@ -20,14 +20,15 @@ You lead the work of **winning the scenarios of ToTEngine** and have helpers (su
    It has to end in a decisive victory on the recorded board. If it does not, stop and tell me.
 4. Tell me in ten lines what you found, how many cores the machine has, and how you divide the work. Then begin without waiting.
 
-**The first work, one helper each, as many at once as the machine bears** (a judged series wants the machine for itself):
+**The first work, one helper each, as many at once as the machine bears.** A judged series and the count want the machine for themselves; playing by hand costs little. Begin with A, B and D.
 
 | | Task | Done when |
 | --- | --- | --- |
-| A | **Napoléon I as France, by hand, a fresh game on a new seed**, with the lessons of the first: coast held, regiments at home inland, the allies' recruits brought over every month, fewer guns and more regiments | won (10 of 13 cities), with a plan in ten points, the diary and the record; or an honest account of why not |
-| B | **Caesar's Gallic Wars as Rome, by hand**: siege works are possible now; stop at fifteen conquests until ready for the revolt | 50 points or more, plan, diary, record; or an honest account |
-| C | **The British in the American Revolution**: the program wins 17 of 48 practice games | a program that wins at least 16 of 24 fresh games, or a finding that says why it cannot |
-| D | **The characters of West Rome and the Falklands on the rules of today**, if `characters.md` says that this is still open | judged as it is written there |
+| A | **Napoléon I as France, by hand, a fresh game on a new seed.** The first got as far as the peace of Tilsit and then lost the coast. Its lessons, in `player.md`: garrisons on the coast, regiments at home inland, the allies' recruits brought over every month, fewer guns and more regiments | 10 of 13 cities, with a plan in ten points, the diary and the record; or an honest account of why not |
+| B | **Caesar's Gallic Wars as Rome, by hand.** Best so far 32 points, 50 are needed. `caesar.md` begins with what stands between: 50 cannot be had without the great revolt, and 15 points lie beyond the sea. Nobody has tried the ships or the siege works | 50 points or more, plan, diary, record; or an honest account |
+| C | **The British in the American Revolution**: the program wins 17 of 48 practice games. The notes in `characters.md` propose a character instead, by a sheet with `sells` and `road` and perhaps no code | a program or a character that passes a judgement whose criterion was pushed first; or a finding that says why it cannot |
+| D | **The characters of West Rome and the Falklands on the rules of today**: a check, two commands, about half an hour, in `characters.md` | both tables written down, the manual true |
+| E | **The guide to scenarios counted anew**: one command, `tools/guide_again.py`, 16 hours of computing divided by the cores. At night, when nothing else runs | `docs/scenario-guide.md` renewed on one commit, and the text for issue 896 |
 
 After these, choose by yourself, in this order: the American Civil War, Alexander the Great, then the scenarios that `docs/scenario-readmes.md` marks as done and that say how they are won. A scenario that was won by hand becomes a program; a program that was judged well becomes a character to watch.
 

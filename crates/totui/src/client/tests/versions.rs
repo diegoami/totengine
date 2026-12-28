@@ -412,6 +412,36 @@ fn choice_civ(c: &Client) -> u8 {
     c.view().unwrap().observation.civ
 }
 
+/// The person ends one turn after the other until `turn`.
+fn idle_until(game: &mut HumanSession, civ: u8, turn: i16) {
+    for _ in 0..4000 {
+        let v = game.view();
+        if v.observation.turn >= turn {
+            return;
+        }
+        if v.phase == Phase::Opponents {
+            game.advance(64);
+            continue;
+        }
+        let command = match v.decision {
+            Some(Decision::Research { id, available, .. }) => Command::Research {
+                decision: id,
+                advance: available[0],
+            },
+            Some(other) => panic!("{other:?}"),
+            None => Command::EndTurn,
+        };
+        let request = engine::human::Request {
+            civ,
+            revision: game.view().revision,
+            id: game.next_request_id().unwrap(),
+            command,
+        };
+        game.submit(request).unwrap();
+    }
+    panic!("turn {turn} does not come");
+}
+
 /// The House Divided has winter from turn 8 and spring from turn 13: the ground costs more, the game says so, and a saved
 /// game comes back the same.
 #[test]
@@ -456,34 +486,7 @@ fn installed_seasons_change_in_a_house_divided() {
     let civ = 1;
     let mut game =
         crate::seat::begin(&resources, &files, civ, AiPolicy::BuiltIn1, 3, &identity).unwrap();
-    let send = |game: &mut HumanSession, command| {
-        let request = engine::human::Request {
-            civ,
-            revision: game.view().revision,
-            id: game.next_request_id().unwrap(),
-            command,
-        };
-        game.submit(request).map(|_| ())
-    };
-    for _ in 0..400 {
-        let v = game.view();
-        if v.observation.turn >= 9 {
-            break;
-        }
-        if v.phase == Phase::Opponents {
-            game.advance(64);
-            continue;
-        }
-        let command = match v.decision {
-            Some(Decision::Research { id, available, .. }) => Command::Research {
-                decision: id,
-                advance: available[0],
-            },
-            Some(other) => panic!("{other:?}"),
-            None => Command::EndTurn,
-        };
-        send(&mut game, command).unwrap();
-    }
+    idle_until(&mut game, civ, 9);
     assert_eq!((game.view().observation.turn, cost(&game)), (9, "2".into()));
     let text = game.checkpoint(&identity);
     let source = Some((&files.bytes[..], files.event_engine()));
@@ -493,4 +496,42 @@ fn installed_seasons_change_in_a_house_divided() {
         (again.checkpoint(&identity), cost(&again)),
         (text, "2".into())
     );
+}
+
+/// Napoleon's scripts say in November and in April that the files change: roads are slower in winter. A game saved in winter
+/// comes back the same.
+#[test]
+fn installed_seasons_change_by_the_words_of_napoleons_scripts() {
+    let path = "Scenario/Napoleon/Napoleon.scn";
+    let Some(home) = installed(path) else {
+        return;
+    };
+    let (resources, files) = Resources::load_scenario(Path::new(&home), path).unwrap();
+    let identity = resources.scenario_identity();
+    let civ = 1;
+    let mut game =
+        crate::seat::begin(&resources, &files, civ, AiPolicy::BuiltIn1, 3, &identity).unwrap();
+    let road = |g: &HumanSession| {
+        let cosmic = g.rules_in_force().section("COSMIC").unwrap();
+        cosmic.rows[0][0].clone()
+    };
+    // The game begins in August 1805.
+    for (turn, steps) in [(3, "3"), (4, "2"), (8, "2"), (9, "3")] {
+        idle_until(&mut game, civ, turn);
+        assert_eq!(
+            (game.view().observation.turn, road(&game)),
+            (turn, steps.into())
+        );
+        if turn == 4 {
+            let text = game.checkpoint(&identity);
+            let source = Some((&files.bytes[..], files.event_engine()));
+            let again =
+                HumanSession::restore_with(resources.rules.clone(), &identity, &text, source)
+                    .unwrap();
+            assert_eq!(
+                (again.checkpoint(&identity), road(&again)),
+                (text, "2".into())
+            );
+        }
+    }
 }

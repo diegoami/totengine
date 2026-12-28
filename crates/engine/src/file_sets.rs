@@ -41,6 +41,8 @@ pub struct Part {
     pub rules: Option<Arc<Rules>>,
     /// The first that fits holds.
     pub ends: Vec<End>,
+    /// The words by which a script tells the player to go on to this part, from whichever other; empty if none does.
+    pub told: String,
     /// What the part is, for the player: "Winter".
     pub name: String,
 }
@@ -78,6 +80,14 @@ impl Parts {
         };
         if let Some(end) = self.parts[self.at].ends.iter().find(fits) {
             self.due = Some(end.to);
+        }
+    }
+
+    /// A script of the scenario has told the player `text`.
+    pub fn told(&mut self, text: &str) {
+        let asks = |p: &Part| !p.told.is_empty() && text.contains(&p.told);
+        if let Some(part) = self.parts.iter().position(asks) {
+            self.due = Some(part);
         }
     }
 }

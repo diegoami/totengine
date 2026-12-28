@@ -247,6 +247,19 @@ What was done, all of it the host's own waste; the scenario's files are as they 
 Warring States have the same hash before and after; Warring States took 157 and 94 seconds for them. What is left of `onTurn` is the scenario's own arithmetic. The
 original's AI cannot be measured there: it plays on one map only.
 
+## Slice 7: Napoléon's seasons (2026-12-28)
+
+* The author has the player save, run a program and load at each November and April: four files of Rules, summer and winter,
+  and two more for the time when the French have lost a hundred units and march through zones of control no longer.
+  **The game does it by itself now**, by the way that is there for the other scenarios (correction 8388608,
+  `engine::file_sets`), so saved games of before go on in summer as they did.
+* These scenarios have no file of events. The scripts say when: a part can have `told`, the words by which a text of theirs
+  asks for it ("WINTER FILE CHANGES (use bat file ONE)"). The change comes when the player's next turn begins, as with an
+  event; the scripts get the new Rules too. Words in a sound's name or in a script's trouble do not count.
+* The files are known by their marks (`sets.rs`, `EXCHANGED`); with others the start box says that only the first is played.
+* **Seen in the browser:** turn 4 (November 1805) has snow, the author's message and "The rules of the scenario change:
+  Winter"; the road's three steps are two until turn 9 (April). A person's game saved in winter comes back the same.
+
 Not there yet: `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand.
 
-Mutations: `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes` in `docs/evidence/mutations`.
+Mutations: `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told` in `docs/evidence/mutations`.

@@ -1,0 +1,22 @@
+[
+  [
+    "words lead nowhere",
+    "            self.due = Some(part);",
+    "            let _ = part;"
+  ],
+  [
+    "a part without words is meant by all",
+    "!p.told.is_empty() && text.contains(&p.told)",
+    "text.contains(&p.told)"
+  ],
+  [
+    "the whole text has to be the words",
+    "text.contains(&p.told)",
+    "text == p.told"
+  ],
+  [
+    "a due part that is in force begins again",
+    ".filter(|&next| next != parts.at)",
+    ".filter(|_| true)"
+  ]
+]

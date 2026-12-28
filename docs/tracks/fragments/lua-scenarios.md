@@ -394,4 +394,10 @@ games 48 recruits, guards and marshals came over from the second map.
 Found on the way: the seat described the first map's terrain alone, so a program took the last squares of a track on the second map for
 mountains. `terrain_of_maps` and `Seat.ground` have each map's own. The clients and the engine always had it right.
 
-Mutations: `lua-turn`, `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told`, `as-filed`, `as-filed-file`, `as-filed-rules`, `first-round` in `docs/evidence/mutations`.
+**A gun without movement fired without end.** Napoléon's script takes a move from the gun for each shell but never asks whether it has one:
+the original lets go of a unit without movement (its unit loop `0x473127`, *native probe* `tools/ai_human_loop_check.py`), so it is never the active
+one. Here a person could click such a gun and press `k` again and again, and a program likewise; one gun emptied Ulm in a day for 56 francs.
+Now the clients send the key without a unit then, and the seat refuses `pick` and `key` (`HumanSession::may_be_in_hand`). The engine's commands
+themselves take any unit as before, so saved games replay; no correction number.
+
+Mutations: `lua-in-hand`, `lua-in-hand-engine`, `lua-turn`, `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told`, `as-filed`, `as-filed-file`, `as-filed-rules`, `first-round` in `docs/evidence/mutations`.

@@ -942,3 +942,36 @@ fn installed_kyokujitsu_goes_through_its_parts() {
     c.sync_files();
     assert!(shows(&c, "units", "u14.bmp") && shows(&c, "terrain1", "sTerrain1.bmp"));
 }
+
+/// Total War's British start has the British events, also where they stand in place already beside the American ones: then
+/// nothing is drawn by lot.
+#[test]
+fn installed_british_start_has_british_events() {
+    let folder = "Scenario/League/Total_War_1941_1945_TotalWar";
+    for (start, line) in [
+        ("_BR/TotalWar_BR.scn", "BRITISH PLAYER EVENTS"),
+        ("_US/TotalWar_BR.scn", "BRITISH PLAYER EVENTS"),
+        ("_BR/TotalWar_US.scn", "AMERICAN PLAYER EVENTS"),
+        ("_US/TotalWar_US.scn", "AMERICAN PLAYER EVENTS"),
+    ] {
+        let path = format!("{folder}{start}");
+        let Some(home) = installed(&path) else {
+            return;
+        };
+        for seed in 1..5 {
+            let (mut resources, mut files) =
+                Resources::load_scenario(Path::new(&home), &path).unwrap();
+            let civ = tot_kit::parse_sav(&files.bytes).unwrap().player_civ;
+            resources.use_events_of(&mut files, civ);
+            assert_eq!(
+                resources.draw_events(&mut files, seed, None),
+                None,
+                "{path}"
+            );
+            assert!(
+                format!("{:?}", files.events_of_a_new_game()).contains(line),
+                "{path}"
+            );
+        }
+    }
+}

@@ -12,6 +12,9 @@ use crate::sounds::Pcm;
 const RATE: i32 = 44_100;
 /// So many are heard at once, as in the original (`0x59490b`); a new one waits for nobody and is left out.
 const VOICES: usize = 5;
+/// The sum never gets louder than this: it is turned down at once, and up again within about a third of a second.
+const CEILING: f32 = 0.95;
+const RECOVERY: f32 = 0.000_2;
 
 struct Voice {
     pcm: Arc<Pcm>,
@@ -24,6 +27,8 @@ struct Voice {
 struct Mixer {
     voices: Vec<Voice>,
     gain: f32,
+    /// How far the sum is turned down just now, 1 for not at all.
+    held: f32,
     /// Frames of the device in a second.
     rate: f64,
 }
@@ -68,8 +73,13 @@ impl AudioCallback for Mixer {
                 voice.at += step;
             }
         }
-        for sample in out.iter_mut() {
-            *sample = sample.clamp(-1., 1.);
+        for pair in out.as_chunks_mut::<2>().0 {
+            let peak = pair[0].abs().max(pair[1].abs());
+            self.held += (1. - self.held) * RECOVERY;
+            if peak * self.held > CEILING {
+                self.held = CEILING / peak;
+            }
+            pair.iter_mut().for_each(|sample| *sample *= self.held);
         }
         self.voices
             .retain(|v| (v.at as usize) < v.pcm.samples.len() / usize::from(v.pcm.channels));
@@ -103,6 +113,7 @@ impl Speaker {
         let device = audio.open_playback(None, &wanted, |spec| Mixer {
             voices: Vec::new(),
             gain: 0.,
+            held: 1.,
             rate: f64::from(spec.freq.max(1)),
         })?;
         device.resume();
@@ -118,9 +129,12 @@ impl Speaker {
     ) -> Option<String> {
         let heard = self.heard;
         self.heard = cues.iter().map(|c| c.serial).fold(heard, u64::max);
-        if self.failed {
+        // Whoever asks for the test sound has perhaps mended something.
+        let again = |c: &SoundCue| c.serial > heard && c.name == super::sound::TONE;
+        if self.failed && !cues.iter().any(again) {
             return None;
         }
+        self.failed = false;
         let gain = (f32::from(volume) / 10.).powi(2);
         let fresh = cues.iter().filter(|c| c.serial > heard && volume > 0);
         let fresh: Vec<_> = fresh
@@ -134,7 +148,7 @@ impl Speaker {
                 Ok(device) => self.device = Some(device),
                 Err(why) => {
                     self.failed = true;
-                    return Some(why);
+                    return Some(advice(&why, std::path::Path::new("/mnt/wslg").exists()));
                 }
             }
         }
@@ -147,6 +161,16 @@ impl Speaker {
     }
 }
 
+/// What the person can do about it. `wsl`: Linux within Windows, where sound goes through a PulseAudio server of Windows'.
+fn advice(why: &str, wsl: bool) -> String {
+    let why = why.trim().trim_end_matches('.');
+    if wsl {
+        format!("No sound ({why}). Try: sudo apt install libpulse0, then \"wsl --shutdown\" in Windows; or the browser version.")
+    } else {
+        format!("No sound ({why}). Game > Game Options has a test sound, which tries again.")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -155,6 +179,7 @@ mod tests {
         Mixer {
             voices: Vec::new(),
             gain: 1.,
+            held: 1.,
             rate: 44_100.,
         }
     }
@@ -181,18 +206,31 @@ mod tests {
     }
 
     #[test]
-    fn loud_ones_do_not_turn_over_and_the_sixth_is_left_out() {
+    fn five_loud_ones_stay_below_the_ceiling_and_the_sixth_is_left_out() {
         let mut m = mixer();
         for _ in 0..12 {
-            m.add(pcm(44_100, 1, &[30_000; 4]), 0);
+            m.add(pcm(44_100, 1, &[-32_768; 4]), 0);
         }
         assert_eq!(m.voices.len(), VOICES);
         let mut out = [0.; 4];
         m.callback(&mut out);
-        assert_eq!(out, [1.; 4]);
+        let peak = |out: &[f32]| out.iter().fold(0f32, |p, s| p.max(s.abs()));
+        assert!((0.94..=CEILING + 1e-6).contains(&peak(&out)), "{out:?}");
         assert_eq!(m.voices.len(), VOICES, "they go on at the next call");
         m.callback(&mut out);
         assert!(m.voices.is_empty());
+        // One that is not loud is as it was again, a while later.
+        m.callback(&mut vec![0.; 200_000]);
+        m.add(pcm(44_100, 1, &[16_384; 2]), 0);
+        m.callback(&mut out);
+        assert!((peak(&out) - 0.5).abs() < 0.001, "{out:?}");
+    }
+
+    #[test]
+    fn the_advice_names_what_wsl_needs() {
+        let said = advice("dsp: No such audio device.", true);
+        assert!(said.starts_with("No sound (dsp: No such audio device). Try: sudo apt"));
+        assert!(said.len() <= 160 && !advice("x", false).contains("apt"));
     }
 
     #[test]

@@ -105,3 +105,23 @@ Lines per game: `road-judged-3601.jsonl`.
 - The program was mended since the second run: all Hannibals live in one town (Castrum Album) with four guards, and nobody leaves a town for the road when an enemy is near; and the
   Roman forts beside the hill before Rome are beaten first, for their zones of control bar the way (practice seed 41 stood there for 40 days).
 - Practice on this engine: seeds 41 to 53, 3620 and 3621, played after looking at them; with the program as it is now, eight games and eight victories.
+
+**Played on 2026-12-28** from a frozen checkout of commit `81a3d6e`: **24 victories in 24, all with the author's own ending. Criterion met**, in the judge's own lines.
+
+| In the Carthaginian seat, seeds 3701 to 3724 | Author's victory | |
+| --- | ---: | --- |
+| **the program** | **24 of 24** | turns 62 to 203, median 64; 43 to 46 points |
+| the original's AI | 0 of 24 | 18 marginal defeats; 6 games ended by an event before the deadline, after 86 to 189 rounds, with 16 to 21 points |
+| nobody (only ends its turns) | 0 of 24 | all decisive defeats, 10 to 12 points |
+
+| Part | began on turns | median |
+| --- | --- | ---: |
+| 2 | 18 to 46 | 22 |
+| 3 | 25 to 112 | 36 |
+| 4 | 30 to 117 | 44 |
+| 5 | 32 to 200 | 45 |
+
+Two victories came late. In seed 3714 (turn 124) Hadria fell only on turn 112. In seed 3721 Lilybaeum, which begins part 5, stood from turn 46 to turn 200 although 230 archers were in Italy: all men had left
+Sicily and none came back, so the game was won on turn 203 of 204. That is a weakness of the program, mended after the judgement (it keeps eight men in Sicily).
+
+Lines per game: `road-judged-3701.jsonl`, `road-original-ai-3701.jsonl`, `road-idle-3701.jsonl`.

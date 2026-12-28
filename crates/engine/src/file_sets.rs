@@ -43,6 +43,8 @@ pub struct Part {
     pub ends: Vec<End>,
     /// The words by which a script tells the player to go on to this part, from whichever other; empty if none does.
     pub told: String,
+    /// The turns on which its author has the player put it in place, where no event of the file says so.
+    pub turns: Vec<i16>,
     /// What the part is, for the player: "Winter".
     pub name: String,
 }
@@ -63,6 +65,9 @@ pub(crate) struct Parts {
 /// Stands for an event in [`Way::events`] where a script's words have led on, with the part's number added: no file has so
 /// many events.
 const BY_WORD: usize = 1 << 24;
+
+/// The same where a turn has led on, with its number added.
+const BY_TURN: usize = 1 << 25;
 
 impl Parts {
     /// `events` is how many events the file has that the game begins with.
@@ -88,6 +93,14 @@ impl Parts {
         };
         if let Some(end) = self.parts[self.at].ends.iter().find(fits) {
             self.due = Some((end.to, event));
+        }
+    }
+
+    /// The turn `turn` of the player has come; what an event has said goes before.
+    fn turn_begins(&mut self, turn: i16) {
+        let begins = self.parts.iter().position(|p| p.turns.contains(&turn));
+        if let Some(part) = begins.filter(|&part| part != self.at && self.due.is_none()) {
+            self.due = Some((part, BY_TURN + turn.unsigned_abs() as usize));
         }
     }
 
@@ -206,7 +219,7 @@ impl Game {
         let Some(events) = self.events.as_mut() else {
             return;
         };
-        let Some(parts) = events.parts.as_ref().filter(|p| p.due.is_some()) else {
+        let Some(parts) = events.parts.as_mut() else {
             return;
         };
         let people = (1..8).find(|&c| self.world.is_human(c));
@@ -214,6 +227,7 @@ impl Game {
         if civ != player && self.world.civ_alive(player) {
             return;
         }
+        parts.turn_begins(self.world.turn);
         let Some((before, now)) = events.next_part() else {
             return;
         };

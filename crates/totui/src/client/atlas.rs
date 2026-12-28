@@ -142,14 +142,10 @@ impl Overlay {
     }
 }
 
-/// How many terrains these Rules have: the original's eleven, or ToTPP's sixteen with three rows each.
+/// How many terrains these Rules have ([`tot_kit::Rules::grounds_in`]).
 fn terrains(rules: &tot_kit::Rules) -> u32 {
     let rows = rules.section("TERRAIN").map_or(0, |s| s.rows.len());
-    if rows >= 48 {
-        16
-    } else {
-        11
-    }
+    rules.grounds_in(rows, 0) as u32
 }
 
 fn overlays(rules: &tot_kit::Rules) -> BTreeMap<u8, Overlay> {

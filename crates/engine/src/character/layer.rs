@@ -55,6 +55,10 @@ pub(crate) fn skills(plan: &Plan, rules: &Rules, seed: u64, civ: u8) -> Vec<Box<
 }
 
 impl Player for Layer {
+    fn learn_rules(&mut self, rules: &tot_kit::Rules) {
+        self.inner.learn_rules(rules);
+    }
+
     fn act(&mut self, obs: &Observation) -> Order {
         if self.turn != obs.turn {
             (self.turn, self.done) = (obs.turn, 0);

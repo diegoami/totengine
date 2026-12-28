@@ -251,7 +251,7 @@ pub(crate) fn groups_differ(rules: &Rules, filed: &tot_kit::LeaderGroups) -> boo
     (ruled.iter().zip(filed)).any(|(r, f)| used.iter().any(|&group| r[group] != f[group]))
 }
 
-pub(crate) fn tech_group(rules: &Rules, tech: usize) -> Option<usize> {
+pub fn tech_group(rules: &Rules, tech: usize) -> Option<usize> {
     rules
         .section("CIVILIZE2")
         .and_then(|s| s.rows.get(tech))

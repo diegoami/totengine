@@ -104,6 +104,7 @@ pub mod rng;
 pub mod sabotage;
 pub mod saved_knowledge;
 pub mod scenario;
+pub mod scripts;
 pub mod several_maps;
 pub mod site;
 mod skills;
@@ -458,6 +459,8 @@ pub struct WorldState {
     pub(crate) elsewhere: Option<std::sync::Arc<several_maps::Elsewhere>>,
     /// The transporters of a game on all maps ([`crossing`]); they never change, and are not part of the checksum.
     pub(crate) transporters: Vec<map_transporter::Transporter>,
+    /// The scenario's own scripts, where the game has asked for them ([`scripts`]); not part of the checksum.
+    pub(crate) scripts: scripts::Scripts,
 }
 
 /// Boot a world from a parsed scenario/save. `rng_seed` seeds the kernel's
@@ -566,6 +569,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         city_lists: None,
         elsewhere: several_maps::Elsewhere::of(sav),
         transporters: Vec::new(),
+        scripts: scripts::Scripts::default(),
     }
 }
 
@@ -854,6 +858,13 @@ impl WorldState {
         for row in self.diplomacy {
             for flags in row {
                 mix(&mut h, &flags.to_le_bytes());
+            }
+        }
+        for (map, own) in self.scripts.resources().iter().enumerate() {
+            if let Some(own) = own {
+                mix(&mut h, b"resources|");
+                mix(&mut h, &[map as u8]);
+                mix(&mut h, own);
             }
         }
         let settings = self.research_settings;
@@ -1207,6 +1218,10 @@ mod tests {
 /// Test fixtures shared with the doc tests (not public API).
 pub mod tests_support {
     use crate::goto;
+    /// The correction by which a game runs its scenario's scripts ([`crate::scripts`]).
+    pub fn plays_by_scripts(world: &mut crate::WorldState) {
+        world.corrections |= crate::scripts::SCRIPTS;
+    }
 
     /// Small named two-seat scenario for testing SDK and client peace talks.
     pub fn synthetic_peace_save(attitude: u8) -> Vec<u8> {

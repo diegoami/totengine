@@ -1,0 +1,218 @@
+name	WarringStates	AmericanIndependence	GallicWars	Napoleon	SciFi
+civ.addImprovement				15	
+civ.canEnter		2			
+civ.captureCity	2				
+civ.cosmic.numberOfUnitTypes	1	1	1	4	1
+civ.cosmic.roadMultiplier			6	1	
+civ.cosmic.supportCommunism		2			
+civ.cosmic.supportFundamentalism		2			
+civ.cosmic.supportMonarchy		2			
+civ.createCity	1				
+civ.createUnit	43	17	1	1	1
+civ.deleteCity	4				
+civ.deleteUnit	6	1	3	53	
+civ.destroyWonder	9				
+civ.enableTechGroup		1			
+civ.endGame		1		3	1
+civ.game.difficulty	7				
+civ.game.rules.flatWorld	1				
+civ.getActiveUnit		7	2	4	
+civ.getAtlasDimensions	1		1	1	1
+civ.getCity			27		
+civ.getCosmic		1			
+civ.getCurrentTile	24				
+civ.getCurrentTribe	4	13	2		
+civ.getGameYear				1	
+civ.getImprovement	41	32	5	2	1
+civ.getMap	65				
+civ.getMapDimensions		7			
+civ.getPlayerTribe		1			2
+civ.getTech	78	59	25	1	17
+civ.getTerrain	63				
+civ.getTile	368	40	24	102	2
+civ.getToTDir	1				
+civ.getTribe	137	33	9	11	5
+civ.getTurn	2	7		18	
+civ.getUnit	16				
+civ.getUnitType	207	135	276	4	4
+civ.getWonder	17	17	1		
+civ.giveTech	7		20	1	4
+civ.hasImprovement	36		3	26	
+civ.hasTech		2		17	
+civ.isBaseTerrain	1		1	1	1
+civ.isCity	1	5	1	1	1
+civ.isImprovement	3	5	2	1	1
+civ.isTech	1	2	1	1	1
+civ.isTerrain	1		1	1	1
+civ.isTile	1	7	1	1	1
+civ.isTribe	1	9	1	1	1
+civ.isUnit	2	5	1	8	3
+civ.isUnitType	3	4	2	2	1
+civ.isWonder	3	8	2	1	1
+civ.iterateCities	10	7	2	6	2
+civ.iterateUnits	19	5	10	51	
+civ.killTribe		1			
+civ.makeAggression		1	3		
+civ.playMusic	2	1			
+civ.playSound		1	12	66	
+civ.playVideo	1	1			1
+civ.scen.compatibility.activateUnitEveryMove	1				
+civ.scen.onActivateUnit	1	1		1	
+civ.scen.onBribeUnit	1	1			
+civ.scen.onCalculateCityYield	1				
+civ.scen.onCanBuild	1	2	1	1	
+civ.scen.onCanFoundCity	1				
+civ.scen.onCentauriArrival		1			
+civ.scen.onChooseDefender	1				
+civ.scen.onCityFounded	1	1			
+civ.scen.onCityProcessingComplete	1				
+civ.scen.onCityProduction	1	1	1	1	1
+civ.scen.onCityTaken	1	1	1	1	
+civ.scen.onGameEnds		1			
+civ.scen.onGetFormattedDate	1				
+civ.scen.onInitiateCombat	1				
+civ.scen.onKeyPress	1	1	1	1	
+civ.scen.onLoad	1	1	1	1	1
+civ.scen.onNegotiation	1	1	1	1	1
+civ.scen.onResolveCombat		1			
+civ.scen.onSave	1	1	1	1	1
+civ.scen.onScenarioLoaded	1	1		1	
+civ.scen.onSchism	1	1	1	1	
+civ.scen.onSelectMusic	1				
+civ.scen.onTribeTurnBegin	1				
+civ.scen.onTribeTurnEnd	1				
+civ.scen.onTurn	1	1	1	1	1
+civ.scen.onUnitKilled	1	1	1	1	1
+civ.takeTech	4	1		1	
+civ.teleportUnit	18				
+civ.ui.createDialog	68	5		14	
+civ.ui.loadImage	69				
+civ.ui.loadTerrain			2	2	
+civ.ui.redrawMap	5				
+civ.ui.text	4	12	94	365	13
+civlua.createUnit		1	330	1	2
+civlua.findCity				2	
+civlua.findUnitType					1
+civlua.isValidUnitLocation				1	
+civlua.iterateTiles		1			
+civlua.justOnce		1	1	1	1
+civlua.property		1	1	1	1
+civlua.serialize	1	1	1	1	1
+civlua.unserialize	1	1	1	1	1
+coroutine.create	1				
+coroutine.wrap	3	4	3	3	3
+coroutine.yield	2	2	1	1	1
+debug.getinfo	2	4		2	
+io.lines		1			
+io.open		1			
+io.output		1			
+io.write		1			
+load	1	3	1	1	1
+math.random	76	6	1	81	1
+math.randomseed	1		1	1	
+os.date	1			1	
+os.time	3	2	1	1	
+package.path	3	11		3	
+totpp.movementMultipliers			2		
+totpp.movementMultipliers.aggregate		23		7	
+totpp.movementMultipliers.railroad			2		
+totpp.movementMultipliers.road			2		
+~.activate		2			
+~.active	119			1	
+~.addImprovement				15	
+~.adjective	3			20	
+~.attack		24		7	
+~.attitude	8	1		4	
+~.attributes	2	179			
+~.baseTerrain	7				
+~.betrayals		1			
+~.buildTransport					2
+~.canEnter		2			
+~.carriedBy	3				
+~.city	58	45	1	3	1
+~.coastal	1	1	1	1	1
+~.currentProduction	3				
+~.damage	27			13	
+~.defender	19	11	2	2	2
+~.defense	2	1		1	
+~.destroyed		2			
+~.domain	10	13	2	27	2
+~.enableTechGroup		1			
+~.expires		2			
+~.firepower	2	1		1	
+~.flags	1	76		1	
+~.food	50				
+~.futureTechs	12	1			
+~.getTerrain	63				
+~.giveTech	7		20	1	4
+~.gotoTile	5	6	18	68	
+~.government	9	2			
+~.group		1			2
+~.hasImprovement	36		3	26	
+~.hasTech		2		17	
+~.hitpoints	18	6		6	
+~.hold		1		1	
+~.homeCity	13	37	2	32	2
+~.id	239	384	278	28	9
+~.impassable	3				
+~.improvements	79	80		1	
+~.irrigateBonus	2				
+~.isHuman	17	19		1	
+~.leader	40	5		1	
+~.location	395	53	92	102	2
+~.map	2		2	2	2
+~.mineBonus	2				
+~.money	54	21	19	60	
+~.move		3	174	22	
+~.moveCost		2			
+~.moveSpent	4	3	6	24	
+~.name	50	60	3	502	7
+~.numCities	8				
+~.numUnits	15				
+~.order	2	30		10	
+~.owner	248	61	75	274	8
+~.range		2		1	
+~.reputation	8			4	
+~.researchCost	5				
+~.researchProgress	29			2	
+~.researched					11
+~.resource	45		1	1	1
+~.river	10				
+~.role		3			
+~.science	1				
+~.scienceRate	28				
+~.shields	6				
+~.size	42	5			
+~.spaceship		3			
+~.takeTech	4	1		1	
+~.taxRate	6				
+~.terrain	174		2	2	2
+~.terrainType	9	6	6	44	
+~.totalShield		2			
+~.trade	6				
+~.treaties	75			38	
+~.tribeMayBuild	1				
+~.type	327	80	13	390	9
+~.units	5	8		4	
+~.veteran	4	10	2	2	2
+~.visibility	34				
+~.visibleImprovements	30				
+~.width	70			13	
+~.x	194	40	43	375	1
+~.y	194	40	43	376	1
+~.z	35	27	5	164	1
+~:activate	3	3	1	9	
+~:addCheckbox		1		11	
+~:addImage	69				
+~:addImprovement		1			
+~:addOption	13	6		75	
+~:addText	85	8		13	
+~:canEnter	1	1	1	1	1
+~:enableTechGroup	2				2
+~:getCheckboxState		1			
+~:giveTech		1			
+~:hasImprovement	1	7	1	1	1
+~:hasTech		7	5		4
+~:relocate	2				
+~:show	68	5		14	
+~:teleport		1			

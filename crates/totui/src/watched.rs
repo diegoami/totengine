@@ -35,7 +35,15 @@ pub fn can_be_won(sav: &SaveFile) -> bool {
 fn preflight(resources: &Resources, files: &ScenarioFiles) -> Result<Preflight, String> {
     let (events, lua) = (files.events_of_a_new_game(), files.lua);
     let unread = files.events_unreadable;
-    engine::scenario::preflight(&files.bytes, &resources.rules, events, unread, lua)
+    let all_maps = files.all_maps;
+    engine::scenario::preflight_on(
+        &files.bytes,
+        &resources.rules,
+        events,
+        unread,
+        lua,
+        all_maps,
+    )
 }
 
 /// The game nobody plays, seen from `viewer`'s side.
@@ -54,7 +62,7 @@ pub(crate) fn session(
         events: files.event_engine(),
     };
     let but = files.unwanted();
-    if files.all_maps {
+    if files.all_maps && !lineup.has_the_originals() {
         return HumanSession::watch_on_all_maps(input, viewer, lineup, sheet, seed, but);
     }
     HumanSession::watch_scenario_but(input, viewer, lineup, sheet, seed, but)
@@ -86,6 +94,7 @@ impl Watched {
         let (mut resources, mut files) = Resources::load_scenario(&root, &relative)?;
         let saved = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
         resources.use_events_of(&mut files, saved.player_civ);
+        resources.for_scripts(&root, &mut files)?;
         let preflight = preflight(&resources, &files)?;
         let seat = preflight.civs.get(first_seat(&preflight.civs));
         let viewer = seat.ok_or("no civilization has units or cities")?.civ;

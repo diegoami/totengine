@@ -1,0 +1,52 @@
+[
+ [
+  "a battle has no end",
+  "rounds < ENDLESS",
+  "rounds < u32::MAX"
+ ],
+ [
+  "the script's own round is the last",
+  "                        rounds += 1;\n                        continue;",
+  "                        break;"
+ ],
+ [
+  "the script's dice are forgotten",
+  "=> dice = own,",
+  "=> {}"
+ ],
+ [
+  "the older way is asked once only",
+  "            if !taken {\n                goes_on = self.tell_scripts(older);\n            }\n",
+  ""
+ ],
+ [
+  "the last round is not told",
+  "            last = Some(rolled);\n",
+  ""
+ ],
+ [
+  "the wrong one is hit",
+  "                true => (defender, dice.attacker_power),",
+  "                true => (attacker, dice.attacker_power),"
+ ],
+ [
+  "an unarmed battle has rounds",
+  "(taken || armed) && ",
+  ""
+ ],
+ [
+  "the second throw is for the defender",
+  "second_roll && a > d",
+  "second_roll && a <= d"
+ ],
+ [
+  "nobody dead is a victory",
+  "attacker_won: defender_dead && !attacker_dead",
+  "attacker_won: !attacker_dead"
+ ],
+ [
+  "a tie is the attacker's",
+  "attacker_won: a > d,",
+  "attacker_won: a >= d,"
+ ]
+]

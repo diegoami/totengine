@@ -180,6 +180,8 @@ impl WorldState {
             events
                 .as_deref_mut()
                 .is_some_and(|e| w.schism_prevented(rules, e, victim))
+                // `0x53b9af`, after the scenario's events have let it be.
+                || !w.scripts_allow(crate::scripts::Hook::Schism(victim))
         });
         if part.prevented {
             return part;

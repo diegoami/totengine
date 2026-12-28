@@ -448,4 +448,4 @@ fn rename(world: &mut WorldState, civ: u8, row: &LeaderRow, female: bool) {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

@@ -1,0 +1,389 @@
+{
+ "source": "native probe",
+ "command": "python3 tools/airbase_yield_check.py --check",
+ "binary_sha256": {
+  "Test of Time": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "Multiplayer Gold Edition": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b"
+ },
+ "routines": {
+  "Test of Time": "0x4c22a7",
+  "Multiplayer Gold Edition": "0x4e868f"
+ },
+ "food, shields, trade: Test of Time, Multiplayer Gold Edition": {
+  "terrain 1: bare": [
+   [
+    1,
+    1,
+    0
+   ],
+   [
+    1,
+    1,
+    0
+   ]
+  ],
+  "terrain 1: road": [
+   [
+    1,
+    1,
+    1
+   ],
+   [
+    1,
+    1,
+    1
+   ]
+  ],
+  "terrain 1: airbase": [
+   [
+    1,
+    1,
+    0
+   ],
+   [
+    2,
+    1,
+    1
+   ]
+  ],
+  "terrain 1: airbase and road": [
+   [
+    1,
+    1,
+    1
+   ],
+   [
+    2,
+    1,
+    1
+   ]
+  ],
+  "terrain 1: city": [
+   [
+    2,
+    1,
+    1
+   ],
+   [
+    2,
+    1,
+    1
+   ]
+  ],
+  "terrain 1, river: bare": [
+   [
+    1,
+    1,
+    1
+   ],
+   [
+    1,
+    1,
+    1
+   ]
+  ],
+  "terrain 1, river: road": [
+   [
+    1,
+    1,
+    2
+   ],
+   [
+    1,
+    1,
+    2
+   ]
+  ],
+  "terrain 1, river: airbase": [
+   [
+    1,
+    1,
+    1
+   ],
+   [
+    2,
+    1,
+    2
+   ]
+  ],
+  "terrain 1, river: airbase and road": [
+   [
+    1,
+    1,
+    2
+   ],
+   [
+    2,
+    1,
+    2
+   ]
+  ],
+  "terrain 1, river: city": [
+   [
+    2,
+    1,
+    2
+   ],
+   [
+    2,
+    1,
+    2
+   ]
+  ],
+  "terrain 4: bare": [
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0
+   ]
+  ],
+  "terrain 4: road": [
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0
+   ]
+  ],
+  "terrain 4: airbase": [
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    0
+   ]
+  ],
+  "terrain 4: airbase and road": [
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    0
+   ]
+  ],
+  "terrain 4: city": [
+   [
+    2,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    0
+   ]
+  ],
+  "terrain 4, river: bare": [
+   [
+    1,
+    0,
+    1
+   ],
+   [
+    1,
+    0,
+    1
+   ]
+  ],
+  "terrain 4, river: road": [
+   [
+    1,
+    0,
+    2
+   ],
+   [
+    1,
+    0,
+    2
+   ]
+  ],
+  "terrain 4, river: airbase": [
+   [
+    1,
+    0,
+    1
+   ],
+   [
+    2,
+    0,
+    2
+   ]
+  ],
+  "terrain 4, river: airbase and road": [
+   [
+    1,
+    0,
+    2
+   ],
+   [
+    2,
+    0,
+    2
+   ]
+  ],
+  "terrain 4, river: city": [
+   [
+    2,
+    0,
+    2
+   ],
+   [
+    2,
+    0,
+    2
+   ]
+  ],
+  "terrain 7: bare": [
+   [
+    2,
+    1,
+    0
+   ],
+   [
+    2,
+    1,
+    0
+   ]
+  ],
+  "terrain 7: road": [
+   [
+    2,
+    1,
+    0
+   ],
+   [
+    2,
+    1,
+    0
+   ]
+  ],
+  "terrain 7: airbase": [
+   [
+    2,
+    1,
+    0
+   ],
+   [
+    3,
+    1,
+    0
+   ]
+  ],
+  "terrain 7: airbase and road": [
+   [
+    2,
+    1,
+    0
+   ],
+   [
+    3,
+    1,
+    0
+   ]
+  ],
+  "terrain 7: city": [
+   [
+    3,
+    1,
+    0
+   ],
+   [
+    3,
+    1,
+    0
+   ]
+  ],
+  "terrain 7, river: bare": [
+   [
+    2,
+    1,
+    1
+   ],
+   [
+    2,
+    1,
+    1
+   ]
+  ],
+  "terrain 7, river: road": [
+   [
+    2,
+    1,
+    2
+   ],
+   [
+    2,
+    1,
+    2
+   ]
+  ],
+  "terrain 7, river: airbase": [
+   [
+    2,
+    1,
+    1
+   ],
+   [
+    3,
+    1,
+    2
+   ]
+  ],
+  "terrain 7, river: airbase and road": [
+   [
+    2,
+    1,
+    2
+   ],
+   [
+    3,
+    1,
+    2
+   ]
+  ],
+  "terrain 7, river: city": [
+   [
+    3,
+    1,
+    2
+   ],
+   [
+    3,
+    1,
+    2
+   ]
+  ]
+ },
+ "squares that differ": [
+  "terrain 1: airbase",
+  "terrain 1: airbase and road",
+  "terrain 1, river: airbase",
+  "terrain 1, river: airbase and road",
+  "terrain 4: airbase",
+  "terrain 4: airbase and road",
+  "terrain 4, river: airbase",
+  "terrain 4, river: airbase and road",
+  "terrain 7: airbase",
+  "terrain 7: airbase and road",
+  "terrain 7, river: airbase",
+  "terrain 7, river: airbase and road"
+ ],
+ "scope": "What a square with an airbase yields to a city, in Test of Time and in Multiplayer Gold Edition.\n\nRuns the yield routine of a square of both programs, 0x4c22a7 of the unpatched civ2.bak and 0x4e868f of MGE's civ2.exe, on the\nsame squares: three terrains, with and without a river, bare, with a road, with an airbase (0x42: the city's bit and the\nfortress's) and with a city's own byte. The fifteen helpers both call in the same order (map, city and wonder questions) are\nanswered by us; the arithmetic is theirs. The city is a Monarchy's, without buildings, not celebrating.\n\n  python3 tools/airbase_yield_check.py [--check]      (CIVTOT_HOME, CIVMGE_HOME)"
+}

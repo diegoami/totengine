@@ -517,17 +517,7 @@ impl WorldState {
                 else {
                     return Applied::Skipped(format!("invalid advance {technology}"));
                 };
-                let prereqs: Vec<[Option<usize>; 2]> = if *collapse {
-                    crate::research::TechTree::of(rules)
-                        .techs
-                        .iter()
-                        .map(|t| t.prereqs)
-                        .collect()
-                } else {
-                    Vec::new()
-                };
-                let mut advances = Vec::new();
-                self.take_advance(&prereqs, civ, advance, *collapse, &mut advances);
+                let advances = self.lose_advance(rules, civ, advance, *collapse);
                 if advances.is_empty() {
                     Applied::Skipped("advance not known".into())
                 } else {
@@ -641,6 +631,25 @@ impl WorldState {
                 Applied::NoState
             }
         }
+    }
+
+    /// An advance taken from a civ (`0x4a2363`), and with `collapse` all that rest on it; the ones it lost.
+    pub(crate) fn lose_advance(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        advance: usize,
+        collapse: bool,
+    ) -> Vec<usize> {
+        let prereqs: Vec<[Option<usize>; 2]> = if collapse {
+            let tree = crate::research::TechTree::of(rules);
+            tree.techs.iter().map(|t| t.prereqs).collect()
+        } else {
+            Vec::new()
+        };
+        let mut taken = Vec::new();
+        self.take_advance(&prereqs, civ, advance, collapse, &mut taken);
+        taken
     }
 
     /// `0x4a2363`: dependants first (with `collapse`), then the bit.

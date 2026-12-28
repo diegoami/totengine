@@ -428,10 +428,10 @@ impl Envoys {
     /// More envoys, in the town nearest to a city that none goes to; and gold for them.
     fn build(&mut self, obs: &Observation) -> Option<Order> {
         let closer = obs.closer.as_ref()?;
-        let kind = (0..self.kinds.len())
-            .find(|&t| self.kinds[t].envoy && self.builder.buildable(obs, t))?;
-        let item = i8::try_from(kind).ok()?;
         let own = || obs.cities.iter().filter(|c| c.owner == obs.civ);
+        let built = |t: usize| own().any(|c| self.builder.buildable(obs, c.index, t));
+        let kind = (0..self.kinds.len()).find(|&t| self.kinds[t].envoy && built(t))?;
+        let item = i8::try_from(kind).ok()?;
         let envoys = (obs.units.iter())
             .filter(|u| u.owner == obs.civ && self.kind(u).envoy)
             .count();

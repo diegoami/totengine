@@ -18,8 +18,6 @@ const PEACE: u32 = 4;
 const ALLIANCE: u32 = 8;
 const EMBASSY: u32 = 0x80;
 const WAR: u32 = 0x2000;
-/// Items of a city's production: `-FIRST_WONDER` is the first wonder.
-const FIRST_WONDER: i8 = 40;
 const PALACE: usize = 1;
 const PARTISANS: u8 = 9;
 const ROLE_DIPLOMAT: u8 = 6;
@@ -339,7 +337,7 @@ impl Before {
             return out;
         }
         let told = &mut rumours[usize::from(civ & 7)];
-        let wonder = |item: i8| (item <= -FIRST_WONDER).then(|| (-(item + FIRST_WONDER)) as usize);
+        let wonder = crate::scripts::wonder_in_item;
         for w in 0..self.wonders.len() {
             let Some(city) = usize::try_from(world.wonders[w])
                 .ok()

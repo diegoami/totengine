@@ -459,17 +459,7 @@ impl AgentGame {
         }
         let view = self.session.view();
         let o = &view.observation;
-        let terrain = self
-            .rules
-            .section("TERRAIN")
-            .map(|s| {
-                s.rows
-                    .iter()
-                    .take(11)
-                    .filter_map(|r| r.first().cloned())
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
+        let terrain = self.rules.ground_names();
         let mut tiles = Vec::new();
         for ty in y.saturating_sub(radius)..=y.saturating_add(radius).min(o.h.saturating_sub(1)) {
             for tx in x.saturating_sub(radius * 2)..=x.saturating_add(radius * 2) {
@@ -523,10 +513,10 @@ impl AgentGame {
     }
 
     fn item_name(&self, item: i8) -> String {
-        if item >= 0 {
+        if let Some(unit) = engine::scripts::unit_in_item(item) {
             self.rules
                 .unit_names()
-                .get(item as usize)
+                .get(unit)
                 .map_or_else(|| format!("Unit {item}"), |s| s.to_string())
         } else {
             self.rules
@@ -657,6 +647,10 @@ fn decision_json(decision: &Decision, rules: &tot_kit::Rules) -> Value {
         // Only in games that sent `Command::WakeBarbarians`, which this adapter cannot send yet (#876).
         Decision::Ransom { id, city, gold } => json!({
             "type": "ransom", "decision": id, "city": entity(city), "gold": gold,
+        }),
+        Decision::Script { id, question } => json!({
+            "type": "script", "decision": id, "title": question.title, "text": question.text,
+            "options": question.options, "boxes": question.boxes,
         }),
         // Only against `original-units-1`, which this adapter refuses.
         Decision::Emissary {

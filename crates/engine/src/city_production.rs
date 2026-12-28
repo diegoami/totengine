@@ -165,12 +165,29 @@ impl SaleQuote {
 }
 
 impl WorldState {
-    fn production_cost(rules: &Rules, item: i8) -> Option<u16> {
+    /// The unit type a city builds with this item, if it is one. A scenario for ToTPP can have more types than the byte
+    /// has numbers above 0: there a number below the last wonder's is a type less 256 (*static*, `0x100037c3`), so -128 to
+    /// -68 are the types 128 to 188. Read so in games with scripts only.
+    pub fn unit_item(&self, item: i8) -> Option<usize> {
+        let far = item < -67 && self.corrections & crate::scripts::SCRIPTS != 0;
+        (item >= 0 || far).then_some(usize::from(item as u8))
+    }
+
+    /// An item of the same kind as `item` for the formulas that only ask whether it is a unit.
+    fn like_item(&self, item: i8) -> i8 {
+        if self.unit_item(item).is_some() {
+            0
+        } else {
+            item
+        }
+    }
+
+    fn production_cost(&self, rules: &Rules, item: i8) -> Option<u16> {
         if item == -39 {
             return None;
         }
-        let cost = if item >= 0 {
-            rules.unit_cost(item as usize).filter(|&n| n <= 127)
+        let cost = if let Some(unit) = self.unit_item(item) {
+            rules.unit_cost(unit).filter(|&n| n <= 127)
         } else {
             let id = (-i32::from(item)) as usize;
             if id >= 68 {
@@ -204,7 +221,7 @@ impl WorldState {
         if !self.can_set_production(rules, civ, index, item) {
             return Err("cannot build");
         }
-        let target_cost = Self::production_cost(rules, item);
+        let target_cost = self.production_cost(rules, item);
         if item != -39 && target_cost.is_none() {
             return Err("unsupported production cost");
         }
@@ -226,8 +243,8 @@ impl WorldState {
         let penalty = u8::try_from(rules.cosmic_row(18).unwrap_or(50))
             .map_err(|_| "unsupported production penalty")?;
         let retained = retained_shields(
-            context.initial_item,
-            item,
+            self.like_item(context.initial_item),
+            self.like_item(item),
             context.initial_shields,
             self.difficulty,
             penalty,
@@ -373,10 +390,8 @@ impl WorldState {
         let required = if city.building == -39 {
             None
         } else {
-            let cost = if city.building >= 0 {
-                rules
-                    .unit_cost(city.building as usize)
-                    .filter(|&n| n <= 127)
+            let cost = if let Some(unit) = self.unit_item(city.building) {
+                rules.unit_cost(unit).filter(|&n| n <= 127)
             } else {
                 let id = -i32::from(city.building) as usize;
                 (id < 68).then(|| rules.improvement_cost(id)).flatten()
@@ -473,13 +488,12 @@ impl WorldState {
         if city.building == -39 {
             return Err("capitalization cannot be bought");
         }
-        if city.building >= 0 && city.flags & 1 != 0 {
+        let unit = self.unit_item(city.building);
+        if unit.is_some() && city.flags & 1 != 0 {
             return Err("units cannot be bought during disorder");
         }
-        let cost = if city.building >= 0 {
-            rules
-                .unit_cost(city.building as usize)
-                .filter(|&c| c <= 127)
+        let cost = if let Some(unit) = unit {
+            rules.unit_cost(unit).filter(|&c| c <= 127)
         } else {
             let id = (-i32::from(city.building)) as usize;
             if id >= 68 {
@@ -499,8 +513,9 @@ impl WorldState {
         if city.shield_box >= required {
             return Err("production is already funded");
         }
-        let price =
-            hurry_price(city.building, cost, rows, stored).ok_or("production cannot be bought")?;
+        let price = hurry_price(self.like_item(city.building), cost, rows, stored)
+            .ok_or("production cannot be bought")?;
+        let price = self.scripts_price(index, price);
         Ok(HurryQuote {
             city_id: city.city_id,
             item: city.building,
@@ -938,7 +953,7 @@ pub(crate) mod tests {
                 let (mut w, rules) = start(rows);
                 w.wonders = [-1; 28];
                 w.cities[1].building = item;
-                let cost = WorldState::production_cost(&rules, item).unwrap_or(0);
+                let cost = w.production_cost(&rules, item).unwrap_or(0);
                 let before = 900;
                 w.cities[1].shield_box = before;
                 let net = {

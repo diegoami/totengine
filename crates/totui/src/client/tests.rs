@@ -12,6 +12,7 @@ mod seats;
 mod sound;
 mod start;
 mod start_box;
+mod told;
 mod totpp;
 mod versions;
 
@@ -12296,8 +12297,10 @@ fn a_polluted_turn_opens_one_box_and_logs_every_notice_in_order() {
     let lines = log_lines(&c);
     let told: Vec<&str> = lines.iter().copied().filter(|l| ours.contains(l)).collect();
     assert_eq!(told, ours, "{lines:?}");
+    // The city is in disorder too, and says so first.
     let shown = news_box(&c).join(" ");
-    assert_eq!(shown, ours[1..].join(" "));
+    let disorder = "Athena is in disorder.";
+    assert_eq!(shown, format!("{disorder} {}", ours[1..].join(" ")));
     let logged = c.notice_log.len();
     let before = c.checkpoint().unwrap();
     key(&mut c, "Enter");
@@ -12324,7 +12327,10 @@ fn the_pollution_notices_read_the_installs_words() {
     start(&mut c);
     dirty_scene(&mut c, 11);
     dirty_turn(&mut c);
-    assert_eq!(news_box(&c), ["Boom in Athena! Oh dear!", "It gets hot."]);
+    assert_eq!(
+        news_box(&c)[1..],
+        ["Boom in Athena! Oh dear!", "It gets hot."]
+    );
     let lines = log_lines(&c);
     assert!(lines.contains(&"Smoke at Athena."), "{lines:?}");
     assert!(!lines.contains(&"It is hot."), "{lines:?}");
@@ -12762,6 +12768,9 @@ fn the_golden_age_of_philosophy_is_told_and_its_advance_chosen() {
         assert!(matches!(c.modal, Some(Modal::Research)), "the next project");
         research(&mut c);
         assert!(c.view().unwrap().observation.research.target.is_some());
+        // Then the city, which is in disorder.
+        assert_eq!(news_box(&c), ["Athena is in disorder."]);
+        key(&mut c, "Enter");
         assert!(c.modal.is_none(), "told once");
     }
 }

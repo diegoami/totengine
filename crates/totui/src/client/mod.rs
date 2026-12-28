@@ -1610,6 +1610,7 @@ impl Client {
         let mut told = lines.into_iter();
         let logged = self.notice_log.len();
         for n in &v.notices {
+            // Told by the city itself; an empty line keeps the notices' places.
             let line = if news::is_news(n) {
                 told.next().unwrap_or_default()
             } else {
@@ -1621,6 +1622,7 @@ impl Client {
             .map(|l| l.1.clone())
             .collect();
         self.list_news(&v, &news);
+        self.notice_log.retain(|l| !l.1.is_empty());
         let excess = self.notice_log.len().saturating_sub(MESSAGE_LOG_CAP);
         self.notice_log.drain(..excess);
         self.notice_unread = true;
@@ -1636,9 +1638,9 @@ impl Client {
         };
         match n {
             Notice::Grew(id) => format!("{} grew", city_name(*id)),
-            Notice::Starved(id) => format!("{} starved", city_name(*id)),
-            Notice::CityDestroyed(id) => format!("City {id} was lost"),
-            Notice::UnitDisbanded(id) => format!("Unit {id} disbanded for support"),
+            // [`Notice::City`] says which, and what is lost.
+            Notice::Starved(_) | Notice::UnitDisbanded(_) | Notice::City(..) => String::new(),
+            Notice::CityDestroyed(id) => format!("{} was lost", self.own_city_name(v, *id)),
             Notice::Production(id, built) => {
                 use engine::production::Built;
                 let item = match built {

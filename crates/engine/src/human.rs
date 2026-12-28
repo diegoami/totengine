@@ -474,6 +474,8 @@ pub enum Notice {
     Starved(usize),
     CityDestroyed(usize),
     UnitDisbanded(usize),
+    /// What an own city has to say of its turn. It words what [`Notice::Starved`] and [`Notice::UnitDisbanded`] count.
+    City(usize, crate::city_told::CityTold),
     Production(usize, Built),
     Discovery(usize),
     Revolution,
@@ -616,6 +618,8 @@ pub struct HumanSession {
     next_decision: u64,
     receipts: BTreeMap<u64, (Request, Response)>,
     notices: Vec<Notice>,
+    /// Of the cities that the notices say are lost.
+    lost_names: BTreeMap<usize, String>,
     /// Event TEXT boxes for the human since its last turn ended (#326).
     event_texts: Vec<String>,
     event_serial: u64,
@@ -1934,6 +1938,7 @@ impl HumanSession {
             next_decision: 1,
             receipts: BTreeMap::new(),
             notices: Vec::new(),
+            lost_names: BTreeMap::new(),
             event_texts: Vec::new(),
             event_serial: 0,
             event_pictures: Vec::new(),
@@ -1980,6 +1985,11 @@ impl HumanSession {
         entry
             .and_then(|c| c.names.get(2).filter(|n| !n.is_empty()).cloned())
             .unwrap_or_else(|| world.civ_name(self.human))
+    }
+
+    /// The name of the person's city that starved away in the turn of the notices.
+    pub fn lost_city_name(&self, slot: usize) -> Option<&str> {
+        self.lost_names.get(&slot).map(String::as_str)
     }
 
     /// What a civ is called: its leader, its plural and its adjective. In a game without tribes they are its
@@ -4390,6 +4400,9 @@ impl HumanSession {
             .iter()
             .map(|c| c.city_id != 0 && c.owner & 15 == u16::from(self.human))
             .collect();
+        let names: Vec<String> = (self.game.world.cities.iter())
+            .map(|c| c.name.clone())
+            .collect();
         let units: Vec<bool> = self
             .game
             .world
@@ -4401,11 +4414,17 @@ impl HumanSession {
         let own = |k: &usize| cities.get(*k).copied().unwrap_or(false);
         if replace {
             self.notices.clear();
+            self.lost_names.clear();
+        }
+        for &k in summary.destroyed_cities.iter().filter(|k| own(k)) {
+            self.lost_names.insert(k, names[k].clone());
         }
         self.notices
             .extend(summary.grew.into_iter().filter(own).map(Notice::Grew));
         self.notices
             .extend(summary.famined.into_iter().filter(own).map(Notice::Starved));
+        let told = summary.told.into_iter().filter(|(k, _)| own(k));
+        self.notices.extend(told.map(|(k, t)| Notice::City(k, t)));
         self.notices.extend(
             summary
                 .destroyed_cities

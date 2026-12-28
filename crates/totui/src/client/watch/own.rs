@@ -298,7 +298,9 @@ impl Client {
                 }
                 Notice::Production(id, _) => (Sign::Built, Some(*id)),
                 Notice::CityDestroyed(_) => (Sign::Destroyed, None),
-                Notice::Starved(id) | Notice::Pollution(id) | Notice::Meltdown(id) => {
+                // The city has said it in words of its own.
+                Notice::Starved(_) | Notice::UnitDisbanded(_) => continue,
+                Notice::Pollution(id) | Notice::Meltdown(id) | Notice::City(id, _) => {
                     (Sign::Event, Some(*id))
                 }
                 _ => (Sign::Event, None),

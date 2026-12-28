@@ -72,9 +72,12 @@ let transientError = false;
 // The host has restarted since this page loaded: its token is refused, so
 // only a reload can help and no later message replaces that one (#291).
 let staleHost = false;
+// What is said where there is no error: that the page cannot be heard yet (#322).
+let soundHint = "";
 function showError(s, transient = false) {
   if (staleHost) return;
   transientError = transient;
+  s ||= soundHint;
   error.textContent = s;
   error.style.display = s ? "block" : "none";
 }
@@ -307,9 +310,14 @@ setInterval(() => {
 }, 100);
 let paintSerial = 0, pixelsSent = 0;
 // Sound (#322). Browsers let a page be heard after its first key or click only.
-let audio = null, loudness = null, heard = null, soundsOf = "", toldSilent = false, playing = 0;
+let audio = null, loudness = null, heard = null, soundsOf = "", playing = 0;
 const soundBuffers = new Map();
 function wakeSound() {
+  if (soundHint) {
+    const shown = error.textContent === soundHint;
+    soundHint = "";
+    if (shown) showError("");
+  }
   if (!audio) {
     try {
       audio = new AudioContext();
@@ -365,11 +373,13 @@ function hear(next) {
     soundsOf = next.assets;
     soundBuffers.clear();
   }
-  if (loudness) loudness.gain.value = (next.volume / 10) ** 2;
-  if (!fresh.length || !next.volume) return;
+  const volume = next.volume || 0;
+  if (loudness) loudness.gain.value = (volume / 10) ** 2;
+  if (!fresh.length || !volume) return;
   if (!audio) {
-    if (!toldSilent) showError("Sound begins with your first key or click on this page", true);
-    toldSilent = true;
+    // It stays until then, where no other message stands.
+    soundHint = "Sound begins with your first key or click on this page";
+    if (!error.textContent) showError("");
     return;
   }
   for (const cue of fresh) playSound(cue);
@@ -377,7 +387,12 @@ function hear(next) {
 async function paint(next) {
   if (frame && next.revision < frame.revision) return;
   frame = next;
-  hear(next);
+  // Whatever becomes of the sound, the picture is painted.
+  try {
+    hear(next);
+  } catch (e) {
+    console.warn("sound", e);
+  }
   document.body.classList.toggle("film", !!next.film);
   if (assets !== next.assets) {
     assets = next.assets;

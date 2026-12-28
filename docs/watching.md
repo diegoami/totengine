@@ -52,6 +52,14 @@ What you can change in the line:
 | `--follow=Huns` | whom the camera follows |
 | `--turn=60` | begins to show at turn 60 |
 
+**West Rome with a plan of ours.** The West Romans of the Fall of Rome can be played by a character (◊): the original's AI, and before it a plan of ours that sells idle buildings and buys cities with Diplomats. In this game it holds 49 objectives at the end, a decisive victory; with the original's AI in its seat the same game ends with 28, a defeat.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=FallRome/ROMFALL.scn --seed=6143 --follow=1 --bots=original-units-1,1=character-1
+```
+
+For the other one, end the line after `original-units-1`. In the start box the character is under **Who plays whom…**.
+
 ## 4. Move through the game
 
 | Key | What it does |

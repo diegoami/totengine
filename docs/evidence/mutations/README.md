@@ -247,6 +247,7 @@ when a later fix added breakages.
 | `totpp-production.json` | `crates/engine/src/totpp/production.rs` | `totpp` | 7 |
 | `unit-shields.json` | `crates/engine/src/production.rs` | `totpp` | 4 |
 | `land-roles.json` | `crates/engine/src/native_ai.rs` | `land_type_of_any_role` | 6 |
+| `barbarian-taxes.json` | `crates/engine/src/treasury.rs` | `native_credits` | 3 |
 | `barbarian-limit.json` | `crates/engine/src/barbarian_limit.rs` | `barbarian_limit::` | 10 |
 | `ship-disband.json` | `crates/engine/src/losses.rs` | `native_disbanded` | 5 |
 | `totpp-unasked.json` | `crates/engine/src/totpp/unasked.rs` | `unasked` | 2 |
@@ -276,6 +277,9 @@ when a later fix added breakages.
 | `marks.json`, `marks-units.json` | `crates/totui/src/client/marks.rs`, `selection.rs` | `marks` (`-p totui --lib`) | 6 |
 | `menus.json` | `crates/totui/src/client/chrome.rs` | `client` (`-p totui --lib`) | 5 |
 | `asking.json` | `crates/totui/src/client/asking.rs` | `asking` (`-p totui --lib`) | 7 |
+| `put-off.json`, `ground-names.json` | `crates/totui/src/client/mod.rs`, `tips.rs` | `tests::asking` (`-p totui --lib`) | 4 |
+| `reading.json`, `list-more.json` | `crates/totui/src/client/reading.rs`, `watch/list.rs` | `own_list` (`-p totui --lib`) | 11 |
+| `watch-result.json` | `crates/totui/src/client/watch.rs` | `the_result_stays` (`-p totui --lib`) | 1 |
 | `noticed.json`, `noticed-ai*.json`, `noticed-movement.json`, `-removal.json`, `-bribe.json`, `-airdrop.json`, `-capture.json` | `crates/engine/src/native_ai/noticed.rs`, `native_ai.rs`, `native_ai/…` and the module each names | `native_ai::` | 42 |
 | `road-search.json` | `crates/engine/src/connections.rs` | `connections` | 6 |
 | `whole-talks.json` | `crates/engine/src/native_ai/parley/whole.rs` | `native_ai::parley` | 92 |
@@ -288,6 +292,8 @@ when a later fix added breakages.
 | `character-layer.json` | `crates/engine/src/character/layer.rs` | `character::` | 5 |
 | `character-purchases.json` | `crates/engine/src/native_ai/production/purchases.rs` | `native_purchase_leaves` | 2 |
 | `character-loop.json` | `crates/engine/src/native_ai.rs` | `character::` | 1 |
+| `skills-purse.json` | `crates/engine/src/skills/purse.rs` | `skills::` | 9 |
+| `skills-envoys.json` | `crates/engine/src/skills/envoys.rs` | `skills::` | 13 |
 | `client-family.json` | `crates/totui/src/resources/maps.rs` | `maps` (`-p totui --lib`) | 2 |
 | `tile-together.json` | `crates/totui/src/client/atlas.rs` | `the_pictures_of_a_tile` | 7 |
 | `ground-edges.json` | `crates/totui/src/client/mod.rs` | `native_ground_edges` | 10 |

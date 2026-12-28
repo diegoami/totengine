@@ -100,6 +100,11 @@ impl WorldState {
             .fold(16, i32::min)
     }
 
+    /// Whether a treaty of the two makes a revolt an incident.
+    pub(crate) fn forbids_harm(&self, civ: u8, other: u8) -> bool {
+        self.treaty_word(civ, other) & INCIDENT_BITS != 0
+    }
+
     /// The price of inciting `city` (`0x4a7673`..`0x4a7840`) for the thief `unit`, or why the
     /// mission goes no further.
     pub(crate) fn incite_price(&self, unit: usize, city: usize) -> Result<i32, Refusal> {

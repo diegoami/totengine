@@ -13,7 +13,7 @@
  ["a debt is forgiven", ".max(gold.min(0))", ".max(0)"],
  ["no envoys are the plan's too", "p.envoys > 0", "p.envoys < 255"],
  ["every unit is the plan's", "== Some(ENVOY)", "!= None"],
- ["bounds of a purse", "(0..=30000).contains(g)", "(-9..=40000).contains(g)"],
+ ["bounds of a purse", "[\"purse\", gold] => {\n                let gold = gold.parse().ok().filter(|g| (0..=30000)", "[\"purse\", gold] => {\n                let gold = gold.parse().ok().filter(|g| (-9..=40000)"],
  ["bounds of the envoys", "*n <= 100", "*n <= 255"],
  ["one line of a plan drops the other", "let plan = character.plan.get_or_insert_default();\n                plan.envoys", "let plan = character.plan.insert(Plan::default());\n                plan.envoys"]
 ]

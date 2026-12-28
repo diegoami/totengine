@@ -32,8 +32,6 @@ pub(super) const LIST_WIDE: f64 = list::WIDE;
 pub(super) const LIST_OWN: f64 = list::OWN;
 pub(super) const LIST_NARROW: f64 = list::NARROW;
 
-/// The result waits this long for a "Stop here".
-const RESULT: Duration = Duration::from_secs(20);
 /// Real time one tick may work before the screen gets a turn.
 const WORK: Duration = Duration::from_millis(150);
 
@@ -438,19 +436,15 @@ impl Client {
         self.show_tick();
     }
 
-    /// After each input: a box that opened by itself also closes by itself.
+    /// After each input: a message that opened by itself also closes by itself. The result does not: whoever went away
+    /// finds it, and the game has not gone on behind it.
     pub(super) fn sync_watch(&mut self) {
         if !self.watching() {
             return;
         }
-        let own = match &self.modal {
-            Some(Modal::Notice { .. }) => !self.hidden_terrain(),
-            Some(Modal::Ending(_)) => true,
-            _ => false,
-        };
+        let own = matches!(self.modal, Some(Modal::Notice { .. })) && !self.hidden_terrain();
         let id = self.modal_id;
         let over = self.view().is_some_and(|v| v.phase == Phase::GameOver);
-        let result = matches!(self.modal, Some(Modal::Ending(_)));
         let Some(w) = self.watch.as_mut() else { return };
         // Nothing comes after a recorded game, so what its end says stays.
         if !own || over || w.played.as_ref().is_some_and(|p| p.ended()) && w.show.idle() {
@@ -460,12 +454,7 @@ impl Client {
         if w.own_box.map(|b| b.0) == Some(id) {
             return;
         }
-        let time = if result {
-            Some(RESULT)
-        } else {
-            w.speed.box_time()
-        };
-        match time {
+        match w.speed.box_time() {
             Some(time) => w.own_box = Some((id, w.clock + time)),
             None => self.modal = None,
         }

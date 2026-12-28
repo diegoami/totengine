@@ -1447,3 +1447,45 @@ fn the_game_waits_until_the_entries_are_listed() {
     pass(&mut c, 5.);
     assert!(revision(&c) > before);
 }
+
+/// The result has no time of its own: at every speed and in a film it stands until it is answered.
+#[test]
+fn the_result_stays_until_it_is_answered() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    let result = |c: &mut Client| {
+        c.open(Modal::Ending(crate::client::ending::Screen {
+            title: "Scenario complete",
+            lines: vec![(false, "The scenario is over.".into())],
+            keep: Some(("Stop here [Esc]".into(), "Play on [Enter]".into())),
+        }));
+        // As the real one is opened.
+        c.focus_button = 1;
+        send(c, Input::Tick);
+    };
+    for film in [false, true] {
+        for speed in ["1", "2", "3", "4"] {
+            key(&mut c, speed);
+            if film != c.filming() {
+                key(&mut c, "h");
+            }
+            result(&mut c);
+            let held = revision(&c);
+            for _ in 0..5 {
+                pass(&mut c, 100.);
+            }
+            assert!(matches!(c.modal, Some(Modal::Ending(_))), "{speed} {film}");
+            assert_eq!(revision(&c), held);
+            assert!(!c.frame().advancing);
+            let labels: Vec<String> = c.buttons().into_iter().map(|b| b.label).collect();
+            assert_eq!(labels, ["Stop here [Esc]", "Play on [Enter]"]);
+            key(&mut c, "Enter");
+            assert!(c.modal.is_none() && c.frame().advancing, "{}", c.status);
+            result(&mut c);
+            key(&mut c, "Escape");
+            assert!(c.modal.is_none() && !c.frame().advancing, "{}", c.status);
+        }
+    }
+}

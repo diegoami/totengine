@@ -7,7 +7,7 @@ the original's AI (`original-units-1`).
 | Scenario | Seat | By hand | The program | Read |
 | --- | --- | --- | --- | --- |
 | The Falklands War | British | decisive victory (seed 1) | 24 of 24 on seeds 1001 to 1024, 23 of 24 on 7001 to 7024 (7003 lost). Since then the original's AI plays more like the original: 24 of 24 on 1001 to 1024 again (one of them marginal), 23 of 24 on fresh seeds 8001 to 8024 (8014 lost) | [plan](falklands/strategy.md), [diary](falklands/diary.md), [how it was judged](falklands/judged.md) |
-| The Fall of Rome, by the ToTPP rules it asks for | West Romans | not won by hand | 21 of 24 on seeds 4001 to 4024 (12 decisive), and 21 of the same 24 (13 decisive) on the rules of 2026-12-28; the original's AI in the same seat wins 4 of the same 24. Before, without those rules, 23 of 24 | [plan](rome/strategy.md), [diary](rome/diary.md), [how it was judged](rome/judged.md) |
+| The Fall of Rome, by the ToTPP rules it asks for | West Romans | not won by hand | 21 of 24 on seeds 4001 to 4024 (12 decisive), and 21 of the same 24 (16 decisive) on the rules of 2026-12-28; the original's AI in the same seat wins 4 of the same 24. Before, without those rules, 23 of 24 | [plan](rome/strategy.md), [diary](rome/diary.md), [how it was judged](rome/judged.md) |
 | Alexander the Great | Macedonians | not won | not won: 7 points on each of four development seeds, 21 needed; Macedonia makes too few shields to take and hold what counts | [plan](alexander/strategy.md), [diary](alexander/diary.md) |
 | Hannibal, by the ToTPP rules it asks for | Carthaginians | decisive victory, 46 of 46 points (seed 31); the record is to be watched at commit `00fc4a2` | written, [to be judged](hannibal/judged.md) | [plan](hannibal/strategy.md), [diary](hannibal/diary.md) |
 | The American Revolution | British | marginal victory, 28 points (seed 41); the record is to be watched at commit `31b4e9b` | not written | [plan](independence/strategy.md), [diary](independence/diary.md) |
@@ -21,7 +21,7 @@ cargo run --release -p totui --bin totplay -- --replay=docs/play/falklands/progr
 ```
 
 ```sh
-cargo run --release -p totui --bin totplay -- --replay=docs/play/rome/program-seed4024.orders --film
+cargo run --release -p totui --bin totplay -- --replay=docs/play/rome/program-seed4009.orders --film
 ```
 
 `--features desktop --bin totdesktop` opens a window of its own. Without `--film` the watching screen has its frame. For the result alone:

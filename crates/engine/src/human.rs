@@ -41,6 +41,9 @@ pub enum Phase {
     GameOver,
 }
 
+/// Why an order is refused while the game waits for the answer to something else.
+pub const OTHER_DECISION: &str = "required decision does not match";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Decision {
     Talks {
@@ -3399,7 +3402,7 @@ impl HumanSession {
             {
                 None
             }
-            (Some(_), _) => return Err("required decision does not match"),
+            (Some(_), _) => return Err(OTHER_DECISION),
             (None, Command::Move { unit, to }) => {
                 self.unit(unit)?;
                 Some(Order::Move {

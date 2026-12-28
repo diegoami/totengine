@@ -75,4 +75,7 @@ Outside check before that change, on seeds nobody had used, 9101 to 9112: **9 vi
 
 Once more on build `b437bc11`, where the original's AI orders the unusual land types too and the barbarians have their limit: **21 victories in 24, 13 of
 them decisive**, 2 stalemates, one marginal defeat; 30 to 50 points, median 42.0. Again the same seeds, so no new judgement. Lines per game:
-`again-b437bc11.jsonl`. The game to watch is now `program-seed4024.orders`, 50 points.
+`again-b437bc11.jsonl`. Its best game was seed 4024, 50 points.
+
+And on build `202235a2`, where barbarian cities pay no taxes: **21 victories in 24, 16 of them decisive**, one stalemate, two decisive defeats; 19 to 52
+points, median 43.0. The same seeds again. Lines per game: `again-202235a2.jsonl`. The game to watch is now `program-seed4009.orders`, 52 points.

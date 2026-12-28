@@ -33,7 +33,7 @@ pub use atlas::{Atlas, Sprite};
 use engine::campaign::AiPolicy;
 use engine::human::{
     Command, Decision, Entity, HumanSession, HumanView, Phase, ReportFamily, Request, TalksReply,
-    TalksStage,
+    TalksStage, OTHER_DECISION,
 };
 use engine::newgame::NewGameConfig;
 use engine::player::CityName;
@@ -355,6 +355,7 @@ pub fn tip_draws(route: &[RouteStep], tip: &Tip) -> Vec<Draw> {
 /// How long the pointer must rest before a tip shows, in both clients.
 pub const TIP_DELAY_MS: u128 = 450;
 mod pedia;
+mod reading;
 mod reports;
 mod routes;
 /// One opt-in enhancement toggle on the settings screen (#284).
@@ -407,6 +408,8 @@ enum Modal {
         title: &'static str,
         lines: Vec<String>,
     },
+    /// An author's words, by pages.
+    Reading(reading::Reading),
     /// The keyboard help overlay (#284): original keys plus our additions.
     Help,
     Contacts,
@@ -873,10 +876,32 @@ fn unmarked(line: &str) -> &str {
     line.strip_prefix('^').unwrap_or(line)
 }
 
+/// What the person has to do before the game goes on, as the end of a sentence.
+fn still_asked(decision: &Decision) -> &'static str {
+    match decision {
+        Decision::Research { .. } => "choose what to research first.",
+        Decision::Founding { .. } => "name the new city first.",
+        Decision::Government { .. } => "choose a government first.",
+        Decision::Rates { .. } => "set the rates first.",
+        Decision::Talks { .. } => "finish the conversation first.",
+        _ => "answer the question first.",
+    }
+}
+
 /// Lines of one event TEXT box in the notice dialog, without their layout marks ([`unmarked`]): each source line
 /// word-wrapped to the dialog, at most [`EVENT_BOX_LINES`] (Macro.txt allows
 /// ten lines of 255 characters; longer boxes end with an ellipsis).
 fn event_box_lines(text: &str) -> Vec<String> {
+    let mut lines = event_lines(text);
+    if lines.len() > EVENT_BOX_LINES {
+        lines.truncate(EVENT_BOX_LINES - 1);
+        lines.push("…".into());
+    }
+    lines
+}
+
+/// The same, however long it is.
+fn event_lines(text: &str) -> Vec<String> {
     let mut lines: Vec<String> = text
         .lines()
         .flat_map(|l| {
@@ -890,10 +915,6 @@ fn event_box_lines(text: &str) -> Vec<String> {
         .collect();
     while lines.last().is_some_and(String::is_empty) {
         lines.pop();
-    }
-    if lines.len() > EVENT_BOX_LINES {
-        lines.truncate(EVENT_BOX_LINES - 1);
-        lines.push("…".into());
     }
     lines
 }
@@ -921,6 +942,8 @@ pub struct Client {
     /// the session's `event_serial` already taken into the queue.
     event_boxes: Vec<String>,
     event_seen: u64,
+    /// A scenario has begun and its opening is not read yet.
+    opening: bool,
     /// The turn's news of meltdowns and warming, waiting for its one box.
     news: Vec<String>,
     /// How much of the engine's news of the other civs' moves has been taken up, and what still waits for its
@@ -1050,6 +1073,7 @@ impl Client {
             dispatch_seen: 0,
             dispatches: Vec::new(),
             event_seen: 0,
+            opening: false,
             saves,
             options,
             // An explicit home (e.g. CIVTOT_HOME) wins; otherwise the last
@@ -1354,6 +1378,7 @@ impl Client {
         self.notice_unread = false;
         self.event_boxes.clear();
         self.event_seen = 0;
+        self.opening = false;
         self.news.clear();
         self.dispatch_seen = 0;
         self.dispatches.clear();
@@ -1440,6 +1465,7 @@ impl Client {
         self.open_dispatches(&v);
         self.open_news(&v);
         self.sync_event_boxes(&v);
+        self.read_the_opening(&v);
         if !new {
             return;
         }
@@ -1916,6 +1942,10 @@ impl Client {
                 if error == engine::movement::ZONE_REFUSED {
                     self.open_zone_box();
                 }
+                // An order, where the game waits for an answer.
+                if let Some(decision) = v.decision.as_ref().filter(|_| error == OTHER_DECISION) {
+                    return Err(format!("No orders yet: {}", still_asked(decision)));
+                }
                 return Err(error.to_string());
             }
         };
@@ -2372,6 +2402,7 @@ impl Client {
                             | Action::ReplyToTalks(..)
                             | Action::Tick(_)
                             | Action::ScriptText(_)
+                            | Action::Page(-1)
                     ) {
                         return self.action(b.action.clone());
                     }
@@ -2441,6 +2472,9 @@ impl Client {
                 }
                 "PageDown" | "PageUp" if matches!(self.modal, Some(Modal::Script(_))) => {
                     self.action(Action::ScriptText(if key == "PageDown" { 1 } else { -1 }))
+                }
+                "ArrowLeft" | "ArrowRight" if matches!(self.modal, Some(Modal::Reading(_))) => {
+                    self.action(Action::Page(if key == "ArrowRight" { 1 } else { -1 }))
                 }
                 "PageDown" => self.action(Action::Page(1)),
                 "PageUp" => self.action(Action::Page(-1)),
@@ -2852,6 +2886,11 @@ impl Client {
             }
             Action::Slot(name) => self.entry = name,
             Action::Page(delta) => {
+                if let Some(Modal::Reading(reading)) = &mut self.modal {
+                    reading.turn(delta);
+                    self.focus_button = 0;
+                    return Ok(());
+                }
                 let last = if matches!(self.modal, Some(Modal::Messages)) {
                     self.notice_log.len().saturating_sub(1) / MESSAGE_ROWS
                 } else if matches!(self.modal, Some(Modal::Load)) {
@@ -2867,6 +2906,7 @@ impl Client {
                     self.page = self.page.saturating_add_signed(delta as isize).min(last)
                 }
             }
+            Action::Accept if matches!(self.modal, Some(Modal::Reading(_))) => self.read_on(),
             Action::Accept => {
                 let modal = self.modal.clone().ok_or("No dialog to accept")?;
                 match self.route_accept(&modal)? {
@@ -2920,6 +2960,7 @@ impl Client {
                     | Modal::Government { .. }
                     | Modal::Science
                     | Modal::Notice { .. }
+                    | Modal::Reading(_)
                     | Modal::Help
                     | Modal::Contacts
                     | Modal::Talks
@@ -3506,6 +3547,7 @@ impl Client {
                 self.modal = None;
                 self.required();
             }
+            Action::Cancel if matches!(self.modal, Some(Modal::Reading(_))) => self.stop_reading(),
             Action::Cancel => {
                 if matches!(self.modal, Some(Modal::Talks)) {
                     let Some(Decision::Talks { id, stage, .. }) =
@@ -3569,6 +3611,12 @@ impl Client {
                 let v = self.whole_view().ok_or("Start a game first")?;
                 if v.phase != Phase::Human {
                     return Err("The game is not waiting for human orders".into());
+                }
+                if let Some(decision) = &v.decision {
+                    let why = format!("The turn cannot end yet: {}", still_asked(decision));
+                    self.required();
+                    self.status = why;
+                    return Ok(());
                 }
                 if v.observation
                     .units
@@ -4364,13 +4412,7 @@ impl Client {
             self.status = v.observation.seen.get(at).and_then(|t| *t).map_or_else(
                 || format!("Unknown tile ({x}, {y})"),
                 |t| {
-                    let name = self
-                        .rules_here()
-                        .unwrap()
-                        .base_terrain_names()
-                        .get(t.terrain as usize)
-                        .unwrap_or(&"Terrain")
-                        .to_string();
+                    let name = tips::ground_name(self.rules_here().unwrap(), t.terrain);
                     let imp = v.observation.improvements.get(at).copied().unwrap_or(0);
                     format!(
                         "{name} ({x}, {y}){}{}{}{}",
@@ -4974,6 +5016,8 @@ impl Client {
                         Modal::Rates { .. } => "Apply rates [Enter]",
                         Modal::Revolution => "Yes, revolt [Enter]",
                         Modal::GoToTurn => "Go [Enter]",
+                        Modal::Reading(r) if !r.last() => "Next [Enter]",
+                        Modal::Reading(_) => "Close [Enter]",
                         Modal::Science
                         | Modal::Notice { .. }
                         | Modal::Help
@@ -5008,6 +5052,9 @@ impl Client {
                     .into(),
                     Action::Accept,
                 );
+            }
+            if matches!(modal, Modal::Reading(r) if !r.first()) {
+                add(462., 595., 90., 40., "Back [←]".into(), Action::Page(-1));
             }
             if matches!(modal, Modal::GoToTurn) {
                 let (matters, end) = (watch::Key::Matters, watch::Key::End);
@@ -5063,6 +5110,7 @@ impl Client {
                         Modal::Scenarios | Modal::OriginalSaves => "Close [Esc]",
                         Modal::Science
                         | Modal::Notice { .. }
+                        | Modal::Reading(_)
                         | Modal::Help
                         | Modal::Contacts
                         | Modal::Messages
@@ -5497,6 +5545,7 @@ impl Client {
                     Modal::Government { .. } => "Choose a government",
                     Modal::Science => "Science advisor",
                     Modal::Notice { title, .. } => title,
+                    Modal::Reading(_) => "Message",
                     Modal::Help => "Keys",
                     Modal::Contacts => "Foreign Minister",
                     Modal::Talks => "Peace talks",

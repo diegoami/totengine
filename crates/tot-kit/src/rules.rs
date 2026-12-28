@@ -158,6 +158,17 @@ impl Rules {
             .unwrap_or_default()
     }
 
+    /// The names of all grounds a square can have: the original's eleven, or ToTPP's sixteen, whose table has
+    /// three rows for each.
+    pub fn ground_names(&self) -> Vec<&str> {
+        let rows = self.section("TERRAIN").map_or(&[][..], |s| &s.rows);
+        let grounds = if rows.len() >= 48 { 16 } else { 11 };
+        rows.iter()
+            .take(grounds)
+            .map(|r| r.first().map_or("", |name| name.trim()))
+            .collect()
+    }
+
     /// True iff terrain id 0 is Desert and id 10 is Ocean (case-insensitive)
     /// — the #44 regression check.
     pub fn terrain_semantic_ok(&self) -> bool {
@@ -950,6 +961,21 @@ mod tests {
         assert_eq!(units.rows[1][0], "Engineers");
         assert_eq!(units.comments[1], "build faster");
         assert_eq!(r.preamble.len(), 2);
+    }
+
+    #[test]
+    fn a_table_of_sixteen_grounds_names_them_all() {
+        let table = |rows: usize| {
+            let rows: String = (0..rows).map(|i| format!("G{i}, 1, 2\r\n")).collect();
+            parse_rules(&format!("@TERRAIN\r\n{rows}"))
+        };
+        let sixteen = table(48);
+        assert_eq!(sixteen.ground_names().len(), 16);
+        assert_eq!(sixteen.ground_names()[13], "G13");
+        // The rows after the original's eleven are resources.
+        assert_eq!(table(33).ground_names().len(), 11);
+        assert_eq!(table(3).ground_names(), ["G0", "G1", "G2"]);
+        assert!(parse_rules("").ground_names().is_empty());
     }
 
     #[test]

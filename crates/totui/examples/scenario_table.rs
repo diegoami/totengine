@@ -78,7 +78,8 @@ fn watch(home: &Path, path: &str, bot: AiPolicy, patience: u64) -> Result<String
     let viewer = saved.player_civ.clamp(1, 7);
     if bot == AiPolicy::OriginalUnits1 {
         let events = files.events.as_ref();
-        if let Some(why) = engine::native_ai::seat_blocker(&saved, &resources.rules, events, viewer)
+        if let Some(why) =
+            engine::native_ai::seat_blocker(&saved, &resources.rules, events, viewer, false)
         {
             return Err(format!("not offered: {why}"));
         }

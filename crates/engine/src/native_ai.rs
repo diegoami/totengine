@@ -273,6 +273,12 @@ pub struct NativeAi {
 }
 
 impl NativeAi {
+    /// The loop goes on with this unit.
+    #[cfg(test)]
+    pub(crate) fn next_is_for_tests(&mut self, slot: usize) {
+        (self.cursor.pass, self.cursor.slot) = (1, slot as i32);
+    }
+
     pub(crate) fn new(seed: u32) -> Self {
         NativeAi {
             civs: 0,

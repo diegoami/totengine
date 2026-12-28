@@ -269,6 +269,30 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 
 > `several-maps.json`: `crates/engine/src/several_maps.rs`, filter `several_maps`; needs the installation (Midgard).
 
+## Slice 6a: the original's AI, each unit by its own map (2026-12-28)
+
+**What a player sees.** Warring States offers the original's AI (experimental) as opponents, never chosen by itself, and a watched game of it is played by it. Midgard says why it does not: its units would stay on their own map until slice 6b.
+
+**What the original does** (*static*, all read one by one): 16 loops over cities in `0x50ee31` and `0x50d562`, those of `0x50b725`, `0x50cdf5`, `0x509a51`, and all their loops over units pass by whoever is not on the current map, the visited unit's. In the strategy pass `0x505df1` a base and a target, a founder and its home must share a map (`0x505fdf`, `0x5061bc`, `0x507238`); in the tall world the distance says that. The city pass `0x4709d1` takes the maps in turn, on each the cities from the last slot down (`0x470a95`, `0x470c88`).
+
+**What changed.** The driver's tables of terrain, ground and seed are the unit's map's (`native_ai/frame.rs`); the loops ask `City::lies_by`; a scenario's stored notes keep their map; the order of the city pass; `scenario_blocker` refuses several maps only where `@MAP_TRANSPORT_RELATIONSHIPS` joins two of them.
+
+**Proof** (*engine runs*): `the_originals_ai_on_every_map_as_on_that_map_alone`, Midgard's maps each among four and alone, every order, unit and city equal over 40 rounds (12 games of 110 rounds tried by hand, all equal; raids off, which know the first map only); `a_visit_knows_nothing_of_the_other_maps`, 2,184 visits of every type with and without cities and units on the other maps; `the_originals_ai_on_all_maps_at_once`; the kernels' native vectors as before. **Not native:** no visit was run in the original on a second map; that is 6e.
+
+**No correction bit:** games on one map run the same code with the same numbers, and there was no game of this policy on more.
+
+**Pinned files changed:** see the report; `engine/src/player.rs`, `totui/src/client/scenario.rs` among them.
+
+**docs/evidence/mutations/README.md**
+
+> `maps-original-frame.json` (`crates/engine/src/native_ai/frame.rs`, filter `the_originals_ai`), `-run` (`native_ai/run.rs`, `original`), `-air` (`ai_ferry/air.rs`, `a_visit_knows`), `-cities` (`several_maps.rs`, `a_visit_knows`), `-near` (`site.rs`, `a_visit_knows`), `-turns` (`turn.rs`, `cities_take_turns`), `-notes` (`native_ai/saved.rs`, `maps` and `a_note_keeps`), `-offer` (`totui/src/client/scenario.rs`, `where_no_way`).
+
+**CHANGELOG.md**, Added
+
+> The original's AI (experimental) can be chosen for Warring States, whose two maps no unit travels between.
+
+**AGENTS.md / STATUS.md**: row 33, slice 6a done; 6b (crossing) next.
+
 ## Order
 
 Slices 1 to 3 with `builtin-1`, then the clients' switch between maps (5), then round and events (4), the original's AI (6) last. One SHA a slice, each green by itself. The bar for each: every game with one map stays the same to the last byte (goldens, saves, order logs, view hashes), shown on at least twelve scenarios and three generated games, and a test that fails when a use forgets its map.

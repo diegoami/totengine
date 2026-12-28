@@ -1,0 +1,32 @@
+[
+ [
+  "the first map's terrains for every unit",
+  "        let ground = crate::several_maps::ground_of(world.units[unit].y);",
+  "        let ground = 0;"
+ ],
+ [
+  "the work of the first map",
+  "crate::terrain_work::terrain_rows_from(rules, ground)",
+  "crate::terrain_work::terrain_rows_from(rules, 0)"
+ ],
+ [
+  "the closed ground of the first map",
+  "terrain_work::impassable(rules, ground + t)",
+  "terrain_work::impassable(rules, t)"
+ ],
+ [
+  "the ways of the first map",
+  "rules.terrain_move_cost(ground + t)",
+  "rules.terrain_move_cost(t)"
+ ],
+ [
+  "the cover of the first map",
+  "rules.terrain_defense(ground + t)",
+  "rules.terrain_defense(t)"
+ ],
+ [
+  "the food of the first map",
+  "rules.terrain_yield(ground + t, 0)",
+  "rules.terrain_yield(t, 0)"
+ ]
+]

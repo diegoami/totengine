@@ -40,19 +40,25 @@ const PLANS: usize = 0xc92;
 /// The bits of word `+6` the block keeps ([`UnitMemory::flags`]).
 const MARKS: u16 = 0x38b;
 
-/// Why this policy cannot play a scenario, or `None`.
-pub fn scenario_blocker(sav: &SaveFile) -> Option<String> {
+/// Why this policy cannot play a scenario, on all maps of it or on the first alone, or `None`. On all maps it can
+/// unless its units would travel between them; how the original's do is not in play yet.
+pub fn scenario_blocker(sav: &SaveFile, rules: &Rules, all_maps: bool) -> Option<String> {
     if !crate::scenario::is_scenario_file(sav) && !crate::scenario::is_scenario_save(sav) {
         return Some("it is a saved game without a scenario, which nobody has checked".into());
     }
     let maps = sav.maps.len();
     // Cities alone, as Napoleon I keeps them for its script, take no part in the war.
-    if maps > 1 && crate::scenario::lives_elsewhere(sav).0 != 0 {
-        return Some(format!(
-            "it has {maps} maps, and the original's AI moves on one here"
-        ));
+    if maps < 2 || crate::scenario::lives_elsewhere(sav).0 == 0 {
+        return None;
     }
-    None
+    let why = match (all_maps, crate::ai::worlds::joined(rules, maps)) {
+        (true, false) => return None,
+        (true, true) => "it leaves its units on their own map here",
+        (false, _) => "this game would be on the first alone",
+    };
+    Some(format!(
+        "it has {maps} maps the original's AI goes about on, and {why}"
+    ))
 }
 
 /// [`scenario_blocker`], and for a save of a scenario why its round cannot go on with `human` in the seat: with
@@ -62,9 +68,10 @@ pub fn seat_blocker(
     rules: &Rules,
     events: Option<&tot_kit::EventFile>,
     human: u8,
+    all_maps: bool,
 ) -> Option<String> {
     let fresh = crate::human::ScenarioStartMode::FreshTurn;
-    scenario_blocker(sav).or_else(|| {
+    scenario_blocker(sav, rules, all_maps).or_else(|| {
         let restarts = crate::scenario::is_scenario_save(sav)
             && crate::scenario::start_mode(sav, rules, events, human) == fresh;
         restarts.then(|| RESTARTS.into())
@@ -169,5 +176,30 @@ impl WorldState {
         }
         self.native_ai = Some(Box::new(ai));
         self.first_attitudes();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A note of the file lies on its map in a game on all maps, and stays as it is in one on the first.
+    #[test]
+    fn a_note_keeps_its_map() {
+        let note = |map: i16, y: i16| AiSlot {
+            x: 7,
+            y,
+            map,
+            kind: 0x15,
+            value: 3,
+        };
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 0);
+        assert_eq!(w.placed(note(2, 9)), note(2, 9));
+        w.map.terrain = w.map.terrain.repeat(3);
+        assert_eq!(w.map.maps(), 3);
+        assert_eq!(w.placed(note(2, 9)), note(0, 2 * 1024 + 9));
+        for same in [note(0, 9), note(3, 9), note(-1, 9), note(1, -1)] {
+            assert_eq!(w.placed(same), same);
+        }
     }
 }

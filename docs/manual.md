@@ -687,10 +687,10 @@ playable civilizations, and every gap the engine knows about. Nothing
 starts until you accept it.
 
 **Opponents: built-in** beside "Play as:" changes to **the original's AI (experimental)** on a
-click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC and
-Constantine. The computer civilizations then begin with the plans that are stored in the
+click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
+Constantine and Warring States. The computer civilizations then begin with the plans that are stored in the
 scenario's file. They keep off terrain its rules close to units, and do not speak to those its events forbid them to.
-Other scenarios say among the gaps why it is not offered: several maps, for example. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
+Other scenarios say among the gaps why it is not offered: Midgard, whose peoples travel between its maps, for example. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
 
 ![ToTEngine today — the experimental scenario listing over setup: the installation's .scn and .sav files, paged, with the gaps-disclosed-before-starting note](manual/screenshots/scenario-preflight.png)
 
@@ -745,8 +745,8 @@ do so by themselves where the ground beyond allows it: the Merfolk between the s
 between the clouds and the Surface. Others need a passage, a picture on the map that you find by exploring. Where there
 is no way, the line at the bottom says why. The computer players find and use these ways as well.
 
-Not there yet: building a passage, leaving a city by its own Transporter, a Go To to another map, and the original's AI,
-which plays on one map here. Loading a long game takes longer than on one map: about twenty seconds after 140 turns.
+Not there yet: building a passage, leaving a city by its own Transporter, a Go To to another map, and the original's
+AI in Midgard: it keeps its units on their own map here. In Warring States, where no unit can change the map, it plays. Loading a long game takes longer than on one map: about twenty seconds after 140 turns.
 
 Barbarians act in every game: they march, take cities and spoil land.
 Before one walks into a city of yours that has no unit in it, their
@@ -966,7 +966,7 @@ missing or partial:
 - Building teleporters, and fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.
-- Native victory handling; the original's AI in scenarios with several maps.
+- Native victory handling; the original's AI in scenarios whose units travel between several maps.
 
 A required but unsupported phase stops with a clear message and can
 still be saved; it is never silently answered.

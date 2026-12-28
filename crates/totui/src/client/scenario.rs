@@ -267,13 +267,11 @@ impl Client {
         let blocker = |human| {
             let own = files.own_events.iter().find(|e| e.civ == human);
             let events = own.map_or(files.events.as_ref(), |e| e.events());
-            engine::native_ai::seat_blocker(&sav, &resources.rules, events, human)
+            engine::native_ai::seat_blocker(&sav, &resources.rules, events, human, all_maps)
         };
         let seats: Vec<u8> = preflight.civs.iter().map(|c| c.civ).collect();
         let built_in = policy == AiPolicy::BuiltIn1;
-        let original = seats
-            .iter()
-            .map(|&c| built_in && !all_maps && blocker(c).is_none());
+        let original = seats.iter().map(|&c| built_in && blocker(c).is_none());
         let original: Vec<bool> = original.collect();
         let sheet = engine::character::Sheet::shipped(engine::character::scenario_key(&sav));
         let characters = sheet.map_or(0, |s| {

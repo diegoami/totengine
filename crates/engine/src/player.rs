@@ -2480,7 +2480,7 @@ impl Game {
     /// civs before the person would play theirs twice.
     pub(crate) fn take_over_plans(&mut self, save: &[u8], resumed: bool) -> Result<(), String> {
         let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
-        let why = crate::native_ai::scenario_blocker(&sav);
+        let why = crate::native_ai::scenario_blocker(&sav, &self.rules, self.world.map.maps() > 1);
         let restarts = !resumed && crate::scenario::is_scenario_save(&sav);
         let why = why.or(restarts.then(|| crate::native_ai::RESTARTS.into()));
         if let Some(why) = why {

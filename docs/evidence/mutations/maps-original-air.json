@@ -1,0 +1,12 @@
+[
+ [
+  "missiles look at every map",
+  "        let sites = SiteMap::from_world(self);\n        let reach = inp.allowance / inp.move_unit;\n        for (i, v) in self.units.iter().enumerate() {\n            if v.id == 0 || !crate::several_maps::same_map(v.y, self.units[unit].y) {\n                continue;\n            }\n",
+  "        let sites = SiteMap::from_world(self);\n        let reach = inp.allowance / inp.move_unit;\n        for (i, v) in self.units.iter().enumerate() {\n            if v.id == 0 {\n                continue;\n            }\n"
+ ],
+ [
+  "aircraft look at every map",
+  "        let mine = side(bytes(unit).0);\n        let mut best_score = 9999;\n        for (i, v) in self.units.iter().enumerate() {\n            if v.id == 0 || !crate::several_maps::same_map(v.y, self.units[unit].y) {\n                continue;\n            }\n",
+  "        let mine = side(bytes(unit).0);\n        let mut best_score = 9999;\n        for (i, v) in self.units.iter().enumerate() {\n            if v.id == 0 {\n                continue;\n            }\n"
+ ]
+]

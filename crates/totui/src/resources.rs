@@ -562,7 +562,9 @@ impl Resources {
     /// plus the scenario bytes and the Events.txt beside it. Both join the
     /// resource identity, so a changed file never restores a checkpoint.
     pub fn load_scenario(home: &Path, relative: &str) -> Result<(Self, ScenarioFiles), String> {
-        Self::load_scenario_inputs(home, relative, None, true)
+        let (mut resources, files) = Self::load_scenario_inputs(home, relative, None, true)?;
+        resources.take_family_of(home, &files)?;
+        Ok((resources, files))
     }
 
     /// The Rules beside an older edition's scenario, with what today's have besides from Test of Time's own
@@ -592,7 +594,8 @@ impl Resources {
 
     /// Restore with the adapter's private copy of the selected file. The
     /// scenario folder still supplies the same checked dependencies. Without `lent` nothing comes
-    /// from the folder above, as before that was done: older checkpoints are bound to those inputs.
+    /// from the folder above, as before that was done: older checkpoints are bound to those inputs. The pictures of the
+    /// game's family are not taken here ([`Self::take_family`]), for the same reason.
     pub(crate) fn load_scenario_inputs(
         home: &Path,
         relative: &str,

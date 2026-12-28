@@ -35,7 +35,7 @@ class British(Purse):
     LONELY, KEEP, SHIFT, BAND = 0.2, 2, 16, 3    # see strikes, bombard, shipping, day
     HERO = True
     ROSTER = (3, 2)    # men in a town with three points, and with one
-    CONVOY = 5    # guns that sail to Boston together
+    CONVOY = 3    # guns that sail to Boston together
     CROSS, GROUP = 4, 3    # the day Brooklyn's army goes over to New York, and how many sleep on a square there
 
     def __init__(self, *a, **k):
@@ -568,11 +568,18 @@ class British(Purse):
         self.shipping()
         self.look()
         self.roster()
+        wanted = {name: [q for q in towns if self.foreign_city_at(q) and (self.spared(q) or not self.foes_at(q) and self.foreign_city_at(q)["size"] > 2)]
+                  for name, (_, towns) in FRONTS.items()}
+        idle = [FRONTS[name][0] for name in ("boston", "north") if not any(q in self.objectives() for q in wanted[name])]
         for name, (ground, towns) in FRONTS.items():
             if self.over:
                 return
-            belongs = lambda u, g=ground: g(u["x"], u["y"]) and u["name"] != CHEAP and u["index"] not in self.posted and u["name"] != "Home Forces" and self.kind(u)["cost"] > 1 and self.kind(u)["move"] > 0
-            left = [q for q in towns if self.foreign_city_at(q) and (self.spared(q) or not self.foes_at(q) and self.foreign_city_at(q)["size"] > 2)]
+            if ground in idle:  # its war is over: the men go to the middle
+                self.fronts.pop(name, None)
+                continue
+            grounds = [ground] + (idle if name == "middle" else [])
+            belongs = lambda u, gs=grounds: any(g(u["x"], u["y"]) for g in gs) and u["name"] != CHEAP and u["index"] not in self.posted and u["name"] != "Home Forces" and self.kind(u)["cost"] > 1 and self.kind(u)["move"] > 0
+            left = wanted[name]
             bound = {g["index"] for c in self.cities for g in self.guards(self.at(c))}
             free = [u for u in self.units if belongs(u) and u["index"] not in bound and self.fighter(u) and self.strength(u) >= 3]
             if len(free) < self.BAND and not self.fronts.get(name, {}).get("army"):

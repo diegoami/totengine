@@ -165,6 +165,8 @@ Written on 2026-12-28, before its games. Since pull request 920 a new game follo
 
 Better in 12 of 12 seeds in each (chance alone under 0.001), no single seat worse. **It holds up by these rules too.** The other four scenarios ask for nothing: 14 of their games of the second comparison were played again and ended alike.
 
+**And with the rows about buying.** Written on 2026-12-28, before its games. Pull request 924 added more rows; of the eight scenarios the Bronze Age and Constantine have them: there a city that has bought may not change what it builds, and a computer's civ may have more units. Buying is what helped most, so these two are played once more on **seeds 1085 to 1096**, 3 seats, by the same rule.
+
 ### What the eye sees: the audit again
 
 One bot in all seats, seeds 1 to 4, `builtin-1` → `builtin-2` with the correction, on the merged build, before the ToTPP rules.

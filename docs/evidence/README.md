@@ -11626,3 +11626,5 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`ai-visit-ship-roles.json`](ai-visit-ship-roles.json) and [`ai-visit-ship-roles-vectors.txt`](ai-visit-ship-roles-vectors.txt) (`tools/ai_visit_staged_check.py`): 2,800 staged visits of ships of the roles 0, 1, 3, 5, 6 and 7. [Fragment](../tracks/fragments/ship-roles.md).
 
 [`submarine-step.json`](submarine-step.json) and [`submarine-step-vectors.txt`](submarine-step-vectors.txt) (`tools/submarine_step_check.py`): 1,200 attacks with and without the submarine's flag. [Fragment](../tracks/fragments/ship-roles.md).
+
+[`crowded-city.json`](crowded-city.json) and [`crowded-city-vectors.txt`](crowded-city-vectors.txt) (`tools/crowded_city_check.py`): money and mood of 800 crowded and barbarian cities. [Fragment](../tracks/fragments/stored-values.md).

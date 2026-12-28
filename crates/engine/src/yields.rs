@@ -445,6 +445,91 @@ impl WorldState {
 pub(crate) mod tests {
     use super::*;
 
+    /// The world of a line of `tools/palace_waste_check.py`, from its first nine fields.
+    pub(crate) fn authored_world(base: &WorldState, f: &[&str]) -> WorldState {
+        let (city0, unit0) = (base.cities[0].clone(), base.units[0].clone());
+        let int = |t: &str| t.parse::<i64>().unwrap();
+        let rows = |t: &str| -> Vec<Vec<i64>> {
+            t.split('+')
+                .filter(|r| *r != "-")
+                .map(|r| r.split(',').map(int).collect())
+                .collect()
+        };
+        let (w, h) = (10, 16);
+        let hex = |k: usize, n: usize| u8::from_str_radix(&f[8][k..k + n], 16).unwrap();
+        let improvements: Vec<u8> = (0..w * h).map(|i| hex(3 * i + 1, 2)).collect();
+        let mut world = base.clone();
+        (world.human_mask, world.difficulty) = (int(f[0]) as u8, int(f[1]) as u8);
+        world.game_flags = if f[2] == "1" { 0x8000 } else { 0 };
+        world.governments = std::array::from_fn(|c| rows(f[5])[0][c] as u8);
+        world.techs = [[0; 13]; 8];
+        for civ in 0..8 {
+            world.techs[civ][RAILROAD_TECH / 8] =
+                (int(f[4]) as u8 >> civ & 1) << (RAILROAD_TECH % 8);
+        }
+        world.diplomacy = [[0; 8]; 8];
+        world.wonders = [-1; 28];
+        let split = f[3] == "1";
+        let mut owner = vec![15; w * h];
+        world.cities = rows(f[6])
+            .iter()
+            .enumerate()
+            .map(|(i, c)| {
+                let mut city = city0.clone();
+                (city.x, city.y, city.map_id) = (c[0] as u16, c[1] as u16, c[2] as u16);
+                // As `boot` has it: a city on another map is a dead slot of the engine.
+                let here = c[3] == 1 && c[2] == 0;
+                city.city_id = if here { i as u32 + 1 } else { 0 };
+                (city.owner, city.size, city.flags) = (c[4] as u16, c[5] as u16, c[6] as u32);
+                city.buildings = std::array::from_fn(|k| (c[7] >> (8 * k)) as u8);
+                (city.building, city.worked) = (c[8] as i8, c[9] as u32);
+                (city.specialists, city.route_count) = (0, 0);
+                if here {
+                    owner[c[1] as usize * w + c[0] as usize / 2] = c[4] as u8;
+                }
+                city
+            })
+            .collect();
+        world.units = rows(f[7])
+            .iter()
+            .enumerate()
+            .map(|(i, u)| {
+                let mut unit = unit0.clone();
+                (unit.type_id, unit.owner, unit.home) =
+                    (u[0] as u8, u[1] as u8, crate::home_of_byte(u[2] as u8));
+                unit.id = if u[3] == 1 { i as u32 + 1 } else { 0 };
+                let home = &world.cities[u[2] as usize];
+                (unit.x, unit.y, unit.stack_pos) = (home.x, home.y, i as u16);
+                unit
+            })
+            .collect();
+        world.map = crate::MapState {
+            stored_w: w,
+            stored_h: h,
+            terrain: (0..w * h).map(|i| hex(3 * i, 1)).collect(),
+            landmass: (0..w * h)
+                .map(|i| 1 + u8::from(split && i % w >= w / 2))
+                .collect(),
+            landmass_values: vec![100; 256],
+            landmass_sizes: Vec::new(),
+            fertile_land: Vec::new(),
+            site_bits: vec![0; w * h],
+            fertility: vec![0; w * h],
+            special: vec![true; w * h],
+            river: vec![false; w * h],
+            road: improvements.iter().map(|b| b & 0x10 != 0).collect(),
+            rail: improvements.iter().map(|b| b & 0x20 != 0).collect(),
+            improvements,
+            visible: vec![0; w * h],
+            known_improvements: std::array::from_fn(|_| vec![0; w * h]),
+            owner,
+            resource_seed: 0,
+            huts_enabled: false,
+            other_seeds: Vec::new(),
+        };
+        world
+    }
+
     /// `tools/palace_waste_check.py`: 1,000 native city totals on authored worlds, with the
     /// waste a city that builds the only Palace does not pay (#804).
     #[test]
@@ -453,7 +538,6 @@ pub(crate) mod tests {
             "../../../docs/evidence/palace-waste-rules.txt"
         ));
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
-        let (city0, unit0) = (base.cities[0].clone(), base.units[0].clone());
         let (mut exempt, mut wasted, mut two_palaces, mut far_capital) = (0, 0, 0, 0);
         let mut mismatches = Vec::new();
         for line in include_str!("../../../docs/evidence/palace-waste-vectors.txt")
@@ -462,84 +546,7 @@ pub(crate) mod tests {
         {
             let f: Vec<&str> = line.split(' ').collect();
             let int = |t: &str| t.parse::<i64>().unwrap();
-            let rows = |t: &str| -> Vec<Vec<i64>> {
-                t.split('+')
-                    .filter(|r| *r != "-")
-                    .map(|r| r.split(',').map(int).collect())
-                    .collect()
-            };
-            let (w, h) = (10, 16);
-            let hex = |k: usize, n: usize| u8::from_str_radix(&f[8][k..k + n], 16).unwrap();
-            let improvements: Vec<u8> = (0..w * h).map(|i| hex(3 * i + 1, 2)).collect();
-            let mut world = base.clone();
-            (world.human_mask, world.difficulty) = (int(f[0]) as u8, int(f[1]) as u8);
-            world.game_flags = if f[2] == "1" { 0x8000 } else { 0 };
-            world.governments = std::array::from_fn(|c| rows(f[5])[0][c] as u8);
-            world.techs = [[0; 13]; 8];
-            for civ in 0..8 {
-                world.techs[civ][RAILROAD_TECH / 8] =
-                    (int(f[4]) as u8 >> civ & 1) << (RAILROAD_TECH % 8);
-            }
-            world.diplomacy = [[0; 8]; 8];
-            world.wonders = [-1; 28];
-            let split = f[3] == "1";
-            let mut owner = vec![15; w * h];
-            world.cities = rows(f[6])
-                .iter()
-                .enumerate()
-                .map(|(i, c)| {
-                    let mut city = city0.clone();
-                    (city.x, city.y, city.map_id) = (c[0] as u16, c[1] as u16, c[2] as u16);
-                    // As `boot` has it: a city on another map is a dead slot of the engine.
-                    let here = c[3] == 1 && c[2] == 0;
-                    city.city_id = if here { i as u32 + 1 } else { 0 };
-                    (city.owner, city.size, city.flags) = (c[4] as u16, c[5] as u16, c[6] as u32);
-                    city.buildings = std::array::from_fn(|k| (c[7] >> (8 * k)) as u8);
-                    (city.building, city.worked) = (c[8] as i8, c[9] as u32);
-                    (city.specialists, city.route_count) = (0, 0);
-                    if here {
-                        owner[c[1] as usize * w + c[0] as usize / 2] = c[4] as u8;
-                    }
-                    city
-                })
-                .collect();
-            world.units = rows(f[7])
-                .iter()
-                .enumerate()
-                .map(|(i, u)| {
-                    let mut unit = unit0.clone();
-                    (unit.type_id, unit.owner, unit.home) =
-                        (u[0] as u8, u[1] as u8, crate::home_of_byte(u[2] as u8));
-                    unit.id = if u[3] == 1 { i as u32 + 1 } else { 0 };
-                    let home = &world.cities[u[2] as usize];
-                    (unit.x, unit.y, unit.stack_pos) = (home.x, home.y, i as u16);
-                    unit
-                })
-                .collect();
-            world.map = crate::MapState {
-                stored_w: w,
-                stored_h: h,
-                terrain: (0..w * h).map(|i| hex(3 * i, 1)).collect(),
-                landmass: (0..w * h)
-                    .map(|i| 1 + u8::from(split && i % w >= w / 2))
-                    .collect(),
-                landmass_values: vec![100; 256],
-                landmass_sizes: Vec::new(),
-                fertile_land: Vec::new(),
-                site_bits: vec![0; w * h],
-                fertility: vec![0; w * h],
-                special: vec![true; w * h],
-                river: vec![false; w * h],
-                road: improvements.iter().map(|b| b & 0x10 != 0).collect(),
-                rail: improvements.iter().map(|b| b & 0x20 != 0).collect(),
-                improvements,
-                visible: vec![0; w * h],
-                known_improvements: std::array::from_fn(|_| vec![0; w * h]),
-                owner,
-                resource_seed: 0,
-                huts_enabled: false,
-                other_seeds: Vec::new(),
-            };
+            let world = authored_world(&base, &f);
             let out = world.city_output(&rules, 0);
             let got = [
                 i64::from(world.unit_support(&rules, 0)),

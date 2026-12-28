@@ -37,3 +37,59 @@ cargo run --release -p totui --bin totplay -- --replay=docs/play/hannibal/road-s
 - The aim is met with **at least 20 victories in 24**. A crash, a game that hangs, and a game that only wins by points count as lost.
 - Three arms on the same seeds: the program, a seat that only ends its turns, the original's AI in our seat.
 - The program is not changed between the first and the last seed.
+
+**While it was running (2026-12-28).** The raw lines say "crash" for games that had reached the author's end: after the end my `seat.py` closed the engine without reading its last
+message, both waited for each other, and after 20 seconds the judge wrote "crash" over the result. The judgement was left as it was. The orchestrating session then decided, when
+the first four games were known to have reached the author's end:
+
+- A game counts as won if and only if its recorded orders, given to a new game on the same build, bring the author's "You have won" before any other end.
+- A game whose orders do not reach it is lost, whatever the reason, and so is one that hung or crashed before its end.
+- Both numbers stand here side by side: the raw count by the letter of the criterion above, and the count by replay.
+
+**A second run ends the discussion**, fixed before any of its seeds was played:
+
+- Seeds **3601 to 3624**, which nobody has played or looked at. The same program and the same engine; the seat is mended (commit `1f54a9a`), nothing else.
+- The criterion is the one above to the letter: at least **20 victories in 24**, only the author's victory counts, a crash or a hang is a loss.
+- The two other arms are not played again.
+
+### The first run, seeds 3501 to 3524
+
+Played from a frozen checkout of commit `82ca964` on the engine of `f572cf8` (`a3dc3a50` merged).
+
+| In the Carthaginian seat | Author's victory |
+| --- | ---: |
+| **the program, counted by replay** (the rule settled during the run) | **24 of 24** |
+| the program, raw count to the letter of the criterion | 0 of 24: every line says "crash", after the end of the game |
+| the original's AI | 0 of 24 |
+| nobody (only ends its turns) | 0 of 24 |
+
+By the letter the first run fails, for a fault of the judge and not of the play. By replay it meets its aim. That is why there is a second run.
+
+All games of the program ended on turns 63 to 74 (median 64) with 41 to 46 points. The parts began:
+
+| Part | Turns | Median |
+| --- | --- | ---: |
+| 2 | 18 to 48 | 23 |
+| 3 | 24 to 57 | 38.5 |
+| 4 | 31 to 59 | 41.5 |
+| 5 | 31 to 62 | 44 |
+
+The original's AI: 16 marginal defeats, 16 to 20 points; 8 games ended by an event before the deadline (seeds 3505, 3509, 3517, 3518, 3519, 3522, 3523, 3524, after 88 to 193 rounds). The
+bench does not say which event; that it was a victory is not to be believed, for Carthage had not more than 18 points in any of these eight. Nobody in the seat: 24 decisive defeats, 10 to 12 points.
+
+Raw lines, untouched: `road-judged-3501.jsonl`; the replays: `road-replayed-3501.txt`; the other arms: `road-original-ai-3501.jsonl`, `road-idle-3501.jsonl`. Three of the games to check or watch:
+`road-seed3504.orders` (fewest points, 41), `road-seed3505.orders` and `road-seed3507.orders` (the longest, 74 turns).
+
+**Outside check:** the orchestrating session gave the orders of seeds 3504, 3505 and 3507 to new games with a replay of its own, and read "You have won" on turns 64, 65 and 74.
+
+### The second run, seeds 3601 to 3624
+
+Played from a frozen checkout of commit `85ec5dd`, with the mended seat, on the same engine. **22 of 24, the author's victory, by the letter of the criterion: met.** No crash, no hang.
+The victories came on turns 63 to 97 (median 64), with 44 to 46 points and all five parts in each.
+
+**Lost: seeds 3620 (turn 27) and 3621 (turn 28), by Hannibal's death.** In part 2 the author lands a Roman army in Spain. The program had Hannibal in Ibera behind two men, and when the Romans came
+near it sent him *out of* the town to look for a safer one; he stood alone on the road at night, and Roman horsemen killed him. In seed 3620 a second Hannibal besides stood in the open from the
+start, for the program guards only one. Both are faults of the program and not bad luck.
+
+Lines per game: `road-judged-3601.jsonl`.
+

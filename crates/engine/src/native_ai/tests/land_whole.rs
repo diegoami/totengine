@@ -167,7 +167,7 @@ pub(super) fn overlay(out: &mut impl Write, address: u32, bytes: &[u8]) {
     }
 }
 
-struct Image(Vec<u8>);
+pub(super) struct Image(pub(super) Vec<u8>);
 
 impl Image {
     fn new(size: usize) -> Self {
@@ -180,36 +180,11 @@ impl Image {
     }
 }
 
-pub(super) fn export_world(out: &mut impl Write, w: &WorldState, rules: &Rules) {
+/// The records of the tiles and of the units, with their stacks.
+pub(super) fn records(w: &WorldState, rules: &Rules) -> (Image, Image) {
     let ai = w.native_ai.as_ref().unwrap();
     let map = &w.map;
-    let tiles = map.terrain.len();
-    let slot_count = w.units.len();
-    assert!(slot_count <= 2048 && w.cities.len() <= 255 && tiles * 6 <= 0x10000);
-
-    let mut city_records = Image::new(w.cities.len() * 92);
-    for (slot, city) in w.cities.iter().enumerate().filter(|(_, c)| c.city_id != 0) {
-        let base = slot * 92;
-        city_records.set(base, city.x.to_le_bytes());
-        city_records.set(base + 2, city.y.to_le_bytes());
-        city_records.set(base + 4, city.map_id.to_le_bytes());
-        city_records.set(base + 6, city.flags.to_le_bytes());
-        city_records.set(
-            base + 10,
-            [city.owner as u8, city.size as u8, city.original_owner],
-        );
-        city_records.set(base + 14, [city.known_to]);
-        city_records.set(base + 15, city.known_sizes);
-        city_records.set(base + 0x32, city.worked.to_le_bytes());
-        city_records.set(base + 0x36, city.buildings);
-        city_records.set(base + 0x3b, [city.building as u8, city.route_count as u8]);
-        for (i, partner) in city.route_partners.iter().enumerate() {
-            city_records.set(base + 0x46 + 2 * i, partner.to_le_bytes());
-        }
-        city_records.set(base + 0x56, city.city_id.to_le_bytes());
-    }
-    overlay(out, 0x5fd150, &city_records.0);
-
+    let (tiles, slot_count) = (map.terrain.len(), w.units.len());
     let mut tile_records = Image::new(tiles * 6);
     for tile in 0..tiles {
         tile_records.set(
@@ -237,8 +212,6 @@ pub(super) fn export_world(out: &mut impl Write, w: &WorldState, rules: &Rules) 
         tile_records.0[6 * tile + 1] |= 1;
         stacks.entry(tile).or_default().push((u.stack_pos, slot));
     }
-    overlay(out, 0x200000, &tile_records.0);
-
     let mut units = Image::new(slot_count * 40);
     for slot in 0..slot_count {
         if w.units[slot].id == 0 {
@@ -285,6 +258,41 @@ pub(super) fn export_world(out: &mut impl Write, w: &WorldState, rules: &Rules) 
             units.set(base + 0x1e, u.id.to_le_bytes());
         }
     }
+    (tile_records, units)
+}
+
+pub(super) fn export_world(out: &mut impl Write, w: &WorldState, rules: &Rules) {
+    let ai = w.native_ai.as_ref().unwrap();
+    let map = &w.map;
+    let tiles = map.terrain.len();
+    let slot_count = w.units.len();
+    let (tile_records, units) = records(w, rules);
+    assert!(slot_count <= 2048 && w.cities.len() <= 255 && tiles * 6 <= 0x10000);
+
+    let mut city_records = Image::new(w.cities.len() * 92);
+    for (slot, city) in w.cities.iter().enumerate().filter(|(_, c)| c.city_id != 0) {
+        let base = slot * 92;
+        city_records.set(base, city.x.to_le_bytes());
+        city_records.set(base + 2, city.y.to_le_bytes());
+        city_records.set(base + 4, city.map_id.to_le_bytes());
+        city_records.set(base + 6, city.flags.to_le_bytes());
+        city_records.set(
+            base + 10,
+            [city.owner as u8, city.size as u8, city.original_owner],
+        );
+        city_records.set(base + 14, [city.known_to]);
+        city_records.set(base + 15, city.known_sizes);
+        city_records.set(base + 0x32, city.worked.to_le_bytes());
+        city_records.set(base + 0x36, city.buildings);
+        city_records.set(base + 0x3b, [city.building as u8, city.route_count as u8]);
+        for (i, partner) in city.route_partners.iter().enumerate() {
+            city_records.set(base + 0x46 + 2 * i, partner.to_le_bytes());
+        }
+        city_records.set(base + 0x56, city.city_id.to_le_bytes());
+    }
+    overlay(out, 0x5fd150, &city_records.0);
+
+    overlay(out, 0x200000, &tile_records.0);
     overlay(out, 0x607c58, &units.0);
 
     for (address, value) in [

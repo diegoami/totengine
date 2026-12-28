@@ -303,8 +303,8 @@ otherwise (`0x5935cd`, `0x593213`); for us, play what can be read and be silent 
 ## 10. What ToTEngine plays
 
 Both clients, since #322. Code: `crates/totui/src/sounds.rs` (the files), `client/sound.rs` (what is heard),
-`client/speaker.rs` (desktop), `play.js` (browser). Nobody has listened to it where it was built: checked are the names
-against `docs/evidence/sounds.json` (the attacks of all 80 types of the three families, each with and without `@SOUNDS`,
+`client/speaker.rs` (desktop), `play.js` (browser). The owner has listened to sound and music, 2026-12-28: "Both are good";
+loudness, amount and timing stay as they are. Checked besides are the names against `docs/evidence/sounds.json` (the attacks of all 80 types of the three families, each with and without `@SOUNDS`,
 against land and air), what the desktop mixer writes with SDL's disk driver, and what the browser's Web Audio is told to
 begin.
 
@@ -329,13 +329,18 @@ Also audiences (the civ's fanfare, its drums until the audience ends, answers by
 busy or not), partisans, LARGEXPL 1.2 seconds after the Manhattan Project's NEWONDER, a second sale in a turn, a city that the unit
 cannot take, the city window's pages.
 
-Not yet: the start menu's loop, the throne room, the other refusals.
+Before a game: the start menu's loop, a choice confirmed, and its end when the game begins, from the folder that is entered. Shift+S
+silences it like all else. In the browser it begins with the first key or click. An attack by a unit that cannot is refused with a
+sound too.
+
+Not there: the throne room, which these clients do not have; units expelled from a border; a sale that is never possible.
 
 **Music** (`client/music.rs`): the background's lot of tracks 4 to 14, `PLAYCDTRACK`, `civ.playMusic`, track 2 when a civ is destroyed,
 3 when "We love the king" day begins in a city. Files: the scenario's `Music`, then the installation's, by ToTPP's names. The lot is
 the client's own. `onSelectMusic` is asked of a second machine for the scripts, on a copy of the board that is thrown away; tests
 hold that a game that was asked and its twin that was not are the same to the last word. That machine knows the files of the
 scripts and its own past, not what the game's machine has come to. The desktop client decodes with `nanomp3` (MIT or Apache-2.0),
-all 46 files of Warring States without an error. Not yet: the hall of fame's and the credits' tracks, the menu Pick Music.
+all 46 files of Warring States without an error. The last screen of a person's game has the hall of fame's track 3. Game > Pick
+Music lists those of the 13 tracks whose files are there. There are no credits with a track here.
 
 Videos (`PLAYAVIFILE`) need a decoder of the disc's old AVI formats.

@@ -135,7 +135,7 @@ impl WorldState {
         if here[1] & 0x82 == 0x82 && here[5] >> 4 != 0xF {
             let at = transporter_at(&self.transporters, u.x as i16, y as i16, map as i8);
             let passenger = Passenger {
-                use_site: rules.unit_map_field(kind, 4) as i16,
+                use_site: self.links_of(rules, kind, 4) as i16,
                 flags,
                 owner: u.owner,
             };
@@ -363,7 +363,7 @@ impl WorldState {
             at: (u.x as i16, y as i16),
             going: asks.going,
             goal: Some(goal(asks.goal)),
-            use_site: rules.unit_map_field(kind, 4) as i16,
+            use_site: self.links_of(rules, kind, 4) as i16,
             traveller,
             stack: &stack,
             links: &links(rules),
@@ -380,6 +380,13 @@ impl WorldState {
         step
     }
 
+    /// The links that a type may build passages for (field 3), use by a transporter (4) or cross by itself (5): the Rules',
+    /// or what the scenario's events have made of them.
+    pub(crate) fn links_of(&self, rules: &Rules, kind: usize, field: usize) -> u16 {
+        let changed = self.ways.get(&(kind as u8, field as u8));
+        changed.map_or_else(|| rules.unit_map_field(kind, field), |&links| links)
+    }
+
     /// The unit as the test `0x57393c` reads it, and the maps its stack is barred from.
     fn traveller(&self, rules: &Rules, unit: usize) -> (Traveller, Vec<u8>) {
         let u = &self.units[unit];
@@ -388,7 +395,7 @@ impl WorldState {
         let stack = self.tile_stack(u.x, u.y);
         let stack = stack.iter().map(|&i| barred(self.units[i].type_id));
         let traveller = Traveller {
-            native: rules.unit_map_field(kind, 5) as i16,
+            native: self.links_of(rules, kind, 5) as i16,
             barred: barred(u.type_id),
             hold: rules.unit_hold(kind).unwrap_or(0) as i8,
             domain: rules.unit_domain(kind).unwrap_or(0) as i8,
@@ -398,12 +405,15 @@ impl WorldState {
         (traveller, stack.collect())
     }
 
-    /// The crossing of a computer's unit, whose orders the finishing block has given already. Its Go To names a place,
+    /// The crossing of a computer's unit, which also sees as far as at a step. Its Go To names a place,
     /// not a map (static: `0x607c70` is read by [`crate::ai_map_way`] alone), and so leads to the place on the new one.
     pub(crate) fn go_across_by_itself(&mut self, rules: &Rules, civ: u8, unit: usize, map: usize) {
         let u = &mut self.units[unit];
         u.goto = u.goto.map(|(x, y)| (x, row_on(map, without_map(y))));
         self.go_across(rules, civ, unit, map);
+        if self.units[unit].id != 0 {
+            self.see_far(rules, unit);
+        }
     }
 
     fn go_across(&mut self, rules: &Rules, civ: u8, unit: usize, map: usize) {

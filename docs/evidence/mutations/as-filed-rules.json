@@ -1,0 +1,22 @@
+[
+  [
+    "what the original works out counts as D",
+    "zip(&masks[1..])",
+    "zip(&masks[..])"
+  ],
+  [
+    "every type of the file has a row",
+    ".take(self.unit_count())",
+    ""
+  ],
+  [
+    "a type without a row belongs to nobody",
+    "[\"11111111\", \"0\"",
+    "[\"0\", \"0\""
+  ],
+  [
+    "the masks are written as numbers",
+    "format!(\"{mask:016b}\")",
+    "mask.to_string()"
+  ]
+]

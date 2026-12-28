@@ -228,7 +228,11 @@ function drawCanvas() {
         ctx.drawImage(paintedImages.get(d.sprite), d.x, d.y, d.w, d.h);
         break;
       case "sprite":
+        // A scenario's title picture is a painting, not a sheet of small ones.
+        ctx.imageSmoothingEnabled = d.sprite.startsWith("title-");
+        ctx.imageSmoothingQuality = "high";
         ctx.drawImage(paintedImages.get(d.sprite), d.x, d.y, d.w, d.h);
+        ctx.imageSmoothingEnabled = false;
         break;
       case "cursor":
         if (d.blink && Math.floor(performance.now()/500)%2) break;
@@ -480,6 +484,8 @@ async function paint(next) {
   if (sprites.size > TOGETHER_KEPT + ready.size)
     for (const k of sprites.keys()) if (/[+~]/.test(k) && !ready.has(k)) sprites.delete(k);
   if (serial !== paintSerial) return;
+  // Large, and of one box alone.
+  for (const k of sprites.keys()) if (k.startsWith("title-") && !ready.has(k)) sprites.delete(k);
   paintedFrame = next;
   paintedImages = ready;
   if (next.width !== stageW) resize();

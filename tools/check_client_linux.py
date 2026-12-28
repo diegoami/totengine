@@ -114,7 +114,7 @@ def run():
                 rawkey=key
                 def key(name,down=True,up=True):
                     before=scene(); old=before["revision"] if before else -1
-                    closing=before and any(d.get("text")=="Close client? Save first if you want to resume." for d in before["draws"]) and name=="Return"
+                    closing=before and any(d.get("text")=="Close client?" for d in before["draws"]) and name=="Return"
                     if name.startswith("Ctrl+"):
                         rawkey("Control_L",True,False)
                         rawkey(name[5:],down,up)
@@ -196,9 +196,16 @@ def run():
                         if has(scene(),knowledge):break
                         key("Next")
                     click_button(knowledge)
-                    text=" ".join(" ".join(d.get("text","") for d in scene()["draws"]).split())
-                    assert "starts from saved map knowledge" in text and "later play uses engine visibility/contact rules" in text,text
-                    assert "original ending and scoring screens" in text,text
+                    wait(lambda s:has(s,"Begin [Enter]"))
+                    click_button(next(d["text"] for d in scene()["draws"] if d.get("text","").startswith("What is different here")))
+                    text=""
+                    for _ in range(20):
+                        wait(lambda s:any(has(s,b) for b in ("Begin [Enter]","Next [Enter]","Done [Enter]")))
+                        if has(scene(),"Begin [Enter]"):break
+                        text+=" ".join(" ".join(d.get("text","") for d in scene()["draws"]).split())+" "
+                        key("Return")
+                    assert "begins with the map as they knew it" in text,text
+                    assert "ToTEngine's own last screen" in text,text
                     key("Escape");key("Escape")
                     wait(lambda s:s["phase"]=="Setup")
                 click_button("Generated seed")

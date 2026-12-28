@@ -24,6 +24,7 @@ pub(super) mod settler_live;
 mod settler_whole;
 mod visits_automated;
 pub(crate) mod visits_live;
+mod visits_maps;
 mod visits_staged;
 
 fn rules_text() -> String {
@@ -1782,6 +1783,41 @@ fn a_land_carrier_is_the_unit_ais_in_a_new_game() {
             "{case}"
         );
     }
+}
+
+/// A ship of a role that the original knows from land units and aeroplanes is its unit AI's in a new game that has this
+/// correction, and asked for where the rules have one.
+#[test]
+fn a_ship_of_any_role_is_the_unit_ais_in_a_new_game() {
+    let row = "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000";
+    for (domain, role, odd) in [
+        (2, 0, true),
+        (2, 1, true),
+        (2, 2, false),
+        (2, 3, true),
+        (2, 4, false),
+        (2, 5, true),
+        (2, 6, true),
+        (2, 7, true),
+        (2, 8, false),
+        (0, 0, false),
+    ] {
+        let unit = format!(
+            "Unit 3, nil, {domain}, 1., 0, 1a, 2d, 1h, 1f, 2, 0, {role}, no, 000000000000000"
+        );
+        let rules = tot_kit::parse_rules(&rules_text().replace(row, &unit));
+        let case = format!("domain {domain} role {role}");
+        assert_eq!(has_odd_ships(&rules), odd, "{case}");
+        let native = WorldState::native_kind(&rules, 3);
+        assert!(!(native && odd), "{case}");
+        assert_eq!(admits(&rules, 0, 3), native, "{case}");
+        assert_eq!(
+            admits(&rules, SHIPS_AS_ORIGINAL, 3),
+            native || odd,
+            "{case}"
+        );
+    }
+    assert!(!has_odd_ships(&tot_kit::parse_rules(&rules_text())));
 }
 
 /// The player that a plan wraps around the ported AI's hands the corrections on.

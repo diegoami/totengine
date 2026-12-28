@@ -24,11 +24,12 @@ fn follows(c: &Client) -> bool {
 fn the_start_box_asks_and_the_game_does_as_told() {
     let scratch = tempfile::tempdir().unwrap();
     for off in [false, true] {
-        for start in ["Start experimental game", "Watch"] {
+        for start in ["Begin", "Watch"] {
             let Some(mut c) = client(scratch.path(), ASKS) else {
                 return;
             };
             c.pick_scenario(ASKS).unwrap();
+            c.start_box_page(brief::Page::Options);
             assert_eq!(labels(&c), ["ToTPP rules: on"]);
             if off {
                 c.action(Action::TotppRules).unwrap();
@@ -50,6 +51,8 @@ fn a_scenario_that_asks_for_nothing_has_no_such_choice() {
         return;
     };
     c.pick_scenario(ASKS_NOTHING).unwrap();
+    assert!(labels(&c).is_empty());
+    c.start_box_page(brief::Page::Options);
     assert!(labels(&c).is_empty());
     c.action(Action::WatchScenario).unwrap();
     assert!(!follows(&c));
@@ -95,6 +98,8 @@ fn the_start_box_says_what_the_author_asked_for() {
     assert!(!gaps(&c).iter().any(|g| g.contains("asks ToTPP")));
     let meant = "Its author made it to be played as: West Romans. You may play any";
     assert_eq!(gaps(&c)[0], meant);
+    assert!(said(&c).contains("its author made it for this side"));
+    c.start_box_page(brief::Page::Different(0));
     assert!(!said(&c).contains("Left out by your choice"));
     c.action(Action::TotppRules).unwrap();
     assert!(said(&c).contains("Left out by your choice"));

@@ -23,6 +23,8 @@ fn games(map: usize, everybody: bool) -> Option<[Game; 2]> {
     let fresh = crate::human::ScenarioStartMode::FreshTurn;
     Some([(all, ours), (alone, its)].map(|(mut world, rules)| {
         world.human_mask = 0;
+        // Both by the rules of a game on all maps.
+        world.corrections = ALL_MAPS;
         world.start_turn(&rules);
         // Raids land on the first map alone.
         world.seed_word = 0;
@@ -316,6 +318,8 @@ fn a_transporter_is_found_and_taken() {
         let id = u.id;
         let ai = under_way.native_ai.as_mut().unwrap();
         ai.memory(unit, id).sent_on = 0;
+        // Even one that was to stand fortified begins anew there.
+        ai.memory(unit, id).flags |= crate::native_ai::FORTIFY;
         ai.next_is_for_tests(unit);
         under_way.run_unit_ai(&rules, None, 1);
         let u = &under_way.units[unit];
@@ -438,4 +442,69 @@ fn nobody_near_is_nobody_at_all() {
         let target = bomb.frame[&0x54] as i32;
         assert_eq!(target, if map == 0 { foe as i32 } else { -1 }, "map {map}");
     }
+}
+
+/// An event opens and closes a way between the maps for a type (TRANSPORT), for whoever plays it.
+#[test]
+fn an_event_opens_a_way_and_closes_it() {
+    use crate::events::Effect;
+    let Some((mut w, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    w.start_turn(&rules);
+    // The H Warrior crosses by transporters alone; the links 0, 1, 2 and 5 lead below.
+    let (kind, name) = (2, rules.unit_names()[2].to_string());
+    let deep = |w: &WorldState, at: (u16, u16), i: usize| {
+        let below = w.map.stored_index(at.0, row_on(2, at.1));
+        map_of(at.1) == 0 && free_land(w, at, i) && {
+            below.is_some_and(|j| (1..5).contains(&w.map.terrain[j]) && w.map.improvements[j] == 0)
+        }
+    };
+    let at = tile(&w, 40, deep);
+    let unit = w.spawn_unit(&rules, kind, 1, at.0, at.1).unwrap();
+    let change = |on: bool, w: &mut WorldState| {
+        let effect = Effect::ChangeWays {
+            unit_name: name.to_uppercase(),
+            field: 5,
+            link: 1,
+            on,
+        };
+        w.apply_effect(&rules, &effect);
+        w.ways_across(&rules, unit)
+            .is_ok_and(|ways| ways.contains(&(2, true)))
+    };
+    let before = w.checksum();
+    assert!(change(true, &mut w));
+    assert_ne!(w.checksum(), before);
+    assert!(!change(false, &mut w));
+}
+
+/// Who crosses by itself sees there what it sees at a step: a type that sees two squares, all of them.
+#[test]
+fn whoever_crosses_sees_as_far_as_ever() {
+    let Some((w, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    let at = tile(&w, 300, |w, at, i| map_of(at.1) == 3 && free_land(w, at, i));
+    let far = (at.0, row_on(0, without_map(at.1)));
+    let sees = |sharp: bool| {
+        let mut w = w.clone();
+        let kind = (0..rules.unit_names().len()).find(|&t| {
+            rules.unit_domain(t) == Some(1) && (rules.unit_flags(t).unwrap_or(0) & 1 != 0) == sharp
+        });
+        let unit = w.spawn_unit(&rules, kind.unwrap(), 7, at.0, at.1).unwrap();
+        w.map.visible.fill(0);
+        w.go_across_by_itself(&rules, 7, unit, 0);
+        let seen = |(dx, dy): (i32, i32)| {
+            let near = w.offset_tile(far.0, far.1, dx, dy).unwrap();
+            w.map.visible[w.map.stored_index(near.0, near.1).unwrap()] >> 7 & 1 != 0
+        };
+        [(1, 1), (2, 2), (0, 4)].map(seen)
+    };
+    assert_eq!(
+        (sees(false), sees(true)),
+        ([true, false, false], [true, true, true])
+    );
 }

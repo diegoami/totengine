@@ -176,6 +176,19 @@ const ENDS: [&str; 8] = [
 ];
 
 impl Visit {
+    /// The unit went to another map.
+    pub(super) fn crosses(&self) -> bool {
+        let row = |run: &String| run.split(',').nth(1).and_then(|y| y.parse().ok());
+        let last: Option<u16> = self.runs.last().and_then(row);
+        let from = self.before.units[self.unit].y;
+        last.is_some_and(|y| !crate::several_maps::same_map(y, from))
+    }
+
+    /// The world before it, and the unit.
+    pub(super) fn stands(&self) -> (&WorldState, usize) {
+        (&self.before, self.unit)
+    }
+
     /// The person's "No" to "Continue moving unit?" as the original has it, inside the last run: there the
     /// unit has lost its orders and its mark already.
     pub(super) fn answered_no(&mut self, w: &WorldState) {
@@ -265,12 +278,14 @@ fn overspent(theirs: &str, ours: &str) -> bool {
 impl Watch {
     fn finish(&mut self, rules: &Rules) {
         let Some(visit) = self.now.take() else { return };
-        if visit.cut_off {
+        if visit.cut_off || visit.crosses() {
             self.cut_off.push(visit);
             return;
         }
+        // On each map by itself; the roles end at 9.
+        let map = crate::several_maps::map_of(visit.before.units[visit.unit].y) as u8;
         let key = (
-            role(&visit.before, rules, visit.unit),
+            role(&visit.before, rules, visit.unit) + 16 * map,
             visit.before.turn as u16 / self.span.max(1),
         );
         self.draw = self
@@ -571,23 +586,25 @@ fn export_visits_live() {
     });
 }
 
+/// Whose visit it is, in which pass, with the state of the C runtime's rand().
+pub(super) fn unit_line(out: &mut impl Write, seed: u32, w: &WorldState, unit: usize) {
+    let key = visit_key(seed, w, unit);
+    writeln!(out, "unit {key} {} {unit}", w.units[unit].owner).unwrap();
+}
+
+pub(super) fn visit_key(seed: u32, w: &WorldState, unit: usize) -> String {
+    let pass = w.native_ai.as_ref().unwrap().cursor.pass;
+    let rand = w.combat_rng.state();
+    format!("{seed}/{}:{unit}:{pass}:{rand:08x}", w.turn)
+}
+
 fn export_visit(out: &mut impl Write, ours: &mut String, seed: u32, rules: &Rules, visit: Visit) {
     let (w, unit) = (&*visit.before, visit.unit);
-    let u = &w.units[unit];
     writeln!(out, "world {}", w.units.len()).unwrap();
     export_world(out, w, rules);
     settler_overlays(out, w, rules);
     visit_overlays(out, w, rules);
-    let ai = w.native_ai.as_ref().unwrap();
-    writeln!(
-        out,
-        "unit {seed}/{}:{unit}:{}:{:08x} {} {unit}",
-        w.turn,
-        ai.cursor.pass,
-        w.combat_rng.state(),
-        u.owner
-    )
-    .unwrap();
+    unit_line(out, seed, w, unit);
     *ours += &visit.line(w, rules);
     if visit.paths.iter().any(|path| !path.is_empty()) {
         PATHS.lock().unwrap().push_str(&format!(

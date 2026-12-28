@@ -431,6 +431,9 @@ impl WorldState {
             {
                 return none;
             }
+            if self.submarine_refused(rules, unit_idx, x, y) {
+                return none;
+            }
             if self.air_attack_refused(rules, unit_idx, x, y) {
                 return none; // `FIGHTER` (#564)
             }
@@ -1408,6 +1411,7 @@ mod tests {
             city_lists: None,
             elsewhere: None,
             transporters: Vec::new(),
+            ways: Default::default(),
             scripts: Default::default(),
         }
     }

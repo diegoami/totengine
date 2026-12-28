@@ -182,8 +182,18 @@ impl WorldState {
         };
         // A unit without an attack is turned back before the original asks whose friends they are (`0x54d644`).
         let harmless = rules.unit_attack(usize::from(type_id)) == Some(0);
+        let ship = rules.unit_domain(usize::from(type_id)) == Some(2)
+            && self.corrections & super::SHIPS_AS_ORIGINAL != 0;
+        let envoy_ship = ship && role == Some(ROLE_DIPLOMAT);
+        let sub_ashore = self.submarine_refused(rules, unit, to.0, to.1);
         let treaty = match treaty {
             TreatyStep::Ally | TreatyStep::Expel { .. } if harmless => TreatyStep::Stop,
+            // A submarine is turned back from units on land first of all (`0x54d4b5`).
+            TreatyStep::Ally | TreatyStep::Expel { .. } | TreatyStep::Fight if sub_ashore => {
+                TreatyStep::Stop
+            }
+            // Nor does a ship of an envoy's role fight (`0x54d5ed`); a land unit has asked for a bribe before.
+            TreatyStep::Ally | TreatyStep::Fight if envoy_ship => TreatyStep::Stop,
             treaty => treaty,
         };
         match treaty {
@@ -339,7 +349,7 @@ impl WorldState {
     }
 
     /// What the unit sees where it stands ([`Self::see_from`]).
-    fn see_far(&mut self, rules: &Rules, unit: usize) {
+    pub(crate) fn see_far(&mut self, rules: &Rules, unit: usize) {
         let u = &self.units[unit];
         self.see_from(rules, u.type_id, u.owner, (u.x, u.y));
     }

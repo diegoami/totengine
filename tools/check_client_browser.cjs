@@ -98,9 +98,17 @@ fs.mkdirSync(out,{recursive:true});
   await click('Open scenario (experimental)');
   for(let n=0;n<40&&!has(await state(),knowledge);n++)await key('PageDown');
   await click(knowledge);
-  const f=await state(),t=f.draws.filter(d=>d.kind==='text').map(d=>d.text).join(' ').replace(/\s+/g,' ');
-  if(!t.includes('starts from saved map knowledge')||!t.includes('later play uses engine visibility/contact rules'))throw Error('saved-knowledge policy missing from preflight');
-  if(!t.includes('original ending and scoring screens'))throw Error('preflight lost ending disclosure');
+  await click((await state()).draws.find(d=>d.text?.startsWith('What is different here')).text);
+  let t='';
+  // Every page of it, until the button to begin is there again.
+  for(let n=0;n<20;n++){
+   const f=await state();
+   if(has(f,'Begin [Enter]'))break;
+   t+=f.draws.filter(d=>d.kind==='text').map(d=>d.text).join(' ').replace(/\s+/g,' ')+' ';
+   await key('Enter');
+  }
+  if(!t.includes('begins with the map as they knew it'))throw Error('saved-knowledge policy missing from the start box');
+  if(!t.includes("ToTEngine's own last screen"))throw Error('the start box lost the ending disclosure');
   await page.screenshot({path:out+'/knowledge-preflight.png'});
   await key('Escape');await key('Escape');
   if((await state()).phase!==setupPhase)throw Error('cancelled preflight changed setup');

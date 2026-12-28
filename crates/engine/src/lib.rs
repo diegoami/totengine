@@ -58,7 +58,9 @@ pub mod ferry_helpers;
 pub mod ferry_search;
 pub mod fertility;
 pub mod file_sets;
+mod filed;
 pub mod finance;
+mod first_round;
 pub mod founding;
 pub mod go_home;
 pub mod goto;
@@ -116,6 +118,7 @@ pub mod start_balance;
 pub mod statistics;
 pub mod steal;
 pub mod step_finder;
+pub mod stored_values;
 pub mod strategy_missions;
 pub mod strategy_tables;
 pub mod supply_demand;
@@ -461,6 +464,9 @@ pub struct WorldState {
     pub(crate) elsewhere: Option<std::sync::Arc<several_maps::Elsewhere>>,
     /// The transporters of a game on all maps ([`crossing`]); they never change, and are not part of the checksum.
     pub(crate) transporters: Vec<map_transporter::Transporter>,
+    /// By unit type and field of `@UNITS_ADVANCED`, the links that events have changed
+    /// ([`WorldState::links_of`]); empty in every game on one map.
+    pub(crate) ways: std::collections::BTreeMap<(u8, u8), u16>,
     /// The scenario's own scripts, where the game has asked for them ([`scripts`]); not part of the checksum.
     pub(crate) scripts: scripts::Scripts,
 }
@@ -571,6 +577,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         city_lists: None,
         elsewhere: several_maps::Elsewhere::of(sav),
         transporters: Vec::new(),
+        ways: Default::default(),
         scripts: scripts::Scripts::default(),
     }
 }
@@ -935,6 +942,12 @@ impl WorldState {
             mix(&mut h, &[0]);
         }
         // Nothing for a game no scenario has changed, so that old fingerprints hold.
+        for (&(kind, field), &links) in &self.ways {
+            mix(
+                &mut h,
+                &[b'w', kind, field, links as u8, (links >> 8) as u8],
+            );
+        }
         for (&(leader, group), &state) in &self.tech_groups {
             mix(&mut h, &[leader as u8, group as u8, state]);
         }
@@ -1189,6 +1202,9 @@ mod tests {
             ("free research", |w| w.free_research[1] ^= 1),
             ("tech groups", |w| {
                 w.tech_groups.insert((1, 2), 0);
+            }),
+            ("ways", |w| {
+                w.ways.insert((1, 4), 0);
             }),
             ("city count", |w| w.city_counts[1] ^= 1),
             ("city happy", |w| w.cities[0].happy ^= 1),

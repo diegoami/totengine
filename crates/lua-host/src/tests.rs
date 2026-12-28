@@ -102,6 +102,13 @@ impl Stage {
         let news = self.host.news().into_iter();
         news.map(|n| match n {
             ScriptNews::Text(t) => t,
+            ScriptNews::Pictured(t, pictures) => {
+                let all = pictures.iter().map(|p| match p.part {
+                    Some(part) => format!("{} {part:?}", p.file),
+                    None => p.file.clone(),
+                });
+                format!("{t} <{}>", all.collect::<Vec<_>>().join(", "))
+            }
             ScriptNews::Trouble(t) => format!("! {t}"),
         })
         .collect()
@@ -304,14 +311,19 @@ fn the_functions_that_count_are_luas_own() {
     );
 }
 
-/// Counted work buys time, to an end: 20 seconds for a script that shows nothing, a minute for one that works.
+/// Each call from the game has its own time, whatever lies between them.
 #[test]
-fn a_heavy_turn_has_more_time_than_an_idle_one() {
-    let seconds = |work| machine::patience(20_000, work) / 1000;
-    assert_eq!([0, 180_000_000, 1_000_000_000].map(seconds), [20, 56, 60]);
+fn time_between_the_calls_is_nobodys() {
+    let mut stage =
+        Stage::new("civ.scen.onTurn(function() for i = 1, 20000 do end civ.ui.text('well') end)");
+    stage.host.shared.allow_ms(1500);
+    std::thread::sleep(std::time::Duration::from_millis(1600));
+    stage.tell(Hook::Turn(1));
+    assert_eq!(stage.told(), ["well"]);
+    assert_eq!(stage.host.gave_up(), None);
 }
 
-/// What cannot be counted is stopped by the clock, and the hook is left alone from then on.
+/// What cannot be counted is stopped by the clock, and no script is called from then on.
 #[test]
 fn operators_on_long_texts_are_stopped_by_the_clock() {
     for line in ["local x = a .. 'b'", "local x = a == b", "local x = a < b"] {
@@ -324,16 +336,14 @@ fn operators_on_long_texts_are_stopped_by_the_clock() {
         let start = std::time::Instant::now();
         stage.tell(Hook::Turn(1));
         assert!(start.elapsed().as_secs() < 60, "{line}");
-        let told = stage.told();
-        assert!(
-            told[0].contains("too long") && told[0].ends_with("goes on without it."),
-            "{line}: {told:?}"
+        assert_eq!(stage.told(), [format!("! {}", machine::GAVE_UP)], "{line}");
+        assert_eq!(stage.host.gave_up(), Some(machine::GAVE_UP));
+        assert!(matches!(stage.tell(Hook::ScenarioLoaded), Answer::None));
+        assert_eq!(
+            stage.told(),
+            Vec::<String>::new(),
+            "nothing is called any more"
         );
-        let start = std::time::Instant::now();
-        stage.tell(Hook::Turn(2));
-        assert!(start.elapsed().as_millis() < 200, "it is not asked again");
-        stage.tell(Hook::ScenarioLoaded);
-        assert_eq!(stage.told(), ["well"], "the next call has its own time");
     }
 }
 
@@ -820,11 +830,43 @@ fn boxes_are_told_and_answered() {
     );
     assert_eq!(
         stage.told(),
-        ["one\ntwo", "Title\nWhat now?\nNothing", "Known."]
+        [
+            "one\ntwo",
+            "Title\nWhat now?\nNothing <x.bmp [0, 0, 8, 8]>",
+            "Known."
+        ]
     );
 }
 
-/// A question may read the world and may not change it.
+/// A box brings its pictures by the names the script gave, whether there are such files or not.
+#[test]
+fn boxes_have_pictures() {
+    let mut stage = Stage::new(
+        "civ.scen.onTurn(function(turn)
+          local d = civ.ui.createDialog()
+          local one = civ.ui.loadImage('Pictures\\\\one.bmp')
+          assert(civ.isImage(one) and one == civ.ui.loadImage('Pictures\\\\one.bmp', nil, nil, nil, nil))
+          assert(one ~= civ.ui.loadImage('Pictures\\\\two.bmp'))
+          d.title = 'News'
+          d:addImage(one)
+          d:addImage(civ.ui.loadImage('../out.gif', 1, 2, 30, 40))
+          assert(not pcall(d.addImage, d, 'Pictures\\\\one.bmp') and not pcall(d.addImage, d))
+          assert(not pcall(civ.ui.loadImage) and not pcall(civ.ui.loadImage, 'a.bmp', -1, 0, 5, 5))
+          if turn == 2 then for i = 1, 20 do d:addImage(one) end end
+          if turn == 3 then for i = 1, 5000 do civ.ui.loadImage(i .. '.bmp') end end
+          d:show()
+          civ.ui.text('plain')
+        end)",
+    );
+    stage.tell(Hook::Turn(1));
+    let both = "News <Pictures\\one.bmp, ../out.gif [1, 2, 30, 40]>";
+    assert_eq!(stage.told(), [both, "plain"]);
+    stage.tell(Hook::Turn(2));
+    assert_eq!(stage.told()[0].matches(".bmp").count(), 7, "eight at most");
+    stage.tell(Hook::Turn(3));
+    assert!(stage.told()[0].contains("too many pictures"));
+}
+
 /// An object is the same one in every call, so a script can keep things about it in a table.
 #[test]
 fn an_object_is_the_key_it_was() {
@@ -901,7 +943,7 @@ mod games {
     use super::*;
     use engine::campaign::AiPolicy;
     use engine::events::EventEngine;
-    use engine::human::{Command, Decision, HumanSession, Request};
+    use engine::human::{Command, Decision, Entity, HumanSession, Request};
 
     const SCRIPT: &str = "
         local civlua = require 'civlua'
@@ -1467,6 +1509,158 @@ mod games {
             "{good:?}"
         );
         assert!(bad.len() <= 20, "{} {bad:?}", bad.len());
+    }
+
+    /// Where only the clock could end a script the game ends too: no order, no step, and the sentence is told.
+    #[test]
+    fn a_game_does_not_outlive_its_clock() {
+        fn soon(files: ScriptFiles) -> ScriptSource {
+            ScriptSource {
+                files: files.into(),
+                start: |files, seed| {
+                    let host = LuaHost::new(files, seed);
+                    host.shared.allow_ms(1000);
+                    std::sync::Arc::new(host)
+                },
+            }
+        }
+        let endless = "
+            local a = string.rep('a', 1 << 24)
+            civ.scen.onTurn(function(turn) while turn == 3 do local x = a .. 'b' end end)
+            civ.scen.onKeyPress(function(key) while key == 49 do local x = a .. 'b' end end)";
+        let events = || {
+            let mut files = ScriptFiles::default();
+            files.insert("events.lua", machine::bytes_of(endless));
+            Some(EventEngine::new(Default::default()).with_scripts(Some(soon(files))))
+        };
+        let input = engine::human::ScenarioInput {
+            path: "d.scn",
+            snapshot: &save(),
+            rules: game_rules(),
+            events: events(),
+        };
+        let bots = engine::lineup::LineUp::parse("builtin-1").unwrap();
+        let mut s = HumanSession::watch_scenario(input, 1, bots, 9).unwrap();
+        for _ in 0..10_000 {
+            if s.advance(1) == 0 {
+                break;
+            }
+        }
+        assert_eq!(s.view().phase, engine::human::Phase::GameOver);
+        assert_eq!(s.gave_up(), Some(machine::GAVE_UP));
+        assert_eq!(s.view().observation.turn, 3);
+        assert_eq!(s.view().event_texts.last().unwrap(), machine::GAVE_UP);
+        assert!(s.watch_step().is_none());
+
+        let policy = AiPolicy::BuiltIn1;
+        let begun = HumanSession::scenario("d.scn", &save(), game_rules(), events(), 1, policy, 9);
+        let mut s = begun.unwrap();
+        s.ask_corrections().unwrap();
+        send(&mut s, Command::OpeningEvents);
+        settle(&mut s);
+        send(
+            &mut s,
+            Command::PressKey {
+                code: 50,
+                unit: None,
+            },
+        );
+        assert_eq!(s.gave_up(), None);
+        let saved = s.checkpoint("d");
+        for code in [49, 50] {
+            let request = Request {
+                civ: 1,
+                revision: s.view().revision,
+                id: s.next_request_id().unwrap(),
+                command: Command::PressKey { code, unit: None },
+            };
+            assert_eq!(s.submit(request).unwrap_err(), machine::GAVE_UP);
+            assert_eq!(s.view().phase, engine::human::Phase::GameOver);
+            assert_eq!(s.view().event_texts.last().unwrap(), machine::GAVE_UP);
+        }
+        // The last save before it loads, and goes on.
+        let scenario = Some((&save()[..], events()));
+        let mut s = HumanSession::restore_with(game_rules(), "d", &saved, scenario).unwrap();
+        assert_eq!((s.gave_up(), s.checkpoint("d")), (None, saved));
+        send(
+            &mut s,
+            Command::PressKey {
+                code: 50,
+                unit: None,
+            },
+        );
+    }
+
+    /// The unit a person has in hand is told at once and once: not again at its order, nor where a script has chosen it.
+    #[test]
+    fn scripts_hear_of_the_unit_in_hand() {
+        let script = "
+            local mine = {}
+            civ.scen.onScenarioLoaded(function()
+              for x = 4, 6, 2 do mine[#mine + 1] = civ.createUnit(civ.getUnitType(2), civ.getTribe(1), civ.getTile(x, 2, 0)) end
+            end)
+            civ.scen.onActivateUnit(function(unit, source)
+              if unit.owner.id ~= 1 then return end
+              assert(civ.getActiveUnit() == unit and civ.getCurrentTribe().id == 1)
+              civ.ui.text(unit.id .. ' ' .. tostring(source))
+              if source and unit == mine[1] then mine[2]:activate() end
+            end)
+            civ.scen.onKeyPress(function(key) mine[key]:activate() end)";
+        let mut s = begin(Some(script), 9);
+        settle(&mut s);
+        assert!(s.scripts_hear_units());
+        let mut mine = s.view().units.clone();
+        let mine = mine.split_off(mine.len() - 3);
+        let mut heard = s.view().event_serial;
+        let mut told = |s: &HumanSession| {
+            let v = s.view();
+            let new = (v.event_serial - heard) as usize;
+            heard = v.event_serial;
+            v.event_texts[v.event_texts.len() - new.min(v.event_texts.len())..].join(", ")
+        };
+        let line = |unit: Entity, chosen: bool| format!("{} {chosen}", unit.slot);
+        let pick = |unit, chosen| Command::PickUnit { unit, chosen };
+        send(&mut s, pick(mine[0], false));
+        assert_eq!(told(&s), line(mine[0], false));
+        send(&mut s, pick(mine[0], true));
+        send(&mut s, Command::Skip { unit: mine[0] });
+        assert_eq!(told(&s), "", "it is still the same");
+        // The script takes another unit instead, and hears nothing of that.
+        send(&mut s, pick(mine[1], true));
+        assert_eq!(told(&s), line(mine[1], true));
+        assert_eq!(s.unit_of_scripts(), Some(mine[2]));
+        send(&mut s, Command::Skip { unit: mine[2] });
+        assert_eq!(told(&s), "");
+        send(
+            &mut s,
+            Command::PressKey {
+                code: 1,
+                unit: Some(mine[2]),
+            },
+        );
+        send(&mut s, Command::Skip { unit: mine[1] });
+        assert_eq!(told(&s), "");
+        end_turn(&mut s);
+        settle(&mut s);
+        told(&s);
+        send(&mut s, pick(mine[1], false));
+        assert_eq!(told(&s), line(mine[1], false), "each turn anew");
+        let request = Request {
+            civ: 1,
+            revision: s.view().revision,
+            id: s.next_request_id().unwrap(),
+            command: pick(
+                Entity {
+                    slot: mine[0].slot,
+                    id: 9999,
+                },
+                false,
+            ),
+        };
+        assert!(s.submit(request).is_err());
+        let saved = s.checkpoint("d");
+        assert_eq!(again(&saved, Some(script)).unwrap().checkpoint("d"), saved);
+        assert!(!begin(Some("civ.scen.onTurn(function() end)"), 9).scripts_hear_units());
     }
 
     /// Whom the scripts let no one talk to is offered no talks, and to look for it leaves no trace.

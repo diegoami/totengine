@@ -483,9 +483,12 @@ impl LuaHost {
                 let answer = call("onSchism", one(tribe(victim)?))?;
                 return Ok(Answer::Yes(objects::truth(&answer)));
             }
-            Hook::ActivateUnit { unit: at, repeats } => {
-                // The game chose it, not a key or the mouse.
-                let args = [unit(at)?, Value::Boolean(false), Value::Boolean(repeats)];
+            Hook::ActivateUnit {
+                unit: at,
+                chosen,
+                repeats,
+            } => {
+                let args = [unit(at)?, Value::Boolean(chosen), Value::Boolean(repeats)];
                 call("onActivateUnit", MultiValue::from_vec(args.into()))?
             }
             Hook::FormattedDate { turn, text } => {
@@ -667,7 +670,7 @@ impl ScriptHost for LuaHost {
         if let Hook::ActivateUnit { unit, .. } = hook {
             self.shared.active_unit.store(unit as i64, Relaxed);
         }
-        if !self.listens(part, name) {
+        if self.shared.gave_up() || !self.listens(part, name) {
             return Answer::None;
         }
         if !look {
@@ -692,7 +695,12 @@ impl ScriptHost for LuaHost {
             self.shared.back_to(moment);
         }
         let answer = answer.unwrap_or_else(|why| {
-            self.trouble(part, name, &why);
+            if self.shared.gave_up() {
+                let end = ScriptNews::Trouble(machine::GAVE_UP.into());
+                self.shared.news.lock().unwrap().push(end);
+            } else {
+                self.trouble(part, name, &why);
+            }
             Answer::None
         });
         self.depth.fetch_sub(1, Relaxed);
@@ -807,6 +815,10 @@ impl ScriptHost for LuaHost {
         waiting.rotate_left(others);
     }
 
+    fn gave_up(&self) -> Option<&'static str> {
+        self.shared.gave_up().then_some(machine::GAVE_UP)
+    }
+
     fn hold(&self, unit: Option<usize>) {
         let unit = unit.map_or(-1, |unit| unit as i64);
         self.shared.active_unit.store(unit, Relaxed);
@@ -818,6 +830,10 @@ impl ScriptHost for LuaHost {
 
     fn hears_keys(&self) -> bool {
         self.listens(1, "onKeyPress")
+    }
+
+    fn hears_units(&self) -> bool {
+        self.listens(1, "onActivateUnit")
     }
 
     fn asks_for(&self, whom: Whom) {

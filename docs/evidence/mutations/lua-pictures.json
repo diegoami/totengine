@@ -1,0 +1,22 @@
+[
+ [
+  "the text lies under the picture",
+  "highest + 12.",
+  "highest * 0. + 12."
+ ],
+ [
+  "a picture is wider than the box",
+  "((600. - gaps) / wide).min(height / high)",
+  "(height / high)"
+ ],
+ [
+  "a picture leaves no room for the words",
+  "((600. - gaps) / wide).min(height / high)",
+  "((600. - gaps) / wide)"
+ ],
+ [
+  "a missing picture is said again and again",
+  "if !self.notice_log.iter().any(|(_, l)| *l == line) {",
+  "{"
+ ]
+]

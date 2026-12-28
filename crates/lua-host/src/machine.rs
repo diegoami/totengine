@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use engine::combat::CrtRand;
-use engine::scripts::{ScriptFiles, ScriptNews, ScriptQuestion};
+use engine::scripts::{ScriptFiles, ScriptNews, ScriptPicture, ScriptQuestion};
 use mlua::{
     chunk::ChunkMode, Error, Function, HookTriggers, Lua, MultiValue, Result, Table, Value, VmState,
 };
@@ -22,13 +22,12 @@ pub const ALLOWANCE: u64 = 1_000_000_000;
 const MEMORY: usize = 512 * 1024 * 1024;
 /// How often the count is looked at.
 const EVERY: u32 = 1_000;
-/// The emergency stop: as many seconds one call from the game may take with little to show for it. Lua's operators can take
-/// long over a text of many megabytes in one instruction, and nothing can be charged for them. Counted work buys time, a
-/// second for each [`PACE`], up to three times as much in all: Warring States' heaviest turn counts 180 million, which is
-/// 3 seconds here and was 16 on a machine with twice as much to do as it could. This is not the same on every machine, so a
-/// saved game in which it came to that may not come out the same. A build without optimization is some ten times as slow.
-const SECONDS: u64 = if cfg!(debug_assertions) { 200 } else { 20 };
-const PACE: u64 = 5_000_000;
+/// Work that cannot be counted ends by the clock: a few instructions that join or compare texts of many megabytes, again and
+/// again. How long that takes hangs on the computer and on what else it does, so it must never decide how a game goes: a
+/// saved game is played again when it is loaded, perhaps on a slower one. So the game ends there with a sentence
+/// ([`GAVE_UP`]), and nothing of it goes on. Everything else is stopped by its count, which is the same everywhere. The
+/// longest call seen in an honest scenario takes 3 seconds, and 16 on a computer that did ten things at once.
+const SECONDS: u64 = if cfg!(debug_assertions) { 1200 } else { 120 };
 /// The folders a script believes in. Nothing of the kind has to exist.
 pub const HOME: &str = "C:\\ToT";
 const FOLDER: &str = "C:\\ToT\\Scenario\\";
@@ -55,6 +54,7 @@ pub struct Dialog {
     pub text: Vec<String>,
     pub options: Vec<(i64, String)>,
     pub boxes: Vec<(i64, String, bool)>,
+    pub pictures: Vec<ScriptPicture>,
     pub shown: bool,
     /// The place of the option the person has chosen.
     pub chosen: Option<usize>,
@@ -72,9 +72,14 @@ impl Dialog {
             text: self.text.clone(),
             options: self.options.iter().map(|o| o.1.clone()).collect(),
             boxes: self.boxes.iter().map(|b| (b.1.clone(), b.2)).collect(),
+            pictures: self.pictures.clone(),
         }
     }
 }
+
+/// How many different pictures a script can name, and a box can hold.
+const IMAGES: usize = 1000;
+pub const PICTURES: usize = 8;
 
 pub struct Shared {
     pub files: Arc<ScriptFiles>,
@@ -85,6 +90,7 @@ pub struct Shared {
     awake: Instant,
     began: AtomicU64,
     patience: AtomicU64,
+    gave_up: AtomicBool,
     random: Mutex<CrtRand>,
     clock: AtomicI64,
     rules: Mutex<Arc<Rules>>,
@@ -94,6 +100,8 @@ pub struct Shared {
     pub printed: Mutex<VecDeque<String>>,
     pub dialogs: Mutex<BTreeMap<u32, Dialog>>,
     pub next_dialog: AtomicI64,
+    /// The pictures named so far, each once.
+    images: Mutex<Vec<ScriptPicture>>,
     /// Cities as they were before a script did away with them or they fell: their records can still be read.
     pub lost_cities: Mutex<BTreeMap<u16, engine::City>>,
     pub every_move: AtomicBool,
@@ -123,10 +131,8 @@ fn mix(a: u64, b: u64) -> u64 {
 
 const TOO_LONG: &str = "the script ran too long";
 
-/// How many milliseconds a call may take that has done so much counted work.
-pub fn patience(least: u64, work: u64) -> u64 {
-    (least + work / (PACE / 1000)).min(3 * least)
-}
+/// What the person is told where a call has gone on beyond [`SECONDS`].
+pub const GAVE_UP: &str = "A script of this scenario has run for minutes without an end. The game cannot go on from here, as it would go otherwise on another computer. Your last saved game is as it was.";
 
 impl Shared {
     pub fn new(files: Arc<ScriptFiles>, seed: u64) -> Self {
@@ -138,6 +144,7 @@ impl Shared {
             awake: Instant::now(),
             began: AtomicU64::new(0),
             patience: AtomicU64::new(1000 * SECONDS),
+            gave_up: AtomicBool::new(false),
             random: Mutex::new(CrtRand::new(mix(seed, 1) as u32)),
             // A day between 2001 and 2033, by the seed: scripts draw their own seed from the clock.
             clock: AtomicI64::new(1_000_000_000 + (mix(seed, 2) % 1_000_000_000) as i64),
@@ -148,6 +155,7 @@ impl Shared {
             printed: Mutex::default(),
             dialogs: Mutex::default(),
             next_dialog: AtomicI64::new(0),
+            images: Mutex::default(),
             lost_cities: Mutex::default(),
             every_move: AtomicBool::new(false),
             current_tribe: AtomicI64::new(-1),
@@ -184,13 +192,20 @@ impl Shared {
     pub fn charge(&self, work: u64) -> std::result::Result<(), String> {
         let before = self.spent.fetch_add(work, Relaxed);
         let took = self.now_in_ms().saturating_sub(self.began.load(Relaxed));
-        let late = took > patience(self.patience.load(Relaxed), before);
-        if late || before.saturating_add(work) > self.allowance.load(Relaxed) {
+        if took > self.patience.load(Relaxed) {
+            self.gave_up.store(true, Relaxed);
+        }
+        if self.gave_up() || before.saturating_add(work) > self.allowance.load(Relaxed) {
             // So that it stays past, however little comes after.
             self.spent.store(u64::MAX / 2, Relaxed);
             return Err(TOO_LONG.into());
         }
         Ok(())
+    }
+
+    /// The clock has stopped a call: from then on no script is called any more, and the game is over.
+    pub fn gave_up(&self) -> bool {
+        self.gave_up.load(Relaxed)
     }
 
     pub fn exhausted(&self) -> bool {
@@ -270,6 +285,24 @@ impl Shared {
     }
 
     /// Something for the person's screen; an endless script cannot fill it.
+    /// The number of a picture; `None` if a script has named too many.
+    pub fn image(&self, picture: ScriptPicture) -> Option<u32> {
+        let mut all = self.images.lock().unwrap();
+        let known = all.iter().position(|p| *p == picture);
+        if known.is_none() && (all.len() == IMAGES || picture.file.len() > 1000) {
+            return None;
+        }
+        let at = known.unwrap_or_else(|| {
+            all.push(picture);
+            all.len() - 1
+        });
+        Some(at as u32)
+    }
+
+    pub fn picture(&self, id: u32) -> Option<ScriptPicture> {
+        self.images.lock().unwrap().get(id as usize).cloned()
+    }
+
     pub fn tell(&self, news: ScriptNews) {
         let mut all = self.news.lock().unwrap();
         if all.len() < PRINTED {

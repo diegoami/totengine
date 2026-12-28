@@ -411,3 +411,86 @@ fn installed_events_are_read_as_the_original_does() {
 fn choice_civ(c: &Client) -> u8 {
     c.view().unwrap().observation.civ
 }
+
+/// The House Divided has winter from turn 8 and spring from turn 13: the ground costs more, the game says so, and a saved
+/// game comes back the same.
+#[test]
+fn installed_seasons_change_in_a_house_divided() {
+    let path = "Scenario/League/A_House_Divided_1861_1865/AHD1861.scn";
+    let Some(home) = installed(path) else {
+        return;
+    };
+    let home = Path::new(&home);
+    let watched = crate::watched::Watched::load(home, &home.join(path)).unwrap();
+    let lineup = engine::lineup::LineUp::parse("builtin-1").unwrap();
+    let mut game = watched.session(lineup, None, 1).unwrap();
+    let cost = |g: &HumanSession| {
+        let ground = g.rules_in_force().section("TERRAIN").unwrap();
+        ground.rows[0][1].clone()
+    };
+    let said = |g: &HumanSession| {
+        let texts = g.view().event_texts;
+        let ours = texts
+            .iter()
+            .filter(|t| t.starts_with("The rules of the scenario change"));
+        ours.map(|t| t.split(['.', ':']).nth(1).unwrap().trim().to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(cost(&game), "1");
+    let mut heard = Vec::new();
+    for turn in 1..15 {
+        while game.view().observation.turn < turn && game.advance(1) > 0 {
+            // The view has the latest ones only.
+            heard.extend(said(&game));
+            heard.dedup();
+        }
+        if [10, 14].contains(&turn) {
+            assert_eq!(cost(&game), if turn == 10 { "2" } else { "1" }, "{turn}");
+        }
+    }
+    assert_eq!(heard, ["Winter", "Summer"]);
+
+    // A person's game, saved in winter.
+    let (resources, files) = Resources::load_scenario(home, path).unwrap();
+    let identity = resources.scenario_identity();
+    let civ = 1;
+    let mut game =
+        crate::seat::begin(&resources, &files, civ, AiPolicy::BuiltIn1, 3, &identity).unwrap();
+    let send = |game: &mut HumanSession, command| {
+        let request = engine::human::Request {
+            civ,
+            revision: game.view().revision,
+            id: game.next_request_id().unwrap(),
+            command,
+        };
+        game.submit(request).map(|_| ())
+    };
+    for _ in 0..400 {
+        let v = game.view();
+        if v.observation.turn >= 9 {
+            break;
+        }
+        if v.phase == Phase::Opponents {
+            game.advance(64);
+            continue;
+        }
+        let command = match v.decision {
+            Some(Decision::Research { id, available, .. }) => Command::Research {
+                decision: id,
+                advance: available[0],
+            },
+            Some(other) => panic!("{other:?}"),
+            None => Command::EndTurn,
+        };
+        send(&mut game, command).unwrap();
+    }
+    assert_eq!((game.view().observation.turn, cost(&game)), (9, "2".into()));
+    let text = game.checkpoint(&identity);
+    let source = Some((&files.bytes[..], files.event_engine()));
+    let again =
+        HumanSession::restore_with(resources.rules.clone(), &identity, &text, source).unwrap();
+    assert_eq!(
+        (again.checkpoint(&identity), cost(&again)),
+        (text, "2".into())
+    );
+}

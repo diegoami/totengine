@@ -2321,6 +2321,11 @@ impl HumanSession {
         view
     }
 
+    /// The Rules the game goes by now: scripts write into them, and an author may exchange them ([`crate::file_sets`]).
+    pub fn rules_in_force(&self) -> &Rules {
+        &self.game.rules
+    }
+
     /// The order log, for what replays it without the players.
     #[doc(hidden)]
     pub fn order_log(&self) -> &str {

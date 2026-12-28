@@ -423,3 +423,54 @@ fn exchanged_tables_may_have_other_rows() {
         );
     }
 }
+
+/// In a game on several maps the grounds of the others stand behind those of the first, and each changes by its own table.
+#[test]
+fn the_grounds_of_other_maps_change_with_theirs() {
+    let below = "Grassland, 1, 1, 2, 0, 0\n@TERRAIN1\nCave, 1, 1, 0, 1, 0\nLake, 1, 1, 2, 0, 0\n";
+    let ground = |cost: &str| below.replace("Cave, 1", &format!("Cave, {cost}"));
+    let rules = |cost: &str| rules_with(&[("Grassland, 1, 1, 2, 0, 0\n", &ground(cost))]);
+    let mut game = game(seasons(rules("1"), rules("5")));
+    game.rules = (*rules("1")).clone();
+    crate::several_maps::add_ground(&mut game.rules);
+    let rows = |game: &Game| game.rules.section("TERRAIN").unwrap().rows.clone();
+    let before = rows(&game);
+    let cave = crate::several_maps::GROUND_APART;
+    assert_eq!(
+        (&before[cave][0], &before[cave][1]),
+        (&"Cave".into(), &"1".into())
+    );
+    let surface = game.world.map.terrain.clone();
+    game.world.map.terrain.extend(surface);
+    assert_eq!(game.world.map.maps(), 2);
+    game.change_rules(&rules("1"), &rules("5"));
+    let mut wanted = before;
+    wanted[cave][1] = "5".into();
+    assert!(rows(&game) == wanted, "only the cave has changed");
+}
+
+/// Who takes a city before the part that ends with it is told so, and nothing else changes.
+#[test]
+fn a_city_taken_too_early_is_told() {
+    let first = "@IF\nTURN\nturn=8\n@THEN\nTEXT\nnext\nENDTEXT\n@ENDIF\n";
+    for (holder, told) in [(1, 1), (2, 0)] {
+        let mut game = game(EventEngine::new(parse_events(first).unwrap()));
+        let who = game.world.civ_name(1);
+        let second = format!(
+            "@IF\nCITYTAKEN\ncity=Croton\nattacker={who}\ndefender=ANYBODY\n@THEN\nTEXT\nwell done\nENDTEXT\n@ENDIF\n"
+        );
+        let parts = parts(&[(first, Some(0)), (&second, Some(0)), (first, None)]);
+        game.events = Some(engine(&parts).with_parts(parts, 1));
+        game.correct(1, FILES_CHANGE).unwrap();
+        game.world.human_mask = 0;
+        game.world.cities[0].name = "Croton".into();
+        game.world.cities[0].owner = holder;
+        game.world.cities[0].city_id = 7;
+        game.close_turn();
+        game.begin_turn(1);
+        let line =
+            format!("This part ends when the {who} capture Croton, which is theirs already.");
+        let count = said(&game).iter().filter(|t| t.starts_with(&line)).count();
+        assert_eq!(count, told);
+    }
+}

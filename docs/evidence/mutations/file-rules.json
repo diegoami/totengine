@@ -1,0 +1,42 @@
+[
+  [
+    "what is alike in both is written too",
+    "                if old != new {\n                    cell.clone_from(new);\n                }",
+    "                let _ = old;\n                cell.clone_from(new);"
+  ],
+  [
+    "what was spent is forgotten",
+    "self.world.units[slot].moves_left = whole.saturating_sub(spent);",
+    "let _ = spent;\n            self.world.units[slot].moves_left = whole;"
+  ],
+  [
+    "the players are not told",
+    "self.rules_news = 0xff;",
+    ""
+  ],
+  [
+    "the first end holds whatever has happened",
+    "(e.if_any.is_empty() || e.if_any.iter().any(|n| once.contains(n)))",
+    "{ let _ = once; true }"
+  ],
+  [
+    "other rows are left",
+    "(table.rows, table.comments) = (new.rows.clone(), new.comments.clone());",
+    ""
+  ],
+  [
+    "the other maps' grounds are forgotten",
+    "if self.world.map.maps() > 1 {",
+    "if false {"
+  ],
+  [
+    "a city of anybody's is taken too early",
+    "owner.eq_ignore_ascii_case(who)",
+    "{ let _ = owner; true }"
+  ],
+  [
+    "the part is not looked at",
+    "\"CITYTAKEN\", Some(city)",
+    "\"CITY TAKEN\", Some(city)"
+  ]
+]

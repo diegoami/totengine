@@ -40,7 +40,10 @@ pub const POLICY: &str = "character-1";
 
 /// Our own sheets, each judged on games it was not made with (`docs/lab/characters-plan.md`). The clients offer a
 /// character where one has a civ. No name or text of an installation belongs in one.
-const SHEETS: [&str; 1] = [include_str!("character/west-rome.txt")];
+const SHEETS: [&str; 2] = [
+    include_str!("character/west-rome.txt"),
+    include_str!("character/falklands-british.txt"),
+];
 
 /// The role of Diplomats and Spies in the Rules.
 pub(crate) const ENVOY: u8 = 6;

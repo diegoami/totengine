@@ -360,6 +360,19 @@ From 10 to 50 nothing differs that sixty games could tell apart; 30 is the middl
 
 **2.85 points fewer for Argentina**, better in 30 of 60 and worse in 5, *chance alone* under 0.0001. In the other games neither gave Argentina more. Eleven games of the one and 24 of the other ended before the deadline with only the British left; they count as their conquest.
 
+### The final test: passed
+
+Seeds 8901 to 8924, played once, on `e9d89296`, the build with the land types that carry others (*engine runs*):
+
+| The British played by | Decisive | Marginal | Lost | Won of 24 | Argentina's points, mean |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `original-units-1` | 7 | 1 | 16 | 8 | 5.50 |
+| the character | 18 | 5 | 1 | **23** | **0.88** |
+
+**4.62 points fewer**, *chance alone* 0.0002. Asked for were 18 of 24 and chance under 0.05. The judged seeds came out on this build exactly as before: 56 and 33 of 60.
+
+So the character of the British is this one skill. Landings may be added when they are there; they would have to bring more.
+
 ## 9. Hannibal: a design, and what it waits for
 
 *Proposal, 2026-12-28; nothing is built.* The plan is [`docs/play/hannibal/strategy.md`](../play/hannibal/strategy.md): its program won 24 of 24 as Carthage, `original-units-1` in that seat none.

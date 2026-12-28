@@ -423,7 +423,7 @@ Watched games before and after, one seed each, all civs by `original-units-1`, `
 step as before, so do Constantine, Korea and 1200 BC over 40, and Caesar and Napoléon with the two built-in players. Only with
 `original-units-1` two games go another way: Caesar (54,825 steps instead of 38,752 by turn 41) and Napoléon (over on turn 21 instead of 20).
 
-[Caesar by hand](../../play/caesar/diary.md): five games begun, none won yet; 32 points at best, 50 needed.
+[Caesar by hand](../../play/caesar/diary.md): six games, none won; 32 points at best, 50 needed. The diary says what stands between.
 
 Not looked at: whether ToTPP's grounds 11 to 15 count in the computer's own choice of what to work on; ours reads their rows as it does the others.
 

@@ -436,7 +436,7 @@ The scenario's five parts are played now, and [the road](../play/hannibal/road.m
 
 *Engine runs*, tuning seeds 7001 to 7036, on `main` of 28 December (`21ee8bf8`) with `builtin-2`'s session at `0d285f7f`. They are what it was made with and say nothing about how well it does.
 
-**The seat is not the original's AI.** With `road C...` in its sheet a civ is played by the army and the towns of `builtin-2`, our own AI; it is still a character of ours and is never called the original's. The road is all that was added: a city of the list is no goal before those ahead of it have fallen, and ships go for the cities of whoever holds the rest of the list ([`road.rs`](../../crates/engine/src/ai/second/road.rs)). Hannibal is kept out of every fight by `keep`. The selling of idle buildings comes first each turn, as with West Rome. The [sheet](data/characters/hannibal.txt) is two lines, and **no client offers it before it is judged**.
+**The seat is not the original's AI.** With `road C...` in its sheet a civ is played by the army and the towns of `builtin-2`, our own AI; it is still a character of ours and is never called the original's. The road is all that was added: a city of the list is no goal before those ahead of it have fallen, and ships go for the cities of whoever holds the rest of the list ([`road.rs`](../../crates/engine/src/ai/second/road.rs)). Hannibal is kept out of every fight by `keep`. The selling of idle buildings comes first each turn, as with West Rome. The [sheet](../../crates/engine/src/character/hannibal.txt) is two lines, and no client offered it before it was judged.
 
 **Tried first and dropped:** an army of my own before the original's AI, which keeps the towns and all else.
 
@@ -453,4 +453,27 @@ The first two rows are of an older build than the others. Without the sales the 
 **As it stands** it wins 34 of the 36 seeds, on turns 59 to 108; of these, 7013 to 7036 had not been played before, and there it is 22 of 24. In the two others, 7029 and 7035, Carthage has the first four cities and does not take Rome before the last date. Nothing was done about that.
 
 Every character that comes now can have a road: it needs cities by slot, no code.
+
+### The last change before the judgement
+
+On the rules of `2019d893` (ships of unusual roles, the people counted at the start, the first round) the same seeds went worse: 19 of 24 (7001 to 7024) instead of 23, *engine runs*. In four of the five others only Rome was left: 24 men of Rome, most of them veterans, behind the three of its walls, and 250 archers around, none of whom would win a single battle. `builtin-2` weighs every attack alone and gave none. But each wears a defender down, and nobody heals before the day is over; so it is done by hand and by the player's program.
+
+**So on a road the army storms the city whose turn it is** once the men beside it are as many as it takes to bring down one defender after the other, by what each does on the average; a storm that has begun goes on down to half of that. With it 23 of 24, on turns 78 to 139. The other, 7020, was ended by an event on turn 66, long before Rome fell.
+
+**From here on the play is frozen.** The judged games are played on the commit that brings this text.
+
+### Result: the criterion is met
+
+*Engine runs* on `bb6ae5a7`, each seed once. *Won* is the author's own ending: all five parts in his order and Rome in Carthage's hands.
+
+| Seeds | Character | `original-units-1` in the seat | Better, worse | Chance alone | Points, mean |
+| --- | ---: | ---: | :---: | ---: | --- |
+| judged, 7101 to 7160 | **60 of 60**, turns 72 to 155 | 0 of 60 | 60, 0 | under 0.001 | 44.0 to 18.3 |
+| final, 7901 to 7924 | **23 of 24**, turns 88 to 146 | 0 of 24 | 23, 0 | under 0.001 | 42.6 to 19.0 |
+
+Asked were 30 of 60 and 12 of 24. In the game not won, 7924, Carthage holds none of the five cities at the end and has 21 points. Of the games of `original-units-1` 8 and 4 were ended by an event, with Rome not taken in any. Hannibal's death ended no game of the character. The games lie in [`data/characters`](data/README.md).
+
+**A slip, and what it came to:** while the final games ran, the arena's program was built anew at the place they ran from, with the sheet in the list of shipped ones and no other change in the code. Six of the final games, four of them of `original-units-1`, were played again with a separate build of `bb6ae5a7` and are the same.
+
+The clients offer it now for watched games. To watch: seed 7158, Rome falls on turn 73.
 

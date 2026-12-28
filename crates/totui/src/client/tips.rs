@@ -37,12 +37,36 @@ pub(super) fn ground_name(rules: &tot_kit::Rules, terrain: u8) -> String {
 }
 
 impl Client {
+    /// A square's ground, and what lies on it by the names of the Rules: "Ocean, Whales".
+    pub(super) fn ground_words(&self, terrain: u8, at: (u16, u16)) -> String {
+        let Some(rules) = self.rules_here() else {
+            return "Terrain".into();
+        };
+        let find = self.find_at(at);
+        let mut words = vec![ground_name(rules, terrain)];
+        let rows = rules.section("TERRAIN").map_or(&[][..], |s| &s.rows);
+        let grounds = rules.ground_names().len();
+        let row = usize::from(terrain) + usize::from(find.resource) * grounds;
+        let resource = rows.get(row).and_then(|r| r.first()).map(|n| n.trim());
+        if let Some(name) = resource.filter(|n| find.resource > 0 && !n.is_empty()) {
+            words.push(name.into());
+        }
+        for (there, name) in [
+            (find.shield, "shield"),
+            (find.village, "village"),
+            (find.transporter.is_some(), "transporter"),
+        ] {
+            words.extend(there.then(|| name.to_string()));
+        }
+        words.join(", ")
+    }
+
     pub(super) fn tip_lines(&self, v: &HumanView, x: u16, y: u16) -> Option<Vec<String>> {
         let o = &v.observation;
         let at = usize::from(y) * (usize::from(o.w2) / 2) + usize::from(x) / 2;
         let tile = o.seen.get(at).copied().flatten()?;
         let rules = self.rules_here()?;
-        let terrain = ground_name(rules, tile.terrain);
+        let terrain = self.ground_words(tile.terrain, (x, y));
         let mut lines = vec![format!("{terrain} ({x}, {y})")];
         let features: Vec<&str> = [
             (tile.river, "river"),

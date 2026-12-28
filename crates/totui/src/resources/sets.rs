@@ -310,6 +310,8 @@ struct PartFiles {
     events: Option<Marked>,
     rules: Option<Marked>,
     ends: Option<usize>,
+    /// More events that end it, where its author has one for each way it went.
+    or: &'static [usize],
     told: &'static str,
     /// The turns on which its author has the player put it in place, where no event says so.
     turns: &'static [i16],
@@ -340,6 +342,7 @@ const fn events(
         events,
         rules: None,
         ends,
+        or: &[],
         told: "",
         turns: &[],
     }
@@ -352,6 +355,7 @@ const fn rules(name: &'static str, path: &'static str, mark: u64) -> PartFiles {
         events: None,
         rules,
         ends: None,
+        or: &[],
         told: "",
         turns: &[],
     }
@@ -364,6 +368,7 @@ const fn both(name: &'static str, events: Marked, rules: Marked, ends: Option<us
         events,
         rules,
         ends,
+        or: &[],
         told: "",
         turns: &[],
     }
@@ -374,6 +379,20 @@ const fn told(name: &'static str, path: &'static str, mark: u64, words: &'static
     PartFiles {
         told: words,
         ..rules(name, path, mark)
+    }
+}
+
+/// [`both`], ended by the first of these events or by any of the others.
+const fn ends_so(
+    name: &'static str,
+    events: Marked,
+    rules: Marked,
+    first: usize,
+    or: &'static [usize],
+) -> PartFiles {
+    PartFiles {
+        or,
+        ..both(name, events, rules, Some(first))
     }
 }
 
@@ -397,7 +416,103 @@ const BURMA: &[PartFiles] = &[
     rules("Monsoon", "RulesWet.txt", 0x9617_6ad0_9f37_55e2),
 ];
 
-const EXCHANGED: [Exchanged; 17] = [
+const EXCHANGED: [Exchanged; 18] = [
+    Exchanged {
+        // Four months to a part. The first five end by what the player has done, a lost one ends the game; then by the turn.
+        start: "kjitsu.SCN",
+        events: None,
+        files: &[
+            both(
+                "Yamato Damashii",
+                ("e1.txt", 0x7163_e8d3_7d94_9f8e),
+                ("r1.txt", 0x6ca4_1050_8cef_8d34),
+                Some(179),
+            ),
+            ends_so(
+                "Winter Campaign",
+                ("e2.txt", 0x3daa_9d95_ac43_1089),
+                ("r2.txt", 0xeccd_f04e_b6eb_8b52),
+                205,
+                &[206, 207],
+            ),
+            ends_so(
+                "Yellow River",
+                ("e3.txt", 0x16ff_961d_1a93_466c),
+                ("r3.txt", 0x8f85_1192_3fd9_1e40),
+                148,
+                &[149, 150],
+            ),
+            ends_so(
+                "Holding the Line",
+                ("e4.txt", 0x47f8_0700_8a37_5492),
+                ("r4.txt", 0x7be2_12cc_0d92_cbd8),
+                132,
+                &[133, 134],
+            ),
+            ends_so(
+                "Holding the Line II",
+                ("e5.txt", 0x2354_8537_2443_bc45),
+                ("r5.txt", 0x463e_fc38_000a_7a37),
+                146,
+                &[147, 148],
+            ),
+            both(
+                "Quagmire",
+                ("e6.txt", 0x097d_f6e6_4e76_97c6),
+                ("r6.txt", 0xc999_46b3_a4f0_599a),
+                Some(172),
+            ),
+            both(
+                "Nomonhan Incident",
+                ("e7.txt", 0x6b4d_de7a_5dc9_ed49),
+                ("r7.txt", 0x6f60_0b44_7756_a112),
+                Some(188),
+            ),
+            both(
+                "Asama Maru",
+                ("e8.txt", 0xf99c_0f6b_4b84_5098),
+                ("r8.txt", 0x4dc8_5031_b0c0_2541),
+                Some(169),
+            ),
+            both(
+                "Europe in Flames",
+                ("e9.txt", 0xd09a_4de5_38d8_8ade),
+                ("r9.txt", 0xcdde_9753_388e_618e),
+                Some(160),
+            ),
+            both(
+                "100 Regiments Campaign",
+                ("e10.txt", 0x49de_65b3_98b0_ff20),
+                ("r10.txt", 0x5de5_87eb_b40b_624b),
+                Some(187),
+            ),
+            both(
+                "Thailand into the Fold",
+                ("e11.txt", 0x08e3_d1ef_0d26_4469),
+                ("r11.txt", 0xe2a0_34c6_2c13_0efd),
+                Some(163),
+            ),
+            both(
+                "Calm before the Storm",
+                ("e12.txt", 0xe05f_3ed4_fa9b_3500),
+                ("r12.txt", 0xfcad_f3bb_8806_f5fd),
+                Some(181),
+            ),
+            both(
+                "Negotiations Breakdown",
+                ("e13.txt", 0xa0b9_be60_0c86_7bdf),
+                ("r13.txt", 0xcf51_32ab_dd3d_f83c),
+                Some(219),
+            ),
+            both(
+                "The Outbreak of War",
+                ("e14.txt", 0x61f3_f327_b788_0710),
+                ("r14.txt", 0xf8dd_bef2_0fcd_64e9),
+                None,
+            ),
+        ],
+        ends: &[],
+    },
     Exchanged {
         // Its Readme.txt: "In each June turn of each game year ... For each December turn". It begins in June 1950, a turn is a
         // month, and it is played to June 1953.
@@ -757,9 +872,180 @@ const fn after(start: &'static str, when: When, files: Pictures) -> (&'static st
     (start, when, files)
 }
 
+const fn kyokujitsu(part: usize, files: Pictures) -> (&'static str, When, Pictures) {
+    after("kjitsu.SCN", When::Part(part), files)
+}
+
 /// The pictures that the author's menu puts in place with each choice. They are for the screen alone and no part of a saved
 /// game's identity. The first that fits holds.
-const PICTURES: [(&str, When, Pictures); 41] = [
+const PICTURES: [(&str, When, Pictures); 56] = [
+    // It is the last of the parts from its start on.
+    after(
+        LAST_PART,
+        When::Part(0),
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("terrain3", "wTerrain3.bmp"),
+            ("terrain5", "wTerrain5.bmp"),
+            ("terrain7", "wTerrain7.bmp"),
+            ("cities", "wCities.bmp"),
+            ("units", "u14.bmp"),
+        ],
+    ),
+    kyokujitsu(
+        0,
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("units", "u1.bmp"),
+            ("terrain3", "sTerrain3.bmp"),
+            ("terrain5", "sTerrain5.bmp"),
+            ("terrain7", "sTerrain7.bmp"),
+            ("cities", "sCities.bmp"),
+        ],
+    ),
+    kyokujitsu(
+        1,
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("units", "u2.bmp"),
+            ("terrain3", "wTerrain3.bmp"),
+            ("terrain5", "wTerrain5.bmp"),
+            ("terrain7", "wTerrain7.bmp"),
+            ("cities", "wCities.bmp"),
+        ],
+    ),
+    kyokujitsu(
+        2,
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("units", "u3.bmp"),
+            ("terrain3", "sTerrain3.bmp"),
+            ("terrain5", "sTerrain5.bmp"),
+            ("terrain7", "sTerrain7.bmp"),
+            ("cities", "sCities.bmp"),
+        ],
+    ),
+    kyokujitsu(
+        3,
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("units", "u4.bmp"),
+            ("terrain3", "sTerrain3.bmp"),
+            ("terrain5", "sTerrain5.bmp"),
+            ("terrain7", "sTerrain7.bmp"),
+            ("cities", "sCities.bmp"),
+        ],
+    ),
+    kyokujitsu(
+        4,
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("units", "u5.bmp"),
+            ("terrain3", "wTerrain3.bmp"),
+            ("terrain5", "wTerrain5.bmp"),
+            ("terrain7", "wTerrain7.bmp"),
+            ("cities", "wCities.bmp"),
+        ],
+    ),
+    kyokujitsu(
+        5,
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("units", "u6.bmp"),
+            ("terrain3", "sTerrain3.bmp"),
+            ("terrain5", "sTerrain5.bmp"),
+            ("terrain7", "sTerrain7.bmp"),
+            ("cities", "sCities.bmp"),
+        ],
+    ),
+    kyokujitsu(
+        6,
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("units", "u7.bmp"),
+            ("terrain3", "sTerrain3.bmp"),
+            ("terrain5", "sTerrain5.bmp"),
+            ("terrain7", "sTerrain7.bmp"),
+            ("cities", "sCities.bmp"),
+        ],
+    ),
+    kyokujitsu(
+        7,
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("units", "u8.bmp"),
+            ("terrain3", "wTerrain3.bmp"),
+            ("terrain5", "wTerrain5.bmp"),
+            ("terrain7", "wTerrain7.bmp"),
+            ("cities", "wCities.bmp"),
+        ],
+    ),
+    kyokujitsu(
+        8,
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("units", "u9.bmp"),
+            ("terrain3", "sTerrain3.bmp"),
+            ("terrain5", "sTerrain5.bmp"),
+            ("terrain7", "sTerrain7.bmp"),
+            ("cities", "sCities.bmp"),
+        ],
+    ),
+    kyokujitsu(
+        9,
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("units", "u10.bmp"),
+            ("terrain3", "sTerrain3.bmp"),
+            ("terrain5", "sTerrain5.bmp"),
+            ("terrain7", "sTerrain7.bmp"),
+            ("cities", "sCities.bmp"),
+        ],
+    ),
+    kyokujitsu(
+        10,
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("units", "u11.bmp"),
+            ("terrain3", "wTerrain3.bmp"),
+            ("terrain5", "wTerrain5.bmp"),
+            ("terrain7", "wTerrain7.bmp"),
+            ("cities", "wCities.bmp"),
+        ],
+    ),
+    kyokujitsu(
+        11,
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("units", "u12.bmp"),
+            ("terrain3", "sTerrain3.bmp"),
+            ("terrain5", "sTerrain5.bmp"),
+            ("terrain7", "sTerrain7.bmp"),
+            ("cities", "sCities.bmp"),
+        ],
+    ),
+    kyokujitsu(
+        12,
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("units", "u13.bmp"),
+            ("terrain3", "sTerrain3.bmp"),
+            ("terrain5", "sTerrain5.bmp"),
+            ("terrain7", "sTerrain7.bmp"),
+            ("cities", "sCities.bmp"),
+        ],
+    ),
+    kyokujitsu(
+        13,
+        &[
+            ("terrain1", "sTerrain1.bmp"),
+            ("units", "u14.bmp"),
+            ("terrain3", "wTerrain3.bmp"),
+            ("terrain5", "wTerrain5.bmp"),
+            ("terrain7", "wTerrain7.bmp"),
+            ("cities", "wCities.bmp"),
+        ],
+    ),
     after(
         "Korea.scn",
         When::Part(0),
@@ -1074,14 +1360,15 @@ const PICTURES: [(&str, When, Pictures); 41] = [
     after("Nam65.scn", When::Event(365), &[("units", "Units2.bmp")]),
 ];
 
-/// The pictures of a game that has come so far, if its author exchanges them.
+/// The pictures of a game that has come so far, if its author exchanges them. At the start they stand in the folder, but for
+/// Kyokujitsu, whose author has the player put the first ones there as well.
 pub(crate) fn pictures_on(start: &str, way: &engine::file_sets::Way) -> Option<Pictures> {
-    let last = way.events.last()?;
+    let last = way.events.last();
     let start = start_name(start);
     let fits = |when: &When| match when {
         When::Part(part) => *part == way.part,
         When::PartAfter(part, event) => *part == way.part && way.events.contains(event),
-        When::Event(event) => event == last,
+        When::Event(event) => Some(event) == last,
     };
     let mut all = PICTURES.iter();
     all.find(|(of, when, _)| of.eq_ignore_ascii_case(&start) && fits(when))
@@ -1107,6 +1394,19 @@ impl Resources {
         files.iter().map(load).collect()
     }
 }
+
+/// What a player has to know of the way through the parts, by the start file. Hannibal's author: "You have to go this certain
+/// path, or you can't win." Kyokujitsu's texts say that Shanghai must fall, but not by when.
+const WAY_THROUGH: [(&str, &str); 2] = [
+    (
+        "Hannibal.scn",
+        "Take the cities in the order its events name; the parts follow it",
+    ),
+    (
+        "kjitsu.SCN",
+        "Each of the first five parts has an aim, and one that is missed ends the game. The first: Shanghai has to be taken before turn 5",
+    ),
+];
 
 /// All parts of a scenario at one level, read.
 pub(super) struct AllParts {
@@ -1158,7 +1458,8 @@ pub(super) fn all_parts(
                     Some(text) => Some(Arc::new(rules_of(&text?))),
                     None => None,
                 },
-                ends: (part.ends.iter().map(|&event| End::new(event, k + 1)))
+                ends: (part.ends.iter().chain(part.or))
+                    .map(|&event| End::new(event, k + 1))
                     .chain(everywhere.clone())
                     .collect(),
                 told: part.told.into(),
@@ -1262,12 +1563,12 @@ fn at(dir: &Path, path: &str) -> Option<PathBuf> {
 }
 
 /// The author's sets for the start file `start` whose files are all there, and the levels they are for. A set that stands
-/// in its place already is none.
+/// in its place already is none; the last answer says that one does.
 pub(super) fn before_the_game(
     root: &Path,
     dir: &Path,
     start: &str,
-) -> Result<(Vec<AuthorSet>, Vec<&'static str>), String> {
+) -> Result<(Vec<AuthorSet>, Vec<&'static str>, bool), String> {
     let within = |p: &Path| {
         let p = p.strip_prefix(root).unwrap_or(p);
         p.to_string_lossy().replace('\\', "/")
@@ -1282,7 +1583,7 @@ pub(super) fn before_the_game(
         Ok((data, source))
     };
     let there = |name: &str| at(dir, name).and_then(|p| read(&p).ok());
-    let mut in_place = None;
+    let (mut in_place, mut stands) = (None, false);
     let (mut sets, mut levels) = (Vec::new(), Vec::new());
     for row in &BEFORE_THE_GAME {
         if !row.start.eq_ignore_ascii_case(start) {
@@ -1307,6 +1608,7 @@ pub(super) fn before_the_game(
         if events_there.as_ref() == Some(&events.0)
             && (rules.as_ref()).is_none_or(|r| rules_there.as_ref() == Some(&r.0))
         {
+            stands = true;
             continue;
         }
         sets.push(AuthorSet {
@@ -1324,12 +1626,12 @@ pub(super) fn before_the_game(
             }),
         });
     }
-    Ok((sets, levels))
+    Ok((sets, levels, stands))
 }
 
 impl ScenarioFiles {
     /// The parts of the game that begins with the events taken, and whom the scenario is about.
-    pub(super) fn parts_in_force(&self) -> Option<(Arc<[Part]>, u8)> {
+    pub(crate) fn parts_in_force(&self) -> Option<(Arc<[Part]>, u8)> {
         let all = self.all_parts.get(self.parts?)?;
         Some((all.parts.clone(), self.about))
     }
@@ -1341,19 +1643,12 @@ impl ScenarioFiles {
         sets.find(|s| s.civ.is_none_or(|c| c == civ) && (s.level.is_empty() || s.level == level))
     }
 
-    /// What the start box says of parts that end with the fall of a city: Hannibal's. Its author: "You have to go this
-    /// certain path, or you can't win."
+    /// What the start box says of the way through the parts ([`WAY_THROUGH`]).
     pub fn path_said(&self) -> Option<&'static str> {
-        let (parts, _) = self.parts_in_force()?;
-        let falls = |p: &Part| {
-            let event = p.ends.first().zip(p.events.as_ref());
-            let event = event.and_then(|(end, all)| all.events.get(end.after));
-            event.is_some_and(|e| e.trigger.keyword == "CITYTAKEN")
-        };
-        parts
-            .iter()
-            .any(falls)
-            .then_some("Take the cities in the order its events name; the parts follow it")
+        self.parts_in_force()?;
+        let start = self.path.rsplit('/').next()?;
+        let mut all = WAY_THROUGH.iter();
+        all.find(|w| w.0.eq_ignore_ascii_case(start)).map(|w| w.1)
     }
 
     /// How many files the events of a new game are drawn from by lot; 0 where there is nothing to draw.
@@ -1673,7 +1968,7 @@ mod tests {
     fn a_set_is_taken_where_its_files_are_and_not_in_place() {
         let sets = |f: &Folder, start: &str| {
             let root = f.0.canonicalize().unwrap();
-            let (sets, levels) = before_the_game(&root, &root, start).unwrap();
+            let (sets, levels, _) = before_the_game(&root, &root, start).unwrap();
             let sets: Vec<_> = (sets.iter())
                 .map(|s| (s.civ, s.level, s.name.clone(), s.rules.is_some()))
                 .collect();

@@ -15,7 +15,7 @@ each are too few to say what the allies are worth.
 
 **Holding the cities**: taxes 7, luxuries 3 from the first turn (it begins with 4 and 2, and spends the treasure in nine turns);
 Régiments de Ligne built everywhere; no army stands in the open overnight; whatever steps beside a city is shot at from it (`k`), then
-attacked if that is likely to win, because a beaten stack is gone with all its men. The army that marches out on turn 1 meets the
+attacked if that is likely to win. The army that marches out on turn 1 meets the
 whole Austrian one before Ulm and Verona, and its stacks are beaten there one after another.
 
 ## How it is won and lost
@@ -37,10 +37,13 @@ not see it.
   with 11 units at (74,62) before Strasbourg, Soult with 9 at (69,61) before Metz, Davout with 6 in Mainz, Lannes with 10 in Milano; 7 more
   in Strasbourg, 5 each in Metz and Firenze. Paris has two Gendarmes.
 * **Money**: 1,740 francs. With the taxes as they stand the treasure falls by 160 to 250 a month, with 7 for taxes and 3 for
-  luxuries it rose by 27 in the first. Each ship costs 3 to 12 francs a month.
+  luxuries it rose by 27 in the first. Each ship costs 3 to 12 francs a month. **Selling** one building a town each
+  month (schools, banks, churches, forts of the interior) has brought 4,060, 3,960 and 2,640 francs in the first three.
 * **Austria** (650 francs, 64 units) stands with 11 units in Ulm, 12 in Venezia, 5 in Innsbruck, 3 in Prag and at most 2 in any other city:
   Wien too, and Verona and München. An army of 12 is five Line Infantry, two Light, three guns and two of cavalry. So France has more
-  men there, and Wien has two units; what stops it is the walls of Ulm and Venezia.
+  men there, and Wien has two units; what stops it is the garrisons of Ulm and Venezia, dug in; line, light infantry and
+  the Guard ignore walls. A French player has taken Stuttgart, Frankfurt, Verona and Nürnberg on turn 1 and the rest of southern
+  Germany by turn 5: the towns behind the front hold one or two units each on turns 1 to 3, so speed counts more than strength.
 * **Russia** comes from Brest-Litovsky (12, with Kutusov) and Lublin (9). **Prussia** has a single unit in each city until it declares war.
 * **The objective cities**: Paris (ours); Venezia (Austria); Hanover, Leipzig, Danzig, Warszawa (Prussia); Madrid, Cadiz (Spain, an ally at
   first); Moskva, Sankt-Peterburg (Russia); London, Lisboa (England); Istanbul (Ottomans). One point each; 11 are a decisive victory, 10
@@ -48,8 +51,10 @@ not see it.
 * **A shell** is a unit of attack 3 (6 pounder) or 4 (8 pounder), more beside a marshal, and is spent by its one shot. The gun pays one move
   for each, so an 8 pounder that has not marched shoots twice a month and horse artillery three times; a gun without movement cannot
   shoot. Shells won 245 of 326 shots at stacks in the open, but only about one in four at Ulm behind its walls.
-  Guns that march on turn 1 do not shoot that day: `(80,66)` before Ulm is a river bed.
-* **Stacks**: in the open a beaten stack is gone whole; in a city or a fortress one battle costs one unit, as in every game.
+  Before Ulm no gun shoots on turn 1, because `(80,66)` is a river bed; from `(77,63)` at Stuttgart, `(79,57)` at Frankfurt and `(82,80)`
+  at Verona they do.
+* **Stacks**: one battle costs one unit, in the open as in a city, for both sides. The scenario switches the death of whole stacks
+  off (`NoStackKills` in its Rules), so a big stack in the open is safer than in other games.
 * **Boxes and keys**: no key ever has to be pressed. Every box of the script is a question, and the game waits for the answer; `seat.py` gives the
   default, the first choice, if the program says nothing. The boxes about files and programs want nothing else.
 

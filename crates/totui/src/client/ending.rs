@@ -443,41 +443,21 @@ impl Client {
     }
 
     pub(super) fn ending_draws(&self, modal: &Modal, draws: &mut Vec<Draw>) {
-        match modal {
-            Modal::Retire(q)
-            | Modal::LongMove { question: q, .. }
-            | Modal::Ransom { question: q, .. }
-            | Modal::Emissary { question: q, .. } => {
-                // An emissary may have said something before he asks.
-                let step = (380. / q.text.len().max(1) as f64).min(32.);
-                for (i, s) in q.text.iter().enumerate() {
-                    draws.push(text(
-                        212.,
-                        200. + i as f64 * step,
-                        s,
-                        style::TYPE_BODY,
-                        style::TEXT,
-                    ));
-                }
-            }
-            Modal::Ending(s) => {
-                // Up to 21 lines fit between the title and the buttons.
-                for (i, (heading, line)) in s.lines.iter().enumerate() {
-                    let color = if *heading {
-                        style::TEXT_BRIGHT
-                    } else {
-                        style::TEXT
-                    };
-                    draws.push(text(
-                        212.,
-                        156. + i as f64 * 20.,
-                        line,
-                        style::TYPE_SMALL,
-                        color,
-                    ));
-                }
-            }
-            _ => (),
+        let Modal::Ending(s) = modal else { return };
+        // Up to 21 lines fit between the title and the buttons.
+        for (i, (heading, line)) in s.lines.iter().enumerate() {
+            let color = if *heading {
+                style::TEXT_BRIGHT
+            } else {
+                style::TEXT
+            };
+            draws.push(text(
+                212.,
+                156. + i as f64 * 20.,
+                line,
+                style::TYPE_SMALL,
+                color,
+            ));
         }
     }
 

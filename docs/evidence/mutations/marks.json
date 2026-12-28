@@ -1,0 +1,27 @@
+[
+  [
+    "the order after it",
+    "1..=11 => usize::from(orders) - 1,",
+    "1..=11 => usize::from(orders).min(10),"
+  ],
+  [
+    "no plate",
+    "                plate(draws, px, py + 13. * z, c.owner, &words, name);\n",
+    ""
+  ],
+  [
+    "another's garrison is counted",
+    "u.owner == o.civ && (u.x, u.y)",
+    "u.owner != o.civ && (u.x, u.y)"
+  ],
+  [
+    "no size",
+    "&number, size, ink(c.owner)",
+    "\"\", size, ink(c.owner)"
+  ],
+  [
+    "letters too small to read",
+    "    if size >= LEAST {",
+    "    if size > 0 {"
+  ]
+]

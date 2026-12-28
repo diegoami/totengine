@@ -53,6 +53,8 @@ pub(super) struct Travel {
     pub(super) goal: Option<Goal>,
     /// It has just come to something that matters, which is told at every speed.
     pub(super) heed: bool,
+    /// The scenario's texts shown when the round being played began.
+    texts: u64,
     /// The engine's own time for the rounds so far.
     worked: Duration,
     rounds: u32,
@@ -71,6 +73,7 @@ impl Travel {
             first,
             goal: None,
             heed: false,
+            texts: 0,
             worked: Duration::ZERO,
             rounds: 0,
         }
@@ -108,7 +111,7 @@ impl Client {
     }
 
     /// The scenario's last turn, while it has not come.
-    fn last_turn(&self) -> Option<i16> {
+    pub(in crate::client) fn last_turn(&self) -> Option<i16> {
         let l = self.loaded.as_ref()?;
         let (_, limit) = result::limit_of(l.scenario_snapshot.as_ref());
         (limit > 0 && l.session.deadline().is_none()).then_some(limit)
@@ -150,6 +153,7 @@ impl Client {
 
     /// Leaves off telling, between two rounds with the stage as the game stands.
     fn hush(&mut self) {
+        self.list_the_rest();
         let Some(w) = self.watch.as_mut() else { return };
         w.show.hush();
         if w.show.played_steps().is_empty() {
@@ -176,7 +180,7 @@ impl Client {
         l.session = session;
         w.played = played;
         w.show = Show::default();
-        w.chronicle = Chronicle::default();
+        self.chronicle = Chronicle::default();
         // What was told of the game is told anew; how it is watched stays.
         let watch = self.watch.take();
         self.reset_notices();
@@ -195,6 +199,14 @@ impl Client {
         };
         while self.travelling() {
             let before = living(self);
+            let shown = self.event_seen;
+            if let Some(w) = self
+                .watch
+                .as_mut()
+                .filter(|w| w.show.played_steps().is_empty())
+            {
+                w.travel.texts = shown;
+            }
             if !self.play_round(begun) {
                 break;
             }
@@ -207,7 +219,7 @@ impl Client {
             let gone: Vec<_> = before.into_iter().filter(|c| !after.contains(c)).collect();
             let Some(v) = self.view() else { return };
             let turn = v.observation.turn;
-            let spoken = v.event_serial > self.event_seen;
+            let spoken = (self.watch.as_ref()).is_some_and(|w| v.event_serial > w.travel.texts);
             if goal == Goal::Matters && (spoken || !gone.is_empty() || self.city_matters()) {
                 self.arrive_and_tell(gone);
                 return;

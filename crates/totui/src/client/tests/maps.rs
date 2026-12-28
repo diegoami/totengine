@@ -95,6 +95,9 @@ fn a_person_looks_at_one_map_at_a_time() {
             assert!(has(&c, &format!("{}/4", map + 1)));
             assert_eq!(lacking(&c), Vec::<String>::new(), "map {map}");
             marks.insert(c.frame().assets);
+            if map > 0 {
+                assert!(std::ptr::eq(c.atlas().unwrap(), c.atlas_of(map)));
+            }
             let v = c.view().unwrap();
             assert!(v.observation.units.iter().all(|u| u.y < v.observation.h));
             if i % 2 == 0 {
@@ -150,6 +153,10 @@ fn orders_are_for_the_map_in_sight() {
     assert_eq!(known, None, "the clouds are not known");
     key(&mut c, "c");
     assert_eq!(c.map_shown, 2);
+    // Chosen in a list while another map is in sight.
+    c.show_map(0);
+    c.action(Action::Unit(unit)).unwrap();
+    assert_eq!(c.map_shown, 2);
     // A Go To to a tile beside it, as the picker orders it.
     let (x, y) = split(from).1;
     let near = [(1, 1), (1, -1), (-1, 1), (-1, -1)].map(|(dx, dy)| {
@@ -196,6 +203,10 @@ fn a_city_of_another_map_opens_there() {
         assert!(c.city_open, "{}", c.status);
         assert_eq!(c.map_shown, map);
         assert_eq!(lacking(&c), Vec::<String>::new());
+        c.city_open = false;
+        c.show_map((map + 1) % 4);
+        c.action(Action::OpenCity).unwrap();
+        assert_eq!(c.map_shown, map);
         let v = c.view().unwrap();
         let city = c.city.unwrap();
         let tiles = &v
@@ -271,8 +282,8 @@ fn one_map_needs_no_switch() {
             .map(|i| i.label)
             .collect::<Vec<_>>()
     };
-    assert!(!entries(2).contains(&"Next map".to_string()));
-    assert!(!entries(3).iter().any(|l| l.contains("another world")));
+    assert!(!entries(2).contains(&"Next Map".to_string()));
+    assert!(!entries(3).iter().any(|l| l.contains("Another World")));
     assert!(c.map_title().is_none());
 }
 
@@ -296,12 +307,15 @@ fn a_watched_scene_is_shown_on_its_map() {
     assert!(c.spot_for_tests(near).is_some() && c.spot_for_tests(far).is_none());
     c.look_at_for_tests(far);
     assert_eq!(c.map_shown, 3);
-    assert!(has(&c, "Cloud World"));
+    let head = |c: &Client| texts(c).iter().any(|t| t.ends_with(" · Cloud World"));
+    assert!(head(&c), "{:?}", texts(&c));
     assert!(c.spot_for_tests(near).is_none() && c.spot_for_tests(far).is_some());
     assert_eq!(lacking(&c), Vec::<String>::new());
+    // The same place on two maps is two places.
+    let above = place_on(0, split(far).1);
     // A scene on another map takes the picture there, at once.
     c.action(Action::Watch(watch::Key::Told)).unwrap();
-    for (at, map) in [(near, 0), (far, 3), (near, 0)] {
+    for (at, map) in [(near, 0), (far, 3), (above, 0), (far, 3)] {
         c.tell_for_tests(at, "Here it is.");
         input(&mut c, Input::Tick);
         assert_eq!(c.map_shown, map);
@@ -310,4 +324,24 @@ fn a_watched_scene_is_shown_on_its_map() {
         c.watch_hurry_for_tests();
         input(&mut c, Input::Tick);
     }
+}
+
+/// The list of events in a person's own game knows the cities of all maps; a click goes to the one of the entry.
+#[test]
+fn an_entry_of_the_list_leads_to_its_map() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = midgard(scratch.path().join("saves"), 5) else {
+        return;
+    };
+    let v = c.whole_view().unwrap();
+    let city = v.observation.cities.iter().find(|k| k.owner == 5).unwrap();
+    let (name, at) = (city.name.clone(), (city.x, city.y));
+    assert_eq!(split(at).0, 1);
+    c.show_map(0);
+    assert_eq!(
+        c.named_place_for_tests(&format!("All look at {name}.")),
+        Some(at)
+    );
+    c.open_entry_for_tests(at);
+    assert_eq!(c.map_shown, 1);
 }

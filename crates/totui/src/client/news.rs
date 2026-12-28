@@ -91,6 +91,10 @@ impl Client {
             return;
         }
         if let Some(text) = self.golden_age(v) {
+            if self.own_list() {
+                self.list_event(v, &text);
+                return;
+            }
             self.open(Modal::Notice {
                 title: GOLDEN_AGE_TITLE,
                 lines: event_box_lines(&text),

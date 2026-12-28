@@ -172,11 +172,12 @@ One module, `crates/totui/src/client/maps.rs`: one map is shown at a time. `Clie
 
 What a person has in a game on several maps:
 
-* the map's name first in the title line, and in the head line of a watched game ("Undersea World · Midgard · …");
-* the switch at the small map ("2/4"), its key `.` and *View > Next map*;
-* *Orders > Move to another world…*, key `n`, which asks to which map, or says why there is no way;
+* the map's name first in the title line, where it is never cut, and in the head line of a watched game ("Undersea World · Midgard · …");
+* the switch at the small map ("2/4"), its key `.` and *View > Next Map*;
+* *Orders > Move To Another World*, key `n`, which asks to which map, or says why there is no way;
 * units and cities that are chosen, by key, list, report or *Find city*, bring their map into sight; while another map is in sight the unit takes no steps, and `V` or `C` goes back to it;
 * names, costs and pictures of the terrains of each map, and the colours of the small map from those pictures;
+* an entry of the list of events leads to its place, on whichever map that is;
 * a scene of a watched game on another map takes the picture there at once, without gliding.
 
 | What | Evidence |
@@ -189,7 +190,7 @@ What a person has in a game on several maps:
 
 **Found on the way, not changed:** a game on the first map alone takes `Original`'s pictures for every family. Midgard has no sheets for units, cities and people of its own, so today it shows the ordinary game's units under fantasy names, where the original shows those of `Fantasy`. Games on all maps have it right. Changing it for the others changes the resource identity of their saves, which would then have to be tried both ways, as for the files of row 32.
 
-> `client-maps.json` (`client/maps.rs`), `-resources` (`resources/maps.rs`), `-watch` (`client/watch/draw.rs`), `-order` (`client/mod.rs`): in `crates/totui/src`, filter `maps`, target `-p totui --lib`.
+> `client-maps.json` (`client/maps.rs`), `-resources` (`resources/maps.rs`), `-watch` (`client/watch/draw.rs`), `-order` (`client/mod.rs`), `-list` (`client/watch/own.rs`): in `crates/totui/src`, filter `maps`, target `-p totui --lib`.
 
 **docs/evidence/mutations/README.md**
 

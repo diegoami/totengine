@@ -5,7 +5,7 @@ use super::show::{ease, Beat, Fight, Piece, Town};
 use super::*;
 
 /// Under the list of events, which has more to read.
-pub(super) const LIST_GLASS: &str = "#0c100cc8";
+pub(super) const LIST_GLASS: &str = "#0c100c94";
 const HEAD_H: f64 = 38.;
 const HEAD: u32 = 22;
 /// The smallest letters of what is told.
@@ -23,12 +23,12 @@ const COLORS: [&str; 8] = [
     "#161616", "#d81e1e", "#2f62e8", "#f07d12", "#1f9a3c", "#a13bd6", "#f2d21b", "#19b9c9",
 ];
 
-pub(super) fn color(civ: u8) -> &'static str {
+pub(in crate::client) fn color(civ: u8) -> &'static str {
     COLORS[usize::from(civ.min(7))]
 }
 
 /// Letters of that colour on a dark ground: the same colours, light enough to read. The barbarians' are grey.
-pub(super) fn letters(civ: u8) -> &'static str {
+pub(in crate::client) fn letters(civ: u8) -> &'static str {
     const LETTERS: [&str; 8] = [
         "#c4c4c4", "#ff7d72", "#8fb2ff", "#ffa04a", "#62dc80", "#d693ff", "#ffe34d", "#55e0ee",
     ];
@@ -71,7 +71,7 @@ fn armies(stacks: &BTreeMap<(u16, u16), Vec<&Piece>>) -> Vec<Vec<(u16, u16)>> {
 }
 
 /// The line around a plate; the barbarians' black needs a light one.
-fn edge(civ: u8) -> &'static str {
+pub(in crate::client) fn edge(civ: u8) -> &'static str {
     if civ == 0 {
         "#a8a8a8"
     } else {
@@ -80,7 +80,7 @@ fn edge(civ: u8) -> &'static str {
 }
 
 /// Letters on that colour.
-pub(super) fn ink(civ: u8) -> &'static str {
+pub(in crate::client) fn ink(civ: u8) -> &'static str {
     match civ {
         3 | 6 | 7 => "#101010",
         _ => "#ffffff",
@@ -90,6 +90,12 @@ pub(super) fn ink(civ: u8) -> &'static str {
 /// A line's width in the client's serif face, near enough to place it.
 fn width(line: &str, size: u32) -> f64 {
     line.chars().count() as f64 * f64::from(size) * 0.53
+}
+
+/// What words take in the line of the civs with the gap after them, in a wide face too: the desktop client counts whole
+/// pixels for each letter.
+fn in_line(words: &str) -> f64 {
+    style::letters_width(words, LIST) * 1.08 + 0.45 * words.chars().count() as f64 + 5.
 }
 
 /// A name of no more than so many letters.
@@ -124,7 +130,9 @@ type Plate = (f64, f64, f64, f64);
 
 /// The plate for words with their middle at `x`.
 pub(super) fn plate_of(x: f64, y: f64, words: &str, size: u32) -> Plate {
-    let (w, h) = (width(words, size) + 12., f64::from(size) + 5.);
+    // With a little for a wider face.
+    let long = style::letters_width(words, size) * 1.08;
+    let (w, h) = (long + 12., f64::from(size) + 5.);
     ((x - w / 2.).round(), y, w, h)
 }
 
@@ -145,7 +153,14 @@ pub(super) fn clear_of(taken: &[Plate], (x, mut y, w, h): Plate, up: bool) -> f6
 }
 
 /// Words on a plate of a civ's colour, their middle at `x`.
-fn plate(draws: &mut Vec<Draw>, x: f64, y: f64, civ: u8, words: &str, size: u32) {
+pub(in crate::client) fn plate(
+    draws: &mut Vec<Draw>,
+    x: f64,
+    y: f64,
+    civ: u8,
+    words: &str,
+    size: u32,
+) {
     let (x, y, w, h) = plate_of(x, y, words, size);
     draws.push(rect(x - 1., y - 1., w + 2., h + 2., edge(civ)));
     draws.push(rect(x, y, w, h, color(civ)));
@@ -358,7 +373,7 @@ impl Client {
                 .into_iter()
                 .filter(|p| !p.0.is_empty())
         };
-        let row = |row| 28. + parts(row).map(|p| width(&p.0, LIST) + 5.).sum::<f64>();
+        let row = |row| 28. + parts(row).map(|p| in_line(&p.0)).sum::<f64>();
         w.show.head.table.iter().map(row).sum()
     }
 
@@ -382,7 +397,7 @@ impl Client {
             x += 24.;
             for (part, colour) in self.line_words(w, row, keep) {
                 if !part.is_empty() {
-                    let wide = width(&part, LIST) + 5.;
+                    let wide = in_line(&part);
                     parts.push(text(x, y + 4., &part, LIST, colour));
                     x += wide;
                 }
@@ -457,10 +472,7 @@ impl Client {
     /// Where a place of the map is on the screen, when it is.
     fn spot(&self, v: &HumanView, at: (f64, f64)) -> Option<(f64, f64)> {
         let y = at.1 - f64::from(self.there((0, 0)).1);
-        if y < 0. || y >= f64::from(v.observation.h) {
-            // On another map.
-            return None;
-        }
+        // Another map lies so far above or below that nothing of it comes into view.
         let px = self.pan.0 + at.0 * 32. * self.zoom;
         let py = self.pan.1 + y * 16. * self.zoom;
         let mut copies = self.copies(&v.observation, px).into_iter();
@@ -470,6 +482,16 @@ impl Client {
     #[cfg(test)]
     pub(in crate::client) fn spot_for_tests(&self, at: (u16, u16)) -> Option<(f64, f64)> {
         self.spot(&self.view()?, (f64::from(at.0), f64::from(at.1)))
+    }
+
+    /// Where the list of events took the camera.
+    pub(in crate::client) fn mark_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
+        let place_there = self.chronicle.looked_at().map(place);
+        if let Some((x, y)) = place_there.and_then(|at| self.spot(v, at)) {
+            let (hw, hh) = (40. * self.zoom, 21. * self.zoom);
+            diamond(draws, x, y, hw + 2., hh + 2., "#101010", 6.);
+            diamond(draws, x, y, hw, hh, style::WHITE, 3.);
+        }
     }
 
     fn stage_draw(&self, draws: &mut Vec<Draw>, v: &HumanView, w: &Watching) {
@@ -556,16 +578,7 @@ impl Client {
             plate(draws, x, y, town.owner, &line, PLATE);
             taken.push(plate_of(x, y, &line, PLATE));
         }
-        // Where the list of events took the camera.
-        if let Some((x, y)) = w
-            .chronicle
-            .looked_at()
-            .and_then(|at| self.spot(v, place(at)))
-        {
-            let (hw, hh) = (40. * self.zoom, 21. * self.zoom);
-            diamond(draws, x, y, hw + 2., hh + 2., "#101010", 6.);
-            diamond(draws, x, y, hw, hh, style::WHITE, 3.);
-        }
+        self.mark_draw(draws, v);
         if let Some(f) = fight {
             let decided = matches!(beat, Some(Beat::Outcome(..)));
             self.fight_draw(draws, v, f, &mut taken, (decided, t));
@@ -815,11 +828,11 @@ impl Client {
         let follow = format!("Follow {} [F]", self.followed());
         // A long name ("Khaarov Commonwealth") makes the button wider, up to what the last one leaves.
         let room =
-            (mw - 6. - 77. - 69. - (out.last().map_or(0., |b| b.x + b.w + 5. - mx))).max(146.);
+            (mw - 6. - 77. - 89. - (out.last().map_or(0., |b| b.x + b.w + 5. - mx))).max(146.);
         let wide = (width(&follow, style::TYPE_SMALL) + 22.).clamp(146., room);
         add(&mut out, wide, follow, Action::Watch(Key::Follow));
         add(&mut out, 72., "Film [H]".into(), Action::Watch(Key::Film));
-        add(&mut out, 64., "Turn [G]".into(), Action::Watch(Key::GoTo));
+        add(&mut out, 76., "Turn [G]".into(), Action::Watch(Key::GoTo));
         out
     }
 

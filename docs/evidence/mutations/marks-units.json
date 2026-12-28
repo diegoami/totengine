@@ -1,0 +1,7 @@
+[
+  [
+    "the garrison is drawn over its city",
+    "active(u) || !cities.contains(&(u.y, u.x))",
+    "active(u) || cities.is_empty() || !cities.contains(&(u.x, u.y))"
+  ]
+]

@@ -129,8 +129,12 @@ impl Client {
                 .map_or(u16::MAX, |&(_, pos)| pos)
         };
         let active = |u: &UnitView| self.active.is_some_and(|e| e.slot == u.index);
+        // A city stands over its garrison; only the unit that waits for its order is seen there.
+        let cities: std::collections::BTreeSet<_> =
+            v.observation.cities.iter().map(|c| (c.y, c.x)).collect();
+        let shown = |u: &&UnitView| active(u) || !cities.contains(&(u.y, u.x));
         let mut tiles = BTreeMap::new();
-        for u in &v.observation.units {
+        for u in v.observation.units.iter().filter(shown) {
             let key = (u.y, u.x);
             if tiles
                 .get(&key)

@@ -34,7 +34,7 @@ impl Client {
         let o = &v.observation;
         let at = usize::from(y) * (usize::from(o.w2) / 2) + usize::from(x) / 2;
         let tile = o.seen.get(at).copied().flatten()?;
-        let rules = &self.loaded.as_ref()?.resources.rules;
+        let rules = self.rules_here()?;
         let terrain = rules
             .base_terrain_names()
             .get(tile.terrain as usize)
@@ -227,7 +227,7 @@ impl Client {
             .units
             .iter()
             .find(|u| u.owner == o.civ && u.index == active.slot)?;
-        let rules = &self.loaded.as_ref()?.resources.rules;
+        let rules = self.rules_here()?;
         Some(paths::plan(rules, o, unit))
     }
 }

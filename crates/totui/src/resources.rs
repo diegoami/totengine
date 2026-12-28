@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 
+mod maps;
 mod old_sheets;
 pub mod original;
 
@@ -109,10 +110,14 @@ pub struct Resources {
     /// names for dates (#330). Client presentation only, like `pedia`, and
     /// bound by the format-3 scenario dependency identity.
     pub labels: Option<tot_kit::Labels>,
+    /// What the maps are called, in a game on several ([`Resources::on_all_maps`]).
+    pub map_names: Vec<String>,
 }
 
 /// The scenario-specific inputs of an experimental scenario load.
 pub struct ScenarioFiles {
+    /// The game is played on all maps of the file ([`engine::several_maps`]).
+    pub all_maps: bool,
     /// Install-relative path with `/` separators.
     pub path: String,
     pub bytes: Vec<u8>,
@@ -451,6 +456,7 @@ impl Resources {
             isotrident: None,
             pedia,
             labels,
+            map_names: Vec::new(),
         })
     }
 
@@ -547,6 +553,7 @@ impl Resources {
             isotrident: Some(manifest.sprites),
             pedia: None,
             labels: None,
+            map_names: Vec::new(),
         })
     }
 
@@ -680,6 +687,7 @@ impl Resources {
         Ok((
             resources,
             ScenarioFiles {
+                all_maps: false,
                 path: relative,
                 bytes,
                 events,

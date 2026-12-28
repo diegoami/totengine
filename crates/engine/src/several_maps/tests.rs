@@ -339,6 +339,34 @@ fn resources_follow_the_grounds_of_their_map() {
     assert_eq!([1, 2].map(|maps| any_sixteen(&eleven, maps)), [false, true]);
 }
 
+/// Fourteen grounds, as the Korean War Redux has them, are read so where `@COSMIC2` says it, and by eleven in games that began
+/// before; Vietnam has fourteen on its third map alone.
+#[test]
+fn resources_are_read_by_twelve_to_fifteen_grounds_too() {
+    use crate::happiness::MOOD_AS_ORIGINAL;
+    let asked = "@COSMIC2\nNumberOfTerrainTypes, 14\n";
+    let rules = tot_kit::parse_rules(&(grounds_table("", 14) + asked));
+    let mut world = crate::boot(&crate::tests_support::synthetic_save(), 1);
+    assert!(any_sixteen(&rules, 1));
+    for (corrections, rows) in [
+        (0, [17, 28]),
+        (SIXTEEN_GROUNDS, [17, 28]),
+        (SIXTEEN_GROUNDS | MOOD_AS_ORIGINAL, [20, 34]),
+    ] {
+        world.corrections = corrections;
+        assert_eq!([1, 2].map(|r| world.resource_row(&rules, r, 6)), rows);
+    }
+    let silent = tot_kit::parse_rules(&grounds_table("", 14));
+    assert!(!any_sixteen(&silent, 1));
+    assert_eq!(world.resource_row(&silent, 1, 6), 17);
+    let tables = [("", 16), ("1", 16), ("2", 14), ("3", 11)].map(|(map, n)| grounds_table(map, n));
+    let maps = "@COSMIC2\nNumberOfTerrainTypes, 16,16,14,11\n";
+    let mut four = tot_kit::parse_rules(&(tables.concat() + maps));
+    add_sixteen_grounds(&mut four);
+    let row = |map| world.resource_row(&four, 2, ground_row(map) + 6) - ground_row(map);
+    assert_eq!([0, 1, 2, 3].map(row), [38, 38, 34, 28]);
+}
+
 /// What the cities of Hannibal brought in is stored in its file. Its rules have sixteen grounds, and read so ours bring in the
 /// same, every one.
 #[test]

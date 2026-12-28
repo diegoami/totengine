@@ -14,7 +14,8 @@ file and the engine does not: that is a rule ours lacks.
   python3 tools/stored_values.py [HOME] [--part TEXT] [--cities] [--native] [--lines FILE]
 
 HOME is CIVTOT_HOME unless given. --cities lists every city that differs from its file; --lines reads the example's output from
-a file. --native needs Unicorn. It leaves out what the unpatched program cannot play: sixteen grounds, and cities on other maps.
+a file. --native needs Unicorn. With more than eleven grounds it is the program with that patch of the installed
+TOTPP.dll. Cities on other maps are left out.
 Names and numbers only; nothing is written but a scratch folder.
 """
 import argparse
@@ -46,18 +47,29 @@ def table(scenarios):
 def recomputed(job):
     """A scenario's cities by the original's routines: what is to be said of them, and how many agree with ours."""
     folder, scenario = job
+    import totpp_library as totpp
     from yields_check import OriginalCity
     said, count = [], Counter()
     binary = (Path(os.environ["CIVTOT_HOME"]) / "civ2.bak").read_bytes()
     try:
         original = OriginalCity(binary)
-        _, _, rules, cities = original.load_saved(Path(folder), f"{scenario['number']}/file.scn")
-        if len(rules["TERRAIN"]["rows"]) >= 48:
-            return scenario["path"], ["left out: sixteen grounds"], count
+        _, _, rules, cities = original.load_saved(Path(folder), f"{scenario['number']}/file.scn", True)
+        rows = rules["TERRAIN"]["rows"]
+        asked = [int(r[1]) for r in rules.get("COSMIC2", {}).get("rows", []) if r[0].strip() == "NumberOfTerrainTypes"]
+        grounds = 16 if len(rows) >= 48 else asked[0] if asked and len(rows) >= 3 * asked[0] else 11
+        if grounds > 11:
+            library = totpp.Library(original, totpp.read(os.environ["CIVTOT_HOME"]), [])
+            library.call(totpp.GROUNDS_BEGIN)
+            assert library.call(totpp.GROUNDS, totpp.CONFIG) == 1
+            original.cpu.ctl_flush_tb()
+            library.more_grounds(rows, grounds)
+            said.append(f"{grounds} grounds, by the patch of TOTPP.dll")
         ours = {c["slot"]: c for c in scenario["cities"] if c["map"] == 0}
         for slot, record in enumerate(cities):
             if slot not in ours:
                 continue
+            # A route goes by what the file says of the partner, as a game's first turn does.
+            original.cpu.mem_write(0x5FD150, b"".join(cities))
             for routine in (0x4C109F, 0x4C13FE, 0x4C1BDF):
                 original.call(routine, slot)
             worked = struct.unpack_from("<I", record, 50)[0]

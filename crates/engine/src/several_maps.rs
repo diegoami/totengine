@@ -275,32 +275,37 @@ fn add_rows(rules: &mut tot_kit::Rules, count: usize) {
     }
 }
 
-/// Resources are read by the sixteen grounds where the rules have as many ([`WorldState::resource_row`]). Older games go on
+/// Resources are read by the grounds of the rules, up to sixteen, where they have more than eleven ([`WorldState::resource_row`]). Older games go on
 /// as they began, by the original's eleven.
 pub(crate) const SIXTEEN_GROUNDS: u32 = 33_554_432;
 
-/// Whether a map has ToTPP's sixteen grounds: a table of 48 rows, three to a ground. Napoleon has two maps with sixteen and
-/// two with eleven.
-fn has_sixteen(rules: &tot_kit::Rules, map: usize) -> bool {
+/// How many grounds a map has ([`tot_kit::Rules::grounds_in`]): Napoleon has two maps with sixteen and two with eleven, the
+/// Korean War Redux one with fourteen.
+fn grounds_of(rules: &tot_kit::Rules, map: usize) -> usize {
     let rows = rules.section("TERRAIN").map_or(&[][..], |s| &s.rows);
-    let last = rows.get(ground_row(map) + 47);
-    last.is_some_and(|row| !row.is_empty())
+    let own = rows.iter().skip(ground_row(map)).take(GROUND_APART);
+    rules.grounds_in(own.take_while(|row| !row.is_empty()).count(), map)
 }
 
 /// Whether [`SIXTEEN_GROUNDS`] is of use to a game on so many maps.
 pub(crate) fn any_sixteen(rules: &tot_kit::Rules, maps: usize) -> bool {
     let table = |map: usize| rules.section(&format!("TERRAIN{map}"));
-    has_sixteen(rules, 0) || (1..maps).any(|map| table(map).is_some_and(|s| s.rows.len() >= 48))
+    let more = |map| table(map).is_some_and(|s| rules.grounds_in(s.rows.len(), map) > 11);
+    grounds_of(rules, 0) > 11 || (1..maps).any(more)
 }
 
 impl WorldState {
     /// The row of a resource in `@TERRAIN`: after the grounds of a map stand their first resources, then their second ones.
-    /// `ground` is the row of the ground itself. The original's grounds are eleven (`0x4c22a7`), ToTPP's can be sixteen; the
+    /// `ground` is the row of the ground itself. The original's grounds are eleven (`0x4c22a7`), ToTPP's can be up to sixteen; the
     /// yields that are stored in the files say so: all 102 cities of Hannibal agree with them this way, 52 by elevens.
     pub fn resource_row(&self, rules: &tot_kit::Rules, resource: usize, ground: usize) -> usize {
-        let sixteen =
-            self.corrections & SIXTEEN_GROUNDS != 0 && has_sixteen(rules, ground / GROUND_APART);
-        ground + resource * if sixteen { 16 } else { 11 }
+        let grounds = match self.corrections & SIXTEEN_GROUNDS {
+            0 => 11,
+            _ => grounds_of(rules, ground / GROUND_APART),
+        };
+        // Games that began when twelve to fifteen were not known: those of Vietnam on all its maps.
+        let known = matches!(grounds, 11 | 16) || self.mood_as_original();
+        ground + resource * if known { grounds } else { 11 }
     }
 }
 

@@ -423,6 +423,7 @@ when a later fix added breakages.
 | `lua-pictures.json` | `crates/totui/src/client/script_box.rs` | `script_box` (`-p totui --lib`) | 4 |
 | `lua-picture-files.json` | `crates/totui/src/resources.rs` | `script_box` (`-p totui --lib`) | 3 |
 | `lua-picks.json` | `crates/engine/src/scripts.rs` | `unit_in_hand` (`-p lua-host --lib`) | 3 |
+| `sixteen-grounds.json` | `crates/engine/src/several_maps.rs` | `grounds` | 5 |
 | `lua-homes.json` | `crates/engine/src/lib.rs` | `allocation` | 4 |
 | `lua-asks.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 8 |
 | `lua-ends.json` | `crates/engine/src/victory.rs` | `scripts::` | 7 |

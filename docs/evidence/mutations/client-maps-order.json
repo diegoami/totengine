@@ -1,0 +1,22 @@
+[
+ [
+  "an order without its map",
+  "        let command = command.on_map(self.map_shown);\n",
+  ""
+ ],
+ [
+  "the camera stays when it is loaded",
+  "                let (x, y) = self.show_map_of(at);\n",
+  "                let (x, y) = engine::several_maps::split(at).1;\n"
+ ],
+ [
+  "n on one map",
+  "                \"n\" if self.maps() > 1 =>",
+  "                \"n\" =>"
+ ],
+ [
+  "dots on one map",
+  "                \".\" if self.maps() > 1 =>",
+  "                \".\" =>"
+ ]
+]

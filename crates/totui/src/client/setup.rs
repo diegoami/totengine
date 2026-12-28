@@ -424,10 +424,12 @@ impl Client {
     /// `large` where the civs have no style, or the sheet no such picture.
     pub(super) fn city_sprite(&self, owner: u8, size: u16, at: (u16, u16), large: bool) -> String {
         let styled = self.loaded.as_ref().and_then(|l| {
-            let look = l.session.city_look(&l.city_styles, owner, size, at)?;
+            let look = l
+                .session
+                .city_look(&l.city_styles, owner, size, self.there(at))?;
             let kind = if look.walled { "city-walled" } else { "city" };
             let name = format!("{kind}-{}-{}", look.row, look.column);
-            l.atlas.sprites.contains_key(&name).then_some(name)
+            self.atlas()?.sprites.contains_key(&name).then_some(name)
         });
         styled.unwrap_or_else(|| format!("city-{}", u8::from(large)))
     }

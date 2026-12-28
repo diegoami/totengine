@@ -1059,7 +1059,7 @@ fn a_watched_game_on_all_maps() {
             events: None,
         };
         let lineup = crate::lineup::LineUp::parse(lineup).unwrap();
-        HumanSession::watch_on_all_maps(input, 7, lineup, None, 3)
+        HumanSession::watch_on_all_maps(input, 7, lineup, None, 3, 0)
     };
     let mut s = watch("builtin-1").unwrap();
     assert_eq!((s.maps(), s.watched_civs().len()), (4, 7));

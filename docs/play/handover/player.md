@@ -16,7 +16,8 @@ win, then prove it on games nobody has looked at. This is separate from the comp
 | Napoléon I, French | **not** won; stopped at turn 51 of 120 | none | none | a fresh game on a new seed |
 | The American Civil War | not begun | none | none | by hand first |
 
-The three judgements at `81a3d6e` were on the engine of `2019d893`. When computer play changes, a win rate belongs to the old engine: judge again on fresh seeds before saying it still holds.
+The three judgements at `81a3d6e` were on the engine of `2019d893`. When computer play changes, a win rate belongs to the old engine: judge again on fresh seeds before saying it still holds. After main
+(`8266bba7`) was merged for this handover, only four Falklands games (seeds 1 to 4, all won) were played as a check that everything runs.
 
 `hannibal_road.py` in the tree is **not** letter for letter the judged one: it can fetch ten men back to Sicily when Lilybaeum is still Roman eight turns after its time. It played four seeds (48, 63, 65, 3721) to the same turn as the
 judged version, and has no judgement of its own. For the proven program take the file from `81a3d6e`.
@@ -116,7 +117,7 @@ unpack `.rar`. Treat a downloaded archive as untrusted: a folder of its own outs
 ## 5. Napoléon I: begin anew
 
 The game on seed 2 is recorded to turn 51 (`docs/play/napoleon/seed2-to-turn-51.orders`: commit `a0c9e6b1`, corrections 1941895574). A record gets its board only at the end of a game, so this one has none; replayed it gives turn 51,
-52 towns, 127 units, 280 francs. Nothing in it was taken back. Austria made peace on turn 8, Prussia and Russia on turn 35. Then France shrank, and five of ten cities is all it holds. **I recommend a fresh game on a new seed**, not this one.
+52 towns, 127 units, 280 francs. It did so on this branch with main of 2026-12-28 merged too (`8266bba7`). Nothing in it was taken back. Austria made peace on turn 8, Prussia and Russia on turn 35. Then France shrank, and five of ten cities is all it holds. **I recommend a fresh game on a new seed**, not this one.
 
 **The lessons, in the order of what they cost:**
 

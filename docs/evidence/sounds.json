@@ -1,0 +1,2515 @@
+{
+ "scope": "Which sound file the original asks for (#322): docs/sounds.md, the lines marked *run*.\n\nExecutes four pieces of the unpatched civ2.bak under Unicorn and records the names they ask for:\n\n* play       - the play routine 0x45a4b0 for every number, with the file in each of its three folders or in\n               none, and with Sound Effects off;\n* attack     - the choice of an attack's sound, 0x542ee4..0x5435cb inside the battle 0x541425, for the 80 unit\n               types of Original, SciFi and Fantasy (columns and @SOUNDS from the installation's Rules.txt),\n               against a land unit and against an air unit;\n* fall       - the sound at the end of a battle, 0x54404a..0x544185, for either side falling, by domain, type,\n               city, missile flag and gun;\n* production - the sound of a finished improvement or wonder, 0x4c7c3f..0x4c7d64.\n\nReplaced: the file test 0x411f23 (the case answers), the mixer 0x5948a6 (its file is recorded; nothing is\nheard), the disc lookup 0x52bc94/0x52be3d (none), the message pump 0x4029f0 and the wait 0x45a815.\nThe pieces inside larger routines start with a frame made here, so the conditions that lead to them are read,\nnot run.",
+ "civ2.bak sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "play": {
+  "names": {
+   "00": "AIRCOMBT.WAV",
+   "01": "AIRPLANE.WAV",
+   "02": "CHEERS + lot",
+   "03": "CRWDBUGL.WAV",
+   "04": "AQUEDUCT.WAV",
+   "05": "BARRACKS.WAV",
+   "06": "BIGGUN.WAV",
+   "07": "BLDCITY.WAV",
+   "08": "BLDSPCSH.WAV",
+   "09": "BOATSINK.WAV",
+   "0a": "CATAPULT.WAV",
+   "0b": "CATHEDRL.WAV",
+   "0c": "CAVALRY.WAV",
+   "0d": "CHEERS + lot",
+   "0e": "CIVDISOR.WAV",
+   "0f": "CHEERS + lot",
+   "10": "CHEERS + lot",
+   "11": "NEWGOVT.WAV",
+   "12": "CHEERS + lot",
+   "13": "CRWDBUGL.WAV",
+   "14": "NEWGOVT.WAV",
+   "15": "NEWGOVT.WAV",
+   "16": "DIESEL.WAV",
+   "17": "DIVCRASH.WAV",
+   "18": "DIVEBOMB.WAV",
+   "19": "ELEPHANT.WAV",
+   "1a": "ENGNSPUT.WAV",
+   "1b": "CHEERS + lot",
+   "1c": "FIRE---.WAV",
+   "1d": "NEWGOVT.WAV",
+   "1e": "CHEERS + lot",
+   "1f": "CHEERS + lot",
+   "20": "HELICPTR.WAV",
+   "21": "HELISHOT.WAV",
+   "22": "INFANTRY.WAV",
+   "23": "LARGEXPL.WAV",
+   "24": "CHEERS + lot",
+   "25": "CHEERS + lot",
+   "26": "MCHNGUNS.WAV",
+   "27": "MEDEXPL.WAV",
+   "28": "MEDGUN.WAV",
+   "29": "MISSILE.WAV",
+   "2a": "MRKTPLCE.WAV",
+   "2b": "NEWGOVT.WAV",
+   "2c": "CHEERS + lot",
+   "2d": "CHEERS + lot",
+   "2e": "NAVBTTLE.WAV",
+   "2f": "NEWBANK.WAV",
+   "30": "NEWONDER.WAV",
+   "31": "CHEERS + lot",
+   "32": "NUKEXPLO.WAV",
+   "33": "CHEERS + lot",
+   "34": "CHEERS + lot",
+   "35": "CRWDBUGL.WAV",
+   "36": "CHEERS + lot",
+   "37": "CHEERS + lot",
+   "38": "CHEERS + lot",
+   "39": "CHEERS + lot",
+   "3a": "CHEERS + lot",
+   "3b": "CHEERS + lot",
+   "3c": "CHEERS + lot",
+   "3d": "NEWGOVT.WAV",
+   "3e": "REVOLT.WAV",
+   "3f": "RIFLE.WAV",
+   "40": "CHEERS + lot",
+   "41": "CHEERS + lot",
+   "42": "CHEERS + lot",
+   "43": "SMALLEXP.WAV",
+   "44": "SPYSOUND.WAV",
+   "45": "STKMARKT.WAV",
+   "46": "SUBMRINE.WAV",
+   "47": "CHEERS + lot",
+   "48": "CHEERS + lot",
+   "49": "SWORDFGT.WAV",
+   "4a": "SWRDHORS.WAV",
+   "4b": "TANKMOTR.WAV",
+   "4c": "CHEERS + lot",
+   "4d": "TORPEDOS.WAV",
+   "4e": "JETSPUTR.WAV",
+   "4f": "JETCRASH.WAV",
+   "50": "JETBOMB.WAV",
+   "51": "JETPLANE.WAV",
+   "52": "JETCOMBT.WAV",
+   "53": "FANFARE1.WAV",
+   "54": "FANFARE2.WAV",
+   "55": "FANFARE3.WAV",
+   "56": "FANFARE4.WAV",
+   "57": "FANFARE5.WAV",
+   "58": "FANFARE6.WAV",
+   "59": "FANFARE7.WAV",
+   "5a": "FANFARE8.WAV",
+   "5b": "FEEDBK01.WAV",
+   "5c": "FEEDBK02.WAV",
+   "5d": "FEEDBK03.WAV",
+   "5e": "FEEDBK04.WAV",
+   "5f": "FEEDBK05.WAV",
+   "60": "FEEDBK06.WAV",
+   "61": "FEEDBK07.WAV",
+   "62": "FEEDBK08.WAV",
+   "63": "MOVPIECE.WAV",
+   "64": "ENDOTURN.WAV",
+   "65": "CUSTOM1.WAV",
+   "66": "CUSTOM2.WAV",
+   "67": "CUSTOM3.WAV",
+   "68": "POS1.WAV",
+   "69": "NEG1.WAV",
+   "6a": "MENUOK.WAV",
+   "6b": "MENULOOP.WAV",
+   "6c": "MENUEND.WAV",
+   "6d": "BUY.WAV",
+   "6e": "SELL.WAV",
+   "6f": "GUILLOTN.WAV",
+   "70": "DRUMAL.WAV",
+   "71": "DRUMAY.WAV",
+   "72": "DRUMA0.WAV",
+   "73": "DRUMAN.WAV",
+   "74": "DRUMBL.WAV",
+   "75": "DRUMBY.WAV",
+   "76": "DRUMB0.WAV",
+   "77": "DRUMBN.WAV",
+   "78": "DRUMCL.WAV",
+   "79": "DRUMCY.WAV",
+   "7a": "DRUMC0.WAV",
+   "7b": "DRUMCN.WAV",
+   "7c": "LETTER.WAV",
+   "7d": "EXTRA1.WAV",
+   "7e": "EXTRA2.WAV",
+   "7f": "EXTRA3.WAV",
+   "80": "EXTRA4.WAV",
+   "81": "EXTRA5.WAV",
+   "82": "EXTRA6.WAV",
+   "83": "EXTRA7.WAV",
+   "84": "EXTRA8.WAV",
+   "85": null
+  },
+  "cheers": [
+   "CHEERS1.WAV",
+   "CHEERS2.WAV",
+   "CHEERS3.WAV"
+  ],
+  "found in": {
+   "scenario family installation": [
+    "scenario\\SOUND\\BLDCITY.WAV"
+   ],
+   "family installation": [
+    "family\\SOUND\\BLDCITY.WAV"
+   ],
+   "installation": [
+    "installation\\SOUND\\BLDCITY.WAV"
+   ],
+   "none": null
+  },
+  "sound effects off": null,
+  "a negative number, sound effects off": [
+   "stop 0x6b"
+  ]
+ },
+ "attack": {
+  "original": {
+   "with @SOUNDS": {
+    "0": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "1": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "2": [
+     "Warrior.wav",
+     null
+    ],
+    "3": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "4": [
+     "Archers.wav",
+     null
+    ],
+    "5": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "6": [
+     "Warrior.wav",
+     null
+    ],
+    "7": [
+     "INFANTRY.WAV",
+     null
+    ],
+    "8": [
+     "Fanatics.wav",
+     null
+    ],
+    "9": [
+     "Partisans.wav",
+     null
+    ],
+    "10": [
+     "Marines.wav",
+     null
+    ],
+    "11": [
+     "Riflemen.wav",
+     null
+    ],
+    "12": [
+     "Marines.wav",
+     null
+    ],
+    "13": [
+     "MCHNGUNS.WAV",
+     null
+    ],
+    "14": [
+     "MCHNGUNS.WAV",
+     null
+    ],
+    "15": [
+     "SWRDHORS.WAV",
+     null
+    ],
+    "16": [
+     "Chariot.wav",
+     null
+    ],
+    "17": [
+     "Elephant.wav",
+     null
+    ],
+    "18": [
+     "SWRDHORS.WAV",
+     null
+    ],
+    "19": [
+     "SWRDHORS.WAV",
+     null
+    ],
+    "20": [
+     "CAVALRY.WAV",
+     null
+    ],
+    "21": [
+     "CAVALRY.WAV",
+     null
+    ],
+    "22": [
+     "Oldcannons.wav",
+     null
+    ],
+    "23": [
+     "CATAPULT.WAV",
+     null
+    ],
+    "24": [
+     "Oldcannons.wav",
+     null
+    ],
+    "25": [
+     "FIRE---.WAV",
+     "MEDGUN"
+    ],
+    "26": [
+     "FIRE---.WAV",
+     "MEDGUN"
+    ],
+    "27": {
+     "land": [
+      "DIVEBOMB.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "28": {
+     "land": [
+      "DIVEBOMB.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "29": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "30": {
+     "land": [
+      "JETBOMB.WAV",
+      null
+     ],
+     "air": [
+      "JETCOMBT.WAV",
+      null
+     ]
+    },
+    "31": {
+     "land": [
+      "JETBOMB.WAV",
+      null
+     ],
+     "air": [
+      "JETCOMBT.WAV",
+      null
+     ]
+    },
+    "32": [
+     "Trireme.wav",
+     null
+    ],
+    "33": [
+     null,
+     "BIGGUN"
+    ],
+    "34": [
+     null,
+     "BIGGUN"
+    ],
+    "35": [
+     null,
+     "BIGGUN"
+    ],
+    "36": [
+     null,
+     "BIGGUN"
+    ],
+    "37": [
+     null,
+     "NAVBTTLE"
+    ],
+    "38": [
+     null,
+     "NAVBTTLE"
+    ],
+    "39": [
+     null,
+     "NAVBTTLE"
+    ],
+    "40": [
+     null,
+     "NAVBTTLE"
+    ],
+    "41": [
+     "TORPEDOS.WAV",
+     null
+    ],
+    "42": [
+     null,
+     "BIGGUN"
+    ],
+    "43": [
+     "Transport.wav",
+     null
+    ],
+    "44": [
+     "MISSILE.WAV",
+     null
+    ],
+    "45": [
+     null,
+     null
+    ],
+    "46": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "47": [
+     "Spysilencer.wav",
+     null
+    ],
+    "48": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "49": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "50": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "51": [
+     "CUSTOM1.WAV",
+     null
+    ],
+    "52": [
+     "CUSTOM2.WAV",
+     null
+    ],
+    "53": [
+     "CUSTOM3.WAV",
+     null
+    ],
+    "54": [
+     "EXTRA1.WAV",
+     null
+    ],
+    "55": [
+     "EXTRA2.WAV",
+     null
+    ],
+    "56": [
+     "EXTRA3.WAV",
+     null
+    ],
+    "57": [
+     "EXTRA4.WAV",
+     null
+    ],
+    "58": [
+     "EXTRA5.WAV",
+     null
+    ],
+    "59": [
+     "EXTRA6.WAV",
+     null
+    ],
+    "60": [
+     "EXTRA7.WAV",
+     null
+    ],
+    "61": [
+     "EXTRA8.WAV",
+     null
+    ],
+    "62": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "63": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "64": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "65": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "66": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "67": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "68": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "69": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "70": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "71": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "72": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "73": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "74": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "75": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "76": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "77": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "78": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "79": [
+     "SWORDFGT.WAV",
+     null
+    ]
+   },
+   "without": {
+    "0": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "1": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "2": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "3": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "4": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "5": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "6": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "7": [
+     "INFANTRY.WAV",
+     null
+    ],
+    "8": [
+     "MCHNGUNS.WAV",
+     null
+    ],
+    "9": [
+     "INFANTRY.WAV",
+     null
+    ],
+    "10": [
+     "INFANTRY.WAV",
+     null
+    ],
+    "11": [
+     "INFANTRY.WAV",
+     null
+    ],
+    "12": [
+     "MCHNGUNS.WAV",
+     null
+    ],
+    "13": [
+     "MCHNGUNS.WAV",
+     null
+    ],
+    "14": [
+     "MCHNGUNS.WAV",
+     null
+    ],
+    "15": [
+     "SWRDHORS.WAV",
+     null
+    ],
+    "16": [
+     "SWRDHORS.WAV",
+     null
+    ],
+    "17": [
+     "ELEPHANT.WAV",
+     null
+    ],
+    "18": [
+     "SWRDHORS.WAV",
+     null
+    ],
+    "19": [
+     "SWRDHORS.WAV",
+     null
+    ],
+    "20": [
+     "CAVALRY.WAV",
+     null
+    ],
+    "21": [
+     "CAVALRY.WAV",
+     null
+    ],
+    "22": [
+     null,
+     "MEDGUN"
+    ],
+    "23": [
+     "CATAPULT.WAV",
+     null
+    ],
+    "24": [
+     "FIRE---.WAV",
+     "MEDGUN"
+    ],
+    "25": [
+     "FIRE---.WAV",
+     "MEDGUN"
+    ],
+    "26": [
+     "FIRE---.WAV",
+     "MEDGUN"
+    ],
+    "27": {
+     "land": [
+      "DIVEBOMB.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "28": {
+     "land": [
+      "DIVEBOMB.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "29": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "30": {
+     "land": [
+      "JETBOMB.WAV",
+      null
+     ],
+     "air": [
+      "JETCOMBT.WAV",
+      null
+     ]
+    },
+    "31": {
+     "land": [
+      "JETBOMB.WAV",
+      null
+     ],
+     "air": [
+      "JETCOMBT.WAV",
+      null
+     ]
+    },
+    "32": [
+     null,
+     "BIGGUN"
+    ],
+    "33": [
+     null,
+     "BIGGUN"
+    ],
+    "34": [
+     null,
+     "BIGGUN"
+    ],
+    "35": [
+     null,
+     "BIGGUN"
+    ],
+    "36": [
+     null,
+     "BIGGUN"
+    ],
+    "37": [
+     null,
+     "NAVBTTLE"
+    ],
+    "38": [
+     null,
+     "NAVBTTLE"
+    ],
+    "39": [
+     null,
+     "NAVBTTLE"
+    ],
+    "40": [
+     null,
+     "NAVBTTLE"
+    ],
+    "41": [
+     "TORPEDOS.WAV",
+     null
+    ],
+    "42": [
+     null,
+     "BIGGUN"
+    ],
+    "43": [
+     null,
+     "BIGGUN"
+    ],
+    "44": [
+     "MISSILE.WAV",
+     null
+    ],
+    "45": [
+     null,
+     null
+    ],
+    "46": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "47": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "48": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "49": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "50": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "51": [
+     "CUSTOM1.WAV",
+     null
+    ],
+    "52": [
+     "CUSTOM2.WAV",
+     null
+    ],
+    "53": [
+     "CUSTOM3.WAV",
+     null
+    ],
+    "54": [
+     "EXTRA1.WAV",
+     null
+    ],
+    "55": [
+     "EXTRA2.WAV",
+     null
+    ],
+    "56": [
+     "EXTRA3.WAV",
+     null
+    ],
+    "57": [
+     "EXTRA4.WAV",
+     null
+    ],
+    "58": [
+     "EXTRA5.WAV",
+     null
+    ],
+    "59": [
+     "EXTRA6.WAV",
+     null
+    ],
+    "60": [
+     "EXTRA7.WAV",
+     null
+    ],
+    "61": [
+     "EXTRA8.WAV",
+     null
+    ],
+    "62": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "63": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "64": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "65": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "66": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "67": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "68": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "69": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "70": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "71": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "72": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "73": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "74": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "75": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "76": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "77": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "78": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "79": [
+     "SWORDFGT.WAV",
+     null
+    ]
+   }
+  },
+  "scifi": {
+   "with @SOUNDS": {
+    "0": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "1": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "2": [
+     "Coercor.wav",
+     null
+    ],
+    "3": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "4": [
+     "Guardians.wav",
+     null
+    ],
+    "5": [
+     "Repeller.wav",
+     null
+    ],
+    "6": [
+     "RAT.wav",
+     null
+    ],
+    "7": [
+     "Corsair.wav",
+     null
+    ],
+    "8": [
+     "BlueWillie.wav",
+     null
+    ],
+    "9": [
+     "Intelliraptor.wav",
+     null
+    ],
+    "10": [
+     "Pasticcio.wav",
+     null
+    ],
+    "11": [
+     "Bolter.wav",
+     null
+    ],
+    "12": [
+     "HohMann.wav",
+     null
+    ],
+    "13": [
+     "RocketMan.wav",
+     null
+    ],
+    "14": [
+     "IronMaiden.wav",
+     null
+    ],
+    "15": [
+     "Ophion.wav",
+     null
+    ],
+    "16": [
+     "Ixion.wav",
+     null
+    ],
+    "17": [
+     "Havoc.wav",
+     null
+    ],
+    "18": [
+     "Bombus.wav",
+     null
+    ],
+    "19": [
+     "Pedipalpi.wav",
+     null
+    ],
+    "20": [
+     "Raia.wav",
+     null
+    ],
+    "21": [
+     "JuryRigger.wav",
+     null
+    ],
+    "22": [
+     "Griffe.wav",
+     null
+    ],
+    "23": [
+     "Transceratops.wav",
+     null
+    ],
+    "24": [
+     "Feephi.wav",
+     null
+    ],
+    "25": [
+     "Grume.wav",
+     null
+    ],
+    "26": [
+     "VectorMorbus.wav",
+     null
+    ],
+    "27": [
+     "interceptor.wav",
+     null
+    ],
+    "28": [
+     "Annulus.wav",
+     null
+    ],
+    "29": [
+     "Gyrfalcon.wav",
+     null
+    ],
+    "30": [
+     "Kineticore.wav",
+     null
+    ],
+    "31": [
+     "Hammer.wav",
+     null
+    ],
+    "32": [
+     "Yare.wav",
+     null
+    ],
+    "33": [
+     "Skipjack.wav",
+     null
+    ],
+    "34": [
+     "Kelpie.wav",
+     null
+    ],
+    "35": [
+     "Shuttle.wav",
+     null
+    ],
+    "36": [
+     "Skimmer.wav",
+     null
+    ],
+    "37": [
+     "Bulldog.wav",
+     null
+    ],
+    "38": [
+     "AENEAC.wav",
+     null
+    ],
+    "39": [
+     "Excelsior.wav",
+     null
+    ],
+    "40": [
+     "Dreadnought.wav",
+     null
+    ],
+    "41": [
+     "Pristrix.wav",
+     null
+    ],
+    "42": [
+     "Flattop.wav",
+     null
+    ],
+    "43": [
+     null,
+     "BIGGUN"
+    ],
+    "44": [
+     "Stinger.wav",
+     null
+    ],
+    "45": [
+     "NePlusUltra.wav",
+     null
+    ],
+    "46": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "47": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "48": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "49": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "50": [
+     "Xenocide.wav",
+     null
+    ],
+    "51": [
+     "CUSTOM1.WAV",
+     null
+    ],
+    "52": [
+     "Typhoeus.wav",
+     null
+    ],
+    "53": [
+     "CUSTOM3.WAV",
+     null
+    ],
+    "54": [
+     "UrTitan.wav",
+     null
+    ],
+    "55": [
+     "Plasm.wav",
+     null
+    ],
+    "56": [
+     "Homicide.wav",
+     null
+    ],
+    "57": [
+     "Singulon.wav",
+     null
+    ],
+    "58": [
+     "SpeedDemon.wav",
+     null
+    ],
+    "59": [
+     "Dondasch.wav",
+     null
+    ],
+    "60": [
+     "Urdar.wav",
+     null
+    ],
+    "61": [
+     "Adamastor.wav",
+     null
+    ],
+    "62": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "63": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "64": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "65": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "66": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "67": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "68": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "69": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "70": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "71": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "72": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "73": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "74": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "75": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "76": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "77": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "78": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "79": [
+     "SWORDFGT.WAV",
+     null
+    ]
+   },
+   "without": {
+    "0": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "1": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "2": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "3": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "4": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "5": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "6": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "7": [
+     "INFANTRY.WAV",
+     null
+    ],
+    "8": [
+     "MCHNGUNS.WAV",
+     null
+    ],
+    "9": [
+     "INFANTRY.WAV",
+     null
+    ],
+    "10": [
+     "INFANTRY.WAV",
+     null
+    ],
+    "11": [
+     "INFANTRY.WAV",
+     null
+    ],
+    "12": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "13": [
+     "MCHNGUNS.WAV",
+     null
+    ],
+    "14": [
+     "MCHNGUNS.WAV",
+     null
+    ],
+    "15": [
+     "SWRDHORS.WAV",
+     null
+    ],
+    "16": [
+     "SWRDHORS.WAV",
+     null
+    ],
+    "17": [
+     "ELEPHANT.WAV",
+     null
+    ],
+    "18": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "19": [
+     "SWRDHORS.WAV",
+     null
+    ],
+    "20": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "21": [
+     "CAVALRY.WAV",
+     null
+    ],
+    "22": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "23": [
+     "CATAPULT.WAV",
+     null
+    ],
+    "24": [
+     "FIRE---.WAV",
+     "MEDGUN"
+    ],
+    "25": [
+     "FIRE---.WAV",
+     "MEDGUN"
+    ],
+    "26": [
+     "FIRE---.WAV",
+     "MEDGUN"
+    ],
+    "27": {
+     "land": [
+      "DIVEBOMB.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "28": {
+     "land": [
+      "DIVEBOMB.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "29": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "30": {
+     "land": [
+      "JETBOMB.WAV",
+      null
+     ],
+     "air": [
+      "JETCOMBT.WAV",
+      null
+     ]
+    },
+    "31": {
+     "land": [
+      "JETBOMB.WAV",
+      null
+     ],
+     "air": [
+      "JETCOMBT.WAV",
+      null
+     ]
+    },
+    "32": [
+     null,
+     "BIGGUN"
+    ],
+    "33": [
+     null,
+     "BIGGUN"
+    ],
+    "34": [
+     "TORPEDOS.WAV",
+     null
+    ],
+    "35": [
+     null,
+     "BIGGUN"
+    ],
+    "36": [
+     null,
+     "BIGGUN"
+    ],
+    "37": [
+     null,
+     "NAVBTTLE"
+    ],
+    "38": [
+     null,
+     "NAVBTTLE"
+    ],
+    "39": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "JETCOMBT.WAV",
+      null
+     ]
+    },
+    "40": [
+     null,
+     "NAVBTTLE"
+    ],
+    "41": [
+     "TORPEDOS.WAV",
+     null
+    ],
+    "42": [
+     null,
+     "BIGGUN"
+    ],
+    "43": [
+     null,
+     "BIGGUN"
+    ],
+    "44": [
+     "MISSILE.WAV",
+     null
+    ],
+    "45": [
+     null,
+     null
+    ],
+    "46": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "47": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "48": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "49": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "50": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "51": [
+     "CUSTOM1.WAV",
+     null
+    ],
+    "52": [
+     "CUSTOM2.WAV",
+     null
+    ],
+    "53": [
+     "CUSTOM3.WAV",
+     null
+    ],
+    "54": [
+     "EXTRA1.WAV",
+     null
+    ],
+    "55": [
+     "EXTRA2.WAV",
+     null
+    ],
+    "56": [
+     "EXTRA3.WAV",
+     null
+    ],
+    "57": [
+     "EXTRA4.WAV",
+     null
+    ],
+    "58": [
+     "EXTRA5.WAV",
+     null
+    ],
+    "59": [
+     "EXTRA6.WAV",
+     null
+    ],
+    "60": [
+     "EXTRA7.WAV",
+     null
+    ],
+    "61": [
+     "EXTRA8.WAV",
+     null
+    ],
+    "62": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "63": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "64": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "65": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "66": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "67": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "68": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "69": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "70": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "71": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "72": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "73": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "74": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "75": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "76": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "77": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "78": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "79": [
+     "SWORDFGT.WAV",
+     null
+    ]
+   }
+  },
+  "fantasy": {
+   "with @SOUNDS": {
+    "0": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "1": [
+     "AxeShield.wav",
+     null
+    ],
+    "2": [
+     "Swordshield.wav",
+     null
+    ],
+    "3": [
+     "Merfolk.wav",
+     null
+    ],
+    "4": [
+     "Swordshield.wav",
+     null
+    ],
+    "5": [
+     "Swordshield.wav",
+     null
+    ],
+    "6": [
+     "ClubHead2.wav",
+     null
+    ],
+    "7": [
+     "GoblinClub.wav",
+     null
+    ],
+    "8": [
+     "ClubHead3.wav",
+     null
+    ],
+    "9": [
+     "Arrow.wav",
+     null
+    ],
+    "10": [
+     "Sorcerer2.wav",
+     null
+    ],
+    "11": [
+     "Swordshield.wav",
+     null
+    ],
+    "12": [
+     "Merfolk.wav",
+     null
+    ],
+    "13": [
+     "Swordshield.wav",
+     null
+    ],
+    "14": [
+     "AxeShield.wav",
+     null
+    ],
+    "15": [
+     "GallopSword.wav",
+     null
+    ],
+    "16": [
+     "ElfRider2.wav",
+     null
+    ],
+    "17": [
+     "GallopSword.wav",
+     null
+    ],
+    "18": [
+     "GallopSword.wav",
+     null
+    ],
+    "19": [
+     "GallopSword.wav",
+     null
+    ],
+    "20": [
+     "Otterine.wav",
+     null
+    ],
+    "21": [
+     "Wolves.wav",
+     null
+    ],
+    "22": [
+     "Dragon.wav",
+     null
+    ],
+    "23": [
+     "Tree.wav",
+     null
+    ],
+    "24": [
+     "Catapult.wav",
+     null
+    ],
+    "25": [
+     "SeigeEngine.wav",
+     null
+    ],
+    "26": [
+     "BoomBoom.wav",
+     null
+    ],
+    "27": [
+     "Bats.wav",
+     null
+    ],
+    "28": [
+     "Witch2.wav",
+     null
+    ],
+    "29": [
+     "GreatWizard.wav",
+     null
+    ],
+    "30": [
+     "FlameThrow2.wav",
+     null
+    ],
+    "31": [
+     "Skidbladner.wav",
+     null
+    ],
+    "32": [
+     "FlameThrower.wav",
+     null
+    ],
+    "33": [
+     "FlameThrow2.wav",
+     null
+    ],
+    "34": [
+     "OldMan2.wav",
+     null
+    ],
+    "35": [
+     "ShieldBoat.wav",
+     null
+    ],
+    "36": [
+     "Unspeakable.wav",
+     null
+    ],
+    "37": [
+     "Enchantedpaladin2.wav",
+     null
+    ],
+    "38": [
+     "Bear.wav",
+     null
+    ],
+    "39": [
+     "GiantClub.wav",
+     null
+    ],
+    "40": [
+     "GiantClub.wav",
+     null
+    ],
+    "41": [
+     "Keeing.wav",
+     null
+    ],
+    "42": [
+     "FellWraith2.wav",
+     null
+    ],
+    "43": [
+     "Tree.wav",
+     null
+    ],
+    "44": [
+     "Lightning.wav",
+     null
+    ],
+    "45": [
+     "Fireball.wav",
+     null
+    ],
+    "46": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "47": [
+     "Fairy.wav",
+     null
+    ],
+    "48": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "49": [
+     "Swordshield.wav",
+     null
+    ],
+    "50": [
+     "JackOLantern2.wav",
+     null
+    ],
+    "51": [
+     "Skeletons.wav",
+     null
+    ],
+    "52": [
+     "BarrowWights.wav",
+     null
+    ],
+    "53": [
+     "Porpoise.wav",
+     null
+    ],
+    "54": [
+     "Lich2.wav",
+     null
+    ],
+    "55": [
+     "BabaYaga2.wav",
+     null
+    ],
+    "56": [
+     "GiantClub.wav",
+     null
+    ],
+    "57": [
+     "Spider.wav",
+     null
+    ],
+    "58": [
+     "Kracken.wav",
+     null
+    ],
+    "59": [
+     "Dragon.wav",
+     null
+    ],
+    "60": [
+     "DragonSmall.wav",
+     null
+    ],
+    "61": [
+     "LaserBeam2.wav",
+     null
+    ],
+    "62": [
+     "GallopSword.wav",
+     null
+    ],
+    "63": [
+     "GoblinClub.wav",
+     null
+    ],
+    "64": [
+     "Merfolk.wav",
+     null
+    ],
+    "65": [
+     "GallopSword.wav",
+     null
+    ],
+    "66": [
+     "ButeoHero2.wav",
+     null
+    ],
+    "67": [
+     "ElvishKing2.wav",
+     null
+    ],
+    "68": [
+     "StygainLord2.wav",
+     null
+    ],
+    "69": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "70": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "JETCOMBT.WAV",
+      null
+     ]
+    },
+    "71": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "72": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "73": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "74": [
+     "Elephant.wav",
+     null
+    ],
+    "75": [
+     "Flytrap.wav",
+     null
+    ],
+    "76": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "77": [
+     "Dragon.wav",
+     null
+    ],
+    "78": [
+     "Keeing.wav",
+     null
+    ],
+    "79": [
+     "Worm.wav",
+     null
+    ]
+   },
+   "without": {
+    "0": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "1": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "2": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "3": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "4": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "5": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "6": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "7": [
+     "INFANTRY.WAV",
+     null
+    ],
+    "8": [
+     "MCHNGUNS.WAV",
+     null
+    ],
+    "9": [
+     "INFANTRY.WAV",
+     null
+    ],
+    "10": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "11": [
+     "INFANTRY.WAV",
+     null
+    ],
+    "12": [
+     "MCHNGUNS.WAV",
+     null
+    ],
+    "13": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "14": [
+     "MCHNGUNS.WAV",
+     null
+    ],
+    "15": [
+     "SWRDHORS.WAV",
+     null
+    ],
+    "16": [
+     "SWRDHORS.WAV",
+     null
+    ],
+    "17": [
+     "ELEPHANT.WAV",
+     null
+    ],
+    "18": [
+     "SWRDHORS.WAV",
+     null
+    ],
+    "19": [
+     "SWRDHORS.WAV",
+     null
+    ],
+    "20": [
+     "CAVALRY.WAV",
+     null
+    ],
+    "21": [
+     "CAVALRY.WAV",
+     null
+    ],
+    "22": [
+     null,
+     "MEDGUN"
+    ],
+    "23": [
+     "CATAPULT.WAV",
+     null
+    ],
+    "24": [
+     "FIRE---.WAV",
+     "MEDGUN"
+    ],
+    "25": [
+     "FIRE---.WAV",
+     "MEDGUN"
+    ],
+    "26": [
+     "FIRE---.WAV",
+     "MEDGUN"
+    ],
+    "27": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "28": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "29": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "AIRCOMBT.WAV",
+      null
+     ]
+    },
+    "30": {
+     "land": [
+      "JETBOMB.WAV",
+      null
+     ],
+     "air": [
+      "JETCOMBT.WAV",
+      null
+     ]
+    },
+    "31": {
+     "land": [
+      "JETBOMB.WAV",
+      null
+     ],
+     "air": [
+      "JETCOMBT.WAV",
+      null
+     ]
+    },
+    "32": [
+     null,
+     "BIGGUN"
+    ],
+    "33": [
+     null,
+     "BIGGUN"
+    ],
+    "34": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "35": [
+     null,
+     "BIGGUN"
+    ],
+    "36": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "37": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "38": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "39": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "40": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "41": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "JETCOMBT.WAV",
+      null
+     ]
+    },
+    "42": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "43": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "44": [
+     "MISSILE.WAV",
+     null
+    ],
+    "45": [
+     null,
+     null
+    ],
+    "46": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "47": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "48": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "49": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "50": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "51": [
+     "CUSTOM1.WAV",
+     null
+    ],
+    "52": [
+     "CUSTOM2.WAV",
+     null
+    ],
+    "53": [
+     "CUSTOM3.WAV",
+     null
+    ],
+    "54": [
+     "EXTRA1.WAV",
+     null
+    ],
+    "55": [
+     "EXTRA2.WAV",
+     null
+    ],
+    "56": [
+     "EXTRA3.WAV",
+     null
+    ],
+    "57": [
+     "EXTRA4.WAV",
+     null
+    ],
+    "58": [
+     "EXTRA5.WAV",
+     null
+    ],
+    "59": [
+     "EXTRA6.WAV",
+     null
+    ],
+    "60": [
+     "EXTRA7.WAV",
+     null
+    ],
+    "61": [
+     "EXTRA8.WAV",
+     null
+    ],
+    "62": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "63": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "64": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "65": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "66": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "JETCOMBT.WAV",
+      null
+     ]
+    },
+    "67": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "68": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "69": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "70": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "JETCOMBT.WAV",
+      null
+     ]
+    },
+    "71": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "72": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "73": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "74": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "75": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "76": [
+     "SWORDFGT.WAV",
+     null
+    ],
+    "77": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "JETCOMBT.WAV",
+      null
+     ]
+    },
+    "78": {
+     "land": [
+      "HELISHOT.WAV",
+      null
+     ],
+     "air": [
+      "JETCOMBT.WAV",
+      null
+     ]
+    },
+    "79": [
+     "SWORDFGT.WAV",
+     null
+    ]
+   }
+  }
+ },
+ "fall": {
+  "attacker falls: domain 0, type 5": null,
+  "attacker falls: domain 0, type 5, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 0, type 5, missile": null,
+  "attacker falls: domain 0, type 5, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 0, type 5, city": null,
+  "attacker falls: domain 0, type 5, city, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 0, type 5, city, missile": null,
+  "attacker falls: domain 0, type 5, city, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 0, type 29": null,
+  "attacker falls: domain 0, type 29, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 0, type 29, missile": null,
+  "attacker falls: domain 0, type 29, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 0, type 29, city": null,
+  "attacker falls: domain 0, type 29, city, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 0, type 29, city, missile": null,
+  "attacker falls: domain 0, type 29, city, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 0, type 30": null,
+  "attacker falls: domain 0, type 30, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 0, type 30, missile": null,
+  "attacker falls: domain 0, type 30, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 0, type 30, city": null,
+  "attacker falls: domain 0, type 30, city, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 0, type 30, city, missile": null,
+  "attacker falls: domain 0, type 30, city, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 1, type 5": "DIVCRASH.WAV",
+  "attacker falls: domain 1, type 5, gun": "DIVCRASH.WAV",
+  "attacker falls: domain 1, type 5, missile": null,
+  "attacker falls: domain 1, type 5, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 1, type 5, city": "DIVCRASH.WAV",
+  "attacker falls: domain 1, type 5, city, gun": "DIVCRASH.WAV",
+  "attacker falls: domain 1, type 5, city, missile": null,
+  "attacker falls: domain 1, type 5, city, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 1, type 29": "DIVCRASH.WAV",
+  "attacker falls: domain 1, type 29, gun": "DIVCRASH.WAV",
+  "attacker falls: domain 1, type 29, missile": null,
+  "attacker falls: domain 1, type 29, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 1, type 29, city": "DIVCRASH.WAV",
+  "attacker falls: domain 1, type 29, city, gun": "DIVCRASH.WAV",
+  "attacker falls: domain 1, type 29, city, missile": null,
+  "attacker falls: domain 1, type 29, city, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 1, type 30": "JETCRASH.WAV",
+  "attacker falls: domain 1, type 30, gun": "JETCRASH.WAV",
+  "attacker falls: domain 1, type 30, missile": null,
+  "attacker falls: domain 1, type 30, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 1, type 30, city": "JETCRASH.WAV",
+  "attacker falls: domain 1, type 30, city, gun": "JETCRASH.WAV",
+  "attacker falls: domain 1, type 30, city, missile": null,
+  "attacker falls: domain 1, type 30, city, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 2, type 5": null,
+  "attacker falls: domain 2, type 5, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 2, type 5, missile": null,
+  "attacker falls: domain 2, type 5, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 2, type 5, city": null,
+  "attacker falls: domain 2, type 5, city, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 2, type 5, city, missile": null,
+  "attacker falls: domain 2, type 5, city, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 2, type 29": null,
+  "attacker falls: domain 2, type 29, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 2, type 29, missile": null,
+  "attacker falls: domain 2, type 29, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 2, type 29, city": null,
+  "attacker falls: domain 2, type 29, city, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 2, type 29, city, missile": null,
+  "attacker falls: domain 2, type 29, city, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 2, type 30": null,
+  "attacker falls: domain 2, type 30, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 2, type 30, missile": null,
+  "attacker falls: domain 2, type 30, missile, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 2, type 30, city": null,
+  "attacker falls: domain 2, type 30, city, gun": "LARGEXPL.WAV",
+  "attacker falls: domain 2, type 30, city, missile": null,
+  "attacker falls: domain 2, type 30, city, missile, gun": "LARGEXPL.WAV",
+  "defender falls: domain 0, type 5": null,
+  "defender falls: domain 0, type 5, gun": "LARGEXPL.WAV",
+  "defender falls: domain 0, type 5, missile": null,
+  "defender falls: domain 0, type 5, missile, gun": "LARGEXPL.WAV",
+  "defender falls: domain 0, type 5, city": null,
+  "defender falls: domain 0, type 5, city, gun": "LARGEXPL.WAV",
+  "defender falls: domain 0, type 5, city, missile": null,
+  "defender falls: domain 0, type 5, city, missile, gun": "LARGEXPL.WAV",
+  "defender falls: domain 0, type 29": null,
+  "defender falls: domain 0, type 29, gun": "LARGEXPL.WAV",
+  "defender falls: domain 0, type 29, missile": null,
+  "defender falls: domain 0, type 29, missile, gun": "LARGEXPL.WAV",
+  "defender falls: domain 0, type 29, city": null,
+  "defender falls: domain 0, type 29, city, gun": "LARGEXPL.WAV",
+  "defender falls: domain 0, type 29, city, missile": null,
+  "defender falls: domain 0, type 29, city, missile, gun": "LARGEXPL.WAV",
+  "defender falls: domain 0, type 30": null,
+  "defender falls: domain 0, type 30, gun": "LARGEXPL.WAV",
+  "defender falls: domain 0, type 30, missile": null,
+  "defender falls: domain 0, type 30, missile, gun": "LARGEXPL.WAV",
+  "defender falls: domain 0, type 30, city": null,
+  "defender falls: domain 0, type 30, city, gun": "LARGEXPL.WAV",
+  "defender falls: domain 0, type 30, city, missile": null,
+  "defender falls: domain 0, type 30, city, missile, gun": "LARGEXPL.WAV",
+  "defender falls: domain 1, type 5": "DIVCRASH.WAV",
+  "defender falls: domain 1, type 5, gun": "DIVCRASH.WAV",
+  "defender falls: domain 1, type 5, missile": "DIVCRASH.WAV",
+  "defender falls: domain 1, type 5, missile, gun": "DIVCRASH.WAV",
+  "defender falls: domain 1, type 5, city": null,
+  "defender falls: domain 1, type 5, city, gun": "LARGEXPL.WAV",
+  "defender falls: domain 1, type 5, city, missile": null,
+  "defender falls: domain 1, type 5, city, missile, gun": "LARGEXPL.WAV",
+  "defender falls: domain 1, type 29": "DIVCRASH.WAV",
+  "defender falls: domain 1, type 29, gun": "DIVCRASH.WAV",
+  "defender falls: domain 1, type 29, missile": "DIVCRASH.WAV",
+  "defender falls: domain 1, type 29, missile, gun": "DIVCRASH.WAV",
+  "defender falls: domain 1, type 29, city": null,
+  "defender falls: domain 1, type 29, city, gun": "LARGEXPL.WAV",
+  "defender falls: domain 1, type 29, city, missile": null,
+  "defender falls: domain 1, type 29, city, missile, gun": "LARGEXPL.WAV",
+  "defender falls: domain 1, type 30": "JETCRASH.WAV",
+  "defender falls: domain 1, type 30, gun": "JETCRASH.WAV",
+  "defender falls: domain 1, type 30, missile": "JETCRASH.WAV",
+  "defender falls: domain 1, type 30, missile, gun": "JETCRASH.WAV",
+  "defender falls: domain 1, type 30, city": null,
+  "defender falls: domain 1, type 30, city, gun": "LARGEXPL.WAV",
+  "defender falls: domain 1, type 30, city, missile": null,
+  "defender falls: domain 1, type 30, city, missile, gun": "LARGEXPL.WAV",
+  "defender falls: domain 2, type 5": null,
+  "defender falls: domain 2, type 5, gun": "LARGEXPL.WAV",
+  "defender falls: domain 2, type 5, missile": null,
+  "defender falls: domain 2, type 5, missile, gun": "LARGEXPL.WAV",
+  "defender falls: domain 2, type 5, city": null,
+  "defender falls: domain 2, type 5, city, gun": "LARGEXPL.WAV",
+  "defender falls: domain 2, type 5, city, missile": null,
+  "defender falls: domain 2, type 5, city, missile, gun": "LARGEXPL.WAV",
+  "defender falls: domain 2, type 29": null,
+  "defender falls: domain 2, type 29, gun": "LARGEXPL.WAV",
+  "defender falls: domain 2, type 29, missile": null,
+  "defender falls: domain 2, type 29, missile, gun": "LARGEXPL.WAV",
+  "defender falls: domain 2, type 29, city": null,
+  "defender falls: domain 2, type 29, city, gun": "LARGEXPL.WAV",
+  "defender falls: domain 2, type 29, city, missile": null,
+  "defender falls: domain 2, type 29, city, missile, gun": "LARGEXPL.WAV",
+  "defender falls: domain 2, type 30": null,
+  "defender falls: domain 2, type 30, gun": "LARGEXPL.WAV",
+  "defender falls: domain 2, type 30, missile": null,
+  "defender falls: domain 2, type 30, missile, gun": "LARGEXPL.WAV",
+  "defender falls: domain 2, type 30, city": null,
+  "defender falls: domain 2, type 30, city, gun": "LARGEXPL.WAV",
+  "defender falls: domain 2, type 30, city, missile": null,
+  "defender falls: domain 2, type 30, city, missile, gun": "LARGEXPL.WAV"
+ },
+ "production": {
+  "1": "CHEERS + lot",
+  "2": "BARRACKS.WAV",
+  "3": "CHEERS + lot",
+  "4": "CHEERS + lot",
+  "5": "CHEERS + lot",
+  "6": "CHEERS + lot",
+  "7": "CHEERS + lot",
+  "8": "CHEERS + lot",
+  "9": "AQUEDUCT.WAV",
+  "10": "NEWBANK.WAV",
+  "11": "CATHEDRL.WAV",
+  "12": "CHEERS + lot",
+  "13": "CHEERS + lot",
+  "14": "CHEERS + lot",
+  "15": "CHEERS + lot",
+  "16": "CHEERS + lot",
+  "17": "CHEERS + lot",
+  "18": "CHEERS + lot",
+  "19": "CHEERS + lot",
+  "20": "CHEERS + lot",
+  "21": "CHEERS + lot",
+  "22": "STKMARKT.WAV",
+  "23": "CHEERS + lot",
+  "24": "CHEERS + lot",
+  "25": "CHEERS + lot",
+  "26": "CHEERS + lot",
+  "27": "CHEERS + lot",
+  "28": "CHEERS + lot",
+  "29": "CHEERS + lot",
+  "30": "CHEERS + lot",
+  "31": "CHEERS + lot",
+  "32": "CHEERS + lot",
+  "33": "CHEERS + lot",
+  "34": "CHEERS + lot",
+  "35": "CHEERS + lot",
+  "36": "BLDSPCSH.WAV",
+  "37": "BLDSPCSH.WAV",
+  "38": "BLDSPCSH.WAV",
+  "39": "NEWONDER.WAV",
+  "40": "NEWONDER.WAV",
+  "41": "NEWONDER.WAV",
+  "42": "NEWONDER.WAV",
+  "43": "NEWONDER.WAV",
+  "44": "NEWONDER.WAV",
+  "45": "NEWONDER.WAV",
+  "46": "NEWONDER.WAV",
+  "47": "NEWONDER.WAV",
+  "48": "NEWONDER.WAV",
+  "49": "NEWONDER.WAV",
+  "50": "NEWONDER.WAV",
+  "51": "NEWONDER.WAV",
+  "52": "NEWONDER.WAV",
+  "53": "NEWONDER.WAV",
+  "54": "NEWONDER.WAV",
+  "55": "NEWONDER.WAV",
+  "56": "NEWONDER.WAV",
+  "57": "NEWONDER.WAV",
+  "58": "NEWONDER.WAV",
+  "59": "NEWONDER.WAV",
+  "60": "NEWONDER.WAV",
+  "61": "NEWONDER.WAV",
+  "62": "NEWONDER.WAV",
+  "63": "NEWONDER.WAV",
+  "64": "NEWONDER.WAV",
+  "65": "NEWONDER.WAV",
+  "66": "NEWONDER.WAV"
+ }
+}

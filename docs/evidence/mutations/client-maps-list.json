@@ -1,0 +1,12 @@
+[
+ [
+  "the list knows one map",
+  "        let cities = self.whole_view().map(|v| v.observation.cities);",
+  "        let cities = self.view().map(|v| v.observation.cities);"
+ ],
+ [
+  "a click stays on the map in sight",
+  "                self.show_map(map);\n",
+  ""
+ ]
+]

@@ -104,6 +104,12 @@ fn color(s: &str) -> Color {
     };
     Color::RGBA((n >> 16) as u8, (n >> 8) as u8, n as u8, cover)
 }
+/// "?" opens the keyboard help (#284) and "." shows the next map. Taken from text input, not a keycode, so they work on
+/// any layout.
+fn typed(text: &str) -> Option<Input> {
+    matches!(text, "?" | ".").then(|| Input::Key { key: text.into() })
+}
+
 fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
     if ctrl {
         if shift {
@@ -542,10 +548,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                                 value: e.value,
                             })
                         }
-                        // "?" opens the keyboard help (#284). Taken from text
-                        // input, not a keycode, so it works on any layout.
-                        None if text == "?" => Some(Input::Key { key: "?".into() }),
-                        None => None,
+                        None => typed(&text),
                     }
                 }
                 Event::KeyDown {
@@ -1338,6 +1341,9 @@ mod tests {
 
     #[test]
     fn original_keys_and_modifiers_are_preserved() {
+        assert_eq!(typed("."), Some(Input::Key { key: ".".into() }));
+        assert_eq!(typed("?"), Some(Input::Key { key: "?".into() }));
+        assert_eq!(typed("a"), None);
         for (k, want) in [
             (Keycode::A, "a"),
             (Keycode::B, "b"),

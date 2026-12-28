@@ -273,6 +273,10 @@ Pull request 921 merged: a person's own game has the list of events, shields and
 
 Pull request 922 merged: the player's program wins the Fall of Rome as the West Romans by ToTPP's rules, 21 of 24. Gate at 7254232d: Rust 1523 passed, 0 failed, 29 ignored; desktop 302 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Its best game: docs/play/rome/program-seed4017.orders.
 
+Pull request 923 merged: a watched scenario shows its result at any speed. Gate at 0f8b80a2: Rust 1527 passed, 0 failed, 29 ignored; desktop 306 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The fault was there since pull request 917.
+
+Pull request 924 merged: more ToTPP rules where a scenario asks (production, trade, limits), and a finished unit ends the shields in a person's city. Gate at 79611d64: Rust 1532 passed, 0 failed, 29 ignored; desktop 306 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. West Rome's program 19 of 24, the Falklands' 24 of 24 on it.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

@@ -34,7 +34,7 @@ impl Client {
         if let Some(w) = self.watch.as_ref().filter(|_| self.watching()) {
             return w.show.towns.clone();
         }
-        let cities = self.view().map(|v| v.observation.cities);
+        let cities = self.whole_view().map(|v| v.observation.cities);
         let town = |c: engine::player::CityView| Town {
             name: c.name,
             owner: c.owner,
@@ -331,9 +331,21 @@ impl Client {
         self.put(v, Item::new(Sign::Built, Some(me), at, parts));
     }
 
+    #[cfg(test)]
+    pub(in crate::client) fn named_place_for_tests(&self, words: &str) -> Option<(u16, u16)> {
+        self.named_place(words)
+    }
+
+    #[cfg(test)]
+    pub(in crate::client) fn open_entry_for_tests(&mut self, at: (u16, u16)) {
+        self.open_entry(Some(at), None);
+    }
+
     /// A click on an entry of the person's own list: its place, and all of its words where the list cut them.
     pub(super) fn open_entry(&mut self, at: Option<(u16, u16)>, whole: Option<String>) {
-        if let Some((x, y)) = at {
+        // Entries have the places of all maps.
+        let at = at.map(engine::several_maps::split);
+        if let Some((map, (x, y))) = at {
             let sight = |c: &Self| {
                 let v = c.view()?;
                 let px = c.pan.0 + f64::from(x) * 32. * c.zoom;
@@ -341,7 +353,8 @@ impl Client {
                 let mut copies = c.copies(&v.observation, px).into_iter();
                 copies.find(|&px| c.in_view(px, py))
             };
-            if sight(self).is_none() {
+            if map != self.map_shown || sight(self).is_none() {
+                self.show_map(map);
                 self.center_on(x, y);
             }
         }

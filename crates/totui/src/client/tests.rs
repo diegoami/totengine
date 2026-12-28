@@ -1,6 +1,7 @@
 mod asking;
 mod emissary;
 mod jump;
+mod maps;
 mod marks;
 mod own_list;
 mod replay;
@@ -12468,7 +12469,7 @@ fn k_automates_settlers_until_they_are_activated() {
         assert!(text.contains(&format!(" automate {} {}\n", unit.slot, unit.id)));
     }
     let js = include_str!("play.js");
-    assert!(js.contains("/^[abvcwzxfghiknprmeostl123456789?]$/"), "k");
+    assert!(js.contains("/^[abvcwzxfghiknprmeostl123456789?.]$/"), "k");
 }
 
 /// On railroads the automated unit asks "Continue moving unit?"; "No" gives it back to the player.

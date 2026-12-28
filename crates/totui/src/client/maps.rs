@@ -1,0 +1,191 @@
+//! A game on several maps ([`engine::several_maps`]) in the clients: one map is shown at a time. [`Client::view`] is the
+//! view of that map with plain places, and [`Client::order`] and the previews get the map back ([`Client::there`]).
+//! What goes by a unit's or a city's number and not by a place takes [`Client::whole_view`].
+
+use super::*;
+use engine::several_maps::{place_on, split};
+
+/// How a map other than the first looks: its pictures, and the Rules with its own table of terrains.
+pub(super) struct Look {
+    atlas: Atlas,
+    rules: tot_kit::Rules,
+    /// A colour for each terrain on the overview, the mean of its picture: the first map's fixed ones go by the
+    /// ordinary terrains, and here number 10 need not be a sea.
+    colors: Vec<String>,
+}
+
+/// The looks of the second map and on; none in a game on one map.
+pub(super) fn others(resources: &Resources) -> Result<Vec<Look>, String> {
+    (1..resources.map_names.len())
+        .map(|map| {
+            let here = resources.for_map(map);
+            let atlas = Atlas::load(&here)?;
+            let colors = (0..16)
+                .map(|t| {
+                    atlas
+                        .sprites
+                        .get(&format!("terrain-{t}-0"))
+                        .map_or("#000000".into(), mean)
+                })
+                .collect();
+            Ok(Look {
+                atlas,
+                rules: here.rules,
+                colors,
+            })
+        })
+        .collect()
+}
+
+fn mean(sprite: &atlas::Sprite) -> String {
+    let seen: Vec<_> = (sprite.rgba.as_chunks::<4>().0.iter())
+        .filter(|p| p[3] > 0)
+        .collect();
+    let of = |i: usize| seen.iter().map(|p| usize::from(p[i])).sum::<usize>() / seen.len().max(1);
+    format!("#{:02x}{:02x}{:02x}", of(0), of(1), of(2))
+}
+
+impl Client {
+    #[cfg(test)]
+    pub(super) fn atlas_of(&self, map: usize) -> &Atlas {
+        &self.loaded.as_ref().unwrap().others[map - 1].atlas
+    }
+
+    pub(super) fn maps(&self) -> usize {
+        self.loaded.as_ref().map_or(1, |l| l.session.maps())
+    }
+
+    fn look(&self) -> Option<&Look> {
+        let other = self.map_shown.checked_sub(1)?;
+        self.loaded.as_ref()?.others.get(other)
+    }
+
+    pub fn atlas(&self) -> Option<&Atlas> {
+        let first = || self.loaded.as_ref().map(|l| &l.atlas);
+        self.look().map(|l| &l.atlas).or_else(first)
+    }
+
+    /// The pictures' mark for the adapters, another for each map: they keep pictures by name.
+    pub(super) fn assets_shown(&self) -> String {
+        match self.map_shown {
+            0 => self.assets.clone(),
+            map => format!("{}-{map}", self.assets),
+        }
+    }
+
+    /// The Rules with the table of terrains of the map shown.
+    pub(super) fn rules_here(&self) -> Option<&tot_kit::Rules> {
+        let first = || self.loaded.as_ref().map(|l| &l.resources.rules);
+        self.look().map(|l| &l.rules).or_else(first)
+    }
+
+    /// A terrain's colour on the overview of another map than the first.
+    pub(super) fn ground_color(&self, terrain: u8) -> Option<&str> {
+        self.look()?
+            .colors
+            .get(usize::from(terrain))
+            .map(String::as_str)
+    }
+
+    /// What the person's side knows, of all maps; a place has its map in it ([`split`]).
+    pub(super) fn whole_view(&self) -> Option<HumanView> {
+        self.loaded.as_ref().map(|l| l.session.view())
+    }
+
+    /// What it knows of the map shown.
+    pub fn view(&self) -> Option<HumanView> {
+        let view = self.whole_view()?;
+        Some(if self.maps() > 1 {
+            view.on_map(self.map_shown)
+        } else {
+            view
+        })
+    }
+
+    /// The place on the map shown, for the game.
+    pub(super) fn there(&self, at: (u16, u16)) -> (u16, u16) {
+        place_on(self.map_shown, at)
+    }
+
+    pub(super) fn show_map(&mut self, map: usize) {
+        if map < self.maps() && map != self.map_shown {
+            self.map_shown = map;
+            self.inspect = None;
+            self.pending_city_click = None;
+        }
+    }
+
+    /// Shows the map of a place that has it in it, and gives the plain one.
+    pub(super) fn show_map_of(&mut self, at: (u16, u16)) -> (u16, u16) {
+        let (map, at) = split(at);
+        self.show_map(map);
+        at
+    }
+
+    pub(super) fn show_map_of_active(&mut self) {
+        let Some(active) = self.active.filter(|_| self.maps() > 1) else {
+            return;
+        };
+        let units = self.whole_view().map(|v| v.observation.units);
+        let unit = units.into_iter().flatten().find(|u| u.index == active.slot);
+        if let Some(u) = unit {
+            self.show_map_of((u.x, u.y));
+        }
+    }
+
+    pub(super) fn show_map_of_city(&mut self) {
+        let Some(city) = self.city.filter(|_| self.maps() > 1) else {
+            return;
+        };
+        let cities = self.whole_view().map(|v| v.observation.cities);
+        let city = cities.into_iter().flatten().find(|c| c.index == city.slot);
+        if let Some(c) = city {
+            self.show_map_of((c.x, c.y));
+        }
+    }
+
+    /// `.`, or the key at the small map: the next map, at the same place.
+    pub(super) fn next_map(&mut self) -> Result<(), String> {
+        let maps = self.maps();
+        if maps < 2 {
+            return Err("This game is played on one map.".into());
+        }
+        self.show_map((self.map_shown + 1) % maps);
+        // Orders are for the unit in sight; V goes back to it.
+        self.moving &= self.active_position().is_some();
+        self.status = format!("{}.", self.map_words());
+        Ok(())
+    }
+
+    /// "Undersea World (map 2 of 4)".
+    fn map_words(&self) -> String {
+        let (nth, maps) = (self.map_shown + 1, self.maps());
+        match self.map_name(self.map_shown) {
+            name if name == format!("Map {nth}") => format!("Map {nth} of {maps}"),
+            name => format!("{name} (map {nth} of {maps})"),
+        }
+    }
+
+    pub(super) fn map_name(&self, map: usize) -> String {
+        let names = self.loaded.as_ref().map(|l| &l.resources.map_names);
+        let name = names.and_then(|n| n.get(map)).cloned();
+        name.unwrap_or(format!("Map {}", map + 1))
+    }
+
+    /// What the title line adds in a game on several maps.
+    pub(super) fn map_title(&self) -> Option<String> {
+        (self.maps() > 1).then(|| self.map_name(self.map_shown))
+    }
+
+    /// The original's "Move To Another World" (`n`): asks where to, of the ways that are open here.
+    pub(super) fn open_crossing(&mut self) -> Result<(), String> {
+        let unit = self.active.ok_or("Select an own unit first")?;
+        let loaded = self.loaded.as_ref().ok_or("Start a game first")?;
+        let ways = loaded.session.ways_across(unit)?;
+        if !ways.iter().any(|w| w.1) {
+            return Err(engine::crossing::NOT_LET_IN.into());
+        }
+        self.open(Modal::Crossing { unit, ways });
+        Ok(())
+    }
+}

@@ -26,8 +26,8 @@ use tot_kit::Rules;
 /// `NOTRANSPORTER`, in our words.
 pub(crate) const NO_WAY: &str = "this unit has no way to another map from here";
 pub(crate) const IN_A_CITY: &str =
-    "from a city only its transporter leads to other maps, and that is not built yet";
-pub(crate) const NOT_LET_IN: &str = "the unit cannot stand at this place on the other map";
+    "out of a city a unit goes to another map only by the city's own transporter, which ToTEngine does not have yet";
+pub const NOT_LET_IN: &str = "the unit cannot stand at this place on the other map";
 pub(crate) const SPENT: &str = "the unit has no movement left";
 
 /// The records of the save's transporter section (`0x6031e8`, 14 bytes each): x, y, map, x, y, map, tag.

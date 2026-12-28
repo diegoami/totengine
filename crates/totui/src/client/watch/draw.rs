@@ -177,16 +177,10 @@ impl Client {
         let mw = if self.side_x().is_none() { strip } else { mw };
         draws.push(rect(mx, my, mw, HEAD_H, style::STATUS_BG));
         draws.push(rect(mx, my + HEAD_H, mw, 1., style::GOLD_DIM));
-        let head = &w.show.head;
-        draws.push(text(
-            mx + 12.,
-            my + 7.,
-            &head.when,
-            HEAD,
-            style::TEXT_BRIGHT,
-        ));
+        let when = self.when_and_where(w);
+        draws.push(text(mx + 12., my + 7., &when, HEAD, style::TEXT_BRIGHT));
         // Without the list, what is told stands in the head line, not on the map: beside the date, as large as there is room for.
-        let after = mx + 12. + width(&head.when, HEAD) + 24.;
+        let after = mx + 12. + width(&when, HEAD) + 24.;
         let about = match &w.played {
             Some(_) => format!(
                 "{PLAYED} played to a plan · {} {}",
@@ -235,12 +229,21 @@ impl Client {
         }
     }
 
+    /// The head line's date, and in a game on several maps the one on the screen.
+    fn when_and_where(&self, w: &Watching) -> String {
+        let when = w.show.head.when.clone();
+        match self.map_title() {
+            Some(map) => format!("{when} · {map}"),
+            None => when,
+        }
+    }
+
     /// A film: the map to every edge of the window, and on it only what is wanted, on grounds the map shines through: the
     /// date with the civs at the top (L), what is told at the bottom (M).
     fn film_draw(&self, draws: &mut Vec<Draw>, w: &Watching) {
         let (mx, my, mw, mh) = self.map_rect();
         if w.list {
-            let when = &w.show.head.when;
+            let when = &self.when_and_where(w);
             let (x, y) = (mx + 10., my + 8.);
             let date = width(when, 17) + 14.;
             let keep = self.names_that_fit(w, mw - 20. - date);
@@ -453,14 +456,19 @@ impl Client {
 
     /// Where a place of the map is on the screen, when it is.
     fn spot(&self, v: &HumanView, at: (f64, f64)) -> Option<(f64, f64)> {
+        let y = at.1 - f64::from(self.there((0, 0)).1);
+        if y < 0. || y >= f64::from(v.observation.h) {
+            // On another map.
+            return None;
+        }
         let px = self.pan.0 + at.0 * 32. * self.zoom;
-        let py = self.pan.1 + at.1 * 16. * self.zoom;
+        let py = self.pan.1 + y * 16. * self.zoom;
         let mut copies = self.copies(&v.observation, px).into_iter();
         copies.find(|&px| self.in_view(px, py)).map(|px| (px, py))
     }
 
     #[cfg(test)]
-    pub(super) fn spot_for_tests(&self, at: (u16, u16)) -> Option<(f64, f64)> {
+    pub(in crate::client) fn spot_for_tests(&self, at: (u16, u16)) -> Option<(f64, f64)> {
         self.spot(&self.view()?, (f64::from(at.0), f64::from(at.1)))
     }
 
@@ -816,7 +824,11 @@ impl Client {
     }
 
     /// Well inside the map's window, clear of the head line.
-    pub(super) fn comfortably_in_view(&self, (x, y): (u16, u16), loose: bool) -> bool {
+    pub(super) fn comfortably_in_view(&self, at: (u16, u16), loose: bool) -> bool {
+        let (map, (x, y)) = engine::several_maps::split(at);
+        if map != self.map_shown {
+            return false;
+        }
         let Some(v) = self.view() else { return true };
         let (mx, my, mut mw, mh) = self.map_rect();
         if self.filming() {

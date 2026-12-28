@@ -510,8 +510,9 @@ impl Client {
         }
     }
 
+    /// The stage has the units and cities of all maps, their places with the map in it.
     fn set_stage(&mut self) {
-        let Some(v) = self.view() else { return };
+        let Some(v) = self.whole_view() else { return };
         let places: BTreeMap<usize, u16> = v.unit_stack.iter().copied().collect();
         let pieces = v.observation.units.iter().map(|u| Piece {
             slot: u.index,
@@ -665,7 +666,8 @@ impl Client {
 
     /// Puts the camera on a tile, at once.
     pub(super) fn look_at(&mut self, at: (u16, u16)) {
-        self.center_on(at.0, at.1);
+        let (x, y) = self.show_map_of(at);
+        self.center_on(x, y);
         // The action lies in the upper part: the captions have the lower one.
         let (_, my, _, mh) = self.map_rect();
         self.pan.1 += my + mh * 0.44 - self.anchor().1;
@@ -679,7 +681,12 @@ impl Client {
             return None;
         }
         let from = self.pan;
+        let shown = self.map_shown;
         self.look_at(at);
+        if self.map_shown != shown {
+            // To another map there is no way to glide.
+            return None;
+        }
         let to = std::mem::replace(&mut self.pan, from);
         if to == from {
             return None;
@@ -692,7 +699,7 @@ impl Client {
     }
 
     #[cfg(test)]
-    pub(super) fn look_at_for_tests(&mut self, at: (u16, u16)) {
+    pub(in crate::client) fn look_at_for_tests(&mut self, at: (u16, u16)) {
         self.look_at(at);
     }
 

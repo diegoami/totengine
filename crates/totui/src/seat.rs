@@ -30,7 +30,11 @@ pub fn begin(
         rules: resources.rules.clone(),
         events: files.event_engine(),
     };
-    let mut s = HumanSession::scenario_initialized_current(input, civ, policy, seed, identity)?;
+    let mut s = if files.all_maps {
+        HumanSession::scenario_on_all_maps(input, civ, policy, seed, identity)?
+    } else {
+        HumanSession::scenario_initialized_current(input, civ, policy, seed, identity)?
+    };
     // First, for an event of the opening turn may need one.
     s.ask_corrections()?;
     // The events of the turn the scenario begins on, as in the original.

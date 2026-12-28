@@ -1,0 +1,17 @@
+[
+ [
+  "everybody of all maps in one picture",
+  "        if y < 0. || y >= f64::from(v.observation.h) {",
+  "        if y < -9e9 {"
+ ],
+ [
+  "another map is in sight",
+  "        if map != self.map_shown {\n            return false;\n        }\n",
+  ""
+ ],
+ [
+  "the head line is silent",
+  "            Some(map) => format!(\"{when} · {map}\"),",
+  "            Some(_) => when,"
+ ]
+]

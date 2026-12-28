@@ -11,6 +11,7 @@ mod editor;
 mod emissary;
 mod ending;
 mod isotrident;
+mod maps;
 mod news;
 mod paths;
 mod result;
@@ -366,6 +367,11 @@ pub(crate) enum Enhancement {
 }
 #[derive(Clone)]
 enum Modal {
+    /// The maps the unit has a way to, and whether it is open.
+    Crossing {
+        unit: Entity,
+        ways: Vec<(usize, bool)>,
+    },
     /// The new-game boxes ([`setup`]).
     Wizard,
     Name,
@@ -648,6 +654,10 @@ fn pillage_label(entry: u8) -> &'static str {
 }
 #[derive(Clone)]
 enum Action {
+    /// Shows the next map of a game on several.
+    NextMap,
+    /// Asks to which map the active unit goes.
+    Crossing,
     /// Open the new-game boxes; true adds the custom-world ones.
     NewGameBoxes(bool),
     /// Select a row of the current new-game box.
@@ -821,6 +831,8 @@ struct Loaded {
     scenario_snapshot: Option<Vec<u8>>,
     /// For the pictures of the cities of a game that began from a file.
     city_styles: engine::city_look::CityStyles,
+    /// The second map's look and on, in a game on several.
+    others: Vec<maps::Look>,
 }
 
 #[derive(Clone, Copy)]
@@ -960,6 +972,8 @@ pub struct Client {
     /// Files listed by the experimental scenario entry.
     scenarios: Vec<String>,
     assets: String,
+    /// The map on the screen, 0 the first ([`maps`]).
+    map_shown: usize,
     fallback_pack: Option<PathBuf>,
 }
 impl Client {
@@ -1056,6 +1070,7 @@ impl Client {
             science_by_name: false,
             scenarios: Vec::new(),
             assets: "none".into(),
+            map_shown: 0,
             fallback_pack,
         }
     }
@@ -1119,6 +1134,7 @@ impl Client {
             identity,
             scenario_snapshot: None,
             city_styles: Default::default(),
+            others: Vec::new(),
         });
         self.assets = storage::nonce()?;
         let opponents = std::mem::replace(&mut self.opponents, AiPolicy::BuiltIn1);
@@ -1159,16 +1175,10 @@ impl Client {
             },
         );
     }
-    pub fn atlas(&self) -> Option<&Atlas> {
-        self.loaded.as_ref().map(|l| &l.atlas)
-    }
     pub fn checkpoint(&self) -> Option<String> {
         self.loaded
             .as_ref()
             .map(|l| l.session.checkpoint(&l.identity))
-    }
-    pub fn view(&self) -> Option<HumanView> {
-        self.loaded.as_ref().map(|l| l.session.view())
     }
     fn open(&mut self, modal: Modal) {
         self.modal = Some(modal);
@@ -1220,7 +1230,7 @@ impl Client {
         }
     }
     fn center(&mut self) {
-        if let Some(v) = self.view() {
+        if let Some(v) = self.whole_view() {
             let spot = self
                 .active
                 .and_then(|a| {
@@ -1237,7 +1247,8 @@ impl Client {
                         .find(|c| c.owner == v.observation.civ)
                         .map(|c| (c.x, c.y))
                 });
-            if let Some((x, y)) = spot {
+            if let Some(at) = spot {
+                let (x, y) = self.show_map_of(at);
                 self.center_on(x, y);
             }
         }
@@ -1351,7 +1362,7 @@ impl Client {
     }
     /// Appends the current turn's notices to the log once (#284).
     fn sync_notices(&mut self) {
-        let Some(v) = self.view() else {
+        let Some(v) = self.whole_view() else {
             self.reset_notices();
             return;
         };
@@ -1429,7 +1440,7 @@ impl Client {
         }
     }
     fn refresh(&mut self) {
-        if let Some(v) = self.view() {
+        if let Some(v) = self.whole_view() {
             if self.active.is_none_or(|a| !v.units.contains(&a)) {
                 self.active = v.units.iter().copied().find(|e| {
                     v.observation
@@ -1555,7 +1566,7 @@ impl Client {
             .as_ref()
             .ok_or("Start a game first")?
             .session
-            .preview_incident(unit, to)?;
+            .preview_incident(unit, self.there(to))?;
         if let Some(engine::incident::Gate::Ask(key)) = gate {
             let revision = self.view().ok_or("No running game")?.revision;
             let label = match key {
@@ -1725,7 +1736,7 @@ impl Client {
     /// The destination's name when `offer` names one, else the active
     /// unit's own city (the source of a refused lift).
     fn airlift_city_name(&self, offer: Option<engine::human::AirliftOffer>) -> String {
-        let Some(v) = self.view() else {
+        let Some(v) = self.whole_view() else {
             return String::new();
         };
         let at = match offer {
@@ -1741,6 +1752,7 @@ impl Client {
         at.map(|c| c.name.clone()).unwrap_or_default()
     }
     fn order(&mut self, command: Command) -> Result<(), String> {
+        let command = command.on_map(self.map_shown);
         // The source city's name for the airlift notice, before the unit moves.
         let airlift_from = if matches!(command, Command::Airlift { .. }) {
             Some(self.airlift_city_name(None))
@@ -1954,6 +1966,11 @@ impl Client {
                 self.schedule_unit(None, true);
             }
             Command::EndTurn => self.moving = false,
+            Command::Cross { unit, .. } => {
+                self.active = Some(unit);
+                self.center();
+                self.schedule_unit(Some(unit), false);
+            }
             _ => (),
         }
         // A caravan's Go To stops before its destination city's Caravan
@@ -2428,6 +2445,8 @@ impl Client {
                 "k" => self.action(Action::Automate),
                 "s" => self.action(Action::Sentry),
                 "g" => self.action(Action::GoTo),
+                "n" if self.maps() > 1 => self.action(Action::Crossing),
+                "." if self.maps() > 1 => self.action(Action::NextMap),
                 "u" => self.action(Action::Unload),
                 "h" => self.action(Action::HomeCity),
                 "Shift+d" => self.action(Action::Disband),
@@ -2450,6 +2469,8 @@ impl Client {
         match a {
             Action::NewGameBoxes(custom_world) => self.open_wizard(custom_world)?,
             Action::Pick(_) | Action::WizardRandom => {}
+            Action::NextMap => self.next_map()?,
+            Action::Crossing => self.open_crossing()?,
             Action::Home => self.editing = "home".into(),
             Action::Seed => self.editing = "seed".into(),
             Action::Civs => {
@@ -2597,7 +2618,7 @@ impl Client {
             // click cycles on. Without cities a notice says how to found one
             // (#292: select-and-scroll alone read as a dead button).
             Action::City => {
-                let Some(v) = self.view() else {
+                let Some(v) = self.whole_view() else {
                     return Ok(());
                 };
                 if v.cities.is_empty() {
@@ -2621,16 +2642,14 @@ impl Client {
                     .city
                     .and_then(|e| v.observation.cities.iter().find(|c| c.index == e.slot))
                 {
-                    let (ax, ay) = self.anchor();
-                    self.pan = (
-                        ax - f64::from(c.x) * 32. * self.zoom,
-                        ay - f64::from(c.y) * 16. * self.zoom,
-                    );
+                    let (x, y) = self.show_map_of((c.x, c.y));
+                    self.center_on(x, y);
                 }
                 self.action(Action::OpenCity)?;
             }
             Action::OpenCity => {
                 self.refresh();
+                self.show_map_of_city();
                 let city = self.city.ok_or("No own city to manage")?;
                 if !self
                     .view()
@@ -2648,7 +2667,7 @@ impl Client {
             }
             Action::RenameCity(city) => {
                 let name = self
-                    .view()
+                    .whole_view()
                     .and_then(|v| {
                         v.observation
                             .cities
@@ -2704,6 +2723,7 @@ impl Client {
                     self.city =
                         Some(v.cities[(at + delta).rem_euclid(v.cities.len() as i32) as usize]);
                 }
+                self.show_map_of_city();
                 self.city_tile = 20;
                 self.city_panel_page = 0;
                 self.specialist_page = false;
@@ -3251,10 +3271,15 @@ impl Client {
                             sabotage: false,
                         });
                     }
+                    Modal::Crossing { unit, .. } => {
+                        let map = self.choice.ok_or("Choose a map first")? as usize;
+                        self.modal = None;
+                        return self.order(Command::Cross { unit, map });
+                    }
                     Modal::FindCity => {
                         let slot = self.choice.ok_or("Choose a city first")?;
                         let at = self
-                            .view()
+                            .whole_view()
                             .and_then(|v| {
                                 v.observation
                                     .cities
@@ -3264,7 +3289,8 @@ impl Client {
                             })
                             .ok_or("That city is no longer known")?;
                         self.modal = None;
-                        self.center_on(at.0, at.1);
+                        let (x, y) = self.show_map_of((at.0, at.1));
+                        self.center_on(x, y);
                         self.status = format!("Showing {}.", at.2);
                         return Ok(());
                     }
@@ -3359,6 +3385,7 @@ impl Client {
                                 session,
                                 scenario_snapshot: None,
                                 city_styles: Default::default(),
+                                others: Vec::new(),
                             });
                             self.assets = assets;
                         }
@@ -3446,7 +3473,7 @@ impl Client {
                 .into();
             }
             Action::End => {
-                let v = self.view().ok_or("Start a game first")?;
+                let v = self.whole_view().ok_or("Start a game first")?;
                 if v.phase != Phase::Human {
                     return Err("The game is not waiting for human orders".into());
                 }
@@ -3532,7 +3559,7 @@ impl Client {
             }
             Action::FindCity => {
                 let any = self
-                    .view()
+                    .whole_view()
                     .is_some_and(|v| !v.observation.cities.is_empty());
                 if self.loaded.is_none() {
                     return Err("Start a game first".into());
@@ -3736,6 +3763,8 @@ impl Client {
                     // orders." (Unit Information choice 1).
                     self.order(Command::ClearOrders { unit })?;
                 }
+                self.active = Some(unit);
+                self.show_map_of_active();
                 let v = self.view().ok_or("Start a game first")?;
                 let u = v
                     .observation
@@ -3763,7 +3792,7 @@ impl Client {
     }
     fn unit_label(&self, slot: usize) -> Option<String> {
         let u = self
-            .view()?
+            .whole_view()?
             .observation
             .units
             .into_iter()
@@ -3893,7 +3922,7 @@ impl Client {
                 .as_ref()
                 .unwrap()
                 .session
-                .preview_landfall(unit, to);
+                .preview_landfall(unit, self.there(to));
             match offer {
                 Ok(engine::transport::Landfall::Unit(_)) => {
                     // Game.txt @LANDFALL: Stay With Ships / Make Landfall.
@@ -3924,7 +3953,7 @@ impl Client {
             .as_ref()
             .unwrap()
             .session
-            .preview_rest(unit, to)
+            .preview_rest(unit, self.there(to))
             .unwrap_or(false)
         {
             return self.order(Command::Move { unit, to });
@@ -3936,7 +3965,7 @@ impl Client {
             .as_ref()
             .unwrap()
             .session
-            .preview_caravan(unit, to)
+            .preview_caravan(unit, self.there(to))
             .ok()
             .flatten()
         {
@@ -3957,7 +3986,7 @@ impl Client {
             .as_ref()
             .unwrap()
             .session
-            .preview_caravan_route(unit, to)
+            .preview_caravan_route(unit, self.there(to))
             .unwrap_or(false)
         {
             return self.order(Command::Move { unit, to });
@@ -3969,7 +3998,7 @@ impl Client {
             .as_ref()
             .unwrap()
             .session
-            .preview_diplomat(unit, to)
+            .preview_diplomat(unit, self.there(to))
             .ok()
             .flatten()
         {
@@ -3989,7 +4018,7 @@ impl Client {
             .as_ref()
             .unwrap()
             .session
-            .preview_parley(unit, to)
+            .preview_parley(unit, self.there(to))
             .ok()
             .flatten()
         {
@@ -4063,7 +4092,7 @@ impl Client {
             .as_ref()
             .unwrap()
             .session
-            .preview_step(unit, to)
+            .preview_step(unit, self.there(to))
             .ok()
             .flatten();
         if let Some(step) = step {
@@ -4206,6 +4235,7 @@ impl Client {
             .map(|u| (u.x, u.y));
         if drag
             && self.moving
+            && own_tile.is_some()
             && self.options.mouse_move
             && best.map(|(x, y, _)| (x, y)) != own_tile
         {
@@ -4226,11 +4256,8 @@ impl Client {
                 || format!("Unknown tile ({x}, {y})"),
                 |t| {
                     let name = self
-                        .loaded
-                        .as_ref()
+                        .rules_here()
                         .unwrap()
-                        .resources
-                        .rules
                         .base_terrain_names()
                         .get(t.terrain as usize)
                         .unwrap_or(&"Terrain")
@@ -4258,7 +4285,11 @@ impl Client {
                 .any(|u| u.owner == v.observation.civ && (u.x, u.y) == (x, y))
             {
                 self.select_at((x, y))?;
-            } else if self.moving && own_city.is_none() && self.options.mouse_move {
+            } else if self.moving
+                && own_city.is_none()
+                && self.options.mouse_move
+                && self.active_position().is_some()
+            {
                 self.move_to((x, y))?;
             }
             if let Some(city) = own_city {
@@ -4328,7 +4359,7 @@ impl Client {
                 .units
                 .iter()
                 .filter(|u| {
-                    (u.x, u.y) == *at
+                    (u.x, u.y) == self.there(*at)
                         && units
                             .iter()
                             .any(|e| e.slot == u.index && v.units.contains(e))
@@ -4401,6 +4432,10 @@ impl Client {
                     };
                     (i32::from(i), label)
                 })
+                .collect(),
+            Some(Modal::Crossing { ways, .. }) => (ways.iter())
+                .filter(|w| w.1)
+                .map(|w| (w.0 as i32, self.map_name(w.0)))
                 .collect(),
             Some(Modal::FindCity) => {
                 let mut cities: Vec<_> = v
@@ -4494,7 +4529,7 @@ impl Client {
         use engine::bribe::Deal;
         let session = &self.loaded.as_ref().ok_or("No running game")?.session;
         let (type_id, parley) = session
-            .preview_parley(unit, to)?
+            .preview_parley(unit, self.there(to))?
             .ok_or("There is no foreign unit any more.")?;
         let name = self.item_name(type_id as i8);
         match parley.deal {
@@ -4662,6 +4697,7 @@ impl Client {
                 | Modal::Airlift { .. }
                 | Modal::GoTo { .. }
                 | Modal::FindCity
+                | Modal::Crossing { .. }
                 | Modal::Caravan { .. }
                 | Modal::Diplomat { .. }
                 | Modal::Incite { .. }
@@ -5171,6 +5207,11 @@ impl Client {
                 // The current round in the title keeps the turn visible
                 // through opponent phases (#283).
                 // Scenario dates read as the original writes them (#330).
+                // The map first: a narrow line is cut at its end.
+                let name = match (self.map_title(), name.split_once(" — ")) {
+                    (Some(map), Some((engine, game))) => format!("{engine} — {map} · {game}"),
+                    _ => name.to_string(),
+                };
                 match self
                     .view()
                     .map(|v| (v.observation.turn, self.date_label(&v.observation)))
@@ -5365,6 +5406,7 @@ impl Client {
                     Modal::Airlift { .. } => "Select Target City For Airlift",
                     Modal::GoTo { .. } => "Select Destination",
                     // Game.txt @FINDCITY's title.
+                    Modal::Crossing { .. } => "Destination Map",
                     Modal::FindCity => "Where in the heck is . . .",
                     // Game.txt @CARAVANMENU.
                     Modal::Caravan { .. } => "Caravan Options",
@@ -5556,6 +5598,7 @@ impl Client {
                     | Modal::Airlift { .. }
                     | Modal::GoTo { .. }
                     | Modal::FindCity
+                    | Modal::Crossing { .. }
                     | Modal::Caravan { .. }
                     | Modal::Diplomat { .. }
                     | Modal::Incite { .. }
@@ -5786,7 +5829,7 @@ impl Client {
             draws,
             entry: self.entry_meta(),
             status: self.status.clone(),
-            assets: self.assets.clone(),
+            assets: self.assets_shown(),
             width: self.stage_w,
             fullscreen: self.fullscreen,
             watching,

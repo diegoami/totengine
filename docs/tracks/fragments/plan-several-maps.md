@@ -166,6 +166,31 @@ What the original does was read in its program (**static**) by every place where
 
 > `several-maps-setup.json` (`human.rs`), `-start` (`player.rs`), `-preflight` (`scenario.rs`): in `crates/engine/src`, filter `several_maps`.
 
+## Slice 5b: the clients (2026-12-28)
+
+One module, `crates/totui/src/client/maps.rs`: one map is shown at a time. `Client::view` is the view of that map with plain places, `Client::order` and the previews put the map back; what goes by a unit's or a city's number reads the view of all maps. **No client offers such a game yet**: `pick_scenario_on(path, true)` opens its start box, and only tests call it. A saved one loads as any other.
+
+What a person has in a game on several maps:
+
+* the map's name first in the title line, and in the head line of a watched game ("Undersea World · Midgard · …");
+* the switch at the small map ("2/4"), its key `.` and *View > Next map*;
+* *Orders > Move to another world…*, key `n`, which asks to which map, or says why there is no way;
+* units and cities that are chosen, by key, list, report or *Find city*, bring their map into sight; while another map is in sight the unit takes no steps, and `V` or `C` goes back to it;
+* names, costs and pictures of the terrains of each map, and the colours of the small map from those pictures;
+* a scene of a watched game on another map takes the picture there at once, without gliding.
+
+| What | Evidence |
+| --- | --- |
+| map m has the sheets `TERRAIN` 2m + 1 and 2m + 2, beside the scenario, else in the second folder | static, `0x43abc1..0x43ad44` |
+| the second folder is that of the game's family, by byte 982 of the file (`0x607782`): `Original`, `SciFi`, `Fantasy` | static, `0x460eab..0x460fde`, `0x4191ab` |
+| "Move To Another World" has the key `n` | the installed `Menu.txt` |
+| the maps' names are `@TRANSPORTOPTIONS` of the family's `Game.txt`, in the maps' order | the installed file; that the order is the maps' is read from the note in Midgard's `Rules.txt`, not from the program |
+| switch, `.`, title, no gliding between maps, small map's colours | policy |
+
+**Found on the way, not changed:** a game on the first map alone takes `Original`'s pictures for every family. Midgard has no sheets for units, cities and people of its own, so today it shows the ordinary game's units under fantasy names, where the original shows those of `Fantasy`. Games on all maps have it right. Changing it for the others changes the resource identity of their saves, which would then have to be tried both ways, as for the files of row 32.
+
+> `client-maps.json` (`client/maps.rs`), `-resources` (`resources/maps.rs`), `-watch` (`client/watch/draw.rs`), `-order` (`client/mod.rs`): in `crates/totui/src`, filter `maps`, target `-p totui --lib`.
+
 **docs/evidence/mutations/README.md**
 
 > `several-maps.json`: `crates/engine/src/several_maps.rs`, filter `several_maps`; needs the installation (Midgard).

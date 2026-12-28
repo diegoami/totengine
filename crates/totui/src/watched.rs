@@ -53,6 +53,9 @@ pub(crate) fn session(
         rules: resources.rules.clone(),
         events: files.event_engine(),
     };
+    if files.all_maps {
+        return HumanSession::watch_on_all_maps(input, viewer, lineup, sheet, seed);
+    }
     HumanSession::watch_scenario_with(input, viewer, lineup, sheet, seed)
 }
 

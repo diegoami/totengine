@@ -299,6 +299,7 @@ impl OriginalCapture {
             isotrident: None,
             pedia: Some(pedia),
             labels: Some(labels),
+            map_names: Vec::new(),
         };
         let mut identity = format!(
             "{}dependency-set {}\npresentation {}\n",
@@ -313,6 +314,7 @@ impl OriginalCapture {
             selected,
             resources,
             files: ScenarioFiles {
+                all_maps: false,
                 path,
                 bytes: snapshot,
                 events: Some(events),

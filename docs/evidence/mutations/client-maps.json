@@ -1,0 +1,42 @@
+[
+ [
+  "the whole view is shown",
+  "            view.on_map(self.map_shown)",
+  "            view.on_map(0)"
+ ],
+ [
+  "orders go to the first map",
+  "        place_on(self.map_shown, at)",
+  "        place_on(0, at)"
+ ],
+ [
+  "one mark for all pictures",
+  "            map => format!(\"{}-{map}\", self.assets),",
+  "            _ => self.assets.clone(),"
+ ],
+ [
+  "the first map's pictures everywhere",
+  "        self.look().map(|l| &l.atlas).or_else(first)",
+  "        first()"
+ ],
+ [
+  "the unit stays out of sight",
+  "            self.show_map_of((u.x, u.y));\n",
+  ""
+ ],
+ [
+  "the city stays out of sight",
+  "            self.show_map_of((c.x, c.y));\n",
+  ""
+ ],
+ [
+  "orders for a unit elsewhere",
+  "        self.moving &= self.active_position().is_some();\n",
+  ""
+ ],
+ [
+  "a key on one map",
+  "        (self.maps() > 1).then(|| self.map_name(self.map_shown))",
+  "        Some(self.map_name(self.map_shown))"
+ ]
+]

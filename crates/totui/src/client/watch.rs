@@ -238,6 +238,21 @@ impl Client {
         self.travelling()
     }
 
+    /// Where units stand on the stage.
+    #[cfg(test)]
+    pub(super) fn stage_for_tests(&self) -> Vec<(u16, u16)> {
+        let w = self.watch.as_ref().expect("a watched game");
+        w.show.pieces.iter().map(|p| p.at).collect()
+    }
+
+    /// Tells one scene: the camera goes there and words are said.
+    #[cfg(test)]
+    pub(super) fn tell_for_tests(&mut self, at: (u16, u16), words: &str) {
+        let show = &mut self.watch.as_mut().expect("a watched game").show;
+        show.beats.push_back(show::Beat::Pan(at, false));
+        show.say(1, words.into());
+    }
+
     /// Whether all of the last round has been told.
     #[cfg(test)]
     pub(super) fn watch_told_for_tests(&self) -> bool {

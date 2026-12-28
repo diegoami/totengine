@@ -28,6 +28,8 @@ pub(super) struct ScenarioChoice {
     pub preflight: Preflight,
     /// The Events file that the author made for each of `preflight.civs`, if there are such.
     pub events: Vec<Option<String>>,
+    /// The game is played on all maps of the file ([`engine::several_maps`]). Nothing offers it yet.
+    pub all_maps: bool,
     /// Index into `preflight.civs`.
     pub civ: usize,
     pub policy: AiPolicy,
@@ -77,11 +79,13 @@ fn restore_loaded(
         Some((&files.bytes, files.event_engine())),
     )?;
     let atlas = Atlas::load(&resources)?;
+    let others = maps::others(&resources)?;
     let city_styles = CityStyles::of(&resources.rules, &files.bytes);
     Ok(Loaded {
         city_styles,
         resources,
         atlas,
+        others,
         identity,
         session,
         scenario_snapshot: Some(files.bytes),
@@ -192,16 +196,22 @@ impl Client {
 
     /// Reads the chosen file and opens its preflight; nothing starts yet.
     pub(super) fn pick_scenario(&mut self, path: &str) -> Result<(), String> {
+        self.pick_scenario_on(path, false)
+    }
+
+    /// The same for a game on all maps of the file.
+    pub(super) fn pick_scenario_on(&mut self, path: &str, all_maps: bool) -> Result<(), String> {
         let home = self.scenario_home()?.to_path_buf();
         let (mut resources, mut files) = crate::resources::Resources::load_scenario(&home, path)?;
         let sav = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
         resources.use_events_of(&mut files, sav.player_civ);
-        let mut preflight = engine::scenario::preflight(
+        let mut preflight = engine::scenario::preflight_on(
             &files.bytes,
             &resources.rules,
             files.events_of_a_new_game(),
             files.events_unreadable,
             files.lua,
+            all_maps,
         )?;
         let converted = tot_kit::old_save::old_number(&files.bytes).is_some();
         if converted {
@@ -278,6 +288,7 @@ impl Client {
             identity: resources.scenario_identity(),
             lua: files.lua,
             preflight,
+            all_maps,
             civ,
             policy,
             original,
@@ -306,6 +317,9 @@ impl Client {
         }
         if let Some(civ) = choice.preflight.civs.get(choice.civ) {
             resources.use_events_of(&mut files, civ.civ);
+        }
+        if choice.all_maps {
+            resources.on_all_maps_of(home, &mut files)?;
         }
         let identity = resources.scenario_identity();
         Ok((resources, files, identity))
@@ -350,8 +364,11 @@ impl Client {
         self.report_return = None;
         self.reset_notices();
         let city_styles = CityStyles::of(&resources.rules, &snapshot);
+        let others = maps::others(&resources)?;
+        self.map_shown = 0;
         self.loaded = Some(Loaded {
             city_styles,
+            others,
             resources,
             atlas,
             session,
@@ -569,6 +586,9 @@ impl Client {
             if let Some(civ) = civ {
                 resources.use_events_of(&mut files, civ);
             }
+            if origin.all_maps {
+                resources.on_all_maps_of(&home, &mut files)?;
+            }
             let identity = if text.starts_with("totengine-human 3\n") {
                 resources.scenario_identity()
             } else {
@@ -618,6 +638,7 @@ impl Client {
         };
         let assets = storage::nonce()?;
         self.reset_notices();
+        self.map_shown = 0;
         self.loaded = Some(loaded);
         self.assets = assets;
         Ok(focus)

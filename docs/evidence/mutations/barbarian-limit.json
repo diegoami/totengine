@@ -1,0 +1,52 @@
+[
+  [
+    "the count is never made",
+    "        self.barbarians_ashore = Some(army);",
+    "        let _ = army;"
+  ],
+  [
+    "missiles count",
+    "rules.unit_attack(kind).unwrap_or(0) < 99",
+    "rules.unit_attack(kind).unwrap_or(0) < 999"
+  ],
+  [
+    "settlers count",
+    "<= TRANSPORT",
+    "<= TRANSPORT + 1"
+  ],
+  [
+    "those at sea count",
+    "& 0x0f != crate::movement::OCEAN_TERRAIN",
+    "& 0x0f != 99"
+  ],
+  [
+    "everybody's units count",
+    "u.id != 0 && u.owner == 0",
+    "u.id != 0"
+  ],
+  [
+    "the limit is reached a unit early",
+    "> limit",
+    ">= limit"
+  ],
+  [
+    "an empty city stops too",
+    "self.unit_head_at(i32::from(city.x), i32::from(city.y), false) >= 0",
+    "self.unit_head_at(i32::from(city.x), i32::from(city.y), false) >= -1"
+  ],
+  [
+    "it holds for every civ",
+    "city.owner & 15 != BARBARIANS || ",
+    ""
+  ],
+  [
+    "older games have it",
+    "city.owner & 15 != BARBARIANS || self.corrections & EVERY_LAND_ROLE == 0",
+    "city.owner & 15 != BARBARIANS"
+  ],
+  [
+    "older games count",
+    "        if self.corrections & EVERY_LAND_ROLE == 0 {\n            return;\n        }\n",
+    ""
+  ]
+]

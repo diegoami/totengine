@@ -296,8 +296,11 @@ impl crate::WorldState {
                 }
                 // The original compares raw offset coordinates here, after
                 // its wrapped distance check; do not normalize these deltas.
+                // ToTPP does ([`crate::totpp::UNASKED`]).
+                let around = self.mended();
                 for k in 0..20 {
-                    if DX[k] == x - city.x as i32 && DY[k] == y - city.y as i32 {
+                    let away = x - city.x as i32 - DX[k];
+                    if (away == 0 || around && away % width == 0) && DY[k] == y - city.y as i32 {
                         blocked[k] |= 16;
                     }
                 }

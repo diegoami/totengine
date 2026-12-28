@@ -403,7 +403,7 @@ def summary(rows, ours, listing):
         head, begin, mine, *_ = ours[path][n].split("|")
         end, mine = end.partition("|")[0], mine.split("/")
         kind, role, typ = head.split()
-        name = f"{kind} {ROLES[int(role)]}"
+        name = f"{kind} {ROLES[int(role)]}" + (" on land" if role in "234" and domain == 0 else "")
         verdict = "equal" if differs is None else "different"
         visits[name][verdict] += 1
         runs[name]["equal"] += agree

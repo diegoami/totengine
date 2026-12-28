@@ -395,7 +395,7 @@ Tuned on seeds 1 to 4 in the thirteen seats that had voyages in a first look at 
 | **wwii** | 18.2 | 19.8 | +1.6 | 8, 4 | 0.141 |
 | **all** | 12.2 | 12.9 | +0.7 | 7, 5 | 0.190 |
 
-**Ships do not hold.** The mean is higher by 0.7, by chance alone in 19 of 100 such cases; less than 1 of 100 was asked. So `builtin-2` does not go over the water, and points 2 and 3 of the criterion were not played.
+**Ships do not hold** in this test; section 9 asks again with four times the seeds, and there they do. The mean is higher by 0.7, by chance alone in 19 of 100 such cases; less than 1 of 100 was asked. So `builtin-2` did not go over the water then, and points 2 and 3 of the criterion were not played.
 
 What the ships are good for is Hannibal. Without them Carthage ended at 37 objectives and a stalemate in all twelve games; with them at 43 and a marginal victory in eleven. The twelfth stopped at turn 65 with 24 objectives. The seat was one of thirteen and is not a test of its own: 0.033 for it, 0.012 for the two seats together. Hannibal on the older build with one part was not played after all, as nothing depends on it any more.
 
@@ -448,3 +448,44 @@ With a true gain of 1 such a test finds it in about 8 of 10 cases, with a gain o
 
 **The build** (changed before any game was read): the first side had just begun on `73910e0b` when a step for `main` was announced that moves nearly every scenario game. Those games were stopped and deleted unread. Both sides stand on `2019d893` instead. Criterion and seeds are as above. The ships are those of section 7; only for a character with a road of its own (`second/road.rs`, new on that build) they keep still, which `builtin-2` never has.
 
+**Result** (seeds 1189 to 1236, one seat among `original-units-1`):
+
+| Seats | Without | With | Difference | Seeds better, worse | Chance alone |
+| --- | ---: | ---: | ---: | :---: | ---: |
+| alexander, 2 | 6.9 | 8.2 | +1.3 | 21, 17 | 0.112 |
+| bronze, 1 | 2.4 | 3.3 | +0.9 | 26, 16 | 0.165 |
+| bronze, 6 | 4.2 | 5.2 | +1.0 | 31, 13 | 0.006 |
+| bronze, 7 | 3.1 | 4.2 | +1.1 | 28, 14 | 0.017 |
+| constantine, 1 | 1.1 | 1.3 | +0.2 | 15, 13 | 0.252 |
+| crusades, 1 | 0.0 | 0.0 | +0.0 | 1, 0 | 1.000 |
+| crusades, 6 | 8.8 | 9.9 | +1.2 | 22, 20 | 0.636 |
+| fall, 2 | 3.7 | 3.5 | -0.2 | 13, 16 | 0.652 |
+| fall, 4 | 10.1 | 10.8 | +0.7 | 21, 24 | 0.414 |
+| hannibal, 1 | 31.8 | 40.3 | +8.5 | 43, 4 | under 0.001 |
+| hannibal, 6 | 36.9 | 42.3 | +5.4 | 45, 1 | under 0.001 |
+| napoleon, 6 | 9.7 | 10.5 | +0.8 | 25, 14 | 0.047 |
+| wwii, 6 | 17.1 | 17.9 | +0.8 | 26, 16 | 0.070 |
+| **alexander** | 6.9 | 8.2 | +1.3 | 21, 17 | 0.112 |
+| **bronze** | 3.2 | 4.2 | +1.0 | 28, 13 | 0.002 |
+| **constantine** | 1.1 | 1.3 | +0.2 | 15, 13 | 0.252 |
+| **crusades** | 4.4 | 5.0 | +0.6 | 22, 20 | 0.629 |
+| **fall** | 6.9 | 7.1 | +0.2 | 22, 24 | 0.551 |
+| **hannibal** | 34.3 | 41.3 | +7.0 | 46, 1 | under 0.001 |
+| **napoleon** | 9.7 | 10.5 | +0.8 | 25, 14 | 0.047 |
+| **wwii** | 17.1 | 17.9 | +0.8 | 26, 16 | 0.070 |
+| **all** | 10.4 | 12.1 | +1.7 | 43, 4 | under 0.001 |
+
+The same over the eleven seats outside Hannibal:
+
+| Seats | Without | With | Difference | Seeds better, worse | Chance alone |
+| --- | ---: | ---: | ---: | :---: | ---: |
+| **eleven seats** | 6.1 | 6.8 | +0.7 | 29, 17 | 0.020 |
+
+**Ships hold.**
+
+1. The mean over all seats is higher by 1.7, by chance alone in less than 1 of 1,000. No scenario has a lower mean. The one seat with a lower mean is seat 2 of Fall of Rome, -0.2, which is chance (0.652).
+2. Outside Hannibal the mean is higher by 0.7, by chance alone in 2 of 100; less than 5 was asked.
+
+So `builtin-2` goes over the water now. How much it brings differs widely. Carthage gains 5 to 9 objectives and carries most of the mean. The gain elsewhere is small, about one point in ten, and clear by itself only in the Bronze Age (+1.0, 0.002). In the Crusades, Constantine and Fall of Rome nothing can be told from chance.
+
+This is the second test of the same ships. The first, in section 7, had twelve seeds and missed its mark; its difference over all, +0.7, points the same way. The tests are not added up. Not played: ships among `builtin-1`, and `builtin-2` with ships in every seat.

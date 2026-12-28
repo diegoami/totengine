@@ -575,6 +575,7 @@ impl Battle {
             attacker: Some(w.civ_name(self.winner_owner())),
             defender: Some(w.civ_name(killed.owner)),
             mover: Some(w.civ_name(self.attacker.owner)),
+            map: crate::several_maps::map_of(self.defender.y) as i32,
             ..Default::default()
         }
     }

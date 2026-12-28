@@ -1,0 +1,27 @@
+[
+ [
+  "places without their map",
+  "Some(Value::Points(maps)) if self.all_maps",
+  "Some(Value::Points(maps)) if false && self.all_maps"
+ ],
+ [
+  "older games with the map",
+  "Some(Value::Points(maps)) if self.all_maps",
+  "Some(Value::Points(maps)) if true || self.all_maps"
+ ],
+ [
+  "every battle everywhere",
+  "let here = map.is_none_or(|map| map.clamp(0, last_map.max(0)) == ctx.map);",
+  "let here = map.is_none_or(|_| true);"
+ ],
+ [
+  "Map= left out is the first map",
+  "let here = map.is_none_or(|map|",
+  "let here = Some(map.unwrap_or(0)).is_none_or(|map|"
+ ],
+ [
+  "saves know the maps of places",
+  "            action.params.remove(tot_kit::LOCATION_MAPS);\n",
+  ""
+ ]
+]

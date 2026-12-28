@@ -287,11 +287,16 @@ impl WorldState {
         let (kind, to) = (usize::from(u.type_id), (u.x, row_on(map, without_map(u.y))));
         let domain = rules.unit_domain(kind).unwrap_or(0);
         let village = self.map.hut_at(to.0, to.1);
-        if domain == 2 {
-            self.sail(rules, unit, to);
+        // The byte `+0x0b` ([`crate::native_ai`]) goes as at a step: cleared for all who cross, then the owner of the
+        // ground there notices them; the look-about below adds the others.
+        let ground = self.ground_owner(to.0, to.1);
+        let group = if domain == 2 {
+            self.sail(rules, unit, to)
         } else {
             self.place_at_head(&[unit], to);
-        }
+            vec![unit]
+        };
+        self.stepped_unnoticed(&group, ground);
         if rules.unit_attack(kind).unwrap_or(0) == 0 {
             let mut stack = self.tile_stack(to.0, to.1);
             stack.retain(|&i| i != unit);
@@ -564,5 +569,48 @@ mod tests {
         // Barred from the first map its links lead to: the original then refuses all of them.
         field(&mut rules, 1, "1110");
         assert_eq!(w.ways_across(&rules, unit), Err(NO_WAY));
+    }
+
+    /// Who has noticed the unit, in a game the original's AI plays: nobody but the owner of the ground it comes to and
+    /// who looks on there, as the kernel's byte `+0x0b` has it.
+    #[test]
+    fn a_crossing_is_noticed_as_a_step_is() {
+        let Some((mut w, rules)) = midgard() else {
+            eprintln!("skipping: Midgard not installed");
+            return;
+        };
+        let mut ai = crate::native_ai::NativeAi::new(9);
+        ai.civs = 1 << 3;
+        w.native_ai = Some(Box::new(ai));
+        let site = w.transporters[1].ends[0];
+        let at = (site.0 as u16, site.1 as u16);
+        let there = (at.0, row_on(2, at.1));
+        let [i, j] = [at, there].map(|(x, y)| w.map.stored_index(x, y).unwrap());
+        w.map.owner[i] = 1;
+        let kind =
+            |k: &usize| rules.unit_map_field(*k, 4) & 1 != 0 && rules.unit_domain(*k) == Some(0);
+        let kind = (0..80).find(kind).unwrap();
+        let unit = put(&mut w, &rules, kind, 1, at);
+        // A city of civ 3 without a unit lets it in (`0x571fa0`), and notices it.
+        for city in [false, true] {
+            let mut w = w.clone();
+            if city {
+                let k = w
+                    .cities
+                    .iter()
+                    .position(|c| c.city_id != 0 && map_of(c.y) == 2)
+                    .unwrap();
+                (w.cities[k].x, w.cities[k].y, w.cities[k].owner) = (there.0, there.1, 3);
+                (w.map.improvements[j], w.map.owner[j]) = (2, 3);
+            }
+            w.set_noticed(unit, 0b1110_0100);
+            let (yes, passage, slots) = w.ask_to_cross(&rules, unit, 2, true);
+            assert!(yes);
+            let rider = &passage.units[slots.iter().position(|&s| s == unit).unwrap()];
+            assert_eq!(rider.seen, if city { 1 << 3 } else { 0 });
+            assert_eq!(w.noticed_by(unit), 0b1110_0100);
+            w.cross_to(&rules, 1, unit, 2).unwrap();
+            assert_eq!(w.noticed_by(unit), rider.seen, "city {city}");
+        }
     }
 }

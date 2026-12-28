@@ -3749,7 +3749,7 @@ impl HumanSession {
                 let cap = player.action_cap();
                 // A turn start that loses the civ's last units leaves it no order to give.
                 let mut order = Order::EndTurn;
-                if self.game.begin_turn(self.cursor) {
+                if self.watched_turn(self.cursor) {
                     order = match player.blind(self.last_ai.as_ref()) {
                         Some(order) => order,
                         None => {
@@ -4013,12 +4013,12 @@ mod staged_round;
 use staged_round::StagedRound;
 
 mod watch;
-pub use watch::{Sight, WatchStep};
+pub use watch::{Pact, Sight, WatchStep};
 
 mod dispatch;
 pub use crate::native_ai::parley::About;
 use dispatch::Foreign;
-pub use dispatch::{Deed, Dispatch};
+pub use dispatch::{Deed, Dispatch, PactNews, Side, Work};
 
 mod checkpoint;
 pub use checkpoint::EXPERIMENTAL_CHANGED;

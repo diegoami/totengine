@@ -501,7 +501,7 @@ impl WorldState {
         }
         if job == POLLUTION && tile.polluted() {
             // 0x4a2e87: one polluted tile less.
-            let polluted = &mut self.warming.live.polluted;
+            let polluted = &mut self.warming.at(y).polluted;
             *polluted = polluted.wrapping_sub(1);
         }
         let (terrain, imp) = job_completion(job, tile, &rows, |a| self.knows_advance(owner, a));

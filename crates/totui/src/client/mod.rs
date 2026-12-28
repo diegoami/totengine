@@ -172,6 +172,17 @@ pub enum Draw {
         color: String,
         size: u32,
     },
+    /// One line of several colours, each part after the one before it. A client draws the line
+    /// narrower where its face is wider than `w`.
+    Words {
+        x: f64,
+        y: f64,
+        w: f64,
+        size: u32,
+        /// A dark edge around the letters, for any ground.
+        edge: bool,
+        parts: Vec<Part>,
+    },
     Sprite {
         x: f64,
         y: f64,
@@ -207,6 +218,27 @@ pub enum Draw {
         color: String,
         width: f64,
     },
+}
+/// Words of one colour in a line of several ([`Draw::Words`]).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Part {
+    pub text: String,
+    pub color: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub bold: bool,
+}
+impl Part {
+    pub fn new(text: impl Into<String>, color: &str) -> Self {
+        Self {
+            text: text.into(),
+            color: color.into(),
+            bold: false,
+        }
+    }
+    #[must_use]
+    pub fn bold(self) -> Self {
+        Self { bold: true, ..self }
+    }
 }
 #[derive(Clone, Serialize)]
 pub struct Entry {
@@ -341,6 +373,8 @@ enum Modal {
     Rename {
         city: Entity,
     },
+    /// Asks for the turn a watched game is taken to.
+    GoToTurn,
     Research,
     /// `review` is the pending `Decision::Rates` id after a government change.
     Rates {
@@ -2130,6 +2164,9 @@ impl Client {
                 if let Some(b) = buttons.into_iter().find(|b| b.contains(x, y)) {
                     return self.action(b.action);
                 }
+                if self.list_click(x, y) {
+                    return Ok(());
+                }
                 if self.minimap_click(x, y) {
                     return Ok(());
                 }
@@ -2172,7 +2209,9 @@ impl Client {
                 if !x.is_finite() || !y.is_finite() {
                     return Err("Invalid pointer position".into());
                 }
-                self.wheel(x, delta.signum());
+                if !self.list_wheel(x, y, delta.signum()) {
+                    self.wheel(x, delta.signum());
+                }
                 Ok(())
             }
         }
@@ -2813,6 +2852,7 @@ impl Client {
                         self.status = "Choose setup for a new game.".into();
                         return Ok(());
                     }
+                    Modal::GoToTurn => return self.accept_turn(),
                     Modal::Rename { city } => {
                         // The original's dialog turns leading blanks into
                         // underscores (`0x4f695b`); trailing ones are dropped.
@@ -4554,7 +4594,9 @@ impl Client {
                     h: 42.,
                 })
             }
-            Some(Modal::Name | Modal::Rename { .. } | Modal::Save | Modal::Load) => Some(Entry {
+            Some(
+                Modal::Name | Modal::Rename { .. } | Modal::GoToTurn | Modal::Save | Modal::Load,
+            ) => Some(Entry {
                 id: format!("dialog-{}", self.modal_id),
                 value: self.entry.clone(),
                 x: 212. + self.dx(),
@@ -4783,6 +4825,7 @@ impl Client {
                         Modal::Rates { review: None, .. } => "Apply [Enter]",
                         Modal::Rates { .. } => "Apply rates [Enter]",
                         Modal::Revolution => "Yes, revolt [Enter]",
+                        Modal::GoToTurn => "Go [Enter]",
                         Modal::Science
                         | Modal::Notice { .. }
                         | Modal::Help
@@ -4817,6 +4860,13 @@ impl Client {
                     .into(),
                     Action::Accept,
                 );
+            }
+            if matches!(modal, Modal::GoToTurn) {
+                let (matters, end) = (watch::Key::Matters, watch::Key::End);
+                let label = "To the next thing that matters [N outside this box]";
+                add(212., 400., 600., 40., label.into(), Action::Watch(matters));
+                let label = "To the end of the scenario [End outside this box]";
+                add(212., 450., 600., 40., label.into(), Action::Watch(end));
             }
             // A required government choice has no cancel button (owner decision).
             if !matches!(
@@ -4854,7 +4904,9 @@ impl Client {
                         } => "Cancel pillage [Esc]",
                         Modal::Rates { review: None, .. } => "Discard [Esc]",
                         Modal::Rates { .. } => "Reset split [Esc]",
-                        Modal::Revolution | Modal::Rename { .. } => "Cancel [Esc]",
+                        Modal::Revolution | Modal::Rename { .. } | Modal::GoToTurn => {
+                            "Cancel [Esc]"
+                        }
                         Modal::Goal
                         | Modal::ScenarioStart(_)
                         | Modal::WorldSeats
@@ -5119,6 +5171,10 @@ impl Client {
                 // The current round in the title keeps the turn visible
                 // through opponent phases (#283).
                 // Scenario dates read as the original writes them (#330).
+                // A watched game is a round ahead of what is told: one date, the one being told.
+                if let Some(when) = self.told_when() {
+                    return format!("{name} · {when}");
+                }
                 match self
                     .view()
                     .map(|v| (v.observation.turn, self.date_label(&v.observation)))
@@ -5287,6 +5343,7 @@ impl Client {
                 _ => match modal {
                     Modal::Name => "Name your city",
                     Modal::Rename { .. } => "Rename city",
+                    Modal::GoToTurn => "Go to a turn",
                     Modal::Research => "Choose research",
                     Modal::Rates { review: None, .. } => "Tax, luxury and science rates",
                     Modal::Rates { .. } => "Review your rates",
@@ -5360,6 +5417,12 @@ impl Client {
                     style::TYPE_SMALL,
                     style::TEXT,
                 ));
+            }
+            if matches!(modal, Modal::GoToTurn) {
+                for (i, line) in self.turn_box_lines().iter().enumerate() {
+                    let y = if i == 0 { 200. } else { 262. + 24. * i as f64 };
+                    draws.push(text(212., y, line, style::TYPE_SMALL, style::TEXT));
+                }
             }
             self.wizard_draws(&mut draws);
             self.route_draws(modal, &mut draws);
@@ -6609,6 +6672,7 @@ fn shift(draws: &mut [Draw], dx: f64) {
             Draw::Tile { x, .. }
             | Draw::Rect { x, .. }
             | Draw::Text { x, .. }
+            | Draw::Words { x, .. }
             | Draw::Sprite { x, .. }
             | Draw::UnitSprite { x, .. }
             | Draw::Cursor { x, .. } => *x += dx,

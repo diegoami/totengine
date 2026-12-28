@@ -10,6 +10,9 @@
 
 use std::collections::BTreeMap;
 
+/// The parameter of a CREATEUNIT that holds the maps of its `locations`.
+pub const LOCATION_MAPS: &str = "location maps";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Value {
     Word(String),
@@ -282,6 +285,7 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
                     };
                     if kw == "LOCATIONS" {
                         let mut pts = Vec::new();
+                        let mut maps = Vec::new();
                         for (_, l2) in lines.by_ref() {
                             let t2 = l2.trim();
                             if t2.eq_ignore_ascii_case("ENDLOCATIONS") {
@@ -290,10 +294,12 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
                             if t2.is_empty() || t2.starts_with(';') {
                                 continue;
                             }
-                            // `x,y` or `x,y,z` (z = map, Macro.txt; not kept)
+                            // `x,y` or `x,y,z` (z = map, Macro.txt)
                             let mut it = t2.split(',').map(|v| v.trim().parse::<i32>());
                             if let (Some(Ok(x)), Some(Ok(y))) = (it.next(), it.next()) {
                                 pts.push((x, y));
+                                let map = it.next().and_then(Result::ok).unwrap_or(0);
+                                maps.push((map, 0));
                             }
                         }
                         // `locations … endlocations` is a parameter of the
@@ -304,6 +310,11 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
                             .find(|c| !MODIFIERS.contains(&c.keyword.as_str()))
                         {
                             Some(prev) if prev.keyword == "CREATEUNIT" => {
+                                // Only where a place names another map than the first: (map, 0) for each.
+                                if maps.iter().any(|&(map, _)| map != 0) {
+                                    prev.params
+                                        .insert(LOCATION_MAPS.into(), Value::Points(maps));
+                                }
                                 prev.args.push(Value::Points(pts));
                             }
                             _ => {

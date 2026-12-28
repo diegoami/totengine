@@ -1,0 +1,7 @@
+[
+  ["short texts open too", "let first = texts().find(|e| cut(e))?;", "let first = texts().next()?;"],
+  ["the end runs over the edge", "while width(last) + width(&end) > room {", "while width(last) > room {"],
+  ["the end takes the line", "while width(last) + width(&end) > room {", "while !last.is_empty() {"],
+  ["a click opens one text only", "if !entry.item.author_s() {", "if true {"],
+  ["the end is not said", "    last.extend(end);", "    let _ = end;"]
+]

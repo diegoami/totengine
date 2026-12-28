@@ -1,0 +1,32 @@
+[
+  [
+    "the choice does not come after it",
+    "if reading.before_a_choice {",
+    "if false {"
+  ],
+  [
+    "the opening comes again",
+    "!std::mem::take(&mut self.opening)",
+    "!self.opening"
+  ],
+  [
+    "the last page does not close",
+    "Some(Modal::Reading(r)) if !r.last() => {",
+    "Some(Modal::Reading(r)) => {"
+  ],
+  [
+    "a click opens the first text",
+    "if n == first {",
+    "if n == usize::MAX {"
+  ],
+  [
+    "one text is counted",
+    "if texts.len() > 1 {",
+    "if !texts.is_empty() {"
+  ],
+  [
+    "pages without their numbers",
+    "if parts.len() > 1 {",
+    "if parts.len() > 9 {"
+  ]
+]

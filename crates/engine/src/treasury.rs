@@ -4,6 +4,10 @@
 use crate::WorldState;
 use tot_kit::Rules;
 
+/// The correction ([`WorldState::corrections`]) by which the barbarians' cities pay no taxes: `0x4c998e`, which credits
+/// them after disorder and before celebration, ends at once for owner 0 (`0x4c99af`). In older games they pay.
+pub(crate) const UNTAXED_BARBARIANS: u32 = 2097152;
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CityAccount {
     pub income: i32,
@@ -85,7 +89,8 @@ impl WorldState {
             return CityAccount::default();
         };
         let civ = (city.owner & 15) as usize;
-        if self.governments[civ] == 0 {
+        let untaxed = civ == 0 && self.corrections & UNTAXED_BARBARIANS != 0;
+        if untaxed || self.governments[civ] == 0 {
             return CityAccount::default();
         }
         let income = if city.happy >= city.unhappy { taxes } else { 0 };
@@ -215,6 +220,39 @@ mod tests {
         }
         assert_eq!(count, 128);
     }
+    /// What the native cases of `tools/mood_transition_check.py` credit a treasury with, nothing where the owner is a
+    /// barbarian. An older game pays them like anybody.
+    #[test]
+    fn native_credits_of_every_owner() {
+        let rules = tot_kit::parse_rules("@IMPROVE\nNone,0,0,nil\n");
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let text = include_str!("../../../docs/evidence/mood-transition-vectors.txt");
+        let (mut cases, mut spared) = (0, 0);
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            let v: Vec<i32> = line.split(' ').map(|n| n.parse().unwrap()).collect();
+            let (owner, government, taxes, native) = (v[1] as usize, v[2], v[12], v[18]);
+            let mut w = base.clone();
+            w.human_mask = 0;
+            w.governments[owner] = government as u8;
+            w.treasury[owner] = 0;
+            let city = &mut w.cities[1];
+            (city.owner, city.happy, city.unhappy) = (v[1] as u16, v[5] as u8, v[6] as u8);
+            let mut old = w.clone();
+            w.corrections = UNTAXED_BARBARIANS;
+            assert_eq!(
+                w.process_city_treasury(&rules, 1, taxes).income,
+                native,
+                "{line}"
+            );
+            assert_eq!(w.treasury[owner], native, "{line}");
+            let paid = old.process_city_treasury(&rules, 1, taxes).income;
+            assert!(paid == native || owner == 0 && paid == taxes, "{line}");
+            (cases, spared) = (cases + 1, spared + usize::from(paid != native));
+        }
+        assert_eq!(cases, 2048);
+        assert!(spared > 100, "{spared}");
+    }
+
     #[test]
     fn maintenance_exemptions_and_bankruptcy_order() {
         let rules = tot_kit::parse_rules("@IMPROVE\nNone,0,0,nil\nPalace,10,0,nil\nBarracks,4,1,nil\nGranary,6,1,nil\nTemple,4,1,nil\n");

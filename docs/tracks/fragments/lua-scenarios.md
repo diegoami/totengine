@@ -182,8 +182,8 @@ What Warring States needs besides its second map.
   with what its script adds for buildings the food of 65 of the 66 cities of civs 2 to 7 agrees. Qin's agrees better
   under despotism than under the monarchy it has in the file, so its yields were probably stored before that change; its
   script also tops up cities that go hungry, which shows in those of the barbarians.
-  Caesar: 27 of 57 agree in food; there cities on the same ground differ in the file itself. In games with scripts only:
-  Hannibal has sixteen grounds too, and by the same rows all its 102 cities would agree, now 52 do.
+  Caesar: 27 of 57 agree in food; there cities on the same ground differ in the file itself. By a correction of its
+  own, 33554432 (`docs/totpp.md`), so saved games go on as they began.
 * **Nuclear weapons** (`onUseNuclearWeapon`, *static*, `0x10012327`): asked once no SDI city has turned the missile back. A
   refused missile is spent, a refused Spy keeps the device and the mission ends as if declined (`0x100123bc`, `0x100123d1`).
 * **Attacks per turn** (*static*, `0x100023fc`, `0x10002738`, `0x100027de`): the section `@ATTACKS` has a number for each

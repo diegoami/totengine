@@ -2305,7 +2305,7 @@ mod cities {
             let plain = rows[1].clone();
             *rows = vec![plain; 3 * grounds];
             let mut stage = Stage::new(script);
-            engine::tests_support::plays_by_scripts(&mut stage.world);
+            engine::tests_support::reads_sixteen_grounds(&mut stage.world);
             stage.host.set_rules(&rules);
             stage.tell(Hook::Turn(1));
             assert_eq!(stage.told(), Vec::<String>::new());

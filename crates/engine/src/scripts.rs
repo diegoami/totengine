@@ -24,10 +24,19 @@ pub use fight::{Dice, Rolled, Round};
 
 /// Whether the game of a checkpoint runs its scenario's scripts: it has asked for the correction [`SCRIPTS`].
 pub fn asked_for(checkpoint: &str) -> bool {
+    has_asked_for(checkpoint, SCRIPTS)
+}
+
+/// Whether the game of a checkpoint goes on to its author's next files ([`crate::file_sets`]).
+pub fn files_change_in(checkpoint: &str) -> bool {
+    has_asked_for(checkpoint, crate::file_sets::FILES_CHANGE)
+}
+
+fn has_asked_for(checkpoint: &str, bit: u32) -> bool {
     checkpoint.lines().any(|line| {
         let which = line.split_once(" corrections ").map(|(_, which)| which);
         let which = which.and_then(|w| w.split(' ').next()?.parse::<u32>().ok());
-        which.is_some_and(|w| w & SCRIPTS != 0)
+        which.is_some_and(|w| w & bit != 0)
     })
 }
 
@@ -905,15 +914,6 @@ impl WorldState {
             Some(&resource) => usize::from(resource).min(2),
             None => self.map.special_at(byte, x, y),
         }
-    }
-
-    /// [`crate::several_maps::resource_row`] in games with scripts. Other games go on as they began, by the original's eleven
-    /// grounds, also where the rules have sixteen.
-    pub(crate) fn resource_row(&self, rules: &Rules, resource: usize, ground: usize) -> usize {
-        if self.corrections & SCRIPTS == 0 {
-            return resource * 11 + ground;
-        }
-        crate::several_maps::resource_row(rules, resource, ground)
     }
 
     pub fn script_has_resources(&self, map: usize) -> bool {

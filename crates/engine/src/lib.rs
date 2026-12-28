@@ -56,6 +56,7 @@ pub mod explore;
 pub mod ferry_helpers;
 pub mod ferry_search;
 pub mod fertility;
+pub mod file_sets;
 pub mod finance;
 pub mod founding;
 pub mod go_home;
@@ -1243,6 +1244,11 @@ pub mod tests_support {
     /// The correction by which a game runs its scenario's scripts ([`crate::scripts`]).
     pub fn plays_by_scripts(world: &mut crate::WorldState) {
         world.corrections |= crate::scripts::SCRIPTS;
+    }
+
+    /// The correction by which resources are read by sixteen grounds.
+    pub fn reads_sixteen_grounds(world: &mut crate::WorldState) {
+        world.corrections |= crate::several_maps::SIXTEEN_GROUNDS;
     }
 
     /// Small named two-seat scenario for testing SDK and client peace talks.

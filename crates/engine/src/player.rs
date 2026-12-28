@@ -2477,7 +2477,7 @@ impl Game {
     }
 
     /// Whom the scenario's events forbid to talk, for the civs of `original-units-1`.
-    fn look_up_bars(&mut self) {
+    pub(crate) fn look_up_bars(&mut self) {
         if let Some(events) = &self.events {
             self.world.look_up_bars(events);
         }
@@ -2537,6 +2537,7 @@ impl Game {
             self.break_peace();
         }
         self.check_endings();
+        self.change_files(civ);
         result
     }
 
@@ -2638,6 +2639,10 @@ impl Game {
                 crate::scripts::SCRIPTS,
             )
             | when(
+                events.is_some_and(EventEngine::has_parts),
+                crate::file_sets::FILES_CHANGE,
+            )
+            | when(
                 self.filed_groups
                     .is_some_and(|filed| crate::research::groups_differ(&self.rules, &filed)),
                 crate::research::FILED_GROUPS,
@@ -2645,6 +2650,10 @@ impl Game {
             | when(
                 crate::native_ai::has_land_carriers(&self.rules),
                 crate::native_ai::LAND_CARRIERS,
+            )
+            | when(
+                crate::several_maps::any_sixteen(&self.rules, self.world.map.maps()),
+                crate::several_maps::SIXTEEN_GROUNDS,
             )
             | crate::totpp::useful_corrections(&self.rules)
     }
@@ -2666,6 +2675,9 @@ impl Game {
         }
         if corrections & crate::totpp::SCENARIO_MOVEMENT != 0 {
             self.world.count_in_ways(&self.rules);
+        }
+        if corrections & crate::several_maps::SIXTEEN_GROUNDS != 0 && self.world.map.maps() > 1 {
+            crate::several_maps::add_sixteen_grounds(&mut self.rules);
         }
         if corrections & crate::air::UNIT_TABLE != 0 {
             self.rules.end_unit_table();

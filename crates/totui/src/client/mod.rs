@@ -19,6 +19,7 @@ mod paths;
 mod result;
 mod scenario;
 mod science;
+mod script_box;
 mod seats;
 mod selection;
 mod setup;
@@ -579,6 +580,8 @@ enum Modal {
         question: ending::Question,
         yes_first: bool,
     },
+    /// What a script of the scenario asks ([`script_box`]).
+    Script(script_box::Asked),
     /// The ending screen ([`ending`]).
     Ending(ending::Screen),
 }
@@ -666,6 +669,9 @@ fn pillage_label(entry: u8) -> &'static str {
 }
 #[derive(Clone)]
 enum Action {
+    /// A box to tick in a script's question, and a page of its text.
+    Tick(usize),
+    ScriptText(i32),
     /// Shows the next map of a game on several.
     NextMap,
     /// Asks to which map the active unit goes.
@@ -1253,6 +1259,12 @@ impl Client {
                 gold,
                 about,
             }) => self.open_emissary(id, civ, key, gold, about),
+            Some(Decision::Script { id, question }) => {
+                let serial = self.view().map_or(0, |v| v.event_serial);
+                if self.event_boxes.is_empty() && serial == self.event_seen {
+                    self.open_script_box(id, question);
+                }
+            }
             None => self.open_long_move(),
         }
     }
@@ -1381,13 +1393,18 @@ impl Client {
             for words in std::mem::take(&mut self.event_boxes) {
                 self.list_event(v, &words);
             }
-            return;
         }
-        if self.event_boxes.is_empty()
-            || self.modal.is_some()
+        if self.modal.is_some()
             || self.city_open
             || !matches!(v.phase, Phase::Human | Phase::GameOver)
         {
+            return;
+        }
+        if self.event_boxes.is_empty() {
+            // What a script told before it asks has been said now.
+            if matches!(v.decision, Some(Decision::Script { .. })) {
+                self.required();
+            }
             return;
         }
         let text = self.event_boxes.remove(0);
@@ -2320,6 +2337,11 @@ impl Client {
         if key == "Alt+Enter" {
             return self.action(Action::FullScreen);
         }
+        if self.script_key(key) {
+            return Ok(());
+        }
+        // The upper row's digits move a unit too, where no script listens.
+        let key = key.strip_prefix("Digit").unwrap_or(key);
         if key == "F10" && (self.map_surface() || self.menu_over_question()) {
             self.menu = Some(0);
             self.menu_row = Some(0);
@@ -2348,6 +2370,8 @@ impl Client {
                             | Action::PediaSection(_)
                             | Action::BeginTalks(_)
                             | Action::ReplyToTalks(..)
+                            | Action::Tick(_)
+                            | Action::ScriptText(_)
                     ) {
                         return self.action(b.action.clone());
                     }
@@ -2414,6 +2438,9 @@ impl Client {
                     self.page = next / 12;
                     self.focus_button = next % 12;
                     self.action(Action::Choose(choices[next].0))
+                }
+                "PageDown" | "PageUp" if matches!(self.modal, Some(Modal::Script(_))) => {
+                    self.action(Action::ScriptText(if key == "PageDown" { 1 } else { -1 }))
                 }
                 "PageDown" => self.action(Action::Page(1)),
                 "PageUp" => self.action(Action::Page(-1)),
@@ -2819,6 +2846,10 @@ impl Client {
                 });
             }
             Action::Choose(id) => self.choice = Some(id),
+            Action::Tick(row) => self.tick(row),
+            Action::ScriptText(by) => {
+                self.turn_script_text(by);
+            }
             Action::Slot(name) => self.entry = name,
             Action::Page(delta) => {
                 let last = if matches!(self.modal, Some(Modal::Messages)) {
@@ -2906,6 +2937,7 @@ impl Client {
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
                     | Modal::Emissary { .. }
+                    | Modal::Script(_)
                     | Modal::Learn { .. }
                     | Modal::Ending(_)
                     | Modal::Goal => unreachable!("handled by route_accept"),
@@ -3525,6 +3557,7 @@ impl Client {
                     Some(Decision::Talks { .. }) => "A conversation remains pending.",
                     Some(Decision::Ransom { .. }) => "The barbarians wait for your answer.",
                     Some(Decision::Emissary { .. }) => "An emissary waits for your answer.",
+                    Some(Decision::Script { .. }) => "The scenario waits for your answer.",
                     None if production_cancel => {
                         "Production selection cancelled; existing item unchanged."
                     }
@@ -4643,11 +4676,11 @@ impl Client {
         let Some(l) = &self.loaded else {
             return String::new();
         };
-        if item >= 0 {
+        if let Some(unit) = engine::scripts::unit_in_item(item) {
             l.resources
                 .rules
                 .unit_names()
-                .get(item as usize)
+                .get(unit)
                 .unwrap_or(&"Unknown unit")
                 .to_string()
         } else {
@@ -4863,6 +4896,7 @@ impl Client {
                 .chain(self.pedia_buttons())
                 .chain(self.scenario_buttons(modal))
                 .chain(self.ending_buttons(modal))
+                .chain(self.script_buttons(modal))
             {
                 add(rb.x, rb.y, rb.w, rb.h, rb.label, rb.action);
             }
@@ -4876,6 +4910,7 @@ impl Client {
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
                     | Modal::Emissary { .. }
+                    | Modal::Script(_)
             ) || matches!(
                 modal,
                 Modal::Rates {
@@ -4925,6 +4960,7 @@ impl Client {
                         | Modal::LongMove { .. }
                         | Modal::Ransom { .. }
                         | Modal::Emissary { .. }
+                        | Modal::Script(_)
                         | Modal::Ending(_)
                 )
             {
@@ -4990,6 +5026,7 @@ impl Client {
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
                     | Modal::Emissary { .. }
+                    | Modal::Script(_)
                     | Modal::Ending(_)
             ) {
                 add(
@@ -5508,6 +5545,7 @@ impl Client {
                     | Modal::LongMove { question, .. }
                     | Modal::Ransom { question, .. }
                     | Modal::Emissary { question, .. } => &question.title,
+                    Modal::Script(asked) => &asked.title,
                     Modal::Ending(screen) => screen.title,
                 }
                 .to_string(),

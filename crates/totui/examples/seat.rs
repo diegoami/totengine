@@ -41,6 +41,7 @@ impl Files {
         let (mut resources, mut files) = Resources::load_scenario(Path::new(&home), path)?;
         let saved = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
         resources.use_events_of(&mut files, civ);
+        resources.for_scripts(Path::new(&home), &mut files)?;
         let identity = resources.scenario_identity();
         Ok(Self {
             resources,
@@ -529,6 +530,16 @@ impl Seat {
                 "emissary",
                 yes_no("accept", "refuse"),
                 json!({"default": 0, "section": key, "civ": civ, "gold": gold, "about": format!("{about:?}")}),
+            ),
+            Decision::Script { question, .. } => (
+                "script",
+                question
+                    .options
+                    .iter()
+                    .enumerate()
+                    .map(|(id, role)| json!({"id": id, "role": role}))
+                    .collect(),
+                json!({"default": 0, "title": question.title, "text": question.text}),
             ),
             Decision::Talks { other, stage, .. } => (
                 "talks",

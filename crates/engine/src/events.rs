@@ -259,6 +259,8 @@ pub struct EventEngine {
     /// event index, turn starts left, and the trigger context captured
     /// when it fired.
     pub pending: Vec<(usize, i32, Ctx)>,
+    /// The scenario's Lua scripts, for a game that asks for them ([`crate::scripts`]).
+    scripts: Option<crate::scripts::ScriptSource>,
 }
 
 fn word_of(v: Option<&Value>) -> Option<&str> {
@@ -425,7 +427,18 @@ impl EventEngine {
             rulings: Default::default(),
             init_flags,
             pending: Vec::new(),
+            scripts: None,
         }
+    }
+
+    /// With the Lua scripts beside the scenario ([`crate::scripts`]); a scenario with scripts alone has an empty `file`.
+    pub fn with_scripts(mut self, scripts: Option<crate::scripts::ScriptSource>) -> Self {
+        self.scripts = scripts.filter(|s| s.files.has_entry());
+        self
+    }
+
+    pub(crate) fn scripts(&self) -> Option<&crate::scripts::ScriptSource> {
+        self.scripts.as_ref()
     }
 
     /// `apart` is the same file with a block that lacks its `@ENDIF` ended at the next `@IF`, as in the original

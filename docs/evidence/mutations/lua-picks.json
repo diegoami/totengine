@@ -6,8 +6,8 @@
  ],
  [
   "a person's choice is taken for the game's",
-  "self.activate_unit_for_scripts(unit, chosen);",
-  "self.activate_unit_for_scripts(unit, false);"
+  "self.world.activate_unit_for_scripts(unit, chosen);",
+  "self.world.activate_unit_for_scripts(unit, false);"
  ],
  [
   "the unit in hand is told each time",

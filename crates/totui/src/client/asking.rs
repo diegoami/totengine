@@ -86,7 +86,8 @@ impl Client {
                 let effects = CAPTURE_EFFECTS.iter().filter(|_| captures);
                 let effects = effects.map(ToString::to_string);
                 // A short question is the title itself.
-                (label, effects.collect())
+                let tired = self.fatigue().into_iter().flat_map(|q| q.text);
+                (label, effects.chain(tired).collect())
             }
             Modal::Notice { title, lines } => (title, lines.clone()),
             Modal::Reading(r) => {
@@ -262,6 +263,14 @@ impl Client {
                 _ => false,
             })
             .collect();
+        if let Some(q) = self.fatigue() {
+            for b in &mut answers {
+                b.label = match b.action {
+                    Action::Accept => format!("{} [Enter]", q.yes),
+                    _ => format!("{} [Esc]", q.no),
+                };
+            }
+        }
         let n = answers.len().max(1) as f64;
         let wide = (w - 2. * EDGE - 10. * (n - 1.)) / n;
         for (i, b) in answers.iter_mut().enumerate() {

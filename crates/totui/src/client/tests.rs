@@ -8,6 +8,7 @@ mod music;
 mod on_the_ground;
 mod own_list;
 mod replay;
+mod reports_and_saves;
 mod script_box;
 mod seats;
 mod sound;
@@ -15,6 +16,7 @@ mod start;
 mod start_box;
 mod told;
 mod totpp;
+mod valor;
 mod versions;
 
 use super::*;
@@ -7160,7 +7162,7 @@ fn peace_proposal_can_go_back_and_resume_to_the_same_result() {
         ready(&mut c);
         research(&mut c);
         key(&mut c, "F3");
-        button(&mut c, "Talk to civ 2");
+        button(&mut c, "Talk");
         button(&mut c, "Review peace proposal");
         key(&mut c, "Escape");
         assert!(matches!(

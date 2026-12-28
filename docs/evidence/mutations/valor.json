@@ -1,0 +1,7 @@
+[
+ ["a rested unit is asked for", "own.moves_left >= o.movement_parts", "own.moves_left > o.movement_parts"],
+ ["a walk is asked for", "!o.units.iter().any(foe) || ", ""],
+ ["the parts are left out", ".replace(\"%NUMBER1\", &o.movement_parts.to_string())", ""],
+ ["a veteran is told each time", "self.recruits = recruits;", "self.recruits.extend(recruits);"],
+ ["old veterans are told", "} else if self.recruits.contains(&who) {", "} else {"]
+]

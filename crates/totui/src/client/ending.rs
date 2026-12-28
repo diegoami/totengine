@@ -29,7 +29,9 @@ pub(super) fn game_box(file: &str, key: &str) -> Option<GameBox> {
         if let Some(directive) = line.strip_prefix('@') {
             if let Some(title) = directive.strip_prefix("title=") {
                 out.title = Some(title.into());
-            } else if !directive.contains('=') && directive != "options" {
+            } else if directive == "options" {
+                options = true;
+            } else if !directive.contains('=') && directive != "checkbox" {
                 break;
             }
         } else if line.is_empty() {

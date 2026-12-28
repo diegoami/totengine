@@ -94,6 +94,19 @@ impl Client {
         self.put(v, item);
     }
 
+    pub(in crate::client) fn list_event_at(&mut self, v: &HumanView, words: &str, at: (u16, u16)) {
+        if self.own_list() {
+            let item = self.told_item(Sign::Event, Some(v.observation.civ), words);
+            self.put(
+                v,
+                Item {
+                    at: Some(at),
+                    ..item
+                },
+            );
+        }
+    }
+
     /// Takes up what was seen and heard of the others since the last look, when they have done with moving or wait for
     /// an answer.
     pub(in crate::client) fn list_the_others_moves(&mut self, v: &HumanView) {

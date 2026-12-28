@@ -4501,8 +4501,10 @@ mod watch;
 pub use watch::{Sight, Standing, WatchStep};
 
 mod finds;
+mod foreign;
 mod seen;
 pub use finds::Find;
+pub use foreign::{ForeignCity, ForeignCiv, ForeignReport, Intelligence};
 pub use seen::Seen;
 use seen::Sights;
 

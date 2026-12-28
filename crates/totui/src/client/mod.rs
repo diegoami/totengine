@@ -1,11 +1,13 @@
 //! One controller, filtered presentation and persistence for both native adapters.
 mod asking;
 mod atlas;
+mod autosave;
 mod brief;
 pub mod browser;
 mod chrome;
 mod city;
 mod city_panels;
+mod city_reports;
 #[cfg(feature = "desktop")]
 pub mod desktop;
 #[cfg(any(feature = "desktop", test))]
@@ -18,6 +20,7 @@ mod ground;
 mod isotrident;
 mod maps;
 mod marks;
+mod minister;
 mod music;
 mod news;
 mod paths;
@@ -35,6 +38,7 @@ pub mod start;
 pub mod storage;
 mod style;
 mod tips;
+mod valor;
 mod watch;
 use crate::resources::Resources;
 pub use atlas::{Atlas, Sprite};
@@ -451,6 +455,7 @@ enum Modal {
     Settings,
     /// The original's Game Options (`Ctrl+O`): the two that act here.
     Options,
+    CityReports,
     Goal,
     /// Civilopedia reference text; `back` is the dialog (and research choice) to
     /// return to when it was opened from one.
@@ -772,6 +777,9 @@ enum Action {
     Options,
     /// Flips one game option.
     ToggleOption(routes::GameOption),
+    CityReports,
+    /// A City Report Option by its bit ([`city_reports`]).
+    ToggleReport(u8),
     Volume(i8),
     MusicVolume(i8),
     TestSound,
@@ -783,6 +791,8 @@ enum Action {
     Help,
     Contacts,
     BeginTalks(u8),
+    /// What the embassy with a civ tells ([`minister`]).
+    Intelligence(u8),
     ReplyToTalks(u64, TalksReply),
     Research,
     Rates,
@@ -1039,6 +1049,11 @@ pub struct Client {
     news: Vec<String>,
     /// The installation's `Pedia.txt`, read when the Civilopedia opens.
     pedia_words: facts::Words,
+    recruits: valor::Recruits,
+    /// The turn that is saved, or was there when the game was opened.
+    saved_turn: Option<i16>,
+    /// What the Foreign Minister said when their box opened.
+    foreign: Option<engine::human::ForeignReport>,
     /// How much of the engine's news of the other civs' moves has been taken up, and what still waits for its
     /// box: the civ whose words it is, and the text.
     dispatch_seen: u64,
@@ -1170,6 +1185,9 @@ impl Client {
             stage_pixels: 1.,
             news: Vec::new(),
             pedia_words: Default::default(),
+            recruits: Default::default(),
+            saved_turn: None,
+            foreign: None,
             dispatch_seen: 0,
             dispatches: Vec::new(),
             event_seen: 0,
@@ -1486,6 +1504,8 @@ impl Client {
     fn reset_notices(&mut self) {
         self.notice_log.clear();
         self.chronicle = watch::Chronicle::default();
+        self.recruits.clear();
+        self.saved_turn = None;
         (self.sight_seen, self.dispatch_listed, self.lost) = (0, 0, (0, 0));
         self.notice_turn = None;
         self.notice_unread = false;
@@ -1590,6 +1610,7 @@ impl Client {
             self.reset_notices();
             return;
         };
+        let v = self.wanted_reports(v);
         let turn = v.observation.turn;
         let new = !v.notices.is_empty() && self.notice_turn != Some(turn);
         let lines = if new {
@@ -1603,6 +1624,9 @@ impl Client {
         }
         self.hear_dispatches(&v);
         self.list_the_others_moves(&v);
+        if !self.watching() {
+            self.tell_of_valor(&v);
+        }
         if self.own_list() {
             // It tells them all; what asks for something is a decision and keeps its box.
             self.dispatches.clear();
@@ -2312,6 +2336,7 @@ impl Client {
             self.status = error.clone();
         }
         self.sync_notices();
+        self.autosave();
         self.sync_watch();
         self.listen();
         self.revision += 1;
@@ -2867,6 +2892,8 @@ impl Client {
             Action::Toggle(e) => self.toggle_enhancement(e),
             Action::Settings => self.open(Modal::Settings),
             Action::Options => self.open(Modal::Options),
+            Action::CityReports => self.open(Modal::CityReports),
+            Action::ToggleReport(bit) => self.toggle_report(bit),
             Action::ToggleOption(option) => self.toggle_option(option),
             Action::Volume(by) => self.set_volume(by),
             Action::MusicVolume(by) => self.set_music_volume(by),
@@ -2876,8 +2903,9 @@ impl Client {
             }
             Action::Contacts => {
                 self.view().ok_or("Start a game first")?;
-                self.open(Modal::Contacts);
+                self.open_minister();
             }
+            Action::Intelligence(civ) => self.read_intelligence(civ)?,
             Action::BeginTalks(other) => self.order(Command::BeginTalks { other })?,
             Action::ReplyToTalks(decision, reply) => self.reply_to_talks(decision, reply)?,
             Action::Scenarios => self.open_scenarios()?,
@@ -3219,6 +3247,7 @@ impl Client {
                     | Modal::Messages
                     | Modal::Settings
                     | Modal::Options
+                    | Modal::CityReports
                     | Modal::Scenarios
                     | Modal::ScenarioStart(_)
                     | Modal::WorldSeats
@@ -3781,6 +3810,8 @@ impl Client {
                             });
                             self.assets = assets;
                         }
+                        self.saved_turn = None;
+                        self.recruits.clear();
                         self.report_return = None;
                         if !self.city_open {
                             self.city_panel = CityPanel::Info;
@@ -5296,6 +5327,7 @@ impl Client {
                         | Modal::PickMusic
                         | Modal::Messages
                         | Modal::Settings
+                        | Modal::CityReports
                         | Modal::Options => "Close [Enter]",
                         Modal::Report { .. } => "Open city [Enter]",
                         // Game.txt @FINDCITY's button.
@@ -5390,6 +5422,7 @@ impl Client {
                         | Modal::PickMusic
                         | Modal::Messages
                         | Modal::Settings
+                        | Modal::CityReports
                         | Modal::Options
                         | Modal::Report { .. }
                         | Modal::Pedia { .. } => "Close [Esc]",
@@ -5838,6 +5871,7 @@ impl Client {
                     Modal::Messages => "Messages",
                     Modal::Settings => "Enhancements (optional, off by default)",
                     Modal::Options => "Game options",
+                    Modal::CityReports => "City report options",
                     Modal::Report { .. } => "Reports",
                     Modal::Pedia { .. } => "Civilopedia",
                     Modal::Goal => "Choose a research goal",

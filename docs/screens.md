@@ -22,7 +22,7 @@ and cheats, and some are done in our own words. "None found" means that a search
 | City: automatic production (`AUTOMODE`, `ADVICE`) | an advisor chooses | none | missing |
 | **City Status F1** | cities with food, shields, trade and what they build | the same and more, sortable | there |
 | **Defense Minister F2** (352–355) | statistics by unit type; a page of casualties | statistics; no casualties, the engine keeps none | lacking |
-| **Foreign Minister F3** (153–165, 344; `REPORTFOREIGN`, `INTELLCITY`) | our power and reputation; each civ with embassy, attitude, treaty, government, treasury, advances, cities; an audience | the names and the treaty | **lacking** |
+| Foreign Minister F3 (145–158, 336; `REPORTFOREIGN`, `INTELLCITY`) | our power and reputation; each civ with embassy, attitude, treaty, government, treasury, advances, cities; an audience | the same but the audience (8 below); the attitude where the computer civs have moods, not in a scenario yet | there |
 | Attitude F4, Trade F5 | the mood of each city; trade, upkeep, supply and demand | tables; no supply and demand there, but in the city | there |
 | Science F6 (374–379) | advances, goal, turns to the next | the same | there |
 | Wonders F7 (`WONDERS`) | all wonders, in whose city, also those lost; those out of date by name | the same, but not which are out of date | there |
@@ -61,8 +61,8 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 | Production moved on to a later unit (`UPGRADED`) | none found | missing |
 | Another civ learns an advance (`CIVADVANCE`) | none | missing |
 | A new order can be given now (`NEWFORTRESS`, `NEWRAILROAD` ...) | none | missing |
-| A unit is promoted (`PROMOTED`) | the word "veteran" in the panel alone | missing |
-| **A tired unit is to attack** (`FATIGUE`) | no question before the attack | **missing** |
+| A unit is promoted (`PROMOTED`) | in the list, with its place to click | there |
+| A tired unit is to attack (`FATIGUE`) | asked in the attack's own box | there |
 | Enemies land near a city (`LANDING`) | none found | missing |
 | "Withdraw your troops" (`ADMIRECITY`, `INTRUDERS`) | none, as the manual says | missing |
 | Pollution, warming, meltdown, envoys, treaties, cities taken, civil war | in the list | there |
@@ -71,7 +71,7 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 
 | Menu | Not in ours |
 |---|---|
-| Game | Graphic Options, **City Report Options**, Game Profile; of the 11 Game Options seven: always wait at end of turn, **autosave each turn**, show enemy moves, no pause after them, fast piece slide, instant advice, tutorial |
+| Game | Graphic Options, Game Profile; two of the City Report Options (invalid build instructions, "Zoom-to-City"); of the 11 Game Options six: always wait at end of turn, show enemy moves, no pause after them, fast piece slide, instant advice, tutorial |
 | Kingdom, View, Orders | nothing but Arrange Windows and the two Layouts |
 | Advisors | Chat with Kings (network), Casualty Timeline |
 | World | Spaceships |
@@ -84,9 +84,9 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 2. **Production with figures**, and the question before shields are lost: done (`docs/tracks/fragments/figures.md`).
 3. **Civilopedia with the figures of the scenario's Rules**: done with 2.
 4. **Names instead of numbers** in F8, F9 and F11, and all wonders in F7: done with 1.
-5. **Foreign Minister**: power and reputation, attitude, government, treasury, advances and cities where one has an embassy.
-6. **Before the attack**: the question to a tired unit; and promotion.
-7. **Autosave each turn, City Report Options.** The first saves tears; the second is needed once 1 speaks.
+5. **Foreign Minister**: done (`docs/tracks/fragments/minister-and-saves.md`).
+6. **Before the attack**, the question to a tired unit, and promotion: done with 5.
+7. **Autosave each turn, City Report Options**: done with 5.
 8. **An audience of one's own**: exchange, gifts, alliance, tribute. Large, and it touches rules: how a computer civ answers must be read in the program first.
 9. Demographics as in the original; the city's waste and corruption; the map of supported units.
 10. Casualties (the engine must keep them, and saved games with it), historians, rating and hall of fame.

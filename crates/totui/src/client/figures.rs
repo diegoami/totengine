@@ -1,6 +1,7 @@
 //! What a thing costs and can do, by the Rules in force: in the list of what a city can build, as the original has it
 //! (`0x4ec21a`), and the question before shields are lost by a change (`Game.txt` `@PRODCHANGE`, `0x4ecb46`).
 
+use super::city_reports::PENALTY;
 use super::ending::Question;
 use super::*;
 use tot_kit::Rules;
@@ -52,7 +53,7 @@ impl Client {
     pub(super) fn change_production(&mut self, city: Entity, item: i8) -> Result<(), String> {
         let l = self.loaded.as_ref().ok_or("No running game")?;
         let quote = l.session.preview_production(city, item)?;
-        if quote.current_shields <= quote.retained {
+        if quote.current_shields <= quote.retained || self.report_is_off(PENALTY) {
             return self.set_production(city, quote);
         }
         let native = self.game_box("PRODCHANGE");

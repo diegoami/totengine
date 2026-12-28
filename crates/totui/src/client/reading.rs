@@ -16,6 +16,8 @@ pub(super) struct Reading {
     at: usize,
     /// It stands before a choice that must be made, which comes when it closes.
     before_a_choice: bool,
+    /// It was opened from the Foreign Minister, who is there again when it closes.
+    pub(super) from_minister: bool,
 }
 
 impl Reading {
@@ -47,6 +49,7 @@ impl Reading {
             pages,
             at,
             before_a_choice: false,
+            from_minister: false,
         }
     }
 
@@ -64,6 +67,7 @@ impl Reading {
             pages: parts.iter().enumerate().map(page).collect(),
             at: 0,
             before_a_choice: false,
+            from_minister: false,
         }
     }
 
@@ -120,6 +124,9 @@ impl Client {
         };
         if reading.before_a_choice {
             self.required();
+        }
+        if reading.from_minister {
+            self.open_minister();
         }
     }
 }

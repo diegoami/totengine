@@ -202,3 +202,27 @@ fn installed_scripts_choose_a_piece_of_their_own() {
     }
     assert_eq!(c.checkpoint().unwrap(), before);
 }
+
+/// Scripts that want a file that is not there are not asked again at each key: there is rest until something is asked for.
+#[test]
+fn scripts_that_choose_nothing_are_left_in_peace() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    pieces(&f, &mut c, &["One"]);
+    c.loaded.as_mut().unwrap().resources.music_scripts = Some(scripts(
+        "local n = 0
+        civ.scen.onSelectMusic(function (track)
+            n = n + 1
+            civ.playMusic(n == 1 and 'Gone.mp3' or 'One.mp3')
+        end)",
+    ));
+    for _ in 0..3 {
+        key(&mut c, "c");
+        assert_eq!(now(&c), None);
+    }
+    // Switched off and on, they are asked anew.
+    key(&mut c, "Shift+m");
+    key(&mut c, "Shift+m");
+    assert_eq!(now(&c).unwrap().1, "one.mp3");
+}

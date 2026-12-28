@@ -702,6 +702,8 @@ enum Action {
     ScenarioCiv(usize),
     /// The rules a scenario asks ToTPP for, followed or not.
     TotppRules,
+    /// The next of the levels the scenario's author made files for.
+    AuthorLevel,
     /// Opens the page that gives each civ of a watched scenario its own bot, and the choices on it.
     Seats(seats::Choice),
     Civs,
@@ -2689,6 +2691,11 @@ impl Client {
                             choice.picked = false;
                         }
                     }
+                }
+            }
+            Action::AuthorLevel => {
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    choice.level = (choice.level + 1) % choice.levels.len().max(1);
                 }
             }
             Action::TotppRules => {

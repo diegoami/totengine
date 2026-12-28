@@ -5,11 +5,6 @@
     "{ let _ = lender; dir }"
   ],
   [
-    "a side's line for every start",
-    "(only.is_empty() || only.eq_ignore_ascii_case(start))",
-    "(only.is_empty() || !start.is_empty())"
-  ],
-  [
     "one file is a lot",
     "files > 1",
     "files > 0"
@@ -20,8 +15,38 @@
     "if (drawn || files > 0) && files"
   ],
   [
-    "a file in its place is still missed",
-    "bytes(\"Events.txt\") != Some(own)",
-    "{ let _ = own; true }"
+    "the last part still has more to come",
+    ".filter(|_| !start.eq_ignore_ascii_case(LAST_PART))",
+    ""
+  ],
+  [
+    "events in place are enough",
+    "(rules.as_ref()).is_none_or(|r| rules_there.as_ref() == Some(&r.0))",
+    "{ let _ = rules_there; true }"
+  ],
+  [
+    "Rules that are missing do not matter",
+    "if rules.is_none() && !row.rules.is_empty() {",
+    "if false {"
+  ],
+  [
+    "the civ does not matter",
+    "s.civ.is_none_or(|c| c == civ)",
+    "{ let _ = civ; true }"
+  ],
+  [
+    "the level does not matter",
+    "(s.level.is_empty() || s.level == level)",
+    "{ let _ = level; true }"
+  ],
+  [
+    "the Rules stay the folder's",
+    "self.rules = own.map_or(&before.rules, |r| &r.it).clone();",
+    "let _ = own;"
+  ],
+  [
+    "a saved game takes any set",
+    "engine::human::HumanSession::checkpoint_is_bound_to(text, &identity(self))",
+    "{ let _ = (text, identity(self)); true }"
   ]
 ]

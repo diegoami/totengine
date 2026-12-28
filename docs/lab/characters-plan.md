@@ -218,3 +218,61 @@ Fixed here before anything is built. Always the character in West Rome's seat ag
 - If slice 2 falls, the plan does not carry over to this AI, and that is the answer.
 
 Watched seats only. A game a person plays against a character needs the sheet's name in the save, which is not done without the owner's word.
+
+### Slice 2: tuning, and what is judged
+
+*Engine runs*, seeds 6001 to 6060, West Rome's seat; the code is `purse` and `envoys` (`crates/engine/src/skills/`). `original-units-1` in the seat on the same seeds: 7 of 60 won, 28.9 points on average.
+
+| Reserve | Diplomats | Gold for a point | Won of 60 | Mean points | Mean difference |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 300 | 14 | 600 | 52 | 44.6 | +15.7 |
+| 0 | 14 | 600 | 49 | 43.0 | +14.1 |
+| 1000 | 14 | 600 | 49 | 41.7 | +12.8 |
+| 2500 | 14 | 600 | 45 | 40.6 | +11.7 |
+| 300 | 14 | 300 | 33 | 35.4 | +6.5 |
+| 300 | 14 | 1200 | 51 | 44.0 | +15.1 |
+| 300 | 7 | 600 | 40 | 37.0 | +8.1 |
+| **300** | **24** | **600** | **57** | **47.8** | **+18.9** |
+| 300 | 40 | 600 | 57 | 46.1 | +17.2 |
+| 300 | 24 | 900 | 57 | 48.2 | +19.3 |
+
+- **A trick that was taken out.** The first version sold whatever stood in a city, and won 54 of 60 with 14 Diplomats. In the game that was looked at (seed 6001) 28,910 of its 54,280 gold from sales came from buildings sold in the same city for a second time or oftener. The original's AI finishes a building for one gold a shield and less, a person for two and more, and a sale brings one: so gold was made out of a computer's discount. Now only what a city had when it became ours is sold. All lines above are without the trick.
+- **What is left of the computer's advantages** is what `original-units-1` has in the same seat too: its own purchases at its own price, and its rows of shields.
+- **A rule that is harder on the character than on a person**, and is left as it is: a computer's civ incites a city only with twice the price in its treasury and without a treaty with the owner, and pays once.
+
+**Judged is**, fixed before its games, this sheet:
+
+```text
+character-1
+scenario a2b27539c016dd77
+1 purse 300
+1 envoys 24
+1 pays 600
+1 sells 2 3 4 5 6 9 11 14 15 23 24 25 28 34
+```
+
+on seeds 6101 to 6160 against `original-units-1` in the seat, both played on the build that has the coming change of the original's unit AI. The criterion is the one above: at least 3 points more on average with *chance alone* under 0.01.
+
+### Slice 2: judged, and it stays
+
+Seeds 6101 to 6160, never used before, both sides on `a950cc04` (*engine runs*):
+
+| West Rome played by | Decisive | Marginal | Stalemate | Lost | Won of 60 | Mean points | Median | Lowest to highest |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `original-units-1` | 2 | 7 | 24 | 27 | 9 | 29.7 | 32 | 11 to 45 |
+| the character | 49 | 5 | 2 | 4 | **54** | **46.4** | 49 | 26 to 53 |
+
+**+16.6 points on average**, better in 55 of 60 and worse in 5, *chance alone* under 0.00001. The criterion was +3 with chance under 0.01. So the plan does carry over to this AI, and it wins more often than the program it comes from (21 of 24, on other seeds and by a person's rules).
+
+### Slice 3: payment in steps shows nothing, and is taken out
+
+The last shields of a price cost most, so a dear Diplomat was paid by way of a cheaper unit, one step a turn; where a scenario has `NoIncrementalRushBuy`, at once. Built and tested in commit `6501acb8`; the code after it does not have it. Tuning, seeds 6001 to 6060, against slice 2 on the same seeds (*engine runs*):
+
+| The most for one step | Won of 60 | Mean points | Mean difference | Better, worse | Chance alone |
+| ---: | ---: | ---: | ---: | :---: | ---: |
+| no steps | 57 | 47.1 | | | |
+| 100 | 56 | 47.0 | -0.2 | 29, 27 | 0.87 |
+| 170 | 58 | 46.4 | -0.7 | 24, 34 | 0.43 |
+| 300 | 57 | 45.8 | -1.4 | 22, 33 | 0.20 |
+
+None is better, so none was judged: seeds 6201 to 6260 are unused. To the program steps were worth 13 points. *Hypothesis:* in the character's seat the ported AI's own purchases finish units for a gold a shield, so there is little left to save.

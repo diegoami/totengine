@@ -1005,6 +1005,12 @@ pub struct Closer {
     pub objectives: Vec<(usize, i32)>,
     /// What finishing the item in production would cost in each own city, by slot.
     pub hurry: Vec<(usize, crate::city_production::HurryQuote)>,
+    /// What each building of each own city that may still sell one this turn would bring.
+    pub sales: Vec<(usize, Vec<crate::city_production::SaleQuote>)>,
+    /// What a city asks a Diplomat of ours that stands beside it and can still act: unit, city, gold.
+    pub asks: Vec<(usize, usize, i32)>,
+    /// The civs we have a treaty with that forbids to harm them.
+    pub friends: Vec<u8>,
 }
 
 /// What a person can find out of the ways to other maps, for a player that asks ([`Player::looks_across`]).
@@ -1306,7 +1312,31 @@ impl WorldState {
             (damage > 0).then_some((u.index, damage))
         };
         let own = seen.cities.iter().filter(|c| c.owner == seen.civ);
+        let sales = |c: &CityView| {
+            let quotes: Vec<_> = (2..35)
+                .filter_map(|id| self.sale_price(rules, seen.civ, c.index, id).ok())
+                .collect();
+            (!quotes.is_empty()).then_some((c.index, quotes))
+        };
+        let envoys = (seen.units.iter())
+            .filter(|u| u.owner == seen.civ && u.moves_left > 0)
+            .filter(|u| rules.unit_role(u.type_id.into()) == Some(crate::character::ENVOY));
+        let mut asks = Vec::new();
+        for u in envoys {
+            for c in seen.cities.iter().filter(|c| c.owner != seen.civ) {
+                let beside = self.adjacent((u.x, u.y), (c.x, c.y));
+                if beside && self.diplomat_target(rules, u.index, (c.x, c.y)) == Some(c.index) {
+                    let price = self.incite_price(u.index, c.index).ok();
+                    asks.extend(price.map(|p| (u.index, c.index, p)));
+                }
+            }
+        }
         Closer {
+            sales: own.clone().filter_map(sales).collect(),
+            asks,
+            friends: (1..8)
+                .filter(|&civ| civ != seen.civ && self.forbids_harm(seen.civ, civ))
+                .collect(),
             damage: seen.units.iter().filter_map(hurt).collect(),
             walled: (seen.cities.iter().map(|c| c.index))
                 .filter(|&c| self.cities[c].has_building(8))

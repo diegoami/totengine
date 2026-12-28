@@ -4275,8 +4275,13 @@ fn reports_open_switch_sort_drill_down_and_return_without_mutation() {
     // The Defense Minister's support and casualty lines (#202).
     assert!(has(&c, "Support: "), "support line under the Defense table");
     assert!(
-        has(&c, "Casualties are not recorded yet"),
-        "the casualty gap is stated, not invented"
+        has(&c, "Lost in battle: nobody."),
+        "the casualties, of which there are none"
+    );
+    let said = c.casualties_said(&[(2, 1), (3, 200)]);
+    assert!(
+        said.starts_with("Lost in battle: 201 units: 200 "),
+        "{said}"
     );
     key(&mut c, "F4");
     assert!(matches!(

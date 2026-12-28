@@ -55,6 +55,21 @@ const SEAFARING: usize = 75;
 const NAVIGATION: usize = 57;
 
 impl WorldState {
+    /// A unit lost in battle, for the score and the reports: one byte for each type, which stays at 255. Not part of the
+    /// checksum: it follows from what was played.
+    pub(crate) fn count_casualty(&mut self, unit: &crate::Unit) {
+        let of = self.ai_state.casualties.get_mut(usize::from(unit.owner));
+        if let Some(n) = of.and_then(|types| types.get_mut(usize::from(unit.type_id))) {
+            *n = n.saturating_add(1);
+        }
+    }
+
+    /// The units that `civ` has lost in battle.
+    pub fn casualties(&self, civ: u8) -> i32 {
+        let types = self.ai_state.casualties[usize::from(civ)].iter();
+        types.map(|&n| i32::from(n)).sum()
+    }
+
     /// True when `unit`, a land unit at sea, may not attack a foreign
     /// neighbour: only amphibious units fight from a ship (`AMPHIB`). The
     /// order is refused and nothing changes.
@@ -311,11 +326,43 @@ pub(crate) mod tests {
             .lines()
             .filter(|l| !l.starts_with('#') && !l.is_empty())
         {
-            replay(line, None);
+            replay(line, None, 0);
             let kind = line.split_whitespace().next().unwrap();
             *checked.entry(kind.to_string()).or_default() += 1;
         }
         assert_eq!(checked.values().sum::<usize>(), 1300, "{checked:?}");
+    }
+
+    /// `tools/casualties_check.py`: whom the original has counted as lost after each of those moves.
+    #[test]
+    fn native_casualties() {
+        let lines = |text: &'static str| {
+            text.lines()
+                .filter(|l| !l.starts_with('#') && !l.is_empty())
+        };
+        let moves = lines(include_str!("../../../docs/evidence/unit-loss-vectors.txt"));
+        let counts = lines(include_str!(
+            "../../../docs/evidence/casualties-vectors.txt"
+        ));
+        let (mut seen, mut some) = (0, 0);
+        for (line, counted) in moves.zip(counts) {
+            let (before, counted) = counted.split_once(' ').unwrap();
+            let before: u8 = before.parse().unwrap();
+            let w = replay(line, None, before);
+            let mut ours = Vec::new();
+            for (civ, types) in w.ai_state.casualties.iter().enumerate() {
+                let lost = types.iter().enumerate().filter(|(_, &n)| n != before);
+                ours.extend(lost.map(|(t, n)| format!("{civ},{t},{n}")));
+            }
+            let ours = if ours.is_empty() {
+                "-".into()
+            } else {
+                ours.join("+")
+            };
+            assert_eq!(ours, counted, "{line}");
+            (seen, some) = (seen + 1, some + usize::from(counted != "-"));
+        }
+        assert_eq!((seen, some), (1300, 741));
     }
 
     /// Every vector of `tools/ship_disband_check.py`: who is left on the square when a person disbands a ship or another
@@ -373,7 +420,7 @@ pub(crate) mod tests {
 
     /// One move of `tools/unit_loss_check.py`, with ToTPP's `NoStackKills` if a value is given
     /// (`tools/totpp_battle_check.py`).
-    pub(crate) fn replay(line: &str, row: Option<i64>) {
+    pub(crate) fn replay(line: &str, row: Option<i64>, before: u8) -> crate::WorldState {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let f: Vec<&str> = line.split_whitespace().collect();
         let mut rules = rules(f[6].parse().unwrap());
@@ -431,6 +478,7 @@ pub(crate) mod tests {
             w.cities.push(city);
         }
         let landfall_choice = improvement.get(3) == Some(&1);
+        w.ai_state.casualties = [[before; 80]; 8];
         let mut unit = w.units[0].clone();
         unit.id = 0;
         w.units = vec![unit; 16];
@@ -546,6 +594,7 @@ pub(crate) mod tests {
                 .map(|c| format!("{},{}", w.cities[c].owner, w.cities[c].size));
             assert_eq!(city.as_deref().unwrap_or("-"), *after, "city: {line}");
         }
+        w
     }
 
     /// The Original rules, and a world of ocean with a strip of land at

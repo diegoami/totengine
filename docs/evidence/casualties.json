@@ -1,0 +1,9 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x54c69b (flags 3), reaching 0x541425 and 0x53fd49",
+  "cases": 1300,
+  "with_losses": 741,
+  "with_more_than_one": 330,
+  "vectors_sha256": "04c2d7a3f3be0da0f3ca5e31c4a9df27c6e9dafaf66800b0be7d57468c91db70",
+  "scope": "Whom the original counts as lost in battle, for the score and the reports.\n\nThe 1,300 moves of `tools/unit_loss_check.py` again, in the unpatched civ2.bak under Unicorn: battles at sea and on\nland, stacks, sunk ships with cargo, attacks out of ships and on coasts. After each the counters at 0x5f69d0, one\nbyte for each civilization (3,348 bytes apart) and unit type, are read. 0x53fd49 adds to them.\nThe counters start at 0, but for every seventh move, where they start at 254 and 255 by turns: a byte stays at 255."
+}

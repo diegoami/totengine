@@ -528,7 +528,7 @@ pub fn start_search(
 impl crate::WorldState {
     /// Apply the words of [`NewCivInit::writes`] the world models: the treasury, the government,
     /// the attitude and treaty rows and columns, the reputation, the civ word `+0x1c`, the leader
-    /// id, the flag word, the city count, the population word and the alive mask. The rest of the
+    /// id, the flag word, the city count, the population word, the losses by type and the alive mask. The rest of the
     /// writes (counter tables, leader table, stamps, per-type arrays, technology masks...) are
     /// state the engine does not hold.
     pub fn apply_new_civ_writes(&mut self, writes: &BTreeMap<u32, u8>) {
@@ -572,6 +572,11 @@ impl crate::WorldState {
             }
             if let Some(v) = word(0x5f6914 + b) {
                 self.ai_state.population[u] = v as i16;
+            }
+            for kind in 0..80u32 {
+                if let Some(v) = writes.get(&(0x5f69d0 + b + kind)) {
+                    self.ai_state.casualties[u][kind as usize] = *v;
+                }
             }
             for col in 0..8u32 {
                 if let Some(v) = writes.get(&(0x5f68e8 + b + col)) {

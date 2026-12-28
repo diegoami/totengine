@@ -2161,6 +2161,13 @@ impl HumanSession {
         self.game.world.corrections
     }
 
+    /// What the person's civilization has lost in battle, by unit type: each type that has losses, and how many (255 at
+    /// most, as the original counts).
+    pub fn casualties(&self) -> Vec<(u8, u8)> {
+        let types = self.game.world.ai_state.casualties[usize::from(self.human)].iter();
+        (0u8..).zip(types.copied()).filter(|t| t.1 > 0).collect()
+    }
+
     /// Whether this game follows the rules its scenario asks ToTPP for ([`crate::totpp`]).
     pub fn follows_totpp_rules(&self) -> bool {
         self.game.world.corrections & crate::totpp::ALL_PARTS != 0

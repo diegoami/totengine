@@ -188,6 +188,12 @@ fn a_visit_knows_nothing_of_the_other_maps() {
                 let free = one.spawn_unit(rules, 2, civ, at.0, at.1).unwrap();
                 while one.spawn_unit(rules, 2, civ, at.0, at.1) != Some(one.units.len() - 1) {}
                 one.units[free].id = 0;
+                // With cities of its own on this map, with those of others alone, or with none at all.
+                let stage = kind / 2 % 3;
+                for c in &mut one.cities {
+                    let gone = stage == 2 || stage == 1 && c.owner & 15 == u16::from(civ);
+                    c.city_id *= u32::from(!(gone && map_of(c.y) == map));
+                }
                 let mut lonely = one.clone();
                 for u in &mut lonely.units {
                     u.id *= u32::from(map_of(u.y) == map);

@@ -241,16 +241,15 @@ impl Atlas {
                 )?;
             }
         }
-        // Rules with sixteen terrains, three rows each, have a sheet with pictures for the last five
-        // (Hannibal's Appenines). The usual eleven are followed by other things there.
+        // Rules with more terrains, three rows each, have a sheet with pictures for those after the eleventh
+        // (Hannibal's Appenines, the towns and river beds of the Spanish Civil War). The usual eleven are followed by other things there.
         let rows = resources.rules.section("TERRAIN").map(|s| &s.rows);
         let named = |id: u32| {
-            let row = rows
-                .filter(|_| terrains(&resources.rules) == 16)?
-                .get(id as usize)?;
+            let row = rows?.get(id as usize)?;
             Some(!row.first()?.trim().eq_ignore_ascii_case("not used"))
         };
-        for id in (11..16).filter(|&id| named(id) == Some(true)) {
+        let count = terrains(&resources.rules);
+        for id in (11..count).filter(|&id| named(id) == Some(true)) {
             for v in 0..3 {
                 let rect = Rect {
                     x: 1 + v * 65,

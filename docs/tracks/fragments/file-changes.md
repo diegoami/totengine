@@ -74,6 +74,6 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 
 **docs/evidence/mutations/README.md**
 
-> `file-parts.json` (`crates/engine/src/file_sets.rs`, test filter `file_sets`): 9; `file-rules.json` (same file and filter): 8; `file-parts-events.json` (`crates/engine/src/events.rs`, same filter): 4. All noticed.
+> `file-parts.json` (`crates/engine/src/file_sets.rs`, test filter `file_sets`): 9; `file-rules.json` (same file and filter): 8; `file-pictures.json` (`crates/totui/src/client/maps.rs`, filter `pictures`, `-p totui --lib`, with the scenarios installed): 4; `file-pictures-table.json` (`crates/totui/src/resources/sets.rs`, the same): 3; `file-parts-events.json` (`crates/engine/src/events.rs`, same filter): 4. All noticed.
 
 > `file-changes.json` (`crates/totui/src/resources/sets.rs`, test filter `sets`, `-p totui --lib`, with `CIVTOT_HOME` holding the League's scenarios): 10. All noticed.

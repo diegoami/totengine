@@ -41,7 +41,11 @@ impl WorldState {
                 continue;
             }
             let terrain_byte = terrain | (u8::from(self.map.special[tile]) << 6);
-            let row = self.resource_at(terrain_byte, x, y) * 11 + self.map.ground(tile);
+            let row = self.resource_row(
+                rules,
+                self.resource_at(terrain_byte, x, y),
+                self.map.ground(tile),
+            );
             let trade = rules.terrain_yield(row, TRADE).unwrap_or(0) + i32::from(river);
             if (railroad && flags & 0x20 == 0)
                 || (flags & 0x10 == 0 && (terrain <= 2 || trade != 0))

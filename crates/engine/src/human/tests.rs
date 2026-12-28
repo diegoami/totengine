@@ -1558,7 +1558,7 @@ fn defense_support_lines_count_homes_and_shields_and_stay_inert() {
             u.id = 9_000;
             u
         });
-    for (n, home) in [(0u32, city.index as u8), (1, 0xFF)] {
+    for (n, home) in [(0u32, city.index as u16), (1, crate::NO_HOME)] {
         let mut u = proto.clone();
         (u.id, u.owner, u.x, u.y, u.home) = (9_100 + n, s.human, city.x, city.y, home);
         u.type_id = 0;
@@ -4005,6 +4005,40 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
     let request = ask(&late, 1);
     assert!(late.submit(request).unwrap_err().contains("has begun"));
     assert!(!late.game.world.corrected(crate::air::SPENT_ATTACKERS));
+}
+
+/// Rules with sixteen grounds have their resources sixteen rows on in a new game; one that began before goes on by eleven.
+#[test]
+fn a_new_game_reads_the_resources_of_sixteen_grounds() {
+    use crate::several_maps::SIXTEEN_GROUNDS;
+    let save = crate::tests_support::rail_loop_save((23, 7), (40, 32), false);
+    let sixteen = || {
+        let mut rules = rules();
+        let rows = &mut rules.sections.get_mut("TERRAIN").unwrap().rows;
+        rows.resize(48, rows[0].clone());
+        rules
+    };
+    let policy = crate::campaign::AiPolicy::AiV1;
+    let start =
+        |rules| HumanSession::scenario("test.sav", &save, rules, None, 1, policy, 9).unwrap();
+    let mut plain = start(rules());
+    plain.ask_corrections().unwrap();
+    assert!(!plain.game.world.corrected(SIXTEEN_GROUNDS));
+    let row = |s: &HumanSession| s.game.world.resource_row(&s.game.rules, 1, 3);
+    for (asks, first) in [(true, 19), (false, 14)] {
+        let mut s = start(sixteen());
+        if asks {
+            s.ask_corrections().unwrap();
+        } else {
+            s.ask_corrections_but(SIXTEEN_GROUNDS).unwrap();
+        }
+        choose(&mut s);
+        send(&mut s, Command::EndTurn);
+        let text = s.checkpoint("x");
+        let again = HumanSession::restore_with(sixteen(), "x", &text, Some((&save, None))).unwrap();
+        assert_eq!((row(&s), row(&again)), (first, first));
+        assert_eq!(again.checkpoint("x"), text);
+    }
 }
 
 /// The rules a scenario asks ToTPP for (`crate::totpp`): a new game has them, unless the player leaves them out; a saved

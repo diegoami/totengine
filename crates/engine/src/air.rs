@@ -310,9 +310,20 @@ impl WorldState {
         x: u16,
         y: u16,
     ) -> crate::nuclear::Blast {
-        let civ = self.units[unit].owner;
-        let blast = self.detonate(rules, civ, x, y, true);
-        if blast.intercepted_by.is_some() {
+        let (civ, id) = (self.units[unit].owner, self.units[unit].id);
+        // ToTPP asks once no SDI city has turned it back; a refusal gives the same 0, so the missile is spent all the same
+        // (*static*, `0x1001239c`, `0x100123bc`).
+        let refused = self.nuclear_interceptor(civ, x, y).is_none()
+            && !self.scripts_allow(crate::scripts::Hook::UseNuclearWeapon { unit, at: (x, y) });
+        let blast = if refused {
+            crate::nuclear::Blast {
+                refused,
+                ..Default::default()
+            }
+        } else {
+            self.detonate(rules, civ, x, y, true)
+        };
+        if (blast.intercepted_by.is_some() || refused) && self.units[unit].id == id {
             self.remove_land_unit(unit);
         }
         blast
@@ -368,13 +379,19 @@ pub(crate) mod tests {
             crate::losses::SHIP_TAKES_ALL,
             crate::totpp::UNASKED,
             crate::treasury::UNTAXED_BARBARIANS,
+            crate::native_ai::LAND_CARRIERS,
+            crate::file_sets::FILES_CHANGE,
+            crate::several_maps::SIXTEEN_GROUNDS,
+            crate::totpp::SCENARIO_ATTACKS,
+            crate::events::EVENTS_AS_ORIGINAL,
         ];
         // 4096 is kept for the scenarios' Lua scripts.
         assert_eq!(
             bits,
             [
                 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 8192, 16384, 32768, 65536,
-                131072, 262144, 1048576, 524288, 2097152
+                131072, 262144, 1048576, 524288, 2097152, 4194304, 8388608, 33554432, 67108864,
+                134217728
             ]
         );
     }
@@ -567,7 +584,7 @@ pub(crate) mod tests {
             (u.type_id, u.owner, u.id) = (r[1] as u8, r[2] as u8, 100 + r[0] as u32);
             (u.x, u.y, u.orders) = (r[3] as u16, r[4] as u16, r[5] as u8);
             (u.goto, u.damage, u.work) = (None, r[7] as u8, r[8] as u8);
-            (u.veteran, u.carrier, u.home) = (r[9] == 1, None, 255);
+            (u.veteran, u.carrier, u.home) = (r[9] == 1, None, crate::NO_HOME);
             u.moved = false;
         }
         for r in &units {
@@ -1067,7 +1084,7 @@ pub(crate) mod tests {
         (unit.type_id, unit.owner, unit.x, unit.y) = (type_id(&rules, first), 1, 4, 10);
         (unit.orders, unit.carrier, unit.goto, unit.stack_pos) =
             (crate::unit_orders::NONE, None, None, 0);
-        (unit.work, unit.damage, unit.home) = (0, 0, 255);
+        (unit.work, unit.damage, unit.home) = (0, 0, crate::NO_HOME);
         w.units = vec![unit];
         w.human_mask = 1 << 1;
         w.start_turn(&rules);

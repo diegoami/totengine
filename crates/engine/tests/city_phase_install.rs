@@ -25,7 +25,7 @@ fn controlled_fifty_turn_city_sequence() {
         c.buildings = [c.buildings[0] & 2, 0, 0, 0, 0];
     }
     for u in &mut w.units {
-        u.home = 255;
+        u.home = engine::NO_HOME;
     }
     let mut mismatches = Vec::new();
     let mut cases = 0;
@@ -126,7 +126,7 @@ fn compare_full_rounds(data: &str) {
         c.buildings = [c.buildings[0] & 2, 0, 0, 0, 0];
     }
     for u in &mut w.units {
-        u.home = 255;
+        u.home = engine::NO_HOME;
     }
     let rows: Vec<Vec<i64>> = data
         .lines()

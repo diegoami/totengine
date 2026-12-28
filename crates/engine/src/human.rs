@@ -248,6 +248,12 @@ pub enum Command {
         option: u16,
         boxes: u64,
     },
+    /// The unit the person has in hand waits for its order now: for the scenario's scripts, which are told of it at once.
+    /// `chosen`: the person took it, and not the game as the next in the row.
+    PickUnit {
+        unit: Entity,
+        chosen: bool,
+    },
     /// A key for the scenario's scripts, by ToTPP's number, with the unit the person has in hand.
     PressKey {
         code: u16,
@@ -607,6 +613,8 @@ pub struct HumanSession {
     /// Event TEXT boxes for the human since its last turn ended (#326).
     event_texts: Vec<String>,
     event_serial: u64,
+    /// The pictures of the last texts, by the serial each had.
+    event_pictures: Vec<(u64, Vec<crate::scripts::ScriptPicture>)>,
     /// News of the computer civs and the talk that waits for an answer.
     foreign: Box<Foreign>,
     sights: Sights,
@@ -1922,6 +1930,7 @@ impl HumanSession {
             notices: Vec::new(),
             event_texts: Vec::new(),
             event_serial: 0,
+            event_pictures: Vec::new(),
             foreign: Box::default(),
             sights: Sights::default(),
             event_cursor: 0,
@@ -2095,6 +2104,17 @@ impl HumanSession {
         }
     }
 
+    /// What a new game asks for, but for `unwanted`.
+    fn to_ask_for(&self, unwanted: u32) -> u32 {
+        let may = self.may_correct() & !unwanted;
+        // The original's reading of the events holds in place of the earlier one, which games saved with it still ask for.
+        let replaced = match may & crate::events::EVENTS_AS_ORIGINAL {
+            0 => 0,
+            _ => crate::events::EVENTS_APART,
+        };
+        may & !replaced
+    }
+
     /// Who plays `civ` when nobody does it by hand.
     fn policy_of(&self, civ: u8) -> crate::campaign::AiPolicy {
         match &self.watch {
@@ -2127,7 +2147,7 @@ impl HumanSession {
 
     /// The same without those in `unwanted`, which a player may leave out ([`crate::totpp::ALL_PARTS`]).
     pub fn ask_corrections_but(&mut self, unwanted: u32) -> Result<(), &'static str> {
-        let which = self.may_correct() & !unwanted;
+        let which = self.to_ask_for(unwanted);
         if which == 0 {
             return Ok(());
         }
@@ -2209,6 +2229,17 @@ impl HumanSession {
         }
     }
 
+    /// Whether a script of the scenario is to be told of the unit in hand ([`Command::PickUnit`]).
+    pub fn scripts_hear_units(&self) -> bool {
+        let host = self.game.world.scripts.host();
+        self.watch.is_none() && host.is_some_and(|host| host.hears_units())
+    }
+
+    /// The sheets a script has chosen for the ground of a map, winter's or summer's, by the paths it names.
+    pub fn ground_pictures(&self, map: usize) -> Option<[String; 2]> {
+        self.game.world.scripts.host()?.ground_pictures(map)
+    }
+
     /// Whether a script of the scenario listens to the keys ([`Command::PressKey`]).
     pub fn scripts_hear_keys(&self) -> bool {
         let host = self.game.world.scripts.host();
@@ -2257,7 +2288,7 @@ impl HumanSession {
     }
 
     pub fn phase(&self) -> Phase {
-        if self.game.world.game_over.is_some() {
+        if self.game.world.game_over.is_some() || self.gave_up().is_some() {
             Phase::GameOver
         } else if self.watch.is_some() {
             if self.game.world.turn >= 30_001 {
@@ -2781,8 +2812,9 @@ impl HumanSession {
                     let home = self.game.world.units[u.index].home;
                     (
                         u.index,
-                        (home != 0xFF && usize::from(home) < self.game.world.cities.len())
-                            .then_some(usize::from(home)),
+                        (home != crate::NO_HOME
+                            && usize::from(home) < self.game.world.cities.len())
+                        .then_some(usize::from(home)),
                     )
                 })
                 .collect(),
@@ -2908,6 +2940,13 @@ impl HumanSession {
             .collect()
     }
 
+    /// The pictures a script wants beside one of the last of [`HumanView::event_texts`]: the one with which
+    /// [`HumanView::event_serial`] came to `serial`.
+    pub fn pictures_of_event(&self, serial: u64) -> &[crate::scripts::ScriptPicture] {
+        let found = self.event_pictures.iter().find(|(s, _)| *s == serial);
+        found.map_or(&[], |(_, pictures)| pictures)
+    }
+
     /// Takes the event TEXT boxes fired since the last call that the human
     /// may see. Runs after every AI step, round and human input, so boxes
     /// fired by opponents wait for the human's turn in order.
@@ -2917,10 +2956,18 @@ impl HumanSession {
         };
         let civ = self.game.world.civ_name(self.human);
         let start = self.event_cursor.min(events.log.len());
-        for t in &events.log[start..] {
+        for (at, t) in events.log.iter().enumerate().skip(start) {
             if t.shown_to(&civ) {
                 self.event_texts.push(t.text.clone());
                 self.event_serial += 1;
+                let mut pictured = events.pictures.iter();
+                if let Some((_, pictures)) = pictured.find(|(i, _)| *i == at) {
+                    if self.event_pictures.len() == crate::scripts::PICTURED {
+                        self.event_pictures.remove(0);
+                    }
+                    self.event_pictures
+                        .push((self.event_serial, pictures.clone()));
+                }
             }
         }
         self.event_cursor = events.log.len();
@@ -3203,6 +3250,9 @@ impl HumanSession {
     }
 
     pub fn submit(&mut self, request: Request) -> Result<Response, &'static str> {
+        if let Some(why) = self.gave_up() {
+            return Err(why);
+        }
         // What scripts were asked for the person's eyes must not decide. After a step they need not be asked again for them:
         // what a city may build is asked anew where it is ordered.
         self.game.world.scripts.forget(Whom::Order);
@@ -3222,7 +3272,12 @@ impl HumanSession {
         if !step {
             self.game.world.scripts.forget(Whom::Looks);
         }
-        answer
+        let Some(why) = self.gave_up() else {
+            return answer;
+        };
+        self.collect_event_texts();
+        self.revision += 1;
+        Err(why)
     }
 
     fn submit_now(&mut self, request: Request) -> Result<Response, &'static str> {
@@ -3284,6 +3339,7 @@ impl HumanSession {
                 | Command::AnswerEmissary { .. }
                 | Command::AnswerScript { .. }
                 | Command::PressKey { .. }
+                | Command::PickUnit { .. }
                 | Command::AskLongMoves
                 | Command::LiveUnits
                 | Command::LongMove { .. }
@@ -3850,6 +3906,20 @@ impl HumanSession {
                 self.decision = None;
                 self.scripts_have_acted();
             }
+            Command::PickUnit { unit, chosen } => {
+                if self.cursor != self.human || self.decision.is_some() {
+                    return Err("another matter waits first");
+                }
+                if self.long_move_question().is_some() {
+                    return Err("a unit's long move waits for an answer");
+                }
+                self.unit(unit)?;
+                if !self.scripts_hear_units() {
+                    return Err("no script of this game hears of units");
+                }
+                self.game.pick_unit(self.human, unit.slot, chosen)?;
+                self.scripts_have_acted();
+            }
             Command::PressKey { code, unit } => {
                 if self.cursor != self.human || self.decision.is_some() {
                     return Err("another matter waits first");
@@ -3924,6 +3994,11 @@ impl HumanSession {
         }
     }
 
+    /// Why this game cannot go on, nor be saved, if a script of its scenario never came to an end.
+    pub fn gave_up(&self) -> Option<&'static str> {
+        self.game.world.scripts.host()?.gave_up()
+    }
+
     /// Each work item is one AI order, skipped civilization, or atomic round.
     /// Clamped to 256 items. Calling while the human is thinking is a no-op.
     /// The round itself is not yet an interruptible city-phase continuation.
@@ -3936,7 +4011,10 @@ impl HumanSession {
 
     fn play_on_for(&mut self, budget: usize) -> usize {
         let mut steps = 0;
-        while steps < budget.min(256) && self.phase() == Phase::Opponents {
+        while steps < budget.min(256)
+            && self.phase() == Phase::Opponents
+            && self.gave_up().is_none()
+        {
             self.adopt_new_civ(self.cursor);
             if self.cursor == 8 {
                 #[cfg(test)]

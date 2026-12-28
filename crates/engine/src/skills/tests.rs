@@ -1,5 +1,7 @@
 use super::envoys::{Envoys, Mission};
+use super::odds::Odds;
 use super::purse::Purse;
+use super::strike::Strike;
 use super::*;
 use crate::city_production::{HurryQuote, SaleQuote};
 use crate::finance::CityFinance;
@@ -42,6 +44,7 @@ fn field() -> Observation {
     obs.cities.clear();
     obs.city_economy.clear();
     obs.closer = Some(Closer {
+        dies_alone: false,
         damage: Vec::new(),
         walled: Vec::new(),
         objectives: Vec::new(),
@@ -325,6 +328,32 @@ fn only_a_city_worth_its_price_is_gone_for() {
     assert!(!l.turn(&mut skill).is_empty());
 }
 
+/// A scenario may have more kinds of ground than the original's eleven, and close some of them.
+#[test]
+fn an_envoy_knows_every_ground() {
+    let across = |rules: &Rules, terrain: u8| {
+        let mut l = land();
+        l.rules = rules.clone();
+        l.put(0, 10, 8);
+        for row in l.obs.seen.chunks_mut(20) {
+            for tile in row[7..9].iter_mut().flatten() {
+                tile.terrain = terrain;
+            }
+        }
+        let mut skill = l.skill(1, 5000);
+        !l.turn(&mut skill).is_empty()
+    };
+    let open = land().rules;
+    assert!(across(&open, 0) && across(&open, 11) && across(&open, 15));
+    assert!(!across(&open, 10), "the sea");
+    let mut closed = open.clone();
+    let rows = &mut closed.sections.get_mut("TERRAIN").unwrap().rows;
+    rows.resize(16, vec![String::new(); 16]);
+    rows[11].resize(16, String::new());
+    rows[11][15] = "yes".into();
+    assert!(!across(&closed, 11) && across(&closed, 12));
+}
+
 /// The cheapest point first, each city one envoy, the nearest.
 #[test]
 fn each_city_gets_the_nearest_envoy() {
@@ -434,4 +463,319 @@ fn a_computers_city_sells_one_building_a_turn() {
     w.run_city_phase(&rules, city, &mut Default::default())
         .unwrap();
     assert!(ask(&w, 6).is_ok(), "the next turn it may sell again");
+}
+
+// The strike.
+
+/// [`rules`](crate::native_ai::tests::rules) with a Fighter, a Helicopter, a Carrier and a ship that shoots at aircraft;
+/// the type of the first.
+fn air_rules() -> (Rules, u8) {
+    let mut rules = crate::native_ai::tests::rules();
+    let units = &mut rules.sections.get_mut("UNITS").unwrap().rows;
+    // The last four types give their places: no more than eighty are allowed.
+    let first = units.len() - 4;
+    let rows = [
+        "Fighter, nil, 1, 10., 1, 7a, 3d, 2h, 2f, 12, 0, 3, nil, 000000000010001",
+        "Helicopter, nil, 1, 6., 0, 10a, 3d, 2h, 2f, 16, 0, 0, nil, 100000000000001",
+        "Carrier, nil, 2, 5., 0, 1a, 9d, 4h, 2f, 32, 0, 2, nil, 000000010000001",
+        "Cruiser, nil, 2, 5., 0, 6a, 6d, 3h, 2f, 16, 0, 2, nil, 110000000000001",
+    ];
+    for (i, row) in rows.iter().enumerate() {
+        units[first + i] = row.split(',').map(|f| f.trim().to_string()).collect();
+    }
+    (rules, first as u8)
+}
+
+struct Sky {
+    rules: Rules,
+    fighter: u8,
+    obs: Observation,
+}
+
+/// Our city at (4, 8), the enemy's 5, a major objective, at (12, 8), with one weak soldier in it.
+fn sky() -> Sky {
+    let (rules, fighter) = air_rules();
+    let mut obs = field();
+    obs.cities = vec![city(2, 1, 4, 8), city(5, 2, 12, 8)];
+    closer(&mut obs).objectives = vec![(5, 3)];
+    let mut s = Sky {
+        rules,
+        fighter,
+        obs,
+    };
+    s.put(9, 2, 1, (12, 8), 0);
+    s
+}
+
+impl Sky {
+    fn put(&mut self, index: usize, owner: u8, type_id: u8, (x, y): (u16, u16), moves: u32) {
+        self.obs.units.push(UnitView {
+            index,
+            type_id,
+            owner,
+            x,
+            y,
+            moves_left: moves * self.obs.movement_parts,
+            veteran: false,
+        });
+        self.obs.units.sort_by_key(|u| u.index);
+    }
+
+    /// What the skill orders for one turn, carried out: an attack on the city is won.
+    fn turn(&mut self, skill: &mut Strike) -> Vec<Order> {
+        let mut given = Vec::new();
+        while let Some(order) = skill.order(&self.obs) {
+            given.push(order);
+            assert!(given.len() < 60, "{given:?}");
+            let parts = self.obs.movement_parts;
+            let mut result = OrderResult::Moved;
+            if let Order::Move { unit, to } = order {
+                let foe = (self.obs.units.iter()).position(|u| u.owner != 1 && (u.x, u.y) == to);
+                if let Some(i) = foe {
+                    self.obs.units.remove(i);
+                    result = OrderResult::Attacked { won: true };
+                }
+                let helicopter = self.fighter + 1;
+                let u = self.obs.units.iter_mut().find(|u| u.index == unit).unwrap();
+                if foe.is_none() {
+                    (u.x, u.y) = to;
+                }
+                u.moves_left -= parts;
+                let home =
+                    (self.obs.cities.iter()).any(|c| c.owner == 1 && (c.x, c.y) == (u.x, u.y));
+                if home || foe.is_some() && u.type_id == helicopter {
+                    u.moves_left = 0;
+                }
+            }
+            if let Order::OccupyCity { unit, city } = order {
+                let c = self
+                    .obs
+                    .cities
+                    .iter_mut()
+                    .find(|c| c.index == city)
+                    .unwrap();
+                c.owner = 1;
+                let u = self.obs.units.iter_mut().find(|u| u.index == unit).unwrap();
+                (u.x, u.y, u.moves_left) = (c.x, c.y, 0);
+            }
+            self.obs.last_result = Some(result);
+        }
+        given
+    }
+
+    fn at(&self, unit: usize) -> (u16, u16) {
+        let u = self.obs.units.iter().find(|u| u.index == unit).unwrap();
+        (u.x, u.y)
+    }
+}
+
+const CITY: (u16, u16) = (12, 8);
+
+fn attacks(given: &[Order]) -> usize {
+    let at = |o: &&Order| matches!(o, Order::Move { to, .. } if *to == CITY);
+    given.iter().filter(at).count()
+}
+
+#[test]
+fn a_fighter_strikes_and_is_home_the_same_day() {
+    // Three steps there, the attack, three back: seven moves. With six it stays.
+    for (moves, goes) in [(7, true), (6, false)] {
+        let mut s = sky();
+        let fighter = s.fighter;
+        s.put(0, 1, fighter, (4, 8), moves);
+        let given = s.turn(&mut Strike::new(&s.rules, 20));
+        assert_eq!(attacks(&given), usize::from(goes), "{moves}: {given:?}");
+        assert_eq!(s.at(0), (4, 8));
+    }
+    // A Carrier nearer to the city is a home too.
+    let mut s = sky();
+    let fighter = s.fighter;
+    s.put(0, 1, fighter, (4, 8), 6);
+    s.put(1, 1, fighter + 2, (8, 8), 0);
+    assert_eq!(attacks(&s.turn(&mut Strike::new(&s.rules, 20))), 1);
+    assert_eq!(s.at(0), (8, 8));
+}
+
+#[test]
+fn it_attacks_at_the_chance_it_is_given_and_no_friend() {
+    let given = |least: u8, change: &dyn Fn(&mut Sky)| {
+        let mut s = sky();
+        let fighter = s.fighter;
+        s.put(0, 1, fighter, (4, 8), 10);
+        change(&mut s);
+        let given = s.turn(&mut Strike::new(&s.rules, least));
+        assert_eq!(
+            given.is_empty(),
+            attacks(&given) == 0,
+            "nobody goes for nothing"
+        );
+        attacks(&given)
+    };
+    let odds = |s: &Sky| {
+        let of = |i: usize| s.obs.units.iter().find(|u| u.index == i).unwrap();
+        Odds::new(&s.rules).chance(&s.obs, of(0), of(9), None)
+    };
+    let strong = |s: &mut Sky| {
+        let i = s.obs.units.iter().position(|u| u.index == 9).unwrap();
+        s.obs.units[i].type_id = s.fighter + 3;
+    };
+    let mut s = sky();
+    let fighter = s.fighter;
+    s.put(0, 1, fighter, (4, 8), 10);
+    strong(&mut s);
+    let chance = (odds(&s) * 100.) as u8;
+    assert!((1..90).contains(&chance), "{chance}");
+    assert_eq!(given(chance, &strong), 1);
+    assert_eq!(given(chance + 1, &strong), 0);
+    assert_eq!(given(1, &|s| closer(&mut s.obs).friends = vec![2]), 0);
+}
+
+/// It stays where it struck, takes the city on the next day, and only a helicopter does.
+#[test]
+fn a_helicopter_takes_the_empty_city() {
+    let mut s = sky();
+    let helicopter = s.fighter + 1;
+    s.put(0, 1, helicopter, (4, 8), 6);
+    let mut skill = Strike::new(&s.rules, 20);
+    assert_eq!(attacks(&s.turn(&mut skill)), 1);
+    assert_eq!(s.obs.cities[1].owner, 2);
+    s.obs.turn += 1;
+    s.obs.units[0].moves_left = 6 * s.obs.movement_parts;
+    let take = Order::OccupyCity { unit: 0, city: 5 };
+    assert!(s.turn(&mut skill).contains(&take));
+
+    let mut s = sky();
+    s.obs.units.clear();
+    let fighter = s.fighter;
+    s.put(0, 1, fighter, (10, 8), 10);
+    let given = s.turn(&mut Strike::new(&s.rules, 20));
+    assert!(!given.contains(&take) && attacks(&given) == 0, "{given:?}");
+    assert_eq!(s.at(0), (4, 8), "home");
+}
+
+#[test]
+fn a_refused_step_is_not_tried_again() {
+    let mut s = sky();
+    let fighter = s.fighter;
+    s.put(0, 1, fighter, (4, 8), 10);
+    let mut skill = Strike::new(&s.rules, 20);
+    let Some(Order::Move { to, .. }) = skill.order(&s.obs) else {
+        panic!()
+    };
+    s.obs.last_result = Some(OrderResult::Rejected("no"));
+    let Some(Order::Move { to: other, .. }) = skill.order(&s.obs) else {
+        panic!()
+    };
+    assert_ne!(to, other);
+}
+
+/// The odds from the air are those the engine fights with, wherever nothing is hidden.
+#[test]
+fn the_odds_in_the_air_are_the_engines() {
+    let (rules, fighter) = air_rules();
+    let plain = crate::native_ai::tests::rules();
+    let mut w = crate::newgame::generate(Default::default(), &plain).unwrap();
+    w.human_mask = 0;
+    let (civ, foe) = (w.living_civs()[0], w.living_civs()[1]);
+    let (x, y) = (w.units.iter().find(|u| u.owner == foe))
+        .map(|u| (u.x, u.y))
+        .unwrap();
+    let template = w.units[0].clone();
+    w.units.clear();
+    let slot = w.create_city(&plain, foe, x, y).unwrap();
+    let mut seen = 0;
+    for in_city in [true, false] {
+        if !in_city {
+            w.cities[slot].city_id = 0;
+        }
+        // Rested, and with a third of a move left, which weakens the attack.
+        for (by, left) in [
+            (fighter, 30),
+            (fighter, 1),
+            (fighter + 1, 30),
+            (fighter + 1, 1),
+        ] {
+            for (kind, veteran) in [
+                (1, false),
+                (1, true),
+                (fighter, false),
+                (fighter + 1, false),
+                (fighter + 3, true),
+            ] {
+                let unit = |id, owner, type_id, veteran| {
+                    let mut u = template.clone();
+                    (u.id, u.owner, u.type_id, u.x, u.y) = (id, owner, type_id, x, y);
+                    (u.veteran, u.orders, u.damage) = (veteran, if in_city { 2 } else { 0xff }, 0);
+                    u.moves_left = left;
+                    u
+                };
+                w.units = vec![unit(1, civ, by, false), unit(2, foe, kind, veteran)];
+                let (nx, _) = w
+                    .map
+                    .stored_index(x + 2, y)
+                    .map_or((x - 2, y), |_| (x + 2, y));
+                w.units[0].x = nx;
+                let mut obs = w.observe(&rules, civ, None);
+                obs.closer = field().closer;
+                obs.cities.retain(|c| c.index != slot);
+                let i = obs.index(x.into(), y.into()).unwrap();
+                obs.seen[i] = Some(TileView {
+                    terrain: w.map.terrain[w.map.stored_index(x, y).unwrap()],
+                    river: w.map.river[w.map.stored_index(x, y).unwrap()],
+                    special: false,
+                    road: false,
+                    rail: false,
+                });
+                if in_city {
+                    obs.cities.push(city(slot, foe, x, y));
+                }
+                let find = |i: usize| obs.units.iter().find(|u| u.index == i);
+                let (Some(a), Some(d)) = (find(0), find(1)) else {
+                    continue;
+                };
+                let ours = Odds::new(&rules).chance(&obs, a, d, None);
+                let mut won = 0;
+                for seed in 0..400 {
+                    let mut trial = w.clone();
+                    trial.combat_rng = crate::combat::CrtRand::new(seed * 7919 + 1);
+                    won += i32::from(trial.attack(&rules, 0, x, y).unwrap().outcome.attacker_won);
+                }
+                let theirs = f64::from(won) / 400.;
+                assert!(
+                    (ours - theirs).abs() < 0.09,
+                    "{by} {left} on {kind} {in_city}: {ours} {theirs}"
+                );
+                seen += 1;
+            }
+        }
+    }
+    assert!(seen >= 36, "{seen}");
+}
+
+/// Of targets worth the same, the same one is chosen every time.
+#[test]
+fn the_same_board_gets_the_same_orders() {
+    let play = || {
+        let mut s = sky();
+        let fighter = s.fighter;
+        s.obs.units.clear();
+        for i in 0..12 {
+            s.put(
+                20 + i,
+                2,
+                1,
+                (8 + 2 * (i as u16 % 4), 2 + 4 * (i as u16 / 4)),
+                0,
+            );
+        }
+        for i in 0..3 {
+            s.put(i, 1, fighter, (4, 8), 10);
+        }
+        s.turn(&mut Strike::new(&s.rules, 20))
+    };
+    let first = play();
+    assert!(first.len() > 6);
+    for _ in 0..20 {
+        assert_eq!(play(), first);
+    }
 }

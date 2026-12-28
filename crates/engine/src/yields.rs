@@ -116,7 +116,7 @@ impl WorldState {
             | if self.map.special[i] { 0x40 } else { 0 }
             | if self.map.river[i] { 0x80 } else { 0 };
         let t = self.map.ground(i);
-        let row = self.resource_at(byte0, x, y) * 11 + t;
+        let row = self.resource_row(rules, self.resource_at(byte0, x, y), t);
         let f = self.map.improvements[i];
         let centre = f & 0xC2 == 2;
         let civ = (city.owner & 0x0F) as u8;
@@ -508,7 +508,8 @@ pub(crate) mod tests {
                 .enumerate()
                 .map(|(i, u)| {
                     let mut unit = unit0.clone();
-                    (unit.type_id, unit.owner, unit.home) = (u[0] as u8, u[1] as u8, u[2] as u8);
+                    (unit.type_id, unit.owner, unit.home) =
+                        (u[0] as u8, u[1] as u8, crate::home_of_byte(u[2] as u8));
                     unit.id = if u[3] == 1 { i as u32 + 1 } else { 0 };
                     let home = &world.cities[u[2] as usize];
                     (unit.x, unit.y, unit.stack_pos) = (home.x, home.y, i as u16);

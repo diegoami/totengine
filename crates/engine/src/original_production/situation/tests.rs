@@ -72,7 +72,7 @@ fn unit(row: &mut Row<'_>) -> UnitSlot {
         kind: row.take(),
         landmass: row.take(),
         flags: row.take(),
-        home: row.take(),
+        home: crate::home_of_byte(row.take()),
     }
 }
 

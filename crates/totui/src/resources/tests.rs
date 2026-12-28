@@ -360,7 +360,7 @@ fn a_file_in_a_subfolder_borrows_from_the_folder_above() {
     let from = |r: &Resources, key: &str| r.sources.get(key).map(|s| s.relative.clone());
     let (lent, files) = Resources::load_scenario(&f.0, "Story/SCN/one.scn").unwrap();
     assert_eq!(files.lent_by.as_deref(), Some("Story"));
-    assert!(files.events.is_some() && files.bytes == b"one");
+    assert!(files.events.first.is_some() && files.bytes == b"one");
     assert_eq!(from(&lent, "rules").unwrap(), "Story/Rules.txt");
     assert_eq!(from(&lent, "events").unwrap(), "Story/Events.txt");
     assert_eq!(from(&lent, "units").unwrap(), "Story/Units.bmp");
@@ -369,7 +369,7 @@ fn a_file_in_a_subfolder_borrows_from_the_folder_above() {
     // As it was before: the root's Rules and no events.
     let (alone, files) =
         Resources::load_scenario_inputs(&f.0, "Story/SCN/one.scn", None, false).unwrap();
-    assert!(files.lent_by.is_none() && files.events.is_none());
+    assert!(files.lent_by.is_none() && files.events.first.is_none());
     assert_eq!(from(&alone, "rules").unwrap(), "Rules.txt");
     assert_ne!(alone.scenario_identity(), lent.scenario_identity());
 
@@ -379,7 +379,7 @@ fn a_file_in_a_subfolder_borrows_from_the_folder_above() {
     assert_eq!(from(&own, "units").unwrap(), "Story/SCN/Units.bmp");
     put("Story/SCN/Rules.txt", b"@COSMIC\n5\n");
     let (own, files) = Resources::load_scenario(&f.0, "Story/SCN/one.scn").unwrap();
-    assert!(files.lent_by.is_none() && files.events.is_none());
+    assert!(files.lent_by.is_none() && files.events.first.is_none());
     assert_eq!(from(&own, "rules").unwrap(), "Story/SCN/Rules.txt");
     put("Bare/two.scn", b"two");
     let (_, files) = Resources::load_scenario(&f.0, "Bare/two.scn").unwrap();

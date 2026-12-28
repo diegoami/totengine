@@ -335,9 +335,9 @@ fn ground_row(map: u8, kind: u8) -> usize {
     engine::several_maps::ground_row(map.into()) + usize::from(kind)
 }
 
-/// The row of a terrain with a resource: the two resources follow the terrains, eleven each, as the city's yields read them.
-fn yield_row(map: u8, kind: u8, resource: u8) -> usize {
-    ground_row(map, kind) + 11 * usize::from(resource)
+/// The row of a terrain with a resource, as the cities of this game read it.
+fn yield_row(rules: &Rules, w: &WorldState, (map, kind, resource): (u8, u8, u8)) -> usize {
+    w.resource_row(rules, resource.into(), ground_row(map, kind))
 }
 
 /// One name of an object, or of one of the shelves that `civ` and `totpp` hold.
@@ -421,7 +421,7 @@ pub fn get(shared: &Shared, lua: &Lua, w: &WorldState, of: &Value, key: &Value) 
             kind,
             resource,
         } => {
-            let row = yield_row(map, kind, resource);
+            let row = yield_row(rules, w, (map, kind, resource));
             match name {
                 "map" => int(map),
                 "type" => int(kind),
@@ -491,14 +491,17 @@ pub fn get(shared: &Shared, lua: &Lua, w: &WorldState, of: &Value, key: &Value) 
                 "z" => int(engine::several_maps::map_of(u.y) as i64),
                 "owner" => some(lua, tribe(u.owner.into())),
                 "ownerId" => int(u.owner),
-                "homeCity" => some(lua, (u.home != 0xff).then_some(Obj::City(u.home.into()))),
+                "homeCity" => some(
+                    lua,
+                    (u.home != engine::NO_HOME).then_some(Obj::City(u.home)),
+                ),
                 "damage" => int(u.damage as i8),
                 "hitpoints" => int(hit_points(rules, &u)),
                 "moveSpent" => {
                     let all = w.movement_allowance(rules, kind, u.owner, u.damage);
                     int(all.saturating_sub(u.moves_left) as i8)
                 }
-                "attackSpent" => int(0),
+                "attackSpent" => int(w.attacks_made(slot.into())),
                 "order" => int(u.orders as i8),
                 "attributes" => int(attributes(&u)),
                 "carriedBy" => {
@@ -780,7 +783,10 @@ fn unit_type(lua: &Lua, w: &WorldState, rules: &Rules, id: usize, name: &str) ->
         "useTransport" => mask(c::TRANSPORT_USE, 0),
         "nativeTransport" => mask(c::TRANSPORT_OWN, 0),
         "advancedFlags" => mask(c::FURTHER_FLAGS, 0),
-        "attacksPerTurn" => int(0),
+        // Nil where the rules have no such table (*static*, `0x1000dd9c`), and then it cannot be set either.
+        "attacksPerTurn" if rules.section("ATTACKS").is_some() => {
+            int(cells::number(rules, "ATTACKS", id / 10, id % 10))
+        }
         _ => Ok(Value::Nil),
     }
 }
@@ -1077,7 +1083,7 @@ pub fn set(
             let amount = number()?;
             shared.write_cell(
                 "TERRAIN",
-                yield_row(map, kind, resource),
+                yield_row(&shared.rules(), w, (map, kind, resource)),
                 column,
                 amount.to_string(),
             );
@@ -1124,8 +1130,8 @@ pub fn set(
                 "veteran" => u.veteran = truth(value),
                 "homeCity" => {
                     u.home = match (value, object(value)) {
-                        (Value::Nil, _) => 0xff,
-                        (_, Some(Obj::City(id))) => id as u8,
+                        (Value::Nil, _) => engine::NO_HOME,
+                        (_, Some(Obj::City(id))) => id,
                         _ => return Err(expected("city", value)),
                     }
                 }
@@ -1156,8 +1162,7 @@ pub fn set(
                 }
                 "domainSpec" => u.work = number()? as u8,
                 "visibility" => w.script_set_noticed(slot, number()? as u8),
-                // There is no patch of attacks per turn here.
-                "attackSpent" => {}
+                "attackSpent" => w.set_attacks_made(slot, number()? as u8),
                 _ => return refused(),
             }
         }
@@ -1386,7 +1391,11 @@ fn set_unit_type(
         "useTransport" => ("UNITS_ADVANCED", c::TRANSPORT_USE, mask(16)?),
         "nativeTransport" => ("UNITS_ADVANCED", c::TRANSPORT_OWN, mask(16)?),
         "advancedFlags" => ("UNITS_ADVANCED", c::FURTHER_FLAGS, mask(8)?),
-        "attacksPerTurn" => return Ok(()),
+        "attacksPerTurn" if shared.rules().section("ATTACKS").is_some() => {
+            let attacks = (number()? as u8).to_string();
+            shared.write_cell("ATTACKS", id / 10, id % 10, attacks);
+            return Ok(());
+        }
         _ => return Err(no_such(name, "unit type")),
     };
     shared.write_cell(table, id, column, text);

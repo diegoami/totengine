@@ -81,6 +81,16 @@ fn every_way_through_a_game_is_the_same_game() {
             tick(&mut told);
         }
         let end = board(&told);
+        // Whoever went away finds the result, told in full or gone to at once; the game waits behind it.
+        let stays = |c: &mut Client| {
+            let held = world(c);
+            for _ in 0..40 {
+                tick(c);
+            }
+            assert!(matches!(c.modal, Some(Modal::Ending(_))), "{}", c.status);
+            assert_eq!(world(c), held, "{line}");
+        };
+        stays(&mut told);
 
         let mut c = client();
         start(&mut c, &format!("{line}|--turn=2|--speed=1")).unwrap();
@@ -111,7 +121,7 @@ fn every_way_through_a_game_is_the_same_game() {
         key(&mut c, "End");
         arrive(&mut c);
         assert_eq!((turn(&c), board(&c)), (3, end), "{line}");
-        assert!(matches!(c.modal, Some(Modal::Ending(_))), "{}", c.status);
+        stays(&mut c);
         // The log has all that happened on the way, as if it had been told.
         assert!(told
             .notice_log

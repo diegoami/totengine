@@ -1,0 +1,27 @@
+[
+ [
+  "resources of sixteen grounds by eleven",
+  "if sixteen { 16 } else { 11 }",
+  "if sixteen { 11 } else { 11 }"
+ ],
+ [
+  "older games are read anew",
+  "self.corrections & SIXTEEN_GROUNDS != 0",
+  "self.corrections & SIXTEEN_GROUNDS == 0 || true"
+ ],
+ [
+  "the first map speaks for all",
+  "has_sixteen(rules, ground / GROUND_APART)",
+  "has_sixteen(rules, 0)"
+ ],
+ [
+  "other maps keep 33 rows",
+  "add_rows(rules, 48);",
+  "add_rows(rules, 33);"
+ ],
+ [
+  "other maps count in a game on one",
+  "(1..maps).any(",
+  "(1..4).any("
+ ]
+]

@@ -355,6 +355,7 @@ pub fn tip_draws(route: &[RouteStep], tip: &Tip) -> Vec<Draw> {
 /// How long the pointer must rest before a tip shows, in both clients.
 pub const TIP_DELAY_MS: u128 = 450;
 mod pedia;
+mod reading;
 mod reports;
 mod routes;
 /// One opt-in enhancement toggle on the settings screen (#284).
@@ -407,6 +408,8 @@ enum Modal {
         title: &'static str,
         lines: Vec<String>,
     },
+    /// An author's words, by pages.
+    Reading(reading::Reading),
     /// The keyboard help overlay (#284): original keys plus our additions.
     Help,
     Contacts,
@@ -699,6 +702,8 @@ enum Action {
     ScenarioCiv(usize),
     /// The rules a scenario asks ToTPP for, followed or not.
     TotppRules,
+    /// The next of the levels the scenario's author made files for.
+    AuthorLevel,
     /// Opens the page that gives each civ of a watched scenario its own bot, and the choices on it.
     Seats(seats::Choice),
     Civs,
@@ -889,6 +894,16 @@ fn still_asked(decision: &Decision) -> &'static str {
 /// word-wrapped to the dialog, at most [`EVENT_BOX_LINES`] (Macro.txt allows
 /// ten lines of 255 characters; longer boxes end with an ellipsis).
 fn event_box_lines(text: &str) -> Vec<String> {
+    let mut lines = event_lines(text);
+    if lines.len() > EVENT_BOX_LINES {
+        lines.truncate(EVENT_BOX_LINES - 1);
+        lines.push("…".into());
+    }
+    lines
+}
+
+/// The same, however long it is.
+fn event_lines(text: &str) -> Vec<String> {
     let mut lines: Vec<String> = text
         .lines()
         .flat_map(|l| {
@@ -902,10 +917,6 @@ fn event_box_lines(text: &str) -> Vec<String> {
         .collect();
     while lines.last().is_some_and(String::is_empty) {
         lines.pop();
-    }
-    if lines.len() > EVENT_BOX_LINES {
-        lines.truncate(EVENT_BOX_LINES - 1);
-        lines.push("…".into());
     }
     lines
 }
@@ -931,8 +942,17 @@ pub struct Client {
     notice_unread: bool,
     /// Scenario event TEXT boxes (#326) waiting to open, oldest first, and
     /// the session's `event_serial` already taken into the queue.
-    event_boxes: Vec<String>,
+    event_boxes: Vec<(String, Vec<engine::scripts::ScriptPicture>)>,
+    /// The unit the person has chosen last, and that of which the scripts have heard in this turn.
+    clicked: Option<Entity>,
+    told_unit: Option<(Entity, i16)>,
+    /// The sheets that scripts have chosen for the ground of each map, as they are shown.
+    ground_shown: Vec<Option<[String; 2]>>,
+    /// Those with pictures, which open a box although they stand in the list of events.
+    picture_boxes: Vec<(String, Vec<engine::scripts::ScriptPicture>)>,
     event_seen: u64,
+    /// A scenario has begun and its opening is not read yet.
+    opening: bool,
     /// The turn's news of meltdowns and warming, waiting for its one box.
     news: Vec<String>,
     /// How much of the engine's news of the other civs' moves has been taken up, and what still waits for its
@@ -1053,6 +1073,10 @@ impl Client {
             notice_turn: None,
             notice_unread: false,
             event_boxes: Vec::new(),
+            picture_boxes: Vec::new(),
+            clicked: None,
+            told_unit: None,
+            ground_shown: Vec::new(),
             ending_seen: None,
             warning_seen: None,
             scenario_end: result::ScenarioEnd::default(),
@@ -1062,6 +1086,7 @@ impl Client {
             dispatch_seen: 0,
             dispatches: Vec::new(),
             event_seen: 0,
+            opening: false,
             saves,
             options,
             // An explicit home (e.g. CIVTOT_HOME) wins; otherwise the last
@@ -1273,8 +1298,11 @@ impl Client {
             }) => self.open_emissary(id, civ, key, gold, about),
             Some(Decision::Script { id, question }) => {
                 let serial = self.view().map_or(0, |v| v.event_serial);
-                if self.event_boxes.is_empty() && serial == self.event_seen {
-                    self.open_script_box(id, question);
+                if self.event_boxes.is_empty()
+                    && self.picture_boxes.is_empty()
+                    && serial == self.event_seen
+                {
+                    self.open_script_box(Some(id), question);
                 }
             }
             None => self.open_long_move(),
@@ -1365,7 +1393,11 @@ impl Client {
         self.notice_turn = None;
         self.notice_unread = false;
         self.event_boxes.clear();
+        self.picture_boxes.clear();
+        (self.clicked, self.told_unit) = (None, None);
+        self.ground_shown.clear();
         self.event_seen = 0;
+        self.opening = false;
         self.news.clear();
         self.dispatch_seen = 0;
         self.dispatches.clear();
@@ -1383,27 +1415,35 @@ impl Client {
                 .unwrap_or(usize::MAX)
                 .min(v.event_texts.len());
             let turn = v.observation.turn;
-            for t in &v.event_texts[v.event_texts.len() - new..] {
+            let session = self.loaded.as_ref().map(|l| &l.session);
+            let last = v.event_texts.len();
+            for (i, t) in v.event_texts.iter().enumerate().skip(last - new) {
+                let serial = v.event_serial - (last - 1 - i) as u64;
+                let pictures = session.map(|s| s.pictures_of_event(serial).to_vec());
                 let first = (t.lines().map(|l| unmarked(l.trim()).trim())).find(|l| !l.is_empty());
                 self.notice_log.push((
                     turn,
                     format!("Event: {}", first.unwrap_or("(empty message)")),
                 ));
-                self.event_boxes.push(t.clone());
+                self.event_boxes
+                    .push((t.clone(), pictures.unwrap_or_default()));
             }
             let excess = self.notice_log.len().saturating_sub(MESSAGE_LOG_CAP);
             self.notice_log.drain(..excess);
             self.event_seen = v.event_serial;
         }
         if self.watching() {
-            for words in std::mem::take(&mut self.event_boxes) {
+            for (words, _) in std::mem::take(&mut self.event_boxes) {
                 self.tell_event(&words);
             }
             return;
         }
         if self.own_list() {
-            for words in std::mem::take(&mut self.event_boxes) {
+            for (words, pictures) in std::mem::take(&mut self.event_boxes) {
                 self.list_event(v, &words);
+                if !pictures.is_empty() {
+                    self.picture_boxes.push((words, pictures));
+                }
             }
         }
         if self.modal.is_some()
@@ -1412,6 +1452,12 @@ impl Client {
         {
             return;
         }
+        while !self.picture_boxes.is_empty() {
+            let (text, pictures) = self.picture_boxes.remove(0);
+            if self.open_told_box(&text, pictures) {
+                return;
+            }
+        }
         if self.event_boxes.is_empty() {
             // What a script told before it asks has been said now.
             if matches!(v.decision, Some(Decision::Script { .. })) {
@@ -1419,7 +1465,10 @@ impl Client {
             }
             return;
         }
-        let text = self.event_boxes.remove(0);
+        let (text, pictures) = self.event_boxes.remove(0);
+        if self.open_told_box(&text, pictures) {
+            return;
+        }
         self.open(Modal::Notice {
             title: "Scenario event",
             lines: event_box_lines(&text),
@@ -1452,6 +1501,7 @@ impl Client {
         self.open_dispatches(&v);
         self.open_news(&v);
         self.sync_event_boxes(&v);
+        self.read_the_opening(&v);
         if !new {
             return;
         }
@@ -2119,6 +2169,8 @@ impl Client {
             self.pending_city_click = None;
         }
         let result = self.handle(input.clone(), id);
+        self.tell_of_unit();
+        self.sync_ground();
         if was_overlay && self.modal.is_none() && !self.city_open {
             self.focus_end_if_idle();
         }
@@ -2201,6 +2253,10 @@ impl Client {
                             self.advancing = false;
                             self.schedule_turn_from_inspection();
                             self.status=match self.view().unwrap().phase {Phase::Human=>"Your turn. Choose actions or resolve the required choice.",Phase::Eliminated=>"Your civilization has no units or cities. Load a checkpoint or start a new game.",Phase::TurnLimit=>"Turn limit reached. Save a checkpoint to preserve this game.",Phase::GameOver=>"Game over. You can save a checkpoint, load a game or start a new game.",Phase::Opponents=>"Opponents playing"}.into();
+                            let ended = self.loaded.as_ref().and_then(|l| l.session.gave_up());
+                            if let Some(why) = ended {
+                                self.status = why.into();
+                            }
                             self.required();
                         }
                     }
@@ -2388,6 +2444,7 @@ impl Client {
                             | Action::ReplyToTalks(..)
                             | Action::Tick(_)
                             | Action::ScriptText(_)
+                            | Action::Page(-1)
                     ) {
                         return self.action(b.action.clone());
                     }
@@ -2457,6 +2514,9 @@ impl Client {
                 }
                 "PageDown" | "PageUp" if matches!(self.modal, Some(Modal::Script(_))) => {
                     self.action(Action::ScriptText(if key == "PageDown" { 1 } else { -1 }))
+                }
+                "ArrowLeft" | "ArrowRight" if matches!(self.modal, Some(Modal::Reading(_))) => {
+                    self.action(Action::Page(if key == "ArrowRight" { 1 } else { -1 }))
                 }
                 "PageDown" => self.action(Action::Page(1)),
                 "PageUp" => self.action(Action::Page(-1)),
@@ -2673,6 +2733,11 @@ impl Client {
                     }
                 }
             }
+            Action::AuthorLevel => {
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    choice.level = (choice.level + 1) % choice.levels.len().max(1);
+                }
+            }
             Action::TotppRules => {
                 if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                     choice.totpp_rules = !choice.totpp_rules;
@@ -2868,6 +2933,11 @@ impl Client {
             }
             Action::Slot(name) => self.entry = name,
             Action::Page(delta) => {
+                if let Some(Modal::Reading(reading)) = &mut self.modal {
+                    reading.turn(delta);
+                    self.focus_button = 0;
+                    return Ok(());
+                }
                 let last = if matches!(self.modal, Some(Modal::Messages)) {
                     self.notice_log.len().saturating_sub(1) / MESSAGE_ROWS
                 } else if matches!(self.modal, Some(Modal::Load)) {
@@ -2883,6 +2953,7 @@ impl Client {
                     self.page = self.page.saturating_add_signed(delta as isize).min(last)
                 }
             }
+            Action::Accept if matches!(self.modal, Some(Modal::Reading(_))) => self.read_on(),
             Action::Accept => {
                 let modal = self.modal.clone().ok_or("No dialog to accept")?;
                 match self.route_accept(&modal)? {
@@ -2936,6 +3007,7 @@ impl Client {
                     | Modal::Government { .. }
                     | Modal::Science
                     | Modal::Notice { .. }
+                    | Modal::Reading(_)
                     | Modal::Help
                     | Modal::Contacts
                     | Modal::Talks
@@ -3449,6 +3521,9 @@ impl Client {
                     }
                     Modal::Save => {
                         let l = self.loaded.as_ref().ok_or("Start a game first")?;
+                        if let Some(why) = l.session.gave_up() {
+                            return Err(why.into());
+                        }
                         let checkpoint = l.session.checkpoint(&l.identity);
                         if let Some(snapshot) = &l.scenario_snapshot {
                             storage::save_scenario(
@@ -3522,6 +3597,7 @@ impl Client {
                 self.modal = None;
                 self.required();
             }
+            Action::Cancel if matches!(self.modal, Some(Modal::Reading(_))) => self.stop_reading(),
             Action::Cancel => {
                 if matches!(self.modal, Some(Modal::Talks)) {
                     let Some(Decision::Talks { id, stage, .. }) =
@@ -3875,6 +3951,7 @@ impl Client {
                 self.select_at(at)?;
             }
             Action::Unit(unit) => {
+                self.clicked = Some(unit);
                 let v = self.view().ok_or("Start a game first")?;
                 if !v.units.contains(&unit) {
                     return Err("Unit selection changed".into());
@@ -4186,6 +4263,11 @@ impl Client {
         if enemy && ocean && domain == Some(0) {
             // The original refuses this without a message (#564).
             return Err("Ground units cannot attack at sea.".into());
+        }
+        let rules = &self.loaded.as_ref().unwrap().resources.rules;
+        if enemy && rules.unit_attack(u.type_id as usize) == Some(0) {
+            // The game would refuse it without a reason, after the box had asked for it.
+            return Err("This unit cannot attack.".into());
         }
         let amphibious = self
             .loaded
@@ -4990,6 +5072,8 @@ impl Client {
                         Modal::Rates { .. } => "Apply rates [Enter]",
                         Modal::Revolution => "Yes, revolt [Enter]",
                         Modal::GoToTurn => "Go [Enter]",
+                        Modal::Reading(r) if !r.last() => "Next [Enter]",
+                        Modal::Reading(_) => "Close [Enter]",
                         Modal::Science
                         | Modal::Notice { .. }
                         | Modal::Help
@@ -5024,6 +5108,9 @@ impl Client {
                     .into(),
                     Action::Accept,
                 );
+            }
+            if matches!(modal, Modal::Reading(r) if !r.first()) {
+                add(462., 595., 90., 40., "Back [←]".into(), Action::Page(-1));
             }
             if matches!(modal, Modal::GoToTurn) {
                 let (matters, end) = (watch::Key::Matters, watch::Key::End);
@@ -5079,6 +5166,7 @@ impl Client {
                         Modal::Scenarios | Modal::OriginalSaves => "Close [Esc]",
                         Modal::Science
                         | Modal::Notice { .. }
+                        | Modal::Reading(_)
                         | Modal::Help
                         | Modal::Contacts
                         | Modal::Messages
@@ -5513,6 +5601,7 @@ impl Client {
                     Modal::Government { .. } => "Choose a government",
                     Modal::Science => "Science advisor",
                     Modal::Notice { title, .. } => title,
+                    Modal::Reading(_) => "Message",
                     Modal::Help => "Keys",
                     Modal::Contacts => "Foreign Minister",
                     Modal::Talks => "Peace talks",
@@ -5820,7 +5909,8 @@ impl Client {
         } else {
             self.opponent_work_running()
         };
-        if advancing && !watching {
+        // An open box or the city window has the place; the band says the same.
+        if advancing && !watching && self.modal.is_none() && !self.city_open {
             let start = draws.len();
             style::modal(&mut draws, 212., 360., 460., 52., self.loaded.is_some());
             draws.push(text(

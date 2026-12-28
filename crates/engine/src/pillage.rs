@@ -937,7 +937,7 @@ mod tests {
         let u = &mut w.units[slot];
         (u.type_id, u.owner, u.id) = (typ, owner, 100 + slot as u32);
         (u.x, u.y, u.orders) = (x, y, 0xFF);
-        (u.goto, u.damage, u.work, u.carrier, u.home) = (None, 0, 0, None, 255);
+        (u.goto, u.damage, u.work, u.carrier, u.home) = (None, 0, 0, None, crate::NO_HOME);
         (u.veteran, u.moved, u.paradropped) = (false, false, false);
         u.moves_left = allowance;
         (w, slot, here)

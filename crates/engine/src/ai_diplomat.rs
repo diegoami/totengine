@@ -64,7 +64,7 @@ pub struct DiplomatInputs {
     pub city_count: usize,
     /// The unit record's byte `+0x12`: its remainder mod 3 against the slot's
     /// sets the distance penalty of a parity-class foreign city.
-    pub record_b12: u8,
+    pub record_b12: u16,
 }
 
 /// What the section answers and writes.
@@ -475,7 +475,7 @@ mod tests {
                     .unwrap(),
                 landmass_count: landmass_count as u8,
                 city_count: globals[0].parse().unwrap(),
-                record_b12: unit[10] as u8,
+                record_b12: unit[10] as u16,
             };
             let before_orders = w.units[slot].orders;
             let before_goto = w.units[slot].goto;

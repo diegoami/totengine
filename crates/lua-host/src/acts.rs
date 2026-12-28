@@ -502,14 +502,68 @@ pub fn act(
             let (city, at) = (a.city(w, 0)?, a.place(1)?);
             yes(ground.play()?.script_relocate_city(city, at))
         }
-        "addTradeRoute" | "popTradeRoute" | "removeTradeRoute" | "remove" => {
-            Err(error(format!("{name} is not done yet")))
+        "addTradeRoute" => {
+            let (from, to) = (a.city(w, 0)?, a.city(w, 1)?);
+            let Some(Obj::Commodity(goods)) = a.object(2) else {
+                return a.wrong(2, "commodity");
+            };
+            if !ground.play()?.script_add_route(from, to, goods) {
+                return Err(error(
+                    "Cannot add trade route, the maximum number per city is 3.",
+                ));
+            }
+            none()
+        }
+        "popTradeRoute" | "removeTradeRoute" | "remove" => {
+            let (city, at) = match (name, a.object(0)) {
+                ("remove", Some(Obj::Route { city, at })) => (usize::from(city), at.into()),
+                ("removeTradeRoute", _) => (a.city(w, 0)?, a.whole(1)?),
+                _ => {
+                    let city = a.city(w, 0)?;
+                    (city, i64::from(w.cities[city].route_count) - 1)
+                }
+            };
+            // To take the last of none is no failure.
+            if !ground.play()?.script_remove_route(city, at) && name != "popTradeRoute" {
+                return Err(error(format!(
+                    "Cannot remove trade route {at}, it is not in use."
+                )));
+            }
+            none()
         }
 
         // Nobody hears or sees these here.
-        "sleep" | "playMusic" | "playSound" | "playVideo" | "ui.centerView" | "ui.loadTerrain"
-        | "ui.redrawMap" | "ui.redrawTile" | "ui.setZoom" | "ui.zoomIn" | "ui.zoomOut" => none(),
-        "ui.loadImage" => give(Some(Obj::Image(0))),
+        "sleep" | "playMusic" | "playSound" | "playVideo" | "ui.centerView" | "ui.redrawMap"
+        | "ui.redrawTile" | "ui.setZoom" | "ui.zoomIn" | "ui.zoomOut" => none(),
+        "ui.loadTerrain" => {
+            let map = a.whole(0)?;
+            let sheets = [a.text(lua, 1)?, a.text(lua, 2)?];
+            let map = usize::try_from(map).ok().filter(|&map| map < 4);
+            let map = map.ok_or_else(|| error("there is no such map"))?;
+            if sheets.iter().all(|s| s.len() <= 1000) {
+                shared.grounds.lock().unwrap().insert(map, sheets);
+            }
+            none()
+        }
+        // Whether there is such a picture is the client's to say: ToTPP stops the script where there is none, here the box
+        // comes without it.
+        "ui.loadImage" => {
+            let file = a.text(lua, 0)?;
+            let given = (1..5).any(|i| !matches!(a.value(i), Value::Nil));
+            let part = if given {
+                let mut part = [0; 4];
+                for (i, n) in part.iter_mut().enumerate() {
+                    *n = u32::try_from(a.whole(i + 1)?).or_else(|_| a.wrong(i + 1, "size"))?;
+                }
+                Some(part)
+            } else {
+                None
+            };
+            let picture = engine::scripts::ScriptPicture { file, part };
+            let id = shared.image(picture);
+            let id = id.ok_or_else(|| error("too many pictures"))?;
+            give(Some(Obj::Image(id)))
+        }
         "getPixel" => int(0),
         // Each text begins a line of its own (*static*, `0x1000aada`).
         "ui.text" => {
@@ -573,7 +627,14 @@ fn dialog(shared: &Shared, lua: &Lua, name: &str, a: &Args<'_>) -> Many {
         "addCheckbox" => d
             .boxes
             .push((a.whole(2)?, a.text(lua, 1)?, truth(a.value(3)))),
-        "addImage" => {}
+        "addImage" => {
+            let Some(Obj::Image(id)) = a.object(1) else {
+                return a.wrong(1, "image");
+            };
+            if d.pictures.len() < super::machine::PICTURES {
+                d.pictures.extend(shared.picture(id));
+            }
+        }
         "asks" => return one(Value::Boolean(d.asks())),
         "getCheckboxState" => {
             let which = a.whole(1)?;
@@ -586,6 +647,7 @@ fn dialog(shared: &Shared, lua: &Lua, name: &str, a: &Args<'_>) -> Many {
             }
             d.shown = true;
             if let Some(chosen) = d.chosen {
+                d.pictures = Vec::new();
                 let answer = d.options.get(chosen).map_or(0, |o| o.0);
                 (d.text, d.options) = (Vec::new(), Vec::new());
                 return one(Value::Integer(answer));
@@ -599,8 +661,13 @@ fn dialog(shared: &Shared, lua: &Lua, name: &str, a: &Args<'_>) -> Many {
             }
             // What it holds is no longer needed; only its boxes can still be asked.
             (d.text, d.options) = (Vec::new(), Vec::new());
+            let pictures = std::mem::take(&mut d.pictures);
             drop(dialogs);
-            shared.tell(ScriptNews::Text(told));
+            shared.tell(if pictures.is_empty() {
+                ScriptNews::Text(told)
+            } else {
+                ScriptNews::Pictured(told, pictures)
+            });
             return one(Value::Integer(answer));
         }
     }

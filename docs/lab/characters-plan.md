@@ -217,7 +217,7 @@ Fixed here before anything is built. Always the character in West Rome's seat ag
 - Games of `original-units-1` and `builtin-1` stay equal, order log by order log, in the four scenarios of the bench.
 - If slice 2 falls, the plan does not carry over to this AI, and that is the answer.
 
-Watched seats only. A game a person plays against a character needs the sheet's name in the save, which is not done without the owner's word.
+Watched seats only. **Decided by the owner, 2026-12-28:** our own AIs do not become opponents in a person's game; the purpose is scenarios that play as meant and are won. So a person against a character is off the list, and with it the save format it would have needed.
 
 ### Slice 2: tuning, and what is judged
 
@@ -276,3 +276,148 @@ The last shields of a price cost most, so a dear Diplomat was paid by way of a c
 | 300 | 57 | 45.8 | -1.4 | 22, 33 | 0.20 |
 
 None is better, so none was judged: seeds 6201 to 6260 are unused. To the program steps were worth 13 points. *Hypothesis:* in the character's seat the ported AI's own purchases finish units for a gold a shield, so there is little left to save.
+
+### Slice 4: the last turns bring too little, and are taken out
+
+In the last N turns before the deadline everything a city came with was sold (the walls on the very last turn), any price the treasury bore was paid, and nobody set out for a city he would reach too late. Commit `ece495f7`; the code after it does not have it. Tuning, seeds 6001 to 6060, against slice 2 on the same seeds (*engine runs*):
+
+| N | Won of 60 | Mean points | Mean difference | Better, worse | Chance alone |
+| ---: | ---: | ---: | ---: | :---: | ---: |
+| none | 57 | 47.1 | | | |
+| 1 | 57 | 47.3 | +0.1 | 11, 4 | 0.14 |
+| 3 | 57 | 47.6 | +0.5 | 22, 2 | 0.0001 |
+| 5 | 57 | 47.7 | +0.6 | 26, 3 | 0.0005 |
+| 10 | 58 | 48.0 | +0.9 | 34, 8 | 0.0002 |
+
+The gain is most likely real, but a slice stays only with 3 points, and no form comes near. So none was judged: seeds 6301 to 6360 are unused. The program gained 6 points here, with ships, with cities of friends and by paying the last coin; a computer's civ may do neither of the last two.
+
+### Slice 5 is not built
+
+The cities of a named civ early: it was to come only if slice 2 left gold over, and the program without them lost nothing that could be shown.
+
+So **West Rome's character is slice 2.**
+
+### The final test: passed
+
+Seeds 6901 to 6924, played once, on `202235a2`, with the sheet as it is shipped (*engine runs*):
+
+| West Rome played by | Decisive | Marginal | Stalemate | Lost | Won of 24 | Mean points | Lowest to highest |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `original-units-1` | 1 | 1 | 7 | 15 | 2 | 27.7 | 6 to 44 |
+| the character | 20 | 3 | 0 | 1 | **23** | **45.4** | 20 to 53 |
+
+**+17.7 points on average**, better in 23 of 24, *chance alone* under 0.00001. Asked for were 12 of 24 and chance under 0.01.
+
+The judged seeds 6101 to 6160 once more on the last rules (`4d5b8244`), a check and no new judgement: 53 of 60 won against 7, 45.8 points against 27.8.
+
+## 8. The next one: the British of the Falklands
+
+*A look before a design, 2026-12-28; nothing is built.* `tools/player/falklands.py` on `c6528871` with one part of its plan left out at a time, seeds 5001 to 5012, never used before (*engine runs*). Argentina's points decide: the fewer, the better.
+
+| Left out | Won of 12 | Decisive | Argentina's points, mean |
+| --- | ---: | ---: | ---: |
+| nothing | 12 | 9 | 0.8 |
+| the aircraft: they stay where they are | 5 | 2 | 4.8 |
+| the transports: nobody is landed | 7 | 4 | 4.2 |
+| hunting what stands beside a taken city | 11 | 8 | 1.2 |
+| sailing on turn 0 | 12 | 10 | 0.5 |
+| guards sent from city to city | 12 | 10 | 0.5 |
+| buying, and the fleet in port | 12 | 10 | 0.5 |
+| luxuries against riots | 12 | 9 | 0.8 |
+| *the original's AI in the seat* | *4* | *3* | *5.2* |
+
+One game of the original's AI (seed 5008) ended before the deadline with only the British left, and counts as their conquest.
+
+**The blow carries it, from the air and by landing.** Of the rest nothing shows in twelve games. So this character needs what West Rome's did not: aircraft that strike a city's defenders and come home, and troops who land beside it and walk in, on the same turn. `purse` and `envoys` do nothing for it.
+
+### Slice 1: the strike from the air
+
+`strike` (`crates/engine/src/skills/strike.rs`): aircraft attack what they can beat, only as far as they can come home from, a city's garrison before others; a fighter flies home the same day, a helicopter takes a city that is empty. The sheet has one number, `strikes C`: the least chance of an attack, in hundredths. The odds of a battle in the air were added to `builtin-2`'s [`odds`](../../crates/engine/src/skills/odds.rs) and count for attackers from the air only. Ships and landings stay the ported AI's.
+
+**Tuning**, seeds 8101 to 8160, the British seat, all others `original-units-1` (*engine runs*). Argentina's points decide: the fewer the better.
+
+| Least chance | Won of 60 | Decisive | Argentina's points, mean | Fewer by |
+| ---: | ---: | ---: | ---: | ---: |
+| *`original-units-1` in the seat* | *34* | *29* | *3.75* | |
+| 10 | 57 | 40 | 1.20 | 2.55 |
+| 20 | 56 | 43 | 1.05 | 2.70 |
+| **30** | **59** | **47** | **0.70** | **3.05** |
+| 40 | 55 | 43 | 1.10 | 2.65 |
+| 50 | 56 | 40 | 1.20 | 2.55 |
+| 60 | 54 | 40 | 1.30 | 2.45 |
+| 70 | 49 | 35 | 1.85 | 1.90 |
+
+From 10 to 50 nothing differs that sixty games could tell apart; 30 is the middle.
+
+**A judgement that does not count.** On seeds 8201 to 8260 the character won 58 of 60 and `original-units-1` 39 (commit `e49247e5`). But the same seed did not play the same game twice: the skill walked an unordered set, and of targets worth the same it took another one each time. The order is that of the map now, and a test holds it. As that changes the games, they are judged anew on seeds nobody has played.
+
+**Judged is**, fixed before its games: `6 strikes 30` alone, seeds 8301 to 8360, against `original-units-1` in the seat, both on one build. It stays if Argentina holds at least **1 point less** on average, *chance alone* under 0.01; the scenario has nine points in all. **The character counts** if on seeds 8901 to 8924, played once at the very end, it wins at least **18 of 24** and Argentina's points are fewer than against `original-units-1` with *chance alone* under 0.05: that AI wins about half of its games here, so 24 games cannot show more.
+
+**Judged, and it stays.** Seeds 8301 to 8360, both sides on `2a924647`, and the character's games played twice with the same result (*engine runs*):
+
+| The British played by | Decisive | Marginal | Lost | Won of 60 | Argentina's points, mean |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `original-units-1` | 30 | 3 | 27 | 33 | 3.70 |
+| the character | 47 | 9 | 4 | **56** | **0.85** |
+
+**2.85 points fewer for Argentina**, better in 30 of 60 and worse in 5, *chance alone* under 0.0001. In the other games neither gave Argentina more. Eleven games of the one and 24 of the other ended before the deadline with only the British left; they count as their conquest.
+
+### The final test: passed
+
+Seeds 8901 to 8924, played once, on `e9d89296`, the build with the land types that carry others (*engine runs*):
+
+| The British played by | Decisive | Marginal | Lost | Won of 24 | Argentina's points, mean |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `original-units-1` | 7 | 1 | 16 | 8 | 5.50 |
+| the character | 18 | 5 | 1 | **23** | **0.88** |
+
+**4.62 points fewer**, *chance alone* 0.0002. Asked for were 18 of 24 and chance under 0.05. The judged seeds came out on this build exactly as before: 56 and 33 of 60.
+
+So the character of the British is this one skill. Landings may be added when they are there; they would have to bring more.
+
+## 9. Hannibal: a design, and what it waits for
+
+*Proposal, 2026-12-28; nothing is built.* The plan is [`docs/play/hannibal/strategy.md`](../play/hannibal/strategy.md): its program won 24 of 24 as Carthage, `original-units-1` in that seat none.
+
+### What Carthage's AI lacks
+
+*Engine runs* on `202235a2`, seeds 5001 to 5012, never used before; a look, no judgement.
+
+- **It has the realm and not the points.** `original-units-1` begins with 18 cities and 12 points and ends with 85 cities and 18.3 points on average; 40 of 46 win. Rome still holds 28 of its 31. The points lie over the sea, in Sicily and Italy.
+- **West Rome's skills do nothing here.** Selling buildings alone (`purse`): 18.0 points, 0.3 less, *chance alone* 0.73. And the scenario has no Diplomat, so `envoys` has nobody to send.
+- *Found on the way:* `envoys` stopped the game on this map, which has a twelfth kind of ground. Mended, with a test; closed ground is no way for it either. No shipped sheet was touched.
+
+So money is not what is short, but a way over the water, and a blow when there.
+
+### What it would be made of
+
+| Part of the plan | Skill | Whose, and is it there |
+| --- | --- | --- |
+| by ship to Sicily, over the strait to Italy | `landing`: targets in an order, `keeps`, `ready_for` | `builtin-2`'s session, a draft inside its bot |
+| more attackers than defenders, then all on one day | `Odds::storms` and its value of an attack with followers | that session, being judged |
+| the soldier that beats a garrison behind walls, archers here | `Odds::best_against` | that session, being judged |
+| the towns behind the ports make him, bought with the money from sales | `muster`, new: towns near a port make the soldier asked for, up to a number, and send them there; `purse` pays | **mine**, some 250 lines |
+| three guards in every town taken, an army that sleeps in towns | `garrison`, new: so many soldiers stay in each town overseas | **mine**, some 150 lines, after `builtin-2`'s count of guards |
+| round Rome, and Rome last with everybody | the order of the targets, in the sheet, and for each how many must stand ready | sheet |
+
+The rest stays with the ported AI: Spain, Africa and the mainland, where it does well. The units the skills keep are left out of its loop, as with West Rome's Diplomats.
+
+### What the measurement since then changes
+
+The session that plays Carthage left out one part of its program at a time, 12 games a line, seeds 3201 to 3212 ([strategy](../play/hannibal/strategy.md), last section, from commit `30a5521`):
+
+- **Ships carry it.** Without them 0 of 12 won and about 20 points, as many as `original-units-1` has.
+- **Sales make it quick**: 40 points on day 41 at the median instead of day 128.
+- Archers instead of cavalry, waves over the Alps, and guards bought for Italy make no difference that twelve games can show.
+
+So **`muster` need not choose a soldier, and `garrison` falls away**: 150 lines less, and one slice. What stays is `landing` with the storm, and `purse` to pay for ships and men. Selling alone brought the ported AI nothing (above), for it has no use for the gold.
+
+**A limit of all this:** the scenario has five parts, one following the other, and ToTEngine plays the first only, 74 of 349 events. A character judged now is judged on that first part, and has to be judged again when the others are played.
+
+### Can it be begun before those are ready?
+
+**No.** Soldiers who gather at a port and find no ship lose points instead of winning any, so `muster` and `garrison` can show nothing alone. What can be done before: the unit loop leaves out what a skill `keeps`, and the sheet gets lists of places. Both are small.
+
+**In slices**, once `landing` and the storm are judged: 1, landing and storm with a sheet for Sicily, the first six towns; 2, `muster` with `purse`; 3, the strait to Italy; 4, Rome last. (`garrison` is out, see above.) The criterion is that of section 7: 60 fresh seeds a slice, 3 points and *chance alone* under 0.01, and at the end 12 of 24 won. Seeds: tuning 7001 to 7060, judged 7101 and on by hundreds, final 7901 to 7924.
+
+A game of this scenario takes about two and a half times as long as one of the Fall of Rome: 60 seeds on both sides about 13 minutes a side here.

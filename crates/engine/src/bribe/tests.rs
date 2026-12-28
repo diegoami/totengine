@@ -228,7 +228,7 @@ fn native_bribe_vectors() {
                 i64::from(u.owner),
                 i64::from(u.damage),
                 i64::from(u.orders),
-                i64::from(u.home)
+                i64::from(u.home as u8)
             ],
             [after[0], after[3], after[4], after[5]],
             "{line}"

@@ -1,0 +1,13 @@
+{
+ "source": "native probe",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "declaration": "What the original makes of a saved game whose events have been taken out while Events.txt was exchanged. Native, civ2.bak under Unicorn. Scenario authors change a scenario's events during the game so: the player saves, a program copies the next file over Events.txt and removes the event block from the save, the player loads. Each context has two event files written here. The first is read by the original's parser 0x4d3e44 and dirtied: events that have happened (0x20000000), flag words, a delay that 0x575fbb has put into the list. Then run, one after the other, the loader's look for the block (0x461d71, the file having no more to give), the reading of the folder's file (0x4638e8) and the look for SCENARIOLOADED events (0x463fa7..0x463fbe). Replaced: the C library's file calls, the heap, 0x567d2b (which file of several, here the one), 0x4ac0f5, 0x575bfe (the cities that events watch), the window's text calls. A control gives the loader the block's mark; it goes on to read the block then. CIVTOT_HOME=... python3 tools/file_change_check.py --report docs/evidence/file-change.json --vectors docs/evidence/file-change-vectors.txt",
+ "seen": {
+  "contexts": 600,
+  "events that had happened": 1363,
+  "delays that waited": 591,
+  "contexts with flags set": 373,
+  "SCENARIOLOADED events that act": 948
+ },
+ "vectors_sha256": "efa1ea6e51b668e86c8a8994af394a0c6f065cfd4785cbd53f0300320c4ec110"
+}

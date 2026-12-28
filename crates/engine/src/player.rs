@@ -1005,6 +1005,8 @@ pub struct Closer {
     pub objectives: Vec<(usize, i32)>,
     /// What finishing the item in production would cost in each own city, by slot.
     pub hurry: Vec<(usize, crate::city_production::HurryQuote)>,
+    /// In the open only the beaten defender dies ([`crate::totpp`]).
+    pub dies_alone: bool,
     /// What each building of each own city that may still sell one this turn would bring.
     pub sales: Vec<(usize, Vec<crate::city_production::SaleQuote>)>,
     /// What a city asks a Diplomat of ours that stands beside it and can still act: unit, city, gold.
@@ -1327,6 +1329,7 @@ impl WorldState {
             hurry: own
                 .filter_map(|c| Some((c.index, self.hurry_price(rules, seen.civ, c.index).ok()?)))
                 .collect(),
+            dies_alone: self.dies_alone(rules),
         }
     }
 
@@ -2075,6 +2078,11 @@ impl WorldState {
                     // The original's FIGHTER (#564).
                     return OrderResult::Rejected("only Fighters may attack enemy air units");
                 }
+                if defended && !self.may_attack_again(rules, unit) {
+                    return OrderResult::Rejected(
+                        "this unit has made all its attacks of this turn",
+                    );
+                }
                 // A human's attack asks the incident check (#564).
                 if let Err(why) = self.step_treaty(rules, unit, to, sure) {
                     return OrderResult::Rejected(why);
@@ -2472,7 +2480,7 @@ impl Game {
     }
 
     /// Whom the scenario's events forbid to talk, for the civs of `original-units-1`.
-    fn look_up_bars(&mut self) {
+    pub(crate) fn look_up_bars(&mut self) {
         if let Some(events) = &self.events {
             self.world.look_up_bars(events);
         }
@@ -2532,6 +2540,7 @@ impl Game {
             self.break_peace();
         }
         self.check_endings();
+        self.change_files(civ);
         result
     }
 
@@ -2611,10 +2620,29 @@ impl Game {
     pub(crate) fn useful_corrections(&self) -> u32 {
         let events = self.events.as_ref();
         let when = |asked: bool, bit: u32| if asked { bit } else { 0 };
-        crate::air::useful_corrections(&self.rules)
+        // What a later part of the scenario needs is asked for from the start.
+        let mut rules = vec![&self.rules];
+        rules.extend(events.iter().flat_map(|e| e.rules_of_parts()).map(|r| &**r));
+        let of_rules = rules.into_iter().fold(0, |all, rules| {
+            all | crate::air::useful_corrections(rules)
+                | when(
+                    crate::native_ai::has_land_carriers(rules),
+                    crate::native_ai::LAND_CARRIERS,
+                )
+                | when(
+                    crate::several_maps::any_sixteen(rules, self.world.map.maps()),
+                    crate::several_maps::SIXTEEN_GROUNDS,
+                )
+                | crate::totpp::useful_corrections(rules)
+        });
+        of_rules
             | when(
                 events.is_some_and(EventEngine::has_apart),
                 crate::events::EVENTS_APART,
+            )
+            | when(
+                events.is_some_and(EventEngine::has_original),
+                crate::events::EVENTS_AS_ORIGINAL,
             )
             | when(
                 events.is_some_and(EventEngine::sends_units),
@@ -2633,11 +2661,14 @@ impl Game {
                 crate::scripts::SCRIPTS,
             )
             | when(
+                events.is_some_and(EventEngine::has_parts),
+                crate::file_sets::FILES_CHANGE,
+            )
+            | when(
                 self.filed_groups
                     .is_some_and(|filed| crate::research::groups_differ(&self.rules, &filed)),
                 crate::research::FILED_GROUPS,
             )
-            | crate::totpp::useful_corrections(&self.rules)
     }
 
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
@@ -2658,12 +2689,21 @@ impl Game {
         if corrections & crate::totpp::SCENARIO_MOVEMENT != 0 {
             self.world.count_in_ways(&self.rules);
         }
+        if corrections & crate::several_maps::SIXTEEN_GROUNDS != 0 && self.world.map.maps() > 1 {
+            crate::several_maps::add_sixteen_grounds(&mut self.rules);
+        }
         if corrections & crate::air::UNIT_TABLE != 0 {
             self.rules.end_unit_table();
         }
         if corrections & crate::events::EVENTS_APART != 0 {
             let events = self.events.as_mut();
             events.ok_or("this game has no events")?.read_apart()?;
+        }
+        if corrections & crate::events::EVENTS_AS_ORIGINAL != 0 {
+            let events = self.events.as_mut();
+            events
+                .ok_or("this game has no events")?
+                .read_as_original()?;
         }
         if corrections & crate::events::EVENT_RULES != 0 {
             let events = self.events.as_mut().ok_or("this game has no events")?;
@@ -2990,6 +3030,9 @@ impl Game {
                     [_, civ, "key", code, unit] => (civ.parse().ok())
                         .zip(code.parse().ok())
                         .map(|(c, code)| g.press_key(c, code, unit.parse().ok())),
+                    [_, civ, "pick", unit, chosen @ ("0" | "1")] => (civ.parse().ok())
+                        .zip(unit.parse().ok())
+                        .map(|(c, unit)| g.pick_unit(c, unit, *chosen == "1")),
                     [_, civ, "play-on"] => civ.parse().ok().map(|c| g.play_on(c)),
                     [_, civ, "opening-events"] => civ.parse().ok().map(|c| g.run_opening_events(c)),
                     [_, civ, "close-terrain"] => civ.parse().ok().map(|c| {

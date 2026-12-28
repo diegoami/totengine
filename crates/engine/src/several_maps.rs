@@ -242,8 +242,16 @@ pub(crate) fn ground_of(y: u16) -> usize {
 /// Static: the original keeps 33 rows of 24 bytes a map at `0x66f8b0`. Changing the map (`0x56e2c3`) copies that map's
 /// into the table all its rules read (`0x5d11e8`, at `0x56e4b4`) and takes that map's seed (`0x56e4a6`).
 pub(crate) fn add_ground(rules: &mut tot_kit::Rules) {
-    /// The terrains and their two resources each.
-    const ROWS: usize = 33;
+    // The original's eleven grounds and their two resources each.
+    add_rows(rules, 33);
+}
+
+/// The same with all rows of the maps that have ToTPP's sixteen grounds, for games with [`SIXTEEN_GROUNDS`].
+pub(crate) fn add_sixteen_grounds(rules: &mut tot_kit::Rules) {
+    add_rows(rules, 48);
+}
+
+fn add_rows(rules: &mut tot_kit::Rules, count: usize) {
     const MAPS: usize = 4;
     let first = (rules.section("TERRAIN")).map_or(Vec::new(), |s| s.rows.clone());
     for map in 1..MAPS {
@@ -254,8 +262,37 @@ pub(crate) fn add_ground(rules: &mut tot_kit::Rules) {
         if let Some(all) = rules.sections.get_mut("TERRAIN") {
             all.rows.truncate(GROUND_APART * map);
             all.rows.resize(GROUND_APART * map, Vec::new());
-            all.rows.extend(rows.into_iter().take(ROWS));
+            all.rows.extend(rows.into_iter().take(count));
         }
+    }
+}
+
+/// Resources are read by the sixteen grounds where the rules have as many ([`WorldState::resource_row`]). Older games go on
+/// as they began, by the original's eleven.
+pub(crate) const SIXTEEN_GROUNDS: u32 = 33_554_432;
+
+/// Whether a map has ToTPP's sixteen grounds: a table of 48 rows, three to a ground. Napoleon has two maps with sixteen and
+/// two with eleven.
+fn has_sixteen(rules: &tot_kit::Rules, map: usize) -> bool {
+    let rows = rules.section("TERRAIN").map_or(&[][..], |s| &s.rows);
+    let last = rows.get(ground_row(map) + 47);
+    last.is_some_and(|row| !row.is_empty())
+}
+
+/// Whether [`SIXTEEN_GROUNDS`] is of use to a game on so many maps.
+pub(crate) fn any_sixteen(rules: &tot_kit::Rules, maps: usize) -> bool {
+    let table = |map: usize| rules.section(&format!("TERRAIN{map}"));
+    has_sixteen(rules, 0) || (1..maps).any(|map| table(map).is_some_and(|s| s.rows.len() >= 48))
+}
+
+impl WorldState {
+    /// The row of a resource in `@TERRAIN`: after the grounds of a map stand their first resources, then their second ones.
+    /// `ground` is the row of the ground itself. The original's grounds are eleven (`0x4c22a7`), ToTPP's can be sixteen; the
+    /// yields that are stored in the files say so: all 102 cities of Hannibal agree with them this way, 52 by elevens.
+    pub fn resource_row(&self, rules: &tot_kit::Rules, resource: usize, ground: usize) -> usize {
+        let sixteen =
+            self.corrections & SIXTEEN_GROUNDS != 0 && has_sixteen(rules, ground / GROUND_APART);
+        ground + resource * if sixteen { 16 } else { 11 }
     }
 }
 
@@ -336,7 +373,7 @@ impl Elsewhere {
             tiles.resource_seed = map.seed;
             e.maps.push(tiles);
         }
-        let stacks = crate::units_from(&sav.units);
+        let stacks = crate::units_from(sav);
         for (i, record) in sav.units.iter().enumerate() {
             let map = usize::from(record.map_id());
             if map == 0 || record.id() == 0 {

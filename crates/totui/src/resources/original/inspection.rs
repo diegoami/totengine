@@ -57,7 +57,7 @@ impl OriginalCapture {
                 path: &files.path,
                 snapshot: &files.bytes,
                 rules: self.resources().rules.clone(),
-                events: files.events.clone().map(EventEngine::new),
+                events: files.events.first.clone().map(EventEngine::new),
             },
             human,
             AiPolicy::BuiltIn1,
@@ -106,6 +106,7 @@ impl OriginalCapture {
         let tail = event_tail::inspect(&files.bytes[tail_start..])?;
         let victory = files
             .events
+            .first
             .as_ref()
             .ok_or("reference Events.txt was not parsed")
             .map_err(str::to_owned)

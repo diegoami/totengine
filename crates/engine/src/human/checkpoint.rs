@@ -86,6 +86,13 @@ impl HumanSession {
     }
 
     /// Builds a temporary replacement. Failure cannot mutate the active session.
+    /// Whether the saved game `text` was begun with these resources, by its own word.
+    pub fn checkpoint_is_bound_to(text: &str, resources: &str) -> bool {
+        let mark = fingerprint(resources.as_bytes());
+        let line = format!("resources {} {mark:016x}", resources.len());
+        text.lines().take(16).any(|l| l == line)
+    }
+
     pub fn restore(rules: Rules, resources: &str, text: &str) -> Result<Self, String> {
         Self::restore_with(rules, resources, text, None)
     }
@@ -301,6 +308,9 @@ impl HumanSession {
                 return Err("invalid human checkpoint operation".into());
             }
         }
+        if let Some(why) = session.gave_up() {
+            return Err(why.into());
+        }
         let again = session.checkpoint(resources);
         if !ended || lines.next().is_some() || but_for_scripts(&again) != but_for_scripts(text) {
             return Err(differs(
@@ -398,6 +408,9 @@ impl Command {
                 option,
                 boxes,
             } => format!("script-answer {decision} {option} {boxes}"),
+            Self::PickUnit { unit, chosen } => {
+                format!("pick {} {} {}", unit.slot, unit.id, u8::from(chosen))
+            }
             Self::PressKey { code, unit } => match unit {
                 Some(unit) => format!("key {code} {} {}", unit.slot, unit.id),
                 None => format!("key {code}"),
@@ -641,6 +654,13 @@ impl Command {
                 decision: id.parse().ok()?,
                 option: option.parse().ok()?,
                 boxes: boxes.parse().ok()?,
+            }),
+            ["pick", slot, id, chosen @ ("0" | "1")] => Some(Self::PickUnit {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                chosen: *chosen == "1",
             }),
             ["key", code] => Some(Self::PressKey {
                 code: code.parse().ok()?,

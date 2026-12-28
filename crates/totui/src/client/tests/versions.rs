@@ -200,3 +200,214 @@ fn scripts_run_in_new_games_and_not_in_older_ones() {
     let again = restore(&text).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(again.checkpoint().unwrap(), text);
 }
+
+/// The files an author made for a start, a side or a level are the ones the game has, a saved game finds them again, and
+/// one that began before they were taken goes on with those of its folder.
+#[test]
+fn the_sets_an_author_made_are_taken_and_found_again() {
+    let scratch = tempfile::tempdir().unwrap();
+    // Path, civ (0: whom the box has chosen), level, the events and the Rules.
+    let league = "Scenario/League";
+    let hannibal = "Scenario/Hannibal";
+    for (path, civ, level, events, rules) in [
+        (
+            format!("{hannibal}/Hannibal.scn"),
+            6,
+            0,
+            "events.txt",
+            "rules.txt",
+        ),
+        (
+            format!("{hannibal}/Hannibal.scn"),
+            6,
+            1,
+            "part1/events1_advanced.txt",
+            "part1/rules_advanced.txt",
+        ),
+        (
+            format!("{hannibal}/Part1/Hannibal.scn"),
+            6,
+            1,
+            "../part1/events1_advanced.txt",
+            "../part1/rules_advanced.txt",
+        ),
+        (
+            format!("{league}/Ancient_Steel/ANCIENT STEEL.SCN"),
+            7,
+            2,
+            "sound/eventsromans3.txt",
+            "rules.txt",
+        ),
+        (
+            format!("{league}/Total_War_1941_1945_TotalWar/Events/TotalWar_BR.scn"),
+            2,
+            0,
+            "../events/events_br.txt",
+            "../events/rules_br.txt",
+        ),
+        (
+            format!("{league}/The_Eurasian_Wars/EW.scn"),
+            7,
+            0,
+            "events/events_soviet.txt",
+            "rules_soviet.txt",
+        ),
+        (
+            format!("{league}/The_Eurasian_Wars/EW.scn"),
+            4,
+            0,
+            "events.txt",
+            "rules.txt",
+        ),
+        (
+            format!("{league}/Battle_of_Iwo_Jima_1945/Events2/BOIJ45_T2.scn"),
+            0,
+            0,
+            "../events2/events_2.txt",
+            "../rules.txt",
+        ),
+    ] {
+        let Some(home) = installed(&path) else {
+            continue;
+        };
+        let client = || seeded_client(home.clone(), scratch.path().join("saves"));
+        let restore = |text: &str| {
+            let mut again = client();
+            let origin = HumanSession::checkpoint_scenario(text).unwrap();
+            again.restore_scenario(&origin, text).map(|_| again)
+        };
+        let folder = path.rsplit_once('/').unwrap().0.to_lowercase();
+        let above = folder.rsplit_once('/').unwrap().0.to_string();
+        let expected = |file: &str| match file.strip_prefix("../") {
+            Some(file) => format!("{above}/{file}"),
+            None => format!("{folder}/{file}"),
+        };
+        let has = |c: &Client, key: &str| {
+            let sources = &c.loaded.as_ref().unwrap().resources.sources;
+            sources[key].relative.to_lowercase()
+        };
+        let mut c = client();
+        c.pick_scenario(&path).unwrap();
+        for _ in 0..level {
+            button(&mut c, "Level: ");
+        }
+        assert_no_overlaps(&c, &path);
+        let civs: Vec<u8> = (choice(&c).preflight.civs.iter()).map(|s| s.civ).collect();
+        let seat = civs.iter().position(|&c| c == civ);
+        let seat = seat.unwrap_or(choice(&c).civ);
+        assert!(civ == 0 || civs[seat] == civ, "{path}");
+        c.action(Action::ScenarioCiv(seat)).unwrap();
+        button(&mut c, "Start experimental game");
+        let text = c
+            .checkpoint()
+            .unwrap_or_else(|| panic!("{path}: {}", c.status));
+        let again = restore(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
+        assert_eq!(again.view(), c.view(), "{path}");
+        for c in [&c, &again] {
+            assert_eq!(has(c, "events"), expected(events), "{path}");
+            assert_eq!(has(c, "rules"), expected(rules), "{path}");
+            let resources = &c.loaded.as_ref().unwrap().resources;
+            let file = Path::new(&home).join(&resources.sources["rules"].relative);
+            let own = tot_kit::parse_rules(&tot_kit::latin1(&std::fs::read(file).unwrap()));
+            let emitted = tot_kit::emit_rules(&own);
+            assert!(emitted == tot_kit::emit_rules(&resources.rules), "{path}");
+        }
+        assert_eq!(again.checkpoint().unwrap(), text, "{path}");
+
+        // Begun before: whatever stands in the folder.
+        let (resources, files) = Resources::load_scenario(Path::new(&home), &path).unwrap();
+        let identity = resources.scenario_identity();
+        let policy = AiPolicy::BuiltIn1;
+        let old = crate::seat::begin(&resources, &files, civs[seat], policy, 3, &identity).unwrap();
+        let old = old.checkpoint(&identity);
+        let again = restore(&old).unwrap_or_else(|e| panic!("{path}: {e}"));
+        assert_eq!(has(&again, "rules"), {
+            let lent = files.lent_by.is_some();
+            expected(if lent { "../rules.txt" } else { "rules.txt" })
+        });
+    }
+}
+
+/// A new game has the events as the original reads them, and one that began without them is replayed with the older
+/// reading.
+#[test]
+fn installed_events_are_read_as_the_original_does() {
+    let scratch = tempfile::tempdir().unwrap();
+    for (path, more, asks) in [
+        ("Scenario/ToT_AE-1200BC/ae-1200b.scn", 0, true),
+        ("Scenario/League/Warlords_of_China/Warlords.scn", 75, true),
+        ("Scenario/Hannibal/Hannibal.scn", 0, false),
+        ("FallRome/ROMFALL.scn", 0, false),
+    ] {
+        let Some(home) = installed(path) else {
+            continue;
+        };
+        let client = || seeded_client(home.clone(), scratch.path().join("saves"));
+        let (resources, files) = Resources::load_scenario(Path::new(&home), path).unwrap();
+        let events = |f: Option<&tot_kit::EventFile>| f.map_or(0, |f| f.events.len());
+        assert_eq!(files.events.original.is_some(), asks, "{path}");
+        let new = files.events_of_a_new_game();
+        assert!(
+            events(new)
+                >= events(files.events.apart.as_ref().or(files.events.first.as_ref())) + more
+        );
+        let mut c = client();
+        c.pick_scenario(path).unwrap();
+        button(&mut c, "Start experimental game");
+        let bits = |text: &str| -> u32 {
+            let line = text.lines().find_map(|l| l.split_once(" corrections "));
+            line.map_or(0, |(_, bits)| {
+                bits.split(' ').next().unwrap().parse().unwrap()
+            })
+        };
+        let text = c.checkpoint().unwrap();
+        assert_eq!(
+            bits(&text) & 134217728 != 0,
+            asks,
+            "{path}: {}",
+            bits(&text)
+        );
+        assert!(
+            !asks || bits(&text) & 32 == 0,
+            "{path}: one reading, not two"
+        );
+        let restore = |text: &str| {
+            let mut again = client();
+            let origin = HumanSession::checkpoint_scenario(text).unwrap();
+            again.restore_scenario(&origin, text).map(|_| again)
+        };
+        let again = restore(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
+        assert_eq!(again.checkpoint().unwrap(), text, "{path}");
+        // A watched game asks for the same.
+        let watched = crate::watched::Watched::load(Path::new(&home), &Path::new(&home).join(path));
+        let lineup = engine::lineup::LineUp::parse("builtin-1").unwrap();
+        let watched = watched.unwrap().session(lineup, None, 1).unwrap();
+        let which = bits(watched.order_log());
+        assert_eq!(which & 134217728 != 0, asks, "{path}");
+        assert!(!asks || which & 32 == 0, "{path}");
+        // One that asked for all but this.
+        let civ = choice_civ(&c);
+        let identity = resources.scenario_identity();
+        let input = engine::human::ScenarioInput {
+            path: &files.path,
+            snapshot: &files.bytes,
+            rules: resources.rules.clone(),
+            events: files.event_engine(),
+        };
+        let policy = AiPolicy::BuiltIn1;
+        let mut old =
+            HumanSession::scenario_initialized_current(input, civ, policy, 3, &identity).unwrap();
+        old.ask_corrections_but(134217728).unwrap();
+        let old = old.checkpoint(&identity);
+        let again = restore(&old).unwrap_or_else(|e| panic!("{path}: {e}"));
+        assert_eq!(
+            again.loaded.unwrap().session.checkpoint(&identity),
+            old,
+            "{path}"
+        );
+    }
+}
+
+fn choice_civ(c: &Client) -> u8 {
+    c.view().unwrap().observation.civ
+}

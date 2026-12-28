@@ -207,8 +207,11 @@ messages, under one heading for each of your turns. Every name is written in
 its owner's colour, a fight's winner is named first and in bold, and a last
 line counts the cities you lost and the units that fell. What you could not
 see is not told. A click on an entry goes to its place, marked in white, and
-opens a long message whole; the wheel or Page Up and Page Down go back.
-Nothing else opens a box unless it asks you something. **View > Hide the list
+opens a long message whole, where the entry ends in "more"; the wheel or
+Page Up and Page Down go back. When a scenario begins with long messages, they
+come once in one box, before your first choice: Enter or the right arrow turns
+the page, the left arrow goes back, Esc closes it. Nothing else opens a box
+unless it asks you something. **View > Hide the list
 of events** gives the room to the map; then the messages open as boxes, as in
 the original, and on wide windows the latest ones stand in their own column:
 
@@ -758,6 +761,26 @@ and the pictures from there, and the preflight says so. The original does not
 do this; opened from `SCN`, such a file would play by the ordinary Rules and
 without its events. Hannibal's `Part1` works the same way.
 
+### Scenarios that change their files
+
+Some authors change a scenario's rules or events during the game: a message
+asks you to save, run a batch file and load again. You need not. In a new game
+of Hannibal the five parts follow each other by themselves: when Placentia has
+fallen part two begins at once, with its own message, and so on to Rome. As in
+the original, what the old events remembered is gone then. A game saved before
+this was built goes on with part one. From part two on, Hannibal's death loses
+the war.
+
+Other scenarios of this kind play only their first part yet, and some have
+several events files of which the original draws one by lot. The first lines of
+the start box say so.
+
+Others again made files for each side or level, which a batch file puts in place
+before the game. You need not run it: ToTEngine takes the events and rules for
+the start you open and the civilization you choose, whether you play or watch,
+and the box names the file. Ancient Steel has three levels and Hannibal two, Base
+and Advanced; the button at the right goes from one to the next.
+
 ### The end of a scenario
 
 Five turns before a scenario with a limit of turns ends, a box says so. When
@@ -797,6 +820,11 @@ it lost; then the original's AI has the turn. It sees what its civilization sees
 that it had not been tuned on it won 54, the original's AI in the same seat 9. It is for watching only, and it is not
 the original's AI. **◊ All characters** chooses it in one click.
 On the command line it is `--bots=original-units-1,1=character-1`.
+
+The Falklands War has one too, for the British: before the original's AI has the turn, their aircraft strike the towns
+where they can beat who holds them, fly home to a carrier or a city of theirs, and a helicopter takes a town that is empty. In 60
+games it had not been tuned on it won 56, the original's AI 33. On the command line it is
+`--bots=original-units-1,6=character-1`.
 
 The setup screen has the same page for a new world, **Who plays whom when
 watched…**, where the civilizations are still numbers.
@@ -912,8 +940,9 @@ same boards. The Fall of Rome takes some 20 seconds to its end.
 
 A window you open yourself, a report for example, holds the game until you
 close it. A scenario that is about no one side judges each civilization by its
-own objectives, and its result lists them all. The result waits 20 seconds for **Stop here**, then the game plays
-on.
+own objectives, and its result lists them all. The result stays until you
+answer it, at every speed and in the film view: **Play on** or **Stop here**.
+The game waits behind it.
 
 To film it, press H and use any screen recorder: the client does not record.
 How long Fall of Rome takes, following the West Romans, on a four-core

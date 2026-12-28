@@ -669,7 +669,7 @@ fn a_saved_game_goes_on(home: &Path, path: &str) {
     assert_eq!((files.bytes[10], number), (0x32, Some(0x27)));
     let identity = resources.scenario_identity();
     let events = |f: &crate::resources::ScenarioFiles| {
-        f.events.clone().map(engine::events::EventEngine::new)
+        f.events.first.clone().map(engine::events::EventEngine::new)
     };
     let input = engine::human::ScenarioInput {
         path: &files.path,
@@ -753,7 +753,7 @@ fn each_civs_own_events_are_taken() {
         };
         let civs = &choice.preflight.civs;
         choice.civ = civs.iter().position(|c| c.name.contains(name)).unwrap();
-        let shown = choice.events[choice.civ].clone();
+        let shown = choice.events[0][choice.civ].clone();
         assert!(choice.preflight.gaps[1].contains("an Events file for each civilization"));
         let choice = choice.clone();
         c.start_scenario(&choice).unwrap();
@@ -789,7 +789,7 @@ fn each_civs_own_events_are_taken() {
             panic!("{}", c.status);
         };
         let gaps = choice.preflight.gaps.join("|");
-        assert!(choice.events.iter().all(Option::is_none), "{name}");
+        assert!(choice.events[0].iter().all(Option::is_none), "{name}");
         assert!(!gaps.contains("for each civilization"), "{gaps}");
         std::fs::remove_file(home.join("Old").join(name)).unwrap();
     }
@@ -872,7 +872,7 @@ fn constantines_events_come_apart_in_new_games_only() {
     let load = || crate::resources::Resources::load_scenario(Path::new(&home), path).unwrap();
     let (resources, files) = load();
     let count = |e: &Option<tot_kit::EventFile>| e.as_ref().unwrap().events.len();
-    assert_eq!(count(&files.events_apart), count(&files.events) + 1);
+    assert_eq!(count(&files.events.apart), count(&files.events.first) + 1);
     let identity = resources.scenario_identity();
     let start = || {
         let input = engine::human::ScenarioInput {
@@ -896,7 +896,25 @@ fn constantines_events_come_apart_in_new_games_only() {
     let text = new.checkpoint(&identity);
     let line = text.lines().find(|l| l.contains(" corrections ")).unwrap();
     let which: u32 = line.rsplit(' ').next().unwrap().parse().unwrap();
-    assert_eq!(which & 32, 32, "{line}");
+    // The original's reading, which has them apart too, in the place of the one that did no more than that.
+    let (apart, original) = (32, 134217728);
+    assert_eq!(which & (apart | original), original, "{line}");
+    let read = files.events_of_a_new_game().unwrap().events.len();
+    assert_eq!(read, count(&files.events.apart));
+    assert_eq!(restore(&text).checkpoint(&identity), text);
+    // A game that was saved with the earlier one goes on with it.
+    let mut between = start();
+    let request = engine::human::Request {
+        civ: 1,
+        revision: between.view().revision,
+        id: between.next_request_id().unwrap(),
+        command: engine::human::Command::Corrections {
+            which: which & !original | apart,
+        },
+    };
+    between.submit(request).unwrap();
+    let text = between.checkpoint(&identity);
+    assert!(text.contains(&format!(" corrections {}\n", which & !original | apart)));
     assert_eq!(restore(&text).checkpoint(&identity), text);
 }
 
@@ -1446,4 +1464,46 @@ fn the_game_waits_until_the_entries_are_listed() {
     assert!(c.chronicle.all().count() > listed);
     pass(&mut c, 5.);
     assert!(revision(&c) > before);
+}
+
+/// The result has no time of its own: at every speed and in a film it stands until it is answered.
+#[test]
+fn the_result_stays_until_it_is_answered() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    let result = |c: &mut Client| {
+        c.open(Modal::Ending(crate::client::ending::Screen {
+            title: "Scenario complete",
+            lines: vec![(false, "The scenario is over.".into())],
+            keep: Some(("Stop here [Esc]".into(), "Play on [Enter]".into())),
+        }));
+        // As the real one is opened.
+        c.focus_button = 1;
+        send(c, Input::Tick);
+    };
+    for film in [false, true] {
+        for speed in ["1", "2", "3", "4"] {
+            key(&mut c, speed);
+            if film != c.filming() {
+                key(&mut c, "h");
+            }
+            result(&mut c);
+            let held = revision(&c);
+            for _ in 0..5 {
+                pass(&mut c, 100.);
+            }
+            assert!(matches!(c.modal, Some(Modal::Ending(_))), "{speed} {film}");
+            assert_eq!(revision(&c), held);
+            assert!(!c.frame().advancing);
+            let labels: Vec<String> = c.buttons().into_iter().map(|b| b.label).collect();
+            assert_eq!(labels, ["Stop here [Esc]", "Play on [Enter]"]);
+            key(&mut c, "Enter");
+            assert!(c.modal.is_none() && c.frame().advancing, "{}", c.status);
+            result(&mut c);
+            key(&mut c, "Escape");
+            assert!(c.modal.is_none() && !c.frame().advancing, "{}", c.status);
+        }
+    }
 }

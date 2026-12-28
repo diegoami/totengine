@@ -478,7 +478,12 @@ pub fn refuses(
         return Ok(());
     }
     let saved = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
-    let why = engine::native_ai::seat_blocker(&saved, &resources.rules, files.events.as_ref(), civ);
+    let why = engine::native_ai::seat_blocker(
+        &saved,
+        &resources.rules,
+        files.events_of_a_new_game(),
+        civ,
+    );
     why.map_or(Ok(()), |why| {
         Err(format!("the original's AI does not play this seat: {why}"))
     })

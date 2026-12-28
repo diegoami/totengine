@@ -252,7 +252,7 @@ mod tests {
             let u = &mut w.units[5];
             *u = unit_template.clone();
             (u.id, u.type_id, u.owner, u.orders) = (100, 0, civ, orders);
-            u.home = home as u8;
+            u.home = crate::home_of_byte(home as u8);
             u.goto = Some((goto[0], goto[1]));
             w.human_mask = human;
             if battle != 0 {

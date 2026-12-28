@@ -24,6 +24,23 @@ fn main() -> Result<(), String> {
             println!("[{}] {}", view.observation.turn, text.replace('\n', " | "));
         }
         heard = view.event_serial;
+        // The scenario's last turn has come: here the clients show how it ended.
+        if let Some(end) = s.deadline() {
+            for rule in [
+                engine::victory::ObjectiveCountRule::Original,
+                engine::victory::ObjectiveCountRule::TotppMajorObjectives,
+            ] {
+                let aim = end.board.scenario_objectives.and_then(|o| o.protagonist());
+                let civ = aim.and_then(|c| u8::try_from(c).ok()).unwrap_or(1);
+                match engine::victory::objective_score(&end.board, civ, rule) {
+                    Some(score) => {
+                        println!("{rule:?}: civ {civ} has {}, {:?}", score.own, score.verdict)
+                    }
+                    None => println!("{rule:?}: no objectives decide"),
+                }
+            }
+            break;
+        }
         if i64::from(view.observation.turn) >= first + turns || s.watch_step().is_none() {
             break;
         }

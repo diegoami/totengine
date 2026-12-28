@@ -270,9 +270,7 @@ fn each_player_reads_its_own_map() {
         Some(1)
     );
 
-    for tile in &mut game.world.map.visible {
-        *tile = 0xFF;
-    }
+    game.world.map.visible.fill(0xFF);
     let ground = |civ: u8, map: usize| {
         let bot = worlds(&game, civ);
         let seen = game.world.observe(&game.rules, civ, None);
@@ -333,7 +331,7 @@ fn a_settler_without_room_travels() {
         let dry = (0..land.region.len()).filter(|&i| land.region[i].is_some() && i % 3 == 0);
         let at = |i: usize| {
             (
-                (2 * (i % columns) + (i / columns & 1)) as u16,
+                (2 * (i % columns) + ((i / columns) & 1)) as u16,
                 (i / columns) as u16,
             )
         };
@@ -394,4 +392,64 @@ fn a_settler_without_room_travels() {
         })
     );
     assert_eq!(bot.at_passage, Some(settler), "next it is asked about");
+}
+
+/// A player that gives one order a turn and keeps what it was told.
+struct Teller(
+    usize,
+    std::rc::Rc<std::cell::RefCell<Vec<(usize, Option<OrderResult>)>>>,
+    bool,
+);
+
+impl Player for Teller {
+    fn act(&mut self, obs: &Observation) -> Order {
+        self.1.borrow_mut().push((self.0, obs.last_result.clone()));
+        self.2 = !self.2;
+        match self.2 {
+            true => Order::Move {
+                unit: self.0,
+                to: (3, 5),
+            },
+            false => Order::EndTurn,
+        }
+    }
+    fn fresh(&self) -> Box<dyn Player> {
+        Box::new(Teller(self.0, self.1.clone(), false))
+    }
+}
+
+/// Each player gives its orders for its own map and hears the results of those alone.
+#[test]
+fn a_player_hears_only_of_its_own_orders() {
+    let Some(game) = midgard() else { return };
+    // The people below have somebody on the surface as well.
+    let mut obs = game.world.observe(&game.rules, 4, None);
+    let own = obs.units.iter().position(|u| u.owner == 4).unwrap();
+    obs.units[own].y = split((0, obs.units[own].y)).1 .1;
+    let told = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let players = (0..4).map(|m| Box::new(Teller(m, told.clone(), false)) as Box<dyn Player>);
+    let kinds = vec![Kind::default(); game.rules.unit_names().len()];
+    let mut bot = Worlds::with(4, players.collect(), kinds, vec![0; 4], false);
+    let mut orders = Vec::new();
+    obs.last_result = Some(OrderResult::Rejected("before"));
+    loop {
+        let order = bot.act(&obs);
+        if order == Order::EndTurn {
+            break;
+        }
+        orders.push(order);
+        obs.last_result = Some(OrderResult::Rejected(["first", "second"][orders.len() - 1]));
+    }
+    let to = |map: usize| Order::Move {
+        unit: map,
+        to: place_on(map, (3, 5)),
+    };
+    assert!(
+        orders == [to(0), to(2)] || orders == [to(2), to(0)],
+        "{orders:?}"
+    );
+    let told = told.borrow();
+    let heard: Vec<_> = told.iter().map(|t| t.1.clone()).collect();
+    let said = |why| Some(OrderResult::Rejected(why));
+    assert_eq!(heard, [None, said("first"), None, said("second")]);
 }

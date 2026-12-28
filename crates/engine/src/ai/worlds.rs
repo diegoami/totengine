@@ -363,8 +363,8 @@ impl Worlds {
             let there = far.and_then(|r| value.get(&(to, r)).copied());
             let there = there.unwrap_or_else(|| worth(to, far, at)) - 1;
             let list = &mut self.passages[map];
-            if there > worth(map, Some(near), at)
-                && value.get(&(map, near)) == Some(&there)
+            // It is the best there is from here, and better than what is here.
+            if value.get(&(map, near)) == Some(&there)
                 && !one_of(&views[map], at)
                 && !list.iter().any(|p| p.0 == at)
             {

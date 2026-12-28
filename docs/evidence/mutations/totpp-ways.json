@@ -1,0 +1,67 @@
+[
+  [
+    "a row switched off holds",
+    "second => (first != 0).then_some(second.unwrap_or(0)),",
+    "second => Some(second.unwrap_or(0)),"
+  ],
+  [
+    "the short form needs no word",
+    "None if way < 2 => short.then_some(first),",
+    "None if way < 2 => Some(first),"
+  ],
+  [
+    "the short form is for every way",
+    "None if way < 2 =>",
+    "None if way < 4 =>"
+  ],
+  [
+    "RoadMultiplier counts beside the word",
+    "if short && way == ROAD {",
+    "if false && way == ROAD {"
+  ],
+  [
+    "parts multiply",
+    "parts / gcd(parts, n) * n",
+    "parts * n"
+  ],
+  [
+    "a row without a rate counts among the parts",
+    ".filter(|&n| n > 0)",
+    ".filter(|_| true)"
+  ],
+  [
+    "without a row it is three",
+    "        road_steps\n    } else {",
+    "        3\n    } else {"
+  ],
+  [
+    "a railroad without a row costs a step",
+    "None if way == RAIL => Cost::Parts(0),",
+    "None if way == RAIL => Cost::Parts(parts / road_steps),"
+  ],
+  [
+    "0 costs nothing",
+    "Some(0) => Cost::Ground,",
+    "Some(0) => Cost::Parts(0),"
+  ],
+  [
+    "rivers go by the road's row",
+    "river: cost(1),",
+    "river: cost(3),"
+  ],
+  [
+    "the alpine row counts for nothing",
+    "alpine: cost(2),",
+    "alpine: cost(3),"
+  ],
+  [
+    "the road's row counts for nothing",
+    "road: cost(3),",
+    "road: Cost::Parts(parts / road_steps),"
+  ],
+  [
+    "the original's rate is asked for",
+    "Some(n) => n != normal,",
+    "Some(_) => true,"
+  ]
+]

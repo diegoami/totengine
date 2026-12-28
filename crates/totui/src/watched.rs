@@ -53,7 +53,7 @@ pub(crate) fn session(
         rules: resources.rules.clone(),
         events: files.event_engine(),
     };
-    HumanSession::watch_scenario_with(input, viewer, lineup, sheet, seed)
+    HumanSession::watch_scenario_but(input, viewer, lineup, sheet, seed, files.unwanted())
 }
 
 /// A scenario of an installation, ready to be watched many times.
@@ -96,6 +96,11 @@ impl Watched {
 
     pub fn resources(&self) -> &Resources {
         &self.resources
+    }
+
+    /// Games from here on follow the rules the scenario asks ToTPP for, as they do unless told, or not.
+    pub fn follow_totpp(&mut self, follow: bool) {
+        self.files.totpp_rules = follow;
     }
 
     /// The scenario file, converted if it was an older one.

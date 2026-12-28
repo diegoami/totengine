@@ -1029,6 +1029,8 @@ pub struct Observation {
     pub last_result: Option<OrderResult>,
     /// The parts of a move `moves_left` counts ([`WorldState::movement_parts`]).
     pub movement_parts: u32,
+    /// What a land unit's step costs along each way ([`WorldState::ways`]).
+    pub ways: crate::totpp::ways::Ways,
 }
 
 /// A player: given what its civ sees, the next order. The driver calls
@@ -1377,6 +1379,7 @@ impl WorldState {
             improvement_upkeep,
             last_result: last,
             movement_parts: self.movement_parts(rules),
+            ways: self.ways(rules),
         }
     }
 
@@ -1997,6 +2000,8 @@ pub struct Game {
     pub(crate) opening: bool,
     /// The deadline of a scenario, once it has been reached.
     pub(crate) deadline: Option<crate::deadline::Deadline>,
+    /// The leaders' groups of advances as the scenario's file has them.
+    pub(crate) filed_groups: Option<tot_kit::LeaderGroups>,
     /// The original's end conditions ([`crate::victory`]).
     pub(crate) end: crate::victory::EndState,
 }
@@ -2055,6 +2060,7 @@ impl Game {
             heirs: (0..8).map(|_| None).collect(),
             opening: false,
             deadline: None,
+            filed_groups: None,
             log,
         })
     }
@@ -2117,6 +2123,7 @@ impl Game {
             heirs: (0..8).map(|_| None).collect(),
             opening: false,
             deadline: None,
+            filed_groups: None,
             log,
         })
     }
@@ -2209,6 +2216,10 @@ impl Game {
                 heirs: (0..8).map(|_| None).collect(),
                 log,
                 deadline: None,
+                // Of an older edition's file the conversion made them.
+                filed_groups: sav
+                    .leader_groups
+                    .filter(|_| tot_kit::old_save::old_number(save).is_none()),
                 opening: !resumed && crate::scenario::is_scenario_file(&sav),
             },
             resumed,
@@ -2379,6 +2390,12 @@ impl Game {
                 events.is_some_and(EventEngine::has_rules_left_out),
                 crate::events::EVENT_RULES,
             )
+            | when(
+                self.filed_groups
+                    .is_some_and(|filed| crate::research::groups_differ(&self.rules, &filed)),
+                crate::research::FILED_GROUPS,
+            )
+            | crate::totpp::useful_corrections(&self.rules)
     }
 
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
@@ -2406,6 +2423,13 @@ impl Game {
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {
             self.world.count_in_road_steps(&self.rules);
+        }
+        if corrections & crate::research::FILED_GROUPS != 0 {
+            let filed = self.filed_groups.ok_or("this file has no such states")?;
+            self.rules.set_leader_groups(&filed);
+        }
+        if corrections & crate::totpp::SCENARIO_MOVEMENT != 0 {
+            self.world.count_in_ways(&self.rules);
         }
         if corrections & crate::air::UNIT_TABLE != 0 {
             self.rules.end_unit_table();

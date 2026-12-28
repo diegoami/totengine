@@ -92,8 +92,8 @@ impl WorldState {
         }
     }
 
-    /// After `ship` died: units on its tile still sentried for it (beyond
-    /// its hold) are woken.
+    /// After `ship`, or another carrier, died: units on its tile still sentried for it (beyond
+    /// a ship's hold) are woken.
     pub(crate) fn release_cargo(&mut self, ship: usize, (x, y): (u16, u16)) {
         for i in self.tile_stack(x, y) {
             let u = &mut self.units[i];

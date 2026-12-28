@@ -1246,6 +1246,16 @@ pub mod tests_support {
         world.corrections |= crate::scripts::SCRIPTS;
     }
 
+    /// The correction by which units have their number of attacks a turn.
+    pub fn limits_attacks(world: &mut crate::WorldState) {
+        world.corrections |= crate::totpp::SCENARIO_ATTACKS;
+    }
+
+    /// The correction by which resources are read by sixteen grounds.
+    pub fn reads_sixteen_grounds(world: &mut crate::WorldState) {
+        world.corrections |= crate::several_maps::SIXTEEN_GROUNDS;
+    }
+
     /// Small named two-seat scenario for testing SDK and client peace talks.
     pub fn synthetic_peace_save(attitude: u8) -> Vec<u8> {
         let mut bytes = synthetic_save_bytes();

@@ -310,9 +310,20 @@ impl WorldState {
         x: u16,
         y: u16,
     ) -> crate::nuclear::Blast {
-        let civ = self.units[unit].owner;
-        let blast = self.detonate(rules, civ, x, y, true);
-        if blast.intercepted_by.is_some() {
+        let (civ, id) = (self.units[unit].owner, self.units[unit].id);
+        // ToTPP asks once no SDI city has turned it back; a refusal gives the same 0, so the missile is spent all the same
+        // (*static*, `0x1001239c`, `0x100123bc`).
+        let refused = self.nuclear_interceptor(civ, x, y).is_none()
+            && !self.scripts_allow(crate::scripts::Hook::UseNuclearWeapon { unit, at: (x, y) });
+        let blast = if refused {
+            crate::nuclear::Blast {
+                refused,
+                ..Default::default()
+            }
+        } else {
+            self.detonate(rules, civ, x, y, true)
+        };
+        if (blast.intercepted_by.is_some() || refused) && self.units[unit].id == id {
             self.remove_land_unit(unit);
         }
         blast
@@ -370,6 +381,8 @@ pub(crate) mod tests {
             crate::treasury::UNTAXED_BARBARIANS,
             crate::native_ai::LAND_CARRIERS,
             crate::file_sets::FILES_CHANGE,
+            crate::several_maps::SIXTEEN_GROUNDS,
+            crate::totpp::SCENARIO_ATTACKS,
             crate::events::EVENTS_AS_ORIGINAL,
         ];
         // 4096 is kept for the scenarios' Lua scripts.
@@ -377,7 +390,8 @@ pub(crate) mod tests {
             bits,
             [
                 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 8192, 16384, 32768, 65536,
-                131072, 262144, 1048576, 524288, 2097152, 4194304, 8388608, 134217728
+                131072, 262144, 1048576, 524288, 2097152, 4194304, 8388608, 33554432, 67108864,
+                134217728
             ]
         );
     }

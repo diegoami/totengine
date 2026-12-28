@@ -946,6 +946,8 @@ pub struct Client {
     /// The unit the person has chosen last, and that of which the scripts have heard in this turn.
     clicked: Option<Entity>,
     told_unit: Option<(Entity, i16)>,
+    /// The sheets that scripts have chosen for the ground of each map, as they are shown.
+    ground_shown: Vec<Option<[String; 2]>>,
     /// Those with pictures, which open a box although they stand in the list of events.
     picture_boxes: Vec<(String, Vec<engine::scripts::ScriptPicture>)>,
     event_seen: u64,
@@ -1074,6 +1076,7 @@ impl Client {
             picture_boxes: Vec::new(),
             clicked: None,
             told_unit: None,
+            ground_shown: Vec::new(),
             ending_seen: None,
             warning_seen: None,
             scenario_end: result::ScenarioEnd::default(),
@@ -1392,6 +1395,7 @@ impl Client {
         self.event_boxes.clear();
         self.picture_boxes.clear();
         (self.clicked, self.told_unit) = (None, None);
+        self.ground_shown.clear();
         self.event_seen = 0;
         self.opening = false;
         self.news.clear();
@@ -2166,6 +2170,7 @@ impl Client {
         }
         let result = self.handle(input.clone(), id);
         self.tell_of_unit();
+        self.sync_ground();
         if was_overlay && self.modal.is_none() && !self.city_open {
             self.focus_end_if_idle();
         }
@@ -4259,6 +4264,11 @@ impl Client {
             // The original refuses this without a message (#564).
             return Err("Ground units cannot attack at sea.".into());
         }
+        let rules = &self.loaded.as_ref().unwrap().resources.rules;
+        if enemy && rules.unit_attack(u.type_id as usize) == Some(0) {
+            // The game would refuse it without a reason, after the box had asked for it.
+            return Err("This unit cannot attack.".into());
+        }
         let amphibious = self
             .loaded
             .as_ref()
@@ -5899,7 +5909,8 @@ impl Client {
         } else {
             self.opponent_work_running()
         };
-        if advancing && !watching {
+        // An open box or the city window has the place; the band says the same.
+        if advancing && !watching && self.modal.is_none() && !self.city_open {
             let start = draws.len();
             style::modal(&mut draws, 212., 360., 460., 52., self.loaded.is_some());
             draws.push(text(

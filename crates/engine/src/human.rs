@@ -2235,6 +2235,11 @@ impl HumanSession {
         self.watch.is_none() && host.is_some_and(|host| host.hears_units())
     }
 
+    /// The sheets a script has chosen for the ground of a map, winter's or summer's, by the paths it names.
+    pub fn ground_pictures(&self, map: usize) -> Option<[String; 2]> {
+        self.game.world.scripts.host()?.ground_pictures(map)
+    }
+
     /// Whether a script of the scenario listens to the keys ([`Command::PressKey`]).
     pub fn scripts_hear_keys(&self) -> bool {
         let host = self.game.world.scripts.host();
@@ -2314,6 +2319,11 @@ impl HumanSession {
         let view = self.build_view();
         *self.view_cache.borrow_mut() = Some((self.revision, view.clone()));
         view
+    }
+
+    /// The Rules the game goes by now: scripts write into them, and an author may exchange them ([`crate::file_sets`]).
+    pub fn rules_in_force(&self) -> &Rules {
+        &self.game.rules
     }
 
     /// The order log, for what replays it without the players.

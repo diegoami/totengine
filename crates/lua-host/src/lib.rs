@@ -483,6 +483,14 @@ impl LuaHost {
                 let answer = call("onSchism", one(tribe(victim)?))?;
                 return Ok(Answer::Yes(objects::truth(&answer)));
             }
+            Hook::UseNuclearWeapon {
+                unit: at,
+                at: place,
+            } => {
+                let tile = wrap(lua, objects::tile_at(place.0, place.1))?;
+                let answer = call("onUseNuclearWeapon", two(unit(at)?, tile))?;
+                return Ok(Answer::Yes(objects::truth(&answer)));
+            }
             Hook::ActivateUnit {
                 unit: at,
                 chosen,
@@ -658,6 +666,7 @@ fn hook_name(hook: &Hook<'_>) -> &'static str {
         Hook::KeyPress(_) => "onKeyPress",
         Hook::FormattedDate { .. } => "onGetFormattedDate",
         Hook::ActivateUnit { .. } => "onActivateUnit",
+        Hook::UseNuclearWeapon { .. } => "onUseNuclearWeapon",
         Hook::GameEnds(_) => "onGameEnds",
     }
 }
@@ -830,6 +839,10 @@ impl ScriptHost for LuaHost {
 
     fn hears_keys(&self) -> bool {
         self.listens(1, "onKeyPress")
+    }
+
+    fn ground_pictures(&self, map: usize) -> Option<[String; 2]> {
+        self.shared.grounds.lock().unwrap().get(&map).cloned()
     }
 
     fn hears_units(&self) -> bool {

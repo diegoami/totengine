@@ -2078,6 +2078,11 @@ impl WorldState {
                     // The original's FIGHTER (#564).
                     return OrderResult::Rejected("only Fighters may attack enemy air units");
                 }
+                if defended && !self.may_attack_again(rules, unit) {
+                    return OrderResult::Rejected(
+                        "this unit has made all its attacks of this turn",
+                    );
+                }
                 // A human's attack asks the incident check (#564).
                 if let Err(why) = self.step_treaty(rules, unit, to, sure) {
                     return OrderResult::Rejected(why);
@@ -2624,6 +2629,10 @@ impl Game {
                     crate::native_ai::has_land_carriers(rules),
                     crate::native_ai::LAND_CARRIERS,
                 )
+                | when(
+                    crate::several_maps::any_sixteen(rules, self.world.map.maps()),
+                    crate::several_maps::SIXTEEN_GROUNDS,
+                )
                 | crate::totpp::useful_corrections(rules)
         });
         of_rules
@@ -2679,6 +2688,9 @@ impl Game {
         }
         if corrections & crate::totpp::SCENARIO_MOVEMENT != 0 {
             self.world.count_in_ways(&self.rules);
+        }
+        if corrections & crate::several_maps::SIXTEEN_GROUNDS != 0 && self.world.map.maps() > 1 {
+            crate::several_maps::add_sixteen_grounds(&mut self.rules);
         }
         if corrections & crate::air::UNIT_TABLE != 0 {
             self.rules.end_unit_table();

@@ -64,7 +64,7 @@ turn. From turn 1 it is slow: about 25 shields on turn 40, and the first cities 
 growth, late landing) **won none of four games**: 7, 8 and 10 points at the end, and one crash of the program at turn 137 with 3
 points. A later version that settles from turn 1 was only played to turn 60: 7 to 10 points there, no better.
 
-## A fresh start by hand on main `1f28d4d`, seed 21 (at turn 98, 11 points; not won)
+## A fresh start by hand on main `1f28d4d`, seed 21 (left at turn 118, 11 points; not won)
 
 No take-backs. The computer players differ from the games above, so old saves do not fit any more.
 
@@ -88,6 +88,18 @@ From turn 20 on the written skills did the daily work and I chose targets, money
 
 What I take from it: Miletus and Halicarnassus stand on two or three soldiers bought in time; Sardis and Ephesus lie open to the
 Persians. Nine turns without looking cost five points, as three turns did in game 3. And 21 points still need Tyre, Gaza and Memphis.
+
+**The landing (turns 104 to 113), taken back twice to turn 104 to learn it.**
+
+- First try: four ships with eight men slept on one square. One Greek ship sank three ships and all eight men.
+- Second try, a ship to a square: two of four came past Rhodes. Third try, arriving together: again two of four.
+- **Turn 112** three catapults and one infantry take **Tyre: one soldier was in it.** 14 points and 400 gold plunder.
+- The next night the game says: *the people of Tyre rise, Egyptian gold is behind it.* Bought, garrison and all, by a people I
+  had a cease-fire with. So a rich captured city does not stay ours, whatever stands in it.
+
+**The plan for whoever takes this up again** (save at turn 118: 365 gold, 9 attackers in Athens, 3 ships): keep 11 points, build eight
+ships, save 1,000 gold, and take the other ten points in the **last three turns**: Tyre and Memphis from the sea, Sardis, Ephesus,
+Ancyra and Gaza with Diplomats. That is 21 exactly.
 
 ## What is known now
 

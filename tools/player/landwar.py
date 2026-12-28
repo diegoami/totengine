@@ -626,6 +626,8 @@ class LandWar(Settling):
     def coastal(self, p):
         return self.terrain(p) == OCEAN and any(self.terrain(q) not in (None, OCEAN) for q in self.around(p))
 
+    moored = frozenset()  # squares where ships of ours lie already: there no other sleeps
+
     def stages(self, start, goal, moves):
         """The voyage by days for a ship that must sleep beside land: the places of the nights, the goal last."""
         best, back, line = {start: 0}, {}, [start]
@@ -637,7 +639,7 @@ class LandWar(Settling):
                 return out[::-1]
             sea, _ = self.field(SEA, p, moves * self.parts, goal)
             for q in sorted(sea, key=lambda q: self.apart(q, goal)):
-                if q not in best and (q == goal or self.coastal(q) and not self.foreign_shore(q)):
+                if q not in best and q not in self.moored and (q == goal or self.coastal(q) and not self.foreign_shore(q)):
                     best[q], back[q] = best[p] + 1, p
                     line.append(q)
         return None

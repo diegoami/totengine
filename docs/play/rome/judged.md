@@ -62,3 +62,9 @@ victory, 4 a decisive defeat). One game to watch:
 The file names build `c6f2496`; the seat had one line more by then (`ways`), which was committed after the build, the engine is the same.
 
 Not shown: how a person fares with the plan. Nobody has won this scenario by hand here.
+
+## Outside check (by ToTPP's rules)
+
+Played by the orchestrating session, engine as main: seeds 9101 to 9112, **9 victories in 12** (5 decisive: 44, 46, 45, 46, 46; 4
+marginal: 41, 40, 39, 39), two stalemates (9110: 32, 9112: 35) and one marginal defeat (9101: 31). With the judgement above
+that is 30 of 36.

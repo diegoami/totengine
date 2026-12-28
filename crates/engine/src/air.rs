@@ -81,6 +81,7 @@ pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
     let by_road = crate::movement::road_steps(rules) != 3;
     let remarks = rules.unit_types() < rules.unit_names().len();
     crate::founding::LATE_FIRST_CITY
+        | crate::happiness::MOOD_AS_ORIGINAL
         | PILLAGERS
         | crate::production::UNIT_ENDS_SHIELDS
         | crate::native_ai::EVERY_LAND_ROLE
@@ -401,6 +402,7 @@ pub(crate) mod tests {
             crate::totpp::SCENARIO_ATTACKS,
             crate::events::EVENTS_AS_ORIGINAL,
             crate::native_ai::SHIPS_AS_ORIGINAL,
+            crate::happiness::MOOD_AS_ORIGINAL,
         ];
         // 4096 is kept for the scenarios' Lua scripts.
         assert_eq!(
@@ -408,7 +410,7 @@ pub(crate) mod tests {
             [
                 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 8192, 16384, 32768, 65536,
                 131072, 262144, 1048576, 524288, 2097152, 4194304, 8388608, 33554432, 67108864,
-                134217728, 16777216
+                134217728, 16777216, 1073741824
             ]
         );
     }
@@ -765,6 +767,7 @@ pub(crate) mod tests {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let rules = rules();
         let always = crate::founding::LATE_FIRST_CITY
+            | crate::happiness::MOOD_AS_ORIGINAL
             | PILLAGERS
             | crate::production::UNIT_ENDS_SHIELDS
             | crate::native_ai::EVERY_LAND_ROLE

@@ -66,8 +66,11 @@ impl WorldState {
             science += luxuries;
             luxuries = 0;
         }
-        let [entertainers, collectors, scientists] =
-            crate::citizens::specialist_counts(city.worked, city.specialists);
+        let [entertainers, collectors, scientists] = crate::citizens::specialist_counts(
+            city.worked,
+            city.specialists,
+            self.mood_as_original(),
+        );
         luxuries += 2 * entertainers;
         taxes += 3 * collectors;
         science += 3 * scientists;

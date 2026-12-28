@@ -116,6 +116,7 @@ pub mod start_balance;
 pub mod statistics;
 pub mod steal;
 pub mod step_finder;
+pub mod stored_values;
 pub mod strategy_missions;
 pub mod strategy_tables;
 pub mod supply_demand;

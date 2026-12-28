@@ -1,0 +1,10 @@
+{
+  "source": "native probe",
+  "command": "python3 tools/crowded_city_check.py --check",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "cities": 800,
+  "with_more_than_16_specialists": 372,
+  "of_the_barbarians": 161,
+  "scope": "Who counts among the specialists, and what barbarians know: the original's money and mood in authored cities. The unpatched civ2.bak works out one city under Unicorn, in the worlds of tools/palace_waste_check.py and by the same routines, and by 0x4c45ff besides (corruption, trade by rates 0x4c3f0c, mood). No call is replaced. The city is of a computer's civ or the barbarians', of up to 63 people, many of them specialists, with temples, colosseums and cathedrals and any of the advances that these go by; nothing comes from the installation but the executable. What the routines say. 0x4c1048 counts a kind of specialist in the sixteen places of the record, so that those beyond the sixteenth bring in nothing, though 0x4c1002 shows them as entertainers; the bound on happy and unhappy people takes away all of them (0x6537cc). 0x49c820 says that civ 0 knows no advance. CIVTOT_HOME=... python3 tools/crowded_city_check.py --write | --check",
+  "vectors_sha256": "1b5daefa96b3345c6fb09535c6dbac99d9abe4f08db5940981a7892007678d42"
+}

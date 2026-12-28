@@ -166,6 +166,12 @@ What Warring States needs besides its second map.
 * **All maps.** A new game of a scenario with scripts is played on all maps of the file (`ScenarioFiles::on_all_maps`), and Napoléon too names tiles of its second one. The original's AI knows the first map alone: with it in a seat the game keeps to that, and the note before the start says what this means.
 * **Resources of its own** (custom resources, `0x100173d7`; the file `0x100175ab`): in a file of version 0x33 a map whose seed is negative has one byte more for each tile, after its trailer: 0 none, 1 or 2. That was the byte of the framing whose meaning was open (#331). Grassland has none. The engine uses them in games with scripts only (`resource_at`); `tile.terrain =` sets them and `map:copyDefaultResources` begins with the seed's pattern. The search for city sites of the original's AI still goes by the pattern.
 * **`city:relocate`** (`0x10010a5b`): the record gets another place, the two tiles their marks, and nothing else changes.
+* **Trade routes by script:** `addTradeRoute` (`0x1000adbf`) writes the next of the three places and pays nothing, `removeTradeRoute`, `popTradeRoute` and `route:remove` (`0x10010b83`) move the others up. No scenario at hand uses them.
+* **Cities:** up to 1,024 in games with bit 4096 (`MaxCities` of ToTPP's own settings), 255 elsewhere. A unit's home is
+  a word in memory, -1 for none, as ToTPP has it (*static*, `0x1000d5d0`, `0x1000d8c9`); it is read as a word only from
+  files of version 0x33, and checkpoints and orders never held it. The checksum of a world mixes one byte as before, and
+  the word for homes from 255 on. The civil war gives its results by the numbers of cities and units: the original's
+  addresses of the cities from 480 on are those of its units.
 * **Speed.** Warring States reads the place and the owner of each unit some 25 million times in three turns. The prelude keeps what the host has said until the world can have changed: a call begins or ends, or the script sets or does something. A turn takes about five seconds with `builtin-1` in every seat, a sixth of the time before.
 
 * **What still fails in 61 turns**, watched, `builtin-1`, seed 1. Two are the scenario's own slips: at turn 40 it sets a ruler's name to `Wei` without quotes, which is nothing, and once it asks for a tile beyond the map's edge. The rest followed from the limit of 2,048 units, which 2,040 had all but reached after 47 turns.

@@ -268,7 +268,7 @@ pub(super) fn export_world(out: &mut impl Write, w: &WorldState, rules: &Rules) 
                     u.work,
                     mem.wait,
                     u.orders,
-                    u.home,
+                    u.home as u8,
                 ],
             );
             units.set(base + 0x14, x.to_le_bytes());

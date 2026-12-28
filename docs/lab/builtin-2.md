@@ -287,3 +287,15 @@ The weights were chosen on seeds 1 to 12; those games judge nothing.
 | **all** | 20.0 | 23.3 | +3.2 | 11, 0 | under 0.001 |
 
 It holds: 20.0 to 23.3 over all seats, better in 11 seeds and worse in none, by chance alone in less than 1 of 1,000, and no scenario is worse. Seat 4 of the Bronze Age, worse in the tuning, is better here (16.9 to 19.8). Most goes to Carthage (Hannibal 6), to seat 5 of the Bronze Age and to seat 3 of World War II.
+
+## 7. Over the water
+
+**Question.** Soldiers of `builtin-2` who can reach no enemy by land stand at home or wander. Does it play better if they cross the sea? Taken from the games of a person: soldiers gather in the port nearest to a good beach; a wave sails when it has two men more than the city behind the beach was last seen to have, or after a wait with three; the ships keep to that beach and come back for the next wave; gold buys a ship first only when a whole wave sleeps in the port.
+
+Tuned on seeds 1 to 4 in the thirteen seats that had voyages in a first look at seven seats of eight scenarios: Hannibal 1 and 6, Napoleon 6, Alexander 2, Bronze Age 1, 6 and 7, World War II 6, Constantine 1, Crusades 1 and 6, Fall of Rome 2 and 4. Those games judge nothing. Larger waves (twice the defenders and two, at least five) were no better there and are not used.
+
+**Criterion, written before the judged games.** Without: `builtin-2` with section 6.
+
+1. The thirteen seats, seeds 1137 to 1148, one seat among `original-units-1`: ships hold if the mean over all seats is higher, by chance alone in less than 1 of 100, and no scenario is worse by the same measure.
+2. The same seats among `builtin-1`, seeds 1149 to 1160: not worse over all.
+3. The fifteen seats of section 6, seeds 1161 to 1164, among `original-units-1`: reported, to see what ships change where the war is on land.

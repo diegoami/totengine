@@ -26,8 +26,11 @@ pub(super) struct ScenarioChoice {
     identity: String,
     lua: bool,
     pub preflight: Preflight,
-    /// The Events file that the author made for each of `preflight.civs`, if there are such.
-    pub events: Vec<Option<String>>,
+    /// The Events file that the author made for each of `preflight.civs`, if there are such, at each level.
+    pub events: Vec<Vec<Option<String>>>,
+    /// The levels the author made files for, and the one chosen.
+    pub levels: Vec<&'static str>,
+    pub level: usize,
     /// The game is played on all maps of the file ([`engine::several_maps`]). A scenario
     /// whose scripts reach over them is.
     pub all_maps: bool,
@@ -223,10 +226,9 @@ impl Client {
             if let Some(borrowed) = resources.borrowed(&files.path) {
                 preflight.gaps.insert(1, borrowed);
             }
-            if !files.own_events.is_empty() {
-                let line = "Its author made an Events file for each civilization and a program to copy one. ToTEngine takes the one of the civilization chosen above, whether you play or watch";
-                preflight.gaps.insert(1, line.into());
-            }
+        }
+        if let Some(line) = files.sets_said() {
+            preflight.gaps.insert(usize::from(converted), line.into());
         }
         if let Some(folder) = &files.lent_by {
             preflight.gaps.insert(
@@ -253,9 +255,10 @@ impl Client {
         let civ = crate::watched::first_seat(&preflight.civs);
         // The original's AI, where it can play the file: a scenario's own, or a save whose round goes on.
         let blocker = |human| {
-            let own = files.own_events.iter().find(|e| e.civ == human);
+            let own = files.set_of(human);
             let events = own.map_or(files.events.as_ref(), |e| e.events());
-            engine::native_ai::seat_blocker(&sav, &resources.rules, events, human)
+            let rules = own.and_then(|e| e.rules()).unwrap_or(&resources.rules);
+            engine::native_ai::seat_blocker(&sav, rules, events, human)
         };
         let seats: Vec<u8> = preflight.civs.iter().map(|c| c.civ).collect();
         let built_in = policy == AiPolicy::BuiltIn1;
@@ -304,10 +307,15 @@ impl Client {
         });
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
             date,
-            events: (seats.iter())
-                .map(|&c| files.own_events.iter().find(|e| e.civ == c))
-                .map(|e| e.map(|e| e.name.clone()))
+            events: (0..files.levels.len().max(1))
+                .map(|level| {
+                    files.level = level;
+                    let name = |&c| files.set_of(c).map(|e| e.name.clone());
+                    seats.iter().map(name).collect()
+                })
                 .collect(),
+            levels: files.levels,
+            level: 0,
             path: files.path,
             identity: resources.scenario_identity(),
             lua: files.lua,
@@ -341,6 +349,7 @@ impl Client {
         if identity != choice.identity || files.lua != choice.lua {
             return Err("Scenario or resources changed. Go back and select the file again.".into());
         }
+        files.level = choice.level;
         if let Some(civ) = choice.preflight.civs.get(choice.civ) {
             resources.use_events_of(&mut files, civ.civ);
         }
@@ -606,7 +615,7 @@ impl Client {
         };
         // `family`: the save is bound to the pictures of its game's family. An older one is bound to the ordinary
         // game's, and shows those of the family all the same.
-        let restore_as = |snapshot, lent, family: bool, civ: Option<u8>| {
+        let restore_as = |snapshot, lent, family: bool, set: Option<usize>| {
             let (mut resources, mut files) =
                 Resources::load_scenario_inputs(&home, &origin.path, snapshot, lent).map_err(
                     |e| format!("This checkpoint needs the scenario {}: {e}", origin.path),
@@ -614,20 +623,25 @@ impl Client {
             if !engine::scripts::asked_for(text) {
                 resources.leave_scripts(&mut files);
             }
-            let lent = files.lent_by.is_some();
-            let own: Vec<u8> = files.own_events.iter().map(|e| e.civ).collect();
-            if let Some(civ) = civ {
-                resources.use_events_of(&mut files, civ);
+            if !engine::scripts::files_change_in(text) {
+                resources.leave_parts(&mut files);
             }
+            let lent = files.lent_by.is_some();
+            resources.use_set(&mut files, set);
             let mut pictures = family && resources.take_family_of(&home, &files)?;
             if origin.all_maps {
                 resources.on_all_maps_of(&home, &mut files)?;
             }
-            let identity = if text.starts_with("totengine-human 3\n") {
-                resources.scenario_identity()
-            } else {
-                resources.identity()
+            let identity = |r: &Resources| match text.starts_with("totengine-human 3\n") {
+                true => r.scenario_identity(),
+                false => r.identity(),
             };
+            // The set of its author's files that the game was begun with.
+            let own = match set {
+                None => resources.set_bound_to(&mut files, identity, text),
+                Some(_) => None,
+            };
+            let identity = identity(&resources);
             if !family {
                 pictures = resources.take_family_of(&home, &files)?;
             }
@@ -637,12 +651,8 @@ impl Client {
         let restore = |snapshot: Option<Vec<u8>>, lent, family| {
             let (mut loaded, lent, pictures, own) =
                 restore_as(snapshot.clone(), lent, family, None)?;
-            // With events of each civ's own the saved game is bound to those of the one that is played.
-            for civ in own {
-                if loaded.is_err() {
-                    let next = restore_as(snapshot.clone(), lent, family, Some(civ))?.0;
-                    loaded = next.or(loaded);
-                }
+            if own.is_some() && loaded.is_err() {
+                loaded = restore_as(snapshot.clone(), lent, family, own)?.0;
             }
             Ok((loaded, lent, pictures))
         };
@@ -733,6 +743,18 @@ impl Client {
                     add(632., y, 180., 26., label.into(), open);
                     let label = opponents_label(choice.policy);
                     add(440., 200., 366., 30., label, Action::Opponents);
+                }
+                if let Some(level) = choice.levels.get(choice.level) {
+                    let rows = choice.preflight.civs.len().div_ceil(4) as f64;
+                    let label = format!("Level: {level} ▸");
+                    add(
+                        632.,
+                        268. + rows * 36.,
+                        180.,
+                        26.,
+                        label,
+                        Action::AuthorLevel,
+                    );
                 }
                 if !choice.totpp.is_empty() {
                     let mode = if choice.totpp_rules { "on" } else { "off" };
@@ -869,7 +891,11 @@ impl Client {
                         } else {
                             ""
                         },
-                        match choice.events.get(choice.civ) {
+                        match choice
+                            .events
+                            .get(choice.level)
+                            .and_then(|e| e.get(choice.civ))
+                        {
                             Some(Some(name)) => format!(" · {name}"),
                             _ => String::new(),
                         }

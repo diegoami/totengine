@@ -321,7 +321,7 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 
 **What a player sees.** In Midgard the original's AI plays all seven peoples as the original does. The Buteos, whose Settlers fly, found cities: 12 to 14 at turn 140 in three games, one before.
 
-**Native** (`tools/ai_visit_maps_check.py`, evidence `ai-visit-maps.json`; as of slice 6d): three watched games of 120 turns with events. Of 1,422 visits 1,418 are equal run by run and in what they left elsewhere, all 416 to another map among them. The four others have one cause, a fault in Midgard's file, below: three games more, in which only that is mended at the start, give 1,398 of 1,398, with 407 to another map. The original has the tiles, terrains, seeds and knowledge of four maps, changes the map by its own `0x56e2c3` and crosses by its own `0x571fa0`; only the loading of pictures is left out. `native_visits_on_every_map` plays 60 turns again and holds each visit against the hash of the confirmed one.
+**Native** (`tools/ai_visit_maps_check.py`, evidence `ai-visit-maps.json`; as of slice 6d): three watched games of 120 turns with events. All 1,249 visits are equal run by run and in what they left elsewhere, 291 of them to another map and 4 that begin a transporter. (As of the barbarians' way below; with 6d it was 1,418 of 1,422, the four others by the fault in Midgard's file, below.) Three games more, in which that fault is mended at the start, give 1,328 of 1,328. The original has the tiles, terrains, seeds and knowledge of four maps, changes the map by its own `0x56e2c3` and crosses by its own `0x571fa0`; only the loading of pictures is left out. `native_visits_on_every_map` plays 60 turns again and holds each visit against the hash of the confirmed one.
 
 **Correction.** The first report of this slice, 1,339 of 1,339, left something out: the probe did not give the original the word `0x5f471c`, without which nobody builds a transporter. It has it now.
 
@@ -334,13 +334,13 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 * A crossing refused marks the unit as one that has tried to move (found with 6d).
 * Settlers whose home is on another map work near its place on their own map, for the original looks up no map (found with 6d).
 
-**A fault in Midgard's file, left as it is.** Every unit and city stands on a tile that belongs to nobody (nibble 15), 51 of 51; in no other installed scenario one does. The original does not mend it: its own save of turn 9 still has 42 of 56. So until somebody moves there, the original sees no zone of control around such units and no city on such a tile, whose whole garrison falls in one blow. Our rules ask the live units and the cities. Four of 1,422 visits differ by that. To do it as the original would change battles for a person as well, so it stays as it is, and the manual says so (decided 2026-12-28).
+**A fault in Midgard's file, left as it is.** Every unit and city stands on a tile that belongs to nobody (nibble 15), 51 of 51; in no other installed scenario one does. The original does not mend it: its own save of turn 9 still has 42 of 56. So until somebody moves there, the original sees no zone of control around such units and no city on such a tile, whose whole garrison falls in one blow. Our rules ask the live units and the cities. Four of 1,422 visits differed by that with slice 6d, none of the last 1,249. To do it as the original would change battles for a person as well, so it stays as it is, and the manual says so (decided 2026-12-28).
 
 **Flying Settlers on one map** are refused as before, for older games must replay. The original founds there too. It matters for *Alien* of the older editions (Eco Engineers); a correction bit would be needed. Open; decided 2026-12-28: not now.
 
 **docs/evidence/README.md**
 
-> [`ai-visit-maps.json`](ai-visit-maps.json) and [`ai-visit-maps-vectors.txt`](ai-visit-maps-vectors.txt) (`tools/ai_visit_maps_check.py`): whole visits of the original's AI on Midgard's four maps, 1,418 of 1,422 equal, and 1,398 of 1,398 where the ground of the file's units is theirs; replayed by `native_visits_on_every_map`.
+> [`ai-visit-maps.json`](ai-visit-maps.json) and [`ai-visit-maps-vectors.txt`](ai-visit-maps-vectors.txt) (`tools/ai_visit_maps_check.py`): whole visits of the original's AI on Midgard's four maps, 1,249 of 1,249 equal, and 1,328 of 1,328 where the ground of the file's units is theirs; replayed by `native_visits_on_every_map`.
 
 **docs/evidence/mutations/README.md**
 
@@ -453,6 +453,8 @@ One new word in the order log and the checkpoint, `transport`.
 **Native** (`tools/barbarian_way_check.py`, 1,000 contexts): the block `0x50a322..0x50a3c3` of the barbarians' `0x509a51`, the map and the number of draws. `ai_map_way::Way::by_itself` is it, and the first part of the block of the original's AI. **Static:** where the block stands, after ships with a hold and before aircraft and the march; and that a unit without orders has its movement spent.
 
 **Policy.** The lot is drawn from the game's own numbers, as all of the barbarians' are. In an ordinary game the original reads a number that nothing wrote; 0 here, as before.
+
+Games on all maps take another course from here on, for the lot is drawn from their numbers; `ai-visit-maps.json` is renewed.
 
 **Open:** raids still land on the first map alone.
 

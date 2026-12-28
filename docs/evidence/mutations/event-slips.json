@@ -1,0 +1,57 @@
+[
+  [
+    "a remark hides its place",
+    "let line = line.split(';').next().unwrap_or(\"\").trim();\n    if !line.starts_with",
+    "let line = line.trim();\n    if line.contains(';') || !line.starts_with"
+  ],
+  [
+    "33.123 is no place",
+    "digits.parse().unwrap_or(0)",
+    "digits.parse().unwrap_or(if text.contains('.') { -1 } else { 0 }) + i32::from(text.contains('.'))"
+  ],
+  [
+    "eleven lines",
+    "const PLACE_LINES: usize = 10;",
+    "const PLACE_LINES: usize = 11;"
+  ],
+  [
+    "places are counted, not placed",
+    "*slot = place;\n            count += 1;",
+    "*slot = if count == 0 { place } else { Default::default() };\n            count += 1;"
+  ],
+  [
+    "the halves are always joined",
+    "next.is_some_and(|l| !l.trim().starts_with('@'))",
+    "next.is_some_and(|l| !l.trim().starts_with('@')) || true"
+  ],
+  [
+    "a unit is never complete",
+    "placed && needs.iter().all(|n| c.param(n).is_some())",
+    "placed && needs.is_empty()"
+  ],
+  [
+    "the capital needs a list",
+    "a.keyword == \"INCAPITAL\")",
+    "a.keyword == \"IN CAPITAL\")"
+  ],
+  [
+    "two units in one event",
+    "\"CREATEUNIT\",\n    \"CHANGEMONEY\",",
+    "\"CHANGEMONEY\",\n    \"CHANGEMONEY\","
+  ],
+  [
+    "@THEN behind @ENDIF is nothing",
+    "held = events.pop().map(Held::Again);",
+    "held = None;"
+  ],
+  [
+    "a further trigger is a word of the first",
+    "cur.keyword.clear();\n",
+    ""
+  ],
+  [
+    "an event without @THEN acts",
+    "finished(trigger, and, Vec::new(), joined, alone));\n                        continue",
+    "finished(trigger, and, vec![Command { keyword: \"JUSTONCE\".into(), args: Vec::new(), params: BTreeMap::new() }], joined, alone));\n                        continue"
+  ]
+]

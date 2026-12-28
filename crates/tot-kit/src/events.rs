@@ -123,17 +123,120 @@ fn parse_value(s: &str) -> Value {
 /// Parse an Events.txt body. `data` may start anywhere (the
 /// `@BEGINEVENTS` line itself is optional).
 pub fn parse_events(data: &str) -> Result<EventFile, EventError> {
-    parse(data, false)
+    parse(data, Reading::First)
 }
 
 /// [`parse_events`], and a block without its `@ENDIF` ends at the next `@IF`, as in the original (static, `0x4d3e44`: an
 /// event is there from its `@IF` on, and that word is taken wherever it stands). [`parse_events`] runs the two together,
 /// which games of today's scenarios are saved with (Constantine has an `@ENDI`), so only the older editions' files are read so.
 pub fn parse_events_apart(data: &str) -> Result<EventFile, EventError> {
-    parse(data, true)
+    parse(data, Reading::Apart)
 }
 
-fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
+/// The file as the original reads it, with the slips of its author (`tools/event_slips_check.py`, native). It goes line by
+/// line and knows only whether it stands behind `@IF`, `@THEN` or `@ENDIF`. So `@IF` begins an event wherever it stands; an
+/// event without its `@THEN` does nothing; a list of places takes ten lines at most, whatever they hold; and of two actions
+/// of a kind in one event the last holds. The other readings let such an event swallow those behind it.
+///
+/// *Not done:* an `@THEN` behind the `@ENDIF` of an `@AND`, whose halves then differ; and some slips make the original refuse the whole file, such as an `@`-word among an action's parameters.
+pub fn parse_events_as_original(data: &str) -> Result<EventFile, EventError> {
+    parse(data, Reading::Original)
+}
+
+/// How a file is read: [`parse_events`], [`parse_events_apart`], [`parse_events_as_original`].
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reading {
+    First,
+    Apart,
+    Original,
+}
+
+/// Of these an event of the original holds one each.
+const ONE_OF_EACH: [&str; 6] = [
+    "CREATEUNIT",
+    "CHANGEMONEY",
+    "CHANGETERRAIN",
+    "GIVETECHNOLOGY",
+    "TAKETECHNOLOGY",
+    "MAKEAGGRESSION",
+];
+
+/// The triggers the original knows (`0x4d443e..0x4d7360`).
+const TRIGGERS: [&str; 14] = [
+    "UNITKILLED",
+    "NEGOTIATION",
+    "NOSCHISM",
+    "RECEIVEDTECHNOLOGY",
+    "CITYPRODUCTION",
+    "ALPHACENTAURIARRIVAL",
+    "CITYDESTROYED",
+    "BRIBEUNIT",
+    "CHECKFLAG",
+    "CITYTAKEN",
+    "TURN",
+    "TURNINTERVAL",
+    "RANDOMTURN",
+    "SCENARIOLOADED",
+];
+
+/// An event that goes on though it seemed to be read.
+enum Held {
+    /// `@AND` among or behind its actions: it is the first half of what follows, and does this alone.
+    Half(Command, Vec<Command>),
+    /// `@THEN` behind its `@ENDIF`: what follows is still written into it.
+    Again(Event),
+}
+
+/// The lines of a list of places, and the most of them (`0x4d7fd3`).
+const PLACE_LINES: usize = 10;
+
+/// `x,y` or `x,y,map` at the start of a line, as the original takes them: a line that begins with a digit or a sign is a
+/// place, and what is no number in it is 0.
+fn place(line: &str) -> Option<(i32, i32, i32)> {
+    let line = line.split(';').next().unwrap_or("").trim();
+    if !line.starts_with(|c: char| c.is_ascii_digit() || c == '-' || c == '+') {
+        return None;
+    }
+    // `33.123` is 33.
+    let number = |text: &str| {
+        let text = text.trim();
+        let end = text.char_indices().find(|&(k, c)| {
+            let sign = k == 0 && (c == '-' || c == '+');
+            !c.is_ascii_digit() && !sign
+        });
+        let digits = &text[..end.map_or(text.len(), |(k, _)| k)];
+        digits.parse().unwrap_or(0)
+    };
+    let mut numbers = line.split(',').map(number);
+    let mut next = || numbers.next().unwrap_or(0);
+    Some((next(), next(), next()))
+}
+
+/// The places an event's record has room for. They are kept by the number of their line, and a second list writes over
+/// the first.
+type PlaceSlots = [(i32, i32, i32); PLACE_LINES];
+
+/// Reads a list of places from the next lines into `slots`; how many there were.
+fn read_places<'a>(lines: &mut impl Iterator<Item = &'a str>, slots: &mut PlaceSlots) -> usize {
+    let mut count = 0;
+    for slot in slots.iter_mut() {
+        let Some(line) = lines.next() else {
+            break;
+        };
+        if let Some(place) = place(line.trim()) {
+            *slot = place;
+            count += 1;
+        } else if (line.split(';').next().unwrap_or("").trim()).eq_ignore_ascii_case("ENDLOCATIONS")
+        {
+            break;
+        }
+    }
+    count
+}
+
+fn parse(data: &str, reading: Reading) -> Result<EventFile, EventError> {
+    let as_original = reading == Reading::Original;
+    let apart = reading != Reading::First;
     let mut out = EventFile::default();
     let mut events = Vec::new();
     let mut lines = data.lines().enumerate().peekable();
@@ -149,7 +252,15 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
         }
         break;
     }
-    while let Some((lineno, line)) = lines.next() {
+    let mut held: Option<Held> = None;
+    let mut slots = PlaceSlots::default();
+    'events: loop {
+        let held_now = held.take();
+        let (lineno, line) = match (&held_now, lines.next_if(|_| held_now.is_none())) {
+            (Some(_), _) => (0, "@IF"),
+            (None, Some(next)) => next,
+            (None, None) => break,
+        };
         let t = line.trim();
         if t.is_empty() || t.starts_with(';') || t.eq_ignore_ascii_case("@DEBUG") {
             continue;
@@ -161,11 +272,25 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
             out.init_flags = true;
             continue;
         }
+        if as_original && t.eq_ignore_ascii_case("@THEN") {
+            held = events.pop().map(Held::Again);
+            continue;
+        }
+        if as_original && t.eq_ignore_ascii_case("@AND") {
+            held = events.pop().map(|e: Event| match e.and {
+                Some(second) => Held::Half(second, Vec::new()),
+                None => Held::Half(e.trigger, e.actions),
+            });
+            continue;
+        }
         if !t.eq_ignore_ascii_case("@IF") {
             continue; // stray line between events
         }
         // trigger line: next non-comment line
         let trigger_kw = loop {
+            if held_now.is_some() {
+                break String::new();
+            }
             match lines.next() {
                 Some((_, l)) => {
                     let lt = l.trim();
@@ -174,6 +299,7 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
                     }
                     break lt.to_uppercase();
                 }
+                None if as_original => break 'events,
                 None => {
                     return Err(EventError::UnclosedBlock {
                         line: lineno,
@@ -188,11 +314,43 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
             params: BTreeMap::new(),
         };
         let mut and: Option<Command> = None;
+        let mut alone = Vec::new();
+        let mut actions: Vec<Command> = Vec::new();
+        let again = matches!(held_now, Some(Held::Again(_)));
+        match held_now {
+            Some(Held::Half(first, does)) => {
+                (trigger, alone) = (first, does);
+                and = Some(Command {
+                    keyword: String::new(),
+                    args: Vec::new(),
+                    params: BTreeMap::new(),
+                });
+            }
+            Some(Held::Again(event)) => {
+                (trigger, and, actions) = (event.trigger, event.and, event.actions)
+            }
+            None => {}
+        }
         // consume trigger params until @THEN
         loop {
+            if again {
+                break;
+            }
             match lines.peek() {
                 Some((_, l)) => {
                     let lt = l.trim();
+                    let begins = ["@IF", "@ENDEVENTS"]
+                        .iter()
+                        .any(|w| lt.eq_ignore_ascii_case(w));
+                    if as_original && (begins || lt.eq_ignore_ascii_case("@ENDIF")) {
+                        // Without its @THEN an event does nothing.
+                        if !begins {
+                            lines.next();
+                        }
+                        let joined = !begins && joins(lines.peek().map(|(_, l)| *l));
+                        events.extend(finished(trigger, and, Vec::new(), joined, alone));
+                        continue 'events;
+                    }
                     if lt.eq_ignore_ascii_case("@THEN") {
                         lines.next();
                         break;
@@ -202,6 +360,14 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
                         continue;
                     }
                     lines.next();
+                    if as_original && lt.eq_ignore_ascii_case("@AND") {
+                        if let Some(second) = and {
+                            // A third half has the second for its first.
+                            events.extend(finished(trigger, None, alone, true, Vec::new()));
+                            held = Some(Held::Half(second, Vec::new()));
+                            continue 'events;
+                        }
+                    }
                     if lt.eq_ignore_ascii_case("@AND") && and.is_none() {
                         and = Some(Command {
                             keyword: String::new(),
@@ -214,6 +380,12 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
                         Some(c) => c,
                         None => &mut trigger,
                     };
+                    if as_original && TRIGGERS.iter().any(|t| lt.eq_ignore_ascii_case(t)) {
+                        // Before @THEN a further trigger takes the place of the first, and of a second @IF.
+                        cur.keyword.clear();
+                        cur.params.clear();
+                        cur.args.clear();
+                    }
                     if cur.keyword.is_empty() {
                         cur.keyword = lt.to_uppercase();
                     } else if let Some((k, v)) = split_kv(lt) {
@@ -221,6 +393,10 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
                     } else {
                         cur.args.push(parse_value(lt));
                     }
+                }
+                None if as_original => {
+                    events.extend(finished(trigger, and, Vec::new(), false, alone));
+                    break 'events;
                 }
                 None => {
                     return Err(EventError::UnclosedBlock {
@@ -231,7 +407,10 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
             }
         }
         // consume actions until @ENDIF
-        let mut actions: Vec<Command> = Vec::new();
+        if !again {
+            slots = PlaceSlots::default();
+        }
+        let mut joined = again;
         loop {
             // The original stops reading at this word in whatever block it stands, and at the end of the file.
             if lines.peek().is_none_or(|(_, l)| {
@@ -243,11 +422,33 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
             match lines.next() {
                 Some((lno, l)) => {
                     let lt = l.trim();
+                    if as_original && lt.eq_ignore_ascii_case("@AND") {
+                        // This event becomes the first half of what follows.
+                        held = Some(match and.take() {
+                            Some(second) => {
+                                events.extend(finished(trigger, None, alone, true, Vec::new()));
+                                Held::Half(second, Vec::new())
+                            }
+                            None => Held::Half(trigger, actions),
+                        });
+                        continue 'events;
+                    }
                     if lt.eq_ignore_ascii_case("@ENDIF") {
+                        joined |= joins(lines.peek().map(|(_, l)| *l));
                         break;
                     }
                     if lt.is_empty() || lt.starts_with(';') {
                         continue;
+                    }
+                    if as_original {
+                        let of_unit = ["LOCATIONS", "RANDOMIZE", "INCAPITAL"];
+                        let of_unit = split_kv(lt).is_some()
+                            || of_unit.iter().any(|w| lt.eq_ignore_ascii_case(w));
+                        match unit_at_hand(&actions) {
+                            Some(false) if !of_unit => continue,
+                            Some(true) if of_unit => continue,
+                            _ => {}
+                        }
                     }
                     if let Some((k, v)) = split_kv(lt) {
                         let owner = actions
@@ -283,7 +484,22 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
                         args: Vec::new(),
                         params: BTreeMap::new(),
                     };
+                    if as_original && kw == "ENDLOCATIONS"
+                        || as_original && place(lt).is_some_and(|_| lt.contains(','))
+                    {
+                        // The rest of a list after its tenth line.
+                        continue;
+                    }
                     if kw == "LOCATIONS" {
+                        if as_original {
+                            // Without a CREATEUNIT the word means nothing.
+                            if unit_at_hand(&actions).is_some() {
+                                let lines = &mut lines.by_ref().map(|(_, l)| l);
+                                let more = read_places(lines, &mut slots);
+                                add_places(&mut actions, more, &slots);
+                            }
+                            continue;
+                        }
                         let mut pts = Vec::new();
                         let mut maps = Vec::new();
                         for (_, l2) in lines.by_ref() {
@@ -384,11 +600,23 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
                         actions.last_mut().unwrap().args.push(parse_value(lt));
                         continue;
                     }
+                    if as_original && ONE_OF_EACH.contains(&kw.as_str()) {
+                        // The later one is written over it: what it does not name stays as it was.
+                        if let Some(k) = actions.iter().position(|a| a.keyword == kw) {
+                            cmd.params = actions.remove(k).params;
+                            cmd.params.remove("count");
+                            cmd.params.remove(LOCATION_MAPS);
+                        }
+                    }
                     actions.push(cmd);
                     let _ = lno;
                 }
                 None => break,
             }
+        }
+        if as_original {
+            events.extend(finished(trigger, and, actions, joined, alone));
+            continue;
         }
         events.push(Event {
             trigger,
@@ -400,9 +628,165 @@ fn parse(data: &str, apart: bool) -> Result<EventFile, EventError> {
     Ok(out)
 }
 
+/// If the last action is a CREATEUNIT, whether it has all it needs (`0x4d7ab9`). Until then every line is taken for one of
+/// its parameters, and no other action begins; afterwards none is, and what comes before the next action is passed over.
+fn unit_at_hand(actions: &[Command]) -> Option<bool> {
+    let last = actions.iter().rev().find(|c| {
+        let word = c.keyword.as_str();
+        !["JUSTONCE", "RANDOMIZE", "INCAPITAL"].contains(&word)
+    });
+    let needs = ["unit", "owner", "veteran", "homecity"];
+    last.filter(|c| c.keyword == "CREATEUNIT").map(|c| {
+        // In the capital it needs no list.
+        let at_home = actions
+            .iter()
+            .rev()
+            .take_while(|a| a.keyword != "CREATEUNIT");
+        let placed = at_home.into_iter().any(|a| a.keyword == "INCAPITAL")
+            || (c.args.iter()).any(|a| matches!(a, Value::Points(at) if !at.is_empty()));
+        placed && needs.iter().all(|n| c.param(n).is_some())
+    })
+}
+
+/// `more` places for the CREATEUNIT at hand, which has as many as were counted, from the first slot on.
+fn add_places(actions: &mut [Command], more: usize, slots: &PlaceSlots) {
+    let unit = actions.iter_mut().rev().find(|c| c.keyword == "CREATEUNIT");
+    let Some(unit) = unit else {
+        return;
+    };
+    let had = unit.args.iter().find_map(|a| match a {
+        Value::Points(at) => Some(at.len()),
+        _ => None,
+    });
+    let slots = &slots[..(had.unwrap_or(0) + more).min(PLACE_LINES)];
+    unit.args.retain(|a| !matches!(a, Value::Points(_)));
+    unit.params.remove(LOCATION_MAPS);
+    let maps: Vec<_> = slots.iter().map(|&(_, _, map)| (map, 0)).collect();
+    if maps.iter().any(|&(map, _)| map != 0) {
+        unit.params
+            .insert(LOCATION_MAPS.into(), Value::Points(maps));
+    }
+    let places = slots.iter().map(|&(x, y, _)| (x, y)).collect();
+    unit.args.push(Value::Points(places));
+}
+
+/// Whether the halves of an `@AND` are joined by the line behind `@ENDIF`: by any that is no `@`-word.
+fn joins(next: Option<&str>) -> bool {
+    next.is_some_and(|l| !l.trim().starts_with('@'))
+}
+
+/// The events of a block as the original has them. Halves of an `@AND` that are not joined wait for each other in vain, so
+/// both do nothing. A word that is no trigger is none.
+fn finished(
+    trigger: Command,
+    and: Option<Command>,
+    actions: Vec<Command>,
+    joined: bool,
+    alone: Vec<Command>,
+) -> Vec<Event> {
+    let known = |c: &Command| !c.keyword.is_empty() && !c.keyword.starts_with('@');
+    let event = |trigger, and, actions| Event {
+        trigger,
+        and,
+        actions,
+    };
+    let nothing = Vec::new;
+    let mut events = match and {
+        None => vec![event(trigger, None, actions)],
+        Some(second) if joined && known(&trigger) && known(&second) => {
+            vec![event(trigger, Some(second), actions)]
+        }
+        // A half waits for one that has no trigger.
+        Some(second) if joined => {
+            vec![
+                event(trigger, None, nothing()),
+                event(second, None, nothing()),
+            ]
+        }
+        // The first has at most what it did before it became a half.
+        Some(second) => {
+            vec![event(trigger, None, alone), event(second, None, nothing())]
+        }
+    };
+    events.retain(|e| known(&e.trigger));
+    events
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The original's own reading of files with slips: the triggers in their order, what each event does, its places.
+    #[test]
+    fn native_slips_of_event_files() {
+        let vectors = include_str!("../../../docs/evidence/event-slips-vectors.txt");
+        let (mut files, mut refused) = (0, 0);
+        for line in vectors.lines().filter(|l| !l.starts_with('#')) {
+            let (text, want) = line.split_once('\t').unwrap();
+            if want == "refused" {
+                refused += 1;
+                continue;
+            }
+            let mut got = Vec::new();
+            // The probe hands over what stands behind the last mark as a line of its own.
+            let file = text.replace('|', "\n") + "\n";
+            for e in parse_events_as_original(&file).unwrap().events {
+                let does = |k: &str| e.actions.iter().any(|a| a.keyword == k);
+                let actions = ["TEXT", "CREATEUNIT", "CHANGEMONEY", "JUSTONCE"];
+                let actions: Vec<_> = actions.into_iter().filter(|k| does(k)).collect();
+                let made = e.actions.iter().find(|a| a.keyword == "CREATEUNIT");
+                let places = made.and_then(|a| {
+                    a.args.iter().find_map(|v| match v {
+                        Value::Points(at) => Some(
+                            at.iter()
+                                .map(|(x, y)| format!("{x},{y}"))
+                                .collect::<Vec<_>>(),
+                        ),
+                        _ => None,
+                    })
+                });
+                let count = made.and_then(|a| a.param("count")).and_then(|v| v.number());
+                let count = count.unwrap_or(i32::from(made.is_some()));
+                let or = |t: String| if t.is_empty() { "-".into() } else { t };
+                let (actions, places) = (
+                    or(actions.join("+")),
+                    or(places.unwrap_or_default().join(";")),
+                );
+                let halves = [Some(&e.trigger), e.and.as_ref()].into_iter().flatten();
+                for (k, half) in halves.enumerate() {
+                    let half_of = if e.and.is_some() {
+                        (k + 1).to_string()
+                    } else {
+                        "-".into()
+                    };
+                    got.push(format!(
+                        "{}/{half_of}/{actions}/{places}/{count}",
+                        half.keyword
+                    ));
+                }
+            }
+            // A second half that was never joined to its first does nothing, whatever its record holds.
+            let mut before = "";
+            // The middle one of three waits in vain for the first, and is the first half of the third.
+            let want = want.replace("/12/", "/1/");
+            let want = want.split(' ').filter(|w| *w != "-").map(|w| {
+                let dead = w.contains("/2/") && !before.contains("/1/");
+                before = w;
+                // Behind its ten places a record holds other things; a list in two pieces counts on into them.
+                let field: Vec<&str> = w.split('/').collect();
+                let places: Vec<&str> = field[3].split(';').take(10).collect();
+                let places = places.join(";");
+                match dead {
+                    true => format!("{}/-/-/-/0", field[0]),
+                    false => [field[0], field[1], field[2], &places, field[4]].join("/"),
+                }
+            });
+            let want: Vec<String> = want.collect();
+            assert_eq!(got, want, "{text}");
+            files += 1;
+        }
+        assert_eq!((files, refused), (1339, 161));
+    }
 
     fn fallrome() -> Option<String> {
         let p = std::env::var_os("CIVTOT_HOME")?;

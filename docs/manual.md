@@ -827,6 +827,11 @@ events says so. A game saved before this was built goes on as it began.
   with each part, and from part two on Hannibal's death loses the war.
 - **Six Days and Six Hours** (1967) has four parts: the Six-Day War, the years of
   attrition, and the war of 1973 in two.
+- **Kyokujitsu** has fourteen parts of four months, from July 1937 to the end of
+  1941, on four maps. Each of the first five asks for something: in the first,
+  Shanghai has to fall by turn 5, or the game is lost. From the sixth on they
+  follow by the calendar. Play the army or the navy of Japan; the computer has the
+  other.
 - **Dictator VII** has eleven seasons, each with its own events and rules.
 - **A House Divided**, **Germanicus**, **Fortress Europe**, the **Korean War**
   (Redux and Alpha) and **Burma** go from summer to winter rules or from the dry season to
@@ -839,8 +844,6 @@ The names and pictures change with them: snow on the ground, and units that
 look as their author drew them for that year. In Fortress Europe the winter of
 November 1943 comes on turn 19, as its file has it.
 
-A few scenarios of this kind play only their first part yet. The first lines of
-the start box say so.
 
 Some folders have several events files, `Events.txt`, `Events2.txt` and so on,
 so that games go differently: the later airborne landings of **Operation Market

@@ -2358,6 +2358,14 @@ impl HumanSession {
         edit(&mut self.game.rules);
     }
 
+    /// Tests only: a flag of the events of a civ is on, as if one had set it.
+    #[cfg(any(test, feature = "test-hooks"))]
+    pub fn raise_flag_for_tests(&mut self, civ: usize, flag: u32) {
+        if let Some(events) = &mut self.game.events {
+            events.flags[civ] |= 1 << flag;
+        }
+    }
+
     /// Tests only (feature `test-hooks`, which only dev-dependencies enable):
     /// edit the world in place, then refresh the human's sight and the view
     /// as an accepted order does. The edit is not an order, so a checkpoint

@@ -55,18 +55,28 @@ impl Client {
         let Some(loaded) = &mut self.loaded else {
             return;
         };
-        let Some(way) = loaded.session.way() else {
-            return;
-        };
-        if loaded.files_shown.as_deref().unwrap_or_default() == way.events {
+        if loaded.scenario_snapshot.is_none() {
             return;
         }
+        // A scenario that begins with its last part has none to follow, and pictures all the same.
+        let way = loaded.session.way().unwrap_or(engine::file_sets::Way {
+            part: 0,
+            events: Vec::new(),
+            rules: None,
+        });
+        if loaded.files_shown.as_ref() == Some(&way.events) {
+            return;
+        }
+        let began = loaded.files_shown.is_none();
         loaded.show_first_files();
         loaded.files_shown = Some(way.events.clone());
         let resources = &mut loaded.resources;
         let start = resources.sources.get("scenario");
         let start = start.map_or("", |s| s.relative.rsplit('/').next().unwrap_or(""));
         let files = crate::resources::pictures_on(start, &way);
+        if began && way.events.is_empty() && files.is_none() {
+            return;
+        }
         let sheets = files.map(|f| resources.exchanged_pictures(Path::new(&home), f));
         let (sheets, mut trouble) = match sheets.transpose() {
             Ok(sheets) => (sheets.unwrap_or_default(), None),

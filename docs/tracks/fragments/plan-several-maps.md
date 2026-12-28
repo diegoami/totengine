@@ -154,6 +154,18 @@ What the original does was read in its program (**static**) by every place where
 
 > `several-maps-pollution.json` (`pollution.rs`), `-events` (`events.rs`), `-effects` (`effects.rs`), `-war` (`civil_war.rs`), `-yields` (`yields.rs`), `-trade` (`trade_route.rs`), `-capital` (`capital.rs`), `-nearest` (`huts.rs`), `-raids` (`barbarians.rs`), `-airlift` (`airdrop.rs`): all in `crates/engine/src`, filter `several_maps`; they need the installation (Midgard).
 
+## Slice 5a: the engine's part for the clients (2026-12-27)
+
+* **The word `all-maps`** ends the setup line (`setup scenario <path> <size> <mark> <seed> all-maps`) and the scenario line of the order log of a game on all maps, and no other. The maps come in before the seat is taken, so all seven civs of Midgard can be, against three on the first map. `HumanSession::scenario_on_all_maps` and `watch_on_all_maps` begin such a game.
+* This **replaces** the correction 256 as a command: the bit is set at the start and cannot be asked for later. No client had offered it, so no saved game has it as one. A build before this one says "invalid scenario setup" to such a checkpoint.
+* `HumanSession::maps`, `HumanView::on_map(map)`: what a client that shows one map gets, with plain places. Messages with a place (`Dispatch`, `Sight`) keep the map in it: `several_maps::split`; a command names a place by `several_maps::place_on`.
+* `scenario::has_all_maps` says whether a file can be played so (Midgard yes; Warring States no, for its scripts), `scenario::preflight_on(.., true)` what to show before: seven civs, "Played on all 4 maps", nobody left out.
+* `original-units-1` still refuses more than one map.
+
+**For the clients (5b):** the switch at the small map with a key, the map's number in the title line, the terrain's names, costs and pictures by map (`@TERRAIN1..3`, `terrain.bmp` by map), the command for the crossing, and the offer itself, once `builtin-1` can cross.
+
+> `several-maps-setup.json` (`human.rs`), `-start` (`player.rs`), `-preflight` (`scenario.rs`): in `crates/engine/src`, filter `several_maps`.
+
 **docs/evidence/mutations/README.md**
 
 > `several-maps.json`: `crates/engine/src/several_maps.rs`, filter `several_maps`; needs the installation (Midgard).

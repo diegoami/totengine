@@ -1029,6 +1029,8 @@ pub struct Observation {
     pub last_result: Option<OrderResult>,
     /// The parts of a move `moves_left` counts ([`WorldState::movement_parts`]).
     pub movement_parts: u32,
+    /// What a land unit's step costs along each way ([`WorldState::ways`]).
+    pub ways: crate::totpp::ways::Ways,
 }
 
 /// A player: given what its civ sees, the next order. The driver calls
@@ -1377,6 +1379,7 @@ impl WorldState {
             improvement_upkeep,
             last_result: last,
             movement_parts: self.movement_parts(rules),
+            ways: self.ways(rules),
         }
     }
 
@@ -1997,6 +2000,8 @@ pub struct Game {
     pub(crate) opening: bool,
     /// The deadline of a scenario, once it has been reached.
     pub(crate) deadline: Option<crate::deadline::Deadline>,
+    /// The leaders' groups of advances as the scenario's file has them.
+    pub(crate) filed_groups: Option<tot_kit::LeaderGroups>,
     /// The original's end conditions ([`crate::victory`]).
     pub(crate) end: crate::victory::EndState,
 }
@@ -2055,6 +2060,7 @@ impl Game {
             heirs: (0..8).map(|_| None).collect(),
             opening: false,
             deadline: None,
+            filed_groups: None,
             log,
         })
     }
@@ -2117,6 +2123,7 @@ impl Game {
             heirs: (0..8).map(|_| None).collect(),
             opening: false,
             deadline: None,
+            filed_groups: None,
             log,
         })
     }
@@ -2134,6 +2141,7 @@ impl Game {
     ///
     /// The saved-view recipe suppresses construction-time sight refresh.
     /// Normal play still uses the explicit engine continuation policy.
+    #[cfg(test)]
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn scenario_human(
         path: &str,
@@ -2145,8 +2153,43 @@ impl Game {
         refresh_sight: bool,
         mode: crate::human::ScenarioStartMode,
     ) -> Result<(Game, bool), String> {
+        Self::scenario_human_on(
+            path,
+            save,
+            seed,
+            rules,
+            events,
+            human,
+            refresh_sight,
+            mode,
+            false,
+        )
+    }
+
+    /// The same, on all maps of the file from the start with `all_maps` ([`crate::several_maps`]): the person may take
+    /// a civ that lives on any of them.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn scenario_human_on(
+        path: &str,
+        save: &[u8],
+        seed: u64,
+        mut rules: Rules,
+        events: Option<EventEngine>,
+        human: u8,
+        refresh_sight: bool,
+        mode: crate::human::ScenarioStartMode,
+        all_maps: bool,
+    ) -> Result<(Game, bool), String> {
         let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
         let mut world = crate::boot(&sav, seed);
+        if all_maps {
+            if !world.lives_elsewhere() {
+                return Err("nobody lives on another map of this scenario".into());
+            }
+            world.join_maps()?;
+            world.corrections |= crate::several_maps::ALL_MAPS;
+            crate::several_maps::add_ground(&mut rules);
+        }
         if !(1..=7).contains(&human) || !world.civ_alive(human) {
             return Err("the chosen civilization has no units or cities in this scenario".into());
         }
@@ -2191,10 +2234,11 @@ impl Game {
         }
         let canonical_rules = tot_kit::emit_rules(&rules);
         let log = format!(
-            "totengine-human-scenario-orderlog 1\nscenario {} {} {:016x} seed {seed} human {human}\nrules {} {:016x} initial {:016x}\n",
+            "totengine-human-scenario-orderlog 1\nscenario {} {} {:016x} seed {seed} human {human}{}\nrules {} {:016x} initial {:016x}\n",
             crate::scenario::hex(path.as_bytes()),
             save.len(),
             fnv64(save),
+            if all_maps { " all-maps" } else { "" },
             canonical_rules.len(),
             fnv64(canonical_rules.as_bytes()),
             world.checksum()
@@ -2209,6 +2253,10 @@ impl Game {
                 heirs: (0..8).map(|_| None).collect(),
                 log,
                 deadline: None,
+                // Of an older edition's file the conversion made them.
+                filed_groups: sav
+                    .leader_groups
+                    .filter(|_| tot_kit::old_save::old_number(save).is_none()),
                 opening: !resumed && crate::scenario::is_scenario_file(&sav),
             },
             resumed,
@@ -2379,6 +2427,12 @@ impl Game {
                 events.is_some_and(EventEngine::has_rules_left_out),
                 crate::events::EVENT_RULES,
             )
+            | when(
+                self.filed_groups
+                    .is_some_and(|filed| crate::research::groups_differ(&self.rules, &filed)),
+                crate::research::FILED_GROUPS,
+            )
+            | crate::totpp::useful_corrections(&self.rules)
     }
 
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
@@ -2386,26 +2440,18 @@ impl Game {
     pub(crate) fn correct(&mut self, civ: u8, corrections: u32) -> Result<(), &'static str> {
         // Which policies play is the session's to know, so it says whether whole talks matter.
         use crate::native_ai::parley::whole::TALKS;
-        use crate::several_maps::ALL_MAPS;
-        // Nobody offers the other maps yet ([`crate::several_maps`]).
-        let maps = if self.world.lives_elsewhere() {
-            ALL_MAPS
-        } else {
-            0
-        };
-        if corrections == 0 || corrections & !(self.useful_corrections() | TALKS | maps) != 0 {
+        if corrections == 0 || corrections & !(self.useful_corrections() | TALKS) != 0 {
             return Err("these rules have no such correction");
-        }
-        if corrections & ALL_MAPS != 0 {
-            self.world.join_maps()?;
-            crate::several_maps::add_ground(&mut self.rules);
-            self.world.start_turn(&self.rules);
-            for civ in 1..8 {
-                self.world.reveal(civ);
-            }
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {
             self.world.count_in_road_steps(&self.rules);
+        }
+        if corrections & crate::research::FILED_GROUPS != 0 {
+            let filed = self.filed_groups.ok_or("this file has no such states")?;
+            self.rules.set_leader_groups(&filed);
+        }
+        if corrections & crate::totpp::SCENARIO_MOVEMENT != 0 {
+            self.world.count_in_ways(&self.rules);
         }
         if corrections & crate::air::UNIT_TABLE != 0 {
             self.rules.end_unit_table();

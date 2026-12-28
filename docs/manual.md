@@ -715,6 +715,16 @@ Before one walks into a city of yours that has no unit in it, their
 leader may demand a ransom. Pay, and every barbarian around the city
 leaves; refuse, and the city falls.
 
+### Rules a scenario asks ToTPP for
+
+Some scenarios were made for ToTPP, the Test of Time Patch Project, and ask it for
+other rules: the Fall of Rome wants a beaten defender to die alone and not with
+everybody on the square, a city not to lose a citizen each time its defender is beaten, and a
+railroad to carry five squares a move instead of without end. A new game does as the scenario asks. Where that makes a difference, the box
+before the start has **ToTPP rules: on**; click it for **off**, and the game plays by
+the rules of the unpatched original. The box also names what the scenario asks for and
+ToTEngine does not do yet. A saved game goes on as it began.
+
 ### Each civilization's own version
 
 The Fall of Rome comes with a file for each civilization in its `SCN` folder,
@@ -773,6 +783,7 @@ Both programs start a watched scenario at once when they are told which:
 | `--bots=WHO` | `original-units-1` (the original's AI), `builtin-1` (ToTEngine's own), or one with exceptions by civilization number: `builtin-1,1=original-units-1`. Without it, what the box would choose |
 | `--follow=CIV` | whom the camera follows: a name, a number or `everybody`. It does not change the game |
 | `--speed=1..4` | slow, normal, fast, fastest |
+| `--totpp=off` | without the rules the scenario asks ToTPP for; `--totpp=scenario`, with them, is the default |
 | `--film` | only the map, as with the key H; L and M hide the list of civilizations and that of events |
 | `--turn=N` | plays on to turn N at once and tells from there, as with the key G |
 

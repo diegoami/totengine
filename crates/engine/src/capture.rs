@@ -454,7 +454,7 @@ impl WorldState {
             // `capture_effects`: outside mode 0 a point is lost only above size 1 (no draw).
             size.saturating_sub(u16::from(size > 1))
         } else {
-            remaining_population(
+            let left = remaining_population(
                 PopulationInput {
                     size,
                     recapture,
@@ -466,7 +466,8 @@ impl WorldState {
                     reference_rank: self.ai_state.power_ranks[reference],
                 },
                 &mut self.combat_rng,
-            )
+            );
+            self.size_left_by_capture(rules, size, left)
         };
         let razed = population == 0;
         let old_building = self.cities[city].building;

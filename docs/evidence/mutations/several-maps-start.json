@@ -1,0 +1,22 @@
+[
+ [
+  "the bit is not set",
+  "            world.corrections |= crate::several_maps::ALL_MAPS;\n",
+  ""
+ ],
+ [
+  "the terrains stay behind",
+  "            crate::several_maps::add_ground(&mut rules);\n",
+  ""
+ ],
+ [
+  "the log keeps silent",
+  "if all_maps { \" all-maps\" } else { \"\" }",
+  "if all_maps { \"\" } else { \"\" }"
+ ],
+ [
+  "asked for where nobody lives",
+  "            if !world.lives_elsewhere() {",
+  "            if false && !world.lives_elsewhere() {"
+ ]
+]

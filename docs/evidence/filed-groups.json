@@ -1,0 +1,15 @@
+{
+  "source": "native probe",
+  "command": "python3 tools/filed_groups_check.py --check",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": [
+    "0x45f285",
+    "0x46148e..0x461514"
+  ],
+  "contexts": 50,
+  "result": "state of leader l and group g = byte @29728 + 8 l + g of the file",
+  "replacement_callees": [
+    "0x5b3810 fread: the probe's bytes"
+  ],
+  "scope": "The leaders' groups of advances in a file: the original's loader puts them over those of the rules.\n\nRuns the reader 0x45f285 (from version 0x32 on, 21 x 8 bytes @29728) of the unpatched civ2.bak under Unicorn, with fread\n0x5b3810 answered from the probe's bytes: they go into the table 0x606f78, 60 bytes a leader, which @LEADERS2 has filled\nbefore and which the two questions about an advance read (tools/tech_groups_check.py). Then the part of the loader that\nreads the rules once more and keeps the states over it, 0x46148e to 0x461514, from the copy it has made of the table.\nEvery other byte of the table stays.\n\n  python3 tools/filed_groups_check.py [--check]"
+}

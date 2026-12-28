@@ -1,0 +1,5 @@
+[
+  ["any group counts, with an advance or without", "used.iter().any(|&group| r[group] != f[group])", "r != f"],
+  ["the first group alone counts", "used.iter().any(|&group| r[group] != f[group])", "r[0] != f[0]"],
+  ["it is never asked for", "used.iter().any(|&group| r[group] != f[group])", "used.iter().any(|&group| r[group] == f[group] && r == f && group > 7)"]
+]

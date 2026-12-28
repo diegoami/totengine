@@ -121,6 +121,7 @@ fn an_older_checkpoint_of_a_scenario_save_restores() {
         DEPS,
         ScenarioKnowledgeRecipe::EngineSightV1,
         true,
+        false,
     )
     .unwrap();
     assert_eq!(

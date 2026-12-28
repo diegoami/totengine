@@ -6,6 +6,8 @@
 //!
 //! ARENA_TURNS=N stops a game after N rounds, for a scenario without a limit of turns; the line has no deadline then.
 //!
+//! ARENA_TOTPP=off leaves out the rules a scenario asks ToTPP for, which a new game follows otherwise.
+//!
 //! SCENARIO lies in the installation of `CIVTOT_HOME` and is opened as the clients open it ([`totui::watched`]).
 //! LINEUP is a policy for all with exceptions by civ number (`original-units-1,3=builtin-1`), SEEDS a list
 //! as `1-12,20`. Civs are numbers and the scenario is not named, so nothing of the installation is in the
@@ -136,7 +138,12 @@ fn main() -> Result<(), String> {
     let cores = std::thread::available_parallelism().map_or(1, usize::from);
     let jobs = args.get(3).map_or(Ok(cores), |j| j.parse());
     let jobs = jobs.map_err(|_| "JOBS is a number")?.clamp(1, 64);
-    let (scenario, sheet) = from_words(path, args.get(4))?;
+    let (mut scenario, sheet) = from_words(path, args.get(4))?;
+    scenario.follow_totpp(match std::env::var("ARENA_TOTPP").as_deref() {
+        Ok("off") => false,
+        Ok("scenario") | Err(_) => true,
+        Ok(_) => return Err("ARENA_TOTPP is off or scenario".into()),
+    });
     if scenario.lent_by().is_some() {
         eprintln!("with the Rules and events of the folder above");
     }

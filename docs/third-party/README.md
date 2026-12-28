@@ -94,3 +94,6 @@ The package script includes all notices rather than pruning build-only entries.
 Optional Isotrident artwork retains [GPL-2.0](isotrident-GPL-2.0.txt),
 with the “or later” grant in Freeciv's README. The browser exposes notices at
 `/artwork-license`; see [assessment](../ui/freeciv-assessment.md).
+
+**Not included:** ToTPP, the Test of Time Patch Project by TheNamelessOne. ToTEngine follows some of the rules it gives
+scenarios, by our own code; nothing of the library is here ([docs/totpp.md](../totpp.md)).

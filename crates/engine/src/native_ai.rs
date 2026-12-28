@@ -563,9 +563,11 @@ impl WorldState {
                 .is_some_and(|o| o.protagonist_word == i16::from(civ))
     }
 
-    /// Whether movement is counted in road steps here, as the original's unit AI takes it.
+    /// Whether movement is counted here as the original's unit AI takes it: in road steps, or in the parts of a move that
+    /// ToTPP writes in the place of their number (`0x5f5eb8`).
     pub(crate) fn counts_as_original(&self, rules: &Rules) -> bool {
-        self.movement_parts(rules) == crate::movement::road_steps(rules)
+        self.corrections & crate::totpp::SCENARIO_MOVEMENT != 0
+            || self.movement_parts(rules) == crate::movement::road_steps(rules)
     }
 
     /// `0x56ca80`: the unit lives, is on the map, is not asleep (orders 3) and has moves left.

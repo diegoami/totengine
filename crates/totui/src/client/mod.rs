@@ -671,6 +671,8 @@ enum Action {
     InspectOriginalSaves,
     ScenarioPick(String),
     ScenarioCiv(usize),
+    /// The rules a scenario asks ToTPP for, followed or not.
+    TotppRules,
     /// Opens the page that gives each civ of a watched scenario its own bot, and the choices on it.
     Seats(seats::Choice),
     Civs,
@@ -2595,6 +2597,11 @@ impl Client {
                             choice.picked = false;
                         }
                     }
+                }
+            }
+            Action::TotppRules => {
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    choice.totpp_rules = !choice.totpp_rules;
                 }
             }
             Action::Seats(seat) => self.choose_seat(seat),

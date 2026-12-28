@@ -349,6 +349,7 @@ pub(crate) fn generate_for(
         city_lists: None,
         elsewhere: None,
         transporters: Vec::new(),
+        ways: Default::default(),
         scripts: Default::default(),
     };
     tribes::apply(&mut world, rules, &config, &slots)?;

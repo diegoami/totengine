@@ -1,0 +1,22 @@
+[
+ [
+  "flying Settlers found nothing",
+  "        let flying = self.corrections & crate::several_maps::ALL_MAPS != 0;",
+  "        let flying = false;"
+ ],
+ [
+  "the old map's terrains go on",
+  "&& map_of(self.units[unit].y) != map {",
+  "&& map_of(self.units[unit].y) > 9 {"
+ ],
+ [
+  "the last direction stays",
+  "            memory.step = crossing.to as u8;\n",
+  ""
+ ],
+ [
+  "no finishing block after a crossing",
+  "                self.run_native_ai_from(rules, events, civ, unit, bytes, Some(frame))",
+  "                0"
+ ]
+]

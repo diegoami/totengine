@@ -48,28 +48,58 @@ class Road(hannibal.Carthage):
 
     # The man himself.
 
+    def heroes(self):
+        """Every capture of Saguntum brings another one, and the death of any of them ends the war."""
+        return [u for u in self.units if u["name"].startswith(HERO)]
+
     def hero(self):
-        return next((u for u in self.units if u["name"].startswith(HERO)), None)
+        return next(iter(self.heroes()), None)
 
     def fighter(self, u):
         return super().fighter(u) and not u["name"].startswith(HERO)
 
     def shelter(self):
-        """He lives in the nearest of our towns that is far from every enemy, and does not move from there."""
-        u = self.hero()
-        if not u or u["moves_left"] <= 0:
-            return
-        here = self.at(u)
-        near = lambda q: min((self.apart(self.at(e), q) for e in self.enemies() if self.kind(e)["attack"]), default=99)
-        if self.city_at(here) and near(here) > 4 and len(self.here(here, LAND)) >= 3:
-            return
-        way, _ = self.field(LAND, here, through=False)
-        homes = [self.at(c) for c in self.cities if self.at(c) in way]
-        if homes:
-            to = min(homes, key=lambda q: (way[q] / self.parts) - 3 * min(near(q), 5) - 2 * min(len(self.here(q, LAND)), 4))
-            if to != here:
+        """They live in the south of Spain behind a garrison, before the Romans land there. Once the enemy is near nobody leaves a town
+        for the road: he moves only if he sleeps in another town of ours the same day."""
+        for i in [u["index"] for u in self.heroes()]:
+            u = self.unit(i)
+            if not u or u["moves_left"] <= 0:
+                continue
+            here = self.at(u)
+            near = lambda q: min((self.apart(self.at(e), q) for e in self.enemies() if self.kind(e)["attack"]), default=99)
+            home = lambda q: min(near(q), 9) + 2 * min(sum(self.shieldman(x) or x["name"] == "Garrison" for x in self.here(q, LAND)), 4) + (3 if q[1] >= 76 else 0)
+            way, _ = self.field(LAND, here)
+            towns = [self.at(c) for c in self.cities if self.at(c) in way]
+            today = [q for q in towns if way[q] <= u["moves_left"]]
+            south = [q for q in towns if q[0] < 34 and q[1] >= 70]
+            if self.city_at(here) and (here in south and near(here) > 2 or here[0] > 60 and near(here) > 4):
+                continue  # here he stays
+            quiet = self.state["turn"] < 20 and near(here) > 5
+            choice = (south or towns) if quiet or not self.city_at(here) and not today else today
+            if not choice:
+                continue
+            to = max(choice, key=lambda q: home(q) - way[q] / self.parts)
+            if to != here and (not self.city_at(here) or home(to) > home(here) + 1):
                 self.go(u, to)
+            self.look()
+        self.escort()
+
+    def escort(self):
+        """Four garrison soldiers stand with him: the spare ones of the towns around, and the town itself makes the rest."""
+        for q in {self.at(u) for u in self.heroes() if self.city_at(self.at(u))}:
+            short = 4 - len(self.guards(q))
+            spare = [u for u in self.units if u["name"] == "Garrison" and u["moves_left"] > 0 and self.at(u) != q and self.apart(self.at(u), q) <= 12
+                     and self.city_at(self.at(u)) and len(self.guards(self.at(u))) > 1]
+            for u in sorted(spare, key=lambda u: self.apart(self.at(u), q))[:max(short, 0)]:
+                self.go(u, q)
         self.look()
+
+    def wanted(self, c):
+        """A town he lives in makes garrison soldiers until four stand there."""
+        p = self.at(c)
+        if len(self.guards(p)) < 4 and any(self.at(u) == p for u in self.heroes()):
+            return hannibal.GUARD
+        return super().wanted(c)
 
     def play(self):
         """The author's event ends the war and says that it is won; the engine only knows that the game is over."""

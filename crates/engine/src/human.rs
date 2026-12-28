@@ -2150,6 +2150,11 @@ impl HumanSession {
         self.ask_corrections_but(0)
     }
 
+    /// The corrections this game goes by. A recorded game names them, so that a later build plays it by the same ones.
+    pub fn corrections_in_force(&self) -> u32 {
+        self.game.world.corrections
+    }
+
     /// Whether this game follows the rules its scenario asks ToTPP for ([`crate::totpp`]).
     pub fn follows_totpp_rules(&self) -> bool {
         self.game.world.corrections & crate::totpp::ALL_PARTS != 0
@@ -4131,7 +4136,9 @@ impl HumanSession {
                         });
                     }
                 }
-            } else if !self.game.world.living_civs().contains(&self.cursor) {
+            } else if !self.game.world.living_civs().contains(&self.cursor)
+                || self.game.is_passed_over(self.cursor)
+            {
                 self.next_civ();
             } else if self
                 .staged_round
@@ -4153,7 +4160,9 @@ impl HumanSession {
                             let last = self.last_ai.take();
                             let world = &self.game.world;
                             let rules = &self.game.rules;
-                            let seen = world.observe_for(rules, self.cursor, last, &*player);
+                            let events = self.game.events.as_ref();
+                            let seen =
+                                world.observe_for(rules, self.cursor, last, &*player, events);
                             player.act(&seen)
                         }
                     };
@@ -4200,6 +4209,8 @@ impl HumanSession {
             self.revision += 1;
             if self.cursor == self.human {
                 self.begin_human_turn();
+                // What is said as the turn begins is for this turn.
+                self.collect_event_texts();
                 // Nobody new has come unless the turn's start asks something else first.
                 self.hear_emissaries();
                 self.hear_scripts();

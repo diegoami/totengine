@@ -2,9 +2,10 @@
 use crate::{player::TileView, yields, WorldState};
 use tot_kit::Rules;
 
-/// Stored role counts plus the fixed entertainers beyond the sixteen packed
-/// slots. Keep finance and mood consistent with the citizen view at large sizes.
-pub(crate) fn specialist_counts(worked: u32, packed: u32) -> [i32; 3] {
+/// The entertainers, tax collectors and scientists that bring something in: those of the sixteen packed slots
+/// (`0x4c1048`). The citizen view shows the ones beyond as entertainers (`0x4c1002`), and in games without
+/// [`crate::happiness::MOOD_AS_ORIGINAL`] they count as such.
+pub(crate) fn specialist_counts(worked: u32, packed: u32, as_original: bool) -> [i32; 3] {
     let mut counts = [0; 3];
     for slot in 0..16 {
         let role = (packed >> (2 * slot)) & 3;
@@ -12,7 +13,9 @@ pub(crate) fn specialist_counts(worked: u32, packed: u32) -> [i32; 3] {
             counts[role as usize - 1] += 1;
         }
     }
-    counts[0] += (worked >> 26).saturating_sub(16) as i32;
+    if !as_original {
+        counts[0] += (worked >> 26).saturating_sub(16) as i32;
+    }
     counts
 }
 

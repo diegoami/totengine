@@ -86,7 +86,17 @@ struct Seat {
     dispatches: u64,
     notices_of: Option<i16>,
     over: bool,
+    /// The tables of `hello` as last told; a scenario's rules may change during the game.
+    tables: Value,
 }
+
+const TABLES: [&str; 5] = [
+    "move_fragments",
+    "ways",
+    "unit_types",
+    "improvements",
+    "terrain",
+];
 
 impl tidings::Names for Seat {
     fn civ(&self, civ: u8) -> engine::human::CivNames {
@@ -119,6 +129,26 @@ impl tidings::Names for Seat {
 }
 
 impl Seat {
+    /// The rules in force: scripts write into them, and an author may exchange them.
+    fn rules(&self) -> &Rules {
+        self.s.rules_in_force()
+    }
+
+    /// The tables of `hello` that are other now than when they were last told.
+    fn changes(&mut self) -> Value {
+        let hello = self.hello();
+        let mut changed = Map::new();
+        for table in TABLES {
+            if hello[table] != self.tables[table] {
+                changed.insert(table.into(), hello[table].clone());
+            }
+        }
+        if !changed.is_empty() {
+            self.tables = hello;
+        }
+        changed.into()
+    }
+
     fn say(&self, value: &Value) {
         let mut out = std::io::stdout().lock();
         let _ = writeln!(out, "{value}");
@@ -126,16 +156,12 @@ impl Seat {
     }
 
     fn unit_name(&self, kind: u8) -> String {
-        let names = self.f.rules().unit_names();
+        let names = self.rules().unit_names();
         names.get(usize::from(kind)).unwrap_or(&"?").to_string()
     }
 
     fn improvement_name(&self, id: usize) -> String {
-        let row = self
-            .f
-            .rules()
-            .section("IMPROVE")
-            .and_then(|s| s.rows.get(id));
+        let row = self.rules().section("IMPROVE").and_then(|s| s.rows.get(id));
         let name = row.and_then(|r| r.first());
         name.map_or("?".into(), |n| n.to_string())
     }
@@ -151,7 +177,7 @@ impl Seat {
     }
 
     fn advance_name(&self, id: usize) -> String {
-        let defs = self.f.rules().tech_defs();
+        let defs = self.rules().tech_defs();
         defs.get(id).map_or("?".into(), |d| d.name.clone())
     }
 
@@ -178,7 +204,7 @@ impl Seat {
     }
 
     fn hello(&self) -> Value {
-        let r = self.f.rules();
+        let r = self.rules();
         let v = self.s.view();
         let o = &v.observation;
         let row = |name: &str, i: usize| -> Vec<String> {
@@ -223,8 +249,8 @@ impl Seat {
                 "protagonist": t.protagonist()})
         });
         json!({
-            "type": "hello", "version": 2, "commit": seat::own_commit(), "player": self.civ, "civ": self.civ,
-            "map": {"width": o.w2, "height": o.h, "flat": !o.wraps},
+            "type": "hello", "version": 2, "commit": seat::own_commit(), "corrections": self.s.corrections_in_force(), "player": self.civ, "civ": self.civ,
+            "map": {"width": o.w2, "height": o.h, "flat": !o.wraps, "maps": o.seen.len() / self.surface().max(1)},
             "directions": [[1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1], [0, -2]],
             "city_squares": (0..21)
                 .map(|k| [engine::yields::RADIUS_DX[k], engine::yields::RADIUS_DY[k]])
@@ -326,10 +352,14 @@ impl Seat {
     fn squares(&self, v: &HumanView, near: Option<At>) -> Vec<Value> {
         let o = &v.observation;
         let half = usize::from(o.w2 / 2);
+        let surface = self.surface().max(1);
         let seen = o.seen.iter().enumerate();
         seen.filter_map(|(i, t)| {
             let t = (*t)?;
-            let (y, x) = (i / half, i % half * 2 + i / half % 2);
+            let (map, i_there) = (i / surface, i % surface);
+            let (y, x) = (i_there / half, i_there % half * 2 + i_there / half % 2);
+            let (x, y) = engine::several_maps::place_on(map, (x as u16, y as u16));
+            let (x, y) = (usize::from(x), usize::from(y));
             if near.is_some_and(|n| usize::from(n.0).abs_diff(x) + usize::from(n.1).abs_diff(y) > 4)
             {
                 return None;
@@ -347,8 +377,15 @@ impl Seat {
         .collect()
     }
 
+    /// How many squares one map has.
+    fn surface(&self) -> usize {
+        let o = &self.s.view().observation;
+        usize::from(o.w2 / 2) * usize::from(o.h)
+    }
+
     /// `turn`, or `state` when it is asked for.
-    fn state(&self, kind: &str) -> Value {
+    fn state(&mut self, kind: &str) -> Value {
+        let changed = self.changes();
         let v = self.s.view();
         let o = &v.observation;
         let rates = v.rates.as_ref();
@@ -379,7 +416,7 @@ impl Seat {
             },
             "others": others, "units": self.units(&v), "seen_units": self.seen_units(&v),
             "cities": v.cities.iter().filter_map(|c| self.city(&v, c.slot)).collect::<Vec<_>>(),
-            "seen_cities": foreign, "squares": self.squares(&v, None),
+            "seen_cities": foreign, "squares": self.squares(&v, None), "rules": changed,
         })
     }
 
@@ -493,7 +530,7 @@ impl Seat {
                 )
             }
             Decision::Government { eligible, .. } => {
-                let names = self.f.rules().government_names();
+                let names = self.rules().government_names();
                 let text = |g: &u8| names.get(usize::from(*g)).copied().unwrap_or("?");
                 let list = eligible.iter();
                 let list: Vec<Value> = list
@@ -633,7 +670,8 @@ impl Seat {
             |why: String| json!({"type": "result", "action": action, "ok": false, "error": why});
         match action.as_str() {
             "state" => {
-                self.say(&self.state("state"));
+                let state = self.state("state");
+                self.say(&state);
                 return Ok(());
             }
             "save" => {
@@ -658,7 +696,8 @@ impl Seat {
                         self.over = false;
                         self.say(&json!({"type": "result", "action": action, "ok": true}));
                         self.settle(lines)?;
-                        self.say(&self.state("turn"));
+                        let state = self.state("turn");
+                        self.say(&state);
                     }
                     Err(why) => self.say(&error(why)),
                 }
@@ -706,6 +745,10 @@ impl Seat {
         if let Some(slot) = a["city"].as_u64() {
             out["city"] = json!(self.city(&v, slot as usize));
         }
+        if matches!(action.as_str(), "key" | "pick") {
+            // The unit in hand now: a script may have made another, a gun's shells for one.
+            out["active"] = json!(self.s.unit_of_scripts().map(|u| u.slot));
+        }
         if action != "end_turn" {
             out["gold"] = json!(v.observation.treasury);
             out["seen_units"] = json!(self.seen_units(&v));
@@ -715,7 +758,8 @@ impl Seat {
             self.over = true;
             self.say(&over);
         } else if action == "end_turn" {
-            self.say(&self.state("turn"));
+            let state = self.state("turn");
+            self.say(&state);
         }
         Ok(())
     }
@@ -743,7 +787,7 @@ impl Lines {
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [path, civ, seed, rest @ ..] = args.as_slice() else {
-        return Err("seat SCENARIO CIV SEED [POLICY [totpp=off]]".into());
+        return Err("seat SCENARIO CIV SEED [POLICY [totpp=off | corrections=NUMBER]]".into());
     };
     let civ: u8 = civ.parse().map_err(|_| "CIV is a number")?;
     let seed: u64 = seed.parse().map_err(|_| "SEED is a number")?;
@@ -752,7 +796,14 @@ fn main() -> Result<(), String> {
     match rest.get(1).map(String::as_str) {
         None | Some("totpp=scenario") => {}
         Some("totpp=off") => f.files.totpp_rules = false,
-        Some(word) => return Err(format!("{word}: totpp=off or totpp=scenario")),
+        Some(word) => match word.strip_prefix("corrections=").map(str::parse) {
+            Some(Ok(only)) => f.files.only = Some(only),
+            _ => {
+                return Err(format!(
+                    "{word}: totpp=off, totpp=scenario or corrections=NUMBER"
+                ))
+            }
+        },
     }
     seat::refuses(policy, &f.resources, &f.files, civ)?;
     let s = f.start(civ, policy, seed)?;
@@ -765,9 +816,11 @@ fn main() -> Result<(), String> {
         dispatches: 0,
         notices_of: None,
         over: false,
+        tables: Value::Null,
     };
     let mut lines = Lines(std::io::stdin().lock());
-    seat.say(&seat.hello());
+    seat.tables = seat.hello();
+    seat.say(&seat.tables);
     let run = |seat: &mut Seat, lines: &mut Lines| -> Result<(), String> {
         let told = seat.settle(lines)?;
         let mut first = seat.state("turn");

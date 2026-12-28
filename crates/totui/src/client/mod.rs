@@ -1,6 +1,7 @@
 //! One controller, filtered presentation and persistence for both native adapters.
 mod asking;
 mod atlas;
+mod brief;
 pub mod browser;
 mod chrome;
 mod city;
@@ -490,6 +491,8 @@ enum Modal {
     },
     /// Kingdom > Find City (`Shift+C`; Game.txt @FINDCITY, "Where in the
     /// heck is . . ."): the known cities by name and a "Zoom To City" accept.
+    /// The tracks to pick from.
+    PickMusic,
     FindCity,
     /// The Go To city list (`G`; Game.txt @GOTO, native `0x5493c7`, #623).
     GoTo {
@@ -694,6 +697,12 @@ fn pillage_label(entry: u8) -> &'static str {
 }
 #[derive(Clone)]
 enum Action {
+    /// A page of a scenario's start box.
+    StartPage(brief::Page),
+    /// What its author told before it began.
+    AboutScenario,
+    /// Opens the list of tracks, or plays one.
+    PickMusic(Option<i32>),
     /// In a scenario's start box: on all its maps, or on the first alone.
     AllMaps,
     /// A box to tick in a script's question, and a page of its text.
@@ -728,6 +737,9 @@ enum Action {
     TotppRules,
     /// The next of the levels the scenario's author made files for.
     AuthorLevel,
+    /// The next of the files a new game may begin from, or have its events from, instead of the lot.
+    NextStart,
+    NextEvents,
     /// Opens the page that gives each civ of a watched scenario its own bot, and the choices on it.
     Seats(seats::Choice),
     Civs,
@@ -1315,6 +1327,9 @@ impl Client {
             .map(|l| l.session.checkpoint(&l.identity))
     }
     fn open(&mut self, modal: Modal) {
+        if matches!(modal, Modal::Ending(_)) && !self.watching() {
+            self.play_the_end();
+        }
         self.modal = Some(modal);
         self.modal_id += 1;
         self.page = 0;
@@ -2533,7 +2548,13 @@ impl Client {
         }
         if key == "Enter" {
             if self.modal.is_some() {
+                let start_box =
+                    matches!(&self.modal, Some(Modal::ScenarioStart(c)) if !c.seats_open);
                 if let Some(b) = self.buttons().get(self.focus_button) {
+                    // There the frame stands on the button to begin, until Tab moves it.
+                    if start_box {
+                        return self.action(b.action.clone());
+                    }
                     if matches!(
                         b.action,
                         Action::Save
@@ -2546,6 +2567,7 @@ impl Client {
                             | Action::Tick(_)
                             | Action::ScriptText(_)
                             | Action::Page(-1)
+                            | Action::PickMusic(_)
                     ) {
                         return self.action(b.action.clone());
                     }
@@ -2717,6 +2739,23 @@ impl Client {
         }
     }
     fn action(&mut self, a: Action) -> Result<(), String> {
+        let before = self.loaded.is_none();
+        let confirms = matches!(
+            a,
+            Action::Accept | Action::ScenarioPick(_) | Action::Scenarios | Action::NewGameBoxes(_)
+        );
+        let done = self.act(a);
+        if before && done.is_ok() {
+            if self.loaded.is_some() {
+                self.cue(sound::Cue::Begun);
+            } else if confirms {
+                self.cue(sound::Cue::Confirmed);
+            }
+        }
+        done
+    }
+
+    fn act(&mut self, a: Action) -> Result<(), String> {
         if matches!(self.modal, Some(Modal::Wizard))
             && matches!(
                 a,
@@ -2844,7 +2883,11 @@ impl Client {
                 if let Some(Modal::ScenarioStart(choice)) = &self.modal {
                     let civ = choice.preflight.civs.get(choice.civ).map(|c| c.civ);
                     let (path, all) = (choice.path.clone(), !choice.all_maps);
+                    let page = choice.page;
+                    let focus = self.focus_button;
                     self.pick_scenario_on(&path, Some(all))?;
+                    self.start_box_page(page);
+                    self.focus_button = focus;
                     if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                         let civs = choice.preflight.civs.iter();
                         let same = civs.map(|c| c.civ).position(|c| Some(c) == civ);
@@ -2857,12 +2900,30 @@ impl Client {
                     choice.level = (choice.level + 1) % choice.levels.len().max(1);
                 }
             }
+            Action::NextStart => {
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    choice.start = scenario::next_file(choice.start, choice.starts);
+                }
+            }
+            Action::NextEvents => {
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    choice.lot = scenario::next_file(choice.lot, choice.lots);
+                }
+            }
             Action::TotppRules => {
                 if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                     choice.totpp_rules = !choice.totpp_rules;
                 }
             }
-            Action::Seats(seat) => self.choose_seat(seat),
+            Action::StartPage(page) => self.start_box_page(page),
+            Action::AboutScenario => self.read_about()?,
+            Action::PickMusic(track) => self.pick_music(track)?,
+            Action::Seats(seat) => {
+                self.choose_seat(seat);
+                if matches!(seat, seats::Choice::Open | seats::Choice::Back) {
+                    self.focus_the_answer();
+                }
+            }
             Action::WatchScenario => {
                 if let Some(Modal::ScenarioStart(choice)) = self.modal.clone() {
                     self.start_watching(&choice)?;
@@ -3131,6 +3192,7 @@ impl Client {
                     | Modal::Reading(_)
                     | Modal::Help
                     | Modal::Contacts
+                    | Modal::PickMusic
                     | Modal::Talks
                     | Modal::Messages
                     | Modal::Settings
@@ -5172,7 +5234,10 @@ impl Client {
                     );
                 }
             }
-            if !matches!(modal,Modal::Purchase {quote,..} if quote.price > quote.treasury)
+            // A scenario's start box has its own.
+            let own = matches!(modal, Modal::ScenarioStart(choice) if !choice.seats_open);
+            if !own
+                && !matches!(modal,Modal::Purchase {quote,..} if quote.price > quote.treasury)
                 && !matches!(
                     modal,
                     Modal::Scenarios
@@ -5203,6 +5268,7 @@ impl Client {
                         | Modal::Notice { .. }
                         | Modal::Help
                         | Modal::Contacts
+                        | Modal::PickMusic
                         | Modal::Messages
                         | Modal::Settings
                         | Modal::Options => "Close [Enter]",
@@ -5214,7 +5280,6 @@ impl Client {
                         Modal::Pedia { .. } => "Back to list [Enter]",
                         Modal::ScenarioStart(choice) if choice.seats_open => "Watch [Enter]",
                         Modal::WorldSeats => "Watch [Enter]",
-                        Modal::ScenarioStart(_) => "Start experimental game [Enter]",
                         // Game.txt @LANDFALL's choices (#563).
                         Modal::Confirm {
                             command: Command::Landfall { .. },
@@ -5245,18 +5310,20 @@ impl Client {
                 add(212., 450., 600., 40., label.into(), Action::Watch(end));
             }
             // A required government choice has no cancel button (owner decision).
-            if !matches!(
-                modal,
-                Modal::Government { .. }
-                    | Modal::Learn { .. }
-                    | Modal::Talks
-                    | Modal::Retire(_)
-                    | Modal::LongMove { .. }
-                    | Modal::Ransom { .. }
-                    | Modal::Emissary { .. }
-                    | Modal::Script(_)
-                    | Modal::Ending(_)
-            ) {
+            if !own
+                && !matches!(
+                    modal,
+                    Modal::Government { .. }
+                        | Modal::Learn { .. }
+                        | Modal::Talks
+                        | Modal::Retire(_)
+                        | Modal::LongMove { .. }
+                        | Modal::Ransom { .. }
+                        | Modal::Emissary { .. }
+                        | Modal::Script(_)
+                        | Modal::Ending(_)
+                )
+            {
                 add(
                     572.,
                     595.,
@@ -5294,6 +5361,7 @@ impl Client {
                         | Modal::Reading(_)
                         | Modal::Help
                         | Modal::Contacts
+                        | Modal::PickMusic
                         | Modal::Messages
                         | Modal::Settings
                         | Modal::Options
@@ -5690,7 +5758,11 @@ impl Client {
             }
         } else if self.asking_draw(&mut draws) {
         } else if let Some(modal) = &self.modal {
-            style::modal(&mut draws, 180., 105., 664., 550., self.loaded.is_some());
+            let (x, w) = match modal {
+                Modal::ScenarioStart(choice) if !choice.seats_open => choice.across(),
+                _ => (180., 664.),
+            };
+            style::modal(&mut draws, x, 105., w, 550., self.loaded.is_some());
             // Advisors and reports carry the date, as the original's do.
             let dated = |t: &str| match self.view().and_then(|v| self.date_label(&v.observation)) {
                 Some(date) => format!("{t} · {date}"),
@@ -5734,6 +5806,8 @@ impl Client {
                     Modal::Reading(_) => "Message",
                     Modal::Help => "Keys",
                     Modal::Contacts => "Foreign Minister",
+                    // Game.txt @PICKMUSICTOT.
+                    Modal::PickMusic => "Select Music",
                     Modal::Talks => "Peace talks",
                     Modal::Messages => "Messages",
                     Modal::Settings => "Enhancements (optional, off by default)",
@@ -5770,7 +5844,8 @@ impl Client {
                     Modal::Scenarios => "Open scenario (experimental)",
                     Modal::ScenarioStart(choice) if choice.seats_open => "Who plays whom",
                     Modal::WorldSeats => "Who plays whom",
-                    Modal::ScenarioStart(_) => "Scenario preflight (experimental)",
+                    // Drawn with the rest of the box.
+                    Modal::ScenarioStart(_) => "",
                     Modal::OriginalSaves => "Inspect ToT save / scenario",
                     Modal::OriginalSaveReport { .. } => "ToT save inspection",
                     Modal::NewGame => "Start a new game? Unsaved progress will be lost.",
@@ -5954,7 +6029,9 @@ impl Client {
                 }
                 continue;
             }
-            let primary = matches!(b.action, Action::QuickStart);
+            let begin = matches!(b.action, Action::Accept)
+                && matches!(&self.modal, Some(Modal::ScenarioStart(c)) if !c.seats_open && c.page == brief::Page::Front);
+            let primary = begin || matches!(b.action, Action::QuickStart);
             let focused = i == self.focus_button;
             let fill = if primary {
                 if focused {
@@ -5968,7 +6045,7 @@ impl Client {
                 style::BUTTON
             };
             style::button(&mut draws, b.x, b.y, b.w, b.h, fill, focused);
-            if self.loaded.is_some() {
+            if self.loaded.is_some() && !begin {
                 draws.push(Draw::Tile {
                     x: b.x + 2.,
                     y: b.y + 2.,

@@ -1,0 +1,318 @@
+//! The box before a scenario begins ([`brief`]), with the scenarios of the installation.
+use super::*;
+use crate::client::brief::Page;
+
+const HANNIBAL: &str = "Scenario/Hannibal/Hannibal.scn";
+const MIDGARD: &str = "Midgard/Midgard.SCN";
+
+fn box_of(saves: &Path, path: &str) -> Option<Client> {
+    let home = std::env::var("CIVTOT_HOME").ok()?;
+    if !Path::new(&home).join(path).is_file() {
+        return None;
+    }
+    let mut c = seeded_client(home, saves.join("saves"));
+    c.pick_scenario(path).unwrap();
+    Some(c)
+}
+
+fn choice(c: &Client) -> &scenario::ScenarioChoice {
+    match &c.modal {
+        Some(Modal::ScenarioStart(choice)) => choice,
+        _ => panic!("no start box: {}", c.status),
+    }
+}
+
+/// The words on the screen with their places, without those of the buttons.
+fn words(c: &Client) -> Vec<(f64, f64, String, u32)> {
+    let labels: Vec<String> = c.buttons().into_iter().map(|b| b.label).collect();
+    let mut draws = Vec::new();
+    c.scenario_draws(c.modal.as_ref().unwrap(), &mut draws);
+    let words = draws.into_iter().filter_map(|d| match d {
+        Draw::Text {
+            x, y, text, size, ..
+        } => Some((x, y, text, size)),
+        _ => None,
+    });
+    words.filter(|w| !labels.contains(&w.2)).collect()
+}
+
+fn says(c: &Client, what: &str) -> bool {
+    words(c).iter().any(|w| w.2.contains(what))
+}
+
+/// Nothing of the box stands on another part of it or outside.
+fn assert_room(c: &Client, screen: &str) {
+    assert_no_overlaps(c, screen);
+    let (left, wide) = choice(c).across();
+    let (left, wide) = (left + 32., wide - 64.);
+    let mut inside: Vec<(f64, f64, f64, f64, String)> = Vec::new();
+    for (x, y, text, size) in words(c) {
+        let (w, h) = (style::letters_width(&text, size), f64::from(size));
+        assert!(
+            x >= left && x + w <= left + wide + 20.,
+            "{screen}: too wide: {text}"
+        );
+        inside.push((x, y, w, h, text));
+    }
+    let mut draws = Vec::new();
+    c.scenario_draws(c.modal.as_ref().unwrap(), &mut draws);
+    for d in draws {
+        if let Draw::Sprite { x, y, w, h, sprite } = d {
+            assert!(x >= left && x + w <= left + wide && c.picture(&sprite).is_some());
+            inside.push((x, y, w, h, sprite));
+        }
+    }
+    for b in c.buttons() {
+        assert!(b.x >= left && b.x + b.w <= left + wide + 2. && b.y + b.h <= 650.);
+        inside.push((b.x, b.y, b.w, b.h, b.label));
+    }
+    for (i, p) in inside.iter().enumerate() {
+        for q in &inside[i + 1..] {
+            let apart =
+                p.0 + p.2 <= q.0 || q.0 + q.2 <= p.0 || p.1 + p.3 <= q.1 || q.1 + q.3 <= p.1;
+            assert!(apart, "{screen}: {} on {}", p.4, q.4);
+        }
+    }
+}
+
+#[test]
+fn the_scenario_its_authors_words_and_the_button_come_first() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), HANNIBAL) else {
+        return;
+    };
+    assert_eq!(choice(&c).title, "Hannibal");
+    for what in [
+        "Hannibal",
+        "OVER THE ALPS",
+        "the greatest general in all of history",
+        "its author made it for this side",
+        "Take the cities in the order",
+    ] {
+        assert!(says(&c, what), "{what}");
+    }
+    for what in [
+        "HASTRIGGERED",
+        "xperimental",
+        "preflight",
+        ".scn",
+        "MAKEAGG",
+    ] {
+        assert!(!says(&c, what), "{what}");
+    }
+    let framed = c.buttons().swap_remove(c.focus_button);
+    assert_eq!(framed.label, "Begin [Enter]");
+    // Another side: whom it was made for is still said.
+    c.action(Action::ScenarioCiv(0)).unwrap();
+    assert!(says(&c, "made it to be played as: Carthaginians"));
+    c.action(Action::ScenarioCiv(3)).unwrap();
+
+    // The other pages, and back with Enter and with Escape.
+    button(&mut c, "What is different here");
+    assert!(says(&c, HANNIBAL) && says(&c, "ToTEngine's own AI"));
+    assert!(!says(&c, "HASTRIGGERED"));
+    key(&mut c, "Escape");
+    assert_eq!(choice(&c).page, Page::Front);
+    c.start_box_page(Page::Options);
+    key(&mut c, "Enter");
+    assert_eq!(choice(&c).page, Page::Front);
+    assert!(c.loaded.is_none());
+    key(&mut c, "Enter");
+    assert!(c.loaded.is_some() && c.status.starts_with("Hannibal: you play the Carthaginians"));
+}
+
+#[test]
+fn a_long_introduction_is_read_to_its_end_and_again_in_the_game() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), MIDGARD) else {
+        return;
+    };
+    assert_eq!(choice(&c).title, "Midgard Scenario");
+    // Its author names ways to win, which are events.
+    assert!(says(&c, "No objectives are counted") && !says(&c, "nobody can win"));
+    assert_eq!(
+        words(&c).iter().filter(|w| w.2.contains("Hel 10")).count(),
+        1
+    );
+    let last = "Don't rename your capital city";
+    assert!(says(&c, "Volsang was frozen") && !says(&c, last));
+    button(&mut c, "… more");
+    let mut seen = says(&c, last);
+    while !matches!(choice(&c).page, Page::Front) {
+        seen |= says(&c, last);
+        assert_room(&c, "the whole text");
+        key(&mut c, "Enter");
+    }
+    assert!(seen);
+    key(&mut c, "Enter");
+    assert!(c.loaded.is_some(), "{}", c.status);
+    c.modal = None;
+    let before = c.checkpoint();
+    let about = |c: &mut Client| {
+        c.action(Action::AboutScenario).unwrap();
+        let mut all = String::new();
+        while let Some(Modal::Reading(r)) = &c.modal {
+            let page = r.page().unwrap();
+            all += &format!("{}\n{}\n", page.title, page.lines.join("\n"));
+            assert_no_overlaps(c, "about");
+            key(c, "Enter");
+        }
+        all
+    };
+    let told = about(&mut c);
+    assert!(told.starts_with("Midgard Scenario, page 1 of "), "{told}");
+    assert!(told.contains("Volsang was frozen") && told.contains(last));
+    assert_eq!(c.checkpoint(), before);
+}
+
+#[test]
+fn a_game_that_is_no_scenario_has_nothing_to_tell() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    assert!(c.action(Action::AboutScenario).is_err());
+    start(&mut c);
+    let said = c.action(Action::AboutScenario);
+    assert_eq!(said, Err("This game is not a scenario".into()));
+}
+
+/// An option changed by key stays under the frame, and changing the maps does not leave the page.
+#[test]
+fn options_keep_their_page_and_the_frame() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), MIDGARD) else {
+        return;
+    };
+    c.start_box_page(Page::Options);
+    let maps = |c: &Client| c.buttons()[c.focus_button].label.clone();
+    while !maps(&c).starts_with("Maps") {
+        key(&mut c, "Tab");
+    }
+    assert_eq!(maps(&c), "Maps: all 4");
+    key(&mut c, "Enter");
+    assert_eq!(maps(&c), "Maps: only the first of 4");
+    assert_eq!(choice(&c).page, Page::Options);
+    assert!(!choice(&c).all_maps);
+    key(&mut c, "Escape");
+    // What is left out must be known before beginning.
+    assert!(says(&c, "Only the first of 4 maps"));
+    assert_room(&c, "first map alone");
+    // Who plays whom comes back to where it was opened.
+    if choice(&c).offers_original() {
+        button(&mut c, "Who plays whom");
+        assert_eq!(c.buttons()[c.focus_button].label, "Watch [Enter]");
+        key(&mut c, "Escape");
+        assert_eq!(choice(&c).page, Page::Options);
+    }
+}
+
+/// The title picture stands beside the words, large on a page of its own, and nowhere when the box is gone.
+#[test]
+fn the_title_picture_is_shown_while_the_box_is_open() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), HANNIBAL) else {
+        return;
+    };
+    let shown = |c: &Client| {
+        let draws = c.frame().draws.into_iter();
+        let mut found = draws.filter_map(|d| match d {
+            Draw::Sprite { w, h, sprite, .. } if sprite.starts_with("title-") => {
+                Some((w, h, sprite))
+            }
+            _ => None,
+        });
+        found.next()
+    };
+    let (w, h, name) = shown(&c).unwrap();
+    assert!((w - 288.).abs() < 1. && h < 288.5, "{w} x {h}");
+    let small = c.picture(&name).unwrap().w;
+    button(&mut c, "Larger");
+    let (w, h, large) = shown(&c).unwrap();
+    assert_eq!((w, h), (451., 437.));
+    assert!(large != name && c.picture(&large).unwrap().w >= small);
+    key(&mut c, "Enter");
+    assert_eq!(choice(&c).page, Page::Front);
+    // Another scenario's has another name, and one without a picture has none.
+    if Path::new(&c.home).join(MIDGARD).is_file() {
+        c.pick_scenario(MIDGARD).unwrap();
+        assert!(shown(&c).is_none() && c.picture(&name).is_none());
+        c.pick_scenario(HANNIBAL).unwrap();
+    }
+    assert!(c.picture(&name).is_some() && c.picture("title-x").is_none());
+    key(&mut c, "Enter");
+    assert!(c.loaded.is_some() && c.picture(&name).is_none());
+}
+
+/// What the person has chosen is not said to be drawn by lot.
+#[test]
+fn a_chosen_file_of_events_is_named_as_chosen() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), HANNIBAL) else {
+        return;
+    };
+    let Some(Modal::ScenarioStart(choice)) = &mut c.modal else {
+        panic!("{}", c.status);
+    };
+    let line = "The events of a new game are drawn by lot from 9 files, as in the original";
+    choice.preflight.gaps.push(line.into());
+    choice.lots = 9;
+    let all = |c: &Client| {
+        let words = words(c).into_iter().map(|w| w.2);
+        words.collect::<Vec<_>>().join(" ")
+    };
+    assert!(all(&c).contains("drawn by lot from 9 files"));
+    c.action(Action::NextEvents).unwrap();
+    c.action(Action::NextEvents).unwrap();
+    let said = all(&c);
+    assert!(
+        said.contains("Its events come from file 2 of 9") && !said.contains("are drawn by lot"),
+        "{said}"
+    );
+    assert_room(&c, "chosen events");
+}
+
+/// Every scenario of the installation, on each page, with a game running and without.
+#[test]
+fn every_start_box_has_room() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), HANNIBAL) else {
+        return;
+    };
+    let home = c.home.clone();
+    let files = crate::resources::list_scenarios(Path::new(&home));
+    let mut seen = 0;
+    for running in [false, true] {
+        if running {
+            c.pick_scenario(HANNIBAL).unwrap();
+            key(&mut c, "Enter");
+        }
+        for path in files.iter().filter(|f| f.to_lowercase().ends_with(".scn")) {
+            if c.pick_scenario(path).is_err() {
+                continue;
+            }
+            seen += 1;
+            assert_eq!(says(&c, "replaces the running game"), running);
+            let options = choice(&c).options_for_tests();
+            for page in [
+                Page::Front,
+                Page::Picture,
+                Page::Words(0),
+                Page::Options,
+                Page::Different(0),
+            ] {
+                if page == Page::Options && !options {
+                    continue;
+                }
+                c.start_box_page(page);
+                for _ in 0..20 {
+                    assert_room(&c, &format!("{path} {page:?}"));
+                    if choice(&c).next_page() == Page::Front {
+                        break;
+                    }
+                    let next = choice(&c).next_page();
+                    c.start_box_page(next);
+                }
+            }
+        }
+    }
+    assert!(seen > 8, "{seen}");
+}

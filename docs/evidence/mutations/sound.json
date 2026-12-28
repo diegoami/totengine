@@ -1,13 +1,13 @@
 [
   [
     "the past is heard after a load",
-    "if std::mem::take(&mut self.hearing.loaded) || !self.options.sound {",
+    "if past || !self.options.sound {",
     "if !self.options.sound {"
   ],
   [
     "heard while it is off",
-    "if std::mem::take(&mut self.hearing.loaded) || !self.options.sound {",
-    "if std::mem::take(&mut self.hearing.loaded) {"
+    "if past || !self.options.sound {",
+    "if past {"
   ],
   [
     "the lightest first",

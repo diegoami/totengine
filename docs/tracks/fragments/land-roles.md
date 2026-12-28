@@ -12,7 +12,7 @@
 
 **The barbarians' limit**, a commit of its own under the same correction (`barbarian_limit.rs`): with more than 16 units of role 4 or less on a landmass, the barbarians' cities there that have a unit in them lose their shields (`0x4c62e8..0x4c63b0`). The count is the strategy pass's, made after their cities' turn, so production goes by the turn before. `tools/totpp_limits_check.py` runs the block (180 cases, also without the library). ToTPP's row `BarbOffensiveUnitLimit` is followed with the other limits (32768).
 
-**Still `builtin-1`'s:** roles above 7 (land types that carry others are the original's too since [land-carriers.md](land-carriers.md)), and ships of the roles 0, 1, 3 and 5 to 7.
+**Still `builtin-1`'s:** roles above 7 (land types that carry others are the original's too since [land-carriers.md](land-carriers.md)), and, of ships, none (roles 0, 1, 3 and 5 to 7 since [ship-roles.md](ship-roles.md)).
 
 **What it changes.** Roman Civil Wars, the original's AI in every seat, 24 seeds, mean at the end; the last column is OpenCiv2's lab.
 

@@ -131,6 +131,48 @@ impl Client {
         true
     }
 
+    /// Pick Music: the disc's tracks whose files are there, by their numbers.
+    pub(super) fn tracks(&self) -> Vec<(i32, &'static str)> {
+        let Some(l) = &self.loaded else {
+            return Vec::new();
+        };
+        let there = TRACKS.into_iter().zip(2..).map(|(name, n)| (n, name));
+        there
+            .filter(|(_, name)| l.resources.music.find(name).is_some())
+            .collect()
+    }
+
+    /// Opens the list, or plays the track picked from it.
+    pub(super) fn pick_music(&mut self, track: Option<i32>) -> Result<(), String> {
+        if !self.options.music {
+            return Err("The music is off: Shift+M".into());
+        }
+        let Some(track) = track else {
+            if self.tracks().is_empty() {
+                return Err("None of the disc's tracks is here: see the manual".into());
+            }
+            self.open(Modal::PickMusic);
+            return Ok(());
+        };
+        if !self.play(&Music::Track(track)) {
+            return Err("This piece cannot be played".into());
+        }
+        self.modal = None;
+        Ok(())
+    }
+
+    /// The music of the last screen of a person's game, if it does not play already.
+    pub(super) fn play_the_end(&mut self) {
+        let name = self
+            .loaded
+            .as_ref()
+            .and_then(|l| l.resources.music.find(TRACKS[1]));
+        let plays = self.musician.now.as_ref().map(|p| &p.name);
+        if name.is_some() && plays != name.as_ref() {
+            self.play(&JOY);
+        }
+    }
+
     fn play_the_next(&mut self) {
         self.musician.now = None;
         let Some(l) = &self.loaded else { return };

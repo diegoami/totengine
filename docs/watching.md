@@ -100,7 +100,7 @@ Start the program without the words behind the `--`:
 cargo run --release -p totui --bin totplay
 ```
 
-Choose **Open scenario (experimental)**, a file, your civilization at **Play as**, and start. The same box has a **Watch** button.
+Choose **Open scenario (experimental)**, a file, your civilization at **You play**, and **Begin**. The same box has a **Watch** button.
 
 ## Which scenarios there are
 

@@ -9,11 +9,12 @@ use std::path::{Path, PathBuf};
 
 use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 
+pub mod intro;
 mod maps;
 mod old_sheets;
 pub mod original;
 mod sets;
-pub(crate) use sets::pictures_on;
+pub(crate) use sets::{draw_start, pictures_on, starts};
 pub use sets::{AuthorSet, Events};
 
 pub const ART_NAMES: [&str; 8] = [
@@ -21,7 +22,7 @@ pub const ART_NAMES: [&str; 8] = [
 ];
 const MAX_FILE: u64 = 16 * 1024 * 1024;
 
-fn fingerprint(bytes: &[u8]) -> u64 {
+pub(crate) fn fingerprint(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, &b| {
         (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
     })
@@ -170,6 +171,8 @@ pub struct ScenarioFiles {
     pub scripts: Option<engine::scripts::ScriptFiles>,
     /// Whether a new game follows the rules the scenario asks ToTPP for ([`engine::totpp`]).
     pub totpp_rules: bool,
+    /// The only corrections of the engine that the game may ask for, where a recording names them.
+    pub only: Option<u32>,
 }
 
 impl ScenarioFiles {
@@ -182,11 +185,11 @@ impl ScenarioFiles {
 
     /// The engine's corrections that a new game is to leave out.
     pub fn unwanted(&self) -> u32 {
-        if self.totpp_rules {
-            0
-        } else {
-            engine::totpp::ALL_PARTS
-        }
+        let left_out = match self.totpp_rules {
+            true => 0,
+            false => engine::totpp::ALL_PARTS,
+        };
+        left_out | self.only.map_or(0, |only| !only)
     }
 
     /// The events for a game.
@@ -841,6 +844,7 @@ impl Resources {
             events = sets::events_of(&data, old);
         }
         let at_home = lender.as_ref().unwrap_or(&dir);
+        let file = &*sets::start_name(file);
         let all_parts = sets::all_parts(at_home, file, standard.as_ref());
         let (mut sets, levels) = if old {
             (own_events(&root, &dir, folder, &bytes)?, Vec::new())
@@ -902,6 +906,7 @@ impl Resources {
             not_done_yet,
             scripts: found,
             totpp_rules: true,
+            only: None,
         };
         resources.look_for_parts(&mut files);
         Ok((resources, files))

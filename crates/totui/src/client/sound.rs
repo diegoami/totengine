@@ -15,7 +15,7 @@ use engine::player::OrderResult;
 use engine::production::Built;
 
 use super::*;
-use crate::sounds::Pcm;
+use crate::sounds::{Pcm, Place, SoundFiles};
 
 /// So many begin in one second at most, the weightiest first; the scenario's own come besides.
 const A_SECOND: usize = 4;
@@ -79,6 +79,9 @@ pub(super) enum Cue {
     Answer(u8, &'static str),
     /// The city window shows something else.
     Look,
+    /// A choice in the boxes before a game, and the game that begins after them.
+    Confirmed,
+    Begun,
     /// The scenario's own, by the name its author gives.
     Own(String),
     /// Something to judge the loudness by.
@@ -112,6 +115,8 @@ impl Cue {
             Self::Answer(..) => 88,
             Self::Partisans => 62,
             Self::Finished(id) if *id >= WONDERS => 80,
+            Self::Begun => 70,
+            Self::Confirmed => 30,
             Self::Government => 75,
             Self::Disorder => 65,
             Self::Fight(_) => 60,
@@ -141,7 +146,12 @@ pub(super) struct Hearing {
     /// A saved game has been loaded: what lies behind it is not heard again.
     loaded: bool,
     decoded: BTreeMap<String, Option<Arc<Pcm>>>,
+    /// The installation's sounds before a game has brought its own, and the folder they are from.
+    menu: Option<(String, SoundFiles)>,
 }
+
+/// In the place of a civ, whose drums they are: the start menu's.
+const MENU: u8 = u8::MAX;
 
 #[derive(Default)]
 struct Known {
@@ -163,8 +173,9 @@ impl Hearing {
     /// Another game is on the screen.
     pub(super) fn forget(&mut self) {
         self.known = Known::default();
-        self.pending.clear();
-        self.drums = None;
+        // The menu's own are of no game: they go on until one begins.
+        self.pending.retain(|cue| *cue == Cue::Confirmed);
+        self.drums.take_if(|d| d.0 != MENU);
         self.decoded.clear();
     }
 
@@ -360,6 +371,7 @@ impl Client {
 
     /// After each input: takes up what is new and chooses what is heard of it.
     pub(super) fn listen(&mut self) {
+        self.look_for_the_menus_sounds();
         self.hear_scenario();
         self.hear_the_game();
         self.choose();
@@ -430,7 +442,12 @@ impl Client {
     /// A cue's files, as many as there are, and when each begins.
     fn files_of(&mut self, cue: &Cue) -> Vec<(String, u32)> {
         let Some(l) = &self.loaded else {
-            return Vec::new();
+            let name = match cue {
+                Cue::Confirmed => self.sound_files().and_then(|s| s.find("Menuok")),
+                Cue::Sample => Some(TONE.into()),
+                _ => None,
+            };
+            return name.map(|name| (name, 0)).into_iter().collect();
         };
         // A scenario may exchange its Rules, and with them `@SOUNDS`, during the game.
         let (rules, sounds) = (l.session.rules_in_force(), &l.resources.sounds);
@@ -462,6 +479,8 @@ impl Client {
             Cue::Sample => return vec![(TONE.into(), 0)],
             Cue::Step(false) | Cue::Look => "Movpiece",
             Cue::Partisans => "Infantry",
+            Cue::Confirmed => "Menuok",
+            Cue::Begun => "Menuend",
             Cue::Step(true) => "Neg1",
             Cue::Founded => "Bldcity",
             Cue::CityFalls => "Barracks",
@@ -503,12 +522,32 @@ impl Client {
 
     /// While a civ is spoken with its drums go on, from the end of the fanfare.
     fn beat_the_drums(&mut self) {
-        let with = self.hearing.known.audience.map(|a| a.1);
+        let menu = self.loaded.is_none() && !self.closed;
+        let with = match menu {
+            true => Some(MENU),
+            false => self.hearing.known.audience.map(|a| a.1),
+        };
         if self.hearing.drums.as_ref().map(|d| d.0) == with {
             return;
         }
         self.hearing.drums = None;
         let Some(civ) = with else { return };
+        if civ == MENU {
+            let Some(name) = self.sound_files().and_then(|s| s.find("Menuloop")) else {
+                return;
+            };
+            self.hearing.serial += 1;
+            let serial = self.hearing.serial;
+            self.hearing.drums = Some((
+                MENU,
+                SoundCue {
+                    serial,
+                    name,
+                    after: 0,
+                },
+            ));
+            return;
+        }
         let fanfare = self.files_of(&Cue::Audience(civ)).pop();
         let fanfare = fanfare.and_then(|f| self.sound(&f.0));
         let after = fanfare.map_or(0, |pcm| (pcm.seconds() * 1000.) as u32);
@@ -540,6 +579,32 @@ impl Client {
         }
     }
 
+    /// The files that sounds are taken from now: the game's, or before one the installation's.
+    fn sound_files(&self) -> Option<&SoundFiles> {
+        match &self.loaded {
+            Some(l) => Some(&l.resources.sounds),
+            None => self.hearing.menu.as_ref().map(|m| &m.1),
+        }
+    }
+
+    /// Before a game: whether the folder that is entered has sounds for the start menu.
+    fn look_for_the_menus_sounds(&mut self) {
+        let home = self.home.trim();
+        let known = self.hearing.menu.as_ref().is_some_and(|m| m.0 == home);
+        if self.loaded.is_some() || known {
+            return;
+        }
+        let mut files = SoundFiles::default();
+        let root = Path::new(home).canonicalize().ok();
+        if let Some(root) = root.filter(|_| !home.is_empty()) {
+            files.add(Place::Installation, &root, &root);
+        }
+        let hearing = &mut self.hearing;
+        hearing.menu = Some((home.to_string(), files));
+        hearing.decoded.clear();
+        hearing.drums = None;
+    }
+
     /// What is in the file of a cue; `None` is silence.
     pub fn sound(&mut self, name: &str) -> Option<Arc<Pcm>> {
         if name == TONE {
@@ -548,7 +613,7 @@ impl Client {
         if let Some(known) = self.hearing.decoded.get(name) {
             return known.clone();
         }
-        let sounds = &self.loaded.as_ref()?.resources.sounds;
+        let sounds = self.sound_files()?;
         // Only by the name that a cue has: nothing else is looked for.
         sounds.find(name).filter(|n| n == name)?;
         let pcm = sounds.read(name).map(Arc::new);
@@ -661,12 +726,13 @@ pub(super) fn tone(key: &str) -> Option<char> {
     })
 }
 
-/// What the original refuses with a sound: closed ground, a zone of control, a city for a unit that cannot take it, a second
+/// What the original refuses with a sound: closed ground, a zone of control, an attack by a unit without one, a city for a unit that cannot take it, a second
 /// sale in a turn.
 pub(super) const REFUSED: &[&str] = &[
     engine::movement::ZONE_REFUSED,
     engine::movement::CLOSED_REFUSED,
     "only ground units may occupy an enemy city",
+    "This unit cannot attack.",
     "an improvement was already sold this turn",
 ];
 

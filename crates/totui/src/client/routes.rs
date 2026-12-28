@@ -395,6 +395,7 @@ impl Client {
             | Modal::Notice { .. }
             | Modal::Help
             | Modal::Contacts
+            | Modal::PickMusic
             | Modal::Messages
             | Modal::Settings
             | Modal::Options => Ok(Some(true)),
@@ -415,6 +416,10 @@ impl Client {
             Modal::ScenarioStart(choice) => {
                 if choice.seats_open {
                     self.start_watching(choice)?;
+                } else if choice.page != brief::Page::Front {
+                    let next = choice.next_page();
+                    self.start_box_page(next);
+                    return Ok(Some(false));
                 } else {
                     self.start_scenario(choice)?;
                 }
@@ -512,6 +517,7 @@ impl Client {
                 Modal::Notice { .. }
                 | Modal::Help
                 | Modal::Contacts
+                | Modal::PickMusic
                 | Modal::Messages
                 | Modal::Settings
                 | Modal::Options,
@@ -525,10 +531,15 @@ impl Client {
             }
             Some(Modal::ScenarioStart(choice)) if choice.seats_open => {
                 self.choose_seat(seats::Choice::Back);
+                self.focus_the_answer();
                 true
             }
             Some(Modal::WorldSeats) => {
                 self.choose_seat(seats::Choice::Back);
+                true
+            }
+            Some(Modal::ScenarioStart(choice)) if choice.page != brief::Page::Front => {
+                self.start_box_page(brief::Page::Front);
                 true
             }
             Some(Modal::ScenarioStart(_)) => {
@@ -611,6 +622,12 @@ impl Client {
                         if locked { "Locked" } else { "Lock" }.into(),
                         Action::RateLock(row),
                     );
+                }
+            }
+            Modal::PickMusic => {
+                for (i, (track, name)) in self.tracks().into_iter().enumerate() {
+                    let (x, y) = (212. + (i % 2) as f64 * 304., 172. + (i / 2) as f64 * 42.);
+                    add(x, y, 296., 34., name.into(), Action::PickMusic(Some(track)));
                 }
             }
             Modal::Contacts => {

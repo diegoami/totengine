@@ -1,0 +1,12 @@
+[
+  [
+    "an envoy ship fights",
+    "ship && role == Some(ROLE_DIPLOMAT)",
+    "false && ship && role == Some(ROLE_DIPLOMAT)"
+  ],
+  [
+    "a submarine's treaties end before it is turned back",
+    "let sub_ashore = self.submarine_refused(rules, unit, to.0, to.1);",
+    "let sub_ashore = false;"
+  ]
+]

@@ -63,6 +63,9 @@ pub(super) struct ScenarioChoice {
     /// The scenario's name, and what its author tells before it begins.
     pub title: String,
     pub intro: Vec<crate::resources::intro::Paragraph>,
+    /// The files its author wrote for the player, and once they are opened their lines.
+    pub(super) manual: Vec<crate::resources::readme::ReadMe>,
+    pub(super) manual_read: std::cell::OnceCell<Vec<brief::Screen>>,
     pub picture: Option<std::rc::Rc<brief::Picture>>,
     /// The civs its author made it to be played as, where the author says so.
     pub meant: Vec<String>,
@@ -299,7 +302,22 @@ impl Client {
                 AiPolicy::AiV1
             }
         };
+        // The rules in the folder above are not this version's own: they name the civ of another.
+        let names: Vec<&str> = preflight.civs.iter().map(|c| c.name.as_str()).collect();
+        let meant = match engine::totpp::meant_for_people(&resources.rules)
+            .filter(|_| files.lent_by.is_none())
+        {
+            Some(civs) => (0..names.len())
+                .filter(|&n| civs >> preflight.civs[n].civ & 1 != 0)
+                .collect(),
+            None => crate::resources::meant::meant(&files.path, &names),
+        };
         let civ = crate::watched::first_seat(&preflight.civs);
+        let civ = match meant.first() {
+            Some(&best) if !meant.contains(&civ) => best,
+            _ => civ,
+        };
+        let meant: Vec<String> = meant.iter().map(|&n| names[n].trim().into()).collect();
         // The original's AI, where it can play the file: a scenario's own, or a save whose round goes on.
         let blocker = |human| {
             let own = files.set_of(human);
@@ -332,17 +350,12 @@ impl Client {
                 format!("The original's AI (experimental) is not offered here: {why}"),
             );
         }
-        // The rules in the folder above are not this version's own: they name the civ of another.
-        let meant = engine::totpp::meant_for_people(&resources.rules)
-            .filter(|_| files.lent_by.is_none())
-            .map(|civs| {
-                let names = (preflight.civs.iter()).filter(|c| civs >> c.civ & 1 != 0);
-                names.map(|c| c.name.clone()).collect::<Vec<_>>()
-            });
-        let meant = meant.unwrap_or_default();
         if !meant.is_empty() {
+            // After what is said of the files themselves.
+            let turn = |g: &String| g.starts_with("Starts a fresh engine turn");
+            let place = preflight.gaps.iter().position(turn).unwrap_or(0);
             preflight.gaps.insert(
-                0,
+                place,
                 format!(
                     "Its author made it to be played as: {}. You may play any",
                     meant.join(", ")
@@ -360,6 +373,8 @@ impl Client {
             date,
             title: about.title,
             intro: about.text,
+            manual: crate::resources::readme::beside(home, &files.path),
+            manual_read: std::cell::OnceCell::new(),
             picture: brief::Picture::of(home, &files.path),
             meant,
             page: brief::Page::Front,
@@ -446,13 +461,17 @@ impl Client {
             ""
         };
         self.status = format!(
-            "{}: you play the {}{}. Its author's words are in the menu Game, About this scenario.",
+            "{}: you play the {}{}. Its author's words are in the menu Game, {}.",
             choice.title,
-            civ.name,
+            civ.name.trim(),
             if choice.policy == AiPolicy::OriginalUnits1 {
                 format!(", against the original's AI{several}")
             } else {
                 String::new()
+            },
+            match choice.manual.is_empty() {
+                true => "About this scenario",
+                false => "About this scenario and Read Me",
             }
         );
         Ok(())

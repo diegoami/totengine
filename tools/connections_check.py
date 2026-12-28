@@ -145,7 +145,7 @@ class OriginalConnection(OriginalCost):
         return self.cpu.reg_read(self.ax)
 
 
-def saved_model(path, rules_path):
+def saved_model(path, rules_path, any_type_2=False):
     data = path.read_bytes()
     walk = walk_save(str(path))
     width, height = walk['map_decode']['display_dims']
@@ -156,7 +156,8 @@ def saved_model(path, rules_path):
     model = Connections(width, height, bool(struct.unpack_from('<H', data, 652)[0] & 0x8000),
                         data[start:start + 6 * surface], diplomacy)
     rules = parse_rules(str(rules_path))
-    assert int(rules['UNITS']['rows'][2][2]) == 0, 'probe requires land unit type 2'
+    # The model here asks for the roads of a land unit; the original's own search goes by the rules it is given.
+    assert any_type_2 or int(rules['UNITS']['rows'][2][2]) == 0, 'probe requires land unit type 2'
     advanced = rules.get('UNITS_ADVANCED', {}).get('rows', [])
     ignores = len(advanced) > 2 and int(advanced[2][6], 2) & 16
     if not ignores:

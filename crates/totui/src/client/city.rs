@@ -663,40 +663,26 @@ impl Client {
         // The radius map: bigger, as the original's city view, with yields.
         let mut tiles = (0..21).collect::<Vec<_>>();
         tiles.sort_by_key(|&k| RADIUS_DY[k]);
+        let (tw, th) = RADIUS_SIZE;
+        let ground = ground::Ground::of(self, v, (tw / 64., th / 32.), false, false);
+        // Under all pictures: what is off the map or unknown must not cut into its neighbours.
+        for &k in tiles
+            .iter()
+            .filter(|&&k| detail.radius[k].terrain.is_none())
+        {
+            let (x, y) = spot(k);
+            draws.push(rect(x - 48., y - 20., 96., 40., style::INSET));
+        }
         for k in tiles {
             let t = &detail.radius[k];
             let (x, y) = spot(k);
-            let (tw, th) = RADIUS_SIZE;
-            if let Some(t) = &t.terrain {
-                draws.push(Draw::Sprite {
-                    x: x - tw / 2.,
-                    y: y - th / 2.,
-                    w: tw,
-                    h: th,
-                    sprite: format!("terrain-{}-0", t.terrain),
-                });
-                if let Some((sprite, height)) = self.overlay(t.terrain, 0, 0) {
-                    let height = th * height / 32.;
-                    draws.push(Draw::Sprite {
-                        x: x - tw / 2.,
-                        y: y + th / 2. - height,
-                        w: tw,
-                        h: height,
-                        sprite,
-                    });
-                }
-                if t.river || t.road || t.rail {
-                    draws.push(Draw::Line {
-                        x: x - 16.,
-                        y: y + 8.,
-                        x2: x + 16.,
-                        y2: y + 8.,
-                        color: if t.river { style::LINK } else { "#c1a780" }.into(),
-                        width: 2.,
-                    });
-                }
-            } else {
-                draws.push(rect(x - 48., y - 20., 96., 40., style::INSET));
+            let shown = t
+                .position
+                .filter(|p| engine::several_maps::map_of(p.1) == self.map_shown);
+            let shown = shown.map(|(x, y)| (x, engine::several_maps::without_map(y)));
+            if let (Some(_), Some(at)) = (&t.terrain, shown) {
+                let i = paths::stored(&v.observation, at.0, at.1);
+                self.tile_draw(draws, &ground, (i, at.0, at.1), (x, y));
             }
             if k == 20 {
                 draws.push(Draw::Sprite {

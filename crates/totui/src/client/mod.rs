@@ -12,6 +12,7 @@ pub mod desktop;
 mod editor;
 mod emissary;
 mod ending;
+mod ground;
 mod isotrident;
 mod maps;
 mod marks;
@@ -399,6 +400,11 @@ enum Modal {
         unit: Entity,
         ways: Vec<(usize, bool)>,
     },
+    /// Where the unit can build a transporter to: the choice, map and kind (`<< 4`), and its words.
+    Transporter {
+        unit: Entity,
+        entries: Vec<(i32, String)>,
+    },
     /// The new-game boxes ([`setup`]).
     Wizard,
     Name,
@@ -701,6 +707,8 @@ enum Action {
     StartPage(brief::Page),
     /// What its author told before it began.
     AboutScenario,
+    /// What its author wrote beside it for the player.
+    ReadMe,
     /// Opens the list of tracks, or plays one.
     PickMusic(Option<i32>),
     /// In a scenario's start box: on all its maps, or on the first alone.
@@ -712,6 +720,7 @@ enum Action {
     NextMap,
     /// Asks to which map the active unit goes.
     Crossing,
+    BuildTransporter,
     /// Open the new-game boxes; true adds the custom-world ones.
     NewGameBoxes(bool),
     /// Select a row of the current new-game box.
@@ -2723,6 +2732,7 @@ impl Client {
                 "m" => self.action(Action::Job(engine::terrain_work::MINE)),
                 "o" => self.action(Action::Job(engine::terrain_work::TRANSFORM)),
                 "e" => self.action(Action::Job(engine::terrain_work::AIRBASE)),
+                "q" if self.maps() > 1 => self.action(Action::BuildTransporter),
                 "k" => self.action(Action::Automate),
                 "s" => self.action(Action::Sentry),
                 "g" => self.action(Action::GoTo),
@@ -2769,6 +2779,7 @@ impl Client {
             Action::Pick(_) | Action::WizardRandom => {}
             Action::NextMap => self.next_map()?,
             Action::Crossing => self.open_crossing()?,
+            Action::BuildTransporter => self.open_transporter()?,
             Action::Home => self.editing = "home".into(),
             Action::Seed => self.editing = "seed".into(),
             Action::Civs => {
@@ -2917,6 +2928,7 @@ impl Client {
             }
             Action::StartPage(page) => self.start_box_page(page),
             Action::AboutScenario => self.read_about()?,
+            Action::ReadMe => self.read_the_manual()?,
             Action::PickMusic(track) => self.pick_music(track)?,
             Action::Seats(seat) => {
                 self.choose_seat(seat);
@@ -3638,6 +3650,15 @@ impl Client {
                         let map = self.choice.ok_or("Choose a map first")? as usize;
                         self.modal = None;
                         return self.order(Command::Cross { unit, map });
+                    }
+                    Modal::Transporter { unit, .. } => {
+                        let pick = self.choice.ok_or("Choose a map first")?;
+                        self.modal = None;
+                        return self.order(Command::BuildTransporter {
+                            unit,
+                            map: (pick & 15) as usize,
+                            kind: (pick >> 4) as u8,
+                        });
                     }
                     Modal::FindCity => {
                         let slot = self.choice.ok_or("Choose a city first")?;
@@ -4655,7 +4676,7 @@ impl Client {
             self.status = v.observation.seen.get(at).and_then(|t| *t).map_or_else(
                 || format!("Unknown tile ({x}, {y})"),
                 |t| {
-                    let name = tips::ground_name(self.rules_here().unwrap(), t.terrain);
+                    let name = self.ground_words(t.terrain, (x, y));
                     let imp = v.observation.improvements.get(at).copied().unwrap_or(0);
                     format!(
                         "{name} ({x}, {y}){}{}{}{}",
@@ -4831,6 +4852,7 @@ impl Client {
                 .filter(|w| w.1)
                 .map(|w| (w.0 as i32, self.map_name(w.0)))
                 .collect(),
+            Some(Modal::Transporter { entries, .. }) => entries.clone(),
             Some(Modal::FindCity) => {
                 let mut cities: Vec<_> = v
                     .observation
@@ -5092,6 +5114,7 @@ impl Client {
                 | Modal::GoTo { .. }
                 | Modal::FindCity
                 | Modal::Crossing { .. }
+                | Modal::Transporter { .. }
                 | Modal::Caravan { .. }
                 | Modal::Diplomat { .. }
                 | Modal::Incite { .. }
@@ -5825,6 +5848,7 @@ impl Client {
                     Modal::GoTo { .. } => "Select Destination",
                     // Game.txt @FINDCITY's title.
                     Modal::Crossing { .. } => "Destination Map",
+                    Modal::Transporter { .. } => "Transporter Destination",
                     Modal::FindCity => "Where in the heck is . . .",
                     // Game.txt @CARAVANMENU.
                     Modal::Caravan { .. } => "Caravan Options",
@@ -5931,6 +5955,7 @@ impl Client {
                     | Modal::GoTo { .. }
                     | Modal::FindCity
                     | Modal::Crossing { .. }
+                    | Modal::Transporter { .. }
                     | Modal::Caravan { .. }
                     | Modal::Diplomat { .. }
                     | Modal::Incite { .. }
@@ -6454,37 +6479,18 @@ impl Client {
                 self.pan.1 + f64::from(y) * 16. * self.zoom,
             )
         };
-        let grid = (o.w2, o.h, o.wraps);
-        // View > Show Hidden Terrain is open (a presentation pass only).
-        let bare = self.hidden_terrain();
-        // What the original leaves out of a small map (`0x464ebc`, its zoom argument): rivers at
-        // level -7, buildings and pollution from -5 down, coasts under -4, the rest from -4 down.
-        let level = (self.zoom - 1.) / ZOOM_STEP;
-        let (rivers, buildings, coasts, details) =
-            (level > -7., level > -5., level >= -4., level > -4.);
-        let original_art = self
-            .atlas()
-            .is_some_and(|atlas| atlas.sprites.contains_key("road-0"));
-        let soft_edges = self.atlas().is_some_and(atlas::Atlas::soft_edges);
-        // The tiles with an aircraft in view: an airbase shows it (#568).
-        let air_tiles: std::collections::BTreeSet<(u16, u16)> = self
-            .loaded
-            .as_ref()
-            .map(|l| {
-                o.units
-                    .iter()
-                    .filter(|u| l.resources.rules.unit_domain(usize::from(u.type_id)) == Some(1))
-                    .map(|u| (u.x, u.y))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let city_tiles: std::collections::BTreeSet<(i32, i32)> = o
-            .cities
-            .iter()
-            .map(|c| (i32::from(c.x), i32::from(c.y)))
-            .collect();
+        let ground = ground::Ground::of(
+            self,
+            v,
+            (self.zoom, self.zoom),
+            self.hidden_terrain(),
+            self.grid,
+        );
+        let bare = ground.bare;
         for (i, tile) in o.seen.iter().enumerate() {
-            let Some(tile) = tile else { continue };
+            if tile.is_none() {
+                continue;
+            }
             let y = (i / (usize::from(o.w2) / 2)) as u16;
             let x = ((i % (usize::from(o.w2) / 2)) * 2) as u16 + (y & 1);
             let (px0, py) = point(x, y);
@@ -6497,204 +6503,7 @@ impl Client {
                 if !across.contains(&px) || !down.contains(&py) {
                     continue;
                 }
-                let variant = atlas::ground_variant(x, y);
-                let edges = if soft_edges {
-                    let at = (i32::from(x), i32::from(y));
-                    Edges::of(grid, &o.seen, at.0, at.1, tile.terrain, level)
-                } else {
-                    Edges::default()
-                };
-                draws.push(Draw::Sprite {
-                    x: px - 32. * self.zoom,
-                    y: py - 16. * self.zoom,
-                    w: 64. * self.zoom,
-                    h: 32. * self.zoom,
-                    sprite: format!("terrain-{}-{variant}{}", tile.terrain, edges.ground),
-                });
-                if self.grid {
-                    // The tile's diamond outline (View > Show Map Grid).
-                    let (hw, hh) = (32. * self.zoom, 16. * self.zoom);
-                    let corners = [(px, py - hh), (px + hw, py), (px, py + hh), (px - hw, py)];
-                    for k in 0..4 {
-                        let (a, b) = (corners[k], corners[(k + 1) % 4]);
-                        draws.push(Draw::Line {
-                            x: a.0,
-                            y: a.1,
-                            x2: b.0,
-                            y2: b.1,
-                            color: style::INSET.into(),
-                            width: 1.,
-                        });
-                    }
-                }
-                if tile.terrain == 10 && original_art && coasts {
-                    for (k, (variant, (ox, oy))) in
-                        coast_cells(grid, &o.seen, i32::from(x), i32::from(y))
-                            .into_iter()
-                            .zip(COAST_PLACES)
-                            .enumerate()
-                    {
-                        draws.push(Draw::Sprite {
-                            x: px + (ox - 32.) * self.zoom,
-                            y: py + (oy - 16.) * self.zoom,
-                            w: 32. * self.zoom,
-                            h: 16. * self.zoom,
-                            sprite: format!("coast-{}-{variant}", ["u", "d", "l", "r"][k]),
-                        });
-                    }
-                }
-                if tile.terrain == 10 && original_art && rivers && coasts && !bare {
-                    for k in river_mouths(grid, &o.seen, i32::from(x), i32::from(y)) {
-                        draws.push(Draw::Sprite {
-                            x: px - 32. * self.zoom,
-                            y: py - 16. * self.zoom,
-                            w: 64. * self.zoom,
-                            h: 32. * self.zoom,
-                            sprite: format!("mouth-{k}"),
-                        });
-                    }
-                }
-                let same = |n: &engine::player::TileView| n.terrain == tile.terrain;
-                let joined = diagonals(grid, &o.seen, i32::from(x), i32::from(y), same);
-                // A tall one stands on the tile's lower edge.
-                if let Some((sprite, height)) = self.overlay(tile.terrain, joined, variant) {
-                    draws.push(Draw::Sprite {
-                        x: px - 32. * self.zoom,
-                        y: py + (16. - height) * self.zoom,
-                        w: 64. * self.zoom,
-                        h: height * self.zoom,
-                        sprite,
-                    });
-                }
-                let river = tile.river && rivers && !bare;
-                if river && original_art {
-                    draws.push(Draw::Sprite {
-                        x: px - 32. * self.zoom,
-                        y: py - 16. * self.zoom,
-                        w: 64. * self.zoom,
-                        h: 32. * self.zoom,
-                        sprite: format!(
-                            "river-{}",
-                            river_piece(grid, &o.seen, i32::from(x), i32::from(y))
-                        ),
-                    });
-                } else if river {
-                    draws.push(Draw::Line {
-                        x: px - 12. * self.zoom,
-                        y: py,
-                        x2: px + 12. * self.zoom,
-                        y2: py,
-                        color: style::LINK.into(),
-                        width: 2. * self.zoom,
-                    });
-                }
-                // Pollution is no building: it stays while the box is open.
-                let imp = o.improvements.get(i).copied().unwrap_or(0)
-                    & if bare { 0x82 } else { 0xff }
-                    & if details { 0xff } else { 0xc2 }
-                    & if buildings { 0xff } else { 0 };
-                let (fx, fy, fw, fh) = (
-                    px - 32. * self.zoom,
-                    py - 16. * self.zoom,
-                    64. * self.zoom,
-                    32. * self.zoom,
-                );
-                let overlay = |sprite: String| Draw::Sprite {
-                    x: fx,
-                    y: fy,
-                    w: fw,
-                    h: fh,
-                    sprite,
-                };
-                if original_art {
-                    // The original's own pictures (#560/#568): the land
-                    // improvement first, then the road or railroad pieces
-                    // over it, pollution on top.
-                    match imp & 0x0c {
-                        0x04 => draws.push(overlay("irrigation".into())),
-                        0x0c => draws.push(overlay("farmland".into())),
-                        0x08 => draws.push(overlay("mine".into())),
-                        _ => {}
-                    }
-                    if details && !bare {
-                        let at = (i32::from(x), i32::from(y));
-                        for name in road_pieces(grid, &o.seen, &city_tiles, at.0, at.1, tile) {
-                            draws.push(overlay(name));
-                        }
-                    }
-                } else if (tile.road || tile.rail) && details && !bare {
-                    draws.push(Draw::Line {
-                        x: px - 8. * self.zoom,
-                        y: py + 3. * self.zoom,
-                        x2: px + 8. * self.zoom,
-                        y2: py + 3. * self.zoom,
-                        color: if tile.rail { "#deded0" } else { "#ba9b6e" }.into(),
-                        width: if tile.rail { 3. } else { 2. } * self.zoom,
-                    });
-                }
-                // Without the original's sheets (the Open demo) the
-                // improvements stay provisional marks; fortress and airbase
-                // have no identified original picture and always do.
-                let z = self.zoom;
-                let mark = |dx: f64, dy: f64, w: f64, h: f64, color: &str| Draw::Rect {
-                    x: px + dx * z,
-                    y: py + dy * z,
-                    w: w * z,
-                    h: h * z,
-                    color: color.into(),
-                };
-                if !original_art {
-                    match imp & 0x0c {
-                        0x04 | 0x0c => {
-                            let color = if imp & 0x0c == 0x0c {
-                                "#c9a64a"
-                            } else {
-                                "#5f9fd6"
-                            };
-                            for k in 0..3 {
-                                draws.push(mark(-10. + 7. * f64::from(k), -6., 5., 1.5, color));
-                            }
-                        }
-                        0x08 => draws.push(mark(-3., -8., 6., 5., "#3b3127")),
-                        _ => {}
-                    }
-                }
-                // A fortress is tile bits 0x40, an airbase 0x42 (the city bit with
-                // it; a city is 0x02 with neither 0xC0 bit, `0x57042e`).
-                if original_art && matches!(imp & 0xC2, 0x40 | 0x42) {
-                    let name = if imp & 0xC2 == 0x40 {
-                        "fortress"
-                    } else if air_tiles.contains(&(x, y)) {
-                        "airbase-1"
-                    } else {
-                        "airbase-0"
-                    };
-                    draws.push(Draw::Sprite {
-                        x: fx,
-                        y: fy - 16. * z,
-                        w: fw,
-                        h: 48. * z,
-                        sprite: name.into(),
-                    });
-                } else if matches!(imp & 0xC2, 0x40 | 0x42) {
-                    let color = if imp & 0xC2 == 0x42 {
-                        "#b8c4cc"
-                    } else {
-                        "#8b7d62"
-                    };
-                    draws.push(mark(-12., 6., 24., 1.5, color));
-                }
-                if imp & 0x82 == 0x80 {
-                    if original_art {
-                        draws.push(overlay("pollution".into()));
-                    } else {
-                        draws.push(mark(6., -10., 4., 4., "#4a3a2a"));
-                    }
-                }
-                // Over everything on the tile.
-                if edges.dark != 0 {
-                    draws.push(overlay(format!("dark-{}", edges.dark)));
-                }
+                self.tile_draw(draws, &ground, (i, x, y), (px, py));
             }
         }
         // A watched game shows its own stage.
@@ -7056,10 +6865,15 @@ fn rect(x: f64, y: f64, w: f64, h: f64, color: &str) -> Draw {
     }
 }
 fn text(x: f64, y: f64, s: &str, size: u32, color: &str) -> Draw {
+    // Authors wrote on Windows: its quotation marks and dashes are no letters of Latin-1, as which the files are read.
+    let letter = |c: char| match c {
+        '\u{80}'..='\u{9f}' => crate::resources::readme::windows_letter(c as u8),
+        c => c,
+    };
     Draw::Text {
         x,
         y,
-        text: s.into(),
+        text: s.chars().map(letter).collect(),
         color: color.into(),
         size,
     }

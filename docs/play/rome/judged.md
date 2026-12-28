@@ -82,3 +82,27 @@ points, median 43.0. The same seeds again. Lines per game: `again-202235a2.jsonl
 
 And on build `4d5b8244`, where the original's AI orders land units that carry others: **19 victories in 24, 14 of them decisive**, 3 stalemates, two decisive
 defeats; 17 to 49 points, median 42.5. The same seeds again. Lines per game: `again-4d5b8244.jsonl`. The game to watch is now `program-seed4021.orders`, 49 points.
+
+# On the engine of 2026-12-28
+
+**Fixed before its games were played, and pushed:**
+
+- Seeds **5001 to 5024**. The aim is met with **at least 18 victories in 24**, marginal (37 points) or decisive (42).
+- All other seats `original-units-1`. The engine is `2019d893`, merged into this branch: the player moves first, people are counted when a game begins, ships of all roles go by
+  the original's AI.
+- Three arms on the same seeds: the program, a seat that only ends its turns, the original's AI in our seat.
+- A crash or a hang counts as a lost game. The program is not changed between the first and the last seed. Nobody has played or looked at any of these seeds.
+- The program is unchanged. It never uses Scouts, who cannot attack on land any more by their Submarine flag (looked at in two games). Seeds 3 and 4 were played once on this engine as a
+  trial: a stalemate (34 points) and a marginal victory (39).
+
+**Played on 2026-12-28** from a frozen checkout of commit `81a3d6e`:
+
+| In West Rome's seat, seeds 5001 to 5024 | victories | points, lowest to highest | median |
+|---|---|---|---|
+| **the program** | **23 of 24** (19 decisive, 4 marginal) | 35 to 55 | 45 |
+| the original's AI | 2 of 24 (both marginal: 5015 and 5019) | 12 to 40 | 30.5 |
+| only ending turns | 0 of 24 (all decisive defeats) | 3 to 22 | 8 |
+
+**Criterion met.** The one game not won is seed 5008, a stalemate with 35 points (37 are a victory). On the same seed the program ends with more points than the original's AI in 23 of 24 games. No crash.
+
+Lines per game: `judged-5001.jsonl`, `idle-5001.jsonl`, `original-ai-5001.jsonl` (civ 1 is West Rome).

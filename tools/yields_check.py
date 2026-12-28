@@ -9,15 +9,26 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import struct
 from connections_check import OriginalConnection,saved_model
 from totctl import walk_save,parse_rules
 
 
+ADVANCES=re.findall(r'"([^"]+)"',re.search(r'pub const ADVANCE_IDS.*?\];',
+                    (Path(__file__).resolve().parents[1]/'crates/tot-kit/src/rules.rs').read_text(),re.S)[0])
+
+
+def number(cell):
+    """The number a cell begins with, as the original's reader takes it; 0 without one."""
+    found=re.match(r'\s*-?\d+',cell)
+    return int(found[0]) if found else 0
+
+
 class OriginalCity(OriginalConnection):
-    def load_saved(self,home,name):
+    def load_saved(self,home,name,any_type_2=False):
         path=home/name;rules_path=home/Path(name).parent/'Rules.txt'
-        model,cities=saved_model(path,rules_path);data=path.read_bytes();walk=walk_save(str(path));rules=parse_rules(str(rules_path))
+        model,cities=saved_model(path,rules_path,any_type_2);data=path.read_bytes();walk=walk_save(str(path));rules=parse_rules(str(rules_path))
         self.load(model);self.cpu.mem_write(0x5fd150,b''.join(cities));self.cpu.mem_write(0x5f68a0,data[2944:29728])
         self.cpu.mem_write(0x607638,data[652:1250]);self.write(0x6705a8,walk['map_header']['values'][4],'<h')
         start=walk['units']['region'][0];count=walk['units']['count'];self.cpu.mem_write(0x607c58,data[start:start+40*count])
@@ -26,10 +37,11 @@ class OriginalCity(OriginalConnection):
         for i,row in enumerate(rules['UNITS']['rows'][:80]):
             if len(row)>11:
                 for off,field in ((9,2),(12,5),(13,6),(18,11)):
-                    self.write(0x5f4700+40*i+off,int(row[field].rstrip('aAdD')) & 255,'<B')
+                    self.write(0x5f4700+40*i+off,number(row[field]) & 255,'<B')
         for i,row in enumerate(rules['COSMIC']['rows']):
             if row and row[0].lstrip('-').isdigit():self.write(0x5f5eb8+i,int(row[0]) & 255,'<B')
-        ids={s:i for i,s in enumerate(rules['CIVILIZE']['comments'])}
+        # The fixed identifiers, as the original has them: authors write other things into the comments.
+        ids={s:i for i,s in enumerate(ADVANCES)}
         for i,row in enumerate(rules['ENDWONDER']['rows'][:28]):self.write(0x5f5c18+i,ids.get(row[0],-1),'<b')
         for i,row in enumerate(rules['TERRAIN']['rows'][:33]):
             if len(row)<6:continue

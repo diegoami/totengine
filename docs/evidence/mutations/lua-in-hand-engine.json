@@ -1,0 +1,12 @@
+[
+  [
+    "movement is not asked for",
+    " && self.game.world.units[unit.slot].moves_left > 0",
+    ""
+  ],
+  [
+    "nothing is ever in hand",
+    "units[unit.slot].moves_left > 0",
+    "units[unit.slot].moves_left > 9999"
+  ]
+]

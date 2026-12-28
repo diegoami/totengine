@@ -344,9 +344,8 @@ file, as in the original.
 is civ 2): SCENARIOLOADED, onScenarioLoaded, onTurn(1), the events of turn 1, then the player's own turn. The civs before have no
 onTribeTurnBegin in that round, and nothing of the opening comes again in the next. That is the original's order as far as it has these:
 the loader asks SCENARIOLOADED (*static*), the round its seven event routines before the first civ (*native probe*), and `TOTPP.dll`
-0.18.4 calls onTurn at `0x47452a` (its `0x10011604`, *static*): behind the lapse of `@AND` and the DELAY queue, before TURN. Ours comes
-before the DELAY queue too. In the opening nothing can be delayed yet; in later rounds of a scenario that has both files an event put
-off comes after onTurn here and before it there. Left open. There is no autosave to come twice: ToTEngine has none.
+0.18.4 calls onTurn at `0x47452a` (its `0x10011604`, *static*): behind the lapse of `@AND` and the DELAY queue, before TURN. Ours came
+before the DELAY queue too, until slice 11. There is no autosave to come twice: ToTEngine has none.
 
 **Not counted (read, not probed):** the number of people `0x5f6914` is written in a civ's own step (`0x505df1`, which `0x4725c8` alone
 calls), when a city changes hands (`0x53b87a`), and when a game is made or loaded. A civ that is passed over has no step, so its
@@ -376,4 +375,56 @@ open. Its file names civ 1, so nobody new begins there.
 
 Not there yet: `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand.
 
-Mutations: `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told`, `as-filed`, `as-filed-file`, `as-filed-rules`, `first-round` in `docs/evidence/mutations`.
+## Slice 11: onTurn after what was put off, and Napoléon played for a year and more
+
+**The order of a round.** onTurn now comes where ToTPP has it: `@AND` lapses, the DELAY queue is counted and what is due happens, onTurn,
+then TURN and the others. Tested in `the_opening_comes_once_before_the_players_turn`: in turn 2 the event put off, the script, the event
+of the turn. Without scripts nothing is touched: all events of a round are still found before any is done.
+
+It has **no correction number**, because no game known here can tell: of the scenarios with an `events.lua`, Napoléon, Caesar and Warring
+States have no events file, that of the American War is empty, and the one of the Test of Time folder `Scifi` has no DELAY. Its 21
+`@AND` events lapse before onTurn now instead of after it; that only counts if a script's onTurn sets off half of such an event, and
+that script's makes units and sets off none. A game begun with somebody's own scenario that has both files and a DELAY would replay
+otherwise.
+
+**Napoléon** was played by a small program as France ([player's notes](../../play/napoleon/notes.md)): without orders Paris fell on turn 20; where
+it only held the cities, on turns 30 and 33, and not by 46 in a third game. The seasons turned every November and April, and in three
+games 48 recruits, guards and marshals came over from the second map.
+
+Found on the way: the seat described the first map's terrain alone, so a program took the last squares of a track on the second map for
+mountains. `terrain_of_maps` and `Seat.ground` have each map's own. The clients and the engine always had it right.
+
+**A gun without movement fired without end.** Napoléon's script takes a move from the gun for each shell but never asks whether it has one:
+the original lets go of a unit without movement (its unit loop `0x473127`, *native probe* `tools/ai_human_loop_check.py`), so it is never the active
+one. Here a person could click such a gun and press `k` again and again, and a program likewise; one gun emptied Ulm in a day for 56 francs.
+Now the clients send the key without a unit then, and the seat refuses `pick` and `key` (`HumanSession::may_be_in_hand`). The engine's commands
+themselves take any unit as before, so saved games replay; no correction number.
+
+## Slice 12: work on ToTPP's sixteen grounds
+
+Found while playing Caesar: a Detachment could not make a Prepared Site, the only ground an onager shoots from. The author writes `Eee` in
+the irrigation column of Grassland, and the engine knew the original's eleven names alone; it then took the order for watering and asked
+for water. `TOTPP.dll` 0.18.4 has sixteen names (`0x10037450`: the eleven, then `Bbb`, `Ccc`, `Ddd`, `Eee`, `Fff`) and puts them into the
+table that the loader of the Rules compares with (`0x1001d140`, *static*). So the five name the grounds 11 to 15, and those grounds have
+rows of their own.
+
+**Here**, with the correction 2147483648 (`terrain_work::ALL_GROUNDS`): on a map whose Rules have sixteen grounds all of them are worked on, by
+their own columns, and the names are known, for people and for all computer players. A result that is a ground changes the land without
+asking for water, as the original's rule for forests does (*native probe*, `tools/terrain_work_check.py`). It is asked for where the Rules have more
+than eleven grounds: Caesar, Napoléon, Hannibal and Warring States among those looked at. Only Caesar (Grassland, all three columns) and the fourth
+map of Warring States name one of the five; elsewhere it is the work on the further grounds that is new. Older games go on as they began.
+
+Held against the original with ToTPP's own patch for more grounds (`tools/totpp_work_check.py`, *native probe*, 1,680 contexts over a drawn table of
+sixteen grounds, `docs/evidence/totpp-work-vectors.txt`): every refusal, every number of turns and every tile is the same. One thing is left as it was:
+where the column for transformation says "no", the original takes the order from Engineers and ends with ground 15, whatever that is;
+here the land stays as it is. `NumberOfTerrainTypes` of twelve to fifteen counts as well (`Rules::grounds_in`).
+
+Watched games before and after, one seed each, all civs by `original-units-1`, `builtin-1` or `builtin-2`: Hannibal over 60 turns goes step for
+step as before, so do Constantine, Korea and 1200 BC over 40, and Caesar and Napoléon with the two built-in players. Only with
+`original-units-1` two games go another way: Caesar (54,825 steps instead of 38,752 by turn 41) and Napoléon (over on turn 21 instead of 20).
+
+[Caesar by hand](../../play/caesar/diary.md): five games begun, none won yet; 32 points at best, 50 needed.
+
+Not looked at: whether ToTPP's grounds 11 to 15 count in the computer's own choice of what to work on; ours reads their rows as it does the others.
+
+Mutations: `all-grounds`, `all-grounds-game`, `lua-in-hand`, `lua-in-hand-engine`, `lua-turn`, `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told`, `as-filed`, `as-filed-file`, `as-filed-rules`, `first-round` in `docs/evidence/mutations`.

@@ -869,7 +869,12 @@ impl WorldState {
             usize::try_from(slot)
                 .ok()
                 .and_then(|s| self.cities.get(s))
-                .map_or((0, 0), |c| (i32::from(c.x as i16), i32::from(c.y as i16)))
+                .map_or((0, 0), |c| {
+                    // A home on another map: its place on this one, for the original looks up no map.
+                    let map = crate::several_maps::map_of(u.y);
+                    let y = crate::several_maps::row_on(map, crate::several_maps::without_map(c.y));
+                    (i32::from(c.x as i16), i32::from(y as i16))
+                })
         };
         let mut city = if u.home == crate::NO_HOME {
             inp.own_slot

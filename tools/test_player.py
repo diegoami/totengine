@@ -1,9 +1,11 @@
 """The plain functions of tools/player/skills.py, on a small board made by hand: no engine and no game files."""
+import importlib
 import os
 import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "player"))
+from seat import Seat  # noqa: E402
 from skills import LAND, OCEAN, SEA, Player, battle, round_chance  # noqa: E402
 
 GRASS, HILLS = 2, 4
@@ -63,11 +65,27 @@ class Ways(unittest.TestCase):
         p.hello["terrain"][HILLS]["closed"] = True
         self.assertIsNone(p.way(LAND, (0, 0), (4, 0)))
 
+    def test_another_map_has_its_own_ground_by_the_same_numbers(self):
+        p = board(["ggg"])
+        closed = [dict(row, closed=True, move_cost=5) if i == GRASS else row for i, row in enumerate(p.hello["terrain"])]
+        p.squares |= {(x, 1024): (x, 1024, GRASS, 0, 0, 0) for x in (0, 2, 4)}
+        p.hello["terrain_of_maps"] = [p.hello["terrain"], closed]
+        self.assertEqual(p.way(LAND, (0, 0), (4, 0)), [(2, 0), (4, 0)])
+        self.assertIsNone(p.way(LAND, (0, 1024), (4, 1024)))
+        self.assertEqual(p.cost(LAND, (0, 1024), (2, 1024)), 5 * p.parts)
+
     def test_a_foreigner_in_the_pass_closes_it_unless_one_looks_far_ahead(self):
         p = board(["ggg"])
         p.state["seen_units"] = [{"x": 2, "y": 0}]
         self.assertNotIn((4, 0), p.field(LAND, (0, 0))[0])
         self.assertIn((4, 0), p.field(LAND, (0, 0), through=True)[0])
+
+    def test_no_program_hides_the_table_of_the_ground(self):
+        """`Seat.ground` gives the rules' row of a terrain; a number under the same name once broke every program of the war on land."""
+        for name in ("alexander", "falklands", "fleet", "hannibal", "hannibal_road", "independence", "landwar", "purse", "rome"):
+            for thing in vars(importlib.import_module(name)).values():
+                if isinstance(thing, type) and issubclass(thing, Seat):
+                    self.assertIs(thing.ground, Seat.ground, f"{name}.{thing.__name__}")
 
 
 if __name__ == "__main__":

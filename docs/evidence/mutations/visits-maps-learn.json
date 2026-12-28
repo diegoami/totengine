@@ -1,0 +1,7 @@
+[
+ [
+  "the ways stay the old ones",
+  "        (self.kinds, self.closed) = Self::tables(rules, self.players.len(), self.flies);",
+  "        self.closed = Self::tables(rules, self.players.len(), self.flies).1;"
+ ]
+]

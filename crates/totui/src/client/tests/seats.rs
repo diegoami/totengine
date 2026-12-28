@@ -224,9 +224,9 @@ fn no_character_without_a_sheet() {
     assert_eq!(lineup(&c), OriginalUnits1.into());
 }
 
-/// Carthage's follows the plan of Hannibal's author.
+/// Hannibal has one, for the Carthaginians alone: ToTEngine's own army with the author's plan.
 #[test]
-fn carthage_has_a_character() {
+fn hannibal_has_a_character() {
     let scratch = tempfile::tempdir().unwrap();
     let Some(mut c) = start_box_of("Scenario/Hannibal/Hannibal.scn", scratch.path()) else {
         return;

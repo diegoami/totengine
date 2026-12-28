@@ -12382,7 +12382,9 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
             | engine::totpp::UNASKED
             | engine::totpp::SCENARIO_RULES
             | engine::totpp::SCENARIO_MOVEMENT;
-        let asked = format!(" corrections {which}\n");
+        // The file has another number of people for the player than the cities; a round that goes on has counted them.
+        let counted = if asks { 268435456 } else { 0 };
+        let asked = format!(" corrections {}\n", which | counted);
         assert!(text.contains(&asked), "{path}");
         // New cities are called after the tribes' lists, from where the file stands.
         assert!(text.contains(" city-names "), "{path}");

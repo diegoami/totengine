@@ -233,13 +233,13 @@ class LandWar(Settling):
         if reach:
             self.walk(u, reach)
 
-    def ground(self, p):
+    def footing(self, p):
         return self.hello["terrain"][self.terrain(p)]["defense"]
 
     def reach(self, u, target):
         """The neighbour of the target the unit can attack from today, and what movement it would have there."""
         best, _ = self.field(LAND, self.at(u), max(u["moves_left"] - 1, 0))
-        spots = [(best[s], -self.ground(s), s) for s in self.around(target)
+        spots = [(best[s], -self.footing(s), s) for s in self.around(target)
                  if s in best and self.terrain(s) != OCEAN and not self.enemies_at(s) and not self.foreign_city_at(s)]
         if not spots:
             return None, 0
@@ -383,7 +383,7 @@ class LandWar(Settling):
             safe = [p for p in reach if p in cost and not self.foes_at(p) and not self.foreign_city_at(p)
                     and self.apart(p, target) > 1 and all(self.apart(p, e) > 2 for e in soldiers)]
             if safe:
-                self.go(u, min(safe, key=lambda p: (cost[p], -self.ground(p))))
+                self.go(u, min(safe, key=lambda p: (cost[p], -self.footing(p))))
         self.dashing = away
 
     dashing = frozenset()
@@ -398,7 +398,7 @@ class LandWar(Settling):
                   and (self.city_at(p) or p not in taken)]
 
         def worth(p):
-            shelter = self.rule["roof"] if self.city_at(p) else 0.15 * (self.ground(p) - 2)
+            shelter = self.rule["roof"] if self.city_at(p) else 0.15 * (self.footing(p) - 2)
             return near[p] / self.parts - shelter
         return min(places, key=worth) if places else None
 

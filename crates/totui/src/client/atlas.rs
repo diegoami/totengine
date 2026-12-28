@@ -264,6 +264,23 @@ impl Atlas {
                 add(format!("terrain-{id}-{v}"), "terrain1", rect, mask)?;
             }
         }
+        // The fourth and fifth picture of each ground are its two resources (`0x43aea0..0x43aef6`). A sheet that ends
+        // before them has none.
+        for id in (0..count).filter(|&id| id < 11 || named(id) == Some(true)) {
+            for n in 1..=2 {
+                let rect = Rect {
+                    x: 1 + (2 + n) * 65,
+                    y: 1 + id * 33,
+                    w: 64,
+                    h: 32,
+                };
+                let mask = Mask {
+                    keyed: true,
+                    ..Default::default()
+                };
+                let _ = add(format!("special-{id}-{n}"), "terrain1", rect, mask);
+            }
+        }
         let overlays = overlays(&resources.rules);
         for (terrain, overlay) in &overlays {
             for n in 0..overlay.count {
@@ -325,11 +342,16 @@ impl Atlas {
                 },
             )?;
         }
-        // The fortress and the two airbase pictures of `Cities` (#568), labelled
-        // FORTRESS, AIRBASE and AIRBASE (with an aircraft) on the sheet's last
+        // The fortified unit's palisade, the fortress and the two airbase pictures of `Cities` (#568), labelled
+        // FORTIFY, FORTRESS, AIRBASE and AIRBASE (with an aircraft) on the sheet's last
         // row: 64 x 48 cells at x = 208, 273, 338 and y = 423 (the tile's
         // diamond is the lower 32 rows), like the city pictures.
-        for (name, x) in [("fortress", 208), ("airbase-0", 273), ("airbase-1", 338)] {
+        for (name, x) in [
+            ("fortify", 143),
+            ("fortress", 208),
+            ("airbase-0", 273),
+            ("airbase-1", 338),
+        ] {
             add(
                 name.into(),
                 "cities",
@@ -414,6 +436,9 @@ impl Atlas {
             ("farmland", 133),
             ("mine", 166),
             ("pollution", 199),
+            // Of some grassland, and what nobody has entered yet (`0x43afb0..0x43b005`).
+            ("shield", 232),
+            ("village", 265),
         ] {
             add(
                 name.into(),
@@ -779,7 +804,7 @@ impl Atlas {
 /// several to a tile, and one drawn picture costs what the next does. `play.js` does the same for the browser.
 #[cfg_attr(not(feature = "desktop"), allow(dead_code))]
 pub(super) fn together(draws: Vec<Draw>) -> Vec<Draw> {
-    const TILE_PICTURES: [&str; 11] = [
+    const TILE_PICTURES: [&str; 14] = [
         "terrain",
         "overlay",
         "river",
@@ -790,6 +815,9 @@ pub(super) fn together(draws: Vec<Draw>) -> Vec<Draw> {
         "farmland",
         "mine",
         "pollution",
+        "special",
+        "shield",
+        "village",
         "dark",
     ];
     let mut out: Vec<Draw> = Vec::with_capacity(draws.len());

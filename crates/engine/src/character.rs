@@ -6,6 +6,9 @@
 //! order for order. `original-units-1` itself never has a character: only seats of `character-1` get
 //! one ([`crate::lineup::LineUp`]), and everything here asks for it first.
 //!
+//! **One setting changes who plays:** with a `road` the seat has ToTEngine's own army, that of `builtin-2`, which follows
+//! the plan of the scenario's author, and nothing of the ported AI.
+//!
 //! For games nobody plays ([`crate::human::HumanSession::watch_scenario`]). Saves name one policy for
 //! all opponents and have no word for settings, so a person's game refuses the policy.
 //!
@@ -41,9 +44,10 @@ pub const POLICY: &str = "character-1";
 
 /// Our own sheets, each judged on games it was not made with (`docs/lab/characters-plan.md`). The clients offer a
 /// character where one has a civ. No name or text of an installation belongs in one.
-const SHEETS: [&str; 2] = [
+const SHEETS: [&str; 3] = [
     include_str!("character/west-rome.txt"),
     include_str!("character/falklands-british.txt"),
+    include_str!("character/hannibal.txt"),
 ];
 
 /// The role of Diplomats and Spies in the Rules.

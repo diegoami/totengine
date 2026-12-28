@@ -163,7 +163,7 @@ class Purse(LandWar):
                 risk = 1.5 * (min(near, default=9) <= 1) + 0.7 * (min(near, default=9) == 2) + 1.0 * any(
                     self.apart(p, q) <= self.shy for q in strangers) + 0.4 * self.on_road(p)
                 risk /= waited
-            return cost[p] / self.kind(u)["move"] + risk - 0.1 * self.ground(p)
+            return cost[p] / self.kind(u)["move"] + risk - 0.1 * self.footing(p)
         places = [p for p in reach if p in cost and not self.foes_at(p) and not self.foreign_city_at(p)]
         if places:
             self.go(u, min(places, key=worth))
@@ -375,7 +375,7 @@ class Purse(LandWar):
                 continue
             for w in self.around(s):
                 if self.terrain(w) == OCEAN and w in sea and not self.foes_at(w) and not self.foreign_shore(w):
-                    cost = sea[w] / self.parts + 2 * d / self.parts - 0.5 * self.ground(s)
+                    cost = sea[w] / self.parts + 2 * d / self.parts - 0.5 * self.footing(s)
                     if best is None or cost < best[0]:
                         best = cost, w, s
         return best and best[1:]

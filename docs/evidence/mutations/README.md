@@ -477,7 +477,7 @@ when a later fix added breakages.
 | `crowded-city-mood.json` | `crates/engine/src/happiness.rs` | `native_crowded_city` | 2 |
 | `small-sounds.json` | `crates/totui/src/client/sound.rs` | `-p totui --lib`, see the fragment | 4 |
 | `start-box-words.json` | `crates/totui/src/resources/intro.rs` | `start_box` (`-p totui --lib`) | 5 |
-| `builtin-2-road.json` | `crates/engine/src/ai/second/road.rs` | `road` | 7 |
+| `builtin-2-road.json` | `crates/engine/src/ai/second/road.rs` | `road` | 12 |
 | `grounds.json` | `crates/tot-kit/src/rules.rs` | `grounds` | 3 |
 | `grounds-rows.json` | `crates/engine/src/several_maps.rs` | `grounds` | 2 |
 | `map-building.json` | `crates/engine/src/map_building.rs` | `native_map_building` | 12 |
@@ -486,6 +486,9 @@ when a later fix added breakages.
 | `map-building-village.json` | `crates/engine/src/huts.rs` | `closed_ground` | 1 |
 | `visits-maps-home.json` | `crates/engine/src/ai_ferry/settler.rs` | `settlers_with_a_home` | 1 |
 | `visits-maps-learn.json` | `crates/engine/src/ai/worlds.rs` | `the_players_learn` | 1 |
+| `on-the-ground.json` | `crates/totui/src/client/ground.rs` | `on_the_ground` (`-p totui --lib`) | 7 |
+| `kyokujitsu.json` | `crates/totui/src/resources/sets.rs` | `kyokujitsu` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 2 |
+| `kyokujitsu-pictures.json` | `crates/totui/src/client/maps.rs` | `kyokujitsu` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 1 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

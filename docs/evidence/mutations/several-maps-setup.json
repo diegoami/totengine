@@ -1,0 +1,17 @@
+[
+ [
+  "any last word will do",
+  "            Some(\"all-maps\") => true,\n            Some(_) => return None,",
+  "            Some(_) => true,"
+ ],
+ [
+  "the setup keeps silent",
+  "if s.all_maps { \" all-maps\" } else { \"\" }",
+  "if s.all_maps { \"\" } else { \"\" }"
+ ],
+ [
+  "a saved view on all maps",
+  "        if all_maps && recipe != ScenarioKnowledgeRecipe::EngineSightV1 {",
+  "        if all_maps && recipe == ScenarioKnowledgeRecipe::EngineSightV1 {"
+ ]
+]

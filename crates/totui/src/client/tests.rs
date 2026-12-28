@@ -12787,6 +12787,51 @@ fn installed_art_folders(home: &Path) -> Vec<(String, Resources)> {
     found
 }
 
+/// Fourteen and fifteen terrains: every ground has its picture, the row after them is the roads', and none more is a ground.
+#[test]
+fn installed_sheets_of_twelve_to_fifteen_terrains_are_cut() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let league = "Scenario/League";
+    for (path, grounds) in [
+        (
+            format!("{league}/The_Korean_War_Redux/KOREAN WAR ToTPP v1.scn"),
+            14,
+        ),
+        (
+            format!("{league}/The_Spanish_Civil_War_ToTPP/SPANISH CIVIL WAR v2 ToTPP.scn"),
+            15,
+        ),
+    ] {
+        if !Path::new(&home).join(&path).is_file() {
+            continue;
+        }
+        let (resources, _) = Resources::load_scenario(Path::new(&home), &path).unwrap();
+        assert_eq!(
+            resources.rules.ground_names().len(),
+            grounds as usize,
+            "{path}"
+        );
+        let atlas = Atlas::load(&resources).unwrap();
+        let ground = |t: &u32| atlas.sprites.contains_key(&format!("terrain-{t}-0"));
+        assert_eq!((0..20).filter(ground).count() as u32, grounds, "{path}");
+        let seen = |name: String| {
+            let pixels = atlas.sprites[&name].rgba.as_chunks::<4>().0;
+            pixels.iter().filter(|p| p[3] != 0).count()
+        };
+        // A ground fills its square, a road crosses it.
+        assert!(
+            (0..grounds).all(|t| seen(format!("terrain-{t}-0")) > 900),
+            "{path}"
+        );
+        assert!(
+            (1..9).all(|k| (1..700).contains(&seen(format!("road-{k}")))),
+            "{path}"
+        );
+    }
+}
+
 /// The sheets of sixteen terrains (#886): every tile, river mouth and coast of Hannibal and Warring States is cut within
 /// the sheet's green grid and has something on it, and the Rules' `@OVERLAYS` give a tall picture its height.
 #[test]

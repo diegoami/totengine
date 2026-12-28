@@ -828,8 +828,8 @@ events says so. A game saved before this was built goes on as it began.
 - **Six Days and Six Hours** (1967) has four parts: the Six-Day War, the years of
   attrition, and the war of 1973 in two.
 - **Dictator VII** has eleven seasons, each with its own events and rules.
-- **A House Divided**, **Germanicus**, **Fortress Europe**, the **Korean War
-  Redux** and **Burma** go from summer to winter rules or from the dry season to
+- **A House Divided**, **Germanicus**, **Fortress Europe**, the **Korean War**
+  (Redux and Alpha) and **Burma** go from summer to winter rules or from the dry season to
   the monsoon and back, the **Battle of France** through four stages, and
   **Vietnam** follows what South Vietnam decides. The ground can cost more in
   winter and units can lose strength. What a unit has already spent of its

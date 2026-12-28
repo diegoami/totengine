@@ -8,6 +8,22 @@ use std::path::Path;
 use totui::resources::list_scenarios;
 use totui::watched::Watched;
 
+/// The file with every city called "City": the probes' reader takes a record for a city's by its name, and some authors gave
+/// one letter or none.
+fn with_plain_names(bytes: &[u8], save: &tot_kit::SaveFile) -> Vec<u8> {
+    let mut bytes = bytes.to_vec();
+    let Some(first) = save.cities.first() else {
+        return bytes;
+    };
+    let whole = first.raw.len();
+    let found = bytes.windows(whole).position(|w| w == first.raw);
+    for k in 0..found.map_or(0, |_| save.cities.len()) {
+        let name = found.unwrap_or(0) + whole * k + 34;
+        bytes[name..name + 16].copy_from_slice(b"City\0\0\0\0\0\0\0\0\0\0\0\0");
+    }
+    bytes
+}
+
 fn main() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     let home = args.next().ok_or("which installation?")?;
@@ -31,8 +47,9 @@ fn main() -> Result<(), String> {
                 if let Some(folder) = &folder {
                     let own = Path::new(folder).join(number.to_string());
                     let rules = tot_kit::emit_rules(&scenario.resources().rules);
+                    let bytes = with_plain_names(scenario.bytes(), &scenario.saved);
                     std::fs::create_dir_all(&own)
-                        .and_then(|()| std::fs::write(own.join("file.scn"), scenario.bytes()))
+                        .and_then(|()| std::fs::write(own.join("file.scn"), bytes))
                         .and_then(|()| std::fs::write(own.join("Rules.txt"), rules))
                         .map_err(|e| format!("{}: {e}", own.display()))?;
                 }

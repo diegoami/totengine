@@ -78,6 +78,18 @@ fn a_change_that_costs_shields_is_asked_for() {
     assert!(matches!(c.modal, Some(Modal::Production { .. })));
     assert_eq!(c.choice, Some(other));
     assert_eq!(c.checkpoint().unwrap(), before);
+    // City Report Options can switch the question off.
+    let mut other_game = f.client();
+    other_game.options.silent = 1 << 9;
+    start(&mut other_game);
+    founding(&mut other_game);
+    let session = &mut other_game.loaded.as_mut().unwrap().session;
+    session.edit_world_for_tests(|w, _| (w.difficulty, w.cities[0].shield_box) = (2, 300));
+    let there = other_game.view().unwrap().cities[0];
+    other_game.action(Action::Production(there)).unwrap();
+    other_game.action(Action::Choose(other)).unwrap();
+    other_game.action(Action::Accept).unwrap();
+    assert!(other_game.modal.is_none(), "{}", other_game.status);
     c.action(Action::Accept).unwrap();
     // The change has the focus.
     key(&mut c, "Enter");

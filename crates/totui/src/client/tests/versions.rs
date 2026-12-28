@@ -378,6 +378,13 @@ fn installed_events_are_read_as_the_original_does() {
         };
         let again = restore(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
         assert_eq!(again.checkpoint().unwrap(), text, "{path}");
+        // A watched game asks for the same.
+        let watched = crate::watched::Watched::load(Path::new(&home), &Path::new(&home).join(path));
+        let lineup = engine::lineup::LineUp::parse("builtin-1").unwrap();
+        let watched = watched.unwrap().session(lineup, None, 1).unwrap();
+        let which = bits(watched.order_log());
+        assert_eq!(which & 134217728 != 0, asks, "{path}");
+        assert!(!asks || which & 32 == 0, "{path}");
         // One that asked for all but this.
         let civ = choice_civ(&c);
         let identity = resources.scenario_identity();

@@ -473,6 +473,11 @@ impl HumanSession {
             .unwrap_or_else(|| format!("Civilization {civ}"))
     }
 
+    /// Counts the scenario's texts shown so far, as [`HumanView::event_serial`].
+    pub fn event_serial(&self) -> u64 {
+        self.event_serial
+    }
+
     /// Where to begin looking at a civ: its capital, else a city of it, else a unit.
     pub fn watched_home(&self, civ: u8) -> Option<(u16, u16)> {
         let world = &self.game.world;

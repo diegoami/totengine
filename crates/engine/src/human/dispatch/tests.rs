@@ -327,12 +327,12 @@ fn treaties_of_others_are_heard_of_through_an_embassy() {
             other => panic!("{other:?}"),
         }
     };
-    assert_eq!(news(0x2001, 0x0005), Pact::Peace);
-    assert_eq!(news(0x0005, 0x000d), Pact::Alliance);
-    assert_eq!(news(0x000d, 0x0005), Pact::AllianceEnded);
-    assert_eq!(news(0x0005, 0x2001), Pact::PeaceBroken);
-    assert_eq!(news(0x0001, 0x2001), Pact::War);
-    assert_eq!(news(0x2001, 0x0001), Pact::WarOver);
+    assert_eq!(news(0x2001, 0x0005), PactNews::Peace);
+    assert_eq!(news(0x0005, 0x000d), PactNews::Alliance);
+    assert_eq!(news(0x000d, 0x0005), PactNews::AllianceEnded);
+    assert_eq!(news(0x0005, 0x2001), PactNews::PeaceBroken);
+    assert_eq!(news(0x0001, 0x2001), PactNews::War);
+    assert_eq!(news(0x2001, 0x0001), PactNews::WarOver);
     // Marco Polo's Embassy tells as well.
     let mut g = game();
     g.world.wonders[9] = 0;

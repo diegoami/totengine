@@ -11586,3 +11586,5 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 **Words in an event file the original does not know**: [`event-misspelt.json`](event-misspelt.json) (`tools/event_misspelt_check.py`): what it makes of them, of a block without `@ENDIF` and of MOVEUNIT's rectangle on several lines.
 
 **Two rules of events**: [`event-rules.json`](event-rules.json), [`event-rules-vectors.txt`](event-rules-vectors.txt) (`tools/event_rules_check.py`): CHECKFLAG with an advance (1,500 files), DELAY with Randomize (400 delays).
+
+**What a person is told of the computer's deeds**: [`told.json`](told.json) (`tools/told_check.py`): which boxes the original opens for what others do to a person, where, and how often a computer's envoy opened each in the probes of the missions. [Fragment](../tracks/fragments/told-deeds.md).

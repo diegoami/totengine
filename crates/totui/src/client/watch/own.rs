@@ -239,7 +239,7 @@ impl Client {
 
     /// What the original tells, in its words.
     fn heard(&self, v: &HumanView, d: &Dispatch) -> Item {
-        use engine::human::Pact as Told;
+        use engine::human::PactNews as Told;
         let (sign, civ, at) = match d {
             Dispatch::Spoke { civ, .. } => (Sign::Event, *civ, None),
             Dispatch::Attacked { civ, at, .. } => (Sign::Fight, *civ, Some(*at)),

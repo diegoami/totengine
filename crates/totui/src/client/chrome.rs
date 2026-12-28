@@ -232,10 +232,11 @@ impl Client {
         }
     }
 
-    /// Width of the controls under a watched game's map; they reach under the list of events.
+    /// Width of the controls under a watched game's map; they reach under the list of events,
+    /// as far as the narrowest stage has room for them.
     pub(super) fn strip_width(&self) -> f64 {
         if self.list_shown() {
-            return self.stage_w - 2. * SIDE_GAP;
+            return self.stage_w - SIDE_GAP - 20.;
         }
         self.map_rect().2
     }

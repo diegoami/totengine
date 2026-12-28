@@ -2,7 +2,7 @@
 //! of the other civs' moves.
 use super::super::emissary::{DISPATCH_TITLE, OUR_WORDS};
 use super::*;
-use engine::human::{About, Deed, Dispatch, Pact, Side, Work};
+use engine::human::{About, Deed, Dispatch, PactNews, Side, Work};
 
 #[path = "../../../../engine/tests/pilot/mod.rs"]
 mod pilot;
@@ -498,12 +498,12 @@ fn check_news(c: &Client, native: bool) {
         news.push((taken, vec!["Sparta", &them.plural]));
     }
     for pact in [
-        Pact::Peace,
-        Pact::Alliance,
-        Pact::War,
-        Pact::PeaceBroken,
-        Pact::AllianceEnded,
-        Pact::WarOver,
+        PactNews::Peace,
+        PactNews::Alliance,
+        PactNews::War,
+        PactNews::PeaceBroken,
+        PactNews::AllianceEnded,
+        PactNews::WarOver,
     ] {
         news.push((
             Dispatch::Pact {

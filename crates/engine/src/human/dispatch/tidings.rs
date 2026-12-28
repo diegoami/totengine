@@ -10,7 +10,7 @@
 //!
 //! Where it tells nobody and the person has lost something nevertheless, as by pillage, we tell.
 
-use super::{Dispatch, Pact, Side, Work};
+use super::{Dispatch, PactNews, Side, Work};
 use crate::WorldState;
 use tot_kit::Rules;
 
@@ -406,22 +406,22 @@ impl Before {
 }
 
 /// What a change of two civs' treaty word says to others (`0x526aca`, `0x5292d6`).
-fn pact(before: u32, now: u32) -> Option<Pact> {
+fn pact(before: u32, now: u32) -> Option<PactNews> {
     let (came, went) = (now & !before, before & !now);
     if came & ALLIANCE != 0 {
-        Some(Pact::Alliance)
+        Some(PactNews::Alliance)
     } else if came & PEACE != 0 {
-        Some(Pact::Peace)
+        Some(PactNews::Peace)
     } else if came & WAR != 0 {
         Some(if before & (PEACE | ALLIANCE) == PEACE {
-            Pact::PeaceBroken
+            PactNews::PeaceBroken
         } else {
-            Pact::War
+            PactNews::War
         })
     } else if went & ALLIANCE != 0 {
-        Some(Pact::AllianceEnded)
+        Some(PactNews::AllianceEnded)
     } else if went & WAR != 0 {
-        Some(Pact::WarOver)
+        Some(PactNews::WarOver)
     } else {
         None
     }

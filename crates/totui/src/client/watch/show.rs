@@ -785,6 +785,15 @@ impl Client {
             let over = step.as_ref().is_none_or(|s| s.civ.is_none())
                 || w.played.as_ref().is_some_and(|p| p.ended());
             w.show.steps.extend(step);
+            // The session drops a round's texts at its close, and a fast computer plays all of a round in one go.
+            if l.session.event_serial() > self.event_seen {
+                if let Some(v) = self.view() {
+                    self.sync_event_boxes(&v);
+                }
+            }
+            let Some(w) = self.watch.as_mut() else {
+                return false;
+            };
             let late = begun.elapsed() >= WORK;
             if over || late {
                 w.travel.worked(since.elapsed(), over);

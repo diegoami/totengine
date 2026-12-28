@@ -1314,7 +1314,7 @@ impl Client {
                 .flatten()
                 .map_or_else(
                     || "Terrain".into(),
-                    |tile| tips::ground_name(rules, tile.terrain),
+                    |tile| self.ground_words(tile.terrain, (u.x, u.y)),
                 );
             draws.push(rect(x + 10., y + 28., 30., 4., style::INSET));
             if let Some((_, hp, max)) = v
@@ -1398,12 +1398,8 @@ impl Client {
                     style::TYPE_SMALL,
                     style::TEXT_BRIGHT,
                 ));
-                let rules = self.rules_here();
-                if let (Some(tile), Some(rules)) = (
-                    o.seen.get(paths::stored(o, tx, ty)).copied().flatten(),
-                    rules,
-                ) {
-                    let mut parts = vec![tips::ground_name(rules, tile.terrain)];
+                if let Some(tile) = o.seen.get(paths::stored(o, tx, ty)).copied().flatten() {
+                    let mut parts = vec![self.ground_words(tile.terrain, (tx, ty))];
                     if tile.river {
                         parts.push("River".into());
                     }

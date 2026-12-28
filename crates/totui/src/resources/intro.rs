@@ -289,7 +289,14 @@ mod tests {
         assert_eq!(of("Mine/other.scn"), None);
         assert_eq!(of("../Mine/alps.scn"), None);
         assert_eq!(of("alps.scn"), None);
-        std::fs::write(dir.join("ALPS.TXT"), vec![b'x'; MOST_BYTES + 1]).unwrap();
+        let padded = |size: usize| {
+            let text = b"@SCENARIO\nHello\n@end\n".to_vec();
+            let rest = std::iter::repeat_n(b'x', size - text.len());
+            text.into_iter().chain(rest).collect::<Vec<u8>>()
+        };
+        std::fs::write(dir.join("ALPS.TXT"), padded(MOST_BYTES)).unwrap();
+        assert!(of("Mine/alps.scn").is_some());
+        std::fs::write(dir.join("ALPS.TXT"), padded(MOST_BYTES + 1)).unwrap();
         assert_eq!(of("Mine/alps.scn"), None);
     }
 }

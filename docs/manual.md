@@ -908,8 +908,9 @@ same boards. The Fall of Rome takes some 20 seconds to its end.
 
 A window you open yourself, a report for example, holds the game until you
 close it. A scenario that is about no one side judges each civilization by its
-own objectives, and its result lists them all. The result waits 20 seconds for **Stop here**, then the game plays
-on.
+own objectives, and its result lists them all. The result stays until you
+answer it, at every speed and in the film view: **Play on** or **Stop here**.
+The game waits behind it.
 
 To film it, press H and use any screen recorder: the client does not record.
 How long Fall of Rome takes, following the West Romans, on a four-core

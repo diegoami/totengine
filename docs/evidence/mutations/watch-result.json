@@ -1,0 +1,7 @@
+[
+  [
+    "the result has the time of a message",
+    "matches!(self.modal, Some(Modal::Notice { .. }))",
+    "matches!(self.modal, Some(Modal::Notice { .. } | Modal::Ending(_)))"
+  ]
+]

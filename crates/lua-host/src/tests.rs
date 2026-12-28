@@ -1400,9 +1400,10 @@ mod games {
             let v = s.view();
             let made =
                 |n: &engine::human::Notice| matches!(n, engine::human::Notice::Production(..));
+            // The shields that are left over are lost with a unit, so there is one.
             assert_eq!(
                 v.notices.iter().any(made),
-                turn > 1,
+                turn == 2,
                 "{turn} {:?}",
                 v.notices
             );

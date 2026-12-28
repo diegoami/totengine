@@ -6014,7 +6014,8 @@ fn multi_map_scenario_starts_on_its_first_map() {
     for (path, title) in [
         // Narrow stages shorten the title, so match its start.
         ("Midgard/Midgard.SCN", "Midgard · "),
-        ("Scenario/china/Warring States.scn", "Warring States · "),
+        // Its scripts take all maps, and there the title names the one in sight.
+        ("Scenario/china/Warring States.scn", "Map 1 · "),
     ] {
         if !Path::new(&home).join(path).is_file() {
             eprintln!("skipping {path}: not installed");
@@ -6032,7 +6033,7 @@ fn multi_map_scenario_starts_on_its_first_map() {
                 .draws
                 .iter()
                 .any(|d| matches!(d, Draw::Text { text, .. } if text.contains(title))),
-            "{path}: title names the scenario"
+            "{path}: title names the scenario, or the map in sight"
         );
     }
 }

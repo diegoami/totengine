@@ -337,6 +337,13 @@ fn each_city_gets_the_nearest_envoy() {
     assert!(l.at(1).0 > 14, "to the major one");
     assert_ne!(l.at(0), (12, 8), "to the other");
     assert!(l.apart(l.at(0), (20, 2)) < l.apart((12, 8), (20, 2)));
+    // One city, two envoys: the farther one stays.
+    let mut l = land();
+    l.put(0, 12, 8);
+    l.put(1, 14, 8);
+    let mut skill = l.skill(2, 1000);
+    l.turn(&mut skill);
+    assert!(l.at(1) != (14, 8) && l.at(0) == (12, 8));
 }
 
 /// A night beside a soldier is worth a detour; a step that is refused is not tried again.

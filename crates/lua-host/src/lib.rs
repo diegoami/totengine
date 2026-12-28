@@ -503,6 +503,7 @@ impl LuaHost {
                 let args = two(Value::Integer(turn.into()), acts::string(lua, text)?);
                 call("onGetFormattedDate", args)?
             }
+            Hook::SelectMusic(track) => call("onSelectMusic", one(Value::Integer(track.into())))?,
             Hook::KeyPress(code) => call("onKeyPress", one(Value::Integer(code.into())))?,
             // To give nothing back is to say no, as in ToTPP (`0x1001367a`).
             Hook::GameEnds(reason) => {
@@ -663,6 +664,7 @@ fn hook_name(hook: &Hook<'_>) -> &'static str {
         Hook::ChooseDefender { .. } => "onChooseDefender",
         Hook::CanFoundCity { .. } => "onCanFoundCity",
         Hook::RushPrice { .. } => "onGetRushBuyCost",
+        Hook::SelectMusic(_) => "onSelectMusic",
         Hook::KeyPress(_) => "onKeyPress",
         Hook::FormattedDate { .. } => "onGetFormattedDate",
         Hook::ActivateUnit { .. } => "onActivateUnit",

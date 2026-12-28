@@ -136,6 +136,11 @@ impl Watching {
         LEVELS.iter().rposition(|&l| l <= wanted).unwrap_or(2)
     }
 
+    /// Takes the last caption and card off the screen.
+    pub(super) fn end_the_telling(&mut self) {
+        self.show.hush();
+    }
+
     /// Nothing of the last round is left to tell.
     pub(super) fn told(&self) -> bool {
         self.show.idle() && self.travel.goal.is_none()

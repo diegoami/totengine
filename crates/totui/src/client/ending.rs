@@ -62,6 +62,8 @@ fn barbarian_tribe(file: &str, x: u16, y: u16) -> Option<String> {
 /// The ending screen, composed when it opens.
 #[derive(Clone, Debug)]
 pub(super) struct Screen {
+    /// An author's words, larger and before the rest.
+    pub(super) words: Vec<String>,
     pub(super) title: &'static str,
     /// Heading flag and text, top to bottom.
     pub(super) lines: Vec<(bool, String)>,
@@ -77,6 +79,9 @@ pub(super) struct Question {
     pub(super) no: String,
     pub(super) yes: String,
 }
+
+/// From one line of an author's words to the next.
+pub(super) const WORDS_LINE: f64 = 24.;
 
 impl Client {
     fn game_text(&self) -> Option<String> {
@@ -331,7 +336,12 @@ impl Client {
         });
         self.city_open = false;
         self.menu = None;
-        self.open(Modal::Ending(Screen { title, lines, keep }));
+        self.open(Modal::Ending(Screen {
+            title,
+            words: Vec::new(),
+            lines,
+            keep,
+        }));
         self.status = format!("Game over: {outcome}");
     }
 
@@ -444,6 +454,14 @@ impl Client {
 
     pub(super) fn ending_draws(&self, modal: &Modal, draws: &mut Vec<Draw>) {
         let Modal::Ending(s) = modal else { return };
+        for (i, line) in s.words.iter().enumerate() {
+            let y = 156. + i as f64 * WORDS_LINE;
+            draws.push(text(212., y, line, style::TYPE_BODY, style::TEXT_BRIGHT));
+        }
+        let top = match s.words.len() {
+            0 => 156.,
+            n => 168. + n as f64 * WORDS_LINE,
+        };
         // Up to 21 lines fit between the title and the buttons.
         for (i, (heading, line)) in s.lines.iter().enumerate() {
             let color = if *heading {
@@ -453,7 +471,7 @@ impl Client {
             };
             draws.push(text(
                 212.,
-                156. + i as f64 * 20.,
+                top + i as f64 * 20.,
                 line,
                 style::TYPE_SMALL,
                 color,

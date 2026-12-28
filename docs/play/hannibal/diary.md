@@ -28,7 +28,7 @@ What is asked: 40 of 46 points for a marginal victory, 45 for a decisive one, 20
 | 121 to 123 | 42 | 38 veterans were found forgotten at Clastidium (an old order of mine): Placentia and Genoa in three days. |
 | 127 to 135 | 41 to 42 | The towns without points in the north, because the archers come from there: Savona, Firmum, Cremona, Mutina, Ravenna. |
 | 136 to 145 | 42 | 94 men waited in the north without a goal worth taking. I gathered 90 cavalry in Perusia. |
-| 146 | **45** | **Rome in one day.** 14 garrison soldiers went ahead, 93 riders came the next day and attacked one after another. The three "Walls of Rome" cost about 45 riders, the other 21 defenders few. Before the storm I had looked at the kinds of unit and found that I had built the wrong one all game (see below). |
+| 146 | **45** | **Rome in one day.** 14 garrison soldiers went ahead, 93 riders came the next day and attacked one after another. 84 attacks, 24 won and 60 lost; most of the lost ones wore down the three "Walls of Rome". Before the storm I had looked at the kinds of unit and found that I had built the wrong one all game (see below). |
 | 156 to 161 | **46** | Sena Gallica and Teanum on its hill, with archers. All 46 points. |
 | 204 | **46** | **Decisive Victory**, 57 cities. The game's own verdict; the record, given to a new game, comes to the same board (`55e1912fb3624983`). |
 

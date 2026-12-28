@@ -13,4 +13,4 @@ guide has no victory in 72. The program is not written yet.
 7. **Wait until there are more attackers than defenders, then storm in one day.** A few a day only feed the enemy.
 8. Up the coast: the toe, the heel, Campania, Etruria, the Po valley. **Go round Rome.** 40 points by turn 112, 42 by turn 123.
 9. The Roman towns without points in the north feed the archers that come at night. Take them, then it is quiet.
-10. **Rome last**, with everybody on one day: 93 riders, about 60 lost. Then Teanum on its hill. Then only hold what is taken.
+10. **Rome last**, with everybody on one day: 93 riders, 60 lost. Then Teanum on its hill. Then only hold what is taken.

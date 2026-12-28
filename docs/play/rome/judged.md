@@ -21,7 +21,7 @@ program has been judged on the rules it asks for. This paragraph was added after
 **23 victories in 24 games: 16 decisive, 7 marginal, one stalemate** (seed 2001, 34 points). Criterion met. Points from 34 to
 48, median 42.5. The same seeds with a seat that only ends its turns: 24 Decisive Defeats, 3 to 18 points, median 8.5.
 
-Lines per game: `judged-2001.jsonl` and `idle-2001.jsonl`. One game to watch: `program-seed2004.orders`, 48 points. The orders of
+Lines per game: `judged-2001.jsonl` and `idle-2001.jsonl`. One game to watch: `program-seed2004.orders`, 48 points, at commit `c6f2496` of the branch `claude/play-to-win`. The orders of
 seeds 2002 and 2004 were given again to a new game each and ended on the same board. They fit the build they were played
 on (this branch before main `1f28d4d` was merged) and no later one, because the computer players move differently there.
 

@@ -347,6 +347,38 @@ impl WorldState {
 
     /// The block of the unit AI that sends a unit to another map.
     pub(crate) fn computer_way(&mut self, rules: &Rules, unit: usize, asks: &Asks) -> Step {
+        let plain = |(x, y): (i16, i16)| (i32::from(x), i32::from(y));
+        let distance = |a, b| self.goto_distance(plain(a), plain(b));
+        let mut rng = self.combat_rng.clone();
+        let step = self.ask_the_way(rules, unit, asks, |way| {
+            way.step(&distance, &mut || rng.rand() as i32)
+        });
+        self.combat_rng = rng;
+        step.unwrap_or(Step::On)
+    }
+
+    /// The map a barbarian unit crosses to now by its own ability; `rand` is the original's rand().
+    pub(crate) fn barbarian_crossing(
+        &self,
+        rules: &Rules,
+        unit: usize,
+        rand: &mut dyn FnMut() -> i32,
+    ) -> Option<usize> {
+        let asks = Asks {
+            going: false,
+            goal: ((-1, -1), -1),
+            expands: false,
+        };
+        self.ask_the_way(rules, unit, &asks, |way| way.by_itself(rand))?
+    }
+
+    fn ask_the_way<T>(
+        &self,
+        rules: &Rules,
+        unit: usize,
+        asks: &Asks,
+        ask: impl FnOnce(&Way) -> T,
+    ) -> Option<T> {
         let u = &self.units[unit];
         let (map, y, kind) = (map_of(u.y), without_map(u.y), usize::from(u.type_id));
         let spots: Vec<Crossing> = (self.spots(rules, u.x, y).iter())
@@ -355,9 +387,7 @@ impl WorldState {
                 impassable: s.impassable,
             })
             .collect();
-        let Some(off) = self.spots(rules, 0, 0).first().map(|s| s.tile) else {
-            return Step::On;
-        };
+        let off = self.spots(rules, 0, 0).first()?.tile;
         let (traveller, stack) = self.traveller(rules, unit);
         let leader = usize::try_from(self.ai_state.leader_ids[usize::from(u.owner & 7)]).ok();
         let row = leader.and_then(|l| rules.section("INITIAL_SETTINGS")?.rows.get(l));
@@ -390,12 +420,7 @@ impl WorldState {
             off,
             expands: asks.expands,
         };
-        let plain = |(x, y): (i16, i16)| (i32::from(x), i32::from(y));
-        let distance = |a, b| self.goto_distance(plain(a), plain(b));
-        let mut rng = self.combat_rng.clone();
-        let step = way.step(&distance, &mut || rng.rand() as i32);
-        self.combat_rng = rng;
-        step
+        Some(ask(&way))
     }
 
     /// The menus of a person who builds a transporter with the unit.

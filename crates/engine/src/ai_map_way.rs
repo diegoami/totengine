@@ -13,6 +13,9 @@
 //!
 //! **The draw** is one chance in `n`: [`Times::one_in`].
 //!
+//! Barbarians have the first alone (`0x50a322..0x50a3c3` of `0x509a51`), without the plans: [`Way::by_itself`]
+//! (`tools/barbarian_way_check.py`: 1,000 native contexts).
+//!
 //! **Native quirks, ported.** The search asks with the transporter's number and the row -1, so the tile beyond is read
 //! as the record for places off the map, a copy of the world's first tile: what really stands there is not looked at, and
 //! where the far map closes that tile's terrain no transporter is found at all. It does not skip a removed one. In a
@@ -182,6 +185,35 @@ impl Way<'_> {
         found
     }
 
+    /// The first part of the block, and the barbarians' `0x50a322..0x50a3c3` whole: the map the unit crosses to now by
+    /// its own ability.
+    pub fn by_itself(&self, rand: &mut dyn FnMut() -> i32) -> Option<usize> {
+        let here = self.spots.get(self.map)?;
+        if !native_transit(
+            &self.traveller,
+            self.stack,
+            self.map,
+            self.links,
+            self.spots,
+            true,
+        ) || city_owner(&here.tile).is_some()
+        {
+            return None;
+        }
+        let chooser = Chooser {
+            native: self.traveller.native,
+            domain: self.traveller.domain,
+            owner: self.traveller.owner,
+            slot: self.slot,
+            map: self.map,
+            human: false,
+            turn: self.times.turn as u16,
+        };
+        let tiles: Vec<[u8; 6]> = self.spots.iter().map(|s| s.tile).collect();
+        let to = choose_map(&chooser, self.links, &tiles, true, &mut |_| None)?;
+        (self.expands || self.times.go(self.map as i32, to as i32, rand)).then_some(to)
+    }
+
     /// The block.
     pub fn step(
         &self,
@@ -192,31 +224,8 @@ impl Way<'_> {
             return Step::On;
         };
         let map = self.map as i32;
-        if native_transit(
-            &self.traveller,
-            self.stack,
-            self.map,
-            self.links,
-            self.spots,
-            true,
-        ) && city_owner(&here.tile).is_none()
-        {
-            let chooser = Chooser {
-                native: self.traveller.native,
-                domain: self.traveller.domain,
-                owner: self.traveller.owner,
-                slot: self.slot,
-                map: self.map,
-                human: false,
-                turn: self.times.turn as u16,
-            };
-            let tiles: Vec<[u8; 6]> = self.spots.iter().map(|s| s.tile).collect();
-            let to = choose_map(&chooser, self.links, &tiles, true, &mut |_| None);
-            if let Some(to) = to {
-                if self.expands || self.times.go(map, to as i32, rand) {
-                    return Step::Crosses(to);
-                }
-            }
+        if let Some(to) = self.by_itself(rand) {
+            return Step::Crosses(to);
         }
         if self.use_site == 0 {
             return Step::On;
@@ -269,7 +278,11 @@ mod tests {
     fn native_ai_map_way_vectors() {
         let text = include_str!("../../../docs/evidence/ai-map-way-vectors.txt");
         let (mut goes, mut near, mut steps) = (0, 0, [0; 4]);
-        for line in text.lines().filter(|l| !l.starts_with('#')) {
+        // The barbarians' block (`tools/barbarian_way_check.py`) has the same fields and one answer.
+        let raiders = include_str!("../../../docs/evidence/barbarian-way-vectors.txt");
+        let mut raids = 0;
+        let lines = text.lines().chain(raiders.lines());
+        for line in lines.filter(|l| !l.starts_with('#')) {
             let f: Vec<&str> = line.split(' ').collect();
             let (u, t, w, q) = (numbers(f[0]), numbers(f[1]), numbers(f[2]), numbers(f[3]));
             let list = |field: &str| -> Vec<Vec<i64>> {
@@ -343,6 +356,17 @@ mod tests {
                 q[1 + drawn.get()] as i32
             };
             let answers = numbers(f[9]);
+            if f.len() == 10 {
+                assert!(!way.expands || way.times.owner == 0);
+                let raid = Way {
+                    expands: false,
+                    ..way
+                };
+                let to = raid.by_itself(&mut rand).map_or(-1, |m| m as i64);
+                assert_eq!([to, drawn.get() as i64], answers[..], "{line}");
+                raids += usize::from(to >= 0);
+                continue;
+            }
             let go = way.times.go(way.map as i32, q[0] as i32, &mut rand);
             assert_eq!(
                 (i64::from(go), drawn.get() as i64),
@@ -378,7 +402,7 @@ mod tests {
                 Step::Sent(..) => 3,
             }] += 1;
         }
-        assert_eq!((goes, near), (1383, 799));
+        assert_eq!((goes, near, raids), (1383, 799, 396));
         assert_eq!(steps, [2099, 576, 105, 220]);
     }
 }

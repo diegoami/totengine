@@ -785,6 +785,8 @@ Dwarf in two, from the Surface World to the Underworld or back.
 The same place on the other map must be land too, without a city or somebody else's unit. The original's AI builds
 them as well. Who pillages a passage or founds a city on it destroys both ends.
 
+Barbarians who fly or swim between the worlds do so too, rarely in the first turns and often later.
+
 One thing differs from the original on purpose. Midgard's file has all its units and cities stand on ground that belongs
 to nobody. Until somebody moves there, the original sees no zone of control around such a unit, and a single defeat
 costs such a city its whole garrison. ToTEngine plays as if the ground were marked rightly.

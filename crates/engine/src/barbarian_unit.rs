@@ -13,6 +13,9 @@
 //!    search: the unit takes it, unless its owner is a person who pays ([`Ransom`]);
 //! 6. a unit with little to gain spoils the land of a person's city.
 //!
+//! In a game on several maps a unit that can go to another one by itself does so by lot, before all this
+//! ([`crate::ai_map_way`]).
+//!
 //! A ship with a hold lands its passengers near a city, attacks a ship beside it, or sails to the
 //! city most worth it. Aircraft (`0x50b725`) and submarines (`0x50c6d0`) are not ported: they rest.
 use crate::movement::NEIGHBOURS;
@@ -109,6 +112,8 @@ pub enum End {
     Pillage,
     /// A ship puts its passengers ashore near this city.
     Land { city: usize },
+    /// It goes to the same place on another map, in a game on several.
+    Cross { map: usize },
     /// It rests, or goes on with the orders in the plan.
     Orders,
     /// The owner is asked first. A refusal goes on with the plan's step into the city.
@@ -349,6 +354,16 @@ impl Visit<'_> {
         let near = Near { city, distance };
         if self.kind.hold != 0 {
             return self.sail(&near, ask);
+        }
+        // `0x50a322`: any other unit that can cross by itself goes by lot.
+        if self.w.map.maps() > 1 {
+            // Of the original's numbers only what is left by the one it divides by counts.
+            let mut rand = || ask.draw(0, i32::from(i16::MAX));
+            let way = self.w.barbarian_crossing(self.rules, self.unit, &mut rand);
+            if let Some(map) = way {
+                self.plan.end = End::Cross { map };
+                return self.close();
+            }
         }
         if self.kind.domain != 0 {
             // Aircraft and submarines have routines of their own, which are not ported.

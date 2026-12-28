@@ -388,7 +388,7 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 
 No change of a format: the order log and the checkpoint have one new word, `transporter`, as they got `cross`.
 
-**Open:** barbarians who go to another map (`0x509a51`).
+
 
 **`ai-visit-scenario.json` renewed.** It did not regenerate since `ecffd68b` (the barbarians' cities stop where more than sixteen of their units stand), which changes the play of new games on purpose. It did not at `9d710bbb` either, which wrote it: that commit plays 1,220 visits, the file said 1,252; why is not known. Now 1,202 of 1,216 are equal; before it was 1,238 of 1,252.
 
@@ -404,7 +404,7 @@ No change of a format: the order log and the checkpoint have one new word, `tran
 
 > In games on all maps Settlers build transporters (**Q**), for a person and the original's AI, and transporters are drawn.
 
-**AGENTS.md / STATUS.md**: row 33, slices 6a to 6e done, but barbarians across maps.
+**AGENTS.md / STATUS.md**: row 33, slices 6a to 6e done, Go To across maps, city Transporters and barbarians across maps too.
 
 ## Go To across maps (2026-12-28)
 
@@ -445,6 +445,28 @@ One new word in the order log and the checkpoint, `transport`.
 **CHANGELOG.md**, Added
 
 > In games on all maps a unit leaves a city by its Transporter (**N**).
+
+## Barbarians who go to another map (2026-12-28)
+
+**What a player sees.** On all maps barbarians who can cross by themselves turn up on other maps, outside cities, by lot. In Midgard, a fantasy game, that is one chance in 250 a visit at first and one in two later: from turn 150 on the lowest level, 30 on the fifth, 25 on the sixth. They use no transporters, and end their turn over there.
+
+**Native** (`tools/barbarian_way_check.py`, 1,000 contexts): the block `0x50a322..0x50a3c3` of the barbarians' `0x509a51`, the map and the number of draws. `ai_map_way::Way::by_itself` is it, and the first part of the block of the original's AI. **Static:** where the block stands, after ships with a hold and before aircraft and the march; and that a unit without orders has its movement spent.
+
+**Policy.** The lot is drawn from the game's own numbers, as all of the barbarians' are. In an ordinary game the original reads a number that nothing wrote; 0 here, as before.
+
+**Open:** raids still land on the first map alone.
+
+**docs/evidence/README.md**
+
+> [`barbarian-way.json`](barbarian-way.json) and [`barbarian-way-vectors.txt`](barbarian-way-vectors.txt) (`tools/barbarian_way_check.py`): barbarians who go to another map, 1,000 contexts; replayed by `native_ai_map_way_vectors`.
+
+**docs/evidence/mutations/README.md**
+
+> `barbarian-way.json` (`crates/engine/src/barbarian_unit.rs`) and `barbarian-way-turn.json` (`barbarian_turn.rs`), filter `barbarians_go`: 3; `barbarian-way-lot.json` (`ai_map_way.rs`, filter `native_ai_map_way`): 2.
+
+**CHANGELOG.md**, Added
+
+> In games on all maps barbarians go from map to map.
 
 ## Order
 

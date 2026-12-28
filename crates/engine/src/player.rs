@@ -2732,10 +2732,10 @@ impl Game {
     /// turn (or [`ACTION_CAP`]), in civ order; then the world turn runs. A civ destroyed for good
     /// earlier in the round gets no turn, and one that destroys itself ends its own there.
     pub fn play_turn(&mut self) {
-        self.world.scripts.plays(true);
+        self.world.scripts.asks_for(crate::scripts::Whom::Game);
         self.play_whole_turn();
         self.answer_scripts_for_nobody();
-        self.world.scripts.plays(false);
+        self.world.scripts.asks_for(crate::scripts::Whom::Looks);
     }
 
     fn play_whole_turn(&mut self) {

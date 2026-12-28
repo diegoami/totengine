@@ -197,6 +197,11 @@ pub enum Hook<'a> {
         city: usize,
         price: i32,
     },
+    /// What does the date of this turn read, for the game's own `text`?
+    FormattedDate {
+        turn: i32,
+        text: &'a str,
+    },
     /// The person has pressed a key, by ToTPP's number for it.
     KeyPress(u16),
     /// May the city build the item, by the number of its record?
@@ -299,9 +304,8 @@ pub trait ScriptHost: Send + Sync {
             _ => None,
         }
     }
-    /// Something has changed that scripts were not told of: what was kept since [`ScriptHost::plays`] was called last is to
-    /// be asked again.
-    fn forget(&self) {}
+    /// Something has changed that scripts were not told of: what was kept for `whom` is to be asked again.
+    fn forget(&self, _whom: Whom) {}
     /// The question a script waits with, the oldest first. A hook that asks the person something stops there, and the game
     /// goes on up to the end of the order or the step it is at, where the person is asked.
     fn question(&self) -> Option<ScriptQuestion> {
@@ -320,9 +324,20 @@ pub trait ScriptHost: Send + Sync {
     fn hears_keys(&self) -> bool {
         false
     }
-    /// From here on the game itself plays, or no more. What is kept while it plays must not hang on what a person looked at
-    /// in between, for a saved game is played again without the looks: a host keeps the two apart.
-    fn plays(&self, _yes: bool) {}
+    /// For whom the scripts are asked from here on.
+    fn asks_for(&self, _whom: Whom) {}
+}
+
+/// For whom a script is asked something. A host may keep answers, and keeps those apart: what the game does must not hang on
+/// what a person looked at in between, for a saved game is played again without the looks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Whom {
+    /// A person's eyes, or a program that looks on.
+    Looks,
+    /// The game that plays by itself.
+    Game,
+    /// An order of the person's.
+    Order,
 }
 
 /// The machine a world is told of. A copy of the world gets a quiet one.
@@ -371,16 +386,16 @@ impl Scripts {
     }
 
     /// What a city may build is to be asked again.
-    pub(crate) fn forget(&self) {
+    pub(crate) fn forget(&self, whom: Whom) {
         if let Some(host) = &self.host {
-            host.forget();
+            host.forget(whom);
         }
     }
 
-    /// [`ScriptHost::plays`].
-    pub(crate) fn plays(&self, yes: bool) {
+    /// [`ScriptHost::asks_for`].
+    pub(crate) fn asks_for(&self, whom: Whom) {
         if let Some(host) = &self.host {
-            host.plays(yes);
+            host.asks_for(whom);
         }
     }
 

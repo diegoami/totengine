@@ -176,6 +176,8 @@ What Warring States needs besides its second map.
 * `civ.getActiveUnit()` is the unit in hand, and one a script activates is taken in hand.
 * **Played:** a seat without a will (`totui/examples/scripts_seat.rs`) in the American War, Caesar and Napoléon with `builtin-1`: the mercenaries of the one, all menus and help boxes of the other, saved games that come out the same. A look of the person takes 3 ms in Caesar and 22 in Napoléon.
 
-Not there yet: pictures in boxes, dates by script, `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand, a person's onActivateUnit when a unit is picked and not at its first order.
+* **onGetFormattedDate** writes the date in both clients.
+
+Not there yet: pictures in boxes, `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand, a person's onActivateUnit when a unit is picked and not at its first order.
 
 Mutations: `lua-cities`, `lua-asks` in `docs/evidence/mutations`.

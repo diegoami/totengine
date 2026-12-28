@@ -191,7 +191,7 @@ impl WorldState {
             if self.cities[k].owner & 15 != u16::from(civ) {
                 continue;
             }
-            self.scripts.forget();
+            self.scripts.forget(crate::scripts::Whom::Game);
             let Some(city) = self.city_phase(rules, k, food_routes, pollution) else {
                 continue;
             };

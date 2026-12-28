@@ -10,6 +10,7 @@ use tot_kit::Rules;
 use crate::newgame::NewGameConfig;
 use crate::player::{CityName, Game, Observation, Order, OrderResult, ACTION_CAP};
 use crate::production::Built;
+use crate::scripts::Whom;
 
 mod diplomacy;
 pub use diplomacy::{ContactRelationship, KnownContact, TalksReply, TalksStage, PEACE_POLICY};
@@ -2181,6 +2182,16 @@ impl HumanSession {
             && w.units.iter().any(|u| u.id != 0 && u.owner == 0)
     }
 
+    /// The date as the scenario's scripts write it instead of `text`; `None` where they do not. The clients alone ask.
+    pub fn date_by_scripts(&self, turn: i16, text: &str) -> Option<String> {
+        let turn = i32::from(turn);
+        let hook = crate::scripts::Hook::FormattedDate { turn, text };
+        match self.game.world.ask_scripts(hook) {
+            crate::scripts::Answer::Text(text) => Some(text),
+            _ => None,
+        }
+    }
+
     /// Whether a script of the scenario listens to the keys ([`Command::PressKey`]).
     pub fn scripts_hear_keys(&self) -> bool {
         let host = self.game.world.scripts.host();
@@ -3175,10 +3186,25 @@ impl HumanSession {
     }
 
     pub fn submit(&mut self, request: Request) -> Result<Response, &'static str> {
-        // What scripts were asked for the person's eyes must not decide, and an order can change it.
-        self.game.world.scripts.forget();
+        // What scripts were asked for the person's eyes must not decide. After a step they need not be asked again for them:
+        // what a city may build is asked anew where it is ordered.
+        self.game.world.scripts.forget(Whom::Order);
+        self.game.world.scripts.asks_for(Whom::Order);
         let answer = self.submit_now(request);
-        self.game.world.scripts.forget();
+        self.game.world.scripts.asks_for(Whom::Looks);
+        let step = matches!(
+            request.command,
+            Command::Move { .. }
+                | Command::MoveSure { .. }
+                | Command::GoTo { .. }
+                | Command::Skip { .. }
+                | Command::Wait { .. }
+                | Command::Fortify { .. }
+                | Command::Sentry { .. }
+        );
+        if !step {
+            self.game.world.scripts.forget(Whom::Looks);
+        }
         answer
     }
 
@@ -3885,9 +3911,9 @@ impl HumanSession {
     /// Clamped to 256 items. Calling while the human is thinking is a no-op.
     /// The round itself is not yet an interruptible city-phase continuation.
     pub fn advance(&mut self, budget: usize) -> usize {
-        self.game.world.scripts.plays(true);
+        self.game.world.scripts.asks_for(Whom::Game);
         let steps = self.play_on_for(budget);
-        self.game.world.scripts.plays(false);
+        self.game.world.scripts.asks_for(Whom::Looks);
         steps
     }
 

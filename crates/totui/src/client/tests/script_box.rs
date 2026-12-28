@@ -20,6 +20,10 @@ const SCRIPT: &str = "
     civ.scen.onTurn(function(turn)
       if turn == 2 then civ.ui.text('got ' .. box('Which way?', 40, 3, 2)) end
     end)
+    civ.scen.onGetFormattedDate(function(turn, default)
+      if turn == 2 then return 'Spring after ' .. default end
+      return default
+    end)
     civ.scen.onKeyPress(function(key)
       if key == 49 then civ.ui.text('one ' .. box('Many', 0, 14, 0)) end
       if key == 75 then
@@ -138,7 +142,9 @@ fn a_person_answers_a_script_and_its_keys() {
     button(&mut c, "Tick 2");
     button(&mut c, "Tick 1");
     key(&mut c, "Enter");
-    let texts = c.view().unwrap().event_texts;
+    let v = c.view().unwrap();
+    let (date, texts) = (c.date_label(&v.observation).unwrap(), v.event_texts);
+    assert!(date.starts_with("Spring after "), "{date}");
     assert!(texts.contains(&"got 20 false true".into()), "{texts:?}");
     on(&mut c);
 

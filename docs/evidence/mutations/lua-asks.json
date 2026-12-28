@@ -31,8 +31,8 @@
  ],
  [
   "looks and play share what is kept",
-  "        self.playing.store(yes.into(), Relaxed);",
-  "        let _ = yes;"
+  "        self.whom.store(whom as usize, Relaxed);",
+  "        let _ = whom;"
  ],
  [
   "the yield that waited is lost",

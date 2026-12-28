@@ -27,7 +27,7 @@ use std::sync::{Arc, Mutex};
 
 use engine::scripts::{
     Answer, Board, Dice, Hook, Rolled, Round, ScriptFiles, ScriptHost, ScriptNews, ScriptQuestion,
-    ScriptSource,
+    ScriptSource, Whom,
 };
 use engine::WorldState;
 use mlua::thread::ThreadStatus;
@@ -130,14 +130,14 @@ pub struct LuaHost {
     defaults: Table,
     /// The battles under way that scripts take round by round, the innermost last.
     fights: Mutex<Vec<Fight>>,
-    /// What was answered until something happens, for a person's eyes and for the game itself.
-    kept: [Mutex<Kept>; 2],
-    /// Whether the game itself plays: 1 if so.
-    playing: AtomicUsize,
+    /// What was answered until something happens, for each of [`Whom`].
+    kept: [Mutex<Kept>; 3],
+    /// For whom the scripts are asked, as its place in `kept`.
+    whom: AtomicUsize,
     /// The hooks that wait for the person's answer, the oldest first.
     waiting: Mutex<VecDeque<Waiting>>,
     depth: AtomicU32,
-    /// How often each hook has failed, and those left alone since: for a person's eyes and for the game itself, as `kept`.
+    /// How often each hook has failed, and those left alone since: when a person asks, and in the game itself.
     failures: [Mutex<Failures>; 2],
 }
 
@@ -154,7 +154,7 @@ impl LuaHost {
             fights: Mutex::default(),
             waiting: Mutex::default(),
             kept: Default::default(),
-            playing: AtomicUsize::new(0),
+            whom: AtomicUsize::new(0),
             depth: AtomicU32::new(0),
             failures: Default::default(),
         }
@@ -205,6 +205,27 @@ impl LuaHost {
         hook.is_empty()
             || !self.failures[part].lock().unwrap().gone.contains(hook)
                 && (self.hooks.raw_get::<Value>(hook)).is_ok_and(|f| !f.is_nil())
+    }
+
+    /// The place in `failures`. What an order is asked for counts with the looks: it may be refused, and then a replay does
+    /// not know of it.
+    fn part(&self) -> usize {
+        usize::from(self.whom.load(Relaxed) == Whom::Game as usize)
+    }
+
+    /// Something happens, and what cities may build can be another thing after it. A person's eyes keep what they have seen
+    /// through battles and as each unit is taken in hand: it is asked anew where it is ordered.
+    fn forget_after(&self, hook: &Hook<'_>) {
+        use Hook::*;
+        self.forget(Whom::Game);
+        self.forget(Whom::Order);
+        let passing = matches!(
+            hook,
+            ActivateUnit { .. } | InitiateCombat { .. } | Round(_) | ResolveCombat { .. }
+        );
+        if !passing && !matches!(hook, ChooseDefender { .. } | CityYield { .. }) {
+            self.forget(Whom::Looks);
+        }
     }
 
     fn forget_all(&self) {
@@ -460,6 +481,10 @@ impl LuaHost {
                 let args = [unit(at)?, Value::Boolean(false), Value::Boolean(repeats)];
                 call("onActivateUnit", MultiValue::from_vec(args.into()))?
             }
+            Hook::FormattedDate { turn, text } => {
+                let args = two(Value::Integer(turn.into()), acts::string(lua, text)?);
+                call("onGetFormattedDate", args)?
+            }
             Hook::KeyPress(code) => call("onKeyPress", one(Value::Integer(code.into())))?,
             // To give nothing back is to say no, as in ToTPP (`0x1001367a`).
             Hook::GameEnds(reason) => {
@@ -621,6 +646,7 @@ fn hook_name(hook: &Hook<'_>) -> &'static str {
         Hook::CanFoundCity { .. } => "onCanFoundCity",
         Hook::RushPrice { .. } => "onGetRushBuyCost",
         Hook::KeyPress(_) => "onKeyPress",
+        Hook::FormattedDate { .. } => "onGetFormattedDate",
         Hook::ActivateUnit { .. } => "onActivateUnit",
         Hook::GameEnds(_) => "onGameEnds",
     }
@@ -630,7 +656,7 @@ impl ScriptHost for LuaHost {
     fn call(&self, board: Board<'_>, hook: Hook<'_>) -> Answer {
         let name = hook_name(&hook);
         let look = matches!(board, Board::Look(_));
-        let part = if look { self.playing.load(Relaxed) } else { 1 };
+        let part = if look { self.part() } else { 1 };
         if let Hook::ActivateUnit { unit, .. } = hook {
             self.shared.active_unit.store(unit as i64, Relaxed);
         }
@@ -638,7 +664,7 @@ impl ScriptHost for LuaHost {
             return Answer::None;
         }
         if !look {
-            self.forget_all();
+            self.forget_after(&hook);
         }
         let depth = self.depth.fetch_add(1, Relaxed);
         if depth == 0 {
@@ -675,7 +701,7 @@ impl ScriptHost for LuaHost {
     }
 
     fn may_build(&self, world: &WorldState, city: usize, item: i32) -> Option<bool> {
-        let part = self.playing.load(Relaxed);
+        let part = self.part();
         if !self.listens(part, "onCanBuild") {
             return None;
         }
@@ -686,7 +712,7 @@ impl ScriptHost for LuaHost {
             item
         };
         let at = usize::try_from(item + LAST_WONDER).ok()?;
-        let kept = &self.kept[part];
+        let kept = &self.kept[self.whom.load(Relaxed)];
         if let Some(said) = kept.lock().unwrap().may_build.get(&city) {
             return said.get(at).copied().flatten();
         }
@@ -719,8 +745,8 @@ impl ScriptHost for LuaHost {
         answer
     }
 
-    fn forget(&self) {
-        *self.kept[self.playing.load(Relaxed)].lock().unwrap() = Kept::default();
+    fn forget(&self, whom: Whom) {
+        *self.kept[whom as usize].lock().unwrap() = Kept::default();
     }
 
     fn question(&self) -> Option<ScriptQuestion> {
@@ -787,8 +813,8 @@ impl ScriptHost for LuaHost {
         self.listens(1, "onKeyPress")
     }
 
-    fn plays(&self, yes: bool) {
-        self.playing.store(yes.into(), Relaxed);
+    fn asks_for(&self, whom: Whom) {
+        self.whom.store(whom as usize, Relaxed);
     }
 
     fn turn_of(&self, civ: u8) {

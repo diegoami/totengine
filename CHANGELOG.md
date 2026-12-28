@@ -16,6 +16,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- A scenario watched at the fastest speed on a fast machine always shows its result at the end; it could play on past the last turn without it.
 - Watching at speed: a scenario's message from the middle of a round could be missing from the log and the list on a fast computer.
 - The notes before a scenario no longer call misspelt event words missing features: the original passes over them too.
 - **The original's AI remembers who has noticed a unit**, as the original does, instead of asking who sees it now. Its games take another course; one saved before may no longer load.
@@ -116,6 +117,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **A program that wins the Fall of Rome as the West Romans** (`tools/player/rome.py`), by the ToTPP rules the scenario asks for: 21 of 24 fresh games, where the original's AI in the same seat wins 4. Its best game can be watched: `--replay=docs/play/rome/program-seed4017.orders`.
 - **The list of events in your own game**: what your civilization saw and heard while the others moved, against either computer player, with the scenario's messages and your cities' news, every name in its owner's colour; a click goes there. Boxes open only where something is asked.
 - **Who is who on your own map**: cities stand over their garrisons with their size and a plate in their owner's colour, units bear a shield with orders, health and stack, and a civilization has the same colour everywhere.
 - **One title line** says whose game it is, the date and the turn of how many, and **the menus** have Test of Time's own words, with lines between kinds of entries and underlined letters that work.

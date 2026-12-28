@@ -26,6 +26,7 @@ test: rust
 	python3 -m unittest discover -s tools -p 'test_restore_fixtures.py'
 	python3 -m unittest discover -s tools -p 'test_edition_workspace.py'
 	python3 -m unittest discover -s tools -p 'test_arena.py'
+	python3 -m unittest discover -s tools -p 'test_player.py'
 	python3 -m unittest discover -s tools -p 'test_scenario_guide.py'
 	python3 -m unittest discover -s tools -p 'test_scenario_reference.py'
 	python3 -m unittest discover -s tools -p 'test_openciv2_crosswalk.py'

@@ -356,6 +356,8 @@ impl WorldState {
         if let Some(k) = best {
             self.cities[idx].worked |= 1 << k;
         }
+        // `0x432a3c`.
+        self.take_transporter_away((x, y));
         if let Some(i) = self.map.stored_index(x, y) {
             // `0x432a56` and `0x432a70`: the city bit set, the fortress bit cleared; both would read as an airbase.
             self.map.improvements[i] = self.map.improvements[i] & !0x40 | 0x02;

@@ -1860,7 +1860,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
         fs::write(out, serde_json::to_string_pretty(&measured).unwrap() + "\n").unwrap();
     }
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/evidence/client-atlas-v9.json"
+        "../../../../docs/evidence/client-atlas-v10.json"
     ))
     .unwrap();
     // Different owned installs remain supported; this evidence binds the reference install.
@@ -1869,7 +1869,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        360 + resources.rules.unit_names().len().min(80)
+        363 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -5435,7 +5435,7 @@ fn order_names_claim_only_the_measured_bytes() {
     assert_eq!(chrome::order_text(12), "Go To");
     assert_eq!(chrome::order_text(0x1c), "Go To");
     // Decoded since #561/#560 (evidence §Standing unit orders, §Settlers and
-    // Engineers terrain work): sentry and the terrain jobs 4..10.
+    // Engineers terrain work): sentry and the terrain jobs 4..11.
     for (byte, name) in [
         (3, "Sentry"),
         (4, "Fortress"),
@@ -5445,6 +5445,7 @@ fn order_names_claim_only_the_measured_bytes() {
         (8, "Transform"),
         (9, "Pollution"),
         (10, "Airbase"),
+        (11, "Transporter"),
     ] {
         assert_eq!(chrome::order_text(byte), name);
     }

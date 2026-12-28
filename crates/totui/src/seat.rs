@@ -152,6 +152,10 @@ fn key_code(a: &Value) -> Result<u16, String> {
 fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
     let v = s.view();
     let unit = || entity(&v.units, number(a, "unit")?);
+    let in_hand = || {
+        let can = unit().map(|unit| s.may_be_in_hand(unit).then_some(unit))?;
+        can.ok_or("this unit has no movement left, so nobody has it in hand".to_string())
+    };
     let city = || entity(&v.cities, number(a, "city")?);
     let any_city = || entity(&v.known_cities, number(a, "city")?);
     let job = |job: u8| Ok::<_, String>(Command::TerrainJob { unit: unit()?, job });
@@ -306,12 +310,12 @@ fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
         },
         // For the scenario's scripts: the unit in hand, and a key that they listen to.
         "pick" => Command::PickUnit {
-            unit: unit()?,
+            unit: in_hand()?,
             chosen: true,
         },
         "key" => Command::PressKey {
             code: key_code(a)?,
-            unit: a["unit"].as_i64().map(|_| unit()).transpose()?,
+            unit: a["unit"].as_i64().map(|_| in_hand()).transpose()?,
         },
         "end_turn" => Command::EndTurn,
         other => return Err(format!("no action {other:?}")),

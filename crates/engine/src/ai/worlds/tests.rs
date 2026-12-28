@@ -473,3 +473,28 @@ fn a_player_hears_only_of_its_own_orders() {
     let said = |why| Some(OrderResult::Rejected(why));
     assert_eq!(heard, [None, said("first"), None, said("second")]);
 }
+
+/// Rules that change in the middle of a game reach the players of all maps, the ways between them included.
+#[test]
+fn the_players_learn_new_rules() {
+    let Some(game) = midgard() else {
+        return;
+    };
+    let mut shut = game.rules.clone();
+    shut.sections.remove("MAP_TRANSPORT_RELATIONSHIPS");
+    let player = |rules: &Rules| {
+        let bot = super::super::second::BuiltIn2::new(rules, 3, 1)?;
+        Ok(Box::new(bot) as Box<dyn Player>)
+    };
+    let mut bot = Worlds::new(&shut, 1, game.world.map.maps(), player).unwrap();
+    let ways = |bot: &Worlds| -> usize {
+        let kinds = bot.kinds.iter();
+        kinds.map(|k| k.by_site.len() + k.by_itself.len()).sum()
+    };
+    assert_eq!(ways(&bot), 0);
+    bot.closed.fill(0);
+    bot.learn_rules(&game.rules);
+    let whole = worlds(&game, 1);
+    assert_eq!((ways(&bot), &bot.closed), (ways(&whole), &whole.closed));
+    assert!(ways(&bot) > 0 && bot.closed.iter().any(|&c| c != 0));
+}

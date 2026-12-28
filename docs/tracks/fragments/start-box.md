@@ -8,11 +8,15 @@ Owner, by way of the coordinating session, 2026-12-28: the first thing one reads
 - The preflight's lines are unchanged for the tools that read them (`tools/scenario_survey.py`); the box says them in plain words, and leaves out words of an events file that are nothing to the original either.
 - Enter now presses the button in the frame there. Before, it began the game whatever Tab had chosen.
 - Game > About This Scenario reads the author's words again, also after a save is loaded, from the installation.
-- Not done: `TITLE.GIF` is not shown. The setup screen's button is still "Open scenario (experimental)".
-- Checks: `docs/evidence/mutations/start-box.json` (`crates/totui/src/client/brief.rs`, `-p totui --lib`, filter `start_box`); `every_start_box_has_room` goes through all pages of all installed scenarios.
+- The title picture (`Title.gif` beside the scenario) stands at the right of the author's words, and "Larger" shows it as large as the box; the box is wider for it. The original has it behind its box; ours would hide the most of it. It is read under the bounds of the sheets, scaled once, and served only while the box is open (`Client::picture`, names `title-<mark>-small|large`). Both clients scale it smoothly, unlike the sheets.
+- Entries of a list (`@options`) keep their lines; one goes on only if the first word of the next had hardly any room.
+- A start or a file of events that the person has chosen is not said to be drawn by lot.
+- `installed_art_shows_no_background_colour`: Caesar's and Napoleon's numbers came from whole sheets that their scripts name for summer and winter. They are not drawn whole: a season's sheets are cut like the scenario's own, which the test now does and checks. What is left are three specks in Caesar's support arrows and in a painted portrait, two in Germanicus' arrows. Seen on the screen: Caesar and Napoleon, their first turn; nothing wrong.
+- The setup screen's button is still "Open scenario (experimental)".
+- Checks: `docs/evidence/mutations/start-box.json` (`crates/totui/src/client/brief.rs`, `-p totui --lib`, filter `start_box`), `docs/evidence/mutations/start-box-words.json` (`crates/totui/src/resources/intro.rs`, filter `intro`); `every_start_box_has_room` goes through all pages of all installed scenarios.
 
 ## Registry texts
 
 ### `CHANGELOG.md` (Unreleased)
 
-- **The box before a scenario begins** has the scenario's name, its author's introduction and a large button to begin. Options and what is different from the original have pages of their own. Game > About This Scenario shows the introduction again.
+- **The box before a scenario begins** has the scenario's name, its author's introduction and title picture, and a large button to begin. Options and what is different from the original have pages of their own. Game > About This Scenario shows the introduction again.

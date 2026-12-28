@@ -38,5 +38,20 @@
   "the first page is not left for the game's own text",
   "if replaces {\n            notes",
   "if false {\n            notes"
+ ],
+ [
+  "the picture stays when the box is gone",
+  "let Some(Modal::ScenarioStart(choice)) = &self.modal else {\n            return None;\n        };\n        let picture",
+  "let Some(Modal::ScenarioStart(choice)) = &self.modal else {\n            return Some(std::borrow::Cow::Owned(atlas::Sprite { w: 1, h: 1, rgba: vec![0; 4] }));\n        };\n        let picture"
+ ],
+ [
+  "the box is not wider for the picture",
+  "let wider = if self.picture.is_some() { WIDER } else { 0. };",
+  "let wider = 0.;"
+ ],
+ [
+  "what is chosen is said to be drawn",
+  "chosen.filter(|_| gap.starts_with(line))",
+  "chosen.filter(|_| false)"
  ]
 ]

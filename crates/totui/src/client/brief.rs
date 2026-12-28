@@ -272,6 +272,33 @@ impl ScenarioChoice {
         self.left() + ROOM + 16.
     }
 
+    /// A line of the preflight as it is once the person has chosen: what they chose is not drawn by lot.
+    fn said(&self, gap: &str) -> Option<String> {
+        let drawn = [
+            (
+                "A new game begins from one of ",
+                self.start,
+                self.starts,
+                "It begins from",
+            ),
+            (
+                "The events of a new game are drawn by lot",
+                self.lot,
+                self.lots,
+                "Its events come from",
+            ),
+        ];
+        for (line, chosen, of, what) in drawn {
+            if let Some(n) = chosen.filter(|_| gap.starts_with(line)) {
+                return Some(format!(
+                    "{what} file {} of {of}, as you have chosen; the original draws one by lot",
+                    n + 1
+                ));
+            }
+        }
+        plain(gap)
+    }
+
     /// What a player must know before beginning, in lines of the width `room`.
     fn notes(&self, replaces: bool, room: f64) -> Vec<String> {
         let mut notes = Vec::new();
@@ -290,7 +317,7 @@ impl ScenarioChoice {
             });
         }
         let known = self.preflight.gaps.iter().filter(|g| known_first(g));
-        notes.extend(known.filter_map(|g| plain(g)));
+        notes.extend(known.filter_map(|g| self.said(g)));
         let lines = |n: &String| plain_wrap(n, style::TYPE_SMALL, room);
         notes.iter().flat_map(lines).collect()
     }
@@ -316,7 +343,7 @@ impl ScenarioChoice {
                         .into(),
                 );
             } else {
-                out.extend(plain(gap));
+                out.extend(self.said(gap));
             }
         }
         if self.offers_original() && self.all_maps {

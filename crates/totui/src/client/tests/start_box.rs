@@ -242,6 +242,34 @@ fn the_title_picture_is_shown_while_the_box_is_open() {
     assert!(c.loaded.is_some() && c.picture(&name).is_none());
 }
 
+/// What the person has chosen is not said to be drawn by lot.
+#[test]
+fn a_chosen_file_of_events_is_named_as_chosen() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), HANNIBAL) else {
+        return;
+    };
+    let Some(Modal::ScenarioStart(choice)) = &mut c.modal else {
+        panic!("{}", c.status);
+    };
+    let line = "The events of a new game are drawn by lot from 9 files, as in the original";
+    choice.preflight.gaps.push(line.into());
+    choice.lots = 9;
+    let all = |c: &Client| {
+        let words = words(c).into_iter().map(|w| w.2);
+        words.collect::<Vec<_>>().join(" ")
+    };
+    assert!(all(&c).contains("drawn by lot from 9 files"));
+    c.action(Action::NextEvents).unwrap();
+    c.action(Action::NextEvents).unwrap();
+    let said = all(&c);
+    assert!(
+        said.contains("Its events come from file 2 of 9") && !said.contains("are drawn by lot"),
+        "{said}"
+    );
+    assert_room(&c, "chosen events");
+}
+
 /// Every scenario of the installation, on each page, with a game running and without.
 #[test]
 fn every_start_box_has_room() {

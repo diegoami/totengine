@@ -256,3 +256,34 @@ The weights were chosen on seeds 1 to 12; those games judge nothing.
 | storm | 22.1 | +1.1 | 10, 2 | 0.006 | yes |
 
 `stack` stays because the criterion asks for no more than a higher mean, and because it is what the rule of the scenario says; the games do not show that it helps. `type` is worth most to Carthage (21.7 to 36.9) and to both seats of World War II (+4), and nothing or less to the Fall of Rome (21.2 to 19.6, 2 seeds better and 10 worse, 0.440). `storm` helps in World War II (+3.3), Napoleon (+1.9) and Hannibal (+1.2).
+
+**Result, the whole** (seeds 1101 to 1112, one seat among `original-units-1`):
+
+| Seats | Without | With | Difference | Seeds better, worse | Chance alone |
+| --- | ---: | ---: | ---: | :---: | ---: |
+| alexander, 1 | 8.9 | 10.1 | +1.2 | 4, 2 | 0.188 |
+| bronze, 4 | 16.9 | 19.8 | +2.9 | 7, 5 | 0.354 |
+| bronze, 5 | 20.3 | 27.2 | +6.8 | 11, 0 | under 0.001 |
+| civilwar, 5 | 32.2 | 33.0 | +0.8 | 7, 4 | 0.311 |
+| civilwar, 6 | 28.8 | 30.8 | +2.0 | 8, 3 | 0.118 |
+| constantine, 5 | 23.3 | 25.2 | +1.9 | 9, 3 | 0.014 |
+| fall, 1 | 17.1 | 18.8 | +1.8 | 8, 4 | 0.375 |
+| fall, 6 | 14.4 | 19.4 | +5.0 | 8, 4 | 0.168 |
+| fall, 7 | 23.6 | 22.1 | -1.5 | 5, 7 | 0.820 |
+| hannibal, 1 | 31.0 | 32.4 | +1.4 | 4, 0 | 0.125 |
+| hannibal, 6 | 21.2 | 37.1 | +15.9 | 12, 0 | under 0.001 |
+| napoleon, 3 | 14.8 | 16.0 | +1.2 | 7, 3 | 0.346 |
+| napoleon, 6 | 8.8 | 9.8 | +1.1 | 6, 0 | 0.031 |
+| wwii, 1 | 18.0 | 19.8 | +1.8 | 7, 4 | 0.190 |
+| wwii, 3 | 21.3 | 27.7 | +6.3 | 12, 0 | under 0.001 |
+| **alexander** | 8.9 | 10.1 | +1.2 | 4, 2 | 0.188 |
+| **bronze** | 18.6 | 23.5 | +4.9 | 10, 2 | 0.011 |
+| **civilwar** | 30.5 | 31.9 | +1.4 | 7, 1 | 0.078 |
+| **constantine** | 23.3 | 25.2 | +1.9 | 9, 3 | 0.014 |
+| **fall** | 18.4 | 20.1 | +1.8 | 6, 6 | 0.471 |
+| **hannibal** | 26.1 | 34.8 | +8.7 | 12, 0 | under 0.001 |
+| **napoleon** | 11.8 | 12.9 | +1.1 | 8, 3 | 0.115 |
+| **wwii** | 19.7 | 23.8 | +4.1 | 11, 1 | 0.001 |
+| **all** | 20.0 | 23.3 | +3.2 | 11, 0 | under 0.001 |
+
+It holds: 20.0 to 23.3 over all seats, better in 11 seeds and worse in none, by chance alone in less than 1 of 1,000, and no scenario is worse. Seat 4 of the Bronze Age, worse in the tuning, is better here (16.9 to 19.8). Most goes to Carthage (Hannibal 6), to seat 5 of the Bronze Age and to seat 3 of World War II.

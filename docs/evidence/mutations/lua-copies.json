@@ -1,12 +1,17 @@
 [
-  [
-    "copies are told too",
-    "            quiet: true,\n",
-    "            quiet: false,\n"
-  ],
-  [
-    "a copy never wakes",
-    "        self.quiet = false;\n",
-    ""
-  ]
+ [
+  "copies are told too",
+  "            quiet: true,\n",
+  "            quiet: false,\n"
+ ],
+ [
+  "a copy never wakes",
+  "        self.quiet = false;\n",
+  ""
+ ],
+ [
+  "each order activates again",
+  " && self.scripts.active != now",
+  ""
+ ]
 ]

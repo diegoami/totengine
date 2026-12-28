@@ -370,6 +370,15 @@ impl Command {
             Self::AnswerRansom { decision, pay } => {
                 format!("ransom {decision} {}", if pay { "pay" } else { "refuse" })
             }
+            Self::AnswerScript {
+                decision,
+                option,
+                boxes,
+            } => format!("script-answer {decision} {option} {boxes}"),
+            Self::PressKey { code, unit } => match unit {
+                Some(unit) => format!("key {code} {} {}", unit.slot, unit.id),
+                None => format!("key {code}"),
+            },
             Self::AnswerEmissary { decision, yes } => {
                 format!("emissary {decision} {}", if yes { "yes" } else { "no" })
             }
@@ -604,6 +613,22 @@ impl Command {
             ["ransom", id, answer @ ("pay" | "refuse")] => Some(Self::AnswerRansom {
                 decision: id.parse().ok()?,
                 pay: *answer == "pay",
+            }),
+            ["script-answer", id, option, boxes] => Some(Self::AnswerScript {
+                decision: id.parse().ok()?,
+                option: option.parse().ok()?,
+                boxes: boxes.parse().ok()?,
+            }),
+            ["key", code] => Some(Self::PressKey {
+                code: code.parse().ok()?,
+                unit: None,
+            }),
+            ["key", code, slot, id] => Some(Self::PressKey {
+                code: code.parse().ok()?,
+                unit: Some(Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                }),
             }),
             ["emissary", id, answer @ ("yes" | "no")] => Some(Self::AnswerEmissary {
                 decision: id.parse().ok()?,

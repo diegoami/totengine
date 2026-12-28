@@ -1,10 +1,5 @@
 [
  [
-  "each order activates again",
-  " && self.scripts.active != now",
-  ""
- ],
- [
   "no activation",
   "            self.tell_scripts(Hook::ActivateUnit { unit, repeats });\n",
   "            let _ = repeats;\n"

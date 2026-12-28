@@ -26,7 +26,11 @@ Barracks,4,1,nil
 ";
 
 fn rules() -> Rules {
-    let mut text = format!("{RULES}@CIVILIZE\n");
+    rules_of(RULES)
+}
+
+fn rules_of(text: &str) -> Rules {
+    let mut text = format!("{text}@CIVILIZE\n");
     for id in tot_kit::ADVANCE_IDS {
         text += &format!("The {id},4,1,nil,nil,0,3 ; {id}\n");
     }
@@ -1018,6 +1022,181 @@ mod games {
         assert!(again(&text, Some(script)).is_ok());
     }
 
+    /// A hook stops where it asks the person something, goes on with the answer, and may ask again. The saved game has it all.
+    #[test]
+    fn a_script_asks_the_person() {
+        let script = "
+            local function ask(title, ...)
+              local d = civ.ui.createDialog()
+              d.title = title d:addText('What now?')
+              for i, option in ipairs {...} do d:addOption(option, 10 * i) end
+              d:addCheckbox('Tick', 1, true) d:addCheckbox('Tock', 2)
+              local got = d:show()
+              return got .. tostring(d:getCheckboxState(1)) .. tostring(d:getCheckboxState(2))
+            end
+            civ.scen.onTurn(function(turn)
+              if turn ~= 2 then return end
+              local first = ask('One', 'a', 'b')
+              civ.getTribe(1).money = civ.getTribe(1).money + 1000
+              civ.ui.text(first .. ' ' .. ask('Two', 'a', 'b', 'c') .. ' ' .. civ.getTurn())
+            end)
+            civ.scen.onTribeTurnBegin(function(turn, tribe)
+              if turn == 2 and tribe.id == 2 then civ.ui.text(ask('Three') .. civ.getCurrentTribe().id) end
+            end)
+            -- What the game waits for cannot wait: the first answer.
+            civ.scen.onCanBuild(function(default, city, item) return ask('No', 'a', 'b') == '10truefalse' end)
+            civ.scen.onKeyPress(function(key)
+              civ.ui.text(key .. ' ' .. tostring(civ.getActiveUnit() and civ.getActiveUnit().id))
+              coroutine.wrap(function() civ.ui.text('within ' .. ask('Inner', 'a', 'b')) end)()
+              if key == 75 then civ.ui.text(ask('Key', 'yes', 'no')) end
+              if key == 76 then coroutine.yield(1) end
+            end)";
+        let mut s = begin(Some(script), 3);
+        let id = s.next_request_id().unwrap();
+        let revision = s.view().revision;
+        s.submit(Request {
+            civ: 1,
+            revision,
+            id,
+            command: Command::EndTurn,
+        })
+        .unwrap();
+        let asked = |s: &mut HumanSession| {
+            for _ in 0..200 {
+                s.advance(1);
+            }
+            match s.view().decision {
+                Some(Decision::Script { id, question }) => (id, question),
+                other => panic!("{other:?}"),
+            }
+        };
+        let (decision, question) = asked(&mut s);
+        assert_eq!(
+            (question.title.as_str(), &question.text[..]),
+            ("One", &["What now?".into()][..])
+        );
+        assert_eq!(question.options, ["a", "b"]);
+        assert_eq!(
+            question.boxes,
+            [("Tick".to_string(), true), ("Tock".to_string(), false)]
+        );
+        assert_eq!(question.first_answer(), (0, 1));
+        let answer = |option, boxes| Command::AnswerScript {
+            decision,
+            option,
+            boxes,
+        };
+        let refused = |s: &mut HumanSession, command| {
+            let id = s.next_request_id().unwrap();
+            let revision = s.view().revision;
+            assert!(s
+                .submit(Request {
+                    civ: 1,
+                    revision,
+                    id,
+                    command
+                })
+                .is_err());
+        };
+        refused(&mut s, Command::EndTurn);
+        refused(&mut s, answer(2, 0));
+        refused(
+            &mut s,
+            Command::AnswerScript {
+                decision: decision + 1,
+                option: 0,
+                boxes: 0,
+            },
+        );
+        let money = s.view().observation.treasury;
+        send(&mut s, answer(1, 2));
+        // The hook has gone on up to its next question, and the turn it stands in goes on after that.
+        assert_eq!(s.view().observation.treasury, money + 1000);
+        let (decision, question) = asked(&mut s);
+        assert_eq!(
+            (question.title.as_str(), question.options.len()),
+            ("Two", 3)
+        );
+        let halfway = s.checkpoint("d");
+        assert_eq!(
+            again(&halfway, Some(script)).unwrap().checkpoint("d"),
+            halfway
+        );
+        send(
+            &mut s,
+            Command::AnswerScript {
+                decision,
+                option: 2,
+                boxes: 1,
+            },
+        );
+        assert!(s
+            .view()
+            .event_texts
+            .contains(&"20falsetrue 30truefalse 2".into()));
+        if let Some(Decision::Research { id, available, .. }) = s.view().decision {
+            let advance = available[0];
+            send(
+                &mut s,
+                Command::Research {
+                    decision: id,
+                    advance,
+                },
+            );
+        }
+        let key = |code, unit| Command::PressKey { code, unit };
+        send(&mut s, key(65, None));
+        assert!(s.view().event_texts.ends_with(&[
+            "65 nil".into(),
+            "Inner\nWhat now?\na".into(),
+            "within 10truefalse".into()
+        ]));
+        let unit = s.view().units[0];
+        send(&mut s, key(75, Some(unit)));
+        let (decision, question) = asked(&mut s);
+        assert_eq!(question.title, "Key");
+        assert!(s.view().event_texts.contains(&format!("75 {}", unit.slot)));
+        send(
+            &mut s,
+            Command::AnswerScript {
+                decision,
+                option: 1,
+                boxes: 0,
+            },
+        );
+        assert_eq!(s.view().event_texts.last().unwrap(), "20falsefalse");
+        send(&mut s, key(76, None));
+        let failure = s.view().event_texts.last().unwrap().clone();
+        assert!(
+            failure.contains("attempt to yield from outside a coroutine"),
+            "{failure}"
+        );
+        send(&mut s, Command::EndTurn);
+        let (decision, question) = asked(&mut s);
+        assert_eq!(
+            (question.title.as_str(), question.options.len()),
+            ("Three", 0)
+        );
+        send(
+            &mut s,
+            Command::AnswerScript {
+                decision,
+                option: 0,
+                boxes: 3,
+            },
+        );
+        assert!(
+            s.view().event_texts.contains(&"0truetrue2".into()),
+            "{:?}",
+            s.view().event_texts
+        );
+        let text = s.checkpoint("d");
+        assert_eq!(again(&text, Some(script)).unwrap().checkpoint("d"), text);
+        // Without a function for them keys do nothing.
+        let mut s = begin(Some(""), 3);
+        refused(&mut s, key(65, None));
+    }
+
     /// Whom the scripts let no one talk to is offered no talks, and to look for it leaves no trace.
     #[test]
     fn scripts_forbid_talks() {
@@ -1240,11 +1419,16 @@ mod battles {
 
     /// Fights it and says who lives.
     fn fight(stage: Stage) -> (Stage, [bool; 2]) {
+        fight_by(&rules(), stage)
+    }
+
+    fn fight_by(rules: &Rules, stage: Stage) -> (Stage, [bool; 2]) {
         let Stage { host, mut world } = stage;
         let host = Arc::new(host);
         world.give_scripts(host.clone());
-        world.attack(&rules(), 0, 6, 8).unwrap();
+        let battle = world.attack(rules, 0, 6, 8).unwrap();
         let lives = [world.units[0].id != 0, world.units[1].id != 0];
+        assert_eq!(battle.outcome.attacker_won, !lives[1]);
         world.give_scripts(Arc::new(LuaHost::new(Default::default(), 0)));
         let host = Arc::into_inner(host).expect("the world has let go of it");
         (Stage { host, world }, lives)
@@ -1377,6 +1561,38 @@ mod battles {
             }
         }
         assert!((20..280).contains(&won), "{won}");
+        // Barbarians at a city throw twice where they win the first throw.
+        let raid = |script: &str, seed| {
+            let mut stage = hurt(script, seed);
+            let w = &mut stage.world;
+            w.units[0].owner = 0;
+            w.units[1].damage = 9;
+            (w.human_mask, w.difficulty) = (4, 5);
+            (w.cities[0].x, w.cities[0].owner, w.city_counts[2]) = (6, 2, 3);
+            stage
+        };
+        let mut lost = 0;
+        for seed in 0..100 {
+            let (plain, lives) = fight(raid("", seed));
+            lost += usize::from(!lives[1]);
+            for script in [own, coroutine] {
+                let (stage, same) = fight(raid(script, seed));
+                assert_eq!(
+                    (stage.world.checksum(), same),
+                    (plain.world.checksum(), lives)
+                );
+            }
+        }
+        assert!((1..100).contains(&lost), "{lost}");
+        // Two that cannot hurt each other have no round, whatever the script says.
+        let harmless = rules_of(&RULES.replace(
+            "Phalanx,Bro,0,1.,0,1a,2d,1h,1f",
+            "Phalanx,Bro,0,1.,0,1a,2d,1h,0f",
+        ));
+        let stage = field("civ.scen.onResolveCombat(function() return true end)", 5);
+        let before = stage.world.combat_rng.clone();
+        let (stage, lives) = fight_by(&harmless, stage);
+        assert_eq!((stage.world.combat_rng, lives), (before, [true, true]));
         let (_, lives) = fight(field(
             "civ.scen.onResolveCombat(function() return false end)",
             1,
@@ -1563,11 +1779,7 @@ mod cities {
     fn cities_build_units_beyond_the_byte() {
         let far = "Far,nil,0,1.,0,3a,1d,1h,1f,2,0,0,nil,000000000000000\n";
         let text = RULES.replace("@TERRAIN", &format!("{}@TERRAIN", far.repeat(147)));
-        let mut text = format!("{text}@CIVILIZE\n");
-        for id in tot_kit::ADVANCE_IDS {
-            text += &format!("The {id},4,1,nil,nil,0,3 ; {id}\n");
-        }
-        let rules = tot_kit::parse_rules(&text);
+        let rules = rules_of(&text);
         let (mut world, host) = ruled("");
         host.set_rules(&rules);
         let item = 149_u8 as i8;

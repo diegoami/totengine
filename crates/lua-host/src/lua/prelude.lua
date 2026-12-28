@@ -314,9 +314,19 @@ totpp = {
   mod = shelf "mod",
 }
 
+-- A box with something to answer stops the hook where it stands, if the person is there and the hook can stop: the host
+-- runs it in `W.thread`. What is asked from within another coroutine or a function of the libraries gets the first answer.
+local waits, asks, show = {}, act "asks", act "show"
+local running, stoppable, stop = coroutine.running, coroutine.isyieldable, coroutine.yield
+methods.show = function(dialog, ...)
+  local own = W.thread
+  if own and running() == own and stoppable() and asks(dialog) then stop(waits, dialog) end
+  return show(dialog, ...)
+end
+
 host.words = nil
 return meta, hooks, {
   resolveCombat = act "resolveCombat",
   canBuild = act "canBuild",
   chooseDefender = act "chooseDefender",
-}
+}, waits

@@ -116,6 +116,12 @@ pub fn answer(s: &HumanSession, d: &Decision, a: &Value) -> Result<Command, Stri
             pay: yes,
         },
         Decision::Emissary { id, .. } => Command::AnswerEmissary { decision: *id, yes },
+        // The place of the option; the boxes stay as they are.
+        Decision::Script { id, question } => Command::AnswerScript {
+            decision: *id,
+            option: given as u16,
+            boxes: question.first_answer().1,
+        },
         Decision::Talks { id, .. } => Command::ReplyToTalks {
             decision: *id,
             reply: match given {

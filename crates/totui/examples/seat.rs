@@ -507,6 +507,16 @@ impl Seat {
                 yes_no("accept", "refuse"),
                 json!({"default": 0, "section": key, "civ": civ, "gold": gold, "about": format!("{about:?}")}),
             ),
+            Decision::Script { question, .. } => (
+                "script",
+                question
+                    .options
+                    .iter()
+                    .enumerate()
+                    .map(|(id, role)| json!({"id": id, "role": role}))
+                    .collect(),
+                json!({"default": 0, "title": question.title, "text": question.text}),
+            ),
             Decision::Talks { other, stage, .. } => (
                 "talks",
                 json!([{"id": 0, "role": "farewell"}, {"id": 1, "role": "peace"}, {"id": 2, "role": "offer"}, {"id": 3, "role": "back"}]),

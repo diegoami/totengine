@@ -90,6 +90,12 @@ pub enum Decision {
         /// The third civ and the advances the box names.
         about: About,
     },
+    /// A script of the scenario asks something ([`crate::scripts`]). It can come at any time of the round, and
+    /// [`HumanSession::phase`] says [`Phase::Human`] until [`Command::AnswerScript`].
+    Script {
+        id: u64,
+        question: crate::scripts::ScriptQuestion,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -228,6 +234,18 @@ pub enum Command {
     AnswerRansom {
         decision: u64,
         pay: bool,
+    },
+    /// Resolve [`Decision::Script`]: the place of the option, 0 where there is none to choose, and a bit for each box
+    /// that is ticked.
+    AnswerScript {
+        decision: u64,
+        option: u16,
+        boxes: u64,
+    },
+    /// A key for the scenario's scripts, by ToTPP's number, with the unit the person has in hand.
+    PressKey {
+        code: u16,
+        unit: Option<Entity>,
     },
     /// Resolve [`Decision::Emissary`]: yes is to receive him, to pay, to take his gold or to sign.
     AnswerEmissary {
@@ -2103,13 +2121,51 @@ impl HumanSession {
             && w.units.iter().any(|u| u.id != 0 && u.owner == 0)
     }
 
+    /// Whether a script of the scenario listens to the keys ([`Command::PressKey`]).
+    pub fn scripts_hear_keys(&self) -> bool {
+        let host = self.game.world.scripts.host();
+        self.watch.is_none() && host.is_some_and(|host| host.hears_keys())
+    }
+
+    /// The person's unit that is the active one for the scripts, which may have chosen it.
+    pub fn unit_of_scripts(&self) -> Option<Entity> {
+        let slot = self.game.world.scripts.host()?.held()?;
+        let unit = self.game.world.units.get(slot)?;
+        let entity = Entity { slot, id: unit.id };
+        self.unit(entity).is_ok().then_some(entity)
+    }
+
+    /// A script may have changed anything the person sees.
+    fn scripts_have_acted(&mut self) {
+        self.saved_initial = None;
+        self.saved_move_state = None;
+    }
+
+    /// Puts what a script asks to the person, if nothing else is put already.
+    fn hear_scripts(&mut self) {
+        if self.watch.is_some() {
+            self.game.answer_scripts_for_nobody();
+            return;
+        }
+        if self.decision.is_none() && self.game.world.game_over.is_none() {
+            if let Some(question) = self.game.script_question() {
+                let id = self.allocate_decision();
+                self.decision = Some(Decision::Script { id, question });
+            }
+        }
+    }
+
     fn ransom_asked(&self) -> bool {
         matches!(self.decision, Some(Decision::Ransom { .. }))
     }
 
     /// A question that comes in the middle of the round.
     fn asked_meanwhile(&self) -> bool {
-        self.ransom_asked() || matches!(self.decision, Some(Decision::Emissary { .. }))
+        self.ransom_asked()
+            || matches!(
+                self.decision,
+                Some(Decision::Emissary { .. } | Decision::Script { .. })
+            )
     }
 
     pub fn phase(&self) -> Phase {
@@ -3097,6 +3153,14 @@ impl HumanSession {
         {
             return Err("an emissary waits for an answer");
         }
+        if matches!(self.decision, Some(Decision::Script { .. }))
+            && !matches!(
+                request.command,
+                Command::AnswerScript { .. } | Command::Retire
+            )
+        {
+            return Err("a script of the scenario waits for an answer");
+        }
         if matches!(
             request.command,
             Command::Retire
@@ -3108,6 +3172,8 @@ impl HumanSession {
                 | Command::WakeBarbarians
                 | Command::AnswerRansom { .. }
                 | Command::AnswerEmissary { .. }
+                | Command::AnswerScript { .. }
+                | Command::PressKey { .. }
                 | Command::AskLongMoves
                 | Command::LiveUnits
                 | Command::LongMove { .. }
@@ -3574,6 +3640,7 @@ impl HumanSession {
             self.next_civ();
         }
         self.hear_emissaries();
+        self.hear_scripts();
         self.remember();
         self.revision += 1;
         self.require_research();
@@ -3666,6 +3733,32 @@ impl HumanSession {
                 self.decision = None;
             }
             Command::AnswerEmissary { decision, yes } => self.answer_emissary(decision, yes)?,
+            Command::AnswerScript {
+                decision,
+                option,
+                boxes,
+            } => {
+                if !matches!(self.decision, Some(Decision::Script { id, .. }) if id == decision) {
+                    return Err("no such question");
+                }
+                self.game.answer_script(self.human, option, boxes)?;
+                self.decision = None;
+                self.scripts_have_acted();
+            }
+            Command::PressKey { code, unit } => {
+                if self.cursor != self.human || self.decision.is_some() {
+                    return Err("another matter waits first");
+                }
+                if self.long_move_question().is_some() {
+                    return Err("a unit's long move waits for an answer");
+                }
+                if let Some(unit) = unit {
+                    self.unit(unit)?;
+                }
+                self.game
+                    .press_key(self.human, code, unit.map(|unit| unit.slot))?;
+                self.scripts_have_acted();
+            }
             Command::LongMove { unit, go_on } => {
                 if self.long_move_question() != Some(unit) {
                     return Err("no unit waits for that answer");
@@ -3680,6 +3773,7 @@ impl HumanSession {
             }
         }
         self.hear_emissaries();
+        self.hear_scripts();
         self.remember();
         self.revision += 1;
         self.require_research();
@@ -3843,6 +3937,7 @@ impl HumanSession {
             }
             if self.cursor != self.human {
                 self.hear_emissaries();
+                self.hear_scripts();
             }
             self.remember();
             steps += 1;
@@ -3851,6 +3946,7 @@ impl HumanSession {
                 self.begin_human_turn();
                 // Nobody new has come unless the turn's start asks something else first.
                 self.hear_emissaries();
+                self.hear_scripts();
             }
             self.require_research();
         }

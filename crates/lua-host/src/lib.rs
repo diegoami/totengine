@@ -21,12 +21,13 @@ mod pattern;
 mod tests;
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 
 use engine::scripts::{
-    Answer, Board, Dice, Hook, Rolled, Round, ScriptFiles, ScriptHost, ScriptNews, ScriptSource,
+    Answer, Board, Dice, Hook, Rolled, Round, ScriptFiles, ScriptHost, ScriptNews, ScriptQuestion,
+    ScriptSource,
 };
 use engine::WorldState;
 use mlua::thread::ThreadStatus;
@@ -94,6 +95,16 @@ struct Fight {
     units: (usize, usize),
 }
 
+/// A hook that has asked the person something.
+struct Waiting {
+    thread: Thread,
+    hook: &'static str,
+    dialog: u32,
+    /// Whose turn it was and which unit was the active one.
+    tribe: i64,
+    unit: i64,
+}
+
 #[derive(Default)]
 struct Failures {
     count: std::collections::BTreeMap<&'static str, u32>,
@@ -127,6 +138,8 @@ pub struct LuaHost {
     kept: [Mutex<Kept>; 2],
     /// Whether the game itself plays: 1 if so.
     playing: AtomicUsize,
+    /// The hooks that wait for the person's answer, the oldest first.
+    waiting: Mutex<VecDeque<Waiting>>,
     depth: AtomicU32,
     /// How often each hook has failed, and those left alone since: for a person's eyes and for the game itself, as `kept`.
     failures: [Mutex<Failures>; 2],
@@ -143,11 +156,43 @@ impl LuaHost {
             hooks,
             defaults,
             fights: Mutex::default(),
+            waiting: Mutex::default(),
             kept: Default::default(),
             playing: AtomicUsize::new(0),
             depth: AtomicU32::new(0),
             failures: Default::default(),
         }
+    }
+
+    /// Runs a hook from its start or from where it asked something, up to its end or its next question.
+    fn go_on(&self, hook: &'static str, thread: Thread, args: MultiValue) -> mlua::Result<()> {
+        let before: Value = self.way.raw_get("thread")?;
+        self.way.raw_set("thread", thread.clone())?;
+        let said = thread.resume::<MultiValue>(args);
+        self.way.raw_set("thread", before)?;
+        let said = said?;
+        if thread.status() != ThreadStatus::Resumable {
+            return Ok(());
+        }
+        let ours: Table = self.defaults.raw_get("waits")?;
+        let dialog = match (said.front(), said.get(1).map(objects::object)) {
+            (Some(Value::Table(mark)), Some(Some(Obj::Dialog(id)))) if *mark == ours => id,
+            // As Lua says of a hook that is no coroutine, which it is not in ToTPP.
+            _ => {
+                return Err(mlua::Error::runtime(
+                    "attempt to yield from outside a coroutine",
+                ))
+            }
+        };
+        let mut waiting = self.waiting.lock().unwrap();
+        waiting.push_back(Waiting {
+            thread,
+            hook,
+            dialog,
+            tribe: self.shared.current_tribe.load(Relaxed),
+            unit: self.shared.active_unit.load(Relaxed),
+        });
+        Ok(())
     }
 
     /// Whether the scripts have a function for this hook that is not left alone.
@@ -327,16 +372,24 @@ impl LuaHost {
         Ok(round)
     }
 
-    fn run(&self, hook: Hook<'_>) -> mlua::Result<Answer> {
+    fn run(&self, hook: Hook<'_>, asks: bool) -> mlua::Result<Answer> {
         let lua = &self.lua;
         let tribe = |id: u8| wrap(lua, Obj::Tribe(id));
         let unit = |slot: usize| wrap(lua, Obj::Unit(slot as u16));
         let city = |slot: usize| wrap(lua, Obj::City(slot as u16));
         let two = |a: Value, b: Value| MultiValue::from_vec(vec![a, b]);
         let one = |a: Value| MultiValue::from_vec(vec![a]);
-        let call = |name: &str, args: MultiValue| -> mlua::Result<Value> {
+        let call = |name: &'static str, args: MultiValue| -> mlua::Result<Value> {
             let f: Option<Function> = self.hooks.raw_get(name)?;
-            f.map_or(Ok(Value::Nil), |f| f.call(args))
+            let Some(f) = f else {
+                return Ok(Value::Nil);
+            };
+            // Whoever waits for what the hook gives back cannot wait for the person as well.
+            if asks && hook_tells(&hook) {
+                self.go_on(name, lua.create_thread(f)?, args)?;
+                return Ok(Value::Nil);
+            }
+            f.call(args)
         };
         let nothing = || ().into_lua_multi(lua);
         let value = match hook {
@@ -398,6 +451,7 @@ impl LuaHost {
                 let args = [unit(at)?, Value::Boolean(false), Value::Boolean(repeats)];
                 call("onActivateUnit", MultiValue::from_vec(args.into()))?
             }
+            Hook::KeyPress(code) => call("onKeyPress", one(Value::Integer(code.into())))?,
             // To give nothing back is to say no, as in ToTPP (`0x1001367a`).
             Hook::GameEnds(reason) => {
                 let answer = call("onGameEnds", one(Value::Integer(reason.into())))?;
@@ -499,6 +553,26 @@ impl LuaHost {
     }
 }
 
+/// Whether a hook only tells something, so that nobody waits for its end.
+fn hook_tells(hook: &Hook<'_>) -> bool {
+    matches!(
+        hook,
+        Hook::ScenarioLoaded
+            | Hook::Turn(_)
+            | Hook::TribeTurnBegin { .. }
+            | Hook::CitiesDone { .. }
+            | Hook::TribeTurnEnd { .. }
+            | Hook::UnitKilled { .. }
+            | Hook::CityTaken { .. }
+            | Hook::CityProduction { .. }
+            | Hook::CityFounded { .. }
+            | Hook::CityDestroyed { .. }
+            | Hook::BribeUnit { .. }
+            | Hook::ActivateUnit { .. }
+            | Hook::KeyPress(_)
+    )
+}
+
 /// The name of a hook in the scripts; none for the files themselves.
 fn hook_name(hook: &Hook<'_>) -> &'static str {
     match hook {
@@ -525,6 +599,7 @@ fn hook_name(hook: &Hook<'_>) -> &'static str {
         Hook::ChooseDefender { .. } => "onChooseDefender",
         Hook::CanFoundCity { .. } => "onCanFoundCity",
         Hook::RushPrice { .. } => "onGetRushBuyCost",
+        Hook::KeyPress(_) => "onKeyPress",
         Hook::ActivateUnit { .. } => "onActivateUnit",
         Hook::GameEnds(_) => "onGameEnds",
     }
@@ -555,7 +630,9 @@ impl ScriptHost for LuaHost {
         let answer = if depth >= DEEP {
             Ok(Answer::None)
         } else {
-            self.with_world(board, || self.run(hook))
+            // In a game of computers there is nobody to ask.
+            let asks = matches!(&board, Board::Play(world) if world.is_played());
+            self.with_world(board, || self.run(hook, asks))
         };
         if let Some(moment) = moment {
             self.shared.back_to(moment);
@@ -604,7 +681,7 @@ impl ScriptHost for LuaHost {
             for (at, said) in said.iter_mut().enumerate() {
                 let item = at as i32 - LAST_WONDER;
                 if depth < DEEP {
-                    if let Answer::Yes(may) = self.run(Hook::CanBuild { city, item })? {
+                    if let Answer::Yes(may) = self.run(Hook::CanBuild { city, item }, false)? {
                         *said = Some(may);
                     }
                 }
@@ -646,6 +723,60 @@ impl ScriptHost for LuaHost {
 
     fn forget(&self) {
         *self.kept[self.playing.load(Relaxed)].lock().unwrap() = Kept::default();
+    }
+
+    fn question(&self) -> Option<ScriptQuestion> {
+        let waiting = self.waiting.lock().unwrap();
+        let dialog = waiting.front()?.dialog;
+        let dialogs = self.shared.dialogs.lock().unwrap();
+        Some(dialogs.get(&dialog)?.question())
+    }
+
+    fn answer(&self, world: &mut WorldState, option: u16, boxes: u64) {
+        let Some(waiting) = self.waiting.lock().unwrap().pop_front() else {
+            return;
+        };
+        if let Some(d) = (self.shared.dialogs.lock().unwrap()).get_mut(&waiting.dialog) {
+            d.chosen = Some(option.into());
+            for (i, ticked) in d.boxes.iter_mut().enumerate().take(64) {
+                ticked.2 = boxes >> i & 1 != 0;
+            }
+        }
+        let others = self.waiting.lock().unwrap().len();
+        let (tribe, unit) = (&self.shared.current_tribe, &self.shared.active_unit);
+        let now = (tribe.load(Relaxed), unit.load(Relaxed));
+        tribe.store(waiting.tribe, Relaxed);
+        unit.store(waiting.unit, Relaxed);
+        self.forget_all();
+        self.shared.begin();
+        self.depth.fetch_add(1, Relaxed);
+        let gone_on = self.with_world(Board::Play(world), || {
+            self.go_on(waiting.hook, waiting.thread, MultiValue::new())
+        });
+        self.depth.fetch_sub(1, Relaxed);
+        if let Err(why) = gone_on {
+            self.trouble(1, waiting.hook, &why);
+        }
+        tribe.store(now.0, Relaxed);
+        if unit.load(Relaxed) == waiting.unit {
+            unit.store(now.1, Relaxed);
+        }
+        // Its next question comes before those of others that waited behind it.
+        let mut waiting = self.waiting.lock().unwrap();
+        waiting.rotate_left(others);
+    }
+
+    fn hold(&self, unit: Option<usize>) {
+        let unit = unit.map_or(-1, |unit| unit as i64);
+        self.shared.active_unit.store(unit, Relaxed);
+    }
+
+    fn held(&self) -> Option<usize> {
+        usize::try_from(self.shared.active_unit.load(Relaxed)).ok()
+    }
+
+    fn hears_keys(&self) -> bool {
+        self.listens(1, "onKeyPress")
     }
 
     fn plays(&self, yes: bool) {

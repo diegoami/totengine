@@ -2700,6 +2700,7 @@ impl Game {
     pub fn play_turn(&mut self) {
         self.world.scripts.plays(true);
         self.play_whole_turn();
+        self.answer_scripts_for_nobody();
         self.world.scripts.plays(false);
     }
 
@@ -2846,6 +2847,12 @@ impl Game {
                             Ok(())
                         }
                     }),
+                    [_, civ, "script-answer", option, boxes] => (civ.parse().ok())
+                        .zip(option.parse().ok().zip(boxes.parse().ok()))
+                        .map(|(c, (option, boxes))| g.answer_script(c, option, boxes)),
+                    [_, civ, "key", code, unit] => (civ.parse().ok())
+                        .zip(code.parse().ok())
+                        .map(|(c, code)| g.press_key(c, code, unit.parse().ok())),
                     [_, civ, "play-on"] => civ.parse().ok().map(|c| g.play_on(c)),
                     [_, civ, "opening-events"] => civ.parse().ok().map(|c| g.run_opening_events(c)),
                     [_, civ, "close-terrain"] => civ.parse().ok().map(|c| {

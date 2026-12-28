@@ -658,6 +658,10 @@ fn decision_json(decision: &Decision, rules: &tot_kit::Rules) -> Value {
         Decision::Ransom { id, city, gold } => json!({
             "type": "ransom", "decision": id, "city": entity(city), "gold": gold,
         }),
+        Decision::Script { id, question } => json!({
+            "type": "script", "decision": id, "title": question.title, "text": question.text,
+            "options": question.options, "boxes": question.boxes,
+        }),
         // Only against `original-units-1`, which this adapter refuses.
         Decision::Emissary {
             id, civ, key, gold, ..

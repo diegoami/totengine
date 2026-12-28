@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 
 use engine::combat::CrtRand;
-use engine::scripts::{ScriptFiles, ScriptNews};
+use engine::scripts::{ScriptFiles, ScriptNews, ScriptQuestion};
 use mlua::{
     chunk::ChunkMode, Error, Function, HookTriggers, Lua, MultiValue, Result, Table, Value, VmState,
 };
@@ -48,6 +48,24 @@ pub struct Dialog {
     pub options: Vec<(i64, String)>,
     pub boxes: Vec<(i64, String, bool)>,
     pub shown: bool,
+    /// The place of the option the person has chosen.
+    pub chosen: Option<usize>,
+}
+
+impl Dialog {
+    /// Whether there is anything to answer: one option is a button.
+    pub fn asks(&self) -> bool {
+        !self.shown && self.chosen.is_none() && (self.options.len() > 1 || !self.boxes.is_empty())
+    }
+
+    pub fn question(&self) -> ScriptQuestion {
+        ScriptQuestion {
+            title: self.title.trim().into(),
+            text: self.text.clone(),
+            options: self.options.iter().map(|o| o.1.clone()).collect(),
+            boxes: self.boxes.iter().map(|b| (b.1.clone(), b.2)).collect(),
+        }
+    }
 }
 
 pub struct Shared {
@@ -258,9 +276,10 @@ pub fn build(shared: &Arc<Shared>) -> Result<(Lua, Table, Table, Table)> {
     let way = lua.create_table()?;
     let host = host_functions(&lua, shared)?;
     let prelude = lua.load(include_str!("lua/prelude.lua"));
-    let (meta, hooks, defaults): (Table, Table, Table) =
+    let (meta, hooks, defaults, waits): (Table, Table, Table, Table) =
         prelude.set_name("=game").call((&way, host))?;
     lua.set_named_registry_value(objects::META, meta)?;
+    defaults.raw_set("waits", waits)?;
     Ok((lua, way, hooks, defaults))
 }
 

@@ -517,9 +517,8 @@ pub fn act(
             shared.dialogs.lock().unwrap().insert(id, Dialog::default());
             give(Some(Obj::Dialog(id)))
         }
-        "addText" | "addOption" | "addCheckbox" | "addImage" | "getCheckboxState" | "show" => {
-            dialog(shared, lua, name, &a)
-        }
+        "addText" | "addOption" | "addCheckbox" | "addImage" | "getCheckboxState" | "asks"
+        | "show" => dialog(shared, lua, name, &a),
         _ => Err(error(format!("civ.{name} is not known here"))),
     }
 }
@@ -552,8 +551,9 @@ fn terrain(lua: &Lua, map: u8, kind: i64, resource: i64) -> Many {
     )?)
 }
 
-/// The boxes of a script (*static*, `0x1000b137` onward). `show` gives the number of the option chosen. Nobody is asked
-/// yet: the first option is taken, as the box has it marked when it opens, and a box without options gives 0.
+/// The boxes of a script (*static*, `0x1000b137` onward). `show` gives the number of the option chosen, 0 where there is
+/// none. Where nobody can be asked the first option is taken, as the box has it marked when it opens. How the person is
+/// asked is in the prelude: the hook waits there, and comes here with the answer.
 fn dialog(shared: &Shared, lua: &Lua, name: &str, a: &Args<'_>) -> Many {
     let id = a.dialog()?;
     let mut dialogs = shared.dialogs.lock().unwrap();
@@ -567,6 +567,7 @@ fn dialog(shared: &Shared, lua: &Lua, name: &str, a: &Args<'_>) -> Many {
             .boxes
             .push((a.whole(2)?, a.text(lua, 1)?, truth(a.value(3)))),
         "addImage" => {}
+        "asks" => return one(Value::Boolean(d.asks())),
         "getCheckboxState" => {
             let which = a.whole(1)?;
             let state = d.boxes.iter().find(|b| b.0 == which).is_some_and(|b| b.2);
@@ -577,6 +578,11 @@ fn dialog(shared: &Shared, lua: &Lua, name: &str, a: &Args<'_>) -> Many {
                 return Err(error("Dialog is already closed"));
             }
             d.shown = true;
+            if let Some(chosen) = d.chosen {
+                let answer = d.options.get(chosen).map_or(0, |o| o.0);
+                (d.text, d.options) = (Vec::new(), Vec::new());
+                return one(Value::Integer(answer));
+            }
             let answer = d.options.first().map_or(0, |o| o.0);
             let title = Some(d.title.trim()).filter(|t| !t.is_empty());
             let lines = title.into_iter().chain(d.text.iter().map(String::as_str));

@@ -196,6 +196,8 @@ pub enum Hook<'a> {
         city: usize,
         price: i32,
     },
+    /// The person has pressed a key, by ToTPP's number for it.
+    KeyPress(u16),
     /// May the city build the item, by the number of its record?
     CanBuild {
         city: usize,
@@ -232,7 +234,27 @@ pub enum Answer {
 /// The unit type a city's item is, if it is one, also beyond the 128 that a byte has room for above 0. What a city builds
 /// is asked by [`WorldState::unit_item`], which reads those so in games with scripts only; this is for names.
 pub fn unit_in_item(item: i8) -> Option<usize> {
-    (item >= 0 || item < -67).then_some(usize::from(item as u8))
+    (!(-67..0).contains(&item)).then_some(usize::from(item as u8))
+}
+
+/// A box of a script that wants an answer. The options are named by their place in the list.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ScriptQuestion {
+    pub title: String,
+    /// Its lines, as many as the script gave.
+    pub text: Vec<String>,
+    /// None if only the boxes are to be ticked.
+    pub options: Vec<String>,
+    /// Boxes to tick, and whether they are ticked as the question opens.
+    pub boxes: Vec<(String, bool)>,
+}
+
+impl ScriptQuestion {
+    /// The first option with the boxes as they are, which is what Enter gives at once.
+    pub fn first_answer(&self) -> (u16, u64) {
+        let ticked = |(i, (_, on)): (usize, &(String, bool))| u64::from(*on) << i;
+        (0, self.boxes.iter().take(64).enumerate().map(ticked).sum())
+    }
 }
 
 /// What a script has for the person's screen, in order.
@@ -273,6 +295,24 @@ pub trait ScriptHost: Send + Sync {
     /// Something has changed that scripts were not told of: what was kept since [`ScriptHost::plays`] was called last is to
     /// be asked again.
     fn forget(&self) {}
+    /// The question a script waits with, the oldest first. A hook that asks the person something stops there, and the game
+    /// goes on up to the end of the order or the step it is at, where the person is asked.
+    fn question(&self) -> Option<ScriptQuestion> {
+        None
+    }
+    /// The answer to it: the place of the option, and a bit for each box that is ticked. The script goes on, and may ask
+    /// again.
+    fn answer(&self, _world: &mut WorldState, _option: u16, _boxes: u64) {}
+    /// The person has this unit in hand, or none; `None` if the scripts have it in hand no more.
+    fn hold(&self, _unit: Option<usize>) {}
+    /// The unit that is the active one for the scripts, which may have chosen it themselves.
+    fn held(&self) -> Option<usize> {
+        None
+    }
+    /// Whether the scripts have a function for the keys.
+    fn hears_keys(&self) -> bool {
+        false
+    }
     /// From here on the game itself plays, or no more. What is kept while it plays must not hang on what a person looked at
     /// in between, for a saved game is played again without the looks: a host keeps the two apart.
     fn plays(&self, _yes: bool) {}
@@ -306,6 +346,10 @@ impl fmt::Debug for Scripts {
 }
 
 impl Scripts {
+    pub(crate) fn host(&self) -> Option<&dyn ScriptHost> {
+        self.host.as_deref()
+    }
+
     /// What a city may build is to be asked again.
     pub(crate) fn forget(&self) {
         if let Some(host) = &self.host {
@@ -543,6 +587,71 @@ impl crate::player::Game {
         answer
     }
 
+    /// What a script asks the person now.
+    pub(crate) fn script_question(&self) -> Option<ScriptQuestion> {
+        self.world.scripts.host.as_ref()?.question()
+    }
+
+    /// The person's answer to [`Self::script_question`].
+    pub(crate) fn answer_script(
+        &mut self,
+        civ: u8,
+        option: u16,
+        boxes: u64,
+    ) -> Result<(), &'static str> {
+        let question = self.script_question().ok_or("no script asks anything")?;
+        if usize::from(option) >= question.options.len().max(1) {
+            return Err("the question has no such option");
+        }
+        let turn = self.world.turn;
+        self.world.scripts.wake();
+        if let Some(host) = self.world.scripts.host.clone() {
+            host.answer(&mut self.world, option, boxes);
+        }
+        self.settle_city_news();
+        self.after_scripts();
+        self.log_line(&format!("Q {turn} {civ} script-answer {option} {boxes}"));
+        self.check_endings();
+        Ok(())
+    }
+
+    /// The person presses a key that the scripts may listen to, with a unit in hand or none.
+    pub(crate) fn press_key(
+        &mut self,
+        civ: u8,
+        code: u16,
+        unit: Option<usize>,
+    ) -> Result<(), &'static str> {
+        let host = self.world.scripts.host.clone();
+        let host = host.filter(|h| h.hears_keys());
+        let host = host.ok_or("no script of this game listens to keys")?;
+        if !self.begin_turn(civ) {
+            return Err("no turn to play");
+        }
+        let turn = self.world.turn;
+        host.hold(unit);
+        self.tell_scripts(Hook::KeyPress(code));
+        self.settle_city_news();
+        self.after_scripts();
+        let unit = unit.map_or("-".into(), |u| u.to_string());
+        self.log_line(&format!("Q {turn} {civ} key {code} {unit}"));
+        self.check_endings();
+        Ok(())
+    }
+
+    /// Nobody is there: each question gets its first answer.
+    pub(crate) fn answer_scripts_for_nobody(&mut self) {
+        for _ in 0..1000 {
+            let Some(question) = self.script_question() else {
+                return;
+            };
+            let (option, boxes) = question.first_answer();
+            if self.answer_script(0, option, boxes).is_err() {
+                return;
+            }
+        }
+    }
+
     /// Lets a player read the rules again, if scripts have changed them since it last did.
     pub(crate) fn tell_rules(&mut self, civ: u8, player: &mut dyn crate::player::Player) {
         if self.rules_news >> civ & 1 != 0 {
@@ -589,6 +698,11 @@ impl WorldState {
 
     pub fn script_city_at(&self, x: u16, y: u16) -> Option<usize> {
         self.city_at(x, y)
+    }
+
+    /// Whether a person plays one of the civs.
+    pub fn is_played(&self) -> bool {
+        self.human_mask != 0
     }
 
     /// The person whose game it is. ToTPP always has one; in a game that is watched it is the civ the scenario is about,

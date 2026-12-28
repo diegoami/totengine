@@ -7,7 +7,7 @@ the original's AI (`original-units-1`).
 | Scenario | Seat | By hand | The program | Read |
 | --- | --- | --- | --- | --- |
 | The Falklands War | British | decisive victory (seed 1) | 24 of 24 on seeds 1001 to 1024, 23 of 24 on 7001 to 7024 (7003 lost). Since then the original's AI plays more like the original: 24 of 24 on 1001 to 1024 again (one of them marginal), 23 of 24 on fresh seeds 8001 to 8024 (8014 lost) | [plan](falklands/strategy.md), [diary](falklands/diary.md), [how it was judged](falklands/judged.md) |
-| The Fall of Rome, by the ToTPP rules it asks for | West Romans | not won by hand | 21 of 24 on seeds 4001 to 4024 (12 decisive); the original's AI in the same seat wins 4 of the same 24. Before, without those rules, 23 of 24 | [plan](rome/strategy.md), [diary](rome/diary.md), [how it was judged](rome/judged.md) |
+| The Fall of Rome, by the ToTPP rules it asks for | West Romans | not won by hand | 21 of 24 on seeds 4001 to 4024 (12 decisive), and 19 of the same 24 (15 decisive) since a finished unit ends the shields; the original's AI in the same seat wins 4 of the same 24. Before, without those rules, 23 of 24 | [plan](rome/strategy.md), [diary](rome/diary.md), [how it was judged](rome/judged.md) |
 
 A seat that only ends its turns loses all 24 decisively, in either scenario.
 
@@ -18,7 +18,7 @@ cargo run --release -p totui --bin totplay -- --replay=docs/play/falklands/progr
 ```
 
 ```sh
-cargo run --release -p totui --bin totplay -- --replay=docs/play/rome/program-seed4017.orders --film
+cargo run --release -p totui --bin totplay -- --replay=docs/play/rome/program-seed4019.orders --film
 ```
 
 `--features desktop --bin totdesktop` opens a window of its own. Without `--film` the watching screen has its frame. For the result alone:

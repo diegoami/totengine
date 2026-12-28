@@ -36,8 +36,8 @@ ROLES = {5: 2, 6: 3, 7: 4}
 # And worlds in which they carry 1, 2 or 3 others, most with friends on their square.
 HOLDS = {8: 1, 9: 2, 10: 3}
 HOLD_VECTORS, HOLD_REPORT = (land.EVIDENCE / f"ai-visit-land-carriers{end}" for end in ("-vectors.txt", ".json"))
-# And worlds whose ships all have a role of land units or aeroplanes.
-SHIPS = {11: 0, 12: 1, 13: 3, 14: 5, 15: 6, 16: 7}
+# And worlds whose ships all have a role of land units or aeroplanes; in the last two the warship is a submarine.
+SHIPS = {11: 0, 12: 1, 13: 3, 14: 5, 15: 6, 16: 7, 17: 0, 18: 1}
 SHIP_VECTORS, SHIP_REPORT = (land.EVIDENCE / f"ai-visit-ship-roles{end}" for end in ("-vectors.txt", ".json"))
 ROLE_VECTORS, ROLE_REPORT = (land.EVIDENCE / f"ai-visit-land-roles{end}" for end in ("-vectors.txt", ".json"))
 # What a tile may hold when a city is founded on it, but for a map transporter (bits 0x82), which `0x572e57` removes.

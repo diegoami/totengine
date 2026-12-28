@@ -1,0 +1,17 @@
+[
+  [
+    "an envoy ship fights",
+    "ship && role == Some(ROLE_DIPLOMAT)",
+    "false && ship && role == Some(ROLE_DIPLOMAT)"
+  ],
+  [
+    "a submarine fights ashore",
+    "let sub_ashore = ship\n",
+    "let sub_ashore = false\n"
+  ],
+  [
+    "a submarine never fights",
+    "            && self.map.terrain_at(to.0, to.1) != Some(crate::movement::OCEAN_TERRAIN);",
+    ";"
+  ]
+]

@@ -28,7 +28,18 @@ const LAND_ROLES: [(u32, u8); 3] = [(5, 2), (6, 3), (7, 4)];
 /// And worlds in which these land types carry so many others, most with friends on their square.
 const LAND_HOLDS: [(u32, u8); 3] = [(8, 1), (9, 2), (10, 3)];
 /// And worlds whose ships all have a role the original knows from land units and aeroplanes.
-const SHIP_ROLES: [(u32, u8); 6] = [(11, 0), (12, 1), (13, 3), (14, 5), (15, 6), (16, 7)];
+const SHIP_ROLES: [(u32, u8); 8] = [
+    (11, 0),
+    (12, 1),
+    (13, 3),
+    (14, 5),
+    (15, 6),
+    (16, 7),
+    (17, 0),
+    (18, 1),
+];
+/// From this seed on the warship is a submarine.
+const SUBMARINES: u32 = 17;
 /// The situations there, most of them with a ship to visit, and how many a seed.
 const SHIP_KINDS: [usize; 6] = [0, 7, 9, 2, 11, 1];
 const SHIP_SEED: usize = 350;
@@ -151,6 +162,10 @@ fn ship_role(seed: u32) -> Option<u8> {
 /// The staged rules of a seed of [`LAND_ROLES`], [`LAND_HOLDS`] or [`SHIP_ROLES`], and of the others as they are.
 fn rules_of(seed: u32) -> Rules {
     let mut rules = staged_rules();
+    if ship_role(seed).is_some() && seed >= SUBMARINES {
+        let rows = &mut rules.sections.get_mut("UNITS").unwrap().rows;
+        rows[usize::from(WARSHIP)][13] = "000000000001001".into();
+    }
     if let Some(role) = ship_role(seed) {
         for t in 0..rules.unit_types() {
             // Not the type that stands for all ships on the coarse map.

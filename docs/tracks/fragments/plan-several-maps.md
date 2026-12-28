@@ -216,11 +216,54 @@ With events, to turn 161 (*engine run*, seeds 3 to 5, `builtin-2`): 60 to 280 cr
 
 All of it is **policy**; how the original's AI does it is slice 6.
 
-**For a person against `builtin-2`:** it is barred by `WATCHED_ONLY`, for a saved game replays its opponents and `builtin-2` still changes. It takes: its name in `AiPolicy::parse`; the rule of `original-units-1` that an update may refuse its saves, with that sentence (`EXPERIMENTAL_CHANGED`), or a version in the name that is frozen; a choice in the start box; tests of save and load. Not needed for crossing: `builtin-1` does that now.
+**`builtin-2` stays with watched games** (the owner's decision, 2026-12-28); a person's opponents are `builtin-1` or the original's AI.
 
 > `worlds.json` (`ai/worlds.rs`, filter `worlds`), `worlds-across.json` (`crossing.rs`, `worlds`), `worlds-regions.json` (`region.rs`, `each_map_is`); `client-maps-offer.json` (`crates/totui/src/client/scenario.rs`, `maps`, target `-p totui --lib`).
 >
 > CHANGELOG: **Midgard is played on all four maps**, by you and by the computer players, who cross between the worlds; the start box still offers the first map alone.
+
+## The original's AI on several maps: what it does, and the plan (2026-12-28)
+
+Read in the unpatched program (*static*); what has native vectors is said so. Nothing here is built yet.
+
+**The loop.** `0x51b414` goes through all of the civ's units and makes each one's map the current one (`0x51b513..0x51b545`, `0x56e2c3`). What a unit asks (nearest city, landmass, neighbours, terrain rows, seed) then answers for that map: of the 235 functions that read the current map, `0x50ee31`, the unit routine, does so 215 times. No unit knows of another map until the block below.
+
+**The way across** is one block of the unit routine, `0x516a6e..0x517000`, after founding, garrison, ships and pillage and before the Go To and the search for a target. In this order:
+
+1. **By itself.** May the type go (`0x57393c`, ported) and stands it in no city: the map is chosen (`0x573e89`, ported). It goes (`0x571fa0`, ported) if the civ's policy for the landmass is 4 (`EXPAND`), else by the draw below.
+2. **On a transporter it may use** (`0x573c1f`, ported): it goes through if that was its Go To, on that map; otherwise once in 50. Its orders are cleared.
+3. **Under no Go To:** the nearest transporter it may use, at distance 5 or less (`0x5743e3(unit, 6)`); by policy 4 or the draw it gets a Go To there with the mark `=` (`0x3D`).
+4. **Building one.** A type that may (`@UNITS_ADVANCED`, field D, four bits a map), 2 to 5 tiles from its city, on ground the map does not close (`0x5706e4`) and whose byte has none of the bits `0x82`, may begin a transporter (order 11, `0x573090`, `0x57427c`, `0x574160`): the less likely the more there are of the kind, and before turn 20 once in 256.
+
+**The draw** `0x574505(unit, map)`: once in N. N is 6 for settlers and transport ships and 12 for all others, half as much again for aircraft. In a fantasy game: 32 times that before turn 20; twice, unless the unit goes from another map to the first; and half as much again, within that doubling, towards the map that a byte of the leader's row names (`0x606f80`; its meaning is not established). In a science-fiction game four times, unless the map has a higher number. Barbarians have numbers of their own. The ordinary game has only the 6 and the 12.
+
+So the original sends no armies across by plan: its soldiers trickle, more of them where the landmass's policy is 4.
+
+| What | State |
+| --- | --- |
+| May it, which map, the crossing, the transporter | ported with vectors, wired for a person's command (slice 3a) |
+| The block itself | ported and checked **over an empty table of links only** (`ai-settler-maps`, `ai-settler-maps2`) |
+| The draw `0x574505`, the nearest transporter `0x5743e3` | not ported |
+| The builder: `0x572f47`, `0x573090`, `0x57427c`, `0x574160`, order 11 and its end | not ported; a person lacks it too |
+| Tables by landmass (policy, sizes, strength) | 256 wide, as the numbers of all maps need |
+| Terrain rows, landing row, seed, fertile land in our driver (`native_ai/frame.rs`, `run.rs`) | the first map's |
+| Production | leaves out cities of another map (`map_id`), which a joined world marks 0; barred maps and the Transporter improvement not looked at |
+| `site.rs`, `strategy_tables.rs` | nearest city by map is there; a unit whose home is on another map is "not modelled" |
+| `scenario_blocker` | refuses where units live on another map |
+
+**Slices.** Each with its own vectors and breaks; a game on one map stays the same to the byte in each.
+
+| | What | Proof |
+| --- | --- | --- |
+| 6a | The driver reads the unit's own map: terrain and landing rows, seed, places. Production for cities of every map. Nobody crosses | a map played alone against the same map among four, order by order, as in slice 1b, now with `original-units-1` |
+| 6b | The draw and the nearest transporter; steps 1 to 3 wired | 2,000 native contexts each; the block's probes again with Midgard's links |
+| 6c | Strategy pass and production where maps meet: homes, counts, barred maps, the Transporter improvement | probes of the pass on four maps |
+| 6d | The builder and order 11; a person gets it with that | probes; it is the largest unknown |
+| 6e | Whole visits on Midgard, ours against the original's; then the offer | the gate of row 9 |
+
+**Warring States needs 6a alone:** no way joins its maps, all its armies stand on the first and its scripts do the rest. **Midgard** needs 6a and 6b to be played, 6c and 6d to be as the original plays it.
+
+**A correction bit is not needed** as far as seen: `original-units-1` has refused such games, and the word `all-maps` marks them. 6c may touch code that games on one map use; if anything there changes their play I ask first.
 
 **docs/evidence/mutations/README.md**
 

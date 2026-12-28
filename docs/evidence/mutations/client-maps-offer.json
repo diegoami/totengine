@@ -6,7 +6,7 @@
  ],
  [
   "the first map by itself",
-  "        let all_maps = all_maps.unwrap_or(maps > 1);",
-  "        let all_maps = all_maps.unwrap_or(false);"
+  "        let all_maps = scripts || all_maps.unwrap_or(maps > 1);",
+  "        let all_maps = scripts || all_maps.unwrap_or(false);"
  ]
 ]

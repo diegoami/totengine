@@ -36,14 +36,16 @@ fn preflight(resources: &Resources, files: &ScenarioFiles) -> Result<Preflight, 
     let (events, lua) = (files.events_of_a_new_game(), files.lua);
     let unread = files.events_unreadable;
     let all_maps = files.all_maps;
-    engine::scenario::preflight_on(
+    let mut preflight = engine::scenario::preflight_on(
         &files.bytes,
         &resources.rules,
         events,
         unread,
         lua,
         all_maps,
-    )
+    )?;
+    preflight.gaps.splice(0..0, files.not_done_yet.clone());
+    Ok(preflight)
 }
 
 /// The game nobody plays, seen from `viewer`'s side.

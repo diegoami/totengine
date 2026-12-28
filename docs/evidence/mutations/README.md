@@ -296,6 +296,7 @@ when a later fix added breakages.
 | `character-loop.json` | `crates/engine/src/native_ai.rs` | `character::` | 1 |
 | `skills-purse.json` | `crates/engine/src/skills/purse.rs` | `skills::` | 9 |
 | `skills-envoys.json` | `crates/engine/src/skills/envoys.rs` | `skills::` | 14 |
+| `file-changes.json` | `crates/totui/src/resources/sets.rs` | `sets::` (`-p totui --lib`) | 5 |
 | `client-family.json` | `crates/totui/src/resources/maps.rs` | `maps` (`-p totui --lib`) | 2 |
 | `tile-together.json` | `crates/totui/src/client/atlas.rs` | `the_pictures_of_a_tile` | 7 |
 | `ground-edges.json` | `crates/totui/src/client/mod.rs` | `native_ground_edges` | 10 |

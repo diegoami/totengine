@@ -779,6 +779,14 @@ and the pictures from there, and the preflight says so. The original does not
 do this; opened from `SCN`, such a file would play by the ordinary Rules and
 without its events. Hannibal's `Part1` works the same way.
 
+### Scenarios that change their files
+
+Some authors change a scenario's rules or events during the game: a message
+asks you to save, run a batch file and load again. Hannibal has five parts of
+this kind. ToTEngine plays only the first part yet. Others have events for each
+side or level, or several events files of which the original draws one by lot.
+The first lines of the start box say so where it matters.
+
 ### The end of a scenario
 
 Five turns before a scenario with a limit of turns ends, a box says so. When

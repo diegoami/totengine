@@ -135,6 +135,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- The start box says so when a scenario's author changes its rules or events during the game (Hannibal in five parts, eleven others), has others for your side or level, or leaves them to the lot, and ToTEngine does not do it yet.
 - **A scenario's opening** can be read in one box, page by page, before the first choice, and an entry of the list that is cut says "… more".
 - **The result of a watched scenario stays** until it is answered. It closed after 20 seconds, and the game played on.
 - **"West Romans, our character"**: when the Fall of Rome is watched, a computer player with a plan can take West Rome's seat. It sells the buildings that do not earn their keep and sends Diplomats to buy cities, what was lost first; then the original's AI plays the rest of the turn. It sees what its civilization sees and pays what a person pays. Of 60 fresh games it won 54, the original's AI in the same seat 9. ◊ in *Who plays whom*, or `--bots=original-units-1,1=character-1`.

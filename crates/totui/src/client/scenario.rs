@@ -306,6 +306,7 @@ impl Client {
                 ),
             );
         }
+        preflight.gaps.splice(0..0, files.not_done_yet.clone());
         let text = |(n, style)| engine::calendar::date_text(n, style, resources.labels.as_ref());
         let date = preflight.date.map(|start| match preflight.ends {
             Some(end) => format!("{} to {}", text(start), text(end)),

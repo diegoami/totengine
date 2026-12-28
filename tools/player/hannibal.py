@@ -180,14 +180,14 @@ class Carthage(Purse):
         """Units are bought in the steps their prices allow: a cheap one, then the dearer one on another day."""
         steps = sorted((k["cost"] * 10, i) for i, k in self.kinds.items() if k["name"] in (GUARD, ARCHER, "Carthaginian"))
         front = lambda c: self.zone(c) == "italy" and len(self.guards(self.at(c))) < 3
-        for c in sorted(self.cities, key=lambda c: (-front(c), -(c["shield_box"] or 0))):
+        for c in sorted(self.cities, key=lambda c: (-(self.wanted(c) == SHIP and len(self.fleet()) < 3), -front(c), -(c["shield_box"] or 0))):
             b = c["building"]
             if not b or "unit_type" not in b or not c["shield_box"] or self.state["civ"]["gold"] < keep + 20:
                 continue
             full, want, best = c["required"], b["unit_type"], None
-            if c["price"] and c["price"] <= cap:
+            if c["price"] and c["price"] <= (900 if self.kinds[want]["name"] == SHIP else cap):
                 best = (want, c["price"])
-            elif self.kinds[want]["name"] != GUARD and gold < 1200:
+            elif self.kinds[want]["name"] not in (GUARD, SHIP) and gold < 1200:
                 for cost, i in steps:
                     if c["shield_box"] < cost < full:
                         r = self.act("build", city=c["index"], unit_type=i).get("city") or c
@@ -215,7 +215,11 @@ class Carthage(Purse):
 
     def waiting(self, port, guards=True):
         men = [u for u in self.here(port, LAND) if self.mover(u) and u["moves_left"] > 0 and (guards or u["name"] != GUARD)]
-        return sorted(men, key=lambda u: -self.strength(u))
+        men.sort(key=lambda u: -self.strength(u))
+        # Sicily is finished before Italy gets everybody.
+        if port == MESSANA and any(self.foreign_city_at(q) for q in SICILY):
+            men = men[10:]
+        return men
 
     def cargo_of(self, port):
         """Three men: two attackers to one guard, as long as there are both."""
@@ -452,7 +456,7 @@ class Carthage(Purse):
         for c in sorted((c for c in self.cities if self.zone(c) in zones), key=lambda c: -c["size"]):
             q = self.at(c)
             f, _ = self.field(LAND, q, through=True)
-            need = 7 if q == ROME else 3 if zones == ("italy",) else 2 if q == LILYBAEUM or q == MESSANA else 1
+            need = 7 if q == ROME else 3 if zones == ("italy",) else 2
             need += need < 7 and any(self.apart(e, q) <= 2 for e in romans)
             for u in sorted((u for u in free if u["index"] not in bound and self.at(u) in f),
                             key=lambda u: (f[self.at(u)] > 3 * self.parts, self.kind(u)["defense"] < 3, f[self.at(u)]))[:need]:

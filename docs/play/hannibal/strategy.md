@@ -1,7 +1,7 @@
 # Hannibal: how Carthage wins
 
 Won by hand on the first try, 46 of 46 points, without going back ([diary](diary.md)). In the bench Carthage lost all 24 games, and the scenario
-guide has no victory in 72. The program is not written yet.
+guide has no victory in 72. `tools/player/hannibal.py` is this plan as a program, with archers from the first day ([how it is judged](judged.md)).
 
 1. **Turn 1:** take Cirta, Saguntum and Ruscino with the soldiers who stand there. That makes 15.
 2. **Sell** sewers, presses, libraries, forums, basilicas and what else costs keep, one a town and day: about 5,000 gold in three days, and the

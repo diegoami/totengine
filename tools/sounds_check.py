@@ -12,13 +12,16 @@ Executes four pieces of the unpatched civ2.bak under Unicorn and records the nam
                city, missile flag and gun;
 * production - the sound of a finished improvement or wonder, 0x4c7c3f..0x4c7d64.
 
+A fifth entry, tones, is not run but read by the script: from each of the 90 calls of the herald's answer 0x47a54b
+it follows every branch to the text shown next, and notes the key in Game.txt with the tone (Y, 0 or N).
+
 Replaced: the file test 0x411f23 (the case answers), the mixer 0x5948a6 (its file is recorded; nothing is
 heard), the disc lookup 0x52bc94/0x52be3d (none), the message pump 0x4029f0 and the wait 0x45a815.
 The pieces inside larger routines start with a frame made here, so the conditions that lead to them are read,
 not run.
 
 usage: CIVTOT_HOME=... python3 tools/sounds_check.py [--write docs/evidence/sounds.json]
-Without --write it compares with the recorded file. Needs unicorn.
+Without --write it compares with the recorded file. Needs unicorn and capstone.
 """
 import hashlib
 import json
@@ -27,6 +30,7 @@ import struct
 import sys
 from pathlib import Path
 
+import capstone
 from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_MODE_32, Uc
 from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EBP, UC_X86_REG_EIP, UC_X86_REG_ESP
 
@@ -250,6 +254,77 @@ def production(machine):
     return result
 
 
+ANSWER, AUDIENCE, APPEND, ADD_NUMBER = 0x47A54B, (0x448000, 0x454000), 0x4094F0, 0x40CEC0
+TONES = {2: "Y", 3: "0", 4: "N"}
+# Keys put together from parts. The parts, the bounds of the draws and the fixed numbers were read by hand.
+ENDINGS = {"PROVOKE": "012", "PERHAPSSECRET": "01", "PERHAPSTHROWIN": "01", "TRIBUTE": "012389"}
+STEMS = {"HATE": "NOTORIOUS", "BIG": "NOTORIOUS", "SMALL": "NOTORIOUS"}
+# Here the key is put together before the call.
+BEFORE = {0x44C4DB: "PERHAPSTHROWIN", 0x44D282: "PROVOKE", 0x44DDC1: "PROVOKE"}
+
+
+def tones(memory):
+    first, last = AUDIENCE
+    engine = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    engine.skipdata = True
+    code = list(engine.disasm(memory[first - BASE:last - BASE], first))
+    index = {i.address: n for n, i in enumerate(code)}
+
+    def key(at):
+        word = memory[at - BASE:at - BASE + 40].split(b"\0")[0].decode("latin1")
+        return word if len(word) > 2 and word.isalnum() and word == word.upper() else None
+
+    def pushed(i):
+        return key(int(i.op_str, 16)) if i.mnemonic == "push" and i.op_str.startswith("0x5d") else None
+
+    def reached(start):
+        found, seen, open_ends = {}, set(), [(start, None)]
+        while open_ends:
+            n, word = open_ends.pop()
+            while (n, word) not in seen:
+                seen.add((n, word))
+                i = code[n]
+                if pushed(i):
+                    word, where = pushed(i), i.address
+                    found_at = where
+                if i.mnemonic == "ret" or i.mnemonic == "call" and (word or i.op_str == hex(ANSWER)):
+                    if word:
+                        found[word] = found_at
+                    break
+                if i.mnemonic == "jmp":
+                    if not i.op_str.startswith("0x"):
+                        break
+                    n = index[int(i.op_str, 16)]
+                    continue
+                if i.mnemonic.startswith("j"):
+                    open_ends.append((index[int(i.op_str, 16)], word))
+                n += 1
+        return found
+
+    result, calls, used = {}, {}, set()
+    for n, i in enumerate(code):
+        if i.mnemonic != "call" or i.op_str != hex(ANSWER):
+            continue
+        tone = TONES[int(code[n - 1].op_str, 0)]
+        if i.address in BEFORE:
+            keys = [BEFORE[i.address]]
+        else:
+            found = reached(n + 1)
+            used.update(found.values())
+            keys = sorted(found)
+        full = [STEMS.get(k, "") + k + e for k in keys for e in ENDINGS.get(k, [""])]
+        calls[hex(i.address)] = [tone, full]
+        for k in full:
+            result.setdefault(k, set()).add(tone)
+    # A second answer while the first still plays is ignored (0x47a5ba..0x47a5df): 0x453761 comes before this one.
+    result["DOODY"] = {"Y"}
+    calls["0x453761"][1] = ["DOODY", "DOODYALLY"]
+    assert all(len(t) == 1 for t in result.values()), result
+    shown = {k: [hex(i.address) for i in code if pushed(i) == k and i.address not in used] for k in result}
+    return {"keys": {k: min(t) for k, t in sorted(result.items())}, "calls": calls,
+            "the same key without an answer": {k: v for k, v in sorted(shown.items()) if v}}
+
+
 def main():
     home = os.environ.get("CIVTOT_HOME")
     if not home:
@@ -257,7 +332,7 @@ def main():
     memory, digest = image(Path(home) / "civ2.bak")
     machine = Machine(memory)
     report = {"scope": __doc__.split("\n\nusage")[0], "civ2.bak sha256": digest, "play": play(machine),
-              "attack": attack(machine, Path(home)), "fall": fall(machine), "production": production(machine)}
+              "attack": attack(machine, Path(home)), "fall": fall(machine), "production": production(machine), "tones": tones(memory)}
     out = json.dumps(report, indent=1, sort_keys=False) + "\n"
     if len(sys.argv) == 3 and sys.argv[1] == "--write":
         Path(sys.argv[2]).write_text(out)

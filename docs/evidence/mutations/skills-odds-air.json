@@ -1,0 +1,7 @@
+[
+ ["nobody rises to meet it", "&& Self::city(obs, at).is_some() {\n            defense *= if flies(&ka) { 2 } else { 4 };", "&& Self::city(obs, at).is_some() {\n            defense *= if flies(&ka) { 1 } else { 1 };"],
+ ["a helicopter fights back in full", "            defense -= defense / 2;\n", ""],
+ ["ships do not shoot at aircraft", "defense = defense * if ka.one_shot { 10 } else { 6 } / 2;", "defense = defense * if ka.one_shot { 2 } else { 2 } / 2;"],
+ ["a ship in port as at sea", "let ashore = Self::city(obs, at).is_some()\n            || seen", "let ashore = false && Self::city(obs, at).is_some()\n            && seen"],
+ ["battles in the air as on land", "if ka.domain == DOMAIN_AIR {\n            return", "if ka.domain == 9 {\n            return"]
+]

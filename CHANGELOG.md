@@ -22,6 +22,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- In new games of scenarios with sixteen kinds of ground (made for ToTPP: Hannibal, the American War, Napoléon, Caesar, Warring States) whales, wheat, iron and the other special resources give what their own rows of the rules say. They were read from the wrong rows, and cities went hungry that the author had fed.
 - **A slow computer can no longer change a game with scripts.** The clock that stops a script without an end could cut an honest one short on a very busy machine; the game then went another way, and a saved game might not load. Scripts are now stopped by counted work alone, the same everywhere. Where only the clock can stop one, after two minutes, the game ends with a sentence and the last save before it still loads.
 - In new games of scenarios whose land units carry others, the Boer War and the Fall of Rome among them, the computer orders these as the original does, and those asleep on one that falls wake up.
 - In new games the barbarians' cities bring them no taxes, as in the original. They used to grow rich and buy units.
@@ -137,6 +138,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **"British, our character"**: when the Falklands War is watched, a computer player that strikes from the air can take the British seat. Its aircraft attack what they can beat, only as far as they can come home from, and a helicopter takes a town that nobody holds; the original's AI does the rest. Of 24 fresh games it won 23, the original's AI in the same seat 8.
+- **`builtin-2` takes strong cities better**: it buys soldiers by the garrisons they will meet and storms in waves.
 - The start box says so when a scenario's author changes its rules or events during the game (eleven scenarios beside Hannibal) or leaves them to the lot, and ToTEngine does not do it yet.
 - **A scenario's opening** can be read in one box, page by page, before the first choice, and an entry of the list that is cut says "… more".
 - **The result of a watched scenario stays** until it is answered. It closed after 20 seconds, and the game played on.
@@ -144,7 +147,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **The American Revolution won by hand as the British**, a marginal victory with 28 points: plan, diary and recorded game in `docs/play/independence`.
 - **A better computer player of our own to watch, `builtin-2`**: it guards its border cities, gathers its armies and weighs its battles, and spends its gold. In one seat among the original's AI it ends with about three times the points of `builtin-1`. For scenarios nobody plays yet: `totplay --watch=FallRome/ROMFALL.scn --seed=1081 --bots=original-units-1,7=builtin-2 --follow=Huns`, or a click on a seat in *Who plays whom*.
 - **Midgard has the pictures of the fantasy game** for its units, cities and people; older saved games show them too.
-- **Hannibal won by hand as the Carthaginians**, a decisive victory with all 46 points, by the ToTPP rules the scenario asks for; no computer player had won it. The plan, the diary and the recorded game are in `docs/play/hannibal`, and `tools/player/hannibal.py` is a program that follows the plan: it wins 24 of 24 fresh games, 23 of them with every point, where the original's AI in the same seat wins none. These wins were against the first of the scenario's five parts; with all of them it won 4 of 4 in a first look. To watch: `--replay=docs/play/hannibal/program-seed9401.orders`.
+- **Hannibal won by hand as the Carthaginians**, a decisive victory with all 46 points, by the ToTPP rules the scenario asks for; no computer player had won it. The plan, the diary and the recorded game are in `docs/play/hannibal`, and `tools/player/hannibal.py` is a program that follows the plan: it wins 24 of 24 fresh games, 23 of them with every point, where the original's AI in the same seat wins none. These wins were against the first of the scenario's five parts; with all of them it won 4 of 4 in a first look. To watch: `--replay=docs/play/hannibal/program-seed9402.orders`.
 - **A program that wins the Fall of Rome as the West Romans** (`tools/player/rome.py`), by the ToTPP rules the scenario asks for: 21 of 24 fresh games, where the original's AI in the same seat wins 4. Its best game can be watched: `--replay=docs/play/rome/program-seed4021.orders`.
 - **The list of events in your own game**: what your civilization saw and heard while the others moved, against either computer player, with the scenario's messages and your cities' news, every name in its owner's colour; a click goes there. Boxes open only where something is asked.
 - **Who is who on your own map**: cities stand over their garrisons with their size and a plate in their owner's colour, units bear a shield with orders, health and stack, and a civilization has the same colour everywhere.

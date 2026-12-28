@@ -272,7 +272,7 @@ impl Side {
 }
 
 /// A date with its turn. Some scenarios' calendar counts nothing but turns ("Turn 2").
-fn dated(date: Option<String>, turn: i16) -> String {
+pub(super) fn dated(date: Option<String>, turn: i16) -> String {
     let turn = format!("Turn {turn}");
     match date {
         Some(date) if date != turn => format!("{date} · {turn}"),
@@ -378,11 +378,20 @@ pub(super) fn list_the_others(mut entries: Entries, most: usize, beats: &mut Vec
 
 /// Something worth telling, at one step of the round.
 #[derive(Debug, Clone)]
-struct Event {
-    step: usize,
-    at: (u16, u16),
-    weight: i32,
-    kind: EventKind,
+pub(super) struct Event {
+    pub(super) step: usize,
+    pub(super) at: (u16, u16),
+    pub(super) weight: i32,
+    pub(super) kind: EventKind,
+}
+
+impl Event {
+    pub(super) fn fight(&self) -> Option<&Fight> {
+        match &self.kind {
+            EventKind::Battle(f, _) => Some(f),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -392,7 +401,7 @@ pub(super) enum EventKind {
     /// So many units of a civ close in on a city.
     Army(u8, usize, String),
     /// Two civs, the first one's doing, stand otherwise to each other.
-    Pact(u8, u8, Pact),
+    Pact(u8, u8, Standing),
 }
 
 /// An entry for the list of events, at one step of the round.
@@ -600,8 +609,8 @@ impl Client {
         let beat = loop {
             match w.show.beats.pop_front() {
                 None => return false,
-                Some(Beat::List(item)) => w.chronicle.push(&w.show.head.when, item),
-                Some(Beat::Decide) => w.chronicle.decide(),
+                Some(Beat::List(item)) => self.chronicle.push(&w.show.head.when, item),
+                Some(Beat::Decide) => self.chronicle.decide(),
                 Some(beat) => break beat,
             }
         };
@@ -648,8 +657,8 @@ impl Client {
         let Some(w) = self.watch.as_mut() else { return };
         for beat in std::mem::take(&mut w.show.beats) {
             match beat {
-                Beat::List(item) => w.chronicle.push(&w.show.head.when, item),
-                Beat::Decide => w.chronicle.decide(),
+                Beat::List(item) => self.chronicle.push(&w.show.head.when, item),
+                Beat::Decide => self.chronicle.decide(),
                 _ => {}
             }
         }
@@ -875,6 +884,7 @@ impl Client {
                         at: None,
                         parts,
                         then: None,
+                        whole: None,
                     }));
                 }
                 (card, _) => beats.extend(card),
@@ -906,32 +916,14 @@ impl Client {
     /// A scenario event's words, as a card after the round it came with; it is in the log at once.
     pub(in crate::client) fn tell_event(&mut self, words: &str) {
         let lines = card_lines(words);
-        let mut names = Vec::new();
-        for civ in 0..8 {
-            let (plural, adjective) = self.civ_words(civ);
-            names.extend([(plural, civ), (adjective, civ)]);
-        }
-        let item = Item {
-            sign: Sign::Event,
-            civ: None,
-            at: None,
-            parts: Vec::new(),
-            then: None,
-        };
-        if let Some(w) = self.watch.as_mut().filter(|_| !lines.is_empty()) {
-            // A scrap in a scenario's table of names is none.
-            names.retain(|n| n.0.chars().count() > 2);
-            names.extend(w.show.towns.iter().map(|t| (t.name.clone(), t.owner)));
-            // The place is that of the first city it names.
+        if !lines.is_empty() {
             let words = lines.join(" ");
-            let found = (w.show.towns.iter())
-                .filter_map(|t| Some((words.find(&t.name).filter(|_| !t.name.is_empty())?, t.at)))
-                .min();
-            w.show.beats.push_back(Beat::List(Item {
-                at: found.map(|f| f.1),
-                parts: coloured(&words, &names),
-                ..item
-            }));
+            // The place is that of the first city it names.
+            let at = self.named_place(&words);
+            let item = Item::new(Sign::Event, None, at, coloured(&words, &self.known_names()));
+            if let Some(w) = self.watch.as_mut() {
+                w.show.beats.push_back(Beat::List(item));
+            }
         }
         if let Some(w) = self.watch.as_mut() {
             let told = w.speed != Speed::Fastest || w.travel.heed;
@@ -1197,19 +1189,19 @@ impl Client {
 
     /// " at Lutetia", " near Lutetia", or nothing where no city is.
     fn place_parts(&self, at: (u16, u16)) -> Vec<Part> {
-        let Some(show) = self.watch.as_ref().map(|w| &w.show) else {
-            return Vec::new();
-        };
-        let (word, town) = match (show.town(at), show.town_near(at, 5)) {
-            (Some(t), _) => (" at ", t),
-            (None, Some(t)) => (" near ", t),
-            _ => return Vec::new(),
+        let towns = self.known_towns();
+        let near = towns.iter().map(|t| (distance(t.at, at), t));
+        let near = near.filter(|n| n.0 <= 5).min_by_key(|n| n.0);
+        let (word, town) = match near {
+            Some((_, t)) if t.at == at => (" at ", t),
+            Some((_, t)) => (" near ", t),
+            None => return Vec::new(),
         };
         vec![plain(word), of(town.owner, town.name.as_str())]
     }
 
     /// The entries that a round's events make. Attacks of one civ on another at one place are one entry.
-    fn entries_of(&self, events: &[Event], follow: Follow) -> Entries {
+    pub(super) fn entries_of(&self, events: &[Event], follow: Follow) -> Entries {
         let mut out = Entries::default();
         let mut fights: BTreeMap<_, (i32, Vec<(usize, &Fight)>)> = BTreeMap::new();
         for e in events {
@@ -1221,6 +1213,7 @@ impl Client {
                 at: Some(e.at),
                 parts,
                 then: None,
+                whole: None,
             };
             let item = match &e.kind {
                 EventKind::Battle(f, _) => {
@@ -1274,14 +1267,16 @@ impl Client {
                         ]
                     };
                     match now {
-                        Pact::War => entry(Sign::War, Some(*by), join("go", " to war with ")),
-                        Pact::CeaseFire => entry(
+                        Standing::War => entry(Sign::War, Some(*by), join("go", " to war with ")),
+                        Standing::CeaseFire => entry(
                             Sign::Treaty,
                             Some(*by),
                             join("agree", " on a cease-fire with "),
                         ),
-                        Pact::Peace => entry(Sign::Treaty, Some(*by), join("make", " peace with ")),
-                        Pact::Alliance => {
+                        Standing::Peace => {
+                            entry(Sign::Treaty, Some(*by), join("make", " peace with "))
+                        }
+                        Standing::Alliance => {
                             entry(Sign::Treaty, Some(*by), join("form", " an alliance with "))
                         }
                     }
@@ -1348,14 +1343,16 @@ impl Client {
                 words.push(plain(format!(" {}{}", up.verb(word), down.between(" "))));
                 words.push(of(foe, down.named.as_str()));
                 words.extend(place);
-                words.push(plain(if attack && won * 2 <= n {
-                    // One was enough.
-                    format!(" after {n} attacks")
-                } else if attack {
-                    format!(": {won} of {n} attacks won")
-                } else {
-                    format!(": {} of {n} attacks fail", n - won)
-                }));
+                words.push(plain(
+                    if attack && won * 2 <= n || !attack && won * 2 >= n {
+                        // One was enough, or did not help.
+                        format!(" after {n} attacks")
+                    } else if attack {
+                        format!(": {won} of {n} attacks won")
+                    } else {
+                        format!(": {} of {n} attacks fail", n - won)
+                    },
+                ));
                 (civ, words)
             };
             for (step, _) in &all {
@@ -1367,6 +1364,7 @@ impl Client {
                 at: Some(at),
                 parts,
                 then: Some((winner, words)),
+                whole: None,
             };
             out.items.push(Listed {
                 step: *step,

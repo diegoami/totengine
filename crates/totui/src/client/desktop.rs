@@ -1215,6 +1215,7 @@ mod tests {
         let f = tests::Fixture::new();
         let mut client = f.client();
         tests::start(&mut client);
+        tests::unlisted(&mut client);
         tests::dirty_scene(&mut client, 16);
         let turn = client.view().unwrap().observation.turn;
         let press = |client: &mut Client, id: u64, code: Keycode, ctrl: bool| {

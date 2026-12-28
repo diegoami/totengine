@@ -165,7 +165,7 @@ offer them too ([below](#experimental-scenario-play)).
   cities and of trade that ended with a city's fall. Of the others you hear when they begin, change, give up
   or finish a wonder, move their capital, split or perish; and of their treaties, wars and conquests as long as you have an
   embassy with one of the two, Marco Polo's Embassy or the United Nations, and of your allies' in any case. It is kept in
-  **World > Messages**. **Advisors > Known contacts** (F3) shows how you stand with each.
+  **World > Messages**. **Advisors > Foreign Minister** (F3) shows how you stand with each.
 
 A game you began before these talks of allies and advances were there goes on without them.
 
@@ -185,8 +185,7 @@ top, then a stone **top band** with the status panel (population,
 cities/units and the date, gold with your rates, research), the info panel
 (mode, the tile under the pointer, the selected unit, the end-of-turn
 prompt and the scroll keys) and the **circular overview** of the known
-world, with the map full width below. On wide (16:9-and-wider) windows a
-side column at the right shows the latest messages in full.
+world, with the map below and the list of events at its right.
 
 Every map command is in the menu bar with its key: **Game** (save, load,
 new game, Settings, Keys, Close client), **Kingdom** (rates, revolution,
@@ -194,13 +193,36 @@ Cities), **View** (Moving/Viewing, center, zoom, full screen), **Orders**
 (found city, wait, skip, activate, end turn), **Advisors** (reports and
 science), **World** (world reports, Messages) and **Civilopedia**. An
 entry that cannot run right now is greyed out and says why. **F10** opens
-the menu bar from the keyboard.
+the menu bar from the keyboard; the arrow keys move in it, and the underlined
+letter of an entry picks it. The words are Test of Time's own where it has the
+entry. The line at the right end says whose game it is, the date, the turn, and
+in a scenario with a last turn how many there are.
 
 ![ToTEngine today — the map screen after founding a city: menu bar, the top band with population, date, gold, rates and research on the left, the mode, location and end-of-turn prompt in the middle, the circular overview on the right, and the map full width below](manual/screenshots/map.png)
 
-On wide windows the messages join as their own column:
+**The list of events** at the right tells what your civilization saw and heard
+while the others moved: fights, cities taken, wars and treaties, what their
+Diplomats did to you, then the news of your own cities and the scenario's
+messages, under one heading for each of your turns. Every name is written in
+its owner's colour, a fight's winner is named first and in bold, and a last
+line counts the cities you lost and the units that fell. What you could not
+see is not told. A click on an entry goes to its place, marked in white, and
+opens a long message whole; the wheel or Page Up and Page Down go back.
+Nothing else opens a box unless it asks you something. **View > Hide the list
+of events** gives the room to the map; then the messages open as boxes, as in
+the original, and on wide windows the latest ones stand in their own column:
 
 ![ToTEngine today — the same map at a wide window size, with the messages column at the right below the band](manual/screenshots/map-wide.png)
+
+**Who is who.** Every civilization has one colour, in your own game and in one
+you watch: on the shields, the city names, the overview and the list of events.
+A city stands over its garrison, with its size at the left and its name on a
+plate; the number after one of your cities' names counts your units inside.
+The shield of a unit shows its health and, on your own, the letter of its
+orders: **F** fortified, **S** asleep, **G** on its way, **R**, **I**, **M**,
+**O**, **P** and **E** at work, **\*** automated, **-** none. A second shield
+behind it means more units on the tile. Of a garrison you see only the unit
+that waits for its order; the city window has them all.
 
 ### Units: selecting and moving
 
@@ -575,9 +597,9 @@ never do, as in the original.
   irrigation and mines, and some other land dries out. It happens again and
   again until enough is cleaned. Solar Plants, anyone's, slow it down.
 
-Pollution near a city is one line in **World > Messages**. A meltdown, the
-warning and the warming itself also open a **Newspaper** box, one a turn at
-most; if more than three plants melt down at once, the box says how many
+Pollution near a city is one line in the list of events and in **World >
+Messages**. Without that list a meltdown, the warning and the warming itself
+also open a **Newspaper** box, one a turn at most; if more than three plants melt down at once, the box says how many
 more there are. The words come from your installation's `Game.txt`.
 Some scenarios switch pollution off. A few saved games that resume the original's own
 round do not pollute at all.
@@ -606,9 +628,19 @@ round do not pollute at all.
 
 ![ToTEngine today — the F1 city status report with the report switcher, one row per city and sorting](manual/screenshots/report-cities.png)
 
+### Questions and boxes
+
+A box opens only where you are asked something, or where you have just done
+something that needs a word. It is as large as its words and stands at a corner
+of the map, clear of the unit or city it is about, with the answers right below.
+Lists and forms (research, production, rates, reports) keep their window. When a
+question must be answered before you go on, as a ransom or an emissary's demand,
+the **Game** menu opens over it (a click, or **F10**) to save or load; a saved
+game asks it again.
+
 ### Messages and help
 
-- **?** (or **Game > Keys…**) shows the keyboard help with every
+- **?** (or **Game > Keys**) shows the keyboard help with every
   supported original key and the ToTEngine additions.
 - **Messages** (World menu) lists every notice of the session, newest
   first. Messages are display-only; they are not part of saved games.

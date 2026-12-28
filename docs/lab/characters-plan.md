@@ -218,3 +218,37 @@ Fixed here before anything is built. Always the character in West Rome's seat ag
 - If slice 2 falls, the plan does not carry over to this AI, and that is the answer.
 
 Watched seats only. A game a person plays against a character needs the sheet's name in the save, which is not done without the owner's word.
+
+### Slice 2: tuning, and what is judged
+
+*Engine runs*, seeds 6001 to 6060, West Rome's seat; the code is `purse` and `envoys` (`crates/engine/src/skills/`). `original-units-1` in the seat on the same seeds: 7 of 60 won, 28.9 points on average.
+
+| Reserve | Diplomats | Gold for a point | Won of 60 | Mean points | Mean difference |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 300 | 14 | 600 | 52 | 44.6 | +15.7 |
+| 0 | 14 | 600 | 49 | 43.0 | +14.1 |
+| 1000 | 14 | 600 | 49 | 41.7 | +12.8 |
+| 2500 | 14 | 600 | 45 | 40.6 | +11.7 |
+| 300 | 14 | 300 | 33 | 35.4 | +6.5 |
+| 300 | 14 | 1200 | 51 | 44.0 | +15.1 |
+| 300 | 7 | 600 | 40 | 37.0 | +8.1 |
+| **300** | **24** | **600** | **57** | **47.8** | **+18.9** |
+| 300 | 40 | 600 | 57 | 46.1 | +17.2 |
+| 300 | 24 | 900 | 57 | 48.2 | +19.3 |
+
+- **A trick that was taken out.** The first version sold whatever stood in a city, and won 54 of 60 with 14 Diplomats. In the game that was looked at (seed 6001) 28,910 of its 54,280 gold from sales came from buildings sold in the same city for a second time or oftener. The original's AI finishes a building for one gold a shield and less, a person for two and more, and a sale brings one: so gold was made out of a computer's discount. Now only what a city had when it became ours is sold. All lines above are without the trick.
+- **What is left of the computer's advantages** is what `original-units-1` has in the same seat too: its own purchases at its own price, and its rows of shields.
+- **A rule that is harder on the character than on a person**, and is left as it is: a computer's civ incites a city only with twice the price in its treasury and without a treaty with the owner, and pays once.
+
+**Judged is**, fixed before its games, this sheet:
+
+```text
+character-1
+scenario a2b27539c016dd77
+1 purse 300
+1 envoys 24
+1 pays 600
+1 sells 2 3 4 5 6 9 11 14 15 23 24 25 28 34
+```
+
+on seeds 6101 to 6160 against `original-units-1` in the seat, both played on the build that has the coming change of the original's unit AI. The criterion is the one above: at least 3 points more on average with *chance alone* under 0.01.

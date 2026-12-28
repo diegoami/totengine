@@ -158,6 +158,13 @@ Rows for `docs/evidence/mutations/README.md` (the first is there with 9):
 | `character-purchases.json` | `crates/engine/src/native_ai/production/purchases.rs` | `native_purchase_leaves` | 2 |
 | `character-loop.json` | `crates/engine/src/native_ai.rs` | `character::` | 1 |
 
+**Slice 2, the skills.** `crates/engine/src/skills/purse.rs` sells buildings that do not earn their keep, only those a city came with; `skills/envoys.rs` has Diplomats walk to cities, ask and buy, first what was lost. Any policy may call them. Two lines more in a sheet, `pays P` and `sells B...`. `Closer` has three fields more: what each building would sell for, what a city asks a Diplomat of ours beside it, and with whom a treaty forbids harm. A computer's city may now sell by an order as a person's does; no policy but this one gives it.
+
+| List | File | Test filter | Breakages |
+| --- | --- | --- | --- |
+| `skills-purse.json` | `crates/engine/src/skills/purse.rs` | `skills::` | 9 |
+| `skills-envoys.json` | `crates/engine/src/skills/envoys.rs` | `skills::` | 13 |
+
 ## Texts for the shared files
 
 **`CHANGELOG.md`** (Unreleased): **A bot for each civilization** when a scenario is watched, in both clients: the original's AI or ToTEngine's own, with signs in the legend (row 32).

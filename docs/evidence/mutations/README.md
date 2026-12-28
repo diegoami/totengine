@@ -489,6 +489,9 @@ when a later fix added breakages.
 | `on-the-ground.json` | `crates/totui/src/client/ground.rs` | `on_the_ground` (`-p totui --lib`) | 7 |
 | `kyokujitsu.json` | `crates/totui/src/resources/sets.rs` | `kyokujitsu` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 2 |
 | `kyokujitsu-pictures.json` | `crates/totui/src/client/maps.rs` | `kyokujitsu` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 1 |
+| `readmes.json` | `crates/totui/src/resources/readme.rs` | `readme` (`-p totui --lib`) | 4 |
+| `meant-sides.json` | `crates/totui/src/client/scenario.rs` | `side` (`-p totui --lib`) | 1 |
+| `own-events-in-place.json` | `crates/totui/src/resources.rs` | `resources::sets` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 1 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

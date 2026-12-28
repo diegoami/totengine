@@ -67,17 +67,11 @@ class Road(hannibal.Carthage):
     def islanders(self):
         return [u for u in self.units if self.zone(u) == "sicily" and self.fighter(u)]
 
-    def waiting(self, port, guards=True):
-        """Eight men stay in Sicily until Lilybaeum is ours, for its time comes late and nobody else would be there."""
-        men = super().waiting(port, guards)
-        if port == MESSANA and not self.city_at(LILYBAEUM) and self.part >= 2:
-            stay = {u["index"] for u in sorted(self.islanders(), key=lambda u: -self.strength(u))[:8]}
-            men = [u for u in men if u["index"] not in stay]
-        return men
-
     def shipping(self):
+        """Lilybaeum's time comes late. When nobody has taken it eight turns after that, ships fetch ten men back from Italy.
+        (Keeping eight men in Sicily from the start was tried: 16 games of 18 won, where the program without it won all 36.)"""
         super().shipping()
-        if not self.due(LILYBAEUM) or self.part < 4 or len(self.islanders()) >= 8 or not self.city_at(MESSANA) or not self.city_at(RHEGIUM):
+        if not self.due(LILYBAEUM) or self.part < 4 or self.state["turn"] < (self.began or {}).get(4, 0) + 8 or len(self.islanders()) >= 8 or not self.city_at(MESSANA) or not self.city_at(RHEGIUM):
             return
         for u in sorted((u for u in self.units if self.zone(u) == "italy" and self.fighter(u) and self.fit(u) and u["moves_left"] > 0),
                         key=lambda u: self.apart(self.at(u), RHEGIUM))[:10]:

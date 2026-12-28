@@ -60,9 +60,13 @@ impl HumanSession {
     }
 
     fn talks_forbidden(&self, other: u8) -> bool {
+        let world = &self.game.world;
+        let hook = crate::scripts::Hook::Negotiation {
+            talker: self.human,
+            listener: other,
+        };
         self.game.events.as_ref().is_some_and(|events| {
-            let world = &self.game.world;
-            world.talk_forbidden(events, self.human, other)
+            world.talk_forbidden(events, self.human, other) || !world.scripts_would_allow(hook)
         })
     }
 

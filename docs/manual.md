@@ -706,10 +706,26 @@ saved turn: your map, what your units have left to move, and the events
 that have already happened. Keep the save in the scenario's own folder.
 Where a save cannot resume, the preflight says why. What the preflight will tell you about: opponents are
 played by ToTEngine's own AI rather than the original's; some event
-actions are missing; Lua scripts are not run; in multi-map scenarios
-only the first map is played. Warring States says that it cannot be played
-as it was meant: its cities lie on a second map, and only its Lua scripts
-bring their new units to the first and hand over a city that falls.
+actions are missing; in multi-map scenarios only the first map is played.
+Warring States says that it cannot be played as it was meant: its cities
+lie on a second map, and only its Lua scripts bring their new units to the
+first and hand over a city that falls.
+
+**Scripts** (experimental). Scenarios made for the community's patch ToTPP can
+bring Lua scripts, an `events.lua` and files beside it. A new game runs them;
+one saved before ToTEngine could, goes on without. They run shut in: a script
+sees its scenario's own text files and nothing else of your computer, cannot
+write a file or start a program, and is stopped if it does not come to an end.
+If one fails, a box says which and why, and the game goes on. So far they are
+told that the scenario has begun, that a turn begins, of battles, of cities won
+and lost and of what they make; they can forbid talks and civil wars, say what a
+city may build, take over battles, call off the end of the game, and change the
+world and its rules. In these games your cities do their work at the start of
+your turn. A script can ask you something in a box: mark an option with the
+arrow keys, tick what is to be ticked, and Enter answers. It also hears the keys
+you press on the map, by which many scenarios have menus, help and special
+orders; the scenario's own notes say which. The digits above the letters are the
+script's there, and units move by the keypad.
 Starting a scenario replaces a running
 game, and its checkpoints re-verify the scenario file on load.
 
@@ -775,6 +791,13 @@ Enter watches, Esc goes back and keeps the choice. While you watch, the list
 shows each one's sign. ToTEngine's own AI knows no treaties: when it attacks a
 civilization it is at peace with, the two are at war. This is for watching only;
 a game you play has one kind of opponents.
+In the Fall of Rome the West Romans have a third, ◊ **West Romans, our character**: the original's AI with a plan of
+ours before it. Each turn it sells buildings that do not earn their keep and sends Diplomats who buy cities, first those
+it lost; then the original's AI has the turn. It sees what its civilization sees and pays what a city asks. In 60 games
+that it had not been tuned on it won 54, the original's AI in the same seat 9. It is for watching only, and it is not
+the original's AI. **◊ All characters** chooses it in one click.
+On the command line it is `--bots=original-units-1,1=character-1`.
+
 The setup screen has the same page for a new world, **Who plays whom when
 watched…**, where the civilizations are still numbers.
 

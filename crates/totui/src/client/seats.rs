@@ -167,9 +167,13 @@ pub(super) fn buttons(page: &Page) -> Vec<Button> {
         button(212. + i as f64 * step, 196., step - 8., label, what)
     };
     let mut out: Vec<Button> = heads.into_iter().enumerate().map(head).collect();
-    for (i, (civ, ..)) in page.civs.iter().enumerate() {
+    for (i, (civ, name, _)) in page.civs.iter().enumerate() {
         let bot = page.lineup.of(*civ);
-        let label = format!("{} {}", sign(bot), watch::bot_name(bot));
+        // A character is one civilization's and bears its name.
+        let label = match bot {
+            AiPolicy::Character1 => format!("{} {name}, our character", sign(bot)),
+            _ => format!("{} {}", sign(bot), watch::bot_name(bot)),
+        };
         let y = FIRST + i as f64 * STEP;
         out.push(button(516., y, 296., label, Choice::Civ(*civ)));
     }
@@ -193,8 +197,8 @@ pub(super) fn draws(page: &Page, draws: &mut Vec<Draw>) {
         "peace with it ends there. It builds no wonders, ships or aircraft.",
     ];
     if page.characters != 0 {
-        notes.push("A character (◊) is ours too: the original's rules with settings of ours for");
-        notes.push("this civilization. It is not the original's AI.");
+        notes.push("A character (◊) is ours too: the original's AI, and a plan of ours for this");
+        notes.push("civilization before it. It is not the original's AI. It has no secret help.");
     }
     for (i, words) in notes.into_iter().enumerate() {
         let y = y + i as f64 * 19.;

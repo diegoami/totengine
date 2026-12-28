@@ -1,0 +1,37 @@
+[
+ [
+  "the opening round works the cities",
+  "self.world.turn != self.world.scripts.round.opening && ",
+  ""
+ ],
+ [
+  "the turn before is not ended",
+  "        self.end_scripted_turn();\n        self.world.turn_of_scripts",
+  "        self.world.turn_of_scripts"
+ ],
+ [
+  "nobody hears that the cities are done",
+  "        self.tell_scripts(Hook::CitiesDone { turn, civ });\n",
+  ""
+ ],
+ [
+  "nobody hears of the end",
+  "            self.tell_scripts(Hook::TribeTurnEnd { turn, civ });\n",
+  "            let _ = (turn, civ);\n"
+ ],
+ [
+  "the last one stays active",
+  "        self.world.scripts.active = None;\n",
+  ""
+ ],
+ [
+  "whose turn it is, is not known",
+  "        self.world.turn_of_scripts(civ);\n",
+  ""
+ ],
+ [
+  "the notices are lost",
+  "            self.world.scripts.round.done = Some(sum);\n",
+  "            let _ = sum;\n"
+ ]
+]

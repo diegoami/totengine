@@ -137,7 +137,7 @@ impl WorldState {
         if self.available_city_slot().is_none() {
             return Some("city capacity reached");
         }
-        None
+        self.scripts_forbid_city(unit, false)
     }
 
     /// Whether `civ` may build unit type `t` now (its Rules prerequisite is
@@ -208,6 +208,10 @@ impl WorldState {
         }
         if self.city_at(u.x, u.y).is_some() {
             return Err("city already here");
+        }
+        // The original's unit AI is asked at `0x4a327e`.
+        if let Some(why) = self.scripts_forbid_city(unit, false) {
+            return Err(why);
         }
         self.found_city_from_unit(rules, unit)
     }
@@ -362,6 +366,8 @@ impl WorldState {
         c.gross_food = out.food.clamp(0, 255) as u8;
         c.gross_shields = out.shields.clamp(0, 255) as u8;
         c.gross_trade = out.trade.clamp(0, u16::MAX as i32) as u16;
+        // `0x4333e9`, at the end of the original's routine: for villages, new tribes and scripts too.
+        self.tell_scripts(crate::scripts::Hook::CityFounded { city: idx });
         Some(idx)
     }
 }

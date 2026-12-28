@@ -30,7 +30,7 @@ pub fn begin(
         rules: resources.rules.clone(),
         events: files.event_engine(),
     };
-    let mut s = if files.all_maps {
+    let mut s = if files.all_maps && !policy.runs_the_originals() {
         HumanSession::scenario_on_all_maps(input, civ, policy, seed, identity)?
     } else {
         HumanSession::scenario_initialized_current(input, civ, policy, seed, identity)?
@@ -120,6 +120,12 @@ pub fn answer(s: &HumanSession, d: &Decision, a: &Value) -> Result<Command, Stri
             pay: yes,
         },
         Decision::Emissary { id, .. } => Command::AnswerEmissary { decision: *id, yes },
+        // The place of the option; the boxes stay as they are.
+        Decision::Script { id, question } => Command::AnswerScript {
+            decision: *id,
+            option: given as u16,
+            boxes: question.first_answer().1,
+        },
         Decision::Talks { id, .. } => Command::ReplyToTalks {
             decision: *id,
             reply: match given {

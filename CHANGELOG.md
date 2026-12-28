@@ -5,6 +5,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+### Added
+
+- **Lua scripts of scenarios** (experimental, first part): scenarios made for ToTPP, the Test of Time Patch Project by TheNamelessOne, run their `events.lua` in new games, shut in and with a limit of work. Told so far: that the scenario has begun, each new turn, deaths in battle, cities taken, founded and lost, what cities complete, bribes, each civilization's turn and its cities, the unit that acts; they are asked about talks and civil wars, what a city may build, how battles go, and whether the game ends, what cities yield, who defends, where cities may be founded and what it costs to buy. Their questions are put to you, and they hear the keys you press on the map. In these games a civilization's cities are worked at the start of its own turn, as in the original. Games saved before go on without scripts.
+
 ### Performance
 
 - ToTEngine's own AI is shown what its cities bring in only while it decides what to build: another 1.5 to 4.5 times as fast.
@@ -16,6 +20,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- In new games the barbarians' cities bring them no taxes, as in the original. They used to grow rich and buy units.
+- Ending the turn over a required choice that was closed with Esc opens the choice again and says why; it used to ask about movable units and then refuse. Other orders say what has to be answered first.
+- The twelfth to sixteenth kind of ground of a scenario made for ToTPP has its name in the panel and at the pointer; "(Terrain)" stood there.
 - In new games the computer's generals and other land units with a ship's or an aeroplane's role keep its treaties like all its units; in the Roman Civil Wars Egypt broke its alliance with the Senate in the first turns.
 - In new games the barbarians' cities stop building where more than 16 of their units stand on a landmass, as the original's do.
 - In new games a ship disbanded at sea takes the units on its square with it, as in the original, and the question says how many. They used to stay on the water.
@@ -124,11 +131,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **"West Romans, our character"**: when the Fall of Rome is watched, a computer player with a plan can take West Rome's seat. It sells the buildings that do not earn their keep and sends Diplomats to buy cities, what was lost first; then the original's AI plays the rest of the turn. It sees what its civilization sees and pays what a person pays. Of 60 fresh games it won 54, the original's AI in the same seat 9. ◊ in *Who plays whom*, or `--bots=original-units-1,1=character-1`.
 - **The American Revolution won by hand as the British**, a marginal victory with 28 points: plan, diary and recorded game in `docs/play/independence`.
 - **A better computer player of our own to watch, `builtin-2`**: it guards its border cities, gathers its armies and weighs its battles, and spends its gold. In one seat among the original's AI it ends with about three times the points of `builtin-1`. For scenarios nobody plays yet: `totplay --watch=FallRome/ROMFALL.scn --seed=1081 --bots=original-units-1,7=builtin-2 --follow=Huns`, or a click on a seat in *Who plays whom*.
 - **Midgard has the pictures of the fantasy game** for its units, cities and people; older saved games show them too.
 - **Hannibal won by hand as the Carthaginians**, a decisive victory with all 46 points, by the ToTPP rules the scenario asks for; no computer player had won it. The plan, the diary and the recorded game are in `docs/play/hannibal`, and `tools/player/hannibal.py` is a program that follows the plan; it is still to be judged.
-- **A program that wins the Fall of Rome as the West Romans** (`tools/player/rome.py`), by the ToTPP rules the scenario asks for: 21 of 24 fresh games, where the original's AI in the same seat wins 4. Its best game can be watched: `--replay=docs/play/rome/program-seed4019.orders`.
+- **A program that wins the Fall of Rome as the West Romans** (`tools/player/rome.py`), by the ToTPP rules the scenario asks for: 21 of 24 fresh games, where the original's AI in the same seat wins 4. Its best game can be watched: `--replay=docs/play/rome/program-seed4024.orders`.
 - **The list of events in your own game**: what your civilization saw and heard while the others moved, against either computer player, with the scenario's messages and your cities' news, every name in its owner's colour; a click goes there. Boxes open only where something is asked.
 - **Who is who on your own map**: cities stand over their garrisons with their size and a plate in their owner's colour, units bear a shield with orders, health and stack, and a civilization has the same colour everywhere.
 - **One title line** says whose game it is, the date and the turn of how many, and **the menus** have Test of Time's own words, with lines between kinds of entries and underlined letters that work.

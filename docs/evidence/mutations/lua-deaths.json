@@ -1,0 +1,27 @@
+[
+  [
+    "told after the unit has gone",
+    "                    self.tell_scripts(crate::scripts::Hook::UnitKilled {\n                        loser: fallen,\n                        winner,\n                    });",
+    ""
+  ],
+  [
+    "the last first",
+    "true => self.tile_stack(x, y),\n                false => others.iter().rev()",
+    "true => self.tile_stack(x, y).into_iter().rev().collect(),\n                false => others.iter().rev()"
+  ],
+  [
+    "one put into the slot dies too",
+    "order.retain(|&(i, id)| self.units[i].id == id);",
+    ""
+  ],
+  [
+    "the fallen one stays",
+    "if order.contains(&loser) {\n                self.remove_land_unit(loser);\n            }",
+    ""
+  ],
+  [
+    "one that is gone is told of",
+    "if self.units[fallen].id == id {",
+    "if fallen < usize::MAX {"
+  ]
+]

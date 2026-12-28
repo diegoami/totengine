@@ -1,0 +1,37 @@
+[
+ [
+  "every end is asked about again",
+  "        if self.end.told || !self",
+  "        if !self"
+ ],
+ [
+  "no word of ends",
+  "            != crate::scripts::Answer::Yes(false);",
+  "            != crate::scripts::Answer::Yes(false)\n            || true;"
+ ],
+ [
+  "a called-off end silences the next",
+  "        self.end.told = self.world.game_over.is_some();\n",
+  ""
+ ],
+ [
+  "an event's end has no number",
+  "            None => Some(6),",
+  "            None => None,"
+ ],
+ [
+  "the date does not ask",
+  "                self.ask_scripts_of_the_end();\n",
+  ""
+ ],
+ [
+  "a conquest called off comes again",
+  "            self.end.continued = true;\n            self.world.research_settings.flags |= 0x20;\n        }",
+  "        }"
+ ],
+ [
+  "a defeat can be called off",
+  "ends || cause == Some(Cause::Defeat)",
+  "ends"
+ ]
+]

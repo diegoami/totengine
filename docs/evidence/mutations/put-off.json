@@ -1,0 +1,17 @@
+[
+  [
+    "the choice does not open again",
+    "                    self.required();\n                    self.status = why;",
+    "                    self.status = why;"
+  ],
+  [
+    "nothing is said",
+    "                    self.required();\n                    self.status = why;",
+    "                    self.required();"
+  ],
+  [
+    "an order is refused in the engine's words",
+    ".filter(|_| error == OTHER_DECISION)",
+    ".filter(|_| false)"
+  ]
+]

@@ -1,0 +1,15 @@
+[
+ ["once the price is enough", "obs.treasury >= ask.2.saturating_mul(2)", "obs.treasury >= ask.2"],
+ ["any price", "if ask.2 <= p.most &&", "if"],
+ ["cities of friends", "&& !closer.friends.contains(&c.owner)", ""],
+ ["what was ours is nothing", "if self.once.contains(&at) { OURS } else { 0 }", "if self.once.contains(&at) { 0 } else { 0 }"],
+ ["what was ours costs the whole", "if self.once.contains(&at) { 2 } else { 1 }", "if self.once.contains(&at) { 1 } else { 1 }"],
+ ["a refused step again", "self.closed.insert(to);", "let _ = to;"],
+ ["two to a city", "if self.sent.values().any(|t| *t == p.at) {\n                continue;", "if self.sent.values().any(|t| *t == p.at) && false {\n                continue;"],
+ ["soldiers do not matter", "..=1 => 150,", "..=1 => 0,"],
+ ["a night at the gate", "<= 1 {\n                100", "<= 1 {\n                0"],
+ ["no end of envoys", "envoys + coming < self.mission.envoys", "envoys + coming < self.mission.envoys + 1"],
+ ["bought at any price", "quote.price <= obs.treasury / 8", "quote.price <= obs.treasury"],
+ ["bought for nobody", "&& !open.is_empty()", ""],
+ ["the farthest envoy", "filter_map(|u| Some((days(u)?, u.index))).min()", "filter_map(|u| Some((days(u)?, u.index))).max()"]
+]

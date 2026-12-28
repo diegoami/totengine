@@ -982,14 +982,14 @@ impl Client {
     }
 
     /// The date as the original writes it, with the game's `Labels.txt`
-    /// (#330); `None` while the scenario calendar is not located.
+    /// (#330); `None` while the scenario calendar is not located. A scenario's scripts can write another.
     pub(super) fn date_label(&self, o: &engine::player::Observation) -> Option<String> {
-        let (n, style) = o.date?;
-        let labels = self
-            .loaded
-            .as_ref()
-            .and_then(|l| l.resources.labels.as_ref());
-        Some(engine::calendar::date_text(n, style, labels))
+        let loaded = self.loaded.as_ref();
+        let labels = loaded.and_then(|l| l.resources.labels.as_ref());
+        let date = (o.date).map(|(n, style)| engine::calendar::date_text(n, style, labels));
+        let text = date.clone().unwrap_or_else(|| format!("Turn {}", o.turn));
+        let own = loaded.and_then(|l| l.session.date_by_scripts(o.turn, &text));
+        own.or(date)
     }
 
     /// The side column (#337): this turn's messages in full (wrapped), then
@@ -1224,7 +1224,7 @@ impl Client {
     /// The info panel: the mode across the top, the location and terrain of
     /// the inspected tile, the active unit, the end-of-turn prompt and the
     /// overview arrows.
-    fn info_panel_draw(
+    pub(super) fn info_panel_draw(
         &self,
         draws: &mut Vec<Draw>,
         v: &HumanView,
@@ -1278,13 +1278,10 @@ impl Client {
                 .get(paths::stored(o, u.x, u.y))
                 .copied()
                 .flatten()
-                .and_then(|tile| {
-                    rules
-                        .base_terrain_names()
-                        .get(tile.terrain as usize)
-                        .map(ToString::to_string)
-                })
-                .unwrap_or_else(|| "Terrain".into());
+                .map_or_else(
+                    || "Terrain".into(),
+                    |tile| tips::ground_name(rules, tile.terrain),
+                );
             draws.push(rect(x + 10., y + 28., 30., 4., style::INSET));
             if let Some((_, hp, max)) = v
                 .unit_health
@@ -1372,11 +1369,7 @@ impl Client {
                     o.seen.get(paths::stored(o, tx, ty)).copied().flatten(),
                     rules,
                 ) {
-                    let terrain = rules
-                        .base_terrain_names()
-                        .get(tile.terrain as usize)
-                        .map_or_else(|| "Terrain".to_string(), ToString::to_string);
-                    let mut parts = vec![terrain];
+                    let mut parts = vec![tips::ground_name(rules, tile.terrain)];
                     if tile.river {
                         parts.push("River".into());
                     }

@@ -193,18 +193,40 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
         Keycode::I => "i",
         Keycode::P => "p",
         Keycode::T => "t",
-        Keycode::Num1 | Keycode::Kp1 => "1",
-        Keycode::Num2 | Keycode::Kp2 => "2",
-        Keycode::Num3 | Keycode::Kp3 => "3",
-        Keycode::Num4 | Keycode::Kp4 => "4",
-        Keycode::Num6 | Keycode::Kp6 => "6",
-        Keycode::Num7 | Keycode::Kp7 => "7",
-        Keycode::Num8 | Keycode::Kp8 => "8",
-        Keycode::Num9 | Keycode::Kp9 => "9",
+        Keycode::Num1 => "Digit1",
+        Keycode::Kp1 => "1",
+        Keycode::Num2 => "Digit2",
+        Keycode::Kp2 => "2",
+        Keycode::Num3 => "Digit3",
+        Keycode::Kp3 => "3",
+        Keycode::Num4 => "Digit4",
+        Keycode::Kp4 => "4",
+        Keycode::Num6 => "Digit6",
+        Keycode::Kp6 => "6",
+        Keycode::Num7 => "Digit7",
+        Keycode::Kp7 => "7",
+        Keycode::Num8 => "Digit8",
+        Keycode::Kp8 => "8",
+        Keycode::Num9 => "Digit9",
+        Keycode::Num0 => "Digit0",
+        Keycode::Num5 => "Digit5",
+        Keycode::Kp0 => "0",
+        Keycode::Kp5 => "5",
+        Keycode::KpMinus => "-",
+        Keycode::KpPlus => "+",
+        Keycode::Delete => "Delete",
+        Keycode::F12 => "F12",
+        Keycode::D => "d",
+        Keycode::J => "j",
+        Keycode::Q => "q",
+        Keycode::U => "u",
+        Keycode::Y => "y",
+        Keycode::Kp9 => "9",
         _ => return None,
     };
     if shift && name.len() == 1 && name.as_bytes()[0].is_ascii_alphabetic() {
-        return None;
+        // A scenario's scripts may listen to it.
+        return Some(format!("Shift+{name}"));
     }
     Some(name.into())
 }
@@ -1383,9 +1405,10 @@ mod tests {
         ] {
             assert_eq!(key(k, false, false).as_deref(), Some(want));
         }
-        assert_eq!(key(Keycode::Q, false, false), None);
+        // Nothing of the game's own, but a scenario's scripts may listen.
+        assert_eq!(key(Keycode::Q, false, false).as_deref(), Some("q"));
+        assert_eq!(key(Keycode::B, true, false).as_deref(), Some("Shift+b"));
         assert_eq!(key(Keycode::B, false, true), None);
-        assert_eq!(key(Keycode::B, true, false), None);
         assert_eq!(key(Keycode::S, true, true), None);
     }
 }

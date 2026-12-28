@@ -4,13 +4,15 @@
 //! It sees what every player sees and gives orders like any other. What a plan can do is in skills; the numbers
 //! they go by stand in the sheet.
 
+use super::Plan;
 use crate::player::{Observation, Order, OrderResult, Player};
+use crate::skills::envoys::{Envoys, Mission};
+use crate::skills::purse::Purse;
+use crate::skills::Skill;
+use tot_kit::Rules;
 
-/// Something a plan can do.
-pub(crate) trait Skill {
-    /// The next order of this turn, or `None` when nothing is left to do.
-    fn order(&mut self, obs: &Observation) -> Option<Order>;
-}
+/// Orders in one turn, the skills' and the ported AI's together.
+const ORDERS: usize = 1000;
 
 pub(crate) struct Layer {
     skills: Vec<Box<dyn Skill>>,
@@ -36,7 +38,27 @@ impl Layer {
     }
 }
 
+/// What the plan asks for.
+pub(crate) fn skills(plan: &Plan, rules: &Rules, seed: u64, civ: u8) -> Vec<Box<dyn Skill>> {
+    let mut skills: Vec<Box<dyn Skill>> = Vec::new();
+    if plan.sells != 0 {
+        skills.push(Box::new(Purse::new(plan.sells)));
+    }
+    if plan.envoys > 0 {
+        let mission = Mission {
+            envoys: plan.envoys.into(),
+            pays: plan.pays,
+        };
+        skills.push(Box::new(Envoys::new(rules, seed, civ, mission)));
+    }
+    skills
+}
+
 impl Player for Layer {
+    fn learn_rules(&mut self, rules: &tot_kit::Rules) {
+        self.inner.learn_rules(rules);
+    }
+
     fn act(&mut self, obs: &Observation) -> Order {
         if self.turn != obs.turn {
             (self.turn, self.done) = (obs.turn, 0);
@@ -57,6 +79,17 @@ impl Player for Layer {
 
     fn reads_economy(&self, turn: i16) -> bool {
         self.at_work(turn) || self.inner.reads_economy(turn)
+    }
+
+    fn looks_closer(&self) -> bool {
+        !self.skills.is_empty()
+    }
+
+    fn action_cap(&self) -> usize {
+        match self.skills.is_empty() {
+            true => self.inner.action_cap(),
+            false => ORDERS,
+        }
     }
 
     fn corrected(&mut self, rules: &tot_kit::Rules, corrections: u32) {

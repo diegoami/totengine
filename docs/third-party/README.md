@@ -80,6 +80,32 @@ MIT license files on 2026-11-20; existing notices remain unchanged.
 | wit-bindgen-0.57.1 | MIT | [wit-bindgen-0.57.1.txt](wit-bindgen-0.57.1.txt) |
 | zmij-1.0.23 | MIT | [zmij-1.0.23.txt](zmij-1.0.23.txt) |
 
+For the scripts of scenarios (`crates/lua-host`), checked against the locked crates' own licence files on 2026-12-27.
+Lua 5.3.6 itself is built from the sources that `lua-src` brings; of `luajit-src` nothing is built. `mlua-sys` has the licence
+of `mlua`; `redox_syscall` is lockfile-only for these targets and is not distributed.
+
+| Dependency | Selected license | Retained notice |
+| --- | --- | --- |
+| bstr-1.14.0 | MIT | [bstr-1.14.0.txt](bstr-1.14.0.txt) |
+| cc-1.16.0 | MIT | [cc-1.16.0.txt](cc-1.16.0.txt) |
+| either-1.19.0 | MIT | [either-1.19.0.txt](either-1.19.0.txt) |
+| find-msvc-tools-0.1.18 | MIT | [find-msvc-tools-0.1.18.txt](find-msvc-tools-0.1.18.txt) |
+| lock_api-0.4.14 | MIT | [lock_api-0.4.14.txt](lock_api-0.4.14.txt) |
+| lua-src-551.1.1 | MIT | [lua-src-551.1.1.txt](lua-src-551.1.1.txt) |
+| luajit-src-210.7.5 | MIT | [luajit-src-210.7.5.txt](luajit-src-210.7.5.txt) |
+| maybe-dangling-0.1.2 | MIT | [maybe-dangling-0.1.2.txt](maybe-dangling-0.1.2.txt) |
+| mlua-0.12.3 | MIT | [mlua-0.12.3.txt](mlua-0.12.3.txt) |
+| mlua-sys-0.14.0 | MIT | [mlua-sys-0.14.0.txt](mlua-sys-0.14.0.txt) |
+| parking_lot-0.12.5 | MIT | [parking_lot-0.12.5.txt](parking_lot-0.12.5.txt) |
+| parking_lot_core-0.9.12 | MIT | [parking_lot_core-0.9.12.txt](parking_lot_core-0.9.12.txt) |
+| pkg-config-0.3.34 | MIT | [pkg-config-0.3.34.txt](pkg-config-0.3.34.txt) |
+| rustc-hash-2.1.5 | MIT | [rustc-hash-2.1.5.txt](rustc-hash-2.1.5.txt) |
+| scopeguard-1.2.0 | MIT | [scopeguard-1.2.0.txt](scopeguard-1.2.0.txt) |
+| shlex-2.0.1 | MIT | [shlex-2.0.1.txt](shlex-2.0.1.txt) |
+| smallvec-1.16.7 | MIT | [smallvec-1.16.7.txt](smallvec-1.16.7.txt) |
+| which-8.0.7 | MIT | [which-8.0.7.txt](which-8.0.7.txt) |
+| Lua 5.3.6 | MIT | [lua-5.3.6.txt](lua-5.3.6.txt) |
+
 Windows packages retain SDL2 2.32.10's Zlib notice, HIDAPI's BSD alternative,
 YUV conversion notice, LLVM/MinGW runtime notices, and Rust's generated
 COPYRIGHT-library.html and licenses directory. The optional SDL Rust bindings

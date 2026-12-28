@@ -66,6 +66,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **Attacks of a turn**: where a scenario's rules have ToTPP's table of numbers (`@ATTACKS`, the Korean War Redux), a unit attacks no oftener than it says. It goes with "ToTPP rules" in the start box.
 - **Hannibal plays all its five parts** (#937): in a new game the author's next events begin by themselves when Placentia, Hadria, Croton or Lilybaeum falls, with a line in the event list. The original wants a menu program for it. From the second part on the death of Hannibal himself loses the game. What a change of files loses in the original is lost here too; a game saved before goes on as it began.
 - **Scenarios have the right files for a side, level or start**: Ancient Steel (it had no events at all), Total War, Iwo Jima, The Eurasian Wars, Bitterfrost V, Cradle of Blood, and Hannibal's Base or Advanced. "Level" in the start box chooses where the author made more than one.
 - Scenarios made for ToTPP also get what ToTPP mends everywhere: an advance taken away is no longer counted, the Pikemen flag holds against hurt riders, two cities across the date line share no square, global warming counts the sea rightly, events may lower a reputation, and a disbanded ship takes only its cargo along.
@@ -138,6 +139,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Winter on the map**: the scripts of Napoléon I and Caesar's Gallic Wars choose other pictures of the ground for the season, and the client shows them.
+- The keys of a stack name their units ("Activate unit 195" stood there), paused opponents say how to go on, the strip "Opponents are moving" no longer covers an open box, and a unit without an attack is not asked to confirm one.
 - **"British, our character"**: when the Falklands War is watched, a computer player that strikes from the air can take the British seat. Its aircraft attack what they can beat, only as far as they can come home from, and a helicopter takes a town that nobody holds; the original's AI does the rest. Of 24 fresh games it won 23, the original's AI in the same seat 8.
 - **`builtin-2` takes strong cities better**: it buys soldiers by the garrisons they will meet and storms in waves.
 - The start box says so when a scenario's author changes its rules or events during the game (eleven scenarios beside Hannibal) or leaves them to the lot, and ToTEngine does not do it yet.

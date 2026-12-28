@@ -387,3 +387,42 @@ fn scripts_hear_of_the_unit_that_waits() {
     );
     assert_eq!(heard(&c).len(), 2);
 }
+
+/// A script changes the ground with the season: other pictures under another mark. Sheets that are missing change nothing.
+#[test]
+fn scripts_change_the_ground() {
+    let f = Fixture::new();
+    let folder = f.rules_root().join("Scenario/Own/Terrain");
+    fs::create_dir_all(&folder).unwrap();
+    let plain = begun_with(&f, "civ.scen.onTurn(function() end)");
+    let sheets = &plain.loaded.as_ref().unwrap().resources.sheets;
+    for (key, name) in [("terrain1", "wTerrain1.bmp"), ("terrain2", "wTerrain2.bmp")] {
+        let mut sheet = sheets[key].clone();
+        // Colder, but not where the sheet leaves something out.
+        for p in sheet.pixels_mut().filter(|p| p.0[..3] != [255, 0, 255]) {
+            p.0[2] = p.0[2].saturating_add(40);
+        }
+        let sheet = image::DynamicImage::ImageRgba8(sheet).into_rgb8();
+        sheet.save(folder.join(name)).unwrap();
+    }
+    let script = "
+        civ.scen.onKeyPress(function(key)
+          if key == 49 then civ.ui.loadTerrain(0, 'Terrain/wTerrain1.bmp', 'Terrain\\\\WTERRAIN2.bmp') end
+          if key == 50 then civ.ui.loadTerrain(0, 'Terrain/none.bmp', 'Terrain/wTerrain2.bmp') end
+        end)";
+    let mut c = begun_with(&f, script);
+    on(&mut c);
+    let ground = |c: &Client| c.atlas().unwrap().sprites["terrain-1-0"].rgba.clone();
+    let (summer, mark) = (ground(&c), c.frame().assets);
+    key(&mut c, "Digit3");
+    assert!(c.frame().assets == mark && ground(&c) == summer);
+    key(&mut c, "Digit1");
+    let (winter, cold) = (ground(&c), c.frame().assets);
+    assert!(winter != summer && cold != mark);
+    key(&mut c, "Digit1");
+    assert_eq!(c.frame().assets, cold, "once");
+    key(&mut c, "Digit2");
+    assert!(c.frame().assets == cold && ground(&c) == winter);
+    let told = |l: &&(i16, String)| l.1.contains("cannot be shown: Terrain/none.bmp");
+    assert_eq!(c.notice_log.iter().filter(told).count(), 1);
+}

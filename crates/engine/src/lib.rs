@@ -1246,6 +1246,11 @@ pub mod tests_support {
         world.corrections |= crate::scripts::SCRIPTS;
     }
 
+    /// The correction by which units have their number of attacks a turn.
+    pub fn limits_attacks(world: &mut crate::WorldState) {
+        world.corrections |= crate::totpp::SCENARIO_ATTACKS;
+    }
+
     /// The correction by which resources are read by sixteen grounds.
     pub fn reads_sixteen_grounds(world: &mut crate::WorldState) {
         world.corrections |= crate::several_maps::SIXTEEN_GROUNDS;

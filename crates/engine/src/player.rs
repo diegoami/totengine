@@ -2078,6 +2078,11 @@ impl WorldState {
                     // The original's FIGHTER (#564).
                     return OrderResult::Rejected("only Fighters may attack enemy air units");
                 }
+                if defended && !self.may_attack_again(rules, unit) {
+                    return OrderResult::Rejected(
+                        "this unit has made all its attacks of this turn",
+                    );
+                }
                 // A human's attack asks the incident check (#564).
                 if let Err(why) = self.step_treaty(rules, unit, to, sure) {
                     return OrderResult::Rejected(why);

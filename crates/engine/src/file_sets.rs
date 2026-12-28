@@ -261,6 +261,9 @@ impl Game {
         if has(crate::air::UNIT_TABLE) {
             rules.end_unit_table();
         }
+        if has(crate::filed::AS_FILED) {
+            self.go_as_filed(&mut rules);
+        }
         rules
     }
 
@@ -297,7 +300,7 @@ impl Game {
     }
 
     /// The author's next Rules: what a unit has spent of its movement stays spent, what it has left is reckoned anew.
-    fn change_rules(&mut self, old: &Rules, new: &Rules) {
+    pub(crate) fn change_rules(&mut self, old: &Rules, new: &Rules) {
         let spent = |game: &Self| -> Vec<u32> {
             let world = &game.world;
             let left = |u: &crate::Unit| {

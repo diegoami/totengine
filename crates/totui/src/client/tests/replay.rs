@@ -39,9 +39,10 @@ pub(super) fn home(scratch: &Path) -> Option<PathBuf> {
     Some(home)
 }
 
-fn begin(home: &Path, civ: u8) -> HumanSession {
+fn begin(home: &Path, civ: u8, only: Option<u32>) -> HumanSession {
     let (mut resources, mut files) = Resources::load_scenario(home, FILE).unwrap();
     resources.use_events_of(&mut files, civ);
+    files.only = only;
     let identity = resources.scenario_identity();
     let policy = AiPolicy::BuiltIn1;
     seat::begin(&resources, &files, civ, policy, 5, &identity).unwrap()
@@ -49,7 +50,11 @@ fn begin(home: &Path, civ: u8) -> HumanSession {
 
 /// Plays the seat for the whole scenario, some steps and the ends of turns, and writes it down as `seat.py` does.
 pub(super) fn record(home: &Path, civ: u8) -> Value {
-    let mut s = begin(home, civ);
+    record_by(home, civ, None)
+}
+
+fn record_by(home: &Path, civ: u8, only: Option<u32>) -> Value {
+    let mut s = begin(home, civ, only);
     let mut orders = Vec::new();
     let mut moved = 0;
     while s.deadline().is_none() {
@@ -225,6 +230,27 @@ fn a_recorded_game_is_shown_to_its_board() {
     assert!(!c.watch_running());
 }
 
+/// A later build has more corrections than the one that recorded a game; one that names its own is played by them.
+#[test]
+fn a_recorded_game_is_played_by_its_own_corrections() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(home) = home(scratch.path()) else {
+        return;
+    };
+    // For civ 2 the first round begins otherwise by the last of them.
+    let all = begin(&home, 2, None).corrections_in_force();
+    let last = 1 << all.ilog2();
+    let mut game = record_by(&home, 2, Some(all & !last));
+    let end = |game: &Value| {
+        let mut shown = show(scratch.path(), &home, game, "|--speed=4").unwrap();
+        shown.end_of_it().join("\n")
+    };
+    game["corrections"] = json!(all & !last);
+    assert!(end(&game).contains("the recorded one, to the last unit"));
+    game["corrections"] = Value::Null;
+    assert!(end(&game).contains("plays the recorded game otherwise"));
+}
+
 #[test]
 fn a_game_that_goes_otherwise_says_so() {
     let scratch = tempfile::tempdir().unwrap();
@@ -325,6 +351,12 @@ fn what_cannot_be_shown_is_refused_before_it_starts() {
         ("board", json!("hello"), "its board is no checksum"),
         ("commit", json!("main; rm x"), "its commit is none"),
         ("commit", json!("12ab"), "its commit is none"),
+        ("corrections", json!(-1), "its corrections are no number"),
+        (
+            "corrections",
+            json!(4_294_967_296_u64),
+            "its corrections are no number",
+        ),
     ] {
         let mut game = good.clone();
         game[key] = value;
@@ -379,7 +411,7 @@ fn no_order_of_a_strange_file_stops_the_client() {
         -1,
         -40,
     ];
-    let mut s = begin(&home, 1);
+    let mut s = begin(&home, 1, None);
     let mut taken = 0;
     for (i, action) in actions.split_whitespace().enumerate() {
         for (k, n) in numbers.into_iter().enumerate() {
@@ -408,7 +440,7 @@ fn no_order_of_a_strange_file_stops_the_client() {
                     assert_ne!(s.advance(256), 0);
                 }
                 if s.deadline().is_some() {
-                    s = begin(&home, 1);
+                    s = begin(&home, 1, None);
                 }
             }
         }

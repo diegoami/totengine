@@ -12388,12 +12388,17 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         assert_eq!(text.contains(" opening-events"), asks, "{path}");
         // Its rules close a terrain, and both ways to begin keep units off it.
         assert!(text.contains(" close-terrain\n"), "{path}");
-        // Its Assassin is destroyed after attacking, and it asks ToTPP for rules about battles and movement.
+        // Its Assassin is destroyed after attacking, and it asks ToTPP for rules about battles and movement. It
+        // has a type with the submarine's flag.
+        const SHIPS_AS_ORIGINAL: u32 = 16777216;
         let which = 7733277
+            | SHIPS_AS_ORIGINAL
             | engine::totpp::UNASKED
             | engine::totpp::SCENARIO_RULES
             | engine::totpp::SCENARIO_MOVEMENT;
-        let asked = format!(" corrections {which}\n");
+        // The file has another number of people for the player than the cities; a round that goes on has counted them.
+        let counted = if asks { 268435456 } else { 0 };
+        let asked = format!(" corrections {}\n", which | counted);
         assert!(text.contains(&asked), "{path}");
         // New cities are called after the tribes' lists, from where the file stands.
         assert!(text.contains(" city-names "), "{path}");

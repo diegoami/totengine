@@ -174,7 +174,8 @@ fn plain(gap: &str) -> Option<String> {
 fn known_first(gap: &str) -> bool {
     let begins = [
         "Take the cities in the order",
-        "The original draws the events",
+        "The events of a new game are drawn by lot",
+        "A new game begins from one of ",
         "The author changes its",
         "Its author made an Events file",
         "Cannot be played as it was meant",
@@ -221,7 +222,8 @@ impl ScenarioChoice {
 
     /// Whether there is anything on the page of options.
     fn has_options(&self) -> bool {
-        self.maps > 1 || self.offers_original() || !self.levels.is_empty() || !self.totpp.is_empty()
+        let chosen = self.maps > 1 || self.starts > 1 || self.lots > 1;
+        chosen || self.offers_original() || !self.levels.is_empty() || !self.totpp.is_empty()
     }
 
     #[cfg(test)]
@@ -234,6 +236,9 @@ impl ScenarioChoice {
         let mut parts = Vec::new();
         if let Some(level) = self.levels.get(self.level) {
             parts.push(format!("level {level}"));
+        }
+        for (what, chosen) in [("start", self.start), ("events", self.lot)] {
+            parts.extend(chosen.map(|n| format!("{what} {}", n + 1)));
         }
         if self.offers_original() && self.policy == AiPolicy::OriginalUnits1 {
             parts.push("the original's AI".into());
@@ -603,6 +608,29 @@ impl Client {
                 Action::AuthorLevel,
             ));
         }
+        let lots = [
+            (
+                "Start",
+                choice.starts,
+                choice.start,
+                "The file the game begins from: drawn as in the original, or one that you choose.",
+                Action::NextStart,
+            ),
+            (
+                "Events",
+                choice.lots,
+                choice.lot,
+                "Which of its author's files of events: drawn as in the original, or one that you choose.",
+                Action::NextEvents,
+            ),
+        ];
+        for (what, of, chosen, why, action) in lots.into_iter().filter(|l| l.1 > 1) {
+            let label = match chosen {
+                Some(n) => format!("{what}: {} of {of} ▸", n + 1),
+                None => format!("{what}: by lot ▸"),
+            };
+            out.push((label, why.into(), action));
+        }
         if !choice.totpp.is_empty() {
             let mode = if choice.totpp_rules { "on" } else { "off" };
             out.push((
@@ -808,7 +836,8 @@ mod tests {
     fn what_must_be_known_first_is_on_the_first_page() {
         for gap in [
             "Take the cities in the order its events name; the parts follow it",
-            "The original draws the events of each new game by lot from 9 files. Here",
+            "The events of a new game are drawn by lot from 9 files, as in the original",
+            "A new game begins from one of 5 files by lot, as in the original",
             "Only the first of 2 maps is played: 120 units and 120 cities on the other maps are left out",
         ] {
             assert!(known_first(gap), "{gap}");

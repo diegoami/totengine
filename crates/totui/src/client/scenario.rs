@@ -27,6 +27,12 @@ pub(super) struct ScenarioChoice {
     /// The levels the author made files for, and the one chosen.
     pub levels: Vec<&'static str>,
     pub level: usize,
+    /// How many files a new game may begin from and how many files of events it may have, by lot; and which the person has
+    /// chosen instead.
+    pub starts: usize,
+    pub start: Option<usize>,
+    pub lots: usize,
+    pub lot: Option<usize>,
     /// The game is played on all maps of the file ([`engine::several_maps`]). A scenario
     /// whose scripts reach over them is.
     pub all_maps: bool,
@@ -60,6 +66,11 @@ pub(super) struct ScenarioChoice {
     pub meant: Vec<String>,
     /// The page of the box that is open.
     pub page: brief::Page,
+}
+
+/// The next of `of` files after the one chosen by hand; after the last the lot again.
+pub(super) fn next_file(chosen: Option<usize>, of: usize) -> Option<usize> {
+    Some(chosen.map_or(0, |n| n + 1)).filter(|&n| n < of)
 }
 
 impl ScenarioChoice {
@@ -251,6 +262,16 @@ impl Client {
         if let Some(line) = files.path_said() {
             preflight.gaps.insert(usize::from(converted), line.into());
         }
+        let home = self.scenario_home()?;
+        let (starts, lots) = (
+            crate::resources::starts(home, &files.path).len(),
+            files.lot(),
+        );
+        if starts > 1 {
+            let line =
+                format!("A new game begins from one of {starts} files by lot, as in the original");
+            preflight.gaps.insert(usize::from(converted), line);
+        }
         if let Some(line) = files.lot_said() {
             preflight.gaps.insert(usize::from(converted), line);
         }
@@ -328,7 +349,7 @@ impl Client {
             Some(end) => format!("{} to {}", text(start), text(end)),
             None => text(start),
         });
-        let about = brief::introduction(&home, &files.path, &sav, resources.labels.as_ref());
+        let about = brief::introduction(home, &files.path, &sav, resources.labels.as_ref());
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
             date,
             title: about.title,
@@ -344,6 +365,10 @@ impl Client {
                 })
                 .collect(),
             levels: files.levels,
+            starts,
+            start: None,
+            lots,
+            lot: None,
             level: 0,
             path: files.path,
             identity: resources.scenario_identity(),
@@ -394,9 +419,8 @@ impl Client {
 
     /// Starts the game the preflight showed.
     pub(super) fn start_scenario(&mut self, choice: &ScenarioChoice) -> Result<(), String> {
-        let (mut resources, mut files, _) = self.checked_scenario(choice)?;
         let seed: u64 = random_seed()?.parse().map_err(|_| "seed")?;
-        let drawn = resources.draw_events(&mut files, seed);
+        let (resources, files, drawn) = self.drawn_scenario(choice, seed)?;
         let identity = resources.scenario_identity();
         let atlas = Atlas::load(&resources)?;
         let civ = choice
@@ -427,13 +451,58 @@ impl Client {
         Ok(())
     }
 
-    /// Which events a new game has, where they were drawn by lot; the original keeps such a line in its `Report.txt`.
-    pub(super) fn tell_of_the_lot(&mut self, drawn: Option<String>) {
-        if let (Some(file), Some(l)) = (drawn, &self.loaded) {
+    /// Which files a new game has, where they were drawn by lot; the original keeps such a line of the events in its
+    /// `Report.txt`.
+    pub(super) fn tell_of_the_lot(&mut self, drawn: Vec<String>) {
+        if let Some(l) = &self.loaded {
             let turn = l.session.view().observation.turn;
-            let line = format!("The events of this game were drawn by lot: {file}");
-            self.notice_log.push((turn, line));
+            self.notice_log
+                .extend(drawn.into_iter().map(|line| (turn, line)));
         }
+    }
+
+    /// The files of the preflight for a new game with this seed: the start and the events drawn by lot where the original
+    /// draws them, and a line of each.
+    pub(super) fn drawn_scenario(
+        &self,
+        choice: &ScenarioChoice,
+        seed: u64,
+    ) -> Result<(Resources, crate::resources::ScenarioFiles, Vec<String>), String> {
+        let (mut resources, mut files, _) = self.checked_scenario(choice)?;
+        let mut drawn = Vec::new();
+        let by = |hand: Option<usize>| match hand {
+            Some(_) => "chosen",
+            None => "drawn by lot",
+        };
+        if choice.starts > 1 {
+            let home = self.scenario_home()?;
+            let path = crate::resources::draw_start(home, &choice.path, seed, choice.start);
+            let civ = choice.preflight.civs.get(choice.civ).map(|c| c.civ);
+            if path != choice.path {
+                let (mut own, mut start) = Resources::load_scenario(home, &path)?;
+                start.level = choice.level;
+                let civ = civ.ok_or("Choose a civilization")?;
+                let sav = tot_kit::parse_sav(&start.bytes).map_err(|e| e.to_string())?;
+                // Whom the person has chosen is in the other files too, by all we know.
+                if !engine::boot(&sav, 0).civ_alive(civ) {
+                    return Err(format!("{path} is without the civilization chosen"));
+                }
+                own.use_events_of(&mut start, civ);
+                if choice.all_maps {
+                    own.on_all_maps_of(home, &mut start)?;
+                }
+                start.totpp_rules = choice.totpp_rules;
+                (resources, files) = (own, start);
+            }
+            let name = path.rsplit('/').next().unwrap_or(&path);
+            let by = by(choice.start);
+            drawn.push(format!("The start of this game was {by}: {name}"));
+        }
+        if let Some(name) = resources.draw_events(&mut files, seed, choice.lot) {
+            let by = by(choice.lot);
+            drawn.push(format!("The events of this game were {by}: {name}"));
+        }
+        Ok((resources, files, drawn))
     }
 
     /// Puts a started scenario in the place of the game before.

@@ -62,15 +62,22 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 * `Resources::draw_events` draws by the game's seed, mixed, and not by the game's dice, so that a game that has drawn `Events.txt` goes as before. The file joins the resource identity by its own name, like an author's set; so a saved game knows it, nothing is added to its format, and one begun before goes on with `Events.txt`. The bit 16777216 that was set aside is not used.
 * Not drawn: files for a side, level or part, which the author's program chooses; and scenarios of the older editions, which have no such lot (*static*: the text `EVENTS*.TXT` is not in Multiplayer Gold's program).
 * A recorded game (`--replay`) does not draw either, for its file does not say which events it was played with; those recorded so far had `Events.txt`. The tools `arena`, `watch_scenario` and their like draw as the clients do, by their seed.
-* **Not done: the lot over start files.** Test of Time, and Multiplayer Gold too, take one of a scenario's `*.ALT` or the `.scn` itself, each as likely (*static*, `0x463cdf..0x463e5a`). Germanicus has 4 (they differ from the first in 44 to 111 bytes), Operation Market Garden 8 (three kinds in all), Verne 5, Samurai 1; Burma's 4 are the same as its first.
 
 **1967 (Six Days and Six Hours)** goes on by itself too, with step 2 and 3: its four batch files name events 1 to 4 and Rules 1, 2, 3, 3; the messages come on turns 4, 39 and 47. As a scenario of an older edition its later Rules are completed from Test of Time's own, as the first ones are.
+
+**Step 6, the start by lot** (client; no correction). Test of Time, and Multiplayer Gold too, take the `.scn` or one of the `*.ALT` in its folder, each as likely (*static*, `0x463cdf..0x463e5a`: `rand() * (n + 1) >> 15`).
+
+* Germanicus has 5 starts, all different; Operation Market Garden 9, of three kinds; Burma 5 copies of one; and of MicroProse's own Verne 6 and Samurai 2.
+* `sets::draw_start` draws by the game's seed, mixed otherwise than for the events. The game is one of the file drawn: a saved game holds the path and the bytes of its start as ever, so nothing is added. A copy of the scenario's own file counts as that file. The tables of parts, sets and pictures know an `.alt` by the name of its `.scn`.
+* The start box says that there is a lot, and lets the person choose a file of the start or of the events instead, one click each. A line in the messages names what was drawn or chosen.
+* Recorded games, `arena` and the other tools begin from the `.scn`.
+* The boxes that some authors wrote for each start (`Germanicus3.txt`) are not shown.
 
 ## Texts for the shared registries
 
 **CHANGELOG.md**, Added
 
-> The start box says so when a scenario's author changes its rules or events during the game and ToTEngine does not do it yet. The events of Operation Market Garden and the Burma Campaign are drawn by lot for each new game, as in the original.
+> The start box says so when a scenario's author changes its rules or events during the game and ToTEngine does not do it yet. The events of Operation Market Garden and the Burma Campaign are drawn by lot for each new game, as in the original, and so is the start of the scenarios that have several, like Germanicus, Verne and Samurai.
 >
 > Scenarios whose author made events or rules for each side, level or start have the right ones without a batch file: Ancient Steel, Total War, Iwo Jima, The Eurasian Wars, Bitterfrost V, Cradle of Blood, Kyokujitsu's second start, and Hannibal's Advanced version.
 
@@ -84,6 +91,6 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 
 **docs/evidence/mutations/README.md**
 
-> `file-parts.json` (`crates/engine/src/file_sets.rs`, test filter `file_sets`): 9; `file-rules.json` (same file and filter): 8; `file-pictures.json` (`crates/totui/src/client/maps.rs`, filter `pictures`, `-p totui --lib`, with the scenarios installed): 4; `file-pictures-table.json` (`crates/totui/src/resources/sets.rs`, the same): 3; `events-by-lot.json` (the same file, filter `resources::sets`): 6; `file-parts-events.json` (`crates/engine/src/events.rs`, same filter): 4. All noticed.
+> `file-parts.json` (`crates/engine/src/file_sets.rs`, test filter `file_sets`): 9; `file-rules.json` (same file and filter): 8; `file-pictures.json` (`crates/totui/src/client/maps.rs`, filter `pictures`, `-p totui --lib`, with the scenarios installed): 4; `file-pictures-table.json` (`crates/totui/src/resources/sets.rs`, the same): 3; `events-by-lot.json` (the same file, filter `resources::sets`): 6; `starts-by-lot.json` (the same file, filter `installed_starts`): 3; `file-parts-events.json` (`crates/engine/src/events.rs`, same filter): 4. All noticed.
 
 > `file-changes.json` (`crates/totui/src/resources/sets.rs`, test filter `sets`, `-p totui --lib`, with `CIVTOT_HOME` holding the League's scenarios): 10. All noticed.

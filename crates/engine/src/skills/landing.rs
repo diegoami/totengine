@@ -526,7 +526,11 @@ impl Landing {
                 continue;
             };
             let afloat = ocean(obs, i) && hands.tiles.city[i].is_none();
-            if !self.fights(u) || !afloat && (stay.contains(&u.index) || self.front[i] != FAR) {
+            // Who must not die is not sent to a beach.
+            if !self.fights(u)
+                || super::vital(obs, u)
+                || !afloat && (stay.contains(&u.index) || self.front[i] != FAR)
+            {
                 continue;
             }
             let berth = if afloat { None } else { self.berth(obs, u) };

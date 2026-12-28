@@ -8,11 +8,13 @@
 //! * [`strike`]: aircraft strike what they can beat and fly home; helicopters take a city that is empty.
 //! * [`odds`]: the chance of a battle, and who defends; asked, not ordered.
 //! * [`landing`]: soldiers go over the sea in waves, and the ships come back for the next.
+//! * [`keep`]: a unit whose death loses the game stays far from the enemy.
 //! * [`envoys`]: Diplomats buy cities, first those that were lost.
 //!
 //! [`Closer`]: crate::player::Closer
 
 pub(crate) mod envoys;
+pub(crate) mod keep;
 #[allow(dead_code)] // For the characters.
 pub(crate) mod landing;
 pub(crate) mod odds;
@@ -21,7 +23,7 @@ pub(crate) mod strike;
 pub(crate) mod tiles;
 
 use crate::placement::diamond_distance;
-use crate::player::{Observation, Order};
+use crate::player::{Observation, Order, UnitView};
 
 /// A place on the map.
 pub(crate) type Tile = (u16, u16);
@@ -49,6 +51,12 @@ pub(crate) fn apart(obs: &Observation, a: Tile, b: Tile) -> i32 {
 
 pub(crate) fn around(obs: &Observation, tile: Tile) -> impl Iterator<Item = Tile> + '_ {
     (NEIGHBOURS.iter()).filter_map(move |&step| obs.beside(tile, step))
+}
+
+/// Whether the game ends when this unit of ours dies ([`crate::player::Closer::vital`]).
+pub(crate) fn vital(obs: &Observation, u: &UnitView) -> bool {
+    let closer = obs.closer.as_ref();
+    u.owner == obs.civ && closer.is_some_and(|c| c.vital.contains(&u.type_id))
 }
 
 /// Something a player can do.

@@ -307,6 +307,7 @@ fn closer(walled: &[usize], dies_alone: bool) -> crate::player::Closer {
     crate::player::Closer {
         walled: walled.to_vec(),
         dies_alone,
+        vital: Vec::new(),
         damage: vec![],
         objectives: vec![],
         hurry: vec![],

@@ -340,6 +340,21 @@ the player whom the file names. Asked for only where a living civ would otherwis
 A civ that is passed over is not counted either, so whoever takes one of its cities in the first round loots by the number in the
 file, as in the original.
 
+**Once, and in order** (tested, `the_opening_comes_once_before_the_players_turn` in `lua-host`, for a player who is civ 1 and one who
+is civ 2): SCENARIOLOADED, onScenarioLoaded, onTurn(1), the events of turn 1, then the player's own turn. The civs before have no
+onTribeTurnBegin in that round, and nothing of the opening comes again in the next. That is the original's order as far as it has these:
+the loader asks SCENARIOLOADED (*static*), the round its seven event routines before the first civ (*native probe*), and `TOTPP.dll`
+0.18.4 calls onTurn at `0x47452a` (its `0x10011604`, *static*): behind the lapse of `@AND` and the DELAY queue, before TURN. Ours comes
+before the DELAY queue too. In the opening nothing can be delayed yet; in later rounds of a scenario that has both files an event put
+off comes after onTurn here and before it there. Left open. There is no autosave to come twice: ToTEngine has none.
+
+**Not counted (read, not probed):** the number of people `0x5f6914` is written in a civ's own step (`0x505df1`, which `0x4725c8` alone
+calls), when a city changes hands (`0x53b87a`), and when a game is made or loaded. A civ that is passed over has no step, so its
+number stays the file's through the first round.
+
+Found on the way and mended: what is said as the player's turn begins ("The rules of the scenario change: Winter") was shown only after the
+next order.
+
 **What changes, both corrections together** (`-a-` people or crossings, `-c-` who begins; old and new games with seed 1 and the
 original's AI on the same build). A person's seat as the file's player, who only ends turns:
 

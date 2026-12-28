@@ -4184,6 +4184,8 @@ impl HumanSession {
             self.revision += 1;
             if self.cursor == self.human {
                 self.begin_human_turn();
+                // What is said as the turn begins is for this turn.
+                self.collect_event_texts();
                 // Nobody new has come unless the turn's start asks something else first.
                 self.hear_emissaries();
                 self.hear_scripts();

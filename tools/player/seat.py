@@ -180,6 +180,9 @@ def replay(path, show=None):
             show(seat, o, r)
         if r["type"] == "result" and not r["ok"]:
             raise ValueError(f"refused on replay: {r['error']}")
+    if not game.get("board"):
+        print(f"{path} names no board, so nobody can tell whether this is the recorded game; it was made with "
+              f"{game.get('commit') or 'a build it does not name'}", file=sys.stderr)
     if game.get("board") and (seat.over or {}).get("board") != game["board"]:
         made = f", made with {game['commit']}" if game.get("commit") else ""
         raise ValueError(f"another board than the recorded {game['board']}{made}: {seat.over}")

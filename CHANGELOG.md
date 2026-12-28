@@ -26,6 +26,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- Messages of the very beginning of your turn are shown at once and no longer after your next order.
 - **You move first.** A new game of a scenario begins with your civilization, as in the original; those before it in the list wait a round. Austria used to attack Napoléon before he could do anything.
 - In new games of Napoléon the allies' recruits, marshals and most French units can go from one map to the other: who may is written in the scenario's file, not in its rules.
 - In new games of many scenarios (the Fall of Rome, Hannibal and Napoléon among them) the first city lost could cost all your gold.

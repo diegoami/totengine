@@ -1404,6 +1404,7 @@ mod tests {
             city_lists: None,
             elsewhere: None,
             transporters: Vec::new(),
+            scripts: Default::default(),
         }
     }
 

@@ -79,13 +79,19 @@ impl WorldState {
     /// fertility/site invalidation. Interior dead slots remain available for
     /// reuse; deleting the last slot reduces the native extent by exactly one.
     pub fn destroy_surface_city(&mut self, rules: &Rules, index: usize) -> bool {
-        let Some(city) = self
-            .cities
-            .get(index)
-            .filter(|c| c.city_id != 0 && c.map_id == 0)
-        else {
-            return false;
+        let stands = |w: &Self| {
+            let city = w.cities.get(index);
+            city.is_some_and(|c| c.city_id != 0 && c.map_id == 0)
         };
+        if !stands(self) {
+            return false;
+        }
+        // `0x4348f8`; not for the cities of a civ that is wiped out, which the original takes by another way.
+        self.tell_scripts(crate::scripts::Hook::CityDestroyed { city: index });
+        if !stands(self) {
+            return true;
+        }
+        let city = &self.cities[index];
         let owner = (city.owner & 15) as u8;
         self.remove_production_queue(owner, city.building);
         self.city_counts[owner as usize] = self.city_counts[owner as usize].wrapping_sub(1);

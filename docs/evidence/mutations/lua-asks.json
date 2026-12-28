@@ -1,0 +1,42 @@
+[
+ [
+  "the oldest question is not the first",
+  "        waiting.rotate_left(others);",
+  "        let _ = others;"
+ ],
+ [
+  "the ticks are lost",
+  "                ticked.2 = boxes >> i & 1 != 0;",
+  "                let _ = (i, ticked);"
+ ],
+ [
+  "whose turn it was is forgotten",
+  "        tribe.store(waiting.tribe, Relaxed);\n",
+  ""
+ ],
+ [
+  "computers are asked too",
+  "if world.is_played())",
+  ")"
+ ],
+ [
+  "what waits for an answer asks too",
+  "if asks && hook_tells(&hook)",
+  "if asks"
+ ],
+ [
+  "any coroutine is a question",
+  "if *mark == ours",
+  "if *mark == ours || true"
+ ],
+ [
+  "looks and play share what is kept",
+  "        self.whom.store(whom as usize, Relaxed);",
+  "        let _ = whom;"
+ ],
+ [
+  "the yield that waited is lost",
+  "            Ok(Some((city, changes))) => world.script_yield(city, changes),",
+  "            Ok(Some((city, changes))) => { let _ = (city, changes); }"
+ ]
+]

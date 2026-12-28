@@ -2,7 +2,21 @@
 use crate::{Unit, WorldState};
 use tot_kit::Rules;
 
+/// As many units as any game can have: ToTPP's `MaxUnits` in the installed `TOTPP.ini`. A slot fits the 16 bits of
+/// [`crate::Unit::carrier`] and of the stacks.
+pub(crate) const MOST_UNITS: usize = 4096;
+
 impl WorldState {
+    /// The units this game can have. ToTPP writes its number over the original's 2,048 and, by the same steps, over what
+    /// stays free for military units and computers (*static*, `0x10002e13`). Here games with scripts have it.
+    pub(crate) fn most_units(&self) -> usize {
+        if self.corrections & crate::scripts::SCRIPTS != 0 {
+            MOST_UNITS
+        } else {
+            2048
+        }
+    }
+
     pub(crate) fn available_unit_slot(
         &self,
         rules: &Rules,
@@ -24,9 +38,10 @@ impl WorldState {
                         && rules.unit_role(u.type_id as usize).unwrap_or(0) <= 4
                 })
                 .count();
-            if self.units.len() >= 2048
-                || military > 1948
-                || (self.human_mask & (1 << civ) == 0 && self.units.len() >= 2040)
+            let limit = self.most_units();
+            if self.units.len() >= limit
+                || military > limit - 100
+                || (self.human_mask & (1 << civ) == 0 && self.units.len() >= limit - 8)
             {
                 return None;
             }

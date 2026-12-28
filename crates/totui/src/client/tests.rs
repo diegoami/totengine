@@ -5,6 +5,7 @@ mod maps;
 mod marks;
 mod own_list;
 mod replay;
+mod script_box;
 mod seats;
 mod start;
 mod totpp;
@@ -6048,7 +6049,8 @@ fn multi_map_scenario_starts_on_its_first_map() {
     for (path, title) in [
         // Narrow stages shorten the title, so match its start.
         ("Midgard/Midgard.SCN", "Midgard · "),
-        ("Scenario/china/Warring States.scn", "Warring States · "),
+        // Its scripts take all maps, and there the title names the one in sight.
+        ("Scenario/china/Warring States.scn", "Map 1 · "),
     ] {
         if !Path::new(&home).join(path).is_file() {
             eprintln!("skipping {path}: not installed");
@@ -6066,7 +6068,7 @@ fn multi_map_scenario_starts_on_its_first_map() {
                 .draws
                 .iter()
                 .any(|d| matches!(d, Draw::Text { text, .. } if text.contains(title))),
-            "{path}: title names the scenario"
+            "{path}: title names the scenario, or the map in sight"
         );
     }
 }
@@ -6173,11 +6175,11 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
     button(&mut c, "Open scenario (experimental)");
     assert!(matches!(c.modal, Some(Modal::Scenarios)), "{}", c.status);
     assert!(c.scenarios.iter().any(|p| p == "FallRome/ROMFALL.scn"));
-    // Multi-map files, ToTPP's 0x33 included, open on their first map and
-    // say so (#331).
-    for (path, maps) in [
-        ("Midgard/Midgard.SCN", 4),
-        ("Scenario/china/Warring States.scn", 2),
+    // Multi-map files open on their first map and say so (#331). One with
+    // Lua scripts, which reach over all maps, is played on all of them.
+    for (path, first) in [
+        ("Midgard/Midgard.SCN", "Only the first of 4 maps"),
+        ("Scenario/china/Warring States.scn", "Played on all 2 maps"),
     ] {
         if !c.scenarios.iter().any(|p| p == path) {
             continue;
@@ -6187,7 +6189,7 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
             panic!("no {path} preflight: {}", c.status);
         };
         assert!(
-            choice.preflight.gaps[0].starts_with(&format!("Only the first of {maps} maps")),
+            choice.preflight.gaps[0].starts_with(first),
             "{:?}",
             choice.preflight.gaps
         );

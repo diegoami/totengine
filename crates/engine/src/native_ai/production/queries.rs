@@ -15,7 +15,7 @@ use crate::WorldState;
 
 const PORT_FACILITY: usize = 34;
 const NO_CITY_DISTANCE: i32 = 9999;
-const NATIVE_UNIT_COUNT_LIMIT: usize = 0x800;
+const NATIVE_UNIT_COUNT_LIMIT: usize = crate::allocation::MOST_UNITS;
 
 /// Native tile lookup selects the lowest live slot and follows its owner's
 /// stack. Retain the members outside `WorldQueries` so its airlift city
@@ -280,7 +280,7 @@ impl chooser::Queries for WorldQueries<'_> {
                         i32::from(government),
                     ) as u8,
                     irrigation_rule: work.get(usize::from(terrain)).map_or(-1, |row| row[1]),
-                    resource: self.world.map.special_at(tile[0], tx, ty) != 0,
+                    resource: self.world.resource_at(tile[0], tx, ty) != 0,
                     visible_to: tile[4],
                     river: tile[0] & 0x80 != 0,
                 })

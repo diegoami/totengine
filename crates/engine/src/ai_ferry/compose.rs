@@ -60,7 +60,7 @@ impl UnitAiFrame {
             .map(|&v| v as i32)
     }
 
-    fn set(&mut self, off: u32, value: i32) {
+    pub(crate) fn set(&mut self, off: u32, value: i32) {
         self.writes.insert(off, value as u32);
     }
 

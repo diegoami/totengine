@@ -146,7 +146,8 @@ impl WorldState {
         civ: u8,
         unit: usize,
     ) -> bool {
-        let bytes = Bytes::for_visit(rules, self, unit);
+        let mut bytes = Bytes::for_visit(rules, self, unit);
+        let mut map = map_of(self.units[unit].y);
         let id = self.units[unit].id;
         let mut fought = false;
         let mut runs = 0;
@@ -159,6 +160,11 @@ impl WorldState {
             fought |= self.dispatch_unit(rules, events.as_deref_mut(), civ, unit, &bytes);
             #[cfg(test)]
             super::tests::visits_live::ran(self, rules, unit, id);
+            // It went to another map: that one's terrains count from now on.
+            if self.units[unit].id == id && map_of(self.units[unit].y) != map {
+                map = map_of(self.units[unit].y);
+                bytes = Bytes::for_visit(rules, self, unit);
+            }
             // A run that changes the count of units ends the visit, as do the game's end and the civ's.
             if self.unit_count() != count || self.game_over.is_some() || !self.civ_lives(civ) {
                 return fought;
@@ -312,10 +318,23 @@ impl WorldState {
     pub(super) fn run_native_ai(
         &mut self,
         rules: &Rules,
+        events: Option<&mut EventEngine>,
+        civ: u8,
+        unit: usize,
+        bytes: &Bytes,
+    ) -> i32 {
+        self.run_native_ai_from(rules, events, civ, unit, bytes, None)
+    }
+
+    /// The same, or with the frame of a unit that has just been to another map, its finishing block alone.
+    fn run_native_ai_from(
+        &mut self,
+        rules: &Rules,
         mut events: Option<&mut EventEngine>,
         civ: u8,
         unit: usize,
         bytes: &Bytes,
+        crossed: Option<UnitAiFrame>,
     ) -> i32 {
         let id = self.units[unit].id;
         #[cfg(test)]
@@ -325,10 +344,11 @@ impl WorldState {
             return 0;
         };
         let kind = usize::from(self.units[unit].type_id);
-        if rules.unit_role(kind) == Some(5) {
+        let begins = crossed.is_none();
+        if begins && rules.unit_role(kind) == Some(5) {
             ai.tally.settler_decisions += 1;
         }
-        if rules.unit_domain(kind) == Some(2) {
+        if begins && rules.unit_domain(kind) == Some(2) {
             ai.tally.ship_decisions += 1;
         }
         let memory = *ai.memory(unit, id);
@@ -340,7 +360,7 @@ impl WorldState {
             unit,
             me,
             bytes,
-            frame: UnitAiFrame::new(first_locals()),
+            frame: crossed.unwrap_or_else(|| UnitAiFrame::new(first_locals())),
             rec: UnitRecord {
                 flags: memory.flags,
                 spent: self.movement_spent(rules, unit).1,
@@ -373,7 +393,10 @@ impl WorldState {
         };
         let notes = thought.tables.notes;
         thought.ask.ai_notes = &notes;
-        let mut verdict = self.asking_live_units(|w| thought.decide(w, rules));
+        let mut verdict = self.asking_live_units(|w| match begins {
+            true => thought.decide(w, rules),
+            false => thought.compose(w, rules, Entry::Finish),
+        });
         let mut acted = false;
         if verdict == Verdict::Pillage {
             // The worker's own pick. The unit's movement is spent by it; the finishing block follows.
@@ -390,31 +413,8 @@ impl WorldState {
             thought.rec.spent = self.movement_spent(rules, unit).1;
             verdict = self.asking_live_units(|w| thought.compose(w, rules, Entry::Finish));
         }
-        let mut across = None;
-        if let Verdict::Cross(Crossing { to, passes }) = verdict {
-            if self.let_in(rules, unit, to) {
-                across = Some(to);
-                thought.rec.step = to as u8;
-            } else {
-                // The end of `0x571fa0` for a computer's unit that is refused.
-                self.units[unit].orders = if thought.rec.flags & FORTIFY != 0 {
-                    FORTIFIED
-                } else {
-                    NONE
-                };
-                thought.wait = thought.wait.wrapping_add(1);
-                if thought.wait >= 20 {
-                    thought.wait = 0;
-                    thought.rec.spent = self.movement_spent(rules, unit).0;
-                }
-            }
-            if passes {
-                self.units[unit].orders = NONE;
-            }
-            // Nothing the finishing block reads hangs on the map, so the unit goes when it is done.
-            verdict = self.asking_live_units(|w| thought.compose(w, rules, Entry::Finish));
-        }
         let Thought {
+            frame,
             rec,
             wait,
             sent_on,
@@ -474,10 +474,6 @@ impl WorldState {
         u.moves_left = u32::from(whole.saturating_sub(rec.spent));
         u.goto =
             (rec.goto.0 >= 0 && rec.goto.1 >= 0).then_some((rec.goto.0 as u16, rec.goto.1 as u16));
-        if let Some(to) = across {
-            self.go_across_by_itself(rules, civ, unit, to);
-            self.tally(|t| t.crossings += 1);
-        }
         match verdict {
             Verdict::Answer(answer) => answer,
             Verdict::Drop(to) => {
@@ -492,7 +488,17 @@ impl WorldState {
                 self.tally(|t| (t.missing, t.last_missing) = (t.missing + 1, off));
                 0
             }
-            Verdict::Ship | Verdict::Pillage | Verdict::Cross(_) => {
+            Verdict::Cross(crossing) => {
+                self.cross_by_itself(rules, civ, unit, crossing);
+                if self.units[unit].id != id {
+                    return 0;
+                }
+                // The square of the decision, on the map it is on now.
+                let mut frame = frame;
+                frame.set(0xe4, i32::from(self.units[unit].y));
+                self.run_native_ai_from(rules, events, civ, unit, bytes, Some(frame))
+            }
+            Verdict::Ship | Verdict::Pillage => {
                 self.units[unit].moves_left = 0;
                 self.tally(|t| t.off_the_map += 1);
                 0
@@ -504,6 +510,37 @@ impl WorldState {
         }
     }
 
+    /// `0x571fa0(unit, map, 2)` for the unit AI, and the end of the orders that led to a transporter (`0x516c74`).
+    fn cross_by_itself(&mut self, rules: &Rules, civ: u8, unit: usize, crossing: Crossing) {
+        let id = self.units[unit].id;
+        if self.let_in(rules, unit, crossing.to) {
+            self.go_across_by_itself(rules, civ, unit, crossing.to);
+            self.tally(|t| t.crossings += 1);
+            if self.units[unit].id != id {
+                return;
+            }
+            let memory = self.memory_mut(unit);
+            memory.flags &= !FORTIFY;
+            memory.step = crossing.to as u8;
+        } else {
+            let memory = self.memory_mut(unit);
+            memory.wait = memory.wait.wrapping_add(1);
+            let orders = match memory.flags & FORTIFY {
+                0 => NONE,
+                _ => FORTIFIED,
+            };
+            let spent = memory.wait >= 20;
+            if spent {
+                memory.wait = 0;
+                self.units[unit].moves_left = 0;
+            }
+            self.units[unit].orders = orders;
+        }
+        if crossing.passes {
+            self.units[unit].orders = NONE;
+        }
+    }
+
     fn apply_settler_effect(
         &mut self,
         rules: &Rules,
@@ -512,12 +549,16 @@ impl WorldState {
         id: u32,
         effect: SettlerEffect,
     ) {
+        // The founding `0x4a3201` looks at no domain: flying Settlers, the Buteos', found and join as others do. In a
+        // game on the first map alone they are refused, as they were in older games.
+        let flying = self.corrections & crate::several_maps::ALL_MAPS != 0;
         let Some(u) = self.units.get(unit).filter(|u| {
             u.id == id
                 && id != 0
                 && u.owner == civ
                 && rules.unit_role(u.type_id.into()) == Some(crate::founding::ROLE_SETTLE)
-                && rules.unit_domain(u.type_id.into()) == Some(0)
+                && (rules.unit_domain(u.type_id.into()) == Some(0)
+                    || flying && rules.unit_domain(u.type_id.into()) == Some(1))
         }) else {
             return;
         };

@@ -11618,3 +11618,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`sounds.json`](sounds.json) (`tools/sounds_check.py`): the names of the original's 133 sounds, where it looks for a file, the attack sounds of the unit types and the sounds of finished improvements. [Table](../sounds.md).
 
 [`ai-map-way.json`](ai-map-way.json) and [`ai-map-way-vectors.txt`](ai-map-way-vectors.txt) (`tools/ai_map_way_check.py`): how the original's AI sends a unit to another map, 3,000 contexts; replayed by `native_ai_map_way_vectors`.
+
+[`ai-visit-maps.json`](ai-visit-maps.json) and [`ai-visit-maps-vectors.txt`](ai-visit-maps-vectors.txt) (`tools/ai_visit_maps_check.py`): 1,339 whole visits of the original's AI on Midgard's four maps, all equal, building transporters left out; replayed by `native_visits_on_every_map`.
+
+[`event-ways.json`](event-ways.json) and [`event-ways-vectors.txt`](event-ways-vectors.txt) (`tools/event_ways_check.py`): the event actions TRANSPORT and DELAYPERFLAG, 1,600 contexts; replayed by `native_event_ways_vectors`.

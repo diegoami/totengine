@@ -1,5 +1,7 @@
 # Hannibal: how the program is judged
 
+> (This note is about the first judgement and the games before it. The second judgement, further down, was played with the parts.)
+>
 > **What these wins do not show.** The author's scenario has five parts. When certain cities fall, the player is to run a batch file that puts other
 > events and rules in place, and so the war changes. ToTEngine plays the first part to the end: 74 of the 349 events (74, 77, 66, 59 and 73 in the
 > basic version). Everything below, the 24 of 24, the game by hand and the two comparison seats, is won or lost **against the first part only**, not
@@ -65,3 +67,25 @@ had wrong yields before): **4 of 4 again, 46 points each**. To watch: `program-s
 - The aim is met with **at least 20 victories in 24, 12 of them decisive**. A crash counts as a lost game.
 - Three arms on the same seeds: the program, a seat that only ends its turns, the original's AI in our seat.
 - Reported with it: on which turn each part began, and which part was the last.
+
+**Played on 2026-12-28**, from a frozen checkout of commit `f572cf8`:
+
+| In the Carthaginian seat | Won | Decisive | Points | Median |
+| --- | ---: | ---: | --- | ---: |
+| **the program** | **23 of 24** | 22 | 46 in 17 games, 45 in 5, 40 in one (seed 3410) | 46 |
+| the original's AI | 0 of 24 | 0 | 15 to 23 | 18 |
+| nobody (only ends its turns) | 0 of 24, all decisive defeats | 0 | 11 or 12 | 12 |
+
+**The criterion is met.** The lost game is seed 3418: Gallic warriors killed Hannibal on his way over the Alps on turn 29, five turns after part 2 had begun, and the author's event ended
+the war. The program treats him like any other soldier, so this can happen again. No game crashed or hung.
+
+The original's AI: 20 marginal defeats, one decisive defeat (seed 3406), and three games that an event ended before the deadline (seeds 3416, 3417 and 3420, after 91, 170 and 161
+rounds). The bench does not say which event; most likely Hannibal's death. The points of these three are those of their last day.
+
+**The parts:** part 2 began in 24 games of 24, on turns 18 to 42 (median 21.5); part 3 in 20, on turns 32 to 118 (median 36.5). No game went further. Seeds without part 3: 3402, 3405, 3418, 3419.
+So this is a victory by points at the deadline, not by the author's road; for that see [road.md](road.md).
+
+Lines per game: `judged-3401.jsonl`, `original-ai-3401.jsonl`, `idle-3401.jsonl`.
+
+**A known fault, left as judged:** a man aboard a ship beside a town can be counted as an attacker; the engine refuses the order and the program gives it again without end. It hung two
+practice games of the road program, which is mended (`sure` in `hannibal_road.py`). It did not happen in these 24.

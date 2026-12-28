@@ -31,16 +31,6 @@ const TARGETS: usize = 3;
 /// How many must stand ready for a storm, and what the wear of a lost attack counts.
 const FOLLOWERS: usize = 3;
 const WEAR: f64 = 0.7;
-fn part(p: u8) -> bool {
-    static ON: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
-    ON.get_or_init(|| {
-        std::env::var("B2_NEW")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0)
-    }) & p
-        != 0
-}
 /// Gold that is not spent.
 const RESERVE: i32 = 100;
 const FAR: u16 = u16::MAX;
@@ -230,6 +220,7 @@ impl BuiltIn2 {
         found.unwrap_or(0).into()
     }
 
+    /// How the ground helps a defender.
     fn ground(&self, obs: &Observation, i: Option<usize>) -> i32 {
         let kinds = &self.base.terrain_defense;
         i.and_then(|i| obs.seen[i]).map_or(2, |t| {
@@ -298,6 +289,7 @@ impl BuiltIn2 {
         (won[bear], worn / rounds(kd.hits, ka.fire) as f64)
     }
 
+    /// `battle` of two units where they stand.
     fn chance(
         &self,
         obs: &Observation,
@@ -358,12 +350,12 @@ impl BuiltIn2 {
                     + (12. + 2. * f64::from(c.size) + self.points(obs, c) * 8.)
                         / b.foreign[i].len() as f64
             }
-            // Outside a city a lost battle takes the whole stack.
-            None if part(1) && obs.closer.as_ref().is_some_and(|c| c.dies_alone) => cost(d),
+            None if obs.closer.as_ref().is_some_and(|c| c.dies_alone) => cost(d),
+            // Otherwise a lost battle in the open takes the whole stack.
             None => b.foreign[i].iter().map(|&u| cost(&obs.units[u])).sum(),
         };
         // What a lost attack wears down falls to the next, if others stand ready.
-        let worn = if part(4) && city.is_some() && self.ready(obs, a, d) {
+        let worn = if city.is_some() && self.ready(obs, a, d) {
             worn * gain * WEAR
         } else {
             0.
@@ -418,12 +410,12 @@ impl BuiltIn2 {
             worst.fold(1., f64::min)
         });
         let chance = each.sum::<f64>() / targets.len() as f64;
-        let price = if part(8) { 6 } else { 1 };
-        let holds = if part(16) { 4 + k.defense.min(4) } else { 1 };
-        chance * f64::from((4 + k.moves.min(3)) * holds)
-            / (f64::from(k.cost + price) * (1.2 - chance))
+        // A place in the army has its price too, so the cheapest is not the best by its price alone.
+        let use_of = (4 + k.moves.min(3)) * (4 + k.defense.min(4));
+        chance * f64::from(use_of) / (f64::from(k.cost + 6) * (1.2 - chance))
     }
 
+    /// The foreign cities nearest to `from` whose garrison was seen.
     fn targets<'a>(&self, obs: &'a Observation, from: &CityView) -> Vec<&'a CityView> {
         let far = |c: &CityView| Self::distance(obs, (from.x, from.y), (c.x, c.y));
         let known = obs.cities.iter();
@@ -538,23 +530,20 @@ impl BuiltIn2 {
             .map(|(t, _)| t)
     }
 
+    /// The soldier to buy in `from`: by the garrisons nearest to it, and at large while none was seen.
     fn army_type(&self, obs: &Observation, from: &CityView) -> Option<usize> {
         let types = self.kinds.iter().enumerate();
         let able = types.filter(|(t, k)| {
             k.soldier() && k.attack > 1 && !k.one_shot && self.base.base.base.buildable(obs, *t)
         });
         let targets = self.targets(obs, from);
-        if part(2) && !targets.is_empty() {
-            let able: Vec<_> = able
-                .map(|(t, k)| (self.against(obs, k, &targets), t))
-                .collect();
-            let best = able
-                .iter()
-                .max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)))?;
-            if best.0 > 0. {
-                return Some(best.1);
-            }
+        if targets.is_empty() {
             return self.army_type_at_large(obs);
+        }
+        let able = able.map(|(t, k)| (self.against(obs, k, &targets), t));
+        let best = able.max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)))?;
+        if best.0 > 0. {
+            return Some(best.1);
         }
         self.army_type_at_large(obs)
     }

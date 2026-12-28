@@ -301,13 +301,14 @@ const BEFORE_THE_GAME: [Copied; 44] = [
 /// A file and its mark.
 type Marked = (&'static str, u64);
 
-/// One part: what it is, its events and its Rules if it brings any, and the number of the event that ends it and leads to
-/// the next one.
+/// One part: what it is, its events and its Rules if it brings any, the number of the event that ends it and leads to the
+/// next one, and the words of a script that lead to it.
 struct PartFiles {
     name: &'static str,
     events: Option<Marked>,
     rules: Option<Marked>,
     ends: Option<usize>,
+    told: &'static str,
 }
 
 const fn events(
@@ -322,6 +323,7 @@ const fn events(
         events,
         rules: None,
         ends,
+        told: "",
     }
 }
 
@@ -332,6 +334,7 @@ const fn rules(name: &'static str, path: &'static str, mark: u64) -> PartFiles {
         events: None,
         rules,
         ends: None,
+        told: "",
     }
 }
 
@@ -342,6 +345,15 @@ const fn both(name: &'static str, events: Marked, rules: Marked, ends: Option<us
         events,
         rules,
         ends,
+        told: "",
+    }
+}
+
+/// Rules that a script tells the player to put in place, by these words.
+const fn told(name: &'static str, path: &'static str, mark: u64, words: &'static str) -> PartFiles {
+    PartFiles {
+        told: words,
+        ..rules(name, path, mark)
     }
 }
 
@@ -359,7 +371,13 @@ struct Exchanged {
     ends: &'static [EndOf],
 }
 
-const EXCHANGED: [Exchanged; 10] = [
+/// Its five files of events, of which a new game has one by lot ([`Lot`]), go by the same two.
+const BURMA: &[PartFiles] = &[
+    rules("Dry season", "RulesDry.txt", 0xf4bc_8a59_bd58_a916),
+    rules("Monsoon", "RulesWet.txt", 0x9617_6ad0_9f37_55e2),
+];
+
+const EXCHANGED: [Exchanged; 16] = [
     Exchanged {
         // Base: Placentia, Hadria, Croton and Lilybaeum fall.
         start: "Hannibal.scn",
@@ -536,11 +554,64 @@ const EXCHANGED: [Exchanged; 10] = [
     Exchanged {
         start: "Burma Campaign.SCN",
         events: Some(("Events.txt", 0x1399_f84c_978f_3d54)),
-        files: &[
-            rules("Dry season", "RulesDry.txt", 0xf4bc_8a59_bd58_a916),
-            rules("Monsoon", "RulesWet.txt", 0x9617_6ad0_9f37_55e2),
-        ],
+        files: BURMA,
         ends: &[(720, 1, &[]), (722, 0, &[])],
+    },
+    Exchanged {
+        start: "Burma Campaign.SCN",
+        events: Some(("Events2.txt", 0xcb44_54d6_0a8d_2f61)),
+        files: BURMA,
+        ends: &[(713, 1, &[]), (715, 0, &[])],
+    },
+    Exchanged {
+        start: "Burma Campaign.SCN",
+        events: Some(("Events3.txt", 0x2e07_c360_8d20_d3c6)),
+        files: BURMA,
+        ends: &[(713, 1, &[]), (715, 0, &[])],
+    },
+    Exchanged {
+        start: "Burma Campaign.SCN",
+        events: Some(("Events4.txt", 0x653b_bef3_3f72_31c7)),
+        files: BURMA,
+        ends: &[(705, 1, &[]), (707, 0, &[])],
+    },
+    Exchanged {
+        start: "Burma Campaign.SCN",
+        events: Some(("Events5.txt", 0x2b08_3cd9_01c5_bfaa)),
+        files: BURMA,
+        ends: &[(693, 1, &[]), (695, 0, &[])],
+    },
+    Exchanged {
+        // "Now load part 2": the war, the years between, and the war of 1973 in two parts.
+        start: "1967.scn",
+        events: None,
+        files: &[
+            both(
+                "",
+                ("events1.txt", 0xeaf0_b901_9f95_52bb),
+                ("rules1.txt", 0x9dd9_9c49_4000_50b7),
+                Some(15),
+            ),
+            both(
+                "",
+                ("events2.txt", 0x3b06_2ec1_045d_8df8),
+                ("rules2.txt", 0x1a1c_da59_51f0_f161),
+                Some(67),
+            ),
+            both(
+                "",
+                ("events3.txt", 0x14a1_6985_508d_f52c),
+                ("rules3.txt", 0x1243_54c8_d55b_b7de),
+                Some(86),
+            ),
+            both(
+                "",
+                ("events4.txt", 0x3a54_266e_b55d_1c2c),
+                ("rules3.txt", 0x1243_54c8_d55b_b7de),
+                None,
+            ),
+        ],
+        ends: &[],
     },
     Exchanged {
         // The message for November 1943 comes on turn 19, not 49; the file is followed.
@@ -585,6 +656,39 @@ const EXCHANGED: [Exchanged; 10] = [
             (13, 1, &[]),
             (14, 0, &[]),
         ],
+    },
+    Exchanged {
+        // Its events are scripts, which know the month and how tired the French are: from the hundredth unit they lose on,
+        // the second Rules of each season.
+        start: "Napoleon.scn",
+        events: None,
+        files: &[
+            told(
+                "Summer",
+                "Rules/rules_summer_1.txt",
+                0x93d1_2b65_c0cc_2db6,
+                "SUMMER FILE CHANGES (use bat file ONE)",
+            ),
+            told(
+                "Winter",
+                "Rules/rules_winter_1.txt",
+                0x3f65_3ba2_9213_ab43,
+                "WINTER FILE CHANGES (use bat file ONE)",
+            ),
+            told(
+                "Summer",
+                "Rules/rules_summer_2.txt",
+                0xb8f4_8021_37b2_21b1,
+                "SUMMER FILE CHANGES (use bat file TWO)",
+            ),
+            told(
+                "Winter",
+                "Rules/rules_winter_2.txt",
+                0xa041_a7ae_5009_ed08,
+                "WINTER FILE CHANGES (use bat file TWO)",
+            ),
+        ],
+        ends: &[],
     },
     Exchanged {
         // The Easter Offensive hangs on whether anybody has gone into Cambodia.
@@ -964,14 +1068,23 @@ impl Resources {
 
 /// All parts of a scenario at one level, read.
 pub(super) struct AllParts {
-    /// The mark of the events the game begins with, and one of all files.
-    first: u64,
+    /// The mark of the events the game begins with, if it has a file of them, and one of all files.
+    first: Option<u64>,
     mark: u64,
     parts: Arc<[Part]>,
 }
 
-/// The parts of the start file `start`, where every file is there and is the one we know.
-pub(super) fn all_parts(dir: &Path, start: &str) -> Vec<AllParts> {
+/// The parts of the start file `start`, where every file is there and is the one we know. `standard` are today's Rules, from
+/// which those of an older edition's scenario take what they lack.
+pub(super) fn all_parts(
+    dir: &Path,
+    start: &str,
+    standard: Option<&tot_kit::Rules>,
+) -> Vec<AllParts> {
+    let rules_of = |text: &str| {
+        let own = tot_kit::parse_rules(text);
+        standard.map_or(own.clone(), |s| tot_kit::old_save::modern_rules(&own, s))
+    };
     let read_all = |all: &Exchanged| {
         let mut marks = Vec::new();
         let mut known = |(path, mark): Marked| {
@@ -1000,16 +1113,17 @@ pub(super) fn all_parts(dir: &Path, start: &str) -> Vec<AllParts> {
                     None => None,
                 },
                 rules: match rules {
-                    Some(text) => Some(Arc::new(tot_kit::parse_rules(&text?))),
+                    Some(text) => Some(Arc::new(rules_of(&text?))),
                     None => None,
                 },
                 ends: (part.ends.iter().map(|&event| End::new(event, k + 1)))
                     .chain(everywhere.clone())
                     .collect(),
+                told: part.told.into(),
                 name: part.name.into(),
             });
         }
-        let first = all.events.or(all.files[0].events)?.1;
+        let first = all.events.or(all.files[0].events).map(|e| e.1);
         let mark = fingerprint(&marks);
         let parts = parts.into();
         Some(AllParts { first, mark, parts })
@@ -1071,6 +1185,8 @@ pub struct AuthorSet {
     pub level: &'static str,
     /// The events file's name.
     pub name: String,
+    /// It is one of several for everybody, of which a new game has one by lot, and for no civ of its own.
+    pub by_lot: bool,
     pub(super) events: Read<Events>,
     pub(super) rules: Option<Read<tot_kit::Rules>>,
 }
@@ -1154,6 +1270,7 @@ pub(super) fn before_the_game(
             civ: (row.civ != 0).then_some(row.civ),
             level: row.level,
             name,
+            by_lot: false,
             events: Read {
                 it: events_of(&events.0, false),
                 source: events.1,
@@ -1177,7 +1294,7 @@ impl ScenarioFiles {
     /// The author's set for a game as `civ` at the level chosen, if there is one.
     pub fn set_of(&self, civ: u8) -> Option<&AuthorSet> {
         let level = self.levels.get(self.level).copied().unwrap_or("");
-        let mut sets = self.sets.iter();
+        let mut sets = self.sets.iter().filter(|s| !s.by_lot);
         sets.find(|s| s.civ.is_none_or(|c| c == civ) && (s.level.is_empty() || s.level == level))
     }
 
@@ -1194,6 +1311,20 @@ impl ScenarioFiles {
             .iter()
             .any(falls)
             .then_some("Take the cities in the order its events name; the parts follow it")
+    }
+
+    /// How many files the events of a new game are drawn from by lot; 0 where there is nothing to draw.
+    fn lot(&self) -> usize {
+        let others = self.sets.iter().filter(|s| s.by_lot).count();
+        others + usize::from(others > 0)
+    }
+
+    /// What the start box says of the lot.
+    pub fn lot_said(&self) -> Option<String> {
+        let files = Some(self.lot()).filter(|&n| n > 0)?;
+        Some(format!(
+            "The events of a new game are drawn by lot from {files} files, as in the original"
+        ))
     }
 
     /// What the start box says of them.
@@ -1215,6 +1346,17 @@ impl Resources {
             .set_of(civ)
             .and_then(|set| files.sets.iter().position(|s| std::ptr::eq(s, set)));
         self.use_set(files, index);
+    }
+
+    /// Draws the events of a new game, where the original does (`0x567d2b`: `rand() % n` over `EVENTS*.TXT`), and names the
+    /// file. The same seed draws the same. What was drawn joins the resource identity, by which a saved game knows it.
+    pub fn draw_events(&mut self, files: &mut ScenarioFiles, seed: u64) -> Option<String> {
+        let lot = Some(files.lot() as u64).filter(|&n| n > 0)?;
+        let drawn = (mixed(seed) % lot) as usize;
+        // What stands in the folder comes first, the others after it by their names; `sets` holds nothing else then.
+        self.use_set(files, drawn.checked_sub(1));
+        let source = self.sources.get("events")?;
+        Some(source.relative.rsplit('/').next()?.to_string())
     }
 
     fn put(&mut self, key: &str, source: Option<Source>) {
@@ -1254,7 +1396,7 @@ impl Resources {
         let begins = |p: &AllParts| {
             // The Rules in place are those of the first part.
             let rules = p.parts[0].rules.as_ref();
-            Some(p.first) == events && rules.is_none_or(|r| r.sections == self.rules.sections)
+            p.first == events && rules.is_none_or(|r| r.sections == self.rules.sections)
         };
         let found = files.all_parts.iter().position(begins);
         files.parts = found;
@@ -1286,25 +1428,64 @@ impl Resources {
     }
 }
 
-/// How many files the original draws a new game's events from (`EVENTS*.TXT`, `0x567d2b`).
-fn drawn_from(dir: &Path) -> usize {
+/// A seed's bits, mixed (SplitMix64), so that neighbouring seeds draw apart and the game's own dice stay as they are.
+fn mixed(seed: u64) -> u64 {
+    let z = seed.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    let z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    let z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
+}
+
+/// The files `EVENTS*.TXT` in `dir`, by their names, `Events.txt` first.
+fn events_files(dir: &Path) -> Vec<PathBuf> {
     let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
-    entries
-        .filter(|e| {
-            let name = e.file_name().to_string_lossy().to_ascii_lowercase();
-            name.starts_with("events") && name.ends_with(".txt")
+    let name = |p: &PathBuf| {
+        let name = p.file_name().map(|n| n.to_string_lossy());
+        name.unwrap_or_default().to_ascii_lowercase()
+    };
+    let mut files: Vec<_> = entries
+        .map(|e| e.path())
+        .filter(|p| name(p).starts_with("events") && name(p).ends_with(".txt"))
+        .collect();
+    files.sort_by_key(|p| (name(p) != "events.txt", name(p)));
+    files
+}
+
+/// The files that a new game's events may be instead of `Events.txt`, by lot.
+pub(super) fn by_lot(root: &Path, dir: &Path) -> Result<Vec<AuthorSet>, String> {
+    let files = events_files(dir);
+    if files.len() < 2 || at(dir, "Events.txt").is_none() {
+        return Ok(Vec::new());
+    }
+    let read_one = |p: PathBuf| {
+        let data = read(&contained(root, p.clone())?)?;
+        let relative = p.strip_prefix(root).unwrap_or(&p).to_string_lossy();
+        Ok(AuthorSet {
+            civ: None,
+            level: "",
+            name: p.file_name().unwrap_or_default().to_string_lossy().into(),
+            by_lot: true,
+            events: Read {
+                it: events_of(&data, false),
+                source: Source {
+                    relative: relative.replace('\\', "/"),
+                    bytes: data.len(),
+                    fingerprint: fingerprint(&data),
+                },
+            },
+            rules: None,
         })
-        .count()
+    };
+    files.into_iter().skip(1).map(read_one).collect()
 }
 
 /// The lines for the start file `start` in `dir`, whose Rules and events come from `lender` if there is one.
-/// `drawn` is whether the original's lot is what stands between its several files, `parts_follow` whether the game goes on to
-/// the next part by itself.
+/// `one_only` is whether it is an older edition's and has no file for each civ, `parts_follow` whether the game goes on to the next part by itself.
 pub(super) fn not_done_yet(
     dir: &Path,
     lender: Option<&PathBuf>,
     start: &str,
-    drawn: bool,
+    one_only: bool,
     parts_follow: bool,
 ) -> Vec<String> {
     let dir = lender.map_or(dir, PathBuf::as_path);
@@ -1320,10 +1501,11 @@ pub(super) fn not_done_yet(
         })
         .into_iter()
         .collect();
-    let files = drawn_from(dir);
-    if drawn && files > 1 && at(dir, "Events.txt").is_some() {
+    let files = events_files(dir).len();
+    // The older editions know no lot, so their scenarios mean something else by several files.
+    if one_only && !parts_follow && files > 1 && at(dir, "Events.txt").is_some() {
         lines.push(format!(
-            "The original draws the events of each new game by lot from {files} files. Here they are always those of Events.txt yet"
+            "Its folder has {files} events files, of which only Events.txt is played. Read its author's text on the others"
         ));
     }
     lines
@@ -1357,7 +1539,7 @@ mod tests {
 
     #[test]
     fn the_start_box_says_which_files_are_not_used_yet() {
-        let said = |f: &Folder, start: &str| not_done_yet(&f.0, None, start, true, false);
+        let said = |f: &Folder, start: &str| not_done_yet(&f.0, None, start, false, false);
         let plain = Folder::new("plain", &["Events.txt", "a.scn"]);
         assert!(said(&plain, "a.scn").is_empty());
 
@@ -1366,7 +1548,7 @@ mod tests {
         assert_eq!(said(&parts, "a.scn"), [first]);
         // A start in a folder below, to which this one lends.
         let below = parts.0.join("part2");
-        let lent = not_done_yet(&below, Some(&parts.0), "a.scn", true, false);
+        let lent = not_done_yet(&below, Some(&parts.0), "a.scn", false, false);
         assert_eq!(lent, [first]);
         // The start of the last part has nothing more to come.
         let last = Folder::new("last", &["Events.txt", "k.bat"]);
@@ -1374,9 +1556,19 @@ mod tests {
         assert!(said(&last, "kbrink.scn").is_empty());
 
         let lot = Folder::new("lot", &["events.txt", "Events2.txt", "EVENTS3.TXT"]);
-        let line = "The original draws the events of each new game by lot from 3 files. Here they are always those of Events.txt yet";
-        assert_eq!(said(&lot, "a.scn"), [line]);
-        assert!(not_done_yet(&lot.0, None, "a.scn", false, false).is_empty());
+        assert!(said(&lot, "a.scn").is_empty());
+        let line = "Its folder has 3 events files, of which only Events.txt is played. Read its author's text on the others";
+        assert_eq!(not_done_yet(&lot.0, None, "a.scn", true, false), [line]);
+        assert!(not_done_yet(&lot.0, None, "a.scn", true, true).is_empty());
+        // The lot itself: what stands there first, the others by their names in any case.
+        let root = lot.0.canonicalize().unwrap();
+        let names = |dir: &Path| -> Vec<String> {
+            let sets = by_lot(dir, dir).unwrap();
+            assert!(sets.iter().all(|s| s.by_lot && s.civ.is_none()));
+            sets.into_iter().map(|s| s.name).collect()
+        };
+        assert_eq!(names(&root), ["Events2.txt", "EVENTS3.TXT"]);
+        assert!(names(&plain.0.canonicalize().unwrap()).is_empty());
     }
 
     #[test]
@@ -1456,7 +1648,10 @@ mod tests {
         let Some(home) = std::env::var_os("CIVTOT_HOME").map(PathBuf::from) else {
             return;
         };
-        let league = |path: &str| format!("Scenario/League/{path}");
+        let league = |path: &str| match path.split_once('/') {
+            Some(("Six_Days_and_Six_Hours", _)) => format!("Scenario/Older/{path}"),
+            _ => format!("Scenario/League/{path}"),
+        };
         for (path, parts, turns) in [
             ("Dictator_VII_v2/Dictator7.scn", 11, vec![7]),
             (
@@ -1466,6 +1661,7 @@ mod tests {
             ),
             ("Battle_of_France_1944/BoF1944.scn", 4, vec![14, 25, 41]),
             ("Burma_Campaign/Burma Campaign.SCN", 2, vec![]),
+            ("Six_Days_and_Six_Hours/1967.scn", 4, vec![4, 39, 47]),
             (
                 "Fortress_Europe/FORTRESSv1-3BETA.scn",
                 2,
@@ -1501,7 +1697,13 @@ mod tests {
                 for end in &part.ends {
                     let event = &events.events[end.after];
                     let words = format!("{:?}", event.actions).to_lowercase();
-                    let asks = [".bat", "bat. file", "batch file", "please install"];
+                    let asks = [
+                        ".bat",
+                        "bat. file",
+                        "batch file",
+                        "please install",
+                        "load part",
+                    ];
                     assert!(
                         asks.iter().any(|w| words.contains(w)),
                         "{path} {}",
@@ -1514,6 +1716,97 @@ mod tests {
             }
             seen.truncate(turns.len());
             assert_eq!(seen, turns, "{path}");
+        }
+    }
+
+    /// Every file is drawn by some seed, the same by the same, and a game begun with it is known by its resource line. In
+    /// Burma each has the two seasons.
+    #[test]
+    fn installed_lots_draw_every_file() {
+        let Some(home) = std::env::var_os("CIVTOT_HOME").map(PathBuf::from) else {
+            return;
+        };
+        for (path, count, parts) in [
+            ("Burma_Campaign/Burma Campaign.SCN", 5, 2),
+            ("Operation_Market_Garden/Market-Garden.scn", 9, 0),
+            ("Battle_of_France_1944/BoF1944.scn", 0, 4),
+        ] {
+            let path = format!("Scenario/League/{path}");
+            if !home.join(&path).is_file() {
+                continue;
+            }
+            let (mut resources, mut files) = Resources::load_scenario(&home, &path).unwrap();
+            assert_eq!(files.lot(), count, "{path}");
+            assert!((1..8).all(|civ| files.set_of(civ).is_none()), "{path}");
+            assert_eq!(files.lot_said().is_some(), count > 0, "{path}");
+            let sav = tot_kit::parse_sav(&files.bytes).unwrap();
+            let mut identities = std::collections::BTreeMap::new();
+            let mut seasons = Vec::new();
+            for seed in 0..100 {
+                let name = resources.draw_events(&mut files, seed);
+                assert_eq!(name.is_some(), count > 0, "{path}");
+                let all = files.parts_in_force().map(|p| p.0);
+                assert_eq!(
+                    all.as_ref().map_or(0, |p| p.len()),
+                    parts,
+                    "{path} {name:?}"
+                );
+                let Some(name) = name else { continue };
+                let identity = resources.scenario_identity();
+                assert_eq!(
+                    identities.entry(name).or_insert(identity.clone()),
+                    &identity
+                );
+                let events = files.events_of_a_new_game().unwrap();
+                let blocked = engine::native_ai::seat_blocker(
+                    &sav,
+                    &resources.rules,
+                    events.into(),
+                    1,
+                    false,
+                );
+                assert_eq!(blocked, None, "{path}");
+                for end in all.iter().flat_map(|p| p[0].ends.clone()) {
+                    let event = &events.events[end.after];
+                    seasons.push(format!("{} {:?}", end.to, event));
+                }
+            }
+            assert_eq!(identities.len(), count, "{path}");
+            let marks: std::collections::BTreeSet<_> = identities.values().collect();
+            assert_eq!(marks.len(), count, "{path}");
+            seasons.sort();
+            seasons.dedup();
+            assert_eq!(seasons.len(), if count > 0 { parts } else { 0 }, "{path}");
+        }
+    }
+
+    /// Napoleon has no file of events: its scripts say by these words which Rules the player shall put in place, and each
+    /// of the four is said by one of their texts.
+    #[test]
+    fn installed_napoleon_changes_by_the_words_of_its_scripts() {
+        let Some(home) = std::env::var_os("CIVTOT_HOME").map(PathBuf::from) else {
+            return;
+        };
+        for path in [
+            "Scenario/Napoleon/Napoleon.scn",
+            "Scenario/League/Napoleon/Napoleon.scn",
+        ] {
+            if !home.join(path).is_file() {
+                continue;
+            }
+            let (mut resources, mut files) = Resources::load_scenario(&home, path).unwrap();
+            assert!(files.not_done_yet.is_empty() && files.events.first.is_none());
+            let (all, _) = files.parts_in_force().unwrap();
+            let names: Vec<_> = all.iter().map(|p| p.name.as_str()).collect();
+            assert_eq!(names, ["Summer", "Winter", "Summer", "Winter"]);
+            let lua = files.scripts.as_ref().unwrap();
+            let lua: String = (lua.iter()).map(|(_, b)| tot_kit::latin1(b)).collect();
+            for part in all.iter() {
+                assert!(part.rules.is_some() && lua.matches(&part.told).count() == 1);
+            }
+            assert!(resources.scenario_identity().contains("\nparts 4 "));
+            resources.leave_parts(&mut files);
+            assert!(files.parts_in_force().is_none());
         }
     }
 }

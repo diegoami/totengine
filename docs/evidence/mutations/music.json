@@ -1,0 +1,32 @@
+[
+  [
+    "two pages end two pieces",
+    "take_if(|p| p.serial == serial)",
+    "take_if(|_| true)"
+  ],
+  [
+    "the same twice running",
+    "lot.retain(|n| *n != last);",
+    ""
+  ],
+  [
+    "a broken file again",
+    "            self.musician.broken.insert(piece.name);\n",
+    ""
+  ],
+  [
+    "asked again and again",
+    "        self.musician.rests = !played;",
+    "        self.musician.rests = false;"
+  ],
+  [
+    "any file is given out",
+    ".filter(|p| p.name == name)?;",
+    ".filter(|_| true)?;"
+  ],
+  [
+    "the scripts are not asked",
+    "match self.asked_of_scripts(track) {",
+    "match None::<Music> {"
+  ]
+]

@@ -329,6 +329,13 @@ Also audiences (the civ's fanfare, its drums until the audience ends, answers by
 busy or not), partisans, LARGEXPL 1.2 seconds after the Manhattan Project's NEWONDER, a second sale in a turn, a city that the unit
 cannot take, the city window's pages.
 
-Not yet: the start menu's loop, the throne room, the other refusals. Music needs files: the tracks of the disc or
-ToTPP's `Music` folder, an MP3 decoder for the desktop client (the browser has one), `PLAYCDTRACK` and `civ.playMusic` (which
-the engine does not hand on yet), and a second volume. Videos (`PLAYAVIFILE`) need a decoder of the disc's old AVI formats.
+Not yet: the start menu's loop, the throne room, the other refusals.
+
+**Music** (`client/music.rs`): the background's lot of tracks 4 to 14, `PLAYCDTRACK`, `civ.playMusic`, track 2 when a civ is destroyed,
+3 when "We love the king" day begins in a city. Files: the scenario's `Music`, then the installation's, by ToTPP's names. The lot is
+the client's own. `onSelectMusic` is asked of a second machine for the scripts, on a copy of the board that is thrown away; tests
+hold that a game that was asked and its twin that was not are the same to the last word. That machine knows the files of the
+scripts and its own past, not what the game's machine has come to. The desktop client decodes with `nanomp3` (MIT or Apache-2.0),
+all 46 files of Warring States without an error. Not yet: the hall of fame's and the credits' tracks, the menu Pick Music.
+
+Videos (`PLAYAVIFILE`) need a decoder of the disc's old AVI formats.

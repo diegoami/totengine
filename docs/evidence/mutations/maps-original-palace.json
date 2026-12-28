@@ -1,0 +1,12 @@
+[
+ [
+  "one Palace for all maps",
+  "c.map_id == map && crate::several_maps::same_map(c.y, at);",
+  "c.map_id == map;"
+ ],
+ [
+  "the map of the record does not count",
+  "c.map_id == map && crate::several_maps::same_map(c.y, at);",
+  "crate::several_maps::same_map(c.y, at);"
+ ]
+]

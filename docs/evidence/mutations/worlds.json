@@ -1,0 +1,77 @@
+[
+ [
+  "the first map's terrains for all",
+  "iter().skip(GROUND_APART * map)",
+  "iter().skip(0)"
+ ],
+ [
+  "closed ground is open",
+  "                tile.terrain = OCEAN_TERRAIN;\n",
+  "                let _ = tile;\n"
+ ],
+ [
+  "the sea stays the sea to fliers",
+  "                tile.terrain = OPEN_SEA;\n",
+  "                let _ = OPEN_SEA;\n"
+ ],
+ [
+  "orders without their map",
+  "                *to = place_on(map, *to);\n",
+  "                let _ = to;\n"
+ ],
+ [
+  "a traveller is ordered about",
+  "                u.moves_left = 0;\n",
+  "                let _ = &u;\n"
+ ],
+ [
+  "passages from land with a foe",
+  "            if value.get(&(map, near)) == Some(&there)",
+  "            if there > 0"
+ ],
+ [
+  "for those who cannot take them",
+  "filter(|w| marches(w.0, w.2, w.3))",
+  "filter(|_| true)"
+ ],
+ [
+  "back at once",
+  "        if self.came.get(&unit).is_some_and(stays) {",
+  "        if self.came.get(&unit).is_some_and(|_| false) {"
+ ],
+ [
+  "nobody crosses",
+  "                return Order::Cross { unit, map };",
+  "                let _ = map;"
+ ],
+ [
+  "settlers never travel",
+  "                self.travellers.insert(u.index, way);\n",
+  "                let _ = way;\n"
+ ],
+ [
+  "settlers travel from room",
+  "lands[map].room[r] || lands[map].edge[r] {",
+  "false {"
+ ],
+ [
+  "the shown city is taken for one",
+  "                Order::OccupyCity { unit, city } if city >= PASSAGE => {",
+  "                Order::OccupyCity { unit, city } if city >= usize::MAX => {"
+ ],
+ [
+  "another player's result",
+  "            } else if self.asked != Some(map) {",
+  "            } else if false {"
+ ],
+ [
+  "fliers stay fliers",
+  "        if let Some(units) = here.sections.get_mut(\"UNITS\") {",
+  "        if let Some(units) = here.sections.get_mut(\"NO UNITS\") {"
+ ],
+ [
+  "maps beyond the game's count",
+  "usize::from(a.max(b)) < maps",
+  "usize::from(a.min(b)) < maps"
+ ]
+]

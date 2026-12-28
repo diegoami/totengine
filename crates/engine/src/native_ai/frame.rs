@@ -31,17 +31,20 @@ pub(super) struct Bytes {
     /// reads that column of the first eleven rows only (`0x4142fa`); a scenario's twelfth terrain is closed
     /// here when its rules say so, as in the route search (engine policy).
     pub landing: [i8; 16],
+    /// The seed `0x6705a8` of the map's resources.
+    pub seed: u16,
 }
 
 /// The terrain bytes that a question about irrigating or mining a tile reads (`0x56cf7a`): the last two are the
-/// governments from which a computer does it, not the turns the work takes.
-pub(super) fn work_bytes(rules: &Rules) -> Vec<TerrainBytes> {
+/// governments from which a computer does it, not the turns the work takes. The rows are those of the map on which
+/// `ground` begins ([`crate::several_maps::ground_of`]).
+pub(super) fn work_bytes(rules: &Rules, ground: usize) -> Vec<TerrainBytes> {
     let Some(terrain) = rules.section("TERRAIN") else {
         return Vec::new();
     };
-    crate::terrain_work::terrain_rows(rules)
+    crate::terrain_work::terrain_rows_from(rules, ground)
         .into_iter()
-        .zip(&terrain.rows)
+        .zip(terrain.rows.iter().skip(ground))
         .enumerate()
         .map(|(i, (work, row))| {
             let minimum = |field| {
@@ -50,7 +53,9 @@ pub(super) fn work_bytes(rules: &Rules) -> Vec<TerrainBytes> {
                     .unwrap_or(0)
             };
             [
-                rules.terrain_yield(i, crate::yields::TRADE).unwrap_or(0) as i8,
+                rules
+                    .terrain_yield(ground + i, crate::yields::TRADE)
+                    .unwrap_or(0) as i8,
                 work.results[0],
                 work.results[1],
                 work.turns[0] as i8,
@@ -62,7 +67,8 @@ pub(super) fn work_bytes(rules: &Rules) -> Vec<TerrainBytes> {
 }
 
 impl Bytes {
-    pub fn of(rules: &Rules) -> Self {
+    /// With the terrain table the original has in place while a unit of the map is ordered (`0x56e2c3`).
+    pub fn on(rules: &Rules, ground: usize) -> Self {
         let byte = |v: Option<u32>| i32::from(v.unwrap_or(0) as u8 as i8);
         let mut out = Bytes {
             types: BTreeMap::new(),
@@ -72,6 +78,7 @@ impl Bytes {
             fertile_land: [0; 256],
             expansion: [0; 21],
             landing: [0; 16],
+            seed: 0,
         };
         for t in 0..rules.unit_names().len().min(256) {
             out.types.insert(
@@ -89,14 +96,14 @@ impl Bytes {
             out.holds.insert(t as u8, byte(rules.unit_hold(t)));
         }
         for t in 0..16 {
-            out.terrain[0][t] = rules.terrain_move_cost(t).unwrap_or(0) as i8;
-            out.terrain[1][t] = rules.terrain_defense(t).unwrap_or(0) as i8;
-            out.terrain[2][t] = rules.terrain_yield(t, 0).unwrap_or(0) as i8;
+            out.terrain[0][t] = rules.terrain_move_cost(ground + t).unwrap_or(0) as i8;
+            out.terrain[1][t] = rules.terrain_defense(ground + t).unwrap_or(0) as i8;
+            out.terrain[2][t] = rules.terrain_yield(ground + t, 0).unwrap_or(0) as i8;
         }
-        out.work = work_bytes(rules);
+        out.work = work_bytes(rules, ground);
         for (t, byte) in out.landing.iter_mut().enumerate() {
             // The original leaves the rows past the ocean's at 0.
-            *byte = match crate::terrain_work::impassable(rules, t) {
+            *byte = match crate::terrain_work::impassable(rules, ground + t) {
                 true => -2,
                 false if t <= usize::from(OCEAN_TERRAIN) => -1,
                 false => 0,
@@ -105,9 +112,16 @@ impl Bytes {
         out
     }
 
+    #[cfg(test)]
+    pub fn of(rules: &Rules) -> Self {
+        Self::on(rules, 0)
+    }
+
     /// The original's generated land and leader tables projected over the live world.
     pub fn for_visit(rules: &Rules, world: &WorldState, unit: usize) -> Self {
-        let mut bytes = Self::of(rules);
+        let ground = crate::several_maps::ground_of(world.units[unit].y);
+        let mut bytes = Self::on(rules, ground);
+        bytes.seed = (world.map).seed(crate::several_maps::map_of(world.units[unit].y));
         if rules.unit_role(usize::from(world.units[unit].type_id)) == Some(5) {
             bytes.fertile_land = crate::restart::fertile_landmass_tiles(world);
             bytes.expansion = crate::restart::leader_rows(rules).map(|row| row.trait_expand);
@@ -342,10 +356,10 @@ mod tests {
             "@TERRAIN\nDesert, 1,2, 1,1,0, yes, 1, 5, 5, yes, 1, 5, 3, Pln,no,\n\
              Plains, 1,2, 1,1,0, yes, 1, 5, 1, For, 0,15, 0, Grs,no,\n",
         );
-        let work = work_bytes(&rules);
+        let work = work_bytes(&rules, 0);
         assert_eq!((work[0][4], work[0][5]), (5, 3));
         assert_eq!((work[1][1], work[1][3], work[1][4]), (-2, 5, 1));
         assert_eq!((work[1][2], work[1][5]), (3, 0));
-        assert!(work_bytes(&tot_kit::parse_rules("@COSMIC\n3\n")).is_empty());
+        assert!(work_bytes(&tot_kit::parse_rules("@COSMIC\n3\n"), 0).is_empty());
     }
 }

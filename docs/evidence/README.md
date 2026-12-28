@@ -11616,3 +11616,5 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`event-slips.json`](event-slips.json) (`tools/event_slips_check.py`): how the original's parser reads event files with their authors' slips. [Fragment](../tracks/fragments/event-slips.md).
 
 [`sounds.json`](sounds.json) (`tools/sounds_check.py`): the names of the original's 133 sounds, where it looks for a file, the attack sounds of the unit types and the sounds of finished improvements. [Table](../sounds.md).
+
+[`ai-map-way.json`](ai-map-way.json) and [`ai-map-way-vectors.txt`](ai-map-way-vectors.txt) (`tools/ai_map_way_check.py`): how the original's AI sends a unit to another map, 3,000 contexts; replayed by `native_ai_map_way_vectors`.

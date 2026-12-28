@@ -111,7 +111,7 @@ impl<'a> WorldQueries<'a> {
             .iter()
             .filter(|c| {
                 c.city_id != 0
-                    && c.map_id == 0
+                    && c.lies_by(y)
                     && c.owner & 0x0f == u16::from(owner)
                     && c.has_building(PORT_FACILITY)
             })
@@ -250,7 +250,10 @@ impl chooser::Queries for WorldQueries<'_> {
         if let Some((tile, bits)) = self.gift {
             sites.active_tiles[tile][1] |= bits;
         }
-        let work = crate::native_ai::frame::work_bytes(self.rules);
+        let work = crate::native_ai::frame::work_bytes(
+            self.rules,
+            crate::several_maps::ground_of(record.y),
+        );
         let government = self.world.governments[usize::from(owner)];
         chooser::RingQueries {
             nearest_port_distance: self.nearest_port(record.x, record.y, owner),

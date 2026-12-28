@@ -12,7 +12,7 @@
 //! `515d07` Partisans' hunt and step, `5161da` site look, `516d97` Settler jobs on the surface, and
 //! [`WorldState::unit_ai_from`] from `517c24`.
 //!
-//! Multi-map transit is outside this surface driver.
+//! `516a6e` the way to another map stands between the site look and the jobs.
 
 use super::frame::{Answers, Bytes};
 use super::{CivPlans, FORTIFY};
@@ -22,6 +22,7 @@ use crate::ai_ferry::compose::{Callees, CityJoin, Entry, UnitAiFrame, UnitRecord
 use crate::ai_ferry::notes::{plan_clear, plan_note};
 use crate::ai_ferry::pickers::{PartisanInputs as HuntInputs, PartisanStepInputs};
 use crate::ai_ferry::settler::SettlerSiteInputs;
+use crate::ai_map_way::{Step, TO_A_TRANSPORTER};
 use crate::ai_rest::{
     ClaimInputs, GateInputs, HealInputs, PartisanInputs, RestInputs, SiteInputs, SITE_RING,
 };
@@ -30,6 +31,7 @@ use crate::events::EventEngine;
 use crate::goto::GOTO;
 use crate::pillage::{AiPillage, AiPillageFrame, PARTISANS};
 use crate::player::OrderResult;
+use crate::several_maps::{map_of, row_on};
 use crate::site::SiteMap;
 use crate::strategy_tables::CivTables;
 use crate::terrain_work::is_job;
@@ -96,6 +98,8 @@ enum Verdict {
     Answer(i32),
     /// The worker `0x4a35da` is called, then the finishing block.
     Pillage,
+    /// The crossing `0x571fa0` is called, then the finishing block.
+    Cross(Crossing),
     /// The paradrop `0x4a9014` is called and the routine returns 0.
     Drop((u16, u16)),
     /// A terminal settler decision needs the attached AI and the live world.
@@ -108,11 +112,19 @@ enum Verdict {
     Ship,
 }
 
+/// To another map, by itself or through a transporter, which ends the unit's orders.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Crossing {
+    to: usize,
+    passes: bool,
+}
+
 /// Where the blocks before `0x517c24` leave for.
 enum Exit {
     Composed(Entry),
     Return(i32),
     Pillage,
+    Cross(Crossing),
     Drop((u16, u16)),
     FoundCity,
     DisbandEnvoy,
@@ -340,6 +352,7 @@ impl WorldState {
                     .map_or((-1, -1), |(x, y)| (x as i16, y as i16)),
             },
             wait: memory.wait,
+            sent_on: memory.sent_on,
             tables,
             foreign_tables: &ai.tables,
             plans,
@@ -377,9 +390,34 @@ impl WorldState {
             thought.rec.spent = self.movement_spent(rules, unit).1;
             verdict = self.asking_live_units(|w| thought.compose(w, rules, Entry::Finish));
         }
+        let mut across = None;
+        if let Verdict::Cross(Crossing { to, passes }) = verdict {
+            if self.let_in(rules, unit, to) {
+                across = Some(to);
+                thought.rec.step = to as u8;
+            } else {
+                // The end of `0x571fa0` for a computer's unit that is refused.
+                self.units[unit].orders = if thought.rec.flags & FORTIFY != 0 {
+                    FORTIFIED
+                } else {
+                    NONE
+                };
+                thought.wait = thought.wait.wrapping_add(1);
+                if thought.wait >= 20 {
+                    thought.wait = 0;
+                    thought.rec.spent = self.movement_spent(rules, unit).0;
+                }
+            }
+            if passes {
+                self.units[unit].orders = NONE;
+            }
+            // Nothing the finishing block reads hangs on the map, so the unit goes when it is done.
+            verdict = self.asking_live_units(|w| thought.compose(w, rules, Entry::Finish));
+        }
         let Thought {
             rec,
             wait,
+            sent_on,
             tables,
             plans,
             ask,
@@ -391,6 +429,7 @@ impl WorldState {
         (ai.tables[me], ai.plans[me]) = (tables, plans);
         let kept = ai.memory(unit, id);
         (kept.flags, kept.step, kept.mission, kept.wait) = (rec.flags, rec.step, rec.mission, wait);
+        kept.sent_on = sent_on;
         if keeps_noticed {
             kept.noticed = rec.b0b;
         }
@@ -435,6 +474,10 @@ impl WorldState {
         u.moves_left = u32::from(whole.saturating_sub(rec.spent));
         u.goto =
             (rec.goto.0 >= 0 && rec.goto.1 >= 0).then_some((rec.goto.0 as u16, rec.goto.1 as u16));
+        if let Some(to) = across {
+            self.go_across_by_itself(rules, civ, unit, to);
+            self.tally(|t| t.crossings += 1);
+        }
         match verdict {
             Verdict::Answer(answer) => answer,
             Verdict::Drop(to) => {
@@ -449,7 +492,7 @@ impl WorldState {
                 self.tally(|t| (t.missing, t.last_missing) = (t.missing + 1, off));
                 0
             }
-            Verdict::Ship | Verdict::Pillage => {
+            Verdict::Ship | Verdict::Pillage | Verdict::Cross(_) => {
                 self.units[unit].moves_left = 0;
                 self.tally(|t| t.off_the_map += 1);
                 0
@@ -513,6 +556,8 @@ struct Thought<'a> {
     frame: UnitAiFrame,
     rec: UnitRecord,
     wait: u8,
+    /// The map word of the Go To ([`super::UnitMemory::sent_on`]).
+    sent_on: i16,
     tables: CivTables,
     foreign_tables: &'a [CivTables; 8],
     plans: CivPlans,
@@ -572,6 +617,7 @@ impl Thought<'_> {
             return match exit {
                 Exit::Return(answer) => Verdict::Answer(answer),
                 Exit::Pillage => Verdict::Pillage,
+                Exit::Cross(crossing) => Verdict::Cross(crossing),
                 Exit::Drop(to) => Verdict::Drop(to),
                 Exit::FoundCity => Verdict::Settle(SettlerEffect::FoundCity),
                 Exit::DisbandEnvoy => Verdict::DisbandEnvoy,
@@ -1140,6 +1186,7 @@ impl Thought<'_> {
                     landmass: self.f(0xfc),
                     found: self.f(0xa0),
                     unit_count: w.units.len() as i32,
+                    // Who is on another map is further than the three steps it looks.
                     other_map: Vec::new(),
                     visible,
                 },
@@ -1193,10 +1240,40 @@ impl Thought<'_> {
         if aboard.stop == "51b175" {
             return Exit::Composed(Entry::Finish);
         }
+        if let Some(exit) = self.another_map(w, rules) {
+            return exit;
+        }
         if self.f(0x154) != 0 {
             return self.settler_work(w, rules);
         }
         Exit::Composed(Entry::SettlerCity)
+    }
+
+    /// The block `0x516a6e..0x516d97` ([`crate::ai_map_way`]), where there are maps to go to.
+    fn another_map(&mut self, w: &mut WorldState, rules: &Rules) -> Option<Exit> {
+        if w.map.maps() < 2 {
+            return None;
+        }
+        let asks = crate::crossing::Asks {
+            going: w.units[self.unit].orders == GOTO,
+            goal: (self.rec.goto, self.sent_on),
+            expands: usize::try_from(self.f(0xfc))
+                .ok()
+                .and_then(|land| self.tables.policy.get(land))
+                == Some(&crate::strategy_tables::EXPAND),
+        };
+        match w.computer_way(rules, self.unit, &asks) {
+            Step::On => None,
+            Step::Crosses(to) => Some(Exit::Cross(Crossing { to, passes: false })),
+            Step::Passes(to) => Some(Exit::Cross(Crossing { to, passes: true })),
+            Step::Sent(x, y) => {
+                let map = map_of(w.units[self.unit].y);
+                let at = (x.into(), row_on(map, y as u16).into());
+                self.go_to(w, TO_A_TRANSPORTER, at);
+                self.sent_on = map as i16;
+                Some(Exit::Composed(Entry::Finish))
+            }
+        }
     }
 
     /// The role-5 worker on the surface, from the empty map-link table to city work.
@@ -1260,7 +1337,7 @@ impl Thought<'_> {
             f4: self.f(0xf4),
             map: 0,
             uflags: i32::from(self.rec.flags),
-            seed: w.map.resource_seed,
+            seed: self.bytes.seed,
             civ_byte: i32::from(w.governments[self.me]),
             terrain: self.bytes.work.clone(),
             landing: self.bytes.landing,

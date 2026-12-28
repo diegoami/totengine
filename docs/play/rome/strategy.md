@@ -3,8 +3,8 @@
 We begin with 35 of 100 points, 43 cities and 10,000 gold on turn 0. The count is taken when turn 111 begins: 37 points are a marginal
 victory, 42 a decisive one. Who only ends his turns has 6 to 12 points left at the end against `original-units-1`.
 
-By the original's rules, without ToTPP's, which this scenario's author asks for: with those, stacks do not die as one and
-attacks do not shrink cities, and this plan has to be tried again.
+By ToTPP's rules, which this scenario's author asks for: stacks do not die as one and attacks do not shrink cities. The plan was
+made on an older build without them and needed no change.
 
 **What decides.** Our soldiers beat nobody. But a Diplomat beside a city can buy it, with its garrison, for (its owner's
 gold + 1000) / (distance to his capital + 3) x its size, and for half of that if the city was ours once. So gold and

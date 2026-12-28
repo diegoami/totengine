@@ -29,3 +29,14 @@ Not done: the third arm, the original's AI in our seat, on these seeds.
 
 What this does not show: that the program wins by ToTPP's rules, which the scenario asks for, or against the computer player
 on main. For both it will be judged again on new seeds.
+
+# Second judgement: by the rules the scenario asks for
+
+Written before the games were played, 2026-12-28. The engine is `87cea4d` merged into this branch: main's computer player, and
+ToTPP's rules on, as `Rules.txt` asks: only the beaten unit dies, attacks do not shrink cities, roads and railroads carry three
+and five squares a move. The plan is the one judged above; only its reckoning of roads and railroads was mended.
+
+- **Games:** seeds 4001 to 4024, none of them ever used before. Opponents `original-units-1` in all other seats.
+- **Criterion:** at least **18 victories in 24**, marginal (37) or decisive (42). A crash is a lost game.
+- **Controls on the same seeds:** a seat that only ends its turns; and the original's AI (`original-units-1`) in our seat.
+- Development on these rules: seeds 1 to 12, played once each. Seeds 2 and 6 were lost (29 points each).

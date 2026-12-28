@@ -15,7 +15,6 @@
 
 pub(crate) mod envoys;
 pub(crate) mod keep;
-#[allow(dead_code)] // For the characters.
 pub(crate) mod landing;
 pub(crate) mod odds;
 pub(crate) mod purse;

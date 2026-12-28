@@ -1,5 +1,7 @@
 //! The landing: two lands of 20 by 16 with three tiles of sea between them.
 use super::*;
+use crate::ai::second::BuiltIn2;
+use crate::player::Player;
 use crate::skills::landing::Landing;
 use crate::skills::odds::Odds;
 
@@ -90,21 +92,30 @@ impl Strait {
         self.obs.seen[i].unwrap().terrain == 10
     }
 
-    /// A turn: what the skill orders is carried out as the engine would.
     fn turn(&mut self, skill: &mut Landing) -> usize {
+        self.play(|obs| skill.order(obs))
+    }
+
+    /// A turn: what is ordered is carried out as the engine would.
+    fn play(&mut self, mut ask: impl FnMut(&Observation) -> Option<Order>) -> usize {
         let parts = self.obs.movement_parts;
         self.obs.turn += 1;
         for u in self.obs.units.iter_mut().filter(|u| u.owner == 1) {
             u.moves_left = parts * if u.type_id == SHIP { 3 } else { 1 };
         }
         let mut given = 0;
-        while let Some(order) = skill.order(&self.obs) {
+        while let Some(order) = ask(&self.obs) {
             given += 1;
             assert!(given < 200, "{order}");
             self.obs.last_result = Some(OrderResult::Moved);
             match order {
                 Order::Sentry { unit } => self.obs.unit_orders.push((unit, 3)),
                 Order::Move { unit, to } => self.step(unit, to),
+                Order::SetProduction { city, item } => {
+                    let own = self.obs.cities.iter_mut().find(|c| c.index == city);
+                    own.unwrap().building = Some(item);
+                }
+                Order::Fortify { unit } => self.obs.unit_orders.push((unit, 2)),
                 other => panic!("{other}"),
             }
         }
@@ -170,6 +181,26 @@ fn a_wave_crosses_the_strait_and_the_ship_comes_back_for_the_next() {
         [0, 4, 8],
         "by the ship's hold, and the last does not go alone"
     );
+    assert_eq!(s.at(9), (14, 8), "the guard stays");
+}
+
+/// `builtin-2` leads its army with the same voyages.
+#[test]
+fn builtin_2_takes_its_army_over_the_strait() {
+    let mut s = strait();
+    s.men(9);
+    s.put(1, SHIP, 1, (14, 8));
+    s.put(9, SOLDIER, 1, (14, 8));
+    s.obs.research.target = Some(0);
+    s.obs.research.available = vec![0];
+    let mut bot = BuiltIn2::new(&s.rules, 7, 1).unwrap();
+    for _ in 0..12 {
+        s.play(|obs| Some(bot.act(obs)).filter(|o| *o != Order::EndTurn));
+        if s.over() > 0 {
+            break;
+        }
+    }
+    assert_eq!(s.over(), 4, "a ship full of them");
     assert_eq!(s.at(9), (14, 8), "the guard stays");
 }
 

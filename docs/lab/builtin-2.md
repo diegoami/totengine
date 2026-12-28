@@ -486,6 +486,6 @@ The same over the eleven seats outside Hannibal:
 1. The mean over all seats is higher by 1.7, by chance alone in less than 1 of 1,000. No scenario has a lower mean. The one seat with a lower mean is seat 2 of Fall of Rome, -0.2, which is chance (0.652).
 2. Outside Hannibal the mean is higher by 0.7, by chance alone in 2 of 100; less than 5 was asked.
 
-So `builtin-2` goes over the water now. How much it brings differs widely. Carthage gains 5 to 9 objectives and carries most of the mean. The gain elsewhere is small, about one point in ten, and clear by itself only in the Bronze Age (+1.0, 0.002). In the Crusades, Constantine and Fall of Rome nothing can be told from chance.
+So `builtin-2` goes over the water now. How much it brings differs widely. The two sides of Hannibal carry most of the mean: Rome (seat 1) gains 8.5 objectives, Carthage (seat 6) 5.4. For Carthage it is the difference between a stalemate and a victory: without ships 47 of 48 games ended in a stalemate and one in a marginal victory, with ships 44 in a marginal victory. The gain elsewhere is small, about one point in ten, and clear by itself only in the Bronze Age (+1.0, 0.002). In the Crusades, Constantine and Fall of Rome nothing can be told from chance.
 
 This is the second test of the same ships. The first, in section 7, had twelve seeds and missed its mark; its difference over all, +0.7, points the same way. The tests are not added up. Not played: ships among `builtin-1`, and `builtin-2` with ships in every seat.

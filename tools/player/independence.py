@@ -36,11 +36,12 @@ class British(Purse):
     HERO = True
     ROSTER = (3, 2)    # men in a town with three points, and with one
     rivers = True
+    OVER = 0.7          # the battle for New York in the head: from here on the army crosses
     EARLY = 0.4         # odds for the storm of New York on the first two days
     NEVER_REST = False  # convoys go to Brooklyn until New York is ours
     CONVOYS = {BOSTON: 3, NEW_YORK: 3}    # guns that sail there together; Philadelphia from the sea did not pay on eight seeds
     CONVOY = 3    # guns that sail to Boston together
-    CROSS, GROUP = 4, 3    # the day Brooklyn's army goes over to New York, and how many sleep on a square there
+    CROSS, GROUP = 1, 3    # the day Brooklyn's army goes over to New York, and how many sleep on a square there
 
     def __init__(self, *a, **k):
         guards = {**{q: self.WATCH[0] for q in (NEW_YORK, BOSTON, PHILADELPHIA, CHARLESTOWN)}, QUEBEC: 2, MONTREAL: 2}
@@ -400,8 +401,8 @@ class British(Purse):
     def spare_the_hero(self):
         """Hurt as he is he waits aboard a ship off Brooklyn, and goes ashore in New York when it is ours."""
         u = self.hero()
-        if not u or not self.HERO:
-            return
+        if not u or not self.HERO or self.at(u) == (57, 45) or self.state["turn"] <= 2 and self.foreign_city_at(NEW_YORK):
+            return  # on top of the camp he answers for all of them
         p = self.at(u)
         if self.terrain(p) == OCEAN and not self.city_at(p):
             if self.city_at(NEW_YORK) and self.apart(p, NEW_YORK) == 1:
@@ -489,8 +490,6 @@ class British(Purse):
                     self.go(u, w)
                     self.look()
                     for m in self.here(w, LAND):
-                        if m["name"] == "C. Cornwallis":
-                            continue
                         self.act("wake", unit=m["index"])
                         self.act("move", unit=m["index"], to=list(camp))
                     self.look()
@@ -515,26 +514,33 @@ class British(Purse):
             self.look()
 
     def over_the_river(self, camp):
-        """Beside New York, few on each square, a sound shield first on every one and then the guns."""
-        if self.state["turn"] > 12 and sum(self.fighter(u) for u in self.here(camp, LAND)) < 5:
-            return  # they wait for the next ship
-        men = [u for u in self.units if self.kind(u)["domain"] == LAND and self.apart(self.at(u), camp) <= 1 and self.kind(u)["cost"] > 1
-               and self.kind(u)["move"] > 0 and u["hp"] >= 0.6 * u["hp_most"] and u["moves_left"] > 0 and self.apart(self.at(u), NEW_YORK) > 1]
-        shields = sorted((u for u in men if u["name"] != GUN), key=lambda u: -self.shield(u))
-        guns = [u for u in men if u["name"] == GUN]
-        order = []
-        for k in range(max(len(shields), len(guns))):
-            order += shields[k:k + 1] + guns[k:k + 1]
-        ships = [u for u in self.units if self.kind(u)["domain"] == SEA and self.kind(u)["hold"] >= 3 and self.apart(self.at(u), NEW_YORK) <= 9]
-        room = {}
-        for u in order:
-            u = self.unit(u["index"])
+        """The army stays in one camp under Cornwallis until the battle for New York, played in the head, is won often enough;
+        then all of it crosses and storms on the same day. Beside the town a night kills everybody who stands there."""
+        men = [u for u in self.units if self.kind(u)["domain"] == LAND and self.apart(self.at(u), camp) <= 1 and self.fighter(u) and self.kind(u)["cost"] > 1
+               and u["name"] != "C. Cornwallis" and u["hp"] >= 0.6 * u["hp_most"] and u["moves_left"] > 0 and self.apart(self.at(u), NEW_YORK) > 1]
+        beside = [s for s in self.around(NEW_YORK) if self.terrain(s) not in (None, OCEAN) and not self.foes_at(s)]
+        steps = {}
+        for u in men:
             f, _ = self.field(LAND, self.at(u), u["moves_left"])
-            by_land = [s for s in self.around(NEW_YORK) if s in f and self.terrain(s) != OCEAN and not self.foes_at(s) and len(self.here(s, LAND)) < self.GROUP]
-            if by_land:
-                self.go(u, min(by_land, key=lambda s: len(self.here(s, LAND))))
-        del room, ships
-        self.look()
+            near = [s for s in beside if s in f and f[s] < u["moves_left"]]
+            if near:
+                steps[u["index"]] = min(near, key=lambda s: f[s])
+        scout = next((u for u in men if u["index"] in steps and u["name"] in ("Tories", CHEAP)), None)
+        if scout and not self.foes_at(NEW_YORK):
+            self.go(scout, steps.pop(scout["index"]))
+            self.look()
+        army = [(u, u["moves_left"] - self.field(LAND, self.at(u), u["moves_left"])[0][steps[u["index"]]]) for u in men if u["index"] in steps]
+        army += [(u, u["moves_left"]) for u in self.units if self.kind(u)["domain"] == LAND and self.apart(self.at(u), NEW_YORK) == 1 and u["moves_left"] > 0
+                 and self.fighter(u) and self.terrain(self.at(u)) != OCEAN and u["name"] != "C. Cornwallis"]
+        if not army:
+            return
+        sure = self.forecast(army, NEW_YORK)
+        self.note(f"  over the river: {len(army)} men against {len(self.expected(NEW_YORK))}: {sure:.2f}")
+        if sure >= self.OVER:
+            for u, _ in army:
+                if u["index"] in steps and self.unit(u["index"]):
+                    self.go(self.unit(u["index"]), steps[u["index"]])
+            self.look()
 
     def strikes(self):
         """Sieges: beside a town the battles are played in the head first; guns begin, and whoever has a move left walks in."""
@@ -636,6 +642,8 @@ class British(Purse):
             free = [u for u in self.units if belongs(u) and u["index"] not in bound and self.fighter(u) and self.strength(u) >= 3]
             if len(free) < self.BAND and not self.fronts.get(name, {}).get("army"):
                 left = []  # nobody sets out alone
+            if name == "middle" and turn <= 12 and self.foreign_city_at(NEW_YORK):
+                continue  # they wait in Brooklyn
             self.campaign(self.worthwhile(name, left, belongs), name, belongs)
         self.blocked = set()
         for u in list(self.units):  # Nova Scotia's men gather where the ships are

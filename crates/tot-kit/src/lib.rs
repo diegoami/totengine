@@ -19,7 +19,8 @@ pub mod saved_events;
 
 pub use coverage::{MapRecords, TotppSection};
 pub use events::{
-    parse_events, parse_events_apart, Command, Event, EventError, EventFile, Value, MODIFIERS,
+    parse_events, parse_events_apart, Command, Event, EventError, EventFile, Value, LOCATION_MAPS,
+    MODIFIERS,
 };
 pub use labels::{Labels, MONTH_LABEL};
 pub use mp::{parse_mp, parse_mp_file, MpFormat, MpMap};
@@ -29,8 +30,8 @@ pub use rules::{
 };
 pub use sav::{
     civ_names_from, emit_sav, latin1, parse_sav, parse_sav_file, CalendarSettings, CityRecord,
-    CivNames, MapBlock, MapHeader, ResearchSettings, ResearchState, SavEditor, SavError, SaveFile,
-    SavedAiState, SavedWarming, ScenarioObjectives, UnitRecord, MAGIC, OFF_CIV_NAMES,
-    OFF_CIV_PROPS, OFF_GAME, OFF_MENU, OFF_TECH, OFF_TRANSPORTERS, OFF_TRANSPORT_REL,
-    OFF_UNKNOWN_288, OFF_WONDERS,
+    CivNames, LeaderGroups, MapBlock, MapHeader, ResearchSettings, ResearchState, SavEditor,
+    SavError, SaveFile, SavedAiState, SavedWarming, ScenarioObjectives, UnitRecord, MAGIC,
+    OFF_CIV_NAMES, OFF_CIV_PROPS, OFF_GAME, OFF_MENU, OFF_TECH, OFF_TRANSPORTERS,
+    OFF_TRANSPORT_REL, OFF_UNKNOWN_288, OFF_WONDERS,
 };

@@ -20,6 +20,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- Watching at speed: a scenario's message from the middle of a round could be missing from the log and the list on a fast computer.
 - The notes before a scenario no longer call misspelt event words missing features: the original passes over them too.
 - **The original's AI remembers who has noticed a unit**, as the original does, instead of asking who sees it now. Its games take another course; one saved before may no longer load.
 - In a space race the original's AI chooses buildings as the original does. Parts of a ship are still nobody's to build.
@@ -52,6 +53,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **Scenarios play by the rules they ask ToTPP for** (#916), in new games: in the Fall of Rome, Ancient Empires, Constantine, Hannibal and others a beaten defender dies alone, a city keeps its citizens, a wall is worth what its author wanted, and roads, railroads and rivers carry as far. "ToTPP rules" in the start box, or `--totpp=off`, plays as `civ2.bak` does, without the patch. The box names what a scenario asks for and does not get yet.
+- New games of six scenarios, the American Civil War among them, forbid and allow advances to each side as the scenario's file says, and not only as its Rules file does.
 - In new games scenario events that ask for a flag and an advance happen, and a delay of random length is drawn, as in the original (Midgard, Fantasy, Necrociv, American Civil War and others).
 - The scenario event DESTROYACIVILIZATION wipes a civilization out, in new games (War of 1812, the Falklands War, Yom Kippur and others).
 - The scenario event MOVEUNIT sends a computer civilization's units on their way, in new games; a named unit type is heeded, as ToTPP mends it.
@@ -117,6 +120,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **You are told what the original's AI does to you**: a city bought to revolt and not stormed, the wonder and the advance that went with a lost city, Partisans, embassies, envoys sent home, pillage and trade that ended, and the other civilizations' wonders, treaties, wars and conquests as far as the original tells of them.
+- **Moving through a watched game**: G goes to a turn, before or after this one, N to the next thing that matters, End to the end; `--turn=N` does it at the start. Nothing is told on the way, and it is the same game.
+- **A list of events beside a watched game**: fights, cities, armies, wars, treaties and the scenario's messages, every name in its owner's colour, with a heading for each turn; a click takes the camera there and pauses, the wheel goes back through the game.
 - Watching a game begins at the capital of the side you follow, at every speed; at the fastest the camera goes to its cities that change hands.
 - **Watch a recorded win**: `totplay --replay=docs/play/falklands/program-seed1001.orders`, the same for `totdesktop`: a side played to a plan, on the map, to the recorded board.
 - **[A scenario won to a plan](docs/play/README.md)**: the Falklands War as the British against the original's AI, first by hand, then by a program that plays the seat by itself. A program can sit in any seat of a scenario and sees what a person there sees.

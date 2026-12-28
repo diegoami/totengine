@@ -168,7 +168,7 @@ impl WorldState {
             out.killed.extend(self.kill_units(&stack));
         }
         (out.cities_hit, out.fallout) = self.blast_tiles_around(x, y, impassable_land(rules, y));
-        self.count_pollution(out.fallout);
+        self.count_pollution(out.fallout, y);
         out
     }
 }

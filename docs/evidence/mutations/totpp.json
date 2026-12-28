@@ -1,0 +1,107 @@
+[
+  [
+    "a stack dies all the same",
+    "is_some_and(|v| v != 0)\n    }\n\n    /// The units loaded",
+    "is_some_and(|v| v == 0)\n    }\n\n    /// The units loaded"
+  ],
+  [
+    "an old game follows the rows",
+    "(self.corrections & SCENARIO_RULES != 0)",
+    "(self.corrections & SCENARIO_RULES == 0)"
+  ],
+  [
+    "a ship without room takes somebody",
+    "rules.unit_hold(kind).unwrap_or(0) == 0",
+    "rules.unit_hold(kind).unwrap_or(0) != 0"
+  ],
+  [
+    "everybody on the square is loaded",
+    "cargo.carrier == Some(ship as u16)",
+    "cargo.id != 0"
+  ],
+  [
+    "1 loses a citizen",
+    "Some(1) => size,",
+    "Some(1) => size.saturating_sub(1),"
+  ],
+  [
+    "2 loses the last",
+    "Some(2) if size <= 1 => size,",
+    "Some(2) if size <= 0 => size,"
+  ],
+  [
+    "2 never loses any",
+    "Some(2) if size <= 1 => size,",
+    "Some(2) => size,"
+  ],
+  [
+    "a capture that costs nothing goes by the row",
+    "if left < size {",
+    "if left <= size {"
+  ],
+  [
+    "the rows change places",
+    "keeps(self.row(rules, \"CityPopulationLossAttack\"), size)",
+    "keeps(self.row(rules, \"CityPopulationLossCapture\"), size)"
+  ],
+  [
+    "a row that asks for nothing is asked for",
+    "(\"NoStackKills\", |v| v != 0),",
+    "(\"NoStackKills\", |v| v >= 0),"
+  ],
+  [
+    "2 is not asked for",
+    "(\"CityPopulationLossCapture\", |v| matches!(v, 1 | 2)),",
+    "(\"CityPopulationLossCapture\", |v| matches!(v, 2)),"
+  ],
+  [
+    "FortifyDefense counts for nothing",
+    "halves(\"FortifyDefense\", normal.fortified)",
+    "normal.fortified"
+  ],
+  [
+    "FortressDefense counts for nothing",
+    "halves(\"FortressDefense\", normal.fortress)",
+    "normal.fortress"
+  ],
+  [
+    "CityWallsDefense counts for nothing",
+    "halves(\"CityWallsDefense\", normal.walls)",
+    "normal.walls"
+  ],
+  [
+    "CoastalFortressDefense counts for nothing",
+    "halves(\"CoastalFortressDefense\", normal.coastal)",
+    "normal.coastal"
+  ],
+  [
+    "AegisVSAirDefense counts for nothing",
+    "halves(\"AegisVSAirDefense\", normal.aegis_air)",
+    "normal.aegis_air"
+  ],
+  [
+    "AegisVSMissileDefense counts for nothing",
+    "halves(\"AegisVSMissileDefense\", normal.aegis_missile)",
+    "normal.aegis_missile"
+  ],
+  [
+    "SAMDefense counts for nothing",
+    "halves(\"SAMDefense\", normal.sam)",
+    "normal.sam"
+  ],
+  [
+    "SDIDefense counts for nothing",
+    "halves(\"SDIDefense\", normal.sdi)",
+    "normal.sdi"
+  ],
+  [
+    "TerrainDefenseForAir counts for nothing",
+    "helps(\"TerrainDefenseForAir\")",
+    "true"
+  ],
+  [
+    "TerrainDefenseForSea counts for nothing",
+    "helps(\"TerrainDefenseForSea\")",
+    "true"
+  ]
+]

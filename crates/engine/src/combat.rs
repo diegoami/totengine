@@ -259,17 +259,22 @@ pub const DOMAIN_LAND: u8 = 0;
 pub const DOMAIN_AIR: u8 = 1;
 pub const DOMAIN_SEA: u8 = 2;
 
-/// ToTPP's configurable defence multipliers, in halves (2 = ×1). The
-/// stock game hard-codes these; ToTPP stores them at TOTPP.dll data
-/// `+0x36b1c..` (read live: 3, 4, 6 — fortified ×1.5, fortress ×2,
-/// walls ×3).
+/// What defends a unit, in halves (2 = ×1). The original has these numbers in its code; ToTPP reads them from a
+/// scenario's `@COSMIC2` ([`crate::totpp`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DefenseMultipliers {
     pub fortified: i32,
     pub fortress: i32,
     pub walls: i32,
-    /// ToTPP options: air / sea defenders use terrain too (both on in the
-    /// oracle install). Off → a flat ×1.
+    /// A Coastal Fortress against ships.
+    pub coastal: i32,
+    /// An AEGIS ship against aeroplanes, and against missiles.
+    pub aegis_air: i32,
+    pub aegis_missile: i32,
+    /// A SAM Missile Battery against aeroplanes, and an SDI Defense against missiles.
+    pub sam: i32,
+    pub sdi: i32,
+    /// Whether the ground helps aeroplanes and ships that are attacked; otherwise a flat ×1.
     pub air_uses_terrain: bool,
     pub sea_uses_terrain: bool,
 }
@@ -280,6 +285,11 @@ impl Default for DefenseMultipliers {
             fortified: 3,
             fortress: 4,
             walls: 6,
+            coastal: 4,
+            aegis_air: 6,
+            aegis_missile: 10,
+            sam: 4,
+            sdi: 4,
             air_uses_terrain: true,
             sea_uses_terrain: true,
         }
@@ -575,6 +585,7 @@ impl Battle {
             attacker: Some(w.civ_name(self.winner_owner())),
             defender: Some(w.civ_name(killed.owner)),
             mover: Some(w.civ_name(self.attacker.owner)),
+            map: crate::several_maps::map_of(self.defender.y) as i32,
             ..Default::default()
         }
     }
@@ -634,7 +645,7 @@ impl crate::WorldState {
                 )
             }),
         };
-        defense_strength(&input, &DefenseMultipliers::default())
+        defense_strength(&input, &self.defense_multipliers(rules))
     }
 
     /// `0x568d14`. The original divides by it, and would stop at a unit without hit points, as a scenario's
@@ -820,18 +831,27 @@ impl crate::WorldState {
             }),
         };
         d = pikemen_bonus(d, &land);
+        let m = self.defense_multipliers(rules);
+        let raise = |d: &mut i32, halves: i32| *d = (*d * halves) >> 1;
         if flags(dt) & FLAG_AEGIS != 0 && by_air {
-            d *= if one_shot { 5 } else { 3 };
+            raise(
+                &mut d,
+                if one_shot {
+                    m.aegis_missile
+                } else {
+                    m.aegis_air
+                },
+            );
         }
         if domain(at) == DOMAIN_SEA && domain(dt) != DOMAIN_SEA && improved(COASTAL) {
-            d <<= 1;
+            raise(&mut d, m.coastal);
         }
         if by_air && (flags(dt) & FLAG_CAN_ATTACK_AIR == 0 || one_shot) {
             if improved(SDI) && one_shot && byte(rules.unit_attack(at)) < 0x63 {
-                d <<= 1;
+                raise(&mut d, m.sdi);
             }
             if improved(SAM) {
-                d <<= 1;
+                raise(&mut d, m.sam);
             }
         }
         if att.type_id == crate::pillage::PARTISANS && byte(rules.unit_attack(dt)) == 0 {
@@ -909,12 +929,13 @@ impl crate::WorldState {
         let protected_at_lowest_difficulty = self.difficulty == 0 && self.is_human(defender.owner);
         let from_ocean =
             self.map.terrain_at(attacker.x, attacker.y) == Some(crate::movement::OCEAN_TERRAIN);
+        let after = self.size_after_attack(rules, self.cities[index].size);
         let city = &mut self.cities[index];
         city.flags |= 0x20;
         if from_ocean || city.has_building(8) || great_wall || protected_at_lowest_difficulty {
             return;
         }
-        city.size = city.size.saturating_sub(1);
+        city.size = after;
         if city.size == 0 {
             self.destroy_surface_city(rules, index);
         } else {
@@ -1067,8 +1088,12 @@ impl crate::WorldState {
         // `0x544698`: a beaten defender outside a city, fortress or owned
         // airbase takes its whole stack (`0x53fef0`), head first; otherwise
         // the loser dies alone (`0x53fd49`), a ship at sea with its cargo.
-        let stack_kill = loser == def_idx && self.stack_dies(x, y);
-        let others: Vec<usize> = if stack_kill {
+        let on_open_ground = loser == def_idx && self.stack_dies(x, y);
+        let alone = on_open_ground && self.dies_alone(rules);
+        let stack_kill = on_open_ground && !alone;
+        let others: Vec<usize> = if alone {
+            self.loaded_on(rules, loser)
+        } else if stack_kill {
             self.tile_stack(x, y)
                 .into_iter()
                 .filter(|&i| i != loser)
@@ -1082,13 +1107,13 @@ impl crate::WorldState {
                 .map(|i| self.units[i].clone())
                 .collect()
         } else {
-            // A sunk ship's cargo goes first, last selected first.
-            others
-                .iter()
-                .rev()
-                .map(|&i| self.units[i].clone())
-                .chain(std::iter::once(killed.clone()))
-                .collect()
+            // A sunk ship's cargo goes first: last selected first, or by ToTPP's rule in the order of the square.
+            let mut first: Vec<_> = others.iter().map(|&i| self.units[i].clone()).collect();
+            if !alone {
+                first.reverse();
+            }
+            first.push(killed.clone());
+            first
         };
         let mut others = others;
         if self.has_scripts() {
@@ -1121,7 +1146,9 @@ impl crate::WorldState {
         let also_killed = self.kill_units(&others);
         if rules.unit_domain(killed.type_id as usize) == Some(DOMAIN_SEA) {
             self.release_cargo(loser, (killed.x, killed.y));
-            self.ships_first(rules, (killed.x, killed.y));
+            if !alone {
+                self.ships_first(rules, (killed.x, killed.y));
+            }
         }
         let removed_coordinate = if loser == attacker_idx {
             -200_i16
@@ -1160,7 +1187,7 @@ impl crate::WorldState {
 use tot_kit::Rules;
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// The world of one line of `tools/ai_odds_check.py` or `tools/battle_modifiers_check.py`: its Rules,
@@ -1252,158 +1279,181 @@ mod tests {
 
     #[test]
     fn native_battle_city_loss() {
+        let text = include_str!("../../../docs/evidence/battle-city-loss-vectors.txt");
+        for line in text.lines().filter(|line| !line.starts_with('#')) {
+            replay_city_loss(line, None);
+        }
+    }
+
+    /// One battle of `tools/battle_city_loss_check.py`, with ToTPP's `CityPopulationLossAttack` if a value is given
+    /// (`tools/totpp_battle_check.py`).
+    pub(crate) fn replay_city_loss(line: &str, row: Option<i64>) {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let expiry = tot_kit::parse_rules("@CIVILIZE\nAdvance,0,0,nil,nil,0,0 ; CoL\n@ENDWONDER\nnil\nnil\nnil\nnil\nnil\nnil\nCoL\n");
-        for line in include_str!("../../../docs/evidence/battle-city-loss-vectors.txt")
-            .lines()
-            .filter(|line| !line.starts_with('#'))
-        {
-            let (inputs, expected) = line.split_once(" -> ").unwrap();
-            let [direction, ocean, difficulty, humans, wall, expired, size, seed, cities, units] =
-                inputs
-                    .split_whitespace()
-                    .collect::<Vec<_>>()
-                    .try_into()
-                    .unwrap();
-            let (mut rules, mut world, _, target) = probe_battle(
-                &base,
-                [
-                    direction, "2", "0", "0", "10", difficulty, humans, "0", wall, cities, units,
-                ],
+        let (inputs, expected) = line.split_once(" -> ").unwrap();
+        let [direction, ocean, difficulty, humans, wall, expired, size, seed, cities, units] =
+            inputs
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .try_into()
+                .unwrap();
+        let (mut rules, mut world, _, target) = probe_battle(
+            &base,
+            [
+                direction, "2", "0", "0", "10", difficulty, humans, "0", wall, cities, units,
+            ],
+        );
+        if expired == "1" {
+            rules.sections.extend(
+                expiry
+                    .sections
+                    .iter()
+                    .map(|(name, section)| (name.clone(), section.clone())),
             );
-            if expired == "1" {
-                rules.sections.extend(
-                    expiry
-                        .sections
-                        .iter()
-                        .map(|(name, section)| (name.clone(), section.clone())),
-                );
-                world.techs[3][0] = 1;
-            }
-            world.combat_rng = CrtRand::new(seed.parse().unwrap());
-            for i in 0..world.units.len() {
-                let u = &world.units[i];
-                world.units[i].moves_left =
-                    world.movement_allowance(&rules, usize::from(u.type_id), u.owner, u.damage);
-            }
-            let origin = world.map.stored_index(10, 10).unwrap();
-            if ocean == "1" {
-                world.map.terrain[origin] = crate::movement::OCEAN_TERRAIN;
-            }
-            let tile = world.map.stored_index(target.0, target.1).unwrap();
-            world.map.improvements[tile] = 1;
-            world.city_counts = [0; 8];
-            for city in world.cities.iter().filter(|city| city.city_id != 0) {
-                world.city_counts[usize::from(city.owner)] += 1;
-            }
-            if size != "0" {
-                let city = &mut world.cities[1];
-                city.size = size.parse().unwrap();
-                city.flags = 0;
-                city.known_to = 1 << 2;
-                city.known_sizes[1] = 7;
-                world.map.improvements[tile] |= 2;
-            }
-            let battle = world.attack(&rules, 0, target.0, target.1).unwrap();
-            let city = world.cities.get(1).filter(|city| city.city_id != 0);
-            let got = format!(
-                "{} {} {} {} {} {} {} {} {} {}",
-                u8::from(battle.outcome.attacker_won),
-                u8::from(city.is_some()),
-                city.map_or(0, |city| city.size),
-                city.map_or(0, |city| city.flags),
-                city.map_or(0, |city| city.known_to),
-                city.map_or(0, |city| city.known_sizes[1]),
-                world.city_counts[2],
-                world.map.improvements[tile] & 3,
-                world.combat_rng.state(),
-                world.combat_rng.draws(),
-            );
-            assert_eq!(got, expected, "{inputs}");
+            world.techs[3][0] = 1;
         }
+        if let Some(row) = row {
+            crate::totpp::tests::add(&mut rules, &format!("CityPopulationLossAttack, {row}"));
+            world.corrections |= crate::totpp::SCENARIO_RULES;
+        }
+        world.combat_rng = CrtRand::new(seed.parse().unwrap());
+        for i in 0..world.units.len() {
+            let u = &world.units[i];
+            world.units[i].moves_left =
+                world.movement_allowance(&rules, usize::from(u.type_id), u.owner, u.damage);
+        }
+        let origin = world.map.stored_index(10, 10).unwrap();
+        if ocean == "1" {
+            world.map.terrain[origin] = crate::movement::OCEAN_TERRAIN;
+        }
+        let tile = world.map.stored_index(target.0, target.1).unwrap();
+        world.map.improvements[tile] = 1;
+        world.city_counts = [0; 8];
+        for city in world.cities.iter().filter(|city| city.city_id != 0) {
+            world.city_counts[usize::from(city.owner)] += 1;
+        }
+        if size != "0" {
+            let city = &mut world.cities[1];
+            city.size = size.parse().unwrap();
+            city.flags = 0;
+            city.known_to = 1 << 2;
+            city.known_sizes[1] = 7;
+            world.map.improvements[tile] |= 2;
+        }
+        let battle = world.attack(&rules, 0, target.0, target.1).unwrap();
+        let city = world.cities.get(1).filter(|city| city.city_id != 0);
+        let got = format!(
+            "{} {} {} {} {} {} {} {} {} {}",
+            u8::from(battle.outcome.attacker_won),
+            u8::from(city.is_some()),
+            city.map_or(0, |city| city.size),
+            city.map_or(0, |city| city.flags),
+            city.map_or(0, |city| city.known_to),
+            city.map_or(0, |city| city.known_sizes[1]),
+            world.city_counts[2],
+            world.map.improvements[tile] & 3,
+            world.combat_rng.state(),
+            world.combat_rng.draws(),
+        );
+        assert_eq!(got, expected, "{inputs}");
     }
 
     /// The replay of `docs/evidence/battle-modifiers-vectors.txt` (`tools/battle_modifiers_check.py`): real
     /// battles, from both strengths through every draw to the loser.
     #[test]
     fn native_battle_modifier_vectors() {
-        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
-        let hex = |s: &str| u32::from_str_radix(s, 16).unwrap();
         let mut wrong = std::collections::BTreeMap::<String, (usize, String)>::new();
         let (mut contexts, mut surprises) = (0, 0);
-        for line in include_str!("../../../docs/evidence/battle-modifiers-vectors.txt")
-            .lines()
-            .filter(|l| !l.starts_with('#'))
-        {
-            let (case, outcome) = line.split_once(" -> ").unwrap();
-            let f: Vec<&str> = case.split_whitespace().collect();
-            let place = [
-                f[1], f[2], f[3], f[4], "10", f[5], f[6], f[7], f[8], f[12], f[13],
-            ];
-            let (rules, mut w, units, to) = probe_battle(&base, place);
-            let (a, d) = (units[0][1] as u8, units[1][1] as u8);
-            w.diplomacy = [[0; 8]; 8];
-            let words = f[9].split_once(',').unwrap();
-            w.diplomacy[usize::from(a)][usize::from(d)] = hex(words.0);
-            w.diplomacy[usize::from(d)][usize::from(a)] = hex(words.1);
-            for i in 0..units.len() {
-                let u = w.units[i].clone();
-                w.units[i].moves_left =
-                    w.movement_allowance(&rules, usize::from(u.type_id), u.owner, u.damage)
-                        - units[i][14] as u32;
-            }
-            w.combat_rng = CrtRand::new(f[11].parse().unwrap());
-            let surprise = w.surprise_attack(a, d);
-            let government: u8 = f[10].parse().unwrap();
-            w.governments[usize::from(a)] = government;
-            w.ai_state.reputation = [0; 8];
-            // The fall itself (`0x528781`) begins with one draw more.
-            if surprise && w.breach_costs_government(&rules, a, d) {
-                w.combat_rng.rand();
-            }
-            let defender = w.select_defender(&rules, &w.units[0], to.0, to.1).unwrap();
-            let s = w.strengths(&rules, &w.units[0], &w.units[defender], to, Some(surprise));
-            let stack = w.stack_dies(to.0, to.1);
-            let b = w.fight(&rules, 0, to.0, to.1, surprise).unwrap();
-            let loser = if b.outcome.attacker_won { defender } else { 0 };
-            let unit = |i: usize| {
-                let u = if i == loser { &b.killed } else { &w.units[i] };
-                format!("{},{}", u.damage, u8::from(u.veteran))
-            };
-            let want: Vec<&str> = outcome.split_whitespace().collect();
-            let got = [
-                b.attack.to_string(),
-                b.defense.to_string(),
-                s.fire.0.to_string(),
-                s.fire.1.to_string(),
-                u8::from(s.second_roll).to_string(),
-                want[5].to_string(), // the improvement the original's message names
-                defender.to_string(),
-                loser.to_string(),
-                if loser == 0 || stack {
-                    "stack"
-                } else {
-                    "alone"
+        let text = include_str!("../../../docs/evidence/battle-modifiers-vectors.txt");
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            match replay_modifiers(line, None) {
+                Ok(surprise) => surprises += usize::from(surprise),
+                Err(got) => {
+                    let entry = wrong
+                        .entry(line.split(' ').next().unwrap().into())
+                        .or_default();
+                    entry.0 += 1;
+                    entry.1 = got;
                 }
-                .to_string(),
-                b.outcome.rounds.to_string(),
-                want[10].to_string(), // rounds won and turned: the damage below says the same
-                want[11].to_string(),
-                w.combat_rng.draws().to_string(),
-                w.combat_rng.state().to_string(),
-                unit(0),
-                unit(defender),
-            ];
-            if got[..] != want[..] {
-                let entry = wrong.entry(f[0].into()).or_default();
-                entry.0 += 1;
-                entry.1 = format!("{line}\n   got {}", got.join(" "));
             }
             contexts += 1;
-            surprises += usize::from(surprise);
         }
         assert!(wrong.is_empty(), "{wrong:#?}");
         assert_eq!((contexts, surprises), (3680, 160));
+    }
+
+    /// One battle of `tools/battle_modifiers_check.py`, with rows of ToTPP's if any are given
+    /// (`tools/totpp_battle_check.py`): whether it was a surprise, or what came out otherwise.
+    pub(crate) fn replay_modifiers(line: &str, rows: Option<&str>) -> Result<bool, String> {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let hex = |s: &str| u32::from_str_radix(s, 16).unwrap();
+        let (case, outcome) = line.split_once(" -> ").unwrap();
+        let f: Vec<&str> = case.split_whitespace().collect();
+        let place = [
+            f[1], f[2], f[3], f[4], "10", f[5], f[6], f[7], f[8], f[12], f[13],
+        ];
+        let (mut rules, mut w, units, to) = probe_battle(&base, place);
+        if let Some(rows) = rows {
+            crate::totpp::tests::add(&mut rules, rows);
+            w.corrections |= crate::totpp::SCENARIO_RULES;
+        }
+        let (a, d) = (units[0][1] as u8, units[1][1] as u8);
+        w.diplomacy = [[0; 8]; 8];
+        let words = f[9].split_once(',').unwrap();
+        w.diplomacy[usize::from(a)][usize::from(d)] = hex(words.0);
+        w.diplomacy[usize::from(d)][usize::from(a)] = hex(words.1);
+        for i in 0..units.len() {
+            let u = w.units[i].clone();
+            w.units[i].moves_left =
+                w.movement_allowance(&rules, usize::from(u.type_id), u.owner, u.damage)
+                    - units[i][14] as u32;
+        }
+        w.combat_rng = CrtRand::new(f[11].parse().unwrap());
+        let surprise = w.surprise_attack(a, d);
+        let government: u8 = f[10].parse().unwrap();
+        w.governments[usize::from(a)] = government;
+        w.ai_state.reputation = [0; 8];
+        // The fall itself (`0x528781`) begins with one draw more.
+        if surprise && w.breach_costs_government(&rules, a, d) {
+            w.combat_rng.rand();
+        }
+        let defender = w.select_defender(&rules, &w.units[0], to.0, to.1).unwrap();
+        let s = w.strengths(&rules, &w.units[0], &w.units[defender], to, Some(surprise));
+        let stack = w.stack_dies(to.0, to.1);
+        let b = w.fight(&rules, 0, to.0, to.1, surprise).unwrap();
+        let loser = if b.outcome.attacker_won { defender } else { 0 };
+        let unit = |i: usize| {
+            let u = if i == loser { &b.killed } else { &w.units[i] };
+            format!("{},{}", u.damage, u8::from(u.veteran))
+        };
+        let want: Vec<&str> = outcome.split_whitespace().collect();
+        let got = [
+            b.attack.to_string(),
+            b.defense.to_string(),
+            s.fire.0.to_string(),
+            s.fire.1.to_string(),
+            u8::from(s.second_roll).to_string(),
+            want[5].to_string(), // the improvement the original's message names
+            defender.to_string(),
+            loser.to_string(),
+            if loser == 0 || stack {
+                "stack"
+            } else {
+                "alone"
+            }
+            .to_string(),
+            b.outcome.rounds.to_string(),
+            want[10].to_string(), // rounds won and turned: the damage below says the same
+            want[11].to_string(),
+            w.combat_rng.draws().to_string(),
+            w.combat_rng.state().to_string(),
+            unit(0),
+            unit(defender),
+        ];
+        if got[..] != want[..] {
+            return Err(format!("{line}\n   got {}", got.join(" ")));
+        }
+        Ok(surprise)
     }
 
     /// The replay of `docs/evidence/ai-odds-vectors.txt` (`tools/ai_odds_check.py`): the odds, the

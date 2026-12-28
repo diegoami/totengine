@@ -74,9 +74,10 @@ fn rome(scratch: &Path) -> Option<Client> {
     let mut c = Client::with_fallback(home, scratch.join("saves"), None);
     c.seed = "7".into();
     c.pick_scenario(file).unwrap();
-    // The bot of these expectations, whatever the engine proposes.
+    // The bot and the rules of these expectations, whatever the engine proposes.
     if let Some(Modal::ScenarioStart(choice)) = &mut c.modal {
         choice.picked = true;
+        choice.totpp_rules = false;
     }
     click(&mut c, "Watch: ToTEngine's own AI plays every civ");
     Some(c)
@@ -182,6 +183,8 @@ fn a_round_is_told_scene_by_scene_and_catches_up_with_the_game() {
     let Some(mut c) = rome(scratch.path()) else {
         return;
     };
+    // In captions and cards, without the list of events.
+    key(&mut c, "m");
     let before = show(&c).pieces.clone();
     let opening = show(&c).head.clone();
     assert!(opening.when.ends_with("Turn 0"), "{}", opening.when);
@@ -192,6 +195,18 @@ fn a_round_is_told_scene_by_scene_and_catches_up_with_the_game() {
     assert_eq!(c.view().unwrap().observation.turn, 1);
     assert_eq!(show(&c).pieces, before);
     assert_eq!(show(&c).head.when, opening.when);
+    // One date on the screen, the one that is told.
+    let stage = std::mem::replace(&mut c.stage_w, 1365.);
+    let dates: Vec<_> = (c.frame().draws.into_iter())
+        .filter_map(|d| match d {
+            Draw::Text { text, .. } if text.contains(" · Turn ") => Some(text),
+            _ => None,
+        })
+        .collect();
+    assert!(dates.len() >= 2, "{dates:?}");
+    let other: Vec<_> = dates.iter().filter(|t| !t.contains("Turn 0")).collect();
+    assert!(other.is_empty(), "{other:?}");
+    c.stage_w = stage;
 
     let mut captions = Vec::new();
     let (mut attacks, mut cities, mut cards) = (0, 0, 0);
@@ -915,9 +930,454 @@ fn a_film_shows_the_map_through_its_words_and_hides_them() {
     key(&mut c, "l");
     assert!(!has(&c, "Byzantines") && glass(&c) == 0);
     c.watch.as_mut().unwrap().show.caption = Some((1, "Something is told".into()));
+    // The list of events takes the caption's place; without it the caption is there, and then nothing.
+    assert!(!has(&c, "Something is told"));
+    key(&mut c, "m");
     assert!(has(&c, "Something is told") && glass(&c) == 1);
     key(&mut c, "m");
     assert!(!has(&c, "Something is told") && glass(&c) == 0);
     key(&mut c, "h");
     assert!(!has(&c, "Something is told"));
+}
+
+/// Every entry in the colours of those it names, the winner of a fight first and bold.
+#[test]
+fn the_list_of_events_says_who_is_who() {
+    use super::draw::letters;
+    use super::list::Sign;
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    c.stage_w = 1365.;
+    key(&mut c, "3");
+    for _ in 0..4000 {
+        pass(&mut c, 5.);
+        if c.view().unwrap().observation.turn >= 3 {
+            break;
+        }
+    }
+    let civs: Vec<_> = (0..8).map(|civ| (civ, c.civ_words(civ))).collect();
+    let list = &c.watch.as_ref().unwrap().chronicle;
+    let items: Vec<_> = list.all().collect();
+    let turns: std::collections::BTreeSet<_> = items.iter().map(|i| i.0).collect();
+    assert!(turns.len() >= 2 && items.len() <= 3 * 10, "{items:#?}");
+    let (mut fights, mut taken) = (0, 0);
+    for (_, item) in &items {
+        // "Francs", "Franc Knights": in the Francs' own colour.
+        for part in &item.parts {
+            let named = civs.iter().find(|(_, (plural, _))| *plural == part.text);
+            if let Some((civ, _)) = named {
+                assert_eq!(part.color, letters(*civ), "{item:?}");
+            }
+        }
+        match item.sign {
+            Sign::Fight if item.then.is_none() => {
+                fights += 1;
+                let winner = item.civ.unwrap();
+                assert!(item.parts[0].bold && item.parts[0].color == letters(winner));
+                assert!(item.parts[2].color != letters(winner), "{item:?}");
+            }
+            Sign::Taken => {
+                taken += 1;
+                assert_eq!(item.parts[0].color, letters(item.civ.unwrap()));
+                assert!(item.parts[1].text.starts_with(" take"), "{item:?}");
+            }
+            _ => {}
+        }
+    }
+    assert!(fights > 0 && taken > 0, "{items:#?}");
+}
+
+#[test]
+fn an_entry_takes_the_camera_there_and_the_wheel_goes_back() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    // Beside the map on both stages, and over a film's right edge.
+    for (width, film) in [(1024., false), (1365., false), (1365., true)] {
+        c.stage_w = width;
+        if film != c.filming() {
+            key(&mut c, "h");
+        }
+        let (mx, my, mw, mh) = c.map_rect();
+        let (x, y, w, h) = c.list_rect().unwrap();
+        assert!(x + w <= width && y >= my && y + h <= 768.);
+        assert_eq!(film, x < mx + mw, "{x} {mx} {mw}");
+        assert!(film || y + h <= my + mh);
+        // The controls lie under it.
+        let ends = c.watch_buttons().into_iter().map(|b| b.x + b.w);
+        assert!(ends.fold(0., f64::max) <= width - 8.);
+    }
+    key(&mut c, "h");
+    key(&mut c, "4");
+    for _ in 0..4000 {
+        pass(&mut c, 5.);
+        if c.view().unwrap().observation.turn >= 6 {
+            break;
+        }
+    }
+    let list = |c: &Client| c.watch.as_ref().unwrap().chronicle.back();
+    let (x, y, _, h) = c.list_rect().unwrap();
+    let (x, middle) = (x + 60., y + h / 2.);
+    let wheel = |delta| Input::Wheel {
+        x,
+        y: middle,
+        delta,
+    };
+    send(&mut c, wheel(1));
+    assert_eq!(list(&c), 0, "nothing is newer than the newest");
+    send(&mut c, wheel(-1));
+    let back = list(&c);
+    assert!(back > 0);
+    // What comes meanwhile does not move the page.
+    let turn = c.view().unwrap().observation.turn;
+    for _ in 0..4000 {
+        pass(&mut c, 5.);
+        if c.view().unwrap().observation.turn >= turn + 2 {
+            break;
+        }
+    }
+    assert!(list(&c) > back);
+    // Beside the list the wheel does nothing.
+    let now = list(&c);
+    send(
+        &mut c,
+        Input::Wheel {
+            x: 200.,
+            y: 400.,
+            delta: -1,
+        },
+    );
+    assert_eq!(list(&c), now);
+
+    // A click on each line that is there: the game waits, and the place is in the picture.
+    assert!(c.frame().advancing);
+    let mut places = 0;
+    let mut at = y + 4.;
+    while at < y + h - 24. {
+        send(&mut c, Input::Click { x, y: at });
+        if let Some(place) = c.watch.as_ref().unwrap().chronicle.looked_at() {
+            places += 1;
+            assert!(!c.frame().advancing);
+            assert!(c.comfortably_in_view(place, true), "{place:?}");
+        }
+        at += 20.;
+    }
+    assert!(places > 5, "{places}");
+    // The line with what is newer leads back to it, and the game goes on by the key.
+    send(&mut c, Input::Click { x, y: y + h - 6. });
+    assert_eq!(list(&c), 0);
+    key(&mut c, " ");
+    assert!(c.frame().advancing && c.watch.as_ref().unwrap().chronicle.looked_at().is_none());
+}
+
+#[test]
+fn names_in_an_authors_words_take_their_owners_colours() {
+    use super::draw::letters;
+    use super::list::coloured;
+    let names = [
+        ("Romans".to_string(), 1),
+        ("West Romans".to_string(), 2),
+        ("Köln".to_string(), 3),
+        (String::new(), 4),
+    ];
+    let words = "The West Romans, not Romansch or PseudoRomans, take Köln.";
+    let parts = coloured(words, &names);
+    let said: String = parts.iter().map(|p| p.text.as_str()).collect();
+    assert_eq!(said, words);
+    let named: Vec<_> = (parts.iter())
+        .filter(|p| p.color != style::TEXT)
+        .map(|p| (p.text.as_str(), p.color.as_str()))
+        .collect();
+    assert_eq!(named, [("West Romans", letters(2)), ("Köln", letters(3))]);
+}
+
+#[test]
+fn lines_of_several_colours_keep_to_their_room() {
+    let parts = [
+        Part::new("West Roman WRE Legion", "#ff0000").bold(),
+        Part::new(" beats Anglo-Saxon ", "#ffffff"),
+        Part::new("Rome", "#00ff00"),
+        Part::new("'s Archer; 12 units fall", "#ffffff"),
+    ];
+    let whole: String = parts.iter().map(|p| p.text.as_str()).collect();
+    for room in [90., 140., 260., 900.] {
+        let lines = style::wrap_parts(&parts, 15, room);
+        let said: Vec<String> = (lines.iter())
+            .map(|l| l.iter().map(|p| p.text.as_str()).collect())
+            .collect();
+        assert_eq!(said.concat(), whole);
+        for line in &said {
+            assert!(style::letters_width(line.trim_end(), 15) <= room, "{line}");
+        }
+        // A word of two colours is not broken.
+        assert!(said.iter().any(|l| l.contains("Rome's")), "{said:?}");
+        assert_eq!(lines.len() == 1, room == 900.);
+    }
+    assert!(style::wrap_parts(&[], 15, 100.).concat().is_empty());
+}
+
+fn item(sign: super::list::Sign, words: &str) -> super::list::Item {
+    super::list::Item {
+        sign,
+        civ: None,
+        at: None,
+        parts: vec![super::list::plain(words)],
+        then: None,
+    }
+}
+
+#[test]
+fn what_weighs_most_is_listed_in_the_order_of_the_round() {
+    use super::list::Sign;
+    use super::show::{list_the_others, Entries, Listed};
+    let listed = |step, worth, shown, words: &str| {
+        let mut item = item(Sign::Fight, words);
+        item.then = Some((3, vec![super::list::plain(format!("{words}, decided"))]));
+        Listed {
+            step,
+            item,
+            worth,
+            shown,
+        }
+    };
+    let entries = || Entries {
+        items: vec![
+            listed(9, 50, false, "last"),
+            listed(1, 40, false, "first"),
+            listed(5, 1, true, "shown"),
+            listed(5, 30, false, "beside"),
+            listed(6, 10, false, "light"),
+        ],
+        order: vec![5],
+        ..Entries::default()
+    };
+    let words = |most| {
+        let shown = Beat::List(entries().items[2].item.clone());
+        let mut beats = vec![Beat::Pan((1, 1), false), shown, Beat::Decide];
+        list_the_others(entries(), most, &mut beats);
+        let word = |b: &Beat| match b {
+            Beat::List(item) => item.parts[0].text.clone(),
+            Beat::Pan(..) => "pan".into(),
+            _ => "decide".into(),
+        };
+        beats.iter().map(word).collect::<Vec<_>>()
+    };
+    let (first, beside, last) = ("first, decided", "beside, decided", "last, decided");
+    assert_eq!(
+        words(5),
+        [
+            "pan",
+            first,
+            beside,
+            "shown",
+            "decide",
+            "light, decided",
+            last
+        ]
+    );
+    // The scene's own entry counts, and the lightest go.
+    assert_eq!(words(4), ["pan", first, beside, "shown", "decide", last]);
+    assert_eq!(words(3), ["pan", first, "shown", "decide", last]);
+    assert_eq!(words(1), ["pan", "shown", "decide"]);
+    assert_eq!(words(0), ["pan", "shown", "decide"]);
+}
+
+#[test]
+fn an_entry_of_several_attacks_is_decided_by_the_last_that_is_told() {
+    use super::show::{attacker_wins, Entries};
+    let entries = Entries {
+        battles: [(2, 0), (4, 1), (7, 0), (9, 0)].into(),
+        ..Entries::default()
+    };
+    // The one at 9 is not told.
+    let told = [2, 4, 7];
+    assert!(!entries.last_of(2, &told));
+    assert!(entries.last_of(4, &told) && entries.last_of(7, &told));
+
+    assert!(attacker_wins(8, 1, 1, true), "the city is his");
+    assert!(!attacker_wins(8, 1, 1, false));
+    assert!(!attacker_wins(2, 1, 1, false), "as many on both sides");
+    assert!(attacker_wins(2, 1, 2, false) && attacker_wins(3, 3, 3, false));
+}
+
+#[test]
+fn cities_weigh_more_than_treaties_and_those_more_than_fights() {
+    use super::show::{worth, EventKind, Fight};
+    let fight = Fight {
+        attacker: (1, 2),
+        defender: (2, 2),
+        from: (1, 1),
+        at: (2, 2),
+        won: true,
+        fell: 1,
+    };
+    let city = EventKind::City(Some(1), Some(2), "Roma".into());
+    let pact = EventKind::Pact(1, 2, Pact::War);
+    let fight = EventKind::Battle(fight, Vec::new());
+    let army = EventKind::Army(1, 5, "Roma".into());
+    let order = [
+        worth(&city, 12, true),
+        worth(&city, 12, false),
+        worth(&pact, 3, false),
+        worth(&fight, 4, true),
+        worth(&army, 2, true),
+        worth(&fight, 4, false),
+        worth(&army, 2, false),
+    ];
+    assert!(order.is_sorted_by(|a, b| a > b), "{order:?}");
+    let most = Speed::ALL.map(|s| s.0.entries());
+    assert!(most.is_sorted_by(|a, b| a > b) && most[3] > 0, "{most:?}");
+}
+
+#[test]
+fn the_list_keeps_the_readers_place_and_its_ends() {
+    use super::list::{Chronicle, Sign};
+    let mut list = Chronicle::default();
+    list.scroll(5);
+    assert_eq!(list.back(), 0);
+    for n in 0..10 {
+        list.push("Turn 1", item(Sign::Event, &n.to_string()));
+    }
+    assert_eq!(list.back(), 0, "at the newest it stays there");
+    list.scroll(3);
+    list.push("Turn 2", item(Sign::Event, "ten"));
+    assert_eq!(list.back(), 4);
+    list.scroll(100);
+    assert_eq!(list.back(), 10, "the oldest stays in the picture");
+    list.scroll(isize::MIN);
+    assert_eq!(list.back(), 0);
+    // Only the fight that is open is decided.
+    let mut fight = item(Sign::Fight, "they attack");
+    fight.then = Some((2, vec![super::list::plain("they win")]));
+    list.push("Turn 2", fight.clone());
+    list.push("Turn 2", fight);
+    list.push("Turn 2", item(Sign::March, "others march"));
+    list.decide();
+    let last: Vec<_> = (list.all().skip(11))
+        .map(|(_, i)| (i.civ, i.parts[0].text.as_str(), i.then.is_none()))
+        .collect();
+    assert_eq!(
+        last,
+        [
+            (None, "they attack", false),
+            (Some(2), "they win", true),
+            (None, "others march", true)
+        ]
+    );
+    for n in 0..6000 {
+        list.push("Turn 3", item(Sign::Event, &n.to_string()));
+    }
+    assert_eq!(list.all().count(), 5000);
+    assert_eq!(list.all().last().unwrap().1.parts[0].text, "5999");
+}
+
+/// Each turn's heading once, over its entries; the entry under the pointer is the one that is taken.
+#[test]
+fn a_click_takes_the_entry_under_it() {
+    use super::list::Sign;
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    c.stage_w = 1365.;
+    let w = c.watch.as_mut().unwrap();
+    w.chronicle = Default::default();
+    for n in 0..40_u16 {
+        let mut entry = item(Sign::Event, &format!("entry {n}"));
+        entry.at = Some((40 + n, 60 + n % 2));
+        w.chronicle.push(&format!("Turn {}", n / 3), entry);
+    }
+    let (x, top, _, high) = c.list_rect().unwrap();
+    let lines = |c: &Client| -> Vec<(f64, String)> {
+        let mut draws = Vec::new();
+        c.list_draw(&mut draws);
+        (draws.iter())
+            .filter_map(|d| match d {
+                Draw::Words { y, parts, .. } => Some((*y, parts[0].text.clone())),
+                Draw::Text { y, text, .. } => Some((*y, text.clone())),
+                _ => None,
+            })
+            .collect()
+    };
+    for back in [0, 7] {
+        c.scroll_list(back);
+        let mut shown = lines(&c);
+        shown.retain(|l| !l.1.starts_with('▼'));
+        assert!(shown.iter().all(|l| l.0 >= top && l.0 < top + high));
+        shown.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert!(shown[0].1.starts_with("Turn "), "{shown:?}");
+        let mut turn = String::new();
+        for (_, words) in &shown {
+            match words.strip_prefix("entry ") {
+                Some(n) => assert_eq!(turn, format!("Turn {}", n.parse::<u16>().unwrap() / 3)),
+                None => {
+                    assert_ne!(turn, *words, "one heading a turn");
+                    turn = words.clone();
+                }
+            }
+        }
+        let last = format!("entry {}", 39 - back);
+        assert_eq!(shown.last().map(|l| l.1.clone()), Some(last));
+        for (y, words) in &shown {
+            let Some(n) = words.strip_prefix("entry ") else {
+                continue;
+            };
+            let n: u16 = n.parse().unwrap();
+            send(
+                &mut c,
+                Input::Click {
+                    x: x + 50.,
+                    y: y + 4.,
+                },
+            );
+            let list = &c.watch.as_ref().unwrap().chronicle;
+            assert_eq!(list.looked_at(), Some((40 + n, 60 + n % 2)));
+            assert!(c.watch.as_ref().unwrap().paused);
+        }
+    }
+}
+
+/// The way to a turn lists what weighs most of each round, under its own turn, and as much as the fastest speed does.
+#[test]
+fn the_way_to_a_turn_fills_the_list() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    let arrive = |c: &mut Client, turn| {
+        c.watch_go(super::jump::Goal::Turn(turn)).unwrap();
+        for _ in 0..4000 {
+            pass(c, 5.);
+            if !c.travelling() {
+                return;
+            }
+        }
+        panic!("{}", c.status);
+    };
+    let turns = |c: &Client| -> Vec<(String, usize)> {
+        let mut out: Vec<(String, usize)> = Vec::new();
+        for (turn, item) in c.watch.as_ref().unwrap().chronicle.all() {
+            let turn = turn.rsplit("Turn ").next().unwrap();
+            if out.last().is_none_or(|l| l.0 != turn) {
+                out.push((turn.into(), 0));
+            }
+            // The scenario's own messages are all there.
+            let own = item.sign != super::list::Sign::Event;
+            out.last_mut().unwrap().1 += usize::from(own);
+            assert!(item.then.is_none(), "{item:?}");
+        }
+        out
+    };
+    arrive(&mut c, 6);
+    let there = turns(&c);
+    let named: Vec<_> = there.iter().map(|t| t.0.as_str()).collect();
+    assert_eq!(named, ["0", "1", "2", "3", "4", "5"]);
+    let most = Speed::Fastest.entries();
+    assert!(there.iter().all(|t| (1..=most).contains(&t.1)), "{there:?}");
+    // Back: the game is played anew, and so is its list.
+    arrive(&mut c, 3);
+    assert_eq!(turns(&c), there[..3]);
 }

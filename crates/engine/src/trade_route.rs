@@ -143,9 +143,10 @@ impl WorldState {
             2 * self.map.stored_w as i32,
             self.game_flags & 0x8000 != 0,
             x1,
-            y1,
+            // By the coordinates alone: `0x4338a8..0x433dfb` asks neither city for its map.
+            crate::several_maps::without_map(y1.max(0) as u16).into(),
             x2,
-            y2,
+            crate::several_maps::without_map(y2.max(0) as u16).into(),
         )
     }
 

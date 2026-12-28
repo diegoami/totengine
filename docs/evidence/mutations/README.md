@@ -242,15 +242,23 @@ when a later fix added breakages.
 | `space-race.json` | `crates/engine/src/original_production/home_improvements.rs` | `space_race` | 7 |
 | `destroy-civ.json` | `crates/engine/src/removal.rs` | `wiped_out` (needs `CIVTOT_HOME`) | 9 |
 | `destroy-civ-event.json` | `crates/engine/src/effects.rs` | `an_event_destroys` | 2 |
+| `tidings.json` | `crates/engine/src/human/dispatch/tidings.rs` | `human::dispatch` | 18 |
+| `totpp.json` | `crates/engine/src/totpp.rs` | `totpp` | 21 |
+| `totpp-ways.json` | `crates/engine/src/totpp/ways.rs` | `tot` | 13 |
+| `filed-groups.json` | `crates/engine/src/research.rs` | `files_own_groups` | 3 |
 | `event-rules.json` | `crates/engine/src/events.rs`, `player.rs` | `event_rules`, `random_delay` | 11 |
 | `several-maps.json` | `crates/engine/src/several_maps.rs` | `several_maps` | 29 |
-| `crossing.json` | `crates/engine/src/crossing.rs` | `cross`; needs the installation (Midgard) | 16 |
+| `several-maps-*.json` (ten lists: the round and the events by map) | the module each names | `several_maps`; needs the installation (Midgard) | 24 |
+| `crossing.json` | `crates/engine/src/crossing.rs` | `cross`; needs the installation (Midgard) | 18 |
 | `look-on.json` | `crates/engine/src/human/watch.rs` | `looking_on` (`-p engine --lib`) | 4 |
 | `recorded-win.json` | `crates/totui/src/client/watch/replay.rs` | `replay` (`-p totui --lib`) | 6 |
 | `recorded-orders.json` | `crates/totui/src/seat.rs` | `replay` (`-p totui --lib`) | 5 |
 | `watch-begins.json` | `crates/totui/src/client/watch.rs` | `watch` (`-p totui --lib`) | 1 |
 | `watch-home.json` | `crates/engine/src/human/watch.rs` | `watch` (`-p engine --lib`) | 1 |
 | `watch-places.json` | `crates/totui/src/client/watch/show.rs` | `watch` (`-p totui --lib`) | 5 |
+| `watch-list.json` | `crates/totui/src/client/watch/list.rs` | `watch` (`-p totui --lib`) | 17 |
+| `watch-choice.json` | `crates/totui/src/client/watch/show.rs` | `watch` (`-p totui --lib`) | 20 |
+| `watch-pact.json` | `crates/engine/src/human/watch.rs` | `watch` (`-p engine --lib`) | 7 |
 | `noticed.json`, `noticed-ai*.json`, `noticed-movement.json`, `-removal.json`, `-bribe.json`, `-airdrop.json`, `-capture.json` | `crates/engine/src/native_ai/noticed.rs`, `native_ai.rs`, `native_ai/…` and the module each names | `native_ai::` | 42 |
 | `road-search.json` | `crates/engine/src/connections.rs` | `connections` | 6 |
 | `whole-talks.json` | `crates/engine/src/native_ai/parley/whole.rs` | `native_ai::parley` | 92 |

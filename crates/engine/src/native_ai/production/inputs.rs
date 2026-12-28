@@ -93,11 +93,16 @@ impl Facts {
         };
         let landmass_id = landmass_at(target.x, target.y).ok_or(chooser::Error::InvalidFacts)?;
         let region = usize::from(landmass_id);
+        // The byte `0x5f5eb8`, where ToTPP writes the parts of a move.
         let movement_multiplier = u8::try_from(
-            rules
-                .cosmic_row(0)
-                .or_else(|| rules.road_multiplier())
-                .unwrap_or(3),
+            if world.corrections & crate::totpp::SCENARIO_MOVEMENT != 0 {
+                world.movement_parts(rules)
+            } else {
+                rules
+                    .cosmic_row(0)
+                    .or_else(|| rules.road_multiplier())
+                    .unwrap_or(3)
+            },
         )
         .ok()
         .and_then(NonZeroU8::new)

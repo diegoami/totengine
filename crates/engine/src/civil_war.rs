@@ -34,11 +34,17 @@ impl WorldState {
     /// distance (`0x566dad`) to all the civ's cities (itself counts 0), the lower slot on a tie;
     /// `None` when the civ has no city or every sum reaches `0x7fff`.
     pub fn central_city(&self, civ: u8) -> Option<usize> {
+        self.central_city_on(civ, 0)
+    }
+
+    /// The same on the current map `0x6762f8`, which is that of what is going on.
+    pub(crate) fn central_city_on(&self, civ: u8, map: usize) -> Option<usize> {
         let ours: Vec<usize> = self
             .cities
             .iter()
             .enumerate()
             .filter(|(_, c)| c.city_id != 0 && c.map_id == 0 && c.owner as u8 == civ)
+            .filter(|(_, c)| crate::several_maps::map_of(c.y) == map)
             .map(|(i, _)| i)
             .collect();
         let mut best = (NO_CITY_SUM, None);
@@ -193,11 +199,12 @@ fn hand_over(st: &mut Shared, o: &mut Out, calls: &mut Vec<String>, k: usize, f:
     ));
 }
 
-/// `0x53b6ba(civ)` over the war's own city list: the slot of the civ's city on the surface map with
+/// `0x53b6ba(civ)` over the war's own city list: the slot of the civ's city on the current map with
 /// the smallest summed distance to its cities, the lower slot on a tie.
-fn central_of(cities: &[WarCity], civ: i32, width: i32, flat: bool) -> Option<usize> {
+fn central_of(cities: &[WarCity], civ: i32, on: &SiteMap) -> Option<usize> {
+    let (width, flat, map) = (on.width, on.flat, on.active as i32);
     let ours: Vec<usize> = (0..cities.len())
-        .filter(|&i| cities[i].live && cities[i].map == 0 && i32::from(cities[i].owner) == civ)
+        .filter(|&i| cities[i].live && cities[i].map == map && i32::from(cities[i].owner) == civ)
         .collect();
     let mut best = (NO_CITY_SUM, None);
     for &i in &ours {
@@ -429,13 +436,13 @@ pub fn civil_war(i: &WarInputs, map: &SiteMap) -> War {
         }
     }
     // A Palace goes back to the most central city of each civ.
-    if let Some(c) = central_of(&st.cities, new, map.width, map.flat) {
+    if let Some(c) = central_of(&st.cities, new, map) {
         calls.push(format!("palace:{c}:1:1"));
         o.bytes(0x5f68b4 + nc, &(st.cities[c].x as u16).to_le_bytes());
     }
     st.cities[cap_city].owner = 0xffu8 as i8;
     o.bytes(CITIES + CITY * cap_city as u32 + 0xa, &[0xff]);
-    if let Some(c) = central_of(&st.cities, v, map.width, map.flat) {
+    if let Some(c) = central_of(&st.cities, v, map) {
         calls.push(format!("palace:{c}:1:1"));
         o.bytes(0x5f68b4 + vc, &(st.cities[c].x as u16).to_le_bytes());
     }
@@ -457,6 +464,10 @@ impl WorldState {
     /// war hands over; the names, the box, the redraw, the stamps and the capital column word are not
     /// modelled.
     pub(crate) fn run_civil_war(&mut self, victim: u8) -> bool {
+        let palace = (self.cities.iter()).find(|c| {
+            c.city_id != 0 && c.map_id == 0 && c.owner & 0x0f == victim.into() && c.has_building(1)
+        });
+        let at = palace.map_or(0, |c| c.y);
         let v = usize::from(victim & 7);
         let live_units = |s: &Self, c: usize| {
             s.units
@@ -479,14 +490,18 @@ impl WorldState {
         let palace = self.cities.iter().find(|c| {
             c.city_id != 0 && c.map_id == 0 && (c.owner & 0x0f) as usize == v && c.has_building(1)
         });
+        // The war is on the map of the captured capital; the kernel gets that map alone, in its own rows.
+        let here = crate::several_maps::map_of(at);
+        let plain = |y: u16| i32::from(crate::several_maps::without_map(y));
+        let map_number = |y: u16| crate::several_maps::map_of(y) as i32;
         let capital_x = palace.map_or(0, |c| c.x as i16);
         let cities: Vec<WarCity> = self
             .cities
             .iter()
             .map(|c| WarCity {
                 x: i32::from(c.x),
-                y: i32::from(c.y),
-                map: i32::from(c.map_id),
+                y: plain(c.y),
+                map: i32::from(c.map_id) + map_number(c.y),
                 owner: (c.owner & 0xff) as i8,
                 size: c.size as u8,
                 live: c.city_id != 0,
@@ -513,8 +528,8 @@ impl WorldState {
             .iter()
             .map(|u| WarUnit {
                 x: i32::from(u.x),
-                y: i32::from(u.y),
-                map: 0,
+                y: plain(u.y),
+                map: map_number(u.y),
                 owner: u.owner as i8,
                 home: u.home,
                 live: u.id != 0,
@@ -531,7 +546,7 @@ impl WorldState {
                 units[b].prev = a as i16;
             }
         }
-        let map = SiteMap::from_world(self);
+        let map = SiteMap::from_world(self).alone(here);
         let inputs = WarInputs {
             victim: v,
             turn: self.turn,
@@ -563,7 +578,7 @@ impl WorldState {
             .find(|&c| unit_words[c] == 0 && city_counts[c] == 0)
             .unwrap_or(0);
         let picked_leader = self.host_new_civ(new);
-        self.apply_war(&war, v, new, picked_leader);
+        self.apply_war(&war, v, new, picked_leader, here);
         true
     }
 
@@ -634,7 +649,7 @@ impl WorldState {
         }
     }
 
-    fn apply_war(&mut self, war: &War, victim: usize, new: usize, picked_leader: bool) {
+    fn apply_war(&mut self, war: &War, victim: usize, new: usize, picked_leader: bool, map: usize) {
         // The civ tables the new-civ applier models (treasury, government, counts, populations,
         // treaty words, the alive mask).
         self.apply_new_civ_writes(&war.writes);
@@ -698,6 +713,7 @@ impl WorldState {
                 }
                 "reveal" => {
                     let (x, y): (u16, u16) = (f[1].parse().unwrap(), f[2].parse().unwrap());
+                    let y = crate::several_maps::row_on(map, y);
                     let bit: u8 = f[3].parse().unwrap();
                     if let Some(i) = self.map.stored_index(x, y) {
                         self.map.visible[i] |= bit;
@@ -705,6 +721,7 @@ impl WorldState {
                 }
                 "claim" => {
                     let (x, y): (u16, u16) = (f[1].parse().unwrap(), f[2].parse().unwrap());
+                    let y = crate::several_maps::row_on(map, y);
                     let civ: u8 = f[3].parse().unwrap();
                     if let Some(i) = self.map.stored_index(x, y) {
                         self.map.owner[i] = civ & 0x0f;

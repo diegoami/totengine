@@ -239,6 +239,18 @@ pub struct ResearchView {
 }
 
 /// The group of an advance (`@CIVILIZE2`), whose state each leader has of his own.
+/// The correction by which the states of the leaders' groups of advances are those of the scenario's file, which the
+/// original's loader puts over `@LEADERS2` (`0x45f285`). Older games went by the rules alone.
+pub(crate) const FILED_GROUPS: u32 = 65536;
+
+/// Whether a file's states differ from the rules' in a group that has an advance.
+pub(crate) fn groups_differ(rules: &Rules, filed: &tot_kit::LeaderGroups) -> bool {
+    let used: std::collections::BTreeSet<_> =
+        (0..100).filter_map(|t| tech_group(rules, t)).collect();
+    let ruled = rules.leader_groups();
+    (ruled.iter().zip(filed)).any(|(r, f)| used.iter().any(|&group| r[group] != f[group]))
+}
+
 pub fn tech_group(rules: &Rules, tech: usize) -> Option<usize> {
     rules
         .section("CIVILIZE2")

@@ -127,6 +127,33 @@ Counted without tests: 226 loops over units and 183 over cities, 380 comparisons
 
 > `crossing.json`: `crates/engine/src/crossing.rs`, filter `cross`; needs the installation (Midgard).
 
+## Slice 4: the round and the events by map (2026-12-27)
+
+What the original does was read in its program (**static**) by every place where it looks at a city's or unit's map word (`0x5fd154`, `0x607c5c`); the kernels are the ones ported before.
+
+| What | The original | Address |
+| --- | --- | --- |
+| Capital's distance (corruption, waste) | by the coordinates alone, any map | `0x4c1530` (native before) |
+| A caravan's miles | likewise; neither city is asked for its map | `0x4338a8..0x433dfb` |
+| Nearest city, healing, escape of units, the new Palace, a civil war | the own (current) map only | `0x435e6c`, `0x53b721`, `0x53baee`, `0x53ccd4` |
+| Distance of a unit from its home when shields are short | a unit on another map is passed over | `0x4c2019` |
+| Airlift | the own map | `0x54a700` |
+| Barbarian raids from the land | the **first** map's cities only | `0x46ebf3`, `0x46ecc4` |
+| Pollution, solar plants, warming | counted by map; each map warms by itself | `0x46fa3e`, `0x46fb49` |
+| `CREATEUNIT` | each place may name a map | Macro.txt, `0x4d2102` |
+| `CHANGETERRAIN`, `MOVEUNIT` | `Map=`; afterwards the cities of that map claim their tiles | `0x4d2dc5`, `0x4d2830` |
+| `UNITKILLED` | `Map=` that map alone; without it every battle | `0x4d3353` |
+| Byte `+0x0b` at a crossing | cleared for all who cross, then the owner of the ground there notices | `0x571fa0`, native |
+
+* Tests put cities, units, pollution, a siege, a civil war, paratroopers and marches on each of the four maps and compare with the world that has that map alone. They found the new Palace after a civil war, which was looked for on the first map.
+* **Today's games of Midgard take `CREATEUNIT`'s places all on the first map**: 86 of its 238 places name another. Games on the first map alone keep doing so, or older ones would not replay.
+* The reader keeps those maps now. The fingerprint of the events in a checkpoint leaves them out, so that older games of Midgard load; `checkpoint_bytes.rs` plays with the scenarios' events since.
+* **Policy:** the counters of the other maps are taken from the file as they stand.
+
+**Still open:** the original's AI and `builtin-1` on other maps; crossing from a city, building a transporter, Go To across maps; the event action `TRANSPORT`; the clients (slice 5), with notices and event texts that name a place.
+
+> `several-maps-pollution.json` (`pollution.rs`), `-events` (`events.rs`), `-effects` (`effects.rs`), `-war` (`civil_war.rs`), `-yields` (`yields.rs`), `-trade` (`trade_route.rs`), `-capital` (`capital.rs`), `-nearest` (`huts.rs`), `-raids` (`barbarians.rs`), `-airlift` (`airdrop.rs`): all in `crates/engine/src`, filter `several_maps`; they need the installation (Midgard).
+
 **docs/evidence/mutations/README.md**
 
 > `several-maps.json`: `crates/engine/src/several_maps.rs`, filter `several_maps`; needs the installation (Midgard).

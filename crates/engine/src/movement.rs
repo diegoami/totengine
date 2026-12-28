@@ -39,6 +39,7 @@
 //! are evidence-backed in `tot_kit::rules` (`unit_move` field 3,
 //! `terrain_move_cost` field 1, `road_multiplier` @COSMIC).
 
+use crate::totpp::ways::{ways, Cost, Ways};
 use tot_kit::Rules;
 
 use crate::WorldState;
@@ -239,6 +240,9 @@ impl WorldState {
 
     /// The parts of a move this game counts movement in: `Unit::moves_left`, allowances and costs.
     pub fn movement_parts(&self, rules: &Rules) -> u32 {
+        if self.corrections & crate::totpp::SCENARIO_MOVEMENT != 0 {
+            return ways(rules).parts;
+        }
         match self.corrections & ROAD_STEPS {
             0 => 3,
             _ => road_steps(rules),
@@ -247,6 +251,9 @@ impl WorldState {
 
     /// The road steps to a move as the searches take them.
     pub(crate) fn search_steps(&self, rules: &Rules) -> i32 {
+        if self.corrections & crate::totpp::SCENARIO_MOVEMENT != 0 {
+            return self.movement_parts(rules) as i32;
+        }
         match self.corrections & ROAD_STEPS {
             0 => rules.road_multiplier().unwrap_or(3) as i32,
             _ => self.movement_parts(rules) as i32,
@@ -262,6 +269,32 @@ impl WorldState {
         self.corrections |= ROAD_STEPS;
         for u in &mut self.units {
             u.moves_left = u.moves_left * parts / 3;
+        }
+    }
+
+    /// Count movement as the scenario asks ToTPP to from here on; what the units have left stays the same share of a move.
+    pub(crate) fn count_in_ways(&mut self, rules: &Rules) {
+        let before = self.movement_parts(rules);
+        self.corrections |= crate::totpp::SCENARIO_MOVEMENT;
+        let parts = self.movement_parts(rules);
+        for u in &mut self.units {
+            u.moves_left = u.moves_left * parts / before;
+        }
+    }
+
+    /// What a land unit's step costs along each way in this game.
+    pub fn ways(&self, rules: &Rules) -> Ways {
+        if self.corrections & crate::totpp::SCENARIO_MOVEMENT != 0 {
+            return ways(rules);
+        }
+        let parts = self.movement_parts(rules);
+        let road = Cost::Parts(road_cost(rules, parts));
+        Ways {
+            parts,
+            rail: Cost::Parts(0),
+            river: road,
+            alpine: road,
+            road,
         }
     }
 
@@ -568,15 +601,21 @@ impl WorldState {
         let along = |way: &[bool]| (way[a] || city(a)) && (way[b] || city(b));
         let diagonal =
             self.x_distance(i32::from(u.x), i32::from(to.0)) == 1 && u.y.abs_diff(to.1) == 1;
-        if along(&self.map.rail) {
-            0
-        } else if rules.unit_flags(t).unwrap_or(0) & ALL_AS_ROAD != 0
-            || along(&self.map.road)
-            || (diagonal && self.map.river[a] && self.map.river[b])
-        {
-            road_cost(rules, parts)
+        let ways = self.ways(rules);
+        let cost = if along(&self.map.rail) {
+            ways.rail
+        } else if rules.unit_flags(t).unwrap_or(0) & ALL_AS_ROAD != 0 {
+            ways.alpine
+        } else if along(&self.map.road) {
+            ways.road
+        } else if diagonal && self.map.river[a] && self.map.river[b] {
+            ways.river
         } else {
-            terrain_cost(rules, self.map.ground(b), parts)
+            Cost::Ground
+        };
+        match cost {
+            Cost::Parts(n) => n,
+            Cost::Ground => terrain_cost(rules, self.map.ground(b), parts),
         }
     }
 
@@ -686,9 +725,15 @@ mod tests {
     /// as unit 0, and its Rules: bare grassland but for the listed tiles.
     fn native_step_world(base: &WorldState, f: &[&str]) -> (WorldState, Rules) {
         let t: Vec<i64> = records(f[3])[0].clone();
-        // Only `road-steps-vectors.txt` says how many road steps make a move.
-        let parts: u32 = f.get(25).map_or(3, |f| f.parse().unwrap());
-        let mut text = format!("@COSMIC\n{parts}\n\n@UNITS\n");
+        // Only `road-steps-vectors.txt` says how many road steps make a move, and `totpp-movement-vectors.txt`, which
+        // goes on with the rows of ToTPP and the parts of a move they make.
+        let road_steps: u32 = f.get(25).map_or(3, |f| f.parse().unwrap());
+        let parts = f.get(27).map_or(road_steps, |f| f.parse().unwrap());
+        let mut text = format!("@COSMIC\n{road_steps}\n\n@COSMIC2\n");
+        for row in f.get(26).iter().flat_map(|f| f.split('/')) {
+            text += &format!("{}\n", row.replace(':', ", "));
+        }
+        text += "\n@UNITS\n";
         for i in 0..24 {
             text += &match i {
                 20 => format!(
@@ -743,7 +788,10 @@ mod tests {
         let civ: u8 = f[1].parse().unwrap();
         w.turn_begun = 0xff; // the turn-start upkeep is not part of a step
         w.count_in_road_steps(&rules);
-        assert_eq!(w.movement_parts(&rules), parts);
+        if f.len() == 28 {
+            w.count_in_ways(&rules);
+        }
+        assert_eq!(w.movement_parts(&rules), parts, "{f:?}");
         w.human_mask = 1 << 1;
         w.game_flags = 0x10 | if f[2] == "1" { GAME_FLAG_FLAT } else { 0 };
         w.techs = [[0; 13]; 8];
@@ -936,18 +984,37 @@ mod tests {
     /// model is counted, not compared.
     #[test]
     fn native_movement_step_vectors() {
+        // And those of `tools/road_steps_check.py` (#117), where another number of road steps makes a move.
+        let others = include_str!("../../../docs/evidence/road-steps-vectors.txt");
+        let lines = include_str!("../../../docs/evidence/movement-step-vectors.txt").lines();
+        let seen = replay_steps(
+            lines
+                .chain(others.lines().filter(|l| !l.starts_with("allowance")))
+                .filter(|l| !l.starts_with('#') && !l.is_empty()),
+        );
+        assert_eq!(seen.values().sum::<usize>(), 3360, "{seen:?}");
+    }
+
+    /// The same under the rows of `@COSMIC2` about movement: the original with ToTPP's own patches in it
+    /// (`tools/totpp_movement_check.py`).
+    #[test]
+    fn native_movement_steps_under_totpps_rows() {
+        let text = include_str!("../../../docs/evidence/totpp-movement-vectors.txt");
+        let seen = replay_steps(text.lines().filter(|l| !l.starts_with('#')));
+        assert_eq!(seen.values().sum::<usize>(), 3520, "{seen:?}");
+        assert!(seen["person roll-failed"] > 100, "{seen:?}");
+    }
+
+    /// Steps in the form of `movement-step-vectors.txt`, given as the order a player gives: how many of each kind.
+    fn replay_steps<'a>(
+        lines: impl Iterator<Item = &'a str>,
+    ) -> std::collections::BTreeMap<String, usize> {
         use crate::player::{Order, OrderResult};
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let mut seen = std::collections::BTreeMap::<String, usize>::new();
-        // And those of `tools/road_steps_check.py` (#117), where another number of road steps makes a move.
-        let others = include_str!("../../../docs/evidence/road-steps-vectors.txt");
-        for line in include_str!("../../../docs/evidence/movement-step-vectors.txt")
-            .lines()
-            .chain(others.lines().filter(|l| !l.starts_with("allowance")))
-            .filter(|l| !l.starts_with('#') && !l.is_empty())
-        {
+        for line in lines {
             let f: Vec<&str> = line.split_whitespace().collect();
-            assert!(matches!(f.len(), 25 | 26), "{line}");
+            assert!(matches!(f.len(), 25 | 26 | 28), "{line}");
             let (mut w, rules) = native_step_world(&base, &f);
             let (kind, branch) = (f[0], f[14]);
             let civ: u8 = f[1].parse().unwrap();
@@ -1045,8 +1112,7 @@ mod tests {
                 assert_eq!(walked.exhausted, branch == "roll-failed", "{line}");
             }
         }
-        assert_eq!(seen.values().sum::<usize>(), 3360, "{seen:?}");
-        eprintln!("{seen:?}");
+        seen
     }
 
     /// #565: the native x correction 0x566ae2 joins the seam on a wrapping

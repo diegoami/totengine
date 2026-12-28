@@ -323,6 +323,7 @@ impl OriginalCapture {
                 lent_by: None,
                 own_events: Vec::new(),
                 scripts: None,
+                totpp_rules: true,
             },
             bytes: buffers,
             identity,

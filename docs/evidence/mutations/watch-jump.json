@@ -1,0 +1,37 @@
+[
+ [
+  "back-is-not-played-again",
+  "Goal::Turn(turn) if turn < now => self.begin_again()?,",
+  "Goal::Turn(turn) if turn < now => {}"
+ ],
+ [
+  "one-turn-too-far",
+  "Goal::Turn(to) if turn >= to",
+  "Goal::Turn(to) if turn > to"
+ ],
+ [
+  "the-end-is-passed",
+  "l.session.deadline().is_some_and(|d| d.turn == turn)",
+  "l.session.deadline().is_some_and(|d| d.turn > turn)"
+ ],
+ [
+  "an-event-does-not-matter",
+  "(spoken || !gone.is_empty() || self.city_matters())",
+  "(!gone.is_empty() && self.city_matters())"
+ ],
+ [
+  "the-log-is-lost",
+  "            self.log_round();\n",
+  ""
+ ],
+ [
+  "a-pause-is-no-stop",
+  "        (w.own_box, w.paused) = (None, false);\n",
+  "        w.own_box = None;\n"
+ ],
+ [
+  "the-old-game-goes-on",
+  "        l.session = session;\n",
+  "        let _ = session;\n"
+ ]
+]

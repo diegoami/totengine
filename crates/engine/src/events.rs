@@ -202,6 +202,8 @@ pub struct Ctx {
     pub denominator: Option<i32>,
     /// BRIBEUNIT: the number of the unit's type; the briber is the attacker, the owner the defender.
     pub unit_type: Option<i32>,
+    /// UNITKILLED: the map of the battle.
+    pub map: i32,
 }
 
 /// [`crate::WorldState::corrected`]: two events that an author ran together by a misspelt `@ENDIF` are two, as in the original
@@ -245,6 +247,9 @@ pub struct EventEngine {
     towns: Option<Vec<[usize; 2]>>,
     /// The highest map number of the game, which `Map=` is cut to.
     pub(crate) last_map: i32,
+    /// The game is played on all maps of its file ([`crate::several_maps`]): the maps that CREATEUNIT's places name
+    /// count. In other games they never did, and such a place is taken on the first map.
+    pub(crate) all_maps: bool,
     /// NEGOTIATION's clauses as the action Negotiator has changed them.
     pub(crate) rulings: crate::negotiation::Rulings,
     /// The file has `@INITFLAG` (kept apart: `file` is moved out while
@@ -315,10 +320,15 @@ impl EventEngine {
     pub(crate) fn initializer_fingerprint(&self) -> u64 {
         let mut fired: Vec<_> = self.fired.iter().copied().collect();
         fired.sort_unstable();
+        // The maps of CREATEUNIT's places were not read when the first games were saved; they must load.
+        let mut file = self.file.clone();
+        for action in file.events.iter_mut().flat_map(|e| &mut e.actions) {
+            action.params.remove(tot_kit::LOCATION_MAPS);
+        }
         crate::player::fnv64(
             format!(
                 "event-initializer-state 1|{:?}|{:?}|{:?}|{:?}|{}|{:?}|{:?}|{}|{:?}",
-                self.file,
+                file,
                 fired,
                 self.log,
                 self.flags,
@@ -413,6 +423,7 @@ impl EventEngine {
             leaders: [0; 8],
             towns: None,
             last_map: 0,
+            all_maps: false,
             rulings: Default::default(),
             init_flags,
             pending: Vec::new(),
@@ -465,6 +476,17 @@ impl EventEngine {
         }
         (self.active, self.towns, self.file) = (active, None, *apart);
         Ok(())
+    }
+
+    /// The places of a CREATEUNIT, each on its map in a game on all maps.
+    fn places(&self, a: &tot_kit::Command, points: &[(i32, i32)]) -> Vec<(i32, i32)> {
+        let maps = match a.param(tot_kit::LOCATION_MAPS) {
+            Some(Value::Points(maps)) if self.all_maps => maps.as_slice(),
+            _ => &[],
+        };
+        let map = |k: usize| maps.get(k).map_or(0, |&(map, _)| map);
+        let tall = |(k, &(x, y)): (usize, &(i32, i32))| (x, crate::several_maps::tall(map(k), y));
+        points.iter().enumerate().map(tall).collect()
     }
 
     /// Evaluate every event with this trigger keyword; returns effects.
@@ -961,7 +983,7 @@ impl EventEngine {
                             owner,
                             veteran,
                             count,
-                            locations: pts.clone(),
+                            locations: self.places(a, pts),
                             randomize: modified("RANDOMIZE"),
                             in_capital: modified("INCAPITAL"),
                             home,
@@ -1281,15 +1303,17 @@ impl FlagTest {
 
 /// UNITKILLED's options (`0x4d3333`, `tools/event_options_check.py`). `Defender Only`: not when the
 /// unit died in its own turn. `Map=`: on that map only, a number beyond the last map meaning the
-/// last; battles here are on map 0. CITYTAKEN's `UnitType=Spy` needs nothing: the original tests
+/// last. CITYTAKEN's `UnitType=Spy` needs nothing: the original tests
 /// it on the first event of the file alone, and no installed file has it there.
 fn options_met(t: &tot_kit::Command, ctx: &Ctx, last_map: i32) -> bool {
     if !t.keyword.eq_ignore_ascii_case("UNITKILLED") {
         return true;
     }
     let own_turn = ctx.mover.is_some() && ctx.mover == ctx.defender;
-    let map = t.param("map").and_then(|v| v.number()).unwrap_or(0);
-    !(own_turn && t.has_word("Defender Only")) && map.min(last_map) <= 0
+    // `0x4d3353`: without `Map=` every battle counts.
+    let map = t.param("map").and_then(|v| v.number());
+    let here = map.is_none_or(|map| map.clamp(0, last_map.max(0)) == ctx.map);
+    !(own_turn && t.has_word("Defender Only")) && here
 }
 
 /// Party and turn conditions of one trigger (half). `justonce`: the event

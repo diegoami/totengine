@@ -1584,7 +1584,7 @@ impl WorldState {
                 || city_slot.is_some_and(|i| self.cities.get(i).is_some_and(|c| c.has_building(8))),
             attacker: None,
         };
-        crate::combat::defense_strength(&input, &crate::combat::DefenseMultipliers::default())
+        crate::combat::defense_strength(&input, &self.defense_multipliers(rules))
     }
 
     /// `0x53fa30(unit, -1)`: the defender choice over the unit's stack with no

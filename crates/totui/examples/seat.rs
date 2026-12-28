@@ -3,7 +3,7 @@
 //! `docs/play/protocol.md`. The scenario is opened and begun as the clients do it, and nothing goes out that the seat
 //! does not see ([`HumanSession::view`]), besides which cities are the scenario's objectives and its thresholds.
 //!
-//! cargo run --release -p totui --example seat -- SCENARIO CIV SEED [POLICY]
+//! cargo run --release -p totui --example seat -- SCENARIO CIV SEED [POLICY [totpp=off]]
 //!
 //! SCENARIO lies in the installation of `CIVTOT_HOME`, CIV is a number, POLICY plays every other seat
 //! (`original-units-1` without one). `tools/player/seat.py` is the other end, for a person at a prompt too.
@@ -19,6 +19,7 @@ use std::path::Path;
 use tot_kit::{Rules, SaveFile};
 use totui::resources::{Resources, ScenarioFiles};
 use totui::seat::{self, submit};
+use totui::tidings;
 
 type At = (u16, u16);
 
@@ -81,6 +82,36 @@ struct Seat {
     dispatches: u64,
     notices_of: Option<i16>,
     over: bool,
+}
+
+impl tidings::Names for Seat {
+    fn civ(&self, civ: u8) -> engine::human::CivNames {
+        self.s.names_of(civ)
+    }
+
+    fn own(&self) -> u8 {
+        self.civ
+    }
+
+    fn item(&self, item: i8) -> String {
+        match u8::try_from(item) {
+            Ok(kind) => self.unit_name(kind),
+            Err(_) => self.improvement_name(usize::from(item.unsigned_abs())),
+        }
+    }
+
+    fn advance(&self, id: usize) -> String {
+        self.advance_name(id)
+    }
+
+    fn place(&self, at: At) -> String {
+        format!("at {},{}", at.0, at.1)
+    }
+
+    /// The seat speaks the engine's own words; the section names the original's box.
+    fn game_text(&self, _: &str) -> Option<String> {
+        None
+    }
 }
 
 impl Seat {
@@ -416,7 +447,9 @@ impl Seat {
                 json!({"type": "message", "section": key, "civ": civ, "gold": gold,
                     "text": format!("civ {civ} says {key} {gold} {about:?}")})
             }
-            other => json!({"type": "message", "section": "NEWS", "text": format!("{other:?}")}),
+            other => {
+                json!({"type": "message", "section": tidings::section(other), "text": tidings::text(other, self)})
+            }
         }
     }
 
@@ -647,12 +680,17 @@ impl Lines {
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [path, civ, seed, rest @ ..] = args.as_slice() else {
-        return Err("seat SCENARIO CIV SEED [POLICY]".into());
+        return Err("seat SCENARIO CIV SEED [POLICY [totpp=off]]".into());
     };
     let civ: u8 = civ.parse().map_err(|_| "CIV is a number")?;
     let seed: u64 = seed.parse().map_err(|_| "SEED is a number")?;
     let policy = AiPolicy::parse(rest.first().map_or("original-units-1", String::as_str))?;
-    let f = Files::load(path, civ)?;
+    let mut f = Files::load(path, civ)?;
+    match rest.get(1).map(String::as_str) {
+        None | Some("totpp=scenario") => {}
+        Some("totpp=off") => f.files.totpp_rules = false,
+        Some(word) => return Err(format!("{word}: totpp=off or totpp=scenario")),
+    }
     seat::refuses(policy, &f.resources, &f.files, civ)?;
     let s = f.start(civ, policy, seed)?;
     let mut seat = Seat {

@@ -117,6 +117,7 @@ pub mod strategy_tables;
 pub mod supply_demand;
 pub mod support;
 pub mod terrain_work;
+pub mod totpp;
 pub mod trade_route;
 pub mod trade_routes;
 pub mod transport;

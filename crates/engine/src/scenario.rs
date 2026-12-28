@@ -643,6 +643,13 @@ pub fn preflight(
             gaps.insert(1, "Cannot be played as it was meant: every city lies on another map than the armies, and only the scenario's Lua scripts join the two, which is not done yet".into());
         }
     }
+    let rows = crate::totpp::not_followed(rules);
+    if !rows.is_empty() {
+        gaps.push(format!(
+            "The scenario asks ToTPP for rules that are not followed yet: {}",
+            rows.join(", ")
+        ));
+    }
     if events_unreadable {
         gaps.push("Events.txt is present but could not be read; no events run".into());
     }

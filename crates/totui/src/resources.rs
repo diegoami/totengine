@@ -130,6 +130,8 @@ pub struct ScenarioFiles {
     pub own_events: Vec<OwnEvents>,
     /// The Lua files of the folder, if an `events.lua` begins them.
     pub scripts: Option<engine::scripts::ScriptFiles>,
+    /// Whether a new game follows the rules the scenario asks ToTPP for ([`engine::totpp`]).
+    pub totpp_rules: bool,
 }
 
 /// The events for a game as `civ`: "Ancient Empires 3500 BC" has `Events-H.txt` for the Hittites and so on, and a batch
@@ -142,6 +144,15 @@ pub struct OwnEvents {
 }
 
 impl ScenarioFiles {
+    /// The engine's corrections that a new game is to leave out.
+    pub fn unwanted(&self) -> u32 {
+        if self.totpp_rules {
+            0
+        } else {
+            engine::totpp::ALL_PARTS
+        }
+    }
+
     /// The events for a game.
     pub fn event_engine(&self) -> Option<engine::events::EventEngine> {
         let scripts = self.scripts.clone().map(lua_host::source);
@@ -748,6 +759,7 @@ impl Resources {
                 lent_by: lender.as_deref().map(within),
                 own_events,
                 scripts: found,
+                totpp_rules: true,
             },
         ))
     }

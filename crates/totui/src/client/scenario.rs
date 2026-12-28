@@ -43,6 +43,9 @@ pub(super) struct ScenarioChoice {
     pub characters: u8,
     /// Somebody can win by the scenario's objectives.
     pub winnable: bool,
+    /// The rows the scenario asks ToTPP for that a game can follow ([`engine::totpp`]), and whether this one is to.
+    pub totpp: Vec<&'static str>,
+    pub totpp_rules: bool,
     /// The starting date in the scenario's own labels (#330).
     pub date: Option<String>,
 }
@@ -284,6 +287,8 @@ impl Client {
             picked: false,
             seats: None,
             seats_open: false,
+            totpp: engine::totpp::asked(&resources.rules),
+            totpp_rules: true,
             characters,
             winnable: !scenario || crate::watched::can_be_won(&sav),
         })));
@@ -307,6 +312,7 @@ impl Client {
         if let Some(civ) = choice.preflight.civs.get(choice.civ) {
             resources.use_events_of(&mut files, civ.civ);
         }
+        files.totpp_rules = choice.totpp_rules;
         let identity = resources.scenario_identity();
         Ok((resources, files, identity))
     }
@@ -674,6 +680,17 @@ impl Client {
                     let label = opponents_label(choice.policy);
                     add(440., 200., 366., 30., label, Action::Opponents);
                 }
+                if !choice.totpp.is_empty() {
+                    let mode = if choice.totpp_rules { "on" } else { "off" };
+                    add(
+                        290.,
+                        200.,
+                        144.,
+                        30.,
+                        format!("ToTPP rules: {mode}"),
+                        Action::TotppRules,
+                    );
+                }
                 for (i, c) in choice.preflight.civs.iter().enumerate() {
                     let (col, row) = (i % 4, i / 4);
                     add(
@@ -826,6 +843,13 @@ impl Client {
                     style::WARN,
                 ));
                 let mut lines: Vec<String> = Vec::new();
+                if !choice.totpp.is_empty() && !choice.totpp_rules {
+                    let left = choice.totpp.join(", ");
+                    let line = format!(
+                        "• Left out by your choice, though the scenario asks ToTPP for it: {left}"
+                    );
+                    lines.extend(wrap(&line, 80));
+                }
                 for gap in &p.gaps {
                     let original = choice.policy == AiPolicy::OriginalUnits1;
                     let gap = if original && gap == engine::scenario::ENGINE_OPPONENTS {

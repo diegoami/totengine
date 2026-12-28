@@ -5,6 +5,7 @@
 
 use std::collections::VecDeque;
 
+use super::list::{coloured, of, plain, Item, Sign, Told};
 use super::*;
 
 /// How far around a scene's middle things belong to it, in map units (a tile is two wide).
@@ -56,6 +57,10 @@ pub(super) enum Beat {
     City((u16, u16), Option<u8>, String),
     Say(u8, String),
     Card(String, Vec<String>),
+    /// An entry for the list of events, without a moment of its own.
+    List(Item),
+    /// The fight in the list is decided.
+    Decide,
 }
 
 /// A caption and the civ whose colour it bears.
@@ -88,6 +93,22 @@ pub(super) struct Show {
 }
 
 impl Show {
+    /// The steps of the round that is being played.
+    pub(super) fn played_steps(&self) -> &[WatchStep] {
+        &self.steps
+    }
+
+    /// Leaves off telling. The steps of a round that is not over stay, with the stage it began on.
+    pub(super) fn hush(&mut self) {
+        self.beats.clear();
+        (self.now, self.caption, self.card) = (None, None, None);
+    }
+
+    /// A caption at the end of what is told.
+    pub(super) fn say(&mut self, civ: u8, words: String) {
+        self.beats.push_back(Beat::Say(civ, words));
+    }
+
     pub(super) fn idle(&self) -> bool {
         self.now.is_none() && self.beats.is_empty()
     }
@@ -173,6 +194,11 @@ fn does(name: &str, verb: &str) -> String {
     format!("{name} {verb}{}", if many { "" } else { "s" })
 }
 
+/// The verb alone.
+fn verb(name: &str, verb: &str) -> String {
+    does(name, verb).split_off(name.len() + 1)
+}
+
 /// A side in a sentence. Peoples and some states have an article ("the Goths", "the French", "the British Empire"),
 /// others none ("Austria", "South Vietnam"), and what is named as one takes its verb in the singular.
 pub(super) struct Side {
@@ -219,6 +245,23 @@ impl Side {
     /// Inside a sentence.
     pub(super) fn the(&self) -> String {
         format!("{}{}", if self.article { "the " } else { "" }, self.named)
+    }
+
+    /// "take" of the Goths, "takes" of Austria; "go" becomes "goes".
+    fn verb(&self, verb: &str) -> String {
+        if self.many {
+            return verb.into();
+        }
+        let (first, rest) = verb
+            .split_once(' ')
+            .map_or((verb, String::new()), |(f, r)| (f, format!(" {r}")));
+        let s = if first.ends_with('o') { "es" } else { "s" };
+        format!("{first}{s}{rest}")
+    }
+
+    /// Words before the name, with its article.
+    fn between(&self, words: &str) -> String {
+        format!("{words}{}", if self.article { "the " } else { "" })
     }
 
     /// "Goths take", "Austria takes".
@@ -291,6 +334,48 @@ pub(super) fn owned(adjective: &str, unit: &str) -> String {
     }
 }
 
+/// What an entry weighs against the others: cities before wars and treaties, before the fights of the one followed
+/// (`own`), before his armies, before what others fight about.
+pub(super) fn worth(kind: &EventKind, weight: i32, own: bool) -> i32 {
+    let own = 50 * i32::from(own);
+    match kind {
+        EventKind::City(..) => 100 + weight + own,
+        EventKind::Pact(..) => 90 + own,
+        EventKind::Battle(..) => 10 + weight + own,
+        EventKind::Army(..) => 5 + own,
+    }
+}
+
+/// Who won `n` attacks on one place, `won` of them, in which `fell` defenders fell: whoever lost less, or the attacker
+/// when he takes the city.
+pub(super) fn attacker_wins(n: usize, won: usize, fell: usize, taken: bool) -> bool {
+    taken || fell > n - won
+}
+
+/// Puts the entries that no scene shows between those that one does, in the order of the round, `most` in all: those
+/// that weigh most.
+pub(super) fn list_the_others(mut entries: Entries, most: usize, beats: &mut Vec<Beat>) {
+    let mut order = std::mem::take(&mut entries.order).into_iter();
+    let mut rest: Vec<Listed> = entries.items.into_iter().filter(|l| !l.shown).collect();
+    rest.sort_by_key(|l| std::cmp::Reverse(l.worth));
+    rest.truncate(most.saturating_sub(order.len()));
+    rest.sort_by_key(|l| l.step);
+    let mut rest = rest.into_iter().peekable();
+    let mut until = |step: usize, beats: &mut Vec<Beat>| {
+        while let Some(mut listed) = rest.next_if(|l| l.step <= step) {
+            listed.item.decide();
+            beats.push(Beat::List(listed.item));
+        }
+    };
+    for beat in std::mem::take(beats) {
+        if matches!(beat, Beat::List(_)) {
+            until(order.next().unwrap_or(0), beats);
+        }
+        beats.push(beat);
+    }
+    until(usize::MAX, beats);
+}
+
 /// Something worth telling, at one step of the round.
 #[derive(Debug, Clone)]
 struct Event {
@@ -301,11 +386,56 @@ struct Event {
 }
 
 #[derive(Debug, Clone)]
-enum EventKind {
+pub(super) enum EventKind {
     Battle(Fight, Vec<usize>),
     City(Option<u8>, Option<u8>, String),
     /// So many units of a civ close in on a city.
     Army(u8, usize, String),
+    /// Two civs, the first one's doing, stand otherwise to each other.
+    Pact(u8, u8, Pact),
+}
+
+/// An entry for the list of events, at one step of the round.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct Listed {
+    pub(super) step: usize,
+    pub(super) item: Item,
+    /// What it weighs against the others when there are too many.
+    pub(super) worth: i32,
+    /// A scene shows it.
+    pub(super) shown: bool,
+}
+
+/// The entries that a round brings.
+#[derive(Default)]
+pub(super) struct Entries {
+    pub(super) items: Vec<Listed>,
+    /// The entry of each battle, by its step: those of one place and pair of civs have one together.
+    pub(super) battles: BTreeMap<usize, usize>,
+    /// The steps of those that scenes show, in the order they are told.
+    pub(super) order: Vec<usize>,
+}
+
+impl Entries {
+    /// The entry of an event that a scene is about to show, the first time.
+    fn show(&mut self, e: &Event) -> Option<Beat> {
+        let i = match e.kind {
+            EventKind::Battle(..) => *self.battles.get(&e.step)?,
+            _ => (self.items.iter()).position(|l| {
+                l.step == e.step && l.item.sign != Sign::Fight && l.item.at == Some(e.at)
+            })?,
+        };
+        let listed = self.items.get_mut(i).filter(|l| !l.shown)?;
+        listed.shown = true;
+        self.order.push(listed.step);
+        Some(Beat::List(listed.item.clone()))
+    }
+
+    /// Whether no later one of these battles belongs to the same entry.
+    pub(super) fn last_of(&self, step: usize, told: &[usize]) -> bool {
+        let entry = self.battles.get(&step);
+        !(told.iter()).any(|t| *t > step && self.battles.get(t) == entry)
+    }
 }
 
 /// The places a round is told at, so many at most, in the order of what happened there. The weightiest is chosen first;
@@ -336,11 +466,22 @@ impl EventKind {
             Self::Battle(fight, _) => fight.attacker.0 == civ,
             Self::City(_, to, _) => *to == Some(civ),
             Self::Army(owner, ..) => *owner == civ,
+            Self::Pact(by, ..) => *by == civ,
         }
     }
 }
 
 impl Speed {
+    /// Entries of a round in the list of events, those of its scenes among them.
+    pub(super) fn entries(self) -> usize {
+        match self {
+            Self::Slow => 16,
+            Self::Normal => 12,
+            Self::Fast => 8,
+            Self::Fastest => 5,
+        }
+    }
+
     /// Scenes told of a round, and battles told in full in each.
     fn scenes(self) -> (usize, usize) {
         match self {
@@ -374,6 +515,8 @@ impl Speed {
 impl Client {
     /// Sets the stage as the game stands, and forgets what was still to be told.
     pub(super) fn open_show(&mut self) {
+        // Under the turn it belongs to, before the head line goes on.
+        self.list_the_rest();
         self.set_stage();
         self.set_head();
         let Some(w) = self.watch.as_mut() else { return };
@@ -454,8 +597,13 @@ impl Client {
         if let Some((beat, ..)) = w.show.now.take() {
             w.show.apply(&beat);
         }
-        let Some(beat) = w.show.beats.pop_front() else {
-            return false;
+        let beat = loop {
+            match w.show.beats.pop_front() {
+                None => return false,
+                Some(Beat::List(item)) => w.chronicle.push(&w.show.head.when, item),
+                Some(Beat::Decide) => w.chronicle.decide(),
+                Some(beat) => break beat,
+            }
         };
         let (speed, clock) = (w.speed, w.clock);
         let seconds = match &beat {
@@ -472,6 +620,7 @@ impl Client {
             Beat::City(..) => 2.4,
             Beat::Say(..) => 1.9,
             Beat::Card(_, lines) => 3. + 0.5 * lines.len() as f64,
+            Beat::List(_) | Beat::Decide => 0.,
         };
         let caption = self.caption_of(&beat);
         let Some(w) = self.watch.as_mut() else {
@@ -492,6 +641,27 @@ impl Client {
         }
         show.now = Some((beat, clock, speed.lasts(seconds)));
         true
+    }
+
+    /// What is still to be told of a round goes into the list at once.
+    pub(super) fn list_the_rest(&mut self) {
+        let Some(w) = self.watch.as_mut() else { return };
+        for beat in std::mem::take(&mut w.show.beats) {
+            match beat {
+                Beat::List(item) => w.chronicle.push(&w.show.head.when, item),
+                Beat::Decide => w.chronicle.decide(),
+                _ => {}
+            }
+        }
+    }
+
+    /// The camera goes to a place at once, if it is not well in sight already.
+    pub(super) fn show_place(&mut self, at: (u16, u16)) {
+        if self.aim(at, false).is_some() {
+            if let Some(w) = &self.watch {
+                self.pan = w.show.pan.1;
+            }
+        }
     }
 
     /// One thing to see, at once: the way there and the marches are cut short.
@@ -543,11 +713,7 @@ impl Client {
 
     #[cfg(test)]
     pub(super) fn look_at_for_tests(&mut self, at: (u16, u16)) {
-        if self.aim(at, false).is_some() {
-            if let Some(w) = &self.watch {
-                self.pan = w.show.pan.1;
-            }
-        }
+        self.look_at(at);
     }
 
     /// Moves the picture back so that no land's end shows, where the map is large enough.
@@ -572,6 +738,9 @@ impl Client {
         if (self.watch.as_ref()).is_some_and(|w| w.played.as_ref().is_some_and(|p| p.ended())) {
             return self.tell_replay_end();
         }
+        if let Some(w) = self.watch.as_mut() {
+            w.travel.heed = false;
+        }
         let begun = Instant::now();
         let fastest = self
             .watch
@@ -581,24 +750,8 @@ impl Client {
             self.set_stage();
             self.set_head();
         }
-        loop {
-            let (Some(l), Some(w)) = (self.loaded.as_mut(), self.watch.as_mut()) else {
-                return;
-            };
-            let step = match w.played.as_mut() {
-                Some(played) => played.step(&mut l.session),
-                None => l.session.watch_step(),
-            };
-            // A recorded game can end anywhere in a round.
-            let over = step.as_ref().is_none_or(|s| s.civ.is_none())
-                || w.played.as_ref().is_some_and(|p| p.ended());
-            w.show.steps.extend(step);
-            if over {
-                break;
-            }
-            if begun.elapsed() >= WORK {
-                return;
-            }
+        if !self.play_round(begun) {
+            return;
         }
         self.refresh();
         self.active = None;
@@ -608,13 +761,72 @@ impl Client {
         }
     }
 
+    /// Plays until a round is over, or `begun` lies too long back: then false, and the round goes on at the next call.
+    pub(super) fn play_round(&mut self, begun: Instant) -> bool {
+        let since = Instant::now();
+        loop {
+            let (Some(l), Some(w)) = (self.loaded.as_mut(), self.watch.as_mut()) else {
+                return false;
+            };
+            let step = match w.played.as_mut() {
+                Some(played) => played.step(&mut l.session),
+                None => l.session.watch_step(),
+            };
+            // A recorded game can end anywhere in a round.
+            let over = step.as_ref().is_none_or(|s| s.civ.is_none())
+                || w.played.as_ref().is_some_and(|p| p.ended());
+            w.show.steps.extend(step);
+            // The session drops a round's texts at its close, and a fast computer plays all of a round in one go.
+            if l.session.event_serial() > self.event_seen {
+                if let Some(v) = self.view() {
+                    self.sync_event_boxes(&v);
+                }
+            }
+            let Some(w) = self.watch.as_mut() else {
+                return false;
+            };
+            let late = begun.elapsed() >= WORK;
+            if over || late {
+                w.travel.worked(since.elapsed(), over);
+                return over;
+            }
+        }
+    }
+
+    /// Keeps what became of the cities in the round just played, and lists what weighs most as the fastest speed does; no
+    /// scene shows it.
+    pub(super) fn log_round(&mut self) {
+        let Some(w) = self.watch.as_mut() else { return };
+        w.show.rounds += 1;
+        let steps = std::mem::take(&mut w.show.steps);
+        let follow = w.follow;
+        let entries = self.entries_of(&self.events_of(&steps), follow);
+        let mut beats = Vec::new();
+        list_the_others(entries, Speed::Fastest.entries(), &mut beats);
+        if let Some(w) = self.watch.as_mut() {
+            w.show.beats.extend(beats);
+        }
+        let turn = self.view().map_or(0, |v| v.observation.turn);
+        for sight in steps.iter().flat_map(|s| &s.sights) {
+            if let Sight::City { name, from, to, .. } = sight {
+                self.notice_log
+                    .push((turn - 1, self.city_line(*from, *to, name)));
+            }
+        }
+        self.notice_turn = Some(turn);
+    }
+
     /// Turns the round just played into scenes, messages and a card.
-    fn tell_round(&mut self) {
+    pub(super) fn tell_round(&mut self) {
         let Some(w) = self.watch.as_mut() else { return };
         let steps = std::mem::take(&mut w.show.steps);
         w.show.rounds += 1;
         (w.show.caption, w.show.card) = (None, None);
-        let (speed, follow, rounds) = (w.speed, w.follow, w.show.rounds);
+        let (mut speed, follow, rounds) = (w.speed, w.follow, w.show.rounds);
+        let listed = w.told == Told::List;
+        if w.travel.heed && speed == Speed::Fastest {
+            speed = Speed::Normal;
+        }
         let events = self.events_of(&steps);
         let turn = self.view().map_or(0, |v| v.observation.turn);
         let (mut won, mut lost) = (Vec::new(), Vec::new());
@@ -639,9 +851,34 @@ impl Client {
         }
         // The figures shown are one civ's; the notices of its cities would read as everybody's.
         self.notice_turn = Some(turn);
-        let mut beats = self.scenes(&steps, &events, speed, follow);
+        let mut entries = self.entries_of(&events, follow);
+        let mut beats = self.scenes(&steps, &events, speed, follow, &mut entries);
+        list_the_others(entries, speed.entries(), &mut beats);
         if rounds.is_multiple_of(speed.card_every()) {
-            beats.extend(self.card(follow, &won, &lost, &events));
+            let card = self.card(follow, &won, &lost, &events);
+            match (card, follow) {
+                // The list has the cities already: only how the one followed stands is new.
+                (Some(Beat::Card(_, lines)), _) if listed => {
+                    let civ = match follow {
+                        Follow::Civ(civ) => Some(civ),
+                        _ => None,
+                    };
+                    let words = lines.last().cloned().unwrap_or_default();
+                    let mut parts = vec![plain(words)];
+                    if let Some(civ) = civ {
+                        parts.insert(0, plain(": "));
+                        parts.insert(0, of(civ, self.civ_words(civ).0));
+                    }
+                    beats.push(Beat::List(Item {
+                        sign: Sign::Sum,
+                        civ,
+                        at: None,
+                        parts,
+                        then: None,
+                    }));
+                }
+                (card, _) => beats.extend(card),
+            }
         }
         if speed == Speed::Fastest {
             // One of the followed side's, if there is any.
@@ -669,8 +906,36 @@ impl Client {
     /// A scenario event's words, as a card after the round it came with; it is in the log at once.
     pub(in crate::client) fn tell_event(&mut self, words: &str) {
         let lines = card_lines(words);
+        let mut names = Vec::new();
+        for civ in 0..8 {
+            let (plural, adjective) = self.civ_words(civ);
+            names.extend([(plural, civ), (adjective, civ)]);
+        }
+        let item = Item {
+            sign: Sign::Event,
+            civ: None,
+            at: None,
+            parts: Vec::new(),
+            then: None,
+        };
+        if let Some(w) = self.watch.as_mut().filter(|_| !lines.is_empty()) {
+            // A scrap in a scenario's table of names is none.
+            names.retain(|n| n.0.chars().count() > 2);
+            names.extend(w.show.towns.iter().map(|t| (t.name.clone(), t.owner)));
+            // The place is that of the first city it names.
+            let words = lines.join(" ");
+            let found = (w.show.towns.iter())
+                .filter_map(|t| Some((words.find(&t.name).filter(|_| !t.name.is_empty())?, t.at)))
+                .min();
+            w.show.beats.push_back(Beat::List(Item {
+                at: found.map(|f| f.1),
+                parts: coloured(&words, &names),
+                ..item
+            }));
+        }
         if let Some(w) = self.watch.as_mut() {
-            if w.speed != Speed::Fastest && !lines.is_empty() {
+            let told = w.speed != Speed::Fastest || w.travel.heed;
+            if told && w.travel.goal.is_none() && !lines.is_empty() {
                 w.show.beats.push_back(Beat::Card(String::new(), lines));
             }
         }
@@ -768,6 +1033,18 @@ impl Client {
                         }
                     }
                     Sight::Gone { .. } => {}
+                    Sight::Pact { by, with, now } => {
+                        let of = |civ: u8| show.towns.iter().find(|t| t.owner == civ);
+                        let Some(town) = of(*with).or(of(*by)) else {
+                            continue;
+                        };
+                        out.push(Event {
+                            step,
+                            at: town.at,
+                            weight: 3,
+                            kind: EventKind::Pact(*by, *with, *now),
+                        });
+                    }
                 }
             }
         }
@@ -794,6 +1071,7 @@ impl Client {
         match &e.kind {
             EventKind::Battle(f, _) => f.attacker.0 == civ || f.defender.0 == civ,
             EventKind::City(from, to, _) => *from == Some(civ) || *to == Some(civ),
+            EventKind::Pact(by, with, _) => *by == civ || *with == civ,
             EventKind::Army(owner, ..) => {
                 let show = self.watch.as_ref().map(|w| &w.show);
                 *owner == civ
@@ -810,14 +1088,24 @@ impl Client {
         events: &[Event],
         speed: Speed,
         follow: Follow,
+        entries: &mut Entries,
     ) -> Vec<Beat> {
         let (most, battles) = speed.scenes();
-        let told = (events.iter()).filter(|e| e.weight > 1 && self.concerns(e, follow));
+        let told = (events.iter())
+            .filter(|e| e.weight > 1 && !matches!(e.kind, EventKind::Pact(..)))
+            .filter(|e| self.concerns(e, follow));
         let scenes = places(told.collect(), most, self.played_side());
         let mut beats = Vec::new();
         let mut gone_before: Vec<usize> = Vec::new();
         for scene in scenes {
-            self.scene(steps, &scene, battles, &mut gone_before, &mut beats);
+            self.scene(
+                steps,
+                &scene,
+                battles,
+                &mut gone_before,
+                &mut beats,
+                entries,
+            );
         }
         beats
     }
@@ -829,6 +1117,7 @@ impl Client {
         battles: usize,
         gone_before: &mut Vec<usize>,
         beats: &mut Vec<Beat>,
+        entries: &mut Entries,
     ) {
         let Some(top) = scene.iter().max_by_key(|e| e.weight) else {
             return;
@@ -847,7 +1136,11 @@ impl Client {
         let count = fights.len();
         let told: Vec<usize> = fights.iter().take(battles).map(|e| e.step).collect();
         let army = scene.len() == 1 || count == 0;
-        let more = (count > told.len()).then(|| self.sum_up(scene)).flatten();
+        // The list says it at each place.
+        let listed = self.list_shown();
+        let more = (count > told.len() && !listed)
+            .then(|| self.sum_up(scene))
+            .flatten();
         beats.push(Beat::Pan(top.at, false));
         let mut from = 0;
         for e in scene {
@@ -855,6 +1148,7 @@ impl Client {
                 EventKind::Battle(..) => told.contains(&e.step),
                 EventKind::City(..) => true,
                 EventKind::Army(..) => army,
+                EventKind::Pact(..) => false,
             };
             if !full {
                 continue;
@@ -866,11 +1160,15 @@ impl Client {
             }
             from = e.step;
             beats.push(Beat::Pan(e.at, true));
+            beats.extend(entries.show(e));
             match &e.kind {
                 EventKind::Battle(fight, fallen) => {
                     beats.push(Beat::Attack(fight.clone()));
                     let mut off = fallen.clone();
                     off.append(gone_before);
+                    if entries.last_of(e.step, &told) {
+                        beats.push(Beat::Decide);
+                    }
                     beats.push(Beat::Outcome(fight.clone(), off));
                 }
                 EventKind::City(old, new, name) => {
@@ -883,9 +1181,201 @@ impl Client {
                     let line = format!("{units} {adjective} units close in on {name}");
                     beats.push(Beat::Say(*civ, line));
                 }
+                EventKind::Pact(..) => {}
             }
         }
         beats.extend(more);
+    }
+
+    /// A unit with whose it is, in its civ's colour.
+    fn unit_part(&self, (civ, kind): (u8, u8)) -> Part {
+        of(
+            civ,
+            owned(&self.civ_words(civ).1, &self.item_name(kind as i8)),
+        )
+    }
+
+    /// " at Lutetia", " near Lutetia", or nothing where no city is.
+    fn place_parts(&self, at: (u16, u16)) -> Vec<Part> {
+        let Some(show) = self.watch.as_ref().map(|w| &w.show) else {
+            return Vec::new();
+        };
+        let (word, town) = match (show.town(at), show.town_near(at, 5)) {
+            (Some(t), _) => (" at ", t),
+            (None, Some(t)) => (" near ", t),
+            _ => return Vec::new(),
+        };
+        vec![plain(word), of(town.owner, town.name.as_str())]
+    }
+
+    /// The entries that a round's events make. Attacks of one civ on another at one place are one entry.
+    fn entries_of(&self, events: &[Event], follow: Follow) -> Entries {
+        let mut out = Entries::default();
+        let mut fights: BTreeMap<_, (i32, Vec<(usize, &Fight)>)> = BTreeMap::new();
+        for e in events {
+            let side = |civ: u8| Side::new(&self.civ_words(civ).0);
+            let worth = worth(&e.kind, e.weight, self.concerns(e, follow));
+            let entry = |sign, civ: Option<u8>, parts| Item {
+                sign,
+                civ,
+                at: Some(e.at),
+                parts,
+                then: None,
+            };
+            let item = match &e.kind {
+                EventKind::Battle(f, _) => {
+                    let key = (f.attacker.0, f.defender.0, f.at);
+                    let all = fights.entry(key).or_default();
+                    all.0 = all.0.max(worth);
+                    all.1.push((e.step, f));
+                    continue;
+                }
+                EventKind::City(Some(from), Some(to), name) => {
+                    let (by, of_whom) = (side(*to), side(*from));
+                    let parts = vec![
+                        of(*to, by.named.as_str()).bold(),
+                        plain(format!(" {} ", by.verb("take"))),
+                        of(*to, name.as_str()),
+                        plain(of_whom.between(" from ")),
+                        of(*from, of_whom.named),
+                    ];
+                    entry(Sign::Taken, Some(*to), parts)
+                }
+                EventKind::City(Some(from), None, name) => {
+                    let whose = side(*from);
+                    let parts = vec![
+                        of(*from, name.as_str()),
+                        plain(whose.between(" of ")),
+                        of(*from, whose.named),
+                        plain(" is destroyed"),
+                    ];
+                    entry(Sign::Destroyed, Some(*from), parts)
+                }
+                EventKind::City(..) => continue,
+                EventKind::Army(civ, units, name) => {
+                    let show = self.watch.as_ref().map(|w| &w.show);
+                    let owner = show.and_then(|s| s.town(e.at)).map_or(0, |t| t.owner);
+                    let parts = vec![
+                        of(*civ, format!("{units} {} units", self.civ_words(*civ).1)),
+                        plain(" close in on "),
+                        of(owner, name.as_str()),
+                    ];
+                    entry(Sign::March, Some(*civ), parts)
+                }
+                EventKind::Pact(by, with, now) => {
+                    let (one, other) = (side(*by), side(*with));
+                    let (first, second) = (of(*by, one.named.as_str()), of(*with, &*other.named));
+                    let join = |verb: &str, words: &str| {
+                        let words = other.between(words);
+                        vec![
+                            first.clone(),
+                            plain(format!(" {}{words}", one.verb(verb))),
+                            second.clone(),
+                        ]
+                    };
+                    match now {
+                        Pact::War => entry(Sign::War, Some(*by), join("go", " to war with ")),
+                        Pact::CeaseFire => entry(
+                            Sign::Treaty,
+                            Some(*by),
+                            join("agree", " on a cease-fire with "),
+                        ),
+                        Pact::Peace => entry(Sign::Treaty, Some(*by), join("make", " peace with ")),
+                        Pact::Alliance => {
+                            entry(Sign::Treaty, Some(*by), join("form", " an alliance with "))
+                        }
+                    }
+                }
+            };
+            out.items.push(Listed {
+                step: e.step,
+                item,
+                worth,
+                shown: false,
+            });
+        }
+        for ((by, on, at), (worth, all)) in fights {
+            let Some((step, first)) = all.first() else {
+                continue;
+            };
+            let place = self.place_parts(at);
+            let (attacker, defender) = (
+                self.unit_part(first.attacker),
+                self.unit_part(first.defender),
+            );
+            let mut parts = vec![attacker.clone()];
+            parts.push(plain(format!(" {} ", verb(&attacker.text, "attack"))));
+            parts.push(defender.clone());
+            parts.extend(place.iter().cloned());
+            let won = all.iter().filter(|f| f.1.won).count();
+            let (winner, words) = if let [(_, f)] = all.as_slice() {
+                let (up, down, word) = if f.won {
+                    (attacker, defender, "beat")
+                } else {
+                    (defender, attacker, "repel")
+                };
+                let mut words = vec![up.clone().bold()];
+                words.push(plain(format!(" {} ", verb(&up.text, word))));
+                words.push(down);
+                words.extend(place);
+                if f.fell > 1 {
+                    words.push(plain(format!("; {} units fall", f.fell)));
+                }
+                (if f.won { by } else { on }, words)
+            } else {
+                // Whoever lost less won it, and who takes the city in the end.
+                let (one, other) = (
+                    Side::new(&self.civ_words(by).0),
+                    Side::new(&self.civ_words(on).0),
+                );
+                let n = all.len();
+                let fell: usize = all.iter().map(|f| f.1.fell).sum();
+                let taken = |e: &Event| {
+                    let to = match e.kind {
+                        EventKind::City(_, to, _) => to,
+                        _ => None,
+                    };
+                    e.at == at && to == Some(by)
+                };
+                let attack = attacker_wins(n, won, fell, events.iter().any(taken));
+                let (up, civ, down, foe) = if attack {
+                    (&one, by, &other, on)
+                } else {
+                    (&other, on, &one, by)
+                };
+                let word = if attack { "beat" } else { "hold off" };
+                let mut words = vec![of(civ, up.named.as_str()).bold()];
+                words.push(plain(format!(" {}{}", up.verb(word), down.between(" "))));
+                words.push(of(foe, down.named.as_str()));
+                words.extend(place);
+                words.push(plain(if attack && won * 2 <= n {
+                    // One was enough.
+                    format!(" after {n} attacks")
+                } else if attack {
+                    format!(": {won} of {n} attacks won")
+                } else {
+                    format!(": {} of {n} attacks fail", n - won)
+                }));
+                (civ, words)
+            };
+            for (step, _) in &all {
+                out.battles.insert(*step, out.items.len());
+            }
+            let item = Item {
+                sign: Sign::Fight,
+                civ: None,
+                at: Some(at),
+                parts,
+                then: Some((winner, words)),
+            };
+            out.items.push(Listed {
+                step: *step,
+                item,
+                worth: worth + all.len().min(20) as i32,
+                shown: false,
+            });
+        }
+        out
     }
 
     /// The fighting of a scene in one line, for the pair of civs that fought most: what was taken,
@@ -1047,7 +1537,7 @@ impl Client {
             }
             Beat::City(_, owner, line) => Some((owner.unwrap_or(0), line.clone())),
             Beat::Say(civ, line) => Some((*civ, line.clone())),
-            Beat::Pan(..) | Beat::March(_) | Beat::Card(..) => None,
+            Beat::Pan(..) | Beat::March(_) | Beat::Card(..) | Beat::List(_) | Beat::Decide => None,
         }
     }
 }

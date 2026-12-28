@@ -16,7 +16,9 @@ To watch a scenario play itself:
   --bots=WHO     who plays: original-units-1, builtin-1, or a mixture (the default is that of the start box)
   --follow=CIV   whom the camera follows: a civilization's name or number, or everybody
   --speed=1..4   slow, normal, fast, fastest
+  --totpp=WHAT   the rules the scenario asks ToTPP for: scenario (followed, the default) or off
   --film         only the map, with captions and the civs (the key H)
+  --turn=N       plays on to this turn at once, without telling (the key G)
 To watch a recorded game, where one side is played to a plan:
   --replay=FILE  the file with its orders, in place of --watch, --seed and --bots
 CIVTOT_HOME names the Test of Time folder.";
@@ -37,6 +39,9 @@ pub struct Watch {
     /// From 0, slow, to 3.
     speed: Option<usize>,
     film: bool,
+    /// Whether the scenario's ToTPP rules are followed, if a word says it.
+    totpp: Option<bool>,
+    turn: Option<i16>,
 }
 
 /// Takes the words about watching out of a client's `args` and leaves the others in their order.
@@ -51,7 +56,8 @@ pub fn watch_of(args: &mut Vec<OsString>) -> Result<Option<Watch>, String> {
             None => (word.as_str(), None),
         };
         if ![
-            "--watch", "--replay", "--seed", "--bots", "--follow", "--speed", "--film",
+            "--watch", "--replay", "--seed", "--bots", "--follow", "--speed", "--film", "--turn",
+            "--totpp",
         ]
         .contains(&name)
         {
@@ -84,6 +90,23 @@ pub fn watch_of(args: &mut Vec<OsString>) -> Result<Option<Watch>, String> {
                 let bots = LineUp::parse(value);
                 watch.bots = Some(bots.map_err(|why| format!("--bots={value}: {why}.\n{BOTS}"))?);
             }
+            "--totpp" => {
+                watch.totpp = Some(match value {
+                    "scenario" => true,
+                    "off" => false,
+                    _ => {
+                        return Err(format!(
+                            "--totpp={value}: scenario follows the rules the scenario asks ToTPP for, off does not"
+                        ))
+                    }
+                });
+            }
+            "--turn" => {
+                let turn = value.parse().ok().filter(|t| *t >= 0);
+                watch.turn = Some(turn.ok_or_else(|| {
+                    format!("--turn={value}: a turn is a whole number from 0, as in --turn=60")
+                })?);
+            }
             "--follow" => watch.follow = Some(value.to_string()),
             _ => {
                 let speed = value.parse().ok().filter(|s| (1..=4).contains(s));
@@ -96,7 +119,7 @@ pub fn watch_of(args: &mut Vec<OsString>) -> Result<Option<Watch>, String> {
     }
     *args = rest;
     if watch.replay.is_some() {
-        let has = ["--watch", "--seed", "--bots"];
+        let has = ["--watch", "--seed", "--bots", "--totpp"];
         if let Some(word) = seen.iter().find(|s| has.contains(&s.as_str())) {
             return Err(format!(
                 "{word} does not go with --replay: the file says it.\n\n{USAGE}"
@@ -142,8 +165,7 @@ impl Client {
         }
         if let Some(file) = &watch.replay {
             let follow = self.start_replay(file, watch.follow.as_deref())?;
-            self.show_from(follow, watch.speed, watch.film);
-            return Ok(());
+            return self.begin_showing(follow, watch);
         }
         let file = self
             .scenario_named(&watch.file)
@@ -158,6 +180,7 @@ impl Client {
             can_play(&bots, &choice).map_err(wrong)?;
             choice.seats = Some(bots);
         }
+        choice.totpp_rules = watch.totpp.unwrap_or(true);
         let civs: Vec<_> = (choice.preflight.civs.iter())
             .map(|c| (c.civ, c.name.clone()))
             .collect();
@@ -168,8 +191,14 @@ impl Client {
             self.seed = seed.to_string();
         }
         self.start_watching(&choice).map_err(wrong)?;
+        self.begin_showing(follow, watch)
+    }
+
+    fn begin_showing(&mut self, follow: Option<Follow>, watch: &Watch) -> Result<(), String> {
         self.show_from(follow, watch.speed, watch.film);
-        Ok(())
+        // The events of the opening turn, before the first round takes their place.
+        self.sync_notices();
+        self.go_to_turn(watch.turn)
     }
 
     /// The listed scenario of this name, whatever the case and the slashes.

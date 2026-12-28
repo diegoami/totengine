@@ -299,6 +299,7 @@ impl WorldState {
             let c = &self.cities[j];
             if c.city_id == 0
                 || c.map_id != 0
+                || !crate::several_maps::same_map(c.y, cy)
                 || (c.owner & 0xff) as u8 != victim
                 || j == city
                 || city_size / 2 > c.size as i32
@@ -380,8 +381,9 @@ impl WorldState {
     /// `0x53cc1d`: the civ's central city, with the captured one out of its hands for the search;
     /// negative for none.
     fn central_city_but(&mut self, civ: u8, captured: usize) -> i32 {
+        let map = crate::several_maps::map_of(self.cities[captured].y);
         let owner = std::mem::replace(&mut self.cities[captured].owner, 0xff);
-        let central = self.central_city(civ).map_or(-1, |c| c as i32);
+        let central = self.central_city_on(civ, map).map_or(-1, |c| c as i32);
         self.cities[captured].owner = owner;
         central
     }

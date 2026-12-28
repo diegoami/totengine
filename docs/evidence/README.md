@@ -11586,3 +11586,11 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 **Words in an event file the original does not know**: [`event-misspelt.json`](event-misspelt.json) (`tools/event_misspelt_check.py`): what it makes of them, of a block without `@ENDIF` and of MOVEUNIT's rectangle on several lines.
 
 **Two rules of events**: [`event-rules.json`](event-rules.json), [`event-rules-vectors.txt`](event-rules-vectors.txt) (`tools/event_rules_check.py`): CHECKFLAG with an advance (1,500 files), DELAY with Randomize (400 delays).
+
+**What a person is told of the computer's deeds**: [`told.json`](told.json) (`tools/told_check.py`): which boxes the original opens for what others do to a person, where, and how often a computer's envoy opened each in the probes of the missions. [Fragment](../tracks/fragments/told-deeds.md).
+
+[`filed-groups.json`](filed-groups.json) (`tools/filed_groups_check.py`): the original's loader puts the groups of advances of a scenario's file over those of `@LEADERS2`. [Fragment](../tracks/fragments/filed-groups.md).
+
+[`totpp-battle.json`](totpp-battle.json), [`totpp-battle-vectors.txt`](totpp-battle-vectors.txt) (`tools/totpp_battle_check.py`, `tools/totpp_library.py`): battles, attacked cities and captures played by the original with the installed ToTPP library's own patches in it, for thirteen rows of `@COSMIC2`. Replayed by `totpp::tests::native_battles_under_the_rows`. [Fragment](../tracks/fragments/totpp-rules.md).
+
+[`totpp-movement.json`](totpp-movement.json), [`totpp-movement-vectors.txt`](totpp-movement-vectors.txt) (`tools/totpp_movement_check.py`): 3,520 steps of the original under the library's movement rows. Replayed by `movement::tests::native_movement_steps_under_totpps_rows`.

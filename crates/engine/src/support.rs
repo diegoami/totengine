@@ -160,7 +160,7 @@ impl crate::WorldState {
                     role: rules.unit_role(u.type_id as usize).unwrap_or(0),
                     owned: u.owner == owner,
                     homed: u.home as usize == city,
-                    same_map: true,
+                    same_map: crate::several_maps::same_map(u.y, c.y),
                     exempt: rules.unit_flags(u.type_id as usize).unwrap_or(0) & 0x800 != 0,
                     away_eligible: !in_city && !protected,
                     distance: crate::placement::diamond_distance(

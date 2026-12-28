@@ -351,6 +351,7 @@ pub(crate) fn generate_for(
         transporters: Vec::new(),
         ways: Default::default(),
         to_build: Default::default(),
+        journeys: Default::default(),
         scripts: Default::default(),
     };
     tribes::apply(&mut world, rules, &config, &slots)?;

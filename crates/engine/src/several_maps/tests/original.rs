@@ -676,3 +676,68 @@ fn settlers_with_a_home_on_another_map() {
         "a road here"
     );
 }
+
+/// Barbarians who can go to another map by themselves do, by lot, and end their turn there; the others and those whom
+/// somebody bars stay.
+#[test]
+fn barbarians_go_to_another_map() {
+    let Some((mut world, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    world.start_turn(&rules);
+    // Before turn 150 it is one chance in 250 on the lowest level, later one in two.
+    world.turn = 201;
+    for u in &mut world.units {
+        u.id = 0;
+    }
+    let walks = |t: &usize| {
+        rules.unit_domain(*t) != Some(2)
+            && rules.unit_hold(*t).unwrap_or(0) == 0
+            && rules.unit_attack(*t).unwrap_or(0) > 0
+    };
+    let kinds = (0..rules.unit_names().len()).filter(walks);
+    let (own, none): (Vec<usize>, Vec<usize>) =
+        kinds.partition(|&t| rules.unit_map_field(t, 5) != 0);
+    assert!(!own.is_empty() && !none.is_empty());
+    let (mut crossed, mut stayed, mut barred) = (0, 0, 0);
+    for (n, &kind) in own.iter().chain(&none).enumerate() {
+        for k in 0..12u32 {
+            let mut w = world.clone();
+            w.rng = crate::rng::Lcg64::new(k + 1);
+            let from = [0, 1, 3][k as usize % 3];
+            let water = rules.unit_domain(kind) == Some(0) && from == 1;
+            let place = |w: &WorldState, at: (u16, u16), i: usize| {
+                map_of(at.1) == from && (water || free_land(w, at, i)) && at.0 > 9
+            };
+            let at = tile(&w, 30 + 7 * n, place);
+            let Some(unit) = w.spawn_unit(&rules, kind, 0, at.0, at.1) else {
+                continue;
+            };
+            w.units[unit].moves_left = 3;
+            let before = w.clone();
+            w.visit_barbarian(&rules, None, unit);
+            let u = &w.units[unit];
+            if u.id == 0 {
+                continue;
+            }
+            if map_of(u.y) == from {
+                stayed += 1;
+                continue;
+            }
+            assert!(n < own.len(), "type {kind} has no way of its own");
+            assert_eq!((u.x, without_map(u.y)), (at.0, without_map(at.1)));
+            assert_eq!((u.orders, u.moves_left), (crate::unit_orders::NONE, 0));
+            crossed += 1;
+            // The same with somebody in the way.
+            let there = (u.x, u.y);
+            let mut w = before;
+            w.spawn_unit(&rules, kind, 2, there.0, there.1).unwrap();
+            w.visit_barbarian(&rules, None, unit);
+            assert_ne!((w.units[unit].x, w.units[unit].y), there);
+            barred += 1;
+        }
+    }
+    println!("{crossed} crossed, {stayed} stayed, {barred} barred");
+    assert!(crossed > 5 && stayed > 20 && barred > 5);
+}

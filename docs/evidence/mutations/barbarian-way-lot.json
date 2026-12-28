@@ -1,0 +1,7 @@
+[
+ [
+  "without a draw",
+  "(self.expands || self.times.go(self.map as i32, to as i32, rand)).then_some(to)",
+  "(self.expands || self.times.owner == 0 || self.times.go(self.map as i32, to as i32, rand)).then_some(to)"
+ ]
+]

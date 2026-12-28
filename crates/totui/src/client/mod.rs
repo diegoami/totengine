@@ -400,6 +400,11 @@ enum Modal {
         unit: Entity,
         ways: Vec<(usize, bool)>,
     },
+    /// The cities on other maps that the unit can go to by its city's Transporter.
+    CityTransport {
+        unit: Entity,
+        cities: Vec<(Entity, String)>,
+    },
     /// Where the unit can build a transporter to: the choice, map and kind (`<< 4`), and its words.
     Transporter {
         unit: Entity,
@@ -1979,8 +1984,13 @@ impl Client {
         };
         at.map(|c| c.name.clone()).unwrap_or_default()
     }
+    /// An order whose place, if it names one, lies on the map shown.
     fn order(&mut self, command: Command) -> Result<(), String> {
-        let command = command.on_map(self.map_shown);
+        self.order_whole(command.on_map(self.map_shown))
+    }
+
+    /// An order whose place has its map in it.
+    fn order_whole(&mut self, command: Command) -> Result<(), String> {
         // The source city's name for the airlift notice, before the unit moves.
         let airlift_from = if matches!(command, Command::Airlift { .. }) {
             Some(self.airlift_city_name(None))
@@ -2180,6 +2190,15 @@ impl Client {
                 {
                     self.active = Some(focus);
                 }
+                // A Go To may have led to another map.
+                let at = self.whole_view().and_then(|v| {
+                    let mut units = v.observation.units.iter();
+                    units.find(|u| u.index == unit.slot).map(|u| (u.x, u.y))
+                });
+                if at.is_some_and(|at| engine::several_maps::split(at).0 != self.map_shown) {
+                    self.active = Some(unit);
+                    self.center();
+                }
                 self.schedule_unit(Some(unit), false);
             }
             Command::Occupy { unit, .. }
@@ -2201,7 +2220,7 @@ impl Client {
                 self.schedule_unit(None, true);
             }
             Command::EndTurn => self.moving = false,
-            Command::Cross { unit, .. } => {
+            Command::Cross { unit, .. } | Command::CityTransport { unit, .. } => {
                 self.active = Some(unit);
                 self.center();
                 self.schedule_unit(Some(unit), false);
@@ -3651,6 +3670,13 @@ impl Client {
                         self.modal = None;
                         return self.order(Command::Cross { unit, map });
                     }
+                    Modal::CityTransport { unit, cities } => {
+                        let slot = self.choice.ok_or("Choose a city first")?;
+                        let city = cities.iter().find(|c| c.0.slot as i32 == slot);
+                        let city = city.ok_or("That city is not on the list")?.0;
+                        self.modal = None;
+                        return self.order(Command::CityTransport { unit, city });
+                    }
                     Modal::Transporter { unit, .. } => {
                         let pick = self.choice.ok_or("Choose a map first")?;
                         self.modal = None;
@@ -3687,7 +3713,7 @@ impl Client {
                             .copied()
                             .ok_or("Go To destination changed")?;
                         self.modal = None;
-                        self.order(Command::GoTo { unit, to: offer.at })?;
+                        self.order_whole(Command::GoTo { unit, to: offer.at })?;
                         return Ok(());
                     }
                     Modal::Production { city } => {
@@ -4853,6 +4879,9 @@ impl Client {
                 .map(|w| (w.0 as i32, self.map_name(w.0)))
                 .collect(),
             Some(Modal::Transporter { entries, .. }) => entries.clone(),
+            Some(Modal::CityTransport { cities, .. }) => (cities.iter())
+                .map(|(city, label)| (city.slot as i32, label.clone()))
+                .collect(),
             Some(Modal::FindCity) => {
                 let mut cities: Vec<_> = v
                     .observation
@@ -4877,7 +4906,12 @@ impl Client {
                         .iter()
                         .find(|c| c.index == o.city.slot)
                         .map_or_else(|| format!("City {}", o.city.slot), |c| c.name.clone());
-                    (o.city.slot as i32, goto_label(&name, o.marks))
+                    let (map, _) = engine::several_maps::split(o.at);
+                    let mut label = goto_label(&name, o.marks);
+                    if map != self.map_shown {
+                        label += &format!(" — {}", self.map_name(map));
+                    }
+                    (o.city.slot as i32, label)
                 })
                 .collect(),
             Some(Modal::Airlift { offers, .. }) => offers
@@ -5115,6 +5149,7 @@ impl Client {
                 | Modal::FindCity
                 | Modal::Crossing { .. }
                 | Modal::Transporter { .. }
+                | Modal::CityTransport { .. }
                 | Modal::Caravan { .. }
                 | Modal::Diplomat { .. }
                 | Modal::Incite { .. }
@@ -5849,6 +5884,8 @@ impl Client {
                     // Game.txt @FINDCITY's title.
                     Modal::Crossing { .. } => "Destination Map",
                     Modal::Transporter { .. } => "Transporter Destination",
+                    // Game.txt @TRANSPORTERSELECT.
+                    Modal::CityTransport { .. } => "Select Target City For Transport",
                     Modal::FindCity => "Where in the heck is . . .",
                     // Game.txt @CARAVANMENU.
                     Modal::Caravan { .. } => "Caravan Options",
@@ -5956,6 +5993,7 @@ impl Client {
                     | Modal::FindCity
                     | Modal::Crossing { .. }
                     | Modal::Transporter { .. }
+                    | Modal::CityTransport { .. }
                     | Modal::Caravan { .. }
                     | Modal::Diplomat { .. }
                     | Modal::Incite { .. }

@@ -1,0 +1,52 @@
+[
+ [
+  "a city without one sends",
+  "        if self.map.maps() < 2 || !self.cities[source].has_building(TRANSPORTER) {",
+  "        if self.map.maps() < 2 {"
+ ],
+ [
+  "to a city without one",
+  "                    && c.has_building(TRANSPORTER)\n",
+  ""
+ ],
+ [
+  "to a city of the same map",
+  "                    && !same_map(c.y, u.y)\n",
+  ""
+ ],
+ [
+  "to another's city",
+  "                    && c.owner & 0xFF == u16::from(u.owner)\n",
+  ""
+ ],
+ [
+  "twice from the city",
+  "        if self.cities[source].flags & CITY_TRANSPORTED != 0 {",
+  "        if self.cities[source].flags & CITY_TRANSPORTED == 1 {"
+ ],
+ [
+  "twice to the city",
+  "        if self.cities[to].flags & CITY_TRANSPORTED != 0 {",
+  "        if self.cities[to].flags & CITY_TRANSPORTED == 1 {"
+ ],
+ [
+  "only the sender is marked",
+  "        for city in [source, to] {",
+  "        for city in [source, source] {"
+ ],
+ [
+  "the marks stay",
+  "            _ => CITY_AIRLIFTED | CITY_TRANSPORTED,",
+  "            _ => CITY_AIRLIFTED,"
+ ],
+ [
+  "without movement",
+  "        if u.moves_left == 0 {",
+  "        if u.moves_left == 99 {"
+ ],
+ [
+  "the cargo sleeps on",
+  "                (u.carrier, u.orders) = (None, crate::unit_orders::NONE);",
+  "                (u.carrier, u.orders) = (u.carrier, u.orders);"
+ ]
+]

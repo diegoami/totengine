@@ -328,9 +328,22 @@ impl WorldState {
         if (u.x, u.y) == to {
             return Err("already there");
         }
+        // Over other maps it is first to a passage ([`crate::journey`]).
+        let to = self.plan_journey(rules, unit, to)?;
+        let u = &mut self.units[unit];
+        if (u.x, u.y) == to {
+            // The unit stands on it.
+            let from = (u.x, u.y);
+            (u.orders, u.goto) = (GOTO, Some(to));
+            self.advance_goto(rules, unit);
+            let u = &self.units[unit];
+            return match u.id != 0 && (u.x, u.y) == from && !is_goto(u.orders) {
+                true => Err(crate::crossing::NOT_LET_IN),
+                false => Ok(()),
+            };
+        }
         // Ask the finder first: a route it cannot give, or gives up on, leaves
         // the unit as it was.
-        let u = &mut self.units[unit];
         let saved = (u.orders, u.goto, u.moves_left);
         (u.orders, u.goto) = (GOTO, Some(to));
         if self
@@ -345,6 +358,7 @@ impl WorldState {
         {
             let u = &mut self.units[unit];
             (u.orders, u.goto, u.moves_left) = saved;
+            self.journeys.remove(&unit);
             return Err("no known route");
         }
         let from = (self.units[unit].x, self.units[unit].y);
@@ -514,8 +528,14 @@ impl WorldState {
 
     /// The orders of a unit that has just moved; whether it has arrived.
     fn goto_step_done(&mut self, unit: usize) -> bool {
+        let u = &self.units[unit];
+        let at = (u.x, u.y);
+        let journey = self.journey_of(unit);
+        let arrived = Some(at) == u.goto && journey.is_none_or(|j| j.to == at);
+        if arrived {
+            self.journeys.remove(&unit);
+        }
         let u = &mut self.units[unit];
-        let arrived = Some((u.x, u.y)) == u.goto;
         u.orders = step_orders(u.orders, StepOutcome::Moved { arrived });
         arrived
     }
@@ -536,6 +556,12 @@ impl WorldState {
             if u.goto.is_none() {
                 self.units[unit].orders = NONE;
                 break;
+            }
+            if self.go_through(rules, unit) {
+                // On another map now, or without orders.
+                (walk.cache, walk.regions) = (PathCache::default(), RegionCache::lazy());
+                walk.last = None;
+                continue;
             }
             let Some((x, y, direction)) =
                 self.finder_step(rules, &mut walk.cache, &mut walk.regions, unit, walk.last)

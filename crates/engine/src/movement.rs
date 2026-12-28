@@ -1413,6 +1413,7 @@ mod tests {
             transporters: Vec::new(),
             ways: Default::default(),
             to_build: Default::default(),
+            journeys: Default::default(),
             scripts: Default::default(),
         }
     }

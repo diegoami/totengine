@@ -42,6 +42,7 @@ fn field() -> Observation {
     obs.cities.clear();
     obs.city_economy.clear();
     obs.closer = Some(Closer {
+        dies_alone: false,
         damage: Vec::new(),
         walled: Vec::new(),
         objectives: Vec::new(),

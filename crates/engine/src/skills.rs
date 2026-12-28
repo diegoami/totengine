@@ -5,11 +5,13 @@
 //! caller's, for a character those of its sheet ([`crate::character::Plan`]).
 //!
 //! * [`purse`]: buildings that do not earn their keep become gold.
+//! * [`odds`]: the chance of a battle, and who defends; asked, not ordered.
 //! * [`envoys`]: Diplomats buy cities, first those that were lost.
 //!
 //! [`Closer`]: crate::player::Closer
 
 pub(crate) mod envoys;
+pub(crate) mod odds;
 pub(crate) mod purse;
 
 use crate::player::{Observation, Order};

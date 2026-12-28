@@ -115,10 +115,12 @@ fn an_attack_is_weighed_by_its_chance_and_by_what_falls() {
     let mut obs = field(&rules);
     obs.units = vec![unit(0, 1, 10, 8), unit(1, 2, 12, 8)];
     let ai = bot(&rules);
-    let even = ai.chance(&obs, &obs.units[0], &obs.units[1], None);
+    let even = ai.odds.chance(&obs, &obs.units[0], &obs.units[1], None);
     assert!((0.5..1.).contains(&even), "{even}");
-    let hold = city(5, 2, 12, 8);
-    assert!(ai.chance(&obs, &obs.units[0], &obs.units[1], Some(&hold)) < even);
+    let mut held = obs.clone();
+    held.cities = vec![city(5, 2, 12, 8)];
+    let in_city = ai.odds.chance(&held, &held.units[0], &held.units[1], None);
+    assert!(in_city < even);
     let worth = |obs: &Observation| {
         let at = obs.index(12, 8).unwrap();
         ai.worth(obs, &BuiltIn2::board(obs), &obs.units[0], at)
@@ -146,14 +148,17 @@ fn the_chance_is_that_of_the_battles_fought() {
         wonder7: false,
     };
     let mut rand = crate::combat::CrtRand::new(1);
-    let (attack, defense) = (ai.kind(a).attack * 8, ai.strength(&obs, d, None, None));
+    let (attack, defense) = (
+        ai.kind(a).attack * 8,
+        ai.odds.strength(&obs, d, None, ai.kind(a)),
+    );
     let won = (0..4000)
         .filter(|_| {
             let (a, d) = (side(attack, ai.kind(a)), side(defense, ai.kind(d)));
             crate::combat::resolve(&mut rand, a, d, false).attacker_won
         })
         .count();
-    let chance = ai.chance(&obs, a, d, None);
+    let chance = ai.odds.chance(&obs, a, d, None);
     assert!(
         (chance - won as f64 / 4000.).abs() < 0.03,
         "{chance} and {won}"
@@ -295,4 +300,136 @@ fn a_soldier_with_no_way_nearer_does_not_step_to_and_fro() {
     far[BuiltIn2::at(&obs, left).unwrap()] = 4;
     let to = bot.follow(&obs, &BuiltIn2::board(&obs), &obs.units[0], &far);
     assert_eq!(to, Some(left));
+}
+
+/// What the player sees closer: these cities have walls; in the open the stack falls together, or the defender alone.
+fn closer(walled: &[usize], dies_alone: bool) -> crate::player::Closer {
+    crate::player::Closer {
+        walled: walled.to_vec(),
+        dies_alone,
+        damage: vec![],
+        objectives: vec![],
+        hurry: vec![],
+        sales: vec![],
+        asks: vec![],
+        friends: vec![],
+    }
+}
+
+#[test]
+fn where_only_the_defender_dies_a_stack_is_worth_no_more() {
+    let rules = rules();
+    let mut obs = field(&rules);
+    obs.units = vec![unit(0, 1, 10, 8), unit(1, 2, 12, 8)];
+    obs.closer = Some(closer(&[], true));
+    let ai = bot(&rules);
+    let worth = |obs: &Observation| {
+        let at = obs.index(12, 8).unwrap();
+        let b = BuiltIn2::board(obs);
+        ai.worth(obs, &b, &obs.units[0], at).unwrap().0
+    };
+    let one = worth(&obs);
+    obs.units.extend([unit(2, 2, 12, 8), unit(3, 2, 12, 8)]);
+    assert_eq!(worth(&obs), one);
+    obs.closer = Some(closer(&[], false));
+    assert!(worth(&obs) > one);
+}
+
+#[test]
+fn soldiers_are_chosen_by_the_garrison_they_will_meet() {
+    let rules = rules();
+    let mut obs = field(&rules);
+    obs.cities = vec![city(0, 1, 10, 8), city(1, 2, 16, 8)];
+    obs.units = vec![unit(0, 2, 16, 8)];
+    obs.closer = Some(closer(&[1], false));
+    let mut ai = bot(&rules);
+    // Two that attack alike; the dearer one goes past walls.
+    let t = usize::from(LEGION);
+    let mut siege = ai.odds.kinds[t].clone();
+    (siege.past_walls, siege.cost) = (true, siege.cost + 1);
+    let plain = ai.odds.kinds[t].clone();
+    let worth = |ai: &BuiltIn2, obs: &Observation, k: &Kind| {
+        let targets = ai.targets(obs, &obs.cities[0]);
+        assert_eq!(targets.len(), 1);
+        ai.against(obs, k, &targets)
+    };
+    assert!(ai.targets(&obs, &obs.cities[0]).is_empty(), "none seen yet");
+    ai.remember(&obs, &BuiltIn2::board(&obs));
+    // It is remembered when it is out of sight.
+    obs.units.clear();
+    ai.remember(&obs, &BuiltIn2::board(&obs));
+    assert!(worth(&ai, &obs, &siege) > worth(&ai, &obs, &plain));
+    obs.closer = Some(closer(&[], false));
+    assert!(worth(&ai, &obs, &siege) < worth(&ai, &obs, &plain));
+    // A city of our own is no target any more.
+    obs.cities[1].owner = 1;
+    ai.remember(&obs, &BuiltIn2::board(&obs));
+    assert!(ai.targets(&obs, &obs.cities[0]).is_empty());
+}
+
+#[test]
+fn a_lost_attack_counts_where_others_stand_ready_to_follow() {
+    let rules = rules();
+    let mut obs = field(&rules);
+    obs.cities = vec![city(0, 2, 12, 8)];
+    obs.units = vec![unit(0, 2, 12, 8), unit(1, 1, 10, 8)];
+    obs.closer = Some(closer(&[0], false));
+    let ai = bot(&rules);
+    let worth = |obs: &Observation| {
+        let at = obs.index(12, 8).unwrap();
+        let b = BuiltIn2::board(obs);
+        ai.worth(obs, &b, &obs.units[1], at).unwrap()
+    };
+    let alone = worth(&obs);
+    for i in 0..FOLLOWERS {
+        assert_eq!(worth(&obs), alone, "{i} are too few");
+        obs.units.push(unit(2 + i, 1, 10, 8));
+    }
+    let storm = worth(&obs);
+    assert!(storm.0 > alone.0);
+    assert_eq!(storm.1, alone.1, "its own chance is the same");
+    obs.units[2].moves_left = 0;
+    assert_eq!(worth(&obs), alone, "one of them cannot follow now");
+}
+
+#[test]
+fn the_wear_of_a_battle_is_that_of_the_battles_fought() {
+    let rules = rules();
+    let ai = bot(&rules);
+    let k = &ai.odds.kinds[usize::from(LEGION)];
+    let (_, worn) = Odds::battle(k, k, 24, 48, (k.hits, k.hits));
+    let side = |strength| crate::combat::Fighter {
+        strength,
+        hp: k.hits,
+        firepower: k.fire,
+        damage: 0,
+        wonder7: false,
+    };
+    let mut rand = crate::combat::CrtRand::new(1);
+    let mut sum = 0;
+    for _ in 0..4000 {
+        let r = crate::combat::resolve(&mut rand, side(24), side(48), false);
+        if !r.attacker_won {
+            sum += r.defender_damage;
+        }
+    }
+    let fought = f64::from(sum) / f64::from(k.hits) / 4000.;
+    assert!((worn - fought).abs() < 0.03, "{worn} and {fought}");
+}
+
+#[test]
+fn the_defender_is_the_one_that_holds_best_in_the_end() {
+    let rules = rules();
+    let mut obs = field(&rules);
+    obs.units = vec![unit(0, 1, 10, 8), unit(1, 2, 12, 8), unit(2, 2, 12, 8)];
+    let odds = Odds::new(&rules);
+    let holds = |obs: &Observation| odds.defender(obs, &obs.units[0], (12, 8)).map(|u| u.index);
+    obs.units[1].veteran = true;
+    assert_eq!(holds(&obs), Some(1));
+    // The veteran is worn down.
+    let mut closer = closer(&[], false);
+    closer.damage = vec![(1, 5)];
+    obs.closer = Some(closer);
+    assert_eq!(holds(&obs), Some(2));
+    assert_eq!(odds.defender(&obs, &obs.units[0], (14, 8)), None);
 }

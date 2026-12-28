@@ -1,0 +1,68 @@
+"""The plain functions of tools/player/skills.py, on a small board made by hand: no engine and no game files."""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "player"))
+from skills import LAND, OCEAN, SEA, Player, battle, round_chance  # noqa: E402
+
+GRASS, HILLS = 2, 4
+
+
+def board(rows):
+    """A Player who sees this land: `g` grass, `h` hills, `~` water; two letters a row are two columns apart."""
+    p = Player.__new__(Player)
+    p.parts, p.blocked, p.flat, p.width = 3, set(), True, 2 * len(rows[0]) + 1
+    costs = {GRASS: 1, HILLS: 2, OCEAN: 1}
+    p.hello = {"map": {"height": len(rows)}, "terrain": [{"move_cost": costs.get(i, 1), "defense": 2} for i in range(11)]}
+    kinds = {"g": GRASS, "h": HILLS, "~": OCEAN}
+    p.squares = {(2 * i + y % 2, y): (2 * i + y % 2, y, kinds[c], 0, 0, 0) for y, row in enumerate(rows) for i, c in enumerate(row)}
+    p.state = {"units": [], "cities": [], "seen_units": [], "seen_cities": [], "others": []}
+    return p
+
+
+class Odds(unittest.TestCase):
+    def test_a_round_between_equals_is_nearly_even_and_strength_helps(self):
+        self.assertAlmostEqual(round_chance(24, 24), 0.5, delta=0.05)
+        self.assertGreater(round_chance(48, 8), 0.85)
+        self.assertLess(round_chance(8, 48), 0.15)
+
+    def test_a_battle_sharpens_the_odds_of_a_round(self):
+        self.assertGreater(battle(36, 24, 10, 10), round_chance(36, 24))
+        self.assertLess(battle(24, 36, 10, 10), round_chance(24, 36))
+
+    def test_who_needs_fewer_rounds_wins_more_often(self):
+        self.assertGreater(battle(24, 24, 5, 10), battle(24, 24, 10, 10))
+        for a, d, wins, losses in ((8, 8, 10, 10), (48, 12, 5, 20), (12, 48, 20, 5)):
+            self.assertTrue(0 <= battle(a, d, wins, losses) <= 1)
+
+
+class Ways(unittest.TestCase):
+    def test_the_way_goes_round_the_hills(self):
+        p = board(["ggggg", "ghhgg", "ggggg"])
+        way = p.way(LAND, (0, 0), (8, 0))
+        self.assertEqual(way[-1], (8, 0))
+        self.assertTrue(all(p.terrain(q) == GRASS for q in way))
+
+    def test_soldiers_do_not_walk_on_water_nor_ships_on_land(self):
+        p = board(["g~g", "g~g", "g~g"])
+        self.assertIsNone(p.way(LAND, (0, 0), (4, 0)))
+        self.assertIsNone(p.way(SEA, (2, 0), (4, 2)))
+
+    def test_the_scenario_says_what_roads_and_railroads_cost(self):
+        p = board(["ggg"])
+        for x, works in ((0, 0x10), (2, 0x30), (4, 0x30)):
+            p.squares[x, 0] = (x, 0, GRASS, 0, 0, works)
+        self.assertEqual((p.cost(LAND, (0, 0), (2, 0)), p.cost(LAND, (2, 0), (4, 0))), (1, 0))
+        p.parts, p.hello["ways"] = 15, {"road": 5, "rail": 3, "river": None}
+        self.assertEqual((p.cost(LAND, (0, 0), (2, 0)), p.cost(LAND, (2, 0), (4, 0))), (5, 3))
+
+    def test_a_foreigner_in_the_pass_closes_it_unless_one_looks_far_ahead(self):
+        p = board(["ggg"])
+        p.state["seen_units"] = [{"x": 2, "y": 0}]
+        self.assertNotIn((4, 0), p.field(LAND, (0, 0))[0])
+        self.assertIn((4, 0), p.field(LAND, (0, 0), through=True)[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

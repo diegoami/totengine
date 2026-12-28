@@ -2098,13 +2098,7 @@ impl HumanSession {
             } else {
                 0
             };
-            let useful = self.game.useful_corrections() | talks;
-            // The original's reading of the events holds in place of the earlier one.
-            let replaced = match useful & crate::events::EVENTS_AS_ORIGINAL {
-                0 => 0,
-                _ => crate::events::EVENTS_APART,
-            };
-            useful & !replaced & !self.game.world.corrections
+            (self.game.useful_corrections() | talks) & !self.game.world.corrections
         } else {
             0
         }
@@ -2142,7 +2136,13 @@ impl HumanSession {
 
     /// The same without those in `unwanted`, which a player may leave out ([`crate::totpp::ALL_PARTS`]).
     pub fn ask_corrections_but(&mut self, unwanted: u32) -> Result<(), &'static str> {
-        let which = self.may_correct() & !unwanted;
+        let may = self.may_correct();
+        // The original's reading of the events holds in place of the earlier one, which games saved with it still ask for.
+        let replaced = match may & !unwanted & crate::events::EVENTS_AS_ORIGINAL {
+            0 => 0,
+            _ => crate::events::EVENTS_APART,
+        };
+        let which = may & !unwanted & !replaced;
         if which == 0 {
             return Ok(());
         }

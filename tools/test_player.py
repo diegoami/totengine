@@ -57,6 +57,12 @@ class Ways(unittest.TestCase):
         p.parts, p.hello["ways"] = 15, {"road": 5, "rail": 3, "river": None}
         self.assertEqual((p.cost(LAND, (0, 0), (2, 0)), p.cost(LAND, (2, 0), (4, 0))), (5, 3))
 
+    def test_nobody_enters_ground_that_is_closed(self):
+        p = board(["ghg"])
+        self.assertIsNotNone(p.way(LAND, (0, 0), (4, 0)))
+        p.hello["terrain"][HILLS]["closed"] = True
+        self.assertIsNone(p.way(LAND, (0, 0), (4, 0)))
+
     def test_a_foreigner_in_the_pass_closes_it_unless_one_looks_far_ahead(self):
         p = board(["ggg"])
         p.state["seen_units"] = [{"x": 2, "y": 0}]

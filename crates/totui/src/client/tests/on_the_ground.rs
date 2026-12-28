@@ -74,6 +74,7 @@ fn resources_shields_and_villages_lie_where_the_yields_have_them() {
         // The bare land keeps both, a small map neither.
         let bare: Vec<_> = painted(&c, &v, (i, x, y), 1., true);
         assert_eq!(bare.iter().any(|n| kind(n) == "special"), want > 0);
+        assert_eq!(bare.iter().any(|n| n == "shield"), shield, "{x}, {y}");
         assert!(!bare.iter().any(|n| matches!(kind(n), "road" | "village")));
         let small = painted(&c, &v, (i, x, y), 1. - 4. * ZOOM_STEP, false);
         assert!(!small
@@ -200,6 +201,9 @@ fn transporters_and_villages_of_a_game_on_four_maps() {
         c.show_map(map);
         let v = c.whole_view().unwrap();
         for (i, x, y, _) in known(&v) {
+            // On the bare land stands nothing.
+            let bare = painted(&c, &v, (i, x, y), 1., true);
+            assert!(!(bare.iter()).any(|n| matches!(kind(n), "village" | "transporter")));
             for name in painted(&c, &v, (i, x, y), 1., false) {
                 found.0 += usize::from(kind(&name) == "transporter");
                 found.1 += usize::from(kind(&name) == "village");

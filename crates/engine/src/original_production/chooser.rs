@@ -45,6 +45,7 @@ pub struct Rules<'a> {
     pub eligibility: eligibility::Rules<'a>,
     pub units: &'a [units::UnitRule; UNIT_TYPES],
     pub movement_multiplier: NonZeroU8,
+    pub unit_limit: i32,
     pub aqueduct_limit: u8,
     pub sewer_limit: u8,
     /// Granary, Research Lab, Police Station, Cathedral.
@@ -872,6 +873,7 @@ fn score_envoys(
         attitude_at_treaty_tail: input.owner_treaty_tail_attitude,
         types: &types,
         owner_unit_count: stage.army.units,
+        unit_limit: input.rules.unit_limit,
         owner_city_count: baseline.owner_city_count,
         landmass_trade_units: input.landmass.trade_units,
         policy: baseline.policy,
@@ -996,6 +998,7 @@ fn unit_inputs<'a>(
         types: input.rules.units,
         counts,
         military_units: stage.army.units as u16,
+        unit_limit: input.rules.unit_limit,
         own_units: trace.census.own_units as u16,
         flagged_settlers: trace.census.flagged_settlers,
         homeless_settlers: trace.census.homeless_settlers,

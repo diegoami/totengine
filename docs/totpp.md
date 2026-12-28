@@ -45,7 +45,7 @@ Sorted by their files (rows of `@COSMIC2`, the format number, grounds and unit t
 | `RoadMultiplier`, `RailroadMultiplier`, `RiverMultiplier`, `AlpineMultiplier` | `1, N`: N squares to a move by road, by rail, along a river, for a unit to which all squares are road; 0 the ground's own cost, -1 free. A move is counted in the least number all of them divide, 15 in the Fall of Rome. Without a row: rail free, the others the first row of `@COSMIC` | yes, native |
 | `MovementMultipliers` | not described by the author; read in the library: 1 lets railroads and rivers be written `Name, N`, and makes the roads those of `@COSMIC` | yes, native |
 | `NavigableRiversIntercardinal` | 0: ships that may use rivers go in all directions there; 1 | no |
-| `ImpassableAir` | 1: closed ground is closed to aeroplanes; 0 | no |
+| `ImpassableAir` | 1: closed ground is closed to aeroplanes too, unless a type stands anywhere; 0 | yes, native |
 | `FortifyDefense`, `FortressDefense`, `CityWallsDefense`, `CoastalFortressDefense`, `AegisVSAirDefense`, `AegisVSMissileDefense`, `SAMDefense`, `SDIDefense` | the defence in halves; 3, 4, 6, 4, 6, 10, 4, 4 | yes, native |
 | `TerrainDefenseForAir`, `TerrainDefenseForSea` | 0: the ground does not help them; 1 | yes, native |
 | `TradeGoldMultiplier`, `TradeScienceMultiplier` | percent of a caravan's revenue in gold and in science; 100 | yes, native |
@@ -53,10 +53,10 @@ Sorted by their files (rows of `@COSMIC2`, the format number, grounds and unit t
 | `NoIncrementalRushBuy` | 1: after buying, the city's production is locked for the turn; 0 | yes, native |
 | `ProductionCarryOver` | 1: shields left over stay for the next item; three values: for units, improvements, wonders; 0 | yes, native |
 | `LWPreserveVeterancy` | 1: Leonardo's Workshop leaves veterans what they are; 0 | yes, native |
-| `AICapitalizationLimit` | with so many units the computer turns to Capitalization; 512 | no |
-| `BarbOffensiveUnitLimit` | with so many attackers on a landmass barbarian cities stop building; -1 no limit; 16 | no |
+| `AICapitalizationLimit` | with so many units a computer's civ turns to Capitalization; 512 | yes, native |
+| `BarbOffensiveUnitLimit` | with more attackers than this on a landmass barbarian cities stop building; -1 no limit; 16 | no: here barbarian cities have no such limit at all, asked for or not |
 | `BarbUnitSupport`, `BarbResearch` | 1: barbarian units may have a home; barbarians may own advances; 0 | no, no scenario here has them |
-| `PlayableTribes`, `PlayableDifficulties` | bits of the tribes and difficulties a person may choose; all | no |
+| `PlayableTribes`, `PlayableDifficulties` | bits of the civs and difficulties that a person is offered; all | the start box tells whom the author meant, and offers all |
 | `NumberOfUnitTypes`, `NumberOfTerrainTypes` | up to 189 types, up to 16 grounds a map; 80, 11 | the tables are read as long as they are |
 | `UnitShieldColor`, `MountainHeight`, `CitySpritesPerMap`, `CitySpritesPerTribe`, `NumberOfStaticUnitSprites`, `NumberOfAnimatedUnitSprites`, `NumberOfAnimatedResources` | pictures | no |
 | `EventHeapSize` | room for events | needless |
@@ -71,7 +71,7 @@ Reading files of number 0x33 without the library's own sections; unit types past
 
 A new game of a scenario whose rules ask for a rule we follow does so. **ToTPP rules: on / off** stands in the start box of both clients, and only there where it makes a difference; `--totpp=off` says it with `--watch=`. Off plays as the unpatched original. The start box names the rows that are asked for and not followed yet, and those the player left out.
 
-A saved game says which it is (`corrections`, bit 2048 for battles and cities, 8192 for movement, 16384 for production and trade), so one that began without goes on without. The values are always those of the scenario's own file: the switches of a person's `TOTPP.ini` are not looked at, though the library would be told by them.
+A saved game says which it is (`corrections`, bit 2048 for battles and cities, 8192 for movement, 16384 for production and trade, 32768 for limits and closed air), so one that began without goes on without. The values are always those of the scenario's own file: the switches of a person's `TOTPP.ini` are not looked at, though the library would be told by them.
 
 The original's AI is the unpatched program's and still reckons that a stack dies as one; the library does not teach it otherwise in what was read for these rows. The defence rows it does see, for it asks the routine that the library changes. The movement rows change the step alone: the original's searches for a route, a person's Go To among them, still take a square by road for one part of a move and by rail for nothing, and the library leaves them so.
 

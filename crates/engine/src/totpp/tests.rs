@@ -185,3 +185,52 @@ fn native_production_and_trade_under_the_rows() {
         [("bought", 4), ("carry", 56), ("trade", 400), ("veteran", 8)]
     );
 }
+
+/// `AICapitalizationLimit` and `ImpassableAir`, as `tools/totpp_limits_check.py` found them.
+#[test]
+fn limits_and_closed_air() {
+    let world = |part| {
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        w.corrections |= part;
+        w
+    };
+    let limit = |part, rows: &str| world(part).unit_limit(&rules(rows));
+    assert_eq!(limit(SCENARIO_LIMITS, "AICapitalizationLimit, 1200"), 1200);
+    assert_eq!(limit(SCENARIO_LIMITS, "AICapitalizationLimit, 0"), 0);
+    assert_eq!(limit(SCENARIO_LIMITS, ""), 512);
+    assert_eq!(limit(0, "AICapitalizationLimit, 1200"), 512);
+    let types = "@UNITS\nMan, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 0\n\
+        Plane, nil, 1, 9., 1, 1a, 1d, 1h, 1f, 1, 0, 3, nil, 0\nShip, nil, 2, 3., 0, 1a, 1d, 1h, 1f, 1, 0, 2, nil, 0\n";
+    let ground =
+        "@TERRAIN\n".to_string() + &"Ground,1,2,1,1,0,no,0,0,0,no,0,0,0,no,yes\n".repeat(16);
+    for (part, row, closed) in [
+        (SCENARIO_LIMITS, 1, [true, true, true]),
+        (SCENARIO_LIMITS, 0, [true, false, true]),
+        (0, 1, [true, false, true]),
+    ] {
+        let r = tot_kit::parse_rules(&format!(
+            "{types}\n{ground}\n@COSMIC2\nImpassableAir, {row}\n"
+        ));
+        let mut w = world(part);
+        let to = (0, 0);
+        assert!(w.map.stored_index(0, 0).is_some());
+        let shut = [0, 1, 2].map(|kind| {
+            w.units[0].type_id = kind;
+            w.closed_to(&r, 0, to)
+        });
+        assert_eq!(shut, closed, "{part} {row}");
+    }
+}
+
+/// Whom the author lets a person play: told, not enforced.
+#[test]
+fn the_civs_an_author_means() {
+    let meant = |row: &str| meant_for_people(&rules(&format!("PlayableTribes, {row}")));
+    assert_eq!(meant("0b00000010"), Some(2));
+    assert_eq!(meant("0b01000000"), Some(64));
+    assert_eq!(
+        (meant("0b11111111"), meant("0b11111110"), meant("0")),
+        (None, None, None)
+    );
+    assert_eq!(meant_for_people(&rules("NoStackKills, 1")), None);
+}

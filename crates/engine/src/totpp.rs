@@ -32,8 +32,11 @@ pub const SCENARIO_RULES: u32 = 2048;
 pub const SCENARIO_MOVEMENT: u32 = 8192;
 /// The same for the rows about production and trade ([`production`]).
 pub const SCENARIO_PRODUCTION: u32 = 16384;
+/// The same for the rows of [`LIMITS`].
+pub const SCENARIO_LIMITS: u32 = 32768;
 /// All of them: what a player leaves out who wants the rules of the unpatched original.
-pub const ALL_PARTS: u32 = SCENARIO_RULES | SCENARIO_MOVEMENT | SCENARIO_PRODUCTION;
+pub const ALL_PARTS: u32 =
+    SCENARIO_RULES | SCENARIO_MOVEMENT | SCENARIO_PRODUCTION | SCENARIO_LIMITS;
 
 /// A row, and whether its value asks for something else than the original does.
 type Row = (&'static str, fn(i64) -> bool);
@@ -67,6 +70,7 @@ pub fn asked(rules: &Rules) -> Vec<&'static str> {
     let mut rows = asked_of(&FOLLOWED, rules);
     rows.extend(ways::asked(rules));
     rows.extend(asked_of(&production::FOLLOWED, rules));
+    rows.extend(asked_of(&LIMITS, rules));
     rows
 }
 
@@ -79,22 +83,37 @@ pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
             !asked_of(&production::FOLLOWED, rules).is_empty(),
             SCENARIO_PRODUCTION,
         )
+        | when(!asked_of(&LIMITS, rules).is_empty(), SCENARIO_LIMITS)
 }
+
+/// The limits, and what closed ground is to aeroplanes.
+///
+/// * **`AICapitalizationLimit`**: a computer's civ with so many units builds no more and turns to Capitalization
+///   (`0x483f0b`, `0x484a1c`); 512 in the original.
+/// * **`ImpassableAir`** other than 0: ground that the rules close is closed to aeroplanes too, unless a type stands
+///   anywhere (`0x54cc0f`).
+const LIMITS: [Row; 2] = [
+    ("AICapitalizationLimit", |v| v != 512),
+    ("ImpassableAir", |v| v != 0),
+];
 
 /// The other rows that change play, judged by the defaults the library's author gives. Rows about pictures and sizes of
 /// tables are not among them.
-const NOT_FOLLOWED: [Row; 6] = [
+const NOT_FOLLOWED: [Row; 2] = [
     ("NavigableRiversIntercardinal", |v| v == 0),
-    ("ImpassableAir", |v| v != 0),
-    ("AICapitalizationLimit", |v| v != 512),
     ("BarbOffensiveUnitLimit", |v| v != 16),
-    ("PlayableTribes", |v| v & 0xfe != 0xfe),
-    ("PlayableDifficulties", |v| v & 0x3f != 0x3f),
 ];
 
 /// The rows of these rules that ask for something no game follows yet.
 pub fn not_followed(rules: &Rules) -> Vec<&'static str> {
     asked_of(&NOT_FOLLOWED, rules)
+}
+
+/// The civs a person is to play, by the scenario's author (`PlayableTribes`, a bit each), if the rules name some and not
+/// all. ToTPP offers no others; ToTEngine tells it and offers all.
+pub fn meant_for_people(rules: &Rules) -> Option<u8> {
+    let civs = rules.cosmic2("PlayableTribes")? as u8 & 0xfe;
+    (civs != 0 && civs != 0xfe).then_some(civs)
 }
 
 /// What a city of `size` keeps when it would lose a citizen, by the value of its row.
@@ -160,6 +179,18 @@ impl WorldState {
             air_uses_terrain: helps("TerrainDefenseForAir"),
             sea_uses_terrain: helps("TerrainDefenseForSea"),
         }
+    }
+
+    /// With so many units a computer's civ builds no more.
+    pub(crate) fn unit_limit(&self, rules: &Rules) -> i32 {
+        self.row_of(SCENARIO_LIMITS, rules, "AICapitalizationLimit")
+            .unwrap_or(512) as i32
+    }
+
+    /// Whether ground that the rules close is closed to aeroplanes too.
+    pub(crate) fn closes_the_air(&self, rules: &Rules) -> bool {
+        self.row_of(SCENARIO_LIMITS, rules, "ImpassableAir")
+            .is_some_and(|v| v != 0)
     }
 
     /// The size of a city of `size` whose defender was beaten and that nothing protects.

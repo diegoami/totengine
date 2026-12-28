@@ -165,7 +165,9 @@ pub const DIALOG: [&str; 6] = [
 
 /// The registry's names of the table of metamethods and of the objects made so far.
 pub const META: &str = "scenario objects";
-const MADE: &str = "scenario objects made";
+
+/// The objects made so far, by their number.
+struct Made(Table);
 
 impl UserData for Obj {
     fn register(registry: &mut UserDataRegistry<Self>) {
@@ -190,20 +192,16 @@ pub fn object(value: &Value) -> Option<Obj> {
 
 /// The object as Lua has it; the same one each time, so that it can be a key.
 pub fn wrap(lua: &Lua, obj: Obj) -> Result<Value> {
-    let made: Table = match lua.named_registry_value::<Option<Table>>(MADE)? {
-        Some(made) => made,
-        None => {
-            let made = lua.create_table()?;
-            lua.set_named_registry_value(MADE, &made)?;
-            made
-        }
-    };
-    let found: Value = made.raw_get(obj.code())?;
+    if lua.app_data_ref::<Made>().is_none() {
+        lua.set_app_data(Made(lua.create_table()?));
+    }
+    let made = lua.app_data_ref::<Made>().expect("set just now");
+    let found: Value = made.0.raw_get(obj.code())?;
     if !found.is_nil() {
         return Ok(found);
     }
     let new = Value::UserData(lua.create_userdata(obj)?);
-    made.raw_set(obj.code(), &new)?;
+    made.0.raw_set(obj.code(), &new)?;
     Ok(new)
 }
 
@@ -346,11 +344,12 @@ fn yield_row(map: u8, kind: u8, resource: u8) -> usize {
 pub fn get(shared: &Shared, lua: &Lua, w: &WorldState, of: &Value, key: &Value) -> Result<Value> {
     let rules = shared.rules();
     let rules = &*rules;
+    // The names are plain ASCII.
     let name = match key {
-        Value::String(s) => text_of(&s.as_bytes()),
-        _ => String::new(),
+        Value::String(s) => Some(s.as_bytes()),
+        _ => None,
     };
-    let name = name.as_str();
+    let name = (name.as_deref()).map_or("", |s| std::str::from_utf8(s).unwrap_or(""));
     let Some(obj) = object(of) else {
         let shelf = match of {
             Value::String(s) => text_of(&s.as_bytes()),
@@ -476,7 +475,7 @@ pub fn get(shared: &Shared, lua: &Lua, w: &WorldState, of: &Value, key: &Value) 
             "id" => int(id),
             "width" => int(2 * w.map.stored_w as i64),
             "height" => int(w.map.stored_h as i64),
-            "customResources" => truth(false),
+            "customResources" => truth(w.script_has_resources(id.into())),
             _ => Ok(Value::Nil),
         },
         Obj::Unit(slot) => {
@@ -1001,11 +1000,12 @@ pub fn set(
     key: &Value,
     value: &Value,
 ) -> Result<()> {
+    // The names are plain ASCII.
     let name = match key {
-        Value::String(s) => text_of(&s.as_bytes()),
-        _ => String::new(),
+        Value::String(s) => Some(s.as_bytes()),
+        _ => None,
     };
-    let name = name.as_str();
+    let name = (name.as_deref()).map_or("", |s| std::str::from_utf8(s).unwrap_or(""));
     let Some(obj) = object(of) else {
         let shelf = match of {
             Value::String(s) => text_of(&s.as_bytes()),
@@ -1036,9 +1036,15 @@ pub fn set(
                     if map != z {
                         return Err(Error::runtime("Terrain is not valid for this map"));
                     }
-                    w.map.terrain[i] = kind;
-                    if resource.is_some_and(|r| usize::from(r) != w.script_resource(i)) {
+                    // The ground changes only if the resource can (`0x1000c8b8`).
+                    let other = |r: u8| usize::from(r) != w.script_resource(i);
+                    let own = w.script_has_resources(z.into());
+                    if !own && resource.is_some_and(other) {
                         return Err(Error::runtime("Custom resources are not enabled"));
+                    }
+                    w.map.terrain[i] = kind;
+                    if let Some(resource) = resource {
+                        w.script_set_resource(i, resource);
                     }
                 }
                 "river" => w.map.river[i] = truth(value),

@@ -716,6 +716,48 @@ fn boxes_are_told_and_answered() {
 }
 
 /// A question may read the world and may not change it.
+/// What the host has said once is said again until the world can have changed, by whatever hand.
+#[test]
+fn what_is_kept_is_what_stands() {
+    let mut stage = Stage::new(
+        "local unit, city, home = civ.getUnit(0), civ.getCity(0), nil
+        local function count() local n = 0 for _ in civ.iterateUnits() do n = n + 1 end return n end
+        civ.scen.onTurn(function(turn)
+          assert(unit.damage == turn and unit.nothing == nil and unit[1] == nil)
+          unit.damage = 5
+          assert(unit.damage == 5)
+          local before = count()
+          home = home or city.location
+          local new = civ.createUnit(civ.getUnitType(1), civ.getTribe(1), home)
+          assert(count() == before + 1 and civ.getUnit(new.id) == new)
+          assert(home.visibleImprovements[civ.getTribe(1)] == 0)
+          home.visibleImprovements[civ.getTribe(1)] = 4
+          assert(home.visibleImprovements[civ.getTribe(1)] == 4)
+          home.visibleImprovements[civ.getTribe(1)] = 0
+          civ.deleteUnit(new)
+          assert(count() == before and civ.getUnit(new.id) == nil)
+          assert(civ.getTile(1, 0, 0) == nil and civ.getTile(2.0, 0, 0) == civ.getTile(2, 0, 0) and civ.getTile(2, 0, 9) == nil)
+          assert(not pcall(function() unit.owner = 'nobody' end) and unit.owner.id == 1)
+          civ.game.barbarianActivity = 2
+          assert(civ.isUnit(unit) and not civ.isUnit(city) and not civ.isUnit(3) and civ.canEnter(civ.getUnitType(1), home))
+          unit.damage = turn + 1
+        end)
+        civ.scen.onUnitKilled(function(loser) civ.ui.text(loser.damage) loser.damage = 7 end)",
+    );
+    stage.world.units[0].damage = 1;
+    stage.world.units[0].owner = 1;
+    for turn in 1..4 {
+        stage.tell(Hook::Turn(turn));
+    }
+    // The game's own hand, between two calls.
+    stage.world.units[0].damage = 9;
+    let (loser, winner) = (0, 0);
+    stage.tell(Hook::UnitKilled { loser, winner });
+    stage.world.units[0].damage = 4;
+    stage.tell(Hook::Turn(4));
+    assert_eq!(stage.told(), ["9"]);
+}
+
 #[test]
 fn a_question_changes_nothing() {
     let stage = Stage::new(
@@ -1649,59 +1691,62 @@ mod cities {
         (world, host)
     }
 
-    /// The five numbers of the description, each at its place, and asked for once as long as the city is as it was.
+    /// The five numbers of the description, each at its place. A script is asked when a city is counted and at no other time.
     #[test]
     fn a_script_changes_what_a_city_yields() {
-        let (plain, _) = ruled("");
-        let before = plain.city_output(&rules(), 0);
+        let count = |world: &mut WorldState| {
+            world.refresh_city_totals(&rules(), 0, false).unwrap();
+            world.city_output(&rules(), 0)
+        };
+        let (mut plain, _) = ruled("");
+        let before = count(&mut plain);
         let base = plain.worked_yield(&rules(), 0);
-        let script = |five: &str| {
+        let script = |said: &str| {
             format!(
                 "local n = 0
                 civ.scen.onCalculateCityYield(function(city, food, shields, trade)
                   assert(city.name == 'Roma' and food == {} and shields == {} and trade == {})
                   n = n + 1
-                  return {five}
-                end)
-                civ.scen.onTurn(function() civ.ui.text(n) end)",
+                  civ.getTribe(3).money = n
+                  {said}
+                end)",
                 base[0], base[1], base[2]
             )
         };
-        let (mut world, host) = ruled(&script("2, 10, 3, 20, 4"));
-        let mut more = world.clone();
-        let after = world.city_output(&rules(), 0);
-        assert_eq!(after, world.city_output(&rules(), 0));
+        let (mut world, host) = ruled(&script("return 2, 10, 3, 20, 4"));
+        let uncounted = ruled("").0.city_output(&rules(), 0);
+        assert_eq!(world.city_output(&rules(), 0), uncounted);
+        let after = count(&mut world);
         assert_eq!(after.food, before.food + 2);
         assert_eq!(after.shields + after.waste, base[1] + 10 + 3);
         assert_eq!(after.trade + after.corruption, base[2] + 20 + 4);
         // Another city's route goes by what is there before the last of the five.
         let route = i32::from(world.pre_route_trade(&rules(), 0));
         assert_eq!(route + 4, after.trade);
-        let asked = |world: &mut WorldState| {
-            host.call(Board::Play(world), Hook::Turn(1));
-            match &host.news()[..] {
-                [ScriptNews::Text(n)] => n.clone(),
-                other => panic!("{other:?}"),
-            }
-        };
-        assert_eq!(asked(&mut world), "1");
-        // The turn has told a script something, so it is asked again; so is a city that has changed, and one the game
-        // itself counts after a person has looked.
-        world.city_output(&rules(), 0);
-        more.cities[0].size = 2;
-        more.city_output(&rules(), 0);
-        host.plays(true);
-        world.city_output(&rules(), 0);
-        host.plays(false);
-        world.city_output(&rules(), 0);
-        assert_eq!(asked(&mut world), "4");
-        // No less than nothing, and four numbers are none.
-        let (world, _) = ruled(&script("-100, 0, -100, 0, -100"));
-        let after = world.city_output(&rules(), 0);
-        assert_eq!((after.food, after.shields, after.trade), (0, 0, 0));
-        let (world, host) = ruled(&script("1, 1, 1, 1"));
+        // A trial in a copy of the world asks nobody and keeps what was said.
+        assert_eq!(count(&mut world.clone()), after);
+        assert_eq!(world.treasury[3], 1);
+        count(&mut world);
+        assert_eq!((world.treasury[3], host.news().len()), (2, 0));
+        // Another city in its place has nothing of it.
+        world.cities[0].city_id = 77;
         assert_eq!(world.city_output(&rules(), 0), before);
+        // No less than nothing, and four numbers are none.
+        let (mut world, _) = ruled(&script("return -100, 0, -100, 0, -100"));
+        let after = count(&mut world);
+        assert_eq!((after.food, after.shields, after.trade), (0, 0, 0));
+        let (mut world, host) = ruled(&script("return 1, 1, 1, 1"));
+        assert_eq!(count(&mut world), before);
         assert!(matches!(&host.news()[..], [ScriptNews::Trouble(_)]));
+        // One that asks the person first is counted as before, until there is an answer.
+        let ask = "local d = civ.ui.createDialog() d:addOption('a', 1) d:addOption('b', 2)
+            return d:show() * 100, 0, 0, 0, 0";
+        let (mut world, host) = ruled(&script(ask));
+        assert_eq!(count(&mut world), before);
+        assert_eq!(host.question().unwrap().options, ["a", "b"]);
+        host.answer(&mut world, 1, 0);
+        assert_eq!(host.question(), None);
+        assert_eq!(world.city_output(&rules(), 0).food, before.food + 200);
     }
 
     /// Two units of civ 2 stand at (6, 8), and unit 0 of civ 1 comes from (6, 6).
@@ -1754,6 +1799,66 @@ mod cities {
                 "{answer}"
             );
         }
+    }
+
+    /// A map has the pattern of its seed until it has resources of its own; then a script sets them, and a city yields by
+    /// them. Grassland never has one.
+    #[test]
+    fn a_script_sets_resources() {
+        let script = "
+            local map = civ.getMap(0)
+            local plain, one = civ.getTerrain(map, 1, 0), civ.getTerrain(map, 1, 1)
+            local before = {}
+            local function all() local n = 0 for x = 0, 14, 2 do for y = 0, 14, 2 do
+              n = n * 3 % 100003 + civ.getTile(x, y, 0).terrain.resource end end return n end
+            civ.scen.onTurn(function(turn)
+              if turn == 1 then
+                before = all()
+                assert(map.customResources == false)
+                for x = 0, 14, 2 do for y = 0, 14, 2 do
+                  local tile = civ.getTile(x, y, 0)
+                  local other = tile.terrain.resource == 1 and plain or one
+                  assert(not pcall(function() tile.terrain = other end))
+                end end
+                map:copyDefaultResources()
+                assert(map.customResources and all() == before)
+              else
+                local tile = civ.getTile(8, 6, 0)
+                tile.terrain = one
+                assert(tile.terrain == one and tile.terrain.resource == 1 and all() ~= before)
+                tile.terrain = civ.getTerrain(map, 2, 1)
+                assert(tile.terrain.type == 2 and tile.terrain.resource == 0)
+                tile.terrain = plain
+              end
+            end)";
+        let (mut world, host) = ruled(script);
+        let sum = world.checksum();
+        host.call(Board::Play(&mut world), Hook::Turn(1));
+        assert_eq!(host.news(), []);
+        assert_ne!(world.checksum(), sum, "they are part of the world");
+        let copy = world.clone();
+        host.call(Board::Play(&mut world), Hook::Turn(2));
+        assert_eq!(host.news(), []);
+        assert_eq!(copy.checksum(), copy.clone().checksum());
+        let tile = world.map.stored_index(8, 6).unwrap();
+        assert_eq!(world.script_resource(tile), 0);
+    }
+
+    #[test]
+    fn a_script_moves_a_city() {
+        let script = "civ.scen.onTurn(function()
+              local city, from, to = civ.getCity(0), civ.getTile(8, 8, 0), civ.getTile(4, 4, 0)
+              to.improvements = -48
+              assert(city:relocate(to) == true and city.location == to and to.city == city and from.city == nil)
+              assert(to.improvements == 0x12 and from.improvements == 0x10)
+              assert(city:relocate(to) == false)
+            end)";
+        let (mut world, host) = ruled(script);
+        let home = world.map.stored_index(8, 8).unwrap();
+        world.map.improvements[home] = 0x12;
+        host.call(Board::Play(&mut world), Hook::Turn(1));
+        assert_eq!(host.news(), []);
+        assert_eq!((world.cities[0].x, world.cities[0].y), (4, 4));
     }
 
     #[test]

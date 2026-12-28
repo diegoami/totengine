@@ -280,7 +280,7 @@ impl chooser::Queries for WorldQueries<'_> {
                         i32::from(government),
                     ) as u8,
                     irrigation_rule: work.get(usize::from(terrain)).map_or(-1, |row| row[1]),
-                    resource: self.world.map.special_at(tile[0], tx, ty) != 0,
+                    resource: self.world.resource_at(tile[0], tx, ty) != 0,
                     visible_to: tile[4],
                     river: tile[0] & 0x80 != 0,
                 })

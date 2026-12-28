@@ -144,6 +144,13 @@ pub struct OwnEvents {
 }
 
 impl ScenarioFiles {
+    /// Whether a new game is played on all maps of the file: where scripts run, which reach over all of them. The
+    /// original's AI knows the first map alone, so with it in a seat the game keeps to that.
+    pub fn on_all_maps(&self, originals: bool) -> bool {
+        let maps = || tot_kit::parse_sav(&self.bytes).map_or(0, |save| save.maps.len());
+        self.scripts.is_some() && !originals && maps() > 1
+    }
+
     /// The engine's corrections that a new game is to leave out.
     pub fn unwanted(&self) -> u32 {
         if self.totpp_rules {

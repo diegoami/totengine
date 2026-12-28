@@ -235,8 +235,8 @@ impl Args<'_> {
 
 /// The number of a kind, for `isCity` and the others; `None` for a name that is no such question.
 fn is_kind(name: &str, of: Option<Obj>) -> Option<bool> {
-    let kind = name.strip_prefix("is")?.to_ascii_lowercase();
-    Some(of.is_some_and(|o| o.kind() == kind))
+    let kind = name.strip_prefix("is")?;
+    Some(of.is_some_and(|o| o.kind().eq_ignore_ascii_case(kind)))
 }
 
 type Many = Result<MultiValue>;
@@ -327,8 +327,11 @@ pub fn act(
             Some(Obj::BaseTerrain { map, kind }) => terrain(lua, map, kind.into(), a.whole(1)?),
             _ => a.wrong(0, "map"),
         },
-        // No scenario draws its own resources yet, so the game's own pattern stands.
-        "copyDefaultResources" => none(),
+        "copyDefaultResources" => {
+            let map = a.map(w, 0)?;
+            ground.play()?.script_own_resources(map.into());
+            none()
+        }
         "getAtlasDimensions" => Ok(MultiValue::from_vec(vec![
             Value::Integer(2 * w.map.stored_w as i64),
             Value::Integer(w.map.stored_h as i64),
@@ -495,7 +498,11 @@ pub fn act(
             ground.play()?.script_end_game(screens);
             none()
         }
-        "relocate" | "addTradeRoute" | "popTradeRoute" | "removeTradeRoute" | "remove" => {
+        "relocate" => {
+            let (city, at) = (a.city(w, 0)?, a.place(1)?);
+            yes(ground.play()?.script_relocate_city(city, at))
+        }
+        "addTradeRoute" | "popTradeRoute" | "removeTradeRoute" | "remove" => {
             Err(error(format!("{name} is not done yet")))
         }
 

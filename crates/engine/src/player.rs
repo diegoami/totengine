@@ -2083,6 +2083,8 @@ pub struct Game {
     pub(crate) deadline: Option<crate::deadline::Deadline>,
     /// The leaders' groups of advances as the scenario's file has them.
     pub(crate) filed_groups: Option<tot_kit::LeaderGroups>,
+    /// The maps' own resources in a file of ToTPP's, for a game with scripts ([`WorldState::resource_at`]).
+    pub(crate) filed_resources: crate::scripts::Resources,
     /// The original's end conditions ([`crate::victory`]).
     pub(crate) end: crate::victory::EndState,
     /// The civs whose players have yet to hear of the rules that scripts have changed (bit n = civ n).
@@ -2145,6 +2147,7 @@ impl Game {
             opening: false,
             deadline: None,
             filed_groups: None,
+            filed_resources: Vec::new(),
             log,
         })
     }
@@ -2209,6 +2212,7 @@ impl Game {
             opening: false,
             deadline: None,
             filed_groups: None,
+            filed_resources: Vec::new(),
             log,
         })
     }
@@ -2340,6 +2344,9 @@ impl Game {
                 log,
                 deadline: None,
                 // Of an older edition's file the conversion made them.
+                filed_resources: (sav.maps.iter())
+                    .map(|map| map.resources.clone().map(std::sync::Arc::new))
+                    .collect(),
                 filed_groups: sav
                     .leader_groups
                     .filter(|_| tot_kit::old_save::old_number(save).is_none()),

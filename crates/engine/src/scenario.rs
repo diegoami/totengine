@@ -563,7 +563,8 @@ pub fn preflight_on(
         return Err(crate::scripts::TOO_MANY_TYPES.into());
     }
     let world = if all_maps {
-        if !has_all_maps(&sav) {
+        // Scripts can use maps on which nobody lives.
+        if !has_all_maps(&sav) && !(lua && sav.maps.len() > 1) {
             return Err("This scenario cannot be played on more than its first map".into());
         }
         crate::several_maps::boot_all_maps(&sav, 0)

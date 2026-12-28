@@ -99,6 +99,8 @@ struct Fight {
 struct Waiting {
     thread: Thread,
     hook: &'static str,
+    /// The city whose yield it is to say.
+    city: Option<usize>,
     dialog: u32,
     /// Whose turn it was and which unit was the active one.
     tribe: i64,
@@ -116,13 +118,7 @@ struct Failures {
 struct Kept {
     /// Of onCanBuild, for each item of a city from -67 on.
     may_build: HashMap<usize, Vec<Option<bool>>>,
-    /// Of onCalculateCityYield, for a city as it was.
-    yields: HashMap<CityAsItWas, [i32; 5]>,
 }
-
-/// What of a city counts for its yield: its number, owner, size, workers, specialists, buildings and item, and the yield of
-/// its tiles.
-type CityAsItWas = (usize, u16, u16, u32, u32, [u8; 5], i8, [i32; 3]);
 
 pub struct LuaHost {
     shared: Arc<Shared>,
@@ -164,15 +160,22 @@ impl LuaHost {
         }
     }
 
-    /// Runs a hook from its start or from where it asked something, up to its end or its next question.
-    fn go_on(&self, hook: &'static str, thread: Thread, args: MultiValue) -> mlua::Result<()> {
+    /// Runs a hook from its start or from where it asked something, up to its end, with what it gives back, or its next
+    /// question.
+    fn go_on(
+        &self,
+        hook: &'static str,
+        city: Option<usize>,
+        thread: Thread,
+        args: MultiValue,
+    ) -> mlua::Result<Option<MultiValue>> {
         let before: Value = self.way.raw_get("thread")?;
         self.way.raw_set("thread", thread.clone())?;
         let said = thread.resume::<MultiValue>(args);
         self.way.raw_set("thread", before)?;
         let said = said?;
         if thread.status() != ThreadStatus::Resumable {
-            return Ok(());
+            return Ok(Some(said));
         }
         let ours: Table = self.defaults.raw_get("waits")?;
         let dialog = match (said.front(), said.get(1).map(objects::object)) {
@@ -188,11 +191,12 @@ impl LuaHost {
         waiting.push_back(Waiting {
             thread,
             hook,
+            city,
             dialog,
             tribe: self.shared.current_tribe.load(Relaxed),
             unit: self.shared.active_unit.load(Relaxed),
         });
-        Ok(())
+        Ok(None)
     }
 
     /// Whether the scripts have a function for this hook that is not left alone.
@@ -241,6 +245,7 @@ impl LuaHost {
         for name in names {
             before.push(self.way.raw_get::<Value>(name)?);
         }
+        self.way.raw_set("stale", true)?;
         let result = self.lua.scope(|scope| {
             let way = &self.way;
             way.raw_set(
@@ -258,9 +263,12 @@ impl LuaHost {
             )?;
             way.raw_set(
                 "act",
-                scope.create_function(move |lua, (name, args): (String, MultiValue)| {
-                    acts::act(shared, lua, &mut ground.borrow_mut(), &name, &args)
-                })?,
+                scope.create_function(
+                    move |lua, (name, args): (mlua::LuaString, MultiValue)| {
+                        let name = name.to_str()?;
+                        acts::act(shared, lua, &mut ground.borrow_mut(), &name, &args)
+                    },
+                )?,
             )?;
             way.raw_set(
                 "can",
@@ -280,6 +288,7 @@ impl LuaHost {
         for (name, value) in names.into_iter().zip(before) {
             self.way.raw_set(name, value)?;
         }
+        self.way.raw_set("stale", true)?;
         result
     }
 
@@ -386,7 +395,7 @@ impl LuaHost {
             };
             // Whoever waits for what the hook gives back cannot wait for the person as well.
             if asks && hook_tells(&hook) {
-                self.go_on(name, lua.create_thread(f)?, args)?;
+                self.go_on(name, None, lua.create_thread(f)?, args)?;
                 return Ok(Value::Nil);
             }
             f.call(args)
@@ -460,15 +469,17 @@ impl LuaHost {
             Hook::CityYield { city: at, base } => {
                 let mut args = vec![city(at)?];
                 args.extend(base.map(|n| Value::Integer(n.into())));
+                let args = MultiValue::from_vec(args);
                 let f: Function = self.hooks.raw_get("onCalculateCityYield")?;
-                let said: MultiValue = f.call(MultiValue::from_vec(args))?;
-                // All five have to be numbers (`0x10012b49`).
-                let mut changes = [0; 5];
-                for (at, change) in changes.iter_mut().enumerate() {
-                    let said = said.get(at).cloned().unwrap_or(Value::Nil);
-                    *change = i32::from_lua(said, lua)?;
-                }
-                return Ok(Answer::Yield(changes));
+                let said = if asks {
+                    self.go_on(hook_name(&hook), Some(at), lua.create_thread(f)?, args)?
+                } else {
+                    Some(f.call(args)?)
+                };
+                // If it waits for the person, the city stays as it was counted last.
+                return said.map_or(Ok(Answer::None), |said| {
+                    five_numbers(lua, &said).map(Answer::Yield)
+                });
             }
             Hook::ChooseDefender {
                 at,
@@ -551,6 +562,16 @@ impl LuaHost {
         };
         Ok(acts::answer(&value))
     }
+}
+
+/// What onCalculateCityYield gives back: all five have to be numbers (`0x10012b49`).
+fn five_numbers(lua: &Lua, said: &MultiValue) -> mlua::Result<[i32; 5]> {
+    let mut numbers = [0; 5];
+    for (at, number) in numbers.iter_mut().enumerate() {
+        let said = said.get(at).cloned().unwrap_or(Value::Nil);
+        *number = i32::from_lua(said, lua)?;
+    }
+    Ok(numbers)
 }
 
 /// Whether a hook only tells something, so that nobody waits for its end.
@@ -698,29 +719,6 @@ impl ScriptHost for LuaHost {
         answer
     }
 
-    fn city_yield(&self, world: &WorldState, city: usize, base: [i32; 3]) -> [i32; 5] {
-        let hook = Hook::CityYield { city, base };
-        let part = self.playing.load(Relaxed);
-        if !self.listens(part, hook_name(&hook)) {
-            return [0; 5];
-        }
-        let c = &world.cities[city];
-        let (people, made) = ((c.worked, c.specialists), (c.buildings, c.building));
-        let as_it_was = (
-            city, c.owner, c.size, people.0, people.1, made.0, made.1, base,
-        );
-        let kept = &self.kept[part];
-        if let Some(&changes) = kept.lock().unwrap().yields.get(&as_it_was) {
-            return changes;
-        }
-        let changes = match self.call(Board::Look(world), hook) {
-            Answer::Yield(changes) => changes,
-            _ => [0; 5],
-        };
-        kept.lock().unwrap().yields.insert(as_it_was, changes);
-        changes
-    }
-
     fn forget(&self) {
         *self.kept[self.playing.load(Relaxed)].lock().unwrap() = Kept::default();
     }
@@ -751,11 +749,21 @@ impl ScriptHost for LuaHost {
         self.shared.begin();
         self.depth.fetch_add(1, Relaxed);
         let gone_on = self.with_world(Board::Play(world), || {
-            self.go_on(waiting.hook, waiting.thread, MultiValue::new())
+            let said = self.go_on(
+                waiting.hook,
+                waiting.city,
+                waiting.thread,
+                MultiValue::new(),
+            )?;
+            let city = waiting.city.zip(said);
+            city.map(|(city, said)| Ok((city, five_numbers(&self.lua, &said)?)))
+                .transpose()
         });
         self.depth.fetch_sub(1, Relaxed);
-        if let Err(why) = gone_on {
-            self.trouble(1, waiting.hook, &why);
+        match gone_on {
+            Ok(Some((city, changes))) => world.script_yield(city, changes),
+            Ok(None) => {}
+            Err(why) => self.trouble(1, waiting.hook, &why),
         }
         tribe.store(now.0, Relaxed);
         if unit.load(Relaxed) == waiting.unit {

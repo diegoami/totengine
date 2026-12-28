@@ -74,6 +74,7 @@ impl WorldState {
         city.flags = result.flags;
         city.food_box = result.food_box as u16;
         city.specialists = workers::normalize_specialists(city.specialists, city.worked);
+        self.count_with_scripts(rules, index);
         self.cities[index].route_trade = self.pre_route_trade(rules, index);
         let output = self.city_output(rules, index);
         let finance = self.split_city_trade(rules, index, output.trade, output.shields - support);

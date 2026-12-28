@@ -199,12 +199,13 @@ impl Client {
         let (mut resources, mut files) = crate::resources::Resources::load_scenario(&home, path)?;
         let sav = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
         resources.use_events_of(&mut files, sav.player_civ);
-        let mut preflight = engine::scenario::preflight(
+        let mut preflight = engine::scenario::preflight_on(
             &files.bytes,
             &resources.rules,
             files.events_of_a_new_game(),
             files.events_unreadable,
             files.lua,
+            files.on_all_maps(false),
         )?;
         let converted = tot_kit::old_save::old_number(&files.bytes).is_some();
         if converted {

@@ -646,13 +646,21 @@ addEventListener("keydown", (e) => {
     // Retire is Ctrl+R; Command+R stays the browser's reload.
     if (key === "r" && !e.ctrlKey) return;
     key = "Ctrl+" + key;
-  } else if (e.shiftKey && !editing && /^[a-z]$/.test(key)) key = "Shift+" + key;
+  } else if (e.shiftKey && ["z", "x", "t", "r", "d", "p", "c"].includes(key)) key = "Shift+" + key;
+  else if (e.shiftKey && /^[a-z]$/.test(key)) {
+    // Nothing of the game's own, but a scenario's scripts may listen to it.
+    if (editing) return;
+    key = "Shift+" + key;
+  }
   // "?" (Shift+/ on most layouts) opens the keyboard help (#284).
   if (["Enter", "Escape", "Tab", "ShiftTab", "ArrowLeft", "ArrowRight",
        "ArrowUp", "ArrowDown", "PageUp", "PageDown", "End", " ", "+", "-", "=",
-       "Ctrl+s", "Ctrl+l", "Ctrl+n", "Ctrl+z", "Ctrl+x", "Ctrl+g", "Ctrl+r", "Ctrl+o",
+       "Ctrl+s", "Ctrl+l", "Ctrl+n", "Ctrl+z", "Ctrl+x", "Ctrl+g", "Ctrl+r", "Ctrl+o", "Shift+z", "Shift+x",
+       "Shift+t", "Shift+c", "Shift+r", "Shift+d", "Shift+p",
        "Backspace", "Delete", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"].includes(key) ||
-      (!editing && /^([a-z0-9?]|Digit[0-9]|Shift\+[a-z])$/.test(key))) {
+      (!editing && /^[abvcwzxfghiknprmeostl123456789?]$/.test(key)) ||
+      // For a scenario's scripts, which may listen to any key.
+      (!editing && /^([djquy0]|Digit[0-9]|Shift\+[a-z])$/.test(key))) {
     e.preventDefault();
     send({ type: "key", key });
   }

@@ -35,7 +35,15 @@ pub fn can_be_won(sav: &SaveFile) -> bool {
 fn preflight(resources: &Resources, files: &ScenarioFiles) -> Result<Preflight, String> {
     let (events, lua) = (files.events_of_a_new_game(), files.lua);
     let unread = files.events_unreadable;
-    engine::scenario::preflight(&files.bytes, &resources.rules, events, unread, lua)
+    let all_maps = files.on_all_maps(false);
+    engine::scenario::preflight_on(
+        &files.bytes,
+        &resources.rules,
+        events,
+        unread,
+        lua,
+        all_maps,
+    )
 }
 
 /// The game nobody plays, seen from `viewer`'s side.
@@ -53,7 +61,11 @@ pub(crate) fn session(
         rules: resources.rules.clone(),
         events: files.event_engine(),
     };
-    HumanSession::watch_scenario_but(input, viewer, lineup, sheet, seed, files.unwanted())
+    let (unwanted, all_maps) = (
+        files.unwanted(),
+        files.on_all_maps(lineup.has_the_originals()),
+    );
+    HumanSession::watch_scenario_but(input, viewer, lineup, sheet, seed, unwanted, all_maps)
 }
 
 /// A scenario of an installation, ready to be watched many times.

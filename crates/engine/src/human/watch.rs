@@ -308,7 +308,8 @@ impl HumanSession {
         Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (0, false))
     }
 
-    /// The same without the corrections in `unwanted` ([`HumanSession::ask_corrections_but`]).
+    /// The same without the corrections in `unwanted` ([`HumanSession::ask_corrections_but`]), on all maps of the file or
+    /// the first.
     pub fn watch_scenario_but(
         input: ScenarioInput<'_>,
         viewer: u8,
@@ -316,8 +317,10 @@ impl HumanSession {
         sheet: Option<Sheet>,
         seed: u64,
         unwanted: u32,
+        all_maps: bool,
     ) -> Result<Self, String> {
-        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (unwanted, false))
+        let how = (unwanted, all_maps);
+        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, how)
     }
 
     fn watch_scenario_on(

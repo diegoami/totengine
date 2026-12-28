@@ -36,7 +36,7 @@ pub const FOOD: usize = 0;
 pub const SHIELDS: usize = 1;
 pub const TRADE: usize = 2;
 
-const GRASSLAND: u8 = 2;
+pub(crate) const GRASSLAND: u8 = 2;
 // improvement / wonder / advance ids the yield code tests
 const SUPERMARKET: usize = 0x18;
 const SUPERHIGHWAYS: usize = 0x19;
@@ -116,7 +116,7 @@ impl WorldState {
             | if self.map.special[i] { 0x40 } else { 0 }
             | if self.map.river[i] { 0x80 } else { 0 };
         let t = self.map.ground(i);
-        let row = self.map.special_at(byte0, x, y) * 11 + t;
+        let row = self.resource_at(byte0, x, y) * 11 + t;
         let f = self.map.improvements[i];
         let centre = f & 0xC2 == 2;
         let civ = (city.owner & 0x0F) as u8;

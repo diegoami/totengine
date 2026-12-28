@@ -249,20 +249,76 @@ for _, name in ipairs {"close", "input", "output", "popen", "read", "tmpfile", "
 end
 
 -- The objects: what a name of theirs means is the host's to say.
-local methods = {}
+-- A script asks for the same things many times over: Warring States for the place and the owner of each unit, millions of
+-- times a turn. What the host has said is kept until the world can have changed: `W.stale` is set where a call into the
+-- script begins and ends, and before each thing it sets or does.
+local methods, said, none = {}, {}, {}
+local function kept(about)
+  if W.stale then
+    W.stale = nil
+    said = {}
+  end
+  local here = said[about]
+  if not here then
+    here = {}
+    said[about] = here
+  end
+  return here
+end
 local meta = {
   __index = function(object, name)
-    local method = methods[name]
-    if method and W.can(object, name) then return method end
-    return W.get(object, name)
+    if type(name) ~= "string" then return W.get(object, name) end
+    local here = kept(name)
+    local value = here[object]
+    if value == nil then
+      if methods[name] and W.can(object, name) then
+        value = methods[name]
+      else
+        value = W.get(object, name)
+      end
+      if value == nil then value = none end
+      here[object] = value
+    end
+    if value == none then return nil end
+    return value
   end,
-  __newindex = function(object, name, value) W.set(object, name, value) end,
+  __newindex = function(object, name, value)
+    W.stale = true
+    W.set(object, name, value)
+  end,
   __tostring = function(object) return W.name(object) end,
   __len = function(object) return W.get(object, "#") end,
 }
 
+-- What only looks leaves the world as it is.
+local looks = {canBuild = true, canEnter = true, chooseDefender = true}
 local function act(name)
-  return function(...) return W.act(name, ...) end
+  if name:find "^get" or name:find "^is" or name:find "^has" or looks[name] then
+    return function(...) return W.act(name, ...) end
+  end
+  return function(...)
+    W.stale = true
+    return W.act(name, ...)
+  end
+end
+-- One that gives the same for the same whole number, or for the same object, until something changes.
+local function kept_act(name)
+  local about = "civ." .. name
+  return function(...)
+    local which = ...
+    if select("#", ...) ~= 1 or math.type(which) ~= "integer" and type(which) ~= "userdata" then
+      return W.act(name, ...)
+    end
+    local here = kept(about)
+    local value = here[which]
+    if value == nil then
+      value = W.act(name, which)
+      if value == nil then value = none end
+      here[which] = value
+    end
+    if value == none then return nil end
+    return value
+  end
 end
 
 local hooks = {}
@@ -279,7 +335,10 @@ end
 local function shelf(which, more)
   return rawsetmeta(more or {}, {
     __index = function(_, name) return W.get(which, name) end,
-    __newindex = function(_, name, value) W.set(which, name, value) end,
+    __newindex = function(_, name, value)
+      W.stale = true
+      W.set(which, name, value)
+    end,
   })
 end
 
@@ -287,9 +346,14 @@ local function each(step)
   return function()
     local at = -1
     return function()
-      local found
-      at, found = W.act(step, at)
-      return found
+      local here = kept(step)
+      local found = here[at]
+      if not found then
+        found = {W.act(step, at)}
+        here[at] = found
+      end
+      at = found[1]
+      return found[2]
     end
   end
 end
@@ -299,6 +363,28 @@ for name in host.words "acts" do civ[name] = act(name) end
 for name in host.words "ui" do civ.ui[name] = act("ui." .. name) end
 for name in host.words "hooks" do civ.scen[name] = hook(name) end
 for name in host.words "methods" do methods[name] = act(name) end
+for _, name in ipairs {
+  "getCity", "getImprovement", "getMap", "getTech", "getTribe", "getUnit", "getUnitType", "getWonder",
+  "isCity", "isImprovement", "isTile", "isTribe", "isUnit", "isUnitType", "isWonder",
+} do civ[name] = kept_act(name) end
+-- Whether there is such a tile never changes.
+local tiles, far_tile = {}, civ.getTile
+civ.getTile = function(...)
+  local x, y, z = ...
+  if select("#", ...) ~= 3 or math.type(x) ~= "integer" or math.type(y) ~= "integer" or math.type(z) ~= "integer"
+    or x < 0 or y < 0 or z < 0 or x > 1023 or y > 1023 or z > 3
+  then
+    return far_tile(...)
+  end
+  local at = (z << 20) + (y << 10) + x
+  local tile = tiles[at]
+  if tile == nil then
+    tile = far_tile(x, y, z)
+    if tile == nil then return nil end
+    tiles[at] = tile
+  end
+  return tile
+end
 civ.iterateCities, civ.iterateUnits = each "nextCity", each "nextUnit"
 civ.getMapDimensions = civ.getAtlasDimensions
 methods.getTerrain = act "terrainOf"

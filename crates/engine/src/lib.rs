@@ -854,6 +854,13 @@ impl WorldState {
                 mix(&mut h, &flags.to_le_bytes());
             }
         }
+        for (map, own) in self.scripts.resources().iter().enumerate() {
+            if let Some(own) = own {
+                mix(&mut h, b"resources|");
+                mix(&mut h, &[map as u8]);
+                mix(&mut h, own);
+            }
+        }
         let settings = self.research_settings;
         mix(&mut h, &settings.flags.to_le_bytes());
         mix(&mut h, &settings.advance_count.to_le_bytes());

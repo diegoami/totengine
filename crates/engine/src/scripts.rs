@@ -9,6 +9,7 @@
 mod fight;
 mod round;
 
+use crate::yields::GRASSLAND;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
@@ -298,14 +299,6 @@ pub trait ScriptHost: Send + Sync {
             _ => None,
         }
     }
-    /// What onCalculateCityYield adds to a city: food, shields before and after waste, trade before and after corruption.
-    /// It is asked at each count of a city, so a host may keep answers as with [`ScriptHost::may_build`].
-    fn city_yield(&self, world: &WorldState, city: usize, base: [i32; 3]) -> [i32; 5] {
-        match self.call(Board::Look(world), Hook::CityYield { city, base }) {
-            Answer::Yield(changes) => changes,
-            _ => [0; 5],
-        }
-    }
     /// Something has changed that scripts were not told of: what was kept since [`ScriptHost::plays`] was called last is to
     /// be asked again.
     fn forget(&self) {}
@@ -340,7 +333,14 @@ pub(crate) struct Scripts {
     round: round::Round,
     /// The unit that was activated last in this turn, by its slot and number.
     active: Option<(usize, u32)>,
+    /// What a script added to each city's yield when it was counted last, with the city's number.
+    yields: std::collections::BTreeMap<usize, (u32, [i32; 5])>,
+    /// ToTPP's custom resources, for each map that has them a byte for each tile.
+    resources: Resources,
 }
+
+/// For each map its own resources, a byte for each tile, if it has them.
+pub(crate) type Resources = Vec<Option<Arc<Vec<u8>>>>;
 
 impl Clone for Scripts {
     fn clone(&self) -> Self {
@@ -349,6 +349,8 @@ impl Clone for Scripts {
             quiet: true,
             round: self.round.clone(),
             active: self.active,
+            yields: self.yields.clone(),
+            resources: self.resources.clone(),
         }
     }
 }
@@ -360,6 +362,10 @@ impl fmt::Debug for Scripts {
 }
 
 impl Scripts {
+    pub(crate) fn resources(&self) -> &Resources {
+        &self.resources
+    }
+
     pub(crate) fn host(&self) -> Option<&dyn ScriptHost> {
         self.host.as_deref()
     }
@@ -434,6 +440,8 @@ impl WorldState {
             quiet: false,
             round: Default::default(),
             active: None,
+            yields: Default::default(),
+            resources: std::mem::take(&mut self.scripts.resources),
         };
         self.scripts.round.opening = self.turn;
     }
@@ -455,15 +463,37 @@ impl WorldState {
 
     /// The food, shields and trade of a city's worked tiles with what a scenario's script adds (ToTPP's
     /// onCalculateCityYield, *static*: `0x4c3355`), and the shields and trade it adds after waste and corruption
-    /// (`0x4c4903`).
+    /// (`0x4c4903`): what it said when the city was counted last ([`Self::count_with_scripts`]).
     pub(crate) fn scripted_yield(&self, rules: &Rules, city: usize) -> ([i32; 3], [i32; 2]) {
         let base = self.worked_yield(rules, city);
-        let Some(host) = &self.scripts.host else {
+        let id = self.cities.get(city).map(|c| c.city_id);
+        let said = self.scripts.yields.get(&city);
+        let Some((_, changes)) = said.filter(|(of, _)| Some(*of) == id) else {
             return (base, [0; 2]);
         };
-        let [food, shields, shields_after, trade, trade_after] = host.city_yield(self, city, base);
+        let [food, shields, shields_after, trade, trade_after] = *changes;
         let changed = [base[0] + food, base[1] + shields, base[2] + trade];
         (changed.map(|n| n.max(0)), [shields_after, trade_after])
+    }
+
+    /// A city is counted anew, and the scripts are asked for its yield. That is the one time they are, as in ToTPP: a
+    /// script may do anything there, and Warring States moves units and asks questions. A mere look, and a copy of the
+    /// world, go by what was said last.
+    pub(crate) fn count_with_scripts(&mut self, rules: &Rules, city: usize) {
+        if !self.has_scripts() {
+            return;
+        }
+        let base = self.worked_yield(rules, city);
+        if let Answer::Yield(changes) = self.tell_scripts(Hook::CityYield { city, base }) {
+            self.script_yield(city, changes);
+        }
+    }
+
+    /// What a script adds to a city from now on.
+    pub fn script_yield(&mut self, city: usize, changes: [i32; 5]) {
+        if let Some(c) = self.cities.get(city) {
+            self.scripts.yields.insert(city, (c.city_id, changes));
+        }
     }
 
     /// The defender the scripts name instead of `pick`, where it is one that stands there.
@@ -563,6 +593,8 @@ impl crate::player::Game {
         let host = (source.start)(source.files, self.world.rng_seed);
         host.set_rules(&self.rules);
         self.world.give_scripts(host);
+        let maps = self.world.map.maps();
+        self.world.scripts.resources = self.filed_resources.iter().take(maps).cloned().collect();
         self.tell_scripts(Hook::Start);
         self.tell_scripts(Hook::ScenarioLoaded);
         Ok(())
@@ -702,7 +734,50 @@ impl WorldState {
     pub fn script_resource(&self, tile: usize) -> usize {
         let (x, y) = self.map.place(tile);
         let byte = self.map.terrain[tile] | u8::from(self.map.special[tile]) << 6;
-        self.map.special_at(byte, x.into(), y.into())
+        self.resource_at(byte, x.into(), y.into())
+    }
+
+    /// The resource at a place whose terrain byte is `byte`: the map's own where it has them (*static*, `0x100173d7`), but
+    /// never on grassland, else by the pattern of its seed ([`crate::yields::special`]). A map has its own only in games
+    /// with scripts, as the scenario's file or a script gives them.
+    pub(crate) fn resource_at(&self, byte: u8, x: i32, y: i32) -> usize {
+        let own = || {
+            let (x, y) = (u16::try_from(x).ok()?, u16::try_from(y).ok()?);
+            let index = self.map.stored_index(x, y)?;
+            let (map, tile) = (index / self.map.surface(), index % self.map.surface());
+            self.scripts.resources.get(map)?.as_ref()?.get(tile)
+        };
+        match own() {
+            Some(_) if byte & 15 == GRASSLAND => 0,
+            Some(&resource) => usize::from(resource).min(2),
+            None => self.map.special_at(byte, x, y),
+        }
+    }
+
+    pub fn script_has_resources(&self, map: usize) -> bool {
+        self.scripts.resources.get(map).is_some_and(Option::is_some)
+    }
+
+    /// Gives a tile its resource, if its map has its own.
+    pub fn script_set_resource(&mut self, tile: usize, resource: u8) -> bool {
+        let (map, tile) = (tile / self.map.surface(), tile % self.map.surface());
+        let own = self.scripts.resources.get_mut(map).and_then(Option::as_mut);
+        let spot = own.and_then(|own| Arc::make_mut(own).get_mut(tile));
+        spot.map(|spot| *spot = resource.min(2)).is_some()
+    }
+
+    /// From here on a map has resources of its own, those of its pattern to begin with.
+    pub fn script_own_resources(&mut self, map: usize) {
+        if map >= self.map.maps() || self.script_has_resources(map) {
+            return;
+        }
+        let first = map * self.map.surface();
+        let tiles = first..first + self.map.surface();
+        let own = tiles.map(|tile| self.script_resource(tile) as u8).collect();
+        if self.scripts.resources.len() <= map {
+            self.scripts.resources.resize(map + 1, None);
+        }
+        self.scripts.resources[map] = Some(Arc::new(own));
     }
 
     /// Whether grassland at a place would have its shield (`0x4095b0`).
@@ -874,6 +949,31 @@ impl WorldState {
 
     pub fn script_delete_city(&mut self, rules: &Rules, slot: usize) {
         self.destroy_surface_city(rules, slot);
+    }
+
+    /// `city:relocate` (*static*, `0x10010a5b`): the record gets another place and the two tiles their marks, and nothing
+    /// else changes. False if there is no such tile, or it has a city.
+    pub fn script_relocate_city(&mut self, slot: usize, (x, y): (u16, u16)) -> bool {
+        const CITY: u8 = 0x02;
+        let Some(to) = self.map.stored_index(x, y) else {
+            return false;
+        };
+        let city = self.cities.get(slot).filter(|c| c.city_id != 0);
+        let Some(from) = city.map(|c| (c.x, c.y)) else {
+            return false;
+        };
+        if self.city_at(x, y).is_some() {
+            return false;
+        }
+        // An airbase and what pollutes the ground give way.
+        let byte = self.map.improvements[to] & !0xc0 | CITY;
+        self.script_improvements(to, byte);
+        if let Some(from) = self.map.stored_index(from.0, from.1) {
+            let byte = self.map.improvements[from] & !CITY;
+            self.script_improvements(from, byte);
+        }
+        (self.cities[slot].x, self.cities[slot].y) = (x, y);
+        true
     }
 
     /// A building set or taken by itself: no payment, no notice, no old Palace taken down.

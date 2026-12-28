@@ -35,8 +35,8 @@
   "        let _ = yes;"
  ],
  [
-  "a city is asked about again and again",
-  "        kept.lock().unwrap().yields.insert(as_it_was, changes);\n",
-  ""
+  "the yield that waited is lost",
+  "            Ok(Some((city, changes))) => world.script_yield(city, changes),",
+  "            Ok(Some((city, changes))) => { let _ = (city, changes); }"
  ]
 ]

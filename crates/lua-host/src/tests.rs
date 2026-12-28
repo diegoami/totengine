@@ -838,7 +838,6 @@ fn boxes_are_told_and_answered() {
     );
 }
 
-/// A question may read the world and may not change it.
 /// A box brings its pictures by the names the script gave, whether there are such files or not.
 #[test]
 fn boxes_have_pictures() {

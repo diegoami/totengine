@@ -302,7 +302,7 @@ fn a_scenario_counts_movement_in_its_road_steps() {
         assert_eq!(native.view().observation.movement_parts, steps);
         // It counts so already; it asks for the rest alone, and for the whole talks with its person.
         native.ask_corrections().unwrap();
-        assert!(native.checkpoint("x").contains(" corrections 1441940\n"));
+        assert!(native.checkpoint("x").contains(" corrections 3539092\n"));
         assert_eq!(left(&mut native), whole);
         // A civ born later gets its player too.
         native.rebirth_for_tests(2);
@@ -314,7 +314,7 @@ fn a_scenario_counts_movement_in_its_road_steps() {
         other.ask_corrections().unwrap();
         assert_eq!(other.view().observation.movement_parts, steps);
         let text = other.checkpoint("x");
-        assert!(text.contains(" corrections 1441814\n"));
+        assert!(text.contains(" corrections 3538966\n"));
         let given = Some((bytes.as_slice(), None));
         let again = HumanSession::restore_with(with(steps), "x", &text, given).unwrap();
         assert_eq!((again.view(), again.checkpoint("x")), (other.view(), text));

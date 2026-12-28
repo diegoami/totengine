@@ -247,6 +247,7 @@ when a later fix added breakages.
 | `totpp-production.json` | `crates/engine/src/totpp/production.rs` | `totpp` | 7 |
 | `unit-shields.json` | `crates/engine/src/production.rs` | `totpp` | 4 |
 | `land-roles.json` | `crates/engine/src/native_ai.rs` | `land_type_of_any_role` | 6 |
+| `barbarian-taxes.json` | `crates/engine/src/treasury.rs` | `native_credits` | 3 |
 | `barbarian-limit.json` | `crates/engine/src/barbarian_limit.rs` | `barbarian_limit::` | 10 |
 | `ship-disband.json` | `crates/engine/src/losses.rs` | `native_disbanded` | 5 |
 | `totpp-unasked.json` | `crates/engine/src/totpp/unasked.rs` | `unasked` | 2 |

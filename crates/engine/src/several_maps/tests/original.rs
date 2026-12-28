@@ -309,7 +309,7 @@ fn a_transporter_is_found_and_taken() {
 /// No city builds what is barred from its map (`0x49ed9f`), whoever plays it; and a new Palace takes away only that of
 /// its own map (`0x4c8cc6`).
 #[test]
-fn a_city_builds_only_what_its_map_lets_in() {
+fn a_city_builds_only_what_its_map_lets_in_and_a_palace_counts_there() {
     let Some((mut w, rules, ..)) = pair(0) else {
         eprintln!("skipping: Midgard not installed");
         return;

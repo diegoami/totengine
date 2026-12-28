@@ -244,8 +244,11 @@ What was done, all of it the host's own waste; the scenario's files are as they 
 * A changed yield copied the whole rules, because they were held while they were written.
 
 **The same games:** the order logs of 25 watched turns of Napoléon, the American War, Caesar, Hannibal and
-Warring States have the same hash before and after; Warring States took 157 and 94 seconds for them. What is left of `onTurn` is the scenario's own arithmetic. The
-original's AI cannot be measured there: it plays on one map only.
+Warring States have the same hash before and after; Warring States took 157 and 94 seconds for them. What is left of `onTurn` is the scenario's own arithmetic.
+
+Since main sends the original's AI from map to map it plays there too. Ten watched turns from the first, on a machine that was
+busy with other work: `original-units-1` 22 seconds, `builtin-1` 32, `builtin-2` 87. The original's AI took 62
+seconds for 25 turns.
 
 ## Slice 7: Napoléon's seasons (2026-12-28)
 

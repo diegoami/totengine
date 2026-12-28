@@ -1005,6 +1005,8 @@ pub struct Closer {
     pub objectives: Vec<(usize, i32)>,
     /// What finishing the item in production would cost in each own city, by slot.
     pub hurry: Vec<(usize, crate::city_production::HurryQuote)>,
+    /// In the open only the beaten defender dies ([`crate::totpp`]).
+    pub dies_alone: bool,
     /// What each building of each own city that may still sell one this turn would bring.
     pub sales: Vec<(usize, Vec<crate::city_production::SaleQuote>)>,
     /// What a city asks a Diplomat of ours that stands beside it and can still act: unit, city, gold.
@@ -1327,6 +1329,7 @@ impl WorldState {
             hurry: own
                 .filter_map(|c| Some((c.index, self.hurry_price(rules, seen.civ, c.index).ok()?)))
                 .collect(),
+            dies_alone: self.dies_alone(rules),
         }
     }
 

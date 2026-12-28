@@ -229,3 +229,30 @@ cargo run --release -p totui --bin totplay -- --watch=Scenario/ALEXANDR/Alexandr
 ```bash
 cargo run --release -p totui --bin totplay -- --watch=Scenario/CIVILWAR/civilwar.SCN --seed=1062 --bots=original-units-1,6=builtin-2 --follow=6
 ```
+
+## 6. Strong cities: which soldiers, what a stack is worth, storms
+
+**Question.** Armies of `builtin-2` stand before walled cities with chances of 0 to 0.3 and gold keeps buying the soldier they already have. Does it play better if it asks who holds the cities near, and what a lost attack leaves for the next?
+
+- **stack**: where a scenario asks ToTPP for `NoStackKills`, a stack in the open is worth the one defender that dies, not all of it.
+- **type**: the soldier that is bought is the one that beats the three nearest foreign garrisons, as last seen, for its price: walls, ground, a veteran and types that ignore walls all count.
+- **storm**: a lost attack on a city counts for what it wears off, if three others stand ready to follow.
+
+The weights were chosen on seeds 1 to 12; those games judge nothing.
+
+**Criterion, written before the judged games.** All without: `builtin-2` as it is on `main`, on the same engine.
+
+1. *Parts*, seeds 1113 to 1124, one seat among `original-units-1`: the whole against the whole less one part. A part stays only if the mean over all seats is higher with it. `stack` can only show in the four scenarios with ToTPP rows.
+2. *Whole* (what is left after 1), seeds 1101 to 1112, one seat among `original-units-1`: it holds if it is higher over all seats, by chance alone in less than 1 of 100, and no scenario is worse by the same measure. Seat 4 of the Bronze Age was worse in the tuning (17.7 to 13.6) and is reported by itself.
+3. The same seats among `builtin-1`, seeds 1125 to 1136: it must not be worse over all.
+4. `builtin-2` in every seat, seeds 1101 to 1104: cities changing hands, bad odds, steps back and seconds a game are reported, not judged.
+
+**Result, parts** (180 games a row, seeds 1113 to 1124; the whole: 23.2 of 100):
+
+| Left out | Without it | Difference | Seeds better, worse | Chance alone | Kept |
+| --- | ---: | ---: | :---: | ---: | :---: |
+| stack | 23.0 | +0.1 | 5, 7 | 0.774 | yes |
+| type | 22.0 | +1.2 | 10, 1 | 0.003 | yes |
+| storm | 22.1 | +1.1 | 10, 2 | 0.006 | yes |
+
+`stack` stays because the criterion asks for no more than a higher mean, and because it is what the rule of the scenario says; the games do not show that it helps. `type` is worth most to Carthage (21.7 to 36.9) and to both seats of World War II (+4), and nothing or less to the Fall of Rome (21.2 to 19.6, 2 seeds better and 10 worse, 0.440). `storm` helps in World War II (+3.3), Napoleon (+1.9) and Hannibal (+1.2).

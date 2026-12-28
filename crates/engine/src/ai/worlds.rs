@@ -92,6 +92,13 @@ pub struct Worlds {
     came: HashMap<usize, i16>,
 }
 
+/// Whether the Rules join two of so many maps by a way that units take. Where only a scenario's scripts do (Warring
+/// States), the seat keeps the bot itself.
+pub(crate) fn joined(rules: &Rules, maps: usize) -> bool {
+    let inside = |&(a, b): &(u8, u8)| a != b && usize::from(a.max(b)) < maps;
+    rules.transport_relationships().iter().any(inside)
+}
+
 impl Worlds {
     /// `player` makes the player of one map from its Rules.
     pub fn new(

@@ -113,6 +113,13 @@ fn one_map_keeps_the_bot_itself() {
         bot.looks_across(1, 0)
     };
     assert!(asks(&game) && !asks(&one));
+    // Nor where no way joins the maps: Warring States has two, and links between others.
+    assert!(joined(&game.rules, 4) && joined(&game.rules, 2) && !joined(&game.rules, 1));
+    let links = |text: &str| {
+        let text = format!("@MAP_TRANSPORT_RELATIONSHIPS\n{text}\n\n");
+        joined(&tot_kit::parse_rules(&text), 2)
+    };
+    assert!(!links("1,2\n3,4\n1,3") && links("1,2\n0,1"));
 }
 
 /// The observation tells of the passages on known tiles alone, and of units only what was asked.

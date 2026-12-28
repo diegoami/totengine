@@ -93,7 +93,10 @@ impl AiPolicy {
             return Err(WATCHED_ONLY.into());
         }
         let maps = game.world.map.maps();
-        if maps > 1 && matches!(self, Self::BuiltIn1 | Self::BuiltIn2) {
+        if maps > 1
+            && crate::ai::worlds::joined(&game.rules, maps)
+            && matches!(self, Self::BuiltIn1 | Self::BuiltIn2)
+        {
             let player = |rules: &Rules| -> Result<Box<dyn Player>, String> {
                 Ok(match self {
                     Self::BuiltIn2 => Box::new(BuiltIn2::new(rules, seed, civ)?),

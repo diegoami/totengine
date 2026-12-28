@@ -201,7 +201,7 @@ What a person has in a game on several maps:
 
 ## Slice 3b and 4b: our bots on all maps, and the offer (2026-12-28)
 
-* **`ai/worlds.rs`**, a wrapper: for each map one `builtin-1` or `builtin-2`, which sees that map alone (`Observation::on_map`) with the Rules that have its table of terrains. Both bots are unchanged. The one door is `AiPolicy::player_in`; on one map the seat has the bot itself.
+* **`ai/worlds.rs`**, a wrapper: for each map one `builtin-1` or `builtin-2`, which sees that map alone (`Observation::on_map`) with the Rules that have its table of terrains. Both bots are unchanged. The one door is `AiPolicy::player_in`; on one map the seat has the bot itself, and so it has where no way joins the maps (`worlds::joined`): Warring States, whose scripts do. With the wrapper more of its units acted and its scripts took six times as long, 28 s a round.
 * **Crossing.** A passage that leads to better than there is here (a foreign city, then unseen land, then an unknown edge) is shown to the map's bot as a foreign city that nobody holds. So it gathers, marches and buys there by its own habits; who stands on it crosses, and stays ten turns at least. A passage is a transporter on a known tile, or a place where one of the civ's units that cross by themselves found the command open. Settlers without room for a city go by the same ways.
 * **`Observation::across`** (`Player::looks_across`): the transporters on known tiles, and which own units can cross now. What a person can see or ask.
 * **The Buteos** have only fliers, which our bots leave standing. To a people whose settlers fly, its types without a range are shown as land units and the open sea as poor land.

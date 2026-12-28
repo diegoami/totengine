@@ -68,5 +68,10 @@
   "fliers stay fliers",
   "        if let Some(units) = here.sections.get_mut(\"UNITS\") {",
   "        if let Some(units) = here.sections.get_mut(\"NO UNITS\") {"
+ ],
+ [
+  "maps beyond the game's count",
+  "usize::from(a.max(b)) < maps",
+  "usize::from(a.min(b)) < maps"
  ]
 ]

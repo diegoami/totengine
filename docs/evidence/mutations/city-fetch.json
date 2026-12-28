@@ -22,7 +22,7 @@
  [
   "from a city that has sent already",
   "            && city.flags & TRANSPORTER_USED == 0;",
-  "            && city.flags & TRANSPORTER_USED < 999;"
+  "            && city.flags & TRANSPORTER_USED != 1;"
  ],
  [
   "the last defender goes",

@@ -152,6 +152,7 @@ impl WorldState {
         } else {
             None
         };
+        let mut flood = None;
         let mut list = Vec::new();
         for (i, c) in self.cities.iter().enumerate() {
             if c.city_id == 0 || c.map_id != 0 {
@@ -162,6 +163,12 @@ impl WorldState {
                 continue;
             }
             let reachable = match domain {
+                // Our own addition: the original lists the map the unit is on.
+                _ if !crate::several_maps::same_map(here.1, c.y) => {
+                    let flood = flood.get_or_insert_with(|| self.flood(rules, unit));
+                    let tile = self.map.stored_index(c.x, c.y);
+                    self.is_human(owner) && tile.is_some_and(|i| flood.reaches(i))
+                }
                 0 => landmass(c.x, c.y) == landmass(here.0, here.1),
                 crate::air::DOMAIN_AIR => {
                     fuel.is_none_or(|f| f >= self.air_distance(here, (c.x, c.y)))
@@ -225,6 +232,7 @@ impl WorldState {
             return Err("city not on the list");
         }
         let at = (self.cities[city].x, self.cities[city].y);
+        let at = self.plan_journey(rules, unit, at)?;
         let u = &mut self.units[unit];
         u.orders = crate::goto::GOTO;
         u.goto = Some(at);

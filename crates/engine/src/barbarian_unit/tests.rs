@@ -180,6 +180,7 @@ fn native_barbarian_unit_vectors() {
             End::Removed { edge: false } => "disband",
             End::Pillage => "pillage",
             End::Land { .. } => "land",
+            End::Cross { .. } => unreachable!("one map"),
             End::Orders => "orders",
             End::Ransom(_) if network => "orders",
             End::Ransom(_) => "ransom",

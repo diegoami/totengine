@@ -319,13 +319,13 @@ impl Worlds {
                 let homes = obs.cities.iter().filter(home).map(|c| split((c.x, c.y)).1);
                 starts.splice(0..0, homes);
                 for start in starts {
-                    let Some(home) = region(map, start).filter(|r| !found.contains(r)) else {
+                    // Once for each region: its land hangs together.
+                    if !region(map, start).is_some_and(|r| found.insert(r)) {
                         continue;
-                    };
+                    }
                     let may = |at: Tile| self.open.contains(&(place_on(map, at), to));
                     let way = walk(one, land, start, may);
                     if let Some(at) = way.map(|w| w.first().copied().unwrap_or(start)) {
-                        found.insert(home);
                         ways.push((map, at, to, false));
                     }
                 }
@@ -434,10 +434,11 @@ fn walk(
     will_do: impl Fn(Tile) -> bool,
 ) -> Option<Vec<Tile>> {
     let at = |t: Tile| one.index(t.0.into(), t.1.into());
-    let taken = |t: Tile| {
-        (one.units.iter()).any(|u| u.owner != one.civ && (u.x, u.y) == t)
-            || (one.cities.iter()).any(|c| c.owner != one.civ && (c.x, c.y) == t)
-    };
+    let units = one.units.iter().filter(|u| u.owner != one.civ);
+    let cities = one.cities.iter().filter(|c| c.owner != one.civ);
+    let taken: HashSet<Tile> = (units.map(|u| (u.x, u.y)))
+        .chain(cities.map(|c| (c.x, c.y)))
+        .collect();
     let mut from: HashMap<Tile, Tile> = HashMap::from([(start, start)]);
     let mut queue = VecDeque::from([start]);
     while let Some(tile) = queue.pop_front() {
@@ -455,7 +456,7 @@ fn walk(
                 continue;
             };
             let ashore = at(to).is_some_and(|i| land.region[i].is_some());
-            if ashore && !from.contains_key(&to) && !taken(to) {
+            if ashore && !from.contains_key(&to) && !taken.contains(&to) {
                 from.insert(to, tile);
                 queue.push_back(to);
             }

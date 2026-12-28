@@ -25,7 +25,7 @@ cargo run --release -p totui --bin totplay -- --replay=docs/play/rome/program-se
 ```
 
 ```sh
-cargo run --release -p totui --bin totplay -- --replay=docs/play/hannibal/program-seed9401.orders --film
+cargo run --release -p totui --bin totplay -- --replay=docs/play/hannibal/program-seed9402.orders --film
 ```
 
 `--features desktop --bin totdesktop` opens a window of its own. Without `--film` the watching screen has its frame. For the result alone:

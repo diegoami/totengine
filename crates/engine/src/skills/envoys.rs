@@ -4,10 +4,9 @@
 //! asks for twice the price in the treasury, and for no treaty with the owner; its Diplomat steals an advance
 //! instead. So both are looked at before.
 
-use super::Skill;
+use super::{apart, around, at, Skill, Tile};
 use crate::ai::AiV0;
 use crate::movement::OCEAN_TERRAIN;
-use crate::placement::diamond_distance;
 use crate::player::{CityView, Observation, Order, OrderResult, UnitView};
 use crate::terrain_work::impassable;
 use crate::totpp::ways::Cost;
@@ -16,19 +15,7 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet, VecDeque};
 use tot_kit::Rules;
 
-type Tile = (u16, u16);
-
 const FAR: u32 = u32::MAX;
-const NEIGHBOURS: [(i32, i32); 8] = [
-    (1, -1),
-    (2, 0),
-    (1, 1),
-    (0, 2),
-    (-1, 1),
-    (-2, 0),
-    (-1, -1),
-    (0, -2),
-];
 /// Turns after which a price that was heard counts no more.
 const HEARD: i16 = 10;
 /// What a city may cost for each of its citizens before anybody has asked.
@@ -127,22 +114,9 @@ impl Envoys {
         &self.kinds[usize::from(u.type_id)]
     }
 
-    fn at(obs: &Observation, tile: Tile) -> Option<usize> {
-        obs.index(tile.0.into(), tile.1.into())
-    }
-
-    fn apart(obs: &Observation, a: Tile, b: Tile) -> i32 {
-        let (ax, ay, bx, by) = (a.0.into(), a.1.into(), b.0.into(), b.1.into());
-        diamond_distance(obs.w2.into(), obs.wraps, ax, ay, bx, by)
-    }
-
-    fn around(obs: &Observation, tile: Tile) -> impl Iterator<Item = Tile> + '_ {
-        (NEIGHBOURS.iter()).filter_map(move |&step| obs.beside(tile, step))
-    }
-
     /// What a step onto known ground costs a unit on foot, as far as the civ sees.
     fn step(&self, obs: &Observation, from: Tile, to: Tile) -> Option<u32> {
-        let (a, b) = (Self::at(obs, from)?, Self::at(obs, to)?);
+        let (a, b) = (at(obs, from)?, at(obs, to)?);
         let ground = obs.seen[b]?;
         let moves = self.ground.get(usize::from(ground.terrain)).copied()??;
         let whole = moves * obs.movement_parts;
@@ -178,17 +152,17 @@ impl Envoys {
         let mut from = vec![None; obs.seen.len()];
         let mut reached = Vec::new();
         let mut heap = BinaryHeap::new();
-        if let Some(i) = Self::at(obs, start) {
+        if let Some(i) = at(obs, start) {
             far[i] = 0;
             heap.push(Reverse((0, start)));
         }
         while let Some(Reverse((cost, tile))) = heap.pop() {
-            if Self::at(obs, tile).is_some_and(|i| far[i] < cost) {
+            if at(obs, tile).is_some_and(|i| far[i] < cost) {
                 continue;
             }
             reached.push(tile);
-            for to in Self::around(obs, tile) {
-                let Some(i) = Self::at(obs, to).filter(|_| !shut.contains(&to)) else {
+            for to in around(obs, tile) {
+                let Some(i) = at(obs, to).filter(|_| !shut.contains(&to)) else {
                     continue;
                 };
                 let step = if back {
@@ -310,7 +284,7 @@ impl Envoys {
                 continue;
             }
             let days = |u: &UnitView| {
-                let i = Self::at(obs, (u.x, u.y))?;
+                let i = at(obs, (u.x, u.y))?;
                 let turns = p.far[i] / (self.kind(u).moves * obs.movement_parts);
                 (p.far[i] != FAR && turns <= DAYS).then_some(p.far[i])
             };
@@ -327,11 +301,11 @@ impl Envoys {
     /// The way back from `to`, as steps from the start.
     fn way(obs: &Observation, from: &[Option<Tile>], start: Tile, to: Tile) -> VecDeque<Tile> {
         let mut way = VecDeque::new();
-        let mut at = to;
-        while at != start {
-            way.push_front(at);
-            match Self::at(obs, at).and_then(|i| from[i]) {
-                Some(before) => at = before,
+        let mut tile = to;
+        while tile != start {
+            way.push_front(tile);
+            match at(obs, tile).and_then(|i| from[i]) {
+                Some(before) => tile = before,
                 None => return VecDeque::new(),
             }
         }
@@ -357,11 +331,11 @@ impl Envoys {
         }
         let shut = self.shut(obs);
         let (reach, from, places) = self.field(obs, &shut, here, u.moves_left, false);
-        let open = |t: &Tile| Self::at(obs, *t).map_or(FAR, |i| reach[i]);
+        let open = |t: &Tile| at(obs, *t).map_or(FAR, |i| reach[i]);
         // Beside the city with something left to ask with, if the treasury can bear the answer.
         let known = self.heard.get(&target).filter(|h| obs.turn - h.1 < HEARD);
         let bears = known.is_none_or(|h| obs.treasury >= h.0.saturating_mul(2));
-        let beside = Self::around(obs, target)
+        let beside = around(obs, target)
             .filter(|t| open(t) < u.moves_left)
             .min_by_key(open);
         if let Some(to) = beside.filter(|&t| bears && t != here) {
@@ -372,29 +346,25 @@ impl Envoys {
         let soldiers: Vec<Tile> = (obs.units.iter())
             .filter(|e| e.owner != obs.civ && self.kind(e).attack && self.kind(e).ashore)
             .map(|e| (e.x, e.y))
-            .filter(|e| Self::apart(obs, *e, here) <= 12)
+            .filter(|e| apart(obs, *e, here) <= 12)
             .collect();
         let own = |t: Tile| (obs.cities.iter()).any(|c| c.owner == obs.civ && (c.x, c.y) == t);
         let turn = (self.kind(u).moves * obs.movement_parts).max(1);
         // In hundredths of a turn: the way that is left, and what a night there may cost.
         let cost = |i: usize, t: Tile| {
-            let near = (soldiers.iter().map(|&e| Self::apart(obs, t, e)).min()).unwrap_or(9);
+            let near = (soldiers.iter().map(|&e| apart(obs, t, e)).min()).unwrap_or(9);
             let danger = match near {
                 _ if own(t) => -40,
                 ..=1 => 150,
                 2 => 70,
                 _ => 0,
             };
-            let gate = if Self::apart(obs, t, target) <= 1 {
-                100
-            } else {
-                0
-            };
+            let gate = if apart(obs, t, target) <= 1 { 100 } else { 0 };
             i64::from(p.far[i]) * 100 / i64::from(turn) + danger + gate
         };
         let mut best: Option<(i64, Tile)> = None;
         for t in places {
-            let Some(i) = Self::at(obs, t).filter(|&i| p.far[i] != FAR) else {
+            let Some(i) = at(obs, t).filter(|&i| p.far[i] != FAR) else {
                 continue;
             };
             let c = cost(i, t);
@@ -448,7 +418,7 @@ impl Envoys {
             for p in &open {
                 let near = own()
                     .filter(|c| c.building != Some(item) && !self.looked.contains(&c.index))
-                    .filter_map(|c| Some((p.far[Self::at(obs, (c.x, c.y))?], c.index)))
+                    .filter_map(|c| Some((p.far[at(obs, (c.x, c.y))?], c.index)))
                     .filter(|n| n.0 != FAR)
                     .min();
                 if let Some((_, city)) = near {

@@ -295,6 +295,8 @@ when a later fix added breakages.
 | `character-purchases.json` | `crates/engine/src/native_ai/production/purchases.rs` | `native_purchase_leaves` | 2 |
 | `character-loop.json` | `crates/engine/src/native_ai.rs` | `character::` | 1 |
 | `skills-purse.json` | `crates/engine/src/skills/purse.rs` | `skills::` | 9 |
+| `skills-strike.json` | `crates/engine/src/skills/strike.rs` | `skills::` | 9 |
+| `skills-odds-air.json` | `crates/engine/src/skills/odds.rs` | `skills::` | 5 |
 | `skills-envoys.json` | `crates/engine/src/skills/envoys.rs` | `skills::` | 14 |
 | `file-changes.json` | `crates/totui/src/resources/sets.rs` | `sets` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 10 |
 | `file-parts.json`, `file-parts-events.json` | `crates/engine/src/file_sets.rs`, `events.rs` | `file_sets` | 14 |

@@ -7,7 +7,7 @@
  ["a refused step again", "self.closed.insert(to);", "let _ = to;"],
  ["two to a city", "if self.sent.values().any(|t| *t == p.at) {\n                continue;", "if self.sent.values().any(|t| *t == p.at) && false {\n                continue;"],
  ["soldiers do not matter", "..=1 => 150,", "..=1 => 0,"],
- ["a night at the gate", "<= 1 {\n                100", "<= 1 {\n                0"],
+ ["a night at the gate", "target) <= 1 { 100 } else", "target) <= 1 { 0 } else"],
  ["no end of envoys", "envoys + coming < self.mission.envoys", "envoys + coming < self.mission.envoys + 1"],
  ["bought at any price", "quote.price <= obs.treasury / 8", "quote.price <= obs.treasury"],
  ["bought for nobody", "&& !open.is_empty()", ""],

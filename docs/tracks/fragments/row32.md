@@ -167,6 +167,13 @@ Rows for `docs/evidence/mutations/README.md` (the first is there with 9):
 | `skills-purse.json` | `crates/engine/src/skills/purse.rs` | `skills::` | 9 |
 | `skills-envoys.json` | `crates/engine/src/skills/envoys.rs` | `skills::` | 14 |
 
+**The strike from the air, for the British of the Falklands.** `crates/engine/src/skills/strike.rs`: aircraft attack what they can beat and fly home, helicopters take an empty city; a sheet asks for it with `strikes C`. `skills/odds.rs`, `builtin-2`'s, now covers attackers from the air: who rises to meet them, ships that shoot at aircraft, ships caught in port. Battles by land are counted as before. *Judged*, engine runs, seeds 8301 to 8360: 56 of 60 won, `original-units-1` in the seat 33. *Final test*, seeds 8901 to 8924, played once: 23 of 24, that AI 8. Its sheet is `crates/engine/src/character/falklands-british.txt`, for watched seats. For `CHANGELOG.md`: "Watching the Falklands War, the British can be played by a character of ours whose aircraft strike and fly home."
+
+| List | File | Test filter | Breakages |
+| --- | --- | --- | --- |
+| `skills-strike.json` | `crates/engine/src/skills/strike.rs` | `skills::` | 9 |
+| `skills-odds-air.json` | `crates/engine/src/skills/odds.rs` | `skills::` | 5 |
+
 ## Texts for the shared files
 
 **`CHANGELOG.md`** (Unreleased): **A bot for each civilization** when a scenario is watched, in both clients: the original's AI or ToTEngine's own, with signs in the legend (row 32).

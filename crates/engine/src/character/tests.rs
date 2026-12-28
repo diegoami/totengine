@@ -82,6 +82,10 @@ fn our_own_sheets_are_sound() {
         seen.push(s.scenario);
     }
     assert_eq!(Sheet::shipped(1), None);
+    let two = ["1", "2"].map(|n| format!("character-1\nscenario {n:0>16}\n{n} purse 5"));
+    let two: Vec<&str> = two.iter().map(String::as_str).collect();
+    assert!(Sheet::among(&two, 2).unwrap().cast.has(2));
+    assert_eq!(Sheet::among(&two, 3), None);
 }
 
 /// It is a policy of watched seats and of nothing else, and never goes by the original's name.

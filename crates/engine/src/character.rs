@@ -136,7 +136,11 @@ impl Sheet {
 
     /// Our own sheet for a scenario, if there is one.
     pub fn shipped(scenario: u64) -> Option<Self> {
-        let sheets = SHEETS.iter().map(|text| Self::parse(text));
+        Self::among(&SHEETS, scenario)
+    }
+
+    fn among(texts: &[&str], scenario: u64) -> Option<Self> {
+        let sheets = texts.iter().map(|text| Self::parse(text));
         sheets.flatten().find(|s| s.scenario == scenario)
     }
 }

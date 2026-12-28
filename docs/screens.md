@@ -17,8 +17,8 @@ and cheats, and some are done in our own words. "None found" means that a search
 | **City** | resources with waste and corruption (71–78, 97–101), citizens, the squares, units supported and present, improvements, food | the same panels; waste and corruption are not shown | lacking |
 | City: *Happy* (461) | the happiness of the citizens step by step, with what causes it | a panel with the steps | there |
 | City: *Map* (460) | where the city's supported units stand | none | missing |
-| **City: change production** (177–179, 354) | each item with its turns; units with attack, defence, moves and hit points; help for the item | names alone | **lacking** |
-| City: a change of kind (`PRODCHANGE`) | asks before shields are lost | changes at once | missing |
+| City: change production (177–179, 354) | each item with its turns; units with attack, defence, moves and hit points; help for the item | the same, without the help | there |
+| City: a change of kind (`PRODCHANGE`) | asks before shields are lost | the same, and how many | there |
 | City: automatic production (`AUTOMODE`, `ADVICE`) | an advisor chooses | none | missing |
 | **City Status F1** | cities with food, shields, trade and what they build | the same and more, sortable | there |
 | **Defense Minister F2** (352–355) | statistics by unit type; a page of casualties | statistics; no casualties, the engine keeps none | lacking |
@@ -34,7 +34,7 @@ and cheats, and some are done in our own words. "None found" means that a search
 | Tax rate | rates with their effect | the same, with locks | there |
 | Find City | the list | the same | there |
 | Research, goal, government | the choice, with help for each (`HELPON`) | the choice; help for research alone | there |
-| **Civilopedia** (128–141, 667–678) | the text **and the figures**: cost, attack, defence, moves, what it needs, what it allows, what a ground yields | the text alone, from `Describe.txt`. In Hannibal the text is the ordinary game's ("Advanced Flight") | **lacking** |
+| Civilopedia (128–141, 667–678) | the text and the figures: cost, attack, defence, moves, what it needs, what it allows, what a ground yields | the same, by the Rules in force; no pictures there | there |
 | The panel of the unit | moves, home, terrain, stack | the same | there |
 | Audience (`DIPLOMACYMENU`, `FAVORMENU`, `GIFTMENU`) | one asks for one: alliance, peace, tribute, withdrawal, exchange, maps, gifts of gold, advances and units | one answers their emissary; of oneself only peace | **lacking** |
 | Historians (`HISTORIANS`, `HISTORYRANK`, `0x4705ef`) | now and then the civs in order of wealth, power ... | none | missing |
@@ -81,8 +81,8 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 ## Proposal: in what order a player of scenarios would miss them
 
 1. **Messages of the turn**: done (`docs/tracks/fragments/city-told.md`).
-2. **Production with figures**: turns, and attack / defence / moves / hit points of units; the question before shields are lost. In a scenario every unit is new.
-3. **Civilopedia with the figures of the scenario's Rules**: cost, needs, allows, grounds and their resources. For the same reason.
+2. **Production with figures**, and the question before shields are lost: done (`docs/tracks/fragments/figures.md`).
+3. **Civilopedia with the figures of the scenario's Rules**: done with 2.
 4. **Names instead of numbers** in F8, F9 and F11, and all wonders in F7: done with 1.
 5. **Foreign Minister**: power and reputation, attitude, government, treasury, advances and cities where one has an embassy.
 6. **Before the attack**: the question to a tired unit; and promotion.

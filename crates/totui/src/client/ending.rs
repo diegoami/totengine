@@ -84,28 +84,41 @@ pub(super) struct Question {
 pub(super) const WORDS_LINE: f64 = 24.;
 
 impl Client {
-    fn game_text(&self) -> Option<String> {
-        self.profile_text("Game.txt")
+    /// The folders whose text files speak for the game: a scenario's own, `Original`, and the installation's root.
+    fn text_folders(&self) -> Vec<PathBuf> {
+        let home = self.home.trim();
+        let Some(l) = self.loaded.as_ref().filter(|_| !home.is_empty()) else {
+            return Vec::new();
+        };
+        let named = l.resources.profile.as_str();
+        let own = match named.strip_prefix(crate::resources::SCENARIO_PROFILE) {
+            Some(file) => file.rsplit_once('/').map(|(folder, _)| folder),
+            None => Some(named),
+        };
+        let folders = own.into_iter().chain(["Original", ""]);
+        folders.map(|f| Path::new(home).join(f)).collect()
+    }
+
+    /// The first of a text file's copies that has an answer.
+    pub(super) fn in_text_file<T>(
+        &self,
+        file: &str,
+        answer: impl Fn(&str) -> Option<T>,
+    ) -> Option<T> {
+        self.text_folders().iter().find_map(|folder| {
+            let bytes = std::fs::read(crate::resources::file_in(folder, file)?).ok()?;
+            answer(&tot_kit::latin1(&bytes))
+        })
     }
 
     /// A text file of the game's folder, else of `Original`, else of the installation's root.
-    fn profile_text(&self, file: &str) -> Option<String> {
-        let profile = self.loaded.as_ref()?.resources.profile.clone();
-        let home = Path::new(self.home.trim());
-        if self.home.trim().is_empty() {
-            return None;
-        }
-        [profile.as_str(), "Original", ""]
-            .iter()
-            .find_map(|folder| {
-                std::fs::read(home.join(folder).join(file))
-                    .ok()
-                    .map(|bytes| tot_kit::latin1(&bytes))
-            })
+    pub(super) fn profile_text(&self, file: &str) -> Option<String> {
+        self.in_text_file(file, |text| Some(text.to_string()))
     }
 
+    /// A box that the author's own file does not have is the game's own (`0x486659`).
     pub(super) fn game_box(&self, key: &str) -> Option<GameBox> {
-        game_box(&self.game_text()?, key)
+        self.in_text_file("Game.txt", |text| game_box(text, key))
     }
 
     pub(super) fn label(&self, index: usize, ours: &str) -> String {
@@ -420,7 +433,7 @@ impl Client {
         };
         match modal {
             // The original's order: No first, and it has the focus.
-            Modal::Retire(q) => vec![
+            Modal::Retire(q) | Modal::Switch { question: q, .. } => vec![
                 button(212., q.no.clone(), Action::Cancel),
                 button(572., q.yes.clone(), Action::Accept),
             ],

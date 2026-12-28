@@ -4282,17 +4282,21 @@ fn a_city_says_what_befell_it() {
         w.cities[0].buildings[0] |= 1 << 4 | 1 << 3 | 1 << 5;
     });
     assert_eq!(poor, [Sold(4, 30)]);
+    let guard = (0..rules.unit_types())
+        .find(|&u| rules.unit_role(u) == Some(1))
+        .unwrap() as u8;
     let crowd = phase(&|w| {
         let unit = w.units[0].clone();
-        w.units = (0..12)
+        w.units = (0..60)
             .map(|k| {
                 let mut u = unit.clone();
-                (u.id, u.owner, u.home, u.type_id) = (k + 1, me, 0, 1);
+                (u.id, u.owner, u.home, u.type_id) = (k + 1, me, 0, guard);
+                (u.x, u.y) = (w.cities[0].x, w.cities[0].y);
                 u
             })
             .collect();
     });
-    let gone = crowd.iter().filter(|t| **t == Unsupported(1)).count();
+    let gone = crowd.iter().filter(|t| **t == Unsupported(guard)).count();
     assert!(gone > 0, "{crowd:?}");
 
     // In a turn: the hunger before the loss, and the name of the city that is gone.

@@ -37,6 +37,7 @@ impl Client {
             self.modal,
             Some(
                 Modal::Retire(_)
+                    | Modal::Switch { .. }
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
                     | Modal::Emissary { .. }
@@ -76,6 +77,7 @@ impl Client {
                 (&q.title, vec![words.join(" ")])
             }
             Modal::Retire(q)
+            | Modal::Switch { question: q, .. }
             | Modal::LongMove { question: q, .. }
             | Modal::Emissary { question: q, .. } => (&q.title, q.text.clone()),
             Modal::Confirm { label, command, .. } => {

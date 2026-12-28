@@ -2737,6 +2737,15 @@ impl HumanSession {
             .quote_production_change(&self.game.rules, self.human, city.slot, item)
     }
 
+    /// In how many turns the city, with so many shields a turn, has `item` when it begins it now (`0x4eb188`): 1 to 999, and `None` where it cannot
+    /// build it or it never ends.
+    pub fn production_turns(&self, city: Entity, item: i8, net_shields: i32) -> Option<u32> {
+        let quote = self.preview_production(city, item).ok()?;
+        let cost = i32::from(quote.target_cost?);
+        let left = cost - 1 - i32::from(quote.retained);
+        Some((left / net_shields.clamp(1, 99) + 1).clamp(1, 999) as u32)
+    }
+
     /// An own-civilization report built from this session's filtered view only.
     /// No journal entry, no randomness, no mutation.
     pub fn report(&self, family: ReportFamily) -> Report {

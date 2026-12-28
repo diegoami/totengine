@@ -1,5 +1,6 @@
 mod asking;
 mod emissary;
+mod facts;
 mod jump;
 mod maps;
 mod marks;
@@ -1945,6 +1946,9 @@ fn production_draft_budget_and_city_lifecycle_resume_without_double_penalty() {
     key(&mut c, "Escape");
     assert_eq!(before, c.checkpoint().unwrap());
     select(&mut c, -4);
+    key(&mut c, "Enter");
+    assert!(matches!(c.modal, Some(Modal::Switch { .. })), "it asks");
+    assert_eq!(before, c.checkpoint().unwrap());
     key(&mut c, "Enter");
     assert_eq!(c.view().unwrap().city_production[0].stored, retained);
     let active = c.checkpoint().unwrap();
@@ -4457,7 +4461,7 @@ fn synthetic_pedia() -> String {
 }
 
 #[test]
-fn civilopedia_wraps_text_and_is_unavailable_without_a_describe_file() {
+fn civilopedia_wraps_text_and_has_the_rules_things_without_a_describe_file() {
     use super::pedia::wrap;
     assert_eq!(wrap("aa bb cc dd", 5), ["aa bb", "cc dd"]);
     assert_eq!(
@@ -4469,8 +4473,9 @@ fn civilopedia_wraps_text_and_is_unavailable_without_a_describe_file() {
     let mut c = f.client();
     start(&mut c);
     button(&mut c, "Civilopedia");
-    assert!(c.modal.is_none());
-    assert!(c.status.contains("not available"), "{}", c.status);
+    assert!(matches!(c.modal, Some(Modal::Pedia { .. })), "{}", c.status);
+    assert!(texts_of(&c).iter().any(|t| t == "Units"));
+    assert!(!texts_of(&c).iter().any(|t| t.starts_with("Text from")));
 }
 
 #[test]
@@ -4496,12 +4501,17 @@ fn civilopedia_browses_reads_and_returns_without_touching_the_game() {
             .iter()
             .any(|d| matches!(d, Draw::Text{text,..} if text.starts_with(s)))
     };
-    assert!(shown(&c, "First topic 0"));
+    // By the Rules' name; the page has the text.
+    let first = c.rules_entries("ADVANCE").unwrap()[0].1.clone();
+    assert!(shown(&c, &first));
+    key(&mut c, "Enter");
+    assert!(shown(&c, "word word"));
+    key(&mut c, "Escape");
     key(&mut c, "ArrowRight");
-    assert!(
-        matches!(c.modal, Some(Modal::Pedia { section: 6, .. })),
-        "only categories with text appear"
-    );
+    assert!(!matches!(c.modal, Some(Modal::Pedia { section: 0, .. })));
+    button(&mut c, "Concepts");
+    assert!(matches!(c.modal, Some(Modal::Pedia { section: 6, .. })));
+    assert!(!shown(&c, "Govts"), "only categories with entries appear");
     key(&mut c, "ArrowDown");
     key(&mut c, "Enter");
     assert!(matches!(

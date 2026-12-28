@@ -486,6 +486,10 @@ impl Client {
                 self.status = "Rate changes discarded.".into();
                 true
             }
+            Some(Modal::Switch { .. }) => {
+                self.keep_production();
+                true
+            }
             Some(Modal::Retire(_)) => {
                 self.modal = None;
                 self.status = "You do not retire.".into();
@@ -974,6 +978,7 @@ impl Client {
         };
         match modal {
             Modal::Retire(_)
+            | Modal::Switch { .. }
             | Modal::LongMove { .. }
             | Modal::Ransom { .. }
             | Modal::Emissary { .. }

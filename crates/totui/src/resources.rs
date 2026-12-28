@@ -48,6 +48,18 @@ fn child(directory: &Path, name: &str) -> Result<Option<PathBuf>, String> {
     Ok(found)
 }
 
+/// The profile of a scenario: these words and its file.
+pub(crate) const SCENARIO_PROFILE: &str = "Scenario (experimental): ";
+
+/// The file of this name in the folder, in whatever letters: installations have `Game.txt` beside `game.txt` and `PEDIA.TXT`.
+pub(crate) fn file_in(directory: &Path, name: &str) -> Option<PathBuf> {
+    let exact = directory.join(name);
+    if exact.is_file() {
+        return Some(exact);
+    }
+    child(directory, name).ok()?.filter(|path| path.is_file())
+}
+
 /// The folder `name` in `directory`, in any case of its letters. Of several the one spelt just so is meant: a scenario
 /// `Napoleon` may lie beside `NAPOLEON`.
 fn folder_in(directory: &Path, name: &str) -> Result<Option<PathBuf>, String> {
@@ -888,7 +900,7 @@ impl Resources {
                 name.ends_with(".lua")
             });
         }
-        resources.profile = format!("Scenario (experimental): {relative}");
+        resources.profile = format!("{SCENARIO_PROFILE}{relative}");
         let mut files = ScenarioFiles {
             all_maps: false,
             path: relative,

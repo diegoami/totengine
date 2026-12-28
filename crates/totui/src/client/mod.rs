@@ -12,6 +12,8 @@ pub mod desktop;
 mod editor;
 mod emissary;
 mod ending;
+mod facts;
+mod figures;
 mod ground;
 mod isotrident;
 mod maps;
@@ -592,6 +594,12 @@ enum Modal {
     },
     /// The retirement confirmation ([`ending`]).
     Retire(ending::Question),
+    /// A change of production that costs shields ([`figures`]).
+    Switch {
+        city: Entity,
+        question: ending::Question,
+        quote: engine::city_production::ProductionChangeQuote,
+    },
     /// "Continue moving unit?" (Game.txt @LONGMOVE, native `0x550cbb`, #818): the Go To of
     /// `unit` waits for the answer. It has to be given; Esc says No.
     LongMove {
@@ -1029,6 +1037,8 @@ pub struct Client {
     end_shown: bool,
     /// The turn's news of meltdowns and warming, waiting for its one box.
     news: Vec<String>,
+    /// The installation's `Pedia.txt`, read when the Civilopedia opens.
+    pedia_words: facts::Words,
     /// How much of the engine's news of the other civs' moves has been taken up, and what still waits for its
     /// box: the civ whose words it is, and the text.
     dispatch_seen: u64,
@@ -1159,6 +1169,7 @@ impl Client {
             watch: None,
             stage_pixels: 1.,
             news: Vec::new(),
+            pedia_words: Default::default(),
             dispatch_seen: 0,
             dispatches: Vec::new(),
             event_seen: 0,
@@ -3691,21 +3702,12 @@ impl Client {
                     }
                     Modal::Production { city } => {
                         let item = self.choice.ok_or("Select a production item explicitly")? as i8;
-                        let quote = self
-                            .loaded
-                            .as_ref()
-                            .ok_or("No running game")?
-                            .session
-                            .preview_production(city, item)?;
-                        self.order(Command::QuotedProduction { city, quote })?;
-                        // The map's quick picker has no continuing city workspace.
-                        // Its captured budget ends with this accepted decision.
-                        if !self.city_open {
-                            let status = self.status.clone();
-                            self.close_city_production()?;
-                            self.status = status;
+                        self.change_production(city, item)?;
+                        if matches!(self.modal, Some(Modal::Switch { .. })) {
+                            return Ok(());
                         }
                     }
+                    Modal::Switch { city, quote, .. } => self.set_production(city, quote)?,
                     Modal::Confirm {
                         command, revision, ..
                     } => {
@@ -5267,6 +5269,7 @@ impl Client {
                         | Modal::OriginalSaveReport { .. }
                         | Modal::Talks
                         | Modal::Retire(_)
+                        | Modal::Switch { .. }
                         | Modal::LongMove { .. }
                         | Modal::Ransom { .. }
                         | Modal::Emissary { .. }
@@ -5339,6 +5342,7 @@ impl Client {
                         | Modal::Learn { .. }
                         | Modal::Talks
                         | Modal::Retire(_)
+                        | Modal::Switch { .. }
                         | Modal::LongMove { .. }
                         | Modal::Ransom { .. }
                         | Modal::Emissary { .. }
@@ -5623,7 +5627,7 @@ impl Client {
                 let scenario = l
                     .resources
                     .profile
-                    .strip_prefix("Scenario (experimental): ")
+                    .strip_prefix(crate::resources::SCENARIO_PROFILE)
                     .map(|p| {
                         let file = p.rsplit('/').next().unwrap_or(p);
                         let stem = file.rsplit_once('.').map_or(file, |(s, _)| s);
@@ -5875,6 +5879,7 @@ impl Client {
                     Modal::Quit => "Close client? Save first if you want to resume.",
                     Modal::Wizard => &wizard_title,
                     Modal::Retire(question)
+                    | Modal::Switch { question, .. }
                     | Modal::LongMove { question, .. }
                     | Modal::Ransom { question, .. }
                     | Modal::Emissary { question, .. } => &question.title,
@@ -6102,6 +6107,13 @@ impl Client {
                     style::TEXT_FIELD
                 },
             ));
+            if let Action::Choose(item) = b.action {
+                if let Some(words) = self.production_figures(view.as_ref(), item) {
+                    let wide = style::letters_width(&words, style::TYPE_SMALL);
+                    let (x, y) = (b.x + b.w - 8. - wide, b.y + 8.);
+                    draws.push(text(x, y, &words, style::TYPE_SMALL, style::TEXT));
+                }
+            }
             if let Action::Specialist(city, slot) = &b.action {
                 let role = view
                     .as_ref()

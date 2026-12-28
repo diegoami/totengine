@@ -176,6 +176,7 @@ impl Client {
         let (Some(l), Some(w)) = (self.loaded.as_mut(), self.watch.as_mut()) else {
             return Err("Nothing is being watched".into());
         };
+        l.show_first_files();
         let (session, played) = w.travel.origin.begin(&l.resources, w.viewer)?;
         l.session = session;
         w.played = played;

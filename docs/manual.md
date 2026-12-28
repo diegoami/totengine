@@ -825,7 +825,8 @@ events says so. A game saved before this was built goes on as it began.
   winter and units can lose strength. What a unit has already spent of its
   movement stays spent.
 
-The pictures do not change with them yet. In Fortress Europe the winter of
+The names and pictures change with them: snow on the ground, and units that
+look as their author drew them for that year. In Fortress Europe the winter of
 November 1943 comes on turn 19, as its file has it.
 
 A few scenarios of this kind play only their first part yet, and some have

@@ -2331,6 +2331,11 @@ impl HumanSession {
         view
     }
 
+    /// How far the game has come in its author's files; `None` where they do not change ([`crate::file_sets`]).
+    pub fn way(&self) -> Option<crate::file_sets::Way> {
+        self.game.way()
+    }
+
     /// The Rules the game goes by now: scripts write into them, and an author may exchange them ([`crate::file_sets`]).
     pub fn rules_in_force(&self) -> &Rules {
         &self.game.rules

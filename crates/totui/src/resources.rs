@@ -13,6 +13,7 @@ mod maps;
 mod old_sheets;
 pub mod original;
 mod sets;
+pub(crate) use sets::pictures_on;
 pub use sets::{AuthorSet, Events};
 
 pub const ART_NAMES: [&str; 8] = [

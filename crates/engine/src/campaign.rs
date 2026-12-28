@@ -5,6 +5,7 @@
 //! players, autoplays the recorded prefix, and requires byte-identical logs.
 //! This restores private AI RNG/state as well as world RNG/state, at O(turns)
 //! cost. It is not a native `.SAV` or an instant state snapshot.
+use crate::ai::second::BuiltIn2;
 use crate::ai::{AiV1, BuiltInAi};
 use crate::native_ai::OriginalUnits;
 use crate::newgame::NewGameConfig;
@@ -34,6 +35,9 @@ pub enum AiPolicy {
     /// The same AI with settings of ours for a civ ([`crate::character`]), for watched scenarios only: no
     /// other game takes it, and [`AiPolicy::parse`], which reads saves, does not know it.
     Character1,
+    /// Our own AI as it is being bettered ([`crate::ai::second`]). Experimental, for watched scenarios only, as
+    /// `character-1` is: no save names it.
+    BuiltIn2,
 }
 
 impl AiPolicy {
@@ -43,6 +47,7 @@ impl AiPolicy {
             Self::BuiltIn1 => BuiltInAi::POLICY,
             Self::OriginalUnits1 => OriginalUnits::POLICY,
             Self::Character1 => crate::character::POLICY,
+            Self::BuiltIn2 => crate::ai::second::POLICY,
         }
     }
     pub fn parse(id: &str) -> Result<Self, String> {
@@ -70,7 +75,7 @@ impl AiPolicy {
             Self::AiV1 => Box::new(AiV1::new(rules, seed, civ)),
             Self::BuiltIn1 => Box::new(BuiltInAi::new(rules, seed, civ)?),
             Self::OriginalUnits1 => Box::new(OriginalUnits::new(rules, seed, civ)?),
-            Self::Character1 => return Err(WATCHED_ONLY.into()),
+            Self::Character1 | Self::BuiltIn2 => return Err(WATCHED_ONLY.into()),
         })
     }
 
@@ -82,8 +87,11 @@ impl AiPolicy {
         seed: u64,
         civ: u8,
     ) -> Result<Box<dyn Player>, String> {
-        if self == Self::Character1 && game.world.human_mask != 0 {
+        if matches!(self, Self::Character1 | Self::BuiltIn2) && game.world.human_mask != 0 {
             return Err(WATCHED_ONLY.into());
+        }
+        if self == Self::BuiltIn2 {
+            return Ok(Box::new(BuiltIn2::new(&game.rules, seed, civ)?));
         }
         if self.runs_the_originals() && game.world.counts_as_original(&game.rules) {
             return Ok(Box::new(OriginalUnits::counting(&game.rules, seed, civ)?));
@@ -92,7 +100,7 @@ impl AiPolicy {
     }
 }
 
-const WATCHED_ONLY: &str = "character-1 plays only where a scenario is watched";
+const WATCHED_ONLY: &str = "this policy plays only where a scenario is watched";
 
 pub struct Campaign {
     pub game: Game,

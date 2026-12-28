@@ -334,6 +334,34 @@ pub(crate) fn unit_word(names: &[&str], type_id: usize) -> Option<String> {
 }
 
 impl EventEngine {
+    /// The unit types of the civ called `civ` whose death ends the game, as a person knows them from what the scenario
+    /// says: UNITKILLED of a type by its name, with that civ as the defender by its name, and ENDGAME for it. Not those
+    /// that need a second trigger, or that have happened.
+    pub(crate) fn vital(&self, names: &[&str], civ: &str) -> Vec<u8> {
+        let ends = |e: &tot_kit::Event| {
+            let mut actions = e.actions.iter();
+            e.and.is_none()
+                && e.trigger.keyword.eq_ignore_ascii_case("UNITKILLED")
+                && actions.any(|a| a.keyword.eq_ignore_ascii_case("ENDGAME"))
+                && word_of(e.trigger.param("defender"))
+                    .is_some_and(|d| d.trim().eq_ignore_ascii_case(civ.trim()))
+        };
+        let events = self.file.events.iter().enumerate();
+        let words: Vec<&str> = events
+            .filter(|(i, e)| !self.fired.contains(i) && ends(e))
+            .filter_map(|(_, e)| word_of(e.trigger.param("unit")))
+            .filter(|w| !w.trim().eq_ignore_ascii_case(ANY_UNIT))
+            .collect();
+        if words.is_empty() {
+            return Vec::new();
+        }
+        let named = |t: &u8| {
+            let name = unit_word(names, usize::from(*t));
+            name.is_some_and(|n| words.iter().any(|w| w.trim().eq_ignore_ascii_case(&n)))
+        };
+        (0..=u8::MAX).take(names.len()).filter(named).collect()
+    }
+
     /// Canonical consistency assertion for versioned scenario initialization.
     /// HashSet iteration is sorted; every other collection has stable order.
     pub(crate) fn initializer_fingerprint(&self) -> u64 {

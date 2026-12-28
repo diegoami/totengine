@@ -4,6 +4,8 @@
 //!
 //! cargo run --release -p totui --example arena -- SCENARIO LINEUP SEEDS [JOBS [CHARACTERS]]
 //!
+//! ARENA_OWNERS=27,37 adds who has the cities of these slots at the end, and whether an event of the scenario ended
+//! the game: `"owners":[6,1],"event":true`.
 //! ARENA_TURNS=N stops a game after N rounds, for a scenario without a limit of turns; the line has no deadline then.
 //!
 //! ARENA_TOTPP=off leaves out the rules a scenario asks ToTPP for, which a new game follows otherwise.
@@ -100,9 +102,25 @@ fn play(
     // Whose objectives decide; 0 when each civ is measured by its own.
     let protagonist = (scenario.saved.objectives.as_ref()).and_then(|o| o.protagonist());
     let protagonist = protagonist.unwrap_or(0);
+    let mut more = String::new();
+    if let (Ok(slots), Some(board)) = (std::env::var("ARENA_OWNERS"), s.watched_board()) {
+        let owner = |slot: &str| {
+            let city = slot.parse::<usize>().ok().and_then(|n| board.cities.get(n));
+            city.map(|c| c.owner)
+                .ok_or("ARENA_OWNERS has cities by slot")
+        };
+        let owners = slots
+            .split(',')
+            .map(owner)
+            .collect::<Result<Vec<u16>, _>>()?;
+        more = format!(
+            ",\"owners\":{owners:?},\"event\":{}",
+            board.game_over.is_some()
+        );
+    }
     write!(
         line,
-        "{{\"lineup\":\"{lineup}\",\"seed\":{seed},\"protagonist\":{protagonist},\"rounds\":{rounds},\"deadline\":{turn},\"start\":{:?},\"start_cities\":{:?},\"end\":{:?},\"end_cities\":{:?},\"verdict\":[{}],\"last_living\":{last_living:?},\"way\":{way:?},\"gaps\":{gaps},\"seconds\":{:.1}}}",
+        "{{\"lineup\":\"{lineup}\",\"seed\":{seed},\"protagonist\":{protagonist},\"rounds\":{rounds},\"deadline\":{turn},\"start\":{:?},\"start_cities\":{:?},\"end\":{:?},\"end_cities\":{:?},\"verdict\":[{}],\"last_living\":{last_living:?},\"way\":{way:?},\"gaps\":{gaps},\"seconds\":{:.1}{more}}}",
         start.0,
         start.1,
         end.0,

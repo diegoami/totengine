@@ -1,0 +1,12 @@
+[
+ [
+  "built where it is barred",
+  "        !barred && self.can_build_unit(rules, civ, t)",
+  "        self.can_build_unit(rules, civ, t)"
+ ],
+ [
+  "barred on another map",
+  "rules.unit_map_field(t, 1) >> crate::several_maps::map_of(y) & 1 != 0;",
+  "rules.unit_map_field(t, 1) & 1 != 0;"
+ ]
+]

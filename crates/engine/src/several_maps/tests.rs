@@ -1,5 +1,7 @@
 use super::*;
 
+mod original;
+
 /// The small map of the tests three times.
 fn tall() -> MapState {
     let mut w = crate::boot(&crate::tests_support::synthetic_save(), 0);
@@ -191,8 +193,10 @@ fn each_map_is_what_it_is_alone() {
             assert_eq!((one.units, one.cities), (mine.units, mine.cities));
         }
         use crate::region::RegionCache;
-        let regions = [(&all, &ours), (&alone, &its)]
-            .map(|(w, r)| RegionCache::lazy().get(w, r).cloned().unwrap());
+        let regions = [(&all, &ours, map), (&alone, &its, 0)]
+            .map(|(w, r, map)| RegionCache::lazy().get(w, r, map).cloned().unwrap());
+        // A walk builds the part of its map alone, the same as when all are built.
+        let whole = all.build_region_maps(&ours, &mut Default::default());
         let blocks = regions[1].land.len();
         let mine = map * blocks..(map + 1) * blocks;
         assert!(regions[1]
@@ -201,7 +205,9 @@ fn each_map_is_what_it_is_alone() {
             .chain(&regions[1].sea)
             .any(|&b| b != 0));
         assert_eq!(regions[0].land[mine.clone()], regions[1].land);
-        assert_eq!(regions[0].sea[mine], regions[1].sea);
+        assert_eq!(regions[0].sea[mine.clone()], regions[1].sea);
+        assert_eq!(whole.land[mine.clone()], regions[1].land);
+        assert_eq!(whole.sea[mine], regions[1].sea);
         for (i, city) in alone
             .cities
             .iter()
@@ -1121,7 +1127,7 @@ fn a_preflight_on_all_maps() {
         "{:?}",
         all.gaps
     );
-    assert_eq!(all.gaps[0], "Played on all 4 maps");
+    assert!(all.gaps[0].starts_with("Played on all 4 maps. "));
     if let Some((yes, found)) = load("Scenario/china/Warring States.scn", true, true) {
         let meant = |gaps: &[String]| !gaps.iter().any(|g| g.contains("as it was meant"));
         assert!(yes && meant(&found.unwrap().gaps));
@@ -1133,8 +1139,7 @@ fn a_preflight_on_all_maps() {
     }
 }
 
-/// A game on all maps that plays itself, looked at from a civ of another map; and the original's AI, which knows one
-/// map, says no.
+/// A game on all maps that plays itself, looked at from a civ of another map.
 #[test]
 fn a_watched_game_on_all_maps() {
     use crate::human::{HumanSession, ScenarioInput};
@@ -1163,5 +1168,5 @@ fn a_watched_game_on_all_maps() {
     let first = s.view().observation.turn;
     while s.view().observation.turn < first + 5 && s.advance(512) > 0 {}
     assert!(s.view().observation.turn >= first + 5);
-    assert!(watch("original-units-1").is_err_and(|why| why.contains("4 maps")));
+    assert!(watch("original-units-1").is_ok());
 }

@@ -72,12 +72,9 @@ let transientError = false;
 // The host has restarted since this page loaded: its token is refused, so
 // only a reload can help and no later message replaces that one (#291).
 let staleHost = false;
-// What is said where there is no error: that the page cannot be heard yet (#322).
-let soundHint = "";
 function showError(s, transient = false) {
   if (staleHost) return;
   transientError = transient;
-  s ||= soundHint;
   error.textContent = s;
   error.style.display = s ? "block" : "none";
 }
@@ -334,11 +331,7 @@ function soundWay(audio) {
   return gain;
 }
 function wakeSound() {
-  if (soundHint) {
-    const shown = error.textContent === soundHint;
-    soundHint = "";
-    if (shown) showError("");
-  }
+  document.querySelector("#hint").textContent = "";
   if (!audio) {
     try {
       audio = new AudioContext();
@@ -413,9 +406,8 @@ function hear(next) {
   if (loudness) loudness.gain.value = (volume / 10) ** 2;
   if (!fresh.length || !volume) return;
   if (!audio) {
-    // It stays until then, where no other message stands.
-    soundHint = "Sound begins with your first key or click on this page";
-    if (!error.textContent) showError("");
+    // No fault, so not where errors stand.
+    document.querySelector("#hint").textContent = "🔇 Sound begins with your first key or click";
     return;
   }
   for (const cue of fresh) playSound(cue);

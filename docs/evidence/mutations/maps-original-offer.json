@@ -1,0 +1,7 @@
+[
+ [
+  "never on all maps",
+  "built_in && blocker(c)",
+  "built_in && !all_maps && blocker(c)"
+ ]
+]

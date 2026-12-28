@@ -151,7 +151,7 @@ impl WorldState {
         let road = i32::from((site.record(ux, uy, 0)[1] & 0x10) >> 4);
         for i in 0..count {
             let city = &self.cities[i];
-            if city.city_id == 0 || city.map_id != 0 {
+            if city.city_id == 0 || !city.lies_by(u.y) {
                 continue;
             }
             // Reachable: the city must share the unit's tile's landmass.

@@ -1,0 +1,7 @@
+[
+ [
+  "aircraft look at every map",
+  "if v.id == 0 || !crate::several_maps::same_map(v.y, self.units[unit].y) {",
+  "if v.id == 0 {"
+ ]
+]

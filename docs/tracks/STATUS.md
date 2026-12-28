@@ -313,6 +313,12 @@ Pull request 942 merged: new games read a scenario's events as the original does
 
 Pull request 943 merged: eight more scenarios change their rules by themselves when the author's message comes. Gate at 2b2198c4: Rust 1705 passed, 0 failed, 29 ignored; desktop 337 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. No batch file is needed for them any more.
 
+Pull request 944 merged: sound in both clients, chosen as the original chooses it. Gate at ce6fe832: Rust 1717 passed, 0 failed, 29 ignored; desktop 352 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The owner's ears are still to judge loudness and timing.
+
+Pull request 945 merged: Midgard on all four maps, with our bots or the original's AI. Gate at 9c9d64cd: Rust 1738 passed, 0 failed, 29 ignored; desktop 356 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Warring States offers the original's AI too.
+
+Pull request 946 merged: a test sound, a limit on loudness, and Hannibal won on its author's road. Gate at 1e92dc50: Rust 1738 passed, 0 failed, 29 ignored; desktop 357 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The road's judgement on fresh seeds is still to be played.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

@@ -1,0 +1,7 @@
+[
+ [
+  "the cities of every map",
+  "        self.map_id == 0 && same_map(self.y, y)",
+  "        self.map_id == 0"
+ ]
+]

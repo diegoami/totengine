@@ -265,7 +265,10 @@ impl Client {
         if !ways.iter().any(|w| w.1) {
             return Err(engine::crossing::NOT_LET_IN.into());
         }
+        let open: Vec<usize> = ways.iter().filter(|w| w.1).map(|w| w.0).collect();
         self.open(Modal::Crossing { unit, ways });
+        // The only way is chosen already.
+        self.choice = (open.len() == 1).then(|| open[0] as i32);
         Ok(())
     }
 }

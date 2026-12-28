@@ -1,0 +1,7 @@
+[
+ [
+  "every note on the first map",
+  "            Ok(y) if (1..self.map.maps()).contains(&map) => AiSlot {",
+  "            Ok(y) if false && (1..self.map.maps()).contains(&map) => AiSlot {"
+ ]
+]

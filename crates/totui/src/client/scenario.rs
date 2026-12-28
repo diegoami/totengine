@@ -34,6 +34,8 @@ pub(super) struct ScenarioChoice {
     /// The game is played on all maps of the file ([`engine::several_maps`]). A scenario
     /// whose scripts reach over them is.
     pub all_maps: bool,
+    /// How many maps a game of this file can be played on; 1 where only the first is offered.
+    pub maps: usize,
     /// Index into `preflight.civs`.
     pub civ: usize,
     pub policy: AiPolicy,
@@ -203,16 +205,26 @@ impl Client {
 
     /// Reads the chosen file and opens its preflight; nothing starts yet.
     pub(super) fn pick_scenario(&mut self, path: &str) -> Result<(), String> {
-        self.pick_scenario_on(path, false)
+        self.pick_scenario_on(path, None)
     }
 
-    /// The same for a game on all maps of the file.
-    pub(super) fn pick_scenario_on(&mut self, path: &str, all_maps: bool) -> Result<(), String> {
+    /// The same for a game on all maps of the file, or on the first alone; by itself on all, if it can be.
+    pub(super) fn pick_scenario_on(
+        &mut self,
+        path: &str,
+        all_maps: Option<bool>,
+    ) -> Result<(), String> {
         let home = self.scenario_home()?.to_path_buf();
         let (mut resources, mut files) = crate::resources::Resources::load_scenario(&home, path)?;
         let sav = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
         resources.use_events_of(&mut files, sav.player_civ);
-        let all_maps = all_maps || files.scripts_need_all_maps();
+        // Scripts that reach over the maps leave no choice.
+        let scripts = files.scripts_need_all_maps();
+        let maps = match engine::scenario::has_all_maps(&sav) && !scripts {
+            true => sav.maps.len(),
+            false => 1,
+        };
+        let all_maps = scripts || all_maps.unwrap_or(maps > 1);
         let mut preflight = engine::scenario::preflight_on(
             &files.bytes,
             &resources.rules,
@@ -261,13 +273,11 @@ impl Client {
             let own = files.set_of(human);
             let events = own.map_or(files.events_of_a_new_game(), |e| e.events());
             let rules = own.and_then(|e| e.rules()).unwrap_or(&resources.rules);
-            engine::native_ai::seat_blocker(&sav, rules, events, human)
+            engine::native_ai::seat_blocker(&sav, rules, events, human, all_maps)
         };
         let seats: Vec<u8> = preflight.civs.iter().map(|c| c.civ).collect();
         let built_in = policy == AiPolicy::BuiltIn1;
-        let original = seats
-            .iter()
-            .map(|&c| built_in && !all_maps && blocker(c).is_none());
+        let original = seats.iter().map(|&c| built_in && blocker(c).is_none());
         let original: Vec<bool> = original.collect();
         let sheet = engine::character::Sheet::shipped(engine::character::scenario_key(&sav));
         let characters = sheet.map_or(0, |s| {
@@ -324,6 +334,7 @@ impl Client {
             lua: files.lua,
             preflight,
             all_maps,
+            maps,
             civ,
             policy,
             original,
@@ -740,13 +751,26 @@ impl Client {
                 b.extend(seats::buttons(&seats::Page::of_scenario(choice)));
             }
             Modal::ScenarioStart(choice) => {
+                if choice.maps > 1 {
+                    let label = if choice.all_maps {
+                        format!("Maps: all {}", choice.maps)
+                    } else {
+                        format!("Maps: only the first of {}", choice.maps)
+                    };
+                    let beside = choice.offers_original();
+                    // At its left are the words that nobody can win, and "Play as:".
+                    let (x, w) = if beside { (386., 148.) } else { (440., 366.) };
+                    add(x, 200., w, 30., label, Action::AllMaps);
+                }
                 if choice.offers_original() {
                     let rows = choice.preflight.civs.len().div_ceil(4) as f64;
                     let (y, label) = (238. + rows * 36., "Who plays whom…");
                     let open = Action::Seats(seats::Choice::Open);
                     add(632., y, 180., 26., label.into(), open);
                     let label = opponents_label(choice.policy);
-                    add(440., 200., 366., 30., label, Action::Opponents);
+                    let narrow = choice.maps > 1 || !choice.totpp.is_empty();
+                    let (x, w) = if narrow { (540., 266.) } else { (440., 366.) };
+                    add(x, 200., w, 30., label, Action::Opponents);
                 }
                 if let Some(level) = choice.levels.get(choice.level) {
                     let rows = choice.preflight.civs.len().div_ceil(4) as f64;
@@ -762,11 +786,15 @@ impl Client {
                 }
                 if !choice.totpp.is_empty() {
                     let mode = if choice.totpp_rules { "on" } else { "off" };
+                    let (x, y, w, h) = match choice.maps {
+                        1 => (386., 200., 148., 30.),
+                        _ => (668., 150., 144., 24.),
+                    };
                     add(
-                        290.,
-                        200.,
-                        144.,
-                        30.,
+                        x,
+                        y,
+                        w,
+                        h,
                         format!("ToTPP rules: {mode}"),
                         Action::TotppRules,
                     );

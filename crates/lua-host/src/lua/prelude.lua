@@ -334,20 +334,43 @@ end
 -- times a turn. What the host has said is kept until the world can have changed: `W.stale` is set where a call into the
 -- script ends, and before each thing it sets or does.
 local methods, said, none = {}, {}, {}
+-- Settings that move nobody and give nothing to anyone, and what they leave as it is, of whatever object it is asked.
+local small = {
+  terrain = true, money = true, researchProgress = true, food = true, shields = true, trade = true,
+  irrigateBonus = true, mineBonus = true,
+}
+local unmoved = {
+  owner = true, type = true, id = true, x = true, y = true, z = true, location = true, homeCity = true,
+  nextUnit = true, nextCity = true, ["civ.getUnit"] = true, ["civ.getCity"] = true,
+}
+-- The other names in `said`.
+local moved = {}
 local function kept(about)
   if W.stale then
     W.stale = nil
-    said = {}
+    said, moved = {}, {}
   end
   local here = said[about]
   if not here then
     here = {}
     said[about] = here
+    if not unmoved[about] then moved[#moved + 1] = about end
   end
   return here
 end
 local meta = {
+  -- This runs more often than all else together, so what is known is found without another call.
   __index = function(object, name)
+    if not W.stale then
+      local here = said[name]
+      if here then
+        local value = here[object]
+        if value ~= nil then
+          if value == none then return nil end
+          return value
+        end
+      end
+    end
     if type(name) ~= "string" then return W.get(object, name) end
     local here = kept(name)
     local value = here[object]
@@ -364,7 +387,13 @@ local meta = {
     return value
   end,
   __newindex = function(object, name, value)
-    W.stale = true
+    if small[name] and not W.stale then
+      -- Warring States paints tens of thousands of squares a turn.
+      for i = 1, #moved do said[moved[i]] = nil end
+      moved = {}
+    else
+      W.stale = true
+    end
     W.set(object, name, value)
   end,
   __tostring = function(object) return W.name(object) end,
@@ -387,6 +416,14 @@ local function kept_act(name)
   local about = "civ." .. name
   return function(...)
     local which = ...
+    if not W.stale then
+      local here = said[about]
+      local value = here and which ~= nil and here[which]
+      if value and select("#", ...) == 1 then
+        if value == none then return nil end
+        return value
+      end
+    end
     if select("#", ...) ~= 1 or math.type(which) ~= "integer" and type(which) ~= "userdata" then
       return W.act(name, ...)
     end
@@ -423,18 +460,36 @@ local function shelf(which, more)
   })
 end
 
+-- Goes through the cities or units. A walk that nothing disturbs leaves a list for the next ones; one in which a script
+-- changes something asks for each from there on, for the list may no longer hold.
 local function each(step)
   return function()
-    local at = -1
+    local list, i, at = nil, 0, -1
     return function()
-      local here = kept(step)
-      local found = here[at]
-      if not found then
-        found = {W.act(step, at)}
-        here[at] = found
+      if list then
+        if W.stale or list ~= said[step] then
+          at = list.at[i] or at
+          list = nil
+        end
+      elseif i == 0 then
+        list = kept(step)
+        if not list.at then list.at = {} end
       end
-      at = found[1]
-      return found[2]
+      if not list then
+        local found
+        at, found = W.act(step, at)
+        i = 1
+        return found
+      end
+      i = i + 1
+      local found = list[i]
+      if found == nil then
+        if list.done then return nil end
+        list.at[i], found = W.act(step, list.at[i - 1] or -1)
+        if found == nil then list.done = true end
+        list[i] = found
+      end
+      return found
     end
   end
 end
@@ -444,26 +499,46 @@ for name in host.words "acts" do civ[name] = act(name) end
 for name in host.words "ui" do civ.ui[name] = act("ui." .. name) end
 for name in host.words "hooks" do civ.scen[name] = hook(name) end
 for name in host.words "methods" do methods[name] = act(name) end
+for _, name in ipairs {"getCity", "getUnit"} do civ[name] = kept_act(name) end
+-- What a thing is, and the things of which there are as many from beginning to end.
 for _, name in ipairs {
-  "getCity", "getImprovement", "getMap", "getTech", "getTribe", "getUnit", "getUnitType", "getWonder",
+  "getImprovement", "getMap", "getTech", "getTribe", "getUnitType", "getWonder",
   "isCity", "isImprovement", "isTile", "isTribe", "isUnit", "isUnitType", "isWonder",
-} do civ[name] = kept_act(name) end
+} do
+  local ask, always = act(name), {}
+  civ[name] = function(...)
+    local which = ...
+    local value = which ~= nil and always[which]
+    if value and select("#", ...) == 1 then
+      if value == none then return false end
+      return value
+    end
+    value = ask(...)
+    if select("#", ...) == 1 and value ~= nil and (math.type(which) == "integer" or type(which) == "userdata") then
+      always[which] = value or none
+    end
+    return value
+  end
+end
 -- Whether there is such a tile never changes.
 local tiles, far_tile = {}, civ.getTile
 civ.getTile = function(...)
   local x, y, z = ...
+  local known = tiles[z]
+  known = known and known[y]
+  known = known and known[x]
+  if known ~= nil and select("#", ...) == 3 then return known or nil end
   if select("#", ...) ~= 3 or math.type(x) ~= "integer" or math.type(y) ~= "integer" or math.type(z) ~= "integer"
     or x < 0 or y < 0 or z < 0 or x > 1023 or y > 1023 or z > 3
   then
     return far_tile(...)
   end
-  local at = (z << 20) + (y << 10) + x
-  local tile = tiles[at]
-  if tile == nil then
-    tile = far_tile(x, y, z)
-    if tile == nil then return nil end
-    tiles[at] = tile
-  end
+  local tile = far_tile(x, y, z)
+  local map = tiles[z] or {}
+  tiles[z] = map
+  local row = map[y] or {}
+  map[y] = row
+  row[x] = tile or false
   return tile
 end
 civ.iterateCities, civ.iterateUnits = each "nextCity", each "nextUnit"

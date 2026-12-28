@@ -64,6 +64,9 @@ const problems=[];
  await until('turn '+last,t=>frame.turn>=t,Number(last),600000);
  console.log('turn',(await state()).turn,'after',((Date.now()-begun)/1000).toFixed(1),'s at the fastest speed');
  if(Number(last)>=111){await shot('6-result');console.log((await texts()).filter(t=>/Objectives|Victory|Defeat|Stalemate|Score|Counted|major/.test(t)).join('\n'));
+  // The result stays until it is answered.
+  await page.waitForTimeout(3000);if((await state()).turn>111)problems.push('it plays on behind the result');
+  await page.keyboard.press('Enter');
   await until('it plays on',()=>frame.turn>=113,null,120000);await shot('7-after')}
  const shown=await page.evaluate(()=>error.style.display==='block'?error.textContent:'');
  if(shown)problems.push('shown: '+shown);

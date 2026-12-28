@@ -35,5 +35,6 @@ What the lab player of the Fall of Rome came to, a line a game, from the lines i
 | `siege-b1-without`, `siege-b1-with` | 1125 to 1136 | the same among `builtin-1` |
 | `siege-mended` | 1101 to 1112 | the seats of Hannibal and Alexander again, after the slip at the edge of the map was mended |
 | `siege-all-without`, `siege-all-with` | 1101 to 1104 | `builtin-2` in every seat; lines of `examples/bot_audit` |
+| `ships-without`, `ships-with` | 1137 to 1148 | section 7: one seat by the sea among `original-units-1`, `builtin-2` without and with ships |
 
 `seconds` were taken on a machine that did other work as well. The lines of the parts say `builtin-2` for whatever parts were switched on; the switch is gone.

@@ -693,11 +693,12 @@ const cases = {
       return page.evaluate(() => begun.length);
     };
     assert.equal(await show(frame(2, "Two", { volume: 7, sounds: [cue(1, "old.wav"), cue(2, "early.wav")] })), 0);
-    assert.match(await page.locator("#error").textContent(), /^Sound begins with your first key/);
+    assert.match(await page.locator("#hint").textContent(), /Sound begins with your first key/);
+    assert.equal(await page.locator("#error").textContent(), "");
     host.state = frame(3, "Three", { volume: 7, sounds: [cue(2, "early.wav")] });
     await page.keyboard.press("c");
     await painted(page, 3);
-    assert.equal(await page.locator("#error").textContent(), "");
+    assert.equal(await page.locator("#hint").textContent(), "");
     const both = [cue(3, "a b.wav"), cue(4, "gone.wav")];
     assert.equal(await show(frame(4, "Four", { volume: 7, sounds: both })), 1);
     assert.deepEqual(await page.evaluate(() => begun[0]), [2, 2, 0.5]);
@@ -706,8 +707,15 @@ const cases = {
     assert.equal(await show(frame(6, "Six", { volume: 0, sounds: [cue(5, "a b.wav")] })), 1);
     assert.equal(await show(frame(7, "Seven", { volume: 7, sounds: [cue(6, "a b.wav")] })), 2);
     assert.deepEqual(host.sounds, ["a b.wav", "gone.wav"]);
+    // What goes on and on begins once and stops when the frame names it no more.
+    const drums = { drums: cue(7, "a b.wav"), volume: 7 };
+    assert.equal(await show(frame(8, "Eight", drums)), 3);
+    assert.equal(await show(frame(9, "Nine", drums)), 3);
+    assert.equal(await page.evaluate(() => drums.source.loop), true);
+    assert.equal(await show(frame(10, "Ten", { volume: 7 })), 3);
+    assert.equal(await page.evaluate(() => drums), null);
     for (const [i, odd] of [{ volume: "loud" }, { sounds: 5, volume: 7 }, { sounds: [null], volume: 7 }, {}].entries())
-      assert.equal(await show(frame(8 + i, `Odd ${i}`, odd)), 2);
+      assert.equal(await show(frame(11 + i, `Odd ${i}`, odd)), 3);
     assert.deepEqual(host.errors, []);
   },
 

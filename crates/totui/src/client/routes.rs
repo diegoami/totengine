@@ -477,7 +477,7 @@ impl Client {
                 self.status = if self.view().is_some_and(|v| v.game_over.is_none()) {
                     result::PLAY_GOES_ON.into()
                 } else {
-                    "Game over. Save a checkpoint, load a game or start a new game.".into()
+                    self.game_over_line().into()
                 };
                 true
             }

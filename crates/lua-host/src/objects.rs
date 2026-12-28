@@ -4,9 +4,7 @@
 
 use engine::several_maps::row_on;
 use engine::WorldState;
-use mlua::{
-    Error, Lua, MetaMethod, Result, Table, UserData, UserDataMethods, UserDataRegistry, Value,
-};
+use mlua::{Error, Lua, Result, Table, UserData, UserDataRegistry, Value};
 use tot_kit::Rules;
 
 use crate::cells::{self, column as c};
@@ -177,9 +175,8 @@ impl UserData for Obj {
                 lua.named_registry_value::<Table>(META)?.get::<Value>(name)
             });
         }
-        registry.add_meta_function(MetaMethod::Eq, |_, (a, b): (Value, Value)| {
-            Ok(object(&a).is_some() && object(&a) == object(&b))
-        });
+        // No `__eq`: there is one value for each object ([`wrap`]), so two of them are never the same thing. Warring States
+        // compares a million times a round.
     }
 }
 
@@ -1081,12 +1078,9 @@ pub fn set(
                 _ => return refused(),
             };
             let amount = number()?;
-            shared.write_cell(
-                "TERRAIN",
-                yield_row(&shared.rules(), w, (map, kind, resource)),
-                column,
-                amount.to_string(),
-            );
+            // Found first: the rules are copied to be changed while somebody else holds them.
+            let row = yield_row(&shared.rules(), w, (map, kind, resource));
+            shared.write_cell("TERRAIN", row, column, amount.to_string());
         }
         Obj::BaseTerrain { map, kind } => {
             let row = ground_row(map, kind);

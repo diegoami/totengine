@@ -8,6 +8,7 @@
 //! [`Closer`]: crate::player::Closer
 //! [`Player::looks_closer`]: crate::player::Player::looks_closer
 
+use crate::air::{FLAG_CARRIER, FLAG_SUBMARINE};
 use crate::combat::{
     battle_firepower, DOMAIN_AIR, DOMAIN_SEA, FLAG_AEGIS, FLAG_CAN_ATTACK_AIR, FLAG_NEGATES_WALLS,
     FLAG_ONE_SHOT,
@@ -33,6 +34,8 @@ pub(crate) struct Kind {
     /// Turns aloft; none for a helicopter.
     pub(crate) range: u8,
     flags: u32,
+    /// How many soldiers a ship carries; aircraft and missiles have ships of their own.
+    pub(crate) hold: i32,
     /// Used up by its attack.
     pub(crate) one_shot: bool,
     /// City walls do not help against it.
@@ -73,6 +76,11 @@ impl Odds {
                 role: rules.unit_role(t).unwrap_or(0),
                 range: byte(rules.unit_range(t)) as u8,
                 flags,
+                hold: if flags & (FLAG_CARRIER | FLAG_SUBMARINE) == 0 {
+                    byte(rules.unit_hold(t))
+                } else {
+                    0
+                },
                 one_shot: flags & FLAG_ONE_SHOT != 0,
                 past_walls: flags & FLAG_NEGATES_WALLS != 0,
             }
@@ -172,7 +180,7 @@ impl Odds {
     }
 
     /// How the ground helps a defender.
-    fn ground(&self, obs: &Observation, at: (u16, u16)) -> i32 {
+    pub(crate) fn ground(&self, obs: &Observation, at: (u16, u16)) -> i32 {
         let i = obs.index(at.0.into(), at.1.into());
         i.and_then(|i| obs.seen[i]).map_or(2, |t| {
             let kind = self.ground.get(usize::from(t.terrain)).copied();

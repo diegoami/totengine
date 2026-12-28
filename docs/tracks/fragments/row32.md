@@ -195,3 +195,9 @@ Rows for `docs/evidence/mutations/README.md` (the first is there with 9):
 - **`^` at the start of a line** of the game's texts is a mark for the layout and is never drawn. *Static*: the box's text routine `0x5585f7` takes one or two of them off (`0x55869e..0x5586cb`); `^` gives the line a line of its own, `^^` centres it as well (`0x559bd3`, `0x559c3e`).
   The watched game's card, the log and the ordinary event box all drew it; none does now. Centring is not done: our boxes set every line at the left.
 - **"The Tribe Gallic Warriors"** reads "Tribe Gallic Warriors": an adjective of a scenario's name table loses its article before a unit. The result box keeps the table's words.
+
+### The guide's tables, 2026-12-28
+
+For the changelog: *The scenario guide's tables are played again on the final rules: 30 scenarios that set objectives, 24 games a line-up; The Rise of Rome and World War One are new. Scenarios whose author asks for ToTPP's rules bear a †. A game of Hannibal that the author's own event ends when Hannibal falls counts as lost.*
+
+Counted on `4d5b8244`. Hannibal, Ancient Empires 1200 BC, the Crusades and the Roman Civil Wars were counted on `a3dc3a50`, for a correction changes their games. The other 26: three seeds a line-up on both commits, 270 games, all the same. All 64 games the page names were replayed on `ed19ae1f`. `builtin-2` has no rows yet.

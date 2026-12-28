@@ -22,6 +22,8 @@ struct Voice {
     wait: u64,
     /// Where in the sound it is, in frames of its own.
     at: f64,
+    /// It begins again at its end, until it is taken away.
+    again: bool,
 }
 
 struct Mixer {
@@ -35,10 +37,19 @@ struct Mixer {
 
 impl Mixer {
     fn add(&mut self, pcm: Arc<Pcm>, after: u32) {
-        if self.voices.len() < VOICES {
-            let wait = (f64::from(after) / 1000. * self.rate) as u64;
-            self.voices.push(Voice { pcm, wait, at: 0. });
+        if self.voices.iter().filter(|v| !v.again).count() < VOICES {
+            self.voice(pcm, after, false);
         }
+    }
+
+    fn voice(&mut self, pcm: Arc<Pcm>, after: u32, again: bool) {
+        let wait = (f64::from(after) / 1000. * self.rate) as u64;
+        self.voices.push(Voice {
+            pcm,
+            wait,
+            at: 0.,
+            again,
+        });
     }
 }
 
@@ -57,6 +68,9 @@ impl AudioCallback for Mixer {
                 if voice.wait > 0 {
                     voice.wait -= 1;
                     continue;
+                }
+                if voice.again && voice.at >= last as f64 {
+                    voice.at -= last as f64;
                 }
                 let frame = voice.at as usize;
                 if frame >= last {
@@ -81,8 +95,9 @@ impl AudioCallback for Mixer {
             }
             pair.iter_mut().for_each(|sample| *sample *= self.held);
         }
-        self.voices
-            .retain(|v| (v.at as usize) < v.pcm.samples.len() / usize::from(v.pcm.channels));
+        self.voices.retain(|v| {
+            v.again || (v.at as usize) < v.pcm.samples.len() / usize::from(v.pcm.channels)
+        });
     }
 }
 
@@ -91,6 +106,8 @@ pub(super) struct Speaker {
     device: Option<AudioDevice<Mixer>>,
     failed: bool,
     heard: u64,
+    /// The number of what goes on and on.
+    drums: Option<u64>,
 }
 
 impl Speaker {
@@ -100,6 +117,7 @@ impl Speaker {
             device: None,
             failed: false,
             heard: 0,
+            drums: None,
         }
     }
 
@@ -124,6 +142,7 @@ impl Speaker {
     pub(super) fn hear(
         &mut self,
         cues: &[SoundCue],
+        drums: Option<&SoundCue>,
         volume: u8,
         mut sound: impl FnMut(&str) -> Option<Arc<Pcm>>,
     ) -> Option<String> {
@@ -140,8 +159,12 @@ impl Speaker {
         let fresh: Vec<_> = fresh
             .filter_map(|c| Some((sound(&c.name)?, c.after)))
             .collect();
+        let drums = drums.filter(|_| volume > 0);
+        let change = drums.map(|d| d.serial) != self.drums;
+        let drums = drums.filter(|_| change);
+        let beat = drums.and_then(|d| Some((sound(&d.name)?, d.after)));
         if self.device.is_none() {
-            if fresh.is_empty() {
+            if fresh.is_empty() && beat.is_none() {
                 return None;
             }
             match self.open() {
@@ -154,6 +177,13 @@ impl Speaker {
         }
         let mut mixer = self.device.as_mut()?.lock();
         mixer.gain = gain;
+        if change {
+            self.drums = drums.map(|d| d.serial);
+            mixer.voices.retain(|v| !v.again);
+            if let Some((pcm, after)) = beat {
+                mixer.voice(pcm, after, true);
+            }
+        }
         for (pcm, after) in fresh {
             mixer.add(pcm, after);
         }
@@ -224,6 +254,21 @@ mod tests {
         m.add(pcm(44_100, 1, &[16_384; 2]), 0);
         m.callback(&mut out);
         assert!((peak(&out) - 0.5).abs() < 0.001, "{out:?}");
+    }
+
+    #[test]
+    fn drums_go_on_beside_the_five_until_they_are_taken_away() {
+        let mut m = mixer();
+        m.voice(pcm(44_100, 1, &[8192, 16_384, 0]), 0, true);
+        for _ in 0..6 {
+            m.add(pcm(44_100, 1, &[0; 2]), 0);
+        }
+        assert_eq!(m.voices.len(), VOICES + 1);
+        let mut out = [0.; 14];
+        m.callback(&mut out);
+        let left: Vec<f32> = out.iter().step_by(2).copied().collect();
+        assert_eq!(left, [0.25, 0.5, 0., 0.25, 0.5, 0., 0.25]);
+        assert_eq!(m.voices.len(), 1);
     }
 
     #[test]

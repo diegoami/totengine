@@ -294,6 +294,9 @@ pub struct Frame {
     /// The last sounds (#322): an adapter plays those above the last number it has heard.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub sounds: Vec<sound::SoundCue>,
+    /// One that goes on and on, from `after` its first appearance until it is here no more.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub drums: Option<sound::SoundCue>,
     /// How loud, 0 (off) to 10.
     pub volume: u8,
 }
@@ -872,6 +875,30 @@ struct Loaded {
     city_styles: engine::city_look::CityStyles,
     /// The second map's look and on, in a game on several.
     others: Vec<maps::Look>,
+    /// The events that had led on in the author's files when their names and pictures were taken last, and what they took
+    /// the place of ([`Client::sync_files`]).
+    files_shown: Option<Vec<usize>>,
+    first_files: Option<FirstFiles>,
+}
+
+/// What a game began with that its author's next files have replaced on the screen.
+struct FirstFiles {
+    rules: tot_kit::Rules,
+    sheets: Vec<(&'static str, image::RgbaImage)>,
+}
+
+impl Loaded {
+    /// The Rules and pictures the game began with, to go on from them or to begin it again.
+    fn show_first_files(&mut self) {
+        if let Some(first) = self.first_files.take() {
+            self.resources.rules = first.rules;
+            for (key, sheet) in first.sheets {
+                self.resources.sheets.insert(key.into(), sheet);
+            }
+            // Whatever is shown next is made anew.
+            self.files_shown = Some(vec![usize::MAX]);
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -965,6 +992,10 @@ pub struct Client {
     event_seen: u64,
     /// A scenario has begun and its opening is not read yet.
     opening: bool,
+    /// The author's last words and their turn, for the end of the game; and whether that end has been shown.
+    last_words: Option<(i16, String)>,
+    words_end: Option<(i16, String)>,
+    end_shown: bool,
     /// The turn's news of meltdowns and warming, waiting for its one box.
     news: Vec<String>,
     /// How much of the engine's news of the other civs' moves has been taken up, and what still waits for its
@@ -1100,6 +1131,9 @@ impl Client {
             dispatches: Vec::new(),
             event_seen: 0,
             opening: false,
+            last_words: None,
+            words_end: None,
+            end_shown: false,
             saves,
             options,
             hearing: Default::default(),
@@ -1217,6 +1251,8 @@ impl Client {
             session,
             identity,
             scenario_snapshot: None,
+            files_shown: None,
+            first_files: None,
             city_styles: Default::default(),
             others: Vec::new(),
         });
@@ -1412,6 +1448,8 @@ impl Client {
         self.ground_shown.clear();
         self.event_seen = 0;
         self.opening = false;
+        (self.last_words, self.words_end) = (None, None);
+        self.end_shown = false;
         self.hearing.forget();
         self.news.clear();
         self.dispatch_seen = 0;
@@ -1440,6 +1478,15 @@ impl Client {
                     turn,
                     format!("Event: {}", first.unwrap_or("(empty message)")),
                 ));
+                // The engine's own words for the end stand on its screen ([`result`]).
+                if t.starts_with(engine::events::ENDGAME_SAID) {
+                    // Other events of the turn may still speak; the words before this are those of the end.
+                    self.words_end = self.words_end.take().or(self.last_words.clone());
+                    continue;
+                }
+                if !t.starts_with("Video not played") {
+                    self.last_words = Some((turn, t.clone()));
+                }
                 self.event_boxes
                     .push((t.clone(), pictures.unwrap_or_default()));
             }
@@ -1517,6 +1564,7 @@ impl Client {
         self.open_news(&v);
         self.sync_event_boxes(&v);
         self.read_the_opening(&v);
+        self.sync_event_end(&v);
         if !new {
             return;
         }
@@ -1992,14 +2040,6 @@ impl Client {
                 if matches!(command, Command::Pillage { .. }) {
                     self.pillage_order_refusal(error);
                 }
-                if [
-                    engine::movement::ZONE_REFUSED,
-                    engine::movement::CLOSED_REFUSED,
-                ]
-                .contains(&error)
-                {
-                    self.cue(sound::Cue::Step(true));
-                }
                 if error == engine::movement::ZONE_REFUSED {
                     self.open_zone_box();
                 }
@@ -2196,12 +2236,16 @@ impl Client {
         }
         let result = self.handle(input.clone(), id);
         self.tell_of_unit();
+        self.sync_files();
         self.sync_ground();
         if was_overlay && self.modal.is_none() && !self.city_open {
             self.focus_end_if_idle();
         }
         // UI errors are shown and acknowledged; retrying one cannot change state.
         if let Err(error) = &result {
+            if sound::REFUSED.contains(&error.as_str()) {
+                self.hearing.cue(sound::Cue::Step(true));
+            }
             if error == engine::human::EXPERIMENTAL_CHANGED {
                 // Too long for the line at the foot, and the box that was open covers it.
                 self.open(Modal::Notice {
@@ -2904,6 +2948,7 @@ impl Client {
                 self.report_return_after_city();
             }
             Action::CityPanel(panel) => {
+                self.cue(sound::Cue::Look);
                 self.city_panel = panel;
                 self.city_panel_page = 0;
                 self.specialist_page = false;
@@ -2929,6 +2974,7 @@ impl Client {
                 });
             }
             Action::CityStep(delta) => {
+                self.cue(sound::Cue::Look);
                 self.close_city_production()?;
                 let v = self.view().ok_or("No running game")?;
                 let at = v
@@ -3618,6 +3664,8 @@ impl Client {
                                 identity,
                                 session,
                                 scenario_snapshot: None,
+                                files_shown: None,
+                                first_files: None,
                                 city_styles: Default::default(),
                                 others: Vec::new(),
                             });
@@ -5446,6 +5494,7 @@ impl Client {
                 tips: Vec::new(),
                 route: Vec::new(),
                 sounds: Vec::new(),
+                drums: None,
                 volume: 0,
             };
         }
@@ -6019,6 +6068,7 @@ impl Client {
             tips,
             route,
             sounds: self.cues(),
+            drums: self.drums(),
             volume: self.loudness(),
         }
     }

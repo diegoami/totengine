@@ -317,6 +317,14 @@ Pull request 944 merged: sound in both clients, chosen as the original chooses i
 
 Pull request 945 merged: Midgard on all four maps, with our bots or the original's AI. Gate at 9c9d64cd: Rust 1738 passed, 0 failed, 29 ignored; desktop 356 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Warring States offers the original's AI too.
 
+Pull request 946 merged: a test sound, a limit on loudness, and Hannibal won on its author's road. Gate at 1e92dc50: Rust 1738 passed, 0 failed, 29 ignored; desktop 357 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The road's judgement on fresh seeds is still to be played.
+
+Pull request 947 merged: scenarios with scripts twice as fast; Hannibal's road won by hand. Gate at 7ae3acc2: Rust 1744 passed, 0 failed, 29 ignored; desktop 357 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The plan stands in docs/play/hannibal/road-diary.md.
+
+Pull request 948 merged: scenarios that change during the game change their looks too. Gate at 35ac61df: Rust 1746 passed, 0 failed, 29 ignored; desktop 359 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. A House Divided has snow in January.
+
+Pull request 949 merged: the end of a scenario on a screen of its own, and more sounds. Gate at 86e4ea4c: Rust 1750 passed, 0 failed, 29 ignored; desktop 364 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The author's own words come first.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

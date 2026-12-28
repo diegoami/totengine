@@ -4252,6 +4252,11 @@ impl Client {
             // The original refuses this without a message (#564).
             return Err("Ground units cannot attack at sea.".into());
         }
+        let rules = &self.loaded.as_ref().unwrap().resources.rules;
+        if enemy && rules.unit_attack(u.type_id as usize) == Some(0) {
+            // The game would refuse it without a reason, after the box had asked for it.
+            return Err("This unit cannot attack.".into());
+        }
         let amphibious = self
             .loaded
             .as_ref()
@@ -5892,7 +5897,8 @@ impl Client {
         } else {
             self.opponent_work_running()
         };
-        if advancing && !watching {
+        // An open box or the city window has the place; the band says the same.
+        if advancing && !watching && self.modal.is_none() && !self.city_open {
             let start = draws.len();
             style::modal(&mut draws, 212., 360., 460., 52., self.loaded.is_some());
             draws.push(text(

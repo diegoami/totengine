@@ -83,6 +83,7 @@ pub(super) fn order_text(orders: u8) -> &'static str {
         8 => "Transform",
         9 => "Pollution",
         10 => "Airbase",
+        11 => "Transporter",
         order if order & 0x0f == 12 => "Go To",
         _ => "\u{2014}",
     }
@@ -318,12 +319,21 @@ impl Client {
         let mut items = self.all_menu_items(m);
         // What only a game on several maps has.
         let more = match m {
-            2 => Some(("Center View", "Next Map", ".", Action::NextMap)),
-            // The original's name and key for it.
-            3 => Some(("Airlift", "Move To Another World", "N", Action::Crossing)),
-            _ => None,
+            2 => vec![("Center View", "Next Map", ".", Action::NextMap)],
+            // The original's names and keys for them, but that it says "Teleporter" here and "transporter" in its boxes.
+            3 => vec![
+                ("Airlift", "Move To Another World", "N", Action::Crossing),
+                (
+                    "Build Airbase",
+                    "Build Transporter",
+                    "Q",
+                    Action::BuildTransporter,
+                ),
+            ],
+            _ => Vec::new(),
         };
-        if let Some((after, label, key, action)) = more.filter(|_| self.maps() > 1) {
+        let several = self.maps() > 1;
+        for (after, label, key, action) in more.into_iter().filter(|_| several) {
             let at = items.iter().position(|i| i.label == after);
             let at = at.map_or(items.len(), |i| i + 1);
             // An order waits for the person's turn and a unit, as the one before it does.
@@ -1300,7 +1310,7 @@ impl Client {
                 .flatten()
                 .map_or_else(
                     || "Terrain".into(),
-                    |tile| tips::ground_name(rules, tile.terrain),
+                    |tile| self.ground_words(tile.terrain, (u.x, u.y)),
                 );
             draws.push(rect(x + 10., y + 28., 30., 4., style::INSET));
             if let Some((_, hp, max)) = v
@@ -1384,12 +1394,8 @@ impl Client {
                     style::TYPE_SMALL,
                     style::TEXT_BRIGHT,
                 ));
-                let rules = self.rules_here();
-                if let (Some(tile), Some(rules)) = (
-                    o.seen.get(paths::stored(o, tx, ty)).copied().flatten(),
-                    rules,
-                ) {
-                    let mut parts = vec![tips::ground_name(rules, tile.terrain)];
+                if let Some(tile) = o.seen.get(paths::stored(o, tx, ty)).copied().flatten() {
+                    let mut parts = vec![self.ground_words(tile.terrain, (tx, ty))];
                     if tile.river {
                         parts.push("River".into());
                     }

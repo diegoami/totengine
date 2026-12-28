@@ -818,3 +818,122 @@ fn installed_starts_are_drawn_by_lot() {
         assert_eq!(by_lot, seen, "{path}");
     }
 }
+
+/// The seasons of the Korean War Alpha go by the turn, as its author's text says, from the summer's Rules on; and a saved game
+/// is in the same season.
+#[test]
+fn installed_seasons_come_by_the_turn() {
+    let path = "Scenario/League/The_Korean_War_Alpha/Korea.scn";
+    let Some(home) = installed(path) else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let client = || seeded_client(home.clone(), scratch.path().join("saves"));
+    let mut c = client();
+    c.pick_scenario(path).unwrap();
+    assert!(!choice(&c)
+        .preflight
+        .gaps
+        .join(" ")
+        .contains("during the game"));
+    c.action(Action::WatchScenario).unwrap();
+    let hills = |l: &Loaded| l.session.rules_in_force().sections["TERRAIN"].rows[4][1].clone();
+    let l = c.loaded.as_mut().unwrap();
+    assert!(l.resources.sources["rules"]
+        .relative
+        .ends_with("/sRules.txt"));
+    let mut seen = vec![(1, hills(l))];
+    while l.session.view().observation.turn < 38 && l.session.advance(1) > 0 {
+        let now = hills(l);
+        if now != seen.last().unwrap().1 {
+            seen.push((l.session.view().observation.turn, now));
+        }
+    }
+    let seen: Vec<_> = seen
+        .iter()
+        .map(|(turn, cost)| (*turn, cost.trim()))
+        .collect();
+    let seasons = [
+        (1, "2"),
+        (7, "4"),
+        (13, "2"),
+        (19, "4"),
+        (25, "2"),
+        (31, "4"),
+        (37, "2"),
+    ];
+    assert_eq!(seen, seasons);
+    // A person's game, played to the first winter and loaded.
+    let mut c = client();
+    c.pick_scenario(path).unwrap();
+    button(&mut c, "Begin");
+    let text = c.checkpoint().unwrap();
+    let mut again = client();
+    let origin = HumanSession::checkpoint_scenario(&text).unwrap();
+    again.restore_scenario(&origin, &text).unwrap();
+    assert_eq!(again.checkpoint().unwrap(), text);
+}
+
+/// Kyokujitsu: fourteen parts, each with its events, its Rules and its pictures, on all four maps from the start. The later ones
+/// come by the turn; the first five end by what the player has done.
+#[test]
+fn installed_kyokujitsu_goes_through_its_parts() {
+    let folder = "Scenario/League/Kyokujitsu_beta_kjitsu";
+    let path = format!("{folder}/kjitsu.SCN");
+    let Some(home) = installed(&path) else {
+        return;
+    };
+    let (resources, files) = Resources::load_scenario(Path::new(&home), &path).unwrap();
+    let (parts, _) = files.parts_in_force().expect("its parts");
+    assert_eq!(parts.len(), 14);
+    let ends = |k: usize| parts[k].ends.iter().map(|e| (e.after, e.to));
+    for (k, part) in parts.iter().enumerate() {
+        let events = part.events.as_ref().unwrap();
+        // Every message that calls for the next part, and no other event, leads to it.
+        let says = format!("part {}", k + 2);
+        let asks = |n: &usize| {
+            let text = format!("{:?}", events.events[*n].actions).to_lowercase();
+            text.contains("of kyokujitsu") && (text.contains(&says) || text.contains("part two"))
+        };
+        let asking: Vec<_> = (0..events.events.len()).filter(asks).collect();
+        let wanted: Vec<_> = asking.iter().map(|&n| (n, k + 1)).collect();
+        if k < 13 {
+            assert_eq!(ends(k).collect::<Vec<_>>(), wanted, "part {}", k + 1);
+        } else {
+            assert_eq!(ends(k).count(), 0);
+        }
+    }
+    drop(resources);
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
+    c.pick_scenario(&path).unwrap();
+    assert!(choice(&c).all_maps);
+    c.action(Action::WatchScenario).unwrap();
+    c.sync_files();
+    let shows = |c: &Client, key: &str, file: &str| {
+        let folder = Path::new(&home).join(folder);
+        let mut files = std::fs::read_dir(folder).unwrap().flatten();
+        let file = files.find(|f| f.file_name().eq_ignore_ascii_case(file));
+        let own = std::fs::read(file.unwrap().path()).unwrap();
+        c.loaded.as_ref().unwrap().resources.sheets[key] == crate::resources::decode(&own).unwrap()
+    };
+    assert!(shows(&c, "units", "u1.bmp") && shows(&c, "terrain3", "sTerrain3.bmp"));
+    // Nobody at the computer takes Shanghai; then the file itself ends the game on turn 5. With the flag that its fall raises
+    // the second part begins, in winter.
+    const CHINESE: usize = 6;
+    let l = c.loaded.as_mut().unwrap();
+    while l.session.way().unwrap().part == 0 {
+        l.session.raise_flag_for_tests(CHINESE, 0);
+        assert!(l.session.advance(1) > 0 && l.session.view().game_over.is_none());
+    }
+    assert_eq!(l.session.view().observation.turn, 5);
+    c.sync_files();
+    assert!(shows(&c, "units", "u2.bmp") && shows(&c, "terrain3", "wTerrain3.bmp"));
+    // The start of the last part has its pictures too.
+    let path = format!("{folder}/kbrink.scn");
+    let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
+    c.pick_scenario(&path).unwrap();
+    c.action(Action::WatchScenario).unwrap();
+    c.sync_files();
+    assert!(shows(&c, "units", "u14.bmp") && shows(&c, "terrain1", "sTerrain1.bmp"));
+}

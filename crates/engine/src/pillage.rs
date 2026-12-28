@@ -447,6 +447,10 @@ impl WorldState {
         } else {
             auto_mask(type_id, self.map.improvements[i])
         };
+        if mask == TRANSPORTER {
+            // `0x4a3816`: gone at both ends.
+            self.take_transporter_away(at);
+        }
         let impr = self.map.improvements[i] & !mask;
         self.map.improvements[i] = impr;
         self.map.road[i] = impr & ROAD_BIT != 0;

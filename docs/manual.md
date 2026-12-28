@@ -780,8 +780,16 @@ is no way, the line at the bottom says why. The computer players find and use th
 (experimental) sends its units across by ones and twos, as chance and its plans for the land they stand on have it.
 A city builds nothing that its map does not let in.
 
-Not there yet: building a passage, which the original's AI does too, leaving a city by its own Transporter, and a Go
-To to another map. Loading a long game takes longer than on one map: about twenty seconds after 140 turns.
+**Q**, or **Orders > Build Transporter**, builds a passage: in Midgard the G Miner does so in four turns and the
+Dwarf in two, from the Surface World to the Underworld or back.
+The same place on the other map must be land too, without a city or somebody else's unit. The original's AI builds
+them as well. Who pillages a passage or founds a city on it destroys both ends.
+
+One thing differs from the original on purpose. Midgard's file has all its units and cities stand on ground that belongs
+to nobody. Until somebody moves there, the original sees no zone of control around such a unit, and a single defeat
+costs such a city its whole garrison. ToTEngine plays as if the ground were marked rightly.
+
+Not there yet: leaving a city by its own Transporter, and a Go To to another map. Loading a long game takes longer than on one map: about twenty seconds after 140 turns.
 
 Barbarians act in every game: they march, take cities and spoil land.
 Before one walks into a city of yours that has no unit in it, their
@@ -827,9 +835,14 @@ events says so. A game saved before this was built goes on as it began.
   with each part, and from part two on Hannibal's death loses the war.
 - **Six Days and Six Hours** (1967) has four parts: the Six-Day War, the years of
   attrition, and the war of 1973 in two.
+- **Kyokujitsu** has fourteen parts of four months, from July 1937 to the end of
+  1941, on four maps. Each of the first five asks for something: in the first,
+  Shanghai has to fall by turn 5, or the game is lost. From the sixth on they
+  follow by the calendar. Play the army or the navy of Japan; the computer has the
+  other.
 - **Dictator VII** has eleven seasons, each with its own events and rules.
-- **A House Divided**, **Germanicus**, **Fortress Europe**, the **Korean War
-  Redux** and **Burma** go from summer to winter rules or from the dry season to
+- **A House Divided**, **Germanicus**, **Fortress Europe**, the **Korean War**
+  (Redux and Alpha) and **Burma** go from summer to winter rules or from the dry season to
   the monsoon and back, the **Battle of France** through four stages, and
   **Vietnam** follows what South Vietnam decides. The ground can cost more in
   winter and units can lose strength. What a unit has already spent of its
@@ -839,8 +852,6 @@ The names and pictures change with them: snow on the ground, and units that
 look as their author drew them for that year. In Fortress Europe the winter of
 November 1943 comes on turn 19, as its file has it.
 
-A few scenarios of this kind play only their first part yet. The first lines of
-the start box say so.
 
 Some folders have several events files, `Events.txt`, `Events2.txt` and so on,
 so that games go differently: the later airborne landings of **Operation Market

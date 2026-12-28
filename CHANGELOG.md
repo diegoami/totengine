@@ -7,6 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Passages between the maps**: in games on all maps Settlers who may build transporters (Midgard's G Miner and Dwarf) do so with **Q**, and the original's AI does too. Passages are drawn; before, they were on no map. Pillaging one, or founding a city there, removes it at both ends.
 - `tools/stored_values.py` holds what scenario files store of their cities against the engine and against the original's own routines: 82,548 of 82,845 values are equal.
 - **Hannibal's road, judged**: a program won 24 of 24 fresh games by the author's own ending, counted by replay, and 22 of 24 in a second run by the letter of its criterion (`docs/play/hannibal/road.md`).
 - **Midgard on all four maps**, by you and by the computer players, who cross between the worlds. The start box offers all maps or the first alone, and as opponents our own or, as an experiment, the original's AI; Warring States offers it too. Watched games of both play with the original's AI by default. Not yet: building a passage, and leaving a city by its own Transporter.
@@ -80,6 +81,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **Kyokujitsu goes through its fourteen parts by itself**, on all four maps, and has its own pictures; it was shown with those of the science-fiction game. The start box says what its first part asks for.
+- **The Spanish Civil War and the Korean War Redux have their own grounds**: ToTPP lets a scenario have any number from 11 to 16, and ToTEngine knew the two ends alone. New games read their special resources from the right rows; the pictures of ground, roads and towns are whole.
+- **The Korean War Alpha** changes with the seasons by itself, on the turns its ReadMe gives.
 - In new games specialists beyond a city's sixteenth bring in nothing, and advances do not make the barbarians' temples, cathedrals and colosseums work, as in the original.
 - In new games of scenarios with ships of unusual roles, Hannibal and Constantine among them, the original's AI orders these ships too. Before, our own simple AI did.
 - In new games a submarine is turned back from units on land, ports included, as in the original. The flag also stops a scenario's land units and aircraft that have it, such as the Scout of the Fall of Rome.
@@ -164,6 +168,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Special resources are on the map**: whales, wheat, coal, gold and the others, in both clients and in the city window; no version drew them before. So are villages, the shield on grassland and the palisade before your fortified units. The panel, the foot line and the tooltips name them ("Ocean, Whales"). `docs/map-pictures.md` lists what is drawn and what is not yet.
 - A scenario's title picture stands beside its author's introduction. The start screen has the original's sound until a game begins; Game > Pick Music chooses a piece.
 - **The box before a scenario begins** has the scenario's name, its author's introduction, the sides and a large button to begin. Options and what is different from the original have pages of their own. Game > About This Scenario shows the introduction again.
 - **Recorded games keep playing on later builds**: a recording names the corrections of the engine it was played by, and `--replay` and `seat.py` ask for no others.

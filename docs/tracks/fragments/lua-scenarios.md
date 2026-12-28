@@ -414,6 +414,13 @@ asking for water, as the original's rule for forests does (*native probe*, `tool
 than eleven grounds: Caesar, Napoléon, Hannibal and Warring States among those looked at. Only Caesar (Grassland, all three columns) and the fourth
 map of Warring States name one of the five; elsewhere it is the work on the further grounds that is new. Older games go on as they began.
 
+Held against the original with ToTPP's own patch for more grounds (`tools/totpp_work_check.py`, *native probe*, 1,680 contexts over a drawn table of
+sixteen grounds, `docs/evidence/totpp-work-vectors.txt`): every refusal, every number of turns and every tile is the same. One thing is left as it was:
+where the column for transformation says "no", the original takes the order from Engineers and ends with ground 15, whatever that is;
+here the land stays as it is. `NumberOfTerrainTypes` of twelve to fifteen counts as well (`Rules::grounds_in`).
+
+Watched games of 60 turns of Hannibal, all civs by `original-units-1`, `builtin-1` or `builtin-2`, go step for step as before.
+
 Not looked at: whether ToTPP's grounds 11 to 15 count in the computer's own choice of what to work on; ours reads their rows as it does the others.
 
 Mutations: `all-grounds`, `all-grounds-game`, `lua-in-hand`, `lua-in-hand-engine`, `lua-turn`, `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told`, `as-filed`, `as-filed-file`, `as-filed-rules`, `first-round` in `docs/evidence/mutations`.

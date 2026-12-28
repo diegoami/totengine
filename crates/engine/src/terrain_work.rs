@@ -13,8 +13,8 @@
 //!   job for every such unit when the work reaches the job's turns.
 //!
 //! Jobs: 4 fortress, 5 road/railroad, 6 irrigation/farmland, 7 mine,
-//! 8 transform, 9 pollution clean-up, 10 airbase. Job 11 (teleporter) needs
-//! multiple maps (#331) and is refused here.
+//! 8 transform, 9 pollution clean-up, 10 airbase, and in games on all maps
+//! 11, a transporter ([`crate::map_building`]), which has a command of its own.
 
 use tot_kit::Rules;
 
@@ -27,6 +27,7 @@ pub const MINE: u8 = 7;
 pub const TRANSFORM: u8 = 8;
 pub const POLLUTION: u8 = 9;
 pub const AIRBASE: u8 = 10;
+pub const TRANSPORTER: u8 = 11;
 
 /// Advances the command checks (`0x49c820`).
 pub const BRIDGE_BUILDING: u8 = 7;
@@ -88,8 +89,10 @@ pub(crate) fn terrain_rows_from(rules: &Rules, first: usize) -> Vec<TerrainRow> 
     let Some(section) = rules.section("TERRAIN") else {
         return Vec::new();
     };
-    let sixteen = rules.all_grounds && crate::several_maps::sixteen_from(rules, first);
-    let grounds = if sixteen { 16 } else { 11 };
+    let grounds = match rules.all_grounds {
+        true => crate::several_maps::grounds_from(rules, first),
+        false => 11,
+    };
     section
         .rows
         .iter()
@@ -191,6 +194,9 @@ impl Refusal {
             "RAILROADS" => "a railroad needs Railroad",
             "FARMLAND" => "farmland needs Refrigeration",
             "ALREADYAIR" => "there is already an airbase here",
+            "ALREADYTRANSPORTER" => "there is already a transporter here",
+            "NOLINK" => "from this map the unit can build no transporter",
+            "NOPLACE" => "at this place on the other map no transporter can stand",
             "ALREADYROAD" => "there is already a railroad here",
             "ALREADYMINING" => "there is already a mine here",
             "ALREADYFARMLAND" => "there is already farmland here",
@@ -236,6 +242,17 @@ pub fn job_refusal(
             }
             if tile.airbase() {
                 return refuse("ALREADYAIR");
+            }
+            if tile.polluted() {
+                return refuse("POLLUTED");
+            }
+        }
+        TRANSPORTER => {
+            if tile.city || tile.fortress_alone() || tile.airbase() || tile.ocean() {
+                return refuse("CANTIMPROVE");
+            }
+            if tile.improvements & 0x82 == 0x82 {
+                return refuse("ALREADYTRANSPORTER");
             }
             if tile.polluted() {
                 return refuse("POLLUTED");
@@ -396,7 +413,7 @@ pub fn job_completion(
 
 /// Whether these orders are a terrain job this module runs.
 pub fn is_job(orders: u8) -> bool {
-    (FORTRESS..=AIRBASE).contains(&orders)
+    (FORTRESS..=TRANSPORTER).contains(&orders)
 }
 
 /// Native water-source neighbours `0x5d15ec/0x5d15f4`.
@@ -450,10 +467,13 @@ impl WorldState {
                 advance: None,
             })?;
         let (x, y, type_id) = (u.x, u.y, u.type_id);
-        let tile = self.job_tile(x, y).ok_or(Refusal {
-            key: "CANTIMPROVE",
-            advance: None,
-        })?;
+        let tile = self
+            .job_tile(x, y)
+            .filter(|_| job != TRANSPORTER)
+            .ok_or(Refusal {
+                key: "CANTIMPROVE",
+                advance: None,
+            })?;
         let rows = terrain_rows_from(rules, crate::several_maps::ground_of(y));
         if let Some(refusal) = job_refusal(job, Worker::of(rules, type_id), tile, &rows, |a| {
             self.knows_advance(civ, a)
@@ -461,6 +481,53 @@ impl WorldState {
             return Err(refusal);
         }
         self.work_terrain_job(rules, unit, job);
+        Ok(())
+    }
+
+    /// Where a person's unit can build a transporter to from here, map by map: whether the place there is open, and of
+    /// which kinds (`0x548073` with job 11, `0x5733a0`).
+    pub(crate) fn transporters_to_build(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+    ) -> Result<Vec<crate::crossing::Buildable>, Refusal> {
+        let no = |key| Refusal { key, advance: None };
+        let u = (self.units.get(unit)).filter(|u| u.id != 0 && u.owner == civ);
+        let u = u.ok_or(no("not your unit"))?;
+        let tile = self.job_tile(u.x, u.y).ok_or(no("CANTIMPROVE"))?;
+        if self.map.maps() < 2 {
+            return Err(no("NOLINK"));
+        }
+        let worker = Worker::of(rules, u.type_id);
+        if let Some(refusal) = job_refusal(TRANSPORTER, worker, tile, &[], |_| true) {
+            return Err(refusal);
+        }
+        let maps = self.buildable(rules, unit);
+        if maps.is_empty() {
+            return Err(no("NOLINK"));
+        }
+        Ok(maps)
+    }
+
+    /// A person's unit begins a transporter to `map`.
+    pub(crate) fn start_transporter(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+        (map, kind): (usize, u8),
+    ) -> Result<(), Refusal> {
+        let maps = self.transporters_to_build(rules, civ, unit)?;
+        let to = maps.iter().find(|to| to.map == map && to.open);
+        if to.is_none_or(|to| !to.kinds.contains(&kind)) {
+            return Err(Refusal {
+                key: "NOPLACE",
+                advance: None,
+            });
+        }
+        self.to_build.insert(unit, kind << 4 | map as u8);
+        self.work_terrain_job(rules, unit, TRANSPORTER);
         Ok(())
     }
 
@@ -512,7 +579,12 @@ impl WorldState {
             let polluted = &mut self.warming.at(y).polluted;
             *polluted = polluted.wrapping_sub(1);
         }
-        let (terrain, imp) = job_completion(job, tile, &rows, |a| self.knows_advance(owner, a));
+        let (terrain, mut imp) = job_completion(job, tile, &rows, |a| self.knows_advance(owner, a));
+        if job == TRANSPORTER && !tile.city {
+            let aim = self.to_build.get(&unit).copied().unwrap_or(0);
+            self.put_transporter((x, y), usize::from(aim & 15), aim >> 4);
+            imp = (imp | 0x82) & !0x40;
+        }
         let i = self.map.stored_index(x, y).expect("job tile is on the map");
         self.map.terrain[i] = terrain;
         self.map.improvements[i] = imp;
@@ -538,14 +610,18 @@ mod tests {
     /// The derived Original terrain table the probe wrote into the vectors'
     /// header (numbers only; no Rules.txt is committed).
     fn rows() -> Vec<TerrainRow> {
-        let header = include_str!("../../../docs/evidence/terrain-work-vectors.txt")
-            .lines()
-            .next()
-            .unwrap();
-        let table = header.split(": ").nth(1).unwrap();
+        rows_of(ORIGINAL, 11)
+    }
+
+    const ORIGINAL: &str = include_str!("../../../docs/evidence/terrain-work-vectors.txt");
+    /// The same with ToTPP's sixteen grounds and its own patch (`tools/totpp_work_check.py`), over a drawn table.
+    const SIXTEEN: &str = include_str!("../../../docs/evidence/totpp-work-vectors.txt");
+
+    fn rows_of(text: &str, grounds: usize) -> Vec<TerrainRow> {
+        let table = text.lines().next().unwrap().split(": ").nth(1).unwrap();
         table
             .split_whitespace()
-            .take(11)
+            .take(grounds)
             .map(|row| {
                 let v: Vec<i32> = row.split(',').map(|n| n.parse().unwrap()).collect();
                 TerrainRow {
@@ -674,9 +750,8 @@ mod tests {
         }
     }
 
-    fn vectors() -> Vec<String> {
-        include_str!("../../../docs/evidence/terrain-work-vectors.txt")
-            .lines()
+    fn vectors(text: &str) -> Vec<String> {
+        text.lines()
             .filter(|l| !l.starts_with('#') && !l.is_empty())
             .map(String::from)
             .collect()
@@ -729,9 +804,14 @@ mod tests {
 
     #[test]
     fn job_command_matches_native_refusals_and_first_turn() {
-        let rows = rows();
+        for (text, grounds) in [(ORIGINAL, 11), (SIXTEEN, 16)] {
+            job_commands(text, &rows_of(text, grounds));
+        }
+    }
+
+    fn job_commands(text: &str, rows: &[TerrainRow]) {
         let mut checked = 0;
-        for line in vectors().iter().filter(|l| l.starts_with("job ")) {
+        for line in vectors(text).iter().filter(|l| l.starts_with("job ")) {
             let c = Case {
                 f: line.split_whitespace().collect(),
             };
@@ -740,7 +820,7 @@ mod tests {
             let advances = c.list(7);
             let knows = |a: u8| advances.contains(&i64::from(a));
             let w = worker(c.list(8)[0]);
-            let refusal = job_refusal(job, w, t, &rows, knows);
+            let refusal = job_refusal(job, w, t, rows, knows);
             let (orders, counter, terrain, imp, keys, asked) =
                 (c.n(11), c.n(12), c.n(13), c.n(14), c.f[15], c.f[16]);
             match refusal {
@@ -762,9 +842,9 @@ mod tests {
                     assert_eq!(keys, "-", "{line}");
                     // The first turn of work runs at once.
                     let gain: i64 = if w.engineer { 2 } else { 1 };
-                    let needed = job_turns(job, t, &rows, 20);
+                    let needed = job_turns(job, t, rows, 20);
                     if gain >= i64::from(needed) {
-                        let (nt, ni) = job_completion(job, t, &rows, knows);
+                        let (nt, ni) = job_completion(job, t, rows, knows);
                         assert_eq!((orders, counter), (255, 0), "{line}");
                         assert_eq!((terrain as u8 & 0x0f, imp as u8), (nt, ni), "{line}");
                     } else {
@@ -782,6 +862,10 @@ mod tests {
     /// header) and its four unit types: 0 Settlers, 1 Engineers (type id 1),
     /// 2 a non-settler, 3 Settlers role with @UNITS_ADVANCED G `0x20`.
     fn probe_rules() -> Rules {
+        rules_of(&rows())
+    }
+
+    fn rules_of(rows: &[TerrainRow]) -> Rules {
         let word = |v: i8| match v {
             -1 => "no".to_string(),
             -2 => "yes".to_string(),
@@ -798,7 +882,9 @@ mod tests {
             text += &format!("11111111,0,0,0,0,0,{flags}\n");
         }
         text += "\n@TERRAIN\n";
-        for (k, r) in rows().iter().enumerate() {
+        // A table of sixteen grounds is known by the rows of its resources, which are not asked for here.
+        let more = if rows.len() > 11 { 3 } else { 1 };
+        for (k, r) in (0..more).flat_map(|_| rows.iter().enumerate()) {
             text += &format!(
                 "{},{},1,0,0,0,{},1,{},0,{},1,{},0,{},no\n",
                 ABBREVIATIONS[k],
@@ -810,7 +896,9 @@ mod tests {
                 word(r.transform),
             );
         }
-        tot_kit::parse_rules(&text)
+        let mut rules = tot_kit::parse_rules(&text);
+        rules.all_grounds = rows.len() > 11;
+        rules
     }
 
     /// Every native `work` vector replayed through the production per-turn
@@ -819,8 +907,14 @@ mod tests {
     /// water test is not set up: neither the turns nor the completion read it.
     #[test]
     fn job_progress_matches_native_turns_and_completion() {
-        let rules = probe_rules();
-        assert_eq!(terrain_rows(&rules), rows());
+        for (text, grounds) in [(ORIGINAL, 11), (SIXTEEN, 16)] {
+            job_progress(text, &rows_of(text, grounds));
+        }
+    }
+
+    fn job_progress(text: &str, rows: &[TerrainRow]) {
+        let rules = rules_of(rows);
+        assert_eq!(terrain_rows(&rules), rows);
         for (k, expected) in [(0u8, false), (1, true), (2, false), (3, true)] {
             assert_eq!(Worker::of(&rules, k).engineer, expected, "type {k}");
             assert_eq!(Worker::of(&rules, k).settler, k != 2, "type {k}");
@@ -828,7 +922,7 @@ mod tests {
         let (x, y) = (2u16, 2u16);
         let mut checked = 0;
         let mut engineer_cases = 0;
-        for line in vectors().iter().filter(|l| l.starts_with("work ")) {
+        for line in vectors(text).iter().filter(|l| l.starts_with("work ")) {
             let c = Case {
                 f: line.split_whitespace().collect(),
             };

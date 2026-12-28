@@ -1,0 +1,37 @@
+[
+ [
+  "no resource is drawn",
+  "if details && find.resource > 0 {",
+  "if false {"
+ ],
+ [
+  "the other resource is drawn",
+  "\"special-{}-{}\",\n                tile.terrain, find.resource\n            ",
+  "\"special-{}-{}\",\n                tile.terrain, 3 - find.resource\n            "
+ ],
+ [
+  "the shield goes with the bare land's roads",
+  "if details && find.shield {",
+  "if details && find.shield && !bare {"
+ ],
+ [
+  "resources on a small map",
+  "if details && find.resource > 0 {",
+  "if find.resource > 0 {"
+ ],
+ [
+  "villages on the bare land",
+  "if find.village && buildings && !bare {",
+  "if find.village && buildings {"
+ ],
+ [
+  "no transporter",
+  "find.transporter.filter(|_| buildings && !bare)",
+  "find.transporter.filter(|_| false)"
+ ],
+ [
+  "the picture is a mark",
+  "a.sprites.contains_key(&name)",
+  "a.sprites.contains_key(\"none\")"
+ ]
+]

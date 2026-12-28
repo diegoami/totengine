@@ -55,18 +55,28 @@ impl Client {
         let Some(loaded) = &mut self.loaded else {
             return;
         };
-        let Some(way) = loaded.session.way() else {
-            return;
-        };
-        if loaded.files_shown.as_deref().unwrap_or_default() == way.events {
+        if loaded.scenario_snapshot.is_none() {
             return;
         }
+        // A scenario that begins with its last part has none to follow, and pictures all the same.
+        let way = loaded.session.way().unwrap_or(engine::file_sets::Way {
+            part: 0,
+            events: Vec::new(),
+            rules: None,
+        });
+        if loaded.files_shown.as_ref() == Some(&way.events) {
+            return;
+        }
+        let began = loaded.files_shown.is_none();
         loaded.show_first_files();
         loaded.files_shown = Some(way.events.clone());
         let resources = &mut loaded.resources;
         let start = resources.sources.get("scenario");
         let start = start.map_or("", |s| s.relative.rsplit('/').next().unwrap_or(""));
         let files = crate::resources::pictures_on(start, &way);
+        if began && way.events.is_empty() && files.is_none() {
+            return;
+        }
         let sheets = files.map(|f| resources.exchanged_pictures(Path::new(&home), f));
         let (sheets, mut trouble) = match sheets.transpose() {
             Ok(sheets) => (sheets.unwrap_or_default(), None),
@@ -331,6 +341,32 @@ impl Client {
         self.open(Modal::Crossing { unit, ways });
         // The only way is chosen already.
         self.choice = (open.len() == 1).then(|| open[0] as i32);
+        Ok(())
+    }
+
+    /// The original's "Build Teleporter" (`q`): asks where to, of the places where one can stand.
+    pub(super) fn open_transporter(&mut self) -> Result<(), String> {
+        let unit = self.active.ok_or("Select an own unit first")?;
+        let loaded = self.loaded.as_ref().ok_or("Start a game first")?;
+        let maps = loaded.session.transporters_to_build(unit)?;
+        // The original's two menus, of maps and of its three kinds, in one.
+        let several = |kinds: &[u8]| kinds.len() > 1;
+        let entries: Vec<(i32, String)> = (maps.iter().filter(|to| to.open))
+            .flat_map(|to| to.kinds.iter().map(move |&kind| (to, kind)))
+            .map(|(to, kind)| {
+                let mut label = self.map_name(to.map);
+                if several(&to.kinds) {
+                    label += &format!(", type {kind}");
+                }
+                (to.map as i32 | i32::from(kind) << 4, label)
+            })
+            .collect();
+        if entries.is_empty() {
+            return Err("at this place on the other map no transporter can stand".into());
+        }
+        let only = (entries.len() == 1).then(|| entries[0].0);
+        self.open(Modal::Transporter { unit, entries });
+        self.choice = only;
         Ok(())
     }
 }

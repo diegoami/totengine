@@ -11599,6 +11599,8 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 
 [`totpp-limits.json`](totpp-limits.json) (`tools/totpp_limits_check.py`): when a computer's civ stops building units, and whether closed ground is asked about for an aeroplane, under the library's rows.
 
+[`totpp-work.json`](totpp-work.json), [`totpp-work-vectors.txt`](totpp-work-vectors.txt) (`tools/totpp_work_check.py`): Settlers' and Engineers' work on ToTPP's sixteen grounds, with the library's own patch, 1,680 contexts. [Fragment](../tracks/fragments/lua-scenarios.md).
+
 `builtin-2` (`crates/engine/src/ai/second.rs`) is engine policy, not the original's AI: guards by the distance of the enemy, a map of steps to the nearest foreign city, attacks by the exact odds of the engine's battle, purchases at a person's price and conditions (`WorldState::hurry_price`). It is told only what its civ's player would see (`player::Closer`: damage bars, walls, objectives, prices of its own cities). Judged by engine runs; the original game was not run.
 
 [`ai-visit-land-roles.json`](ai-visit-land-roles.json) (`tools/ai_visit_staged_check.py`): 2,100 staged visits of land units with the roles 2, 3 and 4. [`totpp-limits.json`](totpp-limits.json) has the barbarians' limit of 16 units a landmass too. [Fragment](../tracks/fragments/land-roles.md).
@@ -11619,7 +11621,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 
 [`ai-map-way.json`](ai-map-way.json) and [`ai-map-way-vectors.txt`](ai-map-way-vectors.txt) (`tools/ai_map_way_check.py`): how the original's AI sends a unit to another map, 3,000 contexts; replayed by `native_ai_map_way_vectors`.
 
-[`ai-visit-maps.json`](ai-visit-maps.json) and [`ai-visit-maps-vectors.txt`](ai-visit-maps-vectors.txt) (`tools/ai_visit_maps_check.py`): 1,339 whole visits of the original's AI on Midgard's four maps, all equal, building transporters left out; replayed by `native_visits_on_every_map`.
+[`ai-visit-maps.json`](ai-visit-maps.json) and [`ai-visit-maps-vectors.txt`](ai-visit-maps-vectors.txt) (`tools/ai_visit_maps_check.py`): whole visits of the original's AI on Midgard's four maps, 1,418 of 1,422 equal, and 1,398 of 1,398 where the ground of the file's units is theirs; replayed by `native_visits_on_every_map`.
 
 [`event-ways.json`](event-ways.json) and [`event-ways-vectors.txt`](event-ways-vectors.txt) (`tools/event_ways_check.py`): the event actions TRANSPORT and DELAYPERFLAG, 1,600 contexts; replayed by `native_event_ways_vectors`.
 
@@ -11628,3 +11630,5 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`submarine-step.json`](submarine-step.json) and [`submarine-step-vectors.txt`](submarine-step-vectors.txt) (`tools/submarine_step_check.py`): 1,200 attacks with and without the submarine's flag. [Fragment](../tracks/fragments/ship-roles.md).
 
 [`crowded-city.json`](crowded-city.json) and [`crowded-city-vectors.txt`](crowded-city-vectors.txt) (`tools/crowded_city_check.py`): money and mood of 800 crowded and barbarian cities. [Fragment](../tracks/fragments/stored-values.md).
+
+[`map-building.json`](map-building.json) and [`map-building-vectors.txt`](map-building-vectors.txt) (`tools/map_building_check.py`): building transporters between maps, 1,500 contexts; replayed by `native_map_building_vectors`. [`client-atlas-v10.json`](client-atlas-v10.json) takes the place of v9: the same sprites and the three pictures of a transporter. [`client-atlas-v11.json`](client-atlas-v11.json) takes the place of v10: the same sprites, two resources for each ground, the shield, the village and the palisade ([map pictures](../map-pictures.md)).

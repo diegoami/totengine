@@ -6,17 +6,18 @@ and Hannibal himself, whose death loses the war from part 2 on, never fights and
 import re
 
 import hannibal
-from hannibal import LAND, LILYBAEUM, OCEAN, ROME
+from hannibal import LAND, LILYBAEUM, MESSANA, OCEAN, RHEGIUM, ROME
 
 SCENARIO, CIV = hannibal.SCENARIO, hannibal.CIV
 PLACENTIA, HADRIA, CROTON = (87, 25), (104, 52), (118, 82)
 STEPS = {PLACENTIA: 1, HADRIA: 2, CROTON: 3, LILYBAEUM: 4, ROME: 5}    # the part in which the city's fall counts
-HERO = "Hannibal"
+HERO, CASTRUM = "Hannibal", (26, 80)
 
 
 class Road(hannibal.Carthage):
     beach = (91, 97), (91, 95)    # beside Heraclea, for Lilybaeum's time has not come
     part, crowned = 1, False
+    refuge = None   # the town where they all live
     began = None    # on which turn each part began
 
     def due(self, q):
@@ -46,6 +47,52 @@ class Road(hannibal.Carthage):
         dry = {u["index"] for u in self.units if self.terrain(self.at(u)) != OCEAN or self.city_at(self.at(u))}
         return [x for x in super().sure(q, least) if x[1] in dry]
 
+    def last_storm(self, ids, fighters):
+        """Forts and soldiers beside the hill before Rome bar the way to it (their zones of control): they are beaten first."""
+        hill = (97, 57)
+        for q in self.around(hill):
+            for _ in range(12):
+                men = [i for i in fighters if self.unit(i) and self.apart(self.at(self.unit(i)), q) == 1 and self.unit(i)["moves_left"] >= self.parts]
+                if self.over or not men or not self.foes_at(q) or self.foreign_city_at(q):
+                    break
+                best = max(men, key=lambda i: self.odds(self.unit(i), q) or 0)
+                if (self.odds(self.unit(best), q) or 0) < 0.3:
+                    break
+                self.attack(self.unit(best), q)
+                self.look()
+        super().last_storm([i for i in ids if self.unit(i)], [i for i in fighters if self.unit(i)])
+
+    # Lilybaeum's men.
+
+    def islanders(self):
+        return [u for u in self.units if self.zone(u) == "sicily" and self.fighter(u)]
+
+    def waiting(self, port, guards=True):
+        """Eight men stay in Sicily until Lilybaeum is ours, for its time comes late and nobody else would be there."""
+        men = super().waiting(port, guards)
+        if port == MESSANA and not self.city_at(LILYBAEUM) and self.part >= 2:
+            stay = {u["index"] for u in sorted(self.islanders(), key=lambda u: -self.strength(u))[:8]}
+            men = [u for u in men if u["index"] not in stay]
+        return men
+
+    def shipping(self):
+        super().shipping()
+        if not self.due(LILYBAEUM) or self.part < 4 or len(self.islanders()) >= 8 or not self.city_at(MESSANA) or not self.city_at(RHEGIUM):
+            return
+        for u in sorted((u for u in self.units if self.zone(u) == "italy" and self.fighter(u) and self.fit(u) and u["moves_left"] > 0),
+                        key=lambda u: self.apart(self.at(u), RHEGIUM))[:10]:
+            if self.at(u) != RHEGIUM:
+                self.travel(u, RHEGIUM)
+        for s in [u["index"] for u in self.fleet() if self.apart(self.at(u), MESSANA) <= 6 and u["moves_left"] > 0]:
+            ship = self.unit(s)
+            if self.at(ship) != RHEGIUM and not self.here(self.at(ship), LAND) or self.at(ship) == MESSANA:
+                ship = self.go(ship, RHEGIUM)
+            men = [u for u in self.here(RHEGIUM, LAND) if self.fighter(u) and self.fit(u)][:3]
+            if ship and self.at(ship) == RHEGIUM and men and ship["moves_left"] > 0:
+                self.board(ship, men)
+                self.go(self.unit(s), MESSANA)
+                self.look()
+
     # The man himself.
 
     def heroes(self):
@@ -72,10 +119,18 @@ class Road(hannibal.Carthage):
             towns = [self.at(c) for c in self.cities if self.at(c) in way]
             today = [q for q in towns if way[q] <= u["moves_left"]]
             south = [q for q in towns if q[0] < 34 and q[1] >= 70]
-            if self.city_at(here) and (here in south and near(here) > 2 or here[0] > 60 and near(here) > 4):
-                continue  # here he stays
             quiet = self.state["turn"] < 20 and near(here) > 5
-            choice = (south or towns) if quiet or not self.city_at(here) and not today else today
+            if self.refuge not in map(self.at, self.cities):
+                others = [self.at(x) for x in self.heroes() if self.city_at(self.at(x)) and self.at(x)[1] >= 70 and self.at(x)[0] < 34]
+                self.refuge = CASTRUM if self.city_at(CASTRUM) else next(iter(others), max(south, key=home, default=None))
+            if here == self.refuge:
+                continue
+            if self.city_at(here) and not quiet and (near(here) > 2 or here[0] > 60) and self.refuge not in today:
+                continue  # here he stays
+            if self.refuge in today or quiet and self.refuge in towns:
+                self.go(u, self.refuge)
+                continue
+            choice = today if self.city_at(here) or today else south or towns
             if not choice:
                 continue
             to = max(choice, key=lambda q: home(q) - way[q] / self.parts)
@@ -86,9 +141,10 @@ class Road(hannibal.Carthage):
 
     def escort(self):
         """Four garrison soldiers stand with him: the spare ones of the towns around, and the town itself makes the rest."""
-        for q in {self.at(u) for u in self.heroes() if self.city_at(self.at(u))}:
+        homes = {self.at(u) for u in self.heroes() if self.city_at(self.at(u))} | ({self.refuge} if self.refuge else set())
+        for q in sorted(homes, key=lambda q: q != self.refuge):
             short = 4 - len(self.guards(q))
-            spare = [u for u in self.units if u["name"] == "Garrison" and u["moves_left"] > 0 and self.at(u) != q and self.apart(self.at(u), q) <= 12
+            spare = [u for u in self.units if u["name"] == "Garrison" and u["moves_left"] > 0 and self.at(u) != q and self.apart(self.at(u), q) <= 12 and self.at(u) not in homes
                      and self.city_at(self.at(u)) and len(self.guards(self.at(u))) > 1]
             for u in sorted(spare, key=lambda u: self.apart(self.at(u), q))[:max(short, 0)]:
                 self.go(u, q)
@@ -97,7 +153,7 @@ class Road(hannibal.Carthage):
     def wanted(self, c):
         """A town he lives in makes garrison soldiers until four stand there."""
         p = self.at(c)
-        if len(self.guards(p)) < 4 and any(self.at(u) == p for u in self.heroes()):
+        if len(self.guards(p)) < 4 and (p == self.refuge and self.heroes() or any(self.at(u) == p for u in self.heroes())):
             return hannibal.GUARD
         return super().wanted(c)
 

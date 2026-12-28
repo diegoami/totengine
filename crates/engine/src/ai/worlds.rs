@@ -110,10 +110,19 @@ impl Worlds {
         let settles = |t: &usize| {
             rules.unit_role(*t) == Some(ROLE_SETTLE) && rules.unit_civ_mask(*t) >> civ & 1 != 0
         };
-        let types = 0..rules.unit_names().len();
-        let settlers: Vec<usize> = types.clone().filter(settles).collect();
+        let settlers: Vec<usize> = (0..rules.unit_names().len()).filter(settles).collect();
         let flies =
             !settlers.is_empty() && settlers.iter().all(|&t| rules.unit_domain(t) == Some(1));
+        let players = (0..maps)
+            .map(|map| player(&rules_of(rules, map, flies)))
+            .collect::<Result<_, String>>()?;
+        let (kinds, closed) = Self::tables(rules, maps, flies);
+        Ok(Self::with(civ, players, kinds, closed, flies))
+    }
+
+    /// What the Rules say of the unit types and of the ground of each map.
+    fn tables(rules: &Rules, maps: usize, flies: bool) -> (Vec<Kind>, Vec<u16>) {
+        let types = 0..rules.unit_names().len();
         let links = rules.transport_relationships();
         let pairs = |field: u16| {
             let links = links.iter().enumerate().take(16);
@@ -133,12 +142,8 @@ impl Worlds {
                 by_itself: pairs(rules.unit_map_field(t, 5)),
             }
         });
-        let kinds = kinds.collect();
-        let players = (0..maps)
-            .map(|map| player(&rules_of(rules, map, flies)))
-            .collect::<Result<_, String>>()?;
         let closed = (0..maps).map(|m| crate::terrain_work::closed_terrains(rules, m));
-        Ok(Self::with(civ, players, kinds, closed.collect(), flies))
+        (kinds.collect(), closed.collect())
     }
 
     fn with(
@@ -511,6 +516,13 @@ fn rules_of(rules: &Rules, map: usize, flies: bool) -> Rules {
 }
 
 impl Player for Worlds {
+    fn learn_rules(&mut self, rules: &Rules) {
+        (self.kinds, self.closed) = Self::tables(rules, self.players.len(), self.flies);
+        for (map, player) in self.players.iter_mut().enumerate() {
+            player.learn_rules(&rules_of(rules, map, self.flies));
+        }
+    }
+
     fn fresh(&self) -> Box<dyn Player> {
         let players = self.players.iter().map(|p| p.fresh()).collect();
         let (kinds, closed) = (self.kinds.clone(), self.closed.clone());

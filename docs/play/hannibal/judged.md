@@ -51,3 +51,17 @@ played before the parts.  The game of seed 3118 plays at commit `bfaf0e1`.
 
 The same four seeds once more on build `4580952c`, where the special resources of the scenario's sixteen grounds give what the rules say (50 of its 102 cities
 had wrong yields before): **4 of 4 again, 46 points each**. To watch: `program-seed9402.orders`.
+
+## Second judgement: the parts by the author's events
+
+**Fixed on 2026-12-28, and pushed before any of its seeds was played:**
+
+- What it asks: does the program win the scenario by its points at the deadline, now that the author's next parts follow by his events, the war ends as
+  lost when the unit Hannibal dies (from part 2 on), and the sixteen grounds give the right yields? It is **not** the author's road through all five parts; that
+  is a separate task with a criterion of its own.
+- The program is the one of the first judgement, unchanged. It takes Sicily early, so it is expected to stay in part 3 (that is known from ten earlier looks, and no secret).
+- Seat: the Carthaginians. All other seats `original-units-1`. The author's Base version. Engine: commit `a3dc3a50`, merged into this branch.
+- Seeds **3401 to 3424**. Nobody has played or looked at any of them.
+- The aim is met with **at least 20 victories in 24, 12 of them decisive**. A crash counts as a lost game.
+- Three arms on the same seeds: the program, a seat that only ends its turns, the original's AI in our seat.
+- Reported with it: on which turn each part began, and which part was the last.

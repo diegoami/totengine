@@ -445,3 +445,6 @@ The rule about gold is dropped. The ships as they were do better here, in twelve
 3. If 1 or 2 fails, ships stay out of `builtin-2` and are not tried again without a new idea.
 
 With a true gain of 1 such a test finds it in about 8 of 10 cases, with a gain of 0.7 in about 4 of 10. All 48 seeds are played before anything is read. Above 24 seeds `tools/bot_judge.py` draws 100,000 of the ways to swap instead of going through all.
+
+**The build** (changed before any game was read): the first side had just begun on `73910e0b` when a step for `main` was announced that moves nearly every scenario game. Those games were stopped and deleted unread. Both sides stand on `2019d893` instead. Criterion and seeds are as above. The ships are those of section 7; only for a character with a road of its own (`second/road.rs`, new on that build) they keep still, which `builtin-2` never has.
+

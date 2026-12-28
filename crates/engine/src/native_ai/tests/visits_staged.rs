@@ -277,7 +277,7 @@ impl<'a> Stage<'a> {
             automated: false,
             goto: None,
             carrier: None,
-            home: 0xff,
+            home: crate::NO_HOME,
             id,
         });
         self.w.place_at_head(&[slot], at);

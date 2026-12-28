@@ -273,7 +273,8 @@ fn case(base: &WorldState, given: &str) -> Case {
         unit.id = if v[4] != 0 { 100 + i as u32 } else { 0 };
         let flags = v[5] as u16;
         (unit.veteran, unit.automated) = (flags & 0x2000 != 0, flags & 0x8000 != 0);
-        (unit.damage, unit.orders, unit.home) = (v[7] as u8, v[8] as u8, v[9] as u8);
+        (unit.damage, unit.orders, unit.home) =
+            (v[7] as u8, v[8] as u8, crate::home_of_byte(v[9] as u8));
         (unit.carrier, unit.goto) = (None, None);
         if v[10] >= 0 {
             if v[11] < 0 {
@@ -425,7 +426,7 @@ fn image(c: &Case) -> Vec<(u32, Vec<u8>)> {
         put(b + 8, &[u.type_id, u.owner]);
         put(b + 0x0b, &[c.marks[i].seen, u.damage]);
         put(b + 0x0e, &[c.missions[i]]);
-        put(b + 0x11, &[u.orders, u.home]);
+        put(b + 0x11, &[u.orders, u.home as u8]);
         // Word `+0x14` is the go-to's x or the sleeper's ship.
         assert!(u.goto.is_none() || u.carrier.is_none());
         let x = u.goto.map(|g| g.0).or(u.carrier).unwrap_or(0xffff);

@@ -330,7 +330,7 @@ fn step_world(base: &WorldState, f: &[&str]) -> (WorldState, Rules) {
             orders: NONE,
             goto: None,
             carrier: None,
-            home: 255,
+            home: crate::NO_HOME,
             stack_pos,
             moved: false,
             veteran: false,
@@ -1615,7 +1615,7 @@ pub(super) fn stage(units: &[(u8, u8, u16, u16)]) -> (WorldState, Rules) {
             orders: NONE,
             goto: None,
             carrier: None,
-            home: 255,
+            home: crate::NO_HOME,
             damage: 0,
             ..blank.clone()
         });

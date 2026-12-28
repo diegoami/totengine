@@ -92,9 +92,13 @@ impl WorldState {
 }
 
 const CIV: u32 = 3348;
+#[cfg(test)]
 const CITIES: u32 = 0x5fd150;
+#[cfg(test)]
 const CITY: u32 = 92;
+#[cfg(test)]
 const UNITS: u32 = 0x607c58;
+#[cfg(test)]
 const UNIT: u32 = 40;
 
 /// A city as the war reads it: the position, the owner byte `+0xa`, the size byte `+0xb` (signed),
@@ -111,14 +115,14 @@ pub struct WarCity {
 }
 
 /// A unit as the war reads it: the position, the owner byte `+9`, the home city byte `+0x12`
-/// (`0xff` for none), the live dword `+0x1e` and the stack links (previous `+0x1a`, next `+0x1c`).
+/// (255 for none, here [`crate::NO_HOME`]), the live dword `+0x1e` and the stack links (previous `+0x1a`, next `+0x1c`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WarUnit {
     pub x: i32,
     pub y: i32,
     pub map: i32,
     pub owner: i8,
-    pub home: u8,
+    pub home: u16,
     pub live: bool,
     pub prev: i16,
     pub next: i16,
@@ -159,16 +163,26 @@ pub struct WarInputs {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct War {
     pub answer: i32,
+    /// The original's globals, by address.
     pub writes: BTreeMap<u32, u8>,
+    /// The new owner of each city, and of each unit with its new home, by number: with many cities (ToTPP) the
+    /// original's addresses of cities would run into those of its globals and units.
+    pub cities: BTreeMap<usize, u8>,
+    pub units: BTreeMap<usize, (u8, Option<u16>)>,
     pub calls: Vec<String>,
 }
 
-struct Out(BTreeMap<u32, u8>);
+#[derive(Default)]
+struct Out {
+    globals: BTreeMap<u32, u8>,
+    cities: BTreeMap<usize, u8>,
+    units: BTreeMap<usize, (u8, Option<u16>)>,
+}
 
 impl Out {
     fn bytes(&mut self, address: u32, v: &[u8]) {
         for (k, b) in v.iter().enumerate() {
-            self.0.insert(address + k as u32, *b);
+            self.globals.insert(address + k as u32, *b);
         }
     }
 }
@@ -192,7 +206,7 @@ fn hand_over(st: &mut Shared, o: &mut Out, calls: &mut Vec<String>, k: usize, f:
         o.bytes(0x5f6910 + civ as u32 * CIV, &st.counts[civ].to_le_bytes());
         o.bytes(0x5f6914 + civ as u32 * CIV, &st.pops[civ].to_le_bytes());
     }
-    o.bytes(CITIES + CITY * k as u32 + 0xa, &[t as u8]);
+    o.cities.insert(k, t as u8);
     calls.push(format!(
         "claim:{}:{}:{t}:1:0",
         st.cities[k].x, st.cities[k].y
@@ -230,13 +244,15 @@ fn central_of(cities: &[WarCity], civ: i32, on: &SiteMap) -> Option<usize> {
 
 /// `0x53b99f(victim)` for a game that is not networked, on the surface map (`map.active`).
 pub fn civil_war(i: &WarInputs, map: &SiteMap) -> War {
-    let mut o = Out(BTreeMap::new());
+    let mut o = Out::default();
     let mut calls = vec![format!("gate:{}", i.victim)];
     let v = i.victim as i32;
     let active = map.active as i32;
     let done = |o: Out, calls: Vec<String>, answer| War {
         answer,
-        writes: o.0,
+        writes: o.globals,
+        cities: o.cities,
+        units: o.units,
         calls,
     };
     if !i.gate {
@@ -276,12 +292,12 @@ pub fn civil_war(i: &WarInputs, map: &SiteMap) -> War {
         return done(o, calls, 0);
     }
     let bit = 1u8 << new;
-    o.0.insert(0x60765a, i.alive & !bit);
+    o.globals.insert(0x60765a, i.alive & !bit);
     calls.push(format!("newciv:{new}"));
     if !i.new_ok {
         return done(o, calls, 0);
     }
-    o.0.insert(0x60765a, (i.alive & !bit) | bit);
+    o.globals.insert(0x60765a, (i.alive & !bit) | bit);
     calls.push(format!("name:{v}"));
     calls.push(format!("text:0:{v}"));
     calls.push(format!("name:{new}"));
@@ -396,7 +412,7 @@ pub fn civil_war(i: &WarInputs, map: &SiteMap) -> War {
                 .position(|k| k.live && k.x == u.x && k.y == u.y && k.map == u.map)
                 .map_or(-1, |p| p as i32);
         }
-        if c < 0 && u.home != 0xff {
+        if c < 0 && u.home != crate::NO_HOME {
             c = i32::from(u.home);
         }
         if c < 0 {
@@ -420,12 +436,13 @@ pub fn civil_war(i: &WarInputs, map: &SiteMap) -> War {
         while cur >= 0 {
             let w = cur as usize;
             units[w].owner = owner as i8;
-            o.bytes(UNITS + UNIT * cur as u32 + 9, &[owner as u8]);
-            if units[w].home != 0xff
+            let written = o.units.entry(w).or_default();
+            written.0 = owner as u8;
+            if units[w].home != crate::NO_HOME
                 && i32::from(st.cities[usize::from(units[w].home)].owner) != owner
             {
-                units[w].home = c as u8;
-                o.bytes(UNITS + UNIT * cur as u32 + 0x12, &[c as u8]);
+                units[w].home = c as u16;
+                written.1 = Some(c as u16);
             }
             let n = i32::from(units[w].next);
             cur = if n >= 0 && n as usize >= units.len() {
@@ -441,12 +458,12 @@ pub fn civil_war(i: &WarInputs, map: &SiteMap) -> War {
         o.bytes(0x5f68b4 + nc, &(st.cities[c].x as u16).to_le_bytes());
     }
     st.cities[cap_city].owner = 0xffu8 as i8;
-    o.bytes(CITIES + CITY * cap_city as u32 + 0xa, &[0xff]);
+    o.cities.insert(cap_city, 0xff);
     if let Some(c) = central_of(&st.cities, v, map) {
         calls.push(format!("palace:{c}:1:1"));
         o.bytes(0x5f68b4 + vc, &(st.cities[c].x as u16).to_le_bytes());
     }
-    o.bytes(CITIES + CITY * cap_city as u32 + 0xa, &[v as u8]);
+    o.cities.insert(cap_city, v as u8);
     calls.push(format!("refresh:{}:1", i.current));
     done(o, calls, 1)
 }
@@ -681,24 +698,18 @@ impl WorldState {
                     (0..21i16).find(|l| !taken.contains(l)).unwrap_or(-1);
             }
         }
-        for (&a, &b) in &war.writes {
-            if (CITIES..CITIES + CITY * self.cities.len() as u32).contains(&a)
-                && (a - CITIES) % CITY == 0xa
-            {
-                let k = ((a - CITIES) / CITY) as usize;
-                let old_owner = (self.cities[k].owner & 15) as u8;
-                let item = self.cities[k].building;
-                self.cities[k].owner = u16::from(b);
-                if old_owner != b && self.cities[k].city_id != 0 {
-                    self.transfer_production_queue(k, old_owner, item);
-                }
-            } else if (UNITS..UNITS + UNIT * self.units.len() as u32).contains(&a) {
-                let k = ((a - UNITS) / UNIT) as usize;
-                match (a - UNITS) % UNIT {
-                    9 => self.units[k].owner = b,
-                    0x12 => self.units[k].home = b,
-                    _ => {}
-                }
+        for (&k, &b) in &war.cities {
+            let old_owner = (self.cities[k].owner & 15) as u8;
+            let item = self.cities[k].building;
+            self.cities[k].owner = u16::from(b);
+            if old_owner != b && self.cities[k].city_id != 0 {
+                self.transfer_production_queue(k, old_owner, item);
+            }
+        }
+        for (&k, &(owner, home)) in &war.units {
+            self.units[k].owner = owner;
+            if let Some(home) = home {
+                self.units[k].home = home;
             }
         }
         for call in &war.calls {
@@ -1046,9 +1057,9 @@ mod tests {
                 g.below(8) as i8
             };
             let home = if g.below(4) < 2 {
-                0xff
+                crate::NO_HOME
             } else {
-                g.below(ncity as u32) as u8
+                g.below(ncity as u32) as u16
             };
             let live = g.below(6) != 0;
             units.push(WarUnit {
@@ -1121,11 +1132,21 @@ mod tests {
     }
 
     fn war_line(w: &War) -> String {
-        let writes = if w.writes.is_empty() {
+        // Every byte at its address, as the original wrote it.
+        let mut all = w.writes.clone();
+        for (&k, &owner) in &w.cities {
+            all.insert(CITIES + CITY * k as u32 + 0xa, owner);
+        }
+        for (&k, &(owner, home)) in &w.units {
+            all.insert(UNITS + UNIT * k as u32 + 9, owner);
+            if let Some(home) = home {
+                all.insert(UNITS + UNIT * k as u32 + 0x12, home as u8);
+            }
+        }
+        let writes = if all.is_empty() {
             "-".to_string()
         } else {
-            w.writes
-                .iter()
+            all.iter()
                 .map(|(a, v)| format!("{a:x}={v:x}"))
                 .collect::<Vec<_>>()
                 .join(",")
@@ -1136,6 +1157,40 @@ mod tests {
             w.calls.join(",")
         };
         format!("{} {writes} {calls}", w.answer)
+    }
+
+    /// ToTPP's many cities: what the war gives to a city goes to that city and to nothing else, though the original's
+    /// addresses of the cities from 480 on are those of its units.
+    #[test]
+    fn a_war_among_many_cities_hits_its_own() {
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (mut town, mut soldier) = (w.cities[0].clone(), w.units[0].clone());
+        (town.owner, soldier.owner, soldier.home) = (1, 1, 7);
+        w.cities = vec![town; 1024];
+        w.units = vec![soldier; 64];
+        let taken: Vec<usize> = (400..1024).step_by(3).collect();
+        let war = War {
+            answer: 1,
+            writes: BTreeMap::new(),
+            cities: taken.iter().map(|&k| (k, 5)).collect(),
+            units: [(3, (5, Some(1000))), (4, (5, None))].into(),
+            calls: vec![],
+        };
+        let before = (w.treasury, w.governments, w.ai_state.alive_mask);
+        w.apply_war(&war, 1, 0, true, 0);
+        for (k, city) in w.cities.iter().enumerate() {
+            let owner = if taken.contains(&k) { 5 } else { 1 };
+            assert_eq!(city.owner, owner, "city {k}");
+        }
+        for (k, unit) in w.units.iter().enumerate() {
+            let want = match k {
+                3 => (5, 1000),
+                4 => (5, 7),
+                _ => (1, 7),
+            };
+            assert_eq!((unit.owner, unit.home), want, "unit {k}");
+        }
+        assert_eq!(before, (w.treasury, w.governments, w.ai_state.alive_mask));
     }
 
     /// `tools/civil_war_check.py`: the whole routine `0x53b99f` on 2,000 seeded contexts (1,184
@@ -1162,11 +1217,7 @@ mod tests {
                 }
                 by_distance +=
                     usize::from(got.calls.iter().filter(|c| c.starts_with("known:")).count() > 0);
-                units += usize::from(
-                    got.writes
-                        .keys()
-                        .any(|a| (UNITS..UNITS + 40 * 13).contains(a)),
-                );
+                units += usize::from(!got.units.is_empty());
             }
         }
         assert_eq!(n, 2000);

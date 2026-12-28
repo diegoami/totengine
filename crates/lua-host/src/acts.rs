@@ -502,8 +502,34 @@ pub fn act(
             let (city, at) = (a.city(w, 0)?, a.place(1)?);
             yes(ground.play()?.script_relocate_city(city, at))
         }
-        "addTradeRoute" | "popTradeRoute" | "removeTradeRoute" | "remove" => {
-            Err(error(format!("{name} is not done yet")))
+        "addTradeRoute" => {
+            let (from, to) = (a.city(w, 0)?, a.city(w, 1)?);
+            let Some(Obj::Commodity(goods)) = a.object(2) else {
+                return a.wrong(2, "commodity");
+            };
+            if !ground.play()?.script_add_route(from, to, goods) {
+                return Err(error(
+                    "Cannot add trade route, the maximum number per city is 3.",
+                ));
+            }
+            none()
+        }
+        "popTradeRoute" | "removeTradeRoute" | "remove" => {
+            let (city, at) = match (name, a.object(0)) {
+                ("remove", Some(Obj::Route { city, at })) => (usize::from(city), at.into()),
+                ("removeTradeRoute", _) => (a.city(w, 0)?, a.whole(1)?),
+                _ => {
+                    let city = a.city(w, 0)?;
+                    (city, i64::from(w.cities[city].route_count) - 1)
+                }
+            };
+            // To take the last of none is no failure.
+            if !ground.play()?.script_remove_route(city, at) && name != "popTradeRoute" {
+                return Err(error(format!(
+                    "Cannot remove trade route {at}, it is not in use."
+                )));
+            }
+            none()
         }
 
         // Nobody hears or sees these here.

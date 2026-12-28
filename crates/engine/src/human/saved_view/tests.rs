@@ -659,7 +659,12 @@ fn installed_snapshot_records_and_normalization_are_measured() {
         );
         assert_eq!(
             (u.damage, u.orders, u.home, u.veteran),
-            (raw.damage(), raw.orders(), raw.home(), raw.is_veteran())
+            (
+                raw.damage(),
+                raw.orders(),
+                crate::home_of_byte(raw.home()),
+                raw.is_veteran()
+            )
         );
         if u.id != 0 {
             assert_eq!(Some(u.stack_pos), checked.stack_positions()[slot]);

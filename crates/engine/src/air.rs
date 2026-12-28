@@ -568,7 +568,7 @@ pub(crate) mod tests {
             (u.type_id, u.owner, u.id) = (r[1] as u8, r[2] as u8, 100 + r[0] as u32);
             (u.x, u.y, u.orders) = (r[3] as u16, r[4] as u16, r[5] as u8);
             (u.goto, u.damage, u.work) = (None, r[7] as u8, r[8] as u8);
-            (u.veteran, u.carrier, u.home) = (r[9] == 1, None, 255);
+            (u.veteran, u.carrier, u.home) = (r[9] == 1, None, crate::NO_HOME);
             u.moved = false;
         }
         for r in &units {
@@ -1068,7 +1068,7 @@ pub(crate) mod tests {
         (unit.type_id, unit.owner, unit.x, unit.y) = (type_id(&rules, first), 1, 4, 10);
         (unit.orders, unit.carrier, unit.goto, unit.stack_pos) =
             (crate::unit_orders::NONE, None, None, 0);
-        (unit.work, unit.damage, unit.home) = (0, 0, 255);
+        (unit.work, unit.damage, unit.home) = (0, 0, crate::NO_HOME);
         w.units = vec![unit];
         w.human_mask = 1 << 1;
         w.start_turn(&rules);

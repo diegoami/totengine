@@ -85,3 +85,25 @@ fn a_question_has_its_two_answers_and_names_in_colour() {
     });
     assert!(named);
 }
+
+/// Over a question that must be answered the Game menu opens, and no other; it is asked again after the save.
+#[test]
+fn the_game_menu_saves_over_a_question_that_must_be_answered() {
+    let f = Fixture::new();
+    let (mut c, unit, to) = rail_loop_scene(&f, false);
+    c.order(Command::GoTo { unit, to }).unwrap();
+    key(&mut c, "Enter");
+    assert!(
+        matches!(c.modal, Some(Modal::LongMove { .. })),
+        "{}",
+        c.status
+    );
+    save_from_menu(&mut c);
+    edit(&mut c, "asked");
+    key(&mut c, "Enter");
+    assert!(
+        matches!(c.modal, Some(Modal::LongMove { .. })),
+        "{}",
+        c.status
+    );
+}

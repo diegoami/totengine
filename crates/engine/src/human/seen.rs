@@ -155,12 +155,14 @@ mod tests {
             }
         ));
         assert_eq!(s.sights.serial, 1);
-        // Whoever looks on in a watched game has the steps for it.
+        // The unit is there again, to see what is beside it.
+        s.game.world.units[0].id = 500;
         s.sights.list.clear();
         let mut city = crate::boot(&crate::tests_support::synthetic_save(), 1).cities[0].clone();
-        (city.owner, city.x, city.y, city.city_id) = (2, 10, 12, 77);
+        (city.owner, city.x, city.y, city.city_id) = (2, 11, 11, 77);
+        assert!(s.game.world.sees_now(1, 11, 11));
         s.seeing(2, |s| s.game.world.cities.push(city));
-        assert_eq!(s.sights.list, []);
+        assert_eq!(s.sights.list, [], "a founding beside the person's unit");
         s.seeing(3, |s| s.game.world.cities[0].owner = 3);
         let taken = s.sights.list.iter().map(|s| &s.sight).collect::<Vec<_>>();
         assert!(
@@ -171,7 +173,7 @@ mod tests {
                     to: Some(3),
                     ..
                 }]
-            ) == s.game.world.sees_now(1, 10, 12),
+            ),
             "{taken:?}"
         );
     }

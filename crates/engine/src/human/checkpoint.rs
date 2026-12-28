@@ -86,6 +86,13 @@ impl HumanSession {
     }
 
     /// Builds a temporary replacement. Failure cannot mutate the active session.
+    /// Whether the saved game `text` was begun with these resources, by its own word.
+    pub fn checkpoint_is_bound_to(text: &str, resources: &str) -> bool {
+        let mark = fingerprint(resources.as_bytes());
+        let line = format!("resources {} {mark:016x}", resources.len());
+        text.lines().take(16).any(|l| l == line)
+    }
+
     pub fn restore(rules: Rules, resources: &str, text: &str) -> Result<Self, String> {
         Self::restore_with(rules, resources, text, None)
     }

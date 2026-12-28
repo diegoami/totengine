@@ -56,6 +56,7 @@ pub mod explore;
 pub mod ferry_helpers;
 pub mod ferry_search;
 pub mod fertility;
+pub mod file_sets;
 pub mod finance;
 pub mod founding;
 pub mod go_home;

@@ -65,6 +65,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **Hannibal plays all its five parts** (#937): in a new game the author's next events begin by themselves when Placentia, Hadria, Croton or Lilybaeum falls, with a line in the event list. The original wants a menu program for it. From the second part on the death of Hannibal himself loses the game. What a change of files loses in the original is lost here too; a game saved before goes on as it began.
+- **Scenarios have the right files for a side, level or start**: Ancient Steel (it had no events at all), Total War, Iwo Jima, The Eurasian Wars, Bitterfrost V, Cradle of Blood, and Hannibal's Base or Advanced. "Level" in the start box chooses where the author made more than one.
 - Scenarios made for ToTPP also get what ToTPP mends everywhere: an advance taken away is no longer counted, the Pikemen flag holds against hurt riders, two cities across the date line share no square, global warming counts the sea rightly, events may lower a reputation, and a disbanded ship takes only its cargo along.
 - **More of ToTPP's rules** (#916), in new games of scenarios that ask for them: production that was bought cannot be changed or bought again the same turn, shields left over stay for the next item, Leonardo's Workshop keeps veterans, what caravans bring in gold and science, how many units a computer's civilization builds, and ground closed to aeroplanes. The start box says for which civilizations the author made the scenario; all can still be taken.
 - In every new game the shields left over after a unit are dropped in a person's city, as the original does.
@@ -135,7 +137,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
-- The start box says so when a scenario's author changes its rules or events during the game (Hannibal in five parts, eleven others), has others for your side or level, or leaves them to the lot, and ToTEngine does not do it yet.
+- The start box says so when a scenario's author changes its rules or events during the game (eleven scenarios beside Hannibal) or leaves them to the lot, and ToTEngine does not do it yet.
 - **A scenario's opening** can be read in one box, page by page, before the first choice, and an entry of the list that is cut says "… more".
 - **The result of a watched scenario stays** until it is answered. It closed after 20 seconds, and the game played on.
 - **"West Romans, our character"**: when the Fall of Rome is watched, a computer player with a plan can take West Rome's seat. It sells the buildings that do not earn their keep and sends Diplomats to buy cities, what was lost first; then the original's AI plays the rest of the turn. It sees what its civilization sees and pays what a person pays. Of 60 fresh games it won 54, the original's AI in the same seat 9. ◊ in *Who plays whom*, or `--bots=original-units-1,1=character-1`.

@@ -13,6 +13,7 @@ mod maps;
 mod old_sheets;
 pub mod original;
 mod sets;
+pub use sets::AuthorSet;
 
 pub const ART_NAMES: [&str; 8] = [
     "terrain1", "terrain2", "units", "cities", "city", "icons", "people", "dialog",
@@ -113,6 +114,8 @@ pub struct Resources {
     pub labels: Option<tot_kit::Labels>,
     /// How many Lua files a scenario has, and their mark; part of the identity of a game that runs them.
     scripts: Option<(usize, u64)>,
+    /// The same of the parts of a scenario whose author exchanges its events during the game.
+    parts: Option<(usize, u64)>,
     /// What the maps are called, in a game on several ([`Resources::on_all_maps`]).
     pub map_names: Vec<String>,
     /// The pictures of the scenario's folder that its scripts name, by their path as [`engine::scripts::plain`] has it. They
@@ -135,23 +138,24 @@ pub struct ScenarioFiles {
     pub lua: bool,
     /// The folder above, when it lends its Rules, events and pictures ([`lending_folder`]).
     pub lent_by: Option<String>,
-    /// Events files that the author made one for each civ (an older edition's scenarios).
-    pub own_events: Vec<OwnEvents>,
+    /// What the author made for each civ, level or start, for a program to copy into place ([`sets`]).
+    pub sets: Vec<AuthorSet>,
+    /// The levels among them, and which one is chosen.
+    pub levels: Vec<&'static str>,
+    pub level: usize,
+    /// What the folder has, while one of them is taken.
+    before: Option<sets::Before>,
+    /// The parts of a scenario whose author exchanges its events during the game, at each level; the ones a new game has.
+    all_parts: Vec<sets::AllParts>,
+    parts: Option<usize>,
+    /// The player the file names.
+    about: u8,
     /// Which files its author means to be used and are not yet, a line each ([`sets`]).
     pub not_done_yet: Vec<String>,
     /// The Lua files of the folder, if an `events.lua` begins them.
     pub scripts: Option<engine::scripts::ScriptFiles>,
     /// Whether a new game follows the rules the scenario asks ToTPP for ([`engine::totpp`]).
     pub totpp_rules: bool,
-}
-
-/// The events for a game as `civ`: "Ancient Empires 3500 BC" has `Events-H.txt` for the Hittites and so on, and a batch
-/// file that copies one of them over `Events.txt` before the game. The clients take the right one themselves.
-pub struct OwnEvents {
-    pub civ: u8,
-    pub name: String,
-    source: Source,
-    file: Option<tot_kit::EventFile>,
 }
 
 impl ScenarioFiles {
@@ -179,12 +183,13 @@ impl ScenarioFiles {
             (None, None) => return None,
             (file, _) => file.clone().unwrap_or_default(),
         };
-        let events = engine::events::EventEngine::new(file);
-        Some(
-            events
-                .with_apart(self.events_apart.clone())
-                .with_scripts(scripts),
-        )
+        let events = engine::events::EventEngine::new(file)
+            .with_apart(self.events_apart.clone())
+            .with_scripts(scripts);
+        Some(match self.parts_in_force() {
+            Some((parts, about)) => events.with_parts(parts, about),
+            None => events,
+        })
     }
 
     /// The events as a new game reads them, which is the original's way.
@@ -286,19 +291,14 @@ fn told_pictures(
     }
 }
 
-impl OwnEvents {
-    pub fn events(&self) -> Option<&tot_kit::EventFile> {
-        self.file.as_ref()
-    }
-}
-
-/// The files `Events-X.txt` of a folder, if each X begins the name of one civ and of no other.
+/// The files `Events-X.txt` of a folder, if each X begins the name of one civ and of no other: "Ancient Empires 3500 BC" has
+/// `Events-H.txt` for the Hittites and so on.
 fn own_events(
     root: &Path,
     dir: &Path,
     folder: &str,
     save: &[u8],
-) -> Result<Vec<OwnEvents>, String> {
+) -> Result<Vec<AuthorSet>, String> {
     let mut found = Vec::new();
     let saved = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
     let world = engine::boot(&saved, 0);
@@ -323,19 +323,23 @@ fn own_events(
         let (Some(civ), None) = (civs.next(), civs.next()) else {
             return Ok(Vec::new());
         };
-        if found.iter().any(|f: &OwnEvents| f.civ == civ) {
+        if found.iter().any(|f: &AuthorSet| f.civ == Some(civ)) {
             return Ok(Vec::new());
         }
         let data = read(&contained(root, entry.path())?)?;
-        found.push(OwnEvents {
-            civ,
-            source: Source {
-                relative: format!("{folder}/{name}"),
-                bytes: data.len(),
-                fingerprint: fingerprint(&data),
+        found.push(AuthorSet {
+            civ: Some(civ),
+            level: "",
+            events: sets::Read {
+                source: Source {
+                    relative: format!("{folder}/{name}"),
+                    bytes: data.len(),
+                    fingerprint: fingerprint(&data),
+                },
+                it: sets::events_of(&data, true),
             },
+            rules: None,
             name,
-            file: tot_kit::parse_events_apart(&tot_kit::latin1(&data)).ok(),
         });
     }
     Ok(found)
@@ -574,6 +578,7 @@ impl Resources {
             profile,
             text_sources,
             scripts: None,
+            parts: None,
             isotrident: None,
             pedia,
             labels,
@@ -667,6 +672,7 @@ impl Resources {
             missing: vec![],
             text_sources: BTreeMap::new(),
             scripts: None,
+            parts: None,
             profile: if rules_path.is_some() {
                 "ToT rules + Isotrident"
             } else {
@@ -787,24 +793,19 @@ impl Resources {
                     fingerprint: fingerprint(&data),
                 },
             );
-            let text = tot_kit::latin1(&data);
-            let apart = tot_kit::parse_events_apart(&text).ok();
-            if tot_kit::old_save::old_number(&bytes).is_some() {
-                (events_unreadable, events) = (apart.is_none(), apart);
-            } else {
-                // Saved games of today's scenarios hold the first reading; a new game asks for the other.
-                events = tot_kit::parse_events(&text).ok();
-                events_unreadable = events.is_none();
-                events_apart = apart.filter(|a| events.as_ref().is_some_and(|e| e != a));
-            }
+            let old = tot_kit::old_save::old_number(&bytes).is_some();
+            (events, events_apart, events_unreadable) = sets::events_of(&data, old);
         }
-        let own_events = match tot_kit::old_save::old_number(&bytes) {
-            Some(_) => own_events(&root, &dir, folder, &bytes)?,
-            None => Vec::new(),
+        let (sets, levels) = match tot_kit::old_save::old_number(&bytes) {
+            Some(_) => (own_events(&root, &dir, folder, &bytes)?, Vec::new()),
+            None => sets::before_the_game(&root, lender.as_ref().unwrap_or(&dir), file)?,
         };
-        // A file for each civ is chosen, not drawn.
-        let drawn = own_events.is_empty();
-        let not_done_yet = sets::not_done_yet(&dir, lender.as_ref(), file, drawn);
+        // A file that the author's program copies is chosen, not drawn.
+        let drawn = sets.is_empty();
+        let all_parts = sets::all_parts(lender.as_ref().unwrap_or(&dir), file);
+        let follow = !all_parts.is_empty();
+        let not_done_yet = sets::not_done_yet(&dir, lender.as_ref(), file, drawn, follow);
+        let about = tot_kit::parse_sav(&bytes).map_or(0, |sav| sav.player_civ);
         let mut lua = false;
         let mut found = engine::scripts::ScriptFiles::default();
         if let Some(lender) = &lender {
@@ -832,23 +833,28 @@ impl Resources {
             });
         }
         resources.profile = format!("Scenario (experimental): {relative}");
-        Ok((
-            resources,
-            ScenarioFiles {
-                all_maps: false,
-                path: relative,
-                bytes,
-                events,
-                events_apart,
-                events_unreadable,
-                lua,
-                lent_by: lender.as_deref().map(within),
-                own_events,
-                not_done_yet,
-                scripts: found,
-                totpp_rules: true,
-            },
-        ))
+        let mut files = ScenarioFiles {
+            all_maps: false,
+            path: relative,
+            bytes,
+            events,
+            events_apart,
+            events_unreadable,
+            lua,
+            lent_by: lender.as_deref().map(within),
+            sets,
+            levels,
+            level: 0,
+            before: None,
+            all_parts,
+            parts: None,
+            about,
+            not_done_yet,
+            scripts: found,
+            totpp_rules: true,
+        };
+        resources.look_for_parts(&mut files);
+        Ok((resources, files))
     }
 
     /// Stable versioned Rules/art identity for human checkpoints. This is an
@@ -887,6 +893,9 @@ impl Resources {
         if let Some((files, mark)) = self.scripts {
             text.push_str(&format!("scripts {files} {mark:016x}\n"));
         }
+        if let Some((parts, mark)) = self.parts {
+            text.push_str(&format!("parts {parts} {mark:016x}\n"));
+        }
         text
     }
 
@@ -894,16 +903,6 @@ impl Resources {
     pub(crate) fn leave_scripts(&mut self, files: &mut ScenarioFiles) {
         self.scripts = None;
         files.scripts = None;
-    }
-
-    /// Takes the events that the author made for a game as `civ`, if there are such; they join the resource identity.
-    pub fn use_events_of(&mut self, files: &mut ScenarioFiles, civ: u8) {
-        if let Some(own) = files.own_events.iter().find(|e| e.civ == civ) {
-            files.events = own.file.clone();
-            files.events_apart = None;
-            files.events_unreadable = own.file.is_none();
-            self.sources.insert("events".into(), own.source.clone());
-        }
     }
 
     /// Whether the file `key` was read from lies in the folder of `scenario`.

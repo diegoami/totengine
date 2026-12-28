@@ -1,0 +1,22 @@
+[
+  [
+    "what happened once stays",
+    "        self.file = file;\n        self.fired.clear();",
+    "        self.file = file;"
+  ],
+  [
+    "the delays run on",
+    "        self.pending.clear();\n        (self.flags",
+    "        (self.flags"
+  ],
+  [
+    "the flags stay",
+    "(self.flags, self.continuous) = ([0; 8], 0);",
+    ""
+  ],
+  [
+    "a delayed event ends the part at once",
+    "        if !delayed && delay > 0 {\n            self.pending",
+    "        if let Some(parts) = &mut self.parts {\n            parts.happened(i);\n        }\n        if !delayed && delay > 0 {\n            self.pending"
+  ]
+]

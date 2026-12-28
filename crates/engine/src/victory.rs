@@ -903,6 +903,7 @@ impl Game {
         self.begin_scripted_turn(civ);
         self.world.begin_civ_turn(&self.rules, civ);
         self.check_endings();
+        self.change_files(civ);
         let plays = self.world.game_over.is_none()
             && self.restarts(civ) == tribe
             && self.world.civ_alive(civ);

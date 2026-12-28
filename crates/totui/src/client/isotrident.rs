@@ -235,6 +235,46 @@ fn unit_tag(name: &str) -> String {
     format!("u.{tag}_Idle")
 }
 
+/// By ground, as the original has them; grassland has none.
+const RESOURCES: [[&str; 2]; 11] = [
+    ["ts.oasis", "ts.oil"],
+    ["ts.buffalo", "ts.wheat"],
+    ["", ""],
+    ["ts.pheasant", "ts.silk"],
+    ["ts.coal", "ts.wine"],
+    ["ts.gold", "ts.iron"],
+    ["ts.tundra_game", "ts.furs"],
+    ["ts.arctic_ivory", "ts.arctic_oil"],
+    ["ts.peat", "ts.spice"],
+    ["ts.gems", "ts.fruit"],
+    ["ts.fish", "ts.whales"],
+];
+
+/// A picture of the pack for a whole tile, by its tag or that with the number of its first form.
+fn found(r: &Resources, tag: &str) -> Option<RgbaImage> {
+    let picture = named(r, tag).or_else(|_| named(r, &format!("{tag}:0")));
+    let picture = picture.ok()?;
+    let mut tile = RgbaImage::new(64, 32);
+    let (x, y) = (
+        (64 - i64::from(picture.width())) / 2,
+        (32 - i64::from(picture.height())) / 2,
+    );
+    imageops::overlay(&mut tile, &picture, x, y);
+    Some(tile)
+}
+
+/// A small lozenge in the middle of a tile.
+fn mark(colour: [u8; 3]) -> RgbaImage {
+    RgbaImage::from_fn(64, 32, |x, y| {
+        let away = (i64::from(x) - 32).abs() + (i64::from(y) - 16).abs();
+        match away {
+            0..=4 => Rgba([colour[0], colour[1], colour[2], 255]),
+            5..=6 => Rgba([24, 24, 20, 255]),
+            _ => Rgba([0; 4]),
+        }
+    })
+}
+
 pub(super) fn atlas(r: &Resources) -> Result<Atlas, String> {
     let mut sprites = BTreeMap::new();
     for (id, tag) in [
@@ -257,6 +297,20 @@ pub(super) fn atlas(r: &Resources) -> Result<Atlas, String> {
             sprites.insert(format!("terrain-{id}-{v}"), sprite(image.clone()));
         }
     }
+    // What lies on a square: Freeciv's pictures by their tags, where the pack has them, and else marks of our own.
+    for (id, tags) in RESOURCES.iter().enumerate() {
+        for (n, tag) in tags.iter().enumerate().filter(|t| !t.1.is_empty()) {
+            let own = || mark([[222, 196, 92], [214, 120, 92]][n]);
+            sprites.insert(
+                format!("special-{id}-{}", n + 1),
+                sprite(found(r, tag).unwrap_or_else(own)),
+            );
+        }
+    }
+    let village = found(r, "tx.village").unwrap_or_else(|| mark([150, 104, 62]));
+    sprites.insert("village".into(), sprite(village));
+    let shield = found(r, "ts.grassland_resources").unwrap_or_else(|| mark([150, 170, 190]));
+    sprites.insert("shield".into(), sprite(shield));
     // The initial fallback uses open-water cells. Coast matching is a separate
     // presentation refinement; gameplay still uses the engine's actual map.
     let mut water = RgbaImage::new(64, 32);

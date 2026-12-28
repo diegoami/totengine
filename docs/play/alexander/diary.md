@@ -64,7 +64,7 @@ turn. From turn 1 it is slow: about 25 shields on turn 40, and the first cities 
 growth, late landing) **won none of four games**: 7, 8 and 10 points at the end, and one crash of the program at turn 137 with 3
 points. A later version that settles from turn 1 was only played to turn 60: 7 to 10 points there, no better.
 
-## A fresh start by hand on main `1f28d4d`, seed 21 (stopped for now on turn 15, 9 points)
+## A fresh start by hand on main `1f28d4d`, seed 21 (at turn 98, 11 points; not won)
 
 No take-backs. The computer players differ from the games above, so old saves do not fit any more.
 
@@ -77,7 +77,17 @@ No take-backs. The computer players differ from the games above, so old saves do
 - **Turn 13** Sardis was lost with one Archer about to be finished in it: I had spent the gold on settlers instead of a garrison.
 - The program alone on main, seeds 11 to 14: 7, 7, 7 and 9 points. Lost.
 
-Next here: Halicarnassus, then Sardis back at half its price.
+From turn 20 on the written skills did the daily work and I chose targets, money and time. Still no take-backs.
+
+- **Turn 21** Sardis back for **69 gold**. **Turns 28 to 48** seven new cities in the empty land: 14 cities, 37 shields a turn on turn
+  48, about twice as many as in my older games.
+- **Turns 41 to 47** eleven idle attackers go for Sparta. Two Greek catapults kill six of them in two stacks. Called off.
+- **Turn 49** Halicarnassus asks 772, the Greeks had grown rich. **Turn 61** three catapults storm it from Miletus: **13 points.**
+- **Turns 80 to 89** Persian Knights break in while I run nine turns without looking. Sardis, Halicarnassus and Ephesus fall, 8 points.
+- **Turn 91** Halicarnassus is down to one citizen and costs 120. Bought, filled with soldiers, held since: 11 points.
+
+What I take from it: Miletus and Halicarnassus stand on two or three soldiers bought in time; Sardis and Ephesus lie open to the
+Persians. Nine turns without looking cost five points, as three turns did in game 3. And 21 points still need Tyre, Gaza and Memphis.
 
 ## What is known now
 

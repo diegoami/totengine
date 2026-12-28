@@ -182,6 +182,7 @@ fn a_character_is_a_bot_of_its_own() {
     button(&mut c, "Who plays whom");
     assert_no_overlaps(&c, "who plays whom, with characters");
     assert!(shows(&c, "It is not the original's AI."));
+    assert!(shows(&c, "the original's AI, and a plan of ours"));
     for civ in 1..8 {
         let round: &[AiPolicy] = match has(civ) {
             true => &[Character1, BuiltIn1, BuiltIn2, OriginalUnits1],
@@ -214,11 +215,28 @@ fn a_character_is_a_bot_of_its_own() {
 #[test]
 fn no_character_without_a_sheet() {
     let scratch = tempfile::tempdir().unwrap();
-    let Some(mut c) = start_box_of("Scenario/Hannibal/Hannibal.scn", scratch.path()) else {
+    let Some(mut c) = start_box_of("Scenario/ToT_Constantine/Const.scn", scratch.path()) else {
         return;
     };
     button(&mut c, "Who plays whom");
     assert!(!shows(&c, "character"));
     c.action(Action::Seats(Choice::Characters)).unwrap();
     assert_eq!(lineup(&c), OriginalUnits1.into());
+}
+
+/// Carthage's follows the plan of Hannibal's author.
+#[test]
+fn carthage_has_a_character() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = start_box_of("Scenario/Hannibal/Hannibal.scn", scratch.path()) else {
+        return;
+    };
+    button(&mut c, "Who plays whom");
+    assert_no_overlaps(&c, "who plays whom in Hannibal");
+    assert!(shows(&c, "ToTEngine's own army with the plan of the"));
+    assert!(shows(&c, "It is not the original's AI."));
+    assert!(!shows(&c, "a plan of ours"));
+    button(&mut c, "◊ All characters");
+    assert!(shows(&c, "◊ Carthaginians, our character"));
+    assert_eq!(lineup(&c), LineUp::from(OriginalUnits1).with(6, Character1));
 }

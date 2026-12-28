@@ -51,6 +51,8 @@ pub(super) struct ScenarioChoice {
     pub seats_open: bool,
     /// The civs our sheet for the scenario has a character for ([`engine::character`]), a bit each.
     pub characters: u8,
+    /// Those of them that ToTEngine's own army plays, with a plan ([`engine::character::Character::has_our_army`]).
+    pub our_armies: u8,
     /// Somebody can win by the scenario's objectives.
     pub winnable: bool,
     /// The rows the scenario asks ToTPP for that a game can follow ([`engine::totpp`]), and whether this one is to.
@@ -310,10 +312,14 @@ impl Client {
         let original = seats.iter().map(|&c| built_in && blocker(c).is_none());
         let original: Vec<bool> = original.collect();
         let sheet = engine::character::Sheet::shipped(engine::character::scenario_key(&sav));
-        let characters = sheet.map_or(0, |s| {
-            let has = seats.iter().filter(|&&c| s.cast.has(c));
-            has.fold(0, |bits, c| bits | 1 << c)
-        });
+        let bits = |has: &dyn Fn(&engine::character::Cast, u8) -> bool| {
+            sheet.map_or(0, |s| {
+                let with = seats.iter().filter(|&&c| has(&s.cast, c));
+                with.fold(0, |bits, c| bits | 1 << c)
+            })
+        };
+        let characters = bits(&|cast, c| cast.has(c));
+        let our_armies = bits(&|cast, c| cast.of(c.into()).has_our_army());
         let scenario =
             engine::scenario::is_scenario_file(&sav) || engine::scenario::is_scenario_save(&sav);
         if let Some(why) = seats
@@ -385,6 +391,7 @@ impl Client {
             totpp: engine::totpp::asked(&resources.rules),
             totpp_rules: true,
             characters,
+            our_armies,
             winnable: !scenario || crate::watched::can_be_won(&sav),
         })));
         self.focus_the_answer();

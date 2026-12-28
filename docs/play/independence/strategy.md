@@ -1,7 +1,8 @@
 # The American Revolution: how the British win
 
 Won by hand on the first try: Marginal Victory, 28 points where 24 are asked ([diary](diary.md)). In the scenario guide the original's AI wins none of 24 against
-its own kind. There is no program yet.
+its own kind. The program
+(`tools/player/independence.py`) is not finished: 17 of 48 practice games ([what was tried](practice.md)).
 
 1. **Turn 1: sell** universities, banks, libraries, cathedrals: about 2,000 gold in three days. Keep the coastal batteries of the southern ports.
 2. **New York first** (3 points): land in threes with a veteran Hessian on top of each group, let the Continentals attack, then storm with the guns.

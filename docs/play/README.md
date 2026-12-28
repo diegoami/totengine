@@ -4,6 +4,8 @@ One seat of a scenario is played as a person would play it: first by hand, turn 
 is written that follows the plan by itself, and it is judged on games nobody has looked at. The other seats are played by
 the original's AI (`original-units-1`).
 
+**To go on with this work: [the handover](handover/player.md)**: how to play, how long it takes, how a program is judged, which seeds are used up, the next step for each scenario.
+
 | Scenario | Seat | By hand | The program | Read |
 | --- | --- | --- | --- | --- |
 | The Falklands War | British | decisive victory (seed 1) | **24 of 24**, all decisive, on fresh seeds 10001 to 10024 and the engine of 2026-12-28; the original's AI in the same seat 12. Before: 24 of 24 on seeds 1001 to 1024, 23 of 24 on 7001 to 7024 (7003 lost). Since then the original's AI plays more like the original: 24 of 24 on 1001 to 1024 again (one of them marginal), 23 of 24 on fresh seeds 8001 to 8024 (8014 lost) | [plan](falklands/strategy.md), [diary](falklands/diary.md), [how it was judged](falklands/judged.md) |
@@ -11,9 +13,9 @@ the original's AI (`original-units-1`).
 | Alexander the Great | Macedonians | not won | not won: 7 points on each of four development seeds, 21 needed; Macedonia makes too few shields to take and hold what counts | [plan](alexander/strategy.md), [diary](alexander/diary.md) |
 | Hannibal, by the ToTPP rules it asks for | Carthaginians | decisive victory, 46 of 46 points (seed 31), **first of five parts only**; the record is to be watched at commit `00fc4a2` | with the author's parts as they follow by his events: **23 of 24** on seeds 3401 to 3424 (22 decisive), by points at the deadline, in part 2 or 3 of five; before the parts were built 24 of 24 on 3101 to 3124; the original's AI in the same seat wins none of either | [plan](hannibal/strategy.md), [diary](hannibal/diary.md), [how it was judged](hannibal/judged.md) |
 | Hannibal, the author's road through all five parts | Carthaginians | **the author's victory** on turn 74, second try on seed 51 | **24 of 24** on fresh seeds 3701 to 3724 and the engine of 2026-12-28; the original's AI and the idle seat none. Before: 22 of 24 on seeds 3601 to 3624 (two lost by Hannibal's death), and 24 of 24 on 3501 to 3524, counted by replaying each game, for the judge's own lines said "crash" after the end ([why](hannibal/road.md)); the original's AI and the idle seat none | [plan in words and diary](hannibal/road-diary.md), [the program and its judgement](hannibal/road.md) |
-| Napoléon I, 1805 to 1815 | French | being played (seed 2): Austria has made peace on turn 8 of 120; not won yet | none yet | [notes](napoleon/notes.md), [diary](napoleon/diary.md) |
+| Napoléon I, 1805 to 1815 | French | **not won**: stopped at turn 51 of 120 (seed 2, nothing taken back) with 5 of the 10 cities needed; Prussia and Russia had made peace on turn 35 | none | [notes](napoleon/notes.md), [diary with the mistakes](napoleon/diary.md) |
 | Caesar's Gallic Wars, by TheNamelessOne, with its Lua script | Romans | **not won**: six games, 32 points at best, 50 needed; what is missing is written down | none | [diary and plan](caesar/diary.md), [handover](handover/caesar.md) |
-| The American Revolution | British | marginal victory, 28 points (seed 41); the record is to be watched at commit `31b4e9b` | being written | [plan](independence/strategy.md), [diary](independence/diary.md) |
+| The American Revolution | British | marginal victory, 28 points (seed 41); the record is to be watched at commit `31b4e9b` | **not judged**; best practice 17 of 48 on seeds 41 to 88 | [plan](independence/strategy.md), [diary](independence/diary.md), [all that was tried](independence/practice.md) |
 
 A seat that only ends its turns loses all 24 decisively, in either scenario.
 

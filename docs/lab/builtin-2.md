@@ -368,10 +368,45 @@ Tuned on seeds 1 to 4 in the thirteen seats that had voyages in a first look at 
 
 **The build** (added after one file of the side without ships had been played on an older one, and before any game with ships; that file is thrown away). Both sides stand on `main` of 28 December (`73910e0b`). There a game of Hannibal goes on to the author's second part when Placentia, Hadria, Croton and Lilybaeum have fallen, and ends when the unit Hannibal is killed. Ships make Lilybaeum fall sooner, so such games may stop sooner, at fewer points. They count as they come out. To tell the two apart, seats 1 and 6 of Hannibal are played on the older build with one part too, the same seeds; that is reported and not judged.
 
+**Result** (seeds 1137 to 1148, one seat among `original-units-1`):
+
+| Seats | Without | With | Difference | Seeds better, worse | Chance alone |
+| --- | ---: | ---: | ---: | :---: | ---: |
+| alexander, 2 | 5.0 | 6.6 | +1.6 | 5, 3 | 0.430 |
+| bronze, 1 | 3.8 | 2.3 | -1.5 | 4, 4 | 0.336 |
+| bronze, 6 | 4.8 | 5.9 | +1.2 | 5, 2 | 0.156 |
+| bronze, 7 | 2.5 | 4.2 | +1.8 | 6, 1 | 0.062 |
+| constantine, 1 | 2.7 | 1.7 | -1.0 | 3, 5 | 0.500 |
+| crusades, 1 | 0.0 | 0.3 | +0.3 | 2, 0 | 0.500 |
+| crusades, 6 | 29.3 | 26.7 | -2.7 | 4, 7 | 0.687 |
+| fall, 2 | 4.9 | 4.2 | -0.8 | 3, 6 | 0.559 |
+| fall, 4 | 9.7 | 10.8 | +1.1 | 8, 4 | 0.489 |
+| hannibal, 1 | 31.2 | 34.3 | +3.1 | 7, 2 | 0.047 |
+| hannibal, 6 | 37.0 | 41.4 | +4.4 | 11, 1 | 0.033 |
+| napoleon, 6 | 10.1 | 10.0 | -0.1 | 4, 5 | 1.000 |
+| wwii, 6 | 18.2 | 19.8 | +1.6 | 8, 4 | 0.141 |
+| **alexander** | 5.0 | 6.6 | +1.6 | 5, 3 | 0.430 |
+| **bronze** | 3.7 | 4.2 | +0.5 | 6, 3 | 0.488 |
+| **constantine** | 2.7 | 1.7 | -1.0 | 3, 5 | 0.500 |
+| **crusades** | 14.7 | 13.5 | -1.2 | 4, 7 | 0.728 |
+| **fall** | 7.3 | 7.5 | +0.2 | 7, 4 | 0.896 |
+| **hannibal** | 34.1 | 37.9 | +3.8 | 11, 1 | 0.012 |
+| **napoleon** | 10.1 | 10.0 | -0.1 | 4, 5 | 1.000 |
+| **wwii** | 18.2 | 19.8 | +1.6 | 8, 4 | 0.141 |
+| **all** | 12.2 | 12.9 | +0.7 | 7, 5 | 0.190 |
+
+**Ships do not hold.** The mean is higher by 0.7, by chance alone in 19 of 100 such cases; less than 1 of 100 was asked. So `builtin-2` does not go over the water, and points 2 and 3 of the criterion were not played.
+
+What the ships are good for is Hannibal. Without them Carthage ended at 37 objectives and a stalemate in all twelve games; with them at 43 and a marginal victory in eleven. The twelfth stopped at turn 65 with 24 objectives. The seat was one of thirteen and is not a test of its own: 0.033 for it, 0.012 for the two seats together. Hannibal on the older build with one part was not played after all, as nothing depends on it any more.
+
+The code stays as a skill for the characters, `skills/landing.rs`, which know whether their war is won over the sea. There it orders its soldiers and ships by itself, and a caller may name the cities it goes for. Before it was made to stand alone its games were the same, order for order, as those of the draft in eight scenarios. Standing alone under `builtin-2`, on tuning seeds 1 to 4, it took Carthage to 43, 43, 37 and 43 objectives; that shows that it works, not how well.
+
 ## 8. A unit the game hangs on
 
 **Question.** Where the scenario ends the game as lost when a named unit of one's own dies, does `builtin-2` play better if it keeps that unit out of every fight? It knows such units from the scenario's events, as a person knows them from the messages: UNITKILLED of a type by its name, with its own civ as the defender, and ENDGAME for it. The unit goes to the safest city it can reach by land, first of all far from the enemy (in a city that is attacked the best defender fights, and that may be this unit), and is neither guard nor army. Of the installed scenarios only Hannibal has such an event, from its second part on.
 
 It is a skill for any policy, `skills/keep.rs`.
 
-**Criterion, written before the judged games.** Seat 6 of Hannibal among `original-units-1` and among `builtin-1`, seeds 1165 to 1188, both sides with the ships of section 7 as they are judged there. The skill stays if with it no more games end by the death of Hannibal than without, and the mean of the objectives is not lower by chance alone in less than 1 of 100. Whether it was needed is a second question: if hardly a game ends that way without it, these games cannot show its use, and that is said. Seeds 1102, 1105 and 1112 were looked at before and judge nothing.
+**Criterion, written before the judged games.** Seat 6 of Hannibal among `original-units-1` and among `builtin-1`, seeds 1165 to 1188, both sides with the ships of section 7. The skill stays if with it no more games end by the death of Hannibal than without, and the mean of the objectives is not lower by chance alone in less than 1 of 100. Whether it was needed is a second question: if hardly a game ends that way without it, these games cannot show its use, and that is said. Seeds 1102, 1105 and 1112 were looked at before and judge nothing.
+
+Added when section 7 was judged and before any of these games was looked at: since `builtin-2` keeps to the land, the same is played without ships as well, same seeds and line-ups. Those games decide for `builtin-2`; the ones with ships are for the characters.

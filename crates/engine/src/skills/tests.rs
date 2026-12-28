@@ -60,6 +60,8 @@ fn closer(obs: &mut Observation) -> &mut Closer {
     obs.closer.as_mut().unwrap()
 }
 
+mod landing;
+
 // The purse.
 
 fn economy(index: usize, kinds: &[u8]) -> CityEconomyView {

@@ -5,7 +5,7 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 **Step 0, the start box says so** (`crates/totui/src/resources/sets.rs`, client). Its first lines name what is not done yet, for a person's game and a watched one. A scenario is known by files in its folder; the table holds names and numbers of ours. No rule, save or recording changes.
 
 * During the game: Kyokujitsu 14 parts, Korean War Alpha 7, Napoleon I 4 (the others are done since, steps 2 and 3).
-* By lot: every folder with several such files, unless they are one for each civ.
+* By lot: done since, step 5.
 
 **Step 1, the files for a side, a level or a start** (same file, `AuthorSet`). What the author's program copies before the game is taken by itself, for a person's game and a watched one:
 
@@ -56,11 +56,21 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 
 **Step 4, names and pictures** (client). `HumanSession::way` says which part is in force and which of the author's messages have led on; `sets.rs`, `PICTURES`, has what the author's menu puts in place with each choice: the ground, the units, in two scenarios the cities. They go by the messages and not by the parts alone: Germanicus has five sheets of units for three sets of Rules, Fortress Europe one for each half-year. `Client::sync_files` takes them with the names of the part's Rules when the way has grown. They are for the eye: no part of the identity, nothing in a saved game, so that the table may grow. A watched game that is begun again has the first ones. A picture that is missing leaves the old ones, with a line in the messages.
 
+**Step 5, the events by lot** (client; no correction needed). `0x567d2b` lists `EVENTS*.TXT` beside the start file and takes one by `rand() % n` (*static*). That the original does so in play is seen in a file of the Burma Campaign's author, `Report.txt`: eight lines of the form `Chose "Events4.txt" as events file`.
+
+* Two scenarios have such a lot: Operation Market Garden (9 files) and the Burma Campaign (5). In Burma each file has the dry season and the monsoon by events of other numbers.
+* `Resources::draw_events` draws by the game's seed, mixed, and not by the game's dice, so that a game that has drawn `Events.txt` goes as before. The file joins the resource identity by its own name, like an author's set; so a saved game knows it, nothing is added to its format, and one begun before goes on with `Events.txt`. The bit 16777216 that was set aside is not used.
+* Not drawn: files for a side, level or part, which the author's program chooses; and scenarios of the older editions, which have no such lot (*static*: the text `EVENTS*.TXT` is not in Multiplayer Gold's program).
+* A recorded game (`--replay`) does not draw either, for its file does not say which events it was played with; those recorded so far had `Events.txt`. The tools `arena`, `watch_scenario` and their like draw as the clients do, by their seed.
+* **Not done: the lot over start files.** Test of Time, and Multiplayer Gold too, take one of a scenario's `*.ALT` or the `.scn` itself, each as likely (*static*, `0x463cdf..0x463e5a`). Germanicus has 4 (they differ from the first in 44 to 111 bytes), Operation Market Garden 8 (three kinds in all), Verne 5, Samurai 1; Burma's 4 are the same as its first.
+
+**1967 (Six Days and Six Hours)** goes on by itself too, with step 2 and 3: its four batch files name events 1 to 4 and Rules 1, 2, 3, 3; the messages come on turns 4, 39 and 47. As a scenario of an older edition its later Rules are completed from Test of Time's own, as the first ones are.
+
 ## Texts for the shared registries
 
 **CHANGELOG.md**, Added
 
-> The start box says so when a scenario's author changes its rules or events during the game, or the original draws them by lot, and ToTEngine does not do it yet.
+> The start box says so when a scenario's author changes its rules or events during the game and ToTEngine does not do it yet. The events of Operation Market Garden and the Burma Campaign are drawn by lot for each new game, as in the original.
 >
 > Scenarios whose author made events or rules for each side, level or start have the right ones without a batch file: Ancient Steel, Total War, Iwo Jima, The Eurasian Wars, Bitterfrost V, Cradle of Blood, Kyokujitsu's second start, and Hannibal's Advanced version.
 

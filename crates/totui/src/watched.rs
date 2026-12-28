@@ -6,7 +6,7 @@ use engine::character::Sheet;
 use engine::human::{HumanSession, ScenarioInput};
 use engine::lineup::LineUp;
 use engine::scenario::{Preflight, ScenarioCiv};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tot_kit::SaveFile;
 
 /// Which of a scenario's civs is chosen before anybody chooses: the one the file marks as a person's, else the first.
@@ -72,6 +72,7 @@ pub(crate) fn session(
 
 /// A scenario of an installation, ready to be watched many times.
 pub struct Watched {
+    root: PathBuf,
     resources: Resources,
     files: ScenarioFiles,
     /// The file as decoded, after the conversion of an older one.
@@ -102,6 +103,7 @@ impl Watched {
         let viewer = seat.ok_or("no civilization has units or cities")?.civ;
         resources.use_events_of(&mut files, viewer);
         Ok(Self {
+            root,
             resources,
             files,
             saved,
@@ -142,8 +144,15 @@ impl Watched {
         sheet: Option<Sheet>,
         seed: u64,
     ) -> Result<HumanSession, String> {
-        let (resources, files) = (&self.resources, &self.files);
-        session(resources, files, self.viewer, lineup, sheet, seed)
+        if self.files.lot_said().is_none() {
+            let (resources, files) = (&self.resources, &self.files);
+            return session(resources, files, self.viewer, lineup, sheet, seed);
+        }
+        // Each game draws its own events; many games may be under way at once.
+        let mut own = Self::load(&self.root, &self.root.join(&self.files.path))?;
+        own.files.totpp_rules = self.files.totpp_rules;
+        own.resources.draw_events(&mut own.files, seed);
+        session(&own.resources, &own.files, own.viewer, lineup, sheet, seed)
     }
 }
 

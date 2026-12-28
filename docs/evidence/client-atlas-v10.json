@@ -1109,13 +1109,6 @@
     },
     {
       "height": 48,
-      "name": "fortify",
-      "nontransparent": 365,
-      "rgba_fnv64": "5769d68d18557f54",
-      "width": 64
-    },
-    {
-      "height": 48,
       "name": "fortress",
       "nontransparent": 458,
       "rgba_fnv64": "48156dadfde4c134",
@@ -2271,167 +2264,6 @@
     },
     {
       "height": 32,
-      "name": "shield",
-      "nontransparent": 85,
-      "rgba_fnv64": "1269be57dca989bc",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-0-1",
-      "nontransparent": 830,
-      "rgba_fnv64": "824862fe4f3b2d6b",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-0-2",
-      "nontransparent": 180,
-      "rgba_fnv64": "ffed96fa69329c1f",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-1-1",
-      "nontransparent": 334,
-      "rgba_fnv64": "08bbb8d0378fec8e",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-1-2",
-      "nontransparent": 618,
-      "rgba_fnv64": "dde2c353c37449b7",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-10-1",
-      "nontransparent": 54,
-      "rgba_fnv64": "86a2305bc699169e",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-10-2",
-      "nontransparent": 202,
-      "rgba_fnv64": "01c09b8b2ed68419",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-2-1",
-      "nontransparent": 0,
-      "rgba_fnv64": "2f9453a91e385d25",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-2-2",
-      "nontransparent": 0,
-      "rgba_fnv64": "2f9453a91e385d25",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-3-1",
-      "nontransparent": 271,
-      "rgba_fnv64": "09237b09cf0c9b1d",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-3-2",
-      "nontransparent": 325,
-      "rgba_fnv64": "9728c6f16a0b804c",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-4-1",
-      "nontransparent": 225,
-      "rgba_fnv64": "0be13109f2bc3956",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-4-2",
-      "nontransparent": 338,
-      "rgba_fnv64": "c554b190f8cf1249",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-5-1",
-      "nontransparent": 706,
-      "rgba_fnv64": "7d3c21de8c2bcee2",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-5-2",
-      "nontransparent": 843,
-      "rgba_fnv64": "f972db76e207c5a1",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-6-1",
-      "nontransparent": 224,
-      "rgba_fnv64": "3ebec17655be1869",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-6-2",
-      "nontransparent": 352,
-      "rgba_fnv64": "46ee599435ef8973",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-7-1",
-      "nontransparent": 234,
-      "rgba_fnv64": "9bb6a77aeca72478",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-7-2",
-      "nontransparent": 180,
-      "rgba_fnv64": "ffed96fa69329c1f",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-8-1",
-      "nontransparent": 1135,
-      "rgba_fnv64": "d0f343d03161d4e5",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-8-2",
-      "nontransparent": 150,
-      "rgba_fnv64": "bdc0d55eafe88a1d",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-9-1",
-      "nontransparent": 252,
-      "rgba_fnv64": "51fb0b013b15e09f",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "special-9-2",
-      "nontransparent": 430,
-      "rgba_fnv64": "83466d8af7495514",
-      "width": 64
-    },
-    {
-      "height": 32,
       "name": "terrain-0-0",
       "nontransparent": 1088,
       "rgba_fnv64": "ef9c6baaa398e0cd",
@@ -3240,13 +3072,6 @@
       "name": "unit-9",
       "nontransparent": 426,
       "rgba_fnv64": "8e15bfbebed77402",
-      "width": 64
-    },
-    {
-      "height": 32,
-      "name": "village",
-      "nontransparent": 528,
-      "rgba_fnv64": "642940762d6c6c7e",
       "width": 64
     },
     {

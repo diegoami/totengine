@@ -10,7 +10,7 @@ pub struct Find {
     pub resource: u8,
     pub shield: bool,
     pub village: bool,
-    /// Which of the three pictures a transporter here has (`0x572cbd`: its tag's rest by three).
+    /// Which of the three pictures a transporter here has ([`HumanSession::transporter_kind`]).
     pub transporter: Option<u8>,
 }
 
@@ -28,12 +28,6 @@ impl HumanSession {
         let byte = tile.terrain & 0x0f | if tile.special { 0x40 } else { 0 };
         let (tx, ty) = (i32::from(place.0), i32::from(place.1));
         let own_row = i32::from(without_map(place.1));
-        let site = || {
-            let map = i8::try_from(map).ok()?;
-            let sites = &world.transporters;
-            let at = crate::map_transporter::transporter_at(sites, x as i16, y as i16, map)?;
-            u8::try_from(sites[at].tag % 3).ok()
-        };
         let shown = world
             .map
             .improvements
@@ -44,7 +38,7 @@ impl HumanSession {
             shield: tile.terrain & 0x0f == crate::yields::GRASSLAND
                 && crate::yields::grassland_shield(tx, own_row),
             village: world.map.hut_at(place.0, place.1),
-            transporter: if shown { site() } else { None },
+            transporter: shown.then(|| self.transporter_kind(map, (x, y)).unwrap_or(0)),
         }
     }
 }

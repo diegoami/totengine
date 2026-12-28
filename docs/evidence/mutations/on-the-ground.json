@@ -26,7 +26,12 @@
  ],
  [
   "no transporter",
-  "find\n            .transporter\n            .filter(|_| buildings && !bare && original_art)\n        ",
-  "find.transporter.filter(|_| false) "
+  "find.transporter.filter(|_| buildings && !bare)",
+  "find.transporter.filter(|_| false)"
+ ],
+ [
+  "the picture is a mark",
+  "a.sprites.contains_key(&name)",
+  "a.sprites.contains_key(\"none\")"
  ]
 ]

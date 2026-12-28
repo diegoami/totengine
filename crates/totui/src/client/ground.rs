@@ -273,11 +273,14 @@ impl Client {
             0x42 => draws.push(mark(-12., 6., 24., 1.5, "#b8c4cc")),
             _ => {}
         }
-        if let Some(n) = find
-            .transporter
-            .filter(|_| buildings && !bare && original_art)
-        {
-            draws.push(tall(format!("transporter-{n}")));
+        if let Some(n) = find.transporter.filter(|_| buildings && !bare) {
+            let name = format!("transporter-{n}");
+            let there = (self.atlas()).is_some_and(|a| a.sprites.contains_key(&name));
+            // A scenario's own sheet may end before the pictures.
+            draws.push(match there {
+                true => tall(name),
+                false => mark(-6., -8., 12., 12., "#7a5cc0"),
+            });
         }
         // Over everything on the tile.
         if edges.dark != 0 {

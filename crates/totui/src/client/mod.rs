@@ -400,6 +400,11 @@ enum Modal {
         unit: Entity,
         ways: Vec<(usize, bool)>,
     },
+    /// Where the unit can build a transporter to: the choice, map and kind (`<< 4`), and its words.
+    Transporter {
+        unit: Entity,
+        entries: Vec<(i32, String)>,
+    },
     /// The new-game boxes ([`setup`]).
     Wizard,
     Name,
@@ -713,6 +718,7 @@ enum Action {
     NextMap,
     /// Asks to which map the active unit goes.
     Crossing,
+    BuildTransporter,
     /// Open the new-game boxes; true adds the custom-world ones.
     NewGameBoxes(bool),
     /// Select a row of the current new-game box.
@@ -2724,6 +2730,7 @@ impl Client {
                 "m" => self.action(Action::Job(engine::terrain_work::MINE)),
                 "o" => self.action(Action::Job(engine::terrain_work::TRANSFORM)),
                 "e" => self.action(Action::Job(engine::terrain_work::AIRBASE)),
+                "q" if self.maps() > 1 => self.action(Action::BuildTransporter),
                 "k" => self.action(Action::Automate),
                 "s" => self.action(Action::Sentry),
                 "g" => self.action(Action::GoTo),
@@ -2770,6 +2777,7 @@ impl Client {
             Action::Pick(_) | Action::WizardRandom => {}
             Action::NextMap => self.next_map()?,
             Action::Crossing => self.open_crossing()?,
+            Action::BuildTransporter => self.open_transporter()?,
             Action::Home => self.editing = "home".into(),
             Action::Seed => self.editing = "seed".into(),
             Action::Civs => {
@@ -3639,6 +3647,15 @@ impl Client {
                         let map = self.choice.ok_or("Choose a map first")? as usize;
                         self.modal = None;
                         return self.order(Command::Cross { unit, map });
+                    }
+                    Modal::Transporter { unit, .. } => {
+                        let pick = self.choice.ok_or("Choose a map first")?;
+                        self.modal = None;
+                        return self.order(Command::BuildTransporter {
+                            unit,
+                            map: (pick & 15) as usize,
+                            kind: (pick >> 4) as u8,
+                        });
                     }
                     Modal::FindCity => {
                         let slot = self.choice.ok_or("Choose a city first")?;
@@ -4832,6 +4849,7 @@ impl Client {
                 .filter(|w| w.1)
                 .map(|w| (w.0 as i32, self.map_name(w.0)))
                 .collect(),
+            Some(Modal::Transporter { entries, .. }) => entries.clone(),
             Some(Modal::FindCity) => {
                 let mut cities: Vec<_> = v
                     .observation
@@ -5093,6 +5111,7 @@ impl Client {
                 | Modal::GoTo { .. }
                 | Modal::FindCity
                 | Modal::Crossing { .. }
+                | Modal::Transporter { .. }
                 | Modal::Caravan { .. }
                 | Modal::Diplomat { .. }
                 | Modal::Incite { .. }
@@ -5826,6 +5845,7 @@ impl Client {
                     Modal::GoTo { .. } => "Select Destination",
                     // Game.txt @FINDCITY's title.
                     Modal::Crossing { .. } => "Destination Map",
+                    Modal::Transporter { .. } => "Transporter Destination",
                     Modal::FindCity => "Where in the heck is . . .",
                     // Game.txt @CARAVANMENU.
                     Modal::Caravan { .. } => "Caravan Options",
@@ -5932,6 +5952,7 @@ impl Client {
                     | Modal::GoTo { .. }
                     | Modal::FindCity
                     | Modal::Crossing { .. }
+                    | Modal::Transporter { .. }
                     | Modal::Caravan { .. }
                     | Modal::Diplomat { .. }
                     | Modal::Incite { .. }

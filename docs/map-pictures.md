@@ -35,4 +35,5 @@ transporter: in the panel, the line at the foot and the tooltips.
 - Grounds beyond the eleventh have resources of their own in their rows; each map takes its own sheets.
 - The open demo has Freeciv's pictures where the pack has them by these tags, and else small marks of our own. The pack could
   not be fetched where this was built, so its tags are not checked.
-- `docs/evidence/client-atlas-v10.json` lists the cut pictures: 28 more than v9, none changed.
+- `docs/evidence/client-atlas-v11.json` lists the cut pictures: 25 more than v10, which has the transporters; none changed.
+- Where a scenario's own `Cities` ends before the transporters, a violet mark stands in their place.

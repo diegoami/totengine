@@ -1,0 +1,7 @@
+[
+ [
+  "a home on another map is far away",
+  "                    let map = crate::several_maps::map_of(u.y);",
+  "                    let map = crate::several_maps::map_of(c.y);"
+ ]
+]

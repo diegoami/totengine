@@ -158,6 +158,15 @@ Rows for `docs/evidence/mutations/README.md` (the first is there with 9):
 | `character-purchases.json` | `crates/engine/src/native_ai/production/purchases.rs` | `native_purchase_leaves` | 2 |
 | `character-loop.json` | `crates/engine/src/native_ai.rs` | `character::` | 1 |
 
+**The first character is offered** for watched seats, the West Romans of the Fall of Rome (`crates/engine/src/character/west-rome.txt`), with its own sign ◊ and as "West Romans, our character". *Judged*, engine runs, seeds 6101 to 6160: 54 of 60 won, `original-units-1` in the seat 9 of 60; 16.6 points more on average, *chance alone* under 0.00001. A game a person plays still refuses the policy. For `CHANGELOG.md`: "Watching the Fall of Rome, the West Romans can be played by a character of ours: the original's AI with a plan of ours before it, which sells idle buildings and buys cities with Diplomats."
+
+**Slice 2, the skills.** `crates/engine/src/skills/purse.rs` sells buildings that do not earn their keep, only those a city came with; `skills/envoys.rs` has Diplomats walk to cities, ask and buy, first what was lost. Any policy may call them. Two lines more in a sheet, `pays P` and `sells B...`. `Closer` has three fields more: what each building would sell for, what a city asks a Diplomat of ours beside it, and with whom a treaty forbids harm. A computer's city may now sell by an order as a person's does; no policy but this one gives it.
+
+| List | File | Test filter | Breakages |
+| --- | --- | --- | --- |
+| `skills-purse.json` | `crates/engine/src/skills/purse.rs` | `skills::` | 9 |
+| `skills-envoys.json` | `crates/engine/src/skills/envoys.rs` | `skills::` | 13 |
+
 ## Texts for the shared files
 
 **`CHANGELOG.md`** (Unreleased): **A bot for each civilization** when a scenario is watched, in both clients: the original's AI or ToTEngine's own, with signs in the legend (row 32).

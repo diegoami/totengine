@@ -22,10 +22,12 @@
 //! | --- | --- |
 //! | `temper A E C` | attack, expand and civilize (-1 to 1), in place of the leader's in `@LEADERS` |
 //! | `purse G` | the plan's: the ported AI's purchases leave G gold alone |
-//! | `envoys N` | the plan's: with N above 0 the civ's Diplomats are the plan's, and the ported unit loop leaves them out |
+//! | `envoys N` | the plan's: with N above 0 the civ's Diplomats are the plan's, N of them if it can, and buy cities ([`crate::skills::envoys`]); the ported unit loop leaves them out |
+//! | `pays P` | the plan's: a city costs at most P gold for each point it counts |
+//! | `sells B...` | the plan's: improvements by their numbers that go where they do not earn their keep ([`crate::skills::purse`]) |
 //!
-//! With one of the last two the civ has a **plan** ([`Plan`]): a layer of ours gives its own orders before the
-//! ported AI's ([`layer`]). It has no skills yet, so it gives none.
+//! With one of the last four the civ has a **plan** ([`Plan`]): a layer of ours gives its own orders before the
+//! ported AI's ([`layer`]).
 
 use crate::WorldState;
 use tot_kit::{Rules, SaveFile};
@@ -35,12 +37,12 @@ pub(crate) mod layer;
 /// The policy's name, and the first line of a sheet.
 pub const POLICY: &str = "character-1";
 
-/// Our own sheets. None: no setting tried so far made a civ play better (`docs/lab/characters-plan.md`), so the
-/// clients offer no character. No name or text of an installation belongs in one.
-const SHEETS: [&str; 0] = [];
+/// Our own sheets, each judged on games it was not made with (`docs/lab/characters-plan.md`). The clients offer a
+/// character where one has a civ. No name or text of an installation belongs in one.
+const SHEETS: [&str; 1] = [include_str!("character/west-rome.txt")];
 
 /// The role of Diplomats and Spies in the Rules.
-const ENVOY: u8 = 6;
+pub(crate) const ENVOY: u8 = 6;
 
 /// City flags of an objective and of a major objective.
 const OBJECTIVES: u32 = 0x1400_0000;
@@ -67,6 +69,10 @@ pub struct Plan {
     pub reserve: i32,
     /// How many Diplomats the plan wants; with none they stay the ported AI's.
     pub envoys: u8,
+    /// The most gold for one point of an objective.
+    pub pays: i32,
+    /// The kinds of buildings that are sold where they do not earn their keep, a bit each.
+    pub sells: u64,
 }
 
 /// A character for each civ slot.
@@ -177,6 +183,24 @@ impl Cast {
                 let n = n.parse().ok().filter(|n| *n <= 100);
                 let plan = character.plan.get_or_insert_default();
                 plan.envoys = n.ok_or("envoys has a number, 0 to 100")?;
+            }
+            ["pays", gold] => {
+                let gold = gold.parse().ok().filter(|g| (0..=30000).contains(g));
+                let plan = character.plan.get_or_insert_default();
+                plan.pays = gold.ok_or("pays has a sum of gold, 0 to 30000")?;
+            }
+            ["sells", ref kinds @ ..] if !kinds.is_empty() => {
+                // The Palace, Capitalization and the wonders are not for sale.
+                let bit = |k: &&str| {
+                    k.parse()
+                        .ok()
+                        .filter(|k| (2..35).contains(k))
+                        .map(|k: u8| 1 << k)
+                };
+                let kinds = kinds.iter().map(bit).collect::<Option<Vec<u64>>>();
+                let plan = character.plan.get_or_insert_default();
+                let kinds = kinds.ok_or("sells has numbers of improvements, 2 to 34")?;
+                plan.sells = kinds.iter().fold(0, |all, k| all | k);
             }
             _ => return Err(format!("{line}: no such setting")),
         }

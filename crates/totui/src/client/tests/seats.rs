@@ -7,12 +7,16 @@ use AiPolicy::{BuiltIn1, BuiltIn2, Character1, OriginalUnits1};
 const FILE: &str = "FallRome/ROMFALL.scn";
 
 fn start_box(saves: &Path) -> Option<Client> {
+    start_box_of(FILE, saves)
+}
+
+fn start_box_of(file: &str, saves: &Path) -> Option<Client> {
     let home = std::env::var("CIVTOT_HOME").ok()?;
-    if !Path::new(&home).join(FILE).is_file() {
+    if !Path::new(&home).join(file).is_file() {
         return None;
     }
     let mut c = seeded_client(home, saves.join("saves"));
-    c.pick_scenario(FILE).unwrap();
+    c.pick_scenario(file).unwrap();
     Some(c)
 }
 
@@ -157,17 +161,17 @@ fn a_new_world_is_watched_with_a_bot_for_each_seat() {
     assert!(c.world_seats.is_none());
 }
 
-/// A character is offered where a sheet has one, under its own name and sign, and nowhere else. (No sheet of ours is
-/// left; the page is asked as if one had the Visigoths.)
+/// A character is offered where a sheet has one, under its own name and sign, and nowhere else. The first
+/// is West Rome's.
 #[test]
 fn a_character_is_a_bot_of_its_own() {
     let scratch = tempfile::tempdir().unwrap();
     let Some(mut c) = start_box(scratch.path()) else {
         return;
     };
-    let characters = 1 << 5;
-    match &mut c.modal {
-        Some(Modal::ScenarioStart(choice)) => choice.characters = characters,
+    let characters: u8 = 1 << 1;
+    match &c.modal {
+        Some(Modal::ScenarioStart(choice)) => assert_eq!(choice.characters, characters),
         _ => panic!("{}", c.status),
     }
     let has = |civ: u8| characters >> civ & 1 != 0;
@@ -192,6 +196,7 @@ fn a_character_is_a_bot_of_its_own() {
         let bot = if has(civ) { Character1 } else { OriginalUnits1 };
         assert_eq!(lineup(&c).of(civ), bot);
     }
+    assert!(shows(&c, "◊ West Romans, our character"));
     // One of them, watched.
     button(&mut c, "All: the original's AI");
     c.action(Action::Seats(Choice::Civ(with))).unwrap();
@@ -208,7 +213,7 @@ fn a_character_is_a_bot_of_its_own() {
 #[test]
 fn no_character_without_a_sheet() {
     let scratch = tempfile::tempdir().unwrap();
-    let Some(mut c) = start_box(scratch.path()) else {
+    let Some(mut c) = start_box_of("Scenario/Hannibal/Hannibal.scn", scratch.path()) else {
         return;
     };
     button(&mut c, "Who plays whom");

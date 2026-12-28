@@ -119,7 +119,7 @@ impl AiV0 {
     }
 
     /// May this city build type `t`? A scenario's scripts can say otherwise than the rules.
-    fn buildable(&self, obs: &Observation, city: usize, t: usize) -> bool {
+    pub(crate) fn buildable(&self, obs: &Observation, city: usize, t: usize) -> bool {
         let shown = obs.city_economy.iter().find(|e| e.index == city);
         if let Some(units) = shown.and_then(|e| e.scripted_units.as_ref()) {
             return units.contains(&t);

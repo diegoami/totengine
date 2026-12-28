@@ -155,9 +155,19 @@ Better in 12 of 12 seeds in every scenario (chance alone under 0.001), no single
 
 Written on 2026-12-28, before its games. Since pull request 920 a new game follows what its scenario asks ToTPP for. Four of the eight ask: the Fall of Rome, the Bronze Age, Hannibal and Constantine. Outside a city only the beaten defender dies there, a city keeps its citizens, and roads, rivers and rails carry otherwise. All games above were played without. So these four, 8 seats, are played once more among the original's AI, on **seeds 1073 to 1084**, `builtin-1` and `builtin-2` anew. The rule is the same: higher over all seats with *chance alone* below 0.01, no scenario worse below 0.01. `builtin-2` is not fitted to these rules: it still counts a whole stack in the open as falling.
 
+| | `builtin-1` | `builtin-2` |
+| --- | ---: | ---: |
+| bronze | 0.0 | 17.3 |
+| constantine | 11.7 | 23.5 |
+| fall | 2.6 | 19.6 |
+| hannibal | 11.8 | 25.8 |
+| **all four** | **5.4** | **21.1** |
+
+Better in 12 of 12 seeds in each (chance alone under 0.001), no single seat worse. **It holds up by these rules too.** The other four scenarios ask for nothing: 14 of their games of the second comparison were played again and ended alike.
+
 ### What the eye sees: the audit again
 
-One bot in all seats, seeds 1 to 4, `builtin-1` → `builtin-2` with the correction, on the merged build.
+One bot in all seats, seeds 1 to 4, `builtin-1` → `builtin-2` with the correction, on the merged build, before the ToTPP rules.
 
 | | Cities held by one or none | Steps back | Back into a city | Attacks at bad odds | Attacks won | Gold at the end |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -173,42 +183,44 @@ One bot in all seats, seeds 1 to 4, `builtin-1` → `builtin-2` with the correct
 What did not get better:
 
 - **Attacks at bad odds** rose in the American Civil War (8 → 25 %) and in Hannibal (16 → 31 %).
-- **Among its own kind it takes few cities.** Cities that changed hands in one game (seed 1, same bot in all seats, `original-units-1` / `builtin-1` / `builtin-2`): Napoleon 49 / 270 / 6, Constantine 30 / 170 / 9, Alexander 27 / 116 / 12, Fall of Rome 113 / 162 / 60, Bronze Age 171 / 390 / 123. Much of `builtin-1`'s was empty cities passing to and fro.
-- **A strong city stops it.** In the first game below more than a hundred Huns stand around Rome at the end, and its four defenders hold.
+- **Among its own kind it takes few cities.** Cities that changed hands in one game (seed 1, same bot in all seats, `original-units-1` / `builtin-1` / `builtin-2`): Napoleon 49 / 270 / 6, Constantine 40 / 388 / 22, Alexander 27 / 116 / 12, Fall of Rome 114 / 228 / 62, Bronze Age 143 / 443 / 170. Much of `builtin-1`'s was empty cities passing to and fro.
+- **A strong city stops it.** In the first game below 65 Huns stand before Rome at the end, and its six defenders hold.
+- **The Huns are a gamble.** In the last twelve games of that seat they ended with 0, 1, 4, 11, 20, 23, 27, 34, 34, 35, 36 and 38 objectives.
+- **Stacks in the open** are overrated in the four scenarios where only the beaten defender dies.
 - **Ships** still carry nobody.
 
 ### Seconds a game
 
-Seed 1, one bot in all seats, to the deadline, one game at a time on an idle machine; in brackets the slowest turn.
+Seed 1, one bot in all seats, to the deadline, one game at a time on an idle machine, the four with ToTPP rows by those; in brackets the slowest turn.
 
 | | Turns | `original-units-1` | `builtin-1` | `builtin-2` |
 | --- | ---: | ---: | ---: | ---: |
 | alexander | 149 | 5 (0.08) | 6 (0.08) | 3 (0.04) |
-| bronze | 149 | 20 (0.17) | 20 (0.17) | 20 (0.27) |
+| bronze | 149 | 27 (0.28) | 23 (0.23) | 23 (0.22) |
 | civilwar | 83 | 7 (0.25) | 5 (0.10) | 5 (0.09) |
-| constantine | 185 | 42 (0.39) | 48 (0.49) | 19 (0.22) |
-| fall | 111 | 18 (0.23) | 16 (0.18) | 17 (0.38) |
-| hannibal | 203 | 46 (0.33) | 50 (0.40) | 59 (0.64) |
+| constantine | 185 | 41 (0.32) | 54 (0.46) | 24 (0.26) |
+| fall | 111 | 24 (0.35) | 13 (0.17) | 18 (0.31) |
+| hannibal | 203 | 59 (0.53) | 73 (0.57) | 64 (0.51) |
 | napoleon | 119 | 11 (0.16) | 21 (0.25) | 12 (0.16) |
 | wwii | 45 | 10 (0.32) | 11 (0.37) | 10 (0.24) |
 
 ## 5. Games worth watching
 
-Chosen from the judged games of the second comparison because the seat gained much, so they are the best of twelve and not the usual course. Each was played again on the final build and looked at in the browser. The other seats are the original's AI.
+Chosen from the judged games because the seat gained much, so they are the best of twelve and not the usual course. Each was played again on the final build and looked at in the browser. The other seats are the original's AI.
 
-**The Huns overrun the Balkans** (Fall of Rome, seed 1072): from 10 cities and 8 objectives to 46 and 35, more than any other power, with the siege of Rome at the end. With `original-units-1` or `builtin-1` in their seat the same seed leaves them one city. The usual game of `builtin-2` there: 18.8 objectives.
+**The Huns before Rome** (Fall of Rome, seed 1081): from 10 cities and 8 objectives to 47 and 38, more than any other power. They take the Balkans, Constantinople and most of Italy, and at the end 65 of them stand before Rome, which holds. With `original-units-1` in their seat the same seed gives them 17 objectives, with `builtin-1` none. The mean of `builtin-2` there: 21.9.
 
 ```bash
-cargo run --release -p totui --bin totplay -- --watch=FallRome/ROMFALL.scn --seed=1072 --bots=original-units-1,7=builtin-2 --follow=Huns
+cargo run --release -p totui --bin totplay -- --watch=FallRome/ROMFALL.scn --seed=1081 --bots=original-units-1,7=builtin-2 --follow=Huns
 ```
 
-**Alexander goes east** (Alexander, seed 1071): Macedonia from 3 cities and 7 objectives to 16 and 17, most of it in the last forty turns, against a Persia that itself grows from 8 cities to 24. With the original's AI Macedonia ends at 8 objectives. The usual game: 11.6.
+**Alexander goes east** (Alexander, seed 1071): Macedonia from 3 cities and 7 objectives to 16 and 17, most of it in the last forty turns, against a Persia that itself grows from 8 cities to 24. With the original's AI Macedonia ends at 8 objectives. The mean: 11.6.
 
 ```bash
 cargo run --release -p totui --bin totplay -- --watch=Scenario/ALEXANDR/Alexandr.scn --seed=1071 --bots=original-units-1,1=builtin-2 --follow=1
 ```
 
-**The Confederates cross the Ohio** (American Civil War, seed 1062): from 26 objectives to 37, with Louisville, Cincinnati and Indianapolis, while the Federals fall from 30 to 23. With the original's AI the Confederates end at 25. The usual game: 29.9.
+**The Confederates cross the Ohio** (American Civil War, seed 1062): from 26 objectives to 37, with Louisville, Cincinnati and Indianapolis, while the Federals fall from 30 to 23. With the original's AI the Confederates end at 25. The mean: 29.9.
 
 ```bash
 cargo run --release -p totui --bin totplay -- --watch=Scenario/CIVILWAR/civilwar.SCN --seed=1062 --bots=original-units-1,6=builtin-2 --follow=6

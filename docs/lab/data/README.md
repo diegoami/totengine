@@ -28,5 +28,6 @@ What the lab player of the Fall of Rome came to, a line a game, from the lines i
 | `w-all` | 1037 to 1048 | `builtin-2` in every seat |
 | `s-without`, `s-with` | 1049 to 1060 | one seat of `builtin-2` among `builtin-1`, without and with the correction against stepping to and fro |
 | `m-without`, `m-with` | 1061 to 1072 | as `w-without` and `w-with`, on the build merged with `main` |
+| `t-without`, `t-with` | 1073 to 1084 | the same in the four scenarios with ToTPP rows, played by those rows |
 
 `seconds` were taken on a machine that did other work as well. The lines of the parts say `builtin-2` for whatever parts were switched on; the switch is gone.

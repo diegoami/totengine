@@ -4,7 +4,7 @@ A policy of its own for watched scenarios and the arena, chosen by name (`--bots
 
 ## Texts for the shared files
 
-**`CHANGELOG.md`** (Unreleased): **A better computer player of our own to watch, `builtin-2`**: it guards its border cities, gathers its armies and weighs its battles, and spends its gold. An experiment, for scenarios nobody plays: `totplay --watch=FallRome/ROMFALL.scn --seed=1072 --bots=original-units-1,7=builtin-2 --follow=Huns`, or a click on a seat in *Who plays whom*. Everything else keeps the computer players it had.
+**`CHANGELOG.md`** (Unreleased): **A better computer player of our own to watch, `builtin-2`**: it guards its border cities, gathers its armies and weighs its battles, and spends its gold. An experiment, for scenarios nobody plays: `totplay --watch=FallRome/ROMFALL.scn --seed=1081 --bots=original-units-1,7=builtin-2 --follow=Huns`, or a click on a seat in *Who plays whom*. Everything else keeps the computer players it had.
 
 **`docs/evidence/README.md`**: `builtin-2` (`crates/engine/src/ai/second.rs`) is engine policy, not the original's AI: guards by the distance of the enemy, a map of steps to the nearest foreign city, attacks by the exact odds of the engine's battle, purchases at a person's price and conditions (`WorldState::hurry_price`). It is told only what its civ's player would see (`player::Closer`: damage bars, walls, objectives, prices of its own cities). Judged by engine runs; the original game was not run.
 

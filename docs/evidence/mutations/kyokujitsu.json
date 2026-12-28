@@ -1,0 +1,12 @@
+[
+  [
+    "only the first of an author's messages leads on",
+    "part.ends.iter().chain(part.or)",
+    "part.ends.iter()"
+  ],
+  [
+    "a season stays",
+    "(\"units\", \"u2.bmp\"),",
+    "(\"units\", \"u1.bmp\"),"
+  ]
+]

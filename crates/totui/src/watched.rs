@@ -120,6 +120,15 @@ impl Watched {
         self.files.totpp_rules = follow;
     }
 
+    /// Games from here on are played on all maps of the file, as the clients play it unless told.
+    pub fn play_all_maps(&mut self) -> Result<(), String> {
+        let maps = engine::scenario::has_all_maps(&self.saved);
+        if maps && !self.files.all_maps {
+            self.resources.on_all_maps_of(&self.root, &mut self.files)?;
+        }
+        Ok(())
+    }
+
     /// The scenario file, converted if it was an older one.
     pub fn bytes(&self) -> &[u8] {
         &self.files.bytes

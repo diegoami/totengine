@@ -1,0 +1,7 @@
+[
+  [
+    "the first pictures are not taken",
+    "if loaded.files_shown.as_ref() == Some(&way.events) {",
+    "if loaded.files_shown.clone().unwrap_or_default() == way.events {"
+  ]
+]

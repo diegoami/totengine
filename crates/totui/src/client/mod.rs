@@ -6067,6 +6067,7 @@ impl Client {
             "revolution-started" => "The old government has fallen. Anarchy has begun.".into(),
             "ended" => "Your turn ended; opponents are playing".into(),
             "skipped" => "Unit skipped for this turn".into(),
+            "crossed" => format!("The unit is in the {} now.", self.map_name(self.map_shown)),
             s if s.starts_with("founded ") => "City founded".into(),
             s if s.starts_with("attack won") => "You won the battle".into(),
             s if s.starts_with("attack lost") => "You lost the battle".into(),

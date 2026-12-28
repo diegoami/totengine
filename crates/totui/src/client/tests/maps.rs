@@ -263,6 +263,10 @@ fn a_unit_crosses_to_another_map() {
             let u = v.observation.units.iter().find(|u| u.index == unit.slot);
             assert_eq!(split((u.unwrap().x, u.unwrap().y)).0, open, "{}", c.status);
             assert_ne!(open, from);
+            assert!(has(
+                &c,
+                &format!("The unit is in the {} now.", c.map_name(open))
+            ));
             crossed += 1;
             break;
         }

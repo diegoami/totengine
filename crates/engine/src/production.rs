@@ -11,7 +11,8 @@
 //!   difficulty 0, +1 below 3, scaled by the @COSMIC rows / 10 and rounded
 //!   up to even only when the @COSMIC rows differ from 10.
 //! - **Completion:** the box drops by the cost, then the unit is created
-//!   in the city (homed there) or the improvement is set.
+//!   in the city (homed there) or the improvement is set. A person's city
+//!   drops the rest too ([`UNIT_ENDS_SHIELDS`] for units).
 //!
 //! - **Obsolete units** (#77, `0x4c63b0`..`0x4c6532`): when the civ knows
 //!   the advance in the unit's "until" field, the build switches to the
@@ -50,6 +51,10 @@ pub enum Built {
     /// A wonder slot (improvement ID minus 40).
     Wonder(u8),
 }
+
+/// The correction ([`WorldState::corrections`]) by which a person's city drops what is left of its shields after a unit
+/// (`0x4c748e`, reached for a person alone at `0x4c6b80`), as after an improvement. In older games it stays.
+pub(crate) const UNIT_ENDS_SHIELDS: u32 = 131072;
 
 const CAPITALIZATION: i8 = -39;
 const FIRST_WONDER: usize = 40;
@@ -208,6 +213,9 @@ impl WorldState {
         let carried = [Item::Unit, Item::Improvement, Item::Wonder]
             .map(|item| self.carries_over(rules, item));
         let stays = |item: Item| carried[item as usize];
+        let ends = self.corrections & UNIT_ENDS_SHIELDS != 0
+            && self.human_mask & (1 << civ) != 0
+            && !stays(Item::Unit);
         let c = &mut self.cities[idx];
         if item != CAPITALIZATION {
             c.shield_box = (c.shield_box as i32 + net).clamp(0, u16::MAX as i32) as u16;
@@ -231,7 +239,7 @@ impl WorldState {
                 c.size -= 1;
             }
             c.flags &= !0x100;
-            c.shield_box = (box_now - cost) as u16;
+            c.shield_box = if ends { 0 } else { (box_now - cost) as u16 };
             let (x, y) = (c.x, c.y);
             let veteran = self.made_veteran(rules, idx, civ, t);
             let created = self.allocate_unit(

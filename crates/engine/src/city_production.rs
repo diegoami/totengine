@@ -926,6 +926,37 @@ mod tests {
         }
     }
 
+    /// A person's unit takes all the shields with it, in a game that has this correction; a computer's leaves the rest.
+    #[test]
+    fn totpp_or_not_a_persons_unit_ends_the_shields() {
+        use crate::production::UNIT_ENDS_SHIELDS;
+        use crate::totpp::SCENARIO_PRODUCTION;
+        let both = UNIT_ENDS_SHIELDS | SCENARIO_PRODUCTION;
+        for (rows, corrections, person, stays) in [
+            ("", UNIT_ENDS_SHIELDS, true, false),
+            ("", UNIT_ENDS_SHIELDS, false, true),
+            ("", 0, true, true),
+            ("ProductionCarryOver, 0, 1, 1", both, true, false),
+            ("ProductionCarryOver, 1, 0, 0", both, true, true),
+            (
+                "ProductionCarryOver, 1, 0, 0",
+                UNIT_ENDS_SHIELDS,
+                true,
+                false,
+            ),
+        ] {
+            let (mut w, mut rules) = authored_city(4, 10);
+            crate::totpp::tests::add(&mut rules, rows);
+            w.corrections = corrections;
+            w.human_mask = if person { 1 << 1 } else { 0 };
+            w.cities[1].building = 1;
+            w.cities[1].shield_box = 900;
+            assert!(w.production_step(&rules, 1).is_some(), "{rows}");
+            let left = w.cities[1].shield_box;
+            assert_eq!(left != 0, stays, "{rows} {corrections} {person}: {left}");
+        }
+    }
+
     #[test]
     fn quotes_are_reads_and_rejections_are_atomic() {
         let (mut w, rules) = authored_city(4, 10);

@@ -52,7 +52,7 @@ Correction 32768 (`totpp.rs`, `LIMITS`): `AICapitalizationLimit` and `Impassable
 
 **Found beside it, not changed.** The original stops a barbarian city's production where more than 16 of their attackers are on its landmass (`0x4c634e`); ToTEngine's barbarian cities have no limit. Of our scenarios only Constantine has the row, with 120.
 
-**Found beside it, not changed:** after a person's *unit* the original drops what is left of the shields (`0x4c748e`, reached for a person at `0x4c6b80`), as it does after an improvement; ToTEngine keeps them in every game. That is a fault of ours in ordinary games too.
+**Put right beside it, correction 131072** (`production::UNIT_ENDS_SHIELDS`), in new games of every kind: after a person's *unit* the original drops what is left of the shields (`0x4c748e`, reached for a person at `0x4c6b80`), as it does after an improvement. ToTEngine kept them. `ProductionCarryOver` for units still keeps them where a scenario asks for it. The native cases are the `carry` lines of `tools/totpp_production_check.py`. Computer civs and older games are as before.
 
 ## Texts for the shared registries
 

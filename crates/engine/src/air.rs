@@ -80,6 +80,7 @@ pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
     let remarks = rules.unit_types() < rules.unit_names().len();
     crate::founding::LATE_FIRST_CITY
         | PILLAGERS
+        | crate::production::UNIT_ENDS_SHIELDS
         | (if remarks { UNIT_TABLE } else { 0 })
         | (if concerned { SPENT_ATTACKERS } else { 0 })
         | (if by_road {
@@ -359,11 +360,15 @@ pub(crate) mod tests {
             crate::totpp::SCENARIO_PRODUCTION,
             crate::totpp::SCENARIO_LIMITS,
             crate::research::FILED_GROUPS,
+            crate::production::UNIT_ENDS_SHIELDS,
         ];
         // 4096 is kept for the scenarios' Lua scripts.
         assert_eq!(
             bits,
-            [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 8192, 16384, 32768, 65536]
+            [
+                1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 8192, 16384, 32768, 65536,
+                131072
+            ]
         );
     }
 
@@ -718,7 +723,8 @@ pub(crate) mod tests {
     fn native_spent_attacker_vectors() {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let rules = rules();
-        let always = crate::founding::LATE_FIRST_CITY | PILLAGERS;
+        let always =
+            crate::founding::LATE_FIRST_CITY | PILLAGERS | crate::production::UNIT_ENDS_SHIELDS;
         assert_eq!(useful_corrections(&rules), SPENT_ATTACKERS | always);
         // With missiles alone there is nothing to correct: those were spent all along.
         let mut missiles = rules.clone();

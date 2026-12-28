@@ -271,6 +271,8 @@ Pull request 920 merged: scenarios play by the ToTPP rules they ask for (battles
 
 Pull request 921 merged: a person's own game has the list of events, shields and plates, one title line and small question boxes; the engine starts games on all maps. Gate at d3ae24f3: Rust 1523 passed, 0 failed, 29 ignored; desktop 302 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. No client offers all maps yet.
 
+Pull request 922 merged: the player's program wins the Fall of Rome as the West Romans by ToTPP's rules, 21 of 24. Gate at 7254232d: Rust 1523 passed, 0 failed, 29 ignored; desktop 302 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Its best game: docs/play/rome/program-seed4017.orders.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

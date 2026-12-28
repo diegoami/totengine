@@ -167,6 +167,8 @@ Better in 12 of 12 seeds in each (chance alone under 0.001), no single seat wors
 
 **And with the rows about buying.** Written on 2026-12-28, before its games. Pull request 924 added more rows; of the eight scenarios the Bronze Age and Constantine have them: there a city that has bought may not change what it builds, and a computer's civ may have more units. Buying is what helped most, so these two are played once more on **seeds 1085 to 1096**, 3 seats, by the same rule.
 
+Bronze Age 0.1 → 18.0, Constantine 11.8 → 23.2, both together 4.0 → 19.8, better in 12 of 12 seeds (chance alone under 0.001), no single seat worse. **It holds up.**
+
 ### What the eye sees: the audit again
 
 One bot in all seats, seeds 1 to 4, `builtin-1` → `builtin-2` with the correction, on the merged build, before the ToTPP rules.

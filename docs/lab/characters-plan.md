@@ -308,6 +308,8 @@ Seeds 6901 to 6924, played once, on `202235a2`, with the sheet as it is shipped 
 
 **+17.7 points on average**, better in 23 of 24, *chance alone* under 0.00001. Asked for were 12 of 24 and chance under 0.01.
 
+The judged seeds 6101 to 6160 once more on the last rules (`4d5b8244`), a check and no new judgement: 53 of 60 won against 7, 45.8 points against 27.8.
+
 ## 8. The next one: the British of the Falklands
 
 *A look before a design, 2026-12-28; nothing is built.* `tools/player/falklands.py` on `c6528871` with one part of its plan left out at a time, seeds 5001 to 5012, never used before (*engine runs*). Argentina's points decide: the fewer, the better.
@@ -400,10 +402,22 @@ So money is not what is short, but a way over the water, and a blow when there.
 
 The rest stays with the ported AI: Spain, Africa and the mainland, where it does well. The units the skills keep are left out of its loop, as with West Rome's Diplomats.
 
+### What the measurement since then changes
+
+The session that plays Carthage left out one part of its program at a time, 12 games a line, seeds 3201 to 3212 ([strategy](../play/hannibal/strategy.md), last section, from commit `30a5521`):
+
+- **Ships carry it.** Without them 0 of 12 won and about 20 points, as many as `original-units-1` has.
+- **Sales make it quick**: 40 points on day 41 at the median instead of day 128.
+- Archers instead of cavalry, waves over the Alps, and guards bought for Italy make no difference that twelve games can show.
+
+So **`muster` need not choose a soldier, and `garrison` falls away**: 150 lines less, and one slice. What stays is `landing` with the storm, and `purse` to pay for ships and men. Selling alone brought the ported AI nothing (above), for it has no use for the gold.
+
+**A limit of all this:** the scenario has five parts, one following the other, and ToTEngine plays the first only, 74 of 349 events. A character judged now is judged on that first part, and has to be judged again when the others are played.
+
 ### Can it be begun before those are ready?
 
 **No.** Soldiers who gather at a port and find no ship lose points instead of winning any, so `muster` and `garrison` can show nothing alone. What can be done before: the unit loop leaves out what a skill `keeps`, and the sheet gets lists of places. Both are small.
 
-**In slices**, once `landing` and the storm are judged: 1, landing and storm with a sheet for Sicily, the first six towns; 2, `muster` with `purse`; 3, `garrison` and the strait to Italy; 4, Rome last. The criterion is that of section 7: 60 fresh seeds a slice, 3 points and *chance alone* under 0.01, and at the end 12 of 24 won. Seeds: tuning 7001 to 7060, judged 7101 and on by hundreds, final 7901 to 7924.
+**In slices**, once `landing` and the storm are judged: 1, landing and storm with a sheet for Sicily, the first six towns; 2, `muster` with `purse`; 3, the strait to Italy; 4, Rome last. (`garrison` is out, see above.) The criterion is that of section 7: 60 fresh seeds a slice, 3 points and *chance alone* under 0.01, and at the end 12 of 24 won. Seeds: tuning 7001 to 7060, judged 7101 and on by hundreds, final 7901 to 7924.
 
 A game of this scenario takes about two and a half times as long as one of the Fall of Rome: 60 seeds on both sides about 13 minutes a side here.

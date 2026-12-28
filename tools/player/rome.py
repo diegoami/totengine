@@ -150,7 +150,7 @@ class Rome(Purse):
                     v == q and self.unit(i) and self.apart(self.at(self.unit(i)), q) <= 9 for i, v in self.sent.items()):
                 continue
             cost, _ = self.field(LAND, q)
-            near = [c for c in self.cities if cost.get(self.at(c), 10 ** 6) <= 18 and c["shields"] >= 1 and self.at(c) not in self.commissions]
+            near = [c for c in self.cities if cost.get(self.at(c), 10 ** 6) <= 6 * self.parts and c["shields"] >= 1 and self.at(c) not in self.commissions]
             if near:
                 self.dear_order |= points[q] >= 3
                 self.commissions[self.at(min(near, key=lambda c: cost[self.at(c)] - 2 * c["shields"]))] = "Diplomat"
@@ -238,13 +238,13 @@ class Rome(Purse):
             if not self.bond(q) and LAST - t <= 8 and left <= self.kind(u)["move"] and self.bribe(q, u):
                 continue
             u = self.unit(i)
-            if u and left > self.kind(u)["move"] - 1 and u["moves_left"] > 0:
+            if u and left > self.kind(u)["move"] - self.parts // 3 and u["moves_left"] > 0:
                 self.shy = 2 if self.bond(q) else 1
                 self.steal_on(u, q, ways[q])
                 self.shy = 1
                 u = self.unit(i)
                 if u:
-                    self.note(f"    envoy {i} for {self.foreign_city_at(q)['name']} waits at {self.at(u)}, {ways[q].get(self.at(u), 999) / 6:.1f} days")
+                    self.note(f"    envoy {i} for {self.foreign_city_at(q)['name']} waits at {self.at(u)}, {ways[q].get(self.at(u), 999) / self.kind(u)['move']:.1f} days")
         self.dashing |= set(self.lurking)
 
     lurking = {}

@@ -13,6 +13,7 @@ use engine::events::EventEngine;
 use engine::human::{Command, Decision, Dispatch, Entity, HumanSession, HumanView, Notice, Phase};
 use engine::player::OrderResult;
 use engine::production::Built;
+use engine::totpp::ways::Cost;
 use engine::victory::{objective_score, ObjectiveCountRule};
 use serde_json::{json, Map, Value};
 use std::io::{BufRead, Write};
@@ -225,7 +226,7 @@ impl Seat {
             "city_squares": (0..21)
                 .map(|k| [engine::yields::RADIUS_DX[k], engine::yields::RADIUS_DY[k]])
                 .collect::<Vec<_>>(),
-            "move_fragments": o.movement_parts,
+            "move_fragments": o.movement_parts, "ways": self.ways(),
             "unit_types": units, "improvements": improvements, "terrain": terrain,
             "advances": r.tech_defs().iter().enumerate()
                 .map(|(i, d)| json!({"id": i, "name": d.name})).collect::<Vec<_>>(),
@@ -377,6 +378,16 @@ impl Seat {
             "cities": v.cities.iter().filter_map(|c| self.city(&v, c.slot)).collect::<Vec<_>>(),
             "seen_cities": foreign, "squares": self.squares(&v, None),
         })
+    }
+
+    /// What a square costs a land unit by road, by railroad and along a river; null: the ground's own cost.
+    fn ways(&self) -> Value {
+        let parts = |c: Cost| match c {
+            Cost::Parts(n) => Some(n),
+            Cost::Ground => None,
+        };
+        let w = self.s.view().observation.ways;
+        json!({"road": parts(w.road), "rail": parts(w.rail), "river": parts(w.river)})
     }
 
     /// What the person was told since the last look.

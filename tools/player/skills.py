@@ -46,6 +46,12 @@ def battle(a, d, wins, losses):
     return sum(math.comb(wins - 1 + k, k) * p ** wins * (1 - p) ** k for k in range(losses))
 
 
+def road_level(works):
+    """0 none, 1 a road, 2 a railroad; a city is all of it."""
+    city = works & 0xC2 == 0x02
+    return 2 if works & 0x20 or city else 1 if works & 0x10 else 0
+
+
 class Player(Seat):
     def __init__(self, scenario, civ, seed, plan=None, log=None, **more):
         self.plan = plan or {}
@@ -247,10 +253,12 @@ class Player(Seat):
         if domain != LAND:
             return self.parts
         qa, qb = self.squares.get(a), self.squares.get(b)
-        if qa and qb and qa[5] & 0x20 and qb[5] & 0x20:
-            return 0
-        if qa and qb and (qa[5] & 0x30 or qa[5] & 2) and (qb[5] & 0x30 or qb[5] & 2):
-            return 1
+        if qa and qb:
+            ways = self.hello.get("ways") or {"road": 1, "rail": 0, "river": 1}
+            level = min(road_level(qa[5]), road_level(qb[5]))
+            way = "rail" if level == 2 else "road" if level == 1 else "river" if qa[4] and qb[4] and a[1] != b[1] and a[0] != b[0] else None
+            if way and ways[way] is not None:
+                return ways[way]
         return (self.hello["terrain"][qb[2]]["move_cost"] or 1) * self.parts
 
     def field(self, domain, start, most=10 ** 6, goal=None, through=False):

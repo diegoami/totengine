@@ -375,7 +375,7 @@ class Purse(LandWar):
                 continue
             for w in self.around(s):
                 if self.terrain(w) == OCEAN and w in sea and not self.foes_at(w) and not self.foreign_shore(w):
-                    cost = sea[w] / 3 + d / 1.5 - 0.5 * self.ground(s)
+                    cost = sea[w] / self.parts + 2 * d / self.parts - 0.5 * self.ground(s)
                     if best is None or cost < best[0]:
                         best = cost, w, s
         return best and best[1:]

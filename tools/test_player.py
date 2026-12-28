@@ -49,6 +49,14 @@ class Ways(unittest.TestCase):
         self.assertIsNone(p.way(LAND, (0, 0), (4, 0)))
         self.assertIsNone(p.way(SEA, (2, 0), (4, 2)))
 
+    def test_the_scenario_says_what_roads_and_railroads_cost(self):
+        p = board(["ggg"])
+        for x, works in ((0, 0x10), (2, 0x30), (4, 0x30)):
+            p.squares[x, 0] = (x, 0, GRASS, 0, 0, works)
+        self.assertEqual((p.cost(LAND, (0, 0), (2, 0)), p.cost(LAND, (2, 0), (4, 0))), (1, 0))
+        p.parts, p.hello["ways"] = 15, {"road": 5, "rail": 3, "river": None}
+        self.assertEqual((p.cost(LAND, (0, 0), (2, 0)), p.cost(LAND, (2, 0), (4, 0))), (5, 3))
+
     def test_a_foreigner_in_the_pass_closes_it_unless_one_looks_far_ahead(self):
         p = board(["ggg"])
         p.state["seen_units"] = [{"x": 2, "y": 0}]

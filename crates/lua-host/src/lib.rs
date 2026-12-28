@@ -740,20 +740,33 @@ impl ScriptHost for LuaHost {
         if let Some(said) = kept.lock().unwrap().may_build.get(&city) {
             return said.get(at).copied().flatten();
         }
-        // All items of the city at once: to open the way to the world costs more than most answers.
+        // All items of the city at once: to open the way to the world costs more than most answers. The eyes look at all
+        // cities of a civ, and what a script has asked for the first (Warring States goes through all units) serves the
+        // others too. The game's own questions are asked city by city, when they come up, as they always were.
+        let mut cities = vec![city];
+        if self.whom.load(Relaxed) == Whom::Looks as usize {
+            let owner = world.cities.get(city).map(|c| c.owner);
+            let known = kept.lock().unwrap();
+            cities.extend((world.cities.iter().enumerate()).filter_map(|(i, c)| {
+                let more = c.city_id != 0 && Some(c.owner) == owner && i != city;
+                (more && !known.may_build.contains_key(&i)).then_some(i)
+            }));
+        }
         let count = LAST_WONDER as usize + self.shared.rules().unit_names().len();
         let moment = self.shared.moment();
         let depth = self.depth.fetch_add(1, Relaxed);
-        if depth == 0 {
-            self.shared.begin();
-        }
-        let mut said = vec![None; count];
+        let mut said = vec![vec![None; count]; cities.len()];
         let answers = self.with_world(Board::Look(world), || {
-            for (at, said) in said.iter_mut().enumerate() {
-                let item = at as i32 - LAST_WONDER;
-                if depth < DEEP {
-                    if let Answer::Yes(may) = self.run(Hook::CanBuild { city, item }, false)? {
-                        *said = Some(may);
+            for (&city, said) in cities.iter().zip(&mut said) {
+                if depth == 0 {
+                    self.shared.begin();
+                }
+                for (at, said) in said.iter_mut().enumerate() {
+                    let item = at as i32 - LAST_WONDER;
+                    if depth < DEEP {
+                        if let Answer::Yes(may) = self.run(Hook::CanBuild { city, item }, false)? {
+                            *said = Some(may);
+                        }
                     }
                 }
             }
@@ -764,8 +777,8 @@ impl ScriptHost for LuaHost {
         if let Err(why) = answers {
             self.trouble(part, "onCanBuild", &why);
         }
-        let answer = said.get(at).copied().flatten();
-        kept.lock().unwrap().may_build.insert(city, said);
+        let answer = said[0].get(at).copied().flatten();
+        (kept.lock().unwrap().may_build).extend(cities.into_iter().zip(said));
         answer
     }
 

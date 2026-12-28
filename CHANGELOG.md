@@ -15,6 +15,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Performance
 
+- Warring States plays about twice as fast: a round against `builtin-1` takes about 4 seconds instead of 7 to 8.
 - ToTEngine's own AI is shown what its cities bring in only while it decides what to build: another 1.5 to 4.5 times as fast.
 - Games with many cities or trade routes play about twice as fast with ToTEngine's own AI.
 - The computer's turns are faster, most of all with ToTEngine's own AI: the tree of advances is built once.
@@ -144,6 +145,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Scenarios with scripts are about twice as fast**: a person's round in Warring States takes 3.7 seconds instead of 7.2, the longest wait without a new picture 1.7 instead of 3.3. The games are the same.
+- **Hannibal's road won by hand**: `docs/play/hannibal/road-diary.md` has the plan in ten points and the diary, `road-hand-seed51.orders` the game.
 - **Sound**: a "Test sound" button beside the volume, a line that says what to do when no device opens (WSL needs `libpulse0`), a limit on the loudness when several sounds fall together, and the attack sounds of the rules in force where a scenario changes them.
 - **Hannibal on its author's road**: `docs/play/hannibal/road-seed41.orders`, a program's game through all five parts to the author's own end on turn 64.
 - **Sound in both clients** (#322): the WAV files of your installation and of the scenario, for steps, fights, cities, wonders and more, chosen as the original chooses them, and what scenarios play by events and scripts. Shift+S switches it, Game > Game Options has the volume. No music yet.

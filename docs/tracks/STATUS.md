@@ -337,6 +337,8 @@ Pull request 954 merged: a road for characters, and Hannibal's sheet, not offere
 
 Pull request 955 merged: passages between maps, any number of grounds, Napoléon's guns. Gate at 36facc27: Rust 1822 passed, 0 failed, 30 ignored; desktop 401 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The resources on the map follow.
 
+Pull request 956 merged: special resources, villages and shields on the map; Kyokujitsu in its fourteen parts. Gate at ba384351: Rust 1828 passed, 0 failed, 30 ignored; desktop 407 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. docs/map-pictures.md says what is drawn.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

@@ -1,5 +1,9 @@
 # Handover: Caesar's Gallic Wars and the other scenarios with Lua scripts
 
+> **Know this first.** 50 points, a marginal victory, cannot be had without the revolt of Vercingetorix. The best fifteen conquests, with Genava and
+> Vesontio, give 47 points; the sixteenth sets the revolt off and only then opens the towns of the Arverni. And 15 of those 47 points lie beyond
+> the sea: without ships fifteen conquests give at most 37. No game here has tried the ships, and none has withstood the revolt.
+
 Written on 2026-12-29 for somebody who has seen none of the work. Longer texts: [Caesar's diary](../caesar/diary.md),
 [Napoléon's notes](../napoleon/notes.md), [the seat's protocol](../protocol.md), [what the engine does for scripts](../../tracks/fragments/lua-scenarios.md).
 
@@ -66,9 +70,12 @@ Its orders are in [hand-seed61.orders](../caesar/hand-seed61.orders).
 * One hidden spearman stops a column by his zone of control; peaceful tribes bar the way as well, until war is declared.
 * Flying from town to town (Forced March) loses about one unit in three when enemies are near.
 * The new legions I, V, VI and XV appear in Italy and Narbonensis and wait there until fetched.
-* `tools/player/caesar.py` marches, storms and comes home, but chooses no goals. Rules found in game 7 are not in it: legions storm at odds above
+* `tools/player/caesar.py` marches, storms and comes home, but chooses no goals. The rules found in game 7 are not in it, but in the folder named below: legions storm at odds above
   0.9 and cheap men only elsewhere; the men close up on the square that the legions reached. Its `toward` sends each man his own way around
   an enemy, so move armies with `drive`.
+* The helpers of game 7 lie, rough as they are, in `tools/player/caesar-hand/`. With `CIVTOT_HOME` and `SEAT` set, `./run4.sh 61 mygame` there
+  begins a game and plays to turn 7; then `./ask.sh /tmp/mygame.sock < code.py` runs Python in it, whose first line is
+  `exec(open('g7b.py').read())` (`names()` counts the towns' men, `day2([], w, FEED)` ends a turn, `echo quit` stops it). Tried from there up to turn 7 only.
 
 ## Napoléon
 

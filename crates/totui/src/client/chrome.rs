@@ -370,6 +370,14 @@ impl Client {
                 item("|Game &Options", "Ctrl+O", Action::Options),
                 item("S&ettings", "", Action::Settings),
                 item("&Keys", "?", Action::Help),
+                match self.loaded.as_ref().map(|l| l.scenario_snapshot.is_some()) {
+                    Some(true) => item("&About This Scenario", "", Action::AboutScenario),
+                    _ => entry(
+                        "&About This Scenario",
+                        "",
+                        Err("This game is not a scenario."),
+                    ),
+                },
                 order("|&Retire", "Ctrl+R", Action::Retire, false),
                 item("&Quit", "", Action::Quit),
             ],

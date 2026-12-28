@@ -386,6 +386,7 @@ fn the_start_box_offers_all_maps() {
         _ => panic!("no start box"),
     };
     assert_eq!(civs(&c), (7, 2));
+    c.start_box_page(brief::Page::Different(0));
     assert!(has(&c, "Played on all 4 maps"), "{:?}", texts(&c));
     button(&mut c, "Maps: all 4");
     assert_eq!(civs(&c), (3, 2));
@@ -396,11 +397,12 @@ fn the_start_box_offers_all_maps() {
     assert_eq!(civs(&c).1, 5);
     button(&mut c, "Maps: all 4");
     assert_eq!(civs(&c).0, 3);
-    c.action(Action::Accept).unwrap();
+    button(&mut c, "Begin");
     quiet(&mut c);
     assert_eq!(c.maps(), 1);
     // A scenario whose people live on one map has no such choice.
     c.pick_scenario("FallRome/ROMFALL.scn").unwrap();
+    c.start_box_page(brief::Page::Options);
     assert!(!c.buttons().iter().any(|b| b.label.starts_with("Maps:")));
 }
 

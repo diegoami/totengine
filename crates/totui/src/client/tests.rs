@@ -10,6 +10,7 @@ mod script_box;
 mod seats;
 mod sound;
 mod start;
+mod start_box;
 mod totpp;
 mod versions;
 
@@ -450,6 +451,15 @@ fn key(c: &mut Client, k: &str) {
 /// menu (layout B, #310) is reached the way a player does: click the menu
 /// title, then the entry.
 fn button(c: &mut Client, label: &str) {
+    // The options of a scenario's start box have a page of their own: go where the button is.
+    if matches!(&c.modal, Some(Modal::ScenarioStart(choice)) if !choice.seats_open) {
+        for page in [brief::Page::Front, brief::Page::Options] {
+            if c.buttons().iter().any(|b| b.label.contains(label)) {
+                break;
+            }
+            c.start_box_page(page);
+        }
+    }
     let buttons = c.buttons();
     let b = buttons
         .iter()
@@ -6066,7 +6076,7 @@ fn multi_map_scenario_starts_on_its_first_map() {
         let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
         button(&mut c, "Open scenario (experimental)");
         c.pick_scenario(path).unwrap();
-        button(&mut c, "Start experimental game");
+        button(&mut c, "Begin");
         assert!(c.loaded.is_some(), "{path}: {}", c.status);
         let frame = c.frame();
         assert!(
@@ -6095,7 +6105,7 @@ fn the_barbarians_ask_a_ransom_for_eburacum_and_lindum() {
     let scratch = tempfile::tempdir().unwrap();
     let mut c = seeded_client(home, scratch.path().join("saves"));
     c.pick_scenario("FallRome/ROMFALL.scn").unwrap();
-    button(&mut c, "Start experimental game");
+    button(&mut c, "Begin");
     let ask = |c: &mut Client, city: &str, tribe: &str, wanted: i32| {
         for _ in 0..4000 {
             if c.modal.is_some() || !c.advancing {
@@ -6238,7 +6248,7 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
     key(&mut c, "Escape");
     assert!(matches!(c.modal, Some(Modal::Scenarios)));
     c.pick_scenario("FallRome/ROMFALL.scn").unwrap();
-    button(&mut c, "Start experimental game");
+    button(&mut c, "Begin");
     assert!(
         c.modal
             .as_ref()
@@ -6285,27 +6295,28 @@ fn installed_saved_knowledge_gap_is_visible_before_starting() {
     let mut c = seeded_client(home, scratch.path().join("saves"));
     c.pick_scenario("Original/Ph_Auto2.SAV").unwrap();
     assert!(c.loaded.is_none());
-    let frame = c.frame();
-    let text = frame
-        .draws
-        .iter()
-        .filter_map(|d| match d {
-            Draw::Text { text, .. } => Some(text.as_str()),
-            _ => None,
-        })
-        .collect::<Vec<_>>()
-        .join(" ");
-    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    assert!(text.contains("starts from saved map knowledge"), "{text}");
+    button(&mut c, "What is different here");
+    // All of them can be read, page after page.
+    let mut text = String::new();
+    while let Some(Modal::ScenarioStart(choice)) = &c.modal {
+        if choice.page == brief::Page::Front {
+            break;
+        }
+        for d in c.frame().draws {
+            if let Draw::Text { text: words, .. } = d {
+                text += &format!("{} ", words.trim());
+            }
+        }
+        key(&mut c, "Enter");
+    }
     assert!(
-        text.contains("later play uses engine visibility/contact rules"),
+        text.contains("begins with the map as they knew it"),
         "{text}"
     );
     assert!(
-        text.contains("original ending and scoring screens"),
+        text.contains("ToTEngine's own last screen"),
         "the new disclosure must not hide the ending policy: {text}"
     );
-    assert!(!frame.draws.iter().any(|d| matches!(d, Draw::Text { text, .. } if text.starts_with('+') && text.ends_with("more lines"))), "all Original gaps must be readable");
     key(&mut c, "Escape");
     assert!(c.loaded.is_none());
 }

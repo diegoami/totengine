@@ -231,11 +231,13 @@ Owner decision 2026-11-18 ([decision 0008](decisions/0008-scenario-platform.md#e
 **Open scenario (experimental)** on the setup screen, or **Game > Open
 scenario…** during a game, lists the `.scn` and `.sav` files in your
 installation's folders (up to three levels deep; files in the install root
-itself are not listed). Choosing one opens a **preflight**; nothing starts until
-you accept it. The preflight shows the turn, map size, the civilizations you
+itself are not listed). Choosing one opens the start box; nothing starts until
+you press **Begin**. It shows the scenario's name, its author's introduction
+(`@SCENARIO` in the text file named like the scenario), the civilizations you
 can play (any with units or cities; the one the file marks as human is
-preselected), the opponents' engine policy, and every gap the engine knows
-about:
+preselected) and what must be known before. **What is different here** has the
+turn, map size, the opponents' engine policy, and, in plain words, every gap
+the engine knows about (the preflight):
 
 - the game starts a fresh engine turn, so every unit gets its full movement,
   unless the file is a plain single-player save played by its own player:

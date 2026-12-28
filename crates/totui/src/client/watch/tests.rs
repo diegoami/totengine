@@ -39,6 +39,14 @@ fn key(c: &mut Client, key: &str) {
 }
 
 fn click(c: &mut Client, label: &str) {
+    if matches!(&c.modal, Some(Modal::ScenarioStart(choice)) if !choice.seats_open) {
+        for page in [brief::Page::Front, brief::Page::Options] {
+            if c.buttons().iter().any(|b| b.label.contains(label)) {
+                break;
+            }
+            c.start_box_page(page);
+        }
+    }
     let buttons = c.buttons();
     let b = buttons.iter().find(|b| b.label.contains(label));
     let b = b.unwrap_or_else(|| panic!("no {label}: {}", c.status));

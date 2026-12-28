@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 
+pub mod intro;
 mod maps;
 mod old_sheets;
 pub mod original;

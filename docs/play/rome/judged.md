@@ -30,6 +30,11 @@ Not done: the third arm, the original's AI in our seat, on these seeds.
 What this does not show: that the program wins by ToTPP's rules, which the scenario asks for, or against the computer player
 on main. For both it will be judged again on new seeds.
 
+## Outside check (old build, without ToTPP's rules)
+
+Played by the orchestrating session, not by me, on commit `33e7b80d`: seeds 9001 to 9012, **11 victories in 12, all decisive** (51,
+43, 47, 52, 45, 48, 47, 43, 44, 44, 45 points), and one stalemate with 36 (seed 9012). With the judgement above that is 34 of 36.
+
 # Second judgement: by the rules the scenario asks for
 
 Written before the games were played, 2026-12-28. The engine is `87cea4d` merged into this branch: main's computer player, and

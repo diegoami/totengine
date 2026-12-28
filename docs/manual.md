@@ -842,6 +842,12 @@ elsewhere. The original draws one by lot for each new game, and so does
 ToTEngine. The start box says it before the game and a line in the messages
 names the file drawn. In a watched game the same seed draws the same file.
 
+Some scenarios have several starts too, files that end in `.alt` beside the
+scenario's own: **Germanicus**, **Operation Market Garden**, and MicroProse's
+**Jules Verne** and **Samurai**. These are drawn in the same way. If you would
+rather choose, click *Start: by lot* or *Events: by lot* in the start box until
+it shows the number of the file you want.
+
 Others again made files for each side or level, which a batch file puts in place
 before the game. You need not run it: ToTEngine takes the events and rules for
 the start you open and the civilization you choose, whether you play or watch,

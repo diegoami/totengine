@@ -182,8 +182,13 @@ impl WorldState {
         };
         // A unit without an attack is turned back before the original asks whose friends they are (`0x54d644`).
         let harmless = rules.unit_attack(usize::from(type_id)) == Some(0);
+        let envoy_ship = role == Some(ROLE_DIPLOMAT)
+            && rules.unit_domain(usize::from(type_id)) == Some(2)
+            && self.corrections & super::EVERY_SHIP_ROLE != 0;
         let treaty = match treaty {
             TreatyStep::Ally | TreatyStep::Expel { .. } if harmless => TreatyStep::Stop,
+            // Nor does a ship of an envoy's role fight (`0x54d5ed`); a land unit has asked for a bribe before.
+            TreatyStep::Ally | TreatyStep::Fight if envoy_ship => TreatyStep::Stop,
             treaty => treaty,
         };
         match treaty {

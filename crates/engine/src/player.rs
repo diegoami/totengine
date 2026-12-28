@@ -2652,6 +2652,10 @@ impl Game {
                     crate::native_ai::LAND_CARRIERS,
                 )
                 | when(
+                    crate::native_ai::has_odd_ships(rules),
+                    crate::native_ai::EVERY_SHIP_ROLE,
+                )
+                | when(
                     crate::several_maps::any_sixteen(rules, self.world.map.maps()),
                     crate::several_maps::SIXTEEN_GROUNDS,
                 )

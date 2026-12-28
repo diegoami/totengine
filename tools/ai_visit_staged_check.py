@@ -36,6 +36,9 @@ ROLES = {5: 2, 6: 3, 7: 4}
 # And worlds in which they carry 1, 2 or 3 others, most with friends on their square.
 HOLDS = {8: 1, 9: 2, 10: 3}
 HOLD_VECTORS, HOLD_REPORT = (land.EVIDENCE / f"ai-visit-land-carriers{end}" for end in ("-vectors.txt", ".json"))
+# And worlds whose ships all have a role of land units or aeroplanes.
+SHIPS = {11: 0, 12: 1, 13: 3, 14: 5, 15: 6, 16: 7}
+SHIP_VECTORS, SHIP_REPORT = (land.EVIDENCE / f"ai-visit-ship-roles{end}" for end in ("-vectors.txt", ".json"))
 ROLE_VECTORS, ROLE_REPORT = (land.EVIDENCE / f"ai-visit-land-roles{end}" for end in ("-vectors.txt", ".json"))
 # What a tile may hold when a city is founded on it, but for a map transporter (bits 0x82), which `0x572e57` removes.
 TILE_BYTES = [byte for byte in range(256) if byte & 0x82 != 0x82]
@@ -101,6 +104,7 @@ def main():
             lines = [line for part in pool.map(visits, [(binary, f"{image}.{s}") for s in SEEDS]) for line in part]
             roles = [line for part in pool.map(visits, [(binary, f"{image}.{s}") for s in ROLES]) for line in part]
             holds = [line for part in pool.map(visits, [(binary, f"{image}.{s}") for s in HOLDS]) for line in part]
+            ships = [line for part in pool.map(visits, [(binary, f"{image}.{s}") for s in SHIPS]) for line in part]
             worlds = [next(live.contexts(f"{image}.{s}", lambda n: n == 0))[1] for s in SEEDS]
             tiles = list(pool.map(founded, [(binary, world) for world in worlds]))
     text, report = written(lines, {"founding": {
@@ -108,15 +112,17 @@ def main():
         "tile_byte_after": "(before & 0xbf) | 2" if all(tiles) else "differs"}})
     role_text, role_report = written(roles, {"land_role_by_seed": ROLES})
     hold_text, hold_report = written(holds, {"land_hold_by_seed": HOLDS})
+    ship_text, ship_report = written(ships, {"ship_role_by_seed": SHIPS})
     assert all(tiles)
     for path, content in ((VECTORS, text), (REPORT, report), (ROLE_VECTORS, role_text), (ROLE_REPORT, role_report),
-                          (HOLD_VECTORS, hold_text), (HOLD_REPORT, hold_report)):
+                          (HOLD_VECTORS, hold_text), (HOLD_REPORT, hold_report),
+                          (SHIP_VECTORS, ship_text), (SHIP_REPORT, ship_report)):
         if a.check:
             if path.read_text() != content:
                 p.exit(1, f"{path.name}: does not regenerate\n")
         else:
             path.write_text(content)
-    print(f"{len(lines)}, {len(roles)} and {len(holds)} visits, {sum(tiles)} worlds of foundings; " + ("they match" if a.check else "written"))
+    print(f"{len(lines)}, {len(roles)}, {len(holds)} and {len(ships)} visits, {sum(tiles)} worlds of foundings; " + ("they match" if a.check else "written"))
 
 
 def founded(job):

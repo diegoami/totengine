@@ -116,7 +116,7 @@ impl WorldState {
             return out;
         }
         let mut sites = SiteMap::from_world(self);
-        sites.landing[0] = inp.landing;
+        sites.landing = [inp.landing; 4];
         // `0x5704a5`: the owner of a fortress-and-city tile, else -1.
         let owned = if sites.record(ux, uy, 0)[1] & 0x42 == 0x42 {
             sites.owner(ux, uy, 0)
@@ -269,7 +269,7 @@ impl WorldState {
         };
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
         let mut sites = SiteMap::from_world(self);
-        sites.landing[0] = landing;
+        sites.landing = [landing; 4];
         let t = usize::from(u.type_id);
         let adv = rules.unit_advanced_flags(t);
         let role = rules.unit_role(t).unwrap_or(0) as i8;
@@ -352,7 +352,7 @@ impl WorldState {
         }
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
         let mut sites = SiteMap::from_world(self);
-        sites.landing[0] = inp.landing;
+        sites.landing = [inp.landing; 4];
         let flags = sites.record(ux, uy, 0)[1];
         put(&mut out.frame, 0x10, i64::from(flags));
         if sites.site_c(ux, uy, 0)
@@ -417,7 +417,7 @@ impl WorldState {
         let me = i32::from(u.owner & 0x0F);
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
         let mut sites = SiteMap::from_world(self);
-        sites.landing[0] = inp.landing;
+        sites.landing = [inp.landing; 4];
         let goto = inp.goto;
         let mut b0 = inp.b0;
         if inp.role == 5 && u.orders == 0x0c && sites.city_owner(goto.0, goto.1, 0) >= 0 {
@@ -607,7 +607,7 @@ impl WorldState {
         let me = u.owner & 0x0F;
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
         let mut sites = SiteMap::from_world(self);
-        sites.landing[0] = inp.landing;
+        sites.landing = [inp.landing; 4];
         if inp.f0 == 2
             && self.human_mask >> me & 1 == 0
             && (!self.neighbour_foreign((ux, uy), usize::from(me)).0
@@ -617,8 +617,10 @@ impl WorldState {
             return out;
         }
         let mut want = 0i64;
-        let special =
-            |x: i32, y: i32| crate::yields::special(inp.seed, sites.record(x, y, 0)[0], x, y) != 0;
+        let special = |x: i32, y: i32| {
+            let row = crate::several_maps::own_row(sites.height, y);
+            crate::yields::special(inp.seed, sites.record(x, y, 0)[0], x, row) != 0
+        };
         // The unit's flag `0x80` (with `-0x150`), else a `0x15` plan note on its tile, wants it here.
         if (inp.f150 != 0 && inp.uflags & 0x80 != 0)
             || Self::ai_slot_value(i32::from(me), ux, uy, inp.map, 0x15, &inp.ai_slots) != 0
@@ -720,7 +722,7 @@ impl WorldState {
         let me = u.owner & 0x0F;
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
         let mut sites = SiteMap::from_world(self);
-        sites.landing[0] = inp.landing;
+        sites.landing = [inp.landing; 4];
         if inp.f0 != 0
             && self.human_mask >> me & 1 == 0
             && (!self.neighbour_foreign((ux, uy), usize::from(me)).0
@@ -753,8 +755,10 @@ impl WorldState {
                 .and_then(|t| inp.terrain.get(t).copied())
                 .unwrap_or([0; 6])
         };
-        let special =
-            |x: i32, y: i32| crate::yields::special(inp.seed, sites.record(x, y, 0)[0], x, y) != 0;
+        let special = |x: i32, y: i32| {
+            let row = crate::several_maps::own_row(sites.height, y);
+            crate::yields::special(inp.seed, sites.record(x, y, 0)[0], x, row) != 0
+        };
         if inp.own_dist <= 1 {
             put(&mut out.frame, 0x134, i64::from(inp.own_slot));
             let size = self
@@ -851,7 +855,7 @@ impl WorldState {
         let me = u.owner & 0x0F;
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
         let mut sites = SiteMap::from_world(self);
-        sites.landing[0] = inp.landing;
+        sites.landing = [inp.landing; 4];
         if inp.role != 0x15
             || u.orders == 0x0c
             || inp.f128 != 0

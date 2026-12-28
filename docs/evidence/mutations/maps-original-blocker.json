@@ -1,0 +1,12 @@
+[
+ [
+  "refused wherever there are maps",
+  "    if maps > 1 && !all_maps && crate",
+  "    if maps > 1 && crate"
+ ],
+ [
+  "on the first map alone too",
+  "    if maps > 1 && !all_maps && crate",
+  "    if maps > 9 && !all_maps && crate"
+ ]
+]

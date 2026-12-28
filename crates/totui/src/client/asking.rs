@@ -10,6 +10,7 @@ const WIDE: f64 = 540.;
 const LINE: f64 = 21.;
 const TITLE_H: f64 = 38.;
 const BUTTON_H: f64 = 36.;
+const CHOICE_H: f64 = 32.;
 const EDGE: f64 = 16.;
 /// So far around a unit or a city the box keeps away.
 const CLEAR: f64 = 70.;
@@ -18,11 +19,14 @@ const CLEAR: f64 = 70.;
 struct Asking {
     title: String,
     lines: Vec<Vec<Part>>,
+    /// So many answers to choose from stand below each other under the words.
+    choices: usize,
 }
 
 impl Asking {
     fn height(&self) -> f64 {
-        TITLE_H + LINE * self.lines.len() as f64 + 14. + BUTTON_H + EDGE
+        let words = LINE * self.lines.len() as f64 + CHOICE_H * self.choices as f64;
+        TITLE_H + words + 14. + BUTTON_H + EDGE
     }
 }
 
@@ -42,6 +46,7 @@ impl Client {
                     | Modal::Purchase { .. }
                     | Modal::Sale { .. }
                     | Modal::Revolution
+                    | Modal::Crossing { .. }
                     | Modal::NewGame
                     | Modal::Quit
             )
@@ -88,6 +93,13 @@ impl Client {
             Modal::Purchase { quote, .. } => ("Confirm purchase", self.purchase_lines(quote)),
             Modal::Sale { preview, .. } => ("Confirm improvement sale", self.sale_lines(preview)),
             Modal::Revolution => ("Revolution", self.revolution_lines()),
+            Modal::Crossing { unit, .. } => {
+                let who = self.unit_label(unit.slot).unwrap_or_default();
+                (
+                    "Destination Map",
+                    vec![format!("To which world shall the {who} go?")],
+                )
+            }
             Modal::NewGame => (
                 "Start a new game?",
                 vec!["Unsaved progress will be lost.".into()],
@@ -113,7 +125,15 @@ impl Client {
                 room,
             ));
         }
-        Some(Asking { title, lines })
+        let choices = match &self.modal {
+            Some(Modal::Crossing { ways, .. }) => ways.iter().filter(|w| w.1).count(),
+            _ => 0,
+        };
+        Some(Asking {
+            title,
+            lines,
+            choices,
+        })
     }
 
     /// The places the player must see to answer: the unit that waits, a city that is threatened.
@@ -219,6 +239,8 @@ impl Client {
             Some(Modal::Reading(r)) => r.last(),
             _ => false,
         };
+        let (chosen, all): (Vec<Button>, _) =
+            (all.into_iter()).partition(|b| matches!(b.action, Action::Choose(_)));
         let mut answers: Vec<Button> = (all.into_iter())
             .filter(|b| match b.action {
                 Action::Accept | Action::Page(_) => true,
@@ -233,6 +255,19 @@ impl Client {
             b.x = x - self.dx() + EDGE + i as f64 * (wide + 10.);
             (b.y, b.w, b.h) = (y + h - EDGE - BUTTON_H + 4., wide, BUTTON_H);
         }
+        let under = y + TITLE_H + LINE * asking.lines.len() as f64 + 4.;
+        let choices = chosen.into_iter().take(asking.choices).enumerate();
+        // First, as in a list: Tab begins with them.
+        answers.splice(
+            0..0,
+            choices.map(|(i, b)| Button {
+                x: x - self.dx() + EDGE,
+                y: under + CHOICE_H * i as f64,
+                w: w - 2. * EDGE,
+                h: CHOICE_H - 4.,
+                ..b
+            }),
+        );
         if self.menu_over_question() {
             let dx = self.dx();
             let menu = self.menu_buttons().into_iter();

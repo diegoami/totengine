@@ -125,7 +125,7 @@ impl WorldState {
             return None;
         }
         let mut sites = SiteMap::from_world(self);
-        sites.landing[0] = landing;
+        sites.landing = [landing; 4];
         let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x10 != 0;
         (0..8).find(|&j| {
             let (dx, dy) = crate::ai_rest::SITE_RING[j];
@@ -192,7 +192,7 @@ impl WorldState {
         let mut fc8: Option<u32> = None;
         for i in 0..count {
             let city = self.city_view(i);
-            if self.cities[i].city_id == 0 || self.cities[i].map_id != 0 {
+            if self.cities[i].city_id == 0 || !self.cities[i].lies_by(u.y) {
                 continue;
             }
             let city_lm = site.landmass(city.x, city.y, 0);

@@ -22,7 +22,8 @@
 //! [`WorldState::strategy_tables`] runs all five. The policy `original-units-1` calls it
 //! ([`crate::native_ai`]). The range makes **no random draw**, so the kernel takes none.
 //!
-//! Engine policy and limits: one map (a home city on another map than its unit is not modelled), no network game (`0x607652` is 0).
+//! Engine policy and limits: no network game (`0x607652` is 0). On several maps places say their map
+//! ([`crate::several_maps`]), so whatever the original asks of one map alone (`0x505fdf`, `0x5061bc`, `0x507238`) is out of reach here.
 //! The production chooser runs in the middle of part 5 in the original, when later landmasses still have their old policies; here the
 //! asks are reported. A tile's units are asked through `unit_owner_at`, so they are only as right as that reader.
 

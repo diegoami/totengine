@@ -1,0 +1,7 @@
+[
+ [
+  "the slots in their order",
+  "            pass.sort_by_key(|&k| crate::several_maps::map_of(self.cities[k].y));",
+  ""
+ ]
+]

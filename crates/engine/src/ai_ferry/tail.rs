@@ -155,7 +155,7 @@ impl WorldState {
         let y = dy + tile.1;
         let sites = SiteMap::from_world(self);
         let mut sites = sites;
-        sites.landing[0] = landing;
+        sites.landing = [landing; 4];
         let anywhere = self.units.get(unit).is_some_and(|u| {
             rules.unit_advanced_flags(usize::from(u.type_id)) & STANDS_ANYWHERE != 0
         });

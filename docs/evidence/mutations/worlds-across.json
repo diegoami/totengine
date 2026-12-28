@@ -1,0 +1,12 @@
+[
+ [
+  "unknown passages are told",
+  "(shown && seen.seen.get(i).is_some_and(Option::is_some))",
+  "(shown)"
+ ],
+ [
+  "those without a picture are told",
+  "            let shown = self.map.improvements[i] & 0x82 == 0x82;",
+  "            let shown = true;"
+ ]
+]

@@ -261,9 +261,10 @@ impl WorldState {
             return;
         }
         self.cities[city].building = 0;
-        let found = (0..rules.unit_names().len().min(0x51))
-            .rev()
-            .find(|&t| rules.unit_role(t) == Some(1) && self.can_build_unit(rules, captor, t));
+        let at = self.cities[city].y;
+        let found = (0..rules.unit_names().len().min(0x51)).rev().find(|&t| {
+            rules.unit_role(t) == Some(1) && self.can_build_unit_at(rules, captor, at, t)
+        });
         if let Some(t) = found {
             let defence = rules.unit_defense(t).unwrap_or(0) as i32;
             let cost = rules.unit_cost(t).unwrap_or(1).max(1) as i32;

@@ -122,6 +122,8 @@ impl RegionMaps {
 pub struct RegionCache {
     maps: Option<RegionMaps>,
     build: bool,
+    /// The worlds of a game on several maps whose part is built, a bit each.
+    built: u8,
 }
 
 impl RegionCache {
@@ -135,6 +137,7 @@ impl RegionCache {
         RegionCache {
             maps: None,
             build: true,
+            built: 0,
         }
     }
 
@@ -143,13 +146,17 @@ impl RegionCache {
         RegionCache {
             maps: Some(maps),
             build: false,
+            built: 0,
         }
     }
 
-    /// The maps, built now if they are lazy and not yet there.
-    pub fn get(&mut self, world: &WorldState, rules: &Rules) -> Option<&RegionMaps> {
-        if self.maps.is_none() && self.build {
-            self.maps = Some(world.build_region_maps(rules, &mut PathCache::default()));
+    /// The maps, built now if they are lazy and not yet there; in a game on several maps the part of `map` alone, the one
+    /// a walk is on.
+    pub fn get(&mut self, world: &WorldState, rules: &Rules, map: usize) -> Option<&RegionMaps> {
+        if self.build && self.built >> map & 1 == 0 {
+            self.built |= 1 << map;
+            let maps = self.maps.get_or_insert_with(|| world.no_region_maps());
+            world.build_region_map(rules, &mut PathCache::default(), map, maps);
         }
         self.maps.as_ref()
     }
@@ -283,16 +290,38 @@ impl WorldState {
     /// The builder `0x523e40` for the active map: both region maps, with the
     /// route searches' cost cache left as they leave it.
     pub fn build_region_maps(&self, rules: &Rules, cache: &mut PathCache) -> RegionMaps {
+        let mut maps = self.no_region_maps();
+        for map in 0..self.map.maps() {
+            self.build_region_map(rules, cache, map, &mut maps);
+        }
+        maps
+    }
+
+    fn no_region_maps(&self) -> RegionMaps {
         let (cw, ch) = self.coarse_size();
-        let count = self.map.maps();
-        let mut maps = RegionMaps::empty(cw, ch * count as i32);
+        let mut maps = RegionMaps::empty(cw, ch * self.map.maps() as i32);
         maps.height = ch;
-        let of = crate::several_maps::block_rows;
+        maps
+    }
+
+    /// The part of one map of a game on several.
+    fn build_region_map(
+        &self,
+        rules: &Rules,
+        cache: &mut PathCache,
+        world: usize,
+        maps: &mut RegionMaps,
+    ) {
+        let (cw, ch) = self.coarse_size();
         let mut left = None;
         for sea in [false, true] {
-            let mut map = vec![0u8; maps.land.len()];
-            for (rows, cx) in (0..count).flat_map(|m| (0..cw).map(move |cx| (of(m, ch), cx))) {
-                for cy in rows {
+            let mut map = std::mem::take(if sea { &mut maps.sea } else { &mut maps.land });
+            let blocks = (maps.width, maps.height, map.len());
+            let cell = |x: i32, y: i32| {
+                crate::several_maps::block_index(blocks.0, blocks.1, blocks.2, x, y)
+            };
+            for cx in 0..cw {
+                for cy in crate::several_maps::block_rows(world, ch) {
                     let (x4, y4) = ((cx << 2) + 1, (cy << 2) + 1);
                     let Some((id, a)) = self.anchor(x4, y4, sea) else {
                         continue;
@@ -312,22 +341,17 @@ impl WorldState {
                         if way <= 0 || way > 4 {
                             continue;
                         }
-                        if let Some(i) = maps.cell(cx, cy) {
+                        if let Some(i) = cell(cx, cy) {
                             map[i] |= 1 << d;
                         }
-                        if let Some(i) = maps.cell(self.wrap_coarse(dx + cx), dy + cy) {
+                        if let Some(i) = cell(self.wrap_coarse(dx + cx), dy + cy) {
                             map[i] |= 1 << ((d + 4) & 7);
                         }
                     }
                 }
             }
-            if sea {
-                maps.sea = map;
-            } else {
-                maps.land = map;
-            }
+            *(if sea { &mut maps.sea } else { &mut maps.land }) = map;
         }
-        maps
     }
 
     /// `0x48e33b(x, y, kind)`: the block to use for a tile, as its coordinates

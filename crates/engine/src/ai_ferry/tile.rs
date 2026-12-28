@@ -67,7 +67,7 @@ impl WorldState {
         put(&mut out.frame, 0x17c, i64::from(x));
         put(&mut out.frame, 0x70, i64::from(y));
         let mut sites = SiteMap::from_world(self);
-        sites.landing[0] = inp.landing;
+        sites.landing = [inp.landing; 4];
         if !sites.inside(x, y) {
             return out;
         }

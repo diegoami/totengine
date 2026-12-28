@@ -1,0 +1,441 @@
+//! The original's AI on each map of Midgard, beside a game whose only map that is.
+use super::*;
+use crate::campaign::AiPolicy;
+use crate::player::Game;
+
+/// Midgard with nobody but the units and cities of `map`, among all four maps and as the only one.
+/// With `everybody` the others stay in the first.
+fn games(map: usize, everybody: bool) -> Option<[Game; 2]> {
+    let home = std::path::PathBuf::from(std::env::var_os("CIVTOT_HOME")?);
+    let save = std::fs::read(home.join("Midgard/Midgard.SCN")).ok()?;
+    let (mut all, mut ours, alone, its) = pair(map)?;
+    if !everybody {
+        // Nobody is to leave.
+        ours.sections.remove("MAP_TRANSPORT_RELATIONSHIPS");
+        for u in &mut all.units {
+            u.id *= u32::from(map_of(u.y) == map);
+        }
+        for c in &mut all.cities {
+            c.city_id *= u32::from(map_of(c.y) == map);
+        }
+        all.city_counts = alone.city_counts;
+    }
+    let fresh = crate::human::ScenarioStartMode::FreshTurn;
+    Some([(all, ours), (alone, its)].map(|(mut world, rules)| {
+        world.human_mask = 0;
+        world.start_turn(&rules);
+        // Raids land on the first map alone.
+        world.seed_word = 0;
+        let plain = midgard().unwrap().1;
+        let mut game =
+            Game::scenario_human_on("Midgard", &save, 5, plain, None, 1, false, fresh, false)
+                .unwrap()
+                .0;
+        (game.world, game.rules) = (world, rules);
+        game.end = crate::victory::EndState::new(&game.world, &game.rules);
+        game.world.count_in_road_steps(&game.rules);
+        game.rules.end_unit_table();
+        for civ in game.world.living_civs() {
+            let player = AiPolicy::OriginalUnits1.player_in(&game, 5, civ).unwrap();
+            game.players[usize::from(civ)] = Some(player);
+        }
+        game
+    }))
+}
+
+/// Units and cities, with the rows as `map` alone has them.
+fn pieces(w: &WorldState, map: usize) -> Vec<String> {
+    let units = (w.units.iter().enumerate()).filter(|(_, u)| u.id != 0);
+    let units = units.map(|(i, u)| {
+        assert_eq!(map_of(u.y), map, "gone: {i} {u:?}");
+        let mut u = u.clone();
+        u.y = without_map(u.y);
+        u.goto = u.goto.map(|to| split(to).1);
+        format!("{i} {u:?}")
+    });
+    let cities = (w.cities.iter().enumerate()).filter(|(_, c)| c.city_id != 0);
+    let cities = cities.map(|(i, c)| {
+        let mut c = c.clone();
+        (c.y, c.map_id) = (without_map(c.y), 0);
+        format!("{i} {c:?}")
+    });
+    units.chain(cities).collect()
+}
+
+/// With `original-units-1` in every seat both games go the same way.
+#[test]
+fn the_originals_ai_on_every_map_as_on_that_map_alone() {
+    for map in 0..4 {
+        let Some([mut all, mut alone]) = games(map, false) else {
+            eprintln!("skipping: Midgard not installed");
+            return;
+        };
+        for round in 0..40 {
+            let logs = [all.log().len(), alone.log().len()];
+            all.play_turn();
+            alone.play_turn();
+            let said = [(&all, logs[0]), (&alone, logs[1])].map(|(g, from)| {
+                let lines = g.log()[from..]
+                    .lines()
+                    .filter(|l| !l.starts_with(['R', 'T']));
+                lines
+                    .map(|l| without_map_word(l).0.into_owned())
+                    .collect::<Vec<_>>()
+            });
+            for (k, (a, b)) in said[0].iter().zip(&said[1]).enumerate() {
+                assert_eq!(
+                    a,
+                    b,
+                    "map {map}, round {round}, line {k}, before {:?}",
+                    &said[0][k.saturating_sub(6)..k]
+                );
+            }
+            let [a, b] = [(&all, map), (&alone, 0)].map(|(g, map)| pieces(&g.world, map));
+            for (a, b) in a.iter().zip(&b) {
+                assert_eq!(a, b, "map {map}, round {round}");
+            }
+            assert_eq!(a.len(), b.len());
+        }
+        let w = &all.world;
+        eprintln!(
+            "map {map}: {} units, {} cities",
+            w.units.iter().filter(|u| u.id != 0).count(),
+            w.cities.iter().filter(|c| c.city_id != 0).count()
+        );
+    }
+}
+
+/// Everybody on all four maps together: nothing is read before it is written, and each people lives on at home.
+#[test]
+fn the_originals_ai_on_all_maps_at_once() {
+    let Some([mut game, _]) = games(0, true) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    for _ in 0..40 {
+        game.play_turn();
+    }
+    let w = &game.world;
+    let tally = w.native_ai.as_ref().unwrap().tally;
+    eprintln!("{tally:?}");
+    assert_eq!(
+        (tally.missing, tally.off_the_map, tally.production_refusals),
+        (0, 0, 0)
+    );
+    assert!(tally.crossings > 5, "{}", tally.crossings);
+    for map in 0..4 {
+        let here = |y: u16| map_of(y) == map;
+        let units = w.units.iter().filter(|u| u.id != 0 && here(u.y)).count();
+        let cities = (w.cities.iter()).filter(|c| c.city_id != 0 && here(c.y));
+        eprintln!("map {map}: {units} units, {} cities", cities.count());
+        assert!(units > 0);
+    }
+}
+
+/// A unit of any type does the same whether or not its own and other civs have cities and units on the other maps: the
+/// original's loops over them pass by whoever is not on the current map.
+#[test]
+fn a_visit_knows_nothing_of_the_other_maps() {
+    let Some([mut game, _]) = games(0, true) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    for _ in 0..3 {
+        game.play_turn();
+    }
+    // Nobody is to leave.
+    (game.rules.sections).remove("MAP_TRANSPORT_RELATIONSHIPS");
+    let (w, rules) = (&mut game.world, &game.rules);
+    // Cities of every civ on every map, some with a unit in them.
+    for map in 0..4 {
+        for civ in 1..8u8 {
+            let n = 37 * usize::from(civ) + 11;
+            let at = tile(w, n, |w, at, i| map_of(at.1) == map && free_land(w, at, i));
+            city(w, 200 + 8 * map + usize::from(civ), civ, at, 5);
+            w.spawn_unit(rules, 2, civ, at.0, at.1);
+        }
+    }
+    for civ in 1..8 {
+        for other in 1..8 {
+            // At war, and in contact.
+            w.diplomacy[civ][other] = 0x2001 * u32::from(civ != other);
+        }
+    }
+    let (mut done, mut moved) = (0, 0);
+    for civ in 1..8u8 {
+        let mut all = w.clone();
+        all.start_turn(rules);
+        all.run_unit_ai(rules, None, civ);
+        for map in 0..4 {
+            let own = |u: &&Unit| u.id != 0 && u.owner == civ && map_of(u.y) == map;
+            let Some(slot) = all.units.iter().position(|u| own(&u)) else {
+                continue;
+            };
+            for kind in 0..rules.unit_names().len() {
+                // Every type with every other civ.
+                if (kind + usize::from(civ)) % 2 != 0 || !all.orders_kind(rules, kind as u8) {
+                    continue;
+                }
+                let mut one = all.clone();
+                let u = &mut one.units[slot];
+                (u.type_id, u.orders, u.goto) = (kind as u8, 0xff, None);
+                u.moves_left = 9;
+                one.native_ai.as_mut().unwrap().next_is_for_tests(slot);
+                // A new unit takes a free slot; a changed count of slots would end the visit. So both have a free one,
+                // and somebody of this map in the last.
+                let home = &one.cities[200 + 8 * map + usize::from(civ)];
+                let at = (home.x, home.y);
+                let free = one.spawn_unit(rules, 2, civ, at.0, at.1).unwrap();
+                while one.spawn_unit(rules, 2, civ, at.0, at.1) != Some(one.units.len() - 1) {}
+                one.units[free].id = 0;
+                // With cities of its own on this map, with those of others alone, or with none at all.
+                let stage = kind / 2 % 3;
+                for c in &mut one.cities {
+                    let gone = stage == 2 || stage == 1 && c.owner & 15 == u16::from(civ);
+                    c.city_id *= u32::from(!(gone && map_of(c.y) == map));
+                }
+                let mut lonely = one.clone();
+                for u in &mut lonely.units {
+                    u.id *= u32::from(map_of(u.y) == map);
+                }
+                for c in &mut lonely.cities {
+                    c.city_id *= u32::from(map_of(c.y) == map);
+                }
+                let results = [&mut one, &mut lonely].map(|w| {
+                    let said = w.run_unit_ai(rules, None, civ);
+                    let on = |y: u16| map_of(y) == map;
+                    let units = w.units.iter().filter(|u| u.id != 0 && on(u.y));
+                    let mut units: Vec<_> = units.map(|u| format!("{u:?}")).collect();
+                    // Where slots are free, a new unit takes one.
+                    units.sort();
+                    (format!("{said:?}"), units)
+                });
+                for (a, b) in results[0].1.iter().zip(&results[1].1) {
+                    assert_eq!(a, b, "civ {civ}, map {map}, type {kind}");
+                }
+                assert_eq!(results[0].0, results[1].0);
+                assert_eq!(results[0].1.len(), results[1].1.len());
+                done += 1;
+                let before = &all.units[slot];
+                moved +=
+                    usize::from((one.units[slot].x, one.units[slot].y) != (before.x, before.y));
+            }
+        }
+    }
+    eprintln!("{done} visits, {moved} of them moved");
+    assert!(done > 1000 && moved > 400, "{done}, {moved}");
+}
+
+/// The cities of a civ have their turn map by map, from the last slot down on each (`0x470a95..0x470c90`).
+#[test]
+fn cities_take_turns_map_by_map() {
+    let Some((mut w, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    for c in &mut w.cities {
+        c.city_id = 0;
+    }
+    for (slot, map) in [(200, 1), (201, 0), (202, 2), (203, 0), (204, 1)] {
+        let at = tile(&w, 40 * slot, |w, at, i| {
+            map_of(at.1) == map && free_land(w, at, i)
+        });
+        city(&mut w, slot, 1, at, 3);
+        w.cities[slot].food_box = 5000;
+    }
+    let mut sum = crate::turn::TurnSummary::default();
+    w.civ_city_phases(&rules, 1, &mut Default::default(), &mut sum, false);
+    assert_eq!(sum.grew, [203, 201, 204, 200, 202]);
+}
+
+/// A unit of a civ that means to expand is sent to the transporter near by, walks there and goes through; its orders end.
+#[test]
+fn a_transporter_is_found_and_taken() {
+    let Some([mut game, _]) = games(0, true) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    let rules = game.rules.clone();
+    let w = &mut game.world;
+    // The H Warrior: by transporters alone, not by itself.
+    let kind = 2;
+    assert!(rules.unit_map_field(kind, 4) != 0 && rules.unit_map_field(kind, 5) == 0);
+    let mut taken = 0;
+    for site in w.transporters.clone() {
+        let (x, y, map) = site.ends[0];
+        let (at, far) = ((x as u16, y as u16), site.far_end(map) as usize);
+        assert_eq!(map, 0);
+        let mut w = w.clone();
+        w.start_turn(&rules);
+        let Some(from) = w.offset_tile(at.0, at.1, 2, 2) else {
+            continue;
+        };
+        let (Some(i), Some(j)) = (
+            w.map.stored_index(from.0, from.1),
+            w.map.stored_index(at.0, at.1),
+        ) else {
+            continue;
+        };
+        if w.map.landmass[i] != w.map.landmass[j]
+            || w.map.terrain[i] == crate::movement::OCEAN_TERRAIN
+            || w.map.improvements[j] & 0x82 != 0x82
+        {
+            continue;
+        }
+        let there = w.map.stored_index(at.0, row_on(far, at.1)).unwrap();
+        let unit = w.spawn_unit(&rules, kind, 1, from.0, from.1).unwrap();
+        (w.map.owner[i], w.map.owner[j]) = (1, 1);
+        w.map.owner[there] = 0xF;
+        w.run_unit_ai(&rules, None, 1);
+        let begun = w.clone();
+        let mut story = Vec::new();
+        for _ in 0..8 {
+            let ai = w.native_ai.as_mut().unwrap();
+            ai.tables[1].policy = [crate::strategy_tables::EXPAND; 256];
+            ai.next_is_for_tests(unit);
+            w.units[unit].moves_left = 3;
+            w.run_unit_ai(&rules, None, 1);
+            let u = &w.units[unit];
+            story.push(((u.x, u.y), u.orders, u.goto));
+            if map_of(u.y) != 0 {
+                break;
+            }
+        }
+        eprintln!("{site:?} from {from:?}: {story:?}");
+        // Sent there, it goes through the next time it is asked, not when chance has it.
+        if let Some(k) = story.iter().position(|s| s.0 == at) {
+            if let Some(next) = story.get(k + 1) {
+                assert_eq!(next.0, (at.0, row_on(far, at.1)), "{site:?}");
+            }
+        }
+        // Still under the Go To that led there it goes through as well, and the Go To is over.
+        let mut under_way = begun;
+        let u = &mut under_way.units[unit];
+        (u.x, u.y, u.orders, u.goto) = (at.0, at.1, crate::goto::GOTO, Some(at));
+        (u.moves_left, u.stack_pos) = (3, 0);
+        let id = u.id;
+        let ai = under_way.native_ai.as_mut().unwrap();
+        ai.memory(unit, id).sent_on = 0;
+        ai.next_is_for_tests(unit);
+        under_way.run_unit_ai(&rules, None, 1);
+        let u = &under_way.units[unit];
+        assert_eq!((u.x, u.y), (at.0, row_on(far, at.1)));
+        assert_eq!(u.orders, crate::unit_orders::FORTIFYING);
+        if map_of(w.units[unit].y) == far {
+            assert_eq!(split((w.units[unit].x, w.units[unit].y)), (far, at));
+            // It digs in there, and its last Go To names the place on this map now.
+            let u = &w.units[unit];
+            assert_eq!(u.orders, crate::unit_orders::FORTIFYING);
+            assert_eq!(u.goto, Some((at.0, row_on(far, at.1))));
+            assert!(story[..story.len() - 1].iter().any(|s| s.2 == Some(at)));
+            taken += 1;
+        }
+    }
+    eprintln!("{taken} transporters taken");
+    assert!(taken > 1);
+}
+
+/// No city builds what is barred from its map (`0x49ed9f`), whoever plays it; and a new Palace takes away only that of
+/// its own map (`0x4c8cc6`).
+#[test]
+fn a_city_builds_only_what_its_map_lets_in_and_a_palace_counts_there() {
+    let Some((mut w, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    w.techs[1] = [0xFF; 13];
+    let cities: Vec<usize> = (0..4).map(|map| 200 + map).collect();
+    for (map, &slot) in cities.iter().enumerate() {
+        let at = tile(&w, 900, |w, at, i| {
+            map_of(at.1) == map && free_land(w, at, i)
+        });
+        city(&mut w, slot, 1, at, 3);
+        w.cities[slot].buildings[0] |= 2;
+        let types = 0..rules.unit_names().len();
+        let barred = |t: usize| rules.unit_map_field(t, 1) >> map & 1 != 0;
+        let (mut may, mut may_not) = (0, 0);
+        for t in types {
+            let by_rules = w.can_build_unit(&rules, 1, t);
+            let here = w.can_set_production(&rules, 1, slot, t as i8);
+            assert_eq!(here, by_rules && !barred(t), "type {t} on map {map}");
+            may += usize::from(here);
+            may_not += usize::from(by_rules && barred(t));
+        }
+        assert!(
+            may > 5 && (map == 0) == (may_not == 0),
+            "map {map}: {may}, {may_not}"
+        );
+        assert!(!barred(w.initial_build(&rules, 1, at.1) as usize));
+        assert!(w.can_build_by_rules(&rules, 1, slot, w.initial_build(&rules, 1, at.1)));
+    }
+    w.take_old_palaces(202);
+    let palace = |slot: &usize| w.cities[*slot].buildings[0] & 2 != 0;
+    let left: Vec<bool> = cities.iter().map(palace).collect();
+    assert_eq!(left, [true, true, false, true]);
+}
+
+/// The seed of the resources is the one of the unit's map; Midgard's four differ.
+#[test]
+fn a_visit_has_the_seed_of_its_map() {
+    let Some((w, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    let seeds = (0..4).map(|map| {
+        let unit = w.units.iter().position(|u| u.id != 0 && map_of(u.y) == map);
+        crate::native_ai::seed_for_tests(&rules, &w, unit.unwrap())
+    });
+    assert_eq!(seeds.collect::<Vec<_>>(), [44, 28, 60, 38]);
+}
+
+/// Who is on another map is nobody's nearest city, nor a bomber's target, even when there is no other.
+#[test]
+fn nobody_near_is_nobody_at_all() {
+    use crate::ai_ferry::air::{AirBombInputs, AirCombatType};
+    let Some((mut w, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    w.cities.iter_mut().for_each(|c| c.city_id = 0);
+    w.units.iter_mut().for_each(|u| u.id = 0);
+    w.human_mask = 0;
+    w.diplomacy = Default::default();
+    let on = |w: &WorldState, n: usize, map: usize| {
+        tile(w, n, |w, at, i| map_of(at.1) == map && free_land(w, at, i))
+    };
+    let here = on(&w, 500, 0);
+    let bomber = w.spawn_unit(&rules, 4, 1, here.0, here.1).unwrap();
+    for map in [2, 0] {
+        let mut w = w.clone();
+        let (town, camp) = (on(&w, 600, map), on(&w, 700, map));
+        city(&mut w, 200, 1, town, 3);
+        let foe = w.spawn_unit(&rules, 2, 2, camp.0, camp.1).unwrap();
+        let at = (i32::from(here.0), i32::from(here.1));
+        let found = (map == 0).then_some(200);
+        assert_eq!(w.unit_ai_nearest_city(at, None).0, found);
+        assert_eq!(w.unit_ai_nearest_city(at, Some(1)).0, found);
+        let sites = crate::site::SiteMap::from_world(&w);
+        assert_eq!(sites.nearest_city(at.0, at.1).map(|c| c.0), found);
+        let strong = AirCombatType {
+            attack: 9,
+            hp: 9,
+            fp: 9,
+            ..Default::default()
+        };
+        let bomb = w.air_bomb(
+            &rules,
+            bomber,
+            &AirBombInputs {
+                f58: 1,
+                role: 3,
+                type_arg: 4,
+                at,
+                types: vec![strong; 80],
+                terrain_def: vec![1; 16],
+                unit_bytes: vec![(0, 0xFF); w.units.len()],
+            },
+        );
+        let target = bomb.frame[&0x54] as i32;
+        assert_eq!(target, if map == 0 { foe as i32 } else { -1 }, "map {map}");
+    }
+}

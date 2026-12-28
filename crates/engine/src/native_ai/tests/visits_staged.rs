@@ -25,6 +25,10 @@ const BRIBES: usize = 100;
 const VECTORS: &str = include_str!("../../../../../docs/evidence/ai-visit-staged-vectors.txt");
 /// More worlds, in which every land type that attacks or defends has a role the original knows from ships and aeroplanes.
 const LAND_ROLES: [(u32, u8); 3] = [(5, 2), (6, 3), (7, 4)];
+/// And worlds in which these land types carry so many others, most with friends on their square.
+const LAND_HOLDS: [(u32, u8); 3] = [(8, 1), (9, 2), (10, 3)];
+const HOLD_VECTORS: &str =
+    include_str!("../../../../../docs/evidence/ai-visit-land-carriers-vectors.txt");
 const ROLE_VECTORS: &str =
     include_str!("../../../../../docs/evidence/ai-visit-land-roles-vectors.txt");
 
@@ -131,15 +135,19 @@ pub(super) fn staged_rules() -> Rules {
     rules
 }
 
-/// The staged rules of a seed of [`LAND_ROLES`], and of the others as they are.
+/// The staged rules of a seed of [`LAND_ROLES`] or [`LAND_HOLDS`], and of the others as they are.
 fn rules_of(seed: u32) -> Rules {
     let mut rules = staged_rules();
-    if let Some((_, role)) = LAND_ROLES.iter().find(|(s, _)| *s == seed) {
+    let changed = |list: &[(u32, u8)], column| {
+        let found = list.iter().find(|(s, _)| *s == seed);
+        found.map(|&(_, value)| (column, value))
+    };
+    if let Some((column, value)) = changed(&LAND_ROLES, 11).or(changed(&LAND_HOLDS, 10)) {
         for t in 0..rules.unit_types() {
             let plain =
                 rules.unit_domain(t) == Some(0) && matches!(rules.unit_role(t), Some(0 | 1));
             if plain && rules.unit_hold(t) == Some(0) {
-                rules.sections.get_mut("UNITS").unwrap().rows[t][11] = role.to_string();
+                rules.sections.get_mut("UNITS").unwrap().rows[t][column] = value.to_string();
             }
         }
     }
@@ -177,6 +185,28 @@ impl<'a> Stage<'a> {
 
     pub(super) fn pick<T: Copy>(&mut self, of: &[T]) -> Option<T> {
         (!of.is_empty()).then(|| of[self.draw(of.len())])
+    }
+
+    /// Friends on the square of a land carrier, more often than not: asleep for it or for nobody, dug in, or free.
+    fn load(&mut self, unit: usize) {
+        let u = &self.w.units[unit];
+        let (at, kind) = ((u.x, u.y), usize::from(u.type_id));
+        let carrier =
+            self.rules.unit_domain(kind) == Some(0) && self.rules.unit_hold(kind) > Some(0);
+        if !carrier || !self.chance(70) {
+            return;
+        }
+        for _ in 0..1 + self.draw(3) {
+            let type_id = self.pick(&[RAIDER, GUARD, WALL, SOLID, TRADER, RIDER]);
+            let orders = self.pick(&[SENTRY, SENTRY, 2, NONE]);
+            let (Some(type_id), Some(orders)) = (type_id, orders) else {
+                continue;
+            };
+            let slot = self.put(type_id, self.civ, at, orders);
+            if orders == SENTRY && self.chance(50) {
+                self.w.units[slot].carrier = Some(unit as u16);
+            }
+        }
     }
 
     fn ocean(&self, at: Tile) -> bool {
@@ -609,6 +639,10 @@ fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
     if LAND_ROLES.iter().any(|(s, _)| *s == seed) {
         base.corrections |= crate::native_ai::EVERY_LAND_ROLE;
     }
+    let carriers = LAND_HOLDS.iter().any(|(s, _)| *s == seed);
+    if carriers {
+        base.corrections |= crate::native_ai::LAND_CARRIERS;
+    }
     let civs: Vec<u8> = (1..8u8)
         .filter(|&c| {
             base.cities
@@ -646,6 +680,9 @@ fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
         let Some(unit) = stage.set(kind) else {
             continue;
         };
+        if carriers {
+            stage.load(unit);
+        }
         stage.w.reveal(civ);
         stage.w.combat_rng = crate::combat::CrtRand::new(stage.rng.next_u32());
         let pass = stage.draw(2) as u8;
@@ -716,7 +753,10 @@ fn as_a_passenger(visit: &mut Visit, after: &WorldState, before: &WorldState, un
 #[ignore = "native oracle input export, invoked by tools/ai_visit_staged_check.py"]
 fn export_staged_visits() {
     let path = std::env::var("TOTENGINE_STAGED_EXPORT").expect("path to the scratch overlay file");
-    for seed in (1..=SEEDS).chain(LAND_ROLES.map(|(seed, _)| seed)) {
+    for seed in (1..=SEEDS)
+        .chain(LAND_ROLES.map(|(seed, _)| seed))
+        .chain(LAND_HOLDS.map(|(seed, _)| seed))
+    {
         let rules = rules_of(seed);
         let mut out = BufWriter::new(File::create(format!("{path}.{seed}")).unwrap());
         let mut ours = String::new();
@@ -752,6 +792,15 @@ fn native_staged_visits_of_every_land_role() {
     assert_eq!(visits + left_out, 3 * (PER_SEED + 2 * BRIBES));
     assert_eq!(left_out, 5);
     assert_eq!(others, (48, 5, 3));
+}
+
+/// Land units that carry others are the original's to order like any other, whoever stands on their square: nobody comes
+/// along, and those asleep for one that falls wake up.
+#[test]
+fn native_staged_visits_of_land_carriers() {
+    let (visits, left_out, others) = replayed(HOLD_VECTORS, LAND_HOLDS.map(|(seed, _)| seed));
+    assert_eq!(visits + left_out, 3 * (PER_SEED + 2 * BRIBES));
+    assert_eq!((left_out, others), (1, (84, 21, 3)));
 }
 
 /// Make every visit of the seeds again: how many were compared and left out, and of the first the bribes, those that

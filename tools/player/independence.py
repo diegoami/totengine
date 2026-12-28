@@ -36,6 +36,7 @@ class British(Purse):
     HERO = True
     ROSTER = (3, 2)    # men in a town with three points, and with one
     rivers = True
+    SOUTH = CHARLESTOWN  # where the southern fleet lands first
     HOME = 99           # men without a task go home from the open when an enemy town is this near
     OVER = 0.7          # the battle for New York in the head: from here on the army crosses
     EARLY = 0.4         # odds for the storm of New York on the first two days
@@ -506,7 +507,7 @@ class British(Purse):
             if not u:
                 continue
             if u["y"] > 80:
-                self.route[u["index"]] = CHARLESTOWN
+                self.route[u["index"]] = self.SOUTH if self.foreign_city_at(self.SOUTH) else CHARLESTOWN
             elif self.foreign_city_at(NEW_YORK) and turn < self.CROSS and self.apart(self.at(u), camp) < 8:
                 self.route[u["index"]] = camp
                 waters = [w for w in self.around(camp) if self.terrain(w) == OCEAN and not self.foes_at(w)]

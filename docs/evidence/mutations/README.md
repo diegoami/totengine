@@ -443,7 +443,7 @@ when a later fix added breakages.
 | `worlds-across.json` | `crates/engine/src/crossing.rs` | `worlds` | 2 |
 | `worlds-regions.json` | `crates/engine/src/region.rs` | `each_map_is` | 1 |
 | `ai-map-way.json` | `crates/engine/src/ai_map_way.rs` | `ai_map_way` | 19 |
-| `ai-map-way-goes.json` | `crates/engine/src/native_ai/run.rs` | `several_maps::tests::original` | 5 |
+| `ai-map-way-goes.json` | `crates/engine/src/native_ai/run.rs` | `several_maps::tests::original` | 6 |
 | `ai-map-way-goal.json` | `crates/engine/src/crossing.rs` | `a_transporter_is_found` | 1 |
 | `maps-original-frame.json` | `crates/engine/src/native_ai/frame.rs` | `several_maps::tests::original` | 7 |
 | `maps-original-air.json` | `crates/engine/src/ai_ferry/air.rs` | `nobody_near` | 1 |
@@ -456,6 +456,11 @@ when a later fix added breakages.
 | `maps-original-palace.json` | `crates/engine/src/production.rs` | `palace` | 2 |
 | `client-maps-offer.json` | `crates/totui/src/client/scenario.rs` | `maps` (`-p totui --lib`) | 2 |
 | `maps-original-offer.json` | `crates/totui/src/client/scenario.rs` | `plays_on_all_maps` (`-p totui --lib`) | 1 |
+| `visits-maps.json` | `crates/engine/src/native_ai/run.rs` | `native_visits_on` | 4 |
+| `visits-maps-sight.json` | `crates/engine/src/crossing.rs` | `whoever_crosses` | 1 |
+| `event-ways.json` | `crates/engine/src/events.rs` | `native_event_ways` | 8 |
+| `event-ways-effect.json` | `crates/engine/src/effects.rs` | `an_event_opens` | 1 |
+| `event-ways-asked.json` | `crates/engine/src/crossing.rs` | `an_event_opens` | 1 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

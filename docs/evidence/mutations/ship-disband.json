@@ -1,0 +1,27 @@
+[
+  [
+    "a ship goes alone again",
+    "let mut lost = self.tile_stack(u.x, u.y);",
+    "let mut lost: Vec<usize> = Vec::new();"
+  ],
+  [
+    "a land unit takes the square too",
+    "rules.unit_domain(usize::from(u.type_id)) == Some(2)\n            && self.map.terrain_at(u.x, u.y) == Some(crate::movement::OCEAN_TERRAIN);\n        if !at_sea",
+    "self.map.terrain_at(u.x, u.y) == Some(crate::movement::OCEAN_TERRAIN);\n        if !at_sea"
+  ],
+  [
+    "in port too",
+    "rules.unit_domain(usize::from(u.type_id)) == Some(2)\n            && self.map.terrain_at(u.x, u.y) == Some(crate::movement::OCEAN_TERRAIN);\n        if !at_sea",
+    "rules.unit_domain(usize::from(u.type_id)) == Some(2);\n        if !at_sea"
+  ],
+  [
+    "older games too",
+    "!at_sea || self.corrections & SHIP_TAKES_ALL == 0",
+    "!at_sea"
+  ],
+  [
+    "the ship counts itself",
+    "lost.retain(|&i| i != unit);",
+    "lost.retain(|_| true);"
+  ]
+]

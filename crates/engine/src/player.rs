@@ -1080,6 +1080,9 @@ pub trait Player {
         true
     }
 
+    /// The game plays by these corrections from now on ([`WorldState::corrections`]).
+    fn corrected(&mut self, _rules: &Rules, _corrections: u32) {}
+
     /// Whether the observation carries [`Closer`].
     fn looks_closer(&self) -> bool {
         false
@@ -2528,6 +2531,9 @@ impl Game {
             events.keep_all_rules(self.world.rng_seed as u32);
         }
         self.world.corrections |= corrections;
+        for player in self.players.iter_mut().flatten() {
+            player.corrected(&self.rules, self.world.corrections);
+        }
         self.log_line(&format!(
             "Q {} {civ} corrections {corrections}",
             self.world.turn

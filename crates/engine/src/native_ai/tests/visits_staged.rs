@@ -23,6 +23,10 @@ const PER_SEED: usize = 500;
 /// More of two kinds, after the others: envoys beside units in the open, and hopeless attackers.
 const BRIBES: usize = 100;
 const VECTORS: &str = include_str!("../../../../../docs/evidence/ai-visit-staged-vectors.txt");
+/// More worlds, in which every land type that attacks or defends has a role the original knows from ships and aeroplanes.
+const LAND_ROLES: [(u32, u8); 3] = [(5, 2), (6, 3), (7, 4)];
+const ROLE_VECTORS: &str =
+    include_str!("../../../../../docs/evidence/ai-visit-land-roles-vectors.txt");
 
 const RAIDER: u8 = 3;
 pub(super) const RIDER: u8 = 4;
@@ -124,6 +128,21 @@ pub(super) fn staged_rules() -> Rules {
     text.replace_range(start..end, "8");
     let rules = tot_kit::parse_rules(&text);
     assert_eq!(rules.cosmic_row(19), Some(8));
+    rules
+}
+
+/// The staged rules of a seed of [`LAND_ROLES`], and of the others as they are.
+fn rules_of(seed: u32) -> Rules {
+    let mut rules = staged_rules();
+    if let Some((_, role)) = LAND_ROLES.iter().find(|(s, _)| *s == seed) {
+        for t in 0..rules.unit_types() {
+            let plain =
+                rules.unit_domain(t) == Some(0) && matches!(rules.unit_role(t), Some(0 | 1));
+            if plain && rules.unit_hold(t) == Some(0) {
+                rules.sections.get_mut("UNITS").unwrap().rows[t][11] = role.to_string();
+            }
+        }
+    }
     rules
 }
 
@@ -566,7 +585,7 @@ impl<'a> Stage<'a> {
                     .filter(|&u| {
                         self.w.units[u].owner == civ
                             && self.w.can_act(u)
-                            && WorldState::native_kind(self.rules, self.w.units[u].type_id)
+                            && self.w.orders_kind(self.rules, self.w.units[u].type_id)
                     })
                     .collect();
                 let slot = self.pick(&units)?;
@@ -587,6 +606,9 @@ fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
     let mut base = campaign(seed, ROUNDS).game.world;
     // The sea's map is made with the type 33, which is a ship only under the staged rules.
     base.native_ai.as_mut().unwrap().regions = crate::region::RegionCache::lazy();
+    if LAND_ROLES.iter().any(|(s, _)| *s == seed) {
+        base.corrections |= crate::native_ai::EVERY_LAND_ROLE;
+    }
     let civs: Vec<u8> = (1..8u8)
         .filter(|&c| {
             base.cities
@@ -693,9 +715,9 @@ fn as_a_passenger(visit: &mut Visit, after: &WorldState, before: &WorldState, un
 #[test]
 #[ignore = "native oracle input export, invoked by tools/ai_visit_staged_check.py"]
 fn export_staged_visits() {
-    let rules = staged_rules();
     let path = std::env::var("TOTENGINE_STAGED_EXPORT").expect("path to the scratch overlay file");
-    for seed in 1..=SEEDS {
+    for seed in (1..=SEEDS).chain(LAND_ROLES.map(|(seed, _)| seed)) {
+        let rules = rules_of(seed);
         let mut out = BufWriter::new(File::create(format!("{path}.{seed}")).unwrap());
         let mut ours = String::new();
         visit_rules(&mut out, &rules);
@@ -717,10 +739,31 @@ fn export_staged_visits() {
 
 #[test]
 fn native_staged_visits() {
-    let rules = staged_rules();
-    let mut vectors = VECTORS.lines().filter(|l| !l.starts_with('#'));
+    let (visits, left_out, others) = replayed(VECTORS, 1..=SEEDS);
+    assert_eq!(visits + left_out, SEEDS as usize * (PER_SEED + 2 * BRIBES));
+    assert!(left_out <= 40, "{left_out}");
+    assert_eq!(others, (116, 37, 1));
+}
+
+/// Land units of the roles 2, 3 and 4 are the original's to order like any other.
+#[test]
+fn native_staged_visits_of_every_land_role() {
+    let (visits, left_out, others) = replayed(ROLE_VECTORS, LAND_ROLES.map(|(seed, _)| seed));
+    assert_eq!(visits + left_out, 3 * (PER_SEED + 2 * BRIBES));
+    assert_eq!(left_out, 5);
+    assert_eq!(others, (48, 5, 3));
+}
+
+/// Make every visit of the seeds again: how many were compared and left out, and of the first the bribes, those that
+/// agree without the bought unit's sight, and the envoys that came aboard.
+fn replayed(
+    vectors: &str,
+    seeds: impl IntoIterator<Item = u32>,
+) -> (usize, usize, (u64, usize, usize)) {
+    let mut vectors = vectors.lines().filter(|l| !l.starts_with('#'));
     let (mut visits, mut left_out, mut bribes, mut saw_more, mut aboard) = (0, 0, 0, 0, 0);
-    for seed in 1..=SEEDS {
+    for seed in seeds {
+        let rules = rules_of(seed);
         for (key, world, unit) in situations(seed, &rules) {
             let line = vectors.next().expect("a native visit for each situation");
             let (native_key, native) = line.split_once(' ').unwrap();
@@ -757,18 +800,16 @@ fn native_staged_visits() {
         }
     }
     assert_eq!(vectors.next(), None, "unreplayed native visits");
-    assert_eq!(visits + left_out, SEEDS as usize * (PER_SEED + 2 * BRIBES));
-    assert!(left_out <= 40, "{left_out}");
-    assert_eq!((bribes, saw_more, aboard), (116, 37, 1));
+    (visits, left_out, (bribes, saw_more, aboard))
 }
 
 /// Print one situation's way: `TOTENGINE_VISIT_PATHS=1 TOTENGINE_STAGED_KEY=1/549-9`.
 #[test]
 #[ignore = "a look at one staged visit"]
 fn look_at_a_staged_visit() {
-    let rules = staged_rules();
     let wanted = std::env::var("TOTENGINE_STAGED_KEY").unwrap();
     let seed = wanted.split('/').next().unwrap().parse().unwrap();
+    let rules = rules_of(seed);
     for (key, world, unit) in situations(seed, &rules) {
         if key.starts_with(&wanted) {
             let u = &world.units[unit];

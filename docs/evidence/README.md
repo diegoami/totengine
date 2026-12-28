@@ -11600,3 +11600,9 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`totpp-limits.json`](totpp-limits.json) (`tools/totpp_limits_check.py`): when a computer's civ stops building units, and whether closed ground is asked about for an aeroplane, under the library's rows.
 
 `builtin-2` (`crates/engine/src/ai/second.rs`) is engine policy, not the original's AI: guards by the distance of the enemy, a map of steps to the nearest foreign city, attacks by the exact odds of the engine's battle, purchases at a person's price and conditions (`WorldState::hurry_price`). It is told only what its civ's player would see (`player::Closer`: damage bars, walls, objectives, prices of its own cities). Judged by engine runs; the original game was not run.
+
+[`ai-visit-land-roles.json`](ai-visit-land-roles.json) (`tools/ai_visit_staged_check.py`): 2,100 staged visits of land units with the roles 2, 3 and 4. [`totpp-limits.json`](totpp-limits.json) has the barbarians' limit of 16 units a landmass too. [Fragment](../tracks/fragments/land-roles.md).
+
+[`ship-disband.json`](ship-disband.json) (`tools/ship_disband_check.py`): what goes down with a unit that a person disbands, 400 contexts. [Fragment](../tracks/fragments/ship-disband.md).
+
+[`totpp-unasked.json`](totpp-unasked.json) (`tools/totpp_unasked_check.py`): what ToTPP mends without being asked, in the original with its patches. [Fragment](../tracks/fragments/totpp-unasked.md).

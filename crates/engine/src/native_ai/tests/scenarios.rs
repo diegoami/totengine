@@ -302,7 +302,7 @@ fn a_scenario_counts_movement_in_its_road_steps() {
         assert_eq!(native.view().observation.movement_parts, steps);
         // It counts so already; it asks for the rest alone, and for the whole talks with its person.
         native.ask_corrections().unwrap();
-        assert!(native.checkpoint("x").contains(" corrections 131220\n"));
+        assert!(native.checkpoint("x").contains(" corrections 1441940\n"));
         assert_eq!(left(&mut native), whole);
         // A civ born later gets its player too.
         native.rebirth_for_tests(2);
@@ -314,7 +314,7 @@ fn a_scenario_counts_movement_in_its_road_steps() {
         other.ask_corrections().unwrap();
         assert_eq!(other.view().observation.movement_parts, steps);
         let text = other.checkpoint("x");
-        assert!(text.contains(" corrections 131094\n"));
+        assert!(text.contains(" corrections 1441814\n"));
         let given = Some((bytes.as_slice(), None));
         let again = HumanSession::restore_with(with(steps), "x", &text, given).unwrap();
         assert_eq!((again.view(), again.checkpoint("x")), (other.view(), text));
@@ -606,6 +606,10 @@ fn export_visits_scenarios() {
                     false => start(&s, human, 5),
                 };
                 let mut session = session.unwrap();
+                // Of what a new game asks for, only that the original's unit AI orders every land role.
+                session
+                    .ask_corrections_but(!crate::native_ai::EVERY_LAND_ROLE)
+                    .unwrap();
                 let kept =
                     visits_live::watched(&s.rules, game, 2, || rest(&mut session, human, turns));
                 visits_live::export_game(path, game, &s.rules, kept);

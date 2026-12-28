@@ -160,3 +160,61 @@ Judged with `3 30`, both rows fixed before they were played:
 
 - **Twelve seeds are too few to tune on here.** Twice the best form of the tuning, and once even 24 unseen seeds, promised a gain that 60 more did not have. A next trial should tune on 60 or more seeds, about four minutes for each form on four cores.
 - Not tried: retaking a lost objective soon, and guarding the one door into Italy instead of every objective.
+
+## 7. Characters made of plans that win
+
+*Proposal, 2026-12-28.* The owner has said yes to characters. The settings of section 3 brought nothing; what wins is a plan found by playing (`docs/play`). So a character is the original's AI for what it does well, and a civ's own plan, as data in its sheet, for the rest. The first is West Rome's.
+
+### What carries West Rome's wins
+
+`tools/player/rome.py` (`8dc327c7`), West Rome against `original-units-1`, ToTPP's rules on, with one part of the plan left out at a time. Seeds 5001 to 5012, never used before; the same seeds in each line, differences against the whole plan (*engine runs*; a look, no judgement: no measure was fixed before).
+
+| Left out | Won of 12 | Median points | Mean difference | Better, worse | Chance alone |
+| --- | ---: | ---: | ---: | :---: | ---: |
+| nothing | 9 | 43 | | | |
+| selling buildings | 0 | 19.5 | -24.3 | 0, 12 | 0.0005 |
+| buying back what is lost | 1 | 25.5 | -16.9 | 1, 11 | 0.0010 |
+| paying in steps | 4 | 33.5 | -12.9 | 0, 12 | 0.0005 |
+| the last days (fleet, waiting envoys, closing sale) | 7 | 37.5 | -6.1 | 0, 11 | 0.0010 |
+| peace whenever it is offered | 5 | 36 | -5.6 | 3, 9 | 0.019 |
+| buying the Huns' own cities in the first turns | 8 | 41 | -2.8 | 4, 7 | 0.25 |
+| *the original's AI in the seat* | *1* | *31.5* | | | |
+
+**Money, and buying back with it, carry the plan.** Buying the Huns' cities early, which the plan calls the most important thing after the money, shows no difference here; it can still be worth something smaller than twelve games show. What a part is worth to the program is not what it is worth to the original's AI, which has an army the program lacks: so each slice below is measured again in the character itself.
+
+### How it is built
+
+- **A layer.** `character-1` with such a sheet gives its own orders at the start of the civ's turn and then hands the turn to the ported AI. All of them are ordinary orders (`SellImprovement`, `SetProduction`, `BuyProduction`, `Move`, `InciteRevolt`) at ordinary prices.
+- **Two questions in the ported code**, asked only for a seat with such a sheet: the unit loop leaves out the units the layer keeps for itself (its Diplomats), and the purchases leave a reserve of gold alone.
+- **What it sees** is its civ's `Observation` with `builtin-2`'s `Closer` (objectives, purchase prices), and two fields more there: what a building of its own sells for, and what a city asks a Diplomat of ours that stands beside it. Before that it knows no price and estimates one by the size and by what it was asked before.
+- **Skills are general**, in modules any policy can call; no name, place or turn of a scenario in them.
+
+| Skill | What it does | What stands in the sheet for West Rome |
+| --- | --- | --- |
+| `purse` | sells a building whose upkeep its city does not earn back in the turns that are left, one a city and turn; keeps a reserve; pays for a dear unit in steps where the rules allow it | from turn 0; which kinds stay in objective cities; the reserve; steps yes |
+| `envoys` | keeps so many Diplomats, builds one in the town nearest to a target, walks them by quiet ground, asks the price, buys | 14, from turn 70 on 24; targets: what was ours, the cheapest point first; the most a city may cost |
+| `closing` | in the last turns sells all and buys every point in reach | from five turns before the end |
+
+**Not in the character:** peace, for the computer's civs talk by the original's own rules; and fleets with envoys, until the land part has shown what it brings.
+
+### In slices, each measured
+
+| Slice | What | Lines, tests included (*estimate*) |
+| --- | --- | ---: |
+| 1 | the layer, the two questions, an empty plan plays `original-units-1` order for order | 350 |
+| 2 | `purse` and `envoys` together: money without anything to buy, or Diplomats without money, can show nothing | 900 |
+| 3 | payment in steps | 100 |
+| 4 | `closing` | 200 |
+| 5 | targets of a named civ early, only if slice 2 shows gold left over | 100 |
+
+### How it is judged
+
+Fixed here before anything is built. Always the character in West Rome's seat against `original-units-1` in that seat, `original-units-1` in all others, the same seeds on both sides, ToTPP's rules on, paired by seed. In 36 games the original's AI in the seat had 27.4 points on average with a spread of 10.3, and won 5; pairs spread by about 12, so 60 pairs show a gain of about four points and hardly less.
+
+- **Tuning** on seeds 6001 to 6060 only.
+- **A slice stays** if on 60 fresh seeds (slice 2: 6101 to 6160, 3: 6201 to 6260, 4: 6301 to 6360, 5: 6401 to 6460) it is better than the character without it by at least 3 points on average with *chance alone* under 0.01. Else it is taken out.
+- **The character counts** if on seeds 6901 to 6924, played once at the very end, it wins at least **12 of 24** and its points beat those of the original's AI on the same seeds with *chance alone* under 0.01. The program won 21 of 24, the original's AI 4 of 24, on other seeds.
+- Games of `original-units-1` and `builtin-1` stay equal, order log by order log, in the four scenarios of the bench.
+- If slice 2 falls, the plan does not carry over to this AI, and that is the answer.
+
+Watched seats only. A game a person plays against a character needs the sheet's name in the save, which is not done without the owner's word.

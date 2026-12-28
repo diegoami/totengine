@@ -385,3 +385,74 @@ fn a_file_in_a_subfolder_borrows_from_the_folder_above() {
     let (_, files) = Resources::load_scenario(&f.0, "Bare/two.scn").unwrap();
     assert!(files.lent_by.is_none());
 }
+
+/// On all maps a scenario has the pictures of its family's folder where it has none of its own, two terrain sheets and a
+/// table of terrains for each map, and the maps' names. Without that nothing changes.
+#[test]
+fn a_game_on_all_maps_has_the_looks_of_each() {
+    let f = Fixture::new();
+    let put = |path: &str, bytes: &[u8]| {
+        let path = f.0.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
+    };
+    let picture = |red: u8| {
+        let image = RgbaImage::from_pixel(4, 4, Rgba([red, 0, 0, 255]));
+        let mut out = Cursor::new(Vec::new());
+        let image = DynamicImage::ImageRgba8(image);
+        image.write_to(&mut out, ImageFormat::Bmp).unwrap();
+        out.into_inner()
+    };
+    let rules = "@TERRAIN\nDesert, 1,2,\n\n@TERRAIN1\nSea Floor, 1,2,\n\n";
+    put("Tale/Rules.txt", rules.as_bytes());
+    put("Tale/one.scn", b"one");
+    put("Tale/Terrain1.bmp", &picture(1));
+    put("Tale/Terrain3.bmp", &picture(3));
+    put("Original/Units.bmp", &picture(90));
+    for (file, red) in [
+        ("Terrain1", 11),
+        ("Terrain3", 13),
+        ("Terrain4", 14),
+        ("Units", 15),
+    ] {
+        put(&format!("Fantasy/{file}.bmp"), &picture(red));
+    }
+    put(
+        "Fantasy/Game.txt",
+        b"@OTHER\nno\n\n@TRANSPORTOPTIONS\nLand\nmap 1\nDeep\n\n@NEXT\n",
+    );
+    let (first, _) = Resources::load_scenario(&f.0, "Tale/one.scn").unwrap();
+    let red = |r: &Resources, key: &str| r.sheets[key].get_pixel(0, 0)[0];
+    assert_eq!((red(&first, "terrain1"), red(&first, "units")), (1, 90));
+    assert!(first.map_names.is_empty() && !first.sheets.contains_key("terrain3"));
+
+    // A file of the fantasy game has its pictures on one map, too; its own stay, and no terrain sheets are added.
+    let mut file = b"CIVILIZE".to_vec();
+    file.resize(1000, 0);
+    file[982] = 2;
+    put("Tale/two.scn", &file);
+    let (tale, _) = Resources::load_scenario(&f.0, "Tale/two.scn").unwrap();
+    assert_eq!((red(&tale, "terrain1"), red(&tale, "units")), (1, 15));
+    assert!(!tale.sheets.contains_key("terrain3"));
+    let (older, _) = Resources::load_scenario_inputs(&f.0, "Tale/two.scn", None, true).unwrap();
+    assert_eq!(red(&older, "units"), 90);
+    assert_ne!(older.identity(), tale.identity());
+
+    let (mut all, _) = Resources::load_scenario(&f.0, "Tale/one.scn").unwrap();
+    assert_eq!(all.identity(), first.identity());
+    all.on_all_maps(&f.0, "Tale/one.scn", 2, 3).unwrap();
+    let sheets = ["terrain1", "terrain3", "terrain4", "units"].map(|key| red(&all, key));
+    assert_eq!(sheets, [1, 3, 14, 15]);
+    assert_eq!(all.map_names, ["Land", "Map 2", "Deep"]);
+    assert_ne!(all.identity(), first.identity());
+    // Each map finds its own under the first one's names; the third has none and keeps the first one's.
+    let second = all.for_map(1);
+    assert_eq!(
+        (red(&second, "terrain1"), red(&second, "terrain2")),
+        (3, 14)
+    );
+    assert_eq!(second.rules.base_terrain_names(), ["Sea Floor"]);
+    let third = all.for_map(2);
+    assert_eq!(red(&third, "terrain1"), 1);
+    assert_eq!(third.rules.base_terrain_names(), ["Desert"]);
+}

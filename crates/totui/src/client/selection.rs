@@ -29,7 +29,7 @@ impl Client {
     /// Keep a ready actor, otherwise advance after its slot. Explicit end-turn
     /// remains the owner's default; selection itself never submits an order.
     pub(super) fn schedule_unit(&mut self, after: Option<Entity>, new_turn: bool) {
-        let Some(v) = self.view() else { return };
+        let Some(v) = self.whole_view() else { return };
         if v.phase != Phase::Human || v.decision.is_some() || self.long_move().is_some() {
             self.moving = false;
             return;
@@ -61,6 +61,7 @@ impl Client {
         }
         self.moving = self.active.is_some_and(|e| ready.contains(&e));
         if self.moving || old != self.active {
+            self.show_map_of_active();
             self.inspect = self.active_position();
             self.center();
         }
@@ -73,7 +74,7 @@ impl Client {
         if self.modal.is_some() || self.city_open {
             return;
         }
-        let Some(v) = self.view() else { return };
+        let Some(v) = self.whole_view() else { return };
         if v.phase == Phase::Human
             && v.decision.is_none()
             && !v

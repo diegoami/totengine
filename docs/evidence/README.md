@@ -11598,3 +11598,5 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`totpp-production.json`](totpp-production.json), [`totpp-production-vectors.txt`](totpp-production-vectors.txt) (`tools/totpp_production_check.py`): caravans, shields left over and veterans under the library's rows. Replayed by `totpp::tests::native_production_and_trade_under_the_rows`.
 
 [`totpp-limits.json`](totpp-limits.json) (`tools/totpp_limits_check.py`): when a computer's civ stops building units, and whether closed ground is asked about for an aeroplane, under the library's rows.
+
+`builtin-2` (`crates/engine/src/ai/second.rs`) is engine policy, not the original's AI: guards by the distance of the enemy, a map of steps to the nearest foreign city, attacks by the exact odds of the engine's battle, purchases at a person's price and conditions (`WorldState::hurry_price`). It is told only what its civ's player would see (`player::Closer`: damage bars, walls, objectives, prices of its own cities). Judged by engine runs; the original game was not run.

@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 
+mod maps;
 mod old_sheets;
 pub mod original;
 
@@ -109,10 +110,14 @@ pub struct Resources {
     /// names for dates (#330). Client presentation only, like `pedia`, and
     /// bound by the format-3 scenario dependency identity.
     pub labels: Option<tot_kit::Labels>,
+    /// What the maps are called, in a game on several ([`Resources::on_all_maps`]).
+    pub map_names: Vec<String>,
 }
 
 /// The scenario-specific inputs of an experimental scenario load.
 pub struct ScenarioFiles {
+    /// The game is played on all maps of the file ([`engine::several_maps`]).
+    pub all_maps: bool,
     /// Install-relative path with `/` separators.
     pub path: String,
     pub bytes: Vec<u8>,
@@ -451,6 +456,7 @@ impl Resources {
             isotrident: None,
             pedia,
             labels,
+            map_names: Vec::new(),
         })
     }
 
@@ -547,6 +553,7 @@ impl Resources {
             isotrident: Some(manifest.sprites),
             pedia: None,
             labels: None,
+            map_names: Vec::new(),
         })
     }
 
@@ -555,7 +562,9 @@ impl Resources {
     /// plus the scenario bytes and the Events.txt beside it. Both join the
     /// resource identity, so a changed file never restores a checkpoint.
     pub fn load_scenario(home: &Path, relative: &str) -> Result<(Self, ScenarioFiles), String> {
-        Self::load_scenario_inputs(home, relative, None, true)
+        let (mut resources, files) = Self::load_scenario_inputs(home, relative, None, true)?;
+        resources.take_family_of(home, &files)?;
+        Ok((resources, files))
     }
 
     /// The Rules beside an older edition's scenario, with what today's have besides from Test of Time's own
@@ -585,7 +594,8 @@ impl Resources {
 
     /// Restore with the adapter's private copy of the selected file. The
     /// scenario folder still supplies the same checked dependencies. Without `lent` nothing comes
-    /// from the folder above, as before that was done: older checkpoints are bound to those inputs.
+    /// from the folder above, as before that was done: older checkpoints are bound to those inputs. The pictures of the
+    /// game's family are not taken here ([`Self::take_family`]), for the same reason.
     pub(crate) fn load_scenario_inputs(
         home: &Path,
         relative: &str,
@@ -680,6 +690,7 @@ impl Resources {
         Ok((
             resources,
             ScenarioFiles {
+                all_maps: false,
                 path: relative,
                 bytes,
                 events,

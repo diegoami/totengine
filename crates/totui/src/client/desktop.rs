@@ -121,6 +121,11 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
             _ => None,
         };
     }
+    // Without an open field there is no text input (it is switched off), so these go by the key: `?` stands over the slash
+    // of English keyboards and over the `ß` of German ones.
+    if k == Keycode::Question || shift && (k == Keycode::Slash || k.into_i32() == 0xDF) {
+        return Some("?".into());
+    }
     if shift {
         match k {
             Keycode::Z => return Some("Shift+z".into()),
@@ -166,6 +171,7 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
         Keycode::Space => " ",
         Keycode::Plus | Keycode::Equals => "+",
         Keycode::Minus => "-",
+        Keycode::Period => ".",
         Keycode::A => "a",
         Keycode::B => "b",
         Keycode::V => "v",
@@ -542,9 +548,6 @@ pub fn run(mut client: Client) -> Result<(), String> {
                                 value: e.value,
                             })
                         }
-                        // "?" opens the keyboard help (#284). Taken from text
-                        // input, not a keycode, so it works on any layout.
-                        None if text == "?" => Some(Input::Key { key: "?".into() }),
                         None => None,
                     }
                 }
@@ -1338,6 +1341,9 @@ mod tests {
 
     #[test]
     fn original_keys_and_modifiers_are_preserved() {
+        assert_eq!(key(Keycode::Period, false, false).as_deref(), Some("."));
+        assert_eq!(key(Keycode::Slash, true, false).as_deref(), Some("?"));
+        assert_eq!(key(Keycode::Slash, false, false), None);
         for (k, want) in [
             (Keycode::A, "a"),
             (Keycode::B, "b"),

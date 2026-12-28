@@ -166,6 +166,39 @@ What the original does was read in its program (**static**) by every place where
 
 > `several-maps-setup.json` (`human.rs`), `-start` (`player.rs`), `-preflight` (`scenario.rs`): in `crates/engine/src`, filter `several_maps`.
 
+## Slice 5b: the clients (2026-12-28)
+
+One module, `crates/totui/src/client/maps.rs`: one map is shown at a time. `Client::view` is the view of that map with plain places, `Client::order` and the previews put the map back; what goes by a unit's or a city's number reads the view of all maps. **No client offers such a game yet**: `pick_scenario_on(path, true)` opens its start box, and only tests call it. A saved one loads as any other.
+
+What a person has in a game on several maps:
+
+* the map's name first in the title line, where it is never cut, and in the head line of a watched game ("Undersea World · Midgard · …");
+* the switch at the small map ("2/4"), its key `.` and *View > Next Map*;
+* *Orders > Move To Another World*, key `n`, which asks to which map, or says why there is no way;
+* units and cities that are chosen, by key, list, report or *Find city*, bring their map into sight; while another map is in sight the unit takes no steps, and `V` or `C` goes back to it;
+* the people, cities and units of the panel, and "End of Turn", are those of all maps;
+* names, costs and pictures of the terrains of each map, and the colours of the small map from those pictures;
+* an entry of the list of events leads to its place, on whichever map that is;
+* a scene of a watched game on another map takes the picture there at once, without gliding.
+
+| What | Evidence |
+| --- | --- |
+| map m has the sheets `TERRAIN` 2m + 1 and 2m + 2, beside the scenario, else in the second folder | static, `0x43abc1..0x43ad44` |
+| the second folder is that of the game's family, by byte 982 of the file (`0x607782`): `Original`, `SciFi`, `Fantasy` | static, `0x460eab..0x460fde`, `0x4191ab` |
+| "Move To Another World" has the key `n` | the installed `Menu.txt` |
+| the maps' names are `@TRANSPORTOPTIONS` of the family's `Game.txt`, in the maps' order | the installed file; that the order is the maps' is read from the note in Midgard's `Rules.txt`, not from the program |
+| switch, `.`, title, no gliding between maps, small map's colours | policy |
+
+**Pictures of the family, on one map as well (2026-12-28).** A scenario of the fantasy or the sci-fi game takes the pictures it does not bring from that game's folder. Before, it took `Original`'s, so Midgard showed the ordinary game's units, cities and people. Of the installed files this concerns Midgard and the saves in `Fantasy` and `Midgard`; all others are of the ordinary family. The format of saves is as before. A save made with the ordinary pictures keeps that resource identity: it loads, is written again byte for byte, and shows the family's pictures. Pictures only: `Labels.txt`, `Describe.txt` and `City.txt` are looked for as before.
+
+> `client-family.json` (`client/scenario.rs`): filter `midgard_looks`, target `-p totui --lib`.
+>
+> CHANGELOG: **Midgard has the pictures of the fantasy game** for its units, cities and people; older saved games show them too.
+>
+> CHANGELOG: **`?` opens the help on keys in the desktop client**, on English and German keyboards. It never did: text input is switched off while no field is open. *Game > Keys* always worked.
+
+> `client-maps.json` (`client/maps.rs`), `-resources` (`resources/maps.rs`), `-watch` (`client/watch/draw.rs`), `-order` (`client/mod.rs`), `-list` (`client/watch/own.rs`): in `crates/totui/src`, filter `maps`, target `-p totui --lib`.
+
 **docs/evidence/mutations/README.md**
 
 > `several-maps.json`: `crates/engine/src/several_maps.rs`, filter `several_maps`; needs the installation (Midgard).

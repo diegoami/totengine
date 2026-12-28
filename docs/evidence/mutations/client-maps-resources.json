@@ -1,0 +1,32 @@
+[
+ [
+  "sheets one off",
+  "        for sheet in 3..=2 * maps {",
+  "        for sheet in 4..=2 * maps {"
+ ],
+ [
+  "the second sheet of the map before",
+  "format!(\"terrain{}\", 2 * map + nth)",
+  "format!(\"terrain{}\", 2 * map + nth - 1)"
+ ],
+ [
+  "the family of the ordinary game",
+  "        2 => \"Fantasy\",",
+  "        2 => \"Original\","
+ ],
+ [
+  "the family's pictures over its own",
+  "!folder.is_empty() && !folder.eq_ignore_ascii_case(\"Original\")",
+  "false"
+ ],
+ [
+  "the first table everywhere",
+  "            *first = own;\n",
+  "            let _ = (first, own);\n"
+ ],
+ [
+  "\"map 1\" is a name",
+  "        let named = |n: &String| *n != \"World\" && !n.starts_with(\"map \");",
+  "        let named = |_: &String| true;"
+ ]
+]

@@ -28,6 +28,8 @@ pub(super) struct ScenarioChoice {
     pub preflight: Preflight,
     /// The Events file that the author made for each of `preflight.civs`, if there are such.
     pub events: Vec<Option<String>>,
+    /// The game is played on all maps of the file ([`engine::several_maps`]). Nothing offers it yet.
+    pub all_maps: bool,
     /// Index into `preflight.civs`.
     pub civ: usize,
     pub policy: AiPolicy,
@@ -80,11 +82,13 @@ fn restore_loaded(
         Some((&files.bytes, files.event_engine())),
     )?;
     let atlas = Atlas::load(&resources)?;
+    let others = maps::others(&resources)?;
     let city_styles = CityStyles::of(&resources.rules, &files.bytes);
     Ok(Loaded {
         city_styles,
         resources,
         atlas,
+        others,
         identity,
         session,
         scenario_snapshot: Some(files.bytes),
@@ -195,16 +199,22 @@ impl Client {
 
     /// Reads the chosen file and opens its preflight; nothing starts yet.
     pub(super) fn pick_scenario(&mut self, path: &str) -> Result<(), String> {
+        self.pick_scenario_on(path, false)
+    }
+
+    /// The same for a game on all maps of the file.
+    pub(super) fn pick_scenario_on(&mut self, path: &str, all_maps: bool) -> Result<(), String> {
         let home = self.scenario_home()?.to_path_buf();
         let (mut resources, mut files) = crate::resources::Resources::load_scenario(&home, path)?;
         let sav = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
         resources.use_events_of(&mut files, sav.player_civ);
-        let mut preflight = engine::scenario::preflight(
+        let mut preflight = engine::scenario::preflight_on(
             &files.bytes,
             &resources.rules,
             files.events_of_a_new_game(),
             files.events_unreadable,
             files.lua,
+            all_maps,
         )?;
         let converted = tot_kit::old_save::old_number(&files.bytes).is_some();
         if converted {
@@ -297,6 +307,7 @@ impl Client {
             identity: resources.scenario_identity(),
             lua: files.lua,
             preflight,
+            all_maps,
             civ,
             policy,
             original,
@@ -327,6 +338,9 @@ impl Client {
         }
         if let Some(civ) = choice.preflight.civs.get(choice.civ) {
             resources.use_events_of(&mut files, civ.civ);
+        }
+        if choice.all_maps {
+            resources.on_all_maps_of(home, &mut files)?;
         }
         files.totpp_rules = choice.totpp_rules;
         let identity = resources.scenario_identity();
@@ -372,8 +386,11 @@ impl Client {
         self.report_return = None;
         self.reset_notices();
         let city_styles = CityStyles::of(&resources.rules, &snapshot);
+        let others = maps::others(&resources)?;
+        self.map_shown = 0;
         self.loaded = Some(Loaded {
             city_styles,
+            others,
             resources,
             atlas,
             session,
@@ -581,7 +598,9 @@ impl Client {
         } else {
             snapshot.take()
         };
-        let restore_as = |snapshot, lent, civ: Option<u8>| {
+        // `family`: the save is bound to the pictures of its game's family. An older one is bound to the ordinary
+        // game's, and shows those of the family all the same.
+        let restore_as = |snapshot, lent, family: bool, civ: Option<u8>| {
             let (mut resources, mut files) =
                 Resources::load_scenario_inputs(&home, &origin.path, snapshot, lent).map_err(
                     |e| format!("This checkpoint needs the scenario {}: {e}", origin.path),
@@ -591,32 +610,44 @@ impl Client {
             if let Some(civ) = civ {
                 resources.use_events_of(&mut files, civ);
             }
+            let mut pictures = family && resources.take_family_of(&home, &files)?;
+            if origin.all_maps {
+                resources.on_all_maps_of(&home, &mut files)?;
+            }
             let identity = if text.starts_with("totengine-human 3\n") {
                 resources.scenario_identity()
             } else {
                 resources.identity()
             };
+            if !family {
+                pictures = resources.take_family_of(&home, &files)?;
+            }
             let loaded = restore_loaded(resources, files, identity, text);
-            Ok::<_, String>((loaded, lent, own))
+            Ok::<_, String>((loaded, lent, pictures, own))
         };
-        let restore = |snapshot: Option<Vec<u8>>, lent| {
-            let (mut loaded, lent, own) = restore_as(snapshot.clone(), lent, None)?;
+        let restore = |snapshot: Option<Vec<u8>>, lent, family| {
+            let (mut loaded, lent, pictures, own) =
+                restore_as(snapshot.clone(), lent, family, None)?;
             // With events of each civ's own the saved game is bound to those of the one that is played.
             for civ in own {
                 if loaded.is_err() {
-                    let next = restore_as(snapshot.clone(), lent, Some(civ))?.0;
+                    let next = restore_as(snapshot.clone(), lent, family, Some(civ))?.0;
                     loaded = next.or(loaded);
                 }
             }
-            Ok((loaded, lent))
+            Ok((loaded, lent, pictures))
         };
-        let legacy = match restore(legacy_snapshot.clone(), true) {
-            // Saved before the folder above lent anything.
-            Ok((Err(e), true)) => match restore(legacy_snapshot, false) {
-                Ok((Ok(loaded), _)) => Ok(loaded),
-                _ => Err(e),
-            },
-            Ok((loaded, _)) => loaded,
+        let legacy = match restore(legacy_snapshot.clone(), true, true) {
+            Ok((Err(e), lent, pictures)) => {
+                // Saved before the family's pictures were taken, or before the folder above lent anything.
+                let older = [(true, pictures), (false, lent)];
+                let mut older = older.iter().filter(|o| o.1).map(|o| {
+                    let loaded = restore(legacy_snapshot.clone(), o.0, false);
+                    loaded.and_then(|l| l.0)
+                });
+                older.find(Result::is_ok).unwrap_or(Err(e))
+            }
+            Ok((loaded, ..)) => loaded,
             Err(e) => Err(e),
         };
         let (loaded, focus) = match legacy {
@@ -640,6 +671,7 @@ impl Client {
         };
         let assets = storage::nonce()?;
         self.reset_notices();
+        self.map_shown = 0;
         self.loaded = Some(loaded);
         self.assets = assets;
         Ok(focus)

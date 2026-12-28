@@ -102,3 +102,48 @@ fn a_version_is_saved_and_loaded_and_older_saves_keep_their_rules() {
     assert_eq!(again.view().unwrap(), old.view());
     assert_eq!(rules(&again).relative, "Rules.txt");
 }
+
+/// Midgard has the units, cities and people of the fantasy game. What was saved with the ordinary game's pictures loads,
+/// is saved again as it was, and shows the fantasy ones all the same.
+#[test]
+fn midgard_looks_like_the_fantasy_game_and_older_saves_load() {
+    let path = "Midgard/Midgard.SCN";
+    let Some(home) = installed(path) else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let client = || seeded_client(home.clone(), scratch.path().join("saves"));
+    let restore = |text: &str| {
+        let mut again = client();
+        let origin = HumanSession::checkpoint_scenario(text).unwrap();
+        again.restore_scenario(&origin, text).map(|_| again)
+    };
+    let from = |c: &Client, key: &str| {
+        let l = c.loaded.as_ref().unwrap();
+        l.resources.sources[key].relative.to_lowercase()
+    };
+    let fantastic = |c: &Client| {
+        for key in ["units", "cities", "people", "terrain2"] {
+            assert!(from(c, key).starts_with("fantasy/"), "{}", from(c, key));
+        }
+        assert_eq!(from(c, "terrain1"), "midgard/terrain1.bmp");
+    };
+    let mut c = client();
+    c.pick_scenario(path).unwrap();
+    button(&mut c, "Start experimental game");
+    fantastic(&c);
+    let text = c.checkpoint().unwrap();
+    let again = restore(&text).unwrap_or_else(|e| panic!("{e}"));
+    fantastic(&again);
+    assert_eq!(again.checkpoint().unwrap(), text);
+
+    let (resources, files) =
+        Resources::load_scenario_inputs(Path::new(&home), path, None, true).unwrap();
+    let identity = resources.scenario_identity();
+    assert!(identity.to_lowercase().contains("units original/"));
+    let old = crate::seat::begin(&resources, &files, 1, AiPolicy::BuiltIn1, 3, &identity).unwrap();
+    let old = old.checkpoint(&identity);
+    let again = restore(&old).unwrap_or_else(|e| panic!("{e}"));
+    fantastic(&again);
+    assert_eq!(again.checkpoint().unwrap(), old);
+}

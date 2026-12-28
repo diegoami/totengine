@@ -250,7 +250,8 @@ when a later fix added breakages.
 | `filed-groups.json` | `crates/engine/src/research.rs` | `files_own_groups` | 3 |
 | `event-rules.json` | `crates/engine/src/events.rs`, `player.rs` | `event_rules`, `random_delay` | 11 |
 | `several-maps.json` | `crates/engine/src/several_maps.rs` | `several_maps` | 31 |
-| `several-maps-*.json` (13 lists: the start, the round and the events by map) | the module each names | `several_maps`; needs the installation (Midgard) | 34 |
+| `several-maps-*.json` (13 lists: the start, the round, and the events by map) | the module each names | `several_maps`; needs the installation (Midgard) | 34 |
+| `client-maps*.json` (5 lists) | `crates/totui/src/client/maps.rs`, `watch/`, `resources/maps.rs` | `maps` (`-p totui --lib`); needs the installation (Midgard) | 23 |
 | `crossing.json` | `crates/engine/src/crossing.rs` | `cross`; needs the installation (Midgard) | 18 |
 | `look-on.json` | `crates/engine/src/human/watch.rs` | `looking_on` (`-p engine --lib`) | 4 |
 | `recorded-win.json` | `crates/totui/src/client/watch/replay.rs` | `replay` (`-p totui --lib`) | 6 |
@@ -274,7 +275,11 @@ when a later fix added breakages.
 | `own-events.json` | `crates/totui/src/resources.rs` | `own_events` | 5 |
 | `old-save.json` | `crates/tot-kit/src/old_save.rs` | `-p tot-kit` | 25 |
 | `old-sheets.json` | `crates/totui/src/resources/old_sheets.rs` | `old_c` | 15 |
-| `character.json` | `crates/engine/src/character.rs` | `character::` | 9 |
+| `character.json` | `crates/engine/src/character.rs` | `character::` | 17 |
+| `character-layer.json` | `crates/engine/src/character/layer.rs` | `character::` | 5 |
+| `character-purchases.json` | `crates/engine/src/native_ai/production/purchases.rs` | `native_purchase_leaves` | 2 |
+| `character-loop.json` | `crates/engine/src/native_ai.rs` | `character::` | 1 |
+| `client-family.json` | `crates/totui/src/resources/maps.rs` | `maps` (`-p totui --lib`) | 2 |
 | `tile-together.json` | `crates/totui/src/client/atlas.rs` | `the_pictures_of_a_tile` | 7 |
 | `ground-edges.json` | `crates/totui/src/client/mod.rs` | `native_ground_edges` | 10 |
 | `ground-edges-pictures.json` | `crates/totui/src/client/atlas.rs` | `native_ground_edges` | 12 |

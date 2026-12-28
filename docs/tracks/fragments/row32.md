@@ -141,6 +141,23 @@ Steps A and B of [the plan](../../lab/characters-plan.md), as the orchestrator p
 
 Two settings were tried and taken out again, holding objective cities and targets for the Huns; then the Visigoths' temper as well, by the orchestrator's decision. No sheet of ours is left, so the clients offer no ◊; the policy, the format of a sheet, the seat and its sign stay. The whole record is in [the plan](../../lab/characters-plan.md#6-what-was-tried).
 
+## Part 5: characters made of plans that win
+
+The plan is in [`docs/lab/characters-plan.md`](../../lab/characters-plan.md#7-characters-made-of-plans-that-win), with the criterion fixed before anything was built.
+
+**Slice 1, the layer.** Two lines more in a sheet, `purse G` and `envoys N`, give a civ a *plan*. A player around the ported AI's (`crates/engine/src/character/layer.rs`) gives the plan's orders at the start of the turn and then hands the turn on. It has no skills yet and gives none. Two questions are asked in the ported code, only of a civ with a plan: the unit loop leaves out its Diplomats if it wants any, and the purchases leave its reserve of gold alone.
+
+*Shown:* a plan of zeros plays the Fall of Rome, the Bronze Age, Hannibal and Constantine to their deadlines with the order log and checksums of `original-units-1` (`CHARACTER_ROUNDS=204`, seed 1; four rounds in the ordinary suite). No sheet is shipped, so no client offers a character. No format of a save, checkpoint or recording has changed.
+
+Rows for `docs/evidence/mutations/README.md` (the first is there with 9):
+
+| List | File | Test filter | Breakages |
+| --- | --- | --- | --- |
+| `character.json` | `crates/engine/src/character.rs` | `character::` | 17 |
+| `character-layer.json` | `crates/engine/src/character/layer.rs` | `character::` | 5 |
+| `character-purchases.json` | `crates/engine/src/native_ai/production/purchases.rs` | `native_purchase_leaves` | 2 |
+| `character-loop.json` | `crates/engine/src/native_ai.rs` | `character::` | 1 |
+
 ## Texts for the shared files
 
 **`CHANGELOG.md`** (Unreleased): **A bot for each civilization** when a scenario is watched, in both clients: the original's AI or ToTEngine's own, with signs in the legend (row 32).

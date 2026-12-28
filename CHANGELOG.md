@@ -27,6 +27,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- Messages of the very beginning of your turn are shown at once and no longer after your next order.
+- **You move first.** A new game of a scenario begins with your civilization, as in the original; those before it in the list wait a round. Austria used to attack Napoléon before he could do anything.
+- In new games of Napoléon the allies' recruits, marshals and most French units can go from one map to the other: who may is written in the scenario's file, not in its rules.
+- In new games of many scenarios (the Fall of Rome, Hannibal and Napoléon among them) the first city lost could cost all your gold.
 - In new games of scenarios with sixteen kinds of ground (made for ToTPP: Hannibal, the American War, Napoléon, Caesar, Warring States) whales, wheat, iron and the other special resources give what their own rows of the rules say. They were read from the wrong rows, and cities went hungry that the author had fed.
 - **A slow computer can no longer change a game with scripts.** The clock that stops a script without an end could cut an honest one short on a very busy machine; the game then went another way, and a saved game might not load. Scripts are now stopped by counted work alone, the same everywhere. Where only the clock can stop one, after two minutes, the game ends with a sentence and the last save before it still loads.
 - In new games of scenarios whose land units carry others, the Boer War and the Fall of Rome among them, the computer orders these as the original does, and those asleep on one that falls wake up.

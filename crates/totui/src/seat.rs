@@ -138,6 +138,17 @@ pub fn answer(s: &HumanSession, d: &Decision, a: &Value) -> Result<Command, Stri
     })
 }
 
+/// ToTPP's number of a key: `code`, or `key`, a letter or digit as it stands on the keyboard.
+fn key_code(a: &Value) -> Result<u16, String> {
+    if let Some(code) = a["code"].as_u64() {
+        return u16::try_from(code).map_err(|_| "no such code".into());
+    }
+    match a["key"].as_str().map(str::as_bytes) {
+        Some([key]) if key.is_ascii_alphanumeric() => Ok(key.to_ascii_uppercase().into()),
+        _ => Err("key: a letter or digit, or code: a number".into()),
+    }
+}
+
 fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
     let v = s.view();
     let unit = || entity(&v.units, number(a, "unit")?);
@@ -181,6 +192,15 @@ fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
             sure,
         },
         "fortify" => Command::Fortify { unit: unit()? },
+        // To another map by the ways that begin here: `map`, or the first that is open.
+        "cross" => {
+            let unit = unit()?;
+            let ways = s.ways_across(unit)?;
+            let open = ways.iter().find(|w| w.1).map(|w| w.0);
+            let map = a["map"].as_u64().map(|map| map as usize).or(open);
+            let map = map.ok_or("no way to another map is open to it here now")?;
+            Command::Cross { unit, map }
+        }
         "sentry" => Command::Sentry { unit: unit()? },
         "disband" => Command::Disband { unit: unit()? },
         "unload" => Command::Unload { unit: unit()? },
@@ -283,6 +303,15 @@ fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
         "revolution" => Command::Revolution,
         "talk" => Command::BeginTalks {
             other: number(a, "civ")? as u8,
+        },
+        // For the scenario's scripts: the unit in hand, and a key that they listen to.
+        "pick" => Command::PickUnit {
+            unit: unit()?,
+            chosen: true,
+        },
+        "key" => Command::PressKey {
+            code: key_code(a)?,
+            unit: a["unit"].as_i64().map(|_| unit()).transpose()?,
         },
         "end_turn" => Command::EndTurn,
         other => return Err(format!("no action {other:?}")),
@@ -484,4 +513,25 @@ pub fn refuses(
     why.map_or(Ok(()), |why| {
         Err(format!("the original's AI does not play this seat: {why}"))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_key_is_a_letter_a_digit_or_a_number_of_totpps() {
+        let code = |a: Value| key_code(&a);
+        assert_eq!(code(serde_json::json!({"key": "k"})), Ok(75));
+        assert_eq!(code(serde_json::json!({"key": "1"})), Ok(49));
+        assert_eq!(code(serde_json::json!({"code": 178})), Ok(178));
+        for wrong in ["F3", "", "é", "-"] {
+            assert!(
+                code(serde_json::json!({ "key": wrong })).is_err(),
+                "{wrong}"
+            );
+        }
+        assert!(code(serde_json::json!({"code": 70_000})).is_err());
+        assert!(code(serde_json::json!({})).is_err());
+    }
 }

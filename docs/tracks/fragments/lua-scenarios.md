@@ -266,6 +266,114 @@ seconds for 25 turns.
   Missing are `FUNERAL`, `Gendarmes`, `IntroductorySong`, `Marseillaise 1`, `MilitaryFANFARE_1`, `RuleBritannia` and `Spring`
   (`.wav`); in the scenario's folder `Sound` they would be found. Caesar's five are all there.
 
+## Slice 8: Napoléon played (2026-12-28)
+
+**How:** France against `original-units-1`, seed 1, through the player's seat. One game with simple rules for two fronts, lost
+with Paris in June 1807 (turn 22). One of 45 turns in which nothing was ordered and a copy of the script, kept outside the
+repository, handed France the cities that the treaties ask for.
+
+**Works together:** the opening texts, the boards of the keys 1, 4 and F3, `k` for guns and their shells, both seasons with
+attrition, Murat, Villeneuve, Charles, the raids and landings, the plunder of Venezia, the allies' spring recruits, the peaces of
+Pressburg and Tilsit with their indemnities and the cities given back, the fourth and fifth coalition, Portugal, Spain's change of
+sides, Wellington, the end of L'Élan, and the defeat when Paris falls.
+
+**What a player stumbled over, ours** (1 and 2 are mended by slice 9; notes for a player in `docs/play/napoleon/notes.md`):
+
+1. **Nobody can cross between the maps.** The original keeps each type's transport masks in the file (640 bytes at 12, 80 types
+   of four words: links built, build, use, own ability) and goes by those; we go by `@UNITS_ADVANCED`, where this scenario has only
+   zeros. ToTPP adds a section `UNIT` near the end: its size, `UNIT`, a byte with the number of types, then the same four words for
+   every type. In Napoléon the file lets exactly those cross whom the author names, all French ground units but the Gendarmes and
+   the minor allies. So no recruit of theirs reached Europe, Corfu cannot be reached, nor København by land. Warring States has such
+   masks too.
+2. **The first city lost can cost the whole treasury** (2,215 francs for Firenze on turn 2). With the original's AI,
+   `take_over_plans` marks every civ as counted in the first turn, the person too, whose pass only runs on a copy. So
+   `own_counts` keeps the population that stands in the file, here 1 for France instead of 215, through the first round. The loot
+   goes by it.
+3. (mended by slice 10) **Austria moves before the player's first turn** and takes regiments. In the original the first round begins with the player's
+   civ (`0x4745a5`, known since row 23b).
+
+**And the author's own:** a unit of the player's that is on none of his lists, a captured Prussian gun for one, still in Berlin when
+it is given back, stops the script for that turn (`events.lua:5982`). When an ally is lost, his city on the second map starves: its
+fields become sea. The messages still ask to save and to run a program; the next one says that it is done.
+
+**The player's seat** can press keys, pick units and cross now, knows the other maps, and is told when the rules change: in
+Napoléon's winter a unit's movement is counted in 6 parts, not 12.
+
+**A person's round** in Warring States, on a quiet machine: 2.5 seconds against `original-units-1`, 3.4 against `builtin-1`. In
+Napoléon 0.7 and 2.1.
+
+## Slice 9: as the file has it (correction 268435456, `engine::filed::AS_FILED`)
+
+New games of scenario files alone, and only where one of the two makes a difference.
+
+**Transport masks.** *Static*, `civ2.bak`: the loader `0x461033` reads the folder's Rules and puts the four words of each of the 80
+types back from the file (`0x461401..0x461485`). Nothing in it writes the links `0x5f5380` or their number `0x5f5a94`, so the
+links between maps are those of the Rules, as before. `TOTPP.dll` 0.18.4 writes its section `UNIT` at `0x1001e769`, if there are
+more than 80 types (`0x1001e75c`): a byte with their number, the four words of each, and 48 more bytes for each type.
+
+| File with several maps | Links that join its maps | Types otherwise in the file | Change |
+| --- | --- | --- | --- |
+| Midgard, its two saves; two saves of Fantasy | 6 | 0 of 80 | none |
+| Warring States, its three saves | none | 59 of 189 | none, nobody crosses either way |
+| Napoléon | 1 | 35 of 127 | 35 gain the use of its 17 passages, none loses |
+
+These are all that are installed here; the League's scenarios with several maps that are not were not looked at.
+
+**People.** The original counts a civ's cities in its strategy pass (`0x505df1`; the sum `0x507794..0x507908` is native and older
+than this), the player's too at the start of the player's turn. Here that pass runs on a copy, so the number in the file held through the first round. Of 52
+files looked at, 27 have another number than their cities for some civ that can be played, many of them 0: Fall of Rome, Hannibal,
+Constantine, the Roman Civil Wars, the American War, Caesar, Korea, Warring States, Midgard. The loot (`0x53adc6`) goes by it. In Napoléon
+Firenze now costs 39 francs on turn 2 instead of 2,215.
+
+Recorded games: Hannibal by the program ends on the same board; the Fall of Rome by the program (`program-seed4021`) has to be
+recorded anew, best after the first round begins with the player.
+
+## Slice 10: the player begins (correction 536870912, `engine::first_round::PLAYER_BEGINS`)
+
+**The original:** its round goes through the civs in order and passes over those before the one in `0x5d1570` (`0x4745a5`; *native
+probe* up to the choice of the first civ, `tools/scenario_opening_check.py`, 1,200 cases). The loader puts the file's player there
+(`0x461d6c`), choosing another civ for a scenario that one (*static*, `0x4fb596`), and after that civ's turn it is 0 again
+(`0x474cde`). So the civs before the player, and the barbarians, have no turn at all in the first round.
+
+**Here:** the same in new games of scenario files, in all modes: a person's, a program's seat, and a watched game, which begins with
+the player whom the file names. Asked for only where a living civ would otherwise move before. Generated games and saved ones stay.
+A civ that is passed over is not counted either, so whoever takes one of its cities in the first round loots by the number in the
+file, as in the original.
+
+**Once, and in order** (tested, `the_opening_comes_once_before_the_players_turn` in `lua-host`, for a player who is civ 1 and one who
+is civ 2): SCENARIOLOADED, onScenarioLoaded, onTurn(1), the events of turn 1, then the player's own turn. The civs before have no
+onTribeTurnBegin in that round, and nothing of the opening comes again in the next. That is the original's order as far as it has these:
+the loader asks SCENARIOLOADED (*static*), the round its seven event routines before the first civ (*native probe*), and `TOTPP.dll`
+0.18.4 calls onTurn at `0x47452a` (its `0x10011604`, *static*): behind the lapse of `@AND` and the DELAY queue, before TURN. Ours comes
+before the DELAY queue too. In the opening nothing can be delayed yet; in later rounds of a scenario that has both files an event put
+off comes after onTurn here and before it there. Left open. There is no autosave to come twice: ToTEngine has none.
+
+**Not counted (read, not probed):** the number of people `0x5f6914` is written in a civ's own step (`0x505df1`, which `0x4725c8` alone
+calls), when a city changes hands (`0x53b87a`), and when a game is made or loaded. A civ that is passed over has no step, so its
+number stays the file's through the first round.
+
+Found on the way and mended: what is said as the player's turn begins ("The rules of the scenario change: Winter") was shown only after the
+next order.
+
+**What changes, both corrections together** (`-a-` people or crossings, `-c-` who begins; old and new games with seed 1 and the
+original's AI on the same build). A person's seat as the file's player, who only ends turns:
+
+| Scenario | Civ | Asks | At the first turn | Five turns on |
+| --- | --- | --- | --- | --- |
+| Napoléon | 6 | a c | three regiments more | 693 gold, was 83 |
+| Caesar | 6 | a c | two units and 200 gold more | 76 units and 5 cities, were 49 and 6 |
+| American War | 6 | a c | two units more | 113 units, were 108 |
+| Fall of Rome, West | 1 | a | the same | 8,521 gold, was 7,628 |
+| Fall of Rome, East, Huns, Saxons, Vandals, Visigoths, Franks | 6, 2 to 7 | c, most a | the Saxons keep two units, the others the same | up to four units or a few gold |
+| Hannibal | 6 | c | the same | the same |
+| Warring States | 1 | a | the same | the same |
+| Korea, Roman Civil Wars, 1200 BC, Constantine | 1 or 3 | none | the same | the same |
+
+Watched for 20 turns, the games whose file names civ 1 (or Korea's, whose first living civ is its player) end the same city for city.
+The others go another way: Napoléon's France has 33 cities instead of 40, Caesar 8 instead of 7, the Americans 36 instead of 28, Rome
+against Hannibal 32 instead of 30. Midgard was not played: the original's AI wants all of its maps, which this comparison did not
+open. Its file names civ 1, so nobody new begins there.
+
 Not there yet: `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand.
 
-Mutations: `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told` in `docs/evidence/mutations`.
+Mutations: `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told`, `as-filed`, `as-filed-file`, `as-filed-rules`, `first-round` in `docs/evidence/mutations`.

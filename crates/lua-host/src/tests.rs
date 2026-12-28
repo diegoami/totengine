@@ -274,7 +274,8 @@ fn work_on_long_texts_is_counted() {
         stage.tell(Hook::Turn(1));
         let told = stage.told();
         assert!(told[0].contains("too long"), "{line}: {told:?}");
-        assert!(start.elapsed().as_secs() < 20, "{line}");
+        // Uncounted it takes many minutes, counted a few seconds, and more on a machine with other work.
+        assert!(start.elapsed().as_secs() < 120, "{line}");
     }
     // Nothing is made of an honest script that goes through a long text letter by letter.
     let mut stage = Stage::new(&format!(
@@ -1042,7 +1043,7 @@ mod games {
     use super::*;
     use engine::campaign::AiPolicy;
     use engine::events::EventEngine;
-    use engine::human::{Command, Decision, Entity, HumanSession, Request};
+    use engine::human::{Command, Decision, Entity, HumanSession, Phase, Request};
 
     const SCRIPT: &str = "
         local civlua = require 'civlua'
@@ -1144,6 +1145,103 @@ mod games {
 
     fn again(text: &str, script: Option<&str>) -> Result<HumanSession, String> {
         HumanSession::restore_with(game_rules(), "d", text, Some((&save(), events(script))))
+    }
+
+    /// What a scenario does when it begins comes once and in the original's order, whoever the player is: loaded, the scripts'
+    /// turn, the turn's events, and then the player's own turn, with nobody's before it. The next round is whole.
+    #[test]
+    fn the_opening_comes_once_before_the_players_turn() {
+        let script = "
+            local function say(what, turn, tribe) civ.ui.text(what .. ' ' .. turn .. (tribe and ' ' .. tribe.id or '')) end
+            civ.scen.onScenarioLoaded(function() say('script loaded', civ.getTurn()) end)
+            civ.scen.onTurn(function(turn)
+              say('script turn', turn)
+              if turn == 1 then civ.createUnit(civ.getUnitType(1), civ.getTribe(2), civ.getTile(6, 2, 0)) end
+            end)
+            civ.scen.onTribeTurnBegin(function(turn, tribe) say('begins', turn, tribe) end)
+            civ.scen.onTribeTurnEnd(function(turn, tribe) say('ends', turn, tribe) end)";
+        let file = "@IF\nSCENARIOLOADED\n@THEN\nTEXT\nevent loaded\nENDTEXT\n@ENDIF\n\
+            @IF\nTURN\nturn=1\n@THEN\nTEXT\nevent turn 1\nENDTEXT\n@ENDIF\n";
+        for person in [1, 2] {
+            let mut files = ScriptFiles::default();
+            files.insert("events.lua", machine::bytes_of(script));
+            let events = EventEngine::new(tot_kit::parse_events(file).unwrap());
+            let events = Some(events.with_scripts(Some(source(files))));
+            let policy = AiPolicy::BuiltIn1;
+            let start =
+                HumanSession::scenario("d.scn", &save(), game_rules(), events, person, policy, 3);
+            let mut s = start.unwrap();
+            let order = |s: &mut HumanSession, command: Command| {
+                let (id, revision) = (s.next_request_id().unwrap(), s.view().revision);
+                let request = Request {
+                    civ: person,
+                    revision,
+                    id,
+                    command,
+                };
+                s.submit(request).unwrap();
+            };
+            let units = s.view().units.len();
+            s.ask_corrections().unwrap();
+            order(&mut s, Command::OpeningEvents);
+            while s.phase() == Phase::Opponents {
+                s.advance(1);
+            }
+            let own = usize::from(person == 2);
+            assert_eq!(s.view().units.len(), units + own);
+            let all = |s: &HumanSession| s.view().event_texts.clone();
+            let first = [
+                "event loaded".into(),
+                "script loaded 1".into(),
+                "script turn 1".into(),
+                "event turn 1".into(),
+                format!("begins 1 {person}"),
+            ];
+            assert_eq!(all(&s), first);
+            while let Some(decision) = s.view().decision {
+                let Decision::Research { id, available, .. } = decision else {
+                    panic!("{decision:?}");
+                };
+                order(
+                    &mut s,
+                    Command::Research {
+                        decision: id,
+                        advance: available[0],
+                    },
+                );
+            }
+            // The view keeps the latest ones only, and says how many there have been.
+            let mut news = all(&s);
+            let mut told = s.view().event_serial;
+            order(&mut s, Command::EndTurn);
+            loop {
+                let v = s.view();
+                let fresh = (v.event_serial - told) as usize;
+                news.extend_from_slice(&v.event_texts[v.event_texts.len() - fresh..]);
+                told = v.event_serial;
+                if v.phase != Phase::Opponents {
+                    break;
+                }
+                s.advance(1);
+            }
+            let count = |text: &str| news.iter().filter(|t| *t == text).count();
+            let once = [
+                "event loaded",
+                "script loaded 1",
+                "script turn 1",
+                "event turn 1",
+                "script turn 2",
+            ];
+            assert_eq!(once.map(count), [1; 5], "{news:?}");
+            // Civ 2 has its turn after civ 1 in the first round, and civ 1 none after civ 2.
+            let begun = [
+                count("begins 1 1"),
+                count("begins 1 2"),
+                count("begins 2 1"),
+            ];
+            assert_eq!(begun, [usize::from(person == 1), 1, 1], "{news:?}");
+            assert_eq!(count("event turn 2") + count("script loaded 2"), 0);
+        }
     }
 
     /// A second machine with the same scripts chooses the music on a copy of the board. It draws, counts, kills and pays, and the

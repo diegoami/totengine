@@ -111,7 +111,17 @@ impl Played {
         );
         let last = match &self.end {
             Some(End::Board(Some(true))) => "The board is the recorded one, to the last unit.",
-            Some(End::Board(None)) => "The file does not say which board it ended on.",
+            Some(End::Board(None)) => {
+                let mut lines = vec![first];
+                lines.push("The file does not say which board it ended on.".into());
+                // Nobody can tell whether this is the recorded game.
+                if let Some(commit) = &self.recorded.commit {
+                    lines.push(format!(
+                        "It was made with the build {commit}; another may play it otherwise."
+                    ));
+                }
+                return lines;
+            }
             Some(End::Board(Some(false))) => {
                 let mut lines = vec![first];
                 lines.extend(self.otherwise());

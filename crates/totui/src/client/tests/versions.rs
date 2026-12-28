@@ -689,7 +689,8 @@ fn installed_seasons_change_by_the_words_of_napoleons_scripts() {
     let Some(home) = installed(path) else {
         return;
     };
-    let (resources, files) = Resources::load_scenario(Path::new(&home), path).unwrap();
+    let (mut resources, mut files) = Resources::load_scenario(Path::new(&home), path).unwrap();
+    (resources.for_scripts(Path::new(&home), &mut files)).unwrap();
     let identity = resources.scenario_identity();
     let civ = 1;
     let mut game =
@@ -698,6 +699,10 @@ fn installed_seasons_change_by_the_words_of_napoleons_scripts() {
         let cosmic = g.rules_in_force().section("COSMIC").unwrap();
         cosmic.rows[0][0].clone()
     };
+    // Danish Infantry goes to the other map and Gendarmes do not, by the file alone, and the seasons leave it so.
+    let crosses = |g: &HumanSession| [95, 2].map(|kind| g.rules_in_force().unit_map_field(kind, 4));
+    let ruled = [95, 2].map(|kind| resources.rules.unit_map_field(kind, 4));
+    assert_eq!(ruled, [0, 0]);
     // The game begins in August 1805.
     for (turn, steps) in [(3, "3"), (4, "2"), (8, "2"), (9, "3")] {
         idle_until(&mut game, civ, turn);
@@ -705,6 +710,7 @@ fn installed_seasons_change_by_the_words_of_napoleons_scripts() {
             (game.view().observation.turn, road(&game)),
             (turn, steps.into())
         );
+        assert_eq!(crosses(&game), [1, 0]);
         if turn == 4 {
             let text = game.checkpoint(&identity);
             let source = Some((&files.bytes[..], files.event_engine()));

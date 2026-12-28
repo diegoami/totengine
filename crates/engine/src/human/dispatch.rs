@@ -405,12 +405,12 @@ impl HumanSession {
     }
 
     /// Whether this session tells of the computer civs' moves.
-    fn reports_moves(&self) -> bool {
+    pub(super) fn reports_moves(&self) -> bool {
         self.policy == crate::campaign::AiPolicy::OriginalUnits1
     }
 
     /// Run a move of `civ`'s and tell of what came of it to the person.
-    fn watched<T>(&mut self, civ: u8, moves: impl FnOnce(&mut Game) -> T) -> T {
+    pub(super) fn watched<T>(&mut self, civ: u8, moves: impl FnOnce(&mut Game) -> T) -> T {
         if self.watch.is_some() {
             let result = moves(&mut self.game);
             // The policy keeps its blows and deeds for a person to hear of.
@@ -453,11 +453,11 @@ impl HumanSession {
 
     pub(super) fn watched_submit(&mut self, order: Order) -> OrderResult {
         let civ = self.cursor;
-        self.watched(civ, |game| game.submit(civ, order))
+        self.seeing(civ, |s| s.watched(civ, |game| game.submit(civ, order)))
     }
 
     pub(super) fn watched_barbarian_visit(&mut self) -> crate::barbarian_turn::Visit {
-        self.watched(0, Game::barbarian_visit)
+        self.seeing(0, |s| s.watched(0, Game::barbarian_visit))
     }
 }
 

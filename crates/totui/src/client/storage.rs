@@ -309,6 +309,10 @@ pub struct Enhancements {
     /// The message log in a floating panel over the map (#313).
     #[serde(default)]
     pub message_dock: bool,
+    /// The person has switched the list of events off (owner, 2026-12-27: it stands beside the map); then what it
+    /// tells opens boxes, as in the original.
+    #[serde(default)]
+    pub hide_events: bool,
 }
 
 pub const ENHANCEMENTS_FORMAT: &str = "totengine-enhancements 1";

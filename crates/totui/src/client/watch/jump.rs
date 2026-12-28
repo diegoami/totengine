@@ -111,7 +111,7 @@ impl Client {
     }
 
     /// The scenario's last turn, while it has not come.
-    fn last_turn(&self) -> Option<i16> {
+    pub(in crate::client) fn last_turn(&self) -> Option<i16> {
         let l = self.loaded.as_ref()?;
         let (_, limit) = result::limit_of(l.scenario_snapshot.as_ref());
         (limit > 0 && l.session.deadline().is_none()).then_some(limit)
@@ -180,7 +180,7 @@ impl Client {
         l.session = session;
         w.played = played;
         w.show = Show::default();
-        w.chronicle = Chronicle::default();
+        self.chronicle = Chronicle::default();
         // What was told of the game is told anew; how it is watched stays.
         let watch = self.watch.take();
         self.reset_notices();

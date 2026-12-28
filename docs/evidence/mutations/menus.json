@@ -1,0 +1,27 @@
+[
+  [
+    "no line between the kinds",
+    "y += if it.apart { APART_H } else { 0. };",
+    "y += 0. * APART_H * f64::from(u8::from(it.apart));"
+  ],
+  [
+    "the letter after it",
+    "let letter = label.chars().position(|c| c == '&');",
+    "let letter = label.chars().position(|c| c == '&').map(|n| n + 1);"
+  ],
+  [
+    "a letter picks nothing",
+    "let letter = i.letter.and_then(|n| i.label.chars().nth(n));",
+    "let letter = i.letter.and_then(|n| i.label.chars().nth(n + 99));"
+  ],
+  [
+    "the scenario's name stays longest",
+    "&|t| Some(t.split_once(\" · \")?.1.to_string()),",
+    "&|t| t.split_once(\" ·· \").map(|x| x.1.to_string()),"
+  ],
+  [
+    "the leader's name is cut at its own words",
+    "let number = last.chars().all(|c| c.is_ascii_digit());",
+    "let number = !last.is_empty();"
+  ]
+]

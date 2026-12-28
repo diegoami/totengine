@@ -1,0 +1,62 @@
+[
+  [
+    "listed while the others still move",
+    "v.phase == Phase::Opponents && v.decision.is_none()",
+    "v.phase == Phase::GameOver && v.decision.is_none()"
+  ],
+  [
+    "the same again at each look",
+    "(self.sight_seen, self.dispatch_listed) = (v.sight_serial, v.dispatch_serial);",
+    ""
+  ],
+  [
+    "a fallen city twice",
+    "!city(l.item.sign) || !told_city(&l.item)",
+    "!city(l.item.sign) || told_city(&l.item)"
+  ],
+  [
+    "a loss is not counted",
+    "                    self.lost.0 += 1;",
+    "                    self.lost.0 += 0;"
+  ],
+  [
+    "the attacker's losses are his",
+    "f.defender.0 == me && f.won",
+    "f.attacker.0 == me && f.won"
+  ],
+  [
+    "summed up at a question",
+    "v.phase == Phase::Opponents || v.decision.is_some()",
+    "v.phase == Phase::Opponents"
+  ],
+  [
+    "one loss is summed up too",
+    "if cities + units < 2 {",
+    "if cities + units < 1 {"
+  ],
+  [
+    "each growth an entry",
+    "                    grown.push(*id);\n                    continue;",
+    "                    grown.push(*id);\n                    (Sign::Built, Some(*id))"
+  ],
+  [
+    "more are named than there is room for",
+    "names.iter().take(NAMED)",
+    "names.iter().take(NAMED + 1)"
+  ],
+  [
+    "a place out of sight stays there",
+    "            if sight(self).is_none() {",
+    "            if sight(self).is_some() {"
+  ],
+  [
+    "the whole words stay away",
+    "        if let Some(words) = whole {",
+    "        if let Some(words) = whole.filter(|_| at.is_none()) {"
+  ],
+  [
+    "not in the log",
+    "self.notice_log.push((v.observation.turn, words));",
+    "let _: String = words;"
+  ]
+]

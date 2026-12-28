@@ -1,0 +1,233 @@
+//! The boxes of one question or one message: only as large as their words, at a corner of the map that leaves the place
+//! in question in sight, with the answers at once below (owner, 2026-12-27). Lists, reports and forms keep their window.
+//!
+//! What a required question's box had for saving and loading stands in the Game menu, which opens over it.
+
+use super::watch::coloured;
+use super::*;
+
+const WIDE: f64 = 540.;
+const LINE: f64 = 21.;
+const TITLE_H: f64 = 38.;
+const BUTTON_H: f64 = 36.;
+const EDGE: f64 = 16.;
+/// So far around a unit or a city the box keeps away.
+const CLEAR: f64 = 70.;
+
+/// A box's title and its words, broken into lines.
+struct Asking {
+    title: String,
+    lines: Vec<Vec<Part>>,
+}
+
+impl Asking {
+    fn height(&self) -> f64 {
+        TITLE_H + LINE * self.lines.len() as f64 + 14. + BUTTON_H + EDGE
+    }
+}
+
+impl Client {
+    /// The box is one of these.
+    pub(super) fn asks(&self) -> bool {
+        matches!(
+            self.modal,
+            Some(
+                Modal::Retire(_)
+                    | Modal::LongMove { .. }
+                    | Modal::Ransom { .. }
+                    | Modal::Emissary { .. }
+                    | Modal::Confirm { .. }
+                    | Modal::Notice { .. }
+                    | Modal::Purchase { .. }
+                    | Modal::Sale { .. }
+                    | Modal::Revolution
+                    | Modal::NewGame
+                    | Modal::Quit
+            )
+        ) && !self.hidden_terrain()
+    }
+
+    /// A question that must be answered stands in such a box: then the Game menu saves and loads.
+    pub(super) fn menu_over_question(&self) -> bool {
+        self.loaded.is_some()
+            && !self.closed
+            && matches!(
+                self.modal,
+                Some(Modal::LongMove { .. } | Modal::Ransom { .. } | Modal::Emissary { .. })
+            )
+    }
+
+    fn asking(&self) -> Option<Asking> {
+        if !self.asks() {
+            return None;
+        }
+        let (title, words): (&str, Vec<String>) = match self.modal.as_ref()? {
+            // Its lines are broken for a narrower box.
+            Modal::Ransom { question: q, .. } => {
+                let words = q.text.join(" ");
+                let words: Vec<_> = words.split_whitespace().collect();
+                (&q.title, vec![words.join(" ")])
+            }
+            Modal::Retire(q)
+            | Modal::LongMove { question: q, .. }
+            | Modal::Emissary { question: q, .. } => (&q.title, q.text.clone()),
+            Modal::Confirm { label, command, .. } => {
+                let captures =
+                    matches!(command, Command::Occupy { .. } | Command::OccupySure { .. });
+                let effects = CAPTURE_EFFECTS.iter().filter(|_| captures);
+                let effects = effects.map(ToString::to_string);
+                // A short question is the title itself.
+                (label, effects.collect())
+            }
+            Modal::Notice { title, lines } => (title, lines.clone()),
+            Modal::Purchase { quote, .. } => ("Confirm purchase", self.purchase_lines(quote)),
+            Modal::Sale { preview, .. } => ("Confirm improvement sale", self.sale_lines(preview)),
+            Modal::Revolution => ("Revolution", self.revolution_lines()),
+            Modal::NewGame => (
+                "Start a new game?",
+                vec!["Unsaved progress will be lost.".into()],
+            ),
+            Modal::Quit => (
+                "Close client?",
+                vec!["Save first if you want to resume.".into()],
+            ),
+            _ => return None,
+        };
+        let names = self.known_names();
+        let room = WIDE - 2. * EDGE;
+        let mut lines = Vec::new();
+        let mut title = title.to_string();
+        if style::letters_width(&title, style::TYPE_TITLE) * 1.06 > room {
+            let whole = coloured(&std::mem::take(&mut title), &names);
+            lines.extend(style::wrap_parts(&whole, style::TYPE_BODY, room));
+        }
+        for line in words {
+            lines.extend(style::wrap_parts(
+                &coloured(&line, &names),
+                style::TYPE_BODY,
+                room,
+            ));
+        }
+        Some(Asking { title, lines })
+    }
+
+    /// The places the player must see to answer: the unit that waits, a city that is threatened.
+    fn asked_about(&self, v: &HumanView) -> Vec<(f64, f64)> {
+        let unit = self.active.and_then(|a| {
+            let u = v.observation.units.iter().find(|u| u.index == a.slot)?;
+            Some((u.x, u.y))
+        });
+        let city = match v.decision {
+            Some(Decision::Ransom { city, .. }) => {
+                let c = v.observation.cities.iter().find(|c| c.index == city.slot);
+                c.map(|c| (c.x, c.y))
+            }
+            _ => None,
+        };
+        let there = |(x, y): (u16, u16)| {
+            let px = self.pan.0 + f64::from(x) * 32. * self.zoom;
+            let py = self.pan.1 + f64::from(y) * 16. * self.zoom;
+            let mut copies = self.copies(&v.observation, px).into_iter();
+            copies.find(|&px| self.in_view(px, py)).map(|px| (px, py))
+        };
+        // The threatened city first: the unit that is active has nothing to do with it.
+        city.or(unit).and_then(there).into_iter().collect()
+    }
+
+    /// Left, top, width and height on the stage.
+    fn asking_rect(&self, asking: &Asking) -> (f64, f64, f64, f64) {
+        let high = asking.height();
+        let middle = (
+            ((self.stage_w - WIDE) / 2.).floor(),
+            ((768. - high) / 2.).floor(),
+            WIDE,
+            high,
+        );
+        let Some(v) = self.view().filter(|_| !self.city_open) else {
+            return middle;
+        };
+        let (mx, my, mw, mh) = self.map_rect();
+        let (left, right) = (mx + 10., mx + mw - WIDE - 10.);
+        let (low, top) = ((my + mh - high - 10.).max(chrome::MENU_H + 8.), my + 10.);
+        let places = self.asked_about(&v);
+        let free = |&(x, y): &(f64, f64)| {
+            places.iter().all(|&(px, py)| {
+                px < x - CLEAR || px > x + WIDE + CLEAR || py < y - CLEAR || py > y + high + CLEAR
+            })
+        };
+        let corners = [(left, low), (right, low), (left, top), (right, top)];
+        let (x, y) = corners.into_iter().find(free).unwrap_or((left, low));
+        (x, y, WIDE, high)
+    }
+
+    #[cfg(test)]
+    pub(super) fn asking_rect_for_tests(&self) -> Option<(f64, f64, f64, f64)> {
+        self.asking().map(|a| self.asking_rect(&a))
+    }
+
+    /// The box without its buttons. Like every dialog it is drawn for the 1024-wide stage and then moved.
+    pub(super) fn asking_draw(&self, draws: &mut Vec<Draw>) -> bool {
+        let Some(asking) = self.asking() else {
+            return false;
+        };
+        let (x, y, w, h) = self.asking_rect(&asking);
+        let x = x - self.dx();
+        style::modal(draws, x, y, w, h, self.loaded.is_some());
+        draws.push(text(
+            x + EDGE,
+            y + 11.,
+            &asking.title,
+            style::TYPE_TITLE,
+            style::TEXT_BRIGHT,
+        ));
+        for (i, line) in asking.lines.into_iter().enumerate() {
+            let y = y + TITLE_H + LINE * i as f64;
+            if let [one] = line.as_slice() {
+                let words = text(x + EDGE, y, &one.text, style::TYPE_BODY, &one.color);
+                draws.push(words);
+                continue;
+            }
+            draws.push(Draw::Words {
+                x: x + EDGE,
+                y,
+                w: w - 2. * EDGE,
+                size: style::TYPE_BODY,
+                edge: false,
+                parts: line,
+            });
+        }
+        true
+    }
+
+    /// The answers below the words, beside each other; and the Game menu where the question must be answered.
+    pub(super) fn asking_buttons(&self, all: Vec<Button>) -> Vec<Button> {
+        let Some(asking) = self.asking() else {
+            return all;
+        };
+        let (x, y, w, h) = self.asking_rect(&asking);
+        let told = matches!(self.modal, Some(Modal::Notice { .. }));
+        let mut answers: Vec<Button> = (all.into_iter())
+            .filter(|b| match b.action {
+                Action::Accept => true,
+                // One is enough where nothing is asked; Esc closes it too.
+                Action::Cancel => !told,
+                _ => false,
+            })
+            .collect();
+        let n = answers.len().max(1) as f64;
+        let wide = (w - 2. * EDGE - 10. * (n - 1.)) / n;
+        for (i, b) in answers.iter_mut().enumerate() {
+            b.x = x - self.dx() + EDGE + i as f64 * (wide + 10.);
+            (b.y, b.w, b.h) = (y + h - EDGE - BUTTON_H + 4., wide, BUTTON_H);
+        }
+        if self.menu_over_question() {
+            let dx = self.dx();
+            let menu = self.menu_buttons().into_iter();
+            answers.extend(
+                menu.filter(|b| matches!(b.action, Action::Menu(0) | Action::MenuItem(0, _)))
+                    .map(|b| Button { x: b.x - dx, ..b }),
+            );
+        }
+        answers
+    }
+}

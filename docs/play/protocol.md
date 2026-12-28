@@ -38,3 +38,4 @@ order, and an answer stands before the order that brought the question. `crates/
     python3 tools/player/hand.py serve /tmp/a.sock Scenario/Falklands/falkland.scn 6 1 &
     echo 's' | python3 tools/player/hand.py ask /tmp/a.sock      # `?` lists the orders
     python3 tools/player/seat.py replay docs/play/falklands/GAME.orders
+    python3 tools/player/seat.py resume UNFINISHED.orders /tmp/a.save      # then `load /tmp/a.save` in hand.py

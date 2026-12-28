@@ -1,0 +1,22 @@
+[
+ [
+  "the loop begins again at every key",
+  "self.drums.take_if(|d| d.0 != MENU);",
+  "self.drums = None;"
+ ],
+ [
+  "the menu goes on in the game",
+  "let menu = self.loaded.is_none() && !self.closed;",
+  "let menu = !self.closed;"
+ ],
+ [
+  "another folder keeps the old sounds",
+  "is_some_and(|m| m.0 == home)",
+  "is_some()"
+ ],
+ [
+  "a confirmation is lost",
+  "self.pending.retain(|cue| *cue == Cue::Confirmed);",
+  "self.pending.clear();"
+ ]
+]

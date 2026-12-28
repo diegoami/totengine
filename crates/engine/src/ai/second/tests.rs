@@ -8,7 +8,7 @@ use crate::player::TileView;
 const LEGION: u8 = 1;
 
 /// Unit 1 attacks with 6 and defends with 1, unit 2 is as the fixture has it.
-fn rules() -> Rules {
+pub(super) fn rules() -> Rules {
     let mut rules = tot_kit::parse_rules(&format!(
         "{}\n{}",
         include_str!("../../../tests/fixtures/campaign-rules.txt"),
@@ -18,7 +18,7 @@ fn rules() -> Rules {
     rules
 }
 
-fn unit(index: usize, owner: u8, x: u16, y: u16) -> UnitView {
+pub(super) fn unit(index: usize, owner: u8, x: u16, y: u16) -> UnitView {
     UnitView {
         index,
         type_id: LEGION,
@@ -30,7 +30,7 @@ fn unit(index: usize, owner: u8, x: u16, y: u16) -> UnitView {
     }
 }
 
-fn city(index: usize, owner: u8, x: u16, y: u16) -> CityView {
+pub(super) fn city(index: usize, owner: u8, x: u16, y: u16) -> CityView {
     CityView {
         index,
         name: String::new(),
@@ -45,7 +45,7 @@ fn city(index: usize, owner: u8, x: u16, y: u16) -> CityView {
 }
 
 /// Open land of 20 by 16, all of it known.
-fn field(rules: &Rules) -> Observation {
+pub(super) fn field(rules: &Rules) -> Observation {
     let world = generate(Default::default(), rules).unwrap();
     let mut obs = world.observe(rules, 1, None);
     (obs.w2, obs.h, obs.wraps) = (40, 16, false);
@@ -67,7 +67,7 @@ fn field(rules: &Rules) -> Observation {
     obs
 }
 
-fn bot(rules: &Rules) -> BuiltIn2 {
+pub(super) fn bot(rules: &Rules) -> BuiltIn2 {
     BuiltIn2::new(rules, 7, 1).unwrap()
 }
 
@@ -303,10 +303,11 @@ fn a_soldier_with_no_way_nearer_does_not_step_to_and_fro() {
 }
 
 /// What the player sees closer: these cities have walls; in the open the stack falls together, or the defender alone.
-fn closer(walled: &[usize], dies_alone: bool) -> crate::player::Closer {
+pub(super) fn closer(walled: &[usize], dies_alone: bool) -> crate::player::Closer {
     crate::player::Closer {
         walled: walled.to_vec(),
         dies_alone,
+        vital: Vec::new(),
         damage: vec![],
         objectives: vec![],
         hurry: vec![],

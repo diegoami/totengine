@@ -1,0 +1,17 @@
+[
+  [
+    "submarines attack on land",
+    "self.type_flags(rules, attacker) & FLAG_SUBMARINE != 0\n            && self.map",
+    "false\n            && self.map"
+  ],
+  [
+    "they attack nowhere",
+    "            && self.map.terrain_at(x, y) != Some(crate::movement::OCEAN_TERRAIN)\n    }\n\n    /// Whether this game plays by a correction",
+    "    }\n\n    /// Whether this game plays by a correction"
+  ],
+  [
+    "older games too",
+    "self.corrections & crate::native_ai::SHIPS_AS_ORIGINAL != 0\n            && self.type",
+    "self.type"
+  ]
+]

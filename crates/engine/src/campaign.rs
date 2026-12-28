@@ -8,7 +8,7 @@
 use crate::ai::second::BuiltIn2;
 use crate::ai::worlds::Worlds;
 use crate::ai::{AiV1, BuiltInAi};
-use crate::character::layer::{skills, Layer};
+use crate::character::layer::{army, skills, Layer};
 use crate::native_ai::OriginalUnits;
 use crate::newgame::NewGameConfig;
 use crate::player::{Game, Player};
@@ -115,7 +115,8 @@ impl AiPolicy {
             return Ok(match plan.filter(|_| self == Self::Character1) {
                 Some(plan) => {
                     let skills = skills(&plan, &game.rules, seed, civ);
-                    Box::new(Layer::new(skills, ported))
+                    let army = army(&plan, &game.rules, seed, civ)?;
+                    Box::new(Layer::new(skills, army.unwrap_or(ported)))
                 }
                 None => ported,
             });

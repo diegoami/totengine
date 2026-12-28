@@ -421,3 +421,36 @@ So **`muster` need not choose a soldier, and `garrison` falls away**: 150 lines 
 **In slices**, once `landing` and the storm are judged: 1, landing and storm with a sheet for Sicily, the first six towns; 2, `muster` with `purse`; 3, the strait to Italy; 4, Rome last. (`garrison` is out, see above.) The criterion is that of section 7: 60 fresh seeds a slice, 3 points and *chance alone* under 0.01, and at the end 12 of 24 won. Seeds: tuning 7001 to 7060, judged 7101 and on by hundreds, final 7901 to 7924.
 
 A game of this scenario takes about two and a half times as long as one of the Fall of Rome: 60 seeds on both sides about 13 minutes a side here.
+
+### The author's road, and what will count (2026-12-28, written before any judged game)
+
+The scenario's five parts are played now, and [the road](../play/hannibal/road.md) is known: Placentia, Hadria, Croton, Lilybaeum and Rome fall in this order, each in its own part, and from part 2 on Hannibal's death loses the war. **This replaces the design above**: the sheet follows the road and not the points.
+
+- **A game is won** when the author's own event ends it with Rome in Carthage's hands. The arena's line does not say so, so the owner of Rome is read from the board when the game ends. Hannibal's death, a game that goes to its last date, and a crash are not won, whatever the points.
+- **Seat:** Carthage is the character, all others `original-units-1`. Against it: `original-units-1` in that seat too, on the same seeds.
+- **Tuning** on seeds 7001 to 7060, as often as wanted. **Judged** once on 7101 to 7160: the character stays if it wins at least 30 of 60 and *chance alone* against the other side is under 0.01. **Final** on 7901 to 7924, once, with nothing changed after the judged games: at least 12 of 24.
+- If the judged games fail, the next try gets the next hundred, and this page keeps the failure.
+- `builtin-1` and `original-units-1` must play as before, order for order.
+
+### How it is built, and what the tuning showed (nothing judged yet)
+
+*Engine runs*, tuning seeds 7001 to 7036, on `main` of 28 December (`21ee8bf8`) with `builtin-2`'s session at `0d285f7f`. They are what it was made with and say nothing about how well it does.
+
+**The seat is not the original's AI.** With `road C...` in its sheet a civ is played by the army and the towns of `builtin-2`, our own AI; it is still a character of ours and is never called the original's. The road is all that was added: a city of the list is no goal before those ahead of it have fallen, and ships go for the cities of whoever holds the rest of the list ([`road.rs`](../../crates/engine/src/ai/second/road.rs)). Hannibal is kept out of every fight by `keep`. The selling of idle buildings comes first each turn, as with West Rome. The [sheet](data/characters/hannibal.txt) is two lines, and **no client offers it before it is judged**.
+
+**Tried first and dropped:** an army of my own before the original's AI, which keeps the towns and all else.
+
+| In Carthage's seat, seeds 7001 to 7012 | Points, mean | All five parts won |
+| --- | ---: | ---: |
+| `original-units-1` | 17.8 | 0 of 12 |
+| the same, with ships | 23.0 | 0 |
+| the same, with an army that keeps to the road, the best of seven settings | 32.2 | 1 |
+| `builtin-2`'s army on the road, without sales | 7.2 | 0 |
+| **`builtin-2`'s army on the road, with sales** | **44.9** | **12** |
+
+The first two rows are of an older build than the others. Without the sales the upkeep ruins Carthage: that part of the player's plan carries this one too.
+
+**As it stands** it wins 34 of the 36 seeds, on turns 59 to 108; of these, 7013 to 7036 had not been played before, and there it is 22 of 24. In the two others, 7029 and 7035, Carthage has the first four cities and does not take Rome before the last date. Nothing was done about that.
+
+Every character that comes now can have a road: it needs cities by slot, no code.
+

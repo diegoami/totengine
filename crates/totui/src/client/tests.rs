@@ -10,6 +10,7 @@ mod script_box;
 mod seats;
 mod sound;
 mod start;
+mod start_box;
 mod totpp;
 mod versions;
 
@@ -450,6 +451,15 @@ fn key(c: &mut Client, k: &str) {
 /// menu (layout B, #310) is reached the way a player does: click the menu
 /// title, then the entry.
 fn button(c: &mut Client, label: &str) {
+    // The options of a scenario's start box have a page of their own: go where the button is.
+    if matches!(&c.modal, Some(Modal::ScenarioStart(choice)) if !choice.seats_open) {
+        for page in [brief::Page::Front, brief::Page::Options] {
+            if c.buttons().iter().any(|b| b.label.contains(label)) {
+                break;
+            }
+            c.start_box_page(page);
+        }
+    }
     let buttons = c.buttons();
     let b = buttons
         .iter()
@@ -6067,7 +6077,7 @@ fn multi_map_scenario_starts_on_its_first_map() {
         let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
         button(&mut c, "Open scenario (experimental)");
         c.pick_scenario(path).unwrap();
-        button(&mut c, "Start experimental game");
+        button(&mut c, "Begin");
         assert!(c.loaded.is_some(), "{path}: {}", c.status);
         let frame = c.frame();
         assert!(
@@ -6096,7 +6106,7 @@ fn the_barbarians_ask_a_ransom_for_eburacum_and_lindum() {
     let scratch = tempfile::tempdir().unwrap();
     let mut c = seeded_client(home, scratch.path().join("saves"));
     c.pick_scenario("FallRome/ROMFALL.scn").unwrap();
-    button(&mut c, "Start experimental game");
+    button(&mut c, "Begin");
     let ask = |c: &mut Client, city: &str, tribe: &str, wanted: i32| {
         for _ in 0..4000 {
             if c.modal.is_some() || !c.advancing {
@@ -6239,7 +6249,7 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
     key(&mut c, "Escape");
     assert!(matches!(c.modal, Some(Modal::Scenarios)));
     c.pick_scenario("FallRome/ROMFALL.scn").unwrap();
-    button(&mut c, "Start experimental game");
+    button(&mut c, "Begin");
     assert!(
         c.modal
             .as_ref()
@@ -6286,27 +6296,28 @@ fn installed_saved_knowledge_gap_is_visible_before_starting() {
     let mut c = seeded_client(home, scratch.path().join("saves"));
     c.pick_scenario("Original/Ph_Auto2.SAV").unwrap();
     assert!(c.loaded.is_none());
-    let frame = c.frame();
-    let text = frame
-        .draws
-        .iter()
-        .filter_map(|d| match d {
-            Draw::Text { text, .. } => Some(text.as_str()),
-            _ => None,
-        })
-        .collect::<Vec<_>>()
-        .join(" ");
-    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    assert!(text.contains("starts from saved map knowledge"), "{text}");
+    button(&mut c, "What is different here");
+    // All of them can be read, page after page.
+    let mut text = String::new();
+    while let Some(Modal::ScenarioStart(choice)) = &c.modal {
+        if choice.page == brief::Page::Front {
+            break;
+        }
+        for d in c.frame().draws {
+            if let Draw::Text { text: words, .. } = d {
+                text += &format!("{} ", words.trim());
+            }
+        }
+        key(&mut c, "Enter");
+    }
     assert!(
-        text.contains("later play uses engine visibility/contact rules"),
+        text.contains("begins with the map as they knew it"),
         "{text}"
     );
     assert!(
-        text.contains("original ending and scoring screens"),
+        text.contains("ToTEngine's own last screen"),
         "the new disclosure must not hide the ending policy: {text}"
     );
-    assert!(!frame.draws.iter().any(|d| matches!(d, Draw::Text { text, .. } if text.starts_with('+') && text.ends_with("more lines"))), "all Original gaps must be readable");
     key(&mut c, "Escape");
     assert!(c.loaded.is_none());
 }
@@ -12378,12 +12389,19 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         assert_eq!(text.contains(" opening-events"), asks, "{path}");
         // Its rules close a terrain, and both ways to begin keep units off it.
         assert!(text.contains(" close-terrain\n"), "{path}");
-        // Its Assassin is destroyed after attacking, and it asks ToTPP for rules about battles and movement.
+        // Its Assassin is destroyed after attacking, and it asks ToTPP for rules about battles and movement. It
+        // has a type with the submarine's flag.
+        const SHIPS_AS_ORIGINAL: u32 = 16777216;
+        const MOOD_AS_ORIGINAL: u32 = 1073741824;
         let which = 7733277
+            | SHIPS_AS_ORIGINAL
+            | MOOD_AS_ORIGINAL
             | engine::totpp::UNASKED
             | engine::totpp::SCENARIO_RULES
             | engine::totpp::SCENARIO_MOVEMENT;
-        let asked = format!(" corrections {which}\n");
+        // The file has another number of people for the player than the cities; a round that goes on has counted them.
+        let counted = if asks { 268435456 } else { 0 };
+        let asked = format!(" corrections {}\n", which | counted);
         assert!(text.contains(&asked), "{path}");
         // New cities are called after the tribes' lists, from where the file stands.
         assert!(text.contains(" city-names "), "{path}");
@@ -12852,8 +12870,23 @@ fn installed_art_shows_no_background_colour() {
     let folders = installed_art_folders(Path::new(&home));
     assert!(folders.len() >= 8, "only {}", folders.len());
     let mut shown = Vec::new();
+    // A script can put other sheets on the ground, summer's and winter's: they are cut like the scenario's own.
+    let mut looks: Vec<(String, Atlas)> = Vec::new();
     for (folder, resources) in &folders {
-        let atlas = Atlas::load(resources).unwrap();
+        looks.push((folder.clone(), Atlas::load(resources).unwrap()));
+        for (name, first) in &resources.told_pictures {
+            let other = name.replace("terrain1", "terrain2");
+            let second = resources.told_pictures.get(&other);
+            if let Some(second) = second.filter(|_| other != *name) {
+                let mut here = resources.for_map(0);
+                here.sheets.insert("terrain1".into(), first.clone());
+                here.sheets.insert("terrain2".into(), second.clone());
+                looks.push((format!("{folder}: {name}"), Atlas::load(&here).unwrap()));
+            }
+        }
+    }
+    for (look, atlas) in &looks {
+        let folder = look.split(": ").next().unwrap_or(look);
         // Opaque pixels, in the original's 15-bit colour, of magenta, the background purple
         // and the background grey of the sheets.
         let mut count = [0usize; 3];
@@ -12861,6 +12894,8 @@ fn installed_art_shows_no_background_colour() {
             // The stone of the panels and the improvement pictures are drawn whole.
             if matches!(name.as_str(), "chrome" | "panel" | "band" | "panel-mid")
                 || name.starts_with("improvement-")
+                // Whole sheets as a script names them; what it takes for the ground is cut, above.
+                || name.starts_with("told-")
             {
                 continue;
             }
@@ -12877,7 +12912,7 @@ fn installed_art_shows_no_background_colour() {
             }
         }
         println!(
-            "{folder}: magenta {} purple {} grey {}",
+            "{look}: magenta {} purple {} grey {}",
             count[0], count[1], count[2]
         );
         // Grey is also a colour of the pictures themselves, so it is only reported. The purple left
@@ -12891,10 +12926,13 @@ fn installed_art_shows_no_background_colour() {
             "Scenario/Roman Civil Wars" => 67,
             "Scenario/ToT_AE-1200BC" => 109,
             "Scifi" => 1,
+            // Specks in the support arrows and in a painted portrait.
+            "Scenario/Caesar" => 3,
+            f if f.ends_with("/Germanicus_on_the_Rhine") => 2,
             _ => 0,
         };
         if count[0] > 0 || count[1] > painted {
-            shown.push(format!("{folder}: {count:?}"));
+            shown.push(format!("{look}: {count:?}"));
         }
     }
     assert!(shown.is_empty(), "{shown:#?}");

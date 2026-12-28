@@ -1,0 +1,17 @@
+[
+  [
+    "always the scenario's own start",
+    "(mixed(mixed(seed)) % count as u64) as usize",
+    "(mixed(mixed(seed)) % count as u64) as usize * 0"
+  ],
+  [
+    "copies are starts of their own",
+    "all.swap_remove(if same { 0 } else { drawn })",
+    "{ let _ = same; all.swap_remove(drawn) }"
+  ],
+  [
+    "an .alt has no parts",
+    "stem.trim_end_matches(|c: char| c.is_ascii_digit())",
+    "stem"
+  ]
+]

@@ -1,0 +1,12 @@
+[
+  [
+    "barbarians know",
+    "if civ == 0 && self.mood_as_original() {",
+    "if false {"
+  ],
+  [
+    "the idle ones are not taken off",
+    "specialist_counts(c.worked, c.specialists, false)",
+    "specialist_counts(c.worked, c.specialists, true)"
+  ]
+]

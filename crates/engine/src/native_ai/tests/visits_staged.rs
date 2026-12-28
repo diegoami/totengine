@@ -27,6 +27,24 @@ const VECTORS: &str = include_str!("../../../../../docs/evidence/ai-visit-staged
 const LAND_ROLES: [(u32, u8); 3] = [(5, 2), (6, 3), (7, 4)];
 /// And worlds in which these land types carry so many others, most with friends on their square.
 const LAND_HOLDS: [(u32, u8); 3] = [(8, 1), (9, 2), (10, 3)];
+/// And worlds whose ships all have a role the original knows from land units and aeroplanes.
+const SHIP_ROLES: [(u32, u8); 8] = [
+    (11, 0),
+    (12, 1),
+    (13, 3),
+    (14, 5),
+    (15, 6),
+    (16, 7),
+    (17, 0),
+    (18, 1),
+];
+/// From this seed on the warship is a submarine.
+const SUBMARINES: u32 = 17;
+/// The situations there, most of them with a ship to visit, and how many a seed.
+const SHIP_KINDS: [usize; 6] = [0, 7, 9, 2, 11, 1];
+const SHIP_SEED: usize = 350;
+const SHIP_VECTORS: &str =
+    include_str!("../../../../../docs/evidence/ai-visit-ship-roles-vectors.txt");
 const HOLD_VECTORS: &str =
     include_str!("../../../../../docs/evidence/ai-visit-land-carriers-vectors.txt");
 const ROLE_VECTORS: &str =
@@ -135,9 +153,27 @@ pub(super) fn staged_rules() -> Rules {
     rules
 }
 
-/// The staged rules of a seed of [`LAND_ROLES`] or [`LAND_HOLDS`], and of the others as they are.
+/// The role of the ships in a world of [`SHIP_ROLES`].
+fn ship_role(seed: u32) -> Option<u8> {
+    let found = SHIP_ROLES.iter().find(|(s, _)| *s == seed);
+    found.map(|&(_, role)| role)
+}
+
+/// The staged rules of a seed of [`LAND_ROLES`], [`LAND_HOLDS`] or [`SHIP_ROLES`], and of the others as they are.
 fn rules_of(seed: u32) -> Rules {
     let mut rules = staged_rules();
+    if ship_role(seed).is_some() && seed >= SUBMARINES {
+        let rows = &mut rules.sections.get_mut("UNITS").unwrap().rows;
+        rows[usize::from(WARSHIP)][13] = "000000000001001".into();
+    }
+    if let Some(role) = ship_role(seed) {
+        for t in 0..rules.unit_types() {
+            // Not the type that stands for all ships on the coarse map.
+            if rules.unit_domain(t) == Some(2) && t != usize::from(SEA_STAND_IN) {
+                rules.sections.get_mut("UNITS").unwrap().rows[t][11] = role.to_string();
+            }
+        }
+    }
     let changed = |list: &[(u32, u8)], column| {
         let found = list.iter().find(|(s, _)| *s == seed);
         found.map(|&(_, value)| (column, value))
@@ -643,6 +679,10 @@ fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
     if carriers {
         base.corrections |= crate::native_ai::LAND_CARRIERS;
     }
+    let ships = ship_role(seed).is_some();
+    if ships {
+        base.corrections |= crate::native_ai::SHIPS_AS_ORIGINAL;
+    }
     let civs: Vec<u8> = (1..8u8)
         .filter(|&c| {
             base.cities
@@ -653,7 +693,12 @@ fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
     let mut rng = OrigRng::new(0x7e57 + seed);
     let mut out = Vec::new();
     let mut number = 0;
-    while out.len() < PER_SEED + 2 * BRIBES {
+    let wanted = if ships {
+        SHIP_SEED
+    } else {
+        PER_SEED + 2 * BRIBES
+    };
+    while out.len() < wanted {
         number += 1;
         let civ = civs[rng.next_below(civs.len() as u32) as usize];
         let rival = civs[rng.next_below(civs.len() as u32) as usize];
@@ -672,7 +717,9 @@ fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
                 stage.w.diplomacy[usize::from(a)][usize::from(b)] = 0x2001;
             }
         }
-        let kind = if out.len() < PER_SEED {
+        let kind = if ships {
+            SHIP_KINDS[number % SHIP_KINDS.len()]
+        } else if out.len() < PER_SEED {
             number % 12
         } else {
             12 + usize::from(out.len() >= PER_SEED + BRIBES)
@@ -756,6 +803,7 @@ fn export_staged_visits() {
     for seed in (1..=SEEDS)
         .chain(LAND_ROLES.map(|(seed, _)| seed))
         .chain(LAND_HOLDS.map(|(seed, _)| seed))
+        .chain(SHIP_ROLES.map(|(seed, _)| seed))
     {
         let rules = rules_of(seed);
         let mut out = BufWriter::new(File::create(format!("{path}.{seed}")).unwrap());
@@ -803,6 +851,34 @@ fn native_staged_visits_of_land_carriers() {
     assert_eq!((left_out, others), (1, (84, 21, 3)));
 }
 
+/// Ships of the roles of land units and aeroplanes are the original's to order.
+#[test]
+fn native_staged_visits_of_every_ship_role() {
+    let (visits, left_out, others) = replayed(SHIP_VECTORS, SHIP_ROLES.map(|(seed, _)| seed));
+    assert_eq!(visits + left_out, SHIP_ROLES.len() * SHIP_SEED);
+    assert_eq!((left_out, others), (0, (0, 0, 0)));
+}
+
+/// Mines and forts that a scenario makes ships without movement stay where they are: whatever their owner knows and has
+/// built, the loop finds nothing that can act.
+#[test]
+fn a_ship_role_without_movement_is_never_visited() {
+    let mut rules = rules_of(SHIP_ROLES[0].0);
+    let rows = &mut rules.sections.get_mut("UNITS").unwrap().rows;
+    rows[usize::from(WARSHIP)][3] = "0.".into();
+    let mut base = campaign(1, 30).game.world;
+    base.corrections |= crate::native_ai::SHIPS_AS_ORIGINAL;
+    let civ = base.living_civs()[0];
+    base.techs[usize::from(civ)].fill(0xff);
+    let mut stage = Stage::new(base, &rules, 1, civ, 0);
+    let sea = stage.tiles(true);
+    let at = stage.pick(&sea).unwrap();
+    let mine = stage.put(WARSHIP, civ, at, NONE);
+    assert!(stage.w.orders_kind(&rules, WARSHIP));
+    stage.w.start_turn(&rules);
+    assert!(!stage.w.can_act(mine));
+}
+
 /// Make every visit of the seeds again: how many were compared and left out, and of the first the bribes, those that
 /// agree without the bought unit's sight, and the envoys that came aboard.
 fn replayed(
@@ -839,6 +915,15 @@ fn replayed(
                 saw_more += 1;
             }
             if let Err(why) = agrees {
+                if std::env::var("ZZ").is_ok() {
+                    let u = &world.units[unit];
+                    eprintln!(
+                        "ZZ|{key}|t{}|{why}|{native}|{}",
+                        u.type_id,
+                        visit.runs.join(" / ")
+                    );
+                    continue;
+                }
                 panic!(
                     "{key}: {why}\nnative {native}\nengine {}",
                     visit.runs.join(" / ")

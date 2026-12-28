@@ -1161,7 +1161,11 @@ impl crate::WorldState {
         if ship || self.corrections & crate::native_ai::LAND_CARRIERS != 0 {
             self.release_cargo(loser, (killed.x, killed.y));
         }
-        if ship && !alone {
+        // The original does so where it looks for the ship's cargo, which it does at sea (`0x56b9a4`), not in port.
+        let at_sea =
+            self.map.terrain_at(killed.x, killed.y) == Some(crate::movement::OCEAN_TERRAIN);
+        if ship && !alone && (at_sea || self.corrections & crate::native_ai::SHIPS_AS_ORIGINAL == 0)
+        {
             self.ships_first(rules, (killed.x, killed.y));
         }
         let removed_coordinate = if loser == attacker_idx {

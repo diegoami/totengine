@@ -221,7 +221,16 @@ pub fn transition(v: &MoodTransitionInput) -> MoodTransition {
     out
 }
 
+/// The correction ([`WorldState::corrections`]) by which specialists beyond the sixteenth bring in nothing
+/// ([`crate::citizens::specialist_counts`]) and the barbarians, who know no advance, get nothing from one for their temples,
+/// cathedrals and colosseums. In older games those entertain and these calm.
+pub(crate) const MOOD_AS_ORIGINAL: u32 = 1073741824;
+
 impl WorldState {
+    pub(crate) fn mood_as_original(&self) -> bool {
+        self.corrections & MOOD_AS_ORIGINAL != 0
+    }
+
     pub fn city_happiness(&self, rules: &Rules, idx: usize) -> Happiness {
         self.city_happiness_with_luxuries(rules, idx, self.city_finance(rules, idx).luxuries)
     }
@@ -274,6 +283,9 @@ impl WorldState {
         let mut techs = 0u128;
         for (i, &byte) in self.techs[civ].iter().enumerate() {
             techs |= (byte as u128) << (8 * i);
+        }
+        if civ == 0 && self.mood_as_original() {
+            techs = 0; // `0x49c820`
         }
         let mut buildings = 0u64;
         for (i, &byte) in c.buildings.iter().enumerate() {
@@ -337,7 +349,8 @@ impl WorldState {
             content: rules.cosmic_row(7).unwrap_or(7) as i32,
             empire: rules.cosmic_row(8).unwrap_or(14) as i32,
             flags: self.research_settings.flags,
-            specialists: crate::citizens::specialist_counts(c.worked, c.specialists)
+            // All of them, also those that bring in nothing (`0x6537cc`).
+            specialists: crate::citizens::specialist_counts(c.worked, c.specialists, false)
                 .iter()
                 .sum(),
             luxuries,
@@ -355,6 +368,55 @@ impl WorldState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// `tools/crowded_city_check.py`: the money and mood of 800 authored cities, 372 of them with more than sixteen
+    /// specialists and 161 of the barbarians. Without the correction those are where a game differs.
+    #[test]
+    fn native_crowded_city_vectors() {
+        let rules = tot_kit::parse_rules(include_str!(
+            "../../../docs/evidence/palace-waste-rules.txt"
+        ));
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (mut differ, mut others) = ([0; 2], 0);
+        for line in include_str!("../../../docs/evidence/crowded-city-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split(' ').collect();
+            let mut world = crate::yields::tests::authored_world(&base, &f);
+            let civ = usize::from(world.cities[0].owner);
+            world.cities[0].specialists = f[9].parse().unwrap();
+            let advances = u128::from_str_radix(f[10], 16).unwrap();
+            for (known, more) in world.techs[civ].iter_mut().zip(advances.to_le_bytes()) {
+                *known |= more;
+            }
+            world.science_rates[civ] = f[11].parse().unwrap();
+            world.tax_rates[civ] = f[12].parse().unwrap();
+            let ours = |world: &WorldState| {
+                let money = world.city_finance(&rules, 0);
+                let mood = world.city_happiness(&rules, 0);
+                let trade = world.city_output(&rules, 0).trade;
+                [
+                    trade,
+                    money.luxuries,
+                    money.science,
+                    money.taxes,
+                    mood.happy,
+                    mood.unhappy,
+                ]
+                .map(|v| v.to_string())
+            };
+            world.corrections = MOOD_AS_ORIGINAL;
+            assert_eq!(ours(&world), f[14..20], "{line}");
+            world.corrections = 0;
+            if ours(&world) != f[14..20] {
+                let crowded = world.cities[0].worked >> 26 > 16;
+                others += usize::from(!crowded && civ != 0);
+                differ[usize::from(civ == 0)] += 1;
+            }
+        }
+        assert_eq!((differ, others), ([289, 105], 0));
+    }
+
     #[test]
     fn original_mood_transitions() {
         let mut cases = 0;

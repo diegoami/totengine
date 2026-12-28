@@ -418,6 +418,10 @@ when a later fix added breakages.
 | `lua-eyes.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 4 |
 | `lua-seasons.json` | `crates/engine/src/file_sets.rs` | `file_sets` | 4 |
 | `lua-seasons-told.json` | `crates/engine/src/scripts.rs` | `file_sets` | 3 |
+| `as-filed.json` | `crates/engine/src/filed.rs` | `filed` | 9 |
+| `as-filed-rules.json` | `crates/tot-kit/src/rules.rs` | `filed` (`-p engine --lib`) | 4 |
+| `as-filed-file.json` | `crates/tot-kit/src/sav.rs` | `transport` (`-p tot-kit --lib`) | 4 |
+| `first-round.json`, `first-round-game.json` | `crates/engine/src/first_round.rs`, `player.rs` | `first_round` | 6, 2 |
 | `lua-objects.json` | `crates/lua-host/src/objects.rs` | `tests` (`-p lua-host --lib`) | 12 |
 | `lua-scripts.json` | `crates/engine/src/scripts.rs` | `tests` (`-p lua-host --lib`) | 11 |
 | `lua-copies.json` | `crates/engine/src/scripts.rs` | `scripts_` | 4 |
@@ -461,6 +465,17 @@ when a later fix added breakages.
 | `event-ways.json` | `crates/engine/src/events.rs` | `native_event_ways` | 8 |
 | `event-ways-effect.json` | `crates/engine/src/effects.rs` | `an_event_opens` | 1 |
 | `event-ways-asked.json` | `crates/engine/src/crossing.rs` | `an_event_opens` | 1 |
+| `ship-roles.json` | `crates/engine/src/native_ai.rs` | `a_ship_of_any_role` | 2 |
+| `ship-roles-step.json` | `crates/engine/src/native_ai/step.rs` | `ship_role` | 2 |
+| `submarine-step.json` | `crates/engine/src/air.rs` | `native_submarine_step` | 3 |
+| `submarine-port.json` | `crates/engine/src/combat.rs` | `native_submarine_step` | 1 |
+| `starts-by-lot.json` | `crates/totui/src/resources/sets.rs` | `resources::sets` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 3 |
+| `start-box.json` | `crates/totui/src/client/brief.rs` | `start_box` (`-p totui --lib`) | 11 |
+| `crowded-city.json` | `crates/engine/src/citizens.rs` | `native_crowded_city` | 2 |
+| `crowded-city-mood.json` | `crates/engine/src/happiness.rs` | `native_crowded_city` | 2 |
+| `small-sounds.json` | `crates/totui/src/client/sound.rs` | `-p totui --lib`, see the fragment | 4 |
+| `start-box-words.json` | `crates/totui/src/resources/intro.rs` | `start_box` (`-p totui --lib`) | 5 |
+| `builtin-2-road.json` | `crates/engine/src/ai/second/road.rs` | `road` | 7 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

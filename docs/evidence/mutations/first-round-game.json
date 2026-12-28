@@ -1,0 +1,12 @@
+[
+  [
+    "every round begins so",
+    "        self.begins = 0;\n        let turn",
+    "        let turn"
+  ],
+  [
+    "a round without a session is whole",
+    "            if self.is_passed_over(civ) {\n                continue;\n            }\n",
+    ""
+  ]
+]

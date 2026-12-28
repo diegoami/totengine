@@ -344,6 +344,7 @@ impl OriginalCapture {
                 not_done_yet: Vec::new(),
                 scripts: None,
                 totpp_rules: true,
+                only: None,
             },
             bytes: buffers,
             identity,

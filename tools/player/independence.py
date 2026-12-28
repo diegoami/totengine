@@ -38,6 +38,7 @@ class British(Purse):
     rivers = True
     SOUTH = SAVANNAH    # where the southern fleet lands first
     TRIBES, SHIELDS = False, 14   # war parties are built instead of Regulars; so many good defenders are kept
+    GUNS = 0                      # so many good defenders are kept before every town makes guns; 0: Regulars always
     MARCH = False                 # war parties march with the armies
     HOME = 99           # men without a task go home from the open when an enemy town is this near
     OVER = 0.7          # the battle for New York in the head: from here on the army crosses
@@ -157,6 +158,8 @@ class British(Purse):
                 return GUN
             good = sum(self.shield(u) >= 2 for u in self.units if self.kind(u)["domain"] == LAND and self.kind(u)["move"] > 0)
             return FOOT if good < self.SHIELDS and c["shields"] - c["support"] >= 3 else CHEAP
+        if self.GUNS and not self.yard(c) and c["shields"] - c["support"] >= 2:  # enough good defenders: guns from everybody
+            return FOOT if sum(self.shield(u) >= 2 for u in self.units if self.kind(u)["domain"] == LAND and self.kind(u)["move"] > 0) < self.GUNS else GUN
         return GUN if self.yard(c) else FOOT if c["shields"] - c["support"] >= 2 else CHEAP
 
     def workshop(self):

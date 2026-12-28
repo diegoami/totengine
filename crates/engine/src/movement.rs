@@ -431,6 +431,9 @@ impl WorldState {
             {
                 return none;
             }
+            if self.submarine_refused(rules, unit_idx, x, y) {
+                return none;
+            }
             if self.air_attack_refused(rules, unit_idx, x, y) {
                 return none; // `FIGHTER` (#564)
             }

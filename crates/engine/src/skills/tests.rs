@@ -45,6 +45,7 @@ fn field() -> Observation {
     obs.city_economy.clear();
     obs.closer = Some(Closer {
         dies_alone: false,
+        vital: Vec::new(),
         damage: Vec::new(),
         walled: Vec::new(),
         objectives: Vec::new(),
@@ -60,6 +61,7 @@ fn closer(obs: &mut Observation) -> &mut Closer {
     obs.closer.as_mut().unwrap()
 }
 
+mod keep;
 mod landing;
 
 // The purse.

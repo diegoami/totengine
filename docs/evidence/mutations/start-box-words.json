@@ -1,0 +1,27 @@
+[
+ [
+  "entries of a list run together",
+  "(last + 1 + first) * 10 > widest.unwrap_or(0) * 9",
+  "last + 1 + first > 0"
+ ],
+ [
+  "a small picture is enlarged",
+  "(f64::from(room.1) / h).min(1.)",
+  "(f64::from(room.1) / h)"
+ ],
+ [
+  "a speck counts as a picture",
+  "if picture.width() < 32 || picture.height() < 32 {",
+  "if false {"
+ ],
+ [
+  "a text without an end",
+  "lines.take(MOST_LINES).collect()",
+  "lines.collect()"
+ ],
+ [
+  "any size of file is read",
+  "path.metadata().ok()?.len() > MOST_BYTES as u64",
+  "false"
+ ]
+]

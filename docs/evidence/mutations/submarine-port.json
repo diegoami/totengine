@@ -1,0 +1,7 @@
+[
+  [
+    "a port is put in order",
+    "if ship && !alone && (at_sea ||",
+    "if ship && !alone && (true || at_sea ||"
+  ]
+]

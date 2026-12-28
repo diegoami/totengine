@@ -8,6 +8,7 @@ the original's AI (`original-units-1`).
 | --- | --- | --- | --- | --- |
 | The Falklands War | British | decisive victory (seed 1) | 24 of 24 on seeds 1001 to 1024, 23 of 24 on 7001 to 7024 (7003 lost). Since then the original's AI plays more like the original: 24 of 24 on 1001 to 1024 again (one of them marginal), 23 of 24 on fresh seeds 8001 to 8024 (8014 lost) | [plan](falklands/strategy.md), [diary](falklands/diary.md), [how it was judged](falklands/judged.md) |
 | The Fall of Rome, by the ToTPP rules it asks for | West Romans | not won by hand | 21 of 24 on seeds 4001 to 4024 (12 decisive), and 19 of the same 24 (15 decisive) since a finished unit ends the shields; the original's AI in the same seat wins 4 of the same 24. Before, without those rules, 23 of 24 | [plan](rome/strategy.md), [diary](rome/diary.md), [how it was judged](rome/judged.md) |
+| Hannibal, by the ToTPP rules it asks for | Carthaginians | decisive victory, 46 of 46 points (seed 31); the record is to be watched at commit `00fc4a2` | being written | [plan](hannibal/strategy.md), [diary](hannibal/diary.md) |
 
 A seat that only ends its turns loses all 24 decisively, in either scenario.
 
@@ -29,4 +30,4 @@ python3 tools/player/seat.py replay docs/play/falklands/program-seed1001.orders
 ```
 
 It gives the recorded orders to a new game and prints the result. A record belongs to its build: when computer play changes, the same orders
-meet another game and are refused. The program's game is recorded anew then; the game by hand (`hand-seed1.orders`) can be seen again at commit `4e8d53db`: `git checkout 4e8d53db`. [How a program or a person at a prompt takes a seat](protocol.md).
+meet another game and are refused. The program's game is recorded anew then; the Falklands by hand (`hand-seed1.orders`) can be seen again at commit `4e8d53db`, Hannibal by hand (`hannibal/hand-seed31.orders`) at `00fc4a2`: keep the file, `git checkout` that commit and give `--replay` the file's path. [How a program or a person at a prompt takes a seat](protocol.md).

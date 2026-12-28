@@ -44,6 +44,11 @@ What is asked: 40 of 46 points for a marginal victory, 45 for a decisive one, 20
 5. **Walls of towns far behind the front sell for 260 gold each.**
 6. Go round Rome and Teanum first; all others are on flat ground and make 42.
 
+## To watch it
+
+`hand-seed31.orders` holds all 98,285 orders. Checked on a clean checkout of commit `00fc4a2`: `seat.py replay` gives the recorded board, and
+the viewer (`totplay --replay=...`) plays to the end and says "The board is the recorded one, to the last unit". Later builds play another game.
+
 ## How sure this is
 
 One game, one seed. It shows that the scenario can be won, not how often. That is for the program and seeds nobody has looked at.

@@ -3,6 +3,7 @@
 Sell what costs keep, make archers, take Sicily by ship, cross the strait, go up Italy round Rome, and storm Rome last.
 """
 from collections import Counter
+from heapq import heappop, heappush
 
 from purse import Purse
 from skills import LAND, OCEAN, SEA
@@ -19,13 +20,14 @@ ITALY = [RHEGIUM, (114, 88), (109, 83), (118, 82), (115, 73), (109, 71), (118, 7
 FEEDERS = [(76, 32), (90, 20), (94, 28), (98, 32), (103, 43), (101, 39)]
 SELL = (23, 24, 6, 14, 10, 3, 9, 11)    # sewers, presses, libraries, colosseums, forums, granaries, aqueducts, basilicas
 BARRACKS, WALLS, AQUEDUCT, SEWER, COLOSSEUM, BASILICA = 2, 8, 9, 23, 14, 11
-GUARD, ARCHER, SHIP = "Garrison", "Archers", "Quinquireme"
+GUARD, ARCHER, SHIP, MONEY = "Garrison", "Archers", "Quinquireme", "(Capitalization)"
 
 
 class Carthage(Purse):
     def __init__(self, *a, **k):
         super().__init__(*a, plan={}, **k)
         self.goals, self.strait, self.storms = {}, set(), []
+        self.drawn, self.links, self.nears, self.wave = 0, {}, {}, set()
 
     def play(self):
         while not self.over:
@@ -52,6 +54,32 @@ class Carthage(Purse):
 
     def points(self):
         return sum(n for q, n in self.objectives().items() if self.city_at(q))
+
+    def nearness(self, target):
+        """As in LandWar, by one search from all sides of the target, over a map remembered for ten days."""
+        turn = self.state["turn"]
+        if turn >= self.drawn + 10 or not self.links:
+            self.drawn, self.links = turn, {}
+            land = {p for p in self.squares if self.enters(LAND, p, None)}
+            for p in land:
+                self.links[p] = [(q, self.cost(LAND, q, p)) for q in self.around(p) if q in land]
+            self.nears = {}
+        if target not in self.nears or self.nears[target][0] != turn:
+            best, heap = {}, []
+            for s in self.around(target):
+                if s in self.links and not self.foreign_city_at(s):
+                    best[s] = 0
+                    heappush(heap, (0, s))
+            while heap:
+                d, p = heappop(heap)
+                if d > best[p]:
+                    continue
+                for q, step in self.links[p]:
+                    if d + step < best.get(q, 10 ** 9):
+                        best[q] = d + step
+                        heappush(heap, (d + step, q))
+            self.nears[target] = (turn, best)
+        return self.nears[target][1]
 
     # Who and where.
 
@@ -125,16 +153,22 @@ class Carthage(Purse):
         if fleet < yards.get(p, 0):
             return SHIP
         have, zone = len(self.guards(p)), self.zone(c)
+        if zone in self.crowded and have >= 1:
+            return MONEY
         need = 3 if zone == "italy" else 3 if p == CIRTA else 1 if zone in ("africa", "sicily") or turn < 60 else 2
         if have < need or not any(i["id"] == BARRACKS for i in c["improvements"]):
             return GUARD
         return ARCHER
 
     def yards(self):
+        idle = Counter(self.zone(u) for u in self.units if self.fighter(u) and u["index"] not in self.wave)
+        self.crowded = {z for z, most in (("west", 40), ("africa", 24), ("sicily", 24), ("italy", 130)) if idle[z] > most}
         for c in list(self.cities):
             want, b = self.wanted(c), c["building"]
             if b and (b["name"] == want or "unit_type" not in b and c["shield_box"] > 15):
                 continue
+            if want == MONEY:
+                self.act("build", city=c["index"], improvement=39)
             for t in c["can_build"]["units"]:
                 if self.kinds[t]["name"] == want:
                     self.act("build", city=c["index"], unit_type=t)
@@ -455,7 +489,7 @@ class Carthage(Purse):
     def alps(self, ids, size=20):
         """Hannibal's way: Spain's soldiers gather in Ruscino and cross the mountains twenty at a time, never fewer."""
         self.blocked = set()
-        self.wave = {i for i in getattr(self, "wave", ()) if i in ids}
+        self.wave = {i for i in self.wave if i in ids}
         if len(self.wave) < 6:
             self.wave = set()
         late = self.state["turn"] > 150

@@ -247,8 +247,8 @@ when a later fix added breakages.
 | `totpp-ways.json` | `crates/engine/src/totpp/ways.rs` | `tot` | 13 |
 | `filed-groups.json` | `crates/engine/src/research.rs` | `files_own_groups` | 3 |
 | `event-rules.json` | `crates/engine/src/events.rs`, `player.rs` | `event_rules`, `random_delay` | 11 |
-| `several-maps.json` | `crates/engine/src/several_maps.rs` | `several_maps` | 29 |
-| `several-maps-*.json` (ten lists: the round and the events by map) | the module each names | `several_maps`; needs the installation (Midgard) | 24 |
+| `several-maps.json` | `crates/engine/src/several_maps.rs` | `several_maps` | 31 |
+| `several-maps-*.json` (13 lists: the start, the round and the events by map) | the module each names | `several_maps`; needs the installation (Midgard) | 34 |
 | `crossing.json` | `crates/engine/src/crossing.rs` | `cross`; needs the installation (Midgard) | 18 |
 | `look-on.json` | `crates/engine/src/human/watch.rs` | `looking_on` (`-p engine --lib`) | 4 |
 | `recorded-win.json` | `crates/totui/src/client/watch/replay.rs` | `replay` (`-p totui --lib`) | 6 |

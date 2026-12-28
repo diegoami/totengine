@@ -284,6 +284,99 @@ fn midgard() -> Option<(tot_kit::SaveFile, tot_kit::Rules)> {
     ))
 }
 
+/// A table of terrains in which the food says which row it is.
+fn grounds_table(map: &str, grounds: usize) -> String {
+    let row = |i: usize| format!("G{i},1,2,{i},0,0,no,0,0,0,no,0,0,0,no,no\n");
+    let rows: String = (0..3 * grounds).map(row).collect();
+    format!("@TERRAIN{map}\n{rows}\n")
+}
+
+/// Where the resources stand in tables of eleven and of sixteen grounds, alone and on several maps with either; and in the
+/// games that began before.
+#[test]
+fn resources_follow_the_grounds_of_their_map() {
+    let mut world = crate::boot(&crate::tests_support::synthetic_save(), 1);
+    let food = |world: &crate::WorldState, rules: &tot_kit::Rules, resource, ground| {
+        rules.terrain_yield(world.resource_row(rules, resource, ground), 0)
+    };
+    for bit in [0, SIXTEEN_GROUNDS] {
+        world.corrections = bit;
+        for grounds in [11, 16] {
+            let rules = tot_kit::parse_rules(&grounds_table("", grounds));
+            assert_eq!(any_sixteen(&rules, 1), grounds == 16);
+            let apart = if bit == 0 { 11 } else { grounds };
+            for (resource, ground) in [(0, 10), (1, 0), (1, 10), (2, 3)] {
+                let row = (resource * apart + ground) as i32;
+                assert_eq!(
+                    food(&world, &rules, resource, ground),
+                    Some(row),
+                    "{grounds}"
+                );
+            }
+        }
+    }
+    let four = [("", 16), ("1", 16), ("2", 11), ("3", 11)];
+    let mut rules = tot_kit::parse_rules(&four.map(|(map, n)| grounds_table(map, n)).concat());
+    add_ground(&mut rules);
+    let old = rules.clone();
+    add_sixteen_grounds(&mut rules);
+    for (map, (_, grounds)) in four.into_iter().enumerate() {
+        for (resource, ground) in [(0, 9), (1, 9), (2, 10), (2, grounds - 1)] {
+            let row = Some((resource * grounds + ground) as i32);
+            let place = ground_row(map) + ground;
+            assert_eq!(food(&world, &rules, resource, place), row, "map {map}");
+        }
+    }
+    // Before, the other maps had 33 rows.
+    world.corrections = 0;
+    for (ground, row) in [(10, Some(32)), (11, None)] {
+        assert_eq!(food(&world, &old, 2, ground_row(1) + ground), row);
+    }
+    let eleven = [("", 11), ("1", 16)]
+        .map(|(map, n)| grounds_table(map, n))
+        .concat();
+    let eleven = tot_kit::parse_rules(&eleven);
+    assert_eq!([1, 2].map(|maps| any_sixteen(&eleven, maps)), [false, true]);
+}
+
+/// What the cities of Hannibal brought in is stored in its file. Its rules have sixteen grounds, and read so ours bring in the
+/// same, every one.
+#[test]
+fn hannibals_cities_bring_in_what_its_file_says() {
+    let home = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from);
+    let read = |rel: &str| std::fs::read(home.as_ref()?.join("Scenario/Hannibal").join(rel)).ok();
+    let (Some(rules), Some(file)) = (read("Rules.txt"), read("Hannibal.scn")) else {
+        eprintln!("skipping: Hannibal not installed");
+        return;
+    };
+    let rules = tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
+    let sav = tot_kit::parse_sav(&file).unwrap();
+    let mut world = crate::boot(&sav, 1);
+    let mut same = |bit: u32| {
+        world.corrections = bit;
+        let mut same = [0; 4];
+        for (i, stored) in sav.cities.iter().enumerate() {
+            let ours = world.city_output(&rules, i);
+            let trade = i16::from_le_bytes([stored.raw[80], stored.raw[81]]);
+            let stored = [
+                stored.raw[82].into(),
+                stored.raw[83].into(),
+                i32::from(trade),
+            ];
+            let agree = [ours.food, ours.shields, ours.trade];
+            same[3] += 1;
+            for k in 0..3 {
+                same[k] += i32::from(agree[k] == stored[k]);
+            }
+        }
+        same
+    };
+    assert_eq!(
+        (same(0), same(SIXTEEN_GROUNDS)),
+        ([52, 78, 64, 102], [102; 4])
+    );
+}
+
 /// The search for a road's end (`0x48c9c5`), with a net of roads and railroads laid over every map.
 #[test]
 fn roads_lead_on_every_map_as_on_that_map_alone() {

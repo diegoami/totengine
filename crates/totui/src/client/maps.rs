@@ -18,24 +18,25 @@ pub(super) struct Look {
 /// The looks of the second map and on; none in a game on one map.
 pub(super) fn others(resources: &Resources) -> Result<Vec<Look>, String> {
     (1..resources.map_names.len())
-        .map(|map| {
-            let here = resources.for_map(map);
-            let atlas = Atlas::load(&here)?;
-            let colors = (0..16)
-                .map(|t| {
-                    atlas
-                        .sprites
-                        .get(&format!("terrain-{t}-0"))
-                        .map_or("#000000".into(), mean)
-                })
-                .collect();
-            Ok(Look {
-                atlas,
-                rules: here.rules,
-                colors,
-            })
-        })
+        .map(|map| look_of(resources.for_map(map)))
         .collect()
+}
+
+fn look_of(here: Resources) -> Result<Look, String> {
+    let atlas = Atlas::load(&here)?;
+    let colors = (0..16)
+        .map(|t| {
+            atlas
+                .sprites
+                .get(&format!("terrain-{t}-0"))
+                .map_or("#000000".into(), mean)
+        })
+        .collect();
+    Ok(Look {
+        atlas,
+        rules: here.rules,
+        colors,
+    })
 }
 
 fn mean(sprite: &atlas::Sprite) -> String {
@@ -47,6 +48,70 @@ fn mean(sprite: &atlas::Sprite) -> String {
 }
 
 impl Client {
+    /// Puts on the ground what the scenario's scripts have chosen: summer or winter. Sheets that are not there, or that do
+    /// not fit, leave it as it is, with a line in the messages.
+    pub(super) fn sync_ground(&mut self) {
+        for map in 0..self.maps() {
+            let Some(loaded) = &mut self.loaded else {
+                return;
+            };
+            let wanted = loaded.session.ground_pictures(map);
+            self.ground_shown
+                .resize(self.ground_shown.len().max(map + 1), None);
+            if wanted.is_none() || wanted == self.ground_shown[map] {
+                continue;
+            }
+            self.ground_shown[map].clone_from(&wanted);
+            let names = wanted.unwrap_or_default();
+            let known = &loaded.resources.told_pictures;
+            let sheet = |name: &String| known.get(&engine::scripts::plain(name)).cloned();
+            let put = |here: &mut Resources, [first, second]: [image::RgbaImage; 2]| {
+                here.sheets.insert("terrain1".into(), first);
+                here.sheets.insert("terrain2".into(), second);
+            };
+            let done = match (sheet(&names[0]), sheet(&names[1])) {
+                (Some(first), Some(second)) if map == 0 => {
+                    let resources = &mut loaded.resources;
+                    let old =
+                        ["terrain1", "terrain2"].map(|key| resources.sheets.get(key).cloned());
+                    put(resources, [first, second]);
+                    match Atlas::load(resources) {
+                        Ok(atlas) => {
+                            loaded.atlas = atlas;
+                            true
+                        }
+                        Err(_) => {
+                            if let [Some(first), Some(second)] = old {
+                                put(resources, [first, second]);
+                            }
+                            false
+                        }
+                    }
+                }
+                (Some(first), Some(second)) => {
+                    let mut here = loaded.resources.for_map(map);
+                    put(&mut here, [first, second]);
+                    let look = look_of(here).ok();
+                    let place = loaded.others.get_mut(map - 1);
+                    look.zip(place).map(|(look, place)| *place = look).is_some()
+                }
+                _ => false,
+            };
+            if done {
+                // The adapters keep pictures by name; under another mark they ask again.
+                self.assets = storage::nonce().unwrap_or_else(|_| format!("{}-", self.assets));
+            } else {
+                let turn = loaded.session.view().observation.turn;
+                let line = format!(
+                    "The scenario's ground cannot be shown: {}",
+                    names.join(", ")
+                );
+                self.notice_log
+                    .push((turn, line.chars().take(200).collect()));
+            }
+        }
+    }
+
     #[cfg(test)]
     pub(super) fn atlas_of(&self, map: usize) -> &Atlas {
         &self.loaded.as_ref().unwrap().others[map - 1].atlas

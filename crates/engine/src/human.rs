@@ -2224,6 +2224,11 @@ impl HumanSession {
         self.watch.is_none() && host.is_some_and(|host| host.hears_units())
     }
 
+    /// The sheets a script has chosen for the ground of a map, winter's or summer's, by the paths it names.
+    pub fn ground_pictures(&self, map: usize) -> Option<[String; 2]> {
+        self.game.world.scripts.host()?.ground_pictures(map)
+    }
+
     /// Whether a script of the scenario listens to the keys ([`Command::PressKey`]).
     pub fn scripts_hear_keys(&self) -> bool {
         let host = self.game.world.scripts.host();

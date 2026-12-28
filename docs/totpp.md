@@ -71,6 +71,8 @@ Reading files of number 0x33 without the library's own sections; unit types past
 
 A new game of a scenario whose rules ask for a rule we follow does so. **ToTPP rules: on / off** stands in the start box of both clients, and only there where it makes a difference; `--totpp=off` says it with `--watch=`. Off plays as the unpatched original. The start box names the rows that are asked for and not followed yet, and those the player left out.
 
+**Sixteen grounds** are not part of that choice: every new game whose rules have a table of 48 terrain rows reads the special resources sixteen rows after their grounds (correction 33554432, `several_maps::SIXTEEN_GROUNDS`), map by map, scripts or not. Known by the yields stored in the files: all 102 cities of Hannibal agree in food, shields and trade, where 52, 78 and 64 did by elevens; so do Napoléon's 48 French and the American War's 21 British cities. It touches Hannibal, the American War, Caesar, Napoléon and Warring States here. Two places read those rows, the yields and the workers' choice of land; the rest only asks whether there is a resource.
+
 A saved game says which it is (`corrections`, bit 2048 for battles and cities, 8192 for movement, 16384 for production and trade, 32768 for limits and closed air, 524288 for what the library mends unasked), so one that began without goes on without. The values are always those of the scenario's own file: the switches of a person's `TOTPP.ini` are not looked at, though the library would be told by them.
 
 The original's AI is the unpatched program's and still reckons that a stack dies as one; the library does not teach it otherwise in what was read for these rows. The defence rows it does see, for it asks the routine that the library changes. The movement rows change the step alone: the original's searches for a route, a person's Go To among them, still take a square by road for one part of a move and by rail for nothing, and the library leaves them so.
@@ -95,5 +97,6 @@ With `Enabled=1` in the installation's `TOTPP.ini` these hold in every scenario.
 | `MajorObjective` | three points | three in every game | nothing to do |
 | `CityUnitLimits`, `NoLimits` | 1024 cities and 4096 units, more gold and people | 255 and 2048 | leave: it changes the saved file, and is a matter of size |
 | `TeleporterMapCheck`, `NativeTransport` | units kept off barred maps | no client offers several maps | leave until one does |
-| `TransformOcean`, `TransformTech`, `NavigableRivers`, `SettlerFlags`, `ImprovementFlags`, `AttacksPerTurn` | only with flags or sections in the file | not followed | with the rows a file asks for, not here |
+| `TransformOcean`, `TransformTech`, `NavigableRivers`, `SettlerFlags`, `ImprovementFlags` | only with flags or sections in the file | not followed | with the rows a file asks for, not here |
+| `AttacksPerTurn` | the section `@ATTACKS` says how often a type may attack in a turn | yes, `totpp/attacks.rs` (correction 67108864) | **built**; The Korean War v2.0 has numbers for ninety types, 1 to 3 |
 | The others | windows, sound, pictures, keys, processor load | | no play |

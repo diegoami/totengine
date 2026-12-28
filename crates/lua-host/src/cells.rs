@@ -81,6 +81,12 @@ pub fn set(rules: &mut Rules, section: &str, row: usize, column: usize, text: St
     let Some(table) = rules.sections.get_mut(section) else {
         return;
     };
+    if section == "ATTACKS" {
+        while table.rows.len() <= row {
+            table.rows.push(Vec::new());
+            table.comments.push(String::new());
+        }
+    }
     if let Some(row) = table.rows.get_mut(row) {
         if row.len() <= column {
             row.resize(column + 1, String::new());

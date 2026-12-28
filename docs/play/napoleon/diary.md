@@ -42,8 +42,8 @@ After seven months: 58 towns, 125 units, 18 lost by the scenario's own count, 3,
    its month's work 900.
 3. **Strike on the first day.** From (77,63) the guns can still shoot at Stuttgart, from (79,57) at Frankfurt, from (82,80) at Verona. Whoever takes a town sleeps in it.
 4. **Never leave a gun its last half march outside a town**, and no town empty, not even far behind.
-5. **A won battle here kills one man of a stack, not the whole stack**, at least by shells and by our cavalry. (The notes say otherwise.) What our own stacks suffer I have not tried enough.
+5. **One battle costs one unit, in the open too, for both sides**: the scenario's Rules say `NoStackKills, 1` (looked up by the session that keeps the notes, after I had seen it on the board).
 6. **Prag and Wien must fall before turn 4.** From Nürnberg to Prag it is five and a half marches in summer, from München to Wien six. By the notes Wien had two units and Prag three on turn 1; I did not see either
    town before turn 6, when Prag had two. So a part of the army should have marched there on turns 2 and 3. That is a plan, not yet tried.
 7. A gap in the scenario's script: the finance minister builds sold Recruitment Centers, dockyards and constabularies again for half of what their sale brings. Selling them every month would make money from nothing.
-   I do not use it.
+   I do not use it. By the author's script it would be so in the original too (read, not tried there).

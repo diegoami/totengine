@@ -1563,12 +1563,12 @@ fn at(dir: &Path, path: &str) -> Option<PathBuf> {
 }
 
 /// The author's sets for the start file `start` whose files are all there, and the levels they are for. A set that stands
-/// in its place already is none.
+/// in its place already is none; the last answer says that one does.
 pub(super) fn before_the_game(
     root: &Path,
     dir: &Path,
     start: &str,
-) -> Result<(Vec<AuthorSet>, Vec<&'static str>), String> {
+) -> Result<(Vec<AuthorSet>, Vec<&'static str>, bool), String> {
     let within = |p: &Path| {
         let p = p.strip_prefix(root).unwrap_or(p);
         p.to_string_lossy().replace('\\', "/")
@@ -1583,7 +1583,7 @@ pub(super) fn before_the_game(
         Ok((data, source))
     };
     let there = |name: &str| at(dir, name).and_then(|p| read(&p).ok());
-    let mut in_place = None;
+    let (mut in_place, mut stands) = (None, false);
     let (mut sets, mut levels) = (Vec::new(), Vec::new());
     for row in &BEFORE_THE_GAME {
         if !row.start.eq_ignore_ascii_case(start) {
@@ -1608,6 +1608,7 @@ pub(super) fn before_the_game(
         if events_there.as_ref() == Some(&events.0)
             && (rules.as_ref()).is_none_or(|r| rules_there.as_ref() == Some(&r.0))
         {
+            stands = true;
             continue;
         }
         sets.push(AuthorSet {
@@ -1625,7 +1626,7 @@ pub(super) fn before_the_game(
             }),
         });
     }
-    Ok((sets, levels))
+    Ok((sets, levels, stands))
 }
 
 impl ScenarioFiles {
@@ -1967,7 +1968,7 @@ mod tests {
     fn a_set_is_taken_where_its_files_are_and_not_in_place() {
         let sets = |f: &Folder, start: &str| {
             let root = f.0.canonicalize().unwrap();
-            let (sets, levels) = before_the_game(&root, &root, start).unwrap();
+            let (sets, levels, _) = before_the_game(&root, &root, start).unwrap();
             let sets: Vec<_> = (sets.iter())
                 .map(|s| (s.civ, s.level, s.name.clone(), s.rules.is_some()))
                 .collect();

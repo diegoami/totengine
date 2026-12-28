@@ -389,6 +389,10 @@ impl Client {
                         Err("This game is not a scenario."),
                     ),
                 },
+                match self.loaded.as_ref().map(|l| l.scenario_snapshot.is_some()) {
+                    Some(true) => item("&Read Me", "", Action::ReadMe),
+                    _ => entry("&Read Me", "", Err("This game is not a scenario.")),
+                },
                 order("|&Retire", "Ctrl+R", Action::Retire, false),
                 item("&Quit", "", Action::Quit),
             ],

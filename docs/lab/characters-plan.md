@@ -276,3 +276,23 @@ The last shields of a price cost most, so a dear Diplomat was paid by way of a c
 | 300 | 57 | 45.8 | -1.4 | 22, 33 | 0.20 |
 
 None is better, so none was judged: seeds 6201 to 6260 are unused. To the program steps were worth 13 points. *Hypothesis:* in the character's seat the ported AI's own purchases finish units for a gold a shield, so there is little left to save.
+
+### Slice 4: the last turns bring too little, and are taken out
+
+In the last N turns before the deadline everything a city came with was sold (the walls on the very last turn), any price the treasury bore was paid, and nobody set out for a city he would reach too late. Commit `ece495f7`; the code after it does not have it. Tuning, seeds 6001 to 6060, against slice 2 on the same seeds (*engine runs*):
+
+| N | Won of 60 | Mean points | Mean difference | Better, worse | Chance alone |
+| ---: | ---: | ---: | ---: | :---: | ---: |
+| none | 57 | 47.1 | | | |
+| 1 | 57 | 47.3 | +0.1 | 11, 4 | 0.14 |
+| 3 | 57 | 47.6 | +0.5 | 22, 2 | 0.0001 |
+| 5 | 57 | 47.7 | +0.6 | 26, 3 | 0.0005 |
+| 10 | 58 | 48.0 | +0.9 | 34, 8 | 0.0002 |
+
+The gain is most likely real, but a slice stays only with 3 points, and no form comes near. So none was judged: seeds 6301 to 6360 are unused. The program gained 6 points here, with ships, with cities of friends and by paying the last coin; a computer's civ may do neither of the last two.
+
+### Slice 5 is not built
+
+The cities of a named civ early: it was to come only if slice 2 left gold over, and the program without them lost nothing that could be shown.
+
+So **West Rome's character is slice 2.** What is left is the final test on seeds 6901 to 6924.

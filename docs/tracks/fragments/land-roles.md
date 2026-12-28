@@ -14,6 +14,22 @@
 
 **Still `builtin-1`'s:** land types that carry others (the Edikon of the Fall of Rome, cavalry of the Boer War and the Reconquista), roles above 7, and ships of the roles 0, 1, 3 and 5 to 7.
 
+**What it changes.** Roman Civil Wars, the original's AI in every seat, 24 seeds, mean at the end; the last column is OpenCiv2's lab.
+
+| | Before | Roles | Roles and limit | Lab |
+| --- | ---: | ---: | ---: | ---: |
+| Senate, objectives | 12.8 | 14.6 | 14.8 | 14.6 |
+| Cisalpine Legions, objectives | 2.0 | 0.4 | 0.3 | 0.1 |
+| Spanish Legions, objectives | 1.7 | 2.8 | 2.6 | 2.8 |
+| Gauls, objectives | 5.2 | 5.8 | 6.2 | 6.3 |
+| Egyptians, objectives | 11.1 | 9.9 | 10.1 | 10.5 |
+| Parthians, objectives | 9.5 | 9.9 | 9.2 | 11.3 |
+| Barbarians, cities | 18.0 | 15.6 | 13.8 | 14.2 |
+
+Still apart from the lab, cause unknown: the Parthians (26 cities against 32.5), the barbarians' objectives (7.9 against 6.4), the Syrian Legions (1.9 against 1.0), the Senate's cities (56 against 51).
+
+The limit reaches further: in the Fall of Rome, Ancient Empires, Constantine, the Roman Civil Wars, the Mongols, the Cradle of Blood and some others the barbarians have more than 16 units on a landmass from the start, so their new games go otherwise from the third round. 24 seeds, median objectives before and after both commits (chance): West Romans 33, 31 (0.55); Byzantines 39.5, 39 (0.69); Huns 2.5, 2.5 (0.44); Francs 0.5, 3 (0.03); Egyptians 18.5, 17.5 (0.41); Assyrians 13.5, 11.5 (0.87); Western Dyarchy 16, 16 (0.66); Eastern Dyarchy 24, 24 (1.0); Hannibal's games end alike. Normal games: 24 of generated worlds with a person, up to 350 turns, equal in every turn.
+
 ## Texts for the shared registries
 
 **docs/evidence/README.md**

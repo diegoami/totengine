@@ -574,6 +574,9 @@ impl WorldState {
             // Handler `0x5755fc`, `tools/event_cities_check.py`: `betray` is added to the civ's
             // betrayals, though Macro.txt says it sets them; `modifier` to what `who` thinks of
             // `whom`. Both are bytes and wrap.
+            Effect::ModifyReputation { amount, .. } if *amount < 0 && !self.mended() => {
+                Applied::Skipped("the original takes no negative number".into())
+            }
             Effect::ModifyReputation { who, whom, amount } => {
                 let Some(a) = self.civ_by_name(who).filter(|&c| self.civ_alive(c)) else {
                     return Applied::Skipped(format!("{who:?} is not a living civ"));
@@ -587,7 +590,7 @@ impl WorldState {
                         &mut self.ai_state.attitudes[usize::from(a)][usize::from(b)]
                     }
                 };
-                *value = value.wrapping_add(*amount);
+                *value = value.wrapping_add(*amount as u8);
                 Applied::Reputation { civ: a }
             }
             Effect::MakeAggression { who, whom } => {
@@ -650,7 +653,7 @@ impl WorldState {
     }
 
     /// `0x4a2363`: dependants first (with `collapse`), then the bit.
-    fn take_advance(
+    pub(crate) fn take_advance(
         &mut self,
         prereqs: &[[Option<usize>; 2]],
         civ: u8,
@@ -669,6 +672,9 @@ impl WorldState {
         }
         if knows(self, advance) {
             self.techs[c][advance / 8] &= !(1 << (advance % 8));
+            if self.mended() {
+                self.research[c].acquired = self.research[c].acquired.wrapping_sub(1);
+            }
             taken.push(advance);
         }
     }

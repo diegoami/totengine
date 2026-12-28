@@ -212,9 +212,13 @@ impl WorldState {
         let ends = self.corrections & UNIT_ENDS_SHIELDS != 0
             && self.human_mask & (1 << civ) != 0
             && !stays(Item::Unit);
+        let enough = self.barbarians_are_enough(rules, idx);
         let c = &mut self.cities[idx];
         if item != CAPITALIZATION {
             c.shield_box = (c.shield_box as i32 + net).clamp(0, u16::MAX as i32) as u16;
+        }
+        if enough {
+            c.shield_box = 0;
         }
         let box_now = c.shield_box as i32;
         if let Some(t) = unit {

@@ -220,6 +220,9 @@ impl WorldState {
             }
             sum.city_accounts.push((k, city.account));
         }
+        if civ == 0 {
+            self.count_barbarians(rules);
+        }
     }
 }
 

@@ -292,7 +292,7 @@ impl WorldState {
     }
 
     /// The human Disband command (`0x547c1d`, after its "Yes"). Returns the
-    /// shields added to a city on the tile.
+    /// shields added to a city on the tile. What goes down with a ship: [`WorldState::lost_with`].
     pub fn disband_unit(
         &mut self,
         rules: &Rules,
@@ -316,6 +316,8 @@ impl WorldState {
             let c = &mut self.cities[city];
             c.shield_box = (i32::from(c.shield_box as i16) + refund) as i16 as u16;
         }
+        let lost = self.lost_with(rules, unit);
+        self.kill_units(&lost);
         self.remove_land_unit(unit);
         Ok(refund)
     }

@@ -718,6 +718,8 @@ impl crate::player::Game {
         if self.rules_news >> civ & 1 != 0 {
             self.rules_news &= !(1 << civ);
             player.learn_rules(&self.rules);
+            // Which types the original's AI orders hangs on both.
+            player.corrected(&self.rules, self.world.corrections);
         }
     }
 

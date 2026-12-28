@@ -63,6 +63,10 @@ impl Player for Layer {
         self.at_work(turn) || self.inner.reads_economy(turn)
     }
 
+    fn corrected(&mut self, rules: &tot_kit::Rules, corrections: u32) {
+        self.inner.corrected(rules, corrections);
+    }
+
     /// A plan is for the civ the scenario begins with: a new tribe in its slot has the ported AI alone.
     fn fresh(&self) -> Box<dyn Player> {
         self.inner.fresh()

@@ -1723,6 +1723,56 @@ fn a_missile_on_the_ground_is_the_unit_ais_too() {
     }
 }
 
+/// A land type of a ship's or an aeroplane's role, like the generals of the Roman Civil Wars, is the original's to order
+/// in a new game; in an older one `builtin-1` orders it. A type that carries others stays `builtin-1`'s.
+#[test]
+fn a_land_type_of_any_role_is_the_unit_ais_in_a_new_game() {
+    let row = "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000";
+    for (hold, role, old, new) in [
+        (0, 0, true, true),
+        (0, 2, false, true),
+        (0, 3, false, true),
+        (0, 4, false, true),
+        (0, 8, false, false),
+        (1, 3, false, false),
+    ] {
+        let general = format!(
+            "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, {hold}, {role}, no, 000000000000000"
+        );
+        let rules = tot_kit::parse_rules(&rules_text().replace(row, &general));
+        let case = format!("hold {hold} role {role}");
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut player = OriginalUnits::counting(&rules, 1, 2).unwrap();
+        for (corrections, native) in [(0, old), (EVERY_LAND_ROLE, new)] {
+            w.corrections = corrections;
+            player.corrected(&rules, corrections);
+            assert_eq!(w.orders_kind(&rules, 3), native, "{case}");
+            assert_eq!(player.native[3], native, "{case}");
+        }
+    }
+}
+
+/// The player that a plan wraps around the ported AI's hands the corrections on.
+#[test]
+fn a_plans_layer_hands_the_corrections_on() {
+    struct Told(std::rc::Rc<Cell<u32>>);
+    impl Player for Told {
+        fn act(&mut self, _: &Observation) -> Order {
+            Order::EndTurn
+        }
+        fn corrected(&mut self, _: &Rules, corrections: u32) {
+            self.0.set(corrections);
+        }
+        fn fresh(&self) -> Box<dyn Player> {
+            Box::new(Told(self.0.clone()))
+        }
+    }
+    let told = std::rc::Rc::new(Cell::new(0));
+    let mut layer = crate::character::layer::Layer::new(Vec::new(), Box::new(Told(told.clone())));
+    layer.corrected(&rules(), EVERY_LAND_ROLE);
+    assert_eq!(told.get(), EVERY_LAND_ROLE);
+}
+
 /// A type destroyed after attacking is spent by the attack it wins, on land as in the air (`0x5451f3`): the
 /// Assassin of the Fall of Rome. A game without the original's AI keeps it, as it always has.
 #[test]

@@ -30,6 +30,10 @@
 //!   every unit on its tile, other ships and their cargo included
 //!   (`0x56c376`). The local player is told (`TRIREME`).
 //!
+//! * **A disbanded ship** (`0x56c376` again, `tools/ship_disband_check.py`). At sea it takes every unit of its square with
+//!   it, other ships too; in port, or a passenger, goes alone. In older games the ship always goes alone
+//!   ([`SHIP_TAKES_ALL`]).
+//!
 //! * **Attacks from ships.** A land unit at sea attacks a foreign neighbour
 //!   only with the amphibious flag (`0x4`, Marines); any other is refused
 //!   with `AMPHIB`, spending nothing; its orders are cleared.
@@ -44,6 +48,8 @@ use crate::WorldState;
 pub const FLAG_TRIREME: u32 = 1 << 5;
 /// "Can make amphibious assaults" (Rules unit flags bit 2, `+4 & 0x4`).
 pub const FLAG_AMPHIBIOUS: u32 = 1 << 2;
+/// The correction ([`WorldState::corrections`]) by which a ship disbanded at sea takes its square with it.
+pub(crate) const SHIP_TAKES_ALL: u32 = 1048576;
 const LIGHTHOUSE: usize = 3;
 const SEAFARING: usize = 75;
 const NAVIGATION: usize = 57;
@@ -108,6 +114,22 @@ impl WorldState {
                 last
             })
             .collect()
+    }
+
+    /// The other units that go down with `unit` when it is disbanded.
+    pub(crate) fn lost_with(&self, rules: &Rules, unit: usize) -> Vec<usize> {
+        let u = &self.units[unit];
+        let at_sea = rules.unit_domain(usize::from(u.type_id)) == Some(2)
+            && self.map.terrain_at(u.x, u.y) == Some(crate::movement::OCEAN_TERRAIN);
+        if !at_sea || self.corrections & SHIP_TAKES_ALL == 0 {
+            return Vec::new();
+        }
+        if self.mended() {
+            return self.select_cargo(rules, unit, false);
+        }
+        let mut lost = self.tile_stack(u.x, u.y);
+        lost.retain(|&i| i != unit);
+        lost
     }
 
     fn knows_advance_bit(&self, civ: u8, advance: usize) -> bool {
@@ -205,7 +227,7 @@ pub(crate) mod tests {
 
     /// Rules with the probe's unit types, the Original @TERRAIN move and
     /// defence columns and the case's Trireme chance.
-    fn rules(chance: u32) -> Rules {
+    pub(crate) fn rules(chance: u32) -> Rules {
         let mut text = format!("@COSMIC\n3 ; Road movement multiplier\n{chance} ; 1 in x chance Trireme lost\n\n@UNITS\n");
         for id in 0..35u8 {
             let t = TYPES
@@ -246,6 +268,37 @@ pub(crate) mod tests {
             .collect()
     }
 
+    /// The probes' map of 20 by 20 squares.
+    pub(crate) fn ground(
+        terrain: Vec<u8>,
+        improvements: Vec<u8>,
+        owner: Vec<u8>,
+    ) -> crate::MapState {
+        let n = terrain.len();
+        crate::MapState {
+            stored_w: 10,
+            stored_h: 20,
+            terrain,
+            landmass: vec![1; n],
+            landmass_values: vec![100; 2 * n],
+            landmass_sizes: Vec::new(),
+            fertile_land: Vec::new(),
+            site_bits: vec![0; n],
+            fertility: vec![0; n],
+            special: vec![false; n],
+            river: vec![false; n],
+            road: vec![false; n],
+            rail: vec![false; n],
+            improvements,
+            visible: vec![0; n],
+            known_improvements: std::array::from_fn(|_| vec![0; n]),
+            owner,
+            resource_seed: 0,
+            huts_enabled: false,
+            other_seeds: Vec::new(),
+        }
+    }
+
     /// Every native vector of `0x54c69b` with battles and Trireme checks,
     /// replayed through `step_unit`: who lives, where, with what
     /// orders, movement, damage and veteran status; both tile stacks; the
@@ -263,6 +316,59 @@ pub(crate) mod tests {
             *checked.entry(kind.to_string()).or_default() += 1;
         }
         assert_eq!(checked.values().sum::<usize>(), 1300, "{checked:?}");
+    }
+
+    /// Every vector of `tools/ship_disband_check.py`: who is left on the square when a person disbands a ship or another
+    /// unit, at sea and ashore. An older game loses the one unit.
+    #[test]
+    fn native_disbanded_ships() {
+        let rules = rules(2);
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (mut took, mut lines) = (0, 0);
+        let text = include_str!("../../../docs/evidence/ship-disband-vectors.txt");
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            let (before, after) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = before.split(' ').collect();
+            let mut w = base.clone();
+            w.cities.clear();
+            w.human_mask = 1 << 1;
+            let (x, y) = (4, 4);
+            (w.units[0].x, w.units[0].y) = (x, y);
+            let terrain = if f[0] == "sea" { 10 } else { 2 };
+            w.map = ground(vec![terrain; 200], vec![1; 200], vec![1; 200]);
+            let tile = w.map.stored_index(x, y).unwrap();
+            let mut unit = w.units[0].clone();
+            unit.id = 0;
+            w.units = vec![unit; 16];
+            let mut there = Vec::new();
+            for (pos, r) in f[2..].iter().enumerate() {
+                let r: Vec<i32> = r.split(',').map(|v| v.parse().unwrap()).collect();
+                let u = &mut w.units[r[0] as usize];
+                (u.id, u.type_id, u.owner) = (100 + r[0] as u32, r[1] as u8, 1);
+                (u.stack_pos, u.carrier) = (pos as u16, u16::try_from(r[2]).ok());
+                there.push(r[0] as usize);
+            }
+            let alive = |w: &crate::WorldState| -> Vec<usize> {
+                (0..16).filter(|&i| w.units[i].id != 0).collect()
+            };
+            let slot: usize = f[1].parse().unwrap();
+            let mut old = w.clone();
+            w.corrections = super::SHIP_TAKES_ALL;
+            let lost = w.lost_with(&rules, slot).len();
+            w.disband_unit(&rules, 1, slot).unwrap();
+            let left: Vec<usize> = match after {
+                "-" => Vec::new(),
+                slots => slots.split(',').map(|s| s.parse().unwrap()).collect(),
+            };
+            assert_eq!(alive(&w), left, "{line}");
+            assert_eq!(lost, there.len() - 1 - left.len(), "{line}");
+            assert_eq!(w.map.improvements[tile] & 1 == 0, left.is_empty(), "{line}");
+            old.disband_unit(&rules, 1, slot).unwrap();
+            there.retain(|&i| i != slot);
+            assert_eq!(alive(&old), there, "{line}");
+            (took, lines) = (took + usize::from(lost > 0), lines + 1);
+        }
+        assert_eq!((took, lines), (71, 400));
     }
 
     /// One move of `tools/unit_loss_check.py`, with ToTPP's `NoStackKills` if a value is given
@@ -295,28 +401,7 @@ pub(crate) mod tests {
         let dest = (dy as usize) * 10 + dx as usize / 2;
         improvements[dest] = improvement[0] as u8;
         owner[dest] = improvement[1] as u8;
-        w.map = crate::MapState {
-            stored_w: 10,
-            stored_h: 20,
-            terrain,
-            landmass: vec![1; n],
-            landmass_values: vec![100; 2 * n],
-            landmass_sizes: Vec::new(),
-            fertile_land: Vec::new(),
-            site_bits: vec![0; n],
-            fertility: vec![0; n],
-            special: vec![false; n],
-            river: vec![false; n],
-            road: vec![false; n],
-            rail: vec![false; n],
-            improvements,
-            visible: vec![0; n],
-            known_improvements: std::array::from_fn(|_| vec![0; n]),
-            owner,
-            resource_seed: 0,
-            huts_enabled: false,
-            other_seeds: Vec::new(),
-        };
+        w.map = ground(terrain, improvements, owner);
         let setting: Vec<u8> = f[8].split(',').map(|v| v.parse().unwrap()).collect();
         (w.human_mask, w.difficulty, w.game_flags) = (setting[2], setting[1], 0x10);
         w.techs = [[0; 13]; 8];

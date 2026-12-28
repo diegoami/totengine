@@ -1,0 +1,7 @@
+[
+  [
+    "the flag goes by the damage",
+    "if self.mended() { 0 } else { att.damage }",
+    "att.damage"
+  ]
+]

@@ -1,0 +1,7 @@
+[
+  [
+    "the whole square goes down",
+    "        if self.mended() {\n            return self.select_cargo(rules, unit, false);\n        }\n",
+    ""
+  ]
+]

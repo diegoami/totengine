@@ -1117,6 +1117,9 @@ pub trait Player {
         true
     }
 
+    /// The game plays by these corrections from now on ([`WorldState::corrections`]).
+    fn corrected(&mut self, _rules: &Rules, _corrections: u32) {}
+
     /// A scenario's scripts have changed the rules: what the player keeps of them is read again.
     fn learn_rules(&mut self, _rules: &Rules) {}
 
@@ -2642,6 +2645,9 @@ impl Game {
             return Err(crate::scripts::TOO_MANY_TYPES);
         }
         self.world.corrections |= corrections;
+        for player in self.players.iter_mut().flatten() {
+            player.corrected(&self.rules, self.world.corrections);
+        }
         self.log_line(&format!(
             "Q {} {civ} corrections {corrections}",
             self.world.turn

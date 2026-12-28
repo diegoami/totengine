@@ -147,7 +147,7 @@ impl Client {
         Ok(())
     }
 
-    pub(super) fn travelling(&self) -> bool {
+    pub(in crate::client) fn travelling(&self) -> bool {
         (self.watch.as_ref()).is_some_and(|w| w.travel.goal.is_some())
     }
 

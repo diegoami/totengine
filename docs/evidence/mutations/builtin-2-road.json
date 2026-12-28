@@ -5,5 +5,11 @@
  ["ships go for anybody", "c.owner != obs.civ && holds(c.owner)", "c.owner != obs.civ"],
  ["no goal means any", "self.calls = !goals.is_empty();", "self.calls = true;"],
  ["nobody sails", "self.calls.then(|| self.landing.order(obs)).flatten()", "None"],
- ["no ship is bought", "        if now != Some(item) {\n            self.ordered.insert((city, item));", "        if now != Some(item) {\n            return None;"]
+ ["no ship is bought", "        if now != Some(item) {\n            self.ordered.insert((city, item));", "        if now != Some(item) {\n            return None;"],
+ ["nobody storms", "            self.storm = Some((obs.turn, there));", "            self.storm = None;"],
+ ["any number storms", "men.len() as f64 >= share * holds.map(takes).sum::<f64>()", "holds.map(takes).sum::<f64>() * share > 0."],
+ ["a storm stops when one has fallen", "{ BEGUN } else { 1. }", "{ 1. } else { 1. }"],
+ ["a storm lasts for days", ".filter(|s| s.0 == obs.turn)", ""],
+ ["the tired count too", ".filter(|u| u.moves_left > 0 && odds", "  .filter(|u| odds"],
+ ["any city is stormed", "let key = self.cities.get(self.fallen);", "let key = self.cities.last();"]
 ]

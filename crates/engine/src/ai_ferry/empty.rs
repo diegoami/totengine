@@ -50,7 +50,7 @@ impl WorldState {
         };
         let civ = i32::from(u.owner & 0x0F);
         let mut sites = SiteMap::from_world(self);
-        sites.landing[0] = inp.landing;
+        sites.landing = [inp.landing; 4];
         let (x, y) = inp.tile;
         let mut score = inp.score;
         if sites.city_owner(x, y, 0) >= 0 && inp.owner != civ {

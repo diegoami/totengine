@@ -61,7 +61,7 @@ impl WorldState {
         }
         let civ = i32::from(u.owner & 0x0F);
         let mut sites = SiteMap::from_world(self);
-        sites.landing[0] = inp.landing;
+        sites.landing = [inp.landing; 4];
         let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & STANDS_ANYWHERE != 0;
         let landable = |x: i32, y: i32| anywhere || !sites.site_c(x, y, 0);
         let seen = |x: i32, y: i32| (i32::from(sites.record(x, y, 0)[4]) >> (civ & 31)) & 1 != 0;

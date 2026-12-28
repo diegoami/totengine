@@ -227,7 +227,8 @@ pub fn nearest_city_in(
     let mut best = NEAREST_START;
     let mut found = None;
     for (slot, c) in cities.iter().enumerate() {
-        if !c.live || c.map != map {
+        let here = |y: i32| crate::several_maps::map_of(y.max(0) as u16);
+        if !c.live || c.map != map || here(c.y) != here(y) {
             continue;
         }
         let d = diamond_distance(width, flat, x, y, c.x, c.y);

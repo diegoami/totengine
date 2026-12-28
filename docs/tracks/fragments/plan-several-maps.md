@@ -199,9 +199,123 @@ What a person has in a game on several maps:
 
 > `client-maps.json` (`client/maps.rs`), `-resources` (`resources/maps.rs`), `-watch` (`client/watch/draw.rs`), `-order` (`client/mod.rs`), `-list` (`client/watch/own.rs`): in `crates/totui/src`, filter `maps`, target `-p totui --lib`.
 
+## Slice 3b and 4b: our bots on all maps, and the offer (2026-12-28)
+
+* **`ai/worlds.rs`**, a wrapper: for each map one `builtin-1` or `builtin-2`, which sees that map alone (`Observation::on_map`) with the Rules that have its table of terrains. Both bots are unchanged. The one door is `AiPolicy::player_in`; on one map the seat has the bot itself, and so it has where no way joins the maps (`worlds::joined`): Warring States, whose scripts do. With the wrapper more of its units acted and its scripts took six times as long, 28 s a round.
+* **Crossing.** A passage that leads to better than there is here (a foreign city, then unseen land, then an unknown edge) is shown to the map's bot as a foreign city that nobody holds. So it gathers, marches and buys there by its own habits; who stands on it crosses, and stays ten turns at least. A passage is a transporter on a known tile, or a place where one of the civ's units that cross by themselves found the command open. Settlers without room for a city go by the same ways.
+* **`Observation::across`** (`Player::looks_across`): the transporters on known tiles, and which own units can cross now. What a person can see or ask.
+* **The Buteos** have only fliers, which our bots leave standing. To a people whose settlers fly, its types without a range are shown as land units and the open sea as poor land.
+* **The start box** has "Maps: all 4", chosen already where `scenario::has_all_maps` says yes: Midgard, and saves of fantasy games. Recorded games stay on the first map. The destination box is a small one.
+* **Region maps** (`region.rs`): a walk builds the part of its own map alone. Barbarians had built all four for each step, 74 % of the time of a game on four maps.
+
+| Midgard, seven bots alike, no events, turn 1 to 30 | |
+| --- | --- |
+| `builtin-1`, `builtin-2`, seed 4 | every people has three units and a city or more at home; units of two peoples or more have crossed |
+
+With events, to turn 161 (*engine run*, seeds 3 to 5, `builtin-2`): 60 to 280 crossings; Merfolk and Stygians found cities on the surface, Buteos come down when the clouds are known. At turn 150 the scenario's own story thins out the surface. Speed: 20 to 22 s for 140 turns, against 4 to 5 s on the first map alone; loading a person's game costs as much.
+
+All of it is **policy**; how the original's AI does it is slice 6.
+
+**`builtin-2` stays with watched games** (the owner's decision, 2026-12-28); a person's opponents are `builtin-1` or the original's AI.
+
+> `worlds.json` (`ai/worlds.rs`, filter `worlds`), `worlds-across.json` (`crossing.rs`, `worlds`), `worlds-regions.json` (`region.rs`, `each_map_is`); `client-maps-offer.json` (`crates/totui/src/client/scenario.rs`, `maps`, target `-p totui --lib`).
+>
+> CHANGELOG: **Midgard is played on all four maps**, by you and by the computer players, who cross between the worlds; the start box still offers the first map alone.
+
+## The original's AI on several maps: what it does, and the plan (2026-12-28)
+
+Read in the unpatched program (*static*); what has native vectors is said so. Nothing here is built yet.
+
+**The loop.** `0x51b414` goes through all of the civ's units and makes each one's map the current one (`0x51b513..0x51b545`, `0x56e2c3`). What a unit asks (nearest city, landmass, neighbours, terrain rows, seed) then answers for that map: of the 235 functions that read the current map, `0x50ee31`, the unit routine, does so 215 times. No unit knows of another map until the block below.
+
+**The way across** is one block of the unit routine, `0x516a6e..0x517000`, after founding, garrison, ships and pillage and before the Go To and the search for a target. In this order:
+
+1. **By itself.** May the type go (`0x57393c`, ported) and stands it in no city: the map is chosen (`0x573e89`, ported). It goes (`0x571fa0`, ported) if the civ's policy for the landmass is 4 (`EXPAND`), else by the draw below.
+2. **On a transporter it may use** (`0x573c1f`, ported): it goes through if that was its Go To, on that map; otherwise once in 50. Its orders are cleared.
+3. **Under no Go To:** the nearest transporter it may use, at distance 5 or less (`0x5743e3(unit, 6)`); by policy 4 or the draw it gets a Go To there with the mark `=` (`0x3D`).
+4. **Building one.** A type that may (`@UNITS_ADVANCED`, field D, four bits a map), 2 to 5 tiles from its city, on ground the map does not close (`0x5706e4`) and whose byte has none of the bits `0x82`, may begin a transporter (order 11, `0x573090`, `0x57427c`, `0x574160`): the less likely the more there are of the kind, and before turn 20 once in 256.
+
+**The draw** `0x574505(unit, map)`: once in N. N is 6 for settlers and transport ships and 12 for all others, half as much again for aircraft. In a fantasy game: 32 times that before turn 20; twice, unless the unit goes from another map to the first; and half as much again, within that doubling, towards the map that a byte of the leader's row names (`0x606f80`; its meaning is not established). In a science-fiction game four times, unless the map has a higher number. Barbarians have numbers of their own. The ordinary game has only the 6 and the 12.
+
+So the original sends no armies across by plan: its soldiers trickle, more of them where the landmass's policy is 4.
+
+| What | State |
+| --- | --- |
+| May it, which map, the crossing, the transporter | ported with vectors, wired for a person's command (slice 3a) |
+| The block itself | ported and checked **over an empty table of links only** (`ai-settler-maps`, `ai-settler-maps2`) |
+| The draw `0x574505`, the nearest transporter `0x5743e3` | not ported |
+| The builder: `0x572f47`, `0x573090`, `0x57427c`, `0x574160`, order 11 and its end | not ported; a person lacks it too |
+| Tables by landmass (policy, sizes, strength) | 256 wide, as the numbers of all maps need |
+| Terrain rows, landing row, seed, fertile land in our driver (`native_ai/frame.rs`, `run.rs`) | the first map's |
+| Production | leaves out cities of another map (`map_id`), which a joined world marks 0; barred maps and the Transporter improvement not looked at |
+| `site.rs`, `strategy_tables.rs` | nearest city by map is there; a unit whose home is on another map is "not modelled" |
+| `scenario_blocker` | refuses where units live on another map |
+
+**Slices.** Each with its own vectors and breaks; a game on one map stays the same to the byte in each.
+
+| | What | Proof |
+| --- | --- | --- |
+| 6a | The driver reads the unit's own map: terrain and landing rows, seed, places. Production for cities of every map. Nobody crosses | a map played alone against the same map among four, order by order, as in slice 1b, now with `original-units-1` |
+| 6b | The draw and the nearest transporter; steps 1 to 3 wired | 2,000 native contexts each; the block's probes again with Midgard's links |
+| 6c | Strategy pass and production where maps meet: homes, counts, barred maps, the Transporter improvement | probes of the pass on four maps |
+| 6d | The builder and order 11; a person gets it with that | probes; it is the largest unknown |
+| 6e | Whole visits on Midgard, ours against the original's; then the offer | the gate of row 9 |
+
+**Warring States needs 6a alone:** no way joins its maps, all its armies stand on the first and its scripts do the rest. **Midgard** needs 6a and 6b to be played, 6c and 6d to be as the original plays it.
+
+**A correction bit is not needed** as far as seen: `original-units-1` has refused such games, and the word `all-maps` marks them. 6c may touch code that games on one map use; if anything there changes their play I ask first.
+
 **docs/evidence/mutations/README.md**
 
 > `several-maps.json`: `crates/engine/src/several_maps.rs`, filter `several_maps`; needs the installation (Midgard).
+
+## Slice 6a: the original's AI, each unit by its own map (2026-12-28)
+
+**What a player sees.** Warring States offers the original's AI (experimental) as opponents, never chosen by itself, and a watched game of it is played by it.
+
+**What the original does** (*static*, all read one by one): 16 loops over cities in `0x50ee31` and `0x50d562`, those of `0x50b725`, `0x50cdf5`, `0x509a51`, and all their loops over units pass by whoever is not on the current map, the visited unit's. In the strategy pass `0x505df1` a base and a target, a founder and its home must share a map (`0x505fdf`, `0x5061bc`, `0x507238`); in the tall world the distance says that. The city pass `0x4709d1` takes the maps in turn, on each the cities from the last slot down (`0x470a95`, `0x470c88`).
+
+**What changed.** The driver's tables of terrain, ground and seed are the unit's map's (`native_ai/frame.rs`); the loops ask `City::lies_by`; a scenario's stored notes keep their map; the order of the city pass.
+
+**Proof** (*engine runs*): `the_originals_ai_on_every_map_as_on_that_map_alone`, Midgard's maps each among four and alone, every order, unit and city equal over 40 rounds (12 games of 110 rounds tried by hand, all equal; raids off, which know the first map only); `a_visit_knows_nothing_of_the_other_maps`, 1,088 visits of every type with and without cities and units on the other maps, a third of them on a map without a city of the civ and a third on one without any; `the_originals_ai_on_all_maps_at_once`; the kernels' native vectors as before. **Not native:** no visit was run in the original on a second map; that is 6e.
+
+**No correction bit:** games on one map run the same code with the same numbers, and there was no game of this policy on more.
+
+## Slices 6b and 6c: it goes from map to map, and builds what its map lets in (2026-12-28)
+
+**What a player sees.** Midgard on all maps offers the original's AI (experimental), never chosen by itself; a watched game of it is played by it. On the first map alone it stays refused.
+
+**Native** (`tools/ai_map_way_check.py`, 3,000 contexts, unpatched): the draw `0x574505`, the nearest transporter `0x5743e3` and the block `0x516a6e..0x516d97` with links, transporters and four maps. `engine::ai_map_way` answers all of them the same, with the number of draws. Replaced in the probe: the crossing (recorded; it has vectors of its own), `rand` (an input), the menu object nobody sees.
+
+**Found on the way.**
+
+* The search for a transporter reads the tile beyond as the record for places off the map, a copy of the world's first tile. Where the far map closes that terrain, no transporter is found. Ported.
+* The map word of a Go To (`0x607c70`) is written only when this block sends a unit and read only here (*static*). Every other Go To means the place on the map the unit is on, also after a crossing. Ported.
+* After a crossing the finishing block runs, which ends the turn of a unit without orders. So nobody goes to and fro in one turn.
+* **Field B** of `@UNITS_ADVANCED` bars a type from maps, and the test what a city may build, `0x49ed55`, asks it (*static*: its only reader besides `0x57393c`). We did not. Now no city builds such a type in a game on several maps, a person's neither. Of the installed scenarios only Midgard bars any.
+* A finished Palace took the Palace of cities on other maps too (`0x4c8cc6`). Repaired.
+
+**Engine runs**, Midgard with its events, all seats, seeds 3 to 5, to turn 140: 83 to 103 crossings, 11 to 15 seconds, no local read before it was written, no refused production. Goblins and Stygians found cities on the surface. **The Buteos stay at one city and four to nine units** in all three; whether the original's do is not known and belongs to 6e.
+
+**Policy.** The unit moves when the finishing block is done, not before it; the block reads nothing that hangs on the map. The record off the map is the first tile as it is now, not as it was when the game was loaded. Barbarians do not ask (their unit AI `0x509a51` does the same at `0x50a322`; not wired).
+
+**Still open:** 6d, building a transporter (`0x516d97..0x517000`, order 11; in Midgard two types can: Dwarf and Goblin Miner), and barbarians who cross; 6e, whole visits against the original.
+
+**No correction bit:** games on one map run the same code with the same numbers; there was no game of this policy on several maps, and Midgard on all maps was offered by no released client.
+
+**docs/evidence/README.md**
+
+> [`ai-map-way.json`](ai-map-way.json) and [`ai-map-way-vectors.txt`](ai-map-way-vectors.txt) (`tools/ai_map_way_check.py`): how the original's AI sends a unit to another map, 3,000 contexts; replayed by `native_ai_map_way_vectors`.
+
+**docs/evidence/mutations/README.md**
+
+> `ai-map-way.json` (`crates/engine/src/ai_map_way.rs`, filter `ai_map_way`), `ai-map-way-goes.json` (`native_ai/run.rs`, `several_maps::tests::original`), `ai-map-way-goal.json` (`crossing.rs`, `a_transporter_is_found`), `maps-original-frame.json` (`native_ai/frame.rs`, `several_maps::tests::original`), `-air` (`ai_ferry/air.rs`), `-cities` (`several_maps.rs`) and `-near` (`site.rs`, all three `nobody_near`), `-turns` (`turn.rs`, `cities_take_turns`), `-notes` (`native_ai/saved.rs`, `a_note_keeps`), `-blocker` (`native_ai/saved.rs`, `or_says_why_not`), `-barred` (`founding.rs`, `a_city_builds_only`) and `-palace` (`production.rs`, `palace`), `-offer` (`totui/src/client/scenario.rs`, `plays_on_all_maps`).
+
+**CHANGELOG.md**, Added
+
+> The original's AI (experimental) can be chosen for Warring States and for Midgard on all its maps, where its units go from map to map as the original's do. No city builds a unit that the rules bar from its map.
+
+**AGENTS.md / STATUS.md**: row 33, slices 6a to 6c done; 6d (building transporters) and 6e (whole visits) next.
 
 ## Order
 

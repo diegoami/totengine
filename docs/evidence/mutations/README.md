@@ -431,6 +431,23 @@ when a later fix added breakages.
 | `lua-asks.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 8 |
 | `lua-ends.json` | `crates/engine/src/victory.rs` | `scripts::` | 7 |
 | `sound.json` | `crates/totui/src/client/sound.rs` | `sound` (`-p totui --lib`) | 8 |
+| `worlds.json` | `crates/engine/src/ai/worlds.rs` | `worlds` | 15 |
+| `worlds-across.json` | `crates/engine/src/crossing.rs` | `worlds` | 2 |
+| `worlds-regions.json` | `crates/engine/src/region.rs` | `each_map_is` | 1 |
+| `ai-map-way.json` | `crates/engine/src/ai_map_way.rs` | `ai_map_way` | 19 |
+| `ai-map-way-goes.json` | `crates/engine/src/native_ai/run.rs` | `several_maps::tests::original` | 5 |
+| `ai-map-way-goal.json` | `crates/engine/src/crossing.rs` | `a_transporter_is_found` | 1 |
+| `maps-original-frame.json` | `crates/engine/src/native_ai/frame.rs` | `several_maps::tests::original` | 7 |
+| `maps-original-air.json` | `crates/engine/src/ai_ferry/air.rs` | `nobody_near` | 1 |
+| `maps-original-cities.json` | `crates/engine/src/several_maps.rs` | `nobody_near` | 1 |
+| `maps-original-near.json` | `crates/engine/src/site.rs` | `nobody_near` | 1 |
+| `maps-original-turns.json` | `crates/engine/src/turn.rs` | `cities_take_turns` | 1 |
+| `maps-original-notes.json` | `crates/engine/src/native_ai/saved.rs` | `a_note_keeps` | 1 |
+| `maps-original-blocker.json` | `crates/engine/src/native_ai/saved.rs` | `or_says_why_not` | 2 |
+| `maps-original-barred.json` | `crates/engine/src/founding.rs` | `a_city_builds_only` | 2 |
+| `maps-original-palace.json` | `crates/engine/src/production.rs` | `palace` | 2 |
+| `client-maps-offer.json` | `crates/totui/src/client/scenario.rs` | `maps` (`-p totui --lib`) | 2 |
+| `maps-original-offer.json` | `crates/totui/src/client/scenario.rs` | `plays_on_all_maps` (`-p totui --lib`) | 1 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

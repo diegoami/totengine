@@ -1,0 +1,97 @@
+[
+ [
+  "settlers wait as long",
+  "matches!(self.role, 4 | 5)",
+  "matches!(self.role, 4)"
+ ],
+ [
+  "aircraft do not wait longer",
+  "                n += n >> 1;\n            }\n            if self.family",
+  "                n += 0;\n            }\n            if self.family"
+ ],
+ [
+  "no patience at the start",
+  "                    n <<= 5;",
+  "                    n <<= 4;"
+ ],
+ [
+  "the way home as the way out",
+  "                if map == 0 || to != 0 {",
+  "                if map != 0 || to != 0 {"
+ ],
+ [
+  "the leader's map does not count",
+  "                    if self.home == to {",
+  "                    if false {"
+ ],
+ [
+  "science fiction the other way",
+  "self.family == SCIENCE_FICTION && map >= to",
+  "self.family == SCIENCE_FICTION && map <= to"
+ ],
+ [
+  "barbarians wait for a farther map",
+  "map < to || map - to > 1",
+  "map < to || map - to > 2"
+ ],
+ [
+  "wounded barbarians hurry",
+  "self.damage < 10",
+  "self.damage < 20"
+ ],
+ [
+  "the hardest level's barbarians do not wait",
+  "_ => turn < 25,",
+  "_ => turn < 24,"
+ ],
+ [
+  "early barbarians by the turn after",
+  "* wait > turn,",
+  "* wait >= turn,"
+ ],
+ [
+  "a farther transporter",
+  "            if d < best {",
+  "            if d <= best {"
+ ],
+ [
+  "what stands there is looked at",
+  "                tile: self.off,\n",
+  "                tile: far.tile,\n"
+ ],
+ [
+  "one step more",
+  "const REACH: i32 = 6;",
+  "const REACH: i32 = 7;"
+ ],
+ [
+  "by chance alone",
+  "                if self.expands || self.times.go(map, to as i32, rand) {",
+  "                if self.times.go(map, to as i32, rand) {"
+ ],
+ [
+  "any transporter it stands on",
+  "rand() % BY_CHANCE == 0",
+  "rand() % BY_CHANCE == 1"
+ ],
+ [
+  "another map's Go To",
+  "let meant = self.goal == Some((self.at.0, self.at.1, self.map as i16));",
+  "let meant = self.goal.is_some_and(|g| (g.0, g.1) == self.at);"
+ ],
+ [
+  "sent under a Go To",
+  "        if self.going {\n            return Step::On;\n        }\n",
+  ""
+ ],
+ [
+  "sent by chance alone",
+  "        if self.expands || self.times.go(map, to, rand) {",
+  "        if self.times.go(map, to, rand) {"
+ ],
+ [
+  "a tile without its picture",
+  "let under = far(self.at.0, self.at.1).filter(|_| shown);",
+  "let under = far(self.at.0, self.at.1);"
+ ]
+]

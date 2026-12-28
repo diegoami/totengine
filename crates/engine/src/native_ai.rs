@@ -83,6 +83,8 @@ pub struct UnitMemory {
     pub wait: u8,
     /// Byte `+0x0b`: the civs that have noticed it ([`noticed`]).
     pub noticed: u8,
+    /// Word `+0x18`, the map of a Go To: written only when a unit is sent to a transporter (`0x516d85`), -1 before.
+    pub sent_on: i16,
 }
 
 impl UnitMemory {
@@ -95,6 +97,7 @@ impl UnitMemory {
             mission: 0x58,
             wait: 0,
             noticed: 0,
+            sent_on: -1,
         }
     }
 }
@@ -157,6 +160,8 @@ pub struct Tally {
     pub settler_foundings: u64,
     pub settler_joins: u64,
     pub settler_job_turns: u64,
+    /// Units that went to another map.
+    pub crossings: u64,
     pub settler_jobs_completed: u64,
     /// Sea decisions and passenger movement through the engine's actual transport order.
     pub ship_decisions: u64,
@@ -273,6 +278,12 @@ pub struct NativeAi {
 }
 
 impl NativeAi {
+    /// The loop goes on with this unit.
+    #[cfg(test)]
+    pub(crate) fn next_is_for_tests(&mut self, slot: usize) {
+        (self.cursor.pass, self.cursor.slot) = (1, slot as i32);
+    }
+
     pub(crate) fn new(seed: u32) -> Self {
         NativeAi {
             civs: 0,
@@ -385,6 +396,10 @@ impl NativeAi {
             let (x, y) = u.goto.unwrap_or((u16::MAX, u16::MAX));
             for w in [x, y, u.carrier.unwrap_or(u16::MAX)] {
                 out.extend(w.to_le_bytes());
+            }
+            // Never on one map.
+            if m.sent_on >= 0 {
+                out.extend(m.sent_on.to_le_bytes());
             }
         }
         self.production.append_digest(&mut out);
@@ -649,6 +664,11 @@ fn admitted(rules: &Rules, corrections: u32) -> Vec<bool> {
     (0..rules.unit_names().len())
         .map(|t| u8::try_from(t).is_ok_and(|t| admits(rules, corrections, t)))
         .collect()
+}
+
+#[cfg(test)]
+pub(crate) fn seed_for_tests(rules: &Rules, w: &WorldState, unit: usize) -> u16 {
+    frame::Bytes::for_visit(rules, w, unit).seed
 }
 
 /// The player of the policy `original-units-1`: `builtin-1` for the kinds

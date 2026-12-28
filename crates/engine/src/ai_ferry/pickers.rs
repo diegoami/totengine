@@ -237,7 +237,7 @@ impl WorldState {
             let Some(city) = self.cities.get(idx).cloned() else {
                 continue;
             };
-            if city.city_id == 0 || city.map_id != 0 {
+            if city.city_id == 0 || !city.lies_by(u.y) {
                 continue;
             }
             let owner = i32::from(city.owner as u8 as i8);
@@ -395,7 +395,7 @@ impl WorldState {
             let Some(city) = self.cities.get(idx).cloned() else {
                 continue;
             };
-            if city.city_id == 0 || city.map_id != 0 {
+            if city.city_id == 0 || !city.lies_by(u.y) {
                 continue;
             }
             let (cx, cy) = (i32::from(city.x), i32::from(city.y));
@@ -505,7 +505,7 @@ impl WorldState {
             let Some(city) = self.cities.get(idx).cloned() else {
                 continue;
             };
-            if city.city_id == 0 || city.map_id != 0 {
+            if city.city_id == 0 || !city.lies_by(u.y) {
                 continue;
             }
             let owner = i32::from(city.owner as u8 as i8);
@@ -627,7 +627,11 @@ impl WorldState {
                 put(&mut out.frame, 0x17c, i64::from(x));
                 put(&mut out.frame, 0x70, i64::from(y));
             } else {
-                y = rand(0, height - 1);
+                y = crate::several_maps::row_on(
+                    crate::several_maps::map_of(u.y),
+                    rand(0, height - 1) as u16,
+                )
+                .into();
                 put(&mut out.frame, 0x70, i64::from(y));
                 x = rand(0, width - 1);
                 put(&mut out.frame, 0x17c, i64::from(x));
@@ -858,7 +862,7 @@ impl WorldState {
         }
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
         let mut sites = SiteMap::from_world(self);
-        sites.landing[0] = inp.landing;
+        sites.landing = [inp.landing; 4];
         let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x10 != 0;
         let reach = self.step_distance((ux, uy), (cx, cy));
         put(&mut out.frame, 0x6c, i64::from(reach));

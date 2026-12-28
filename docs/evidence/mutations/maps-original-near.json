@@ -1,0 +1,7 @@
+[
+ [
+  "the nearest city of any map",
+  "if !c.live || c.map != map || here(c.y) != here(y) {",
+  "if !c.live || c.map != map {"
+ ]
+]

@@ -158,7 +158,7 @@ impl WorldState {
     }
 
     /// The civ's treasury limits and unit upkeep ([`crate::upkeep`]), then city processing for
-    /// it in descending slot order (0x470aa5..0x470b69).
+    /// it in descending slot order (0x470aa5..0x470b69), one map after another (static, `0x470a95`, `0x470c88`).
     /// The caller owns the scheduling boundary and carries food-route state
     /// across calls when they belong to the same pass.
     ///
@@ -187,7 +187,11 @@ impl WorldState {
         self.limit_treasury(civ);
         self.unit_upkeep(rules, civ);
         self.clear_airlift_marks(civ);
-        for k in (0..self.cities.len()).rev() {
+        let mut pass: Vec<usize> = (0..self.cities.len()).rev().collect();
+        if self.map.maps() > 1 {
+            pass.sort_by_key(|&k| crate::several_maps::map_of(self.cities[k].y));
+        }
+        for k in pass {
             if self.cities[k].owner & 15 != u16::from(civ) {
                 continue;
             }

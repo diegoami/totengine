@@ -40,16 +40,16 @@ const PLANS: usize = 0xc92;
 /// The bits of word `+6` the block keeps ([`UnitMemory::flags`]).
 const MARKS: u16 = 0x38b;
 
-/// Why this policy cannot play a scenario, or `None`.
-pub fn scenario_blocker(sav: &SaveFile) -> Option<String> {
+/// Why this policy cannot play a scenario, on all maps of it or on the first alone, or `None`.
+pub fn scenario_blocker(sav: &SaveFile, all_maps: bool) -> Option<String> {
     if !crate::scenario::is_scenario_file(sav) && !crate::scenario::is_scenario_save(sav) {
         return Some("it is a saved game without a scenario, which nobody has checked".into());
     }
     let maps = sav.maps.len();
     // Cities alone, as Napoleon I keeps them for its script, take no part in the war.
-    if maps > 1 && crate::scenario::lives_elsewhere(sav).0 != 0 {
+    if maps > 1 && !all_maps && crate::scenario::lives_elsewhere(sav).0 != 0 {
         return Some(format!(
-            "it has {maps} maps, and the original's AI moves on one here"
+            "it has {maps} maps, and the original's AI plays on all of them or not at all"
         ));
     }
     None
@@ -62,9 +62,10 @@ pub fn seat_blocker(
     rules: &Rules,
     events: Option<&tot_kit::EventFile>,
     human: u8,
+    all_maps: bool,
 ) -> Option<String> {
     let fresh = crate::human::ScenarioStartMode::FreshTurn;
-    scenario_blocker(sav).or_else(|| {
+    scenario_blocker(sav, all_maps).or_else(|| {
         let restarts = crate::scenario::is_scenario_save(sav)
             && crate::scenario::start_mode(sav, rules, events, human) == fresh;
         restarts.then(|| RESTARTS.into())
@@ -103,6 +104,19 @@ impl Record<'_> {
 }
 
 impl WorldState {
+    /// A note of the file in a game on all maps: its place says its map by itself.
+    fn placed(&self, note: AiSlot) -> AiSlot {
+        let map = usize::try_from(note.map).unwrap_or(0);
+        match u16::try_from(note.y) {
+            Ok(y) if (1..self.map.maps()).contains(&map) => AiSlot {
+                y: crate::several_maps::row_on(map, y) as i16,
+                map: 0,
+                ..note
+            },
+            _ => note,
+        }
+    }
+
     /// Begin the policy's block with what `save`, the bytes of the booted scenario, holds.
     pub(crate) fn take_over_plans(&mut self, save: &[u8], sav: &SaveFile) {
         let mut ai = NativeAi::new(self.rng_seed as u32);
@@ -127,9 +141,9 @@ impl WorldState {
             t.ships = r.word(SHIPS);
             t.attack = r.word(ATTACK);
             t.attack_defence = r.word(ATTACK_DEFENCE);
-            t.notes = r.notes(NOTES);
+            t.notes = r.notes(NOTES).map(|n| self.placed(n));
             let plans = &mut ai.plans[c];
-            plans.notes = r.notes(PLANS);
+            plans.notes = r.notes(PLANS).map(|n| self.placed(n));
             plans.pair = r.bytes::<8>(PAIR).map(|b| b as i8);
             plans.stamps = r.words::<8>(STAMPS).map(|w| w as i16);
             ai.passes[c].liked = r.words::<7>(LIKED).map(|w| w as i16);
@@ -152,9 +166,38 @@ impl WorldState {
                 mission: raw[0x0e],
                 wait: raw[0x10],
                 noticed: raw[0x0b],
+                sent_on: match self.map.maps() {
+                    1 => -1,
+                    _ => i16::from_le_bytes([raw[0x18], raw[0x19]]),
+                },
             };
         }
         self.native_ai = Some(Box::new(ai));
         self.first_attitudes();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A note of the file lies on its map in a game on all maps, and stays as it is in one on the first.
+    #[test]
+    fn a_note_keeps_its_map() {
+        let note = |map: i16, y: i16| AiSlot {
+            x: 7,
+            y,
+            map,
+            kind: 0x15,
+            value: 3,
+        };
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 0);
+        assert_eq!(w.placed(note(2, 9)), note(2, 9));
+        w.map.terrain = w.map.terrain.repeat(3);
+        assert_eq!(w.map.maps(), 3);
+        assert_eq!(w.placed(note(2, 9)), note(0, 2 * 1024 + 9));
+        for same in [note(0, 9), note(3, 9), note(-1, 9), note(1, -1)] {
+            assert_eq!(w.placed(same), same);
+        }
     }
 }

@@ -4,7 +4,7 @@ use crate::fertility::OUTER;
 use crate::WorldState;
 use tot_kit::Rules;
 
-fn remove_route(city: &mut crate::City, slot: usize) {
+pub(crate) fn remove_route(city: &mut crate::City, slot: usize) {
     for k in slot..city.route_count as usize - 1 {
         city.route_partners[k] = city.route_partners[k + 1];
         city.route_commodities[k] = city.route_commodities[k + 1];

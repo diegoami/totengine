@@ -217,7 +217,7 @@ impl WorldState {
     }
 
     /// `0x433518`: write one route slot and set the city's refresh flag `0x20000`.
-    fn set_route_slot(&mut self, a: usize, slot: usize, b: usize, commodity: i32) {
+    pub(crate) fn set_route_slot(&mut self, a: usize, slot: usize, b: usize, commodity: i32) {
         let c = &mut self.cities[a];
         c.route_partners[slot] = b as i16;
         c.route_commodities[slot] = commodity.clamp(-1, 15) as i8;

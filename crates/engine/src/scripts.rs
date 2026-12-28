@@ -991,6 +991,28 @@ impl WorldState {
         true
     }
 
+    /// `city:addTradeRoute` (*static*, `0x1000adbf`): the next of the three places is written (`0x433518`), without the
+    /// caravan's payment and without a look for a weaker route. False if all are taken.
+    pub fn script_add_route(&mut self, city: usize, partner: usize, commodity: i8) -> bool {
+        let count = self.cities[city].route_count.max(0);
+        if count >= 3 {
+            return false;
+        }
+        self.cities[city].route_count = count + 1;
+        self.set_route_slot(city, count as usize, partner, commodity.into());
+        true
+    }
+
+    /// `city:removeTradeRoute` and its like (`0x10010b83`): the routes behind it move up (`0x433444`). False if there is none.
+    pub fn script_remove_route(&mut self, city: usize, at: i64) -> bool {
+        let city = &mut self.cities[city];
+        if !(0..i64::from(city.route_count)).contains(&at) {
+            return false;
+        }
+        crate::removal::remove_route(city, at as usize);
+        true
+    }
+
     /// A building set or taken by itself: no payment, no notice, no old Palace taken down.
     pub fn script_building(&mut self, slot: usize, building: usize, stands: bool) {
         if let Some(city) = self.cities.get_mut(slot).filter(|c| c.city_id != 0) {

@@ -952,6 +952,7 @@ fn a_walk_meets_the_units_that_are_there() {
           local last = civ.createUnit(kind, tribe, home)
           assert(walk() == '0 1 2 3 4 5 6')
           assert(walk(function(unit) if unit == new[4] then civ.deleteUnit(last) end end) == '0 1 2 3 4 5')
+          assert(walk() == '0 1 2 3 4 5')
           -- One that is ahead goes, and what was asked right after it does not bring it back.
           assert(walk(function(unit)
             if unit == new[1] then civ.deleteUnit(new[3]) assert(civ.getUnit(0).owner == tribe) end

@@ -846,9 +846,26 @@ impl EventEngine {
         knows: &dyn Fn(usize, usize) -> bool,
         future: &dyn Fn(usize) -> i32,
     ) -> Vec<Effect> {
+        let mut effects = self.put_off_until_now();
+        effects.extend(self.turn_events(ctx, roll, knows, future));
+        effects
+    }
+
+    /// The first two steps of [`Self::turn_start`]: `@AND` lapses, then what was put off until this turn.
+    pub(crate) fn put_off_until_now(&mut self) -> Vec<Effect> {
         self.lapse_activations();
-        let mut effects = self.count_down();
-        effects.extend(self.fire_with("TURN", ctx, roll));
+        self.count_down()
+    }
+
+    /// The others: TURN to CHECKFLAG.
+    pub(crate) fn turn_events(
+        &mut self,
+        ctx: &Ctx,
+        roll: &mut dyn FnMut(i32) -> bool,
+        knows: &dyn Fn(usize, usize) -> bool,
+        future: &dyn Fn(usize) -> i32,
+    ) -> Vec<Effect> {
+        let mut effects = self.fire_with("TURN", ctx, roll);
         effects.extend(self.fire_with("TURNINTERVAL", ctx, roll));
         effects.extend(self.fire_with("RANDOMTURN", ctx, roll));
         effects.extend(self.received_technology(ctx, knows, future));

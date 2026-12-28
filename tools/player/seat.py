@@ -142,6 +142,11 @@ class Seat:
         # Another map's rows count on from 1024 times its number.
         return (x, y) if 0 <= x < self.width and at[1] // 1024 == y // 1024 and y % 1024 < self.hello["map"]["height"] else None
 
+    def ground(self, p):
+        """The rules' row for the terrain of a seen place; another map has its own rows by the same numbers."""
+        maps = self.hello.get("terrain_of_maps")
+        return (maps[p[1] // 1024] if maps else self.hello["terrain"])[self.squares[p][2]]
+
     def around(self, at):
         return [p for p in (self.step(at, side) for side in SIDES) if p]
 

@@ -5,7 +5,8 @@
 //! `production`. The units of [`WorldState::native_kind`] are run by the ported unit AI `0x50ee31` through
 //! its dispatcher `0x51b2bf` and the computer civ's unit loop `0x51b414`. `builtin-1` orders what is left:
 //! land units that carry others and kinds of unusual roles, of which the Rules of the game have none. In a new game
-//! the land units of the roles 2 to 4 are the original's too ([`EVERY_LAND_ROLE`]).
+//! the land units of the roles 2 to 4 ([`EVERY_LAND_ROLE`]) and those that carry others ([`LAND_CARRIERS`]) are the
+//! original's too.
 //!
 //! * **The loop is an order.** [`OriginalUnits`] answers [`Order::UnitAi`] until the engine says it is
 //!   done. Each such order runs one visit: the loop's next unit and all its dispatcher runs
@@ -413,6 +414,26 @@ impl NativeAi {
 /// has it.
 pub(crate) const EVERY_LAND_ROLE: u32 = 262144;
 
+/// The correction by which the original's unit AI orders land units that carry others too, as it does any land unit: a
+/// computer's takes nobody along on land. When a carrier falls in battle, those asleep for it wake, a ship's or not
+/// (`WorldState::release_cargo`). In older games `builtin-1` orders them and a land carrier's sleep on.
+pub(crate) const LAND_CARRIERS: u32 = 4194304;
+
+/// Land types that carry others, of a role the original knows.
+fn land_carrier(rules: &Rules, type_id: u8) -> bool {
+    let t = usize::from(type_id);
+    rules.unit_domain(t) == Some(0)
+        && matches!(rules.unit_role(t), Some(0..=7))
+        && rules.unit_hold(t).unwrap_or(0) > 0
+}
+
+/// Whether these rules have such types.
+pub(crate) fn has_land_carriers(rules: &Rules) -> bool {
+    (0..rules.unit_types())
+        .filter_map(|t| u8::try_from(t).ok())
+        .any(|t| land_carrier(rules, t))
+}
+
 /// Land types that carry nothing and have a role of [`EVERY_LAND_ROLE`].
 fn odd_land_kind(rules: &Rules, type_id: u8) -> bool {
     let t = usize::from(type_id);
@@ -424,6 +445,7 @@ fn odd_land_kind(rules: &Rules, type_id: u8) -> bool {
 fn admits(rules: &Rules, corrections: u32, type_id: u8) -> bool {
     WorldState::native_kind(rules, type_id)
         || corrections & EVERY_LAND_ROLE != 0 && odd_land_kind(rules, type_id)
+        || corrections & LAND_CARRIERS != 0 && land_carrier(rules, type_id)
 }
 
 impl WorldState {

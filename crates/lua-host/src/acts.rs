@@ -536,9 +536,18 @@ pub fn act(
             shared.tell(ScriptNews::Sound(a.text(lua, 0)?));
             none()
         }
+        "playMusic" => {
+            use engine::events::Music;
+            let music = match a.value(0) {
+                Value::String(_) => Music::File(a.text(lua, 0)?),
+                _ => Music::Track(i32::try_from(a.whole(0)?).unwrap_or(0)),
+            };
+            shared.tell(ScriptNews::Music(music));
+            none()
+        }
         // Nobody hears or sees these here.
-        "sleep" | "playMusic" | "playVideo" | "ui.centerView" | "ui.redrawMap"
-        | "ui.redrawTile" | "ui.setZoom" | "ui.zoomIn" | "ui.zoomOut" => none(),
+        "sleep" | "playVideo" | "ui.centerView" | "ui.redrawMap" | "ui.redrawTile"
+        | "ui.setZoom" | "ui.zoomIn" | "ui.zoomOut" => none(),
         "ui.loadTerrain" => {
             let map = a.whole(0)?;
             let sheets = [a.text(lua, 1)?, a.text(lua, 2)?];

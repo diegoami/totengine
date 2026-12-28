@@ -1,6 +1,5 @@
 {
- "commit": "81bc1627fd8b822e3221530e8702ab3b0369c084",
- "superseded": true,
+ "commit": "ed19ae1f699b9d37a9098caab1dd11941cfd9fcd",
  "scenarios": [
   {
    "age": "Ancient",
@@ -35,19 +34,19 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 25,
+     "seconds": 23,
      "civs": {
       "1": {
        "counts": [
         0,
         0,
         0,
-        3,
-        21
+        8,
+        16
        ],
        "show": {
-        "seed": 13,
-        "points": 19,
+        "seed": 4,
+        "points": 20,
         "verdict": 3
        },
        "conquests": 0
@@ -57,11 +56,11 @@
         0,
         0,
         0,
-        3,
-        21
+        6,
+        18
        ],
        "show": {
-        "seed": 1,
+        "seed": 16,
         "points": 17,
         "verdict": 3
        },
@@ -76,7 +75,7 @@
         24
        ],
        "show": {
-        "seed": 8,
+        "seed": 16,
         "points": 1,
         "verdict": 4
        },
@@ -86,13 +85,13 @@
        "counts": [
         0,
         0,
-        2,
-        13,
-        9
+        4,
+        10,
+        10
        ],
        "show": {
-        "seed": 14,
-        "points": 21,
+        "seed": 13,
+        "points": 24,
         "verdict": 2
        },
        "conquests": 0
@@ -101,13 +100,13 @@
        "counts": [
         0,
         0,
-        1,
-        22,
-        1
+        4,
+        20,
+        0
        ],
        "show": {
-        "seed": 17,
-        "points": 24,
+        "seed": 16,
+        "points": 23,
         "verdict": 2
        },
        "conquests": 0
@@ -121,8 +120,8 @@
         24
        ],
        "show": {
-        "seed": 24,
-        "points": 8,
+        "seed": 8,
+        "points": 10,
         "verdict": 4
        },
        "conquests": 0
@@ -136,7 +135,7 @@
         24
        ],
        "show": {
-        "seed": 3,
+        "seed": 1,
         "points": 4,
         "verdict": 4
        },
@@ -147,19 +146,19 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 53,
+     "seconds": 23,
      "civs": {
       "1": {
        "counts": [
         0,
         0,
         0,
-        8,
-        16
+        1,
+        23
        ],
        "show": {
-        "seed": 17,
-        "points": 15,
+        "seed": 5,
+        "points": 13,
         "verdict": 3
        },
        "conquests": 0
@@ -173,8 +172,8 @@
         23
        ],
        "show": {
-        "seed": 21,
-        "points": 11,
+        "seed": 12,
+        "points": 12,
         "verdict": 3
        },
        "conquests": 0
@@ -184,13 +183,13 @@
         0,
         0,
         0,
-        0,
-        24
+        1,
+        23
        ],
        "show": {
-        "seed": 21,
-        "points": 5,
-        "verdict": 4
+        "seed": 16,
+        "points": 12,
+        "verdict": 3
        },
        "conquests": 0
       },
@@ -199,12 +198,12 @@
         0,
         0,
         0,
-        5,
-        19
+        1,
+        23
        ],
        "show": {
-        "seed": 1,
-        "points": 13,
+        "seed": 10,
+        "points": 11,
         "verdict": 3
        },
        "conquests": 0
@@ -213,14 +212,14 @@
        "counts": [
         0,
         0,
-        0,
-        18,
-        6
+        1,
+        22,
+        1
        ],
        "show": {
-        "seed": 9,
-        "points": 16,
-        "verdict": 3
+        "seed": 18,
+        "points": 22,
+        "verdict": 2
        },
        "conquests": 0
       },
@@ -248,7 +247,7 @@
         24
        ],
        "show": {
-        "seed": 5,
+        "seed": 24,
         "points": 9,
         "verdict": 4
        },
@@ -259,19 +258,19 @@
     "builtin-1,1=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 42,
+     "seconds": 35,
      "civs": {
       "1": {
        "counts": [
-        12,
-        12,
+        18,
+        6,
         0,
         0,
         0
        ],
        "show": {
-        "seed": 1,
-        "points": 45,
+        "seed": 2,
+        "points": 46,
         "verdict": 0
        },
        "conquests": 0
@@ -285,7 +284,7 @@
         24
        ],
        "show": {
-        "seed": 12,
+        "seed": 9,
         "points": 3,
         "verdict": 4
        },
@@ -330,8 +329,8 @@
         24
        ],
        "show": {
-        "seed": 1,
-        "points": 0,
+        "seed": 15,
+        "points": 1,
         "verdict": 4
        },
        "conquests": 0
@@ -345,7 +344,7 @@
         24
        ],
        "show": {
-        "seed": 1,
+        "seed": 4,
         "points": 4,
         "verdict": 4
        },
@@ -360,7 +359,7 @@
         24
        ],
        "show": {
-        "seed": 12,
+        "seed": 1,
         "points": 2,
         "verdict": 4
        },
@@ -371,7 +370,7 @@
     "builtin-1,2=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 39,
+     "seconds": 27,
      "civs": {
       "1": {
        "counts": [
@@ -382,8 +381,8 @@
         24
        ],
        "show": {
-        "seed": 7,
-        "points": 6,
+        "seed": 17,
+        "points": 7,
         "verdict": 4
        },
        "conquests": 0
@@ -391,13 +390,13 @@
       "2": {
        "counts": [
         0,
-        3,
-        21,
+        7,
+        17,
         0,
         0
        ],
        "show": {
-        "seed": 4,
+        "seed": 1,
         "points": 30,
         "verdict": 1
        },
@@ -412,8 +411,8 @@
         24
        ],
        "show": {
-        "seed": 1,
-        "points": 0,
+        "seed": 18,
+        "points": 2,
         "verdict": 4
        },
        "conquests": 0
@@ -438,12 +437,12 @@
         0,
         0,
         0,
-        8,
-        16
+        21,
+        3
        ],
        "show": {
-        "seed": 17,
-        "points": 14,
+        "seed": 18,
+        "points": 16,
         "verdict": 3
        },
        "conquests": 0
@@ -457,7 +456,7 @@
         24
        ],
        "show": {
-        "seed": 1,
+        "seed": 3,
         "points": 4,
         "verdict": 4
        },
@@ -472,7 +471,7 @@
         24
        ],
        "show": {
-        "seed": 9,
+        "seed": 8,
         "points": 3,
         "verdict": 4
        },
@@ -483,7 +482,7 @@
     "builtin-1,3=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 38,
+     "seconds": 27,
      "civs": {
       "1": {
        "counts": [
@@ -494,8 +493,8 @@
         24
        ],
        "show": {
-        "seed": 7,
-        "points": 4,
+        "seed": 12,
+        "points": 3,
         "verdict": 4
        },
        "conquests": 0
@@ -509,8 +508,8 @@
         24
        ],
        "show": {
-        "seed": 1,
-        "points": 1,
+        "seed": 11,
+        "points": 2,
         "verdict": 4
        },
        "conquests": 0
@@ -554,8 +553,8 @@
         24
        ],
        "show": {
-        "seed": 2,
-        "points": 4,
+        "seed": 17,
+        "points": 6,
         "verdict": 4
        },
        "conquests": 0
@@ -584,8 +583,8 @@
         24
        ],
        "show": {
-        "seed": 24,
-        "points": 3,
+        "seed": 11,
+        "points": 4,
         "verdict": 4
        },
        "conquests": 0
@@ -595,7 +594,7 @@
     "builtin-1,4=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 36,
+     "seconds": 29,
      "civs": {
       "1": {
        "counts": [
@@ -606,7 +605,7 @@
         24
        ],
        "show": {
-        "seed": 5,
+        "seed": 12,
         "points": 4,
         "verdict": 4
        },
@@ -645,14 +644,14 @@
       "4": {
        "counts": [
         0,
-        20,
-        4,
+        24,
+        0,
         0,
         0
        ],
        "show": {
         "seed": 1,
-        "points": 36,
+        "points": 32,
         "verdict": 1
        },
        "conquests": 0
@@ -662,11 +661,11 @@
         0,
         0,
         0,
-        1,
-        23
+        2,
+        22
        ],
        "show": {
-        "seed": 10,
+        "seed": 7,
         "points": 11,
         "verdict": 3
        },
@@ -681,7 +680,7 @@
         24
        ],
        "show": {
-        "seed": 2,
+        "seed": 1,
         "points": 4,
         "verdict": 4
        },
@@ -696,8 +695,8 @@
         24
        ],
        "show": {
-        "seed": 1,
-        "points": 2,
+        "seed": 19,
+        "points": 3,
         "verdict": 4
        },
        "conquests": 0
@@ -707,7 +706,7 @@
     "builtin-1,5=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 42,
+     "seconds": 29,
      "civs": {
       "1": {
        "counts": [
@@ -718,236 +717,12 @@
         24
        ],
        "show": {
-        "seed": 1,
-        "points": 2,
-        "verdict": 4
-       },
-       "conquests": 0
-      },
-      "2": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 15,
-        "points": 6,
-        "verdict": 4
-       },
-       "conquests": 0
-      },
-      "3": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 1,
-        "points": 0,
-        "verdict": 4
-       },
-       "conquests": 0
-      },
-      "4": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 1,
+        "seed": 7,
         "points": 4,
         "verdict": 4
        },
        "conquests": 0
       },
-      "5": {
-       "counts": [
-        0,
-        17,
-        7,
-        0,
-        0
-       ],
-       "show": {
-        "seed": 3,
-        "points": 34,
-        "verdict": 1
-       },
-       "conquests": 0
-      },
-      "6": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 2,
-        "points": 4,
-        "verdict": 4
-       },
-       "conquests": 0
-      },
-      "7": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 8,
-        "points": 9,
-        "verdict": 4
-       },
-       "conquests": 0
-      }
-     }
-    },
-    "builtin-1,6=original-units-1": {
-     "games": 24,
-     "faulty": 0,
-     "seconds": 49,
-     "civs": {
-      "1": {
-       "counts": [
-        0,
-        0,
-        0,
-        2,
-        22
-       ],
-       "show": {
-        "seed": 22,
-        "points": 16,
-        "verdict": 3
-       },
-       "conquests": 0
-      },
-      "2": {
-       "counts": [
-        0,
-        0,
-        0,
-        1,
-        23
-       ],
-       "show": {
-        "seed": 13,
-        "points": 11,
-        "verdict": 3
-       },
-       "conquests": 0
-      },
-      "3": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 1,
-        "points": 1,
-        "verdict": 4
-       },
-       "conquests": 0
-      },
-      "4": {
-       "counts": [
-        0,
-        0,
-        0,
-        1,
-        23
-       ],
-       "show": {
-        "seed": 16,
-        "points": 13,
-        "verdict": 3
-       },
-       "conquests": 0
-      },
-      "5": {
-       "counts": [
-        0,
-        0,
-        0,
-        12,
-        12
-       ],
-       "show": {
-        "seed": 4,
-        "points": 17,
-        "verdict": 3
-       },
-       "conquests": 0
-      },
-      "6": {
-       "counts": [
-        0,
-        0,
-        0,
-        3,
-        21
-       ],
-       "show": {
-        "seed": 8,
-        "points": 15,
-        "verdict": 3
-       },
-       "conquests": 0
-      },
-      "7": {
-       "counts": [
-        0,
-        0,
-        0,
-        1,
-        23
-       ],
-       "show": {
-        "seed": 12,
-        "points": 11,
-        "verdict": 3
-       },
-       "conquests": 0
-      }
-     }
-    },
-    "builtin-1,7=original-units-1": {
-     "games": 24,
-     "faulty": 0,
-     "seconds": 38,
-     "civs": {
-      "1": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 8,
-        "points": 7,
-        "verdict": 4
-       },
-       "conquests": 0
-      },
       "2": {
        "counts": [
         0,
@@ -957,8 +732,8 @@
         24
        ],
        "show": {
-        "seed": 13,
-        "points": 2,
+        "seed": 10,
+        "points": 10,
         "verdict": 4
        },
        "conquests": 0
@@ -972,7 +747,7 @@
         24
        ],
        "show": {
-        "seed": 20,
+        "seed": 5,
         "points": 3,
         "verdict": 4
        },
@@ -987,8 +762,232 @@
         24
        ],
        "show": {
-        "seed": 3,
+        "seed": 5,
         "points": 8,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        20,
+        4,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 32,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 4,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 13,
+        "points": 10,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,6=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 30,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        1,
+        23
+       ],
+       "show": {
+        "seed": 1,
+        "points": 12,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        0,
+        1,
+        23
+       ],
+       "show": {
+        "seed": 12,
+        "points": 12,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 11,
+        "points": 9,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        0,
+        3,
+        21
+       ],
+       "show": {
+        "seed": 13,
+        "points": 12,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        1,
+        20,
+        3
+       ],
+       "show": {
+        "seed": 7,
+        "points": 21,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        12,
+        12
+       ],
+       "show": {
+        "seed": 16,
+        "points": 20,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 21,
+        "points": 9,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,7=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 24,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 20,
+        "points": 8,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 4,
+        "points": 1,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        2,
+        22
+       ],
+       "show": {
+        "seed": 11,
+        "points": 11,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 23,
+        "points": 6,
         "verdict": 4
        },
        "conquests": 0
@@ -998,12 +997,12 @@
         0,
         0,
         0,
-        1,
-        23
+        7,
+        17
        ],
        "show": {
-        "seed": 23,
-        "points": 11,
+        "seed": 10,
+        "points": 20,
         "verdict": 3
        },
        "conquests": 0
@@ -1017,7 +1016,7 @@
         24
        ],
        "show": {
-        "seed": 1,
+        "seed": 3,
         "points": 4,
         "verdict": 4
        },
@@ -1026,14 +1025,14 @@
       "7": {
        "counts": [
         0,
-        17,
-        7,
-        0,
+        13,
+        10,
+        1,
         0
        ],
        "show": {
-        "seed": 1,
-        "points": 30,
+        "seed": 3,
+        "points": 36,
         "verdict": 1
        },
        "conquests": 0
@@ -1076,19 +1075,19 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 6,
+     "seconds": 4,
      "civs": {
       "1": {
        "counts": [
         0,
         0,
         0,
-        1,
-        23
+        3,
+        21
        ],
        "show": {
-        "seed": 9,
-        "points": 13,
+        "seed": 12,
+        "points": 14,
         "verdict": 3
        },
        "conquests": 0
@@ -1098,7 +1097,7 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 29,
+     "seconds": 6,
      "civs": {
       "1": {
        "counts": [
@@ -1120,19 +1119,19 @@
     "builtin-1,1=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 11,
+     "seconds": 4,
      "civs": {
       "1": {
        "counts": [
-        3,
-        13,
-        7,
         1,
+        14,
+        9,
+        0,
         0
        ],
        "show": {
-        "seed": 1,
-        "points": 28,
+        "seed": 2,
+        "points": 29,
         "verdict": 0
        },
        "conquests": 0
@@ -1171,7 +1170,1016 @@
     "6": "Ind. Greeks and Allies",
     "7": "Celts"
    },
-   "results": {},
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 14,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 3,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 3,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 2,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        24,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 6,
+        "points": 7,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        22,
+        2,
+        0
+       ],
+       "show": {
+        "seed": 11,
+        "points": 5,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 2,
+        "points": 3,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        1,
+        23,
+        0
+       ],
+       "show": {
+        "seed": 13,
+        "points": 6,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 16,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        4,
+        20,
+        0
+       ],
+       "show": {
+        "seed": 16,
+        "points": 8,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        2,
+        13,
+        9,
+        0
+       ],
+       "show": {
+        "seed": 8,
+        "points": 9,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 1,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        1,
+        2,
+        21,
+        0
+       ],
+       "show": {
+        "seed": 6,
+        "points": 11,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        4,
+        20,
+        0
+       ],
+       "show": {
+        "seed": 12,
+        "points": 6,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        2,
+        22,
+        0
+       ],
+       "show": {
+        "seed": 5,
+        "points": 4,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        8,
+        16,
+        0
+       ],
+       "show": {
+        "seed": 17,
+        "points": 8,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,1=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 15,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        22,
+        2,
+        0
+       ],
+       "show": {
+        "seed": 21,
+        "points": 8,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        1,
+        9,
+        14,
+        0
+       ],
+       "show": {
+        "seed": 7,
+        "points": 9,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 3,
+        "points": 1,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        1,
+        4,
+        19,
+        0
+       ],
+       "show": {
+        "seed": 3,
+        "points": 9,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        4,
+        20,
+        0
+       ],
+       "show": {
+        "seed": 6,
+        "points": 5,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 3,
+        "points": 2,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 4,
+        "points": 3,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,2=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 14,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        3,
+        21,
+        0
+       ],
+       "show": {
+        "seed": 22,
+        "points": 5,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        15,
+        9,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 9,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 7,
+        "points": 2,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 2,
+        "points": 3,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        3,
+        21,
+        0
+       ],
+       "show": {
+        "seed": 17,
+        "points": 7,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 2,
+        "points": 2,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        2,
+        22,
+        0
+       ],
+       "show": {
+        "seed": 19,
+        "points": 5,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,3=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 17,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        8,
+        16,
+        0
+       ],
+       "show": {
+        "seed": 4,
+        "points": 6,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        7,
+        17,
+        0
+       ],
+       "show": {
+        "seed": 10,
+        "points": 8,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        2,
+        13,
+        9,
+        0
+       ],
+       "show": {
+        "seed": 2,
+        "points": 9,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        4,
+        20,
+        0
+       ],
+       "show": {
+        "seed": 5,
+        "points": 8,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        1,
+        23,
+        0
+       ],
+       "show": {
+        "seed": 21,
+        "points": 4,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        7,
+        17,
+        0
+       ],
+       "show": {
+        "seed": 2,
+        "points": 5,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        1,
+        23,
+        0
+       ],
+       "show": {
+        "seed": 24,
+        "points": 5,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,4=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 18,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        2,
+        22,
+        0
+       ],
+       "show": {
+        "seed": 11,
+        "points": 5,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        4,
+        20,
+        0
+       ],
+       "show": {
+        "seed": 8,
+        "points": 5,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 5,
+        "points": 1,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        7,
+        15,
+        2,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 2,
+        "points": 14,
+        "verdict": 0
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 5,
+        "points": 1,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        2,
+        22,
+        0
+       ],
+       "show": {
+        "seed": 13,
+        "points": 5,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        1,
+        23,
+        0
+       ],
+       "show": {
+        "seed": 2,
+        "points": 4,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,5=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 19,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        6,
+        18,
+        0
+       ],
+       "show": {
+        "seed": 7,
+        "points": 6,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        7,
+        17,
+        0
+       ],
+       "show": {
+        "seed": 5,
+        "points": 5,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 0,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 6,
+        "points": 3,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        5,
+        19,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 2,
+        "points": 9,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        2,
+        22,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 4,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 18,
+        "points": 3,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,6=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 18,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        1,
+        23,
+        0
+       ],
+       "show": {
+        "seed": 15,
+        "points": 4,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        5,
+        19,
+        0
+       ],
+       "show": {
+        "seed": 4,
+        "points": 6,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 0,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        2,
+        22,
+        0
+       ],
+       "show": {
+        "seed": 12,
+        "points": 5,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        1,
+        23,
+        0
+       ],
+       "show": {
+        "seed": 8,
+        "points": 4,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        1,
+        6,
+        17,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 20,
+        "points": 14,
+        "verdict": 0
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 17,
+        "points": 2,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,7=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 16,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        1,
+        23,
+        0
+       ],
+       "show": {
+        "seed": 17,
+        "points": 5,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        6,
+        18,
+        0
+       ],
+       "show": {
+        "seed": 5,
+        "points": 5,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 17,
+        "points": 2,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        4,
+        20,
+        0
+       ],
+       "show": {
+        "seed": 2,
+        "points": 7,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 15,
+        "points": 1,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        3,
+        21,
+        0
+       ],
+       "show": {
+        "seed": 6,
+        "points": 5,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        9,
+        8,
+        7,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 3,
+        "points": 15,
+        "verdict": 0
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
    "faulty": {}
   },
   {
@@ -1204,7 +2212,52 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 95,
+     "seconds": 46,
+     "civs": {
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        14,
+        10
+       ],
+       "show": {
+        "seed": 18,
+        "points": 20,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     },
+     "ended": 9
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 56,
+     "civs": {
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        4,
+        20
+       ],
+       "show": {
+        "seed": 2,
+        "points": 17,
+        "verdict": 3
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,6=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 35,
      "civs": {
       "6": {
        "counts": [
@@ -1216,56 +2269,13 @@
        ],
        "show": {
         "seed": 11,
-        "points": 23,
+        "points": 22,
         "verdict": 3
        },
        "conquests": 0
       }
-     }
-    },
-    "builtin-1": {
-     "games": 24,
-     "faulty": 0,
-     "seconds": 378,
-     "civs": {
-      "6": {
-       "counts": [
-        0,
-        0,
-        0,
-        5,
-        19
-       ],
-       "show": {
-        "seed": 3,
-        "points": 17,
-        "verdict": 3
-       },
-       "conquests": 0
-      }
-     }
-    },
-    "builtin-1,6=original-units-1": {
-     "games": 24,
-     "faulty": 0,
-     "seconds": 83,
-     "civs": {
-      "6": {
-       "counts": [
-        0,
-        0,
-        1,
-        22,
-        1
-       ],
-       "show": {
-        "seed": 2,
-        "points": 29,
-        "verdict": 2
-       },
-       "conquests": 0
-      }
-     }
+     },
+     "ended": 1
     }
    },
    "faulty": {}
@@ -1303,18 +2313,18 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 42,
+     "seconds": 41,
      "civs": {
       "1": {
        "counts": [
         0,
         0,
-        14,
-        10,
+        24,
+        0,
         0
        ],
        "show": {
-        "seed": 14,
+        "seed": 6,
         "points": 16,
         "verdict": 2
        },
@@ -1329,8 +2339,8 @@
         24
        ],
        "show": {
-        "seed": 4,
-        "points": 4,
+        "seed": 11,
+        "points": 3,
         "verdict": 4
        },
        "conquests": 0
@@ -1340,12 +2350,12 @@
         0,
         0,
         0,
-        12,
-        12
+        11,
+        13
        ],
        "show": {
-        "seed": 1,
-        "points": 8,
+        "seed": 8,
+        "points": 11,
         "verdict": 3
        },
        "conquests": 0
@@ -1354,13 +2364,13 @@
        "counts": [
         0,
         0,
-        4,
-        20,
+        1,
+        23,
         0
        ],
        "show": {
-        "seed": 8,
-        "points": 14,
+        "seed": 11,
+        "points": 13,
         "verdict": 2
        },
        "conquests": 0
@@ -1374,8 +2384,8 @@
         0
        ],
        "show": {
-        "seed": 10,
-        "points": 14,
+        "seed": 16,
+        "points": 13,
         "verdict": 2
        },
        "conquests": 0
@@ -1389,8 +2399,8 @@
         24
        ],
        "show": {
-        "seed": 10,
-        "points": 4,
+        "seed": 22,
+        "points": 5,
         "verdict": 4
        },
        "conquests": 0
@@ -1404,8 +2414,8 @@
         24
        ],
        "show": {
-        "seed": 8,
-        "points": 4,
+        "seed": 9,
+        "points": 1,
         "verdict": 4
        },
        "conquests": 0
@@ -1415,19 +2425,19 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 36,
+     "seconds": 38,
      "civs": {
       "1": {
        "counts": [
         0,
         0,
-        10,
-        14,
+        11,
+        13,
         0
        ],
        "show": {
-        "seed": 13,
-        "points": 15,
+        "seed": 1,
+        "points": 13,
         "verdict": 2
        },
        "conquests": 0
@@ -1441,8 +2451,8 @@
         24
        ],
        "show": {
-        "seed": 2,
-        "points": 6,
+        "seed": 18,
+        "points": 5,
         "verdict": 4
        },
        "conquests": 0
@@ -1456,7 +2466,7 @@
         24
        ],
        "show": {
-        "seed": 19,
+        "seed": 2,
         "points": 4,
         "verdict": 4
        },
@@ -1471,7 +2481,7 @@
         0
        ],
        "show": {
-        "seed": 3,
+        "seed": 5,
         "points": 11,
         "verdict": 3
        },
@@ -1486,119 +2496,7 @@
         0
        ],
        "show": {
-        "seed": 1,
-        "points": 8,
-        "verdict": 3
-       },
-       "conquests": 0
-      },
-      "6": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 1,
-        "points": 4,
-        "verdict": 4
-       },
-       "conquests": 0
-      },
-      "7": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 4,
-        "points": 3,
-        "verdict": 4
-       },
-       "conquests": 0
-      }
-     }
-    },
-    "builtin-1,1=original-units-1": {
-     "games": 24,
-     "faulty": 0,
-     "seconds": 49,
-     "civs": {
-      "1": {
-       "counts": [
-        0,
-        0,
-        24,
-        0,
-        0
-       ],
-       "show": {
-        "seed": 1,
-        "points": 15,
-        "verdict": 2
-       },
-       "conquests": 0
-      },
-      "2": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
         "seed": 8,
-        "points": 4,
-        "verdict": 4
-       },
-       "conquests": 0
-      },
-      "3": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 17,
-        "points": 4,
-        "verdict": 4
-       },
-       "conquests": 0
-      },
-      "4": {
-       "counts": [
-        0,
-        0,
-        0,
-        24,
-        0
-       ],
-       "show": {
-        "seed": 1,
-        "points": 10,
-        "verdict": 3
-       },
-       "conquests": 0
-      },
-      "5": {
-       "counts": [
-        0,
-        0,
-        0,
-        24,
-        0
-       ],
-       "show": {
-        "seed": 6,
         "points": 9,
         "verdict": 3
        },
@@ -1628,30 +2526,30 @@
         24
        ],
        "show": {
-        "seed": 4,
-        "points": 3,
+        "seed": 1,
+        "points": 2,
         "verdict": 4
        },
        "conquests": 0
       }
      }
     },
-    "builtin-1,2=original-units-1": {
+    "builtin-1,1=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 51,
+     "seconds": 38,
      "civs": {
       "1": {
        "counts": [
         0,
         0,
-        10,
-        14,
+        24,
+        0,
         0
        ],
        "show": {
-        "seed": 7,
-        "points": 14,
+        "seed": 3,
+        "points": 18,
         "verdict": 2
        },
        "conquests": 0
@@ -1660,14 +2558,14 @@
        "counts": [
         0,
         0,
-        8,
-        15,
-        1
+        0,
+        0,
+        24
        ],
        "show": {
-        "seed": 10,
-        "points": 21,
-        "verdict": 2
+        "seed": 6,
+        "points": 5,
+        "verdict": 4
        },
        "conquests": 0
       },
@@ -1680,7 +2578,7 @@
         24
        ],
        "show": {
-        "seed": 10,
+        "seed": 5,
         "points": 4,
         "verdict": 4
        },
@@ -1691,12 +2589,12 @@
         0,
         0,
         0,
-        21,
-        3
+        22,
+        2
        ],
        "show": {
-        "seed": 4,
-        "points": 11,
+        "seed": 2,
+        "points": 10,
         "verdict": 3
        },
        "conquests": 0
@@ -1706,12 +2604,12 @@
         0,
         0,
         0,
-        1,
-        23
+        24,
+        0
        ],
        "show": {
-        "seed": 11,
-        "points": 7,
+        "seed": 8,
+        "points": 9,
         "verdict": 3
        },
        "conquests": 0
@@ -1740,8 +2638,120 @@
         24
        ],
        "show": {
-        "seed": 4,
+        "seed": 1,
+        "points": 2,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,2=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 35,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        17,
+        7,
+        0
+       ],
+       "show": {
+        "seed": 2,
+        "points": 14,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        14,
+        10,
+        0
+       ],
+       "show": {
+        "seed": 15,
+        "points": 21,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 3,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        0,
+        11,
+        13
+       ],
+       "show": {
+        "seed": 3,
+        "points": 9,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
         "points": 3,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 2,
         "verdict": 4
        },
        "conquests": 0
@@ -1757,13 +2767,13 @@
        "counts": [
         0,
         0,
-        9,
-        15,
-        0
+        6,
+        14,
+        4
        ],
        "show": {
-        "seed": 6,
-        "points": 14,
+        "seed": 1,
+        "points": 13,
         "verdict": 2
        },
        "conquests": 0
@@ -1777,8 +2787,8 @@
         24
        ],
        "show": {
-        "seed": 9,
-        "points": 5,
+        "seed": 10,
+        "points": 6,
         "verdict": 4
        },
        "conquests": 0
@@ -1787,13 +2797,13 @@
        "counts": [
         0,
         0,
-        6,
-        12,
-        6
+        9,
+        14,
+        1
        ],
        "show": {
-        "seed": 10,
-        "points": 14,
+        "seed": 12,
+        "points": 15,
         "verdict": 2
        },
        "conquests": 0
@@ -1807,7 +2817,7 @@
         0
        ],
        "show": {
-        "seed": 5,
+        "seed": 9,
         "points": 11,
         "verdict": 3
        },
@@ -1822,8 +2832,8 @@
         0
        ],
        "show": {
-        "seed": 15,
-        "points": 9,
+        "seed": 1,
+        "points": 8,
         "verdict": 3
        },
        "conquests": 0
@@ -1837,7 +2847,7 @@
         24
        ],
        "show": {
-        "seed": 5,
+        "seed": 18,
         "points": 4,
         "verdict": 4
        },
@@ -1863,18 +2873,18 @@
     "builtin-1,4=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 41,
+     "seconds": 38,
      "civs": {
       "1": {
        "counts": [
         0,
         0,
-        4,
-        20,
+        12,
+        12,
         0
        ],
        "show": {
-        "seed": 2,
+        "seed": 1,
         "points": 13,
         "verdict": 2
        },
@@ -1889,7 +2899,7 @@
         24
        ],
        "show": {
-        "seed": 5,
+        "seed": 6,
         "points": 5,
         "verdict": 4
        },
@@ -1904,8 +2914,8 @@
         24
        ],
        "show": {
-        "seed": 9,
-        "points": 4,
+        "seed": 1,
+        "points": 3,
         "verdict": 4
        },
        "conquests": 0
@@ -1914,13 +2924,13 @@
        "counts": [
         0,
         0,
-        2,
-        22,
+        5,
+        19,
         0
        ],
        "show": {
-        "seed": 10,
-        "points": 13,
+        "seed": 19,
+        "points": 15,
         "verdict": 2
        },
        "conquests": 0
@@ -1930,12 +2940,12 @@
         0,
         0,
         0,
-        24,
-        0
+        22,
+        2
        ],
        "show": {
-        "seed": 15,
-        "points": 9,
+        "seed": 1,
+        "points": 8,
         "verdict": 3
        },
        "conquests": 0
@@ -1964,8 +2974,8 @@
         24
        ],
        "show": {
-        "seed": 23,
-        "points": 3,
+        "seed": 1,
+        "points": 2,
         "verdict": 4
        },
        "conquests": 0
@@ -1975,18 +2985,18 @@
     "builtin-1,5=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 74,
+     "seconds": 43,
      "civs": {
       "1": {
        "counts": [
         0,
         0,
-        8,
-        16,
+        10,
+        14,
         0
        ],
        "show": {
-        "seed": 2,
+        "seed": 17,
         "points": 15,
         "verdict": 2
        },
@@ -2001,7 +3011,7 @@
         24
        ],
        "show": {
-        "seed": 7,
+        "seed": 6,
         "points": 4,
         "verdict": 4
        },
@@ -2016,7 +3026,7 @@
         24
        ],
        "show": {
-        "seed": 17,
+        "seed": 13,
         "points": 4,
         "verdict": 4
        },
@@ -2041,13 +3051,13 @@
        "counts": [
         0,
         0,
-        7,
-        17,
+        8,
+        16,
         0
        ],
        "show": {
-        "seed": 8,
-        "points": 19,
+        "seed": 13,
+        "points": 17,
         "verdict": 2
        },
        "conquests": 0
@@ -2077,7 +3087,7 @@
        ],
        "show": {
         "seed": 1,
-        "points": 3,
+        "points": 2,
         "verdict": 4
        },
        "conquests": 0
@@ -2087,130 +3097,18 @@
     "builtin-1,6=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 50,
+     "seconds": 38,
      "civs": {
       "1": {
        "counts": [
         0,
         0,
-        7,
-        17,
+        6,
+        18,
         0
        ],
        "show": {
-        "seed": 17,
-        "points": 14,
-        "verdict": 2
-       },
-       "conquests": 0
-      },
-      "2": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 1,
-        "points": 6,
-        "verdict": 4
-       },
-       "conquests": 0
-      },
-      "3": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 1,
-        "points": 3,
-        "verdict": 4
-       },
-       "conquests": 0
-      },
-      "4": {
-       "counts": [
-        0,
-        0,
-        0,
-        23,
-        1
-       ],
-       "show": {
-        "seed": 9,
-        "points": 12,
-        "verdict": 3
-       },
-       "conquests": 0
-      },
-      "5": {
-       "counts": [
-        0,
-        0,
-        0,
-        24,
-        0
-       ],
-       "show": {
-        "seed": 4,
-        "points": 9,
-        "verdict": 3
-       },
-       "conquests": 0
-      },
-      "6": {
-       "counts": [
-        0,
-        0,
-        0,
-        1,
-        23
-       ],
-       "show": {
-        "seed": 3,
-        "points": 12,
-        "verdict": 3
-       },
-       "conquests": 0
-      },
-      "7": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 2,
-        "points": 2,
-        "verdict": 4
-       },
-       "conquests": 0
-      }
-     }
-    },
-    "builtin-1,7=original-units-1": {
-     "games": 24,
-     "faulty": 0,
-     "seconds": 40,
-     "civs": {
-      "1": {
-       "counts": [
-        0,
-        0,
-        9,
-        15,
-        0
-       ],
-       "show": {
-        "seed": 1,
+        "seed": 11,
         "points": 13,
         "verdict": 2
        },
@@ -2225,8 +3123,8 @@
         24
        ],
        "show": {
-        "seed": 7,
-        "points": 6,
+        "seed": 2,
+        "points": 4,
         "verdict": 4
        },
        "conquests": 0
@@ -2255,7 +3153,7 @@
         0
        ],
        "show": {
-        "seed": 3,
+        "seed": 19,
         "points": 11,
         "verdict": 3
        },
@@ -2268,6 +3166,118 @@
         0,
         23,
         1
+       ],
+       "show": {
+        "seed": 13,
+        "points": 9,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        0,
+        0,
+        1,
+        23
+       ],
+       "show": {
+        "seed": 7,
+        "points": 7,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 2,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,7=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 45,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        11,
+        13,
+        0
+       ],
+       "show": {
+        "seed": 4,
+        "points": 13,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 6,
+        "points": 4,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 4,
+        "points": 5,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 11,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        24,
+        0
        ],
        "show": {
         "seed": 1,
@@ -2285,7 +3295,7 @@
         24
        ],
        "show": {
-        "seed": 4,
+        "seed": 1,
         "points": 5,
         "verdict": 4
        },
@@ -2296,13 +3306,13 @@
         0,
         0,
         0,
-        0,
-        24
+        2,
+        22
        ],
        "show": {
-        "seed": 7,
-        "points": 4,
-        "verdict": 4
+        "seed": 13,
+        "points": 7,
+        "verdict": 3
        },
        "conquests": 0
       }
@@ -2344,19 +3354,19 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 54,
+     "seconds": 41,
      "civs": {
       "5": {
        "counts": [
         0,
-        23,
-        1,
+        22,
+        2,
         0,
         0
        ],
        "show": {
         "seed": 1,
-        "points": 16,
+        "points": 17,
         "verdict": 1
        },
        "conquests": 0
@@ -2366,7 +3376,7 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 61,
+     "seconds": 57,
      "civs": {
       "5": {
        "counts": [
@@ -2378,7 +3388,7 @@
        ],
        "show": {
         "seed": 1,
-        "points": 18,
+        "points": 22,
         "verdict": 1
        },
        "conquests": 0
@@ -2388,20 +3398,20 @@
     "builtin-1,5=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 42,
+     "seconds": 60,
      "civs": {
       "5": {
        "counts": [
-        6,
-        18,
+        0,
+        24,
         0,
         0,
         0
        ],
        "show": {
         "seed": 1,
-        "points": 26,
-        "verdict": 0
+        "points": 23,
+        "verdict": 1
        },
        "conquests": 0
       }
@@ -2443,19 +3453,19 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 19,
+     "seconds": 39,
      "civs": {
       "1": {
        "counts": [
         0,
-        2,
+        3,
         8,
-        4,
-        10
+        10,
+        3
        ],
        "show": {
-        "seed": 16,
-        "points": 40,
+        "seed": 3,
+        "points": 37,
         "verdict": 1
        },
        "conquests": 0
@@ -2465,18 +3475,18 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 24,
+     "seconds": 20,
      "civs": {
       "1": {
        "counts": [
         0,
         0,
         0,
-        3,
-        21
+        4,
+        20
        ],
        "show": {
-        "seed": 12,
+        "seed": 24,
         "points": 29,
         "verdict": 3
        },
@@ -2487,19 +3497,19 @@
     "builtin-1,1=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 18,
+     "seconds": 23,
      "civs": {
       "1": {
        "counts": [
-        24,
-        0,
+        21,
+        3,
         0,
         0,
         0
        ],
        "show": {
         "seed": 1,
-        "points": 61,
+        "points": 43,
         "verdict": 0
        },
        "conquests": 0
@@ -2542,19 +3552,19 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 25,
+     "seconds": 20,
      "civs": {
       "1": {
        "counts": [
         0,
-        2,
+        3,
         8,
-        4,
-        10
+        10,
+        3
        ],
        "show": {
-        "seed": 16,
-        "points": 40,
+        "seed": 3,
+        "points": 37,
         "verdict": 1
        },
        "conquests": 0
@@ -2564,18 +3574,18 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 44,
+     "seconds": 11,
      "civs": {
       "1": {
        "counts": [
         0,
         0,
         0,
-        3,
-        21
+        4,
+        20
        ],
        "show": {
-        "seed": 12,
+        "seed": 24,
         "points": 29,
         "verdict": 3
        },
@@ -2586,19 +3596,19 @@
     "builtin-1,1=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 32,
+     "seconds": 14,
      "civs": {
       "1": {
        "counts": [
-        24,
-        0,
+        21,
+        3,
         0,
         0,
         0
        ],
        "show": {
         "seed": 1,
-        "points": 61,
+        "points": 43,
         "verdict": 0
        },
        "conquests": 0
@@ -2641,20 +3651,20 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 24,
+     "seconds": 19,
      "civs": {
       "6": {
        "counts": [
         0,
-        0,
-        7,
-        8,
-        9
+        1,
+        16,
+        2,
+        5
        ],
        "show": {
-        "seed": 9,
-        "points": 42,
-        "verdict": 2
+        "seed": 18,
+        "points": 46,
+        "verdict": 1
        },
        "conquests": 0
       }
@@ -2663,19 +3673,19 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 42,
+     "seconds": 11,
      "civs": {
       "6": {
        "counts": [
         0,
         0,
-        5,
-        19,
+        8,
+        16,
         0
        ],
        "show": {
-        "seed": 23,
-        "points": 45,
+        "seed": 8,
+        "points": 39,
         "verdict": 2
        },
        "conquests": 0
@@ -2685,19 +3695,19 @@
     "builtin-1,6=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 24,
+     "seconds": 14,
      "civs": {
       "6": {
        "counts": [
-        14,
-        10,
+        23,
+        1,
         0,
         0,
         0
        ],
        "show": {
         "seed": 1,
-        "points": 58,
+        "points": 62,
         "verdict": 0
        },
        "conquests": 0
@@ -2747,12 +3757,12 @@
         0,
         0,
         0,
-        5,
-        19
+        1,
+        23
        ],
        "show": {
-        "seed": 4,
-        "points": 35,
+        "seed": 7,
+        "points": 29,
         "verdict": 3
        },
        "conquests": 0
@@ -2762,7 +3772,7 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 41,
+     "seconds": 11,
      "civs": {
       "7": {
        "counts": [
@@ -2773,8 +3783,8 @@
         24
        ],
        "show": {
-        "seed": 9,
-        "points": 12,
+        "seed": 15,
+        "points": 16,
         "verdict": 4
        },
        "conquests": 0
@@ -2784,19 +3794,19 @@
     "builtin-1,7=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 37,
+     "seconds": 18,
      "civs": {
       "7": {
        "counts": [
-        23,
-        1,
+        18,
+        6,
         0,
         0,
         0
        ],
        "show": {
-        "seed": 1,
-        "points": 76,
+        "seed": 2,
+        "points": 77,
         "verdict": 0
        },
        "conquests": 0
@@ -2839,20 +3849,20 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 24,
+     "seconds": 21,
      "civs": {
       "4": {
        "counts": [
         0,
-        0,
-        0,
-        6,
-        18
+        3,
+        1,
+        11,
+        9
        ],
        "show": {
-        "seed": 23,
-        "points": 11,
-        "verdict": 3
+        "seed": 5,
+        "points": 15,
+        "verdict": 1
        },
        "conquests": 0
       }
@@ -2861,19 +3871,19 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 43,
+     "seconds": 12,
      "civs": {
       "4": {
        "counts": [
         0,
-        5,
-        5,
-        12,
-        2
+        10,
+        3,
+        8,
+        3
        ],
        "show": {
-        "seed": 4,
-        "points": 14,
+        "seed": 1,
+        "points": 15,
         "verdict": 1
        },
        "conquests": 0
@@ -2883,19 +3893,19 @@
     "builtin-1,4=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 45,
+     "seconds": 15,
      "civs": {
       "4": {
        "counts": [
-        22,
-        2,
+        21,
+        3,
         0,
         0,
         0
        ],
        "show": {
         "seed": 1,
-        "points": 27,
+        "points": 25,
         "verdict": 0
        },
        "conquests": 0
@@ -2938,20 +3948,20 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 22,
+     "seconds": 20,
      "civs": {
       "5": {
        "counts": [
         0,
         0,
         0,
-        0,
-        24
+        1,
+        23
        ],
        "show": {
-        "seed": 17,
-        "points": 7,
-        "verdict": 4
+        "seed": 1,
+        "points": 8,
+        "verdict": 3
        },
        "conquests": 0
       }
@@ -2960,19 +3970,19 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 43,
+     "seconds": 11,
      "civs": {
       "5": {
        "counts": [
         0,
         0,
         1,
-        1,
-        22
+        3,
+        20
        ],
        "show": {
-        "seed": 4,
-        "points": 10,
+        "seed": 8,
+        "points": 11,
         "verdict": 2
        },
        "conquests": 0
@@ -2982,19 +3992,19 @@
     "builtin-1,5=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 39,
+     "seconds": 13,
      "civs": {
       "5": {
        "counts": [
-        1,
+        2,
         9,
-        8,
-        4,
-        2
+        7,
+        5,
+        1
        ],
        "show": {
-        "seed": 24,
-        "points": 19,
+        "seed": 2,
+        "points": 18,
         "verdict": 0
        },
        "conquests": 0
@@ -3048,8 +4058,8 @@
         24
        ],
        "show": {
-        "seed": 20,
-        "points": 8,
+        "seed": 8,
+        "points": 7,
         "verdict": 4
        },
        "conquests": 0
@@ -3059,7 +4069,7 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 39,
+     "seconds": 13,
      "civs": {
       "3": {
        "counts": [
@@ -3070,8 +4080,8 @@
         24
        ],
        "show": {
-        "seed": 19,
-        "points": 7,
+        "seed": 7,
+        "points": 9,
         "verdict": 4
        },
        "conquests": 0
@@ -3081,19 +4091,19 @@
     "builtin-1,3=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 27,
+     "seconds": 12,
      "civs": {
       "3": {
        "counts": [
-        4,
-        9,
-        3,
+        8,
         7,
-        1
+        7,
+        2,
+        0
        ],
        "show": {
-        "seed": 3,
-        "points": 27,
+        "seed": 4,
+        "points": 22,
         "verdict": 0
        },
        "conquests": 0
@@ -3136,20 +4146,20 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 15,
+     "seconds": 21,
      "civs": {
       "2": {
        "counts": [
         0,
         0,
         0,
-        0,
-        24
+        2,
+        22
        ],
        "show": {
-        "seed": 7,
-        "points": 4,
-        "verdict": 4
+        "seed": 15,
+        "points": 9,
+        "verdict": 3
        },
        "conquests": 0
       }
@@ -3158,20 +4168,20 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 21,
+     "seconds": 13,
      "civs": {
       "2": {
        "counts": [
         0,
         0,
-        1,
-        7,
-        16
+        0,
+        2,
+        22
        ],
        "show": {
-        "seed": 19,
-        "points": 11,
-        "verdict": 2
+        "seed": 11,
+        "points": 8,
+        "verdict": 3
        },
        "conquests": 0
       }
@@ -3180,19 +4190,19 @@
     "builtin-1,2=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 28,
+     "seconds": 19,
      "civs": {
       "2": {
        "counts": [
         2,
+        11,
         6,
-        5,
-        6,
-        5
+        4,
+        1
        ],
        "show": {
-        "seed": 10,
-        "points": 22,
+        "seed": 7,
+        "points": 19,
         "verdict": 0
        },
        "conquests": 0
@@ -3266,19 +4276,19 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 10,
+     "seconds": 12,
      "civs": {
       "6": {
        "counts": [
-        9,
-        14,
-        0,
+        6,
+        15,
+        2,
         1,
         0
        ],
        "show": {
         "seed": 3,
-        "points": 35,
+        "points": 31,
         "verdict": 0
        },
        "conquests": 0
@@ -3288,7 +4298,7 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 17,
+     "seconds": 10,
      "civs": {
       "6": {
        "counts": [
@@ -3310,7 +4320,7 @@
     "builtin-1,6=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 7,
+     "seconds": 8,
      "civs": {
       "6": {
        "counts": [
@@ -3322,11 +4332,11 @@
        ],
        "show": {
         "seed": 1,
-        "points": 50,
+        "points": 51,
         "verdict": 0,
-        "conquest": 119
+        "conquest": 85
        },
-       "conquests": 17
+       "conquests": 15
       }
      }
     }
@@ -3418,7 +4428,7 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 14,
+     "seconds": 8,
      "civs": {
       "5": {
        "counts": [
@@ -3429,7 +4439,7 @@
         23
        ],
        "show": {
-        "seed": 12,
+        "seed": 5,
         "points": 31,
         "verdict": 2
        },
@@ -3440,7 +4450,7 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 74,
+     "seconds": 14,
      "civs": {
       "5": {
        "counts": [
@@ -3462,15 +4472,15 @@
     "builtin-1,5=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 24,
+     "seconds": 13,
      "civs": {
       "5": {
        "counts": [
-        24,
+        22,
         0,
         0,
-        0,
-        0
+        1,
+        1
        ],
        "show": {
         "seed": 1,
@@ -3768,14 +4778,14 @@
       "6": {
        "counts": [
         0,
-        6,
-        3,
-        8,
-        7
+        15,
+        1,
+        2,
+        6
        ],
        "show": {
         "seed": 1,
-        "points": 12,
+        "points": 15,
         "verdict": 1
        },
        "conquests": 0
@@ -3785,7 +4795,7 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 5,
+     "seconds": 7,
      "civs": {
       "6": {
        "counts": [
@@ -3807,7 +4817,7 @@
     "builtin-1,6=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 6,
+     "seconds": 7,
      "civs": {
       "6": {
        "counts": [
@@ -3818,7 +4828,7 @@
         0
        ],
        "show": {
-        "seed": 7,
+        "seed": 14,
         "points": 24,
         "verdict": 0
        },
@@ -3862,18 +4872,18 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 30,
+     "seconds": 26,
      "civs": {
       "1": {
        "counts": [
         0,
         0,
-        2,
-        16,
-        6
+        3,
+        18,
+        3
        ],
        "show": {
-        "seed": 5,
+        "seed": 1,
         "points": 42,
         "verdict": 2
        },
@@ -3884,11 +4894,11 @@
         0,
         0,
         0,
-        2,
-        22
+        3,
+        21
        ],
        "show": {
-        "seed": 13,
+        "seed": 7,
         "points": 27,
         "verdict": 3
        },
@@ -3903,8 +4913,8 @@
         23
        ],
        "show": {
-        "seed": 18,
-        "points": 31,
+        "seed": 4,
+        "points": 26,
         "verdict": 3
        },
        "conquests": 0
@@ -3912,13 +4922,13 @@
       "4": {
        "counts": [
         0,
-        5,
-        16,
         3,
+        17,
+        4,
         0
        ],
        "show": {
-        "seed": 2,
+        "seed": 1,
         "points": 45,
         "verdict": 1
        },
@@ -3926,31 +4936,31 @@
       },
       "5": {
        "counts": [
-        2,
-        9,
+        0,
+        3,
+        14,
         7,
-        6,
         0
        ],
        "show": {
-        "seed": 12,
-        "points": 64,
-        "verdict": 0
+        "seed": 8,
+        "points": 55,
+        "verdict": 1
        },
        "conquests": 0
       },
       "6": {
        "counts": [
         0,
-        0,
-        9,
-        13,
-        2
+        2,
+        14,
+        8,
+        0
        ],
        "show": {
-        "seed": 1,
-        "points": 40,
-        "verdict": 2
+        "seed": 12,
+        "points": 45,
+        "verdict": 1
        },
        "conquests": 0
       },
@@ -3958,13 +4968,13 @@
        "counts": [
         0,
         1,
-        4,
-        13,
-        6
+        3,
+        11,
+        9
        ],
        "show": {
-        "seed": 11,
-        "points": 47,
+        "seed": 9,
+        "points": 46,
         "verdict": 1
        },
        "conquests": 0
@@ -3974,39 +4984,9 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 24,
+     "seconds": 25,
      "civs": {
       "1": {
-       "counts": [
-        0,
-        0,
-        0,
-        1,
-        23
-       ],
-       "show": {
-        "seed": 6,
-        "points": 27,
-        "verdict": 3
-       },
-       "conquests": 0
-      },
-      "2": {
-       "counts": [
-        0,
-        0,
-        6,
-        17,
-        1
-       ],
-       "show": {
-        "seed": 22,
-        "points": 41,
-        "verdict": 2
-       },
-       "conquests": 0
-      },
-      "3": {
        "counts": [
         0,
         0,
@@ -4015,9 +4995,151 @@
         24
        ],
        "show": {
-        "seed": 19,
-        "points": 24,
+        "seed": 9,
+        "points": 25,
         "verdict": 4
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        1,
+        7,
+        11,
+        5
+       ],
+       "show": {
+        "seed": 16,
+        "points": 45,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        2,
+        22
+       ],
+       "show": {
+        "seed": 9,
+        "points": 29,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        1,
+        9,
+        10,
+        4
+       ],
+       "show": {
+        "seed": 5,
+        "points": 49,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 10,
+        "points": 20,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        1,
+        5,
+        10,
+        8,
+        0
+       ],
+       "show": {
+        "seed": 21,
+        "points": 60,
+        "verdict": 0
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 1,
+        "points": 21,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,1=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 27,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 3,
+        "points": 25,
+        "verdict": 4
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        1,
+        7,
+        15,
+        1
+       ],
+       "show": {
+        "seed": 2,
+        "points": 47,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        3,
+        21
+       ],
+       "show": {
+        "seed": 18,
+        "points": 34,
+        "verdict": 3
        },
        "conquests": 0
       },
@@ -4025,13 +5147,13 @@
        "counts": [
         0,
         0,
-        5,
-        17,
-        2
+        8,
+        15,
+        1
        ],
        "show": {
-        "seed": 11,
-        "points": 39,
+        "seed": 21,
+        "points": 43,
         "verdict": 2
        },
        "conquests": 0
@@ -4045,8 +5167,8 @@
         24
        ],
        "show": {
-        "seed": 24,
-        "points": 15,
+        "seed": 12,
+        "points": 13,
         "verdict": 4
        },
        "conquests": 0
@@ -4054,14 +5176,14 @@
       "6": {
        "counts": [
         0,
-        4,
         15,
-        5,
+        8,
+        1,
         0
        ],
        "show": {
-        "seed": 1,
-        "points": 56,
+        "seed": 4,
+        "points": 46,
         "verdict": 1
        },
        "conquests": 0
@@ -4075,120 +5197,8 @@
         24
        ],
        "show": {
-        "seed": 5,
-        "points": 18,
-        "verdict": 4
-       },
-       "conquests": 0
-      }
-     }
-    },
-    "builtin-1,1=original-units-1": {
-     "games": 24,
-     "faulty": 0,
-     "seconds": 30,
-     "civs": {
-      "1": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 4,
-        "points": 25,
-        "verdict": 4
-       },
-       "conquests": 0
-      },
-      "2": {
-       "counts": [
-        0,
-        0,
-        6,
-        16,
-        2
-       ],
-       "show": {
-        "seed": 11,
-        "points": 43,
-        "verdict": 2
-       },
-       "conquests": 0
-      },
-      "3": {
-       "counts": [
-        0,
-        0,
-        1,
-        1,
-        22
-       ],
-       "show": {
-        "seed": 4,
-        "points": 37,
-        "verdict": 2
-       },
-       "conquests": 0
-      },
-      "4": {
-       "counts": [
-        0,
-        0,
-        7,
-        14,
-        3
-       ],
-       "show": {
-        "seed": 18,
-        "points": 44,
-        "verdict": 2
-       },
-       "conquests": 0
-      },
-      "5": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 8,
-        "points": 18,
-        "verdict": 4
-       },
-       "conquests": 0
-      },
-      "6": {
-       "counts": [
-        1,
-        10,
-        10,
-        3,
-        0
-       ],
-       "show": {
-        "seed": 19,
-        "points": 62,
-        "verdict": 0
-       },
-       "conquests": 0
-      },
-      "7": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
         "seed": 1,
-        "points": 15,
+        "points": 18,
         "verdict": 4
        },
        "conquests": 0
@@ -4198,7 +5208,7 @@
     "builtin-1,2=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 29,
+     "seconds": 26,
      "civs": {
       "1": {
        "counts": [
@@ -4209,7 +5219,7 @@
         24
        ],
        "show": {
-        "seed": 15,
+        "seed": 7,
         "points": 25,
         "verdict": 4
        },
@@ -4219,14 +5229,14 @@
        "counts": [
         0,
         0,
-        0,
+        3,
         9,
-        15
+        12
        ],
        "show": {
-        "seed": 20,
-        "points": 35,
-        "verdict": 3
+        "seed": 2,
+        "points": 38,
+        "verdict": 2
        },
        "conquests": 0
       },
@@ -4235,13 +5245,13 @@
         0,
         0,
         0,
-        2,
-        22
+        0,
+        24
        ],
        "show": {
-        "seed": 3,
-        "points": 29,
-        "verdict": 3
+        "seed": 14,
+        "points": 23,
+        "verdict": 4
        },
        "conquests": 0
       },
@@ -4249,12 +5259,12 @@
        "counts": [
         0,
         0,
-        7,
-        11,
-        6
+        8,
+        13,
+        3
        ],
        "show": {
-        "seed": 17,
+        "seed": 21,
         "points": 42,
         "verdict": 2
        },
@@ -4265,28 +5275,28 @@
         0,
         0,
         0,
-        2,
-        22
+        3,
+        21
        ],
        "show": {
-        "seed": 10,
-        "points": 26,
+        "seed": 18,
+        "points": 32,
         "verdict": 3
        },
        "conquests": 0
       },
       "6": {
        "counts": [
-        2,
-        16,
-        4,
+        0,
+        15,
+        7,
         2,
         0
        ],
        "show": {
-        "seed": 6,
-        "points": 61,
-        "verdict": 0
+        "seed": 1,
+        "points": 50,
+        "verdict": 1
        },
        "conquests": 0
       },
@@ -4299,7 +5309,7 @@
         24
        ],
        "show": {
-        "seed": 12,
+        "seed": 2,
         "points": 18,
         "verdict": 4
        },
@@ -4321,8 +5331,8 @@
         17
        ],
        "show": {
-        "seed": 24,
-        "points": 31,
+        "seed": 1,
+        "points": 32,
         "verdict": 3
        },
        "conquests": 0
@@ -4331,13 +5341,13 @@
        "counts": [
         0,
         0,
-        6,
-        15,
-        3
+        8,
+        14,
+        2
        ],
        "show": {
-        "seed": 20,
-        "points": 40,
+        "seed": 8,
+        "points": 42,
         "verdict": 2
        },
        "conquests": 0
@@ -4347,12 +5357,12 @@
         0,
         0,
         0,
-        2,
-        22
+        1,
+        23
        ],
        "show": {
-        "seed": 20,
-        "points": 27,
+        "seed": 9,
+        "points": 28,
         "verdict": 3
        },
        "conquests": 0
@@ -4361,13 +5371,13 @@
        "counts": [
         0,
         0,
-        1,
-        11,
-        12
+        3,
+        13,
+        8
        ],
        "show": {
-        "seed": 11,
-        "points": 36,
+        "seed": 12,
+        "points": 41,
         "verdict": 2
        },
        "conquests": 0
@@ -4381,8 +5391,8 @@
         24
        ],
        "show": {
-        "seed": 8,
-        "points": 19,
+        "seed": 7,
+        "points": 18,
         "verdict": 4
        },
        "conquests": 0
@@ -4390,13 +5400,13 @@
       "6": {
        "counts": [
         0,
-        10,
-        11,
-        3,
+        2,
+        16,
+        6,
         0
        ],
        "show": {
-        "seed": 3,
+        "seed": 5,
         "points": 47,
         "verdict": 1
        },
@@ -4411,8 +5421,8 @@
         24
        ],
        "show": {
-        "seed": 9,
-        "points": 19,
+        "seed": 19,
+        "points": 21,
         "verdict": 4
        },
        "conquests": 0
@@ -4422,19 +5432,19 @@
     "builtin-1,4=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 26,
+     "seconds": 28,
      "civs": {
       "1": {
        "counts": [
         0,
         0,
         0,
-        2,
-        22
+        1,
+        23
        ],
        "show": {
-        "seed": 5,
-        "points": 31,
+        "seed": 19,
+        "points": 26,
         "verdict": 3
        },
        "conquests": 0
@@ -4442,14 +5452,14 @@
       "2": {
        "counts": [
         0,
-        1,
-        4,
-        19,
-        0
+        2,
+        3,
+        16,
+        3
        ],
        "show": {
-        "seed": 1,
-        "points": 49,
+        "seed": 8,
+        "points": 46,
         "verdict": 1
        },
        "conquests": 0
@@ -4459,11 +5469,11 @@
         0,
         0,
         0,
-        4,
-        20
+        3,
+        21
        ],
        "show": {
-        "seed": 3,
+        "seed": 24,
         "points": 32,
         "verdict": 3
        },
@@ -4473,13 +5483,13 @@
        "counts": [
         0,
         0,
-        7,
-        17,
+        8,
+        16,
         0
        ],
        "show": {
-        "seed": 18,
-        "points": 42,
+        "seed": 5,
+        "points": 39,
         "verdict": 2
        },
        "conquests": 0
@@ -4493,8 +5503,8 @@
         24
        ],
        "show": {
-        "seed": 5,
-        "points": 13,
+        "seed": 9,
+        "points": 14,
         "verdict": 4
        },
        "conquests": 0
@@ -4502,14 +5512,14 @@
       "6": {
        "counts": [
         0,
-        7,
-        12,
+        8,
+        11,
         4,
         1
        ],
        "show": {
-        "seed": 9,
-        "points": 46,
+        "seed": 1,
+        "points": 50,
         "verdict": 1
        },
        "conquests": 0
@@ -4523,8 +5533,8 @@
         24
        ],
        "show": {
-        "seed": 4,
-        "points": 18,
+        "seed": 1,
+        "points": 15,
         "verdict": 4
        },
        "conquests": 0
@@ -4534,7 +5544,7 @@
     "builtin-1,5=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 33,
+     "seconds": 31,
      "civs": {
       "1": {
        "counts": [
@@ -4545,8 +5555,8 @@
         23
        ],
        "show": {
-        "seed": 11,
-        "points": 28,
+        "seed": 6,
+        "points": 27,
         "verdict": 3
        },
        "conquests": 0
@@ -4556,17 +5566,159 @@
         0,
         0,
         0,
-        12,
-        12
+        6,
+        18
        ],
        "show": {
-        "seed": 9,
-        "points": 32,
+        "seed": 10,
+        "points": 34,
         "verdict": 3
        },
        "conquests": 0
       },
       "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        1,
+        23
+       ],
+       "show": {
+        "seed": 10,
+        "points": 26,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        9,
+        12,
+        3
+       ],
+       "show": {
+        "seed": 2,
+        "points": 44,
+        "verdict": 2
+       },
+       "conquests": 0
+      },
+      "5": {
+       "counts": [
+        0,
+        0,
+        0,
+        9,
+        15
+       ],
+       "show": {
+        "seed": 1,
+        "points": 32,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "6": {
+       "counts": [
+        0,
+        5,
+        11,
+        7,
+        1
+       ],
+       "show": {
+        "seed": 10,
+        "points": 53,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "7": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 8,
+        "points": 18,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,6=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 27,
+     "civs": {
+      "1": {
+       "counts": [
+        0,
+        0,
+        0,
+        11,
+        13
+       ],
+       "show": {
+        "seed": 4,
+        "points": 34,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "2": {
+       "counts": [
+        0,
+        4,
+        9,
+        9,
+        2
+       ],
+       "show": {
+        "seed": 3,
+        "points": 46,
+        "verdict": 1
+       },
+       "conquests": 0
+      },
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        2,
+        22
+       ],
+       "show": {
+        "seed": 10,
+        "points": 29,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "4": {
+       "counts": [
+        0,
+        0,
+        0,
+        19,
+        5
+       ],
+       "show": {
+        "seed": 16,
+        "points": 35,
+        "verdict": 3
+       },
+       "conquests": 0
+      },
+      "5": {
        "counts": [
         0,
         0,
@@ -4581,158 +5733,16 @@
        },
        "conquests": 0
       },
-      "4": {
-       "counts": [
-        0,
-        0,
-        5,
-        16,
-        3
-       ],
-       "show": {
-        "seed": 23,
-        "points": 42,
-        "verdict": 2
-       },
-       "conquests": 0
-      },
-      "5": {
-       "counts": [
-        0,
-        0,
-        1,
-        4,
-        19
-       ],
-       "show": {
-        "seed": 2,
-        "points": 37,
-        "verdict": 2
-       },
-       "conquests": 0
-      },
       "6": {
        "counts": [
         0,
-        2,
-        14,
-        8,
+        0,
+        13,
+        11,
         0
-       ],
-       "show": {
-        "seed": 10,
-        "points": 47,
-        "verdict": 1
-       },
-       "conquests": 0
-      },
-      "7": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 20,
-        "points": 18,
-        "verdict": 4
-       },
-       "conquests": 0
-      }
-     }
-    },
-    "builtin-1,6=original-units-1": {
-     "games": 24,
-     "faulty": 0,
-     "seconds": 28,
-     "civs": {
-      "1": {
-       "counts": [
-        0,
-        0,
-        1,
-        10,
-        13
        ],
        "show": {
         "seed": 6,
-        "points": 43,
-        "verdict": 2
-       },
-       "conquests": 0
-      },
-      "2": {
-       "counts": [
-        0,
-        1,
-        11,
-        12,
-        0
-       ],
-       "show": {
-        "seed": 19,
-        "points": 48,
-        "verdict": 1
-       },
-       "conquests": 0
-      },
-      "3": {
-       "counts": [
-        0,
-        0,
-        0,
-        3,
-        21
-       ],
-       "show": {
-        "seed": 7,
-        "points": 29,
-        "verdict": 3
-       },
-       "conquests": 0
-      },
-      "4": {
-       "counts": [
-        0,
-        0,
-        2,
-        15,
-        7
-       ],
-       "show": {
-        "seed": 15,
-        "points": 42,
-        "verdict": 2
-       },
-       "conquests": 0
-      },
-      "5": {
-       "counts": [
-        0,
-        0,
-        0,
-        0,
-        24
-       ],
-       "show": {
-        "seed": 18,
-        "points": 22,
-        "verdict": 4
-       },
-       "conquests": 0
-      },
-      "6": {
-       "counts": [
-        0,
-        0,
-        8,
-        16,
-        0
-       ],
-       "show": {
-        "seed": 12,
         "points": 40,
         "verdict": 2
        },
@@ -4747,7 +5757,7 @@
         24
        ],
        "show": {
-        "seed": 4,
+        "seed": 13,
         "points": 24,
         "verdict": 4
        },
@@ -4758,19 +5768,19 @@
     "builtin-1,7=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 38,
+     "seconds": 29,
      "civs": {
       "1": {
        "counts": [
         0,
         0,
         0,
-        1,
-        23
+        3,
+        21
        ],
        "show": {
         "seed": 2,
-        "points": 27,
+        "points": 32,
         "verdict": 3
        },
        "conquests": 0
@@ -4779,13 +5789,13 @@
        "counts": [
         0,
         0,
-        5,
-        17,
+        7,
+        15,
         2
        ],
        "show": {
-        "seed": 23,
-        "points": 41,
+        "seed": 14,
+        "points": 43,
         "verdict": 2
        },
        "conquests": 0
@@ -4795,12 +5805,12 @@
         0,
         0,
         2,
-        3,
-        19
+        5,
+        17
        ],
        "show": {
-        "seed": 7,
-        "points": 44,
+        "seed": 6,
+        "points": 36,
         "verdict": 2
        },
        "conquests": 0
@@ -4808,15 +5818,15 @@
       "4": {
        "counts": [
         0,
-        0,
-        6,
-        13,
-        5
+        1,
+        3,
+        12,
+        8
        ],
        "show": {
-        "seed": 10,
-        "points": 40,
-        "verdict": 2
+        "seed": 13,
+        "points": 45,
+        "verdict": 1
        },
        "conquests": 0
       },
@@ -4829,7 +5839,7 @@
         24
        ],
        "show": {
-        "seed": 2,
+        "seed": 19,
         "points": 15,
         "verdict": 4
        },
@@ -4838,14 +5848,14 @@
       "6": {
        "counts": [
         0,
-        10,
-        12,
-        2,
+        5,
+        14,
+        5,
         0
        ],
        "show": {
-        "seed": 2,
-        "points": 48,
+        "seed": 1,
+        "points": 49,
         "verdict": 1
        },
        "conquests": 0
@@ -4859,8 +5869,8 @@
         24
        ],
        "show": {
-        "seed": 16,
-        "points": 9,
+        "seed": 9,
+        "points": 15,
         "verdict": 4
        },
        "conquests": 0
@@ -4993,20 +6003,20 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 4,
+     "seconds": 2,
      "civs": {
       "6": {
        "counts": [
         0,
-        0,
-        8,
-        16,
-        0
+        1,
+        11,
+        10,
+        2
        ],
        "show": {
-        "seed": 20,
-        "points": 23,
-        "verdict": 2
+        "seed": 8,
+        "points": 29,
+        "verdict": 1
        },
        "conquests": 0
       }
@@ -5015,7 +6025,7 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 22,
+     "seconds": 5,
      "civs": {
       "6": {
        "counts": [
@@ -5037,19 +6047,19 @@
     "builtin-1,6=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 8,
+     "seconds": 3,
      "civs": {
       "6": {
        "counts": [
-        14,
-        10,
+        6,
+        18,
         0,
         0,
         0
        ],
        "show": {
-        "seed": 1,
-        "points": 31,
+        "seed": 6,
+        "points": 32,
         "verdict": 0
        },
        "conquests": 0
@@ -5092,19 +6102,19 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 21,
+     "seconds": 10,
      "civs": {
       "3": {
        "counts": [
         0,
         0,
-        3,
-        21,
+        2,
+        22,
         0
        ],
        "show": {
-        "seed": 15,
-        "points": 17,
+        "seed": 7,
+        "points": 16,
         "verdict": 2
        },
        "conquests": 0
@@ -5114,7 +6124,7 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 67,
+     "seconds": 18,
      "civs": {
       "3": {
        "counts": [
@@ -5136,7 +6146,7 @@
     "builtin-1,3=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 37,
+     "seconds": 22,
      "civs": {
       "3": {
        "counts": [
@@ -5148,7 +6158,7 @@
        ],
        "show": {
         "seed": 1,
-        "points": 39,
+        "points": 32,
         "verdict": 1
        },
        "conquests": 0
@@ -5223,29 +6233,7 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 77,
-     "civs": {
-      "3": {
-       "counts": [
-        0,
-        22,
-        2,
-        0,
-        0
-       ],
-       "show": {
-        "seed": 1,
-        "points": 66,
-        "verdict": 1
-       },
-       "conquests": 0
-      }
-     }
-    },
-    "builtin-1": {
-     "games": 24,
-     "faulty": 0,
-     "seconds": 90,
+     "seconds": 69,
      "civs": {
       "3": {
        "counts": [
@@ -5256,8 +6244,30 @@
         0
        ],
        "show": {
-        "seed": 1,
+        "seed": 3,
         "points": 55,
+        "verdict": 1
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 59,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        10,
+        14,
+        0,
+        0
+       ],
+       "show": {
+        "seed": 1,
+        "points": 51,
         "verdict": 1
        },
        "conquests": 0
@@ -5267,7 +6277,7 @@
     "builtin-1,3=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 66,
+     "seconds": 74,
      "civs": {
       "3": {
        "counts": [
@@ -5279,7 +6289,7 @@
        ],
        "show": {
         "seed": 1,
-        "points": 79,
+        "points": 80,
         "verdict": 1
        },
        "conquests": 0
@@ -5322,26 +6332,26 @@
      "civs": {
       "5": {
        "counts": [
-        2,
-        2,
+        5,
+        1,
+        1,
         0,
-        0,
-        20
+        17
        ],
        "show": {
-        "seed": 12,
+        "seed": 1,
         "points": 28,
         "verdict": 0
        },
        "conquests": 0
       }
      },
-     "nobody": 20
+     "nobody": 17
     },
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 2,
+     "seconds": 3,
      "civs": {
       "5": {
        "counts": [
@@ -5368,20 +6378,20 @@
       "5": {
        "counts": [
         2,
-        5,
+        3,
         0,
         0,
-        17
+        19
        ],
        "show": {
-        "seed": 7,
+        "seed": 2,
         "points": 28,
         "verdict": 0
        },
        "conquests": 0
       }
      },
-     "nobody": 17
+     "nobody": 19
     }
    },
    "faulty": {}
@@ -5440,20 +6450,20 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 16,
+     "seconds": 7,
      "civs": {
       "5": {
        "counts": [
         0,
         0,
         0,
-        0,
-        24
+        1,
+        23
        ],
        "show": {
-        "seed": 2,
-        "points": 32,
-        "verdict": 4
+        "seed": 12,
+        "points": 34,
+        "verdict": 3
        },
        "conquests": 0
       }
@@ -5462,7 +6472,7 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 23,
+     "seconds": 5,
      "civs": {
       "5": {
        "counts": [
@@ -5484,18 +6494,18 @@
     "builtin-1,5=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 13,
+     "seconds": 7,
      "civs": {
       "5": {
        "counts": [
         0,
-        18,
-        6,
+        19,
+        5,
         0,
         0
        ],
        "show": {
-        "seed": 2,
+        "seed": 3,
         "points": 50,
         "verdict": 1
        },
@@ -5570,18 +6580,18 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 21,
+     "seconds": 23,
      "civs": {
       "5": {
        "counts": [
         0,
-        18,
-        6,
+        19,
+        5,
         0,
         0
        ],
        "show": {
-        "seed": 1,
+        "seed": 2,
         "points": 22,
         "verdict": 1
        },
@@ -5592,7 +6602,7 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 17,
+     "seconds": 14,
      "civs": {
       "5": {
        "counts": [
@@ -5614,12 +6624,12 @@
     "builtin-1,5=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 18,
+     "seconds": 16,
      "civs": {
       "5": {
        "counts": [
-        20,
-        4,
+        18,
+        6,
         0,
         0,
         0
@@ -5701,19 +6711,19 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 26,
+     "seconds": 12,
      "civs": {
       "3": {
        "counts": [
         0,
         0,
-        6,
-        14,
+        3,
+        17,
         4
        ],
        "show": {
-        "seed": 18,
-        "points": 41,
+        "seed": 14,
+        "points": 40,
         "verdict": 2
        },
        "conquests": 0
@@ -5723,7 +6733,7 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 44,
+     "seconds": 10,
      "civs": {
       "3": {
        "counts": [
@@ -5745,19 +6755,19 @@
     "builtin-1,3=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 28,
+     "seconds": 15,
      "civs": {
       "3": {
        "counts": [
         0,
-        9,
-        15,
+        17,
+        7,
         0,
         0
        ],
        "show": {
         "seed": 1,
-        "points": 55,
+        "points": 57,
         "verdict": 1
        },
        "conquests": 0
@@ -5800,7 +6810,7 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 19,
+     "seconds": 13,
      "civs": {
       "3": {
        "counts": [
@@ -5811,8 +6821,8 @@
         0
        ],
        "show": {
-        "seed": 9,
-        "points": 23,
+        "seed": 17,
+        "points": 24,
         "verdict": 2
        },
        "conquests": 0
@@ -5822,7 +6832,7 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 45,
+     "seconds": 10,
      "civs": {
       "3": {
        "counts": [
@@ -5844,19 +6854,19 @@
     "builtin-1,3=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 28,
+     "seconds": 11,
      "civs": {
       "3": {
        "counts": [
         0,
-        23,
-        1,
+        20,
+        4,
         0,
         0
        ],
        "show": {
         "seed": 1,
-        "points": 37,
+        "points": 38,
         "verdict": 1
        },
        "conquests": 0
@@ -5931,19 +6941,19 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 78,
+     "seconds": 16,
      "civs": {
       "3": {
        "counts": [
         0,
         0,
         0,
-        10,
-        14
+        2,
+        22
        ],
        "show": {
-        "seed": 4,
-        "points": 52,
+        "seed": 15,
+        "points": 44,
         "verdict": 3
        },
        "conquests": 0
@@ -5953,20 +6963,20 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 84,
+     "seconds": 16,
      "civs": {
       "3": {
        "counts": [
         0,
         0,
         0,
-        0,
-        24
+        1,
+        23
        ],
        "show": {
         "seed": 4,
-        "points": 36,
-        "verdict": 4
+        "points": 42,
+        "verdict": 3
        },
        "conquests": 0
       }
@@ -5975,19 +6985,19 @@
     "builtin-1,3=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 67,
+     "seconds": 16,
      "civs": {
       "3": {
        "counts": [
         0,
         4,
-        19,
-        1,
+        20,
+        0,
         0
        ],
        "show": {
-        "seed": 2,
-        "points": 79,
+        "seed": 4,
+        "points": 77,
         "verdict": 1
        },
        "conquests": 0
@@ -6026,7 +7036,74 @@
     "6": "Entente cordiale",
     "7": "Italy"
    },
-   "results": {},
+   "results": {
+    "original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 35,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 3,
+        "points": 30,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 25,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        24
+       ],
+       "show": {
+        "seed": 14,
+        "points": 29,
+        "verdict": 4
+       },
+       "conquests": 0
+      }
+     }
+    },
+    "builtin-1,3=original-units-1": {
+     "games": 24,
+     "faulty": 0,
+     "seconds": 23,
+     "civs": {
+      "3": {
+       "counts": [
+        0,
+        0,
+        9,
+        15,
+        0
+       ],
+       "show": {
+        "seed": 16,
+        "points": 71,
+        "verdict": 2
+       },
+       "conquests": 0
+      }
+     }
+    }
+   },
    "faulty": {}
   },
   {
@@ -6272,14 +7349,14 @@
      "civs": {
       "5": {
        "counts": [
-        6,
-        7,
+        8,
+        4,
         0,
-        3,
-        8
+        2,
+        10
        ],
        "show": {
-        "seed": 3,
+        "seed": 2,
         "points": 9,
         "verdict": 0
        },
@@ -6367,19 +7444,19 @@
     "original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 11,
+     "seconds": 9,
      "civs": {
       "5": {
        "counts": [
-        11,
-        12,
+        15,
+        8,
         0,
         1,
         0
        ],
        "show": {
-        "seed": 3,
-        "points": 21,
+        "seed": 2,
+        "points": 20,
         "verdict": 0
        },
        "conquests": 0
@@ -6389,7 +7466,7 @@
     "builtin-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 56,
+     "seconds": 64,
      "civs": {
       "5": {
        "counts": [
@@ -6411,7 +7488,7 @@
     "builtin-1,5=original-units-1": {
      "games": 24,
      "faulty": 0,
-     "seconds": 27,
+     "seconds": 22,
      "civs": {
       "5": {
        "counts": [
@@ -6423,9 +7500,8 @@
        ],
        "show": {
         "seed": 1,
-        "points": 34,
-        "verdict": 0,
-        "conquest": 25
+        "points": 35,
+        "verdict": 0
        },
        "conquests": 10
       }

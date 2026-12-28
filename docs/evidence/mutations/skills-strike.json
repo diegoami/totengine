@@ -1,0 +1,10 @@
+[
+ ["any chance", "if chance >= self.least && worth > 0. {", "if worth > -9e9 {"],
+ ["friends are struck", "if Self::friend(obs, d.owner) {", "if false {"],
+ ["a fighter has no way home", "1 => there.checked_add(1)?.checked_add(back)? <= moves,", "1 => there < moves,"],
+ ["a carrier is no home", "all.extend(ships.map(|u| (u.x, u.y)));", "let _ = ships.count();"],
+ ["a refused step again", "self.closed.insert(to);", "let _ = to;"],
+ ["a fighter takes cities", "if seen && kind.range == 0 {", "if seen {"],
+ ["nobody takes a city", "offer(1000. + points, tile, Aim::Take(target, c.index));", "let _ = (points, tile, c.index, Aim::Take(target, 0));"],
+ ["nobody flies home", "        self.go_home(obs, u, bases)\n", "        None\n"]
+]

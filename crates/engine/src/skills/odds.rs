@@ -2,13 +2,16 @@
 //!
 //! Counted as the engine fights ([`crate::combat::resolve`]), round by round and without a throw of dice, from what the
 //! civ sees. Damage and walls are in [`Closer`]: a player that does not ask for it ([`Player::looks_closer`]) counts
-//! every unit whole and every city open. Covered are attacks by land. Not covered: aircraft that rise to meet an
-//! attacker, types that are strong against aircraft or riders, batteries and coastal fortresses.
+//! every unit whole and every city open. Covered are attacks by land and by aircraft. Not covered: types that are strong
+//! against riders, coastal fortresses, and batteries against aircraft, which nobody sees from outside.
 //!
 //! [`Closer`]: crate::player::Closer
 //! [`Player::looks_closer`]: crate::player::Player::looks_closer
 
-use crate::combat::{FLAG_NEGATES_WALLS, FLAG_ONE_SHOT};
+use crate::combat::{
+    battle_firepower, DOMAIN_AIR, DOMAIN_SEA, FLAG_AEGIS, FLAG_CAN_ATTACK_AIR, FLAG_NEGATES_WALLS,
+    FLAG_ONE_SHOT,
+};
 use crate::founding::ROLE_SETTLE;
 use crate::player::{CityView, Observation, UnitView};
 use tot_kit::Rules;
@@ -27,6 +30,9 @@ pub(crate) struct Kind {
     pub(crate) moves: i32,
     pub(crate) cost: i32,
     pub(crate) role: u8,
+    /// Turns aloft; none for a helicopter.
+    pub(crate) range: u8,
+    flags: u32,
     /// Used up by its attack.
     pub(crate) one_shot: bool,
     /// City walls do not help against it.
@@ -65,6 +71,8 @@ impl Odds {
                 moves: byte(rules.unit_move(t)),
                 cost: byte(rules.unit_cost(t)).max(1),
                 role: rules.unit_role(t).unwrap_or(0),
+                range: byte(rules.unit_range(t)) as u8,
+                flags,
                 one_shot: flags & FLAG_ONE_SHOT != 0,
                 past_walls: flags & FLAG_NEGATES_WALLS != 0,
             }
@@ -81,7 +89,6 @@ impl Odds {
     }
 
     /// The chance of `a`, of 1, to beat `d` where it stands. `from` is the tile it attacks from, if not its own.
-    #[allow(dead_code)] // For the characters.
     pub(crate) fn chance(
         &self,
         obs: &Observation,
@@ -93,7 +100,6 @@ impl Odds {
     }
 
     /// The foreigner who would defend the tile against `a`.
-    #[allow(dead_code)] // For the characters.
     pub(crate) fn defender<'a>(
         &self,
         obs: &'a Observation,
@@ -117,9 +123,10 @@ impl Odds {
         city: Option<&CityView>,
     ) -> Option<&'a UnitView> {
         there.max_by_key(|u| {
-            let hits = self.kind(u).hits;
-            self.strength(obs, u, city, self.kind(a)) * (hits - Self::damage(obs, u.index)).max(1)
-                / hits
+            let (hits, by) = (self.kind(u).hits, self.kind(a));
+            let rated =
+                self.strength(obs, u, city, by) * (hits - Self::damage(obs, u.index)).max(1) / hits;
+            rated * Self::rises(self.kind(u), city.is_some(), by)
         })
     }
 
@@ -140,6 +147,9 @@ impl Odds {
         attack = attack * (a.moves_left as i32).min(part) / part;
         let defense = self.strength(obs, d, city, ka);
         let left = |k: &Kind, u: &UnitView| k.hits - Self::damage(obs, u.index);
+        if ka.domain == DOMAIN_AIR {
+            return self.aloft(obs, (a, d), attack, defense, (left(ka, a), left(kd, d)));
+        }
         Self::battle(ka, kd, attack, defense, (left(ka, a), left(kd, d)))
     }
 
@@ -195,6 +205,58 @@ impl Odds {
             d += d / 2;
         }
         d
+    }
+
+    /// How much sooner a unit is the one that meets an attacker from the air (`0x53fa30`).
+    fn rises(k: &Kind, in_city: bool, by: &Kind) -> i32 {
+        if by.domain != DOMAIN_AIR {
+            return 1;
+        }
+        let flies = |k: &Kind| k.flags & FLAG_CAN_ATTACK_AIR != 0;
+        let mut times = 1;
+        if k.flags & FLAG_AEGIS != 0 {
+            times *= if by.one_shot { 5 } else { 3 };
+        }
+        if flies(k) && flies(by) {
+            times *= 2;
+        }
+        if k.domain == DOMAIN_SEA && in_city {
+            times *= 2;
+        }
+        times
+    }
+
+    /// The battle of an aircraft: who rises to meet it, ships that shoot at it, and a ship caught in port.
+    fn aloft(
+        &self,
+        obs: &Observation,
+        (a, d): (&UnitView, &UnitView),
+        attack: i32,
+        mut defense: i32,
+        hits: (i32, i32),
+    ) -> (f64, f64) {
+        let (mut ka, mut kd) = (self.kind(a).clone(), self.kind(d).clone());
+        let flies = |k: &Kind| k.flags & FLAG_CAN_ATTACK_AIR != 0;
+        // A fighter against a helicopter.
+        if ka.role == 3 && kd.domain == DOMAIN_AIR && kd.range == 0 {
+            defense -= defense / 2;
+            kd.fire = 1;
+        }
+        if kd.flags & FLAG_AEGIS != 0 {
+            defense = defense * if ka.one_shot { 10 } else { 6 } / 2;
+        }
+        let at = (d.x, d.y);
+        if kd.domain == DOMAIN_AIR && flies(&kd) && !ka.one_shot && Self::city(obs, at).is_some() {
+            defense *= if flies(&ka) { 2 } else { 4 };
+        }
+        let seen = obs
+            .index(at.0.into(), at.1.into())
+            .and_then(|i| obs.seen[i]);
+        let ashore = Self::city(obs, at).is_some()
+            || seen.is_some_and(|t| t.terrain != crate::movement::OCEAN_TERRAIN);
+        let domains = (ka.domain, kd.domain);
+        (ka.fire, kd.fire) = battle_firepower((ka.fire, kd.fire), domains, kd.flags, ashore);
+        Self::battle(&ka, &kd, attack, defense, hits)
     }
 
     /// Strength of `u` as a defender on its tile, where the civ sees it; a foreigner in a city is taken to be fortified.

@@ -24,9 +24,10 @@
 //! | `purse G` | the plan's: the ported AI's purchases leave G gold alone |
 //! | `envoys N` | the plan's: with N above 0 the civ's Diplomats are the plan's, N of them if it can, and buy cities ([`crate::skills::envoys`]); the ported unit loop leaves them out |
 //! | `pays P` | the plan's: a city costs at most P gold for each point it counts |
+//! | `strikes C` | the plan's: with C above 0 its aircraft are the plan's, attack at a chance of C in a hundred or better, and fly home ([`crate::skills::strike`]) |
 //! | `sells B...` | the plan's: improvements by their numbers that go where they do not earn their keep ([`crate::skills::purse`]) |
 //!
-//! With one of the last four the civ has a **plan** ([`Plan`]): a layer of ours gives its own orders before the
+//! With one of the last five the civ has a **plan** ([`Plan`]): a layer of ours gives its own orders before the
 //! ported AI's ([`layer`]).
 
 use crate::WorldState;
@@ -71,6 +72,8 @@ pub struct Plan {
     pub envoys: u8,
     /// The most gold for one point of an objective.
     pub pays: i32,
+    /// The least chance, in hundredths, at which the plan's aircraft attack; with 0 they stay the ported AI's.
+    pub strikes: u8,
     /// The kinds of buildings that are sold where they do not earn their keep, a bit each.
     pub sells: u64,
 }
@@ -189,6 +192,11 @@ impl Cast {
                 let plan = character.plan.get_or_insert_default();
                 plan.pays = gold.ok_or("pays has a sum of gold, 0 to 30000")?;
             }
+            ["strikes", least] => {
+                let least = least.parse().ok().filter(|n| *n <= 100);
+                let plan = character.plan.get_or_insert_default();
+                plan.strikes = least.ok_or("strikes has a chance in hundredths, 0 to 100")?;
+            }
             ["sells", ref kinds @ ..] if !kinds.is_empty() => {
                 // The Palace, Capitalization and the wonders are not for sale.
                 let bit = |k: &&str| {
@@ -243,9 +251,14 @@ impl WorldState {
     pub(crate) fn is_the_plans(&self, rules: &Rules, slot: usize) -> bool {
         let u = &self.units[slot];
         let plan = self.cast.of(usize::from(u.owner)).plan;
-        plan.is_some_and(|p| p.envoys > 0)
-            && rules.unit_role(usize::from(u.type_id)) == Some(ENVOY)
-            && Self::native_kind(rules, u.type_id)
+        let envoy = || {
+            rules.unit_role(usize::from(u.type_id)) == Some(ENVOY)
+                && Self::native_kind(rules, u.type_id)
+        };
+        plan.is_some_and(|p| {
+            p.envoys > 0 && envoy()
+                || p.strikes > 0 && crate::skills::strike::flies(rules, u.type_id)
+        })
     }
 }
 

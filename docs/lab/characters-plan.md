@@ -328,6 +328,27 @@ One game of the original's AI (seed 5008) ended before the deadline with only th
 
 **The blow carries it, from the air and by landing.** Of the rest nothing shows in twelve games. So this character needs what West Rome's did not: aircraft that strike a city's defenders and come home, and troops who land beside it and walk in, on the same turn. `purse` and `envoys` do nothing for it.
 
+### Slice 1: the strike from the air
+
+`strike` (`crates/engine/src/skills/strike.rs`): aircraft attack what they can beat, only as far as they can come home from, a city's garrison before others; a fighter flies home the same day, a helicopter takes a city that is empty. The sheet has one number, `strikes C`: the least chance of an attack, in hundredths. The odds of a battle in the air were added to `builtin-2`'s [`odds`](../../crates/engine/src/skills/odds.rs) and count for attackers from the air only. Ships and landings stay the ported AI's.
+
+**Tuning**, seeds 8101 to 8160, the British seat, all others `original-units-1` (*engine runs*). Argentina's points decide: the fewer the better.
+
+| Least chance | Won of 60 | Decisive | Argentina's points, mean | Fewer by |
+| ---: | ---: | ---: | ---: | ---: |
+| *`original-units-1` in the seat* | *34* | *29* | *3.75* | |
+| 10 | 57 | 40 | 1.20 | 2.55 |
+| 20 | 56 | 43 | 1.05 | 2.70 |
+| **30** | **59** | **47** | **0.70** | **3.05** |
+| 40 | 55 | 43 | 1.10 | 2.65 |
+| 50 | 56 | 40 | 1.20 | 2.55 |
+| 60 | 54 | 40 | 1.30 | 2.45 |
+| 70 | 49 | 35 | 1.85 | 1.90 |
+
+From 10 to 50 nothing differs that sixty games could tell apart; 30 is the middle.
+
+**Judged is**, fixed before its games: `6 strikes 30` alone, seeds 8201 to 8260, against `original-units-1` in the seat, both on one build. It stays if Argentina holds at least **1 point less** on average, *chance alone* under 0.01; the scenario has nine points in all. **The character counts** if on seeds 8901 to 8924, played once at the very end, it wins at least **18 of 24** and Argentina's points are fewer than against `original-units-1` with *chance alone* under 0.05: that AI wins about half of its games here, so 24 games cannot show more.
+
 ## 9. Hannibal: a design, and what it waits for
 
 *Proposal, 2026-12-28; nothing is built.* The plan is [`docs/play/hannibal/strategy.md`](../play/hannibal/strategy.md): its program won 24 of 24 as Carthage, `original-units-1` in that seat none.

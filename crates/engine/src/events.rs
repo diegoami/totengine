@@ -472,6 +472,11 @@ impl EventEngine {
         self
     }
 
+    /// How many events the file has as a new game reads it.
+    pub(crate) fn events_in_a_new_game(&self) -> usize {
+        self.apart.as_deref().unwrap_or(&self.file).events.len()
+    }
+
     pub(crate) fn has_apart(&self) -> bool {
         self.apart.is_some()
     }
@@ -943,7 +948,7 @@ impl EventEngine {
             return;
         }
         if let Some(parts) = &mut self.parts {
-            parts.happened(i);
+            parts.happened(i, &self.fired);
         }
         let continuous = has("CONTINUOUS");
         let collapse = has("COLLAPSE");

@@ -4,21 +4,45 @@
 //!
 //! What the original does (`tools/file_change_check.py`): the author's program takes the events out of the saved game, the
 //! load finds none and reads the folder's `Events.txt` (`0x463f93`), and asks its SCENARIOLOADED events (`0x463fa7`). What
-//! the old events remembered is lost with them: which have happened once, the flags, the delays that run.
+//! the old events remembered is lost with them: which have happened once, the flags, the delays that run. Where only the
+//! Rules are exchanged the events stay in the saved game and go on. A saved game keeps the movement that a unit has spent,
+//! not what it has left.
 use crate::events::EventEngine;
 use crate::player::Game;
+use std::collections::HashSet;
 use std::sync::Arc;
-use tot_kit::EventFile;
+use tot_kit::{EventFile, Rules, Section};
 
 /// The correction by which a game goes on to its author's next files when their time has come.
 pub(crate) const FILES_CHANGE: u32 = 8388608;
 
-/// The events of one part of a scenario.
-#[derive(Debug, Clone, PartialEq)]
+/// Where one part of a scenario ends.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct End {
+    /// The event that carries the author's message, by its place in the file.
+    pub after: usize,
+    /// The part it leads to.
+    pub to: usize,
+    /// If not empty, only when one of these events has happened; they are of those that happen once.
+    pub if_any: Vec<usize>,
+}
+
+impl End {
+    pub fn new(after: usize, to: usize) -> Self {
+        let if_any = Vec::new();
+        End { after, to, if_any }
+    }
+}
+
+/// One part of a scenario: what its author puts in place for it, and nothing (`None`) where that stays.
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Part {
-    pub events: EventFile,
-    /// The number of the event that carries the author's message, by its place in the file, and the part it leads to.
-    pub ends_after: Option<(usize, usize)>,
+    pub events: Option<EventFile>,
+    pub rules: Option<Arc<Rules>>,
+    /// The first that fits holds.
+    pub ends: Vec<End>,
+    /// What the part is, for the player: "Winter".
+    pub name: String,
 }
 
 /// The parts of a scenario and how far a game is.
@@ -32,10 +56,12 @@ pub(crate) struct Parts {
 }
 
 impl Parts {
-    pub fn new(parts: Arc<[Part]>, player: u8) -> Option<Self> {
+    /// `events` is how many events the file has that the game begins with.
+    fn new(parts: Arc<[Part]>, player: u8, events: usize) -> Option<Self> {
         let good = |p: &Part| {
-            p.ends_after
-                .is_none_or(|(event, to)| event < p.events.events.len() && to < parts.len())
+            let events = p.events.as_ref().map_or(events, |e| e.events.len());
+            let known = |e: &End| e.if_any.iter().chain([&e.after]).all(|&n| n < events);
+            p.ends.iter().all(|e| known(e) && e.to < parts.len())
         };
         (parts.len() > 1 && parts.iter().all(good)).then(|| Parts {
             player,
@@ -45,21 +71,22 @@ impl Parts {
         })
     }
 
-    /// Event `event` of the file in force has done what it does.
-    pub fn happened(&mut self, event: usize) {
-        if let Some((last, next)) = self.parts[self.at].ends_after {
-            if last == event {
-                self.due = Some(next);
-            }
+    /// Event `event` of the file in force has done what it does; `once` are those that happen once and have.
+    pub fn happened(&mut self, event: usize, once: &HashSet<usize>) {
+        let fits = |e: &&End| {
+            e.after == event && (e.if_any.is_empty() || e.if_any.iter().any(|n| once.contains(n)))
+        };
+        if let Some(end) = self.parts[self.at].ends.iter().find(fits) {
+            self.due = Some(end.to);
         }
     }
 }
 
 impl EventEngine {
-    /// With all the files of a scenario whose author exchanges them; the first part is the file this has already. `player`
+    /// With all the parts of a scenario whose author exchanges the files; the game begins with the first in place. `player`
     /// is the civ the scenario is about, for a game that nobody plays.
     pub fn with_parts(mut self, parts: Arc<[Part]>, player: u8) -> Self {
-        self.parts = Parts::new(parts, player);
+        self.parts = Parts::new(parts, player, self.events_in_a_new_game());
         self
     }
 
@@ -67,17 +94,54 @@ impl EventEngine {
         self.parts.is_some()
     }
 
-    /// Goes on to the part whose time has come: its events, of which nothing has happened yet.
+    /// The Rules of all parts.
+    pub(crate) fn rules_of_parts(&self) -> impl Iterator<Item = &Arc<Rules>> {
+        let parts = self.parts.iter().flat_map(|p| p.parts.iter());
+        parts.filter_map(|p| p.rules.as_ref())
+    }
+
+    /// Goes on to the part whose time has come, with the events it has of its own: nothing of these has happened yet. The
+    /// numbers of the part before and of this one.
     fn next_part(&mut self) -> Option<(usize, usize)> {
         let mut parts = self.parts.take()?;
-        let next = parts.due.take();
-        if let Some(next) = next {
-            parts.at = next;
-            self.begin_file(parts.parts[next].events.clone());
+        let next = parts.due.take().filter(|&next| next != parts.at);
+        let change = next.map(|next| (std::mem::replace(&mut parts.at, next), next));
+        if let Some(events) = next.and_then(|next| parts.parts[next].events.clone()) {
+            self.begin_file(events);
         }
-        let count = parts.parts.len();
         self.parts = Some(parts);
-        next.map(|next| (next, count))
+        change
+    }
+}
+
+/// Writes into `rules` what is otherwise in `new` than in `old`, cell by cell: what a script has written elsewhere stays. A
+/// table whose rows are otherwise is taken whole. The file's own lines stay, by which a saved game knows its Rules.
+fn exchange(rules: &mut Rules, old: &Rules, new: &Rules) {
+    let same_shape = |a: &Section, b: &Section| {
+        a.rows.len() == b.rows.len() && a.rows.iter().zip(&b.rows).all(|(a, b)| a.len() == b.len())
+    };
+    for (name, new) in new.sections.iter() {
+        let old = old.section(name);
+        if old.is_some_and(|old| old.rows == new.rows && old.comments == new.comments) {
+            continue;
+        }
+        let Some(table) = rules.sections.get_mut(name) else {
+            rules.sections.insert(name.clone(), new.clone());
+            continue;
+        };
+        let old = old.filter(|old| same_shape(old, new) && same_shape(table, new));
+        let Some(old) = old else {
+            (table.rows, table.comments) = (new.rows.clone(), new.comments.clone());
+            continue;
+        };
+        for (row, (old, new)) in table.rows.iter_mut().zip(old.rows.iter().zip(&new.rows)) {
+            for (cell, (old, new)) in row.iter_mut().zip(old.iter().zip(new)) {
+                if old != new {
+                    cell.clone_from(new);
+                }
+            }
+        }
+        table.comments.clone_from(&new.comments);
     }
 }
 
@@ -99,22 +163,64 @@ impl Game {
         if civ != player && self.world.civ_alive(player) {
             return;
         }
-        let Some((part, parts)) = events.next_part() else {
+        let Some((before, now)) = events.next_part() else {
             return;
         };
+        let parts = events.parts.as_ref().map(|p| p.parts.clone());
+        let parts = parts.unwrap_or_default();
+        let part = &parts[now];
+        let what = match part.events {
+            Some(_) => format!("Part {} of {} of the scenario begins", now + 1, parts.len()),
+            None => "The rules of the scenario change".into(),
+        };
+        let name = match part.name.as_str() {
+            "" => String::new(),
+            name => format!(": {name}"),
+        };
         events.log.push(crate::events::EventText {
-            text: format!(
-                "Part {} of {parts} of the scenario begins. Its files have been changed for you.",
-                part + 1
-            ),
+            text: format!("{what}{name}. Its files have been changed for you."),
             audience: crate::events::Audience::Everyone,
         });
+        if let (Some(old), Some(new)) = (&parts[before].rules, &part.rules) {
+            self.change_rules(old, new);
+        }
+        let Some(events) = self.events.as_mut() else {
+            return;
+        };
         let nobody = crate::events::Ctx::default();
         self.world
             .fire_event(&self.rules, events, "SCENARIOLOADED", &nobody);
         self.look_up_bars();
         self.settle_city_news();
         self.check_endings();
+    }
+
+    /// The author's next Rules: what a unit has spent of its movement stays spent, what it has left is reckoned anew.
+    fn change_rules(&mut self, old: &Rules, new: &Rules) {
+        let spent = |game: &Self| -> Vec<u32> {
+            let world = &game.world;
+            let left = |u: &crate::Unit| {
+                let kind = usize::from(u.type_id);
+                let whole = world.movement_allowance(&game.rules, kind, u.owner, u.damage);
+                whole.saturating_sub(u.moves_left)
+            };
+            world.units.iter().map(left).collect()
+        };
+        let spent = spent(self);
+        exchange(&mut self.rules, old, new);
+        if self.world.corrections & crate::air::UNIT_TABLE != 0 {
+            self.rules.end_unit_table();
+        }
+        for (slot, spent) in spent.into_iter().enumerate() {
+            let u = &self.world.units[slot];
+            let kind = usize::from(u.type_id);
+            let whole = (self.world).movement_allowance(&self.rules, kind, u.owner, u.damage);
+            self.world.units[slot].moves_left = whole.saturating_sub(spent);
+        }
+        if let Some(host) = self.world.scripts.host() {
+            host.set_rules(&self.rules);
+        }
+        self.rules_news = 0xff;
     }
 }
 

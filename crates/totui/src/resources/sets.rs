@@ -3,7 +3,7 @@
 //! Rules and events exchanged during the game, and events files that the original draws by lot. Names and numbers only; a
 //! scenario is known by files that stand in its folder.
 use super::{child, contained, fingerprint, read, Resources, ScenarioFiles, Source};
-use engine::file_sets::Part;
+use engine::file_sets::{End, Part};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -367,8 +367,14 @@ pub(super) fn all_parts(dir: &Path, start: &str) -> Vec<AllParts> {
                 return None;
             }
             let events = tot_kit::parse_events_apart(&tot_kit::latin1(&data)).ok()?;
-            let ends_after = last.map(|event| (event, k + 1));
-            parts.push(Part { events, ends_after });
+            parts.push(Part {
+                events: Some(events),
+                ends: last
+                    .map(|event| End::new(event, k + 1))
+                    .into_iter()
+                    .collect(),
+                ..Default::default()
+            });
             marks.extend(mark.to_le_bytes());
         }
         Some(AllParts {
@@ -765,10 +771,10 @@ mod tests {
                 // Each part but the last ends with the fall of a city.
                 let all = files.parts_in_force().map(|p| p.0);
                 for part in all.iter().flat_map(|p| p.iter()) {
-                    let Some((event, _)) = part.ends_after else {
-                        continue;
-                    };
-                    assert_eq!(part.events.events[event].trigger.keyword, "CITYTAKEN");
+                    let events = part.events.as_ref().unwrap();
+                    for end in &part.ends {
+                        assert_eq!(events.events[end.after].trigger.keyword, "CITYTAKEN");
+                    }
                 }
             }
             resources.leave_parts(&mut files);

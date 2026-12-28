@@ -169,6 +169,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **The author's ReadMe** can be read on the start box and in the menu Game: plain texts, web pages, RTF and old Word documents. Whom to play, the house rules and how a scenario is won often stand only there.
+- **The start box chooses a side the author means a person to play.** For 72 start files it knows them; more than 20 began as a side for the computer, Korea and Vietnam as the North. Every side can still be taken. `docs/scenario-readmes.md` holds what the authors ask against ToTEngine.
+- Quotation marks and dashes of Windows are shown in events, no longer as empty boxes. Total War's British start has its own events in every game.
 - **Special resources are on the map**: whales, wheat, coal, gold and the others, in both clients and in the city window; no version drew them before. So are villages, the shield on grassland and the palisade before your fortified units. The panel, the foot line and the tooltips name them ("Ocean, Whales"). `docs/map-pictures.md` lists what is drawn and what is not yet.
 - A scenario's title picture stands beside its author's introduction. The start screen has the original's sound until a game begins; Game > Pick Music chooses a piece.
 - **The box before a scenario begins** has the scenario's name, its author's introduction, the sides and a large button to begin. Options and what is different from the original have pages of their own. Game > About This Scenario shows the introduction again.

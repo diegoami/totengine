@@ -421,6 +421,7 @@ when a later fix added breakages.
 | `as-filed.json` | `crates/engine/src/filed.rs` | `filed` | 9 |
 | `as-filed-rules.json` | `crates/tot-kit/src/rules.rs` | `filed` (`-p engine --lib`) | 4 |
 | `as-filed-file.json` | `crates/tot-kit/src/sav.rs` | `transport` (`-p tot-kit --lib`) | 4 |
+| `all-grounds.json`, `all-grounds-game.json` | `crates/engine/src/terrain_work.rs`, `player.rs` | `grounds` | 4, 2 |
 | `lua-in-hand.json`, `lua-in-hand-engine.json` | `crates/totui/src/client/script_box.rs`, `crates/engine/src/human.rs` | `script_box` (`-p totui`) | 1, 2 |
 | `lua-turn.json` | `crates/engine/src/player.rs` | `the_opening_comes_once` (`-p lua-host`) | 3 |
 | `first-round.json`, `first-round-game.json` | `crates/engine/src/first_round.rs`, `player.rs` | `first_round` | 6, 2 |

@@ -400,4 +400,20 @@ one. Here a person could click such a gun and press `k` again and again, and a p
 Now the clients send the key without a unit then, and the seat refuses `pick` and `key` (`HumanSession::may_be_in_hand`). The engine's commands
 themselves take any unit as before, so saved games replay; no correction number.
 
-Mutations: `lua-in-hand`, `lua-in-hand-engine`, `lua-turn`, `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told`, `as-filed`, `as-filed-file`, `as-filed-rules`, `first-round` in `docs/evidence/mutations`.
+## Slice 12: work on ToTPP's sixteen grounds
+
+Found while playing Caesar: a Detachment could not make a Prepared Site, the only ground an onager shoots from. The author writes `Eee` in
+the irrigation column of Grassland, and the engine knew the original's eleven names alone; it then took the order for watering and asked
+for water. `TOTPP.dll` 0.18.4 has sixteen names (`0x10037450`: the eleven, then `Bbb`, `Ccc`, `Ddd`, `Eee`, `Fff`) and puts them into the
+table that the loader of the Rules compares with (`0x1001d140`, *static*). So the five name the grounds 11 to 15, and those grounds have
+rows of their own.
+
+**Here**, with the correction 2147483648 (`terrain_work::ALL_GROUNDS`): on a map whose Rules have sixteen grounds all of them are worked on, by
+their own columns, and the names are known, for people and for all computer players. A result that is a ground changes the land without
+asking for water, as the original's rule for forests does (*native probe*, `tools/terrain_work_check.py`). It is asked for where the Rules have more
+than eleven grounds: Caesar, Napoléon, Hannibal and Warring States among those looked at. Only Caesar (Grassland, all three columns) and the fourth
+map of Warring States name one of the five; elsewhere it is the work on the further grounds that is new. Older games go on as they began.
+
+Not looked at: whether ToTPP's grounds 11 to 15 count in the computer's own choice of what to work on; ours reads their rows as it does the others.
+
+Mutations: `all-grounds`, `all-grounds-game`, `lua-in-hand`, `lua-in-hand-engine`, `lua-turn`, `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told`, `as-filed`, `as-filed-file`, `as-filed-rules`, `first-round` in `docs/evidence/mutations`.

@@ -41,10 +41,16 @@ const RAIL_BIT: u8 = 0x20;
 
 /// The terrain abbreviations built into the executable at `0x5d11e8`
 /// (24-byte stride); the @TERRAIN loader's result parser `0x4904f4` matches
-/// names against these, after "no" (-1) and "yes" (-2).
-const ABBREVIATIONS: [&str; 11] = [
-    "Drt", "Pln", "Grs", "For", "Hil", "Mou", "Tun", "Gla", "Swa", "Jun", "Oce",
+/// names against these, after "no" (-1) and "yes" (-2). ToTPP has five more, for maps with sixteen grounds
+/// (`TOTPP.dll` 0.18.4: the sixteen names at `0x10037450`, put into the loader's table at `0x1001d140`, static).
+const ABBREVIATIONS: [&str; 16] = [
+    "Drt", "Pln", "Grs", "For", "Hil", "Mou", "Tun", "Gla", "Swa", "Jun", "Oce", "Bbb", "Ccc",
+    "Ddd", "Eee", "Fff",
 ];
+
+/// The land is worked on all of ToTPP's sixteen grounds, and turned into them, where the rules have as many
+/// ([`Rules::all_grounds`]). Before, the names of the five further ones were unknown and nothing could be done on them.
+pub(crate) const ALL_GROUNDS: u32 = 2147483648;
 
 /// The terrain-table fields terrain work reads (`0x5d11f0`, loader
 /// `0x4141f4`): move cost `+0`, transform `+5`, irrigation/mine results
@@ -58,38 +64,40 @@ pub struct TerrainRow {
     pub turns: [i32; 2],
 }
 
-fn parse_result(word: &str) -> i8 {
+fn parse_result(word: &str, grounds: usize) -> i8 {
     let word = word.trim();
     if word.eq_ignore_ascii_case("no") {
         -1
     } else if word.eq_ignore_ascii_case("yes") {
         -2
     } else {
-        ABBREVIATIONS
+        ABBREVIATIONS[..grounds]
             .iter()
             .position(|a| *a == word)
             .map_or(-3, |i| i as i8)
     }
 }
 
-/// The 11 base terrain rows of `rules`, the first map's.
+/// The base terrain rows of `rules`, the first map's: 11, or 16 where they are known and there.
 pub fn terrain_rows(rules: &Rules) -> Vec<TerrainRow> {
     terrain_rows_from(rules, 0)
 }
 
-/// The 11 base terrain rows from row `first` on ([`crate::several_maps::ground_of`]).
+/// The same from row `first` on ([`crate::several_maps::ground_of`]).
 pub(crate) fn terrain_rows_from(rules: &Rules, first: usize) -> Vec<TerrainRow> {
     let Some(section) = rules.section("TERRAIN") else {
         return Vec::new();
     };
+    let sixteen = rules.all_grounds && crate::several_maps::sixteen_from(rules, first);
+    let grounds = if sixteen { 16 } else { 11 };
     section
         .rows
         .iter()
         .skip(first)
-        .take(11)
+        .take(grounds)
         .map(|r| {
             let n = |i: usize| r.get(i).and_then(|f| f.trim().parse().ok()).unwrap_or(0);
-            let w = |i: usize| r.get(i).map_or(-1, |f| parse_result(f));
+            let w = |i: usize| r.get(i).map_or(-1, |f| parse_result(f, grounds));
             TerrainRow {
                 move_cost: n(1),
                 transform: w(14),
@@ -548,6 +556,60 @@ mod tests {
                 }
             })
             .collect()
+    }
+
+    /// ToTPP's sixteen grounds: worked on, and named in the columns, where the rules have as many and the game asks for it.
+    #[test]
+    fn the_five_grounds_of_totpp_are_worked_on() {
+        let table = |rows: usize| {
+            let row = |i: usize| match i {
+                2 => "Grassland,1,2,2,1,1,Eee,0,1,2,Mou,0,2,2,Ccc,no,\n".to_string(),
+                11 => "Broken Ground,3,2,1,1,0,yes,1,6,0,no,0,0,0,Grs,no,\n".to_string(),
+                _ => format!("G{i},1,2,0,0,0,no,0,0,0,no,0,0,0,no,no,\n"),
+            };
+            let rows: String = (0..rows).map(row).collect();
+            let mut rules = tot_kit::parse_rules(&format!("@TERRAIN\n{rows}\n"));
+            rules.all_grounds = true;
+            rules
+        };
+        let dry = |terrain: u8| JobTile {
+            terrain,
+            improvements: 0,
+            river: false,
+            water: false,
+            city: false,
+        };
+        let engineer = Worker {
+            settler: true,
+            engineer: true,
+        };
+        let does = |rules: &Rules, job: u8, terrain: u8| {
+            let (tile, rows) = (dry(terrain), terrain_rows(rules));
+            let no = job_refusal(job, engineer, tile, &rows, |_| true).map(|r| r.key);
+            let after = job_completion(job, tile, &rows, |_| true).0;
+            (no, job_turns(job, tile, &rows, 20), after)
+        };
+        let new = table(48);
+        assert_eq!(terrain_rows(&new).len(), 16);
+        assert_eq!(does(&new, IRRIGATE, 2), (None, 1, 14));
+        assert_eq!(does(&new, MINE, 2), (None, 2, 5));
+        assert_eq!(does(&new, TRANSFORM, 2), (None, 20, 12));
+        assert_eq!(does(&new, TRANSFORM, 11), (None, 60, 2));
+        assert_eq!(does(&new, ROAD, 11).1, 6);
+        assert_eq!(does(&new, IRRIGATE, 11).0, Some("NOWATER"));
+        assert_eq!(does(&new, IRRIGATE, 14).0, Some("CANTIMPROVE"));
+        // Games that do not ask for it, and rules with eleven, know neither the names nor the grounds.
+        let old = Rules {
+            all_grounds: false,
+            ..table(48)
+        };
+        for rules in [old, table(33)] {
+            assert_eq!(terrain_rows(&rules).len(), 11);
+            assert_eq!(does(&rules, IRRIGATE, 2).0, Some("NOWATER"));
+            assert_eq!(does(&rules, MINE, 2), (None, 2, 5));
+            assert_eq!(does(&rules, TRANSFORM, 2).2, 2);
+            assert_eq!(does(&rules, ROAD, 11).1, 1);
+        }
     }
 
     /// The engine's own reading of the installed Original Rules.txt gives

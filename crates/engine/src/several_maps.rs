@@ -282,9 +282,13 @@ pub(crate) const SIXTEEN_GROUNDS: u32 = 33_554_432;
 /// Whether a map has ToTPP's sixteen grounds: a table of 48 rows, three to a ground. Napoleon has two maps with sixteen and
 /// two with eleven.
 fn has_sixteen(rules: &tot_kit::Rules, map: usize) -> bool {
+    sixteen_from(rules, ground_row(map))
+}
+
+/// The same for the map whose terrains begin at row `first`.
+pub(crate) fn sixteen_from(rules: &tot_kit::Rules, first: usize) -> bool {
     let rows = rules.section("TERRAIN").map_or(&[][..], |s| &s.rows);
-    let last = rows.get(ground_row(map) + 47);
-    last.is_some_and(|row| !row.is_empty())
+    rows.get(first + 47).is_some_and(|row| !row.is_empty())
 }
 
 /// Whether [`SIXTEEN_GROUNDS`] is of use to a game on so many maps.

@@ -48,6 +48,68 @@ fn mean(sprite: &atlas::Sprite) -> String {
 }
 
 impl Client {
+    /// Shows the names and pictures of the author's files in force ([`engine::file_sets`]). Pictures that are not there or do
+    /// not fit leave the ones shown, with a line in the messages.
+    pub(super) fn sync_files(&mut self) {
+        let home = self.home.clone();
+        let Some(loaded) = &mut self.loaded else {
+            return;
+        };
+        let Some(way) = loaded.session.way() else {
+            return;
+        };
+        if loaded.files_shown.as_deref().unwrap_or_default() == way.events {
+            return;
+        }
+        loaded.show_first_files();
+        loaded.files_shown = Some(way.events.clone());
+        let resources = &mut loaded.resources;
+        let start = resources.sources.get("scenario");
+        let start = start.map_or("", |s| s.relative.rsplit('/').next().unwrap_or(""));
+        let files = crate::resources::pictures_on(start, &way);
+        let sheets = files.map(|f| resources.exchanged_pictures(Path::new(&home), f));
+        let (sheets, mut trouble) = match sheets.transpose() {
+            Ok(sheets) => (sheets.unwrap_or_default(), None),
+            Err(why) => (Vec::new(), Some(why)),
+        };
+        let rules = way.rules.filter(|_| !way.events.is_empty()).map(|rules| {
+            let mut rules = (*rules).clone();
+            rules.city_lists.clone_from(&resources.rules.city_lists);
+            rules
+        });
+        let mut first = super::FirstFiles {
+            rules: resources.rules.clone(),
+            sheets: Vec::new(),
+        };
+        if let Some(rules) = rules {
+            resources.rules = rules;
+        }
+        for (key, sheet) in sheets {
+            if let Some(old) = resources.sheets.insert(key.into(), sheet) {
+                first.sheets.push((key, old));
+            }
+        }
+        let looks = Atlas::load(resources).and_then(|a| others(resources).map(|o| (a, o)));
+        match looks {
+            Ok((atlas, others)) => (loaded.atlas, loaded.others) = (atlas, others),
+            Err(why) => {
+                for (key, sheet) in first.sheets.drain(..) {
+                    resources.sheets.insert(key.into(), sheet);
+                }
+                trouble = Some(why);
+            }
+        }
+        loaded.first_files = Some(first);
+        if let Some(why) = trouble {
+            let turn = loaded.session.view().observation.turn;
+            let line = format!("The scenario's next pictures cannot be shown: {why}");
+            self.notice_log
+                .push((turn, line.chars().take(200).collect()));
+        }
+        // The adapters keep pictures by name; under another mark they ask again.
+        self.assets = storage::nonce().unwrap_or_else(|_| format!("{}-", self.assets));
+    }
+
     /// Puts on the ground what the scenario's scripts have chosen: summer or winter. Sheets that are not there, or that do
     /// not fit, leave it as it is, with a line in the messages.
     pub(super) fn sync_ground(&mut self) {

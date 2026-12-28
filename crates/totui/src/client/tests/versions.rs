@@ -494,3 +494,106 @@ fn installed_seasons_change_in_a_house_divided() {
         (text, "2".into())
     );
 }
+
+/// With the author's next files come their names and pictures, for the eye alone: a saved game does not know of them, and
+/// one that begins again has the first ones.
+#[test]
+fn installed_names_and_pictures_follow_the_files_in_force() {
+    let folder = "Scenario/League/Germanicus_on_the_Rhine";
+    let path = format!("{folder}/Germanicus.scn");
+    let Some(home) = installed(&path) else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
+    c.pick_scenario(&path).unwrap();
+    c.action(Action::WatchScenario).unwrap();
+    let sheet = |c: &Client, key: &str| c.loaded.as_ref().unwrap().resources.sheets[key].clone();
+    let names = |c: &Client| {
+        let l = c.loaded.as_ref().unwrap();
+        (l.resources.rules.clone(), l.identity.clone())
+    };
+    let shows = |c: &Client, key: &str, file: &str| {
+        let folder = Path::new(&home).join(folder);
+        let mut files = std::fs::read_dir(folder).unwrap().flatten();
+        let file = files
+            .find(|f| f.file_name().eq_ignore_ascii_case(file))
+            .unwrap();
+        let own = crate::resources::decode(&std::fs::read(file.path()).unwrap()).unwrap();
+        sheet(c, key) == own
+    };
+    let to = |c: &mut Client, turn: i16| {
+        let l = c.loaded.as_mut().unwrap();
+        while l.session.view().observation.turn < turn && l.session.advance(1) > 0 {}
+        // The civ whose turn brings the change is on its way in that round.
+        while l.session.watched_mover().is_some() && l.session.advance(1) > 0 {}
+        c.sync_files();
+    };
+    let (first, identity) = names(&c);
+    let ground = sheet(&c, "terrain1");
+    c.sync_files();
+    assert!(sheet(&c, "terrain1") == ground && shows(&c, "units", "units1.bmp"));
+    let marks = c.assets.clone();
+    // Winter, the next summer, and the second winter with the same Rules as the first and other units.
+    for (turn, season, units) in [
+        (5, "wterrain1.bmp", 2),
+        (13, "sterrain1.bmp", 3),
+        (29, "wterrain1.bmp", 4),
+    ] {
+        to(&mut c, turn);
+        assert!(shows(&c, "terrain1", season), "{turn}");
+        assert!(shows(&c, "units", &format!("units{units}.bmp")), "{turn}");
+        let (rules, now) = names(&c);
+        assert!(rules != first, "{turn}");
+        assert_eq!(now, identity);
+    }
+    assert_ne!(c.assets, marks);
+    c.loaded.as_mut().unwrap().show_first_files();
+    assert!(names(&c).0 == first && sheet(&c, "terrain1") == ground);
+    assert!(shows(&c, "units", "units1.bmp"));
+}
+
+/// Every picture of the table is there, by the scenarios that are installed.
+#[test]
+fn installed_pictures_of_every_part_are_there() {
+    for (path, parts, ends) in [
+        ("Dictator_VII_v2/Dictator7.scn", 11, vec![0]),
+        ("A_House_Divided_1861_1865/AHD1861.scn", 2, vec![0]),
+        ("Battle_of_France_1944/BoF1944.scn", 4, vec![0]),
+        ("Burma_Campaign/Burma Campaign.SCN", 2, vec![0]),
+        (
+            "Fortress_Europe/FORTRESSv1-3BETA.scn",
+            1,
+            vec![155, 163, 167, 175, 179, 187, 191],
+        ),
+        (
+            "Germanicus_on_the_Rhine/Germanicus.scn",
+            1,
+            vec![103, 104, 105, 106],
+        ),
+        ("The_Korean_War_Redux/KOREAN WAR ToTPP v1.scn", 2, vec![0]),
+        ("Vietnam_1965_1975/Nam65.scn", 1, vec![257, 285, 365, 396]),
+        ("Vietnam_1965_1975/Nam65.scn", 4, vec![396]),
+    ] {
+        let path = format!("Scenario/League/{path}");
+        let Some(home) = installed(&path) else {
+            continue;
+        };
+        let home = Path::new(&home);
+        let (resources, _) = Resources::load_scenario(home, &path).unwrap();
+        let start = path.rsplit('/').next().unwrap();
+        for part in 0..parts {
+            for &end in &ends {
+                let way = engine::file_sets::Way {
+                    part,
+                    events: vec![end],
+                    rules: None,
+                };
+                let files = crate::resources::pictures_on(start, &way);
+                let files = files.unwrap_or_else(|| panic!("{path} {part} {end}"));
+                let sheets = resources.exchanged_pictures(home, files);
+                assert!(!sheets.unwrap_or_else(|e| panic!("{path}: {e}")).is_empty());
+            }
+        }
+    }
+}

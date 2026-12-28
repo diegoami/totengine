@@ -52,7 +52,9 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 * What a unit has spent of its movement stays spent, as the original's saved games have it (*static*, unit byte 10; the engine counts what is left).
 * A new game asks from the start for the corrections that any of its sets needs: some have other road steps in winter alone.
 * **Followed as the files have it:** Fortress Europe tells of November 1943 on turn 19, an evident slip for 49. Vietnam's Easter Offensive on turn 85 has other Rules if anybody has gone into Cambodia (events 285 and 365); an invasion of the North alone counts as none, as its menu has no choice for it.
-* Not done: the pictures of each set; Kyokujitsu, which goes by what was won and has its people on other maps; Korean War Alpha, whose author never says when.
+* Not done: Kyokujitsu, which goes by what was won and has its people on other maps; Korean War Alpha, whose author never says when.
+
+**Step 4, names and pictures** (client). `HumanSession::way` says which part is in force and which of the author's messages have led on; `sets.rs`, `PICTURES`, has what the author's menu puts in place with each choice: the ground, the units, in two scenarios the cities. They go by the messages and not by the parts alone: Germanicus has five sheets of units for three sets of Rules, Fortress Europe one for each half-year. `Client::sync_files` takes them with the names of the part's Rules when the way has grown. They are for the eye: no part of the identity, nothing in a saved game, so that the table may grow. A watched game that is begun again has the first ones. A picture that is missing leaves the old ones, with a line in the messages.
 
 ## Texts for the shared registries
 
@@ -62,7 +64,7 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 >
 > Scenarios whose author made events or rules for each side, level or start have the right ones without a batch file: Ancient Steel, Total War, Iwo Jima, The Eurasian Wars, Bitterfrost V, Cradle of Blood, Kyokujitsu's second start, and Hannibal's Advanced version.
 
-> In a new game of Hannibal the five parts follow each other by themselves, and in Dictator VII, A House Divided, the Battle of France, Burma, Fortress Europe, Germanicus, the Korean War Redux and Vietnam the rules change with the seasons and the war; no batch file is needed.
+> In a new game of Hannibal the five parts follow each other by themselves, and in Dictator VII, A House Divided, the Battle of France, Burma, Fortress Europe, Germanicus, the Korean War Redux and Vietnam the rules change with the seasons and the war; no batch file is needed. The names and pictures follow.
 
 **AGENTS.md**, bits of `corrections`: 8388608 is `file_sets::FILES_CHANGE`.
 

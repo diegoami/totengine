@@ -96,6 +96,8 @@ fn restore_loaded(
         identity,
         session,
         scenario_snapshot: Some(files.bytes),
+        files_shown: None,
+        first_files: None,
     })
 }
 
@@ -414,6 +416,8 @@ impl Client {
             session,
             identity,
             scenario_snapshot: Some(snapshot),
+            files_shown: None,
+            first_files: None,
         });
         self.assets = assets;
         self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);

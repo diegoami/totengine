@@ -401,7 +401,7 @@ fn an_end_may_hang_on_an_event_that_has_happened() {
         parts.happened(4, &HashSet::new());
         assert_eq!(parts.due, None);
         parts.happened(5, &once.iter().copied().collect());
-        assert_eq!(parts.due, Some(to), "{once:?}");
+        assert_eq!(parts.due, Some((to, 5)), "{once:?}");
     }
     assert!(Parts::new(parts, 1, 5).is_none());
 }

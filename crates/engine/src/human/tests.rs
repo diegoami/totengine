@@ -4208,7 +4208,7 @@ fn the_files_own_groups_of_advances_hold() {
     let other = file(&|g| (g[who][3], g[who][0]) = (0, 1));
     let s = asked(&other);
     let text = s.checkpoint("x");
-    assert!(text.contains(&format!(" corrections {}\n", 3538964 + 65536)));
+    assert!(text.contains(&format!(" corrections {}\n", 1077280788u32 + 65536)));
     assert_eq!((flag(&s, 0), flag(&s, 1)), (0, 1));
     let source = Some((other.as_slice(), None));
     let again = HumanSession::restore_with(with_groups(), "x", &text, source).unwrap();

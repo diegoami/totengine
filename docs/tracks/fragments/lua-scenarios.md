@@ -277,13 +277,13 @@ attrition, Murat, Villeneuve, Charles, the raids and landings, the plunder of Ve
 Pressburg and Tilsit with their indemnities and the cities given back, the fourth and fifth coalition, Portugal, Spain's change of
 sides, Wellington, the end of L'Élan, and the defeat when Paris falls.
 
-**What a player stumbles over, ours, not mended yet:**
+**What a player stumbled over, ours** (1 and 2 are mended by slice 9; notes for a player in `docs/play/napoleon/notes.md`):
 
 1. **Nobody can cross between the maps.** The original keeps each type's transport masks in the file (640 bytes at 12, 80 types
    of four words: links built, build, use, own ability) and goes by those; we go by `@UNITS_ADVANCED`, where this scenario has only
    zeros. ToTPP adds a section `UNIT` near the end: its size, `UNIT`, a byte with the number of types, then the same four words for
    every type. In Napoléon the file lets exactly those cross whom the author names, all French ground units but the Gendarmes and
-   the minor allies. So no recruit of theirs reaches Europe, Corfu cannot be reached, nor København by land. Warring States has such
+   the minor allies. So no recruit of theirs reached Europe, Corfu cannot be reached, nor København by land. Warring States has such
    masks too.
 2. **The first city lost can cost the whole treasury** (2,215 francs for Firenze on turn 2). With the original's AI,
    `take_over_plans` marks every civ as counted in the first turn, the person too, whose pass only runs on a copy. So
@@ -302,6 +302,32 @@ Napoléon's winter a unit's movement is counted in 6 parts, not 12.
 **A person's round** in Warring States, on a quiet machine: 2.5 seconds against `original-units-1`, 3.4 against `builtin-1`. In
 Napoléon 0.7 and 2.1.
 
+## Slice 9: as the file has it (correction 268435456, `engine::filed::AS_FILED`)
+
+New games of scenario files alone, and only where one of the two makes a difference.
+
+**Transport masks.** *Static*, `civ2.bak`: the loader `0x461033` reads the folder's Rules and puts the four words of each of the 80
+types back from the file (`0x461401..0x461485`). Nothing in it writes the links `0x5f5380` or their number `0x5f5a94`, so the
+links between maps are those of the Rules, as before. `TOTPP.dll` 0.18.4 writes its section `UNIT` at `0x1001e769`, if there are
+more than 80 types (`0x1001e75c`): a byte with their number, the four words of each, and 48 more bytes for each type.
+
+| File with several maps | Links that join its maps | Types otherwise in the file | Change |
+| --- | --- | --- | --- |
+| Midgard, its two saves; two saves of Fantasy | 6 | 0 of 80 | none |
+| Warring States, its three saves | none | 59 of 189 | none, nobody crosses either way |
+| Napoléon | 1 | 35 of 127 | 35 gain the use of its 17 passages, none loses |
+
+These are all that are installed here; the League's scenarios with several maps that are not were not looked at.
+
+**People.** The original counts a civ's cities in its strategy pass (`0x505df1`; the sum `0x507794..0x507908` is native and older
+than this), the player's too at the start of the player's turn. Here that pass runs on a copy, so the number in the file held through the first round. Of 52
+files looked at, 27 have another number than their cities for some civ that can be played, many of them 0: Fall of Rome, Hannibal,
+Constantine, the Roman Civil Wars, the American War, Caesar, Korea, Warring States, Midgard. The loot (`0x53adc6`) goes by it. In Napoléon
+Firenze now costs 39 francs on turn 2 instead of 2,215.
+
+Recorded games: Hannibal by the program ends on the same board; the Fall of Rome by the program (`program-seed4021`) has to be
+recorded anew, best after the first round begins with the player.
+
 Not there yet: `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand.
 
-Mutations: `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told` in `docs/evidence/mutations`.
+Mutations: `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told`, `as-filed`, `as-filed-file`, `as-filed-rules` in `docs/evidence/mutations`.

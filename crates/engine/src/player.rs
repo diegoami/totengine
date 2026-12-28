@@ -2209,6 +2209,8 @@ pub struct Game {
     pub(crate) deadline: Option<crate::deadline::Deadline>,
     /// The leaders' groups of advances as the scenario's file has them.
     pub(crate) filed_groups: Option<tot_kit::LeaderGroups>,
+    /// How its unit types go from map to map, as the scenario's file has it ([`crate::filed`]).
+    pub(crate) filed_transports: Vec<[u16; 4]>,
     /// The maps' own resources in a file of ToTPP's, for a game with scripts ([`WorldState::resource_at`]).
     pub(crate) filed_resources: crate::scripts::Resources,
     /// The original's end conditions ([`crate::victory`]).
@@ -2273,6 +2275,7 @@ impl Game {
             opening: false,
             deadline: None,
             filed_groups: None,
+            filed_transports: Vec::new(),
             filed_resources: Vec::new(),
             log,
         })
@@ -2338,6 +2341,7 @@ impl Game {
             opening: false,
             deadline: None,
             filed_groups: None,
+            filed_transports: Vec::new(),
             filed_resources: Vec::new(),
             log,
         })
@@ -2477,6 +2481,10 @@ impl Game {
                     .leader_groups
                     .filter(|_| tot_kit::old_save::old_number(save).is_none()),
                 opening: !resumed && crate::scenario::is_scenario_file(&sav),
+                filed_transports: match tot_kit::old_save::old_number(save) {
+                    None => sav.unit_transports,
+                    Some(_) => Vec::new(),
+                },
             },
             resumed,
         ))
@@ -2686,6 +2694,7 @@ impl Game {
                 events.is_some_and(EventEngine::has_parts),
                 crate::file_sets::FILES_CHANGE,
             )
+            | when(self.is_filed_otherwise(), crate::filed::AS_FILED)
             | when(
                 self.filed_groups
                     .is_some_and(|filed| crate::research::groups_differ(&self.rules, &filed)),
@@ -2707,6 +2716,9 @@ impl Game {
         if corrections & crate::research::FILED_GROUPS != 0 {
             let filed = self.filed_groups.ok_or("this file has no such states")?;
             self.rules.set_leader_groups(&filed);
+        }
+        if corrections & crate::filed::AS_FILED != 0 {
+            self.begin_as_filed();
         }
         if corrections & crate::totpp::SCENARIO_MOVEMENT != 0 {
             self.world.count_in_ways(&self.rules);

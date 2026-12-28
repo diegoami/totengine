@@ -384,6 +384,7 @@ pub(crate) mod tests {
             crate::several_maps::SIXTEEN_GROUNDS,
             crate::totpp::SCENARIO_ATTACKS,
             crate::events::EVENTS_AS_ORIGINAL,
+            crate::filed::AS_FILED,
         ];
         // 4096 is kept for the scenarios' Lua scripts.
         assert_eq!(
@@ -391,7 +392,7 @@ pub(crate) mod tests {
             [
                 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 8192, 16384, 32768, 65536,
                 131072, 262144, 1048576, 524288, 2097152, 4194304, 8388608, 33554432, 67108864,
-                134217728
+                134217728, 268435456
             ]
         );
     }

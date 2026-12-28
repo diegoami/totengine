@@ -1,0 +1,47 @@
+[
+  [
+    "everybody's people are counted",
+    "(1..8usize).filter(|&c| self.is_human(c as u8))",
+    "(1..8usize)"
+  ],
+  [
+    "a city that is gone counts",
+    "            c.city_id != 0\n                && usize",
+    "            usize"
+  ],
+  [
+    "a city off the map counts",
+    "                && self.map.stored_index(c.x, c.y).is_some()\n",
+    ""
+  ],
+  [
+    "the people are not set",
+    "            self.world.ai_state.population[civ] = people;\n",
+    "            let _ = (civ, people);\n"
+  ],
+  [
+    "links to maps that are not there",
+    "a != b && usize::from(a.max(b)) < maps",
+    "a != b"
+  ],
+  [
+    "links that lead nowhere",
+    "a != b && usize::from(a.max(b)) < maps",
+    "usize::from(a.max(b)) < maps"
+  ],
+  [
+    "a game that has begun asks",
+    "self.opening && (",
+    "("
+  ],
+  [
+    "types the Rules do not have",
+    ".take(self.rules.unit_count())",
+    ""
+  ],
+  [
+    "the Rules stay",
+    "        self.go_as_filed(&mut rules);\n",
+    ""
+  ]
+]

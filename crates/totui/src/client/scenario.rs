@@ -348,7 +348,7 @@ impl Client {
             Some(end) => format!("{} to {}", text(start), text(end)),
             None => text(start),
         });
-        let about = brief::introduction(&home, &files.path, &sav, resources.labels.as_ref());
+        let about = brief::introduction(home, &files.path, &sav, resources.labels.as_ref());
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
             date,
             title: about.title,

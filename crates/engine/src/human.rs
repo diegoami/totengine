@@ -4425,7 +4425,9 @@ use staged_round::StagedRound;
 mod watch;
 pub use watch::{Sight, Standing, WatchStep};
 
+mod finds;
 mod seen;
+pub use finds::Find;
 pub use seen::Seen;
 use seen::Sights;
 

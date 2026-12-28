@@ -181,6 +181,18 @@ impl Client {
                 && v.decision.is_none(),
         });
         let orders = o.unit_orders.iter().find(|(slot, _)| *slot == u.index);
+        // The palisade before a fortified unit (`0x537162`). The orders of others are not told here.
+        let fortified = orders.is_some_and(|(_, order)| *order == engine::unit_orders::FORTIFIED);
+        let there = |a: &atlas::Atlas| a.sprites.contains_key("fortify");
+        if fortified && self.atlas().is_some_and(there) {
+            draws.push(Draw::Sprite {
+                x: px - 32. * z,
+                y: py - 32. * z,
+                w: 64. * z,
+                h: 48. * z,
+                sprite: "fortify".into(),
+            });
+        }
         let health = v.unit_health.iter().find(|(slot, ..)| *slot == u.index);
         let others = o.units.iter().filter(|w| (w.x, w.y) == (u.x, u.y));
         let rules = self.loaded.as_ref().map(|l| &l.resources.rules);

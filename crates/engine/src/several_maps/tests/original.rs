@@ -8,8 +8,10 @@ use crate::player::Game;
 fn games(map: usize, everybody: bool) -> Option<[Game; 2]> {
     let home = std::path::PathBuf::from(std::env::var_os("CIVTOT_HOME")?);
     let save = std::fs::read(home.join("Midgard/Midgard.SCN")).ok()?;
-    let (mut all, ours, alone, its) = pair(map)?;
+    let (mut all, mut ours, alone, its) = pair(map)?;
     if !everybody {
+        // Nobody is to leave.
+        ours.sections.remove("MAP_TRANSPORT_RELATIONSHIPS");
         for u in &mut all.units {
             u.id *= u32::from(map_of(u.y) == map);
         }
@@ -20,6 +22,7 @@ fn games(map: usize, everybody: bool) -> Option<[Game; 2]> {
     }
     let fresh = crate::human::ScenarioStartMode::FreshTurn;
     Some([(all, ours), (alone, its)].map(|(mut world, rules)| {
+        world.human_mask = 0;
         world.start_turn(&rules);
         // Raids land on the first map alone.
         world.seed_word = 0;
@@ -119,6 +122,7 @@ fn the_originals_ai_on_all_maps_at_once() {
         (tally.missing, tally.off_the_map, tally.production_refusals),
         (0, 0, 0)
     );
+    assert!(tally.crossings > 5, "{}", tally.crossings);
     for map in 0..4 {
         let here = |y: u16| map_of(y) == map;
         let units = w.units.iter().filter(|u| u.id != 0 && here(u.y)).count();
@@ -139,6 +143,8 @@ fn a_visit_knows_nothing_of_the_other_maps() {
     for _ in 0..3 {
         game.play_turn();
     }
+    // Nobody is to leave.
+    (game.rules.sections).remove("MAP_TRANSPORT_RELATIONSHIPS");
     let (w, rules) = (&mut game.world, &game.rules);
     // Cities of every civ on every map, some with a unit in them.
     for map in 0..4 {
@@ -166,7 +172,8 @@ fn a_visit_knows_nothing_of_the_other_maps() {
                 continue;
             };
             for kind in 0..rules.unit_names().len() {
-                if !all.orders_kind(rules, kind as u8) {
+                // Every type with every other civ.
+                if (kind + usize::from(civ)) % 2 != 0 || !all.orders_kind(rules, kind as u8) {
                     continue;
                 }
                 let mut one = all.clone();
@@ -174,6 +181,13 @@ fn a_visit_knows_nothing_of_the_other_maps() {
                 (u.type_id, u.orders, u.goto) = (kind as u8, 0xff, None);
                 u.moves_left = 9;
                 one.native_ai.as_mut().unwrap().next_is_for_tests(slot);
+                // A new unit takes a free slot; a changed count of slots would end the visit. So both have a free one,
+                // and somebody of this map in the last.
+                let home = &one.cities[200 + 8 * map + usize::from(civ)];
+                let at = (home.x, home.y);
+                let free = one.spawn_unit(rules, 2, civ, at.0, at.1).unwrap();
+                while one.spawn_unit(rules, 2, civ, at.0, at.1) != Some(one.units.len() - 1) {}
+                one.units[free].id = 0;
                 let mut lonely = one.clone();
                 for u in &mut lonely.units {
                     u.id *= u32::from(map_of(u.y) == map);
@@ -203,7 +217,7 @@ fn a_visit_knows_nothing_of_the_other_maps() {
         }
     }
     eprintln!("{done} visits, {moved} of them moved");
-    assert!(done > 1000 && moved > 300);
+    assert!(done > 1000 && moved > 400, "{done}, {moved}");
 }
 
 /// The cities of a civ have their turn map by map, from the last slot down on each (`0x470a95..0x470c90`).
@@ -226,4 +240,121 @@ fn cities_take_turns_map_by_map() {
     let mut sum = crate::turn::TurnSummary::default();
     w.civ_city_phases(&rules, 1, &mut Default::default(), &mut sum, false);
     assert_eq!(sum.grew, [203, 201, 204, 200, 202]);
+}
+
+/// A unit of a civ that means to expand is sent to the transporter near by, walks there and goes through; its orders end.
+#[test]
+fn a_transporter_is_found_and_taken() {
+    let Some([mut game, _]) = games(0, true) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    let rules = game.rules.clone();
+    let w = &mut game.world;
+    // The H Warrior: by transporters alone, not by itself.
+    let kind = 2;
+    assert!(rules.unit_map_field(kind, 4) != 0 && rules.unit_map_field(kind, 5) == 0);
+    let mut taken = 0;
+    for site in w.transporters.clone() {
+        let (x, y, map) = site.ends[0];
+        let (at, far) = ((x as u16, y as u16), site.far_end(map) as usize);
+        assert_eq!(map, 0);
+        let mut w = w.clone();
+        w.start_turn(&rules);
+        let Some(from) = w.offset_tile(at.0, at.1, 2, 2) else {
+            continue;
+        };
+        let (Some(i), Some(j)) = (
+            w.map.stored_index(from.0, from.1),
+            w.map.stored_index(at.0, at.1),
+        ) else {
+            continue;
+        };
+        if w.map.landmass[i] != w.map.landmass[j]
+            || w.map.terrain[i] == crate::movement::OCEAN_TERRAIN
+            || w.map.improvements[j] & 0x82 != 0x82
+        {
+            continue;
+        }
+        let there = w.map.stored_index(at.0, row_on(far, at.1)).unwrap();
+        let unit = w.spawn_unit(&rules, kind, 1, from.0, from.1).unwrap();
+        (w.map.owner[i], w.map.owner[j]) = (1, 1);
+        w.map.owner[there] = 0xF;
+        w.run_unit_ai(&rules, None, 1);
+        let mut story = Vec::new();
+        for _ in 0..8 {
+            let ai = w.native_ai.as_mut().unwrap();
+            ai.tables[1].policy = [crate::strategy_tables::EXPAND; 256];
+            ai.next_is_for_tests(unit);
+            w.units[unit].moves_left = 3;
+            w.run_unit_ai(&rules, None, 1);
+            let u = &w.units[unit];
+            story.push(((u.x, u.y), u.orders, u.goto));
+            if map_of(u.y) != 0 {
+                break;
+            }
+        }
+        eprintln!("{site:?} from {from:?}: {story:?}");
+        if map_of(w.units[unit].y) == far {
+            assert_eq!(split((w.units[unit].x, w.units[unit].y)), (far, at));
+            assert_ne!(w.units[unit].orders, crate::goto::GOTO);
+            assert!(story[..story.len() - 1].iter().any(|s| s.2 == Some(at)));
+            taken += 1;
+        }
+    }
+    eprintln!("{taken} transporters taken");
+    assert!(taken > 1);
+}
+
+/// No city builds what is barred from its map (`0x49ed9f`), whoever plays it; and a new Palace takes away only that of
+/// its own map (`0x4c8cc6`).
+#[test]
+fn a_city_builds_only_what_its_map_lets_in() {
+    let Some((mut w, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    w.techs[1] = [0xFF; 13];
+    let cities: Vec<usize> = (0..4).map(|map| 200 + map).collect();
+    for (map, &slot) in cities.iter().enumerate() {
+        let at = tile(&w, 900, |w, at, i| {
+            map_of(at.1) == map && free_land(w, at, i)
+        });
+        city(&mut w, slot, 1, at, 3);
+        w.cities[slot].buildings[0] |= 2;
+        let types = 0..rules.unit_names().len();
+        let barred = |t: usize| rules.unit_map_field(t, 1) >> map & 1 != 0;
+        let (mut may, mut may_not) = (0, 0);
+        for t in types {
+            let by_rules = w.can_build_unit(&rules, 1, t);
+            let here = w.can_set_production(&rules, 1, slot, t as i8);
+            assert_eq!(here, by_rules && !barred(t), "type {t} on map {map}");
+            may += usize::from(here);
+            may_not += usize::from(by_rules && barred(t));
+        }
+        assert!(
+            may > 5 && (map == 0) == (may_not == 0),
+            "map {map}: {may}, {may_not}"
+        );
+        assert!(!barred(w.initial_build(&rules, 1, at.1) as usize));
+        assert!(w.can_build_by_rules(&rules, 1, slot, w.initial_build(&rules, 1, at.1)));
+    }
+    w.take_old_palaces(202);
+    let palace = |slot: &usize| w.cities[*slot].buildings[0] & 2 != 0;
+    let left: Vec<bool> = cities.iter().map(palace).collect();
+    assert_eq!(left, [true, true, false, true]);
+}
+
+/// The seed of the resources is the one of the unit's map; Midgard's four differ.
+#[test]
+fn a_visit_has_the_seed_of_its_map() {
+    let Some((w, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    let seeds = (0..4).map(|map| {
+        let unit = w.units.iter().position(|u| u.id != 0 && map_of(u.y) == map);
+        crate::native_ai::seed_for_tests(&rules, &w, unit.unwrap())
+    });
+    assert_eq!(seeds.collect::<Vec<_>>(), [44, 28, 60, 38]);
 }

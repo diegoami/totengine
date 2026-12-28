@@ -468,6 +468,17 @@ fn walk(
 /// The Rules as the player of one map reads them: that map's terrains stand where the first map's do.
 fn rules_of(rules: &Rules, map: usize, flies: bool) -> Rules {
     let mut here = rules.clone();
+    // No city of this map builds what field B bars from it.
+    if let Some(fields) = here.sections.get_mut("UNITS_ADVANCED") {
+        for (t, row) in fields.rows.iter_mut().enumerate() {
+            if let Some(civs) = row
+                .first_mut()
+                .filter(|_| rules.unit_map_field(t, 1) >> map & 1 != 0)
+            {
+                *civs = "0".into();
+            }
+        }
+    }
     if let Some(terrain) = here.sections.get_mut("TERRAIN") {
         let rows = terrain.rows.iter().skip(GROUND_APART * map);
         terrain.rows = rows.take(GROUND_APART).cloned().collect();

@@ -1046,8 +1046,7 @@ fn a_preflight_on_all_maps() {
     }
 }
 
-/// A game on all maps that plays itself, looked at from a civ of another map; and the original's AI, which knows one
-/// map, says no.
+/// A game on all maps that plays itself, looked at from a civ of another map.
 #[test]
 fn a_watched_game_on_all_maps() {
     use crate::human::{HumanSession, ScenarioInput};
@@ -1076,5 +1075,5 @@ fn a_watched_game_on_all_maps() {
     let first = s.view().observation.turn;
     while s.view().observation.turn < first + 5 && s.advance(512) > 0 {}
     assert!(s.view().observation.turn >= first + 5);
-    assert!(watch("original-units-1").is_err_and(|why| why.contains("4 maps")));
+    assert!(watch("original-units-1").is_ok());
 }

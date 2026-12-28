@@ -1,0 +1,7 @@
+[
+ [
+  "one Palace for all maps",
+  "city.city_id != 0 && city.lies_by(at) && city.owner",
+  "city.city_id != 0 && city.owner"
+ ]
+]

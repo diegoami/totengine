@@ -3,15 +3,5 @@
   "every note on the first map",
   "            Ok(y) if (1..self.map.maps()).contains(&map) => AiSlot {",
   "            Ok(y) if false && (1..self.map.maps()).contains(&map) => AiSlot {"
- ],
- [
-  "refused wherever there are maps",
-  "        (true, false) => return None,",
-  "        (true, false) => \"no\","
- ],
- [
-  "where a way joins the maps as well",
-  "        (true, true) => \"it leaves its units on their own map here\",",
-  "        (true, true) => return None,"
  ]
 ]

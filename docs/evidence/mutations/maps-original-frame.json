@@ -28,5 +28,10 @@
   "the food of the first map",
   "rules.terrain_yield(ground + t, 0)",
   "rules.terrain_yield(t, 0)"
+ ],
+ [
+  "the seed of the first map",
+  "(world.map).seed(crate::several_maps::map_of(world.units[unit].y));",
+  "world.map.resource_seed;"
  ]
 ]

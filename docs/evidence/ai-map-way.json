@@ -1,0 +1,47 @@
+{
+  "probe": "tools/ai_map_way_check.py",
+  "source": "civ2.bak, Test of Time 1.1, unpatched",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": [
+    "0x574505",
+    "0x5743e3"
+  ],
+  "block": "0x516a6e..0x516d97 of 0x50ee31",
+  "evidence": "native probe",
+  "contexts": 3000,
+  "seed": 5745,
+  "outcomes": {
+    "the draw says go": 1398,
+    "a transporter near": 805
+  },
+  "block_exits": {
+    "crossed": 578,
+    "sent": 210,
+    "on": 2122,
+    "passed": 90
+  },
+  "contexts_reaching": {
+    "draw: fantasy": 949,
+    "draw: science fiction": 480,
+    "draw: barbarians": 623,
+    "draw: whole barbarians": 417,
+    "draw: early barbarians": 195,
+    "block: crosses by itself": 578,
+    "block: takes the transporter": 90,
+    "block: leaves the transporter": 44,
+    "block: sent to a transporter": 210,
+    "a usable link": 1065
+  },
+  "replaced": [
+    "0x571fa0, recorded",
+    "0x5b11d0, its answers are an input",
+    "0x557b4b and 0x55822a, the menu made and unmade"
+  ],
+  "not_reached": [
+    "a unit with others on its square",
+    "a person's civ",
+    "barbarians in an ordinary game below the highest difficulty: the draw reads a local nothing wrote",
+    "a transporter on the map without its record"
+  ],
+  "vectors_sha256": "36fdefc15dffe3e3c0451bae8cddc6836d285ab8922b24e637db18503a903d2e"
+}

@@ -40,25 +40,19 @@ const PLANS: usize = 0xc92;
 /// The bits of word `+6` the block keeps ([`UnitMemory::flags`]).
 const MARKS: u16 = 0x38b;
 
-/// Why this policy cannot play a scenario, on all maps of it or on the first alone, or `None`. On all maps it can
-/// unless its units would travel between them; how the original's do is not in play yet.
-pub fn scenario_blocker(sav: &SaveFile, rules: &Rules, all_maps: bool) -> Option<String> {
+/// Why this policy cannot play a scenario, on all maps of it or on the first alone, or `None`.
+pub fn scenario_blocker(sav: &SaveFile, all_maps: bool) -> Option<String> {
     if !crate::scenario::is_scenario_file(sav) && !crate::scenario::is_scenario_save(sav) {
         return Some("it is a saved game without a scenario, which nobody has checked".into());
     }
     let maps = sav.maps.len();
     // Cities alone, as Napoleon I keeps them for its script, take no part in the war.
-    if maps < 2 || crate::scenario::lives_elsewhere(sav).0 == 0 {
-        return None;
+    if maps > 1 && !all_maps && crate::scenario::lives_elsewhere(sav).0 != 0 {
+        return Some(format!(
+            "it has {maps} maps, and the original's AI plays on all of them or not at all"
+        ));
     }
-    let why = match (all_maps, crate::ai::worlds::joined(rules, maps)) {
-        (true, false) => return None,
-        (true, true) => "it leaves its units on their own map here",
-        (false, _) => "this game would be on the first alone",
-    };
-    Some(format!(
-        "it has {maps} maps the original's AI goes about on, and {why}"
-    ))
+    None
 }
 
 /// [`scenario_blocker`], and for a save of a scenario why its round cannot go on with `human` in the seat: with
@@ -71,7 +65,7 @@ pub fn seat_blocker(
     all_maps: bool,
 ) -> Option<String> {
     let fresh = crate::human::ScenarioStartMode::FreshTurn;
-    scenario_blocker(sav, rules, all_maps).or_else(|| {
+    scenario_blocker(sav, all_maps).or_else(|| {
         let restarts = crate::scenario::is_scenario_save(sav)
             && crate::scenario::start_mode(sav, rules, events, human) == fresh;
         restarts.then(|| RESTARTS.into())
@@ -172,6 +166,10 @@ impl WorldState {
                 mission: raw[0x0e],
                 wait: raw[0x10],
                 noticed: raw[0x0b],
+                sent_on: match self.map.maps() {
+                    1 => -1,
+                    _ => i16::from_le_bytes([raw[0x18], raw[0x19]]),
+                },
             };
         }
         self.native_ai = Some(Box::new(ai));

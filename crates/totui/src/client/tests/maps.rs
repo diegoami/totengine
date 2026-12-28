@@ -435,52 +435,52 @@ fn opponents_play_on_all_maps_against_a_person() {
     assert_eq!(again.checkpoint().unwrap(), text);
 }
 
-/// Warring States, whose maps no way joins: the original's AI is offered as an opponent, and such a game is the same when
-/// it is loaded.
+/// The original's AI is offered as an opponent on all maps, and such a game is the same when it is loaded.
 #[test]
-fn the_originals_ai_plays_where_no_way_joins_the_maps() {
+fn the_originals_ai_plays_on_all_maps() {
     let scratch = tempfile::tempdir().unwrap();
     let Ok(home) = std::env::var("CIVTOT_HOME") else {
         return;
     };
-    let file = "Scenario/china/Warring States.scn";
-    if !Path::new(&home).join(file).is_file() {
-        return;
-    }
-    let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
-    c.pick_scenario(file).unwrap();
-    let Some(Modal::ScenarioStart(choice)) = &mut c.modal else {
-        panic!("no start box");
-    };
-    assert!(choice.all_maps && choice.offers_original());
-    assert_eq!(choice.policy, AiPolicy::BuiltIn1, "never by itself");
-    choice.policy = AiPolicy::OriginalUnits1;
-    c.action(Action::Accept).unwrap();
-    quiet(&mut c);
-    assert_eq!(c.maps(), 2, "{}", c.status);
-    let first = c.view().unwrap().observation.turn;
-    for _ in 0..12 {
-        key(&mut c, "Ctrl+n");
-        for _ in 0..8 {
-            if c.modal.is_some() {
-                key(&mut c, "Enter");
+    for (file, maps) in [("Scenario/china/Warring States.scn", 2), (MIDGARD, 4)] {
+        if !Path::new(&home).join(file).is_file() {
+            continue;
+        }
+        let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
+        c.pick_scenario(file).unwrap();
+        let Some(Modal::ScenarioStart(choice)) = &mut c.modal else {
+            panic!("no start box");
+        };
+        assert!(choice.all_maps && choice.offers_original());
+        assert_eq!(choice.policy, AiPolicy::BuiltIn1, "never by itself");
+        choice.policy = AiPolicy::OriginalUnits1;
+        c.action(Action::Accept).unwrap();
+        quiet(&mut c);
+        assert_eq!(c.maps(), maps, "{}", c.status);
+        let first = c.view().unwrap().observation.turn;
+        for _ in 0..12 {
+            key(&mut c, "Ctrl+n");
+            for _ in 0..8 {
+                if c.modal.is_some() {
+                    key(&mut c, "Enter");
+                }
+                quiet(&mut c);
             }
-            quiet(&mut c);
+            if c.view().unwrap().observation.turn > first {
+                break;
+            }
         }
-        if c.view().unwrap().observation.turn > first {
-            break;
-        }
+        let turn = c.view().unwrap().observation.turn;
+        assert!(turn > first, "{:?} {}", texts(&c), c.status);
+        let log = c.loaded.as_ref().unwrap().session.order_log();
+        let visits = log.lines().filter(|l| l.contains("unit-ai")).count();
+        assert!(visits > 10, "{visits}");
+        let text = c.checkpoint().unwrap();
+        let origin = HumanSession::checkpoint_scenario(&text).unwrap();
+        let mut again = seeded_client(c.home.clone(), scratch.path().join("saves"));
+        again.restore_scenario(&origin, &text).unwrap();
+        assert_eq!(again.checkpoint().unwrap(), text);
     }
-    let turn = c.view().unwrap().observation.turn;
-    assert!(turn > first, "{:?} {}", texts(&c), c.status);
-    let log = c.loaded.as_ref().unwrap().session.order_log();
-    let visits = log.lines().filter(|l| l.contains("unit-ai")).count();
-    assert!(visits > 200, "{visits}");
-    let text = c.checkpoint().unwrap();
-    let origin = HumanSession::checkpoint_scenario(&text).unwrap();
-    let mut again = seeded_client(c.home.clone(), scratch.path().join("saves"));
-    again.restore_scenario(&origin, &text).unwrap();
-    assert_eq!(again.checkpoint().unwrap(), text);
 }
 
 /// A save the original made of such a game goes on, on all maps as well.

@@ -1193,7 +1193,7 @@ impl WorldState {
     pub fn can_build_by_rules(&self, rules: &Rules, civ: u8, city: usize, item: i8) -> bool {
         let c = &self.cities[city];
         if let Some(unit) = self.unit_item(item) {
-            self.can_build_unit(rules, civ, unit)
+            self.can_build_unit_at(rules, civ, c.y, unit)
         } else {
             let id = -(item as i32) as usize;
             (1..68).contains(&id)
@@ -1514,7 +1514,7 @@ impl WorldState {
                         let types = 0..rules.unit_names().len();
                         types
                             .filter(|&t| {
-                                let own = self.can_build_unit(rules, civ, t);
+                                let own = self.can_build_unit_at(rules, civ, city.y, t);
                                 self.scripts_let_build(k.index, t as i32, own)
                             })
                             .collect()
@@ -2480,7 +2480,7 @@ impl Game {
     /// civs before the person would play theirs twice.
     pub(crate) fn take_over_plans(&mut self, save: &[u8], resumed: bool) -> Result<(), String> {
         let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
-        let why = crate::native_ai::scenario_blocker(&sav, &self.rules, self.world.map.maps() > 1);
+        let why = crate::native_ai::scenario_blocker(&sav, self.world.map.maps() > 1);
         let restarts = !resumed && crate::scenario::is_scenario_save(&sav);
         let why = why.or(restarts.then(|| crate::native_ai::RESTARTS.into()));
         if let Some(why) = why {

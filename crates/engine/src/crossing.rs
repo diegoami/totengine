@@ -12,9 +12,12 @@
 //! refusal changes nothing; the original takes the unit's Go To from it. After 48 crossings on an automatic order the
 //! original asks whether to go on; the engine has no such orders across maps.
 //!
+//! **The original's AI** asks [`crate::ai_map_way`] and goes the same way ([`WorldState::computer_way`]).
+//!
 //! **Not here:** a unit in a city. There the original's command is for cities with the Transporter improvement, once a
 //! turn for each, like an airlift (`0x549eeb`).
 
+use crate::ai_map_way::{Step, Times, Way};
 use crate::map_choice::{choose_map, Chooser};
 use crate::map_crossing::{cross, Callees, Kind, Passage, Rider, Setting, Show, Spot};
 use crate::map_transit::{native_transit, Crossing, Traveller};
@@ -50,6 +53,16 @@ pub(crate) fn transporters(sav: &tot_kit::SaveFile) -> Vec<Transporter> {
 fn links(rules: &Rules) -> Vec<(i8, i8)> {
     let links = rules.transport_relationships();
     links.iter().map(|&(a, b)| (a as i8, b as i8)).collect()
+}
+
+/// What the unit AI knows of its unit besides the world, for the block `0x516a6e`.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Asks {
+    /// Under a Go To; and the last one's place, with the map word of the record.
+    pub going: bool,
+    pub goal: ((i16, i16), i16),
+    /// The civ's policy for the landmass it stands on is to expand.
+    pub expands: bool,
 }
 
 struct Quiet;
@@ -136,20 +149,8 @@ impl WorldState {
                 return Ok(vec![(far, true)]);
             }
         }
-        let barred = |type_id: u8| rules.unit_map_field(usize::from(type_id), 1) as u8;
-        let stack: Vec<u8> = (self.tile_stack(u.x, u.y).iter())
-            .map(|&i| barred(self.units[i].type_id))
-            .collect();
-        let domain = rules.unit_domain(kind).unwrap_or(0) as i8;
-        let native = rules.unit_map_field(kind, 5) as i16;
-        let traveller = Traveller {
-            native,
-            barred: barred(u.type_id),
-            hold: rules.unit_hold(kind).unwrap_or(0) as i8,
-            domain,
-            flags,
-            owner: u.owner,
-        };
+        let (traveller, stack) = self.traveller(rules, unit);
+        let Traveller { native, domain, .. } = traveller;
         if !native_transit(&traveller, &stack, map, &links, &crossings, true) {
             return Err(NO_WAY);
         }
@@ -314,9 +315,105 @@ impl WorldState {
         if !self.ways_across(rules, unit)?.contains(&(map, true)) {
             return Err(NO_WAY);
         }
-        if !self.ask_to_cross(rules, unit, map, false).0 {
+        if !self.let_in(rules, unit, map) {
             return Err(NOT_LET_IN);
         }
+        self.go_across(rules, civ, unit, map);
+        Ok(())
+    }
+
+    /// Whether the crossing `0x571fa0` lets the unit onto the map.
+    pub(crate) fn let_in(&self, rules: &Rules, unit: usize, map: usize) -> bool {
+        self.ask_to_cross(rules, unit, map, false).0
+    }
+
+    /// The block of the unit AI that sends a unit to another map.
+    pub(crate) fn computer_way(&mut self, rules: &Rules, unit: usize, asks: &Asks) -> Step {
+        let u = &self.units[unit];
+        let (map, y, kind) = (map_of(u.y), without_map(u.y), usize::from(u.type_id));
+        let spots: Vec<Crossing> = (self.spots(rules, u.x, y).iter())
+            .map(|s| Crossing {
+                tile: s.tile,
+                impassable: s.impassable,
+            })
+            .collect();
+        let Some(off) = self.spots(rules, 0, 0).first().map(|s| s.tile) else {
+            return Step::On;
+        };
+        let (traveller, stack) = self.traveller(rules, unit);
+        let leader = usize::try_from(self.ai_state.leader_ids[usize::from(u.owner & 7)]).ok();
+        let row = leader.and_then(|l| rules.section("INITIAL_SETTINGS")?.rows.get(l));
+        let home = row.and_then(|r| r.first()?.trim().parse().ok());
+        let goal = |((x, y), on): ((i16, i16), i16)| {
+            (x, without_map(y.max(0) as u16) as i16 | y.min(0), on)
+        };
+        let way = Way {
+            times: Times {
+                domain: traveller.domain,
+                role: rules.unit_role(kind).unwrap_or(0) as i8,
+                owner: u.owner,
+                damage: u.damage,
+                family: self.game_mode,
+                turn: self.turn,
+                difficulty: self.difficulty,
+                home: home.unwrap_or(0),
+            },
+            slot: unit,
+            map,
+            at: (u.x as i16, y as i16),
+            going: asks.going,
+            goal: Some(goal(asks.goal)),
+            use_site: rules.unit_map_field(kind, 4) as i16,
+            traveller,
+            stack: &stack,
+            links: &links(rules),
+            sites: &self.transporters,
+            spots: &spots,
+            off,
+            expands: asks.expands,
+        };
+        let plain = |(x, y): (i16, i16)| (i32::from(x), i32::from(y));
+        let distance = |a, b| self.goto_distance(plain(a), plain(b));
+        let mut rng = self.combat_rng.clone();
+        let step = way.step(&distance, &mut || rng.rand() as i32);
+        self.combat_rng = rng;
+        step
+    }
+
+    /// The unit as the test `0x57393c` reads it, and the maps its stack is barred from.
+    fn traveller(&self, rules: &Rules, unit: usize) -> (Traveller, Vec<u8>) {
+        let u = &self.units[unit];
+        let kind = usize::from(u.type_id);
+        let barred = |type_id: u8| rules.unit_map_field(usize::from(type_id), 1) as u8;
+        let stack = self.tile_stack(u.x, u.y);
+        let stack = stack.iter().map(|&i| barred(self.units[i].type_id));
+        let traveller = Traveller {
+            native: rules.unit_map_field(kind, 5) as i16,
+            barred: barred(u.type_id),
+            hold: rules.unit_hold(kind).unwrap_or(0) as i8,
+            domain: rules.unit_domain(kind).unwrap_or(0) as i8,
+            flags: rules.unit_advanced_flags(kind),
+            owner: u.owner,
+        };
+        (traveller, stack.collect())
+    }
+
+    /// The crossing of a computer's unit, whose orders the finishing block has given already. Its Go To names a place,
+    /// not a map (static: `0x607c70` is read by [`crate::ai_map_way`] alone), and so leads to the place on the new one.
+    pub(crate) fn go_across_by_itself(&mut self, rules: &Rules, civ: u8, unit: usize, map: usize) {
+        let (id, orders, moved) = {
+            let u = &mut self.units[unit];
+            u.goto = u.goto.map(|(x, y)| (x, row_on(map, without_map(y))));
+            (u.id, u.orders, u.moved)
+        };
+        self.go_across(rules, civ, unit, map);
+        let u = &mut self.units[unit];
+        if u.id == id {
+            (u.orders, u.moved) = (orders, moved);
+        }
+    }
+
+    fn go_across(&mut self, rules: &Rules, civ: u8, unit: usize, map: usize) {
         let u = &self.units[unit];
         let (kind, to) = (usize::from(u.type_id), (u.x, row_on(map, without_map(u.y))));
         let domain = rules.unit_domain(kind).unwrap_or(0);
@@ -348,7 +445,6 @@ impl WorldState {
             self.refresh_native_unit_notes(rules, unit, civ);
         }
         self.reveal(civ);
-        Ok(())
     }
 }
 

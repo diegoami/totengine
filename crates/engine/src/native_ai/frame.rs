@@ -31,6 +31,8 @@ pub(super) struct Bytes {
     /// reads that column of the first eleven rows only (`0x4142fa`); a scenario's twelfth terrain is closed
     /// here when its rules say so, as in the route search (engine policy).
     pub landing: [i8; 16],
+    /// The seed `0x6705a8` of the map's resources.
+    pub seed: u16,
 }
 
 /// The terrain bytes that a question about irrigating or mining a tile reads (`0x56cf7a`): the last two are the
@@ -76,6 +78,7 @@ impl Bytes {
             fertile_land: [0; 256],
             expansion: [0; 21],
             landing: [0; 16],
+            seed: 0,
         };
         for t in 0..rules.unit_names().len().min(256) {
             out.types.insert(
@@ -118,6 +121,7 @@ impl Bytes {
     pub fn for_visit(rules: &Rules, world: &WorldState, unit: usize) -> Self {
         let ground = crate::several_maps::ground_of(world.units[unit].y);
         let mut bytes = Self::on(rules, ground);
+        bytes.seed = (world.map).seed(crate::several_maps::map_of(world.units[unit].y));
         if rules.unit_role(usize::from(world.units[unit].type_id)) == Some(5) {
             bytes.fertile_land = crate::restart::fertile_landmass_tiles(world);
             bytes.expansion = crate::restart::leader_rows(rules).map(|row| row.trait_expand);

@@ -282,9 +282,15 @@ pub(crate) const SIXTEEN_GROUNDS: u32 = 33_554_432;
 /// How many grounds a map has ([`tot_kit::Rules::grounds_in`]): Napoleon has two maps with sixteen and two with eleven, the
 /// Korean War Redux one with fourteen.
 fn grounds_of(rules: &tot_kit::Rules, map: usize) -> usize {
+    grounds_from(rules, ground_row(map))
+}
+
+/// The same for the map whose terrains begin at row `first`.
+pub(crate) fn grounds_from(rules: &tot_kit::Rules, first: usize) -> usize {
     let rows = rules.section("TERRAIN").map_or(&[][..], |s| &s.rows);
-    let own = rows.iter().skip(ground_row(map)).take(GROUND_APART);
-    rules.grounds_in(own.take_while(|row| !row.is_empty()).count(), map)
+    let own = rows.iter().skip(first).take(GROUND_APART);
+    let own = own.take_while(|row| !row.is_empty()).count();
+    rules.grounds_in(own, first / GROUND_APART)
 }
 
 /// Whether [`SIXTEEN_GROUNDS`] is of use to a game on so many maps.

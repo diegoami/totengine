@@ -87,7 +87,7 @@ With `Enabled=1` in the installation's `TOTPP.ini` these hold in every scenario.
 | `ModifyReputation` | an event may lower a reputation (`0x4da8d9`) | a negative number is not read, as in the original | **build**: small; no scenario installed here uses it |
 | `GlobalWarming` | a change of the ground looked at 20 places of a list of 8 neighbours (`0x46f769`) and was skipped at times | as the original | build with the others: small and late |
 | `CityWorkingTiles` | two cities across the date line could work one square (`0x4c1645`, `0x4c16ba`) | as the original | build with the others: round maps alone |
-| `ShipDisband` | a ship disbanded at sea took every unit on the square, other ships too (`0x56c5b4`) | **neither**: a person's ship goes alone and leaves its cargo on the water | a fault of ours to put right in every new game; the library's way under the choice |
+| `ShipDisband` | a ship disbanded at sea took every unit on the square, other ships too (`0x56c5b4`); now its cargo alone | as the original in new games (correction 1048576, run natively) | **build**, under the choice |
 | `FixHostility` | the attitude to a person was the worst by an uninitialised local (`0x529fbd`) | ours takes 0 there, which is what the library sets | nothing to do |
 | `StealTech` | advances forbidden by `@LEADERS2` could be stolen | ours asks after them | nothing to do |
 | `MoveUnitEvent` | a unit named in MOVEUNIT | ours | nothing to do |

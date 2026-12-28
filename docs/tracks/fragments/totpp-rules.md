@@ -36,7 +36,7 @@ A name counts in any case, the first of two rows counts (Operation Sea Lion has 
 
 The Fall of Rome and Hannibal ask for battles and movement alone; Ancient Empires and Constantine were measured with production and limits too. Some twenty civs were compared, so a single value near 0.05 says little. The tables stand before correction 262144.
 
-No difference is shown there: the battles go otherwise, the war does not. (Verdicts of West Rome, best to worst: 1, 2, 6, 4, 11 off; 0, 1, 9, 5, 9 on.)
+Verdicts of West Rome, best to worst: 1, 2, 6, 4, 11 off; 1, 3, 10, 5, 5 on. Of the Western Dyarchy: 0, 22, 2 off; 0, 23, 1 on.
 
 # Movement
 

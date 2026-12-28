@@ -2010,6 +2010,18 @@ impl HumanSession {
         &mut self.game
     }
 
+    /// How many of the human's other units go down with `unit` when it is disbanded: those on a ship's square at sea.
+    pub fn lost_with(&self, unit: Entity) -> usize {
+        let world = &self.game.world;
+        let own = |u: &&crate::Unit| u.id == unit.id && u.owner == self.human;
+        let known = world.units.get(unit.slot).filter(own).is_some();
+        if known {
+            world.lost_with(&self.game.rules, unit.slot).len()
+        } else {
+            0
+        }
+    }
+
     /// The scenario's deadline, once the turn counter has reached it: the board as it stood then,
     /// before that turn's events (#890).
     pub fn deadline(&self) -> Option<&crate::deadline::Deadline> {

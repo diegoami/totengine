@@ -500,7 +500,10 @@ that waits for its order; the city window has them all.
   - Buildings help the units inside their city: see
     [Buildings that defend a city](#buildings-that-defend-a-city).
 - **Shift+D** disbands the active unit after asking *Really disband …?*. In
-  a city, half the unit's cost goes into the city's production box.
+  a city, half the unit's cost goes into the city's production box. A ship
+  at sea takes every unit on its square down with it, other ships too, and
+  the question says how many; in port it goes alone. Games begun with an
+  older version keep the others.
 - Fortified and sleeping units no longer come up for orders. Choosing one
   (click it, or **A** at its tile) clears its order, as the original's
   *Clear orders*, and makes it ready to move. A sleeping unit also wakes

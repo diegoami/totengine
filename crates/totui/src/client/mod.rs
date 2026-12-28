@@ -605,6 +605,16 @@ pub fn map_drag_press(shift: bool, held_ms: u64, clicks: u8) -> bool {
     clicks <= 1 && (shift || held_ms >= MAP_DRAG_HOLD_MS)
 }
 
+/// The question before a unit is disbanded; `others` go down with a ship at sea.
+fn disband_question(name: &str, others: usize) -> String {
+    let lost = match others {
+        0 => String::new(),
+        1 => " The other unit on its square goes down with it.".into(),
+        n => format!(" The {n} other units on its square go down with it."),
+    };
+    format!("Really disband {name}?{lost}")
+}
+
 fn caravan_label(item: u8) -> &'static str {
     match item {
         engine::caravan::HELP_WONDER => "Help build wonder",
@@ -3843,10 +3853,14 @@ impl Client {
         let name = self
             .unit_label(unit.slot)
             .unwrap_or_else(|| "this unit".into());
+        let others = self
+            .loaded
+            .as_ref()
+            .map_or(0, |l| l.session.lost_with(unit));
         self.open(Modal::Confirm {
             command: Command::Disband { unit },
             revision,
-            label: format!("Really disband {name}?"),
+            label: disband_question(&name, others),
         });
         Ok(())
     }

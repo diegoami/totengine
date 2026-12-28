@@ -1152,6 +1152,41 @@ fn standing_orders_leave_the_rotation_and_clear_on_activation() {
     assert_eq!(orders(&c), Some(FORTIFIED), "orders survive the reload");
 }
 
+/// The question names those that go down with a ship at sea, and the answer takes them.
+#[test]
+fn disbanding_a_ship_at_sea_says_what_goes_down_with_it() {
+    let f = ship_fixture();
+    let mut c = f.client();
+    start(&mut c);
+    let ship = (3, None, (0, 0), false);
+    let (_, units) = sea_scene(
+        &mut c,
+        &[],
+        &[ship, (0, None, (0, 0), true), (4, None, (0, 0), false)],
+    );
+    c.active = Some(units[0]);
+    key(&mut c, "Shift+d");
+    match &c.modal {
+        Some(Modal::Confirm { label, .. }) => {
+            let end = "? The 2 other units on its square go down with it.";
+            assert!(label.ends_with(end), "{label}");
+        }
+        _ => panic!("Disband must ask first"),
+    }
+    key(&mut c, "Enter");
+    let left = c.view().unwrap().units;
+    assert!(units.iter().all(|u| !left.contains(u)), "{left:?}");
+    for (others, asks) in [
+        (0, "Really disband Trireme?"),
+        (
+            1,
+            "Really disband Trireme? The other unit on its square goes down with it.",
+        ),
+    ] {
+        assert_eq!(super::disband_question("Trireme", others), asks);
+    }
+}
+
 /// #561: Disband asks first (Game.txt @DISBAND) and cancelling leaves the
 /// game untouched; Set Home City outside a city goes home by Go To, which a
 /// unit without a home city cannot.
@@ -12252,7 +12287,7 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         // Its rules close a terrain, and both ways to begin keep units off it.
         assert!(text.contains(" close-terrain\n"), "{path}");
         // Its Assassin is destroyed after attacking, and it asks ToTPP for rules about battles and movement.
-        let which = 393245 | engine::totpp::SCENARIO_RULES | engine::totpp::SCENARIO_MOVEMENT;
+        let which = 1441821 | engine::totpp::SCENARIO_RULES | engine::totpp::SCENARIO_MOVEMENT;
         let asked = format!(" corrections {which}\n");
         assert!(text.contains(&asked), "{path}");
         // New cities are called after the tribes' lists, from where the file stands.

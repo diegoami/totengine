@@ -82,6 +82,7 @@ pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
         | PILLAGERS
         | crate::production::UNIT_ENDS_SHIELDS
         | crate::native_ai::EVERY_LAND_ROLE
+        | crate::losses::SHIP_TAKES_ALL
         | (if remarks { UNIT_TABLE } else { 0 })
         | (if concerned { SPENT_ATTACKERS } else { 0 })
         | (if by_road {
@@ -363,13 +364,14 @@ pub(crate) mod tests {
             crate::research::FILED_GROUPS,
             crate::production::UNIT_ENDS_SHIELDS,
             crate::native_ai::EVERY_LAND_ROLE,
+            crate::losses::SHIP_TAKES_ALL,
         ];
         // 4096 is kept for the scenarios' Lua scripts.
         assert_eq!(
             bits,
             [
                 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 8192, 16384, 32768, 65536,
-                131072, 262144
+                131072, 262144, 1048576
             ]
         );
     }
@@ -728,7 +730,8 @@ pub(crate) mod tests {
         let always = crate::founding::LATE_FIRST_CITY
             | PILLAGERS
             | crate::production::UNIT_ENDS_SHIELDS
-            | crate::native_ai::EVERY_LAND_ROLE;
+            | crate::native_ai::EVERY_LAND_ROLE
+            | crate::losses::SHIP_TAKES_ALL;
         assert_eq!(useful_corrections(&rules), SPENT_ATTACKERS | always);
         // With missiles alone there is nothing to correct: those were spent all along.
         let mut missiles = rules.clone();

@@ -370,13 +370,14 @@ pub(crate) mod tests {
             crate::treasury::UNTAXED_BARBARIANS,
             crate::native_ai::LAND_CARRIERS,
             crate::file_sets::FILES_CHANGE,
+            crate::several_maps::SIXTEEN_GROUNDS,
         ];
         // 4096 is kept for the scenarios' Lua scripts.
         assert_eq!(
             bits,
             [
                 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 8192, 16384, 32768, 65536,
-                131072, 262144, 1048576, 524288, 2097152, 4194304, 8388608
+                131072, 262144, 1048576, 524288, 2097152, 4194304, 8388608, 33554432
             ]
         );
     }

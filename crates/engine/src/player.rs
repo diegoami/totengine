@@ -2646,6 +2646,10 @@ impl Game {
                 crate::native_ai::has_land_carriers(&self.rules),
                 crate::native_ai::LAND_CARRIERS,
             )
+            | when(
+                crate::several_maps::any_sixteen(&self.rules, self.world.map.maps()),
+                crate::several_maps::SIXTEEN_GROUNDS,
+            )
             | crate::totpp::useful_corrections(&self.rules)
     }
 
@@ -2666,6 +2670,9 @@ impl Game {
         }
         if corrections & crate::totpp::SCENARIO_MOVEMENT != 0 {
             self.world.count_in_ways(&self.rules);
+        }
+        if corrections & crate::several_maps::SIXTEEN_GROUNDS != 0 && self.world.map.maps() > 1 {
+            crate::several_maps::add_sixteen_grounds(&mut self.rules);
         }
         if corrections & crate::air::UNIT_TABLE != 0 {
             self.rules.end_unit_table();

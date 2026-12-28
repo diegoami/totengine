@@ -54,7 +54,7 @@ class Fleet(Purse):
                 continue
             for w in self.around(s):
                 if self.terrain(w) == OCEAN and w in sea and not self.foes_at(w):
-                    out.append((-self.ground(s), sea[w], s, w))
+                    out.append((-self.footing(s), sea[w], s, w))
         return sorted(out)
 
     def muster(self, port, target, ships, me):

@@ -266,7 +266,7 @@ class British(Purse):
                 continue
             for w in self.around(s):
                 if self.terrain(w) == OCEAN and w in sea and not self.foes_at(w):
-                    out.append((len(self.here(s, LAND)) >= self.GROUP, -self.ground(s), sea[w], s, w))
+                    out.append((len(self.here(s, LAND)) >= self.GROUP, -self.footing(s), sea[w], s, w))
         return [(s, w) for _, _, _, s, w in sorted(out)]
 
     def ashore_with(self, ship, target):
@@ -282,7 +282,7 @@ class British(Purse):
         for u in sorted((u for u in self.here(w, LAND) if u["name"] != "C. Cornwallis"), key=lambda u: -self.shield(u)):
             places = [q for q in self.around(w) if self.terrain(q) not in (None, OCEAN) and self.apart(q, target) == 1
                       and not self.foes_at(q) and not self.foreign_city_at(q)]
-            places.sort(key=lambda q: (len(self.here(q, LAND)) >= self.GROUP, len(self.here(q, LAND)), q != s, -self.ground(q)))
+            places.sort(key=lambda q: (len(self.here(q, LAND)) >= self.GROUP, len(self.here(q, LAND)), q != s, -self.footing(q)))
             if places:
                 self.act("wake", unit=u["index"])
                 self.act("move", unit=u["index"], to=list(places[0]))
@@ -462,7 +462,7 @@ class British(Purse):
                 reach, _ = self.field(LAND, p, u["moves_left"])
                 spots = [q for q in reach if not self.foes_at(q) and not self.foreign_city_at(q)]
                 if spots:
-                    self.go(u, max(spots, key=lambda q: (min(min(self.apart(t, q) for t in theirs), 3), self.ground(q), -reach[q])))
+                    self.go(u, max(spots, key=lambda q: (min(min(self.apart(t, q) for t in theirs), 3), self.footing(q), -reach[q])))
         self.look()
 
     # The roster.

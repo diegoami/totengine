@@ -419,7 +419,11 @@ sixteen grounds, `docs/evidence/totpp-work-vectors.txt`): every refusal, every n
 where the column for transformation says "no", the original takes the order from Engineers and ends with ground 15, whatever that is;
 here the land stays as it is. `NumberOfTerrainTypes` of twelve to fifteen counts as well (`Rules::grounds_in`).
 
-Watched games of 60 turns of Hannibal, all civs by `original-units-1`, `builtin-1` or `builtin-2`, go step for step as before.
+Watched games before and after, one seed each, all civs by `original-units-1`, `builtin-1` or `builtin-2`: Hannibal over 60 turns goes step for
+step as before, so do Constantine, Korea and 1200 BC over 40, and Caesar and Napoléon with the two built-in players. Only with
+`original-units-1` two games go another way: Caesar (54,825 steps instead of 38,752 by turn 41) and Napoléon (over on turn 21 instead of 20).
+
+[Caesar by hand](../../play/caesar/diary.md): five games begun, none won yet; 32 points at best, 50 needed.
 
 Not looked at: whether ToTPP's grounds 11 to 15 count in the computer's own choice of what to work on; ours reads their rows as it does the others.
 

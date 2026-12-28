@@ -861,8 +861,9 @@ pub struct SaveFile {
 /// `0x1001e769` of `TOTPP.dll` 0.18.4; 48 more bytes for each type follow).
 fn unit_transports(data: &[u8]) -> Vec<[u16; 4]> {
     let read = |bytes: &[u8]| -> Vec<[u16; 4]> {
-        let rows = bytes.chunks_exact(8);
-        rows.map(|row| std::array::from_fn(|i| u16::from_le_bytes([row[2 * i], row[2 * i + 1]])))
+        let word = |row: &[u8; 8], i: usize| u16::from_le_bytes([row[2 * i], row[2 * i + 1]]);
+        let rows = bytes.as_chunks::<8>().0.iter();
+        rows.map(|row| std::array::from_fn(|i| word(row, i)))
             .collect()
     };
     let table = &data[OFF_TRANSPORT_REL..OFF_MENU];
@@ -877,7 +878,7 @@ fn unit_transports(data: &[u8]) -> Vec<[u16; 4]> {
     };
     let named = (tail.windows(4).enumerate()).filter(|(_, name)| name == b"UNIT");
     let all = (data.get(10) == Some(&0x33))
-        .then(|| named.filter_map(|(at, _)| section(at)).last())
+        .then(|| named.filter_map(|(at, _)| section(at)).next_back())
         .flatten();
     read(all.unwrap_or(table))
 }

@@ -15,6 +15,10 @@ What the lab player of the Fall of Rome came to, a line a game, from the lines i
 
 `west-rome-computer.jsonl`: 24 games with a computer in West Rome's seat too, by `examples/arena`, for comparison.
 
+# Games that judged Hannibal's character
+
+`characters/hannibal-7101-*.jsonl` and `hannibal-7901-*.jsonl`: a line a game of `examples/arena`, the judged seeds 7101 to 7160 and the final ones 7901 to 7924, with the character and with `original-units-1` in Carthage's seat. `owners` are those of Placentia, Hadria, Croton, Lilybaeum and Rome at the end, `event` says whether an event of the scenario ended the game. The report is section 9 of [characters-plan.md](../characters-plan.md).
+
 # Games that judged `builtin-2`
 
 `builtin-2/`: a line a game of `examples/arena`, as it came out, with `game` put in front: the scenario and, after `.s`, the seat that is judged. The report is [builtin-2.md](../builtin-2.md); `python3 tools/bot_judge.py WITHOUT WITH` makes its tables from two of the files.

@@ -79,7 +79,11 @@ fn an_order_is_heard_once_and_changes_nothing() {
     c.cue(Cue::Step(false));
     c.listen();
     assert_eq!(since(&c, 0).0, Vec::<String>::new(), "it is off");
+    // Switched on again, what came in between is not made up for.
+    later(&mut c);
     key(&mut c, "Shift+s");
+    let (sample, last) = since(&c, last);
+    assert_eq!(sample, ["menuok.wav"]);
     later(&mut c);
     c.cue(Cue::Step(false));
     c.listen();
@@ -288,7 +292,9 @@ fn the_turns_news_is_heard() {
         Notice::Production(0, engine::production::Built::Improvement(4)),
     ];
     c.hear_view(&v);
+    let once = c.hearing.waiting_for_tests();
     c.hear_view(&v);
+    assert_eq!(c.hearing.waiting_for_tests(), once, "each once");
     c.listen();
     let (heard, last) = since(&c, 0);
     assert_eq!(

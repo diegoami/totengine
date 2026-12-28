@@ -145,6 +145,11 @@ impl Hearing {
         self.decoded.clear();
     }
 
+    #[cfg(test)]
+    pub(super) fn waiting_for_tests(&self) -> usize {
+        self.pending.len()
+    }
+
     pub(super) fn a_save_is_loaded(&mut self) {
         self.loaded = true;
     }

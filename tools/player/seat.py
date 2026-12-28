@@ -118,6 +118,8 @@ class Seat:
 
     def close(self):
         self.pipe.stdin.close()
+        for _ in self.pipe.stdout:  # after the end of a game its last message may still wait to be read, and so the engine to stop
+            pass
         self.pipe.wait(20)
 
     # The map: x is doubled, a step east is x + 2.

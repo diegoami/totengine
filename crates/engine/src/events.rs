@@ -219,6 +219,9 @@ pub(crate) const EVENTS_AS_ORIGINAL: u32 = 134217728;
 /// [`crate::WorldState::corrected`], for games of the original's AI go on as they began too.
 pub(crate) const EVENT_RULES: u32 = 1024;
 
+/// Whoever listens does so after each step of the game; more than this in one go nobody could hear.
+const SOUNDS_KEPT: usize = 32;
+
 #[derive(Clone)]
 pub struct EventEngine {
     pub file: EventFile,
@@ -235,6 +238,9 @@ pub struct EventEngine {
     pub log: Vec<EventText>,
     /// The pictures that scripts want beside their last texts, by the place in `log`; for the screen alone.
     pub(crate) pictures: Vec<(usize, Vec<crate::scripts::ScriptPicture>)>,
+    /// The last sounds that events and scripts asked for, and how many there were; for the ear alone, and in no save.
+    pub(crate) sounds: Vec<String>,
+    pub(crate) sounds_made: u64,
     /// Per-civ flag words, civs 0..=7 (civ2.bak: the @INITFLAG record's
     /// `+0x88 + civ*4`).
     pub flags: [u32; 8],
@@ -352,6 +358,15 @@ impl EventEngine {
         )
     }
 
+    /// Keeps a sound for the clients to play.
+    pub(crate) fn sound(&mut self, name: &str) {
+        if self.sounds.len() == SOUNDS_KEPT {
+            self.sounds.remove(0);
+        }
+        self.sounds.push(name.trim().chars().take(200).collect());
+        self.sounds_made += 1;
+    }
+
     pub(crate) fn pristine_initializer_input(&self) -> bool {
         self.fired.is_empty()
             && self.log.is_empty()
@@ -434,6 +449,8 @@ impl EventEngine {
             rules_from: None,
             fired: HashSet::new(),
             log: Vec::new(),
+            sounds: Vec::new(),
+            sounds_made: 0,
             pictures: Vec::new(),
             flags: [0; 8],
             continuous: 0,
@@ -455,6 +472,10 @@ impl EventEngine {
     #[cfg(test)]
     pub(crate) fn spend(&mut self, events: &[usize]) {
         self.fired.extend(events);
+    }
+
+    pub(crate) fn event(&self, number: usize) -> Option<&tot_kit::Event> {
+        self.file.events.get(number)
     }
 
     /// Another file takes the place of this one, and nothing of it has happened.
@@ -1109,6 +1130,14 @@ impl EventEngine {
                 "PLAYCDTRACK" => {
                     if let Some(n) = a.args.first().and_then(|v| v.number()) {
                         effects.push(Effect::PlayTrack(n));
+                    }
+                }
+                "PLAYWAVEFILE" => {
+                    // The file's name is the next line, which the parser keeps as a word of its own in capitals;
+                    // the marks in saved games hold it there.
+                    let name = e.actions.get(k + 1).map(|next| next.keyword.as_str());
+                    if let Some(name) = name.filter(|n| n.contains('.')) {
+                        self.sound(name);
                     }
                 }
                 "DONTPLAYWONDERS" => effects.push(Effect::DontPlayWonders),

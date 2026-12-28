@@ -315,6 +315,8 @@ pub enum ScriptNews {
     Pictured(String, Vec<ScriptPicture>),
     /// The game's own sentence: a script was stopped.
     Trouble(String),
+    /// `civ.playSound`: a file's name.
+    Sound(String),
 }
 
 pub trait ScriptHost: Send + Sync {
@@ -828,6 +830,10 @@ impl crate::player::Game {
         if let Some(events) = &mut self.events {
             for news in news {
                 let text = match news {
+                    ScriptNews::Sound(name) => {
+                        events.sound(&name);
+                        continue;
+                    }
                     ScriptNews::Text(text) | ScriptNews::Trouble(text) => text,
                     ScriptNews::Pictured(text, pictures) => {
                         if events.pictures.len() == PICTURED {

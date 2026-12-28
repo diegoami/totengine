@@ -32,8 +32,13 @@ fn facts(home: &Path, path: &str) -> Result<Value, String> {
             "total": score.total,
         })
     });
-    let blocker =
-        engine::native_ai::seat_blocker(sav, &resources.rules, scenario.events(), scenario.viewer);
+    let blocker = engine::native_ai::seat_blocker(
+        sav,
+        &resources.rules,
+        scenario.events(),
+        scenario.viewer,
+        scenario.on_all_maps(),
+    );
     Ok(json!({
         "old": tot_kit::old_save::old_number(scenario.bytes()),
         "key": format!("{:016x}", engine::character::scenario_key(sav)),

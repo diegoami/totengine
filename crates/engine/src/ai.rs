@@ -24,6 +24,7 @@ use std::collections::HashSet;
 
 pub mod second;
 mod strategy;
+pub mod worlds;
 
 use tot_kit::Rules;
 

@@ -7,6 +7,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Midgard on all four maps**, by you and by the computer players, who cross between the worlds. The start box offers all maps or the first alone, and as opponents our own or, as an experiment, the original's AI; Warring States offers it too. Watched games of both play with the original's AI by default. Not yet: building a passage, and leaving a city by its own Transporter.
+- No city builds a unit that the rules bar from its map.
 - **Pictures in the boxes of scripts** (BMP and GIF files of the scenario's own folder), in both clients; and scripts hear at once of the unit you take in hand.
 - **Scenarios with scripts have room for 1,024 cities**, as ToTPP has them; Warring States stopped founding cities around turn 47. Other games keep 255. Scripts can make trade routes and take them away, and `builtin-2` plays these scenarios at a bearable speed.
 - **Lua scripts of scenarios** (experimental, first part): scenarios made for ToTPP, the Test of Time Patch Project by TheNamelessOne, run their `events.lua` in new games, shut in and with a limit of work. Told so far: that the scenario has begun, each new turn, deaths in battle, cities taken, founded and lost, what cities complete, bribes, each civilization's turn and its cities, the unit that acts; they are asked about talks and civil wars, what a city may build, how battles go, and whether the game ends, what cities yield, who defends, where cities may be founded and what it costs to buy. Their questions are put to you, and they hear the keys you press on the map. In these games a civilization's cities are worked at the start of its own turn, as in the original. Games saved before go on without scripts.
@@ -67,6 +69,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **Eight more scenarios change by themselves** (#937): in new games of Dictator VII, A House Divided, the Battle of France, Burma, Fortress Europe, Germanicus, the Korean War Redux and Vietnam the rules change with the seasons and the war when the author's message comes; no batch file is needed. Dictator VII changes its events too. Names and pictures of units are still those of the first set.
+- In Hannibal a line in the list of events says so when a part begins whose city is taken already; the author wants the cities taken in the order of the events.
 - **No event is lost** (#937). New games read a scenario's events as the original does, whatever slips its author has made: Warlords of China has 75 events more, Red October 37, the Korean War 25, and in Fortress Europe and the Spanish Civil War the units arrive where a remark stands behind the place. Games saved before go on as they began.
 - **Attacks of a turn**: where a scenario's rules have ToTPP's table of numbers (`@ATTACKS`, the Korean War Redux), a unit attacks no oftener than it says. It goes with "ToTPP rules" in the start box.
 - **Hannibal plays all its five parts** (#937): in a new game the author's next events begin by themselves when Placentia, Hadria, Croton or Lilybaeum falls, with a line in the event list. The original wants a menu program for it. From the second part on the death of Hannibal himself loses the game. What a change of files loses in the original is lost here too; a game saved before goes on as it began.
@@ -141,6 +145,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Sound in both clients** (#322): the WAV files of your installation and of the scenario, for steps, fights, cities, wonders and more, chosen as the original chooses them, and what scenarios play by events and scripts. Shift+S switches it, Game > Game Options has the volume. No music yet.
+- In the browser the upper row's 1 to 4 set a watched game's speed again.
 - **Winter on the map**: the scripts of Napoléon I and Caesar's Gallic Wars choose other pictures of the ground for the season, and the client shows them.
 - The keys of a stack name their units ("Activate unit 195" stood there), paused opponents say how to go on, the strip "Opponents are moving" no longer covers an open box, and a unit without an attack is not asked to confirm one.
 - **"British, our character"**: when the Falklands War is watched, a computer player that strikes from the air can take the British seat. Its aircraft attack what they can beat, only as far as they can come home from, and a helicopter takes a town that nobody holds; the original's AI does the rest. Of 24 fresh games it won 23, the original's AI in the same seat 8.

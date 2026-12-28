@@ -240,7 +240,7 @@ impl WorldState {
         // unbuilt (#727).
         let mut goal = goal;
         if !air {
-            if let Some(regions) = regions.get(self, rules) {
+            if let Some(regions) = regions.get(self, rules, crate::several_maps::map_of(u.y)) {
                 let fb = self.region_fallback(rules, cache, regions, from, goal, u.type_id);
                 if fb.found {
                     goal = fb.target;

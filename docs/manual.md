@@ -200,6 +200,13 @@ in a scenario with a last turn how many there are.
 
 ![ToTEngine today — the map screen after founding a city: menu bar, the top band with population, date, gold, rates and research on the left, the mode, location and end-of-turn prompt in the middle, the circular overview on the right, and the map full width below](manual/screenshots/map.png)
 
+**Sound.** Both clients play the sounds of your installation and of the
+scenario: steps, fights, cities, wonders and what a scenario's author has
+chosen. **Shift+S** switches them on and off; **Game > Game Options** has the
+volume as well. A browser lets a page be heard after your first key or click
+on it only. Without an installation, or without a sound device, the game is
+silent. There is no music yet.
+
 **The list of events** at the right tells what your civilization saw and heard
 while the others moved: fights, cities taken, wars and treaties, what their
 Diplomats did to you, then the news of your own cities and the scenario's
@@ -687,10 +694,10 @@ playable civilizations, and every gap the engine knows about. Nothing
 starts until you accept it.
 
 **Opponents: built-in** beside "Play as:" changes to **the original's AI (experimental)** on a
-click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC and
-Constantine. The computer civilizations then begin with the plans that are stored in the
+click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
+Constantine, Warring States and Midgard on all its maps. The computer civilizations then begin with the plans that are stored in the
 scenario's file. They keep off terrain its rules close to units, and do not speak to those its events forbid them to.
-Other scenarios say among the gaps why it is not offered: several maps, for example. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
+Other scenarios say among the gaps why it is not offered: Midgard on its first map alone, for example. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
 
 ![ToTEngine today — the experimental scenario listing over setup: the installation's .scn and .sav files, paged, with the gaps-disclosed-before-starting note](manual/screenshots/scenario-preflight.png)
 
@@ -709,10 +716,8 @@ saved turn: your map, what your units have left to move, and the events
 that have already happened. Keep the save in the scenario's own folder.
 Where a save cannot resume, the preflight says why. What the preflight will tell you about: opponents are
 played by ToTEngine's own AI rather than the original's; some event
-actions are missing; in multi-map scenarios only the first map is played.
-Warring States says that it cannot be played as it was meant: its cities
-lie on a second map, and only its Lua scripts bring their new units to the
-first and hand over a city that falls.
+actions are missing. Warring States is played on both its maps by its scripts; a game of it without
+them says that it cannot be played as it was meant.
 
 **Scripts** (experimental). Scenarios made for the community's patch ToTPP can
 bring Lua scripts, an `events.lua` and files beside it. A new game runs them;
@@ -731,6 +736,26 @@ orders; the scenario's own notes say which. The digits above the letters are the
 script's there, and units move by the keypad.
 Starting a scenario replaces a running
 game, and its checkpoints re-verify the scenario file on load.
+
+### Several maps
+
+Midgard is four worlds, one above the other: the Surface World, the Undersea World, the Underworld and the Cloud World.
+**Maps: all 4** in its start box is chosen already; a click takes **only the first**, where three of the seven peoples
+live. The same goes for a save the original made of such a game. Watching works on all maps too.
+
+You see one map at a time. The title line begins with its name, and the small map has a key in its corner, **2/4**:
+it, the key **.** or **View > Next Map** shows the next. The figures at the left, the reports and **Find City** are
+about all maps, and a unit or city you choose brings its map into sight; **V** or **C** goes back to the unit that waits.
+
+**N**, or **Orders > Move To Another World**, sends the selected unit across, to the same place on the other map. Some
+do so by themselves where the ground beyond allows it: the Merfolk between the sea floor and the Surface, the Buteos
+between the clouds and the Surface. Others need a passage, a picture on the map that you find by exploring. Where there
+is no way, the line at the bottom says why. The computer players find and use these ways as well; the original's AI
+(experimental) sends its units across by ones and twos, as chance and its plans for the land they stand on have it.
+A city builds nothing that its map does not let in.
+
+Not there yet: building a passage, which the original's AI does too, leaving a city by its own Transporter, and a Go
+To to another map. Loading a long game takes longer than on one map: about twenty seconds after 140 turns.
 
 Barbarians act in every game: they march, take cities and spoil land.
 Before one walks into a city of yours that has no unit in it, their
@@ -764,14 +789,28 @@ without its events. Hannibal's `Part1` works the same way.
 ### Scenarios that change their files
 
 Some authors change a scenario's rules or events during the game: a message
-asks you to save, run a batch file and load again. You need not. In a new game
-of Hannibal the five parts follow each other by themselves: when Placentia has
-fallen part two begins at once, with its own message, and so on to Rome. As in
-the original, what the old events remembered is gone then. A game saved before
-this was built goes on with part one. From part two on, Hannibal's death loses
-the war.
+asks you to save, run a batch file and load again. You need not: in a new game
+the files change by themselves, when you would have done it, and the list of
+events says so. A game saved before this was built goes on as it began.
 
-Other scenarios of this kind play only their first part yet, and some have
+- **Hannibal** has five parts. Part two begins when Placentia has fallen, the
+  next ones with Hadria, Croton and Lilybaeum, and Rome ends the war. Take the
+  cities in the order the events name: a city taken before its part does not end
+  it, and its author says that you cannot win on another path. A line in the
+  list tells you when that has happened. What the old events remembered is gone
+  with each part, and from part two on Hannibal's death loses the war.
+- **Dictator VII** has eleven seasons, each with its own events and rules.
+- **A House Divided**, **Germanicus**, **Fortress Europe**, the **Korean War
+  Redux** and **Burma** go from summer to winter rules or from the dry season to
+  the monsoon and back, the **Battle of France** through four stages, and
+  **Vietnam** follows what South Vietnam decides. The ground can cost more in
+  winter and units can lose strength. What a unit has already spent of its
+  movement stays spent.
+
+The pictures do not change with them yet. In Fortress Europe the winter of
+November 1943 comes on turn 19, as its file has it.
+
+A few scenarios of this kind play only their first part yet, and some have
 several events files of which the original draws one by lot. The first lines of
 the start box say so.
 
@@ -969,13 +1008,13 @@ missing or partial:
 
 - Ferrying, airlift and paradrop by the computer players.
 - Faithful import of original saves and scenarios (the experimental
-  entry above is not that), multiple maps, native SAV export.
+  entry above is not that), native SAV export.
 - Full diplomacy and negotiations (against the original's AI: what is listed there); the original's messages about a moved
   capital, a civil war or an advance taken with a city.
 - Building teleporters, and fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.
-- Native victory handling; the original's AI in scenarios with several maps.
+- Native victory handling; passages between maps that units build.
 
 A required but unsupported phase stops with a clear message and can
 still be saved; it is never silently answered.

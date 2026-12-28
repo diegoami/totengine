@@ -1,0 +1,7 @@
+[
+ [
+  "the Go To stays on the old map",
+  "        u.goto = u.goto.map(|(x, y)| (x, row_on(map, without_map(y))));\n",
+  ""
+ ]
+]

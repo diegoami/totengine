@@ -2726,7 +2726,7 @@ impl Game {
                 )
                 | when(
                     crate::several_maps::any_sixteen(rules, self.world.map.maps()),
-                    crate::several_maps::SIXTEEN_GROUNDS,
+                    crate::several_maps::SIXTEEN_GROUNDS | crate::terrain_work::ALL_GROUNDS,
                 )
                 | crate::totpp::useful_corrections(rules)
         });
@@ -2797,6 +2797,9 @@ impl Game {
         }
         if corrections & crate::several_maps::SIXTEEN_GROUNDS != 0 && self.world.map.maps() > 1 {
             crate::several_maps::add_sixteen_grounds(&mut self.rules);
+        }
+        if corrections & crate::terrain_work::ALL_GROUNDS != 0 {
+            self.rules.all_grounds = true;
         }
         if corrections & crate::air::UNIT_TABLE != 0 {
             self.rules.end_unit_table();

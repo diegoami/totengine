@@ -719,6 +719,12 @@ long text. The author's title picture stands beside them, if there is one; **Lar
 scenario has such choices; **What is different here** says what is not as in the original. During the game
 **Game > About This Scenario** shows the author's words again.
 
+**Its author's ReadMe** opens the ReadMe files that lie beside the scenario: whom to play, the house rules and how it
+is won often stand only there. **Next file** goes to the next one, and **Game > Read Me** opens them during the game.
+Texts, web pages, `.rtf` and old Word's `.doc` are shown; of a PDF or `.docx` you read the name. What a ReadMe asks
+you to copy, install or run is not needed in ToTEngine. At **You play** the box chooses a side that the author means a
+person to play and says which those are; you may take any other.
+
 **Opponents: built-in** among the options changes to **the original's AI** (on several maps still experimental) on a
 click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
 Constantine, Warring States and Midgard on all its maps. The computer civilizations then begin with the plans that are stored in the

@@ -296,10 +296,14 @@ fn every_start_box_has_room() {
                 Page::Front,
                 Page::Picture,
                 Page::Words(0),
+                Page::Manual(0),
                 Page::Options,
                 Page::Different(0),
             ] {
                 if page == Page::Options && !options {
+                    continue;
+                }
+                if page == Page::Manual(0) && choice(&c).manual.is_empty() {
                     continue;
                 }
                 c.start_box_page(page);
@@ -315,4 +319,101 @@ fn every_start_box_has_room() {
         }
     }
     assert!(seen > 8, "{seen}");
+}
+
+/// Every ReadMe of the installation is read, or it is of a kind that nobody here can read, and says so.
+#[test]
+fn installed_readmes_are_read() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let mut read = 0;
+    for path in crate::resources::list_scenarios(Path::new(&home)) {
+        for file in crate::resources::readme::beside(Path::new(&home), &path) {
+            let Some(text) = file.text() else {
+                let name = file.name.to_ascii_lowercase();
+                assert!(
+                    name.ends_with(".pdf") || name.ends_with(".docx"),
+                    "{path}: {name}"
+                );
+                continue;
+            };
+            let field = text.iter().any(|p| p.contains("HYPERLINK \""));
+            assert!(!field, "{path}: {} shows a field's instruction", file.name);
+            let letters: Vec<char> = text.iter().flat_map(|p| p.chars()).collect();
+            let odd = letters
+                .iter()
+                .filter(|c| c.is_control() || **c > '\u{2fff}')
+                .count();
+            assert!(
+                letters.len() > 60 && odd == 0,
+                "{path}: {} {odd} of {}",
+                file.name,
+                letters.len()
+            );
+            read += 1;
+        }
+    }
+    assert!(read > 0);
+    let above = crate::resources::readme::beside(Path::new(&home), "FallRome/SCN/ROMFALL_HUN.scn");
+    let own = crate::resources::readme::beside(Path::new(&home), "FallRome/ROMFALL.scn");
+    assert_eq!(above, own);
+}
+
+/// The side that the box chooses is one its author means a person to play; the box says which those are.
+#[test]
+fn the_side_chosen_first_is_one_the_author_means() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
+    for path in crate::resources::list_scenarios(Path::new(&home)) {
+        if c.pick_scenario(&path).is_err() {
+            continue;
+        }
+        let choice = choice(&c);
+        let Some(civ) = choice.preflight.civs.get(choice.civ) else {
+            continue;
+        };
+        let meant = choice.meant.is_empty() || choice.meant.iter().any(|m| m == civ.name.trim());
+        assert!(meant, "{path}: {} of {:?}", civ.name, choice.meant);
+        if path.ends_with("TotalWar_BR.scn") {
+            assert_eq!(civ.name, "British");
+        }
+    }
+}
+
+/// The ReadMe is there before the game and in it.
+#[test]
+fn a_readme_is_read_in_the_start_box_and_during_the_game() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    if c.pick_scenario("FallRome/ROMFALL.scn").is_err() || choice(&c).manual.is_empty() {
+        return;
+    }
+    button(&mut c, "Its author's ReadMe");
+    assert_eq!(choice(&c).page, Page::Manual(0));
+    assert!(says(&c, "readme.txt, page 1 of") && says(&c, "ToTEngine needs nothing"));
+    key(&mut c, "Enter");
+    assert_eq!(choice(&c).page, Page::Manual(1));
+    key(&mut c, "Escape");
+    assert_eq!(choice(&c).page, Page::Front);
+    key(&mut c, "Enter");
+    assert!(c.status.contains("and Read Me"), "{}", c.status);
+    c.action(Action::ReadMe).unwrap();
+    assert!(matches!(&c.modal, Some(Modal::Reading(r)) if r.first() && !r.last()));
+}
+
+/// What Windows writes between 0x80 and 0x9f is no control letter on the screen.
+#[test]
+fn quotation_marks_of_windows_are_shown() {
+    let Draw::Text { text, .. } = super::text(0., 0., "\u{93}impassable\u{94} \u{96} é", 16, "")
+    else {
+        panic!();
+    };
+    assert_eq!(text, "“impassable” – é");
 }

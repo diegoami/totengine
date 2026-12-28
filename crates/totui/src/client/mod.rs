@@ -712,6 +712,8 @@ enum Action {
     StartPage(brief::Page),
     /// What its author told before it began.
     AboutScenario,
+    /// What its author wrote beside it for the player.
+    ReadMe,
     /// Opens the list of tracks, or plays one.
     PickMusic(Option<i32>),
     /// In a scenario's start box: on all its maps, or on the first alone.
@@ -2945,6 +2947,7 @@ impl Client {
             }
             Action::StartPage(page) => self.start_box_page(page),
             Action::AboutScenario => self.read_about()?,
+            Action::ReadMe => self.read_the_manual()?,
             Action::PickMusic(track) => self.pick_music(track)?,
             Action::Seats(seat) => {
                 self.choose_seat(seat);
@@ -6900,10 +6903,15 @@ fn rect(x: f64, y: f64, w: f64, h: f64, color: &str) -> Draw {
     }
 }
 fn text(x: f64, y: f64, s: &str, size: u32, color: &str) -> Draw {
+    // Authors wrote on Windows: its quotation marks and dashes are no letters of Latin-1, as which the files are read.
+    let letter = |c: char| match c {
+        '\u{80}'..='\u{9f}' => crate::resources::readme::windows_letter(c as u8),
+        c => c,
+    };
     Draw::Text {
         x,
         y,
-        text: s.into(),
+        text: s.chars().map(letter).collect(),
         color: color.into(),
         size,
     }

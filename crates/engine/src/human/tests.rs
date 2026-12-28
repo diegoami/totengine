@@ -4011,7 +4011,7 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
 /// one goes on as it began; and rules without a row that differs know no such correction.
 #[test]
 fn a_new_game_follows_the_rules_its_scenario_asks_totpp_for() {
-    use crate::totpp::SCENARIO_RULES;
+    use crate::totpp::{SCENARIO_RULES, UNASKED};
     let save = crate::tests_support::rail_loop_save((23, 7), (40, 32), false);
     let policy = crate::campaign::AiPolicy::AiV1;
     let asking = |rows: &str| {
@@ -4027,13 +4027,13 @@ fn a_new_game_follows_the_rules_its_scenario_asks_totpp_for() {
         | crate::native_ai::EVERY_LAND_ROLE
         | crate::losses::SHIP_TAKES_ALL;
     for (rows, unwanted, written) in [
-        ("NoStackKills, 1", 0, PLAIN | SCENARIO_RULES),
+        ("NoStackKills, 1", 0, PLAIN | SCENARIO_RULES | UNASKED),
         ("NoStackKills, 1", crate::totpp::ALL_PARTS, PLAIN),
         ("NoStackKills, 0", 0, PLAIN),
         (
             "RailroadMultiplier, 1, 5",
             0,
-            PLAIN | crate::totpp::SCENARIO_MOVEMENT,
+            PLAIN | crate::totpp::SCENARIO_MOVEMENT | UNASKED,
         ),
         ("RailroadMultiplier, 1, 5", crate::totpp::ALL_PARTS, PLAIN),
         ("RoadMultiplier, 1, 3", 0, PLAIN),

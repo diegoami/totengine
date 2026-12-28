@@ -34,9 +34,11 @@ pub const SCENARIO_MOVEMENT: u32 = 8192;
 pub const SCENARIO_PRODUCTION: u32 = 16384;
 /// The same for the rows of [`LIMITS`].
 pub const SCENARIO_LIMITS: u32 = 32768;
+/// What the library mends without being asked ([`unasked`]), wherever the rules ask it for something.
+pub const UNASKED: u32 = 524288;
 /// All of them: what a player leaves out who wants the rules of the unpatched original.
 pub const ALL_PARTS: u32 =
-    SCENARIO_RULES | SCENARIO_MOVEMENT | SCENARIO_PRODUCTION | SCENARIO_LIMITS;
+    SCENARIO_RULES | SCENARIO_MOVEMENT | SCENARIO_PRODUCTION | SCENARIO_LIMITS | UNASKED;
 
 /// A row, and whether its value asks for something else than the original does.
 type Row = (&'static str, fn(i64) -> bool);
@@ -84,6 +86,7 @@ pub(crate) fn useful_corrections(rules: &Rules) -> u32 {
             SCENARIO_PRODUCTION,
         )
         | when(!asked_of(&LIMITS, rules).is_empty(), SCENARIO_LIMITS)
+        | when(!asked(rules).is_empty(), UNASKED)
 }
 
 /// The limits, and what closed ground is to aeroplanes.
@@ -217,5 +220,6 @@ impl WorldState {
 mod production;
 #[cfg(test)]
 pub(crate) mod tests;
+mod unasked;
 pub(crate) use production::{Item, BOUGHT, LOCKED};
 pub mod ways;

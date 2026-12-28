@@ -124,6 +124,9 @@ impl WorldState {
         if !at_sea || self.corrections & SHIP_TAKES_ALL == 0 {
             return Vec::new();
         }
+        if self.mended() {
+            return self.select_cargo(rules, unit, false);
+        }
         let mut lost = self.tile_stack(u.x, u.y);
         lost.retain(|&i| i != unit);
         lost
@@ -224,7 +227,7 @@ pub(crate) mod tests {
 
     /// Rules with the probe's unit types, the Original @TERRAIN move and
     /// defence columns and the case's Trireme chance.
-    fn rules(chance: u32) -> Rules {
+    pub(crate) fn rules(chance: u32) -> Rules {
         let mut text = format!("@COSMIC\n3 ; Road movement multiplier\n{chance} ; 1 in x chance Trireme lost\n\n@UNITS\n");
         for id in 0..35u8 {
             let t = TYPES
@@ -266,7 +269,11 @@ pub(crate) mod tests {
     }
 
     /// The probes' map of 20 by 20 squares.
-    fn ground(terrain: Vec<u8>, improvements: Vec<u8>, owner: Vec<u8>) -> crate::MapState {
+    pub(crate) fn ground(
+        terrain: Vec<u8>,
+        improvements: Vec<u8>,
+        owner: Vec<u8>,
+    ) -> crate::MapState {
         let n = terrain.len();
         crate::MapState {
             stored_w: 10,

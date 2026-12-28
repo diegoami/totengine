@@ -1,0 +1,7 @@
+[
+  [
+    "four neighbours still count twice",
+    "if twice && !self.mended() { 2 } else { 1 }",
+    "if twice { 2 } else { 1 }"
+  ]
+]

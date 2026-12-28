@@ -365,13 +365,14 @@ pub(crate) mod tests {
             crate::production::UNIT_ENDS_SHIELDS,
             crate::native_ai::EVERY_LAND_ROLE,
             crate::losses::SHIP_TAKES_ALL,
+            crate::totpp::UNASKED,
         ];
         // 4096 is kept for the scenarios' Lua scripts.
         assert_eq!(
             bits,
             [
                 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 8192, 16384, 32768, 65536,
-                131072, 262144, 1048576
+                131072, 262144, 1048576, 524288
             ]
         );
     }

@@ -1,0 +1,26 @@
+{
+ "source": "native probe",
+ "command": "python3 tools/totpp_unasked_check.py --check",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "library": {
+  "name": "TOTPP.dll 0.18.4, by TheNamelessOne",
+  "sha256": "f92c67b1c3e232330fa093328713970f88ca65011a68215da8394bbf12c9e5a3"
+ },
+ "contexts": {
+  "pikemen": 360,
+  "warm": 240,
+  "tiles": 384,
+  "take": 200,
+  "reputation": 14,
+  "ship": 300
+ },
+ "other than the original": {
+  "pikemen": 20,
+  "warm": 86,
+  "tiles": 115,
+  "take": 92,
+  "reputation": 4
+ },
+ "vectors_sha256": "48966e39bd6a243ea22af8fa95f2e2ca7bfa4efca18f1b5d53890b65064d4ca0",
+ "scope": "What ToTPP mends without being asked, in the original with the library's own patches in it.\n\n`tools/totpp_library.py` maps TOTPP.dll (0.18.4) beside the unpatched civ2.bak. Each line starts with its part:\n\n* pikemen    - battles of tools/battle_modifiers_check.py, other numbers of them, with PikemenFlag;\n* warm       - terrain passes 0x46f6a7 of tools/pollution_check.py, from another seed, with GlobalWarming;\n* tiles      - which of a city's 20 squares another city works (0x4c13fe to 0x4c1710), near the date line, with CityWorkingTiles:\n               `flat city,x,y other,x,y worked before`, then the flags without and with the library;\n* take       - an advance taken away, 0x4a2363(civ, advance, 0), with TakeTechnology: the civ's count, its advances and who\n               knows the advance, before, without and with the library;\n* reputation - what the parser 0x4d3e44 takes from a line of MODIFYREPUTATION (0x4da8b5 to 0x4daa28), without and with\n               ModifyReputation: the byte, or `-` where the line is refused;\n* ship       - what is left of a square at sea when a ship is disbanded there (tools/ship_disband_check.py), with ShipDisband.\n\n  python3 tools/totpp_unasked_check.py [--check]"
+}

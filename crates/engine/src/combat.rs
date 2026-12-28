@@ -821,7 +821,12 @@ impl crate::WorldState {
         }
         let land = LandDefenseContext {
             attacker_domain: domain(at),
-            attacker_allowance: self.movement_allowance(rules, at, att.owner, att.damage),
+            attacker_allowance: self.movement_allowance(
+                rules,
+                at,
+                att.owner,
+                if self.mended() { 0 } else { att.damage },
+            ),
             part: self.movement_parts(rules),
             attacker_max_hp: Self::hp_max(rules, att),
             defender_flags: flags(dt),
@@ -1286,7 +1291,7 @@ pub(crate) mod tests {
         let (mut contexts, mut surprises) = (0, 0);
         let text = include_str!("../../../docs/evidence/battle-modifiers-vectors.txt");
         for line in text.lines().filter(|l| !l.starts_with('#')) {
-            match replay_modifiers(line, None) {
+            match replay_modifiers(line, None, 0) {
                 Ok(surprise) => surprises += usize::from(surprise),
                 Err(got) => {
                     let entry = wrong
@@ -1304,7 +1309,11 @@ pub(crate) mod tests {
 
     /// One battle of `tools/battle_modifiers_check.py`, with rows of ToTPP's if any are given
     /// (`tools/totpp_battle_check.py`): whether it was a surprise, or what came out otherwise.
-    pub(crate) fn replay_modifiers(line: &str, rows: Option<&str>) -> Result<bool, String> {
+    pub(crate) fn replay_modifiers(
+        line: &str,
+        rows: Option<&str>,
+        more: u32,
+    ) -> Result<bool, String> {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let hex = |s: &str| u32::from_str_radix(s, 16).unwrap();
         let (case, outcome) = line.split_once(" -> ").unwrap();
@@ -1317,6 +1326,7 @@ pub(crate) mod tests {
             crate::totpp::tests::add(&mut rules, rows);
             w.corrections |= crate::totpp::SCENARIO_RULES;
         }
+        w.corrections |= more;
         let (a, d) = (units[0][1] as u8, units[1][1] as u8);
         w.diplomacy = [[0; 8]; 8];
         let words = f[9].split_once(',').unwrap();

@@ -725,7 +725,10 @@ other rules: the Fall of Rome wants a beaten defender to die alone and not with
 everybody on the square, a city not to lose a citizen each time its defender is beaten, and a
 railroad to carry five squares a move instead of without end. A new game does as the scenario asks. Where that makes a difference, the box
 before the start has **ToTPP rules: on**; click it for **off**, and the game plays by
-the rules of the unpatched original. The box also names what the scenario asks for and
+the rules of the unpatched original. With the rules on come a few mends that ToTPP
+makes everywhere and that such an author counted on: an advance taken from you no longer makes
+research dearer, spearmen that are strong against riders stay so when the riders are hurt, and a
+ship disbanded at sea takes only its own cargo along. The box also names what the scenario asks for and
 ToTEngine does not do yet. A saved game goes on as it began.
 
 ### Each civilization's own version

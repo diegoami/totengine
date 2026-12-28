@@ -295,7 +295,18 @@ The gain is most likely real, but a slice stays only with 3 points, and no form 
 
 The cities of a named civ early: it was to come only if slice 2 left gold over, and the program without them lost nothing that could be shown.
 
-So **West Rome's character is slice 2.** What is left is the final test on seeds 6901 to 6924.
+So **West Rome's character is slice 2.**
+
+### The final test: passed
+
+Seeds 6901 to 6924, played once, on `202235a2`, with the sheet as it is shipped (*engine runs*):
+
+| West Rome played by | Decisive | Marginal | Stalemate | Lost | Won of 24 | Mean points | Lowest to highest |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `original-units-1` | 1 | 1 | 7 | 15 | 2 | 27.7 | 6 to 44 |
+| the character | 20 | 3 | 0 | 1 | **23** | **45.4** | 20 to 53 |
+
+**+17.7 points on average**, better in 23 of 24, *chance alone* under 0.00001. Asked for were 12 of 24 and chance under 0.01.
 
 ## 8. The next one: the British of the Falklands
 

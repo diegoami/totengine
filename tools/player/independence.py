@@ -33,6 +33,8 @@ class British(Purse):
     BOLD = (0.85, 0.7, 0.6)    # least chance of a sally, to set out for a town, to storm it
     MASONS = 10    # the turn from which towns with points get walls
     LONELY, KEEP, SHIFT, BAND = 0.2, 2, 16, 3    # see strikes, bombard, shipping, day
+    HERO = True
+    ROSTER = (3, 2)    # men in a town with three points, and with one
     CONVOY = 5    # guns that sail to Boston together
     CROSS, GROUP = 4, 3    # the day Brooklyn's army goes over to New York, and how many sleep on a square there
 
@@ -43,6 +45,7 @@ class British(Purse):
         super().__init__(*a, plan=plan, **k)
         self.route, self.storms, self.aims, self.since = {}, [], {}, {}
         self.drawn, self.links, self.nears, self.convoy = 0, {}, {}, 0
+        self.posted = {}
 
     nearness = Carthage.nearness
 
@@ -98,7 +101,7 @@ class British(Purse):
         want = self.rule["front"] if self.threatened(p) else self.rule["guards"]
         want = max(want, self.plan.get("guards", {}).get(p, 0))
         away = self.marching | self.elsewhere()
-        here = [u for u in self.here(p, LAND) if self.fighter(u) and self.kind(u)["move"] > 0 and u["index"] not in away]
+        here = [u for u in self.here(p, LAND) if self.fighter(u) and self.kind(u)["move"] > 0 and u["name"] != "C. Cornwallis" and u["index"] not in away]
         cheap = [u for u in here if u["name"] in (CHEAP, "Tories")]
         good = sorted((u for u in here if u not in cheap), key=lambda u: (u["name"] == GUN, -self.shield(u)))
         first = min(2, self.objectives().get(p, 0)) if self.threatened(p) else 0
@@ -164,7 +167,7 @@ class British(Purse):
                 continue
             want = b["unit_type"]
             if not c["shield_box"]:
-                if thin(c) and b["name"] == CHEAP and c["price"] and c["price"] <= gold():
+                if thin(c) and b["name"] == CHEAP and (self.threatened(self.at(c)) or not self.here(self.at(c), LAND)) and c["price"] and c["price"] <= gold():
                     self.act("buy", city=c["index"])
                 continue
             # The price grows with the square of what is missing, so a gun is paid in two days: up to a cheaper unit today, and then
@@ -259,7 +262,7 @@ class British(Purse):
         self.look()
         if not ship or self.at(self.unit(ship["index"]) or ship) != w:
             return False
-        for u in sorted(self.here(w, LAND), key=lambda u: -self.shield(u)):
+        for u in sorted((u for u in self.here(w, LAND) if u["name"] != "C. Cornwallis"), key=lambda u: -self.shield(u)):
             places = [q for q in self.around(w) if self.terrain(q) not in (None, OCEAN) and self.apart(q, target) == 1
                       and not self.foes_at(q) and not self.foreign_city_at(q)]
             places.sort(key=lambda q: (len(self.here(q, LAND)) >= self.GROUP, len(self.here(q, LAND)), q != s, -self.ground(q)))
@@ -294,6 +297,10 @@ class British(Purse):
         for u in [u for u in self.units if self.kind(u)["domain"] == SEA and self.kind(u)["hold"] >= 3]:
             i, p = u["index"], self.at(u)
             men = self.aboard(u)
+            if any(m["name"] == "C. Cornwallis" for m in men):
+                if self.city_at(NEW_YORK):
+                    self.sail_to(u, NEW_YORK)
+                continue
             if men and self.route.get(i) == (57, 45):
                 continue
             if men:
@@ -341,12 +348,105 @@ class British(Purse):
         self.blocked = old
         self.look()
 
+    # Cornwallis.
+
+    def hero(self):
+        return next((u for u in self.units if u["name"] == "C. Cornwallis"), None)
+
+    def attack(self, u, p, sure=False):
+        """He answers for the camp; he attacks only what cannot hurt him."""
+        if u["name"] == "C. Cornwallis" and self.HERO and (u["hp"] < 20 or (self.odds(u, p) or 0) < 0.99 or self.foreign_city_at(p) and len(self.foes_at(p)) > 1):
+            return False
+        return super().attack(u, p, sure)
+
+    def walk(self, u, way):
+        """A town looks empty from afar: before the last step into it we look again."""
+        for k, p in enumerate(way):
+            if self.foreign_city_at(p):
+                u = super().walk(u, way[:k]) if k else u
+                self.look()
+                u = u and self.unit(u["index"])
+                if not u or self.apart(self.at(u), p) != 1 or self.foes_at(p):
+                    return u
+                return super().walk(u, way[k:])
+        return super().walk(u, way)
+
+    def spare_the_hero(self):
+        """Hurt as he is he waits aboard a ship off Brooklyn, and goes ashore in New York when it is ours."""
+        u = self.hero()
+        if not u or not self.HERO:
+            return
+        p = self.at(u)
+        if self.terrain(p) == OCEAN and not self.city_at(p):
+            if self.city_at(NEW_YORK) and self.apart(p, NEW_YORK) == 1:
+                self.act("wake", unit=u["index"])
+                self.act("move", unit=u["index"], to=list(NEW_YORK))
+                self.look()
+        elif not self.city_at(p) and self.foreign_city_at(NEW_YORK) and u["moves_left"] > 0:
+            for s in self.units:
+                q = self.at(s)
+                if self.kind(s)["domain"] == SEA and self.kind(s)["hold"] >= 3 and self.apart(q, p) == 1 and self.terrain(q) == OCEAN \
+                        and len(self.here(q, LAND)) < sum(self.kind(x)["hold"] for x in self.here(q, SEA)):
+                    if self.act("move", unit=u["index"], to=list(q)).get("ok"):
+                        self.act("sentry", unit=u["index"])
+                        self.look()
+                        break
+
+    def groups(self, army):
+        """Under Cornwallis, when he is well, the army camps on one square: he answers for all of them."""
+        h = self.hero()
+        if h and h["hp"] >= 0.5 * h["hp_most"] and any(u["index"] == h["index"] for u in army):
+            rest = sorted((u for u in army if u["index"] != h["index"]), key=lambda u: -self.strength(u))
+            return [[h] + rest[:9]] + ([rest[9:]] if rest[9:] else [])
+        return super().groups(army)
+
+    # The roster.
+
+    def roster(self):
+        """Every town with points has its number of men, or men on the way to it: the nearest who are not needed elsewhere,
+        war parties first, for they are quick and cheap."""
+        self.posted = {i: q for i, q in self.posted.items() if self.unit(i) and self.city_at(q) and self.at(self.unit(i)) != q}
+        points = self.objectives()
+        towns = sorted((c for c in self.cities if points.get(self.at(c))), key=lambda c: -points[self.at(c)])
+        inside = {self.at(c): [u for u in self.here(self.at(c), LAND) if self.fighter(u) and u["index"] not in self.marching_all()] for c in self.cities}
+        need = lambda q: self.ROSTER[0] if points.get(q, 0) == 3 else self.ROSTER[1]
+        spare = [u for u in self.units if self.fighter(u) and self.kind(u)["move"] > 0 and u["index"] not in self.posted and u["index"] not in self.marching_all()
+                 and u["name"] != "C. Cornwallis" and self.terrain(self.at(u)) != OCEAN and u["hp"] >= 0.4 * u["hp_most"]
+                 and (not self.city_at(self.at(u)) or len(inside.get(self.at(u), ())) > need(self.at(u)) * bool(points.get(self.at(u))) + (not points.get(self.at(u))) * 0)]
+        for c in towns:
+            q = self.at(c)
+            short = need(q) - len(inside[q]) - sum(t == q for t in self.posted.values())
+            if short <= 0:
+                continue
+            near = self.nearness(q)
+            days = lambda u: near.get(self.at(u), 10 ** 6) / self.parts * (0.5 if u["name"] == CHEAP else 1)
+            for u in sorted(spare, key=lambda u: (days(u) + (3 if u["name"] == GUN else 0)))[:short]:
+                if days(u) > 9:
+                    break
+                home = self.at(u)
+                if self.city_at(home) and points.get(home) and len(inside.get(home, ())) <= need(home):
+                    continue
+                if home in inside:
+                    inside[home] = [x for x in inside[home] if x["index"] != u["index"]]
+                self.posted[u["index"]] = q
+                spare.remove(u)
+        self.blocked = set()
+        for i, q in list(self.posted.items()):
+            u = self.unit(i)
+            if u and u["moves_left"] > 0:
+                self.go(u, q)
+        self.look()
+
+    def marching_all(self):
+        return {i for f in self.fronts.values() for i in f.get("army", ())}
+
     # Land.
 
     def opening(self):
         """The ships shoot what stands outside. The army gathers in Brooklyn, where the Americans break on it, and crosses together."""
         turn, camp = self.state["turn"], (57, 45)
         self.broadsides(0.9)
+        self.spare_the_hero()
         for u in [u for u in self.units if self.kind(u)["domain"] == SEA and self.kind(u)["hold"] >= 3 and self.aboard(u)]:
             u = self.unit(u["index"])
             if not u:
@@ -363,6 +463,8 @@ class British(Purse):
                     self.go(u, w)
                     self.look()
                     for m in self.here(w, LAND):
+                        if m["name"] == "C. Cornwallis":
+                            continue
                         self.act("wake", unit=m["index"])
                         self.act("move", unit=m["index"], to=list(camp))
                     self.look()
@@ -456,6 +558,7 @@ class British(Purse):
         self.blocked = set()
         if turn <= 2 or turn <= 12 and self.foreign_city_at(NEW_YORK):
             self.opening()
+        self.spare_the_hero()
         self.strikes()
         self.broadsides()
         self.sally()
@@ -464,10 +567,11 @@ class British(Purse):
         self.workshop()
         self.shipping()
         self.look()
+        self.roster()
         for name, (ground, towns) in FRONTS.items():
             if self.over:
                 return
-            belongs = lambda u, g=ground: g(u["x"], u["y"]) and u["name"] != CHEAP and u["name"] != "Home Forces" and self.kind(u)["cost"] > 1 and self.kind(u)["move"] > 0
+            belongs = lambda u, g=ground: g(u["x"], u["y"]) and u["name"] != CHEAP and u["index"] not in self.posted and u["name"] != "Home Forces" and self.kind(u)["cost"] > 1 and self.kind(u)["move"] > 0
             left = [q for q in towns if self.foreign_city_at(q) and (self.spared(q) or not self.foes_at(q) and self.foreign_city_at(q)["size"] > 2)]
             bound = {g["index"] for c in self.cities for g in self.guards(self.at(c))}
             free = [u for u in self.units if belongs(u) and u["index"] not in bound and self.fighter(u) and self.strength(u) >= 3]

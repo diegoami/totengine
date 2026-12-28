@@ -213,6 +213,12 @@ pub enum Order {
         unit: usize,
         map: usize,
     },
+    /// Build a transporter to another map ([`crate::map_building`]); in games on all maps only.
+    BuildTransporter {
+        unit: usize,
+        map: usize,
+        kind: u8,
+    },
     /// Unload (`U`, `0x549b3d`): wake the sentried land units in the stack
     /// ([`crate::transport`]).
     Unload {
@@ -429,6 +435,7 @@ impl Order {
             | Order::TerrainJob { unit, .. }
             | Order::GoTo { unit, .. }
             | Order::Cross { unit, .. }
+            | Order::BuildTransporter { unit, .. }
             | Order::Move { unit, .. }
             | Order::MoveSure { unit, .. } => Some(unit),
             _ => None,
@@ -456,6 +463,7 @@ impl Order {
             | Self::Automate { unit, .. }
             | Self::GoTo { unit, .. }
             | Self::Cross { unit, .. }
+            | Self::BuildTransporter { unit, .. }
             | Self::Unload { unit, .. }
             | Self::Landfall { unit, .. }
             | Self::Paradrop { unit, .. }
@@ -542,6 +550,9 @@ impl fmt::Display for Order {
             Order::GoTo { unit, to } => write!(f, "goto {unit} {} {}", to.0, to.1),
             Order::Unload { unit } => write!(f, "unload {unit}"),
             Order::Cross { unit, map } => write!(f, "cross {unit} {map}"),
+            Order::BuildTransporter { unit, map, kind } => {
+                write!(f, "transporter {unit} {map} {kind}")
+            }
             Order::Landfall { unit, to } => write!(f, "landfall {unit} {} {}", to.0, to.1),
             Order::Paradrop { unit, to, sure } => {
                 write!(f, "paradrop {unit} {} {}", to.0, to.1)?;
@@ -833,6 +844,11 @@ impl Order {
             ["cross", u, map] => Some(Order::Cross {
                 unit: u.parse().ok()?,
                 map: map.parse().ok()?,
+            }),
+            ["transporter", u, map, kind] => Some(Order::BuildTransporter {
+                unit: u.parse().ok()?,
+                map: map.parse().ok()?,
+                kind: kind.parse().ok()?,
             }),
             ["unload", u] => Some(Order::Unload {
                 unit: u.parse().ok()?,
@@ -1850,6 +1866,12 @@ impl WorldState {
                     Err(refusal) => OrderResult::Rejected(refusal.message()),
                 }
             }
+            Order::BuildTransporter { unit, map, kind } => {
+                match self.start_transporter(rules, civ, unit, (map, kind)) {
+                    Ok(()) => OrderResult::JobStarted,
+                    Err(refusal) => OrderResult::Rejected(refusal.message()),
+                }
+            }
             Order::Automate { unit } => match self.automate_order(rules, civ, unit) {
                 Ok(()) => OrderResult::Automated,
                 Err(why) => OrderResult::Rejected(why),
@@ -2818,9 +2840,9 @@ impl Game {
             return Err("this game has no opening events to run");
         }
         self.opening = false;
-        self.tell_scripts(crate::scripts::Hook::Turn(i32::from(self.world.turn)));
+        let counted = self.tell_scripts_of_the_turn(&mut Vec::new());
         if let Some(events) = self.events.as_mut() {
-            self.world.round_events(&self.rules, events);
+            self.world.round_events(&self.rules, events, counted);
         }
         for c in 1..8 {
             self.world.reveal(c);
@@ -2869,9 +2891,27 @@ impl Game {
             .world
             .close_round(&self.rules, self.events.as_mut(), sum);
         self.look_at_deadline();
-        self.tell_scripts(crate::scripts::Hook::Turn(i32::from(self.world.turn)));
+        let mut sum = sum;
+        let counted = self.tell_scripts_of_the_turn(&mut sum.events);
+        let events = self.events.as_mut();
         self.world
-            .open_round(&self.rules, self.events.as_mut(), sum, reset_movement)
+            .open_round(&self.rules, events, sum, reset_movement, counted)
+    }
+
+    /// onTurn, between what was put off until this turn and TURN: `TOTPP.dll` 0.18.4 puts its call at `0x47452a` (static).
+    /// The answer: the first is done, and the round's events go on from there.
+    fn tell_scripts_of_the_turn(
+        &mut self,
+        done: &mut Vec<(crate::events::Effect, crate::effects::Applied)>,
+    ) -> bool {
+        if !self.world.has_scripts() || self.world.game_over.is_some() {
+            return false;
+        }
+        if let Some(events) = self.events.as_mut() {
+            done.extend(self.world.put_off_events(&self.rules, events));
+        }
+        self.tell_scripts(crate::scripts::Hook::Turn(i32::from(self.world.turn)));
+        true
     }
 
     pub(crate) fn close_staged_turn(
@@ -3056,7 +3096,8 @@ impl Game {
         let (text, map) = crate::several_maps::without_map_word(text);
         let mut order = Order::parse(&text).ok_or("bad order")?;
         crate::several_maps::put_map(order.place_mut(), map, &self.world)?;
-        if matches!(order, Order::Cross { .. }) && self.world.map.maps() < 2 {
+        let across = matches!(order, Order::Cross { .. } | Order::BuildTransporter { .. });
+        if across && self.world.map.maps() < 2 {
             return Err(crate::several_maps::NO_SUCH_MAP);
         }
         Ok(order)

@@ -13,8 +13,8 @@
 //!   job for every such unit when the work reaches the job's turns.
 //!
 //! Jobs: 4 fortress, 5 road/railroad, 6 irrigation/farmland, 7 mine,
-//! 8 transform, 9 pollution clean-up, 10 airbase. Job 11 (teleporter) needs
-//! multiple maps (#331) and is refused here.
+//! 8 transform, 9 pollution clean-up, 10 airbase, and in games on all maps
+//! 11, a transporter ([`crate::map_building`]), which has a command of its own.
 
 use tot_kit::Rules;
 
@@ -27,6 +27,7 @@ pub const MINE: u8 = 7;
 pub const TRANSFORM: u8 = 8;
 pub const POLLUTION: u8 = 9;
 pub const AIRBASE: u8 = 10;
+pub const TRANSPORTER: u8 = 11;
 
 /// Advances the command checks (`0x49c820`).
 pub const BRIDGE_BUILDING: u8 = 7;
@@ -183,6 +184,9 @@ impl Refusal {
             "RAILROADS" => "a railroad needs Railroad",
             "FARMLAND" => "farmland needs Refrigeration",
             "ALREADYAIR" => "there is already an airbase here",
+            "ALREADYTRANSPORTER" => "there is already a transporter here",
+            "NOLINK" => "from this map the unit can build no transporter",
+            "NOPLACE" => "at this place on the other map no transporter can stand",
             "ALREADYROAD" => "there is already a railroad here",
             "ALREADYMINING" => "there is already a mine here",
             "ALREADYFARMLAND" => "there is already farmland here",
@@ -228,6 +232,17 @@ pub fn job_refusal(
             }
             if tile.airbase() {
                 return refuse("ALREADYAIR");
+            }
+            if tile.polluted() {
+                return refuse("POLLUTED");
+            }
+        }
+        TRANSPORTER => {
+            if tile.city || tile.fortress_alone() || tile.airbase() || tile.ocean() {
+                return refuse("CANTIMPROVE");
+            }
+            if tile.improvements & 0x82 == 0x82 {
+                return refuse("ALREADYTRANSPORTER");
             }
             if tile.polluted() {
                 return refuse("POLLUTED");
@@ -388,7 +403,7 @@ pub fn job_completion(
 
 /// Whether these orders are a terrain job this module runs.
 pub fn is_job(orders: u8) -> bool {
-    (FORTRESS..=AIRBASE).contains(&orders)
+    (FORTRESS..=TRANSPORTER).contains(&orders)
 }
 
 /// Native water-source neighbours `0x5d15ec/0x5d15f4`.
@@ -442,10 +457,13 @@ impl WorldState {
                 advance: None,
             })?;
         let (x, y, type_id) = (u.x, u.y, u.type_id);
-        let tile = self.job_tile(x, y).ok_or(Refusal {
-            key: "CANTIMPROVE",
-            advance: None,
-        })?;
+        let tile = self
+            .job_tile(x, y)
+            .filter(|_| job != TRANSPORTER)
+            .ok_or(Refusal {
+                key: "CANTIMPROVE",
+                advance: None,
+            })?;
         let rows = terrain_rows_from(rules, crate::several_maps::ground_of(y));
         if let Some(refusal) = job_refusal(job, Worker::of(rules, type_id), tile, &rows, |a| {
             self.knows_advance(civ, a)
@@ -453,6 +471,53 @@ impl WorldState {
             return Err(refusal);
         }
         self.work_terrain_job(rules, unit, job);
+        Ok(())
+    }
+
+    /// Where a person's unit can build a transporter to from here, map by map: whether the place there is open, and of
+    /// which kinds (`0x548073` with job 11, `0x5733a0`).
+    pub(crate) fn transporters_to_build(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+    ) -> Result<Vec<crate::crossing::Buildable>, Refusal> {
+        let no = |key| Refusal { key, advance: None };
+        let u = (self.units.get(unit)).filter(|u| u.id != 0 && u.owner == civ);
+        let u = u.ok_or(no("not your unit"))?;
+        let tile = self.job_tile(u.x, u.y).ok_or(no("CANTIMPROVE"))?;
+        if self.map.maps() < 2 {
+            return Err(no("NOLINK"));
+        }
+        let worker = Worker::of(rules, u.type_id);
+        if let Some(refusal) = job_refusal(TRANSPORTER, worker, tile, &[], |_| true) {
+            return Err(refusal);
+        }
+        let maps = self.buildable(rules, unit);
+        if maps.is_empty() {
+            return Err(no("NOLINK"));
+        }
+        Ok(maps)
+    }
+
+    /// A person's unit begins a transporter to `map`.
+    pub(crate) fn start_transporter(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+        (map, kind): (usize, u8),
+    ) -> Result<(), Refusal> {
+        let maps = self.transporters_to_build(rules, civ, unit)?;
+        let to = maps.iter().find(|to| to.map == map && to.open);
+        if to.is_none_or(|to| !to.kinds.contains(&kind)) {
+            return Err(Refusal {
+                key: "NOPLACE",
+                advance: None,
+            });
+        }
+        self.to_build.insert(unit, kind << 4 | map as u8);
+        self.work_terrain_job(rules, unit, TRANSPORTER);
         Ok(())
     }
 
@@ -504,7 +569,12 @@ impl WorldState {
             let polluted = &mut self.warming.at(y).polluted;
             *polluted = polluted.wrapping_sub(1);
         }
-        let (terrain, imp) = job_completion(job, tile, &rows, |a| self.knows_advance(owner, a));
+        let (terrain, mut imp) = job_completion(job, tile, &rows, |a| self.knows_advance(owner, a));
+        if job == TRANSPORTER && !tile.city {
+            let aim = self.to_build.get(&unit).copied().unwrap_or(0);
+            self.put_transporter((x, y), usize::from(aim & 15), aim >> 4);
+            imp = (imp | 0x82) & !0x40;
+        }
         let i = self.map.stored_index(x, y).expect("job tile is on the map");
         self.map.terrain[i] = terrain;
         self.map.improvements[i] = imp;

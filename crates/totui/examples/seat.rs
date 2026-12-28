@@ -90,12 +90,13 @@ struct Seat {
     tables: Value,
 }
 
-const TABLES: [&str; 5] = [
+const TABLES: [&str; 6] = [
     "move_fragments",
     "ways",
     "unit_types",
     "improvements",
     "terrain",
+    "terrain_of_maps",
 ];
 
 impl tidings::Names for Seat {
@@ -229,15 +230,20 @@ impl Seat {
                     "upkeep": r.improvement_upkeep(k), "requires": r.improvement_prereq_raw(k), "wonder": k > 39})
             })
             .collect();
-        // A scenario may use more grounds than eleven, and close some to all units.
-        let terrain: Vec<Value> = (0..16)
-            .map(|k| {
-                json!({"id": k, "name": row("TERRAIN", k).first(), "move_cost": r.terrain_move_cost(k),
-                    "defense": r.terrain_defense(k), "food": r.terrain_yield(k, 0),
-                    "shields": r.terrain_yield(k, 1), "trade": r.terrain_yield(k, 2),
-                    "closed": engine::terrain_work::impassable(r, k)})
-            })
-            .collect();
+        // A scenario may use more grounds than eleven, and close some to all units. Another map has its own by the same numbers.
+        let terrain = |map: usize| -> Vec<Value> {
+            (0..16)
+                .map(|id| {
+                    let k = engine::several_maps::ground_row(map) + id;
+                    json!({"id": id, "name": row("TERRAIN", k).first(), "move_cost": r.terrain_move_cost(k),
+                        "defense": r.terrain_defense(k), "food": r.terrain_yield(k, 0),
+                        "shields": r.terrain_yield(k, 1), "trade": r.terrain_yield(k, 2),
+                        "closed": engine::terrain_work::impassable(r, k)})
+                })
+                .collect()
+        };
+        let maps = o.seen.len() / self.surface().max(1);
+        let of_maps = (maps > 1).then(|| (0..maps).map(terrain).collect::<Vec<_>>());
         let world = engine::boot(&self.f.saved, 0);
         let civs: Vec<Value> = (1..8u8)
             .filter(|&c| world.civ_alive(c))
@@ -250,13 +256,13 @@ impl Seat {
         });
         json!({
             "type": "hello", "version": 2, "commit": seat::own_commit(), "corrections": self.s.corrections_in_force(), "player": self.civ, "civ": self.civ,
-            "map": {"width": o.w2, "height": o.h, "flat": !o.wraps, "maps": o.seen.len() / self.surface().max(1)},
+            "map": {"width": o.w2, "height": o.h, "flat": !o.wraps, "maps": maps},
             "directions": [[1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1], [0, -2]],
             "city_squares": (0..21)
                 .map(|k| [engine::yields::RADIUS_DX[k], engine::yields::RADIUS_DY[k]])
                 .collect::<Vec<_>>(),
             "move_fragments": o.movement_parts, "ways": self.ways(),
-            "unit_types": units, "improvements": improvements, "terrain": terrain,
+            "unit_types": units, "improvements": improvements, "terrain": terrain(0), "terrain_of_maps": of_maps,
             "advances": r.tech_defs().iter().enumerate()
                 .map(|(i, d)| json!({"id": i, "name": d.name})).collect::<Vec<_>>(),
             "governments": r.government_names(),

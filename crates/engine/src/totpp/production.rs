@@ -40,14 +40,10 @@ impl WorldState {
         self.row_of(SCENARIO_PRODUCTION, rules, name)
     }
 
-    pub(crate) fn locks_what_is_bought(&self, rules: &Rules) -> bool {
-        let asked = self.production_row(rules, "NoIncrementalRushBuy");
-        asked.is_some_and(|v| v != 0)
-    }
-
     /// A person has bought what city `index` makes. (The original's AI buys by a way of its own.)
     pub(crate) fn settle_production(&mut self, rules: &Rules, index: usize) {
-        if self.locks_what_is_bought(rules) {
+        let asked = self.production_row(rules, "NoIncrementalRushBuy");
+        if asked.is_some_and(|v| v != 0) {
             self.cities[index].flags |= BOUGHT;
         }
     }

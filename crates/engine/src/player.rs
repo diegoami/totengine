@@ -972,8 +972,6 @@ pub struct Closer {
     pub sales: Vec<(usize, Vec<crate::city_production::SaleQuote>)>,
     /// What a city asks a Diplomat of ours that stands beside it and can still act: unit, city, gold.
     pub asks: Vec<(usize, usize, i32)>,
-    /// Whether a city whose production was bought can make nothing else that turn, by the scenario's rules.
-    pub locks: bool,
     /// The civs we have a treaty with that forbids to harm them.
     pub friends: Vec<u8>,
 }
@@ -1251,7 +1249,6 @@ impl WorldState {
         Closer {
             sales: own.clone().filter_map(sales).collect(),
             asks,
-            locks: self.locks_what_is_bought(rules),
             friends: (1..8)
                 .filter(|&civ| civ != seen.civ && self.forbids_harm(seen.civ, civ))
                 .collect(),

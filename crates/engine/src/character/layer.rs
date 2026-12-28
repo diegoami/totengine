@@ -48,7 +48,6 @@ pub(crate) fn skills(plan: &Plan, rules: &Rules, seed: u64, civ: u8) -> Vec<Box<
         let mission = Mission {
             envoys: plan.envoys.into(),
             pays: plan.pays,
-            step: plan.steps,
         };
         skills.push(Box::new(Envoys::new(rules, seed, civ, mission)));
     }

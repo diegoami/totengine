@@ -263,3 +263,16 @@ Seeds 6101 to 6160, never used before, both sides on `a950cc04` (*engine runs*):
 | the character | 49 | 5 | 2 | 4 | **54** | **46.4** | 49 | 26 to 53 |
 
 **+16.6 points on average**, better in 55 of 60 and worse in 5, *chance alone* under 0.00001. The criterion was +3 with chance under 0.01. So the plan does carry over to this AI, and it wins more often than the program it comes from (21 of 24, on other seeds and by a person's rules).
+
+### Slice 3: payment in steps shows nothing, and is taken out
+
+The last shields of a price cost most, so a dear Diplomat was paid by way of a cheaper unit, one step a turn; where a scenario has `NoIncrementalRushBuy`, at once. Built and tested in commit `6501acb8`; the code after it does not have it. Tuning, seeds 6001 to 6060, against slice 2 on the same seeds (*engine runs*):
+
+| The most for one step | Won of 60 | Mean points | Mean difference | Better, worse | Chance alone |
+| ---: | ---: | ---: | ---: | :---: | ---: |
+| no steps | 57 | 47.1 | | | |
+| 100 | 56 | 47.0 | -0.2 | 29, 27 | 0.87 |
+| 170 | 58 | 46.4 | -0.7 | 24, 34 | 0.43 |
+| 300 | 57 | 45.8 | -1.4 | 22, 33 | 0.20 |
+
+None is better, so none was judged: seeds 6201 to 6260 are unused. To the program steps were worth 13 points. *Hypothesis:* in the character's seat the ported AI's own purchases finish units for a gold a shield, so there is little left to save.

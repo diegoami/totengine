@@ -48,7 +48,6 @@ fn field() -> Observation {
         hurry: Vec::new(),
         sales: Vec::new(),
         asks: Vec::new(),
-        locks: false,
         friends: Vec::new(),
     });
     obs
@@ -214,16 +213,7 @@ impl Land {
     }
 
     fn skill(&self, envoys: usize, pays: i32) -> Envoys {
-        Envoys::new(
-            &self.rules,
-            7,
-            1,
-            Mission {
-                envoys,
-                pays,
-                step: 0,
-            },
-        )
+        Envoys::new(&self.rules, 7, 1, Mission { envoys, pays })
     }
 
     /// Lets the skill order what it wants this turn, its steps carried out; what it ordered.
@@ -410,76 +400,6 @@ fn envoys_are_made_where_they_are_wanted() {
     l.next_day();
     l.obs.cities.remove(1);
     assert_eq!(l.turn(&mut skill), []);
-}
-
-/// A dear envoy is paid by way of a cheaper unit, one step a turn; not where the rules lock what is bought.
-#[test]
-fn a_dear_envoy_is_paid_in_steps() {
-    let mut l = land();
-    let rows = 10;
-    let cost = |r: &Rules, t: u8| r.unit_cost(t.into()).unwrap() as u16;
-    // The envoy costs three rows of shields; the best unit below that is wanted.
-    let whole = cost(&l.rules, l.envoy) * rows;
-    let quote = |item: u8, required: u16, stored: u16| HurryQuote {
-        city_id: 3,
-        item: item as i8,
-        stored,
-        required,
-        price: crate::city_production::hurry_price(
-            0,
-            (required / rows) as u8,
-            rows as u8,
-            stored as i16,
-        )
-        .unwrap(),
-        treasury: 0,
-    };
-    let item = l.envoy as i8;
-    l.obs.cities[0].building = Some(item);
-    let dear = quote(l.envoy, whole, 1);
-    closer(&mut l.obs).hurry = vec![(2, dear)];
-    let step = dear.price - 1;
-    let with = |l: &Land, step| {
-        let mission = Mission {
-            envoys: 1,
-            pays: 1000,
-            step,
-        };
-        Envoys::new(&l.rules, 7, 1, mission)
-    };
-    let mut skill = with(&l, step);
-    let Some(Order::SetProduction { city: 2, item: by }) = skill.order(&l.obs) else {
-        panic!("no step")
-    };
-    assert!(cost(&l.rules, by as u8) < cost(&l.rules, l.envoy));
-    let cheap = quote(by as u8, cost(&l.rules, by as u8) * rows, 1);
-    closer(&mut l.obs).hurry = vec![(2, cheap)];
-    let buy = Order::BuyProduction {
-        city: 2,
-        quote: cheap,
-    };
-    assert_eq!(skill.order(&l.obs), Some(buy));
-    closer(&mut l.obs).hurry.clear();
-    let back = Order::SetProduction { city: 2, item };
-    assert_eq!(skill.order(&l.obs), Some(back));
-    closer(&mut l.obs).hurry = vec![(2, dear)];
-    assert_eq!(skill.order(&l.obs), None, "one step a turn");
-
-    // Paid at once: the last step, a caller who wants no steps, rules that lock a city.
-    let whole = Some(Order::BuyProduction {
-        city: 2,
-        quote: dear,
-    });
-    assert_eq!(with(&l, dear.price).order(&l.obs), whole);
-    assert_eq!(with(&l, 0).order(&l.obs), whole);
-    closer(&mut l.obs).locks = true;
-    assert_eq!(with(&l, step).order(&l.obs), whole);
-    // A step that fell through leaves the envoy in production.
-    closer(&mut l.obs).locks = false;
-    let mut skill = with(&l, step);
-    skill.order(&l.obs);
-    closer(&mut l.obs).hurry.clear();
-    assert_eq!(skill.order(&l.obs), Some(back));
 }
 
 /// A computer's city sells as a person's does: one building a turn, for as much, by the quote it was shown.

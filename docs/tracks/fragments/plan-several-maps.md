@@ -334,9 +334,9 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 * A crossing refused marks the unit as one that has tried to move (found with 6d).
 * Settlers whose home is on another map work near its place on their own map, for the original looks up no map (found with 6d).
 
-**A fault in Midgard's file, left as it is.** Every unit and city stands on a tile that belongs to nobody (nibble 15), 51 of 51; in no other installed scenario one does. The original does not mend it: its own save of turn 9 still has 42 of 56. So until somebody moves there, the original sees no zone of control around such units and no city on such a tile, whose whole garrison falls in one blow. Our rules ask the live units and the cities. Four of 1,422 visits differ by that. To do it as the original would change battles for a person as well, so it is the owner's to decide.
+**A fault in Midgard's file, left as it is.** Every unit and city stands on a tile that belongs to nobody (nibble 15), 51 of 51; in no other installed scenario one does. The original does not mend it: its own save of turn 9 still has 42 of 56. So until somebody moves there, the original sees no zone of control around such units and no city on such a tile, whose whole garrison falls in one blow. Our rules ask the live units and the cities. Four of 1,422 visits differ by that. To do it as the original would change battles for a person as well, so it stays as it is, and the manual says so (decided 2026-12-28).
 
-**Flying Settlers on one map** are refused as before, for older games must replay. The original founds there too. It matters for *Alien* of the older editions (Eco Engineers); a correction bit would be needed.
+**Flying Settlers on one map** are refused as before, for older games must replay. The original founds there too. It matters for *Alien* of the older editions (Eco Engineers); a correction bit would be needed. Open; decided 2026-12-28: not now.
 
 **docs/evidence/README.md**
 

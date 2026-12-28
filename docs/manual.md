@@ -777,6 +777,10 @@ Dwarf in two, from the Surface World to the Underworld or back.
 The same place on the other map must be land too, without a city or somebody else's unit. The original's AI builds
 them as well. Who pillages a passage or founds a city on it destroys both ends.
 
+One thing differs from the original on purpose. Midgard's file has all its units and cities stand on ground that belongs
+to nobody. Until somebody moves there, the original sees no zone of control around such a unit, and a single defeat
+costs such a city its whole garrison. ToTEngine plays as if the ground were marked rightly.
+
 Not there yet: leaving a city by its own Transporter, and a Go To to another map. Loading a long game takes longer than on one map: about twenty seconds after 140 turns.
 
 Barbarians act in every game: they march, take cities and spoil land.

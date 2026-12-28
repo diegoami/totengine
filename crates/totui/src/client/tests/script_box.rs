@@ -78,13 +78,9 @@ fn on(c: &mut Client) {
 fn a_person_answers_a_script_and_its_keys() {
     let f = Fixture::new();
     let mut c = begun(&f);
-    // Asked as the scenario begins, before its opening events, once what was told before is read.
-    let mut told = false;
+    // Asked as the scenario begins, before its opening events, once what was told before is in the list.
     let mut patience = 30;
     while !matches!(c.modal, Some(Modal::Script(_))) {
-        if let Some(Modal::Notice { lines, .. }) = &c.modal {
-            told |= lines.contains(&"first this".to_string());
-        }
         key(&mut c, "Enter");
         patience -= 1;
         let v = c.view().unwrap();
@@ -97,7 +93,10 @@ fn a_person_answers_a_script_and_its_keys() {
             c.status
         );
     }
-    assert!(told);
+    assert!(c
+        .notice_log
+        .iter()
+        .any(|(_, line)| line == "Event: first this"));
     assert!(
         labels(&c).contains(&"● Choice 1".into()),
         "{:?}",

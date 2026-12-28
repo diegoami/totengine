@@ -120,6 +120,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **The list of events in your own game**: what your civilization saw and heard while the others moved, against either computer player, with the scenario's messages and your cities' news, every name in its owner's colour; a click goes there. Boxes open only where something is asked.
+- **Who is who on your own map**: cities stand over their garrisons with their size and a plate in their owner's colour, units bear a shield with orders, health and stack, and a civilization has the same colour everywhere.
+- **One title line** says whose game it is, the date and the turn of how many, and **the menus** have Test of Time's own words, with lines between kinds of entries and underlined letters that work.
+- **Questions stand in small boxes** at a corner of the map, clear of the unit or city they are about, with the answers right below; the Game menu saves and loads over a question that must be answered.
 - **You are told what the original's AI does to you**: a city bought to revolt and not stormed, the wonder and the advance that went with a lost city, Partisans, embassies, envoys sent home, pillage and trade that ended, and the other civilizations' wonders, treaties, wars and conquests as far as the original tells of them.
 - **Moving through a watched game**: G goes to a turn, before or after this one, N to the next thing that matters, End to the end; `--turn=N` does it at the start. Nothing is told on the way, and it is the same game.
 - **A list of events beside a watched game**: fights, cities, armies, wars, treaties and the scenario's messages, every name in its owner's colour, with a heading for each turn; a click takes the camera there and pauses, the wheel goes back through the game.

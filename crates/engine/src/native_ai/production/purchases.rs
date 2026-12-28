@@ -20,7 +20,7 @@ impl WorldState {
         if self.difficulty != 0 || city.size != 1 {
             return false;
         }
-        let Ok(unit) = usize::try_from(city.building) else {
+        let Some(unit) = self.unit_item(city.building) else {
             return false;
         };
         rules.unit_role(unit) == Some(ROLE_SETTLE)

@@ -218,42 +218,54 @@ fn each_map_is_what_it_is_alone() {
     }
 }
 
-/// A game takes the other maps in once, before anything has happened, and only where somebody lives there.
+/// A game takes the other maps in before its first turn, and only where somebody lives there.
 #[test]
-fn a_game_asks_for_the_other_maps() {
+fn a_game_on_all_maps() {
+    use crate::human::ScenarioStartMode::FreshTurn;
+    use crate::player::Game;
     let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
         eprintln!("skipping: no installation");
         return;
     };
-    let game = |file: &str, rules: &str| {
+    let game = |file: &str, rules: &str, maps: bool| {
         let rules = std::fs::read(home.join(rules)).ok()?;
         let rules = tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
-        crate::player::Game::new(file, &std::fs::read(home.join(file)).ok()?, 3, rules, None).ok()
+        let save = std::fs::read(home.join(file)).ok()?;
+        Some(
+            Game::scenario_human_on(file, &save, 3, rules, None, 1, true, FreshTurn, maps)
+                .map(|g| g.0),
+        )
     };
-    let Some(mut midgard) = game("Midgard/Midgard.SCN", "Midgard/Rules.txt") else {
+    let midgard = |maps: bool| game("Midgard/Midgard.SCN", "Midgard/Rules.txt", maps);
+    let (Some(first), Some(all)) = (midgard(false), midgard(true)) else {
         eprintln!("skipping: Midgard not installed");
         return;
     };
-    let alive = |g: &crate::player::Game| (1..8).filter(|&c| g.world.civ_alive(c)).count();
-    assert_eq!((midgard.world.map.maps(), alive(&midgard)), (1, 3));
+    let (first, mut all) = (first.unwrap(), all.unwrap());
+    let alive = |g: &Game| (1..8).filter(|&c| g.world.civ_alive(c)).count();
+    assert_eq!((first.world.map.maps(), alive(&first)), (1, 3));
+    assert_eq!((all.world.map.maps(), alive(&all)), (4, 7));
     assert_eq!(
-        midgard.useful_corrections() & ALL_MAPS,
-        0,
-        "nobody is offered it yet"
+        (first.world.corrections, all.world.corrections),
+        (0, ALL_MAPS)
     );
-    midgard.correct(1, ALL_MAPS).unwrap();
-    assert_eq!((midgard.world.map.maps(), alive(&midgard)), (4, 7));
+    // The third map's ground 0 is closed by its own table.
+    let closed = |g: &Game| crate::terrain_work::closed_terrains(&g.rules, 2);
+    assert_eq!((closed(&first), closed(&all)), (0, 1));
     let far = |u: &&Unit| u.id != 0 && map_of(u.y) > 0 && u.y < 4 * ROWS_APART;
-    let far: Vec<_> = midgard.world.units.iter().filter(far).collect();
+    let far: Vec<_> = all.world.units.iter().filter(far).collect();
     assert_eq!(far.len(), 19);
     assert!(far.iter().any(|u| u.moves_left > 0));
-    assert!(midgard.correct(1, ALL_MAPS).is_err(), "once");
-    if let Some(mut rome) = game(
+    assert!(all.world.join_maps().is_err(), "once");
+    // It is no correction that a game could ask for later.
+    let mut first = first;
+    assert!(first.correct(1, ALL_MAPS).is_err());
+    let rome = game(
         "Scenario/FallRome/ROMFALL.scn",
         "Scenario/FallRome/Rules.txt",
-    ) {
-        assert!(rome.correct(1, ALL_MAPS).is_err());
-    }
+        true,
+    );
+    assert!(rome.is_none_or(|rome| rome.is_err()));
 }
 
 fn midgard() -> Option<(tot_kit::SaveFile, tot_kit::Rules)> {
@@ -918,4 +930,145 @@ fn the_next_capital_is_on_the_same_map() {
         w.capture_for_incite(&rules, 200, 1, 0);
         assert_eq!(w.cities[201].has_building(1), moves, "map {map}");
     }
+}
+
+/// What a client gets for one map has plain places alone, and a place goes there and back.
+#[test]
+fn a_client_sees_one_map_with_plain_places() {
+    use crate::human::{HumanSession, ScenarioInput};
+    let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+        eprintln!("skipping: no installation");
+        return;
+    };
+    let Some((_, rules)) = midgard() else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    let save = std::fs::read(home.join("Midgard/Midgard.SCN")).unwrap();
+    let mut cities = 0;
+    for human in 1..8 {
+        let input = ScenarioInput {
+            path: "Midgard",
+            snapshot: &save,
+            rules: rules.clone(),
+            events: None,
+        };
+        let policy = crate::campaign::AiPolicy::BuiltIn1;
+        let resources = "totengine-scenario-dependencies 1\n";
+        let s = HumanSession::scenario_on_all_maps(input, human, policy, 3, resources).unwrap();
+        assert_eq!(s.maps(), 4);
+        let view = s.view();
+        let height = view.observation.h;
+        let mut units = 0;
+        for map in 0..4 {
+            let one = view.on_map(map);
+            units += one.observation.units.len();
+            for u in &one.observation.units {
+                assert!(u.y < height);
+                let i =
+                    usize::from(u.y) * usize::from(one.observation.w2 / 2) + usize::from(u.x / 2);
+                assert!(one.observation.seen[i].is_some());
+            }
+            for tile in one.city_citizens.iter().flat_map(|c| &c.radius) {
+                assert!(tile.position.is_none_or(|at| at.1 < height));
+            }
+            for city in &one.city_info {
+                assert!(city
+                    .supported
+                    .iter()
+                    .chain(&city.present)
+                    .all(|u| u.position.1 < height));
+                cities += usize::from(!city.present.is_empty());
+            }
+            let everybody = (view.units.clone(), view.cities.clone());
+            assert_eq!((one.units, one.cities), everybody);
+        }
+        assert_eq!(units, view.observation.units.len());
+    }
+    assert!(cities > 0);
+    for map in 0..4 {
+        assert_eq!(split(place_on(map, (12, 30))), (map, (12, 30)));
+    }
+}
+
+/// The preflight of a game on all maps offers everybody and leaves nobody out; Warring States is offered too, and says on
+/// its first map alone that this is not how it was meant.
+#[test]
+fn a_preflight_on_all_maps() {
+    use crate::scenario::{has_all_maps, preflight_on};
+    let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+        eprintln!("skipping: no installation");
+        return;
+    };
+    let load = |file: &str, lua: bool, all: bool| {
+        let folder = home.join(file).parent().unwrap().to_path_buf();
+        let save = std::fs::read(home.join(file)).ok()?;
+        let rules = std::fs::read(folder.join("Rules.txt")).ok()?;
+        let rules = tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
+        let events = std::fs::read(folder.join("Events.txt")).ok();
+        let events = events.map(|text| tot_kit::parse_events(&tot_kit::latin1(&text)).unwrap());
+        let sav = tot_kit::parse_sav(&save).unwrap();
+        let found = preflight_on(&save, &rules, events.as_ref(), false, lua, all);
+        Some((has_all_maps(&sav), found))
+    };
+    let midgard = |all: bool| load("Midgard/Midgard.SCN", false, all);
+    let (Some((yes, first)), Some((_, all))) = (midgard(false), midgard(true)) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    let (first, all) = (first.unwrap(), all.unwrap());
+    assert!(yes);
+    assert_eq!((first.civs.len(), all.civs.len()), (3, 7));
+    let left_out = |gaps: &[String]| {
+        gaps.iter()
+            .any(|g| g.contains("left out") || g.contains("maps other than 0"))
+    };
+    assert!(
+        left_out(&first.gaps) && !left_out(&all.gaps),
+        "{:?}",
+        all.gaps
+    );
+    assert_eq!(all.gaps[0], "Played on all 4 maps");
+    if let Some((yes, found)) = load("Scenario/china/Warring States.scn", true, true) {
+        let meant = |gaps: &[String]| !gaps.iter().any(|g| g.contains("as it was meant"));
+        assert!(yes && meant(&found.unwrap().gaps));
+        let (_, first) = load("Scenario/china/Warring States.scn", true, false).unwrap();
+        assert!(!meant(&first.unwrap().gaps));
+    }
+    if let Some((yes, found)) = load("Scenario/FallRome/ROMFALL.scn", false, true) {
+        assert!(!yes && found.is_err());
+    }
+}
+
+/// A game on all maps that plays itself, looked at from a civ of another map; and the original's AI, which knows one
+/// map, says no.
+#[test]
+fn a_watched_game_on_all_maps() {
+    use crate::human::{HumanSession, ScenarioInput};
+    let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+        eprintln!("skipping: no installation");
+        return;
+    };
+    let Some((_, rules)) = midgard() else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    let save = std::fs::read(home.join("Midgard/Midgard.SCN")).unwrap();
+    let watch = |lineup: &str| {
+        let input = ScenarioInput {
+            path: "Midgard",
+            snapshot: &save,
+            rules: rules.clone(),
+            events: None,
+        };
+        let lineup = crate::lineup::LineUp::parse(lineup).unwrap();
+        HumanSession::watch_on_all_maps(input, 7, lineup, None, 3)
+    };
+    let mut s = watch("builtin-1").unwrap();
+    assert_eq!((s.maps(), s.watched_civs().len()), (4, 7));
+    assert!(s.order_log().lines().nth(1).unwrap().ends_with(" all-maps"));
+    let first = s.view().observation.turn;
+    while s.view().observation.turn < first + 5 && s.advance(512) > 0 {}
+    assert!(s.view().observation.turn >= first + 5);
+    assert!(watch("original-units-1").is_err_and(|why| why.contains("4 maps")));
 }

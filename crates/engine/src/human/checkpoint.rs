@@ -203,9 +203,24 @@ impl HumanSession {
                         resources,
                         ScenarioInitializer::recipe_from_descriptor(initializer)?,
                         initializer.contains(" mode fresh-turn "),
+                        o.all_maps,
                     )?
                 } else {
-                    Self::scenario(&o.path, save, rules, events, human, policy, o.seed)?
+                    Self::scenario_with_knowledge(
+                        ScenarioInput {
+                            path: &o.path,
+                            snapshot: save,
+                            rules,
+                            events,
+                        },
+                        human,
+                        policy,
+                        o.seed,
+                        None,
+                        crate::human::ScenarioKnowledgeRecipe::EngineSightV1,
+                        None,
+                        o.all_maps,
+                    )?
                 }
             }
         };
@@ -976,12 +991,109 @@ mod pillage_text_tests {
         );
     }
 
+    /// Midgard, on the first map or on all.
+    fn begin(
+        save: &[u8],
+        rules: tot_kit::Rules,
+        human: u8,
+        all_maps: bool,
+    ) -> Result<crate::human::HumanSession, String> {
+        let input = crate::human::ScenarioInput {
+            path: "Midgard",
+            snapshot: save,
+            rules,
+            events: None,
+        };
+        let policy = crate::campaign::AiPolicy::BuiltIn1;
+        let recipe = crate::human::ScenarioKnowledgeRecipe::EngineSightV1;
+        crate::human::HumanSession::scenario_with_knowledge(
+            input, human, policy, 3, None, recipe, None, all_maps,
+        )
+    }
+
+    /// The setup line says that a game is on all maps; then each of the seven civs can be taken, and either format of
+    /// a checkpoint is loaded again. On the first map there are three.
+    #[test]
+    fn several_maps_seat_every_civ() {
+        use crate::human::{HumanSession, ScenarioInput, ScenarioOrigin};
+        let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+            eprintln!("skipping: no installation");
+            return;
+        };
+        let read = |rel: &str| std::fs::read(home.join(rel)).ok();
+        let load = |path: &str| {
+            Some((
+                read(path)?,
+                read(&format!("{}/Rules.txt", path.rsplit_once('/')?.0))?,
+            ))
+        };
+        let Some((save, rules)) = load("Midgard/Midgard.SCN") else {
+            eprintln!("skipping: Midgard not installed");
+            return;
+        };
+        let rules = || tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
+        let seats = |maps: bool| {
+            (1..8)
+                .filter(|&c| begin(&save, rules(), c, maps).is_ok())
+                .collect::<Vec<u8>>()
+        };
+        assert_eq!(
+            (seats(false), seats(true)),
+            (vec![1, 2, 6], (1..8).collect())
+        );
+        let resources = "totengine-scenario-dependencies 1\n";
+        for human in 1..8 {
+            let input = ScenarioInput {
+                path: "Midgard",
+                snapshot: &save,
+                rules: rules(),
+                events: None,
+            };
+            let policy = crate::campaign::AiPolicy::BuiltIn1;
+            let three =
+                HumanSession::scenario_on_all_maps(input, human, policy, 3, resources).unwrap();
+            for s in [three, begin(&save, rules(), human, true).unwrap()] {
+                // The person sees where the civ lives.
+                let seen = s.view().observation;
+                let own = seen.units.iter().find(|u| u.owner == human).unwrap();
+                let map = crate::several_maps::map_of(own.y);
+                assert_eq!(map, [0, 0, 0, 2, 2, 1, 0, 3][usize::from(human)]);
+                assert!(seen.on_map(map).seen.iter().any(Option::is_some));
+                let text = s.checkpoint(resources);
+                let setup = text.lines().find(|l| l.starts_with("setup ")).unwrap();
+                assert!(setup.ends_with(" 3 all-maps"), "{setup}");
+                assert!(s.game.log().lines().nth(1).unwrap().ends_with(" all-maps"));
+                let back =
+                    HumanSession::restore_with(rules(), resources, &text, Some((&save, None)));
+                assert_eq!(back.unwrap().checkpoint(resources), text);
+                // Without the word it is another game, or none.
+                let other = text.replace(" all-maps", "");
+                assert!(HumanSession::restore_with(
+                    rules(),
+                    resources,
+                    &other,
+                    Some((&save, None))
+                )
+                .is_err());
+            }
+        }
+        let plain = begin(&save, rules(), 1, false).unwrap().checkpoint("x");
+        assert!(!plain.contains("all-maps"));
+        assert_eq!(ScenarioOrigin::parse("scenario 61 1 2 3 all-map"), None);
+        assert_eq!(ScenarioOrigin::parse("scenario 61 1 2 3 all-maps 4"), None);
+        // Where nobody lives elsewhere there is nothing to ask for.
+        if let Some((save, rules)) = load("Scenario/FallRome/ROMFALL.scn") {
+            let rules = tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
+            assert!(begin(&save, rules, 1, true).is_err_and(|why| why.contains("another map")));
+        }
+    }
+
     /// Midgard with its people, played by one of them on all maps: the log and the checkpoint name the map of a place by
     /// a word of its own, and read it again; a game on the first map alone has no such word and refuses it.
     #[test]
     fn several_maps_have_a_word_in_log_and_checkpoint() {
-        use crate::human::{Command, Entity, HumanSession, Request};
-        use crate::several_maps::{row_on, ALL_MAPS, NO_SUCH_MAP};
+        use crate::human::{Command, Entity, HumanSession};
+        use crate::several_maps::{row_on, NO_SUCH_MAP};
         let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
             eprintln!("skipping: no installation");
             return;
@@ -993,21 +1105,8 @@ mod pillage_text_tests {
             return;
         };
         let rules = || tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
-        let start = || {
-            let policy = crate::campaign::AiPolicy::BuiltIn1;
-            HumanSession::scenario("Midgard", &save, rules(), None, 1, policy, 3).unwrap()
-        };
-        let send = |s: &mut HumanSession, command| {
-            let view = s.view();
-            s.submit(Request {
-                civ: 1,
-                revision: view.revision,
-                id: s.next_request_id().unwrap(),
-                command,
-            })
-        };
-        let mut all = start();
-        send(&mut all, Command::Corrections { which: ALL_MAPS }).unwrap();
+        let start = |maps: bool| begin(&save, rules(), 1, maps).unwrap();
+        let mut all = start(true);
         // One of the person's units stands on another map (put there: nobody can cross yet).
         let slot = all
             .game
@@ -1028,22 +1127,16 @@ mod pillage_text_tests {
             line(&all.game)
         );
         let log = all.game.log().to_string();
-        let again = |log: &str| {
-            let game = start().game;
+        let again = |log: &str, maps: bool| {
+            let game = start(maps).game;
             let skip = game.log().lines().count();
             crate::player::Game::replay_records(*game, log.lines().enumerate().skip(skip), |_| {})
         };
-        assert_eq!(again(&log).unwrap().log(), log);
+        assert_eq!(again(&log, true).unwrap().log(), log);
         // The same without the bit: refused with a sentence.
-        let without: String = log
-            .lines()
-            .filter(|l| !l.contains(" corrections "))
-            .map(|l| format!("{l}\n"))
-            .collect();
-        assert!(again(&without).err().unwrap().contains(NO_SUCH_MAP));
+        assert!(again(&log, false).err().unwrap().contains(NO_SUCH_MAP));
 
-        let mut all = start();
-        send(&mut all, Command::Corrections { which: ALL_MAPS }).unwrap();
+        let all = start(true);
         let unit = Entity {
             slot,
             id: all.game.world.units[slot].id,
@@ -1062,10 +1155,10 @@ mod pillage_text_tests {
             far.saved(false),
             format!("goto {slot} {} 12 {}", unit.id, row_on(2, 30))
         );
-        let revision = start().view().revision;
+        let revision = start(false).view().revision;
         let with =
             |text: &str| text.replace("\nend\n", &format!("\ninput 1 {revision} 9 {saved}\nend\n"));
-        let plain = start().checkpoint("x");
+        let plain = start(false).checkpoint("x");
         assert!(read(&with(&plain)).err().unwrap().contains(NO_SUCH_MAP));
         assert!(!read(&with(&text))
             .err()
@@ -1077,7 +1170,7 @@ mod pillage_text_tests {
     #[test]
     fn several_maps_are_crossed_by_a_person() {
         use crate::human::{Command, Entity, HumanSession, Request};
-        use crate::several_maps::{map_of, ALL_MAPS, NO_SUCH_MAP};
+        use crate::several_maps::{map_of, NO_SUCH_MAP};
         let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
             eprintln!("skipping: no installation");
             return;
@@ -1111,15 +1204,7 @@ mod pillage_text_tests {
             save
         };
         let rules = || tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
-        let start = |human: u8, maps: bool| {
-            let policy = crate::campaign::AiPolicy::BuiltIn1;
-            let mut s =
-                HumanSession::scenario("Midgard", &save, rules(), None, human, policy, 3).unwrap();
-            if maps {
-                send(&mut s, Command::Corrections { which: ALL_MAPS }).unwrap();
-            }
-            s
-        };
+        let start = |human: u8, maps: bool| begin(&save, rules(), human, maps).unwrap();
         fn send(s: &mut HumanSession, command: Command) -> Result<(), &'static str> {
             let (view, id) = (s.view(), s.next_request_id().unwrap());
             let (civ, revision) = (view.observation.civ, view.revision);
@@ -1195,16 +1280,11 @@ mod pillage_text_tests {
             if human != 1 {
                 continue;
             }
-            let without: String = log
-                .lines()
-                .filter(|l| !l.contains(" corrections "))
-                .map(|l| format!("{l}\n"))
-                .collect();
             let old = start(human, false).game;
             let skip = old.log().lines().count();
             let why = crate::player::Game::replay_records(
                 *old,
-                without.lines().enumerate().skip(skip),
+                log.lines().enumerate().skip(skip),
                 |_| {},
             );
             assert!(why.err().unwrap().contains(NO_SUCH_MAP));

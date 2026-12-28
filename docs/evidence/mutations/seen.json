@@ -1,0 +1,32 @@
+[
+  [
+    "a founding is news",
+    "Sight::City { from: Some(_), .. } => true",
+    "Sight::City { .. } => true"
+  ],
+  [
+    "everything is seen",
+    "            .filter(|s| self.watcher_sees(s))\n",
+    ""
+  ],
+  [
+    "after its dispatch",
+    "let (turn, after) = (self.game.world.turn, self.foreign.serial);",
+    "let (turn, after) = (self.game.world.turn, self.foreign.serial + 1);"
+  ],
+  [
+    "not counted",
+    "        self.sights.serial += new.len() as u64;\n",
+    ""
+  ],
+  [
+    "no fights",
+    "        let sights = battle.into_iter().chain(",
+    "        let sights = battle.into_iter().take(0).chain("
+  ],
+  [
+    "another's fight",
+    "before.battle(world, &self.game.rules, civ)",
+    "before.battle(world, &self.game.rules, civ + 1)"
+  ]
+]

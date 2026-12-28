@@ -257,6 +257,20 @@ impl ScriptQuestion {
     }
 }
 
+/// The wonder an item is, if it is one.
+pub(crate) fn wonder_in_item(item: i8) -> Option<usize> {
+    (-67..=-40)
+        .contains(&item)
+        .then(|| usize::from(item.unsigned_abs()) - 40)
+}
+
+/// As many unit types as a city's item has numbers for ([`unit_in_item`]), which is ToTPP's limit too.
+pub const UNIT_TYPES: usize = 189;
+
+/// Why a scenario with scripts cannot be played, if its rules have more.
+pub(crate) const TOO_MANY_TYPES: &str =
+    "This scenario has more than 189 types of units, which is the most ToTPP knows: it cannot be played with its scripts";
+
 /// What a script has for the person's screen, in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ScriptNews {
@@ -944,8 +958,12 @@ mod tests {
                 Board::Play(w) => &**w,
                 Board::Look(w) => w,
             };
-            // The battles are the game's own here.
-            if let Hook::InitiateCombat { .. } | Hook::ResolveCombat { .. } = hook {
+            // The battles and yields are the game's own here.
+            if let Hook::InitiateCombat { .. }
+            | Hook::ResolveCombat { .. }
+            | Hook::ChooseDefender { .. }
+            | Hook::CityYield { .. } = hook
+            {
                 return Answer::None;
             }
             let mut line = noted(world, hook);
@@ -1172,6 +1190,24 @@ mod tests {
             g.retire(1).unwrap();
             assert!(!notes.take().iter().any(|h| h.starts_with("GameEnds")));
         }
+    }
+
+    /// The one signed byte of a city's item: units, improvements, wonders and the units beyond 127 share it without a gap.
+    #[test]
+    fn scripts_and_the_byte_of_an_item() {
+        for item in i8::MIN..=i8::MAX {
+            let n = i32::from(item);
+            let unit = match n {
+                0.. => Some(n),
+                ..=-68 => Some(n + 256),
+                _ => None,
+            };
+            assert_eq!(unit_in_item(item).map(|u| u as i32), unit);
+            let wonder = (-67..=-40).contains(&n).then_some(-n - 40);
+            assert_eq!(wonder_in_item(item).map(|w| w as i32), wonder);
+        }
+        let last = (UNIT_TYPES - 1) as u8 as i8;
+        assert_eq!((last, unit_in_item(last)), (-68, Some(188)));
     }
 
     /// The unit that gets an order is told of once, until another one is.

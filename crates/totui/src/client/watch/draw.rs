@@ -23,12 +23,12 @@ const COLORS: [&str; 8] = [
     "#161616", "#d81e1e", "#2f62e8", "#f07d12", "#1f9a3c", "#a13bd6", "#f2d21b", "#19b9c9",
 ];
 
-pub(super) fn color(civ: u8) -> &'static str {
+pub(in crate::client) fn color(civ: u8) -> &'static str {
     COLORS[usize::from(civ.min(7))]
 }
 
 /// Letters of that colour on a dark ground: the same colours, light enough to read. The barbarians' are grey.
-pub(super) fn letters(civ: u8) -> &'static str {
+pub(in crate::client) fn letters(civ: u8) -> &'static str {
     const LETTERS: [&str; 8] = [
         "#c4c4c4", "#ff7d72", "#8fb2ff", "#ffa04a", "#62dc80", "#d693ff", "#ffe34d", "#55e0ee",
     ];
@@ -71,7 +71,7 @@ fn armies(stacks: &BTreeMap<(u16, u16), Vec<&Piece>>) -> Vec<Vec<(u16, u16)>> {
 }
 
 /// The line around a plate; the barbarians' black needs a light one.
-fn edge(civ: u8) -> &'static str {
+pub(in crate::client) fn edge(civ: u8) -> &'static str {
     if civ == 0 {
         "#a8a8a8"
     } else {
@@ -80,7 +80,7 @@ fn edge(civ: u8) -> &'static str {
 }
 
 /// Letters on that colour.
-pub(super) fn ink(civ: u8) -> &'static str {
+pub(in crate::client) fn ink(civ: u8) -> &'static str {
     match civ {
         3 | 6 | 7 => "#101010",
         _ => "#ffffff",
@@ -130,7 +130,9 @@ type Plate = (f64, f64, f64, f64);
 
 /// The plate for words with their middle at `x`.
 pub(super) fn plate_of(x: f64, y: f64, words: &str, size: u32) -> Plate {
-    let (w, h) = (width(words, size) + 12., f64::from(size) + 5.);
+    // With a little for a wider face.
+    let long = style::letters_width(words, size) * 1.08;
+    let (w, h) = (long + 12., f64::from(size) + 5.);
     ((x - w / 2.).round(), y, w, h)
 }
 
@@ -151,7 +153,14 @@ pub(super) fn clear_of(taken: &[Plate], (x, mut y, w, h): Plate, up: bool) -> f6
 }
 
 /// Words on a plate of a civ's colour, their middle at `x`.
-fn plate(draws: &mut Vec<Draw>, x: f64, y: f64, civ: u8, words: &str, size: u32) {
+pub(in crate::client) fn plate(
+    draws: &mut Vec<Draw>,
+    x: f64,
+    y: f64,
+    civ: u8,
+    words: &str,
+    size: u32,
+) {
     let (x, y, w, h) = plate_of(x, y, words, size);
     draws.push(rect(x - 1., y - 1., w + 2., h + 2., edge(civ)));
     draws.push(rect(x, y, w, h, color(civ)));
@@ -470,6 +479,16 @@ impl Client {
         self.spot(&self.view()?, (f64::from(at.0), f64::from(at.1)))
     }
 
+    /// Where the list of events took the camera.
+    pub(in crate::client) fn mark_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
+        let place_there = self.chronicle.looked_at().map(place);
+        if let Some((x, y)) = place_there.and_then(|at| self.spot(v, at)) {
+            let (hw, hh) = (40. * self.zoom, 21. * self.zoom);
+            diamond(draws, x, y, hw + 2., hh + 2., "#101010", 6.);
+            diamond(draws, x, y, hw, hh, style::WHITE, 3.);
+        }
+    }
+
     fn stage_draw(&self, draws: &mut Vec<Draw>, v: &HumanView, w: &Watching) {
         let show = &w.show;
         let (beat, t) = match show.beat(w.clock) {
@@ -554,16 +573,7 @@ impl Client {
             plate(draws, x, y, town.owner, &line, PLATE);
             taken.push(plate_of(x, y, &line, PLATE));
         }
-        // Where the list of events took the camera.
-        if let Some((x, y)) = w
-            .chronicle
-            .looked_at()
-            .and_then(|at| self.spot(v, place(at)))
-        {
-            let (hw, hh) = (40. * self.zoom, 21. * self.zoom);
-            diamond(draws, x, y, hw + 2., hh + 2., "#101010", 6.);
-            diamond(draws, x, y, hw, hh, style::WHITE, 3.);
-        }
+        self.mark_draw(draws, v);
         if let Some(f) = fight {
             let decided = matches!(beat, Some(Beat::Outcome(..)));
             self.fight_draw(draws, v, f, &mut taken, (decided, t));

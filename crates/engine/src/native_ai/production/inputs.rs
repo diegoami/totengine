@@ -495,9 +495,11 @@ impl Facts {
 /// builds none either (*native*, `spaceship_controls` of `tools/original_production_eligibility_check.py`).
 const SHIP: std::ops::RangeInclusive<usize> = 36..=38;
 
-/// A city whose item is a part of a ship, as a scenario's file can have it, is at the Capitalization.
+/// A city whose item is a part of a ship, as a scenario's file can have it, is at the Capitalization. So is one that a
+/// script has set to a unit type beyond those the original's tables hold.
 fn without_ship(item: i8) -> i8 {
-    if SHIP.contains(&usize::from(item.unsigned_abs())) && item < 0 {
+    let far = item < 0 && crate::scripts::unit_in_item(item).is_some();
+    if far || SHIP.contains(&usize::from(item.unsigned_abs())) && item < 0 {
         -39
     } else {
         item

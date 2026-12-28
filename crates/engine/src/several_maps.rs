@@ -8,15 +8,16 @@
 //!
 //! The landmasses need nothing: the original numbers them 64 to a map in one table of 256 (static, from the files).
 //!
-//! **Not used by a game yet.** [`crate::boot`] loads the first map alone and keeps the others aside, until a game asks
-//! for [`ALL_MAPS`]. Units go from one map to another by [`crate::crossing`].
+//! **Offered by no client yet.** [`crate::boot`] loads the first map alone and keeps the others aside; a game on all maps
+//! ([`ALL_MAPS`]) takes them in before its first turn. Units go from one map to another by [`crate::crossing`].
 
 use crate::player::Observation;
 use crate::{City, MapState, Unit, WorldState};
 use std::sync::Arc;
 
-/// A correction: the game is played on all maps of its file, not on the first alone. Of use only where somebody lives
-/// on another map. **No client asks for it yet.**
+/// The bit of [`WorldState::corrections`] of a game that is played on all maps of its file, not on the first alone. It
+/// is set at the start, by the word `all-maps` of its setup ([`crate::human::HumanSession::scenario_on_all_maps`]), and
+/// cannot be asked for later. **No client offers it yet.**
 pub(crate) const ALL_MAPS: u32 = 256;
 
 /// Rows from one map's first to the next one's. The original's maps have at most 256.
@@ -34,6 +35,44 @@ pub fn row_on(map: usize, y: u16) -> u16 {
         y + ROWS_APART * map as u16
     } else {
         y
+    }
+}
+
+/// The place with its map, as a view or a message has it, split into the map and the plain place.
+pub fn split(at: (u16, u16)) -> (usize, (u16, u16)) {
+    (map_of(at.1), (at.0, without_map(at.1)))
+}
+
+/// The place on `map` for a command, from the plain one.
+pub fn place_on(map: usize, at: (u16, u16)) -> (u16, u16) {
+    (at.0, row_on(map, at.1))
+}
+
+impl crate::human::HumanView {
+    /// The view for a client that shows one map: the observation of it ([`Observation::on_map`]), and the tiles and
+    /// places of the cities plain. A message about a place keeps the map in it: [`split`] it. A command names a place by
+    /// [`place_on`].
+    pub fn on_map(&self, map: usize) -> Self {
+        let mut one = self.clone();
+        one.observation = self.observation.on_map(map);
+        for tile in one.city_citizens.iter_mut().flat_map(|c| &mut c.radius) {
+            if let Some(at) = &mut tile.position {
+                *at = split(*at).1;
+            }
+        }
+        for city in &mut one.city_info {
+            for unit in city.supported.iter_mut().chain(&mut city.present) {
+                unit.position = split(unit.position).1;
+            }
+        }
+        one
+    }
+}
+
+impl crate::human::HumanSession {
+    /// How many maps the game is played on.
+    pub fn maps(&self) -> usize {
+        self.world_maps()
     }
 }
 

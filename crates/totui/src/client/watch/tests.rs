@@ -199,12 +199,14 @@ fn a_round_is_told_scene_by_scene_and_catches_up_with_the_game() {
     let stage = std::mem::replace(&mut c.stage_w, 1365.);
     let dates: Vec<_> = (c.frame().draws.into_iter())
         .filter_map(|d| match d {
-            Draw::Text { text, .. } if text.contains(" · Turn ") => Some(text),
+            Draw::Text { text, .. } if text.contains(" · Turn ") || text.contains(", turn ") => {
+                Some(text.replace(" · T", ", t"))
+            }
             _ => None,
         })
         .collect();
     assert!(dates.len() >= 2, "{dates:?}");
-    let other: Vec<_> = dates.iter().filter(|t| !t.contains("Turn 0")).collect();
+    let other: Vec<_> = dates.iter().filter(|t| !t.contains(", turn 0")).collect();
     assert!(other.is_empty(), "{other:?}");
     c.stage_w = stage;
 
@@ -958,7 +960,7 @@ fn the_list_of_events_says_who_is_who() {
         }
     }
     let civs: Vec<_> = (0..8).map(|civ| (civ, c.civ_words(civ))).collect();
-    let list = &c.watch.as_ref().unwrap().chronicle;
+    let list = &c.chronicle;
     let items: Vec<_> = list.all().collect();
     let turns: std::collections::BTreeSet<_> = items.iter().map(|i| i.0).collect();
     assert!(turns.len() >= 2 && items.len() <= 3 * 10, "{items:#?}");
@@ -1018,7 +1020,7 @@ fn an_entry_takes_the_camera_there_and_the_wheel_goes_back() {
             break;
         }
     }
-    let list = |c: &Client| c.watch.as_ref().unwrap().chronicle.back();
+    let list = |c: &Client| c.chronicle.back();
     let (x, y, _, h) = c.list_rect().unwrap();
     let (x, middle) = (x + 60., y + h / 2.);
     let wheel = |delta| Input::Wheel {
@@ -1058,7 +1060,7 @@ fn an_entry_takes_the_camera_there_and_the_wheel_goes_back() {
     let mut at = y + 4.;
     while at < y + h - 24. {
         send(&mut c, Input::Click { x, y: at });
-        if let Some(place) = c.watch.as_ref().unwrap().chronicle.looked_at() {
+        if let Some(place) = c.chronicle.looked_at() {
             places += 1;
             assert!(!c.frame().advancing);
             assert!(c.comfortably_in_view(place, true), "{place:?}");
@@ -1070,7 +1072,7 @@ fn an_entry_takes_the_camera_there_and_the_wheel_goes_back() {
     send(&mut c, Input::Click { x, y: y + h - 6. });
     assert_eq!(list(&c), 0);
     key(&mut c, " ");
-    assert!(c.frame().advancing && c.watch.as_ref().unwrap().chronicle.looked_at().is_none());
+    assert!(c.frame().advancing && c.chronicle.looked_at().is_none());
 }
 
 #[test]
@@ -1126,6 +1128,7 @@ fn item(sign: super::list::Sign, words: &str) -> super::list::Item {
         at: None,
         parts: vec![super::list::plain(words)],
         then: None,
+        whole: None,
     }
 }
 
@@ -1215,7 +1218,7 @@ fn cities_weigh_more_than_treaties_and_those_more_than_fights() {
         fell: 1,
     };
     let city = EventKind::City(Some(1), Some(2), "Roma".into());
-    let pact = EventKind::Pact(1, 2, Pact::War);
+    let pact = EventKind::Pact(1, 2, Standing::War);
     let fight = EventKind::Battle(fight, Vec::new());
     let army = EventKind::Army(1, 5, "Roma".into());
     let order = [
@@ -1283,12 +1286,11 @@ fn a_click_takes_the_entry_under_it() {
         return;
     };
     c.stage_w = 1365.;
-    let w = c.watch.as_mut().unwrap();
-    w.chronicle = Default::default();
+    c.chronicle = Default::default();
     for n in 0..40_u16 {
         let mut entry = item(Sign::Event, &format!("entry {n}"));
         entry.at = Some((40 + n, 60 + n % 2));
-        w.chronicle.push(&format!("Turn {}", n / 3), entry);
+        c.chronicle.push(&format!("Turn {}", n / 3), entry);
     }
     let (x, top, _, high) = c.list_rect().unwrap();
     let lines = |c: &Client| -> Vec<(f64, String)> {
@@ -1333,7 +1335,7 @@ fn a_click_takes_the_entry_under_it() {
                     y: y + 4.,
                 },
             );
-            let list = &c.watch.as_ref().unwrap().chronicle;
+            let list = &c.chronicle;
             assert_eq!(list.looked_at(), Some((40 + n, 60 + n % 2)));
             assert!(c.watch.as_ref().unwrap().paused);
         }
@@ -1359,7 +1361,7 @@ fn the_way_to_a_turn_fills_the_list() {
     };
     let turns = |c: &Client| -> Vec<(String, usize)> {
         let mut out: Vec<(String, usize)> = Vec::new();
-        for (turn, item) in c.watch.as_ref().unwrap().chronicle.all() {
+        for (turn, item) in c.chronicle.all() {
             let turn = turn.rsplit("Turn ").next().unwrap();
             if out.last().is_none_or(|l| l.0 != turn) {
                 out.push((turn.into(), 0));

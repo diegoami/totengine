@@ -993,6 +993,35 @@ mod games {
         }
     }
 
+    /// ToTPP's limit is where the byte of a city's item ends. More are refused with a sentence, and a game without the
+    /// scripts goes on.
+    #[test]
+    fn more_unit_types_than_there_are_numbers_are_refused() {
+        let with = |types: usize| {
+            let text = concat!(
+                include_str!("../../engine/tests/fixtures/campaign-rules.txt"),
+                "\n",
+                include_str!("../../engine/tests/fixtures/builtin-settings.txt")
+            );
+            let more = types - game_rules().unit_types();
+            let row = "Far, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000\n";
+            let (units, rest) = text.split_once("\n@IMPROVE").unwrap();
+            let text = format!("{}\n{}\n@IMPROVE{rest}", units.trim_end(), row.repeat(more));
+            let rules = tot_kit::parse_rules(&text);
+            assert_eq!(rules.unit_types(), types);
+            let events = events(Some(""));
+            let policy = AiPolicy::BuiltIn1;
+            let s = HumanSession::scenario("d.scn", &save(), rules, events, 1, policy, 9);
+            let mut s = s.unwrap();
+            let asked = s.ask_corrections();
+            (asked, s.phase())
+        };
+        assert!(with(189).0.is_ok());
+        let (refused, phase) = with(190);
+        assert!(refused.unwrap_err().contains("more than 189 types"));
+        assert_eq!(phase, engine::human::Phase::Human);
+    }
+
     /// What is asked for a person's eyes leaves the game as it is: one that is looked at often, one never, and the save.
     #[test]
     fn looks_do_not_change_the_game() {

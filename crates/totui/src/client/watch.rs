@@ -658,6 +658,10 @@ impl Client {
     /// The answer to the result box: on, or a stop.
     pub(super) fn answer_result(&mut self, play_on: bool) {
         self.modal = None;
+        if self.view().is_some_and(|v| v.phase == Phase::GameOver) {
+            self.status = self.game_over_line().into();
+            return;
+        }
         if let Some(w) = self.watch.as_mut() {
             w.own_box = None;
             if let Some(played) = &w.played {

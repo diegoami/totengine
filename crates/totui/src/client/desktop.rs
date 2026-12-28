@@ -672,7 +672,10 @@ pub fn run(mut client: Client) -> Result<(), String> {
             break;
         }
         let frame = client.frame();
-        if let Some(why) = speaker.hear(&frame.sounds, frame.volume, |name| client.sound(name)) {
+        let why = speaker.hear(&frame.sounds, frame.drums.as_ref(), frame.volume, |name| {
+            client.sound(name)
+        });
+        if let Some(why) = why {
             client.sound_fails(&why);
         }
         // Apply the player's full-screen choice (#321); the next pass reports

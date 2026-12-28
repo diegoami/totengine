@@ -145,6 +145,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **When a scenario's author ends the game**, a screen shows the author's last words, the objectives and the points. Before, a line in the list was all.
+- **Sound**: an audience has its fanfare, drums and answers; partisans, a second sale, a city that a unit cannot take, the city window's pages and the Manhattan Project are heard too.
 - **Scenarios that change during the game change their looks too**: the names and pictures of units, ground and cities follow the author's files, so A House Divided has snow and winter coats in January.
 - **Scenarios with scripts are about twice as fast**: a person's round in Warring States takes 3.7 seconds instead of 7.2, the longest wait without a new picture 1.7 instead of 3.3. The games are the same.
 - **Hannibal's road won by hand**: `docs/play/hannibal/road-diary.md` has the plan in ten points and the diary, `road-hand-seed51.orders` the game.

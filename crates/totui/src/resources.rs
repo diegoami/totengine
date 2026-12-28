@@ -22,7 +22,7 @@ pub const ART_NAMES: [&str; 8] = [
 ];
 const MAX_FILE: u64 = 16 * 1024 * 1024;
 
-fn fingerprint(bytes: &[u8]) -> u64 {
+pub(crate) fn fingerprint(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, &b| {
         (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
     })

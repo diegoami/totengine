@@ -43,14 +43,27 @@ fn says(c: &Client, what: &str) -> bool {
 /// Nothing of the box stands on another part of it or outside.
 fn assert_room(c: &Client, screen: &str) {
     assert_no_overlaps(c, screen);
+    let (left, wide) = choice(c).across();
+    let (left, wide) = (left + 32., wide - 64.);
     let mut inside: Vec<(f64, f64, f64, f64, String)> = Vec::new();
     for (x, y, text, size) in words(c) {
         let (w, h) = (style::letters_width(&text, size), f64::from(size));
-        assert!(x >= 212. && x + w <= 832., "{screen}: too wide: {text}");
+        assert!(
+            x >= left && x + w <= left + wide + 20.,
+            "{screen}: too wide: {text}"
+        );
         inside.push((x, y, w, h, text));
     }
+    let mut draws = Vec::new();
+    c.scenario_draws(c.modal.as_ref().unwrap(), &mut draws);
+    for d in draws {
+        if let Draw::Sprite { x, y, w, h, sprite } = d {
+            assert!(x >= left && x + w <= left + wide && c.picture(&sprite).is_some());
+            inside.push((x, y, w, h, sprite));
+        }
+    }
     for b in c.buttons() {
-        assert!(b.x >= 212. && b.x + b.w <= 814. && b.y + b.h <= 650.);
+        assert!(b.x >= left && b.x + b.w <= left + wide + 2. && b.y + b.h <= 650.);
         inside.push((b.x, b.y, b.w, b.h, b.label));
     }
     for (i, p) in inside.iter().enumerate() {
@@ -192,6 +205,71 @@ fn options_keep_their_page_and_the_frame() {
     }
 }
 
+/// The title picture stands beside the words, large on a page of its own, and nowhere when the box is gone.
+#[test]
+fn the_title_picture_is_shown_while_the_box_is_open() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), HANNIBAL) else {
+        return;
+    };
+    let shown = |c: &Client| {
+        let draws = c.frame().draws.into_iter();
+        let mut found = draws.filter_map(|d| match d {
+            Draw::Sprite { w, h, sprite, .. } if sprite.starts_with("title-") => {
+                Some((w, h, sprite))
+            }
+            _ => None,
+        });
+        found.next()
+    };
+    let (w, h, name) = shown(&c).unwrap();
+    assert!((w - 288.).abs() < 1. && h < 288.5, "{w} x {h}");
+    let small = c.picture(&name).unwrap().w;
+    button(&mut c, "Larger");
+    let (w, h, large) = shown(&c).unwrap();
+    assert_eq!((w, h), (451., 437.));
+    assert!(large != name && c.picture(&large).unwrap().w >= small);
+    key(&mut c, "Enter");
+    assert_eq!(choice(&c).page, Page::Front);
+    // Another scenario's has another name, and one without a picture has none.
+    if Path::new(&c.home).join(MIDGARD).is_file() {
+        c.pick_scenario(MIDGARD).unwrap();
+        assert!(shown(&c).is_none() && c.picture(&name).is_none());
+        c.pick_scenario(HANNIBAL).unwrap();
+    }
+    assert!(c.picture(&name).is_some() && c.picture("title-x").is_none());
+    key(&mut c, "Enter");
+    assert!(c.loaded.is_some() && c.picture(&name).is_none());
+}
+
+/// What the person has chosen is not said to be drawn by lot.
+#[test]
+fn a_chosen_file_of_events_is_named_as_chosen() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), HANNIBAL) else {
+        return;
+    };
+    let Some(Modal::ScenarioStart(choice)) = &mut c.modal else {
+        panic!("{}", c.status);
+    };
+    let line = "The events of a new game are drawn by lot from 9 files, as in the original";
+    choice.preflight.gaps.push(line.into());
+    choice.lots = 9;
+    let all = |c: &Client| {
+        let words = words(c).into_iter().map(|w| w.2);
+        words.collect::<Vec<_>>().join(" ")
+    };
+    assert!(all(&c).contains("drawn by lot from 9 files"));
+    c.action(Action::NextEvents).unwrap();
+    c.action(Action::NextEvents).unwrap();
+    let said = all(&c);
+    assert!(
+        said.contains("Its events come from file 2 of 9") && !said.contains("are drawn by lot"),
+        "{said}"
+    );
+    assert_room(&c, "chosen events");
+}
+
 /// Every scenario of the installation, on each page, with a game running and without.
 #[test]
 fn every_start_box_has_room() {
@@ -216,6 +294,7 @@ fn every_start_box_has_room() {
             let options = choice(&c).options_for_tests();
             for page in [
                 Page::Front,
+                Page::Picture,
                 Page::Words(0),
                 Page::Options,
                 Page::Different(0),

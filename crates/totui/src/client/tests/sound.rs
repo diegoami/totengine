@@ -464,9 +464,11 @@ fn installed_sounds_come_with_the_game() {
         tempfile::tempdir().unwrap().path().into(),
     );
     button(&mut c, "Start game");
+    let (menu, last) = since(&c, 0);
+    assert_eq!(menu, ["menuend.wav"]);
     c.cue(Cue::Step(false));
     c.listen();
-    assert_eq!(since(&c, 0).0, ["movpiece.wav"]);
+    assert_eq!(since(&c, last).0, ["movpiece.wav"]);
     assert!(c.sound("movpiece.wav").is_some());
 }
 
@@ -551,4 +553,58 @@ fn the_answers_have_the_originals_tones() {
         );
     }
     assert_eq!(tone("AMBASSADORS OF NOBODY"), None);
+}
+
+/// Before a game the menu's sounds come from the folder that is entered; the loop ends with the game's begin.
+#[test]
+fn the_start_menu_is_heard_until_the_game_begins() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    c.home = String::new();
+    key(&mut c, "Tab");
+    assert_eq!(c.frame().drums, None, "no folder, no sound");
+    let root = f.0.join("menu");
+    fs::create_dir_all(root.join("Sound")).unwrap();
+    for name in ["Menuloop", "MENUOK"] {
+        let bytes = crate::sounds::wav(22_050, 1, 8, &[128; 64]);
+        fs::write(root.join(format!("Sound/{name}.wav")), bytes).unwrap();
+    }
+    fs::create_dir_all(root.join("Mine")).unwrap();
+    fs::write(root.join("Mine/a.scn"), b"none").unwrap();
+    c.home = root.display().to_string();
+    key(&mut c, "Tab");
+    let drums = c.frame().drums.unwrap();
+    assert_eq!(drums.name, "menuloop.wav");
+    assert!(c.sound(&drums.name).is_some());
+    // It goes on through the boxes, which confirm with a sound of their own.
+    let (_, last) = since(&c, 0);
+    c.action(Action::Scenarios).unwrap();
+    key(&mut c, "Tab");
+    assert_eq!(c.frame().drums, Some(drums));
+    assert_eq!(since(&c, last).0, ["menuok.wav"]);
+    // Another folder without sounds is silent at once.
+    c.home = f.0.join("menu/Mine").display().to_string();
+    key(&mut c, "Tab");
+    assert_eq!(c.frame().drums, None);
+    c.home = root.display().to_string();
+    key(&mut c, "Tab");
+    assert!(c.frame().drums.is_some());
+    c.options.sound = false;
+    assert_eq!(c.frame().drums, None);
+}
+
+#[test]
+fn the_games_begin_ends_the_menus_loop() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    key(&mut c, "Tab");
+    assert_eq!(c.frame().drums.unwrap().name, "menuloop.wav");
+    start(&mut c);
+    let frame = c.frame();
+    assert_eq!(frame.drums, None);
+    let names: Vec<_> = frame.sounds.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(names, ["menuend.wav"]);
 }

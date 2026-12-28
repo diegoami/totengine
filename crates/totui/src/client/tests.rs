@@ -12869,8 +12869,23 @@ fn installed_art_shows_no_background_colour() {
     let folders = installed_art_folders(Path::new(&home));
     assert!(folders.len() >= 8, "only {}", folders.len());
     let mut shown = Vec::new();
+    // A script can put other sheets on the ground, summer's and winter's: they are cut like the scenario's own.
+    let mut looks: Vec<(String, Atlas)> = Vec::new();
     for (folder, resources) in &folders {
-        let atlas = Atlas::load(resources).unwrap();
+        looks.push((folder.clone(), Atlas::load(resources).unwrap()));
+        for (name, first) in &resources.told_pictures {
+            let other = name.replace("terrain1", "terrain2");
+            let second = resources.told_pictures.get(&other);
+            if let Some(second) = second.filter(|_| other != *name) {
+                let mut here = resources.for_map(0);
+                here.sheets.insert("terrain1".into(), first.clone());
+                here.sheets.insert("terrain2".into(), second.clone());
+                looks.push((format!("{folder}: {name}"), Atlas::load(&here).unwrap()));
+            }
+        }
+    }
+    for (look, atlas) in &looks {
+        let folder = look.split(": ").next().unwrap_or(look);
         // Opaque pixels, in the original's 15-bit colour, of magenta, the background purple
         // and the background grey of the sheets.
         let mut count = [0usize; 3];
@@ -12878,6 +12893,8 @@ fn installed_art_shows_no_background_colour() {
             // The stone of the panels and the improvement pictures are drawn whole.
             if matches!(name.as_str(), "chrome" | "panel" | "band" | "panel-mid")
                 || name.starts_with("improvement-")
+                // Whole sheets as a script names them; what it takes for the ground is cut, above.
+                || name.starts_with("told-")
             {
                 continue;
             }
@@ -12894,7 +12911,7 @@ fn installed_art_shows_no_background_colour() {
             }
         }
         println!(
-            "{folder}: magenta {} purple {} grey {}",
+            "{look}: magenta {} purple {} grey {}",
             count[0], count[1], count[2]
         );
         // Grey is also a colour of the pictures themselves, so it is only reported. The purple left
@@ -12908,10 +12925,13 @@ fn installed_art_shows_no_background_colour() {
             "Scenario/Roman Civil Wars" => 67,
             "Scenario/ToT_AE-1200BC" => 109,
             "Scifi" => 1,
+            // Specks in the support arrows and in a painted portrait.
+            "Scenario/Caesar" => 3,
+            f if f.ends_with("/Germanicus_on_the_Rhine") => 2,
             _ => 0,
         };
         if count[0] > 0 || count[1] > painted {
-            shown.push(format!("{folder}: {count:?}"));
+            shown.push(format!("{look}: {count:?}"));
         }
     }
     assert!(shown.is_empty(), "{shown:#?}");

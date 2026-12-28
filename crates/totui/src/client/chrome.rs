@@ -368,6 +368,7 @@ impl Client {
                     Action::InspectOriginalSaves,
                 ),
                 item("|Game &Options", "Ctrl+O", Action::Options),
+                item("Pick &Music", "", Action::PickMusic(None)),
                 item("S&ettings", "", Action::Settings),
                 item("&Keys", "?", Action::Help),
                 match self.loaded.as_ref().map(|l| l.scenario_snapshot.is_some()) {

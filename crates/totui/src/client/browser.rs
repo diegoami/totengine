@@ -183,11 +183,15 @@ fn connection(
             if client.frame().assets != asset {
                 return failure(stream, "409 Conflict", "Resources changed; refresh");
             }
-            let Some(atlas) = client.atlas() else {
+            // The box that had it is closed: not to be kept as a picture that is missing.
+            if key.starts_with(super::brief::TITLE) && client.picture(key).is_none() {
+                return failure(stream, "409 Conflict", "Resources changed; refresh");
+            }
+            if client.atlas().is_none() && client.picture(key).is_none() {
                 return failure(stream, "404 Not Found", "Unknown sprite");
-            };
+            }
             // A picture these sheets do not have: the page draws nothing there and paints the rest (#886).
-            let Some(sprite) = atlas.picture(key) else {
+            let Some(sprite) = client.picture(key) else {
                 return response(stream, "204 No Content", "application/octet-stream", &[]);
             };
             let mut data = Vec::with_capacity(sprite.rgba.len() + 8);

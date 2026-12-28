@@ -15,9 +15,10 @@ pub(super) enum Page {
     Words(usize),
     Options,
     Different(usize),
+    /// The title picture as large as the box.
+    Picture,
 }
 
-const LEFT: f64 = 212.;
 const ROOM: f64 = 600.;
 const TOP: f64 = 176.;
 /// From one line of the author's words to the next, and from one of the small lines.
@@ -28,6 +29,58 @@ const FOOT: f64 = 600.;
 const FOOT_H: f64 = 42.;
 /// The most lines on the first page that a player must know; the author's words keep a few.
 const MOST_NOTES: usize = 9;
+
+/// With a title picture the box is wider by this at each side: the picture has the room at the right.
+const WIDER: f64 = 152.;
+const PICTURE_ROOM: (u32, u32) = (288, 288);
+const PICTURE_LARGE: (u32, u32) = (904, 476);
+
+/// How the names of a title picture begin; a mark of the picture follows, for the clients keep pictures by name.
+pub(super) const TITLE: &str = "title-";
+
+/// The title picture of the scenario, in two sizes.
+pub(super) struct Picture {
+    names: [String; 2],
+    sprites: [atlas::Sprite; 2],
+}
+
+impl Picture {
+    pub(super) fn of(home: &Path, path: &str) -> Option<std::rc::Rc<Self>> {
+        let found = intro::title_picture(home, path)?;
+        let mark = crate::resources::fingerprint(found.large.as_raw());
+        let sprite = |i: image::RgbaImage| atlas::Sprite {
+            w: i.width(),
+            h: i.height(),
+            rgba: i.into_raw(),
+        };
+        Some(std::rc::Rc::new(Self {
+            names: ["small", "large"].map(|size| format!("{TITLE}{mark:016x}-{size}")),
+            sprites: [found.small, found.large].map(sprite),
+        }))
+    }
+
+    /// The small or the large one within `room`, at its left and top; the large one in the middle.
+    fn draw(&self, which: usize, (x, y): (f64, f64), room: (u32, u32)) -> Draw {
+        let sprite = &self.sprites[which];
+        let (w, h) = intro::within((sprite.w, sprite.h), room);
+        let (w, h) = (f64::from(w), f64::from(h));
+        let left = match which {
+            0 => x,
+            _ => x + ((f64::from(room.0) - w) / 2.).floor(),
+        };
+        Draw::Sprite {
+            x: left,
+            y,
+            w,
+            h,
+            sprite: self.names[which].clone(),
+        }
+    }
+
+    fn height(&self) -> f64 {
+        f64::from(intro::within((self.sprites[0].w, self.sprites[0].h), PICTURE_ROOM).1)
+    }
+}
 
 /// A line on the screen, and whether it is centred.
 type Line = (String, bool);
@@ -156,7 +209,7 @@ fn that_fit(head: &str, parts: &[String], size: u32, room: f64) -> String {
 struct Front {
     civs: f64,
     notes: Vec<String>,
-    notes_y: f64,
+    notes_at: (f64, f64),
     /// So many lines of the author's words, and whether that is not all.
     shown: usize,
     more: bool,
@@ -204,8 +257,50 @@ impl ScenarioChoice {
         that_fit("Options", &parts, style::TYPE_SMALL, 280.)
     }
 
-    /// What a player must know before beginning, in lines.
-    fn notes(&self, replaces: bool) -> Vec<String> {
+    /// Left and width of the box.
+    pub(super) fn across(&self) -> (f64, f64) {
+        let wider = if self.picture.is_some() { WIDER } else { 0. };
+        (180. - wider, 664. + 2. * wider)
+    }
+
+    /// Where the words and the buttons begin.
+    fn left(&self) -> f64 {
+        self.across().0 + 32.
+    }
+
+    fn picture_x(&self) -> f64 {
+        self.left() + ROOM + 16.
+    }
+
+    /// A line of the preflight as it is once the person has chosen: what they chose is not drawn by lot.
+    fn said(&self, gap: &str) -> Option<String> {
+        let drawn = [
+            (
+                "A new game begins from one of ",
+                self.start,
+                self.starts,
+                "It begins from",
+            ),
+            (
+                "The events of a new game are drawn by lot",
+                self.lot,
+                self.lots,
+                "Its events come from",
+            ),
+        ];
+        for (line, chosen, of, what) in drawn {
+            if let Some(n) = chosen.filter(|_| gap.starts_with(line)) {
+                return Some(format!(
+                    "{what} file {} of {of}, as you have chosen; the original draws one by lot",
+                    n + 1
+                ));
+            }
+        }
+        plain(gap)
+    }
+
+    /// What a player must know before beginning, in lines of the width `room`.
+    fn notes(&self, replaces: bool, room: f64) -> Vec<String> {
         let mut notes = Vec::new();
         if replaces {
             notes.push("Starting replaces the running game; save it first to keep it.".into());
@@ -222,8 +317,8 @@ impl ScenarioChoice {
             });
         }
         let known = self.preflight.gaps.iter().filter(|g| known_first(g));
-        notes.extend(known.filter_map(|g| plain(g)));
-        let lines = |n: &String| plain_wrap(n, style::TYPE_SMALL, ROOM);
+        notes.extend(known.filter_map(|g| self.said(g)));
+        let lines = |n: &String| plain_wrap(n, style::TYPE_SMALL, room);
         notes.iter().flat_map(lines).collect()
     }
 
@@ -248,7 +343,7 @@ impl ScenarioChoice {
                         .into(),
                 );
             } else {
-                out.extend(plain(gap));
+                out.extend(self.said(gap));
             }
         }
         if self.offers_original() && self.all_maps {
@@ -286,7 +381,7 @@ impl ScenarioChoice {
         match self.page {
             Page::Words(n) => (n, self.words_pages().len()),
             Page::Different(n) => (n, self.different_pages().len()),
-            Page::Front | Page::Options => (0, 1),
+            Page::Front | Page::Options | Page::Picture => (0, 1),
         }
     }
 
@@ -302,19 +397,29 @@ impl ScenarioChoice {
 
     fn front(&self, replaces: bool) -> Front {
         let civs = 526. - self.rows() * CIV_STEP;
-        let mut notes = self.notes(replaces);
+        let beside = f64::from(PICTURE_ROOM.0);
+        let room = if self.picture.is_some() { beside } else { ROOM };
+        let mut notes = self.notes(replaces, room);
         if notes.len() > MOST_NOTES {
             notes.truncate(MOST_NOTES - 1);
-            notes.push("There is more to know: see What is different here.".into());
+            notes.push("More: What is different here.".into());
         }
-        let notes_y = civs - 30. - notes.len() as f64 * SMALL;
+        let above = civs - 30. - notes.len() as f64 * SMALL;
+        // Under the picture where there is one, and then the author's words have their room.
+        let (notes_at, end) = match &self.picture {
+            Some(picture) => (
+                (self.picture_x(), 118. + picture.height() + 40.),
+                civs - 30.,
+            ),
+            None => ((self.left(), above), above),
+        };
         let lines = author_lines(&self.intro, ROOM).len();
-        let room = ((notes_y - 6. - TOP) / WORDS).max(0.) as usize;
+        let room = ((end - 6. - TOP) / WORDS).max(0.) as usize;
         let more = lines > room;
         Front {
             civs,
             notes,
-            notes_y,
+            notes_at,
             shown: if more { room.saturating_sub(1) } else { lines },
             more,
         }
@@ -345,26 +450,39 @@ pub(super) fn introduction(
     found
 }
 
-fn centred_x(line: &str, size: u32) -> f64 {
-    LEFT + ((ROOM - style::letters_width(line, size)) / 2.).max(0.)
+fn centred_x(left: f64, line: &str, size: u32) -> f64 {
+    left + ((ROOM - style::letters_width(line, size)) / 2.).max(0.)
 }
 
-fn draw_lines(lines: &[Line], y: f64, draws: &mut Vec<Draw>) {
+fn draw_lines(lines: &[Line], left: f64, y: f64, draws: &mut Vec<Draw>) {
     for (i, (line, centred)) in lines.iter().enumerate() {
         if line.is_empty() {
             continue;
         }
         let size = style::TYPE_BODY;
         let x = if *centred {
-            centred_x(line, size)
+            centred_x(left, line, size)
         } else {
-            LEFT
+            left
         };
         draws.push(text(x, y + i as f64 * WORDS, line, size, style::TEXT));
     }
 }
 
 impl Client {
+    /// A picture by its name, for the clients: of the game's sheets, or the title picture of the box that is open.
+    pub(super) fn picture(&self, name: &str) -> Option<std::borrow::Cow<'_, atlas::Sprite>> {
+        if !name.starts_with(TITLE) {
+            return self.atlas()?.picture(name);
+        }
+        let Some(Modal::ScenarioStart(choice)) = &self.modal else {
+            return None;
+        };
+        let picture = choice.picture.as_ref()?;
+        let which = picture.names.iter().position(|n| n == name)?;
+        Some(std::borrow::Cow::Borrowed(&picture.sprites[which]))
+    }
+
     /// Shows a page of the start box; the button that goes on has the focus.
     pub(super) fn start_box_page(&mut self, page: Page) {
         if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
@@ -392,18 +510,24 @@ impl Client {
             });
         };
         let page = |p| Action::StartPage(p);
+        let left = choice.left();
+        if let Some(picture) = (choice.picture.as_ref()).filter(|_| choice.page != Page::Picture) {
+            let y = 118. + picture.height() + 6.;
+            let x = choice.picture_x() + f64::from(PICTURE_ROOM.0) - 90.;
+            add(x, y, 90., 24., "Larger".into(), page(Page::Picture));
+        }
         match choice.page {
             Page::Front => {
                 let front = choice.front(self.loaded.is_some());
                 if front.more {
                     let y = TOP + front.shown as f64 * WORDS - 1.;
                     let label = "… more".into();
-                    add(LEFT + ROOM - 90., y, 90., 24., label, page(Page::Words(0)));
+                    add(left + ROOM - 90., y, 90., 24., label, page(Page::Words(0)));
                 }
                 for (i, c) in choice.preflight.civs.iter().enumerate() {
                     let (col, row) = (i % 4, i / 4);
                     add(
-                        LEFT + col as f64 * 152.,
+                        left + col as f64 * 152.,
                         front.civs + row as f64 * CIV_STEP,
                         144.,
                         30.,
@@ -413,13 +537,13 @@ impl Client {
                 }
                 if choice.has_options() {
                     let label = choice.options_said();
-                    add(LEFT, 554., 296., 30., label, page(Page::Options));
+                    add(left, 554., 296., 30., label, page(Page::Options));
                 }
                 let label = format!("What is different here ({})", choice.different().len());
                 let action = page(Page::Different(0));
-                add(LEFT + 304., 554., 296., 30., label, action);
+                add(left + 304., 554., 296., 30., label, action);
                 add(
-                    LEFT,
+                    left,
                     FOOT,
                     200.,
                     FOOT_H,
@@ -431,7 +555,7 @@ impl Client {
                     None => "Watch: each civ with its own bot".into(),
                 };
                 add(
-                    LEFT + 210.,
+                    left + 210.,
                     FOOT,
                     280.,
                     FOOT_H,
@@ -439,7 +563,7 @@ impl Client {
                     Action::WatchScenario,
                 );
                 add(
-                    LEFT + 500.,
+                    left + 500.,
                     FOOT,
                     100.,
                     FOOT_H,
@@ -447,12 +571,22 @@ impl Client {
                     Action::Cancel,
                 );
             }
+            Page::Picture => {
+                add(
+                    left,
+                    FOOT,
+                    200.,
+                    FOOT_H,
+                    "Done [Enter]".into(),
+                    Action::Accept,
+                );
+            }
             Page::Options => {
                 for (i, (label, _, action)) in self.start_options(choice).into_iter().enumerate() {
-                    add(LEFT, 176. + i as f64 * 64., 270., 34., label, action);
+                    add(left, 176. + i as f64 * 64., 270., 34., label, action);
                 }
                 add(
-                    LEFT,
+                    left,
                     FOOT,
                     200.,
                     FOOT_H,
@@ -463,14 +597,14 @@ impl Client {
             Page::Words(n) | Page::Different(n) => {
                 let last = choice.next_page() == Page::Front;
                 let label = if last { "Done [Enter]" } else { "Next [Enter]" };
-                add(LEFT, FOOT, 200., FOOT_H, label.into(), Action::Accept);
+                add(left, FOOT, 200., FOOT_H, label.into(), Action::Accept);
                 if let Some(before) = n.checked_sub(1) {
                     let before = match choice.page {
                         Page::Words(_) => Page::Words(before),
                         _ => Page::Different(before),
                     };
                     add(
-                        LEFT + 210.,
+                        left + 210.,
                         FOOT,
                         130.,
                         FOOT_H,
@@ -479,7 +613,7 @@ impl Client {
                     );
                 }
                 add(
-                    LEFT + 480.,
+                    left + 480.,
                     FOOT,
                     120.,
                     FOOT_H,
@@ -557,15 +691,16 @@ impl Client {
     }
 
     pub(super) fn start_box_draws(&self, choice: &ScenarioChoice, draws: &mut Vec<Draw>) {
+        let left = choice.left();
         let head = |title: &str, draws: &mut Vec<Draw>| {
             let sizes = [style::TYPE_DISPLAY, style::TYPE_TITLE, style::TYPE_BODY];
             let fits = |&s: &u32| style::letters_width(title, s) * 1.06 <= ROOM;
             let size = sizes.into_iter().find(fits).unwrap_or(style::TYPE_SMALL);
             let title = plain_wrap(title, size, ROOM).swap_remove(0);
-            draws.push(text(LEFT, 118., &title, size, style::TEXT_BRIGHT));
+            draws.push(text(left, 118., &title, size, style::TEXT_BRIGHT));
         };
         let small = |y: f64, line: &str, color: &str, draws: &mut Vec<Draw>| {
-            draws.push(text(LEFT, y, line, style::TYPE_SMALL, color));
+            draws.push(text(left, y, line, style::TYPE_SMALL, color));
         };
         let (at, screens) = choice.screens();
         let paged = |title: String| match screens {
@@ -573,7 +708,14 @@ impl Client {
             _ => format!("{title}, page {} of {screens}", at + 1),
         };
         let p = &choice.preflight;
+        if let Some(picture) = &choice.picture {
+            draws.push(match choice.page {
+                Page::Picture => picture.draw(1, (left, 118.), PICTURE_LARGE),
+                _ => picture.draw(0, (choice.picture_x(), 118.), PICTURE_ROOM),
+            });
+        }
         match choice.page {
+            Page::Picture => {}
             Page::Front => {
                 let front = choice.front(self.loaded.is_some());
                 head(&choice.title, draws);
@@ -586,7 +728,7 @@ impl Client {
                 }
                 small(150., &about.join(" · "), style::TEXT_DIM, draws);
                 let lines = author_lines(&choice.intro, ROOM);
-                draw_lines(&lines[..front.shown.min(lines.len())], TOP, draws);
+                draw_lines(&lines[..front.shown.min(lines.len())], left, TOP, draws);
                 if lines.is_empty() {
                     small(
                         TOP + 2.,
@@ -596,11 +738,13 @@ impl Client {
                     );
                 }
                 for (i, note) in front.notes.iter().enumerate() {
-                    small(front.notes_y + i as f64 * SMALL, note, style::WARN, draws);
+                    let (x, y) = front.notes_at;
+                    let y = y + i as f64 * SMALL;
+                    draws.push(text(x, y, note, style::TYPE_SMALL, style::WARN));
                 }
                 let y = front.civs - 24.;
                 draws.push(text(
-                    LEFT,
+                    left,
                     y,
                     "You play",
                     style::TYPE_BODY,
@@ -633,7 +777,7 @@ impl Client {
             Page::Words(_) => {
                 head(&paged(choice.title.clone()), draws);
                 let pages = choice.words_pages();
-                draw_lines(pages.get(at).map_or(&[], Vec::as_slice), 156., draws);
+                draw_lines(pages.get(at).map_or(&[], Vec::as_slice), left, 156., draws);
             }
             Page::Options => {
                 head("Options", draws);
@@ -643,7 +787,7 @@ impl Client {
                     for (n, line) in lines.iter().enumerate() {
                         let y = 176. + i as f64 * 64. + n as f64 * SMALL;
                         let size = style::TYPE_SMALL;
-                        draws.push(text(LEFT + 286., y, line, size, style::TEXT));
+                        draws.push(text(left + 286., y, line, size, style::TEXT));
                     }
                 }
             }

@@ -219,6 +219,9 @@ pub(crate) const EVENTS_AS_ORIGINAL: u32 = 134217728;
 /// [`crate::WorldState::corrected`], for games of the original's AI go on as they began too.
 pub(crate) const EVENT_RULES: u32 = 1024;
 
+/// How the engine's own words for the action ENDGAME begin, in [`EventEngine::log`].
+pub const ENDGAME_SAID: &str = "Game over: scenario ENDGAME.";
+
 /// Whoever listens does so after each step of the game; more than this in one go nobody could hear.
 const SOUNDS_KEPT: usize = 32;
 

@@ -1,5 +1,5 @@
 {
- "scope": "Which sound file the original asks for (#322): docs/sounds.md, the lines marked *run*.\n\nExecutes four pieces of the unpatched civ2.bak under Unicorn and records the names they ask for:\n\n* play       - the play routine 0x45a4b0 for every number, with the file in each of its three folders or in\n               none, and with Sound Effects off;\n* attack     - the choice of an attack's sound, 0x542ee4..0x5435cb inside the battle 0x541425, for the 80 unit\n               types of Original, SciFi and Fantasy (columns and @SOUNDS from the installation's Rules.txt),\n               against a land unit and against an air unit;\n* fall       - the sound at the end of a battle, 0x54404a..0x544185, for either side falling, by domain, type,\n               city, missile flag and gun;\n* production - the sound of a finished improvement or wonder, 0x4c7c3f..0x4c7d64.\n\nReplaced: the file test 0x411f23 (the case answers), the mixer 0x5948a6 (its file is recorded; nothing is\nheard), the disc lookup 0x52bc94/0x52be3d (none), the message pump 0x4029f0 and the wait 0x45a815.\nThe pieces inside larger routines start with a frame made here, so the conditions that lead to them are read,\nnot run.",
+ "scope": "Which sound file the original asks for (#322): docs/sounds.md, the lines marked *run*.\n\nExecutes four pieces of the unpatched civ2.bak under Unicorn and records the names they ask for:\n\n* play       - the play routine 0x45a4b0 for every number, with the file in each of its three folders or in\n               none, and with Sound Effects off;\n* attack     - the choice of an attack's sound, 0x542ee4..0x5435cb inside the battle 0x541425, for the 80 unit\n               types of Original, SciFi and Fantasy (columns and @SOUNDS from the installation's Rules.txt),\n               against a land unit and against an air unit;\n* fall       - the sound at the end of a battle, 0x54404a..0x544185, for either side falling, by domain, type,\n               city, missile flag and gun;\n* production - the sound of a finished improvement or wonder, 0x4c7c3f..0x4c7d64.\n\nA fifth entry, tones, is not run but read by the script: from each of the 90 calls of the herald's answer 0x47a54b\nit follows every branch to the text shown next, and notes the key in Game.txt with the tone (Y, 0 or N).\n\nReplaced: the file test 0x411f23 (the case answers), the mixer 0x5948a6 (its file is recorded; nothing is\nheard), the disc lookup 0x52bc94/0x52be3d (none), the message pump 0x4029f0 and the wait 0x45a815.\nThe pieces inside larger routines start with a frame made here, so the conditions that lead to them are read,\nnot run.",
  "civ2.bak sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
  "play": {
   "names": {
@@ -2511,5 +2511,675 @@
   "64": "NEWONDER.WAV",
   "65": "NEWONDER.WAV",
   "66": "NEWONDER.WAV"
+ },
+ "tones": {
+  "keys": {
+   "ACCEPT": "Y",
+   "ACCURSEDUN": "N",
+   "ACCURSEDWALL": "N",
+   "ALLIANCE": "Y",
+   "ALLIANCENOBETRAY": "N",
+   "ALLIANCENODISLIKE": "N",
+   "ALLIANCENOPATIENCE": "0",
+   "ALLIANCENOSMALL": "0",
+   "ALLIANCENOTHANKS": "0",
+   "ALLIANCENOWINNING": "N",
+   "ALLYBRAG": "0",
+   "ALLYPLEA": "Y",
+   "APOLOGIZE": "0",
+   "ATTITUDE": "N",
+   "ATTITUDEALLY": "N",
+   "ATTITUDEPEACE": "N",
+   "ATWAR": "0",
+   "BEGONE0": "N",
+   "BEGONE1": "N",
+   "CANCELALLY": "N",
+   "CEASEFIRE": "Y",
+   "CONTINUEWAR": "N",
+   "DOODY": "Y",
+   "DOODYALLY": "Y",
+   "ETERNALALLIES": "N",
+   "EXCHANGEGIFT": "0",
+   "EXCHANGEGIFT2": "0",
+   "EXCHANGEPETTY": "0",
+   "FEEBLE": "0",
+   "FEEBLEALLY": "0",
+   "GIVECASH": "N",
+   "GIVECIV": "N",
+   "GIVEMORE": "Y",
+   "GIVEMOREALLY": "Y",
+   "GIVEMORECIV": "Y",
+   "GROVEL": "N",
+   "HELLNOWEWONTGO": "0",
+   "HOWDY": "Y",
+   "HOWDYALLY": "Y",
+   "HOWDYPEACE": "Y",
+   "KNOWNO": "N",
+   "MAPNO": "0",
+   "MAPYES": "Y",
+   "MERCBETRAY": "N",
+   "MERCBETRAYALLY": "N",
+   "MILITARYNO": "N",
+   "NOBETRAYWEAK": "0",
+   "NOCONTACT": "0",
+   "NOEXCHANGEMAD": "N",
+   "NOEXCHANGEMEDIUM": "0",
+   "NOPEACE": "N",
+   "NOTORIOUSBIG": "0",
+   "NOTORIOUSHATE": "N",
+   "NOTORIOUSSMALL": "0",
+   "NOVIOLATORS": "0",
+   "OUTAHERE": "N",
+   "OUTAHEREALLY": "0",
+   "OVERABARREL": "N",
+   "PATIENCE": "0",
+   "PATIENCEALLY": "0",
+   "PEACENOBETRAY": "N",
+   "PEACENODISLIKE": "N",
+   "PEACENOPATIENCE": "0",
+   "PEACENOWINNING": "N",
+   "PERHAPSBYE": "0",
+   "PERHAPSDIDNTPROVE": "N",
+   "PERHAPSSECRET0": "0",
+   "PERHAPSSECRET1": "0",
+   "PERHAPSSOLIDARITY": "0",
+   "PERHAPSTHANKSANYWAY": "0",
+   "PERHAPSTHROWIN0": "0",
+   "PERHAPSTHROWIN1": "0",
+   "PROVOKE0": "N",
+   "PROVOKE1": "N",
+   "PROVOKE2": "N",
+   "REJECT0": "N",
+   "RID0": "N",
+   "SYMPATHY": "0",
+   "TAUNTALLY": "N",
+   "TREATY": "Y",
+   "TRIBUTE0": "N",
+   "TRIBUTE1": "N",
+   "TRIBUTE2": "N",
+   "TRIBUTE3": "N",
+   "TRIBUTE8": "N",
+   "TRIBUTE9": "N",
+   "UNFORTUNATE": "0",
+   "WASTING": "N",
+   "WELCOME": "Y",
+   "WELCOMEALLY": "Y",
+   "WELCOMEPEACE": "Y",
+   "WORTHLESS": "N"
+  },
+  "calls": {
+   "0x449c68": [
+    "N",
+    [
+     "NOEXCHANGEMAD"
+    ]
+   ],
+   "0x449c84": [
+    "0",
+    [
+     "NOEXCHANGEMEDIUM"
+    ]
+   ],
+   "0x449d2c": [
+    "N",
+    [
+     "NOEXCHANGEMAD"
+    ]
+   ],
+   "0x449d48": [
+    "0",
+    [
+     "NOEXCHANGEMEDIUM"
+    ]
+   ],
+   "0x449f1e": [
+    "0",
+    [
+     "NOEXCHANGEMEDIUM"
+    ]
+   ],
+   "0x44a204": [
+    "0",
+    [
+     "EXCHANGEGIFT",
+     "EXCHANGEGIFT2"
+    ]
+   ],
+   "0x44a64d": [
+    "0",
+    [
+     "EXCHANGEPETTY"
+    ]
+   ],
+   "0x44a908": [
+    "Y",
+    [
+     "ALLIANCE"
+    ]
+   ],
+   "0x44aa1d": [
+    "Y",
+    [
+     "TREATY"
+    ]
+   ],
+   "0x44ab18": [
+    "Y",
+    [
+     "CEASEFIRE"
+    ]
+   ],
+   "0x44bfd8": [
+    "0",
+    [
+     "NOBETRAYWEAK"
+    ]
+   ],
+   "0x44bff4": [
+    "N",
+    [
+     "ALLIANCENOBETRAY"
+    ]
+   ],
+   "0x44c096": [
+    "N",
+    [
+     "ALLIANCENOWINNING"
+    ]
+   ],
+   "0x44c0ce": [
+    "N",
+    [
+     "ALLIANCENODISLIKE"
+    ]
+   ],
+   "0x44c10d": [
+    "0",
+    [
+     "ALLIANCENOSMALL"
+    ]
+   ],
+   "0x44c14f": [
+    "0",
+    [
+     "ALLIANCENOPATIENCE"
+    ]
+   ],
+   "0x44c170": [
+    "0",
+    [
+     "ALLIANCENOTHANKS"
+    ]
+   ],
+   "0x44c23a": [
+    "0",
+    [
+     "PERHAPSSECRET0",
+     "PERHAPSSECRET1"
+    ]
+   ],
+   "0x44c4af": [
+    "0",
+    [
+     "PERHAPSTHROWIN0",
+     "PERHAPSTHROWIN1"
+    ]
+   ],
+   "0x44c4db": [
+    "0",
+    [
+     "PERHAPSTHROWIN0",
+     "PERHAPSTHROWIN1"
+    ]
+   ],
+   "0x44c58d": [
+    "0",
+    [
+     "ALLIANCENOPATIENCE"
+    ]
+   ],
+   "0x44c5d4": [
+    "0",
+    [
+     "PERHAPSSOLIDARITY"
+    ]
+   ],
+   "0x44c679": [
+    "0",
+    [
+     "PERHAPSBYE",
+     "PERHAPSTHANKSANYWAY"
+    ]
+   ],
+   "0x44cb2a": [
+    "0",
+    [
+     "NOBETRAYWEAK"
+    ]
+   ],
+   "0x44cb46": [
+    "N",
+    [
+     "PEACENOBETRAY"
+    ]
+   ],
+   "0x44cbac": [
+    "N",
+    [
+     "PEACENOWINNING"
+    ]
+   ],
+   "0x44cc05": [
+    "N",
+    [
+     "PEACENODISLIKE"
+    ]
+   ],
+   "0x44cc26": [
+    "0",
+    [
+     "PEACENOPATIENCE"
+    ]
+   ],
+   "0x44ccef": [
+    "0",
+    [
+     "PERHAPSSECRET0",
+     "PERHAPSSECRET1"
+    ]
+   ],
+   "0x44cf5e": [
+    "0",
+    [
+     "PERHAPSTHROWIN0",
+     "PERHAPSTHROWIN1"
+    ]
+   ],
+   "0x44d034": [
+    "0",
+    [
+     "PEACENOPATIENCE"
+    ]
+   ],
+   "0x44d07b": [
+    "0",
+    [
+     "PERHAPSSOLIDARITY"
+    ]
+   ],
+   "0x44d113": [
+    "0",
+    [
+     "PERHAPSBYE",
+     "PERHAPSTHANKSANYWAY"
+    ]
+   ],
+   "0x44d282": [
+    "N",
+    [
+     "PROVOKE0",
+     "PROVOKE1",
+     "PROVOKE2"
+    ]
+   ],
+   "0x44d901": [
+    "0",
+    [
+     "APOLOGIZE"
+    ]
+   ],
+   "0x44d9cc": [
+    "Y",
+    [
+     "GIVEMORECIV"
+    ]
+   ],
+   "0x44da1a": [
+    "Y",
+    [
+     "GIVEMORE",
+     "GIVEMOREALLY"
+    ]
+   ],
+   "0x44dbdd": [
+    "0",
+    [
+     "SYMPATHY"
+    ]
+   ],
+   "0x44dc47": [
+    "N",
+    [
+     "TAUNTALLY"
+    ]
+   ],
+   "0x44dca6": [
+    "0",
+    [
+     "FEEBLEALLY"
+    ]
+   ],
+   "0x44ddc1": [
+    "N",
+    [
+     "PROVOKE0",
+     "PROVOKE1",
+     "PROVOKE2"
+    ]
+   ],
+   "0x44de2b": [
+    "0",
+    [
+     "FEEBLE",
+     "NOVIOLATORS"
+    ]
+   ],
+   "0x44deb1": [
+    "N",
+    [
+     "CANCELALLY"
+    ]
+   ],
+   "0x44e1f7": [
+    "0",
+    [
+     "NOCONTACT"
+    ]
+   ],
+   "0x44e246": [
+    "0",
+    [
+     "ATWAR"
+    ]
+   ],
+   "0x44e81d": [
+    "0",
+    [
+     "HELLNOWEWONTGO"
+    ]
+   ],
+   "0x44e86c": [
+    "N",
+    [
+     "ETERNALALLIES"
+    ]
+   ],
+   "0x44e9ab": [
+    "0",
+    [
+     "UNFORTUNATE"
+    ]
+   ],
+   "0x44ec40": [
+    "N",
+    [
+     "MERCBETRAYALLY"
+    ]
+   ],
+   "0x44ecc2": [
+    "N",
+    [
+     "MERCBETRAY"
+    ]
+   ],
+   "0x44ede1": [
+    "0",
+    [
+     "MAPNO"
+    ]
+   ],
+   "0x44ee09": [
+    "Y",
+    [
+     "MAPYES"
+    ]
+   ],
+   "0x44f442": [
+    "N",
+    [
+     "KNOWNO"
+    ]
+   ],
+   "0x44f4e3": [
+    "N",
+    [
+     "WASTING"
+    ]
+   ],
+   "0x44f5bd": [
+    "Y",
+    [
+     "ACCEPT"
+    ]
+   ],
+   "0x44f716": [
+    "N",
+    [
+     "WASTING"
+    ]
+   ],
+   "0x44f7cf": [
+    "Y",
+    [
+     "ACCEPT"
+    ]
+   ],
+   "0x44fb63": [
+    "N",
+    [
+     "MILITARYNO"
+    ]
+   ],
+   "0x44fc81": [
+    "N",
+    [
+     "MILITARYNO"
+    ]
+   ],
+   "0x44fee2": [
+    "Y",
+    [
+     "ACCEPT"
+    ]
+   ],
+   "0x4507cd": [
+    "N",
+    [
+     "OUTAHERE"
+    ]
+   ],
+   "0x45088a": [
+    "0",
+    [
+     "OUTAHEREALLY"
+    ]
+   ],
+   "0x4508c8": [
+    "N",
+    [
+     "OUTAHERE"
+    ]
+   ],
+   "0x4512b8": [
+    "N",
+    [
+     "TRIBUTE0",
+     "TRIBUTE1",
+     "TRIBUTE2",
+     "TRIBUTE3",
+     "TRIBUTE8",
+     "TRIBUTE9"
+    ]
+   ],
+   "0x451768": [
+    "N",
+    [
+     "OVERABARREL"
+    ]
+   ],
+   "0x45199a": [
+    "N",
+    [
+     "BEGONE0",
+     "BEGONE1"
+    ]
+   ],
+   "0x451c4a": [
+    "N",
+    [
+     "PROVOKE0",
+     "PROVOKE1",
+     "PROVOKE2"
+    ]
+   ],
+   "0x451d32": [
+    "N",
+    [
+     "REJECT0"
+    ]
+   ],
+   "0x451e3f": [
+    "N",
+    [
+     "RID0"
+    ]
+   ],
+   "0x451f37": [
+    "N",
+    [
+     "ACCURSEDUN",
+     "ACCURSEDWALL"
+    ]
+   ],
+   "0x4523ab": [
+    "0",
+    [
+     "PERHAPSSOLIDARITY"
+    ]
+   ],
+   "0x4524a0": [
+    "N",
+    [
+     "PERHAPSDIDNTPROVE"
+    ]
+   ],
+   "0x452798": [
+    "N",
+    [
+     "GIVECIV"
+    ]
+   ],
+   "0x452882": [
+    "N",
+    [
+     "GIVECASH"
+    ]
+   ],
+   "0x45297e": [
+    "N",
+    [
+     "GROVEL"
+    ]
+   ],
+   "0x452b24": [
+    "N",
+    [
+     "WORTHLESS"
+    ]
+   ],
+   "0x452b40": [
+    "N",
+    [
+     "CONTINUEWAR"
+    ]
+   ],
+   "0x4530d8": [
+    "N",
+    [
+     "NOPEACE"
+    ]
+   ],
+   "0x45360f": [
+    "N",
+    [
+     "ATTITUDE",
+     "ATTITUDEALLY",
+     "ATTITUDEPEACE"
+    ]
+   ],
+   "0x4536d9": [
+    "Y",
+    [
+     "HOWDY",
+     "HOWDYALLY",
+     "HOWDYPEACE"
+    ]
+   ],
+   "0x453761": [
+    "Y",
+    [
+     "DOODY",
+     "DOODYALLY"
+    ]
+   ],
+   "0x45378f": [
+    "Y",
+    [
+     "DOODYALLY"
+    ]
+   ],
+   "0x4537ab": [
+    "0",
+    [
+     "DOODY"
+    ]
+   ],
+   "0x453902": [
+    "Y",
+    [
+     "WELCOME",
+     "WELCOMEALLY",
+     "WELCOMEPEACE"
+    ]
+   ],
+   "0x453ad9": [
+    "N",
+    [
+     "NOTORIOUSHATE"
+    ]
+   ],
+   "0x453b31": [
+    "0",
+    [
+     "NOTORIOUSBIG"
+    ]
+   ],
+   "0x453b4d": [
+    "0",
+    [
+     "NOTORIOUSSMALL"
+    ]
+   ],
+   "0x453d27": [
+    "Y",
+    [
+     "ALLYPLEA"
+    ]
+   ],
+   "0x453e31": [
+    "0",
+    [
+     "ALLYBRAG"
+    ]
+   ],
+   "0x453f83": [
+    "0",
+    [
+     "PATIENCE",
+     "PATIENCEALLY"
+    ]
+   ]
+  },
+  "the same key without an answer": {}
  }
 }

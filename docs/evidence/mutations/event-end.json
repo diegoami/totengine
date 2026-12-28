@@ -1,0 +1,6 @@
+[
+  ["a verdict where the author asks for none", "if judged {", "if true {"],
+  ["the beginning of a long text", "words.into_iter().skip(skip)", "words.into_iter()"],
+  ["the words of another event", "self.words_end.as_ref().or(self.last_words.as_ref())", "self.last_words.as_ref()"],
+  ["again and again", "        self.end_shown = true;\n", ""]
+]

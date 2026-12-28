@@ -2965,6 +2965,18 @@ impl HumanSession {
         events.map_or((0, &[]), |e| (e.sounds_made, &e.sounds))
     }
 
+    /// Which of the eight fanfares opens an audience with `civ`, the same all through a game, and its leader's place in
+    /// `@LEADERS`, by which the drums are chosen; for the ear alone.
+    pub fn audience_music(&self, civ: u8) -> (u8, u8) {
+        let w = &self.game.world;
+        let leader = w.ai_state.leader_ids.get(usize::from(civ));
+        let leader = leader.map_or(0, |id| id.unsigned_abs() % 21);
+        (
+            (w.map.resource_seed.wrapping_add(civ.into()) % 8) as u8,
+            leader as u8,
+        )
+    }
+
     /// The person's cities by slot, each with whether it is in disorder and whether it celebrates.
     pub fn city_moods(&self) -> Vec<(usize, bool, bool)> {
         let cities = self.game.world.cities.iter().enumerate();

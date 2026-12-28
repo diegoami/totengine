@@ -8,7 +8,8 @@ use engine::human::{Notice, Seen, Sight};
 const FILES: &[&str] = &[
     "Movpiece", "Endoturn", "Bldcity", "Newonder", "Newgovt", "Sell", "Civdisor", "Cheers1",
     "Cheers2", "Cheers3", "Swordfgt", "Neg1", "Pos1", "Horn", "Barracks", "Biggun", "Largexpl",
-    "Divcrash",
+    "Infantry", "Fanfare1", "Fanfare2", "Fanfare3", "Fanfare4", "Fanfare5", "Fanfare6", "Fanfare7",
+    "Fanfare8", "Drumal", "Drumbl", "Drumcl", "Drumay", "Drumby", "Drumcy", "Divcrash",
 ];
 
 fn fight(attacker: u8, defender: u8, won: Option<bool>) -> Cue {
@@ -103,7 +104,7 @@ fn of_many_at_once_the_weightiest_are_heard_and_the_scenarios_own_always() {
         Cue::Sale,
         Cue::Disorder,
         Cue::CityFalls,
-        Cue::Finished(45),
+        Cue::Finished(46),
         Cue::CityFalls,
         Cue::Own("HORN.WAV".into()),
         Cue::Own("not there.wav".into()),
@@ -123,7 +124,7 @@ fn of_many_at_once_the_weightiest_are_heard_and_the_scenarios_own_always() {
         ]
     );
     // In the same second there is room for the scenario's own only.
-    c.cue(Cue::Finished(45));
+    c.cue(Cue::Finished(46));
     c.cue(Cue::Own("sound/horn".into()));
     c.listen();
     let (heard, last) = since(&c, last);
@@ -467,4 +468,71 @@ fn installed_sounds_come_with_the_game() {
     c.listen();
     assert_eq!(since(&c, 0).0, ["movpiece.wav"]);
     assert!(c.sound("movpiece.wav").is_some());
+}
+
+/// An audience has the civ's fanfare, its drums until it ends, and an answer by its tone.
+#[test]
+fn an_audience_has_its_fanfare_and_drums() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    sounds(&f, &mut c);
+    let v = c.view().unwrap();
+    let me = v.observation.civ;
+    let asks = |c: &mut Client, id: u64, civ: u8, key: &'static str| {
+        let mut v = v.clone();
+        v.decision = Some(Decision::Emissary {
+            id,
+            civ,
+            key,
+            gold: 0,
+            about: Default::default(),
+        });
+        later(c);
+        c.hear_view(&v);
+        c.choose_for_tests();
+    };
+    asks(&mut c, 7, me + 1, "ALLIANCE");
+    let (heard, last) = since(&c, 0);
+    let music = c.loaded.as_ref().unwrap().session.audience_music(me + 1);
+    let fanfare = format!("fanfare{}.wav", music.0 + 1);
+    let culture = ["c", "b", "a"].into_iter();
+    let mut drums = culture.map(|l| format!("drum{l}l.wav"));
+    let beat = c.frame().drums.unwrap();
+    assert_eq!(heard[0], fanfare);
+    assert!(
+        heard[1].starts_with("drum") && heard[1].ends_with("y.wav"),
+        "{heard:?}"
+    );
+    assert!(drums.any(|d| d == beat.name), "{beat:?}");
+    // From the end of the fanfare: forty samples.
+    assert_eq!(beat.after, 1);
+    // The next question of the same civ: the drums go on, and no second fanfare.
+    asks(&mut c, 8, me + 1, "A KEY NOBODY KNOWS");
+    assert_eq!(since(&c, last).0, Vec::<String>::new());
+    assert_eq!(c.frame().drums, Some(beat));
+    // Another civ has its own.
+    asks(&mut c, 9, me + 2, "A KEY NOBODY KNOWS");
+    let other = since(&c, last).0;
+    assert!(other.len() == 1 && other[0] != fanfare, "{other:?}");
+    c.hear_view(&v);
+    c.choose_for_tests();
+    assert_eq!(c.frame().drums, None);
+}
+
+#[test]
+fn the_great_bang_follows_its_wonder() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    sounds(&f, &mut c);
+    c.cue(Cue::Finished(63));
+    c.listen();
+    let cues = c.frame().sounds.into_iter();
+    let cues: Vec<_> = cues.map(|s| (s.name, s.after)).collect();
+    let both = [
+        ("newonder.wav".to_string(), 0),
+        ("largexpl.wav".to_string(), 1200),
+    ];
+    assert_eq!(cues, both);
 }

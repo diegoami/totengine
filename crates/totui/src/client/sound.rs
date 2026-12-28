@@ -71,6 +71,14 @@ pub(super) enum Cue {
     /// A unit of this type is out of fuel.
     NoFuel(u8),
     LostAtSea,
+    /// The person's Partisans rise about a lost city.
+    Partisans,
+    /// An audience with a civ opens.
+    Audience(u8),
+    /// A civ answers in it, by the key of its words.
+    Answer(u8, &'static str),
+    /// The city window shows something else.
+    Look,
     /// The scenario's own, by the name its author gives.
     Own(String),
     /// Something to judge the loudness by.
@@ -90,14 +98,19 @@ pub(super) struct Fight {
 }
 
 /// A wonder's id is this much above its slot.
-const WONDERS: u8 = 39;
+const WONDERS: u8 = 40;
+const MANHATTAN_PROJECT: u8 = WONDERS + 23;
+/// By the leader's place in `@LEADERS`: whose drums a civ has.
+const DRUMS: &[u8; 21] = b"CBCACCACACABCBCBCCBCA";
 
 impl Cue {
     fn weight(&self) -> u8 {
         match self {
             Self::Own(_) | Self::Sample => 100,
             Self::Nuke => 95,
-            Self::CityFalls => 90,
+            Self::CityFalls | Self::Audience(_) => 90,
+            Self::Answer(..) => 88,
+            Self::Partisans => 62,
             Self::Finished(id) if *id >= WONDERS => 80,
             Self::Government => 75,
             Self::Disorder => 65,
@@ -108,7 +121,7 @@ impl Cue {
             Self::Caravan(..) | Self::Sale | Self::Agreed => 35,
             Self::Spy | Self::UnitSabotaged => 35,
             Self::NobodyLeft => 20,
-            Self::Step(_) => 10,
+            Self::Step(_) | Self::Look => 10,
         }
     }
 }
@@ -118,6 +131,8 @@ impl Cue {
 pub(super) struct Hearing {
     pending: Vec<Cue>,
     out: VecDeque<SoundCue>,
+    /// What sounds again and again: the drums of an audience, and with whom it is.
+    drums: Option<(u8, SoundCue)>,
     serial: u64,
     /// When the last ones began.
     begun: Vec<Instant>,
@@ -134,6 +149,8 @@ struct Known {
     sights: u64,
     turn: Option<i16>,
     dispatches: u64,
+    /// The question that stands, and whose it is.
+    audience: Option<(u64, u8)>,
     /// The person had units left to move.
     moving: bool,
     /// Counted on, for the lot of the cheers: no number of the game's.
@@ -145,6 +162,7 @@ impl Hearing {
     pub(super) fn forget(&mut self) {
         self.known = Known::default();
         self.pending.clear();
+        self.drums = None;
         self.decoded.clear();
     }
 
@@ -275,15 +293,34 @@ impl Client {
         let new = new.unwrap_or(v.dispatches.len()).min(v.dispatches.len());
         self.hearing.known.dispatches = v.dispatch_serial;
         for told in &v.dispatches[v.dispatches.len() - new..] {
-            if let Dispatch::Wonder {
-                wonder,
-                work: Work::Built,
-                ..
-            } = told
-            {
-                self.cue(Cue::Finished(WONDERS.saturating_add(*wonder)));
+            match told {
+                Dispatch::Wonder {
+                    wonder,
+                    work: Work::Built,
+                    ..
+                } => self.cue(Cue::Finished(WONDERS.saturating_add(*wonder))),
+                Dispatch::Partisans { .. } => self.cue(Cue::Partisans),
+                Dispatch::Spoke { civ, key, .. } => self.cue(Cue::Answer(*civ, key)),
+                _ => {}
             }
         }
+        // The question itself is an answer too; it stands until the person has answered.
+        let asked = match &v.decision {
+            Some(Decision::Emissary { id, civ, key, .. }) => Some((*id, *civ, Some(*key))),
+            Some(Decision::Talks { id, other, .. }) => Some((*id, *other, None)),
+            _ => None,
+        };
+        if let Some((id, civ, key)) = asked {
+            if self.hearing.known.audience.map(|a| a.1) != Some(civ) {
+                self.cue(Cue::Audience(civ));
+            }
+            if self.hearing.known.audience.map(|a| a.0) != Some(id) {
+                if let Some(key) = key {
+                    self.cue(Cue::Answer(civ, key));
+                }
+            }
+        }
+        self.hearing.known.audience = asked.map(|a| (a.0, a.1));
         let turn = Some(v.observation.turn);
         let mine = v.phase == Phase::Human;
         if mine && self.hearing.known.turn != turn {
@@ -312,7 +349,17 @@ impl Client {
     pub(super) fn listen(&mut self) {
         self.hear_scenario();
         self.hear_the_game();
+        self.choose();
+    }
+
+    #[cfg(test)]
+    pub(super) fn choose_for_tests(&mut self) {
+        self.choose();
+    }
+
+    fn choose(&mut self) {
         let mut pending = std::mem::take(&mut self.hearing.pending);
+        self.beat_the_drums();
         if std::mem::take(&mut self.hearing.loaded) || !self.options.sound {
             return;
         }
@@ -374,6 +421,21 @@ impl Client {
         let (rules, sounds) = (l.session.rules_in_force(), &l.resources.sounds);
         let cheers = ["Cheers1", "Cheers2", "Cheers3"][self.hearing.known.cheers % 3];
         let one = match cue {
+            Cue::Finished(MANHATTAN_PROJECT) => {
+                let both = [("Newonder", 0), ("Largexpl", AFTER)].into_iter();
+                return both
+                    .filter_map(|(name, after)| Some((sounds.find(name)?, after)))
+                    .collect();
+            }
+            Cue::Audience(civ) => {
+                let fanfare = format!("Fanfare{}", l.session.audience_music(*civ).0 + 1);
+                let name = sounds.find(&fanfare);
+                return name.map(|name| (name, 0)).into_iter().collect();
+            }
+            Cue::Answer(civ, key) => {
+                let drums = tone(key).and_then(|t| sounds.find(&self.drums_of(*civ, t)));
+                return drums.map(|name| (name, 0)).into_iter().collect();
+            }
             Cue::Fight(fight) => {
                 let files = noise(rules, fight);
                 let found = files.into_iter();
@@ -383,7 +445,8 @@ impl Client {
             }
             Cue::Own(name) => name,
             Cue::Sample => return vec![(TONE.into(), 0)],
-            Cue::Step(false) => "Movpiece",
+            Cue::Step(false) | Cue::Look => "Movpiece",
+            Cue::Partisans => "Infantry",
             Cue::Step(true) => "Neg1",
             Cue::Founded => "Bldcity",
             Cue::CityFalls => "Barracks",
@@ -415,6 +478,44 @@ impl Client {
         self.hearing.out.iter().filter(|_| on).cloned().collect()
     }
 
+    /// A file of the drums of a civ's culture: `L` goes on and on, `Y`, `0` and `N` answer.
+    fn drums_of(&self, civ: u8, what: char) -> String {
+        let session = self.loaded.as_ref().map(|l| &l.session);
+        let leader = session.map_or(0, |s| s.audience_music(civ).1);
+        let culture = DRUMS.get(usize::from(leader)).map_or('C', |&c| c.into());
+        format!("Drum{culture}{what}")
+    }
+
+    /// While a civ is spoken with its drums go on, from the end of the fanfare.
+    fn beat_the_drums(&mut self) {
+        let with = self.hearing.known.audience.map(|a| a.1);
+        if self.hearing.drums.as_ref().map(|d| d.0) == with {
+            return;
+        }
+        self.hearing.drums = None;
+        let Some(civ) = with else { return };
+        let fanfare = self.files_of(&Cue::Audience(civ)).pop();
+        let fanfare = fanfare.and_then(|f| self.sound(&f.0));
+        let after = fanfare.map_or(0, |pcm| (pcm.seconds() * 1000.) as u32);
+        let sounds = self.loaded.as_ref().map(|l| &l.resources.sounds);
+        let name = sounds.and_then(|s| s.find(&self.drums_of(civ, 'L')));
+        let Some(name) = name else { return };
+        self.hearing.serial += 1;
+        let serial = self.hearing.serial;
+        let drums = SoundCue {
+            serial,
+            name,
+            after,
+        };
+        self.hearing.drums = Some((civ, drums));
+    }
+
+    /// What goes on and on until the frame names it no more.
+    pub(super) fn drums(&self) -> Option<SoundCue> {
+        let drums = self.hearing.drums.as_ref().map(|d| d.1.clone());
+        drums.filter(|_| self.options.sound)
+    }
+
     /// How loud, 0 to 10.
     pub(super) fn loudness(&self) -> u8 {
         if self.options.sound {
@@ -427,7 +528,7 @@ impl Client {
     /// What is in the file of a cue; `None` is silence.
     pub fn sound(&mut self, name: &str) -> Option<Arc<Pcm>> {
         if name == TONE {
-            return Some(Arc::new(tone()));
+            return Some(Arc::new(two_notes()));
         }
         if let Some(known) = self.hearing.decoded.get(name) {
             return known.clone();
@@ -478,7 +579,7 @@ impl Client {
 }
 
 /// Two notes of a third of a second, at half the full loudness.
-fn tone() -> Pcm {
+fn two_notes() -> Pcm {
     const RATE: u32 = 22_050;
     let note = |pitch: f64| {
         (0..RATE / 3).map(move |i| {
@@ -494,6 +595,27 @@ fn tone() -> Pcm {
     }
 }
 
+/// How a civ's words sound: `Y` agrees, `0` is lukewarm, `N` refuses or threatens. Section 4 names these keys; the others are
+/// silent until they are read as well.
+fn tone(key: &str) -> Option<char> {
+    Some(match key {
+        "ALLIANCE" | "TREATY" | "ACCEPT" | "WELCOMEALLY" => 'Y',
+        "NOEXCHANGEMEDIUM" | "EXCHANGEPETTY" => '0',
+        "PROVOKE" | "CANCELALLY" | "NOEXCHANGEMAD" => 'N',
+        _ if key.starts_with("PERHAPS") => '0',
+        _ => return None,
+    })
+}
+
+/// What the original refuses with a sound: closed ground, a zone of control, a city for a unit that cannot take it, a second
+/// sale in a turn.
+pub(super) const REFUSED: &[&str] = &[
+    engine::movement::ZONE_REFUSED,
+    engine::movement::CLOSED_REFUSED,
+    "only ground units may occupy an enemy city",
+    "an improvement was already sold this turn",
+];
+
 const FREIGHT: u8 = 49;
 
 /// What a city finishes: section 4, `production` in the evidence. The others are cheered.
@@ -505,7 +627,7 @@ fn finished(id: u8) -> Option<&'static str> {
         11 => "Cathedrl",
         22 => "Stkmarkt",
         36..=38 => "Bldspcsh",
-        WONDERS.. => "Newonder",
+        39.. => "Newonder",
         _ => return None,
     })
 }

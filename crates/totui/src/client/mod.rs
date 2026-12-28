@@ -294,6 +294,9 @@ pub struct Frame {
     /// The last sounds (#322): an adapter plays those above the last number it has heard.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub sounds: Vec<sound::SoundCue>,
+    /// One that goes on and on, from `after` its first appearance until it is here no more.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub drums: Option<sound::SoundCue>,
     /// How loud, 0 (off) to 10.
     pub volume: u8,
 }
@@ -1990,14 +1993,6 @@ impl Client {
                 if matches!(command, Command::Pillage { .. }) {
                     self.pillage_order_refusal(error);
                 }
-                if [
-                    engine::movement::ZONE_REFUSED,
-                    engine::movement::CLOSED_REFUSED,
-                ]
-                .contains(&error)
-                {
-                    self.cue(sound::Cue::Step(true));
-                }
                 if error == engine::movement::ZONE_REFUSED {
                     self.open_zone_box();
                 }
@@ -2200,6 +2195,9 @@ impl Client {
         }
         // UI errors are shown and acknowledged; retrying one cannot change state.
         if let Err(error) = &result {
+            if sound::REFUSED.contains(&error.as_str()) {
+                self.hearing.cue(sound::Cue::Step(true));
+            }
             if error == engine::human::EXPERIMENTAL_CHANGED {
                 // Too long for the line at the foot, and the box that was open covers it.
                 self.open(Modal::Notice {
@@ -2890,6 +2888,7 @@ impl Client {
                 self.report_return_after_city();
             }
             Action::CityPanel(panel) => {
+                self.cue(sound::Cue::Look);
                 self.city_panel = panel;
                 self.city_panel_page = 0;
                 self.specialist_page = false;
@@ -2915,6 +2914,7 @@ impl Client {
                 });
             }
             Action::CityStep(delta) => {
+                self.cue(sound::Cue::Look);
                 self.close_city_production()?;
                 let v = self.view().ok_or("No running game")?;
                 let at = v
@@ -5432,6 +5432,7 @@ impl Client {
                 tips: Vec::new(),
                 route: Vec::new(),
                 sounds: Vec::new(),
+                drums: None,
                 volume: 0,
             };
         }
@@ -6005,6 +6006,7 @@ impl Client {
             tips,
             route,
             sounds: self.cues(),
+            drums: self.drums(),
             volume: self.loudness(),
         }
     }

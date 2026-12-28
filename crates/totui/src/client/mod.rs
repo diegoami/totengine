@@ -399,6 +399,11 @@ enum Modal {
         unit: Entity,
         ways: Vec<(usize, bool)>,
     },
+    /// Where the unit can build a transporter to: the choice, map and kind (`<< 4`), and its words.
+    Transporter {
+        unit: Entity,
+        entries: Vec<(i32, String)>,
+    },
     /// The new-game boxes ([`setup`]).
     Wizard,
     Name,
@@ -712,6 +717,7 @@ enum Action {
     NextMap,
     /// Asks to which map the active unit goes.
     Crossing,
+    BuildTransporter,
     /// Open the new-game boxes; true adds the custom-world ones.
     NewGameBoxes(bool),
     /// Select a row of the current new-game box.
@@ -2723,6 +2729,7 @@ impl Client {
                 "m" => self.action(Action::Job(engine::terrain_work::MINE)),
                 "o" => self.action(Action::Job(engine::terrain_work::TRANSFORM)),
                 "e" => self.action(Action::Job(engine::terrain_work::AIRBASE)),
+                "q" if self.maps() > 1 => self.action(Action::BuildTransporter),
                 "k" => self.action(Action::Automate),
                 "s" => self.action(Action::Sentry),
                 "g" => self.action(Action::GoTo),
@@ -2769,6 +2776,7 @@ impl Client {
             Action::Pick(_) | Action::WizardRandom => {}
             Action::NextMap => self.next_map()?,
             Action::Crossing => self.open_crossing()?,
+            Action::BuildTransporter => self.open_transporter()?,
             Action::Home => self.editing = "home".into(),
             Action::Seed => self.editing = "seed".into(),
             Action::Civs => {
@@ -3638,6 +3646,15 @@ impl Client {
                         let map = self.choice.ok_or("Choose a map first")? as usize;
                         self.modal = None;
                         return self.order(Command::Cross { unit, map });
+                    }
+                    Modal::Transporter { unit, .. } => {
+                        let pick = self.choice.ok_or("Choose a map first")?;
+                        self.modal = None;
+                        return self.order(Command::BuildTransporter {
+                            unit,
+                            map: (pick & 15) as usize,
+                            kind: (pick >> 4) as u8,
+                        });
                     }
                     Modal::FindCity => {
                         let slot = self.choice.ok_or("Choose a city first")?;
@@ -4831,6 +4848,7 @@ impl Client {
                 .filter(|w| w.1)
                 .map(|w| (w.0 as i32, self.map_name(w.0)))
                 .collect(),
+            Some(Modal::Transporter { entries, .. }) => entries.clone(),
             Some(Modal::FindCity) => {
                 let mut cities: Vec<_> = v
                     .observation
@@ -5092,6 +5110,7 @@ impl Client {
                 | Modal::GoTo { .. }
                 | Modal::FindCity
                 | Modal::Crossing { .. }
+                | Modal::Transporter { .. }
                 | Modal::Caravan { .. }
                 | Modal::Diplomat { .. }
                 | Modal::Incite { .. }
@@ -5825,6 +5844,7 @@ impl Client {
                     Modal::GoTo { .. } => "Select Destination",
                     // Game.txt @FINDCITY's title.
                     Modal::Crossing { .. } => "Destination Map",
+                    Modal::Transporter { .. } => "Transporter Destination",
                     Modal::FindCity => "Where in the heck is . . .",
                     // Game.txt @CARAVANMENU.
                     Modal::Caravan { .. } => "Caravan Options",
@@ -5931,6 +5951,7 @@ impl Client {
                     | Modal::GoTo { .. }
                     | Modal::FindCity
                     | Modal::Crossing { .. }
+                    | Modal::Transporter { .. }
                     | Modal::Caravan { .. }
                     | Modal::Diplomat { .. }
                     | Modal::Incite { .. }
@@ -6661,7 +6682,21 @@ impl Client {
                 }
                 // A fortress is tile bits 0x40, an airbase 0x42 (the city bit with
                 // it; a city is 0x02 with neither 0xC0 bit, `0x57042e`).
-                if original_art && matches!(imp & 0xC2, 0x40 | 0x42) {
+                let transporter = imp & 0x82 == 0x82;
+                let picture = transporter
+                    .then(|| self.transporter_picture((x, y)))
+                    .filter(|name| self.atlas().is_some_and(|a| a.sprites.contains_key(name)));
+                if let Some(sprite) = picture {
+                    draws.push(Draw::Sprite {
+                        x: fx,
+                        y: fy - 16. * z,
+                        w: fw,
+                        h: 48. * z,
+                        sprite,
+                    });
+                } else if transporter {
+                    draws.push(mark(-6., -8., 12., 12., "#7a5cc0"));
+                } else if original_art && matches!(imp & 0xC2, 0x40 | 0x42) {
                     let name = if imp & 0xC2 == 0x40 {
                         "fortress"
                     } else if air_tiles.contains(&(x, y)) {
@@ -7083,6 +7118,9 @@ fn improvement_words(imp: u8) -> String {
     }
     if imp & 0x42 == 0x42 {
         words.push_str(" · airbase");
+    }
+    if imp & 0x82 == 0x82 {
+        words.push_str(" · transporter");
     }
     if imp & 0x80 != 0 && imp & 0x02 == 0 {
         words.push_str(" · pollution");

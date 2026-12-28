@@ -317,6 +317,12 @@ pub enum Command {
         unit: Entity,
         map: usize,
     },
+    /// Build a transporter, one of [`HumanSession::transporters_to_build`]; in games on all maps only.
+    BuildTransporter {
+        unit: Entity,
+        map: usize,
+        kind: u8,
+    },
     /// Unload (`U`): wake the sentried cargo in the unit's stack
     /// ([`crate::transport`]).
     Unload {
@@ -2216,6 +2222,23 @@ impl HumanSession {
         self.game.world.ways_across(&self.game.rules, unit.slot)
     }
 
+    /// Which of the original's three pictures the transporter at x, y of a map has.
+    pub fn transporter_kind(&self, map: usize, (x, y): (u16, u16)) -> Option<u8> {
+        let sites = &self.game.world.transporters;
+        let at = crate::map_transporter::transporter_at(sites, x as i16, y as i16, map as i8)?;
+        Some(sites[at].tag as u8 % 3)
+    }
+
+    /// The maps this unit can build a transporter to from where it stands, or the sentence that says why there is none.
+    pub fn transporters_to_build(
+        &self,
+        unit: Entity,
+    ) -> Result<Vec<crate::crossing::Buildable>, &'static str> {
+        self.unit(unit)?;
+        let (world, rules) = (&self.game.world, &self.game.rules);
+        (world.transporters_to_build(rules, self.human, unit.slot)).map_err(|no| no.message())
+    }
+
     /// Whether units keep off closed terrain in this game ([`Command::CloseTerrain`]).
     pub fn closes_terrain(&self) -> bool {
         self.game.world.terrain_closed
@@ -2259,6 +2282,14 @@ impl HumanSession {
     pub fn scripts_hear_keys(&self) -> bool {
         let host = self.game.world.scripts.host();
         self.watch.is_none() && host.is_some_and(|host| host.hears_keys())
+    }
+
+    /// Whether the person can have this unit in hand: the original lets go of one without movement (its unit loop `0x473127`,
+    /// `tools/ai_human_loop_check.py`), and scripts count on it; Napoléon's guns pay for a shell with movement and never ask
+    /// whether there is any. Asked by those who send [`Command::PickUnit`] and [`Command::PressKey`]; the commands
+    /// themselves take any unit, as in the games that were saved before.
+    pub fn may_be_in_hand(&self, unit: Entity) -> bool {
+        self.unit(unit).is_ok() && self.game.world.units[unit.slot].moves_left > 0
     }
 
     /// The person's unit that is the active one for the scripts, which may have chosen it.
@@ -3590,6 +3621,14 @@ impl HumanSession {
                 Some(Order::Cross {
                     unit: unit.slot,
                     map,
+                })
+            }
+            (None, Command::BuildTransporter { unit, map, kind }) => {
+                self.unit(unit)?;
+                Some(Order::BuildTransporter {
+                    unit: unit.slot,
+                    map,
+                    kind,
                 })
             }
             (None, Command::Unload { unit }) => {

@@ -189,7 +189,7 @@ mod tests {
                 "{line}"
             );
             game.world
-                .round_events(&game.rules, game.events.as_mut().unwrap());
+                .round_events(&game.rules, game.events.as_mut().unwrap(), false);
             let gold: Vec<String> = game.world.treasury[1..]
                 .iter()
                 .map(i32::to_string)

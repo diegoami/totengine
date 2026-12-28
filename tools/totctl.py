@@ -465,7 +465,12 @@ def walk_save_bytes(data: bytes, source: str = "<memory>") -> dict:
                    and surface == (hdr[0] // 2) * hdr[1] and hdr[7] >= 0)
         n_maps = hdr[7] + 1
         n_map_blocks = n_maps if has_map else 0
-        map_data = (14 if ver == 0x0033 else 13) * surface + 2 if has_map else 0
+        # ToTPP adds the byte to a map with resources of its own, whose seed is negative (`TOTPP.dll` 0x100175ab, #331).
+        # A file of one map without them has 13.
+        seed_at = pos + 13 * surface
+        plain = (ver == 0x0033 and n_maps == 1 and seed_at + 2 <= len(data)
+                 and struct.unpack_from("<h", data, seed_at)[0] >= 0)
+        map_data = (14 if ver == 0x0033 and not plain else 13) * surface + 2 if has_map else 0
         blob = 2 * hdr[5] * hdr[6] if has_map else 0
         map_end = pos + n_map_blocks * map_data + blob
         blob10240_end = map_end + 10240

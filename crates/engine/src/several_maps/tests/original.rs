@@ -508,3 +508,171 @@ fn whoever_crosses_sees_as_far_as_ever() {
         ([true, false, false], [true, true, true])
     );
 }
+
+/// Settlers of a person build a transporter in four turns: it leads there and back, for good, until it is pillaged or a
+/// city is founded on it. The computer's, sent by the same Rules, begin one by lot.
+#[test]
+fn a_transporter_is_built_used_and_lost() {
+    use crate::terrain_work::TRANSPORTER;
+    let Some((world, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    let mut w = world.clone();
+    w.start_turn(&rules);
+    let kind = 1;
+    assert_eq!(
+        rules.unit_map_field(kind, 3),
+        1,
+        "the Engineers build by link 0"
+    );
+    let deep = |w: &WorldState, at: (u16, u16), i: usize| {
+        let below = w.map.stored_index(at.0, row_on(2, at.1)).unwrap();
+        map_of(at.1) == 0
+            && free_land(w, at, i)
+            && w.map.improvements[i] == 0
+            && (1..5).contains(&w.map.terrain[below])
+            && w.map.improvements[below] == 0
+    };
+    let at = tile(&w, 40, deep);
+    let far = (at.0, row_on(2, at.1));
+    let unit = w.spawn_unit(&rules, kind, 1, at.0, at.1).unwrap();
+    let menu = w.transporters_to_build(&rules, 1, unit).unwrap();
+    let offered: Vec<_> = menu
+        .iter()
+        .map(|m| (m.map, m.open, m.kinds.clone()))
+        .collect();
+    assert_eq!(offered, [(2, true, vec![0])]);
+    // Neither to another map nor by the common command of jobs.
+    assert!(w.start_transporter(&rules, 1, unit, (1, 0)).is_err());
+    assert!(w.start_transporter(&rules, 1, unit, (2, 1)).is_err());
+    assert!(w.start_terrain_job(&rules, 1, unit, TRANSPORTER).is_err());
+    assert_eq!(w.units[unit].orders, crate::unit_orders::NONE);
+    let (before, count) = (w.checksum(), w.transporters.len());
+    w.start_transporter(&rules, 1, unit, (2, 0)).unwrap();
+    assert_ne!(w.checksum(), before);
+    let mut turns = 1;
+    while w.units[unit].orders == TRANSPORTER {
+        w.work_terrain_job(&rules, unit, TRANSPORTER);
+        turns += 1;
+    }
+    assert_eq!(turns, 2, "four turns of work, and Engineers do two in one");
+    let marked = |w: &WorldState| {
+        [at, far].map(|t| w.map.improvements[w.map.stored_index(t.0, t.1).unwrap()] & 0x82 == 0x82)
+    };
+    assert_eq!(
+        (w.transporters.len(), marked(&w)),
+        (count + 1, [true, true])
+    );
+    assert!(
+        w.transporters_to_build(&rules, 1, unit).is_err(),
+        "one is there"
+    );
+
+    // Whoever may use one goes there and back.
+    let walker = w.spawn_unit(&rules, 2, 1, at.0, at.1).unwrap();
+    w.units[walker].moves_left = 3;
+    let here = w.map.stored_index(at.0, at.1).unwrap();
+    w.map.owner[here] = 1;
+    w.cross_to(&rules, 1, walker, 2).unwrap();
+    assert_eq!((w.units[walker].x, w.units[walker].y), far);
+    w.cross_to(&rules, 1, walker, 0).unwrap();
+
+    let mut spoilt = w.clone();
+    spoilt.pillage_by_itself(&rules, walker).unwrap();
+    assert_eq!(marked(&spoilt), [false, false]);
+    assert!(spoilt.ways_across(&rules, walker).is_err());
+    // The next one takes the place of the lost record.
+    spoilt.start_transporter(&rules, 1, unit, (2, 0)).unwrap();
+    spoilt.work_terrain_job(&rules, unit, TRANSPORTER);
+    assert_eq!(
+        (spoilt.transporters.len(), marked(&spoilt)),
+        (count + 1, [true, true])
+    );
+
+    let city = w.create_city(&rules, 1, at.0, at.1).unwrap();
+    assert_eq!(marked(&w), [false, false]);
+    assert_eq!(w.city_at(at.0, at.1), Some(city));
+    let i = w.map.stored_index(at.0, at.1).unwrap();
+    assert_eq!(w.map.improvements[i] & 0xC2, 2, "the city shows");
+}
+
+/// Nobody enters a village on ground that the Rules close (`0x5709c1`), not even who may stand there.
+#[test]
+fn closed_ground_has_no_village() {
+    let Some((w, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    let (mut open, mut closed) = (0, 0);
+    for i in 0..w.map.terrain.len() {
+        let (row, n) = (i / w.map.stored_w, w.map.stored_h);
+        let y = (row % n) as u16;
+        let x = (2 * (i % w.map.stored_w)) as u16 + (y & 1);
+        let at = (x, row_on(row / n, y));
+        assert_eq!(w.map.stored_index(at.0, at.1), Some(i));
+        if w.map.hut_at(at.0, at.1) {
+            let shut = crate::terrain_work::impassable(&rules, w.map.ground(i));
+            assert_eq!(w.village_at(&rules, at.0, at.1), !shut);
+            open += usize::from(!shut);
+            closed += usize::from(shut);
+        }
+    }
+    println!("{open} villages, {closed} on closed ground");
+    assert!(open > 20 && closed > 20);
+}
+
+/// Settlers whose home is on another map keep to its place on theirs: the original reads the city's x and y alone.
+#[test]
+fn settlers_with_a_home_on_another_map() {
+    use crate::ai_ferry::settler::SettlerDestInputs;
+    let Some((mut w, rules, ..)) = pair(0) else {
+        eprintln!("skipping: Midgard not installed");
+        return;
+    };
+    w.start_turn(&rules);
+    let below = |c: &crate::City| c.city_id != 0 && map_of(c.y) == 2;
+    let home = w.cities.iter().position(below).unwrap();
+    let (x, y) = (w.cities[home].x, without_map(w.cities[home].y));
+    let i = w.map.stored_index(x, y).unwrap();
+    // Land above it, without a road, and one of the settlers there.
+    w.map.terrain[i] = 1;
+    w.map.improvements[i] = 0;
+    let unit = w.spawn_unit(&rules, 71, 3, x, y).unwrap();
+    w.units[unit].home = home as u16;
+    w.units[unit].orders = crate::unit_orders::NONE;
+    let nearest = (w.cities.iter())
+        .position(|c| c.city_id != 0 && map_of(c.y) == 0)
+        .unwrap();
+    let inputs = SettlerDestInputs {
+        role: 0x15,
+        own_dist: 9,
+        own_slot: nearest as i32,
+        landmass: w.map.landmass[i].into(),
+        f0: 0,
+        f150: 0,
+        f7c: 1,
+        f4: 0,
+        map: 0,
+        uflags: 0,
+        seed: 0,
+        civ_byte: 0,
+        terrain: Vec::new(),
+        landing: [0; 16],
+        ai_slots: Vec::new(),
+        f128: 0,
+        b0: 0,
+        f158: 0,
+        civ_word: 0,
+        rotation: 0,
+        city_table: [0; 21],
+        lm_words: [0; 256],
+        counts: [[0; 256]; 8],
+    };
+    let work = w.settler_city_work(&rules, unit, &inputs);
+    assert_eq!(
+        (work.stop, work.orders_write),
+        ("51b11b", Some(5)),
+        "a road here"
+    );
+}

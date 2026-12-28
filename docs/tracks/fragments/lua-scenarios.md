@@ -344,9 +344,8 @@ file, as in the original.
 is civ 2): SCENARIOLOADED, onScenarioLoaded, onTurn(1), the events of turn 1, then the player's own turn. The civs before have no
 onTribeTurnBegin in that round, and nothing of the opening comes again in the next. That is the original's order as far as it has these:
 the loader asks SCENARIOLOADED (*static*), the round its seven event routines before the first civ (*native probe*), and `TOTPP.dll`
-0.18.4 calls onTurn at `0x47452a` (its `0x10011604`, *static*): behind the lapse of `@AND` and the DELAY queue, before TURN. Ours comes
-before the DELAY queue too. In the opening nothing can be delayed yet; in later rounds of a scenario that has both files an event put
-off comes after onTurn here and before it there. Left open. There is no autosave to come twice: ToTEngine has none.
+0.18.4 calls onTurn at `0x47452a` (its `0x10011604`, *static*): behind the lapse of `@AND` and the DELAY queue, before TURN. Ours came
+before the DELAY queue too, until slice 11. There is no autosave to come twice: ToTEngine has none.
 
 **Not counted (read, not probed):** the number of people `0x5f6914` is written in a civ's own step (`0x505df1`, which `0x4725c8` alone
 calls), when a city changes hands (`0x53b87a`), and when a game is made or loaded. A civ that is passed over has no step, so its
@@ -376,4 +375,29 @@ open. Its file names civ 1, so nobody new begins there.
 
 Not there yet: `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand.
 
-Mutations: `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told`, `as-filed`, `as-filed-file`, `as-filed-rules`, `first-round` in `docs/evidence/mutations`.
+## Slice 11: onTurn after what was put off, and Napoléon played for a year and more
+
+**The order of a round.** onTurn now comes where ToTPP has it: `@AND` lapses, the DELAY queue is counted and what is due happens, onTurn,
+then TURN and the others. Tested in `the_opening_comes_once_before_the_players_turn`: in turn 2 the event put off, the script, the event
+of the turn. Without scripts nothing is touched: all events of a round are still found before any is done.
+
+It has **no correction number**, because no game known here can tell: of the scenarios with an `events.lua`, Napoléon, Caesar and Warring
+States have no events file, that of the American War is empty, and the one of the Test of Time folder `Scifi` has no DELAY. Its 21
+`@AND` events lapse before onTurn now instead of after it; that only counts if a script's onTurn sets off half of such an event, and
+that script's makes units and sets off none. A game begun with somebody's own scenario that has both files and a DELAY would replay
+otherwise.
+
+**Napoléon** was played by a small program as France ([player's notes](../../play/napoleon/notes.md)): without orders Paris fell on turn 20; where
+it only held the cities, on turns 30 and 33, and not by 46 in a third game. The seasons turned every November and April, and in three
+games 48 recruits, guards and marshals came over from the second map.
+
+Found on the way: the seat described the first map's terrain alone, so a program took the last squares of a track on the second map for
+mountains. `terrain_of_maps` and `Seat.ground` have each map's own. The clients and the engine always had it right.
+
+**A gun without movement fired without end.** Napoléon's script takes a move from the gun for each shell but never asks whether it has one:
+the original lets go of a unit without movement (its unit loop `0x473127`, *native probe* `tools/ai_human_loop_check.py`), so it is never the active
+one. Here a person could click such a gun and press `k` again and again, and a program likewise; one gun emptied Ulm in a day for 56 francs.
+Now the clients send the key without a unit then, and the seat refuses `pick` and `key` (`HumanSession::may_be_in_hand`). The engine's commands
+themselves take any unit as before, so saved games replay; no correction number.
+
+Mutations: `lua-in-hand`, `lua-in-hand-engine`, `lua-turn`, `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told`, `as-filed`, `as-filed-file`, `as-filed-rules`, `first-round` in `docs/evidence/mutations`.

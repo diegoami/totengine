@@ -158,11 +158,25 @@ impl Rules {
             .unwrap_or_default()
     }
 
-    /// The names of all grounds a square can have: the original's eleven, or ToTPP's sixteen, whose table has
-    /// three rows for each.
+    /// How many grounds the table `rows` of map `map` has, three rows to each: the original's eleven, or up to ToTPP's
+    /// sixteen, where `NumberOfTerrainTypes` in `@COSMIC2` says so, a number for each map.
+    pub fn grounds_in(&self, rows: usize, map: usize) -> usize {
+        if rows >= 48 {
+            return 16;
+        }
+        let asked = |row: &&Vec<String>| {
+            (row.first()).is_some_and(|n| n.trim().eq_ignore_ascii_case("NumberOfTerrainTypes"))
+        };
+        let own = self.section("COSMIC2");
+        let own = own.and_then(|s| s.rows.iter().find(asked)?.get(1 + map)?.trim().parse().ok());
+        own.filter(|&n: &usize| (12..16).contains(&n) && rows >= 3 * n)
+            .unwrap_or(11)
+    }
+
+    /// The names of all grounds a square can have ([`Rules::grounds_in`]).
     pub fn ground_names(&self) -> Vec<&str> {
         let rows = self.section("TERRAIN").map_or(&[][..], |s| &s.rows);
-        let grounds = if rows.len() >= 48 { 16 } else { 11 };
+        let grounds = self.grounds_in(rows.len(), 0);
         rows.iter()
             .take(grounds)
             .map(|r| r.first().map_or("", |name| name.trim()))
@@ -1010,6 +1024,20 @@ mod tests {
         assert_eq!(table(33).ground_names().len(), 11);
         assert_eq!(table(3).ground_names(), ["G0", "G1", "G2"]);
         assert!(parse_rules("").ground_names().is_empty());
+        // Between the two only by the scenario's word, for each map.
+        let asking = |rows: usize, asked: &str| {
+            let text: String = (0..rows).map(|i| format!("G{i}, 1, 2\r\n")).collect();
+            parse_rules(&format!(
+                "@TERRAIN\r\n{text}\r\n@COSMIC2\r\nNumberOfTerrainTypes, {asked}\r\n"
+            ))
+        };
+        assert_eq!(asking(42, "14").ground_names().len(), 14);
+        assert_eq!(asking(41, "14").ground_names().len(), 11);
+        assert_eq!(asking(45, "11").ground_names().len(), 11);
+        let maps = asking(48, "16,16,14,11");
+        let rows = [48, 48, 42, 33];
+        let grounds: Vec<_> = (0..4).map(|m| maps.grounds_in(rows[m], m)).collect();
+        assert_eq!(grounds, [16, 16, 14, 11]);
     }
 
     #[test]

@@ -78,7 +78,7 @@ impl WorldState {
         reset_movement: bool,
     ) -> TurnSummary {
         let sum = self.close_round(rules, events.as_deref_mut(), sum);
-        self.open_round(rules, events, sum, reset_movement)
+        self.open_round(rules, events, sum, reset_movement, false)
     }
 
     /// The end of a round, up to the new turn number (`0x4702fc`).
@@ -111,16 +111,17 @@ impl WorldState {
         sum
     }
 
-    /// The start of the next round: its events, then the movement.
+    /// The start of the next round: its events, then the movement. `counted`: as for [`Self::round_events`].
     pub(crate) fn open_round(
         &mut self,
         rules: &Rules,
         events: Option<&mut EventEngine>,
         mut sum: TurnSummary,
         reset_movement: bool,
+        counted: bool,
     ) -> TurnSummary {
         if let Some(ev) = events {
-            sum.events.extend(self.round_events(rules, ev));
+            sum.events.extend(self.round_events(rules, ev, counted));
         }
         if reset_movement && self.game_over.is_none() {
             self.start_turn(rules);
@@ -130,11 +131,13 @@ impl WorldState {
     }
 
     /// The events of a round's start (`0x474516..0x47456f`, `tools/scenario_opening_check.py`): the
-    /// lapse of `@AND`, the DELAYs, TURN, TURNINTERVAL, RANDOMTURN, RECEIVEDTECHNOLOGY, CHECKFLAG.
+    /// lapse of `@AND`, the DELAYs, TURN, TURNINTERVAL, RANDOMTURN, RECEIVEDTECHNOLOGY, CHECKFLAG. With `counted` the first
+    /// two are done ([`Self::put_off_events`]); else all of it is found before any is done, as games without scripts have it.
     pub(crate) fn round_events(
         &mut self,
         rules: &Rules,
         ev: &mut EventEngine,
+        counted: bool,
     ) -> Vec<(crate::events::Effect, crate::effects::Applied)> {
         let ctx = Ctx {
             turn: Some(self.turn as i32),
@@ -144,15 +147,26 @@ impl WorldState {
         let (known, alive, future) = self.event_advances();
         let rng = &mut self.combat_rng;
         let mut roll = |n: i32| crate::events::random_turn_roll(n, &mut || rng.rand());
-        let effects = ev.turn_start(
-            &ctx,
-            &mut roll,
-            &|c: usize, a: usize| match a {
-                usize::MAX => alive[c],
-                _ => known[c].get(a).copied().unwrap_or(false),
-            },
-            &|c: usize| future[c],
-        );
+        let knows = |c: usize, a: usize| match a {
+            usize::MAX => alive[c],
+            _ => known[c].get(a).copied().unwrap_or(false),
+        };
+        let effects = match counted {
+            true => ev.turn_events(&ctx, &mut roll, &knows, &|c: usize| future[c]),
+            false => ev.turn_start(&ctx, &mut roll, &knows, &|c: usize| future[c]),
+        };
+        let applied = self.apply_effects(rules, &effects);
+        effects.into_iter().zip(applied).collect()
+    }
+
+    /// What was put off until the round that starts.
+    pub(crate) fn put_off_events(
+        &mut self,
+        rules: &Rules,
+        ev: &mut EventEngine,
+    ) -> Vec<(crate::events::Effect, crate::effects::Applied)> {
+        self.brief(ev);
+        let effects = ev.put_off_until_now();
         let applied = self.apply_effects(rules, &effects);
         effects.into_iter().zip(applied).collect()
     }
@@ -338,7 +352,7 @@ owner=Testers\nveteran=no\nhomecity=NONE\nlocations\n4,2\nendlocations\n@ENDIF\n
                 known[0] = (knowing >> c & 1) << 5;
                 known
             });
-            w.round_events(&tot_kit::parse_rules(RULES), &mut events);
+            w.round_events(&tot_kit::parse_rules(RULES), &mut events, false);
             let gold: Vec<String> = w.treasury[1..].iter().map(|g| g.to_string()).collect();
             assert_eq!(gold.join(","), f[6], "{line}");
             assert_eq!(w.combat_rng.state().to_string(), f[7], "{line}");

@@ -286,7 +286,9 @@ impl Client {
         if self.modal.is_some() || self.city_open || !self.view().is_some_and(free) {
             return digit;
         }
-        let unit = self.active;
+        let can =
+            |unit: &Entity| (self.loaded.as_ref()).is_some_and(|l| l.session.may_be_in_hand(*unit));
+        let unit = self.active.filter(can);
         // A unit that is gone in the meantime, or a move that waits for its yes: the key is for the game alone.
         if self.order(Command::PressKey { code, unit }).is_err() {
             return digit;

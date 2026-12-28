@@ -69,7 +69,9 @@ const fn copied(
     }
 }
 
-const BEFORE_THE_GAME: [Copied; 44] = [
+const BEFORE_THE_GAME: [Copied; 45] = [
+    // "Including the starting turn": the Rules in place are an older version of the summer's.
+    copied("Korea.scn", 0, "", "Events.txt", "sRules.txt"),
     // It is delivered with the ordinary game's Rules in place.
     copied("Dictator7.scn", 0, "", "Events/Events1.txt", "rules1.txt"),
     copied(
@@ -309,6 +311,21 @@ struct PartFiles {
     rules: Option<Marked>,
     ends: Option<usize>,
     told: &'static str,
+    /// The turns on which its author has the player put it in place, where no event says so.
+    turns: &'static [i16],
+}
+
+/// Rules that the author's text has the player put in place on these turns.
+const fn on_turns(
+    name: &'static str,
+    path: &'static str,
+    mark: u64,
+    turns: &'static [i16],
+) -> PartFiles {
+    PartFiles {
+        turns,
+        ..rules(name, path, mark)
+    }
 }
 
 const fn events(
@@ -324,6 +341,7 @@ const fn events(
         rules: None,
         ends,
         told: "",
+        turns: &[],
     }
 }
 
@@ -335,6 +353,7 @@ const fn rules(name: &'static str, path: &'static str, mark: u64) -> PartFiles {
         rules,
         ends: None,
         told: "",
+        turns: &[],
     }
 }
 
@@ -346,6 +365,7 @@ const fn both(name: &'static str, events: Marked, rules: Marked, ends: Option<us
         rules,
         ends,
         told: "",
+        turns: &[],
     }
 }
 
@@ -377,7 +397,18 @@ const BURMA: &[PartFiles] = &[
     rules("Monsoon", "RulesWet.txt", 0x9617_6ad0_9f37_55e2),
 ];
 
-const EXCHANGED: [Exchanged; 16] = [
+const EXCHANGED: [Exchanged; 17] = [
+    Exchanged {
+        // Its Readme.txt: "In each June turn of each game year ... For each December turn". It begins in June 1950, a turn is a
+        // month, and it is played to June 1953.
+        start: "Korea.scn",
+        events: Some(("Events.txt", 0x4b04_609c_bcc9_9512)),
+        files: &[
+            on_turns("Summer", "sRules.txt", 0x7263_3598_94e4_5290, &[13, 25, 37]),
+            on_turns("Winter", "wRules.txt", 0x1422_90b6_2373_4926, &[7, 19, 31]),
+        ],
+        ends: &[],
+    },
     Exchanged {
         // Base: Placentia, Hadria, Croton and Lilybaeum fall.
         start: "Hannibal.scn",
@@ -728,7 +759,17 @@ const fn after(start: &'static str, when: When, files: Pictures) -> (&'static st
 
 /// The pictures that the author's menu puts in place with each choice. They are for the screen alone and no part of a saved
 /// game's identity. The first that fits holds.
-const PICTURES: [(&str, When, Pictures); 39] = [
+const PICTURES: [(&str, When, Pictures); 41] = [
+    after(
+        "Korea.scn",
+        When::Part(0),
+        &[("terrain1", "sTerrain1.bmp"), ("terrain2", "sTerrain2.bmp")],
+    ),
+    after(
+        "Korea.scn",
+        When::Part(1),
+        &[("terrain1", "wTerrain1.bmp"), ("terrain2", "wTerrain2.bmp")],
+    ),
     after(
         "Dictator7.scn",
         When::Part(0),
@@ -1121,6 +1162,7 @@ pub(super) fn all_parts(
                     .chain(everywhere.clone())
                     .collect(),
                 told: part.told.into(),
+                turns: part.turns.to_vec(),
                 name: part.name.into(),
             });
         }

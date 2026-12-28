@@ -1,0 +1,12 @@
+[
+ [
+  "the common command takes it",
+  "            .filter(|_| job != TRANSPORTER)",
+  "            .filter(|_| job != 99)"
+ ],
+ [
+  "to any map",
+  "to.map == map && to.open",
+  "to.open"
+ ]
+]

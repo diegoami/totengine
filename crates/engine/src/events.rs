@@ -210,6 +210,10 @@ pub struct Ctx {
 /// ([`EventEngine::with_apart`]).
 pub(crate) const EVENTS_APART: u32 = 32;
 
+/// The file is read as the original reads it, whatever slips its author has made ([`tot_kit::parse_events_as_original`]).
+/// Older games lost events by them, and places with a remark behind them. It takes the place of [`EVENTS_APART`].
+pub(crate) const EVENTS_AS_ORIGINAL: u32 = 134217728;
+
 /// The same: CHECKFLAG asks whether its civ knows the advance of `technology=`, and a DELAY with Randomize is drawn. Before,
 /// the first never came true and the second waited its whole time. The bit itself is asked, not
 /// [`crate::WorldState::corrected`], for games of the original's AI go on as they began too.
@@ -218,7 +222,9 @@ pub(crate) const EVENT_RULES: u32 = 1024;
 #[derive(Clone)]
 pub struct EventEngine {
     pub file: EventFile,
-    /// The file read as the original reads it, where that differs ([`EventEngine::with_apart`]).
+    /// The file read as the original reads it, where that differs ([`EventEngine::with_original`]).
+    original: Option<Box<EventFile>>,
+    /// An earlier try at that ([`EventEngine::with_apart`]).
     apart: Option<Box<EventFile>>,
     /// [`EVENT_RULES`] hold, with the seed of the random delays ([`EventEngine::keep_all_rules`]).
     rules_from: Option<u32>,
@@ -374,8 +380,7 @@ impl EventEngine {
 
     /// Whether an event needs what [`EVENT_RULES`] brings.
     pub(crate) fn has_rules_left_out(&self) -> bool {
-        let read = [Some(&self.file), self.apart.as_deref()];
-        read.into_iter().flatten().flat_map(|f| &f.events).any(|e| {
+        self.readings().flat_map(|f| &f.events).any(|e| {
             let mut halves = std::iter::once(&e.trigger).chain(&e.and);
             halves.any(|t| t.keyword == "CHECKFLAG" && t.param("technology").is_some())
                 || random_delay(e).is_some()
@@ -407,8 +412,16 @@ impl EventEngine {
     }
 
     fn has_action(&self, keyword: &str) -> bool {
-        let mut actions = self.file.events.iter().flat_map(|e| &e.actions);
+        let mut actions = self
+            .readings()
+            .flat_map(|f| &f.events)
+            .flat_map(|e| &e.actions);
         actions.any(|a| a.keyword == keyword)
+    }
+
+    fn readings(&self) -> impl Iterator<Item = &EventFile> {
+        let others = [self.apart.as_deref(), self.original.as_deref()];
+        std::iter::once(&self.file).chain(others.into_iter().flatten())
     }
 
     pub fn new(file: EventFile) -> Self {
@@ -416,6 +429,7 @@ impl EventEngine {
         let init_flags = file.init_flags;
         EventEngine {
             file,
+            original: None,
             apart: None,
             rules_from: None,
             fired: HashSet::new(),
@@ -443,6 +457,10 @@ impl EventEngine {
         self.fired.extend(events);
     }
 
+    pub(crate) fn event(&self, number: usize) -> Option<&tot_kit::Event> {
+        self.file.events.get(number)
+    }
+
     /// Another file takes the place of this one, and nothing of it has happened.
     pub(crate) fn begin_file(&mut self, file: EventFile) {
         self.active = vec![[false; 2]; file.events.len()];
@@ -464,12 +482,77 @@ impl EventEngine {
         self.scripts.as_ref()
     }
 
+    /// `original` is the same file as the original reads it ([`EVENTS_AS_ORIGINAL`]), if that is otherwise than a new game
+    /// reads it without.
+    pub fn with_original(mut self, original: Option<EventFile>) -> Self {
+        let without = self.apart.as_deref().unwrap_or(&self.file);
+        self.original = original.filter(|o| o != without).map(Box::new);
+        self
+    }
+
+    pub(crate) fn has_original(&self) -> bool {
+        self.original.is_some()
+    }
+
+    /// Goes over to the original's reading when the game begins. Only the events of SCENARIOLOADED can have happened by
+    /// then; both readings have the same ones in the same order.
+    pub(crate) fn read_as_original(&mut self) -> Result<(), &'static str> {
+        const OTHERS: &str = "the original's reading of the events does not fit";
+        let original = self
+            .original
+            .take()
+            .ok_or("these events have one reading")?;
+        let loaded = |file: &EventFile| -> Vec<usize> {
+            let at_the_start = |e: &tot_kit::Event| e.trigger.keyword == "SCENARIOLOADED";
+            let all = file.events.iter().enumerate();
+            all.filter(|(_, e)| at_the_start(e))
+                .map(|(i, _)| i)
+                .collect()
+        };
+        let (old, new) = (loaded(&self.file), loaded(&original));
+        if old.len() != new.len() {
+            return Err(OTHERS);
+        }
+        // A game that goes on from the original's own save may have more behind it: then the events must stand in the same
+        // places.
+        let word = |f: &EventFile| -> Vec<String> {
+            let words = f.events.iter().map(|e| e.trigger.keyword.clone());
+            words.collect()
+        };
+        let alike = word(&self.file) == word(&original);
+        let place = |i: usize| match alike {
+            true => Some(i),
+            false => old.iter().position(|&o| o == i).map(|k| new[k]),
+        };
+        let fired = self.fired.iter().map(|&i| place(i));
+        self.fired = fired.collect::<Option<_>>().ok_or(OTHERS)?;
+        for waiting in &mut self.pending {
+            waiting.0 = place(waiting.0).ok_or(OTHERS)?;
+        }
+        let mut active = vec![[false; 2]; original.events.len()];
+        for (i, halves) in self.active.iter().enumerate() {
+            if *halves != [false; 2] {
+                active[place(i).ok_or(OTHERS)?] = *halves;
+            }
+        }
+        self.init_flags = original.init_flags;
+        (self.active, self.towns, self.file) = (active, None, *original);
+        self.apart = None;
+        Ok(())
+    }
+
     /// `apart` is the same file with a block that lacks its `@ENDIF` ended at the next `@IF`, as in the original
     /// ([`tot_kit::parse_events_apart`]). A new game asks for that reading ([`EVENTS_APART`]); older ones ran two such
     /// events as one.
     pub fn with_apart(mut self, apart: Option<EventFile>) -> Self {
         self.apart = apart.filter(|a| *a != self.file).map(Box::new);
         self
+    }
+
+    /// How many events the file has as a new game reads it.
+    pub(crate) fn events_in_a_new_game(&self) -> usize {
+        let read = self.original.as_deref().or(self.apart.as_deref());
+        read.unwrap_or(&self.file).events.len()
     }
 
     pub(crate) fn has_apart(&self) -> bool {
@@ -943,7 +1026,7 @@ impl EventEngine {
             return;
         }
         if let Some(parts) = &mut self.parts {
-            parts.happened(i);
+            parts.happened(i, &self.fired);
         }
         let continuous = has("CONTINUOUS");
         let collapse = has("COLLAPSE");
@@ -1473,6 +1556,47 @@ mod tests {
         // One reading: nothing to ask for.
         let (first, apart) = read(&(event(1, end) + &event(2, end)));
         assert!(!EventEngine::new(first).with_apart(Some(apart)).has_apart());
+    }
+
+    /// The original's reading takes over when the game begins: what the events of SCENARIOLOADED have done stays theirs,
+    /// though others stand before them now.
+    #[test]
+    fn the_originals_reading_takes_over_at_the_start() {
+        // The list without its end swallows the event behind it in the older readings.
+        let text = "@INITFLAG\n@IF\nTURN\nturn=9\n@THEN\nCREATEUNIT\nunit=A\nowner=B\nveteran=no\nhomecity=none\n\
+            locations\n10,10 ;a town\n@ENDIF\n\n;\n;\n;\n;\n;\n;\n;\n\
+            @IF\nTURN\nturn=5\n@THEN\nCHANGEMONEY\nreceiver=B\namount=7\n@ENDIF\n\n\
+            @IF\nTURN\nturn=6\n@THEN\nCREATEUNIT\nunit=A\nowner=B\nveteran=no\nhomecity=none\n\
+            locations\n12,12\nendlocations\n@ENDIF\n\n\
+            @IF\nSCENARIOLOADED\n@THEN\nTEXT\nhello\nENDTEXT\nJUSTONCE\n@ENDIF\n\n\
+            @IF\nSCENARIOLOADED\n@THEN\nDELAY\ndelay=3\nTEXT\nlater\nENDTEXT\n@ENDIF\n";
+        let first = tot_kit::parse_events(text).unwrap();
+        let original = tot_kit::parse_events_as_original(text).unwrap();
+        assert_eq!((first.events.len(), original.events.len()), (3, 5));
+        let engine = || EventEngine::new(first.clone()).with_original(Some(original.clone()));
+        let mut e = engine();
+        assert!(e.has_original() && e.events_in_a_new_game() == 5);
+        e.fire("SCENARIOLOADED", &Ctx::default());
+        e.read_as_original().unwrap();
+        assert_eq!(e.file, original);
+        assert_eq!((e.fired.clone(), e.pending[0].0), (HashSet::from([3]), 4));
+        assert!(e.init_flags && e.fire("SCENARIOLOADED", &Ctx::default()).is_empty());
+        assert!(e.read_as_original().is_err());
+        // Anything else can not have happened by then.
+        let mut e = engine();
+        e.fired.insert(0);
+        assert!(e.read_as_original().is_err());
+        // Where every event stands in its place it stays there.
+        let mut alike = original.clone();
+        alike.events[2].actions.clear();
+        let mut e = EventEngine::new(original.clone()).with_original(Some(alike));
+        e.fired.insert(2);
+        e.read_as_original().unwrap();
+        assert!(e.fired.contains(&2));
+        // One reading is no choice.
+        assert!(!EventEngine::new(original.clone())
+            .with_original(Some(original))
+            .has_original());
     }
 
     #[test]

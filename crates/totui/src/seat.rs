@@ -478,7 +478,7 @@ pub fn refuses(
         return Ok(());
     }
     let saved = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
-    let events = files.events.as_ref();
+    let events = files.events_of_a_new_game();
     let why =
         engine::native_ai::seat_blocker(&saved, &resources.rules, events, civ, files.all_maps);
     why.map_or(Ok(()), |why| {

@@ -3,7 +3,7 @@
 //! Rules and events exchanged during the game, and events files that the original draws by lot. Names and numbers only; a
 //! scenario is known by files that stand in its folder.
 use super::{child, contained, fingerprint, read, Resources, ScenarioFiles, Source};
-use engine::file_sets::Part;
+use engine::file_sets::{End, Part};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -69,7 +69,9 @@ const fn copied(
     }
 }
 
-const BEFORE_THE_GAME: [Copied; 43] = [
+const BEFORE_THE_GAME: [Copied; 44] = [
+    // It is delivered with the ordinary game's Rules in place.
+    copied("Dictator7.scn", 0, "", "Events/Events1.txt", "rules1.txt"),
     copied(
         "Hannibal.scn",
         0,
@@ -296,61 +298,318 @@ const BEFORE_THE_GAME: [Copied; 43] = [
     ),
 ];
 
-/// The events of one part of a scenario: the file, its mark, and the number of the event that ends the part.
-type PartFile = (&'static str, u64, Option<usize>);
+/// A file and its mark.
+type Marked = (&'static str, u64);
 
-/// The parts of a scenario at one level, in their order; the first tells the levels apart. The marks keep another version of the scenario from being changed
-/// at the wrong place: it is played as far as its first part goes, and the start box says so.
-struct Exchanged {
-    start: &'static str,
-    files: &'static [PartFile],
+/// One part: what it is, its events and its Rules if it brings any, and the number of the event that ends it and leads to
+/// the next one.
+struct PartFiles {
+    name: &'static str,
+    events: Option<Marked>,
+    rules: Option<Marked>,
+    ends: Option<usize>,
 }
 
-/// Hannibal goes on when Placentia, Hadria, Croton and Lilybaeum have fallen to Carthage.
-const EXCHANGED: [Exchanged; 2] = [
+const fn events(
+    name: &'static str,
+    path: &'static str,
+    mark: u64,
+    ends: Option<usize>,
+) -> PartFiles {
+    let events = Some((path, mark));
+    PartFiles {
+        name,
+        events,
+        rules: None,
+        ends,
+    }
+}
+
+const fn rules(name: &'static str, path: &'static str, mark: u64) -> PartFiles {
+    let rules = Some((path, mark));
+    PartFiles {
+        name,
+        events: None,
+        rules,
+        ends: None,
+    }
+}
+
+const fn both(name: &'static str, events: Marked, rules: Marked, ends: Option<usize>) -> PartFiles {
+    let (events, rules) = (Some(events), Some(rules));
+    PartFiles {
+        name,
+        events,
+        rules,
+        ends,
+    }
+}
+
+/// An event with the author's message, the part it leads to, and, if not empty, the events of which one must have happened.
+type EndOf = (usize, usize, &'static [usize]);
+
+/// The parts of a scenario at one level; the game begins with the first, which tells the levels apart. The marks keep
+/// another version of the scenario from being changed at the wrong place: it is played as far as its first part goes, and
+/// the start box says so. Where only the Rules are exchanged, `events` is the one file of events, and `ends` holds in every
+/// part. The numbers are those of the file as the original reads it.
+struct Exchanged {
+    start: &'static str,
+    events: Option<Marked>,
+    files: &'static [PartFiles],
+    ends: &'static [EndOf],
+}
+
+const EXCHANGED: [Exchanged; 10] = [
     Exchanged {
-        // Base.
+        // Base: Placentia, Hadria, Croton and Lilybaeum fall.
         start: "Hannibal.scn",
+        events: None,
         files: &[
-            ("Part1/events1_base.txt", 0x82e0_c0b2_f77f_1b2d, Some(70)),
-            ("Part2/events2_base.txt", 0x7ca6_59a1_fc43_ae4c, Some(73)),
-            ("Part3/events3_base.txt", 0xd7d2_6fb6_2f3e_d9ad, Some(64)),
-            ("Part4/events4_base.txt", 0x394c_bf92_8e82_122c, Some(53)),
-            ("Part5/events5_base.txt", 0x6220_685d_6d02_1fac, None),
+            events(
+                "",
+                "Part1/events1_base.txt",
+                0x82e0_c0b2_f77f_1b2d,
+                Some(70),
+            ),
+            events(
+                "",
+                "Part2/events2_base.txt",
+                0x7ca6_59a1_fc43_ae4c,
+                Some(73),
+            ),
+            events(
+                "",
+                "Part3/events3_base.txt",
+                0xd7d2_6fb6_2f3e_d9ad,
+                Some(64),
+            ),
+            events(
+                "",
+                "Part4/events4_base.txt",
+                0x394c_bf92_8e82_122c,
+                Some(53),
+            ),
+            events("", "Part5/events5_base.txt", 0x6220_685d_6d02_1fac, None),
         ],
+        ends: &[],
     },
     Exchanged {
-        // Advanced.
+        // Advanced: Placentia, Hadria, Croton and Lilybaeum fall.
         start: "Hannibal.scn",
+        events: None,
         files: &[
-            (
+            events(
+                "",
                 "Part1/events1_advanced.txt",
                 0x3aba_e1ed_e64d_750a,
                 Some(71),
             ),
-            (
+            events(
+                "",
                 "Part2/events2_advanced.txt",
                 0xc4ba_0494_720a_e68a,
                 Some(74),
             ),
-            (
+            events(
+                "",
                 "Part3/events3_advanced.txt",
                 0x8131_e964_4ac8_deb3,
                 Some(65),
             ),
-            (
+            events(
+                "",
                 "Part4/events4_advanced.txt",
                 0x57e1_2668_6ce1_7dc4,
                 Some(51),
             ),
-            ("Part5/events5_advanced.txt", 0x8a85_4cdd_33f8_c75a, None),
+            events(
+                "",
+                "Part5/events5_advanced.txt",
+                0x8a85_4cdd_33f8_c75a,
+                None,
+            ),
+        ],
+        ends: &[],
+    },
+    Exchanged {
+        start: "Dictator7.scn",
+        events: None,
+        files: &[
+            both(
+                "Summer 1941",
+                ("Events/Events1.txt", 0xece8_e25e_e56d_df97),
+                ("rules1.txt", 0x4ee7_6763_1f57_66b7),
+                Some(93),
+            ),
+            both(
+                "Winter 1941",
+                ("Events/Events2.txt", 0x55d1_c112_2c1d_1174),
+                ("rules2.txt", 0xdbc2_e140_87a3_86f8),
+                Some(89),
+            ),
+            both(
+                "Summer 1942",
+                ("Events/Events3.txt", 0x8888_2515_8963_6872),
+                ("rules3.txt", 0xa944_1931_4027_77d8),
+                Some(124),
+            ),
+            both(
+                "Winter 1942",
+                ("Events/Events4.txt", 0x485a_c8db_424f_903e),
+                ("rules4.txt", 0x88b6_dc0f_d927_5c9a),
+                Some(115),
+            ),
+            both(
+                "Summer 1943",
+                ("Events/Events5.txt", 0xd3e1_d507_b822_294d),
+                ("rules5.txt", 0xdee3_a78d_7b33_4130),
+                Some(115),
+            ),
+            both(
+                "Winter 1943",
+                ("Events/Events6.txt", 0x73ef_c5c5_2851_554f),
+                ("rules6.txt", 0x5ec3_d2b6_1479_16a2),
+                Some(111),
+            ),
+            both(
+                "Summer 1944",
+                ("Events/Events7.txt", 0x714a_8053_8aaf_1f97),
+                ("rules7.txt", 0x25d6_f6d7_e085_2e04),
+                Some(117),
+            ),
+            both(
+                "Winter 1944",
+                ("Events/Events8.txt", 0x3948_f4e2_7c53_4fb5),
+                ("rules8.txt", 0x7015_6aec_3ef5_f35d),
+                Some(117),
+            ),
+            both(
+                "Summer 1945",
+                ("Events/Events9.txt", 0x3c57_efb1_f793_08ee),
+                ("rules9.txt", 0x2d7d_63da_415a_917a),
+                Some(103),
+            ),
+            both(
+                "Winter 1945",
+                ("Events/Events10.txt", 0xe5fa_3e68_8004_6079),
+                ("rules10.txt", 0x369d_e405_804f_7abf),
+                Some(103),
+            ),
+            both(
+                "Summer 1946",
+                ("Events/Events11.txt", 0xc3a2_597c_262e_c94d),
+                ("rules11.txt", 0xb1d4_d50d_9ae4_ce55),
+                None,
+            ),
+        ],
+        ends: &[],
+    },
+    Exchanged {
+        start: "AHD1861.scn",
+        events: Some(("Events.txt", 0x7d74_f444_8d5c_c00a)),
+        files: &[
+            rules("Summer", "Summer/rules.txt", 0x7f21_bdc6_5fd6_7b32),
+            rules("Winter", "Winter/rules.txt", 0xa0c5_3c57_9ab1_655b),
+        ],
+        ends: &[
+            (184, 1, &[]),
+            (185, 0, &[]),
+            (186, 1, &[]),
+            (187, 0, &[]),
+            (188, 1, &[]),
+            (189, 0, &[]),
+            (190, 1, &[]),
+            (191, 0, &[]),
+        ],
+    },
+    Exchanged {
+        start: "BoF1944.scn",
+        events: Some(("Events.txt", 0xb68c_6a92_4032_1b26)),
+        files: &[
+            rules("June 1944", "rules1.txt", 0x1fb9_13fd_886b_082c),
+            rules("September 1944", "rules2.txt", 0xfd0d_7a10_a0e1_02af),
+            rules("November 1944", "rules3.txt", 0x6924_22cd_14ff_6137),
+            rules("March 1945", "rules4.txt", 0x29a1_68b2_9b8d_8d64),
+        ],
+        ends: &[(1, 1, &[]), (2, 2, &[]), (3, 3, &[])],
+    },
+    Exchanged {
+        start: "Burma Campaign.SCN",
+        events: Some(("Events.txt", 0x1399_f84c_978f_3d54)),
+        files: &[
+            rules("Dry season", "RulesDry.txt", 0xf4bc_8a59_bd58_a916),
+            rules("Monsoon", "RulesWet.txt", 0x9617_6ad0_9f37_55e2),
+        ],
+        ends: &[(720, 1, &[]), (722, 0, &[])],
+    },
+    Exchanged {
+        // The message for November 1943 comes on turn 19, not 49; the file is followed.
+        start: "FORTRESSv1-3BETA.scn",
+        events: Some(("Events.txt", 0x086f_dd96_bfdc_ffe5)),
+        files: &[
+            rules("Winter", "RULESWINTER.txt", 0x30c2_8145_672b_dfe5),
+            rules("Summer", "RULESSUMMER.txt", 0xa2e4_29fd_e45d_9892),
+        ],
+        ends: &[
+            (155, 1, &[]),
+            (163, 0, &[]),
+            (167, 1, &[]),
+            (175, 0, &[]),
+            (179, 1, &[]),
+            (187, 0, &[]),
+            (191, 1, &[]),
+        ],
+    },
+    Exchanged {
+        start: "Germanicus.scn",
+        events: Some(("Events.txt", 0xe602_3be2_d509_b4d8)),
+        files: &[
+            rules("Summer", "rules1.txt", 0x4ceb_8877_eca3_6bee),
+            rules("Winter", "rules2.txt", 0x76dc_079a_f12f_f198),
+            rules("Summer", "rules3.txt", 0xcdca_acad_1c42_a341),
+        ],
+        ends: &[(103, 1, &[]), (104, 2, &[]), (105, 1, &[]), (106, 2, &[])],
+    },
+    Exchanged {
+        start: "KOREAN WAR ToTPP v1.scn",
+        events: Some(("Events.txt", 0x1ea9_9ec9_ced8_5521)),
+        files: &[
+            rules("Summer", "srules.txt", 0xc3d9_a5e0_3ad3_01a4),
+            rules("Winter", "wrules.txt", 0xe411_d01a_84e2_c55a),
+        ],
+        ends: &[
+            (9, 1, &[]),
+            (10, 0, &[]),
+            (11, 1, &[]),
+            (12, 0, &[]),
+            (13, 1, &[]),
+            (14, 0, &[]),
+        ],
+    },
+    Exchanged {
+        // The Easter Offensive hangs on whether anybody has gone into Cambodia.
+        start: "Nam65.scn",
+        events: Some(("Events.txt", 0xaf76_c5eb_64ac_e990)),
+        files: &[
+            rules("March 1965", "Rules1.txt", 0x4eae_590d_6098_eae1),
+            rules("Full operations", "Rules2.txt", 0x858c_1811_2dd6_d107),
+            rules("Easter Offensive", "Rules3.txt", 0xf3e9_658f_cf45_8a15),
+            rules("Easter Offensive", "Rules4.txt", 0xe717_1ace_83a2_e515),
+        ],
+        ends: &[
+            (257, 1, &[]),
+            (285, 1, &[]),
+            (365, 1, &[]),
+            (396, 1, &[]),
+            (959, 3, &[285, 365]),
+            (959, 2, &[]),
         ],
     },
 ];
 
 /// All parts of a scenario at one level, read.
 pub(super) struct AllParts {
-    /// The mark of the first file, and one of them all.
+    /// The mark of the events the game begins with, and one of all files.
     first: u64,
     mark: u64,
     parts: Arc<[Part]>,
@@ -360,26 +619,47 @@ pub(super) struct AllParts {
 pub(super) fn all_parts(dir: &Path, start: &str) -> Vec<AllParts> {
     let read_all = |all: &Exchanged| {
         let mut marks = Vec::new();
-        let mut parts = Vec::new();
-        for (k, &(path, mark, last)) in all.files.iter().enumerate() {
+        let mut known = |(path, mark): Marked| {
             let data = read(&at(dir, path)?).ok()?;
-            if fingerprint(&data) != mark {
-                return None;
-            }
-            let events = tot_kit::parse_events_apart(&tot_kit::latin1(&data)).ok()?;
-            let ends_after = last.map(|event| (event, k + 1));
-            parts.push(Part { events, ends_after });
             marks.extend(mark.to_le_bytes());
+            (fingerprint(&data) == mark).then(|| tot_kit::latin1(&data))
+        };
+        if let Some(events) = all.events {
+            known(events)?;
         }
-        Some(AllParts {
-            first: all.files[0].1,
-            mark: fingerprint(&marks),
-            parts: parts.into(),
-        })
+        let everywhere = all.ends.iter().map(|&(after, to, if_any)| End {
+            after,
+            to,
+            if_any: if_any.to_vec(),
+        });
+        let mut parts = Vec::new();
+        for (k, part) in all.files.iter().enumerate() {
+            let events = part
+                .events
+                .map(&mut known)
+                .map(|text| text.and_then(|text| tot_kit::parse_events_as_original(&text).ok()));
+            let rules = part.rules.map(&mut known);
+            parts.push(Part {
+                events: match events {
+                    Some(read) => Some(read?),
+                    None => None,
+                },
+                rules: match rules {
+                    Some(text) => Some(Arc::new(tot_kit::parse_rules(&text?))),
+                    None => None,
+                },
+                ends: (part.ends.iter().map(|&event| End::new(event, k + 1)))
+                    .chain(everywhere.clone())
+                    .collect(),
+                name: part.name.into(),
+            });
+        }
+        let first = all.events.or(all.files[0].events)?.1;
+        let mark = fingerprint(&marks);
+        let parts = parts.into();
+        Some(AllParts { first, mark, parts })
     };
-    let own = EXCHANGED
-        .iter()
-        .filter(|e| e.start.eq_ignore_ascii_case(start));
+    let own = (EXCHANGED.iter()).filter(|e| e.start.eq_ignore_ascii_case(start));
     own.filter_map(read_all).collect()
 }
 
@@ -389,23 +669,45 @@ pub(super) struct Read<T> {
     pub it: T,
 }
 
-/// The events as today's saved games hold them, as a new game reads them if that is otherwise, and whether the file could
-/// not be read.
-pub(super) type Events = (Option<tot_kit::EventFile>, Option<tot_kit::EventFile>, bool);
+/// An events file in the readings that games of ours have had.
+#[derive(Clone, Default, PartialEq)]
+pub struct Events {
+    /// As the oldest saved games hold it.
+    pub first: Option<tot_kit::EventFile>,
+    /// With two events apart that a misspelt `@ENDIF` runs together, if that is otherwise.
+    pub apart: Option<tot_kit::EventFile>,
+    /// As the original reads it and every new game, if that is otherwise than both.
+    pub original: Option<tot_kit::EventFile>,
+    pub unreadable: bool,
+}
 
-/// The events of a file, and those of an older edition's scenario, which were always read in the new way.
+impl Events {
+    pub fn of_a_new_game(&self) -> Option<&tot_kit::EventFile> {
+        let read = self.original.as_ref().or(self.apart.as_ref());
+        read.or(self.first.as_ref())
+    }
+}
+
+/// The events of a file, and those of an older edition's scenario, which were always read with events apart.
 pub(super) fn events_of(data: &[u8], old: bool) -> Events {
     let text = tot_kit::latin1(data);
     let apart = tot_kit::parse_events_apart(&text).ok();
-    if old {
-        let unread = apart.is_none();
-        return (apart, None, unread);
+    let (first, apart) = if old {
+        (apart, None)
+    } else {
+        let first = tot_kit::parse_events(&text).ok();
+        let apart = apart.filter(|a| first.as_ref().is_some_and(|e| e != a));
+        (first, apart)
+    };
+    let without = apart.as_ref().or(first.as_ref());
+    let original = tot_kit::parse_events_as_original(&text).ok();
+    let original = original.filter(|o| without.is_some_and(|e| e != o));
+    Events {
+        unreadable: first.is_none(),
+        first,
+        apart,
+        original,
     }
-    // Saved games of today's scenarios hold the first reading; a new game asks for the other.
-    let events = tot_kit::parse_events(&text).ok();
-    let apart = apart.filter(|a| events.as_ref().is_some_and(|e| e != a));
-    let unread = events.is_none();
-    (events, apart, unread)
 }
 
 /// The files the author made for a game as one civ (or everybody, `None`), at one level.
@@ -420,7 +722,7 @@ pub struct AuthorSet {
 
 impl AuthorSet {
     pub fn events(&self) -> Option<&tot_kit::EventFile> {
-        self.events.it.0.as_ref()
+        self.events.it.of_a_new_game()
     }
 
     pub fn rules(&self) -> Option<&tot_kit::Rules> {
@@ -524,6 +826,21 @@ impl ScenarioFiles {
         sets.find(|s| s.civ.is_none_or(|c| c == civ) && (s.level.is_empty() || s.level == level))
     }
 
+    /// What the start box says of parts that end with the fall of a city: Hannibal's. Its author: "You have to go this
+    /// certain path, or you can't win."
+    pub fn path_said(&self) -> Option<&'static str> {
+        let (parts, _) = self.parts_in_force()?;
+        let falls = |p: &Part| {
+            let event = p.ends.first().zip(p.events.as_ref());
+            let event = event.and_then(|(end, all)| all.events.get(end.after));
+            event.is_some_and(|e| e.trigger.keyword == "CITYTAKEN")
+        };
+        parts
+            .iter()
+            .any(falls)
+            .then_some("Take the cities in the order its events name; the parts follow it")
+    }
+
     /// What the start box says of them.
     pub fn sets_said(&self) -> Option<&'static str> {
         let for_civs = self.sets.iter().any(|s| s.civ.is_some());
@@ -559,17 +876,12 @@ impl Resources {
             return;
         }
         let before = files.before.get_or_insert_with(|| Before {
-            events: (
-                files.events.clone(),
-                files.events_apart.clone(),
-                files.events_unreadable,
-            ),
+            events: files.events.clone(),
             events_source: self.sources.get("events").cloned(),
             rules: self.rules.clone(),
             rules_source: self.sources.get("rules").cloned(),
         });
-        let events = set.map_or(&before.events, |s| &s.events.it).clone();
-        (files.events, files.events_apart, files.events_unreadable) = events;
+        files.events = set.map_or(&before.events, |s| &s.events.it).clone();
         let source = set.map_or(before.events_source.clone(), |s| {
             Some(s.events.source.clone())
         });
@@ -584,7 +896,12 @@ impl Resources {
     /// The parts that begin with the events taken now join the resource identity.
     pub(super) fn look_for_parts(&mut self, files: &mut ScenarioFiles) {
         let events = self.sources.get("events").map(|s| s.fingerprint);
-        let found = files.all_parts.iter().position(|p| Some(p.first) == events);
+        let begins = |p: &AllParts| {
+            // The Rules in place are those of the first part.
+            let rules = p.parts[0].rules.as_ref();
+            Some(p.first) == events && rules.is_none_or(|r| r.sections == self.rules.sections)
+        };
+        let found = files.all_parts.iter().position(begins);
         files.parts = found;
         self.parts = found.map(|i| {
             let all = &files.all_parts[i];
@@ -765,15 +1082,83 @@ mod tests {
                 // Each part but the last ends with the fall of a city.
                 let all = files.parts_in_force().map(|p| p.0);
                 for part in all.iter().flat_map(|p| p.iter()) {
-                    let Some((event, _)) = part.ends_after else {
-                        continue;
-                    };
-                    assert_eq!(part.events.events[event].trigger.keyword, "CITYTAKEN");
+                    let events = part.events.as_ref().unwrap();
+                    for end in &part.ends {
+                        assert_eq!(events.events[end.after].trigger.keyword, "CITYTAKEN");
+                    }
                 }
             }
             resources.leave_parts(&mut files);
             assert_eq!(count(&files), 0);
             assert!(!resources.scenario_identity().contains("\nparts "));
+        }
+    }
+
+    /// Every number of the table is that of an event with the author's message, by the scenarios that are installed. The
+    /// turns are those of `Events.txt`; a part that brings events ends once.
+    #[test]
+    fn installed_sets_end_with_their_authors_messages() {
+        let Some(home) = std::env::var_os("CIVTOT_HOME").map(PathBuf::from) else {
+            return;
+        };
+        let league = |path: &str| format!("Scenario/League/{path}");
+        for (path, parts, turns) in [
+            ("Dictator_VII_v2/Dictator7.scn", 11, vec![7]),
+            (
+                "A_House_Divided_1861_1865/AHD1861.scn",
+                2,
+                vec![8, 13, 20, 25, 32, 37, 44, 49],
+            ),
+            ("Battle_of_France_1944/BoF1944.scn", 4, vec![14, 25, 41]),
+            ("Burma_Campaign/Burma Campaign.SCN", 2, vec![]),
+            (
+                "Fortress_Europe/FORTRESSv1-3BETA.scn",
+                2,
+                vec![9, 25, 33, 19, 57, 73, 81],
+            ),
+            (
+                "Germanicus_on_the_Rhine/Germanicus.scn",
+                3,
+                vec![5, 13, 29, 37],
+            ),
+            (
+                "The_Korean_War_Redux/KOREAN WAR ToTPP v1.scn",
+                2,
+                vec![7, 10, 19, 22, 31, 34],
+            ),
+            ("Vietnam_1965_1975/Nam65.scn", 4, vec![85, 85]),
+        ] {
+            let path = league(path);
+            if !home.join(&path).is_file() {
+                continue;
+            }
+            let (mut resources, mut files) = Resources::load_scenario(&home, &path).unwrap();
+            resources.use_events_of(&mut files, 1);
+            let changes = |l: &String| l.contains("during the game");
+            assert!(!files.not_done_yet.iter().any(changes), "{path}");
+            let (all, _) = files.parts_in_force().unwrap_or_else(|| panic!("{path}"));
+            assert_eq!(all.len(), parts, "{path}");
+            let in_force = files.events_of_a_new_game().unwrap();
+            let mut seen = Vec::new();
+            for part in all.iter() {
+                assert!(part.rules.is_some(), "{path}");
+                let events = part.events.as_ref().unwrap_or(in_force);
+                for end in &part.ends {
+                    let event = &events.events[end.after];
+                    let words = format!("{:?}", event.actions).to_lowercase();
+                    let asks = [".bat", "bat. file", "batch file", "please install"];
+                    assert!(
+                        asks.iter().any(|w| words.contains(w)),
+                        "{path} {}",
+                        end.after
+                    );
+                    seen.extend(event.trigger.param("turn").and_then(|t| t.number()));
+                }
+                let of_first = part.ends == all[0].ends;
+                assert!(of_first || part.events.is_some(), "{path}");
+            }
+            seen.truncate(turns.len());
+            assert_eq!(seen, turns, "{path}");
         }
     }
 }

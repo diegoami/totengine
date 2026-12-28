@@ -11612,3 +11612,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`ai-visit-land-carriers.json`](ai-visit-land-carriers.json) (`tools/ai_visit_staged_check.py`): 2,100 staged visits of land units that carry others. [Fragment](../tracks/fragments/land-carriers.md).
 
 [`file-change.json`](file-change.json), [`file-change-vectors.txt`](file-change-vectors.txt) (`tools/file_change_check.py`): what the original keeps when a saved game is loaded with another events file, 600 contexts. [Fragment](../tracks/fragments/file-changes.md).
+
+[`event-slips.json`](event-slips.json) (`tools/event_slips_check.py`): how the original's parser reads event files with their authors' slips. [Fragment](../tracks/fragments/event-slips.md).
+
+[`sounds.json`](sounds.json) (`tools/sounds_check.py`): the names of the original's 133 sounds, where it looks for a file, the attack sounds of the unit types and the sounds of finished improvements. [Table](../sounds.md).

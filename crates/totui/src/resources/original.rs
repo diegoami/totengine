@@ -320,9 +320,10 @@ impl OriginalCapture {
                 all_maps: false,
                 path,
                 bytes: snapshot,
-                events: Some(events),
-                events_apart: None,
-                events_unreadable: false,
+                events: super::Events {
+                    first: Some(events),
+                    ..Default::default()
+                },
                 lua: false,
                 lent_by: None,
                 sets: Vec::new(),

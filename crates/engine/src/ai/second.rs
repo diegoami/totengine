@@ -109,7 +109,7 @@ impl BuiltIn2 {
 
     fn distance(obs: &Observation, a: Tile, b: Tile) -> i32 {
         let (ax, ay, bx, by) = (a.0.into(), a.1.into(), b.0.into(), b.1.into());
-        diamond_distance(obs.w2.into(), obs.wraps, ax, ay, bx, by)
+        diamond_distance(obs.w2.into(), !obs.wraps, ax, ay, bx, by)
     }
 
     fn at(obs: &Observation, tile: Tile) -> Option<usize> {

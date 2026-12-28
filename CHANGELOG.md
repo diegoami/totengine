@@ -66,6 +66,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **Eight more scenarios change by themselves** (#937): in new games of Dictator VII, A House Divided, the Battle of France, Burma, Fortress Europe, Germanicus, the Korean War Redux and Vietnam the rules change with the seasons and the war when the author's message comes; no batch file is needed. Dictator VII changes its events too. Names and pictures of units are still those of the first set.
+- In Hannibal a line in the list of events says so when a part begins whose city is taken already; the author wants the cities taken in the order of the events.
+- **No event is lost** (#937). New games read a scenario's events as the original does, whatever slips its author has made: Warlords of China has 75 events more, Red October 37, the Korean War 25, and in Fortress Europe and the Spanish Civil War the units arrive where a remark stands behind the place. Games saved before go on as they began.
 - **Attacks of a turn**: where a scenario's rules have ToTPP's table of numbers (`@ATTACKS`, the Korean War Redux), a unit attacks no oftener than it says. It goes with "ToTPP rules" in the start box.
 - **Hannibal plays all its five parts** (#937): in a new game the author's next events begin by themselves when Placentia, Hadria, Croton or Lilybaeum falls, with a line in the event list. The original wants a menu program for it. From the second part on the death of Hannibal himself loses the game. What a change of files loses in the original is lost here too; a game saved before goes on as it began.
 - **Scenarios have the right files for a side, level or start**: Ancient Steel (it had no events at all), Total War, Iwo Jima, The Eurasian Wars, Bitterfrost V, Cradle of Blood, and Hannibal's Base or Advanced. "Level" in the start box chooses where the author made more than one.

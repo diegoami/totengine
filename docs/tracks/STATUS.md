@@ -307,6 +307,10 @@ Pull request 939 merged: the British of the Falklands, our second character, can
 
 Pull request 940 merged: special resources of scenarios with sixteen kinds of ground give what their rules say. Gate at 1929fdb5: Rust 1688 passed, 0 failed, 29 ignored; desktop 333 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. All 102 cities of Hannibal agree with the scenario's file.
 
+Pull request 941 merged: attacks of a turn by ToTPP's table, winter pictures by script, and small things of the client. Gate at 407dc06c: Rust 1693 passed, 0 failed, 29 ignored; desktop 334 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Found by playing the four scripted scenarios as a person.
+
+Pull request 942 merged: new games read a scenario's events as the original does; none is lost. Gate at a3dc3a50: Rust 1700 passed, 0 failed, 29 ignored; desktop 335 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Warlords of China has 75 events more.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 pub(super) fn check(capture: &OriginalCapture, human: u8) -> Result<Value, String> {
     let files = capture.files();
     let rules = &capture.resources().rules;
-    let events = files.events.clone().map(EventEngine::new);
+    let events = files.events.first.clone().map(EventEngine::new);
     let resources = capture.identity();
     let mut session = HumanSession::scenario_initialized_staged_round(
         ScenarioInput {
@@ -92,7 +92,7 @@ pub(super) fn check_saved_movement(
 ) -> Result<Value, String> {
     let files = capture.files();
     let rules = &capture.resources().rules;
-    let events = files.events.clone().map(EventEngine::new);
+    let events = files.events.first.clone().map(EventEngine::new);
     let resources = capture.identity();
     let mut session = HumanSession::scenario_initialized_saved_movement(
         ScenarioInput {
@@ -169,7 +169,7 @@ pub(super) fn check_saved_city_view(
 ) -> Result<Value, String> {
     let files = capture.files();
     let rules = &capture.resources().rules;
-    let events = files.events.clone().map(EventEngine::new);
+    let events = files.events.first.clone().map(EventEngine::new);
     let resources = capture.identity();
     let mut session = HumanSession::scenario_initialized_saved_city_view(
         ScenarioInput {
@@ -302,7 +302,7 @@ pub(super) fn check_saved_opponent_stack(
 ) -> Result<Value, String> {
     let files = capture.files();
     let rules = &capture.resources().rules;
-    let events = files.events.clone().map(EventEngine::new);
+    let events = files.events.first.clone().map(EventEngine::new);
     let resources = capture.identity();
     let mut session = HumanSession::scenario_initialized_saved_opponent_stack(
         ScenarioInput {
@@ -392,7 +392,7 @@ pub(super) fn check_pending_choice(
             path: &files.path,
             snapshot: &files.bytes,
             rules: capture.resources().rules.clone(),
-            events: files.events.clone().map(EventEngine::new),
+            events: files.events.first.clone().map(EventEngine::new),
         },
         human,
         AiPolicy::BuiltIn1,
@@ -439,7 +439,7 @@ pub(super) fn check_saved_viewport(
             path: &files.path,
             snapshot: &files.bytes,
             rules: capture.resources().rules.clone(),
-            events: files.events.clone().map(EventEngine::new),
+            events: files.events.first.clone().map(EventEngine::new),
         },
         human,
         AiPolicy::BuiltIn1,
@@ -477,7 +477,7 @@ pub(super) fn check_saved_rates(
 ) -> Result<Value, String> {
     let files = capture.files();
     let rules = &capture.resources().rules;
-    let events = files.events.clone().map(EventEngine::new);
+    let events = files.events.first.clone().map(EventEngine::new);
     let identity = capture.identity();
     let initial = HumanSession::scenario_initialized_saved_opponent_combat(
         ScenarioInput {
@@ -547,7 +547,7 @@ pub(super) fn check_saved_citizens(
 
     let files = capture.files();
     let rules = &capture.resources().rules;
-    let events = files.events.clone().map(EventEngine::new);
+    let events = files.events.first.clone().map(EventEngine::new);
     let identity = capture.identity();
     let mut session = HumanSession::scenario_initialized_saved_opponent_combat(
         ScenarioInput {
@@ -639,7 +639,7 @@ pub(super) fn check_saved_human_production(
     let native = &trace["human_city_birth"];
     let files = capture.files();
     let rules = &capture.resources().rules;
-    let events = files.events.clone().map(EventEngine::new);
+    let events = files.events.first.clone().map(EventEngine::new);
     let identity = capture.identity();
     let mut session = HumanSession::scenario_initialized_saved_naval_allocation(
         ScenarioInput {
@@ -1199,7 +1199,7 @@ pub(super) fn check_saved_purchase(
 ) -> Result<Value, String> {
     let files = capture.files();
     let rules = &capture.resources().rules;
-    let events = files.events.clone().map(EventEngine::new);
+    let events = files.events.first.clone().map(EventEngine::new);
     let identity = capture.identity();
     let mut session = HumanSession::scenario_initialized_saved_opponent_combat(
         ScenarioInput {
@@ -1282,7 +1282,7 @@ pub(super) fn check_saved_production(
 ) -> Result<Value, String> {
     let files = capture.files();
     let rules = &capture.resources().rules;
-    let events = files.events.clone().map(EventEngine::new);
+    let events = files.events.first.clone().map(EventEngine::new);
     let identity = capture.identity();
     let initial = HumanSession::scenario_initialized_saved_opponent_combat(
         ScenarioInput {
@@ -1369,7 +1369,7 @@ pub(super) fn check_saved_wait(
 ) -> Result<Value, String> {
     let files = capture.files();
     let rules = &capture.resources().rules;
-    let events = files.events.clone().map(EventEngine::new);
+    let events = files.events.first.clone().map(EventEngine::new);
     let identity = capture.identity();
     let mut session = HumanSession::scenario_initialized_saved_opponent_combat(
         ScenarioInput {
@@ -1484,7 +1484,7 @@ pub(super) fn check_saved_opponent_combat(
 ) -> Result<Value, String> {
     let files = capture.files();
     let rules = &capture.resources().rules;
-    let events = files.events.clone().map(EventEngine::new);
+    let events = files.events.first.clone().map(EventEngine::new);
     let resources = capture.identity();
     let native = &trace["opponent_combat"]["cases"]["7"];
     let seed = native["crt_before"]

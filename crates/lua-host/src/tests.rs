@@ -830,7 +830,11 @@ fn boxes_are_told_and_answered() {
     );
     assert_eq!(
         stage.told(),
-        ["one\ntwo", "Title\nWhat now?\nNothing", "Known."]
+        [
+            "one\ntwo",
+            "Title\nWhat now?\nNothing <x.bmp [0, 0, 8, 8]>",
+            "Known."
+        ]
     );
 }
 

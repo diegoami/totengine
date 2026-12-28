@@ -281,6 +281,7 @@ fn a_transporter_is_found_and_taken() {
         (w.map.owner[i], w.map.owner[j]) = (1, 1);
         w.map.owner[there] = 0xF;
         w.run_unit_ai(&rules, None, 1);
+        let begun = w.clone();
         let mut story = Vec::new();
         for _ in 0..8 {
             let ai = w.native_ai.as_mut().unwrap();
@@ -295,6 +296,25 @@ fn a_transporter_is_found_and_taken() {
             }
         }
         eprintln!("{site:?} from {from:?}: {story:?}");
+        // Sent there, it goes through the next time it is asked, not when chance has it.
+        if let Some(k) = story.iter().position(|s| s.0 == at) {
+            if let Some(next) = story.get(k + 1) {
+                assert_eq!(next.0, (at.0, row_on(far, at.1)), "{site:?}");
+            }
+        }
+        // Still under the Go To that led there it goes through as well, and the Go To is over.
+        let mut under_way = begun;
+        let u = &mut under_way.units[unit];
+        (u.x, u.y, u.orders, u.goto) = (at.0, at.1, crate::goto::GOTO, Some(at));
+        (u.moves_left, u.stack_pos) = (3, 0);
+        let id = u.id;
+        let ai = under_way.native_ai.as_mut().unwrap();
+        ai.memory(unit, id).sent_on = 0;
+        ai.next_is_for_tests(unit);
+        under_way.run_unit_ai(&rules, None, 1);
+        let u = &under_way.units[unit];
+        assert_eq!((u.x, u.y), (at.0, row_on(far, at.1)));
+        assert_eq!(u.orders, crate::unit_orders::FORTIFYING);
         if map_of(w.units[unit].y) == far {
             assert_eq!(split((w.units[unit].x, w.units[unit].y)), (far, at));
             // It digs in there, and its last Go To names the place on this map now.

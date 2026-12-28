@@ -12,6 +12,7 @@ use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 mod maps;
 mod old_sheets;
 pub mod original;
+mod sets;
 
 pub const ART_NAMES: [&str; 8] = [
     "terrain1", "terrain2", "units", "cities", "city", "icons", "people", "dialog",
@@ -133,6 +134,8 @@ pub struct ScenarioFiles {
     pub lent_by: Option<String>,
     /// Events files that the author made one for each civ (an older edition's scenarios).
     pub own_events: Vec<OwnEvents>,
+    /// Which files its author means to be used and are not yet, a line each ([`sets`]).
+    pub not_done_yet: Vec<String>,
     /// The Lua files of the folder, if an `events.lua` begins them.
     pub scripts: Option<engine::scripts::ScriptFiles>,
     /// Whether a new game follows the rules the scenario asks ToTPP for ([`engine::totpp`]).
@@ -748,6 +751,9 @@ impl Resources {
             Some(_) => own_events(&root, &dir, folder, &bytes)?,
             None => Vec::new(),
         };
+        // A file for each civ is chosen, not drawn.
+        let drawn = own_events.is_empty();
+        let not_done_yet = sets::not_done_yet(&dir, lender.as_ref(), file, drawn);
         let mut lua = false;
         let mut found = engine::scripts::ScriptFiles::default();
         if let Some(lender) = &lender {
@@ -776,6 +782,7 @@ impl Resources {
                 lua,
                 lent_by: lender.as_deref().map(within),
                 own_events,
+                not_done_yet,
                 scripts: found,
                 totpp_rules: true,
             },

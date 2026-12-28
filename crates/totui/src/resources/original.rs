@@ -324,6 +324,7 @@ impl OriginalCapture {
                 lua: false,
                 lent_by: None,
                 own_events: Vec::new(),
+                not_done_yet: Vec::new(),
                 scripts: None,
                 totpp_rules: true,
             },

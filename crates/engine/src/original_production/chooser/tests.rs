@@ -539,6 +539,7 @@ pub(in crate::original_production) fn native_row_with(
                 },
                 units: &unit_rules,
                 movement_multiplier: move_mult,
+                unit_limit: 512,
                 aqueduct_limit,
                 sewer_limit,
                 sale_costs,

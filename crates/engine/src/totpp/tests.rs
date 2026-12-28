@@ -101,6 +101,7 @@ fn a_game_without_the_correction_follows_no_row() {
     let r = rules("NoStackKills, 1\nCityPopulationLossAttack, 1\nCityPopulationLossCapture, 1");
     let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
     assert!(!w.dies_alone(&r));
+    assert!(!w.carries_over(&rules("ProductionCarryOver, 1"), Item::Unit));
     assert_eq!(
         (w.size_after_attack(&r, 5), w.size_left_by_capture(&r, 5, 4)),
         (4, 4)
@@ -130,4 +131,106 @@ fn the_movement_rows_that_differ_are_asked_for() {
     assert_eq!(under(4, caesar), ["RailroadMultiplier", "RiverMultiplier"]);
     assert!(under(3, "RoadMultiplier, 1, 3\nRailroadMultiplier, 1, -1").is_empty());
     assert_eq!(under(2, "RoadMultiplier, 1, 3"), ["RoadMultiplier"]);
+}
+
+/// Every context of `tools/totpp_production_check.py`: caravans, what is left of the shields, the workshop's veterans, and
+/// the city whose production was bought.
+#[test]
+fn native_production_and_trade_under_the_rows() {
+    let mut parts = std::collections::BTreeMap::<&str, usize>::new();
+    let text = include_str!("../../../../docs/evidence/totpp-production-vectors.txt");
+    let written = |name: &str, row: &str| match row {
+        "-" => String::new(),
+        row => format!("{name}, {}\n", row.replace(',', ", ")),
+    };
+    let world = || {
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        w.corrections |= SCENARIO_PRODUCTION;
+        w
+    };
+    for line in text.lines().filter(|l| !l.starts_with('#')) {
+        let f: Vec<&str> = line.split(' ').collect();
+        *parts.entry(f[0]).or_default() += 1;
+        match f[0] {
+            "trade" => {
+                let (gold, science) = f[1].split_once(',').unwrap();
+                let rows = written("TradeGoldMultiplier", gold)
+                    + &written("TradeScienceMultiplier", science);
+                let case = line.splitn(3, ' ').nth(2).unwrap();
+                crate::trade_route::tests::replay(case, Some(&rows));
+            }
+            "carry" => {
+                let item = match f[2] {
+                    "unit" => Item::Unit,
+                    "improvement" => Item::Improvement,
+                    _ => Item::Wonder,
+                };
+                let stays =
+                    world().carries_over(&rules(&written("ProductionCarryOver", f[1])), item);
+                assert_eq!(if stays { f[3] } else { "0" }, f[4], "{line}");
+            }
+            "veteran" => {
+                let stays = world().renews_veterans(&rules(&written("LWPreserveVeterancy", f[1])));
+                assert_eq!(f[2] == "1" && stays, f[3] == "1", "{line}");
+            }
+            _ => {
+                let bits = |text| u32::from_str_radix(text, 16).unwrap();
+                assert_eq!(bits(f[2]) & BOUGHT, 0, "{line}");
+            }
+        }
+    }
+    let parts: Vec<_> = parts.into_iter().collect();
+    assert_eq!(
+        parts,
+        [("bought", 4), ("carry", 56), ("trade", 400), ("veteran", 8)]
+    );
+}
+
+/// `AICapitalizationLimit` and `ImpassableAir`, as `tools/totpp_limits_check.py` found them.
+#[test]
+fn limits_and_closed_air() {
+    let world = |part| {
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        w.corrections |= part;
+        w
+    };
+    let limit = |part, rows: &str| world(part).unit_limit(&rules(rows));
+    assert_eq!(limit(SCENARIO_LIMITS, "AICapitalizationLimit, 1200"), 1200);
+    assert_eq!(limit(SCENARIO_LIMITS, "AICapitalizationLimit, 0"), 0);
+    assert_eq!(limit(SCENARIO_LIMITS, ""), 512);
+    assert_eq!(limit(0, "AICapitalizationLimit, 1200"), 512);
+    let types = "@UNITS\nMan, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 0\n\
+        Plane, nil, 1, 9., 1, 1a, 1d, 1h, 1f, 1, 0, 3, nil, 0\nShip, nil, 2, 3., 0, 1a, 1d, 1h, 1f, 1, 0, 2, nil, 0\n";
+    let ground =
+        "@TERRAIN\n".to_string() + &"Ground,1,2,1,1,0,no,0,0,0,no,0,0,0,no,yes\n".repeat(16);
+    for (part, row, closed) in [
+        (SCENARIO_LIMITS, 1, [true, true, true]),
+        (SCENARIO_LIMITS, 0, [true, false, true]),
+        (0, 1, [true, false, true]),
+    ] {
+        let r = tot_kit::parse_rules(&format!(
+            "{types}\n{ground}\n@COSMIC2\nImpassableAir, {row}\n"
+        ));
+        let mut w = world(part);
+        let to = (0, 0);
+        assert!(w.map.stored_index(0, 0).is_some());
+        let shut = [0, 1, 2].map(|kind| {
+            w.units[0].type_id = kind;
+            w.closed_to(&r, 0, to)
+        });
+        assert_eq!(shut, closed, "{part} {row}");
+    }
+}
+
+/// Whom the author lets a person play: told, not enforced.
+#[test]
+fn the_civs_an_author_means() {
+    let meant = |row: &str| meant_for_people(&rules(&format!("PlayableTribes, {row}")));
+    assert_eq!(meant("0b00000010"), Some(2));
+    assert_eq!(meant("0b01000000"), Some(64));
+    assert_eq!(
+        (meant("0b11111111"), meant("0b11111110"), meant("0")),
+        (None, None, None)
+    );
+    assert_eq!(meant_for_people(&rules("NoStackKills, 1")), None);
 }

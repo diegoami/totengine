@@ -45,17 +45,18 @@ Sorted by their files (rows of `@COSMIC2`, the format number, grounds and unit t
 | `RoadMultiplier`, `RailroadMultiplier`, `RiverMultiplier`, `AlpineMultiplier` | `1, N`: N squares to a move by road, by rail, along a river, for a unit to which all squares are road; 0 the ground's own cost, -1 free. A move is counted in the least number all of them divide, 15 in the Fall of Rome. Without a row: rail free, the others the first row of `@COSMIC` | yes, native |
 | `MovementMultipliers` | not described by the author; read in the library: 1 lets railroads and rivers be written `Name, N`, and makes the roads those of `@COSMIC` | yes, native |
 | `NavigableRiversIntercardinal` | 0: ships that may use rivers go in all directions there; 1 | no |
-| `ImpassableAir` | 1: closed ground is closed to aeroplanes; 0 | no |
+| `ImpassableAir` | 1: closed ground is closed to aeroplanes too, unless a type stands anywhere; 0 | yes, native |
 | `FortifyDefense`, `FortressDefense`, `CityWallsDefense`, `CoastalFortressDefense`, `AegisVSAirDefense`, `AegisVSMissileDefense`, `SAMDefense`, `SDIDefense` | the defence in halves; 3, 4, 6, 4, 6, 10, 4, 4 | yes, native |
 | `TerrainDefenseForAir`, `TerrainDefenseForSea` | 0: the ground does not help them; 1 | yes, native |
-| `TradeGoldMultiplier`, `TradeScienceMultiplier`, `TradeWonderMultiplier` | percent of what a caravan brings; 100 | no |
-| `NoIncrementalRushBuy` | 1: after buying, the city's production is locked for the turn; 0 | no |
-| `ProductionCarryOver` | 1: shields left over stay for the next item; three values: for units, improvements, wonders; 0 | no |
-| `LWPreserveVeterancy` | 1: Leonardo's Workshop leaves veterans what they are; 0 | no |
-| `AICapitalizationLimit` | with so many units the computer turns to Capitalization; 512 | no |
-| `BarbOffensiveUnitLimit` | with so many attackers on a landmass barbarian cities stop building; -1 no limit; 16 | no |
+| `TradeGoldMultiplier`, `TradeScienceMultiplier` | percent of a caravan's revenue in gold and in science; 100 | yes, native |
+| `TradeWonderMultiplier` | percent of its cost that a caravan adds to a wonder; 100 | no, no scenario here has it |
+| `NoIncrementalRushBuy` | 1: after buying, the city's production is locked for the turn; 0 | yes, native |
+| `ProductionCarryOver` | 1: shields left over stay for the next item; three values: for units, improvements, wonders; 0 | yes, native |
+| `LWPreserveVeterancy` | 1: Leonardo's Workshop leaves veterans what they are; 0 | yes, native |
+| `AICapitalizationLimit` | with so many units a computer's civ turns to Capitalization; 512 | yes, native |
+| `BarbOffensiveUnitLimit` | with more attackers than this on a landmass barbarian cities stop building; -1 no limit; 16 | no: here barbarian cities have no such limit at all, asked for or not |
 | `BarbUnitSupport`, `BarbResearch` | 1: barbarian units may have a home; barbarians may own advances; 0 | no, no scenario here has them |
-| `PlayableTribes`, `PlayableDifficulties` | bits of the tribes and difficulties a person may choose; all | no |
+| `PlayableTribes`, `PlayableDifficulties` | bits of the civs and difficulties that a person is offered; all | the start box tells whom the author meant, and offers all |
 | `NumberOfUnitTypes`, `NumberOfTerrainTypes` | up to 189 types, up to 16 grounds a map; 80, 11 | the tables are read as long as they are |
 | `UnitShieldColor`, `MountainHeight`, `CitySpritesPerMap`, `CitySpritesPerTribe`, `NumberOfStaticUnitSprites`, `NumberOfAnimatedUnitSprites`, `NumberOfAnimatedResources` | pictures | no |
 | `EventHeapSize` | room for events | needless |
@@ -70,29 +71,31 @@ Reading files of number 0x33 without the library's own sections; unit types past
 
 A new game of a scenario whose rules ask for a rule we follow does so. **ToTPP rules: on / off** stands in the start box of both clients, and only there where it makes a difference; `--totpp=off` says it with `--watch=`. Off plays as the unpatched original. The start box names the rows that are asked for and not followed yet, and those the player left out.
 
-A saved game says which it is (`corrections`, bit 2048 for battles and cities, 8192 for movement), so one that began without goes on without. The values are always those of the scenario's own file: the switches of a person's `TOTPP.ini` are not looked at, though the library would be told by them.
+A saved game says which it is (`corrections`, bit 2048 for battles and cities, 8192 for movement, 16384 for production and trade, 32768 for limits and closed air), so one that began without goes on without. The values are always those of the scenario's own file: the switches of a person's `TOTPP.ini` are not looked at, though the library would be told by them.
 
 The original's AI is the unpatched program's and still reckons that a stack dies as one; the library does not teach it otherwise in what was read for these rows. The defence rows it does see, for it asks the routine that the library changes. The movement rows change the step alone: the original's searches for a route, a person's Go To among them, still take a square by road for one part of a move and by rail for nothing, and the library leaves them so.
 
 ## 5. Second stage: what it changes without being asked
 
-With `Enabled=1` in the installation's `TOTPP.ini` these hold in every scenario. A list, nothing built. The descriptions are the author's; "ours" is said only where it is known.
+With `Enabled=1` in the installation's `TOTPP.ini` these hold in every scenario. A list with a judgement of each; **none of the parts to build is built**. "Ours" was read in this engine, "the original" in `civ2.bak`, both without running a case for it, unless a part above says otherwise.
 
-| Patch | What it does | Touches play |
-| --- | --- | --- |
-| `FixHostility` | the AI's general hostility: its attitude to a person was set to the worst in some cases by a fault | **yes, everywhere a person plays** |
-| `MajorObjective` | three points | yes; ours by the switch |
-| `Fertility` | also without its section: a square with the second special counted the first one's yield | yes, where the AI founds |
-| `CityWorkingTiles` | two cities across the date line could work one square | yes |
-| `PikemenFlag` | the flag looked at the movement left after damage | yes, in battles |
-| `ShipDisband` | a ship disbanded at sea took everybody on the square | yes |
-| `TakeTechnology` | an advance taken away stayed counted, so research grew dearer | yes, by events |
-| `StealTech` | forbidden advances could be stolen | yes, with `@LEADERS2` |
-| `GlobalWarming` | cycles of it were skipped | yes, late |
-| `ModifyReputation`, `MoveUnitEvent` | a negative value; a unit named in MOVEUNIT. **An author who tested with ToTPP takes these for granted** | yes, by events; the second is ours already |
-| `TeleporterMapCheck`, `NativeTransport`, `TransformCheck`, `TransformTech` | units kept off barred maps; ground that cannot be transformed | with several maps or engineers |
-| `CityUnitLimits`, `NoLimits` | 1024 cities and 4096 units; more gold and people | in large scenarios |
-| `NavigableRivers`, `SettlerFlags`, `ImprovementFlags`, `AttacksPerTurn` | only with flags or sections in the file | as asked |
-| The others | windows, sound, pictures, keys, processor load | no |
+| Patch | What it does | Ours today | Judgement |
+| --- | --- | --- | --- |
+| `TakeTechnology` | an advance taken away is no longer counted and no longer "researched"; in the original it stays counted, and every new gift counts again, so research grows dearer | as the original (`0x4a2363`) | **build**: an author who takes and gives with the seasons counts on it |
+| `PikemenFlag` | the flag goes by the attacker's movement in the rules, not by what is left after damage (`0x54171e`) | as the original | **build**: in every battle against such a type |
+| `Fertility` | without its section: a square with the second special counted the first one's yield (`0x404c1a`, `0x405e65`) | as the original | **build**, with the section for those that have it: where computers found cities |
+| `ModifyReputation` | an event may lower a reputation (`0x4da8d9`) | a negative number is not read, as in the original | **build**: small; no scenario installed here uses it |
+| `GlobalWarming` | a change of the ground looked at 20 places of a list of 8 neighbours (`0x46f769`) and was skipped at times | as the original | build with the others: small and late |
+| `CityWorkingTiles` | two cities across the date line could work one square (`0x4c1645`, `0x4c16ba`) | as the original | build with the others: round maps alone |
+| `ShipDisband` | a ship disbanded at sea took every unit on the square, other ships too (`0x56c5b4`) | **neither**: a person's ship goes alone and leaves its cargo on the water | a fault of ours to put right in every new game; the library's way under the choice |
+| `FixHostility` | the attitude to a person was the worst by an uninitialised local (`0x529fbd`) | ours takes 0 there, which is what the library sets | nothing to do |
+| `StealTech` | advances forbidden by `@LEADERS2` could be stolen | ours asks after them | nothing to do |
+| `MoveUnitEvent` | a unit named in MOVEUNIT | ours | nothing to do |
+| `TransformCheck` | ground without a transformation became no ground at all | ours leaves such ground as it is | nothing to do |
+| `MajorObjective` | three points | three in every game | nothing to do |
+| `CityUnitLimits`, `NoLimits` | 1024 cities and 4096 units, more gold and people | 255 and 2048 | leave: it changes the saved file, and is a matter of size |
+| `TeleporterMapCheck`, `NativeTransport` | units kept off barred maps | no client offers several maps | leave until one does |
+| `TransformOcean`, `TransformTech`, `NavigableRivers`, `SettlerFlags`, `ImprovementFlags`, `AttacksPerTurn` | only with flags or sections in the file | not followed | with the rows a file asks for, not here |
+| The others | windows, sound, pictures, keys, processor load | | no play |
 
-An author's scenario was balanced with these in place, `FixHostility` above all: it is the first to look at.
+Under the choice at the start means: in a scenario whose rules ask ToTPP for something, for there alone it is known that the author played with it.

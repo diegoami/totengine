@@ -61,6 +61,7 @@ impl WorldState {
                 upgrades.push((index, t));
             }
         }
+        let stay = self.renews_veterans(rules);
         for &(index, t) in &upgrades {
             let unit = &self.units[index];
             let old =
@@ -70,7 +71,7 @@ impl WorldState {
             let unit = &mut self.units[index];
             unit.type_id = t as u8;
             unit.moves_left = new.saturating_sub(spent);
-            unit.veteran = false;
+            unit.veteran &= stay;
         }
         upgrades.into_iter().map(|(i, _)| i).collect()
     }

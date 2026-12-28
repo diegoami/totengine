@@ -54,7 +54,7 @@ Sorted by their files (rows of `@COSMIC2`, the format number, grounds and unit t
 | `ProductionCarryOver` | 1: shields left over stay for the next item; three values: for units, improvements, wonders; 0 | yes, native |
 | `LWPreserveVeterancy` | 1: Leonardo's Workshop leaves veterans what they are; 0 | yes, native |
 | `AICapitalizationLimit` | with so many units a computer's civ turns to Capitalization; 512 | yes, native |
-| `BarbOffensiveUnitLimit` | with more attackers than this on a landmass barbarian cities stop building; -1 no limit; 16 | no: here barbarian cities have no such limit at all, asked for or not |
+| `BarbOffensiveUnitLimit` | with more attackers than this on a landmass barbarian cities stop building; -1 no limit; 16 | yes, native; the 16 itself is in new games of every kind |
 | `BarbUnitSupport`, `BarbResearch` | 1: barbarian units may have a home; barbarians may own advances; 0 | no, no scenario here has them |
 | `PlayableTribes`, `PlayableDifficulties` | bits of the civs and difficulties that a person is offered; all | the start box tells whom the author meant, and offers all |
 | `NumberOfUnitTypes`, `NumberOfTerrainTypes` | up to 189 types, up to 16 grounds a map; 80, 11 | the tables are read as long as they are |
@@ -71,23 +71,23 @@ Reading files of number 0x33 without the library's own sections; unit types past
 
 A new game of a scenario whose rules ask for a rule we follow does so. **ToTPP rules: on / off** stands in the start box of both clients, and only there where it makes a difference; `--totpp=off` says it with `--watch=`. Off plays as the unpatched original. The start box names the rows that are asked for and not followed yet, and those the player left out.
 
-A saved game says which it is (`corrections`, bit 2048 for battles and cities, 8192 for movement, 16384 for production and trade, 32768 for limits and closed air), so one that began without goes on without. The values are always those of the scenario's own file: the switches of a person's `TOTPP.ini` are not looked at, though the library would be told by them.
+A saved game says which it is (`corrections`, bit 2048 for battles and cities, 8192 for movement, 16384 for production and trade, 32768 for limits and closed air, 524288 for what the library mends unasked), so one that began without goes on without. The values are always those of the scenario's own file: the switches of a person's `TOTPP.ini` are not looked at, though the library would be told by them.
 
 The original's AI is the unpatched program's and still reckons that a stack dies as one; the library does not teach it otherwise in what was read for these rows. The defence rows it does see, for it asks the routine that the library changes. The movement rows change the step alone: the original's searches for a route, a person's Go To among them, still take a square by road for one part of a move and by rail for nothing, and the library leaves them so.
 
 ## 5. Second stage: what it changes without being asked
 
-With `Enabled=1` in the installation's `TOTPP.ini` these hold in every scenario. A list with a judgement of each; **none of the parts to build is built**. "Ours" was read in this engine, "the original" in `civ2.bak`, both without running a case for it, unless a part above says otherwise.
+With `Enabled=1` in the installation's `TOTPP.ini` these hold in every scenario. ToTEngine follows those marked **built** in a new game of a scenario whose rules ask ToTPP for something, for there alone it is known that the author played with it, and under the same choice at the start (correction 524288, `crates/engine/src/totpp/unasked.rs`, run natively with the library's own patches by `tools/totpp_unasked_check.py`).
 
 | Patch | What it does | Ours today | Judgement |
 | --- | --- | --- | --- |
-| `TakeTechnology` | an advance taken away is no longer counted and no longer "researched"; in the original it stays counted, and every new gift counts again, so research grows dearer | as the original (`0x4a2363`) | **build**: an author who takes and gives with the seasons counts on it |
-| `PikemenFlag` | the flag goes by the attacker's movement in the rules, not by what is left after damage (`0x54171e`) | as the original | **build**: in every battle against such a type |
-| `Fertility` | without its section: a square with the second special counted the first one's yield (`0x404c1a`, `0x405e65`) | as the original | **build**, with the section for those that have it: where computers found cities |
-| `ModifyReputation` | an event may lower a reputation (`0x4da8d9`) | a negative number is not read, as in the original | **build**: small; no scenario installed here uses it |
-| `GlobalWarming` | a change of the ground looked at 20 places of a list of 8 neighbours (`0x46f769`) and was skipped at times | as the original | build with the others: small and late |
-| `CityWorkingTiles` | two cities across the date line could work one square (`0x4c1645`, `0x4c16ba`) | as the original | build with the others: round maps alone |
-| `ShipDisband` | a ship disbanded at sea took every unit on the square, other ships too (`0x56c5b4`) | **neither**: a person's ship goes alone and leaves its cargo on the water | a fault of ours to put right in every new game; the library's way under the choice |
+| `TakeTechnology` | an advance taken away is no longer counted; in the original it stays counted, and every new gift counts again, so research grows dearer (`0x4a23fe`) | as the original | **built** |
+| `PikemenFlag` | the flag goes by the attacker's movement in the rules, not by what is left after damage (`0x54171e`) | as the original | **built** |
+| `Fertility` | a square with the second special counted the first one's yield, and `@FERTILITY` names the ground computers settle | as the original | **nothing to do for a scenario.** The pass `0x40328f` runs only when a map is generated or loaded as a plain map (`0x404c1a`, `0x405e65`, reached from the dialogs of a new game); a scenario's file holds its fertility already, and the library changes nothing else |
+| `ModifyReputation` | `modifier=` takes a negative number (`0x4da8d9`); `betray=` does not | refused, as in the original | **built**; no scenario installed here uses it |
+| `GlobalWarming` | the sea around a square was counted over 20 places of a list of 8 neighbours (`0x46f769`), four of them twice | as the original | **built** |
+| `CityWorkingTiles` | two cities across the date line could work one square (`0x4c1645`, `0x4c16ba`) | as the original | **built**; round maps alone |
+| `ShipDisband` | a ship disbanded at sea took every unit on the square, other ships too (`0x56c5b7`); now its own cargo alone | as the original in every new game (correction 1048576) | **built** |
 | `FixHostility` | the attitude to a person was the worst by an uninitialised local (`0x529fbd`) | ours takes 0 there, which is what the library sets | nothing to do |
 | `StealTech` | advances forbidden by `@LEADERS2` could be stolen | ours asks after them | nothing to do |
 | `MoveUnitEvent` | a unit named in MOVEUNIT | ours | nothing to do |
@@ -97,5 +97,3 @@ With `Enabled=1` in the installation's `TOTPP.ini` these hold in every scenario.
 | `TeleporterMapCheck`, `NativeTransport` | units kept off barred maps | no client offers several maps | leave until one does |
 | `TransformOcean`, `TransformTech`, `NavigableRivers`, `SettlerFlags`, `ImprovementFlags`, `AttacksPerTurn` | only with flags or sections in the file | not followed | with the rows a file asks for, not here |
 | The others | windows, sound, pictures, keys, processor load | | no play |
-
-Under the choice at the start means: in a scenario whose rules ask ToTPP for something, for there alone it is known that the author played with it.

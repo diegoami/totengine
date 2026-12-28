@@ -106,7 +106,8 @@ impl AiPolicy {
             return Ok(Box::new(BuiltIn2::new(&game.rules, seed, civ)?));
         }
         if self.runs_the_originals() && game.world.counts_as_original(&game.rules) {
-            let ported = Box::new(OriginalUnits::counting(&game.rules, seed, civ)?);
+            let mut ported = Box::new(OriginalUnits::counting(&game.rules, seed, civ)?);
+            ported.corrected(&game.rules, game.world.corrections);
             let plan = game.world.cast.of(civ.into()).plan;
             return Ok(match plan.filter(|_| self == Self::Character1) {
                 Some(_) => Box::new(Layer::new(Vec::new(), ported)),

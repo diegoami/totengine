@@ -5716,7 +5716,11 @@ impl Client {
             }
         } else if self.asking_draw(&mut draws) {
         } else if let Some(modal) = &self.modal {
-            style::modal(&mut draws, 180., 105., 664., 550., self.loaded.is_some());
+            let (x, w) = match modal {
+                Modal::ScenarioStart(choice) if !choice.seats_open => choice.across(),
+                _ => (180., 664.),
+            };
+            style::modal(&mut draws, x, 105., w, 550., self.loaded.is_some());
             // Advisors and reports carry the date, as the original's do.
             let dated = |t: &str| match self.view().and_then(|v| self.date_label(&v.observation)) {
                 Some(date) => format!("{t} · {date}"),

@@ -55,6 +55,7 @@ pub(super) struct ScenarioChoice {
     /// The scenario's name, and what its author tells before it begins.
     pub title: String,
     pub intro: Vec<crate::resources::intro::Paragraph>,
+    pub picture: Option<std::rc::Rc<brief::Picture>>,
     /// The civs its author made it to be played as, where the author says so.
     pub meant: Vec<String>,
     /// The page of the box that is open.
@@ -332,6 +333,7 @@ impl Client {
             date,
             title: about.title,
             intro: about.text,
+            picture: brief::Picture::of(&home, &files.path),
             meant,
             page: brief::Page::Front,
             events: (0..files.levels.len().max(1))

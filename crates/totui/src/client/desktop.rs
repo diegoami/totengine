@@ -703,6 +703,12 @@ pub fn run(mut client: Client) -> Result<(), String> {
             assets = frame.assets.clone();
             sprites.clear();
         }
+        // Large, and of one box alone.
+        let shown = |name: &str| {
+            let is = |d: &Draw| matches!(d, Draw::Sprite { sprite, .. } if sprite == name);
+            !name.starts_with(super::brief::TITLE) || frame.draws.iter().any(is)
+        };
+        sprites.retain(|name: &String, _| shown(name));
         canvas.set_draw_color(Color::RGB(22, 28, 21));
         canvas.clear();
         let paint_trace = std::env::var_os("TOTENGINE_CLIENT_TRACE")
@@ -822,11 +828,14 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     x, y, w, h, sprite, ..
                 } => {
                     if !sprites.contains_key(&sprite) {
-                        if let Some(s) = client.atlas().and_then(|a| a.picture(&sprite)) {
+                        if let Some(s) = client.picture(&sprite) {
                             let mut t = tc
                                 .create_texture_static(PixelFormatEnum::RGBA32, s.w, s.h)
                                 .map_err(|e| e.to_string())?;
                             t.set_blend_mode(BlendMode::Blend);
+                            if sprite.starts_with(super::brief::TITLE) {
+                                t.set_scale_mode(sdl2::render::ScaleMode::Linear);
+                            }
                             t.update(None, &s.rgba, s.w as usize * 4)
                                 .map_err(|e| e.to_string())?;
                             sprites.insert(sprite.clone(), t);

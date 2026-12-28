@@ -71,6 +71,16 @@ impl Reading {
         }
     }
 
+    /// Files, one after the other.
+    pub(super) fn of_files(files: &[(String, Vec<String>)]) -> Self {
+        let pages = |(name, lines): &(String, Vec<String>)| Self::of_lines(name, lines).pages;
+        Self {
+            pages: files.iter().flat_map(pages).collect(),
+            at: 0,
+            before_a_choice: false,
+        }
+    }
+
     pub(super) fn page(&self) -> Option<&Page> {
         self.pages.get(self.at)
     }

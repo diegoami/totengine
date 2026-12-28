@@ -1,0 +1,22 @@
+[
+  [
+    "Windows' dashes are lost",
+    "0x80..=0x9f => THERE[usize::from(byte - 0x80)],",
+    "0x80..=0x9f => ' ',"
+  ],
+  [
+    "a field is shown with its instruction",
+    "'\\u{13}' => hidden += 1,",
+    "'\\u{13}' => hidden += 0,"
+  ],
+  [
+    "a group without text is kept",
+    "now.0 |= NO_TEXT.contains(&word);",
+    "now.0 |= false && NO_TEXT.contains(&word);"
+  ],
+  [
+    "a start in a folder of starts has none",
+    "Some((above, _)) if own.is_empty() &&",
+    "Some((above, _)) if !own.is_empty() &&"
+  ]
+]

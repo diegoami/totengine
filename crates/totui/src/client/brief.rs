@@ -4,6 +4,7 @@
 use super::scenario::ScenarioChoice;
 use super::*;
 use crate::resources::intro::{self, Introduction, Paragraph};
+use crate::resources::readme::{self, ReadMe};
 use engine::scenario::ENGINE_OPPONENTS;
 
 /// A page of the box; the numbers count its screens.
@@ -13,6 +14,8 @@ pub(super) enum Page {
     Front,
     /// The author's whole text, where the first page has no room for it.
     Words(usize),
+    /// The ReadMe files, one after the other.
+    Manual(usize),
     Options,
     Different(usize),
     /// The title picture as large as the box.
@@ -83,7 +86,10 @@ impl Picture {
 }
 
 /// A line on the screen, and whether it is centred.
-type Line = (String, bool);
+pub(super) type Line = (String, bool);
+
+/// One of a ReadMe's screens: the name of its file, and its lines.
+pub(super) type Screen = (String, Vec<Line>);
 
 fn plain_wrap(words: &str, size: u32, room: f64) -> Vec<String> {
     let whole = [Part {
@@ -103,6 +109,23 @@ fn author_lines(text: &[Paragraph], room: f64) -> Vec<Line> {
         lines.map(|l| (l, p.centred)).collect::<Vec<_>>()
     };
     text.iter().flat_map(lines).collect()
+}
+
+/// The ReadMe files in lines for `room`; one that cannot be read says so.
+fn manual_lines(files: &[ReadMe], room: f64) -> Vec<Screen> {
+    let lines = |file: &ReadMe| {
+        let text = file.text().unwrap_or_else(|| {
+            vec![
+                "ToTEngine cannot show this file. It lies in the scenario's folder, for a program that reads it.".into(),
+            ]
+        });
+        let wrapped = text.iter().flat_map(|p| match p.is_empty() {
+            true => vec![String::new()],
+            false => plain_wrap(p, style::TYPE_BODY, room),
+        });
+        (file.name.clone(), wrapped.map(|l| (l, false)).collect())
+    };
+    files.iter().map(lines).collect()
 }
 
 /// What an event waits for or does that this engine does not have, for somebody who has not read the file.
@@ -174,6 +197,7 @@ fn plain(gap: &str) -> Option<String> {
 fn known_first(gap: &str) -> bool {
     let begins = [
         "Take the cities in the order",
+        "Each of the first five parts has an aim",
         "The events of a new game are drawn by lot",
         "A new game begins from one of ",
         "The author changes its",
@@ -232,7 +256,7 @@ impl ScenarioChoice {
     }
 
     /// The options in short: what is chosen, and first what is not as the box opens.
-    fn options_said(&self) -> String {
+    fn options_said(&self, room: f64) -> String {
         let mut parts = Vec::new();
         if let Some(level) = self.levels.get(self.level) {
             parts.push(format!("level {level}"));
@@ -254,7 +278,7 @@ impl ScenarioChoice {
             let mode = if self.totpp_rules { "on" } else { "off" };
             parts.insert(place, format!("ToTPP rules {mode}"));
         }
-        that_fit("Options", &parts, style::TYPE_SMALL, 280.)
+        that_fit("Options", &parts, style::TYPE_SMALL, room)
     }
 
     /// Left and width of the box.
@@ -376,10 +400,37 @@ impl ScenarioChoice {
         lines.chunks(most).map(<[Line]>::to_vec).collect()
     }
 
+    /// The ReadMe files on their screens, each with the title of its file.
+    fn manual_pages(&self) -> &[Screen] {
+        self.manual_read.get_or_init(|| {
+            let most = ((FOOT - TOP + 10.) / WORDS) as usize;
+            let mut out = Vec::new();
+            for (n, (name, mut lines)) in manual_lines(&self.manual, ROOM).into_iter().enumerate() {
+                if n == 0 {
+                    // ReadMes begin with copying, patching and batch files.
+                    let hint =
+                        "(Of what it asks to copy, install or run, ToTEngine needs nothing.)";
+                    lines.splice(0..0, [(hint.into(), false), (String::new(), false)]);
+                }
+                let parts = lines.chunks(most);
+                out.extend(parts.map(|part| (name.clone(), part.to_vec())));
+            }
+            out
+        })
+    }
+
+    /// Where the next file begins, from the screen `n` on.
+    fn next_file(&self, n: usize) -> Option<usize> {
+        let pages = self.manual_pages();
+        let name = &pages.get(n)?.0;
+        (n + 1..pages.len()).find(|&k| pages[k].0 != *name)
+    }
+
     /// The screens of the page that is open, and the one it is at.
     fn screens(&self) -> (usize, usize) {
         match self.page {
             Page::Words(n) => (n, self.words_pages().len()),
+            Page::Manual(n) => (n, self.manual_pages().len()),
             Page::Different(n) => (n, self.different_pages().len()),
             Page::Front | Page::Options | Page::Picture => (0, 1),
         }
@@ -390,6 +441,7 @@ impl ScenarioChoice {
         let (n, all) = self.screens();
         match self.page {
             Page::Words(_) if n + 1 < all => Page::Words(n + 1),
+            Page::Manual(_) if n + 1 < all => Page::Manual(n + 1),
             Page::Different(_) if n + 1 < all => Page::Different(n + 1),
             _ => Page::Front,
         }
@@ -535,13 +587,26 @@ impl Client {
                         Action::ScenarioCiv(i),
                     );
                 }
+                let reads = !choice.manual.is_empty();
+                let (wide, step) = if reads { (194., 203.) } else { (296., 304.) };
                 if choice.has_options() {
-                    let label = choice.options_said();
-                    add(left, 554., 296., 30., label, page(Page::Options));
+                    let label = choice.options_said(wide - 16.);
+                    add(left, 554., wide, 30., label, page(Page::Options));
+                }
+                if reads {
+                    let action = page(Page::Manual(0));
+                    add(
+                        left + step,
+                        554.,
+                        wide,
+                        30.,
+                        "Its author's ReadMe".into(),
+                        action,
+                    );
                 }
                 let label = format!("What is different here ({})", choice.different().len());
                 let action = page(Page::Different(0));
-                add(left + 304., 554., 296., 30., label, action);
+                add(left + ROOM - wide, 554., wide, 30., label, action);
                 add(
                     left,
                     FOOT,
@@ -594,13 +659,14 @@ impl Client {
                     Action::Accept,
                 );
             }
-            Page::Words(n) | Page::Different(n) => {
+            Page::Words(n) | Page::Manual(n) | Page::Different(n) => {
                 let last = choice.next_page() == Page::Front;
                 let label = if last { "Done [Enter]" } else { "Next [Enter]" };
                 add(left, FOOT, 200., FOOT_H, label.into(), Action::Accept);
                 if let Some(before) = n.checked_sub(1) {
                     let before = match choice.page {
                         Page::Words(_) => Page::Words(before),
+                        Page::Manual(_) => Page::Manual(before),
                         _ => Page::Different(before),
                     };
                     add(
@@ -611,6 +677,11 @@ impl Client {
                         "Previous".into(),
                         page(before),
                     );
+                }
+                let other = matches!(choice.page, Page::Manual(_));
+                if let Some(other) = choice.next_file(n).filter(|_| other) {
+                    let (x, action) = (left + 345., page(Page::Manual(other)));
+                    add(x, FOOT, 130., FOOT_H, "Next file".into(), action);
                 }
                 add(
                     left + 480.,
@@ -758,7 +829,7 @@ impl Client {
                     counted(civ.units, "unit", "units"),
                     counted(civ.cities, "city", "cities")
                 )];
-                has.push(if choice.meant.contains(&civ.name) {
+                has.push(if choice.meant.iter().any(|m| m == civ.name.trim()) {
                     "its author made it for this side".into()
                 } else if !choice.meant.is_empty() {
                     let meant = choice.meant.join(", ");
@@ -778,6 +849,12 @@ impl Client {
                 head(&paged(choice.title.clone()), draws);
                 let pages = choice.words_pages();
                 draw_lines(pages.get(at).map_or(&[], Vec::as_slice), left, 156., draws);
+            }
+            Page::Manual(_) => {
+                if let Some((name, lines)) = choice.manual_pages().get(at) {
+                    head(&paged(name.clone()), draws);
+                    draw_lines(lines, left, 156., draws);
+                }
             }
             Page::Options => {
                 head("Options", draws);
@@ -809,6 +886,30 @@ impl Client {
                 }
             }
         }
+    }
+
+    /// The ReadMe files of the scenario that is played.
+    pub(super) fn manuals(&self) -> Vec<ReadMe> {
+        let loaded = self.loaded.as_ref();
+        let loaded = loaded.filter(|l| l.scenario_snapshot.is_some());
+        let source = loaded.and_then(|l| l.resources.sources.get("scenario"));
+        source.map_or_else(Vec::new, |s| {
+            readme::beside(Path::new(self.home.trim()), &s.relative)
+        })
+    }
+
+    /// Game, Read Me: during the game.
+    pub(super) fn read_the_manual(&mut self) -> Result<(), String> {
+        let files = manual_lines(&self.manuals(), 500.);
+        if files.is_empty() {
+            return Err("No ReadMe lies beside this game".into());
+        }
+        let plain = |(name, lines): (String, Vec<Line>)| {
+            (name, lines.into_iter().map(|l| l.0).collect::<Vec<_>>())
+        };
+        let files: Vec<_> = files.into_iter().map(plain).collect();
+        self.open(Modal::Reading(reading::Reading::of_files(&files)));
+        Ok(())
     }
 
     /// Game, About this scenario: its author's words again, during the game.

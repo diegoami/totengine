@@ -719,6 +719,12 @@ long text. The author's title picture stands beside them, if there is one; **Lar
 scenario has such choices; **What is different here** says what is not as in the original. During the game
 **Game > About This Scenario** shows the author's words again.
 
+**Its author's ReadMe** opens the ReadMe files that lie beside the scenario: whom to play, the house rules and how it
+is won often stand only there. **Next file** goes to the next one, and **Game > Read Me** opens them during the game.
+Texts, web pages, `.rtf` and old Word's `.doc` are shown; of a PDF or `.docx` you read the name. What a ReadMe asks
+you to copy, install or run is not needed in ToTEngine. At **You play** the box chooses a side that the author means a
+person to play and says which those are; you may take any other.
+
 **Opponents: built-in** among the options changes to **the original's AI** (on several maps still experimental) on a
 click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
 Constantine, Warring States and Midgard on all its maps. The computer civilizations then begin with the plans that are stored in the
@@ -837,7 +843,7 @@ events says so. A game saved before this was built goes on as it began.
   attrition, and the war of 1973 in two.
 - **Kyokujitsu** has fourteen parts of four months, from July 1937 to the end of
   1941, on four maps. Each of the first five asks for something: in the first,
-  Shanghai has to fall by turn 5, or the game is lost. From the sixth on they
+  Shanghai has to be taken before turn 5, or the game is lost. From the sixth on they
   follow by the calendar. Play the army or the navy of Japan; the computer has the
   other.
 - **Dictator VII** has eleven seasons, each with its own events and rules.
@@ -915,6 +921,14 @@ On the command line it is `--bots=original-units-1,1=character-1`.
 The Falklands War has one too, for the British: before the original's AI has the turn, their aircraft strike the towns
 where they can beat who holds them, fly home to a carrier or a city of theirs, and a helicopter takes a town that is empty. In 60
 games it had not been tuned on it won 56, the original's AI 33. On the command line it is
+`--bots=original-units-1,6=character-1`.
+
+In Hannibal the Carthaginians have one that is made differently: **ToTEngine's own army with the author's plan**, and
+nothing of the original's AI. The army and the towns are those of `builtin-2`. The plan is the author's: five cities
+that must fall in his order, Placentia, Hadria, Croton, Lilybaeum and Rome, each of which begins the next part of his
+story. It sells costly buildings first, goes over the sea, touches no city before its time and keeps Hannibal out of every
+fight, for his death loses the war. It sees what Carthage sees and pays what everybody pays. In 60 games it had not been
+tuned on it won the war as the author tells it 60 times, the original's AI in its place never. On the command line it is
 `--bots=original-units-1,6=character-1`.
 
 The setup screen has the same page for a new world, **Who plays whom when

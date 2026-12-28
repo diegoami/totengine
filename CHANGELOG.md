@@ -7,6 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Hannibal, a character to watch**: Carthage follows the author's road through all five parts, `--bots=original-units-1,6=character-1`. Judged on fresh seeds it won 60 of 60 and 23 of 24 games by the author's own ending; the original's AI in its place won none. It is ToTEngine's own army with the author's plan.
 - **Passages between the maps**: in games on all maps Settlers who may build transporters (Midgard's G Miner and Dwarf) do so with **Q**, and the original's AI does too. Passages are drawn; before, they were on no map. Pillaging one, or founding a city there, removes it at both ends.
 - `tools/stored_values.py` holds what scenario files store of their cities against the engine and against the original's own routines: 82,548 of 82,845 values are equal.
 - **Hannibal's road, judged**: a program won 24 of 24 fresh games by the author's own ending, counted by replay, and 22 of 24 in a second run by the letter of its criterion (`docs/play/hannibal/road.md`).
@@ -17,6 +18,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **Scenarios with scripts have room for 1,024 cities**, as ToTPP has them; Warring States stopped founding cities around turn 47. Other games keep 255. Scripts can make trade routes and take them away, and `builtin-2` plays these scenarios at a bearable speed.
 - **Lua scripts of scenarios** (experimental, first part): scenarios made for ToTPP, the Test of Time Patch Project by TheNamelessOne, run their `events.lua` in new games, shut in and with a limit of work. Told so far: that the scenario has begun, each new turn, deaths in battle, cities taken, founded and lost, what cities complete, bribes, each civilization's turn and its cities, the unit that acts; they are asked about talks and civil wars, what a city may build, how battles go, and whether the game ends, what cities yield, who defends, where cities may be founded and what it costs to buy. Their questions are put to you, and they hear the keys you press on the map. In these games a civilization's cities are worked at the start of its own turn, as in the original. Games saved before go on without scripts.
 
+- Settlers and engineers work on all of ToTPP's sixteen grounds and can make them: in Caesar's Gallic Wars Detachments build defences and prepared sites. New games only.
 - A unit without movement left is no longer in hand for a scenario's keys: Napoléon's guns could fire without end.
 - Scripts hear of a new turn after the events that were put off until then, as with ToTPP. Programs that play by the seat are told each map's own terrain.
 
@@ -32,6 +34,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- The player programs in `tools/player` stopped at their first battle since pull request 955; they play again.
 - Messages of the very beginning of your turn are shown at once and no longer after your next order.
 - **You move first.** A new game of a scenario begins with your civilization, as in the original; those before it in the list wait a round. Austria used to attack Napoléon before he could do anything.
 - In new games of Napoléon the allies' recruits, marshals and most French units can go from one map to the other: who may is written in the scenario's file, not in its rules.
@@ -167,6 +170,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **The author's ReadMe** can be read on the start box and in the menu Game: plain texts, web pages, RTF and old Word documents. Whom to play, the house rules and how a scenario is won often stand only there.
+- **The start box chooses a side the author means a person to play.** For 72 start files it knows them; more than 20 began as a side for the computer, Korea and Vietnam as the North. Every side can still be taken. `docs/scenario-readmes.md` holds what the authors ask against ToTEngine.
+- Quotation marks and dashes of Windows are shown in events, no longer as empty boxes. Total War's British start has its own events in every game.
 - **Special resources are on the map**: whales, wheat, coal, gold and the others, in both clients and in the city window; no version drew them before. So are villages, the shield on grassland and the palisade before your fortified units. The panel, the foot line and the tooltips name them ("Ocean, Whales"). `docs/map-pictures.md` lists what is drawn and what is not yet.
 - A scenario's title picture stands beside its author's introduction. The start screen has the original's sound until a game begins; Game > Pick Music chooses a piece.
 - **The box before a scenario begins** has the scenario's name, its author's introduction, the sides and a large button to begin. Options and what is different from the original have pages of their own. Game > About This Scenario shows the introduction again.

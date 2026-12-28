@@ -1,0 +1,7 @@
+[
+  [
+    "a lot is drawn all the same",
+    "if sets.is_empty() && !old && !stands {",
+    "if sets.is_empty() && !old && (!stands || true) {"
+  ]
+]

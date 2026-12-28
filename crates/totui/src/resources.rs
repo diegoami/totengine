@@ -11,8 +11,10 @@ use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 
 pub mod intro;
 mod maps;
+pub mod meant;
 mod old_sheets;
 pub mod original;
+pub mod readme;
 mod sets;
 pub(crate) use sets::{draw_start, pictures_on, starts};
 pub use sets::{AuthorSet, Events};
@@ -858,14 +860,14 @@ impl Resources {
         let at_home = lender.as_ref().unwrap_or(&dir);
         let file = &*sets::start_name(file);
         let all_parts = sets::all_parts(at_home, file, standard.as_ref());
-        let (mut sets, levels) = if old {
-            (own_events(&root, &dir, folder, &bytes)?, Vec::new())
+        let (mut sets, levels, stands) = if old {
+            (own_events(&root, &dir, folder, &bytes)?, Vec::new(), false)
         } else {
             sets::before_the_game(&root, at_home, file)?
         };
         // A file that the author's program copies is chosen, not drawn.
         let one_only = old && sets.is_empty();
-        if sets.is_empty() && !old {
+        if sets.is_empty() && !old && !stands {
             sets = sets::by_lot(&root, at_home)?;
         }
         let follow = !all_parts.is_empty();

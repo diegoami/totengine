@@ -1395,6 +1395,19 @@ impl Resources {
     }
 }
 
+/// What a player has to know of the way through the parts, by the start file. Hannibal's author: "You have to go this certain
+/// path, or you can't win." Kyokujitsu's texts say that Shanghai must fall, but not by when.
+const WAY_THROUGH: [(&str, &str); 2] = [
+    (
+        "Hannibal.scn",
+        "Take the cities in the order its events name; the parts follow it",
+    ),
+    (
+        "kjitsu.SCN",
+        "Each of the first five parts has an aim, and one that is missed ends the game. The first: Shanghai has to be taken before turn 5",
+    ),
+];
+
 /// All parts of a scenario at one level, read.
 pub(super) struct AllParts {
     /// The mark of the events the game begins with, if it has a file of them, and one of all files.
@@ -1550,12 +1563,12 @@ fn at(dir: &Path, path: &str) -> Option<PathBuf> {
 }
 
 /// The author's sets for the start file `start` whose files are all there, and the levels they are for. A set that stands
-/// in its place already is none.
+/// in its place already is none; the last answer says that one does.
 pub(super) fn before_the_game(
     root: &Path,
     dir: &Path,
     start: &str,
-) -> Result<(Vec<AuthorSet>, Vec<&'static str>), String> {
+) -> Result<(Vec<AuthorSet>, Vec<&'static str>, bool), String> {
     let within = |p: &Path| {
         let p = p.strip_prefix(root).unwrap_or(p);
         p.to_string_lossy().replace('\\', "/")
@@ -1570,7 +1583,7 @@ pub(super) fn before_the_game(
         Ok((data, source))
     };
     let there = |name: &str| at(dir, name).and_then(|p| read(&p).ok());
-    let mut in_place = None;
+    let (mut in_place, mut stands) = (None, false);
     let (mut sets, mut levels) = (Vec::new(), Vec::new());
     for row in &BEFORE_THE_GAME {
         if !row.start.eq_ignore_ascii_case(start) {
@@ -1595,6 +1608,7 @@ pub(super) fn before_the_game(
         if events_there.as_ref() == Some(&events.0)
             && (rules.as_ref()).is_none_or(|r| rules_there.as_ref() == Some(&r.0))
         {
+            stands = true;
             continue;
         }
         sets.push(AuthorSet {
@@ -1612,7 +1626,7 @@ pub(super) fn before_the_game(
             }),
         });
     }
-    Ok((sets, levels))
+    Ok((sets, levels, stands))
 }
 
 impl ScenarioFiles {
@@ -1629,19 +1643,12 @@ impl ScenarioFiles {
         sets.find(|s| s.civ.is_none_or(|c| c == civ) && (s.level.is_empty() || s.level == level))
     }
 
-    /// What the start box says of parts that end with the fall of a city: Hannibal's. Its author: "You have to go this
-    /// certain path, or you can't win."
+    /// What the start box says of the way through the parts ([`WAY_THROUGH`]).
     pub fn path_said(&self) -> Option<&'static str> {
-        let (parts, _) = self.parts_in_force()?;
-        let falls = |p: &Part| {
-            let event = p.ends.first().zip(p.events.as_ref());
-            let event = event.and_then(|(end, all)| all.events.get(end.after));
-            event.is_some_and(|e| e.trigger.keyword == "CITYTAKEN")
-        };
-        parts
-            .iter()
-            .any(falls)
-            .then_some("Take the cities in the order its events name; the parts follow it")
+        self.parts_in_force()?;
+        let start = self.path.rsplit('/').next()?;
+        let mut all = WAY_THROUGH.iter();
+        all.find(|w| w.0.eq_ignore_ascii_case(start)).map(|w| w.1)
     }
 
     /// How many files the events of a new game are drawn from by lot; 0 where there is nothing to draw.
@@ -1961,7 +1968,7 @@ mod tests {
     fn a_set_is_taken_where_its_files_are_and_not_in_place() {
         let sets = |f: &Folder, start: &str| {
             let root = f.0.canonicalize().unwrap();
-            let (sets, levels) = before_the_game(&root, &root, start).unwrap();
+            let (sets, levels, _) = before_the_game(&root, &root, start).unwrap();
             let sets: Vec<_> = (sets.iter())
                 .map(|s| (s.civ, s.level, s.name.clone(), s.rules.is_some()))
                 .collect();

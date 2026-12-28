@@ -1718,8 +1718,13 @@ mod tests {
                     &identity
                 );
                 let events = files.events_of_a_new_game().unwrap();
-                let blocked =
-                    engine::native_ai::seat_blocker(&sav, &resources.rules, events.into(), 1);
+                let blocked = engine::native_ai::seat_blocker(
+                    &sav,
+                    &resources.rules,
+                    events.into(),
+                    1,
+                    false,
+                );
                 assert_eq!(blocked, None, "{path}");
                 for end in all.iter().flat_map(|p| p[0].ends.clone()) {
                     let event = &events.events[end.after];

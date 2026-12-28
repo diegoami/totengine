@@ -295,9 +295,9 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 * **Field B** of `@UNITS_ADVANCED` bars a type from maps, and the test what a city may build, `0x49ed55`, asks it (*static*: its only reader besides `0x57393c`). We did not. Now no city builds such a type in a game on several maps, a person's neither. Of the installed scenarios only Midgard bars any.
 * A finished Palace took the Palace of cities on other maps too (`0x4c8cc6`). Repaired.
 
-**Engine runs**, Midgard with its events, all seats, seeds 3 to 5, to turn 140: 83 to 103 crossings, 11 to 15 seconds, no local read before it was written, no refused production. Goblins and Stygians found cities on the surface. **The Buteos stay at one city and four to nine units** in all three; whether the original's do is not known and belongs to 6e.
+**Engine runs**, Midgard with its events, all seats, seeds 3 to 5, to turn 140: 83 to 103 crossings, 11 to 15 seconds, no local read before it was written, no refused production. Goblins and Stygians found cities on the surface. The Buteos stayed at one city; that was a fault of ours (6e).
 
-**Policy.** The unit moves when the finishing block is done, not before it; the block reads nothing that hangs on the map. The record off the map is the first tile as it is now, not as it was when the game was loaded. Barbarians do not ask (their unit AI `0x509a51` does the same at `0x50a322`; not wired).
+**Policy.** The record off the map is the first tile as it is now, not as it was when the game was loaded. Barbarians do not ask (their unit AI `0x509a51` does the same at `0x50a322`; not wired).
 
 **Still open:** 6d, building a transporter (`0x516d97..0x517000`, order 11; in Midgard two types can: Dwarf and Goblin Miner), and barbarians who cross; 6e, whole visits against the original.
 
@@ -316,6 +316,31 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 > The original's AI (experimental) can be chosen for Warring States and for Midgard on all its maps, where its units go from map to map as the original's do. No city builds a unit that the rules bar from its map.
 
 **AGENTS.md / STATUS.md**: row 33, slices 6a to 6c done; 6d (building transporters) and 6e (whole visits) next.
+
+## Slice 6e: whole visits on four maps against the original (2026-12-28)
+
+**What a player sees.** In Midgard the original's AI plays all seven peoples as the original does. The Buteos, whose Settlers fly, found cities: 12 to 14 at turn 140 in three games, one before.
+
+**Native** (`tools/ai_visit_maps_check.py`, evidence `ai-visit-maps.json`): three watched games of 120 turns with events. 1,339 visits, all equal run by run and in what they left elsewhere; 346 of them go to another map. By map 452, 246, 381 and 260. A trial over 170 turns gave 2,129 of 2,129, with 606 crossings. The original has the tiles, terrains, seeds and knowledge of four maps, changes the map by its own `0x56e2c3` and crosses by its own `0x571fa0`; only the loading of pictures is left out. `native_visits_on_every_map` plays 60 turns again and holds each visit against the hash of the confirmed one.
+
+**Faults it found, all ours, all repaired:**
+
+* Flying Settlers were refused every city: 309 visits of the first run, cut off after 21 tries. The founding `0x4a3201` asks for no domain.
+* After a crossing the visit went on with the terrains of the map before.
+* A crossing clears the mark to stand fortified, and an aircraft sees two squares there too.
+* The finishing block runs after the crossing, not before: a rival in sight there ends the orders first, and the turn goes on differently.
+
+**A fault in Midgard's file, left as it is.** Every unit and city stands on a tile that belongs to nobody (nibble 15), 51 of 51; in no other installed scenario one does. The original does not mend it: its own save of turn 9 still has 42 of 56. So until somebody moves there, the original sees no zone of control around such units and no city on such a tile, whose whole garrison falls in one blow. Our rules ask the live units and the cities. In the first trial 3 of 898 visits differed by that; none of the 1,339 does. To do it as the original would change battles for a person as well, so it is the owner's to decide.
+
+**Flying Settlers on one map** are refused as before, for older games must replay. The original founds there too. It matters for *Alien* of the older editions (Eco Engineers); a correction bit would be needed.
+
+**docs/evidence/README.md**
+
+> [`ai-visit-maps.json`](ai-visit-maps.json) and [`ai-visit-maps-vectors.txt`](ai-visit-maps-vectors.txt) (`tools/ai_visit_maps_check.py`): 1,339 whole visits of the original's AI on Midgard's four maps, all equal; replayed by `native_visits_on_every_map`.
+
+**docs/evidence/mutations/README.md**
+
+> `visits-maps.json` (`crates/engine/src/native_ai/run.rs`) and `visits-maps-sight.json` (`crossing.rs`), filter `native_visits_on`: 6.
 
 ## Order
 

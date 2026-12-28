@@ -398,12 +398,15 @@ impl WorldState {
         (traveller, stack.collect())
     }
 
-    /// The crossing of a computer's unit, whose orders the finishing block has given already. Its Go To names a place,
+    /// The crossing of a computer's unit, which also sees as far as at a step. Its Go To names a place,
     /// not a map (static: `0x607c70` is read by [`crate::ai_map_way`] alone), and so leads to the place on the new one.
     pub(crate) fn go_across_by_itself(&mut self, rules: &Rules, civ: u8, unit: usize, map: usize) {
         let u = &mut self.units[unit];
         u.goto = u.goto.map(|(x, y)| (x, row_on(map, without_map(y))));
         self.go_across(rules, civ, unit, map);
+        if self.units[unit].id != 0 {
+            self.see_far(rules, unit);
+        }
     }
 
     fn go_across(&mut self, rules: &Rules, civ: u8, unit: usize, map: usize) {

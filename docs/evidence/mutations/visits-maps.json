@@ -1,0 +1,27 @@
+[
+ [
+  "flying Settlers found nothing",
+  "        let flying = self.map.maps() > 1;",
+  "        let flying = false;"
+ ],
+ [
+  "the old map's terrains go on",
+  "&& map_of(self.units[unit].y) != map {",
+  "&& map_of(self.units[unit].y) > 9 {"
+ ],
+ [
+  "the mark to fortify stays",
+  "            memory.flags &= !FORTIFY;\n            memory.step = crossing.to as u8;",
+  "            memory.step = crossing.to as u8;"
+ ],
+ [
+  "the last direction stays",
+  "            memory.step = crossing.to as u8;\n",
+  ""
+ ],
+ [
+  "no finishing block after a crossing",
+  "                self.run_native_ai_from(rules, events, civ, unit, bytes, Some(frame))",
+  "                0"
+ ]
+]

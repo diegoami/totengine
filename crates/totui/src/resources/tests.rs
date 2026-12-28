@@ -426,6 +426,18 @@ fn a_game_on_all_maps_has_the_looks_of_each() {
     assert_eq!((red(&first, "terrain1"), red(&first, "units")), (1, 90));
     assert!(first.map_names.is_empty() && !first.sheets.contains_key("terrain3"));
 
+    // A file of the fantasy game has its pictures on one map, too; its own stay, and no terrain sheets are added.
+    let mut file = b"CIVILIZE".to_vec();
+    file.resize(1000, 0);
+    file[982] = 2;
+    put("Tale/two.scn", &file);
+    let (tale, _) = Resources::load_scenario(&f.0, "Tale/two.scn").unwrap();
+    assert_eq!((red(&tale, "terrain1"), red(&tale, "units")), (1, 15));
+    assert!(!tale.sheets.contains_key("terrain3"));
+    let (older, _) = Resources::load_scenario_inputs(&f.0, "Tale/two.scn", None, true).unwrap();
+    assert_eq!(red(&older, "units"), 90);
+    assert_ne!(older.identity(), tale.identity());
+
     let (mut all, _) = Resources::load_scenario(&f.0, "Tale/one.scn").unwrap();
     assert_eq!(all.identity(), first.identity());
     all.on_all_maps(&f.0, "Tale/one.scn", 2, 3).unwrap();

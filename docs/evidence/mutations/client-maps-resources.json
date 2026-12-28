@@ -11,13 +11,13 @@
  ],
  [
   "the family of the ordinary game",
-  "            2 => \"Fantasy\",",
-  "            2 => \"Original\","
+  "        2 => \"Fantasy\",",
+  "        2 => \"Original\","
  ],
  [
   "the family's pictures over its own",
-  "is_some_and(|s| !ordinary(s))",
-  "is_some_and(|_| false)"
+  "!folder.is_empty() && !folder.eq_ignore_ascii_case(\"Original\")",
+  "false"
  ],
  [
   "the first table everywhere",

@@ -53,10 +53,11 @@ impl LineUp {
         self.0.iter().any(|p| p.runs_the_originals())
     }
 
-    /// A policy of a watched seat: those of every game, and `character-1`.
+    /// A policy of a watched seat: those of every game, `character-1` and `builtin-2`.
     fn policy(id: &str) -> Result<AiPolicy, String> {
         match id {
             crate::character::POLICY => Ok(AiPolicy::Character1),
+            crate::ai::second::POLICY => Ok(AiPolicy::BuiltIn2),
             _ => AiPolicy::parse(id),
         }
     }

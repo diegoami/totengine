@@ -1,0 +1,4 @@
+[
+ ["the reserve is not asked for", "gold: self.purse(owner)", "gold: self.treasury[owner]"],
+ ["the reserve is paid away", "i64::from(self.purse(owner)) - i64", "i64::from(self.treasury[owner]) - i64"]
+]

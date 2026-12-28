@@ -79,7 +79,7 @@ fn main() {
                 AiPolicy::BuiltIn1 => {
                     Box::new(BuiltInAi::new(&rules, u64::from(seed), civ as u8).unwrap())
                 }
-                AiPolicy::OriginalUnits1 | AiPolicy::Character1 => {
+                AiPolicy::OriginalUnits1 | AiPolicy::Character1 | AiPolicy::BuiltIn2 => {
                     panic!("{} plays elsewhere", policy.id())
                 }
             });

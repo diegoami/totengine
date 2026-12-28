@@ -2,7 +2,7 @@
 use super::super::seats::Choice;
 use super::*;
 use engine::lineup::LineUp;
-use AiPolicy::{BuiltIn1, Character1, OriginalUnits1};
+use AiPolicy::{BuiltIn1, BuiltIn2, Character1, OriginalUnits1};
 
 const FILE: &str = "FallRome/ROMFALL.scn";
 
@@ -50,6 +50,8 @@ fn each_civ_gets_its_own_bot_in_the_start_box() {
         .with(3, BuiltIn1)
         .with(7, BuiltIn1);
     assert_eq!(lineup(&c), odd);
+    c.action(Action::Seats(Choice::Civ(7))).unwrap();
+    assert_eq!(lineup(&c), odd.with(7, BuiltIn2));
     c.action(Action::Seats(Choice::Civ(7))).unwrap();
     assert_eq!(lineup(&c), LineUp::from(OriginalUnits1).with(3, BuiltIn1));
 
@@ -177,8 +179,8 @@ fn a_character_is_a_bot_of_its_own() {
     assert!(shows(&c, "It is not the original's AI."));
     for civ in 1..8 {
         let round: &[AiPolicy] = match has(civ) {
-            true => &[Character1, BuiltIn1, OriginalUnits1],
-            false => &[BuiltIn1, OriginalUnits1],
+            true => &[Character1, BuiltIn1, BuiltIn2, OriginalUnits1],
+            false => &[BuiltIn1, BuiltIn2, OriginalUnits1],
         };
         for bot in round {
             c.action(Action::Seats(Choice::Civ(civ))).unwrap();

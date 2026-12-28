@@ -47,6 +47,17 @@ fn child(directory: &Path, name: &str) -> Result<Option<PathBuf>, String> {
     Ok(found)
 }
 
+/// The folder `name` in `directory`, in any case of its letters. Of several the one spelt just so is meant: a scenario
+/// `Napoleon` may lie beside `NAPOLEON`.
+fn folder_in(directory: &Path, name: &str) -> Result<Option<PathBuf>, String> {
+    let entries = fs::read_dir(directory).map_err(|e| format!("cannot read folder: {e}"))?;
+    let mut entries = entries.flatten();
+    match entries.find(|e| e.file_name() == name && e.path().is_dir()) {
+        Some(entry) => Ok(Some(entry.path())),
+        None => child(directory, name),
+    }
+}
+
 fn contained(root: &Path, path: PathBuf) -> Result<PathBuf, String> {
     let resolved = path
         .canonicalize()
@@ -460,7 +471,7 @@ impl Resources {
         for part in profile.split('/') {
             folder = contained(
                 &root,
-                child(&folder, part)?
+                folder_in(&folder, part)?
                     .ok_or_else(|| format!("profile directory missing: {profile}"))?,
             )?;
             if !folder.is_dir() {

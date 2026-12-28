@@ -105,6 +105,7 @@ pub mod saved_knowledge;
 pub mod scenario;
 pub mod several_maps;
 pub mod site;
+mod skills;
 pub mod stack_integrity;
 pub mod stack_walk;
 pub mod start_balance;

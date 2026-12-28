@@ -547,6 +547,18 @@ impl WorldState {
         improvement: u8,
     ) -> Result<SaleQuote, &'static str> {
         self.production_city(civ, index)?;
+        self.sale_price(rules, civ, index, improvement)
+    }
+
+    /// [`Self::quote_sale`] for a computer's city too, where the policy sells as a person does.
+    pub(crate) fn sale_price(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        index: usize,
+        improvement: u8,
+    ) -> Result<SaleQuote, &'static str> {
+        self.own_city(civ, index)?;
         let city = &self.cities[index];
         if !(2..36).contains(&improvement) {
             return Err("this is not a saleable improvement");
@@ -580,7 +592,7 @@ impl WorldState {
         index: usize,
         expected: SaleQuote,
     ) -> Result<(), &'static str> {
-        let current = self.quote_sale(rules, civ, index, expected.improvement)?;
+        let current = self.sale_price(rules, civ, index, expected.improvement)?;
         if current != expected {
             return Err("stale sale quote");
         }

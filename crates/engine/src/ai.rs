@@ -114,7 +114,7 @@ impl AiV0 {
         }
     }
 
-    fn buildable(&self, obs: &Observation, t: usize) -> bool {
+    pub(crate) fn buildable(&self, obs: &Observation, t: usize) -> bool {
         if self.units[t].civ_mask & (1 << obs.civ) == 0 {
             return false;
         }

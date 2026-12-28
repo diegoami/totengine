@@ -20,10 +20,11 @@ class Over(Exception):
 
 
 class Seat:
-    def __init__(self, scenario, civ, seed, policy="original-units-1", program=None):
+    def __init__(self, scenario, civ, seed, policy="original-units-1", program=None, corrections=None):
         program = program or os.environ.get("SEAT", f"{ROOT}/target/release/examples/seat")
         self.start = {"scenario": scenario, "civ": civ, "seed": seed, "policy": policy}
-        self.pipe = subprocess.Popen([program, scenario, str(civ), str(seed), policy],
+        self.pipe = subprocess.Popen([program, scenario, str(civ), str(seed), policy]
+                                     + ([] if corrections is None else [f"corrections={corrections}"]),
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.civ, self.orders, self.messages, self.over = civ, [], [], None
         self.state, self.squares = None, {}
@@ -120,8 +121,8 @@ class Seat:
     def recorded(self):
         """The game as a file to show it again, with the build it is made with and, if it is over, the board it ended on."""
         board = (self.over or {}).get("board")
-        known = {"board": board, "commit": self.hello.get("commit")}
-        return {**self.start, **{k: v for k, v in known.items() if v}, "orders": self.orders}
+        known = {"board": board, "commit": self.hello.get("commit"), "corrections": self.hello.get("corrections")}
+        return {**self.start, **{k: v for k, v in known.items() if v is not None}, "orders": self.orders}
 
     def end_turn(self):
         return self.act("end_turn")
@@ -172,7 +173,7 @@ def replay(path, show=None):
         def on_question(self, q):
             return next(answers)
 
-    seat = Again(game["scenario"], game["civ"], game["seed"], game["policy"])
+    seat = Again(game["scenario"], game["civ"], game["seed"], game["policy"], corrections=game.get("corrections"))
     for o in orders:
         if "action" not in o:
             continue

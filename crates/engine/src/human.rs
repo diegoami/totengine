@@ -2150,6 +2150,11 @@ impl HumanSession {
         self.ask_corrections_but(0)
     }
 
+    /// The corrections this game goes by. A recorded game names them, so that a later build plays it by the same ones.
+    pub fn corrections_in_force(&self) -> u32 {
+        self.game.world.corrections
+    }
+
     /// Whether this game follows the rules its scenario asks ToTPP for ([`crate::totpp`]).
     pub fn follows_totpp_rules(&self) -> bool {
         self.game.world.corrections & crate::totpp::ALL_PARTS != 0

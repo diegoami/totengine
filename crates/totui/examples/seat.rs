@@ -249,7 +249,7 @@ impl Seat {
                 "protagonist": t.protagonist()})
         });
         json!({
-            "type": "hello", "version": 2, "commit": seat::own_commit(), "player": self.civ, "civ": self.civ,
+            "type": "hello", "version": 2, "commit": seat::own_commit(), "corrections": self.s.corrections_in_force(), "player": self.civ, "civ": self.civ,
             "map": {"width": o.w2, "height": o.h, "flat": !o.wraps, "maps": o.seen.len() / self.surface().max(1)},
             "directions": [[1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1], [0, -2]],
             "city_squares": (0..21)
@@ -787,7 +787,7 @@ impl Lines {
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [path, civ, seed, rest @ ..] = args.as_slice() else {
-        return Err("seat SCENARIO CIV SEED [POLICY [totpp=off]]".into());
+        return Err("seat SCENARIO CIV SEED [POLICY [totpp=off | corrections=NUMBER]]".into());
     };
     let civ: u8 = civ.parse().map_err(|_| "CIV is a number")?;
     let seed: u64 = seed.parse().map_err(|_| "SEED is a number")?;
@@ -796,7 +796,14 @@ fn main() -> Result<(), String> {
     match rest.get(1).map(String::as_str) {
         None | Some("totpp=scenario") => {}
         Some("totpp=off") => f.files.totpp_rules = false,
-        Some(word) => return Err(format!("{word}: totpp=off or totpp=scenario")),
+        Some(word) => match word.strip_prefix("corrections=").map(str::parse) {
+            Some(Ok(only)) => f.files.only = Some(only),
+            _ => {
+                return Err(format!(
+                    "{word}: totpp=off, totpp=scenario or corrections=NUMBER"
+                ))
+            }
+        },
     }
     seat::refuses(policy, &f.resources, &f.files, civ)?;
     let s = f.start(civ, policy, seed)?;

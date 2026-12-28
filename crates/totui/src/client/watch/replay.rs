@@ -174,7 +174,8 @@ impl Client {
         let seat = choice.preflight.civs.get(choice.civ);
         let civ = seat.ok_or("Choose a civilization")?.civ;
         recorded.civ = civ;
-        let (resources, files, identity) = self.checked_scenario(choice)?;
+        let (resources, mut files, identity) = self.checked_scenario(choice)?;
+        files.only = recorded.corrections;
         seat::refuses(policy, &resources, &files, civ)?;
         let atlas = Atlas::load(&resources)?;
         let (screen, played) = Played::begin(&resources, &files, &recorded, &identity)?;

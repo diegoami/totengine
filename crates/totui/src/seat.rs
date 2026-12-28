@@ -386,6 +386,9 @@ pub struct Recorded {
     pub board: Option<u64>,
     /// The commit of the build it was made with, if the file names one.
     pub commit: Option<String>,
+    /// The corrections it was played by, if the file names them ([`HumanSession::corrections_in_force`]): a later build asks
+    /// for no others.
+    pub corrections: Option<u32>,
     /// The orders, and apart from them the answers: the file has an answer before the order that brought the question.
     orders: VecDeque<Value>,
     answers: VecDeque<Value>,
@@ -444,6 +447,13 @@ impl Recorded {
                 Some(named.ok_or("its commit is none")?.to_string())
             }
         };
+        let corrections = match &v["corrections"] {
+            Value::Null => None,
+            number => {
+                let number = number.as_u64().and_then(|n| u32::try_from(n).ok());
+                Some(number.ok_or("its corrections are no number")?)
+            }
+        };
         Ok(Self {
             scenario: word("scenario")?,
             civ: civ.ok_or("its civilization is not one from 1 to 7")?,
@@ -451,6 +461,7 @@ impl Recorded {
             policy: AiPolicy::parse(&policy)?,
             board,
             commit,
+            corrections,
             orders,
             answers,
             given: 0,

@@ -154,6 +154,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Recorded games keep playing on later builds**: a recording names the corrections of the engine it was played by, and `--replay` and `seat.py` ask for no others.
 - **Music in both clients** (#322): the pieces of the scenario's folder `Music`, or of `Music` in your installation under ToTPP's names, and what scenarios ask for by events and scripts. Of the scenarios of Test of Time only Warring States brings any. Shift+M switches it, Game > Game Options has a volume of its own.
 - Two scenario folders whose names differ in case alone (`NAPOLEON`, `Napoleon`) no longer keep each other from starting.
 - **The guide to scenarios counted anew** on the rules as they are now: 30 scenarios, 24 games for each line-up (`docs/scenario-guide.md`).

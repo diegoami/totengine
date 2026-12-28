@@ -288,6 +288,8 @@ when a later fix added breakages.
 | `character-layer.json` | `crates/engine/src/character/layer.rs` | `character::` | 5 |
 | `character-purchases.json` | `crates/engine/src/native_ai/production/purchases.rs` | `native_purchase_leaves` | 2 |
 | `character-loop.json` | `crates/engine/src/native_ai.rs` | `character::` | 1 |
+| `skills-purse.json` | `crates/engine/src/skills/purse.rs` | `skills::` | 9 |
+| `skills-envoys.json` | `crates/engine/src/skills/envoys.rs` | `skills::` | 13 |
 | `client-family.json` | `crates/totui/src/resources/maps.rs` | `maps` (`-p totui --lib`) | 2 |
 | `tile-together.json` | `crates/totui/src/client/atlas.rs` | `the_pictures_of_a_tile` | 7 |
 | `ground-edges.json` | `crates/totui/src/client/mod.rs` | `native_ground_edges` | 10 |

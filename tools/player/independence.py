@@ -35,7 +35,10 @@ class British(Purse):
     LONELY, KEEP, SHIFT, BAND = 0.2, 2, 16, 3    # see strikes, bombard, shipping, day
     HERO = True
     ROSTER = (3, 2)    # men in a town with three points, and with one
-    CONVOYS = {BOSTON: 3}    # guns that sail there together; Philadelphia from the sea did not pay on eight seeds
+    rivers = True
+    EARLY = 0.4         # odds for the storm of New York on the first two days
+    NEVER_REST = True   # convoys go to Brooklyn until New York is ours
+    CONVOYS = {BOSTON: 3, NEW_YORK: 3}    # guns that sail there together; Philadelphia from the sea did not pay on eight seeds
     CONVOY = 3    # guns that sail to Boston together
     CROSS, GROUP = 4, 3    # the day Brooklyn's army goes over to New York, and how many sleep on a square there
 
@@ -304,6 +307,9 @@ class British(Purse):
                 continue
             if men and self.route.get(i) == (57, 45):
                 continue
+            if men and self.route.get(i) == NEW_YORK and self.foreign_city_at(NEW_YORK) and self.state["turn"] > self.CROSS and self.NEVER_REST:
+                self.to_brooklyn(u)
+                continue
             if men:
                 goal = self.route.get(i) or (NEW_YORK if self.foreign_city_at(NEW_YORK) else CHARLESTOWN if p[1] > 80 else NEW_YORK)
                 if self.city_at(goal):
@@ -331,7 +337,10 @@ class British(Purse):
                     self.route[i] = goal
                     self.landed_at[goal] = self.state["turn"]
                     self.note(f"  ship {i} sails for {goal} with {[m['name'] for m in men]}")
-                    self.sail_to(u, goal if self.city_at(goal) else {BOSTON: (70, 32), PHILADELPHIA: (47, 51)}[goal])
+                    if goal == NEW_YORK:
+                        self.to_brooklyn(u)
+                    else:
+                        self.sail_to(u, goal if self.city_at(goal) else {BOSTON: (70, 32), PHILADELPHIA: (47, 51)}[goal])
             elif p[1] < 80:
                 self.sail_to(u, HALIFAX)
 
@@ -349,7 +358,7 @@ class British(Purse):
     def choose_convoy(self):
         open_ = [q for q in self.CONVOYS if self.foreign_city_at(q)]
         if self.foreign_city_at(NEW_YORK):
-            open_ = [q for q in open_ if q == BOSTON]
+            open_ = [NEW_YORK] if self.NEVER_REST else [q for q in open_ if q == BOSTON]
         return min(open_, key=lambda q: (self.landed_at.get(q, 0), q != BOSTON)) if open_ else self.needy()
 
     def needy(self):
@@ -490,8 +499,25 @@ class British(Purse):
         if self.foreign_city_at(NEW_YORK) and turn >= self.CROSS:
             self.over_the_river(camp)
 
+    def to_brooklyn(self, ship):
+        """Beside the camp, whoever is aboard goes ashore into it; from afar, a day's voyage nearer."""
+        camp, i = (57, 45), ship["index"]
+        sea, _ = self.field(SEA, self.at(ship))
+        waters = [w for w in self.around(camp) if w in sea and self.terrain(w) == OCEAN and not self.foes_at(w)]
+        if waters:
+            self.sail_to(ship, min(waters, key=lambda w: sea[w]))
+        ship = self.unit(i)
+        if ship and self.apart(self.at(ship), camp) <= 1 and not self.foes_at(camp):
+            for m in self.aboard(ship):
+                if m["name"] != "C. Cornwallis":
+                    self.act("wake", unit=m["index"])
+                    self.act("move", unit=m["index"], to=list(camp))
+            self.look()
+
     def over_the_river(self, camp):
         """Beside New York, few on each square, a sound shield first on every one and then the guns."""
+        if self.state["turn"] > 12 and sum(self.fighter(u) for u in self.here(camp, LAND)) < 5:
+            return  # they wait for the next ship
         men = [u for u in self.units if self.kind(u)["domain"] == LAND and self.apart(self.at(u), camp) <= 1 and self.kind(u)["cost"] > 1
                and self.kind(u)["move"] > 0 and u["hp"] >= 0.6 * u["hp_most"] and u["moves_left"] > 0 and self.apart(self.at(u), NEW_YORK) > 1]
         shields = sorted((u for u in men if u["name"] != GUN), key=lambda u: -self.shield(u))
@@ -536,7 +562,8 @@ class British(Purse):
                 self.note(f"  {len(men)} beside {c['name']}, {len(self.foes_at(q))} in it: {odds:.2f}")
                 # Men who came by sea and have no town behind them fare worse by waiting for the night.
                 lonely = self.state["turn"] <= 6 and not any(self.nearness(q).get(self.at(t), 10 ** 6) <= 5 * self.parts for t in self.cities)
-                if odds < (self.LONELY if lonely and q != NEW_YORK else self.rule["storm"]):
+                early = q == NEW_YORK and self.state["turn"] <= 2  # every night there more men walk in
+                if odds < (self.EARLY if early else self.LONELY if lonely and q != NEW_YORK else self.rule["storm"]):
                     break
                 for u in sorted(men, key=lambda u: (-self.strength(u) * min(u["moves_left"], self.parts), u["name"] == "C. Cornwallis")):
                     u = self.unit(u["index"])
@@ -581,7 +608,7 @@ class British(Purse):
     def day(self):
         turn = self.state["turn"]
         self.blocked = set()
-        if turn <= 2 or turn <= 12 and self.foreign_city_at(NEW_YORK):
+        if turn <= 2 or self.foreign_city_at(NEW_YORK) and (turn <= 12 or self.NEVER_REST):
             self.opening()
         self.spare_the_hero()
         self.strikes()

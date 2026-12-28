@@ -29,14 +29,16 @@ FRONTS = {
 
 
 class British(Purse):
-    WATCH, STACK = (4, 3), 3    # guards of a town with three points, and of any near the enemy; men on one square in the open
+    WATCH, STACK = (4, 3), 5    # guards of a town with three points, and of any near the enemy; men on one square in the open
     BOLD = (0.85, 0.7, 0.6)    # least chance of a sally, to set out for a town, to storm it
     MASONS = 10    # the turn from which towns with points get walls
     LONELY, KEEP, SHIFT, BAND = 0.2, 2, 16, 3    # see strikes, bombard, shipping, day
     HERO = True
     ROSTER = (3, 2)    # men in a town with three points, and with one
     rivers = True
-    SOUTH = CHARLESTOWN  # where the southern fleet lands first
+    SOUTH = SAVANNAH    # where the southern fleet lands first
+    TRIBES, SHIELDS = False, 14   # war parties are built instead of Regulars; so many good defenders are kept
+    MARCH = False                 # war parties march with the armies
     HOME = 99           # men without a task go home from the open when an enemy town is this near
     OVER = 0.7          # the battle for New York in the head: from here on the army crosses
     EARLY = 0.4         # odds for the storm of New York on the first two days
@@ -150,6 +152,11 @@ class British(Purse):
         need = {3: 4, 1: 2}.get(self.objectives().get(p, 0), 1)
         if len(here) < (2 if self.yard(c) else need) and c["shields"] >= c["support"]:
             return CHEAP
+        if self.TRIBES:  # per shield nobody but a veteran gun beats more than a war party
+            if any(i["name"] == "Barracks" for i in c["improvements"]):
+                return GUN
+            good = sum(self.shield(u) >= 2 for u in self.units if self.kind(u)["domain"] == LAND and self.kind(u)["move"] > 0)
+            return FOOT if good < self.SHIELDS and c["shields"] - c["support"] >= 3 else CHEAP
         return GUN if self.yard(c) else FOOT if c["shields"] - c["support"] >= 2 else CHEAP
 
     def workshop(self):
@@ -664,7 +671,7 @@ class British(Purse):
                 self.fronts.pop(name, None)
                 continue
             grounds = [ground] + (idle if name == "middle" else [])
-            belongs = lambda u, gs=grounds: any(g(u["x"], u["y"]) for g in gs) and u["name"] != CHEAP and u["index"] not in self.posted and u["name"] != "Home Forces" and self.kind(u)["cost"] > 1 and self.kind(u)["move"] > 0
+            belongs = lambda u, gs=grounds: any(g(u["x"], u["y"]) for g in gs) and (u["name"] != CHEAP or self.MARCH) and u["index"] not in self.posted and u["name"] != "Home Forces" and self.kind(u)["move"] > 0
             left = wanted[name]
             bound = {g["index"] for c in self.cities for g in self.guards(self.at(c))}
             free = [u for u in self.units if belongs(u) and u["index"] not in bound and self.fighter(u) and self.strength(u) >= 3]

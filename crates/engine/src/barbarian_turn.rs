@@ -218,6 +218,20 @@ impl WorldState {
             // The unit may have nothing left to spoil by the engine's own rules.
             let _ = self.pillage_by_barbarian(rules, unit);
         }
+        if let End::Cross { map } = plan.end {
+            // Whoever is not let in stays, and its orders end (`0x571fa0`).
+            let id = self.units[unit].id;
+            if self.let_in(rules, unit, map) {
+                self.go_across_by_itself(rules, BARBARIANS, unit, map);
+            }
+            if self.units[unit].id != id {
+                return false;
+            }
+            self.units[unit].orders = ORDERS_NONE;
+            self.barbarians.memory.insert(id, plan.memory);
+            // Without orders the dispatcher spends the rest of its movement.
+            return true;
+        }
         if matches!(plan.end, End::Land { .. }) {
             let at = (self.units[unit].x, self.units[unit].y);
             for u in self.units.iter_mut() {

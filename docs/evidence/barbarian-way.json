@@ -1,0 +1,11 @@
+{
+ "source": "native probe",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "declaration": "A barbarian unit on its way to another map, executed from the unpatched civ2.bak under Unicorn: the block 0x50a322..0x50a3c3 of the barbarians' unit AI 0x509a51, from a hand-made frame. Every callee runs unchanged (0x57393c, 0x57042e, 0x573e89, 0x574505 and their readers) but the crossing 0x571fa0, recorded, rand 0x5b11d0, whose answers are an input and whose calls are counted, and the menu nobody sees. The world is that of tools/ai_map_way_check.py with an owner of 0. Not reached: an ordinary game below the highest difficulty, where the draw reads a local that nothing wrote. The vectors hold synthetic numbers only. CIVTOT_HOME=... python3 tools/barbarian_way_check.py [--check]",
+ "contexts": 1000,
+ "seen": {
+  "crosses": 396,
+  "draws and stays": 216
+ },
+ "vectors_sha256": "41caad49b419cd39921b44b39ea762f1e6b1b8af8277f6f6a2bd4b4464148b43"
+}

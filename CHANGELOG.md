@@ -69,7 +69,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
-- **Eight more scenarios change by themselves** (#937): in new games of Dictator VII, A House Divided, the Battle of France, Burma, Fortress Europe, Germanicus, the Korean War Redux and Vietnam the rules change with the seasons and the war when the author's message comes; no batch file is needed. Dictator VII changes its events too. Names and pictures of units are still those of the first set.
+- **Eight more scenarios change by themselves** (#937): in new games of Dictator VII, A House Divided, the Battle of France, Burma, Fortress Europe, Germanicus, the Korean War Redux and Vietnam the rules change with the seasons and the war when the author's message comes; no batch file is needed. Dictator VII changes its events too.
 - In Hannibal a line in the list of events says so when a part begins whose city is taken already; the author wants the cities taken in the order of the events.
 - **No event is lost** (#937). New games read a scenario's events as the original does, whatever slips its author has made: Warlords of China has 75 events more, Red October 37, the Korean War 25, and in Fortress Europe and the Spanish Civil War the units arrive where a remark stands behind the place. Games saved before go on as they began.
 - **Attacks of a turn**: where a scenario's rules have ToTPP's table of numbers (`@ATTACKS`, the Korean War Redux), a unit attacks no oftener than it says. It goes with "ToTPP rules" in the start box.
@@ -145,6 +145,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Scenarios that change during the game change their looks too**: the names and pictures of units, ground and cities follow the author's files, so A House Divided has snow and winter coats in January.
 - **Scenarios with scripts are about twice as fast**: a person's round in Warring States takes 3.7 seconds instead of 7.2, the longest wait without a new picture 1.7 instead of 3.3. The games are the same.
 - **Hannibal's road won by hand**: `docs/play/hannibal/road-diary.md` has the plan in ten points and the diary, `road-hand-seed51.orders` the game.
 - **Sound**: a "Test sound" button beside the volume, a line that says what to do when no device opens (WSL needs `libpulse0`), a limit on the loudness when several sounds fall together, and the attack sounds of the rules in force where a scenario changes them.

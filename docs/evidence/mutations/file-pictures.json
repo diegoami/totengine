@@ -1,0 +1,22 @@
+[
+  [
+    "nothing is shown anew",
+    "        if loaded.files_shown.as_deref().unwrap_or_default() == way.events {",
+    "        if true {"
+  ],
+  [
+    "the names stay",
+    "            resources.rules = rules;",
+    "            let _ = rules;"
+  ],
+  [
+    "the pictures stay",
+    "resources.sheets.insert(key.into(), sheet) {\n                first",
+    "resources.sheets.insert(format!(\"{key}x\"), sheet) {\n                first"
+  ],
+  [
+    "the adapters keep the old pictures",
+    "        // The adapters keep pictures by name; under another mark they ask again.\n        self.assets = storage::nonce().unwrap_or_else(|_| format!(\"{}-\", self.assets));\n    }\n\n    /// Puts on",
+    "    }\n\n    /// Puts on"
+  ]
+]

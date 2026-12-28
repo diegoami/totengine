@@ -10,6 +10,10 @@
  ["a night at the gate", "<= 1 {\n                100", "<= 1 {\n                0"],
  ["no end of envoys", "envoys + coming < self.mission.envoys", "envoys + coming < self.mission.envoys + 1"],
  ["bought at any price", "quote.price <= obs.treasury / 8", "quote.price <= obs.treasury"],
- ["bought for nobody", "&& !open.is_empty()", ""],
- ["the farthest envoy", "filter_map(|u| Some((days(u)?, u.index))).min()", "filter_map(|u| Some((days(u)?, u.index))).max()"]
+ ["bought for nobody", "if open.is_empty() && self.paying.is_none() {", "if false {"],
+ ["the farthest envoy", "filter_map(|u| Some((days(u)?, u.index))).min()", "filter_map(|u| Some((days(u)?, u.index))).max()"],
+ ["steps where the rules forbid them", "&& !closer.locks", ""],
+ ["the step is not paid", "filter(|q| !paid && q.item != item", "filter(|q| paid && q.item != item"],
+ ["it stays with the cheap unit", "None => Order::SetProduction { city, item },", "None => return None,"],
+ ["the cheapest step", "able.max_by_key(|&t| (self.kinds[t].cost, Reverse(t)))", "able.min_by_key(|&t| (self.kinds[t].cost, Reverse(t)))"]
 ]

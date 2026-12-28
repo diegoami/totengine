@@ -6,6 +6,7 @@
 
 use super::Skill;
 use crate::ai::AiV0;
+use crate::city_production::{hurry_price, HurryQuote};
 use crate::movement::OCEAN_TERRAIN;
 use crate::placement::diamond_distance;
 use crate::player::{CityView, Observation, Order, OrderResult, UnitView};
@@ -39,6 +40,8 @@ const DAYS: u32 = 9;
 
 /// So many cities are looked at.
 const MANY: usize = 24;
+/// Marks a city as one that was paid for this turn.
+const PAID: usize = 1 << 20;
 
 /// The numbers a caller gives.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,6 +50,8 @@ pub(crate) struct Mission {
     pub envoys: usize,
     /// The most gold for one point of an objective.
     pub pays: i32,
+    /// The most gold for a step of a payment in steps ([`Envoys::pay`]); 0, an envoy is paid at once.
+    pub step: i32,
 }
 
 struct Kind {
@@ -54,6 +59,7 @@ struct Kind {
     attack: bool,
     ashore: bool,
     moves: u32,
+    cost: u8,
 }
 
 /// A city to be had.
@@ -87,6 +93,8 @@ pub(crate) struct Envoys {
     closed: HashSet<Tile>,
     /// Cities whose production was looked at this turn, and bought.
     looked: HashSet<usize>,
+    /// The city where a step is being paid, and whether the gold is gone.
+    paying: Option<(usize, bool)>,
     /// The cities to be had, the cheapest point first, and the state of the board they were counted for.
     prey: Option<(u64, Vec<Prey>)>,
 }
@@ -99,6 +107,10 @@ impl Envoys {
             attack: rules.unit_attack(t).unwrap_or(0) > 0,
             ashore: rules.unit_domain(t) == Some(0),
             moves: rules.unit_move(t).unwrap_or(1).max(1),
+            cost: rules
+                .unit_cost(t)
+                .and_then(|c| u8::try_from(c).ok())
+                .unwrap_or(0),
         };
         Self {
             mission,
@@ -116,6 +128,7 @@ impl Envoys {
             last: None,
             closed: HashSet::new(),
             looked: HashSet::new(),
+            paying: None,
             prey: None,
         }
     }
@@ -425,9 +438,66 @@ impl Envoys {
         }
     }
 
+    /// The last shields of a price cost most, so a dear envoy is paid in steps, one a day: the city is set to a cheaper
+    /// unit, that is paid, and then an envoy is made again. The rules may forbid it
+    /// ([`Closer::locks`](crate::player::Closer::locks)). This is the unit for the next step.
+    fn step_to(&self, obs: &Observation, envoy: usize, quote: &HurryQuote) -> Option<i8> {
+        let whole = u16::from(self.kinds[envoy].cost);
+        let rows = u8::try_from(quote.required.checked_div(whole)?).ok()?;
+        let stored = i16::try_from(quote.stored).ok()?;
+        let purse = self.mission.step.min(obs.treasury / 8);
+        let able = (0..self.kinds.len()).filter(|&t| {
+            let cost = self.kinds[t].cost;
+            let price = hurry_price(0, cost, rows, stored);
+            u16::from(cost) < whole
+                && u16::from(cost) * u16::from(rows) > quote.stored
+                && price.is_some_and(|p| p <= purse)
+                && self.builder.buildable(obs, t)
+        });
+        let best = able.max_by_key(|&t| (self.kinds[t].cost, Reverse(t)))?;
+        i8::try_from(best).ok()
+    }
+
+    /// One order towards an envoy that is being made and that somebody waits for.
+    fn pay(&mut self, obs: &Observation, envoy: usize) -> Option<Order> {
+        let closer = obs.closer.as_ref()?;
+        let item = i8::try_from(envoy).ok()?;
+        if let Some((city, paid)) = self.paying.take() {
+            let quote = closer.hurry.iter().find(|h| h.0 == city).map(|h| h.1);
+            let quote = quote.filter(|q| !paid && q.item != item && q.price <= self.mission.step);
+            return Some(match quote {
+                Some(quote) => {
+                    self.paying = Some((city, true));
+                    Order::BuyProduction { city, quote }
+                }
+                None => Order::SetProduction { city, item },
+            });
+        }
+        for (city, quote) in closer.hurry.iter().filter(|h| h.1.item == item) {
+            let city = *city;
+            let steps = self.mission.step > 0 && !closer.locks;
+            let at_once = !steps || quote.price <= self.mission.step;
+            if at_once {
+                // Bought when it costs little beside what is there for the cities.
+                if quote.price <= obs.treasury / 8 && self.looked.insert(city + PAID) {
+                    let quote = *quote;
+                    return Some(Order::BuyProduction { city, quote });
+                }
+            } else if let Some(cheaper) = self.step_to(obs, envoy, quote) {
+                if self.looked.insert(city + PAID) {
+                    self.paying = Some((city, false));
+                    return Some(Order::SetProduction {
+                        city,
+                        item: cheaper,
+                    });
+                }
+            }
+        }
+        None
+    }
+
     /// More envoys, in the town nearest to a city that none goes to; and gold for them.
     fn build(&mut self, obs: &Observation) -> Option<Order> {
-        let closer = obs.closer.as_ref()?;
         let kind = (0..self.kinds.len())
             .find(|&t| self.kinds[t].envoy && self.builder.buildable(obs, t))?;
         let item = i8::try_from(kind).ok()?;
@@ -453,20 +523,10 @@ impl Envoys {
                 }
             }
         }
-        // Bought when it costs little beside what is there for the cities.
-        for (city, quote) in &closer.hurry {
-            if quote.item == item
-                && !open.is_empty()
-                && quote.price <= obs.treasury / 8
-                && self.looked.insert(city + (1 << 20))
-            {
-                return Some(Order::BuyProduction {
-                    city: *city,
-                    quote: *quote,
-                });
-            }
+        if open.is_empty() && self.paying.is_none() {
+            return None;
         }
-        None
+        self.pay(obs, kind)
     }
 }
 
@@ -478,6 +538,7 @@ impl Skill for Envoys {
             self.rest.clear();
             self.closed.clear();
             self.looked.clear();
+            self.paying = None;
         }
         self.hear(obs);
         self.look_around(obs);

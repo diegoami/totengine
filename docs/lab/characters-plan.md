@@ -252,3 +252,14 @@ scenario a2b27539c016dd77
 ```
 
 on seeds 6101 to 6160 against `original-units-1` in the seat, both played on the build that has the coming change of the original's unit AI. The criterion is the one above: at least 3 points more on average with *chance alone* under 0.01.
+
+### Slice 2: judged, and it stays
+
+Seeds 6101 to 6160, never used before, both sides on `a950cc04` (*engine runs*):
+
+| West Rome played by | Decisive | Marginal | Stalemate | Lost | Won of 60 | Mean points | Median | Lowest to highest |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `original-units-1` | 2 | 7 | 24 | 27 | 9 | 29.7 | 32 | 11 to 45 |
+| the character | 49 | 5 | 2 | 4 | **54** | **46.4** | 49 | 26 to 53 |
+
+**+16.6 points on average**, better in 55 of 60 and worse in 5, *chance alone* under 0.00001. The criterion was +3 with chance under 0.01. So the plan does carry over to this AI, and it wins more often than the program it comes from (21 of 24, on other seeds and by a person's rules).

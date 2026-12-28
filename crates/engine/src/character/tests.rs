@@ -43,6 +43,11 @@ fn a_sheet_is_read_or_refused_with_its_line() {
         ("1 purse 30001", "line 3"),
         ("1 envoys 101", "line 3"),
         ("1 envoys x", "line 3"),
+        ("1 pays 30001", "line 3"),
+        ("1 steps -1", "line 3"),
+        ("1 sells", "no such setting"),
+        ("1 sells 4 1", "line 3"),
+        ("1 sells 35", "line 3"),
     ] {
         let told = sheet(bad).unwrap_err();
         assert!(told.contains(why), "{bad}: {told}");
@@ -69,6 +74,12 @@ fn a_plan_is_read_from_its_lines() {
     };
     let read = [1, 2, 3, 4].map(|civ| s.cast.of(civ).plan);
     assert_eq!(read, [plan(300, 14), plan(0, 100), plan(30000, 0), None]);
+    let s = sheet("1 pays 600\n1 steps 170\n1 sells 2 34").unwrap();
+    let plan = s.cast.of(1).plan.unwrap();
+    assert_eq!(
+        (plan.pays, plan.steps, plan.sells),
+        (600, 170, 1 << 2 | 1 << 34)
+    );
     // One of zeros is a plan and leaves no mark in the checksum; another does.
     let zeros = sheet("1 purse 0\n1 envoys 0").unwrap().cast;
     assert!(zeros.has(1) && zeros.digest().is_none());

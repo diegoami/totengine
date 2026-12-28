@@ -24,9 +24,10 @@
 //! | `purse G` | the plan's: the ported AI's purchases leave G gold alone |
 //! | `envoys N` | the plan's: with N above 0 the civ's Diplomats are the plan's, N of them if it can, and buy cities ([`crate::skills::envoys`]); the ported unit loop leaves them out |
 //! | `pays P` | the plan's: a city costs at most P gold for each point it counts |
+//! | `steps G` | the plan's: a dear Diplomat is paid in steps of at most G gold, one a turn, where the rules allow it |
 //! | `sells B...` | the plan's: improvements by their numbers that go where they do not earn their keep ([`crate::skills::purse`]) |
 //!
-//! With one of the last four the civ has a **plan** ([`Plan`]): a layer of ours gives its own orders before the
+//! With one of the last five the civ has a **plan** ([`Plan`]): a layer of ours gives its own orders before the
 //! ported AI's ([`layer`]).
 
 use crate::WorldState;
@@ -71,6 +72,8 @@ pub struct Plan {
     pub envoys: u8,
     /// The most gold for one point of an objective.
     pub pays: i32,
+    /// The most gold for one step of the price of a Diplomat; 0, it is paid at once.
+    pub steps: i32,
     /// The kinds of buildings that are sold where they do not earn their keep, a bit each.
     pub sells: u64,
 }
@@ -188,6 +191,11 @@ impl Cast {
                 let gold = gold.parse().ok().filter(|g| (0..=30000).contains(g));
                 let plan = character.plan.get_or_insert_default();
                 plan.pays = gold.ok_or("pays has a sum of gold, 0 to 30000")?;
+            }
+            ["steps", gold] => {
+                let gold = gold.parse().ok().filter(|g| (0..=30000).contains(g));
+                let plan = character.plan.get_or_insert_default();
+                plan.steps = gold.ok_or("steps has a sum of gold, 0 to 30000")?;
             }
             ["sells", ref kinds @ ..] if !kinds.is_empty() => {
                 // The Palace, Capitalization and the wonders are not for sale.

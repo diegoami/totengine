@@ -32,6 +32,7 @@ class British(Purse):
     WATCH, STACK = (4, 3), 3    # guards of a town with three points, and of any near the enemy; men on one square in the open
     BOLD = (0.85, 0.7, 0.6)    # least chance of a sally, to set out for a town, to storm it
     MASONS = 10    # the turn from which towns with points get walls
+    LONELY, KEEP, SHIFT, BAND = 0.2, 2, 16, 3    # see strikes, bombard, shipping, day
     CONVOY = 5    # guns that sail to Boston together
     CROSS, GROUP = 4, 3    # the day Brooklyn's army goes over to New York, and how many sleep on a square there
 
@@ -218,6 +219,20 @@ class British(Purse):
                 if ports:
                     self.go(u, min(ports, key=lambda p: sea[p]))
 
+    def bombard(self, q):
+        """The fleet fires before the storm; one warship in all is kept against landings."""
+        for u in self.warships():
+            u = self.unit(u["index"])
+            if not u or len(self.warships()) <= self.KEEP or not self.foes_at(q) or u["hp"] < 0.6 * u["hp_most"] or self.kind(u)["attack"] < 5:
+                continue
+            sea, _ = self.field(SEA, self.at(u), max(u["moves_left"] - self.parts, 0))
+            spots = [s for s in self.around(q) if s in sea and self.terrain(s) == OCEAN and not self.foes_at(s)]
+            if spots:
+                u = self.go(u, min(spots, key=lambda s: sea[s]))
+                if u and self.apart(self.at(u), q) == 1 and u["moves_left"] >= self.parts:
+                    self.attack(u, q, sure=True)
+                    self.look()
+
     def aboard(self, ship):
         p = self.at(ship)
         return [] if self.city_at(p) else self.here(p, LAND)
@@ -297,7 +312,7 @@ class British(Purse):
             self.route.pop(i, None)
             if p == HALIFAX:
                 guns = self.passengers(HALIFAX)
-                goal = BOSTON if self.foreign_city_at(BOSTON) else self.needy()
+                goal = BOSTON if self.foreign_city_at(BOSTON) and (self.state["turn"] < self.SHIFT or self.foreign_city_at(NEW_YORK)) else self.needy()
                 hulls = [h for h in self.units if self.kind(h)["domain"] == SEA and self.kind(h)["hold"] >= 3 and self.at(h) == HALIFAX]
                 if goal == BOSTON and sum(g["name"] == GUN for g in guns) >= self.CONVOY and len(hulls) >= 2:
                     self.convoy = self.state["turn"]  # all of them on one day
@@ -394,9 +409,15 @@ class British(Purse):
                        and u["moves_left"] > 0 and self.kind(u)["attack"] > 0]
                 if not men or q in self.objectives() and not self.spared(q):
                     break
+                if len(men) >= 3:
+                    self.bombard(q)
+                    if self.over or not self.foes_at(q):
+                        continue
                 odds = self.forecast([(u, u["moves_left"]) for u in men], q)
                 self.note(f"  {len(men)} beside {c['name']}, {len(self.foes_at(q))} in it: {odds:.2f}")
-                if odds < self.rule["storm"]:
+                # Men who came by sea and have no town behind them fare worse by waiting for the night.
+                lonely = self.state["turn"] <= 6 and not any(self.nearness(q).get(self.at(t), 10 ** 6) <= 5 * self.parts for t in self.cities)
+                if odds < (self.LONELY if lonely and q != NEW_YORK else self.rule["storm"]):
                     break
                 for u in sorted(men, key=lambda u: (-self.strength(u) * min(u["moves_left"], self.parts), u["name"] == "C. Cornwallis")):
                     u = self.unit(u["index"])
@@ -448,6 +469,10 @@ class British(Purse):
                 return
             belongs = lambda u, g=ground: g(u["x"], u["y"]) and u["name"] != CHEAP and u["name"] != "Home Forces" and self.kind(u)["cost"] > 1 and self.kind(u)["move"] > 0
             left = [q for q in towns if self.foreign_city_at(q) and (self.spared(q) or not self.foes_at(q) and self.foreign_city_at(q)["size"] > 2)]
+            bound = {g["index"] for c in self.cities for g in self.guards(self.at(c))}
+            free = [u for u in self.units if belongs(u) and u["index"] not in bound and self.fighter(u) and self.strength(u) >= 3]
+            if len(free) < self.BAND and not self.fronts.get(name, {}).get("army"):
+                left = []  # nobody sets out alone
             self.campaign(self.worthwhile(name, left, belongs), name, belongs)
         self.blocked = set()
         for u in list(self.units):  # Nova Scotia's men gather where the ships are

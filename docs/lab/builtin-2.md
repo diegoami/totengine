@@ -365,3 +365,5 @@ Tuned on seeds 1 to 4 in the thirteen seats that had voyages in a first look at 
 1. The thirteen seats, seeds 1137 to 1148, one seat among `original-units-1`: ships hold if the mean over all seats is higher, by chance alone in less than 1 of 100, and no scenario is worse by the same measure.
 2. The same seats among `builtin-1`, seeds 1149 to 1160: not worse over all.
 3. The fifteen seats of section 6, seeds 1161 to 1164, among `original-units-1`: reported, to see what ships change where the war is on land.
+
+**The build** (added after one file of the side without ships had been played on an older one, and before any game with ships; that file is thrown away). Both sides stand on `main` of 28 December (`73910e0b`). There a game of Hannibal goes on to the author's second part when Placentia, Hadria, Croton and Lilybaeum have fallen, and ends when the unit Hannibal is killed. Ships make Lilybaeum fall sooner, so such games may stop sooner, at fewer points. They count as they come out. To tell the two apart, seats 1 and 6 of Hannibal are played on the older build with one part too, the same seeds; that is reported and not judged.

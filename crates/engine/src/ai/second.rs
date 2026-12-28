@@ -26,6 +26,21 @@ const GATHER: u16 = 2;
 const PATIENCE: i16 = 5;
 /// Places a unit remembers: it does not step sideways onto one of them, or it would swing before a way that is closed.
 const TRAIL: usize = 12;
+/// How many garrisons decide which soldiers are bought.
+const TARGETS: usize = 3;
+/// How many must stand ready for a storm, and what the wear of a lost attack counts.
+const FOLLOWERS: usize = 3;
+const WEAR: f64 = 0.7;
+fn part(p: u8) -> bool {
+    static ON: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
+    ON.get_or_init(|| {
+        std::env::var("B2_NEW")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0)
+    }) & p
+        != 0
+}
 /// Gold that is not spent.
 const RESERVE: i32 = 100;
 const FAR: u16 = u16::MAX;
@@ -94,6 +109,8 @@ pub struct BuiltIn2 {
     waits: HashMap<usize, i16>,
     /// The last places a unit left.
     trails: HashMap<usize, VecDeque<Tile>>,
+    /// Who held the foreign cities when they were last in sight, by slot: type and whether a veteran.
+    garrisons: HashMap<usize, Vec<(usize, bool)>>,
 }
 
 impl BuiltIn2 {
@@ -136,6 +153,7 @@ impl BuiltIn2 {
             ways: HashMap::new(),
             waits: HashMap::new(),
             trails: HashMap::new(),
+            garrisons: HashMap::new(),
         }
     }
 
@@ -212,64 +230,49 @@ impl BuiltIn2 {
         found.unwrap_or(0).into()
     }
 
-    /// Strength of `u` as a defender on its tile against `by`, as the battle counts it, where the civ sees it; a
-    /// foreigner in a city is taken to be fortified.
-    fn strength(
-        &self,
-        obs: &Observation,
-        u: &UnitView,
-        city: Option<&CityView>,
-        by: Option<&Kind>,
-    ) -> i32 {
-        let k = self.kind(u);
-        let tile = Self::at(obs, (u.x, u.y)).and_then(|i| obs.seen[i]);
-        let terrain = tile.map_or(2, |t| {
-            self.base
-                .terrain_defense
-                .get(usize::from(t.terrain))
-                .copied()
-                .unwrap_or(2)
-                + i32::from(t.river)
-        });
-        let mut d = k.defense * terrain * 4;
+    fn ground(&self, obs: &Observation, i: Option<usize>) -> i32 {
+        let kinds = &self.base.terrain_defense;
+        i.and_then(|i| obs.seen[i]).map_or(2, |t| {
+            let kind = kinds.get(usize::from(t.terrain)).copied();
+            kind.unwrap_or(2) + i32::from(t.river)
+        })
+    }
+
+    fn walled(obs: &Observation, c: &CityView) -> bool {
+        let closer = obs.closer.as_ref();
+        closer.is_some_and(|k| k.walled.contains(&c.index))
+    }
+
+    /// Strength of a defender against `by`, as the battle counts it.
+    fn holds(k: &Kind, veteran: bool, ground: i32, walled: bool, dug_in: bool, by: &Kind) -> i32 {
+        let mut d = k.defense * ground * 4;
         if k.domain == 0 {
-            let walled = city.is_some_and(|c| {
-                obs.closer
-                    .as_ref()
-                    .is_some_and(|k| k.walled.contains(&c.index))
-            });
-            let order = obs.unit_orders.iter().find(|o| o.0 == u.index);
-            let dug_in = order.map_or(city.is_some(), |o| matches!(o.1, 1 | 2));
-            if walled && by.is_none_or(|b| b.domain == 0 && !b.past_walls) {
+            if walled && by.domain == 0 && !by.past_walls {
                 d = d * CITY_WALLS_FACTOR / 2;
             } else if dug_in {
                 d = d * 3 / 2;
             }
         }
-        if u.veteran {
+        if veteran {
             d += d / 2;
         }
         d
     }
 
-    /// How likely the attacker wins, of 1.
-    fn chance(
-        &self,
-        obs: &Observation,
-        a: &UnitView,
-        d: &UnitView,
-        city: Option<&CityView>,
-    ) -> f64 {
-        let (ka, kd) = (self.kind(a), self.kind(d));
-        let mut attack = ka.attack * 8;
-        if a.veteran {
-            attack += attack / 2;
-        }
-        let part = obs.movement_parts.max(1) as i32;
-        attack = attack * (a.moves_left as i32).min(part) / part;
-        let defense = self.strength(obs, d, city, Some(ka));
+    /// Strength of `u` as a defender on its tile, where the civ sees it; a foreigner in a city is taken to be fortified.
+    fn strength(&self, obs: &Observation, u: &UnitView, city: Option<&CityView>, by: &Kind) -> i32 {
+        let ground = self.ground(obs, Self::at(obs, (u.x, u.y)));
+        let walled = city.is_some_and(|c| Self::walled(obs, c));
+        let order = obs.unit_orders.iter().find(|o| o.0 == u.index);
+        let dug_in = order.map_or(city.is_some(), |o| matches!(o.1, 1 | 2));
+        Self::holds(self.kind(u), u.veteran, ground, walled, dug_in, by)
+    }
+
+    /// How likely the attacker wins, of 1, and how much of the defender's whole hit points it takes off on the average
+    /// when it loses, times how likely that is.
+    fn battle(ka: &Kind, kd: &Kind, attack: i32, defense: i32, hits: (i32, i32)) -> (f64, f64) {
         if attack <= 0 {
-            return 0.;
+            return (0., 0.);
         }
         // One round: a number below each strength, the attacker's must be the higher.
         let (x, y) = (f64::from(attack), f64::from(defense.max(1)));
@@ -279,21 +282,39 @@ impl BuiltIn2 {
             (x - 1.) / (2. * y)
         };
         let rounds = |hits: i32, fire: i32| ((hits.max(1) + fire - 1) / fire) as usize;
-        let need = rounds(kd.hits - Self::damage(obs, d.index), ka.fire);
-        let bear = rounds(ka.hits - Self::damage(obs, a.index), kd.fire);
-        // The attacker wins `need` rounds before it loses `bear`.
-        let mut row = vec![0.; bear + 1];
-        row[1..].fill(0.);
+        let (need, bear) = (rounds(hits.1, ka.fire), rounds(hits.0, kd.fire));
+        // The attacker wins `need` rounds before it loses `bear`; `left` is what it still lacks when it falls.
         let mut won = vec![1.; bear + 1];
         won[0] = 0.;
-        for _ in 0..need {
-            row[0] = 0.;
+        let mut left = vec![0.; bear + 1];
+        for lacks in 1..=need {
+            (won[0], left[0]) = (0., lacks as f64);
             for lives in 1..=bear {
-                row[lives] = round * won[lives] + (1. - round) * row[lives - 1];
+                won[lives] = round * won[lives] + (1. - round) * won[lives - 1];
+                left[lives] = round * left[lives] + (1. - round) * left[lives - 1];
             }
-            std::mem::swap(&mut row, &mut won);
         }
-        won[bear]
+        let worn = (1. - won[bear]) * need as f64 - left[bear];
+        (won[bear], worn / rounds(kd.hits, ka.fire) as f64)
+    }
+
+    fn chance(
+        &self,
+        obs: &Observation,
+        a: &UnitView,
+        d: &UnitView,
+        city: Option<&CityView>,
+    ) -> (f64, f64) {
+        let (ka, kd) = (self.kind(a), self.kind(d));
+        let mut attack = ka.attack * 8;
+        if a.veteran {
+            attack += attack / 2;
+        }
+        let part = obs.movement_parts.max(1) as i32;
+        attack = attack * (a.moves_left as i32).min(part) / part;
+        let defense = self.strength(obs, d, city, ka);
+        let left = |k: &Kind, u: &UnitView| k.hits - Self::damage(obs, u.index);
+        Self::battle(ka, kd, attack, defense, (left(ka, a), left(kd, d)))
     }
 
     /// The foreigner who would defend `tile` against `a`.
@@ -307,8 +328,7 @@ impl BuiltIn2 {
         let city = b.city[i].map(|c| &obs.cities[c]);
         let rate = |u: &UnitView| {
             let hits = self.kind(u).hits;
-            self.strength(obs, u, city, Some(self.kind(a)))
-                * (hits - Self::damage(obs, u.index)).max(1)
+            self.strength(obs, u, city, self.kind(a)) * (hits - Self::damage(obs, u.index)).max(1)
                 / hits
         };
         b.foreign[i]
@@ -329,7 +349,7 @@ impl BuiltIn2 {
             return None;
         }
         let city = b.city[i].map(|c| &obs.cities[c]);
-        let chance = self.chance(obs, a, d, city);
+        let (chance, worn) = self.chance(obs, a, d, city);
         let cost = |u: &UnitView| f64::from(self.kind(u).cost.min(30));
         let gain = match city {
             // One falls after another; the city is won with the last.
@@ -339,14 +359,77 @@ impl BuiltIn2 {
                         / b.foreign[i].len() as f64
             }
             // Outside a city a lost battle takes the whole stack.
+            None if part(1) && obs.closer.as_ref().is_some_and(|c| c.dies_alone) => cost(d),
             None => b.foreign[i].iter().map(|&u| cost(&obs.units[u])).sum(),
+        };
+        // What a lost attack wears down falls to the next, if others stand ready.
+        let worn = if part(4) && city.is_some() && self.ready(obs, a, d) {
+            worn * gain * WEAR
+        } else {
+            0.
         };
         let lost = if k.one_shot {
             cost(a)
         } else {
             (1. - chance) * cost(a)
         };
-        Some((chance * gain - lost, chance))
+        Some((chance * gain + worn - lost, chance))
+    }
+
+    /// Whether others beside `d` can attack it after `a`.
+    fn ready(&self, obs: &Observation, a: &UnitView, d: &UnitView) -> bool {
+        let others = obs.units.iter().filter(|u| {
+            u.owner == obs.civ
+                && u.index != a.index
+                && u.moves_left > 0
+                && self.kind(u).soldier()
+                && self.kind(u).attack > 1
+                && Self::distance(obs, (u.x, u.y), (d.x, d.y)) <= 1
+        });
+        others.count() >= FOLLOWERS
+    }
+
+    /// Keeps in mind who holds the foreign cities in sight.
+    fn remember(&mut self, obs: &Observation, b: &Board) {
+        for c in &obs.cities {
+            if c.owner == obs.civ {
+                self.garrisons.remove(&c.index);
+                continue;
+            }
+            let Some(i) = Self::at(obs, (c.x, c.y)).filter(|&i| !b.foreign[i].is_empty()) else {
+                continue;
+            };
+            let holds = b.foreign[i].iter().map(|&k| &obs.units[k]);
+            let holds = holds.map(|u| (usize::from(u.type_id), u.veteran)).collect();
+            self.garrisons.insert(c.index, holds);
+        }
+    }
+
+    /// What `k` is worth against the garrisons nearest to `at`, as last seen: how surely it wins for its price.
+    fn against(&self, obs: &Observation, k: &Kind, targets: &[&CityView]) -> f64 {
+        let each = targets.iter().map(|c| {
+            let ground = self.ground(obs, Self::at(obs, (c.x, c.y)));
+            let walled = Self::walled(obs, c);
+            let worst = self.garrisons[&c.index].iter().map(|&(t, veteran)| {
+                let d = &self.kinds[t];
+                let defense = Self::holds(d, veteran, ground, walled, true, k);
+                Self::battle(k, d, k.attack * 8, defense, (k.hits, d.hits)).0
+            });
+            worst.fold(1., f64::min)
+        });
+        let chance = each.sum::<f64>() / targets.len() as f64;
+        chance * f64::from(4 + k.moves.min(3)) / (f64::from(k.cost + 1) * (1.2 - chance))
+    }
+
+    fn targets<'a>(&self, obs: &'a Observation, from: &CityView) -> Vec<&'a CityView> {
+        let far = |c: &CityView| Self::distance(obs, (from.x, from.y), (c.x, c.y));
+        let known = obs.cities.iter();
+        let mut known: Vec<_> = known
+            .filter(|c| c.owner != obs.civ && self.garrisons.contains_key(&c.index))
+            .collect();
+        known.sort_by_key(|c| (far(c), c.index));
+        known.truncate(TARGETS);
+        known
     }
 
     fn points(&self, obs: &Observation, c: &CityView) -> f64 {
@@ -452,7 +535,28 @@ impl BuiltIn2 {
             .map(|(t, _)| t)
     }
 
-    fn army_type(&self, obs: &Observation) -> Option<usize> {
+    fn army_type(&self, obs: &Observation, from: &CityView) -> Option<usize> {
+        let types = self.kinds.iter().enumerate();
+        let able = types.filter(|(t, k)| {
+            k.soldier() && k.attack > 1 && !k.one_shot && self.base.base.base.buildable(obs, *t)
+        });
+        let targets = self.targets(obs, from);
+        if part(2) && !targets.is_empty() {
+            let able: Vec<_> = able
+                .map(|(t, k)| (self.against(obs, k, &targets), t))
+                .collect();
+            let best = able
+                .iter()
+                .max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)))?;
+            if best.0 > 0. {
+                return Some(best.1);
+            }
+            return self.army_type_at_large(obs);
+        }
+        self.army_type_at_large(obs)
+    }
+
+    fn army_type_at_large(&self, obs: &Observation) -> Option<usize> {
         let types = self.kinds.iter().enumerate();
         let able = types.filter(|(t, k)| {
             k.soldier() && k.attack > 1 && !k.one_shot && self.base.base.base.buildable(obs, *t)
@@ -505,7 +609,7 @@ impl BuiltIn2 {
             wants.max_by_key(|&(short, front, c)| (short, std::cmp::Reverse((front, c.index))))?;
         let city = c.index;
         let item = match short {
-            0 => self.army_type(obs),
+            0 => self.army_type(obs, c),
             _ => self.guard_type(obs),
         };
         let item = item.map(|t| t as i8);
@@ -875,6 +979,7 @@ impl Player for BuiltIn2 {
         let order = self.others(obs);
         if order == Order::EndTurn {
             // Last, when it is known where soldiers are missing.
+            self.remember(obs, &b);
             if let Some(order) = self.purchase(obs, &b) {
                 return order;
             }

@@ -115,10 +115,10 @@ fn an_attack_is_weighed_by_its_chance_and_by_what_falls() {
     let mut obs = field(&rules);
     obs.units = vec![unit(0, 1, 10, 8), unit(1, 2, 12, 8)];
     let ai = bot(&rules);
-    let even = ai.chance(&obs, &obs.units[0], &obs.units[1], None);
+    let even = ai.chance(&obs, &obs.units[0], &obs.units[1], None).0;
     assert!((0.5..1.).contains(&even), "{even}");
     let hold = city(5, 2, 12, 8);
-    assert!(ai.chance(&obs, &obs.units[0], &obs.units[1], Some(&hold)) < even);
+    assert!(ai.chance(&obs, &obs.units[0], &obs.units[1], Some(&hold)).0 < even);
     let worth = |obs: &Observation| {
         let at = obs.index(12, 8).unwrap();
         ai.worth(obs, &BuiltIn2::board(obs), &obs.units[0], at)
@@ -146,14 +146,17 @@ fn the_chance_is_that_of_the_battles_fought() {
         wonder7: false,
     };
     let mut rand = crate::combat::CrtRand::new(1);
-    let (attack, defense) = (ai.kind(a).attack * 8, ai.strength(&obs, d, None, None));
+    let (attack, defense) = (
+        ai.kind(a).attack * 8,
+        ai.strength(&obs, d, None, ai.kind(a)),
+    );
     let won = (0..4000)
         .filter(|_| {
             let (a, d) = (side(attack, ai.kind(a)), side(defense, ai.kind(d)));
             crate::combat::resolve(&mut rand, a, d, false).attacker_won
         })
         .count();
-    let chance = ai.chance(&obs, a, d, None);
+    let chance = ai.chance(&obs, a, d, None).0;
     assert!(
         (chance - won as f64 / 4000.).abs() < 0.03,
         "{chance} and {won}"

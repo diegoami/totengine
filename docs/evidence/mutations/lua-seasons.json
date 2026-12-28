@@ -1,7 +1,7 @@
 [
   [
     "words lead nowhere",
-    "            self.due = Some(part);",
+    "            self.due = Some((part, BY_WORD + part));",
     "            let _ = part;"
   ],
   [

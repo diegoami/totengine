@@ -232,11 +232,16 @@ fn a_click_opens_a_long_message_whole() {
             y: y + h - 20.,
         },
     );
-    let Some(Modal::Notice { lines, .. }) = &c.modal else {
+    let Some(Modal::Reading(reading)) = &c.modal else {
         panic!("{}", c.status);
     };
+    let page = reading.page().unwrap();
+    assert!(page.title.ends_with(" · message 2 of 2"), "{}", page.title);
+    let lines = &page.lines;
     assert!(lines.join(" ").ends_with("They will not go."), "{lines:?}");
-    key(&mut c, "Enter");
+    key(&mut c, "ArrowLeft");
+    assert_eq!(page_of(&c).1, "A short word.");
+    key(&mut c, "Escape");
     assert_eq!(c.chronicle.looked_at(), None, "a key takes the mark away");
     let px = c.pan.0 + f64::from(city.x) * 32. * c.zoom;
     let (mx, _, mw, _) = c.map_rect();
@@ -318,4 +323,137 @@ fn the_list_accounts_for_every_lost_city_of_fall_of_rome() {
         .filter(|l| l.contains("lost,") || l.ends_with("lost"));
     let words = format!("{} cit", lost.len());
     assert!(sum.into_iter().any(|l| l.contains(&words)), "{there:#?}");
+}
+
+/// The title and the first line of the page that is read.
+fn page_of(c: &Client) -> (String, String) {
+    let Some(Modal::Reading(reading)) = &c.modal else {
+        panic!("nothing is read: {}", c.status);
+    };
+    let page = reading.page().unwrap();
+    (page.title.clone(), page.lines[0].clone())
+}
+
+/// A scenario that has just begun and has told `texts`, with its first choice open.
+fn begun(f: &Fixture, texts: &[&str]) -> Client {
+    let mut c = f.client();
+    button(&mut c, "Start game");
+    assert!(matches!(c.modal, Some(Modal::Research)), "{}", c.status);
+    c.chronicle = Default::default();
+    let v = c.view().unwrap();
+    for text in texts {
+        c.list_event(&v, text);
+    }
+    c.opening = true;
+    c.read_the_opening(&v);
+    c
+}
+
+/// The opening's texts come once, all of them, before the first choice; its buttons stay at one place.
+#[test]
+fn a_long_opening_is_read_before_the_first_choice() {
+    let f = Fixture::new();
+    let long = "The tribes gather beyond the river. ".repeat(6);
+    let endless = "Nobody knows what they will do next. ".repeat(40);
+    let mut c = begun(&f, &["To the players.", &long, &endless]);
+    let before = c.checkpoint().unwrap();
+    let labels = |c: &Client| -> Vec<String> {
+        let all = c.buttons().into_iter();
+        all.map(|b| b.label).collect()
+    };
+    assert!(page_of(&c).0.ends_with(" · message 1 of 3"));
+    assert_eq!(labels(&c), ["Next [Enter]", "Close [Esc]"]);
+    let foot = c.buttons()[0].y;
+    key(&mut c, "Enter");
+    assert!(page_of(&c).1.starts_with("The tribes gather"));
+    assert_eq!(labels(&c), ["Next [Enter]", "Back [←]", "Close [Esc]"]);
+    assert_eq!(c.buttons()[0].y, foot);
+    // By the button too, from the keyboard.
+    key(&mut c, "Tab");
+    key(&mut c, "Enter");
+    assert!(page_of(&c).0.ends_with("1 of 3"));
+    button(&mut c, "Next");
+    // One that is too long for the box has all its words on several pages.
+    let mut words = String::new();
+    let mut pages = 0;
+    loop {
+        key(&mut c, "Enter");
+        let Some(Modal::Reading(reading)) = &c.modal else {
+            break;
+        };
+        let page = reading.page().unwrap();
+        pages += 1;
+        let title = format!("message 3 of 3, page {pages} of 2");
+        assert!(page.title.ends_with(&title), "{}", page.title);
+        words += &(page.lines.join(" ") + " ");
+    }
+    assert_eq!((pages, words.trim_end()), (2, endless.trim_end()));
+    assert!(matches!(c.modal, Some(Modal::Research)), "{}", c.status);
+    // Once is enough.
+    let v = c.view().unwrap();
+    c.read_the_opening(&v);
+    assert!(matches!(c.modal, Some(Modal::Research)));
+    assert_eq!(c.checkpoint().unwrap(), before, "presentation only");
+
+    let mut c = begun(&f, &[&long]);
+    assert!(!page_of(&c).0.contains("message"));
+    assert_eq!(labels(&c), ["Close [Enter]"]);
+    key(&mut c, "Escape");
+    assert!(matches!(c.modal, Some(Modal::Research)), "the choice comes");
+}
+
+/// What the list has room for opens nothing, nor does a game without the list.
+#[test]
+fn a_short_opening_stays_in_the_list() {
+    let f = Fixture::new();
+    let c = begun(&f, &["To the players.", "The tribes gather."]);
+    assert!(matches!(c.modal, Some(Modal::Research)));
+    assert!(!c.opening);
+    let mut c = f.client();
+    unlisted(&mut c);
+    button(&mut c, "Start game");
+    let v = c.view().unwrap();
+    c.list_event(&v, &"The tribes gather beyond the river. ".repeat(6));
+    c.opening = true;
+    c.read_the_opening(&v);
+    assert!(matches!(c.modal, Some(Modal::Research)));
+}
+
+/// An entry that is cut says that there is more, inside the column; one that opens nothing does not.
+#[test]
+fn a_cut_entry_says_that_there_is_more() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    c.chronicle = Default::default();
+    let v = c.view().unwrap();
+    c.list_event(&v, "A short word.");
+    c.list_event(&v, &"The tribes gather beyond the river. ".repeat(6));
+    let (x, _, w, _) = c.list_rect_for_tests().unwrap();
+    let mut draws = Vec::new();
+    c.list_draw(&mut draws);
+    let more: Vec<_> = (draws.iter())
+        .filter_map(|d| match d {
+            Draw::Words { x, parts, .. } if parts.iter().any(|p| p.text == "more") => {
+                Some((*x, parts.clone()))
+            }
+            _ => None,
+        })
+        .collect();
+    let [(from, parts)] = &more[..] else {
+        panic!("{more:?}");
+    };
+    let last = parts.last().unwrap();
+    assert_eq!(
+        (last.text.as_str(), last.color.as_str()),
+        ("more", style::GOLD)
+    );
+    let long: f64 = (parts.iter())
+        .map(|p| style::letters_width(&p.text, 15))
+        .sum();
+    assert!(from + long * 1.06 <= x + w - 8., "{parts:?}");
+    assert!(
+        long * 1.06 > 60.,
+        "only as many words go as must: {parts:?}"
+    );
 }

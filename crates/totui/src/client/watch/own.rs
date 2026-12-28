@@ -7,7 +7,7 @@
 
 use engine::human::{Dispatch, Notice, Seen, Work};
 
-use super::list::{coloured, of, plain, Item, Sign};
+use super::list::{coloured, of, plain, Item, Sign, Texts};
 use super::show::{
     card_lines, dated, list_the_others, Beat, Event, EventKind, Fight, Listed, Town,
 };
@@ -342,7 +342,7 @@ impl Client {
     }
 
     /// A click on an entry of the person's own list: its place, and all of its words where the list cut them.
-    pub(super) fn open_entry(&mut self, at: Option<(u16, u16)>, whole: Option<String>) {
+    pub(super) fn open_entry(&mut self, at: Option<(u16, u16)>, whole: Option<Texts>) {
         // Entries have the places of all maps.
         let at = at.map(engine::several_maps::split);
         if let Some((map, (x, y))) = at {
@@ -358,11 +358,8 @@ impl Client {
                 self.center_on(x, y);
             }
         }
-        if let Some(words) = whole {
-            self.open(Modal::Notice {
-                title: "Message",
-                lines: event_box_lines(&words),
-            });
+        if let Some((when, texts, first)) = whole {
+            self.read(&when, &texts, first);
         }
     }
 }

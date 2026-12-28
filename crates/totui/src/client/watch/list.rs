@@ -70,6 +70,11 @@ impl Item {
         }
     }
 
+    /// Words of the scenario's author, not of the game about one civ.
+    fn author_s(&self) -> bool {
+        self.sign == Sign::Event && self.civ.is_none() && self.whole.is_some()
+    }
+
     pub(super) fn decide(&mut self) {
         if let Some((civ, parts)) = self.then.take() {
             (self.civ, self.parts) = (Some(civ), parts);
@@ -126,6 +131,21 @@ impl Chronicle {
         if let Some(e) = open.into_iter().find(|e| e.item.then.is_some()) {
             e.item.decide();
         }
+    }
+
+    /// All the words of an entry, counted from the newest; an author's with the others of that turn.
+    fn texts_with(&self, n: usize) -> Option<Texts> {
+        let at = self.entries.len().checked_sub(n + 1)?;
+        let entry = self.entries.get(at)?;
+        let whole = entry.item.whole.clone()?;
+        if !entry.item.author_s() {
+            return Some((entry.turn.clone(), vec![whole], 0));
+        }
+        let told = self.entries.iter().enumerate();
+        let told = told.filter(|(_, e)| e.turn == entry.turn && e.item.author_s());
+        let first = told.clone().take_while(|(i, _)| *i < at).count();
+        let texts = told.filter_map(|(_, e)| e.item.whole.clone()).collect();
+        Some((entry.turn.clone(), texts, first))
     }
 
     /// Back in the game by so many entries, or forward.
@@ -203,6 +223,43 @@ pub(in crate::client) fn coloured(words: &str, names: &[(String, u8)]) -> Vec<Pa
     out
 }
 
+/// A turn's heading, its texts in their order, and which of them is meant.
+pub(in crate::client) type Texts = (String, Vec<String>, usize);
+
+/// An entry's words as lines, and whether some are left out. `more` says so where a click opens all of them.
+fn entry_lines(parts: &[Part], room: f64, more: bool) -> (Vec<Vec<Part>>, bool) {
+    let mut lines = style::wrap_parts(parts, SIZE, room);
+    if lines.len() <= MOST_LINES {
+        return (lines, false);
+    }
+    lines.truncate(MOST_LINES);
+    let Some(last) = lines.last_mut() else {
+        return (lines, true);
+    };
+    if !more {
+        if let Some(part) = last.last_mut() {
+            part.text.push('…');
+        }
+        return (lines, true);
+    }
+    let end = [plain("… "), Part::new("more", style::GOLD)];
+    let width = |parts: &[Part]| -> f64 {
+        let widths = parts.iter().map(|p| style::letters_width(&p.text, SIZE));
+        widths.sum::<f64>() * 1.06
+    };
+    // Whole words go until the end has room.
+    while width(last) + width(&end) > room {
+        let Some(part) = last.last_mut() else { break };
+        let kept = part.text.trim_end().rfind(' ').map_or(0, |i| i + 1);
+        part.text.truncate(kept);
+        if kept == 0 {
+            last.pop();
+        }
+    }
+    last.extend(end);
+    (lines, true)
+}
+
 /// One thing in the column, from its top.
 struct Row<'a> {
     y: f64,
@@ -210,6 +267,7 @@ struct Row<'a> {
     /// Counted from the newest; `None` for a turn's heading.
     entry: Option<(usize, &'a Entry)>,
     lines: Vec<Vec<Part>>,
+    cut: bool,
     turn: &'a str,
 }
 
@@ -262,13 +320,8 @@ impl Client {
         let mut y = top + high - if list.back > 0 { LINE + 4. } else { 2. };
         let shown = list.entries.iter().rev().enumerate().skip(list.back);
         for (n, entry) in shown {
-            let mut lines = style::wrap_parts(&entry.item.parts, SIZE, wide - INDENT - 10.);
-            if lines.len() > MOST_LINES {
-                lines.truncate(MOST_LINES);
-                if let Some(last) = lines.last_mut().and_then(|l| l.last_mut()) {
-                    last.text.push('…');
-                }
-            }
+            let more = entry.item.whole.is_some() && !self.watching();
+            let (lines, cut) = entry_lines(&entry.item.parts, wide - INDENT - 10., more);
             let h = LINE * lines.len() as f64 + GAP;
             let earlier = list.entries.len().checked_sub(n + 2);
             let first = earlier.is_none_or(|i| list.entries[i].turn != entry.turn);
@@ -289,6 +342,7 @@ impl Client {
                             h: HEADING,
                             entry: None,
                             lines: Vec::new(),
+                            cut: false,
                             turn,
                         });
                     }
@@ -301,6 +355,7 @@ impl Client {
                 h,
                 entry: Some((n, entry)),
                 lines,
+                cut,
                 turn: &entry.turn,
             });
             if first {
@@ -310,6 +365,7 @@ impl Client {
                     h: HEADING,
                     entry: None,
                     lines: Vec::new(),
+                    cut: false,
                     turn: &entry.turn,
                 });
             }
@@ -365,6 +421,16 @@ impl Client {
         }
     }
 
+    /// The texts of a scenario's opening, if one of them is cut.
+    pub(in crate::client) fn cut_opening(&self) -> Option<(String, Vec<String>)> {
+        let room = self.list_rect()?.2 - INDENT - 10.;
+        let texts = || (self.chronicle.entries.iter()).filter(|e| e.item.author_s());
+        let cut = |e: &Entry| entry_lines(&e.item.parts, room, true).1;
+        let first = texts().find(|e| cut(e))?;
+        let whole = texts().filter_map(|e| e.item.whole.clone());
+        Some((first.turn.clone(), whole.collect()))
+    }
+
     fn on_list(&self, x: f64, y: f64) -> bool {
         self.list_rect()
             .is_some_and(|(lx, ly, w, h)| (lx..lx + w).contains(&x) && (ly..ly + h).contains(&y))
@@ -377,9 +443,7 @@ impl Client {
         }
         let hit = self.list_rows().into_iter().find_map(|r| {
             let (n, entry) = r.entry.filter(|_| (r.y..r.y + r.h).contains(&y))?;
-            let cut = r.lines.last().and_then(|l| l.last());
-            let cut = cut.is_some_and(|p| p.text.ends_with('…'));
-            let whole = entry.item.whole.clone().filter(|_| cut);
+            let whole = r.cut.then(|| self.chronicle.texts_with(n)).flatten();
             Some((n, entry.item.at, whole))
         });
         let Some((n, at, whole)) = hit else {

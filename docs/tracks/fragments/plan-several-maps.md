@@ -208,9 +208,9 @@ What a person has in a game on several maps:
 * **The start box** has "Maps: all 4", chosen already where `scenario::has_all_maps` says yes: Midgard, and saves of fantasy games. Recorded games stay on the first map. The destination box is a small one.
 * **Region maps** (`region.rs`): a walk builds the part of its own map alone. Barbarians had built all four for each step, 74 % of the time of a game on four maps.
 
-| Midgard, seven bots alike, no events, turn 1 to 45 | |
+| Midgard, seven bots alike, no events, turn 1 to 30 | |
 | --- | --- |
-| `builtin-1`, `builtin-2`, seed 4 | every people has five units and two cities or more at home; units of three peoples or more have crossed |
+| `builtin-1`, `builtin-2`, seed 4 | every people has three units and a city or more at home; units of two peoples or more have crossed |
 
 With events, to turn 161 (*engine run*, seeds 3 to 5, `builtin-2`): 60 to 280 crossings; Merfolk and Stygians found cities on the surface, Buteos come down when the clouds are known. At turn 150 the scenario's own story thins out the surface. Speed: 20 to 22 s for 140 turns, against 4 to 5 s on the first map alone; loading a person's game costs as much.
 

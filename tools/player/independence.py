@@ -36,6 +36,7 @@ class British(Purse):
     HERO = True
     ROSTER = (3, 2)    # men in a town with three points, and with one
     rivers = True
+    HOME = 99           # men without a task go home from the open when an enemy town is this near
     OVER = 0.7          # the battle for New York in the head: from here on the army crosses
     EARLY = 0.4         # odds for the storm of New York on the first two days
     NEVER_REST = False  # convoys go to Brooklyn until New York is ours
@@ -427,6 +428,32 @@ class British(Purse):
             return [[h] + rest[:9]] + ([rest[9:]] if rest[9:] else [])
         return super().groups(army)
 
+    def homeward(self):
+        """Evening: whoever has no task and stands in the open goes to the nearest town of ours; if none can be reached at all,
+        away from the enemy's towns, onto the strongest ground."""
+        self.blocked = set()
+        busy = self.marching_all() | set(self.posted)
+        camp = {(57, 45)} if self.foreign_city_at(NEW_YORK) else set()
+        theirs = [self.at(c) for c in self.state["seen_cities"] if c["owner"] in (3, 5)]
+        for u in list(self.units):
+            u, p = self.unit(u["index"]), self.at(u)
+            if not u or u["index"] in busy or not self.fighter(u) or self.kind(u)["domain"] != LAND or u["moves_left"] <= 0 or self.kind(u)["move"] <= 0 \
+                    or self.city_at(p) or p in camp or self.terrain(p) == OCEAN or u["name"] in ("C. Cornwallis", "Home Forces") or self.kind(u)["cost"] <= 1:
+                continue
+            danger = min((self.apart(q, p) for q in theirs), default=99)
+            if danger > self.HOME:
+                continue
+            way, _ = self.field(LAND, p, 12 * self.parts)
+            homes = [self.at(c) for c in self.cities if self.at(c) in way]
+            if homes:
+                self.go(u, min(homes, key=lambda q: way[q]))
+            elif danger <= 2:
+                reach, _ = self.field(LAND, p, u["moves_left"])
+                spots = [q for q in reach if not self.foes_at(q) and not self.foreign_city_at(q)]
+                if spots:
+                    self.go(u, max(spots, key=lambda q: (min(min(self.apart(t, q) for t in theirs), 3), self.ground(q), -reach[q])))
+        self.look()
+
     # The roster.
 
     def roster(self):
@@ -651,6 +678,8 @@ class British(Purse):
                     and u["index"] not in {g["index"] for g in self.guards(self.at(u))}:
                 self.go(u, HALIFAX)
         self.strikes()
+        if self.HOME:
+            self.homeward()
         self.quiet()
 
 

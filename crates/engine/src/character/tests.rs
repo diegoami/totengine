@@ -47,6 +47,9 @@ fn a_sheet_is_read_or_refused_with_its_line() {
         ("1 sells", "no such setting"),
         ("1 sells 4 1", "line 3"),
         ("1 sells 35", "line 3"),
+        ("1 road", "no such setting"),
+        ("1 road 1 2 3 4 5 6 7 8 9", "no such setting"),
+        ("1 road 3 255", "line 3"),
     ] {
         let told = sheet(bad).unwrap_err();
         assert!(told.contains(why), "{bad}: {told}");
@@ -76,6 +79,9 @@ fn a_plan_is_read_from_its_lines() {
     let s = sheet("1 pays 600\n1 sells 2 34").unwrap();
     let plan = s.cast.of(1).plan.unwrap();
     assert_eq!((plan.pays, plan.sells), (600, 1 << 2 | 1 << 34));
+    let s = sheet("1 road 27 0 58").unwrap();
+    assert_eq!(s.cast.of(1).plan.unwrap().cities(), [27, 0, 58]);
+    assert_eq!(Plan::default().cities(), [0; 0]);
     // One of zeros is a plan and leaves no mark in the checksum; another does.
     let zeros = sheet("1 purse 0\n1 envoys 0").unwrap().cast;
     assert!(zeros.has(1) && zeros.digest().is_none());
@@ -382,6 +388,15 @@ impl Player for Ends {
     fn fresh(&self) -> Box<dyn Player> {
         Box::new(Ends)
     }
+}
+
+/// With a road the seat is `builtin-2`'s, without one the ported AI's.
+#[test]
+fn a_road_has_the_seat_played_by_our_own_army() {
+    let plan = |lines: &str| sheet(lines).unwrap().cast.of(1).plan.unwrap();
+    let army = |lines: &str| layer::army(&plan(lines), &rules(), 1, 1).unwrap();
+    assert!(army("1 purse 1").is_none());
+    assert!(army("1 road 3").unwrap().looks_closer());
 }
 
 /// The skills come first, one after the other, every turn anew; then the ported AI has the turn.

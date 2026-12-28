@@ -475,6 +475,7 @@ when a later fix added breakages.
 | `crowded-city-mood.json` | `crates/engine/src/happiness.rs` | `native_crowded_city` | 2 |
 | `small-sounds.json` | `crates/totui/src/client/sound.rs` | `-p totui --lib`, see the fragment | 4 |
 | `start-box-words.json` | `crates/totui/src/resources/intro.rs` | `start_box` (`-p totui --lib`) | 5 |
+| `builtin-2-road.json` | `crates/engine/src/ai/second/road.rs` | `road` | 7 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

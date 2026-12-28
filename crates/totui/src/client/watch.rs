@@ -24,8 +24,8 @@ mod show;
 mod tests;
 
 pub(super) use draw::{color, edge, ink, letters, plate};
-pub(super) use list::Chronicle;
 use list::Told;
+pub(super) use list::{coloured, Chronicle};
 use show::{Show, Side};
 
 pub(super) const LIST_WIDE: f64 = list::WIDE;

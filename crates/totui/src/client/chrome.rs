@@ -323,6 +323,13 @@ impl Client {
             };
             entry(label, key, action)
         };
+        if self.menu_over_question() {
+            // The question is asked again when the box for the name closes.
+            return vec![
+                item("&Save Game", "", Action::Save),
+                item("&Load Game", "", Action::Load),
+            ];
+        }
         match m {
             0 => vec![
                 item("&Save Game", "Ctrl+S", Action::Save),
@@ -533,6 +540,9 @@ impl Client {
     /// (the menu closes first, so a shortcut still does what it always did).
     pub(super) fn menu_key(&mut self, key: &str) -> Option<Result<(), String>> {
         let m = self.menu?;
+        if self.menu_over_question() && matches!(key, "ArrowLeft" | "ArrowRight") {
+            return Some(Ok(()));
+        }
         let rows = self.menu_items(m).len();
         match key {
             "ArrowLeft" | "ArrowRight" => {
@@ -638,7 +648,7 @@ impl Client {
         for (m, title) in MENUS.iter().enumerate() {
             let on = self.menu == Some(m) || matches!(focused, Some(Action::Menu(f)) if *f == m);
             // Over a dialog or the city window the titles are inert, and look it.
-            let idle = if self.map_surface() {
+            let idle = if self.map_surface() || m == 0 && self.menu_over_question() {
                 style::MENU_TEXT
             } else {
                 style::MENU_DISABLED

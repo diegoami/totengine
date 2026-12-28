@@ -1,3 +1,4 @@
+mod asking;
 mod emissary;
 mod jump;
 mod marks;
@@ -523,6 +524,20 @@ fn open_city(c: &mut Client) {
         input(c, i);
     }
     assert!(c.city_open, "the city window opens: {}", c.status);
+}
+/// Save Game in the Game menu, which opens over a question that must be answered; no other menu does.
+pub(super) fn save_from_menu(c: &mut Client) {
+    let menus = c
+        .buttons()
+        .into_iter()
+        .filter(|b| matches!(b.action, Action::Menu(_)));
+    assert_eq!(menus.count(), 1, "{}", c.status);
+    key(c, "F10");
+    assert_eq!(c.menu, Some(0));
+    key(c, "ArrowRight");
+    assert_eq!(c.menu, Some(0));
+    button(c, "Save Game");
+    assert!(matches!(c.modal, Some(Modal::Save)), "{}", c.status);
 }
 /// Opens menu `m` by clicking its title and clicks entry `row`.
 fn menu_entry(c: &mut Client, m: usize, row: usize) {
@@ -3751,7 +3766,10 @@ pub(super) fn title(c: &Client) -> serde_json::Value {
         .draws
         .iter()
         .find_map(|d| match d {
-            Draw::Text { y, text, size, .. } if (*y, *size) == (125., style::TYPE_TITLE) => {
+            // A question's small box has its title where the box is.
+            Draw::Text { y, text, size, .. }
+                if *size == style::TYPE_TITLE && (*y == 125. || c.asks()) =>
+            {
                 Some(text.clone().into())
             }
             _ => None,
@@ -6048,7 +6066,8 @@ fn the_barbarians_ask_a_ransom_for_eburacum_and_lindum() {
             panic!("no decision");
         };
         assert_eq!(gold, wanted);
-        let shown = texts_of(c).join("\n");
+        let shown = texts_of(c).join(" ");
+        let shown = shown.split_whitespace().collect::<Vec<_>>().join(" ");
         for words in [
             "Defense Minister".to_string(),
             format!("The leader of the Barbarian {tribe} has sent us"),
@@ -11457,6 +11476,7 @@ fn texts_of(c: &Client) -> Vec<String> {
         .into_iter()
         .filter_map(|d| match d {
             Draw::Text { text, .. } => Some(text),
+            Draw::Words { parts, .. } => Some(parts.into_iter().map(|p| p.text).collect()),
             _ => None,
         })
         .collect()
@@ -12470,7 +12490,7 @@ fn a_long_move_box_survives_a_save_and_a_reload() {
     c.order(Command::GoTo { unit, to }).unwrap();
     key(&mut c, "Enter");
     assert_long_move_box(&c, unit, LONG_MOVE_OURS);
-    button(&mut c, "Save pending");
+    save_from_menu(&mut c);
     edit(&mut c, "on-the-rails");
     key(&mut c, "Enter");
     assert_long_move_box(&c, unit, LONG_MOVE_OURS);

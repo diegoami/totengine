@@ -837,6 +837,20 @@ impl Client {
         ));
     }
 
+    pub(super) fn revolution_lines(&self) -> Vec<String> {
+        let turn = self.view().and_then(|v| v.revolution_choice_turn);
+        let when = turn.map_or_else(
+            || "when Anarchy ends".to_string(),
+            |t| format!("on turn {t}"),
+        );
+        vec![
+            "Overthrow your government?".into(),
+            "Anarchy begins at once: each rate is limited to 60%.".into(),
+            format!("You will choose a new government {when}."),
+            "Until then play continues under Anarchy.".into(),
+        ]
+    }
+
     pub(super) fn route_draws(&self, modal: &Modal, draws: &mut Vec<Draw>) {
         // Settings also opens from the setup screen, before any game exists.
         if matches!(modal, Modal::Settings) {
@@ -1027,46 +1041,9 @@ impl Client {
                     );
                 }
             }
-            Modal::Revolution => {
-                let when = v.revolution_choice_turn.map_or_else(
-                    || "when Anarchy ends".to_string(),
-                    |t| format!("on turn {t}"),
-                );
-                for (i, s) in [
-                    "Overthrow your government?".to_string(),
-                    "Anarchy begins at once: each rate is limited to 60%.".to_string(),
-                    format!("You will choose a new government {when}."),
-                    "Until then play continues under Anarchy.".to_string(),
-                    "Enter confirms · Esc cancels without any change.".to_string(),
-                ]
-                .iter()
-                .enumerate()
-                {
-                    line(
-                        draws,
-                        190. + i as f64 * 40.,
-                        s,
-                        style::TYPE_BODY,
-                        style::TEXT,
-                    );
-                }
-            }
             Modal::Help => help_draws(draws),
             Modal::Messages => self.message_draws(draws),
             Modal::Settings | Modal::Options => {}
-            Modal::Notice { lines, .. } => {
-                // Long scenario event boxes (#326) use a tighter step.
-                let step = if lines.len() > 8 { 26. } else { 40. };
-                for (i, s) in lines.iter().enumerate() {
-                    line(
-                        draws,
-                        190. + i as f64 * step,
-                        s,
-                        style::TYPE_BODY,
-                        style::TEXT,
-                    );
-                }
-            }
             Modal::Government { .. } => {
                 line(
                     draws,

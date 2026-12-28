@@ -1,0 +1,37 @@
+[
+  [
+    "the unit is hidden",
+    "let corners = [(left, low), (right, low), (left, top), (right, top)];",
+    "let corners = [(left, low)];"
+  ],
+  [
+    "as large as ever",
+    "TITLE_H + LINE * self.lines.len() as f64 + 14. + BUTTON_H + EDGE",
+    "TITLE_H + LINE * 20. + 14. + BUTTON_H + EDGE"
+  ],
+  [
+    "a message has two answers",
+    "Action::Cancel => !told,",
+    "Action::Cancel => true,"
+  ],
+  [
+    "the other menus open too",
+    "matches!(b.action, Action::Menu(0) | Action::MenuItem(0, _))",
+    "matches!(b.action, Action::Menu(_) | Action::MenuItem(..))"
+  ],
+  [
+    "a menu over every question",
+    "Some(Modal::LongMove { .. } | Modal::Ransom { .. } | Modal::Emissary { .. })",
+    "Some(_)"
+  ],
+  [
+    "names without colour",
+    "                &coloured(&line, &names),",
+    "                &coloured(&line, &[]),"
+  ],
+  [
+    "the buttons beside the box",
+    "b.x = x - self.dx() + EDGE",
+    "b.x = x + EDGE + 40."
+  ]
+]

@@ -1,4 +1,5 @@
 //! One controller, filtered presentation and persistence for both native adapters.
+mod asking;
 mod atlas;
 pub mod browser;
 mod chrome;
@@ -2290,7 +2291,7 @@ impl Client {
         if key == "Alt+Enter" {
             return self.action(Action::FullScreen);
         }
-        if key == "F10" && self.map_surface() {
+        if key == "F10" && (self.map_surface() || self.menu_over_question()) {
             self.menu = Some(0);
             self.menu_row = Some(0);
             return Ok(());
@@ -4981,7 +4982,7 @@ impl Client {
                     Action::Cancel,
                 );
             }
-            return b;
+            return self.asking_buttons(b);
         }
         if self.city_open {
             return self.city_buttons();
@@ -5359,6 +5360,7 @@ impl Client {
             for line in lines {
                 draws.push(text(x + 16., y + 38., line, style::TYPE_SMALL, style::TEXT));
             }
+        } else if self.asking_draw(&mut draws) {
         } else if let Some(modal) = &self.modal {
             style::modal(&mut draws, 180., 105., 664., 550., self.loaded.is_some());
             // Advisors and reports carry the date, as the original's do.
@@ -5511,94 +5513,6 @@ impl Client {
                         ));
                     }
                     Err(why) => draws.push(text(212., 570., why, style::TYPE_SMALL, style::WARN)),
-                }
-            }
-            if let Modal::Purchase { quote, .. } = modal {
-                let lines = [
-                    format!("Buy {}", self.item_name(quote.item)),
-                    format!("Cost: {} gold · treasury: {}", quote.price, quote.treasury),
-                    if quote.treasury >= quote.price {
-                        format!("Treasury after purchase: {}", quote.treasury - quote.price)
-                    } else {
-                        format!(
-                            "Need {} more gold",
-                            i64::from(quote.price) - i64::from(quote.treasury)
-                        )
-                    },
-                    format!("Shields: {} → {}", quote.stored, quote.required),
-                    "The item completes during the next production phase.".into(),
-                    if quote.price > quote.treasury {
-                        "Insufficient treasury. Purchase is unavailable."
-                    } else {
-                        "Confirm to pay and fill the shield box."
-                    }
-                    .into(),
-                ];
-                for (i, line) in lines.iter().enumerate() {
-                    draws.push(text(
-                        212.,
-                        190. + i as f64 * 40.,
-                        line,
-                        style::TYPE_BODY,
-                        style::TEXT,
-                    ));
-                }
-            }
-            if let Modal::Sale { preview, .. } = modal {
-                let q = preview.quote;
-                let a = preview.before;
-                let b = preview.after;
-                let lines = [
-                    format!(
-                        "Sell {} · refund {} gold",
-                        self.item_name(-(q.improvement as i8)),
-                        q.income
-                    ),
-                    format!("Treasury: {} → {}", q.treasury, q.treasury + q.income),
-                    "Removes this city's building and its effects.".into(),
-                    format!(
-                        "Food surplus: {:+} → {:+} · shields: {} → {}",
-                        a.food_surplus, b.food_surplus, a.net_shields, b.net_shields
-                    ),
-                    format!(
-                        "Tax: {} → {} · science: {} → {}",
-                        a.taxes, b.taxes, a.science, b.science
-                    ),
-                    format!(
-                        "Luxury: {} → {} · upkeep: {} → {}",
-                        a.luxuries, b.luxuries, a.upkeep, b.upkeep
-                    ),
-                    format!(
-                        "Happy: {} → {} · unhappy: {} → {}",
-                        a.happy, b.happy, a.unhappy, b.unhappy
-                    ),
-                    "Single-city sale. One improvement sale per turn.".into(),
-                ];
-                for (i, line) in lines.iter().enumerate() {
-                    draws.push(text(
-                        212.,
-                        180. + i as f64 * 40.,
-                        line,
-                        style::TYPE_BODY,
-                        style::TEXT,
-                    ));
-                }
-            }
-            if matches!(
-                modal,
-                Modal::Confirm {
-                    command: Command::Occupy { .. } | Command::OccupySure { .. },
-                    ..
-                }
-            ) {
-                for (i, line) in CAPTURE_EFFECTS.iter().enumerate() {
-                    draws.push(text(
-                        212.,
-                        220. + i as f64 * 30.,
-                        line,
-                        style::TYPE_BODY,
-                        style::TEXT,
-                    ));
                 }
             }
             if matches!(
@@ -5866,6 +5780,61 @@ impl Client {
         let last = last.map_or_else(String::new, |last| format!(" of {last}"));
         format!("{name}: {date}turn {turn}{last}")
     }
+    fn purchase_lines(&self, quote: &engine::city_production::HurryQuote) -> Vec<String> {
+        [
+            format!("Buy {}", self.item_name(quote.item)),
+            format!("Cost: {} gold · treasury: {}", quote.price, quote.treasury),
+            if quote.treasury >= quote.price {
+                format!("Treasury after purchase: {}", quote.treasury - quote.price)
+            } else {
+                format!(
+                    "Need {} more gold",
+                    i64::from(quote.price) - i64::from(quote.treasury)
+                )
+            },
+            format!("Shields: {} → {}", quote.stored, quote.required),
+            "The item completes during the next production phase.".into(),
+            if quote.price > quote.treasury {
+                "Insufficient treasury. Purchase is unavailable."
+            } else {
+                "Confirm to pay and fill the shield box."
+            }
+            .into(),
+        ]
+        .into()
+    }
+
+    fn sale_lines(&self, preview: &engine::city_production::SalePreview) -> Vec<String> {
+        let (q, a, b) = (preview.quote, preview.before, preview.after);
+        [
+            format!(
+                "Sell {} · refund {} gold",
+                self.item_name(-(q.improvement as i8)),
+                q.income
+            ),
+            format!("Treasury: {} → {}", q.treasury, q.treasury + q.income),
+            "Removes this city's building and its effects.".into(),
+            format!(
+                "Food surplus: {:+} → {:+} · shields: {} → {}",
+                a.food_surplus, b.food_surplus, a.net_shields, b.net_shields
+            ),
+            format!(
+                "Tax: {} → {} · science: {} → {}",
+                a.taxes, b.taxes, a.science, b.science
+            ),
+            format!(
+                "Luxury: {} → {} · upkeep: {} → {}",
+                a.luxuries, b.luxuries, a.upkeep, b.upkeep
+            ),
+            format!(
+                "Happy: {} → {} · unhappy: {} → {}",
+                a.happy, b.happy, a.unhappy, b.unhappy
+            ),
+            "Single-city sale. One improvement sale per turn.".into(),
+        ]
+        .into()
+    }
+
     fn feedback(&self) -> String {
         match self.status.as_str() {
             "moved" => "Unit moved".into(),

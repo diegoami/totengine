@@ -170,7 +170,7 @@ pub(super) fn plain(text: impl Into<String>) -> Part {
 }
 
 /// An author's words, with the names of civs and cities in their colours. `names` are the names and their owners.
-pub(super) fn coloured(words: &str, names: &[(String, u8)]) -> Vec<Part> {
+pub(in crate::client) fn coloured(words: &str, names: &[(String, u8)]) -> Vec<Part> {
     let mut out: Vec<Part> = Vec::new();
     let mut between = String::new();
     let (mut at, mut before) = (0, None);

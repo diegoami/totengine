@@ -628,6 +628,16 @@ round do not pollute at all.
 
 ![ToTEngine today — the F1 city status report with the report switcher, one row per city and sorting](manual/screenshots/report-cities.png)
 
+### Questions and boxes
+
+A box opens only where you are asked something, or where you have just done
+something that needs a word. It is as large as its words and stands at a corner
+of the map, clear of the unit or city it is about, with the answers right below.
+Lists and forms (research, production, rates, reports) keep their window. When a
+question must be answered before you go on, as a ransom or an emissary's demand,
+the **Game** menu opens over it (a click, or **F10**) to save or load; a saved
+game asks it again.
+
 ### Messages and help
 
 - **?** (or **Game > Keys**) shows the keyboard help with every

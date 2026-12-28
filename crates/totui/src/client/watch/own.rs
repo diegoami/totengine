@@ -45,7 +45,7 @@ impl Client {
     }
 
     /// Civs and cities by name, for the colours of an author's words.
-    pub(super) fn known_names(&self) -> Vec<(String, u8)> {
+    pub(in crate::client) fn known_names(&self) -> Vec<(String, u8)> {
         let mut names = Vec::new();
         for civ in 0..8 {
             let (plural, adjective) = self.civ_words(civ);

@@ -66,7 +66,7 @@ Begun on 2026-12-28, stands at turn 18 of 120. It is **not finished and not won*
 | 10 to 12 | Prussia is still at peace, so the army waits at its border and heals. Lannes takes Napoli from the English with five shells. The Russians take Ratisbon, which I had covered too weakly. Plunder (200 shields) is disbanded in Lyon and pays half a gun. |
 | 13, August 1806 | **Prussia attacks** and takes Köln, which stood empty; Nürnberg holds. Murat's corps takes Kassel the same day, Lannes' rearguard Taranto. The Emperor rides ahead of his guns and stands alone among five Prussian units; the guns shoot two batteries away and the infantry reaches him at the last moment. |
 | 14 | Six attacks on his square fail. Soult is wounded and goes to France. Mainz lost and retaken. The Prussian army is shot in the open, and **Hanover** falls to three shells. |
-| 15, 16 | The same again before Leipzig: 14 of the 15 first shells there hit. But every regiment on the Emperor's square dies, and after 44 lost units France's recruits are no longer veterans. |
+| 15, 16 | On turn 15 all ten shells hit, before Leipzig and Hanover; on turn 16 four of ten at Leipzig and beside it. But every regiment on the Emperor's square dies, and after 44 lost units France's recruits are no longer veterans. |
 | 17, December | Kutusov takes München, which I had left to one regiment of cavalry and two guns. **Leipzig**: Blücher is beaten by eight shells from the Emperor's square. Brunswick and Köln in the same month. |
 | 18, January 1807 | The Russians take Ulm, which stood empty. 61 towns, 131 units, 404 francs. |
 
@@ -78,5 +78,5 @@ What it taught beyond the learning game:
 4. **Plan the way out before the peace.** The treaty comes at the beginning of the month after the third town has fallen, and gives one month to leave.
 5. **Prussia's war can be prepared.** It came on turn 13. From Nürnberg it is one and a half marches to Leipzig, from Frankfurt one to Kassel and three to Hanover. I did not strike first: the author's briefing forbids entering
    Prussia while peace lasts.
-6. **The infantry must keep up with the guns.** On turns 13 to 17 I lost about two dozen regiments, cavalry and guns, most of them in the open around the Emperor. I had bought too many guns and too little to stand before them.
+6. **The infantry must keep up with the guns.** In the five months from August to December I lost 30 units, many of them in the open around the Emperor. I had bought too many guns and too little to stand before them.
 7. **An empty town is a lost town** (Firenze, Köln, Ulm), and a town with guns alone is nearly one (Ratisbon, München). My worst habit in this game.

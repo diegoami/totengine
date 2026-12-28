@@ -400,4 +400,31 @@ one. Here a person could click such a gun and press `k` again and again, and a p
 Now the clients send the key without a unit then, and the seat refuses `pick` and `key` (`HumanSession::may_be_in_hand`). The engine's commands
 themselves take any unit as before, so saved games replay; no correction number.
 
-Mutations: `lua-in-hand`, `lua-in-hand-engine`, `lua-turn`, `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told`, `as-filed`, `as-filed-file`, `as-filed-rules`, `first-round` in `docs/evidence/mutations`.
+## Slice 12: work on ToTPP's sixteen grounds
+
+Found while playing Caesar: a Detachment could not make a Prepared Site, the only ground an onager shoots from. The author writes `Eee` in
+the irrigation column of Grassland, and the engine knew the original's eleven names alone; it then took the order for watering and asked
+for water. `TOTPP.dll` 0.18.4 has sixteen names (`0x10037450`: the eleven, then `Bbb`, `Ccc`, `Ddd`, `Eee`, `Fff`) and puts them into the
+table that the loader of the Rules compares with (`0x1001d140`, *static*). So the five name the grounds 11 to 15, and those grounds have
+rows of their own.
+
+**Here**, with the correction 2147483648 (`terrain_work::ALL_GROUNDS`): on a map whose Rules have sixteen grounds all of them are worked on, by
+their own columns, and the names are known, for people and for all computer players. A result that is a ground changes the land without
+asking for water, as the original's rule for forests does (*native probe*, `tools/terrain_work_check.py`). It is asked for where the Rules have more
+than eleven grounds: Caesar, Napoléon, Hannibal and Warring States among those looked at. Only Caesar (Grassland, all three columns) and the fourth
+map of Warring States name one of the five; elsewhere it is the work on the further grounds that is new. Older games go on as they began.
+
+Held against the original with ToTPP's own patch for more grounds (`tools/totpp_work_check.py`, *native probe*, 1,680 contexts over a drawn table of
+sixteen grounds, `docs/evidence/totpp-work-vectors.txt`): every refusal, every number of turns and every tile is the same. One thing is left as it was:
+where the column for transformation says "no", the original takes the order from Engineers and ends with ground 15, whatever that is;
+here the land stays as it is. `NumberOfTerrainTypes` of twelve to fifteen counts as well (`Rules::grounds_in`).
+
+Watched games before and after, one seed each, all civs by `original-units-1`, `builtin-1` or `builtin-2`: Hannibal over 60 turns goes step for
+step as before, so do Constantine, Korea and 1200 BC over 40, and Caesar and Napoléon with the two built-in players. Only with
+`original-units-1` two games go another way: Caesar (54,825 steps instead of 38,752 by turn 41) and Napoléon (over on turn 21 instead of 20).
+
+[Caesar by hand](../../play/caesar/diary.md): five games begun, none won yet; 32 points at best, 50 needed.
+
+Not looked at: whether ToTPP's grounds 11 to 15 count in the computer's own choice of what to work on; ours reads their rows as it does the others.
+
+Mutations: `all-grounds`, `all-grounds-game`, `lua-in-hand`, `lua-in-hand-engine`, `lua-turn`, `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes`, `lua-seasons`, `lua-seasons-told`, `as-filed`, `as-filed-file`, `as-filed-rules`, `first-round` in `docs/evidence/mutations`.

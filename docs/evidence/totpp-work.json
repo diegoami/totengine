@@ -1,0 +1,7 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "library_sha256": "f92c67b1c3e232330fa093328713970f88ca65011a68215da8394bbf12c9e5a3",
+  "cases": 1680,
+  "vectors_sha256": "4ad22084e2311a9e98ae566f57bc0ce162f2b3d29832aaa5c0c9ebf8079fafb9",
+  "scope": "Work on ToTPP's sixteen grounds: the human job command and the per-turn progress of `tools/terrain_work_check.py`, with\nthe library's own patch for more grounds in place.\n\n`tools/totpp_library.py` maps TOTPP.dll (0.18.4) beside the unpatched civ2.bak; its start-up and its installer move the\ntables of the grounds, and the table of this probe is written where they lie then: sixteen rows of our own, drawn, in the\nloader's layout, in which every column names any of the sixteen grounds, \"no\" or \"yes\". Everything else is as in the other\nprobe. The names of the columns are not run here: which name is which ground is the order of the library's own list at\n0x10037450 (static).\n\nA ground whose column for transformation says \"no\" is left out, but for the sea, which refuses the command: natively the\ncommand is taken all the same, and the -1 is put into the tile, which makes it ground 15 whatever it was (seen here)."
+}

@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use engine::combat::CrtRand;
 use engine::scripts::{ScriptFiles, ScriptNews, ScriptQuestion};
@@ -20,7 +21,12 @@ pub const ALLOWANCE: u64 = 1_000_000_000;
 /// The most memory of a script.
 const MEMORY: usize = 512 * 1024 * 1024;
 /// How often the count is looked at.
-const EVERY: u32 = 10_000;
+const EVERY: u32 = 1_000;
+/// The emergency stop: as many seconds one call from the game may take. Lua's operators can take long over a text of many
+/// megabytes in one instruction, and nothing can be charged for them. This is not the same on every machine, so a saved
+/// game in which it came to that may not come out the same: no honest scenario comes near it. A build without
+/// optimization is some ten times as slow.
+const SECONDS: u64 = if cfg!(debug_assertions) { 200 } else { 20 };
 /// The folders a script believes in. Nothing of the kind has to exist.
 pub const HOME: &str = "C:\\ToT";
 const FOLDER: &str = "C:\\ToT\\Scenario\\";
@@ -73,6 +79,10 @@ pub struct Shared {
     seed: u64,
     spent: AtomicU64,
     allowance: AtomicU64,
+    /// When the call began and when it has to end, in milliseconds since `awake`.
+    awake: Instant,
+    until: AtomicU64,
+    patience: AtomicU64,
     random: Mutex<CrtRand>,
     clock: AtomicI64,
     rules: Mutex<Arc<Rules>>,
@@ -118,6 +128,9 @@ impl Shared {
             seed,
             spent: AtomicU64::new(0),
             allowance: AtomicU64::new(ALLOWANCE),
+            awake: Instant::now(),
+            until: AtomicU64::new(u64::MAX),
+            patience: AtomicU64::new(1000 * SECONDS),
             random: Mutex::new(CrtRand::new(mix(seed, 1) as u32)),
             // A day between 2001 and 2033, by the seed: scripts draw their own seed from the clock.
             clock: AtomicI64::new(1_000_000_000 + (mix(seed, 2) % 1_000_000_000) as i64),
@@ -139,11 +152,22 @@ impl Shared {
     /// A new call from the game begins.
     pub fn begin(&self) {
         self.spent.store(0, Relaxed);
+        let until = self.now_in_ms().saturating_add(self.patience.load(Relaxed));
+        self.until.store(until, Relaxed);
     }
 
     #[cfg(test)]
     pub fn allow(&self, work: u64) {
         self.allowance.store(work, Relaxed);
+    }
+
+    fn now_in_ms(&self) -> u64 {
+        self.awake.elapsed().as_millis() as u64
+    }
+
+    #[cfg(test)]
+    pub fn allow_ms(&self, patience: u64) {
+        self.patience.store(patience, Relaxed);
     }
 
     pub fn spent(&self) -> u64 {
@@ -153,7 +177,8 @@ impl Shared {
     /// Counts work; past the allowance nothing goes on.
     pub fn charge(&self, work: u64) -> std::result::Result<(), String> {
         let before = self.spent.fetch_add(work, Relaxed);
-        if before.saturating_add(work) > self.allowance.load(Relaxed) {
+        let late = self.now_in_ms() > self.until.load(Relaxed);
+        if late || before.saturating_add(work) > self.allowance.load(Relaxed) {
             // So that it stays past, however little comes after.
             self.spent.store(u64::MAX / 2, Relaxed);
             return Err(TOO_LONG.into());

@@ -228,6 +228,108 @@ fn an_endless_script_ends() {
     }
 }
 
+/// Work that few instructions do on a long text is counted by its length, by whatever name it is called.
+#[test]
+fn work_on_long_texts_is_counted() {
+    let long = "local s = string.rep('a', 1 << 20)";
+    for line in [
+        "utf8.len(s)",
+        "utf8.codepoint(s, 1, 1 << 17)",
+        "utf8.offset(s, 1 << 20)",
+        "utf8.offset(s, -(1 << 20))",
+        "for _ in utf8.codes(s) do end",
+        "utf8.codes(s)(string.rep('\\x80', 1 << 20), 0)",
+        "utf8.char(table.unpack(codes))",
+        "s:upper()",
+        "s:lower()",
+        "string.reverse(s)",
+        "s:byte(1, 1 << 17)",
+        "s:sub(2)",
+        "string.char(table.unpack(codes))",
+        "string.format('%q', s)",
+        "string.format('%.1s', s)",
+        "string.format(s)",
+        "string.pack('z', s)",
+        "string.unpack('z', s .. '\\0')",
+        "tostring(s):upper()",
+    ] {
+        let script = format!(
+            "{long} local codes = {{}} for i = 1, 1 << 17 do codes[i] = 65 end
+             civ.scen.onTurn(function() while true do pcall(function() {line} end) end end)"
+        );
+        let mut stage = Stage::new(&script);
+        assert_eq!(stage.told(), Vec::<String>::new());
+        // So few instructions alone would take some thousand rounds, and each round a millisecond.
+        stage.host.shared.allow(20_000_000);
+        let start = std::time::Instant::now();
+        stage.tell(Hook::Turn(1));
+        let told = stage.told();
+        assert!(told[0].contains("too long"), "{line}: {told:?}");
+        assert!(start.elapsed().as_secs() < 20, "{line}");
+    }
+    // Nothing is made of an honest script that goes through a long text letter by letter.
+    let mut stage = Stage::new(&format!(
+        "{long} civ.scen.onTurn(function()
+          local n = 0
+          for i = 1, 100000 do n = n + s:byte(i) + #s:sub(i, i) + utf8.codepoint(s, i) + utf8.offset(s, 1, i) end
+          civ.ui.text(n)
+        end)"
+    ));
+    stage.host.shared.allow(20_000_000);
+    stage.tell(Hook::Turn(1));
+    let sum: u64 = (1..=100_000).map(|i| 97 + 1 + 97 + i).sum();
+    assert_eq!(stage.told(), [sum.to_string()]);
+}
+
+/// The functions that count give what Lua's own give, and refuse what they refuse.
+#[test]
+fn the_functions_that_count_are_luas_own() {
+    holds(
+        "local s = 'h\\u{e9}\\u{4e2d}x'
+        assert(s:upper() == 'H\\u{e9}\\u{4e2d}X' and ('aBc'):lower() == 'abc' and ('abc'):reverse() == 'cba' and string.upper(12) == '12')
+        assert(select('#', ('abc'):byte(1, -1)) == 3 and select('#', (''):byte()) == 0 and string.char() == '' and string.char(65, 66) == 'AB')
+        assert(('abc'):sub(-2) == 'bc' and ('abc'):sub(5) == '' and ('%5.1f|%s|%q'):format(1.25, 'a', 'b') == '  1.2|a|\"b\"')
+        assert(utf8.len(s) == 4 and utf8.len(s, 3) == nil and select(2, utf8.len(s, 3)) == 3 and utf8.len(s, 7, -1) == 1 and utf8.len('') == 0)
+        assert(utf8.codepoint(s) == 104 and select('#', utf8.codepoint(s, 1, -1)) == 4 and utf8.codepoint(s, -1) == 120)
+        assert(utf8.offset(s, 3) == 4 and utf8.offset(s, -1) == 7 and utf8.offset(s, 0, 5) == 4 and utf8.offset(s, 9) == nil)
+        assert(utf8.char(233, 120) == '\\u{e9}x' and utf8.char() == '')
+        local seen = {} for at, code in utf8.codes(s) do seen[#seen + 1] = at .. ':' .. code end
+        assert(table.concat(seen, ' ') == '1:104 2:233 4:20013 7:120')
+        assert(string.unpack('<i4', string.pack('<i4', 77)) == 77 and select('#', string.unpack('z', 'ab\\0')) == 2)
+        for _, bad in ipairs {
+          function() string.upper() end, function() string.sub({}) end, function() utf8.len() end, function() utf8.codes() end,
+          function() utf8.offset() end, function() utf8.codepoint('a', 5) end, function() string.format() end,
+          function() string.unpack('i4', 'a') end, function() string.char(256) end, function() for _ in utf8.codes('\\xff') do end end,
+        } do assert(not pcall(bad)) end",
+    );
+}
+
+/// What cannot be counted is stopped by the clock, and the hook is left alone from then on.
+#[test]
+fn operators_on_long_texts_are_stopped_by_the_clock() {
+    for line in ["local x = a .. 'b'", "local x = a == b", "local x = a < b"] {
+        let mut stage = Stage::new(&format!(
+            "local a, b = string.rep('a', 1 << 24) .. 'x', string.rep('a', 1 << 24) .. 'y'
+            civ.scen.onTurn(function() while true do pcall(function() while true do {line} end end) end end)
+            civ.scen.onScenarioLoaded(function() civ.ui.text('well') end)"
+        ));
+        stage.host.shared.allow_ms(300);
+        let start = std::time::Instant::now();
+        stage.tell(Hook::Turn(1));
+        assert!(start.elapsed().as_secs() < 60, "{line}");
+        let told = stage.told();
+        assert!(
+            told[0].contains("too long") && told[0].ends_with("goes on without it."),
+            "{line}: {told:?}"
+        );
+        let start = std::time::Instant::now();
+        stage.tell(Hook::Turn(2));
+        assert!(start.elapsed().as_millis() < 200, "it is not asked again");
+        stage.tell(Hook::ScenarioLoaded);
+        assert_eq!(stage.told(), ["well"], "the next call has its own time");
+    }
+}
+
 #[test]
 fn a_greedy_script_ends() {
     for script in [

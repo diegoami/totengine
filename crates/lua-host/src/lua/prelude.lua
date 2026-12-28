@@ -77,6 +77,10 @@ tostring = function(...)
   end
   return rawtostring(v)
 end
+-- What goes over a long text in one instruction is counted by its length. Short ones are not worth the asking.
+local function long(size)
+  if size >= 1024 then host.charge(size // 4) end
+end
 local rawformat = string.format
 string.format = function(form, ...)
   local all = pack(...)
@@ -86,7 +90,14 @@ string.format = function(form, ...)
       all[i] = tostring(all[i])
     end
   end
-  return rawformat(form, unpack(all, 1, all.n))
+  local size = 0
+  for i = 1, all.n do
+    if type(all[i]) == "string" then size = size + #all[i] end
+  end
+  long(size + (type(form) == "string" and #form or 0))
+  local text = rawformat(form, unpack(all, 1, all.n))
+  long(#text)
+  return text
 end
 print = function(...)
   local all = pack(...)
@@ -130,6 +141,76 @@ string.rep = function(s, n, sep)
   return rawrep(s, n, sep)
 end
 string.dump = nil
+-- By what they read ...
+for _, name in ipairs {"upper", "lower", "reverse"} do
+  local raw = string[name]
+  string[name] = function(s, ...)
+    if type(s) == "string" then long(#s) end
+    return raw(s, ...)
+  end
+end
+-- ... or by what they give, for a script may take a long text apart one letter after the other.
+local function given(...)
+  local size = select("#", ...)
+  if size == 1 then
+    local only = ...
+    if type(only) == "string" then size = #only end
+  end
+  long(size)
+  return ...
+end
+for _, name in ipairs {"byte", "char", "sub"} do
+  local raw = string[name]
+  string[name] = function(...) return given(raw(...)) end
+end
+local rawpack, rawunpack = string.pack, string.unpack
+string.pack = function(...) return given(rawpack(...)) end
+string.unpack = function(form, ...)
+  local all = pack(rawunpack(form, ...))
+  local size = type(form) == "string" and #form or 0
+  for i = 1, all.n do
+    if type(all[i]) == "string" then size = size + #all[i] end
+  end
+  long(size)
+  return unpack(all, 1, all.n)
+end
+
+-- Of a text in UTF-8, the way from one place to another. Places below 0 count from the end.
+local function way(s, from, to)
+  if type(s) ~= "string" then return end
+  from, to = tonumber(from), tonumber(to)
+  if not from or not to then return end
+  if from < 0 then from = #s + from + 1 end
+  if to < 0 then to = #s + to + 1 end
+  long(math.floor(math.max(0, math.min(to, #s) - math.max(from, 1) + 1)))
+end
+local rawlen, rawcodepoint, rawoffset, rawcodes, rawchar =
+  utf8.len, utf8.codepoint, utf8.offset, utf8.codes, utf8.char
+utf8.char = function(...) return given(rawchar(...)) end
+utf8.len = function(s, from, to, ...)
+  way(s, from or 1, to or -1)
+  return rawlen(s, from, to, ...)
+end
+utf8.codepoint = function(s, from, to, ...)
+  way(s, from or 1, to or from or 1)
+  return rawcodepoint(s, from, to, ...)
+end
+utf8.offset = function(s, n, from, ...)
+  local found = rawoffset(s, n, from, ...)
+  -- Without a third number it begins at the first letter, or behind the last.
+  local at = tonumber(from) or tonumber(n) > 0 and 1 or #s + 1
+  if at < 0 then at = #s + at + 1 end
+  long(math.floor(found and math.abs(found - at) or #s))
+  return found
+end
+utf8.codes = function(...)
+  local step, s, first = rawcodes(...)
+  return function(s, at)
+    local next, code = step(s, at)
+    long(type(s) == "string" and (next or #s) - at or 0)
+    return next, code
+  end, s, first
+end
 
 -- Lua's sort picks its middle by the clock in large tables; this one is a merge, always the same.
 table.sort = function(t, before)

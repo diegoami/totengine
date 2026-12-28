@@ -334,13 +334,6 @@ impl Client {
         Ok(())
     }
 
-    /// The picture of the transporter on a tile of the map in view, by its kind (`0x466129`).
-    pub(super) fn transporter_picture(&self, at: (u16, u16)) -> String {
-        let session = self.loaded.as_ref().map(|l| &l.session);
-        let kind = session.and_then(|s| s.transporter_kind(self.map_shown, at));
-        format!("transporter-{}", kind.unwrap_or(0))
-    }
-
     /// The original's "Build Teleporter" (`q`): asks where to, of the places where one can stand.
     pub(super) fn open_transporter(&mut self) -> Result<(), String> {
         let unit = self.active.ok_or("Select an own unit first")?;

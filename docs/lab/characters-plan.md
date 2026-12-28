@@ -327,3 +327,38 @@ Seeds 6901 to 6924, played once, on `202235a2`, with the sheet as it is shipped 
 One game of the original's AI (seed 5008) ended before the deadline with only the British left, and counts as their conquest.
 
 **The blow carries it, from the air and by landing.** Of the rest nothing shows in twelve games. So this character needs what West Rome's did not: aircraft that strike a city's defenders and come home, and troops who land beside it and walk in, on the same turn. `purse` and `envoys` do nothing for it.
+
+## 9. Hannibal: a design, and what it waits for
+
+*Proposal, 2026-12-28; nothing is built.* The plan is [`docs/play/hannibal/strategy.md`](../play/hannibal/strategy.md): its program won 24 of 24 as Carthage, `original-units-1` in that seat none.
+
+### What Carthage's AI lacks
+
+*Engine runs* on `202235a2`, seeds 5001 to 5012, never used before; a look, no judgement.
+
+- **It has the realm and not the points.** `original-units-1` begins with 18 cities and 12 points and ends with 85 cities and 18.3 points on average; 40 of 46 win. Rome still holds 28 of its 31. The points lie over the sea, in Sicily and Italy.
+- **West Rome's skills do nothing here.** Selling buildings alone (`purse`): 18.0 points, 0.3 less, *chance alone* 0.73. And the scenario has no Diplomat, so `envoys` has nobody to send.
+- *Found on the way:* `envoys` stopped the game on this map, which has a twelfth kind of ground. Mended, with a test; closed ground is no way for it either. No shipped sheet was touched.
+
+So money is not what is short, but a way over the water, and a blow when there.
+
+### What it would be made of
+
+| Part of the plan | Skill | Whose, and is it there |
+| --- | --- | --- |
+| by ship to Sicily, over the strait to Italy | `landing`: targets in an order, `keeps`, `ready_for` | `builtin-2`'s session, a draft inside its bot |
+| more attackers than defenders, then all on one day | `Odds::storms` and its value of an attack with followers | that session, being judged |
+| the soldier that beats a garrison behind walls, archers here | `Odds::best_against` | that session, being judged |
+| the towns behind the ports make him, bought with the money from sales | `muster`, new: towns near a port make the soldier asked for, up to a number, and send them there; `purse` pays | **mine**, some 250 lines |
+| three guards in every town taken, an army that sleeps in towns | `garrison`, new: so many soldiers stay in each town overseas | **mine**, some 150 lines, after `builtin-2`'s count of guards |
+| round Rome, and Rome last with everybody | the order of the targets, in the sheet, and for each how many must stand ready | sheet |
+
+The rest stays with the ported AI: Spain, Africa and the mainland, where it does well. The units the skills keep are left out of its loop, as with West Rome's Diplomats.
+
+### Can it be begun before those are ready?
+
+**No.** Soldiers who gather at a port and find no ship lose points instead of winning any, so `muster` and `garrison` can show nothing alone. What can be done before: the unit loop leaves out what a skill `keeps`, and the sheet gets lists of places. Both are small.
+
+**In slices**, once `landing` and the storm are judged: 1, landing and storm with a sheet for Sicily, the first six towns; 2, `muster` with `purse`; 3, `garrison` and the strait to Italy; 4, Rome last. The criterion is that of section 7: 60 fresh seeds a slice, 3 points and *chance alone* under 0.01, and at the end 12 of 24 won. Seeds: tuning 7001 to 7060, judged 7101 and on by hundreds, final 7901 to 7924.
+
+A game of this scenario takes about two and a half times as long as one of the Fall of Rome: 60 seeds on both sides about 13 minutes a side here.

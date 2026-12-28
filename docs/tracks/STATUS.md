@@ -341,6 +341,8 @@ Pull request 956 merged: special resources, villages and shields on the map; Kyo
 
 Pull request 957 merged: Hannibal's character to watch, 60 of 60 and 23 of 24; the player programs play again. Gate at 6529dde8: Rust 1831 passed, 0 failed, 30 ignored; desktop 408 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. docs/screens.md says what our windows lack.
 
+Pull request 958 merged: the authors' ReadMes in the game, and the sides they mean. Gate at c042531a: Rust 1843 passed, 0 failed, 30 ignored; desktop 420 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. docs/scenario-readmes.md holds what they ask against ToTEngine.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

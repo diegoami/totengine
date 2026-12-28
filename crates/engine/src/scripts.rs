@@ -902,6 +902,15 @@ impl WorldState {
         }
     }
 
+    /// [`crate::several_maps::resource_row`] in games with scripts. Other games go on as they began, by the original's eleven
+    /// grounds, also where the rules have sixteen.
+    pub(crate) fn resource_row(&self, rules: &Rules, resource: usize, ground: usize) -> usize {
+        if self.corrections & SCRIPTS == 0 {
+            return resource * 11 + ground;
+        }
+        crate::several_maps::resource_row(rules, resource, ground)
+    }
+
     pub fn script_has_resources(&self, map: usize) -> bool {
         self.scripts.resources.get(map).is_some_and(Option::is_some)
     }

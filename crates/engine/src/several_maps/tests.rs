@@ -278,6 +278,44 @@ fn midgard() -> Option<(tot_kit::SaveFile, tot_kit::Rules)> {
     ))
 }
 
+/// Where the resources stand in tables of eleven and of sixteen grounds, alone and on several maps with either.
+#[test]
+fn resources_follow_the_grounds_of_their_map() {
+    let table = |map: &str, grounds: usize| {
+        let row = |i: usize| format!("G{i},1,2,{i},0,0,no,0,0,0,no,0,0,0,no,no\n");
+        let rows: String = (0..3 * grounds).map(row).collect();
+        format!("@TERRAIN{map}\n{rows}\n")
+    };
+    let food = |rules: &tot_kit::Rules, resource, ground| {
+        rules.terrain_yield(resource_row(rules, resource, ground), 0)
+    };
+    for grounds in [11, 16] {
+        let rules = tot_kit::parse_rules(&table("", grounds));
+        for (resource, ground) in [(0, 10), (1, 0), (1, 10), (2, 3)] {
+            let row = (resource * grounds + ground) as i32;
+            assert_eq!(food(&rules, resource, ground), Some(row), "{grounds}");
+        }
+    }
+    let four = table("", 16) + &table("1", 16) + &table("2", 11) + &table("3", 11);
+    let mut rules = tot_kit::parse_rules(&four);
+    add_ground(&mut rules);
+    for (map, grounds) in [(0, 16), (1, 16), (2, 11), (3, 11)] {
+        for (resource, ground) in [(0, 9), (1, 9), (2, 10), (2, grounds - 1)] {
+            let row = (resource * grounds + ground) as i32;
+            assert_eq!(
+                food(&rules, resource, ground_row(map) + ground),
+                Some(row),
+                "map {map}"
+            );
+        }
+    }
+    // Games without scripts go on by eleven.
+    let mut world = crate::boot(&crate::tests_support::synthetic_save(), 1);
+    assert_eq!(world.resource_row(&rules, 2, 3), 25);
+    crate::tests_support::plays_by_scripts(&mut world);
+    assert_eq!(world.resource_row(&rules, 2, 3), 35);
+}
+
 /// The search for a road's end (`0x48c9c5`), with a net of roads and railroads laid over every map.
 #[test]
 fn roads_lead_on_every_map_as_on_that_map_alone() {

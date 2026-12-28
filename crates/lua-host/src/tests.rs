@@ -2294,6 +2294,44 @@ mod cities {
         assert_eq!(world.script_resource(tile), 0);
     }
 
+    /// With ToTPP's sixteen grounds the resources stand sixteen rows on, for the script that sets one and the city that works it.
+    #[test]
+    fn a_script_sets_the_yield_of_a_resource() {
+        let script = "local terrain = civ.getTerrain(civ.getMap(0), 1, 1)
+            civ.scen.onTurn(function() terrain.food = 2 assert(terrain.food == 2) end)";
+        for grounds in [11, 16] {
+            let mut rules = rules();
+            let rows = &mut rules.sections.get_mut("TERRAIN").unwrap().rows;
+            let plain = rows[1].clone();
+            *rows = vec![plain; 3 * grounds];
+            let mut stage = Stage::new(script);
+            engine::tests_support::plays_by_scripts(&mut stage.world);
+            stage.host.set_rules(&rules);
+            stage.tell(Hook::Turn(1));
+            assert_eq!(stage.told(), Vec::<String>::new());
+            let new = stage.host.new_rules().unwrap();
+            let changed: Vec<usize> = (0..3 * grounds)
+                .filter(|&row| new.terrain_yield(row, 0) != rules.terrain_yield(row, 0))
+                .collect();
+            assert_eq!(changed, [grounds + 1]);
+            let w = &mut stage.world;
+            w.map.special.fill(false);
+            w.cities[0].worked = (1 << 21) - 1;
+            let mut found = 0;
+            for seed in 0..64 {
+                w.map.resource_seed = seed;
+                let output = |rules: &Rules| w.worked_yield(rules, 0)[0];
+                let resources = (0..21).filter(|&k| w.cities[0].worked >> k & 1 != 0);
+                let rich = resources
+                    .filter(|&k| w.tile_yield(&new, 0, k)[0] != w.tile_yield(&rules, 0, k)[0]);
+                let rich = rich.count();
+                found += rich;
+                assert_eq!(output(&new) - output(&rules), rich as i32);
+            }
+            assert!(found > 0, "no city works such a tile");
+        }
+    }
+
     /// Trade routes: three to a city, those behind a removed one move up, and the partner's trade comes in.
     #[test]
     fn a_script_makes_and_ends_trade_routes() {

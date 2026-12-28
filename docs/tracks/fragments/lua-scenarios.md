@@ -172,6 +172,13 @@ What Warring States needs besides its second map.
   files of version 0x33, and checkpoints and orders never held it. The checksum of a world mixes one byte as before, and
   the word for homes from 255 on. The civil war gives its results by the numbers of cities and units: the original's
   addresses of the cities from 480 on are those of its units.
+* **Sixteen grounds:** the rows of the special resources follow the grounds of their map, sixteen or eleven
+  (`several_maps::resource_row`). They were read, and written for scripts, by eleven everywhere, so whales, wheat and iron
+  gave what another row says. Compared with the yields stored in the files: Napoleon's 48 French cities and the American
+  War's 21 British ones now agree in food, shields and trade, all of them; before, 18 and 4 agreed in food. Warring States:
+  shields of 10 of 13 cities agree after the scripts have spoken, food and trade are often higher than stored (open).
+  Caesar: 27 of 57 agree in food; there cities on the same ground differ in the file itself. In games with scripts only:
+  Hannibal has sixteen grounds too, and by the same rows all its 102 cities would agree, now 52 do.
 * **Nuclear weapons** (`onUseNuclearWeapon`, *static*, `0x10012327`): asked once no SDI city has turned the missile back. A
   refused missile is spent, a refused Spy keeps the device and the mission ends as if declined (`0x100123bc`, `0x100123d1`).
 * **Attacks per turn** (*static*, `0x100023fc`, `0x10002738`, `0x100027de`): the section `@ATTACKS` has a number for each

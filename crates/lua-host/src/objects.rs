@@ -335,9 +335,9 @@ fn ground_row(map: u8, kind: u8) -> usize {
     engine::several_maps::ground_row(map.into()) + usize::from(kind)
 }
 
-/// The row of a terrain with a resource: the two resources follow the terrains, eleven each, as the city's yields read them.
-fn yield_row(map: u8, kind: u8, resource: u8) -> usize {
-    ground_row(map, kind) + 11 * usize::from(resource)
+/// The row of a terrain with a resource, as the city's yields read it.
+fn yield_row(rules: &Rules, map: u8, kind: u8, resource: u8) -> usize {
+    engine::several_maps::resource_row(rules, resource.into(), ground_row(map, kind))
 }
 
 /// One name of an object, or of one of the shelves that `civ` and `totpp` hold.
@@ -421,7 +421,7 @@ pub fn get(shared: &Shared, lua: &Lua, w: &WorldState, of: &Value, key: &Value) 
             kind,
             resource,
         } => {
-            let row = yield_row(map, kind, resource);
+            let row = yield_row(rules, map, kind, resource);
             match name {
                 "map" => int(map),
                 "type" => int(kind),
@@ -1083,7 +1083,7 @@ pub fn set(
             let amount = number()?;
             shared.write_cell(
                 "TERRAIN",
-                yield_row(map, kind, resource),
+                yield_row(&shared.rules(), map, kind, resource),
                 column,
                 amount.to_string(),
             );

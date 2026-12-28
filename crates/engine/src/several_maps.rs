@@ -242,8 +242,8 @@ pub(crate) fn ground_of(y: u16) -> usize {
 /// Static: the original keeps 33 rows of 24 bytes a map at `0x66f8b0`. Changing the map (`0x56e2c3`) copies that map's
 /// into the table all its rules read (`0x5d11e8`, at `0x56e4b4`) and takes that map's seed (`0x56e4a6`).
 pub(crate) fn add_ground(rules: &mut tot_kit::Rules) {
-    /// The terrains and their two resources each.
-    const ROWS: usize = 33;
+    /// The terrains and their two resources each, of ToTPP's sixteen; of the original's eleven it is 33.
+    const ROWS: usize = 48;
     const MAPS: usize = 4;
     let first = (rules.section("TERRAIN")).map_or(Vec::new(), |s| s.rows.clone());
     for map in 1..MAPS {
@@ -257,6 +257,16 @@ pub(crate) fn add_ground(rules: &mut tot_kit::Rules) {
             all.rows.extend(rows.into_iter().take(ROWS));
         }
     }
+}
+
+/// The row of a resource in `@TERRAIN`: after the grounds stand their first resources, then their second ones. `ground` is
+/// the row of the ground itself, on whatever map. ToTPP's tables of sixteen grounds have sixteen of each; the original's have
+/// eleven (`0x4c22a7`). Napoleon's file has two maps with sixteen and two with eleven.
+pub fn resource_row(rules: &tot_kit::Rules, resource: usize, ground: usize) -> usize {
+    let first = ground - ground % GROUND_APART;
+    let rows = rules.section("TERRAIN").map_or(&[][..], |s| &s.rows);
+    let sixteen = rows.get(first + 47).is_some_and(|row| !row.is_empty());
+    ground + resource * if sixteen { 16 } else { 11 }
 }
 
 impl MapState {

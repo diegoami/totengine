@@ -1561,7 +1561,8 @@ mod battles {
             }
         }
         assert!((20..280).contains(&won), "{won}");
-        // Barbarians at a city throw twice where they win the first throw.
+        // Barbarians at a city throw twice where they win the first throw. An even second throw is the attacker's in the
+        // original and the defender's in ToTPP's own round, so most battles are the same and not all.
         let raid = |script: &str, seed| {
             let mut stage = hurt(script, seed);
             let w = &mut stage.world;
@@ -1569,20 +1570,23 @@ mod battles {
             w.units[1].damage = 9;
             (w.human_mask, w.difficulty) = (4, 5);
             (w.cities[0].x, w.cities[0].owner, w.city_counts[2]) = (6, 2, 3);
+            let other = w.cities[0].clone();
+            w.cities.push(other);
+            (w.cities[1].x, w.cities[1].y, w.cities[1].city_id) = (2, 2, 2);
             stage
         };
-        let mut lost = 0;
+        let (mut lost, mut same) = (0, 0);
         for seed in 0..100 {
             let (plain, lives) = fight(raid("", seed));
             lost += usize::from(!lives[1]);
-            for script in [own, coroutine] {
-                let (stage, same) = fight(raid(script, seed));
-                assert_eq!(
-                    (stage.world.checksum(), same),
-                    (plain.world.checksum(), lives)
-                );
-            }
+            let (by_own, own_lives) = fight(raid(own, seed));
+            let (by_rounds, lives) = fight(raid(coroutine, seed));
+            assert_eq!(own_lives, lives);
+            let ends = [&plain, &by_own, &by_rounds].map(|s| s.world.checksum());
+            assert_eq!(ends[1], ends[2]);
+            same += usize::from(ends[0] == ends[1]);
         }
+        assert!((80..100).contains(&same), "{same}");
         assert!((1..100).contains(&lost), "{lost}");
         // Two that cannot hurt each other have no round, whatever the script says.
         let harmless = rules_of(&RULES.replace(

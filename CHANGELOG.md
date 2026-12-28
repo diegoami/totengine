@@ -17,6 +17,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **Scenarios with scripts have room for 1,024 cities**, as ToTPP has them; Warring States stopped founding cities around turn 47. Other games keep 255. Scripts can make trade routes and take them away, and `builtin-2` plays these scenarios at a bearable speed.
 - **Lua scripts of scenarios** (experimental, first part): scenarios made for ToTPP, the Test of Time Patch Project by TheNamelessOne, run their `events.lua` in new games, shut in and with a limit of work. Told so far: that the scenario has begun, each new turn, deaths in battle, cities taken, founded and lost, what cities complete, bribes, each civilization's turn and its cities, the unit that acts; they are asked about talks and civil wars, what a city may build, how battles go, and whether the game ends, what cities yield, who defends, where cities may be founded and what it costs to buy. Their questions are put to you, and they hear the keys you press on the map. In these games a civilization's cities are worked at the start of its own turn, as in the original. Games saved before go on without scripts.
 
+- A unit without movement left is no longer in hand for a scenario's keys: Napoléon's guns could fire without end.
 - Scripts hear of a new turn after the events that were put off until then, as with ToTPP. Programs that play by the seat are told each map's own terrain.
 
 ### Performance

@@ -2284,6 +2284,14 @@ impl HumanSession {
         self.watch.is_none() && host.is_some_and(|host| host.hears_keys())
     }
 
+    /// Whether the person can have this unit in hand: the original lets go of one without movement (its unit loop `0x473127`,
+    /// `tools/ai_human_loop_check.py`), and scripts count on it; Napoléon's guns pay for a shell with movement and never ask
+    /// whether there is any. Asked by those who send [`Command::PickUnit`] and [`Command::PressKey`]; the commands
+    /// themselves take any unit, as in the games that were saved before.
+    pub fn may_be_in_hand(&self, unit: Entity) -> bool {
+        self.unit(unit).is_ok() && self.game.world.units[unit.slot].moves_left > 0
+    }
+
     /// The person's unit that is the active one for the scripts, which may have chosen it.
     pub fn unit_of_scripts(&self) -> Option<Entity> {
         let slot = self.game.world.scripts.host()?.held()?;

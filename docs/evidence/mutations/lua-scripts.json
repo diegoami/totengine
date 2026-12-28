@@ -1,57 +1,57 @@
 [
-  [
-    "the start is not told",
-    "        self.tell_scripts(Hook::ScenarioLoaded);\n",
-    ""
-  ],
-  [
-    "rules are not taken over",
-    "            self.rules = rules;\n",
-    "            let _ = rules;\n"
-  ],
-  [
-    "texts are lost",
-    "events.log.extend(",
-    "std::mem::drop("
-  ],
-  [
-    "the state is not marked",
-    "Answer::Text(text) => text,",
-    "Answer::Text(_) => String::new(),"
-  ],
-  [
-    "the rules are not marked",
-    "rules += &row.join(\",\");",
-    ""
-  ],
-  [
-    "older games are taken for new",
-    "which.is_some_and(|w| w & SCRIPTS != 0)",
-    "which.is_some()"
-  ],
-  [
-    "paths by case",
-    "let path = path.replace('\\\\', \"/\").to_lowercase();",
-    "let path = path.replace('\\\\', \"/\");"
-  ],
-  [
-    "a unit is moved without its tile's mark",
-    "self.map.improvements[i] & !1 | u8::from(stood_on)",
-    "self.map.improvements[i] | u8::from(stood_on)"
-  ],
-  [
-    "the dead are given advances",
-    "if civ < 8 && advance < 100 && self.ai_state.alive_mask >> civ & 1 != 0 {\n            self.grant",
-    "if civ < 8 && advance < 100 {\n            self.grant"
-  ],
-  [
-    "a building stays",
-    "u8::from(stands) << (building & 7)",
-    "1 << (building & 7)"
-  ],
-  [
-    "a road without its mark",
-    "map.road[tile] = byte & 0x10 != 0;",
-    ""
-  ]
+ [
+  "the start is not told",
+  "        self.tell_scripts(Hook::ScenarioLoaded);\n",
+  ""
+ ],
+ [
+  "rules are not taken over",
+  "            self.rules = rules;\n",
+  "            let _ = rules;\n"
+ ],
+ [
+  "texts are lost",
+  "events.log.push(crate::events::EventText {",
+  "std::mem::drop(crate::events::EventText {"
+ ],
+ [
+  "the state is not marked",
+  "Answer::Text(text) => text,",
+  "Answer::Text(_) => String::new(),"
+ ],
+ [
+  "the rules are not marked",
+  "rules += &row.join(\",\");",
+  ""
+ ],
+ [
+  "older games are taken for new",
+  "which.is_some_and(|w| w & bit != 0)",
+  "which.is_some_and(|_| bit != 0)"
+ ],
+ [
+  "paths by case",
+  "let path = path.replace('\\\\', \"/\").to_lowercase();",
+  "let path = path.replace('\\\\', \"/\");"
+ ],
+ [
+  "a unit is moved without its tile's mark",
+  "self.map.improvements[i] & !1 | u8::from(stood_on)",
+  "self.map.improvements[i] | u8::from(stood_on)"
+ ],
+ [
+  "the dead are given advances",
+  "if civ < 8 && advance < 100 && self.ai_state.alive_mask >> civ & 1 != 0 {\n            self.grant",
+  "if civ < 8 && advance < 100 {\n            self.grant"
+ ],
+ [
+  "a building stays",
+  "u8::from(stands) << (building & 7)",
+  "1 << (building & 7)"
+ ],
+ [
+  "a road without its mark",
+  "map.road[tile] = byte & 0x10 != 0;",
+  ""
+ ]
 ]

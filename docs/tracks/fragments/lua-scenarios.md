@@ -217,7 +217,36 @@ What Warring States needs besides its second map.
 * **Played:** a seat without a will (`totui/examples/scripts_seat.rs`) in the American War, Caesar and Napoléon with `builtin-1`: the mercenaries of the one, all menus and help boxes of the other, saved games that come out the same. A look of the person takes 3 ms in Caesar and 22 in Napoléon.
 
 * **onGetFormattedDate** writes the date in both clients.
+* **Caesar's winter** seen in the browser: green in November (turn 7), snow in December (turn 8) with the legions' moves
+  halved from 10 to 5, green again in April (turn 12).
+
+## Slice 6: the speed of Warring States (2026-12-28)
+
+Where a round of a person's game (civ 1) against `builtin-1` goes, seconds a round on the same machine:
+
+| Part | Before | After |
+| --- | --- | --- |
+| the script's `onTurn` (its map of cultures) | 3.0 | 1.7 |
+| `onCanBuild`, asked by the game for the computers' cities | 1.3 | 0.65 |
+| `onCanBuild`, asked for the eyes, while the opponents play | 1.95 | 0.6 |
+| all else (the computers, the other hooks) | 0.95 | 0.75 |
+| **a round, with the looks at it** | **7.2** | **3.7** |
+| the longest wait without a new picture | 3.3 | 1.7 |
+
+What was done, all of it the host's own waste; the scenario's files are as they were:
+
+* What is known already is found without a second call, a walk through all units leaves a list for the next, and what a
+  thing is (`civ.isUnit`, `civ.getTribe`) is asked once.
+* Painting a square, money, research and yields no longer make the script ask anew where each unit stands. They move
+  nobody.
+* Two objects are compared by Lua itself: there is one value for each object, so they are the same or they are not.
+* The eyes ask for all their cities at once, so one walk through the units serves all. The game still asks city by city.
+* A changed yield copied the whole rules, because they were held while they were written.
+
+**The same games:** the order logs of 25 watched turns of Napoléon, the American War, Caesar, Hannibal and
+Warring States have the same hash before and after; Warring States took 157 and 94 seconds for them. What is left of `onTurn` is the scenario's own arithmetic. The
+original's AI cannot be measured there: it plays on one map only.
 
 Not there yet: `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand.
 
-Mutations: `lua-cities`, `lua-asks` in `docs/evidence/mutations`.
+Mutations: `lua-cities`, `lua-asks`, `lua-speed`, `lua-eyes` in `docs/evidence/mutations`.

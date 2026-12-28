@@ -1,0 +1,22 @@
+[
+ [
+  "the game asks for all cities at once",
+  "if self.whom.load(Relaxed) == Whom::Looks as usize {\n            let owner",
+  "if true {\n            let owner"
+ ],
+ [
+  "the eyes ask for everybody's",
+  "c.city_id != 0 && Some(c.owner) == owner && i != city",
+  "c.city_id != 0 && i != city"
+ ],
+ [
+  "the city that was asked for is asked twice",
+  "Some(c.owner) == owner && i != city",
+  "Some(c.owner) == owner"
+ ],
+ [
+  "the eyes ask for one city",
+  "(more && !known.may_build.contains_key(&i)).then_some(i)",
+  "None::<usize>.filter(|_| more && known.may_build.contains_key(&i))"
+ ]
+]

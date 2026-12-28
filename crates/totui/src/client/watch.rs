@@ -175,8 +175,7 @@ impl Client {
         &mut self,
         choice: &scenario::ScenarioChoice,
     ) -> Result<(), String> {
-        let (resources, files, identity) = self.checked_scenario(choice)?;
-        let atlas = Atlas::load(&resources)?;
+        let (mut resources, mut files, _) = self.checked_scenario(choice)?;
         let viewer = choice
             .preflight
             .civs
@@ -187,9 +186,13 @@ impl Client {
             Ok(seed) => seed,
             Err(_) => random_seed()?.parse().map_err(|_| "seed")?,
         };
+        let drawn = resources.draw_events(&mut files, seed);
+        let identity = resources.scenario_identity();
+        let atlas = Atlas::load(&resources)?;
         let lineup = choice.lineup();
         let session = crate::watched::session(&resources, &files, viewer, lineup, None, seed)?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes.clone())?;
+        self.tell_of_the_lot(drawn);
         // The next game is another one unless the player types this seed again.
         self.seed = random_seed().unwrap_or_default();
         let origin = jump::Origin::Scenario(files, lineup, seed);

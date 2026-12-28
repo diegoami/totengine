@@ -597,3 +597,80 @@ fn installed_pictures_of_every_part_are_there() {
         }
     }
 }
+
+/// A new game draws its events by lot and says which; saved and loaded, it goes on with them.
+#[test]
+fn installed_events_are_drawn_by_lot() {
+    let path = "Scenario/League/Operation_Market_Garden/Market-Garden.scn";
+    let Some(home) = installed(path) else {
+        return;
+    };
+    let mut drawn = std::collections::BTreeSet::new();
+    for seed in ["1", "2", "3", "4", "5", "6"] {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
+        c.pick_scenario(path).unwrap();
+        c.seed = seed.into();
+        c.action(Action::WatchScenario).unwrap();
+        let line = c.notice_log.iter().find(|l| l.1.contains("drawn by lot"));
+        let line = line.expect(seed).1.clone();
+        let l = c.loaded.as_ref().unwrap();
+        let source = &l.resources.sources["events"].relative;
+        assert!(line.ends_with(source.rsplit('/').next().unwrap()), "{line}");
+        assert_eq!(l.identity, l.resources.scenario_identity());
+        drawn.insert(line);
+    }
+    assert!(drawn.len() > 2, "{drawn:?}");
+    // A person's game: the seed is the computer's own.
+    let scratch = tempfile::tempdir().unwrap();
+    let client = || seeded_client(home.clone(), scratch.path().join("saves"));
+    let has = |c: &Client| {
+        c.loaded.as_ref().unwrap().resources.sources["events"]
+            .relative
+            .clone()
+    };
+    let mut others = 0;
+    for _ in 0..8 {
+        let mut c = client();
+        c.pick_scenario(path).unwrap();
+        assert!(choice(&c).preflight.gaps[0].contains("by lot from 9 files"));
+        assert_no_overlaps(&c, path);
+        button(&mut c, "Start experimental game");
+        others += usize::from(!has(&c).ends_with("/Events.txt"));
+        let text = c.checkpoint().unwrap_or_else(|| panic!("{}", c.status));
+        let mut again = client();
+        let origin = HumanSession::checkpoint_scenario(&text).unwrap();
+        again.restore_scenario(&origin, &text).unwrap();
+        assert_eq!(has(&again), has(&c));
+        assert_eq!(again.checkpoint().unwrap(), text);
+    }
+    assert!(others > 0);
+}
+
+/// A scenario of an older edition in four parts, each with its events and Rules, by the turns of its author's messages.
+#[test]
+fn installed_parts_follow_in_an_older_scenario() {
+    let path = "Scenario/Older/Six_Days_and_Six_Hours/1967.scn";
+    let Some(home) = installed(path) else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    c.pick_scenario(path).unwrap();
+    let gaps = choice(&c).preflight.gaps.join(" ");
+    assert!(!gaps.contains("events files") && !gaps.contains("by lot"));
+    c.action(Action::WatchScenario).unwrap();
+    let l = c.loaded.as_mut().unwrap();
+    let mut seen = vec![(1, 0)];
+    while l.session.view().observation.turn < 52 && l.session.advance(1) > 0 {
+        let part = l.session.way().expect("its parts").part;
+        if part != seen.last().unwrap().1 {
+            seen.push((l.session.view().observation.turn, part));
+        }
+    }
+    let parts: Vec<_> = seen.iter().map(|s| s.1).collect();
+    assert_eq!(parts, [0, 1, 2, 3], "{seen:?}");
+    for ((turn, _), message) in seen[1..].iter().zip([4, 39, 47]) {
+        assert!((message..=message + 1).contains(turn), "{seen:?}");
+    }
+}

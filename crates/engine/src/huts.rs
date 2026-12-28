@@ -197,6 +197,14 @@ pub enum HutOutcome {
 }
 
 impl WorldState {
+    /// Whether a unit that comes to the tile enters a village: on ground closed to units there is none (`0x5709c1`). One
+    /// map's games ask only where it is, as they always did; who may stand on closed ground is rare there.
+    pub(crate) fn village_at(&self, rules: &Rules, x: u16, y: u16) -> bool {
+        let closed = |i| crate::terrain_work::impassable(rules, self.map.ground(i));
+        self.map.hut_at(x, y)
+            && (self.map.maps() < 2 || !self.map.stored_index(x, y).is_some_and(closed))
+    }
+
     pub(crate) fn nearest_city(&self, x: u16, y: u16) -> Option<(usize, i32)> {
         let w2 = 2 * self.map.stored_w as i32;
         self.cities

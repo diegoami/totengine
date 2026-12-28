@@ -334,7 +334,15 @@ impl Atlas {
         // FORTRESS, AIRBASE and AIRBASE (with an aircraft) on the sheet's last
         // row: 64 x 48 cells at x = 208, 273, 338 and y = 423 (the tile's
         // diamond is the lower 32 rows), like the city pictures.
-        for (name, x) in [("fortress", 208), ("airbase-0", 273), ("airbase-1", 338)] {
+        // Behind them the three transporters (the loader `0x43dcd5`), by the kind of each.
+        for (name, x) in [
+            ("fortress", 208),
+            ("airbase-0", 273),
+            ("airbase-1", 338),
+            ("transporter-0", 403),
+            ("transporter-1", 468),
+            ("transporter-2", 533),
+        ] {
             add(
                 name.into(),
                 "cities",

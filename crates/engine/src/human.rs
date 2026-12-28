@@ -317,6 +317,12 @@ pub enum Command {
         unit: Entity,
         map: usize,
     },
+    /// Build a transporter, one of [`HumanSession::transporters_to_build`]; in games on all maps only.
+    BuildTransporter {
+        unit: Entity,
+        map: usize,
+        kind: u8,
+    },
     /// Unload (`U`): wake the sentried cargo in the unit's stack
     /// ([`crate::transport`]).
     Unload {
@@ -2211,6 +2217,23 @@ impl HumanSession {
         self.game.world.ways_across(&self.game.rules, unit.slot)
     }
 
+    /// Which of the original's three pictures the transporter at x, y of a map has.
+    pub fn transporter_kind(&self, map: usize, (x, y): (u16, u16)) -> Option<u8> {
+        let sites = &self.game.world.transporters;
+        let at = crate::map_transporter::transporter_at(sites, x as i16, y as i16, map as i8)?;
+        Some(sites[at].tag as u8 % 3)
+    }
+
+    /// The maps this unit can build a transporter to from where it stands, or the sentence that says why there is none.
+    pub fn transporters_to_build(
+        &self,
+        unit: Entity,
+    ) -> Result<Vec<crate::crossing::Buildable>, &'static str> {
+        self.unit(unit)?;
+        let (world, rules) = (&self.game.world, &self.game.rules);
+        (world.transporters_to_build(rules, self.human, unit.slot)).map_err(|no| no.message())
+    }
+
     /// Whether units keep off closed terrain in this game ([`Command::CloseTerrain`]).
     pub fn closes_terrain(&self) -> bool {
         self.game.world.terrain_closed
@@ -3585,6 +3608,14 @@ impl HumanSession {
                 Some(Order::Cross {
                     unit: unit.slot,
                     map,
+                })
+            }
+            (None, Command::BuildTransporter { unit, map, kind }) => {
+                self.unit(unit)?;
+                Some(Order::BuildTransporter {
+                    unit: unit.slot,
+                    map,
+                    kind,
                 })
             }
             (None, Command::Unload { unit }) => {

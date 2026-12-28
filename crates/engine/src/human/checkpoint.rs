@@ -291,7 +291,10 @@ impl HumanSession {
                 };
                 let place = request.command.place_mut();
                 crate::several_maps::put_map(place, map, &session.game.world)?;
-                let cross = matches!(request.command, Command::Cross { .. });
+                let cross = matches!(
+                    request.command,
+                    Command::Cross { .. } | Command::BuildTransporter { .. }
+                );
                 if cross && session.game.world.map.maps() < 2 {
                     return Err(crate::several_maps::NO_SUCH_MAP.into());
                 }
@@ -425,6 +428,9 @@ impl Command {
                 if go_on { "yes" } else { "no" }
             ),
             Self::Cross { unit, map } => format!("cross {} {} {map}", unit.slot, unit.id),
+            Self::BuildTransporter { unit, map, kind } => {
+                format!("transporter {} {} {map} {kind}", unit.slot, unit.id)
+            }
             Self::Unload { unit } => format!("unload {} {}", unit.slot, unit.id),
             Self::Landfall { unit, to } => {
                 format!("landfall {} {} {} {}", unit.slot, unit.id, to.0, to.1)
@@ -690,6 +696,14 @@ impl Command {
                     id: id.parse().ok()?,
                 },
                 map: map.parse().ok()?,
+            }),
+            ["transporter", slot, id, map, kind] => Some(Self::BuildTransporter {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                map: map.parse().ok()?,
+                kind: kind.parse().ok()?,
             }),
             ["unload", slot, id] => Some(Self::Unload {
                 unit: Entity {
@@ -1246,8 +1260,8 @@ mod pillage_text_tests {
         }
         let restored =
             |text: &str| HumanSession::restore_with(rules(), "x", text, Some((&save, None)));
-        let mut crossed = 0;
-        for human in [1, 2, 6] {
+        let (mut crossed, mut building) = (0, 0);
+        for human in [1, 2, 6, 3, 5] {
             let mut s = start(human, true);
             while s.phase() == crate::human::Phase::Opponents && s.advance(16) > 0 {}
             // The session takes nothing before the first question is answered.
@@ -1299,6 +1313,18 @@ mod pillage_text_tests {
                     assert_eq!(u(&s), before);
                 }
             }
+            // Whoever may builds a transporter; the log and the checkpoint have that too.
+            for unit in s.view().units {
+                let maps = s.transporters_to_build(unit).unwrap_or_default();
+                let Some(to) = maps.iter().find(|to| to.open) else {
+                    continue;
+                };
+                let (map, kind) = (to.map, to.kinds[0]);
+                send(&mut s, Command::BuildTransporter { unit, map, kind }).unwrap();
+                let order = format!("transporter {} {map} {kind} = job-started\n", unit.slot);
+                assert!(s.game.log().ends_with(&order), "{order}");
+                building += 1;
+            }
             let nobody = Entity { slot: 0, id: 1 };
             assert!(s.ways_across(nobody).is_err());
             let text = s.checkpoint("x");
@@ -1324,6 +1350,7 @@ mod pillage_text_tests {
             let why = restored(&plain.replace("\nend\n", &line));
             assert_eq!(why.err().unwrap(), NO_SUCH_MAP);
         }
+        assert!(building > 0);
         assert!(crossed > 2, "{crossed}");
         eprintln!("{crossed} crossed");
     }

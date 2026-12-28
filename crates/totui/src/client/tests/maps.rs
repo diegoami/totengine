@@ -312,6 +312,7 @@ fn one_map_needs_no_switch() {
     };
     assert!(!entries(2).contains(&"Next Map".to_string()));
     assert!(!entries(3).iter().any(|l| l.contains("Another World")));
+    assert!(!entries(3).iter().any(|l| l.contains("Transporter")));
     assert!(c.map_title().is_none());
 }
 
@@ -516,4 +517,47 @@ fn a_save_of_the_original_goes_on_on_all_maps() {
             c.status
         );
     }
+}
+
+/// `q` asks where a passage shall lead, or says why none can be built; the unit then works at it. A passage in sight has
+/// one of the original's pictures, and the line of its tile a word.
+#[test]
+fn a_transporter_is_built_by_key() {
+    let scratch = tempfile::tempdir().unwrap();
+    let (mut begun, mut refused, mut seen) = (0, 0, 0);
+    for civ in 1..8 {
+        let Some(mut c) = midgard(scratch.path().join("saves"), civ) else {
+            return;
+        };
+        let labels: Vec<String> = c.menu_items(3).into_iter().map(|i| i.label).collect();
+        let airbase = labels.iter().position(|l| l.contains("Airbas")).unwrap();
+        assert_eq!(labels[airbase + 1], "Build Transporter");
+        seen += (c.frame().draws.iter())
+            .filter(
+                |d| matches!(d, Draw::Sprite { sprite, .. } if sprite.starts_with("transporter-")),
+            )
+            .count();
+        for unit in c.whole_view().unwrap().units {
+            c.active = Some(unit);
+            c.center();
+            key(&mut c, "q");
+            let Some(Modal::Transporter { entries, .. }) = c.modal.clone() else {
+                assert!(!c.status.is_empty());
+                refused += 1;
+                continue;
+            };
+            assert!(has(&c, "Transporter Destination"));
+            assert!(c.asks(), "one of the small boxes");
+            assert_eq!(c.choice, Some(entries[0].0), "the only way is chosen");
+            assert!(has(&c, &entries[0].1), "{:?}", texts(&c));
+            key(&mut c, "Enter");
+            assert!(c.modal.is_none(), "{}", c.status);
+            let saved = c.checkpoint().unwrap();
+            assert!(saved.contains(&format!(" transporter {} ", unit.slot)));
+            begun += 1;
+            break;
+        }
+    }
+    println!("{begun} begun, {refused} refused, {seen} seen");
+    assert!(begun > 0 && refused > 0);
 }

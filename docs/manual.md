@@ -772,8 +772,12 @@ is no way, the line at the bottom says why. The computer players find and use th
 (experimental) sends its units across by ones and twos, as chance and its plans for the land they stand on have it.
 A city builds nothing that its map does not let in.
 
-Not there yet: building a passage, which the original's AI does too, leaving a city by its own Transporter, and a Go
-To to another map. Loading a long game takes longer than on one map: about twenty seconds after 140 turns.
+**Q**, or **Orders > Build Transporter**, builds a passage: in Midgard the G Miner does so in four turns and the
+Dwarf in two, from the Surface World to the Underworld or back.
+The same place on the other map must be land too, without a city or somebody else's unit. The original's AI builds
+them as well. Who pillages a passage or founds a city on it destroys both ends.
+
+Not there yet: leaving a city by its own Transporter, and a Go To to another map. Loading a long game takes longer than on one map: about twenty seconds after 140 turns.
 
 Barbarians act in every game: they march, take cities and spoil land.
 Before one walks into a city of yours that has no unit in it, their

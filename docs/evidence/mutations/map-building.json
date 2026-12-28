@@ -1,0 +1,62 @@
+[
+ [
+  "a link the other way is none",
+  "                (_, true) => a,",
+  "                (_, true) => return None,"
+ ],
+ [
+  "a city there is no hindrance",
+  "            there[1] & 2 == 0\n",
+  "            there[1] & 0 == 0\n"
+ ],
+ [
+  "from land to sea",
+  "                && sea(there) == sea(&self.tiles[self.map])\n",
+  ""
+ ],
+ [
+  "a foreign unit there is no hindrance",
+  "                && (there[1] & 1 == 0 || there[5] >> 4 == self.owner)\n",
+  ""
+ ],
+ [
+  "one step from the city",
+  "!(2..6).contains(&self.distance)",
+  "!(1..6).contains(&self.distance)"
+ ],
+ [
+  "six steps from the city",
+  "!(2..6).contains(&self.distance)",
+  "!(2..7).contains(&self.distance)"
+ ],
+ [
+  "another's city nearer",
+  "|| !self.own ",
+  "|| self.own && false "
+ ],
+ [
+  "one near of the kind is no matter",
+  "            None => 100,",
+  "            None => 4,"
+ ],
+ [
+  "the more there are, the same",
+  "            Some(count) => (count >> 3) * (count >> 3) + 4,",
+  "            Some(count) => (count >> 9) + 4,"
+ ],
+ [
+  "before turn 20 as later",
+  "        if self.turn < 20 {",
+  "        if self.turn < 19 {"
+ ],
+ [
+  "fantasy as others",
+  "matches!(flags, 3 | 5)",
+  "matches!(flags, 3)"
+ ],
+ [
+  "a removed record stays",
+  "sites.iter_mut().find(|s| s.tag == -1)",
+  "sites.iter_mut().find(|s| s.tag == -2)"
+ ]
+]

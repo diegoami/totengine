@@ -18,6 +18,7 @@
 //! turn for each, like an airlift (`0x549eeb`).
 
 use crate::ai_map_way::{Step, Times, Way};
+use crate::map_building::{put, take_away, Builder, Site};
 use crate::map_choice::{choose_map, Chooser};
 use crate::map_crossing::{cross, Callees, Kind, Passage, Rider, Setting, Show, Spot};
 use crate::map_transit::{native_transit, Crossing, Traveller};
@@ -63,6 +64,24 @@ pub(crate) struct Asks {
     pub goal: ((i16, i16), i16),
     /// The civ's policy for the landmass it stands on is to expand.
     pub expands: bool,
+}
+
+/// A map that a unit can build a transporter to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Buildable {
+    pub map: usize,
+    /// The place there lets one be built now.
+    pub open: bool,
+    /// Which of the original's three kinds; nothing but the picture and a computer's choice depend on it.
+    pub kinds: Vec<u8>,
+}
+
+/// What the unit AI knows of its Settlers for the block `0x516d97`.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Founds {
+    pub distance: i32,
+    pub own: bool,
+    pub closed: bool,
 }
 
 struct Quiet;
@@ -380,6 +399,94 @@ impl WorldState {
         step
     }
 
+    /// The menus of a person who builds a transporter with the unit.
+    pub(crate) fn buildable(&self, rules: &Rules, unit: usize) -> Vec<Buildable> {
+        let u = &self.units[unit];
+        let tiles: Vec<[u8; 6]> = (self.spots(rules, u.x, without_map(u.y)).iter())
+            .map(|s| s.tile)
+            .collect();
+        let site = Site {
+            build: self.links_of(rules, u.type_id.into(), 3),
+            links: &links(rules),
+            map: map_of(u.y),
+            owner: u.owner,
+            tiles: &tiles,
+        };
+        let maps = site.maps().into_iter();
+        maps.map(|(map, open)| Buildable {
+            map,
+            open,
+            kinds: site.kinds(map),
+        })
+        .collect()
+    }
+
+    /// The block of the unit AI in which Settlers begin a transporter.
+    pub(crate) fn computer_builds(&mut self, rules: &Rules, unit: usize, asks: Founds) -> bool {
+        let u = &self.units[unit];
+        let (map, y) = (map_of(u.y), without_map(u.y));
+        let tiles: Vec<[u8; 6]> = (self.spots(rules, u.x, y).iter()).map(|s| s.tile).collect();
+        let builder = Builder {
+            site: Site {
+                build: self.links_of(rules, u.type_id.into(), 3),
+                links: &links(rules),
+                map,
+                owner: u.owner,
+                tiles: &tiles,
+            },
+            at: (u.x as i16, y as i16),
+            distance: asks.distance,
+            own: asks.own,
+            closed: asks.closed,
+            family: self.game_mode,
+            turn: self.turn,
+            sites: &self.transporters,
+        };
+        let plain = |(x, y): (i16, i16)| (i32::from(x), i32::from(y));
+        let distance = |a, b| self.goto_distance(plain(a), plain(b));
+        let mut rng = self.combat_rng.clone();
+        let begun = builder.begins(&distance, &mut || rng.rand() as i32);
+        self.combat_rng = rng;
+        if let Some((kind, to)) = begun {
+            self.to_build.insert(unit, kind << 4 | to as u8);
+        }
+        begun.is_some()
+    }
+
+    /// The end of the work: the record, and the mark at the far end; the near one is the caller's.
+    pub(crate) fn put_transporter(&mut self, (x, y): (u16, u16), to: usize, kind: u8) {
+        let (map, y) = (map_of(y), without_map(y));
+        let end = |map: usize| (x as i16, y as i16, map as i8);
+        let new = Transporter {
+            ends: [end(map), end(to)],
+            tag: kind as i8,
+        };
+        put(&mut self.transporters, new);
+        if let Some(there) = self.map.stored_index(x, row_on(to, y)) {
+            let marks = &mut self.map.improvements[there];
+            *marks = (*marks | 0x82) & !0x40;
+        }
+    }
+
+    /// `0x572e57`, where the tile shows a transporter and has an owner: it is gone at both ends. In games on all maps only.
+    pub(crate) fn take_transporter_away(&mut self, (x, y): (u16, u16)) {
+        let here = self.map.stored_index(x, y).filter(|_| self.map.maps() > 1);
+        let Some(here) = here.filter(|&i| self.map.improvements[i] & 0x82 == 0x82) else {
+            return;
+        };
+        if self.map.owner[here] & 15 == 15 {
+            return;
+        }
+        self.map.improvements[here] &= !0x82;
+        let (map, y) = (map_of(y), without_map(y));
+        let far = take_away(&mut self.transporters, x as i16, y as i16, map as i8);
+        let far = far.and_then(|far| usize::try_from(far).ok());
+        let there = far.and_then(|far| self.map.stored_index(x, row_on(far, y)));
+        if let Some(there) = there {
+            self.map.improvements[there] &= !0x82;
+        }
+    }
+
     /// The links that a type may build passages for (field 3), use by a transporter (4) or cross by itself (5): the Rules',
     /// or what the scenario's events have made of them.
     pub(crate) fn links_of(&self, rules: &Rules, kind: usize, field: usize) -> u16 {
@@ -420,7 +527,7 @@ impl WorldState {
         let u = &self.units[unit];
         let (kind, to) = (usize::from(u.type_id), (u.x, row_on(map, without_map(u.y))));
         let domain = rules.unit_domain(kind).unwrap_or(0);
-        let village = self.map.hut_at(to.0, to.1);
+        let village = self.village_at(rules, to.0, to.1);
         // The byte `+0x0b` ([`crate::native_ai`]) goes as at a step: cleared for all who cross, then the owner of the
         // ground there notices them; the look-about below adds the others.
         let ground = self.ground_owner(to.0, to.1);
@@ -524,7 +631,7 @@ mod tests {
                 for (map, _) in ways.into_iter().filter(|w| w.1) {
                     let mut w = w.clone();
                     let (yes, passage, slots) = w.ask_to_cross(&rules, unit, map, true);
-                    let village = w.map.hut_at(at.0, row_on(map, without_map(at.1)));
+                    let village = w.village_at(&rules, at.0, row_on(map, without_map(at.1)));
                     assert_eq!(w.cross_to(&rules, 1, unit, map).is_ok(), yes);
                     if !yes || village {
                         refused += usize::from(!yes);

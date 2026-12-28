@@ -8,6 +8,13 @@ seed and what is known of all four maps, the links and the transporters, makes e
 (0x56e2c3, without its loading of pictures) and sends units across by its own 0x571fa0. The coarse maps of the land and
 the sea are its own, built for every map (0x523e40).
 
+The word 0x5f471c, from which maps
+a type builds a transporter, is there since 2026-12-28; the visits before could begin none.
+
+The file's units and cities stand on ground that belongs to nobody. There the original sees no zone of control and no
+city; the engine goes by the units and the cities themselves. `with_owned_ground` are three games more in which only
+those tiles were given their owners at the start.
+
 A row is written as the engine has it: 1024 for each map before it, for units, destinations and notes.
 """
 
@@ -123,6 +130,54 @@ def native(job):
     return live.native(job)
 
 
+def exported(image, **more):
+    """The engine's visits by the file that holds their worlds, played unless they are there."""
+    if not Path(f"{image}.{SEEDS[0]}").exists():
+        subprocess.run(["cargo", "test", "--release", "-p", "engine", "--lib", "export_visits_maps", "--",
+                        "--ignored"], cwd=land.ROOT, check=True, stdout=subprocess.DEVNULL,
+                       env={**os.environ, "TOTENGINE_VISIT_EXPORT": str(image), **more})
+    return {f"{image}.{s}": Path(f"{image}.{s}.engine").read_text().splitlines() for s in SEEDS}
+
+
+def compared(binary, ours):
+    parts = os.cpu_count() or 1
+    with ProcessPoolExecutor(parts) as pool:
+        maps = dict(zip(ours, pool.map(regions_of, [(binary, path) for path in ours])))
+        jobs = [(binary, path, maps[path], i, parts, None) for path in ours for i in range(parts)]
+        return sorted((r for part in pool.map(native, jobs) for r in part), key=lambda r: r[:2])
+
+
+def show(binary, ours, image, only):
+    seed, n = only.split(":")
+    path = f"{image}.{seed}"
+    _, _, key, before, runs, end, _, differs, cause, _ = native(
+        (binary, path, regions_of((binary, path)), 0, 1, int(n)))[0]
+    head, begin, trace, *_ = ours[path][int(n)].split("|")
+    trace = trace.split("/")
+    print(key, head, "\n start ", before, "\n engine", begin)
+    for k in range(max(len(runs), len(trace))):
+        print(k, "native", runs[k] if k < len(runs) else end[:200], "\n  engine", trace[k] if k < len(trace) else "-")
+    print("end:", end.split("|")[0], cause, differs)
+
+
+def tally(report, rows):
+    """How the visits of each map came out, those to another map, and those that begin a transporter (orders 11)."""
+    by_map = [Counter() for _ in range(MAPS)]
+    across, builds = Counter(), Counter()
+    for r in rows:
+        records = [line.split(",") for line in (r[3], *r[4]) if not line.startswith("gone")]
+        places = [int(fields[1]) // APART for fields in records if len(fields) > 9]
+        verdict = "equal" if r[7] is None else "different"
+        by_map[places[0]][verdict] += 1
+        if len(set(places)) > 1:
+            across[verdict] += 1
+        orders = [fields[9] for fields in records if len(fields) > 9]
+        if "11" in orders[1:]:
+            builds[verdict] += 1
+    report["visits_by_map"] = [dict(c) for c in by_map]
+    report["visits_that_cross"], report["visits_that_build"] = dict(across), dict(builds)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--check", action="store_true", help="fail unless the committed report regenerates")
@@ -134,39 +189,20 @@ def main():
     assert live.hashlib.sha256(binary).hexdigest() == land.BINARY_SHA256
     with tempfile.TemporaryDirectory(prefix="visit-maps-", dir=land.ROOT / "target") as directory:
         image = a.image or f"{directory}/worlds"
-        if not Path(f"{image}.{SEEDS[0]}").exists():
-            subprocess.run(["cargo", "test", "--release", "-p", "engine", "--lib", "export_visits_maps", "--",
-                            "--ignored"], cwd=land.ROOT, check=True, stdout=subprocess.DEVNULL,
-                           env={**os.environ, "TOTENGINE_VISIT_EXPORT": str(image)})
-        ours = {f"{image}.{s}": Path(f"{image}.{s}.engine").read_text().splitlines() for s in SEEDS}
+        ours = exported(image)
         if a.only:
-            seed, n = a.only.split(":")
-            path = f"{image}.{seed}"
-            _, _, key, before, runs, end, _, differs, cause, _ = native(
-                (binary, path, regions_of((binary, path)), 0, 1, int(n)))[0]
-            head, begin, trace, *_ = ours[path][int(n)].split("|")
-            trace = trace.split("/")
-            print(key, head, "\n start ", before, "\n engine", begin)
-            for k in range(max(len(runs), len(trace))):
-                print(k, "native", runs[k] if k < len(runs) else end[:200], "\n  engine", trace[k] if k < len(trace) else "-")
-            print("end:", end.split("|")[0], cause, differs)
+            show(binary, ours, image, a.only)
             return
-        parts = os.cpu_count() or 1
-        with ProcessPoolExecutor(parts) as pool:
-            maps = dict(zip(ours, pool.map(regions_of, [(binary, path) for path in ours])))
-            jobs = [(binary, path, maps[path], i, parts, None) for path in ours for i in range(parts)]
-            rows = sorted((r for part in pool.map(native, jobs) for r in part), key=lambda r: r[:2])
-    report = live.summary(rows, ours, a.list)
-    report["declaration"] = " ".join(__doc__.split())
-    by_map = [Counter() for _ in range(MAPS)]
-    across = Counter()
-    for r in rows:
-        places = [int(line.split(",")[1]) // APART for line in (r[3], *r[4]) if not line.startswith("gone")]
-        by_map[places[0]]["equal" if r[7] is None else "different"] += 1
-        if len(set(places)) > 1:
-            across["equal" if r[7] is None else "different"] += 1
-    report["visits_by_map"] = [dict(c) for c in by_map]
-    report["visits_that_cross"] = dict(across)
+        rows = compared(binary, ours)
+        report = live.summary(rows, ours, a.list)
+        report["declaration"] = " ".join(__doc__.split())
+        tally(report, rows)
+        if not a.list:
+            theirs = exported(f"{image}.owned", TOTENGINE_OWNED_GROUND="1")
+            again = compared(binary, theirs)
+            other = live.summary(again, theirs, None)
+            report["with_owned_ground"] = {"visits": other["visits"], "first_differences": other["first_differences"]}
+            tally(report["with_owned_ground"], again)
     lines = [f"{key} {fnv(ours[path][n])}" for path, n, key, *_, differs, _, _ in rows
              if differs is None and key.startswith(f"{SEEDS[0]}/") and int(key.split("/")[1].split(":")[0]) <= REPLAYED]
     vectors = "# tools/ai_visit_maps_check.py: game/turn:slot:pass:rand, hash of the visit the original made too\n"

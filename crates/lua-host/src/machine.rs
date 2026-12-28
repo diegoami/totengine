@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use engine::combat::CrtRand;
-use engine::scripts::{ScriptFiles, ScriptNews, ScriptQuestion};
+use engine::scripts::{ScriptFiles, ScriptNews, ScriptPicture, ScriptQuestion};
 use mlua::{
     chunk::ChunkMode, Error, Function, HookTriggers, Lua, MultiValue, Result, Table, Value, VmState,
 };
@@ -55,6 +55,7 @@ pub struct Dialog {
     pub text: Vec<String>,
     pub options: Vec<(i64, String)>,
     pub boxes: Vec<(i64, String, bool)>,
+    pub pictures: Vec<ScriptPicture>,
     pub shown: bool,
     /// The place of the option the person has chosen.
     pub chosen: Option<usize>,
@@ -72,9 +73,14 @@ impl Dialog {
             text: self.text.clone(),
             options: self.options.iter().map(|o| o.1.clone()).collect(),
             boxes: self.boxes.iter().map(|b| (b.1.clone(), b.2)).collect(),
+            pictures: self.pictures.clone(),
         }
     }
 }
+
+/// How many different pictures a script can name, and a box can hold.
+const IMAGES: usize = 1000;
+pub const PICTURES: usize = 8;
 
 pub struct Shared {
     pub files: Arc<ScriptFiles>,
@@ -94,6 +100,8 @@ pub struct Shared {
     pub printed: Mutex<VecDeque<String>>,
     pub dialogs: Mutex<BTreeMap<u32, Dialog>>,
     pub next_dialog: AtomicI64,
+    /// The pictures named so far, each once.
+    images: Mutex<Vec<ScriptPicture>>,
     /// Cities as they were before a script did away with them or they fell: their records can still be read.
     pub lost_cities: Mutex<BTreeMap<u16, engine::City>>,
     pub every_move: AtomicBool,
@@ -148,6 +156,7 @@ impl Shared {
             printed: Mutex::default(),
             dialogs: Mutex::default(),
             next_dialog: AtomicI64::new(0),
+            images: Mutex::default(),
             lost_cities: Mutex::default(),
             every_move: AtomicBool::new(false),
             current_tribe: AtomicI64::new(-1),
@@ -270,6 +279,24 @@ impl Shared {
     }
 
     /// Something for the person's screen; an endless script cannot fill it.
+    /// The number of a picture; `None` if a script has named too many.
+    pub fn image(&self, picture: ScriptPicture) -> Option<u32> {
+        let mut all = self.images.lock().unwrap();
+        let known = all.iter().position(|p| *p == picture);
+        if known.is_none() && (all.len() == IMAGES || picture.file.len() > 1000) {
+            return None;
+        }
+        let at = known.unwrap_or_else(|| {
+            all.push(picture);
+            all.len() - 1
+        });
+        Some(at as u32)
+    }
+
+    pub fn picture(&self, id: u32) -> Option<ScriptPicture> {
+        self.images.lock().unwrap().get(id as usize).cloned()
+    }
+
     pub fn tell(&self, news: ScriptNews) {
         let mut all = self.news.lock().unwrap();
         if all.len() < PRINTED {

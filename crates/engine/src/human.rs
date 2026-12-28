@@ -607,6 +607,8 @@ pub struct HumanSession {
     /// Event TEXT boxes for the human since its last turn ended (#326).
     event_texts: Vec<String>,
     event_serial: u64,
+    /// The pictures of the last texts, by the serial each had.
+    event_pictures: Vec<(u64, Vec<crate::scripts::ScriptPicture>)>,
     /// News of the computer civs and the talk that waits for an answer.
     foreign: Box<Foreign>,
     sights: Sights,
@@ -1922,6 +1924,7 @@ impl HumanSession {
             notices: Vec::new(),
             event_texts: Vec::new(),
             event_serial: 0,
+            event_pictures: Vec::new(),
             foreign: Box::default(),
             sights: Sights::default(),
             event_cursor: 0,
@@ -2909,6 +2912,13 @@ impl HumanSession {
             .collect()
     }
 
+    /// The pictures a script wants beside one of the last of [`HumanView::event_texts`]: the one with which
+    /// [`HumanView::event_serial`] came to `serial`.
+    pub fn pictures_of_event(&self, serial: u64) -> &[crate::scripts::ScriptPicture] {
+        let found = self.event_pictures.iter().find(|(s, _)| *s == serial);
+        found.map_or(&[], |(_, pictures)| pictures)
+    }
+
     /// Takes the event TEXT boxes fired since the last call that the human
     /// may see. Runs after every AI step, round and human input, so boxes
     /// fired by opponents wait for the human's turn in order.
@@ -2918,10 +2928,18 @@ impl HumanSession {
         };
         let civ = self.game.world.civ_name(self.human);
         let start = self.event_cursor.min(events.log.len());
-        for t in &events.log[start..] {
+        for (at, t) in events.log.iter().enumerate().skip(start) {
             if t.shown_to(&civ) {
                 self.event_texts.push(t.text.clone());
                 self.event_serial += 1;
+                let mut pictured = events.pictures.iter();
+                if let Some((_, pictures)) = pictured.find(|(i, _)| *i == at) {
+                    if self.event_pictures.len() == crate::scripts::PICTURED {
+                        self.event_pictures.remove(0);
+                    }
+                    self.event_pictures
+                        .push((self.event_serial, pictures.clone()));
+                }
             }
         }
         self.event_cursor = events.log.len();

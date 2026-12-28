@@ -535,7 +535,25 @@ pub fn act(
         // Nobody hears or sees these here.
         "sleep" | "playMusic" | "playSound" | "playVideo" | "ui.centerView" | "ui.loadTerrain"
         | "ui.redrawMap" | "ui.redrawTile" | "ui.setZoom" | "ui.zoomIn" | "ui.zoomOut" => none(),
-        "ui.loadImage" => give(Some(Obj::Image(0))),
+        // Whether there is such a picture is the client's to say: ToTPP stops the script where there is none, here the box
+        // comes without it.
+        "ui.loadImage" => {
+            let file = a.text(lua, 0)?;
+            let given = (1..5).any(|i| !matches!(a.value(i), Value::Nil));
+            let part = if given {
+                let mut part = [0; 4];
+                for (i, n) in part.iter_mut().enumerate() {
+                    *n = u32::try_from(a.whole(i + 1)?).or_else(|_| a.wrong(i + 1, "size"))?;
+                }
+                Some(part)
+            } else {
+                None
+            };
+            let picture = engine::scripts::ScriptPicture { file, part };
+            let id = shared.image(picture);
+            let id = id.ok_or_else(|| error("too many pictures"))?;
+            give(Some(Obj::Image(id)))
+        }
         "getPixel" => int(0),
         // Each text begins a line of its own (*static*, `0x1000aada`).
         "ui.text" => {
@@ -599,7 +617,14 @@ fn dialog(shared: &Shared, lua: &Lua, name: &str, a: &Args<'_>) -> Many {
         "addCheckbox" => d
             .boxes
             .push((a.whole(2)?, a.text(lua, 1)?, truth(a.value(3)))),
-        "addImage" => {}
+        "addImage" => {
+            let Some(Obj::Image(id)) = a.object(1) else {
+                return a.wrong(1, "image");
+            };
+            if d.pictures.len() < super::machine::PICTURES {
+                d.pictures.extend(shared.picture(id));
+            }
+        }
         "asks" => return one(Value::Boolean(d.asks())),
         "getCheckboxState" => {
             let which = a.whole(1)?;
@@ -612,6 +637,7 @@ fn dialog(shared: &Shared, lua: &Lua, name: &str, a: &Args<'_>) -> Many {
             }
             d.shown = true;
             if let Some(chosen) = d.chosen {
+                d.pictures = Vec::new();
                 let answer = d.options.get(chosen).map_or(0, |o| o.0);
                 (d.text, d.options) = (Vec::new(), Vec::new());
                 return one(Value::Integer(answer));
@@ -625,8 +651,13 @@ fn dialog(shared: &Shared, lua: &Lua, name: &str, a: &Args<'_>) -> Many {
             }
             // What it holds is no longer needed; only its boxes can still be asked.
             (d.text, d.options) = (Vec::new(), Vec::new());
+            let pictures = std::mem::take(&mut d.pictures);
             drop(dialogs);
-            shared.tell(ScriptNews::Text(told));
+            shared.tell(if pictures.is_empty() {
+                ScriptNews::Text(told)
+            } else {
+                ScriptNews::Pictured(told, pictures)
+            });
             return one(Value::Integer(answer));
         }
     }

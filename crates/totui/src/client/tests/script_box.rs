@@ -34,13 +34,17 @@ const SCRIPT: &str = "
     end)";
 
 fn begun(f: &Fixture) -> Client {
+    begun_with(f, SCRIPT)
+}
+
+fn begun_with(f: &Fixture, script: &str) -> Client {
     let folder = f.rules_root().join("Scenario/Own");
     fs::create_dir_all(&folder).unwrap();
     let mut save = engine::tests_support::synthetic_save_bytes();
     save[660] = 0x50;
     save.extend([0; 1453 + 60 + 100]);
     fs::write(folder.join("Own.scn"), save).unwrap();
-    fs::write(folder.join("events.lua"), SCRIPT).unwrap();
+    fs::write(folder.join("events.lua"), script).unwrap();
     let mut c = f.client();
     c.pick_scenario("Scenario/Own/Own.scn").unwrap();
     button(&mut c, "Start experimental game");
@@ -220,4 +224,127 @@ fn without_a_script_the_upper_digits_move_units() {
         c.status,
         c.view().unwrap().decision
     );
+}
+
+/// A picture of `w` by `h` pixels, of one colour each row, as a BMP of 24 bits.
+fn bmp(w: u32, h: u32) -> Vec<u8> {
+    let row = (3 * w).next_multiple_of(4);
+    let mut bytes = b"BM".to_vec();
+    for n in [
+        54 + row * h,
+        0,
+        54,
+        40,
+        w,
+        h,
+        1 | 24 << 16,
+        0,
+        row * h,
+        0,
+        0,
+        0,
+        0,
+    ] {
+        bytes.extend(n.to_le_bytes());
+    }
+    for y in 0..h {
+        bytes.extend(vec![(h - 1 - y) as u8; row as usize]);
+    }
+    bytes
+}
+
+fn sprites(c: &Client) -> Vec<(String, f64, f64)> {
+    let shown = c.frame().draws.into_iter();
+    let pictures = shown.filter_map(|d| match d {
+        Draw::Sprite { sprite, w, h, .. } if sprite.starts_with("told-") => Some((sprite, w, h)),
+        _ => None,
+    });
+    pictures.collect()
+}
+
+/// Pictures come from the scenario's own folder, each within its bounds; a box comes without those that are not there.
+#[test]
+fn boxes_of_scripts_have_their_pictures() {
+    let f = Fixture::new();
+    let folder = f.rules_root().join("Scenario/Own");
+    fs::create_dir_all(folder.join("Pictures")).unwrap();
+    let at = |name: &str| folder.join("Pictures").join(name);
+    fs::write(at("Good.bmp"), bmp(1200, 100)).unwrap();
+    fs::write(at("tall.bmp"), bmp(10, 900)).unwrap();
+    fs::write(at("unnamed.bmp"), bmp(5, 5)).unwrap();
+    fs::write(at("broken.bmp"), b"BM no picture").unwrap();
+    fs::write(at("huge.bmp"), bmp(1601, 1)).unwrap();
+    fs::write(f.rules_root().join("Scenario/out.bmp"), bmp(5, 5)).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(f.rules_root().join("Scenario/out.bmp"), at("link.bmp")).unwrap();
+    let script = "
+        local function box(name, options, x, y, w, h)
+          local d = civ.ui.createDialog()
+          d:addImage(civ.ui.loadImage(name, x, y, w, h))
+          d:addText('Line of ' .. name)
+          for i = 1, options do d:addOption('Choice ' .. i, i) end
+          d:show()
+        end
+        civ.scen.onScenarioLoaded(function()
+          box('pictures\\\\GOOD.bmp', 0)
+          box('Pictures/Good.bmp', 0, 10, 20, 30, 40)
+          box('Pictures/Good.bmp', 0, 1190, 0, 30, 40)
+          for _, name in ipairs {'broken', 'huge', 'link', 'none'} do box('Pictures/' .. name .. '.bmp', 0) end
+          box('../out.bmp', 0)
+          box('Pictures/tall.bmp', 3)
+        end)";
+    let mut c = begun_with(&f, script);
+    let pictures = &c.loaded.as_ref().unwrap().resources.told_pictures;
+    let names: Vec<_> = pictures.keys().map(String::as_str).collect();
+    assert_eq!(names, ["pictures/good.bmp", "pictures/tall.bmp"]);
+    let mut seen = Vec::new();
+    for _ in 0..100 {
+        if labels(&c).iter().any(|l| l.contains("Choice 1")) {
+            break;
+        }
+        if let Some(modal) = c.modal.clone() {
+            let shown = sprites(&c);
+            assert_eq!(matches!(modal, Modal::Script(_)), !shown.is_empty());
+            seen.extend(shown);
+            key(&mut c, if seen.len() == 1 { "Escape" } else { "Enter" });
+        } else {
+            input(&mut c, Input::Tick);
+        }
+    }
+    let sizes: Vec<_> = seen.iter().map(|s| (s.1, s.2)).collect();
+    assert_eq!(
+        sizes,
+        [(600., 50.), (30., 40.)],
+        "as wide as the box at most"
+    );
+    let name = |i: usize| seen[i].0.clone();
+    let part = c.atlas().unwrap().picture(&name(1)).unwrap().into_owned();
+    assert_eq!(
+        (part.w, part.h, part.rgba[0], part.rgba[4 * 30]),
+        (30, 40, 20, 21)
+    );
+    // The question keeps room for its words and its three choices.
+    let tall = &sprites(&c)[0];
+    assert!(tall.2 < 400. && tall.2 > 200., "{tall:?}");
+    let y = |d: &Draw| match d {
+        Draw::Text { text, y, .. } if text.starts_with("Line of") => Some(*y),
+        _ => None,
+    };
+    let below = c.frame().draws.iter().find_map(y).unwrap();
+    assert!(below >= 160. + tall.2);
+    let told = |name: &str| {
+        let line = format!("A picture of the scenario cannot be shown: {name}");
+        c.notice_log.iter().filter(|(_, l)| *l == line).count()
+    };
+    for name in [
+        "Pictures/broken.bmp",
+        "Pictures/huge.bmp",
+        "Pictures/link.bmp",
+        "Pictures/none.bmp",
+        "../out.bmp",
+    ] {
+        assert_eq!(told(name), 1, "{name}");
+    }
+    key(&mut c, "Enter");
+    assert!(!matches!(c.modal, Some(Modal::Script(_))));
 }

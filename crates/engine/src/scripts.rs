@@ -38,7 +38,7 @@ pub struct ScriptFiles {
 }
 
 /// Paths are looked up as Windows does: any case, either slash.
-fn plain(path: &str) -> String {
+pub fn plain(path: &str) -> String {
     let path = path.replace('\\', "/").to_lowercase();
     let parts = path.split('/').filter(|p| !p.is_empty() && *p != ".");
     parts.collect::<Vec<_>>().join("/")
@@ -243,6 +243,15 @@ pub fn unit_in_item(item: i8) -> Option<usize> {
     (!(-67..0).contains(&item)).then_some(usize::from(item as u8))
 }
 
+/// A picture a script wants beside its words, by the path it names. Only the client looks at it: the game knows neither
+/// whether there is one nor what it shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScriptPicture {
+    pub file: String,
+    /// Left, top, width and height, if it is only a part of the file.
+    pub part: Option<[u32; 4]>,
+}
+
 /// A box of a script that wants an answer. The options are named by their place in the list.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ScriptQuestion {
@@ -253,6 +262,7 @@ pub struct ScriptQuestion {
     pub options: Vec<String>,
     /// Boxes to tick, and whether they are ticked as the question opens.
     pub boxes: Vec<(String, bool)>,
+    pub pictures: Vec<ScriptPicture>,
 }
 
 impl ScriptQuestion {
@@ -277,11 +287,16 @@ pub const UNIT_TYPES: usize = 189;
 pub(crate) const TOO_MANY_TYPES: &str =
     "This scenario has more than 189 types of units, which is the most ToTPP knows: it cannot be played with its scripts";
 
+/// For how many of the last texts the pictures are kept.
+pub(crate) const PICTURED: usize = 100;
+
 /// What a script has for the person's screen, in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ScriptNews {
     /// `civ.ui.text`, and dialogs that only tell something.
     Text(String),
+    /// The same with pictures.
+    Pictured(String, Vec<ScriptPicture>),
     /// The game's own sentence: a script was stopped.
     Trouble(String),
 }
@@ -734,13 +749,22 @@ impl crate::player::Game {
         }
         let news = host.news();
         if let Some(events) = &mut self.events {
-            events.log.extend(news.into_iter().map(|news| {
-                let (ScriptNews::Text(text) | ScriptNews::Trouble(text)) = news;
-                crate::events::EventText {
+            for news in news {
+                let text = match news {
+                    ScriptNews::Text(text) | ScriptNews::Trouble(text) => text,
+                    ScriptNews::Pictured(text, pictures) => {
+                        if events.pictures.len() == PICTURED {
+                            events.pictures.remove(0);
+                        }
+                        events.pictures.push((events.log.len(), pictures));
+                        text
+                    }
+                };
+                events.log.push(crate::events::EventText {
                     text,
                     audience: crate::events::Audience::Everyone,
-                }
-            }));
+                });
+            }
         }
     }
 }

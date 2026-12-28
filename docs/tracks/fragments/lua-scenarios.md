@@ -172,6 +172,12 @@ What Warring States needs besides its second map.
   files of version 0x33, and checkpoints and orders never held it. The checksum of a world mixes one byte as before, and
   the word for homes from 255 on. The civil war gives its results by the numbers of cities and units: the original's
   addresses of the cities from 480 on are those of its units.
+* **Pictures** (`civ.ui.loadImage`, `dialog:addImage`): the scripts and the game know only the name; the client shows it,
+  above the text (*policy*: up to eight side by side, shrunk into the box). They are read once with the scenario: BMP
+  and GIF files of its own folder whose name stands in one of its Lua files, no links, at most 200, 1,600 pixels a side
+  and 8 million pixels together. What is not there or cannot be read is left out, with a line in the messages; ToTPP
+  stops the script there. A text with a picture opens a box of its own beside its line in the list of events. A watched
+  game shows none. `image:getPixel` gives 0.
 * **Speed.** Warring States reads the place and the owner of each unit some 25 million times in three turns. The prelude keeps what the host has said until the world can have changed: a call begins or ends, or the script sets or does something. A turn takes about five seconds with `builtin-1` in every seat, a sixth of the time before.
 
 * **What still fails in 61 turns**, watched, `builtin-1`, seed 1. Two are the scenario's own slips: at turn 40 it sets a ruler's name to `Wei` without quotes, which is nothing, and once it asks for a tile beyond the map's edge. The rest followed from the limit of 2,048 units, which 2,040 had all but reached after 47 turns.
@@ -189,6 +195,6 @@ What Warring States needs besides its second map.
 
 * **onGetFormattedDate** writes the date in both clients.
 
-Not there yet: pictures in boxes, `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand, a person's onActivateUnit when a unit is picked and not at its first order.
+Not there yet: `civ.getOpenCity`, `civ.getCurrentTile` where no unit is in hand, a person's onActivateUnit when a unit is picked and not at its first order.
 
 Mutations: `lua-cities`, `lua-asks` in `docs/evidence/mutations`.

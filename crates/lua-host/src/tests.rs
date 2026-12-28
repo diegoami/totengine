@@ -102,6 +102,13 @@ impl Stage {
         let news = self.host.news().into_iter();
         news.map(|n| match n {
             ScriptNews::Text(t) => t,
+            ScriptNews::Pictured(t, pictures) => {
+                let all = pictures.iter().map(|p| match p.part {
+                    Some(part) => format!("{} {part:?}", p.file),
+                    None => p.file.clone(),
+                });
+                format!("{t} <{}>", all.collect::<Vec<_>>().join(", "))
+            }
             ScriptNews::Trouble(t) => format!("! {t}"),
         })
         .collect()
@@ -825,6 +832,35 @@ fn boxes_are_told_and_answered() {
 }
 
 /// A question may read the world and may not change it.
+/// A box brings its pictures by the names the script gave, whether there are such files or not.
+#[test]
+fn boxes_have_pictures() {
+    let mut stage = Stage::new(
+        "civ.scen.onTurn(function(turn)
+          local d = civ.ui.createDialog()
+          local one = civ.ui.loadImage('Pictures\\\\one.bmp')
+          assert(civ.isImage(one) and one == civ.ui.loadImage('Pictures\\\\one.bmp', nil, nil, nil, nil))
+          assert(one ~= civ.ui.loadImage('Pictures\\\\two.bmp'))
+          d.title = 'News'
+          d:addImage(one)
+          d:addImage(civ.ui.loadImage('../out.gif', 1, 2, 30, 40))
+          assert(not pcall(d.addImage, d, 'Pictures\\\\one.bmp') and not pcall(d.addImage, d))
+          assert(not pcall(civ.ui.loadImage) and not pcall(civ.ui.loadImage, 'a.bmp', -1, 0, 5, 5))
+          if turn == 2 then for i = 1, 20 do d:addImage(one) end end
+          if turn == 3 then for i = 1, 5000 do civ.ui.loadImage(i .. '.bmp') end end
+          d:show()
+          civ.ui.text('plain')
+        end)",
+    );
+    stage.tell(Hook::Turn(1));
+    let both = "News <Pictures\\one.bmp, ../out.gif [1, 2, 30, 40]>";
+    assert_eq!(stage.told(), [both, "plain"]);
+    stage.tell(Hook::Turn(2));
+    assert_eq!(stage.told()[0].matches(".bmp").count(), 7, "eight at most");
+    stage.tell(Hook::Turn(3));
+    assert!(stage.told()[0].contains("too many pictures"));
+}
+
 /// An object is the same one in every call, so a script can keep things about it in a table.
 #[test]
 fn an_object_is_the_key_it_was() {

@@ -940,7 +940,9 @@ pub struct Client {
     notice_unread: bool,
     /// Scenario event TEXT boxes (#326) waiting to open, oldest first, and
     /// the session's `event_serial` already taken into the queue.
-    event_boxes: Vec<String>,
+    event_boxes: Vec<(String, Vec<engine::scripts::ScriptPicture>)>,
+    /// Those with pictures, which open a box although they stand in the list of events.
+    picture_boxes: Vec<(String, Vec<engine::scripts::ScriptPicture>)>,
     event_seen: u64,
     /// A scenario has begun and its opening is not read yet.
     opening: bool,
@@ -1064,6 +1066,7 @@ impl Client {
             notice_turn: None,
             notice_unread: false,
             event_boxes: Vec::new(),
+            picture_boxes: Vec::new(),
             ending_seen: None,
             warning_seen: None,
             scenario_end: result::ScenarioEnd::default(),
@@ -1285,8 +1288,11 @@ impl Client {
             }) => self.open_emissary(id, civ, key, gold, about),
             Some(Decision::Script { id, question }) => {
                 let serial = self.view().map_or(0, |v| v.event_serial);
-                if self.event_boxes.is_empty() && serial == self.event_seen {
-                    self.open_script_box(id, question);
+                if self.event_boxes.is_empty()
+                    && self.picture_boxes.is_empty()
+                    && serial == self.event_seen
+                {
+                    self.open_script_box(Some(id), question);
                 }
             }
             None => self.open_long_move(),
@@ -1377,6 +1383,7 @@ impl Client {
         self.notice_turn = None;
         self.notice_unread = false;
         self.event_boxes.clear();
+        self.picture_boxes.clear();
         self.event_seen = 0;
         self.opening = false;
         self.news.clear();
@@ -1396,27 +1403,35 @@ impl Client {
                 .unwrap_or(usize::MAX)
                 .min(v.event_texts.len());
             let turn = v.observation.turn;
-            for t in &v.event_texts[v.event_texts.len() - new..] {
+            let session = self.loaded.as_ref().map(|l| &l.session);
+            let last = v.event_texts.len();
+            for (i, t) in v.event_texts.iter().enumerate().skip(last - new) {
+                let serial = v.event_serial - (last - 1 - i) as u64;
+                let pictures = session.map(|s| s.pictures_of_event(serial).to_vec());
                 let first = (t.lines().map(|l| unmarked(l.trim()).trim())).find(|l| !l.is_empty());
                 self.notice_log.push((
                     turn,
                     format!("Event: {}", first.unwrap_or("(empty message)")),
                 ));
-                self.event_boxes.push(t.clone());
+                self.event_boxes
+                    .push((t.clone(), pictures.unwrap_or_default()));
             }
             let excess = self.notice_log.len().saturating_sub(MESSAGE_LOG_CAP);
             self.notice_log.drain(..excess);
             self.event_seen = v.event_serial;
         }
         if self.watching() {
-            for words in std::mem::take(&mut self.event_boxes) {
+            for (words, _) in std::mem::take(&mut self.event_boxes) {
                 self.tell_event(&words);
             }
             return;
         }
         if self.own_list() {
-            for words in std::mem::take(&mut self.event_boxes) {
+            for (words, pictures) in std::mem::take(&mut self.event_boxes) {
                 self.list_event(v, &words);
+                if !pictures.is_empty() {
+                    self.picture_boxes.push((words, pictures));
+                }
             }
         }
         if self.modal.is_some()
@@ -1425,6 +1440,12 @@ impl Client {
         {
             return;
         }
+        while !self.picture_boxes.is_empty() {
+            let (text, pictures) = self.picture_boxes.remove(0);
+            if self.open_told_box(&text, pictures) {
+                return;
+            }
+        }
         if self.event_boxes.is_empty() {
             // What a script told before it asks has been said now.
             if matches!(v.decision, Some(Decision::Script { .. })) {
@@ -1432,7 +1453,10 @@ impl Client {
             }
             return;
         }
-        let text = self.event_boxes.remove(0);
+        let (text, pictures) = self.event_boxes.remove(0);
+        if self.open_told_box(&text, pictures) {
+            return;
+        }
         self.open(Modal::Notice {
             title: "Scenario event",
             lines: event_box_lines(&text),

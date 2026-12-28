@@ -10,14 +10,10 @@ use crate::resources::original::{retain_selectable_saves, OriginalCapture};
 use engine::city_look::CityStyles;
 use engine::scenario::Preflight;
 
-use super::setup::opponents_label;
-
 /// Scenario list rows per page.
 pub(super) const SCENARIO_ROWS: usize = 11;
 const ROW_Y: f64 = 172.;
 const ROW_STEP: f64 = 34.;
-/// Gap lines shown in the preflight.
-const GAP_ROWS: usize = 10;
 
 /// What the preflight needs to start the game it describes.
 #[derive(Clone)]
@@ -62,6 +58,13 @@ pub(super) struct ScenarioChoice {
     pub totpp_rules: bool,
     /// The starting date in the scenario's own labels (#330).
     pub date: Option<String>,
+    /// The scenario's name, and what its author tells before it begins.
+    pub title: String,
+    pub intro: Vec<crate::resources::intro::Paragraph>,
+    /// The civs its author made it to be played as, where the author says so.
+    pub meant: Vec<String>,
+    /// The page of the box that is open.
+    pub page: brief::Page,
 }
 
 /// The next of `of` files after the one chosen by hand; after the last the lot again.
@@ -329,12 +332,13 @@ impl Client {
                 let names = (preflight.civs.iter()).filter(|c| civs >> c.civ & 1 != 0);
                 names.map(|c| c.name.clone()).collect::<Vec<_>>()
             });
-        if let Some(names) = meant.filter(|names| !names.is_empty()) {
+        let meant = meant.unwrap_or_default();
+        if !meant.is_empty() {
             preflight.gaps.insert(
                 0,
                 format!(
                     "Its author made it to be played as: {}. You may play any",
-                    names.join(", ")
+                    meant.join(", ")
                 ),
             );
         }
@@ -344,8 +348,13 @@ impl Client {
             Some(end) => format!("{} to {}", text(start), text(end)),
             None => text(start),
         });
+        let about = brief::introduction(&home, &files.path, &sav, resources.labels.as_ref());
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
             date,
+            title: about.title,
+            intro: about.text,
+            meant,
+            page: brief::Page::Front,
             events: (0..files.levels.len().max(1))
                 .map(|level| {
                     files.level = level;
@@ -376,6 +385,7 @@ impl Client {
             characters,
             winnable: !scenario || crate::watched::can_be_won(&sav),
         })));
+        self.focus_the_answer();
         Ok(())
     }
 
@@ -421,14 +431,19 @@ impl Client {
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         self.tell_of_the_lot(drawn);
         self.opening = true;
+        let several = if choice.all_maps {
+            " (experimental)"
+        } else {
+            ""
+        };
         self.status = format!(
-            "Experimental scenario: {} as the {}{}. Not faithful scenario play; see the gaps shown before starting.",
-            choice.path,
+            "{}: you play the {}{}. Its author's words are in the menu Game, About this scenario.",
+            choice.title,
             civ.name,
             if choice.policy == AiPolicy::OriginalUnits1 {
-                ", against the original's AI (experimental)"
+                format!(", against the original's AI{several}")
             } else {
-                ""
+                String::new()
             }
         );
         Ok(())
@@ -838,93 +853,7 @@ impl Client {
             Modal::ScenarioStart(choice) if choice.seats_open => {
                 b.extend(seats::buttons(&seats::Page::of_scenario(choice)));
             }
-            Modal::ScenarioStart(choice) => {
-                if choice.maps > 1 {
-                    let label = if choice.all_maps {
-                        format!("Maps: all {}", choice.maps)
-                    } else {
-                        format!("Maps: only the first of {}", choice.maps)
-                    };
-                    let beside = choice.offers_original();
-                    // At its left are the words that nobody can win, and "Play as:".
-                    let (x, w) = if beside { (386., 148.) } else { (440., 366.) };
-                    add(x, 200., w, 30., label, Action::AllMaps);
-                }
-                if choice.offers_original() {
-                    let rows = choice.preflight.civs.len().div_ceil(4) as f64;
-                    let (y, label) = (238. + rows * 36., "Who plays whom…");
-                    let open = Action::Seats(seats::Choice::Open);
-                    add(632., y, 180., 26., label.into(), open);
-                    let label = opponents_label(choice.policy);
-                    let narrow = choice.maps > 1 || !choice.totpp.is_empty();
-                    let (x, w) = if narrow { (540., 266.) } else { (440., 366.) };
-                    add(x, 200., w, 30., label, Action::Opponents);
-                }
-                if let Some(level) = choice.levels.get(choice.level) {
-                    let rows = choice.preflight.civs.len().div_ceil(4) as f64;
-                    let label = format!("Level: {level} ▸");
-                    add(
-                        632.,
-                        268. + rows * 36.,
-                        180.,
-                        26.,
-                        label,
-                        Action::AuthorLevel,
-                    );
-                }
-                // No scenario with levels has these.
-                let lots = [
-                    ("Start", choice.starts, choice.start, Action::NextStart),
-                    ("Events", choice.lots, choice.lot, Action::NextEvents),
-                ];
-                let offered = lots.into_iter().filter(|l| l.1 > 1).enumerate();
-                for (k, (what, of, chosen, action)) in offered {
-                    let rows = choice.preflight.civs.len().div_ceil(4) as f64;
-                    let label = match chosen {
-                        Some(n) => format!("{what}: {} of {of} ▸", n + 1),
-                        None => format!("{what}: by lot ▸"),
-                    };
-                    let y = 268. + rows * 36. + 30. * k as f64;
-                    add(632., y, 180., 26., label, action);
-                }
-                if !choice.totpp.is_empty() {
-                    let mode = if choice.totpp_rules { "on" } else { "off" };
-                    let (x, y, w, h) = match choice.maps {
-                        1 => (386., 200., 148., 30.),
-                        _ => (668., 150., 144., 24.),
-                    };
-                    add(
-                        x,
-                        y,
-                        w,
-                        h,
-                        format!("ToTPP rules: {mode}"),
-                        Action::TotppRules,
-                    );
-                }
-                for (i, c) in choice.preflight.civs.iter().enumerate() {
-                    let (col, row) = (i % 4, i / 4);
-                    add(
-                        212. + col as f64 * 152.,
-                        236. + row as f64 * 36.,
-                        146.,
-                        30.,
-                        format!("{} {}", if i == choice.civ { "●" } else { "○" }, c.name),
-                        Action::ScenarioCiv(i),
-                    );
-                }
-                add(
-                    500.,
-                    116.,
-                    312.,
-                    30.,
-                    match choice.lineup().alike() {
-                        Some(bot) => format!("Watch: {} plays every civ", watch::bot_name(bot)),
-                        None => "Watch: each civ with its own bot".into(),
-                    },
-                    Action::WatchScenario,
-                );
-            }
+            Modal::ScenarioStart(choice) => b.extend(self.start_box_buttons(choice)),
             Modal::WorldSeats => b.extend(seats::buttons(&self.world_page())),
             _ => {}
         }
@@ -972,148 +901,8 @@ impl Client {
             Modal::ScenarioStart(choice) if choice.seats_open => {
                 seats::draws(&seats::Page::of_scenario(choice), draws)
             }
-            Modal::ScenarioStart(choice) => {
-                let p = &choice.preflight;
-                draws.push(text(
-                    212.,
-                    150.,
-                    &choice.path,
-                    style::TYPE_BODY,
-                    style::TEXT_BRIGHT,
-                ));
-                draws.push(text(
-                    212.,
-                    176.,
-                    &format!(
-                        "{}Turn {} · map {} × {} · {} civilizations · opponents: {}",
-                        choice
-                            .date
-                            .as_ref()
-                            .map_or_else(String::new, |d| format!("{d} · ")),
-                        p.turn,
-                        p.width * 2,
-                        p.height,
-                        p.civs.len(),
-                        choice.policy.id()
-                    ),
-                    style::TYPE_SMALL,
-                    style::TEXT,
-                ));
-                if !choice.winnable {
-                    let words = "No objectives: nobody can win.";
-                    draws.push(text(212., 194., words, style::TYPE_SMALL, style::WARN));
-                }
-                draws.push(text(
-                    212.,
-                    214.,
-                    "Play as:",
-                    style::TYPE_BODY,
-                    style::TEXT_BRIGHT,
-                ));
-                let rows = p.civs.len().div_ceil(4) as f64;
-                let civ = &p.civs[choice.civ.min(p.civs.len() - 1)];
-                let y = 236. + rows * 36. + 6.;
-                draws.push(text(
-                    212.,
-                    y,
-                    &format!(
-                        "{}: {} units, {} cities{}{}",
-                        civ.name,
-                        civ.units,
-                        civ.cities,
-                        if civ.human_in_file {
-                            " · human in the file"
-                        } else {
-                            ""
-                        },
-                        match choice
-                            .events
-                            .get(choice.level)
-                            .and_then(|e| e.get(choice.civ))
-                        {
-                            Some(Some(name)) => format!(" · {name}"),
-                            _ => String::new(),
-                        }
-                    ),
-                    style::TYPE_SMALL,
-                    style::TEXT,
-                ));
-                let y = if self.loaded.is_some() {
-                    draws.push(text(
-                        212.,
-                        y + 20.,
-                        "Starting replaces the running game; save it first to keep it.",
-                        style::TYPE_SMALL,
-                        style::WARN,
-                    ));
-                    y + 16.
-                } else {
-                    y
-                };
-                draws.push(text(
-                    212.,
-                    y + 28.,
-                    "Not supported yet (experimental entry):",
-                    style::TYPE_BODY,
-                    style::WARN,
-                ));
-                let mut lines: Vec<String> = Vec::new();
-                if !choice.totpp.is_empty() && !choice.totpp_rules {
-                    let left = choice.totpp.join(", ");
-                    let line = format!(
-                        "• Left out by your choice, though the scenario asks ToTPP for it: {left}"
-                    );
-                    lines.extend(wrap(&line, 80));
-                }
-                for gap in &p.gaps {
-                    let original = choice.policy == AiPolicy::OriginalUnits1;
-                    let gap = if original && gap == engine::scenario::ENGINE_OPPONENTS {
-                        "The original's AI plays from the plans in the file; it seeks no alliances and \
-                         trades no advances with you yet"
-                    } else {
-                        gap.as_str()
-                    };
-                    lines.extend(wrap(&format!("• {gap}"), 80));
-                }
-                let shown = lines.len().min(GAP_ROWS);
-                for (i, line) in lines.iter().take(shown).enumerate() {
-                    draws.push(text(
-                        214.,
-                        y + 52. + i as f64 * 19.,
-                        line,
-                        style::TYPE_SMALL,
-                        style::TEXT,
-                    ));
-                }
-                if lines.len() > shown {
-                    draws.push(text(
-                        214.,
-                        y + 52. + shown as f64 * 19.,
-                        &format!("+{} more lines", lines.len() - shown),
-                        style::TYPE_SMALL,
-                        style::TEXT_DIM,
-                    ));
-                }
-            }
+            Modal::ScenarioStart(choice) => self.start_box_draws(choice, draws),
             _ => {}
         }
     }
-}
-
-/// Word-wraps `line` at `width` characters; continuation lines are indented.
-fn wrap(line: &str, width: usize) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut current = String::new();
-    for word in line.split(' ') {
-        if !current.is_empty() && current.chars().count() + 1 + word.chars().count() > width {
-            out.push(std::mem::take(&mut current));
-            current.push_str("   ");
-        }
-        if !current.is_empty() && !current.ends_with("   ") {
-            current.push(' ');
-        }
-        current.push_str(word);
-    }
-    out.push(current);
-    out
 }

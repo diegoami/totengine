@@ -465,6 +465,12 @@ when a later fix added breakages.
 | `event-ways.json` | `crates/engine/src/events.rs` | `native_event_ways` | 8 |
 | `event-ways-effect.json` | `crates/engine/src/effects.rs` | `an_event_opens` | 1 |
 | `event-ways-asked.json` | `crates/engine/src/crossing.rs` | `an_event_opens` | 1 |
+| `ship-roles.json` | `crates/engine/src/native_ai.rs` | `a_ship_of_any_role` | 2 |
+| `ship-roles-step.json` | `crates/engine/src/native_ai/step.rs` | `ship_role` | 2 |
+| `submarine-step.json` | `crates/engine/src/air.rs` | `native_submarine_step` | 3 |
+| `submarine-port.json` | `crates/engine/src/combat.rs` | `native_submarine_step` | 1 |
+| `starts-by-lot.json` | `crates/totui/src/resources/sets.rs` | `resources::sets` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 3 |
+| `start-box.json` | `crates/totui/src/client/brief.rs` | `start_box` (`-p totui --lib`) | 8 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

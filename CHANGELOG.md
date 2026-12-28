@@ -75,6 +75,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- In new games of scenarios with ships of unusual roles, Hannibal and Constantine among them, the original's AI orders these ships too. Before, our own simple AI did.
+- In new games a submarine is turned back from units on land, ports included, as in the original. The flag also stops a scenario's land units and aircraft that have it, such as the Scout of the Fall of Rome.
+- New games of Germanicus, Market Garden, Verne and Samurai begin from one of the scenario's start files by lot, as in the original; the start box lets you choose one.
+- `builtin-2` keeps a unit safe whose death would end its game, Hannibal for one.
 - **Midgard: the Buteos spread.** Their flying Settlers were refused every city under the original's AI; now they found them as in the original. Games on Midgard's four maps with the original's AI that were saved on the version before do not load.
 - In games on all maps the event actions TRANSPORT and DELAYPERFLAG work.
 - **Events drawn by lot** (#937): a new game of Operation Market Garden has one of nine files of events, one of the Burma Campaign one of five, by its seed, as the original draws them; the start box and the messages say so. Six Days and Six Hours (1967) goes through its four parts by itself.
@@ -154,6 +158,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **The box before a scenario begins** has the scenario's name, its author's introduction, the sides and a large button to begin. Options and what is different from the original have pages of their own. Game > About This Scenario shows the introduction again.
 - **Recorded games keep playing on later builds**: a recording names the corrections of the engine it was played by, and `--replay` and `seat.py` ask for no others.
 - **Music in both clients** (#322): the pieces of the scenario's folder `Music`, or of `Music` in your installation under ToTPP's names, and what scenarios ask for by events and scripts. Of the scenarios of Test of Time only Warring States brings any. Shift+M switches it, Game > Game Options has a volume of its own.
 - Two scenario folders whose names differ in case alone (`NAPOLEON`, `Napoleon`) no longer keep each other from starting.

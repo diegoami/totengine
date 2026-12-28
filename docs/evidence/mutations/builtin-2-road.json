@@ -1,0 +1,9 @@
+[
+ ["a city before its time", "self.cities.iter().skip(self.fallen + 1).any(|&c| c == city)", "self.cities.iter().any(|&c| c == city && false)"],
+ ["the city whose turn it is stays closed", "skip(self.fallen + 1).any(|&c| c == city)", "skip(self.fallen).any(|&c| c == city)"],
+ ["no city falls", "            self.fallen += 1;", "            break;"],
+ ["ships go for anybody", "c.owner != obs.civ && holds(c.owner)", "c.owner != obs.civ"],
+ ["no goal means any", "self.calls = !goals.is_empty();", "self.calls = true;"],
+ ["nobody sails", "self.calls.then(|| self.landing.order(obs)).flatten()", "None"],
+ ["no ship is bought", "        if now != Some(item) {\n            self.ordered.insert((city, item));", "        if now != Some(item) {\n            return None;"]
+]

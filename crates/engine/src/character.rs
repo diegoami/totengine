@@ -25,9 +25,10 @@
 //! | `envoys N` | the plan's: with N above 0 the civ's Diplomats are the plan's, N of them if it can, and buy cities ([`crate::skills::envoys`]); the ported unit loop leaves them out |
 //! | `pays P` | the plan's: a city costs at most P gold for each point it counts |
 //! | `strikes C` | the plan's: with C above 0 its aircraft are the plan's, attack at a chance of C in a hundred or better, and fly home ([`crate::skills::strike`]) |
+//! | `road C...` | cities by their slot in the order in which they are to fall, up to eight; the seat is then played by the army and the towns of `builtin-2`, which goes over the sea and touches none before its turn (`crate::ai::second::road`) |
 //! | `sells B...` | the plan's: improvements by their numbers that go where they do not earn their keep ([`crate::skills::purse`]) |
 //!
-//! With one of the last five the civ has a **plan** ([`Plan`]): a layer of ours gives its own orders before the
+//! With one of the last six the civ has a **plan** ([`Plan`]): a layer of ours gives its own orders before the
 //! ported AI's ([`layer`]).
 
 use crate::WorldState;
@@ -77,6 +78,9 @@ pub struct Plan {
     pub pays: i32,
     /// The least chance, in hundredths, at which the plan's aircraft attack; with 0 they stay the ported AI's.
     pub strikes: u8,
+    /// Cities by slot, one more than each, in the order in which they are to fall; 0 ends the list. With a road the seat is
+    /// not the ported AI's but `builtin-2`'s.
+    pub road: [u8; 8],
     /// The kinds of buildings that are sold where they do not earn their keep, a bit each.
     pub sells: u64,
 }
@@ -200,6 +204,14 @@ impl Cast {
                 let plan = character.plan.get_or_insert_default();
                 plan.strikes = least.ok_or("strikes has a chance in hundredths, 0 to 100")?;
             }
+            ["road", ref slots @ ..] if (1..=8).contains(&slots.len()) => {
+                let plan = character.plan.get_or_insert_default();
+                plan.road = [0; 8];
+                for (place, slot) in plan.road.iter_mut().zip(slots) {
+                    let slot = slot.parse::<u8>().ok().filter(|s| *s < 255);
+                    *place = 1 + slot.ok_or("road has cities by their slot, 0 to 254")?;
+                }
+            }
             ["sells", ref kinds @ ..] if !kinds.is_empty() => {
                 // The Palace, Capitalization and the wonders are not for sale.
                 let bit = |k: &&str| {
@@ -235,6 +247,14 @@ pub fn scenario_key(sav: &SaveFile) -> u64 {
         bytes.extend((flags & OBJECTIVES).to_le_bytes());
     }
     crate::player::fnv64(&bytes)
+}
+
+impl Plan {
+    /// The cities of the road, by slot.
+    pub(crate) fn cities(&self) -> Vec<usize> {
+        let road = self.road.iter().take_while(|k| **k > 0);
+        road.map(|k| usize::from(*k) - 1).collect()
+    }
 }
 
 impl WorldState {

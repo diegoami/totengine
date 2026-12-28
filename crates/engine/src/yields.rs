@@ -116,7 +116,7 @@ impl WorldState {
             | if self.map.special[i] { 0x40 } else { 0 }
             | if self.map.river[i] { 0x80 } else { 0 };
         let t = self.map.ground(i);
-        let row = self.resource_at(byte0, x, y) * 11 + t;
+        let row = self.resource_row(rules, self.resource_at(byte0, x, y), t);
         let f = self.map.improvements[i];
         let centre = f & 0xC2 == 2;
         let civ = (city.owner & 0x0F) as u8;

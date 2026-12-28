@@ -25,6 +25,8 @@ const SCRIPT: &str = "
       return default
     end)
     civ.scen.onKeyPress(function(key)
+      if key == 74 then civ.ui.text('held ' .. tostring(civ.getActiveUnit() ~= nil)) end
+      if key == 76 then civ.getActiveUnit().moveSpent = 100 end
       if key == 49 then civ.ui.text('one ' .. box('Many', 0, 14, 0)) end
       if key == 75 then
         for unit in civ.iterateUnits() do
@@ -183,6 +185,26 @@ fn a_person_answers_a_script_and_its_keys() {
     // The unit a script takes in hand is the person's too.
     key(&mut c, "k");
     assert_ne!(place(&c).0, before.0);
+    // One without movement is in nobody's hand, though the person looks at it.
+    let held = |c: &mut Client| {
+        key(c, "j");
+        let text = c.view().unwrap().event_texts.last().unwrap().clone();
+        on(c);
+        text
+    };
+    let unit = c.active.unwrap();
+    assert_eq!(held(&mut c), "held true");
+    key(&mut c, "l");
+    on(&mut c);
+    c.action(Action::Unit(unit)).unwrap();
+    assert_eq!(c.active, Some(unit));
+    assert_eq!(held(&mut c), "held false");
+    let session = &mut c.loaded.as_mut().unwrap().session;
+    for action in ["pick", "key"] {
+        let order = serde_json::json!({"action": action, "unit": unit.slot, "key": "j"});
+        let refused = crate::seat::order(session, &order).unwrap_err();
+        assert!(refused.contains("no movement left"), "{refused}");
+    }
 }
 
 #[test]

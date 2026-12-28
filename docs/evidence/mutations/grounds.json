@@ -1,0 +1,17 @@
+[
+  [
+    "only the usual two counts",
+    "(12..16).contains(&n)",
+    "(16..17).contains(&n)"
+  ],
+  [
+    "every map as the first",
+    ".get(1 + map)?",
+    ".get(1 + map * 0)?"
+  ],
+  [
+    "short tables too",
+    "&& rows >= 3 * n)",
+    ")"
+  ]
+]

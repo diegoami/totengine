@@ -19,7 +19,23 @@
 * `tools/submarine_step_check.py`, `submarine-step-vectors.txt`: 1,200 steps onto units of another civ, of land units, ships, aircraft and missiles with the flag and without, a person's, a computer's and the barbarians', against units in the open, in a fortress, in port and at sea: 625 battles and 575 refusals, all equal in the engine.
 * Mutations: `ship-roles.json` 2, `ship-roles-step.json` 2, `submarine-step.json` 3, `submarine-port.json` 1.
 
-TABLES
+**What it changes.** The original's AI in every seat, 24 seeds, mean at the end before and after (chance), with nothing else changed:
+
+| Scenario | Civ | Objectives | Cities |
+| --- | --- | --- | --- |
+| Hannibal | Romans | 28.6, 27.5 (0.04) | 39.3, 39.4 (0.92) |
+| | Tribes | 0, 0 | 3.5, 3.5 (1) |
+| | Macedonians | 0, 0.2 (0.25) | 12.7, 13.8 (0.10) |
+| | Carthaginians | 17.4, 18.3 (0.06) | 80.5, 82.8 (0.43) |
+| Constantine | Romans | 0.4, 0.2 (0.38) | 5.1, 5.9 (0.14) |
+| | Persians | 1.3, 1.3 (1) | 12.0, 12.2 (0.77) |
+| | Germans | 9.6, 8.8 (0.29) | 31.3, 29.2 (0.22) |
+| | Eastern Dyarchy | 23.8, 23.7 (0.85) | 28.4, 29.3 (0.03) |
+| | Western Dyarchy | 16.3, 17.6 (0.03) | 21.3, 23.2 (0.06) |
+| | Armenians | 0.7, 0.9 (0.17) | 2.6, 2.8 (0.43) |
+| | Huns | 0.3, 0.1 (0.19) | 8.5, 8.6 (0.78) |
+
+No clear shift: of 22 values compared three stand near 0.03 or 0.04, and with so many one or two would by chance.
 
 ## Texts for the shared registries
 

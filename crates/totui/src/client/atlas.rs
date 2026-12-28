@@ -142,14 +142,10 @@ impl Overlay {
     }
 }
 
-/// How many terrains these Rules have: the original's eleven, or ToTPP's sixteen with three rows each.
+/// How many terrains these Rules have ([`tot_kit::Rules::grounds_in`]).
 fn terrains(rules: &tot_kit::Rules) -> u32 {
     let rows = rules.section("TERRAIN").map_or(0, |s| s.rows.len());
-    if rows >= 48 {
-        16
-    } else {
-        11
-    }
+    rules.grounds_in(rows, 0) as u32
 }
 
 fn overlays(rules: &tot_kit::Rules) -> BTreeMap<u8, Overlay> {
@@ -245,16 +241,15 @@ impl Atlas {
                 )?;
             }
         }
-        // Rules with sixteen terrains, three rows each, have a sheet with pictures for the last five
-        // (Hannibal's Appenines). The usual eleven are followed by other things there.
+        // Rules with more terrains, three rows each, have a sheet with pictures for those after the eleventh
+        // (Hannibal's Appenines, the towns and river beds of the Spanish Civil War). The usual eleven are followed by other things there.
         let rows = resources.rules.section("TERRAIN").map(|s| &s.rows);
         let named = |id: u32| {
-            let row = rows
-                .filter(|_| terrains(&resources.rules) == 16)?
-                .get(id as usize)?;
+            let row = rows?.get(id as usize)?;
             Some(!row.first()?.trim().eq_ignore_ascii_case("not used"))
         };
-        for id in (11..16).filter(|&id| named(id) == Some(true)) {
+        let count = terrains(&resources.rules);
+        for id in (11..count).filter(|&id| named(id) == Some(true)) {
             for v in 0..3 {
                 let rect = Rect {
                     x: 1 + v * 65,

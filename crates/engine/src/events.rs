@@ -263,6 +263,8 @@ pub struct EventEngine {
     pub pending: Vec<(usize, i32, Ctx)>,
     /// The scenario's Lua scripts, for a game that asks for them ([`crate::scripts`]).
     scripts: Option<crate::scripts::ScriptSource>,
+    /// The files that a scenario's author exchanges during the game ([`crate::file_sets`]).
+    pub(crate) parts: Option<crate::file_sets::Parts>,
 }
 
 fn word_of(v: Option<&Value>) -> Option<&str> {
@@ -431,7 +433,25 @@ impl EventEngine {
             init_flags,
             pending: Vec::new(),
             scripts: None,
+            parts: None,
         }
+    }
+
+    /// These events have happened, for a test.
+    #[cfg(test)]
+    pub(crate) fn spend(&mut self, events: &[usize]) {
+        self.fired.extend(events);
+    }
+
+    /// Another file takes the place of this one, and nothing of it has happened.
+    pub(crate) fn begin_file(&mut self, file: EventFile) {
+        self.active = vec![[false; 2]; file.events.len()];
+        self.init_flags = file.init_flags;
+        self.file = file;
+        self.fired.clear();
+        self.pending.clear();
+        (self.flags, self.continuous) = ([0; 8], 0);
+        (self.towns, self.rulings) = (None, Default::default());
     }
 
     /// With the Lua scripts beside the scenario ([`crate::scripts`]); a scenario with scripts alone has an empty `file`.
@@ -921,6 +941,9 @@ impl EventEngine {
         if !delayed && delay > 0 {
             self.pending.push((i, delay, ctx.clone()));
             return;
+        }
+        if let Some(parts) = &mut self.parts {
+            parts.happened(i);
         }
         let continuous = has("CONTINUOUS");
         let collapse = has("COLLAPSE");

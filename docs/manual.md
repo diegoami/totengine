@@ -782,10 +782,22 @@ without its events. Hannibal's `Part1` works the same way.
 ### Scenarios that change their files
 
 Some authors change a scenario's rules or events during the game: a message
-asks you to save, run a batch file and load again. Hannibal has five parts of
-this kind. ToTEngine plays only the first part yet. Others have events for each
-side or level, or several events files of which the original draws one by lot.
-The first lines of the start box say so where it matters.
+asks you to save, run a batch file and load again. You need not. In a new game
+of Hannibal the five parts follow each other by themselves: when Placentia has
+fallen part two begins at once, with its own message, and so on to Rome. As in
+the original, what the old events remembered is gone then. A game saved before
+this was built goes on with part one. From part two on, Hannibal's death loses
+the war.
+
+Other scenarios of this kind play only their first part yet, and some have
+several events files of which the original draws one by lot. The first lines of
+the start box say so.
+
+Others again made files for each side or level, which a batch file puts in place
+before the game. You need not run it: ToTEngine takes the events and rules for
+the start you open and the civilization you choose, whether you play or watch,
+and the box names the file. Ancient Steel has three levels and Hannibal two, Base
+and Advanced; the button at the right goes from one to the next.
 
 ### The end of a scenario
 

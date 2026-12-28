@@ -2,10 +2,18 @@
  ["whose temper", "self.cast.of(civ).temper", "self.cast.of(civ + 1).temper"],
  ["only these seats", "seats >> c & 1 == 0) {\n            self.forget", "seats >> c & 1 == 7) {\n            self.forget"],
  ["the civ is gone", "        self.0[usize::from(civ & 7)] = Character::default();\n", "        let _ = civ;\n"],
- ["told apart by the checksum", "(*self != Self::default()).then", "false.then"],
- ["no characters, no change", "(*self != Self::default()).then", "true.then"],
+ ["told apart by the checksum", "(cast != Self::default()).then", "false.then"],
+ ["no characters, no change", "(cast != Self::default()).then", "true.then"],
  ["which sheet", "find(|s| s.scenario == scenario)", "find(|s| s.scenario != scenario)"],
  ["one temper a civ", "if character.temper.replace(temper).is_some() {", "if character.temper.replace(temper).is_none() {"],
  ["bounds of a trait", "(-1..=1).contains(t)", "(-1..=2).contains(t)"],
- ["bounds of a civ", "(1..8).contains(c)", "(0..8).contains(c)"]
+ ["bounds of a civ", "(1..8).contains(c)", "(0..8).contains(c)"],
+ ["a plan of zeros leaves a mark", "character.plan.filter(|p| *p != Plan::default())", "character.plan.filter(|_| true)"],
+ ["the reserve is spent", "gold.saturating_sub(reserve)", "gold.saturating_sub(0 * reserve)"],
+ ["a debt is forgiven", ".max(gold.min(0))", ".max(0)"],
+ ["no envoys are the plan's too", "p.envoys > 0", "p.envoys < 255"],
+ ["every unit is the plan's", "== Some(ENVOY)", "!= None"],
+ ["bounds of a purse", "(0..=30000).contains(g)", "(-9..=40000).contains(g)"],
+ ["bounds of the envoys", "*n <= 100", "*n <= 255"],
+ ["one line of a plan drops the other", "let plan = character.plan.get_or_insert_default();\n                plan.envoys", "let plan = character.plan.insert(Plan::default());\n                plan.envoys"]
 ]

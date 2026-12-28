@@ -203,11 +203,13 @@ impl Seat {
                     "upkeep": r.improvement_upkeep(k), "requires": r.improvement_prereq_raw(k), "wonder": k > 39})
             })
             .collect();
-        let terrain: Vec<Value> = (0..11)
+        // A scenario may use more grounds than eleven, and close some to all units.
+        let terrain: Vec<Value> = (0..16)
             .map(|k| {
                 json!({"id": k, "name": row("TERRAIN", k).first(), "move_cost": r.terrain_move_cost(k),
                     "defense": r.terrain_defense(k), "food": r.terrain_yield(k, 0),
-                    "shields": r.terrain_yield(k, 1), "trade": r.terrain_yield(k, 2)})
+                    "shields": r.terrain_yield(k, 1), "trade": r.terrain_yield(k, 2),
+                    "closed": engine::terrain_work::impassable(r, k)})
             })
             .collect();
         let world = engine::boot(&self.f.saved, 0);

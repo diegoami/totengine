@@ -4,9 +4,49 @@
 //! 982 of the file (static, `0x460eab`, `0x4191ab`; the byte is `0x607782`). A picture that is not beside the scenario
 //! is the family's. Map `m` has the sheets `Terrain` 2m + 1 and 2m + 2 (static, `0x43abc1`) and the table `@TERRAIN` m.
 //!
-//! A game on the first map alone still takes `Original`'s pictures for all families; that is ours, and older.
+//! Builds before 2026-12-28 took `Original`'s pictures for all families. Their saves keep that identity
+//! ([`Resources::load_scenario_inputs`]) and get the family's pictures all the same.
 
 use super::*;
+
+/// The folder of a game's family, by the byte of the file.
+fn family_folder(root: &Path, family: u8) -> Result<Option<PathBuf>, String> {
+    let name = match family {
+        1 => "SciFi",
+        2 => "Fantasy",
+        _ => "Original",
+    };
+    child(root, name)?.map(|p| contained(root, p)).transpose()
+}
+
+/// The first of these files that the folder has.
+fn find(
+    root: &Path,
+    folder: Option<&PathBuf>,
+    names: &[String],
+) -> Result<Option<PathBuf>, String> {
+    for name in names {
+        let found = folder.map(|f| child(f, name)).transpose()?.flatten();
+        if let Some(found) = found {
+            return contained(root, found).map(Some);
+        }
+    }
+    Ok(None)
+}
+
+fn picture(root: &Path, folder: Option<&PathBuf>, stem: &str) -> Result<Option<PathBuf>, String> {
+    find(
+        root,
+        folder,
+        &[format!("{stem}.bmp"), format!("{stem}.gif")],
+    )
+}
+
+/// The family of a scenario or save, 0 for the ordinary game.
+pub(super) fn family_of(bytes: &[u8]) -> u8 {
+    let family = bytes.get(982).filter(|_| bytes.starts_with(b"CIVILIZE"));
+    family.copied().unwrap_or(0)
+}
 
 impl Resources {
     /// Makes ready for all maps, if the scenario's scripts need them.
@@ -15,6 +55,53 @@ impl Resources {
             self.on_all_maps_of(home, files)?;
         }
         Ok(())
+    }
+
+    fn take(&mut self, root: &Path, key: &str, path: &Path) -> Result<(), String> {
+        let bytes = read(path).map_err(|e| format!("{key}: {e}"))?;
+        let sheet = decode(&bytes).map_err(|e| format!("{key}: {e}"))?;
+        let relative = path.strip_prefix(root).unwrap_or(path);
+        let source = Source {
+            relative: relative.to_string_lossy().replace('\\', "/"),
+            bytes: bytes.len(),
+            fingerprint: fingerprint(&bytes),
+        };
+        self.missing.retain(|m| m != key);
+        self.sources.insert(key.into(), source);
+        self.sheets.insert(key.into(), sheet);
+        Ok(())
+    }
+
+    /// The pictures of the game's family instead of the ordinary game's, where the scenario has none of its own; whether
+    /// there were any. They join the resource identity.
+    pub(crate) fn take_family(&mut self, home: &Path, family: u8) -> Result<bool, String> {
+        if family == 0 {
+            return Ok(false);
+        }
+        let root = (home.canonicalize()).map_err(|e| format!("installation directory: {e}"))?;
+        let folder = family_folder(&root, family)?;
+        let mut taken = false;
+        for key in ART_NAMES {
+            // Beside the scenario, or in the folder above that lends to it, they stay.
+            let kept = self.sources.get(key).is_some_and(|s| {
+                let folder = s.relative.rsplit_once('/').map_or("", |(folder, _)| folder);
+                !folder.is_empty() && !folder.eq_ignore_ascii_case("Original")
+            });
+            if let Some(path) = picture(&root, folder.as_ref(), key)?.filter(|_| !kept) {
+                self.take(&root, key, &path)?;
+                taken = true;
+            }
+        }
+        Ok(taken)
+    }
+
+    /// [`Self::take_family`] of a loaded scenario.
+    pub(crate) fn take_family_of(
+        &mut self,
+        home: &Path,
+        files: &ScenarioFiles,
+    ) -> Result<bool, String> {
+        self.take_family(home, family_of(&files.bytes))
     }
 
     /// [`Resources::on_all_maps`] of a loaded scenario.
@@ -28,7 +115,7 @@ impl Resources {
         self.on_all_maps(home, &files.path, sav.game_mode, sav.maps.len())
     }
 
-    /// What a game on all `maps` of the scenario `path` needs besides: the family's sheets where it has none of its own,
+    /// What a game on all `maps` of the scenario `path` needs besides: its family's sheets ([`Self::take_family`]),
     /// each map's terrain pictures and the maps' names. The sheets join the resource identity.
     pub fn on_all_maps(
         &mut self,
@@ -37,68 +124,25 @@ impl Resources {
         family: u8,
         maps: usize,
     ) -> Result<(), String> {
+        self.take_family(home, family)?;
         let root = (home.canonicalize()).map_err(|e| format!("installation directory: {e}"))?;
-        let family = match family {
-            1 => "SciFi",
-            2 => "Fantasy",
-            _ => "Original",
-        };
-        let family = child(&root, family)?
-            .map(|p| contained(&root, p))
-            .transpose()?;
+        let family = family_folder(&root, family)?;
         let folder = path.rsplit_once('/').map_or("", |(folder, _)| folder);
         let own = contained(&root, root.join(folder))?;
-        let find = |folder: Option<&PathBuf>, names: &[String]| -> Result<_, String> {
-            for name in names {
-                let found = folder.map(|f| child(f, name)).transpose()?.flatten();
-                if let Some(found) = found {
-                    return contained(&root, found).map(Some);
-                }
-            }
-            Ok(None)
-        };
-        let files = |stem: &str| [format!("{stem}.bmp"), format!("{stem}.gif")];
-        // Beside the scenario, or in the folder above that lends to it, they stay.
-        let ordinary = |s: &Source| {
-            let folder = s.relative.rsplit_once('/').map_or("", |(folder, _)| folder);
-            folder.is_empty() || folder.eq_ignore_ascii_case("Original")
-        };
-        let kept: Vec<&str> = (ART_NAMES.into_iter())
-            .filter(|key| self.sources.get(*key).is_some_and(|s| !ordinary(s)))
-            .collect();
-        let mut take = |key: String, path: PathBuf| -> Result<(), String> {
-            let bytes = read(&path).map_err(|e| format!("{key}: {e}"))?;
-            let sheet = decode(&bytes).map_err(|e| format!("{key}: {e}"))?;
-            let relative = path.strip_prefix(&root).unwrap_or(&path);
-            let source = Source {
-                relative: relative.to_string_lossy().replace('\\', "/"),
-                bytes: bytes.len(),
-                fingerprint: fingerprint(&bytes),
-            };
-            self.missing.retain(|m| *m != key);
-            self.sources.insert(key.clone(), source);
-            self.sheets.insert(key, sheet);
-            Ok(())
-        };
-        for key in ART_NAMES.into_iter().filter(|key| !kept.contains(key)) {
-            if let Some(path) = find(family.as_ref(), &files(key))? {
-                take(key.into(), path)?;
-            }
-        }
         for sheet in 3..=2 * maps {
             let key = format!("terrain{sheet}");
-            let path = match find(Some(&own), &files(&key))? {
+            let path = match picture(&root, Some(&own), &key)? {
                 Some(path) => Some(path),
-                None => find(family.as_ref(), &files(&key))?,
+                None => picture(&root, family.as_ref(), &key)?,
             };
             if let Some(path) = path {
-                take(key, path)?;
+                self.take(&root, &key, &path)?;
             }
         }
         // `@TRANSPORTOPTIONS` lists the maps in their order; `Rules.txt` of the fantasy game has the same names in a note.
         let mut names = Vec::new();
         for folder in [Some(&own), family.as_ref()] {
-            let Some(path) = find(folder, &["Game.txt".into()])? else {
+            let Some(path) = find(&root, folder, &["Game.txt".into()])? else {
                 continue;
             };
             let text = tot_kit::latin1(&read(&path)?);

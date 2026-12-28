@@ -243,7 +243,7 @@ class Player(Seat):
         if domain == AIR:
             return p == goal or not self.base(p)
         t = self.terrain(p)
-        if t is None:
+        if t is None or self.hello["terrain"][t].get("closed"):
             return False
         if domain == SEA:
             return t == OCEAN or self.city_at(p) is not None

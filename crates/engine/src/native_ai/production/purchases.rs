@@ -58,10 +58,9 @@ impl WorldState {
             city = self.purchase_city(index, tile, owner, totals, net);
         }
         if let Some(result) = self.native_purchase(rules, owner, &city, rows) {
-            let gold = &mut self.treasury[owner];
-            let paid = i64::from(*gold) - i64::from(result.gold);
+            let paid = i64::from(self.purse(owner)) - i64::from(result.gold);
             self.cities[index].shield_box = result.stock as u16;
-            *gold = result.gold;
+            self.treasury[owner] = (i64::from(self.treasury[owner]) - paid) as i32;
             let tally = &mut self.native_ai.as_mut().unwrap().tally;
             if paid > 0 {
                 tally.production_payments += 1;
@@ -155,7 +154,7 @@ impl WorldState {
         };
         item.cost = u8::try_from(cost).ok()?;
         let buyer = Buyer {
-            gold: self.treasury[owner],
+            gold: self.purse(owner),
             rival_gold: self.treasury[usize::from(self.research_settings.reference_civ)],
             rank: self.ai_state.power_ranks[usize::from(self.ai_state.power_reference)],
             difficulty: self.difficulty,
@@ -216,6 +215,32 @@ mod tests {
             .unwrap();
         assert_eq!(following.built, Some(Built::Wonder(0)));
         assert_eq!(world.wonders[0], city as i16);
+    }
+
+    /// The purchase counts what a plan leaves it, and is paid out of the whole.
+    #[test]
+    fn native_purchase_leaves_a_plans_reserve_alone() {
+        let buy = |gold: i32, reserve: i32| {
+            let (mut world, rules, owner, city) = setup();
+            world.begin_native_units(&rules, owner);
+            let cost =
+                world.shield_rows(&rules, owner) * rules.improvement_cost(40).unwrap() as i32;
+            world.cities[city].building = -40;
+            world.cities[city].shield_box = (cost - 10) as u16;
+            world.treasury[usize::from(owner)] = gold;
+            let text = format!("character-1\nscenario 0123456789abcdef\n{owner} purse {reserve}");
+            world.cast = crate::character::Sheet::parse(&text).unwrap().cast;
+            world
+                .run_city_phase(&rules, city, &mut FoodRouteState::default())
+                .unwrap();
+            let tally = world.native_ai.as_ref().unwrap().tally;
+            let left = world.treasury[usize::from(owner)];
+            (left, tally.production_gold_spent)
+        };
+        let (left, spent) = buy(640, 0);
+        assert!(spent > 0);
+        assert_eq!(buy(640 + 500, 500), (left + 500, spent));
+        assert_eq!(buy(640, 640).1, 0);
     }
 
     #[test]

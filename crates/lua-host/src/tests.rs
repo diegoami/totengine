@@ -1417,6 +1417,40 @@ mod games {
         assert_eq!(told, 3);
     }
 
+    /// The computer player that buys what it needs learns of changed rules too, and orders nothing over and over that a
+    /// script does not let a city build.
+    #[test]
+    fn scripts_and_the_second_player() {
+        let script = "
+            civ.scen.onScenarioLoaded(function()
+              for i = 1, 2 do
+                civ.createCity(civ.getTribe(i), civ.getTile(4 * i - 2, 2, 0))
+                civ.getTribe(i).money = 5000
+              end
+              civ.getUnitType(5).role = 1
+            end)
+            civ.scen.onCanBuild(function(default, city, item) return item == civ.getUnitType(5) end)";
+        let save = save();
+        let input = engine::human::ScenarioInput {
+            path: "d.scn",
+            snapshot: &save,
+            rules: game_rules(),
+            events: events(Some(script)),
+        };
+        let bots = engine::lineup::LineUp::parse("builtin-2").unwrap();
+        let mut s = HumanSession::watch_scenario(input, 1, bots, 9).unwrap();
+        while s.view().observation.turn < 6 && s.watch_step().is_some() {}
+        let log = s.order_log().to_string();
+        let prod = log.lines().filter(|l| l.contains(" prod "));
+        let (good, bad): (Vec<&str>, Vec<&str>) = prod.partition(|l| l.ends_with("= prod-set"));
+        assert!(!good.is_empty(), "{log}");
+        assert!(
+            good.iter().all(|l| l.split(' ').nth(6) == Some("5")),
+            "{good:?}"
+        );
+        assert!(bad.len() <= 20, "{} {bad:?}", bad.len());
+    }
+
     /// Whom the scripts let no one talk to is offered no talks, and to look for it leaves no trace.
     #[test]
     fn scripts_forbid_talks() {

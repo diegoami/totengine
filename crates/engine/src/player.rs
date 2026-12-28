@@ -994,7 +994,32 @@ pub struct TileView {
     pub rail: bool,
 }
 
+/// What a person sees at a glance besides, for a player that asks for it ([`Player::looks_closer`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Closer {
+    /// The damage of each unit in sight that has any, by slot: the bar on its shield.
+    pub damage: Vec<(usize, u8)>,
+    /// The known cities that show walls ([`crate::city_look`]), by slot.
+    pub walled: Vec<usize>,
+    /// The known cities that are objectives, by slot, and what each counts for.
+    pub objectives: Vec<(usize, i32)>,
+    /// What finishing the item in production would cost in each own city, by slot.
+    pub hurry: Vec<(usize, crate::city_production::HurryQuote)>,
+}
+
 impl Observation {
+    /// Where [`Observation::seen`] keeps the tile, on whatever map it is; `None` off the board.
+    pub fn index(&self, x: i32, y: i32) -> Option<usize> {
+        let (w2, h, tiles) = (self.w2.into(), self.h.into(), self.seen.len());
+        crate::several_maps::tile_index(w2, h, tiles, x, y).filter(|_| (x ^ y) & 1 == 0)
+    }
+
+    /// The tile a step by (dx, dy) leads to, over the seam where the world has none.
+    pub fn beside(&self, at: (u16, u16), (dx, dy): (i32, i32)) -> Option<(u16, u16)> {
+        let (x, y) = (self.wrap_x(i32::from(at.0) + dx), i32::from(at.1) + dy);
+        self.index(x, y).map(|_| (x as u16, y as u16))
+    }
+
     /// The original's x correction `0x566ae2` for this observation's world:
     /// one step past either edge comes back by the width when it wraps.
     pub fn wrap_x(&self, x: i32) -> i32 {
@@ -1066,6 +1091,8 @@ pub struct Observation {
     pub last_result: Option<OrderResult>,
     /// The parts of a move `moves_left` counts ([`WorldState::movement_parts`]).
     pub movement_parts: u32,
+    /// Only for a player that asks ([`Player::looks_closer`]).
+    pub closer: Option<Closer>,
     /// What a land unit's step costs along each way ([`WorldState::ways`]).
     pub ways: crate::totpp::ways::Ways,
 }
@@ -1092,6 +1119,16 @@ pub trait Player {
 
     /// A scenario's scripts have changed the rules: what the player keeps of them is read again.
     fn learn_rules(&mut self, _rules: &Rules) {}
+
+    /// Whether the observation carries [`Closer`].
+    fn looks_closer(&self) -> bool {
+        false
+    }
+
+    /// How many orders the player may give a turn.
+    fn action_cap(&self) -> usize {
+        ACTION_CAP
+    }
 
     /// A player of the same kind as it was built, with none of what it has seen or done since:
     /// the player of a new tribe in the same slot.
@@ -1232,7 +1269,32 @@ impl WorldState {
         last: Option<OrderResult>,
         player: &dyn Player,
     ) -> Observation {
-        self.observe_with(rules, civ, last, player.reads_economy(self.turn), true)
+        let mut seen = self.observe_with(rules, civ, last, player.reads_economy(self.turn), true);
+        if player.looks_closer() {
+            seen.closer = Some(self.look_closer(rules, &seen));
+        }
+        seen
+    }
+
+    fn look_closer(&self, rules: &Rules, seen: &Observation) -> Closer {
+        let hurt = |u: &UnitView| {
+            let damage = self.units[u.index].damage;
+            (damage > 0).then_some((u.index, damage))
+        };
+        let own = seen.cities.iter().filter(|c| c.owner == seen.civ);
+        Closer {
+            damage: seen.units.iter().filter_map(hurt).collect(),
+            walled: (seen.cities.iter().map(|c| c.index))
+                .filter(|&c| self.cities[c].has_building(8))
+                .collect(),
+            objectives: (seen.cities.iter())
+                .map(|c| (c.index, crate::victory::worth(&self.cities[c.index])))
+                .filter(|&(_, worth)| worth > 0)
+                .collect(),
+            hurry: own
+                .filter_map(|c| Some((c.index, self.hurry_price(rules, seen.civ, c.index).ok()?)))
+                .collect(),
+        }
     }
 
     fn observe_with(
@@ -1460,6 +1522,7 @@ impl WorldState {
             improvement_upkeep,
             last_result: last,
             movement_parts: self.movement_parts(rules),
+            closer: None,
             ways: self.ways(rules),
         }
     }
@@ -2756,7 +2819,11 @@ impl Game {
                 continue;
             };
             let mut last = None;
-            let orders = if self.begin_turn(civ) { ACTION_CAP } else { 0 };
+            let orders = if self.begin_turn(civ) {
+                player.action_cap()
+            } else {
+                0
+            };
             let mut given = 0;
             while given < orders {
                 self.tell_rules(civ, &mut *player);

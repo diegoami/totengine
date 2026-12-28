@@ -191,13 +191,9 @@ pub fn objective_score(
         if city.city_id == 0 {
             continue;
         }
-        *tally += if city.flags & 0x0400_0000 != 0 {
-            1
-        } else if rule == ObjectiveCountRule::TotppMajorObjectives && city.flags & 0x1000_0000 != 0
-        {
-            3
-        } else {
-            0
+        *tally += match worth(city) {
+            3 if rule != ObjectiveCountRule::TotppMajorObjectives => 0,
+            points => points,
         };
         if options & 4 != 0 {
             *tally += world
@@ -218,6 +214,15 @@ pub fn objective_score(
         total: tallies.iter().sum(),
         verdict,
     })
+}
+
+/// What the city counts for as an objective: 1, 3 for a major one as ToTPP has it, else 0.
+pub(crate) fn worth(city: &crate::City) -> i32 {
+    match city.flags {
+        f if f & 0x0400_0000 != 0 => 1,
+        f if f & 0x1000_0000 != 0 => 3,
+        _ => 0,
+    }
 }
 
 /// The score weights, the signed bytes `0x5f5ece..0x5f5ed5` (`@COSMIC` rows 22..29). The third

@@ -1013,6 +1013,8 @@ pub struct Closer {
     pub asks: Vec<(usize, usize, i32)>,
     /// The civs we have a treaty with that forbids to harm them.
     pub friends: Vec<u8>,
+    /// Our unit types whose death ends the game, as the scenario tells the person ([`EventEngine::vital`]).
+    pub vital: Vec<u8>,
 }
 
 /// What a person can find out of the ways to other maps, for a player that asks ([`Player::looks_across`]).
@@ -1295,10 +1297,16 @@ impl WorldState {
         civ: u8,
         last: Option<OrderResult>,
         player: &dyn Player,
+        events: Option<&EventEngine>,
     ) -> Observation {
         let mut seen = self.observe_with(rules, civ, last, player.reads_economy(self.turn), true);
         if player.looks_closer() {
-            seen.closer = Some(self.look_closer(rules, &seen));
+            let mut closer = self.look_closer(rules, &seen);
+            if let Some(events) = events {
+                let civ = &self.event_civ_names()[usize::from(civ)];
+                closer.vital = events.vital(&rules.unit_names(), civ);
+            }
+            seen.closer = Some(closer);
         }
         let asks = |u: &&UnitView| u.owner == civ && player.looks_across(self.turn, u.index);
         if self.map.maps() > 1 && seen.units.iter().any(|u| asks(&u)) {
@@ -1351,6 +1359,7 @@ impl WorldState {
                 .filter_map(|c| Some((c.index, self.hurry_price(rules, seen.civ, c.index).ok()?)))
                 .collect(),
             dies_alone: self.dies_alone(rules),
+            vital: Vec::new(),
         }
     }
 
@@ -2970,7 +2979,13 @@ impl Game {
                     Some(order) => order,
                     None => {
                         let last = last.take();
-                        let obs = self.world.observe_for(&self.rules, civ, last, &*player);
+                        let obs = self.world.observe_for(
+                            &self.rules,
+                            civ,
+                            last,
+                            &*player,
+                            self.events.as_ref(),
+                        );
                         player.act(&obs)
                     }
                 };

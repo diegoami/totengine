@@ -4160,7 +4160,9 @@ impl HumanSession {
                             let last = self.last_ai.take();
                             let world = &self.game.world;
                             let rules = &self.game.rules;
-                            let seen = world.observe_for(rules, self.cursor, last, &*player);
+                            let events = self.game.events.as_ref();
+                            let seen =
+                                world.observe_for(rules, self.cursor, last, &*player, events);
                             player.act(&seen)
                         }
                     };

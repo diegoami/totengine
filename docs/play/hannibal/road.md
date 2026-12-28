@@ -79,3 +79,17 @@ bench does not say which event; that it was a victory is not to be believed, for
 
 Raw lines, untouched: `road-judged-3501.jsonl`; the replays: `road-replayed-3501.txt`; the other arms: `road-original-ai-3501.jsonl`, `road-idle-3501.jsonl`. Three of the games to check or watch:
 `road-seed3504.orders` (fewest points, 41), `road-seed3505.orders` and `road-seed3507.orders` (the longest, 74 turns).
+
+**Outside check:** the orchestrating session gave the orders of seeds 3504, 3505 and 3507 to new games with a replay of its own, and read "You have won" on turns 64, 65 and 74.
+
+### The second run, seeds 3601 to 3624
+
+Played from a frozen checkout of commit `85ec5dd`, with the mended seat, on the same engine. **22 of 24, the author's victory, by the letter of the criterion: met.** No crash, no hang.
+The victories came on turns 63 to 97 (median 64), with 44 to 46 points and all five parts in each.
+
+**Lost: seeds 3620 (turn 27) and 3621 (turn 28), by Hannibal's death.** In part 2 the author lands a Roman army in Spain. The program had Hannibal in Ibera behind two men, and when the Romans came
+near it sent him *out of* the town to look for a safer one; he stood alone on the road at night, and Roman horsemen killed him. In seed 3620 a second Hannibal besides stood in the open from the
+start, for the program guards only one. Both are faults of the program and not bad luck.
+
+Lines per game: `road-judged-3601.jsonl`.
+

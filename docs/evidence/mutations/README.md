@@ -246,6 +246,15 @@ when a later fix added breakages.
 | `totpp.json` | `crates/engine/src/totpp.rs` | `totpp` | 26 |
 | `totpp-production.json` | `crates/engine/src/totpp/production.rs` | `totpp` | 7 |
 | `unit-shields.json` | `crates/engine/src/production.rs` | `totpp` | 4 |
+| `land-roles.json` | `crates/engine/src/native_ai.rs` | `land_type_of_any_role` | 6 |
+| `barbarian-limit.json` | `crates/engine/src/barbarian_limit.rs` | `barbarian_limit::` | 10 |
+| `ship-disband.json` | `crates/engine/src/losses.rs` | `native_disbanded` | 5 |
+| `totpp-unasked.json` | `crates/engine/src/totpp/unasked.rs` | `unasked` | 2 |
+| `totpp-unasked-effects.json` | `crates/engine/src/effects.rs` | `unasked` | 3 |
+| `totpp-unasked-warming.json` | `crates/engine/src/pollution.rs` | `unasked` | 1 |
+| `totpp-unasked-squares.json` | `crates/engine/src/workers.rs` | `unasked` | 1 |
+| `totpp-unasked-battles.json` | `crates/engine/src/combat.rs` | `unasked` | 1 |
+| `totpp-unasked-ships.json` | `crates/engine/src/losses.rs` | `unasked` | 1 |
 | `totpp-ways.json` | `crates/engine/src/totpp/ways.rs` | `tot` | 13 |
 | `filed-groups.json` | `crates/engine/src/research.rs` | `files_own_groups` | 3 |
 | `event-rules.json` | `crates/engine/src/events.rs`, `player.rs` | `event_rules`, `random_delay` | 11 |
@@ -388,6 +397,19 @@ when a later fix added breakages.
 | `pollution-turn-world.json` | `crates/engine/src/lib.rs` | `pollution` | 5 |
 | `pollution-notices.json` | `crates/engine/src/human.rs` | `pollution_notices` | 8 |
 | `pollution-news.json` | `crates/totui/src/client/news.rs` | `pollut`, with `-p totui` in place of `-p engine` | 12 |
+| `lua-machine.json` | `crates/lua-host/src/machine.rs` | `tests` (`-p lua-host --lib`) | 19 |
+| `lua-prelude.json` | `crates/lua-host/src/lua/prelude.lua` | `tests` (`-p lua-host --lib`) | 19 |
+| `lua-objects.json` | `crates/lua-host/src/objects.rs` | `tests` (`-p lua-host --lib`) | 12 |
+| `lua-scripts.json` | `crates/engine/src/scripts.rs` | `tests` (`-p lua-host --lib`) | 11 |
+| `lua-copies.json` | `crates/engine/src/scripts.rs` | `scripts_` | 4 |
+| `lua-hooks.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 11 |
+| `lua-deaths.json` | `crates/engine/src/combat.rs` | `scripts::` | 5 |
+| `lua-battles.json` | `crates/engine/src/scripts/fight.rs` | `battles` (`-p lua-host --lib`) | 10 |
+| `lua-rounds.json` | `crates/engine/src/scripts/round.rs` | `games` (`-p lua-host --lib`) | 7 |
+| `lua-decides.json` | `crates/engine/src/scripts.rs` | `games` (`-p lua-host --lib`) | 3 |
+| `lua-cities.json` | `crates/engine/src/scripts.rs` | `cities` (`-p lua-host --lib`) | 7 |
+| `lua-asks.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 8 |
+| `lua-ends.json` | `crates/engine/src/victory.rs` | `scripts::` | 7 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

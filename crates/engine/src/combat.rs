@@ -80,7 +80,7 @@ impl CrtRand {
     }
     /// `rand() % n` as the combat loop takes it: skipped (0, no draw) when
     /// `n <= 1`.
-    fn roll(&mut self, n: i32) -> i32 {
+    pub(crate) fn roll(&mut self, n: i32) -> i32 {
         if n - 1 > 0 {
             (self.rand() as i32) % n
         } else {
@@ -650,7 +650,7 @@ impl crate::WorldState {
 
     /// `0x568d14`. The original divides by it, and would stop at a unit without hit points, as a scenario's
     /// placeholder may be ("DO NOT USE" of Napoleon I, which its script forbids to build): here it has one point.
-    fn hp_max(rules: &Rules, u: &crate::Unit) -> i32 {
+    pub(crate) fn hp_max(rules: &Rules, u: &crate::Unit) -> i32 {
         (rules.unit_hits(u.type_id as usize).unwrap_or(1) as i32 * 10).max(1)
     }
 
@@ -658,7 +658,13 @@ impl crate::WorldState {
     /// tile is rated in tile-list order ([`crate::Unit::stack_pos`]); the
     /// LAST unit with `rating >= best` defends. Land units on an ocean tile
     /// are skipped, and the head of the stack defends when nobody else is there.
-    fn select_defender(&self, rules: &Rules, att: &crate::Unit, x: u16, y: u16) -> Option<usize> {
+    pub(crate) fn select_defender(
+        &self,
+        rules: &Rules,
+        att: &crate::Unit,
+        x: u16,
+        y: u16,
+    ) -> Option<usize> {
         let ocean = self.map.terrain_at(x, y) == Some(crate::movement::OCEAN_TERRAIN);
         let att_domain = rules.unit_domain(att.type_id as usize).unwrap_or(0);
         let att_flags = rules.unit_flags(att.type_id as usize).unwrap_or(0);
@@ -726,7 +732,8 @@ impl crate::WorldState {
         attacker: usize,
         (x, y): (u16, u16),
     ) -> Option<usize> {
-        self.select_defender(rules, self.units.get(attacker)?, x, y)
+        let pick = self.select_defender(rules, self.units.get(attacker)?, x, y)?;
+        Some(self.scripts_defender(pick, attacker, (x, y)))
     }
 
     /// The battle routine's odds mode, `0x541425(attacker, direction, 0)`, which the original's
@@ -749,7 +756,7 @@ impl crate::WorldState {
                 submarine_note: false,
             });
         }
-        let def_idx = self.select_defender(rules, att, x, y)?;
+        let def_idx = self.defender_against(rules, attacker, (x, y))?;
         let def = &self.units[def_idx];
         let Strengths {
             attack: mut a,
@@ -821,7 +828,12 @@ impl crate::WorldState {
         }
         let land = LandDefenseContext {
             attacker_domain: domain(at),
-            attacker_allowance: self.movement_allowance(rules, at, att.owner, att.damage),
+            attacker_allowance: self.movement_allowance(
+                rules,
+                at,
+                att.owner,
+                if self.mended() { 0 } else { att.damage },
+            ),
             part: self.movement_parts(rules),
             attacker_max_hp: Self::hp_max(rules, att),
             defender_flags: flags(dt),
@@ -984,6 +996,7 @@ impl crate::WorldState {
             return None;
         }
         let def_idx = self.select_defender(rules, &att, x, y)?;
+        let def_idx = self.scripts_defender_in_battle(def_idx, attacker_idx, (x, y));
         let defender = self.units[def_idx].owner;
         if rules.unit_flags(at).unwrap_or(0) & FLAG_SUBMARINE != 0 && !self.is_human(defender) {
             // `0x541b0a` and `0x541b34`, shared with the odds-only path.
@@ -1011,7 +1024,36 @@ impl crate::WorldState {
             wonder7: self.has_active_wonder(rules, u.owner, 7),
         };
         let (fa, fd) = (fighter(&att, a, fire.0), fighter(&def, d, fire.1));
-        let o = resolve(&mut self.combat_rng, fa, fd, second_roll);
+        let scripted = if self.has_scripts() {
+            let dice = crate::scripts::Dice {
+                attacker: a,
+                attacker_power: fire.0,
+                defender: d,
+                defender_power: fire.1,
+            };
+            let ids = (att.id, def.id);
+            let pair = (attacker_idx, def_idx);
+            let fought = self.fight_by_script(rules, pair, dice, second_roll, surprise);
+            if (self.units[attacker_idx].id, self.units[def_idx].id) != ids {
+                // The script has taken one of the two off the map: there is nothing left to settle.
+                return None;
+            }
+            fought
+        } else {
+            None
+        };
+        let both_dead = scripted
+            .as_ref()
+            .is_some_and(|f| f.attacker_dead && f.defender_dead);
+        let nobody_dead = scripted
+            .as_ref()
+            .is_some_and(|f| !f.attacker_dead && !f.defender_dead);
+        let mut o = match scripted {
+            Some(fought) => fought.outcome,
+            None => resolve(&mut self.combat_rng, fa, fd, second_roll),
+        };
+        // Then the defender goes first, and the attacker after it (`0x544648`, `0x544985`).
+        o.attacker_won |= both_dead;
         let one_shot = |u: &crate::Unit| {
             rules.unit_flags(u.type_id as usize).unwrap_or(0) & FLAG_ONE_SHOT != 0
         };
@@ -1034,6 +1076,19 @@ impl crate::WorldState {
         self.units[attacker_idx].moves_left = att_left;
         self.units[def_idx].damage = def_damage;
         self.units[def_idx].moves_left = def_left;
+        if nobody_dead {
+            // The script has ended it: both stand where they stood.
+            return Some(Battle {
+                killed: def.clone(),
+                attacker: att,
+                defender: def,
+                attack: a,
+                defense: d,
+                outcome: o,
+                also_killed: Vec::new(),
+                kill_events: Vec::new(),
+            });
+        }
         let (winner, loser) = if o.attacker_won {
             (attacker_idx, def_idx)
         } else {
@@ -1073,7 +1128,34 @@ impl crate::WorldState {
             first.push(killed.clone());
             first
         };
-        self.remove_land_unit(loser);
+        let mut others = others;
+        if self.has_scripts() {
+            // As the original calls its events (`0x53fea0`): before each is taken off the map, in the order of
+            // `kill_events`.
+            let order: Vec<usize> = match stack_kill {
+                true => self.tile_stack(x, y),
+                false => others.iter().rev().copied().chain([loser]).collect(),
+            };
+            let mut order: Vec<(usize, u32)> =
+                order.into_iter().map(|i| (i, self.units[i].id)).collect();
+            for &(fallen, id) in &order {
+                if self.units[fallen].id == id {
+                    self.tell_scripts(crate::scripts::Hook::UnitKilled {
+                        loser: fallen,
+                        winner,
+                    });
+                }
+            }
+            // A script may have taken one away itself, and put another in its slot.
+            order.retain(|&(i, id)| self.units[i].id == id);
+            let order: Vec<usize> = order.into_iter().map(|(i, _)| i).collect();
+            others.retain(|i| order.contains(i));
+            if order.contains(&loser) {
+                self.remove_land_unit(loser);
+            }
+        } else {
+            self.remove_land_unit(loser);
+        }
         let also_killed = self.kill_units(&others);
         if rules.unit_domain(killed.type_id as usize) == Some(DOMAIN_SEA) {
             self.release_cargo(loser, (killed.x, killed.y));
@@ -1090,6 +1172,17 @@ impl crate::WorldState {
         self.units[loser].y = removed_coordinate;
         if o.attacker_won {
             self.city_after_defender_loss(rules, &att, &def);
+        }
+        if both_dead && self.units[attacker_idx].id == att.id {
+            self.tell_scripts(crate::scripts::Hook::UnitKilled {
+                loser: attacker_idx,
+                winner: def_idx,
+            });
+            if self.units[attacker_idx].id == att.id {
+                self.remove_land_unit(attacker_idx);
+                (self.units[attacker_idx].x, self.units[attacker_idx].y) =
+                    (-200_i16 as u16, -200_i16 as u16);
+            }
         }
         Some(Battle {
             attacker: att,
@@ -1286,7 +1379,7 @@ pub(crate) mod tests {
         let (mut contexts, mut surprises) = (0, 0);
         let text = include_str!("../../../docs/evidence/battle-modifiers-vectors.txt");
         for line in text.lines().filter(|l| !l.starts_with('#')) {
-            match replay_modifiers(line, None) {
+            match replay_modifiers(line, None, 0) {
                 Ok(surprise) => surprises += usize::from(surprise),
                 Err(got) => {
                     let entry = wrong
@@ -1304,7 +1397,11 @@ pub(crate) mod tests {
 
     /// One battle of `tools/battle_modifiers_check.py`, with rows of ToTPP's if any are given
     /// (`tools/totpp_battle_check.py`): whether it was a surprise, or what came out otherwise.
-    pub(crate) fn replay_modifiers(line: &str, rows: Option<&str>) -> Result<bool, String> {
+    pub(crate) fn replay_modifiers(
+        line: &str,
+        rows: Option<&str>,
+        more: u32,
+    ) -> Result<bool, String> {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let hex = |s: &str| u32::from_str_radix(s, 16).unwrap();
         let (case, outcome) = line.split_once(" -> ").unwrap();
@@ -1317,6 +1414,7 @@ pub(crate) mod tests {
             crate::totpp::tests::add(&mut rules, rows);
             w.corrections |= crate::totpp::SCENARIO_RULES;
         }
+        w.corrections |= more;
         let (a, d) = (units[0][1] as u8, units[1][1] as u8);
         w.diplomacy = [[0; 8]; 8];
         let words = f[9].split_once(',').unwrap();

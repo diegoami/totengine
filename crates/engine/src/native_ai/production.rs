@@ -57,12 +57,14 @@ impl NativeAi {
     }
 }
 
+use crate::allocation::MOST_UNITS;
+
 impl WorldState {
     /// Native allocation increments these counters before a completed city's
     /// next production question (`0x56a1c0`). The next strategy pass reseeds them.
     pub(crate) fn track_production_unit_allocation(&mut self, rules: &Rules, slot: usize) {
         let unit = &self.units[slot];
-        if slot >= 0x800 || !self.runs_native_production(unit.owner) {
+        if slot >= MOST_UNITS || !self.runs_native_production(unit.owner) {
             return;
         }
         let table = &mut self.native_ai.as_mut().unwrap().tables[usize::from(unit.owner)];
@@ -381,7 +383,7 @@ impl WorldState {
                 self.transfer_airlift(airlift.unit, airlift.source, airlift.destination);
                 if airlift.notice == Some(AirliftNotice::ShotDown) {
                     let unit = &self.units[airlift.unit];
-                    if airlift.unit < 0x800 {
+                    if airlift.unit < MOST_UNITS {
                         let table = &mut ai.tables[usize::from(unit.owner)];
                         let kind = usize::from(unit.type_id);
                         if let Some(count) = table.types.get_mut(kind) {

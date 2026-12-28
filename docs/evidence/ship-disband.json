@@ -1,0 +1,9 @@
+{
+ "source": "native probe",
+ "command": "python3 tools/ship_disband_check.py --check",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "routine": "0x56c376",
+ "contexts": 400,
+ "vectors_sha256": "514dc1d6ec28cbd46bf3bc0d0664a72757c8a56a753ad297c89c3d977cdf6bb8",
+ "scope": "What goes down with a unit that a person disbands (0x56c376(unit, 1), called by the command 0x547c1d after its \"Yes\").\n\nExecutes the unpatched civ2.bak routine under Unicorn on the contexts of tools/unit_loss_check.py (a 20x20 map, units put\ndown by the original's own 0x569856), with the deletions 0x56b9a4, 0x56ad46 and 0x56a8c2 as they are. The unit is a ship or a\nland unit, at sea, aboard or on land; cargo is loaded on the ship, on another ship of the square, or on none; units of another\nciv never share the square.\n\n  python3 tools/ship_disband_check.py [--check]"
+}

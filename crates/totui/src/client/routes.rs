@@ -324,6 +324,10 @@ impl Client {
                 self.answer_emissary(*decision, true)?;
                 Ok(Some(false))
             }
+            Modal::Script(_) => {
+                self.answer_script()?;
+                Ok(Some(false))
+            }
             Modal::Learn { items, .. } => {
                 let chosen = self.choice.and_then(|c| u8::try_from(c).ok());
                 let chosen = chosen.filter(|c| items.contains(c));
@@ -423,6 +427,10 @@ impl Client {
                 self.status = "A government must be chosen; Anarchy continues until you do.".into();
                 true
             }
+            Some(Modal::Script(_)) => {
+                self.status = "The scenario waits for your answer.".into();
+                true
+            }
             Some(Modal::Learn { .. }) => {
                 self.status = "Choose an advance; the exchange is agreed.".into();
                 true
@@ -498,6 +506,7 @@ impl Client {
 
     pub(super) fn route_choices(&self, v: &HumanView) -> Option<Vec<(i32, String)>> {
         match &self.modal {
+            Some(Modal::Script(asked)) => Some(asked.choices()),
             Some(Modal::Government { .. }) => {
                 let Some(Decision::Government { eligible, .. }) = &v.decision else {
                     return Some(Vec::new());
@@ -882,6 +891,7 @@ impl Client {
             | Modal::Ransom { .. }
             | Modal::Emissary { .. }
             | Modal::Ending(_) => self.ending_draws(modal, draws),
+            Modal::Script(asked) => self.script_draws(asked, draws),
             Modal::Contacts => {
                 use engine::human::ContactRelationship;
                 if v.contacts.is_empty() {

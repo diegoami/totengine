@@ -68,8 +68,11 @@ Not shown: how a person fares with the plan. Nobody has won this scenario by han
 A rule of ToTEngine's was put right: when a person's city completes a unit, the shields left over are dropped, as in the
 original. The program is unchanged. Played by the orchestrating session on build `6cc9c981`, seeds 4001 to 4024 again: **19 victories in
 24, 15 of them decisive**, 4 stalemates, one marginal defeat (seed 4017, 28 points); 28 to 51 points, median 43.5. The seeds were known by
-then, so this says that the program still meets its criterion, and is no new judgement. Lines per game: `again-4001.jsonl`. The game to
-watch is now `program-seed4019.orders`, 51 points.
+then, so this says that the program still meets its criterion, and is no new judgement. Lines per game: `again-4001.jsonl`. Its best game was seed 4019, 51 points.
 
 Outside check before that change, on seeds nobody had used, 9101 to 9112: **9 victories in 12** (5 decisive: 44, 46, 45, 46, 46; 4 marginal: 41,
 40, 39, 39), two stalemates (32, 35) and one marginal defeat (31).
+
+Once more on build `b437bc11`, where the original's AI orders the unusual land types too and the barbarians have their limit: **21 victories in 24, 13 of
+them decisive**, 2 stalemates, one marginal defeat; 30 to 50 points, median 42.0. Again the same seeds, so no new judgement. Lines per game:
+`again-b437bc11.jsonl`. The game to watch is now `program-seed4024.orders`, 50 points.

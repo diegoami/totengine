@@ -500,7 +500,10 @@ that waits for its order; the city window has them all.
   - Buildings help the units inside their city: see
     [Buildings that defend a city](#buildings-that-defend-a-city).
 - **Shift+D** disbands the active unit after asking *Really disband …?*. In
-  a city, half the unit's cost goes into the city's production box.
+  a city, half the unit's cost goes into the city's production box. A ship
+  at sea takes every unit on its square down with it, other ships too, and
+  the question says how many; in port it goes alone. Games begun with an
+  older version keep the others.
 - Fortified and sleeping units no longer come up for orders. Choosing one
   (click it, or **A** at its tile) clears its order, as the original's
   *Clear orders*, and makes it ready to move. A sleeping unit also wakes
@@ -703,10 +706,26 @@ saved turn: your map, what your units have left to move, and the events
 that have already happened. Keep the save in the scenario's own folder.
 Where a save cannot resume, the preflight says why. What the preflight will tell you about: opponents are
 played by ToTEngine's own AI rather than the original's; some event
-actions are missing; Lua scripts are not run; in multi-map scenarios
-only the first map is played. Warring States says that it cannot be played
-as it was meant: its cities lie on a second map, and only its Lua scripts
-bring their new units to the first and hand over a city that falls.
+actions are missing; in multi-map scenarios only the first map is played.
+Warring States says that it cannot be played as it was meant: its cities
+lie on a second map, and only its Lua scripts bring their new units to the
+first and hand over a city that falls.
+
+**Scripts** (experimental). Scenarios made for the community's patch ToTPP can
+bring Lua scripts, an `events.lua` and files beside it. A new game runs them;
+one saved before ToTEngine could, goes on without. They run shut in: a script
+sees its scenario's own text files and nothing else of your computer, cannot
+write a file or start a program, and is stopped if it does not come to an end.
+If one fails, a box says which and why, and the game goes on. So far they are
+told that the scenario has begun, that a turn begins, of battles, of cities won
+and lost and of what they make; they can forbid talks and civil wars, say what a
+city may build, take over battles, call off the end of the game, and change the
+world and its rules. In these games your cities do their work at the start of
+your turn. A script can ask you something in a box: mark an option with the
+arrow keys, tick what is to be ticked, and Enter answers. It also hears the keys
+you press on the map, by which many scenarios have menus, help and special
+orders; the scenario's own notes say which. The digits above the letters are the
+script's there, and units move by the keypad.
 Starting a scenario replaces a running
 game, and its checkpoints re-verify the scenario file on load.
 
@@ -722,7 +741,10 @@ other rules: the Fall of Rome wants a beaten defender to die alone and not with
 everybody on the square, a city not to lose a citizen each time its defender is beaten, and a
 railroad to carry five squares a move instead of without end. A new game does as the scenario asks. Where that makes a difference, the box
 before the start has **ToTPP rules: on**; click it for **off**, and the game plays by
-the rules of the unpatched original. The box also names what the scenario asks for and
+the rules of the unpatched original. With the rules on come a few mends that ToTPP
+makes everywhere and that such an author counted on: an advance taken from you no longer makes
+research dearer, spearmen that are strong against riders stay so when the riders are hurt, and a
+ship disbanded at sea takes only its own cargo along. The box also names what the scenario asks for and
 ToTEngine does not do yet. A saved game goes on as it began.
 
 ### Each civilization's own version

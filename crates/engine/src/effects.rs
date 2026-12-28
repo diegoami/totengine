@@ -517,17 +517,7 @@ impl WorldState {
                 else {
                     return Applied::Skipped(format!("invalid advance {technology}"));
                 };
-                let prereqs: Vec<[Option<usize>; 2]> = if *collapse {
-                    crate::research::TechTree::of(rules)
-                        .techs
-                        .iter()
-                        .map(|t| t.prereqs)
-                        .collect()
-                } else {
-                    Vec::new()
-                };
-                let mut advances = Vec::new();
-                self.take_advance(&prereqs, civ, advance, *collapse, &mut advances);
+                let advances = self.lose_advance(rules, civ, advance, *collapse);
                 if advances.is_empty() {
                     Applied::Skipped("advance not known".into())
                 } else {
@@ -584,6 +574,9 @@ impl WorldState {
             // Handler `0x5755fc`, `tools/event_cities_check.py`: `betray` is added to the civ's
             // betrayals, though Macro.txt says it sets them; `modifier` to what `who` thinks of
             // `whom`. Both are bytes and wrap.
+            Effect::ModifyReputation { amount, .. } if *amount < 0 && !self.mended() => {
+                Applied::Skipped("the original takes no negative number".into())
+            }
             Effect::ModifyReputation { who, whom, amount } => {
                 let Some(a) = self.civ_by_name(who).filter(|&c| self.civ_alive(c)) else {
                     return Applied::Skipped(format!("{who:?} is not a living civ"));
@@ -597,7 +590,7 @@ impl WorldState {
                         &mut self.ai_state.attitudes[usize::from(a)][usize::from(b)]
                     }
                 };
-                *value = value.wrapping_add(*amount);
+                *value = value.wrapping_add(*amount as u8);
                 Applied::Reputation { civ: a }
             }
             Effect::MakeAggression { who, whom } => {
@@ -640,8 +633,27 @@ impl WorldState {
         }
     }
 
+    /// An advance taken from a civ (`0x4a2363`), and with `collapse` all that rest on it; the ones it lost.
+    pub(crate) fn lose_advance(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        advance: usize,
+        collapse: bool,
+    ) -> Vec<usize> {
+        let prereqs: Vec<[Option<usize>; 2]> = if collapse {
+            let tree = crate::research::TechTree::of(rules);
+            tree.techs.iter().map(|t| t.prereqs).collect()
+        } else {
+            Vec::new()
+        };
+        let mut taken = Vec::new();
+        self.take_advance(&prereqs, civ, advance, collapse, &mut taken);
+        taken
+    }
+
     /// `0x4a2363`: dependants first (with `collapse`), then the bit.
-    fn take_advance(
+    pub(crate) fn take_advance(
         &mut self,
         prereqs: &[[Option<usize>; 2]],
         civ: u8,
@@ -660,6 +672,9 @@ impl WorldState {
         }
         if knows(self, advance) {
             self.techs[c][advance / 8] &= !(1 << (advance % 8));
+            if self.mended() {
+                self.research[c].acquired = self.research[c].acquired.wrapping_sub(1);
+            }
             taken.push(advance);
         }
     }

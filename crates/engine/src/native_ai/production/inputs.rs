@@ -214,7 +214,7 @@ impl Facts {
         for unit in world
             .units
             .iter()
-            .take(0x800)
+            .take(crate::allocation::MOST_UNITS)
             .filter(|unit| unit.id != 0 && unit.owner < 8)
         {
             let civ = usize::from(unit.owner);
@@ -242,10 +242,11 @@ impl Facts {
                 mask | (knows << civ)
             })
         });
-        let item_advances = std::array::from_fn(|item| match rules.improvement_prereq_raw(item) {
-            Some(raw) if !SHIP.contains(&item) => lookup(raw),
-            _ => -2,
-        });
+        let mut item_advances =
+            std::array::from_fn(|item| match rules.improvement_prereq_raw(item) {
+                Some(raw) if !SHIP.contains(&item) => lookup(raw),
+                _ => -2,
+            });
         let improvement_rows = rules
             .section("IMPROVE")
             .map(|section| section.rows.as_slice());
@@ -339,6 +340,30 @@ impl Facts {
             player_preferences_present: false,
             race: u8::from(world.space_race()) + u8::from(world.fears_the_space_race(owner as u8)),
         };
+        if world.has_scripts() {
+            // What the scenario's scripts say goes before the rules, as in ToTPP, which asks them for each item.
+            // An advance nobody ever knows, and none.
+            let (never, always) = (-2, -1);
+            for (kind, rule) in eligibility_types.iter_mut().enumerate().take(rule_count) {
+                let by_rules = world.can_build_unit(rules, owner as u8, kind);
+                let may = world.scripts_let_build(city, kind as i32, by_rules);
+                if !may {
+                    rule.prerequisite = never;
+                } else if !by_rules {
+                    (rule.prerequisite, rule.obsolete, rule.civ_mask) = (always, always, 0xff);
+                }
+            }
+            for (item, advance) in item_advances.iter_mut().enumerate().skip(1) {
+                let Ok(code) = i8::try_from(-(item as i32)) else {
+                    break;
+                };
+                let by_rules = world.can_build_by_rules(rules, owner as u8, city, code);
+                let may = world.scripts_let_build(city, code.into(), by_rules);
+                if may != by_rules {
+                    *advance = if may { always } else { never };
+                }
+            }
+        }
         Ok(Self {
             city,
             cities,
@@ -473,9 +498,11 @@ impl Facts {
 /// builds none either (*native*, `spaceship_controls` of `tools/original_production_eligibility_check.py`).
 const SHIP: std::ops::RangeInclusive<usize> = 36..=38;
 
-/// A city whose item is a part of a ship, as a scenario's file can have it, is at the Capitalization.
+/// A city whose item is a part of a ship, as a scenario's file can have it, is at the Capitalization. So is one that a
+/// script has set to a unit type beyond those the original's tables hold.
 fn without_ship(item: i8) -> i8 {
-    if SHIP.contains(&usize::from(item.unsigned_abs())) && item < 0 {
+    let far = item < 0 && crate::scripts::unit_in_item(item).is_some();
+    if far || SHIP.contains(&usize::from(item.unsigned_abs())) && item < 0 {
         -39
     } else {
         item

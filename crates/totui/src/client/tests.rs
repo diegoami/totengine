@@ -5,6 +5,7 @@ mod maps;
 mod marks;
 mod own_list;
 mod replay;
+mod script_box;
 mod seats;
 mod start;
 mod totpp;
@@ -1151,6 +1152,41 @@ fn standing_orders_leave_the_rotation_and_clear_on_activation() {
     edit(&mut c, "fortified");
     key(&mut c, "Enter");
     assert_eq!(orders(&c), Some(FORTIFIED), "orders survive the reload");
+}
+
+/// The question names those that go down with a ship at sea, and the answer takes them.
+#[test]
+fn disbanding_a_ship_at_sea_says_what_goes_down_with_it() {
+    let f = ship_fixture();
+    let mut c = f.client();
+    start(&mut c);
+    let ship = (3, None, (0, 0), false);
+    let (_, units) = sea_scene(
+        &mut c,
+        &[],
+        &[ship, (0, None, (0, 0), true), (4, None, (0, 0), false)],
+    );
+    c.active = Some(units[0]);
+    key(&mut c, "Shift+d");
+    match &c.modal {
+        Some(Modal::Confirm { label, .. }) => {
+            let end = "? The 2 other units on its square go down with it.";
+            assert!(label.ends_with(end), "{label}");
+        }
+        _ => panic!("Disband must ask first"),
+    }
+    key(&mut c, "Enter");
+    let left = c.view().unwrap().units;
+    assert!(units.iter().all(|u| !left.contains(u)), "{left:?}");
+    for (others, asks) in [
+        (0, "Really disband Trireme?"),
+        (
+            1,
+            "Really disband Trireme? The other unit on its square goes down with it.",
+        ),
+    ] {
+        assert_eq!(super::disband_question("Trireme", others), asks);
+    }
 }
 
 /// #561: Disband asks first (Game.txt @DISBAND) and cancelling leaves the
@@ -6013,7 +6049,8 @@ fn multi_map_scenario_starts_on_its_first_map() {
     for (path, title) in [
         // Narrow stages shorten the title, so match its start.
         ("Midgard/Midgard.SCN", "Midgard · "),
-        ("Scenario/china/Warring States.scn", "Warring States · "),
+        // Its scripts take all maps, and there the title names the one in sight.
+        ("Scenario/china/Warring States.scn", "Map 1 · "),
     ] {
         if !Path::new(&home).join(path).is_file() {
             eprintln!("skipping {path}: not installed");
@@ -6031,7 +6068,7 @@ fn multi_map_scenario_starts_on_its_first_map() {
                 .draws
                 .iter()
                 .any(|d| matches!(d, Draw::Text { text, .. } if text.contains(title))),
-            "{path}: title names the scenario"
+            "{path}: title names the scenario, or the map in sight"
         );
     }
 }
@@ -6138,11 +6175,11 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
     button(&mut c, "Open scenario (experimental)");
     assert!(matches!(c.modal, Some(Modal::Scenarios)), "{}", c.status);
     assert!(c.scenarios.iter().any(|p| p == "FallRome/ROMFALL.scn"));
-    // Multi-map files, ToTPP's 0x33 included, open on their first map and
-    // say so (#331).
-    for (path, maps) in [
-        ("Midgard/Midgard.SCN", 4),
-        ("Scenario/china/Warring States.scn", 2),
+    // Multi-map files open on their first map and say so (#331). One with
+    // Lua scripts, which reach over all maps, is played on all of them.
+    for (path, first) in [
+        ("Midgard/Midgard.SCN", "Only the first of 4 maps"),
+        ("Scenario/china/Warring States.scn", "Played on all 2 maps"),
     ] {
         if !c.scenarios.iter().any(|p| p == path) {
             continue;
@@ -6152,7 +6189,7 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
             panic!("no {path} preflight: {}", c.status);
         };
         assert!(
-            choice.preflight.gaps[0].starts_with(&format!("Only the first of {maps} maps")),
+            choice.preflight.gaps[0].starts_with(first),
             "{:?}",
             choice.preflight.gaps
         );
@@ -12253,7 +12290,10 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         // Its rules close a terrain, and both ways to begin keep units off it.
         assert!(text.contains(" close-terrain\n"), "{path}");
         // Its Assassin is destroyed after attacking, and it asks ToTPP for rules about battles and movement.
-        let which = 131101 | engine::totpp::SCENARIO_RULES | engine::totpp::SCENARIO_MOVEMENT;
+        let which = 1441821
+            | engine::totpp::UNASKED
+            | engine::totpp::SCENARIO_RULES
+            | engine::totpp::SCENARIO_MOVEMENT;
         let asked = format!(" corrections {which}\n");
         assert!(text.contains(&asked), "{path}");
         // New cities are called after the tribes' lists, from where the file stands.

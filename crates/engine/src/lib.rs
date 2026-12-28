@@ -19,6 +19,7 @@ pub mod air;
 pub mod airdrop;
 mod allocation;
 pub mod automate;
+mod barbarian_limit;
 mod barbarian_turn;
 pub mod barbarian_unit;
 pub mod barbarians;
@@ -103,6 +104,7 @@ pub mod rng;
 pub mod sabotage;
 pub mod saved_knowledge;
 pub mod scenario;
+pub mod scripts;
 pub mod several_maps;
 pub mod site;
 pub mod stack_integrity;
@@ -442,6 +444,9 @@ pub struct WorldState {
     pub(crate) terrain_closed: bool,
     /// The corrections this game has asked for ([`WorldState::corrected`]); not part of the checksum.
     pub(crate) corrections: u32,
+    /// The barbarians' units on each landmass as their cities last left them ([`barbarian_limit`]). Not part of the checksum:
+    /// it follows from what was played.
+    pub(crate) barbarians_ashore: Option<Box<[u16; 256]>>,
     /// The units that MOVEUNIT has sent and that are still under way, by slot and own number. Not part of the checksum:
     /// it follows from the events, and where the units stand is.
     pub(crate) sent: Vec<(usize, u32)>,
@@ -453,6 +458,8 @@ pub struct WorldState {
     pub(crate) elsewhere: Option<std::sync::Arc<several_maps::Elsewhere>>,
     /// The transporters of a game on all maps ([`crossing`]); they never change, and are not part of the checksum.
     pub(crate) transporters: Vec<map_transporter::Transporter>,
+    /// The scenario's own scripts, where the game has asked for them ([`scripts`]); not part of the checksum.
+    pub(crate) scripts: scripts::Scripts,
 }
 
 /// Boot a world from a parsed scenario/save. `rng_seed` seeds the kernel's
@@ -555,11 +562,13 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         long_moves: Default::default(),
         terrain_closed: false,
         corrections: 0,
+        barbarians_ashore: None,
         sent: Vec::new(),
         name_counters: sav.name_counters,
         city_lists: None,
         elsewhere: several_maps::Elsewhere::of(sav),
         transporters: Vec::new(),
+        scripts: scripts::Scripts::default(),
     }
 }
 
@@ -848,6 +857,13 @@ impl WorldState {
         for row in self.diplomacy {
             for flags in row {
                 mix(&mut h, &flags.to_le_bytes());
+            }
+        }
+        for (map, own) in self.scripts.resources().iter().enumerate() {
+            if let Some(own) = own {
+                mix(&mut h, b"resources|");
+                mix(&mut h, &[map as u8]);
+                mix(&mut h, own);
             }
         }
         let settings = self.research_settings;
@@ -1201,6 +1217,10 @@ mod tests {
 /// Test fixtures shared with the doc tests (not public API).
 pub mod tests_support {
     use crate::goto;
+    /// The correction by which a game runs its scenario's scripts ([`crate::scripts`]).
+    pub fn plays_by_scripts(world: &mut crate::WorldState) {
+        world.corrections |= crate::scripts::SCRIPTS;
+    }
 
     /// Small named two-seat scenario for testing SDK and client peace talks.
     pub fn synthetic_peace_save(attitude: u8) -> Vec<u8> {

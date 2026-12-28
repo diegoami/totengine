@@ -67,6 +67,9 @@ impl HumanSession {
                 }
             }
         }
+        if let Some(marks) = self.game.script_marks() {
+            text.push_str(&format!("scripts {marks}\n"));
+        }
         text.push_str("end\n");
         text
     }
@@ -292,17 +295,41 @@ impl HumanSession {
                     crate::city_names::LISTS_CHANGED => why.into(),
                     _ => differs(why),
                 })?;
+            } else if line.starts_with("scripts ") {
+                // What the replayed scripts have come to is compared with it when all is written again below.
             } else {
                 return Err("invalid human checkpoint operation".into());
             }
         }
-        if !ended || lines.next().is_some() || session.checkpoint(resources) != text {
+        let again = session.checkpoint(resources);
+        if !ended || lines.next().is_some() || but_for_scripts(&again) != but_for_scripts(text) {
             return Err(differs(
                 "human checkpoint state/transcript differs from reconstruction",
             ));
         }
+        if again != text {
+            session.event_texts.push(OTHER_MEMORY.into());
+            session.event_serial += 1;
+        }
         Ok(session)
     }
+}
+
+/// What a person is told where only the scripts' own state is another than at the save.
+const OTHER_MEMORY: &str =
+    "The scripts of this scenario remember something else than when the game was saved. The game itself is the same.";
+
+/// A checkpoint without the mark of what its scripts keep for themselves. They are asked for a person's eyes too, what a
+/// city may build for one, and one that counts how often comes to another number when the game is played again without the
+/// looks. All that is the game's own has to be the same.
+fn but_for_scripts(text: &str) -> String {
+    let lines = text
+        .lines()
+        .map(|line| match line.strip_prefix("scripts ") {
+            Some(marks) => marks.split_once(" rules ").map_or(line, |(_, rules)| rules),
+            None => line,
+        });
+    lines.collect::<Vec<_>>().join("\n")
 }
 
 impl Command {
@@ -366,6 +393,15 @@ impl Command {
             Self::AnswerRansom { decision, pay } => {
                 format!("ransom {decision} {}", if pay { "pay" } else { "refuse" })
             }
+            Self::AnswerScript {
+                decision,
+                option,
+                boxes,
+            } => format!("script-answer {decision} {option} {boxes}"),
+            Self::PressKey { code, unit } => match unit {
+                Some(unit) => format!("key {code} {} {}", unit.slot, unit.id),
+                None => format!("key {code}"),
+            },
             Self::AnswerEmissary { decision, yes } => {
                 format!("emissary {decision} {}", if yes { "yes" } else { "no" })
             }
@@ -600,6 +636,22 @@ impl Command {
             ["ransom", id, answer @ ("pay" | "refuse")] => Some(Self::AnswerRansom {
                 decision: id.parse().ok()?,
                 pay: *answer == "pay",
+            }),
+            ["script-answer", id, option, boxes] => Some(Self::AnswerScript {
+                decision: id.parse().ok()?,
+                option: option.parse().ok()?,
+                boxes: boxes.parse().ok()?,
+            }),
+            ["key", code] => Some(Self::PressKey {
+                code: code.parse().ok()?,
+                unit: None,
+            }),
+            ["key", code, slot, id] => Some(Self::PressKey {
+                code: code.parse().ok()?,
+                unit: Some(Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                }),
             }),
             ["emissary", id, answer @ ("yes" | "no")] => Some(Self::AnswerEmissary {
                 decision: id.parse().ok()?,

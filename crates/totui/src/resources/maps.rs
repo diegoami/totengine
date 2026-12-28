@@ -49,6 +49,14 @@ pub(super) fn family_of(bytes: &[u8]) -> u8 {
 }
 
 impl Resources {
+    /// Makes ready for all maps, if the scenario's scripts need them.
+    pub fn for_scripts(&mut self, home: &Path, files: &mut ScenarioFiles) -> Result<(), String> {
+        if files.scripts_need_all_maps() {
+            self.on_all_maps_of(home, files)?;
+        }
+        Ok(())
+    }
+
     fn take(&mut self, root: &Path, key: &str, path: &Path) -> Result<(), String> {
         let bytes = read(path).map_err(|e| format!("{key}: {e}"))?;
         let sheet = decode(&bytes).map_err(|e| format!("{key}: {e}"))?;
@@ -179,6 +187,7 @@ impl Resources {
             pedia: None,
             labels: None,
             map_names: Vec::new(),
+            scripts: self.scripts,
         }
     }
 }

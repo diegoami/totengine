@@ -4,7 +4,8 @@
 //! up when science arrives ([`crate::WorldState::add_research`]), and the cities' production runs through
 //! `production`. The units of [`WorldState::native_kind`] are run by the ported unit AI `0x50ee31` through
 //! its dispatcher `0x51b2bf` and the computer civ's unit loop `0x51b414`. `builtin-1` orders what is left:
-//! land units that carry others and kinds of unusual roles, of which the Rules of the game have none.
+//! land units that carry others and kinds of unusual roles, of which the Rules of the game have none. In a new game
+//! the land units of the roles 2 to 4 are the original's too ([`EVERY_LAND_ROLE`]).
 //!
 //! * **The loop is an order.** [`OriginalUnits`] answers [`Order::UnitAi`] until the engine says it is
 //!   done. Each such order runs one visit: the loop's next unit and all its dispatcher runs
@@ -406,8 +407,32 @@ impl NativeAi {
     }
 }
 
+/// The correction ([`WorldState::corrections`]) by which the original's unit AI orders the land units of the roles it knows
+/// from ships and aeroplanes too (2, 3 and 4), as it does whatever a scenario calls them. In older games `builtin-1`
+/// orders them, which knows no treaties. The barbarians' limit ([`crate::barbarian_limit`]) goes with it, so every new game
+/// has it.
+pub(crate) const EVERY_LAND_ROLE: u32 = 262144;
+
+/// Land types that carry nothing and have a role of [`EVERY_LAND_ROLE`].
+fn odd_land_kind(rules: &Rules, type_id: u8) -> bool {
+    let t = usize::from(type_id);
+    rules.unit_domain(t) == Some(0)
+        && matches!(rules.unit_role(t), Some(2..=4))
+        && rules.unit_hold(t).unwrap_or(0) == 0
+}
+
+fn admits(rules: &Rules, corrections: u32, type_id: u8) -> bool {
+    WorldState::native_kind(rules, type_id)
+        || corrections & EVERY_LAND_ROLE != 0 && odd_land_kind(rules, type_id)
+}
+
 impl WorldState {
-    /// The admitted types. Surface land roles carry nothing and naval roles
+    /// Whether the original's unit AI orders this type's units in this game.
+    pub(crate) fn orders_kind(&self, rules: &Rules, type_id: u8) -> bool {
+        admits(rules, self.corrections, type_id)
+    }
+
+    /// The types admitted in every game. Surface land roles carry nothing and naval roles
     /// include ships with holds. Aircraft and missile types have their own
     /// dispatch before the land and sea roles.
     pub(crate) fn native_kind(rules: &Rules, type_id: u8) -> bool {
@@ -432,7 +457,7 @@ impl WorldState {
         self.native_ai
             .as_ref()
             .is_some_and(|ai| ai.civs >> (u.owner & 7) & 1 != 0)
-            && Self::native_kind(rules, u.type_id)
+            && self.orders_kind(rules, u.type_id)
     }
 
     /// Who holds a civ slot: its names and leader. A tribe restarted in the slot changes it, except in a
@@ -449,7 +474,8 @@ impl WorldState {
     /// The start of the civ's unit loop in this turn: a new tribe's tables are reset, the refusal
     /// counters are 0 again (`0x47023e`), the strategy pass runs, the loop stands before the last slot.
     fn begin_native_units(&mut self, rules: &Rules, civ: u8) {
-        self.begin_native_units_for(rules, civ, |kind| Self::native_kind(rules, kind));
+        let corrections = self.corrections;
+        self.begin_native_units_for(rules, civ, |kind| admits(rules, corrections, kind));
     }
 
     fn begin_native_units_for(&mut self, rules: &Rules, civ: u8, runs: impl Fn(u8) -> bool) {
@@ -519,7 +545,10 @@ impl WorldState {
         match self.next_native_unit(rules, civ) {
             None => OrderResult::UnitAiDone,
             Some(unit) => {
-                let fought = self.visit_unit(rules, events, civ, unit);
+                self.activate_for_scripts(unit);
+                // A script may have taken it, or its moves.
+                let acts = self.units[unit].owner == civ && self.can_act(unit);
+                let fought = acts && self.visit_unit(rules, events, civ, unit);
                 OrderResult::UnitAi { unit, fought }
             }
         }
@@ -542,7 +571,7 @@ impl WorldState {
             if self
                 .units
                 .get(slot)
-                .is_some_and(|u| u.owner == civ && Self::native_kind(rules, u.type_id))
+                .is_some_and(|u| u.owner == civ && self.orders_kind(rules, u.type_id))
                 && (!air_first || at.pass != 0 || self.is_air(rules, slot))
                 && self.can_act(slot)
                 && !self.is_the_plans(rules, slot)
@@ -593,6 +622,13 @@ pub(crate) fn supported(rules: &Rules) -> bool {
     crate::movement::road_steps(rules) == 3
 }
 
+/// Which types the original's unit AI orders in a game with these corrections.
+fn admitted(rules: &Rules, corrections: u32) -> Vec<bool> {
+    (0..rules.unit_names().len())
+        .map(|t| u8::try_from(t).is_ok_and(|t| admits(rules, corrections, t)))
+        .collect()
+}
+
 /// The player of the policy `original-units-1`: `builtin-1` for the kinds
 /// the original's unit AI does not run here, [`Order::UnitAi`] for the rest.
 pub struct OriginalUnits {
@@ -627,9 +663,7 @@ impl OriginalUnits {
     pub(crate) fn counting(rules: &Rules, seed: u64, civ: u8) -> Result<Self, String> {
         Ok(OriginalUnits {
             inner: Box::new(BuiltInAi::new(rules, seed, civ)?.without_economy()),
-            native: (0..rules.unit_names().len())
-                .map(|t| u8::try_from(t).is_ok_and(|t| WorldState::native_kind(rules, t)))
-                .collect(),
+            native: admitted(rules, 0),
             turn: i16::MIN,
             stage: Stage::Civ,
         })
@@ -676,6 +710,14 @@ impl Player for OriginalUnits {
 
     fn reads_economy(&self, turn: i16) -> bool {
         self.inner.reads_economy(turn)
+    }
+
+    fn learn_rules(&mut self, rules: &Rules) {
+        self.inner.learn_rules(rules);
+    }
+
+    fn corrected(&mut self, rules: &Rules, corrections: u32) {
+        self.native = admitted(rules, corrections);
     }
 
     fn blind(&mut self, last: Option<&OrderResult>) -> Option<Order> {

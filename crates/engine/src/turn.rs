@@ -174,7 +174,7 @@ impl WorldState {
         self.civ_city_phases(rules, civ, food_routes, sum, false);
     }
 
-    fn civ_city_phases(
+    pub(crate) fn civ_city_phases(
         &mut self,
         rules: &Rules,
         civ: u8,
@@ -191,6 +191,7 @@ impl WorldState {
             if self.cities[k].owner & 15 != u16::from(civ) {
                 continue;
             }
+            self.scripts.forget(crate::scripts::Whom::Game);
             let Some(city) = self.city_phase(rules, k, food_routes, pollution) else {
                 continue;
             };
@@ -218,6 +219,9 @@ impl WorldState {
                 sum.pollution.push((k, city.pollution));
             }
             sum.city_accounts.push((k, city.account));
+        }
+        if civ == 0 {
+            self.count_barbarians(rules);
         }
     }
 }

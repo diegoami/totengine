@@ -65,6 +65,14 @@ impl Pilot {
                 decision: id,
                 pay: true,
             },
+            Decision::Script { id, question } => {
+                let (option, boxes) = question.first_answer();
+                Command::AnswerScript {
+                    decision: id,
+                    option,
+                    boxes,
+                }
+            }
             Decision::Talks { .. } => unreachable!("it opens no talks"),
         })
     }

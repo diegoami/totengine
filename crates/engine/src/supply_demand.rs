@@ -610,7 +610,7 @@ impl WorldState {
                 continue;
             };
             *count += 1;
-            if self.map.special_at(byte0, tx, ty) != 0 {
+            if self.resource_at(byte0, tx, ty) != 0 {
                 *count += 3;
             }
             radius.rivers += i32::from(self.map.river[i]);

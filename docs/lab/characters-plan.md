@@ -217,7 +217,7 @@ Fixed here before anything is built. Always the character in West Rome's seat ag
 - Games of `original-units-1` and `builtin-1` stay equal, order log by order log, in the four scenarios of the bench.
 - If slice 2 falls, the plan does not carry over to this AI, and that is the answer.
 
-Watched seats only. A game a person plays against a character needs the sheet's name in the save, which is not done without the owner's word.
+Watched seats only. **Decided by the owner, 2026-12-28:** our own AIs do not become opponents in a person's game; the purpose is scenarios that play as meant and are won. So a person against a character is off the list, and with it the save format it would have needed.
 
 ### Slice 2: tuning, and what is judged
 
@@ -308,6 +308,8 @@ Seeds 6901 to 6924, played once, on `202235a2`, with the sheet as it is shipped 
 
 **+17.7 points on average**, better in 23 of 24, *chance alone* under 0.00001. Asked for were 12 of 24 and chance under 0.01.
 
+The judged seeds 6101 to 6160 once more on the last rules (`4d5b8244`), a check and no new judgement: 53 of 60 won against 7, 45.8 points against 27.8.
+
 ## 8. The next one: the British of the Falklands
 
 *A look before a design, 2026-12-28; nothing is built.* `tools/player/falklands.py` on `c6528871` with one part of its plan left out at a time, seeds 5001 to 5012, never used before (*engine runs*). Argentina's points decide: the fewer, the better.
@@ -327,6 +329,51 @@ Seeds 6901 to 6924, played once, on `202235a2`, with the sheet as it is shipped 
 One game of the original's AI (seed 5008) ended before the deadline with only the British left, and counts as their conquest.
 
 **The blow carries it, from the air and by landing.** Of the rest nothing shows in twelve games. So this character needs what West Rome's did not: aircraft that strike a city's defenders and come home, and troops who land beside it and walk in, on the same turn. `purse` and `envoys` do nothing for it.
+
+### Slice 1: the strike from the air
+
+`strike` (`crates/engine/src/skills/strike.rs`): aircraft attack what they can beat, only as far as they can come home from, a city's garrison before others; a fighter flies home the same day, a helicopter takes a city that is empty. The sheet has one number, `strikes C`: the least chance of an attack, in hundredths. The odds of a battle in the air were added to `builtin-2`'s [`odds`](../../crates/engine/src/skills/odds.rs) and count for attackers from the air only. Ships and landings stay the ported AI's.
+
+**Tuning**, seeds 8101 to 8160, the British seat, all others `original-units-1` (*engine runs*). Argentina's points decide: the fewer the better.
+
+| Least chance | Won of 60 | Decisive | Argentina's points, mean | Fewer by |
+| ---: | ---: | ---: | ---: | ---: |
+| *`original-units-1` in the seat* | *34* | *29* | *3.75* | |
+| 10 | 57 | 40 | 1.20 | 2.55 |
+| 20 | 56 | 43 | 1.05 | 2.70 |
+| **30** | **59** | **47** | **0.70** | **3.05** |
+| 40 | 55 | 43 | 1.10 | 2.65 |
+| 50 | 56 | 40 | 1.20 | 2.55 |
+| 60 | 54 | 40 | 1.30 | 2.45 |
+| 70 | 49 | 35 | 1.85 | 1.90 |
+
+From 10 to 50 nothing differs that sixty games could tell apart; 30 is the middle.
+
+**A judgement that does not count.** On seeds 8201 to 8260 the character won 58 of 60 and `original-units-1` 39 (commit `e49247e5`). But the same seed did not play the same game twice: the skill walked an unordered set, and of targets worth the same it took another one each time. The order is that of the map now, and a test holds it. As that changes the games, they are judged anew on seeds nobody has played.
+
+**Judged is**, fixed before its games: `6 strikes 30` alone, seeds 8301 to 8360, against `original-units-1` in the seat, both on one build. It stays if Argentina holds at least **1 point less** on average, *chance alone* under 0.01; the scenario has nine points in all. **The character counts** if on seeds 8901 to 8924, played once at the very end, it wins at least **18 of 24** and Argentina's points are fewer than against `original-units-1` with *chance alone* under 0.05: that AI wins about half of its games here, so 24 games cannot show more.
+
+**Judged, and it stays.** Seeds 8301 to 8360, both sides on `2a924647`, and the character's games played twice with the same result (*engine runs*):
+
+| The British played by | Decisive | Marginal | Lost | Won of 60 | Argentina's points, mean |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `original-units-1` | 30 | 3 | 27 | 33 | 3.70 |
+| the character | 47 | 9 | 4 | **56** | **0.85** |
+
+**2.85 points fewer for Argentina**, better in 30 of 60 and worse in 5, *chance alone* under 0.0001. In the other games neither gave Argentina more. Eleven games of the one and 24 of the other ended before the deadline with only the British left; they count as their conquest.
+
+### The final test: passed
+
+Seeds 8901 to 8924, played once, on `e9d89296`, the build with the land types that carry others (*engine runs*):
+
+| The British played by | Decisive | Marginal | Lost | Won of 24 | Argentina's points, mean |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `original-units-1` | 7 | 1 | 16 | 8 | 5.50 |
+| the character | 18 | 5 | 1 | **23** | **0.88** |
+
+**4.62 points fewer**, *chance alone* 0.0002. Asked for were 18 of 24 and chance under 0.05. The judged seeds came out on this build exactly as before: 56 and 33 of 60.
+
+So the character of the British is this one skill. Landings may be added when they are there; they would have to bring more.
 
 ## 9. Hannibal: a design, and what it waits for
 
@@ -355,10 +402,22 @@ So money is not what is short, but a way over the water, and a blow when there.
 
 The rest stays with the ported AI: Spain, Africa and the mainland, where it does well. The units the skills keep are left out of its loop, as with West Rome's Diplomats.
 
+### What the measurement since then changes
+
+The session that plays Carthage left out one part of its program at a time, 12 games a line, seeds 3201 to 3212 ([strategy](../play/hannibal/strategy.md), last section, from commit `30a5521`):
+
+- **Ships carry it.** Without them 0 of 12 won and about 20 points, as many as `original-units-1` has.
+- **Sales make it quick**: 40 points on day 41 at the median instead of day 128.
+- Archers instead of cavalry, waves over the Alps, and guards bought for Italy make no difference that twelve games can show.
+
+So **`muster` need not choose a soldier, and `garrison` falls away**: 150 lines less, and one slice. What stays is `landing` with the storm, and `purse` to pay for ships and men. Selling alone brought the ported AI nothing (above), for it has no use for the gold.
+
+**A limit of all this:** the scenario has five parts, one following the other, and ToTEngine plays the first only, 74 of 349 events. A character judged now is judged on that first part, and has to be judged again when the others are played.
+
 ### Can it be begun before those are ready?
 
 **No.** Soldiers who gather at a port and find no ship lose points instead of winning any, so `muster` and `garrison` can show nothing alone. What can be done before: the unit loop leaves out what a skill `keeps`, and the sheet gets lists of places. Both are small.
 
-**In slices**, once `landing` and the storm are judged: 1, landing and storm with a sheet for Sicily, the first six towns; 2, `muster` with `purse`; 3, `garrison` and the strait to Italy; 4, Rome last. The criterion is that of section 7: 60 fresh seeds a slice, 3 points and *chance alone* under 0.01, and at the end 12 of 24 won. Seeds: tuning 7001 to 7060, judged 7101 and on by hundreds, final 7901 to 7924.
+**In slices**, once `landing` and the storm are judged: 1, landing and storm with a sheet for Sicily, the first six towns; 2, `muster` with `purse`; 3, the strait to Italy; 4, Rome last. (`garrison` is out, see above.) The criterion is that of section 7: 60 fresh seeds a slice, 3 points and *chance alone* under 0.01, and at the end 12 of 24 won. Seeds: tuning 7001 to 7060, judged 7101 and on by hundreds, final 7901 to 7924.
 
 A game of this scenario takes about two and a half times as long as one of the Fall of Rome: 60 seeds on both sides about 13 minutes a side here.

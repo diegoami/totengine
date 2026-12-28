@@ -839,6 +839,11 @@ that it had not been tuned on it won 54, the original's AI in the same seat 9. I
 the original's AI. **◊ All characters** chooses it in one click.
 On the command line it is `--bots=original-units-1,1=character-1`.
 
+The Falklands War has one too, for the British: before the original's AI has the turn, their aircraft strike the towns
+where they can beat who holds them, fly home to a carrier or a city of theirs, and a helicopter takes a town that is empty. In 60
+games it had not been tuned on it won 56, the original's AI 33. On the command line it is
+`--bots=original-units-1,6=character-1`.
+
 The setup screen has the same page for a new world, **Who plays whom when
 watched…**, where the civilizations are still numbers.
 

@@ -60,6 +60,12 @@ cargo run --release -p totui --bin totplay -- --watch=FallRome/ROMFALL.scn --see
 
 For the other one, end the line after `original-units-1`. In the start box the character is under **Who plays whom…**.
 
+The British of the Falklands War have one too, whose aircraft strike and fly home (section 5 says where the scenario comes from). In this game they hold all three towns at the end; with the original's AI in their seat Argentina does.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/Falklands/falkland.scn --seed=8904 --follow=6 --speed=1 --bots=original-units-1,6=character-1
+```
+
 ## 4. Move through the game
 
 | Key | What it does |

@@ -310,9 +310,20 @@ impl WorldState {
         x: u16,
         y: u16,
     ) -> crate::nuclear::Blast {
-        let civ = self.units[unit].owner;
-        let blast = self.detonate(rules, civ, x, y, true);
-        if blast.intercepted_by.is_some() {
+        let (civ, id) = (self.units[unit].owner, self.units[unit].id);
+        // ToTPP asks once no SDI city has turned it back; a refusal gives the same 0, so the missile is spent all the same
+        // (*static*, `0x1001239c`, `0x100123bc`).
+        let refused = self.nuclear_interceptor(civ, x, y).is_none()
+            && !self.scripts_allow(crate::scripts::Hook::UseNuclearWeapon { unit, at: (x, y) });
+        let blast = if refused {
+            crate::nuclear::Blast {
+                refused,
+                ..Default::default()
+            }
+        } else {
+            self.detonate(rules, civ, x, y, true)
+        };
+        if (blast.intercepted_by.is_some() || refused) && self.units[unit].id == id {
             self.remove_land_unit(unit);
         }
         blast

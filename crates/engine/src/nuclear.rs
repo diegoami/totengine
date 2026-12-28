@@ -48,6 +48,8 @@ const WAR: u32 = 0x2000;
 pub struct Blast {
     /// The city whose SDI turned a missile back; the blast did nothing.
     pub intercepted_by: Option<usize>,
+    /// A script of the scenario would not have it; the blast did nothing.
+    pub refused: bool,
     /// The units that died, in the order of their tiles and stacks.
     pub killed: Vec<crate::Unit>,
     /// Cities that lost half their size.
@@ -106,6 +108,10 @@ impl WorldState {
             }
         }
         let (x, y) = (self.cities[city].x, self.cities[city].y);
+        if !self.scripts_allow(crate::scripts::Hook::UseNuclearWeapon { unit, at: (x, y) }) {
+            // The mission ends as if the box had been declined (*static*, `0x100123d1`).
+            return Ok(done(Detail::Declined, false));
+        }
         let blast = self.detonate(rules, civ, x, y, false);
         let mut war = false;
         if self.governments[usize::from(civ & 7)] != NO_REPRISAL_GOVERNMENT {
@@ -497,6 +503,71 @@ pub(crate) mod tests {
             assert!(game.events.as_ref().unwrap().log.is_empty());
         }
         assert_eq!(seen, [true; 2]);
+    }
+
+    /// Notes who asks, and refuses if told to.
+    pub(super) struct Refuses(pub bool, pub std::sync::Mutex<Vec<String>>);
+
+    impl crate::scripts::ScriptHost for Refuses {
+        fn call(
+            &self,
+            _: crate::scripts::Board<'_>,
+            hook: crate::scripts::Hook<'_>,
+        ) -> crate::scripts::Answer {
+            if !matches!(hook, crate::scripts::Hook::UseNuclearWeapon { .. }) {
+                return crate::scripts::Answer::None;
+            }
+            self.1.lock().unwrap().push(format!("{hook:?}"));
+            crate::scripts::Answer::Yes(!self.0)
+        }
+        fn set_rules(&self, _: &Rules) {}
+        fn new_rules(&self) -> Option<Rules> {
+            None
+        }
+        fn news(&self) -> Vec<crate::scripts::ScriptNews> {
+            Vec::new()
+        }
+    }
+
+    /// A script that refuses a missile's blast: the missile is spent and nothing else is touched. One that an SDI city turns
+    /// back is not asked about.
+    #[test]
+    fn a_script_can_refuse_a_missile() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = [0; 2];
+        for line in battle_missile_cases() {
+            let (input, output) = line.split_once(" -> ").unwrap();
+            let f: Vec<_> = input.split_whitespace().collect();
+            let blast = match output.split_whitespace().next() {
+                Some("0") => false,
+                Some("1") => true,
+                _ => continue,
+            };
+            let (w, rules, to) = battle_missile_input(&base, &f);
+            if !w.missile_strike_applies(&rules, 0, to.0, to.1) {
+                continue;
+            }
+            let strike = |refuses: bool| {
+                let host = std::sync::Arc::new(Refuses(refuses, Default::default()));
+                let mut w = w.clone();
+                w.give_scripts(host.clone());
+                let blast = w.missile_strike(&rules, 0, to.0, to.1);
+                let asked = host.1.lock().unwrap().len();
+                (blast, asked, w)
+            };
+            let mut plain = w.clone();
+            let as_ever = plain.missile_strike(&rules, 0, to.0, to.1);
+            let (allowed, asked, after) = strike(false);
+            assert_eq!((allowed, asked), (as_ever, usize::from(blast)), "{line}");
+            assert_eq!(after.checksum(), plain.checksum());
+            let (refused, _, after) = strike(true);
+            assert_eq!(refused.refused, blast);
+            let mut gone = w.clone();
+            gone.remove_land_unit(0);
+            assert_eq!(after.checksum(), gone.checksum(), "{line}");
+            seen[usize::from(blast)] += 1;
+        }
+        assert!(seen[0] > 0 && seen[1] > 0, "{seen:?}");
     }
 
     #[test]
@@ -948,7 +1019,33 @@ mod plant_tests {
                     w.cities[2].buildings[SDI_DEFENSE / 8] |= 1 << (SDI_DEFENSE % 8);
                 }
                 w.governments[1] = NO_REPRISAL_GOVERNMENT;
-                w.plant_nuclear(&Rules::default(), slot, 2, Answers::SURE, &mut || 1)
+                let mut same = w.clone();
+                let host = super::tests::Refuses(true, Default::default());
+                let host = std::sync::Arc::new(host);
+                same.give_scripts(host.clone());
+                // What a blast touches; the Spy's escape is thrown for before it.
+                let touched = |w: &WorldState| {
+                    let sizes: Vec<_> = w.cities.iter().map(|c| c.size).collect();
+                    let units: Vec<_> = w.units.iter().map(|u| u.id).collect();
+                    (sizes, units, w.map.improvements.clone(), w.diplomacy)
+                };
+                let (before, plant) = (touched(&same), &mut || 1);
+                let planted = w.plant_nuclear(&Rules::default(), slot, 2, Answers::SURE, plant);
+                // A script that refuses leaves the world as it is, and is asked only of what would go off.
+                let refused = same.plant_nuclear(&Rules::default(), slot, 2, Answers::SURE, plant);
+                if let Ok(Outcome {
+                    detail: Detail::Planted { .. },
+                    ..
+                }) = planted
+                {
+                    let refused = refused.unwrap();
+                    assert_eq!((refused.detail, refused.used_up), (Detail::Declined, false));
+                    assert_eq!(host.1.lock().unwrap().len(), 1);
+                    assert!(touched(&same) == before, "{line}");
+                } else {
+                    assert!(host.1.lock().unwrap().is_empty());
+                }
+                planted
             };
             let (with, without) = (run(true), run(false));
             assert_eq!(with.is_ok(), without.is_ok(), "{line}");

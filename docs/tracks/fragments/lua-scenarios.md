@@ -92,7 +92,7 @@ ToTPP: onTurn; then for each civ onTribeTurnBegin, its cities, onCityProcessingC
 
 **Read in TOTPP.dll** (0.18.4, static): the fields of units (`0x1000d528`, `0x1000d834`), tiles (`0x1000c44c`, `0x1000c788`), cities (`0x1000ba32`, `0x1000bdc6`), tribes (`0x1000e1b1`, `0x1000e4bd`), `civ.game` (`0x1000f96d`) are the bytes of the original's records, with their signs: `tile.improvements` of a polluted road is -112, no order is -1. Functions call the original's: createUnit `0x56a1c0`, captureCity `0x53c765`, makeAggression `0x53ac50`, canEnter `0x57073a`, teleport `0x56c174` and `0x569afe`, giveTech `0x49dedf`. A box: `createDialog` `0x1000b137`, `addOption(text, number)`, `show()` gives the number.
 
-**Not as in ToTPP, or not there yet:** `tribe.isHuman` cannot be set; `reputation`, `turnsSinceCapture` and `peaceTurns` are kept for the scripts alone and begin at 0; no custom resources, `relocate`, trade routes by script, attacks per turn, spaceships; sounds, films, music, images and the view do nothing.
+**Not as in ToTPP, or not there yet:** `tribe.isHuman` cannot be set; `reputation`, `turnsSinceCapture` and `peaceTurns` are kept for the scripts alone and begin at 0; no spaceships; sounds, films, music and the view do nothing.
 
 Mutations: `lua-machine`, `lua-prelude`, `lua-objects`, `lua-scripts`, `lua-copies` in `docs/evidence/mutations`.
 
@@ -172,6 +172,12 @@ What Warring States needs besides its second map.
   files of version 0x33, and checkpoints and orders never held it. The checksum of a world mixes one byte as before, and
   the word for homes from 255 on. The civil war gives its results by the numbers of cities and units: the original's
   addresses of the cities from 480 on are those of its units.
+* **Nuclear weapons** (`onUseNuclearWeapon`, *static*, `0x10012327`): asked once no SDI city has turned the missile back. A
+  refused missile is spent, a refused Spy keeps the device and the mission ends as if declined (`0x100123bc`, `0x100123d1`).
+* **Attacks per turn** (*static*, `0x100023fc`, `0x10002738`, `0x100027de`): the section `@ATTACKS` has a number for each
+  type, ten to a line; past its end a type has none, without the section there is no limit. Counted before the original
+  looks at what is left of the move, anew when the civ's turn begins. `attacksPerTurn` is nil without the section, and
+  `attackSpent` is the unit's count. In games with scripts only.
 * **The unit in hand:** the client tells the game of a person's unit as soon as it waits for its order
   (`Command::PickUnit`), once until another does or the next turn begins. `source` is true where the person clicked it or
   took it from a list. A unit that a script makes the active one is not told, which Napoléon's scripts rely on.

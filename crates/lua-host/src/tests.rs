@@ -838,6 +838,50 @@ fn boxes_are_told_and_answered() {
     );
 }
 
+/// Whether a nuclear weapon goes off, and the attacks a type and a unit have.
+#[test]
+fn nuclear_weapons_and_attacks_are_asked_for() {
+    let mut stage = Stage::new(
+        "civ.scen.onUseNuclearWeapon(function(unit, tile)
+          civ.ui.text(unit.id .. ' at ' .. tile.x .. ',' .. tile.y)
+          return tile.x == 4
+        end)
+        civ.scen.onTurn(function(turn)
+          local kind, unit = civ.getUnitType(1), civ.getUnit(0)
+          if turn == 1 then
+            assert(kind.attacksPerTurn == nil and not pcall(function() kind.attacksPerTurn = 1 end))
+          else
+            assert(civ.getUnitType(0).attacksPerTurn == 2 and kind.attacksPerTurn == 0)
+            kind.attacksPerTurn = 7
+            assert(kind.attacksPerTurn == 7 and civ.getUnitType(0).attacksPerTurn == 2)
+            assert(unit.attackSpent == 0)
+            unit.attackSpent = 3
+            assert(unit.attackSpent == 3)
+          end
+        end)",
+    );
+    for (x, may) in [(4, true), (6, false)] {
+        let hook = Hook::UseNuclearWeapon {
+            unit: 0,
+            at: (x, 2),
+        };
+        assert_eq!(stage.tell(hook), Answer::Yes(may));
+    }
+    assert_eq!(stage.told(), ["0 at 4,2", "0 at 6,2"]);
+    stage.tell(Hook::Turn(1));
+    let mut rules = rules();
+    let table = tot_kit::parse_rules("@ATTACKS\n2\n");
+    let table = table.section("ATTACKS").unwrap().clone();
+    rules.sections.insert("ATTACKS".into(), table);
+    stage.host.set_rules(&rules);
+    engine::tests_support::plays_by_scripts(&mut stage.world);
+    stage.tell(Hook::Turn(2));
+    assert_eq!(stage.told(), Vec::<String>::new());
+    let rules = stage.host.new_rules().unwrap();
+    assert_eq!(stage.world.attack_limit(&rules, 1), Some(7));
+    assert_eq!(stage.world.attacks_made(0), 3);
+}
+
 /// A box brings its pictures by the names the script gave, whether there are such files or not.
 #[test]
 fn boxes_have_pictures() {

@@ -45,6 +45,7 @@ impl Game {
         self.end_scripted_turn();
         self.world.turn_of_scripts(civ);
         self.world.scripts.active = None;
+        self.world.attacks_anew(civ);
         let turn = i32::from(self.world.turn);
         self.world.scripts.round.running = Some(civ);
         self.tell_scripts(Hook::TribeTurnBegin { turn, civ });

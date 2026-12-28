@@ -148,6 +148,9 @@ fn item(label: &str, key: &'static str, action: Action) -> MenuItem {
     entry(label, key, Ok(action))
 }
 
+/// How far from the right end of the band the keys of a stack begin, so that they end before the arrows.
+const STACK_KEYS: f64 = 248.;
+
 impl Client {
     /// The map screen is the active surface: a game is loaded and no dialog
     /// or city window is open.
@@ -871,6 +874,14 @@ impl Client {
         (x + w / 2., y + h / 2., (w.min(h) / 2. - 12.).max(8.))
     }
 
+    /// What the key of a unit on the inspected tile says: its kind, and its number as the band beside it has it.
+    pub(super) fn stack_key(&self, v: &HumanView, unit: Entity) -> String {
+        let seen = v.observation.units.iter().find(|u| u.index == unit.slot);
+        let name = seen.map(|u| self.item_name(u.type_id as i8));
+        let name: String = name.unwrap_or_default().chars().take(20).collect();
+        format!("{name} #{}", unit.slot)
+    }
+
     /// Buttons of the top band (#439): the end-of-turn slot (or the pacer),
     /// the stack under the inspected tile, the overview's scroll arrows and
     /// the optional dock's message link.
@@ -895,11 +906,11 @@ impl Client {
         };
         for (i, e) in self.stack_at_cursor(v).iter().take(3).enumerate() {
             add(
-                ix + iw - 190.,
+                ix + iw - STACK_KEYS,
                 iy + 34. + i as f64 * 26.,
                 182.,
                 24.,
-                format!("Activate unit {}", e.slot),
+                self.stack_key(v, *e),
                 Action::Unit(*e),
             );
         }
@@ -1436,12 +1447,12 @@ impl Client {
             .enumerate()
             .filter(|_| !self.city_open)
         {
-            let kx = x + w - 190.;
+            let kx = x + w - STACK_KEYS;
             let ky = y + 34. + i as f64 * 26.;
             draws.push(rect(kx, ky, 182., 24., style::INSET));
             draws.push(rect(kx + 1., ky + 1., 180., 22., style::BAND_KEY));
             draws.push(rect(kx + 1., ky + 1., 180., 1., style::BAND_LIGHT));
-            let label = format!("Activate unit {}", e.slot);
+            let label = self.stack_key(v, *e);
             draws.push(text(
                 kx + 8.,
                 ky + 5.,
@@ -1461,14 +1472,8 @@ impl Client {
             Phase::Human if self.moving => None,
             Phase::Human => Some(("Viewing Pieces", None)),
             Phase::Opponents if self.watching() => None,
-            Phase::Opponents => Some((
-                if self.advancing {
-                    "Opponents are playing"
-                } else {
-                    "Opponents paused"
-                },
-                None,
-            )),
+            Phase::Opponents if self.advancing => Some(("Opponents are playing", None)),
+            Phase::Opponents => Some(("Opponents paused", Some("(Press ENTER)"))),
             Phase::Eliminated => Some(("No cities or units remain", None)),
             Phase::TurnLimit => Some(("Turn limit reached", Some("Save a checkpoint"))),
             Phase::GameOver => Some(("Game over: scenario event", None)),

@@ -19,15 +19,24 @@ const SECOND_BEGINS: &str =
 
 fn parts(files: &[(&str, Option<usize>)]) -> Arc<[Part]> {
     let part = |(k, &(text, last)): (usize, &(&str, Option<usize>))| Part {
-        events: parse_events(text).unwrap(),
-        ends_after: last.map(|event| (event, k + 1)),
+        events: Some(parse_events(text).unwrap()),
+        ends: last
+            .map(|event| End::new(event, k + 1))
+            .into_iter()
+            .collect(),
+        ..Default::default()
     };
     files.iter().enumerate().map(part).collect()
 }
 
+/// The engine with the first part's events.
+fn engine(parts: &[Part]) -> EventEngine {
+    EventEngine::new(parts[0].events.clone().unwrap())
+}
+
 fn two(player: u8) -> EventEngine {
     let parts = parts(&[(FIRST, Some(1)), (SECOND, None)]);
-    EventEngine::new(parts[0].events.clone()).with_parts(parts, player)
+    engine(&parts).with_parts(parts, player)
 }
 
 const RULES: &str = "@COSMIC\n3 ; road\n2 ; trireme\n2 ; food each citizen eats\n\
@@ -94,13 +103,17 @@ fn what_the_person_brings_about_changes_the_files_at_once() {
     };
     let due = |game: &mut Game| {
         let events = game.events.as_mut().unwrap();
-        events.parts.as_mut().unwrap().happened(1);
+        events.parts.as_mut().unwrap().happened(1, &HashSet::new());
     };
     let (first, second) = (unit(&game, 1).unwrap(), unit(&game, 2).unwrap());
     // Only the event with the message counts.
     for other in [0, 2, 3] {
         let events = game.events.as_mut().unwrap();
-        events.parts.as_mut().unwrap().happened(other);
+        events
+            .parts
+            .as_mut()
+            .unwrap()
+            .happened(other, &HashSet::new());
         game.submit(2, Order::SkipUnit { unit: second });
         assert!(said(&game).is_empty(), "{other}");
     }
@@ -146,9 +159,7 @@ fn without_the_correction_the_first_files_stay() {
 fn parts_must_fit_their_files() {
     let with = |files: &[(&str, Option<usize>)]| {
         let parts = parts(files);
-        EventEngine::new(parts[0].events.clone())
-            .with_parts(parts, 1)
-            .has_parts()
+        engine(&parts).with_parts(parts, 1).has_parts()
     };
     assert!(with(&[(FIRST, Some(3)), (SECOND, None)]));
     for wrong in [
@@ -178,10 +189,16 @@ fn installed_hannibal_goes_through_its_five_parts() {
         let Some(events) = read(path("events")).or_else(|| read(path("Events"))) else {
             return;
         };
-        let ends_after = end.map(|event| (event, k + 1));
-        parts.push(Part { events, ends_after });
+        parts.push(Part {
+            events: Some(events),
+            ends: end
+                .map(|event| End::new(event, k + 1))
+                .into_iter()
+                .collect(),
+            ..Default::default()
+        });
     }
-    let events = EventEngine::new(parts[0].events.clone()).with_parts(parts.into(), 1);
+    let events = engine(&parts).with_parts(parts.into(), 1);
     let mut game = game(events);
     game.correct(1, FILES_CHANGE).unwrap();
     game.world.human_mask = 0;
@@ -241,13 +258,13 @@ fn native_change_of_files() {
         };
         let [old, new] = [field[2], field[3]].map(|t| t.replace('|', "\n"));
         let parts = parts(&[(&old, Some(0)), (&new, None)]);
-        let mut events = EventEngine::new(parts[0].events.clone()).with_parts(parts, 1);
+        let mut events = engine(&parts).with_parts(parts, 1);
         events.civ_names = names.map(String::from);
         events.spend(&numbers(field[0]));
         events.flags = std::array::from_fn(|c| numbers(field[1])[c] as u32);
         events.pending.push((0, 3, Ctx::default()));
-        events.parts.as_mut().unwrap().happened(0);
-        assert_eq!(events.next_part(), Some((1, 2)));
+        events.parts.as_mut().unwrap().happened(0, &HashSet::new());
+        assert_eq!(events.next_part(), Some((0, 1)));
         assert_eq!((events.fired_count(), events.flags), (0, [0; 8]), "{line}");
         assert!(events.pending.is_empty(), "{line}");
         // Each event pays its own number and a hundred.
@@ -267,7 +284,7 @@ fn native_change_of_files() {
 #[test]
 fn a_delayed_message_ends_the_part_when_it_comes() {
     let parts = parts(&[(FIRST, Some(2)), (SECOND, None)]);
-    let mut game = game(EventEngine::new(parts[0].events.clone()).with_parts(parts, 1));
+    let mut game = game(engine(&parts).with_parts(parts, 1));
     game.correct(1, FILES_CHANGE).unwrap();
     game.world.human_mask = 0;
     for texts in [2, 6] {
@@ -277,4 +294,183 @@ fn a_delayed_message_ends_the_part_when_it_comes() {
     }
     let last = ["too late", "still the first", SECOND_BEGINS, "welcome"];
     assert_eq!(said(&game)[2..], last);
+}
+
+fn rules_with(changes: &[(&str, &str)]) -> Arc<Rules> {
+    let text = changes.iter().fold(RULES.to_string(), |text, (old, new)| {
+        assert_eq!(text.matches(old).count(), 1, "{old}");
+        text.replace(old, new)
+    });
+    Arc::new(tot_kit::parse_rules(&text))
+}
+
+const WARRIORS: &str = "Warriors, nil, 0, 1., 0, 1a";
+
+/// Summer and winter with the same events, which end each: winter comes on turn 8, summer again on turn 9.
+fn seasons(summer: Arc<Rules>, winter: Arc<Rules>) -> EventEngine {
+    let events = "@IF\nTURN\nturn=8\n@THEN\nTEXT\nsnow\nENDTEXT\nJUSTONCE\n@ENDIF\n\
+        @IF\nTURN\nturn=9\n@THEN\nTEXT\nthaw\nENDTEXT\nJUSTONCE\n@ENDIF\n";
+    let part = |rules, name: &str| Part {
+        events: None,
+        rules: Some(rules),
+        ends: vec![End::new(0, 1), End::new(1, 0)],
+        name: name.into(),
+    };
+    let parts = [part(summer, "Summer"), part(winter, "Winter")];
+    EventEngine::new(parse_events(events).unwrap()).with_parts(parts.into(), 1)
+}
+
+/// Where only the Rules are exchanged the events go on, and what a script has written into another cell stays.
+#[test]
+fn the_rules_change_and_the_events_go_on() {
+    let winter = rules_with(&[
+        (WARRIORS, "Skiers, nil, 0, 2., 0, 4a"),
+        (
+            "@TERRAIN\nDesert, 1, 1, 0, 1, 0",
+            "@TERRAIN\nDesert, 3, 1, 0, 1, 0",
+        ),
+    ]);
+    let mut game = game(seasons(rules_with(&[]), winter));
+    game.correct(1, FILES_CHANGE).unwrap();
+    game.world.human_mask = 0;
+    let defence = |game: &mut Game| {
+        let units = game.rules.sections.get_mut("UNITS").unwrap();
+        units.rows[1][6].clone_from(&"7d".to_string());
+    };
+    defence(&mut game);
+    let lines = tot_kit::emit_rules(&game.rules);
+    let row = |game: &Game| game.rules.section("UNITS").unwrap().rows[1][..7].join(",");
+    let desert = |game: &Game| game.rules.section("TERRAIN").unwrap().rows[0][1].clone();
+    game.close_turn();
+    game.begin_turn(1);
+    let snow = "The rules of the scenario change: Winter. Its files have been changed for you.";
+    assert_eq!(said(&game), ["snow", snow]);
+    assert_eq!(row(&game), "Skiers,nil,0,2.,0,4a,7d");
+    assert_eq!(desert(&game), "3");
+    // The players have to read them again, and a saved game knows its Rules by the file's own lines.
+    assert_eq!(game.rules_news, 0xff);
+    assert_eq!(tot_kit::emit_rules(&game.rules), lines);
+    assert_eq!(game.events.as_ref().unwrap().fired_count(), 1);
+    game.close_turn();
+    game.begin_turn(1);
+    assert_eq!(said(&game).len(), 4);
+    assert_eq!(row(&game), "Warriors,nil,0,1.,0,1a,7d");
+    assert_eq!(desert(&game), "1");
+}
+
+/// The road steps of a move change with the season. What a unit has spent stays spent, in the steps it was counted in.
+#[test]
+fn what_a_unit_has_spent_stays_spent() {
+    for (spent, then) in [(0, 2), (1, 1), (2, 0), (3, 0)] {
+        let winter = rules_with(&[("3 ; road", "2 ; road")]);
+        let mut game = game(seasons(rules_with(&[]), winter));
+        // Summer alone would not ask for this: its moves have three steps.
+        let which = FILES_CHANGE | crate::movement::ROAD_STEPS;
+        assert_eq!(game.useful_corrections() & which, which);
+        game.correct(1, which).unwrap();
+        let unit = game
+            .world
+            .units
+            .iter()
+            .position(|u| u.id != 0 && u.owner == 1);
+        let unit = unit.unwrap();
+        game.world.units[unit].moves_left = 3 - spent;
+        let parts = game.events.as_ref().unwrap().parts.clone().unwrap();
+        let rules = |k: usize| parts.parts[k].rules.clone().unwrap();
+        game.change_rules(&rules(0), &rules(1));
+        assert_eq!(game.world.units[unit].moves_left, then, "{spent}");
+    }
+}
+
+/// An end can hang on what has happened: the first that fits.
+#[test]
+fn an_end_may_hang_on_an_event_that_has_happened() {
+    let part = |ends| Part {
+        ends,
+        ..Default::default()
+    };
+    let with = |after, to, if_any: &[usize]| End {
+        after,
+        to,
+        if_any: if_any.to_vec(),
+    };
+    let ends = vec![with(5, 2, &[1, 3]), with(5, 1, &[])];
+    let parts: Arc<[Part]> = [part(ends), part(vec![]), part(vec![])].into();
+    for (once, to) in [(vec![], 1), (vec![0, 2], 1), (vec![3], 2), (vec![1, 3], 2)] {
+        let mut parts = Parts::new(parts.clone(), 1, 6).unwrap();
+        parts.happened(4, &HashSet::new());
+        assert_eq!(parts.due, None);
+        parts.happened(5, &once.iter().copied().collect());
+        assert_eq!(parts.due, Some(to), "{once:?}");
+    }
+    assert!(Parts::new(parts, 1, 5).is_none());
+}
+
+/// A table with other rows is taken whole, one that was not there is made.
+#[test]
+fn exchanged_tables_may_have_other_rows() {
+    let more = rules_with(&[
+        ("Grassland,", "Snow, 4, 1, 0, 0, 0\nGrassland,"),
+        ("@TERRAIN", "@NEW\n1\n@TERRAIN"),
+    ]);
+    let old = rules_with(&[]);
+    let mut rules = (*old).clone();
+    exchange(&mut rules, &old, &more);
+    for table in ["TERRAIN", "NEW", "UNITS", "COSMIC"] {
+        assert_eq!(
+            rules.section(table).unwrap().rows,
+            more.section(table).unwrap().rows
+        );
+    }
+}
+
+/// In a game on several maps the grounds of the others stand behind those of the first, and each changes by its own table.
+#[test]
+fn the_grounds_of_other_maps_change_with_theirs() {
+    let below = "Grassland, 1, 1, 2, 0, 0\n@TERRAIN1\nCave, 1, 1, 0, 1, 0\nLake, 1, 1, 2, 0, 0\n";
+    let ground = |cost: &str| below.replace("Cave, 1", &format!("Cave, {cost}"));
+    let rules = |cost: &str| rules_with(&[("Grassland, 1, 1, 2, 0, 0\n", &ground(cost))]);
+    let mut game = game(seasons(rules("1"), rules("5")));
+    game.rules = (*rules("1")).clone();
+    crate::several_maps::add_ground(&mut game.rules);
+    let rows = |game: &Game| game.rules.section("TERRAIN").unwrap().rows.clone();
+    let before = rows(&game);
+    let cave = crate::several_maps::GROUND_APART;
+    assert_eq!(
+        (&before[cave][0], &before[cave][1]),
+        (&"Cave".into(), &"1".into())
+    );
+    let surface = game.world.map.terrain.clone();
+    game.world.map.terrain.extend(surface);
+    assert_eq!(game.world.map.maps(), 2);
+    game.change_rules(&rules("1"), &rules("5"));
+    let mut wanted = before;
+    wanted[cave][1] = "5".into();
+    assert!(rows(&game) == wanted, "only the cave has changed");
+}
+
+/// Who takes a city before the part that ends with it is told so, and nothing else changes.
+#[test]
+fn a_city_taken_too_early_is_told() {
+    let first = "@IF\nTURN\nturn=8\n@THEN\nTEXT\nnext\nENDTEXT\n@ENDIF\n";
+    for (holder, told) in [(1, 1), (2, 0)] {
+        let mut game = game(EventEngine::new(parse_events(first).unwrap()));
+        let who = game.world.civ_name(1);
+        let second = format!(
+            "@IF\nCITYTAKEN\ncity=Croton\nattacker={who}\ndefender=ANYBODY\n@THEN\nTEXT\nwell done\nENDTEXT\n@ENDIF\n"
+        );
+        let parts = parts(&[(first, Some(0)), (&second, Some(0)), (first, None)]);
+        game.events = Some(engine(&parts).with_parts(parts, 1));
+        game.correct(1, FILES_CHANGE).unwrap();
+        game.world.human_mask = 0;
+        game.world.cities[0].name = "Croton".into();
+        game.world.cities[0].owner = holder;
+        game.world.cities[0].city_id = 7;
+        game.close_turn();
+        game.begin_turn(1);
+        let line =
+            format!("This part ends when the {who} capture Croton, which is theirs already.");
+        let count = said(&game).iter().filter(|t| t.starts_with(&line)).count();
+        assert_eq!(count, told);
+    }
 }

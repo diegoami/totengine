@@ -434,6 +434,10 @@ impl WorldState {
             if self.air_attack_refused(rules, unit_idx, x, y) {
                 return none; // `FIGHTER` (#564)
             }
+            if !self.may_attack_again(rules, unit_idx) {
+                return none;
+            }
+            self.count_attack(unit_idx);
             if self.nuclear_attack(rules, unit_idx) {
                 if self.defender_against(rules, unit_idx, (x, y)).is_none() {
                     return none;

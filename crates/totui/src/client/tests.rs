@@ -2129,7 +2129,8 @@ fn original_bindings_activation_mouse_stacking_and_blink_are_inert_or_validated(
     // Click the visible upper half of the unit, above its ground diamond.
     input(&mut c, Input::Click { x: 380., y: 350. });
     assert_eq!(c.inspect, Some(origin));
-    button(&mut c, &format!("Activate unit {}", entity.slot));
+    let label = c.stack_key(&c.view().unwrap(), entity);
+    button(&mut c, &label);
     assert!(
         c.moving,
         "the owner's Activate button route must enter Moving"
@@ -2299,7 +2300,8 @@ fn generated_warrior_mouse_fixture() {
     c.moving = false;
     c.center();
     input(&mut c, Input::Click { x: 380., y: 390. });
-    button(&mut c, &format!("Activate unit {}", actor.slot));
+    let label = c.stack_key(&c.view().unwrap(), actor);
+    button(&mut c, &label);
     assert!(c.moving);
     input(
         &mut c,
@@ -4153,6 +4155,8 @@ fn turn_feedback_banner_and_title_round() {
         title(&c).as_deref(),
         Some("Original rules: 4000 B.C., turn 1")
     );
+    // An open box has the place of the strip.
+    c.modal = None;
     c.stage_w = stage;
     // While the opponents run, a framed strip explains the wait (#283).
     c.advancing = true;
@@ -4654,7 +4658,7 @@ fn scenario_pedia_route() {
             path: &files.path,
             snapshot: &files.bytes,
             rules: resources.rules,
-            events: files.events.map(engine::events::EventEngine::new),
+            events: files.events.first.map(engine::events::EventEngine::new),
         },
         1,
         engine::campaign::AiPolicy::BuiltIn1,
@@ -6127,7 +6131,7 @@ fn the_barbarians_ask_a_ransom_for_eburacum_and_lindum() {
             path: &files.path,
             snapshot: &files.bytes,
             rules: loaded.resources.rules.clone(),
-            events: files.events.map(engine::events::EventEngine::new),
+            events: files.events.first.map(engine::events::EventEngine::new),
         },
         1,
         engine::campaign::AiPolicy::BuiltIn1,
@@ -7266,7 +7270,7 @@ fn installed_peace_input_fixture() {
                 path: &files.path,
                 snapshot: &files.bytes,
                 rules: resources.rules,
-                events: files.events.map(engine::events::EventEngine::new),
+                events: files.events.first.map(engine::events::EventEngine::new),
             },
             1,
             engine::campaign::AiPolicy::BuiltIn1,

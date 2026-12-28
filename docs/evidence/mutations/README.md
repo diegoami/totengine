@@ -299,7 +299,9 @@ when a later fix added breakages.
 | `skills-odds-air.json` | `crates/engine/src/skills/odds.rs` | `skills::` | 5 |
 | `skills-envoys.json` | `crates/engine/src/skills/envoys.rs` | `skills::` | 14 |
 | `file-changes.json` | `crates/totui/src/resources/sets.rs` | `sets` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 10 |
-| `file-parts.json`, `file-parts-events.json` | `crates/engine/src/file_sets.rs`, `events.rs` | `file_sets` | 14 |
+| `event-slips.json` | `crates/tot-kit/src/events.rs` | `native_slips` (`-p tot-kit --lib`) | 11 |
+| `file-rules.json` | `crates/engine/src/file_sets.rs` | `file_sets` | 8 |
+| `file-parts.json`, `file-parts-events.json` | `crates/engine/src/file_sets.rs`, `events.rs` | `file_sets` | 13 |
 | `client-family.json` | `crates/totui/src/resources/maps.rs` | `maps` (`-p totui --lib`) | 2 |
 | `tile-together.json` | `crates/totui/src/client/atlas.rs` | `the_pictures_of_a_tile` | 7 |
 | `ground-edges.json` | `crates/totui/src/client/mod.rs` | `native_ground_edges` | 10 |
@@ -423,6 +425,7 @@ when a later fix added breakages.
 | `lua-pictures.json` | `crates/totui/src/client/script_box.rs` | `script_box` (`-p totui --lib`) | 4 |
 | `lua-picture-files.json` | `crates/totui/src/resources.rs` | `script_box` (`-p totui --lib`) | 3 |
 | `lua-picks.json` | `crates/engine/src/scripts.rs` | `unit_in_hand` (`-p lua-host --lib`) | 3 |
+| `lua-attacks.json` | `crates/engine/src/totpp/attacks.rs` | `attacks_of_a_turn` | 5 |
 | `sixteen-grounds.json` | `crates/engine/src/several_maps.rs` | `grounds` | 5 |
 | `lua-homes.json` | `crates/engine/src/lib.rs` | `allocation` | 4 |
 | `lua-asks.json` | `crates/lua-host/src/lib.rs` | `tests` (`-p lua-host --lib`) | 8 |

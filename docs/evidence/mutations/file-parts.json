@@ -1,10 +1,5 @@
 [
   [
-    "the event of another part ends this one",
-    "if last == event {",
-    "if last <= event {"
-  ],
-  [
     "the player waits for nobody",
     "if civ != player && self.world.civ_alive(player) {",
     "if false {"
@@ -30,23 +25,23 @@
     "        let _ = nobody;"
   ],
   [
-    "it stays due",
-    "let next = parts.due.take();",
-    "let next = parts.due;"
-  ],
-  [
-    "the part does not count on",
-    "parts.at = next;",
-    ""
-  ],
-  [
-    "an event past the end is no fault",
-    "event < p.events.events.len() && ",
-    ""
-  ],
-  [
     "one part is enough",
     "parts.len() > 1 && ",
     ""
+  ],
+  [
+    "the event of another part ends this one",
+    "e.after == event && (",
+    "e.after <= event && ("
+  ],
+  [
+    "the part does not count on",
+    "std::mem::replace(&mut parts.at, next)",
+    "parts.at"
+  ],
+  [
+    "an event past the end is no fault",
+    "known(e) && e.to < parts.len()",
+    "{ let _ = &known; e.to < parts.len() }"
   ]
 ]

@@ -177,6 +177,11 @@ pub enum Hook<'a> {
     },
     /// May the civ fall apart?
     Schism(u8),
+    /// May the missile or the Spy's device go off there?
+    UseNuclearWeapon {
+        unit: usize,
+        at: (u16, u16),
+    },
     /// The unit is the next to act. `chosen`: a person took it, by the mouse or a list, and not the game. `repeats`: it goes
     /// on with a Go To.
     ActivateUnit {
@@ -359,6 +364,11 @@ pub trait ScriptHost: Send + Sync {
     fn hears_units(&self) -> bool {
         false
     }
+    /// The two sheets a script has chosen for the ground of a map (`civ.ui.loadTerrain`), by the paths it names. The game
+    /// does not look at them.
+    fn ground_pictures(&self, _map: usize) -> Option<[String; 2]> {
+        None
+    }
     /// For whom the scripts are asked from here on.
     fn asks_for(&self, _whom: Whom) {}
 }
@@ -387,6 +397,8 @@ pub(crate) struct Scripts {
     yields: std::collections::BTreeMap<usize, (u32, [i32; 5])>,
     /// ToTPP's custom resources, for each map that has them a byte for each tile.
     resources: Resources,
+    /// How often units have attacked since their civ's turn began, with their numbers.
+    pub(crate) attacks: std::collections::BTreeMap<usize, (u32, u8)>,
 }
 
 /// For each map its own resources, a byte for each tile, if it has them.
@@ -401,6 +413,7 @@ impl Clone for Scripts {
             active: self.active,
             yields: self.yields.clone(),
             resources: self.resources.clone(),
+            attacks: self.attacks.clone(),
         }
     }
 }
@@ -513,6 +526,7 @@ impl WorldState {
             active: None,
             yields: Default::default(),
             resources: std::mem::take(&mut self.scripts.resources),
+            attacks: Default::default(),
         };
         self.scripts.round.opening = self.turn;
     }

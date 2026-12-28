@@ -260,7 +260,9 @@ fs.mkdirSync(out,{recursive:true});
   if(has(await state(),'Moving [V]'))await key('v');
   await key('c');
   await page.mouse.click(380,365);await idle();
-  await click('Activate unit '+route.actor);
+  // The key of the unit on that tile stands right of its name in the band, with the same words.
+  const f=await state(),unitKey=f.draws.filter(d=>d.text?.endsWith(' #'+route.actor)).at(-1),box=await page.locator('#game').boundingBox();
+  await page.mouse.click(box.x+(unitKey.x+18)*box.width/f.width,box.y+(unitKey.y+9)*box.height/768);await idle();
   if(!has(await state(),'Moving [V]'))throw Error('Activate did not enter Moving');
   // Blink must change pixels while leaving the revision and input counter alone.
   const revision=(await state()).revision, counterBefore=await page.evaluate(()=>counter);

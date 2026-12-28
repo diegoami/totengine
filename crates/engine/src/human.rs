@@ -2104,6 +2104,17 @@ impl HumanSession {
         }
     }
 
+    /// What a new game asks for, but for `unwanted`.
+    fn to_ask_for(&self, unwanted: u32) -> u32 {
+        let may = self.may_correct() & !unwanted;
+        // The original's reading of the events holds in place of the earlier one, which games saved with it still ask for.
+        let replaced = match may & crate::events::EVENTS_AS_ORIGINAL {
+            0 => 0,
+            _ => crate::events::EVENTS_APART,
+        };
+        may & !replaced
+    }
+
     /// Who plays `civ` when nobody does it by hand.
     fn policy_of(&self, civ: u8) -> crate::campaign::AiPolicy {
         match &self.watch {
@@ -2136,7 +2147,7 @@ impl HumanSession {
 
     /// The same without those in `unwanted`, which a player may leave out ([`crate::totpp::ALL_PARTS`]).
     pub fn ask_corrections_but(&mut self, unwanted: u32) -> Result<(), &'static str> {
-        let which = self.may_correct() & !unwanted;
+        let which = self.to_ask_for(unwanted);
         if which == 0 {
             return Ok(());
         }
@@ -2224,6 +2235,11 @@ impl HumanSession {
         self.watch.is_none() && host.is_some_and(|host| host.hears_units())
     }
 
+    /// The sheets a script has chosen for the ground of a map, winter's or summer's, by the paths it names.
+    pub fn ground_pictures(&self, map: usize) -> Option<[String; 2]> {
+        self.game.world.scripts.host()?.ground_pictures(map)
+    }
+
     /// Whether a script of the scenario listens to the keys ([`Command::PressKey`]).
     pub fn scripts_hear_keys(&self) -> bool {
         let host = self.game.world.scripts.host();
@@ -2303,6 +2319,11 @@ impl HumanSession {
         let view = self.build_view();
         *self.view_cache.borrow_mut() = Some((self.revision, view.clone()));
         view
+    }
+
+    /// The Rules the game goes by now: scripts write into them, and an author may exchange them ([`crate::file_sets`]).
+    pub fn rules_in_force(&self) -> &Rules {
+        &self.game.rules
     }
 
     /// The order log, for what replays it without the players.

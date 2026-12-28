@@ -533,8 +533,18 @@ pub fn act(
         }
 
         // Nobody hears or sees these here.
-        "sleep" | "playMusic" | "playSound" | "playVideo" | "ui.centerView" | "ui.loadTerrain"
-        | "ui.redrawMap" | "ui.redrawTile" | "ui.setZoom" | "ui.zoomIn" | "ui.zoomOut" => none(),
+        "sleep" | "playMusic" | "playSound" | "playVideo" | "ui.centerView" | "ui.redrawMap"
+        | "ui.redrawTile" | "ui.setZoom" | "ui.zoomIn" | "ui.zoomOut" => none(),
+        "ui.loadTerrain" => {
+            let map = a.whole(0)?;
+            let sheets = [a.text(lua, 1)?, a.text(lua, 2)?];
+            let map = usize::try_from(map).ok().filter(|&map| map < 4);
+            let map = map.ok_or_else(|| error("there is no such map"))?;
+            if sheets.iter().all(|s| s.len() <= 1000) {
+                shared.grounds.lock().unwrap().insert(map, sheets);
+            }
+            none()
+        }
         // Whether there is such a picture is the client's to say: ToTPP stops the script where there is none, here the box
         // comes without it.
         "ui.loadImage" => {

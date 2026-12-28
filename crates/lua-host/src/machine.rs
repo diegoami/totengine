@@ -102,6 +102,8 @@ pub struct Shared {
     pub next_dialog: AtomicI64,
     /// The pictures named so far, each once.
     images: Mutex<Vec<ScriptPicture>>,
+    /// The two sheets chosen for the ground of each map.
+    pub grounds: Mutex<BTreeMap<usize, [String; 2]>>,
     /// Cities as they were before a script did away with them or they fell: their records can still be read.
     pub lost_cities: Mutex<BTreeMap<u16, engine::City>>,
     pub every_move: AtomicBool,
@@ -156,6 +158,7 @@ impl Shared {
             dialogs: Mutex::default(),
             next_dialog: AtomicI64::new(0),
             images: Mutex::default(),
+            grounds: Mutex::default(),
             lost_cities: Mutex::default(),
             every_move: AtomicBool::new(false),
             current_tribe: AtomicI64::new(-1),

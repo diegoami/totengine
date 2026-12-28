@@ -217,7 +217,7 @@ impl Client {
             &files.bytes,
             &resources.rules,
             files.events_of_a_new_game(),
-            files.events_unreadable,
+            files.events.unreadable,
             files.lua,
             all_maps,
         )?;
@@ -228,6 +228,9 @@ impl Client {
             }
         }
         if let Some(line) = files.sets_said() {
+            preflight.gaps.insert(usize::from(converted), line.into());
+        }
+        if let Some(line) = files.path_said() {
             preflight.gaps.insert(usize::from(converted), line.into());
         }
         if let Some(folder) = &files.lent_by {
@@ -256,7 +259,7 @@ impl Client {
         // The original's AI, where it can play the file: a scenario's own, or a save whose round goes on.
         let blocker = |human| {
             let own = files.set_of(human);
-            let events = own.map_or(files.events.as_ref(), |e| e.events());
+            let events = own.map_or(files.events_of_a_new_game(), |e| e.events());
             let rules = own.and_then(|e| e.rules()).unwrap_or(&resources.rules);
             engine::native_ai::seat_blocker(&sav, rules, events, human)
         };

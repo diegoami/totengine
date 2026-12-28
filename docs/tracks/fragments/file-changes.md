@@ -4,7 +4,7 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 
 **Step 0, the start box says so** (`crates/totui/src/resources/sets.rs`, client). Its first lines name what is not done yet, for a person's game and a watched one. A scenario is known by files in its folder; the table holds names and numbers of ours. No rule, save or recording changes.
 
-* During the game (Hannibal is done since, step 2): Dictator VII 11, Kyokujitsu 14, A House Divided 9, Fortress Europe 9, the Korean Wars 7, Germanicus 5, Battle of France 4, Napoleon I 4, Vietnam 4, Burma 2.
+* During the game: Kyokujitsu 14 parts, Korean War Alpha 7, Napoleon I 4 (the others are done since, steps 2 and 3).
 * By lot: every folder with several such files, unless they are one for each civ.
 
 **Step 1, the files for a side, a level or a start** (same file, `AuthorSet`). What the author's program copies before the game is taken by itself, for a person's game and a watched one:
@@ -32,6 +32,28 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 * A line of ours stands in the list of events: "Part 2 of 5 of the scenario begins. Its files have been changed for you." The author's request to save and run the batch file is still shown, for it is their text.
 * **In play:** with the original's AI in every seat, seeds 1, 7, 13 and 19 of those looked at went on to part 2, on turns 132, 116, 77 and 195. From part 2 on the author ends the game when the unit Hannibal is killed.
 
+* **A city taken too early.** Croton or Lilybaeum may fall before their parts; then these cannot end any more, in the original neither. The author's ReadMe: "You have to go this certain path, or you can't win." So the parts go strictly by the events, and a line in the list tells it when a part begins whose city is taken already. The start box says to keep to the order.
+
+**Step 3, the Rules change** (same correction). Eight scenarios more, `sets.rs`, `EXCHANGED`:
+
+| Scenario | Sets | Changes |
+| --- | --- | --- |
+| Dictator VII | 11, with events | turns 7, 11, 19, 23, 31, 35, 43, 47, 55, 59 |
+| A House Divided | summer, winter | turns 8, 13, 20, 25, 32, 37, 44, 49 |
+| Battle of France | 4 | turns 14, 25, 41 |
+| Burma | dry season, monsoon | two flags |
+| Fortress Europe | winter, summer | turns 9, 19, 25, 33, 57, 73, 81 |
+| Germanicus | summer, winter, summer | turns 5, 13, 29, 37 |
+| Korean War Redux | summer, winter | turns 7, 10, 19, 22, 31, 34 |
+| Vietnam | 4 | three advances of South Vietnam's, and turn 85 |
+
+* Where only the Rules change, the saved game keeps its events in the original, and so they go on here. SCENARIOLOADED is asked at each change, as at a load; in these scenarios that plays a sound at most.
+* Only cells that differ between the two sets are written, so that what a script has written elsewhere stays. The file's own lines stay as they are, by which a saved game knows its Rules. Both sets are brought into the game's own shape first: the grounds of other maps, sixteen grounds, the cut table of units.
+* What a unit has spent of its movement stays spent, as the original's saved games have it (*static*, unit byte 10; the engine counts what is left).
+* A new game asks from the start for the corrections that any of its sets needs: some have other road steps in winter alone.
+* **Followed as the files have it:** Fortress Europe tells of November 1943 on turn 19, an evident slip for 49. Vietnam's Easter Offensive on turn 85 has other Rules if anybody has gone into Cambodia (events 285 and 365); an invasion of the North alone counts as none, as its menu has no choice for it.
+* Not done: the pictures of each set; Kyokujitsu, which goes by what was won and has its people on other maps; Korean War Alpha, whose author never says when.
+
 ## Texts for the shared registries
 
 **CHANGELOG.md**, Added
@@ -40,7 +62,7 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 >
 > Scenarios whose author made events or rules for each side, level or start have the right ones without a batch file: Ancient Steel, Total War, Iwo Jima, The Eurasian Wars, Bitterfrost V, Cradle of Blood, Kyokujitsu's second start, and Hannibal's Advanced version.
 
-> In a new game of Hannibal the five parts follow each other by themselves; no batch file is needed.
+> In a new game of Hannibal the five parts follow each other by themselves, and in Dictator VII, A House Divided, the Battle of France, Burma, Fortress Europe, Germanicus, the Korean War Redux and Vietnam the rules change with the seasons and the war; no batch file is needed.
 
 **AGENTS.md**, bits of `corrections`: 8388608 is `file_sets::FILES_CHANGE`.
 
@@ -50,6 +72,6 @@ The audit of 2026-12-28, 155 start files: many authors exchange Rules or events 
 
 **docs/evidence/mutations/README.md**
 
-> `file-parts.json` (`crates/engine/src/file_sets.rs`, test filter `file_sets`): 10; `file-parts-events.json` (`crates/engine/src/events.rs`, same filter): 4. All noticed.
+> `file-parts.json` (`crates/engine/src/file_sets.rs`, test filter `file_sets`): 9; `file-rules.json` (same file and filter): 8; `file-parts-events.json` (`crates/engine/src/events.rs`, same filter): 4. All noticed.
 
 > `file-changes.json` (`crates/totui/src/resources/sets.rs`, test filter `sets`, `-p totui --lib`, with `CIVTOT_HOME` holding the League's scenarios): 10. All noticed.

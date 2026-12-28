@@ -345,6 +345,27 @@ impl Atlas {
                 },
             )?;
         }
+        // Behind them the three transporters (the loader `0x43dcd5`), by the kind of each. A scenario's own sheet may end
+        // before: then there is a mark in their place.
+        for (name, x) in [
+            ("transporter-0", 403),
+            ("transporter-1", 468),
+            ("transporter-2", 533),
+        ] {
+            let cell = Rect {
+                x,
+                y: 423,
+                w: 64,
+                h: 48,
+            };
+            let mask = Mask {
+                keyed: true,
+                ..Default::default()
+            };
+            if resources.crop("cities", cell, mask).is_ok() {
+                add(name.into(), "cities", cell, mask)?;
+            }
+        }
         // The four river mouths (`Terrain2`, cells 1 to 4 of the row at y = 331 with the
         // sheet's "River Mouths" label): the river entering the ocean tile
         // toward NE, SE, SW and NW, measured by their pictures' centroids.

@@ -74,6 +74,7 @@ pub mod incident;
 pub mod incite;
 pub mod lineup;
 pub mod losses;
+pub mod map_building;
 pub mod map_choice;
 pub mod map_crossing;
 pub mod map_select;
@@ -462,8 +463,10 @@ pub struct WorldState {
     pub(crate) city_lists: Option<std::sync::Arc<city_names::CityNames>>,
     /// What the file has on its other maps, until a game asks for it ([`several_maps`]); not part of the checksum.
     pub(crate) elsewhere: Option<std::sync::Arc<several_maps::Elsewhere>>,
-    /// The transporters of a game on all maps ([`crossing`]); they never change, and are not part of the checksum.
+    /// The transporters of a game on all maps ([`crossing`]); those built and lost show on the tiles, and in the checksum.
     pub(crate) transporters: Vec<map_transporter::Transporter>,
+    /// By slot, the map and the kind (`<< 4`) of the transporter a unit began last (`+0x26`).
+    pub(crate) to_build: std::collections::BTreeMap<usize, u8>,
     /// By unit type and field of `@UNITS_ADVANCED`, the links that events have changed
     /// ([`WorldState::links_of`]); empty in every game on one map.
     pub(crate) ways: std::collections::BTreeMap<(u8, u8), u16>,
@@ -578,6 +581,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         elsewhere: several_maps::Elsewhere::of(sav),
         transporters: Vec::new(),
         ways: Default::default(),
+        to_build: Default::default(),
         scripts: scripts::Scripts::default(),
     }
 }
@@ -942,6 +946,17 @@ impl WorldState {
             mix(&mut h, &[0]);
         }
         // Nothing for a game no scenario has changed, so that old fingerprints hold.
+        if !self.to_build.is_empty() {
+            for (&unit, &aim) in &self.to_build {
+                mix(&mut h, &[b't', unit as u8, (unit >> 8) as u8, aim]);
+            }
+            for site in &self.transporters {
+                mix(
+                    &mut h,
+                    &[site.ends[0].2 as u8, site.ends[1].2 as u8, site.tag as u8],
+                );
+            }
+        }
         for (&(kind, field), &links) in &self.ways {
             mix(
                 &mut h,
@@ -1202,6 +1217,9 @@ mod tests {
             ("free research", |w| w.free_research[1] ^= 1),
             ("tech groups", |w| {
                 w.tech_groups.insert((1, 2), 0);
+            }),
+            ("to_build", |w| {
+                w.to_build.insert(1, 2);
             }),
             ("ways", |w| {
                 w.ways.insert((1, 4), 0);

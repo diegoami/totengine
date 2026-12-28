@@ -1,0 +1,7 @@
+[
+ [
+  "a village on closed ground",
+  "self.map.maps() < 2 || ",
+  "self.map.maps() < 9 || "
+ ]
+]

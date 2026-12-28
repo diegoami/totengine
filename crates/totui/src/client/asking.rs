@@ -47,6 +47,7 @@ impl Client {
                     | Modal::Sale { .. }
                     | Modal::Revolution
                     | Modal::Crossing { .. }
+                    | Modal::Transporter { .. }
                     | Modal::NewGame
                     | Modal::Quit
             )
@@ -100,6 +101,15 @@ impl Client {
                     vec![format!("To which world shall the {who} go?")],
                 )
             }
+            Modal::Transporter { unit, .. } => {
+                let who = self.unit_label(unit.slot).unwrap_or_default();
+                (
+                    "Transporter Destination",
+                    vec![format!(
+                        "To which world shall the {who} build a transporter?"
+                    )],
+                )
+            }
             Modal::NewGame => (
                 "Start a new game?",
                 vec!["Unsaved progress will be lost.".into()],
@@ -127,6 +137,7 @@ impl Client {
         }
         let choices = match &self.modal {
             Some(Modal::Crossing { ways, .. }) => ways.iter().filter(|w| w.1).count(),
+            Some(Modal::Transporter { entries, .. }) => entries.len(),
             _ => 0,
         };
         Some(Asking {

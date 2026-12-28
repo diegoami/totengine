@@ -825,6 +825,17 @@ impl WorldState {
                 units += 1;
             }
         }
+        // `0x4d2bff`.
+        for y in y1..=y4 {
+            for x in x1..=x2 {
+                let (Ok(x), Ok(y)) = (u16::try_from(x), u16::try_from(y)) else {
+                    continue;
+                };
+                if on(self, x, y) {
+                    self.take_transporter_away((x, y));
+                }
+            }
+        }
         for &i in &tiles {
             let m = &mut self.map;
             m.terrain[i] = terrain;

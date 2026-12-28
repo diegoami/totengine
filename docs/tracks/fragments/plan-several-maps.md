@@ -315,13 +315,15 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 
 > The original's AI (experimental) can be chosen for Warring States and for Midgard on all its maps, where its units go from map to map as the original's do. No city builds a unit that the rules bar from its map.
 
-**AGENTS.md / STATUS.md**: row 33, slices 6a to 6c done; 6d (building transporters) and 6e (whole visits) next.
+**AGENTS.md / STATUS.md**: row 33, slices 6a to 6c done; 6d (building transporters) and 6e (whole visits) after them.
 
 ## Slice 6e: whole visits on four maps against the original (2026-12-28)
 
 **What a player sees.** In Midgard the original's AI plays all seven peoples as the original does. The Buteos, whose Settlers fly, found cities: 12 to 14 at turn 140 in three games, one before.
 
-**Native** (`tools/ai_visit_maps_check.py`, evidence `ai-visit-maps.json`): three watched games of 120 turns with events. 1,339 visits, all equal run by run and in what they left elsewhere; 346 of them go to another map. By map 452, 246, 381 and 260. A trial over 170 turns gave 2,129 of 2,129, with 606 crossings. The original has the tiles, terrains, seeds and knowledge of four maps, changes the map by its own `0x56e2c3` and crosses by its own `0x571fa0`; only the loading of pictures is left out. `native_visits_on_every_map` plays 60 turns again and holds each visit against the hash of the confirmed one.
+**Native** (`tools/ai_visit_maps_check.py`, evidence `ai-visit-maps.json`; as of slice 6d): three watched games of 120 turns with events. Of 1,422 visits 1,418 are equal run by run and in what they left elsewhere, all 416 to another map among them. The four others have one cause, a fault in Midgard's file, below: three games more, in which only that is mended at the start, give 1,398 of 1,398, with 407 to another map. The original has the tiles, terrains, seeds and knowledge of four maps, changes the map by its own `0x56e2c3` and crosses by its own `0x571fa0`; only the loading of pictures is left out. `native_visits_on_every_map` plays 60 turns again and holds each visit against the hash of the confirmed one.
+
+**Correction.** The first report of this slice, 1,339 of 1,339, left something out: the probe did not give the original the word `0x5f471c`, without which nobody builds a transporter. It has it now.
 
 **Faults it found, all ours, all repaired:**
 
@@ -329,14 +331,16 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 * After a crossing the visit went on with the terrains of the map before.
 * A crossing clears the mark to stand fortified, and an aircraft sees two squares there too.
 * The finishing block runs after the crossing, not before: a rival in sight there ends the orders first, and the turn goes on differently.
+* A crossing refused marks the unit as one that has tried to move (found with 6d).
+* Settlers whose home is on another map work near its place on their own map, for the original looks up no map (found with 6d).
 
-**A fault in Midgard's file, left as it is.** Every unit and city stands on a tile that belongs to nobody (nibble 15), 51 of 51; in no other installed scenario one does. The original does not mend it: its own save of turn 9 still has 42 of 56. So until somebody moves there, the original sees no zone of control around such units and no city on such a tile, whose whole garrison falls in one blow. Our rules ask the live units and the cities. In the first trial 3 of 898 visits differed by that; none of the 1,339 does. To do it as the original would change battles for a person as well, so it is the owner's to decide.
+**A fault in Midgard's file, left as it is.** Every unit and city stands on a tile that belongs to nobody (nibble 15), 51 of 51; in no other installed scenario one does. The original does not mend it: its own save of turn 9 still has 42 of 56. So until somebody moves there, the original sees no zone of control around such units and no city on such a tile, whose whole garrison falls in one blow. Our rules ask the live units and the cities. Four of 1,422 visits differ by that. To do it as the original would change battles for a person as well, so it stays as it is, and the manual says so (decided 2026-12-28).
 
-**Flying Settlers on one map** are refused as before, for older games must replay. The original founds there too. It matters for *Alien* of the older editions (Eco Engineers); a correction bit would be needed.
+**Flying Settlers on one map** are refused as before, for older games must replay. The original founds there too. It matters for *Alien* of the older editions (Eco Engineers); a correction bit would be needed. Open; decided 2026-12-28: not now.
 
 **docs/evidence/README.md**
 
-> [`ai-visit-maps.json`](ai-visit-maps.json) and [`ai-visit-maps-vectors.txt`](ai-visit-maps-vectors.txt) (`tools/ai_visit_maps_check.py`): 1,339 whole visits of the original's AI on Midgard's four maps, all equal; replayed by `native_visits_on_every_map`.
+> [`ai-visit-maps.json`](ai-visit-maps.json) and [`ai-visit-maps-vectors.txt`](ai-visit-maps-vectors.txt) (`tools/ai_visit_maps_check.py`): whole visits of the original's AI on Midgard's four maps, 1,418 of 1,422 equal, and 1,398 of 1,398 where the ground of the file's units is theirs; replayed by `native_visits_on_every_map`.
 
 **docs/evidence/mutations/README.md**
 
@@ -366,6 +370,41 @@ So the original sends no armies across by plan: its soldiers trickle, more of th
 **CHANGELOG.md**, Added
 
 > In games on all maps the event actions TRANSPORT and DELAYPERFLAG work.
+
+## Slice 6d: building transporters (2026-12-28)
+
+**What a player sees.** On all maps, Settlers and Engineers that may build a transporter do so with **Q** (in Midgard the Dwarf and the G Miner, between the Surface and the Underworld): choose the world, four turns of work, and a passage stands on both maps for whoever may use it. The original's AI builds them too. Pillaging one, or founding a city on it, takes it away at both ends. Transporters are drawn with the original's three pictures; before they were not drawn at all, though the manual said so. The second kind has no picture in the fantasy game's sheet, so one of Midgard's own is seen by nobody; the line of the tile names it.
+
+**Native** (`tools/map_building_check.py`, 1,500 contexts): from which maps a type builds (`0x5729e2`), the block of the unit AI (`0x516d97..0x517000`), a person's command with its menus (`0x5733a0`), the end of the work (job 11 in `0x4a2560`, `0x572ba9`) and the taking away (`0x572e57`). `engine::map_building` answers all the same, draws counted. Not reached: a link to a map that is not there, which the original takes for open.
+
+**Static:** who takes one away besides pillage: a new city (`0x432a3c`) and CHANGETERRAIN (`0x4d2bff`); the pictures, three cells of `Cities` from x = 403 at y = 423 (`0x43dcd5`), chosen by the record's kind (`0x466129`).
+
+**Policy.** The menus of maps and of kinds are one box. Who leaves it builds nothing; the original, left at its second menu, builds one of a kind 15. ToTEngine's own bots build none.
+
+**Also here:**
+
+* On ground that the Rules close there is no village (`0x5709c1`). Midgard has 297 such places among 620; an aircraft or a digger found one there. Games on one map stay as they were.
+* The players of all maps learn it when a script changes the Rules (`Worlds::learn_rules`).
+
+No change of a format: the order log and the checkpoint have one new word, `transporter`, as they got `cross`.
+
+**Open:** barbarians who go to another map (`0x509a51`); leaving a city by its Transporter; a Go To across maps.
+
+**`ai-visit-scenario.json` renewed.** It did not regenerate since `ecffd68b` (the barbarians' cities stop where more than sixteen of their units stand), which changes the play of new games on purpose. It did not at `9d710bbb` either, which wrote it: that commit plays 1,220 visits, the file said 1,252; why is not known. Now 1,202 of 1,216 are equal; before it was 1,238 of 1,252.
+
+**docs/evidence/README.md**
+
+> [`map-building.json`](map-building.json) and [`map-building-vectors.txt`](map-building-vectors.txt) (`tools/map_building_check.py`): building transporters between maps, 1,500 contexts; replayed by `native_map_building_vectors`. `client-atlas-v10.json` replaces v9 in `installed_atlas_matches_retained_numeric_manifest`: the same sprites and `transporter-0` to `-2`.
+
+**docs/evidence/mutations/README.md**
+
+> `map-building.json` (`map_building.rs`, filter `native_map_building`): 12; `map-building-world.json` (`crossing.rs`) and `map-building-job.json` (`terrain_work.rs`), filter `a_transporter_is_built`: 4; `map-building-village.json` (`huts.rs`, `closed_ground`), `visits-maps-home.json` (`ai_ferry/settler.rs`, `settlers_with_a_home`), `visits-maps-learn.json` (`ai/worlds.rs`, `the_players_learn`): 1 each.
+
+**CHANGELOG.md**, Added
+
+> In games on all maps Settlers build transporters (**Q**), for a person and the original's AI, and transporters are drawn.
+
+**AGENTS.md / STATUS.md**: row 33, slices 6a to 6e done, but barbarians across maps.
 
 ## Order
 

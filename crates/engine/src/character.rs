@@ -253,6 +253,13 @@ pub fn scenario_key(sav: &SaveFile) -> u64 {
     crate::player::fnv64(&bytes)
 }
 
+impl Character {
+    /// Whether ToTEngine's own army has the seat, and not the ported AI with a plan before it.
+    pub fn has_our_army(&self) -> bool {
+        self.plan.is_some_and(|p| !p.cities().is_empty())
+    }
+}
+
 impl Plan {
     /// The cities of the road, by slot.
     pub(crate) fn cities(&self) -> Vec<usize> {

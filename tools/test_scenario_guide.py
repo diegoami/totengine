@@ -202,6 +202,10 @@ class GuideTests(unittest.TestCase):
         data = {"commit": "0123456789", "scenarios": [entry({}, objectives=None)]}
         self.assertNotIn("git checkout", guide.render(data))
         self.assertIn("another game. To see the games of this page, `git checkout 01234567` first.", guide.render({**data, "superseded": True}))
+        told = guide.render({**data, "superseded": "the great change"})
+        self.assertIn("**These games were counted before the great change.**", told)
+        self.assertLess(told.index("guide_again.py"), told.index("git checkout"))
+        self.assertNotIn("guide_again.py", guide.render({**data, "superseded": True}))
 
     def test_recorded_games_name_commits_that_exist(self):
         git = lambda *words: subprocess.run(["git", *words], cwd=guide.ROOT, capture_output=True, text=True)

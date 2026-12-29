@@ -178,6 +178,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **See your spaceship grow**: World, Spaceships (F12) shows every civilization's ship as the original draws it, with its figures, and the launch.
 - **Your cities speak up**: disorder and order restored, celebrations, hunger, low stores, growth that waits for an Aqueduct, units without support and improvements sold for want of money stand in the list of events, in the original's words, each with its city to click.
 - **Reports with names**: the top cities, the score and the demographics name the civilizations, and F7 lists all wonders of the world, the lost ones too.
 - **What it costs and can do**: the production list shows turns and each unit's attack, defence, moves and hit points, and a change that would cost shields asks first.

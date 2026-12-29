@@ -16,6 +16,7 @@ mod old_sheets;
 pub mod original;
 pub mod readme;
 mod sets;
+pub mod ship_picture;
 pub(crate) use sets::{draw_start, pictures_on, starts};
 pub use sets::{AuthorSet, Events};
 

@@ -1,0 +1,7 @@
+[
+ ["anybody's ship can be launched", "let ready = own\n            && !launched", "let ready = !launched"],
+ ["one's own ship is not the first", "ships.iter().find(|s| s.civ == me).or(ships.first())", "ships.last()"],
+ ["yes means no", "if choice == Some(LAUNCH) {", "if choice == Some(NO_LAUNCH) {"],
+ ["the counts change places", "kind.checked_sub(first)", "Some(kind)"],
+ ["nothing is said of shadows", "i32::from(ship.ship.parts[k]) > ship.carried[k]", "i32::from(ship.ship.parts[k]) > ship.carried[k] + 99"]
+]

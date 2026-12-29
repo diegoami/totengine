@@ -1,0 +1,6 @@
+[
+ ["no shadows", "let held = kind == 0 || i32::from(needed) <= carried[kind];", "let held = kind == 0 || i32::from(needed) <= carried[kind] + 99;"],
+ ["it never burns", ".filter(|_| burning)", ".filter(|_| false)"],
+ ["the hull does not grow", "HULL.rev().find(|&row| parts[0] >= ROWS[row].1)?", "Some(HULL.start)?"],
+ ["the colour of nothing is drawn", "*pixel = Rgba([0; 4]);", "let _ = pixel;"]
+]

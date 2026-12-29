@@ -486,6 +486,16 @@ pub struct Response {
     pub result: Option<OrderResult>,
 }
 
+/// A spaceship as the window shows it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShipSeen {
+    pub civ: u8,
+    pub ship: tot_kit::SavedShip,
+    pub figures: crate::spaceship::Figures,
+    /// How many parts of each kind the structurals carry.
+    pub carried: [i32; 6],
+}
+
 /// Only the human's own round results are retained. No spectator event feed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notice {
@@ -2202,6 +2212,27 @@ impl HumanSession {
 
     pub fn ship_figures(&self) -> crate::spaceship::Figures {
         self.game.world.ship_seen(&self.game.rules, self.human)
+    }
+
+    /// Every ship that has been begun, by civ, as anybody may look at it (`0x553626`).
+    pub fn ships(&self) -> Vec<ShipSeen> {
+        let world = &self.game.world;
+        if !world.has_ships() {
+            return Vec::new();
+        }
+        let begun = (1..8u8).filter(|&civ| world.ship(civ).flags & crate::spaceship::BEGUN != 0);
+        begun
+            .map(|civ| {
+                let ship = *world.ship(civ);
+                let person = world.human_mask & (1 << civ) != 0;
+                ShipSeen {
+                    civ,
+                    ship,
+                    figures: world.ship_seen(&self.game.rules, civ),
+                    carried: std::array::from_fn(|k| crate::spaceship::carried(&ship, k, person)),
+                }
+            })
+            .collect()
     }
 
     /// What has happened to anybody's spaceship in this game, the oldest first.

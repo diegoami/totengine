@@ -361,7 +361,10 @@ impl Client {
         self.menu = None;
         self.open(Modal::Ending(Screen {
             title,
-            words: Vec::new(),
+            words: match end.cause {
+                Cause::Spaceship => self.voyage(),
+                _ => Vec::new(),
+            },
             lines,
             keep,
         }));

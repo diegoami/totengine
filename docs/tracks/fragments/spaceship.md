@@ -8,7 +8,7 @@
 * Left out of the replay: the original clears seven words at `0x5f7380` of each person when a computer begins a ship; what they mean is for slice 4.
 * The state is not part of the checksum yet; that comes with the correction of slice 2, for older games have ships in their files that they never looked at.
 
-Mutations: `spaceship.json` (`crates/engine/src/spaceship.rs`, filter `native_spaceships`): 8.
+Mutations: `spaceship.json` (`crates/engine/src/spaceship.rs`, filter `spaceship`): 8.
 
 ## Texts for the shared registries
 

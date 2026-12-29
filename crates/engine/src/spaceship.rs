@@ -380,6 +380,31 @@ mod tests {
         w.techs[civ][advance / 8] |= 1 << (advance % 8);
     }
 
+    /// A computer whose ship would arrive in the same year as a person's does not launch for that (`0x553366`: `jle`).
+    #[test]
+    fn a_computer_that_would_come_in_the_same_year_waits() {
+        let (mut w, rules) = world(&["200", "3", "2", "0", "200", "75"]);
+        let parts = [38, 2, 2, 1, 1, 1];
+        w.ai_state.ships[2].parts = parts;
+        w.ship_figures(&rules, 2, false);
+        w.ai_state.ships[2].parts[0] = 37;
+        let comes = w.ship(2).arrival;
+        for (person, launches) in [(comes - 1, false), (comes, false), (comes + 1, true)] {
+            let mut w = w.clone();
+            w.ai_state.ships[1] = SavedShip {
+                flags: BEGUN | LAUNCHED,
+                arrival: person,
+                ..Default::default()
+            };
+            assert_eq!(
+                w.computers_part(&rules, 2, 0),
+                Some((0, launches)),
+                "{person}"
+            );
+            assert_eq!(w.ship(2).arrival, comes);
+        }
+    }
+
     /// Every vector of `tools/spaceship_check.py`.
     #[test]
     fn native_spaceships() {

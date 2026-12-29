@@ -188,7 +188,7 @@ fn growth_is_one_entry_and_other_news_leads_to_its_city() {
     let id = city.index;
     v.notices = vec![
         Notice::Grew(id),
-        Notice::Starved(id + 1),
+        Notice::CityDestroyed(id + 1),
         Notice::Grew(id + 2),
         Notice::Grew(id + 3),
         Notice::Grew(id + 4),
@@ -197,7 +197,7 @@ fn growth_is_one_entry_and_other_news_leads_to_its_city() {
     c.list_news(&v, &lines);
     assert_eq!(
         entries(&c),
-        ["Town1 starved", "Town0, Town2, Town3 and 1 more grew"]
+        ["Town1 was lost", "Town0, Town2, Town3 and 1 more grew"]
     );
     v.notices = vec![Notice::Grew(id), Notice::Grew(id + 1)];
     c.list_news(&v, &vec![String::new(); 2]);

@@ -1,5 +1,6 @@
 mod asking;
 mod emissary;
+mod facts;
 mod jump;
 mod maps;
 mod marks;
@@ -7,12 +8,15 @@ mod music;
 mod on_the_ground;
 mod own_list;
 mod replay;
+mod reports_and_saves;
 mod script_box;
 mod seats;
 mod sound;
 mod start;
 mod start_box;
+mod told;
 mod totpp;
+mod valor;
 mod versions;
 
 use super::*;
@@ -1944,6 +1948,9 @@ fn production_draft_budget_and_city_lifecycle_resume_without_double_penalty() {
     key(&mut c, "Escape");
     assert_eq!(before, c.checkpoint().unwrap());
     select(&mut c, -4);
+    key(&mut c, "Enter");
+    assert!(matches!(c.modal, Some(Modal::Switch { .. })), "it asks");
+    assert_eq!(before, c.checkpoint().unwrap());
     key(&mut c, "Enter");
     assert_eq!(c.view().unwrap().city_production[0].stored, retained);
     let active = c.checkpoint().unwrap();
@@ -4456,7 +4463,7 @@ fn synthetic_pedia() -> String {
 }
 
 #[test]
-fn civilopedia_wraps_text_and_is_unavailable_without_a_describe_file() {
+fn civilopedia_wraps_text_and_has_the_rules_things_without_a_describe_file() {
     use super::pedia::wrap;
     assert_eq!(wrap("aa bb cc dd", 5), ["aa bb", "cc dd"]);
     assert_eq!(
@@ -4468,8 +4475,9 @@ fn civilopedia_wraps_text_and_is_unavailable_without_a_describe_file() {
     let mut c = f.client();
     start(&mut c);
     button(&mut c, "Civilopedia");
-    assert!(c.modal.is_none());
-    assert!(c.status.contains("not available"), "{}", c.status);
+    assert!(matches!(c.modal, Some(Modal::Pedia { .. })), "{}", c.status);
+    assert!(texts_of(&c).iter().any(|t| t == "Units"));
+    assert!(!texts_of(&c).iter().any(|t| t.starts_with("Text from")));
 }
 
 #[test]
@@ -4495,12 +4503,17 @@ fn civilopedia_browses_reads_and_returns_without_touching_the_game() {
             .iter()
             .any(|d| matches!(d, Draw::Text{text,..} if text.starts_with(s)))
     };
-    assert!(shown(&c, "First topic 0"));
+    // By the Rules' name; the page has the text.
+    let first = c.rules_entries("ADVANCE").unwrap()[0].1.clone();
+    assert!(shown(&c, &first));
+    key(&mut c, "Enter");
+    assert!(shown(&c, "word word"));
+    key(&mut c, "Escape");
     key(&mut c, "ArrowRight");
-    assert!(
-        matches!(c.modal, Some(Modal::Pedia { section: 6, .. })),
-        "only categories with text appear"
-    );
+    assert!(!matches!(c.modal, Some(Modal::Pedia { section: 0, .. })));
+    button(&mut c, "Concepts");
+    assert!(matches!(c.modal, Some(Modal::Pedia { section: 6, .. })));
+    assert!(!shown(&c, "Govts"), "only categories with entries appear");
     key(&mut c, "ArrowDown");
     key(&mut c, "Enter");
     assert!(matches!(
@@ -7149,7 +7162,7 @@ fn peace_proposal_can_go_back_and_resume_to_the_same_result() {
         ready(&mut c);
         research(&mut c);
         key(&mut c, "F3");
-        button(&mut c, "Talk to civ 2");
+        button(&mut c, "Talk");
         button(&mut c, "Review peace proposal");
         key(&mut c, "Escape");
         assert!(matches!(
@@ -12296,8 +12309,10 @@ fn a_polluted_turn_opens_one_box_and_logs_every_notice_in_order() {
     let lines = log_lines(&c);
     let told: Vec<&str> = lines.iter().copied().filter(|l| ours.contains(l)).collect();
     assert_eq!(told, ours, "{lines:?}");
+    // The city is in disorder too, and says so first.
     let shown = news_box(&c).join(" ");
-    assert_eq!(shown, ours[1..].join(" "));
+    let disorder = "Athena is in disorder.";
+    assert_eq!(shown, format!("{disorder} {}", ours[1..].join(" ")));
     let logged = c.notice_log.len();
     let before = c.checkpoint().unwrap();
     key(&mut c, "Enter");
@@ -12324,7 +12339,10 @@ fn the_pollution_notices_read_the_installs_words() {
     start(&mut c);
     dirty_scene(&mut c, 11);
     dirty_turn(&mut c);
-    assert_eq!(news_box(&c), ["Boom in Athena! Oh dear!", "It gets hot."]);
+    assert_eq!(
+        news_box(&c)[1..],
+        ["Boom in Athena! Oh dear!", "It gets hot."]
+    );
     let lines = log_lines(&c);
     assert!(lines.contains(&"Smoke at Athena."), "{lines:?}");
     assert!(!lines.contains(&"It is hot."), "{lines:?}");
@@ -12762,6 +12780,9 @@ fn the_golden_age_of_philosophy_is_told_and_its_advance_chosen() {
         assert!(matches!(c.modal, Some(Modal::Research)), "the next project");
         research(&mut c);
         assert!(c.view().unwrap().observation.research.target.is_some());
+        // Then the city, which is in disorder.
+        assert_eq!(news_box(&c), ["Athena is in disorder."]);
+        key(&mut c, "Enter");
         assert!(c.modal.is_none(), "told once");
     }
 }

@@ -477,7 +477,7 @@ mod tests {
         assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
         assert!(answer.contains(told), "{}", client.status);
         assert_eq!(client.view().unwrap().observation.turn, turn + 1);
-        assert_eq!(tests::news_box(&client)[0], line);
+        assert!(tests::news_box(&client).contains(&line.to_string()));
         press(&mut client, 72001, r#"{"type":"key","key":"Enter"}"#);
         assert!(client.modal.is_none());
     }

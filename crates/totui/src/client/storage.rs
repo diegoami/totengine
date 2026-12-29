@@ -37,6 +37,63 @@ fn slot(root: &Path, name: &str) -> Result<PathBuf, String> {
     }
     Ok(root.join(format!("{name}.cth")))
 }
+/// What the names of the automatic saves end in: this turn's, and the one of the turn before. A person cannot give a
+/// name with a dot, so none of theirs is ever written over.
+const AUTOSAVES: [&str; 2] = [".auto", ".auto2"];
+
+/// The file of a save that is there, one of the person's or an automatic one.
+fn kept(root: &Path, name: &str) -> Result<PathBuf, String> {
+    let own = AUTOSAVES.iter().find_map(|end| name.strip_suffix(end));
+    slot(root, own.unwrap_or(name))?;
+    Ok(root.join(format!("{name}.cth")))
+}
+
+/// Writes this turn's automatic save; the last one is the second then. `game` names the game: its letters and numbers
+/// alone are used.
+pub fn autosave(
+    root: &Path,
+    game: &str,
+    text: &str,
+    snapshot: Option<&[u8]>,
+) -> Result<(), String> {
+    let plain = |c: &char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_');
+    let game: String = game.chars().filter(plain).take(50).collect();
+    let game = if game.is_empty() { "game" } else { &game };
+    let [now, before] = AUTOSAVES.map(|end| root.join(format!("{game}{end}.cth")));
+    if text.len() > MAX_SAVE_BYTES {
+        return Err("Checkpoint exceeds 16 MiB".into());
+    }
+    fs::create_dir_all(root).map_err(|e| e.to_string())?;
+    if let Some(snapshot) = snapshot {
+        publish_snapshot(root, text, snapshot)?;
+    }
+    let mut temp = tempfile::NamedTempFile::new_in(root).map_err(|e| e.to_string())?;
+    temp.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
+    if now.symlink_metadata().is_ok() {
+        let gone = load(root, &format!("{game}{}", AUTOSAVES[1])).ok();
+        fs::rename(&now, before).map_err(|e| e.to_string())?;
+        if let Some(gone) = gone {
+            forget_snapshot(root, &gone);
+        }
+    }
+    let kept = temp.persist(now).map(|_| ());
+    kept.map_err(|e| e.to_string())
+}
+
+/// The scenario's private copy of a save that is no more, unless another save is of the same moment.
+fn forget_snapshot(root: &Path, text: &str) {
+    let same = |name: &String| {
+        let file = root.join(format!("{name}.cth"));
+        fs::metadata(file).is_ok_and(|m| m.len() == text.len() as u64)
+            && load(root, name).is_ok_and(|other| other == text)
+    };
+    if !list(root).iter().any(same) {
+        if let Ok(path) = snapshot_path(&root.join(".scenario-inputs"), text) {
+            let _ = fs::remove_file(path);
+        }
+    }
+}
+
 pub fn list(root: &Path) -> Vec<String> {
     let mut names = fs::read_dir(root)
         .into_iter()
@@ -55,7 +112,7 @@ pub fn list(root: &Path) -> Vec<String> {
     names
 }
 pub fn load(root: &Path, name: &str) -> Result<String, String> {
-    let p = slot(root, name)?;
+    let p = kept(root, name)?;
     if fs::symlink_metadata(&p)
         .map_err(|e| e.to_string())?
         .file_type()
@@ -101,6 +158,11 @@ pub fn save_scenario(root: &Path, name: &str, text: &str, snapshot: &[u8]) -> Re
     if text.len() > MAX_SAVE_BYTES || snapshot.len() > MAX_SAVE_BYTES {
         return Err("Checkpoint or scenario snapshot exceeds 16 MiB".into());
     }
+    publish_snapshot(root, text, snapshot)?;
+    save(root, name, text)
+}
+
+fn publish_snapshot(root: &Path, text: &str, snapshot: &[u8]) -> Result<(), String> {
     fs::create_dir_all(root).map_err(|e| e.to_string())?;
     let directory = root.join(".scenario-inputs");
     let builder = fs::DirBuilder::new();
@@ -142,7 +204,7 @@ pub fn save_scenario(root: &Path, name: &str, text: &str, snapshot: &[u8]) -> Re
             }
         }
     }
-    save(root, name, text)
+    Ok(())
 }
 
 fn snapshot_path(directory: &Path, text: &str) -> Result<PathBuf, String> {

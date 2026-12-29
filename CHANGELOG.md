@@ -7,6 +7,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Playing scenarios goes on outside of Claude**: `docs/play/handover` has what was won and how, what was tried in vain, and a prompt for whoever takes over.
+- `builtin-2`, for watched games, sends soldiers over the sea in waves: 10.4 to 12.1 points a seat by the sea, 48 seeds; Carthage gains a marginal victory in 44 of 48 games of Hannibal, without ships in one.
+- The characters of West Rome and the Falklands were judged again on today's rules: 54 and 56 of 60 games won, by the original's AI in their seats 11 and 33.
+- **Go To leads to other maps** in games on all maps (Midgard, Kyokujitsu): **G** lists your cities there, and "Pick on map" takes a place on whatever map is shown. The unit walks to a passage it knows, crosses and goes on. **N** in a city with a Transporter sends a unit to another such city. Barbarians cross by themselves too, as in the original; games on all maps saved before may play otherwise.
 - **Hannibal, a character to watch**: Carthage follows the author's road through all five parts, `--bots=original-units-1,6=character-1`. Judged on fresh seeds it won 60 of 60 and 23 of 24 games by the author's own ending; the original's AI in its place won none. It is ToTEngine's own army with the author's plan.
 - **Passages between the maps**: in games on all maps Settlers who may build transporters (Midgard's G Miner and Dwarf) do so with **Q**, and the original's AI does too. Passages are drawn; before, they were on no map. Pillaging one, or founding a city there, removes it at both ends.
 - `tools/stored_values.py` holds what scenario files store of their cities against the engine and against the original's own routines: 82,548 of 82,845 values are equal.

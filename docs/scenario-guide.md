@@ -2,7 +2,9 @@
 
 **These are games of computer players among themselves.** They show which side comes out ahead with which AI. They are not a way to win: nobody plays to a plan here, and a seed only starts the same game again.
 
-Every game named here was replayed on engine commit `ed19ae1f`.
+**These games were counted before the rules of pull request 953 (28 December 2026).** On newer play they are others, and so may be who wins: `python3 tools/guide_again.py HOME OUT` counts them anew ([how](play/handover/characters.md#the-guide-and-how-it-is-counted-anew)).
+
+Every game named here was replayed on engine commit `ed19ae1f`. Computer play changes after that commit: on a newer version the same seed plays another game. To see the games of this page, `git checkout ed19ae1f` first.
 
 Each scenario plays itself: a computer player for every civilization, and you look on. The first command of a pair opens your browser, the second a window of its own. What to do once and each time before it, and how to play one yourself: [step by step](https://github.com/diegoami/totengine/issues/905). The commands for Windows and the other choices: [the user guide](manual.md#watching-from-the-command-line). While it plays, **Space** holds it, **1** to **4** set the speed, **F** follows another civilization, **V** shows the whole map, **H** shows only the map with the list and the messages lying on it, and **L** and **M** hide those two.
 

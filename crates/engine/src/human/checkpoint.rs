@@ -293,7 +293,9 @@ impl HumanSession {
                 crate::several_maps::put_map(place, map, &session.game.world)?;
                 let cross = matches!(
                     request.command,
-                    Command::Cross { .. } | Command::BuildTransporter { .. }
+                    Command::Cross { .. }
+                        | Command::BuildTransporter { .. }
+                        | Command::CityTransport { .. }
                 );
                 if cross && session.game.world.map.maps() < 2 {
                     return Err(crate::several_maps::NO_SUCH_MAP.into());
@@ -428,6 +430,12 @@ impl Command {
                 if go_on { "yes" } else { "no" }
             ),
             Self::Cross { unit, map } => format!("cross {} {} {map}", unit.slot, unit.id),
+            Self::CityTransport { unit, city } => {
+                format!(
+                    "transport {} {} {} {}",
+                    unit.slot, unit.id, city.slot, city.id
+                )
+            }
             Self::BuildTransporter { unit, map, kind } => {
                 format!("transporter {} {} {map} {kind}", unit.slot, unit.id)
             }
@@ -696,6 +704,16 @@ impl Command {
                     id: id.parse().ok()?,
                 },
                 map: map.parse().ok()?,
+            }),
+            ["transport", slot, id, city, city_id] => Some(Self::CityTransport {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                city: Entity {
+                    slot: city.parse().ok()?,
+                    id: city_id.parse().ok()?,
+                },
             }),
             ["transporter", slot, id, map, kind] => Some(Self::BuildTransporter {
                 unit: Entity {
@@ -1353,5 +1371,89 @@ mod pillage_text_tests {
         assert!(building > 0);
         assert!(crossed > 2, "{crossed}");
         eprintln!("{crossed} crossed");
+    }
+
+    /// A person's unit goes by the Transporters of two cities; the log and the checkpoint have it.
+    #[test]
+    fn a_unit_goes_by_the_transporter_of_its_city() {
+        use crate::city_transporter::TRANSPORTER;
+        use crate::human::{Command, Decision, Entity, Phase, Request};
+        use crate::several_maps::map_of;
+        let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+            eprintln!("skipping: no installation");
+            return;
+        };
+        let read = |rel: &str| std::fs::read(home.join(rel)).ok();
+        let (Some(save), Some(rules)) = (read("Midgard/Midgard.SCN"), read("Midgard/Rules.txt"))
+        else {
+            eprintln!("skipping: Midgard not installed");
+            return;
+        };
+        let rules = || tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
+        // The person's city on the first map and one below have the building, and the lower one is the person's.
+        let save = {
+            let (sav, mut save) = (tot_kit::parse_sav(&save).unwrap(), save);
+            let find = |map: u16, owner: Option<u8>| {
+                (sav.cities.iter()).position(|c| {
+                    c.map_id() == map && owner.is_none_or(|o| (c.owner() & 15) as u8 == o)
+                })
+            };
+            let (a, b) = (find(0, Some(1)).unwrap(), find(2, None).unwrap());
+            for city in [a, b] {
+                let at = sav.unit_region.1 + sav.cities[city].raw.len() * city;
+                save[at + 0x36 + TRANSPORTER / 8] |= 1 << (TRANSPORTER % 8);
+                save[at + 0x0A] = 1;
+            }
+            save
+        };
+        let mut s = begin(&save, rules(), 1, true).unwrap();
+        while s.phase() == Phase::Opponents && s.advance(16) > 0 {}
+        let mut send = |command: Command| {
+            let (view, id) = (s.view(), s.next_request_id().unwrap());
+            let request = Request {
+                civ: view.observation.civ,
+                revision: view.revision,
+                id,
+                command,
+            };
+            let done = s.submit(request).map(|_| ());
+            (done, s.view())
+        };
+        let mut view = send(Command::AskLongMoves).1;
+        if let Some(Decision::Research { id, available, .. }) = view.decision {
+            let advance = available[0];
+            let (done, now) = send(Command::Research {
+                decision: id,
+                advance,
+            });
+            done.unwrap();
+            view = now;
+        }
+        let mut gone: Vec<(Entity, Entity)> = Vec::new();
+        for unit in view.units {
+            let Ok(cities) = s.transporter_cities(unit) else {
+                continue;
+            };
+            let command = Command::CityTransport {
+                unit,
+                city: cities[0],
+            };
+            let request = Request {
+                civ: 1,
+                revision: s.view().revision,
+                id: s.next_request_id().unwrap(),
+                command,
+            };
+            s.submit(request).unwrap();
+            gone.push((unit, cities[0]));
+        }
+        assert_eq!(gone.len(), 1, "one a turn");
+        let (unit, city) = gone[0];
+        assert_eq!(map_of(s.game.world.units[unit.slot].y), 2);
+        let order = format!("transport {} {} = crossed\n", unit.slot, city.slot);
+        assert!(s.game.log().ends_with(&order));
+        let text = s.checkpoint("x");
+        let again = HumanSession::restore_with(rules(), "x", &text, Some((&save, None)));
+        assert_eq!(again.unwrap().checkpoint("x"), text);
     }
 }

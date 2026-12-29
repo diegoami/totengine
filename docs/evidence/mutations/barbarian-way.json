@@ -1,0 +1,7 @@
+[
+ [
+  "they never cross",
+  "                self.plan.end = End::Cross { map };",
+  "                let _ = End::Cross { map };"
+ ]
+]

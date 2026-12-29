@@ -52,13 +52,13 @@ What you can change in the line:
 | `--follow=Huns` | whom the camera follows |
 | `--turn=60` | begins to show at turn 60 |
 
-**West Rome with a plan of ours.** The West Romans of the Fall of Rome can be played by a character (◊): the original's AI, and before it a plan of ours that sells idle buildings and buys cities with Diplomats. In this game it holds 49 objectives at the end, a decisive victory; with the original's AI in its seat the same game ends with 28, a defeat.
+**West Rome with a plan of ours.** The West Romans of the Fall of Rome can be played by a character (◊): the original's AI, and before it a plan of ours that sells idle buildings and buys cities with Diplomats. In this game it holds 52 objectives at the end, a decisive victory; with the original's AI in its seat the same game ends with 14, a decisive defeat.
 
 ```bash
-cargo run --release -p totui --bin totplay -- --watch=FallRome/ROMFALL.scn --seed=6143 --follow=1 --bots=original-units-1,1=character-1
+cargo run --release -p totui --bin totplay -- --watch=FallRome/ROMFALL.scn --seed=6149 --follow=1 --bots=original-units-1,1=character-1
 ```
 
-For the other one, end the line after `original-units-1`. In the start box the character is under **Who plays whom…**.
+For the other one, end the line after `original-units-1`. In the start box the character is under **Options**, **Who plays whom…**.
 
 The British of the Falklands War have one too, whose aircraft strike and fly home (section 5 says where the scenario comes from). In this game they hold all three towns at the end; with the original's AI in their seat Argentina does.
 

@@ -44,6 +44,7 @@ pub mod city_names;
 pub mod city_phase;
 pub mod city_production;
 pub mod city_told;
+pub mod city_transporter;
 pub mod civil_war;
 pub mod coast_goto;
 pub mod combat;
@@ -73,6 +74,7 @@ pub mod human;
 pub mod huts;
 pub mod incident;
 pub mod incite;
+mod journey;
 pub mod lineup;
 pub mod losses;
 pub mod map_building;
@@ -466,6 +468,8 @@ pub struct WorldState {
     pub(crate) elsewhere: Option<std::sync::Arc<several_maps::Elsewhere>>,
     /// The transporters of a game on all maps ([`crossing`]); those built and lost show on the tiles, and in the checksum.
     pub(crate) transporters: Vec<map_transporter::Transporter>,
+    /// By slot, a person's units under a Go To to another map ([`journey`]).
+    pub(crate) journeys: std::collections::BTreeMap<usize, journey::Journey>,
     /// By slot, the map and the kind (`<< 4`) of the transporter a unit began last (`+0x26`).
     pub(crate) to_build: std::collections::BTreeMap<usize, u8>,
     /// By unit type and field of `@UNITS_ADVANCED`, the links that events have changed
@@ -583,6 +587,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         transporters: Vec::new(),
         ways: Default::default(),
         to_build: Default::default(),
+        journeys: Default::default(),
         scripts: scripts::Scripts::default(),
     }
 }

@@ -493,6 +493,13 @@ when a later fix added breakages.
 | `readmes.json` | `crates/totui/src/resources/readme.rs` | `readme` (`-p totui --lib`) | 4 |
 | `meant-sides.json` | `crates/totui/src/client/scenario.rs` | `side` (`-p totui --lib`) | 1 |
 | `own-events-in-place.json` | `crates/totui/src/resources.rs` | `resources::sets` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 1 |
+| `journey.json` | `crates/engine/src/journey.rs` | `journey::` | 6 |
+| `journey-list.json` | `crates/engine/src/goto_list.rs` | `journey::` | 1 |
+| `journey-goto.json` | `crates/engine/src/goto.rs` | `journey::` | 1 |
+| `city-transporter.json` | `crates/engine/src/city_transporter.rs` | `city_transporter` | 10 |
+| `barbarian-way.json` | `crates/engine/src/barbarian_unit.rs` | `barbarians_go` | 1 |
+| `barbarian-way-turn.json` | `crates/engine/src/barbarian_turn.rs` | `barbarians_go` | 1 |
+| `barbarian-way-lot.json` | `crates/engine/src/ai_map_way.rs` | `native_ai_map_way` | 1 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

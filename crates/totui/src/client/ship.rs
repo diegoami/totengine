@@ -71,21 +71,27 @@ impl Client {
         let counts = (0..6).map(|k| format!("{} {} of {}", KINDS[k], ship.parts[k], LIMITS[k]));
         let counts: Vec<String> = counts.collect();
         let years = format!("{}.{} years", f.flight / 10, f.flight % 10);
+        let colonists = match ship.colonists {
+            0 => "none".to_string(),
+            n => format!("{n}0,000"),
+        };
         let mut lines = vec![
             counts[..3].join(" · "),
             counts[3..].join(" · "),
-            format!(
-                "Colonists: {}0,000. Mass: {}00 tons.",
-                ship.colonists, f.mass
-            ),
+            format!("Colonists: {colonists}. Mass: {}00 tons.", f.mass),
             format!(
                 "Fuel {}%, life support {}%, solar energy {}%.",
                 f.fuel.min(100),
                 f.life.min(100),
                 f.solar.min(100)
             ),
-            format!("Flight: {years}. Chance of success: {}%.", f.chance),
         ];
+        if f.chance > 0 {
+            lines.push(format!(
+                "Flight: {years}. Chance of success: {}%.",
+                f.chance
+            ));
+        }
         let mut entries = Vec::new();
         if ship.flags & LAUNCHED != 0 {
             let when = self.ship_date(f.arrival);
@@ -138,8 +144,8 @@ impl Client {
         engine::calendar::date_text(date, style, l.resources.labels.as_ref())
     }
 
-    /// What has happened to ships since the last look: into the log, and a box for each.
-    pub(super) fn hear_of_ships(&mut self) {
+    /// What has happened to ships since the last look: into the log and the list of the turn, or the box of its news.
+    pub(super) fn hear_of_ships(&mut self, v: &HumanView) {
         let Some(l) = &self.loaded else { return };
         let news = l.session.ship_news().to_vec();
         let told = self.ships_told.replace(news.len()).unwrap_or(news.len());
@@ -161,17 +167,19 @@ impl Client {
                 }
                 News::Arrived { civ } => (civ, "spaceship arrives on Alpha Centauri!".into()),
             };
-            let name = self.loaded.as_ref().and_then(|l| {
-                let names = l.session.view().observation.civ_names;
-                names.get(usize::from(civ)).cloned()
-            });
+            let name = v.observation.civ_names.get(usize::from(civ)).cloned();
             let line = format!(
                 "{}: {tail}",
                 name.unwrap_or_else(|| format!("Civilization {civ}"))
             );
-            let turn = self.view().map_or(0, |v| v.observation.turn);
-            self.notice_log.push((turn, line.clone()));
-            self.event_boxes.push((line, Vec::new()));
+            self.notice_log.push((v.observation.turn, line.clone()));
+            if self.watching() {
+                self.tell_event(&line);
+            } else if self.own_list() {
+                self.list_event(v, &line);
+            } else {
+                self.news.push(line);
+            }
         }
     }
 }

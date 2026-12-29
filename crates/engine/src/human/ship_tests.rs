@@ -1,9 +1,8 @@
 //! A person's spaceship from the finished part to the end of the game (#97), through a session's own commands.
 use super::*;
 use crate::spaceship::{News, BEGUN, FIRST, LAUNCHED, SPACESHIP};
+use crate::tests_support::ship_save as save;
 use crate::victory::Cause;
-
-const PROPS: usize = 2944;
 
 fn word(save: &mut [u8], at: usize, value: i16) {
     save[at..at + 2].copy_from_slice(&value.to_le_bytes());
@@ -15,27 +14,6 @@ fn rules() -> Rules {
         include_str!("../../tests/fixtures/campaign-rules.txt"),
         include_str!("../../tests/fixtures/builtin-settings.txt")
     ))
-}
-
-/// A save in which civ 1 has money, Apollo stands, and civ 1 has a ship of these parts.
-fn save(parts: [i16; 6], year: i16) -> Vec<u8> {
-    let mut save = crate::tests_support::automated_save(false, true);
-    let block = PROPS + 3348;
-    save[block + 10..block + 14].copy_from_slice(&20_000i32.to_le_bytes());
-    save[block + 29] = 1;
-    // The wonders' cities and the year of the game.
-    word(&mut save, 956, 0);
-    let years = |turn| crate::calendar::year(turn, save[684], 0, Default::default());
-    let turn = (1..600).find(|&t| years(t) >= i32::from(year)).unwrap();
-    word(&mut save, 668, turn);
-    word(&mut save, 670, year);
-    // Nobody has launched.
-    word(&mut save, 672, -1);
-    save[block + 0xafe] = u8::from(parts != [0; 6]);
-    for (k, n) in parts.into_iter().enumerate() {
-        word(&mut save, block + 0xb06 + 2 * k, n);
-    }
-    save
 }
 
 fn begin(save: &[u8], corrected: bool) -> HumanSession {
@@ -213,6 +191,14 @@ fn a_part_needs_apollo_and_the_race() {
     assert!(!offers(&|b| word(b, 670, -500)));
     let race = 652;
     assert!(!offers(&|b| b[race] |= 0x80));
+    // Nor when the race is left out later, or with an answer that does not fit the part.
+    let mut world = begin(&save([1; 6], 1990), true).game.world;
+    assert!(world.may_build_ship(1));
+    world.ship_parts_owed = vec![1];
+    assert!(world.choose_ship_part(&rules(), 1, 3).is_err());
+    assert!(world.choose_ship_part(&rules(), 1, 1).is_ok());
+    world.game_flags |= 0x80;
+    assert!(!world.may_build_ship(1));
 }
 
 /// The capital falls: a ship under way returns, one in building is lost with the parts that wait for a choice.
@@ -284,8 +270,10 @@ fn a_computer_finishes_what_its_file_began() {
     let world = &mut s.game.world;
     let city = world.cities.iter().position(|c| c.owner == 1).unwrap();
     world.cities[city].owner = 2;
-    world.ai_state.ships[2].parts = [38, 8, 8, 1, 1, 1];
     for (row, flags) in [(38, BEGUN), (36, BEGUN | LAUNCHED), (36, BEGUN | LAUNCHED)] {
+        if row == 36 && flags & !world.ship(2).flags != 0 {
+            world.ai_state.ships[2].parts = [38, 8, 8, 2, 1, 1];
+        }
         world.cities[city].building = -row;
         world.cities[city].shield_box = 900;
         world.cities[city].flags &= !1;

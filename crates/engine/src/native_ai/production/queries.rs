@@ -70,7 +70,8 @@ pub(super) struct WorldQueries<'a> {
     airlift_cities: Vec<effects::City<'a>>,
     airlift_units: Vec<Option<effects::AirUnit>>,
     gift: Option<(usize, u8)>,
-    flight: Option<StagedFlight>,
+    /// The airlift, and what comes by the Transporter.
+    flights: Vec<StagedFlight>,
 }
 
 impl<'a> WorldQueries<'a> {
@@ -88,7 +89,7 @@ impl<'a> WorldQueries<'a> {
             airlift_cities: Vec::new(),
             airlift_units: Vec::new(),
             gift: None,
-            flight: None,
+            flights: Vec::new(),
         }
     }
 
@@ -126,7 +127,9 @@ impl<'a> WorldQueries<'a> {
             .min(NO_CITY_DISTANCE)
     }
 
-    fn prepare_airlift(&mut self, owner: u8) {
+    fn prepare_airlift(&mut self, city: usize, owner: u8) {
+        let here = self.world.cities[city].y;
+        let elsewhere = |y: u16| !crate::several_maps::same_map(y, here);
         let policy = &self.ai.tables[usize::from(owner)].policy;
         self.airlift_cities = self
             .world
@@ -146,6 +149,7 @@ impl<'a> WorldQueries<'a> {
                     flags: city.flags,
                     landmass,
                     policy: policy[usize::from(landmass)],
+                    elsewhere: elsewhere(city.y),
                     foreign_neighbour: live
                         && self
                             .world
@@ -169,6 +173,7 @@ impl<'a> WorldQueries<'a> {
                     owner: u.owner,
                     role: self.role(slot),
                     flags: if u.veteran { 0x2000 } else { 0 },
+                    elsewhere: elsewhere(u.y),
                     movement: self.world.movement_allowance(
                         self.rules,
                         usize::from(u.type_id),
@@ -297,7 +302,7 @@ impl chooser::Queries for WorldQueries<'_> {
     }
 
     fn defence(&mut self, city: usize, owner: u8) -> situation::DefenceInputs {
-        self.prepare_airlift(owner);
+        self.prepare_airlift(city, owner);
         let record = &self.world.cities[city];
         let stack = self.stacks.at(record.x, record.y);
         situation::DefenceInputs {
@@ -328,16 +333,23 @@ impl chooser::Queries for WorldQueries<'_> {
     fn stage_post_defence(&mut self, effects: &effects::PostDefenceEffects) {
         // The chooser takes the new buildings and treasury from `effects`
         // itself. Only the flight can change a later adapter answer.
-        self.flight = effects.airlift.as_ref().map(|lift| StagedFlight {
+        let lift = effects.airlift.as_ref().map(|lift| StagedFlight {
             unit: lift.unit,
             source: lift.source,
             destination: lift.destination,
             lost: lift.notice == Some(effects::AirliftNotice::ShotDown),
         });
+        let fetched = effects.fetched.map(|f| StagedFlight {
+            unit: f.unit,
+            source: f.source,
+            destination: f.destination,
+            lost: false,
+        });
+        self.flights = lift.into_iter().chain(fetched).collect();
     }
 
     fn army_after_effects(&mut self, owner: u8, mut prior: chooser::Army) -> chooser::Army {
-        if let Some(lift) = &self.flight {
+        for lift in &self.flights {
             let unit = &self.world.units[lift.unit];
             if lift.lost && unit.owner == owner && lift.unit < NATIVE_UNIT_COUNT_LIMIT {
                 if self.role(lift.unit) <= 4 && prior.units != 0 {
@@ -362,17 +374,13 @@ impl chooser::Queries for WorldQueries<'_> {
     fn final_defenders(&mut self, city: usize) -> i32 {
         let city_record = &self.world.cities[city];
         let stack = self.stacks.at(city_record.x, city_record.y);
-        let Some(lift) = self
-            .flight
-            .as_ref()
-            .filter(|lift| lift.source == city || lift.destination == city)
-        else {
+        if !(self.flights.iter()).any(|lift| lift.source == city || lift.destination == city) {
             return self.count_role(stack, 1);
-        };
+        }
         // A different owner's stack can become the first after the transfer.
-        // Apply the one staged relocation to the live tile lookup's slot order.
+        // Apply the staged relocations to the live tile lookup's slot order.
         let mut at = self.world.units.iter().enumerate().filter(|&(slot, unit)| {
-            if slot == lift.unit {
+            if let Some(lift) = self.flights.iter().find(|lift| lift.unit == slot) {
                 !lift.lost && lift.destination == city
             } else {
                 unit.id != 0 && (unit.x, unit.y) == (city_record.x, city_record.y)

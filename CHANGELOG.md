@@ -87,6 +87,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **Units lost in battle count in the score**, as in the original, and the Defense Minister tells them by type. An older game that is loaded again shows the new score.
+- In games on all maps the original's AI (experimental) no longer airlifts units to another map; its cities fetch them by their Transporters, as in the original.
 - **Kyokujitsu goes through its fourteen parts by itself**, on all four maps, and has its own pictures; it was shown with those of the science-fiction game. The start box says what its first part asks for.
 - **The Spanish Civil War and the Korean War Redux have their own grounds**: ToTPP lets a scenario have any number from 11 to 16, and ToTEngine knew the two ends alone. New games read their special resources from the right rows; the pictures of ground, roads and towns are whole.
 - **The Korean War Alpha** changes with the seasons by itself, on the turns its ReadMe gives.
@@ -174,6 +176,15 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **Your cities speak up**: disorder and order restored, celebrations, hunger, low stores, growth that waits for an Aqueduct, units without support and improvements sold for want of money stand in the list of events, in the original's words, each with its city to click.
+- **Reports with names**: the top cities, the score and the demographics name the civilizations, and F7 lists all wonders of the world, the lost ones too.
+- **What it costs and can do**: the production list shows turns and each unit's attack, defence, moves and hit points, and a change that would cost shields asks first.
+- **A Civilopedia of the scenario you play**: names, costs, needs, effects and yields come from the Rules in force, and the effects in the words of the scenario's author.
+- **A scenario's own messages**: boxes that its author rewrote in `Game.txt` are now shown in the author's words.
+- **The Foreign Minister reports**: your power and reputation, each civilization's attitude and treaty, and through an embassy its government, gold, advances and cities.
+- **Autosave each turn**: this turn and the one before are kept in files of their own, never over yours. Game Options switch it off.
+- **City Report Options**: choose which messages of your cities you want.
+- **A tired unit is asked for before it attacks**, and a promotion to veteran is told.
 - **The author's ReadMe** can be read on the start box and in the menu Game: plain texts, web pages, RTF and old Word documents. Whom to play, the house rules and how a scenario is won often stand only there.
 - **The start box chooses a side the author means a person to play.** For 72 start files it knows them; more than 20 began as a side for the computer, Korea and Vietnam as the North. Every side can still be taken. `docs/scenario-readmes.md` holds what the authors ask against ToTEngine.
 - Quotation marks and dashes of Windows are shown in events, no longer as empty boxes. Total War's British start has its own events in every game.

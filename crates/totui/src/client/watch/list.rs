@@ -174,6 +174,11 @@ impl Chronicle {
     }
 
     #[cfg(test)]
+    pub(in crate::client) fn places_for_tests(&self) -> Vec<Option<(u16, u16)>> {
+        self.entries.iter().map(|e| e.item.at).collect()
+    }
+
+    #[cfg(test)]
     pub(super) fn back(&self) -> usize {
         self.back
     }

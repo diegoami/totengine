@@ -37,6 +37,7 @@ impl Client {
             self.modal,
             Some(
                 Modal::Retire(_)
+                    | Modal::Switch { .. }
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
                     | Modal::Emissary { .. }
@@ -78,6 +79,7 @@ impl Client {
                 (&q.title, vec![words.join(" ")])
             }
             Modal::Retire(q)
+            | Modal::Switch { question: q, .. }
             | Modal::LongMove { question: q, .. }
             | Modal::Emissary { question: q, .. } => (&q.title, q.text.clone()),
             Modal::Confirm { label, command, .. } => {
@@ -86,7 +88,8 @@ impl Client {
                 let effects = CAPTURE_EFFECTS.iter().filter(|_| captures);
                 let effects = effects.map(ToString::to_string);
                 // A short question is the title itself.
-                (label, effects.collect())
+                let tired = self.fatigue().into_iter().flat_map(|q| q.text);
+                (label, effects.chain(tired).collect())
             }
             Modal::Notice { title, lines } => (title, lines.clone()),
             Modal::Reading(r) => {
@@ -251,6 +254,7 @@ impl Client {
         let (x, y, w, h) = self.asking_rect(&asking);
         let told = match &self.modal {
             Some(Modal::Notice { .. }) => true,
+            Some(Modal::Ship(asked)) => asked.entries.is_empty(),
             Some(Modal::Reading(r)) => r.last(),
             _ => false,
         };
@@ -264,6 +268,14 @@ impl Client {
                 _ => false,
             })
             .collect();
+        if let Some(q) = self.fatigue() {
+            for b in &mut answers {
+                b.label = match b.action {
+                    Action::Accept => format!("{} [Enter]", q.yes),
+                    _ => format!("{} [Esc]", q.no),
+                };
+            }
+        }
         let n = answers.len().max(1) as f64;
         let wide = (w - 2. * EDGE - 10. * (n - 1.)) / n;
         for (i, b) in answers.iter_mut().enumerate() {

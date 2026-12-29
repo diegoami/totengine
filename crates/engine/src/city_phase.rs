@@ -1,5 +1,6 @@
 //! City-total refresh boundary, following original `0x4c5268`.
 //! Growth, collection, production and income are separate caller phases.
+use crate::city_told::{self, food_low, CityTold};
 use crate::production::Built;
 use crate::{finance::CityFinance, happiness::Happiness, workers, yields::CityOutput, WorldState};
 use tot_kit::Rules;
@@ -142,6 +143,8 @@ pub struct CityStep {
     pub revolution: bool,
     /// What a human civ's city polluted ([`crate::pollution`]).
     pub pollution: crate::pollution::CityPollution,
+    /// For a person's city alone.
+    pub told: Vec<CityTold>,
 }
 
 impl WorldState {
@@ -180,6 +183,7 @@ impl WorldState {
         let chooses_production = production_active && self.runs_native_production(civ);
         self.cities[index].flags &= 0xdfbeffbb;
         let context = self.city_growth_context(rules, index)?;
+        let person = self.human_mask & (1 << civ) != 0;
         if context.food_box < 0 {
             step.famined = true;
             let settler = self.units.iter().position(|u| {
@@ -196,6 +200,10 @@ impl WorldState {
                 settler,
             ) {
                 crate::growth::FamineAction::CancelFoodRoutes(partner) => {
+                    if person {
+                        let partner = usize::try_from(partner).unwrap_or_default();
+                        step.told.push(CityTold::FoodRouteStops(partner));
+                    }
                     let c = &mut self.cities[index];
                     if crate::growth::cancel_food_routes(
                         &mut c.route_count,
@@ -207,11 +215,18 @@ impl WorldState {
                     }
                 }
                 crate::growth::FamineAction::RemoveSettler(unit) => {
+                    if person {
+                        let kind = self.units[unit].type_id;
+                        step.told.push(CityTold::Hunger(Some(kind)));
+                    }
                     self.remove_land_unit(unit);
                     step.disbanded.push(unit);
                 }
                 crate::growth::FamineAction::RetainSettler => (),
                 crate::growth::FamineAction::LosePopulation => {
+                    if person {
+                        step.told.push(CityTold::Hunger(None));
+                    }
                     self.cities[index].size =
                         (self.cities[index].size as u8).wrapping_sub(1) as u16;
                     if self.cities[index].size as u8 as i8 <= 0 {
@@ -224,6 +239,10 @@ impl WorldState {
         } else {
             let growth = crate::growth::prepare_growth(context);
             step.grew = growth.size > context.size;
+            // Not while the city builds it.
+            let missing = growth.blocked_by.filter(|_| person);
+            let missing = missing.filter(|&i| self.cities[index].building != -(i as i8));
+            step.told.extend(missing.map(CityTold::NeedsToGrow));
             self.cities[index].size = growth.size as u16;
             self.cities[index].food_box = growth.food_box as u16;
         }
@@ -246,6 +265,10 @@ impl WorldState {
             - self.cities[index].size as u8 as i8 as i32 * rules.cosmic_food_per_citizen() as i32
             - pre.settlers * pre.settler_food;
         self.cities[index].food_box = (self.cities[index].food_box as i16 as i32 + surplus) as u16;
+        let stores = i32::from(self.cities[index].food_box as i16);
+        if person && food_low(i32::from(context.food_box), stores, surplus) {
+            step.told.push(CityTold::FoodLow);
+        }
         let rows = self.shield_rows(rules, civ);
         let old_item = self.cities[index].building;
         step.built = self.production_step(rules, index);
@@ -293,8 +316,12 @@ impl WorldState {
         if chooses_production && !holds_settler {
             self.buy_native_production(rules, index, &pre, rows);
         }
-        step.disbanded
-            .extend(self.disband_city_units(rules, index, pre.output.shields, rows));
+        let gone = self.disband_city_units(rules, index, pre.output.shields, rows);
+        if person {
+            let kinds = gone.iter().map(|&unit| self.units[unit].type_id);
+            step.told.extend(kinds.map(CityTold::Unsupported));
+        }
+        step.disbanded.extend(gone);
         let post = refresh(self, rules, index, true)?;
         if production_active {
             self.publish_production_totals(rules, index, &post);
@@ -334,6 +361,9 @@ impl WorldState {
         });
         step.grew |= transition.size > city.size as u8;
         let old_flags = city.flags;
+        if person {
+            step.told.extend(city_told::mood(old_flags, &transition));
+        }
         let asks_in_disorder = old_flags & transition.flags & 1 != 0;
         let asks_for_mood = chooses_production && transition.choose_production;
         if asks_for_mood && asks_in_disorder {
@@ -398,6 +428,11 @@ impl WorldState {
             step.pollution = self.pollute_from_city(rules, index, intensity);
         }
         step.account = self.process_city_treasury(rules, index, post.finance.taxes);
+        for &improvement in &step.account.sold {
+            let cost = rules.improvement_cost(improvement).unwrap_or(0) as i32;
+            let told = CityTold::Sold(improvement as u8, cost.wrapping_mul(rows));
+            step.told.push(told);
+        }
         if let Some(scratch) = work_scratch {
             // `0x4cb6ec` asks for work after mood, research and upkeep.
             self.production_city_work_requests(rules, index, scratch);

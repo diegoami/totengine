@@ -43,6 +43,7 @@ pub mod city_look;
 pub mod city_names;
 pub mod city_phase;
 pub mod city_production;
+pub mod city_told;
 pub mod city_transporter;
 pub mod civil_war;
 pub mod coast_goto;
@@ -1420,6 +1421,24 @@ pub mod tests_support {
             out[units + 7] |= 0x80;
         }
         out
+    }
+
+    /// The same with Settlers for civ 1, which has money, Apollo built, and a spaceship of these parts, in this year.
+    pub fn ship_save(parts: [i16; 6], date: i16) -> Vec<u8> {
+        let mut save = automated_save(false, true);
+        let block = tot_kit::OFF_CIV_PROPS + 3348;
+        save[block + 10..block + 14].copy_from_slice(&20_000i32.to_le_bytes());
+        save[block + 29] = 1;
+        save[block + 0xafe] = u8::from(parts != [0; 6]);
+        let year = |turn| crate::calendar::year(turn, save[684], 0, Default::default());
+        let turn = (1..600).find(|&t| year(t) >= i32::from(date)).unwrap();
+        // Turn, year, that nobody has launched, and the city of Apollo.
+        let mut words = vec![(668, turn), (670, date), (672, -1), (956, 0)];
+        words.extend((0..6).map(|k| (block + 0xb06 + 2 * k, parts[k])));
+        for (at, value) in words {
+            save[at..at + 2].copy_from_slice(&value.to_le_bytes());
+        }
+        save
     }
 
     /// The bytes of [`synthetic_save`].

@@ -7,12 +7,14 @@
 //! The words are those of the player's `Game.txt` (`@POLLUTION`, `@CHERNOBYL`, `@FEARWARMING`,
 //! `@GLOBALWARMING`, `@GOLDENAGE`); without it, as with the open demo, they are ours.
 
+use engine::city_told::CityTold;
 use engine::human::Notice;
 
 use super::*;
 
-/// The box names this many meltdowns; the log has them all.
+/// The box names this many meltdowns, and has this many lines of cities; the log has them all.
 const NEWS_MELTDOWNS: usize = 3;
+const NEWS_CITIES: usize = 6;
 pub(super) const NEWS_TITLE: &str = "Newspaper";
 pub(super) const GOLDEN_AGE_TITLE: &str = "The first philosophers";
 const PHILOSOPHY: usize = 60;
@@ -25,29 +27,58 @@ pub(super) fn is_news(n: &Notice) -> bool {
 
 /// The `Game.txt` key of a notice, our words for it, and its city.
 fn words(n: &Notice) -> Option<(&'static str, &'static str, Option<usize>)> {
-    Some(match n {
-        Notice::Pollution(city) => (
-            "POLLUTION",
-            "The land near %STRING0 is polluted.",
-            Some(*city),
-        ),
+    let (key, ours, city) = match n {
+        Notice::Pollution(city) => ("POLLUTION", "The land near %STRING0 is polluted.", city),
         Notice::Meltdown(city) => (
             "CHERNOBYL",
             "The Nuclear Plant in %STRING0 has melted down.",
-            Some(*city),
+            city,
         ),
-        Notice::WarmingFeared => (
-            "FEARWARMING",
-            "Pollution is warming the world. Clean it up before the land changes.",
-            None,
-        ),
-        Notice::Warmed => (
-            "GLOBALWARMING",
-            "The world has warmed: coasts turn to swamp and jungle, other land dries out.",
-            None,
-        ),
+        Notice::WarmingFeared => {
+            let ours = "Pollution is warming the world. Clean it up before the land changes.";
+            return Some(("FEARWARMING", ours, None));
+        }
+        Notice::Warmed => {
+            let ours =
+                "The world has warmed: coasts turn to swamp and jungle, other land dries out.";
+            return Some(("GLOBALWARMING", ours, None));
+        }
+        Notice::City(city, told) => {
+            let (key, ours) = city_words(told);
+            (key, ours, city)
+        }
         _ => return None,
-    })
+    };
+    Some((key, ours, Some(*city)))
+}
+
+/// What a city of the person's has to say, as the original's advisors put it, and in our words.
+fn city_words(told: &CityTold) -> (&'static str, &'static str) {
+    match told {
+        CityTold::Hunger(Some(_)) => ("FAMINE0", "%STRING0 has no food left. %STRING1 are lost."),
+        CityTold::Hunger(None) => ("FAMINE1", "%STRING0 has no food left. People starve."),
+        CityTold::FoodRouteStops(_) => (
+            "FAMINE2",
+            "%STRING0 has no food left and sends no more to %STRING1.",
+        ),
+        CityTold::NeedsToGrow(_) => ("FURTHERGROWTH", "%STRING0 cannot grow without %STRING1."),
+        CityTold::FoodLow => ("FOODSHORTAGE", "%STRING0 will soon have no food left."),
+        CityTold::Unsupported(_) => (
+            "SUPPORT",
+            "%STRING0 cannot support %STRING1. The unit is disbanded.",
+        ),
+        CityTold::Disorder => ("DISORDER", "%STRING0 is in disorder."),
+        CityTold::Restored => ("RESTORED", "Order is restored in %STRING0."),
+        CityTold::KingsDay => ("WELOVEKING", "%STRING0 celebrates its %STRING1."),
+        CityTold::KingsDayOver => (
+            "WEDONTLOVEKING",
+            "%STRING0 no longer celebrates its %STRING1.",
+        ),
+        CityTold::Sold(..) => (
+            "INHOCK",
+            "%STRING0 cannot pay for %STRING1. It is sold for %NUMBER0 gold.",
+        ),
+    }
 }
 
 impl Client {
@@ -102,11 +133,49 @@ impl Client {
         }
     }
 
+    /// The name of a city of the person's, also of one that is gone.
+    pub(super) fn own_city_name(&self, v: &HumanView, id: usize) -> String {
+        let known = v.observation.cities.iter().find(|c| c.index == id);
+        let gone = || self.loaded.as_ref()?.session.lost_city_name(id);
+        let name = known.map(|c| c.name.as_str()).or_else(gone);
+        name.map_or_else(|| format!("City {id}"), str::to_string)
+    }
+
+    /// What a city speaks of besides itself, and the gold.
+    fn city_matter(&self, v: &HumanView, told: &CityTold) -> (String, i32) {
+        let what = match *told {
+            CityTold::Hunger(Some(kind)) | CityTold::Unsupported(kind) => {
+                self.item_name(kind as i8)
+            }
+            CityTold::NeedsToGrow(i) | CityTold::Sold(i, _) => self.item_name(-(i as i8)),
+            CityTold::FoodRouteStops(city) => self.own_city_name(v, city),
+            CityTold::KingsDay | CityTold::KingsDayOver => self.ruler_title(v),
+            _ => String::new(),
+        };
+        let gold = match told {
+            CityTold::Sold(_, gold) => *gold,
+            _ => 0,
+        };
+        (what, gold)
+    }
+
+    /// The ruler's title under the government, from the Rules' `@GOVERNMENTS`: a man's or a woman's.
+    pub(super) fn ruler_title(&self, v: &HumanView) -> String {
+        let title = || {
+            let l = self.loaded.as_ref()?;
+            let rows = &l.session.rules_in_force().section("GOVERNMENTS")?.rows;
+            let row = rows.get(usize::from(v.observation.government))?;
+            let title = row.get(if l.session.female_leader() { 2 } else { 1 })?;
+            Some(title.trim().to_string()).filter(|t| !t.is_empty())
+        };
+        title().unwrap_or_else(|| "ruler".into())
+    }
+
     /// One log line for each notice of this module, in order; queues the turn's box.
     pub(super) fn pollution_news(&mut self, v: &HumanView) -> Vec<String> {
         // Read once for all of the turn's notices.
         let mut native: BTreeMap<&str, Option<String>> = BTreeMap::new();
-        let mut meltdowns = 0;
+        let (mut meltdowns, mut troubles) = (0, 0);
         let mut lines = Vec::new();
         self.news.clear();
         for n in &v.notices {
@@ -122,13 +191,22 @@ impl Client {
                 })
                 .clone()
                 .unwrap_or_else(|| ours.into());
-            let name = city.map(|id| {
-                let known = v.observation.cities.iter().find(|c| c.index == id);
-                known.map_or_else(|| format!("City {id}"), |c| c.name.clone())
-            });
-            let line = text.replace("%STRING0", &name.unwrap_or_default());
+            let name = city.map(|id| self.own_city_name(v, id));
+            let mut line = text.replace("%STRING0", &name.unwrap_or_default());
+            if let Notice::City(_, told) = n {
+                let (what, gold) = self.city_matter(v, told);
+                line = line.replace("%STRING1", &what);
+                line = line.replace("%NUMBER0", &gold.to_string());
+            }
             let told = match n {
+                // Many a turn: with the list off the messages have them, and a box what costs something at once.
                 Notice::Pollution(_) => false,
+                Notice::City(_, told) => {
+                    use CityTold::*;
+                    let trouble = matches!(told, Disorder | Hunger(_) | Unsupported(_) | Sold(..));
+                    troubles += usize::from(trouble);
+                    trouble && troubles <= NEWS_CITIES
+                }
                 Notice::Meltdown(_) => {
                     meltdowns += 1;
                     meltdowns <= NEWS_MELTDOWNS
@@ -148,6 +226,12 @@ impl Client {
                     meltdowns - NEWS_MELTDOWNS
                 ),
             );
+        }
+        if troubles > NEWS_CITIES {
+            let more = troubles - NEWS_CITIES;
+            self.news.push(format!(
+                "{more} more from the cities: see World > Messages."
+            ));
         }
         lines
     }

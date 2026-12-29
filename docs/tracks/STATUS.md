@@ -347,6 +347,10 @@ Pull request 959 merged: settlers work on all of ToTPP's grounds. Gate at 5ecca0
 
 Pull request 960 merged: Go To leads to other maps; transporters of cities; barbarians who cross. Gate at 03263d7f: Rust 1853 passed, 0 failed, 30 ignored; desktop 422 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Games on one map are untouched.
 
+Pull request 961 merged: playing scenarios is handed over; builtin-2 goes over the sea. Gate at b76e1cb7: Rust 1854 passed, 0 failed, 30 ignored; desktop 422 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. docs/play/handover/PROMPT.md is the prompt.
+
+Pull request 962 merged: cities speak up, fuller windows, cities fetch by Transporter. Gate at 88694399: Rust 1878 passed, 0 failed, 30 ignored; desktop 440 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. New: messages of the turn, minister, autosave.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

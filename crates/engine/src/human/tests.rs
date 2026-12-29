@@ -3965,7 +3965,7 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
     let mut plain = start(rules());
     plain.ask_corrections().unwrap();
     // The help for a late first city (4) is for all rules; these need no other.
-    assert!(plain.checkpoint("x").contains(" corrections 1077280788\n"));
+    assert!(plain.checkpoint("x").contains(" corrections 5372248084\n"));
     let spending = || {
         let mut rules = rules();
         let land = (0..rules.sections["UNITS"].rows.len())
@@ -3984,7 +3984,7 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
         command: Command::Corrections { which },
     };
     // The last is no 1: the number is read whole.
-    for wrong in [0, 2, 3, 6, 8, (1 << 32) + 1] {
+    for wrong in [0, 2, 3, 6, 8, (1 << 33) + 1] {
         let request = ask(&s, wrong);
         assert!(s.submit(request).is_err(), "{wrong}");
     }
@@ -3993,18 +3993,18 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
     choose(&mut s);
     send(&mut s, Command::EndTurn);
     let text = s.checkpoint("x");
-    assert_eq!(text.matches(" corrections 1077280789\n").count(), 1);
+    assert_eq!(text.matches(" corrections 5372248085\n").count(), 1);
     let loaded = HumanSession::restore_with(spending(), "x", &text, Some((&save, None))).unwrap();
     assert!(loaded.game.world.corrected(crate::air::SPENT_ATTACKERS));
     // A later build's save asks for one that nobody knows here: it is refused, not played by the lower half.
     let later = (1u64 << 40) + 1077280789;
     let later = text.replace(
-        " corrections 1077280789\n",
+        " corrections 5372248085\n",
         &format!(" corrections {later}\n"),
     );
     assert!(HumanSession::restore_with(spending(), "x", &later, Some((&save, None))).is_err());
     assert_eq!((loaded.view(), loaded.checkpoint("x")), (s.view(), text));
-    assert!(s.game.log().contains(" 1 corrections 1077280789\n"));
+    assert!(s.game.log().contains(" 1 corrections 5372248085\n"));
     // Too late: a game that has begun without goes on without.
     let mut late = start(spending());
     choose(&mut late);
@@ -4074,7 +4074,8 @@ fn a_new_game_follows_the_rules_its_scenario_asks_totpp_for() {
         | crate::native_ai::EVERY_LAND_ROLE
         | crate::losses::SHIP_TAKES_ALL
         | crate::treasury::UNTAXED_BARBARIANS
-        | crate::happiness::MOOD_AS_ORIGINAL;
+        | crate::happiness::MOOD_AS_ORIGINAL
+        | crate::spaceship::SPACESHIP;
     for (rows, unwanted, written) in [
         ("NoStackKills, 1", 0, PLAIN | SCENARIO_RULES | UNASKED),
         ("NoStackKills, 1", crate::totpp::ALL_PARTS, PLAIN),
@@ -4145,7 +4146,7 @@ fn a_remark_of_the_file_is_no_unit() {
         if asks {
             s = HumanSession::generated(config(), with_remark(), 1).unwrap();
             s.ask_corrections().unwrap();
-            assert!(s.checkpoint("x").contains(" corrections 1077280796\n"));
+            assert!(s.checkpoint("x").contains(" corrections 5372248092\n"));
             while s.view().phase == Phase::Opponents {
                 s.advance(256);
             }
@@ -4212,16 +4213,16 @@ fn the_files_own_groups_of_advances_hold() {
     for same in [file(&|_| ()), file(&|g| g[3][5] = 1)] {
         assert!(asked(&same)
             .checkpoint("x")
-            .contains(" corrections 1077280788\n"));
+            .contains(" corrections 5372248084\n"));
     }
     let who = leader(&asked(&plain));
     assert!(asked(&file(&|g| g[who][3] = 0))
         .checkpoint("x")
-        .contains(" corrections 1077346324\n"));
+        .contains(" corrections 5372313620\n"));
     let other = file(&|g| (g[who][3], g[who][0]) = (0, 1));
     let s = asked(&other);
     let text = s.checkpoint("x");
-    assert!(text.contains(&format!(" corrections {}\n", 1077280788u32 + 65536)));
+    assert!(text.contains(&format!(" corrections {}\n", 5372248084u64 + 65536)));
     assert_eq!((flag(&s, 0), flag(&s, 1)), (0, 1));
     let source = Some((other.as_slice(), None));
     let again = HumanSession::restore_with(with_groups(), "x", &text, source).unwrap();
@@ -4229,4 +4230,132 @@ fn the_files_own_groups_of_advances_hold() {
     let old =
         HumanSession::scenario("test.sav", &other, with_groups(), None, 1, policy, 9).unwrap();
     assert_eq!((flag(&old, 0), flag(&old, 1)), (2, 0));
+}
+
+/// What a person's city says of its turn: true of the phase that ran, for persons alone, and a
+/// phase that nobody hears is the same phase.
+#[test]
+fn a_city_says_what_befell_it() {
+    use crate::city_told::CityTold::*;
+    let mut s = session(1);
+    choose(&mut s);
+    let unit = s.view().units[0];
+    send(&mut s, Command::BeginFound { unit });
+    let Some(Decision::Founding { id, .. }) = s.decision else {
+        panic!()
+    };
+    let name = CityName::new("Moody").unwrap();
+    send(&mut s, Command::NameCity { decision: id, name });
+    let rules = s.game.rules.clone();
+    let (world, me) = (s.game.world.clone(), s.human);
+    let phase = |set: &dyn Fn(&mut crate::WorldState)| {
+        let mut w = world.clone();
+        set(&mut w);
+        let mut computer = w.clone();
+        computer.human_mask = 0;
+        let silent = computer.run_city_phase(&rules, 0, &mut Default::default());
+        assert_eq!(
+            silent.unwrap().told,
+            [],
+            "a computer civ's city says nothing"
+        );
+        w.run_city_phase(&rules, 0, &mut Default::default())
+            .unwrap()
+            .told
+    };
+    let sized = |size, food: i16, flags| {
+        phase(&move |w| {
+            let c = &mut w.cities[0];
+            (c.size, c.food_box, c.flags) = (size, food as u16, flags);
+        })
+    };
+    assert_eq!(sized(1, 1, 0), []);
+    assert_eq!(sized(14, 60, 0), [Disorder]);
+    assert_eq!(sized(14, 60, 1), [Disorder], "each turn");
+    assert_eq!(sized(1, 1, 1), [Restored]);
+    assert_eq!(sized(3, -1, 0), [Hunger(None)]);
+    assert_eq!(sized(8, 900, 0), [NeedsToGrow(9), Disorder]);
+    // Not while the city builds the Aqueduct.
+    let builds = phase(&|w| {
+        let c = &mut w.cities[0];
+        (c.size, c.food_box, c.building) = (8, 900, -9);
+    });
+    assert_eq!(builds, [Disorder]);
+    // It eats six a turn more than it has.
+    assert_eq!(sized(20, 14, 0), [FoodLow, Disorder]);
+    assert_eq!(sized(20, 40, 0), [Disorder]);
+    let settler = phase(&|w| {
+        w.cities[0].food_box = -1i16 as u16;
+        (w.units[0].id, w.units[0].owner, w.units[0].home) = (1, me, 0);
+        w.units[0].type_id = 0;
+    });
+    assert_eq!(settler, [Hunger(Some(0))]);
+    let poor = phase(&|w| {
+        w.treasury[usize::from(me)] = 0;
+        w.governments[usize::from(me)] = 1;
+        w.cities[0].buildings[0] |= 1 << 4 | 1 << 3 | 1 << 5;
+    });
+    assert_eq!(poor, [Sold(4, 30)]);
+    let guard = (0..rules.unit_types())
+        .find(|&u| rules.unit_role(u) == Some(1))
+        .unwrap() as u8;
+    let crowd = phase(&|w| {
+        let unit = w.units[0].clone();
+        w.units = (0..60)
+            .map(|k| {
+                let mut u = unit.clone();
+                (u.id, u.owner, u.home, u.type_id) = (k + 1, me, 0, guard);
+                (u.x, u.y) = (w.cities[0].x, w.cities[0].y);
+                u
+            })
+            .collect();
+    });
+    let gone = crowd.iter().filter(|t| **t == Unsupported(guard)).count();
+    assert!(gone > 0, "{crowd:?}");
+
+    // In a turn: the hunger before the loss, and the name of the city that is gone.
+    s.game.world.cities[0].food_box = -1i16 as u16;
+    s.record_turn_notices(true, |game| {
+        let mut sum = crate::turn::TurnSummary::default();
+        let step = game
+            .world
+            .run_city_phase(&rules, 0, &mut Default::default())
+            .unwrap();
+        assert!(step.destroyed);
+        sum.destroyed_cities.push(0);
+        sum.told.extend(step.told.into_iter().map(|t| (0, t)));
+        sum
+    });
+    let told = [Notice::City(0, Hunger(None)), Notice::CityDestroyed(0)];
+    assert_eq!(s.notices, told);
+    assert_eq!(s.lost_city_name(0), Some("Moody"));
+    s.record_turn_notices(true, |_| Default::default());
+    assert_eq!(s.lost_city_name(0), None);
+}
+
+/// F7 as in the original: every wonder that was ever built, whose it is, and the lost ones.
+#[test]
+fn the_wonders_of_the_world_are_all_listed() {
+    let mut s = session(1);
+    choose(&mut s);
+    let before = s.checkpoint("assets");
+    assert_eq!(
+        s.any_report(ReportFamily::Wonders),
+        Report::WorldWonders(vec![])
+    );
+    let mut city = crate::boot(&crate::tests_support::synthetic_save(), 1).cities[0].clone();
+    (city.city_id, city.map_id, city.owner, city.name) = (1, 0, 2, "Far".into());
+    s.game.world.cities = vec![city];
+    s.game.world.wonders[3] = 0;
+    s.game.world.wonders[5] = -2;
+    s.game.world.wonders[7] = 40;
+    let row = |wonder, city| WorldWonderRow { wonder, city };
+    let far = Some((0, "Far".to_string(), 2));
+    assert_eq!(
+        s.any_report(ReportFamily::Wonders),
+        Report::WorldWonders(vec![row(3, far), row(5, None), row(7, None)])
+    );
+    s.game.world.cities.clear();
+    s.game.world.wonders = [-1; 28];
+    assert_eq!(s.checkpoint("assets"), before);
 }

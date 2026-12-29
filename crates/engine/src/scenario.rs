@@ -104,7 +104,8 @@ fn cities_elsewhere(sav: &tot_kit::SaveFile, world: &crate::WorldState) -> Strin
 
 /// Triggers the engine fires today (turn loop, battles, captures; NOSCHISM where a computer civ
 /// that loses its capital would split in civil war).
-pub const FIRED_TRIGGERS: [&str; 12] = [
+pub const FIRED_TRIGGERS: [&str; 13] = [
+    "ALPHACENTAURIARRIVAL",
     "TURN",
     "TURNINTERVAL",
     "RANDOMTURN",
@@ -146,8 +147,6 @@ pub const APPLIED_ACTIONS: [&str; 21] = [
 /// Actions the original knows and this engine does not do.
 const KNOWN_TO_THE_ORIGINAL: [&str; 4] =
     ["TRANSPORT", "ENDGAMEOVERRIDE", "DELAYPERFLAG", "ADVTEXT"];
-/// Triggers the same, but for NEGOTIATION.
-const TRIGGERS_OF_THE_ORIGINAL: [&str; 1] = ["ALPHACENTAURIARRIVAL"];
 
 pub mod phase;
 
@@ -177,7 +176,6 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
 }
 
 fn event_gaps_on(events: &EventFile, all_maps: bool) -> Vec<String> {
-    let mut triggers = Vec::new();
     // Triggers whose game event the engine cannot produce yet.
     let mut missing_feature = Vec::new();
     let mut actions = Vec::new();
@@ -205,7 +203,6 @@ fn event_gaps_on(events: &EventFile, all_maps: bool) -> Vec<String> {
             if !FIRED_TRIGGERS.contains(&t.as_str()) {
                 let list = match t.as_str() {
                     "NEGOTIATION" => &mut missing_feature,
-                    t if TRIGGERS_OF_THE_ORIGINAL.contains(&t) => &mut triggers,
                     _ => &mut no_trigger,
                 };
                 summarize(list, &t);
@@ -255,12 +252,6 @@ fn event_gaps_on(events: &EventFile, all_maps: bool) -> Vec<String> {
         }
     }
     let mut gaps = Vec::new();
-    if !triggers.is_empty() {
-        gaps.push(format!(
-            "Events that never fire (trigger not supported): {}",
-            counted(&triggers)
-        ));
-    }
     if !missing_feature.is_empty() {
         gaps.push(format!(
             "Events that never fire because there is no diplomacy yet: {}",
@@ -843,13 +834,13 @@ mod tests {
         // Flags (#328): FLAG/CHECKFLAG are supported; an @AND half is
         // still reported when its trigger is not.
         let file = tot_kit::parse_events(
-            "@INITFLAG\n@IF\nCHECKFLAG\nwho=A\nflag=0\nstate=on\n@AND\nALPHACENTAURIARRIVAL\n\
-             race=A\nsize=1\n@THEN\nFLAG\ncontinuous\nflag=1\nstate=on\n@ENDIF\n",
+            "@INITFLAG\n@IF\nCHECKFLAG\nwho=A\nflag=0\nstate=on\n@AND\nNEGOTIATION\n\
+             talker=A\nlistener=B\n@THEN\nFLAG\ncontinuous\nflag=1\nstate=on\n@ENDIF\n",
         )
         .unwrap();
         let flag_gaps = event_gaps(&file);
         assert!(
-            flag_gaps.iter().any(|g| g.contains("ALPHACENTAURIARRIVAL")),
+            flag_gaps.iter().any(|g| g.contains("NEGOTIATION")),
             "{flag_gaps:?}"
         );
         assert!(

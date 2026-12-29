@@ -1,0 +1,6 @@
+[
+ ["the second name is left out", "line = line.replace(\"%STRING1\", &what);", ""],
+ ["the gold is left out", "line = line.replace(\"%NUMBER0\", &gold.to_string());", ""],
+ ["the box has no end", "trouble && troubles <= NEWS_CITIES", "trouble"],
+ ["good news opens a box", "trouble && troubles <= NEWS_CITIES", "troubles <= NEWS_CITIES"]
+]

@@ -20,13 +20,15 @@ pub(super) const GOVERNMENTS: [&str; 7] = [
 const ROWS: [&str; 3] = ["Tax", "Luxury", "Science"];
 /// Vertical step between Settings rows (seven rows fit above the footer note).
 const SETTINGS_STEP: f64 = 52.;
+/// The same of the nine City Report Options.
+const REPORT_STEP: f64 = 44.;
 /// Under the three Game Options.
 const VOLUME_Y: f64 = 162. + 3. * SETTINGS_STEP;
 const MUSIC_VOLUME_Y: f64 = 162. + 5. * SETTINGS_STEP;
 
-/// A Game Option's row: the volume of the sounds stands between the third and the fourth.
+/// A Game Option's row: the volume of the sounds stands between the third and the fourth, the music's under that.
 fn option_y(row: usize) -> f64 {
-    162. + (row + usize::from(row > 2)) as f64 * SETTINGS_STEP
+    162. + (row + usize::from(row > 2) + usize::from(row > 3)) as f64 * SETTINGS_STEP
 }
 
 const OPTIONS_FORMAT: &str = "totengine-game-options 1";
@@ -37,6 +39,7 @@ pub(super) enum GameOption {
     EnterClosesCity,
     Sound,
     Music,
+    Autosave,
 }
 
 /// The original's Game Options that have an effect here. Both start on, which
@@ -58,6 +61,11 @@ pub(super) struct GameOptions {
     pub(super) music: bool,
     #[serde(default = "usual_music_volume")]
     pub(super) music_volume: u8,
+    #[serde(default = "sound_is_on")]
+    pub(super) autosave: bool,
+    /// The City Report Options that are off, bit by bit in the original's order (`0x607642`).
+    #[serde(default)]
+    pub(super) silent: u16,
 }
 
 /// Below the sounds, which it is behind.
@@ -93,6 +101,8 @@ impl GameOptions {
                 volume: usual_volume(),
                 music: sound_is_on(),
                 music_volume: usual_music_volume(),
+                autosave: true,
+                silent: 0,
             })
     }
 
@@ -126,7 +136,7 @@ impl Client {
     ) -> Result<(), String> {
         self.order(Command::ReplyToTalks { decision, reply })?;
         if reply == TalksReply::Leave && self.view().is_some_and(|v| v.decision.is_none()) {
-            self.open(Modal::Contacts);
+            self.open_minister();
         }
         Ok(())
     }
@@ -398,6 +408,7 @@ impl Client {
             | Modal::PickMusic
             | Modal::Messages
             | Modal::Settings
+            | Modal::CityReports
             | Modal::Options => Ok(Some(true)),
             Modal::Pedia { .. } => {
                 self.pedia_accept()?;
@@ -486,6 +497,10 @@ impl Client {
                 self.status = "Rate changes discarded.".into();
                 true
             }
+            Some(Modal::Switch { .. }) => {
+                self.keep_production();
+                true
+            }
             Some(Modal::Retire(_)) => {
                 self.modal = None;
                 self.status = "You do not retire.".into();
@@ -520,6 +535,7 @@ impl Client {
                 | Modal::PickMusic
                 | Modal::Messages
                 | Modal::Settings
+                | Modal::CityReports
                 | Modal::Options,
             ) => {
                 self.modal = None;
@@ -571,7 +587,7 @@ impl Client {
                                 i32::from(g),
                                 format!(
                                     "{} — each share up to {}%",
-                                    government_name(g),
+                                    self.government_word(g),
                                     u32::from(max_rate(g)) * 10
                                 ),
                             )
@@ -631,25 +647,8 @@ impl Client {
                 }
             }
             Modal::Contacts => {
-                if let Some(v) = self
-                    .view()
-                    .filter(|v| v.phase == Phase::Human && v.decision.is_none())
-                {
-                    for (i, contact) in v
-                        .contacts
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, c)| c.peace_talks_available)
-                    {
-                        add(
-                            702.,
-                            166. + i as f64 * 42.,
-                            110.,
-                            30.,
-                            format!("Talk to civ {}", contact.civilization),
-                            Action::BeginTalks(contact.civilization),
-                        );
-                    }
+                for (x, y, label, action) in self.minister_buttons() {
+                    add(x, y, 110., 30., label, action);
                 }
             }
             Modal::Talks => {
@@ -693,6 +692,14 @@ impl Client {
                     );
                 }
             }
+            Modal::CityReports => {
+                for (i, (bit, label)) in self.report_options().into_iter().enumerate() {
+                    let mark = if self.report_is_off(bit) { " " } else { "x" };
+                    let y = 162. + i as f64 * REPORT_STEP;
+                    let switch = Action::ToggleReport(bit);
+                    add(212., y, 600., 30., format!("[{mark}] {label}"), switch);
+                }
+            }
             Modal::Options => {
                 for (i, (option, label, on)) in self.option_rows().into_iter().enumerate() {
                     add(
@@ -711,6 +718,8 @@ impl Client {
                 }
                 let test = "Test sound".into();
                 add(692., VOLUME_Y, 120., 30., test, Action::TestSound);
+                let label = "City report options…".into();
+                add(212., option_y(5), 600., 30., label, Action::CityReports);
             }
             Modal::Messages => {
                 if self.notice_log.len() > super::MESSAGE_ROWS {
@@ -771,7 +780,7 @@ impl Client {
     }
 
     /// Game Options rows in the original's order (`@GAMEOPTIONS`).
-    fn option_rows(&self) -> [(GameOption, &'static str, bool); 4] {
+    fn option_rows(&self) -> [(GameOption, &'static str, bool); 5] {
         [
             (
                 GameOption::MouseMove,
@@ -789,6 +798,11 @@ impl Client {
                 self.options.sound,
             ),
             (GameOption::Music, "Music (Shift+M)", self.options.music),
+            (
+                GameOption::Autosave,
+                "Autosave each turn",
+                self.options.autosave,
+            ),
         ]
     }
 
@@ -798,6 +812,7 @@ impl Client {
             "Enter on a newly opened city window closes it. Esc always closes it.",
             "The sounds of your installation and of the scenario.",
             "MP3 files of the scenario's folder Music, or of the installation's.",
+            "This turn and the one before, in two files of their own: \"….auto\" in the list of saves.",
         ]
         .iter()
         .enumerate()
@@ -824,7 +839,7 @@ impl Client {
         }
         draws.push(text(
             212.,
-            MUSIC_VOLUME_Y + SETTINGS_STEP,
+            MUSIC_VOLUME_Y + 2.8 * SETTINGS_STEP,
             "Saved beside your saves for both clients.",
             style::TYPE_SMALL,
             style::TEXT,
@@ -835,6 +850,7 @@ impl Client {
         let (flag, name) = match option {
             GameOption::Sound => return self.switch_sound(),
             GameOption::Music => return self.switch_music(),
+            GameOption::Autosave => (&mut self.options.autosave, "Autosave each turn"),
             GameOption::MouseMove => (&mut self.options.mouse_move, "Mouse movement"),
             GameOption::EnterClosesCity => (
                 &mut self.options.enter_closes_city,
@@ -974,41 +990,13 @@ impl Client {
         };
         match modal {
             Modal::Retire(_)
+            | Modal::Switch { .. }
             | Modal::LongMove { .. }
             | Modal::Ransom { .. }
             | Modal::Emissary { .. }
             | Modal::Ending(_) => self.ending_draws(modal, draws),
             Modal::Script(asked) => self.script_draws(asked, draws),
-            Modal::Contacts => {
-                use engine::human::ContactRelationship;
-                if v.contacts.is_empty() {
-                    line(
-                        draws,
-                        172.,
-                        "No known contacts.",
-                        style::TYPE_BODY,
-                        style::TEXT,
-                    );
-                }
-                for (row, contact) in v.contacts.iter().enumerate() {
-                    let y = 172. + row as f64 * 42.;
-                    let relationship = match contact.relationship {
-                        ContactRelationship::Unspecified => "Unspecified",
-                        ContactRelationship::CeaseFire => "Cease-fire",
-                        ContactRelationship::Peace => "Peace",
-                        ContactRelationship::Alliance => "Alliance",
-                        ContactRelationship::War => "War",
-                    };
-                    line(draws, y, &contact.name, style::TYPE_BODY, style::TEXT);
-                    draws.push(text(
-                        580.,
-                        y,
-                        relationship,
-                        style::TYPE_SMALL,
-                        style::TEXT_DIM,
-                    ));
-                }
-            }
+            Modal::Contacts => self.minister_draws(&v, draws),
             Modal::Talks => {
                 if let Some(Decision::Talks { other, stage, .. }) = v.decision {
                     let name = v
@@ -1052,7 +1040,7 @@ impl Client {
                     151.,
                     &format!(
                         "{} · each share at most {}% · the three total 100%",
-                        government_name(*government),
+                        self.government_word(*government),
                         u32::from(*cap) * 10
                     ),
                     style::TYPE_SMALL,
@@ -1140,7 +1128,7 @@ impl Client {
             }
             Modal::Help => help_draws(draws),
             Modal::Messages => self.message_draws(draws),
-            Modal::Settings | Modal::Options => {}
+            Modal::Settings | Modal::Options | Modal::CityReports => {}
             Modal::Government { .. } => {
                 line(
                     draws,

@@ -1,0 +1,6 @@
+[
+ ["costs in rows", "format!(\"Cost {} shields.\", n(rules.unit_cost(id)) * rows)", "format!(\"Cost {} shields.\", n(rules.unit_cost(id)))"],
+ ["no unit is allowed by an advance", "(\"Units\", units.map(|(_, n)| n.trim().into()).collect()),", ""],
+ ["the effect is left out", "lines.extend(effect.map(|e| e.join(\" \")).filter(|e| !e.is_empty()));", "let _ = effect;"],
+ ["double per cent signs", ".push(line.replace(\"%%\", \"%\"));", ".push(line.into());"]
+]

@@ -1,0 +1,4 @@
+[
+ ["the turn of the opening is saved", "last.is_none_or(|last| last == turn)", "last == Some(turn)"],
+ ["the option is not asked", "|| !self.options.autosave ||", "||"]
+]

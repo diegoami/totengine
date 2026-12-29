@@ -755,6 +755,8 @@ enum Action {
     /// Select a row of the current new-game box.
     Pick(usize),
     /// The box's "Random" button.
+    /// The space race left out of the new game, or not.
+    Bloodlust,
     WizardRandom,
     /// Built-in opponents, or the original's AI (experimental).
     Opponents,
@@ -2870,14 +2872,18 @@ impl Client {
         if matches!(self.modal, Some(Modal::Wizard))
             && matches!(
                 a,
-                Action::Pick(_) | Action::WizardRandom | Action::Accept | Action::Cancel
+                Action::Pick(_)
+                    | Action::WizardRandom
+                    | Action::Bloodlust
+                    | Action::Accept
+                    | Action::Cancel
             )
         {
             return self.wizard_action(a);
         }
         match a {
             Action::NewGameBoxes(custom_world) => self.open_wizard(custom_world)?,
-            Action::Pick(_) | Action::WizardRandom => {}
+            Action::Pick(_) | Action::WizardRandom | Action::Bloodlust => {}
             Action::NextMap => self.next_map()?,
             Action::Crossing => self.open_crossing()?,
             Action::BuildTransporter => self.open_transporter()?,

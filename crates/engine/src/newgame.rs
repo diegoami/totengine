@@ -273,7 +273,10 @@ pub(crate) fn generate_for(
         difficulty: config.difficulty,
         rivals: config.civilizations - 1,
         seed_word: u16::from(config.options.barbarians),
-        game_flags: 0x10,
+        game_flags: match config.options.bloodlust {
+            true => 0x10 | crate::spaceship::NO_RACE,
+            false => 0x10,
+        },
         human_mask: human.map_or(0, |civ| 1 << civ),
         power_order: std::array::from_fn(|i| i as u8),
         game_mode: 0,

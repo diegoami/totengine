@@ -121,6 +121,8 @@ A character still holds if it does what was asked of it: West Rome 3 points more
 python3 tools/guide_again.py "$HOME_TOT" out/guide-COMMIT --lab ../totengine-lab
 ```
 
+**State, 29 December 2026: not counted on the new rules.** The page and the lab's experiment 07 have the numbers from before pull request 953, and say so or name their commit. A run on `2019d893` was stopped on the owner's word after the first of the 30 scenarios, and its games were thrown away: a newer commit is to be used, and games of two commits do not mix. So it begins from nothing, with the command above on the newest `main`. `tools/guide_again.py` itself has not been run from beginning to end yet; its steps have, as separate scripts, and its counting has tests.
+
 - It builds, plays 2,736 games (30 scenarios, 24 games for each line-up), counts, plays every game the page names once more, writes the page, brings the lab up to date and writes the list of wins for issue 896 into the folder of the games.
 - **It takes 16.3 hours of computing: about 4 1/2 hours on 4 cores, 2 1/2 on 8.** With `--scenarios 1/2` and `2/2` two machines share the games; put the files into one folder and run it again without the word.
 - Stopped, it goes on where it was if it is started with the same words. A folder belongs to one commit.

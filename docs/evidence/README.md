@@ -11650,3 +11650,5 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`ship-talks-vectors.txt`](ship-talks-vectors.txt) (`tools/person_talks_check.py --ships`): talks and the round's close with ships; replayed by `native_ship_talks_vectors`.
 
 [`audience.json`](audience.json) and [`audience-vectors.txt`](audience-vectors.txt) (`tools/audience_check.py`): a person's audience, 4,000 whole talks; replayed by `native_audience_vectors`.
+
+[`totpp-techs.json`](totpp-techs.json) (`tools/totpp_techs_check.py`): ToTPP's further advances, and the original's answer to an unknown one. `crates/engine/tests/fixtures/totpp-research-value.txt` (`tools/totpp_research_check.py`): the worth of an advance with up to 253 of them.

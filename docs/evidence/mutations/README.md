@@ -537,6 +537,8 @@ when a later fix added breakages.
 | `audience-proposals.json` | `crates/engine/src/native_ai/parley/audience.rs` | `native_audience` | 25 |
 | `audience-exchange.json` | `crates/engine/src/native_ai/parley/whole.rs` | `native_audience` | 2 |
 | `audience-words.json` | `crates/totui/src/client/emissary.rs` | `audience` (`-p totui --lib`) | 3 |
+| `more-advances.json` | `crates/engine/src/research.rs` | `advance_tests` | 7 |
+| `more-advances-save.json` | `crates/tot-kit/src/sav.rs` | `further` (`-p tot-kit --lib`) | 3 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

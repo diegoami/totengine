@@ -51,7 +51,7 @@ const ABBREVIATIONS: [&str; 16] = [
 
 /// The land is worked on all of ToTPP's sixteen grounds, and turned into them, where the rules have as many
 /// ([`Rules::all_grounds`]). Before, the names of the five further ones were unknown and nothing could be done on them.
-pub(crate) const ALL_GROUNDS: u32 = 2147483648;
+pub(crate) const ALL_GROUNDS: u64 = 2147483648;
 
 /// The terrain-table fields terrain work reads (`0x5d11f0`, loader
 /// `0x4141f4`): move cost `+0`, transform `+5`, irrigation/mine results

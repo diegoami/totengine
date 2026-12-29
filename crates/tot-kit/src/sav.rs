@@ -707,6 +707,8 @@ pub struct SavedAiState {
     /// (`0x4a5a96`) reads it of the target civ at difficulty 3. Meaning not
     /// decoded.
     pub civ_word_1c: [i16; 8],
+    /// The units each civ has lost in battle, by type (save @304 of its block, RAM `0x5f69d0`).
+    pub casualties: [[u8; 80]; 8],
 }
 
 impl Default for SavedAiState {
@@ -719,6 +721,7 @@ impl Default for SavedAiState {
             alive_mask: 0,
             civ_flags: [0; 8],
             reputation: [0; 8],
+            casualties: [[0; 80]; 8],
             attitudes: [[0; 8]; 8],
             scenario_flags: Some(0),
             power_ranks: [0; 8],
@@ -1025,6 +1028,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
             .ok_or(SavError::Truncated("civ properties"))?;
         ai_state.civ_flags[c] = u16::from_le_bytes([block[0], block[1]]);
         ai_state.reputation[c] = block[38];
+        ai_state.casualties[c].copy_from_slice(&block[304..384]);
         ai_state.attitudes[c].copy_from_slice(&block[72..80]);
         ai_state.population[c] = i16::from_le_bytes([block[116], block[117]]);
         ai_state.leader_ids[c] = i16::from_le_bytes([block[14], block[15]]);

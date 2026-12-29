@@ -35,7 +35,7 @@ engine already has and are our own presentation, not a native-parity claim.
 
 What the engine can supply today: unit types and counts (own `HumanView` units), builds in production, the home city byte
 of each own unit (`Unit::home`, saved with the record) and the shield support of each city (`WorldState::unit_support`,
-verified against the original: `0x4c19e0`/`0x4c18af`). What it cannot: the **casualty list**. `engine::losses` raises
+verified against the original: `0x4c19e0`/`0x4c18af`). The **casualties by type** are counted (`tools/casualties_check.py`: the bytes at `0x5f69d0`) and told in one line. What it cannot: the casualty list. `engine::losses` raises
 UNITKILLED for each reported death (events), and the original's casualty report `0x556837` is recorded, not ported; no
 per-death record (unit type, killer, turn, place) is stored anywhere, in the world or in a human session. Follow-ups (in
 the coverage matrix): (1) a casualty log in the world (type, owner, killer's owner, turn; appended where `losses` reports a

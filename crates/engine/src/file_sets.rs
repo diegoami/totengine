@@ -14,7 +14,7 @@ use std::sync::Arc;
 use tot_kit::{EventFile, Rules, Section};
 
 /// The correction by which a game goes on to its author's next files when their time has come.
-pub(crate) const FILES_CHANGE: u32 = 8388608;
+pub(crate) const FILES_CHANGE: u64 = 8388608;
 
 /// Where one part of a scenario ends.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -265,7 +265,7 @@ impl Game {
     /// behind those of the first, and remarks among the units are gone.
     fn as_this_game_has(&self, rules: &Rules) -> Rules {
         let mut rules = rules.clone();
-        let has = |bit: u32| self.world.corrections & bit != 0;
+        let has = |bit: u64| self.world.corrections & bit != 0;
         if self.world.map.maps() > 1 {
             crate::several_maps::add_ground(&mut rules);
             if has(crate::several_maps::SIXTEEN_GROUNDS) {

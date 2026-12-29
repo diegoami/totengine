@@ -1128,6 +1128,8 @@ impl crate::WorldState {
             first.push(killed.clone());
             first
         };
+        // `0x53fd49` counts everyone it takes off the map: the loser, its stack, a sunk ship's cargo.
+        kill_events.iter().for_each(|u| self.count_casualty(u));
         let mut others = others;
         if self.has_scripts() {
             // As the original calls its events (`0x53fea0`): before each is taken off the map, in the order of
@@ -1179,6 +1181,7 @@ impl crate::WorldState {
             self.city_after_defender_loss(rules, &att, &def);
         }
         if both_dead && self.units[attacker_idx].id == att.id {
+            self.count_casualty(&att);
             self.tell_scripts(crate::scripts::Hook::UnitKilled {
                 loser: attacker_idx,
                 winner: def_idx,
@@ -1405,7 +1408,7 @@ pub(crate) mod tests {
     pub(crate) fn replay_modifiers(
         line: &str,
         rows: Option<&str>,
-        more: u32,
+        more: u64,
     ) -> Result<bool, String> {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let hex = |s: &str| u32::from_str_radix(s, 16).unwrap();

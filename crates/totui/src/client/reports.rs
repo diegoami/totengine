@@ -88,6 +88,29 @@ pub(super) fn family_label(f: ReportFamily) -> &'static str {
 }
 
 impl Client {
+    /// The units lost in battle in one line, the most first.
+    pub(super) fn casualties_said(&self, lost: &[(u8, u8)]) -> String {
+        let mut lost = lost.to_vec();
+        lost.sort_by_key(|&(kind, n)| (std::cmp::Reverse(n), kind));
+        let all: u32 = lost.iter().map(|t| u32::from(t.1)).sum();
+        if all == 0 {
+            return "Lost in battle: nobody.".into();
+        }
+        let mut said = format!("Lost in battle: {all} units: ");
+        for (i, &(kind, n)) in lost.iter().enumerate() {
+            let next = format!(
+                "{}{n} {}",
+                if i > 0 { ", " } else { "" },
+                self.item_name(kind as i8)
+            );
+            if said.len() + next.len() > 100 {
+                return said + " …";
+            }
+            said += &next;
+        }
+        said + "."
+    }
+
     pub(super) fn report_table(&self, family: ReportFamily) -> Option<Table> {
         let l = self.loaded.as_ref()?;
         let own = self.view().map(|v| v.observation.civ).unwrap_or(0);
@@ -162,7 +185,7 @@ impl Client {
                             support.shields,
                             support.homeless
                         ),
-                        "Casualties are not recorded yet (the engine keeps no list of lost units).".into(),
+                        self.casualties_said(&l.session.casualties()),
                     ]
                 },
                 rows: rows

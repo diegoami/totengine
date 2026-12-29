@@ -978,7 +978,7 @@ pub(crate) mod tests {
     #[test]
     fn a_computers_sent_units_march_and_its_garrisons_stay() {
         let rules = rules();
-        let sent = |corrections: u32, change: &dyn Fn(&mut WorldState)| {
+        let sent = |corrections: u64, change: &dyn Fn(&mut WorldState)| {
             let mut w = world((2, 2));
             (w.human_mask, w.corrections) = (0, corrections);
             if corrections != 0 {

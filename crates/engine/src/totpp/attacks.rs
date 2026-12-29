@@ -90,7 +90,7 @@ mod tests {
         };
         let spent = OrderResult::Rejected("this unit has made all its attacks of this turn");
         // Civ 1 attacks to the left and to the right: how often it may.
-        let attacks = |rules: &Rules, bits: u32, kind: u8| {
+        let attacks = |rules: &Rules, bits: u64, kind: u8| {
             let mut w = world(0, false);
             field(&mut w);
             let mut right = w.units[1].clone();

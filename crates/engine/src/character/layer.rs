@@ -112,7 +112,7 @@ impl Player for Layer {
         }
     }
 
-    fn corrected(&mut self, rules: &tot_kit::Rules, corrections: u32) {
+    fn corrected(&mut self, rules: &tot_kit::Rules, corrections: u64) {
         self.inner.corrected(rules, corrections);
     }
 

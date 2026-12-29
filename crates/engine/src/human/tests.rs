@@ -3983,7 +3983,8 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
         id: s.next_request_id().unwrap(),
         command: Command::Corrections { which },
     };
-    for wrong in [0, 2, 3, 6, 8] {
+    // The last is no 1: the number is read whole.
+    for wrong in [0, 2, 3, 6, 8, (1 << 32) + 1] {
         let request = ask(&s, wrong);
         assert!(s.submit(request).is_err(), "{wrong}");
     }
@@ -3995,6 +3996,13 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
     assert_eq!(text.matches(" corrections 1077280789\n").count(), 1);
     let loaded = HumanSession::restore_with(spending(), "x", &text, Some((&save, None))).unwrap();
     assert!(loaded.game.world.corrected(crate::air::SPENT_ATTACKERS));
+    // A later build's save asks for one that nobody knows here: it is refused, not played by the lower half.
+    let later = (1u64 << 40) + 1077280789;
+    let later = text.replace(
+        " corrections 1077280789\n",
+        &format!(" corrections {later}\n"),
+    );
+    assert!(HumanSession::restore_with(spending(), "x", &later, Some((&save, None))).is_err());
     assert_eq!((loaded.view(), loaded.checkpoint("x")), (s.view(), text));
     assert!(s.game.log().contains(" 1 corrections 1077280789\n"));
     // Too late: a game that has begun without goes on without.
@@ -4061,7 +4069,7 @@ fn a_new_game_follows_the_rules_its_scenario_asks_totpp_for() {
     let start =
         |rules| HumanSession::scenario("test.sav", &save, rules, None, 1, policy, 9).unwrap();
     // Every new game asks for these.
-    const PLAIN: u32 = 20
+    const PLAIN: u64 = 20
         | crate::production::UNIT_ENDS_SHIELDS
         | crate::native_ai::EVERY_LAND_ROLE
         | crate::losses::SHIP_TAKES_ALL

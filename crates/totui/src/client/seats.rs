@@ -76,8 +76,9 @@ pub(super) struct Page {
     about: String,
     civs: Vec<(u8, String, String)>,
     lineup: LineUp,
-    /// The civs with a character, a bit each.
+    /// The civs with a character, a bit each, and those of them whose army is ToTEngine's own.
     characters: u8,
+    our_armies: u8,
 }
 
 impl Page {
@@ -92,6 +93,7 @@ impl Page {
             civs: civs.map(row).collect(),
             lineup: choice.lineup(),
             characters: choice.characters,
+            our_armies: choice.our_armies,
         }
     }
 }
@@ -105,6 +107,7 @@ impl Client {
             civs: (1..=self.civs).map(row).collect(),
             lineup: self.world_lineup(),
             characters: 0,
+            our_armies: 0,
         }
     }
 
@@ -197,8 +200,17 @@ pub(super) fn draws(page: &Page, draws: &mut Vec<Draw>) {
         "peace with it ends there. It builds no wonders, ships or aircraft.",
     ];
     if page.characters != 0 {
-        notes.push("A character (◊) is ours too: the original's AI, and a plan of ours for this");
-        notes.push("civilization before it. It is not the original's AI. It has no secret help.");
+        let [what, rest] = match page.our_armies == page.characters {
+            true => [
+                "A character (◊) is ours too: ToTEngine's own army with the plan of the",
+                "scenario's author. It is not the original's AI. It has no secret help.",
+            ],
+            false => [
+                "A character (◊) is ours too: the original's AI, and a plan of ours for this",
+                "civilization before it. It is not the original's AI. It has no secret help.",
+            ],
+        };
+        notes.extend([what, rest]);
     }
     for (i, words) in notes.into_iter().enumerate() {
         let y = y + i as f64 * 19.;

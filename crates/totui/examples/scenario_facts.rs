@@ -1,7 +1,8 @@
-//! `scenario_facts HOME [PART]`: what a scenario guide has to know of each scenario of an installation, a line of JSON
+//! `scenario_facts HOME [PART [cities]]`: what a scenario guide has to know of each scenario of an installation, a line of JSON
 //! each: when it plays, its civs, whose objectives decide and by what thresholds, and whether the original's AI can
 //! play it. Names and numbers only. PART keeps the paths that contain it. The scenarios are opened as the clients do.
-//! `tools/scenario_guide.py` reads it.
+//! `tools/scenario_guide.py` reads it. With `cities` each has its cities too, by slot, as the sheet of a character names them
+//! ([`engine::character`]): slot, name, owner, place and what it counts as an objective.
 use engine::campaign::AiPolicy;
 use engine::victory::ObjectiveCountRule;
 use serde_json::{json, Value};
@@ -56,16 +57,37 @@ fn facts(home: &Path, path: &str) -> Result<Value, String> {
     }))
 }
 
+/// The cities by slot: name, owner, place, and 1 for an objective or 3 for a major one.
+fn cities(home: &Path, path: &str) -> Result<Value, String> {
+    let scenario = Watched::load(home, &home.join(path))?;
+    let each = scenario.saved.cities.iter().enumerate();
+    let each = each.map(|(slot, c)| {
+        // Byte 9 holds the flags an objective and a major one have.
+        let counts = match c.raw[9] {
+            b if b & 0x10 != 0 => 3,
+            b => u8::from(b & 4 != 0),
+        };
+        json!([slot, c.name(), c.owner(), c.x(), c.y(), counts])
+    });
+    Ok(each.collect())
+}
+
 fn main() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
-    let home = args.next().ok_or("usage: scenario_facts HOME [PART]")?;
+    let home = args
+        .next()
+        .ok_or("usage: scenario_facts HOME [PART [cities]]")?;
     let part = args.next().unwrap_or_default();
+    let with_cities = args.next().is_some_and(|word| word == "cities");
     let home = Path::new(&home);
     for path in list_scenarios(home) {
         if !path.to_ascii_lowercase().ends_with(".scn") || !path.contains(&part) {
             continue;
         }
         let mut line = facts(home, &path).unwrap_or_else(|why| json!({ "error": why }));
+        if with_cities {
+            line["places"] = cities(home, &path)?;
+        }
         line["path"] = path.into();
         println!("{line}");
     }

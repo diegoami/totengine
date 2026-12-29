@@ -4,7 +4,7 @@ As a library: `Seat(scenario, civ, seed)` starts the engine, `act(action, ...)` 
 and `Seat.state` is what the seat sees now. `on_question` answers what the game asks.
 
 A person's prompt on top of it is `hand.py`. Orders accepted since the start stand in `Seat.orders`; `replay` gives
-them again: seat.py replay FILE.
+them again: seat.py replay FILE. An unfinished record goes on with seat.py resume FILE SAVE, then `load SAVE` in `hand.py`.
 """
 import json
 import os
@@ -197,6 +197,22 @@ def replay(path, show=None):
     return seat
 
 
+def resume(path, save):
+    """Plays an unfinished record again up to its last order and keeps the position, so that `hand.py` can `load` it and go on."""
+    seat = replay(path)
+    if seat.over:
+        raise ValueError("this game is over")
+    r = seat.act("save", file=os.path.abspath(save))
+    if not r["ok"]:
+        raise ValueError(r["error"])
+    with open(save + ".orders", "w") as f:
+        json.dump(seat.recorded(), f)
+    return seat
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["replay"]:
         print(json.dumps(replay(sys.argv[2]).over))
+    elif sys.argv[1:2] == ["resume"]:
+        at = resume(sys.argv[2], sys.argv[3])
+        print(f"turn {at.state['turn']}, {len(at.state['cities'])} cities, {len(at.state['units'])} units, {at.state['civ']['gold']} gold: kept in {sys.argv[3]}")

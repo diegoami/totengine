@@ -15,8 +15,7 @@
 //!   *messages* to a viewer who hears of the civ, and the second one also sets its tax rate.
 //!
 //! **Engine policy:** the round's city passes run at its close ([`WorldState::run_turn`]), so the choice falls
-//! in the civ's next turn. A launched spaceship (byte `0x5f739e`, bit 2), which halves the two words
-//! above difficulty 3, does not exist in the engine.
+//! in the civ's next turn.
 
 use super::NativeAi;
 use crate::city_phase::CityTotals;
@@ -359,7 +358,7 @@ impl WorldState {
     /// how far behind the civ is. `envoys` are the leading civ's Diplomats and Spies.
     ///
     /// The byte `0x607770` holds a rank and is read as a civ, as elsewhere ([`WorldState::refresh_power`]).
-    fn weigh_freedom(&self, rules: &Rules, civ: u8, envoys: i32, pass: &mut CivPass) {
+    pub(super) fn weigh_freedom(&self, rules: &Rules, civ: u8, envoys: i32, pass: &mut CivPass) {
         let c = usize::from(civ);
         let leading = usize::from(self.research_settings.reference_civ);
         let (aggression, civilization) = self.leader_temper(rules, c);
@@ -399,6 +398,10 @@ impl WorldState {
                     pass.free(|liked| liked / 2);
                 }
             }
+        }
+        // `0x4717a9`: with a ship under way it wants to be free to fight.
+        if self.computers_have_ships() && self.ship_launched(civ) && self.difficulty >= 4 {
+            pass.free(|liked| liked / 2);
         }
         if self.game_flags & 0x80 != 0 && self.science_rates[c] == 0 {
             pass.liked[DEMOCRACY] = 0;

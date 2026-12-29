@@ -443,7 +443,7 @@ fn wrapper_refusal(
     match error {
         Error::Refused(Refusal::NetworkGame) => "NetworkGame",
         Error::Refused(Refusal::SeveralMaps) => "SeveralMaps",
-        Error::Refused(Refusal::SpaceRace | Refusal::SpaceshipProduction) => "SpaceRace",
+        Error::Refused(Refusal::SpaceRace) => "SpaceRace",
         Error::Refused(Refusal::HumanAutomaticProduction | Refusal::MissingHumanSwitchContext) => {
             "HumanAutomaticProduction"
         }

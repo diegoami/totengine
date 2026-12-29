@@ -1,0 +1,12 @@
+[
+ [
+  "one begun is one launched",
+  "            flag2: ships(Self::ship_launched),",
+  "            flag2: ships(Self::ship_begun),"
+ ],
+ [
+  "in older games",
+  "self.computers_have_ships() && has(self, c)",
+  "has(self, c)"
+ ]
+]

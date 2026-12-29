@@ -18,7 +18,7 @@
 //! **The rest** is in [`whole`], and only in games that ask for it ([`whole::TALKS`]): advances, the demand to break
 //! with a third civ, alliances, the grovelling of a last city, and every talk of allies. The original gets past
 //! each of them the same way when there is nothing to say, and so do the older games. Never said: troops near its
-//! cities and the person's own menu ("goodbye" at once). Spaceships do not exist (#97). **Engine policy:** the draws come from the AI block's own
+//! cities and the person's own menu ("goodbye" at once). **Engine policy:** the draws come from the AI block's own
 //! stream; the local the attitude's change starts from, which nothing writes when no troops stand near, is 0 (it
 //! was in 92 of 100 native turns); the count of attacks between the two (`0x5f68f8`) is not kept.
 
@@ -256,9 +256,12 @@ impl WorldState {
             || self.has_active_wonder(rules, civ, UNITED_NATIONS)
     }
 
-    /// `0x5537c9(civ)`: a person may be first in space. No spaceship has any part here (#97), so nobody is ahead
-    /// of a person who knows Space Flight.
-    pub(crate) fn fears_the_space_race(&self, civ: u8) -> bool {
+    /// `0x5537c9(civ)`: a person may be first in space. Without [`crate::spaceship::COMPUTERS_SHIPS`] no ship counts, so
+    /// nobody is ahead of a person who knows Space Flight.
+    pub(crate) fn fears_the_space_race(&self, rules: &Rules, civ: u8) -> bool {
+        if self.computers_have_ships() {
+            return self.fears_a_ship(rules, civ);
+        }
         self.game_flags & BLOODLUST == 0
             && self.research_settings.flags & NO_SPACE_RACE == 0
             && self.difficulty != 0
@@ -276,16 +279,21 @@ impl WorldState {
     /// person a little less each round. `rand` is the CRT's.
     pub(crate) fn turn_against_the_leader(&mut self, rand: &mut dyn FnMut() -> i32) {
         self.research_settings.flags &= !TOTAL_WAR;
-        let person = self.power_order[7];
-        let p = usize::from(person);
-        if !self.is_human(person)
-            || self.city_counts[p] <= 4
-            || self.might(person).1 != 0
-            || self.turn <= 200
-            || self.difficulty == 0
-        {
+        let ships = self.computers_have_ships();
+        // `0x46e3f4`: on the two highest levels, against the last person whose ship is under way before anybody else.
+        let flying = (1..8).filter(|&k| {
+            ships && self.difficulty >= 4 && self.is_human(k) && self.ship_launched(k)
+        });
+        let leader = self.power_order[7];
+        let leads = self.is_human(leader)
+            && self.city_counts[usize::from(leader)] > 4
+            && self.might(leader).1 == 0
+            && self.turn > 200
+            && self.difficulty != 0;
+        let Some(person) = flying.max().or(leads.then_some(leader)) else {
             return;
-        }
+        };
+        let p = usize::from(person);
         self.research_settings.flags |= TOTAL_WAR;
         let wars = (1..8)
             .filter(|&k| self.towards(person, k) & WAR != 0)
@@ -299,12 +307,17 @@ impl WorldState {
                 || i32::from(self.ai_state.reputation[p]) <= 3 + 3 * wars
                     && word & WRONGED == 0
                     && !self.space_race()
-                || word & ALLIANCE != 0
             {
                 continue;
             }
-            if word & (CEASE_FIRE | PEACE) != 0 {
-                if rand() & 31 <= i32::from(self.difficulty) {
+            // One with a ship of its own under way has no use for a treaty.
+            let own = ships && self.ship_launched(civ);
+            if word & ALLIANCE != 0 {
+                if own && self.difficulty > 3 {
+                    self.diplomacy[c][p] |= ENDING;
+                }
+            } else if word & (CEASE_FIRE | PEACE) != 0 {
+                if rand() & 31 <= i32::from(self.difficulty) || own {
                     self.diplomacy[c][p] |= ENDING;
                 }
             } else {
@@ -754,7 +767,11 @@ impl Parley<'_, '_, '_> {
             (s.war, s.fear) = (true, 0);
             s.mood = s.mood.max(75);
         }
-        let race = self.w.fears_the_space_race(civ);
+        // `0x447330`: on the two highest levels a person's ship under way is enough, whatever else is.
+        let flying = self.w.computers_have_ships()
+            && difficulty >= 4
+            && (1..8).any(|k| self.w.is_human(k) && self.w.ship_launched(k));
+        let race = flying || self.w.fears_the_space_race(self.rules, civ);
         (s.race, s.ahead) = (race, ranks[c] > ranks[p]);
         s.war |= s.race && s.ahead;
         if own_missiles != 0 {

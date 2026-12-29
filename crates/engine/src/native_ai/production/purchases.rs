@@ -76,7 +76,7 @@ impl WorldState {
         self.cities[index].flags &= !DEFENDER_LOST;
     }
 
-    fn purchase_city(
+    pub(in crate::native_ai) fn purchase_city(
         &self,
         index: usize,
         tile: usize,
@@ -107,7 +107,7 @@ impl WorldState {
         }
     }
 
-    fn native_purchase(
+    pub(in crate::native_ai) fn native_purchase(
         &self,
         rules: &Rules,
         owner: usize,
@@ -116,6 +116,10 @@ impl WorldState {
     ) -> Option<Purchase> {
         // Share the chooser's item-range and spaceship boundary.
         Production::from_code(i32::from(city.item)).ok()?;
+        let ships = self.builds_ships(owner as u8);
+        if (-38..=-36).contains(&city.item) && !ships {
+            return None;
+        }
         let mut item = Item {
             cost: 0,
             rows,
@@ -158,8 +162,8 @@ impl WorldState {
             rival_gold: self.treasury[usize::from(self.research_settings.reference_civ)],
             rank: self.ai_state.power_ranks[usize::from(self.ai_state.power_reference)],
             difficulty: self.difficulty,
-            human_ship: false,
-            space_race: false,
+            human_ship: ships && (1..8).any(|c| self.is_human(c) && self.ship_begun(c)),
+            space_race: ships && self.fears_a_ship(rules, owner as u8),
         };
         Some(city.purchase(&item, &buyer))
     }

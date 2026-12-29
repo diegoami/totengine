@@ -1,0 +1,7 @@
+[
+ [
+  "the cities go on after the launch",
+  "&& !flying && self.ship_launched(civ)",
+  "&& flying && self.ship_launched(civ)"
+ ]
+]

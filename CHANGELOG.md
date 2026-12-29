@@ -7,7 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
-- **Spaceships.** With the Apollo Program built, your cities can build structurals, components and modules; World > Spaceship shows the ship's figures and launches it, and the first to reach Alpha Centauri ends the game. In The Lost Colony, Necrociv, El Aurens and Midgard the arrival does what their authors wrote. The computer players do not build ships yet. Games already begun go on as they were.
+- **Spaceships.** With the Apollo Program built, your cities can build structurals, components and modules; World > Spaceship shows the ship's figures and launches it, and the first to reach Alpha Centauri ends the game. In The Lost Colony, Necrociv, El Aurens and Midgard the arrival does what their authors wrote. The original's AI builds and launches spaceships as well, and fears yours. Games already begun go on as they were.
 - **Playing scenarios goes on outside of Claude**: `docs/play/handover` has what was won and how, what was tried in vain, and a prompt for whoever takes over.
 - `builtin-2`, for watched games, sends soldiers over the sea in waves: 10.4 to 12.1 points a seat by the sea, 48 seeds; Carthage gains a marginal victory in 44 of 48 games of Hannibal, without ships in one.
 - The characters of West Rome and the Falklands were judged again on today's rules: 54 and 56 of 60 games won, by the original's AI in their seats 11 and 33.

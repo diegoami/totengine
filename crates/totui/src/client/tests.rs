@@ -4282,8 +4282,13 @@ fn reports_open_switch_sort_drill_down_and_return_without_mutation() {
     // The Defense Minister's support and casualty lines (#202).
     assert!(has(&c, "Support: "), "support line under the Defense table");
     assert!(
-        has(&c, "Casualties are not recorded yet"),
-        "the casualty gap is stated, not invented"
+        has(&c, "Lost in battle: nobody."),
+        "the casualties, of which there are none"
+    );
+    let said = c.casualties_said(&[(2, 1), (3, 200)]);
+    assert!(
+        said.starts_with("Lost in battle: 201 units: 200 "),
+        "{said}"
     );
     key(&mut c, "F4");
     assert!(matches!(
@@ -12410,8 +12415,8 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         assert!(text.contains(" close-terrain\n"), "{path}");
         // Its Assassin is destroyed after attacking, and it asks ToTPP for rules about battles and movement. It
         // has a type with the submarine's flag.
-        const SHIPS_AS_ORIGINAL: u32 = 16777216;
-        const MOOD_AS_ORIGINAL: u32 = 1073741824;
+        const SHIPS_AS_ORIGINAL: u64 = 16777216;
+        const MOOD_AS_ORIGINAL: u64 = 1073741824;
         let which = 7733277
             | SHIPS_AS_ORIGINAL
             | MOOD_AS_ORIGINAL

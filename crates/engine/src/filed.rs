@@ -15,7 +15,7 @@ use crate::WorldState;
 use tot_kit::Rules;
 
 /// The correction by which a new game goes by both.
-pub(crate) const AS_FILED: u32 = 268435456;
+pub(crate) const AS_FILED: u64 = 268435456;
 
 impl WorldState {
     /// The size of all cities of `civ` together, as the original adds them.

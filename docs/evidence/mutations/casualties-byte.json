@@ -1,0 +1,7 @@
+[
+  [
+    "the byte begins anew",
+    "*n = n.saturating_add(1);",
+    "*n = n.wrapping_add(1);"
+  ]
+]

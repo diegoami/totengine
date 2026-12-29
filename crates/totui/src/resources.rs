@@ -186,7 +186,7 @@ pub struct ScenarioFiles {
     /// Whether a new game follows the rules the scenario asks ToTPP for ([`engine::totpp`]).
     pub totpp_rules: bool,
     /// The only corrections of the engine that the game may ask for, where a recording names them.
-    pub only: Option<u32>,
+    pub only: Option<u64>,
 }
 
 impl ScenarioFiles {
@@ -198,7 +198,7 @@ impl ScenarioFiles {
     }
 
     /// The engine's corrections that a new game is to leave out.
-    pub fn unwanted(&self) -> u32 {
+    pub fn unwanted(&self) -> u64 {
         let left_out = match self.totpp_rules {
             true => 0,
             false => engine::totpp::ALL_PARTS,

@@ -232,8 +232,7 @@ pub fn city_status(view: &HumanView) -> Vec<CityStatusRow> {
 }
 
 /// The Defense Minister's support lines (#202): where the own units are homed and what the
-/// cities pay for them in shields. Casualties are not here: the engine keeps no record of the
-/// civilization's dead units (docs/ui/reports-milestone.md).
+/// cities pay for them in shields. The casualties are [`HumanSession::casualties`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DefenseSupport {
     /// Own units with a home city, and without one.

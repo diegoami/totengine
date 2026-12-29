@@ -1,0 +1,7 @@
+[
+  [
+    "the loser alone",
+    "kill_events.iter().for_each(|u| self.count_casualty(u));",
+    "self.count_casualty(&killed);"
+  ]
+]

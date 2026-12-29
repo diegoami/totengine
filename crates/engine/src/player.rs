@@ -1167,7 +1167,7 @@ pub trait Player {
     }
 
     /// The game plays by these corrections from now on ([`WorldState::corrections`]).
-    fn corrected(&mut self, _rules: &Rules, _corrections: u32) {}
+    fn corrected(&mut self, _rules: &Rules, _corrections: u64) {}
 
     /// A scenario's scripts have changed the rules: what the player keeps of them is read again.
     fn learn_rules(&mut self, _rules: &Rules) {}
@@ -2708,9 +2708,9 @@ impl Game {
     }
 
     /// The corrections that make a difference under these rules and with these events.
-    pub(crate) fn useful_corrections(&self) -> u32 {
+    pub(crate) fn useful_corrections(&self) -> u64 {
         let events = self.events.as_ref();
-        let when = |asked: bool, bit: u32| if asked { bit } else { 0 };
+        let when = |asked: bool, bit: u64| if asked { bit } else { 0 };
         // What a later part of the scenario needs is asked for from the start.
         let mut rules = vec![&self.rules];
         rules.extend(events.iter().flat_map(|e| e.rules_of_parts()).map(|r| &**r));
@@ -2773,7 +2773,7 @@ impl Game {
 
     /// From here on the game plays by these corrections of the engine. Older games do without, so a session asks for
     /// them, and the log says which.
-    pub(crate) fn correct(&mut self, civ: u8, corrections: u32) -> Result<(), &'static str> {
+    pub(crate) fn correct(&mut self, civ: u8, corrections: u64) -> Result<(), &'static str> {
         // Which policies play is the session's to know, so it says whether whole talks matter.
         use crate::native_ai::parley::whole::TALKS;
         if corrections == 0 || corrections & !(self.useful_corrections() | TALKS) != 0 {

@@ -904,7 +904,7 @@ fn constantines_events_come_apart_in_new_games_only() {
     new.ask_corrections().unwrap();
     let text = new.checkpoint(&identity);
     let line = text.lines().find(|l| l.contains(" corrections ")).unwrap();
-    let which: u32 = line.rsplit(' ').next().unwrap().parse().unwrap();
+    let which: u64 = line.rsplit(' ').next().unwrap().parse().unwrap();
     // The original's reading, which has them apart too, in the place of the one that did no more than that.
     let (apart, original) = (32, 134217728);
     assert_eq!(which & (apart | original), original, "{line}");

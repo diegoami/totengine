@@ -1,6 +1,6 @@
 # An audience that the person asks for: the interface (steps 1 and 2 of `audience-plan.md`)
 
-State 2026-12-29: agreed with the design session. Part (a) is in the engine and *native*: `tools/audience_check.py` runs 4,000 whole audiences (`0x450421` begun by the person, with the menu `0x450115`, the answers `0x44b755` and the presents `0x44f361`) in the unpatched program, and ours is the same in all: each box, each line shown, each list, the draws, gold, treaties, advances, moods, patience, units and their counts. No client begins one yet.
+State 2026-12-29: agreed with the design session. Parts (a) and (b) are in the engine and *native*: `tools/audience_check.py` runs 4,000 whole audiences (`0x450421` begun by the person, with the menu `0x450115`, the answers `0x44b755`, the presents `0x44f361` and, part (b), the proposals `0x44dfb9`) in the unpatched program, and ours is the same in all: each box, each line shown, each list, the draws, gold, treaties, advances, moods, patience, units and their counts. No client begins one yet.
 
 ## How it goes in the original
 
@@ -19,7 +19,7 @@ Then the menu opens, again and again. Each line taken costs the civ a point of p
 | `Command::AnswerAudience { decision, choice }` | `audience-choice DECISION CHOICE` | answers `Decision::Audience`; `choice` is an index into `choices` |
 | `Command::AnswerEmissary { decision, yes }` | as now | the talk's yes-or-no boxes stay `Decision::Emissary` |
 
-`HumanSession::audience(civ) -> Result<(), &'static str>` says whether the button is there, and if not, why (`engine::human::NO_SUCH_TALKS`, `A_QUESTION_IS_OPEN`, and three others): only in games against `original-units-1` without a scenario and with whole talks; a living computer civ; contact; no other question open. In all other games the button goes on offering peace alone. When it says `Ok` the order is accepted; the civ may still throw the envoy out.
+`HumanSession::audience(civ) -> Result<(), &'static str>` says whether the button is there, and if not, why (`engine::human::NO_SUCH_TALKS`, `A_QUESTION_IS_OPEN`, `NOBODY_HAS_MOVED` in the first turn of a new game, and four others): only in games against `original-units-1` without a scenario and with whole talks; a living computer civ; contact; no other question open. In all other games the button goes on offering peace alone. When it says `Ok` the order is accepted; the civ may still throw the envoy out.
 
 ## The new question
 
@@ -45,11 +45,17 @@ enum AudienceChoice {
     Gold(i32),
     City(Entity),
     Unit(Entity),
+    /// Another civ (part (b)).
+    Civ(u8),
 }
 ```
 
-* **DIPLOMACYMENU** has only the lines that apply, as `Line(n)`: 1 alliance (under a peace), 2 peace (neither peace nor alliance), 3 an ally's gift, 4 tribute (the person is no Republic or Democracy, no ally), 5 withdraw your troops (peace; not while the treaty is new), 6 cancel the alliance, 7 a proposal, 8 a gift. **Line 7 is left out until part (b).** Exchange of maps is left out altogether.
+* **DIPLOMACYMENU** has only the lines that apply, as `Line(n)`: 1 alliance (under a peace), 2 peace (neither peace nor alliance), 3 an ally's gift, 4 tribute (the person is no Republic or Democracy, no ally), 5 withdraw your troops (peace; not while the treaty is new), 6 cancel the alliance, 7 a proposal, 8 a gift. Exchange of maps is left out altogether.
 * **GIFTMENU**: 1 an advance, 2 gold, 3 a unit. For an advance the civ names the one or two it wants most (`TECHGIFT`, `TECHGIFT2`, as `Advance`); the person cannot offer another. Gold: up to four sums, a quarter, half, three quarters and all of it, in fifties (`Gold`). A unit: first the city, then the unit in it.
+* **FAVORMENU** (line 7): 1 an exchange of knowledge, 2 a war. Line 3 of the box, the exchange of maps, is never shown. After an exchange, and after "never mind" in the list of civs, the same box comes again.
+* An exchange asks as an emissary does: `EXCHANGE1` among friends, `EXCHANGE0` else, `EXCHANGEOTHER`, then `LEARN` for each advance; or the civ sells one (`SELLTECH`, an advance and its price).
+* **MUSTATTACK**: against whom, `Civ`: all who live, also those the person has not met, as in the original. Then a yes-or-no question: `MERCENARY` or, against its ally, `ETERNALALLIES` (the enemy in `about.civ`, the price in `gold`); or `CYBERCOP`, for two advances instead of gold: `about.advance` **and `about.offered`** are both wanted from the person.
+* Said besides: `NOCONTACT` and `ATWAR` (both name the civ asked about, `about.civ`), `HELLNOWEWONTGO`, `UNFORTUNATE` (the person agreed and has not enough gold), `MERCDECLARE`, `MERCBETRAY`, `MERCBETRAYALLY` (the enemy has heard of it: war with it, or the end of the alliance), `NOEXCHANGEMAD`, `NOEXCHANGEMEDIUM`, `NOEXCHANGENOW`, `NOEXCHANGEWONDER`, `EXCHANGEGIFT`, `EXCHANGEPETTY`.
 
 ## What is said
 
@@ -74,7 +80,7 @@ New words only: `audience`, `audience-choice`, and `Q TURN PERSON audience CIV A
 
 **CHANGELOG** (when the clients have it)
 
-> **Send an emissary.** Against the original's AI you can now begin a talk yourself: ask for peace, an alliance, tribute or that troops withdraw, end an alliance, or give an advance, gold or a unit.
+> **Send an emissary.** Against the original's AI you can now begin a talk yourself: ask for peace, an alliance, tribute or that troops withdraw, end an alliance, give an advance, gold or a unit, exchange knowledge, or pay for a war against another.
 
 **docs/evidence/README.md**
 
@@ -82,6 +88,6 @@ New words only: `audience`, `audience-choice`, and `Q TURN PERSON audience CIV A
 
 **docs/evidence/mutations/README.md** (all under `crates/engine/src/`)
 
-> Filter `native_audience`: `audience.json` (`native_ai/parley/audience.rs`): 34; `audience-talk.json` (`native_ai/parley.rs`): 10. Filter `an_audience`, `--test person_against_ai`: `audience-session.json` (`human/dispatch.rs`): 3; `audience-log.json` (`player.rs`): 1.
+> Filter `native_audience`: `audience.json` and `audience-proposals.json` (`native_ai/parley/audience.rs`): 34 and 25; `audience-exchange.json` (`native_ai/parley/whole.rs`): 2; `audience-talk.json` (`native_ai/parley.rs`): 10. Filter `an_audience`, `--test person_against_ai`: `audience-session.json` (`human/dispatch.rs`): 4; `audience-log.json` (`player.rs`): 1.
 
 **Changed pinned files**: `crates/engine/src/player.rs`, `human.rs`, `human/checkpoint.rs`; `crates/totui/src/client/mod.rs`.

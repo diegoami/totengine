@@ -257,6 +257,7 @@ fn replay_with(vectors: &'static str, kind: &str, rules: &Rules) -> BTreeMap<Str
                     AudienceChoice::Line(n) => n.into(),
                     AudienceChoice::Advance(_) => 1,
                     AudienceChoice::Gold(sum) => sum,
+                    AudienceChoice::Civ(civ) => civ.into(),
                     AudienceChoice::City(e) | AudienceChoice::Unit(e) => e.slot as i32,
                 });
                 let mut shown: Vec<i32> = shown.collect();
@@ -265,11 +266,7 @@ fn replay_with(vectors: &'static str, kind: &str, rules: &Rules) -> BTreeMap<Str
                 }
                 let (key, rest) = native.split_once('#').unwrap();
                 let (list, value) = rest.split_once('=').unwrap();
-                // Proposals are not offered yet.
                 let list: Vec<i32> = list.split(',').map(|n| n.parse().unwrap()).collect();
-                let list: Vec<i32> = (list.into_iter())
-                    .filter(|&n| (key, n) != ("DIPLOMACYMENU", 7))
-                    .collect();
                 if (key, &list) != (q.key, &shown) {
                     other_choices.push(format!("{native} but {} {shown:?}", q.key));
                     return None;

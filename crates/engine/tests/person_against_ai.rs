@@ -185,6 +185,7 @@ fn an_audience_is_saved_and_replayed() {
         assert_eq!(s.audience(2), Err(engine::human::NO_SUCH_TALKS));
         s.ask_corrections().unwrap();
         assert_eq!(s.audience(1), Err("this is the person's own civilization"));
+        assert_eq!(s.audience(2), Err(engine::human::NOBODY_HAS_MOVED));
         let mut pilot = Pilot::new(&rules(), 1, |_, id| id % 3 != 0);
         let (mut seen, mut sent) = (0, 0);
         while s.view().observation.turn <= turns {
@@ -252,7 +253,14 @@ fn an_audience_is_saved_and_replayed() {
         assert!(log.contains(" audience "), "seed {seed}");
     }
     eprintln!("{keys:?}\n{told:?}");
-    for key in ["DIPLOMACYMENU", "GIFTMENU", "MONEYGIFT", "MILITARYSOURCE"] {
+    for key in [
+        "DIPLOMACYMENU",
+        "GIFTMENU",
+        "MONEYGIFT",
+        "MILITARYSOURCE",
+        "FAVORMENU",
+        "MUSTATTACK",
+    ] {
         assert!(keys.contains_key(key), "{key}: {keys:?}");
     }
     for key in ["ACCEPT", "PATIENCE"] {

@@ -22,6 +22,11 @@ const MENU: [&str; 9] = [
     "We have a proposal...",
     "We offer you a present...",
 ];
+const PROPOSALS: [&str; 3] = [
+    "Nothing.",
+    "Let us exchange knowledge.",
+    "Declare war on our enemy...",
+];
 const GIFTS: [&str; 4] = ["Nothing.", "Knowledge", "Gold", "A military unit"];
 
 #[derive(Clone)]
@@ -87,6 +92,8 @@ impl Client {
         let asked = match (asked.trim().is_empty(), key) {
             (false, _) => asked,
             (true, "GIFTMENU") => "What shall we offer?".into(),
+            (true, "FAVORMENU") => "What do we propose?".into(),
+            (true, "MUSTATTACK") => "Whom shall they attack?".into(),
             (true, "TECHGIFT" | "TECHGIFT2") => named("Will you teach us %STRING1?"),
             (true, "MONEYGIFT") => "How much do you have in mind?".into(),
             _ => String::new(),
@@ -94,7 +101,10 @@ impl Client {
         if !asked.is_empty() {
             lines.extend(event_box_lines(&asked));
         }
-        if matches!(key, "DIPLOMACYMENU" | "GIFTMENU" | "MONEYGIFT") {
+        if matches!(
+            key,
+            "DIPLOMACYMENU" | "GIFTMENU" | "MONEYGIFT" | "MUSTATTACK"
+        ) {
             lines.push(format!("Our treasury has {gold} gold."));
         }
         let mut taught = 0;
@@ -107,7 +117,11 @@ impl Client {
                 }),
                 AudienceChoice::Line(n) => {
                     let n = usize::from(n);
-                    let ours: &[&str] = if key == "GIFTMENU" { &GIFTS } else { &MENU };
+                    let ours: &[&str] = match key {
+                        "GIFTMENU" => &GIFTS,
+                        "FAVORMENU" => &PROPOSALS,
+                        _ => &MENU,
+                    };
                     row(n).unwrap_or_else(|| ours.get(n).copied().unwrap_or("…").into())
                 }
                 AudienceChoice::Advance(_) => {
@@ -121,6 +135,7 @@ impl Client {
                     1..50 => format!("{sum} gold, nearly all that we have"),
                     _ => format!("{sum} gold"),
                 },
+                AudienceChoice::Civ(civ) => self.a_civ_to_fight(civ),
                 AudienceChoice::City(city) => self.city_and_its_units(city),
                 AudienceChoice::Unit(unit) => self.unit_to_give(unit),
             }
@@ -142,6 +157,15 @@ impl Client {
         let said = self.words_of(civ).into_iter();
         said.flat_map(|line| event_box_lines(line.strip_prefix(&speaker).unwrap_or(&line)))
             .collect()
+    }
+
+    /// How the person stands to it belongs to the choice: a war paid for can cost a treaty of one's own.
+    fn a_civ_to_fight(&self, civ: u8) -> String {
+        let v = self.view();
+        let mut contacts = v.iter().flat_map(|v| &v.contacts);
+        let known = contacts.find(|c| c.civilization == civ);
+        let how = known.map_or("not met", |c| super::minister::treaty(c));
+        format!("{} ({})", self.civ_words(civ).0, how.to_lowercase())
     }
 
     fn city_and_its_units(&self, city: Entity) -> String {

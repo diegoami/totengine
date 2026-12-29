@@ -1,0 +1,82 @@
+[
+ [
+  "more parts than ours, not as many",
+  "worth(p) >= worth(&civs[civ])",
+  "worth(p) > worth(&civs[civ])"
+ ],
+ [
+  "every part costs the same",
+  "i32::from(costs[k.div_ceil(2).min(MODULE)])",
+  "i32::from(costs[k * 0])"
+ ],
+ [
+  "a person's launch is no matter",
+  "    persons().any(|p| p.launched)\n        || persons()",
+  "    persons().any(|p| p.launched && p.gold < 0)\n        || persons()"
+ ],
+ [
+  "the race is open to all",
+  "    !scenario && (apollo || told & human_mask != 0)",
+  "    !scenario && (apollo || told != 0)"
+ ],
+ [
+  "ahead at fifteen years too",
+  "own.arrives - year < SOON",
+  "own.arrives - year <= SOON"
+ ],
+ [
+  "ahead of nobody",
+  "&& own.arrives < first;",
+  "&& own.arrives <= first;"
+ ],
+ [
+  "components before modules",
+  "        kind = [MODULE, COMPONENT]",
+  "        kind = [COMPONENT, MODULE]"
+ ],
+ [
+  "a rival who comes the same year",
+  "p.launched && p.arrives <= arrival",
+  "p.launched && p.arrives < arrival"
+ ],
+ [
+  "enough thrust is enough",
+  "there <= wanted;",
+  "there < wanted;"
+ ],
+ [
+  "a chance of forty is too small",
+  "chance < FAIR",
+  "chance <= FAIR"
+ ],
+ [
+  "seventy-five is good",
+  "    chance > GOOD",
+  "    chance >= GOOD"
+ ],
+ [
+  "to come at the same time",
+  "        return theirs > own.arrives;",
+  "        return theirs >= own.arrives;"
+ ],
+ [
+  "the last rival counts",
+  "map(|p| p.arrives).min();",
+  "map(|p| p.arrives).max();"
+ ],
+ [
+  "level three holds back too",
+  "    if difficulty >= 4 && computers()",
+  "    if difficulty >= 3 && computers()"
+ ],
+ [
+  "a poor person's ship",
+  "p.ship && p.gold >= RICH",
+  "p.ship && p.gold > RICH"
+ ],
+ [
+  "equal in rank",
+  "own.rank < p.rank",
+  "own.rank <= p.rank"
+ ]
+]

@@ -1,6 +1,6 @@
 # The prompt for the session that takes over
 
-Paste everything below the line into the new tool, in a clone of this repository.
+Paste everything below the line into the new tool, in a clone of this repository. Only the scenarios that were tested already, on your own computer: [PROMPT-local.md](PROMPT-local.md).
 
 ---
 

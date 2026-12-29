@@ -112,6 +112,9 @@ impl Client {
     /// World, Spaceship: the person's own ship, else the first there is.
     pub(super) fn open_ship(&mut self) -> Result<(), String> {
         let l = self.loaded.as_ref().ok_or("Start a game first")?;
+        if l.session.leaves_the_race_out() {
+            return Err("This game has no space race: nobody can build a spaceship.".into());
+        }
         if !l.session.has_ships() {
             return Err("This game has no spaceships.".into());
         }

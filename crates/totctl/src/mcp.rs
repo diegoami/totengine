@@ -1624,6 +1624,7 @@ fn choices_prop() -> Value {
             "climate": {"type": "integer", "minimum": -1, "maximum": 1},
             "temperature": {"type": "integer", "minimum": -1, "maximum": 1},
             "age": {"type": "integer", "minimum": -1, "maximum": 1},
+            "bloodlust": {"type": "boolean", "description": "true: no space race, nobody can build a spaceship"},
         },
         "additionalProperties": false,
     })
@@ -1907,7 +1908,7 @@ mod tests {
         let s = Server::new(vec![std::fs::canonicalize(&dir).unwrap()]);
         let rules = dir.join("Rules.txt").to_string_lossy().into_owned();
         let choices = json!({"barbarians": 2, "tribe": 9, "female": true,
-            "leader_name": "Ada", "climate": 1});
+            "leader_name": "Ada", "climate": 1, "bloodlust": true});
         let run = call(
             &s,
             "campaign_run",
@@ -1915,7 +1916,7 @@ mod tests {
         );
         let text = result_text(&run);
         assert!(
-            text.contains("barbarians=2 tribe=9 female=1 name=Ada climate=1"),
+            text.contains("barbarians=2 tribe=9 female=1 name=Ada climate=1 race=0"),
             "{text}"
         );
         // The agent plays the slot of its tribe (leader 9, slot 3).

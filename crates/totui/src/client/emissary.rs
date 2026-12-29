@@ -213,6 +213,62 @@ fn ours(key: &str) -> (&'static str, &'static str, &'static str) {
             "No, not interested.",
             "Yes, declare war on the %STRING1.",
         ),
+        "HOWDY" => ("We shall gladly speak with you.", "", ""),
+        "HOWDYPEACE" => ("It is always a pleasure to speak with friends.", "", ""),
+        "HOWDYALLY" => ("We are always glad to serve our allies.", "", ""),
+        "DOODY" => ("We hear you, but do not waste our time.", "", ""),
+        "DOODYALLY" => ("We hear you, our allies, but be brief.", "", ""),
+        "OUTAHERE" => ("You have wasted enough of our time. Be gone!", "", ""),
+        "OUTAHEREALLY" => ("We are sorry, but we cannot receive you at this time.", "", ""),
+        "PATIENCE" => ("We have no more time for you at present.", "", ""),
+        "PATIENCEALLY" => ("Forgive us, but other matters of state call us.", "", ""),
+        "PEACENOBETRAY" | "ALLIANCENOBETRAY" => {
+            ("We know what becomes of those who trust you.", "", "")
+        }
+        "PEACENODISLIKE" => ("No. We do not make peace with the likes of you.", "", ""),
+        "PEACENOPATIENCE" => ("We cannot bind ourselves for now.", "", ""),
+        "PEACENOWINNING" | "ALLIANCENOWINNING" => ("No. We will not serve your plans.", "", ""),
+        "ALLIANCENODISLIKE" => ("No. We do not wish to be seen with you.", "", ""),
+        "ALLIANCENOPATIENCE" => ("We have no time to discuss that now.", "", ""),
+        "ALLIANCENOSMALL" => ("No. You have nothing to offer us.", "", ""),
+        "ALLIANCENOTHANKS" => ("We can guard our borders ourselves.", "", ""),
+        "NOBETRAYWEAK" => (
+            "Those who sign treaties with you often meet with accidents. We decline.",
+            "",
+            "",
+        ),
+        "PERHAPSBYE" => ("Then your friendship is not worth much. Goodbye!", "", ""),
+        "PERHAPSTHANKSANYWAY" => ("We thank you for the present, but we shall not sign.", "", ""),
+        "PERHAPSSECRET0" | "PERHAPSSECRET1" => (
+            "Teach us %STRING3, and we agree.",
+            "We keep our knowledge.",
+            "Teach them %STRING3.",
+        ),
+        "PERHAPSTHROWIN0" | "PERHAPSTHROWIN1" => (
+            "Add %NUMBER0 gold, and we agree.",
+            "Not one coin.",
+            "Add %NUMBER0 gold.",
+        ),
+        "SELLTECH2" => (
+            "We have nothing to give away, but we could sell you %STRING1 for %NUMBER0 gold.",
+            "Never mind.",
+            "Pay %NUMBER0 gold.",
+        ),
+        "APOLOGIZE" => ("We are sorry. Our troops have left your land.", "", ""),
+        "NOVIOLATORS" => ("We have no troops in your land.", "", ""),
+        "GIVEMORE" | "GIVEMOREALLY" => ("Take %NUMBER0 gold as our present.", "", ""),
+        "GIVEMORECIV" | "EXCHANGEGIFT2" => ("As a sign of friendship we teach you %STRING1.", "", ""),
+        "SYMPATHY" => ("We feel for you, but there is nothing we can do.", "", ""),
+        "FEEBLE" => ("Your threats do not move us.", "", ""),
+        "FEEBLEALLY" => ("Do not press your luck, friend.", "", ""),
+        "TAUNTALLY" => ("Your greed disgusts us. This alliance is over!", "", ""),
+        "CANCELALLY" => ("Then our alliance is over. We shall remember this day.", "", ""),
+        "KNOWNO" => ("Hah! You know nothing that we want.", "", ""),
+        "WASTING" => ("Then do not waste our time!", "", ""),
+        "ACCEPT" => ("We accept your present with thanks.", "", ""),
+        "MILITARYNONE" => ("No unit that could be given stands in this city.", "", ""),
+        "MILITARYNO" => ("Our armies have no need of your old equipment.", "", ""),
+        "BREAKTHROUGH" => ("The present has led to a breakthrough in %STRING1 science!", "", ""),
         _ => ("", "", ""),
     }
 }
@@ -242,7 +298,9 @@ const YES_FIRST: [&str; 6] = [
 ];
 
 /// Boxes in which one of the person's own ministers speaks.
-const MINISTERS: [&str; 15] = [
+const MINISTERS: [&str; 17] = [
+    "BREAKTHROUGH",
+    "MILITARYNONE",
     "ACTIVATEALLY",
     "CANCELALLIANCE0",
     "LEARNED",
@@ -286,6 +344,9 @@ impl Client {
         let (advance, offered) = (taught(about.advance), taught(about.offered));
         let allied = self.allied_with(civ);
         let own = session.map(|s| s.adjective()).unwrap_or_default();
+        let ours_all = self.view().map(|v| v.observation.civ);
+        let ours_all = ours_all.and_then(|me| session.map(|s| s.names_of(me).plural));
+        let ours_all = ours_all.unwrap_or_default();
         let gold = gold.to_string();
         let (him, he) = if names.female {
             ("her", "she")
@@ -314,6 +375,12 @@ impl Client {
             ],
             "PERHAPSSOLIDARITY" => ["", "", "", "", &third.plural],
             "ALLIANCE" => ["", &names.adjective, &own, "", ""],
+            "HOWDY" | "HOWDYPEACE" | "HOWDYALLY" | "DOODYALLY" => ["", "", &ours_all, "", ""],
+            "ALLIANCENODISLIKE" | "ALLIANCENOWINNING" | "KNOWNO" => ["", &own, "", "", ""],
+            "ALLIANCENOTHANKS" => ["", "", &names.adjective, "", ""],
+            "ACCEPT" | "MILITARYNO" | "BREAKTHROUGH" => ["", &names.adjective, "", "", ""],
+            "GIVEMORECIV" | "EXCHANGEGIFT2" | "SELLTECH2" => ["", &advance, "", "", ""],
+            "PERHAPSSECRET0" | "PERHAPSSECRET1" => ["", &own, "", &advance, ""],
             "CANCELALLIANCE0" => ["", &third.plural, &third.adjective, "", ""],
             "EMISSARYFORCE" => ["", &names.adjective, "", "", ""],
             "HELPME" | "HELPME2" | "HELPMEINSTEAD" | "HELPMEINSTEAD2" => {
@@ -400,6 +467,30 @@ impl Client {
         })
     }
 
+    /// What the civ or a minister of the person's said since the last look. The other news waits.
+    pub(super) fn said_by(&mut self, civ: u8) -> Vec<String> {
+        let said = self.words_of(civ).into_iter();
+        said.flat_map(|line| event_box_lines(&line)).collect()
+    }
+
+    /// The same, each piece as a whole.
+    pub(super) fn words_of(&mut self, civ: u8) -> Vec<String> {
+        if let Some(v) = self.view() {
+            self.hear_dispatches(&v);
+        }
+        let mut text: Vec<String> = Vec::new();
+        let mut rest = Vec::new();
+        for (who, lines) in std::mem::take(&mut self.dispatches) {
+            if who == Some(civ) {
+                text.push(lines);
+            } else {
+                rest.push((who, lines));
+            }
+        }
+        self.dispatches = rest;
+        text
+    }
+
     /// The emissary's question. What he or a minister said just before stands above it.
     pub(super) fn open_emissary(
         &mut self,
@@ -409,9 +500,6 @@ impl Client {
         gold: i32,
         about: About,
     ) {
-        if let Some(v) = self.view() {
-            self.hear_dispatches(&v);
-        }
         if key == "LEARN" {
             // A question for each advance to the engine, a list to the person.
             let items: Vec<u8> = (0..100).filter(|t| about.rows >> t & 1 != 0).collect();
@@ -423,17 +511,7 @@ impl Client {
             return;
         }
         let words = self.words(civ, key, gold, about);
-        let mut text: Vec<String> = Vec::new();
-        // Of the news that waits only this civ's own words belong here.
-        let mut rest = Vec::new();
-        for (who, lines) in std::mem::take(&mut self.dispatches) {
-            if who == Some(civ) {
-                text.extend(event_box_lines(&lines));
-            } else {
-                rest.push((who, lines));
-            }
-        }
-        self.dispatches = rest;
+        let mut text = self.said_by(civ);
         text.extend(event_box_lines(&one_line(&words.text)));
         self.city_open = false;
         self.moving = false;
@@ -491,8 +569,7 @@ impl Client {
                 self.advancing = true;
                 self.status = "Opponents playing".into();
             }
-            Some(v) if v.decision.is_some() => self.required(),
-            _ => {}
+            _ => self.go_on_with_the_talk(),
         }
         answered
     }

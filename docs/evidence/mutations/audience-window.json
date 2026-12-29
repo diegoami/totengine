@@ -1,0 +1,8 @@
+[
+ ["the menu's lines are lost", "\"DIPLOMACYMENU\" => (Vec::new(), native.text),", "\"DIPLOMACYMENU\" => (Vec::new(), native.options),"],
+ ["the second advance has the first's name", ".replace(\"%STRING2\", name(1))", ".replace(\"%STRING2\", name(0))"],
+ ["all the gold is not called so", "0 => format!(\"{sum} gold, all that we have\"),", ""],
+ ["the pages begin anew", "let first = self.page * ROWS;", "let first = 0;"],
+ ["every line says goodbye", "self.order(Command::AnswerAudience { decision, choice })", "self.order(Command::AnswerAudience { decision, choice: 0 })"],
+ ["nothing is said at the end", "        self.open(Modal::Reading(reading));", "        let _ = reading;"]
+]

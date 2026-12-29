@@ -423,6 +423,10 @@ impl Command {
             Self::AnswerEmissary { decision, yes } => {
                 format!("emissary {decision} {}", if yes { "yes" } else { "no" })
             }
+            Self::Audience { civ } => format!("audience {civ}"),
+            Self::AnswerAudience { decision, choice } => {
+                format!("audience-choice {decision} {choice}")
+            }
             Self::LongMove { unit, go_on } => format!(
                 "long-move {} {} {}",
                 unit.slot,
@@ -692,6 +696,13 @@ impl Command {
             ["emissary", id, answer @ ("yes" | "no")] => Some(Self::AnswerEmissary {
                 decision: id.parse().ok()?,
                 yes: *answer == "yes",
+            }),
+            ["audience", civ] => Some(Self::Audience {
+                civ: civ.parse().ok()?,
+            }),
+            ["audience-choice", id, choice] => Some(Self::AnswerAudience {
+                decision: id.parse().ok()?,
+                choice: choice.parse().ok()?,
             }),
             ["long-move", slot, id, answer @ ("yes" | "no")] => Some(Self::LongMove {
                 unit: Entity {

@@ -1,0 +1,172 @@
+[
+ [
+  "withdrawal for allies too",
+  "(WITHDRAW, peace && word & SIGNED == 0)",
+  "(WITHDRAW, word & PEACE != 0 && word & SIGNED == 0)"
+ ],
+ [
+  "a republic asks for tribute",
+  "(TRIBUTE, !ally && !republic)",
+  "(TRIBUTE, !ally)"
+ ],
+ [
+  "patience holds one more",
+  "if i32::from(*self.patience()) >= self.endurance() {",
+  "if i32::from(*self.patience()) > self.endurance() {"
+ ],
+ [
+  "the enemy's strength",
+  "            3 * mine / 2\n",
+  "            mine / 2\n"
+ ],
+ [
+  "alliance on the lowest level",
+  "        wants |= self.w.difficulty == 0;\n",
+  ""
+ ],
+ [
+  "trust for an alliance",
+  "if self.w.difficulty == 0 { 4 } else { 2 }",
+  "if self.w.difficulty == 0 { 4 } else { 3 }"
+ ],
+ [
+  "one to stand against, early",
+  "&& self.turn() >= 100",
+  "&& self.turn() >= 90"
+ ],
+ [
+  "the strongest is one to stand against",
+  "self.rank(self.s.third as u8) != 7",
+  "self.rank(self.s.third as u8) != 9"
+ ],
+ [
+  "trust for peace",
+  "if self.w.difficulty == 0 { 6 } else { 4 }",
+  "if self.w.difficulty == 0 { 6 } else { 5 }"
+ ],
+ [
+  "no protection by a wonder",
+  "        why.wonder = self.w.protected(self.rules, person);\n",
+  ""
+ ],
+ [
+  "the friend's gold",
+  "        let promises = 2 * self.betrayals();",
+  "        let promises = self.betrayals();"
+ ],
+ [
+  "the weaker asks for no more",
+  "        if mine < theirs {\n            gold *= 2;\n        }\n",
+  ""
+ ],
+ [
+  "a secret is worth less",
+  "self.like_less(-2 * worth);",
+  "self.like_less(-worth);"
+ ],
+ [
+  "solidarity costs no patience",
+  "        *self.patience() += 1;\n        self.say(if paid {",
+  "        self.say(if paid {"
+ ],
+ [
+  "a tribute costs one of patience",
+  "*self.patience() = self.endurance() as i8;",
+  "*self.patience() += 1;"
+ ],
+ [
+  "money after seven turns",
+  "        if passed < 8 {",
+  "        if passed < 7 {"
+ ],
+ [
+  "the full sum after fifteen",
+  "        if passed < 16 {",
+  "        if passed < 15 {"
+ ],
+ [
+  "the full sum without a peace",
+  "        if word & PEACE == 0 {\n            gold /= 2;\n        }\n",
+  ""
+ ],
+ [
+  "a tribute is liked",
+  "            _ => 10,",
+  "            _ => 0,"
+ ],
+ [
+  "three squares off",
+  "self.w.squares_between(at, c) > 2",
+  "self.w.squares_between(at, c) > 3"
+ ],
+ [
+  "envoys withdraw",
+  "unwrap_or(0) > 5",
+  "unwrap_or(0) > 6"
+ ],
+ [
+  "an ally gives sooner",
+  "known + 6 - civilization",
+  "known + 7 - civilization"
+ ],
+ [
+  "the money goes to the civ",
+  "            self.w.treasury[usize::from(person)] -= price;\n",
+  "            self.pay(person, civ, price);\n"
+ ],
+ [
+  "a price for all",
+  "price = 10 * (price / (knowers - 1).max(1));",
+  "price = 10 * price;"
+ ],
+ [
+  "the end of an alliance is no betrayal",
+  "*betrayals = betrayals.wrapping_add(1);",
+  "let _ = betrayals;"
+ ],
+ [
+  "presents give the same patience each",
+  "        *gifts += 1;\n",
+  ""
+ ],
+ [
+  "presents give less patience",
+  "*self.patience() -= *gifts + 2;",
+  "*self.patience() -= *gifts + 1;"
+ ],
+ [
+  "the lesser advance by its worth",
+  "if given == wanted { 4 } else { 2 }",
+  "if given == wanted { 4 } else { 4 }"
+ ],
+ [
+  "gold is worth less",
+  "3 * favour(sum) / 2",
+  "favour(sum)"
+ ],
+ [
+  "a unit is worth its cost",
+  "let cost = 3 * self",
+  "let cost = self"
+ ],
+ [
+  "units out of use are taken",
+  "if obsolete >= 0 && self",
+  "if obsolete >= 99 && self"
+ ],
+ [
+  "ten in a list",
+  "const MOST_IN_LIST: usize = 9;",
+  "const MOST_IN_LIST: usize = 10;"
+ ],
+ [
+  "the first advance is a step",
+  "step.filter(|&row| row > 0)",
+  "step.filter(|_| true)"
+ ],
+ [
+  "the unit keeps its home",
+  "        given.home = crate::NO_HOME;\n",
+  ""
+ ]
+]

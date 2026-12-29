@@ -1,0 +1,17 @@
+[
+ [
+  "any choice will do",
+  "                if choice >= choices.len() {",
+  "                if choice > 99 + choices.len() {"
+ ],
+ [
+  "with older talks too",
+  "            || !world.talks_whole()\n",
+  ""
+ ],
+ [
+  "the open question is no matter",
+  "        if self.decision.is_some() || world.talk_is_due() {",
+  "        if world.talk_is_due() && false {"
+ ]
+]

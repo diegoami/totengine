@@ -114,6 +114,10 @@ class Original(person_talks.Original):
         self.moved.add(unit)
         self.back(0)
 
+    def _asked(self, key):
+        """The answer to a box with more than two, and how it is written; None for the others."""
+        return None
+
     def _named(self, key):
         """The third civ and the advance the box names."""
         frame = lambda at: self.read(self.cpu.reg_read(self.bp) - at, "<i")
@@ -130,6 +134,8 @@ class Original(person_talks.Original):
         esp = self.cpu.reg_read(self.sp)
         key = self.string(struct.unpack("<I", self.cpu.mem_read(esp, 4))[0])
         said, value = key + self._named(key), 0
+        if (more := self._asked(key)) is not None:
+            value, said = more
         if key.startswith(PRICED):
             said += f":{self.number}"
         if key in YES:

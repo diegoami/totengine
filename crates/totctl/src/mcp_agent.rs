@@ -663,6 +663,10 @@ fn decision_json(decision: &Decision, rules: &tot_kit::Rules) -> Value {
         } => json!({
             "type": "emissary", "decision": id, "civilization": civ, "box": key, "gold": gold,
         }),
+        // Nor can it begin an audience.
+        Decision::Audience { id, civ, key, .. } => json!({
+            "type": "audience", "decision": id, "civilization": civ, "box": key,
+        }),
     }
 }
 

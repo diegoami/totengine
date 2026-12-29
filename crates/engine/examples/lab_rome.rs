@@ -1078,6 +1078,10 @@ impl Player<'_> {
                 }
             }
             // Peace is worth a little gold.
+            Decision::Audience { id, .. } => Command::AnswerAudience {
+                decision: id,
+                choice: 0,
+            },
             Decision::Emissary { id, gold, .. } => Command::AnswerEmissary {
                 decision: id,
                 yes: self.strategy != Strategy::EndTurn

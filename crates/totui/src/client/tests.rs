@@ -1,4 +1,5 @@
 mod asking;
+mod audience;
 mod emissary;
 mod facts;
 mod jump;
@@ -7168,7 +7169,7 @@ fn peace_proposal_can_go_back_and_resume_to_the_same_result() {
         ready(&mut c);
         research(&mut c);
         key(&mut c, "F3");
-        button(&mut c, "Talk");
+        button(&mut c, "Offer Peace");
         button(&mut c, "Review peace proposal");
         key(&mut c, "Escape");
         assert!(matches!(

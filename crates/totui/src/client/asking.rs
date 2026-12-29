@@ -21,12 +21,14 @@ struct Asking {
     lines: Vec<Vec<Part>>,
     /// So many answers to choose from stand below each other under the words.
     choices: usize,
+    /// Buttons stand below them.
+    foot: bool,
 }
 
 impl Asking {
     fn height(&self) -> f64 {
         let words = LINE * self.lines.len() as f64 + CHOICE_H * self.choices as f64;
-        TITLE_H + words + 14. + BUTTON_H + EDGE
+        TITLE_H + words + if self.foot { 14. + BUTTON_H } else { 0. } + EDGE
     }
 }
 
@@ -50,6 +52,7 @@ impl Client {
                     | Modal::Crossing { .. }
                     | Modal::Transporter { .. }
                     | Modal::Ship(_)
+                    | Modal::Audience(_)
                     | Modal::NewGame
                     | Modal::Quit
             )
@@ -62,7 +65,12 @@ impl Client {
             && !self.closed
             && matches!(
                 self.modal,
-                Some(Modal::LongMove { .. } | Modal::Ransom { .. } | Modal::Emissary { .. })
+                Some(
+                    Modal::LongMove { .. }
+                        | Modal::Ransom { .. }
+                        | Modal::Emissary { .. }
+                        | Modal::Audience(_)
+                )
             )
             || matches!(&self.modal, Some(Modal::Ship(asked)) if asked.decision().is_some())
     }
@@ -107,6 +115,7 @@ impl Client {
                 )
             }
             Modal::Ship(asked) => (&asked.title, asked.lines.clone()),
+            Modal::Audience(asked) => (&asked.title, asked.lines.clone()),
             Modal::Transporter { unit, .. } => {
                 let who = self.unit_label(unit.slot).unwrap_or_default();
                 (
@@ -145,12 +154,14 @@ impl Client {
             Some(Modal::Crossing { ways, .. }) => ways.iter().filter(|w| w.1).count(),
             Some(Modal::Transporter { entries, .. }) => entries.len(),
             Some(Modal::Ship(asked)) => asked.entries.len(),
+            Some(Modal::Audience(asked)) => asked.rows(self.page),
             _ => 0,
         };
         Some(Asking {
             title,
             lines,
             choices,
+            foot: !matches!(&self.modal, Some(Modal::Audience(asked)) if asked.pages() == 1),
         })
     }
 
@@ -259,7 +270,7 @@ impl Client {
             _ => false,
         };
         let (chosen, all): (Vec<Button>, _) =
-            (all.into_iter()).partition(|b| matches!(b.action, Action::Choose(_)));
+            (all.into_iter()).partition(|b| matches!(b.action, Action::Choose(_) | Action::Say(_)));
         let mut answers: Vec<Button> = (all.into_iter())
             .filter(|b| match b.action {
                 Action::Accept | Action::Page(_) => true,

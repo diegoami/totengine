@@ -680,8 +680,14 @@ takes its place, the ship is lost.
 The first ship to reach Alpha Centauri ends the game; you may play on.
 Its colonists count in the score by the ship's chance. In some scenarios,
 The Lost Colony among them, something else happens on arrival and the game
-goes on. The computer players build no ships yet. Games begun with an older
-version have no spaceships.
+goes on.
+
+The original's AI (`original-units-1`) builds a spaceship too. It launches when
+a part is finished and its ship is good enough, or would arrive before
+yours. While your ship is ahead of its own it learns faster, spends more gold
+on parts and is harder to talk to; on the two highest levels a launch of yours
+turns the computer players against you. The other opponents build no ships.
+Games begun with an older version have none, or only yours.
 
 ### Questions and boxes
 
@@ -1106,7 +1112,8 @@ missing or partial:
 - Building teleporters, and fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.
-- Spaceships of the computer players, and a game without the space race.
+- Spaceships of the opponents other than the original's AI, and a new game
+  without the space race.
 - Native victory handling; passages between maps that units build.
 
 A required but unsupported phase stops with a clear message and can

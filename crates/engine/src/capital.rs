@@ -100,7 +100,13 @@ impl WorldState {
     /// The engine's answers for what the world does not hold: a human victim accepts the
     /// purchase of the new Palace, no network game and no flagged civ; the civil war runs.
     pub(crate) fn capture_context(&self, victim: u8) -> CaptureContext {
+        let ships = |has: fn(&Self, u8) -> bool| {
+            let has = (1..8).filter(|&c| self.computers_have_ships() && has(self, c));
+            has.fold(0, |mask, civ| mask | 1 << civ)
+        };
         CaptureContext {
+            flag1: ships(Self::ship_begun),
+            flag2: ships(Self::ship_launched),
             active: victim,
             accept: true,
             no_civil_war: true,

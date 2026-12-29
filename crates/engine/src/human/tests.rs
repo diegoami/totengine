@@ -4075,7 +4075,8 @@ fn a_new_game_follows_the_rules_its_scenario_asks_totpp_for() {
         | crate::losses::SHIP_TAKES_ALL
         | crate::treasury::UNTAXED_BARBARIANS
         | crate::happiness::MOOD_AS_ORIGINAL
-        | crate::spaceship::SPACESHIP;
+        | crate::spaceship::SPACESHIP
+        | crate::spaceship::COMPUTERS_SHIPS;
     for (rows, unwanted, written) in [
         ("NoStackKills, 1", 0, PLAIN | SCENARIO_RULES | UNASKED),
         ("NoStackKills, 1", crate::totpp::ALL_PARTS, PLAIN),

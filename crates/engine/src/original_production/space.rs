@@ -17,8 +17,8 @@ pub const COMPONENT: usize = 1;
 pub const MODULE: usize = 2;
 /// The kinds of parts in each: structurals; propulsion, fuel; habitation, life support, solar panels.
 const KINDS: [std::ops::Range<usize>; 3] = [0..1, 1..3, 3..6];
-/// The most of each group (`0x5517ba`).
-const LIMITS: [i32; 3] = [39, 16, 12];
+/// The most components a ship has (`0x5517ba`). The limits of the other groups change nothing: no frame carries more.
+const COMPONENTS: i32 = 16;
 /// Years within which a ship is as good as there.
 const SOON: i32 = 15;
 
@@ -70,7 +70,7 @@ impl Plan {
     /// `0x553a60`: the civ may build one. The first of a group it may have even without room for it.
     fn may(&self, group: usize) -> bool {
         let there = self.there(group);
-        (there == 0 || there < self.room(group)) && there < LIMITS[group] && self.knows[group]
+        (there == 0 || there < self.room(group)) && self.knows[group]
     }
 
     /// The part to build next if `asked` is thought of; `persons` are the ships of the people. The chooser asks for
@@ -95,7 +95,7 @@ impl Plan {
         let mut rivals = persons.iter();
         let chased = group == STRUCTURAL
             && rivals.any(|p| p.launched && p.arrives <= self.arrival)
-            && self.there(COMPONENT) < LIMITS[COMPONENT]
+            && self.there(COMPONENT) < COMPONENTS
             && self.knows[COMPONENT];
         if chased && (1..3).any(|k| self.parts[k] <= self.carried[k]) {
             NextPart::Group(COMPONENT)

@@ -1,0 +1,17 @@
+[
+ [
+  "the fourth level too",
+  "self.ship_launched(civ) && self.difficulty >= 4",
+  "self.ship_launched(civ) && self.difficulty >= 3"
+ ],
+ [
+  "in older games",
+  "if self.computers_have_ships() && self.ship_launched(civ)",
+  "if self.ship_launched(civ)"
+ ],
+ [
+  "ships on the ground",
+  "self.ship_launched(civ) && self.difficulty",
+  "self.ship_begun(civ) && self.difficulty"
+ ]
+]

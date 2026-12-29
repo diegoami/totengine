@@ -443,7 +443,7 @@ impl WorldState {
     }
 
     /// `0x527bce..0x5283bd`: two civs at peace look for a third to stand against together.
-    fn ally_or_part(&mut self, rules: &Rules, a: u8, b: u8, talks: &mut Talks) {
+    pub(super) fn ally_or_part(&mut self, rules: &Rules, a: u8, b: u8, talks: &mut Talks) {
         let allied = self.word(a, b) & ALLIANCE != 0;
         // The strongest civ and one of the stronger half need nobody, nor each other.
         let content = [(a, b), (b, a)]
@@ -495,7 +495,8 @@ impl WorldState {
                 declared |= self.join_war(b, target, a, talks.rand);
             }
             // `0x528227` asks for the first civ's war with the person again, not for the second's.
-            if person && !declared && self.word(a, target) & WAR == 0 {
+            let flying = self.computers_have_ships() && self.ship_launched(target);
+            if person && !flying && !declared && self.word(a, target) & WAR == 0 {
                 self.treaty_set(a, target, AGENDA);
                 self.treaty_set(b, target, AGENDA);
             }

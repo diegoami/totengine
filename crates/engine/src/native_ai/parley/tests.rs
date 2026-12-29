@@ -10,6 +10,9 @@ const STAGED_TALKS: &str = include_str!("../../../../../docs/evidence/staged-tal
 /// The whole talks (`tools/whole_talks_check.py`).
 const WHOLE: &str = include_str!("../../../../../docs/evidence/whole-talks-vectors.txt");
 
+/// Two parts where civs have spaceships (`--ships`).
+const WITH_SHIPS: &str = include_str!("../../../../../docs/evidence/ship-talks-vectors.txt");
+
 const STORED: usize = 10;
 
 fn fields(text: &'static str) -> Fields<'static> {
@@ -62,6 +65,14 @@ fn scene(base: &WorldState, f: &Fields) -> WorldState {
         (unit.x, unit.y, unit.owner) = (row[0] as u16, row[1] as u16, row[2] as u8);
         unit.id = i as u32 + 1;
         w.units.push(unit);
+    }
+    if f.contains_key("ships") {
+        w.corrections = crate::spaceship::SPACESHIP | crate::spaceship::COMPUTERS_SHIPS;
+        for (c, row) in rows(f, "ships").iter().enumerate() {
+            let ship = &mut w.ai_state.ships[c];
+            (ship.flags, ship.arrival) = (row[0] as u8, row[1] as i16);
+            ship.parts = std::array::from_fn(|k| row[2 + k] as i16);
+        }
     }
     if f.contains_key("groups") {
         w.corrections = whole::TALKS;
@@ -119,7 +130,7 @@ fn more(before: &WorldState, after: &WorldState) -> Vec<(&'static str, String)> 
             moves.push(format!("{i}.0:{},{}", unit.x, unit.y));
         }
     }
-    if before.corrections != 0 {
+    if before.corrections & whole::TALKS != 0 {
         for a in 0..8 {
             let now = after.ai_state.reputation[a];
             if now != before.ai_state.reputation[a] {
@@ -160,7 +171,11 @@ fn replay(kind: &str) -> BTreeMap<String, usize> {
 }
 
 fn replay_of(vectors: &'static str, kind: &str) -> BTreeMap<String, usize> {
-    let (base, rules) = (boot(), rules());
+    replay_with(vectors, kind, &rules())
+}
+
+fn replay_with(vectors: &'static str, kind: &str, rules: &Rules) -> BTreeMap<String, usize> {
+    let base = boot();
     let (mut wrong, mut seen) = (Vec::new(), BTreeMap::new());
     let of_kind = |l: &&str| l.split(' ').next() == Some(kind);
     for (index, line) in vectors.lines().filter(of_kind).enumerate() {
@@ -193,7 +208,7 @@ fn replay_of(vectors: &'static str, kind: &str) -> BTreeMap<String, usize> {
             said: Vec::new(),
         };
         let done = if kind == "drift" {
-            w.drift_of_attitude(&rules, civ, person);
+            w.drift_of_attitude(rules, civ, person);
             Ok(())
         } else if kind == "leader" {
             w.turn_against_the_leader(&mut || (table.draw)(0, 0x7fff));
@@ -201,7 +216,7 @@ fn replay_of(vectors: &'static str, kind: &str) -> BTreeMap<String, usize> {
         } else if kind == "weigh" {
             let mut parley = Parley {
                 w: &mut w,
-                rules: &rules,
+                rules,
                 person,
                 civ,
                 table: &mut table,
@@ -218,12 +233,12 @@ fn replay_of(vectors: &'static str, kind: &str) -> BTreeMap<String, usize> {
             found = Some(numbers.map(|n: i32| n.to_string()).join(","));
             Ok(())
         } else if kind == "demand" {
-            w.hold_demand(&rules, person, civ, &mut table)
+            w.hold_demand(rules, person, civ, &mut table)
         } else if kind == "plea" {
             let enemy = num(&f, "enemy") as u8;
-            w.hold_plea(&rules, person, civ, enemy, &mut table)
+            w.hold_plea(rules, person, civ, enemy, &mut table)
         } else {
-            w.hold_talk(&rules, person, civ, &mut table)
+            w.hold_talk(rules, person, civ, &mut table)
         };
         // Told by other routines than those whose boxes the probes record.
         let elsewhere = ["AMBASSADORS", "LEARNED", "ACTIVATEALLY"];
@@ -287,6 +302,15 @@ fn native_against_the_leader_vectors() {
             && seen["attitudes"] > 100,
         "{seen:?}"
     );
+}
+
+/// The round's close and the talks where civs have spaceships.
+#[test]
+fn native_ship_talks_vectors() {
+    let seen = replay_with(WITH_SHIPS, "leader", &rules());
+    assert_eq!(seen["contexts"], 600, "{seen:?}");
+    let seen = replay_with(WITH_SHIPS, "window", &rules());
+    assert_eq!(seen["contexts"], 600, "{seen:?}");
 }
 
 #[test]

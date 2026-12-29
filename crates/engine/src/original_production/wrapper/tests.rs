@@ -346,13 +346,14 @@ fn native_production_wrapper_chooser_errors_do_not_change_caller_state() {
     assert_eq!(cities[0].shields, 17);
     // The parts of a ship are items like others; the chooser says whether there are any.
     assert_eq!(Production::from_code(-36).unwrap().code(), -36);
-    for (answer, refusal) in [(-39 - 29, Refusal::InvalidProduction(-68))] {
+    let refusal = Refusal::InvalidProduction(-68);
+    {
         let error = wrap(
             &input,
             Request::Choose,
             |queued| {
                 assert_eq!(queued[3], 255);
-                Ok::<_, ()>(Some(answer))
+                Ok::<_, ()>(Some(-68))
             },
             |_, _| unreachable!(),
         );

@@ -30,14 +30,9 @@
   "(there < self.room(group))"
  ],
  [
-  "no limit",
-  "there < LIMITS[group] && self.knows[group]",
-  "there < 99 && self.knows[group]"
- ],
- [
   "without the advance",
-  "there < LIMITS[group] && self.knows[group]",
-  "there < LIMITS[group]"
+  " && self.knows[group]\n",
+  "\n"
  ],
  [
   "ahead makes no difference",
@@ -56,7 +51,7 @@
  ],
  [
   "a seventeenth component",
-  "            && self.there(COMPONENT) < LIMITS[COMPONENT]\n",
+  "            && self.there(COMPONENT) < COMPONENTS\n",
   ""
  ],
  [

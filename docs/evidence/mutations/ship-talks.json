@@ -1,0 +1,47 @@
+[
+ [
+  "the round's close on the fourth level",
+  "ships && self.difficulty >= 4 &&",
+  "ships && self.difficulty >= 3 &&"
+ ],
+ [
+  "the first person under way",
+  "flying.max().or(",
+  "flying.min().or("
+ ],
+ [
+  "the leader before the ship",
+  "let Some(person) = flying.max().or(leads.then_some(leader)) else {",
+  "let Some(person) = leads.then_some(leader).or(flying.max()) else {"
+ ],
+ [
+  "an ally with a ship keeps the treaty",
+  "if own && self.difficulty > 3 {",
+  "if false && own && self.difficulty > 3 {"
+ ],
+ [
+  "an ally without a ship ends it",
+  "if own && self.difficulty > 3 {",
+  "if self.difficulty > 3 {"
+ ],
+ [
+  "a ship of its own does not end a peace",
+  "<= i32::from(self.difficulty) || own {",
+  "<= i32::from(self.difficulty) {"
+ ],
+ [
+  "a person's flight is not enough in a talk",
+  "let race = flying || self.w",
+  "let race = flying && false || self.w"
+ ],
+ [
+  "a flight on level four",
+  "            && difficulty >= 4\n",
+  "            && difficulty >= 3\n"
+ ],
+ [
+  "the old fear",
+  "            return self.fears_a_ship(rules, civ);",
+  "            let _ = rules;"
+ ]
+]

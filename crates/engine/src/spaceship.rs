@@ -15,8 +15,11 @@ use tot_kit::{Rules, SavedShip};
 use crate::WorldState;
 
 /// The correction ([`WorldState::corrections`]) by which a person may build a ship and ships arrive. Older games have
-/// none, whatever their files say. That computers choose to build one will be a correction of its own.
+/// none, whatever their files say.
 pub(crate) const SPACESHIP: u64 = 4_294_967_296;
+/// The correction by which computers that play as the original build and launch ships, and fear those of the people
+/// ([`crate::native_ai`]). It says nothing without [`SPACESHIP`].
+pub(crate) const COMPUTERS_SHIPS: u64 = 8_589_934_592;
 
 pub const LIMITS: [i16; 6] = [39, 8, 8, 4, 4, 4];
 const MASSES: [i32; 6] = [1, 4, 4, 16, 16, 16];
@@ -205,7 +208,7 @@ impl WorldState {
     }
 
     /// The shields of all the parts a civ has, by their kinds' prices in the rules.
-    fn ship_worth(&self, rules: &Rules, civ: u8) -> i32 {
+    pub(crate) fn ship_worth(&self, rules: &Rules, civ: u8) -> i32 {
         let parts = self.ship(civ).parts.iter().enumerate();
         let price = |kind: usize| {
             let row = ROWS[kind.div_ceil(2).min(2)];
@@ -514,7 +517,7 @@ impl WorldState {
 const ALLIANCE: u32 = 8;
 /// The bit of [`WorldState::game_flags`] that leaves the race out.
 const NO_RACE: u16 = 0x80;
-const APOLLO: usize = 25;
+pub(crate) const APOLLO: usize = 25;
 /// Bits of the word `0x607640`.
 const RACE_IS_OVER: u16 = 2;
 const SCENARIO: u16 = 0x80;

@@ -194,6 +194,15 @@ def context(rng):
                     c["soldiers"].append([*place, civ])
     c["kinds"] = [rng.choice((rng.randrange(48), rng.randrange(48), *UNTIL)) if rng.random() < 0.9 else 2 for _ in range(200)]
     c["sea"] = [u[:2] for u in c["soldiers"] if rng.random() < 0.1 and all(city[:2] != u[:2] for city in c["cities"])]
+    # What only the price and the refusal of a war ask for: bribes, and a person it has just reason enough to doubt.
+    hire = random.Random(f"hire {c['seed']}")
+    for third in range(1, 8):
+        for a, b in ((third, person), (person, third)):
+            if third not in (person, civ) and hire.random() < 0.3:
+                c["treaties"][a][b] |= 0x20000
+    if hire.random() < 0.2:
+        c["treaties"][civ][person] |= 0x10
+        c["reputations"][person], c["pair"][civ][person] = hire.choice((2, 3, 4, 5, 6, 7)), 0
     return c, person, civ
 
 
@@ -209,6 +218,7 @@ def put_units(o, c):
         at = UNIT + 40 * i
         o.write(at + 8, c["kinds"][i], "<B")
         o.write(at + 17, 3, "<B")
+        o.write(at + 18, i % 3, "<B")     # at home in one of the first cities
         place = tuple(struct.unpack("<hh", o.cpu.mem_read(at, 4)))
         if place in heads:
             o.write(at + 28, heads[place], "<h")
@@ -323,7 +333,7 @@ def main():
                   (f" {chosen.split('=')[1]}" if key in ("DIPLOMACYMENU", *LISTS) else "")] += 1
     body = ("# kind inputs -> changes, the random numbers drawn and the boxes in order (tools/audience_check.py). The format is that of\n"
             "# whole-talks-vectors.txt; kinds are the units' types, those of the cities' garrisons behind the soldiers'; sea the ocean tiles; units\n"
-            "# x,y,owner,orders,home; counts how many units of a type a civ has; a choice is KEY#SHOWN,..=CHOSEN.\n" + "\n".join(lines) + "\n")
+            "# x,y,owner,orders,home (before: its number modulo 3); counts how many units of a type a civ has; a choice is KEY#SHOWN,..=CHOSEN.\n" + "\n".join(lines) + "\n")
     binary = (Path(os.environ["CIVTOT_HOME"]) / "civ2.bak").read_bytes()
     report = {"source": "native probe", "binary_sha256": hashlib.sha256(binary).hexdigest(), "declaration": " ".join(__doc__.split()),
               "contexts": len(lines), "boxes": dict(sorted(boxes.items())),

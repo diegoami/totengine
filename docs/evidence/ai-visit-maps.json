@@ -2,119 +2,124 @@
   "source": "native probe against the driver",
   "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
   "declaration": "Hold whole unit visits of `original-units-1` games of Midgard, on all its four maps, against the unpatched ToT unit loop. The Rust test watches three games of 120 turns, from the plans the scenario's file holds, with its events. It keeps the world before every visit that the 21st run cut off or in which the unit went to another map, and before one other visit for each game, map, unit role and span of four turns. The comparison is that of tools/ai_visit_live_check.py. The original gets the tiles, the terrain tables, the seed and what is known of all four maps, the links and the transporters, makes each unit's map the current one itself (0x56e2c3, without its loading of pictures) and sends units across by its own 0x571fa0. The coarse maps of the land and the sea are its own, built for every map (0x523e40). The word 0x5f471c, from which maps a type builds a transporter, is there since 2026-12-28; the visits before could begin none. The file's units and cities stand on ground that belongs to nobody. There the original sees no zone of control and no city; the engine goes by the units and the cities themselves. `with_owned_ground` are three games more in which only those tiles were given their owners at the start. A row is written as the engine has it: 1024 for each map before it, for units, destinations and notes.",
-  "visits": 1422,
+  "visits": 1249,
   "visits_by_role": {
     "cut 0 attack": {
-      "different": 2
+      "equal": 1
     },
     "cut 1 defend": {
       "equal": 1
     },
     "cut 5 Settlers": {
-      "equal": 13
+      "equal": 4
+    },
+    "cut aircraft": {
+      "equal": 1
     },
     "sample 0 attack": {
-      "equal": 175,
-      "different": 2
+      "equal": 145
     },
     "sample 1 defend": {
-      "equal": 321
+      "equal": 308
     },
     "sample 5 Settlers": {
-      "equal": 332
+      "equal": 323
+    },
+    "sample 6 Diplomat": {
+      "equal": 33
     },
     "sample aircraft": {
-      "equal": 576
+      "equal": 433
     }
   },
   "runs_by_role": {
     "cut 0 attack": {
-      "equal": 2,
-      "different": 2
+      "equal": 11
     },
     "cut 1 defend": {
       "equal": 11
     },
     "cut 5 Settlers": {
-      "equal": 143
+      "equal": 44
+    },
+    "cut aircraft": {
+      "equal": 21
     },
     "sample 0 attack": {
-      "equal": 359,
-      "different": 2
+      "equal": 326
     },
     "sample 1 defend": {
-      "equal": 354
+      "equal": 352
     },
     "sample 5 Settlers": {
-      "equal": 371
+      "equal": 350
+    },
+    "sample 6 Diplomat": {
+      "equal": 60
     },
     "sample aircraft": {
-      "equal": 1613
+      "equal": 1183
     }
   },
   "cut_off_visits": {
-    "Settlers, land: refusals on one tile, no go-to, mission r": {
-      "equal; cut off by the original too": 13
+    "Settlers, land: refusals on one tile, no go-to, mission s": {
+      "equal; cut off by the original too": 4
     },
-    "attack, land: refusals on one tile, no go-to, mission 9": {
-      "different; the original's visit ends: meeting": 2
+    "aircraft, air: refusals on one tile, no go-to, mission A": {
+      "equal; cut off by the original too": 1
+    },
+    "attack, land: refusals on one tile, no go-to, mission D": {
+      "equal; cut off by the original too": 1
     },
     "defend, land: refusals on one tile, no go-to, mission D": {
       "equal; cut off by the original too": 1
     }
   },
-  "first_differences": {
-    "cut 0 attack: ends meeting": 2,
-    "sample 0 attack: orders": 1,
-    "sample 0 attack: ends meeting": 1
-  },
+  "first_differences": {},
   "visits_by_map": [
     {
-      "equal": 458,
-      "different": 4
+      "equal": 450
     },
     {
-      "equal": 287
+      "equal": 206
     },
     {
-      "equal": 384
+      "equal": 368
     },
     {
-      "equal": 289
+      "equal": 225
     }
   ],
   "visits_that_cross": {
-    "equal": 416
+    "equal": 291
   },
   "visits_that_build": {
-    "equal": 1
+    "equal": 4
   },
   "with_owned_ground": {
-    "visits": 1398,
+    "visits": 1328,
     "first_differences": {},
     "visits_by_map": [
       {
-        "equal": 472
+        "equal": 454
       },
       {
-        "equal": 253
+        "equal": 275
       },
       {
-        "equal": 394
+        "equal": 360
       },
       {
-        "equal": 279
+        "equal": 239
       }
     ],
     "visits_that_cross": {
-      "equal": 407
+      "equal": 335
     },
-    "visits_that_build": {
-      "equal": 1
-    }
+    "visits_that_build": {}
   },
   "vectors": {
-    "count": 195,
-    "sha256": "275cf43579723b3a45bd92d5f62f9df69035df39ec0ea1c0138328e3fead3de3"
+    "count": 193,
+    "sha256": "24726a96edcab60e25978dcd76da1583bf8bcccd9c2cccf0eb5a703c7c6becb1"
   }
 }

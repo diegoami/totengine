@@ -4,6 +4,9 @@
 //! Modules come before components, and both before structurals, as far as the frame carries them. A ship that would come
 //! within fifteen years and before every person's leaves the components out. If a person's ship is under way and comes no
 //! later, engines are added even beyond what the frame carries.
+//!
+//! The original asks more than is here: that no part beyond the frame counts, that a group is not complete, that the first
+//! part of one needs no room. None of it can change this choice, for a frame never carries more than the limits.
 
 /// The groups of parts, in the order of the improvements 36 to 38.
 pub const STRUCTURAL: usize = 0;
@@ -11,8 +14,8 @@ pub const COMPONENT: usize = 1;
 pub const MODULE: usize = 2;
 /// The kinds of parts in each: structurals; propulsion, fuel; habitation, life support, solar panels.
 const KINDS: [std::ops::Range<usize>; 3] = [0..1, 1..3, 3..6];
-/// The most of each group (`0x5517ba`).
-const LIMITS: [i32; 3] = [39, 16, 12];
+/// The most components a ship has (`0x5517ba`).
+const COMPONENTS: i32 = 16;
 /// Years within which a ship is as good as there.
 const SOON: i32 = 15;
 
@@ -55,16 +58,9 @@ impl Plan {
         self.carried[KINDS[group].clone()].iter().sum()
     }
 
-    /// Fewer than the frame carries are of use (`0x5518cd` under `0x55172e`).
-    fn short(&self, group: usize) -> bool {
-        let used = |k: usize| self.parts[k].max(0).min(self.carried[k]);
-        KINDS[group].clone().map(used).sum::<i32>() < self.room(group)
-    }
-
-    /// `0x553a60`: the civ may build one. The first of a group it may have even without room for it.
-    fn may(&self, group: usize) -> bool {
-        let there = self.there(group);
-        (there == 0 || there < self.room(group)) && there < LIMITS[group] && self.knows[group]
+    /// The civ builds one more: the frame carries it, and it knows the advance.
+    fn wants(&self, group: usize) -> bool {
+        self.there(group) < self.room(group) && self.knows[group]
     }
 
     /// The part to build next; `persons` are the ships of the people.
@@ -76,21 +72,17 @@ impl Plan {
         let first = dates.min().unwrap_or(9999);
         let own = self.ship.arrives;
         let ahead = own != 0 && own - self.year < SOON && own < first;
-        let wanted = |&group: &usize| self.short(group) && !(group == COMPONENT && ahead);
-        let mut group = STRUCTURAL;
-        let others = [MODULE, COMPONENT];
-        if others.iter().any(wanted) || !self.short(STRUCTURAL) || !self.may(STRUCTURAL) {
-            let found = others.into_iter().find(|g| wanted(g) && self.may(*g));
-            group = found.unwrap_or(STRUCTURAL);
-        }
+        let others = [MODULE, COMPONENT].into_iter();
+        let mut wanted = others.filter(|&g| self.wants(g) && !(g == COMPONENT && ahead));
+        let group = wanted.next().unwrap_or(STRUCTURAL);
         let mut rivals = persons.iter();
         let chased = group == STRUCTURAL
             && rivals.any(|p| p.launched && p.arrives <= self.arrival)
-            && self.there(COMPONENT) < LIMITS[COMPONENT]
+            && self.there(COMPONENT) < COMPONENTS
             && self.knows[COMPONENT];
         if chased && (1..3).any(|k| self.parts[k] <= self.carried[k]) {
             NextPart::Group(COMPONENT)
-        } else if self.may(group) {
+        } else if self.wants(group) {
             NextPart::Group(group)
         } else {
             NextPart::Nothing

@@ -2,7 +2,7 @@
 
 State 2026-12-29: the one decision that the lab session had not read is probed and ported; the rest of the AI's places is found. Nothing in play uses it before slice 2 and its correction stand. No behaviour has changed.
 
-**Native** (`tools/ai_space_check.py`, 3,000 contexts): `0x55281f(civ, 0)`, which part a civ builds next, with `0x553a60` (may it build one) and `0x553a10` (is the group complete). `engine::original_production::space::Plan::next` answers all the same. It takes the raw counts and what the frame carries (`spaceship::carried`).
+**Native** (`tools/ai_space_check.py`, 3,000 contexts): `0x55281f(civ, 0)`, which part a civ builds next, its callees `0x553a60` (may it build one) and `0x553a10` (is the group complete) running with it. What they ask can mostly not change this answer and is left out; for the question whether a civ may build a part they have to be ported whole. `engine::original_production::space::Plan::next` answers all the same. It takes the raw counts and what the frame carries (`spaceship::carried`).
 
 The word `+0xb00` of a civ, the year of arrival, is **written before the launch too**: `0x5519b3` puts there when the ship as it is would come, and this choice reads it.
 

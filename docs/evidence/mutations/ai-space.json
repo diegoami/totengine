@@ -1,25 +1,5 @@
 [
  [
-  "parts beyond the frame are of use",
-  "self.parts[k].max(0).min(self.carried[k])",
-  "self.parts[k].max(0)"
- ],
- [
-  "the first of a group needs room",
-  "        (there == 0 || there < self.room(group))",
-  "        (there < self.room(group))"
- ],
- [
-  "no limit",
-  "there < LIMITS[group] && self.knows[group]",
-  "there < 99 && self.knows[group]"
- ],
- [
-  "without the advance",
-  "there < LIMITS[group] && self.knows[group]",
-  "there < LIMITS[group]"
- ],
- [
   "ahead at fifteen years too",
   "own - self.year < SOON",
   "own - self.year <= SOON"
@@ -28,16 +8,6 @@
   "ahead of one who comes the same year",
   "&& own < first;",
   "&& own <= first;"
- ],
- [
-  "ahead makes no difference",
-  "self.short(group) && !(group == COMPONENT && ahead)",
-  "self.short(group) && !(group == 9 && ahead)"
- ],
- [
-  "components before modules",
-  "let others = [MODULE, COMPONENT];",
-  "let others = [COMPONENT, MODULE];"
  ],
  [
   "a rival who comes the same year does not count",
@@ -53,5 +23,35 @@
   "as many engines as the frame carries are enough",
   "self.parts[k] <= self.carried[k])",
   "self.parts[k] < self.carried[k])"
+ ],
+ [
+  "more than the frame carries",
+  "        self.there(group) < self.room(group) && self.knows[group]",
+  "        self.there(group) <= self.room(group) && self.knows[group]"
+ ],
+ [
+  "without the advance",
+  "        self.there(group) < self.room(group) && self.knows[group]",
+  "        self.there(group) < self.room(group)"
+ ],
+ [
+  "ahead makes no difference",
+  "!(g == COMPONENT && ahead)",
+  "!(g == 9 && ahead)"
+ ],
+ [
+  "components before modules",
+  "let others = [MODULE, COMPONENT].into_iter();",
+  "let others = [COMPONENT, MODULE].into_iter();"
+ ],
+ [
+  "a seventeenth component",
+  "            && self.there(COMPONENT) < COMPONENTS\n",
+  ""
+ ],
+ [
+  "engines without the advance",
+  "            && self.knows[COMPONENT];",
+  "            ;"
  ]
 ]

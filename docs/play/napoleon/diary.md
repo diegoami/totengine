@@ -50,7 +50,7 @@ After seven months: 58 towns, 125 units, 18 lost by the scenario's own count, 3,
 
 ## The real game, seed 2: nothing taken back
 
-Begun on 2026-12-28, stands at turn 36 of 120. It is **not finished and not won**: 5 of the 13 objective cities are French (Paris, Venezia, Hanover, Leipzig, Warszawa), 10 are needed.
+Begun on 2026-12-28, stands at turn 51 of 120. It is **not finished and not won, and it is not on the way to a victory**: 5 of the 13 objective cities are French (Paris, Venezia, Hanover, Leipzig, Warszawa), 10 are needed.
 
 | Turn | What happened |
 | ---: | --- |
@@ -77,6 +77,14 @@ Begun on 2026-12-28, stands at turn 36 of 120. It is **not finished and not won*
 | 32 to 34, May 1808 | Königsberg, three months, 14 shells. At the same time the British take Amsterdam, Bruxelles, Anvers and Liège. |
 | 35, June | **Treaty of Tilsit: peace with Prussia and Russia.** 1,000 francs; Berlin, Stettin and Königsberg go back. Spain joins the Allies. Murat is beaten in Lübeck and goes to Napoli; Le Havre is lost. |
 | 36, July | The army marches west. British troops hold nine towns in France, the Netherlands and Germany. 61 towns, 182 units, 344 francs. |
+| 37, August 1808 | The worst month: 15 units lost. Infantry in the open beside British batteries dies. |
+| 39 | Bordeaux falls, and regiments vanish in Posen, Köln, Warszawa and Amiens: **a fallen town takes all the units it supports with it.** |
+| 40 | Liège, Calais and Bruxelles retaken. |
+| 41, December | A helper command of mine, meant for the British, fired on Danzig and a Prussian village, although Prussia was at peace. For the rest of that month Prussia, Russia and Austria counted as enemies; the scenario restored the peace by itself. A mistake, not a plan, and nothing was gained by it. |
+| 42 to 45, April 1809 | **Anvers**, four months and 36 shells, then **Amsterdam** the same day with two. |
+| 46 | I find 44 units waiting on the second map. **24 of them cross at once.** They had come month by month since the beginning. |
+| 48 | Davout falls for good, Lannes is wounded, Lyon and Amiens are lost; Tours is retaken. |
+| 48 to 51, October | Amiens and Lyon retaken, Torino lost. 52 towns, 127 units, 280 francs. |
 
 What it taught beyond the learning game:
 
@@ -90,3 +98,21 @@ What it taught beyond the learning game:
 7. **An empty town is a lost town** (Firenze, Köln, Ulm), and a town with guns alone is nearly one (Ratisbon, München). My worst habit in this game.
 8. **The peace of Tilsit returns only Berlin, Breslau, Königsberg and Stettin.** Hanover, Leipzig and Warszawa, which count for the victory, stay French. Danzig stays Prussian if it has not been taken before; I did not take it, and that may have been a mistake.
 9. **The whole coast needs garrisons while the army is far away.** One regiment each in Calais, Amsterdam, Anvers and Le Havre is not enough: the British come with several batteries.
+10. **Bring the allies over every month.** Their recruits stand on the second map until somebody presses `n` for them. Forgotten for almost four years, that was the biggest mistake of this game.
+11. **Give regiments a home inland.** The ports recruit them and the ports fall first. A regiment standing in a safe town with shields to spare changes its home there with `h`.
+12. **Do not sell what earns.** Income after costs fell from about 430 francs in July 1807 to about 270 in October 1809; that buys one or two regiments a month, and I lose more than that.
+
+## Where the game stands, soberly
+
+In June 1808 France had 65 towns and 164 units, in October 1809 it has 52 and 127. Nine towns were retaken in that time, and more were lost. The army wins nearly every battle it chooses and loses the places where it is not. Five more
+objective cities are needed in 69 months: Madrid, Cadiz, Lisboa, London and one more. Without holding the coast none of them is in reach.
+
+The mistakes that led here were made before turn 35: no garrisons on the coast, the allies forgotten, too many guns and too few regiments. They cannot be mended from here within the rule that nothing is taken back.
+
+While looking for the reason why units vanished I opened the scenario's script, since I suspected a fault of the engine. I read the parts that remove units, and with them one passage a player would not know: when
+the Confederation of the Rhine can fall apart. I have not used it.
+
+**A small fault of the engine's news:** units that disappear with their home town, or by a script, are reported as "attacked" by an unnamed unit of the power whose turn it is (`crates/engine/src/human/dispatch.rs`, the last loop,
+`kind: None`). Reproduction: this game, turns 37 and 39.
+
+The record is `seed2-to-turn-51.orders`; replayed from the start it gives turn 51, 280 francs, 52 towns and 127 units again.

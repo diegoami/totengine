@@ -11,9 +11,13 @@ The seed is the unit: the difference in objectives is averaged over the seats fi
 import collections
 import itertools
 import json
+import random
 import statistics
 import sys
 from pathlib import Path
+
+# So many seeds are gone through in all ways; of more, so many ways are drawn, always the same.
+MOST, SAMPLE = 24, 100_000
 
 
 def games(path):
@@ -26,8 +30,12 @@ def games(path):
 
 
 def chance(differences):
-    """All ways to swap; the sums are of floats, hence the hair's breadth."""
+    """All ways to swap, of many games a sample of them; the sums are of floats, hence the hair's breadth."""
     seen = abs(sum(differences)) - 1e-9
+    if len(differences) > MOST:
+        draw = random.Random(1)
+        far = sum(abs(sum(d if draw.random() < 0.5 else -d for d in differences)) >= seen for _ in range(SAMPLE))
+        return (far + 1) / (SAMPLE + 1)
     ways = itertools.product((1, -1), repeat=len(differences))
     far = sum(abs(sum(s * d for s, d in zip(signs, differences))) >= seen for signs in ways)
     return far / 2 ** len(differences)

@@ -466,6 +466,10 @@ def render(data):
     if commit and data.get("superseded"):
         state += (" Computer play changes after that commit: on a newer version the same seed plays another game. To see the games of this page, "
                   f"`git checkout {commit[:8]}` first.")
+    # What has changed since, in words: it stands before everything else.
+    if isinstance(data.get("superseded"), str):
+        state = (f"**These games were counted before {data['superseded']}.** On newer play they are others, and so may be who wins: "
+                 f"`python3 tools/guide_again.py HOME OUT` counts them anew ([how](play/handover/characters.md#the-guide-and-how-it-is-counted-anew)).\n\n{state}")
     second = f' "ToTEngine\'s second" is ours as well and newer, `{SECOND}` in the commands.' if any(SECOND in e["results"] for e in data["scenarios"]) else ""
     lines = [HEAD.format(state=state, second=second, counted=COUNTED), *glance(data)]
     for age in AGES:

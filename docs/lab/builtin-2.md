@@ -395,7 +395,7 @@ Tuned on seeds 1 to 4 in the thirteen seats that had voyages in a first look at 
 | **wwii** | 18.2 | 19.8 | +1.6 | 8, 4 | 0.141 |
 | **all** | 12.2 | 12.9 | +0.7 | 7, 5 | 0.190 |
 
-**Ships do not hold.** The mean is higher by 0.7, by chance alone in 19 of 100 such cases; less than 1 of 100 was asked. So `builtin-2` does not go over the water, and points 2 and 3 of the criterion were not played.
+**Ships do not hold** in this test; section 9 asks again with four times the seeds, and there they do. The mean is higher by 0.7, by chance alone in 19 of 100 such cases; less than 1 of 100 was asked. So `builtin-2` did not go over the water then, and points 2 and 3 of the criterion were not played.
 
 What the ships are good for is Hannibal. Without them Carthage ended at 37 objectives and a stalemate in all twelve games; with them at 43 and a marginal victory in eleven. The twelfth stopped at turn 65 with 24 objectives. The seat was one of thirteen and is not a test of its own: 0.033 for it, 0.012 for the two seats together. Hannibal on the older build with one part was not played after all, as nothing depends on it any more.
 
@@ -424,3 +424,80 @@ Added when section 7 was judged and before any of these games was looked at: sin
 
 **The skill holds and stays in `builtin-2`.** No game ends that way with it, and the mean is not lower. Few games end that way without it, so by the count of the games alone the use is likely and not sure (7 of 96 against none). With ships Carthage then wins all 48, 47 of them at 43 objectives and one at 42.
 
+## 9. Ships once more, in a test that is large enough
+
+**Why Carthage?** A guess was that ships help where no target by land is left. A count of two games a seat says no: Carthage has a front by land and a voyage at once in 99 to 100 of 100 turns. Another guess was gold: Carthage spends about 180,000 a game and 1 to 2 % of it on ships, most others 1,700 to 23,000 and some a tenth to a quarter of it on the sea. So the sea was given only the gold the land left over. On the tuning seeds 1 to 12 that is no better:
+
+| Thirteen seats, seeds 1 to 12 | Mean | Difference | Seeds better, worse | Chance alone |
+| --- | ---: | ---: | :---: | ---: |
+| ashore | 11.1 | | | |
+| ships as in section 7 | 12.7 | +1.6 | 9, 3 | 0.046 |
+| ships with the gold left over | 12.4 | +1.3 | 8, 4 | 0.078 |
+
+The rule about gold is dropped. The ships as they were do better here, in twelve of thirteen seats, than in the judged games of section 7 (+0.7). The mean difference spreads by about 2 from seed to seed, so twelve seeds cannot tell a gain of 1 from chance. The question may have been put to too few games.
+
+**Question.** Do the ships of section 7, unchanged, make `builtin-2` better at large, by a gain worth having?
+
+**Criterion, written before the judged games.** Both sides on `main` of 28 December (`73910e0b`), with the unit kept back (section 8). The thirteen seats of section 7, one among `original-units-1`, 48 fresh seeds, 1189 to 1236. The games of section 7 and the tuning are not added in.
+
+1. Ships hold if the mean over all seats is higher, by chance alone in less than 1 of 100, and no scenario is worse by the same measure.
+2. And not for Carthage's sake only: the mean over the eleven seats outside Hannibal must be higher too, by chance alone in less than 5 of 100.
+3. If 1 or 2 fails, ships stay out of `builtin-2` and are not tried again without a new idea.
+
+With a true gain of 1 such a test finds it in about 8 of 10 cases, with a gain of 0.7 in about 4 of 10. All 48 seeds are played before anything is read. Above 24 seeds `tools/bot_judge.py` draws 100,000 of the ways to swap instead of going through all.
+
+**The build** (changed before any game was read): the first side had just begun on `73910e0b` when a step for `main` was announced that moves nearly every scenario game. Those games were stopped and deleted unread. Both sides stand on `2019d893` instead. Criterion and seeds are as above. The ships are those of section 7; only for a character with a road of its own (`second/road.rs`, new on that build) they keep still, which `builtin-2` never has.
+
+**Result** (seeds 1189 to 1236, one seat among `original-units-1`):
+
+| Seats | Without | With | Difference | Seeds better, worse | Chance alone |
+| --- | ---: | ---: | ---: | :---: | ---: |
+| alexander, 2 | 6.9 | 8.2 | +1.3 | 21, 17 | 0.112 |
+| bronze, 1 | 2.4 | 3.3 | +0.9 | 26, 16 | 0.165 |
+| bronze, 6 | 4.2 | 5.2 | +1.0 | 31, 13 | 0.006 |
+| bronze, 7 | 3.1 | 4.2 | +1.1 | 28, 14 | 0.017 |
+| constantine, 1 | 1.1 | 1.3 | +0.2 | 15, 13 | 0.252 |
+| crusades, 1 | 0.0 | 0.0 | +0.0 | 1, 0 | 1.000 |
+| crusades, 6 | 8.8 | 9.9 | +1.2 | 22, 20 | 0.636 |
+| fall, 2 | 3.7 | 3.5 | -0.2 | 13, 16 | 0.652 |
+| fall, 4 | 10.1 | 10.8 | +0.7 | 21, 24 | 0.414 |
+| hannibal, 1 | 31.8 | 40.3 | +8.5 | 43, 4 | under 0.001 |
+| hannibal, 6 | 36.9 | 42.3 | +5.4 | 45, 1 | under 0.001 |
+| napoleon, 6 | 9.7 | 10.5 | +0.8 | 25, 14 | 0.047 |
+| wwii, 6 | 17.1 | 17.9 | +0.8 | 26, 16 | 0.070 |
+| **alexander** | 6.9 | 8.2 | +1.3 | 21, 17 | 0.112 |
+| **bronze** | 3.2 | 4.2 | +1.0 | 28, 13 | 0.002 |
+| **constantine** | 1.1 | 1.3 | +0.2 | 15, 13 | 0.252 |
+| **crusades** | 4.4 | 5.0 | +0.6 | 22, 20 | 0.629 |
+| **fall** | 6.9 | 7.1 | +0.2 | 22, 24 | 0.551 |
+| **hannibal** | 34.3 | 41.3 | +7.0 | 46, 1 | under 0.001 |
+| **napoleon** | 9.7 | 10.5 | +0.8 | 25, 14 | 0.047 |
+| **wwii** | 17.1 | 17.9 | +0.8 | 26, 16 | 0.070 |
+| **all** | 10.4 | 12.1 | +1.7 | 43, 4 | under 0.001 |
+
+The same over the eleven seats outside Hannibal:
+
+| Seats | Without | With | Difference | Seeds better, worse | Chance alone |
+| --- | ---: | ---: | ---: | :---: | ---: |
+| **eleven seats** | 6.1 | 6.8 | +0.7 | 29, 17 | 0.020 |
+
+**Ships hold.**
+
+1. The mean over all seats is higher by 1.7, by chance alone in less than 1 of 1,000. No scenario has a lower mean. The one seat with a lower mean is seat 2 of Fall of Rome, -0.2, which is chance (0.652).
+2. Outside Hannibal the mean is higher by 0.7, by chance alone in 2 of 100; less than 5 was asked.
+
+So `builtin-2` goes over the water now. How much it brings differs widely. The two sides of Hannibal carry most of the mean: Rome (seat 1) gains 8.5 objectives, Carthage (seat 6) 5.4. For Carthage it is the difference between a stalemate and a victory: without ships 47 of 48 games ended in a stalemate and one in a marginal victory, with ships 44 in a marginal victory. The gain elsewhere is small, about one point in ten, and clear by itself only in the Bronze Age (+1.0, 0.002). In the Crusades, Constantine and Fall of Rome nothing can be told from chance.
+
+This is the second test of the same ships. The first, in section 7, had twelve seeds and missed its mark; its difference over all, +0.7, points the same way. The tests are not added up. Not played: ships among `builtin-1`, and `builtin-2` with ships in every seat.
+
+**Games worth watching with ships**, the best of 48 and so not the usual course. Each was played again on this build, with the same end; they were not looked at in the browser. The other seats are the original's AI. The games named in sections 5 and 6 go differently on this `main`: the Huns of seed 1102, for one, now end with 1 objective. These replace them.
+
+- **Carthage wins its war** (Hannibal, seed 1191): from 18 cities and 12 objectives to 102 and 43, a marginal victory. Rome is left with one city. This one is the usual course: 44 of 48 games end so.
+- **Byzantium takes everything** (Crusades, seed 1231): from 12 cities and 9 objectives to 66 and 49, while Seljuks, French and Fatimids perish. Without ships the same seed gives 5. The mean is 9.9.
+- **The free Greeks instead of Alexander** (Alexander, seed 1210): from 6 cities and 5 objectives to 32 and 27. They outlive everybody, Macedonia and Persia included, and the game ends early, in turn 114, for want of an enemy. Without ships the same seed gives 6. The mean is 8.2.
+
+```bash
+cargo run --release -p totui --bin totplay -- --watch=Scenario/Hannibal/Hannibal.scn --seed=1191 --bots=original-units-1,6=builtin-2 --follow=6
+cargo run --release -p totui --bin totplay -- --watch=Scenario/CRUSADES/crusades.scn --seed=1231 --bots=original-units-1,6=builtin-2 --follow=6
+cargo run --release -p totui --bin totplay -- --watch=Scenario/ALEXANDR/Alexandr.scn --seed=1210 --bots=original-units-1,2=builtin-2 --follow=2
+```

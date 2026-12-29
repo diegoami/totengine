@@ -3,11 +3,13 @@
 //!
 //! It plays by what its civ sees: the units in sight, the cities it knows, and what a person reads off the picture
 //! ([`Closer`]). Which of its units the game hangs on it knows from the scenario's events, as a person knows it from
-//! the messages, and keeps them out of every fight ([`crate::skills::keep`]). Settlers, research, the paradrop and the improvements are `builtin-1`'s.
+//! the messages, and keeps them out of every fight ([`crate::skills::keep`]). Soldiers who reach no enemy by land go by ship
+//! ([`crate::skills::landing`]). Settlers, research, the paradrop and the improvements are `builtin-1`'s.
 use super::{BuiltInAi, NEIGHBOURS, ROLE_DEFEND, ROLE_SETTLE};
 use crate::movement::{CLOSED_REFUSED, ZONE_REFUSED};
 use crate::player::{CityView, Observation, Order, OrderResult, Player, UnitView};
 use crate::skills::keep::Keep;
+use crate::skills::landing::{Berth, Hands, Landing};
 use crate::skills::odds::{Kind, Odds};
 use crate::skills::tiles::{self, at, ocean, Tile, Tiles, FAR};
 use crate::skills::{vital, Skill};
@@ -82,6 +84,7 @@ pub struct BuiltIn2 {
     trails: HashMap<usize, VecDeque<Tile>>,
     /// Who held the foreign cities when they were last in sight, by slot: type and whether a veteran.
     garrisons: HashMap<usize, Vec<(usize, bool)>>,
+    landing: Landing,
     keep: Keep,
     /// An order in which cities are to fall, for a caller that has one.
     road: Option<road::Road>,
@@ -110,6 +113,7 @@ impl BuiltIn2 {
             waits: HashMap::new(),
             trails: HashMap::new(),
             garrisons: HashMap::new(),
+            landing: Landing::new(odds.clone(), Vec::new(), 1),
             keep: Keep::new(odds.clone()),
             road: None,
             odds,
@@ -365,13 +369,20 @@ impl BuiltIn2 {
                 .saturating_sub(self.guards(obs, b, c).len());
             let front =
                 at(obs, (c.x, c.y)).map_or(FAR, |i| self.front.as_ref().map_or(FAR, |f| f.1[i]));
+            let front = self.landing.overseas(c).unwrap_or(front);
+            // Men who wait for a ship are of no use until it is there.
+            let front = if self.landing.wave_waits(obs, c) && self.ship_type(obs, c).is_some() {
+                0
+            } else {
+                front
+            };
             (short > 0 || front != FAR || self.road.is_some()).then_some((short, front, c))
         });
         let (short, _, c) =
             wants.max_by_key(|&(short, front, c)| (short, std::cmp::Reverse((front, c.index))))?;
         let city = c.index;
         let item = match short {
-            0 => self.army_type(obs, c),
+            0 => self.ship_type(obs, c).or_else(|| self.army_type(obs, c)),
             _ => self.guard_type(obs, city),
         };
         let item = item.map(|t| t as i8);
@@ -581,6 +592,12 @@ impl BuiltIn2 {
             let Some(i) = at(obs, (u.x, u.y)) else {
                 continue;
             };
+            if ocean(obs, i) && b.city[i].is_none() {
+                match self.landing.ashore(obs, u, &self.been) {
+                    Some(order) => return Some(order),
+                    None => continue,
+                }
+            }
             let front = &self.front.as_ref()?.1;
             let mut to = None;
             if self.kind(u).attack > 0 && front[i] != FAR {
@@ -593,7 +610,16 @@ impl BuiltIn2 {
                     to = self.follow(obs, b, u, front);
                 }
             } else if self.kind(u).attack > 0 {
-                to = self.explore(obs, b, u);
+                match self.landing.berth(obs, u) {
+                    Some(Berth::Sleep) => return Some(Order::Sentry { unit: u.index }),
+                    Some(Berth::Wait) => {
+                        self.done.insert(u.index);
+                        continue;
+                    }
+                    Some(Berth::Walk(walk)) => to = self.follow(obs, b, u, walk),
+                    None => {}
+                }
+                to = to.or_else(|| self.explore(obs, b, u));
             }
             if let Some(to) = to {
                 self.been.insert((u.index, u.x, u.y));
@@ -681,12 +707,28 @@ impl BuiltIn2 {
         self.ways.clear();
         self.needs = own().map(|c| (c.index, self.count_need(obs, c))).collect();
     }
+
+    /// The voyages, for the board as [`Self::look_ahead`] saw it.
+    fn voyages(&mut self, obs: &Observation, b: &Board) {
+        if let Some((state, front)) = &self.front {
+            let needs = |c: &CityView| self.needs.get(&c.index).copied().unwrap_or(1);
+            let holds = |c: usize| self.garrisons.get(&c).map(Vec::len);
+            self.landing.plan(obs, b, *state, front, needs, holds);
+        }
+    }
+
+    /// The ship to buy in a port that lacks room for its men.
+    fn ship_type(&self, obs: &Observation, c: &CityView) -> Option<usize> {
+        let can = |t| self.base.base.base.buildable(obs, c.index, t);
+        self.landing.ship_type(c, can)
+    }
 }
 
 impl Player for BuiltIn2 {
     fn learn_rules(&mut self, rules: &Rules) {
         self.base.learn_rules(rules);
         self.odds = Odds::new(rules);
+        self.landing = Landing::new(self.odds.clone(), Vec::new(), 1);
         self.keep = Keep::new(self.odds.clone());
         if let Some(road) = &mut self.road {
             road.learn(&self.odds);
@@ -718,6 +760,7 @@ impl Player for BuiltIn2 {
             self.bought.clear();
             self.ordered.clear();
             self.called.clear();
+            self.landing.new_turn();
             self.last = None;
             let own = obs.units.iter().filter(|v| v.owner == obs.civ);
             let own: HashSet<usize> = own.map(|v| v.index).collect();
@@ -749,8 +792,12 @@ impl Player for BuiltIn2 {
         }
         let b = Self::board(obs);
         self.look_ahead(obs, &b);
+        // With a road the ships are the road's.
+        let own_ships = self.road.is_none();
         if let Some(road) = &mut self.road {
             road.muster(obs, &b, &self.odds);
+        } else {
+            self.voyages(obs, &b);
         }
         if self.base.reads_economy(obs.turn) {
             if let Some(order) = self.production(obs, &b) {
@@ -769,6 +816,18 @@ impl Player for BuiltIn2 {
                 Order::OccupyCity { unit, .. } | Order::Fortify { unit } => Some((unit, None)),
                 _ => None,
             };
+            return order;
+        }
+        let mut hands = Hands {
+            tiles: &b,
+            been: &mut self.been,
+            done: &mut self.done,
+        };
+        let order = own_ships.then(|| self.landing.fleet(obs, &mut hands));
+        if let Some(order) = order.flatten() {
+            if let Order::Move { unit, to } = order {
+                self.last = Some((unit, Some(to)));
+            }
             return order;
         }
         let order = self.others(obs);

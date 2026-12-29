@@ -41,7 +41,7 @@ fn main() -> ExitCode {
         _ => {
             eprintln!(
                 "usage: {prog} worldgen <out.mp> [--seed S] [--width W] [--height H] [--land-percent P]\n\
-                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1|original-units-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--barbarians 0..3] [--tribes on|off] [--tribe 0..20 [--female on|off] [--city-style 0..3] [--leader-name NAME]] [--land-form|--climate|--temperature|--age -1|0|1] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
+                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1|original-units-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--barbarians 0..3] [--tribes on|off] [--tribe 0..20 [--female on|off] [--city-style 0..3] [--leader-name NAME]] [--land-form|--climate|--temperature|--age -1|0|1] [--bloodlust on|off] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
                         {prog} experiment check <manifest.json> | run <manifest.json> --out <new-folder>\n\
                         \x20                        — validate or run a headless experiment manifest (#203)\n\
                         {prog} experiment resume <manifest.json> --out <folder> | compare <a.totrec> <b.totrec> | report <folder> [--json] [--stall-rounds N]\n\
@@ -672,6 +672,9 @@ pub(crate) struct Choices {
     pub temperature: Option<i8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub age: Option<i8>,
+    /// `true` leaves the space race out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bloodlust: Option<bool>,
 }
 
 impl Choices {
@@ -708,6 +711,7 @@ impl Choices {
             }
             options.tribes = Tribes::Player(player);
         }
+        options.bloodlust = self.bloodlust.unwrap_or(options.bloodlust);
         let shape = &mut options.shape;
         shape.form = self.land_form.unwrap_or(shape.form);
         shape.climate = self.climate.unwrap_or(shape.climate);
@@ -796,6 +800,7 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
                 "--land-form" => choices.land_form = Some(value.parse().map_err(|_| bad())?),
                 "--climate" => choices.climate = Some(value.parse().map_err(|_| bad())?),
                 "--temperature" => choices.temperature = Some(value.parse().map_err(|_| bad())?),
+                "--bloodlust" => choices.bloodlust = Some(on_off(value).ok_or_else(bad)?),
                 "--age" => choices.age = Some(value.parse().map_err(|_| bad())?),
                 _ => return Err(format!("unknown campaign option {key}")),
             }
@@ -810,6 +815,7 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
                 "--climate",
                 "--temperature",
                 "--age",
+                "--bloodlust",
             ]
             .contains(&key)
             {

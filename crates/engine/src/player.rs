@@ -2763,11 +2763,13 @@ impl Game {
         });
         of_rules
             | when(
-                self.world.game_flags & 0x80 == 0
-                    && crate::spaceship::ROWS
-                        .iter()
-                        .all(|&row| self.rules.improvement_cost(row).is_some()),
-                crate::spaceship::SPACESHIP | crate::spaceship::COMPUTERS_SHIPS,
+                (crate::spaceship::ROWS.iter())
+                    .all(|&row| self.rules.improvement_cost(row).is_some()),
+                // Without the race too, for the first is what keeps the parts out of the cities.
+                match self.world.leaves_the_race_out() {
+                    true => crate::spaceship::SPACESHIP,
+                    false => crate::spaceship::SPACESHIP | crate::spaceship::COMPUTERS_SHIPS,
+                },
             )
             | when(
                 events.is_some_and(EventEngine::has_apart),

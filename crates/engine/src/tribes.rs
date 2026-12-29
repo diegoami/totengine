@@ -86,6 +86,8 @@ pub struct Options {
     pub barbarians: u8,
     pub tribes: Tribes,
     pub shape: Shape,
+    /// The original's "Bloodlust (No spaceships allowed)": a game without the space race.
+    pub bloodlust: bool,
 }
 
 impl Options {
@@ -138,6 +140,9 @@ impl Options {
                 words.push(format!("{key}={value}"));
             }
         }
+        if self.bloodlust {
+            words.push("race=0".into());
+        }
         words
     }
 
@@ -159,6 +164,7 @@ impl Options {
             "temperature" => self.shape.temperature = setting()?,
             "age" => self.shape.age = setting()?,
             "barbarians" => self.barbarians = number()?,
+            "race" if value == "0" => self.bloodlust = true,
             "tribes" if value == "1" => self.tribes = Tribes::Rivals,
             "tribe" => {
                 self.tribes = Tribes::Player(Player {

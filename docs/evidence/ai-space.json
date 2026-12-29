@@ -1,14 +1,14 @@
 {
  "source": "native probe",
  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
- "declaration": "Which part of the spaceship a civ builds next, by the original's 0x55281f(civ, 0), executed from the unpatched civ2.bak under Unicorn: 0 structural, 1 component, 2 module, -1 launched, -2 none. Every callee runs unchanged. What the frame of the ship carries of each kind (0x5515d0, `spaceship::carried`) and the year in which it would come (0x65b64c, from the figures 0x5519b3) are asked of the original beforehand and stand in the vectors. The vectors hold synthetic numbers only. CIVTOT_HOME=... python3 tools/ai_space_check.py [--check]",
- "contexts": 3000,
+ "declaration": "Which part of the spaceship a civ builds next, by the original's 0x55281f(civ, group), executed from the unpatched civ2.bak under Unicorn: 0 structural, 1 component, 2 module, -1 launched, -2 none. The production chooser asks with group 0, the finished part with its own. Every callee runs unchanged. What the frame of the ship carries of each kind (0x5515d0, `spaceship::carried`) and the year in which it would come (0x65b64c, from the figures 0x5519b3) are asked of the original beforehand and stand in the vectors. The vectors hold synthetic numbers only. CIVTOT_HOME=... python3 tools/ai_space_check.py [--check]",
+ "contexts": 4500,
  "seen": {
-  "next -1": 319,
-  "next -2": 369,
-  "next 0": 914,
-  "next 1": 893,
-  "next 2": 505
+  "next -1": 449,
+  "next -2": 550,
+  "next 0": 1403,
+  "next 1": 1471,
+  "next 2": 627
  },
- "vectors_sha256": "a4aa9f365ccbe106c497f433da7575860e96a6cb66bb780c55e3ae47fcf460bb"
+ "vectors_sha256": "608bda83f0c54aff17287c8ca8e2c9d7952265c33d929cb95dc21a368c175465"
 }

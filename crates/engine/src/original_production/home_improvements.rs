@@ -8,7 +8,7 @@ const HOME_ITEMS: [u8; 28] = [
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
     29, 33,
 ];
-const NO_CANDIDATE: i32 = 999;
+pub(super) const NO_CANDIDATE: i32 = 999;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ImprovementPoints {

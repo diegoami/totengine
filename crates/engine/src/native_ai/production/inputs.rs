@@ -476,6 +476,7 @@ impl Facts {
             // Derive the supported live overlap lanes in the chooser, which
             // has the census and intermediate locals. Count the rest there.
             stray_rivalry: &[wonders::StrayRivalry::Unprojected; WONDERS],
+            ships: None,
         }
     }
 

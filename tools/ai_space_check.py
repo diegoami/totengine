@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Which part of the spaceship a civ builds next, by the original's 0x55281f(civ, 0), executed from the unpatched civ2.bak
-under Unicorn: 0 structural, 1 component, 2 module, -1 launched, -2 none.
+"""Which part of the spaceship a civ builds next, by the original's 0x55281f(civ, group), executed from the unpatched civ2.bak
+under Unicorn: 0 structural, 1 component, 2 module, -1 launched, -2 none. The production chooser asks with group 0, the finished part with
+its own.
 
 Every callee runs unchanged. What the frame of the ship carries of each kind (0x5515d0, `spaceship::carried`) and the year in
 which it would come (0x65b64c, from the figures 0x5519b3) are asked of the original beforehand and stand in the vectors. The
@@ -66,21 +67,22 @@ def run(o, rng):
             o.w(at(c, FLAGS), 3 if launched else rng.choice((0, 1)), "<B")
             o.w(at(c, ARRIVES), arrival + rng.choice((-3, 0, 0, 1, 9)) if launched or rng.random() < 0.3 else 0, "<h")
     carried = [o.call(CARRIED, civ, k) for k in range(6)]
-    answer = o.call(NEXT, civ, 0)
+    asked = rng.choice((0, 0, 1, 2))
+    answer = o.call(NEXT, civ, asked)
     ships = [(o.r(at(c, FLAGS), "<B"), o.r(at(c, ARRIVES), "<h")) for c in range(8)]
     join = lambda numbers: ":".join(map(str, numbers))
-    return answer, " ".join((join((civ, humans, year, arrival)), join(parts), join(carried), join(knows),
+    return answer, " ".join((join((civ, humans, year, arrival, asked)), join(parts), join(carried), join(knows),
                              ",".join(map(join, ships)), str(answer)))
 
 
-def build(binary, count=3000):
+def build(binary, count=4500):
     o, rng, lines, seen = mt.Machine(binary), random.Random("ai space"), [], Counter()
     limits = [o.r(LIMITS + 12 * k) for k in range(6)]
     for _ in range(count):
         answer, line = run(o, rng)
         seen[f"next {answer}"] += 1
         lines.append(line)
-    body = (f"# limits {limits}\n# civ:humans:year:arrival parts x6 carried x6 knows-the-advances x3 ships of civs 0..7(flags:arrives) "
+    body = (f"# limits {limits}\n# civ:humans:year:arrival:group parts x6 carried x6 knows-the-advances x3 ships of civs 0..7(flags:arrives) "
             "next\n" + "\n".join(lines) + "\n")
     report = {"source": "native probe", "binary_sha256": hashlib.sha256(binary).hexdigest(), "declaration": " ".join(__doc__.split()),
               "contexts": count, "seen": dict(sorted(seen.items())), "vectors_sha256": hashlib.sha256(body.encode()).hexdigest()}

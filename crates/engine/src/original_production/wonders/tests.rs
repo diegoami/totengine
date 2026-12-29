@@ -286,8 +286,9 @@ fn native_wonders_undefined_rivalry_and_scope() {
         assert_eq!(score(&ordinary, Best::default()), Err(error));
     }
     ordinary.scope = Scope::default();
+    // A city at work on a part of a ship is a city like others.
     ordinary.city.production = -36;
-    assert_eq!(score(&ordinary, Best::default()), Err(Error::SpaceRace));
+    assert!(score(&ordinary, Best::default()).is_ok());
     ordinary.city.production = -68;
     assert_eq!(score(&ordinary, Best::default()), Err(Error::InvalidFacts));
 }

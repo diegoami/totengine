@@ -18,7 +18,6 @@ pub enum Refusal {
     NetworkGame,
     SeveralMaps,
     SpaceRace,
-    SpaceshipProduction,
     HumanAutomaticProduction,
     InvalidCity,
     InvalidProduction(i32),
@@ -42,9 +41,6 @@ pub struct Production(i8);
 
 impl Production {
     pub fn from_code(code: i32) -> Result<Self, Refusal> {
-        if (-38..=-36).contains(&code) {
-            return Err(Refusal::SpaceshipProduction);
-        }
         if !(i32::from(LAST_WONDER)..UNIT_TYPES as i32).contains(&code) {
             return Err(Refusal::InvalidProduction(code));
         }

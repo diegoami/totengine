@@ -18,6 +18,7 @@ import original_production_effects_check as effects
 REPORT = "original-production-composed.json"
 VECTORS = "original-production-composed-vectors.txt"
 RACE = "original-production-race-composed-vectors.txt"
+SHIPS = "original-production-ships-composed-vectors.txt"
 SPACE_FLIGHT = 76
 IDENTITY = "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14"
 NONE = -2147483648
@@ -26,7 +27,7 @@ NONE = -2147483648
 class Probe(effects.Probe):
     def __init__(self):
         super().__init__()
-        self.whole_capture, self.racing = None, False
+        self.whole_capture, self.racing, self.shipping = None, False, False
         assert hashlib.sha256(self.native.data).hexdigest() == IDENTITY
         for address in (0x4862EE, 0x4862E9, 0x4862BB):
             self.uc.hook_add(UC_HOOK_CODE, self._code, None, address, address)
@@ -230,7 +231,7 @@ class Probe(effects.Probe):
         owner = self.byte(city + 10)
         item = self.signed(city + 59)
         race = self.helper(0x55376F) + self.helper(0x5537C9, owner)
-        if race and not self.racing or -38 <= item <= -36:
+        if race and not self.racing or -38 <= item <= -36 and not self.shipping:
             return None, "space race"
         if any(self.dword(0x6762E8 + 4 * index) for index in range(1, 5)):
             return None, "several maps"
@@ -242,6 +243,7 @@ class Probe(effects.Probe):
             return None, "player preferences"
         legacy = label.startswith(("saved-", "track-p-"))
         groups, positions, types = self.before(args, legacy)
+        ships = self.ships(owner) if self.shipping else None
         data = {"stray": [-1] * 28, "production": item, "legacy": legacy or label.startswith("wrapper-"),
                 "comparison": -1, "ceiling": False, "final_stack": -1}
         self.whole_capture = data
@@ -256,6 +258,9 @@ class Probe(effects.Probe):
         assert data["space"] == race
         if self.racing:
             label = f"race{race}-{label}"
+        if ships:                                 # behind the last group of the other vectors
+            chosen = max(0, -result["answer"])
+            self.parts_chosen[chosen if 36 <= chosen <= 38 else 0] += 1
         assert not any(draw[1] == "rand" for draw in result["draws"])
         if "answer" in oracle:
             assert (result["answer"], self.dword(production.OWN_STATE), self.dword(production.RAND_STATE)) == (
@@ -295,6 +300,8 @@ class Probe(effects.Probe):
                 [ident, NONE if points is None else points, NONE if score is None else score]
                 for k, ident, points, score in result["scores"] if k == kind
             ]))
+        if ships:
+            groups.append(ships)
         stats = [
             ("early", end == 0), ("ceiling", end == 1), ("gift", gift_i >= 0),
             ("sale", bool(effect_read["sales"])), ("airlift", "move" in effect_read),
@@ -308,6 +315,18 @@ class Probe(effects.Probe):
         ]
         line = " | ".join([label, *(" ".join(str(int(v)) for v in group) for group in groups)]).rstrip()
         return (line, stats, result["edges"]), None
+
+
+    def ships(self, owner):
+        """What the choice reads of the ships, after 0x5519b3 has settled the owner's; the whole run begins afresh."""
+        self.helper(0x5519B3, owner, 0)
+        out = [self.word(0x60764A), self.native.get(0x65B64C)]
+        out += [self.helper(0x5515D0, owner, k) for k in range(6)]
+        out += [self.byte(0x5F6684 + 8 * i) for i in (36, 37, 38)]
+        for civ in range(8):
+            at = effects.civ_address(civ)
+            out += [self.byte(at + 0xAFE), self.word(at + 0xB00), *(self.word(at + 0xB06 + 2 * k) for k in range(6))]
+        return out
 
 
 def normalize(state, raw):
@@ -424,6 +443,63 @@ def race_evidence():
     return {RACE: ("\n".join([head, *rows]) + "\n").encode()}
 
 
+def ship_cases():
+    """The race's worlds, with ships and with cities at work on their parts."""
+    import random
+    import itertools
+    again = itertools.chain(race_cases(), race_cases())
+    for number, (label, state, raw, computed, advice, cache) in enumerate(again):
+        if label.startswith(("early", "ceiling")):
+            continue
+        label = f"ships-{label}-{number}"
+        rng = random.Random(f"ships {number}")
+        some, pick = lambda p: rng.random() < p, rng.choice
+        spread = (-1,) if some(0.7) else (-1, SPACE_FLIGHT, -2)
+        raw += [(0x5F6686 + 8 * i, "b", pick(spread)) for i in (36, 37, 38)]
+        raw += [(0x5F6684 + 8 * i, "B", pick((8, 16, 32))) for i in (36, 37, 38)]
+        if some(0.1):
+            state["world"]["game_flags"] |= 2
+        if some(0.7):                                         # a city that lacks little: the parts have a chance
+            raw += [(0x5F6686 + 8 * i, "b", -2) for i in rng.sample(range(1, 36), 28)]
+            raw += [(0x5F6686 + 8 * i, "b", -2) for i in rng.sample(range(40, 68), 24)]
+            raw += [(effects.TYPES + 40 * i + 14, "b", -2) for i in rng.sample(range(62), 50)]
+            state["cities"][0]["city_flags"] &= ~1
+        if some(0.5):
+            raw.append((0x5F7370 + 3348 * state["cities"][0]["owner"], "h", pick((0, 5, 12))))
+        building = pick((0, 0, 0.2, 0.6))
+        for city in state["cities"]:
+            if some(building):
+                city["production"] = -pick((36, 37, 38))
+        year = pick((1900, 1990, 2020))
+        raw.append((0x60764A, "h", year if some(0.95) else -5))
+        frame = pick((0, 6, 14, 37))
+        for civ in worlds.CIVS:
+            at = effects.civ_address(civ)
+            flags = pick((0, 0, 1, 1, 1, 3)) if some(0.6) else 0
+            parts = [min(39, frame + rng.randrange(5)), *(rng.randrange(pick((1, 3, 9))) for _ in range(2)),
+                     *(rng.randrange(pick((1, 2, 5))) for _ in range(3))] if flags or some(0.3) else [0] * 6
+            raw += [(at + 0xAFE, "B", flags), (at + 0xB00, "h", year + pick((3, 9, 20, 40)) if flags & 2 else 0)]
+            raw += [(at + 0xB06 + 2 * k, "h", n) for k, n in enumerate(parts)]
+        yield label, state, raw, computed, advice, cache
+
+
+def ship_evidence():
+    probe = Probe()
+    probe.racing = probe.shipping = True
+    probe.parts_chosen = Counter()
+    rows, skipped = [], Counter()
+    for label, state, raw, computed, advice, cache in ship_cases():
+        result, skip = probe.compare_row(label, state, raw, computed, advice, cache)
+        if skip:
+            skipped[skip] += 1
+            continue
+        rows.append(result[0])
+    print(len(rows), dict(probe.parts_chosen), dict(skipped))
+    head = ("# Whole unpatched ToT chooser with a space race and ships, whose parts may be built. The last group: year, "
+            "arrival, carried x6, costs x3, ships of civs 0..7(flags arrives parts x6)")
+    return {SHIPS: ("\n".join([head, *rows]) + "\n").encode()}
+
+
 def legacy_evidence(directory, suite, limit):
     """Keep installed-save inputs outside Git in independently bounded chunks."""
     probe = Probe()
@@ -483,13 +559,14 @@ def main():
     parser.add_argument("--legacy-suite", choices=("all", "saved", "track-p"), default="all")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--race", action="store_true", help="only the contexts with a space race")
+    parser.add_argument("--ships", action="store_true", help="only the contexts with spaceships")
     args = parser.parse_args()
     if not os.environ.get("CIVTOT_HOME"):
         parser.error("set CIVTOT_HOME to the original Test of Time installation")
     if args.legacy_out:
         print(json.dumps(legacy_evidence(args.legacy_out, args.legacy_suite, args.limit), indent=2))
         return
-    outputs = race_evidence() if args.race else evidence(args.limit)
+    outputs = race_evidence() if args.race else ship_evidence() if args.ships else evidence(args.limit)
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
         for name, data in outputs.items():

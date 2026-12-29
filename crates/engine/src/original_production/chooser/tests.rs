@@ -525,6 +525,20 @@ pub(in crate::original_production) fn native_row_with(
         interception_draws: 0,
         last_army: None,
     };
+    let ships = label.contains("-ships-").then(|| {
+        let mut row = rows.next_back().unwrap();
+        let owner = city_rows[city_index].owner;
+        let knows =
+            [36, 37, 38].map(|item| advance_known(owner, &owner_advances, item_advances[item]));
+        native_ships(
+            &mut row,
+            owner,
+            &baseline,
+            &settings,
+            wonder_places[25],
+            knows,
+        )
+    });
     let mut rng = OrigRng::new(seed);
     if fail_after_airlift {
         leader.civilization = -3;
@@ -560,6 +574,7 @@ pub(in crate::original_production) fn native_row_with(
             human_wonder_group_minimum,
             wonder_obsolete: &wonder_obsolete,
             stray_rivalry: &stray_rivalry,
+            ships,
         },
         &queued,
         &mut world,
@@ -835,6 +850,75 @@ fn native_composed_chooser_in_a_space_race() {
         races[usize::from(line.as_bytes()[4] - b'0')] += 1;
     }
     assert!(races[0] == 0 && races[1] > 50 && races[2] > 50, "{races:?}");
+}
+
+/// The last group of a row with ships.
+fn native_ships(
+    row: &mut Row<'_>,
+    owner: u8,
+    baseline: &situation::Inputs<'_>,
+    game: &Game,
+    apollo: i16,
+    knows: [bool; 3],
+) -> space::Ships {
+    let (year, arrival): (i32, i32) = (row.number(), row.number());
+    let carried = row.array();
+    let costs: [i32; 3] = row.array();
+    let civs: [(u8, i32, [i32; 6]); 8] =
+        std::array::from_fn(|_| (row.number(), row.number(), row.array()));
+    let rival = |(flags, arrives, _): (u8, i32, [i32; 6])| space::Rival {
+        launched: flags & 2 != 0,
+        arrives,
+    };
+    let people: Vec<_> = (1..8)
+        .filter(|c| baseline.human_mask >> c & 1 != 0)
+        .map(|c| civs[c])
+        .collect();
+    let own = civs[usize::from(owner)];
+    let plan = space::Plan {
+        ship: rival(own),
+        parts: own.2,
+        carried,
+        knows,
+        year,
+        arrival,
+    };
+    let rivals: Vec<_> = people.iter().copied().map(rival).collect();
+    let worth = |parts: [i32; 6]| {
+        let parts = parts.iter().enumerate();
+        parts
+            .map(|(k, n)| n * costs[k.div_ceil(2).min(2)])
+            .sum::<i32>()
+    };
+    let over = baseline.game_flags & 2 != 0;
+    space::Ships {
+        open: apollo != -1 && (year > 0 || game.scenario) && own.0 & 2 == 0,
+        useful: !over && matches!(plan.next(0, &rivals), space::NextPart::Group(_)),
+        person_has_the_frame: baseline.human_mask >> owner & 1 != 0 && own.2[0] >= 38,
+        begun: people.iter().any(|p| p.0 & 1 != 0),
+        launched: !over && people.iter().any(|p| p.0 & 2 != 0),
+        worth: worth(own.2),
+        leading_worth: worth(civs[usize::from(game.leading_human)].2),
+    }
+}
+
+/// The whole chooser with ships: the race is on, and their parts may be built.
+#[test]
+fn native_ai_space_chooser() {
+    let vectors =
+        include_str!("../../../../../docs/evidence/original-production-ships-composed-vectors.txt");
+    let mut chosen = std::collections::BTreeMap::new();
+    for line in vectors.lines().filter(|line| !line.starts_with('#')) {
+        native_row_with(line, false, |input, queued, world, rng| {
+            let outcome = choose(input, queued, world, rng)?;
+            *chosen.entry(outcome.choice.clamp(-39, -35)).or_insert(0) += 1;
+            Ok(outcome)
+        });
+    }
+    assert_eq!(
+        chosen.into_iter().collect::<Vec<_>>(),
+        [(-39, 3), (-36, 13), (-35, 330)]
+    );
 }
 
 #[test]

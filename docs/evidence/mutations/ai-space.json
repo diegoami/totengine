@@ -25,33 +25,113 @@
   "self.parts[k] < self.carried[k])"
  ],
  [
-  "more than the frame carries",
-  "        self.there(group) < self.room(group) && self.knows[group]",
-  "        self.there(group) <= self.room(group) && self.knows[group]"
+  "the first part needs room",
+  "(there == 0 || there < self.room(group))",
+  "(there < self.room(group))"
+ ],
+ [
+  "no limit",
+  "there < LIMITS[group] && self.knows[group]",
+  "there < 99 && self.knows[group]"
  ],
  [
   "without the advance",
-  "        self.there(group) < self.room(group) && self.knows[group]",
-  "        self.there(group) < self.room(group)"
+  "there < LIMITS[group] && self.knows[group]",
+  "there < LIMITS[group]"
  ],
  [
   "ahead makes no difference",
-  "!(g == COMPONENT && ahead)",
-  "!(g == 9 && ahead)"
+  "!(group == COMPONENT && ahead)",
+  "!(group == 9 && ahead)"
  ],
  [
   "components before modules",
-  "let others = [MODULE, COMPONENT].into_iter();",
-  "let others = [COMPONENT, MODULE].into_iter();"
+  "[MODULE, COMPONENT, STRUCTURAL]",
+  "[COMPONENT, MODULE, STRUCTURAL]"
+ ],
+ [
+  "a finished part gives way at once",
+  "if asked == STRUCTURAL || !wanted(asked)",
+  "if asked < 9 || !wanted(asked)"
  ],
  [
   "a seventeenth component",
-  "            && self.there(COMPONENT) < COMPONENTS\n",
+  "            && self.there(COMPONENT) < LIMITS[COMPONENT]\n",
   ""
  ],
  [
-  "engines without the advance",
-  "            && self.knows[COMPONENT];",
-  "            ;"
+  "parts of no use are asked for",
+  "if !ships.useful || ships",
+  "if ships"
+ ],
+ [
+  "a person has the frame",
+  "    if !ships.useful || ships.person_has_the_frame {",
+  "    if !ships.useful {"
+ ],
+ [
+  "a person's ship is no matter",
+  "if ships.begun { 2 } else { 4 }",
+  "if ships.begun { 4 } else { 4 }"
+ ],
+ [
+  "growing cities do not mind the war",
+  "    if site.policy != 0 && !site.landmass_marked {",
+  "    if site.policy > 1 && !site.landmass_marked {"
+ ],
+ [
+  "marked land is like other land",
+  "    if site.policy != 0 && !site.landmass_marked {",
+  "    if site.policy != 0 {"
+ ],
+ [
+  "the race alone is reason enough",
+  "    if site.race > 1 && site.difficulty",
+  "    if site.race > 0 && site.difficulty"
+ ],
+ [
+  "one under way is no matter",
+  "1 + i32::from(ships.launched)",
+  "1"
+ ],
+ [
+  "defenders are no matter",
+  "        if !site.undefended {\n            raw.marked = site.at_war;\n        }\n",
+  ""
+ ],
+ [
+  "other cities at work are no matter",
+  "site.own_cities == 0\n",
+  "site.own_cities >= 0\n"
+ ],
+ [
+  "people with fewer cities at it",
+  "site.persons_cities >= site.own_cities",
+  "site.persons_cities >= 0"
+ ],
+ [
+  "people with less of a ship",
+  "ships.leading_worth >= ships.worth",
+  "ships.leading_worth >= 0"
+ ],
+ [
+  "in disorder too",
+  "behind && !site.disorder &&",
+  "behind &&"
+ ],
+ [
+  "on the lowest level too",
+  "!site.disorder && site.difficulty != 0 && strong",
+  "!site.disorder && strong"
+ ],
+ [
+  "weak cities too",
+  "!= 0 && strong",
+  "!= 0 && (strong || true)"
+ ],
+ [
+  "twenty shields are not enough",
+  "site.shields >= 20",
+  "site.shields >= 30"
  ]
 ]

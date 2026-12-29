@@ -212,7 +212,7 @@ pub fn score(input: &Inputs<'_>, best: Best) -> Result<Outcome, Error> {
     if input.scope.several_maps {
         return Err(Error::SeveralMaps);
     }
-    if input.scope.space_race || (-38..=-36).contains(&input.city.production) {
+    if input.scope.space_race {
         return Err(Error::SpaceRace);
     }
     let current = input.city.current_wonder();

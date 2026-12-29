@@ -195,6 +195,12 @@ mod tests {
         c.advance(130).unwrap();
         let w = &c.game.world;
         assert!((1..8).all(|civ| w.ship(civ).flags == 0 && !w.builds_ships(civ)));
+        // Nor does a computer that another bot plays.
+        let w = &mut c.game.world;
+        w.corrections |= COMPUTERS_SHIPS;
+        let civ = city_of(w).1;
+        w.native_ai.as_mut().unwrap().civs &= !(1 << civ);
+        assert!(!w.builds_ships(civ) && w.computers_have_ships());
         assert!(w.cities.iter().all(|c| !(-38..=-36).contains(&c.building)));
     }
 
@@ -352,6 +358,8 @@ mod tests {
         };
         let before = liked(w);
         assert!(before.0 > 0 && before.1 > 0, "{before:?}");
+        w.ai_state.ships[usize::from(civ)].flags = BEGUN;
+        assert_eq!(liked(w), before);
         w.ai_state.ships[usize::from(civ)].flags = BEGUN | LAUNCHED;
         assert_eq!(liked(w), (before.0 / 2, before.1 / 2));
         w.difficulty = 3;

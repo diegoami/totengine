@@ -29,7 +29,7 @@ class Probe(effects.Probe):
         super().__init__()
         self.whole_capture, self.racing, self.shipping = None, False, False
         assert hashlib.sha256(self.native.data).hexdigest() == IDENTITY
-        for address in (0x4862EE, 0x4862E9, 0x4862BB):
+        for address in (0x4862EE, 0x4862E9, 0x4862BB, 0x4826AE):
             self.uc.hook_add(UC_HOOK_CODE, self._code, None, address, address)
         self.uc.ctl_flush_tb()
 
@@ -53,6 +53,8 @@ class Probe(effects.Probe):
             capture["defence"] = [self.local(f) for f in (0x30, 0x278, 0x80, 0x2B0)]
         elif address == effects.SCORING:
             capture["comparison"] = self.local(0x270)
+        elif address == 0x4826AE:                 # the best score so far is forgotten for a part of a ship
+            capture["forgot"] = True
         elif address in (0x4862EE, 0x4862E9):
             capture["ceiling"] = True
         elif address == 0x4862BB:
@@ -301,7 +303,8 @@ class Probe(effects.Probe):
                 for k, ident, points, score in result["scores"] if k == kind
             ]))
         if ships:
-            groups.append(ships)
+            groups.append([*ships, "forgot" in data])
+            self.parts_chosen["forgot"] += "forgot" in data
         stats = [
             ("early", end == 0), ("ceiling", end == 1), ("gift", gift_i >= 0),
             ("sale", bool(effect_read["sales"])), ("airlift", "move" in effect_read),
@@ -465,7 +468,9 @@ def ship_cases():
             raw += [(effects.TYPES + 40 * i + 14, "b", -2) for i in rng.sample(range(62), 50)]
             state["cities"][0]["city_flags"] &= ~1
         if some(0.5):
-            raw.append((0x5F7370 + 3348 * state["cities"][0]["owner"], "h", pick((0, 5, 12))))
+            raw.append((0x5F7370 + 3348 * state["cities"][0]["owner"], "h", pick((0, 5, 12, 40, 60, 90))))
+        if some(0.08):
+            state["world"]["difficulty"] = 0
         building = pick((0, 0, 0.2, 0.6))
         for city in state["cities"]:
             if some(building):
@@ -496,7 +501,8 @@ def ship_evidence():
         rows.append(result[0])
     print(len(rows), dict(probe.parts_chosen), dict(skipped))
     head = ("# Whole unpatched ToT chooser with a space race and ships, whose parts may be built. The last group: year, "
-            "arrival, carried x6, costs x3, ships of civs 0..7(flags arrives parts x6)")
+            "arrival, carried x6, costs x3, ships of civs 0..7(flags arrives parts x6), whether "
+            "the best score so far was forgotten for a part (0x4826ae)")
     return {SHIPS: ("\n".join([head, *rows]) + "\n").encode()}
 
 

@@ -191,6 +191,8 @@ pub struct Trace {
     pub defence: Option<situation::Defence>,
     pub effects: Option<effects::PostDefenceEffects>,
     pub improvements: Vec<ImprovementScore>,
+    /// A part of a ship made the choice until then be forgotten.
+    pub forgot: bool,
     pub wonders: [Option<wonders::CandidateScore>; WONDERS],
     /// An admitted wonder used the zero policy for an unresolved runtime overlap.
     pub unresolved_wonder_overlap: bool,
@@ -315,6 +317,7 @@ fn choose_staged(
         defence: None,
         effects: None,
         improvements: Vec::new(),
+        forgot: false,
         wonders: [None; WONDERS],
         unresolved_wonder_overlap: false,
         envoys: Vec::new(),
@@ -660,6 +663,7 @@ fn score_improvements(
             };
             if forget {
                 best.forget();
+                trace.forgot = true;
             }
             let weighted = weights.score(raw);
             trace.improvements.push(ImprovementScore {

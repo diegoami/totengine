@@ -909,15 +909,17 @@ fn native_ai_space_chooser() {
         include_str!("../../../../../docs/evidence/original-production-ships-composed-vectors.txt");
     let mut chosen = std::collections::BTreeMap::new();
     for line in vectors.lines().filter(|line| !line.starts_with('#')) {
+        let forgot = line.trim_end().ends_with(" 1");
         native_row_with(line, false, |input, queued, world, rng| {
             let outcome = choose(input, queued, world, rng)?;
+            assert_eq!(outcome.trace.forgot, forgot, "{line:.40}");
             *chosen.entry(outcome.choice.clamp(-39, -35)).or_insert(0) += 1;
             Ok(outcome)
         });
     }
     assert_eq!(
         chosen.into_iter().collect::<Vec<_>>(),
-        [(-39, 3), (-36, 13), (-35, 330)]
+        [(-39, 2), (-36, 14), (-35, 330)]
     );
 }
 

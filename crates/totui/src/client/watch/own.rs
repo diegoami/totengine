@@ -256,6 +256,7 @@ impl Client {
         let (sign, civ, at) = match d {
             Dispatch::Spoke { civ, .. } => (Sign::Event, *civ, None),
             Dispatch::Attacked { civ, at, .. } => (Sign::Fight, *civ, Some(*at)),
+            Dispatch::Gone { at, .. } => (Sign::Event, v.observation.civ, Some(*at)),
             Dispatch::CityLost { civ, at, razed, .. } => {
                 let sign = if *razed { Sign::Destroyed } else { Sign::Taken };
                 (sign, *civ, Some(*at))

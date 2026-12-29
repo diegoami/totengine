@@ -394,7 +394,7 @@ fn check_news(c: &Client, native: bool) {
         work,
         city,
     };
-    let library = c.item_name(-43);
+    let (library, own_unit) = (c.item_name(-43), c.item_name(2));
     let mut news = vec![
         (
             Dispatch::Revolt {
@@ -439,6 +439,22 @@ fn check_news(c: &Client, native: bool) {
                 at: (60, 40),
             },
             vec![&them.plural],
+        ),
+        (
+            Dispatch::Gone {
+                town: Some(sparta()),
+                at: (60, 40),
+                lost: vec![2],
+            },
+            vec!["Sparta", "Lost with", &own_unit],
+        ),
+        (
+            Dispatch::Gone {
+                town: None,
+                at: (60, 40),
+                lost: vec![2],
+            },
+            vec!["no longer", &own_unit],
         ),
         (
             Dispatch::Pillaged { civ, at: (60, 40) },
@@ -524,11 +540,14 @@ fn check_news(c: &Client, native: bool) {
             assert!(text.contains(word), "{text}\n{word}");
         }
         let section = crate::tidings::section(n);
-        let again = matches!(n, Dispatch::CivDestroyed { by: None, .. });
+        let again = matches!(
+            n,
+            Dispatch::CivDestroyed { by: None, .. } | Dispatch::Gone { town: None, .. }
+        );
         assert!(again || sections.insert(section), "{section}");
-        // The installation has a box for each but pillage and trade.
+        // The installation has a box for each but these.
         let known = c.game_box(section).is_some_and(|b| !b.text.is_empty());
-        let ours = ["PILLAGED", "TRADEENDED"].contains(&section);
+        let ours = ["GONE", "PILLAGED", "TRADEENDED"].contains(&section);
         assert_eq!(known, native && !ours, "{section}");
     }
 }

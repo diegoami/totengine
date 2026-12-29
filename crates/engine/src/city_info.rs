@@ -147,7 +147,7 @@ mod tests {
         let mut world = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let rules = tot_kit::parse_rules("@CIVILIZE\nOne,1,0,nil,nil,0,0 ; One\n@ENDWONDER\nOne\n@IMPROVE\nNothing,0,0,nil\nPalace,10,0,nil\nBarracks,4,2,nil\nGranary,6,1,nil\nTemple,4,3,nil\n");
         world.wonders = [-1; 28];
-        world.techs = [[0; 13]; 8];
+        world.techs = [[0; 32]; 8];
         world.difficulty = 0;
         world.governments[1] = 4;
         world.cities[1].owner = 1;
@@ -195,7 +195,7 @@ mod tests {
         let mut world = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let rules = tot_kit::parse_rules("@IMPROVE\nNothing,0,0,nil\n");
         world.wonders = [-1; 28];
-        world.techs = [[0; 13]; 8];
+        world.techs = [[0; 32]; 8];
         world.cities[1].owner = 1;
         world.cities[1].city_id = 77;
         world.cities[1].map_id = 0;

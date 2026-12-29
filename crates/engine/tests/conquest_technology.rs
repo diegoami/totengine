@@ -16,8 +16,8 @@ fn a_conqueror_takes_an_advance_the_victim_knows() {
     world.ai_state.scenario_flags = Some(0);
     world.human_mask = 0;
     let (captor, victim) = (1usize, 2usize);
-    world.techs[captor] = [0; 13];
-    world.techs[victim] = [0; 13];
+    world.techs[captor] = [0; 32];
+    world.techs[victim] = [0; 32];
     world.techs[victim][0] = 0b11; // advances 0 and 1
     let got = world.conquest_technology(&rules, captor as u8, victim as u8);
     let got = got.expect("an advance is taken");
@@ -30,7 +30,7 @@ fn a_conqueror_takes_an_advance_the_victim_knows() {
     );
     // A scenario switch (`0x607640 & 0x80` with `0x5f5e50 & 0x20`) keeps the captor from taking one.
     let mut other = world.clone();
-    other.techs[captor] = [0; 13];
+    other.techs[captor] = [0; 32];
     other.research_settings.flags |= 0x80;
     other.ai_state.scenario_flags = Some(0x20);
     assert_eq!(

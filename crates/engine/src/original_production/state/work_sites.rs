@@ -221,7 +221,7 @@ mod tests {
             let fields: Vec<&str> = line.split_whitespace().collect();
             let mut world = test_work_world(&base, &[0x42, 0, 0, 1, 0xf0]);
             let owner = fields[1].parse::<usize>().unwrap();
-            world.techs = [[0; 13]; 8];
+            world.techs = [[0; 32]; 8];
             if fields[2] != "-" {
                 for advance in numbers(fields[2]) {
                     world.techs[owner][advance as usize / 8] |= 1 << (advance % 8);
@@ -294,7 +294,7 @@ mod tests {
             world.diplomacy = [[0; 8]; 8];
             world.diplomacy[owner][other] = inputs[3] as u32;
             world.ai_state.city_landmasses[owner][1] = inputs[4] as u8;
-            world.techs = [[0; 13]; 8];
+            world.techs = [[0; 32]; 8];
             if fields[3] != "-" {
                 for advance in numbers(fields[3]) {
                     world.techs[owner][advance as usize / 8] |= 1 << (advance % 8);

@@ -239,7 +239,7 @@ fn case(base: &WorldState, given: &str) -> Case {
     }
     w.ai_state.attitudes[civ] = array(&f, "a").map(|v| v as u8);
     w.governments = array(&f, "v").map(|v| v as u8);
-    w.techs = [[0; 13]; 8];
+    w.techs = [[0; 32]; 8];
     for t in list(get(&f, "k"), ',') {
         let v: Vec<usize> = t.split(':').map(|v| v.parse().unwrap()).collect();
         w.techs[v[0]][v[1]] = v[2] as u8;

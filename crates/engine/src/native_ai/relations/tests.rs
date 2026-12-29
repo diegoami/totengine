@@ -103,7 +103,7 @@ pub(crate) fn world(base: &WorldState, f: &Fields) -> WorldState {
     let rockets: [u8; 8] = array(f, "rockets", 0);
     let mut ai = NativeAi::new(1);
     for c in 0..8 {
-        w.techs[c] = techs[c].to_le_bytes()[..13].try_into().unwrap();
+        w.techs[c] = crate::tests_support::known(&techs[c].to_le_bytes()[..13]);
         w.research[c] = Default::default();
         (w.research[c].acquired, w.research[c].target) = (acquired[c], -1);
         w.diplomacy[c] = std::array::from_fn(|k| words[c][k] as u32);

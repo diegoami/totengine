@@ -256,7 +256,7 @@ pub(crate) fn restart(
         return removed(world);
     }
     // The record is reset whether or not the tribe can then be placed.
-    world.techs[c] = [0; 13];
+    world.techs[c] = [0; 32];
     world.research[c] = tot_kit::ResearchState::default();
     world.free_research[c] = 0;
     world.ai_state.city_landmasses[c] = [0; 256];

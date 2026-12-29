@@ -1,0 +1,17 @@
+[
+  [
+    "the length must fit",
+    "length == 260 + 2 * count;",
+    "length >= 259 + 2 * count;"
+  ],
+  [
+    "the number stands before the masks",
+    ".get(at + 8..at + 8 + length",
+    ".get(at + 4..at + 8 + length"
+  ],
+  [
+    "only ToTPP's files",
+    "fn further_advances(data: &[u8]) -> Option<[KnownAdvances; 8]> {\n    if data.get(10) != Some(&0x33) {",
+    "fn further_advances(data: &[u8]) -> Option<[KnownAdvances; 8]> {\n    if data.get(10) == Some(&0x31) {"
+  ]
+]

@@ -284,7 +284,7 @@ fn step_world(base: &WorldState, f: &[&str]) -> (WorldState, Rules) {
     w.turn_begun = 0xff;
     w.human_mask = 1 << 1;
     w.game_flags = 0x10 | if f[2] == "1" { 0x8000 } else { 0 };
-    w.techs = [[0; 13]; 8];
+    w.techs = [[0; 32]; 8];
     w.wonders = [-1; 28];
     w.diplomacy = [[0x2001; 8]; 8];
     for (other, ours, theirs) in [
@@ -1598,7 +1598,7 @@ pub(super) fn stage(units: &[(u8, u8, u16, u16)]) -> (WorldState, Rules) {
     }
     w.map.huts_enabled = false;
     w.diplomacy = [[0x2001; 8]; 8];
-    w.techs = [[0; 13]; 8];
+    w.techs = [[0; 32]; 8];
     (w.human_mask, w.turn_begun, w.turn) = (0, 0xff, 21);
     w.ai_state.reputation = [0; 8];
     let blank = w.units[0].clone();

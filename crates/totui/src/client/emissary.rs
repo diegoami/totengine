@@ -562,7 +562,8 @@ impl Client {
     ) {
         if key == "LEARN" {
             // A question for each advance to the engine, a list to the person.
-            let items: Vec<u8> = (0..100).filter(|t| about.rows >> t & 1 != 0).collect();
+            let items = (0..tot_kit::MOST_ADVANCES).filter(|&t| about.offers(t));
+            let items: Vec<u8> = items.map(|t| t as u8).collect();
             (self.city_open, self.moving, self.menu) = (false, false, None);
             let first = items.first().map(|&t| i32::from(t));
             self.open(Modal::Learn { items });
@@ -602,13 +603,15 @@ impl Client {
             else {
                 return Ok(());
             };
-            if about.rows >> row & 1 == 0 {
+            if !about.offers(usize::from(row)) {
                 return Err("Choose one of the advances listed".into());
             }
             let this = about.advance == Some(row);
-            let left = about.rows & !(1 << about.advance.unwrap_or(0));
+            let left = (0..tot_kit::MOST_ADVANCES)
+                .filter(|&t| about.offers(t) && Some(t as u8) != about.advance);
+            let last = left.eq([usize::from(row)]);
             self.answer_emissary(id, this)?;
-            if this || left == 1 << row {
+            if this || last {
                 return Ok(());
             }
         }

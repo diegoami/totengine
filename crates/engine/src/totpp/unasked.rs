@@ -95,7 +95,7 @@ mod tests {
             for (corrections, native) in [(0, f[4]), (UNASKED, f[5])] {
                 let mut w = base.clone();
                 w.corrections = corrections;
-                w.techs[civ] = [0; 13];
+                w.techs[civ] = [0; 32];
                 w.techs[civ][advance / 8] = u8::from(f[2] == "1") << (advance % 8);
                 w.research[civ].acquired = count(f[3]);
                 let mut lost = Vec::new();

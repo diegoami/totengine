@@ -77,11 +77,25 @@ pub struct About {
     pub advance: Option<u8>,
     /// What the civ gives for it.
     pub offered: Option<u8>,
-    /// The advances still to choose from, a bit each.
-    pub rows: u128,
+    /// The advances still to choose from.
+    pub rows: tot_kit::KnownAdvances,
 }
 
 impl About {
+    /// Whether the advance is among those to choose from.
+    pub fn offers(&self, row: usize) -> bool {
+        self.rows
+            .get(row / 8)
+            .is_some_and(|b| b >> (row % 8) & 1 != 0)
+    }
+
+    /// [`Self::rows`] of these advances.
+    pub fn list(rows: &[usize]) -> tot_kit::KnownAdvances {
+        let mut list = [0; 32];
+        rows.iter().for_each(|row| list[row / 8] |= 1 << (row % 8));
+        list
+    }
+
     fn civ(civ: u8) -> Self {
         About {
             civ: Some(civ),

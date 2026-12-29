@@ -149,14 +149,16 @@ impl WorldState {
         match rules.unit_prereq_raw(t) {
             None | Some("nil") => true,
             Some("no") => false,
-            Some(abbrev) => crate::research::TechTree::of(rules)
-                .by_abbrev(abbrev)
-                .is_some_and(|k| {
-                    self.techs
-                        .get(civ as usize)
-                        .and_then(|b| b.get(k >> 3))
-                        .is_some_and(|b| b >> (k & 7) & 1 != 0)
-                }),
+            Some(abbrev) => {
+                let tree = crate::research::TechTree::of(rules);
+                self.units_of_nobodys_advance(rules) && self.nobodys_advance(&tree, abbrev)
+                    || tree.by_abbrev(abbrev).is_some_and(|k| {
+                        self.techs
+                            .get(civ as usize)
+                            .and_then(|b| b.get(k >> 3))
+                            .is_some_and(|b| b >> (k & 7) & 1 != 0)
+                    })
+            }
         }
     }
 

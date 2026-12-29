@@ -1,0 +1,37 @@
+[
+  [
+    "older games have a hundred",
+    "            0 => rules.advances().min(tot_kit::ADVANCE_IDS.len()),",
+    "            0 => rules.advances(),"
+  ],
+  [
+    "new games have them all",
+    "            _ => rules.advances(),\n        }",
+    "            _ => rules.advances().min(tot_kit::ADVANCE_IDS.len()),\n        }"
+  ],
+  [
+    "an unknown name counts as known",
+    "self.corrections & MORE_ADVANCES != 0 && tree.fixed && tree.by_abbrev(raw).is_none()",
+    "self.corrections & MORE_ADVANCES == 0 && tree.fixed && tree.by_abbrev(raw).is_none()"
+  ],
+  [
+    "the original refuses a unit for it",
+    "|| rules.advances() > tot_kit::ADVANCE_IDS.len())",
+    "|| rules.advances() >= tot_kit::ADVANCE_IDS.len())"
+  ],
+  [
+    "a row with an unknown name can be learnt",
+    "!tree.techs[id].defective || self",
+    "!tree.techs[id].defective && self"
+  ],
+  [
+    "no more than there are",
+    "advance >= tot_kit::MOST_ADVANCES {\n            return false;",
+    "advance > tot_kit::MOST_ADVANCES {\n            return false;"
+  ],
+  [
+    "unknown names ask for the correction",
+    "|| names_unknown(rules) {",
+    "|| false && names_unknown(rules) {"
+  ]
+]

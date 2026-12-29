@@ -935,7 +935,7 @@ mod tests {
             w.map.river[i] = c.n(3) != 0;
             w.map.improvements[i] = c.n(4) as u8;
             w.map.owner[i] = 1;
-            w.techs[1] = [0; 13];
+            w.techs[1] = [0; 32];
             for a in c.list(7) {
                 w.techs[1][a as usize / 8] |= 1 << (a % 8);
             }
@@ -1001,7 +1001,7 @@ mod tests {
                 world.map.improvements[tile],
             ) = (case.n(2) as u8, case.n(3) != 0, case.n(4) as u8);
             world.map.owner[tile] = 1;
-            world.techs[1] = [0; 13];
+            world.techs[1] = [0; 32];
             for advance in case.list(7) {
                 world.techs[1][advance as usize / 8] |= 1 << (advance % 8);
             }

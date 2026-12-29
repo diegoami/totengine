@@ -246,7 +246,7 @@ fn the_apollo_program_and_a_ships_part_stop_no_choice() {
     let w = &mut game.game.world;
     let civ = w.living_civs()[0];
     w.wonders[25] = w.cities.iter().position(|c| c.city_id != 0).unwrap() as i16;
-    w.techs[usize::from(civ)] = [0xff; 13];
+    w.techs[usize::from(civ)] = [0xff; 32];
     let own = |c: &crate::City| c.city_id != 0 && c.owner == u16::from(civ);
     let city = w.cities.iter().position(own).unwrap();
     w.cities[city].building = -37;
@@ -273,7 +273,7 @@ fn the_apollo_program_and_a_ships_part_stop_no_choice() {
     let person = |w: &mut crate::WorldState| {
         let other = (1..8).find(|&c| c != civ).unwrap();
         w.human_mask = 1 << other;
-        w.techs[usize::from(other)] = [0xff; 13];
+        w.techs[usize::from(other)] = [0xff; 32];
         (w.difficulty, w.game_flags) = (2, w.game_flags & !0x80);
     };
     assert_eq!(race(&|w| w.game_flags &= !0x80), 1);

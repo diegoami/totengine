@@ -295,7 +295,7 @@ impl WorldState {
         };
         let contexts = [context(a)?, context(b)?];
         let mut best: [Option<(i32, usize)>; 2] = [None; 2];
-        for advance in 0..100 {
+        for advance in 0..self.advances(rules) {
             if tables.advances[advance].prerequisites == [-2; 2]
                 || [a, b]
                     .iter()

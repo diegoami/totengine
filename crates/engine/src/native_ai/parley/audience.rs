@@ -921,7 +921,7 @@ impl Parley<'_, '_, '_> {
         if leads && self.turn() > 200 && self.w.difficulty != 0 {
             price *= 2;
         }
-        let knows = |techs: &&[u8; 13]| techs[row / 8] >> (row % 8) & 1 != 0;
+        let knows = |techs: &&tot_kit::KnownAdvances| techs[row / 8] >> (row % 8) & 1 != 0;
         let knowers = self.w.techs.iter().filter(knows).count() as i32;
         price = 10 * (price / (knowers - 1).max(1));
         for much in [1500, 3000] {
@@ -1101,7 +1101,7 @@ impl Parley<'_, '_, '_> {
         self.say("ACCEPT");
         if !known_before && needed >= 0 {
             let tree: Vec<_> = tree.techs.iter().map(|t| t.prereqs).collect();
-            let step = (0..100).find(|&row| {
+            let step = (0..self.w.advances(self.rules)).find(|&row| {
                 !self.w.knows_advance_native(civ, row)
                     && (row == needed as usize
                         || crate::effects::depends_on(&tree, needed as usize, row))

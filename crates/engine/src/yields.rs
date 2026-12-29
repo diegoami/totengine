@@ -462,7 +462,7 @@ pub(crate) mod tests {
         (world.human_mask, world.difficulty) = (int(f[0]) as u8, int(f[1]) as u8);
         world.game_flags = if f[2] == "1" { 0x8000 } else { 0 };
         world.governments = std::array::from_fn(|c| rows(f[5])[0][c] as u8);
-        world.techs = [[0; 13]; 8];
+        world.techs = [[0; 32]; 8];
         for civ in 0..8 {
             world.techs[civ][RAILROAD_TECH / 8] =
                 (int(f[4]) as u8 >> civ & 1) << (RAILROAD_TECH % 8);
@@ -617,7 +617,7 @@ pub(crate) mod tests {
         };
         world.diplomacy = [[0; 8]; 8];
         world.wonders = [-1; 28];
-        world.techs = [[0; 13]; 8];
+        world.techs = [[0; 32]; 8];
         world.units.clear();
         world.cities.truncate(1);
         world

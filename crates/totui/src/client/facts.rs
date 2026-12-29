@@ -118,7 +118,12 @@ impl Client {
                     let techs = v.observation.techs;
                     techs.get(id / 8).is_some_and(|b| b >> (id % 8) & 1 != 0)
                 };
-                let all = rules.tech_defs().into_iter().enumerate();
+                // A file may have more rows than advances.
+                let all = rules
+                    .tech_defs()
+                    .into_iter()
+                    .take(rules.advances())
+                    .enumerate();
                 all.filter(|&(id, _)| known(id) || !never(id))
                     .map(|(id, t)| (id, t.name.trim().to_string()))
                     .collect()

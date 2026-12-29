@@ -314,3 +314,59 @@ fn computers_ships_are_in_the_checkpoint() {
     );
     again(&s, &save);
 }
+
+/// The original's "Bloodlust (No spaceships allowed)": in the setup line only when it is chosen, kept by a checkpoint, and
+/// neither a person nor a computer's file at work gets a part.
+#[test]
+fn a_new_game_without_the_race_has_no_ships() {
+    use crate::newgame::NewGameConfig;
+    let usual = NewGameConfig::default();
+    let mut without = usual;
+    without.options.bloodlust = true;
+    assert_eq!(usual.descriptor(), "1 2 80 50 47 1 1 5 2");
+    assert_eq!(without.descriptor(), "2 2 80 50 47 1 1 5 2 race=0");
+    let read = NewGameConfig::from_descriptor;
+    assert_eq!(read(&without.descriptor()), Ok(without));
+    for wrong in ["race=1", "race=", "race=0 race=0"] {
+        assert!(
+            read(&format!("2 2 80 50 47 1 1 5 2 {wrong}")).is_err(),
+            "{wrong}"
+        );
+    }
+    for (config, race) in [(usual, true), (without, false)] {
+        let mut s = HumanSession::generated(config, rules(), 1).unwrap();
+        s.ask_corrections().unwrap();
+        let text = s.checkpoint("x");
+        assert_eq!(text.contains("race=0"), !race);
+        let mut s = HumanSession::restore(rules(), "x", &text).unwrap();
+        assert_eq!(s.checkpoint("x"), text);
+        assert_eq!(s.leaves_the_race_out(), !race);
+        project(&mut s);
+        let unit = s.view().units[0];
+        send(&mut s, Command::BeginFound { unit }).unwrap();
+        let Some(Decision::Founding { id, .. }) = s.view().decision else {
+            panic!("a city to name")
+        };
+        let name = crate::player::CityName::new("Cape").unwrap();
+        send(&mut s, Command::NameCity { decision: id, name }).unwrap();
+        let rules = rules();
+        let world = &mut s.game.world;
+        (world.wonders[25], world.year) = (0, 1990);
+        let city = world.cities.iter().position(|c| c.owner == 1).unwrap();
+        for row in [36, 37, 38] {
+            assert_eq!(
+                world.can_set_production(&rules, 1, city, -row),
+                race,
+                "{row}"
+            );
+        }
+        for human in [true, false] {
+            world.human_mask = u8::from(human) << 1;
+            world.cities[city].building = -36;
+            world.cities[city].shield_box = 900;
+            world.cities[city].flags &= !1;
+            world.production_step(&rules, city);
+        }
+        assert_eq!(world.ship_begun(1), race);
+    }
+}

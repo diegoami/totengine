@@ -72,6 +72,8 @@ pub(super) struct Wizard {
     pub(super) difficulty: u8,
     pub(super) civs: u8,
     pub(super) barbarians: u8,
+    /// The one line of the original's "Select Custom Features" that is here; asked anew for each game.
+    pub(super) bloodlust: bool,
     pub(super) female: bool,
     pub(super) tribe: usize,
     /// `None`: the tribe's own name for the gender.
@@ -116,6 +118,14 @@ impl Wizard {
             .filter(|c| c.len() == ours.len())
             .unwrap_or_else(|| ours.iter().map(|&s| s.into()).collect());
         (title, choices)
+    }
+
+    /// The original's fifth custom feature, with whether it is on.
+    fn bloodlust_label(&self) -> String {
+        let native = self.box_of("ADVANCED").filter(|b| b.options.len() == 6);
+        let native = native.map(|b| b.options[4].clone());
+        let words = native.unwrap_or_else(|| "Bloodlust (No spaceships allowed)".into());
+        format!("{words}: {}", if self.bloodlust { "on" } else { "off" })
     }
 
     /// Title and rows of the current step; empty rows for the name box.
@@ -368,6 +378,7 @@ impl Wizard {
             barbarians: self.barbarians,
             tribes,
             shape,
+            bloodlust: self.bloodlust,
         })
     }
 }
@@ -488,6 +499,7 @@ impl Client {
             difficulty: self.difficulty,
             civs: self.civs,
             barbarians: m.barbarians,
+            bloodlust: false,
             female: m.female,
             tribe,
             name: m.name,
@@ -526,6 +538,10 @@ impl Client {
             }
             Action::Opponents => {
                 self.opponents = other_opponents(self.opponents);
+                Ok(())
+            }
+            Action::Bloodlust => {
+                w.bloodlust = !w.bloodlust;
                 Ok(())
             }
             Action::WizardRandom => {
@@ -582,9 +598,12 @@ impl Client {
                         self.wizard_action(Action::Pick(row))?;
                         self.wizard_action(Action::Accept)
                     }
-                    Some(a @ (Action::Cancel | Action::WizardRandom | Action::Opponents)) => {
-                        self.wizard_action(a)
-                    }
+                    Some(
+                        a @ (Action::Cancel
+                        | Action::WizardRandom
+                        | Action::Opponents
+                        | Action::Bloodlust),
+                    ) => self.wizard_action(a),
                     _ => self.wizard_action(Action::Accept),
                 }
             }
@@ -679,6 +698,16 @@ impl Client {
                 h: 32.,
                 label: opponents_label(self.opponents),
                 action: Action::Opponents,
+            });
+        }
+        if step == Step::Barbarians {
+            out.push(Button {
+                x: 212.,
+                y: 455.,
+                w: 600.,
+                h: 32.,
+                label: w.bloodlust_label(),
+                action: Action::Bloodlust,
             });
         }
         out

@@ -41,7 +41,7 @@ output.
   Omitted world fields use the engine defaults (80×50, 47% land, 5
   civilizations, difficulty 2). An optional `choices` object holds the new-game
   choices (#567): `barbarians`, `tribes`, `tribe`, `female`, `city_style`,
-  `leader_name`, `land_form`, `climate`, `temperature`, `age`, with the values of
+  `leader_name`, `land_form`, `climate`, `temperature`, `age`, `bloodlust`, with the values of
   the [`totctl campaign` options](generated-campaign.md). The optional `rules_identity` (`<len> <fnv>` of
   the canonical Rules, as `totctl record info` prints it) pins the exact Rules.
 - **`seeds`** are random variation: each seed sets both the world and the

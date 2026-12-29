@@ -97,6 +97,11 @@ press **Start**.
 - As in the original, a civilization that starts in a worse place than the best
   one knows some advances from the first turn, and in a much worse place it has a
   second Settlers. On Deity you always have two Settlers, on Chieftain 50 gold.
+- Under the barbarian activity stands **Bloodlust (No spaceships allowed)**, as
+  in the original's custom features. Click it to turn it on: the game then has no
+  space race, and nobody can build a spaceship. It is off for every new game,
+  whatever you chose the last time. The original's other custom features are not
+  offered.
 - "Villages Only" means that no barbarians arrive by themselves at the end of a
   round. A village (hut) that one of your units enters can still release
   barbarian units, and they stay in the world.
@@ -687,7 +692,9 @@ a part is finished and its ship is good enough, or would arrive before
 yours. While your ship is ahead of its own it learns faster, spends more gold
 on parts and is harder to talk to; on the two highest levels a launch of yours
 turns the computer players against you. The other opponents build no ships.
-Games begun with an older version have none, or only yours.
+Games begun with an older version have none, or only yours. Nor has a game
+begun with **Bloodlust**, or a scenario whose author left the race out, as The
+Fall of Rome.
 
 ### Questions and boxes
 
@@ -1112,8 +1119,7 @@ missing or partial:
 - Building teleporters, and fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.
-- Spaceships of the opponents other than the original's AI, and a new game
-  without the space race.
+- Spaceships of the opponents other than the original's AI.
 - Native victory handling; passages between maps that units build.
 
 A required but unsupported phase stops with a clear message and can

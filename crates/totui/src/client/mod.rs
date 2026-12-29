@@ -26,6 +26,7 @@ mod script_box;
 mod seats;
 mod selection;
 mod setup;
+mod ship;
 mod sound;
 #[cfg(feature = "desktop")]
 mod speaker;
@@ -410,6 +411,8 @@ enum Modal {
         unit: Entity,
         entries: Vec<(i32, String)>,
     },
+    /// A part of the spaceship or its launch ([`ship`]).
+    Ship(ship::ShipBox),
     /// The new-game boxes ([`setup`]).
     Wizard,
     Name,
@@ -714,6 +717,8 @@ enum Action {
     AboutScenario,
     /// What its author wrote beside it for the player.
     ReadMe,
+    /// The person's spaceship.
+    Ship,
     /// Opens the list of tracks, or plays one.
     PickMusic(Option<i32>),
     /// In a scenario's start box: on all its maps, or on the first alone.
@@ -962,6 +967,7 @@ fn still_asked(decision: &Decision) -> &'static str {
         Decision::Founding { .. } => "name the new city first.",
         Decision::Government { .. } => "choose a government first.",
         Decision::Rates { .. } => "set the rates first.",
+        Decision::ShipPart { .. } => "choose the part of the spaceship first.",
         Decision::Talks { .. } => "finish the conversation first.",
         _ => "answer the question first.",
     }
@@ -1028,6 +1034,8 @@ pub struct Client {
     /// Those with pictures, which open a box although they stand in the list of events.
     picture_boxes: Vec<(String, Vec<engine::scripts::ScriptPicture>)>,
     event_seen: u64,
+    /// So much of the news of spaceships has been told; nothing of a game that has just been opened.
+    ships_told: Option<usize>,
     /// A scenario has begun and its opening is not read yet.
     opening: bool,
     /// The author's last words and their turn, for the end of the game; and whether that end has been shown.
@@ -1169,6 +1177,7 @@ impl Client {
             dispatch_seen: 0,
             dispatches: Vec::new(),
             event_seen: 0,
+            ships_told: None,
             opening: false,
             last_words: None,
             words_end: None,
@@ -1381,6 +1390,7 @@ impl Client {
                     self.status = why;
                 }
             }
+            Some(Decision::ShipPart { id, open }) => self.open_ship_part(id, &open),
             Some(Decision::Ransom { id, city, gold }) => self.open_ransom(id, city, gold),
             Some(Decision::Emissary {
                 id,
@@ -1490,6 +1500,7 @@ impl Client {
         (self.clicked, self.told_unit) = (None, None);
         self.ground_shown.clear();
         self.event_seen = 0;
+        self.ships_told = None;
         self.opening = false;
         (self.last_words, self.words_end) = (None, None);
         self.end_shown = false;
@@ -1507,6 +1518,7 @@ impl Client {
     /// pop-up once the human's turn has no other dialog or city window open
     /// (required choices come first). Each box is also kept in the log.
     fn sync_event_boxes(&mut self, v: &HumanView) {
+        self.hear_of_ships();
         if v.event_serial > self.event_seen {
             let new = usize::try_from(v.event_serial - self.event_seen)
                 .unwrap_or(usize::MAX)
@@ -2948,6 +2960,7 @@ impl Client {
             Action::StartPage(page) => self.start_box_page(page),
             Action::AboutScenario => self.read_about()?,
             Action::ReadMe => self.read_the_manual()?,
+            Action::Ship => self.open_ship()?,
             Action::PickMusic(track) => self.pick_music(track)?,
             Action::Seats(seat) => {
                 self.choose_seat(seat);
@@ -3677,6 +3690,10 @@ impl Client {
                         self.modal = None;
                         return self.order(Command::CityTransport { unit, city });
                     }
+                    Modal::Ship(asked) => {
+                        let decision = asked.decision();
+                        return self.answer_ship(decision);
+                    }
                     Modal::Transporter { unit, .. } => {
                         let pick = self.choice.ok_or("Choose a map first")?;
                         self.modal = None;
@@ -3880,6 +3897,9 @@ impl Client {
                     Some(Decision::Founding { .. }) => "City naming remains pending.",
                     Some(Decision::Government { .. }) => "A government choice remains pending.",
                     Some(Decision::Rates { .. }) => "A rate review remains pending.",
+                    Some(Decision::ShipPart { .. }) => {
+                        "A part of the spaceship remains to be chosen."
+                    }
                     Some(Decision::Talks { .. }) => "A conversation remains pending.",
                     Some(Decision::Ransom { .. }) => "The barbarians wait for your answer.",
                     Some(Decision::Emissary { .. }) => "An emissary waits for your answer.",
@@ -4879,6 +4899,7 @@ impl Client {
                 .map(|w| (w.0 as i32, self.map_name(w.0)))
                 .collect(),
             Some(Modal::Transporter { entries, .. }) => entries.clone(),
+            Some(Modal::Ship(asked)) => asked.entries.clone(),
             Some(Modal::CityTransport { cities, .. }) => (cities.iter())
                 .map(|(city, label)| (city.slot as i32, label.clone()))
                 .collect(),
@@ -5149,6 +5170,7 @@ impl Client {
                 | Modal::FindCity
                 | Modal::Crossing { .. }
                 | Modal::Transporter { .. }
+                | Modal::Ship(_)
                 | Modal::CityTransport { .. }
                 | Modal::Caravan { .. }
                 | Modal::Diplomat { .. }
@@ -5884,6 +5906,7 @@ impl Client {
                     // Game.txt @FINDCITY's title.
                     Modal::Crossing { .. } => "Destination Map",
                     Modal::Transporter { .. } => "Transporter Destination",
+                    Modal::Ship(asked) => asked.title,
                     // Game.txt @TRANSPORTERSELECT.
                     Modal::CityTransport { .. } => "Select Target City For Transport",
                     Modal::FindCity => "Where in the heck is . . .",
@@ -5993,6 +6016,7 @@ impl Client {
                     | Modal::FindCity
                     | Modal::Crossing { .. }
                     | Modal::Transporter { .. }
+                    | Modal::Ship(_)
                     | Modal::CityTransport { .. }
                     | Modal::Caravan { .. }
                     | Modal::Diplomat { .. }

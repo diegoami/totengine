@@ -14,6 +14,10 @@ use tot_kit::{Rules, SavedShip};
 
 use crate::WorldState;
 
+/// The correction ([`WorldState::corrections`]) by which a person may build a ship and ships arrive. Older games have
+/// none, whatever their files say. That computers choose to build one will be a correction of its own.
+pub(crate) const SPACESHIP: u64 = 4_294_967_296;
+
 pub const LIMITS: [i16; 6] = [39, 8, 8, 4, 4, 4];
 const MASSES: [i32; 6] = [1, 4, 4, 16, 16, 16];
 const PARADIGM_ROW: usize = 20;
@@ -23,7 +27,19 @@ pub const ROWS: [usize; 3] = [36, 37, 38];
 
 pub const BEGUN: u8 = 1;
 pub const LAUNCHED: u8 = 2;
+const ARRIVED: u8 = 4;
 const FUSION: u8 = 8;
+/// It was the first, and its colonists stand in the citizens' place in the score.
+pub const FIRST: u8 = 16;
+
+/// What there is to tell about ships.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum News {
+    Launched { civ: u8, arrival: i16 },
+    Returns { civ: u8 },
+    Destroyed { civ: u8 },
+    Arrived { civ: u8 },
+}
 
 /// What the original's window shows of a ship, and what it plans by.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -38,6 +54,8 @@ pub struct Figures {
     pub flight: i32,
     /// The date it could arrive if structurals carried all its engines.
     pub soonest: i32,
+    /// The date it arrives; before the launch, if it were launched now.
+    pub arrival: i32,
 }
 
 /// What the capital's fall does to a ship.
@@ -50,6 +68,18 @@ pub enum Lost {
 /// `0x566a30`: the upper bound wins.
 fn within(value: i32, low: i32, high: i32) -> i32 {
     value.max(low).min(high)
+}
+
+fn paradigm(rules: &Rules) -> i32 {
+    let row = rules
+        .section("COSMIC")
+        .and_then(|s| s.rows.get(PARADIGM_ROW));
+    let number = row.and_then(|r| r.first()?.trim().parse().ok());
+    number.map_or(75, |v: i32| i32::from(v as u8))
+}
+
+fn kinds_of(group: usize) -> std::ops::Range<usize> {
+    [0..1, 1..3, 3..6][group.min(2)].clone()
 }
 
 /// `0x551959`: the thrust of so many engines, ten times.
@@ -121,6 +151,7 @@ fn figures(ship: &SavedShip, person: bool, paradigm: i32, with_life: bool) -> (F
         chance: within(chance, 0, 100),
         flight,
         soonest: through(told, parts[1], parts[2]) / 10,
+        arrival: 0,
     };
     (figures, through(told, use_of(1), use_of(2)) / 10)
 }
@@ -143,10 +174,7 @@ impl WorldState {
     pub(crate) fn ship_figures(&mut self, rules: &Rules, civ: u8, with_life: bool) -> Figures {
         let launched = self.ship_launched(civ);
         let fusion = !launched && self.knows_advance_native(civ, FUSION_POWER);
-        let paradigm = rules
-            .section("COSMIC")
-            .and_then(|s| s.rows.get(PARADIGM_ROW)?.first()?.trim().parse().ok())
-            .map_or(75, |v: i32| i32::from(v as u8));
+        let paradigm = paradigm(rules);
         let today = self.year_of(self.turn);
         let person = self.is_human(civ);
         let ship = &mut self.ai_state.ships[usize::from(civ)];
@@ -159,6 +187,7 @@ impl WorldState {
             ship.launched = today as i16;
             ship.arrival = (today + years) as i16;
             out.soonest += today;
+            out.arrival = today + years;
         } else {
             out.soonest = 0;
         }
@@ -213,6 +242,166 @@ impl WorldState {
             f if f & BEGUN != 0 => Some(Lost::Destroyed),
             _ => None,
         }
+    }
+
+    /// Whether this game has ships.
+    pub fn has_ships(&self) -> bool {
+        self.corrections & SPACESHIP != 0
+    }
+
+    /// `0x49f84d..0x49f8dc`, besides the advance: Apollo has been built, it is the first year or later (or a scenario), and
+    /// the civ has not launched.
+    pub(crate) fn may_build_ship(&self, civ: u8) -> bool {
+        self.game_flags & NO_RACE == 0
+            && self.wonders[APOLLO] != -1
+            && (self.year > 0 || self.research_settings.flags & SCENARIO != 0)
+            && !self.ship_launched(civ)
+    }
+
+    /// `0x55348f`: whether another part of the group (0 structural, 1 component, 2 module) can be used. Those count that
+    /// the person has yet to choose.
+    fn ship_has_room(&self, civ: u8, group: usize) -> bool {
+        let kinds = kinds_of(group);
+        let room: i16 = kinds.clone().map(|k| LIMITS[k]).sum();
+        let has: i16 = kinds.map(|k| self.ship(civ).parts[k].max(0)).sum();
+        let owed = self
+            .ship_parts_owed
+            .iter()
+            .filter(|&&g| usize::from(g) == group);
+        has + (owed.count() as i16) < room
+    }
+
+    /// A person's city has a part of a ship ready. The original asks at once which component or module it is; here it is
+    /// asked when the turn is the person's. False if no more of them can be used: the city keeps its shields.
+    pub(crate) fn finish_ship_part(&mut self, rules: &Rules, civ: u8, group: usize) -> bool {
+        if self.ship_launched(civ) || !self.ship_has_room(civ, group) {
+            return false;
+        }
+        self.ai_state.ships[usize::from(civ)].flags |= BEGUN;
+        if group == 0 {
+            self.add_ship_part(rules, civ, 0);
+        } else {
+            self.ship_parts_owed.push(group as u8);
+        }
+        true
+    }
+
+    /// A computer's city has one ready, as a scenario's file may have it at work: a part too many is a part lost.
+    pub(crate) fn finish_computers_part(&mut self, rules: &Rules, civ: u8, group: usize) {
+        if let Some((_, true)) = self.computers_part(rules, civ, group) {
+            self.launch_ship(civ);
+            let arrival = self.ship(civ).arrival;
+            self.ship_news.push(News::Launched { civ, arrival });
+        }
+    }
+
+    fn add_ship_part(&mut self, rules: &Rules, civ: u8, kind: usize) {
+        self.ai_state.ships[usize::from(civ)].parts[kind] += 1;
+        self.ship_figures(rules, civ, false);
+    }
+
+    /// The kinds that the oldest part without a kind can become; `None` if there is no such part.
+    pub(crate) fn ship_part_to_choose(&self, civ: u8) -> Option<Vec<u8>> {
+        let group = usize::from(*self.ship_parts_owed.first()?);
+        let parts = self.ship(civ).parts;
+        let open = kinds_of(group).filter(|&k| parts[k] < LIMITS[k]);
+        Some(open.map(|k| k as u8).collect())
+    }
+
+    pub(crate) fn choose_ship_part(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        kind: usize,
+    ) -> Result<(), &'static str> {
+        let open = self
+            .ship_part_to_choose(civ)
+            .ok_or("no part waits for a choice")?;
+        if !open.contains(&(kind as u8)) {
+            return Err("no further part of this kind is required");
+        }
+        self.ship_parts_owed.remove(0);
+        self.add_ship_part(rules, civ, kind);
+        Ok(())
+    }
+
+    /// The figures of a ship as it is now, as the original's window has them; nothing is settled by looking.
+    pub fn ship_seen(&self, rules: &Rules, civ: u8) -> Figures {
+        let mut ship = *self.ship(civ);
+        if ship.flags & LAUNCHED == 0 && self.knows_advance_native(civ, FUSION_POWER) {
+            ship.flags |= FUSION;
+        }
+        let (mut out, years) = figures(&ship, self.is_human(civ), paradigm(rules), true);
+        out.arrival = match ship.flags & LAUNCHED {
+            0 => self.year_of(self.turn) + years,
+            _ => ship.arrival.into(),
+        };
+        out
+    }
+
+    /// The launch that a person confirms (`0x552740..0x5527e2`): a ship with any chance at all.
+    pub(crate) fn order_launch(&mut self, rules: &Rules, civ: u8) -> Result<(), &'static str> {
+        if !self.has_ships() || !self.ship_begun(civ) {
+            return Err("there is no spaceship");
+        }
+        if self.ship_launched(civ) {
+            return Err("the spaceship is under way already");
+        }
+        if !self.ship_parts_owed.is_empty() {
+            return Err("a part of the spaceship waits for a choice");
+        }
+        if self.ship_figures(rules, civ, true).chance == 0 {
+            return Err("this spaceship has no chance of success");
+        }
+        self.launch_ship(civ);
+        let arrival = self.ship(civ).arrival;
+        self.ship_news.push(News::Launched { civ, arrival });
+        Ok(())
+    }
+
+    /// The capital of `civ` has fallen and no other took its place.
+    pub(crate) fn ship_falls_with_the_capital(&mut self, civ: u8) {
+        if !self.has_ships() {
+            return;
+        }
+        if self.is_human(civ) {
+            self.ship_parts_owed.clear();
+        }
+        let news = self.lose_ship(civ).map(|lost| match lost {
+            Lost::Returns => News::Returns { civ },
+            Lost::Destroyed => News::Destroyed { civ },
+        });
+        self.ship_news.extend(news);
+    }
+
+    /// `0x470672..0x4709c7`, as a new turn begins: the first ship that comes in, by the civs' order; the others that have
+    /// come are told of in later turns. Says the civ if it is the first of the game.
+    pub(crate) fn ship_comes_in(&mut self) -> Option<u8> {
+        if !self.has_ships() {
+            return None;
+        }
+        let civ = (1..8).find(|&c| self.ship_arrived(c) && self.ship(c).flags & ARRIVED == 0)?;
+        let first = self.research_settings.flags & RACE_IS_OVER == 0;
+        self.ai_state.ships[usize::from(civ)].flags |=
+            if first { ARRIVED | FIRST } else { ARRIVED };
+        self.research_settings.flags |= RACE_IS_OVER;
+        self.ship_news.push(News::Arrived { civ });
+        first.then_some(civ)
+    }
+
+    /// The colonists' part of the score (`0x486be8..0x486c87`), without the scenario's number: colonists times the chance,
+    /// and whether it stands in the citizens' place.
+    pub(crate) fn ship_score(&self, rules: &Rules, civ: u8) -> (i32, bool) {
+        if !self.has_ships() {
+            return (0, false);
+        }
+        let ship = self.ship(civ);
+        let colonists = match ship.flags & LAUNCHED {
+            0 => usable(ship, 3, self.is_human(civ)),
+            _ => ship.colonists.into(),
+        };
+        let score = colonists * self.ship_seen(rules, civ).chance;
+        (score, score != 0 && ship.flags & FIRST != 0)
     }
 
     /// `0x487d2b`: whether the civ's ship has arrived.
@@ -323,6 +512,12 @@ impl WorldState {
 }
 
 const ALLIANCE: u32 = 8;
+/// The bit of [`WorldState::game_flags`] that leaves the race out.
+const NO_RACE: u16 = 0x80;
+const APOLLO: usize = 25;
+/// Bits of the word `0x607640`.
+const RACE_IS_OVER: u16 = 2;
+const SCENARIO: u16 = 0x80;
 /// A treaty that is about to end.
 const ENDING: u32 = 0x20;
 

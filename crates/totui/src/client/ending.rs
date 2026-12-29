@@ -312,6 +312,14 @@ impl Client {
             Cause::Defeat => ("Defeat", "Your civilization has been destroyed."),
             Cause::DateLimit => ("Retirement", "Your reign has reached its final year."),
             Cause::Retired => ("Retirement", "You have retired."),
+            Cause::Spaceship => (
+                "Alpha Centauri",
+                "Your spaceship is the first to reach Alpha Centauri.",
+            ),
+            Cause::RivalSpaceship => (
+                "Alpha Centauri",
+                "Another civilization is the first to reach Alpha Centauri.",
+            ),
         };
         let mut lines = vec![
             (false, outcome.to_string()),
@@ -363,6 +371,7 @@ impl Client {
             (score.future, false, None, "Future Technology"),
             (score.barbarians, true, Some(15), "Barbarians"),
             (score.casualties, false, Some(345), "Casualties"),
+            (score.ship, false, None, "Spaceship"),
             (score.betrayals, false, Some(851), "Betrayals"),
         ] {
             if always || value != 0 {

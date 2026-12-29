@@ -290,12 +290,26 @@ impl WorldState {
                 self.wonder_completed(rules, civ, wonder);
                 return Some(Built::Wonder(wonder as u8));
             }
-            if c.has_building(id) {
+            let part = crate::spaceship::ROWS.iter().position(|&row| row == id);
+            let part = part.filter(|_| self.corrections & crate::spaceship::SPACESHIP != 0);
+            if part.is_none() && c.has_building(id) {
                 return None;
             }
             let cost = rules.improvement_cost(id)? as i32 * rows;
             if box_now < cost {
                 return None;
+            }
+            if let Some(group) = part {
+                if !self.is_human(civ) {
+                    self.finish_computers_part(rules, civ, group);
+                } else if !self.finish_ship_part(rules, civ, group) {
+                    return None;
+                }
+                let stays = stays(Item::Improvement);
+                let c = &mut self.cities[idx];
+                c.shield_box = if stays { (box_now - cost) as u16 } else { 0 };
+                c.flags &= !0x100;
+                return Some(Built::Improvement(id as u8));
             }
             // Human improvement completions pass through 0x4c7fa4;
             // ordinary AI improvements branch to 0x4c7ff5 and retain

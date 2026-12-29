@@ -460,6 +460,10 @@ pub struct WorldState {
     /// The units that MOVEUNIT has sent and that are still under way, by slot and own number. Not part of the checksum:
     /// it follows from the events, and where the units stand is.
     pub(crate) sent: Vec<(usize, u32)>,
+    /// Parts of the person's spaceship that wait to become a kind ([`spaceship`]), by their group, the oldest first.
+    pub(crate) ship_parts_owed: Vec<u8>,
+    /// What has happened to spaceships and has not been told; not part of the checksum.
+    pub(crate) ship_news: Vec<spaceship::News>,
     /// How many cities each leader has named, from the save; only a game with `city_lists` goes on counting.
     pub(crate) name_counters: [u8; 21],
     /// The lists new cities are named from ([`human::Command::CityNames`]); not part of the checksum, as names are not.
@@ -581,6 +585,8 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         corrections: 0,
         barbarians_ashore: None,
         sent: Vec::new(),
+        ship_parts_owed: Vec::new(),
+        ship_news: Vec::new(),
         name_counters: sav.name_counters,
         city_lists: None,
         elsewhere: several_maps::Elsewhere::of(sav),
@@ -896,6 +902,15 @@ impl WorldState {
             for flags in row {
                 mix(&mut h, &flags.to_le_bytes());
             }
+        }
+        if self.has_ships() {
+            let _ = write!(
+                buf,
+                "ships|{:?}|{:?}|",
+                self.ai_state.ships, self.ship_parts_owed
+            );
+            mix(&mut h, buf.as_bytes());
+            buf.clear();
         }
         for (map, own) in self.scripts.resources().iter().enumerate() {
             if let Some(own) = own {

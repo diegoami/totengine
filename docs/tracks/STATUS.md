@@ -353,6 +353,12 @@ Pull request 962 merged: cities speak up, fuller windows, cities fetch by Transp
 
 Pull request 963 merged: lost units count in the score; corrections in 64 bits. Gate at 70de9457: Rust 1880 passed, 0 failed, 30 ignored; desktop 440 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Next free correction: 4294967296 is kept for the spaceship.
 
+Pull request 964 merged: units lost with their town are told so. Gate at 6ce57c72: Rust 1881 passed, 0 failed, 30 ignored; desktop 440 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. News only.
+
+Pull request 965 merged: a person's spaceship: parts, launch, arrival. Gate at c2b04ac6: Rust 1892 passed, 0 failed, 30 ignored; desktop 443 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Computers build none yet.
+
+Pull request 966 merged: the spaceship's window. Gate at c14f2e2b: Rust 1897 passed, 0 failed, 30 ignored; desktop 448 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. F12.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

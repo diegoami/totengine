@@ -521,8 +521,12 @@ impl Client {
         if !name.starts_with(TITLE) {
             return self.atlas()?.picture(name);
         }
-        let Some(Modal::ScenarioStart(choice)) = &self.modal else {
-            return None;
+        let choice = match &self.modal {
+            Some(Modal::ScenarioStart(choice)) => choice,
+            Some(Modal::ShipView(view)) => {
+                return view.picture(name).map(std::borrow::Cow::Borrowed);
+            }
+            _ => return None,
         };
         let picture = choice.picture.as_ref()?;
         let which = picture.names.iter().position(|n| n == name)?;

@@ -516,6 +516,19 @@ when a later fix added breakages.
 | `casualties-byte.json` | `crates/engine/src/losses.rs` | `native_casualties` | 1 |
 | `casualties-score.json` | `crates/engine/src/victory.rs` | `the_score_counts_the_lost` | 1 |
 | `units-gone.json` | `crates/engine/src/human/dispatch.rs` | `nobody_fought` | 3 |
+| `spaceship.json` | `crates/engine/src/spaceship.rs` | `spaceship` | 8 |
+| `spaceship-game.json` | `crates/engine/src/spaceship.rs` | `ship_tests` | 9 |
+| `ship-window.json` | `crates/totui/src/client/ship.rs` | `ship` (`-p totui --lib`) | 5 |
+| `ship-picture.json` | `crates/totui/src/resources/ship_picture.rs` | `ship` (`-p totui --lib`) | 4 |
+| `ai-space.json` | `crates/engine/src/original_production/space.rs` | `native_ai_space` | 26 |
+| `computers-ships.json` | `crates/engine/src/native_ai/space.rs` | `computers_ships` | 12 |
+| `computers-ships-part.json` | `crates/engine/src/production.rs` | `computers_ships` | 4 |
+| `computers-ships-phase.json` | `crates/engine/src/city_phase.rs` | `computers_ships` | 1 |
+| `computers-ships-purchase.json` | `crates/engine/src/native_ai/production/purchases.rs` | `computers_ships` | 3 |
+| `computers-ships-freedom.json` | `crates/engine/src/native_ai/civ_pass.rs` | `computers_ships` | 3 |
+| `computers-ships-allies.json` | `crates/engine/src/native_ai/relations.rs` | `computers_ships` | 2 |
+| `computers-ships-capital.json` | `crates/engine/src/capital.rs` | `computers_ships` | 2 |
+| `ship-talks.json` | `crates/engine/src/native_ai/parley.rs` | `native_ship_talks` | 9 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

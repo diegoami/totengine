@@ -27,7 +27,7 @@ fn native_selection_winner_and_randomness_match() {
             .collect();
         let mut rng = CrtRand::new(values[3] as u32);
         let actual = choose(
-            &candidates.try_into().unwrap(),
+            &candidates,
             Context {
                 human: values[0] != 0,
                 difficulty: values[1] as u8,

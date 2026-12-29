@@ -150,7 +150,7 @@ pub struct WarInputs {
     pub government: u8,
     pub rates: u16,
     pub byte_68b8: u8,
-    pub block: [u8; 13],
+    pub block: tot_kit::KnownAdvances,
     pub capital_x: i16,
     /// The tile count word `0x6705a4`.
     pub tiles: i32,
@@ -311,7 +311,7 @@ pub fn civil_war(i: &WarInputs, map: &SiteMap) -> War {
     o.bytes(0x5f68bd + nc, &[i.government]);
     o.bytes(0x5f68b0 + nc, &i.rates.to_le_bytes());
     o.bytes(0x5f68b8 + nc, &[i.byte_68b8]);
-    o.bytes(0x5f6900 + nc, &i.block);
+    o.bytes(0x5f6900 + nc, &i.block[..13]);
     for k in 1..8u32 {
         let stamp = (i32::from(i.turn) - 8) as u16;
         o.bytes(0x5f7380 + k * CIV + new as u32 * 2, &stamp.to_le_bytes());
@@ -673,7 +673,9 @@ impl WorldState {
         let get = |a: u32| war.writes.get(&a).copied();
         if new != 0 {
             let base = new as u32 * CIV;
-            for (k, b) in self.techs[new].iter_mut().enumerate() {
+            // The original's table; ToTPP copies the whole of its own (`0x1001b25c`).
+            self.techs[new] = self.techs[victim];
+            for (k, b) in self.techs[new][..13].iter_mut().enumerate() {
                 if let Some(v) = get(0x5f6900 + base + k as u32) {
                     *b = v;
                 }
@@ -834,9 +836,9 @@ mod tests {
             w.turn = 50;
             w.difficulty = 3;
             w.human_mask = 0b10;
-            w.techs = [[0; 13]; 8];
+            w.techs = [[0; 32]; 8];
             if human_knows {
-                w.techs[1] = [0xaa; 13];
+                w.techs[1] = [0xaa; 32];
             }
             w.ai_state.leader_ids = [0, 6, 0, 1, 2, 3, 4, 5];
             w.ai_state.civ_flags[7] = 0x0101;
@@ -971,8 +973,8 @@ mod tests {
         let government = g.below(256) as u8;
         let rates = g.below(65536) as u16;
         let byte_68b8 = g.below(256) as u8;
-        let mut block = [0u8; 13];
-        for b in &mut block {
+        let mut block = [0u8; 32];
+        for b in &mut block[..13] {
             *b = g.below(256) as u8;
         }
         let capital_x = g.below(width as u32) as i16;

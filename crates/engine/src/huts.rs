@@ -18,7 +18,7 @@ use crate::{Unit, WorldState};
 
 /// Fixed mercenary candidates, based on global tech ownership rather than
 /// the entering civ's buildable units (`0x54bae5..0x54bd12`).
-fn mercenary(rng: &mut CrtRand, known: &[bool; 100], mode: u8, map: u8) -> usize {
+fn mercenary(rng: &mut CrtRand, known: &[bool], mode: u8, map: u8) -> usize {
     let fantasy = mode == 2;
     let mut a = 19;
     if !known[11] {
@@ -283,7 +283,7 @@ impl WorldState {
         y: u16,
         single: bool,
     ) -> Vec<usize> {
-        let known: [bool; 100] =
+        let known: [bool; tot_kit::MOST_ADVANCES] =
             std::array::from_fn(|t| self.techs.iter().any(|b| b[t / 8] & (1 << (t % 8)) != 0));
         let tree = TechTree::of(rules);
         let armor = rules
@@ -432,7 +432,7 @@ impl WorldState {
                     return HutOutcome::City(c);
                 }
                 1 => {
-                    let known = std::array::from_fn(|t| {
+                    let known: [bool; tot_kit::MOST_ADVANCES] = std::array::from_fn(|t| {
                         self.techs.iter().any(|b| b[t / 8] & (1 << (t % 8)) != 0)
                     });
                     let t = mercenary(&mut self.combat_rng, &known, self.game_mode, 0);
@@ -581,7 +581,7 @@ Writing, 5, 1, Alp, nil, 0, 3 ; Wri\n\
 Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
 @TERRAIN\nDesert, 1, 2, 0, 1, 0\nPlains, 1, 2, 1, 1, 0\nGrassland, 1, 2, 2, 0, 0\n";
 
-    fn outcome(seed: u32) -> (HutOutcome, i32, [u8; 13]) {
+    fn outcome(seed: u32) -> (HutOutcome, i32, tot_kit::KnownAdvances) {
         let rules = tot_kit::parse_rules(RULES);
         let mut w = crate::boot(&synthetic_save(), 1);
         w.turn = 10;
@@ -739,7 +739,7 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
             w.game_mode = v[3] as u8;
             w.game_flags = if v[9] != 0 { 0x8000 } else { 0 };
             w.city_counts[1] = v[0] as i16;
-            w.techs = [[0; 13]; 8];
+            w.techs = [[0; 32]; 8];
             for (i, t) in [51, 50, 34].into_iter().enumerate() {
                 if v[4] & (1 << i) != 0 {
                     w.techs[1][t / 8] |= 1 << (t % 8);
@@ -863,7 +863,7 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
         w.map.fertility.fill(0);
         w.map.site_bits.fill(0);
         w.map.terrain.fill(1);
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         w.ai_state = tot_kit::SavedAiState::default();
         w.human_mask = 0;
         w.combat_rng = CrtRand::new(2);
@@ -894,7 +894,7 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
         w.map.fertility.fill(15);
         w.map.site_bits.fill(0);
         w.map.terrain.fill(1);
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         w.human_mask = 0;
         w.combat_rng = CrtRand::new(2); // first draw selects tribe
         let u = w.units.iter().position(|u| u.owner != 0).unwrap();

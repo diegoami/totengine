@@ -80,7 +80,7 @@ fn live_hut_entries_match_outcomes_mutations_and_gameplay_rng() {
                 assert_eq!(world.treasury[civ], number(4) as i32, "{name}: treasury");
                 let expected: Vec<u8> = v[6..].iter().map(|s| s.parse().unwrap()).collect();
                 assert_eq!(
-                    world.techs[civ].as_slice(),
+                    &world.techs[civ][..13],
                     expected.as_slice(),
                     "{name}: knowledge"
                 );

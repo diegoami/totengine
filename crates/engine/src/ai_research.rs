@@ -18,16 +18,16 @@ mod adapter;
 pub struct AdvanceValue {
     pub base: i8,
     pub modifier: i8,
-    /// -1 = nil, -2 = no; nonnegative values are advance IDs.
-    pub prerequisites: [i8; 2],
+    /// -1 = nil, -2 = no, -3 = a name that no advance has; nonnegative values are advance IDs.
+    pub prerequisites: [i16; 2],
 }
 
 #[derive(Clone)]
 pub struct ValueRules {
-    pub advances: [AdvanceValue; 100],
-    pub unit_prerequisites: [i8; 80],
-    pub improvement_prerequisites: [i8; 68],
-    pub wonder_expiry: [i8; 28],
+    pub advances: Vec<AdvanceValue>,
+    pub unit_prerequisites: [i16; 80],
+    pub improvement_prerequisites: [i16; 68],
+    pub wonder_expiry: [i16; 28],
     pub growth_limits: [u8; 2],
 }
 
@@ -57,7 +57,7 @@ pub struct ValueContext {
     pub city_landmasses: [[u8; 256]; 8],
     /// Refreshed cache, consistent with per-civ packed knowledge. Stale cache
     /// differences are outside this context's contract.
-    pub tech_owner_masks: [u8; 100],
+    pub tech_owner_masks: [u8; tot_kit::MOST_ADVANCES],
     /// Native signed count at civ +114 (statistics writer 0x5072f0).
     pub sea_units: i16,
     pub cities: Vec<ValueCity>,
@@ -68,14 +68,14 @@ pub struct ValueContext {
 impl ValueRules {
     /// The original's recursive dependency test, with a visited set so a
     /// malformed cyclic scenario cannot exhaust the engine stack.
-    fn requires(&self, root: i8, target: usize) -> bool {
+    fn requires(&self, root: i16, target: usize) -> bool {
         let mut pending = vec![root];
-        let mut visited = [false; 100];
+        let mut visited = [false; tot_kit::MOST_ADVANCES];
         while let Some(id) = pending.pop() {
             let Ok(id) = usize::try_from(id) else {
                 continue;
             };
-            if id >= 100 || visited[id] {
+            if id >= self.advances.len() || visited[id] {
                 continue;
             }
             if id == target {
@@ -89,7 +89,7 @@ impl ValueRules {
 }
 
 impl ValueContext {
-    fn knows(&self, id: i8, civ: usize) -> bool {
+    fn knows(&self, id: i16, civ: usize) -> bool {
         if id < 0 {
             return id != -2;
         }
@@ -165,7 +165,7 @@ pub fn value(rules: &ValueRules, state: &ValueContext, advance: usize) -> Option
     if military != 0 && (!human || !has_land || state.game_flags & 4 != 0) {
         result += 1;
     }
-    if rules.improvement_prerequisites[34] == advance as i8 {
+    if rules.improvement_prerequisites[34] == advance as i16 {
         result += i32::from(state.sea_units) / 4;
     }
     if !human {
@@ -174,20 +174,20 @@ pub fn value(rules: &ValueRules, state: &ValueContext, advance: usize) -> Option
                 result += 2;
             }
             for &prerequisite in &rules.improvement_prerequisites[36..=38] {
-                if prerequisite == advance as i8 {
+                if prerequisite == advance as i16 {
                     result += 3;
                 }
             }
         }
         let nuclear = rules.unit_prerequisites[28];
-        if (0..100).contains(&nuclear)
+        if (0..rules.advances.len() as i16).contains(&nuclear)
             && state.tech_owner_masks[nuclear as usize] & state.human_mask != 0
             && rules.requires(nuclear, advance)
         {
-            result += 2 + 3 * i32::from(nuclear == advance as i8);
+            result += 2 + 3 * i32::from(nuclear == advance as i16);
         }
         for wonder in 0..28 {
-            if rules.wonder_expiry[wonder] != advance as i8 {
+            if rules.wonder_expiry[wonder] != advance as i16 {
                 continue;
             }
             if let Some(owner) = state.wonder_owner(rules, wonder) {
@@ -203,7 +203,7 @@ pub fn value(rules: &ValueRules, state: &ValueContext, advance: usize) -> Option
         }
     }
     for (id, limit) in [(9, rules.growth_limits[0]), (23, rules.growth_limits[1])] {
-        if rules.improvement_prerequisites[id] == advance as i8 {
+        if rules.improvement_prerequisites[id] == advance as i16 {
             // If both improvements share an advance, native selects the first
             // limit and adds the bonus only once.
             let largest = state
@@ -263,14 +263,14 @@ pub fn value(rules: &ValueRules, state: &ValueContext, advance: usize) -> Option
         result += 1;
     }
     for (id, tech) in rules.advances.iter().enumerate() {
-        if tech.prerequisites.contains(&(advance as i8)) && state.knows(id as i8, civ) {
+        if tech.prerequisites.contains(&(advance as i16)) && state.knows(id as i16, civ) {
             result -= 1;
         }
     }
     Some(result.max(1))
 }
 
-/// One slot in the original's 100-entry advance table.
+/// One slot in the original's advance table.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Candidate {
     /// Prerequisite/ownership/enablement checks and the 0x4a2098 group gate
@@ -295,7 +295,7 @@ pub struct Context {
 /// also draws. Real native valuations are clamped to at least one.
 /// A human recommendation instead adds `rand() % 3 - 1` to every candidate's
 /// value, and (above Chieftain) omits later IDs congruent to acquired mod 3.
-pub fn choose(candidates: &[Candidate; 100], context: Context, rng: &mut CrtRand) -> Option<usize> {
+pub fn choose(candidates: &[Candidate], context: Context, rng: &mut CrtRand) -> Option<usize> {
     let mut best_score = -1;
     let mut best = None;
     let mut admitted = false;

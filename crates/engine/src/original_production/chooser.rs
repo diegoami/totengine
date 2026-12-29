@@ -79,7 +79,7 @@ pub struct Inputs<'a> {
     pub leader: wonders::Leader,
     pub landmass: Landmass,
     pub civs: &'a [Civ; 8],
-    pub owner_advances: [u8; 13],
+    pub owner_advances: tot_kit::KnownAdvances,
     pub active_unit_counts: &'a [[u8; UNIT_TYPES]; 8],
     pub owner_treaty_tail_attitude: u8,
     /// Treaty words from each civilization to the queried city's owner.
@@ -279,6 +279,7 @@ fn choose_staged(
             human,
             government: baseline.government,
             advances: input.owner_advances,
+            count: situation::ADVANCES_END,
             active_wonders,
         },
         eligibility::Settings {
@@ -498,9 +499,9 @@ fn unit_allowed(
         .expect("unit slot from a checked full table")
 }
 
-fn advance_known(owner: u8, advances: &[u8; 13], advance: i8) -> bool {
+fn advance_known(owner: u8, advances: &tot_kit::KnownAdvances, advance: i16) -> bool {
     match advance {
-        -2 | 89 | 100.. => false,
+        -2 | 89 | situation::ADVANCES_END.. => false,
         ..=-1 => true,
         id => owner != 0 && advances[id as usize / 8] & (1 << (id % 8)) != 0,
     }

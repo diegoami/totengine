@@ -451,7 +451,7 @@ pub(crate) mod tests {
         w.map = ground(terrain, improvements, owner);
         let setting: Vec<u8> = f[8].split(',').map(|v| v.parse().unwrap()).collect();
         (w.human_mask, w.difficulty, w.game_flags) = (setting[2], setting[1], 0x10);
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         let mover_owner = units[0][2] as u8;
         let techs = setting[0];
         for (bit, advance) in [(1u8, 75usize), (2, 57)] {
@@ -635,7 +635,7 @@ pub(crate) mod tests {
         };
         w.cities.iter_mut().for_each(|c| c.city_id = 0);
         w.wonders = [-1; 28];
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         let mut trireme = w.units[0].clone();
         (trireme.type_id, trireme.owner, trireme.x, trireme.y) =
             (type_id(&rules, "Trireme"), 1, 8, 10);

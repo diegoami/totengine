@@ -281,7 +281,7 @@ impl WorldState {
             }
         }
         let mut techs = 0u128;
-        for (i, &byte) in self.techs[civ].iter().enumerate() {
+        for (i, &byte) in self.techs[civ][..16].iter().enumerate() {
             techs |= (byte as u128) << (8 * i);
         }
         if civ == 0 && self.mood_as_original() {
@@ -480,7 +480,7 @@ mod tests {
             ));
             let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
             w.wonders = [-1; 28];
-            w.techs = [[0; 13]; 8];
+            w.techs = [[0; 32]; 8];
             w.human_mask = 0;
             w.governments[1] = 6;
             w.science_rates[1] = 5;

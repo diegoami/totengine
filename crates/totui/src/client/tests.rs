@@ -9337,8 +9337,8 @@ fn steal_technology_asks_the_incident_question_and_steals() {
             // A cease-fire: the INCIDENT question is asked.
             w.diplomacy[usize::from(human)][usize::from(other)] = 0x02;
             w.diplomacy[usize::from(other)][usize::from(human)] = 0x02;
-            w.techs[usize::from(human)] = [0; 13];
-            w.techs[usize::from(other)] = [0xff; 13];
+            w.techs[usize::from(human)] = [0; 32];
+            w.techs[usize::from(other)] = [0xff; 32];
             let u = &mut w.units[units[0].slot];
             u.type_id = diplomat as u8;
             u.moves_left = 3;
@@ -9740,8 +9740,8 @@ fn a_spy_steals_the_technology_it_picks_from_the_list() {
             w.diplomacy[usize::from(human)][usize::from(other)] = 0;
             w.diplomacy[usize::from(other)][usize::from(human)] = 0;
             w.cities[city].flags &= !engine::diplomat::CITY_STOLEN;
-            w.techs[usize::from(human)] = [0; 13];
-            w.techs[usize::from(other)] = [0; 13];
+            w.techs[usize::from(human)] = [0; 32];
+            w.techs[usize::from(other)] = [0; 32];
             for tech in [3usize, 5] {
                 w.techs[usize::from(other)][tech / 8] |= 1 << (tech % 8);
             }
@@ -12279,7 +12279,7 @@ pub(super) fn dirty_scene(c: &mut Client, pressure: i8) {
         .edit_world_for_tests(|w, _| {
             let human = w.human_mask.trailing_zeros() as usize;
             w.difficulty = 5;
-            w.techs[human] = [0xff; 13];
+            w.techs[human] = [0xff; 32];
             for lacking in [26, 32, 74] {
                 w.techs[human][lacking / 8] &= !(1 << (lacking % 8));
             }

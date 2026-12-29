@@ -801,7 +801,7 @@ mod tests {
         assert_eq!(w.movement_parts(&rules), parts, "{f:?}");
         w.human_mask = 1 << 1;
         w.game_flags = 0x10 | if f[2] == "1" { GAME_FLAG_FLAT } else { 0 };
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         w.wonders.iter_mut().for_each(|c| *c = -1);
         w.diplomacy = [[0x2001; 8]; 8];
         for (other, ours, theirs) in [
@@ -1190,7 +1190,7 @@ mod tests {
                 "@UNITS\nTest,nil,{},{}.,0,1a,1d,{}h,1f,1,0,0,nil,{:015b}\n@CIVILIZE\n{}@ENDWONDER\nnil\nnil\nnil\nAFl\nnil\nnil\nnil\nnil\nnil\nnil\nnil\nnil\nnil\n",
                 v[1], v[0], v[3]/10, v[2], advances));
             let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
-            w.techs = [[0; 13]; 8];
+            w.techs = [[0; 32]; 8];
             w.wonders = [-1; 28];
             w.cities[0].city_id = 1;
             w.cities[0].owner = 1;
@@ -1305,7 +1305,7 @@ mod tests {
             diplomacy: [[0; 8]; 8],
             research: [tot_kit::ResearchState::default(); 8],
             research_settings: tot_kit::ResearchSettings::default(),
-            techs: [[0; 13]; 8],
+            techs: [[0; 32]; 8],
             civs: vec![],
             units: vec![
                 Unit {

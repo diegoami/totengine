@@ -18,7 +18,8 @@ pub(super) fn native_rows<T: Copy>(rest: T, mut read: impl FnMut(usize) -> T) ->
     rows
 }
 pub const WONDERS: usize = 28;
-pub const ADVANCES: usize = 100;
+pub const ADVANCES: usize = tot_kit::MOST_ADVANCES;
+pub(super) const ADVANCES_END: i16 = ADVANCES as i16;
 pub const PLAN_NOTES: usize = 16;
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -72,8 +73,8 @@ pub struct UnitSlot {
 pub struct UnitType {
     pub role: i8,
     pub flags: u16,
-    pub prerequisite: i8,
-    pub obsolete: i8,
+    pub prerequisite: i16,
+    pub obsolete: i16,
     pub civ_mask: u8,
 }
 

@@ -31,6 +31,11 @@ AI_TWEAKS = 0x1000221F
 # Sixteen kinds of ground: its start-up puts down where the original's tables lie, the patch moves them.
 GROUNDS_BEGIN, GROUNDS = 0x10001267, 0x1001C93C
 GROUND_COUNTS, GROUND_TABLE = 0x10037428, 0x1003CFC0
+# More than 100 advances. As with the grounds its start-up comes first. Its tables: 32 bytes of known advances a civ, who found one first, who knows it, 20 bytes of rules each.
+TECHS_BEGIN, TECHS = 0x10001239, 0x1001AD7B
+SPRINTF, ON_NEW_GAME, ON_SAVE = 0x1001B7B4, 0x100061EF, 0x100187BC
+TECH_COUNT, TECHS_KNOWN, TECH_FINDERS, TECH_KNOWERS = 0x100373C8, 0x10039280, 0x10039380, 0x10039480
+TECH_RULES = 0x10039580
 # What it mends without being asked.
 TAKE_TECHNOLOGY, PIKEMEN, MODIFY_REPUTATION = 0x1001AC35, 0x1001676A, 0x10013EAA
 GLOBAL_WARMING, WORKING_TILES, SHIP_DISBAND = 0x10005928, 0x10004860, 0x1001A110
@@ -61,7 +66,8 @@ class Library:
         cpu.mem_write(VIRTUAL_PROTECT, struct.pack('<I', STUB))
         for address, answer in ((MEMMOVE, self._memmove), (MEMSET, self._memset), (LOG, self._log),
                                 (ON_RULES, self._on_rules), (LOOK_UP, self._look_up),
-                                (LOOK_UP_ALL, self._look_up_all), (LOOK_UP_SOME, self._look_up_some), (TO_SCRIPTS, self._log)):
+                                (LOOK_UP_ALL, self._look_up_all), (LOOK_UP_SOME, self._look_up_some), (TO_SCRIPTS, self._log),
+                                (SPRINTF, self._sprintf), (ON_NEW_GAME, self._log), (ON_SAVE, self._log)):
             cpu.hook_add(UC_HOOK_CODE, answer, begin=address, end=address)
         cpu.mem_write(CONFIG, struct.pack('<I', 1) * 256)  # every switch of TOTPP.ini on
         for installer in installers:
@@ -116,6 +122,13 @@ class Library:
 
     def _on_rules(self, cpu, *_):
         self.readers.append(self._arguments(cpu, 1)[0])
+        self._return(cpu, 0)
+
+    def _sprintf(self, cpu, *_):
+        """Only the names of the further advances are printed: `X%X`."""
+        to, form, number = self._arguments(cpu, 3)
+        assert bytes(cpu.mem_read(form, 4)) == b'X%X\0'
+        cpu.mem_write(to, b'X%X\0' % number)
         self._return(cpu, 0)
 
     def _look_up_all(self, cpu, *_):

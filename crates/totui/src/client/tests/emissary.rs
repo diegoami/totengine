@@ -365,7 +365,7 @@ fn check_boxes(c: &Client, native: bool) {
         civ: Some(civ),
         advance: Some(1),
         offered: Some(2),
-        rows: 6,
+        rows: About::list(&[1, 2]),
     };
     for (key, asks) in BOXES {
         let w = c.words(civ, key, 150, about);

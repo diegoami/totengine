@@ -571,7 +571,7 @@ mod tests {
         w.human_mask = f[2].parse().unwrap();
         w.research_settings.flags = f[3].parse().unwrap();
         w.game_flags = 0;
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         w.wonders = [-1; 28];
         w.ai_state.ships = [SavedShip::default(); 8];
         w.calendar = Some(tot_kit::CalendarSettings {

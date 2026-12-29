@@ -47,7 +47,7 @@ fn builtin_research_cannot_read_foreign_knowledge_or_caches() {
     let rules = rules();
     let world = engine::newgame::generate(Default::default(), &rules).unwrap();
     let mut altered = world.clone();
-    altered.techs[2] = [255; 13];
+    altered.techs[2] = [255; 32];
     altered.research[2].acquired = 90;
     altered.ai_state.reputation[2] = 9;
     altered.ai_state.city_landmasses[2] = [255; 256];
@@ -584,7 +584,7 @@ fn losing_the_palace_city_splits_a_large_civ_in_a_civil_war() {
     bystander.home = engine::NO_HOME;
     w.units = vec![army, rebel, bystander];
     w.treasury[2] = 1000;
-    w.techs[2] = [0xff; 13];
+    w.techs[2] = [0xff; 32];
     w.ai_state.power_reference = 1;
     w.ai_state.power_ranks[1] = 2;
     w.ai_state.power_ranks[2] = 5;
@@ -614,7 +614,7 @@ fn losing_the_palace_city_splits_a_large_civ_in_a_civil_war() {
     );
     assert_eq!(
         w.techs[usize::from(new)],
-        [0xff; 13],
+        [0xff; 32],
         "it inherits the technologies"
     );
     assert!(w.treasury[usize::from(new)] > 0);

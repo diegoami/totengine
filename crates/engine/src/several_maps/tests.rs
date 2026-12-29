@@ -682,7 +682,7 @@ fn cities_fall_on_every_map_as_on_that_map_alone() {
             city(w, 201, 2, (next.0, row_on(m, next.1)), 14);
             w.cities[200].buildings[0] |= 2;
             w.governments[2] = 3;
-            w.techs[2] = [0xFF; 13];
+            w.techs[2] = [0xFF; 32];
             (w.treasury[2], w.city_counts[2]) = (4000, 2);
             let before: Vec<bool> = w.units.iter().map(|u| u.id != 0).collect();
             let taken = w.capture_for_incite(rules, 200, 1, 0);

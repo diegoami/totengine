@@ -90,7 +90,7 @@ pub struct Context {
     /// `0x444a61(owner, 10)`.
     pub wonder: bool,
     /// The owner's advances (zero for civ 0, which `0x49c820` answers no for).
-    pub techs: [u8; 13],
+    pub techs: tot_kit::KnownAdvances,
     /// The city's improvements.
     pub buildings: [u8; 5],
 }
@@ -641,7 +641,7 @@ impl WorldState {
                 .any(|t| t[OIL_ADVANCE >> 3] >> (OIL_ADVANCE & 7) & 1 != 0),
             wonder: self.has_active_wonder(rules, civ, WONDER),
             techs: if civ == 0 {
-                [0; 13]
+                [0; 32]
             } else {
                 self.techs[usize::from(civ)]
             },
@@ -879,7 +879,7 @@ mod tests {
             }
             let centre = w.map.stored_index(x as u16, y as u16).unwrap();
             w.map.landmass[centre] = landmass;
-            w.techs = [[0; 13]; 8];
+            w.techs = [[0; 32]; 8];
             for (k, &t) in TECHS.iter().enumerate() {
                 if techs[k] {
                     w.techs[owner][t >> 3] |= 1 << (t & 7);

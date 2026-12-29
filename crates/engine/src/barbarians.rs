@@ -392,7 +392,7 @@ mod tests {
             w.ai_state.population[1] = v[10] as i16;
             w.research_settings.reference_civ = 1;
             w.governments[1] = v[12] as u8;
-            w.techs = [[0; 13]; 8];
+            w.techs = [[0; 32]; 8];
             for (i, t) in [11, 34, 35, 37, 39, 45, 50, 51, 57, 81]
                 .into_iter()
                 .enumerate()

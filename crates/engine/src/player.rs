@@ -1109,7 +1109,7 @@ pub struct Observation {
     pub date: Option<(i32, crate::calendar::DateStyle)>,
     pub treasury: i32,
     pub government: u8,
-    pub techs: [u8; 13],
+    pub techs: tot_kit::KnownAdvances,
     pub research: crate::research::ResearchView,
     /// Own leader and public setup inputs for research policy. These carry no
     /// foreign knowledge, reputation, treaties or landmass caches.
@@ -1515,11 +1515,14 @@ impl WorldState {
                 && match rules.improvement_prereq_raw(id) {
                     None | Some("nil") => true,
                     Some("no") => false,
-                    Some(raw) => tree.by_abbrev(raw).is_some_and(|t| {
-                        self.techs[c]
-                            .get(t / 8)
-                            .is_some_and(|b| b & (1 << (t % 8)) != 0)
-                    }),
+                    Some(raw) => {
+                        self.nobodys_advance(&tree, raw)
+                            || tree.by_abbrev(raw).is_some_and(|t| {
+                                self.techs[c]
+                                    .get(t / 8)
+                                    .is_some_and(|b| b & (1 << (t % 8)) != 0)
+                            })
+                    }
                 }
         });
         let city_economy = cities
@@ -1589,7 +1592,7 @@ impl WorldState {
             date: self.date(),
             treasury: self.treasury.get(c).copied().unwrap_or(0),
             government: self.governments.get(c).copied().unwrap_or(0),
-            techs: self.techs.get(c).copied().unwrap_or([0; 13]),
+            techs: self.techs.get(c).copied().unwrap_or([0; 32]),
             research: self.observe_research_in(rules, &tree, civ),
             leader_id: self.ai_state.leader_ids.get(c).copied().unwrap_or(-1),
             research_flags: self.research_settings.flags,
@@ -1649,12 +1652,13 @@ impl WorldState {
             Some("no") => false,
             Some(abbrev) => {
                 let tree = crate::research::TechTree::of(rules);
-                tree.by_abbrev(abbrev).is_some_and(|t| {
-                    self.techs
-                        .get(civ as usize)
-                        .and_then(|b| b.get(t >> 3))
-                        .is_some_and(|b| b >> (t & 7) & 1 != 0)
-                })
+                self.nobodys_advance(&tree, abbrev)
+                    || tree.by_abbrev(abbrev).is_some_and(|t| {
+                        self.techs
+                            .get(civ as usize)
+                            .and_then(|b| b.get(t >> 3))
+                            .is_some_and(|b| b >> (t & 7) & 1 != 0)
+                    })
             }
         }
     }
@@ -2760,6 +2764,7 @@ impl Game {
                     crate::several_maps::SIXTEEN_GROUNDS | crate::terrain_work::ALL_GROUNDS,
                 )
                 | crate::totpp::useful_corrections(rules)
+                | crate::research::useful_corrections(rules)
         });
         of_rules
             | when(

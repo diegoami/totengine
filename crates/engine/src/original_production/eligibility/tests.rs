@@ -56,7 +56,8 @@ fn native_eligibility_replay() {
             id,
             human,
             government,
-            advances: advances[..13].try_into().unwrap(),
+            advances: crate::tests_support::known(&advances[..13]),
+            count: 100,
             active_wonders: row.number(),
         };
         let mut units = [UnitRule::default(); UNIT_TYPES];

@@ -44,7 +44,7 @@ pub(super) struct Before {
     cities: Vec<Option<City>>,
     words: [[u32; 8]; 8],
     wonders: [i16; 28],
-    techs: Vec<[u8; 13]>,
+    techs: Vec<tot_kit::KnownAdvances>,
     alive: [bool; 8],
     restarts: [u8; 8],
     /// The person's envoys, by slot and `id`, and where they stood.
@@ -159,8 +159,8 @@ impl Before {
         taken: &[(u16, u16)],
     ) -> Vec<Dispatch> {
         let (c, h) = (usize::from(civ), usize::from(human));
-        let known = |t: &[u8; 13], a: usize| t[a / 8] >> (a % 8) & 1 != 0;
-        let mut out: Vec<Dispatch> = (0..100)
+        let known = |t: &tot_kit::KnownAdvances, a: usize| t[a / 8] >> (a % 8) & 1 != 0;
+        let mut out: Vec<Dispatch> = (0..tot_kit::MOST_ADVANCES)
             .filter(|&a| known(&world.techs[c], a) && !known(&self.techs[c], a))
             .filter(|&a| known(&world.techs[h], a))
             .map(|a| Dispatch::AdvanceTaken {

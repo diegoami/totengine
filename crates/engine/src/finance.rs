@@ -14,9 +14,9 @@ pub struct CityFinance {
 
 impl WorldState {
     fn finance_knows(&self, civ: usize, tech: usize) -> bool {
-        // 0x49c820 excludes barbarians, the reserved advance 89, and 100+.
+        // 0x49c820 excludes barbarians and the reserved advance 89.
         civ > 0
-            && tech < 100
+            && tech < tot_kit::MOST_ADVANCES
             && tech != 89
             && self
                 .techs

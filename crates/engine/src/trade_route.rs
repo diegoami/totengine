@@ -523,7 +523,7 @@ pub(crate) mod tests {
         w.game_flags = 0x10;
         w.turn = turn;
         w.research_settings.flags = flags;
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         for (t, on) in [TECH_EARLY_A, TECH_EARLY_B, TECH_CUT_A, TECH_CUT_B]
             .iter()
             .zip(&techs)

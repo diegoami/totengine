@@ -427,7 +427,7 @@ impl WorldState {
             let target = self.research[civ as usize].target;
             if self.difficulty == 0
                 && self.human_mask & (1 << civ) != 0
-                && (0..100).contains(&target)
+                && (0..tot_kit::MOST_ADVANCES as i16).contains(&target)
                 && target != 89
                 && self
                     .techs

@@ -288,7 +288,7 @@ impl Parley<'_, '_, '_> {
         };
         (self.wanted, self.other, self.offered) = (-1, -1, -1);
         let mut most = 0;
-        for row in 0..100 {
+        for row in 0..w.advances(rules) {
             if values.advances[row].prerequisites == [-2; 2]
                 || [person, civ]
                     .iter()
@@ -419,7 +419,7 @@ impl Parley<'_, '_, '_> {
         let Some((&last, others)) = rows.split_last() else {
             return Ok(());
         };
-        let mut left = rows.iter().fold(0u128, |left, &row| left | 1 << row);
+        let mut left = About::list(&rows);
         let mut taken = last;
         for &row in others {
             let about = About {
@@ -430,7 +430,7 @@ impl Parley<'_, '_, '_> {
                 taken = row;
                 break;
             }
-            left &= !(1 << row);
+            left[row / 8] &= !(1 << (row % 8));
         }
         self.teach(self.person, taken as i32);
         Ok(())
@@ -681,7 +681,7 @@ impl Parley<'_, '_, '_> {
             return Ok(false);
         }
         self.pay(civ, person, gold);
-        for row in 0..100 {
+        for row in 0..self.w.advances(self.rules) {
             if self.w.knows_advance_native(civ, row)
                 && !self.w.knows_advance_native(person, row)
                 && self.w.exists(self.rules, row)
@@ -807,7 +807,7 @@ impl Parley<'_, '_, '_> {
             && !self.holds(person, MARCO_POLO);
         let knows = |k, row| self.w.knows_advance_native(k, row);
         let mut best = (-99, -1);
-        for row in 0..100 {
+        for row in 0..self.w.advances(self.rules) {
             if values.advances[row].prerequisites == [-2; 2]
                 || knows(person, row)
                 || !knows(civ, row) && !(blind && knows(enemy, row))

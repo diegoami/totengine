@@ -111,7 +111,7 @@ impl TechTree {
             .section("CIVILIZE")
             .is_some_and(|s| s.rows.len() >= 100);
         let slot_ids: Vec<String> = if fixed {
-            tot_kit::ADVANCE_IDS.iter().map(|s| s.to_string()).collect()
+            (0..rules.advances()).map(tot_kit::advance_id).collect()
         } else {
             defs.iter()
                 .map(|d| {
@@ -238,6 +238,30 @@ pub struct ResearchView {
     pub available: Vec<usize>,
 }
 
+/// The correction by which a game has all the advances its rules ask ToTPP for, and an advance nobody has the name of is
+/// none that is missing: what the rules want it for can be had from the start, as in the original.
+pub(crate) const MORE_ADVANCES: u64 = 17_179_869_184;
+
+/// Whether a full table of advances is asked for one that it does not have (-3 of `0x490440`).
+fn names_unknown(rules: &Rules) -> bool {
+    let tree = TechTree::of(rules);
+    let unknown = |raw: Option<&str>| {
+        raw.is_some_and(|raw| !matches!(raw, "nil" | "no") && tree.by_abbrev(raw).is_none())
+    };
+    tree.fixed
+        && (!tree.unresolved_prereqs.is_empty()
+            || (0..rules.unit_names().len()).any(|u| unknown(rules.unit_prereq_raw(u)))
+            || (0..68).any(|i| unknown(rules.improvement_prereq_raw(i))))
+}
+
+/// The corrections about advances that make a difference under these rules.
+pub(crate) fn useful_corrections(rules: &Rules) -> u64 {
+    match rules.advances() > tot_kit::ADVANCE_IDS.len() || names_unknown(rules) {
+        true => MORE_ADVANCES,
+        false => 0,
+    }
+}
+
 /// The group of an advance (`@CIVILIZE2`), whose state each leader has of his own.
 /// The correction by which the states of the leaders' groups of advances are those of the scenario's file, which the
 /// original's loader puts over `@LEADERS2` (`0x45f285`). Older games went by the rules alone.
@@ -245,8 +269,9 @@ pub(crate) const FILED_GROUPS: u64 = 65536;
 
 /// Whether a file's states differ from the rules' in a group that has an advance.
 pub(crate) fn groups_differ(rules: &Rules, filed: &tot_kit::LeaderGroups) -> bool {
-    let used: std::collections::BTreeSet<_> =
-        (0..100).filter_map(|t| tech_group(rules, t)).collect();
+    let used: std::collections::BTreeSet<_> = (0..rules.advances().max(100))
+        .filter_map(|t| tech_group(rules, t))
+        .collect();
     let ruled = rules.leader_groups();
     (ruled.iter().zip(filed)).any(|(r, f)| used.iter().any(|&group| r[group] != f[group]))
 }
@@ -261,6 +286,32 @@ pub fn tech_group(rules: &Rules, tech: usize) -> Option<usize> {
 }
 
 impl crate::WorldState {
+    /// How many advances this game has.
+    pub fn advances(&self, rules: &Rules) -> usize {
+        match self.corrections & MORE_ADVANCES {
+            0 => rules.advances().min(tot_kit::ADVANCE_IDS.len()),
+            _ => rules.advances(),
+        }
+    }
+
+    /// Whether `raw` is a name of no advance, and this game takes that as the original does.
+    pub(crate) fn nobodys_advance(&self, tree: &TechTree, raw: &str) -> bool {
+        self.corrections & MORE_ADVANCES != 0 && tree.fixed && tree.by_abbrev(raw).is_none()
+    }
+
+    /// Whether a unit can be built whose advance has a name that none has: the original refuses it (`0x49ee1a`), ToTPP's
+    /// patch does not (`0x1001b5b4`).
+    pub(crate) fn units_of_nobodys_advance(&self, rules: &Rules) -> bool {
+        self.corrections & MORE_ADVANCES != 0
+            && (self.corrections & crate::totpp::UNASKED != 0
+                || rules.advances() > tot_kit::ADVANCE_IDS.len())
+    }
+
+    /// Whether the advance can be had as far as its row goes: an unknown name in it forbids it in older games only.
+    fn row_is_sound(&self, tree: &TechTree, id: usize) -> bool {
+        !tree.techs[id].defective || self.corrections & MORE_ADVANCES != 0 && tree.fixed
+    }
+
     /// Original cost routine `civ2.bak 0x4a1ae0`, including integer truncation
     /// at each stage. See evidence §Per-civ research. The comparison slot
     /// is the saved @964 value; the engine does not yet update rankings.
@@ -362,7 +413,7 @@ impl crate::WorldState {
             return Vec::new();
         }
         let tree = TechTree::of(rules);
-        let rows: Vec<CandidateRow> = (0..tree.techs.len().min(100))
+        let rows: Vec<CandidateRow> = (0..tree.techs.len().min(self.advances(rules)))
             .map(|id| {
                 let t = &tree.techs[id];
                 let disabled = rules
@@ -376,7 +427,7 @@ impl crate::WorldState {
                         .get(id / 8)
                         .is_some_and(|b| b & (1 << (id % 8)) != 0);
                 CandidateRow {
-                    enabled: !disabled && !t.defective,
+                    enabled: !disabled && self.row_is_sound(&tree, id),
                     known,
                     prerequisites: t.prereqs.map(|p| p.map_or(-1, |k| k as i32)),
                     group_gate_open: self.tech_group_flag(rules, civ, id) == 0,
@@ -396,9 +447,9 @@ impl crate::WorldState {
     pub fn on_goal_path(rules: &Rules, goal: usize, a: usize) -> bool {
         let tree = TechTree::of(rules);
         let mut stack = vec![goal];
-        let mut seen = [false; 100];
+        let mut seen = [false; tot_kit::MOST_ADVANCES];
         while let Some(g) = stack.pop() {
-            if g >= 100 || std::mem::replace(&mut seen[g], true) {
+            if g >= seen.len() || std::mem::replace(&mut seen[g], true) {
                 continue;
             }
             if g == a {
@@ -418,9 +469,9 @@ impl crate::WorldState {
     }
 
     fn goal_valid_in(&self, rules: &Rules, tree: &TechTree, civ: u8, advance: usize) -> bool {
-        let Some(t) = tree.techs.get(advance).filter(|_| advance < 100) else {
+        if advance >= tree.techs.len().min(self.advances(rules)) {
             return false;
-        };
+        }
         let disabled = rules
             .section("CIVILIZE")
             .and_then(|s| s.rows.get(advance))
@@ -429,13 +480,13 @@ impl crate::WorldState {
             });
         let known =
             advance != 89 && self.techs[civ as usize % 8][advance / 8] & (1 << (advance % 8)) != 0;
-        !disabled && !t.defective && !known
+        !disabled && self.row_is_sound(tree, advance) && !known
     }
 
     /// Every advance the human may set as a goal, in ascending order.
     pub fn goal_choices(&self, rules: &Rules, civ: u8) -> Vec<usize> {
         let tree = TechTree::of(rules);
-        (0..100)
+        (0..self.advances(rules))
             .filter(|&a| self.goal_valid_in(rules, &tree, civ, a))
             .collect()
     }
@@ -468,7 +519,7 @@ impl crate::WorldState {
             })
             .collect();
         let available = if self.research_cost(rules, civ).is_some() {
-            (0..tree.techs.len().min(100))
+            (0..tree.techs.len().min(self.advances(rules)))
                 .filter(|&id| {
                     let t = &tree.techs[id];
                     // Keep the historical structural-tree walk separate from
@@ -482,7 +533,7 @@ impl crate::WorldState {
                         });
                     !disabled
                         && self.tech_group_flag(rules, civ, id) != 2
-                        && !t.defective
+                        && self.row_is_sound(tree, id)
                         && (id == 89 || !known[id])
                         && t.prereqs
                             .iter()
@@ -507,7 +558,7 @@ impl crate::WorldState {
     /// [`Self::grant_advance_with_rules`].
     pub fn grant_advance(&mut self, civ: u8, advance: usize) -> bool {
         let c = civ as usize;
-        if !(1..8).contains(&c) || advance >= 100 {
+        if !(1..8).contains(&c) || advance >= tot_kit::MOST_ADVANCES {
             return false;
         }
         if advance != 89 {
@@ -532,7 +583,7 @@ impl crate::WorldState {
     /// receives this advance once two player slots know it, without a
     /// prerequisite-tree gate; technology-group flag 2 still forbids it.
     pub(crate) fn library_recipient(&self, rules: &Rules, advance: usize) -> Option<u8> {
-        if advance >= 100 || advance == 89 {
+        if advance >= tot_kit::MOST_ADVANCES || advance == 89 {
             return None;
         }
         let city = self.active_wonder_city(rules, 4)?;
@@ -550,7 +601,7 @@ impl crate::WorldState {
     /// Normal discovery bookkeeping followed by Rules-dependent effects
     /// (original 0x49ebad invokes Leonardo after the advance grant).
     pub fn grant_advance_with_rules(&mut self, rules: &Rules, civ: u8, advance: usize) -> bool {
-        let first = advance < 100
+        let first = advance < tot_kit::MOST_ADVANCES
             && self
                 .techs
                 .iter()
@@ -600,7 +651,7 @@ impl crate::WorldState {
             return self.receive_native_science(rules, civ, cost);
         }
         let target = usize::try_from(self.research[c].target).ok()?;
-        if target >= rules.tech_defs().len().min(100) {
+        if target >= TechTree::of(rules).techs.len().min(self.advances(rules)) {
             return None;
         }
         if (self.research[c].progress as i32) < cost {
@@ -900,7 +951,7 @@ mod tech_group_tests {
             let rules = tot_kit::parse_rules(&format!("@CIVILIZE\nAdvance,5,1,nil,nil,0,0 ; Adv\n@CIVILIZE2\n{}\n@LEADERS2\n00000000\n00000000\n{}\n", v[0], v[1]));
             let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
             w.ai_state.leader_ids[1] = 2;
-            w.techs = [[0; 13]; 8];
+            w.techs = [[0; 32]; 8];
             assert_eq!(w.tech_group_flag(&rules, 1, 0) == 0, v[2] == "1", "{line}");
             assert_eq!(
                 w.observe_research(&rules, 1).available.contains(&0),
@@ -934,7 +985,7 @@ mod library_tests {
             "@CIVILIZE\nLearned,0,0,nil,nil,0,0 ; Lrn\nExpired,0,0,nil,nil,0,0 ; Obs\n@ENDWONDER\nnil\nnil\nnil\nnil\nObs\n@CIVILIZE2\n{}\n@LEADERS2\n{}0000000\n",v[4],v[5]));
             let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
             w.wonders = [-1; 28];
-            w.techs = [[0; 13]; 8];
+            w.techs = [[0; 32]; 8];
             w.ai_state.leader_ids = [0; 8];
             w.cities[0].city_id = 1;
             w.cities[0].owner = v[0] as u16;

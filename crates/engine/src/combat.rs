@@ -1251,7 +1251,7 @@ pub(crate) mod tests {
         w.game_flags = hex(f[4]) as u16;
         w.difficulty = f[5].parse().unwrap();
         w.human_mask = hex(f[6]) as u8;
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         for civ in 0..8 {
             if hex(f[7]) >> civ & 1 != 0 {
                 w.techs[civ][39 / 8] |= 1 << (39 % 8);
@@ -1575,7 +1575,7 @@ pub(crate) mod tests {
                 let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
                 w.cities.clear();
                 w.wonders = [-1; 28];
-                w.techs = [[0; 13]; 8];
+                w.techs = [[0; 32]; 8];
                 w.human_mask = 2;
                 if v[7] != 0 {
                     w.techs[1][39 / 8] |= 1 << (39 % 8);

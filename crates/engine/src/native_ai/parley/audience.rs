@@ -786,13 +786,14 @@ impl Parley<'_, '_, '_> {
     fn hire(&mut self, enemy: u8) -> Talk<()> {
         let (person, civ) = (self.person, self.civ);
         let e = usize::from(enemy);
+        let about = About::civ(enemy);
         let word = self.w.towards(civ, enemy);
         if word & CONTACT == 0 {
-            self.say("NOCONTACT");
+            self.say_about("NOCONTACT", about);
             return Ok(());
         }
         if word & WAR != 0 {
-            self.say("ATWAR");
+            self.say_about("ATWAR", about);
             return Ok(());
         }
         let friends = word & ALLIANCE != 0;
@@ -815,7 +816,6 @@ impl Parley<'_, '_, '_> {
             self.say("HELLNOWEWONTGO");
             return Ok(());
         }
-        let about = About::civ(enemy);
         let rich = self.purse(civ) >= 1000 && self.purse(person) < self.purse(civ);
         let agreed = if friends {
             self.ask_about("ETERNALALLIES", price, about)?

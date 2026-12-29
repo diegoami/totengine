@@ -76,7 +76,7 @@ class Original(whole.Original):
     def _named(self, key):
         if key == "GIVEMORE":
             return f":{self.number}"
-        if key in ("ETERNALALLIES", "MERCENARY", "CYBERCOP", "MERCDECLARE", "MERCBETRAY", "MERCBETRAYALLY"):
+        if key in ("NOCONTACT", "ATWAR", "ETERNALALLIES", "MERCENARY", "CYBERCOP", "MERCDECLARE", "MERCBETRAY", "MERCBETRAYALLY"):
             two = f".a{self.read(whole.WANTED, '<i')}.o{self.read(whole.OTHER, '<i')}" if key == "CYBERCOP" else ""
             return f".c{self.read(self.cpu.reg_read(self.bp) - 0x6BC, '<i')}{two}"
         return super()._named(key)

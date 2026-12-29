@@ -1,16 +1,14 @@
 {
  "source": "native probe",
  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
- "declaration": "What the original's AI decides about the spaceship, executed from the unpatched civ2.bak under Unicorn: R 0x5537c9(civ): a person may be first in space (0x55376f with it); N 0x55281f(civ, 0): the kind of part to build next, 0 structural, 1 component, 2 module, -1 launched, -2 none; L the end of 0x552c3e(civ, kind), which adds a finished part, from 0x5530eb: a computer launches now (0x551eb9) or not. Every callee runs unchanged. For N the answers of the ship's own rules are asked of the original beforehand and stand in the vectors as inputs: parts there (0x5518cd) and wanted (0x55172e) by kind, whether the civ may build the kind (0x553a60), whether components are complete (0x553a10), the wants for more thrust and fuel (0x5515d0), and the year of arrival (0x65b64c, from 0x5519b3). The launch itself is recorded, not run. The vectors hold synthetic numbers only. CIVTOT_HOME=... python3 tools/ai_space_check.py [--check]",
- "contexts": 4500,
+ "declaration": "Which part of the spaceship a civ builds next, by the original's 0x55281f(civ, 0), executed from the unpatched civ2.bak under Unicorn: 0 structural, 1 component, 2 module, -1 launched, -2 none. Every callee runs unchanged. What the frame of the ship carries of each kind (0x5515d0, `spaceship::carried`) and the year in which it would come (0x65b64c, from the figures 0x5519b3) are asked of the original beforehand and stand in the vectors. The vectors hold synthetic numbers only. CIVTOT_HOME=... python3 tools/ai_space_check.py [--check]",
+ "contexts": 3000,
  "seen": {
-  "launches": 719,
-  "next -1": 101,
-  "next -2": 315,
-  "next 0": 627,
-  "next 1": 86,
-  "next 2": 371,
-  "race": 335
+  "next -1": 319,
+  "next -2": 369,
+  "next 0": 914,
+  "next 1": 893,
+  "next 2": 505
  },
- "vectors_sha256": "bbd5074e2770b1e5900d757c527ce96278adc0dddecfd30ffddb334c86407ff5"
+ "vectors_sha256": "a4aa9f365ccbe106c497f433da7575860e96a6cb66bb780c55e3ae47fcf460bb"
 }

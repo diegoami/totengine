@@ -136,11 +136,8 @@ pub(crate) fn generate_for(
     // exceed our classic capacity; a text-only footer is not a unit type.
     if (80..rules.unit_names().len())
         .any(|t| rules.unit_domain(t).is_some() && rules.unit_role(t).is_some())
-        || rules
-            .section("CIVILIZE")
-            .is_some_and(|s| s.rows.len() > 100)
     {
-        return Err("generated games support at most 80 unit types and 100 advances".into());
+        return Err("generated games support at most 80 unit types".into());
     }
     config.options.validate()?;
     let slots = config.slots(rules)?;
@@ -345,7 +342,11 @@ pub(crate) fn generate_for(
         turn_begun: 0,
         long_moves: Default::default(),
         terrain_closed: false,
-        corrections: 0,
+        // Rules with more advances could not be played before, so there is no older game to keep.
+        corrections: match rules.advances() > tot_kit::ADVANCE_IDS.len() {
+            true => crate::research::MORE_ADVANCES,
+            false => 0,
+        },
         barbarians_ashore: None,
         sent: Vec::new(),
         ship_parts_owed: Vec::new(),

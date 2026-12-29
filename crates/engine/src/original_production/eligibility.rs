@@ -61,6 +61,8 @@ pub struct Civ {
     pub government: u8,
     /// The acting civilization's advance bitset.
     pub advances: tot_kit::KnownAdvances,
+    /// So many there are: nobody knows one beyond.
+    pub count: i16,
     /// Wonders both owned and still active for this civilization.
     pub active_wonders: u32,
 }
@@ -68,7 +70,8 @@ pub struct Civ {
 impl Civ {
     fn knows(self, advance: i16) -> bool {
         match advance {
-            -2 | 89 | super::situation::ADVANCES_END.. => false,
+            -2 | 89 => false,
+            id if id >= self.count => false,
             ..=-1 => true,
             id => self.id != 0 && self.advances[id as usize / 8] & (1 << (id % 8)) != 0,
         }

@@ -279,6 +279,7 @@ fn choose_staged(
             human,
             government: baseline.government,
             advances: input.owner_advances,
+            count: situation::ADVANCES_END,
             active_wonders,
         },
         eligibility::Settings {

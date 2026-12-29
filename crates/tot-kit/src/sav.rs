@@ -1729,7 +1729,9 @@ mod tests {
         };
         let whole = with(580, b"TECH", &body);
         assert_eq!(read(&whole), (0, vec![7, 35, 99, 104, 159, 200, 252]));
-        assert_eq!(read(&with(579, b"TECH", &body)), old);
+        for length in [0, 3, 579, u32::MAX] {
+            assert_eq!(read(&with(length, b"TECH", &body)), old);
+        }
         assert_eq!(read(&whole[..whole.len() - 1]), old);
         let mut older = whole;
         older[10] = 0x32;

@@ -801,7 +801,7 @@ pub(crate) mod tests {
             w.difficulty = num(&f, "difficulty") as u8;
             w.research[civ].acquired = num(&f, "acquired") as u8;
             let bits: u128 = f["advances"].parse().unwrap();
-            w.techs[civ] = bits.to_le_bytes()[..13].try_into().unwrap();
+            w.techs[civ] = crate::tests_support::known(&bits.to_le_bytes()[..13]);
             w.research_settings.flags = num(&f, "flags") as u16;
             w.ai_state.scenario_flags = Some(num(&f, "scenario") as u16);
             w.combat_rng = crate::combat::CrtRand::new(num(&f, "seed") as u32);
@@ -1113,7 +1113,7 @@ pub(crate) mod tests {
         w.diplomacy = [[0; 8]; 8];
         for (civ, bits) in f["techs"].split(',').enumerate() {
             let bits: u128 = bits.parse().unwrap();
-            w.techs[civ] = bits.to_le_bytes()[..13].try_into().unwrap();
+            w.techs[civ] = crate::tests_support::known(&bits.to_le_bytes()[..13]);
             w.research[civ].acquired = num(f, "acquired") as u8;
             w.research[civ].target = 1;
             w.research[civ].progress = if f["learns"] == "1" { 30000 } else { 0 };

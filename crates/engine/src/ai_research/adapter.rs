@@ -297,7 +297,7 @@ impl WorldState {
                 }
             }
         }
-        let count = tables.advances.len();
+        let count = tables.advances.len().min(self.advances(rules).max(100));
         let candidate = |id: usize| {
             let tech = tables.advances[id];
             Candidate {

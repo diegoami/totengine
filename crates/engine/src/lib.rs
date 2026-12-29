@@ -1446,6 +1446,13 @@ pub mod tests_support {
         save
     }
 
+    /// The original's thirteen bytes of a civ's advances, as a world holds them.
+    pub fn known(bytes: &[u8]) -> tot_kit::KnownAdvances {
+        let mut known = [0; 32];
+        known[..bytes.len()].copy_from_slice(bytes);
+        known
+    }
+
     /// The bytes of [`synthetic_save`].
     pub fn synthetic_save_bytes() -> Vec<u8> {
         let stored_w = 4usize;

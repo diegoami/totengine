@@ -94,15 +94,17 @@ pub const INCIDENT_BITS: u32 = 0xe;
 /// The technology search (`0x4a5f4e`..`0x4a60d5`): the answer is the candidate, a row
 /// the victim has and the thief lacks, taken at the first one `accepted` takes, else the
 /// last candidate seen. `stealable(row)` is the row's existence and the two knowledge
-/// tests; `allowed(i)` is `0x4a2111` for the loop counter `i`.
+/// tests; `allowed(i)` is `0x4a2111` for the loop counter `i`. With ToTPP's further advances only the steps are more
+/// than 100, not the rows: none beyond them is found (`TOTPP.dll` 0.18.4 leaves `0x4a5f5a` and `0x4a5f96` alone).
 pub fn pick_advance(
+    steps: usize,
     start: u32,
     stealable: impl Fn(usize) -> bool,
     allowed: impl Fn(usize) -> bool,
     accepted: impl Fn(usize) -> bool,
 ) -> Option<usize> {
     let mut candidate = None;
-    for i in 0..100usize {
+    for i in 0..steps {
         let row = (start as usize + i) % 100;
         if !stealable(row) || !allowed(i) {
             continue;
@@ -391,6 +393,7 @@ impl WorldState {
         });
         let difficulty = self.difficulty;
         let pick = pick_advance(
+            self.advances(rules).max(100),
             start,
             |row| {
                 Self::advance_exists(rules, row)
@@ -510,13 +513,23 @@ pub(crate) mod tests {
         // The first row the rule accepts ends the search; with none, the last candidate
         // stands (the native quirk).
         let all = |_: usize| true;
-        assert_eq!(pick_advance(97, all, all, all), Some(97));
-        assert_eq!(pick_advance(97, |r| r >= 5, all, |r| r == 10), Some(10));
-        assert_eq!(pick_advance(97, |r| r >= 5, all, |r| r == 3), Some(96));
-        assert_eq!(pick_advance(97, |r| r == 40, all, |_| false), Some(40));
-        assert_eq!(pick_advance(0, |_| false, all, all), None);
+        assert_eq!(pick_advance(100, 97, all, all, all), Some(97));
+        assert_eq!(
+            pick_advance(100, 97, |r| r >= 5, all, |r| r == 10),
+            Some(10)
+        );
+        assert_eq!(pick_advance(100, 97, |r| r >= 5, all, |r| r == 3), Some(96));
+        assert_eq!(pick_advance(100, 97, |r| r == 40, all, |_| false), Some(40));
+        assert_eq!(pick_advance(100, 0, |_| false, all, all), None);
+        // More steps go over the same rows again, and ask for the groups beyond.
+        assert_eq!(
+            pick_advance(160, 97, |r| r == 40, |i| i == 143, all),
+            Some(40)
+        );
+        assert_eq!(pick_advance(143, 97, |r| r == 40, |i| i == 143, all), None);
+        assert_eq!(pick_advance(160, 0, |r| r >= 100, all, all), None);
         // The group test takes the loop counter, not the row.
-        assert_eq!(pick_advance(50, all, |i| i >= 3, all), Some(53));
+        assert_eq!(pick_advance(100, 50, all, |i| i >= 3, all), Some(53));
         // The race restriction.
         let parts = [Some(76), None, Some(60)];
         assert!(accepts_in_race(false, 5, true, 1, &parts));
@@ -695,7 +708,8 @@ pub(crate) mod tests {
             }
         }
         let bytes = |s: &str| -> tot_kit::KnownAdvances {
-            std::array::from_fn(|i| u8::from_str_radix(&s[2 * i..2 * i + 2], 16).unwrap())
+            let byte = |i: usize| u8::from_str_radix(&s[2 * i..2 * i + 2], 16).unwrap();
+            crate::tests_support::known(&(0..13).map(byte).collect::<Vec<_>>())
         };
         w.techs[usize::from(civ)] = bytes(f[21]);
         if owner != 0 {

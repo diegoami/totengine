@@ -162,7 +162,11 @@ fn native_start_balance_vectors() {
         assert_eq!(text, f[2], "{line}");
         for (civ, known) in f[3].split(',').enumerate() {
             let known = u128::from_str_radix(known, 16).unwrap();
-            assert_eq!(w.techs[civ], known.to_le_bytes()[..13], "{civ} {line}");
+            assert_eq!(
+                w.techs[civ],
+                crate::tests_support::known(&known.to_le_bytes()),
+                "{civ} {line}"
+            );
             learnt += known.count_ones();
         }
         assert_eq!(rng.state().to_string(), f[4], "{line}");

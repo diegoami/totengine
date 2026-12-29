@@ -129,7 +129,7 @@ mod tests {
             let f: Vec<&str> = given.split('|').collect();
             let n = |k: usize| f[k].parse::<u8>().unwrap();
             let advances = u128::from_str_radix(f[7], 16).unwrap().to_le_bytes();
-            let techs = advances[..13].try_into().unwrap();
+            let techs = &crate::tests_support::known(&advances[..13]);
             let (owner, person) = (n(4), n(2) >> n(4) & 1 != 0);
             let style = if person { n(6) } else { n(5) };
             let row = row(owner, style, n(0) == 2, techs);

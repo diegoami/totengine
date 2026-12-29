@@ -29,7 +29,7 @@ and cheats, and some are done in our own words. "None found" means that a search
 | Top five F8 (348) | the five with their owners' names and their wonders | the same, but only how many wonders | there |
 | **Score F9** (411–422) | citizens, achievements, wonders, objectives; the total | a table of all civs | lacking |
 | **Demographics F11** (381–411) | 13 lines: approval, population, income, land area, literacy, disease, pollution, life expectancy ... with the rank | five lines of our own choice | lacking |
-| Spaceships F12 (`SPACESHIPS`, 206–221) | the ship, its parts, launch | none | missing; seldom in scenarios |
+| Spaceships F12 (`SPACESHIPS`, 206–221) | the ship as a picture and in figures, its parts, the launch, everybody's ship | the same, without the films | there |
 | Casualty Timeline Ctrl+D | the losses of all over time | none | missing |
 | Tax rate | rates with their effect | the same, with locks | there |
 | Find City | the list | the same | there |
@@ -90,6 +90,6 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 8. **An audience of one's own**: exchange, gifts, alliance, tribute. Large, and it touches rules: how a computer civ answers must be read in the program first. Plan: `docs/tracks/audience-plan.md`.
 9. Demographics as in the original; the city's waste and corruption; the map of supported units.
 10. Casualties (the engine must keep them, and saved games with it), historians, rating and hall of fame.
-11. Spaceships, films, automatic production, archaeologists.
+11. Films, automatic production, archaeologists.
 
 1 to 7 change no rules, 1 perhaps the engine's notices. 8 and 10 do more.

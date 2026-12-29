@@ -106,7 +106,7 @@ impl Client {
                     vec![format!("To which world shall the {who} go?")],
                 )
             }
-            Modal::Ship(asked) => (asked.title, asked.lines.clone()),
+            Modal::Ship(asked) => (&asked.title, asked.lines.clone()),
             Modal::Transporter { unit, .. } => {
                 let who = self.unit_label(unit.slot).unwrap_or_default();
                 (

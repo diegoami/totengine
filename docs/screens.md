@@ -36,7 +36,7 @@ and cheats, and some are done in our own words. "None found" means that a search
 | Research, goal, government | the choice, with help for each (`HELPON`) | the choice; help for research alone | there |
 | Civilopedia (128–141, 667–678) | the text and the figures: cost, attack, defence, moves, what it needs, what it allows, what a ground yields | the same, by the Rules in force; no pictures there | there |
 | The panel of the unit | moves, home, terrain, stack | the same | there |
-| Audience (`DIPLOMACYMENU`, `FAVORMENU`, `GIFTMENU`) | one asks for one: alliance, peace, tribute, withdrawal, exchange, maps, gifts of gold, advances and units | the same against the original's opponents in an ordinary game, but exchange and war for a price (part b) and maps; elsewhere the offer of peace | lacking |
+| Audience (`DIPLOMACYMENU`, `FAVORMENU`, `GIFTMENU`) | one asks for one: alliance, peace, tribute, withdrawal, exchange, maps, gifts of gold, advances and units | the same against the original's opponents in an ordinary game, without the exchange of maps; elsewhere the offer of peace | like it, but maps |
 | Historians (`HISTORIANS`, `HISTORYRANK`, `0x4705ef`) | now and then the civs in order of wealth, power ... | none | missing |
 | End of the game: rating, hall of fame (420–422, 450) | the rating with a title, the table of past games | our own last screen with objectives and points; no hall of fame | lacking |
 | Archaeologists after one's defeat (`ARCHAEOLOGISTS3`) | a scene | none | missing |

@@ -254,6 +254,55 @@ fn ours(key: &str) -> (&'static str, &'static str, &'static str) {
             "Never mind.",
             "Pay %NUMBER0 gold.",
         ),
+        "EXCHANGE1" => (
+            "Will you teach us %STRING3? We give you %STRING1 for it.",
+            "We do not need %STRING1.",
+            "Exchange %STRING3 for %STRING1.",
+        ),
+        "SELLTECH" => (
+            "You know nothing that we want, but we sell you %STRING1 for %NUMBER0 gold.",
+            "Never mind.",
+            "Pay %NUMBER0 gold.",
+        ),
+        "MERCENARY" => (
+            "We attack the %STRING1 if you pay us %NUMBER0 gold.",
+            "Never mind.",
+            "Pay %NUMBER0 gold.",
+        ),
+        "ETERNALALLIES" => (
+            "The %STRING1 are our allies! But for %NUMBER0 gold we might forget it.",
+            "Never mind.",
+            "Pay %NUMBER0 gold.",
+        ),
+        "CYBERCOP" => (
+            "We attack the %STRING1 if you teach us %STRING2 and %STRING3.",
+            "Never mind.",
+            "Teach them %STRING2 and %STRING3.",
+        ),
+        "NOCONTACT" => ("We have never met the %STRING1.", "", ""),
+        "ATWAR" => ("We fight the %STRING1 already.", "", ""),
+        "HELLNOWEWONTGO" => (
+            "We cannot spare the troops. We need them at home, as long as you are near.",
+            "",
+            "",
+        ),
+        "UNFORTUNATE" => ("You do not have as much gold as you promise.", "", ""),
+        "MERCDECLARE" => ("%STRING1 declare war on the %STRING2.", "", ""),
+        "MERCBETRAY" => ("The %STRING2 know who paid for it, and declare war on us!", "", ""),
+        "MERCBETRAYALLY" => ("The %STRING2 know who paid for it, and end our alliance.", "", ""),
+        "NOEXCHANGEMAD" => ("Your science does not interest us.", "", ""),
+        "NOEXCHANGEMEDIUM" => ("We know far more than you. It is not worth our time.", "", ""),
+        "NOEXCHANGENOW" => ("We do not wish to exchange knowledge now.", "", ""),
+        "NOEXCHANGEWONDER" => (
+            "Our great minds are busy with a work of their own. Ask us again later.",
+            "",
+            "",
+        ),
+        "EXCHANGEGIFT" => (
+            "You have nothing that we need, but we make you a present of %STRING1.",
+            "",
+            "",
+        ),
         "APOLOGIZE" => ("We are sorry. Our troops have left your land.", "", ""),
         "NOVIOLATORS" => ("We have no troops in your land.", "", ""),
         "GIVEMORE" | "GIVEMOREALLY" => ("Take %NUMBER0 gold as our present.", "", ""),
@@ -275,7 +324,9 @@ fn ours(key: &str) -> (&'static str, &'static str, &'static str) {
 
 /// Boxes whose text in `Game.txt` names something the engine does not report: ours are shown.
 /// The last four are not the original's.
-pub(super) const OUR_WORDS: [&str; 9] = [
+pub(super) const OUR_WORDS: [&str; 10] = [
+    // It names a wonder that is not told here.
+    "NOEXCHANGEWONDER",
     "WELCOME",
     "WELCOMEPEACE",
     "WELCOMEALLY",
@@ -298,7 +349,10 @@ const YES_FIRST: [&str; 6] = [
 ];
 
 /// Boxes in which one of the person's own ministers speaks.
-const MINISTERS: [&str; 17] = [
+const MINISTERS: [&str; 20] = [
+    "MERCDECLARE",
+    "MERCBETRAY",
+    "MERCBETRAYALLY",
     "BREAKTHROUGH",
     "MILITARYNONE",
     "ACTIVATEALLY",
@@ -379,6 +433,12 @@ impl Client {
             "ALLIANCENODISLIKE" | "ALLIANCENOWINNING" | "KNOWNO" => ["", &own, "", "", ""],
             "ALLIANCENOTHANKS" => ["", "", &names.adjective, "", ""],
             "ACCEPT" | "MILITARYNO" | "BREAKTHROUGH" => ["", &names.adjective, "", "", ""],
+            "EXCHANGE1" => ["", &offered, &own, &advance, ""],
+            // Both advances are wanted from the person.
+            "CYBERCOP" => ["", &third.plural, &advance, &offered, ""],
+            "MERCDECLARE" => ["", &names.plural, &third.plural, "", ""],
+            "MERCBETRAY" | "MERCBETRAYALLY" => ["", &third.adjective, &third.plural, "", ""],
+            "SELLTECH" | "EXCHANGEGIFT" => ["", &advance, "", "", ""],
             "GIVEMORECIV" | "EXCHANGEGIFT2" | "SELLTECH2" => ["", &advance, "", "", ""],
             "PERHAPSSECRET0" | "PERHAPSSECRET1" => ["", &own, "", &advance, ""],
             "CANCELALLIANCE0" => ["", &third.plural, &third.adjective, "", ""],

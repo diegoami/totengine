@@ -1,7 +1,7 @@
 //! An audience that the person asks for: the button, the lines, the presents, the end, and a save in between.
 use super::super::audience;
 use super::*;
-use engine::human::AudienceChoice;
+use engine::human::{About, AudienceChoice};
 
 /// A game against the original's opponents in which the person knows civ 2, under the treaty `word`.
 fn neighbours(f: &Fixture, word: u32) -> Client {
@@ -308,4 +308,106 @@ fn other_games_say_why_there_is_no_emissary() {
     let said = texts_of(&c).join(" ");
     assert!(said.contains("receive no emissaries"), "{said}");
     assert!(c.action(Action::SendEmissary(2)).is_err());
+}
+
+/// Proposals: the box without the exchange of maps, then all the others, with how one stands to them.
+#[test]
+fn a_war_is_proposed_against_one_of_the_others() {
+    let f = Fixture::new();
+    fs::write(
+        f.rules_root().join("Original/Game.txt"),
+        "@FAVORMENU\nPick:\n\nNo.\nTrade.\nFight.\nMaps.\n\n@MUSTATTACK\n\"Attack . . .\"\n\nNobody.\n\n",
+    )
+    .unwrap();
+    let mut c = neighbours(&f, PEACE);
+    heard(&mut c);
+    assert!(asked(&c).entries.contains(&"We have a proposal...".into()));
+    say(&mut c, AudienceChoice::Line(7));
+    assert_eq!(asked(&c).entries, ["No.", "Trade.", "Fight."]);
+    say(&mut c, AudienceChoice::Line(2));
+    let entries = asked(&c).entries.clone();
+    assert_eq!(entries[0], "Nobody.");
+    assert_eq!(asked(&c).lines[0], "\"Attack . . .\"");
+    let third = c.civ_words(3).0;
+    assert!(
+        entries.contains(&format!("{third} (not met)")),
+        "{entries:?}"
+    );
+    assert!(!kinds(&c).contains(&AudienceChoice::Civ(2)));
+    // "Nobody" goes back to the proposals.
+    key(&mut c, "Escape");
+    assert_eq!(asked(&c).entries, ["No.", "Trade.", "Fight."]);
+    say(&mut c, AudienceChoice::Line(2));
+    say(&mut c, AudienceChoice::Civ(3));
+    // They answer: a price, or why not.
+    let said = match &c.modal {
+        Some(Modal::Emissary { question, .. }) => question.text.join(" "),
+        _ => asked(&c).lines.join(" "),
+    };
+    assert!(said.contains(&third), "{said}");
+}
+
+#[test]
+fn a_treaty_of_ones_own_stands_beside_the_enemy() {
+    let f = Fixture::new();
+    let mut c = neighbours(&f, PEACE);
+    let me = usize::from(c.view().unwrap().observation.civ);
+    let session = &mut c.loaded.as_mut().unwrap().session;
+    session.edit_world_for_tests(|w, _| (w.diplomacy[me][3], w.diplomacy[3][me]) = (PEACE, PEACE));
+    let two = [AudienceChoice::Leave, AudienceChoice::Civ(3)];
+    c.open_audience(1, 2, ("MUSTATTACK", 40), &two);
+    let third = c.civ_words(3).0;
+    assert_eq!(
+        asked(&c).entries,
+        ["Never mind.".to_string(), format!("{third} (peace)")]
+    );
+    let said = asked(&c).lines.join(" ");
+    assert_eq!(said, "Whom shall they attack? Our treasury has 40 gold.");
+}
+
+/// Who wants what of whom: the trap is that a war can cost two advances of ours.
+#[test]
+fn the_new_questions_name_the_right_things() {
+    let f = Fixture::new();
+    let c = neighbours(&f, PEACE);
+    let about = About {
+        civ: Some(3),
+        advance: Some(3),
+        offered: Some(5),
+        rows: 0,
+    };
+    let (first, second, third) = (c.tech_name(3), c.tech_name(5), c.civ_words(3).0);
+    let cop = c.words(2, "CYBERCOP", 0, about);
+    assert_eq!(cop.yes, format!("Teach them {first} and {second}."));
+    assert!(
+        cop.text[0].contains(&format!("attack {third}")),
+        "{:?}",
+        cop.text
+    );
+    let swap = c.words(2, "EXCHANGE1", 0, about);
+    assert_eq!(swap.yes, format!("Exchange {first} for {second}."));
+    let war = c.words(2, "MERCDECLARE", 0, about);
+    let theirs = c.civ_words(2).0;
+    assert_eq!(war.text[0], format!("{theirs} declare war on {third}."));
+    assert_eq!(war.title, "Foreign Minister");
+}
+
+/// In the first turn nobody has a mood yet: that is no reason to say that there never will be a talk.
+#[test]
+fn the_first_turn_says_when_one_can_send() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    (c.civs, c.size, c.seed) = (4, 1, "5".into());
+    button(&mut c, "Opponents: built-in");
+    button(&mut c, "Start game");
+    ready(&mut c);
+    research(&mut c);
+    founding(&mut c);
+    c.modal = None;
+    let session = &mut c.loaded.as_mut().unwrap().session;
+    session.edit_world_for_tests(|w, _| (w.diplomacy[1][2], w.diplomacy[2][1]) = (PEACE, PEACE));
+    c.action(Action::Contacts).unwrap();
+    let said = texts_of(&c).join(" ");
+    assert!(said.contains("moved for the first time"), "{said}");
+    assert!(!said.contains("Send Emissary"));
 }

@@ -38,3 +38,7 @@
 **docs/evidence/mutations/README.md** (all under `crates/engine/src/`)
 
 > `ai-space.json` (`original_production/space.rs`, filter `native_ai_space`): 26. Filter `computers_ships`: `computers-ships.json` (`native_ai/space.rs`): 12; `computers-ships-part.json` (`production.rs`): 4; `computers-ships-phase.json` (`city_phase.rs`): 1; `computers-ships-purchase.json` (`native_ai/production/purchases.rs`): 3; `computers-ships-freedom.json` (`native_ai/civ_pass.rs`): 3; `computers-ships-allies.json` (`native_ai/relations.rs`): 2; `computers-ships-capital.json` (`capital.rs`): 2. `ship-talks.json` (`native_ai/parley.rs`, filter `native_ship_talks`): 9.
+
+**Changed expectations**: the number of the corrections a new game asks for grows by 8589934592 (five tests in `human/tests.rs`, one in `native_ai/tests/scenarios.rs`; the number that must be refused there is now 2^34 + 1). A city at work on a part of a ship is no longer refused by the wonders' scoring and by `Production::from_code` (two tests): the chooser itself refuses it in games without the correction.
+
+**Changed pinned files** besides those of `spaceship.md`: `crates/engine/src/player.rs` again.

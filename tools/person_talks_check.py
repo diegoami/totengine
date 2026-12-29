@@ -320,6 +320,8 @@ def ships(rng, c, person, civ):
     """Eight ships: flags, year of arrival, six counts. Mostly in a race that is on, on the levels where they matter."""
     c["difficulty"] = rng.choice((1, 3, 4, 4, 5, 5))
     c["options"] &= ~2
+    if rng.random() < 0.5:                              # more people than one
+        c["humans"] |= 1 << rng.choice([k for k in range(1, 8) if k != civ])
     out = []
     for k in range(8):
         flags = rng.choice((0, 0, 1, 3)) if k else 0

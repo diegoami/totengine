@@ -210,3 +210,9 @@ A line `road C...` in a sheet gives cities by slot in the order in which they ar
 | --- | --- | --- | --- |
 | `builtin-2-road.json` | `crates/engine/src/ai/second/road.rs` | `road` | 12 |
 
+### Handover, 2026-12-29
+
+[`docs/play/handover/characters.md`](../../play/handover/characters.md) for whoever goes on: how a character is made and judged, the seeds that are used up, the guide with one command, the next candidates. New tools, with tests: `tools/character_judge.py` holds a character against `original-units-1` on the same seeds; `tools/guide_again.py` counts the guide, and the lab's experiment 07, on the commit of the checkout. `examples/scenario_facts HOME PART cities` prints the slots a `road` needs. The start box says of Carthage's character that it is ToTEngine's own army.
+
+For the **`Makefile`** (`test`): `python3 -m unittest discover -s tools -p 'test_character_judge.py'`, and both tools in the `py_compile` line.
+

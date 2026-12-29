@@ -78,7 +78,7 @@ python3 tools/character_judge.py "$HOME_TOT" Scenario/Hannibal/Hannibal.scn 6 71
     --sheet crates/engine/src/character/hannibal.txt --ending 27,37,49,58,0
 ```
 
-It plays the character and `original-units-1` on the same seeds and prints wins, points and chance. `--ending` is for a scenario that its author's own event ends. `--counts 5` is for the Falklands, where the other side's points decide. A shipped character needs no `--sheet`. Use a new folder for each commit and each sheet.
+It plays the character and `original-units-1` on the same seeds and prints wins, points and chance. `--ending` is for a scenario that its author's own event ends. `--counts 5` is for the Falklands, where the other side's points decide. A shipped character needs no `--sheet`. It notes the commit it plays on, so build first and leave the checkout alone meanwhile. Use a new folder for each commit and each sheet.
 
 On four cores 60 seeds take, for both sides together: the Fall of Rome about 10 minutes, the Falklands a few, Hannibal about 35.
 
@@ -94,20 +94,24 @@ Never judge on one of these.
 
 The player programs and `builtin-2` have used others: 1 to 60, 1001 to 1188, 2001 to 2024, 3101 to 3624, 4001 to 4024, 7001 to 7024, 8001 to 8024, 9402. The guide uses 1 to 24. Anything from 10001 on is free.
 
-## To be done: West Rome and the Falklands on the new rules
+## Checked on the new rules
 
-On 28 December the rules changed (commit `2019d893`: ships of unusual roles, the people counted when a game begins, the first round). It moves nearly every scenario's games. Hannibal was judged after it; the two others before.
+On 28 December the rules changed (commit `2019d893`: ships of unusual roles, the people counted when a game begins, the first round), and nearly every scenario's games with them. Hannibal was judged after that. The two others were judged before, so their judged seeds were played once more, on `17ff6344`, which has them. This is a check and no new judgement, for the seeds were known.
+
+| Character | Won of 60, before | Now | `original-units-1`, before | Now | Points now | Chance alone |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
+| West Romans, 6101 to 6160 | 53 | **54** | 7 | 11 | 46.1 to 30.0 | under 0.00001 |
+| British, 8301 to 8360 | 56 | **56** | 33 | 33 | Argentina 0.85 to 3.70 | under 0.00001 |
+
+Both hold. After a later change of the rules, do it again:
 
 ```sh
 python3 tools/character_judge.py "$HOME_TOT" FallRome/ROMFALL.scn 1 6101-6160 out/rome
 python3 tools/character_judge.py "$HOME_TOT" Scenario/Falklands/falkland.scn 6 8301-8360 out/falklands --counts 5
+python3 tools/character_judge.py "$HOME_TOT" Scenario/Hannibal/Hannibal.scn 6 7101-7160 out/hannibal --ending 27,37,49,58,0
 ```
 
-**This is a check and no new judgement**, for the seeds are known. A character still holds if it does what was asked of it then: West Rome 3 points more on average, the British 1 point of Argentina's fewer, each with *chance alone* under 0.01. On the rules before, West Rome won 53 of 60 against 7, the British 56 against 33. If one fails, say so in the manual and tune it anew.
-
-Then look whether the games that `docs/watching.md` names still end as it says: the Fall of Rome with seed 6143, the Falklands with 8904. Another seed of the same table will do.
-
-STATE
+A character still holds if it does what was asked of it: West Rome 3 points more on average, the British 1 of Argentina's points fewer, Hannibal at least 30 of 60, each with *chance alone* under 0.01. If one fails, say so in the manual and tune it anew. Then look whether the games that `docs/watching.md` names still end as it says (seeds 6149, 8904 and 7158); another good seed of the same table will do.
 
 ## The guide, and how it is counted anew
 

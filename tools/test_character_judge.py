@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """The judge of characters and the one command for the guide, on games made up here."""
+import tempfile
 import unittest
+from pathlib import Path
 
 import character_judge as judge
 import guide_again as again
@@ -28,6 +30,14 @@ class JudgeTests(unittest.TestCase):
         self.assertTrue(judge.won(taken, 6, "1,2,3"))
         self.assertFalse(judge.won({**taken, "event": False}, 6, "1,2,3"))
         self.assertFalse(judge.won({**taken, "owners": [6, 6, 1]}, 6, "1,2,3"))
+
+    def test_a_folder_belongs_to_one_commit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "games"
+            judge.belongs(out, "a" * 40)
+            judge.belongs(out, "a" * 40)
+            with self.assertRaises(SystemExit):
+                judge.belongs(out, "b" * 40)
 
     def test_the_table_and_whose_points_count(self):
         ours, theirs = {1: game(9, 0), 2: game(4), 3: game(8, 1)}, {1: game(5), 2: game(5), 4: game(0)}

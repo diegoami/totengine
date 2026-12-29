@@ -11636,3 +11636,5 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`city-transporter.json`](city-transporter.json) and [`city-transporter-vectors.txt`](city-transporter-vectors.txt) (`tools/city_transporter_check.py`): out of a city by its Transporter, 800 contexts; replayed by `native_city_transporter_vectors`.
 
 [`barbarian-way.json`](barbarian-way.json) and [`barbarian-way-vectors.txt`](barbarian-way-vectors.txt) (`tools/barbarian_way_check.py`): barbarians who go to another map, 1,000 contexts; replayed by `native_ai_map_way_vectors`.
+
+[`city-fetch.json`](city-fetch.json) and [`city-fetch-vectors.txt`](city-fetch-vectors.txt) (`tools/city_fetch_check.py`): what a computer's city fetches when it chooses production, on several maps, 1,200 contexts; replayed by `native_city_fetch_vectors`.

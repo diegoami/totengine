@@ -102,8 +102,12 @@ impl Client {
                 let look = Action::Intelligence(civ);
                 buttons.push((586., y, "Intelligence".into(), look));
             }
-            if ready(&v) && contact.peace_talks_available {
-                buttons.push((702., y, "Talk".into(), Action::BeginTalks(civ)));
+            let received = self.loaded.as_ref().map(|l| l.session.audience(civ));
+            if ready(&v) && received == Some(Ok(())) {
+                let send = Action::SendEmissary(civ);
+                buttons.push((702., y, "Send Emissary".into(), send));
+            } else if ready(&v) && contact.peace_talks_available {
+                buttons.push((702., y, "Offer Peace".into(), Action::BeginTalks(civ)));
             }
         }
         buttons
@@ -112,6 +116,9 @@ impl Client {
     pub(super) fn minister_draws(&self, v: &HumanView, draws: &mut Vec<Draw>) {
         if let Some(words) = self.standing() {
             draws.push(text(212., 164., &words, style::TYPE_BODY, style::TEXT));
+        }
+        if let Some(why) = self.no_emissary(v) {
+            draws.push(text(212., 566., why, style::TYPE_SMALL, style::TEXT_DIM));
         }
         if v.contacts.is_empty() {
             let none = self.game_box("NOFOREIGN").map(|b| b.text.join(" "));
@@ -151,6 +158,23 @@ impl Client {
                 style::TEXT_DIM,
             ));
         }
+    }
+
+    /// Why no emissary can be sent, in words, where the person would look for the button.
+    fn no_emissary(&self, v: &HumanView) -> Option<&'static str> {
+        let session = &self.loaded.as_ref()?.session;
+        let mut answers = v.contacts.iter().map(|c| session.audience(c.civilization));
+        let answers: Vec<_> = answers.by_ref().collect();
+        if answers.contains(&Err(engine::human::A_QUESTION_IS_OPEN)) {
+            return Some("A question is open. Answer it before you send an emissary.");
+        }
+        let silent = !answers.is_empty()
+            && answers
+                .iter()
+                .all(|a| *a == Err(engine::human::NO_SUCH_TALKS));
+        silent.then_some(
+            "The opponents of this game receive no emissaries. In a war you can offer them peace.",
+        )
     }
 
     /// All that the embassy tells, page by page; then the minister is there again.

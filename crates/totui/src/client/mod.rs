@@ -1,6 +1,7 @@
 //! One controller, filtered presentation and persistence for both native adapters.
 mod asking;
 mod atlas;
+mod audience;
 mod autosave;
 mod brief;
 pub mod browser;
@@ -638,6 +639,8 @@ enum Modal {
     },
     /// What a script of the scenario asks ([`script_box`]).
     Script(script_box::Asked),
+    /// What the person can say in an audience ([`audience`]). Esc says nothing and leaves.
+    Audience(audience::AudienceBox),
     /// The ending screen ([`ending`]).
     Ending(ending::Screen),
 }
@@ -806,6 +809,9 @@ enum Action {
     Help,
     Contacts,
     BeginTalks(u8),
+    SendEmissary(u8),
+    /// A line of an audience ([`audience`]).
+    Say(usize),
     /// What the embassy with a civ tells ([`minister`]).
     Intelligence(u8),
     ReplyToTalks(u64, TalksReply),
@@ -1068,6 +1074,8 @@ pub struct Client {
     /// The installation's `Pedia.txt`, read when the Civilopedia opens.
     pedia_words: facts::Words,
     recruits: valor::Recruits,
+    /// The civ that hears the person's emissary.
+    audience_with: Option<u8>,
     /// The turn that is saved, or was there when the game was opened.
     saved_turn: Option<i16>,
     /// What the Foreign Minister said when their box opened.
@@ -1204,6 +1212,7 @@ impl Client {
             news: Vec::new(),
             pedia_words: Default::default(),
             recruits: Default::default(),
+            audience_with: None,
             saved_turn: None,
             foreign: None,
             dispatch_seen: 0,
@@ -1398,8 +1407,14 @@ impl Client {
     }
     fn required(&mut self) {
         match self.view().and_then(|v| v.decision) {
-            // No client begins one yet (docs/tracks/fragments/audience.md).
-            Some(Decision::Audience { .. }) => {}
+            Some(Decision::Audience {
+                id,
+                civ,
+                key,
+                gold,
+                choices,
+                ..
+            }) => self.open_audience(id, civ, (key, gold), &choices),
             Some(Decision::Talks { .. }) => self.open(Modal::Talks),
             Some(Decision::Founding { .. }) => {
                 self.open(Modal::Name);
@@ -2647,6 +2662,9 @@ impl Client {
                             | Action::PediaSection(_)
                             | Action::BeginTalks(_)
                             | Action::ReplyToTalks(..)
+                            | Action::Say(_)
+                            | Action::SendEmissary(_)
+                            | Action::Intelligence(_)
                             | Action::Tick(_)
                             | Action::ScriptText(_)
                             | Action::Page(-1)
@@ -2698,6 +2716,14 @@ impl Client {
             }
             if let Some(result) = self.report_key(key) {
                 return result;
+            }
+            if let Some(Modal::Audience(asked)) = &self.modal {
+                let rows = asked.rows(self.page);
+                if matches!(key, "ArrowDown" | "ArrowUp") {
+                    let by = if key == "ArrowDown" { 1 } else { rows - 1 };
+                    self.focus_button = (self.focus_button.min(rows - 1) + by) % rows;
+                    return Ok(());
+                }
             }
             if let Some(result) = self.pedia_key(key) {
                 return result;
@@ -2944,6 +2970,8 @@ impl Client {
                 self.view().ok_or("Start a game first")?;
                 self.open_minister();
             }
+            Action::SendEmissary(civ) => self.send_emissary(civ)?,
+            Action::Say(choice) => self.say(choice)?,
             Action::Intelligence(civ) => self.read_intelligence(civ)?,
             Action::BeginTalks(other) => self.order(Command::BeginTalks { other })?,
             Action::ReplyToTalks(decision, reply) => self.reply_to_talks(decision, reply)?,
@@ -3213,6 +3241,12 @@ impl Client {
                     self.focus_button = 0;
                     return Ok(());
                 }
+                if let Some(Modal::Audience(asked)) = &self.modal {
+                    let last = asked.pages() - 1;
+                    self.page = self.page.saturating_add_signed(delta as isize).min(last);
+                    self.focus_button = 0;
+                    return Ok(());
+                }
                 let last = if matches!(self.modal, Some(Modal::Messages)) {
                     self.notice_log.len().saturating_sub(1) / MESSAGE_ROWS
                 } else if matches!(self.modal, Some(Modal::Load)) {
@@ -3229,6 +3263,9 @@ impl Client {
                 }
             }
             Action::Accept if matches!(self.modal, Some(Modal::Reading(_))) => self.read_on(),
+            Action::Accept if matches!(self.modal, Some(Modal::Audience(_))) => {
+                self.say_the_focused()?
+            }
             Action::Accept => {
                 let modal = self.modal.clone().ok_or("No dialog to accept")?;
                 match self.route_accept(&modal)? {
@@ -3303,6 +3340,7 @@ impl Client {
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
                     | Modal::Emissary { .. }
+                    | Modal::Audience(_)
                     | Modal::Script(_)
                     | Modal::Learn { .. }
                     | Modal::Ending(_)
@@ -3916,6 +3954,9 @@ impl Client {
                 }
                 if let Some(Modal::Emissary { decision, .. }) = self.modal {
                     return self.answer_emissary(decision, false);
+                }
+                if matches!(self.modal, Some(Modal::Audience(_))) {
+                    return self.say(0);
                 }
                 if self.route_cancel() {
                     return Ok(());
@@ -5308,6 +5349,7 @@ impl Client {
                 .chain(self.ending_buttons(modal))
                 .chain(match modal {
                     Modal::ShipView(view) => self.ship_view_buttons(view),
+                    Modal::Audience(asked) => self.audience_buttons(asked),
                     _ => Vec::new(),
                 })
                 .chain(self.script_buttons(modal))
@@ -5324,6 +5366,7 @@ impl Client {
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
                     | Modal::Emissary { .. }
+                    | Modal::Audience(_)
                     | Modal::Script(_)
             ) || matches!(
                 modal,
@@ -5379,6 +5422,7 @@ impl Client {
                         | Modal::LongMove { .. }
                         | Modal::Ransom { .. }
                         | Modal::Emissary { .. }
+                        | Modal::Audience(_)
                         | Modal::Script(_)
                         | Modal::Ending(_)
                 )
@@ -5454,6 +5498,7 @@ impl Client {
                         | Modal::LongMove { .. }
                         | Modal::Ransom { .. }
                         | Modal::Emissary { .. }
+                        | Modal::Audience(_)
                         | Modal::Script(_)
                         | Modal::Ending(_)
                 )
@@ -6000,6 +6045,7 @@ impl Client {
                     | Modal::Ransom { question, .. }
                     | Modal::Emissary { question, .. } => &question.title,
                     Modal::Script(asked) => &asked.title,
+                    Modal::Audience(asked) => &asked.title,
                     Modal::Ending(screen) => screen.title,
                 }
                 .to_string(),

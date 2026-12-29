@@ -405,6 +405,7 @@ impl Client {
             | Modal::Notice { .. }
             | Modal::Help
             | Modal::Contacts
+            | Modal::ShipView(_)
             | Modal::PickMusic
             | Modal::Messages
             | Modal::Settings
@@ -532,6 +533,7 @@ impl Client {
                 Modal::Notice { .. }
                 | Modal::Help
                 | Modal::Contacts
+                | Modal::ShipView(_)
                 | Modal::PickMusic
                 | Modal::Messages
                 | Modal::Settings
@@ -997,6 +999,7 @@ impl Client {
             | Modal::Ending(_) => self.ending_draws(modal, draws),
             Modal::Script(asked) => self.script_draws(asked, draws),
             Modal::Contacts => self.minister_draws(&v, draws),
+            Modal::ShipView(view) => self.ship_view_draws(view, draws),
             Modal::Talks => {
                 if let Some(Decision::Talks { other, stage, .. }) = v.decision {
                     let name = v

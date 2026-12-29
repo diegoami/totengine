@@ -419,6 +419,7 @@ enum Modal {
     },
     /// A part of the spaceship or its launch ([`ship`]).
     Ship(ship::ShipBox),
+    ShipView(ship::ShipView),
     /// The new-game boxes ([`setup`]).
     Wizard,
     Name,
@@ -732,6 +733,8 @@ enum Action {
     ReadMe,
     /// The person's spaceship.
     Ship,
+    ShipOf(u8),
+    AskLaunch,
     /// Opens the list of tracks, or plays one.
     PickMusic(Option<i32>),
     /// In a scenario's start box: on all its maps, or on the first alone.
@@ -2754,6 +2757,7 @@ impl Client {
                 "F8" => self.action(Action::Report(ReportFamily::RankedCities)),
                 "F9" => self.action(Action::Report(ReportFamily::Score)),
                 "F11" => self.action(Action::Report(ReportFamily::Demographics)),
+                "F12" => self.action(Action::Ship),
                 "v" => self.action(Action::Mode),
                 "a" => self.action(Action::Activate),
                 "c" => self.action(Action::Center),
@@ -3002,6 +3006,8 @@ impl Client {
             Action::AboutScenario => self.read_about()?,
             Action::ReadMe => self.read_the_manual()?,
             Action::Ship => self.open_ship()?,
+            Action::ShipOf(civ) => self.open_ship_of(civ)?,
+            Action::AskLaunch => self.ask_launch()?,
             Action::PickMusic(track) => self.pick_music(track)?,
             Action::Seats(seat) => {
                 self.choose_seat(seat);
@@ -3277,6 +3283,7 @@ impl Client {
                     | Modal::Reading(_)
                     | Modal::Help
                     | Modal::Contacts
+                    | Modal::ShipView(_)
                     | Modal::PickMusic
                     | Modal::Talks
                     | Modal::Messages
@@ -5296,6 +5303,10 @@ impl Client {
                 .chain(self.pedia_buttons())
                 .chain(self.scenario_buttons(modal))
                 .chain(self.ending_buttons(modal))
+                .chain(match modal {
+                    Modal::ShipView(view) => self.ship_view_buttons(view),
+                    _ => Vec::new(),
+                })
                 .chain(self.script_buttons(modal))
             {
                 add(rb.x, rb.y, rb.w, rb.h, rb.label, rb.action);
@@ -5359,6 +5370,7 @@ impl Client {
                         | Modal::OriginalSaves
                         | Modal::OriginalSaveReport { .. }
                         | Modal::Talks
+                        | Modal::ShipView(_)
                         | Modal::Retire(_)
                         | Modal::Switch { .. }
                         | Modal::LongMove { .. }
@@ -5433,6 +5445,7 @@ impl Client {
                     Modal::Government { .. }
                         | Modal::Learn { .. }
                         | Modal::Talks
+                        | Modal::ShipView(_)
                         | Modal::Retire(_)
                         | Modal::Switch { .. }
                         | Modal::LongMove { .. }
@@ -5879,6 +5892,7 @@ impl Client {
         } else if let Some(modal) = &self.modal {
             let (x, w) = match modal {
                 Modal::ScenarioStart(choice) if !choice.seats_open => choice.across(),
+                Modal::ShipView(view) => view.across(),
                 _ => (180., 664.),
             };
             style::modal(&mut draws, x, 105., w, 550., self.loaded.is_some());
@@ -5946,7 +5960,9 @@ impl Client {
                     // Game.txt @FINDCITY's title.
                     Modal::Crossing { .. } => "Destination Map",
                     Modal::Transporter { .. } => "Transporter Destination",
-                    Modal::Ship(asked) => asked.title,
+                    Modal::Ship(asked) => &asked.title,
+                    // It draws its own.
+                    Modal::ShipView(_) => "",
                     // Game.txt @TRANSPORTERSELECT.
                     Modal::CityTransport { .. } => "Select Target City For Transport",
                     Modal::FindCity => "Where in the heck is . . .",

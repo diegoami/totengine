@@ -92,6 +92,30 @@ fn an_emissary_is_sent_and_says_goodbye() {
     );
 }
 
+/// Their patience ends: what they say then is read, and the minister is there again.
+#[test]
+fn the_last_words_are_read() {
+    let f = Fixture::new();
+    let mut c = neighbours(&f, PEACE);
+    heard(&mut c);
+    let mut lines = 0;
+    while matches!(c.modal, Some(Modal::Audience(_))) {
+        lines += 1;
+        assert!(lines < 20, "it has an end");
+        say(&mut c, AudienceChoice::Line(5));
+        while matches!(c.modal, Some(Modal::Emissary { .. })) {
+            key(&mut c, "Escape");
+        }
+    }
+    let Some(Modal::Reading(reading)) = &c.modal else {
+        panic!("{}", c.status)
+    };
+    assert!(reading.page().unwrap().title.ends_with(" Emissary"));
+    assert!(!reading.page().unwrap().lines.is_empty());
+    key(&mut c, "Enter");
+    assert!(matches!(c.modal, Some(Modal::Contacts)));
+}
+
 /// Gold: the sums, what is left of the treasury in the next question, and that the gift is gone in the end.
 #[test]
 fn a_present_of_gold_is_given() {

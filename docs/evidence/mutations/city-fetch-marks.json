@@ -1,0 +1,7 @@
+[
+ [
+  "no mark on the cities",
+  "            self.cities[city].flags |= CITY_TRANSPORTED;\n        }\n        let map",
+  "            self.cities[city].flags |= 0;\n        }\n        let map"
+ ]
+]

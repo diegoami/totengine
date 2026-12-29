@@ -1,0 +1,8 @@
+[
+ ["low stores are not told", "if person && food_low(", "if false && food_low("],
+ ["a computer civ's low stores are told", "if person && food_low(", "if food_low("],
+ ["the Aqueduct is asked for while it is built", "missing.filter(|&i| self.cities[index].building != -(i as i8))", "missing.filter(|_| true)"],
+ ["the mood is not told", "step.told.extend(city_told::mood(old_flags, &transition));", ""],
+ ["a sale brings nothing", "CityTold::Sold(improvement as u8, cost.wrapping_mul(rows))", "CityTold::Sold(improvement as u8, 0)"],
+ ["units go without a word", "step.told.extend(kinds.map(CityTold::Unsupported));", "drop(kinds);"]
+]

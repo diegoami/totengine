@@ -4222,3 +4222,131 @@ fn the_files_own_groups_of_advances_hold() {
         HumanSession::scenario("test.sav", &other, with_groups(), None, 1, policy, 9).unwrap();
     assert_eq!((flag(&old, 0), flag(&old, 1)), (2, 0));
 }
+
+/// What a person's city says of its turn: true of the phase that ran, for persons alone, and a
+/// phase that nobody hears is the same phase.
+#[test]
+fn a_city_says_what_befell_it() {
+    use crate::city_told::CityTold::*;
+    let mut s = session(1);
+    choose(&mut s);
+    let unit = s.view().units[0];
+    send(&mut s, Command::BeginFound { unit });
+    let Some(Decision::Founding { id, .. }) = s.decision else {
+        panic!()
+    };
+    let name = CityName::new("Moody").unwrap();
+    send(&mut s, Command::NameCity { decision: id, name });
+    let rules = s.game.rules.clone();
+    let (world, me) = (s.game.world.clone(), s.human);
+    let phase = |set: &dyn Fn(&mut crate::WorldState)| {
+        let mut w = world.clone();
+        set(&mut w);
+        let mut computer = w.clone();
+        computer.human_mask = 0;
+        let silent = computer.run_city_phase(&rules, 0, &mut Default::default());
+        assert_eq!(
+            silent.unwrap().told,
+            [],
+            "a computer civ's city says nothing"
+        );
+        w.run_city_phase(&rules, 0, &mut Default::default())
+            .unwrap()
+            .told
+    };
+    let sized = |size, food: i16, flags| {
+        phase(&move |w| {
+            let c = &mut w.cities[0];
+            (c.size, c.food_box, c.flags) = (size, food as u16, flags);
+        })
+    };
+    assert_eq!(sized(1, 1, 0), []);
+    assert_eq!(sized(14, 60, 0), [Disorder]);
+    assert_eq!(sized(14, 60, 1), [Disorder], "each turn");
+    assert_eq!(sized(1, 1, 1), [Restored]);
+    assert_eq!(sized(3, -1, 0), [Hunger(None)]);
+    assert_eq!(sized(8, 900, 0), [NeedsToGrow(9), Disorder]);
+    // Not while the city builds the Aqueduct.
+    let builds = phase(&|w| {
+        let c = &mut w.cities[0];
+        (c.size, c.food_box, c.building) = (8, 900, -9);
+    });
+    assert_eq!(builds, [Disorder]);
+    // It eats six a turn more than it has.
+    assert_eq!(sized(20, 14, 0), [FoodLow, Disorder]);
+    assert_eq!(sized(20, 40, 0), [Disorder]);
+    let settler = phase(&|w| {
+        w.cities[0].food_box = -1i16 as u16;
+        (w.units[0].id, w.units[0].owner, w.units[0].home) = (1, me, 0);
+        w.units[0].type_id = 0;
+    });
+    assert_eq!(settler, [Hunger(Some(0))]);
+    let poor = phase(&|w| {
+        w.treasury[usize::from(me)] = 0;
+        w.governments[usize::from(me)] = 1;
+        w.cities[0].buildings[0] |= 1 << 4 | 1 << 3 | 1 << 5;
+    });
+    assert_eq!(poor, [Sold(4, 30)]);
+    let guard = (0..rules.unit_types())
+        .find(|&u| rules.unit_role(u) == Some(1))
+        .unwrap() as u8;
+    let crowd = phase(&|w| {
+        let unit = w.units[0].clone();
+        w.units = (0..60)
+            .map(|k| {
+                let mut u = unit.clone();
+                (u.id, u.owner, u.home, u.type_id) = (k + 1, me, 0, guard);
+                (u.x, u.y) = (w.cities[0].x, w.cities[0].y);
+                u
+            })
+            .collect();
+    });
+    let gone = crowd.iter().filter(|t| **t == Unsupported(guard)).count();
+    assert!(gone > 0, "{crowd:?}");
+
+    // In a turn: the hunger before the loss, and the name of the city that is gone.
+    s.game.world.cities[0].food_box = -1i16 as u16;
+    s.record_turn_notices(true, |game| {
+        let mut sum = crate::turn::TurnSummary::default();
+        let step = game
+            .world
+            .run_city_phase(&rules, 0, &mut Default::default())
+            .unwrap();
+        assert!(step.destroyed);
+        sum.destroyed_cities.push(0);
+        sum.told.extend(step.told.into_iter().map(|t| (0, t)));
+        sum
+    });
+    let told = [Notice::City(0, Hunger(None)), Notice::CityDestroyed(0)];
+    assert_eq!(s.notices, told);
+    assert_eq!(s.lost_city_name(0), Some("Moody"));
+    s.record_turn_notices(true, |_| Default::default());
+    assert_eq!(s.lost_city_name(0), None);
+}
+
+/// F7 as in the original: every wonder that was ever built, whose it is, and the lost ones.
+#[test]
+fn the_wonders_of_the_world_are_all_listed() {
+    let mut s = session(1);
+    choose(&mut s);
+    let before = s.checkpoint("assets");
+    assert_eq!(
+        s.any_report(ReportFamily::Wonders),
+        Report::WorldWonders(vec![])
+    );
+    let mut city = crate::boot(&crate::tests_support::synthetic_save(), 1).cities[0].clone();
+    (city.city_id, city.map_id, city.owner, city.name) = (1, 0, 2, "Far".into());
+    s.game.world.cities = vec![city];
+    s.game.world.wonders[3] = 0;
+    s.game.world.wonders[5] = -2;
+    s.game.world.wonders[7] = 40;
+    let row = |wonder, city| WorldWonderRow { wonder, city };
+    let far = Some((0, "Far".to_string(), 2));
+    assert_eq!(
+        s.any_report(ReportFamily::Wonders),
+        Report::WorldWonders(vec![row(3, far), row(5, None), row(7, None)])
+    );
+    s.game.world.cities.clear();
+    s.game.world.wonders = [-1; 28];
+    assert_eq!(s.checkpoint("assets"), before);
+}

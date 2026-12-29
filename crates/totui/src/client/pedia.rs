@@ -1,9 +1,10 @@
 //! Civilopedia reference lookup (#201/#202), shared by both adapters.
 //!
-//! Text comes from the selected profile's own `Describe.txt` (scenario folders ship
-//! their own), decoded by `tot_kit::Pedia`; nothing is rewritten or invented, and no
-//! text is stored in the repository. The open demo has no such file, so the lookup
-//! says it is unavailable there. Reading never touches game state.
+//! Names and figures come from the Rules in force ([`facts`](super::facts)), the text from the selected
+//! profile's own `Describe.txt` (scenario folders ship their own), decoded by `tot_kit::Pedia`; nothing
+//! is rewritten or invented, and no text is stored in the repository. The open demo has no such file and
+//! shows the figures alone. Reading never touches game state.
+use super::facts::same_name;
 use super::style;
 use super::*;
 
@@ -50,6 +51,13 @@ pub(super) fn wrap(text: &str, width: usize) -> Vec<String> {
     lines
 }
 
+/// A line of a category's list: the Rules' number of the thing where they have it, and its description's.
+struct Row {
+    id: Option<usize>,
+    entry: Option<usize>,
+    title: String,
+}
+
 fn section_name(index: usize) -> &'static str {
     SECTIONS[index].0
 }
@@ -60,19 +68,51 @@ impl Client {
     }
 
     fn pedia_unavailable() -> String {
-        "Civilopedia text is not available: this profile has no Describe.txt".into()
+        "The Civilopedia is not available: start a game first".into()
+    }
+
+    /// The things of a category by the Rules' names; governments and concepts by those of the text.
+    fn pedia_rows(&self, section: usize) -> Vec<Row> {
+        let texts = self.pedia().and_then(|p| p.section(section_name(section)));
+        let Some(things) = self.rules_entries(section_name(section)) else {
+            let titles = texts.into_iter().flat_map(|s| s.titles()).enumerate();
+            let row = |(n, title): (usize, &str)| Row {
+                id: None,
+                entry: Some(n),
+                title: title.into(),
+            };
+            return titles.map(row).collect();
+        };
+        let l = self.loaded.as_ref();
+        // The ordinary game's words are not said of what a scenario renamed.
+        let own = l.is_some_and(|l| {
+            // The root's and `Original`'s are the ordinary game's.
+            let source = l.resources.describe_source().unwrap_or_default();
+            l.scenario_snapshot.is_none()
+                || source.contains('/') && !source.starts_with("Original/")
+        });
+        let first = usize::from(section_name(section) == "WONDER") * 40;
+        let row = |(id, title): (usize, String)| {
+            let entry = texts.and_then(|s| {
+                let n = s.description_number(id - first)?;
+                (own || same_name(&s.entries[n].title, &title)).then_some(n)
+            });
+            Row {
+                id: Some(id),
+                entry,
+                title,
+            }
+        };
+        things.into_iter().map(row).collect()
     }
 
     /// Indices into `SECTIONS` that exist and have entries in this profile.
     fn pedia_present(&self) -> Vec<usize> {
-        let Some(p) = self.pedia() else {
+        if self.loaded.is_none() {
             return Vec::new();
-        };
+        }
         (0..SECTIONS.len())
-            .filter(|&i| {
-                p.section(section_name(i))
-                    .is_some_and(|s| !s.entries.is_empty())
-            })
+            .filter(|&i| self.pedia_entries(i) > 0)
             .collect()
     }
 
@@ -84,6 +124,7 @@ impl Client {
     pub(super) fn open_pedia(&mut self) -> Result<(), String> {
         let present = self.pedia_present();
         let first = *present.first().ok_or_else(Self::pedia_unavailable)?;
+        self.read_pedia_words();
         self.open(Modal::Pedia {
             section: first,
             selected: 0,
@@ -105,17 +146,14 @@ impl Client {
         id: usize,
         back: PediaOrigin,
     ) -> Result<(), String> {
-        let p = self.pedia().ok_or_else(Self::pedia_unavailable)?;
-        let s = p
-            .section(section)
-            .ok_or("This profile's Civilopedia has no such category")?;
-        let entry = s
-            .description_number(id)
-            .ok_or("The Civilopedia has no description for this entry")?;
         let index = SECTIONS
             .iter()
             .position(|(n, _)| *n == section)
             .ok_or("Unknown Civilopedia category")?;
+        let entry = (self.pedia_rows(index).iter())
+            .position(|r| r.id == Some(id))
+            .ok_or("The Civilopedia has nothing on this")?;
+        self.read_pedia_words();
         self.open(Modal::Pedia {
             section: index,
             selected: entry,
@@ -144,22 +182,23 @@ impl Client {
     }
 
     fn pedia_entries(&self, section: usize) -> usize {
-        self.pedia()
-            .and_then(|p| p.section(section_name(section)))
-            .map_or(0, |s| s.entries.len())
+        self.pedia_rows(section).len()
     }
 
-    fn pedia_lines(&self, section: usize, entry: usize) -> Vec<String> {
-        let Some(e) = self
-            .pedia()
-            .and_then(|p| p.section(section_name(section)))
-            .and_then(|s| s.entries.get(entry))
-        else {
+    fn pedia_lines(&self, section: usize, row: usize) -> Vec<String> {
+        let rows = self.pedia_rows(section);
+        let Some(row) = rows.get(row) else {
             return Vec::new();
         };
-        let mut lines = Vec::new();
-        for (i, paragraph) in e.paragraphs.iter().enumerate() {
-            if i > 0 {
+        let facts = row.id.map(|id| self.facts(section_name(section), id));
+        let mut lines: Vec<String> = Vec::new();
+        for fact in facts.unwrap_or_default() {
+            lines.extend(wrap(&fact, WRAP));
+        }
+        let texts = self.pedia().and_then(|p| p.section(section_name(section)));
+        let text = row.entry.and_then(|n| texts?.entries.get(n));
+        for paragraph in text.iter().flat_map(|e| &e.paragraphs) {
+            if !lines.is_empty() {
                 lines.push(String::new());
             }
             lines.extend(wrap(paragraph, WRAP));
@@ -339,15 +378,13 @@ impl Client {
         else {
             return;
         };
-        let Some(s) = self.pedia().and_then(|p| p.section(section_name(*section))) else {
-            return;
-        };
+        let rows = self.pedia_rows(*section);
         // The open category is marked with an underline under its tab.
         if let Some(slot) = self.pedia_present().iter().position(|i| i == section) {
             draws.push(rect(TEXT_X + slot as f64 * 86., 179., 84., 3., style::GOLD));
         }
         if *reading {
-            let Some(entry) = s.entries.get(*selected) else {
+            let Some(entry) = rows.get(*selected) else {
                 return;
             };
             draws.push(text(
@@ -381,8 +418,9 @@ impl Client {
             ));
         } else {
             let page = selected / LIST_ROWS;
-            for (i, title) in s
-                .titles()
+            for (i, title) in rows
+                .iter()
+                .map(|r| r.title.as_str())
                 .enumerate()
                 .skip(page * LIST_ROWS)
                 .take(LIST_ROWS)
@@ -404,19 +442,18 @@ impl Client {
                 548.,
                 &format!(
                     "{} entries · page {}/{} · Left/Right category · Enter reads",
-                    s.entries.len(),
+                    rows.len(),
                     page + 1,
-                    s.entries.len().div_ceil(LIST_ROWS).max(1)
+                    rows.len().div_ceil(LIST_ROWS).max(1)
                 ),
                 style::TYPE_SMALL,
                 style::TEXT_DIM,
             ));
         }
-        if let Some(source) = self
-            .loaded
-            .as_ref()
-            .and_then(|l| l.resources.describe_source())
-        {
+        let described = rows.get(*selected).is_some_and(|r| r.entry.is_some());
+        let source = self.loaded.as_ref();
+        let source = source.and_then(|l| l.resources.describe_source());
+        if let Some(source) = source.filter(|_| described || !*reading) {
             draws.push(text(
                 TEXT_X,
                 566.,

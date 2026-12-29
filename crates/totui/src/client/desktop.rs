@@ -1291,7 +1291,7 @@ mod tests {
             }
         }
         let news = tests::news_box(&client);
-        assert_eq!(news[0], "The Nuclear Plant in Athena has melted down.");
+        assert!(news.contains(&"The Nuclear Plant in Athena has melted down.".into()));
         press(&mut client, 11001, Keycode::Escape, false);
         assert!(client.modal.is_none(), "{}", client.status);
     }

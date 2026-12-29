@@ -379,6 +379,9 @@ fn choose_staged(
     if effects.airlift.is_some() {
         after.flags |= 0x10000;
     }
+    if effects.fetched.is_some() {
+        after.flags |= crate::city_transporter::CITY_TRANSPORTED;
+    }
     let inherited_city_size = baseline
         .cities
         .get(effects.comparison_city_slot)

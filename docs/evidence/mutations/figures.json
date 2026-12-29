@@ -1,0 +1,9 @@
+[
+ ["it never asks", "if quote.current_shields <= quote.retained || self.report_is_off(PENALTY) {", "if true {"],
+ ["it always asks", "if quote.current_shields <= quote.retained || self.report_is_off(PENALTY) {", "if false {"],
+ ["the list is gone after no", "self.open(Modal::Production { city });", "self.modal = None;"],
+ ["the choice is lost after no", "        (self.page, self.choice) = (page, choice);\n        let row", "        let row"],
+ ["the penalty is not named", ".replace(\"%NUMBER0\", &quote.penalty.to_string())", ""],
+ ["defence stands for attack", "n(rules.unit_attack(id)),", "n(rules.unit_defense(id)) + 1,"],
+ ["the option is not asked", " || self.report_is_off(PENALTY)", ""]
+]

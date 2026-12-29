@@ -556,6 +556,24 @@ impl WorldState {
         }
     }
 
+    /// The line of `@ATTITUDES` for how `civ` likes the person, as the Foreign Minister says it (`0x42754d`): weighed on a
+    /// copy, for the weighing leaves marks. `None` under a policy without moods.
+    pub(crate) fn mood_towards(&self, rules: &Rules, civ: u8, person: u8) -> Option<u8> {
+        self.native_ai.as_ref()?;
+        if self.is_human(civ) {
+            return None;
+        }
+        let mut copy = self.clone();
+        let mut table = Table {
+            draw: &mut |low, _| low,
+            answer: &mut |_| None,
+            said: Vec::new(),
+        };
+        let mut talk = Parley::between(&mut copy, rules, person, civ, &mut table);
+        talk.weigh(false);
+        Some(degree(talk.s.mood) as u8)
+    }
+
     /// `0x450421(person, civ)`: the talk. `Err` when a question has no answer yet; the world is then of no
     /// use any more.
     pub(crate) fn hold_talk(

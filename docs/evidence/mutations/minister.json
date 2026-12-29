@@ -1,0 +1,6 @@
+[
+ ["the embassy is not needed for the report", "let foreign = self\n            .foreign_civ(civ)\n            .ok_or(\"There is no contact with them\")?;\n        let known = foreign.known.as_ref().ok_or(\"We have no embassy there\")?;", "let foreign = self\n            .foreign_civ(civ)\n            .ok_or(\"There is no contact with them\")?;\n        let Some(known) = foreign.known.as_ref() else { return Ok(()) };"],
+ ["power and reputation change places", "words.replace(\"%STRING0\", &power).replace(\"%STRING1\", &fame)", "words.replace(\"%STRING0\", &fame).replace(\"%STRING1\", &power)"],
+ ["the minister does not come back", "reading.from_minister = true;", ""],
+ ["what they lack is not told", "(\"We know and they do not\", &known.ours),", ""]
+]

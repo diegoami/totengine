@@ -6,8 +6,13 @@
  ],
  [
   "with older talks too",
-  "            || !world.talks_whole()\n",
-  ""
+  "        if !generated || !whole || !self",
+  "        if !generated || !self"
+ ],
+ [
+  "nobody has moved is no reason",
+  "            return Err(NOBODY_HAS_MOVED);",
+  "            return Err(NO_SUCH_TALKS);"
  ],
  [
   "the open question is no matter",

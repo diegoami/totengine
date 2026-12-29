@@ -1,0 +1,12 @@
+[
+ [
+  "the second wish is forgotten",
+  "        (self.wanted, self.other) = (self.other, -1);\n",
+  ""
+ ],
+ [
+  "the wiser are not petty",
+  "(m.civs > m.persons || degree(self.s.mood) > 4)",
+  "(degree(self.s.mood) > 4)"
+ ]
+]

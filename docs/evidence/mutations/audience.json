@@ -106,8 +106,8 @@
  ],
  [
   "an ally gives sooner",
-  "known + 6 - civilization",
-  "known + 7 - civilization"
+  "known + 6 - civilization - within(more / 12, 0, 5) < more\n            && (*self.patience() < 2 || calm",
+  "known + 7 - civilization - within(more / 12, 0, 5) < more\n            && (*self.patience() < 2 || calm"
  ],
  [
   "the money goes to the civ",

@@ -33,4 +33,4 @@ A change to `crates/engine/src/ai/second*`, `skills*` or `character/*.rs` (an ar
 5. A result names the engine's commit. A series stays on one commit.
 6. Our own AIs are for watched games. Nobody makes them opponents of a person.
 7. No file of an installation, no picture, sound, save or text of the game goes into a repository, an issue or a chat; `.orders` files may. No secrets. No tags, releases or version numbers; no force-push.
-8. Downloaded scenarios are strangers' files: unpack them into a folder of their own and run nothing in them.
+8. Downloaded scenarios are strangers' files: unpack them into a folder of their own and run nothing in them. Since 2026-12-29 the session outside may download scenarios without asking, by the rules in [PROMPT.md](PROMPT.md).

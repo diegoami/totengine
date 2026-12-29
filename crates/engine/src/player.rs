@@ -3260,6 +3260,9 @@ impl Game {
                         let read = crate::native_ai::parley::Answer::read(answers);
                         let people = person.parse().ok().zip(civ.parse().ok());
                         read.zip(people).map(|(answers, (person, civ))| {
+                            if person == next {
+                                g.begin_turn(next);
+                            }
                             g.world.await_audience(person, civ);
                             g.hear(&answers);
                             Ok(())

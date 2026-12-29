@@ -807,7 +807,8 @@ impl Parley<'_, '_, '_> {
             return Ok(());
         };
         let at = (self.w.cities[city].x, self.w.cities[city].y);
-        let stack = self.w.tile_stack(at.0, at.1);
+        let mut stack = self.w.tile_stack(at.0, at.1);
+        stack.retain(|&unit| self.w.units[unit].owner == person);
         if stack.is_empty() {
             self.say("MILITARYNONE");
             *self.patience() -= 1;
@@ -893,7 +894,10 @@ impl WorldState {
         )
     }
 
-    /// `0x44fca7..0x44fda4`: the unit goes to `civ`, into its city, and has no home. Its cargo stays.
+    /// `0x44fca7..0x44fda4`: the unit goes to `civ`, into its city, and has no home. A ship's cargo stays where it is.
+    ///
+    /// **Engine policy:** the cargo no longer names the ship as its own, and what the person had told the unit to go to is
+    /// forgotten; the original leaves both words of the records as they are.
     fn give_unit_to(&mut self, unit: usize, civ: u8, city: usize) {
         let kind = usize::from(self.units[unit].type_id);
         let was = usize::from(self.units[unit].owner);
@@ -909,6 +913,17 @@ impl WorldState {
         self.set_noticed(unit, 0);
         let at = (self.cities[city].x, self.cities[city].y);
         self.place_at_head(&[unit], at);
-        self.units[unit].home = crate::home_of_byte(0xff);
+        let given = &mut self.units[unit];
+        given.home = crate::NO_HOME;
+        (given.carrier, given.goto) = (None, None);
+        if given.orders == crate::goto::GOTO {
+            given.orders = 0xff;
+        }
+        let ship = u16::try_from(unit).ok();
+        for other in &mut self.units {
+            if other.id != 0 && other.carrier.is_some() && other.carrier == ship {
+                other.carrier = None;
+            }
+        }
     }
 }

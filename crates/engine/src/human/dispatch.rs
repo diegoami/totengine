@@ -397,6 +397,11 @@ impl Game {
     }
 }
 
+/// Why no emissary can be sent ([`HumanSession::audience`]): the opponents of this game have no moods, or it is a scenario.
+pub const NO_SUCH_TALKS: &str = "this game's opponents have no such talks";
+/// Another question comes first.
+pub const A_QUESTION_IS_OPEN: &str = "a question is open";
+
 impl HumanSession {
     /// Hold every talk that is due, up to a question. Another decision of the person's comes first.
     pub(super) fn hear_emissaries(&mut self) {
@@ -462,11 +467,14 @@ impl HumanSession {
         if self.watch.is_some() {
             return Err("nobody is there to send an emissary");
         }
+        if civ == self.human {
+            return Err("this is the person's own civilization");
+        }
         if !matches!(self.origin, super::Origin::Generated { .. })
             || !world.talks_whole()
             || !world.runs_native_production(civ)
         {
-            return Err("this civilization hears no emissaries");
+            return Err(NO_SUCH_TALKS);
         }
         if !world.civ_alive(civ)
             || world.diplomacy[usize::from(self.human)][usize::from(civ)] & 1 == 0
@@ -474,7 +482,7 @@ impl HumanSession {
             return Err("no contact with this civilization");
         }
         if self.decision.is_some() || world.talk_is_due() {
-            return Err("another question comes first");
+            return Err(A_QUESTION_IS_OPEN);
         }
         Ok(())
     }

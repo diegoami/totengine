@@ -174,3 +174,88 @@ fn whole_talks_are_saved_and_replayed() {
     open_questions(164, true, 221, &expected);
     open_questions(316, true, 110, &["HELPME2"]);
 }
+
+/// The person sends envoys, whenever a civ hears one. The game is the same after any list is saved and loaded, whatever is
+/// chosen then, and the order log alone tells it.
+#[test]
+fn an_audience_is_saved_and_replayed() {
+    let (mut keys, mut told) = (BTreeMap::new(), BTreeMap::new());
+    for (seed, turns) in [(13, 120), (164, 150)] {
+        let mut s = start(seed);
+        assert_eq!(s.audience(2), Err(engine::human::NO_SUCH_TALKS));
+        s.ask_corrections().unwrap();
+        assert_eq!(s.audience(1), Err("this is the person's own civilization"));
+        let mut pilot = Pilot::new(&rules(), 1, |_, id| id % 3 != 0);
+        let (mut seen, mut sent) = (0, 0);
+        while s.view().observation.turn <= turns {
+            match s.phase() {
+                Phase::Opponents => assert!(s.advance(64) > 0),
+                Phase::Human => {}
+                _ => break,
+            }
+            let v = s.view();
+            let new = (v.dispatch_serial - seen) as usize;
+            for n in &v.dispatches[v.dispatches.len() - new..] {
+                if let Dispatch::Spoke { key, .. } = n {
+                    *told.entry(*key).or_insert(0) += 1;
+                }
+            }
+            seen = v.dispatch_serial;
+            if s.phase() != Phase::Human {
+                continue;
+            }
+            if let Some(Decision::Audience {
+                id,
+                civ,
+                key,
+                choices,
+                ..
+            }) = &v.decision
+            {
+                assert_eq!(choices[0], engine::human::AudienceChoice::Leave);
+                assert_eq!(s.audience(*civ), Err(engine::human::A_QUESTION_IS_OPEN));
+                let times = keys.entry(*key).or_insert(0);
+                *times += 1;
+                if *times <= 2 {
+                    let mut back = restored(&s);
+                    let why = send(&mut back, Command::EndTurn).unwrap_err();
+                    assert_eq!(why, "an audience waits for an answer");
+                    let answer = |choice| Command::AnswerAudience {
+                        decision: *id,
+                        choice,
+                    };
+                    let none = send(&mut back, answer(choices.len())).unwrap_err();
+                    assert_eq!(none, "no such choice");
+                    for choice in 0..choices.len() {
+                        let mut one = restored(&s);
+                        send(&mut one, answer(choice)).unwrap();
+                        restored(&one);
+                    }
+                }
+            }
+            let turn = v.observation.turn;
+            if v.decision.is_none() && sent < turn {
+                if let Some(civ) =
+                    (2..8).find(|&c| s.audience(c).is_ok() && turn % 4 == i16::from(c) % 4)
+                {
+                    sent = turn;
+                    send(&mut s, Command::Audience { civ }).unwrap();
+                    continue;
+                }
+            }
+            pilot.step(&mut s);
+        }
+        restored(&s);
+        let log = s.order_log().to_string();
+        let g = Game::replay_human(config(seed), rules(), 1, &log).unwrap();
+        assert_eq!(g.log(), log);
+        assert!(log.contains(" audience "), "seed {seed}");
+    }
+    eprintln!("{keys:?}\n{told:?}");
+    for key in ["DIPLOMACYMENU", "GIFTMENU", "MONEYGIFT", "MILITARYSOURCE"] {
+        assert!(keys.contains_key(key), "{key}: {keys:?}");
+    }
+    for key in ["ACCEPT", "PATIENCE"] {
+        assert!(told.contains_key(key), "{key}: {told:?}");
+    }
+}

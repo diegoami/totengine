@@ -592,6 +592,16 @@ impl Seat {
                 yes_no("accept", "refuse"),
                 json!({"default": 0, "section": key, "civ": civ, "gold": gold, "about": format!("{about:?}")}),
             ),
+            // Only in games without a scenario, which has no seat here.
+            Decision::Audience {
+                civ, key, choices, ..
+            } => (
+                "audience",
+                (choices.iter().enumerate())
+                    .map(|(id, choice)| json!({"id": id, "role": format!("{choice:?}")}))
+                    .collect(),
+                json!({"default": 0, "section": key, "civ": civ}),
+            ),
             Decision::Script { question, .. } => (
                 "script",
                 question

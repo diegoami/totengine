@@ -1,6 +1,6 @@
 # An audience that the person asks for: the interface (steps 1 and 2 of `audience-plan.md`)
 
-State 2026-12-29: a proposal for the design session; nothing is built. What the original does is *static* here (`0x450421` with its menu, `0x450115`, `0x44b755`, `0x44f361`, `0x44dfb9`); the proof comes with each part.
+State 2026-12-29: agreed with the design session. Part (a) is in the engine and *native*: `tools/audience_check.py` runs 4,000 whole audiences (`0x450421` begun by the person, with the menu `0x450115`, the answers `0x44b755` and the presents `0x44f361`) in the unpatched program, and ours is the same in all: each box, each line shown, each list, the draws, gold, treaties, advances, moods, patience, units and their counts. No client begins one yet.
 
 ## How it goes in the original
 
@@ -9,7 +9,7 @@ A person's audience is **the same talk** as a meeting's (`0x450421`), begun with
 * Its patience (`0x5f68c7`) is not set back to 0. If it is used up and the two have spoken lately, the civ throws the envoy out (`OUTAHERE`, `OUTAHEREALLY`) and nothing more happens.
 * The person is not asked whether to receive an emissary.
 
-Then the menu opens, again and again. Each line taken costs the civ a point of patience; when it has none left it ends the talk (`PATIENCE`, `PATIENCEALLY`). A present of gold or an advance gives patience back, each time less.
+Then the menu opens, again and again. Each line taken costs the civ a point of patience; when it has none left it ends the talk (`PATIENCE`, `PATIENCEALLY`). A present of gold or an advance gives two points back, the next three, and so on. **A tribute or an ally's present uses up all of it at once**, so one can ask for it once in an audience; and money comes only if the last talk was at least eight turns ago.
 
 ## The orders
 
@@ -19,7 +19,7 @@ Then the menu opens, again and again. Each line taken costs the civ a point of p
 | `Command::AnswerAudience { decision, choice }` | `audience-choice DECISION CHOICE` | answers `Decision::Audience`; `choice` is an index into `choices` |
 | `Command::AnswerEmissary { decision, yes }` | as now | the talk's yes-or-no boxes stay `Decision::Emissary` |
 
-`HumanSession::audience(civ) -> Result<(), &'static str>` says whether the button is there, and if not, why: only in games against `original-units-1` without a scenario and with whole talks; a living computer civ; contact; no other question open. In all other games the button goes on offering peace alone. When it says `Ok` the order is accepted; the civ may still throw the envoy out.
+`HumanSession::audience(civ) -> Result<(), &'static str>` says whether the button is there, and if not, why (`engine::human::NO_SUCH_TALKS`, `A_QUESTION_IS_OPEN`, and three others): only in games against `original-units-1` without a scenario and with whole talks; a living computer civ; contact; no other question open. In all other games the button goes on offering peace alone. When it says `Ok` the order is accepted; the civ may still throw the envoy out.
 
 ## The new question
 
@@ -48,12 +48,12 @@ enum AudienceChoice {
 }
 ```
 
-* **DIPLOMACYMENU** has only the lines that apply, as `Line(n)`: 1 alliance (under a peace), 2 peace (neither peace nor alliance), 3 an ally's gift, 4 tribute (the person is no Republic or Democracy, no ally), 5 withdraw your troops (peace or alliance; not in the turn a treaty was signed), 6 cancel the alliance, 7 a proposal, 8 a gift. **Line 7 is left out until part (b).** Exchange of maps is left out altogether.
-* **GIFTMENU**: 1 an advance, 2 gold, 3 a unit. For an advance the civ names the one or two it wants most (`TECHGIFT`, `TECHGIFT2`, as `Advance`); the person cannot offer another. Gold: up to four sums, 2, 4, 6 and 8 hundredths of what there is (`Gold`). A unit: first the city, then the unit in it.
+* **DIPLOMACYMENU** has only the lines that apply, as `Line(n)`: 1 alliance (under a peace), 2 peace (neither peace nor alliance), 3 an ally's gift, 4 tribute (the person is no Republic or Democracy, no ally), 5 withdraw your troops (peace; not while the treaty is new), 6 cancel the alliance, 7 a proposal, 8 a gift. **Line 7 is left out until part (b).** Exchange of maps is left out altogether.
+* **GIFTMENU**: 1 an advance, 2 gold, 3 a unit. For an advance the civ names the one or two it wants most (`TECHGIFT`, `TECHGIFT2`, as `Advance`); the person cannot offer another. Gold: up to four sums, a quarter, half, three quarters and all of it, in fifties (`Gold`). A unit: first the city, then the unit in it.
 
 ## What is said
 
-The civ's answers come as `Dispatch::Spoke { civ, key, gold, about }` as now, before the next question, with the keys of Game.txt: `PEACENO…`, `ALLIANCENO…`, `NOBETRAYWEAK`, `PERHAPSBYE`, `PERHAPSSOLIDARITY`, `PERHAPSTHANKSANYWAY`, `PROVOKE0..2`, `APOLOGIZE`, `GIVEMORE`, `GIVEMOREALLY`, `GIVEMORECIV`, `SYMPATHY`, `TAUNTALLY`, `FEEBLE`, `FEEBLEALLY`, `CANCELALLY`, `NOVIOLATORS`, `KNOWNO`, `WASTING`, `ACCEPT`, `MILITARYNONE`, `MILITARYNO`, `BREAKTHROUGH`, `PATIENCE`, `PATIENCEALLY`, `OUTAHERE`, `OUTAHEREALLY`, `PLEASECITIES`, `PLEASECITY`. `PERHAPSSECRET` and `PERHAPSTHROWIN` are yes-or-no questions with an advance or gold. The exact list comes with the proof.
+The civ's answers come as `Dispatch::Spoke { civ, key, gold, about }` as now, before the next question, with the keys of Game.txt: `PEACENO…`, `ALLIANCENO…`, `NOBETRAYWEAK`, `PERHAPSBYE`, `PERHAPSSOLIDARITY`, `PERHAPSTHANKSANYWAY`, `PROVOKE0..2`, `APOLOGIZE`, `GIVEMORE`, `GIVEMOREALLY`, `GIVEMORECIV`, `SYMPATHY`, `TAUNTALLY`, `FEEBLE`, `FEEBLEALLY`, `CANCELALLY`, `NOVIOLATORS`, `KNOWNO`, `WASTING`, `ACCEPT`, `MILITARYNONE`, `MILITARYNO`, `BREAKTHROUGH`, `EXCHANGEGIFT2`, `HOWDY`, `HOWDYPEACE`, `HOWDYALLY`, `DOODY`, `DOODYALLY`, `PATIENCE`, `PATIENCEALLY`, `OUTAHERE`, `OUTAHEREALLY`, `CANCELALLIANCE0`, `ALLIANCE`, `TREATY`, besides all that a meeting's talk says. Yes-or-no questions: `PERHAPSSECRET0` and `1` (an advance), `PERHAPSTHROWIN0` and `1` (gold), `PERHAPSSOLIDARITY` (a third civ), `SELLTECH2` (an advance and its price). After the talk there is no result of its own: the last thing said, and the view.
 
 ## Two things a client must know
 

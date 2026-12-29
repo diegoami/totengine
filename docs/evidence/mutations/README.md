@@ -518,6 +518,8 @@ when a later fix added breakages.
 | `units-gone.json` | `crates/engine/src/human/dispatch.rs` | `nobody_fought` | 3 |
 | `spaceship.json` | `crates/engine/src/spaceship.rs` | `spaceship` | 8 |
 | `spaceship-game.json` | `crates/engine/src/spaceship.rs` | `ship_tests` | 9 |
+| `ship-window.json` | `crates/totui/src/client/ship.rs` | `ship` (`-p totui --lib`) | 5 |
+| `ship-picture.json` | `crates/totui/src/resources/ship_picture.rs` | `ship` (`-p totui --lib`) | 4 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

@@ -237,7 +237,7 @@ const SCRIPT_FILES: usize = 1000;
 const SCRIPT_DEPTH: usize = 3;
 
 /// All Lua files of a scenario's folder and the folders in it, and the texts, which a script may read. Links are left out:
-/// what they lead to is not the scenario's.
+/// what they lead to is not the scenario's. So are texts above the size of any file here.
 fn scripts(
     root: &Path,
     dir: &Path,
@@ -265,6 +265,11 @@ fn scripts(
                 all,
             )?;
         } else if kind.is_file() && wanted {
+            // A text that no script could want (Sobieski has a log of 30 MB) does not keep the scenario shut.
+            let large = entry.metadata().map_err(|e| e.to_string())?.len() > MAX_FILE;
+            if large && !small.ends_with(".lua") {
+                continue;
+            }
             all.insert(
                 &format!("{within}{name}"),
                 read(&contained(root, entry.path())?)?,

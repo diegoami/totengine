@@ -466,3 +466,31 @@ fn a_game_on_all_maps_has_the_looks_of_each() {
     assert_eq!(red(&third, "terrain1"), 1);
     assert_eq!(third.rules.base_terrain_names(), ["Desert"]);
 }
+
+#[test]
+fn a_text_too_large_for_a_script_is_left_out() {
+    let f = Fixture::new();
+    let dir = f.0.join("Scenario");
+    fs::create_dir_all(&dir).unwrap();
+    let found = || {
+        let mut all = engine::scripts::ScriptFiles::default();
+        scripts(&f.0, &dir, "", 0, &mut all)
+            .map(|()| all.iter().map(|(n, _)| n.to_string()).collect::<Vec<_>>())
+    };
+    fs::write(dir.join("Notes.txt"), b"small").unwrap();
+    let grown = |name: &str, bytes| {
+        File::create(dir.join(name))
+            .unwrap()
+            .set_len(bytes)
+            .unwrap();
+    };
+    grown("Report.txt", MAX_FILE);
+    assert_eq!(found().unwrap().len(), 2);
+    grown("Report.txt", MAX_FILE + 1);
+    let names = found().unwrap();
+    assert_eq!(names.len(), 1, "{names:?}");
+    assert!(names[0].eq_ignore_ascii_case("Notes.txt"));
+    // A script is never left out in silence.
+    grown("events.lua", MAX_FILE + 1);
+    assert!(found().is_err());
+}

@@ -41,6 +41,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- A scenario opens although its folder holds a text of more than 16 MiB, such as the log in *Sobieski*'s.
 - **Lost with their town**: units that vanish with their home town or by a scenario's script are no longer reported as attacked.
 - The player programs in `tools/player` stopped at their first battle since pull request 955; they play again.
 - Messages of the very beginning of your turn are shown at once and no longer after your next order.

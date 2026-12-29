@@ -7,6 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Send an emissary.** Against the original's AI you can begin a talk yourself from the Foreign Minister (F3): ask for peace, an alliance, tribute or that troops withdraw, end an alliance, or give an advance, gold or a unit.
 - **A new game without spaceships.** Under the barbarians' activity in New game… you can turn on the original's "Bloodlust (No spaceships allowed)". In scenarios whose authors left the space race out, as The Fall of Rome, the parts of a spaceship are no longer on offer in new games.
 - **Spaceships.** With the Apollo Program built, your cities can build structurals, components and modules; World > Spaceship shows the ship's figures and launches it, and the first to reach Alpha Centauri ends the game. In The Lost Colony, Necrociv, El Aurens and Midgard the arrival does what their authors wrote. The original's AI builds and launches spaceships as well, and fears yours. Games already begun go on as they were.
 - **Playing scenarios goes on outside of Claude**: `docs/play/handover` has what was won and how, what was tried in vain, and a prompt for whoever takes over.

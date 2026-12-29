@@ -11648,3 +11648,5 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`original-production-ships-composed-vectors.txt`](original-production-ships-composed-vectors.txt) (`tools/original_production_composed_check.py --ships`): the whole production chooser with ships; replayed by `native_ai_space_chooser`.
 
 [`ship-talks-vectors.txt`](ship-talks-vectors.txt) (`tools/person_talks_check.py --ships`): talks and the round's close with ships; replayed by `native_ship_talks_vectors`.
+
+[`audience.json`](audience.json) and [`audience-vectors.txt`](audience-vectors.txt) (`tools/audience_check.py`): a person's audience, 4,000 whole talks; replayed by `native_audience_vectors`.

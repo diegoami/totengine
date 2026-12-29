@@ -1398,6 +1398,8 @@ impl Client {
     }
     fn required(&mut self) {
         match self.view().and_then(|v| v.decision) {
+            // No client begins one yet (docs/tracks/fragments/audience.md).
+            Some(Decision::Audience { .. }) => {}
             Some(Decision::Talks { .. }) => self.open(Modal::Talks),
             Some(Decision::Founding { .. }) => {
                 self.open(Modal::Name);
@@ -3945,6 +3947,7 @@ impl Client {
                     Some(Decision::Talks { .. }) => "A conversation remains pending.",
                     Some(Decision::Ransom { .. }) => "The barbarians wait for your answer.",
                     Some(Decision::Emissary { .. }) => "An emissary waits for your answer.",
+                    Some(Decision::Audience { .. }) => "An audience waits for your answer.",
                     Some(Decision::Script { .. }) => "The scenario waits for your answer.",
                     None if production_cancel => {
                         "Production selection cancelled; existing item unchanged."

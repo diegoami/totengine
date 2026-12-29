@@ -46,6 +46,8 @@ const FOR_A_FRIEND: u32 = 0x8_0800;
 pub(crate) enum Cause {
     /// Units of the two stand side by side (`0x450421`).
     Meeting,
+    /// The person sent an emissary: the same talk, begun by the person ([`super::audience`]).
+    Audience,
     /// It wants help against somebody (`0x52b2a4`).
     Demand,
     /// The person's ally is at war with this civ (`0x44b355`).
@@ -67,7 +69,7 @@ impl WorldState {
     }
 
     /// `0x49c95d(civ, advance)`.
-    fn worth(&self, rules: &Rules, civ: u8, row: usize) -> i32 {
+    pub(super) fn worth(&self, rules: &Rules, civ: u8, row: usize) -> i32 {
         self.worths(rules, civ)
             .and_then(|(v, context)| value(&v, &context, row))
             .unwrap_or(0)
@@ -195,15 +197,15 @@ impl WorldState {
 }
 
 /// What the two could teach each other (`0x4497bd..0x449b94`).
-struct Market {
+pub(super) struct Market {
     /// Advances each of them knows.
-    persons: i32,
-    civs: i32,
+    pub(super) persons: i32,
+    pub(super) civs: i32,
     /// What the best two of the person's are worth to the civ.
-    best: i32,
-    second: i32,
+    pub(super) best: i32,
+    pub(super) second: i32,
     /// The civ works on a wonder the person would be first with.
-    secret: bool,
+    pub(super) secret: bool,
 }
 
 impl Parley<'_, '_, '_> {
@@ -212,7 +214,7 @@ impl Parley<'_, '_, '_> {
     }
 
     /// `0x447160`: the attitude, and the mood of this talk with it.
-    fn like_less(&mut self, change: i32) {
+    pub(super) fn like_less(&mut self, change: i32) {
         self.w
             .attitude_change(usize::from(self.civ), usize::from(self.person), change);
         self.s.mood += change;
@@ -227,7 +229,7 @@ impl Parley<'_, '_, '_> {
         });
     }
 
-    fn teach(&mut self, to: u8, row: i32) {
+    pub(super) fn teach(&mut self, to: u8, row: i32) {
         let advance = row.max(0) as usize;
         if self.w.knows_advance_native(to, advance) && self.w.turn != 0 {
             // A native quirk: what the Great Library has just brought is granted again, and counted.
@@ -241,7 +243,7 @@ impl Parley<'_, '_, '_> {
     }
 
     /// The person breaks with `third` for the civ's sake (`0x44af04`); third parties that join are told.
-    fn break_with(&mut self, third: u8) {
+    pub(super) fn break_with(&mut self, third: u8) {
         let word = self.w.towards(self.person, third);
         let ended = word & ALLIANCE != 0;
         // The civ's thanks count in this talk as well, whatever its attitude was.
@@ -272,7 +274,7 @@ impl Parley<'_, '_, '_> {
         self.say_about("CANCELALLIANCE0", About::civ(self.civ));
     }
 
-    fn market(&mut self) -> Option<Market> {
+    pub(super) fn market(&mut self) -> Option<Market> {
         let (person, civ, rules) = (self.person, self.civ, self.rules);
         let w = &*self.w;
         let (values, own) = w.worths(rules, civ)?;
@@ -632,7 +634,13 @@ impl Parley<'_, '_, '_> {
             self.w.diplomacy[c][usize::from(third)] |= FOR_A_FRIEND;
             self.s.third = -1;
         }
-        // `0x44a7d8`
+        self.sign_alliance();
+        Ok(true)
+    }
+
+    /// `0x44a7d8`.
+    pub(super) fn sign_alliance(&mut self) {
+        let (p, c) = (usize::from(self.person), usize::from(self.civ));
         self.w.attitude_change(c, p, -25);
         self.set(ALLIANCE);
         self.weigh(false);
@@ -641,8 +649,8 @@ impl Parley<'_, '_, '_> {
             self.w.ai_state.civ_flags[k] |= ALLIED;
         }
         self.s.breaks = false;
+        self.stamp(self.turn());
         self.say("ALLIANCE");
-        Ok(true)
     }
 
     /// `0x452758..0x4527e4`: an advance for a cease-fire.

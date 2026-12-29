@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::diplomat::Detail;
-use crate::native_ai::parley::{About, Cause, Question, Said};
+use crate::native_ai::parley::{About, Answer, AudienceChoice, Cause, Question, Said};
 use tidings::{Before, Rumours};
 
 mod tidings;
@@ -165,7 +165,7 @@ pub(super) struct Foreign {
     pub(super) dispatches: Vec<Dispatch>,
     pub(super) serial: u64,
     /// The answers given in the talk that waits for one, and how many of its boxes have been told.
-    answers: Vec<bool>,
+    answers: Vec<Answer>,
     told: usize,
     /// The wonders of others the person has heard of.
     rumours: Rumours,
@@ -361,27 +361,31 @@ pub(crate) enum Heard {
     Nothing,
     Done(u8, Vec<Said>),
     /// It waits for an answer; all that was said so far.
-    Asks(u8, Vec<Said>, Question),
+    Asks(u8, Vec<Said>, Question, Option<Vec<AudienceChoice>>),
 }
 
 impl Game {
     /// Hold the next talk that is due with these answers. Without the last one nothing has changed.
-    pub(crate) fn hear(&mut self, answers: &[bool]) -> Heard {
+    pub(crate) fn hear(&mut self, answers: &[Answer]) -> Heard {
         let next = self.world.native_ai.as_ref();
         let Some(&meeting) = next.and_then(|ai| ai.waiting.first()) else {
             return Heard::Nothing;
         };
         let mut world = self.world.clone();
-        let (said, open) = world.open_window(&self.rules, meeting, answers);
+        let (said, open, choices) = world.open_window(&self.rules, meeting, answers);
         if let Some(question) = open {
-            return Heard::Asks(meeting.civ, said, question);
+            return Heard::Asks(meeting.civ, said, question, choices);
         }
         self.world = world;
-        let answers: String = answers.iter().map(|&a| if a { 'y' } else { 'n' }).collect();
+        let answers = match meeting.cause {
+            Cause::Audience => Answer::log(answers),
+            _ => Answer::log(answers).replace(',', ""),
+        };
         let answers = if answers.is_empty() { "-" } else { &answers };
         // Replayed by the answers alone; the words say what the talk was about.
         let what = match meeting.cause {
             Cause::Meeting => "parley",
+            Cause::Audience => "audience",
             Cause::Demand => "demand",
             Cause::Plea(_) => "plea",
         };
@@ -404,7 +408,7 @@ impl HumanSession {
             let (civ, said, open) = match self.game.hear(&self.foreign.answers) {
                 Heard::Nothing => return,
                 Heard::Done(civ, said) => (civ, said, None),
-                Heard::Asks(civ, said, question) => (civ, said, Some(question)),
+                Heard::Asks(civ, said, question, choices) => (civ, said, Some((question, choices))),
             };
             let news = said[self.foreign.told.min(said.len())..].to_vec();
             // Where the person answered, the question has been shown.
@@ -417,15 +421,25 @@ impl HumanSession {
                     about: s.about,
                 });
             }
-            if let Some(Question { key, gold, about }) = open {
+            if let Some((Question { key, gold, about }, choices)) = open {
                 self.foreign.told = said.len();
                 let id = self.allocate_decision();
-                self.decision = Some(Decision::Emissary {
-                    id,
-                    civ,
-                    key,
-                    gold,
-                    about,
+                self.decision = Some(match choices {
+                    None => Decision::Emissary {
+                        id,
+                        civ,
+                        key,
+                        gold,
+                        about,
+                    },
+                    Some(choices) => Decision::Audience {
+                        id,
+                        civ,
+                        key,
+                        gold,
+                        about,
+                        choices,
+                    },
                 });
             } else {
                 (self.foreign.told, self.foreign.answers) = (0, Vec::new());
@@ -437,7 +451,54 @@ impl HumanSession {
         if !matches!(self.decision, Some(Decision::Emissary { id, .. }) if id == decision) {
             return Err("no such question");
         }
-        self.foreign.answers.push(yes);
+        self.foreign.answers.push(Answer::Said(yes));
+        self.decision = None;
+        Ok(())
+    }
+
+    /// Whether the person can send an emissary to `civ` now ([`Command::Audience`]), and if not, why.
+    pub fn audience(&self, civ: u8) -> Result<(), &'static str> {
+        let world = &self.game.world;
+        if self.watch.is_some() {
+            return Err("nobody is there to send an emissary");
+        }
+        if !matches!(self.origin, super::Origin::Generated { .. })
+            || !world.talks_whole()
+            || !world.runs_native_production(civ)
+        {
+            return Err("this civilization hears no emissaries");
+        }
+        if !world.civ_alive(civ)
+            || world.diplomacy[usize::from(self.human)][usize::from(civ)] & 1 == 0
+        {
+            return Err("no contact with this civilization");
+        }
+        if self.decision.is_some() || world.talk_is_due() {
+            return Err("another question comes first");
+        }
+        Ok(())
+    }
+
+    pub(super) fn begin_audience(&mut self, civ: u8) -> Result<(), &'static str> {
+        self.audience(civ)?;
+        self.game.world.await_audience(self.human, civ);
+        Ok(())
+    }
+
+    pub(super) fn answer_audience(
+        &mut self,
+        decision: u64,
+        choice: usize,
+    ) -> Result<(), &'static str> {
+        match &self.decision {
+            Some(Decision::Audience { id, choices, .. }) if *id == decision => {
+                if choice >= choices.len() {
+                    return Err("no such choice");
+                }
+            }
+            _ => return Err("no such question"),
+        }
+        self.foreign.answers.push(Answer::Chosen(choice));
         self.decision = None;
         Ok(())
     }

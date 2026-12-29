@@ -1001,7 +1001,7 @@ fn changed_money(treasury: i32, amount: i32) -> i32 {
 }
 
 /// `0x49c8d4`: advance `t` needs `of` somewhere in its prerequisite tree.
-fn depends_on(prereqs: &[[Option<usize>; 2]], t: usize, of: usize) -> bool {
+pub(crate) fn depends_on(prereqs: &[[Option<usize>; 2]], t: usize, of: usize) -> bool {
     let mut stack = vec![t];
     let mut seen = vec![false; prereqs.len()];
     while let Some(a) = stack.pop() {

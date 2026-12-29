@@ -3248,13 +3248,22 @@ impl Game {
                         if person.parse() == Ok(next) {
                             g.begin_turn(next);
                         }
-                        let answers: Vec<bool> = answers
+                        let answers: Vec<_> = answers
                             .chars()
                             .filter(|c| *c != '-')
-                            .map(|c| c == 'y')
+                            .map(|c| crate::native_ai::parley::Answer::Said(c == 'y'))
                             .collect();
                         g.hear(&answers);
                         Some(Ok(()))
+                    }
+                    [_, person, "audience", civ, answers] => {
+                        let read = crate::native_ai::parley::Answer::read(answers);
+                        let people = person.parse().ok().zip(civ.parse().ok());
+                        read.zip(people).map(|(answers, (person, civ))| {
+                            g.world.await_audience(person, civ);
+                            g.hear(&answers);
+                            Ok(())
+                        })
                     }
                     [_, civ, "ask-long-moves"] => civ.parse().ok().map(|c| g.ask_long_moves(c)),
                     [_, civ, "live-units"] => civ.parse().ok().map(|c| g.ask_live_units(c)),

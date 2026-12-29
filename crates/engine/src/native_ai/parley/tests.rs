@@ -75,7 +75,7 @@ fn scene(base: &WorldState, f: &Fields) -> WorldState {
         }
     }
     if f.contains_key("groups") {
-        w.corrections = whole::TALKS;
+        w.corrections |= whole::TALKS;
         let (stored, height) = (STORED, 16);
         w.map.stored_h = height;
         // Land of one mass everywhere, as the probe's.
@@ -89,6 +89,22 @@ fn scene(base: &WorldState, f: &Fields) -> WorldState {
         }
         for row in rows(f, "works") {
             w.cities[holders + row[0] as usize].building = -(row[1] as i8 + 40);
+        }
+    }
+    if f.contains_key("kinds") {
+        let mut stacks: BTreeMap<(u16, u16), Vec<usize>> = BTreeMap::new();
+        for (i, kind) in rows(f, "kinds").concat().into_iter().enumerate() {
+            let unit = &mut w.units[i];
+            (unit.type_id, unit.orders, unit.home) = (kind as u8, 3, crate::NO_HOME);
+            // The last to come is the first of its stack.
+            stacks.entry((unit.x, unit.y)).or_default().insert(0, i);
+        }
+        for stack in stacks.values() {
+            w.number_stack(stack);
+        }
+        for row in rows(f, "sea") {
+            let at = w.map.stored_index(row[0] as u16, row[1] as u16).unwrap();
+            w.map.terrain[at] = crate::movement::OCEAN_TERRAIN;
         }
     }
     w
@@ -124,10 +140,33 @@ fn more(before: &WorldState, after: &WorldState) -> Vec<(&'static str, String)> 
             );
         }
     }
+    let audience =
+        after.units.iter().any(|u| u.orders == 3) || before.units.iter().any(|u| u.orders == 3);
     for (i, (unit, was)) in after.units.iter().zip(&before.units).enumerate() {
-        if (unit.x, unit.y) != (was.x, was.y) {
+        if audience {
+            let of = |u: &crate::Unit| (u.x, u.y, u.owner, u.orders, u.home);
+            if of(unit) != of(was) {
+                let (x, y, owner, orders, home) = of(unit);
+                let home = home.min(0xff);
+                let cells = cells.entry("units").or_default();
+                cells.push(format!("{i}.0:{x},{y},{owner},{orders},{home}"));
+            }
+        } else if (unit.x, unit.y) != (was.x, was.y) {
             let moves = cells.entry("moves").or_default();
             moves.push(format!("{i}.0:{},{}", unit.x, unit.y));
+        }
+    }
+    if audience {
+        for (civ, (now, was)) in new.tables.iter().zip(&old.tables).enumerate() {
+            for (kind, n) in now
+                .types
+                .iter()
+                .enumerate()
+                .filter(|(k, n)| was.types[*k] != **n)
+            {
+                let cells = cells.entry("counts").or_default();
+                cells.push(format!("{civ}.{kind}:{n}"));
+            }
         }
     }
     if before.corrections & whole::TALKS != 0 {
@@ -190,7 +229,10 @@ fn replay_with(vectors: &'static str, kind: &str, rules: &Rules) -> BTreeMap<Str
         let mut found = None;
         let mut draws = numbers.split(',').filter(|d| *d != "-");
         // `AMBASSADORS` goes through another box routine and is not in the probe's list.
-        let boxes: Vec<_> = said.split('+').filter(|s| *s != "-").collect();
+        let (chosen, boxes): (Vec<_>, Vec<_>) =
+            (said.split('+').filter(|s| *s != "-")).partition(|s| s.contains('#'));
+        let mut chosen = chosen.into_iter();
+        let mut other_choices = Vec::new();
         let mut answers = boxes
             .iter()
             .filter(|b| b.ends_with(":yes") || b.ends_with(":no"));
@@ -205,6 +247,37 @@ fn replay_with(vectors: &'static str, kind: &str, rules: &Rules) -> BTreeMap<Str
                 let native = answers.next()?;
                 native.starts_with(q.key).then(|| native.ends_with(":yes"))
             },
+            choose: &mut |q, choices| {
+                let native = chosen.next()?;
+                let shown = choices.iter().map(|c| match *c {
+                    AudienceChoice::Leave => match q.key {
+                        "MILITARYSOURCE" | "MILITARYUNIT" => -1,
+                        _ => 0,
+                    },
+                    AudienceChoice::Line(n) => n.into(),
+                    AudienceChoice::Advance(_) => 1,
+                    AudienceChoice::Gold(sum) => sum,
+                    AudienceChoice::City(e) | AudienceChoice::Unit(e) => e.slot as i32,
+                });
+                let mut shown: Vec<i32> = shown.collect();
+                if q.key == "TECHGIFT2" {
+                    shown[2] = 2;
+                }
+                let (key, rest) = native.split_once('#').unwrap();
+                let (list, value) = rest.split_once('=').unwrap();
+                // Proposals are not offered yet.
+                let list: Vec<i32> = list.split(',').map(|n| n.parse().unwrap()).collect();
+                let list: Vec<i32> = (list.into_iter())
+                    .filter(|&n| (key, n) != ("DIPLOMACYMENU", 7))
+                    .collect();
+                if (key, &list) != (q.key, &shown) {
+                    other_choices.push(format!("{native} but {} {shown:?}", q.key));
+                    return None;
+                }
+                let value: i32 = value.parse().unwrap();
+                shown.iter().position(|&n| n == value)
+            },
+            open: None,
             said: Vec::new(),
         };
         let done = if kind == "drift" {
@@ -226,12 +299,17 @@ fn replay_with(vectors: &'static str, kind: &str, rules: &Rules) -> BTreeMap<Str
                 wanted: -1,
                 other: -1,
                 offered: -1,
+                began: false,
+                since: -1,
+                ceased: false,
             };
             parley.weigh(false);
             let s = &parley.s;
             let numbers = [s.war.into(), s.price, s.fear, s.mood, s.firmness.into()];
             found = Some(numbers.map(|n: i32| n.to_string()).join(","));
             Ok(())
+        } else if kind == "audience" {
+            w.hold_audience(rules, person, civ, &mut table)
         } else if kind == "demand" {
             w.hold_demand(rules, person, civ, &mut table)
         } else if kind == "plea" {
@@ -261,6 +339,8 @@ fn replay_with(vectors: &'static str, kind: &str, rules: &Rules) -> BTreeMap<Str
             && found.as_deref() == weighed
             && !strayed
             && draws.next().is_none()
+            && other_choices.is_empty()
+            && chosen.next().is_none()
             && said_by_us == boxes.join("+")
             && native.len() == ours.len()
             && native
@@ -268,7 +348,7 @@ fn replay_with(vectors: &'static str, kind: &str, rules: &Rules) -> BTreeMap<Str
                 .all(|(k, v)| ours.get(k).is_some_and(|o| o == v));
         if !same {
             wrong.push(format!(
-                "#{index} {done:?}\nnative {native:?} {said} {weighed:?}\nours   {ours:?} {said_by_us} {found:?}\nof     {}",
+                "#{index} {done:?} {other_choices:?}\nnative {native:?} {said} {weighed:?}\nours   {ours:?} {said_by_us} {found:?}\nof     {}",
                 &input[..input.len().min(2600)]
             ));
         }
@@ -278,7 +358,7 @@ fn replay_with(vectors: &'static str, kind: &str, rules: &Rules) -> BTreeMap<Str
         "{} of {}\n{}",
         wrong.len(),
         seen["contexts"],
-        wrong[..wrong.len().min(3)].join("\n\n")
+        wrong[..wrong.len().min(if kind == "audience" { 400 } else { 3 })].join("\n\n")
     );
     seen
 }
@@ -311,6 +391,20 @@ fn native_ship_talks_vectors() {
     assert_eq!(seen["contexts"], 600, "{seen:?}");
     let seen = replay_with(WITH_SHIPS, "window", &rules());
     assert_eq!(seen["contexts"], 600, "{seen:?}");
+}
+
+/// A talk the person asked for: the menu, what the civ answers, presents.
+#[test]
+fn native_audience_vectors() {
+    let vectors = include_str!("../../../../../docs/evidence/audience-vectors.txt");
+    let mut text = include_str!("../../../../../docs/evidence/civ-pass-rules.txt").to_string();
+    for (kind, until) in [(10, "Alp"), (24, "Pot"), (38, "Rad"), (45, "Iro")] {
+        let row = |until: &str| format!("Unit {kind}, {until},");
+        assert!(text.contains(&row("nil")));
+        text = text.replace(&row("nil"), &row(until));
+    }
+    let seen = replay_with(vectors, "audience", &tot_kit::parse_rules(&text));
+    assert_eq!(seen["contexts"], 4000, "{seen:?}");
 }
 
 #[test]

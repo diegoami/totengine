@@ -574,7 +574,7 @@ fn civs_a_scenario_forbids_to_talk_do_not() {
         }
         w.await_window(a, b);
         let meeting = w.native_ai.as_ref().unwrap().waiting[0];
-        let (said, asks) = w.open_window(&rules, meeting, &[]);
+        let (said, asks, _) = w.open_window(&rules, meeting, &[]);
         assert!(said.is_empty() && !w.talk_is_due());
         (asks.is_some(), w.diplomacy[usize::from(a)][usize::from(b)])
     };

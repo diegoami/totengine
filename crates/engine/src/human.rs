@@ -96,6 +96,18 @@ pub enum Decision {
         /// The third civ and the advances the box names.
         about: About,
     },
+    /// A list to choose from in an audience that the person asked for ([`Command::Audience`]): the box in `Game.txt`
+    /// (`MILITARYUNIT` is ours: the original shows its list of units there), the person's gold as the talk stands (the
+    /// world changes when the talk is over), and what there is to choose. The first choice always is to leave it.
+    /// Answered by [`Command::AnswerAudience`]; in between the civ may ask as an emissary does.
+    Audience {
+        id: u64,
+        civ: u8,
+        key: &'static str,
+        gold: i32,
+        about: About,
+        choices: Vec<AudienceChoice>,
+    },
     /// A component or module of the spaceship is ready: which kind it is, of those in `open` ([`crate::spaceship`]: 1
     /// propulsion, 2 fuel, 3 habitation, 4 life support, 5 solar panels). Answered by [`Command::ShipPart`].
     ShipPart {
@@ -269,6 +281,15 @@ pub enum Command {
     AnswerEmissary {
         decision: u64,
         yes: bool,
+    },
+    /// Send an emissary to `civ` ([`HumanSession::audience`] says whether one can).
+    Audience {
+        civ: u8,
+    },
+    /// Resolve [`Decision::Audience`] with the index of a choice.
+    AnswerAudience {
+        decision: u64,
+        choice: usize,
     },
     /// Fortify (`F`), [`crate::unit_orders`].
     Fortify {
@@ -2428,7 +2449,9 @@ impl HumanSession {
         self.ransom_asked()
             || matches!(
                 self.decision,
-                Some(Decision::Emissary { .. } | Decision::Script { .. })
+                Some(
+                    Decision::Emissary { .. } | Decision::Audience { .. } | Decision::Script { .. }
+                )
             )
     }
 
@@ -3549,6 +3572,14 @@ impl HumanSession {
         {
             return Err("an emissary waits for an answer");
         }
+        if matches!(self.decision, Some(Decision::Audience { .. }))
+            && !matches!(
+                request.command,
+                Command::AnswerAudience { .. } | Command::Retire
+            )
+        {
+            return Err("an audience waits for an answer");
+        }
         if matches!(self.decision, Some(Decision::Script { .. }))
             && !matches!(
                 request.command,
@@ -3573,6 +3604,8 @@ impl HumanSession {
                 | Command::WakeBarbarians
                 | Command::AnswerRansom { .. }
                 | Command::AnswerEmissary { .. }
+                | Command::Audience { .. }
+                | Command::AnswerAudience { .. }
                 | Command::AnswerScript { .. }
                 | Command::PressKey { .. }
                 | Command::PickUnit { .. }
@@ -4152,6 +4185,15 @@ impl HumanSession {
                 self.decision = None;
             }
             Command::AnswerEmissary { decision, yes } => self.answer_emissary(decision, yes)?,
+            Command::Audience { civ } => {
+                if self.phase() != Phase::Human || self.long_move_question().is_some() {
+                    return Err("not awaiting human input");
+                }
+                self.begin_audience(civ)?;
+            }
+            Command::AnswerAudience { decision, choice } => {
+                self.answer_audience(decision, choice)?;
+            }
             Command::AnswerScript {
                 decision,
                 option,
@@ -4626,7 +4668,7 @@ use seen::Sights;
 mod dispatch;
 #[cfg(test)]
 mod ship_tests;
-pub use crate::native_ai::parley::About;
+pub use crate::native_ai::parley::{About, AudienceChoice};
 use dispatch::Foreign;
 pub use dispatch::{Deed, Dispatch, PactNews, Side, Work};
 

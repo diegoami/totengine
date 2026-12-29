@@ -158,7 +158,7 @@ fs.mkdirSync(out,{recursive:true});
    const slot='peace'+name,pending=slot+'pending';
    const read=name=>fs.readFileSync(path.join(saves,name+'.cth'));
    fs.copyFileSync(path.join(peace,'peace-'+name+'.cth'),path.join(saves,slot+'.cth'));
-   await load(slot);await research();await key('F3');await click('Talk to civ 2');
+   await load(slot);await research();await key('F3');await click('Talk');
    await click('Review peace proposal');await key('Escape');await click('Review peace proposal');
    await click('Save pending choice');await save(pending);
    for(const run of ['direct','resumed']){

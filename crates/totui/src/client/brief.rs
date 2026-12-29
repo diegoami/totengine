@@ -133,7 +133,6 @@ fn in_words(keywords: &str) -> String {
     let word = |k: &str| {
         let bare = k.split(" ×").next().unwrap_or(k);
         match bare {
-            "ALPHACENTAURIARRIVAL" => "a spaceship's arrival".into(),
             "TRANSPORT" => "opening or closing ways between the maps".into(),
             "ENDGAMEOVERRIDE" => "letting the game go on after its end".into(),
             "DELAYPERFLAG" => "waiting longer for some civilizations".into(),
@@ -156,11 +155,6 @@ fn plain(gap: &str) -> Option<String> {
     }
     let said = if gap == ENGINE_OPPONENTS {
         "The others are played by ToTEngine's own AI, which does not know the original's plans in the file".into()
-    } else if let Some(rest) = after("Events that never fire (trigger not supported): ") {
-        format!(
-            "Some events never happen here yet; they wait for: {}",
-            in_words(rest)
-        )
     } else if after("Events that never fire because there is no diplomacy yet").is_some() {
         "Events that wait for talks between two civilizations never happen here yet".into()
     } else if let Some(rest) = after("Event actions that do nothing yet: ") {
@@ -181,7 +175,7 @@ fn plain(gap: &str) -> Option<String> {
     {
         format!("The first turn begins anew: every unit has its full movement{rest}")
     } else if after("Diplomacy, spaceflight and other unbuilt").is_some() {
-        "Talks, spaceships and some other parts of the game are simpler than in the original".into()
+        "Talks, the computers' spaceships and some other parts of the game are simpler than in the original".into()
     } else if after("For the file's player: starts from saved map").is_some() {
         "The file's own player begins with the map as they knew it; what is seen later follows ToTEngine".into()
     } else if after("Uses the legacy engine view on load").is_some() {
@@ -946,10 +940,6 @@ mod tests {
         assert_eq!(plain(idle), None);
         let never = "Events that never happen, in the original neither, for it does not know their trigger: FLAG ×2";
         assert_eq!(plain(never), None);
-        let said = plain("Events that never fire (trigger not supported): ALPHACENTAURIARRIVAL ×4");
-        assert!(said
-            .unwrap()
-            .ends_with("they wait for: a spaceship's arrival"));
         let said = plain("Event actions that do nothing yet: DELAYPERFLAG ×6, TRANSPORT").unwrap();
         assert!(said.ends_with(
             "waiting longer for some civilizations; opening or closing ways between the maps"

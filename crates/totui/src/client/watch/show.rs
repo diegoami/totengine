@@ -1003,7 +1003,7 @@ impl Client {
     }
 
     /// Plural and adjective, as it stands before a unit.
-    pub(super) fn civ_words(&self, civ: u8) -> (String, String) {
+    pub(in crate::client) fn civ_words(&self, civ: u8) -> (String, String) {
         let names = self.loaded.as_ref().map(|l| l.session.names_of(civ));
         let names = names.map(|n| (n.plural, n.adjective)).unwrap_or_default();
         let adjective = result::adjective_of(&names.0, &names.1);

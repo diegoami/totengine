@@ -212,20 +212,24 @@ pub struct Ctx {
     pub unit_type: Option<i32>,
     /// UNITKILLED: the map of the battle.
     pub map: i32,
+    /// ALPHACENTAURIARRIVAL: the lesser of the ship's habitation and life support; the civ is the attacker.
+    pub size: Option<i32>,
 }
 
 /// [`crate::WorldState::corrected`]: two events that an author ran together by a misspelt `@ENDIF` are two, as in the original
 /// ([`EventEngine::with_apart`]).
-pub(crate) const EVENTS_APART: u32 = 32;
+pub(crate) const EVENTS_APART: u64 = 32;
 
 /// The file is read as the original reads it, whatever slips its author has made ([`tot_kit::parse_events_as_original`]).
 /// Older games lost events by them, and places with a remark behind them. It takes the place of [`EVENTS_APART`].
-pub(crate) const EVENTS_AS_ORIGINAL: u32 = 134217728;
+pub(crate) const EVENTS_AS_ORIGINAL: u64 = 134217728;
 
 /// The same: CHECKFLAG asks whether its civ knows the advance of `technology=`, and a DELAY with Randomize is drawn. Before,
 /// the first never came true and the second waited its whole time. The bit itself is asked, not
 /// [`crate::WorldState::corrected`], for games of the original's AI go on as they began too.
-pub(crate) const EVENT_RULES: u32 = 1024;
+pub(crate) const EVENT_RULES: u64 = 1024;
+
+pub(crate) const ARRIVAL: &str = "ALPHACENTAURIARRIVAL";
 
 /// How the engine's own words for the action ENDGAME begin, in [`EventEngine::log`].
 pub const ENDGAME_SAID: &str = "Game over: scenario ENDGAME.";
@@ -1626,6 +1630,12 @@ fn trigger_matches(
             && !matches(word_of(t.param("city")), ANY_CITY, ctx.city.as_deref()))
     {
         return false;
+    }
+    // `0x5748d0`: the size a file does not number is any.
+    if t.keyword.eq_ignore_ascii_case(ARRIVAL) {
+        let size = t.param("size").and_then(|v| v.number());
+        return matches(word_of(t.param("race")), ANY_CIV, ctx.attacker.as_deref())
+            && size.is_none_or(|n| ctx.size == Some(n));
     }
     // `0x574aeb` (`tools/bribe_check.py`).
     if t.keyword.eq_ignore_ascii_case("BRIBEUNIT") {

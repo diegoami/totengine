@@ -88,10 +88,42 @@ pub(super) fn family_label(f: ReportFamily) -> &'static str {
 }
 
 impl Client {
+    /// The units lost in battle in one line, the most first.
+    pub(super) fn casualties_said(&self, lost: &[(u8, u8)]) -> String {
+        let mut lost = lost.to_vec();
+        lost.sort_by_key(|&(kind, n)| (std::cmp::Reverse(n), kind));
+        let all: u32 = lost.iter().map(|t| u32::from(t.1)).sum();
+        if all == 0 {
+            return "Lost in battle: nobody.".into();
+        }
+        let mut said = format!("Lost in battle: {all} units: ");
+        for (i, &(kind, n)) in lost.iter().enumerate() {
+            let next = format!(
+                "{}{n} {}",
+                if i > 0 { ", " } else { "" },
+                self.item_name(kind as i8)
+            );
+            if said.len() + next.len() > 100 {
+                return said + " …";
+            }
+            said += &next;
+        }
+        said + "."
+    }
+
     pub(super) fn report_table(&self, family: ReportFamily) -> Option<Table> {
         let l = self.loaded.as_ref()?;
         let own = self.view().map(|v| v.observation.civ).unwrap_or(0);
         let report = l.session.any_report(family);
+        let cities = self.view().map(|v| v.cities.clone()).unwrap_or_default();
+        // By name, as the original has them.
+        let whose = |civ: u8| {
+            let name = l.session.names_of(civ).plural;
+            match civ == own {
+                true => format!("{name} (you)"),
+                false => name,
+            }
+        };
         Some(match report {
             Report::CityStatus(rows) => Table {
                 headers: vec![
@@ -153,7 +185,7 @@ impl Client {
                             support.shields,
                             support.homeless
                         ),
-                        "Casualties are not recorded yet (the engine keeps no list of lost units).".into(),
+                        self.casualties_said(&l.session.casualties()),
                     ]
                 },
                 rows: rows
@@ -266,9 +298,7 @@ impl Client {
             Report::Wonders(rows) => Table {
                 headers: vec!["Wonder", "City"],
                 columns: layout(&[260., 200.]),
-                footer: vec![
-                    "Wonders this civilization hosts. Expiry and other civilizations' wonders are not shown.".into(),
-                ],
+                footer: Vec::new(),
                 rows: rows
                     .into_iter()
                     .map(|r| TableRow {
@@ -279,9 +309,35 @@ impl Client {
                     })
                     .collect(),
             },
+            Report::WorldWonders(rows) => Table {
+                headers: vec!["Wonder", "City", "Civ"],
+                columns: layout(&[230., 180., 170.]),
+                footer: vec![if rows.is_empty() {
+                    "Nobody has built a wonder yet.".into()
+                } else {
+                    "All wonders of the world that stand or stood. Enter opens a city of your own.".into()
+                }],
+                rows: rows
+                    .into_iter()
+                    .map(|r| {
+                        let name = self.item_name(-(r.wonder as i8 + 40));
+                        let (city, civ) = match &r.city {
+                            Some((_, city, civ)) => (city.clone(), whose(*civ)),
+                            None => ("lost".into(), String::new()),
+                        };
+                        let own = r.city.as_ref().filter(|c| c.2 == own);
+                        TableRow {
+                            cells: vec![clip(&name, 27), clip(&city, 21), clip(&civ, 20)],
+                            keys: vec![text_key(&name), text_key(&city), text_key(&civ)],
+                            city: own.and_then(|c| cities.iter().find(|e| e.slot == c.0).copied()),
+                            warn: r.city.is_none(),
+                        }
+                    })
+                    .collect(),
+            },
             Report::RankedCities(rows) => Table {
                 headers: vec!["Rank", "City", "Civ", "Size", "Wonders"],
-                columns: layout(&[52., 178., 96., 64., 96.]),
+                columns: layout(&[52., 168., 190., 56., 90.]),
                 footer: vec![
                     "The world's five largest cities. Public in the original: foreign cities are listed too.".into(),
                     "No drill-down here; open your own cities from City status.".into(),
@@ -289,23 +345,19 @@ impl Client {
                 rows: rows
                     .into_iter()
                     .map(|r| {
-                        let civ = if r.civ == own {
-                            format!("{} (you)", r.civ)
-                        } else {
-                            r.civ.to_string()
-                        };
+                        let civ = whose(r.civ);
                         TableRow {
                             cells: vec![
                                 r.rank.to_string(),
-                                clip(&r.name, 21),
-                                civ,
+                                clip(&r.name, 19),
+                                clip(&civ, 22),
                                 r.size.to_string(),
                                 r.wonders.to_string(),
                             ],
                             keys: vec![
                                 num_key(i64::from(r.rank)),
                                 text_key(&r.name),
-                                num_key(i64::from(r.civ)),
+                                text_key(&civ),
                                 num_key(i64::from(r.size)),
                                 num_key(i64::from(r.wonders)),
                             ],
@@ -317,7 +369,7 @@ impl Client {
             },
             Report::Score { rows, scenario } => Table {
                 headers: vec!["Civ", "Score", "Adv", "Pop", "Gold"],
-                columns: layout(&[96., 96., 80., 104., 110.]),
+                columns: layout(&[200., 96., 80., 104., 110.]),
                 footer: vec![
                     if scenario {
                         "Scenario objectives mode: scores count scenario objectives and wonders.".into()
@@ -329,21 +381,17 @@ impl Client {
                 rows: rows
                     .into_iter()
                     .map(|r| {
-                        let civ = if r.civ == own {
-                            format!("{} (you)", r.civ)
-                        } else {
-                            r.civ.to_string()
-                        };
+                        let civ = whose(r.civ);
                         TableRow {
                             cells: vec![
-                                civ,
+                                clip(&civ, 24),
                                 r.score.to_string(),
                                 r.advances.to_string(),
                                 r.population.to_string(),
                                 r.treasury.to_string(),
                             ],
                             keys: vec![
-                                num_key(i64::from(r.civ)),
+                                text_key(&civ),
                                 num_key(i64::from(r.score)),
                                 num_key(i64::from(r.advances)),
                                 num_key(i64::from(r.population)),
@@ -357,7 +405,7 @@ impl Client {
             },
             Report::Demographics(rows) => Table {
                 headers: vec!["Category", "You", "Best", "Best civ", "Rank"],
-                columns: layout(&[150., 96., 96., 110., 70.]),
+                columns: layout(&[130., 86., 86., 200., 60.]),
                 footer: vec![
                     "Your value, the best living civilization's value and your rank among them.".into(),
                     "Categories and layout are ours; the original F11 was only inspected at a coarse level.".into(),
@@ -365,24 +413,20 @@ impl Client {
                 rows: rows
                     .into_iter()
                     .map(|r| {
-                        let best_civ = if r.best_civ == own {
-                            format!("{} (you)", r.best_civ)
-                        } else {
-                            r.best_civ.to_string()
-                        };
+                        let best_civ = whose(r.best_civ);
                         TableRow {
                             cells: vec![
                                 r.category.into(),
                                 r.own.to_string(),
                                 r.best.to_string(),
-                                best_civ,
+                                clip(&best_civ, 24),
                                 format!("#{}", r.rank),
                             ],
                             keys: vec![
                                 text_key(r.category),
                                 num_key(r.own),
                                 num_key(r.best),
-                                num_key(i64::from(r.best_civ)),
+                                text_key(&best_civ),
                                 num_key(i64::from(r.rank)),
                             ],
                             city: None,

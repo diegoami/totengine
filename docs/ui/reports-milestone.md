@@ -12,8 +12,8 @@ the engine computes and verifies, shared by the browser and desktop clients.
 | Defense | F2 | unit type, attack, defense, hit points, firepower, movement, active count, in-production count; footer: units homed / homeless and the shields the cities pay | `engine::human::defense`: own units and own cities' builds, with the loaded rules' unit statistics; `engine::human::defense_support` for the footer (home city byte, `WorldState::unit_support`) |
 | Attitude (tab *Mood*) | F4 | city, size, happy, content, unhappy citizens, entertainers, tax collectors, scientists | `engine::human::attitude`: `city_economy` mood plus the citizen view's specialist roles; content is the remainder |
 | Trade | F5 | city, credited taxes, science, luxury, improvement maintenance, improvement count; totals row (taxes, upkeep, net, science, luxury, treasury) | `engine::human::trade` |
-| Wonders | F7 | wonder, host city | `engine::human::wonders`: own wonder hosts only, names from the `@ENDWONDER` row comments (physical row ids); expiry and foreign wonders are not shown |
-| Ranked cities | F8 | rank, city, civ, size, wonders | `engine::human` public figures: the world's five largest surface cities, ties in slot order. Public in the original (U23), so foreign cities are listed |
+| Wonders | F7 | wonder, city, civ | `engine::human::WorldWonderRow`: every wonder built so far, as in the original (`0x427ecb`), a lost one without a city. Names from `@IMPROVE`; expiry is not shown. Enter opens an own city |
+| Ranked cities | F8 | rank, city, civ (by name), size, wonders | `engine::human` public figures: the world's five largest surface cities, ties in slot order. Public in the original (U23), so foreign cities are listed |
 | Score | F9 | civ, score, advances, population, treasury | `WorldState::power_scores` (the native-decoded power score) with its standard components (3×advances + 8×population + treasury÷32); scenario-objectives mode is reported in the footer |
 | Demographics | F11 | category, you, best, best civ, rank | public figures per living civilization: population, cities, military units, advances, treasury |
 
@@ -35,7 +35,7 @@ engine already has and are our own presentation, not a native-parity claim.
 
 What the engine can supply today: unit types and counts (own `HumanView` units), builds in production, the home city byte
 of each own unit (`Unit::home`, saved with the record) and the shield support of each city (`WorldState::unit_support`,
-verified against the original: `0x4c19e0`/`0x4c18af`). What it cannot: the **casualty list**. `engine::losses` raises
+verified against the original: `0x4c19e0`/`0x4c18af`). The **casualties by type** are counted (`tools/casualties_check.py`: the bytes at `0x5f69d0`) and told in one line. What it cannot: the casualty list. `engine::losses` raises
 UNITKILLED for each reported death (events), and the original's casualty report `0x556837` is recorded, not ported; no
 per-death record (unit type, killer, turn, place) is stored anywhere, in the world or in a human session. Follow-ups (in
 the coverage matrix): (1) a casualty log in the world (type, owner, killer's owner, turn; appended where `losses` reports a
@@ -45,7 +45,7 @@ timeline once the original's Casualties layout has been inspected with a non-emp
 
 ## Rules for the views
 
-- The public families (F8/F9/F11) go through `HumanSession::any_report` and use
+- The public families (F7/F8/F9/F11) go through `HumanSession::any_report` and use
   the world's *public figures* — the data the original itself reports for every
   civilization (U23/U24): city sizes for the ranking, the native power score
   and its components, population/cities/units/advances/treasury for

@@ -39,7 +39,7 @@ pub(super) fn home(scratch: &Path) -> Option<PathBuf> {
     Some(home)
 }
 
-fn begin(home: &Path, civ: u8, only: Option<u32>) -> HumanSession {
+fn begin(home: &Path, civ: u8, only: Option<u64>) -> HumanSession {
     let (mut resources, mut files) = Resources::load_scenario(home, FILE).unwrap();
     resources.use_events_of(&mut files, civ);
     files.only = only;
@@ -53,7 +53,7 @@ pub(super) fn record(home: &Path, civ: u8) -> Value {
     record_by(home, civ, None)
 }
 
-fn record_by(home: &Path, civ: u8, only: Option<u32>) -> Value {
+fn record_by(home: &Path, civ: u8, only: Option<u64>) -> Value {
     let mut s = begin(home, civ, only);
     let mut orders = Vec::new();
     let mut moved = 0;
@@ -248,6 +248,9 @@ fn a_recorded_game_is_played_by_its_own_corrections() {
     };
     game["corrections"] = json!(all & !last);
     assert!(end(&game).contains("the recorded one, to the last unit"));
+    // A number above 32 bits is read whole, and what this build does not know is left out.
+    game["corrections"] = json!(all & !last | 1 << 40);
+    assert!(end(&game).contains("the recorded one, to the last unit"));
     game["corrections"] = Value::Null;
     assert!(end(&game).contains("plays the recorded game otherwise"));
 }
@@ -355,9 +358,10 @@ fn what_cannot_be_shown_is_refused_before_it_starts() {
         ("corrections", json!(-1), "its corrections are no number"),
         (
             "corrections",
-            json!(4_294_967_296_u64),
+            json!(9_007_199_254_740_992_u64),
             "its corrections are no number",
         ),
+        ("corrections", json!(1.5), "its corrections are no number"),
     ] {
         let mut game = good.clone();
         game[key] = value;

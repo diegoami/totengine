@@ -553,6 +553,24 @@ impl Seat {
                 json!([{"id": 0, "role": "take"}]),
                 json!({"default": 0, "tax": opening[0], "luxury": opening[1], "science": opening[2]}),
             ),
+            Decision::ShipPart { open, .. } => {
+                let names = [
+                    "",
+                    "propulsion",
+                    "fuel",
+                    "habitation",
+                    "life support",
+                    "solar panels",
+                ];
+                let list = open
+                    .iter()
+                    .map(|&k| json!({"id": k, "text": names[usize::from(k)]}));
+                (
+                    "ship_part",
+                    json!(list.collect::<Vec<Value>>()),
+                    json!({"default": seat::proposed(d)}),
+                )
+            }
             Decision::Founding { .. } => (
                 "city_name",
                 yes_no("name", "cancel"),

@@ -118,6 +118,14 @@ pub struct WonderRow {
     pub city_name: String,
 }
 
+/// A wonder that somebody has built, with its city's slot, name and owner, or nothing where it is lost. Its own name
+/// stands in the Rules' `@IMPROVE`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorldWonderRow {
+    pub wonder: u8,
+    pub city: Option<(usize, String, u8)>,
+}
+
 /// One of the world's largest cities (F8). Public in the original (U23):
 /// foreign entries appear regardless of this player's exploration.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -168,6 +176,7 @@ pub enum Report {
     },
     Attitude(Vec<AttitudeRow>),
     Wonders(Vec<WonderRow>),
+    WorldWonders(Vec<WorldWonderRow>),
     RankedCities(Vec<RankedCityRow>),
     Score {
         rows: Vec<ScoreRow>,
@@ -223,8 +232,7 @@ pub fn city_status(view: &HumanView) -> Vec<CityStatusRow> {
 }
 
 /// The Defense Minister's support lines (#202): where the own units are homed and what the
-/// cities pay for them in shields. Casualties are not here: the engine keeps no record of the
-/// civilization's dead units (docs/ui/reports-milestone.md).
+/// cities pay for them in shields. The casualties are [`HumanSession::casualties`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DefenseSupport {
     /// Own units with a home city, and without one.
@@ -384,10 +392,16 @@ pub fn attitude(view: &HumanView) -> Vec<AttitudeRow> {
     rows
 }
 
+fn wonder_name(rules: &Rules, id: usize) -> String {
+    let names = rules.section("ENDWONDER").map(|s| &s.comments);
+    let name = names.and_then(|n| n.get(id)).map(|n| n.trim().to_string());
+    name.filter(|n| !n.is_empty())
+        .unwrap_or_else(|| format!("Wonder {id}"))
+}
+
 /// Own wonders in ascending wonder-row order, with their host city.
 pub fn wonders(view: &HumanView, rules: &Rules) -> Vec<WonderRow> {
     let o = &view.observation;
-    let names = rules.section("ENDWONDER").map(|s| &s.comments);
     let mut rows = Vec::new();
     for (id, host) in o.own_wonders.iter().enumerate() {
         let Some(slot) = host else { continue };
@@ -401,11 +415,7 @@ pub fn wonders(view: &HumanView, rules: &Rules) -> Vec<WonderRow> {
         };
         rows.push(WonderRow {
             wonder: id as u8,
-            name: names
-                .and_then(|n| n.get(id))
-                .map(|n| n.trim().to_string())
-                .filter(|n| !n.is_empty())
-                .unwrap_or_else(|| format!("Wonder {id}")),
+            name: wonder_name(rules, id),
             city: entity,
             city_name: city.name.clone(),
         });
@@ -451,6 +461,22 @@ fn ranked_cities(world: &crate::WorldState) -> Vec<RankedCityRow> {
             wonders: world.wonders.iter().filter(|&&w| w == slot as i16).count() as u32,
         })
         .collect()
+}
+
+/// Every wonder of the world that somebody has built, in the order of the Rules, as the original's F7 lists them
+/// (`0x427ecb`): also those that were lost with their city.
+fn world_wonders(world: &crate::WorldState) -> Vec<WorldWonderRow> {
+    let built = world.wonders.iter().enumerate().filter(|(_, &w)| w != -1);
+    let row = |(id, &place): (usize, &i16)| {
+        let city = usize::try_from(place).ok();
+        let city = city.and_then(|k| Some((k, world.cities.get(k)?)));
+        let city = city.filter(|(_, c)| c.city_id != 0);
+        WorldWonderRow {
+            wonder: id as u8,
+            city: city.map(|(slot, c)| (slot, c.name.clone(), (c.owner & 15) as u8)),
+        }
+    };
+    built.map(row).collect()
 }
 
 /// Public power scores with the standard-mode components per living civ.
@@ -524,6 +550,7 @@ impl HumanSession {
     pub fn any_report(&self, family: ReportFamily) -> Report {
         match family {
             ReportFamily::RankedCities => Report::RankedCities(ranked_cities(&self.game.world)),
+            ReportFamily::Wonders => Report::WorldWonders(world_wonders(&self.game.world)),
             ReportFamily::Score => {
                 let (rows, scenario) = score(&self.game.world);
                 Report::Score { rows, scenario }

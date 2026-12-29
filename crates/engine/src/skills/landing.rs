@@ -2,12 +2,10 @@
 //! a foreign city, a wave at a time, and come back for the next.
 //!
 //! What it takes from the games of a person: a wave waits until it is larger than the garrison it goes against, and the
-//! ships keep to their strait. It moves the soldiers it needs and the ships, and says which those are
-//! ([`Landing::keeps`]); who is ashore on the enemy's side is the caller's again. It buys nothing, but says which ship a
-//! port wants ([`Landing::ship_type`]).
-//!
-//! Judged in `docs/lab/builtin-2.md`: Carthage gets much farther with it, but `builtin-2` is not better at large, so it does
-//! not use it.
+//! ships keep to their strait. A caller with an army of its own gives in its fronts and guards ([`Landing::plan`]) and
+//! asks what a soldier should do ([`Landing::berth`], [`Landing::ashore`]) and the ships ([`Landing::fleet`]). To any
+//! other it is a [`Skill`]: it moves the soldiers it needs and the ships, and says which those are
+//! ([`Landing::keeps`]).
 
 use super::odds::Odds;
 use super::tiles::{self, at, ocean, Tile, Tiles, FAR};
@@ -23,6 +21,8 @@ const WAVE: (usize, usize) = (3, 12);
 const PATIENCE: i16 = 5;
 /// What a step ashore counts against a tile at sea.
 const ASHORE: i32 = 5;
+/// How near by land the front counts for a city whose soldiers go by ship.
+const OVERSEAS: u16 = 500;
 const SENTRIED: u8 = 3;
 
 /// The way from one landmass to the enemy.
@@ -46,7 +46,7 @@ struct Course {
 }
 
 /// What a soldier does who can reach no enemy by land.
-enum Berth<'a> {
+pub(crate) enum Berth<'a> {
     /// It goes to the port, by these steps.
     Walk(&'a [u16]),
     /// It is there and lies down, for the ship to take it.
@@ -55,12 +55,12 @@ enum Berth<'a> {
     Wait,
 }
 
-/// What is known and kept during a turn: who stands where, tiles a unit does not step onto again, and units that need no
-/// more orders.
-struct Hands<'a> {
-    tiles: &'a Tiles,
-    been: &'a mut HashSet<(usize, u16, u16)>,
-    done: &'a mut HashSet<usize>,
+/// What a caller knows and keeps: who stands where, tiles a unit does not step onto again this turn, and units that need
+/// no more orders.
+pub(crate) struct Hands<'a> {
+    pub(crate) tiles: &'a Tiles,
+    pub(crate) been: &'a mut HashSet<(usize, u16, u16)>,
+    pub(crate) done: &'a mut HashSet<usize>,
 }
 
 /// What the skill keeps when it is its own caller.
@@ -129,14 +129,14 @@ impl Landing {
         }
     }
 
-    fn new_turn(&mut self) {
+    pub(crate) fn new_turn(&mut self) {
         self.sails.clear();
         self.idle.clear();
         self.courses.clear();
     }
 
     /// Whether it takes soldiers over the sea.
-    fn carrier(&self, u: &UnitView) -> bool {
+    pub(crate) fn carrier(&self, u: &UnitView) -> bool {
         let k = self.odds.kind(u);
         k.domain == 2 && k.hold > 0
     }
@@ -193,9 +193,9 @@ impl Landing {
         Self::before(obs, &sea, beach).map(|(_, before)| (before, beach))
     }
 
-    /// Plans the voyages anew when `state` is another. `front` is how far each tile is from the goals by land, `guards`
+    /// Plans the voyages anew when `state` is another. `front` is how far each tile is from the enemy by land, `guards`
     /// how many stay in an own city, `holds` how many were last seen in a foreign one, by slot.
-    fn plan(
+    pub(crate) fn plan(
         &mut self,
         obs: &Observation,
         tiles: &Tiles,
@@ -311,7 +311,7 @@ impl Landing {
     }
 
     /// What a soldier does who can reach no enemy by land; `None` where no ship would help it.
-    fn berth(&self, obs: &Observation, u: &UnitView) -> Option<Berth<'_>> {
+    pub(crate) fn berth(&self, obs: &Observation, u: &UnitView) -> Option<Berth<'_>> {
         let land = *self.lands.get(at(obs, (u.x, u.y))?)?;
         let v = self.voyages.iter().find(|v| v.land == land)?;
         Some(if (u.x, u.y) != v.port {
@@ -329,7 +329,7 @@ impl Landing {
     }
 
     /// A soldier at sea goes ashore where its ship has come to its beach.
-    fn ashore(
+    pub(crate) fn ashore(
         &self,
         obs: &Observation,
         u: &UnitView,
@@ -344,7 +344,7 @@ impl Landing {
     }
 
     /// The ships that carry: to the port, and with a wave to the beach. The order may be one for a man aboard.
-    fn fleet(&mut self, obs: &Observation, hands: &mut Hands) -> Option<Order> {
+    pub(crate) fn fleet(&mut self, obs: &Observation, hands: &mut Hands) -> Option<Order> {
         let fleet: Vec<&UnitView> = (obs.units.iter())
             .filter(|u| u.owner == obs.civ && u.moves_left > 0 && self.carrier(u))
             .filter(|u| !hands.done.contains(&u.index) && !self.idle.contains(&u.index))
@@ -448,6 +448,11 @@ impl Landing {
         self.voyages.iter().find(|v| v.city == c.index)
     }
 
+    /// Whether the soldiers of a landmass gather in this city: how near the front counts for it.
+    pub(crate) fn overseas(&self, c: &CityView) -> Option<u16> {
+        self.voyage_of(c).map(|v| OVERSEAS + v.wave as u16)
+    }
+
     /// The ship to buy in a port that has more men than room, of the types that `can` be built there.
     pub(crate) fn ship_type(&self, c: &CityView, can: impl Fn(usize) -> bool) -> Option<usize> {
         let v = self.voyage_of(c)?;
@@ -463,9 +468,18 @@ impl Landing {
             })
             .map(|(t, _)| t)
     }
+
+    /// Whether a whole wave sleeps in the port.
+    pub(crate) fn wave_waits(&self, obs: &Observation, c: &CityView) -> bool {
+        let here = |u: &&UnitView| u.owner == obs.civ && (u.x, u.y) == (c.x, c.y);
+        let men = obs.units.iter().filter(here);
+        let men = men.filter(|u| self.odds.kind(u).soldier() && Self::asleep(obs, u));
+        self.voyage_of(c).is_some_and(|v| men.count() >= v.wave)
+    }
 }
 
 /// As a skill of its own.
+#[allow(dead_code)] // For the characters.
 impl Landing {
     /// Whether the unit is this skill's for now: soldiers on the way to a port, asleep there or aboard, and the ships.
     /// As it was after the last [`Skill::order`].

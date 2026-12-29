@@ -52,7 +52,7 @@ pub(crate) const PALACE: usize = 1;
 pub const CITY_REFRESH: u32 = 0x20000;
 
 /// [`WorldState::corrected`]: a computer civ whose first city comes late gets help with it (#884).
-pub(crate) const LATE_FIRST_CITY: u32 = 4;
+pub(crate) const LATE_FIRST_CITY: u64 = 4;
 /// The turn from which its surroundings are irrigated; after it the city is larger and has a unit.
 const LATE: i16 = 40;
 /// Temple, Marketplace and Library.

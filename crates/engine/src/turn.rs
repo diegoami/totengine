@@ -37,6 +37,8 @@ pub struct TurnSummary {
     pub barbarian_arrivals: Vec<usize>,
     /// What human civs' cities polluted or blew up, by city index.
     pub pollution: Vec<(usize, crate::pollution::CityPollution)>,
+    /// What persons' cities have to say, by city index; one that is gone since says why.
+    pub told: Vec<(usize, crate::city_told::CityTold)>,
     /// The round close's warming step, one entry per map kept.
     pub warming: Vec<crate::pollution::MapWarming>,
 }
@@ -219,6 +221,7 @@ impl WorldState {
             if city.famined {
                 sum.famined.push(k);
             }
+            sum.told.extend(city.told.into_iter().map(|t| (k, t)));
             if city.destroyed {
                 sum.destroyed_cities.push(k);
                 continue;

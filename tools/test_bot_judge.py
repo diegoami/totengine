@@ -12,6 +12,13 @@ class Judge(unittest.TestCase):
         self.assertEqual(bot_judge.chance([1, -1]), 1)
         self.assertEqual(bot_judge.chance([3] * 10), 2 / 1024)
 
+    def test_of_many_games_a_sample_of_the_ways_does(self):
+        few = [2, -1, 1, 0, 3, -2, 1, 1, 2, -1, 0, 1]
+        exact, many = bot_judge.chance(few), bot_judge.chance(few + [0] * 13)
+        self.assertAlmostEqual(exact, many, delta=0.01)
+        self.assertEqual(many, bot_judge.chance(few + [0] * 13), "the same each time")
+        self.assertLess(bot_judge.chance([1] * 48), 0.001)
+
     def test_a_seat_is_held_against_its_own_file_or_the_game_of_all(self):
         with tempfile.TemporaryDirectory() as d:
             a, b = Path(d, "a"), Path(d, "b")

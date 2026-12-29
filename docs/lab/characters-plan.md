@@ -375,6 +375,8 @@ Seeds 8901 to 8924, played once, on `e9d89296`, the build with the land types th
 
 So the character of the British is this one skill. Landings may be added when they are there; they would have to bring more.
 
+*After the change of the rules of 28 December* (`2019d893`), a check on the judged seeds and no new judgement, on `17ff6344`: West Rome 54 of 60 against 11, the British 56 against 33. Both hold.
+
 ## 9. Hannibal: a design, and what it waits for
 
 *Proposal, 2026-12-28; nothing is built.* The plan is [`docs/play/hannibal/strategy.md`](../play/hannibal/strategy.md): its program won 24 of 24 as Carthage, `original-units-1` in that seat none.

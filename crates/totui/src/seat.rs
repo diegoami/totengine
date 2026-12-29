@@ -83,6 +83,7 @@ pub fn proposed(d: &Decision) -> i64 {
         } => default.or(available.first().copied()).unwrap_or(0) as i64,
         Decision::Government { eligible, .. } => eligible.last().map_or(0, |g| i64::from(*g)),
         Decision::Founding { .. } => 1,
+        Decision::ShipPart { open, .. } => open.first().map_or(0, |k| i64::from(*k)),
         _ => 0,
     }
 }
@@ -118,6 +119,10 @@ pub fn answer(s: &HumanSession, d: &Decision, a: &Value) -> Result<Command, Stri
         Decision::Ransom { id, .. } => Command::AnswerRansom {
             decision: *id,
             pay: yes,
+        },
+        Decision::ShipPart { id, .. } => Command::ShipPart {
+            decision: *id,
+            kind: given as u8,
         },
         Decision::Emissary { id, .. } => Command::AnswerEmissary { decision: *id, yes },
         // The place of the option; the boxes stay as they are.
@@ -205,6 +210,7 @@ fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
             let map = map.ok_or("no way to another map is open to it here now")?;
             Command::Cross { unit, map }
         }
+        "launch_ship" => Command::LaunchShip,
         "sentry" => Command::Sentry { unit: unit()? },
         "disband" => Command::Disband { unit: unit()? },
         "unload" => Command::Unload { unit: unit()? },
@@ -392,7 +398,7 @@ pub struct Recorded {
     pub commit: Option<String>,
     /// The corrections it was played by, if the file names them ([`HumanSession::corrections_in_force`]): a later build asks
     /// for no others.
-    pub corrections: Option<u32>,
+    pub corrections: Option<u64>,
     /// The orders, and apart from them the answers: the file has an answer before the order that brought the question.
     orders: VecDeque<Value>,
     answers: VecDeque<Value>,
@@ -454,7 +460,8 @@ impl Recorded {
         let corrections = match &v["corrections"] {
             Value::Null => None,
             number => {
-                let number = number.as_u64().and_then(|n| u32::try_from(n).ok());
+                // Beyond this a program that reads JSON's numbers as floating ones would change it.
+                let number = number.as_u64().filter(|n| *n < 1 << 53);
                 Some(number.ok_or("its corrections are no number")?)
             }
         };

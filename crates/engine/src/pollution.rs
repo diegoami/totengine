@@ -940,7 +940,7 @@ pub(crate) mod tests {
     }
 
     /// One terrain pass of the vectors, in a game with these corrections.
-    pub(crate) fn terrain_pass(line: &str, corrections: u32) {
+    pub(crate) fn terrain_pass(line: &str, corrections: u64) {
         let (input, output) = line.split_once(" -> ").unwrap();
         let (f, o) = (fields(input), fields(output));
         let mut before = world(&base(), &f);

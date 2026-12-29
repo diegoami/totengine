@@ -6,7 +6,7 @@ use tot_kit::Rules;
 
 /// The correction ([`WorldState::corrections`]) by which the barbarians' cities pay no taxes: `0x4c998e`, which credits
 /// them after disorder and before celebration, ends at once for owner 0 (`0x4c99af`). In older games they pay.
-pub(crate) const UNTAXED_BARBARIANS: u32 = 2097152;
+pub(crate) const UNTAXED_BARBARIANS: u64 = 2097152;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CityAccount {

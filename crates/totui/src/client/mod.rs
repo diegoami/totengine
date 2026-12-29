@@ -1,21 +1,26 @@
 //! One controller, filtered presentation and persistence for both native adapters.
 mod asking;
 mod atlas;
+mod autosave;
 mod brief;
 pub mod browser;
 mod chrome;
 mod city;
 mod city_panels;
+mod city_reports;
 #[cfg(feature = "desktop")]
 pub mod desktop;
 #[cfg(any(feature = "desktop", test))]
 mod editor;
 mod emissary;
 mod ending;
+mod facts;
+mod figures;
 mod ground;
 mod isotrident;
 mod maps;
 mod marks;
+mod minister;
 mod music;
 mod news;
 mod paths;
@@ -26,6 +31,7 @@ mod script_box;
 mod seats;
 mod selection;
 mod setup;
+mod ship;
 mod sound;
 #[cfg(feature = "desktop")]
 mod speaker;
@@ -33,6 +39,7 @@ pub mod start;
 pub mod storage;
 mod style;
 mod tips;
+mod valor;
 mod watch;
 use crate::resources::Resources;
 pub use atlas::{Atlas, Sprite};
@@ -410,6 +417,8 @@ enum Modal {
         unit: Entity,
         entries: Vec<(i32, String)>,
     },
+    /// A part of the spaceship or its launch ([`ship`]).
+    Ship(ship::ShipBox),
     /// The new-game boxes ([`setup`]).
     Wizard,
     Name,
@@ -454,6 +463,7 @@ enum Modal {
     Settings,
     /// The original's Game Options (`Ctrl+O`): the two that act here.
     Options,
+    CityReports,
     Goal,
     /// Civilopedia reference text; `back` is the dialog (and research choice) to
     /// return to when it was opened from one.
@@ -597,6 +607,12 @@ enum Modal {
     },
     /// The retirement confirmation ([`ending`]).
     Retire(ending::Question),
+    /// A change of production that costs shields ([`figures`]).
+    Switch {
+        city: Entity,
+        question: ending::Question,
+        quote: engine::city_production::ProductionChangeQuote,
+    },
     /// "Continue moving unit?" (Game.txt @LONGMOVE, native `0x550cbb`, #818): the Go To of
     /// `unit` waits for the answer. It has to be given; Esc says No.
     LongMove {
@@ -714,6 +730,8 @@ enum Action {
     AboutScenario,
     /// What its author wrote beside it for the player.
     ReadMe,
+    /// The person's spaceship.
+    Ship,
     /// Opens the list of tracks, or plays one.
     PickMusic(Option<i32>),
     /// In a scenario's start box: on all its maps, or on the first alone.
@@ -771,6 +789,9 @@ enum Action {
     Options,
     /// Flips one game option.
     ToggleOption(routes::GameOption),
+    CityReports,
+    /// A City Report Option by its bit ([`city_reports`]).
+    ToggleReport(u8),
     Volume(i8),
     MusicVolume(i8),
     TestSound,
@@ -782,6 +803,8 @@ enum Action {
     Help,
     Contacts,
     BeginTalks(u8),
+    /// What the embassy with a civ tells ([`minister`]).
+    Intelligence(u8),
     ReplyToTalks(u64, TalksReply),
     Research,
     Rates,
@@ -962,6 +985,7 @@ fn still_asked(decision: &Decision) -> &'static str {
         Decision::Founding { .. } => "name the new city first.",
         Decision::Government { .. } => "choose a government first.",
         Decision::Rates { .. } => "set the rates first.",
+        Decision::ShipPart { .. } => "choose the part of the spaceship first.",
         Decision::Talks { .. } => "finish the conversation first.",
         _ => "answer the question first.",
     }
@@ -1028,6 +1052,8 @@ pub struct Client {
     /// Those with pictures, which open a box although they stand in the list of events.
     picture_boxes: Vec<(String, Vec<engine::scripts::ScriptPicture>)>,
     event_seen: u64,
+    /// So much of the news of spaceships has been told; nothing of a game that has just been opened.
+    ships_told: Option<usize>,
     /// A scenario has begun and its opening is not read yet.
     opening: bool,
     /// The author's last words and their turn, for the end of the game; and whether that end has been shown.
@@ -1036,6 +1062,13 @@ pub struct Client {
     end_shown: bool,
     /// The turn's news of meltdowns and warming, waiting for its one box.
     news: Vec<String>,
+    /// The installation's `Pedia.txt`, read when the Civilopedia opens.
+    pedia_words: facts::Words,
+    recruits: valor::Recruits,
+    /// The turn that is saved, or was there when the game was opened.
+    saved_turn: Option<i16>,
+    /// What the Foreign Minister said when their box opened.
+    foreign: Option<engine::human::ForeignReport>,
     /// How much of the engine's news of the other civs' moves has been taken up, and what still waits for its
     /// box: the civ whose words it is, and the text.
     dispatch_seen: u64,
@@ -1166,9 +1199,14 @@ impl Client {
             watch: None,
             stage_pixels: 1.,
             news: Vec::new(),
+            pedia_words: Default::default(),
+            recruits: Default::default(),
+            saved_turn: None,
+            foreign: None,
             dispatch_seen: 0,
             dispatches: Vec::new(),
             event_seen: 0,
+            ships_told: None,
             opening: false,
             last_words: None,
             words_end: None,
@@ -1381,6 +1419,7 @@ impl Client {
                     self.status = why;
                 }
             }
+            Some(Decision::ShipPart { id, open }) => self.open_ship_part(id, &open),
             Some(Decision::Ransom { id, city, gold }) => self.open_ransom(id, city, gold),
             Some(Decision::Emissary {
                 id,
@@ -1482,6 +1521,8 @@ impl Client {
     fn reset_notices(&mut self) {
         self.notice_log.clear();
         self.chronicle = watch::Chronicle::default();
+        self.recruits.clear();
+        self.saved_turn = None;
         (self.sight_seen, self.dispatch_listed, self.lost) = (0, 0, (0, 0));
         self.notice_turn = None;
         self.notice_unread = false;
@@ -1490,6 +1531,7 @@ impl Client {
         (self.clicked, self.told_unit) = (None, None);
         self.ground_shown.clear();
         self.event_seen = 0;
+        self.ships_told = None;
         self.opening = false;
         (self.last_words, self.words_end) = (None, None);
         self.end_shown = false;
@@ -1586,6 +1628,7 @@ impl Client {
             self.reset_notices();
             return;
         };
+        let v = self.wanted_reports(v);
         let turn = v.observation.turn;
         let new = !v.notices.is_empty() && self.notice_turn != Some(turn);
         let lines = if new {
@@ -1599,12 +1642,16 @@ impl Client {
         }
         self.hear_dispatches(&v);
         self.list_the_others_moves(&v);
+        if !self.watching() {
+            self.tell_of_valor(&v);
+        }
         if self.own_list() {
             // It tells them all; what asks for something is a decision and keeps its box.
             self.dispatches.clear();
             self.news.clear();
         }
         self.open_dispatches(&v);
+        self.hear_of_ships(&v);
         self.open_news(&v);
         self.sync_event_boxes(&v);
         self.read_the_opening(&v);
@@ -1617,6 +1664,7 @@ impl Client {
         let mut told = lines.into_iter();
         let logged = self.notice_log.len();
         for n in &v.notices {
+            // Told by the city itself; an empty line keeps the notices' places.
             let line = if news::is_news(n) {
                 told.next().unwrap_or_default()
             } else {
@@ -1628,6 +1676,7 @@ impl Client {
             .map(|l| l.1.clone())
             .collect();
         self.list_news(&v, &news);
+        self.notice_log.retain(|l| !l.1.is_empty());
         let excess = self.notice_log.len().saturating_sub(MESSAGE_LOG_CAP);
         self.notice_log.drain(..excess);
         self.notice_unread = true;
@@ -1643,9 +1692,9 @@ impl Client {
         };
         match n {
             Notice::Grew(id) => format!("{} grew", city_name(*id)),
-            Notice::Starved(id) => format!("{} starved", city_name(*id)),
-            Notice::CityDestroyed(id) => format!("City {id} was lost"),
-            Notice::UnitDisbanded(id) => format!("Unit {id} disbanded for support"),
+            // [`Notice::City`] says which, and what is lost.
+            Notice::Starved(_) | Notice::UnitDisbanded(_) | Notice::City(..) => String::new(),
+            Notice::CityDestroyed(id) => format!("{} was lost", self.own_city_name(v, *id)),
             Notice::Production(id, built) => {
                 use engine::production::Built;
                 let item = match built {
@@ -2320,6 +2369,7 @@ impl Client {
             self.status = error.clone();
         }
         self.sync_notices();
+        self.autosave();
         self.sync_watch();
         self.listen();
         self.revision += 1;
@@ -2875,6 +2925,8 @@ impl Client {
             Action::Toggle(e) => self.toggle_enhancement(e),
             Action::Settings => self.open(Modal::Settings),
             Action::Options => self.open(Modal::Options),
+            Action::CityReports => self.open(Modal::CityReports),
+            Action::ToggleReport(bit) => self.toggle_report(bit),
             Action::ToggleOption(option) => self.toggle_option(option),
             Action::Volume(by) => self.set_volume(by),
             Action::MusicVolume(by) => self.set_music_volume(by),
@@ -2884,8 +2936,9 @@ impl Client {
             }
             Action::Contacts => {
                 self.view().ok_or("Start a game first")?;
-                self.open(Modal::Contacts);
+                self.open_minister();
             }
+            Action::Intelligence(civ) => self.read_intelligence(civ)?,
             Action::BeginTalks(other) => self.order(Command::BeginTalks { other })?,
             Action::ReplyToTalks(decision, reply) => self.reply_to_talks(decision, reply)?,
             Action::Scenarios => self.open_scenarios()?,
@@ -2948,6 +3001,7 @@ impl Client {
             Action::StartPage(page) => self.start_box_page(page),
             Action::AboutScenario => self.read_about()?,
             Action::ReadMe => self.read_the_manual()?,
+            Action::Ship => self.open_ship()?,
             Action::PickMusic(track) => self.pick_music(track)?,
             Action::Seats(seat) => {
                 self.choose_seat(seat);
@@ -3228,6 +3282,7 @@ impl Client {
                     | Modal::Messages
                     | Modal::Settings
                     | Modal::Options
+                    | Modal::CityReports
                     | Modal::Scenarios
                     | Modal::ScenarioStart(_)
                     | Modal::WorldSeats
@@ -3677,6 +3732,10 @@ impl Client {
                         self.modal = None;
                         return self.order(Command::CityTransport { unit, city });
                     }
+                    Modal::Ship(asked) => {
+                        let decision = asked.decision();
+                        return self.answer_ship(decision);
+                    }
                     Modal::Transporter { unit, .. } => {
                         let pick = self.choice.ok_or("Choose a map first")?;
                         self.modal = None;
@@ -3718,21 +3777,12 @@ impl Client {
                     }
                     Modal::Production { city } => {
                         let item = self.choice.ok_or("Select a production item explicitly")? as i8;
-                        let quote = self
-                            .loaded
-                            .as_ref()
-                            .ok_or("No running game")?
-                            .session
-                            .preview_production(city, item)?;
-                        self.order(Command::QuotedProduction { city, quote })?;
-                        // The map's quick picker has no continuing city workspace.
-                        // Its captured budget ends with this accepted decision.
-                        if !self.city_open {
-                            let status = self.status.clone();
-                            self.close_city_production()?;
-                            self.status = status;
+                        self.change_production(city, item)?;
+                        if matches!(self.modal, Some(Modal::Switch { .. })) {
+                            return Ok(());
                         }
                     }
+                    Modal::Switch { city, quote, .. } => self.set_production(city, quote)?,
                     Modal::Confirm {
                         command, revision, ..
                     } => {
@@ -3806,6 +3856,8 @@ impl Client {
                             });
                             self.assets = assets;
                         }
+                        self.saved_turn = None;
+                        self.recruits.clear();
                         self.report_return = None;
                         if !self.city_open {
                             self.city_panel = CityPanel::Info;
@@ -3880,6 +3932,9 @@ impl Client {
                     Some(Decision::Founding { .. }) => "City naming remains pending.",
                     Some(Decision::Government { .. }) => "A government choice remains pending.",
                     Some(Decision::Rates { .. }) => "A rate review remains pending.",
+                    Some(Decision::ShipPart { .. }) => {
+                        "A part of the spaceship remains to be chosen."
+                    }
                     Some(Decision::Talks { .. }) => "A conversation remains pending.",
                     Some(Decision::Ransom { .. }) => "The barbarians wait for your answer.",
                     Some(Decision::Emissary { .. }) => "An emissary waits for your answer.",
@@ -4879,6 +4934,7 @@ impl Client {
                 .map(|w| (w.0 as i32, self.map_name(w.0)))
                 .collect(),
             Some(Modal::Transporter { entries, .. }) => entries.clone(),
+            Some(Modal::Ship(asked)) => asked.entries.clone(),
             Some(Modal::CityTransport { cities, .. }) => (cities.iter())
                 .map(|(city, label)| (city.slot as i32, label.clone()))
                 .collect(),
@@ -5149,6 +5205,7 @@ impl Client {
                 | Modal::FindCity
                 | Modal::Crossing { .. }
                 | Modal::Transporter { .. }
+                | Modal::Ship(_)
                 | Modal::CityTransport { .. }
                 | Modal::Caravan { .. }
                 | Modal::Diplomat { .. }
@@ -5303,6 +5360,7 @@ impl Client {
                         | Modal::OriginalSaveReport { .. }
                         | Modal::Talks
                         | Modal::Retire(_)
+                        | Modal::Switch { .. }
                         | Modal::LongMove { .. }
                         | Modal::Ransom { .. }
                         | Modal::Emissary { .. }
@@ -5329,6 +5387,7 @@ impl Client {
                         | Modal::PickMusic
                         | Modal::Messages
                         | Modal::Settings
+                        | Modal::CityReports
                         | Modal::Options => "Close [Enter]",
                         Modal::Report { .. } => "Open city [Enter]",
                         // Game.txt @FINDCITY's button.
@@ -5375,6 +5434,7 @@ impl Client {
                         | Modal::Learn { .. }
                         | Modal::Talks
                         | Modal::Retire(_)
+                        | Modal::Switch { .. }
                         | Modal::LongMove { .. }
                         | Modal::Ransom { .. }
                         | Modal::Emissary { .. }
@@ -5422,6 +5482,7 @@ impl Client {
                         | Modal::PickMusic
                         | Modal::Messages
                         | Modal::Settings
+                        | Modal::CityReports
                         | Modal::Options
                         | Modal::Report { .. }
                         | Modal::Pedia { .. } => "Close [Esc]",
@@ -5659,7 +5720,7 @@ impl Client {
                 let scenario = l
                     .resources
                     .profile
-                    .strip_prefix("Scenario (experimental): ")
+                    .strip_prefix(crate::resources::SCENARIO_PROFILE)
                     .map(|p| {
                         let file = p.rsplit('/').next().unwrap_or(p);
                         let stem = file.rsplit_once('.').map_or(file, |(s, _)| s);
@@ -5870,6 +5931,7 @@ impl Client {
                     Modal::Messages => "Messages",
                     Modal::Settings => "Enhancements (optional, off by default)",
                     Modal::Options => "Game options",
+                    Modal::CityReports => "City report options",
                     Modal::Report { .. } => "Reports",
                     Modal::Pedia { .. } => "Civilopedia",
                     Modal::Goal => "Choose a research goal",
@@ -5884,6 +5946,7 @@ impl Client {
                     // Game.txt @FINDCITY's title.
                     Modal::Crossing { .. } => "Destination Map",
                     Modal::Transporter { .. } => "Transporter Destination",
+                    Modal::Ship(asked) => asked.title,
                     // Game.txt @TRANSPORTERSELECT.
                     Modal::CityTransport { .. } => "Select Target City For Transport",
                     Modal::FindCity => "Where in the heck is . . .",
@@ -5913,6 +5976,7 @@ impl Client {
                     Modal::Quit => "Close client? Save first if you want to resume.",
                     Modal::Wizard => &wizard_title,
                     Modal::Retire(question)
+                    | Modal::Switch { question, .. }
                     | Modal::LongMove { question, .. }
                     | Modal::Ransom { question, .. }
                     | Modal::Emissary { question, .. } => &question.title,
@@ -5993,6 +6057,7 @@ impl Client {
                     | Modal::FindCity
                     | Modal::Crossing { .. }
                     | Modal::Transporter { .. }
+                    | Modal::Ship(_)
                     | Modal::CityTransport { .. }
                     | Modal::Caravan { .. }
                     | Modal::Diplomat { .. }
@@ -6141,6 +6206,13 @@ impl Client {
                     style::TEXT_FIELD
                 },
             ));
+            if let Action::Choose(item) = b.action {
+                if let Some(words) = self.production_figures(view.as_ref(), item) {
+                    let wide = style::letters_width(&words, style::TYPE_SMALL);
+                    let (x, y) = (b.x + b.w - 8. - wide, b.y + 8.);
+                    draws.push(text(x, y, &words, style::TYPE_SMALL, style::TEXT));
+                }
+            }
             if let Action::Specialist(city, slot) = &b.action {
                 let role = view
                     .as_ref()

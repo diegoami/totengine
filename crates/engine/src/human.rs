@@ -96,6 +96,12 @@ pub enum Decision {
         /// The third civ and the advances the box names.
         about: About,
     },
+    /// A component or module of the spaceship is ready: which kind it is, of those in `open` ([`crate::spaceship`]: 1
+    /// propulsion, 2 fuel, 3 habitation, 4 life support, 5 solar panels). Answered by [`Command::ShipPart`].
+    ShipPart {
+        id: u64,
+        open: Vec<u8>,
+    },
     /// A script of the scenario asks something ([`crate::scripts`]). It can come at any time of the round, and
     /// [`HumanSession::phase`] says [`Phase::Human`] until [`Command::AnswerScript`].
     Script {
@@ -225,7 +231,7 @@ pub enum Command {
     /// (`air::SPENT_ATTACKERS`). Asked once, at the start of a game ([`HumanSession::ask_corrections`]). A game without
     /// it plays as before.
     Corrections {
-        which: u32,
+        which: u64,
     },
     /// New cities are called after the tribes' lists of `City.txt`, as in the original; `lists` is the mark of the text
     /// that came with the rules. Asked once, at the start of a game ([`HumanSession::ask_city_names`]). A game without
@@ -329,6 +335,13 @@ pub enum Command {
         map: usize,
         kind: u8,
     },
+    /// Resolve [`Decision::ShipPart`].
+    ShipPart {
+        decision: u64,
+        kind: u8,
+    },
+    /// Send the spaceship on its way, as after the original's "Launch CONFIRMED!".
+    LaunchShip,
     /// Unload (`U`): wake the sentried cargo in the unit's stack
     /// ([`crate::transport`]).
     Unload {
@@ -480,6 +493,8 @@ pub enum Notice {
     Starved(usize),
     CityDestroyed(usize),
     UnitDisbanded(usize),
+    /// What an own city has to say of its turn. It words what [`Notice::Starved`] and [`Notice::UnitDisbanded`] count.
+    City(usize, crate::city_told::CityTold),
     Production(usize, Built),
     Discovery(usize),
     Revolution,
@@ -622,6 +637,8 @@ pub struct HumanSession {
     next_decision: u64,
     receipts: BTreeMap<u64, (Request, Response)>,
     notices: Vec<Notice>,
+    /// Of the cities that the notices say are lost.
+    lost_names: BTreeMap<usize, String>,
     /// Event TEXT boxes for the human since its last turn ended (#326).
     event_texts: Vec<String>,
     event_serial: u64,
@@ -1940,6 +1957,7 @@ impl HumanSession {
             next_decision: 1,
             receipts: BTreeMap::new(),
             notices: Vec::new(),
+            lost_names: BTreeMap::new(),
             event_texts: Vec::new(),
             event_serial: 0,
             event_pictures: Vec::new(),
@@ -1962,7 +1980,7 @@ impl HumanSession {
             // ...including the owner's order pass: the saved orders stand.
             session.game.world.mark_turn_begun(session.human);
         }
-        session.require_research();
+        session.require_choices();
         Ok(session)
     }
 
@@ -1986,6 +2004,11 @@ impl HumanSession {
         entry
             .and_then(|c| c.names.get(2).filter(|n| !n.is_empty()).cloned())
             .unwrap_or_else(|| world.civ_name(self.human))
+    }
+
+    /// The name of the person's city that starved away in the turn of the notices.
+    pub fn lost_city_name(&self, slot: usize) -> Option<&str> {
+        self.lost_names.get(&slot).map(String::as_str)
     }
 
     /// What a civ is called: its leader, its plural and its adjective. In a game without tribes they are its
@@ -2112,7 +2135,7 @@ impl HumanSession {
     }
 
     /// The corrections a game may still ask for.
-    fn may_correct(&self) -> u32 {
+    fn may_correct(&self) -> u64 {
         if self.may_choose_rules() {
             let talks = self.watch.is_none() && self.policy.runs_the_originals();
             let talks = if talks {
@@ -2127,7 +2150,7 @@ impl HumanSession {
     }
 
     /// What a new game asks for, but for `unwanted`.
-    fn to_ask_for(&self, unwanted: u32) -> u32 {
+    fn to_ask_for(&self, unwanted: u64) -> u64 {
         let may = self.may_correct() & !unwanted;
         // The original's reading of the events holds in place of the earlier one, which games saved with it still ask for.
         let replaced = match may & crate::events::EVENTS_AS_ORIGINAL {
@@ -2163,8 +2186,34 @@ impl HumanSession {
     }
 
     /// The corrections this game goes by. A recorded game names them, so that a later build plays it by the same ones.
-    pub fn corrections_in_force(&self) -> u32 {
+    pub fn corrections_in_force(&self) -> u64 {
         self.game.world.corrections
+    }
+
+    /// Whether this game has spaceships ([`crate::spaceship`]).
+    pub fn has_ships(&self) -> bool {
+        self.game.world.has_ships()
+    }
+
+    /// The person's spaceship, and its figures as it stands.
+    pub fn ship(&self) -> &tot_kit::SavedShip {
+        self.game.world.ship(self.human)
+    }
+
+    pub fn ship_figures(&self) -> crate::spaceship::Figures {
+        self.game.world.ship_seen(&self.game.rules, self.human)
+    }
+
+    /// What has happened to anybody's spaceship in this game, the oldest first.
+    pub fn ship_news(&self) -> &[crate::spaceship::News] {
+        &self.game.world.ship_news
+    }
+
+    /// What the person's civilization has lost in battle, by unit type: each type that has losses, and how many (255 at
+    /// most, as the original counts).
+    pub fn casualties(&self) -> Vec<(u8, u8)> {
+        let types = self.game.world.ai_state.casualties[usize::from(self.human)].iter();
+        (0u8..).zip(types.copied()).filter(|t| t.1 > 0).collect()
     }
 
     /// Whether this game follows the rules its scenario asks ToTPP for ([`crate::totpp`]).
@@ -2173,7 +2222,7 @@ impl HumanSession {
     }
 
     /// The same without those in `unwanted`, which a player may leave out ([`crate::totpp::ALL_PARTS`]).
-    pub fn ask_corrections_but(&mut self, unwanted: u32) -> Result<(), &'static str> {
+    pub fn ask_corrections_but(&mut self, unwanted: u64) -> Result<(), &'static str> {
         let which = self.to_ask_for(unwanted);
         if which == 0 {
             return Ok(());
@@ -2746,6 +2795,15 @@ impl HumanSession {
             .quote_production_change(&self.game.rules, self.human, city.slot, item)
     }
 
+    /// In how many turns the city, with so many shields a turn, has `item` when it begins it now (`0x4eb188`): 1 to 999, and `None` where it cannot
+    /// build it or it never ends.
+    pub fn production_turns(&self, city: Entity, item: i8, net_shields: i32) -> Option<u32> {
+        let quote = self.preview_production(city, item).ok()?;
+        let cost = i32::from(quote.target_cost?);
+        let left = cost - 1 - i32::from(quote.retained);
+        Some((left / net_shields.clamp(1, 99) + 1).clamp(1, 999) as u32)
+    }
+
     /// An own-civilization report built from this session's filtered view only.
     /// No journal entry, no randomness, no mutation.
     pub fn report(&self, family: ReportFamily) -> Report {
@@ -3255,6 +3313,18 @@ impl HumanSession {
         })
     }
 
+    /// What the person has to choose before the turn goes on: a project, then what a part of the spaceship becomes.
+    fn require_choices(&mut self) {
+        self.require_research();
+        if self.decision.is_some() || self.phase() != Phase::Human {
+            return;
+        }
+        if let Some(open) = self.game.world.ship_part_to_choose(self.human) {
+            let id = self.allocate_decision();
+            self.decision = Some(Decision::ShipPart { id, open });
+        }
+    }
+
     fn require_research(&mut self) {
         // 0x4a1581: the goal is cleared once that advance is known.
         if let Some(goal) = self.goal {
@@ -3592,6 +3662,11 @@ impl HumanSession {
             {
                 None
             }
+            (Some(Decision::ShipPart { id, open }), Command::ShipPart { decision, kind })
+                if *id == decision && open.contains(&kind) =>
+            {
+                Some(Order::ShipPart { kind })
+            }
             (Some(_), _) => return Err(OTHER_DECISION),
             (None, Command::Move { unit, to }) => {
                 self.unit(unit)?;
@@ -3666,6 +3741,7 @@ impl HumanSession {
                     kind,
                 })
             }
+            (None, Command::LaunchShip) => Some(Order::LaunchShip),
             (None, Command::Unload { unit }) => {
                 self.unit(unit)?;
                 Some(Order::Unload { unit: unit.slot })
@@ -3961,7 +4037,7 @@ impl HumanSession {
         self.hear_scripts();
         self.remember();
         self.revision += 1;
-        self.require_research();
+        self.require_choices();
         let response = Response {
             revision: self.revision,
             phase: self.phase(),
@@ -4102,7 +4178,7 @@ impl HumanSession {
         self.hear_scripts();
         self.remember();
         self.revision += 1;
-        self.require_research();
+        self.require_choices();
         let response = Response {
             revision: self.revision,
             phase: self.phase(),
@@ -4289,7 +4365,7 @@ impl HumanSession {
                 self.hear_emissaries();
                 self.hear_scripts();
             }
-            self.require_research();
+            self.require_choices();
         }
         if steps > 0 && self.watch.is_none() {
             self.journal.push(Operation::Advance(steps));
@@ -4417,6 +4493,9 @@ impl HumanSession {
             .iter()
             .map(|c| c.city_id != 0 && c.owner & 15 == u16::from(self.human))
             .collect();
+        let names: Vec<String> = (self.game.world.cities.iter())
+            .map(|c| c.name.clone())
+            .collect();
         let units: Vec<bool> = self
             .game
             .world
@@ -4428,11 +4507,17 @@ impl HumanSession {
         let own = |k: &usize| cities.get(*k).copied().unwrap_or(false);
         if replace {
             self.notices.clear();
+            self.lost_names.clear();
+        }
+        for &k in summary.destroyed_cities.iter().filter(|k| own(k)) {
+            self.lost_names.insert(k, names[k].clone());
         }
         self.notices
             .extend(summary.grew.into_iter().filter(own).map(Notice::Grew));
         self.notices
             .extend(summary.famined.into_iter().filter(own).map(Notice::Starved));
+        let told = summary.told.into_iter().filter(|(k, _)| own(k));
+        self.notices.extend(told.map(|(k, t)| Notice::City(k, t)));
         self.notices.extend(
             summary
                 .destroyed_cities
@@ -4500,12 +4585,16 @@ mod watch;
 pub use watch::{Sight, Standing, WatchStep};
 
 mod finds;
+mod foreign;
 mod seen;
 pub use finds::Find;
+pub use foreign::{ForeignCity, ForeignCiv, ForeignReport, Intelligence};
 pub use seen::Seen;
 use seen::Sights;
 
 mod dispatch;
+#[cfg(test)]
+mod ship_tests;
 pub use crate::native_ai::parley::About;
 use dispatch::Foreign;
 pub use dispatch::{Deed, Dispatch, PactNews, Side, Work};

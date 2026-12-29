@@ -1,0 +1,42 @@
+[
+  [
+    "a computer carries what a person carries",
+    "let carried = if person {",
+    "let carried = if person || kind > 0 {"
+  ],
+  [
+    "a missing kind weighs nothing",
+    "let told = mass + missing.map(|(_, m)| m).sum::<i32>();",
+    "let told = mass + 0 * missing.map(|(_, m)| m).sum::<i32>();"
+  ],
+  [
+    "the sixth engine is as strong as the fifth",
+    "i32::from(k > 5)",
+    "i32::from(k > 6)"
+  ],
+  [
+    "fifteen years are free",
+    "(flight - 150) / 10",
+    "(flight - 140) / 10"
+  ],
+  [
+    "an equal ship is no reason to fear",
+    "self.ship_worth(rules, k) >= own",
+    "self.ship_worth(rules, k) > own"
+  ],
+  [
+    "a computer waits for a person who is first",
+    "return self.ship(first).arrival > ship.arrival;",
+    "return self.ship(first).arrival >= ship.arrival;"
+  ],
+  [
+    "an ally is an enemy too",
+    "self.diplomacy[l][o] & ALLIANCE != 0",
+    "self.diplomacy[l][o] & ALLIANCE == 99"
+  ],
+  [
+    "a flying ship is destroyed",
+    "f if f & LAUNCHED != 0 => Some(Lost::Returns)",
+    "f if f & LAUNCHED != 0 => Some(Lost::Destroyed)"
+  ]
+]

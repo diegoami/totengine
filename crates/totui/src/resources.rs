@@ -50,6 +50,18 @@ fn child(directory: &Path, name: &str) -> Result<Option<PathBuf>, String> {
     Ok(found)
 }
 
+/// The profile of a scenario: these words and its file.
+pub(crate) const SCENARIO_PROFILE: &str = "Scenario (experimental): ";
+
+/// The file of this name in the folder, in whatever letters: installations have `Game.txt` beside `game.txt` and `PEDIA.TXT`.
+pub(crate) fn file_in(directory: &Path, name: &str) -> Option<PathBuf> {
+    let exact = directory.join(name);
+    if exact.is_file() {
+        return Some(exact);
+    }
+    child(directory, name).ok()?.filter(|path| path.is_file())
+}
+
 /// The folder `name` in `directory`, in any case of its letters. Of several the one spelt just so is meant: a scenario
 /// `Napoleon` may lie beside `NAPOLEON`.
 fn folder_in(directory: &Path, name: &str) -> Result<Option<PathBuf>, String> {
@@ -174,7 +186,7 @@ pub struct ScenarioFiles {
     /// Whether a new game follows the rules the scenario asks ToTPP for ([`engine::totpp`]).
     pub totpp_rules: bool,
     /// The only corrections of the engine that the game may ask for, where a recording names them.
-    pub only: Option<u32>,
+    pub only: Option<u64>,
 }
 
 impl ScenarioFiles {
@@ -186,7 +198,7 @@ impl ScenarioFiles {
     }
 
     /// The engine's corrections that a new game is to leave out.
-    pub fn unwanted(&self) -> u32 {
+    pub fn unwanted(&self) -> u64 {
         let left_out = match self.totpp_rules {
             true => 0,
             false => engine::totpp::ALL_PARTS,
@@ -890,7 +902,7 @@ impl Resources {
                 name.ends_with(".lua")
             });
         }
-        resources.profile = format!("Scenario (experimental): {relative}");
+        resources.profile = format!("{SCENARIO_PROFILE}{relative}");
         let mut files = ScenarioFiles {
             all_maps: false,
             path: relative,

@@ -664,6 +664,25 @@ round do not pollute at all.
 
 ![ToTEngine today — the F1 city status report with the report switcher, one row per city and sorting](manual/screenshots/report-cities.png)
 
+### The spaceship
+
+When the Apollo Program has been built, by anybody, and you know the
+advances your rules ask for, your cities can build the parts of a
+spaceship. A structural joins the ship at once. Of a component or a module
+you are asked at your next turn which kind it is: propulsion or fuel;
+habitation, life support or solar panels. **World > Spaceship** shows what
+the ship has, how long its flight takes and its chance of success. Once
+there is a chance, the same box launches it: choose *Launch the spaceship*
+and press Enter. No part can be added after that, and from the first launch
+of the game on every turn is a year. If your capital falls and no other city
+takes its place, the ship is lost.
+
+The first ship to reach Alpha Centauri ends the game; you may play on.
+Its colonists count in the score by the ship's chance. In some scenarios,
+The Lost Colony among them, something else happens on arrival and the game
+goes on. The computer players build no ships yet. Games begun with an older
+version have no spaceships.
+
 ### Questions and boxes
 
 A box opens only where you are asked something, or where you have just done
@@ -921,7 +940,7 @@ a game you play has one kind of opponents.
 In the Fall of Rome the West Romans have a third, ◊ **West Romans, our character**: the original's AI with a plan of
 ours before it. Each turn it sells buildings that do not earn their keep and sends Diplomats who buy cities, first those
 it lost; then the original's AI has the turn. It sees what its civilization sees and pays what a city asks. In 60 games
-that it had not been tuned on it won 54, the original's AI in the same seat 9. It is for watching only, and it is not
+that it had not been tuned on it won 54, the original's AI in the same seat 11. It is for watching only, and it is not
 the original's AI. **◊ All characters** chooses it in one click.
 On the command line it is `--bots=original-units-1,1=character-1`.
 
@@ -1087,6 +1106,7 @@ missing or partial:
 - Building teleporters, and fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.
+- Spaceships of the computer players, and a game without the space race.
 - Native victory handling; passages between maps that units build.
 
 A required but unsupported phase stops with a clear message and can

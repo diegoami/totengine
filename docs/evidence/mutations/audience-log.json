@@ -1,0 +1,7 @@
+[
+ [
+  "the turn is not begun",
+  "                            if person == next {\n                                g.begin_turn(next);\n                            }\n                            g.world.await_audience",
+  "                            g.world.await_audience"
+ ]
+]

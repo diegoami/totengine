@@ -898,7 +898,7 @@ impl WorldState {
     ///
     /// **Engine policy:** the cargo no longer names the ship as its own, and what the person had told the unit to go to is
     /// forgotten; the original leaves both words of the records as they are.
-    fn give_unit_to(&mut self, unit: usize, civ: u8, city: usize) {
+    pub(super) fn give_unit_to(&mut self, unit: usize, civ: u8, city: usize) {
         let kind = usize::from(self.units[unit].type_id);
         let was = usize::from(self.units[unit].owner);
         if let Some(ai) = &mut self.native_ai {

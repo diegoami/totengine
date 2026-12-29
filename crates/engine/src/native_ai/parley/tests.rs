@@ -407,6 +407,36 @@ fn native_audience_vectors() {
     assert_eq!(seen["contexts"], 4000, "{seen:?}");
 }
 
+/// A ship given away: its cargo stays in the city and is no longer aboard, and the ship goes nowhere of its own.
+#[test]
+fn a_ship_is_given_without_its_cargo() {
+    let mut w = boot();
+    (w.cities[1].x, w.cities[1].y) = (2, 2);
+    let (from, to) = ((w.cities[0].x, w.cities[0].y), (2, 2));
+    let blank = w.units[0].clone();
+    w.units = vec![blank; 3];
+    for (i, unit) in w.units.iter_mut().enumerate() {
+        (unit.id, unit.owner, unit.x, unit.y) = (i as u32 + 1, 1, from.0, from.1);
+        (unit.orders, unit.carrier, unit.goto, unit.home) = (3, Some(0), None, 0);
+    }
+    (w.units[0].orders, w.units[0].carrier) = (crate::goto::GOTO, None);
+    w.units[0].goto = Some(from);
+    // The third is aboard another.
+    w.units[2].carrier = Some(7);
+    w.number_stack(&[0, 1, 2]);
+    w.give_unit_to(0, 2, 1);
+    let ship = &w.units[0];
+    assert_eq!((ship.owner, (ship.x, ship.y)), (2, to));
+    assert_eq!(
+        (ship.orders, ship.goto, ship.home),
+        (0xff, None, crate::NO_HOME)
+    );
+    let cargo = &w.units[1];
+    assert_eq!((cargo.owner, (cargo.x, cargo.y)), (1, from));
+    assert_eq!((cargo.carrier, cargo.home), (None, 0));
+    assert_eq!(w.units[2].carrier, Some(7));
+}
+
 #[test]
 fn native_parley_vectors() {
     let seen = replay("window");

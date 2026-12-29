@@ -63,3 +63,25 @@ The civ's answers come as `Dispatch::Spoke { civ, key, gold, about }` as now, be
 ## Saves
 
 New words only: `audience`, `audience-choice`, and `Q TURN PERSON audience CIV ANSWERS` in the order log. Older saves and recordings read and play as before; a save with an audience in it cannot be read by an older build. No correction is needed as far as is seen: the computers play differently only after a person has asked for an audience.
+
+## Kept from the original, and engine policy
+
+* Kept: who has broken more than two promises (four for a peace) is told `NOBETRAYWEAK`, weak or not; the lesser of two advances is thanked for by the worth of the better one; the money an ally takes for an advance goes to nobody; a new peace or alliance does not renew the date by which a tribute is measured.
+* Engine policy: the cargo of a ship that is given away no longer names it as its ship, and a unit's Go To is forgotten. Only units of the person's own are listed.
+* Not said, in no talk of ours: troops of the person's near the civ's cities (`PLEASECITIES`, `0x524d40`), and the news of a civ's schism (`0x45425e`).
+
+## Texts for the shared registries
+
+**CHANGELOG** (when the clients have it)
+
+> **Send an emissary.** Against the original's AI you can now begin a talk yourself: ask for peace, an alliance, tribute or that troops withdraw, end an alliance, or give an advance, gold or a unit.
+
+**docs/evidence/README.md**
+
+> [`audience.json`](audience.json) and [`audience-vectors.txt`](audience-vectors.txt) (`tools/audience_check.py`): a person's audience, 4,000 whole talks; replayed by `native_audience_vectors`.
+
+**docs/evidence/mutations/README.md** (all under `crates/engine/src/`)
+
+> Filter `native_audience`: `audience.json` (`native_ai/parley/audience.rs`): 34; `audience-talk.json` (`native_ai/parley.rs`): 10. Filter `an_audience`, `--test person_against_ai`: `audience-session.json` (`human/dispatch.rs`): 3; `audience-log.json` (`player.rs`): 1.
+
+**Changed pinned files**: `crates/engine/src/player.rs`, `human.rs`, `human/checkpoint.rs`; `crates/totui/src/client/mod.rs`.

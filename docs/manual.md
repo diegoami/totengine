@@ -138,6 +138,13 @@ units move, and with whom they make war and peace. Every new game starts with th
 built-in opponents; you choose the other ones for one game at a time. Some scenarios
 offer them too ([below](#experimental-scenario-play)).
 
+- **You can send an emissary yourself**: press F3 and choose **Send Emissary** beside a
+  civilization you have met. Ask for peace, an alliance, tribute or that its troops
+  withdraw, end an alliance, give gold, an advance or a unit, exchange knowledge, or pay
+  it for a war against another. Every request costs its patience; when none is left it
+  ends the talk or throws your envoy out. A tribute can be asked for once in a talk, and
+  is paid only if the last talk was at least eight turns ago. The built-in opponents and
+  scenarios have no such talks; there F3 offers peace.
 - **An emissary may ask to see you** when units of the two of you come to stand side by
   side, yours or theirs. You can send him away. If you receive him he may offer or demand
   advances, ask for gold, offer a cease-fire or a lasting peace, sometimes with gold or an

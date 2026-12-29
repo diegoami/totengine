@@ -31,7 +31,11 @@ pub(super) fn game_box(file: &str, key: &str) -> Option<GameBox> {
                 out.title = Some(title.into());
             } else if directive == "options" {
                 options = true;
-            } else if !directive.contains('=') && directive != "checkbox" {
+            } else if !directive.contains('=')
+                && directive != "checkbox"
+                // Two boxes of the installation have "@width-320".
+                && !directive.starts_with("width")
+            {
                 break;
             }
         } else if line.is_empty() {
@@ -553,6 +557,8 @@ mod tests {
                 options: vec!["First".into(), "Second".into()],
             })
         );
+        let misspelt = file.replace("width=", "width-");
+        assert_eq!(game_box(&misspelt, "ASK"), game_box(file, "ASK"));
         let list = "@LIST\na\nb\n@NEXT\nc\n";
         assert_eq!(game_box(list, "LIST").unwrap().text, ["a", "b"]);
         assert_eq!(game_box(file, "MISSING"), None);

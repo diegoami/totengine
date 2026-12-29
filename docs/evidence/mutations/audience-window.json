@@ -4,5 +4,7 @@
  ["all the gold is not called so", "0 => format!(\"{sum} gold, all that we have\"),", ""],
  ["the pages begin anew", "let first = self.page * ROWS;", "let first = 0;"],
  ["every line says goodbye", "self.order(Command::AnswerAudience { decision, choice })", "self.order(Command::AnswerAudience { decision, choice: 0 })"],
- ["nothing is said at the end", "        self.open(Modal::Reading(reading));", "        let _ = reading;"]
+ ["nothing is said at the end", "        self.open(Modal::Reading(reading));", "        let _ = reading;"],
+ ["a civ not met seems to be known", "map_or(\"not met\",", "map_or(\"peace\","],
+ ["the proposals have the menu's words", "\"FAVORMENU\" => &PROPOSALS,", "\"FAVORMENU\" => &MENU,"]
 ]

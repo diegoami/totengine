@@ -95,7 +95,7 @@ fn scene(base: &WorldState, f: &Fields) -> WorldState {
         let mut stacks: BTreeMap<(u16, u16), Vec<usize>> = BTreeMap::new();
         for (i, kind) in rows(f, "kinds").concat().into_iter().enumerate() {
             let unit = &mut w.units[i];
-            (unit.type_id, unit.orders, unit.home) = (kind as u8, 3, crate::NO_HOME);
+            (unit.type_id, unit.orders, unit.home) = (kind as u8, 3, i as u16 % 3);
             // The last to come is the first of its stack.
             stacks.entry((unit.x, unit.y)).or_default().insert(0, i);
         }
@@ -257,6 +257,7 @@ fn replay_with(vectors: &'static str, kind: &str, rules: &Rules) -> BTreeMap<Str
                     AudienceChoice::Line(n) => n.into(),
                     AudienceChoice::Advance(_) => 1,
                     AudienceChoice::Gold(sum) => sum,
+                    AudienceChoice::Civ(civ) => civ.into(),
                     AudienceChoice::City(e) | AudienceChoice::Unit(e) => e.slot as i32,
                 });
                 let mut shown: Vec<i32> = shown.collect();
@@ -265,11 +266,7 @@ fn replay_with(vectors: &'static str, kind: &str, rules: &Rules) -> BTreeMap<Str
                 }
                 let (key, rest) = native.split_once('#').unwrap();
                 let (list, value) = rest.split_once('=').unwrap();
-                // Proposals are not offered yet.
                 let list: Vec<i32> = list.split(',').map(|n| n.parse().unwrap()).collect();
-                let list: Vec<i32> = (list.into_iter())
-                    .filter(|&n| (key, n) != ("DIPLOMACYMENU", 7))
-                    .collect();
                 if (key, &list) != (q.key, &shown) {
                     other_choices.push(format!("{native} but {} {shown:?}", q.key));
                     return None;

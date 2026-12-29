@@ -32,7 +32,7 @@ const POWERS: [&str; 7] = [
     "Supreme",
 ];
 
-fn treaty(contact: &KnownContact) -> &'static str {
+pub(super) fn treaty(contact: &KnownContact) -> &'static str {
     match contact.relationship {
         ContactRelationship::Unspecified => "Unspecified",
         ContactRelationship::CeaseFire => "Cease-fire",
@@ -167,6 +167,9 @@ impl Client {
         let answers: Vec<_> = answers.by_ref().collect();
         if answers.contains(&Err(engine::human::A_QUESTION_IS_OPEN)) {
             return Some("A question is open. Answer it before you send an emissary.");
+        }
+        if answers.contains(&Err(engine::human::NOBODY_HAS_MOVED)) {
+            return Some("You can send an emissary when the others have moved for the first time.");
         }
         let silent = !answers.is_empty()
             && answers

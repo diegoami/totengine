@@ -531,9 +531,12 @@ when a later fix added breakages.
 | `ship-talks.json` | `crates/engine/src/native_ai/parley.rs` | `native_ship_talks` | 9 |
 | `audience.json` | `crates/engine/src/native_ai/parley/audience.rs` | `native_audience` | 34 |
 | `audience-talk.json` | `crates/engine/src/native_ai/parley.rs` | `native_audience` | 10 |
-| `audience-session.json` | `crates/engine/src/human/dispatch.rs` | `an_audience` (`--test person_against_ai`) | 3 |
+| `audience-session.json` | `crates/engine/src/human/dispatch.rs` | `an_audience` (`--test person_against_ai`) | 4 |
 | `audience-log.json` | `crates/engine/src/player.rs` | `an_audience` (`--test person_against_ai`) | 1 |
-| `audience-window.json` | `crates/totui/src/client/audience.rs` | `audience` (`-p totui --lib`) | 6 |
+| `audience-window.json` | `crates/totui/src/client/audience.rs` | `audience` (`-p totui --lib`) | 8 |
+| `audience-proposals.json` | `crates/engine/src/native_ai/parley/audience.rs` | `native_audience` | 25 |
+| `audience-exchange.json` | `crates/engine/src/native_ai/parley/whole.rs` | `native_audience` | 2 |
+| `audience-words.json` | `crates/totui/src/client/emissary.rs` | `audience` (`-p totui --lib`) | 3 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

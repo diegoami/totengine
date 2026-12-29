@@ -399,6 +399,8 @@ impl Game {
 
 /// Why no emissary can be sent ([`HumanSession::audience`]): the opponents of this game have no moods, or it is a scenario.
 pub const NO_SUCH_TALKS: &str = "this game's opponents have no such talks";
+/// The opponents of a new game have not moved yet, and know nobody.
+pub const NOBODY_HAS_MOVED: &str = "the opponents have not moved yet";
 /// Another question comes first.
 pub const A_QUESTION_IS_OPEN: &str = "a question is open";
 
@@ -467,13 +469,21 @@ impl HumanSession {
         if self.watch.is_some() {
             return Err("nobody is there to send an emissary");
         }
+        if world.game_over.is_some() {
+            return Err("the game is over");
+        }
         if civ == self.human {
             return Err("this is the person's own civilization");
         }
-        if !matches!(self.origin, super::Origin::Generated { .. })
-            || !world.talks_whole()
-            || !world.runs_native_production(civ)
-        {
+        let generated = matches!(self.origin, super::Origin::Generated { .. });
+        let whole = world.corrections & crate::native_ai::parley::whole::TALKS != 0;
+        if !generated || !whole || !self.policy.runs_the_originals() {
+            return Err(NO_SUCH_TALKS);
+        }
+        if world.native_ai.is_none() {
+            return Err(NOBODY_HAS_MOVED);
+        }
+        if !world.talks_whole() || !world.runs_native_production(civ) {
             return Err(NO_SUCH_TALKS);
         }
         if !world.civ_alive(civ)

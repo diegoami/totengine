@@ -2,7 +2,8 @@
 //! and presents (`0x44f361`). The menu comes at the end of the same talk as a meeting's (`0x453e46..0x453fce`), again and
 //! again until the person has said goodbye or the civ's patience is at its end.
 //!
-//! Native by the replays of `tools/audience_check.py`, box by box. Not here: proposals (`0x44dfb9`, line 7) and maps.
+//! Native by the replays of `tools/audience_check.py`, box by box. Proposals (`0x44dfb9`) are at the end: an exchange of
+//! knowledge, and a war for a price. The exchange of maps is not offered.
 //!
 //! The original's own ways, kept: whoever has broken more than two promises is told `NOBETRAYWEAK`, whether the civ is weak
 //! or not; a tribute or a present asked of an ally uses up all of the civ's patience at once; and the money an ally asks for
@@ -18,10 +19,13 @@ const PRESENT: u8 = 3;
 const TRIBUTE: u8 = 4;
 const WITHDRAW: u8 = 5;
 const CANCEL: u8 = 6;
+const PROPOSAL: u8 = 7;
 const GIFT: u8 = 8;
 
 /// A treaty broken for another's sake, a war for a friend (`0x80800`).
 const FOR_A_FRIEND: u32 = 0x8_0800;
+/// `0x20000` of the third civ's word of the person makes the war cheaper; no routine of ours sets it.
+const BRIBED: u32 = 0x2_0000;
 /// A list of units holds no more.
 const MOST_IN_LIST: usize = 9;
 
@@ -36,6 +40,8 @@ pub enum AudienceChoice {
     Gold(i32),
     City(Entity),
     Unit(Entity),
+    /// Another civ.
+    Civ(u8),
 }
 
 /// What the person has answered to the questions of a talk so far.
@@ -68,7 +74,7 @@ impl Answer {
     }
 }
 
-use AudienceChoice::{Advance, City, Gold, Leave, Line, Unit};
+use AudienceChoice::{Advance, City, Civ, Gold, Leave, Line, Unit};
 
 /// Why the civ would sign, besides that it likes to (`[ebp-0x18]`, `[ebp-0x24]`).
 #[derive(Clone, Copy, Default)]
@@ -146,6 +152,10 @@ impl Parley<'_, '_, '_> {
                     self.give(&mut gifts)?;
                     false
                 }
+                Line(PROPOSAL) => {
+                    self.propose()?;
+                    false
+                }
                 Line(ALLY) => self.ask_alliance()?,
                 Line(PEACE_LINE) => self.ask_peace()?,
                 Line(CANCEL) => self.cancel_alliance(),
@@ -180,6 +190,7 @@ impl Parley<'_, '_, '_> {
             (TRIBUTE, !ally && !republic),
             (WITHDRAW, peace && word & SIGNED == 0),
             (CANCEL, ally),
+            (PROPOSAL, true),
             (GIFT, true),
         ];
         let lines = shown.into_iter().filter(|l| l.1).map(|l| Line(l.0));
@@ -654,16 +665,248 @@ impl Parley<'_, '_, '_> {
             self.offered = -1;
             return Ok(true);
         }
+        self.sell_an_advance("SELLTECH2")
+    }
+
+    /// `0x449411`: whether the person can pay for one, whatever is answered.
+    fn sell_an_advance(&mut self, key: &'static str) -> Talk<bool> {
+        if self.offered < 0 {
+            return Ok(false);
+        }
+        let person = self.person;
         let price = self.price_of_an_advance();
         if self.purse(person) < price {
             return Ok(false);
         }
-        if self.ask_about("SELLTECH2", price, About::advance(self.offered))? {
+        if self.ask_about(key, price, About::advance(self.offered))? {
             // A native quirk: nobody gets the money.
             self.w.treasury[usize::from(person)] -= price;
             self.teach(person, self.offered);
         }
         Ok(true)
+    }
+
+    /// `0x44dfb9`: an exchange of knowledge as often as the civ will, or a war.
+    fn propose(&mut self) -> Talk<()> {
+        loop {
+            match self.choose("FAVORMENU", vec![Leave, Line(1), Line(2)])? {
+                Line(1) => {
+                    let went_on = self.exchange_knowledge()?;
+                    if !went_on || i32::from(*self.patience()) + 1 >= self.endurance() {
+                        return Ok(());
+                    }
+                    *self.patience() += 1;
+                }
+                Line(2) => {
+                    let others = (1..8u8).filter(|&k| {
+                        k != self.civ
+                            && k != self.person
+                            && self.w.ai_state.alive_mask >> k & 1 != 0
+                    });
+                    let choices = std::iter::once(Leave).chain(others.map(Civ)).collect();
+                    if let Civ(enemy) = self.choose("MUSTATTACK", choices)? {
+                        return self.hire(enemy);
+                    }
+                }
+                _ => {
+                    *self.patience() -= 1;
+                    return Ok(());
+                }
+            }
+        }
+    }
+
+    fn will_not_trade(&mut self) -> bool {
+        let mad = (self.table.draw)(0, 2) != 0;
+        self.say(if mad {
+            "NOEXCHANGEMAD"
+        } else {
+            "NOEXCHANGEMEDIUM"
+        });
+        false
+    }
+
+    /// `0x449748` as a proposal. Whether the two exchanged something.
+    fn exchange_knowledge(&mut self) -> Talk<bool> {
+        let (person, civ) = (self.person, self.civ);
+        let Some(m) = self.market() else {
+            return Ok(false);
+        };
+        let (ally, liking) = (self.allied(), degree(self.s.mood));
+        let word = self.word();
+        if !ally
+            && (word & (WRONGED | FOUGHT) != 0
+                || self.answer_word() & OFFENDED != 0
+                || self.s.lost != 0
+                || self.s.war && m.civs >= 6
+                || liking >= 6)
+        {
+            return Ok(self.will_not_trade());
+        }
+        if m.secret && self.w.difficulty >= 4 {
+            self.say("NOEXCHANGEWONDER");
+            return Ok(false);
+        }
+        let peace = i32::from(word & PEACE != 0);
+        if m.civs > m.persons && !ally && peace + 4 < liking {
+            if !self.sell_an_advance("SELLTECH")? {
+                self.say("NOEXCHANGEMEDIUM");
+            }
+            return Ok(false);
+        }
+        let leads = self.rank(person) == 7 && self.w.city_counts[usize::from(person)] > 4;
+        let early = i32::from(self.turn() <= 200);
+        let jealous = leads && !ally && peace + 2 + early < liking && !self.guarded(self.wanted);
+        if !jealous && ally && self.wanted < 0 && self.offered >= 0 {
+            let (known, more) = (self.acquired_by(person), self.acquired_by(civ));
+            let civilization = self.w.leader_temper(self.rules, civ.into()).1;
+            if known + 6 - civilization - within(more / 12, 0, 5) < more && *self.patience() < 2 {
+                self.say_about("EXCHANGEGIFT", About::advance(self.offered));
+                self.teach(person, self.offered);
+                self.offered = -1;
+                *self.patience() += 2;
+                return Ok(false);
+            }
+        }
+        if jealous || self.offered < 0 || self.wanted < 0 {
+            if !self.sell_an_advance("SELLTECH")? {
+                self.say("NOEXCHANGENOW");
+            }
+            return Ok(false);
+        }
+        let key = if self.s.war || liking > 4 {
+            "EXCHANGE0"
+        } else {
+            "EXCHANGE1"
+        };
+        self.exchange(&m, key)
+    }
+
+    /// `0x44e0de..0x44ed20`: a war against `enemy`, for gold or for the two advances it wants most.
+    fn hire(&mut self, enemy: u8) -> Talk<()> {
+        let (person, civ) = (self.person, self.civ);
+        let e = usize::from(enemy);
+        let about = About::civ(enemy);
+        let word = self.w.towards(civ, enemy);
+        if word & CONTACT == 0 {
+            self.say_about("NOCONTACT", about);
+            return Ok(());
+        }
+        if word & WAR != 0 {
+            self.say_about("ATWAR", about);
+            return Ok(());
+        }
+        let friends = word & ALLIANCE != 0;
+        let alone = self.w.towards(person, enemy) & WAR == 0;
+        let mut price = self.price_of_a_war(enemy, word, alone);
+        let mut doubts = self.grudge() - self.w.leader_temper(self.rules, civ.into()).0;
+        doubts += if self.word() & WRONGED != 0 { 2 } else { 0 };
+        doubts += i32::from(alone);
+        doubts += i32::from(self.rank(enemy) < self.rank(person));
+        doubts += i32::from(self.rank(civ) < self.rank(person));
+        if self.allied() {
+            doubts /= 2;
+        }
+        if doubts > 6
+            && (friends
+                || self.word() & WRONGED != 0
+                || alone
+                || self.rank(enemy) < self.rank(person))
+        {
+            self.say("HELLNOWEWONTGO");
+            return Ok(());
+        }
+        let rich = self.purse(civ) >= 1000 && self.purse(person) < self.purse(civ);
+        let agreed = if friends {
+            self.ask_about("ETERNALALLIES", price, about)?
+        } else if rich && self.wanted >= 0 && self.other >= 0 {
+            price = -1;
+            // The second advance it asks for stands where another box has what is offered.
+            let about = About {
+                civ: Some(enemy),
+                advance: u8::try_from(self.wanted).ok(),
+                offered: u8::try_from(self.other).ok(),
+                ..About::default()
+            };
+            self.ask_about("CYBERCOP", 0, about)?
+        } else {
+            self.ask_about("MERCENARY", price, about)?
+        };
+        if !agreed {
+            return Ok(());
+        }
+        if price < 0 {
+            self.teach(civ, self.wanted);
+            self.teach(civ, self.other);
+            (self.wanted, self.other) = (-1, -1);
+        } else if self.purse(person) < price {
+            self.say("UNFORTUNATE");
+            return Ok(());
+        } else {
+            self.pay(person, civ, price);
+        }
+        self.w.treaty_set(civ, enemy, WAR | 0x401);
+        self.w.diplomacy[usize::from(civ)][e] |= FOR_A_FRIEND;
+        self.w.diplomacy[usize::from(civ)][usize::from(person)] |= COALITION;
+        self.say_about("MERCDECLARE", about);
+        // The enemy hears who paid for it.
+        let word = self.w.towards(person, enemy);
+        if word & (ALLIANCE | PEACE) != 0 && self.rand() & 1 == 0 {
+            self.w.attitude_change(e, usize::from(person), 25);
+            if word & ALLIANCE != 0 {
+                self.say_about("MERCBETRAYALLY", about);
+                self.w.alliance_cascade(self.rules, person, enemy);
+                self.say_about("CANCELALLIANCE0", about);
+            } else {
+                self.say_about("MERCBETRAY", about);
+                self.w.treaty_set(person, enemy, WAR);
+                self.w.diplomacy[e][usize::from(person)] |= WRONGED;
+            }
+        }
+        Ok(())
+    }
+
+    /// `0x44e26c..0x44e62d`. `word`: the civ's towards the enemy; `alone`: the person has no war with it.
+    fn price_of_a_war(&self, enemy: u8, word: u32, alone: bool) -> i32 {
+        let (person, civ) = (self.person, self.civ);
+        let betrayals = i32::from(self.w.ai_state.reputation[usize::from(enemy)]);
+        let worth = self.grudge() + self.purse(civ) / 100 - betrayals;
+        let mut price = 50 * within(worth * (self.w.might(enemy).0 / 2) / 50, 2, 500);
+        if word & (CEASE_FIRE | PEACE) == 0 {
+            price -= price / 3;
+        }
+        if self.purse(person) > self.purse(civ) {
+            price += price / 3;
+        }
+        if word & ALLIANCE != 0 {
+            price = within(3 * price.min(7000), 500, 25_000);
+        }
+        if self.rank(enemy) == 7 && self.w.city_counts[usize::from(enemy)] > 4 {
+            price /= 2;
+        }
+        if alone {
+            price += price / 3;
+        }
+        if self.allied() {
+            if (1..8).all(|k| self.w.towards(civ, k) & WAR == 0) {
+                price -= price / 4;
+            }
+            if self.w.towards(enemy, person) & OFFENDED != 0 {
+                price -= price / 4;
+            }
+            if self.rank(civ) > self.rank(person) {
+                price -= price / 3;
+            }
+        }
+        if self.w.towards(enemy, person) & BRIBED != 0 {
+            if self.w.towards(person, enemy) & BRIBED == 0 {
+                price /= 2;
+            }
+            if self.rank(enemy) > self.rank(person) {
+                price /= 2;
+            }
+        }
+        50 * within(price / 100, 1, 500)
     }
 
     /// `0x449430..0x449655`.

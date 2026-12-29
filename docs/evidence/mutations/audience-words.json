@@ -1,0 +1,17 @@
+[
+ [
+  "both advances have one name",
+  "\"CYBERCOP\" => [\"\", &third.plural, &advance, &offered, \"\"]",
+  "\"CYBERCOP\" => [\"\", &third.plural, &advance, &advance, \"\"]"
+ ],
+ [
+  "the exchange goes the wrong way",
+  "\"EXCHANGE1\" => [\"\", &offered, &own, &advance, \"\"]",
+  "\"EXCHANGE1\" => [\"\", &advance, &own, &offered, \"\"]"
+ ],
+ [
+  "the war is declared the other way round",
+  "\"MERCDECLARE\" => [\"\", &names.plural, &third.plural, \"\", \"\"]",
+  "\"MERCDECLARE\" => [\"\", &third.plural, &names.plural, \"\", \"\"]"
+ ]
+]

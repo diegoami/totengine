@@ -392,7 +392,7 @@ pub struct Recorded {
     pub commit: Option<String>,
     /// The corrections it was played by, if the file names them ([`HumanSession::corrections_in_force`]): a later build asks
     /// for no others.
-    pub corrections: Option<u32>,
+    pub corrections: Option<u64>,
     /// The orders, and apart from them the answers: the file has an answer before the order that brought the question.
     orders: VecDeque<Value>,
     answers: VecDeque<Value>,
@@ -454,7 +454,8 @@ impl Recorded {
         let corrections = match &v["corrections"] {
             Value::Null => None,
             number => {
-                let number = number.as_u64().and_then(|n| u32::try_from(n).ok());
+                // Beyond this a program that reads JSON's numbers as floating ones would change it.
+                let number = number.as_u64().filter(|n| *n < 1 << 53);
                 Some(number.ok_or("its corrections are no number")?)
             }
         };

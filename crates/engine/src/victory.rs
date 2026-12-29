@@ -654,8 +654,7 @@ fn standing(world: &WorldState, rules: &Rules) -> u8 {
         .fold(0, |mask, civ| mask | 1 << civ)
 }
 
-/// The score's inputs for `civ` as this engine holds them. The kill counters and the spaceship
-/// are not tracked. The pollution is the per-map rows' (`0x486cb3`), which the round close writes:
+/// The score's inputs for `civ` as this engine holds them. The spaceship is not tracked. The pollution is the per-map rows' (`0x486cb3`), which the round close writes:
 /// what happened since is not in the score yet.
 pub fn score_inputs(world: &WorldState, rules: &Rules, civ: u8, peace_turns: i16) -> ScoreInputs {
     let c = usize::from(civ);
@@ -671,7 +670,7 @@ pub fn score_inputs(world: &WorldState, rules: &Rules, civ: u8, peace_turns: i16
         alive_mask: in_play.iter().fold(1, |mask, &civ| mask | 1 << civ),
         future: world.research[c].future,
         reputation: world.ai_state.reputation[c],
-        kills: 0,
+        kills: world.casualties(civ),
         weights: Weights::from_rules(rules),
         cities: world
             .cities
@@ -1149,6 +1148,22 @@ mod tests {
             ordinary.score,
             final_score(&score_inputs(&world, &rules, 1, 0))
         );
+    }
+
+    /// El Aurens takes 100 for each unit lost, and a file brings its own losses along.
+    #[test]
+    fn the_score_counts_the_lost() {
+        let mut save = crate::tests_support::synthetic_save();
+        save.ai_state.casualties[1][3] = 2;
+        let mut world = crate::boot(&save, 1);
+        let rules = Rules::default();
+        let mut unit = world.units[0].clone();
+        (unit.owner, unit.type_id) = (1, 5);
+        world.count_casualty(&unit);
+        assert_eq!((world.casualties(1), world.casualties(2)), (3, 0));
+        let mut inputs = score_inputs(&world, &rules, 1, 0);
+        inputs.weights.casualty = -100;
+        assert_eq!(final_score(&inputs).casualties, -300);
     }
 
     #[test]

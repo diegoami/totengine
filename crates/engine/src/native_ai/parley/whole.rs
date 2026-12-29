@@ -29,7 +29,7 @@ use crate::ai_research::{value, ValueContext, ValueRules};
 /// A correction, but not one that holds for every game of the policy ([`WorldState::corrected`]): only games that
 /// asked for it have it, so that an older one goes on as it was. Persons are talked to by allies too, and about
 /// everything.
-pub(crate) const TALKS: u32 = 128;
+pub(crate) const TALKS: u64 = 128;
 
 /// The advance of these unit types is not given to a person who leads (`0x5f482b`, `0x5f48cb`, `0x5f4a5b`,
 /// `0x5f4a83`, `0x5f4afb`, `0x5f4b23`), nor this one.

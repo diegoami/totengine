@@ -31,7 +31,7 @@ fn native_battles_under_the_rows() {
         }
         let row: i64 = row.parse().unwrap();
         match part {
-            "loss" => crate::losses::tests::replay(case, Some(row)),
+            "loss" => drop(crate::losses::tests::replay(case, Some(row), 0)),
             "city" => crate::combat::tests::replay_city_loss(case, Some(row)),
             _ => captured(case, row),
         }

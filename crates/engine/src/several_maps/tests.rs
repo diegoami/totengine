@@ -380,7 +380,7 @@ fn hannibals_cities_bring_in_what_its_file_says() {
     let rules = tot_kit::parse_rules(&String::from_utf8_lossy(&rules));
     let sav = tot_kit::parse_sav(&file).unwrap();
     let mut world = crate::boot(&sav, 1);
-    let mut same = |bit: u32| {
+    let mut same = |bit: u64| {
         world.corrections = bit;
         let mut same = [0; 4];
         for (i, stored) in sav.cities.iter().enumerate() {

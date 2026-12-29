@@ -427,17 +427,17 @@ impl NativeAi {
 /// from ships and aeroplanes too (2, 3 and 4), as it does whatever a scenario calls them. In older games `builtin-1`
 /// orders them, which knows no treaties. The barbarians' limit ([`crate::barbarian_limit`]) goes with it, so every new game
 /// has it.
-pub(crate) const EVERY_LAND_ROLE: u32 = 262144;
+pub(crate) const EVERY_LAND_ROLE: u64 = 262144;
 
 /// The correction by which the original's unit AI orders land units that carry others too, as it does any land unit: a
 /// computer's takes nobody along on land. When a carrier falls in battle, those asleep for it wake, a ship's or not
 /// (`WorldState::release_cargo`). In older games `builtin-1` orders them and a land carrier's sleep on.
-pub(crate) const LAND_CARRIERS: u32 = 4194304;
+pub(crate) const LAND_CARRIERS: u64 = 4194304;
 
 /// The correction by which the original's unit AI orders ships of every role it knows, not only warships (2) and
 /// transports (4); in older games `builtin-1` orders them. And by which everybody's submarines keep off units on land
 /// ([`WorldState::submarine_refused`]).
-pub(crate) const SHIPS_AS_ORIGINAL: u32 = 16777216;
+pub(crate) const SHIPS_AS_ORIGINAL: u64 = 16777216;
 
 /// Ships of a role of [`SHIPS_AS_ORIGINAL`].
 fn odd_ship(rules: &Rules, type_id: u8) -> bool {
@@ -475,7 +475,7 @@ fn odd_land_kind(rules: &Rules, type_id: u8) -> bool {
         && rules.unit_hold(t).unwrap_or(0) == 0
 }
 
-fn admits(rules: &Rules, corrections: u32, type_id: u8) -> bool {
+fn admits(rules: &Rules, corrections: u64, type_id: u8) -> bool {
     WorldState::native_kind(rules, type_id)
         || corrections & EVERY_LAND_ROLE != 0 && odd_land_kind(rules, type_id)
         || corrections & LAND_CARRIERS != 0 && land_carrier(rules, type_id)
@@ -679,7 +679,7 @@ pub(crate) fn supported(rules: &Rules) -> bool {
 }
 
 /// Which types the original's unit AI orders in a game with these corrections.
-fn admitted(rules: &Rules, corrections: u32) -> Vec<bool> {
+fn admitted(rules: &Rules, corrections: u64) -> Vec<bool> {
     (0..rules.unit_names().len())
         .map(|t| u8::try_from(t).is_ok_and(|t| admits(rules, corrections, t)))
         .collect()
@@ -777,7 +777,7 @@ impl Player for OriginalUnits {
         self.inner.learn_rules(rules);
     }
 
-    fn corrected(&mut self, rules: &Rules, corrections: u32) {
+    fn corrected(&mut self, rules: &Rules, corrections: u64) {
         self.native = admitted(rules, corrections);
     }
 

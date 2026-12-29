@@ -292,7 +292,7 @@ impl HumanSession {
         lineup: impl Into<LineUp>,
         sheet: Option<Sheet>,
         seed: u64,
-        unwanted: u32,
+        unwanted: u64,
     ) -> Result<Self, String> {
         Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (unwanted, true))
     }
@@ -316,7 +316,7 @@ impl HumanSession {
         lineup: impl Into<LineUp>,
         sheet: Option<Sheet>,
         seed: u64,
-        unwanted: u32,
+        unwanted: u64,
     ) -> Result<Self, String> {
         Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (unwanted, false))
     }
@@ -327,7 +327,7 @@ impl HumanSession {
         lineup: LineUp,
         sheet: Option<Sheet>,
         seed: u64,
-        (unwanted, all_maps): (u32, bool),
+        (unwanted, all_maps): (u64, bool),
     ) -> Result<Self, String> {
         let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
         let scenario = scenario_key(&saved);
@@ -405,7 +405,7 @@ impl HumanSession {
         lineup: LineUp,
         seed: u64,
         civs: impl IntoIterator<Item = u8>,
-        (resumed, unwanted): (bool, u32),
+        (resumed, unwanted): (bool, u64),
     ) -> Result<Self, String> {
         game.world.human_mask = 0;
         if lineup.has_the_originals() {

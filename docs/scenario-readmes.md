@@ -38,7 +38,7 @@ The ReadMes and title texts of the scenarios in the owner's collection, read as 
 | Dictator II | any of the five great powers | towns named for each | films | done but for the films |
 | Dictator V, VI | any | conquest | | done; in both, the original's AI looks for roads in 10 cities otherwise than here |
 | Dictator VII | any | conquest | eleven seasons with units, rules and events | done |
-| El Aurens | Entente Allies | **by the game's points**: 5 a citizen, 100 a wonder, −100 for each unit lost, 1,000 for the transfers to France (a spaceship) | four maps; begins on turn 199 | **not done**: the score does not count lost units and the spaceship yet |
+| El Aurens | Entente Allies | **by the game's points**: 5 a citizen, 100 a wonder, −100 for each unit lost, 1,000 for the transfers to France (a spaceship) | four maps; begins on turn 199 | the score counts lost units; **not done**: the spaceship |
 | Escape from Sol | all but the Neanderthals | a ship to Alpha Centauri before the nova | four maps; strange peoples who trade advances | talks simpler than in the original; an event waits for them and never comes |
 | Extermination | UNIT | none; unfinished | | done |
 | Fortress Europe | Allies | 142 or 156 objectives; Suez lost is all lost | seasons by a batch file; more than 2,048 units; 12 house rules | done |
@@ -141,7 +141,7 @@ All are played by Test of Time's rules.
 2. **The box chose a side that is not meant for a person**, in about 20 starts: Korea as the North, Vietnam as the North, Total War as the Russians, Xarthage as the monsters. *Mended.*
 3. **Windows' quotation marks and dashes were shown as empty boxes** in events, wherever an author wrote them: files of 39 folders have some. *Mended.*
 4. **A start whose own events file lay in place already drew one by lot**: Total War's British got the Americans' events in one game of three where the three files lie together. *Mended.*
-5. **Lost units and the spaceship do not count in the score.** It decides El Aurens; Warring States and two of the Dictators give a point or two for a unit. *Proposed.*
+5. **Units lost in battle did not count in the score.** It decides El Aurens; Warring States and two of the Dictators give a point or two for a unit. *Mended*: counted as in the original, with what the file brings along. The spaceship still does not count.
 6. **The arrival of a spaceship at Alpha Centauri wakes no event**: The Lost Colony, Necrociv, El Aurens, Midgard. *Proposed, with 5.*
 7. **PDF and `.docx`** are not shown: three files. *Left.*
 8. **Films** are not played: five scenarios. *Left.*

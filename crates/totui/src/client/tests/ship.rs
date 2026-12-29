@@ -229,11 +229,11 @@ fn installed_el_aurens_begins_with_a_ship() {
     world(&mut c);
     let said = texts(&c);
     println!("{said}");
-    let sprites = c.frame().draws.into_iter().filter_map(|d| match d {
+    let mut sprites = c.frame().draws.into_iter().filter_map(|d| match d {
         Draw::Sprite { sprite, .. } if sprite.ends_with("-ship") => Some(sprite),
         _ => None,
     });
-    let sprite = sprites.last().expect("the picture");
+    let sprite = sprites.next().expect("the picture");
     let picture = c.picture(&sprite).expect("which the clients fetch");
     assert_eq!((picture.w, picture.h), (640, 480));
     assert!(

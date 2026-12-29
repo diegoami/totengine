@@ -110,12 +110,18 @@ fn other_ships_are_shown_beside_ones_own() {
     let session = &mut c.loaded.as_mut().unwrap().session;
     session.edit_world_for_tests(|w, _| {
         w.ai_state.ships[2] = w.ai_state.ships[1];
-        w.ai_state.ships[2].parts = [3, 0, 2, 0, 0, 0];
+        w.ai_state.ships[3] = w.ai_state.ships[1];
+        w.ai_state.ships[3].parts = [3, 0, 2, 0, 0, 0];
     });
     world(&mut c);
-    assert_eq!(of(&c), [1, 2]);
+    assert_eq!(of(&c), [1, 2, 3]);
     assert!(may_launch(&c));
+    // Theirs would fly as well as ours.
     c.action(Action::ShipOf(2)).unwrap();
+    let ships = c.loaded.as_ref().unwrap().session.ships();
+    assert!(ships[1].figures.chance > 0);
+    assert!(!may_launch(&c));
+    c.action(Action::ShipOf(3)).unwrap();
     let said = texts(&c);
     assert!(said.contains("Structural: 3 of 39"), "{said}");
     assert!(
@@ -123,7 +129,7 @@ fn other_ships_are_shown_beside_ones_own() {
         "what the hull does not carry: {said}"
     );
     assert!(!may_launch(&c));
-    assert!(c.action(Action::ShipOf(3)).is_err());
+    assert!(c.action(Action::ShipOf(4)).is_err());
 }
 
 #[test]

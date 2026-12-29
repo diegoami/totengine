@@ -91,7 +91,7 @@ class Original(talks.Original):
         known = {**turn.SILENT, **turn.LOADING, **talks.base.QUIET, **talks.QUIET}
         for address, pop in SCREEN.items():
             if address not in known:
-                hook(address, lambda pop=pop: self.back(0, pop))
+                hook(address, (lambda pop=pop: self._option(pop)) if address == 0x559254 else lambda pop=pop: self.back(0, pop))
         hook(0x4094D0, lambda: (setattr(self, "words", ""), self.back(0)))
         hook(0x4094F0, lambda: (setattr(self, "words", self.words + self.string(self.arg(0))), self.back(0)))
         hook(0x40CEC0, lambda: (setattr(self, "words", self.words + str(self.arg(0))), self.back(0)))
@@ -105,7 +105,7 @@ class Original(talks.Original):
         hook(0x449748, self._no_advances)
         hook(0x450B2C, lambda: self.write(0x5F4660, -1, "<i"))
         hook(0x524D40, lambda: self.inside and (self.cpu.mem_write(0x65A380, bytes(16)), self.write(0x5DC3A8, 0, "<I"), self.back(0)))
-        hook(0x450115, lambda: self.back(0))
+        hook(0x450115, lambda: self._menu())
         hook(0x52A8B2, lambda: self.inside and self.write(self.cpu.reg_read(self.bp) - 0x30, 0, "<i"))
         for address, to in SKIP.items():
             hook(address, lambda to=to: self.cpu.reg_write(self.ip, to))
@@ -114,6 +114,12 @@ class Original(talks.Original):
             self.cpu.hook_add(UC_HOOK_CODE, lambda _c, a, _s, _u: self.reached.add(a), begin=first, end=last - 1)
         self.cpu.ctl_flush_tb()
         self.answer, self.inside = None, False
+
+    def _menu(self):
+        self.back(0)                                    # goodbye
+
+    def _option(self, pop):
+        self.back(0, pop)
 
     @staticmethod
     def calls(binary, targets):

@@ -1,0 +1,52 @@
+[
+ [
+  "patience is renewed",
+  "        if !self.began {\n            *self.patience() = 0;\n        }\n",
+  "        *self.patience() = 0;\n"
+ ],
+ [
+  "the cease-fire is used up",
+  "        } else {\n            self.stamp(self.turn());\n            self.clear(GAVE_ADVANCE | CEASE_FIRE);\n        }\n        self.set(SPOKEN);",
+  "        }\n        self.stamp(self.turn());\n        self.clear(GAVE_ADVANCE | CEASE_FIRE);\n        self.set(SPOKEN);"
+ ],
+ [
+  "a new war is no matter",
+  "        if new_war || tired {",
+  "        if tired {"
+ ],
+ [
+  "the tired one listens",
+  "        if new_war || tired {",
+  "        if new_war {"
+ ],
+ [
+  "revenge has patience",
+  "        if self.answer_word() & REVENGE != 0 {\n            *self.patience()",
+  "        if false {\n            *self.patience()"
+ ],
+ [
+  "it bides its time",
+  "word & AGENDA != 0 || self.began {",
+  "word & AGENDA != 0 {"
+ ],
+ [
+  "fear keeps it silent",
+  "if !self.s.war && !self.began && self.word()",
+  "if !self.s.war && self.word()"
+ ],
+ [
+  "always a fresh welcome",
+  "let fresh = *self.patience() <= 1;",
+  "let fresh = *self.patience() <= 9;"
+ ],
+ [
+  "old wrongs are told",
+  "if offered && self.began && word & (WRONGED | REVENGE) != 0 {",
+  "if offered && self.began && word & WRONGED != 0 {"
+ ],
+ [
+  "paid peace is no talk",
+  "                    self.since = self.turn();\n",
+  ""
+ ]
+]

@@ -378,7 +378,7 @@ def run():
                         slot = "peace" + name
                         pending = slot + "pending"
                         shutil.copyfile(Path(peace) / ("peace-" + name + ".cth"), work / "saves" / (slot + ".cth"))
-                        load(slot);research();key("F3");click_button("Talk")
+                        load(slot);research();key("F3");click_button("Offer Peace")
                         click_button("Review peace proposal");key("Escape");click_button("Review peace proposal")
                         click_button("Save pending choice");save_dialog(pending)
                         for run in ["direct", "resumed"]:

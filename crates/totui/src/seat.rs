@@ -125,6 +125,13 @@ pub fn answer(s: &HumanSession, d: &Decision, a: &Value) -> Result<Command, Stri
             kind: given as u8,
         },
         Decision::Emissary { id, .. } => Command::AnswerEmissary { decision: *id, yes },
+        Decision::Audience { id, choices, .. } => Command::AnswerAudience {
+            decision: *id,
+            choice: usize::try_from(given)
+                .ok()
+                .filter(|&n| n < choices.len())
+                .unwrap_or(0),
+        },
         // The place of the option; the boxes stay as they are.
         Decision::Script { id, question } => Command::AnswerScript {
             decision: *id,

@@ -61,6 +61,10 @@ impl Pilot {
                 self.asked.push((key, yes));
                 Command::AnswerEmissary { decision: id, yes }
             }
+            Decision::Audience { id, choices, .. } => Command::AnswerAudience {
+                decision: id,
+                choice: (id * 7 / 3) as usize % choices.len(),
+            },
             Decision::ShipPart { id, open } => Command::ShipPart {
                 decision: id,
                 kind: open[0],

@@ -34,8 +34,11 @@ use crate::rng::GameRng;
 use crate::WorldState;
 use tot_kit::Rules;
 
+pub(crate) mod audience;
 pub(crate) mod whole;
 
+pub(crate) use audience::Answer;
+pub use audience::AudienceChoice;
 use whole::Bargain;
 pub(crate) use whole::Cause;
 
@@ -50,6 +53,8 @@ const COALITION: u32 = 0x10_0000;
 /// The person asked for the talk.
 const ASKED: u32 = 0x40_0000;
 const SPOKEN: u32 = 0x80_0000;
+/// War was declared since the marks were last looked at.
+const WAR_IS_NEW: u32 = 0x20_0000;
 /// The bit of the game's flags that leaves the space race out.
 const BLOODLUST: u16 = 0x80;
 /// `0x607640`: the civs do not mind who flies first.
@@ -134,6 +139,9 @@ pub(crate) struct Table<'a> {
     pub draw: &'a mut dyn FnMut(i32, i32) -> i32,
     /// `None`: not answered yet.
     pub answer: &'a mut dyn FnMut(Question) -> Option<bool>,
+    /// The index of a choice; `None`: not answered yet, and `open` keeps the choices.
+    pub choose: &'a mut dyn FnMut(Question, &[AudienceChoice]) -> Option<usize>,
+    pub open: Option<Vec<AudienceChoice>>,
     pub said: Vec<Said>,
 }
 
@@ -189,6 +197,11 @@ struct Parley<'w, 't, 'a> {
     wanted: i32,
     other: i32,
     offered: i32,
+    /// `[ebp+0x18]`: the person began the talk.
+    began: bool,
+    /// `0x5f4664`: the turn of their last talk; `0x5f4694`: there was a cease-fire as this one began.
+    since: i32,
+    ceased: bool,
 }
 
 type Talk<T> = Result<T, Question>;
@@ -460,18 +473,18 @@ impl WorldState {
         &mut self,
         rules: &Rules,
         meeting: Meeting,
-        answers: &[bool],
-    ) -> (Vec<Said>, Option<Question>) {
+        answers: &[Answer],
+    ) -> (Vec<Said>, Option<Question>, Option<Vec<AudienceChoice>>) {
         let Meeting { person, civ, cause } = meeting;
         let Some(ai) = &mut self.native_ai else {
-            return (Vec::new(), None);
+            return (Vec::new(), None, None);
         };
         ai.waiting.retain(|&m| m != meeting);
         let mut rng = ai.rng.clone();
         // In older games allies do not talk.
         let silent = self.towards(civ, person) & ALLIANCE != 0 && !self.talks_whole();
         if !self.civ_alive(civ) || silent {
-            return (Vec::new(), None);
+            return (Vec::new(), None, None);
         }
         // `0x45049b`: the scenario may forbid the person to address the civ, though not the meeting. Its scripts are asked
         // after its events (`0x450496`).
@@ -482,28 +495,47 @@ impl WorldState {
         if cause == Cause::Meeting && (self.barred(person, civ) || !self.scripts_would_allow(hook))
         {
             self.meet_after_the_window(person, civ);
-            return (Vec::new(), None);
+            return (Vec::new(), None, None);
         }
-        let mut answers = answers.iter().copied();
+        if cause == Cause::Audience {
+            // `0x427a76`: before the emissary is sent.
+            self.treaty_set(person, civ, MET | CONTACT);
+        }
+        // An answer of the other kind is none.
+        let answers = std::cell::RefCell::new(answers.iter().copied());
         let mut table = Table {
             draw: &mut |low, high| rng.next_between(low, high),
-            answer: &mut |_| answers.next(),
+            answer: &mut |_| {
+                let answer = answers.borrow_mut().next()?;
+                Some(answer == Answer::Said(true))
+            },
+            choose: &mut |_, _| match answers.borrow_mut().next()? {
+                Answer::Chosen(n) => Some(n),
+                Answer::Said(_) => Some(0),
+            },
+            open: None,
             said: Vec::new(),
         };
         let open = match cause {
             Cause::Meeting => self.hold_talk(rules, person, civ, &mut table),
+            Cause::Audience => self.hold_audience(rules, person, civ, &mut table),
             Cause::Demand => self.hold_demand(rules, person, civ, &mut table),
             Cause::Plea(enemy) => self.hold_plea(rules, person, civ, enemy, &mut table),
         }
         .err();
-        let said = table.said;
+        let (said, choices) = (table.said, table.open);
         if let Some(ai) = &mut self.native_ai {
             ai.rng = rng;
         }
         if cause == Cause::Meeting {
             self.meet_after_the_window(person, civ);
         }
-        (said, open)
+        (said, open, choices)
+    }
+
+    /// The person sends an emissary to `civ`.
+    pub(crate) fn await_audience(&mut self, person: u8, civ: u8) {
+        self.await_talk(person, civ, Cause::Audience);
     }
 
     fn meet_after_the_window(&mut self, person: u8, civ: u8) {
@@ -580,6 +612,8 @@ impl WorldState {
         let mut table = Table {
             draw: &mut |low, _| low,
             answer: &mut |_| None,
+            choose: &mut |_, _| None,
+            open: None,
             said: Vec::new(),
         };
         let mut talk = Parley::between(&mut copy, rules, person, civ, &mut table);
@@ -597,6 +631,19 @@ impl WorldState {
         table: &mut Table,
     ) -> Result<(), Question> {
         Parley::between(self, rules, person, civ, table).hold()
+    }
+
+    /// The same talk, begun by the person: at its end one says what one wants ([`audience`]).
+    pub(crate) fn hold_audience(
+        &mut self,
+        rules: &Rules,
+        person: u8,
+        civ: u8,
+        table: &mut Table,
+    ) -> Result<(), Question> {
+        let mut talk = Parley::between(self, rules, person, civ, table);
+        talk.began = true;
+        talk.hold()
     }
 }
 
@@ -623,6 +670,9 @@ impl<'w, 't, 'a> Parley<'w, 't, 'a> {
             wanted: -1,
             other: -1,
             offered: -1,
+            began: false,
+            since: -1,
+            ceased: false,
         }
     }
 }
@@ -714,12 +764,19 @@ impl Parley<'_, '_, '_> {
             self.ask("EMISSARY", 0)?
         };
         self.door = Some(received);
+        if received {
+            self.speaks_of_missiles();
+        }
+        Ok(received)
+    }
+
+    /// `0x448cee`.
+    fn speaks_of_missiles(&mut self) {
         let (missiles, own) = (self.w.might(self.person).1, self.w.might(self.civ).1);
-        if received && missiles != 0 && self.answer_word() & (NUCLEAR | PEACE) != NUCLEAR {
+        if missiles != 0 && self.answer_word() & (NUCLEAR | PEACE) != NUCLEAR {
             self.say(if own == 0 { "YOURNUKES1" } else { "YOURNUKES2" });
             self.w.diplomacy[usize::from(self.person)][usize::from(self.civ)] |= NUCLEAR;
         }
-        Ok(received)
     }
 
     /// `0x4471cb`: how much talk the civ stands.
@@ -1136,18 +1193,75 @@ impl Parley<'_, '_, '_> {
         }
     }
 
+    /// `0x4505db..0x45075d`: what is left of its patience.
+    fn recall_the_last_time(&mut self) {
+        let patience = self.patience();
+        *patience = (*patience).max(0);
+        if self.answer_word() & REVENGE != 0 {
+            *self.patience() = self.endurance() as i8;
+        }
+        if self.answer_word() & AGENDA != 0 {
+            *self.patience() = 0;
+            self.clear(WAR_IS_NEW);
+        } else if self.w.computers_have_ships()
+            && self.w.difficulty >= 4
+            && self.word() & WAR != 0
+            && self.w.ship_launched(self.civ)
+            && self.w.ship_launched(self.person)
+            && self.w.ship(self.civ).arrival > self.w.ship(self.person).arrival
+        {
+            // The person's ship will be there first.
+            self.set(WAR_IS_NEW);
+        }
+    }
+
+    /// `0x45078a..0x45090a`: whether it hears a person's envoy at all.
+    fn lets_the_envoy_in(&mut self) -> bool {
+        let new_war = self.word() & WAR_IS_NEW != 0;
+        let tired =
+            i32::from(*self.patience()) >= self.endurance() && self.answer_word() & SPOKEN != 0;
+        if new_war || tired {
+            self.say(if !new_war && self.allied() {
+                "OUTAHEREALLY"
+            } else {
+                "OUTAHERE"
+            });
+            return false;
+        }
+        self.door = Some(true);
+        self.speaks_of_missiles();
+        true
+    }
+
     fn hold(mut self) -> Talk<()> {
         let since = self.w.native_ai.as_ref().map_or(-1, |ai| {
             ai.plans[usize::from(self.person)].stamps[usize::from(self.civ)]
         });
-        // A talk the person asked for would find it used up; in this one nothing reads it before the end.
-        *self.patience() = 0;
+        if !self.began {
+            *self.patience() = 0;
+        }
+        self.since = i32::from(since);
         self.weigh(true);
         self.again = true;
         let ceased = self.word() & CEASE_FIRE != 0;
+        self.ceased = ceased;
         let stranger = self.word() & CONTACT == 0;
-        self.stamp(self.turn());
-        self.clear(GAVE_ADVANCE | CEASE_FIRE);
+        if self.began {
+            self.recall_the_last_time();
+            if !self.lets_the_envoy_in() {
+                self.part(
+                    Left {
+                        goodbye: true,
+                        ..Left::default()
+                    },
+                    ceased,
+                );
+                return Ok(());
+            }
+        } else {
+            self.stamp(self.turn());
+            self.clear(GAVE_ADVANCE | CEASE_FIRE);
+        }
         self.set(SPOKEN);
         let mut asked = self.word() & ASKED != 0;
         self.clear(ASKED);
@@ -1184,7 +1298,8 @@ impl Parley<'_, '_, '_> {
             asked,
             ..Left::default()
         };
-        if !self.s.war && self.word() & (CEASE_FIRE | PEACE) != 0 && self.s.fear > 2 {
+        if !self.s.war && !self.began && self.word() & (CEASE_FIRE | PEACE) != 0 && self.s.fear > 2
+        {
             return Ok(left);
         }
         let mut deal = Bargain::default();
@@ -1267,6 +1382,10 @@ impl Parley<'_, '_, '_> {
                         (refused, left.paid) = (false, true);
                     }
                 }
+                if !refused {
+                    // `0x452aa6`.
+                    self.since = self.turn();
+                }
             }
             if refused {
                 self.say("CONTINUEWAR");
@@ -1307,10 +1426,14 @@ impl Parley<'_, '_, '_> {
         if whole {
             self.news_of_the_war();
         }
-        // The menu is answered "goodbye".
-        let patience = self.patience();
-        *patience = (*patience).max(0);
-        left.goodbye = true;
+        left.goodbye = if self.began {
+            self.menu()?
+        } else {
+            // The menu is answered "goodbye".
+            let patience = self.patience();
+            *patience = (*patience).max(0);
+            true
+        };
         Ok(left)
     }
 
@@ -1387,7 +1510,7 @@ impl Parley<'_, '_, '_> {
             self.declare_war(key);
         } else if self.s.price == NAMED {
             self.declare_war("REJECT0");
-        } else if since < 0 || word & AGENDA != 0 {
+        } else if since < 0 || word & AGENDA != 0 || self.began {
             self.received()?;
             self.declare_war("RID0");
         }
@@ -1472,8 +1595,23 @@ impl Parley<'_, '_, '_> {
     /// `0x4535e9..0x453b6f`.
     fn greet(&mut self, offered: bool, paid: bool) {
         let word = self.word();
+        let sour = self.s.price == NAMED && !paid;
+        if !offered && !sour && self.began {
+            let fresh = *self.patience() <= 1;
+            self.say(match (fresh, word) {
+                (true, w) if w & ALLIANCE != 0 => "HOWDYALLY",
+                (true, w) if w & PEACE != 0 => "HOWDYPEACE",
+                (true, _) => "HOWDY",
+                (false, w) if w & ALLIANCE != 0 => "DOODYALLY",
+                (false, _) => "DOODY",
+            });
+            return;
+        }
+        if offered && self.began && word & (WRONGED | REVENGE) != 0 {
+            return;
+        }
         if !offered {
-            self.say(match (self.s.price == NAMED && !paid, word) {
+            self.say(match (sour, word) {
                 (true, w) if w & ALLIANCE != 0 => "ATTITUDEALLY",
                 (false, w) if w & ALLIANCE != 0 => "WELCOMEALLY",
                 (true, w) if w & (CEASE_FIRE | PEACE) != 0 => "ATTITUDEPEACE",

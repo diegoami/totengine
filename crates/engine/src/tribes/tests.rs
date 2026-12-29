@@ -41,6 +41,7 @@ pub(crate) fn config(options: Options) -> NewGameConfig {
 
 pub(crate) fn player(leader: u8) -> Options {
     Options {
+        bloodlust: false,
         barbarians: 2,
         shape: Default::default(),
         tribes: Tribes::Player(Player {
@@ -69,6 +70,7 @@ fn choices_give_a_canonical_version_two_descriptor() {
     );
     assert_eq!(NewGameConfig::from_descriptor(&text).unwrap(), c);
     let rivals = config(Options {
+        bloodlust: false,
         barbarians: 0,
         shape: Default::default(),
         tribes: Tribes::Rivals,
@@ -118,6 +120,7 @@ fn every_rival_gets_a_tribe_of_its_slot() {
     let rules = rules();
     for seed in 0..20 {
         let mut c = config(Options {
+            bloodlust: false,
             barbarians: 1,
             shape: Default::default(),
             tribes: Tribes::Rivals,
@@ -147,6 +150,7 @@ fn rivals_vary_with_the_seed_and_sometimes_change_gender() {
     let mut pairs = 0;
     for seed in 0..60 {
         let mut c = config(Options {
+            bloodlust: false,
             barbarians: 0,
             shape: Default::default(),
             tribes: Tribes::Rivals,
@@ -194,6 +198,7 @@ fn the_players_tribe_takes_its_slot_and_rivals_take_the_others() {
 #[test]
 fn the_defaults_of_a_chosen_tribe_are_the_leaders() {
     let c = config(Options {
+        bloodlust: false,
         barbarians: 0,
         shape: Default::default(),
         tribes: Tribes::Player(Player {
@@ -239,6 +244,7 @@ fn a_tribe_session_replays_from_its_checkpoint() {
 fn a_tribe_campaign_replays_and_differs_from_the_plain_one() {
     let rules = rules();
     let c = config(Options {
+        bloodlust: false,
         barbarians: 3,
         shape: Default::default(),
         tribes: Tribes::Rivals,
@@ -342,6 +348,7 @@ fn barbarian_activity_reaches_the_world() {
     for (level, arrive) in [(0, false), (3, true)] {
         let mut g = Game::generated(
             config(Options {
+                bloodlust: false,
                 barbarians: level,
                 shape: Default::default(),
                 tribes: Tribes::None,
@@ -390,6 +397,7 @@ fn start_civil_war(w: &mut crate::WorldState, rules: &Rules) -> u8 {
 fn a_civil_war_names_the_new_civ_after_its_leader() {
     let rules = rules();
     let c = config(Options {
+        bloodlust: false,
         tribes: Tribes::Rivals,
         ..Options::default()
     });
@@ -494,6 +502,7 @@ fn a_new_civ_keeps_the_civilizations_in_slot_order() {
     let rules = rules();
     for tribes in [Tribes::None, Tribes::Rivals] {
         let c = config(Options {
+            bloodlust: false,
             tribes,
             ..Options::default()
         });
@@ -509,6 +518,7 @@ fn a_new_civ_keeps_the_civilizations_in_slot_order() {
 #[test]
 fn world_shape_words_round_trip_and_the_neutral_setting_adds_none() {
     let c = config(Options {
+        bloodlust: false,
         shape: Shape {
             form: -1,
             climate: 1,
@@ -554,6 +564,7 @@ fn a_table_of_one_colour_gives_each_slot_three_leaders() {
 /// The player's tribe in `slot` (leader `slot - 1` has that colour), default look.
 fn seated(slot: u8, civilizations: u8, seed: u32) -> NewGameConfig {
     let mut c = config(Options {
+        bloodlust: false,
         tribes: Tribes::Player(Player {
             leader: slot - 1,
             female: false,

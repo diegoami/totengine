@@ -2200,6 +2200,11 @@ impl HumanSession {
         self.game.world.corrections
     }
 
+    /// Whether this game was begun without the space race.
+    pub fn leaves_the_race_out(&self) -> bool {
+        self.game.world.leaves_the_race_out()
+    }
+
     /// Whether this game has spaceships ([`crate::spaceship`]).
     pub fn has_ships(&self) -> bool {
         self.game.world.has_ships()

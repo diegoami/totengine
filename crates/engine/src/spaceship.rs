@@ -252,10 +252,15 @@ impl WorldState {
         self.corrections & SPACESHIP != 0
     }
 
+    /// The original's "Bloodlust (No spaceships allowed)", of a new game or a scenario's file.
+    pub fn leaves_the_race_out(&self) -> bool {
+        self.game_flags & NO_RACE != 0
+    }
+
     /// `0x49f84d..0x49f8dc`, besides the advance: Apollo has been built, it is the first year or later (or a scenario), and
     /// the civ has not launched.
     pub(crate) fn may_build_ship(&self, civ: u8) -> bool {
-        self.game_flags & NO_RACE == 0
+        !self.leaves_the_race_out()
             && self.wonders[APOLLO] != -1
             && (self.year > 0 || self.research_settings.flags & SCENARIO != 0)
             && !self.ship_launched(civ)
@@ -277,7 +282,8 @@ impl WorldState {
     /// A person's city has a part of a ship ready. The original asks at once which component or module it is; here it is
     /// asked when the turn is the person's. False if no more of them can be used: the city keeps its shields.
     pub(crate) fn finish_ship_part(&mut self, rules: &Rules, civ: u8, group: usize) -> bool {
-        if self.ship_launched(civ) || !self.ship_has_room(civ, group) {
+        if self.leaves_the_race_out() || self.ship_launched(civ) || !self.ship_has_room(civ, group)
+        {
             return false;
         }
         self.ai_state.ships[usize::from(civ)].flags |= BEGUN;
@@ -291,6 +297,9 @@ impl WorldState {
 
     /// A computer's city has one ready, as a scenario's file may have it at work: a part too many is a part lost.
     pub(crate) fn finish_computers_part(&mut self, rules: &Rules, civ: u8, group: usize) {
+        if self.leaves_the_race_out() {
+            return;
+        }
         if let Some((_, true)) = self.computers_part(rules, civ, group) {
             self.launch_ship(civ);
             let arrival = self.ship(civ).arrival;
@@ -516,7 +525,7 @@ impl WorldState {
 
 const ALLIANCE: u32 = 8;
 /// The bit of [`WorldState::game_flags`] that leaves the race out.
-const NO_RACE: u16 = 0x80;
+pub(crate) const NO_RACE: u16 = 0x80;
 pub(crate) const APOLLO: usize = 25;
 /// Bits of the word `0x607640`.
 const RACE_IS_OVER: u16 = 2;

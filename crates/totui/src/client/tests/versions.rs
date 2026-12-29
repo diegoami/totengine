@@ -354,7 +354,7 @@ fn installed_events_are_read_as_the_original_does() {
         let mut c = client();
         c.pick_scenario(path).unwrap();
         button(&mut c, "Begin");
-        let bits = |text: &str| -> u32 {
+        let bits = |text: &str| -> u64 {
             let line = text.lines().find_map(|l| l.split_once(" corrections "));
             line.map_or(0, |(_, bits)| {
                 bits.split(' ').next().unwrap().parse().unwrap()

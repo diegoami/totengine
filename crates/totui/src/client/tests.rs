@@ -11925,6 +11925,45 @@ mod new_game {
         );
     }
 
+    /// The one custom feature that is here, off unless it is chosen for this game.
+    #[test]
+    fn a_game_can_leave_the_space_race_out() {
+        let f = Fixture::new();
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::Barbarians);
+        button(&mut c, "Bloodlust (No spaceships allowed): off");
+        assert_eq!(step(&c), Step::Barbarians);
+        // By key as well, and back.
+        let at = |c: &Client| {
+            let buttons = c.buttons();
+            buttons
+                .iter()
+                .position(|b| b.label.starts_with("Bloodlust"))
+                .unwrap()
+        };
+        c.focus_button = at(&c);
+        key(&mut c, "Enter");
+        assert!(c.buttons()[at(&c)].label.ends_with(": off"));
+        key(&mut c, "Enter");
+        c.focus_button = c
+            .buttons()
+            .iter()
+            .position(|b| b.label == "OK [Enter]")
+            .unwrap();
+        finish(&mut c);
+        assert!(setup_line(&c).ends_with(" race=0"), "{}", setup_line(&c));
+        ready(&mut c);
+        research(&mut c);
+        assert!(c
+            .action(Action::Ship)
+            .unwrap_err()
+            .contains("no space race"));
+        // The next game has the race again.
+        let mut c = open(&f, "New game");
+        finish(&mut c);
+        assert!(!setup_line(&c).contains("race"), "{}", setup_line(&c));
+    }
+
     /// The name box proposes the tribe's next name (#117, row 30); a game saved with it needs the same lists again,
     /// and says so. The setup screen's game has no tribes and proposes nothing.
     #[test]
@@ -12418,9 +12457,12 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         // has a type with the submarine's flag.
         const SHIPS_AS_ORIGINAL: u64 = 16777216;
         const MOOD_AS_ORIGINAL: u64 = 1073741824;
+        // Its file leaves the space race out, and only this keeps the parts out of its cities.
+        const SPACESHIP: u64 = 4294967296;
         let which = 7733277
             | SHIPS_AS_ORIGINAL
             | MOOD_AS_ORIGINAL
+            | SPACESHIP
             | engine::totpp::UNASKED
             | engine::totpp::SCENARIO_RULES
             | engine::totpp::SCENARIO_MOVEMENT;

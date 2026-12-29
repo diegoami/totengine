@@ -1,4 +1,5 @@
-//! The production chooser's ring, sales and airlift, on one map.
+//! The production chooser's ring, sales, airlift, and what a city fetches by its Transporter from another map
+//! (`tools/city_fetch_check.py`: 1,200 native contexts on three maps).
 //! Outputs describe effects for the caller to apply. Map lookups, stack
 //! accessors, movement and the eventual writes belong to the caller.
 
@@ -151,6 +152,8 @@ pub struct City<'a> {
     pub landmass: u8,
     pub policy: u8,
     pub foreign_neighbour: bool,
+    /// It lies on another map than the choosing city.
+    pub elsewhere: bool,
     pub stack: Option<SourceStack<'a>>,
 }
 
@@ -171,6 +174,8 @@ pub struct AirUnit {
     /// The movement allowance returned by `0x568da2`, before division by
     /// the movement multiplier.
     pub movement: i32,
+    /// On another map than the choosing city.
+    pub elsewhere: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -240,14 +245,24 @@ pub struct Airlift {
     pub notice: Option<AirliftNotice>,
 }
 
+/// The unit comes from the city on another map by the Transporters of both; nobody interrupts. Its movement is spent, and
+/// both cities are marked.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Fetched {
+    pub unit: usize,
+    pub source: usize,
+    pub destination: usize,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct PostDefenceEffects {
     pub sales: Vec<Sale>,
     pub treasury: i32,
     pub destination_buildings: u64,
     pub airlift: Option<Airlift>,
-    /// A single-map transporter scan visits slots but cannot move a unit.
+    /// The city has a Transporter that may work, and has looked at the cities of other maps.
     pub transporter_scanned: bool,
+    pub fetched: Option<Fetched>,
     /// The counter carried into scoring, which can read the referenced city's size.
     pub comparison_city_slot: usize,
 }
@@ -269,6 +284,7 @@ pub fn after_defence(
         destination_buildings: dest.buildings,
         airlift: None,
         transporter_scanned: false,
+        fetched: None,
         comparison_city_slot: input.comparison_city_slot,
     };
     if is_human(dest.owner, input.human_mask) {
@@ -291,7 +307,7 @@ pub fn after_defence(
         }
         if dest.buildings & TRANSPORTER != 0 && dest.flags & TRANSPORTER_USED == 0 {
             out.transporter_scanned = true;
-            out.comparison_city_slot = input.cities.len();
+            fetch(&input, dest, &mut out);
         }
     }
     Ok(out)
@@ -310,6 +326,7 @@ fn find_airlift(
             || city.owner != dest.owner
             || source == input.destination
             || city.buildings & AIRPORT == 0
+            || city.elsewhere
             || city.flags & AIRLIFT_USED != 0
             || city.foreign_neighbour
         {
@@ -344,6 +361,36 @@ fn find_airlift(
     }
 }
 
+/// `0x4805bf..0x480c63`: from the first city of the owner on another map that can spare one.
+fn fetch(input: &PostDefenceInputs<'_>, dest: &City<'_>, out: &mut PostDefenceEffects) {
+    let mut cities = input.cities.iter().enumerate();
+    let found = cities.find_map(|(source, city)| {
+        let ready = city.live
+            && city.elsewhere
+            && city.owner == dest.owner
+            && city.buildings & TRANSPORTER != 0
+            && city.flags & TRANSPORTER_USED == 0;
+        let stack = city.stack.filter(|_| ready)?;
+        let minimum = if city.policy == 4 { 2 } else { 3 };
+        let spares = (dest.policy != 1 || stack.defenders >= 2) && stack.units >= minimum;
+        spares.then_some((source, stack))
+    });
+    out.comparison_city_slot = found.map_or(input.cities.len(), |(source, _)| source);
+    // As with the airlift, a city without the wanted kind ends the search.
+    let Some((source, stack)) = found else {
+        return;
+    };
+    let wanted = |slot: &usize| {
+        let unit = input.units.get(*slot).and_then(|u| *u);
+        unit.is_some_and(|u| i16::from(u.role) == i16::from(dest.policy))
+    };
+    out.fetched = (stack.members.iter().copied().find(wanted)).map(|unit| Fetched {
+        unit,
+        source,
+        destination: input.destination,
+    });
+}
+
 fn intercept(
     input: &PostDefenceInputs<'_>,
     source: usize,
@@ -356,6 +403,7 @@ fn intercept(
     for (fighter, candidate) in input.units.iter().enumerate() {
         let Some(candidate) = candidate else { continue };
         if candidate.role != 3
+            || candidate.elsewhere
             || !is_human(candidate.owner, input.human_mask)
             || input.war_on_owner & (1 << candidate.owner) == 0
         {

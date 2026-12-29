@@ -89,6 +89,24 @@ impl WorldState {
         Ok(())
     }
 
+    /// A computer's city takes a unit out of another one ([`crate::original_production::effects::Fetched`]): its movement
+    /// is spent, its orders stay. A Go To names a place, not a map, and so leads to the place on the new one.
+    pub(crate) fn fetch_by_city(&mut self, unit: usize, source: usize, to: usize) {
+        let from = (self.units[unit].x, self.units[unit].y);
+        let at = (self.cities[to].x, self.cities[to].y);
+        for city in [source, to] {
+            self.cities[city].flags |= CITY_TRANSPORTED;
+        }
+        let map = crate::several_maps::map_of(at.1);
+        let u = &mut self.units[unit];
+        (u.moves_left, u.carrier) = (0, None);
+        let there = |y| crate::several_maps::row_on(map, crate::several_maps::without_map(y));
+        u.goto = u.goto.map(|(x, y)| (x, there(y)));
+        let civ = u.owner;
+        self.place_at_head(&[unit], at);
+        self.settle_tiles(from, at, civ);
+    }
+
     /// The marks of one turn that the owner's city pass clears.
     pub(crate) fn day_marks(&self) -> u32 {
         match self.map.maps() {

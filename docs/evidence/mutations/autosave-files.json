@@ -1,0 +1,6 @@
+[
+ ["the turn before is lost", "        fs::rename(&now, before).map_err(|e| e.to_string())?;", "        let _ = &before;"],
+ ["copies pile up", "            forget_snapshot(root, &gone);", "            let _ = gone;"],
+ ["a person's copy goes too", "if !list(root).iter().any(same) {", "if list(root).iter().any(same) || true {"],
+ ["the name's letters are not looked at", "game.chars().filter(plain).take(50).collect()", "game.chars().take(50).collect()"]
+]

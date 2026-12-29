@@ -1,0 +1,6 @@
+[
+ ["order restored goes with disorder", "CityTold::Restored => Some(ORDER),", "CityTold::Restored => Some(DISORDER),"],
+ ["the end of a celebration is always told", "CityTold::KingsDay | CityTold::KingsDayOver => Some(KINGS_DAY),", "CityTold::KingsDay => Some(KINGS_DAY),"],
+ ["what is off is told and the rest not", "bit(n).is_none_or(|bit| !self.report_is_off(bit))", "bit(n).is_none_or(|bit| self.report_is_off(bit))"],
+ ["the installation's words by our order", "native.get(usize::from(bit))", "native.get(usize::from(bit) / 2)"]
+]

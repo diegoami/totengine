@@ -500,6 +500,18 @@ when a later fix added breakages.
 | `barbarian-way.json` | `crates/engine/src/barbarian_unit.rs` | `barbarians_go` | 1 |
 | `barbarian-way-turn.json` | `crates/engine/src/barbarian_turn.rs` | `barbarians_go` | 1 |
 | `barbarian-way-lot.json` | `crates/engine/src/ai_map_way.rs` | `native_ai_map_way` | 1 |
+| `city-told.json` | `crates/engine/src/city_phase.rs` | `a_city_says` | 6 |
+| `city-told-words.json` | `crates/totui/src/client/news.rs` | `told` (`-p totui --lib`) | 4 |
+| `figures.json` | `crates/totui/src/client/figures.rs` | `facts` (`-p totui --lib`) | 7 |
+| `pedia-facts.json` | `crates/totui/src/client/facts.rs` | `facts` (`-p totui --lib`) | 4 |
+| `minister.json` | `crates/totui/src/client/minister.rs` | `valor` (`-p totui --lib`) | 4 |
+| `valor.json` | `crates/totui/src/client/valor.rs` | `valor` (`-p totui --lib`) | 5 |
+| `autosave.json` | `crates/totui/src/client/autosave.rs` | `reports_and_saves` (`-p totui --lib`) | 2 |
+| `autosave-files.json` | `crates/totui/src/client/storage.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
+| `city-reports.json` | `crates/totui/src/client/city_reports.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
+| `city-fetch.json` | `crates/engine/src/original_production/effects.rs` | `native_city_fetch` | 8 |
+| `city-fetch-world.json` | `crates/engine/src/native_ai/production/queries.rs` | `a_computers_city_fetches` | 1 |
+| `city-fetch-marks.json` | `crates/engine/src/city_transporter.rs` | `a_computers_city_fetches` | 1 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

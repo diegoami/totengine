@@ -1,0 +1,15 @@
+{
+ "source": "native probe",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "declaration": "A computer's city fetches a unit when it chooses what to build, on several maps: the sales, the airlift and the Transporter of the chooser 0x47e26b (0x47fc61..0x480c63), executed from the unpatched civ2.bak under Unicorn. The harness, the worlds and the format are those of tools/original_production_effects_check.py, whose worlds have one map. Here every city and unit but the choosing city has a map of its own among three, and the cities have Airports and Transporters (improvement 35) at random. Every callee runs, the gameplay generator too. The maps hold the same tiles. The vectors hold synthetic numbers only. CIVTOT_HOME=... python3 tools/city_fetch_check.py [--check]",
+ "contexts": 1200,
+ "seen": {
+  "airlifted": 35,
+  "an Airport on another map, no airlift": 832,
+  "both": 17,
+  "fetched": 288,
+  "scanned in vain": 372,
+  "shot down": 5
+ },
+ "vectors_sha256": "31a6d7b547204bbafe4fe0efde7abd01395c22ee4ff61f1f28fb185cc01dda36"
+}

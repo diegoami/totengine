@@ -94,7 +94,8 @@ fn replay_ring(label: &str, groups: &mut std::str::Split<'_, &str>) {
     );
 }
 
-fn replay_post(label: &str, groups: &mut std::str::Split<'_, &str>) {
+/// With `maps` the worlds have several, and the lines name them and what is fetched.
+fn replay_post(label: &str, groups: &mut std::str::Split<'_, &str>, maps: bool) {
     let mut args = Numbers::new(groups.next().unwrap());
     let mut city_data = Numbers::new(groups.next().unwrap());
     let mut units_data = Numbers::new(groups.next().unwrap());
@@ -110,6 +111,7 @@ fn replay_post(label: &str, groups: &mut std::str::Split<'_, &str>) {
             landmass: city_data.take(),
             policy: city_data.take(),
             foreign_neighbour: city_data.flag(),
+            elsewhere: maps && city_data.take::<u8>() != 0,
             stack: None,
         });
         let defenders = city_data.take::<i32>();
@@ -137,6 +139,7 @@ fn replay_post(label: &str, groups: &mut std::str::Split<'_, &str>) {
                 role: units_data.take(),
                 flags: units_data.take(),
                 movement: units_data.take(),
+                elsewhere: maps && units_data.take::<u8>() != 0,
             }));
             distance.push(
                 (0..ncity)
@@ -263,6 +266,18 @@ fn replay_post(label: &str, groups: &mut std::str::Split<'_, &str>) {
         expected_draws.len() as u64,
         "{label}: draw count"
     );
+    let mut other = || usize::try_from(expected.take::<i32>()).ok();
+    let (source, unit) = if maps {
+        (other(), other())
+    } else {
+        (None, None)
+    };
+    let fetched = source.zip(unit).map(|(source, unit)| Fetched {
+        unit,
+        source,
+        destination: 0,
+    });
+    assert_eq!(actual.fetched, fetched, "{label}: from another map");
     assert_eq!(rng.state(), expected.take(), "{label}: final RNG state");
     expected.done();
 }
@@ -281,7 +296,7 @@ fn native_production_effects_replay() {
                 count[0] += 1;
             }
             b'P' => {
-                replay_post(label, &mut groups);
+                replay_post(label, &mut groups, false);
                 count[1] += 1;
             }
             _ => panic!("unknown case {label}"),
@@ -289,6 +304,20 @@ fn native_production_effects_replay() {
         assert!(groups.next().is_none(), "{label}: trailing data");
     }
     assert_eq!(count, [512, 1024]);
+}
+
+#[test]
+fn native_city_fetch_vectors() {
+    let vectors = include_str!("../../../../../docs/evidence/city-fetch-vectors.txt");
+    let mut count = 0;
+    for line in vectors.lines().filter(|line| !line.starts_with('#')) {
+        let mut groups = line.split(" | ");
+        let label = groups.next().unwrap();
+        replay_post(label, &mut groups, true);
+        assert!(groups.next().is_none(), "{label}: trailing data");
+        count += 1;
+    }
+    assert_eq!(count, 1200);
 }
 
 #[test]

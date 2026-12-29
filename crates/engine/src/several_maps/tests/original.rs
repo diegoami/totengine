@@ -741,3 +741,103 @@ fn barbarians_go_to_another_map() {
     println!("{crossed} crossed, {stayed} stayed, {barred} barred");
     assert!(crossed > 5 && stayed > 20 && barred > 5);
 }
+
+/// A game of the original's AI on all maps, so many turns old.
+fn watched(seed: u64, turns: i16) -> Option<crate::human::HumanSession> {
+    let home = std::path::PathBuf::from(std::env::var_os("CIVTOT_HOME")?);
+    let read = |rel: &str| std::fs::read(home.join(rel)).ok();
+    let (Some(save), Some(rules)) = (read("Midgard/Midgard.SCN"), read("Midgard/Rules.txt")) else {
+        eprintln!("skipping: Midgard not installed");
+        return None;
+    };
+    let input = crate::human::ScenarioInput {
+        path: "Midgard/Midgard.SCN",
+        snapshot: &save,
+        rules: tot_kit::parse_rules(&String::from_utf8_lossy(&rules)),
+        events: None,
+    };
+    let bot = AiPolicy::OriginalUnits1;
+    let mut s =
+        crate::human::HumanSession::watch_on_all_maps(input, 1, bot, None, seed, 0).unwrap();
+    let last = s.view().observation.turn + turns;
+    while s.view().observation.turn < last && s.advance(256) > 0 {}
+    Some(s)
+}
+
+/// A computer's city with a Transporter that chooses what to build takes a unit out of one of its cities on another map,
+/// and none by air from there.
+#[test]
+fn a_computers_city_fetches_a_unit_from_another_map() {
+    use crate::city_transporter::{CITY_TRANSPORTED, TRANSPORTER};
+    let (mut fetched, mut alone, mut by_air) = (0, 0, 0);
+    for seed in [3, 4] {
+        let Some(mut s) = watched(seed, 25) else {
+            return;
+        };
+        let mut found = None;
+        s.edit_world_for_tests(|w, r| found = Some((w.clone(), r.clone())));
+        let (world, rules) = found.unwrap();
+        let live = |c: &crate::City| c.city_id != 0;
+        for city in (0..world.cities.len()).filter(|&c| live(&world.cities[c])) {
+            let owner = world.cities[city].owner & 15;
+            let here = world.cities[city].y;
+            let other = (world.cities.iter())
+                .position(|c| live(c) && c.owner & 15 != 0 && !same_map(c.y, here));
+            let Some(other) = other else { continue };
+            // The other city is the same civ's, with four units of every kind.
+            let mut w = world.clone();
+            let at = (w.cities[other].x, w.cities[other].y);
+            for u in &mut w.units {
+                u.id *= u32::from((u.x, u.y) != at);
+            }
+            w.cities[other].owner = owner;
+            for role in 0..5 {
+                let mut types = 0..rules.unit_names().len();
+                let kind = types.find(|&t| rules.unit_role(t) == Some(role)).unwrap();
+                for _ in 0..3 {
+                    w.spawn_unit(&rules, kind, owner as u8, at.0, at.1).unwrap();
+                }
+            }
+            let equip = |w: &mut WorldState, building: usize| {
+                for c in [city, other] {
+                    w.cities[c].buildings[building / 8] |= 1 << (building % 8);
+                    w.cities[c].flags &= !(CITY_TRANSPORTED | crate::airdrop::CITY_AIRLIFTED);
+                }
+            };
+            let there = |w: &WorldState| {
+                w.units
+                    .iter()
+                    .filter(|u| u.id != 0 && (u.x, u.y) == at)
+                    .count()
+            };
+            let ask = |w: &mut WorldState| {
+                let (before, at_home) = (there(w), (w.cities[city].x, w.cities[city].y));
+                w.ask_production_during(&rules, city, owner as u8);
+                let came = |u: &&crate::Unit| u.id != 0 && (u.x, u.y) == at_home;
+                (before - there(w), w.units.iter().filter(came).count())
+            };
+            let mut flown = w.clone();
+            equip(&mut flown, crate::airdrop::AIRPORT);
+            assert_eq!(ask(&mut flown).0, 0, "no airlift between maps");
+            by_air += 1;
+            let home = w
+                .units
+                .iter()
+                .filter(|u| u.id != 0 && (u.x, u.y) == (w.cities[city].x, w.cities[city].y));
+            let home = home.count();
+            equip(&mut w, TRANSPORTER);
+            let (left, now) = ask(&mut w);
+            let marks = [city, other].map(|c| w.cities[c].flags & CITY_TRANSPORTED != 0);
+            assert_eq!(marks, [left == 1; 2]);
+            assert_eq!(now, home + left);
+            if left == 0 {
+                alone += 1;
+                continue;
+            }
+            fetched += 1;
+            assert_eq!(ask(&mut w).0, 0, "one a turn");
+        }
+    }
+    println!("{fetched} fetched, {alone} not, {by_air} not by air");
+    assert!(fetched > 5 && by_air > 10);
+}

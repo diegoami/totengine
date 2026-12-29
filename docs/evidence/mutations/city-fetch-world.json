@@ -1,0 +1,7 @@
+[
+ [
+  "nobody is elsewhere",
+  "        let elsewhere = |y: u16| !crate::several_maps::same_map(y, here);",
+  "        let elsewhere = |y: u16| !crate::several_maps::same_map(y, y.max(here * 0));"
+ ]
+]

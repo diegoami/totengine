@@ -43,6 +43,7 @@ pub mod city_look;
 pub mod city_names;
 pub mod city_phase;
 pub mod city_production;
+pub mod city_told;
 pub mod city_transporter;
 pub mod civil_war;
 pub mod coast_goto;

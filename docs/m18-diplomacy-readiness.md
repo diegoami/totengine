@@ -7,7 +7,7 @@ scenario with a recorded contact at war. The source scenario can be loaded
 through experimental entry or through its engine checkpoint.
 
 Open **Known contacts** from Advisors or F3. Inspect the relationship, then
-select **Talk to civ 2** and **Review peace proposal**. Escape goes back to
+select **Talk** beside them and **Review peace proposal**. Escape goes back to
 topics. Save the proposal with **Save pending choice**, send it explicitly,
 then reload the pending checkpoint and send it again. Use **Return to
 contacts** to see the recorded relationship after the response. Perform the

@@ -25,4 +25,4 @@ Mutations: `spaceship.json` (filter `spaceship`): 8; `spaceship-game.json` (filt
 
 CHANGELOG: **Spaceships.** With the Apollo Program built, your cities can build structurals, components and modules; World > Spaceship shows the ship's figures and launches it, and the first to reach Alpha Centauri ends the game. In The Lost Colony, Necrociv, El Aurens and Midgard the arrival does what their authors wrote. The computer players do not build ships yet. Games already begun go on as they were.
 docs/evidence/README.md: `tools/spaceship_check.py`, `docs/evidence/spaceship.json`, `docs/evidence/spaceship-vectors.txt`: the original's spaceship, routine by routine.
-Changed pinned files: `crates/tot-kit/src/sav.rs`, `crates/tot-kit/src/lib.rs`, `crates/engine/src/scenario.rs`.
+Changed pinned files: `crates/tot-kit/src/sav.rs`, `crates/engine/src/`: `events.rs`, `player.rs`, `human.rs`, `human/checkpoint.rs`, `lib.rs`, `scenario.rs`, `movement.rs`; `crates/totui/src/client/`: `mod.rs`, `chrome.rs`.

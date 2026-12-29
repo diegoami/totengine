@@ -16,8 +16,8 @@ You lead the work of **winning the scenarios of ToTEngine** and have helpers (su
    If that folder is not there, ask me where it is. Check which scenarios lie under `$CIVTOT_HOME` and tell me which of those you need are missing, with the source that `docs/scenarios.md` gives. Do not download anything without my yes.
 3. Build and try the seat:
    `cargo build --release -p totui --example seat --example arena --bin totplay`
-   `python3 tools/player/seat.py replay docs/play/falklands/program-seed1001.orders`
-   It has to end in a decisive victory on the recorded board. If it does not, stop and tell me.
+   `python3 tools/player/seat.py replay docs/play/rome/program-seed4021.orders`
+   This is West Rome's win, a game of some minutes. It has to end in a decisive victory on the recorded board. If it does not, stop and tell me.
 4. Tell me in ten lines what you found, how many cores the machine has, and how you divide the work. Then begin without waiting.
 
 **The first work, one helper each, as many at once as the machine bears.** A judged series and the count want the machine for themselves; playing by hand costs little. Begin with A and B; C when a helper is free.

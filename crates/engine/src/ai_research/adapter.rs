@@ -15,11 +15,13 @@ impl ValueRules {
     /// Unused advance/unit slots are disabled. Original text annotations after
     /// the fixed unit/wonder tables do not become extra definitions.
     pub fn from_rules(rules: &Rules) -> Result<Self, String> {
+        let advances = rules.advances().max(tot_kit::ADVANCE_IDS.len());
         let techs = rules.section("CIVILIZE").ok_or("missing CIVILIZE")?;
         if techs.rows.is_empty() {
             return Err("research scoring requires advances".into());
         }
-        let reference = |raw: Option<&str>| -> Result<i8, String> {
+        let full = techs.rows.len() >= tot_kit::ADVANCE_IDS.len();
+        let reference = |raw: Option<&str>| -> Result<i16, String> {
             match raw.map(str::trim) {
                 Some(raw) if raw.eq_ignore_ascii_case("nil") => Ok(-1),
                 Some(raw) if raw.eq_ignore_ascii_case("no") => Ok(-2),
@@ -27,26 +29,31 @@ impl ValueRules {
                 // fixed slot identifiers exactly, not the row comments
                 // (Roman Civil Wars writes `; Mat;50`, AE 1200 BC
                 // `; AFl Advanced Flight`): tot_kit::Rules::advance_slot.
+                // A name that none has is -3 and counts as known (`0x49c820`).
+                Some(abbrev) if full => Ok(rules.advance_slot(abbrev).map_or(-3, |id| id as i16)),
                 Some(abbrev) => rules
                     .advance_slot(abbrev)
-                    .and_then(|id| i8::try_from(id).ok())
+                    .map(|id| id as i16)
                     .ok_or_else(|| format!("unresolved research scoring reference: {abbrev}")),
                 None => Err("missing research scoring reference".into()),
             }
         };
         let mut result = Self {
-            advances: [AdvanceValue {
-                base: 0,
-                modifier: 0,
-                prerequisites: [-2; 2],
-            }; 100],
+            advances: vec![
+                AdvanceValue {
+                    base: 0,
+                    modifier: 0,
+                    prerequisites: [-2; 2],
+                };
+                advances
+            ],
             unit_prerequisites: [-2; 80],
             improvement_prerequisites: [-2; 68],
             wonder_expiry: [-1; 28],
             growth_limits: [0; 2],
         };
-        // The original has 100 advances; a file may have a row more (Lost Colony).
-        for (id, row) in techs.rows.iter().take(100).enumerate() {
+        // A file may have more rows than advances (Lost Colony).
+        for (id, row) in techs.rows.iter().take(advances).enumerate() {
             let number = |field: usize| {
                 row.get(field)
                     .and_then(|n| n.trim().parse::<i8>().ok())
@@ -266,7 +273,7 @@ impl WorldState {
         &self,
         rules: &Rules,
         civ: u8,
-    ) -> Result<[Candidate; 100], String> {
+    ) -> Result<Vec<Candidate>, String> {
         self.research_candidates(rules, civ, None)
     }
 
@@ -275,12 +282,12 @@ impl WorldState {
         rules: &Rules,
         civ: u8,
         ships: Option<i16>,
-    ) -> Result<[Candidate; 100], String> {
+    ) -> Result<Vec<Candidate>, String> {
         let tables = ValueRules::from_rules(rules)?;
         let mut context = ValueContext::from_world(self, rules, civ)?;
         context.sea_units = ships.unwrap_or(context.sea_units);
         if let Some(groups) = rules.section("CIVILIZE2") {
-            for row in groups.rows.iter().take(100) {
+            for row in groups.rows.iter().take(tables.advances.len()) {
                 let group = row
                     .first()
                     .and_then(|n| n.trim().parse::<i32>().ok())
@@ -290,10 +297,11 @@ impl WorldState {
                 }
             }
         }
-        Ok(std::array::from_fn(|id| {
+        let count = tables.advances.len().min(self.advances(rules).max(100));
+        let candidate = |id: usize| {
             let tech = tables.advances[id];
             Candidate {
-                eligible: !context.knows(id as i8, civ as usize)
+                eligible: !context.knows(id as i16, civ as usize)
                     && tech
                         .prerequisites
                         .iter()
@@ -301,6 +309,7 @@ impl WorldState {
                     && self.tech_group_flag(rules, civ, id) == 0,
                 value: value(&tables, &context, id).expect("validated scoring context"),
             }
-        }))
+        };
+        Ok((0..count).map(candidate).collect())
     }
 }

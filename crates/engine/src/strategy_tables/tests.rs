@@ -144,7 +144,7 @@ fn case(base: &WorldState, f: &[&str]) -> Case {
     for (k, v) in nums(f[8]).into_iter().enumerate() {
         w.governments[k] = v as u8;
     }
-    w.techs = [[0; 13]; 8];
+    w.techs = [[0; 32]; 8];
     for t in list(f[9], ',') {
         let (at, v) = t.split_once('=').unwrap();
         let (k, i) = at.split_once(':').unwrap();

@@ -278,7 +278,8 @@ pub(in crate::original_production) fn native_row_with(
         kind: notes.number(),
         landmass: notes.number(),
     });
-    let advance_knowers = rows.next().unwrap().array();
+    let original: [u8; 100] = rows.next().unwrap().array();
+    let advance_knowers = std::array::from_fn(|i| original.get(i).copied().unwrap_or(0));
     let baseline = situation::Inputs {
         scope: Scope::default(),
         cities: &city_rows,
@@ -413,7 +414,7 @@ pub(in crate::original_production) fn native_row_with(
         rules
     });
     let mut queues = rows.next().unwrap();
-    let owner_advances = queues.array();
+    let owner_advances = crate::tests_support::known(&queues.array::<u8, 13>());
     let queued = native_rows(0, |_| queues.number());
     let mut ring = rows.next().unwrap();
     let nearest_port_distance = ring.number();

@@ -154,7 +154,7 @@ mod tests {
         w.corrections |= corrections;
         let city = w.cities.iter().position(|c| c.city_id != 0).unwrap();
         w.wonders[APOLLO] = city as i16;
-        w.techs = [[0xff; 13]; 8];
+        w.techs = [[0xff; 32]; 8];
         c
     }
 
@@ -291,7 +291,7 @@ mod tests {
         assert!(w.fears_the_space_race(&rules, civ));
         // Nothing is left to learn.
         assert!(!w.hurries_to_space(&rules, civ));
-        w.techs[usize::from(civ)] = [0; 13];
+        w.techs[usize::from(civ)] = [0; 32];
         let known = (36..=38).all(|row| w.knows(&rules, civ, rules.improvement_prereq_raw(row)));
         assert!(!known && w.hurries_to_space(&rules, civ));
         w.difficulty = 1;
@@ -316,7 +316,7 @@ mod tests {
         w.cities[city].flags = 0;
         w.cities[city].shield_box = 1;
         w.treasury[usize::from(civ)] = 1900;
-        w.techs[usize::from(person)] = [0; 13];
+        w.techs[usize::from(person)] = [0; 32];
         let rows = 100;
         let paid = |w: &WorldState| {
             let mut w = w.clone();
@@ -326,10 +326,10 @@ mod tests {
             bought.map(|p| i32::from(p.stock) - 1)
         };
         assert_eq!(paid(w), Some(1900 >> 7));
-        w.techs[usize::from(person)] = [0xff; 13];
+        w.techs[usize::from(person)] = [0xff; 32];
         assert_eq!(paid(w), Some(2 * (1900 >> 7)));
         w.ai_state.ships[usize::from(person)].flags = 0;
-        w.techs[usize::from(person)] = [0; 13];
+        w.techs[usize::from(person)] = [0; 32];
         assert_eq!(paid(w), Some(0));
         w.corrections &= !COMPUTERS_SHIPS;
         assert_eq!(paid(w), None);
@@ -343,7 +343,7 @@ mod tests {
         let w = &mut c.game.world;
         let (_, civ, person) = with_a_person(w);
         // Far behind the leading person, which leaves the liking as it is.
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         w.research_settings.reference_civ = person;
         w.ai_state.power_ranks = std::array::from_fn(|c| u8::from(c == usize::from(person)) * 7);
         w.research[usize::from(person)].acquired = 90;

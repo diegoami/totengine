@@ -861,6 +861,12 @@ research dearer, spearmen that are strong against riders stay so when the riders
 ship disbanded at sea takes only its own cargo along. The box also names what the scenario asks for and
 ToTEngine does not do yet. A saved game goes on as it began.
 
+A scenario made for ToTPP may have more than 100 advances, up to 253. New games
+have them all: you can learn, trade, steal and set them as a goal, and the
+computer players learn them too. This does not depend on the choice above. As
+with ToTPP, a spy who takes an advance at random finds only the first 100; one
+who chooses from the list can take any.
+
 ### Each civilization's own version
 
 The Fall of Rome comes with a file for each civilization in its `SCN` folder,

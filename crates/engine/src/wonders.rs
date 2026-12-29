@@ -186,7 +186,7 @@ mod tests {
             }
             let rules = tot_kit::parse_rules(&text);
             let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
-            w.techs = [[0; 13]; 8];
+            w.techs = [[0; 32]; 8];
             w.wonders = [-1; 28];
             if v[0] != 0 {
                 w.wonders[14] = 0;
@@ -353,7 +353,7 @@ mod tests {
     fn darwin_grants_target_and_waits_for_next_player_choice() {
         let rules = rules();
         let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         w.research[1].target = 0;
         w.research[1].progress = 5;
         w.wonder_completed(&rules, 1, 18);
@@ -381,7 +381,7 @@ mod tests {
         let rules = tot_kit::parse_rules("@CIVILIZE\nOne,1,0,nil,nil,0,0 ; One\n@ENDWONDER\nOne\n");
         let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
         w.wonders = [-1; 28];
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         w.wonders[0] = 1;
         w.cities[1].city_id = 1;
         assert_eq!(w.active_wonder_city(&rules, 0), Some(1));
@@ -399,7 +399,7 @@ mod tests {
         let technologies = "@CIVILIZE\nOne,1,0,nil,nil,0,0 ; One\nTwo,1,0,nil,nil,0,0 ; Two\n";
         let mut rules = tot_kit::parse_rules(&format!("{technologies}@ENDWONDER\nOne\n"));
         let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         w.wonders[0] = 1;
         w.cities[1].city_id = 1;
         let event_file = tot_kit::parse_events(

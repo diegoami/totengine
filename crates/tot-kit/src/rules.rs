@@ -118,6 +118,20 @@ pub const ADVANCE_IDS: [&str; 100] = [
     "X3", "X4", "X5", "X6", "X7",
 ];
 
+/// The most advances ToTPP's patch "Extra techs" allows (`TOTPP.dll` 0.18.4, `0x1001b152`).
+pub const MOST_ADVANCES: usize = 253;
+
+/// The advances somebody knows, a bit each: room for [`MOST_ADVANCES`], as ToTPP keeps them.
+pub type KnownAdvances = [u8; 32];
+
+/// The identifier of an advance's slot: the original's own, and ToTPP's `X64`, `X65` and so on, in hexadecimal.
+pub fn advance_id(slot: usize) -> String {
+    match ADVANCE_IDS.get(slot) {
+        Some(id) => (*id).into(),
+        None => format!("X{slot:X}"),
+    }
+}
+
 /// One scientific advance (`@CIVILIZE` row, T1-5). Prerequisites are the
 /// three-letter abbreviations exactly as written in the file; resolve
 /// them via [`Rules::tech_defs`] (abbrev → index).
@@ -663,19 +677,34 @@ impl Rules {
     /// `no` are not slots (the resolver returns -1 / -2 for them) and an
     /// unknown name is `None` (the original keeps -3 and reports it).
     ///
-    /// The original always reads exactly 100 `@CIVILIZE` rows (`0x412f9c`).
+    /// The original always reads exactly 100 `@CIVILIZE` rows (`0x412f9c`), with ToTPP as many as [`Self::advances`].
     /// A shorter section is not a game file (engine fixtures); its row
     /// comments are matched instead, ignoring case and a leading `*`.
     pub fn advance_slot(&self, raw: &str) -> Option<usize> {
         let raw = raw.trim();
         let s = self.section("CIVILIZE")?;
         if s.rows.len() >= 100 {
-            return ADVANCE_IDS.iter().position(|id| *id == raw);
+            return (0..self.advances()).find(|&slot| match ADVANCE_IDS.get(slot) {
+                Some(id) => *id == raw,
+                None => advance_id(slot) == raw,
+            });
         }
         s.comments
             .iter()
             .take(s.rows.len())
             .position(|c| c.trim().trim_start_matches('*').eq_ignore_ascii_case(raw))
+    }
+
+    /// How many advances there are: the original's 100, whatever rows follow, or as many as `NumberOfTechs` in ToTPP's
+    /// `@COSMIC2` asks for. The rows there are, for the short tables of engine fixtures.
+    pub fn advances(&self) -> usize {
+        let rows = self.section("CIVILIZE").map_or(0, |s| s.rows.len());
+        if rows < ADVANCE_IDS.len() {
+            return rows;
+        }
+        let asked = self.cosmic2("NumberOfTechs").unwrap_or(0);
+        let asked = asked.clamp(ADVANCE_IDS.len() as i64, MOST_ADVANCES as i64);
+        rows.min(asked as usize)
     }
 
     pub fn tech_defs(&self) -> Vec<TechDef> {
@@ -726,10 +755,9 @@ impl Rules {
         let fixed = advances.rows.len() >= ADVANCE_IDS.len();
         // Match the research tree's lookup, including its filtered tech rows
         // and its use of row comments for short, synthetic rules.
-        let ids: Vec<_> = if fixed {
-            ADVANCE_IDS
-                .into_iter()
-                .take(tech_rows(advances).count())
+        let ids: Vec<String> = if fixed {
+            (0..tech_rows(advances).count().min(self.advances()))
+                .map(advance_id)
                 .collect()
         } else {
             tech_rows(advances)
@@ -740,6 +768,7 @@ impl Rules {
                         .map_or("", String::as_str)
                         .trim()
                         .trim_start_matches('*')
+                        .to_string()
                 })
                 .collect()
         };
@@ -1041,6 +1070,55 @@ mod tests {
         let rows = [48, 48, 42, 33];
         let grounds: Vec<_> = (0..4).map(|m| maps.grounds_in(rows[m], m)).collect();
         assert_eq!(grounds, [16, 16, 14, 11]);
+    }
+
+    /// ToTPP's `NumberOfTechs` and the names of the further slots, by the original's look-up with its patch
+    /// (`tools/totpp_techs_check.py`).
+    #[test]
+    fn further_advances_have_names_in_hexadecimal() {
+        let table = |rows: usize, asked: &str| {
+            let rows: String = (0..rows)
+                .map(|i| format!("A{i}, 1, 1, nil, nil, 0, 0\r\n"))
+                .collect();
+            parse_rules(&format!(
+                "@CIVILIZE\r\n{rows}\r\n@ENDWONDER\r\nX9F,\r\nX68,\r\n@COSMIC2\r\n{asked}\r\n"
+            ))
+        };
+        let native = include_str!("../../../docs/evidence/totpp-techs.json");
+        let mut seen = 0;
+        for part in native.split("\"held\": ").skip(1) {
+            let held: usize = part.split(',').next().unwrap().parse().unwrap();
+            let rules = table(253, &format!("NumberOfTechs, {held}"));
+            assert_eq!(rules.advances(), held);
+            let names = part
+                .split("\"names\": {")
+                .nth(1)
+                .unwrap()
+                .split('}')
+                .next()
+                .unwrap();
+            for line in names.split(',') {
+                let (name, slot) = line.split_once(':').unwrap();
+                let slot: i32 = slot.trim().parse().unwrap();
+                let ours = rules.advance_slot(name.trim().trim_matches('"'));
+                assert_eq!(ours, usize::try_from(slot).ok(), "{held} {name}");
+                seen += 1;
+            }
+            let ends = [159, 104].map(|slot| (slot < held).then_some(slot));
+            assert_eq!([0, 1].map(|w| rules.wonder_expiry(w)), ends);
+        }
+        assert_eq!(seen, 8 * 13);
+        for (rows, asked, count) in [
+            (253, "", 100),
+            (101, "", 100),
+            (253, "NumberOfTechs, 999", 253),
+            (253, "NumberOfTechs, 5", 100),
+            (120, "numberoftechs, 160", 120),
+            (40, "NumberOfTechs, 160", 40),
+        ] {
+            assert_eq!(table(rows, asked).advances(), count, "{rows} {asked}");
+        }
+        assert_eq!([99, 100, 252].map(advance_id), ["X7", "X64", "XFC"]);
     }
 
     #[test]

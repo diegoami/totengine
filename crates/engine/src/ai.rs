@@ -874,9 +874,9 @@ impl BuiltInAi {
         if leaders.len() != 21 {
             return Err("built-in AI requires 21 leaders".into());
         }
-        let mut groups = vec![-1; 100];
+        let mut groups = vec![-1; tables.advances.len()];
         if let Some(s) = rules.section("CIVILIZE2") {
-            for (i, row) in s.rows.iter().take(100).enumerate() {
+            for (i, row) in s.rows.iter().take(groups.len()).enumerate() {
                 groups[i] = row
                     .first()
                     .and_then(|n| n.parse::<i8>().ok())
@@ -999,12 +999,13 @@ impl BuiltInAi {
         };
         state.acquired[obs.civ as usize] =
             obs.techs.iter().map(|b| b.count_ones()).sum::<u32>() as u8;
-        let candidates = std::array::from_fn(|id| Candidate {
+        let candidate = |id: usize| Candidate {
             eligible: obs.research.available.contains(&id)
                 && (self.groups[id] < 0
                     || self.leader_groups[leader][self.groups[id] as usize] == 0),
             value: value(&self.tables, &state, id).unwrap_or(1),
-        });
+        };
+        let candidates: Vec<_> = (0..self.groups.len()).map(candidate).collect();
         choose(
             &candidates,
             Context {

@@ -117,7 +117,7 @@ fn replay(line: &str) {
     });
     notes.finish();
     let mut advances = row();
-    let advance_knowers = std::array::from_fn(|_| advances.take());
+    let advance_knowers = std::array::from_fn(|i| if i < 100 { advances.take() } else { 0 });
     advances.finish();
     let situation = Situation::new(Inputs {
         scope: Scope::default(),

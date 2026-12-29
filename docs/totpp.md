@@ -58,6 +58,7 @@ Sorted by their files (rows of `@COSMIC2`, the format number, grounds and unit t
 | `BarbUnitSupport`, `BarbResearch` | 1: barbarian units may have a home; barbarians may own advances; 0 | no, no scenario here has them |
 | `PlayableTribes`, `PlayableDifficulties` | bits of the civs and difficulties that a person is offered; all | the start box tells whom the author meant, and offers all |
 | `NumberOfUnitTypes`, `NumberOfTerrainTypes` | up to 189 types, up to 16 grounds a map; 80, 11 | the tables are read as long as they are |
+| `NumberOfTechs` | 100 to 253 advances, from as many rows of `@CIVILIZE` and `@CIVILIZE2`; those from the 101st are called `X64`, `X65` and so on, the slot in hexadecimal; 100 | yes, native, in every new game (correction 17179869184), whatever the choice at the start; Lua not yet |
 | `UnitShieldColor`, `MountainHeight`, `CitySpritesPerMap`, `CitySpritesPerTribe`, `NumberOfStaticUnitSprites`, `NumberOfAnimatedUnitSprites`, `NumberOfAnimatedResources` | pictures | no |
 | `EventHeapSize` | room for events | needless |
 

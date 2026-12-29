@@ -383,7 +383,7 @@ fn a_tile_the_pass_empties_stays_empty() {
 fn the_pass_changes_the_government_and_defers_production_without_a_city_cache() {
     let (mut w, rules) = stage(&[(GUARD, 2, 20, 10), (WALL, 3, 34, 20)]);
     city_at(&mut w, (20, 10), 2);
-    w.techs[2] = [0xff; 13];
+    w.techs[2] = [0xff; 32];
     w.governments[2] = 1;
     let item = w.cities[0].building;
     w.begin_native_units(&rules, 3);

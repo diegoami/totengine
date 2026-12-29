@@ -1031,13 +1031,13 @@ impl WorldState {
     }
 
     pub fn script_give_advance(&mut self, rules: &Rules, civ: u8, advance: usize) {
-        if civ < 8 && advance < 100 && self.ai_state.alive_mask >> civ & 1 != 0 {
+        if civ < 8 && advance < self.advances(rules) && self.ai_state.alive_mask >> civ & 1 != 0 {
             self.grant_advance_with_rules(rules, civ, advance);
         }
     }
 
     pub fn script_take_advance(&mut self, rules: &Rules, civ: u8, advance: usize, collapse: bool) {
-        if civ < 8 && advance < 100 && self.ai_state.alive_mask >> civ & 1 != 0 {
+        if civ < 8 && advance < self.advances(rules) && self.ai_state.alive_mask >> civ & 1 != 0 {
             self.lose_advance(rules, civ, advance, collapse);
         }
     }

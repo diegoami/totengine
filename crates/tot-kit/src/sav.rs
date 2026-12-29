@@ -31,6 +31,8 @@
 
 use std::fmt;
 
+use crate::KnownAdvances;
+
 pub const MAGIC: &[u8; 8] = b"CIVILIZE";
 
 /// Walk error — no panics on malformed input, ever.
@@ -872,7 +874,9 @@ pub struct SaveFile {
     pub name_counters: [u8; 21],
     /// Known advances per civ: the bitfield @96 of each civ block (RAM
     /// `0x5f6900`, `0x49c820`), bit n = advance n.
-    pub techs: [[u8; 13]; 8],
+    ///
+    /// In a file of ToTPP's with more than 100 advances they are those of its section `TECH`.
+    pub techs: [KnownAdvances; 8],
     pub transporter_count: u32,
     /// The transporters' records, 14 bytes each (issue #49).
     pub transporters: Vec<[u8; 14]>,
@@ -917,6 +921,29 @@ fn unit_transports(data: &[u8]) -> Vec<[u16; 4]> {
         .then(|| named.filter_map(|(at, _)| section(at)).next_back())
         .flatten();
     read(all.unwrap_or(table))
+}
+
+/// The known advances in ToTPP's section `TECH`, framed as `UNIT` is and written only with more than 100 advances: their
+/// number, 32 bytes a civ, and two bytes an advance, who found it first and who knows it (`0x1001b088` of `TOTPP.dll`
+/// 0.18.4). It takes the place of the 13 bytes a civ in the old part of the file (`0x1001afc8`).
+fn further_advances(data: &[u8]) -> Option<[KnownAdvances; 8]> {
+    if data.get(10) != Some(&0x33) {
+        return None;
+    }
+    let tail = data.get(OFF_TRANSPORTERS..)?;
+    let word = |at: usize| Some(u32::from_le_bytes(tail.get(at..at + 4)?.try_into().ok()?));
+    let section = |at: usize| {
+        let (length, count) = (word(at.checked_sub(4)?)?, word(at + 4)?);
+        let whole =
+            (101..=crate::MOST_ADVANCES as u32).contains(&count) && length == 260 + 2 * count;
+        let known = tail
+            .get(at + 8..at + 8 + length as usize - 4)?
+            .as_chunks::<32>()
+            .0;
+        whole.then(|| std::array::from_fn(|civ| known[civ]))
+    };
+    let named = (tail.windows(4).enumerate()).filter(|(_, name)| name == b"TECH");
+    named.filter_map(|(at, _)| section(at)).next_back()
 }
 
 /// Fixed offsets proven by the walker arithmetic (`assert pos == 12+1238`).
@@ -1049,7 +1076,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
     let mut science_rates = [0u8; 8];
     let mut tax_rates = [0u8; 8];
     let mut diplomacy = [[0u32; 8]; 8];
-    let mut techs = [[0u8; 13]; 8];
+    let mut techs = [[0u8; 32]; 8];
     let mut research = [ResearchState::default(); 8];
     for c in 0..8 {
         let b = OFF_CIV_PROPS + CIV_PROPS_STRIDE * c;
@@ -1080,7 +1107,10 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
             future: block[25],
             adjustment: block[26],
         };
-        techs[c].copy_from_slice(&block[96..109]);
+        techs[c][..13].copy_from_slice(&block[96..109]);
+    }
+    if let Some(more) = further_advances(data) {
+        techs = more;
     }
     let mut treasury = [0i32; 8];
     for (c, t) in treasury.iter_mut().enumerate() {
@@ -1668,6 +1698,44 @@ mod tests {
         let mut older = whole;
         older[10] = 0x32;
         assert_eq!(read(&older), some);
+    }
+
+    /// The section is the library's own (`tools/totpp_techs_check.py`): civ 2 knows 7, 35, 99, 104, 159, 200 and 252.
+    #[test]
+    fn the_further_advances_are_read() {
+        let native = include_str!("../../../docs/evidence/totpp-techs.json");
+        let hex = native
+            .split("\"section\": \"")
+            .nth(1)
+            .unwrap()
+            .split('"')
+            .next()
+            .unwrap();
+        let body: Vec<u8> = (0..hex.len() / 2)
+            .map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap())
+            .collect();
+        assert_eq!(body.len(), 260 + 2 * 160);
+        let mut d = framed(0x33, 1, 0, 0);
+        d[OFF_CIV_PROPS + 2 * CIV_PROPS_STRIDE + 96] = 0xff;
+        let read = |d: &[u8]| {
+            let known = parse_sav(d).unwrap().techs;
+            let bits = |c: usize| (0..256).filter(move |a| known[c][a / 8] >> (a % 8) & 1 != 0);
+            (bits(1).count(), bits(2).collect::<Vec<_>>())
+        };
+        let old = (0, (0..8).collect::<Vec<_>>());
+        assert_eq!(read(&d), old);
+        let with = |length: u32, name: &[u8], body: &[u8]| {
+            [&d[..], b"TECHNICS", &length.to_le_bytes(), name, body].concat()
+        };
+        let whole = with(580, b"TECH", &body);
+        assert_eq!(read(&whole), (0, vec![7, 35, 99, 104, 159, 200, 252]));
+        for length in [0, 3, 579, u32::MAX] {
+            assert_eq!(read(&with(length, b"TECH", &body)), old);
+        }
+        assert_eq!(read(&whole[..whole.len() - 1]), old);
+        let mut older = whole;
+        older[10] = 0x32;
+        assert_eq!(read(&older), old);
     }
 
     /// Where the first map begins in a file of [`framed`] without transporters.

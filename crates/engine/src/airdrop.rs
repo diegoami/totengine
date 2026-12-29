@@ -744,7 +744,7 @@ mod tests {
             other_seeds: Vec::new(),
         };
         (w.difficulty, w.human_mask, w.game_flags) = (difficulty, humans, 0x10);
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         w.diplomacy = [[0; 8]; 8];
         for t in list(f[8]) {
             let (pair, word) = t.split_once(':').unwrap();

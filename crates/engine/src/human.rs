@@ -4165,6 +4165,11 @@ impl HumanSession {
                 }
                 self.game.correct(self.human, which)?;
                 self.seat_players_anew()?;
+                // The first question was put before; now there are more advances to choose from.
+                let more = which & crate::research::MORE_ADVANCES != 0;
+                if more && matches!(self.decision, Some(Decision::Research { .. })) {
+                    self.decision = None;
+                }
             }
             Command::CityNames { lists } => {
                 if crate::city_names::mark(&self.game.rules) != Some(lists) {
@@ -4670,6 +4675,8 @@ pub use foreign::{ForeignCity, ForeignCiv, ForeignReport, Intelligence};
 pub use seen::Seen;
 use seen::Sights;
 
+#[cfg(test)]
+mod advance_tests;
 mod dispatch;
 #[cfg(test)]
 mod ship_tests;

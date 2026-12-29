@@ -78,7 +78,7 @@ fn a_destroyed_tribe_is_restarted_in_its_slot() {
     g.world.treasury[2] = 90;
     g.world.governments[2] = 4;
     g.world.research[2].progress = 17;
-    g.world.techs[2] = [0xff; 13];
+    g.world.techs[2] = [0xff; 32];
     g.world.free_research[2] = 5;
     g.world.ai_state.city_landmasses[2][3] = 1;
     g.world.ai_state.landmass_flags[2][3] = 1;
@@ -116,7 +116,7 @@ fn a_destroyed_tribe_is_restarted_in_its_slot() {
         ..Default::default()
     };
     assert_eq!(g.world.research[2], record);
-    assert_eq!(g.world.techs[2], [0; 13]);
+    assert_eq!(g.world.techs[2], [0; 32]);
     assert_eq!(g.world.free_research[2], 0);
     assert_eq!(g.world.ai_state.city_landmasses[2], [0; 256]);
     assert_eq!(g.world.ai_state.landmass_flags[2], [0; 256]);

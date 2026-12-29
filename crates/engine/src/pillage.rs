@@ -909,7 +909,7 @@ mod tests {
             other_seeds: Vec::new(),
         };
         (w.human_mask, w.game_flags) = (number(f[8]) as u8, 0x10);
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         w.diplomacy = [[0; 8]; 8];
         for t in list(f[10]) {
             let (pair, word) = t.split_once(':').unwrap();

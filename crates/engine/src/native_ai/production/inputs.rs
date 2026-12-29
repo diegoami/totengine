@@ -26,7 +26,7 @@ pub(in crate::native_ai) struct Facts {
     census_types: [UnitType; UNIT_TYPES],
     eligibility_types: [eligibility::UnitRule; UNIT_TYPES],
     score_types: [units::UnitRule; UNIT_TYPES],
-    item_advances: [i8; ITEM_COUNT],
+    item_advances: [i16; ITEM_COUNT],
     wonder_places: [i16; WONDERS],
     wonder_obsolete: [bool; WONDERS],
     wonders: [situation::Wonder; WONDERS],
@@ -43,7 +43,7 @@ pub(in crate::native_ai) struct Facts {
     leader: wonders::Leader,
     civs: [chooser::Civ; 8],
     landmass: chooser::Landmass,
-    owner_advances: [u8; 13],
+    owner_advances: tot_kit::KnownAdvances,
     active_unit_counts: [[u8; UNIT_TYPES]; 8],
     owner_treaty_tail_attitude: u8,
     owner_treaties: [u32; 8],
@@ -109,10 +109,17 @@ impl Facts {
         .ok()
         .and_then(NonZeroU8::new)
         .ok_or(chooser::Error::InvalidFacts)?;
+        // The original keeps -3 for the name of no advance; older games took it for `no`.
+        let unknown = match world.corrections & crate::research::MORE_ADVANCES {
+            0 => -2,
+            _ => -3,
+        };
         let lookup = |raw: &str| match raw.trim() {
             "nil" => -1,
             "no" => -2,
-            raw => rules.advance_slot(raw).map_or(-2, |advance| advance as i8),
+            raw => rules
+                .advance_slot(raw)
+                .map_or(unknown, |advance| advance as i16),
         };
         let mut census_types = [UnitType::default(); UNIT_TYPES];
         let mut eligibility_types = [eligibility::UnitRule::default(); UNIT_TYPES];
@@ -136,7 +143,10 @@ impl Facts {
                 firepower: signed_byte(rules.unit_firepower(kind)),
                 flags: rules.unit_flags(kind).unwrap_or_default() as u16,
             };
-            let prerequisite = rules.unit_prereq_raw(kind).map_or(-1, lookup);
+            let prerequisite = match rules.unit_prereq_raw(kind).map_or(-1, lookup) {
+                -3 if world.units_of_nobodys_advance(rules) => -1,
+                prerequisite => prerequisite,
+            };
             let obsolete = rules.unit_until_raw(kind).map_or(-1, lookup);
             let civ_mask = rules.unit_civ_mask(kind);
             let forbidden_maps = rules

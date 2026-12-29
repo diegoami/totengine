@@ -89,7 +89,7 @@ fn world(base: &WorldState, f: &Fields) -> WorldState {
     let acquired: [u8; 8] = array(f, "acquired");
     let mut ai = NativeAi::new(1);
     for c in 0..8 {
-        w.techs[c] = techs[c].to_le_bytes()[..13].try_into().unwrap();
+        w.techs[c] = crate::tests_support::known(&techs[c].to_le_bytes()[..13]);
         w.research[c] = Default::default();
         (w.research[c].acquired, w.research[c].target) = (acquired[c], -1);
         w.ai_state.city_landmasses[c] = [0; 256];
@@ -369,7 +369,11 @@ fn native_computer_research_vectors() {
             .map(|v| u128::from_str_radix(v, 16).unwrap())
             .collect();
         for (civ, known) in techs.into_iter().enumerate() {
-            assert_eq!(w.techs[civ], known.to_le_bytes()[..13], "{line}");
+            assert_eq!(
+                w.techs[civ],
+                crate::tests_support::known(&known.to_le_bytes()),
+                "{line}"
+            );
         }
         twice += usize::from(o["granted"].contains(','));
         found += usize::from(discovery.is_some());

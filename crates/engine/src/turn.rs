@@ -351,7 +351,7 @@ owner=Testers\nveteran=no\nhomecity=NONE\nlocations\n4,2\nendlocations\n@ENDIF\n
                 .collect();
             w.treasury = [1000; 8];
             w.techs = std::array::from_fn(|c| {
-                let mut known = [0; 13];
+                let mut known = [0; 32];
                 known[0] = (knowing >> c & 1) << 5;
                 known
             });

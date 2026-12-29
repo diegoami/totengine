@@ -6,11 +6,28 @@ use engine::combat::CrtRand;
 
 #[test]
 fn complete_native_values_and_selection_match() {
+    let text = include_str!("fixtures/ai-research-value.txt");
+    let lines = text.lines().filter(|l| !l.starts_with('#'));
+    assert_eq!(replay(lines.map(|line| (100, line))), 128);
+}
+
+/// The same routines with ToTPP's further advances (`tools/totpp_research_check.py`), some of whose rows ask for a name that
+/// none has.
+#[test]
+fn native_values_and_selection_with_more_advances() {
+    let text = include_str!("fixtures/totpp-research-value.txt");
+    let lines = text.lines().filter(|l| !l.starts_with('#'));
+    let lines = lines.map(|line| {
+        let (count, rest) = line.split_once(" | ").unwrap();
+        (count.parse().unwrap(), rest)
+    });
+    assert_eq!(replay(lines), 42);
+}
+
+/// Every line, with as many advances as stand before it; how many there were.
+fn replay<'a>(lines: impl Iterator<Item = (usize, &'a str)>) -> usize {
     let mut cases = 0;
-    for line in include_str!("fixtures/ai-research-value.txt").lines() {
-        if line.starts_with('#') {
-            continue;
-        }
+    for (count, line) in lines {
         let parts: Vec<_> = line.split(" | ").collect();
         let mut input = parts[0]
             .split_whitespace()
@@ -25,14 +42,16 @@ fn complete_native_values_and_selection_match() {
         let sea_units = next() as i16;
         let advance_76_mask = next() as u8;
         let rules = ValueRules {
-            advances: std::array::from_fn(|_| AdvanceValue {
-                base: next() as i8,
-                modifier: next() as i8,
-                prerequisites: [next() as i8, next() as i8],
-            }),
-            unit_prerequisites: std::array::from_fn(|_| next() as i8),
-            improvement_prerequisites: std::array::from_fn(|_| next() as i8),
-            wonder_expiry: std::array::from_fn(|_| next() as i8),
+            advances: (0..count)
+                .map(|_| AdvanceValue {
+                    base: next() as i8,
+                    modifier: next() as i8,
+                    prerequisites: [next() as i16, next() as i16],
+                })
+                .collect(),
+            unit_prerequisites: std::array::from_fn(|_| next() as i16),
+            improvement_prerequisites: std::array::from_fn(|_| next() as i16),
+            wonder_expiry: std::array::from_fn(|_| next() as i16),
             growth_limits: [next() as u8, next() as u8],
         };
         let acquired = std::array::from_fn(|_| next() as u8);
@@ -44,7 +63,7 @@ fn complete_native_values_and_selection_match() {
                 lands[land] = next() as u8;
             }
         }
-        let tech_owner_masks = std::array::from_fn(|_| next() as u8);
+        let tech_owner_masks = std::array::from_fn(|id| if id < count { next() as u8 } else { 0 });
         assert_eq!(advance_76_mask, tech_owner_masks[76]);
         let city_count = next();
         let cities = (0..city_count)
@@ -76,17 +95,18 @@ fn complete_native_values_and_selection_match() {
             .split_whitespace()
             .map(|n| n.parse().unwrap())
             .collect();
-        assert_eq!(expected.len(), 100);
+        assert_eq!(expected.len(), count);
         let eligibility: Vec<_> = parts[2].split_whitespace().map(|n| n == "1").collect();
-        assert_eq!(eligibility.len(), 100);
-        let candidates = std::array::from_fn(|id| {
+        assert_eq!(eligibility.len(), count);
+        let candidate = |id: usize| {
             let score = value(&rules, &state, id).unwrap();
             assert_eq!(score, expected[id], "context {cases}, advance {id}");
             Candidate {
                 eligible: eligibility[id],
                 value: score,
             }
-        });
+        };
+        let candidates: Vec<_> = (0..count).map(candidate).collect();
         let selection: Vec<i64> = parts[3]
             .split_whitespace()
             .map(|n| n.parse().unwrap())
@@ -109,5 +129,5 @@ fn complete_native_values_and_selection_match() {
         assert_eq!(i64::from(rng.state()), selection[3], "context {cases}");
         cases += 1;
     }
-    assert_eq!(cases, 128);
+    cases
 }

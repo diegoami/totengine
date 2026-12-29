@@ -200,8 +200,8 @@ impl WorldState {
     /// RECEIVEDTECHNOLOGY inputs: per civ, the advances it knows (native
     /// `0x49c820`: a living civ 1..=7, never advance 89), whether it lives,
     /// and its Future Technology count.
-    pub fn event_advances(&self) -> ([[bool; 100]; 8], [bool; 8], [i32; 8]) {
-        let mut known = [[false; 100]; 8];
+    pub fn event_advances(&self) -> ([[bool; tot_kit::MOST_ADVANCES]; 8], [bool; 8], [i32; 8]) {
+        let mut known = [[false; tot_kit::MOST_ADVANCES]; 8];
         let mut alive = [false; 8];
         let mut future = [0; 8];
         for c in 1..8 {
@@ -480,7 +480,7 @@ impl WorldState {
                 let Ok(advance) = usize::try_from(*technology) else {
                     return Applied::Skipped(format!("invalid advance {technology}"));
                 };
-                if advance >= rules.tech_defs().len().min(100) {
+                if advance >= rules.tech_defs().len().min(self.advances(rules)) {
                     return Applied::Skipped(format!("invalid advance {technology}"));
                 }
                 if self.grant_advance_with_rules(rules, civ, advance) {
@@ -517,7 +517,7 @@ impl WorldState {
                 }
                 let Some(advance) = usize::try_from(*technology)
                     .ok()
-                    .filter(|&a| a < rules.tech_defs().len().min(100))
+                    .filter(|&a| a < rules.tech_defs().len().min(self.advances(rules)))
                 else {
                     return Applied::Skipped(format!("invalid advance {technology}"));
                 };
@@ -690,7 +690,7 @@ impl WorldState {
         let c = civ as usize;
         let knows = |w: &WorldState, a: usize| w.techs[c][a / 8] & (1 << (a % 8)) != 0;
         if collapse {
-            for t in 0..prereqs.len().min(100) {
+            for t in 0..prereqs.len().min(tot_kit::MOST_ADVANCES) {
                 if t != advance && knows(self, t) && depends_on(prereqs, t, advance) {
                     self.take_advance(prereqs, civ, t, collapse, taken);
                 }

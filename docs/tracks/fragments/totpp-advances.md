@@ -11,7 +11,7 @@ The plan with all that was read in the library: `totpp-advances-plan.md`. What i
 
 ## A name of no advance
 
-Run natively, with ToTPP's patch and without (`tools/totpp_techs_check.py`): everybody has it (`0x49c820`). So an improvement or an advance that waits for it can be had from the start, and a wonder or a unit that ends with it never ends. A **unit** that waits for it is refused by the original (`0x49ee1a`) and allowed by the library (`0x1001b5b4`); ours does the first with 100 advances, the second with more or where the game follows ToTPP's rules. Before, the computers' scoring refused the whole scenario. Two places still say otherwise: the Civilopedia calls such an improvement one that cannot be built, and our own bots build no such unit.
+Run natively, with ToTPP's patch and without (`tools/totpp_techs_check.py`): everybody has it (`0x49c820`). So an improvement or an advance that waits for it can be had from the start, and a wonder or a unit that ends with it never ends. A **unit** that waits for it is refused by the original (`0x49ee1a`) and allowed by the library (`0x1001b5b4`); ours does the first with 100 advances, the second with more or where the game follows ToTPP's rules. Before, the computers' scoring refused the whole scenario. The Civilopedia and our own bots go by the same.
 
 ## Evidence
 

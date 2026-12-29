@@ -58,6 +58,8 @@ struct UnitInfo {
     cost: i32,
     /// Advance index required, `None` = none, `Some(None)` = never.
     prereq: Option<Option<usize>>,
+    /// The advance has a name that none has.
+    unknown: bool,
     /// Zones of control hold it: a land unit whose type lacks flag `0x02`.
     held: bool,
 }
@@ -87,6 +89,7 @@ impl AiV0 {
                     Some("no") => Some(None),
                     Some(a) => Some(tree.by_abbrev(a)),
                 },
+                unknown: rules.unit_prereq_raw(t).is_some_and(|a| tree.lacks(a)),
                 held: rules.unit_domain(t).unwrap_or(0) == 0
                     && rules.unit_flags(t).unwrap_or(0) & 0x02 == 0,
             })
@@ -130,7 +133,7 @@ impl AiV0 {
         }
         match self.units[t].prereq {
             None => true,
-            Some(None) => false,
+            Some(None) => self.units[t].unknown && obs.units_of_nobodys_advance,
             Some(Some(k)) => obs.techs.get(k >> 3).is_some_and(|b| b >> (k & 7) & 1 != 0),
         }
     }

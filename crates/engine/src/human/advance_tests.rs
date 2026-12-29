@@ -167,6 +167,12 @@ fn a_name_of_no_advance_is_none_that_is_missing() {
             of.wonder_expiry(0).is_none(),
         ];
         assert_eq!(got, expected, "{count} {unwanted}");
+        // Our own bots think the same of the unit.
+        let bot = crate::ai::AiV0::new(&of, 1, 1);
+        assert_eq!(
+            bot.buildable(&world.observe(&of, 1, None), 0, 2),
+            expected[2]
+        );
     }
     // Ordinary rules ask for nothing.
     let plain = rules(100, |r| {

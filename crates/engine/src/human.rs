@@ -2221,6 +2221,15 @@ impl HumanSession {
         self.game.world.corrections
     }
 
+    /// Whether something can be had from the start whose advance has a name that none has; units go by a rule of their own.
+    pub fn nobodys_advance_is_met(&self, unit: bool) -> bool {
+        let world = &self.game.world;
+        match unit {
+            true => world.units_of_nobodys_advance(&self.game.rules),
+            false => self.corrections_in_force() & crate::research::MORE_ADVANCES != 0,
+        }
+    }
+
     /// Whether this game was begun without the space race.
     pub fn leaves_the_race_out(&self) -> bool {
         self.game.world.leaves_the_race_out()

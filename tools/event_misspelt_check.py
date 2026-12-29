@@ -3,7 +3,7 @@
 
 The original's own parser 0x4d3e44 (unpatched civ2.bak under Unicorn) reads small files written here: an event with one known
 action, and a foreign word before or after it, or in the trigger's place; and two events with something else where the first
-one's @ENDIF should be. MOVEUNIT is run over a few units with its rectangle written in other ways. The words are those the scenarios of docs/lab/scenarios-by-age.md hold, and the actions the original
+one's @ENDIF should be. MOVEUNIT is run over a few units with its rectangle written in other ways. The words are those the scenarios of https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/scenarios-by-age.md hold, and the actions the original
 knows, for comparison. Out comes, for each word, whether the file is taken and which bytes of the event's record differ from
 those of the event without the word.
 

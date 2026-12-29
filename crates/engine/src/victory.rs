@@ -1151,7 +1151,7 @@ mod tests {
     }
 
     /// The points of `0x4870ec..0x487192`. 840 is what the original's score window showed for West
-    /// Rome in a stalemate with 34 objectives (`docs/lab/fall-of-rome-pilot.md`).
+    /// Rome in a stalemate with 34 objectives (`https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/fall-of-rome-pilot.md`).
     #[test]
     fn a_scenario_result_scores_the_verdict_and_the_objectives() {
         let rules = tot_kit::parse_rules("");

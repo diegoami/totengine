@@ -1,6 +1,6 @@
 # `builtin-2`: our own AI, bettered
 
-A policy of its own for watched scenarios and the arena, chosen by name (`--bots=builtin-2`, `builtin-1,1=builtin-2`) or by a seat's sign in *Who plays whom* (□). Saves and a person's game do not know it, as with `character-1`. `builtin-1`, `original-units-1` and `character-1` play as before. Measured and judged in `docs/lab/builtin-2.md`.
+A policy of its own for watched scenarios and the arena, chosen by name (`--bots=builtin-2`, `builtin-1,1=builtin-2`) or by a seat's sign in *Who plays whom* (□). Saves and a person's game do not know it, as with `character-1`. `builtin-1`, `original-units-1` and `character-1` play as before. Measured and judged in `https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/builtin-2.md`.
 
 ## Texts for the shared files
 
@@ -12,7 +12,7 @@ A policy of its own for watched scenarios and the arena, chosen by name (`--bots
 
 **`Makefile`** (`test`): has the line for `test_bot_judge.py` already.
 
-**Row 36**: `tools/scenario_guide.py search --later` can play its line-ups with `builtin-2` now. The lab's files are `docs/lab/builtin-2.md` and `docs/lab/data/builtin-2/`; the tools `tools/bot_audit.py`, `tools/bot_judge.py` and the example `bot_audit` belong to them.
+**Row 36**: `tools/scenario_guide.py search --later` can play its line-ups with `builtin-2` now. The lab's files are `https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/builtin-2.md` and `https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/data/builtin-2/`; the tools `tools/bot_audit.py`, `tools/bot_judge.py` and the example `bot_audit` belong to them.
 
 **`docs/watching.md`**: the row `--bots=` can name `builtin-2` as our newer one. It shows most in one or two seats among another bot; with it in every seat the fronts of Napoleon and Constantine hardly move. Three games with commands: the end of section 9 of the lab's report.
 
@@ -22,4 +22,4 @@ A policy of its own for watched scenarios and the arena, chosen by name (`--bots
 
 **`CHANGELOG.md`**, ships: **`builtin-2` goes over the sea**: soldiers who can reach no enemy by land gather in a port, cross in waves, and the ships come back for the next. Rome and Carthage gain most by it.
 
-**`docs/evidence/README.md`**, ships: `builtin-2` leads its army over the water with `skills/landing.rs` (engine policy, not the original's AI). A policy with a road of its own (`second/road.rs`) keeps its own ships. Judged in section 9 of `docs/lab/builtin-2.md`. No pinned file changed.
+**`docs/evidence/README.md`**, ships: `builtin-2` leads its army over the water with `skills/landing.rs` (engine policy, not the original's AI). A policy with a road of its own (`second/road.rs`) keeps its own ships. Judged in section 9 of `https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/builtin-2.md`. No pinned file changed.

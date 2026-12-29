@@ -13,7 +13,7 @@ other over the seeds both have. `watch` names the games worth looking at. Civs a
     python3 tools/arena.py compare out/all.jsonl out/odd7.jsonl
     python3 tools/arena.py watch out/all.jsonl --seat 7
 
-The bench of `docs/lab/scenario-bench.md` is two commands: `bench OUT` plays every line-up of it (it goes on
+The bench of `https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/scenario-bench.md` is two commands: `bench OUT` plays every line-up of it (it goes on
 where it was stopped) and `report OUT` prints its tables, with the engine commit they were played on.
 """
 

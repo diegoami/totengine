@@ -1,5 +1,5 @@
 character-1
-# Money and Diplomats: 54 of 60 judged games won, original-units-1 in the seat 9 (docs/lab/characters-plan.md, section 7).
+# Money and Diplomats: 54 of 60 judged games won, original-units-1 in the seat 9 (https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/characters-plan.md, section 7).
 scenario a2b27539c016dd77
 1 purse 300
 1 envoys 24

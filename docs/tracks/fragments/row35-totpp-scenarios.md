@@ -190,7 +190,7 @@ What follows is what follows any fall: a new tribe in the slot where there is ro
 
 ## What of the event files is really missing (2026-12-27)
 
-The preflight, and with it the column "Missing" of [`scenarios-by-age.md`](../../lab/scenarios-by-age.md), counted words as ours to do that are nothing to the original either, and read the events in the way of older games, which runs two events together at a lacking `@ENDIF`.
+The preflight, and with it the column "Missing" of [`scenarios-by-age.md`](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/scenarios-by-age.md), counted words as ours to do that are nothing to the original either, and read the events in the way of older games, which runs two events together at a lacking `@ENDIF`.
 
 *Native* (`tools/event_misspelt_check.py`, evidence `event-misspelt.json`): the original's parser `0x4d3e44` takes a file with a misspelt or unknown word among the actions, and the event's record is the same, byte for byte, as without the word: 18 words as the scenarios have them, before and after another action (`MAKEAGRESSION`, `CREATEUINT`, `GIVETECHOLOGY`, `HASTRIGGERED`, `NO BROADCAST`, `CUSTONCE` …). An event with an unknown trigger (`NEGOCIATION`, `TURNTURN=11`, `TURN=20`) is there and never happens. A block without its `@ENDIF`, or with `@ENDI`, `ENDIF`, `@END`, ends at the next `@IF`, which new games do since correction 32. MOVEUNIT's rectangle must stand on the one line after `maprect`; four lines with a corner each (Burma Campaign) send nobody, and neither does a block that lacks the word MOVEUNIT (Operation Sea Lion, Total War).
 

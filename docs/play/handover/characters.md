@@ -14,7 +14,7 @@ A **character** is a computer player of ours for one civilization of one scenari
 
 The owner has decided that they stay for watched games: they do not become opponents in a game a person plays. `original-units-1` and `builtin-1` must play exactly as before, whatever is done for a character.
 
-The whole story, with everything that failed, is [characters-plan.md](../../lab/characters-plan.md): section 7 West Rome, 8 the Falklands, 9 Hannibal.
+The whole story, with everything that failed, is [characters-plan.md](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/characters-plan.md): section 7 West Rome, 8 the Falklands, 9 Hannibal.
 
 ## Before you begin
 
@@ -133,7 +133,7 @@ python3 tools/guide_again.py "$HOME_TOT" out/guide-COMMIT --lab ../totengine-lab
 
 ## Where the lab comes in
 
-[totengine-lab](https://github.com/diegoami/totengine-lab) is the public record: one JSON file an experiment, the raw games, and pages made from them by `python3 lab.py tables`. **It is public: names and numbers only, never a file, picture or text of a game.** Experiment 07 is the guide's games, 13 West Rome's character, 14 and 15 the Falklands'. Hannibal's judged and final games lie here in [`docs/lab/data/characters`](../../lab/data/README.md) and are **not in the lab yet**; experiment 15 is the pattern for a page of them.
+[totengine-lab](https://github.com/diegoami/totengine-lab) is the public record: one JSON file an experiment, the raw games, and pages made from them by `python3 lab.py tables`. **It is public: names and numbers only, never a file, picture or text of a game.** Experiment 07 is the guide's games, 13 West Rome's character, 14 and 15 the Falklands'. Hannibal's judged and final games lie here in [`https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/data/characters`](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/data/README.md) and are **not in the lab yet**; experiment 15 is the pattern for a page of them.
 
 `VICTORIES.md` puts plans that win first and says plainly that games of computer players among themselves are no way to win.
 
@@ -145,7 +145,7 @@ None of these is begun, and nothing below has been measured for a character: the
 | --- | --- | --- |
 | **The American Revolution, British (6)** | Won by hand, with a [plan](../independence/strategy.md) like Hannibal's: sell in the first days, go over the sea, take named cities in an order (New York, Charlestown, Boston, Philadelphia). That is `sells` and `road`, a sheet and perhaps no code. Key `97724d687dbc1383`; by slot New York 7, Boston 8, Charlestown 31, Philadelphia 38, three points each; 24 of 34 points win | a town that loses its last citizen is gone, and its points with it; guns sail with the fleet |
 | **The Fall of Rome, Byzantines (6)** | the same scenario and the same two skills as West Rome; the original's AI there wins 1 of 24 among its own kind | their war is another one, and nobody has won it by a plan |
-| **World War II, Europe, Axis (3)** | `builtin-2`'s way of besieging pays there: it brought its own play from 21.3 to 27.7 points ([builtin-2.md](../../lab/builtin-2.md)), so its army on a road has something to build on | no plan has won yet; aircraft are not `builtin-2`'s strength |
+| **World War II, Europe, Axis (3)** | `builtin-2`'s way of besieging pays there: it brought its own play from 21.3 to 27.7 points ([builtin-2.md](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/builtin-2.md)), so its army on a road has something to build on | no plan has won yet; aircraft are not `builtin-2`'s strength |
 | **Bronze Age, Egyptians (5)** | the same: from 20.3 to 27.2 points | seven sides, and no plan |
 | *Alexander, Macedonians (1)* | *not now:* a player's program got 7 of the 21 points it needs, for Macedonia makes too few shields | |
 

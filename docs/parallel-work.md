@@ -13,7 +13,7 @@ Its first task is row 28 of [the queue](codex-goal.md), the owner's priority: wa
 
 **The lab stream owns** these files and may push tested changes to them:
 
-- `tools/agent_batch.py`, `tools/check_agent_batch.py` and new `tools/lab_*`; `docs/agent-batch.md`, `docs/experiment-comparison.md` and new `docs/lab/**`
+- `tools/agent_batch.py`, `tools/check_agent_batch.py` and new `tools/lab_*`; `docs/agent-batch.md`, `docs/experiment-comparison.md`; experiments and their reports live in `totengine-lab` (archived 2026-12 on branch `archive-2026-12`)
 - `crates/totctl/src/mcp.rs`, `crates/totctl/src/mcp_agent.rs`, `crates/totctl/src/experiment.rs`, `crates/tot-record/**`, and new files of `totctl` for its runner and its walkthrough export
 - `crates/engine/src/victory.rs`, for #856
 
@@ -36,4 +36,4 @@ takes its next row, and answers there. The same holds the other way round for th
 - The scope question (#859) is answered by a recommendation with its evidence in `docs/experiment-comparison.md`. **The owner decides.** Until then neither stream stops, parks or redirects the other.
 - No GPL code here, no game code of the OpenCiv2 reconstruction, no private files, no secrets.
 
-**Experiments** (owner, 2026-12-27) live in [totengine-lab](https://github.com/diegoami/totengine-lab): the question, line-ups, seeds and what counts as success are committed there before the first game, the raw games and the answer after it, on a branch the orchestrator merges. Documents in `docs/lab/` stay and link there.
+**Experiments** (owner, 2026-12-27) live in [totengine-lab](https://github.com/diegoami/totengine-lab): the question, line-ups, seeds and what counts as success are committed there before the first game, the raw games and the answer after it, on a branch the orchestrator merges. Old lab documents from 2026-12 are archived in `totengine-lab` branch `archive-2026-12`; new results go there directly.

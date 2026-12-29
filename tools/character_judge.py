@@ -61,6 +61,15 @@ def report(sides, civ, counts=None, ending=None):
     return out + [f"\nNot won by the character: seeds {lost}" if lost else "\nThe character won them all."]
 
 
+def belongs(out, commit):
+    """Games of one commit in a folder: it is noted before the first is played."""
+    note = out / "commit"
+    if note.exists() and note.read_text().strip() != commit:
+        raise SystemExit(f"{out} has games of {note.read_text().strip()[:8]}; this checkout is at {commit[:8]}. Take a new folder")
+    out.mkdir(parents=True, exist_ok=True)
+    note.write_text(commit + "\n")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("home", type=Path)
@@ -75,14 +84,13 @@ def main():
     args = p.parse_args()
     if args.ending:
         arena.os.environ["ARENA_OWNERS"] = args.ending
+    belongs(args.out, arena.git("rev-parse", "HEAD"))
     sides = {}
     for side, lineup in (("character", f"{arena.ORIGINAL},{args.civ}=character-1"), ("original", arena.ORIGINAL)):
         file = args.out / f"{side}.jsonl"
         arena.run(argparse.Namespace(scenario=str(args.home / args.scenario), lineup=lineup, seeds=args.seeds, jobs=args.jobs, out=file,
                                      binary=str(arena.ARENA), home=args.home, characters=args.sheet if side == "character" else None))
         sides[side] = arena.load(file)
-    if args.out.exists():
-        (args.out / "commit").write_text(arena.git("rev-parse", "HEAD") + "\n")
     print("\n".join(report(sides, args.civ, args.counts, args.ending)))
 
 

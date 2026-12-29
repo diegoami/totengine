@@ -4,10 +4,11 @@
 
 * the menu 0x450115, whose lines are read off as the original adds them;
 * the civ's answers 0x44b755: alliance, peace, an ally's present, tribute, withdrawal, the end of the alliance;
-* presents 0x44f361: an advance, gold, a unit.
+* presents 0x44f361: an advance, gold, a unit;
+* proposals 0x44dfb9: an exchange of knowledge, and a war for gold or for two advances.
 
 What is chosen comes from the context. A choice is written KEY#SHOWN,SHOWN..=CHOSEN by the original's own numbers: lines of the
-box, sums of gold, cities, units; -1 is never mind where 0 is a city or a unit. Proposals (line 7, 0x44dfb9) are not chosen. The list
+box, sums of gold, cities, units; -1 is never mind where 0 is a city or a unit. The exchange of maps (line 3 of the proposals) is not chosen. The list
 of units 0x56d180 is a window; here it is the first nine of the stack the original hands it. Run unchanged besides what that
 probe names: the search for the nearest city 0x42fffc and the moves 0x569afe, 0x569547, 0x569856. After each context the program's
 whole image is compared: a byte changed outside the fields named here is an error.
@@ -36,19 +37,20 @@ from totctl import parse_rules_text
 EVIDENCE = Path(__file__).resolve().parent.parent / "docs/evidence"
 REPORT, VECTORS = EVIDENCE / "audience.json", EVIDENCE / "audience-vectors.txt"
 ANSWERS, ANSWERS_END, GIFTS, GIFTS_END, SALE = 0x44B755, 0x44DFB9, 0x44F361, 0x450115, 0x449411
-MENU_RUN, GOLD_RUN, CITY_RUN, UNITS = 0x4503CE, 0x44F707, 0x44F981, 0x56D180
+MENU_RUN, GOLD_RUN, CITY_RUN, CIV_RUN, UNITS = 0x4503CE, 0x44F707, 0x44F981, 0x44E19C, 0x56D180
+PROPOSALS = 0x44DFB9
 TYPES = 0xE0                                            # of a civ's record: how many units of each type it has
-LISTS = {"GIFTMENU": 4, "TECHGIFT": 2, "TECHGIFT2": 3}
+LISTS = {"FAVORMENU": 3, "GIFTMENU": 4, "TECHGIFT": 2, "TECHGIFT2": 3}
 CONTEXTS = 4000
 ROWS = [[field.strip() for field in row.split(",")] for row in RULES.read_text().splitlines() if row.startswith("Unit ")]
 # The rules' types never go out of use; these do, with these advances.
 UNTIL = {10: "Alp", 24: "Pot", 38: "Rad", 45: "Iro"}
 
-whole.BOXES += ((ANSWERS, ANSWERS_END), (GIFTS, 0x450064), (SALE, whole.ADVANCES))
-whole.YES.update({f"{key}{i}": 1 for key in ("PERHAPSSECRET", "PERHAPSTHROWIN") for i in (0, 1)} | {"SELLTECH2": 1})
-whole.PRICED += ("PERHAPSTHROWIN", "GIVEMOREALLY", "SELLTECH2")
+whole.BOXES += ((ANSWERS, ANSWERS_END), (PROPOSALS, GIFTS), (GIFTS, 0x450064), (SALE, whole.ADVANCES))
+whole.YES.update({f"{key}{i}": 1 for key in ("PERHAPSSECRET", "PERHAPSTHROWIN") for i in (0, 1)} | {"SELLTECH2": 1, "SELLTECH": 1, "ETERNALALLIES": 1, "MERCENARY": 1, "CYBERCOP": 1})
+whole.PRICED += ("PERHAPSTHROWIN", "GIVEMOREALLY", "SELLTECH", "ETERNALALLIES", "MERCENARY")
 whole.NAMED.update({"PERHAPSSECRET": ("a", whole.WANTED), "GIVEMORECIV": ("a", whole.OFFERED), "EXCHANGEGIFT2": ("a", whole.OFFERED),
-                    "SELLTECH2": ("a", whole.OFFERED)})
+                    "EXCHANGEGIFT": ("a", whole.OFFERED), "SELLTECH": ("a", whole.OFFERED)})
 
 
 class Original(whole.Original):
@@ -63,16 +65,21 @@ class Original(whole.Original):
             hook(address, lambda: self.back(0))
         hook(0x4EE094, lambda: self.back(0, 4))
         hook(UNITS, self._units)
-        for first, last in ((ANSWERS, ANSWERS_END), (GIFTS, GIFTS_END)):
+        for first, last in ((ANSWERS, ANSWERS_END), (PROPOSALS, GIFTS), (GIFTS, GIFTS_END)):
             for address in self.sites(binary, {whole.GRANT}, first, last):
                 hook(address + 5, self._aloud)
         if watched:
-            for first, last in ((ANSWERS, ANSWERS_END), (GIFTS, GIFTS_END), (person_talks.WINDOW, person_talks.WINDOW_END)):
+            for first, last in ((ANSWERS, ANSWERS_END), (PROPOSALS, GIFTS), (GIFTS, GIFTS_END), (person_talks.WINDOW, person_talks.WINDOW_END)):
                 self.cpu.hook_add(UC_HOOK_CODE, lambda _c, a, _s, _u: self.reached.add(a), begin=first, end=last - 1)
         self.cpu.ctl_flush_tb()
 
     def _named(self, key):
-        return f":{self.number}" if key == "GIVEMORE" else super()._named(key)
+        if key == "GIVEMORE":
+            return f":{self.number}"
+        if key in ("ETERNALALLIES", "MERCENARY", "CYBERCOP", "MERCDECLARE", "MERCBETRAY", "MERCBETRAYALLY"):
+            two = f".a{self.read(whole.WANTED, '<i')}.o{self.read(whole.OTHER, '<i')}" if key == "CYBERCOP" else ""
+            return f".c{self.read(self.cpu.reg_read(self.bp) - 0x6BC, '<i')}{two}"
+        return super()._named(key)
 
     def _menu(self):
         self.shown = []                                 # it runs, and its lines come to _option
@@ -82,7 +89,7 @@ class Original(whole.Original):
         self.back(0, pop)
 
     def _chosen(self, key, shown, never):
-        value = self.answer.choice([v for v in shown if not (key == "DIPLOMACYMENU" and v == 7)] or [never])
+        value = self.answer.choice(list(shown))
         if key == "DIPLOMACYMENU":
             self.rounds += 1
             if self.rounds > 6:
@@ -105,10 +112,12 @@ class Original(whole.Original):
             self.back(self._chosen("DIPLOMACYMENU", shown, 0), 4)
         elif back == GOLD_RUN:
             self.back(self._chosen("MONEYGIFT", [0, *shown], 0), 4)
+        elif back == CIV_RUN:
+            self.back(self._chosen("MUSTATTACK", [0, *shown], 0), 4)
         elif back == CITY_RUN:
             self.back(self._chosen("MILITARYSOURCE", [-1, *shown], -1), 4)
         else:
-            return super()._door()
+            super()._door()
         self.shown = []
 
     def _units(self):
@@ -319,7 +328,7 @@ def main():
     report = {"source": "native probe", "binary_sha256": hashlib.sha256(binary).hexdigest(), "declaration": " ".join(__doc__.split()),
               "contexts": len(lines), "boxes": dict(sorted(boxes.items())),
               "instruction_starts_reached_by_a_sample": {name: sum(a <= x < b for x in reached) for name, a, b in
-                                                         (("answers", ANSWERS, ANSWERS_END), ("gifts", GIFTS, GIFTS_END))},
+                                                         (("answers", ANSWERS, ANSWERS_END), ("proposals", PROPOSALS, GIFTS), ("gifts", GIFTS, GIFTS_END))},
               "vectors_sha256": hashlib.sha256(body.encode()).hexdigest()}
     for path, content in ((REPORT, json.dumps(report, indent=1) + "\n"), (VECTORS, body)):
         if not args.check:

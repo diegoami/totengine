@@ -350,7 +350,11 @@ impl Parley<'_, '_, '_> {
             {
                 return Ok(());
             }
-            if self.offered < 0 || self.wanted < 0 || !self.received()? || !self.exchange(&m)? {
+            if self.offered < 0
+                || self.wanted < 0
+                || !self.received()?
+                || !self.exchange(&m, "EXCHANGE0")?
+            {
                 return Ok(());
             }
         }
@@ -358,7 +362,7 @@ impl Parley<'_, '_, '_> {
     }
 
     /// `0x449feb..0x44a064`.
-    fn guarded(&self, row: i32) -> bool {
+    pub(super) fn guarded(&self, row: i32) -> bool {
         let tree = crate::research::TechTree::of(self.rules);
         let of = |kind| match self.rules.unit_prereq_raw(kind) {
             Some("nil") => -1,
@@ -369,7 +373,7 @@ impl Parley<'_, '_, '_> {
     }
 
     /// `0x44a3df..0x44a78d`. Whether the two go on.
-    fn exchange(&mut self, m: &Market) -> Talk<bool> {
+    pub(super) fn exchange(&mut self, m: &Market, key: &'static str) -> Talk<bool> {
         let (person, civ) = (self.person, self.civ);
         let (p, c) = (usize::from(person), usize::from(civ));
         let about = About {
@@ -377,7 +381,7 @@ impl Parley<'_, '_, '_> {
             ..About::advance(self.wanted)
         };
         let mut worth = 2 * m.best;
-        if !self.ask_about("EXCHANGE0", 0, about)? {
+        if !self.ask_about(key, 0, about)? {
             let other = About {
                 advance: advance(self.other),
                 ..about
@@ -389,7 +393,7 @@ impl Parley<'_, '_, '_> {
                 return Ok(false);
             }
             let leads = self.w.ai_state.power_ranks[p] == 7 && self.w.city_counts[p] > 4;
-            let less = m.second < m.best && degree(self.s.mood) > 4;
+            let less = m.second < m.best && (m.civs > m.persons || degree(self.s.mood) > 4);
             if self.holds(civ, MARCO_POLO) || leads || less {
                 self.say("EXCHANGEPETTY");
                 *self.patience() += 1;
@@ -400,6 +404,7 @@ impl Parley<'_, '_, '_> {
         }
         self.teach(civ, self.wanted);
         self.choose_advance()?;
+        (self.wanted, self.other) = (self.other, -1);
         self.like_less(-worth);
         for k in [c, p] {
             self.w.ai_state.civ_flags[k] |= EXCHANGED;

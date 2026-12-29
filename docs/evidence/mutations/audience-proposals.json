@@ -1,0 +1,127 @@
+[
+ [
+  "it trades with who offended it",
+  "                || self.answer_word() & OFFENDED != 0\n",
+  ""
+ ],
+ [
+  "at war it trades",
+  "                || self.s.war && m.civs >= 6\n",
+  ""
+ ],
+ [
+  "dislike is no matter",
+  "                || liking >= 6)",
+  "                || liking >= 8)"
+ ],
+ [
+  "a secret wonder is no matter",
+  "if m.secret && self.w.difficulty >= 4 {\n            self.say(\"NOEXCHANGEWONDER\");",
+  "if m.secret && self.w.difficulty >= 9 {\n            self.say(\"NOEXCHANGEWONDER\");"
+ ],
+ [
+  "the wiser trades with all",
+  "!ally && peace + 4 < liking",
+  "!ally && peace + 5 < liking"
+ ],
+ [
+  "the leader trades",
+  "peace + 2 + early < liking",
+  "peace + 3 + early < liking"
+ ],
+ [
+  "a gift to a tired ally",
+  "< more && *self.patience() < 2 {",
+  "< more && *self.patience() < 9 {"
+ ],
+ [
+  "a gift costs no patience",
+  "                *self.patience() += 2;\n",
+  ""
+ ],
+ [
+  "always the cool words",
+  "if self.s.war || liking > 4 {",
+  "if self.s.war || liking > 0 {"
+ ],
+ [
+  "never mind costs patience",
+  "                _ => {\n                    *self.patience() -= 1;\n                    return Ok(());\n                }\n            }\n        }",
+  "                _ => {\n                    return Ok(());\n                }\n            }\n        }"
+ ],
+ [
+  "exchanges without end",
+  "if !went_on || i32::from(*self.patience()) + 1 >= self.endurance() {",
+  "if !went_on || i32::from(*self.patience()) >= self.endurance() {"
+ ],
+ [
+  "one it knows not",
+  "        if word & CONTACT == 0 {\n            self.say(\"NOCONTACT\");\n            return Ok(());\n        }\n",
+  ""
+ ],
+ [
+  "wrongs are forgotten",
+  "doubts += if self.word() & WRONGED != 0 { 2 } else { 0 };",
+  "doubts += if self.word() & WRONGED != 0 { 1 } else { 0 };"
+ ],
+ [
+  "an ally doubts as much",
+  "        if self.allied() {\n            doubts /= 2;\n        }\n",
+  ""
+ ],
+ [
+  "one more doubt",
+  "        if doubts > 6\n",
+  "        if doubts > 7\n"
+ ],
+ [
+  "a poor civ asks for advances",
+  "self.purse(civ) >= 1000 &&",
+  "self.purse(civ) >= 500 &&"
+ ],
+ [
+  "an ally of its own costs the same",
+  "price = within(3 * price.min(7000), 500, 25_000);",
+  "price = within(price, 500, 25_000);"
+ ],
+ [
+  "the leader costs as much",
+  "        if self.rank(enemy) == 7 && self.w.city_counts[usize::from(enemy)] > 4 {\n            price /= 2;\n        }\n",
+  ""
+ ],
+ [
+  "alone costs no more",
+  "        if alone {\n            price += price / 3;\n        }\n",
+  ""
+ ],
+ [
+  "peace with all",
+  "            if (1..8).all(|k| self.w.towards(civ, k) & WAR == 0) {\n                price -= price / 4;\n            }\n",
+  ""
+ ],
+ [
+  "one that was bribed",
+  "            if self.w.towards(person, enemy) & BRIBED == 0 {\n                price /= 2;\n            }\n",
+  ""
+ ],
+ [
+  "no war for a friend",
+  "        self.w.diplomacy[usize::from(civ)][e] |= FOR_A_FRIEND;\n",
+  ""
+ ],
+ [
+  "no coalition",
+  "        self.w.diplomacy[usize::from(civ)][usize::from(person)] |= COALITION;\n",
+  ""
+ ],
+ [
+  "the enemy never hears",
+  "if word & (ALLIANCE | PEACE) != 0 && self.rand() & 1 == 0 {",
+  "if word & (ALLIANCE | PEACE) != 0 && self.rand() & 1 == 2 {"
+ ],
+ [
+  "the enemy feels no wrong",
+  "                self.w.diplomacy[e][usize::from(person)] |= WRONGED;\n",
+  ""
+ ]
+]

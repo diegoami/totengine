@@ -38,8 +38,8 @@ The ReadMes and title texts of the scenarios in the owner's collection, read as 
 | Dictator II | any of the five great powers | towns named for each | films | done but for the films |
 | Dictator V, VI | any | conquest | | done; in both, the original's AI looks for roads in 10 cities otherwise than here |
 | Dictator VII | any | conquest | eleven seasons with units, rules and events | done |
-| El Aurens | Entente Allies | **by the game's points**: 5 a citizen, 100 a wonder, −100 for each unit lost, 1,000 for the transfers to France (a spaceship) | four maps; begins on turn 199 | the score counts lost units; **not done**: the spaceship |
-| Escape from Sol | all but the Neanderthals | a ship to Alpha Centauri before the nova | four maps; strange peoples who trade advances | talks simpler than in the original; an event waits for them and never comes |
+| El Aurens | Entente Allies | **by the game's points**: 5 a citizen, 100 a wonder, −100 for each unit lost, 1,000 for the transfers to France (a spaceship) | four maps; begins on turn 199 | done: the score counts lost units and the spaceship |
+| Escape from Sol | all but the Neanderthals | a ship to Alpha Centauri before the nova | four maps; strange peoples who trade advances | the way by the spaceship is there; talks simpler than in the original; an event waits for them and never comes |
 | Extermination | UNIT | none; unfinished | | done |
 | Fortress Europe | Allies | 142 or 156 objectives; Suez lost is all lost | seasons by a batch file; more than 2,048 units; 12 house rules | done |
 | Frederick the Great | Prussians | not said | | done |
@@ -49,7 +49,7 @@ The ReadMes and title texts of the scenarios in the owner's collection, read as 
 | The Korean War (Alpha) | United Nations | 16 or 34 objectives | summer and winter rules by hand each June and December | done |
 | The Korean War Redux | not said | not said | summer and winter rules | done |
 | Lost Legions | Gauls | bring the 29 units home; one counts them oneself | a people without a city | done |
-| The Lost Colony | any | transcendence and Future Tech 10, or alone in the world | four maps; advances after a landing at Alpha Centauri | **not done**: the event waits for the spaceship's arrival |
+| The Lost Colony | any | transcendence and Future Tech 10, or alone in the world | four maps; advances after a landing at Alpha Centauri | done: the spaceship's arrival wakes the event |
 | Mongols | Mongols, Khwarizmians, Sung, Indians | not said | | done |
 | Napoleon I | French | 11 of 13 cities; lost with Paris or Napoleon's second death | Lua; seasons | done |
 | Necrociv | Muetar, Immer, Rombune | the Vampyres' city in the Abyss, 300 turns | wonders that live as units; peoples that arise from a schism | done but for one event that lets the game go on after its end |
@@ -78,7 +78,7 @@ The ReadMes and title texts of the scenarios in the owner's collection, read as 
 | Constantine | Constantine's Romans | regions named by its author, 189 turns | | done |
 | Fall of Rome | any | lands named for each side | 3 house rules | done; the game counts objectives, the lands the player judges |
 | Hannibal | Carthaginians | Italy, with Hannibal alive | five parts by the cheat menu; two levels | done |
-| Midgard | any | the world, the Siege Engine or Bifrost | four maps; the capital must keep its name | done but for the way by the spaceship |
+| Midgard | any | the world, the Siege Engine or Bifrost | four maps; the capital must keep its name | done; the computers build no spaceship yet |
 
 ## Of the Multiplayer Gold Edition
 
@@ -89,7 +89,7 @@ All are played by Test of Time's rules.
 | Alexander | Macedonians, Persians | done |
 | Alien Invasion | any of the human nations | done; closed talks unknown |
 | Apocalypse | New Beetles, Kamikazes, Serene Lights | done; closed talks unknown |
-| Atlantis | Atlantis, Egypt, Sumeria, Greece | done; the way by the spaceship is simpler |
+| Atlantis | Atlantis, Egypt, Sumeria, Greece | done; the computers build no spaceship yet |
 | Civil War | Federals, Confederates | done; closed talks unknown |
 | Crusades | Normans, French, Germans, English | done |
 | Dinosaurs, Master of Magic Jr, Master of Orion Jr, Mars, Midgard | any | done |
@@ -141,8 +141,8 @@ All are played by Test of Time's rules.
 2. **The box chose a side that is not meant for a person**, in about 20 starts: Korea as the North, Vietnam as the North, Total War as the Russians, Xarthage as the monsters. *Mended.*
 3. **Windows' quotation marks and dashes were shown as empty boxes** in events, wherever an author wrote them: files of 39 folders have some. *Mended.*
 4. **A start whose own events file lay in place already drew one by lot**: Total War's British got the Americans' events in one game of three where the three files lie together. *Mended.*
-5. **Units lost in battle did not count in the score.** It decides El Aurens; Warring States and two of the Dictators give a point or two for a unit. *Mended*: counted as in the original, with what the file brings along. The spaceship still does not count.
-6. **The arrival of a spaceship at Alpha Centauri wakes no event**: The Lost Colony, Necrociv, El Aurens, Midgard. *Proposed, with 5.*
+5. **Units lost in battle did not count in the score.** It decides El Aurens; Warring States and two of the Dictators give a point or two for a unit. *Mended*: counted as in the original, with what the file brings along.
+6. **The arrival of a spaceship at Alpha Centauri wakes no event**: The Lost Colony, Necrociv, El Aurens, Midgard. *Mended*: a person builds, launches and arrives as in the original. The computers do not choose to build one yet.
 7. **PDF and `.docx`** are not shown: three files. *Left.*
 8. **Films** are not played: five scenarios. *Left.*
 9. **Two persons at one computer**: American Civil War, Kyokujitsu, the third start of Yom Kippur. *Large; the owner's to decide.*

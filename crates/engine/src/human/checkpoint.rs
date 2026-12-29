@@ -436,6 +436,8 @@ impl Command {
                     unit.slot, unit.id, city.slot, city.id
                 )
             }
+            Self::ShipPart { decision, kind } => format!("ship-part {decision} {kind}"),
+            Self::LaunchShip => "launch-ship".into(),
             Self::BuildTransporter { unit, map, kind } => {
                 format!("transporter {} {} {map} {kind}", unit.slot, unit.id)
             }
@@ -715,6 +717,11 @@ impl Command {
                     id: city_id.parse().ok()?,
                 },
             }),
+            ["ship-part", decision, kind] => Some(Self::ShipPart {
+                decision: decision.parse().ok()?,
+                kind: kind.parse().ok()?,
+            }),
+            ["launch-ship"] => Some(Self::LaunchShip),
             ["transporter", slot, id, map, kind] => Some(Self::BuildTransporter {
                 unit: Entity {
                     slot: slot.parse().ok()?,

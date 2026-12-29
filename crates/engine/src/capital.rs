@@ -367,6 +367,7 @@ impl WorldState {
             }
         }
         out.steps.push(format!("lost:{victim}"));
+        self.ship_falls_with_the_capital(victim);
         if civil >= 0 {
             // `0x53d2e6`: the central city's production byte `+0x3b` becomes -1, a Palace, after a
             // prevented war and after one that found no free civ.

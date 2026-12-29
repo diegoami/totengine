@@ -1,0 +1,47 @@
+[
+  [
+    "Apollo destroyed since counts",
+    "self.wonders[APOLLO] != -1",
+    "self.wonders[APOLLO] >= 0"
+  ],
+  [
+    "no part before our era",
+    "(self.year > 0 ||",
+    "(self.year > -9999 ||"
+  ],
+  [
+    "no part without the race",
+    "self.game_flags & NO_RACE == 0\n            && self.wonders",
+    "self.game_flags & NO_RACE != 1\n            && self.wonders"
+  ],
+  [
+    "a full group takes no more",
+    "has + (owed.count() as i16) < room",
+    "has + (owed.count() as i16) <= room"
+  ],
+  [
+    "a kind of another group is refused",
+    "if !open.contains(&(kind as u8)) {",
+    "if open.is_empty() {"
+  ],
+  [
+    "no launch with a part to choose or twice",
+    "if self.ship_launched(civ) {\n            return Err",
+    "if self.ship_launched(0) {\n            return Err"
+  ],
+  [
+    "parts without a kind go with the capital",
+    "            self.ship_parts_owed.clear();",
+    "            self.ship_parts_owed.truncate(9);"
+  ],
+  [
+    "only the first ship ends the race",
+    "self.research_settings.flags & RACE_IS_OVER == 0;",
+    "self.research_settings.flags & RACE_IS_OVER != 1;"
+  ],
+  [
+    "the first ship stands in the citizens' place",
+    "(score, score != 0 && ship.flags & FIRST != 0)",
+    "(score, score != 0 && ship.flags & FIRST == 0)"
+  ]
+]

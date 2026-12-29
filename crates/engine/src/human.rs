@@ -96,6 +96,12 @@ pub enum Decision {
         /// The third civ and the advances the box names.
         about: About,
     },
+    /// A component or module of the spaceship is ready: which kind it is, of those in `open` ([`crate::spaceship`]: 1
+    /// propulsion, 2 fuel, 3 habitation, 4 life support, 5 solar panels). Answered by [`Command::ShipPart`].
+    ShipPart {
+        id: u64,
+        open: Vec<u8>,
+    },
     /// A script of the scenario asks something ([`crate::scripts`]). It can come at any time of the round, and
     /// [`HumanSession::phase`] says [`Phase::Human`] until [`Command::AnswerScript`].
     Script {
@@ -329,6 +335,13 @@ pub enum Command {
         map: usize,
         kind: u8,
     },
+    /// Resolve [`Decision::ShipPart`].
+    ShipPart {
+        decision: u64,
+        kind: u8,
+    },
+    /// Send the spaceship on its way, as after the original's "Launch CONFIRMED!".
+    LaunchShip,
     /// Unload (`U`): wake the sentried cargo in the unit's stack
     /// ([`crate::transport`]).
     Unload {
@@ -1967,7 +1980,7 @@ impl HumanSession {
             // ...including the owner's order pass: the saved orders stand.
             session.game.world.mark_turn_begun(session.human);
         }
-        session.require_research();
+        session.require_choices();
         Ok(session)
     }
 
@@ -2175,6 +2188,25 @@ impl HumanSession {
     /// The corrections this game goes by. A recorded game names them, so that a later build plays it by the same ones.
     pub fn corrections_in_force(&self) -> u64 {
         self.game.world.corrections
+    }
+
+    /// Whether this game has spaceships ([`crate::spaceship`]).
+    pub fn has_ships(&self) -> bool {
+        self.game.world.has_ships()
+    }
+
+    /// The person's spaceship, and its figures as it stands.
+    pub fn ship(&self) -> &tot_kit::SavedShip {
+        self.game.world.ship(self.human)
+    }
+
+    pub fn ship_figures(&self) -> crate::spaceship::Figures {
+        self.game.world.ship_seen(&self.game.rules, self.human)
+    }
+
+    /// What has happened to anybody's spaceship in this game, the oldest first.
+    pub fn ship_news(&self) -> &[crate::spaceship::News] {
+        &self.game.world.ship_news
     }
 
     /// What the person's civilization has lost in battle, by unit type: each type that has losses, and how many (255 at
@@ -3281,6 +3313,18 @@ impl HumanSession {
         })
     }
 
+    /// What the person has to choose before the turn goes on: a project, then what a part of the spaceship becomes.
+    fn require_choices(&mut self) {
+        self.require_research();
+        if self.decision.is_some() || self.phase() != Phase::Human {
+            return;
+        }
+        if let Some(open) = self.game.world.ship_part_to_choose(self.human) {
+            let id = self.allocate_decision();
+            self.decision = Some(Decision::ShipPart { id, open });
+        }
+    }
+
     fn require_research(&mut self) {
         // 0x4a1581: the goal is cleared once that advance is known.
         if let Some(goal) = self.goal {
@@ -3618,6 +3662,11 @@ impl HumanSession {
             {
                 None
             }
+            (Some(Decision::ShipPart { id, open }), Command::ShipPart { decision, kind })
+                if *id == decision && open.contains(&kind) =>
+            {
+                Some(Order::ShipPart { kind })
+            }
             (Some(_), _) => return Err(OTHER_DECISION),
             (None, Command::Move { unit, to }) => {
                 self.unit(unit)?;
@@ -3692,6 +3741,7 @@ impl HumanSession {
                     kind,
                 })
             }
+            (None, Command::LaunchShip) => Some(Order::LaunchShip),
             (None, Command::Unload { unit }) => {
                 self.unit(unit)?;
                 Some(Order::Unload { unit: unit.slot })
@@ -3987,7 +4037,7 @@ impl HumanSession {
         self.hear_scripts();
         self.remember();
         self.revision += 1;
-        self.require_research();
+        self.require_choices();
         let response = Response {
             revision: self.revision,
             phase: self.phase(),
@@ -4128,7 +4178,7 @@ impl HumanSession {
         self.hear_scripts();
         self.remember();
         self.revision += 1;
-        self.require_research();
+        self.require_choices();
         let response = Response {
             revision: self.revision,
             phase: self.phase(),
@@ -4315,7 +4365,7 @@ impl HumanSession {
                 self.hear_emissaries();
                 self.hear_scripts();
             }
-            self.require_research();
+            self.require_choices();
         }
         if steps > 0 && self.watch.is_none() {
             self.journal.push(Operation::Advance(steps));
@@ -4543,6 +4593,8 @@ pub use seen::Seen;
 use seen::Sights;
 
 mod dispatch;
+#[cfg(test)]
+mod ship_tests;
 pub use crate::native_ai::parley::About;
 use dispatch::Foreign;
 pub use dispatch::{Deed, Dispatch, PactNews, Side, Work};

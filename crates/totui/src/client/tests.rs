@@ -11,6 +11,7 @@ mod replay;
 mod reports_and_saves;
 mod script_box;
 mod seats;
+mod ship;
 mod sound;
 mod start;
 mod start_box;

@@ -644,6 +644,11 @@ fn decision_json(decision: &Decision, rules: &tot_kit::Rules) -> Value {
             "cap": view.cap, "opening": {"tax": opening[0], "luxury": opening[1], "science": opening[2]},
             "answer_with": {"type": "review_rates", "decision": id, "science": "<tenths>", "tax": "<tenths>"},
         }),
+        Decision::ShipPart { id, open } => json!({
+            "type": "ship_part", "decision": id, "open": open,
+            "kinds": {"1": "propulsion", "2": "fuel", "3": "habitation", "4": "life support", "5": "solar panels"},
+            "answer_with": {"type": "ship_part", "decision": id, "kind": "<one of open>"},
+        }),
         // Only in games that sent `Command::WakeBarbarians`, which this adapter cannot send yet (#876).
         Decision::Ransom { id, city, gold } => json!({
             "type": "ransom", "decision": id, "city": entity(city), "gold": gold,
@@ -850,6 +855,12 @@ enum CommandArg {
         science: u8,
         tax: u8,
     },
+    /// Which kind a finished component or module of the spaceship is.
+    ShipPart {
+        decision: u64,
+        kind: u8,
+    },
+    LaunchShip {},
     EndTurn {},
 }
 
@@ -1017,6 +1028,8 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
             science,
             tax,
         },
+        CommandArg::ShipPart { decision, kind } => Command::ShipPart { decision, kind },
+        CommandArg::LaunchShip {} => Command::LaunchShip,
         CommandArg::EndTurn {} => Command::EndTurn,
     }))
 }

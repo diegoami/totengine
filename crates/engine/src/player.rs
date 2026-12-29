@@ -224,6 +224,11 @@ pub enum Order {
         map: usize,
         kind: u8,
     },
+    /// What the oldest part of the spaceship without a kind becomes ([`crate::spaceship`]).
+    ShipPart {
+        kind: u8,
+    },
+    LaunchShip,
     /// Unload (`U`, `0x549b3d`): wake the sentried land units in the stack
     /// ([`crate::transport`]).
     Unload {
@@ -344,6 +349,8 @@ pub enum OrderResult {
     /// A land unit's step onto an ally's city was a rest there: the damage
     /// it healed ([`crate::treatymove`]).
     Rested(u8),
+    ShipPartChosen,
+    ShipLaunched,
     ProductionSet,
     ProductionContextClosed,
     ProductionBought,
@@ -561,6 +568,8 @@ impl fmt::Display for Order {
             Order::BuildTransporter { unit, map, kind } => {
                 write!(f, "transporter {unit} {map} {kind}")
             }
+            Order::ShipPart { kind } => write!(f, "ship-part {kind}"),
+            Order::LaunchShip => write!(f, "launch-ship"),
             Order::Landfall { unit, to } => write!(f, "landfall {unit} {} {}", to.0, to.1),
             Order::Paradrop { unit, to, sure } => {
                 write!(f, "paradrop {unit} {} {}", to.0, to.1)?;
@@ -670,6 +679,8 @@ impl fmt::Display for OrderResult {
             OrderResult::Sentried => write!(f, "sentried"),
             OrderResult::OrdersCleared => write!(f, "orders-cleared"),
             OrderResult::Crossed => write!(f, "crossed"),
+            OrderResult::ShipPartChosen => write!(f, "ship part chosen"),
+            OrderResult::ShipLaunched => write!(f, "ship launched"),
             OrderResult::Disbanded(shields) => write!(f, "disbanded {shields}"),
             OrderResult::WonderHelped(added, left) => write!(f, "wonder-helped {added} {left}"),
             OrderResult::RouteEstablished(gold) => write!(f, "route-established {gold}"),
@@ -862,6 +873,10 @@ impl Order {
                 map: map.parse().ok()?,
                 kind: kind.parse().ok()?,
             }),
+            ["ship-part", kind] => Some(Order::ShipPart {
+                kind: kind.parse().ok()?,
+            }),
+            ["launch-ship"] => Some(Order::LaunchShip),
             ["unload", u] => Some(Order::Unload {
                 unit: u.parse().ok()?,
             }),
@@ -1228,6 +1243,12 @@ impl WorldState {
             self.can_build_unit_at(rules, civ, c.y, unit)
         } else {
             let id = -(item as i32) as usize;
+            if self.has_ships() && crate::spaceship::ROWS.contains(&id) {
+                return self.is_human(civ)
+                    && self.may_build_ship(civ)
+                    && rules.improvement_cost(id).is_some()
+                    && self.knows(rules, civ, rules.improvement_prereq_raw(id));
+            }
             (1..68).contains(&id)
                 && rules.improvement_cost(id).is_some()
                 && if id < 40 {
@@ -1888,6 +1909,16 @@ impl WorldState {
                     Err(refusal) => OrderResult::Rejected(refusal.message()),
                 }
             }
+            Order::ShipPart { kind } => {
+                match self.choose_ship_part(rules, civ, usize::from(kind)) {
+                    Ok(()) => OrderResult::ShipPartChosen,
+                    Err(why) => OrderResult::Rejected(why),
+                }
+            }
+            Order::LaunchShip => match self.order_launch(rules, civ) {
+                Ok(()) => OrderResult::ShipLaunched,
+                Err(why) => OrderResult::Rejected(why),
+            },
             Order::Automate { unit } => match self.automate_order(rules, civ, unit) {
                 Ok(()) => OrderResult::Automated,
                 Err(why) => OrderResult::Rejected(why),
@@ -2732,6 +2763,13 @@ impl Game {
         });
         of_rules
             | when(
+                self.world.game_flags & 0x80 == 0
+                    && crate::spaceship::ROWS
+                        .iter()
+                        .all(|&row| self.rules.improvement_cost(row).is_some()),
+                crate::spaceship::SPACESHIP,
+            )
+            | when(
                 events.is_some_and(EventEngine::has_apart),
                 crate::events::EVENTS_APART,
             )
@@ -2911,6 +2949,7 @@ impl Game {
             .close_round(&self.rules, self.events.as_mut(), sum);
         self.look_at_deadline();
         let mut sum = sum;
+        self.receive_a_ship(&mut sum.events);
         let counted = self.tell_scripts_of_the_turn(&mut sum.events);
         let events = self.events.as_mut();
         self.world

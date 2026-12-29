@@ -236,8 +236,10 @@ fn installed_el_aurens_begins_with_a_ship() {
     let sprite = sprites.next().expect("the picture");
     let picture = c.picture(&sprite).expect("which the clients fetch");
     assert_eq!((picture.w, picture.h), (640, 480));
+    // Under the names that the scenario's author gave the parts.
+    assert_eq!(said.matches(": 3 of 8").count(), 2, "{said}");
     assert!(
-        said.contains("Propulsion: 3 of 8") && said.contains("Fuel: 3 of 8"),
+        said.contains("Quarrying") && said.contains("Transport"),
         "{said}"
     );
 }

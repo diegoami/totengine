@@ -9,7 +9,7 @@ By the coordinating session's order, 2026-12-28, on the lab session's slices 1 t
 - `COMPONENT`, `MODULE`, `LAUNCHED`, `SPACERETURNS`, `SPACEDESTROYED`, `EAGLEHASLANDED` and `CENTAURI` (at the end of the game) have the installation's words, else ours.
 - Not here: the other family of pictures (500 on, for the Fantasy game), the films, the picture's opening movement.
 - The library is read with bounds (8 MiB, no offset is trusted); damaged ones have no picture.
-- Tests: `client/tests/ship.rs`, `resources/ship_picture.rs`; mutations `docs/evidence/mutations/ship-window.json` (`crates/totui/src/client/ship.rs`) and `ship-picture.json` (`crates/totui/src/resources/ship_picture.rs`), `-p totui --lib`, filter `ship`. El Aurens is not in the installation used here; its test passes over it.
+- Tests: `client/tests/ship.rs`, `resources/ship_picture.rs`; mutations `docs/evidence/mutations/ship-window.json` (`crates/totui/src/client/ship.rs`) and `ship-picture.json` (`crates/totui/src/resources/ship_picture.rs`), `-p totui --lib`, filter `ship`. El Aurens, looked at by the lab session, has its author's names for the parts from its `Labels.txt`; it is not in the installation used here, where its test passes over it.
 
 ## Registry texts
 

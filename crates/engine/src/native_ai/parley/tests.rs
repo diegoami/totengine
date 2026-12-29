@@ -157,7 +157,7 @@ fn more(before: &WorldState, after: &WorldState) -> Vec<(&'static str, String)> 
         }
     }
     if audience {
-        for (civ, (now, was)) in new.tables.iter().zip(&old.tables).enumerate() {
+        for (civ, (now, was)) in new.tables.iter().zip(old.tables.iter()).enumerate() {
             for (kind, n) in now
                 .types
                 .iter()

@@ -55,7 +55,7 @@ enum AudienceChoice {
 * **FAVORMENU** (line 7): 1 an exchange of knowledge, 2 a war. Line 3 of the box, the exchange of maps, is never shown. After an exchange, and after "never mind" in the list of civs, the same box comes again.
 * An exchange asks as an emissary does: `EXCHANGE1` among friends, `EXCHANGE0` else, `EXCHANGEOTHER`, then `LEARN` for each advance; or the civ sells one (`SELLTECH`, an advance and its price).
 * **MUSTATTACK**: against whom, `Civ`: all who live, also those the person has not met, as in the original. Then a yes-or-no question: `MERCENARY` or, against its ally, `ETERNALALLIES` (the enemy in `about.civ`, the price in `gold`); or `CYBERCOP`, for two advances instead of gold: `about.advance` **and `about.offered`** are both wanted from the person.
-* Said besides: `NOCONTACT`, `ATWAR`, `HELLNOWEWONTGO`, `UNFORTUNATE` (the person agreed and has not enough gold), `MERCDECLARE`, `MERCBETRAY`, `MERCBETRAYALLY` (the enemy has heard of it: war with it, or the end of the alliance), `NOEXCHANGEMAD`, `NOEXCHANGEMEDIUM`, `NOEXCHANGENOW`, `NOEXCHANGEWONDER`, `EXCHANGEGIFT`, `EXCHANGEPETTY`.
+* Said besides: `NOCONTACT` and `ATWAR` (both name the civ asked about, `about.civ`), `HELLNOWEWONTGO`, `UNFORTUNATE` (the person agreed and has not enough gold), `MERCDECLARE`, `MERCBETRAY`, `MERCBETRAYALLY` (the enemy has heard of it: war with it, or the end of the alliance), `NOEXCHANGEMAD`, `NOEXCHANGEMEDIUM`, `NOEXCHANGENOW`, `NOEXCHANGEWONDER`, `EXCHANGEGIFT`, `EXCHANGEPETTY`.
 
 ## What is said
 

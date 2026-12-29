@@ -56,7 +56,7 @@
  ],
  [
   "one it knows not",
-  "        if word & CONTACT == 0 {\n            self.say(\"NOCONTACT\");\n            return Ok(());\n        }\n",
+  "        if word & CONTACT == 0 {\n            self.say_about(\"NOCONTACT\", about);\n            return Ok(());\n        }\n",
   ""
  ],
  [

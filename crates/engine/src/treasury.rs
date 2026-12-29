@@ -258,7 +258,7 @@ mod tests {
         let rules = tot_kit::parse_rules("@IMPROVE\nNone,0,0,nil\nPalace,10,0,nil\nBarracks,4,1,nil\nGranary,6,1,nil\nTemple,4,1,nil\n");
         let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
         w.wonders = [-1; 28];
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         w.governments[1] = 2;
         w.difficulty = 3;
         w.human_mask = 2;
@@ -295,7 +295,7 @@ mod tests {
             c.gross_food = 0;
         }
         w.wonders = [-1; 28];
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         w.human_mask = 2;
         w.governments[1] = 2;
         w.difficulty = 3;

@@ -89,7 +89,7 @@ fn a_case(base: &WorldState, seed: u32) -> (WorldState, CrtRand) {
     }
     w.cities.clear();
     w.wonders = [-1; 28];
-    w.techs = [[0; 13]; 8];
+    w.techs = [[0; 32]; 8];
     w.turn = 0;
     w.ai_state.scenario_flags = Some(0);
     w.ai_state.civ_flags = [0; 8];
@@ -276,6 +276,6 @@ fn rules_without_the_choice_give_no_advances() {
     let text = include_str!("../../tests/fixtures/campaign-rules.txt");
     let text = text.replace("@ENDWONDER", "@NOWONDER");
     let w = generate_for(config(3, 5), &tot_kit::parse_rules(&text), Some(1)).unwrap();
-    assert_eq!(w.techs, [[0; 13]; 8]);
+    assert_eq!(w.techs, [[0; 32]; 8]);
     assert!(w.units.len() > 5);
 }

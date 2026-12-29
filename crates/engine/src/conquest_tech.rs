@@ -27,7 +27,7 @@ impl WorldState {
         }
         let tables = ValueRules::from_rules(rules).ok()?;
         let state = ValueContext::from_world(self, rules, captor).ok()?;
-        let values: Vec<i32> = (0..100)
+        let values: Vec<i32> = (0..self.advances(rules))
             .map(|t| value(&tables, &state, t).unwrap_or(1))
             .collect();
         let rows = self.steal_list(rules, captor, victim);

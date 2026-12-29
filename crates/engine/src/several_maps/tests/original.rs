@@ -347,7 +347,7 @@ fn a_city_builds_only_what_its_map_lets_in_and_a_palace_counts_there() {
         eprintln!("skipping: Midgard not installed");
         return;
     };
-    w.techs[1] = [0xFF; 13];
+    w.techs[1] = [0xFF; 32];
     let cities: Vec<usize> = (0..4).map(|map| 200 + map).collect();
     for (map, &slot) in cities.iter().enumerate() {
         let at = tile(&w, 900, |w, at, i| {

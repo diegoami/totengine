@@ -85,7 +85,7 @@ pub struct Wonder {
     pub unbuilt: bool,
     pub obsolete: bool,
     pub cost: u8,
-    pub required_advance: i8,
+    pub required_advance: i16,
     /// The global advance-knowers table, as a civ bitmask.
     pub required_advance_knowers: u8,
     pub human_building: bool,

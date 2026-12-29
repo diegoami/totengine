@@ -24,8 +24,8 @@ pub struct UnitRule {
     pub moves: i8,
     pub attack: i8,
     pub defence: i8,
-    pub prerequisite: i8,
-    pub obsolete: i8,
+    pub prerequisite: i16,
+    pub obsolete: i16,
     pub civ_mask: u8,
     /// One prohibition bit per map.
     pub forbidden_maps: u8,
@@ -49,7 +49,7 @@ impl Default for UnitRule {
 
 pub struct Rules<'a> {
     pub units: &'a [UnitRule; UNIT_TYPES],
-    pub item_advances: &'a [i8; FIRST_WONDER + WONDERS],
+    pub item_advances: &'a [i16; FIRST_WONDER + WONDERS],
     /// Each slot is the wonder's city, -1 if unbuilt, or -2 if destroyed.
     pub wonder_places: &'a [i16; WONDERS],
 }
@@ -60,15 +60,15 @@ pub struct Civ {
     pub human: bool,
     pub government: u8,
     /// The acting civilization's advance bitset.
-    pub advances: [u8; 13],
+    pub advances: tot_kit::KnownAdvances,
     /// Wonders both owned and still active for this civilization.
     pub active_wonders: u32,
 }
 
 impl Civ {
-    fn knows(self, advance: i8) -> bool {
+    fn knows(self, advance: i16) -> bool {
         match advance {
-            -2 | 89 | 100.. => false,
+            -2 | 89 | super::situation::ADVANCES_END.. => false,
             ..=-1 => true,
             id => self.id != 0 && self.advances[id as usize / 8] & (1 << (id % 8)) != 0,
         }

@@ -75,7 +75,11 @@ impl HumanSession {
         let world = &self.game.world;
         let (me, them) = (usize::from(self.human), usize::from(civ));
         let knows = |c: usize, t: usize| world.techs[c][t / 8] >> (t % 8) & 1 != 0;
-        let only = |a: usize, b: usize| (0..100).filter(|&t| knows(a, t) && !knows(b, t)).collect();
+        let only = |a: usize, b: usize| {
+            (0..tot_kit::MOST_ADVANCES)
+                .filter(|&t| knows(a, t) && !knows(b, t))
+                .collect()
+        };
         let cities = world.cities.iter();
         let cities = cities.filter(|c| c.city_id != 0 && c.owner & 15 == u16::from(civ));
         Intelligence {

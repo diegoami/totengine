@@ -316,7 +316,7 @@ pub(crate) fn generate_for(
                 .unwrap_or(0),
             ..ResearchSettings::default()
         },
-        techs: [[0; 13]; 8],
+        techs: [[0; 32]; 8],
         civs: slots
             .iter()
             .map(|&id| Civ {

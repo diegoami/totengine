@@ -21,7 +21,7 @@ pub struct CityLook {
 
 /// The row: the civ's style, and each era that it has reached in the place of the last. Invention, Industrialization, and
 /// Automobile with Electronics; in the Fantasy game three advances of its own. The barbarians (civ 0) know nothing.
-pub(crate) fn row(civ: u8, style: u8, fantasy: bool, techs: &[u8; 13]) -> u8 {
+pub(crate) fn row(civ: u8, style: u8, fantasy: bool, techs: &tot_kit::KnownAdvances) -> u8 {
     let knows = |a: usize| civ != 0 && techs[a / 8] >> (a % 8) & 1 != 0;
     let (renaissance, industrial, modern) = if fantasy {
         (knows(94), knows(93), knows(91))

@@ -476,7 +476,7 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
         w.human_mask = 2;
         w.power_order[7] = 1;
         w.wonders = [-1; 28];
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         w.turn = 199;
         assert_eq!(w.shield_rows(&rules, 2), 9);
         w.turn = 200;

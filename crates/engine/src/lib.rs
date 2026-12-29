@@ -414,7 +414,7 @@ pub struct WorldState {
     pub free_research: [u8; 8],
     pub research_settings: tot_kit::ResearchSettings,
     /// Known advances per civ (civ block @96 bitfield).
-    pub techs: [[u8; 13]; 8],
+    pub techs: [tot_kit::KnownAdvances; 8],
     pub civs: Vec<Civ>,
     pub units: Vec<Unit>,
     pub(crate) next_unit_id: u32,
@@ -938,7 +938,12 @@ impl WorldState {
             mix(&mut h, &[r.acquired, r.future, r.adjustment]);
         }
         for t in &self.techs {
-            mix(&mut h, t);
+            // The original's hundred, as ever, and more only where somebody knows more.
+            mix(&mut h, &t[..13]);
+            if t[13..] != [0; 19] {
+                mix(&mut h, b"advances|");
+                mix(&mut h, &t[13..]);
+            }
         }
         mix(&mut h, &self.power_order);
         mix(&mut h, &self.next_unit_id.to_le_bytes());

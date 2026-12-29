@@ -587,7 +587,7 @@ pub(crate) mod tests {
         };
         let setting: Vec<u8> = f[7].split(',').map(|v| v.parse().unwrap()).collect();
         (w.difficulty, w.human_mask, w.game_flags) = (setting[0], setting[1], 0x10);
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         let template = w.cities[0].clone();
         w.cities.clear();
         w.wonders.iter_mut().for_each(|c| *c = -1);
@@ -1150,7 +1150,7 @@ pub(crate) mod tests {
         (city.x, city.y, city.owner, city.map_id, city.city_id) = (4, 10, 1, 0, 900);
         w.cities = vec![city];
         w.wonders = [-1; 28];
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         let mut unit = w.units[0].clone();
         (unit.type_id, unit.owner, unit.x, unit.y) = (type_id(&rules, first), 1, 4, 10);
         (unit.orders, unit.carrier, unit.goto, unit.stack_pos) =

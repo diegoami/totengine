@@ -418,7 +418,7 @@ impl Seat {
                 "luxury": rates.map(|r| r.luxury), "science": rates.map(|r| r.science),
                 "max_rate": rates.map(|r| r.cap), "researching": o.research.target,
                 "research_progress": o.research.progress, "research_cost": o.research.cost,
-                "advances": (0..100).filter(|&i| known(i)).collect::<Vec<_>>(),
+                "advances": (0..tot_kit::MOST_ADVANCES).filter(|&i| known(i)).collect::<Vec<_>>(),
             },
             "others": others, "units": self.units(&v), "seen_units": self.seen_units(&v),
             "cities": v.cities.iter().filter_map(|c| self.city(&v, c.slot)).collect::<Vec<_>>(),

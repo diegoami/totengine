@@ -170,9 +170,12 @@ pub(crate) struct Escape {
 
 impl WorldState {
     /// `0x49c820(civ, advance)`: the barbarians know nothing, nobody knows the reserved
-    /// advance 89 or anything from 100.
+    /// advance 89 or anything beyond the last.
     pub(crate) fn knows_advance_native(&self, civ: u8, advance: usize) -> bool {
-        civ > 0 && advance < 100 && advance != 89 && self.knows_advance(civ, advance as u8)
+        civ > 0
+            && advance < tot_kit::MOST_ADVANCES
+            && advance != 89
+            && self.knows_advance(civ, advance as u8)
     }
 
     /// `0x55376f`: the space race is on.
@@ -281,7 +284,7 @@ impl WorldState {
     pub fn steal_list(&self, rules: &Rules, civ: u8, owner: u8) -> Vec<usize> {
         let restricted = self.research_settings.flags & 0x80 != 0
             && self.ai_state.scenario_flags.unwrap_or(0) & 0x10 != 0;
-        (0..100usize)
+        (0..self.advances(rules))
             .filter(|&t| {
                 !self.knows_advance_native(civ, t)
                     && self.knows_advance_native(owner, t)
@@ -685,13 +688,13 @@ pub(crate) mod tests {
         w.diplomacy[usize::from(owner)][usize::from(civ)] = hex(f[8]);
         w.ai_state.leader_ids[usize::from(civ)] = num(f[20]) as _;
         let mask = num(f[17]) as u8;
-        w.techs = [[0; 13]; 8];
+        w.techs = [[0; 32]; 8];
         for c in 0..8u8 {
             if mask & (1 << c) != 0 {
                 w.techs[usize::from(c)][SPACE_FLIGHT / 8] |= 1 << (SPACE_FLIGHT % 8);
             }
         }
-        let bytes = |s: &str| -> [u8; 13] {
+        let bytes = |s: &str| -> tot_kit::KnownAdvances {
             std::array::from_fn(|i| u8::from_str_radix(&s[2 * i..2 * i + 2], 16).unwrap())
         };
         w.techs[usize::from(civ)] = bytes(f[21]);

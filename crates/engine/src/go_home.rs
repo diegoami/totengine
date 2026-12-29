@@ -310,7 +310,7 @@ mod tests {
                 other_seeds: Vec::new(),
             };
             w.human_mask = humans.parse().unwrap();
-            w.techs = [[0; 13]; 8];
+            w.techs = [[0; 32]; 8];
             w.diplomacy = [[0; 8]; 8];
             w.wonders.iter_mut().for_each(|c| *c = -1);
             w.game_flags = 0x10 | if flat == "1" { 0x8000 } else { 0 };

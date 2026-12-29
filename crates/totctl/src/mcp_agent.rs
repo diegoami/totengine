@@ -604,7 +604,7 @@ fn phase_name(phase: Phase) -> &'static str {
     }
 }
 
-fn known_advances(techs: &[u8; 13]) -> Vec<usize> {
+fn known_advances(techs: &tot_kit::KnownAdvances) -> Vec<usize> {
     (0..techs.len() * 8)
         .filter(|&a| techs[a / 8] & (1 << (a % 8)) != 0)
         .collect()

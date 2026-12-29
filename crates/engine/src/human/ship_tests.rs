@@ -287,3 +287,30 @@ fn a_computer_finishes_what_its_file_began() {
     assert_eq!(world.ship(2).parts, [39, 8, 8, 2, 1, 1]);
     assert_eq!(world.ship_news.len(), 1);
 }
+
+/// The original's AI builds ships too ([`crate::spaceship::COMPUTERS_SHIPS`]): a new game asks for it, and its checkpoint
+/// is played to the same place.
+#[test]
+fn computers_ships_are_in_the_checkpoint() {
+    use crate::spaceship::COMPUTERS_SHIPS;
+    let mut save = save([19, 1, 0, 1, 1, 1], 1990);
+    let block = tot_kit::OFF_CIV_PROPS + 2 * 3348;
+    save[block + 10..block + 14].copy_from_slice(&30_000i32.to_le_bytes());
+    save[block + 0xafe] = BEGUN;
+    save[660] |= 0xc0; // a scenario at its start
+    word(&mut save, block + 0xb06, 14);
+    let policy = crate::campaign::AiPolicy::OriginalUnits1;
+    let mut s = HumanSession::scenario("ship.sav", &save, rules(), None, 1, policy, 9).unwrap();
+    s.ask_corrections_but(0).unwrap();
+    assert_eq!(s.corrections_in_force() & COMPUTERS_SHIPS, COMPUTERS_SHIPS);
+    project(&mut s);
+    for _ in 0..25 {
+        turn(&mut s);
+    }
+    // The file's ship; this civ has no city to go on with it.
+    assert_eq!(
+        (s.game.world.ship(2).flags, s.game.world.ship(2).parts),
+        (BEGUN, [14, 0, 0, 0, 0, 0])
+    );
+    again(&s, &save);
+}

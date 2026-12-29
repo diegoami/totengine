@@ -688,7 +688,7 @@ impl Thought<'_> {
                 &DiplomatInputs {
                     // It only succeeds for a person who knows Space Flight.
                     // Generated all-computer games supply zero, as in the admitted native runs.
-                    advisor: i32::from(w.fears_the_space_race(self.me as u8)),
+                    advisor: i32::from(w.fears_the_space_race(rules, self.me as u8)),
                     rank: w.ai_state.power_ranks,
                     governments: w.governments,
                     byte_68b8: w.research.map(|research| research.acquired),

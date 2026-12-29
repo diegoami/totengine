@@ -47,6 +47,9 @@ DRIFT, WINDOW, WINDOW_END = 0x529FBD, 0x450421, 0x45438B
 LIKED = 0x5F7372
 LEADER, LEADER_END = 0x46E354, 0x46E6C8
 KINDS = (("drift", 1500), ("window", 3500), ("leader", 1000))
+# With `--ships`: the same two parts where civs have spaceships (0x5f739e.. of each; docs/evidence/ship-talks-vectors.txt).
+SHIPS = (("leader with ships", 600), ("window with ships", 600))
+SHIP = 0xAFE
 # The boxes with an answer, and the row that says yes.
 ASKS = {"GRANTCEASE": 0, "WALLCEASE": 0, "PROPOSECEASE": 0, "PROPOSEPEACE": 0, "GIVECASH": 1, "CASHFORPEACE": 1,
         **{f"TRIBUTE{i}": 1 for i in (0, 1, 2, 3, 8)}}
@@ -313,9 +316,27 @@ def context(rng, kind):
     return c, person, civ
 
 
+def ships(rng, c, person, civ):
+    """Eight ships: flags, year of arrival, six counts. Mostly in a race that is on, on the levels where they matter."""
+    c["difficulty"] = rng.choice((1, 3, 4, 4, 5, 5))
+    c["options"] &= ~2
+    if rng.random() < 0.5:                              # more people than one
+        c["humans"] |= 1 << rng.choice([k for k in range(1, 8) if k != civ])
+    out = []
+    for k in range(8):
+        flags = rng.choice((0, 0, 1, 3)) if k else 0
+        if k in (person, civ) and rng.random() < 0.5:
+            flags = 3
+        parts = [rng.randrange(8), *(rng.randrange(3) for _ in range(5))] if flags else [0] * 6
+        out.append([flags, 1990 + rng.randrange(3) if flags else 0, *parts])
+    return out
+
+
 def run(o, kind, index):
     rng = random.Random(f"row 9 {kind} {index}")
+    kind, *flying = kind.split(" with ")
     c, person, civ = context(rng, kind)
+    fleet = ships(rng, c, person, civ) if flying else []
     o.answer, o.draws, o.said, o.words, o.number = random.Random(f"row 9 answers {kind} {index}"), [], [], "", None
     wonders = talks.put(o, rng, c)
     for k in range(8):
@@ -323,6 +344,14 @@ def run(o, kind, index):
         o.cpu.mem_write(r + 0x50, struct.pack("<8b", *c["pair"][k]))
         o.write(r + 0x1E, c["dice"][k], "<B")
     put_scene(o, c)
+    for k, (flags, arrival, *parts) in enumerate(fleet):
+        at = CIV + STRIDE * k + SHIP
+        o.write(at, flags, "<B")
+        for i, value in enumerate((arrival, 0, 0, *parts)):
+            o.write(at + 2 + 2 * i, value, "<h")
+    if fleet:
+        for i, cost in enumerate((8, 16, 32)):
+            o.write(0x5F67A4 + 8 * i, cost, "<B")
     o.write(0x60763B, 0, "<B")
     o.write(0x6031B8, 0, "<h")
     image, before = bytes(o.cpu.mem_read(0x5CC000, 0xC0000)), state(o)
@@ -353,7 +382,7 @@ def run(o, kind, index):
     line = talks.text(kind, dict(c, gold=c["treasury"], likes=c["liked"], bloodlust=c["game"], sciences=c["science"]), wonders)
     row = lambda rows: "+".join(",".join(map(str, r)) for r in rows) or "-"
     line = (f"person={person} civ={civ} {line} pair={row(head['pair'])} dice={turn.text(head['dice'])} "
-            f"cities={row(head['cities'])} soldiers={row(head['soldiers'])}")
+            f"cities={row(head['cities'])} soldiers={row(head['soldiers'])}" + (f" ships={row(fleet)}" if fleet else ""))
     out["draws"] = ",".join(map(str, o.draws)) or "-"
     out["said"] = "+".join(o.said) or "-"
     return f"{kind} {line} -> " + " ".join(f"{k}={v}" for k, v in out.items()), out
@@ -406,7 +435,17 @@ def main():
     parser.add_argument("--report", type=Path)
     parser.add_argument("--vectors", type=Path)
     parser.add_argument("--scale", type=float, default=1.0)
+    parser.add_argument("--ships", action="store_true", help="only the parts with spaceships, for --vectors")
     args = parser.parse_args()
+    if args.ships:
+        with multiprocessing.Pool() as pool:
+            parts = pool.map(work, [(kind, at, at + 200) for kind, total in SHIPS for at in range(0, total, 200)], chunksize=1)
+        body = ("# As person-talks-vectors.txt, where civs have spaceships: flags, arrival and parts of civs 0..7. Structurals,\n"
+                "# components and modules cost 8, 16 and 32 (tools/person_talks_check.py --ships).\n"
+                + "\n".join(line for _, part, _ in parts for line, _ in part) + "\n")
+        args.vectors.write_text(body)
+        print(body.count("\n") - 2)
+        return
     jobs = [(kind, at, min(at + 250, n)) for kind, total in KINDS for n in [int(total * args.scale)] for at in range(0, n, 250)]
     with multiprocessing.Pool() as pool:
         slot = pool.apply_async(residue, (400,))

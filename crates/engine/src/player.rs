@@ -1244,7 +1244,7 @@ impl WorldState {
         } else {
             let id = -(item as i32) as usize;
             if self.has_ships() && crate::spaceship::ROWS.contains(&id) {
-                return self.is_human(civ)
+                return (self.is_human(civ) || self.builds_ships(civ))
                     && self.may_build_ship(civ)
                     && rules.improvement_cost(id).is_some()
                     && self.knows(rules, civ, rules.improvement_prereq_raw(id));
@@ -2767,7 +2767,7 @@ impl Game {
                     && crate::spaceship::ROWS
                         .iter()
                         .all(|&row| self.rules.improvement_cost(row).is_some()),
-                crate::spaceship::SPACESHIP,
+                crate::spaceship::SPACESHIP | crate::spaceship::COMPUTERS_SHIPS,
             )
             | when(
                 events.is_some_and(EventEngine::has_apart),

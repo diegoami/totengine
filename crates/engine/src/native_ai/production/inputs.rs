@@ -57,6 +57,7 @@ pub(in crate::native_ai) struct Facts {
     limits: [u8; 2],
     sale_costs: [u8; 4],
     game: chooser::Game,
+    ships: Option<crate::original_production::space::Ships>,
 }
 
 impl Facts {
@@ -180,7 +181,11 @@ impl Facts {
                 founder: city.original_owner,
                 size: city.size as u8 as i8,
                 flags: city.flags,
-                production: without_ship(city.building),
+                production: if world.computers_have_ships() {
+                    without_far_unit(city.building)
+                } else {
+                    without_ship(city.building)
+                },
                 shield_box: city.shield_box as i16,
                 shield_output: city.gross_shields,
                 buildings: u64::from_le_bytes([
@@ -245,7 +250,7 @@ impl Facts {
         });
         let mut item_advances =
             std::array::from_fn(|item| match rules.improvement_prereq_raw(item) {
-                Some(raw) if !SHIP.contains(&item) => lookup(raw),
+                Some(raw) if world.computers_have_ships() || !SHIP.contains(&item) => lookup(raw),
                 _ => -2,
             });
         let improvement_rows = rules
@@ -339,7 +344,8 @@ impl Facts {
             naval_game_flag: world.research_settings.flags & 4 != 0,
             human_defence_preference: false,
             player_preferences_present: false,
-            race: u8::from(world.space_race()) + u8::from(world.fears_the_space_race(owner as u8)),
+            race: u8::from(world.space_race())
+                + u8::from(world.fears_the_space_race(rules, owner as u8)),
         };
         if world.has_scripts() {
             // What the scenario's scripts say goes before the rules, as in ToTPP, which asks them for each item.
@@ -358,7 +364,13 @@ impl Facts {
                 let Ok(code) = i8::try_from(-(item as i32)) else {
                     break;
                 };
-                let by_rules = world.can_build_by_rules(rules, owner as u8, city, code);
+                let by_rules = if world.computers_have_ships() && SHIP.contains(&item) {
+                    // Its block is on loan while a city is asked, so the world does not know it for one that builds.
+                    world.may_build_ship(owner as u8)
+                        && world.knows(rules, owner as u8, rules.improvement_prereq_raw(item))
+                } else {
+                    world.can_build_by_rules(rules, owner as u8, city, code)
+                };
                 let may = world.scripts_let_build(city, code.into(), by_rules);
                 if may != by_rules {
                     *advance = if may { always } else { never };
@@ -408,6 +420,7 @@ impl Facts {
             ],
             sale_costs: SALE_ITEMS.map(cost),
             game,
+            ships: world.ships_for_the_choice(rules, owner as u8),
         })
     }
 
@@ -476,6 +489,7 @@ impl Facts {
             // Derive the supported live overlap lanes in the chooser, which
             // has the census and intermediate locals. Count the rest there.
             stray_rivalry: &[wonders::StrayRivalry::Unprojected; WONDERS],
+            ships: self.ships,
         }
     }
 
@@ -494,7 +508,7 @@ impl Facts {
     }
 }
 
-/// The parts of a spaceship. There are none in the engine, so nobody can build them for these questions and the original's
+/// The parts of a spaceship. In games without [`crate::spaceship::COMPUTERS_SHIPS`] nobody can build them for these questions and the original's
 /// next choice holds (engine policy). In a game without the space race, option 0x80, as most scenarios are, the original
 /// builds none either (*native*, `spaceship_controls` of `tools/original_production_eligibility_check.py`).
 const SHIP: std::ops::RangeInclusive<usize> = 36..=38;
@@ -502,8 +516,16 @@ const SHIP: std::ops::RangeInclusive<usize> = 36..=38;
 /// A city whose item is a part of a ship, as a scenario's file can have it, is at the Capitalization. So is one that a
 /// script has set to a unit type beyond those the original's tables hold.
 fn without_ship(item: i8) -> i8 {
+    if item < 0 && SHIP.contains(&usize::from(item.unsigned_abs())) {
+        -39
+    } else {
+        without_far_unit(item)
+    }
+}
+
+fn without_far_unit(item: i8) -> i8 {
     let far = item < 0 && crate::scripts::unit_in_item(item).is_some();
-    if far || SHIP.contains(&usize::from(item.unsigned_abs())) && item < 0 {
+    if far {
         -39
     } else {
         item

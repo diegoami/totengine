@@ -1,0 +1,62 @@
+[
+ [
+  "ships without the correction",
+  "self.has_ships() && self.corrections & COMPUTERS_SHIPS != 0",
+  "self.has_ships()"
+ ],
+ [
+  "any computer builds",
+  "self.computers_have_ships() && self.runs_native_production(civ)",
+  "self.computers_have_ships()"
+ ],
+ [
+  "the frame of a person",
+  "carried(ship, kind, person)",
+  "carried(ship, kind, true)"
+ ],
+ [
+  "always the group it worked on",
+  "            NextPart::Group(group) => Some(group),",
+  "            NextPart::Group(_) => Some(group),"
+ ],
+ [
+  "useless although the shields are short",
+  ">= cost as i32 * rows)",
+  ">= 0 * cost as i32 * rows)"
+ ],
+ [
+  "a useful part is useless",
+  ".is_none()\n",
+  ".is_some()\n"
+ ],
+ [
+  "the choice knows no race",
+  "            open: self.may_build_ship(civ),",
+  "            open: false,"
+ ],
+ [
+  "nothing is of use",
+  "!over && self.computers_next_part",
+  "over && self.computers_next_part"
+ ],
+ [
+  "the second level hurries",
+  "self.difficulty > 1",
+  "self.difficulty > 0"
+ ],
+ [
+  "without fear",
+  "            && self.fears_a_ship(rules, civ)\n",
+  ""
+ ],
+ [
+  "with every advance",
+  "                .any(|&row| !self.knows",
+  "                .any(|&row| self.knows"
+ ],
+ [
+  "those with a ship too",
+  "if self.is_human(person) && !self.ship_begun(person) {",
+  "if self.is_human(person) {"
+ ]
+]

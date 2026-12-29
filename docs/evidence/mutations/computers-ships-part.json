@@ -1,0 +1,22 @@
+[
+ [
+  "the city keeps the old item",
+  "                    self.cities[idx].building = -(row as i8);\n",
+  ""
+ ],
+ [
+  "the price is not asked again",
+  "                    if box_now < rules.improvement_cost(row)? as i32 * rows {",
+  "                    if box_now < 0 * rules.improvement_cost(row)? as i32 * rows {"
+ ],
+ [
+  "shields are left over",
+  "                    c.shield_box = 0;\n                    c.flags &= !0x100;\n                    return Some(Built::Improvement(row as u8));",
+  "                    c.flags &= !0x100;\n                    return Some(Built::Improvement(row as u8));"
+ ],
+ [
+  "talks at every part",
+  "                    if first {",
+  "                    if first || true {"
+ ]
+]

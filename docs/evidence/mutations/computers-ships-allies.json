@@ -1,0 +1,12 @@
+[
+ [
+  "they call all the same",
+  "if person && !flying && !declared",
+  "if person && !declared"
+ ],
+ [
+  "in older games",
+  "let flying = self.computers_have_ships() && self.ship_launched(target);",
+  "let flying = self.ship_launched(target);"
+ ]
+]

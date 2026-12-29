@@ -5,7 +5,7 @@ use super::{
     effects, eligibility, envoys,
     home_improvements::{self, HomeImprovementScorer, ImprovementBest, ImprovementPoints},
     situation::{self, CitySlot, Scope, UNIT_TYPES, WONDERS},
-    units, war_coast_improvements, wonders,
+    space, units, war_coast_improvements, wonders,
 };
 use crate::rng::GameRng;
 use std::num::NonZeroU8;
@@ -94,6 +94,8 @@ pub struct Inputs<'a> {
     /// non-wonder currently in production. The fixed policy/landmass/Palace/
     /// ring cases are taken from the composed state itself.
     pub stray_rivalry: &'a [wonders::StrayRivalry; WONDERS],
+    /// The spaceships, in a game whose computers build them. Without them the parts must not be asked for.
+    pub ships: Option<space::Ships>,
 }
 
 pub struct RingQueries {
@@ -189,6 +191,8 @@ pub struct Trace {
     pub defence: Option<situation::Defence>,
     pub effects: Option<effects::PostDefenceEffects>,
     pub improvements: Vec<ImprovementScore>,
+    /// A part of a ship made the choice until then be forgotten.
+    pub forgot: bool,
     pub wonders: [Option<wonders::CandidateScore>; WONDERS],
     /// An admitted wonder used the zero policy for an unresolved runtime overlap.
     pub unresolved_wonder_overlap: bool,
@@ -241,15 +245,16 @@ fn choose_staged(
     {
         return Err(Error::InvalidFacts);
     }
-    if (-38..=-36).contains(&city.production)
-        || input.rules.eligibility.wonder_places[25] != -1
-            && (36..=38).any(|id| {
-                advance_known(
-                    city.owner,
-                    &input.owner_advances,
-                    input.rules.eligibility.item_advances[id],
-                )
-            })
+    if input.ships.is_none()
+        && ((-38..=-36).contains(&city.production)
+            || input.rules.eligibility.wonder_places[25] != -1
+                && (36..=38).any(|id| {
+                    advance_known(
+                        city.owner,
+                        &input.owner_advances,
+                        input.rules.eligibility.item_advances[id],
+                    )
+                }))
     {
         return Err(Error::SpaceRace);
     }
@@ -312,6 +317,7 @@ fn choose_staged(
         defence: None,
         effects: None,
         improvements: Vec::new(),
+        forgot: false,
         wonders: [None; WONDERS],
         unresolved_wonder_overlap: false,
         envoys: Vec::new(),
@@ -612,11 +618,65 @@ fn score_improvements(
         game_family: input.game.family,
     };
     let mut best = ImprovementBest::default();
+    let part = input.ships.filter(|ships| ships.open).map(|ships| {
+        let at_work = |who: &dyn Fn(u8) -> bool| {
+            let cities = baseline.cities.iter().enumerate();
+            let parts = cities.filter(|(i, c)| {
+                c.live
+                    && who(c.owner)
+                    && *i != baseline.city_index
+                    && (-38..=-36).contains(&c.production)
+            });
+            parts.count() as i32
+        };
+        let own = stage.city.owner;
+        let site = space::Site {
+            policy: baseline.policy as i8,
+            landmass_marked: input.landmass.marks & 0x10 != 0,
+            at_war: initial.at_war,
+            race: input.game.race,
+            difficulty: baseline.difficulty,
+            undefended: stage.defence.serious_shortage != 0,
+            own_cities: at_work(&|civ| civ == own),
+            persons_cities: at_work(&|civ| civ != own && baseline.human_mask & (1 << civ) != 0),
+            disorder: stage.city.flags & 1 != 0,
+            shields: initial.productive_shields,
+            best_shields: i32::from(input.best_production_strength),
+        };
+        space::points(&ships, &site)
+    });
     for item in 1..=39 {
-        if (36..=38).contains(&item)
-            || !eligible
-                .improvement(usize::from(item), Some(site))
-                .map_err(eligibility_error)?
+        if (36..=38).contains(&item) {
+            let advance = input.rules.eligibility.item_advances[usize::from(item)];
+            let known = advance_known(stage.city.owner, &input.owner_advances, advance);
+            let Some((structural, forget)) = part.filter(|_| known) else {
+                continue;
+            };
+            let (raw, forget) = if item == 36 {
+                (structural, forget)
+            } else {
+                let none = ImprovementPoints {
+                    points: home_improvements::NO_CANDIDATE,
+                    marked: false,
+                };
+                (none, false)
+            };
+            if forget {
+                best.forget();
+                trace.forgot = true;
+            }
+            let weighted = weights.score(raw);
+            trace.improvements.push(ImprovementScore {
+                item,
+                raw,
+                weighted,
+            });
+            best.consider(item, weighted);
+            continue;
+        }
+        if !eligible
+            .improvement(usize::from(item), Some(site))
+            .map_err(eligibility_error)?
         {
             continue;
         }

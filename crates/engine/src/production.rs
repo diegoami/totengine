@@ -300,6 +300,24 @@ impl WorldState {
                 return None;
             }
             if let Some(group) = part {
+                if self.builds_ships(civ) {
+                    // `0x4c7974..0x4c7a85`: which part it is, is only settled now, and its price is asked again.
+                    let group = self.computers_next_part(rules, civ, group)?;
+                    let row = crate::spaceship::ROWS[group];
+                    self.cities[idx].building = -(row as i8);
+                    if box_now < rules.improvement_cost(row)? as i32 * rows {
+                        return None;
+                    }
+                    let first = !self.ship_begun(civ);
+                    self.finish_computers_part(rules, civ, group);
+                    if first {
+                        self.make_themselves_heard();
+                    }
+                    let c = &mut self.cities[idx];
+                    c.shield_box = 0;
+                    c.flags &= !0x100;
+                    return Some(Built::Improvement(row as u8));
+                }
                 if !self.is_human(civ) {
                     self.finish_computers_part(rules, civ, group);
                 } else if !self.finish_ship_part(rules, civ, group) {

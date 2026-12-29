@@ -1,0 +1,17 @@
+[
+ [
+  "parts are bought in older games",
+  "if (-38..=-36).contains(&city.item) && !ships {",
+  "if (-38..=-36).contains(&city.item) && false {"
+ ],
+ [
+  "a person's ship is no matter",
+  "human_ship: ships && (1..8)",
+  "human_ship: false && (1..8)"
+ ],
+ [
+  "no fear",
+  "space_race: ships && self",
+  "space_race: false && self"
+ ]
+]

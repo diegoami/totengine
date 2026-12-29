@@ -37,7 +37,12 @@ impl WorldState {
 
     /// [`WorldState::refresh_city_totals`] without the claims: the staged scenario rounds, whose
     /// recordings compare the saved map.
-    fn city_totals(&mut self, rules: &Rules, index: usize, processing: bool) -> Option<CityTotals> {
+    pub(crate) fn city_totals(
+        &mut self,
+        rules: &Rules,
+        index: usize,
+        processing: bool,
+    ) -> Option<CityTotals> {
         let city = self.cities.get(index)?;
         if city.city_id == 0 || city.map_id != 0 {
             return None;
@@ -271,6 +276,7 @@ impl WorldState {
         }
         let rows = self.shield_rows(rules, civ);
         let old_item = self.cities[index].building;
+        let flying = self.ship_launched(civ);
         step.built = self.production_step(rules, index);
         if let Some(built) = &step.built {
             let item = match *built {
@@ -298,6 +304,14 @@ impl WorldState {
         if chooses_production && self.cities[index].building != old_item {
             self.track_production_change(index, old_item);
         }
+        if chooses_production && self.builds_ships(civ) && !flying && self.ship_launched(civ) {
+            // `0x551eb9`: a ship under way needs no more parts, and every city of its civ chooses anew.
+            for city in 0..self.cities.len() {
+                if self.cities[city].owner & 15 == u16::from(civ) {
+                    self.ask_production(rules, city);
+                }
+            }
+        }
         match step.built {
             Some(Built::Wonder(wonder)) if production_active => {
                 if chooses_production {
@@ -308,7 +322,10 @@ impl WorldState {
             Some(Built::Unit(_) | Built::Improvement(_)) if chooses_production => {
                 self.ask_production(rules, index);
             }
-            None if chooses_production && self.unavailable_wonder_is_funded(rules, index, rows) => {
+            None if chooses_production
+                && (self.unavailable_wonder_is_funded(rules, index, rows)
+                    || self.useless_part_is_funded(rules, index, rows)) =>
+            {
                 self.ask_production(rules, index);
             }
             _ => {}
@@ -404,7 +421,7 @@ impl WorldState {
         }
         // 0x4ca000: anarchy contributes no research. The Chieftain human
         // bonus doubles science toward an advance known by another civ.
-        // The late spaceship-related AI bonus remains separate.
+        // In fear of a person's ship a computer learns twice as fast until it can build every part.
         if self.governments[civ as usize] != 0 {
             let mut science = post.finance.science;
             let target = self.research[civ as usize].target;
@@ -417,6 +434,9 @@ impl WorldState {
                     .iter()
                     .any(|b| b[target as usize / 8] & (1 << (target as usize % 8)) != 0)
             {
+                science *= 2;
+            }
+            if self.hurries_to_space(rules, civ) {
                 science *= 2;
             }
             step.discovery = self.add_research(rules, civ, science).map(|t| (civ, t));

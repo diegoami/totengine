@@ -27,7 +27,7 @@ pub(crate) mod visits_live;
 mod visits_maps;
 mod visits_staged;
 
-fn rules_text() -> String {
+pub(crate) fn rules_text() -> String {
     format!(
         "{}\n{}",
         include_str!("../../tests/fixtures/campaign-rules.txt"),

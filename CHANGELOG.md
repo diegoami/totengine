@@ -38,6 +38,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **Lost with their town**: units that vanish with their home town or by a scenario's script are no longer reported as attacked.
 - The player programs in `tools/player` stopped at their first battle since pull request 955; they play again.
 - Messages of the very beginning of your turn are shown at once and no longer after your next order.
 - **You move first.** A new game of a scenario begins with your civilization, as in the original; those before it in the list wait a round. Austria used to attack Napoléon before he could do anything.

@@ -1,0 +1,5 @@
+[
+ ["the home town is not asked", "partition(|f: &Fallen| f.2 == town)", "partition(|_: &Fallen| false)"],
+ ["a script's work is an attack", "(None, 1..) => Dispatch::Gone {", "(None, 9..) => Dispatch::Gone {"],
+ ["the missile's area is not looked at", "let missile = struck.find(|b| nuclear(b.kind) && near(&b.at));", "let missile = struck.find(|b| nuclear(b.kind) && near(&b.at) && false);"]
+]

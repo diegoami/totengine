@@ -37,6 +37,13 @@ pub enum Dispatch {
         /// The attacker won.
         won: bool,
     },
+    /// Units of the person's are no more, and nobody fought them: they went with their home town, or a script or an event
+    /// took them. The original says nothing.
+    Gone {
+        town: Option<String>,
+        at: (u16, u16),
+        lost: Vec<u8>,
+    },
     /// `civ` took the city, with `gold` from the treasury, or left nothing of it.
     CityLost {
         civ: u8,
@@ -164,9 +171,14 @@ pub(super) struct Foreign {
     rumours: Rumours,
 }
 
+/// A unit that is no more: its type, its place and its home.
+type Fallen = (u8, (u16, u16), usize);
+
 /// The person's things before a computer civ's order.
 struct Watch {
     units: Vec<(usize, u32, u8, (u16, u16))>,
+    /// The home of each of these units.
+    homes: Vec<usize>,
     cities: Vec<(usize, u32, String, (u16, u16))>,
     gold: i32,
     word: u32,
@@ -181,6 +193,9 @@ impl Watch {
             units: (world.units.iter().enumerate())
                 .filter(|(_, u)| own(u))
                 .map(|(i, u)| (i, u.id, u.type_id, (u.x, u.y)))
+                .collect(),
+            homes: (world.units.iter().filter(own))
+                .map(|u| usize::from(u.home))
                 .collect(),
             cities: (world.cities.iter().enumerate())
                 .filter(|(_, c)| c.city_id != 0 && c.owner & 15 == u16::from(human))
@@ -210,14 +225,15 @@ impl Watch {
                 broke_cease_fire: self.word & (CEASE_FIRE | PEACE) == CEASE_FIRE,
             });
         }
-        let mut fallen: Vec<(u8, (u16, u16))> = (self.units.iter())
-            .filter(|(i, id, ..)| world.units.get(*i).is_none_or(|u| u.id != *id))
-            .map(|&(_, _, kind, at)| (kind, at))
+        // Type, place and home.
+        let mut fallen: Vec<Fallen> = (self.units.iter().zip(&self.homes))
+            .filter(|((i, id, ..), _)| world.units.get(*i).is_none_or(|u| u.id != *id))
+            .map(|(&(_, _, kind, at), &home)| (kind, at, home))
             .collect();
         for blow in blows.iter().filter(|b| b.rival == human) {
-            let (here, rest) = fallen.into_iter().partition(|(_, at)| *at == blow.at);
+            let (here, rest) = fallen.into_iter().partition(|f| f.1 == blow.at);
             fallen = rest;
-            let here: Vec<(u8, (u16, u16))> = here;
+            let here: Vec<Fallen> = here;
             let city = self.cities.iter().find(|c| c.3 == blow.at);
             if let Some((_, _, name, _)) = city.filter(|_| !blow.won && nuclear(blow.kind)) {
                 out.push(Dispatch::NukeStopped {
@@ -230,7 +246,7 @@ impl Watch {
                 civ: blow.civ,
                 kind: Some(blow.kind),
                 at: blow.at,
-                lost: here.into_iter().map(|(kind, _)| kind).collect(),
+                lost: here.into_iter().map(|f| f.0).collect(),
                 won: blow.won,
             });
         }
@@ -265,6 +281,7 @@ impl Watch {
             .map(|&(_, _, kind, at)| Dispatch::Bribed { civ, kind, at })
             .collect();
         let mut taken = Vec::new();
+        let mut towns = Vec::new();
         for (i, id, name, at) in self.cities {
             let still = world.cities.get(i).filter(|c| c.city_id == id);
             let razed = still.is_none();
@@ -272,6 +289,7 @@ impl Watch {
                 continue;
             }
             taken.push(at);
+            towns.push((i, name.clone(), at));
             out.extend(
                 self.before
                     .wonders_of(i, civ)
@@ -294,18 +312,43 @@ impl Watch {
         }
         out.extend(self.before.envoys_sent_home(world, human, civ));
         out.extend(self.before.trade_ended(world, human));
-        // Barbarians keep no list of blows. Units that went with a city are told with it.
-        fallen.retain(|(_, at)| !taken.contains(at));
-        while let Some(&(_, at)) = fallen.first() {
-            let lost = (fallen.iter()).filter(|(_, a)| *a == at);
-            let lost = lost.map(|&(kind, _)| kind).collect();
-            fallen.retain(|(_, a)| *a != at);
-            out.push(Dispatch::Attacked {
-                civ,
-                kind: None,
-                at,
-                lost,
-                won: true,
+        // Units that stood in a lost city are told with it, those elsewhere that had their home there after it.
+        fallen.retain(|f| !taken.contains(&f.1));
+        for (town, name, at) in towns {
+            let (with, rest) = fallen.into_iter().partition(|f: &Fallen| f.2 == town);
+            fallen = rest;
+            let with: Vec<Fallen> = with;
+            if !with.is_empty() {
+                out.push(Dispatch::Gone {
+                    town: Some(name),
+                    at,
+                    lost: with.into_iter().map(|f| f.0).collect(),
+                });
+            }
+        }
+        while let Some(&(_, at, _)) = fallen.first() {
+            let (lost, rest) = fallen.into_iter().partition(|f: &Fallen| f.1 == at);
+            fallen = rest;
+            let lost: Vec<Fallen> = lost;
+            let lost = lost.into_iter().map(|f| f.0).collect();
+            // A nuclear missile falls on the squares about its target too.
+            let near = |b: &(u16, u16)| b.0.abs_diff(at.0) + b.1.abs_diff(at.1) <= 4;
+            let mut struck = blows.iter().filter(|b| b.rival == human && b.won);
+            let missile = struck.find(|b| nuclear(b.kind) && near(&b.at));
+            // Barbarians keep no list of their blows.
+            out.push(match (missile, civ) {
+                (None, 1..) => Dispatch::Gone {
+                    town: None,
+                    at,
+                    lost,
+                },
+                _ => Dispatch::Attacked {
+                    civ,
+                    kind: missile.map(|b| b.kind),
+                    at,
+                    lost,
+                    won: true,
+                },
             });
         }
         out

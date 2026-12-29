@@ -217,6 +217,69 @@ fn a_fallen_city_takes_wonders_and_an_advance_with_it_and_raises_partisans() {
     );
 }
 
+/// Who is missing after another civ's order was not always attacked by it.
+#[test]
+fn units_that_nobody_fought_are_not_called_attacked() {
+    let mut g = game();
+    let mine = g.world.units[0].clone();
+    assert_eq!(mine.owner, ME);
+    let slot = |g: &Game, n: usize| {
+        (g.world.cities.iter().enumerate())
+            .filter(|(_, c)| c.city_id != 0 && c.owner & 15 == u16::from(ME))
+            .nth(n)
+            .unwrap()
+            .0
+    };
+    let home = slot(&g, 0);
+    let (x, y) = (g.world.cities[home].x, g.world.cities[home].y);
+    let away = (x + 12, y);
+    (g.world.units[0].x, g.world.units[0].y) = away;
+    g.world.units[0].home = home as u16;
+    let name = g.world.cities[home].name.clone();
+    let kind = mine.type_id;
+    let fall = |news: Vec<Dispatch>| -> Vec<Dispatch> {
+        let of_units =
+            |d: &Dispatch| matches!(d, Dispatch::Attacked { .. } | Dispatch::Gone { .. });
+        news.into_iter().filter(of_units).collect()
+    };
+    let gone = |town: Option<String>, at| Dispatch::Gone {
+        town,
+        at,
+        lost: vec![kind],
+    };
+    let before = g.world.clone();
+    let news = told(&mut g, |w| {
+        w.cities[home].owner = u16::from(FOE);
+        w.units[0].id = 0;
+    });
+    assert_eq!(fall(news), [gone(Some(name), (x, y))], "with its home");
+    g.world = before.clone();
+    let news = told(&mut g, |w| w.units[0].id = 0);
+    assert_eq!(fall(news), [gone(None, away)], "a script took it");
+    // In the area of a nuclear missile it was attacked, though the blow fell beside it.
+    g.world = before;
+    let nuclear = (0..80).find(|&k| g.rules.unit_attack(k).is_some_and(|a| a >= NUCLEAR));
+    let nuclear = nuclear.map(|k| k as u8).unwrap_or_else(|| {
+        g.rules.sections.get_mut("UNITS").unwrap().rows[7][5] = "99a".into();
+        7
+    });
+    let news = told(&mut g, |w| {
+        deed_done(w, Detail::Declined);
+        let ai = w.native_ai.as_mut().unwrap();
+        ai.deeds.clear();
+        ai.blows.push(crate::native_ai::parley::Blow {
+            civ: FOE,
+            kind: nuclear,
+            rival: ME,
+            at: (away.0 + 2, away.1),
+            won: true,
+        });
+        w.units[0].id = 0;
+    });
+    let struck = |d: &Dispatch| matches!(d, Dispatch::Attacked { kind: Some(k), at, lost, .. } if *k == nuclear && *at == away && *lost == [kind]);
+    assert!(fall(news).iter().any(struck));
+}
+
 #[test]
 fn a_missile_shot_down_is_no_ordinary_attack() {
     let mut g = game();

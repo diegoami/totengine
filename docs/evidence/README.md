@@ -11642,3 +11642,9 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`casualties.json`](casualties.json) and [`casualties-vectors.txt`](casualties-vectors.txt) (`tools/casualties_check.py`): whom the original counts as lost in battle, 1,300 moves; replayed by `native_casualties`.
 
 [`spaceship.json`](spaceship.json) and [`spaceship-vectors.txt`](spaceship-vectors.txt) (`tools/spaceship_check.py`): the original's spaceship, routine by routine, 3,020 contexts.
+
+[`ai-space.json`](ai-space.json) and [`ai-space-vectors.txt`](ai-space-vectors.txt) (`tools/ai_space_check.py`): which part of the spaceship a civ builds next; replayed by `native_ai_space_vectors`.
+
+[`original-production-ships-composed-vectors.txt`](original-production-ships-composed-vectors.txt) (`tools/original_production_composed_check.py --ships`): the whole production chooser with ships; replayed by `native_ai_space_chooser`.
+
+[`ship-talks-vectors.txt`](ship-talks-vectors.txt) (`tools/person_talks_check.py --ships`): talks and the round's close with ships; replayed by `native_ship_talks_vectors`.

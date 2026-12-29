@@ -95,7 +95,7 @@ fn scene(base: &WorldState, f: &Fields) -> WorldState {
         let mut stacks: BTreeMap<(u16, u16), Vec<usize>> = BTreeMap::new();
         for (i, kind) in rows(f, "kinds").concat().into_iter().enumerate() {
             let unit = &mut w.units[i];
-            (unit.type_id, unit.orders, unit.home) = (kind as u8, 3, crate::NO_HOME);
+            (unit.type_id, unit.orders, unit.home) = (kind as u8, 3, i as u16 % 3);
             // The last to come is the first of its stack.
             stacks.entry((unit.x, unit.y)).or_default().insert(0, i);
         }

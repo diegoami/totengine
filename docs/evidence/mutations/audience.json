@@ -112,7 +112,7 @@
  [
   "the money goes to the civ",
   "            self.w.treasury[usize::from(person)] -= price;\n",
-  "            self.pay(person, civ, price);\n"
+  "            self.pay(person, self.civ, price);\n"
  ],
  [
   "a price for all",

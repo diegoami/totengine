@@ -20,7 +20,7 @@
 
 ## Not there
 
-* `0x54e143`: a civ in fear that sends an envoy home marks the treaty as ending or ended instead of liking the person less.
+* `0x54e143` (*static*; an earlier state of this text had it the wrong way round): it belongs to a **person** who sends a **computer's** envoy home. A person's unit steps at a lone Diplomat or Spy of a civ with a cease-fire or peace, near a city of the person's (`0x54d7cd..0x54d872`); a box asks whether to expel it (0), attack (1) or do nothing (2). If expelled, the envoy goes to its civ's best city (`0x54daa9`, as `expel_envoy`), and the civ takes offence: its attitude changes by 0 to 3 (`0x447160`), but if it fears a person's ship its treaty is marked as ending (`0x20`), or, if it was already, cease-fire and peace end (`0x26` cleared, `0x40` set). An allied computer and a computer that expels a person's envoy do none of this. **The engine has no such action for a person**, so there is nothing yet for the rule to act on.
 * `0x4725c8` opens the ship's window for a person whose count of parts has changed; nothing of the AI's.
 
 ## Texts for the shared registries

@@ -515,6 +515,7 @@ when a later fix added breakages.
 | `casualties.json` | `crates/engine/src/combat.rs` | `native_casualties` | 1 |
 | `casualties-byte.json` | `crates/engine/src/losses.rs` | `native_casualties` | 1 |
 | `casualties-score.json` | `crates/engine/src/victory.rs` | `the_score_counts_the_lost` | 1 |
+| `units-gone.json` | `crates/engine/src/human/dispatch.rs` | `nobody_fought` | 3 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

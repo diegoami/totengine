@@ -123,6 +123,7 @@ pub fn section(news: &Dispatch) -> &'static str {
     match news {
         Dispatch::Spoke { key, .. } => key,
         Dispatch::Attacked { .. } => "ATTACKED",
+        Dispatch::Gone { .. } => "GONE",
         Dispatch::CityLost { .. } => "CITYCAPTURE",
         Dispatch::Revolt { .. } => "CIVILWAR",
         Dispatch::Mission { deed, .. } => match deed {
@@ -203,6 +204,14 @@ pub fn text(news: &Dispatch, names: &dyn Names) -> String {
                 }
                 (true, true) => format!("{attacker} attacked {place}."),
                 (false, _) => format!("{attacker} attacked {place} and lost."),
+            }
+        }
+        Dispatch::Gone { town, at, lost } => {
+            let units: Vec<String> = lost.iter().map(|&k| names.item(k as i8)).collect();
+            let units = units.join(", ");
+            match town {
+                Some(town) => format!("Lost with {town}: {units}."),
+                None => format!("We no longer have {units} ({}).", names.place(*at)),
             }
         }
         Dispatch::CityLost {

@@ -17,7 +17,7 @@ Owner, 2026-12-28: the sessions that play scenarios finish here; another tool ta
 
 | | Outside | In Claude |
 | --- | --- | --- |
-| Files | `docs/play/**`, `docs/lab/**`, `tools/player/**`, `tools/test_player.py`, `crates/engine/src/character/*.txt`, the laboratory's repository | everything else: engine, clients, probes, evidence, registries, `CHANGELOG.md` |
+| Files | `docs/play/**`, `tools/player/**`, `tools/test_player.py`, `crates/engine/src/character/*.txt`, the laboratory's repository (`totengine-lab`; old lab documents are in its `archive-2026-12` branch) | everything else: engine, clients, probes, evidence, registries, `CHANGELOG.md` |
 | Branches | `play/*` | `claude/*` |
 | A fault in the engine or a client | an issue whose title begins with `Play:`, with the shortest way to see it | mended there, answered in the issue |
 | Into `main` | a pull request of one finished result; the tests below green | the same |

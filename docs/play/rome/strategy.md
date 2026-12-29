@@ -31,7 +31,7 @@ Diplomats are the army.
 ## What carries the wins
 
 Another session played the program with one part left out, on the same twelve seeds each time (5001 to 5012, build `8dc327c7`;
-[the table](https://github.com/diegoami/totengine/blob/868483ad/docs/lab/characters-plan.md)). No criterion was fixed before, and twelve games show only large differences.
+[the table](https://github.com/diegoami/totengine/blob/868483ad/https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/characters-plan.md)). No criterion was fixed before, and twelve games show only large differences.
 
 | Left out | Won of 12 | Mean points |
 | --- | ---: | ---: |

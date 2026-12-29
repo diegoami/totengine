@@ -1,6 +1,6 @@
 # Handover: `builtin-2`, our own AI for watched scenarios
 
-State of 28 December 2026. For somebody who takes the work up and knows nothing of it. The full account, with every criterion and result, is [docs/lab/builtin-2.md](../../lab/builtin-2.md); section numbers below are its sections.
+State of 28 December 2026. For somebody who takes the work up and knows nothing of it. The full account, with every criterion and result, is [https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/builtin-2.md](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/builtin-2.md); section numbers below are its sections.
 
 ## What it is, and what it may be used for
 
@@ -30,7 +30,7 @@ Never compute a tile's index by hand; use the map's own helpers (`skills/tiles.r
 
 ## How a change is judged
 
-1. **Write the question and the criterion into `docs/lab` and push them before the judged games.** Tune only on seeds 1 to 12; those games judge nothing.
+1. **Write the question and the criterion into `totengine-lab` and push them before the judged games.** Tune only on seeds 1 to 12; those games judge nothing.
 2. Build two programs from the same commit, without and with the change: `cargo build --release -p totui --example arena --example order_log`, and copy them aside.
 3. Play the same seeds with both, all other seats `original-units-1`. The game files are found through `CIVTOT_HOME`; they are private and never committed.
 
@@ -57,7 +57,7 @@ Never compute a tile's index by hand; use the map's own helpers (`skills/tiles.r
    The thirteen seats by the sea: Fall of Rome 2 4, Bronze Age 1 6 7, Hannibal 1 6, WWII 6, Napoleon 6, Alexander 2, Constantine 1, Crusades (`Scenario/CRUSADES/crusades.scn`) 1 6. On the machine used, 48 seeds of these on both sides took about four hours.
 4. Read nothing before all games are played. A run that was cut off leaves a file with too few lines: delete it and start again; whole files are kept.
 5. `python3 tools/bot_judge.py WITHOUT WITH` makes the table. It holds if the mean over all seats is higher with *chance alone* under 0.01 and no scenario is worse by the same measure. The unit is the seed.
-6. Raw lines go into `docs/lab/data/builtin-2/`, with a row in `docs/lab/data/README.md`.
+6. Raw lines go into `https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/data/builtin-2/`, with a row in `https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/data/README.md`.
 7. Show that the other bots play as before: `order_log HOME PART 32767 LINEUP 16` prints a hash of all orders, without and with the change (leave out the seconds when comparing).
 
 **Take enough seeds.** The mean difference spreads by about 2 objectives from seed to seed. Twelve seeds find a gain of 3 and miss a gain of 1: ships failed with twelve seeds (section 7) and held with 48 (section 9).
@@ -85,7 +85,7 @@ From 1237 on they are fresh for `builtin-2`. The characters and the lab have ran
 - **Larger waves** over the sea, twice the garrison or at least five: no better.
 - **Ships only with the gold the land leaves over**: no better (section 9).
 - **`stack`**, counting a stack in the open by the scenario's rule: +0.1, kept because it is the rule, not because it helps.
-- **Temper, hold and target** as traits of a character: nothing; not to be repeated (`docs/lab/characters-plan.md`).
+- **Temper, hold and target** as traits of a character: nothing; not to be repeated (`https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/characters-plan.md`).
 - Guesses about Carthage's gain from ships, no land targets and much gold, were both refuted by counting. The reason is still not known.
 
 Weak spots that remain: with `builtin-2` in every seat the fronts of Napoleon, the American Civil War and Alexander hardly move; storms bring more attacks at bad odds; outside Hannibal ships gain less than one objective in the mean; many seats swing widely from seed to seed (the Huns between 3 and 40).

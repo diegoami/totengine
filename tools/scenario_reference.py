@@ -4,7 +4,7 @@
     python3 tools/scenario_reference.py --check    fail if the page is not what the data gives
 
 The data: docs/evidence/scenarios-by-age.txt (the installed ones and those of the older editions) and
-docs/lab/scenarios-by-age.tsv with docs/lab/older-scenarios.tsv (the Scenario League's). Names and numbers only.
+docs/scenario-data/scenarios-by-age.tsv with docs/scenario-data/older-scenarios.tsv (the Scenario League's). Names and numbers only.
 """
 
 import argparse
@@ -15,8 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "docs/scenarios.md"
 INSTALLED = ROOT / "docs/evidence/scenarios-by-age.txt"
-LEAGUE = ROOT / "docs/lab/scenarios-by-age.tsv"
-OLDER = ROOT / "docs/lab/older-scenarios.tsv"
+LEAGUE = ROOT / "docs/scenario-data/scenarios-by-age.tsv"
+OLDER = ROOT / "docs/scenario-data/older-scenarios.tsv"
 
 AGES = ["Ancient", "Middle Ages", "Renaissance to 18th century", "Napoleonic", "Industrial", "First World War", "Second World War",
         "Cold War and after", "Modern and near future", "Long spans of history", "Fictional"]
@@ -38,7 +38,7 @@ Every scenario ToTEngine was tried on, where it comes from and which computer pl
 
 - **How to start one**, to watch it or to play it: [issue 905](https://github.com/diegoami/totengine/issues/905).
 - **Who wins which**, with the AI, the seed and the command: [the guide](scenario-guide.md), and in short [issue 896](https://github.com/diegoami/totengine/issues/896).
-- **How far each one plays, and what is missing in it**: [scenarios-by-age.md](lab/scenarios-by-age.md).
+- **How far each one plays, and what is missing in it**: [scenarios-by-age.md](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/scenarios-by-age.md) (archived).
 
 **Original's AI** and **own AI** say whether that computer player plays every side of the scenario here. *First map only* means that the scenario has more maps with somebody on them, and ToTEngine plays the first alone.
 """
@@ -126,7 +126,7 @@ def page():
     out += table(head, older)
     out += ["## From the Scenario League", "",
             "The name links to the scenario's page on the [Scenario League's wiki](https://sleague.civfanatics.com), with its download. Unpack it into a folder of its own in `Scenario`. "
-            "The addresses of all files: [scenarios-by-age.tsv](lab/scenarios-by-age.tsv) for those made for Test of Time, [older-scenarios.tsv](lab/older-scenarios.tsv) for the older ones.", ""]
+            "The addresses of all files: [scenarios-by-age.tsv](scenario-data/scenarios-by-age.tsv) for those made for Test of Time, [older-scenarios.tsv](scenario-data/older-scenarios.tsv) for the older ones.", ""]
     out += table(["Scenario", "Age", "Made for", "File", "Sides", "Original's AI", "Own AI"], wiki)
     out += ["## Looked for and not used", ""] + table(["Scenario", "Why"], missing)
     return "\n".join(out).rstrip() + "\n"

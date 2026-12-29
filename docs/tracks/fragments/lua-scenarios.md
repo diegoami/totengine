@@ -4,7 +4,7 @@ ToTPP, the Test of Time Patch Project, is by **TheNamelessOne**; its Lua interfa
 
 ## Step 1: what the scripts use (2026-12-27)
 
-Counted by `tools/lua_census.py` (text only, nothing run), all names in [`lua-usage.tsv`](../../lab/data/lua-usage.tsv). All 75 archives of the 54 Scenario League files were looked into, archives inside archives by name: **three have Lua**. The Korean War Redux has none (its rules need ToTPP, its events are an `Events.txt`), nor has any other.
+Counted by `tools/lua_census.py` (text only, nothing run), all names in [`lua-usage.tsv`](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/data/lua-usage.tsv). All 75 archives of the 54 Scenario League files were looked into, archives inside archives by name: **three have Lua**. The Korean War Redux has none (its rules need ToTPP, its events are an `Events.txt`), nor has any other.
 
 | Scenario | Lines read | Hooks | Maps | What it leans on |
 | --- | ---: | ---: | --- | --- |

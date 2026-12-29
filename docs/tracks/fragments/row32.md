@@ -112,15 +112,15 @@ Size: about 300 lines, half of them tests of saving and loading (*estimate*).
 ## Part 3: the arena
 
 `examples/arena.rs` plays a scenario to its deadline for many seeds side by side and prints a line of JSON a game: line-up, seed, objectives and cities of every civ at the start, every tenth round and at the deadline, each verdict, and `gaps`, the count of reads of anything unwritten (`HumanSession::unported_reads`, 0 in a sound game). Civs are numbers and no file is named, so nothing of an installation is in it.
-`tools/arena.py` keeps the lines (`run`), counts them up (`table`), holds two line-ups against each other seed by seed (`compare`: exact permutation test up to 16 pairs, bootstrap interval) and names close games and upsets (`watch`). `bench` and `report` are the whole of [the bench](../../lab/scenario-bench.md): 50 line-ups, 600 games. It plays the Fall of Rome and the all-alike Bronze Age first, with half the seeds, so that `report` can be read after 180 games.
+`tools/arena.py` keeps the lines (`run`), counts them up (`table`), holds two line-ups against each other seed by seed (`compare`: exact permutation test up to 16 pairs, bootstrap interval) and names close games and upsets (`watch`). `bench` and `report` are the whole of [the bench](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/scenario-bench.md): 50 line-ups, 600 games. It plays the Fall of Rome and the all-alike Bronze Age first, with half the seeds, so that `report` can be read after 180 games.
 
 - The arena and `watch_scenario` give the same result for the same seed and line-up (Fall of Rome, seed 7).
 - `tools/test_arena.py`: 13 tests of the counting, on games made up there.
-- **Played** on `main` `6089c79f`, 600 games, no gaps. The original's AI alone among ToTEngine's own does surely better in all 14 seats asked; the other way round none does surely better and 8 surely worse. Tables, limits and seeds to watch: [the bench](../../lab/scenario-bench.md).
+- **Played** on `main` `6089c79f`, 600 games, no gaps. The original's AI alone among ToTEngine's own does surely better in all 14 seats asked; the other way round none does surely better and 8 surely worse. Tables, limits and seeds to watch: [the bench](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/scenario-bench.md).
 
 ## Part 4: characters
 
-Steps A and B of [the plan](../../lab/characters-plan.md), as the orchestrator passed on the owner's yes. For watching only.
+Steps A and B of [the plan](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/characters-plan.md), as the orchestrator passed on the owner's yes. For watching only.
 
 ### Step A: the policy `character-1`
 
@@ -139,11 +139,11 @@ Steps A and B of [the plan](../../lab/characters-plan.md), as the orchestrator p
 
 ### After step A
 
-Two settings were tried and taken out again, holding objective cities and targets for the Huns; then the Visigoths' temper as well, by the orchestrator's decision. No sheet of ours is left, so the clients offer no ◊; the policy, the format of a sheet, the seat and its sign stay. The whole record is in [the plan](../../lab/characters-plan.md#6-what-was-tried).
+Two settings were tried and taken out again, holding objective cities and targets for the Huns; then the Visigoths' temper as well, by the orchestrator's decision. No sheet of ours is left, so the clients offer no ◊; the policy, the format of a sheet, the seat and its sign stay. The whole record is in [the plan](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/characters-plan.md#6-what-was-tried).
 
 ## Part 5: characters made of plans that win
 
-The plan is in [`docs/lab/characters-plan.md`](../../lab/characters-plan.md#7-characters-made-of-plans-that-win), with the criterion fixed before anything was built.
+The plan is in [`https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/characters-plan.md`](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/characters-plan.md#7-characters-made-of-plans-that-win), with the criterion fixed before anything was built.
 
 **Slice 1, the layer.** Two lines more in a sheet, `purse G` and `envoys N`, give a civ a *plan*. A player around the ported AI's (`crates/engine/src/character/layer.rs`) gives the plan's orders at the start of the turn and then hands the turn on. It has no skills yet and gives none. Two questions are asked in the ported code, only of a civ with a plan: the unit loop leaves out its Diplomats if it wants any, and the purchases leave its reserve of gold alone.
 
@@ -180,7 +180,7 @@ Rows for `docs/evidence/mutations/README.md` (the first is there with 9):
 
 **`AGENTS.md`**:
 
-> **Bots by seat** (row 32): `engine::lineup::LineUp` is a policy for each seat of a watched game; `native_ai::mixed` keeps the tables and treaties of civs that another policy plays beside `original-units-1`. `tools/arena.py bench` and `report` measure line-ups ([bench](docs/lab/scenario-bench.md)). `character-1` is that AI with settings of ours from a sheet (`engine::character`), for watched seats only; `original-units-1` stays the faithful policy and never has one ([plan](docs/lab/characters-plan.md)). [Fragment](docs/tracks/fragments/row32.md).
+> **Bots by seat** (row 32): `engine::lineup::LineUp` is a policy for each seat of a watched game; `native_ai::mixed` keeps the tables and treaties of civs that another policy plays beside `original-units-1`. `tools/arena.py bench` and `report` measure line-ups ([bench](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/scenario-bench.md)). `character-1` is that AI with settings of ours from a sheet (`engine::character`), for watched seats only; `original-units-1` stays the faithful policy and never has one ([plan](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/characters-plan.md)). [Fragment](docs/tracks/fragments/row32.md).
 
 **`docs/evidence/mutations/README.md`**: | `character.json` | `crates/engine/src/character.rs` | `character::` | 9/9 |
 

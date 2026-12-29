@@ -42,7 +42,7 @@ pub(crate) mod layer;
 /// The policy's name, and the first line of a sheet.
 pub const POLICY: &str = "character-1";
 
-/// Our own sheets, each judged on games it was not made with (`docs/lab/characters-plan.md`). The clients offer a
+/// Our own sheets, each judged on games it was not made with (`https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/characters-plan.md`). The clients offer a
 /// character where one has a civ. No name or text of an installation belongs in one.
 const SHEETS: [&str; 3] = [
     include_str!("character/west-rome.txt"),

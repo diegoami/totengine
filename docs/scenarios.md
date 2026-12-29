@@ -6,7 +6,7 @@ Every scenario ToTEngine was tried on, where it comes from and which computer pl
 
 - **How to start one**, to watch it or to play it: [issue 905](https://github.com/diegoami/totengine/issues/905).
 - **Who wins which**, with the AI, the seed and the command: [the guide](scenario-guide.md), and in short [issue 896](https://github.com/diegoami/totengine/issues/896).
-- **How far each one plays, and what is missing in it**: [scenarios-by-age.md](lab/scenarios-by-age.md).
+- **How far each one plays, and what is missing in it**: [scenarios-by-age.md](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/scenarios-by-age.md) (archived).
 
 **Original's AI** and **own AI** say whether that computer player plays every side of the scenario here. *First map only* means that the scenario has more maps with somebody on them, and ToTEngine plays the first alone.
 
@@ -87,7 +87,7 @@ The file is written from Multiplayer Gold's folder `SCENARIO`. Copy the scenario
 
 ## From the Scenario League
 
-The name links to the scenario's page on the [Scenario League's wiki](https://sleague.civfanatics.com), with its download. Unpack it into a folder of its own in `Scenario`. The addresses of all files: [scenarios-by-age.tsv](lab/scenarios-by-age.tsv) for those made for Test of Time, [older-scenarios.tsv](lab/older-scenarios.tsv) for the older ones.
+The name links to the scenario's page on the [Scenario League's wiki](https://sleague.civfanatics.com), with its download. Unpack it into a folder of its own in `Scenario`. The addresses of all files: [scenarios-by-age.tsv](scenario-data/scenarios-by-age.tsv) for those made for Test of Time, [older-scenarios.tsv](scenario-data/older-scenarios.tsv) for the older ones.
 
 | Scenario | Age | Made for | File | Sides | Original's AI | Own AI |
 | --- | --- | --- | --- | --- | --- | --- |

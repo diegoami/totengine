@@ -1,5 +1,5 @@
 //! `builtin-2`: our own AI as it is being bettered, for scenarios that are watched and for the arena. `builtin-1`
-//! stays as it is; what differs here was measured first (`docs/lab/builtin-2.md`).
+//! stays as it is; what differs here was measured first (`https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/builtin-2.md`).
 //!
 //! It plays by what its civ sees: the units in sight, the cities it knows, and what a person reads off the picture
 //! ([`Closer`]). Which of its units the game hangs on it knows from the scenario's events, as a person knows it from

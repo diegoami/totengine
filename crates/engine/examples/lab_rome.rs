@@ -1087,6 +1087,10 @@ impl Player<'_> {
                 decision: id,
                 government: eligible.iter().copied().max().unwrap_or(1),
             },
+            Decision::ShipPart { id, open } => Command::ShipPart {
+                decision: id,
+                kind: open[0],
+            },
             Decision::Rates { id, opening, .. } => Command::ReviewRates {
                 decision: id,
                 science: opening[2],

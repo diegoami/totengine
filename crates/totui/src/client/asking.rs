@@ -49,6 +49,7 @@ impl Client {
                     | Modal::Revolution
                     | Modal::Crossing { .. }
                     | Modal::Transporter { .. }
+                    | Modal::Ship(_)
                     | Modal::NewGame
                     | Modal::Quit
             )
@@ -63,6 +64,7 @@ impl Client {
                 self.modal,
                 Some(Modal::LongMove { .. } | Modal::Ransom { .. } | Modal::Emissary { .. })
             )
+            || matches!(&self.modal, Some(Modal::Ship(asked)) if asked.decision().is_some())
     }
 
     fn asking(&self) -> Option<Asking> {
@@ -104,6 +106,7 @@ impl Client {
                     vec![format!("To which world shall the {who} go?")],
                 )
             }
+            Modal::Ship(asked) => (asked.title, asked.lines.clone()),
             Modal::Transporter { unit, .. } => {
                 let who = self.unit_label(unit.slot).unwrap_or_default();
                 (
@@ -141,6 +144,7 @@ impl Client {
         let choices = match &self.modal {
             Some(Modal::Crossing { ways, .. }) => ways.iter().filter(|w| w.1).count(),
             Some(Modal::Transporter { entries, .. }) => entries.len(),
+            Some(Modal::Ship(asked)) => asked.entries.len(),
             _ => 0,
         };
         Some(Asking {
@@ -250,6 +254,7 @@ impl Client {
         let (x, y, w, h) = self.asking_rect(&asking);
         let told = match &self.modal {
             Some(Modal::Notice { .. }) => true,
+            Some(Modal::Ship(asked)) => asked.entries.is_empty(),
             Some(Modal::Reading(r)) => r.last(),
             _ => false,
         };

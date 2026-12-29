@@ -314,6 +314,8 @@ pub struct ScoreInputs {
     pub cities: Vec<ScoreCity>,
     /// The 28 wonder slots `0x607736`: a city index, or negative.
     pub wonders: [i16; 28],
+    /// Colonists times the ship's chance, and whether it stands in the citizens' place (`0x486be8..0x486c87`).
+    pub ship: (i32, bool),
     /// Per map: polluted tiles `0x607794` and those counted in computer cities `0x60778c`.
     pub maps: Vec<(i16, i16)>,
 }
@@ -329,6 +331,8 @@ pub struct Score {
     pub barbarians: i32,
     pub casualties: i32,
     pub betrayals: i32,
+    /// The colonists of a spaceship; of the first that arrived they are the citizens' part.
+    pub ship: i32,
     /// The sum of the parts, floored at zero ("Total Score").
     pub total: i32,
     /// The conquest bonus, zero unless the civ is the only one left ("Bonus Score").
@@ -373,7 +377,11 @@ pub fn final_score(i: &ScoreInputs) -> Score {
         .iter()
         .map(|&(p, c)| i32::from(p) - i32::from(c))
         .sum();
-    let citizens = i32::from(w.citizen) * people;
+    let ship = i32::from(w.spaceship) * i.ship.0;
+    let (citizens, ship) = match i.ship.1 {
+        true => (ship, 0),
+        false => (i32::from(w.citizen) * people, ship),
+    };
     let achievements = i32::from(w.wonder) * wonders;
     let pollution = i32::from(w.pollution) * polluted;
     let peace = if i.turn >= 200 {
@@ -386,6 +394,7 @@ pub fn final_score(i: &ScoreInputs) -> Score {
     let casualties = i32::from(w.casualty) * i.kills;
     let betrayals = i32::from(w.betrayal) * i32::from(i.reputation);
     let total = (citizens
+        + ship
         + achievements
         + pollution
         + peace
@@ -420,6 +429,7 @@ pub fn final_score(i: &ScoreInputs) -> Score {
         barbarians,
         casualties,
         betrayals,
+        ship,
         total,
         bonus,
     }
@@ -533,6 +543,10 @@ pub enum Cause {
     DateLimit,
     /// The player retired.
     Retired,
+    /// The person's spaceship was the first to arrive (reason 1).
+    Spaceship,
+    /// Another civ's was (reason 2).
+    RivalSpaceship,
 }
 
 impl Cause {
@@ -543,6 +557,8 @@ impl Cause {
             Self::Defeat => Some(4),
             Self::DateLimit => Some(5),
             Self::Retired => None,
+            Self::Spaceship => Some(1),
+            Self::RivalSpaceship => Some(2),
         }
     }
 
@@ -552,6 +568,8 @@ impl Cause {
             Self::Defeat => "defeat",
             Self::DateLimit => "date-limit",
             Self::Retired => "retired",
+            Self::Spaceship => "spaceship",
+            Self::RivalSpaceship => "rival-spaceship",
         }
     }
 }
@@ -593,6 +611,8 @@ pub struct EndState {
     told: bool,
     /// The last round close raised the year-2000 warning.
     warning: bool,
+    /// The civ whose spaceship has just ended the race, where no event of a scenario has taken it up.
+    arrived: Option<u8>,
     /// How often each leader has been taken ([`crate::restart`]).
     leader_uses: [u8; crate::restart::LEADERS],
     /// How often each civ slot has been restarted by a new tribe.
@@ -671,6 +691,7 @@ pub fn score_inputs(world: &WorldState, rules: &Rules, civ: u8, peace_turns: i16
         future: world.research[c].future,
         reputation: world.ai_state.reputation[c],
         kills: world.casualties(civ),
+        ship: world.ship_score(rules, civ),
         weights: Weights::from_rules(rules),
         cities: world
             .cities
@@ -865,6 +886,21 @@ impl Game {
         }
         self.end.warning = false;
         self.check_endings();
+        if let Some(civ) = self
+            .end
+            .arrived
+            .take()
+            .filter(|_| self.world.game_over.is_none())
+        {
+            let person = self.human();
+            let cause = match person == Some(civ) {
+                true => Cause::Spaceship,
+                false => Cause::RivalSpaceship,
+            };
+            self.end_game(cause, person.or(Some(civ)));
+            self.ask_scripts_of_the_end();
+            return;
+        }
         let flags = self.world.research_settings.flags;
         if self.world.game_over.is_some() || flags & 0x80 != 0 {
             return;
@@ -877,6 +913,33 @@ impl Game {
             }
             _ => {}
         }
+    }
+
+    /// The first ship of the game that comes in, before the round's events (`0x4740f9`): ALPHACENTAURIARRIVAL takes it up
+    /// if the scenario has such an event for it, and the game goes on; else it ends.
+    pub(crate) fn receive_a_ship(
+        &mut self,
+        done: &mut Vec<(crate::events::Effect, crate::effects::Applied)>,
+    ) {
+        let Some(civ) = self.world.ship_comes_in() else {
+            return;
+        };
+        let parts = self.world.ship(civ).parts;
+        let ctx = crate::events::Ctx {
+            attacker: Some(self.world.civ_name(civ)),
+            size: Some(parts[3].min(parts[4]).into()),
+            ..Default::default()
+        };
+        let effects = match self.events.as_mut() {
+            Some(events) => events.fire(crate::events::ARRIVAL, &ctx),
+            None => Vec::new(),
+        };
+        if effects.is_empty() {
+            self.end.arrived = Some(civ);
+            return;
+        }
+        let applied = self.world.apply_effects(&self.rules, &effects);
+        done.extend(effects.into_iter().zip(applied));
     }
 
     /// An attack between two civilizations other than the barbarians ends the peace.
@@ -1180,6 +1243,7 @@ mod tests {
                 opponents: num(f[7]),
                 alive_mask: num(f[8]),
                 future: num(f[9]),
+                ship: (0, false),
                 reputation: num(f[10]),
                 kills: num(f[11]),
                 weights: Weights::from_bytes(w.try_into().unwrap()),

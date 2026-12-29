@@ -518,6 +518,7 @@ impl Client {
                     "F9",
                     Action::Report(ReportFamily::Score),
                 ),
+                item("&Spaceship", "", Action::Ship),
                 item(
                     "&Demographics",
                     "F11",

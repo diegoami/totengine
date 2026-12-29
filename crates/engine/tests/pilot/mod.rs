@@ -61,6 +61,10 @@ impl Pilot {
                 self.asked.push((key, yes));
                 Command::AnswerEmissary { decision: id, yes }
             }
+            Decision::ShipPart { id, open } => Command::ShipPart {
+                decision: id,
+                kind: open[0],
+            },
             Decision::Ransom { id, .. } => Command::AnswerRansom {
                 decision: id,
                 pay: true,

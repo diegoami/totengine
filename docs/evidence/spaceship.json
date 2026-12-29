@@ -1,0 +1,23 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": [
+    "0x5519b3",
+    "0x5515d0",
+    "0x55376f",
+    "0x5537c9",
+    "0x552c3e",
+    "0x551eb9",
+    "0x487d82",
+    "0x487d2b"
+  ],
+  "cases": {
+    "figures": 1000,
+    "race": 500,
+    "part": 1000,
+    "launch": 400,
+    "capital": 60,
+    "arrived": 60
+  },
+  "declaration": "The original's spaceship (#97), routine by routine, from the unpatched civ2.bak under Unicorn on synthetic numbers. * figures: 0x5519b3(civ, all): what the parts carry (0x5515d0, 0x5516d6), mass, flight, percentages, the chance of success, and the colonists and years it writes; with the real calendar 0x46da89 and the advance test 0x49c820. * race: 0x55376f, whether the race is on, and 0x5537c9(civ), whether a computer has a person to fear in it. * part: 0x552c3e(civ, group) for a computer: which part it adds, and whether it launches (0x551eb9 is replaced and recorded here). * launch: 0x551eb9(civ): the flags, the turn of the first launch, and the words between the civilizations. Its messages and the production chooser 0x434d81 of its cities are replaced and recorded, and so is 0x4545d2(launcher, other, 0x10000). * capital: 0x487d82(civ), when the capital has fallen. * arrived: 0x487d2b(civ). The vectors hold synthetic numbers only.",
+  "vectors_sha256": "db5710096e10839fbac2124e62f40bfb005c19757b892e9e7ef674ffa3bbcea8"
+}

@@ -709,6 +709,35 @@ pub struct SavedAiState {
     pub civ_word_1c: [i16; 8],
     /// The units each civ has lost in battle, by type (save @304 of its block, RAM `0x5f69d0`).
     pub casualties: [[u8; 80]; 8],
+    pub ships: [SavedShip; 8],
+}
+
+/// A civ's spaceship (save @0xafe of its block, RAM `0x5f739e`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SavedShip {
+    /// 1 begun, 2 launched, 8 its flight is shortened by Fusion Power, 16 its colonists stand in the citizens' place in
+    /// the score.
+    pub flags: u8,
+    /// The date it arrives, and the date it was launched; before that what they would be.
+    pub arrival: i16,
+    pub launched: i16,
+    pub colonists: i16,
+    /// Structurals, propulsion, fuel, habitation, life support, solar panels.
+    pub parts: [i16; 6],
+}
+
+impl SavedShip {
+    /// `block` begins at the flags; the byte after them is not known to mean anything.
+    fn read(block: &[u8]) -> Self {
+        let word = |k: usize| i16::from_le_bytes([block[2 * k], block[2 * k + 1]]);
+        Self {
+            flags: block[0],
+            arrival: word(1),
+            launched: word(2),
+            colonists: word(3),
+            parts: std::array::from_fn(|k| word(4 + k)),
+        }
+    }
 }
 
 impl Default for SavedAiState {
@@ -722,6 +751,7 @@ impl Default for SavedAiState {
             civ_flags: [0; 8],
             reputation: [0; 8],
             casualties: [[0; 80]; 8],
+            ships: [SavedShip::default(); 8],
             attitudes: [[0; 8]; 8],
             scenario_flags: Some(0),
             power_ranks: [0; 8],
@@ -1029,6 +1059,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         ai_state.civ_flags[c] = u16::from_le_bytes([block[0], block[1]]);
         ai_state.reputation[c] = block[38];
         ai_state.casualties[c].copy_from_slice(&block[304..384]);
+        ai_state.ships[c] = SavedShip::read(&block[0xafe..0xb12]);
         ai_state.attitudes[c].copy_from_slice(&block[72..80]);
         ai_state.population[c] = i16::from_le_bytes([block[116], block[117]]);
         ai_state.leader_ids[c] = i16::from_le_bytes([block[14], block[15]]);

@@ -116,6 +116,7 @@ pub mod scripts;
 pub mod several_maps;
 pub mod site;
 mod skills;
+pub mod spaceship;
 pub mod stack_integrity;
 pub mod stack_walk;
 pub mod start_balance;
@@ -460,6 +461,10 @@ pub struct WorldState {
     /// The units that MOVEUNIT has sent and that are still under way, by slot and own number. Not part of the checksum:
     /// it follows from the events, and where the units stand is.
     pub(crate) sent: Vec<(usize, u32)>,
+    /// Parts of the person's spaceship that wait to become a kind ([`spaceship`]), by their group, the oldest first.
+    pub(crate) ship_parts_owed: Vec<u8>,
+    /// What has happened to spaceships and has not been told; not part of the checksum.
+    pub(crate) ship_news: Vec<spaceship::News>,
     /// How many cities each leader has named, from the save; only a game with `city_lists` goes on counting.
     pub(crate) name_counters: [u8; 21],
     /// The lists new cities are named from ([`human::Command::CityNames`]); not part of the checksum, as names are not.
@@ -581,6 +586,8 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         corrections: 0,
         barbarians_ashore: None,
         sent: Vec::new(),
+        ship_parts_owed: Vec::new(),
+        ship_news: Vec::new(),
         name_counters: sav.name_counters,
         city_lists: None,
         elsewhere: several_maps::Elsewhere::of(sav),
@@ -896,6 +903,15 @@ impl WorldState {
             for flags in row {
                 mix(&mut h, &flags.to_le_bytes());
             }
+        }
+        if self.has_ships() {
+            let _ = write!(
+                buf,
+                "ships|{:?}|{:?}|",
+                self.ai_state.ships, self.ship_parts_owed
+            );
+            mix(&mut h, buf.as_bytes());
+            buf.clear();
         }
         for (map, own) in self.scripts.resources().iter().enumerate() {
             if let Some(own) = own {
@@ -1405,6 +1421,24 @@ pub mod tests_support {
             out[units + 7] |= 0x80;
         }
         out
+    }
+
+    /// The same with Settlers for civ 1, which has money, Apollo built, and a spaceship of these parts, in this year.
+    pub fn ship_save(parts: [i16; 6], date: i16) -> Vec<u8> {
+        let mut save = automated_save(false, true);
+        let block = tot_kit::OFF_CIV_PROPS + 3348;
+        save[block + 10..block + 14].copy_from_slice(&20_000i32.to_le_bytes());
+        save[block + 29] = 1;
+        save[block + 0xafe] = u8::from(parts != [0; 6]);
+        let year = |turn| crate::calendar::year(turn, save[684], 0, Default::default());
+        let turn = (1..600).find(|&t| year(t) >= i32::from(date)).unwrap();
+        // Turn, year, that nobody has launched, and the city of Apollo.
+        let mut words = vec![(668, turn), (670, date), (672, -1), (956, 0)];
+        words.extend((0..6).map(|k| (block + 0xb06 + 2 * k, parts[k])));
+        for (at, value) in words {
+            save[at..at + 2].copy_from_slice(&value.to_le_bytes());
+        }
+        save
     }
 
     /// The bytes of [`synthetic_save`].

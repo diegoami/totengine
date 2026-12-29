@@ -11640,3 +11640,5 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`city-fetch.json`](city-fetch.json) and [`city-fetch-vectors.txt`](city-fetch-vectors.txt) (`tools/city_fetch_check.py`): what a computer's city fetches when it chooses production, on several maps, 1,200 contexts; replayed by `native_city_fetch_vectors`.
 
 [`casualties.json`](casualties.json) and [`casualties-vectors.txt`](casualties-vectors.txt) (`tools/casualties_check.py`): whom the original counts as lost in battle, 1,300 moves; replayed by `native_casualties`.
+
+[`spaceship.json`](spaceship.json) and [`spaceship-vectors.txt`](spaceship-vectors.txt) (`tools/spaceship_check.py`): the original's spaceship, routine by routine, 3,020 contexts.

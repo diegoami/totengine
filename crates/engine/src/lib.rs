@@ -1313,6 +1313,11 @@ pub mod tests_support {
         world.corrections |= crate::totpp::SCENARIO_ATTACKS;
     }
 
+    /// The correction by which a game has more than a hundred advances.
+    pub fn has_all_advances(world: &mut crate::WorldState) {
+        world.corrections |= crate::research::MORE_ADVANCES;
+    }
+
     /// The correction by which resources are read by sixteen grounds.
     pub fn reads_sixteen_grounds(world: &mut crate::WorldState) {
         world.corrections |= crate::several_maps::SIXTEEN_GROUNDS;

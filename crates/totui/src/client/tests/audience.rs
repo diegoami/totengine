@@ -354,6 +354,17 @@ fn a_treaty_of_ones_own_stands_beside_the_enemy() {
     let me = usize::from(c.view().unwrap().observation.civ);
     let session = &mut c.loaded.as_mut().unwrap().session;
     session.edit_world_for_tests(|w, _| (w.diplomacy[me][3], w.diplomacy[3][me]) = (PEACE, PEACE));
+    // Without the installation's box the lines are ours.
+    let lines = [
+        AudienceChoice::Leave,
+        AudienceChoice::Line(1),
+        AudienceChoice::Line(2),
+    ];
+    c.open_audience(1, 2, ("FAVORMENU", 40), &lines);
+    assert_eq!(
+        asked(&c).entries[1..],
+        ["Let us exchange knowledge.", "Declare war on our enemy..."]
+    );
     let two = [AudienceChoice::Leave, AudienceChoice::Civ(3)];
     c.open_audience(1, 2, ("MUSTATTACK", 40), &two);
     let third = c.civ_words(3).0;

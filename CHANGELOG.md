@@ -87,6 +87,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **Units lost in battle count in the score**, as in the original, and the Defense Minister tells them by type. An older game that is loaded again shows the new score.
 - In games on all maps the original's AI (experimental) no longer airlifts units to another map; its cities fetch them by their Transporters, as in the original.
 - **Kyokujitsu goes through its fourteen parts by itself**, on all four maps, and has its own pictures; it was shown with those of the science-fiction game. The start box says what its first part asks for.
 - **The Spanish Civil War and the Korean War Redux have their own grounds**: ToTPP lets a scenario have any number from 11 to 16, and ToTEngine knew the two ends alone. New games read their special resources from the right rows; the pictures of ground, roads and towns are whole.

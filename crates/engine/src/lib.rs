@@ -115,6 +115,7 @@ pub mod scripts;
 pub mod several_maps;
 pub mod site;
 mod skills;
+pub mod spaceship;
 pub mod stack_integrity;
 pub mod stack_walk;
 pub mod start_balance;

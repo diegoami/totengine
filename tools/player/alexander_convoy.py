@@ -12,6 +12,7 @@ BEACH = {TYRE: ((27, 35), (28, 36)), PELUSIUM: ((16, 50), (15, 51))}
 
 class Convoy(Coast):
     def play(self):
+        self.rule.update(honest=True, tribute=100)
         self.last = set()
         self.sailing = {}
         self.jobs = {}
@@ -37,7 +38,7 @@ class Convoy(Coast):
             self.act("buy", city=i)
 
     def envoys(self):
-        goals = [p for p in (EPHESUS, MILETUS, HAL, GAZA, ANCYRA) if self.foreign_city_at(p)]
+        goals = [p for p in (EPHESUS, MILETUS, HAL, SARDIS, GAZA, ANCYRA) if self.foreign_city_at(p)]
         for u in list(self.units):
             if u["type"] != DIP or not u["moves_left"] or not goals:
                 continue
@@ -47,7 +48,7 @@ class Convoy(Coast):
             near = [q for q in goals if self.apart(p, q) <= 8]
             if not near:
                 continue
-            q = min(near, key=lambda x: self.apart(p, x))
+            q = min(near, key=lambda x: self.apart(p, x) + (5 if x == ANCYRA else 0))
             if self.apart(p, q) > 1:
                 self.travel(u, q)
                 u = self.unit(u["index"])
@@ -79,8 +80,10 @@ class Convoy(Coast):
                 self.rush(c, GUN, 0)
             elif p == PELLA:
                 self.rush(c, 3)
-            elif p in (EPHESUS, MILETUS) and any(self.foreign_city_at(q) for q in (MILETUS, HAL)) and not self.group(p, DIP):
-                self.rush(c, DIP, 300)
+            elif p in (EPHESUS, MILETUS, HAL, THEBES, ATHENS) and guards < 3:
+                self.rush(c, GUN, 80)
+            elif p in (EPHESUS, MILETUS) and any(self.foreign_city_at(q) for q in (SARDIS, MILETUS, HAL)) and not self.group(p, DIP):
+                self.rush(c, DIP, 600)
             elif p in PORTS:
                 need = ships < 6 and len(self.group(p, GUN)) >= 2
                 self.rush(c, SHIP if need else GUN, 550 if t < 30 else 1750)
@@ -166,6 +169,8 @@ class Convoy(Coast):
         if now != self.last:
             self.began.setdefault("cities", []).append([t, sorted(now-self.last), sorted(self.last-now)])
             self.last = now
+        if t == 1:
+            self.offer_peace(5)
         if t <= 6:
             return super().turn()
         if t % 10 == 0:
@@ -182,6 +187,9 @@ class Convoy(Coast):
         if self.city_at(PELUSIUM) and self.foreign_city_at(MEMPHIS):
             for u in self.group(PELUSIUM, GUN):
                 self.jobs[u["id"]] = MEMPHIS
+        self.quiet()
+        if t % 6 == 0:
+            self.busy()
         self.envoys()
         self.sail(t)
         self.economy(t)

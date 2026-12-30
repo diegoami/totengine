@@ -2494,10 +2494,14 @@ impl Game {
         human: u8,
         refresh_sight: bool,
         mode: crate::human::ScenarioStartMode,
-        all_maps: bool,
+        start: impl Into<crate::human::ScenarioStart>,
     ) -> Result<(Game, bool), String> {
+        let start = start.into();
         let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
         let mut world = crate::boot(&sav, seed);
+        let start = start.for_file(&sav)?;
+        start.set_in(&mut world);
+        let all_maps = start.all_maps;
         if all_maps {
             if !world.lives_elsewhere() {
                 return Err("nobody lives on another map of this scenario".into());
@@ -2554,7 +2558,7 @@ impl Game {
             crate::scenario::hex(path.as_bytes()),
             save.len(),
             fnv64(save),
-            if all_maps { " all-maps" } else { "" },
+            start.words(),
             canonical_rules.len(),
             fnv64(canonical_rules.as_bytes()),
             world.checksum()

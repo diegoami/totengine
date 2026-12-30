@@ -886,3 +886,42 @@ Stock human seat on 97b819a0. Greek staged folder, six original-units-1 opponent
 | 316–329 | T323 switched science off to pay for upkeep. T327 Egyptian warships killed four spears and two rams despite walls. Last ship lost T328. Egypt took Knossos T329. |
 | 330–351 | Kept the five mainland towns garrisoned each turn. Treasury nearly exhausted T341, recovered by T346. No route back to Crete. |
 | 352 | Deadline, **decisive defeat**. 1/7, peak 2/7. Board `8f290081271fcda6`. [Full raw orders](20009-raw.orders). No takebacks. |
+
+## 20010 · Assyrians · seat 3 · 97b819a0
+
+Stock human prompt, six original-units-1 rivals, matching staged Assyrian scenario. No reloads. Turn ranges include production and travel turns. The aim was to get the same siege weapons to a capital by land.
+
+| Turn | Decisions and consequences |
+| --- | --- |
+| 2–5 | 60% science. Farmer east, veteran west. Founded Calah T4 and cleared 106,36 with veteran. |
+| 6–9 | Bought Calah guard. Sent 36 east and veteran southwest. Founded Khorsabad T8 and fortified sword. |
+| 10–14 | Veteran cleared 101,47 at 3 HP, lost 36 at 120,40. Brought veteran home. Sent captured farmer and escort south. Chose 65 T13. |
+| 15–22 | Founded Arbela T15. Lost replacement 36 and 81 at 120,40. Trained guards, chose 22 T21, bought farmer T22. |
+| 23–30 | Avoided completing farmer at size one in Khorsabad. Bought two guards. Founded Ashur T26. Lost 125, 100 and veteran 8 at 120,40 T28. Chose 86 T30. |
+| 31–39 | Four more skirmishers lost T32 at same post. Ten total, too many. Bought Calah farmer and Ashur guard T34. Sent 100 with 124 to 116,40. |
+| 40–45 | Chose 11 and founded Tikrit. Started three walls. Lost 81 en route to Tikrit T41. Bought extra guard and farmer but Tikrit razed T43 and remaining skirmisher lost T44. |
+| 46–60 | Switched to western expansion. Chose 87 T51. Founded Nisibis T52. Sent 13 and 98 to western towns, started more walls. |
+| 61–73 | Chose 13. Lost Ashur skirmisher. Bought walls there and in Calah, reinforced both, survived second assault. Built chariots. T73 chose 41. |
+| 74–83 | Lost 124 but 11 cleared 120,40. Founded Nimit Ishtar T77 and Bastoon T79. Recalled 98 for Nineveh disorder. |
+| 84–92 | Reinforced Bastoon. Chose 27 T86. Sent six chariots east. T90 four killed at 129,37 before 167 won. Bought Bastoon walls. |
+| 93–102 | Chose 29 T99. Waited too long to settle 124,36, lost farmer and both escorts T102. Founded Dibshiya instead. |
+| 103–110 | Nimit Ishtar was empty, returned 13 and farmer there. Founded Harada and Ekallate T104, rehomed three units. Persia killed unescorted farmer T106. Widespread disorder. Treasury ran out and Nineveh lost walls T108. Bought three spears and raised luxuries. |
+| 111–119 | Lost chariot to Persian spear T111. Chose 47 T113, Ashur walls gone. Withdrew workers in Nineveh and Nimit Ishtar. Nineveh starved T115. Restored tax to 30%, science 60%. |
+| 120–129 | Queued 18 went to Persian emissary T123 so research defaulted to 2. Peace refused T126. Started roads at 115,39 and 107,37. Fortified four spears and built towers. |
+| 130–139 | Chose 18 T137. Moved farmers along road route, sent spears to Ashur and Nineveh and towers to eastern garrisons. |
+| 140–152 | Workers off at Calah, Ekallate and Ashur. Built roads, banked shields as farmers. Persian envoy consumed queued 91 T146. Chose it again after 18 T151. |
+| 153–164 | Bought Nineveh walls. River road refused. Lost Bastoon chariot and skirmisher T160–161. My two towers failed to protect both farmers at 123,39. All four lost T161. Repelled two more attacks, Persian peace and 800 cash T164. |
+| 165–175 | Bought Nimit Ishtar walls. Lost tower T167, learned 91. Bought four rams T168, two more T171. Sent Chariot II and envoy toward Godin. |
+| 176–182 | Persia killed Chariot II and T180 envoy. Switched target to Ur. Spear and four towers first, six rams behind. Scout 218 reached 141,75 T182. Babylon paid 300 for peace. Saw Hammurabi and palace guard. |
+| 183–191 | Egypt paid 200 T184. Bought five rams across two rounds. Lost one at 131,55 T188, killed skirmisher but lost 67 and two replacement rams at 129,55. Persian peace refused. |
+| 192–198 | Brought remaining four rams to spear and four towers. Persia paid 1000 T197. Waited for all attackers to have full moves. |
+| 199 | All four towers and four rams lost attacking Ur. Guard left at 1/20. Spear still healthy. Lost 218 and 65 too. Bought six more rams and recalled eastern column. |
+| 200–206 | Persia ambushed my replacements, eight rams, escort and four towers lost T202–206. Barbarian attack took Nisibis T205, lost two spears, skirmisher, and farmer further east. T206 ram 121 killed skirmisher. Chariot III killed wounded barbarian chariot. Bought four rams and a spear. |
+| 207–218 | Chariot 390 killed Nisibis defender T207 and retook town T209, two rams joined. Concentrated reserves at Bastoon. Sent veteran south and tried to negotiate. |
+| 219–231 | Persian peace worth 400 T220. Bought four builds T223. Persian troops blocked river route. Moved reserves and an escort to Bastoon. Pulled workers T227, Dibshiya starved. |
+| 232–240 | Lost eastern scout to barbarians T232 and Calah guard T233. Reinforced. Veteran killed farmer, spear, two skirmishers then lost T236. Moved captured farmer to Nisibis. |
+| 241–259 | Refused ceasefire by default. Asked for peace T247 without success. Repelled bronze infantry at Bastoon. Concentrated rams as built. Sent 164 to scout river. |
+| 260–268 | Sent two groups of ten rams each with a spear downriver. Hittite and Persian payments 600 T261. Persian units blocking normal route, diverted via 123,49 then 123,55. Bought five more builds. Lost Bastoon spear and ram 334 to raiders. |
+| 269–274 | Lost Bastoon and its two supported rams. Sent remaining 18 through 129,61. Lost 358 but 414 cleared Bastoon T272 and retook it T274. |
+| 275–281 | Lost spear, skirmisher and counterattacking 311 at Ashur. Town fell T279 costing three more rams from the expedition. Bought two spears and one ram. Babylon ceasefire T280. Lost three rams trying to retake Ashur. Waited for all fifteen rams to have full moves at 141,75. |
+| 282 | **Captured Ur.** Lost 39, 112, 133 and 276. Rams 302 and 306 killed spears. Veteran 436 and 355 cleared the remaining guard and skirmisher. 357 occupied. Fortified 225 and 499 there, rehomed three rams. [Orders through the capture](20010-raw.orders). |

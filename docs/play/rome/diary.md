@@ -48,3 +48,11 @@ the gold was gone for garrisons by turn 15.
 With the beaten unit dying alone, cities that keep their citizens in attacks, and slower railroads, the same plan won 10 of 12
 test games and then 21 of 24 fresh ones. The old rules had given 23 of 24. Two of the lost test games ended with 29 points: in
 the one I read, seed 2, only one of the Huns' own cities was bought, on turn 27, and the Huns took Italy. I have not yet read the three stalemates.
+
+## Checking the program on fbab9f1d
+
+I kept the existing program and its ten steps. The bundle matched the restored installation,
+including the West Roman scenario and rules. I used the earlier diary, plan, program and the
+seat protocol. I read no private event file or hidden position. This is a program run, with
+no new hand-play claim. The lab declaration is `122f6f75`. Seed 1 is the smoke test and
+the first practice game for the delayed opening. I will count a pair with identical play as a tie.

@@ -1025,3 +1025,33 @@ Engine 97b819a0. Hittite staging, stock seat, original-units-1 in all other seat
 | 251–264 | Killed tower, lost two chariots T252–253. Sold Homs barracks, reduced workforce and bought Kadesh infantry. Lost spears in Karatepe, Kussara and Nesa. Lost chariot at 90,24 T261. Bought Hamath chariot. Lost another chariot and Nesa infantry T262. Homs starved T264, lost Nesa chariot. |
 | 265–273 | Lost spear and infantry to Hammurabi. Six Chariot I attacks T269 all lost, hero survived and healed. Chose 51 T271. Lost two infantry T273. Sent Kadesh reserves, sold Nesa school and switched to Chariot II. |
 | 274–281 | Bought Homs chariot and Kadesh infantry. Lost chariot T276 and infantry T278. Babylonian chariots killed two defenders, Greek towers killed four Kadesh infantry. Kadesh fell T281. Seven towns, one capital. [Orders through T281](20013-t281.orders). Paused for settings review. |
+
+## Attempt 14 — Babylonians, seed 20014, Prince and Roving Bands
+
+Separate copy of Babylonian staging named AE3500 Babylon Prince Roving. Only zero-based offsets 684 and 685 changed, from 5 and 3 to 2 and 1, verified by comparison. Same events, engine 97b819a0, stock hand prompt, six original-units-1 opponents. [Raw orders](20014-raw.orders). No reloads. Research choice 33 rejected around T136 before The Wheel. The prompt repeated the discovery and I repeated the current rates to resynchronize. Replay unverified.
+
+| Turn | Decisions and consequences |
+| --- | --- |
+| 2–19 | 60% science. Escorted 4 east, founded Kish T4. Chose 1 T7 and 65 T10, default 2 T16. Sent guards west and south. |
+| 20–37 | Chose 22 T24, bought Ur farmer T27. Used 139,75 instead of jungle. Founded Nippur and Uruk T30 with guards. Chose 86 T31 and 11 T37. |
+| 38–57 | More Ur farmers. Chose 9 T44 and 88 T52. Bought skirmishers. Founded Babylon and Eridu T55 and Larsa T57 with escorts. |
+| 58–80 | Chose 12 T60 and 13 T68. Founded Lagash T64, reinforced Babylon and bought Ur school. Chose monarchy T75. Nina and Sippar T80. Farmer 144 stopped too near Kish. |
+| 81–96 | Bought Babylon walls. Revolted T84, monarchy T88, 70% research. Roaded east. Chose 27 T95. Purchased Nina walls. |
+| 97–118 | Eastern reinforcements blocked by earthquake, routed via Uruk. Chose 29 T102, 16 T108, 8 T115. Bought Kish walls, sold Ur school to fund upkeep. Sent 74 and 181 north. |
+| 119–130 | Lost exposed road crew T121. Chose 30. Peace with Persia brought 100 gold T123. Founded Eshnunna T124. Chose 36 T129. Bought walls, ordered barracks and fortified spears. |
+| 131–156 | Research defaulted to 18 after rejection. Sold Babylon school. Chose 87 T145, 91 T154. Sold Nippur school, 60% science. Gathered veteran infantry at Eshnunna. |
+| 157–175 | Built six towers. Learned rams T163, chose 33. Switched eleven towns to rams. Sold Nina school. Hammurabi T171. Chose 83 T174. Egyptian peace brought 350 gold. Bought seven more rams and killed raider T175. |
+| 176–190 | Sold three barracks, gathered eight rams, six towers, six infantry and hero by T187. Chose 51 T184. Moved north along river, stopped by Persian farmer. Attacked it T190, lost 208 at Ziwiye. |
+| 191–196 | Ninth ram joined. Killed spear T192. Emissary consumed 50, default 23 T194. Killed Assyrian scout. Lost 340 and 292. Hero killed ladder and spear. Infantry killed chariot. Occupied Borazjan T196, town disappeared. |
+| 197–206 | Nina lost two spears. Killed siege tower T198. Three towers killed T201. T203 lost trailing ram 251. Moved across mountains one square at a time. Killed sword at Eshnunna T205. Gathered under fortified hero at 146,46 T206. |
+| 207 | Lost all six towers reducing palace guard to 9 HP. Lost ram 74. Five veterans killed guard, three spears and tower. **71 occupied Ecbatana, 2/7.** Moved three other infantry, hero and three rams inside. Mistake leaving the five spent rams outside with no defender. |
+| 208–216 | All five died to one chariot. Two replacements died T209–210. Chose 50 T209. Bought four rams T211. Hero killed tower T214 but took a different route from four rams. Lost them at 144,42 T215. Hero returned and killed tower T216. |
+| 217–232 | Chose 15 T219. Sent four infantry and ten rams via 136,56. Bought defenders and rams. Lost infantry T226. Hero killed spear T227, tower T230. Lost Ecbatana infantry T229. Default 6 T230. Assyrian Chariot IV destroyed both groups, all 14 units, T232. |
+| 233–252 | Killed Chariot IV with ram. Hero killed three Persians and healed. Lost Ecbatana defender T238. Chose 17 T241. Hero occupied 138,42 T244, town disappeared. Lost chariot T245 and infantry T248. Learned Chariot Tactics T252, set 70% tax and ordered Chariot IV. |
+| 253–263 | Lost infantry T255, ram T256 and chariot T257. Hero killed three enemies. Bought chariots. T259 lost eight rams and three chariots to Persian counterattack plus spear at Eshnunna. Killed three attackers there. Lost wounded hero T261. Three more Ecbatana infantry died T262–263, sold school and barracks to buy Chariot IV there. |
+| 264–274 | Took Ziwiye with three chariots T264. Lost 189 T267 and three infantry T268–269. Bought two defenders. Killed two enemies at Ecbatana. Lost last two defenders T273. **Persia retook Ecbatana T274**, back to 1/7. Lost two chariots to Assyrian tower. |
+| 275–292 | Cleared three attackers. Lost chariots T275, 278 and two T280, plus Lagash spear. Sent two toward Ecbatana, lost 430 T284. Bought Nina and Babylon chariots. Three more killed together T289. Different destinations still produced the same intermediate tile at 133,55. Both killed T292. |
+| 293–305 | Bought three chariots. Lost spear and ram at Eshnunna, then chariot, ram and town T301. Recaptured same turn. Killed six attackers T302. Cyrus and tower killed two chariots T304. Killed tower, envoy and ram, lost 345 T305. Increased luxuries. |
+| 306–319 | Sent three rams on staggered routes. Killed spear and ram T308. Lost rams T311–312. Reduced workers to end two riots. Cleared farmers, killed one defender of Ecbatana T313. Lost four chariots T313–317. Killed Chariot IV and farmers T318 but lost 207 and last forward ram T319. |
+| 320–332 | Ziwiye lost T321. Kish starved, Eshnunna fell T323. Killed two chariots. Nina fell T324 despite purchase. Another chariot and infantry killed T325, lost 560 attacking Eshnunna. Babylon fell T327. Lost 135 T328. Lagash and Nippur fell T329. Ur lost palace guard T331. Larsa and Ur fell T332. |
+| 333–343 | Farmers and cavalry stacked outside Ur destroyed. Uruk fell T334, Sippar T335. Eridu in disorder, couldn't buy relief. Kish fell T343, then Eridu. **Defeat T343, score 0, 0/7, peak 2/7.** |

@@ -11656,3 +11656,5 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`odd-rules.json`](odd-rules.json) and [`odd-rules-vectors.txt`](odd-rules-vectors.txt) (`tools/odd_rules_check.py`): the reader of `@COSMIC` with its bounds, and a unit's moves in the price of the production chooser, with and without ToTPP's patches; replayed by the tests of `odd_rules`.
 
 [`ai-porter-whole.json`](ai-porter-whole.json) and [`ai-porter-whole-vectors.txt`](ai-porter-whole-vectors.txt) (`tools/ai_porter_whole_check.py`): 258 whole turns of land units with the role of a transport; replayed by `native_porter_whole`.
+
+[`new-game-size.json`](new-game-size.json) and [`new-game-size-vectors.txt`](new-game-size-vectors.txt) (`tools/new_game_size_check.py`): what the size of a new world sets, and the options of the standard and the customized rules; replayed by `native_size_flags`.

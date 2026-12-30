@@ -140,7 +140,7 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "engine"
-version = "0.30.0"
+version = "0.31.0"
 dependencies = [
  "tot-kit",
 ]
@@ -308,7 +308,7 @@ dependencies = [
 
 [[package]]
 name = "lua-host"
-version = "0.30.0"
+version = "0.31.0"
 dependencies = [
  "engine",
  "mlua",
@@ -663,14 +663,14 @@ dependencies = [
 
 [[package]]
 name = "tot-kit"
-version = "0.30.0"
+version = "0.31.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "tot-record"
-version = "0.30.0"
+version = "0.31.0"
 dependencies = [
  "engine",
  "serde_json",
@@ -680,7 +680,7 @@ dependencies = [
 
 [[package]]
 name = "totctl"
-version = "0.30.0"
+version = "0.31.0"
 dependencies = [
  "engine",
  "serde",
@@ -692,7 +692,7 @@ dependencies = [
 
 [[package]]
 name = "totui"
-version = "0.30.0"
+version = "0.31.0"
 dependencies = [
  "engine",
  "fontdue",

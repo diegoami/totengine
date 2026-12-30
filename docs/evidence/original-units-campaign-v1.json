@@ -2,7 +2,7 @@
   "golden": "original-units-campaign-v1.ctc",
   "kind": "engine replay checkpoint, not native SAV; engine run, no original game",
   "policy": "original-units-1",
-  "engine_version": "0.30.0",
+  "engine_version": "0.31.0",
   "setup": "seed 7, 40 x 30, 4 civilizations, 70 rounds",
   "fighting_visits": 4,
   "slice_12_refresh": "The native-derived city chooser and its wrapper replace the built-in production orders and carry production state in the replay fingerprint. The same 70-round setup now has seven fighting visits instead of two.",

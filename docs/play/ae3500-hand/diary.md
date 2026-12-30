@@ -932,3 +932,38 @@ Stock human prompt, six original-units-1 rivals, matching staged Assyrian scenar
 | 304–311 | Sent rams west in support of Ashurbanipal. Blocked by zones of control. Two legions joined Hattusas. Lost Bastoon spear. |
 | 312–316 | Egypt took Nimit Ishtar and Persia Bastoon. Egypt razed Nisibis T314. Ram 124 died attacking Ramesses. Lost Arbela and Khorsabad T316. Ashurbanipal killed Hattusas palace guard, 8/30 HP. Two rams lost attacking legion at 91,21. |
 | 317–319 | Egypt razed Dibshiya and Harada. Hittite legions killed hero and ram. Lost palace guard and skirmisher T319. Changed production to spear too late. Egypt killed last ram and took Nineveh. **Defeat, turn 319, score 25, 0/7, peak 2/7.** [Full orders](20010-raw.orders), no reloads, replay unverified. |
+
+## Attempt 11 — Babylonians, seed 20011
+
+Engine 97b819a0, matching Babylonian staging, stock seat 2 and six original-units-1 rivals. No reloads. [Full orders](20011-raw.orders), replay unverified.
+
+| Turn | Orders and observations |
+|---:|---|
+| 2–8 | Set 60% science, settled Kish west T3, ordered skirmishers. Chose 65. |
+| 9–16 | Fortified 101. Chose 86 T13. Sent four north. Lost 8 then 102 cleared 136,72 T16. Started farmers. |
+| 17–24 | Escorted captured farmer east, chose 22 T23. Nippur T24. Lost 108 then 102 cleared 137,65. Bought Ur farmer. |
+| 25–37 | Kish and Nippur walls. Sent both farmers up river to veterans. Chose 11 T31, founded Uruk and Babylon T34. Rehomed and fortified guards. |
+| 38–51 | Chose 1 then 87. Sent 8 to Nippur but lost skirmisher T47 and town T48. |
+| 52–65 | Bought Ur farmer and Uruk walls. Chose 13 T54. Escorted farmer to 136,72. Bought Babylon walls. Founded Eridu T60, fortified both escorts. Chose 41 T65. |
+| 66–78 | Kish and Uruk farmers plus two guards each to 136,66 and 141,79. Founded Larsa and Lagash T73. Chose 27 T77. |
+| 79–90 | Persian emissary consumed 29. Assyrian peace for 100. Bought Larsa walls. Reinforced Larsa with chariots, Babylon with spear. Chose 29 T89. |
+| 91–102 | Scouted Ecbatana, repelled horsemen and killed one T94. Persian contact consumed 47, default 2 T100. Bought Lagash walls, ordered towers. Lost Chariot I T101. Killed another horseman T102. |
+| 103–114 | Persia refused peace. Founded Nina and Sippar T105. Bought Nina spear. Lost 86 T112. Chose 47 T111. Cleared 130,68 T113 with 117. Persian peace for 200. |
+| 115–126 | Bought Nina walls, sent three chariots to Nineveh. Eleven towers and spear north. Sippar razed T123. Chose 18. T126 scout saw palace guard and two spears. |
+| 127–138 | Lost three chariots T129 and Lagash guards T130–131. Killed horseman and cleared 125,57 T131. Lost two towers T132, then all remaining towers and spear in three attacks T136. Sent replacements to towns. Chose 91 T138. |
+| 139–152 | Built towers or held production as farmers. Sent scout 161 to Ecbatana. Assyria paid 200 T149. Persian sneak attack killed two towers T151. |
+| 153–164 | Killed wounded horse with 309. Disbanded five farmers for 100 shields after learning 91 T156. Bought six rams. Gathered at Larsa. Killed tower T162. Lost 316 and scout T163. Lost event chariot, envoy, ram and three towers T164. Killed two chariots and sword. |
+| 165–172 | Lost another ram T167. Persian peace for 400 T168. Hammurabi appeared at 143,75 T171. Bought six builds. |
+| 173–188 | Gathered eleven rams, seven towers and Hammurabi at 136,56. Chariot II watching Ecbatana. Advanced to 145,51. Nina lost spear T183. I reinforced too late. Assyria took Nina T187 along with a supported ram and sword, then paid 500 for peace. |
+| 189–193 | Waited at 146,46 for full movement. **Took Ecbatana T193.** Six towers lost then 326 killed a spear. Rams 64 and 70 killed two more. Lost 75 and 249. Ram 367 killed palace guard, 369 occupied. Moved in four other rams, chariot and full-health king. |
+| 194–197 | Brought wounded units inside and bought garrison. Chariot II killed on road T196. Hammurabi cleared spear and repelled two counterattacks. Rams 70 and 371 took Ziwiye T197. Kish lost two defenders. |
+| 198–201 | Kish and Lagash fell to barbarians, lost two expedition rams to loss of support. Hammurabi killed two spears and helped 371 and 374 take Hamadan T199. Lost three rams on roads, killed chariot stack. Cleared Kish but town gone. Killed tower at Eridu. |
+| 202–207 | Lost Chariot III and ram. Persia razed Hamadan. Cleared 129,37 with Hammurabi T203. Light cavalry recaptured Lagash T205. Ecbatana tower 326 killed two attackers. Assyria razed Ziwiye T207. Bought more Ecbatana guards. |
+| 208–217 | Killed ram and two swords at Ecbatana, lost six more rams in two stacks to one Persian chariot T209. Lagash razed T211. Sent king through 119,35 and 117,35. Ecbatana defenders killed towers and captured farmers. Lost final three units T215–216. **Persia retook Ecbatana T217.** |
+| 218–225 | Killed two Persian swords, lost two rams at 134,52 T220. Assyria paid 400 for peace T222. Moved light cavalry and one ram up to Hammurabi by Nineveh. Bought three rams. |
+| 226–232 | Lost two rams leaving Ur and two more at 131,63. Killed siege at 131,61 and chariots by Ur. Lost 413 and last four reinforcements to Assyrian Chariot IV T231. Attacked anyway T232. Lost 374 and Hammurabi, palace guard still at 17/20. Should have withdrawn. |
+| 233–254 | Lost cavalry T233. Fortified Eridu spear, resumed siege production. At T247 shifted science to tax to cover costs. |
+| 255–260 | Ramesses killed three defenders in Larsa. Counterattack failed. Sent four rams north, killed two chariots T257. Larsa fell T258. Changed to spears and reduced workers. |
+| 261–269 | Persia took Babylon and killed reinforcing ram T261. Killed enemy siege and chariot T265. Ur starved T267. Eridu defenders died T269. |
+| 270–283 | Eridu fell, lost both reinforcements. Fortified two spears and bought Uruk reinforcement. Peace refused. Four defenders lost to Persia then Egypt took Uruk T283. |
+| 284–299 | Fortified Ur defenders, set 60% tax. Bought spear T293. Palace guard fell T298. Persian tower and Chariot IV attacks killed all eight spears. **Defeat on turn 299**, score 25, 0/7, peak 2/7. |

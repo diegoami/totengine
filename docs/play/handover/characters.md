@@ -4,6 +4,8 @@ For somebody who has seen nothing of this work. Written 2026-12-28. Every figure
 
 ## What there is
 
+The complete catalogue of specialized players — these shipped characters and the `tools/player/` scenario programs — is [SPECIALISTS.md](https://github.com/diegoami/totengine-lab/blob/main/SPECIALISTS.md).
+
 A **character** is a computer player of ours for one civilization of one scenario. It can be chosen for games that are watched, bears the sign ◊, and is never called the original's AI. It sees only what its civilization sees and pays what everybody pays. Three are offered in both clients:
 
 | Character | What it is made of | Judged | Final test | `original-units-1` in the seat |

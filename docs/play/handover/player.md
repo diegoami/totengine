@@ -1,6 +1,6 @@
 # Handover: playing scenarios to win
 
-Written on 2026-12-28 by the session that played the scenarios, for somebody who knows nothing of it. The task was: take one seat of a scenario, win it by hand as an honest person would, then write a program that repeats the
+Written on 2026-12-28 by the session that played the scenarios, for somebody who knows nothing of it. The catalogue of all specialized players and programs (scenario/seat, judged fresh seeds, controls, baseline and status) is [SPECIALISTS.md](https://github.com/diegoami/totengine-lab/blob/main/SPECIALISTS.md). The task was: take one seat of a scenario, win it by hand as an honest person would, then write a program that repeats the
 win, then prove it on games nobody has looked at. This is separate from the computer players of the engine: a program here sits in a person's seat and sees only what the seat sees.
 
 ## 1. Where things stand

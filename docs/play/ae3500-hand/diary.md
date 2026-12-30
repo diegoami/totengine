@@ -844,3 +844,29 @@ Same engine and policy. Persian staged folder. Try to exploit the mountain barri
 | 173–181 | Ecbatana starved T173. Both opponents refused peace T176. Chariot I, palace guard, Chariot II and early chariot fell. Assyria occupied Ecbatana T181. Defeat, 0/7 capitals, engine score 25. |
 
 [Full 20008 raw orders](20008-raw.orders), unverified. Prompt mismatch at T16, T38 and T54 as in #983. No turns taken back.
+
+## Attempt 9 — Greeks, seed 20009
+
+Stock human seat on 97b819a0. Greek staged folder, six original-units-1 opponents. Research rams first and ship them.
+
+| Turn | Orders and observations |
+|---:|---|
+| 2–10 | 60% science, veteran and farmer to 4,32. Founded Argos T4. Chose 65 T6. Bought guards T9. Chose 22 T10. Lost 100 and cleared post at 2,32 with veteran. |
+| 11–20 | Founded Sparta at 8,28. Scout went northwest then east. Research 86 rejected at T15, default 1, same rates repeated after lag. Two swords toward 14,24. Bought time for farmers by switching to guards. T20 veteran 106 cleared post. |
+| 21–29 | Bought guards, founder and escort toward 11,27. T22 first site too close, moved one tile. T23 Sparta razed with two supported swords and Corinth's intended guard. Founded Corinth and immediately bought replacement. Lost 115 T24, one T25, two T26, another T29. Chose 11 T28. |
+| 36–46 | Chose Wheel. Bought founder in Mycenae. Argos repelled Minoan attacks T42. Sent farmers north and bought two guards. Chose 13 T45. Founded Tiryns and Pylos with guards T46. Bought Argos walls. |
+| 47–67 | Built early chariots, chose 41 T54. Scouted north and south. Three core cities switched to farmers. Bought two T60. Paired settlers with chariots. Chose 27 T64. Founded Athens, Orchomenos and Delphi T67. |
+| 74–81 | Chose 29. Four chariots toward post at 14,32. Two to Delphi. Bought two spears. T76 cleared post with 157, boarded 171 on 155 in far north, lost sight of both. Chariots north and south, three more farmers. Bought two T81. |
+| 82–90 | Lost 173. T83 chose 47. Lost Pylos guard T85 and town T86 with two chariots. T87 founded Delos. T88 Orchomenos and Delos razed, Corinth guard died. Lost two chariots and Corinth T89. Lost 132 attacking raider. Founded Chalcis, bought Tiryns reinforcement. Tiryns razed T90. |
+| 91–110 | Bought guard. Couldn't settle at 2,30. Moved to 8,28, bought Athens walls and chose 18 T99. T105 founded Pelion, sent farmer and spear toward old Corinth. Minoans killed isolated farmer T106. T110 founded Elis. |
+| 116–129 | Learned Fortifications, chose Battering Ram. T119 killed skirmisher, sent farmer and two spears to old Pylos. Bronze infantry east from 29,11. Killed second skirmisher T124. Lost warrior T127, infantry and tower T128. Paid peace from Hittites 200 T129. Founded Olympia. Lost tower 224, bought two walls, sent founder with spear and tower toward 13,29. |
+| 132–151 | Learned ram, chose Fishing. T135 founded Plataea. Ordered seven towns to build rams. Moved ladders to fix riots. Chose Sail T147. Plataea razed and two towers lost en route T149. Reinforced Chalcis, bought two rams. |
+| 161–171 | Could not hit Minos at sea. T166 lost infantry at 63,15, learned Sail and chose Writing. Ordered transports T170. Tried sentry on four units in Mycenae but only one ram sailed. One ram per ship. |
+| 172–182 | Loaded at sea. One ram remained at 10,28 when ships departed together. Found Kato Zakro T174 and Knossos T175. Lost ship and ram T176, ram T177 when I tried moving ship onto land. Ordered three more loads T178, lost two ships T182. Sold Athens walls to buy transports. |
+| 183–188 | Four rams landed at 16,46. All four won against Kato Zakro T184. No fifth unit to occupy. Three died to counterattacks. Survivor won once more T185 then died. A Trikonter wiped out three loaded ships T188. |
+| 189–200 | T190 learned Writing, chose 9. Two rams stranded at 10,28, returned them to port manually. Sent replacements. Staged too close to Knossos. Lost two groups of ships and their cargo T199–200 at 21,47 and 22,46. |
+| 201–218 | Regrouped survivors, sent three more from port T206. T209 lost two ships and one ram. Withdrew to home waters. Disbanded trapped ship, moved towers to quiet towns. Entertainer in Delphi caused starvation T212. Chose 12 T216. |
+| 221–227 | Two more rams embarked. Empty scout to 21,47. T224 ordered eight loaded ships to 17,37. T226 five defenders in Knossos. T227 all eight ships at 20,42, only three defenders now visible. Waited for full movement. |
+| 228 | Sailed all eight to 21,47 and landed all eight rams on the forest at 20,48 that same turn. No counterattack. |
+| 229 | **Took Knossos.** Rams 271 and 351 lost. 354 and 362 killed both spears. Veteran palace guard at 9/20. Lost 376. Veteran promotion for 401 after killing guard. 402 occupied and 443 joined. Rehomed and fortified both. Two capitals held. |
+| 230–235 | Minoan ceasefire and 950 cash. Three survivors joined Knossos. Bought garrison and siege. Sea Peoples killed tower, ram and both Delphi spears, then took Delphi T233. Elis lost spear, 495 died attacking raider but 418 finished it. Egyptian ship sank scout at 30,58 T234. Bought four builds and sent 451 east. |

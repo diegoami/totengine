@@ -381,6 +381,8 @@ Pull request 985 merged: rules outside of the original's bounds; four scenarios 
 
 Pull request 986 merged: a refused answer leaves the hand prompt in step. Gate at f60bbc03: Rust 1944 passed, 0 failed, 31 ignored; desktop 463 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Issue 983.
 
+Pull request 987 merged: a scenario's difficulty and barbarians can be chosen. Gate at 07aad58a: Rust 1959 passed, 0 failed, 31 ignored; desktop 470 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. docs/settings-audit.md has what is missing still.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

@@ -26,15 +26,26 @@ A change to `crates/engine/src/ai/second*`, `skills*` or `character/*.rs` (an ar
 
 ## Where walkthrough records are saved
 
-A walkthrough is not saved until it is pushed. There are two homes, and a session must not leave its only copy in `/tmp`, a session directory or an uncommitted local checkout:
+A walkthrough is not saved until it is pushed. There are three homes, and a session must not leave its only copy in `/tmp`, a session directory or an uncommitted local checkout:
 
-- **Canonical judged record:** this repository, `docs/play/<scenario>/` on a `play/*` branch, merged by pull request: the plan (`strategy.md`), diary (`diary.md`), judgement (`judged.md`) and replayable `.orders` files, plus the row in `docs/play/README.md`. This is the record a person reads and replays.
-- **Private index, working records and scenario history:** `diegoami/totengine-walkthroughs` (private): `walkthroughs.json` and `WALKTHROUGHS.md` list the canonical records, `records/<name>/` holds working or hand-played records made with `tools/walkthrough.py`, and `scenarios/` holds scenario management, smoke-test results and dated survey reports. Its `WORKFLOW.md` is the full workflow; read it before starting a walkthrough. Its `scenarios/README.md` says where survey history goes.
-- A session that cannot reach the private repository still pushes the canonical record in `docs/play/` and tells the owner which private index entry or working record remains to sync. Never leave a report or walkthrough only in `/tmp` or a local session folder.
+- **Canonical judged record (public):** this repository, `docs/play/<scenario>/` on a `play/*` branch, merged by pull request. It holds:
+  - `diary.md` — the complete diary from the hand games and the program's attempts, including losses and mistakes;
+  - `strategy.md` — the winning strategy in ten points, written from the actual hand win;
+  - `judged.md` — the hand result (side, seed, turn, score, threshold, replay) and the judged program series (criterion declared before games, fresh seeds, three arms, results, losses);
+  - the replayable `.orders` records (never saves, checkpoints, scenario files or other assets);
+  - the row in `docs/play/README.md`.
+  Work on a `play/*` branch, open a pull request and merge it when the checks are green; never push a play result directly to `main`.
+- **Private index, working records and scenario history:** `diegoami/totengine-walkthroughs` (private):
+  - a hand/working record under `records/<name>/` via `tools/walkthrough.py start/ask/finish`, or `tools/walkthrough.py import <name> --scenario S --side N --seed N --orders FILE --result TEXT` for an existing orders file;
+  - a canonical index entry in `walkthroughs.json` linking the public `docs/play/...` folder, then `python3 tools/walkthrough.py sync` to regenerate `WALKTHROUGHS.md`;
+  - scenario management, smoke tests and dated surveys under `scenarios/` (`scenarios/surveys/<engine-commit>/`), linked from `scenarios/README.md`.
+  Read its `WORKFLOW.md` before starting; `scenarios/README.md` has the scenario-survey rules.
+- **Specialized-player catalogue:** `diegoami/totengine-lab/SPECIALISTS.md` (public), linked from the lab README and the handovers. Every judged specialized `character-1` sheet or player program (winning, failed or unfinished) gets a row there: artifact, scenario/seat, status, judged fresh seeds, three-arm controls, frozen `builtin-2` baseline beside it, engine commit and evidence. Raw experiment registration, raw games and summaries go in `totengine-lab` (`experiments/`, `results/`).
+- A session that cannot reach the private repository still pushes the canonical record in `docs/play/` and tells the owner which private index entry, working record or survey remains to sync. Never leave a report or walkthrough only in `/tmp` or a local session folder.
 
 ## Rules
 
-1. **By hand first, without automation.** Win a scenario once through the unmodified human seat (`tools/player/hand.py` or a client), issuing the orders yourself; do not use or write a program, character sheet or engine bot as your player for that hand game. Then write the plan in ten points a person can follow, and only after the hand win write the program or character to replicate it.
+1. **By hand first, without automation.** Win a scenario once through the unmodified human seat (`tools/player/hand.py` or a client), issuing the orders yourself; do not use or write a program, character sheet or engine bot as your player for that hand game. Do not use `hand.py`'s `w`, `d` or `py` helper macros to generate the play, and do not use a modified seat. Then write the plan in ten points a person can follow, and only after the hand win write the program or character to replicate it. Exception: if the catalogue already lists a proven winning specialized program for that seat, a session assigned to renew it may verify it on fresh seeds and report it as the existing solution (never as a new hand win); a new strategy or a seat without one still starts by hand.
 2. **Honest judgement.** The criterion and the seeds are pushed before the first judged game; the seeds have never been played; three arms (the program, the original's AI in the seat, a seat that only ends its turns); the program is not changed in between. When something breaks, both numbers stand side by side.
 3. **Fair play.** The seat sees what a person sees. Reading a scenario's messages and ReadMe is a player's right; reading its script or events for what a player could not know is said in the diary.
 4. **Tuning seeds judge nothing.** No search for a lucky seed.

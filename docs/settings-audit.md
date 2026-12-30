@@ -1,0 +1,54 @@
+# What the original lets a player set, and whether ToTEngine does
+
+Audit of 2026-12-30, by the owner's order, after a player could not choose the difficulty of a scenario. Compared were the boxes with choices in the installation's `Game.txt`, the menus in `Menu.txt` and, for the start of a scenario, the program itself (`civ2.bak`, static), with the start boxes and menus of both clients. Not examined yet: whether every rule behind a missing setting exists in the engine.
+
+## Beginning a scenario
+
+The program asks, one box after another (`0x418453` to `0x418993`): the scenario's box, which civilization, **the difficulty** with the file's own level chosen beforehand (`0x4186d4`), man or woman, the name.
+
+| Setting | Here |
+| --- | --- |
+| Civilization | yes |
+| **Difficulty** | **no**: always the level of the file. Being built, first of all |
+| Man or woman; the leader's name | **no** |
+| Barbarians | the original does not ask either; the file's level holds |
+
+## A new game
+
+| Setting (box) | Here |
+| --- | --- |
+| Size: small, normal, large (`SIZEOFMAP`) | yes |
+| **A size of one's own** (its button *Custom*) | **no** |
+| Land mass, land form, climate, temperature, age | yes, with a world generator of our own |
+| Difficulty, number of civilizations, barbarians | yes |
+| Man or woman, tribe, name, city style | yes |
+| **One's own leader, people and adjective** (`CUSTOMTRIBE`) | **no** |
+| Custom rules (`ADVANCED`): Bloodlust | yes |
+| **Simplified Combat, Flat World, Select Computer Opponents, Accelerated Startup, Don't Restart Eliminated Players** | **no**, none of the five |
+| **A ready-made world** (`MAINMENU2`) | **no** |
+| **Science Fiction, Fantasy and Extended Original game** (`MAINMENU`) | **no**; Midgard as a scenario, yes |
+
+## During a game
+
+| Setting | Here |
+| --- | --- |
+| Game Options: sounds, music, autosave, moving with the mouse, Enter closes the city | yes |
+| **Always wait at end of turn, show enemy moves, no pause after enemy moves, fast piece slide, instant advice, tutorial help** | **no** |
+| City Report Options | 9 of 11 |
+| **Graphic Options** | **no** |
+| Production chosen by an advisor (`AUTOMODE`) | **no** |
+| The Cheat menu, the editors | **no**, all of it |
+| Two persons at one computer, network, mail | **no**; the owner's decision |
+
+## The seat for programs and play by hand (`seat`, `hand.py`)
+
+Civilization, seed, computer players and ToTPP's rules can be set. **Difficulty cannot**; it comes with the first item.
+
+## Order of work
+
+1. A scenario's difficulty, in both clients and the seat. Then man or woman and the name.
+2. A new game: the five custom rules, a size of one's own, one's own tribe.
+3. Ready-made worlds.
+4. The six Game Options and the Graphic Options, as far as they mean something here.
+5. The other kinds of new game: Extended, Science Fiction, Fantasy.
+6. The Cheat menu, if the owner wants it.

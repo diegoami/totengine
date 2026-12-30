@@ -1201,3 +1201,27 @@ Stock 97b819a0, Assyrian events, six original-units-1 rivals. Separate copy with
 | 305–317 | 232 killed farmer at Grotta T307, 245 entered tile. Sent four ships north, three rams landed T316. Lost all attacking Mycenae T317. |
 | 318–343 | Bought Knossos ram and attempted two crossings. Only two rams actually sailed on each trip. Turned back for stranded units without unloading first pair, then left two behind again. Rhodes lost spear to Egypt. |
 | 344–352 | Both landed rams died attacking Mycenae. **Decisive defeat T352, 1/7.** |
+
+## 20021 · Babylonians · Prince and Roving Bands
+
+97b819a0, separate Babylonian copy, six original-units-1 rivals. [Raw hand orders](20021-raw.orders). No reload. Replay unverified. Two rejected research replies between T62 and T83 caused duplicate prompt output. I repeated current rates twice each time to resynchronize.
+
+| Turn | Decisions and results |
+| --- | --- |
+| 2–34 | 60% science. Escorted 4 to Kish T4. Chose 1, 65, 22, 86 and 11. Changed Ur to farmer T17. Escorted both settlers. Nippur and Uruk T34. |
+| 35–62 | Chose 9, 88, 12. Bought guards at three towns T55. Sent four settlers, initially without escort. City naming consumed 13, delaying Lagash. Babylon T61, Eridu and Larsa T62. |
+| 63–92 | Chose 54 too early, default 2, then 13. Lagash around T70. Repeated 13 in error. Learned 23 instead of monarchy. Lost Lagash, chariot and farmer 4 to raiders. Chose 41, revolted too soon T89 and returned to despotism. Nina and Sippar T92. |
+| 93–121 | Chose 54 then 27. Revolted again T110, monarchy by T114. Raised science to 70%, ordered walls and spears by unit and improvement numbers after earlier build attempts failed. Chose 29, lost Babylon to barbarians. |
+| 122–137 | Reinforced western towns. Lost two guards and Uruk, then Sippar and farmer 27. Nippur lost guard. Chose 16 and 8. Eshnunna T130. |
+| 138–172 | Bought Nippur walls. Four towns produced six farmers. Chose 30, 87 and 36. Sent escorts, some stalled at 138,72. Tutub and Adab T160, Borsippa, Tutul, Sabaritu and Thilabus T161. Barbarians razed Sabaritu. |
+| 173–206 | Four barracks. Hero at Larsa. Chose 33 then 83. Sold two schools to pay upkeep T188. Lost Tutub spear and Thilabus. Chose 51 and switched last five towns to Colossus to bank shields. |
+| 207–245 | Chose 50, 15, 17. Hero stalled at 135,73 until I killed warriors T245. All eleven towns switched to Chariot IV. 70% tax. |
+| 246–253 | Six Chariot IVs plus III north. Killed farmer and early chariot T249. Lost entire group to ram and early chariot near 136,52. Adab lost two spears. Hero killed chariot T251. Bought three replacements. |
+| 254–269 | Fortified hero but he and 165 dropped to 4 HP. Cleared siege stack T258 then lost 165. Killed two early chariots and tower T265, bought two more veterans. Lost two chariots T268–269. Cleared two spears, two farmers and tower, occupied Bampur. |
+| 270–278 | Ceasefire left troops blocked by Persian siege units. Attacked T274. Won twelve attacks that turn, six more T275. Lost Bampur. Killed four more T276. Lost 59 to ram. Reached Ecbatana T278, lost 28, 175 and 101 to garrison. 229 killed two spears but palace guard recovered from 4 to 20 HP overnight. |
+| 279–281 | Killed tower, ram and spear. Brought up second wave. Lost 370 and 256, then 181 and 229 cleared remaining three defenders. **265 occupied Ecbatana T281.** Moved both veterans inside and bought spear. City had Ishtar Gate and Temple of Solomon. |
+| 282–289 | Bought infantry. Lost 285 to ram. Left 265 with spear and infantry to hold capital, sent three veterans toward Nineveh, two toward Memphis. Retook Bampur and lost 368, Bampur and Hammurabi in counterattacks. |
+| 290–297 | Killed towers near Ecbatana but lost 181 and 229 at 135,51. Cleared five attackers T292. Cyrus killed 265, spear and two infantry and recovered Ecbatana. Egyptian ladder killed both western chariots together at 83,79. |
+| 298–310 | Killed infantry and farmer. Bought three chariots. Lost 252, Eshnunna and three spears. Killed ram and siege tower with 220, killed chariot with 251. Lost Larsa, Nina, Tutub and four chariots on northern route. |
+| 311–322 | Lost 208 attacking Nina. Nippur and Eridu fell. Recovered Nina and Nippur T315, killed Ramesses. Bought capital chariot. Lost both towns again. Siege tower killed palace guard, Persia took Ur after killing both chariots. Ram wiped out farmers outside Ur. |
+| 323–352 | 163 beat both defenders of Ur but had no moves left. Lost Tutul, Borsippa and Adab by T333. Unit 70 blocked by zone of control trying to get back to Ur. Only Kish survived. **Decisive defeat T352, 0/7, peak 2/7.** |

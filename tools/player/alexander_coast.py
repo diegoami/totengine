@@ -81,3 +81,27 @@ class Coast(Macedon):
 
 
 PLAYER = Coast
+
+
+def training_roles():
+    """Rebuild the unit annotations using a verified replay of the demonstration."""
+    from seat import replay
+
+    before, roles = {}, []
+
+    def snapshot(seat):
+        before.clear()
+        before.update({u["index"]: [u["id"], u["type"], u["x"], u["y"]]
+                       for u in seat.state["units"]})
+
+    def after(seat, order, result):
+        if "unit" in order:
+            roles.append(before[order["unit"]])
+        snapshot(seat)
+
+    replay(DEMO, show=after, initial=snapshot).close()
+    return roles
+
+
+if __name__ == "__main__":
+    print(json.dumps(training_roles()))

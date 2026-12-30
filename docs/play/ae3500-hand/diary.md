@@ -1178,3 +1178,26 @@ Stock 97b819a0, Assyrian events, six original-units-1 rivals. Separate copy with
 | 298–307 | Failed to approach via 139,73. Lost two chariots at Uruk and town. Lost Sippar, Eshnunna, Larsa and Kish, including six spears at Sippar. Cyrus killed five spears at Babylon. Killed four chariots and recovered Larsa T306. Lost 105. Recovered Uruk T307 but 104 died attacking wounded Cyrus. |
 | 308–337 | Bought Nippur chariot and Larsa spear. Lost Eridu, Uruk and Nippur by T317, then Larsa and Babylon. Two veterans in Ur. |
 | 337–352 | Killed three spears and recovered Uruk and Nippur T337. Egypt razed both. **Decisive defeat T352, 1/7.** |
+
+## 20020 · Minoans · Prince and Roving Bands
+
+97b819a0, separate Minoan copy, six original-units-1 rivals. [Raw hand orders](20020-raw.orders). No reload, replay unverified.
+
+| Turn | Decisions and results |
+| --- | --- |
+| 2–21 | 60% science. Phaistos and Kato Zakro T4. Fortified 22 west, sent 99 east T9. Learned 0 and 1, default 2 then picked 65 and 22, default 13. |
+| 22–40 | Bought Akrotiri harbor. Chose 86 and 11. Lost 105 and 106 to stationary warriors T33. Sent farmers to both ends of Crete. Founded Ayia Triadha T40. |
+| 41–62 | Bought no sword because unavailable. Chose 9, 88, 12. Moved 119 to Ayia Triadha after earthquake delayed him. Trikonter unable to bombard. Settled Grotta T62. 108 beat western warriors. |
+| 63–83 | Founded Rhodes T71. Brought two ships to Knossos. Sent farmer 128 and guard 65 in separate ships toward Mycenae. Chose 54 then 41. Revolution T79, monarchy T80. 70% research T83, landed at 9,35, bought Akrotiri school. |
+| 84–105 | Research answer 27 consumed by city name. Retried founding Khania T91 after checking farmer still there. Bought Knossos school, built spears, default 23 then 27, 29 and default 6. |
+| 106–131 | Ordered walls at Khania and transport fleet on Crete. Learned 84 from event, chose 16 and 8. Lost Early Sail to Egypt. Trikonter build attempts failed, some with prompt index errors. Emissary consumed 30 so got 20. |
+| 132–162 | Used stock raw build orders to bank production in Artisan Quarters. Lost infantry and caravan near 82,36. Chose 87. Greek skirmishers killed both guards and razed Khania. Default 24, chose 30. |
+| 163–202 | Ordered towers. Lost Grotta spear. Chose 47, 18, 91. Lost Akrotiri around T200 and ships near Greece. Transport and tower support left almost no shields. |
+| 202–216 | Egypt refused peace. Minos and three towers arrived off Mycenae. Neither hero ship nor embarked towers could attack on land. Sent Minos to intercept Egyptian ships. He beat two and fell to a third. Lost stacked transports and towers to one Pentekonter. Learned 91. |
+| 216–236 | Six towns switched to rams. Disbanded surplus units and bought capital ram. Sea Peoples took Phaistos, killed Grotta ram and three ships. Bought three rams. Grotta fell T236. Lost two rams and tower weakening Sea Peoples to 1 HP. Veteran 22 finished them. |
+| 237–257 | Egypt sank both transports and rams at 11,33. Lost 22 attacking farmer T243. Rebuilt transports, recalled 211. |
+| 258–282 | Bought rams, moved three towers toward Knossos. Five transports sent, only two rams and one tower landed at 10,32 T265 under ceasefire. Fortified to wait. Sold schools for more rams. Hittite ships destroyed returning group and two towers, then reinforcement ship and ram. Greek chariot destroyed landing force. |
+| 283–304 | 264 killed farmer, 366 retook Phaistos T283. Couldn't buy guard in disorder. Both rams lost. Town gone on return. Ordered reinforcements, bought four more rams. |
+| 305–317 | 232 killed farmer at Grotta T307, 245 entered tile. Sent four ships north, three rams landed T316. Lost all attacking Mycenae T317. |
+| 318–343 | Bought Knossos ram and attempted two crossings. Only two rams actually sailed on each trip. Turned back for stranded units without unloading first pair, then left two behind again. Rhodes lost spear to Egypt. |
+| 344–352 | Both landed rams died attacking Mycenae. **Decisive defeat T352, 1/7.** |

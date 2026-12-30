@@ -35,6 +35,7 @@ class Prompt(Macedon):
     TERRAIN = "dpgfhmtsjg~"  # desert plains grass forest hills mountains tundra swamp(s) jungle glacier ocean
 
     def on_question(self, q):
+        self.stubborn = False
         if self.replies:
             answer = self.replies.pop(0)
         else:
@@ -42,6 +43,17 @@ class Prompt(Macedon):
         text = {k: v for k, v in q.items() if k not in ("type", "messages", "about", "options")}
         self.out.append(f"QUESTION {json.dumps(text)[:300]} -> {answer}")
         return answer
+
+    def on_refused(self, q, why):
+        """The prompt cannot ask in the middle of an order, so what the game proposes is taken, and it says so."""
+        if self.stubborn:
+            raise ValueError(why)
+        self.stubborn = True
+        answer = {"answer": q.get("default", 0)}
+        self.out.append(f"REFUSED {why}: the answer was not taken -> {json.dumps(answer)}")
+        return answer
+
+    stubborn = False  # the proposed answer to this question is given already
 
     def __init__(self, *a, **k):
         self.out, self.replies = [], []
@@ -121,8 +133,7 @@ class Prompt(Macedon):
 
     def head(self):
         s, c = self.state, self.state["civ"]
-        return (f"turn {s['turn']} {s['date']} difficulty {self.hello.get('difficulty', '?')}"
-                f" barbarians {self.hello.get('barbarian_level', '?')} gold {c['gold']}"
+        return (f"turn {s['turn']} {s['date']} {self.settings()} gold {c['gold']}"
                 f" tax {c['tax']} lux {c['luxury']} sci {c['science']}"
                 f" cities {len(s['cities'])} units {len(s['units'])}")
 
@@ -282,8 +293,12 @@ class Prompt(Macedon):
         return "\n".join(out) + "\n"
 
 
-def serve(path, scenario, civ, seed, policy="original-units-1"):
-    seat = Prompt(scenario, int(civ), int(seed), policy=policy)
+def serve(path, scenario, civ, seed, *more):
+    """`more`: the policy of the others; difficulty=0..5 and barbarians=0..3 for other levels than the file's."""
+    levels = {k: int(v) for k, v in (w.split("=") for w in more if "=" in w)}
+    policy = [w for w in more if "=" not in w] or ["original-units-1"]
+    seat = Prompt(scenario, int(civ), int(seed), policy=policy[0], **levels)
+    print(f"{scenario} civ {civ} seed {seed} against {policy[0]}: {seat.settings()}", flush=True)
     if os.path.exists(path):
         os.unlink(path)
     server = socket.socket(socket.AF_UNIX)

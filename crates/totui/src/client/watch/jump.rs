@@ -172,7 +172,7 @@ impl Client {
     }
 
     /// The same game from its start, as it was begun.
-    fn begin_again(&mut self) -> Result<(), String> {
+    pub(in crate::client) fn begin_again(&mut self) -> Result<(), String> {
         let (Some(l), Some(w)) = (self.loaded.as_mut(), self.watch.as_mut()) else {
             return Err("Nothing is being watched".into());
         };

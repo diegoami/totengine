@@ -344,6 +344,8 @@ impl OriginalCapture {
                 not_done_yet: Vec::new(),
                 scripts: None,
                 totpp_rules: true,
+                difficulty: None,
+                barbarians: None,
                 only: None,
             },
             bytes: buffers,

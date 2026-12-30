@@ -186,6 +186,10 @@ pub struct ScenarioFiles {
     pub scripts: Option<engine::scripts::ScriptFiles>,
     /// Whether a new game follows the rules the scenario asks ToTPP for ([`engine::totpp`]).
     pub totpp_rules: bool,
+    /// The level a person chose for a new game, 0 Chieftain to 5 Deity; without one the file's holds.
+    pub difficulty: Option<u8>,
+    /// The barbarians' level likewise, 0 villages only to 3 raging hordes.
+    pub barbarians: Option<u8>,
     /// The only corrections of the engine that the game may ask for, where a recording names them.
     pub only: Option<u64>,
 }
@@ -205,6 +209,15 @@ impl ScenarioFiles {
             false => engine::totpp::ALL_PARTS,
         };
         left_out | self.only.map_or(0, |only| !only)
+    }
+
+    /// What is chosen of it before it begins.
+    pub fn start(&self) -> engine::human::ScenarioStart {
+        engine::human::ScenarioStart {
+            all_maps: self.all_maps,
+            difficulty: self.difficulty,
+            barbarians: self.barbarians,
+        }
     }
 
     /// The events for a game.
@@ -926,6 +939,8 @@ impl Resources {
             not_done_yet,
             scripts: found,
             totpp_rules: true,
+            difficulty: None,
+            barbarians: None,
             only: None,
         };
         resources.look_for_parts(&mut files);

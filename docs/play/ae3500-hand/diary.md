@@ -997,3 +997,31 @@ Stock hand seat, 97b819a0, Egyptian staging, six original-units-1 opponents. No 
 | 278–304 | Lost both chariots against two iron infantry in Abydos T282. Reduced Sais workforce, caused starvation. Changed to Chariot III and raised tax. Bought Memphis chariot. Lost Bireme II T301, lost 622 against Abydos T304. |
 | 305–326 | Restored science, waited for pair. Babylonian diplomat destroyed Memphis temple T319 as research moved to 15. Lost both Chariot III against one veteran infantry T326. |
 | 327–352 | Lost palace guard T331. Memphis starved. Lost 446 against wounded Babylonian legion T339 and bought last chariot. Held four cities. **Decision at deadline T352, decisive defeat, 1/7**. [Raw transcript](20012-raw.orders), no reloads, replay unverified. |
+
+## Attempt 13 — Hittites, seed 20013
+
+Engine 97b819a0. Hittite staging, stock seat, original-units-1 in all other seats. Checked the setup at T281. The staged Hittite, Egyptian and Babylonian headers all store difficulty 5 (Deity) and activity 3 (Raging Hordes). Random arrivals are eligible from turn 15 at these settings. Scenario invasions are separate. No reloads.
+
+| Turn | Decisions and consequences |
+| --- | --- |
+| 2–10 | 60% science. Escorted veteran farmer west to 69,15. Founded Ancyra T4 and stationed 2 there. Chose 1 T7. Left default 2 T10. |
+| 11–25 | Sent 104 to 70,12. Hattusas farmer delayed until growth T22. Chose 65 T17. Founded Goreme T25 with 104. |
+| 26–38 | Chose 22 T27. Farmer and guard west to 65,15, founded Kussara T32. Sent 123 north. Chose 86 T38. |
+| 39–51 | Three farmers ready by T48. Paired them with guards including new event chariot. Chose 11 T51. Founded Kanesh, Alishar and Melitene. |
+| 52–67 | Bought Kussara farmer T59, chose 9. Reinforced Melitene and Goreme. Single defenders failed at Alishar T63 and Kanesh T66, both razed. |
+| 68–84 | Chose 88 T70. Karatepe T72 with 119. Bought capital farmer. Rebuilt lost towns as Senjirli and Tarsus T76. Chose 12 T82. Alalakh T84. Bought Senjirli walls, sent extra guards and started schools. |
+| 85–109 | Chose 13 T93, bought Ancyra school and started walls. Chose 54 T103. Prioritized farmers over more defenders. |
+| 110–115 | Tarsus razed and Senjirli guard lost T110. Senjirli captured and Alalakh razed T111. Goreme razed T113. Killed two chariots with 187. Bought Ancyra walls, chose 41 T114. Killed infantry and revolted T115. |
+| 116–128 | Monarchy T116. Lost three skirmishers defending Melitene. Set 70% research. Lost damaged chariot T118. Envoy couldn't incite Senjirli. Founded Aleppo T123 with two guards. Chose 27 T128. |
+| 129–149 | Carchemish T133 and Ugarit T134. Sold capital school and started spears. Chose 29 T139. Carchemish razed T142, Kadesh founded T143. Lost envoy T144 and spear T146. Aleppo razed T147. |
+| 150–170 | Chose 16 T151. Rebuilt Hamath T154 and Homs T161 with two spears each. Roaded 67,15. Chose 8 T164. Bought Kadesh walls but lost spear and skirmisher T168–169. Kadesh taken T170. |
+| 171–190 | Sent three settler groups and roaded western tiles. Chose 30 T178. Founded Til Barsib and Harran T180, Catal Huyuk T182. Homs and Hamath walled T190, Mursilis arrived. |
+| 191–194 | Chose 36. Ordered barracks. Hero killed chariot and occupied Senjirli T192. Reassigned three spears and sent him east. |
+| 195–199 | Luwians razed Melitene and Catal Huyuk, killed farmer and spear T195. Kussara fell T196 and Ancyra lost three defenders. Sent Chariot III but failed to attack before ending turn. Lost it and Ancyra T197. Hero killed raider at 9 HP remaining. Reduced Senjirli workforce and rebuilt Ancyra as Nesa T199. |
+| 200–216 | Healed hero, retook Kussara T206 and Kadesh T207. Left spears and reinforced with infantry. Chose 33 T210. Bought Senjirli walls. Lost warriors in Egypt T215. Hero destroyed Halupe T216. Sent five infantry east. |
+| 217–225 | Killed farmer T218. Took Nisibis T220, town disappeared. Killed warrior at 83,15. Bought Nesa walls. Reached 111,35 T225 after ceasefire. Four defenders in Nineveh. |
+| 226–237 | Fortified Mursilis. Repelled Babylonian and Assyrian attacks. Emissary consumed research reply, default 23 T230. Began Chariot I. Lost spear in Kadesh. Hammurabi razed Til Barsib T236 with both spears and two supported infantry. Lost two infantry to horsemen and five more at 73,19 to Hammurabi. I let a blocked stack sit exposed. |
+| 238–250 | Bought walls and two chariots. Sent four chariots east and sold school. Lost infantry T241, T242 and T245. Harran razed T244 with two spears and chariot. Lost Ugarit spear T248 and chariot counterattack. Killed ladder tower and farmer. Mursilis down to 4 HP. Chose 83, lost Ugarit T249. Ram killed infantry and Assyrian Chariot II killed hero T250. |
+| 251–264 | Killed tower, lost two chariots T252–253. Sold Homs barracks, reduced workforce and bought Kadesh infantry. Lost spears in Karatepe, Kussara and Nesa. Lost chariot at 90,24 T261. Bought Hamath chariot. Lost another chariot and Nesa infantry T262. Homs starved T264, lost Nesa chariot. |
+| 265–273 | Lost spear and infantry to Hammurabi. Six Chariot I attacks T269 all lost, hero survived and healed. Chose 51 T271. Lost two infantry T273. Sent Kadesh reserves, sold Nesa school and switched to Chariot II. |
+| 274–281 | Bought Homs chariot and Kadesh infantry. Lost chariot T276 and infantry T278. Babylonian chariots killed two defenders, Greek towers killed four Kadesh infantry. Kadesh fell T281. Seven towns, one capital. [Orders through T281](20013-t281.orders). Paused for settings review. |

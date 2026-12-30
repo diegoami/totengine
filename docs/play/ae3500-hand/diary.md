@@ -1376,3 +1376,24 @@ Separate copy, 97b819a0, original-units-1 in all other seats. [Raw hand orders](
 | 319–324 | Retook Dakyanus but lost 462, then 302 and 489 together. Tutul razed. Lost Dakyanus and Thilabus. Nineveh lost both veterans and fell T323. Recovered Thilabus with 275. |
 | 325–334 | Lost 66 and 145 on northern push. Nina, Eridu, Nippur, Kish, Larsa, Lagash, Babylon fell. Lost 275 and Nippur relief unit. Uruk and Borsippa starved. 139 and 30 killed enemy chariots. Lost Borsippa, Thilabus, Tutub defenders and the whole unused farmer stack outside Ur. |
 | 335–352 | Briefly recovered Babylon, then lost it, Tutub, Uruk and Eshnunna. Both field veterans gone with their home towns. Kept final veteran 35 at Ur, killed bronze infantry and held against ram. Deadline **defeat 1/7**. Peak 4/7 from 265 through 306. |
+
+## Attempt 27 — Hittites, seed 20027
+
+Stock 97b819a0, six original-units-1 rivals. Separate Hittite copy, verified only offsets 684 and 685 changed to Prince and Roving Bands. [Raw hand orders](20027-raw.orders).
+
+| Turns | Decisions and consequences |
+|---|---|
+| 2–35 | Escorted veteran farmers to Ancyra T4, Goreme T25 and Kussara T35. Research toward monarchy at 60%. |
+| 36–66 | Bought farmers in two towns. 114 killed a warrior. Queued research accidentally cancelled first Alishar naming, founded Kanesh first. Added Alishar, Melitene, Karatepe and Senjirli. |
+| 67–96 | Purchased escorts and founded five towns T87. Avoided palace guard at 76,8. Melitene razed with a farmer during revolution. Monarchy T96. |
+| 97–117 | Founded Kadesh, Hamath, Homs, Til Barsib and Harran. Spear orders too early, still producing skirmishers. Lost Hamath, Alalakh, Kanesh, Goreme and guards, two field skirmishers and farmers. 179 killed swordsmen. Added Catal Huyuk and Nesa. |
+| 118–158 | Added Malatya. Bought Tarsus walls. Bronze Weapons then set barracks everywhere. Kept too many spears on maintenance. |
+| 159–193 | Disbanded surplus guards. Nesa lost one spear. Advanced to Civil Service. Treasury at three gold. Raised tax. |
+| 194–208 | Waited through invasion with Mursilis unused. Lost Alishar with two spears and chariot, Aleppo, Kadesh, Karatepe, Malatya and Carchemish razed, Nesa taken. Recovered Alishar T206 and cleared Nesa T208 after losing 224. |
+| 209–227 | Lost event warriors and chariot in Egypt. Mursilis repelled Greeks. Chariot Tactics T223. Switched eleven towns four turns late. |
+| 228–241 | Sent hero plus seven veterans east. Cleared guards. Ramesses died attacking Harran. Lost Mursilis, 278 and 296 at Nineveh. 79 entered T241 but size one city vanished. No objective gained. |
+| 242–257 | Lost 265 and 293. Cleared Samaria and took Minya. Babylonian ladder killed three together. Bought more veterans. |
+| 258–270 | Cleared Rosetta, lost Minya and four to one ram. Retook Minya and cleared Rhagae. Briefly took Karnak, lost 45. 273 died assaulting Ecbatana alone. Cleared Herakleia. Lost three veterans near Karnak and one at Homs. |
+| 271–279 | Lost Minya, Homs, Kussara, Ugarit, Catal Huyuk and 23. Cleared Zohak. Retook Minya. Lost two to ram near Rhagae, two Ancyra defenders and Alishar chariot. |
+| 280–294 | Lost Ancyra and Alishar, field troops unsupported. Minya razed with 193. Lost Senjirli, Til Barsib, Harran and 45. Barbarian attack destroyed farmer and envoy stack. Recalled veterans, lost Tarsus. |
+| 295–313 | Lost 145 trying to retake Tarsus and returning infantry. Lost palace guard. 32 killed a damaged chariot T309. Egypt killed both remaining veterans, spear and envoy and took Hattusas. **Defeat 0/7**. |

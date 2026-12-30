@@ -6,7 +6,7 @@ from alexander_coast import Coast
 __all__ = ["CIV", "SCENARIO", "PLAYER"]
 GUN, SHIP, DIP, HORSE = 23, 32, 46, 20
 HAL = HALICARNASSUS
-PORTS = [THEBES, ATHENS, HAL]
+PORTS = [THEBES, ATHENS, HAL, MILETUS, EPHESUS]
 BEACH = {TYRE: ((27, 35), (28, 36)), PELUSIUM: ((16, 50), (15, 51))}
 
 
@@ -73,19 +73,21 @@ class Convoy(Coast):
                 self.rush(c, 8, 0, True)
             elif p == PELLA:
                 self.rush(c, 3)
+            elif p in (EPHESUS, MILETUS) and any(self.foreign_city_at(q) for q in (MILETUS, HAL)) and not self.group(p, DIP):
+                self.rush(c, DIP, 300)
             elif p in PORTS:
-                need = ships < 4 and len(self.group(p, GUN)) >= 2
-                self.rush(c, SHIP if need else GUN, 650 if t < 30 else 350)
+                need = ships < 6 and len(self.group(p, GUN)) >= 2
+                self.rush(c, SHIP if need else GUN, 450 if t < 30 else 180)
                 ships += need
             elif (p in (EPHESUS, MILETUS) and any(self.foreign_city_at(q) for q in (MILETUS, HAL))
                   or p == SARDIS and self.foreign_city_at(ANCYRA)
                   or p == TYRE and self.foreign_city_at(GAZA) and guards >= 4):
-                if not any(u["type"] == DIP and self.apart(self.at(u), p) <= 5 for u in self.units):
-                    self.rush(c, DIP, 500)
+                if not self.group(p, DIP):
+                    self.rush(c, DIP, 1250)
                 else:
                     self.rush(c, GUN)
             else:
-                self.rush(c, GUN if guards % 3 else 3, 0 if guards < 4 else 550)
+                self.rush(c, GUN if guards % 3 else 3, 0 if guards < 4 else 1300)
 
     def sail(self, t):
         target = next((p for p in BEACH if self.foreign_city_at(p)), None)
@@ -103,7 +105,7 @@ class Convoy(Coast):
                 continue
             if p in PORTS and u["moves_left"]:
                 guns = [g for g in self.group(p, GUN, HORSE) if g["moves_left"]]
-                if len(guns) >= 2 and len(self.here(p, 0)) >= 4:
+                if len(guns) >= 2 and len(self.here(p, 0)) >= (4 if p == ATHENS else 3):
                     for g in guns[:2]:
                         self.act("sentry", unit=g["index"])
                     self.sailing[u["id"]] = target
@@ -111,14 +113,14 @@ class Convoy(Coast):
                     continue
             ports = [q for q in PORTS if self.city_at(q)]
             dest = max(ports, key=lambda q: min(4, len(self.group(q, GUN, HORSE))) * 5
-                       - self.apart(p, q) - 5 * len(self.group(q, SHIP)))
-            if p not in ports or len(self.group(dest, GUN)) >= 2:
+                       - self.apart(p, q) - 14 * len(self.group(q, SHIP)))
+            if p not in ports or len(self.group(dest, GUN)) >= 2 or len(self.group(p, SHIP)) > 1:
                 self.travel(u, dest)
         for goal, (sea, land) in BEACH.items():
             ready = [u for u in self.units if u["type"] == SHIP and self.sailing.get(u["id"]) == goal
                      and self.apart(self.at(u), land) == 1]
             cargo = [g for p in {self.at(u) for u in ready} for g in self.group(p, GUN, HORSE)]
-            if len(cargo) >= 5 or self.city_at(goal) or t >= 138:
+            if len(cargo) >= 4 or self.city_at(goal) or t >= 138:
                 for g in cargo:
                     if self.travel(g, land, True):
                         self.jobs[g["id"]] = goal
@@ -148,6 +150,12 @@ class Convoy(Coast):
             return super().turn()
         if t % 10 == 0:
             self.note(str((t, self.state["civ"]["gold"], [(u['index'],self.at(u), len(self.here(self.at(u),0)), self.sailing.get(u['id'])) for u in self.units if u['type']==SHIP], [(p,len(self.group(p,GUN))) for p in PORTS])))
+        for u in self.group((12, 16), GUN):
+            if self.foreign_city_at(SARDIS):
+                self.travel(u, SARDIS, True)
+        if self.city_at(PELUSIUM) and self.foreign_city_at(MEMPHIS):
+            for u in self.group(PELUSIUM, GUN):
+                self.jobs[u["id"]] = MEMPHIS
         self.envoys()
         self.sail(t)
         self.economy(t)

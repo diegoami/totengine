@@ -1532,3 +1532,38 @@ I wrote `tools/player/ae_babylon.py` in this session after completing the ten po
 I tested an initial version on used seed 20030 at engine 97b819a0, Prince and Roving Bands. The result was a decisive defeat on turn 352, 1/7, board `f50bcb70166122e9`. It had four towns on 40, eight on 80, sixteen on 120, twenty-four on 140 and twenty-five on 180. It first took Nineveh on 207 and Memphis on 252. It peaked at three capitals. Over the whole run it assigned twelve units to Nineveh, thirty-nine to Memphis, twenty-two to Hattusas and none to Ecbatana. From 21 towns and 14 Chariot IVs on 280 it fell to nine towns and one IV on 340.
 
 Before judgement I changed the allocation to rotate armies after a quota of assignments, let trailing units reinforce a captured target, buy walls immediately after occupation and retain more threatened home defenders. The program was then frozen at `828d221b`. This practice game counts in no judged series.
+
+## Frozen program on fresh seeds
+
+The program won no games. Its best opening matched the hand game's scale of expansion. On 782403 it had 24 towns on turn 140 and 17 Chariot IVs on turn 200. It took Ecbatana and Memphis within two turns of each other, then spent another 81 turns getting Nineveh. By then the hand game had held all five for 49 turns.
+
+I counted assignments as a way to ration troops across targets. This turned out to be a poor measure of the pressure on Hattusas. In the [best run](program-782403.orders) there were 54 assignments to that front. The recorded orders include 74 destinations at (93,25), two at (72,20), none at (73,17) and none at the city (73,15). A destination does not prove that the unit arrived. Across all 24 games only 782415 recorded a direct move into (73,15). In the hand game I issued nine direct moves there on turn 237 alone. The program failed to concentrate a comparable attack. These orders alone cannot distinguish casualties from blocked movement along the route.
+
+Each row below records the first turn of ownership for foreign capitals and the largest number of towns and capitals held. A dash means no capture recorded. Early endings have no final score and count as losses.
+
+| Seed | Peak towns | Nineveh | Memphis | Hattusas | Ecbatana | Peak capitals | Final / 7 | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| 782401 | 4 | – | – | – | – | 1 | – | GameOver T342 |
+| 782402 | 10 | – | – | – | – | 1 | – | GameOver T317 |
+| 782403 | 27 | 290 | 209 | – | 207 | 4 | 4 | Stalemate T352 |
+| 782404 | 5 | – | – | – | – | 1 | 1 | Decisive Defeat T352 |
+| 782405 | 24 | – | 215 | – | – | 2 | 2 | Marginal Defeat T352 |
+| 782406 | 8 | – | – | – | – | 1 | 1 | Decisive Defeat T352 |
+| 782407 | 13 | 231 | – | – | – | 2 | 2 | Marginal Defeat T352 |
+| 782408 | 25 | – | 220 | – | 231 | 3 | 2 | Marginal Defeat T352 |
+| 782409 | 19 | 205 | – | – | – | 2 | – | GameOver T289 |
+| 782410 | 19 | – | – | – | – | 1 | 0 | Decisive Defeat T352 |
+| 782411 | 25 | – | 210 | – | 205 | 3 | 1 | Decisive Defeat T352 |
+| 782412 | 16 | – | – | – | – | 1 | 1 | Decisive Defeat T352 |
+| 782413 | 13 | – | – | – | – | 1 | 1 | Decisive Defeat T352 |
+| 782414 | 14 | – | – | – | – | 1 | 1 | Decisive Defeat T352 |
+| 782415 | 24 | – | 211 | – | 264 | 3 | 2 | Marginal Defeat T352 |
+| 782416 | 24 | 191 | 210 | – | – | 3 | 2 | Marginal Defeat T352 |
+| 782417 | 7 | – | – | – | – | 1 | 1 | Decisive Defeat T352 |
+| 782418 | 19 | – | – | – | 267 | 2 | 2 | Marginal Defeat T352 |
+| 782419 | 14 | – | 281 | – | – | 2 | 2 | Marginal Defeat T352 |
+| 782420 | 23 | 277 | – | – | – | 2 | 2 | Marginal Defeat T352 |
+| 782421 | 6 | – | – | – | – | 1 | 1 | Decisive Defeat T352 |
+| 782422 | 24 | – | 309 | – | – | 2 | 1 | Decisive Defeat T352 |
+| 782423 | 24 | – | – | – | 261 | 2 | 1 | Decisive Defeat T352 |
+| 782424 | 19 | – | 298 | – | 228 | 2 | 2 | Marginal Defeat T352 |

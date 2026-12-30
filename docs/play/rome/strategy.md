@@ -60,3 +60,16 @@ Both are switches at the top of `rome.py`, for scenarios where it is otherwise.
 
 **Not used yet:** at the *double* price there is no incident: no war, and nobody goes home. For a cheap ally's city, or while
 many Diplomats stand in his land, that may be worth more than a war a day early.
+
+## Current-engine check and a timing experiment
+
+On `fbab9f1d`, use the ten steps above unchanged for the
+[registered judgement](https://github.com/diegoami/totengine-lab/commit/122f6f75bc1e560401852918793d2a9c75081b94).
+Keep the same three controls on seeds 20001–20024, including the general player from experiment 03.
+
+For practice on seeds 1–4, compare step 9 with waiting until turn 110.
+Set only `player.rule["early_war"] = False` immediately after constructing the Rome player.
+This skips the turn 109 Byzantine opening when other ships are coming. The last turn still opens
+with an attempt to buy from Byzantium. Waiting might save a town overnight, but could also send
+the other buyers home with no time to return. Compare final points in pairs and check whether
+the opening actually changed. These four pairs cannot establish a better win rate.

@@ -2312,6 +2312,8 @@ pub struct Game {
     pub(crate) generated: bool,
     /// The civs whose players have yet to hear of the rules that scripts have changed (bit n = civ n).
     pub(crate) rules_news: u8,
+    /// What each civ last saw of the foreign cities, for the players that look ([`crate::recall`]).
+    pub(crate) recall: crate::recall::Recall,
 }
 
 impl Game {
@@ -2362,6 +2364,7 @@ impl Game {
         Ok(Game {
             end: crate::victory::EndState::generated(&world, &rules),
             rules_news: 0,
+            recall: Default::default(),
             world,
             rules,
             events: None,
@@ -2431,6 +2434,7 @@ impl Game {
         Ok(Game {
             end: crate::victory::EndState::new(&world, &rules),
             rules_news: 0,
+            recall: Default::default(),
             world,
             rules,
             events,
@@ -2571,6 +2575,7 @@ impl Game {
             Game {
                 end: crate::victory::EndState::new(&world, &rules),
                 rules_news: 0,
+                recall: Default::default(),
                 world,
                 rules,
                 events,
@@ -3106,13 +3111,14 @@ impl Game {
                     Some(order) => order,
                     None => {
                         let last = last.take();
-                        let obs = self.world.observe_for(
+                        let mut obs = self.world.observe_for(
                             &self.rules,
                             civ,
                             last,
                             &*player,
                             self.events.as_ref(),
                         );
+                        self.recall.tell(&self.world, tribe.into(), &mut obs);
                         player.act(&obs)
                     }
                 };

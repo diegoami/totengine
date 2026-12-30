@@ -23,7 +23,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **Passages between the maps**: in games on all maps Settlers who may build transporters (Midgard's G Miner and Dwarf) do so with **Q**, and the original's AI does too. Passages are drawn; before, they were on no map. Pillaging one, or founding a city there, removes it at both ends.
 - `tools/stored_values.py` holds what scenario files store of their cities against the engine and against the original's own routines: 82,548 of 82,845 values are equal.
 - **Hannibal's road, judged**: a program won 24 of 24 fresh games by the author's own ending, counted by replay, and 22 of 24 in a second run by the letter of its criterion (`docs/play/hannibal/road.md`).
-- **Midgard on all four maps**, by you and by the computer players, who cross between the worlds. The start box offers all maps or the first alone, and as opponents our own or, as an experiment, the original's AI; Warring States offers it too. Watched games of both play with the original's AI by default. Not yet: building a passage, and leaving a city by its own Transporter.
+- **Midgard on all four maps**, by you and by the computer players, who cross between the worlds. The start box offers all maps or the first alone, and as opponents our own or, as an experiment, the original's AI; Warring States offers it too. Watched games of both play with the original's AI by default. Settlers build passages, and a city with a Transporter sends its units to another map.
 - No city builds a unit that the rules bar from its map.
 - **Napoléon's seasons:** the rules change by themselves in November and April, where the author has you save, run a program and load. New games only.
 - **Pictures in the boxes of scripts** (BMP and GIF files of the scenario's own folder), in both clients; and scripts hear at once of the unit you take in hand.
@@ -46,6 +46,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **A scenario's Lua script goes through a table in one order also where tables or functions are its keys** (review of v0.31.0, #997); before, such a script could make another game of the same moves. Two keys that cannot be told apart are refused, with the reason.
+- **Computer players see a city in the fog as it was when they last saw it** (#998): its size, its walls and its owner. `builtin-1`, `builtin-2` and the characters knew all three at once. The original's AI may see the whole map, as before.
+- The box before a scenario said that passages and a city's Transporter were missing in games on all maps. They are there (#1000).
 - The original's AI plays Mafia, Warring States, Napoleon I and Frederick the Great as it should: its cities stood still or units lost their turn. Numbers in a scenario's Rules that the original does not accept are read as the original reads them, for roads, food and the like, in new games. *Constantine* plays differently by it: its cities grow faster.
 - A scenario opens although a city's name has a typographic apostrophe, an Œ or another such letter of Windows.
 - A scenario opens although its folder holds a text of more than 16 MiB, such as the log in *Sobieski*'s.

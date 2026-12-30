@@ -103,6 +103,7 @@ pub mod pollution;
 pub mod power;
 pub mod production;
 pub mod rates;
+mod recall;
 pub mod refresh;
 pub mod region;
 pub mod reinforce;

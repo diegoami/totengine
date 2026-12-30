@@ -480,6 +480,56 @@ fn tables_are_gone_through_in_one_order() {
     );
 }
 
+/// Tables, functions and threads as keys (#997): Lua goes through them by their addresses, which are others in every run. Each
+/// machine here has its own, so many of them show it.
+#[test]
+fn keys_without_an_order_get_one_or_are_refused() {
+    let same = |source: &str| {
+        let run = || {
+            // Something else in the way each time, so that addresses move.
+            let _in_the_way: Vec<Vec<u8>> = (1..40).map(|n| vec![0; 24 * n]).collect();
+            holds(source).world.treasury[1]
+        };
+        let first = run();
+        assert!((0..12).all(|_| run() == first), "{source}");
+        first
+    };
+    // By what their values are.
+    assert_eq!(
+        same("local t = {} for i = 1, 12 do t[{}] = i end for _, i in pairs(t) do civ.getTribe(1).money = 100 + i break end"),
+        101
+    );
+    // By what they hold, also deeper down and with keys of the same kind in them.
+    assert_eq!(
+        same(
+            "local t = {} for i = 1, 12 do t[{at = {i, {}}, [{}] = 1, [print] = i}] = true end
+            for k in pairs(t) do civ.getTribe(1).money = 100 + k.at[1] break end"
+        ),
+        101
+    );
+    // By the number they got when their order was first asked for, whatever they hold by then; `next` goes the same way.
+    assert_eq!(
+        same("local t = {} for i = 1, 9 do t[{i}] = i end for k in pairs(t) do k[1] = 0 t[k] = 10 - t[k] end
+            local k, n = nil, 0 repeat k = next(t, k) if k then n = n * 10 + t[k] end until not k or n > 999
+            civ.getTribe(1).money = n"),
+        9876
+    );
+    // Functions by where they stand, objects of the interface by what they are, threads by their values.
+    same("local t = {[function() return 1 end] = true,
+            [function() return 2 end] = true, [coroutine.create(print)] = 1, [coroutine.create(print)] = 2, [{civ.getTribe(2)}] = 1, [{civ.getTribe(1)}] = 1}
+        local n = 0 for k, v in pairs(t) do n = n * 7 + ({table = 1, ['function'] = 2, thread = 3})[type(k)] end
+        civ.getTribe(1).money = n % 30000");
+    // Whoever cannot be told apart is refused, always, and one alone needs no order.
+    holds(
+        "local t = {[{}] = 1, [{}] = 1}
+        local ok, why = pcall(pairs, t) assert(not ok and why:find 'told apart')
+        ok, why = pcall(next, t) assert(not ok and why:find 'told apart')
+        local round = {} round.round = round
+        for k in pairs({[round] = 1, a = 2}) do end
+        for k in pairs({[{1}] = 1, [{2}] = 1}) do assert(#k == 1) end",
+    );
+}
+
 /// Our patterns against Lua's own, over all short patterns of a small alphabet and some longer ones.
 #[test]
 fn patterns_match_as_luas_own() {

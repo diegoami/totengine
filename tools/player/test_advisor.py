@@ -21,6 +21,13 @@ class Advice(unittest.TestCase):
         p.memory.observe(advisor.View(p))
         p.write = lambda *_: self.fail('unexpected order')
 
+    def test_combat_difficulty_steps(self):
+        for level, incoming, attack in [(0, 0.5, 32), (1, 0.5, 16), (2, 1, 16)]:
+            self.p.hello['difficulty'] = level
+            conditions = self.data('conditions')
+            self.assertEqual(conditions['incoming_attack_factor'], incoming)
+            self.assertEqual(self.data('odds 4 Other')['attack'], attack)
+
     def test_pure_queries(self):
         p = self.p
         snapshot = copy.deepcopy(vars(p))

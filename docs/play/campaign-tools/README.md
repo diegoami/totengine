@@ -52,3 +52,14 @@ summary = query(view, memory, "report")
 Feed subsequent observations after the player's actions as in `hand.Prompt.act`. Human checkpoint metadata preserves the notebook alongside the local save. Keep checkpoints and their sidecars private. Export canonical play with `Seat.recorded()` or the stock recorder. Loading an older checkpoint starts a fresh notebook. Replay recovers observations from accepted orders, without rejected attempts and unrecorded price checks.
 
 The development track is [#1005](https://github.com/diegoami/totengine/issues/1005). [Advisor #1006](https://github.com/diegoami/totengine/issues/1006) and [diagnostics #1007](https://github.com/diegoami/totengine/issues/1007) support [validation and retries #1008](https://github.com/diegoami/totengine/issues/1008).
+
+## Before the next game
+
+Use `conditions` or `json conditions` for current and native difficulty, barbarian level, ordinary battle strength adjustments, objective gap, disorder, no food surplus and fully funded projects. A funded farmer can still wait on population. Verify the city before buying. The command reports facts and does not issue orders.
+
+Use `campaign_checkpoints.py` to replay actual orders with the matching seat. Without `--require` it emits a JSON row per record with start-of-turn city, unit and treasury snapshots. Guards count land units with positive defense, including civilians that have defense. Nearby counts visible foreign units within two steps irrespective of treaties. With `--require` the output counts simultaneous holdings, absent cities and missing observations separately. Keep policies, settings and sides separate. Partial games have no verified final hash. See the [matched experiment](../campaign-climb/README.md).
+
+```sh
+python3 tools/player/campaign_checkpoints.py docs/play/campaign-climb/alex-climb-*.orders --turns 6,8,10 --require 2,4 4,20 2,14 14,16 12,20
+python3 tools/player/campaign_checkpoints.py docs/play/ae-openings/*.orders --turns 2,10,25,40
+```

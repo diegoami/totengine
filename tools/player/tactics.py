@@ -251,6 +251,10 @@ class View:
         d = max(defenders, key=lambda v: self.defence(v, target, u))
         e = self.kind(d)
         a = k["attack"] * (12 if u["veteran"] else 8) * min(self.parts, u["moves_left"]) // self.parts
+        # engine::combat::attack_in_context applies this in real combat,
+        # after scaling by the movement left. This view is the human seat.
+        if self.hello.get("difficulty") == 0:
+            a *= 2
         b = self.defence(d, target, u)
         fire, back = max(1, k["firepower"]), max(1, e["firepower"])
         if k["domain"] == SEA and e["domain"] == LAND:

@@ -289,7 +289,7 @@ fn the_sets_an_author_made_are_taken_and_found_again() {
         let mut c = client();
         c.pick_scenario(&path).unwrap();
         for _ in 0..level {
-            button(&mut c, "Level: ");
+            button(&mut c, "Its author's level: ");
         }
         assert_no_overlaps(&c, &path);
         let civs: Vec<u8> = (choice(&c).preflight.civs.iter()).map(|s| s.civ).collect();

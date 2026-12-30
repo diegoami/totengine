@@ -202,9 +202,10 @@ impl Client {
         let origin = jump::Origin::Scenario(files, lineup, seed);
         self.begin_watching(lineup, seed, viewer, Follow::Civ(viewer), origin);
         self.status = format!(
-            "Watching {} · {} · seed {seed}",
+            "Watching {} · {}{} · seed {seed}",
             choice.path,
-            whole_words(&lineup)
+            whole_words(&lineup),
+            choice.chosen_levels()
         );
         Ok(())
     }

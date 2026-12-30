@@ -19,6 +19,7 @@ mod facts;
 mod figures;
 mod ground;
 mod isotrident;
+mod levels;
 mod maps;
 mod marks;
 mod minister;
@@ -777,6 +778,9 @@ enum Action {
     TotppRules,
     /// The next of the levels the scenario's author made files for.
     AuthorLevel,
+    /// The next level of difficulty for the scenario, and of its barbarians ([`levels`]).
+    NextDifficulty,
+    NextBarbarians,
     /// The next of the files a new game may begin from, or have its events from, instead of the lot.
     NextStart,
     NextEvents,
@@ -3021,6 +3025,16 @@ impl Client {
             Action::AuthorLevel => {
                 if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                     choice.level = (choice.level + 1) % choice.levels.len().max(1);
+                }
+            }
+            Action::NextDifficulty => {
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    choice.difficulty.next();
+                }
+            }
+            Action::NextBarbarians => {
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    choice.barbarians.next();
                 }
             }
             Action::NextStart => {

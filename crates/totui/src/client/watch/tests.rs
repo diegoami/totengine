@@ -1484,6 +1484,7 @@ fn the_result_stays_until_it_is_answered() {
     };
     let result = |c: &mut Client| {
         c.open(Modal::Ending(crate::client::ending::Screen {
+            foot: None,
             title: "Scenario complete",
             words: Vec::new(),
             lines: vec![(false, "The scenario is over.".into())],

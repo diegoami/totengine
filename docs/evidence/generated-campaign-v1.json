@@ -17,7 +17,7 @@
     "sha256": "33069438f473cc7b20e74edbafb262d2be2beea5e9b241ec8e0623472d9090f1",
     "engine_version": "0.31.0",
     "kind": "engine replay checkpoint, not native SAV",
-    "refresh": "v0.30 candidate, goal rows 22, 16 and 17: a new game counts one advance for each civ (native 0x5f68b8 = 1) and gives the worse starts the original's advances and second units (native 0x487ea9); the first Philosophy brings a free advance and a finished Palace takes the old one. These authored rules lack the tables of the original's choice, so nobody learns an advance at the start; the count makes the second discovery dearer. Final fingerprint 2e0fa3e866680306 (was c240edd2ef9c3176)."
+    "refresh": "v0.31 candidate: only the engine line and the hash over it moved with the version. Before that, v0.30 candidate, goal rows 22, 16 and 17: a new game counts one advance for each civ (native 0x5f68b8 = 1) and gives the worse starts the original's advances and second units (native 0x487ea9); the first Philosophy brings a free advance and a finished Palace takes the old one. These authored rules lack the tables of the original's choice, so nobody learns an advance at the start; the count makes the second discovery dearer. Final fingerprint 2e0fa3e866680306 (was c240edd2ef9c3176)."
   },
   "authored_100_round_result": {
     "round": "100",
@@ -51,5 +51,5 @@
     "No native game save loading/import or original victory-rule claim."
   ],
   "engine_version": "0.31.0",
-  "refresh": "v0.30 candidate, goal rows 22, 16 and 17: a new game counts one advance for each civ (native 0x5f68b8 = 1) and gives the worse starts the original's advances and second units (native 0x487ea9); the first Philosophy brings a free advance and a finished Palace takes the old one. These authored rules lack the tables of the original's choice, so nobody learns an advance at the start; the count makes the second discovery dearer. Final fingerprint 2e0fa3e866680306 (was c240edd2ef9c3176)."
+  "refresh": "v0.31 candidate: only the engine line and the hash over it moved with the version. Before that, v0.30 candidate, goal rows 22, 16 and 17: a new game counts one advance for each civ (native 0x5f68b8 = 1) and gives the worse starts the original's advances and second units (native 0x487ea9); the first Philosophy brings a free advance and a finished Palace takes the old one. These authored rules lack the tables of the original's choice, so nobody learns an advance at the start; the count makes the second discovery dearer. Final fingerprint 2e0fa3e866680306 (was c240edd2ef9c3176)."
 }

@@ -805,3 +805,17 @@ Stock engine 97b819a0, matching Babylonian staging, six original-units-1 opponen
 | 197–202 | Adab razed and guard lost at Larsa. 343 killed ram. Hero reached Larsa and killed cavalry. Sold Nina school. T199 assigned entertainers. T200 sent three spears and five swords together, lost all to one chariot. Lost defenders at Nina, last counterattack failed. T201 hero killed chariot and followed river to Borazjan. Beat spear, lost Nina. T202 beat remaining spear and ram and occupied Borazjan. HP jumped from 13 to 20. Bought spear. |
 | 203–205 | Lost farmer. Killed bronze infantry. Scouted east then west around water. T204 captured another farmer. T205 moved northwest to 129,55. |
 | 206 | Lost sword in Larsa. Captured farmer. Lost spear 263 attacking tower near Borazjan. |
+| 207–210 | Lost Larsa and two swords elsewhere. Took Ctesiphon after one spear, recovered to full. Sold Kish school. Lost Borazjan T208. Bought guard, killed ram and captured pair of farmers. Eridu razed, both reinforcing swords lost. T209 killed ladder and bronze infantry, moved east, bought two swords. Lost Ctesiphon T210. Killed chariot and captured farmer, pushed northeast. |
+| 211–215 | Lost six farmers and sword together outside Ur. Mountain crossing. Lost two Uruk swords. Failed counterattacks by 242 and 178. 53 killed ram. Lost sword at 141,73. |
+| 216–221 | Pinned at 140,46. Killed chariots T216 and T218, bronze infantry T219, ram and two towers T221. Lost Lagash spear. Light cavalry killed two rams. Peace refused. |
+| 222–226 | Reached 141,45. Lost skirmisher T223. Killed ram and cleared blocking stack, reached 143,45 at 13 HP. T224 fortified at 8 HP. Cavalry lost on relief mission T225. Peace refused. T226 survived five attacks at 3 HP, killed tower with 353 in south. |
+| 227–236 | Stayed fortified to heal. T229 fixed Babylon disorder and killed tower. Lost sword T233. Assyrian peace for 550 T234. Killed another tower T235 and bought two swords. |
+| 237 | Lost spear at Lagash. Killed bronze infantry with Hammurabi and reached 144,44. Ecbatana held by three spears and veteran palace guard. Hero at 19/20 died on first attack. Going alone after two successful captures was the critical mistake. No siege. Killed two siege units at Lagash and sent nine swords against Larsa. |
+| 239–245 | T239 six swords died for one spear. Surviving veteran at 1 HP recovered before last three could attack and killed all T240. Killed two towers with veterans. Hittites and Persia refused peace. Lost 408 killing bronze infantry, killed ram. |
+| 253–264 | Sent five north on separate routes. Lost two T254 and one T257. T258 fixed Ur disorder and killed ram and chariot. Lost two more T260 and one T261. Two swords fell in Lagash T263–264. |
+| 268–275 | Killed tower, nine more swords toward Larsa. Ecbatana fell to another civ T269. Hittite Chariot IV took Lagash T270. Seven swords failed against new iron defender at Larsa. Lost two swords T271, peace refused. Sent remaining pair to Uruk. Lost town T272, both swords and skirmisher by T274. Nippur lost T275. |
+| 279–291 | Babylon lost second spear T279, fortified survivors, bought sword in Ur. Lost two swords and last skirmisher, Babylon taken T285. Switched Ur and Kish to spears T291. |
+| 292–335 | Held last two towns. Fortified seven more units T319, Persian peace and 200 gold T324. Bought reinforcements T335. |
+| 336–352 | Hittite legions and siege towers killed three swords and five spears in Kish. Decisive defeat on deadline, 1/7. |
+
+[Full 20007 raw orders](20007-raw.orders), unverified.

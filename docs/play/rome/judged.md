@@ -106,3 +106,30 @@ defeats; 17 to 49 points, median 42.5. The same seeds again. Lines per game: `ag
 **Criterion met.** The one game not won is seed 5008, a stalemate with 35 points (37 are a victory). On the same seed the program ends with more points than the original's AI in 23 of 24 games. No crash.
 
 Lines per game: `judged-5001.jsonl`, `idle-5001.jsonl`, `original-ai-5001.jsonl` (civ 1 is West Rome).
+
+## Partial replication on fbab9f1d
+
+[Pre-registration](https://github.com/diegoami/totengine-lab/commit/122f6f75bc1e560401852918793d2a9c75081b94)
+set 18 wins in 24 games on seeds 20001–20024. The owner ended the run early.
+**No pass or fail for the full series.** No player changes, retries or new hand games.
+Default ToTPP rules, West Romans in seat 1, all other seats `original-units-1`.
+
+| West Rome | Games | Wins | Decisive | Marginal | Mean | Range |
+|---|---:|---:|---:|---:|---:|---:|
+| rome.py, 20001–20019 | 19 | 16 | 8 | 8 | 40.4 | 30–48 |
+| builtin-2, experiment 03, caf8dbe1, 1–12 | 12 | 0 | 0 | 0 | 17.3 | up to 27 |
+
+Stalemates on 20006 and 20015 (36 each), marginal defeat on 20009 (30).
+[Diary and review](diary.md#review-of-the-final-turn). Median 40. No crash or hang observed.
+20020–20023 were interrupted, 20024 unplayed. Retire 20001–20024.
+The historical baseline differs in engine and seeds. The three paired controls were not run.
+[Raw games](https://github.com/diegoami/totengine-lab/tree/play/rome-west-20001/results/05-west-rome).
+
+Both recorded boards matched in replay. With the scenario installed under `CIVTOT_HOME`,
+keep these orders and use the binaries built from fbab9f1d.
+
+```sh
+python3 tools/player/seat.py replay docs/play/rome/program-seed20001.orders
+python3 tools/player/seat.py replay docs/play/rome/program-seed20006.orders
+target/release/totplay --replay=docs/play/rome/program-seed20001.orders --film
+```

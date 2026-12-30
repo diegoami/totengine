@@ -71,3 +71,24 @@ The score starts at 35 of 100, but the total reported at the deadline varies.
 - **20009** slid from 32 points on turn 60 to 24 by turn 109. On the final turn
   the two purchases, Genua and Arelate, cost just 100 gold together and added four
   points. Starting that turn at 26 left far too much to recover.
+- **20015** began the last turn at 32. Purchases of Memphis, Ravenna and Neapolis
+  represented seven points, but the net gain at the deadline was four. It finished at 36.
+
+The owner asked to finalize after reviewing the existing player. I stopped four active games
+(20020–20023) and left 20024 unstarted. The shell's generic error handler labeled the four
+interruptions as hangs. I stopped them deliberately and observed no game fault. Retire the
+entire range. I did not run the delayed opening or the paired controls.
+
+### Review of the final turn
+
+The plan's “cheapest points first” applies only to offers collected by `purchases`.
+In [rome.py](../../../tools/player/rome.py#L252), `finale` first calls `open_with` for
+treaty partners. That method prefers buyers at sea, then high-value cities, and accepts
+up to 2,600 gold per point. This explains how one purchase can consume most of the
+cash before the cheaper offers are compared. Breaking a treaty can send buyers home,
+so pooling all offers without respecting that sequence would be unsafe.
+
+A second risk is the price cache. `quote` turns a refusal without digits into 1,000,000.
+The target filters then skip it. On 20006 this happened with TooClose. If eligibility
+changes, a retry would require distinguishing a refusal from an expensive city. Neither
+observation establishes that a different policy wins. I left the player unchanged.

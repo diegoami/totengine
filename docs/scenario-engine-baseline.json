@@ -5,7 +5,7 @@
   "meaning": "Manually audited implementation coverage, not native conformance or runtime admission. Source changes require a new audit.",
   "source_sha256": {
     "crates/tot-kit/src/events.rs": "65ea2cf9fbf0c20f666be9e818490276f6307d397da4b877db85aa5f221bc216",
-    "crates/tot-kit/src/sav.rs": "c4ca3b3f0c0c2e7993aa20d39c8dcb78392366455a604b05696ec6df4229ac50",
+    "crates/tot-kit/src/sav.rs": "6aba8cfecf12fec9eb0f019202f77d4c4a0f0c9246f03c32d2e60fe698d81e2a",
     "crates/engine/src/events.rs": "7a46de32e725452e5917a040f637336aec736a734c3e3608b7935098b64323cb",
     "crates/engine/src/effects.rs": "7528e835b22f0263cc624ecec3d634385964790486bc12ed7302984257230891",
     "crates/engine/src/turn.rs": "eb721c4862ff07dc60c5e9c17fa6e4a42a03ec0f66d7420f534ac9a3058c7db6",

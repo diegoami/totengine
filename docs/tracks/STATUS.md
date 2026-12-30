@@ -385,6 +385,8 @@ Pull request 987 merged: a scenario's difficulty and barbarians can be chosen. G
 
 Pull request 991 merged: a scenario under one's own name; the levels stay when the maps are switched. Gate at 0456d6ea: Rust 1966 passed, 0 failed, 31 ignored; desktop 474 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Last client piece before v0.31.0.
 
+Pull request 995 merged: the candidate for v0.31.0. Gate at 7e3d4a2a: Rust 1968 passed, 0 failed, 31 ignored; desktop 474 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. main is frozen but for the review's fixes.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

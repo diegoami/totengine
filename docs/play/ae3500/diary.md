@@ -23,7 +23,7 @@ I used seed 1 throughout unless stated otherwise, with each seat's own staged sc
 | Monarchy and exchange | – | – | 270 and 294 (seed 2) | – | – |
 | Raid nearby towns with light troops | – | 271 | 270 | – | 181 |
 | Fortify first, march late | 314 | – | – | 265 | 1 objective at deadline |
-| More farmers before guards | – | – |  see below | 238 | 227 |
+| More farmers before guards | – | – | 263 | 238 | 227 |
 | Walls before siege | 273 | – | 1 objective at deadline | – | 291 |
 | Earlier ladder columns | 302 | 271 | 293 | 270 | – |
 | Sell the starting walls and invest in research | 282 | – | – | 243 | 298 |
@@ -32,3 +32,5 @@ I used seed 1 throughout unless stated otherwise, with each seat's own staged sc
 Persia reached thirteen towns on turn 100 in the raid, then lost them all. The Egyptian economy reached 22 towns by turn 160 in the research trial. Enemy chariots came before comparable units of our own. The Hittite leader reached the approaches to Nineveh, then the loss of a home town pulled the army back. In a separate arena test I tried a Hittite character with temper 1 1 1, purse 800, six envoys and a price ceiling of 1200. It held 11, 42 and 64 towns on seeds 1–3 and exactly one objective each time.
 
 For the test I chose the central land route and added ram research after monarchy. Ladders alone were too easily lost. I have no practice win. The purpose of a fixed test is to count the failures as well as any victory.
+
+The three wave trials ran on seeds 1–3. The ram priority was the last change before freezing the program. I did not repeat the practice trials on the frozen file. My count is 26 finished program practices, three character games, two arena baseline checks and one interrupted practice, plus the hand openings. The judgement uses the [prior registration](https://github.com/diegoami/totengine-lab/commit/5345e9cd20d7e3b9ea67b42feba8b90763ab4314). I used a separate checkout and release build with the same staged Assyrian scenario for all three arms.

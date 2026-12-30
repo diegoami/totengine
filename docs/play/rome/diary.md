@@ -56,3 +56,18 @@ including the West Roman scenario and rules. I used the earlier diary, plan, pro
 seat protocol. I read no private event file or hidden position. This is a program run, with
 no new hand-play claim. The lab declaration is `122f6f75`. Seed 1 is the smoke test and
 the first practice game for the delayed opening. I will count a pair with identical play as a tie.
+
+The smoke games on seed 1 ended at 19 with builtin-2 and 46 with the program.
+Some games kept moving after 28 minutes while the build checks ran. I extended the local
+watchdog from 30 to 60 minutes before it interrupted any game. No orders were changed.
+The score starts at 35 of 100, but the total reported at the deadline varies.
+
+- **20001** started turns 90, 109 and 110 at 28, 31 and 37 points. The last round
+  put it exactly on 42. A replay matched board `ba49a48433a5ab76`.
+- **20006** started turn 110 at 35. The opening purchase cost 2,118 gold for one point.
+  Caesaraugusta cost another 680. Tolosa at 3,504 was beyond the remaining gold,
+  and the net gain by the count was just one point. The log does not prove a cheaper
+  order would have won. Replay matched `6712b1f6951d487f` at 36.
+- **20009** slid from 32 points on turn 60 to 24 by turn 109. On the final turn
+  the two purchases, Genua and Arelate, cost just 100 gold together and added four
+  points. Starting that turn at 26 left far too much to recover.

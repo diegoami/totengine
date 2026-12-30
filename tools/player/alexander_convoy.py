@@ -65,19 +65,21 @@ class Convoy(Coast):
             imps = {i["id"] for i in c["improvements"]}
             guards = len(self.here(p, 0))
             if t < 25:
-                for k in (3, 7):
-                    if k in imps:
+                for k in (3, 7, 2):
+                    if k in imps and (k != 2 or p in (PELLA, EPHESUS, MILETUS)):
                         self.act("sell", city=c["index"], improvement=k)
                         break
             if p in (TYRE, GAZA, SARDIS, MEMPHIS, ANCYRA) and 8 not in imps:
                 self.rush(c, 8, 0, True)
+            elif p in (TYRE,SARDIS) and guards < 4:
+                self.rush(c, GUN, 0)
             elif p == PELLA:
                 self.rush(c, 3)
             elif p in (EPHESUS, MILETUS) and any(self.foreign_city_at(q) for q in (MILETUS, HAL)) and not self.group(p, DIP):
                 self.rush(c, DIP, 300)
             elif p in PORTS:
                 need = ships < 6 and len(self.group(p, GUN)) >= 2
-                self.rush(c, SHIP if need else GUN, 450 if t < 30 else 180)
+                self.rush(c, SHIP if need else GUN, 550 if t < 30 else 1750)
                 ships += need
             elif (p in (EPHESUS, MILETUS) and any(self.foreign_city_at(q) for q in (MILETUS, HAL))
                   or p == SARDIS and self.foreign_city_at(ANCYRA)
@@ -87,7 +89,7 @@ class Convoy(Coast):
                 else:
                     self.rush(c, GUN)
             else:
-                self.rush(c, GUN if guards % 3 else 3, 0 if guards < 4 else 1300)
+                self.rush(c, GUN if guards % 3 else 3, 0 if guards < 3 else 2100)
 
     def sail(self, t):
         target = next((p for p in BEACH if self.foreign_city_at(p)), None)
@@ -105,7 +107,7 @@ class Convoy(Coast):
                 continue
             if p in PORTS and u["moves_left"]:
                 guns = [g for g in self.group(p, GUN, HORSE) if g["moves_left"]]
-                if len(guns) >= 2 and len(self.here(p, 0)) >= (4 if p == ATHENS else 3):
+                if len(guns) >= 2 and len(self.here(p, 0)) >= (4 if p in (ATHENS, THEBES, MILETUS, EPHESUS) else 3):
                     for g in guns[:2]:
                         self.act("sentry", unit=g["index"])
                     self.sailing[u["id"]] = target
@@ -120,7 +122,7 @@ class Convoy(Coast):
             ready = [u for u in self.units if u["type"] == SHIP and self.sailing.get(u["id"]) == goal
                      and self.apart(self.at(u), land) == 1]
             cargo = [g for p in {self.at(u) for u in ready} for g in self.group(p, GUN, HORSE)]
-            if len(cargo) >= 4 or self.city_at(goal) or t >= 138:
+            if len(cargo) >= (3 if goal == TYRE else 4) or self.city_at(goal) or t >= 138:
                 for g in cargo:
                     if self.travel(g, land, True):
                         self.jobs[g["id"]] = goal

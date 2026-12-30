@@ -71,7 +71,11 @@ class Convoy(Coast):
                         break
             if p in (TYRE, GAZA, SARDIS, MEMPHIS, ANCYRA) and 8 not in imps:
                 self.rush(c, 8, 0, True)
-            elif p in (TYRE,SARDIS) and guards < 4:
+            elif p == TYRE and (guards < 4 or self.city_at(GAZA) or self.group(p, DIP)):
+                self.rush(c, GUN, 0 if guards < 7 else 1100)
+            elif p == GAZA:
+                self.rush(c, GUN, 0 if guards < 5 else 600)
+            elif p == SARDIS and guards < 4:
                 self.rush(c, GUN, 0)
             elif p == PELLA:
                 self.rush(c, 3)
@@ -81,15 +85,23 @@ class Convoy(Coast):
                 need = ships < 6 and len(self.group(p, GUN)) >= 2
                 self.rush(c, SHIP if need else GUN, 550 if t < 30 else 1750)
                 ships += need
-            elif (p in (EPHESUS, MILETUS) and any(self.foreign_city_at(q) for q in (MILETUS, HAL))
+            elif (p == TYRE
                   or p == SARDIS and self.foreign_city_at(ANCYRA)
-                  or p == TYRE and self.foreign_city_at(GAZA) and guards >= 4):
+                  ):
                 if not self.group(p, DIP):
                     self.rush(c, DIP, 1250)
                 else:
                     self.rush(c, GUN)
             else:
                 self.rush(c, GUN if guards % 3 else 3, 0 if guards < 3 else 2100)
+
+    @staticmethod
+    def coast(p):
+        for limit, waypoint in [(28, (12, 28)), (30, (16, 30)), (34, (26, 36)),
+                                (39, (26, 40)), (44, (24, 46)), (47, (22, 48))]:
+            if p[1] < limit and (limit != 28 or p[0] < 13):
+                return waypoint
+        return (16, 50)
 
     def sail(self, t):
         target = next((p for p in BEACH if self.foreign_city_at(p)), None)
@@ -101,6 +113,8 @@ class Convoy(Coast):
                 sea, land = BEACH[mission]
                 if self.apart(p, land) == 1:
                     continue
+                if mission == PELUSIUM and p[1] < 46:
+                    sea = self.coast(p)
                 self.travel(u, sea)
                 continue
             if not target:
@@ -111,9 +125,11 @@ class Convoy(Coast):
                     for g in guns[:2]:
                         self.act("sentry", unit=g["index"])
                     self.sailing[u["id"]] = target
-                    self.travel(u, BEACH[target][0])
+                    self.travel(u, self.coast(p) if target == PELUSIUM else BEACH[target][0])
                     continue
             ports = [q for q in PORTS if self.city_at(q)]
+            if not ports:
+                continue
             dest = max(ports, key=lambda q: min(4, len(self.group(q, GUN, HORSE))) * 5
                        - self.apart(p, q) - 14 * len(self.group(q, SHIP)))
             if p not in ports or len(self.group(dest, GUN)) >= 2 or len(self.group(p, SHIP)) > 1:
@@ -122,7 +138,7 @@ class Convoy(Coast):
             ready = [u for u in self.units if u["type"] == SHIP and self.sailing.get(u["id"]) == goal
                      and self.apart(self.at(u), land) == 1]
             cargo = [g for p in {self.at(u) for u in ready} for g in self.group(p, GUN, HORSE)]
-            if len(cargo) >= (3 if goal == TYRE else 4) or self.city_at(goal) or t >= 138:
+            if len(cargo) >= (3 if goal == TYRE else 2) or self.city_at(goal) or t >= 138:
                 for g in cargo:
                     if self.travel(g, land, True):
                         self.jobs[g["id"]] = goal
@@ -139,6 +155,8 @@ class Convoy(Coast):
             if p != q:
                 if self.apart(p, q) == 1:
                     self.travel(u, q, True)
+                elif q == PELUSIUM and p != GAZA:
+                    self.travel(u, (18, 50))
                 elif q == MEMPHIS:
                     self.travel(u, (15, 55))
 
@@ -155,6 +173,12 @@ class Convoy(Coast):
         for u in self.group((12, 16), GUN):
             if self.foreign_city_at(SARDIS):
                 self.travel(u, SARDIS, True)
+        if self.city_at(GAZA) and self.foreign_city_at(PELUSIUM):
+            force = self.group(GAZA, GUN)
+            if len(force) >= 7:
+                for u in force[3:]:
+                    self.jobs[u["id"]] = PELUSIUM
+                    self.travel(u, (18, 50))
         if self.city_at(PELUSIUM) and self.foreign_city_at(MEMPHIS):
             for u in self.group(PELUSIUM, GUN):
                 self.jobs[u["id"]] = MEMPHIS

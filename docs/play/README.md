@@ -7,6 +7,7 @@ the original's AI (`original-units-1`).
 **To go on with this work: [the handover](handover/player.md)**: how to play, how long it takes, how a program is judged, which seeds are used up, the next step for each scenario.
 
 | Scenario | Seat | Difficulty / barbarians | By hand | The program | Read |
+| Ancient Empires 1200 BC | Egyptians (5) | 2 Prince / Villages Only (0) | Turn 150, 28/52 on 20101 and 8/52 on 20102. Both replays verified. | No hand win | [Opening attempts](bronze-prince/diary.md), [reserve](bronze-prince/egypt-20101.md), [early attack](bronze-prince/egypt-20102.md) |
 | --- | --- | --- | --- | --- | --- |
 | Ancient Empires 3500 BC | Assyrians | 5 Deity / Raging Hordes | Opening only | 0/24 on seeds 23501–23524. No second capital. | [plan](ae3500/strategy.md), [diary](ae3500/diary.md), [judgement](ae3500/judged.md) |
 | Ancient Empires 3500 BC | Babylonians (2) | 2 Prince / Roving Bands (1), separate copy | **Marginal Victory**, seed 20030. Held 5/7 from turn 241 through 352. | Hand record only | [ten points](ae3500-hand/strategy.md), [diary](ae3500-hand/diary.md), [result and replay](ae3500-hand/judged.md) |

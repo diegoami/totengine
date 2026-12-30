@@ -819,3 +819,28 @@ Stock engine 97b819a0, matching Babylonian staging, six original-units-1 opponen
 | 336–352 | Hittite legions and siege towers killed three swords and five spears in Kish. Decisive defeat on deadline, 1/7. |
 
 [Full 20007 raw orders](20007-raw.orders), unverified.
+
+## Attempt 8 — Persians, seed 20008
+
+Same engine and policy. Persian staged folder. Try to exploit the mountain barrier and a western siege route.
+
+| Turn | Orders and observations |
+|---:|---|
+| 2–6 | 60% science. Split farmers northwest and northeast. Walls sold for upkeep. T4 Rhagae with veteran and Behistun with guard bought T5, arrived T6. Bought three skirmishers across the opening towns. |
+| 8–12 | Lost two at 141,41 then veteran cleared it. Chose 65. Rehomed veteran, sent him west. New farmer and guard to 150,46. |
+| 15–22 | Research answer 86 rejected. Continued through stock prompt with 1 and repeated current rates to resync. Nush-i Jan T16. Sent 110 and 14 to join veteran west. Switched two towns to farmers. |
+| 23–32 | Lost all three at 129,37. Chose 22 T25. Farmer north with guard. Susa T28, escort off by a tile until T30. Learned 36. Horsemen east with two skirmishers. T32 cleared 158,42 with 109. |
+| 33–42 | Recalled skirmishers, sent horse south and settler with escort west. T37 sword and scout toward western post. 86 rejected again T38, continued with 2. Repeated rates after prompt lag. Bought farmer, diverted pair to 140,44. |
+| 43–49 | Lost guard and horse. Founded Godin, lost sword at 135,45 and skirmisher at 129,37. Bought guard but Nush-i Jan razed T44. Bought Godin guard. T45 gained 9. Hasanlu T48. Reinforced Behistun and Rhagae, ordered walls. |
+| 54–71 | 86 rejected T54. Default 11, which requires Organized Warfare, so I had been asking for a known advance. Repeated rates. T63 sent five to 129,37. Learned 23 T65. Lost four before 145 won T71. Bought capital walls and reinforced Godin and Hasanlu. |
+| 73–86 | Chose Wheel. T75 killed Babylonian scout at Godin, veteran and farmer to 135,41. Storm blocked farmer. T81 Behistun farmer and guard to 141,39, bought Godin walls. T85 sent extra defender to Godin and moved farmer off blocked route. Ziwiye T86. |
+| 88–99 | Lost guard and traded another for one tower T88. Susa walls sold and Godin lost defender T92. Farmer repelled sword. Reinforced capital, moved farmer and guard to 148,46. T96 chose 33. Pasargadae T99. Eight towns on ladders. Bought two. |
+| 100–110 | Both skirmishers died attacking tower. Peace 100 T103. T104 bought three towers, reinforced Pasargadae and recalled bronze infantry. Pasargadae razed T105, two guards lost T106. Bought four towers. Lost guard T108 and Behistun T109. Two more died on ruins T110. |
+| 111–126 | Detoured farmer manually around blocked tile, founded Bactra T113. Fixed capital disorder. Rehomed two towers in Bactra and bought three. Started west for 129,37 T126. Bronze infantry still blocked by storm. |
+| 132–139 | Lost two towers and cleared 130,42 with 190. Bought two towers, killed Babylonian tower. Sent remaining siege west before escort arrived. Assyria destroyed one T135, two T136, eight T137 and two more T138–139. Research only three per turn in seven towns at T139. Switched to early chariots, bought two. |
+| 140–149 | Lost Bactra T140 and defender T141. Two towers and bronze infantry lost T143. Counterattacks killed chariot, scout and two stacks of towers. Built road at 141,41. Lost chariots T145–146. Lost Ziwiye and learned 33 T149. Killed tower and chariot. Chariot II unavailable, cities making Chariot I. |
+| 151–161 | Fortified survivors and started second road. Lost tower and chariot T153, guard and chariot T156. Lost Hasanlu T157, Godin T158, chariot and skirmisher T159–160, skirmisher and Chariot I with Rhagae T161. |
+| 162–168 | Bought Chariot I. T164 killed Babylonian chariot. Lost 347 approaching Rhagae and 253 attacking. 210 won but I missed the chance to occupy. Lost 210 and farmer T166. Tried buying a cheaper guard in Susa, lost town T168. |
+| 173–181 | Ecbatana starved T173. Both opponents refused peace T176. Chariot I, palace guard, Chariot II and early chariot fell. Assyria occupied Ecbatana T181. Defeat, 0/7 capitals, engine score 25. |
+
+[Full 20008 raw orders](20008-raw.orders), unverified. Prompt mismatch at T16, T38 and T54 as in #983. No turns taken back.

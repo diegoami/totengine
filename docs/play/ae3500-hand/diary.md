@@ -1321,3 +1321,24 @@ Stock 97b819a0, side 2, original-units-1 in six seats. Same separate Babylon cop
 | 306–318 | Killed two Persian chariots and ram, bought four veterans. Lost Sippar, recovered it T309. Ordered different destinations but two routes converged at 145,69 and both died. Lost two more veterans, Sabaritu and Tutub. 62 killed Assyrian veteran, 471 and 470 killed Persian veteran and ram. |
 | 319–334 | Lost Sippar again, 471, 79 and 468. Recovered Sippar and Tutub T321. Lost 466, farmer, iron infantry, Nina, Tutub, Adab, Kish, palace guard. Recovered Nina T334, beat siege tower, infantry and chariot. |
 | 335–352 | Lost Lagash, Uruk, Tutul, farmers stacked near Ur, Larsa, Sippar, Borsippa and Nippur. Ordered last veterans to Ur too late. Lost Nina and Ur T343, Eridu and Babylon T348. **Deadline defeat, 0/7, peak 4/7.** |
+
+## 20025 · Babylon · Prince and Roving Bands
+
+97b819a0, original-units-1. No reloads. Individual turns in 20025-raw.orders.
+
+| Turn | Play and consequences |
+|---|---|
+| 2–31 | 60% science, escorted 4 with 5 to Kish T4. Alphabet, Pottery, Domestication, Warrior Code. Ur to farmers T17. |
+| 32–55 | Sent 116 and 11 with 63 and 99 to Nippur and Uruk T34. Horse Training, Ceremonial Burial, Writing, Copper Age. |
+| 56–81 | Bought guards. Babylon, Eridu, Larsa, Lagash T65. Swordsmen in Larsa. Code of Laws then Monarchy. |
+| 82–105 | Revolted, installed Monarchy and set 70% science. Leather Armor, Sickle Sword, Use of Tin, Bronze Age. Sent farmers and eight spears. Seven towns T100 plus Sabaritu T105. |
+| 106–136 | Fortified, saved shields for five interior barracks and built walls on perimeter. Ranged Fire Tactics then Star Observations, Bronze Weapons, Plow. Persians killed both spears and razed Sabaritu. Bought six walls. |
+| 137–162 | Wheel and Horseback Riding. Persian emissaries repeatedly took the intended Improved Harness replies. Got Food Surplus and started Class Structure. Shifted to 50% tax to pay for barracks. |
+| 163–182 | Lost two spears in Sippar, Chariot II, two spears in Nina. Took 200 for peace. Recovered Nina with Hammurabi T173. 233 beat warriors but died to early chariot. Built bronze infantry. Fishing and Fortifications. |
+| 183–205 | Improved Harness then Spoked Wheels. Lost Chariot III and Borsippa with two guards. Recovered Sippar with hero T193 but lost it again when he went to defend Tutub. Killed two attackers. |
+| 206–232 | Metal Axle, Civil Service and Empire. Killed stack at 143,73. 8 killed spear but died to ladder. 199 recovered Borsippa T232. Lost two guards at Tutub. |
+| 233–264 | Lost Tutub, Kish, Eshnunna, Lagash and Nippur. Two Eridu bronze infantry killed. Chariot Tactics T260. Switched nine cities T264. Should have switched immediately. Killed infantry and tower, then lost two Chariot IIs. |
+| 265–280 | Five new veterans and hero won eight fights T265, recovered Nippur and Eshnunna. Killed Lagash defender but site gone. Moved veterans into frontier towns. |
+| 281–299 | Assyrian and Persian chariots razed Eshnunna and Nippur and took Adab. Hero recovered Adab. Lost two veterans and stack of envoy, cavalry and farmers. Killed ten attackers T299. |
+| 300–318 | Lost 163, Nina defenders, western chariot 18, northern chariot and both hero and escort. Persia took Uruk, Adab, Babylon, Nina, Borsippa, Eridu, Tutul and Ur. Only Larsa left. |
+| 319–324 | 13 killed all three defenders of Ur but ran out of moves and died to infantry. Sent 109 toward Memphis. Lost Larsa and game T324. **Defeat 0/7.** |

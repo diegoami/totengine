@@ -406,16 +406,59 @@ pub(crate) mod tests {
             crate::first_round::PLAYER_BEGINS,
             crate::happiness::MOOD_AS_ORIGINAL,
             crate::terrain_work::ALL_GROUNDS,
+            crate::scripts::SCRIPTS,
+            crate::spaceship::SPACESHIP,
+            crate::spaceship::COMPUTERS_SHIPS,
+            crate::research::MORE_ADVANCES,
+            crate::odd_rules::ODD_RULES,
+            crate::newgame::AS_ORIGINAL,
         ];
-        // 4096 is kept for the scenarios' Lua scripts.
         assert_eq!(
             bits,
             [
-                1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 8192, 16384, 32768, 65536,
-                131072, 262144, 1048576, 524288, 2097152, 4194304, 8388608, 33554432, 67108864,
-                134217728, 16777216, 268435456, 536870912, 1073741824, 2147483648
+                1,
+                2,
+                4,
+                8,
+                16,
+                32,
+                64,
+                128,
+                256,
+                512,
+                1024,
+                2048,
+                8192,
+                16384,
+                32768,
+                65536,
+                131072,
+                262144,
+                1048576,
+                524288,
+                2097152,
+                4194304,
+                8388608,
+                33554432,
+                67108864,
+                134217728,
+                16777216,
+                268435456,
+                536870912,
+                1073741824,
+                2147483648,
+                4096,
+                1 << 32,
+                1 << 33,
+                1 << 34,
+                1 << 35,
+                1 << 36
             ]
         );
+        // None is given twice, and none is left out between the first and the last.
+        assert!(bits.iter().all(|b| b.is_power_of_two()));
+        assert_eq!(bits.iter().fold(0, |all, b| all | b), (1 << 37) - 1);
+        assert_eq!(bits.len(), 37);
         // The number has 64 bits, but a recording is JSON, whose numbers some programs read exactly up to 2^53 only.
         assert!(bits.iter().all(|b| *b < 1 << 53));
     }

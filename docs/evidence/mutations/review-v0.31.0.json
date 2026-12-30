@@ -1,0 +1,8 @@
+[
+ ["live size in the fog", "(c.owner, c.size) = (old.view.owner, old.view.size);", "c.owner = old.view.owner;"],
+ ["live owner in the fog", "(c.owner, c.size) = (old.view.owner, old.view.size);", "c.size = old.view.size;"],
+ ["live walls in the fog", "if known[&c.index].walls {", "if city.has_building(WALLS) {"],
+ ["the loser does not hear", "if c.owner == civ || lost || sees(c.x, c.y) {", "if c.owner == civ || sees(c.x, c.y) {"],
+ ["gone unseen", "there || !sees(x, y) && seen.view.owner != civ", "there"],
+ ["another tribe remembers", "if known.0 != tribe {", "if false {"]
+]

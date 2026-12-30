@@ -351,14 +351,23 @@ pub fn build(shared: &Arc<Shared>) -> Result<(Lua, Table, Table, Table)> {
     Ok((lua, way, hooks, defaults))
 }
 
-/// The keys of a table in our order: truths, numbers, texts, objects of the interface, and last what has no order of its own.
-fn keys(t: &Table) -> Result<Vec<Value>> {
+/// The keys of a table in our order: truths, numbers, texts, objects of the interface, and last what has no order of its own;
+/// and how many have one. The prelude puts the others in order.
+fn keys(t: &Table) -> Result<(Vec<Value>, usize)> {
     let mut keys = Vec::new();
     for pair in t.pairs::<Value, Value>() {
         keys.push(pair?.0);
     }
     keys.sort_by(before);
-    Ok(keys)
+    let ordered = |v: &Value| {
+        use Value::{Boolean, Integer, Number, String, UserData};
+        matches!(
+            v,
+            Boolean(_) | Integer(_) | Number(_) | String(_) | UserData(_)
+        )
+    };
+    let plain = keys.partition_point(ordered);
+    Ok((keys, plain))
 }
 
 fn before(a: &Value, b: &Value) -> std::cmp::Ordering {
@@ -402,27 +411,22 @@ fn host_functions(lua: &Lua, shared: &Arc<Shared>) -> Result<Table> {
     host.set(
         "keys",
         lua.create_function(move |lua, t: Table| {
-            let keys = keys(&t)?;
+            let (keys, plain) = keys(&t)?;
             s.charge(4 * keys.len() as u64).map_err(error)?;
-            lua.create_sequence_from(keys)
+            Ok((lua.create_sequence_from(keys)?, plain))
         })?,
     )?;
-    let s = shared.clone();
     host.set(
-        "after",
-        lua.create_function(move |_, (t, key): (Table, Value)| {
-            let mut keys = keys(&t)?;
-            s.charge(4 * keys.len() as u64).map_err(error)?;
-            let next = match key {
-                Value::Nil => Some(0),
-                _ => keys.iter().position(|k| *k == key).map(|i| i + 1),
-            };
-            let next = next.ok_or_else(|| error("invalid key to 'next'"))?;
-            Ok(if next < keys.len() {
-                keys.swap_remove(next)
-            } else {
-                Value::Nil
-            })
+        "where",
+        lua.create_function(|_, f: mlua::Function| {
+            let info = f.info();
+            let part = |n: Option<usize>| n.map_or(-1, |n| n as i64);
+            Ok(format!(
+                "{} {} {}",
+                info.source.unwrap_or_default(),
+                part(info.line_defined),
+                part(info.last_line_defined)
+            ))
         })?,
     )?;
     let s = shared.clone();

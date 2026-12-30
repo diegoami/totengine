@@ -176,10 +176,14 @@ fn follow_speed_and_film_are_as_asked() {
     assert!(why.contains("\n  FallRome/SCN/ROMFALL_HUN.scn"), "{why}");
     assert!(!why.contains("Hannibal"), "{why}");
     let why = start(&mut c, "--watch=nothing.scn").unwrap_err();
-    assert!(
-        why.contains("Hannibal.scn") && !why.to_lowercase().contains(".sav"),
-        "{why}"
-    );
+    // Thirty scenarios at most, and then how many more there are: an installation can have hundreds.
+    let shown = why
+        .lines()
+        .filter(|l| l.ends_with(".scn") || l.ends_with(".SCN"));
+    let shown = shown.count();
+    assert!((1..=30).contains(&shown), "{why}");
+    assert!(shown == 30 || why.contains("Hannibal.scn"), "{why}");
+    assert!(!why.to_lowercase().contains(".sav"), "{why}");
     assert!(c.loaded.is_none());
     // Where there is no console, the client shows it.
     c.show_start_error(&why);

@@ -967,3 +967,33 @@ Engine 97b819a0, matching Babylonian staging, stock seat 2 and six original-unit
 | 261–269 | Persia took Babylon and killed reinforcing ram T261. Killed enemy siege and chariot T265. Ur starved T267. Eridu defenders died T269. |
 | 270–283 | Eridu fell, lost both reinforcements. Fortified two spears and bought Uruk reinforcement. Peace refused. Four defenders lost to Persia then Egypt took Uruk T283. |
 | 284–299 | Fortified Ur defenders, set 60% tax. Bought spear T293. Palace guard fell T298. Persian tower and Chariot IV attacks killed all eight spears. **Defeat on turn 299**, score 25, 0/7, peak 2/7. |
+
+## Attempt 12 — Egyptians, seed 20012
+
+Stock hand seat, 97b819a0, Egyptian staging, six original-units-1 opponents. No reloads.
+
+| Turn | Decisions and consequences |
+| --- | --- |
+| 2–12 | Set 60% science. Escorted veteran farmer to 54,90. Memphis walls sold automatically T3. Founded Heliopolis. T7 sent guard there, veteran 11 south to 49,99. Learned 0 T8 and chose 1. Lost 11 T12. |
+| 13–33 | Chose 65 T18. Heliopolis and Memphis farmers T24 and T27. Bought two replacement guards. Escorted 118 to 51,87 and 30 to 53,93 via 54,94. Chose 22 T31. Founded Tanis and Thebes T33, reassigned guards. |
+| 34–46 | Event sword and farmer T35. Lost sword at 54,78 T37. Rerouted 110 and 30 to 55,83 and 113 and 18 to 55,79 T41. Chose 88 T43. Founded Abydos T46. |
+| 47–63 | Lost 18 and 113 at 54,78. Bought farmer, sent two more guards north. Chose 86 T53. Escorted 80 to 55,79. Bought two farmers and guard. Lost 131 and 132 at same spot T57. T63 chose 11 and founded Canopus and Rosetta, reassigned guards. |
+| 64–95 | Barbarians razed guarded Tanis and Rosetta T64 and Thebes T65. Founded Damietta and prioritized walls. Chose 9 T75 and 12 T87. Bought walls in Abydos T75, Heliopolis T86 and Memphis T95. |
+| 96–116 | Chose 13 T101. Sent three pairs, couldn't cross at 57,81. Rebuilt Tanis and Thebes as Bubastis and Sais T105. Misread 185's movement, leaving Sais empty until sending 141 and 233 T116. Chose 54 T114. Founded Meidum T116. Lost 228 and 232 at 54,78 before 165 cleared it with 3 HP left. |
+| 117–132 | Distributed guards and ordered five farmers. Chose 41 T126, revolted T128 for monarchy. Escorted settlers to 55,75 and 57,79, second site too close to Canopus. |
+| 133–140 | 70% science. Founded Faiyum T133, Karnak T135, Amarna and Asyut T137. Bought Memphis farmer and Bubastis walls. Luxury adjustment failed to quell riots. Brought extra guards into three towns, restored order T140. Chose 27. |
+| 141–159 | Reinforced Memphis and Bubastis. Ordered temples but prefix selected Temple of Solomon. Bought Meidum walls. Chose 29 T150. Switched to cheap guards for growing towns then schools T159. Chose 16. |
+| 160–176 | Bought Karnak and Faiyum walls. Couldn't road rivers. Sent three extra garrisons. Tried 10% luxuries then entertainers T169 and T174. Chose 8 T168. Built roads around Memphis and Abydos. |
+| 177–184 | Hyksos ransom consumed queued research reply. Defaulted to 2. Three guards killed at Damietta and town lost T177. Lost three guards at Karnak T177–179. Sent 303 and 336 to save town. Reduced Memphis workforce. Forced regular temples by ID. Sent 435 to Canopus. |
+| 185–193 | Chose 30. Sold Heliopolis school, reduced workers at Abydos and Asyut. Lost guard T188 at Asyut. Bought temples. T192 choice 87 rejected, default 23, duplicate discovery output. Repeated rates to restore prompt alignment. Sent 455 to Asyut. Sold Memphis and Karnak schools, ordered barracks and six road crews. |
+| 194–213 | Chose 36 T201. Reduced workers, sold Amarna school and switched to Bronze Infantry I. Roaded southern tiles. Lost skirmisher T209. Fortified seven infantry. T211 choice 87 rejected again, default 6, duplicate output, repeated rates. Sold three barracks. |
+| 214–224 | Ramesses appeared T218. Chose 33 T221 and sent him and four veterans toward Hattusas. Route stopped at Damietta. Ramesses killed Chariot III and 471 retook town T224. Sent more veterans north. |
+| 225–228 | Sent 503 to Damietta. Lost Canopus infantry, two infantry and three skirmishers defending Amarna. Ransom consumed choice 83. Lost Amarna and supported infantry T228. |
+| 229–233 | Sold Damietta school. Hittite emissary consumed reply. Lost two farmers T229, Ramesses to Hittite Chariot IV T230 after he outran escort. Meidum lost infantry and two guards. Sent three replacements, bought infantry and chose 83. Two infantry and guard died at Meidum, lost town T233 and infantry at Canopus. |
+| 234–241 | Switched to Chariot I. Lost three skirmishers defending Canopus, infantry at 51,85 and 68,78. Canopus fell T237, wiping out supported troops and exposing Damietta. Bought two chariots, sold school and recalled veterans. Damietta fell to Hittites T239. Lost three skirmishers and reinforcement at Bubastis. Two failed chariot attacks T240, third killed T241. Bubastis fell with farmer. |
+| 242–250 | Bought Memphis chariot. Lost infantry and guard in Memphis, Sea Peoples and two infantry around Abydos. Peace refused T244. Bought infantry, sent 446 to Memphis. Chariot 411 killed wounded Chariot IV T246. Lost three veterans in Karnak. Sold barracks and fortified four infantry. |
+| 251–260 | Chose 51. Lost two infantry and three guards at Abydos. Sent 411 and lost it and town T257. Switched to Chariot II, reduced Karnak workers and lost 217 attacking Abydos. |
+| 261–277 | Bought Heliopolis chariot. Karnak fell T268. Faiyum lost infantry, chariot and three guards, razed T272. Gathered two chariots at Memphis. Chose 50 T277. |
+| 278–304 | Lost both chariots against two iron infantry in Abydos T282. Reduced Sais workforce, caused starvation. Changed to Chariot III and raised tax. Bought Memphis chariot. Lost Bireme II T301, lost 622 against Abydos T304. |
+| 305–326 | Restored science, waited for pair. Babylonian diplomat destroyed Memphis temple T319 as research moved to 15. Lost both Chariot III against one veteran infantry T326. |
+| 327–352 | Lost palace guard T331. Memphis starved. Lost 446 against wounded Babylonian legion T339 and bought last chariot. Held four cities. **Decision at deadline T352, decisive defeat, 1/7**. [Raw transcript](20012-raw.orders), no reloads, replay unverified. |

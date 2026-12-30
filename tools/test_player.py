@@ -2,9 +2,11 @@
 import importlib
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "player"))
+from hand import Prompt  # noqa: E402
 from seat import Seat  # noqa: E402
 from skills import LAND, OCEAN, SEA, Player, battle, round_chance  # noqa: E402
 
@@ -86,6 +88,68 @@ class Ways(unittest.TestCase):
             for thing in vars(importlib.import_module(name)).values():
                 if isinstance(thing, type) and issubclass(thing, Seat):
                     self.assertIs(thing.ground, Seat.ground, f"{name}.{thing.__name__}")
+
+
+ENGINE = """#!{python}
+import json, sys
+say = lambda **m: print(json.dumps(m), flush=True)
+hear = lambda: json.loads(sys.stdin.readline() or sys.exit())
+board = dict(squares=[], units=[], cities=[], civ={{}})
+say(type="hello", unit_types=[], move_fragments=3, map=dict(width=8, height=8, flat=True))
+say(type="turn", turn=1, **board)
+turn = 1
+for line in sys.stdin:
+    action = json.loads(line)["action"]
+    if action == "end_turn":
+        while True:
+            say(type="question", kind="research", default=7, messages=[dict(text="found")])
+            if hear().get("answer") in (7, 9):
+                break
+            say(type="error", error="no such advance")
+        turn += 1
+        say(type="result", action=action, ok=True, turn=turn)
+        say(type="turn", turn=turn, **board)
+    elif action == "state":
+        say(type="state", turn=turn, **board)
+    else:
+        say(type="result", action=action, ok=True, turn=turn)
+"""
+
+
+class Refused(unittest.TestCase):
+    """The game refuses an answer and asks again (issue 983)."""
+
+    def seat(self, kind):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        path = os.path.join(self.folder.name, "engine")
+        with open(path, "w") as f:
+            f.write(ENGINE.format(python=sys.executable))
+        os.chmod(path, 0o700)
+        seat = kind("a scenario", 1, 1, program=path)
+        self.addCleanup(seat.close)
+        return seat
+
+    def test_the_prompt_stays_in_step_and_the_record_true(self):
+        class Person(Seat):
+            on_question, on_refused, stubborn = Prompt.on_question, Prompt.on_refused, False
+            out, replies = [], [{"answer": 11}, {"answer": 9}]
+        p = self.seat(Person)
+        self.assertEqual(p.act("end_turn")["turn"], 2)
+        self.assertEqual(p.state["turn"], 2)
+        self.assertIn("REFUSED no such advance", p.out[-1])
+        # The next question has the next reply, and each order its own result.
+        self.assertEqual([p.act("end_turn")["turn"], p.act("fortify")["action"]], [3, "fortify"])
+        self.assertEqual([o for o in p.orders if "answer" in o], [{"answer": 7}, {"answer": 9}])
+
+    def test_a_program_hears_of_its_wrong_answer(self):
+        class Wrong(Seat):
+            def on_question(self, q):
+                return {"answer": 11}
+        p = self.seat(Wrong)
+        with self.assertRaisesRegex(ValueError, "no such advance"):
+            p.act("end_turn")
+        self.assertEqual(p.orders, [])
 
 
 class AncientEmpiresTests(unittest.TestCase):

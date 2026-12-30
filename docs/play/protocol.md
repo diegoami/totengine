@@ -14,6 +14,8 @@ What differs:
 - a city of ours also has `price`, `required`, `turns` and `support`; the items of `building` are named.
 - `sure: true` on `move`, `paradrop` or `pillage` is the yes to a treaty question. Without it the order is refused.
 - `question` for `ransom`, `rates`, `emissary` and `talks` are this engine's own; `messages` are the news before it.
+- an answer that the game does not take is told as `error`, and the same `question` comes again. It is no part of a record. `hand.py`
+  then gives the proposed answer and says REFUSED; a program's seat stops with the reason (`Seat.on_refused`).
 - `key` (`key`: a letter or digit, or `code`: ToTPP's number; `unit`: the one in hand, if any) presses a key that the
   scenario's scripts listen to, and `pick` (`unit`) takes a unit in hand. The result has `active`, the unit in hand after it:
   a unit without movement left is in nobody's hand, and both refuse it. In Napoléon `k` with a gun makes its shells, which are then the active unit. A box of the script is the question `script`.

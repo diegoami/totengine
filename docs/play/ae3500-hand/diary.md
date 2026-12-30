@@ -434,3 +434,25 @@ Same stock settings. Open with the research path to 87, use the rivers and new t
 
 | Turn | Orders and observations |
 |---:|---|
+| 2 | Set 60% research. Sent 7 towards 115,33 and 8 southeast. |
+| 3 | Founded Calah, ordered skirmishers. Veteran stalled at 119,39. |
+| 4 | Waited for second attacker. |
+| 5 | Learned 0 and chose 65. |
+| 6 | Switched Nineveh worker from 15 to 0. Sent 85 southeast. |
+| 7 | Lost 8. Cleared 120,40 with 85 and gained farmer. |
+| 8 | Waited for second scout. |
+| 9 | Sent farmer to 111,33, two scouts west and 85 back to Calah. Bought scout. |
+| 10 | Founded Khorsabad. Learned 65, chose 22. |
+| 11 | Waited for pair to arrive. |
+| 12 | Covered Khorsabad. Lost 102 then cleared 106,36 with 105. |
+| 13 | Sent farmer with escort to 108,38. Sent two towards 126,46 and one northwest. |
+| 14–15 | Continued both marches. |
+| 16 | Lost 102 then cleared 126,46 with 107. Fortified 105. Prompt rejected research 11 after 22, then selected 1. |
+| 17–18 | Display repeated turn 17. Founding with 55 hung after the city-name question. I terminated the stalled engine and retained the unmodified record. Interrupted, no win or adjudicated loss. |
+
+## Attempt 4 — Assyrians, seed 20004
+
+Same engine, folder and opponents. I will allow an intermediate discovery after 22.
+
+| Turn | Orders and observations |
+|---:|---|

@@ -1,0 +1,301 @@
+{
+ "scenario": "Scenario/Ancient Empires 3500 BC (Assyrians)/AE-3500B.SCN",
+ "civ": 3,
+ "seed": 20003,
+ "policy": "original-units-1",
+ "commit": "97b819a0",
+ "corrections": 6194331798,
+ "orders": [
+  {
+   "action": "rates",
+   "tax": 4,
+   "science": 6
+  },
+  {
+   "action": "goto",
+   "unit": 7,
+   "to": [
+    115,
+    33
+   ]
+  },
+  {
+   "action": "goto",
+   "unit": 8,
+   "to": [
+    126,
+    46
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 7
+  },
+  {
+   "action": "build",
+   "city": 9,
+   "unit_type": 5
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 65
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "work",
+   "city": 2,
+   "square": 15
+  },
+  {
+   "action": "work",
+   "city": 2,
+   "square": 0
+  },
+  {
+   "action": "goto",
+   "unit": 85,
+   "to": [
+    119,
+    39
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 8,
+   "to": [
+    120,
+    40
+   ],
+   "sure": true
+  },
+  {
+   "action": "move",
+   "unit": 85,
+   "to": [
+    120,
+    40
+   ],
+   "sure": true
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "goto",
+   "unit": 8,
+   "to": [
+    111,
+    33
+   ]
+  },
+  {
+   "action": "goto",
+   "unit": 102,
+   "to": [
+    107,
+    35
+   ]
+  },
+  {
+   "action": "goto",
+   "unit": 105,
+   "to": [
+    107,
+    35
+   ]
+  },
+  {
+   "action": "goto",
+   "unit": 85,
+   "to": [
+    115,
+    33
+   ]
+  },
+  {
+   "action": "buy",
+   "city": 2
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 8
+  },
+  {
+   "answer": 22
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "goto",
+   "unit": 106,
+   "to": [
+    111,
+    33
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 85
+  },
+  {
+   "action": "move",
+   "unit": 102,
+   "to": [
+    106,
+    36
+   ],
+   "sure": true
+  },
+  {
+   "action": "move",
+   "unit": 105,
+   "to": [
+    106,
+    36
+   ],
+   "sure": true
+  },
+  {
+   "action": "build",
+   "city": 11,
+   "unit_type": 5
+  },
+  {
+   "action": "buy",
+   "city": 2
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "goto",
+   "unit": 55,
+   "to": [
+    108,
+    38
+   ]
+  },
+  {
+   "action": "goto",
+   "unit": 105,
+   "to": [
+    108,
+    38
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 106
+  },
+  {
+   "action": "goto",
+   "unit": 101,
+   "to": [
+    93,
+    25
+   ]
+  },
+  {
+   "action": "goto",
+   "unit": 102,
+   "to": [
+    125,
+    45
+   ]
+  },
+  {
+   "action": "goto",
+   "unit": 107,
+   "to": [
+    125,
+    45
+   ]
+  },
+  {
+   "action": "build",
+   "city": 11,
+   "unit_type": 0
+  },
+  {
+   "action": "build",
+   "city": 9,
+   "unit_type": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 102,
+   "to": [
+    126,
+    46
+   ],
+   "sure": true
+  },
+  {
+   "action": "move",
+   "unit": 107,
+   "to": [
+    126,
+    46
+   ],
+   "sure": true
+  },
+  {
+   "action": "fortify",
+   "unit": 105
+  },
+  {
+   "answer": 11
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "found_city",
+   "unit": 55
+  },
+  {
+   "answer": 1
+  }
+ ]
+}

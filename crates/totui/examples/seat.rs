@@ -256,6 +256,8 @@ impl Seat {
         });
         json!({
             "type": "hello", "version": 2, "commit": seat::own_commit(), "corrections": self.s.corrections_in_force(), "player": self.civ, "civ": self.civ,
+            "difficulty": self.f.saved.difficulty,
+            "barbarian_level": self.f.saved.barbarian_level,
             "map": {"width": o.w2, "height": o.h, "flat": !o.wraps, "maps": maps},
             "directions": [[1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1], [0, -2]],
             "city_squares": (0..21)

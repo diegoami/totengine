@@ -44,6 +44,8 @@ fn facts(home: &Path, path: &str) -> Result<Value, String> {
         "old": tot_kit::old_save::old_number(scenario.bytes()),
         "key": format!("{:016x}", engine::character::scenario_key(sav)),
         "maps": sav.maps.len(),
+        "difficulty": sav.difficulty,
+        "barbarian_level": sav.barbarian_level,
         "turn": sav.turn,
         "limit": sav.calendar.map_or(0, |c| c.maximum_turns),
         "from": date(preflight.date),

@@ -8,7 +8,7 @@ Nothing goes out that the seat does not see in a client.
 
 What differs:
 
-- `hello.scenario` has the civs, the last turn, the objective cities with their points and the thresholds.
+- `hello.scenario` has the civs, the last turn, the objective cities with their points and the thresholds. `hello.difficulty` is the scenario's native difficulty level (0 Chieftain, 1 Warlord, 2 Prince, 3 King, 4 Emperor, 5 Deity) and `hello.barbarian_level` its barbarian activity (0 Villages Only, 1 Roving Bands, 2 Restless Tribes, 3 Raging Hordes), both read from the scenario file; scenario play does not choose them in the client setup (that is for generated games).
 - a unit also has `hp_most`, `fuel` and `name`; a foreign unit in sight has `index` and `hp`.
 - a city of `seen_cities` has `walled`, as the map's picture shows it.
 - a city of ours also has `price`, `required`, `turns` and `support`; the items of `building` are named.
@@ -28,8 +28,8 @@ What differs:
 
 `tools/player/seat.py` is the other end: a class `Seat` for player programs and `replay`,
 which gives the orders of a finished game again and must end on the same board. Files `*.orders` hold a scenario's
-path, seat, seed and orders, and the checksum of the board it ended on (`board`) and
-the commit of the engine's build (`commit`), both not in older files; that is how a win
+path, seat, seed, difficulty/barbarian levels and orders, and the checksum of the board it ended on (`board`) and
+the commit of the engine's build (`commit`), not in older files; that is how a win
 is shown again: as a result by `replay`, and on the map by both clients with `--replay=FILE`. The orders stand in their
 order, and an answer stands before the order that brought the question. `crates/totui/src/seat.rs` reads them for all.
 `hand.py` is a prompt for a person.

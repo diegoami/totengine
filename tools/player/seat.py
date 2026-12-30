@@ -121,7 +121,9 @@ class Seat:
     def recorded(self):
         """The game as a file to show it again, with the build it is made with and, if it is over, the board it ended on."""
         board = (self.over or {}).get("board")
-        known = {"board": board, "commit": self.hello.get("commit"), "corrections": self.hello.get("corrections")}
+        known = {"board": board, "commit": self.hello.get("commit"), "corrections": self.hello.get("corrections"),
+                 "difficulty": self.hello.get("difficulty"),
+                 "barbarian_level": self.hello.get("barbarian_level")}
         return {**self.start, **{k: v for k, v in known.items() if v is not None}, "orders": self.orders}
 
     def end_turn(self):

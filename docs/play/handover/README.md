@@ -24,6 +24,8 @@ Owner, 2026-12-28: the sessions that play scenarios finish here; another tool ta
 
 A change to `crates/engine/src/ai/second*`, `skills*` or `character/*.rs` (an army that plays better) is allowed outside too, in a pull request of its own with the full gate, for these files belong to watched play alone. It must show that `builtin-1` and `original-units-1` play as before.
 
+**Every result names the scenario's native difficulty and barbarian activity**: `difficulty` 0 Chieftain / 1 Warlord / 2 Prince / 3 King / 4 Emperor / 5 Deity and `barbarian_level` 0 Villages Only / 1 Roving Bands / 2 Restless Tribes / 3 Raging Hordes. They are fixed by the scenario file and shown by `scenario_facts`, `hello.difficulty`/`hello.barbarian_level`, `hand.py`'s `s` line and new `.orders`/walkthrough records. A win rate or walkthrough statistic without these levels is incomplete.
+
 ## Where walkthrough records are saved
 
 A walkthrough is not saved until it is pushed. There are three homes, and a session must not leave its only copy in `/tmp`, a session directory or an uncommitted local checkout:
@@ -33,6 +35,7 @@ A walkthrough is not saved until it is pushed. There are three homes, and a sess
   - `strategy.md` — the winning strategy in ten points, written from the actual hand win;
   - `judged.md` — the hand result (side, seed, turn, score, threshold, replay) and the judged program series (criterion declared before games, fresh seeds, three arms, results, losses);
   - the replayable `.orders` records (never saves, checkpoints, scenario files or other assets);
+  - the scenario's native difficulty and barbarian activity (`hello.difficulty` and `hello.barbarian_level`; 0 Chieftain … 5 Deity, 0 Villages Only … 3 Raging Hordes), fixed by the scenario file, named in the diary/judged.md and saved in new `.orders`/records; no win rate or walkthrough claim is complete without them;
   - the row in `docs/play/README.md`.
   Work on a `play/*` branch, open a pull request and merge it when the checks are green; never push a play result directly to `main`.
 - **Private index, working records and scenario history:** `diegoami/totengine-walkthroughs` (private):

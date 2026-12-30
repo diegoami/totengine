@@ -8,6 +8,10 @@ and [`judged.md`](judged.md).
 
 - Your own Civilization II: Test of Time installation, with the `FallRome` folder in it. `CIVTOT_HOME` names the
   installation directory (or enter it on the setup screen).
+- This scenario file is **Deity (difficulty 5) with Raging Hordes (barbarian level 3)**; those levels come from the
+  scenario file, not from the setup screen's difficulty box (which is for generated games). They are shown by
+  `scenario_facts` and in the seat's `hello`/`s` line and must be named with any result (see
+  [difficulty names](../protocol.md)).
 - The West Romans' version must be the one loaded: `FallRome/ROMFALL.scn` should be the West Romans' scenario and
   `FallRome/Rules.txt` the West Romans' rules (`SCN/ROMFALL_WRE.scn` and `Rules/Rules_WRE.txt`). The author's
   `FallRome.bat`, choice 1, copies these into place in a working copy; if your folder has another civilization's

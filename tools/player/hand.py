@@ -121,7 +121,9 @@ class Prompt(Macedon):
 
     def head(self):
         s, c = self.state, self.state["civ"]
-        return (f"turn {s['turn']} {s['date']} gold {c['gold']} tax {c['tax']} lux {c['luxury']} sci {c['science']}"
+        return (f"turn {s['turn']} {s['date']} difficulty {self.hello.get('difficulty', '?')}"
+                f" barbarians {self.hello.get('barbarian_level', '?')} gold {c['gold']}"
+                f" tax {c['tax']} lux {c['luxury']} sci {c['science']}"
                 f" cities {len(s['cities'])} units {len(s['units'])}")
 
     def told(self):

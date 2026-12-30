@@ -52,14 +52,23 @@ class Seat:
 
     def wait(self, *types):
         """Reads up to a message of one of the types; answers questions on the way."""
+        refused, answered = None, False
         while True:
             m = self.read()
             self.messages += m.get("messages") or []
             if m["type"] == "question":
-                answer = self.on_question(m)
+                answer = self.on_question(m) if refused is None else self.on_refused(m, refused)
+                refused, answered = None, True
                 self.orders.append(answer)
                 self.write(answer)
-            elif m["type"] in ("turn", "state"):
+                continue
+            if m["type"] == "error" and answered:
+                # The game takes no such answer and puts the question again. It is no part of the record.
+                self.orders.pop()
+                refused, answered = m["error"], False
+                continue
+            answered = False
+            if m["type"] in ("turn", "state"):
                 self.state = m
                 if m.get("rules"):  # the scenario has changed them: another season
                     self.hello.update(m["rules"])
@@ -74,6 +83,10 @@ class Seat:
 
     def on_question(self, q):
         return {"answer": q.get("default", 0)}
+
+    def on_refused(self, q, why):
+        """The answer to a question whose first answer the game refused; a program's fault ends the game."""
+        raise ValueError(why)
 
     # Orders.
 

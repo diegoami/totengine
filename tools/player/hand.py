@@ -35,6 +35,7 @@ class Prompt(Macedon):
     TERRAIN = "dpgfhmtsjg~"  # desert plains grass forest hills mountains tundra swamp(s) jungle glacier ocean
 
     def on_question(self, q):
+        self.stubborn = False
         if self.replies:
             answer = self.replies.pop(0)
         else:
@@ -42,6 +43,17 @@ class Prompt(Macedon):
         text = {k: v for k, v in q.items() if k not in ("type", "messages", "about", "options")}
         self.out.append(f"QUESTION {json.dumps(text)[:300]} -> {answer}")
         return answer
+
+    def on_refused(self, q, why):
+        """The prompt cannot ask in the middle of an order, so what the game proposes is taken, and it says so."""
+        if self.stubborn:
+            raise ValueError(why)
+        self.stubborn = True
+        answer = {"answer": q.get("default", 0)}
+        self.out.append(f"REFUSED {why}: the answer was not taken -> {json.dumps(answer)}")
+        return answer
+
+    stubborn = False  # the proposed answer to this question is given already
 
     def __init__(self, *a, **k):
         self.out, self.replies = [], []

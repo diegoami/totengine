@@ -870,3 +870,19 @@ Stock human seat on 97b819a0. Greek staged folder, six original-units-1 opponent
 | 228 | Sailed all eight to 21,47 and landed all eight rams on the forest at 20,48 that same turn. No counterattack. |
 | 229 | **Took Knossos.** Rams 271 and 351 lost. 354 and 362 killed both spears. Veteran palace guard at 9/20. Lost 376. Veteran promotion for 401 after killing guard. 402 occupied and 443 joined. Rehomed and fortified both. Two capitals held. |
 | 230–235 | Minoan ceasefire and 950 cash. Three survivors joined Knossos. Bought garrison and siege. Sea Peoples killed tower, ram and both Delphi spears, then took Delphi T233. Elis lost spear, 495 died attacking raider but 418 finished it. Egyptian ship sank scout at 30,58 T234. Bought four builds and sent 451 east. |
+| 235–244 | Sent eight loaded ships to 30,18. Scout 517 east. Bought Argos ram T240. T243 redirected 451, 522 and 452, resumed ram production, set 40% luxuries. |
+| 245–248 | Chose Egypt via 45,63, sent empty boats for Knossos survivors and switched three towns to sails. T248 Minoans sank both empty boats and Egypt sank 517. |
+| 249–253 | Lost all eight loaded ships T249. Seven stacked in one square, two enemy attacks enough. T250 tried to build warships, unavailable. T252 sent ram from Argos, fortified spears. Ninth loaded ship lost T253. |
+| 254–258 | Minoans refused peace T255. Built replacement transports including two unusable at Chalcis. Sent 352 north T256. Argos disorder after I moved out second guard. T258 sent him back and dispatched two loaded sails. |
+| 259–265 | Knossos repelled two attackers T259, another T265. Argos restored. Sent fourth loaded vessel north T262. |
+| 266 | Manually sailed through 28,12 and 30,12 into northern sea. |
+| 267–274 | Sent first three sails east towards 71,7. Research 12 completed T270. Sent reinforcements through the strait. |
+| 275–279 | Hittite sneak attack sank three loaded transports T275–276. Landed ram 546, peace refused. Lost transport T277 and ram T278. |
+| 280–284 | Lost two more transports with cargo T282–283. Landed 625 and lost it and ship T284. Sent 130 and 192 toward Delphi. |
+| 285–289 | Zone of control blocked direct approach. Knossos lost spear T286 and veteran ram 401 T287 trying to finish wounded infantry. Sent 130 round via 4,34 and 5,35, lost attacking Delphi T289. |
+| 290–293 | Chariot IV broke Elis, lost town T291. Slave revolt and ballista, two defenders lost in Chalcis, two spears lost in Knossos. Killed both rebels T293 but lost 354 and 362 hitting infantry. Bought spear. |
+| 294–301 | Peace with Minoans and 1050 cash. Bought reinforcements and walls. T296 Chariot IV killed four stacked besiegers and the fifth across Elis. Reinforced Chalcis. Persian raiders broke through Olympia T300 and took it T301. |
+| 302–315 | Bought defenders and fortified T307. Built temples. Egyptian legion approached Mycenae. |
+| 316–329 | T323 switched science off to pay for upkeep. T327 Egyptian warships killed four spears and two rams despite walls. Last ship lost T328. Egypt took Knossos T329. |
+| 330–351 | Kept the five mainland towns garrisoned each turn. Treasury nearly exhausted T341, recovered by T346. No route back to Crete. |
+| 352 | Deadline, **decisive defeat**. 1/7, peak 2/7. Board `8f290081271fcda6`. [Full raw orders](20009-raw.orders). No takebacks. |

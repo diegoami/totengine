@@ -745,3 +745,30 @@ Stock seat, Hittite staged folder. Test a concentrated land attack from the nort
 
 | Turn | Orders and observations |
 |---:|---|
+| 2–7 | 4 tax 6 science. Founder to 69,15 and veteran scout east. Ancyra T3, skirmisher T4, chose 65 T5. Sent 98 and 105 beside 83,15 and bought guard. |
+| 8–15 | Chose 86. Concentrated and cleared first post T12 at 2 HP. Sent 103 west. Lost guard T14 and 105 and 2 T15. Chose 22. Sent 39 and 109 to 71,13 and sword 116 west. |
+| 18–26 | Founded Goreme, 98 east. Chose 11 T22. Sword cleared 49,17 T23. Sent 39 and 124 west. T26 farmer 35 to 65,15, bought another in Ancyra. |
+| 31–38 | Cleared 106,36, bought farmer. Emissary used queued 87, chose 1. T34 founded Kussara and Kanesh, lost scout 98 to Assyria and exposed farmer to barbarians. Bought guards twice, sent pair to 31,27. T36 Alishar. T38 lost 15 then cleared post with sword. |
+| 40–46 | Chose 87. T42 three to 67,11 and farmer to 74,12. T43 Melitene, lost 55. T44 lost 28 then 130 cleared 66,10. |
+| 47–55 | Guard fell T47. Ransom answer 41 failed to save Goreme T48. Lost chariot T49 and Alishar and Melitene T50. Chose 2. Farmer to 63,13. Built early chariots, storm blocked east. Peace with Assyria for 250. Bought walls in Kussara and Kanesh. |
+| 61–73 | Switched to ladders, detour. Chose 41 T65. Founded Karatepe T66, group toward 82,40, recalled western scouts, bought farmer. Lost skirmisher at 67,13 T69. Capital disorder T73. |
+| 74–84 | 2 to capital, 8 to 71,13. Chariots via 73,21. Lost two western scouts T77. Senjirli T78. Lost Karatepe T79, chose 13. Cleared 80,34 T84, ordered spears and moved farmer to 74,12. |
+| 88–102 | Tarsus T88, Alalakh T91, cleared 82,40 and bought farmer T92. Chose 27 T95. Pairs to 69,11 and 71,17 T98, started walls. Aleppo T102, second site blocked. |
+| 103–113 | Lost two chariots at 91,33, then 92. Bought Alalakh walls. Carchemish T105. Two chariots toward Tarsus fell to bronze infantry T110. Chose 29. Lost chariot T111, Senjirli guard T112. Killed chariot with 113 and bought two towers T113. |
+| 116–132 | Two towers, chariot and envoy east, reinforced Senjirli. Peace 200 T119, chose 9 T122. Bought walls and towers, sent three towers and spear via 83,15 and others via 73,21 T124. Nine more east T132, two to fix riots. Chose 88. |
+| 142–159 | Second wave. Assyria attacked, lost chariot 95, envoy and three towers. Chose 12. Peace refused T152. Killed Tikrit guard with 153 but lost stack of three. Sent 188 T154, lost T158. Lost two attacking spear at 112,34 T159. Peace 600. |
+| 164–176 | Wave to 111,33, bought six. Unused reply caused prompt mismatch, research 16. Lost three at 75,21 and one at 93,29, then one at 93,27. Lost towers T168–169 at 79,15 and 77,15, killed soldier T170. Lost four more T172–174. Captured farmer T175. Fortified behind spear 97 on hill 111,33. |
+| 179–187 | Four towers fell at 89,13. Chose 23 T181. Lost 199 attacking farmer, killed spear at 100,20, gained Malazgirt, founded Ugarit, peace 500. Ugarit razed and three lost at 77,13 T184. Six attacks failed against Scythians. Bought Malazgirt walls and four towers, lost three defenders. Killed chariot but lost Alalakh and two ladders, then spear. |
+| 190–199 | Mursilis east, mass purchases. Spear beat two chariots before Assyria destroyed hill stack. Malazgirt lost T191. Peace 200 T193. Shifted attackers. Lost Kanesh with three defenders and two in Kussara. Lost three and Kussara by T197. Assyrian war again, lost ladder. Sent hero toward hill and fortified two towers. |
+| 203–206 | Mursilis at 9/20, fortified at 90,26, bought three towers. Two chariots left him at 4/20. Shifted rates to 4/4/2 to end disorder, detoured around blocked route. Hero repelled four more attackers before dying T206. I had left him within reach of repeated attacks. |
+| 207–215 | Lost two towers T207, Chariot III T210. Peace refused. T211 lost tower and both hill survivors to chariot and ram. Three more fell T213. Lost spear at Carchemish and distant warrior T215. Tower 79 killed attacking chariot. Ordered replacement walls and spears. |
+| 216–224 | Carchemish razed before reinforcement. Lost four towers T217, Ancyra starved T218. Ramesses killed distant chariot T220. Bought tower and spear. Four towers reached Malazgirt together. |
+| 225–229 | Towers 25 and 39 beat spear and ram. 49 occupied Malazgirt, 192 joined. Bought capital walls. Rehomed 49, ordered spear and sent two spears and four towers from home. Their routes split. Both spears fell at 71,19 T229. |
+| 229–243 | Fortified Malazgirt. Lost four attacking Alalakh T237 and two to horsemen T238. Killed horsemen with 35. Regrouped at 75,13. |
+| 248–274 | Learned 23. T249 two spears and five towers east, three to rally. Stopped at 77,15. T255 rerouted via 89,13. T264 moved two spears and nine towers together to Malazgirt, arrived by T274. |
+| 274–285 | Sent two spears and fourteen towers toward Nineveh hill. T279 two Chariot IV attacks destroyed fifteen units. Stacking so many behind obsolete escorts was disastrous. Four more lost in Malazgirt T281, city fell and last field tower died T282. Two spears fell in Aleppo T284. Razed T285. |
+| 291–308 | Five towers lost defending Senjirli, taken T293. Fortified Ancyra and switched capital to spears. Chariots killed four spears and skirmisher T300–306. Killed wounded chariot and dispatched five towers. Lost Ancyra and relief stack T308. |
+| 308–334 | Fortified capital. Attempted sortie against adjacent siege tower T324 and fortified three more spears. No remaining route to four other capitals. |
+| 335–deadline | Held Hattusas. Assyrian Legion IV killed palace guard on final interturn. Deadline defeat, 1/7. |
+
+Full turn record in [20006-raw.orders](20006-raw.orders), unverified. T164 prompt issue as in #983.

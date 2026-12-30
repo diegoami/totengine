@@ -105,6 +105,7 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
   reference-only (no code copying). MIT vendors keep their notices.
 - The checkout dir may be named `civtotre` while the remote is `totengine`;
   pass explicit working directories.
+- **Walkthroughs and scenario history have two saved homes:** canonical judged walkthroughs (`strategy.md`, `diary.md`, `judged.md`, `.orders`, and the row in `docs/play/README.md`) live in this repository under `docs/play/`; the walkthrough index/working records and scenario management/survey history live in the private `diegoami/totengine-walkthroughs` repository (`WORKFLOW.md` is the workflow and `scenarios/README.md` the scenario rules). Never leave a walkthrough or report only in `/tmp` or a local session folder; game files, saves and secrets stay out of both.
 - **Durable state lives in the repo, never in an agent's private memory.**
   Sessions here run different agents (Claude, Codex and others), so
   anything a later session needs — decisions, direction, current work,

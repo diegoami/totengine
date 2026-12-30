@@ -82,10 +82,28 @@ class Ways(unittest.TestCase):
 
     def test_no_program_hides_the_table_of_the_ground(self):
         """`Seat.ground` gives the rules' row of a terrain; a number under the same name once broke every program of the war on land."""
-        for name in ("alexander", "falklands", "fleet", "hannibal", "hannibal_road", "independence", "landwar", "purse", "rome"):
+        for name in ("ae3500", "alexander", "falklands", "fleet", "hannibal", "hannibal_road", "independence", "landwar", "purse", "rome"):
             for thing in vars(importlib.import_module(name)).values():
                 if isinstance(thing, type) and issubclass(thing, Seat):
                     self.assertIs(thing.ground, Seat.ground, f"{name}.{thing.__name__}")
+
+
+class AncientEmpiresTests(unittest.TestCase):
+    def test_siege_routes_around_seen_water_and_into_unknown_land(self):
+        from ae3500 import Assyria
+        p = board(["g~g", "ggg"])
+        p.goal = (4, 0)
+        del p.squares[p.goal]
+        distance = Assyria.distances(p, {(0, 0)})
+        self.assertNotIn((2, 0), distance)
+        self.assertEqual(distance[(0, 0)], 3 * p.parts)
+
+    def test_early_siege_and_later_ram(self):
+        from ae3500 import Assyria
+        p = Assyria.__new__(Assyria)
+        for choices, expected in [([41, 87], 87), ([91, 30], 91), ([91, 54], 54)]:
+            q = {"ask": "research", "options": [{"id": i} for i in choices]}
+            self.assertEqual(p.on_question(q), {"answer": expected})
 
 
 if __name__ == "__main__":

@@ -24,9 +24,17 @@ Owner, 2026-12-28: the sessions that play scenarios finish here; another tool ta
 
 A change to `crates/engine/src/ai/second*`, `skills*` or `character/*.rs` (an army that plays better) is allowed outside too, in a pull request of its own with the full gate, for these files belong to watched play alone. It must show that `builtin-1` and `original-units-1` play as before.
 
+## Where walkthrough records are saved
+
+A walkthrough is not saved until it is pushed. There are two homes, and a session must not leave its only copy in `/tmp`, a session directory or an uncommitted local checkout:
+
+- **Canonical judged record:** this repository, `docs/play/<scenario>/` on a `play/*` branch, merged by pull request: the plan (`strategy.md`), diary (`diary.md`), judgement (`judged.md`) and replayable `.orders` files, plus the row in `docs/play/README.md`. This is the record a person reads and replays.
+- **Private index, working records and scenario history:** `diegoami/totengine-walkthroughs` (private): `walkthroughs.json` and `WALKTHROUGHS.md` list the canonical records, `records/<name>/` holds working or hand-played records made with `tools/walkthrough.py`, and `scenarios/` holds scenario management, smoke-test results and dated survey reports. Its `WORKFLOW.md` is the full workflow; read it before starting a walkthrough. Its `scenarios/README.md` says where survey history goes.
+- A session that cannot reach the private repository still pushes the canonical record in `docs/play/` and tells the owner which private index entry or working record remains to sync. Never leave a report or walkthrough only in `/tmp` or a local session folder.
+
 ## Rules
 
-1. **By hand first.** Win a scenario once, write the plan in ten points a person can follow, then write the program or the character.
+1. **By hand first, without automation.** Win a scenario once through the unmodified human seat (`tools/player/hand.py` or a client), issuing the orders yourself; do not use or write a program, character sheet or engine bot as your player for that hand game. Then write the plan in ten points a person can follow, and only after the hand win write the program or character to replicate it.
 2. **Honest judgement.** The criterion and the seeds are pushed before the first judged game; the seeds have never been played; three arms (the program, the original's AI in the seat, a seat that only ends its turns); the program is not changed in between. When something breaks, both numbers stand side by side.
 3. **Fair play.** The seat sees what a person sees. Reading a scenario's messages and ReadMe is a player's right; reading its script or events for what a player could not know is said in the diary.
 4. **Tuning seeds judge nothing.** No search for a lucky seed.

@@ -1,0 +1,156 @@
+"""Macedonian development player. Assemble siege trains before landing."""
+from alexander import (CIV, SCENARIO, ATHENS, THEBES, PELLA, SARDIS, EPHESUS,
+                       MILETUS, HALICARNASSUS, ANCYRA, TYRE, GAZA, PELUSIUM, MEMPHIS)
+from alexander_coast import Coast
+
+__all__ = ["CIV", "SCENARIO", "PLAYER"]
+GUN, SHIP, DIP, HORSE = 23, 32, 46, 20
+HAL = HALICARNASSUS
+PORTS = [THEBES, ATHENS, HAL]
+BEACH = {TYRE: ((27, 35), (28, 36)), PELUSIUM: ((16, 50), (15, 51))}
+
+
+class Convoy(Coast):
+    def play(self):
+        self.last = set()
+        self.sailing = {}
+        self.jobs = {}
+        return super().play()
+
+    def group(self, p, *types):
+        return [u for u in self.here(p) if u["type"] in types]
+
+    def travel(self, u, p, step=False):
+        if not u or not u["moves_left"] or self.at(u) == p:
+            return False
+        r = self.act("move" if step else "goto", unit=u["index"], to=list(p), sure=True)
+        return r.get("ok")
+
+    def rush(self, c, kind, reserve=99999, wall=False):
+        i = c["index"]
+        key = "improvement" if wall else "unit_type"
+        if (c["building"] or {}).get(key) != kind:
+            if not self.act("build", city=i, **{key: kind}).get("ok"):
+                return
+            c = self.city_at(self.at(c))
+        if c and c["price"] and self.state["civ"]["gold"] >= c["price"] + reserve:
+            self.act("buy", city=i)
+
+    def envoys(self):
+        goals = [p for p in (EPHESUS, MILETUS, HAL, GAZA, ANCYRA) if self.foreign_city_at(p)]
+        for u in list(self.units):
+            if u["type"] != DIP or not u["moves_left"] or not goals:
+                continue
+            p = self.at(u)
+            if p[0] < 9:
+                continue
+            near = [q for q in goals if self.apart(p, q) <= 8]
+            if not near:
+                continue
+            q = min(near, key=lambda x: self.apart(p, x))
+            if self.apart(p, q) > 1:
+                self.travel(u, q)
+                u = self.unit(u["index"])
+            if u and self.apart(self.at(u), q) == 1 and u["moves_left"]:
+                city = self.foreign_city_at(q)
+                if city and self.act("incite", city=city["index"], unit=u["index"]).get("ok"):
+                    self.look()
+                    if self.city_at(q):
+                        goals.remove(q)
+
+    def economy(self, t):
+        ships = sum(u["type"] == SHIP for u in self.units)
+        for c in list(self.cities):
+            p = self.at(c)
+            imps = {i["id"] for i in c["improvements"]}
+            guards = len(self.here(p, 0))
+            if t < 25:
+                for k in (3, 7):
+                    if k in imps:
+                        self.act("sell", city=c["index"], improvement=k)
+                        break
+            if p in (TYRE, GAZA, SARDIS, MEMPHIS, ANCYRA) and 8 not in imps:
+                self.rush(c, 8, 0, True)
+            elif p == PELLA:
+                self.rush(c, 3)
+            elif p in PORTS:
+                need = ships < 4 and len(self.group(p, GUN)) >= 2
+                self.rush(c, SHIP if need else GUN, 650 if t < 30 else 350)
+                ships += need
+            elif (p in (EPHESUS, MILETUS) and any(self.foreign_city_at(q) for q in (MILETUS, HAL))
+                  or p == SARDIS and self.foreign_city_at(ANCYRA)
+                  or p == TYRE and self.foreign_city_at(GAZA) and guards >= 4):
+                if not any(u["type"] == DIP and self.apart(self.at(u), p) <= 5 for u in self.units):
+                    self.rush(c, DIP, 500)
+                else:
+                    self.rush(c, GUN)
+            else:
+                self.rush(c, GUN if guards % 3 else 3, 0 if guards < 4 else 550)
+
+    def sail(self, t):
+        target = next((p for p in BEACH if self.foreign_city_at(p)), None)
+        ships = [u for u in self.units if u["type"] == SHIP]
+        for u in ships:
+            i, p = u["index"], self.at(u)
+            mission = self.sailing.get(u["id"])
+            if mission:
+                sea, land = BEACH[mission]
+                if self.apart(p, land) == 1:
+                    continue
+                self.travel(u, sea)
+                continue
+            if not target:
+                continue
+            if p in PORTS and u["moves_left"]:
+                guns = [g for g in self.group(p, GUN, HORSE) if g["moves_left"]]
+                if len(guns) >= 2 and len(self.here(p, 0)) >= 4:
+                    for g in guns[:2]:
+                        self.act("sentry", unit=g["index"])
+                    self.sailing[u["id"]] = target
+                    self.travel(u, BEACH[target][0])
+                    continue
+            ports = [q for q in PORTS if self.city_at(q)]
+            dest = max(ports, key=lambda q: min(4, len(self.group(q, GUN, HORSE))) * 5
+                       - self.apart(p, q) - 5 * len(self.group(q, SHIP)))
+            if p not in ports or len(self.group(dest, GUN)) >= 2:
+                self.travel(u, dest)
+        for goal, (sea, land) in BEACH.items():
+            ready = [u for u in self.units if u["type"] == SHIP and self.sailing.get(u["id"]) == goal
+                     and self.apart(self.at(u), land) == 1]
+            cargo = [g for p in {self.at(u) for u in ready} for g in self.group(p, GUN, HORSE)]
+            if len(cargo) >= 5 or self.city_at(goal) or t >= 138:
+                for g in cargo:
+                    if self.travel(g, land, True):
+                        self.jobs[g["id"]] = goal
+                for u in ready:
+                    if not self.group(self.at(u), GUN, HORSE):
+                        self.sailing.pop(u["id"], None)
+        for u in list(self.units):
+            q = self.jobs.get(u["id"])
+            if not q or not u["moves_left"]:
+                continue
+            p = self.at(u)
+            if q == PELUSIUM and self.city_at(q) and self.foreign_city_at(MEMPHIS):
+                q = self.jobs[u["id"]] = MEMPHIS
+            if p != q:
+                if self.apart(p, q) == 1:
+                    self.travel(u, q, True)
+                elif q == MEMPHIS:
+                    self.travel(u, (15, 55))
+
+    def turn(self):
+        t = self.state["turn"]
+        now = {c["name"] for c in self.cities}
+        if now != self.last:
+            self.began.setdefault("cities", []).append([t, sorted(now-self.last), sorted(self.last-now)])
+            self.last = now
+        if t <= 6:
+            return super().turn()
+        if t % 10 == 0:
+            self.note(str((t, self.state["civ"]["gold"], [(u['index'],self.at(u), len(self.here(self.at(u),0)), self.sailing.get(u['id'])) for u in self.units if u['type']==SHIP], [(p,len(self.group(p,GUN))) for p in PORTS])))
+        self.envoys()
+        self.sail(t)
+        self.economy(t)
+
+
+PLAYER = Convoy

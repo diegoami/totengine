@@ -5,6 +5,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+## [0.31.0] — Scenarios play as they are meant to — 2026-12-30
+
 ### Added
 
 - **Lead a scenario under your own name**: before a scenario begins you choose your leader's name and whether a man or a woman, as in the original; the ruler's title goes with it, and the reports name both.
@@ -97,6 +99,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **New games on a small or a large world have the original's pace**: years, price of advances, caravans and score go by the size of the world. Barbarians who land later bring Pikemen, Musketeers and their successors. Communism's palace distance is the original's.
 - **Units lost in battle count in the score**, as in the original, and the Defense Minister tells them by type. An older game that is loaded again shows the new score.
 - In games on all maps the original's AI (experimental) no longer airlifts units to another map; its cities fetch them by their Transporters, as in the original.
 - **Kyokujitsu goes through its fourteen parts by itself**, on all four maps, and has its own pictures; it was shown with those of the science-fiction game. The start box says what its first part asks for.

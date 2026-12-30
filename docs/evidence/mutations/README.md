@@ -547,6 +547,8 @@ when a later fix added breakages.
 | `odd-rules-parts.json` | `crates/engine/src/file_sets.rs` | `odd_rules_of` | 1 |
 | `scenario-difficulty.json` | `crates/engine/src/human.rs` | `difficulty_tests` | 8 |
 | `scenario-leader.json` | `crates/engine/src/human.rs` | `difficulty_tests` | 6 |
+| `new-game-as-original.json` | `crates/engine/src/newgame.rs` | `original` | 5 |
+| `new-game-as-original-asked.json` | `crates/engine/src/player.rs` | `a_generated_game_begins` | 2 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

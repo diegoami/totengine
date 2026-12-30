@@ -12,7 +12,7 @@ The owner's survey of 196 scenarios counted `unported` with `original-units-1` i
 
 After it all four count 0. New games whose Rules have one of the cases ask for the correction; all others keep their checksums, and older saves and recordings play as before.
 
-**Row 17, communism's palace distance.** The Rules that come with the game say 0, and the original reads 1. The correction keeps that bound too, but a game does not ask for it on account of this row alone, or every game would. The difference is 3 in 140 of a communist city's trade and shields, rounded down: nothing below 47.
+**Row 17, communism's palace distance.** The Rules that come with the game say 0, and the original reads 1. The correction keeps that bound too, but a game does not ask for it on account of this row alone, or every game would. The difference is 3 in 140 of a communist city's trade and shields, rounded down: nothing below 47. New generated games have it by another correction (`new-game-as-original.md`).
 
 **Other rows that change play** where files are out of bounds: 30 rows of food in Napoleon I and Vietnam are 20; the riot factor 8 in El Aurens is 10; 10 free units under Fundamentalism in most of the older scenarios are 8. The tech paradigm of a scenario comes from its file, not from this row.
 

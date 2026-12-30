@@ -4058,6 +4058,53 @@ fn a_new_game_reads_the_resources_of_sixteen_grounds() {
     }
 }
 
+/// The size of the world sets the pace of a generated game, barbarians land later with gunpowder, and communism counts a
+/// palace distance of 1 where the Rules say 0 (`crate::newgame::AS_ORIGINAL`); a save has it again, a scenario does not ask.
+#[test]
+fn a_generated_game_begins_as_the_originals_do() {
+    use crate::newgame::AS_ORIGINAL;
+    let policy = crate::campaign::AiPolicy::AiV1;
+    let nought = || {
+        let mut rules = rules();
+        crate::odd_rules::keep_bounds(&mut rules);
+        rules.set_cosmic_row(16, 0);
+        rules
+    };
+    let start = |width, height| {
+        let mut config = config();
+        (config.world.width, config.world.height) = (width, height);
+        HumanSession::generated_with_policy(config, nought(), 1, policy).unwrap()
+    };
+    let state = |s: &HumanSession| {
+        let world = &s.game.world;
+        (
+            world.research_settings.flags,
+            world.game_flags,
+            s.game.rules.cosmic_row(16),
+        )
+    };
+    for (width, height, flags) in [(80, 50, 8), (100, 80, 0), (150, 120, 4)] {
+        let mut s = start(width, height);
+        assert_eq!(state(&s), (0, 0x10, Some(0)));
+        s.ask_corrections().unwrap();
+        assert_eq!(state(&s), (flags, 0x11, Some(1)));
+        assert_ne!(s.corrections_in_force() & AS_ORIGINAL, 0);
+        let text = s.checkpoint("x");
+        let loaded = HumanSession::restore_with(nought(), "x", &text, None).unwrap();
+        assert_eq!(state(&loaded), state(&s));
+        assert_eq!(loaded.checkpoint("x"), text);
+    }
+    let mut s = start(80, 50);
+    s.ask_corrections_but(AS_ORIGINAL).unwrap();
+    assert_eq!(state(&s), (0, 0x10, Some(0)));
+    let save = crate::tests_support::rail_loop_save((23, 7), (40, 32), false);
+    let mut s = HumanSession::scenario("test.sav", &save, nought(), None, 1, policy, 9).unwrap();
+    let before = state(&s);
+    s.ask_corrections().unwrap();
+    assert_eq!(state(&s), before);
+    assert_eq!(s.corrections_in_force() & AS_ORIGINAL, 0);
+}
+
 /// The scenario Mafia has a 0 for the road steps to a move, which the original reads as 1. A new game has it so, the units'
 /// moves with it, after a save too; one that began before goes on in threes.
 #[test]
@@ -4208,7 +4255,7 @@ fn a_remark_of_the_file_is_no_unit() {
         if asks {
             s = HumanSession::generated(config(), with_remark(), 1).unwrap();
             s.ask_corrections().unwrap();
-            assert!(s.checkpoint("x").contains(" corrections 48321921052\n"));
+            assert!(s.checkpoint("x").contains(" corrections 117041397788\n"));
             while s.view().phase == Phase::Opponents {
                 s.advance(256);
             }

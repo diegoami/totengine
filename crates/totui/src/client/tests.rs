@@ -11278,13 +11278,16 @@ mod endings {
     fn the_year_2000_warns_and_2020_ends_the_game() {
         let f = Fixture::new();
         let mut c = game(&f);
+        let mut flags = 0;
+        edit_world(&mut c, |w| flags = w.research_settings.flags);
+        assert_eq!(flags, 8, "a small world");
         let turn_of = |c: &Client, year| {
             let mut found = None;
             let session = &c.loaded.as_ref().unwrap().session;
             let v = session.view();
             let difficulty = session.score_names().2;
             for t in 1..2000i16 {
-                let y = engine::calendar::year(t, difficulty, 0, Default::default());
+                let y = engine::calendar::year(t, difficulty, flags, Default::default());
                 if y == year {
                     found = Some(t);
                     break;

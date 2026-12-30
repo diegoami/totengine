@@ -1267,3 +1267,27 @@ Stock 97b819a0, side 2, original-units-1 in six seats. Same separate Babylon cop
 | 285–292 | Lost Agade, Kish, two more units near Kish. Killed four besiegers at Hattusas and Assyrian chariot outside Adab. Bought five veterans. |
 | 293–297 | Defeated Kish troops but site gone. Killed northern ladder and four more defenders. Sent ten veterans in two groups toward 145,53. Cyrus appeared T294. He killed five in three attacks and a Chariot III killed the other five together at 136,56. Last confirmed board still held four capitals. |
 | 297 interrupted | Attacked twice at Hattusas and bought units at Tutub and Sabaritu. Proposal 1 in talks with Persia was unavailable. The prompt hung on the next end turn and could not answer a separate status request. Stopped the blocked engine to flush the recorder, which reports unfinished T297. No reload or continuation. Peak 4/7, no win. See 20022-t261.orders and 20022-interrupted.orders. |
+
+## 20023 · Babylon · Prince and Roving Bands
+
+97b819a0, original-units-1, no reload. See 20023-raw.orders for individual orders.
+
+| Turn | Play and consequences |
+|---|---|
+| 2–31 | 60% science. Escorted 4 with 5, Kish T4. Alphabet, Pottery, Domestication, Warrior Code. Switched Ur to farmers T17. |
+| 32–55 | Sent 29 and 107 with 58 and 101. Nippur and Uruk T34. Horse Training, Ceremonial Burial, Writing, Copper Age. |
+| 56–81 | Bought guards, sent four farmers and escorts. Babylon, Eridu, Larsa, Lagash T66. Code of Laws then Monarchy. No towers this time. |
+| 82–98 | Monarchy T84, science 70%. Nina, Sippar and Eshnunna. Leather Armor then default Star Observations. Built spears, founded five more towns T98. |
+| 99–119 | Bought spear in empty Adab. Sickle Sword, Use of Tin, Bronze Age, Ranged Fire Tactics then Plow. Eight more farmers ordered. |
+| 120–133 | Thilabus, Haridu, Mari, then Ellipi and Akkad. Lost two spears and farmer at 146,68 and Borsippa. Research answer 87 rejected after Bronze Weapons. Default Food Surplus. Repeated current rates to resync as in issue 983. |
+| 134–150 | Lost Thilabus, skirmisher, farmer and spear. Founded Shuruppak. Bought its guard and finished barracks in nineteen cities. Horseback Riding then Improved Harness. Stored shields in Colossus. |
+| 151–167 | Founded Agade, Larak and Zariqum too early with guards out of place. All three razed, then Ellipi. Ransom prompts consumed research replies, got Class Structure and Fishing. Persia paid 1000 for ceasefire and peace. |
+| 168–184 | Lost Haridu and Sippar. 164 and 51 beat warriors. Hammurabi killed raiders at Sippar site. Started Spoked Wheels T175. |
+| 185–197 | Metal Axle then Civil Service. Egyptian swordsmen took Shuruppak and Tutul. Killed swordsmen. Lost Eshnunna and two chariots and spear in Eridu. Hero cleared raider stack. |
+| 198–219 | Lost Akkad. Izibia and Zamua founded. Lost Zamua despite 164, another farmer, Sabaritu and an Adab guard. Empire then Chariot Tactics. |
+| 220–233 | Bought walls at Eridu and Tutub. Lost Adab and 261. Changed eleven cities to Chariot IV T232, bought four. Killed ladder. |
+| 234–245 | Ramesses killed four veterans, skirmisher and Chariot III. Lost Izibia and Eridu, Egypt gained our best military tech. Peace brought 200. Barbarians killed two veterans, spear and Chariot II north of Tutub. Bought three veterans. |
+| 246–258 | Assyria paid 600 for peace. Bought four more. Cleared two farmers en route to Memphis. Hero killed Egyptian Chariot IV. 340 beat infantry. Took Bubastis after killing three defenders. |
+| 259–264 | Egyptian Chariot IV killed three veterans in one attack and retook Bubastis. Lost 139 and 154 to Nineveh. Hammurabi killed two then died. Nippur fell. Recovered it T263. Killed six blockers near Nineveh, lost three veterans to palace guard. 399 killed guard with no moves left. Ramesses killed 399 and Nineveh fell to another side. |
+| 265–276 | Lost Nippur again, then 281 and 28, Babylon, Tutub and Larsa. 300 and 351 killed three Egyptian Chariot IVs, recovered Larsa. |
+| 277–291 | Temporarily recovered Babylon. Lost it, Nina, Larsa, Kish, Uruk and Mari, palace guard, envoy, farmers and cavalry. Fortified 222 at Ur. Lost Lagash two turns before reinforcements could help. Ramesses killed 222 and took Ur. **Defeat T291, 0/7.** |

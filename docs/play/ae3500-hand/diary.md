@@ -1,5 +1,42 @@
 # Ancient Empires 3500 BC by hand
 
+[Winning game](#attempt-30--babylonians-20030) · [turn ledger](turns-20030.md) · [ten points](strategy.md) · [replay](judged.md)
+
+The first 13 starts used Deity and Raging Hordes. From 20014 onward I used separate Prince and Roving Bands copies. All 30 starts used engine `97b819a0`. There were 26 losses, three interrupted games and one win. The individual records distinguish an early game over from a scored deadline. Only the winning game has been verified by replay.
+
+| Seed and orders | Side | Turn | Outcome |
+| --- | --- | ---: | --- |
+| [20001](20001-raw.orders) | Assyrians | 343 | Early game over |
+| [20002](20002-raw.orders) | Persians | 276 | Early game over |
+| [20003](20003-interrupted.orders) | Assyrians | 18 | Interrupted |
+| [20004](20004-raw.orders) | Assyrians | 302 | Early game over |
+| [20005](20005-raw.orders) | Egyptians | 352 | Decisive Defeat 1/7 |
+| [20006](20006-raw.orders) | Hittites | 352 | Decisive Defeat 1/7 |
+| [20007](20007-raw.orders) | Babylonians | 352 | Decisive Defeat 1/7 |
+| [20008](20008-raw.orders) | Persians | 181 | Early game over |
+| [20009](20009-raw.orders) | Greeks | 352 | Decisive Defeat 1/7 |
+| [20010](20010-raw.orders) | Assyrians | 319 | Early game over |
+| [20011](20011-raw.orders) | Babylonians | 299 | Early game over |
+| [20012](20012-raw.orders) | Egyptians | 352 | Decisive Defeat 1/7 |
+| [20013](20013-t281.orders) | Hittites | 281 | Interrupted |
+| [20014](20014-raw.orders) | Babylonians | 343 | Early game over |
+| [20015](20015-raw.orders) | Assyrians | 351 | Early game over |
+| [20016](20016-raw.orders) | Persians | 299 | Early game over |
+| [20017](20017-raw.orders) | Egyptians | 352 | Decisive Defeat 1/7 |
+| [20018](20018-raw.orders) | Babylonians | 308 | Early game over |
+| [20019](20019-raw.orders) | Babylonians | 352 | Decisive Defeat 1/7 |
+| [20020](20020-raw.orders) | Minoans | 352 | Decisive Defeat 1/7 |
+| [20021](20021-raw.orders) | Babylonians | 352 | Decisive Defeat 0/7 |
+| [20022](20022-interrupted.orders) | Babylonians | 297 | Interrupted |
+| [20023](20023-raw.orders) | Babylonians | 291 | Early game over |
+| [20024](20024-raw.orders) | Babylonians | 352 | Decisive Defeat 0/7 |
+| [20025](20025-raw.orders) | Babylonians | 324 | Early game over |
+| [20026](20026-raw.orders) | Babylonians | 352 | Decisive Defeat 1/7 |
+| [20027](20027-raw.orders) | Hittites | 313 | Early game over |
+| [20028](20028-raw.orders) | Babylonians | 352 | Marginal Defeat 2/7 |
+| [20029](20029-raw.orders) | Babylonians | 352 | Decisive Defeat 1/6 |
+| [20030](20030-raw.orders) | Babylonians | 352 | Marginal Victory 5/7 |
+
 ## Attempt 1 — Assyrians, seed 20001
 
 Engine 97b819a0, stock hand.py through the private walkthrough recorder. Assyrian staged folder. The six other seats are original-units-1. The scenario starts with barbarian level 3. Five of seven capitals held at the deadline wins. No reloads. No event file consulted.
@@ -1343,7 +1380,7 @@ Stock 97b819a0, side 2, original-units-1 in six seats. Same separate Babylon cop
 | 300–318 | Lost 163, Nina defenders, western chariot 18, northern chariot and both hero and escort. Persia took Uruk, Adab, Babylon, Nina, Borsippa, Eridu, Tutul and Ur. Only Larsa left. |
 | 319–324 | 13 killed all three defenders of Ur but ran out of moves and died to infantry. Sent 109 toward Memphis. Lost Larsa and game T324. **Defeat 0/7.** |
 
-### 20026 · Babylonians · Prince and Roving Bands
+## 20026 · Babylonians · Prince and Roving Bands
 
 Separate copy, 97b819a0, original-units-1 in all other seats. [Raw hand orders](20026-raw.orders).
 
@@ -1487,3 +1524,46 @@ Stock 97b819a0, Prince and Roving Bands, six original-units-1 rivals. [Turn-by-t
 | 340–345 | Memphis lost two infantry. 163 rode out to 73,13, destroyed a chariot at 72,12 and returned. Sold Lagash walls. Bought infantry in Hattusas on 340, 342 and 345. 207 took over sorties at Nineveh after a guard fell. Ecbatana lost infantry on 344 and 345. |
 | 346–351 | Lost a Hattusas infantry and another Ecbatana infantry on 346. 163 cleared a ram and tower. Zariqum lost four infantry on 347–348. 511 killed two chariots there. Bought one final Hattusas infantry. Lost one there on 349 and a chariot at Ecbatana on 351. Cleared the last visible chariots near Nineveh and Ecbatana. |
 | 352 | Lost one infantry at Nineveh, one chariot at Ecbatana and one infantry at Hattusas. The second Hittite attack failed. All five capitals held. Marginal Victory, board 0c8fcf53b8b6a350. |
+
+## Program practice after the hand win
+
+I wrote `tools/player/ae_babylon.py` in this session after completing the ten points. The existing Assyrian experiment and the earlier trade and column trials are separate. The new player uses the common LandWar seat helpers. It chooses the next available research goal, matches farmers and guards by position, counts veterans by destination and attacks visible threats from cities.
+
+I tested an initial version on used seed 20030 at engine 97b819a0, Prince and Roving Bands. The result was a decisive defeat on turn 352, 1/7, board `f50bcb70166122e9`. It had four towns on 40, eight on 80, sixteen on 120, twenty-four on 140 and twenty-five on 180. It first took Nineveh on 207 and Memphis on 252. It peaked at three capitals. Over the whole run it assigned twelve units to Nineveh, thirty-nine to Memphis, twenty-two to Hattusas and none to Ecbatana. From 21 towns and 14 Chariot IVs on 280 it fell to nine towns and one IV on 340.
+
+Before judgement I changed the allocation to rotate armies after a quota of assignments, let trailing units reinforce a captured target, buy walls immediately after occupation and retain more threatened home defenders. The program was then frozen at `828d221b`. This practice game counts in no judged series.
+
+## Frozen program on fresh seeds
+
+The program won no games. Its best opening matched the hand game's scale of expansion. On 782403 it had 24 towns on turn 140 and 17 Chariot IVs on turn 200. It took Ecbatana and Memphis within two turns of each other, then spent another 81 turns getting Nineveh. By then the hand game had held all five for 49 turns.
+
+I counted assignments as a way to ration troops across targets. This turned out to be a poor measure of the pressure on Hattusas. In the [best run](program-782403.orders) there were 54 assignments to that front. The recorded orders include 74 destinations at (93,25), two at (72,20), none at (73,17) and none at the city (73,15). A destination does not prove that the unit arrived. Across all 24 games only 782415 recorded a direct move into (73,15). In the hand game I issued nine direct moves there on turn 237 alone. The program failed to concentrate a comparable attack. These orders alone cannot distinguish casualties from blocked movement along the route.
+
+Each row below records the first turn of ownership for foreign capitals and the largest number of towns and capitals held. A dash means no capture recorded. Early endings have no final score and count as losses.
+
+| Seed | Peak towns | Nineveh | Memphis | Hattusas | Ecbatana | Peak capitals | Final / 7 | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| 782401 | 4 | – | – | – | – | 1 | – | GameOver T342 |
+| 782402 | 10 | – | – | – | – | 1 | – | GameOver T317 |
+| 782403 | 27 | 290 | 209 | – | 207 | 4 | 4 | Stalemate T352 |
+| 782404 | 5 | – | – | – | – | 1 | 1 | Decisive Defeat T352 |
+| 782405 | 24 | – | 215 | – | – | 2 | 2 | Marginal Defeat T352 |
+| 782406 | 8 | – | – | – | – | 1 | 1 | Decisive Defeat T352 |
+| 782407 | 13 | 231 | – | – | – | 2 | 2 | Marginal Defeat T352 |
+| 782408 | 25 | – | 220 | – | 231 | 3 | 2 | Marginal Defeat T352 |
+| 782409 | 19 | 205 | – | – | – | 2 | – | GameOver T289 |
+| 782410 | 19 | – | – | – | – | 1 | 0 | Decisive Defeat T352 |
+| 782411 | 25 | – | 210 | – | 205 | 3 | 1 | Decisive Defeat T352 |
+| 782412 | 16 | – | – | – | – | 1 | 1 | Decisive Defeat T352 |
+| 782413 | 13 | – | – | – | – | 1 | 1 | Decisive Defeat T352 |
+| 782414 | 14 | – | – | – | – | 1 | 1 | Decisive Defeat T352 |
+| 782415 | 24 | – | 211 | – | 264 | 3 | 2 | Marginal Defeat T352 |
+| 782416 | 24 | 191 | 210 | – | – | 3 | 2 | Marginal Defeat T352 |
+| 782417 | 7 | – | – | – | – | 1 | 1 | Decisive Defeat T352 |
+| 782418 | 19 | – | – | – | 267 | 2 | 2 | Marginal Defeat T352 |
+| 782419 | 14 | – | 281 | – | – | 2 | 2 | Marginal Defeat T352 |
+| 782420 | 23 | 277 | – | – | – | 2 | 2 | Marginal Defeat T352 |
+| 782421 | 6 | – | – | – | – | 1 | 1 | Decisive Defeat T352 |
+| 782422 | 24 | – | 309 | – | – | 2 | 1 | Decisive Defeat T352 |
+| 782423 | 24 | – | – | – | 261 | 2 | 1 | Decisive Defeat T352 |
+| 782424 | 19 | – | 298 | – | 228 | 2 | 2 | Marginal Defeat T352 |

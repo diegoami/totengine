@@ -1291,3 +1291,33 @@ Stock 97b819a0, side 2, original-units-1 in six seats. Same separate Babylon cop
 | 259–264 | Egyptian Chariot IV killed three veterans in one attack and retook Bubastis. Lost 139 and 154 to Nineveh. Hammurabi killed two then died. Nippur fell. Recovered it T263. Killed six blockers near Nineveh, lost three veterans to palace guard. 399 killed guard with no moves left. Ramesses killed 399 and Nineveh fell to another side. |
 | 265–276 | Lost Nippur again, then 281 and 28, Babylon, Tutub and Larsa. 300 and 351 killed three Egyptian Chariot IVs, recovered Larsa. |
 | 277–291 | Temporarily recovered Babylon. Lost it, Nina, Larsa, Kish, Uruk and Mari, palace guard, envoy, farmers and cavalry. Fortified 222 at Ur. Lost Lagash two turns before reinforcements could help. Ramesses killed 222 and took Ur. **Defeat T291, 0/7.** |
+
+## 20024 · Babylon · Prince and Roving Bands
+
+97b819a0. Six original-units-1 rivals. Raw turn boundaries in 20024-raw.orders. No reload.
+
+| Turn | Play and consequences |
+|---|---|
+| 2–31 | 60% science. Escorted 4 with 5, Kish T4. Alphabet, Pottery, Domestication, Warrior Code. Ur to farmers T17. |
+| 32–55 | Sent 25 and 65 with 99 and 105. Nippur and Uruk T34. Horse Training, Ceremonial Burial, Writing, Copper Age. |
+| 56–81 | Bought guards. Babylon, Eridu, Larsa, Lagash at T65, fortified 122 at Larsa. Code of Laws then Monarchy. |
+| 82–100 | Revolted, installed Monarchy and set 70% science. Leather Armor then Sickle Sword, Use of Tin. Sent eight farmers out. Produced spears before founding. Seven towns T100. |
+| 101–115 | Sabaritu T103. Fortified two or three per town. Star Observations, Bronze Age and Ranged Fire Tactics. Ordered eleven walls, banked production in five interior towns. |
+| 116–143 | Bronze Weapons then Horseback Riding. Improved Harness rejected, missing Wheel. Default Plow and repeated current rates twice to resync. Lost spear at Borsippa. Bought eight walls and three barracks. Selected Wheel T142. |
+| 144–161 | Built barracks across frontier. 40% then 60% tax for upkeep. All 16 cities intact. Disbanded 99 for shields. |
+| 162–174 | Improved Harness then Spoked Wheels. Lost two spears and Eshnunna to desert raiders. Beat two warrior groups. Hammurabi survived on 2 HP and 250 recovered Eshnunna. |
+| 175–202 | Sent hero to guard Borsippa. Metal Axle, Civil Service and Empire. Traded off science against upkeep, Larsa rioted. |
+| 203–216 | Set 10% luxuries and moved 291 to Larsa. Chariot Tactics T215. Switched all towns to Chariot IV. Eight immediate veterans. |
+| 217–230 | Bought three more. Six veterans and hero north via 125,55, 355 farther west. Persia paid 400 and Assyria 850. Bought seven more veterans. Assyrian chariot killed all six and hero together on 123,51. |
+| 231–238 | 355 killed spears then died attacking palace guard. Diverted nine veterans via 141,59. Four consecutive wins and **358 occupied Ecbatana T238**. Bought barracks and kept five veterans there. |
+| 239–246 | Took Persian town at 139,41, sent four west. Assyrian 406 took Eshnunna, barbarians wiped out five veterans at 136,62. Killed 406 and retook Eshnunna T243. Lost 394, 395 and 324 to Nineveh palace guard T245. |
+| 247–258 | Lost 301, 228 and 346 plus two spears. Bought veteran at Ecbatana. Killed two swordsmen, ram, ladder and spears. Sent four chariots by 118,60. |
+| 259–269 | Cleared spears and briefly gained Ashur. Bypassed Hittite block by attacking. Sent nine west toward Egypt. Lost Sabaritu guard. |
+| 270–273 | Lost Ashur and veteran at Ecbatana. Killed three farmers near Nineveh and ram near capital. Lost 169, 134, 261 against palace guard. 203 won with 4 HP and **occupied Nineveh T273**. Bought guard. |
+| 274–279 | Bought walls and barracks at Nineveh. Lost 30 to ram. Beat attackers at all fronts. Western expedition went below Heliopolis. |
+| 280 | Killed farmer and ladder. Six veterans reached 57,87. Lost 228. Five wins then 352 killed last ship, **354 occupied Memphis**. Bought walls. Peak 4/7. |
+| 281–287 | 203 beat Hittite veteran and bought another. Lost 355, 452 near Egypt and 424 going north. Lost three relief units to one veteran, Nineveh to Hittites T284. Lost three at Ecbatana, killed three in reply and sold two barracks to buy another veteran. Persian chariots killed remaining three and took Ecbatana T287. |
+| 288–305 | Killed Ashurbanipal T303 but lost 314 and 439, six relief veterans to a siege tower at 127,59, one in Nina and Memphis garrison one by one. Adjusted workers for unrest in Memphis too late. Lost Memphis T305. |
+| 306–318 | Killed two Persian chariots and ram, bought four veterans. Lost Sippar, recovered it T309. Ordered different destinations but two routes converged at 145,69 and both died. Lost two more veterans, Sabaritu and Tutub. 62 killed Assyrian veteran, 471 and 470 killed Persian veteran and ram. |
+| 319–334 | Lost Sippar again, 471, 79 and 468. Recovered Sippar and Tutub T321. Lost 466, farmer, iron infantry, Nina, Tutub, Adab, Kish, palace guard. Recovered Nina T334, beat siege tower, infantry and chariot. |
+| 335–352 | Lost Lagash, Uruk, Tutul, farmers stacked near Ur, Larsa, Sippar, Borsippa and Nippur. Ordered last veterans to Ur too late. Lost Nina and Ur T343, Eridu and Babylon T348. **Deadline defeat, 0/7, peak 4/7.** |

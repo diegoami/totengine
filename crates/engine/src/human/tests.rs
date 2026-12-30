@@ -2340,6 +2340,7 @@ fn resumed_save_keeps_remembered_improvements_out_of_sight() {
         fingerprint: crate::player::fnv64(&save),
         seed: 9,
         all_maps: false,
+        difficulty: None,
     });
     let s = HumanSession::with_game(
         game,

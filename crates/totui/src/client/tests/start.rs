@@ -53,6 +53,9 @@ fn a_wrong_word_says_what_fits() {
         ("--watch=x|--seed=", "--seed needs a value"),
         ("--watch=x|--totpp=on", "off does not"),
         ("--totpp=off", "goes with --watch=FILE"),
+        ("--difficulty=3", "goes with --watch=FILE"),
+        ("--watch=x|--difficulty=6", "from 0, Chieftain, to 5"),
+        ("--replay=x|--difficulty=3", "does not go with --replay"),
         (
             "--replay=x|--totpp=off",
             "--totpp does not go with --replay",
@@ -122,6 +125,19 @@ fn it_is_the_game_of_the_start_box() {
     let mut c = client(scratch.path()).unwrap();
     start(&mut c, &format!("--watch={whole}|--seed=16")).unwrap();
     assert!(c.status.contains("the original's AI plays every civ") && c.status.contains("seed 16"));
+}
+
+#[test]
+fn a_level_can_be_asked_for() {
+    let scratch = tempfile::tempdir().unwrap();
+    for level in 0..=5 {
+        let Some(mut c) = client(scratch.path()) else {
+            return;
+        };
+        let line = format!("--watch={FILE}|--seed=1|--bots=builtin-1|--difficulty={level}");
+        start(&mut c, &line).unwrap();
+        assert_eq!(c.loaded.as_ref().unwrap().session.difficulty(), level);
+    }
 }
 
 #[test]

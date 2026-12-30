@@ -1,6 +1,6 @@
 """Plays a scenario's program straight through on many seeds and counts what came of it.
 
-judge.py MODULE SEEDS [OUT.jsonl] [--orders DIR] [--idle] [--log]     SEEDS as 1-8,20
+judge.py MODULE SEEDS [OUT.jsonl] [--orders DIR] [--difficulty 0..5] [--idle] [--log]     SEEDS as 1-8,20
 --idle only ends its turns: what the seat is worth without a player.
 """
 import importlib
@@ -23,13 +23,14 @@ def seeds(text):
 
 
 def game(job):
-    module, seed, orders, idle, log = job
+    module, seed, orders, level, idle, log = job
     began = time.time()
     m = importlib.import_module(module)
     lines = []
     out = {"seed": seed}
     try:
-        p = m.PLAYER(m.SCENARIO, m.CIV, seed, log=lines.append if log else None)
+        more = {} if level is None else {"difficulty": level}
+        p = m.PLAYER(m.SCENARIO, m.CIV, seed, log=lines.append if log else None, **more)
         if idle:
             while not p.over:
                 p.end_turn()
@@ -52,13 +53,17 @@ def game(job):
 
 def main():
     words = [a for a in sys.argv[1:] if not a.startswith("--")]
-    orders = None
+    orders = level = None
     if "--orders" in sys.argv:
         orders = sys.argv[sys.argv.index("--orders") + 1]
         words.remove(orders)
         os.makedirs(orders, exist_ok=True)
+    if "--difficulty" in sys.argv:
+        level = sys.argv[sys.argv.index("--difficulty") + 1]
+        words.remove(level)
+        level = int(level)
     idle, log = "--idle" in sys.argv, "--log" in sys.argv
-    jobs = [(words[0], s, orders, idle, log) for s in seeds(words[1])]
+    jobs = [(words[0], s, orders, level, idle, log) for s in seeds(words[1])]
     results = []
     with ProcessPoolExecutor(int(os.environ.get("JOBS", os.cpu_count() or 1))) as pool:
         for out, lines in pool.map(game, jobs):

@@ -30,11 +30,7 @@ pub fn begin(
         rules: resources.rules.clone(),
         events: files.event_engine(),
     };
-    let mut s = if files.all_maps {
-        HumanSession::scenario_on_all_maps(input, civ, policy, seed, identity)?
-    } else {
-        HumanSession::scenario_initialized_current(input, civ, policy, seed, identity)?
-    };
+    let mut s = HumanSession::scenario_begun(input, civ, policy, seed, identity, files.start())?;
     // First, for an event of the opening turn may need one.
     s.ask_corrections_but(files.unwanted())?;
     // The events of the turn the scenario begins on, as in the original.
@@ -406,6 +402,8 @@ pub struct Recorded {
     /// The corrections it was played by, if the file names them ([`HumanSession::corrections_in_force`]): a later build asks
     /// for no others.
     pub corrections: Option<u64>,
+    /// The level it was played at, if the file names it: the scenario's own or the one chosen instead.
+    pub difficulty: Option<u8>,
     /// The orders, and apart from them the answers: the file has an answer before the order that brought the question.
     orders: VecDeque<Value>,
     answers: VecDeque<Value>,
@@ -472,6 +470,13 @@ impl Recorded {
                 Some(number.ok_or("its corrections are no number")?)
             }
         };
+        let difficulty = match &v["difficulty"] {
+            Value::Null => None,
+            level => {
+                let level = level.as_u64().and_then(|d| u8::try_from(d).ok());
+                Some(level.ok_or("its difficulty is no level")?)
+            }
+        };
         Ok(Self {
             scenario: word("scenario")?,
             civ: civ.ok_or("its civilization is not one from 1 to 7")?,
@@ -480,6 +485,7 @@ impl Recorded {
             board,
             commit,
             corrections,
+            difficulty,
             orders,
             answers,
             given: 0,
@@ -562,5 +568,21 @@ mod tests {
         }
         assert!(code(serde_json::json!({"code": 70_000})).is_err());
         assert!(code(serde_json::json!({})).is_err());
+    }
+
+    #[test]
+    fn a_record_names_its_level() {
+        let record = |level: Value| {
+            let game = serde_json::json!({
+                "scenario": "a.scn", "civ": 1, "seed": 2, "policy": "builtin-1", "orders": [],
+                "difficulty": level,
+            });
+            Recorded::parse(&game.to_string()).map(|r| r.difficulty)
+        };
+        assert_eq!(record(4.into()), Ok(Some(4)));
+        assert_eq!(record(Value::Null), Ok(None), "older files name none");
+        for wrong in [Value::from("hard"), (-1).into(), 300.into(), 1.5.into()] {
+            assert!(record(wrong.clone()).is_err(), "{wrong}");
+        }
     }
 }

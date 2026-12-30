@@ -27,6 +27,12 @@ pub(super) struct ScenarioChoice {
     /// The levels the author made files for, and the one chosen.
     pub levels: Vec<&'static str>,
     pub level: usize,
+    /// The level of the file, for a scenario; a save goes on at its own and is not asked. And the one the person has
+    /// chosen instead.
+    pub filed_difficulty: Option<u8>,
+    pub difficulty: Option<u8>,
+    /// The levels by name, in the installation's words.
+    pub difficulties: Vec<String>,
     /// How many files a new game may begin from and how many files of events it may have, by lot; and which the person has
     /// chosen instead.
     pub starts: usize,
@@ -386,6 +392,10 @@ impl Client {
                 })
                 .collect(),
             levels: files.levels,
+            filed_difficulty: engine::scenario::is_scenario_file(&sav)
+                .then_some(sav.difficulty.min(5)),
+            difficulty: None,
+            difficulties: brief::difficulty_words(home, &files.path),
             starts,
             start: None,
             lots,
@@ -435,6 +445,7 @@ impl Client {
             resources.on_all_maps_of(home, &mut files)?;
         }
         files.totpp_rules = choice.totpp_rules;
+        files.difficulty = choice.difficulty;
         let identity = resources.scenario_identity();
         Ok((resources, files, identity))
     }
@@ -468,7 +479,7 @@ impl Client {
                 format!(", against the original's AI{several}")
             } else {
                 String::new()
-            },
+            } + &choice.chosen_difficulty(),
             match choice.manual.is_empty() {
                 true => "About this scenario",
                 false => "About this scenario and Read Me",
@@ -518,6 +529,7 @@ impl Client {
                     own.on_all_maps_of(home, &mut start)?;
                 }
                 start.totpp_rules = choice.totpp_rules;
+                start.difficulty = choice.difficulty;
                 (resources, files) = (own, start);
             }
             let name = path.rsplit('/').next().unwrap_or(&path);

@@ -1,6 +1,6 @@
 """The other end of the seat (crates/totui/examples/seat.rs): a player's program, or a person at a prompt.
 
-As a library: `Seat(scenario, civ, seed)` starts the engine, `act(action, ...)` gives an order and returns its result,
+As a library: `Seat(scenario, civ, seed)` starts the engine (`difficulty=0..5` for another level than the file's), `act(action, ...)` gives an order and returns its result,
 and `Seat.state` is what the seat sees now. `on_question` answers what the game asks.
 
 A person's prompt on top of it is `hand.py`. Orders accepted since the start stand in `Seat.orders`; `replay` gives
@@ -20,11 +20,12 @@ class Over(Exception):
 
 
 class Seat:
-    def __init__(self, scenario, civ, seed, policy="original-units-1", program=None, corrections=None):
+    def __init__(self, scenario, civ, seed, policy="original-units-1", program=None, corrections=None, difficulty=None):
         program = program or os.environ.get("SEAT", f"{ROOT}/target/release/examples/seat")
         self.start = {"scenario": scenario, "civ": civ, "seed": seed, "policy": policy}
         self.pipe = subprocess.Popen([program, scenario, str(civ), str(seed), policy]
-                                     + ([] if corrections is None else [f"corrections={corrections}"]),
+                                     + ([] if corrections is None else [f"corrections={corrections}"])
+                                     + ([] if difficulty is None else [f"difficulty={difficulty}"]),
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.civ, self.orders, self.messages, self.over = civ, [], [], None
         self.state, self.squares = None, {}
@@ -193,7 +194,8 @@ def replay(path, show=None):
         def on_question(self, q):
             return next(answers)
 
-    seat = Again(game["scenario"], game["civ"], game["seed"], game["policy"], corrections=game.get("corrections"))
+    seat = Again(game["scenario"], game["civ"], game["seed"], game["policy"], corrections=game.get("corrections"),
+                 difficulty=game.get("difficulty"))
     for o in orders:
         if "action" not in o:
             continue

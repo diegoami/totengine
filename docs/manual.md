@@ -754,7 +754,10 @@ during a game — lists the `.scn` and `.sav` files in your installation
 and opens a box before anything starts. First stands what the scenario is called and what its author tells
 about it, as in the original: the words come from the text file beside the scenario. **… more** shows the rest of a
 long text. The author's title picture stands beside them, if there is one; **Larger** shows it large. What you must know before you begin stands in orange below it. Choose your side at **You play**, then
-**Begin** (Enter). **Options** has the author's levels, the maps, ToTPP's rules and the opponents, as far as the
+**Begin** (Enter). **Difficulty** stands beside it with the level the author made the scenario for; a click, or Tab
+and Enter, takes the next one, from Chieftain to Deity, for playing and for watching. A saved game goes on at its own
+level and has no such choice. Some authors also made files of their own for harder or easier games: these are **Its
+author's level** among the options, and either choice leaves the other as it is. **Options** has the author's levels, the maps, ToTPP's rules and the opponents, as far as the
 scenario has such choices; **What is different here** says what is not as in the original. During the game
 **Game > About This Scenario** shows the author's words again.
 

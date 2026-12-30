@@ -253,7 +253,7 @@ impl ScenarioChoice {
     fn options_said(&self, room: f64) -> String {
         let mut parts = Vec::new();
         if let Some(level) = self.levels.get(self.level) {
-            parts.push(format!("level {level}"));
+            parts.push(format!("author's: {level}"));
         }
         for (what, chosen) in [("start", self.start), ("events", self.lot)] {
             parts.extend(chosen.map(|n| format!("{what} {}", n + 1)));
@@ -273,6 +273,42 @@ impl ScenarioChoice {
             parts.insert(place, format!("ToTPP rules {mode}"));
         }
         that_fit("Options", &parts, style::TYPE_SMALL, room)
+    }
+
+    /// The next level; after the last the first again.
+    pub(super) fn harder(&mut self) {
+        let Some(filed) = self.filed_difficulty else {
+            return;
+        };
+        let next = (self.difficulty.unwrap_or(filed) + 1) % 6;
+        self.difficulty = Some(next).filter(|&d| d != filed);
+    }
+
+    /// The name of the level the game will have.
+    pub(super) fn difficulty_now(&self) -> Option<&str> {
+        let level = self.difficulty.or(self.filed_difficulty)?;
+        let name = self.difficulties.get(usize::from(level));
+        name.map(String::as_str)
+    }
+
+    /// The level in the words of the status line, where it is not the author's.
+    pub(super) fn chosen_difficulty(&self) -> String {
+        let chosen = self.difficulty.and_then(|_| self.difficulty_now());
+        chosen.map_or_else(String::new, |d| format!(", difficulty {d}"))
+    }
+
+    /// The button for it, on the first page.
+    fn difficulty_said(&self) -> Option<String> {
+        let filed = self.filed_difficulty?;
+        let name = |d: u8| self.difficulties.get(usize::from(d)).map_or("", |n| n);
+        Some(match self.difficulty {
+            None => format!("Difficulty: {} (as the author made it) ▸", name(filed)),
+            Some(d) => format!(
+                "Difficulty: {} (the author's is {}) ▸",
+                name(d),
+                name(filed)
+            ),
+        })
     }
 
     /// Left and width of the box.
@@ -496,6 +532,30 @@ pub(super) fn introduction(
     found
 }
 
+/// The levels by name: the scenario's own words, else the installation's (`@DIFFICULTY` in `Game.txt`), else ours. What
+/// stands behind a name in brackets, the easiest and the toughest, is left out.
+pub(super) fn difficulty_words(home: &Path, path: &str) -> Vec<String> {
+    let own = path.rsplit_once('/').map(|(folder, _)| folder);
+    let mut folders = own.into_iter().chain(["Original", ""]);
+    let found = folders.find_map(|folder| {
+        let file = crate::resources::file_in(&home.join(folder), "Game.txt")?;
+        let bytes = std::fs::read(file).ok()?;
+        let found = super::ending::game_box(&tot_kit::latin1(&bytes), "DIFFICULTY")?;
+        let names = match found.options.is_empty() {
+            true => found.text,
+            false => found.options,
+        };
+        (names.len() == 6).then_some(names)
+    });
+    let ours = || super::setup::DIFFICULTIES.map(String::from).to_vec();
+    let names = found.unwrap_or_else(ours).into_iter();
+    let bare = |n: String| match n.split_once(" (") {
+        Some((name, _)) if !name.is_empty() => name.to_string(),
+        _ => n,
+    };
+    names.map(bare).collect()
+}
+
 fn centred_x(left: f64, line: &str, size: u32) -> f64 {
     left + ((ROOM - style::letters_width(line, size)) / 2.).max(0.)
 }
@@ -573,6 +633,11 @@ impl Client {
                     let y = TOP + front.shown as f64 * WORDS - 1.;
                     let label = "… more".into();
                     add(left + ROOM - 90., y, 90., 24., label, page(Page::Words(0)));
+                }
+                if let Some(label) = choice.difficulty_said() {
+                    let wide = 370.;
+                    let (x, y) = (left + ROOM - wide, front.civs - 31.);
+                    add(x, y, wide, 26., label, Action::NextDifficulty);
                 }
                 for (i, c) in choice.preflight.civs.iter().enumerate() {
                     let (col, row) = (i % 4, i / 4);
@@ -699,10 +764,17 @@ impl Client {
         let mut out = Vec::new();
         if let Some(level) = choice.levels.get(choice.level) {
             out.push((
-                format!("Level: {level} ▸"),
-                "How hard its author made it. A click takes the next level.".into(),
+                format!("Its author's level: {level} ▸"),
+                "How hard its author made it: which of the author's own files it uses. It leaves the difficulty below as it is.".into(),
                 Action::AuthorLevel,
             ));
+            if let Some(d) = choice.difficulty_now() {
+                out.push((
+                    format!("Difficulty: {d} ▸"),
+                    "The game's own level, as on the first page: content citizens, food, barbarians. It changes no file of the author's.".into(),
+                    Action::NextDifficulty,
+                ));
+            }
         }
         let lots = [
             (

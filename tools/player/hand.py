@@ -294,8 +294,11 @@ class Prompt(Macedon):
         return "\n".join(out) + "\n"
 
 
-def serve(path, scenario, civ, seed, policy="original-units-1"):
-    seat = Prompt(scenario, int(civ), int(seed), policy=policy)
+def serve(path, scenario, civ, seed, *more):
+    """`more`: the policy of the others, and difficulty=0..5 for another level than the file's."""
+    level = [int(w.split("=")[1]) for w in more if w.startswith("difficulty=")]
+    policy = [w for w in more if not w.startswith("difficulty=")] or ["original-units-1"]
+    seat = Prompt(scenario, int(civ), int(seed), policy=policy[0], difficulty=level[0] if level else None)
     if os.path.exists(path):
         os.unlink(path)
     server = socket.socket(socket.AF_UNIX)

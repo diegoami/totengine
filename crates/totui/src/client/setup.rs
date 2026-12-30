@@ -81,6 +81,16 @@ pub(super) struct Wizard {
     pub(super) style: u8,
 }
 
+/// The levels where the installation has no words for them.
+pub(super) const DIFFICULTIES: [&str; 6] = [
+    "Chieftain (easiest)",
+    "Warlord",
+    "Prince",
+    "King",
+    "Emperor",
+    "Deity (toughest)",
+];
+
 impl Wizard {
     pub(super) fn step(&self) -> Step {
         self.steps[self.at]
@@ -161,18 +171,9 @@ impl Wizard {
                 "Customize: Age",
                 &["3 billion years", "4 billion years", "5 billion years"],
             ),
-            Step::Difficulty => self.wording(
-                "DIFFICULTY",
-                "Select Difficulty Level",
-                &[
-                    "Chieftain (easiest)",
-                    "Warlord",
-                    "Prince",
-                    "King",
-                    "Emperor",
-                    "Deity (toughest)",
-                ],
-            ),
+            Step::Difficulty => {
+                self.wording("DIFFICULTY", "Select Difficulty Level", &DIFFICULTIES)
+            }
             Step::Competition => {
                 let (title, mut rows) = self.wording(
                     "ENEMIES",

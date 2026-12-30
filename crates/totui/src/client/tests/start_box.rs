@@ -417,3 +417,120 @@ fn quotation_marks_of_windows_are_shown() {
     };
     assert_eq!(text, "“impassable” – é");
 }
+
+fn labels(c: &Client) -> Vec<String> {
+    c.buttons().into_iter().map(|b| b.label).collect()
+}
+
+/// The level stands on the first page, the author's beforehand; a click takes the next, by hand or by key, and the game
+/// begins at it.
+#[test]
+fn the_difficulty_is_chosen_on_the_first_page() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), HANNIBAL) else {
+        return;
+    };
+    let filed = choice(&c).filed_difficulty.unwrap();
+    let names = choice(&c).difficulties.clone();
+    let name = |d: u8| names[usize::from(d % 6)].clone();
+    assert_eq!((name(0).as_str(), name(5).as_str()), ("Chieftain", "Deity"));
+    let as_made = format!("Difficulty: {} (as the author made it) ▸", name(filed));
+    assert!(labels(&c).contains(&as_made), "{:?}", labels(&c));
+    assert_room(&c, "difficulty");
+    for step in 1..6 {
+        button(&mut c, "Difficulty: ");
+        assert_eq!(choice(&c).difficulty, Some((filed + step) % 6));
+        let (now, his) = (name(filed + step), name(filed));
+        let label = format!("Difficulty: {now} (the author's is {his}) ▸");
+        assert!(labels(&c).contains(&label), "{:?}", labels(&c));
+        assert_room(&c, "another difficulty");
+    }
+    button(&mut c, "Difficulty: ");
+    assert_eq!(choice(&c).difficulty, None, "once round");
+    // By the keyboard.
+    while !matches!(c.buttons()[c.focus_button].action, Action::NextDifficulty) {
+        key(&mut c, "Tab");
+    }
+    key(&mut c, "Enter");
+    let chosen = (filed + 1) % 6;
+    // The author's own levels are other files; both stand side by side and say what they are.
+    c.start_box_page(Page::Options);
+    let said = labels(&c).join("|");
+    assert!(said.contains("Its author's level: "), "{said}");
+    let own = format!("Difficulty: {} ▸", name(chosen));
+    assert!(said.contains(&own), "{said}");
+    assert!(says(&c, "How hard its author made it") && says(&c, "The game's own level"));
+    assert_room(&c, "levels");
+    let level = choice(&c).level;
+    button(&mut c, "Its author's level: ");
+    assert_ne!(choice(&c).level, level);
+    assert_eq!(choice(&c).difficulty, Some(chosen));
+    c.start_box_page(Page::Front);
+    button(&mut c, "Begin");
+    let session = &c.loaded.as_ref().unwrap().session;
+    assert_eq!(session.difficulty(), chosen);
+    let word = format!("difficulty {}", name(chosen));
+    assert!(c.status.contains(&word), "{}", c.status);
+    // Saved and loaded, it is at that level.
+    while c.modal.is_some() {
+        match c.modal {
+            Some(Modal::Research) => research(&mut c),
+            _ => key(&mut c, "Enter"),
+        }
+    }
+    key(&mut c, "Ctrl+s");
+    edit(&mut c, "chosen");
+    key(&mut c, "Enter");
+    let home = std::env::var("CIVTOT_HOME").unwrap();
+    let mut again = seeded_client(home, scratch.path().join("saves"));
+    button(&mut again, "Load engine checkpoint");
+    button(&mut again, "chosen");
+    if again.loaded.is_none() {
+        key(&mut again, "Enter");
+    }
+    let session = &again.loaded.as_ref().expect("it loads").session;
+    assert_eq!(session.difficulty(), chosen);
+}
+
+/// Watching has it too, and going back to a turn begins the same game again.
+#[test]
+fn a_scenario_is_watched_at_the_chosen_difficulty() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), HANNIBAL) else {
+        return;
+    };
+    button(&mut c, "Difficulty: ");
+    let chosen = choice(&c).difficulty.unwrap();
+    button(&mut c, "Watch");
+    assert_eq!(c.loaded.as_ref().unwrap().session.difficulty(), chosen);
+    c.begin_again().unwrap();
+    assert_eq!(c.loaded.as_ref().unwrap().session.difficulty(), chosen);
+}
+
+/// A saved game goes on at its own level, and the box has nothing to choose.
+#[test]
+fn every_scenario_has_the_choice_and_no_saved_game() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut asked = 0;
+    for path in crate::resources::list_scenarios(Path::new(&home)) {
+        let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
+        if c.pick_scenario(&path).is_err() || !matches!(c.modal, Some(Modal::ScenarioStart(_))) {
+            continue;
+        }
+        let has = labels(&c).iter().any(|l| l.starts_with("Difficulty: "));
+        if path.to_lowercase().ends_with(".scn") {
+            assert!(has, "{path}");
+            assert_room(&c, &path);
+            asked += 1;
+        } else {
+            let sav = std::fs::read(Path::new(&home).join(&path)).unwrap();
+            let made =
+                tot_kit::parse_sav(&sav).is_ok_and(|s| engine::scenario::is_scenario_file(&s));
+            assert_eq!(has, made, "{path}");
+        }
+    }
+    eprintln!("{asked} scenarios");
+}

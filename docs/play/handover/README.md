@@ -34,7 +34,7 @@ A walkthrough is not saved until it is pushed. There are two homes, and a sessio
 
 ## Rules
 
-1. **By hand first.** Win a scenario once, write the plan in ten points a person can follow, then write the program or the character.
+1. **By hand first, without automation.** Win a scenario once through the unmodified human seat (`tools/player/hand.py` or a client), issuing the orders yourself; do not use or write a program, character sheet or engine bot as your player for that hand game. Then write the plan in ten points a person can follow, and only after the hand win write the program or character to replicate it.
 2. **Honest judgement.** The criterion and the seeds are pushed before the first judged game; the seeds have never been played; three arms (the program, the original's AI in the seat, a seat that only ends its turns); the program is not changed in between. When something breaks, both numbers stand side by side.
 3. **Fair play.** The seat sees what a person sees. Reading a scenario's messages and ReadMe is a player's right; reading its script or events for what a player could not know is said in the diary.
 4. **Tuning seeds judge nothing.** No search for a lucky seed.

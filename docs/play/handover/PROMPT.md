@@ -49,7 +49,7 @@ Test in batches of about ten, one pull request a batch. Then choose the best for
 
 ## 2. Winning
 
-The first work. Playing by hand costs the machine little; a judged series and the count want it for themselves.
+The first work. Playing by hand costs the machine little; a judged series and the count want it for themselves. **By hand means through the unmodified human seat** (`tools/player/hand.py` or a client), not a script, program, character sheet or built-in bot: issue the orders yourself and finish a hand win before writing any script or program to replicate it.
 
 | | Task | Done when |
 | --- | --- | --- |

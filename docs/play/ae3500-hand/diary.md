@@ -1077,3 +1077,21 @@ Stock 97b819a0, Assyrian events, six original-units-1 rivals. Separate copy with
 | 291–300 | Persian raiders killed hero in the open T292 and stripped two garrisons. Khorsabad fell T294, costing some supported units too. T297 four surviving towers died attacking palace guard, only reduced it to 13/20. Lost 322 to farmers and four more towers to a chariot T298. Bought three spears. Lost forward spear T299, Nimit Ishtar and both chariots T300. |
 | 301–316 | Bought more spears T304. Cyrus and towers broke Harhar. Rams cleared Kirkuk despite five spears. Three towns left. |
 | 316–351 | Bought spears in all three towns and held position. Arwad fell to Hittites. Persia took Nineveh going into T351 and Ashur at the end of T351. **Defeat T351, score 0, 0/7, peak 1/7.** |
+
+## 20016 · Persians · Prince and Roving Bands
+
+97b819a0, Persian staging, six original-units-1 rivals. Separate copy, settings only. [Raw hand orders](20016-raw.orders). No reload. Replay unverified.
+
+| Turn | Decisions and results |
+| --- | --- |
+| 2–18 | 60% science. Walls sold automatically T3. Rhagae with veteran escort and Behistun T4. Sent first skirmisher to Behistun T9. Chose 1 T10 and 65 T18. |
+| 19–35 | Chose 22. Received 36. Escorted farmer east with horse and skirmisher. Nush-i Jan T35. Recalled horse west, started capital walls and selected 88. |
+| 36–53 | Barbarians razed Nush-i Jan. T44 horse killed warriors and gained a farmer. Reinforced Rhagae. Received 9. Bought capital walls and started horses in both towns. Sent three escorted farmers out. |
+| 54–66 | 86 rejected at discovery of 88. Repeated rates after duplicate prompt output, default 2. Founded Susa, Godin and Hasanlu T56. Built skirmishers. Emissary intercepted 12. Assyria killed horse and razed Susa. Gained 23. |
+| 67–86 | Reinforced Behistun and Ecbatana, chose 12. Only four bulbs across five towns. Bought farmer T76, lost support for 64. Chose 13 next. Sent two horses south to explore and farmer with horse to 142,46. |
+| 87–102 | Received ship and infantry. Learned 12. Founded Ziwiye on mountain. Lost horse 131 against warriors. Infantry killed barbarian horse but died on counterattack. Ziwiye starved immediately. |
+| 103–116 | Pasargadae and Bactra T104. Lost second horse to warriors. Switched new towns to horses. Assyrian chariots razed Behistun and cost me two more supported horses. Tower took Pasargadae after it repelled a chariot. |
+| 117–127 | Lost 49 trying to intercept in hills. Godin, Rhagae, Bactra and Hasanlu razed. Lost swordsman, skirmishers, horses and their support bases. Emissary took 54. Peace refused T126. Bought horse, killed wounded chariot T127. |
+| 128–177 | Learned 13. Fortified remaining three mobile units T147 while besieged. Peace refused again T177. Tried resettling Rhagae. Faster guards reached the site first and tower killed farmer alone. |
+| 178–242 | Bought farmer T209 and recalled guards. Sent horse and Chariot II with farmer to 145,41. Samaria T212, lost to Bronze Infantry along with chariot. Learned 55. |
+| 242–299 | Tried southeast instead. Tower killed both escorts and farmer at 148,44. Learned 6. Switched capital to horse T293. Chariot IV killed palace guard, then horse and farmer, razing Ecbatana as Cyrus appeared outside. **Defeat T299, score 0, 0/7, peak 1/7.** Recorder summary shows 298, terminal event 299. |

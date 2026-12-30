@@ -24,6 +24,7 @@ After it all four count 0. New games whose Rules have one of the cases ask for t
 
 ## Open
 
+* Communism's palace distance of 1 for every ordinary game (row 17, above): it goes along with the next correction that every ordinary game asks for (decided 2026-12-30).
 * The clients' preview of a way over several turns (`client/paths.rs`) does not know that 255 parts are the most; it matters for a type of more than 21 moves at 12 parts.
 
 ## Texts for the shared registries

@@ -164,14 +164,7 @@ impl Wizard {
             Step::Difficulty => self.wording(
                 "DIFFICULTY",
                 "Select Difficulty Level",
-                &[
-                    "Chieftain (easiest)",
-                    "Warlord",
-                    "Prince",
-                    "King",
-                    "Emperor",
-                    "Deity (toughest)",
-                ],
+                &levels::DIFFICULTIES,
             ),
             Step::Competition => {
                 let (title, mut rows) = self.wording(
@@ -192,12 +185,7 @@ impl Wizard {
             Step::Barbarians => self.wording(
                 "BARBARITY",
                 "Select Level Of Barbarian Activity",
-                &[
-                    "Villages Only",
-                    "Roving Bands",
-                    "Restless Tribes",
-                    "Raging Hordes",
-                ],
+                &levels::BARBARIANS,
             ),
             Step::Gender => self.wording("GENDER", "Select Gender", &["Male", "Female"]),
             Step::Tribe => (

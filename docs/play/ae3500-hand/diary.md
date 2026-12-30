@@ -1153,3 +1153,28 @@ Stock 97b819a0, Assyrian events, six original-units-1 rivals. Separate copy with
 | 281–289 | Lost all six to Persian Chariot IVs at 146,46. Nina fell after losing two spears. Killed Persian chariot. Bought six more chariots. T284 killed Hittite Chariot IV, both Chariot IIIs and infantry. Recovered Nina. Lost 335 there. |
 | 289–301 | Killed Egyptian chariot. Three northbound losses. Egypt killed two infantry and chariot at Larsa. Recalled 307 and 330 and bought 194. T293 killed two chariots and a tower. Left too long between checks. Lost Sippar, Larsa, Uruk, Lagash, Nina, Eshnunna, Eridu and Kish with their defenders. |
 | 301–308 | Bought Ur chariot, lacked funds for the others. Persia took Babylon and Egypt took Ur and Nippur. **Defeat T308, score 0, 0/7, peak 2/7.** |
+
+## 20019 · Babylonians · Prince and Roving Bands
+
+97b819a0, separate Babylonian copy, six original-units-1 rivals. [Raw hand orders](20019-raw.orders). No reload, replay unverified.
+
+| Turn | Decisions and results |
+| --- | --- |
+| 2–32 | 60% science. Escorted 4 to Kish T4. Chose 1, 65, 22, 86 and 11. Changed Ur to farmer T22, sent guards to 143,79, 139,75 and 135,75 T29. Bought farmer T31. Nippur T32. |
+| 33–58 | Uruk T33. Chose 9, 88, 12. Switched three towns to skirmishers T53. Too early for fourth farmer. |
+| 59–82 | Sent guards with three farmers and started walls. Founded Babylon, Eridu and Larsa T63. Chose 13 then 54. Bought Uruk farmer. Chose 41 T78, revolted T82. |
+| 83–103 | Monarchy by T86. Sent four farmers, bought guard and started Ur school, 70% research. Lagash, Nina and Sippar T92, Eshnunna T95. Guard stranded at Kish by earthquake so bought spear. Chose 27 then 29, default 2. |
+| 104–134 | Bought Uruk walls. Chose 16, 8, 30, 87 and 36. Reinforced towns with spears and finished walls except Eshnunna. |
+| 135–163 | Six barracks, five cities banking shields for chariots. Sold both schools T148 to fund upkeep. Changed barracks towns to Colossus. Chose 33 then 83 then 51. |
+| 164–198 | Chose 50, 15 and default 17 after emissary. Sent Hammurabi to Babylon and Chariot II to Sippar T180. Persian skirmishers killed chariots II and III. Barbarians killed spear, chariot and skirmisher, took Sippar. 50% research T190. Hero killed tower and reclaimed Sippar T198. |
+| 199–211 | Bought Sippar spear, learned 17, switched ten towns to Chariot IV T205. Sent hero and four veterans toward Nineveh, bought Babylon chariot. Persia paid 900 for peace. Bought three more. Killed warriors T208 and two more T211. |
+| 212–225 | Repeatedly stalled at 140,62. Changed destination to 123,57 to approach from west. Hero crossed first. Assyria paid 600 for peace T222. Bought three chariots. |
+| 226–240 | Sent veterans via 115,45. Assyrian Chariot IVs killed hero and entire six-veteran stack by T231 despite recent peace. Killed farmer and sword T233. Lost 208 T235. Switched to Persian approach. Cleared tower and two spears. Different final squares still led five chariots to 145,53. All five killed together. |
+| 241–249 | Lost 53 near 138,64. Bought five chariots. Killed early chariot and spear T243. Lost 325 and three replacements. Killed barbarian chariot T245 but lost another defender, two spears and Chariot I at Nina. T247 killed another chariot and two spears. Lost two chariots near 125,51. |
+| 249–257 | 275 killed two spears and took Harada T249. Killed farmer and early chariot. Bought infantry, walls, three chariots. Lost 11 and 275. Left only infantry in Harada, lost both, town and 53. Killed chariot, spear and tower then lost 257 and 55. |
+| 258–271 | Lost 152, then 95 and 111. Sent veterans west toward Egypt. 76 killed Assyrian chariot T266. Lost Lagash, Babylon and four guards plus two western chariots. Lost spear at Uruk. |
+| 271–280 | Killed early chariot and bought Uruk and Nippur chariots. Lost 76 and Nina. Recovered Babylon and Nina T273, Lagash T275. Bought guards. Lost last westbound chariot and Nina again. |
+| 280–297 | Six successful attacks T280. Lost 73, killed five units T281. Nina site empty afterward. Sent five toward Ecbatana T287. Three lost in approach. Bought Uruk and Larsa chariots. Persia took Lagash, Cyrus killed the last two attackers. |
+| 298–307 | Failed to approach via 139,73. Lost two chariots at Uruk and town. Lost Sippar, Eshnunna, Larsa and Kish, including six spears at Sippar. Cyrus killed five spears at Babylon. Killed four chariots and recovered Larsa T306. Lost 105. Recovered Uruk T307 but 104 died attacking wounded Cyrus. |
+| 308–337 | Bought Nippur chariot and Larsa spear. Lost Eridu, Uruk and Nippur by T317, then Larsa and Babylon. Two veterans in Ur. |
+| 337–352 | Killed three spears and recovered Uruk and Nippur T337. Egypt razed both. **Decisive defeat T352, 1/7.** |

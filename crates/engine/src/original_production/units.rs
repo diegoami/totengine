@@ -14,7 +14,7 @@ pub struct UnitRule {
     pub domain: i8,
     pub attack: i8,
     pub defence: i8,
-    pub moves: i8,
+    pub moves: i16,
     pub cost: i8,
     pub hits: i8,
     pub firepower: i8,

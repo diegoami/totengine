@@ -30,6 +30,11 @@ pub fn compare(save: &SaveFile, rules: &Rules) -> Vec<CityValues> {
     let sixteen = crate::several_maps::any_sixteen(&rules, maps);
     let mut corrections =
         crate::air::useful_corrections(&rules) | crate::totpp::useful_corrections(&rules);
+    let odd = crate::odd_rules::useful_corrections(&rules);
+    if odd != 0 {
+        corrections |= odd;
+        crate::odd_rules::keep_bounds(&mut rules);
+    }
     if sixteen {
         corrections |= crate::several_maps::SIXTEEN_GROUNDS;
     }

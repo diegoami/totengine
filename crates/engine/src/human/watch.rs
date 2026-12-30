@@ -571,6 +571,13 @@ impl HumanSession {
         })
     }
 
+    /// What [`Self::unported_reads`] counts: names of the port's own, a detail and how often.
+    pub fn unported_kinds(&self) -> Vec<(&'static str, u32, u64)> {
+        let ai = self.game.world.native_ai.as_ref();
+        let gaps = ai.map_or([("", 0, 0); 8], |ai| ai.tally.gaps);
+        gaps.into_iter().filter(|g| g.2 > 0).collect()
+    }
+
     /// The whole board of a game nobody plays, for tools that count what the bots do.
     pub fn watched_board(&self) -> Option<&WorldState> {
         self.watch.map(|_| &self.game.world)

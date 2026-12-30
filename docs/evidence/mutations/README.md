@@ -539,6 +539,12 @@ when a later fix added breakages.
 | `audience-words.json` | `crates/totui/src/client/emissary.rs` | `audience` (`-p totui --lib`) | 3 |
 | `more-advances.json` | `crates/engine/src/research.rs` | `advance_tests` | 7 |
 | `more-advances-save.json` | `crates/tot-kit/src/sav.rs` | `further` (`-p tot-kit --lib`) | 3 |
+| `odd-rules.json` | `crates/engine/src/odd_rules.rs` | `odd_rules` | 14 |
+| `odd-rules-porter.json` | `crates/engine/src/native_ai/run.rs` | `native_porter` | 3 |
+| `odd-rules-kinds.json` | `crates/engine/src/native_ai/production/inputs.rs` | `kinds_past` | 5 |
+| `odd-rules-session.json` | `crates/engine/src/player.rs` | `a_road_multiplier` | 2 |
+| `odd-rules-movement.json` | `crates/engine/src/movement.rs` | `a_road_multiplier` and `kinds_past` | 2 |
+| `odd-rules-parts.json` | `crates/engine/src/file_sets.rs` | `odd_rules_of` | 1 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

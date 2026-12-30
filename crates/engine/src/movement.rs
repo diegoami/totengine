@@ -260,6 +260,15 @@ impl WorldState {
         }
     }
 
+    /// The Rules have come to count so many parts to a move where they counted `before`; what the units have left stays the
+    /// same share of a move.
+    pub(crate) fn count_in_other_parts(&mut self, before: u32, rules: &Rules) {
+        let parts = self.movement_parts(rules);
+        for u in self.units.iter_mut().filter(|_| parts != before) {
+            u.moves_left = u.moves_left * parts / before;
+        }
+    }
+
     /// Count movement in road steps from here on; what the units have left stays the same share of a move.
     pub(crate) fn count_in_road_steps(&mut self, rules: &Rules) {
         let parts = road_steps(rules);
@@ -301,7 +310,7 @@ impl WorldState {
     pub fn movement_allowance(&self, rules: &Rules, type_id: usize, owner: u8, damage: u8) -> u32 {
         let domain = rules.unit_domain(type_id).unwrap_or(0);
         movement_allowance(&MovementInput {
-            moves: rules.unit_move(type_id).unwrap_or(0),
+            moves: self.whole_moves_of(rules, type_id),
             part: self.movement_parts(rules),
             domain,
             flags: rules.unit_flags(type_id).unwrap_or(0),

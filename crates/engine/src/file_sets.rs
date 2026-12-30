@@ -275,6 +275,9 @@ impl Game {
         if has(crate::air::UNIT_TABLE) {
             rules.end_unit_table();
         }
+        if has(crate::odd_rules::ODD_RULES) {
+            crate::odd_rules::keep_bounds(&mut rules);
+        }
         rules.all_grounds = has(crate::terrain_work::ALL_GROUNDS);
         if has(crate::filed::AS_FILED) {
             self.go_as_filed(&mut rules);

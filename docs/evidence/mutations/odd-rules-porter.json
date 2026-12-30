@@ -1,0 +1,17 @@
+[
+ [
+  "a land unit asks for the ship's section",
+  "                    Verdict::Ship if self.f(0x144) == 2 || w.knows_odd_rules() => {",
+  "                    Verdict::Ship if self.f(0x144) == 2 => {"
+ ],
+ [
+  "it returns",
+  "                        exit = self.sea_then_rest(w, rules);\n                        continue;",
+  "                        if self.f(0x144) != 2 {\n                            return Verdict::Answer(0);\n                        }\n                        exit = self.sea_then_rest(w, rules);\n                        continue;"
+ ],
+ [
+  "it looks no further than its land walk",
+  "                        exit = self.sea_then_rest(w, rules);\n                        continue;",
+  "                        exit = if self.f(0x144) == 2 { self.sea_then_rest(w, rules) } else { Exit::Composed(Entry::Finish) };\n                        continue;"
+ ]
+]

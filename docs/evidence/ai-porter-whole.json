@@ -1,0 +1,93 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "campaign_snapshots": 90,
+  "contexts": 258,
+  "contexts_reaching_block": {
+    "0x50ee31": 258,
+    "0x50f377": 258,
+    "0x50f716": 258,
+    "0x50f88e": 258,
+    "0x50fa48": 258,
+    "0x50fc6d": 258,
+    "0x50fd77": 258,
+    "0x510ee4": 258,
+    "0x5110d3": 258,
+    "0x5115e7": 258,
+    "0x511bc6": 258,
+    "0x511e58": 258,
+    "0x512067": 258,
+    "0x512478": 258,
+    "0x5125a8": 258,
+    "0x515af3": 258,
+    "0x515d07": 258,
+    "0x5161da": 258,
+    "0x51696c": 258,
+    "0x517c24": 258,
+    "0x518349": 258,
+    "0x518492": 258,
+    "0x518588": 258,
+    "0x51890d": 258,
+    "0x518a71": 258,
+    "0x51aade": 242,
+    "0x51abec": 258,
+    "0x51aca2": 258,
+    "0x51add9": 258,
+    "0x51b2be": 258
+  },
+  "contexts_with_side_effects": {
+    "attitude": 17
+  },
+  "draws_per_context": {
+    "1": 8,
+    "2": 30,
+    "3": 28,
+    "4": 60,
+    "5": 25,
+    "6": 23,
+    "7": 14,
+    "8": 70
+  },
+  "draws_total": 1313,
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "entry": "0x50ee31",
+  "fixture": "campaign positions; a second unit in the stack and a Go To beside, to a square another civ holds",
+  "input_orders": {
+    "12": 258
+  },
+  "input_sha256": "a832b51a755742b12f897f275e886655c608c45ae77790f6e8b16a5313fe4119",
+  "output_orders": {
+    "1": 16,
+    "28": 242
+  },
+  "ret": "0x51b2be",
+  "returns": {
+    "0": 258
+  },
+  "source": "native probe",
+  "stubbed": {
+    "capture-stack": "0x4a7eb3; record call, return 0 without changing the stack",
+    "presentation": [
+      "0x4029f0",
+      "0x41f4b8",
+      "0x41f704",
+      "0x45711a",
+      "0x467d19",
+      "0x4ede27",
+      "0x58fa3b",
+      "0x58fa59",
+      "0x58fa88"
+    ]
+  },
+  "tracked_calls": {
+    "defender": 320,
+    "odds": 160,
+    "spend": 16
+  },
+  "unit_roles": {
+    "4": 258
+  },
+  "unreached_block_markers": [
+    "0x511f4c"
+  ],
+  "vectors_sha256": "621ecb28aceef1783429e683f7ae29c767b8b8c844867ad9e52f9d8509d2630c"
+}

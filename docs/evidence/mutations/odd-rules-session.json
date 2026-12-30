@@ -1,0 +1,12 @@
+[
+ [
+  "the rows stay",
+  "            crate::odd_rules::keep_bounds(&mut self.rules);\n",
+  ""
+ ],
+ [
+  "nobody asks",
+  "                | crate::odd_rules::useful_corrections(rules)\n",
+  ""
+ ]
+]

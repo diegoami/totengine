@@ -212,3 +212,52 @@ fn installed_hannibal_speaks_for_itself() {
         assert!(c.game_box(key).is_some(), "{key}");
     }
 }
+
+/// A name that no advance has: the page of the improvement says what the city may do, in a new game and in an older one.
+#[test]
+fn a_name_of_no_advance_is_not_what_keeps_an_improvement() {
+    let f = Fixture::new();
+    let mut rules = tot_kit::parse_rules(&format!(
+        "{}\n{}",
+        include_str!("../../../../engine/tests/fixtures/campaign-rules.txt"),
+        include_str!("../../../../engine/tests/fixtures/builtin-settings.txt")
+    ));
+    let table = rules.sections.get_mut("CIVILIZE").unwrap();
+    let row = |id: usize| {
+        let name = format!("Advance {id}");
+        [&name, "3", "0", "nil", "nil", "0", "1"]
+            .map(String::from)
+            .to_vec()
+    };
+    table.rows = (0..100).map(row).collect();
+    table.comments = vec![String::new(); 100];
+    for section in ["UNITS", "IMPROVE", "ENDWONDER"] {
+        let column = match section {
+            "UNITS" => 12,
+            "IMPROVE" => 3,
+            _ => 0,
+        };
+        for row in &mut rules.sections.get_mut(section).unwrap().rows {
+            row[column] = "nil".into();
+        }
+    }
+    rules.sections.get_mut("UNITS").unwrap().rows[2][12] = "Zzz".into();
+    rules.sections.get_mut("IMPROVE").unwrap().rows[5][3] = "Zzz".into();
+    for (correct, words) in [(true, "Needs no advance."), (false, "Cannot be built.")] {
+        let mut c = f.client();
+        start(&mut c);
+        let config = engine::newgame::NewGameConfig::default();
+        let mut session = HumanSession::generated(config, rules.clone(), 1).unwrap();
+        if correct {
+            session.ask_corrections().unwrap();
+        }
+        c.loaded.as_mut().unwrap().session = session;
+        let says = |section, id| c.facts(section, id).contains(&words.to_string());
+        assert!(says("IMPROVEMENT", 5), "{:?}", c.facts("IMPROVEMENT", 5));
+        // A unit is refused for it, as by the original without ToTPP's rules.
+        let unit = c.facts("UNIT", 2);
+        assert!(unit.contains(&"Cannot be built.".to_string()), "{unit:?}");
+        let entries = c.rules_entries("IMPROVEMENT").unwrap();
+        assert_eq!(entries.iter().any(|e| e.0 == 5), correct);
+    }
+}

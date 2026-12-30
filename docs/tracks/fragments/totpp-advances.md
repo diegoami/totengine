@@ -1,4 +1,4 @@
-# ToTPP's extra advances, slices 1 to 3: read, researched, played by the computers (issue 974)
+# ToTPP's extra advances, slices 1 to 4: read, researched, played by the computers, known to scripts (issue 974)
 
 The plan with all that was read in the library: `totpp-advances-plan.md`. What is built:
 
@@ -6,11 +6,12 @@ The plan with all that was read in the library: `totpp-advances-plan.md`. What i
 * **The original's saves**: the section `TECH` (`tot_kit::sav`). We write no such saves. Nothing new stands in a checkpoint, a recording or an order.
 * **The world**: 32 bytes a civ (`tot_kit::KnownAdvances`) for 13. The fingerprint has the first 13 as ever, the rest only where somebody knows more.
 * **The game**: research, goal, exchange, tribute, huts, conquest, a spy's list, civil war, gifts and losses by events, `RECEIVEDTECHNOLOGY`; the computers' scoring and choice, `original-units-1` and our own bots; production by such advances. As in ToTPP a thief's chance finds only the first hundred, though its steps are more, and a new tribe is given 0 to 98 at most.
+* **Lua**: `civ.getTech` answers for as many as the game has, and a script may write any of them into the rules, as `X68`. `hasTech`, `giveTech`, `takeTech`, `researching` follow.
 * **Correction 17179869184** (`research::MORE_ADVANCES`): new games whose rules have more than 100 advances or name one that there is not. A generated game or campaign with such rules has it from the start: they were refused before.
 
 ## A name of no advance
 
-Run natively, with ToTPP's patch and without (`tools/totpp_techs_check.py`): everybody has it (`0x49c820`). So an improvement or an advance that waits for it can be had from the start, and a wonder or a unit that ends with it never ends. A **unit** that waits for it is refused by the original (`0x49ee1a`) and allowed by the library (`0x1001b5b4`); ours does the first with 100 advances, the second with more or where the game follows ToTPP's rules. Before, the computers' scoring refused the whole scenario. Two places still say otherwise: the Civilopedia calls such an improvement one that cannot be built, and our own bots build no such unit.
+Run natively, with ToTPP's patch and without (`tools/totpp_techs_check.py`): everybody has it (`0x49c820`). So an improvement or an advance that waits for it can be had from the start, and a wonder or a unit that ends with it never ends. A **unit** that waits for it is refused by the original (`0x49ee1a`) and allowed by the library (`0x1001b5b4`); ours does the first with 100 advances, the second with more or where the game follows ToTPP's rules. Before, the computers' scoring refused the whole scenario. The Civilopedia and our own bots go by the same.
 
 ## Evidence
 

@@ -885,6 +885,42 @@ fn nuclear_weapons_and_attacks_are_asked_for() {
     assert_eq!(stage.world.attacks_made(0), 3);
 }
 
+/// ToTPP's further advances: as many as the rules ask for, by their numbers, and written as `X68`. Older games have a
+/// hundred.
+#[test]
+fn scripts_know_the_further_advances() {
+    let mut rules = rules_of(&format!("{RULES}@COSMIC2\nNumberOfTechs, 160\n"));
+    let table = rules.sections.get_mut("CIVILIZE").unwrap();
+    for id in 100..170 {
+        let needs = tot_kit::advance_id(id - 1);
+        let row = [&format!("Colony {id}"), "4", "1", &needs, "nil", "0", "3"];
+        table.rows.push(row.map(String::from).to_vec());
+        table.comments.push(String::new());
+    }
+    let script = "civ.scen.onTurn(function(turn)
+          local t, new, last = civ.getTribe(1), civ.getTech(104), civ.getTech(159)
+          if turn == 1 then assert(new == nil and civ.getTech(99) and not civ.getTech(100)) return end
+          assert(new.id == 104 and new.name == 'Colony 104' and new.prereq1 == civ.getTech(103))
+          assert(last and civ.getTech(160) == nil and not t:hasTech(last))
+          t:giveTech(last) assert(t:hasTech(last) and last.researched)
+          t:takeTech(last) assert(not t:hasTech(last))
+          t:giveTech(new) t.researching = last assert(t.researching == last)
+          civ.getUnitType(1).prereq = new assert(civ.getUnitType(1).prereq == new)
+          civ.getImprovement(2).prereq = civ.getTech(100)
+        end)";
+    let mut stage = Stage::new(script);
+    stage.host.set_rules(&rules);
+    stage.tell(Hook::Turn(1));
+    engine::tests_support::has_all_advances(&mut stage.world);
+    stage.tell(Hook::Turn(2));
+    assert_eq!(stage.told(), Vec::<String>::new());
+    let new = stage.host.new_rules().unwrap();
+    assert_eq!(new.unit_prereq_raw(1), Some("X68"));
+    assert_eq!(new.improvement_prereq_raw(2), Some("X64"));
+    assert_eq!(stage.world.techs[1][104 / 8] & 1, 1);
+    assert_eq!(stage.world.research[1].target, 159);
+}
+
 /// A box brings its pictures by the names the script gave, whether there are such files or not.
 #[test]
 fn boxes_have_pictures() {

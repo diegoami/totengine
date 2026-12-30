@@ -1110,6 +1110,8 @@ pub struct Observation {
     pub treasury: i32,
     pub government: u8,
     pub techs: tot_kit::KnownAdvances,
+    /// Whether a unit can be built that the rules give to an advance nobody has the name of.
+    pub units_of_nobodys_advance: bool,
     pub research: crate::research::ResearchView,
     /// Own leader and public setup inputs for research policy. These carry no
     /// foreign knowledge, reputation, treaties or landmass caches.
@@ -1593,6 +1595,7 @@ impl WorldState {
             treasury: self.treasury.get(c).copied().unwrap_or(0),
             government: self.governments.get(c).copied().unwrap_or(0),
             techs: self.techs.get(c).copied().unwrap_or([0; 32]),
+            units_of_nobodys_advance: self.units_of_nobodys_advance(rules),
             research: self.observe_research_in(rules, &tree, civ),
             leader_id: self.ai_state.leader_ids.get(c).copied().unwrap_or(-1),
             research_flags: self.research_settings.flags,

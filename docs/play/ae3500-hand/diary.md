@@ -86,3 +86,215 @@ The previous program judgement, automated opening tests, experimental watched ch
 | 77 | Sent 173 to Bastoon. Sent scouts farther south. Ordered a temple in Ekallate. |
 | 78 | Let them move. Storms south of 86. |
 | 79 | Fortified 173 and restored a worker at Bastoon. Sent 22 west and 155 southeast. |
+| 80 | Steered 86 around storms and bought Bastoon walls. |
+| 81 | Scouts continued on their routes. |
+| 82 | Sent 100 west. Ordered temple at Bastoon and walls at Arrapkha. Lost 22 surrounded by horsemen. Learned 88, started 6. |
+| 83 | Emergency scout at Tikrit. Diverted 100 to Dibshiya. |
+| 84 | Waited for reinforcements. |
+| 85 | Fortified 165 at Tikrit, restored worker 4 and resumed walls. |
+| 86 | Continued marches. |
+| 87 | Detoured 100 around 93,41. |
+| 88 | Let the detour run. |
+| 89 | Ekallate temple. Received 250 from Babylon for peace. Missed trade. |
+| 90 | Fortified 100, restored Dibshiya worker. Bought walls there and at Nimit Ishtar. Route to Ur blocked. |
+| 91 | Let scouts move. |
+| 92 | Ordered temples. Saw guarded Ur at size two. Sent 86 towards Memphis. |
+| 93 | Sent 155 towards Ecbatana. Learned 6, started 12. |
+| 94 | Relied on Calah walls against barbarians. |
+| 95 | Missed a Persian trade opportunity. |
+| 96 | Adjusted both scouts around zones of control. |
+| 97 | Continued scouting. |
+| 98 | Ekallate produced a farmer. |
+| 99 | Farmer 17 to 130,48. Sent 105 towards Hattusas and 155 north. Saw Memphis size two. |
+| 100 | Tried to leave Egypt. Ordered an escort in Ekallate. |
+| 101 | Waited for production. |
+| 102 | Sent 186 to support. Tried to clear Egypt. |
+| 103 | Diverted 186. A research reply intended for 54 went to a Persian envoy. |
+| 104 | Sent 122 as escort. Tried to advance scouts. |
+| 105 | Calmed Bastoon. Persian surprise attack killed 155. Learned 12, chose 54. |
+| 106 | Redirected 105 west and 35 north. Opened Persian talks. |
+| 107 | Addressed disorder in Nineveh, Arrapkha and Halupe. Persia refused peace. Road for 17 while awaiting government change. Arrapkha starved. |
+| 108 | Split tax and science evenly. Nineveh and Halupe starved. Too many entertainers. |
+| 109 | Accumulated gold. |
+| 110 | Dibshiya temple completed. |
+| 111 | Lost both attacks at 83,15. Bought Tikrit walls and Bastoon farmer. Science 60%. |
+| 112 | Sent 110 and 105 towards 104,40 and 35 north. |
+| 113 | Waited on escorts. |
+| 114 | Science 50%. Sent 203 towards the river site at 104,40. |
+| 115 | Nisibis in disorder. |
+| 116 | Missed the disorder for another turn. |
+| 117 | Sent 237 towards 112,38. Fortified 203. |
+| 118 | Addressed Nisibis. Lost 35 against a spear. Science 60%. |
+| 119 | Farmer finished at Nimit Ishtar. |
+| 120 | Sent 232 to 112,38 with 237 covering. Explored north with 157. Science 50%. |
+| 121 | Waited on settlers. |
+| 122 | Sent 247 north. Gained Suri. |
+| 123 | Four towns in disorder including Calah. |
+| 124 | Pulled four workers. Sent 157 and 247 to cover Suri and Nisibis. Science 60%. |
+| 125 | Continued reinforcements. |
+| 126 | Fortified Suri. Recalled 86. Science 50%. |
+| 127 | Learned 54 and selected 41. |
+| 128 | Waited a turn before changing government. |
+| 129 | Revolution. Envoy consumed intended government reply. |
+| 130 | Lost Nisibis to Persia two steps from relief. Queued government 2 again. |
+| 131 | Tried to redirect 197 and bring 86 home. |
+| 132 | Lost 247 attacking the wounded victor. Switched Suri to walls. Chose a wonder by mistake with the temple prefix. |
+| 133 | Two farmers completed. Moved 86 east. Library unavailable. |
+| 134 | Waited for Calah. |
+| 135 | Corrected temple choice in Halupe, resumed farmers in two towns, bought last 5 shields at Calah. Restored two workers. |
+| 136 | Founded three defended towns at 130,48, 112,38 and 104,40. Science 70%. Repelled one attack but lost one defender at Nimit Ishtar. |
+| 137 | Pyramids over cost and unavailable. Switched to Temple of Solomon and completed it. Reinforced Nimit Ishtar, lost two defenders to a chariot. Sent two farmers with escorts east of Dibshiya. |
+| 138 | Founded Harhar and Bikni. Pulled two workers. Lost two more skirmishers at Nimit Ishtar and lost Arrapkha and its defender. |
+| 139 | Persia refused peace. Stripped Bastoon to cover empty Nimit Ishtar and called up replacements. Dangerous gap. |
+| 140 | Bought a defender, sent two to Bastoon and one to Kirkuk. Science 60%. |
+| 141 | Let replacements arrive. Two towns in disorder. |
+| 142 | Reinforced Nineveh. Fortified four replacements, restored Bastoon worker. Science 50%. Another defender killed by the chariot. |
+| 143 | Pulled worker 11 at Dibshiya and fortified Nineveh. Repelled attacks at two towns. |
+| 144 | Held the line. Another attack repelled at Wassugani. |
+| 145 | An envoy took the reply meant for research. Learned 41, started 24. |
+| 146 | Killed the wounded chariot with 288. Switched five towns to spears, sent two relief units north and a farmer south. Suri fell before relief. |
+| 147 | Recalled the relief, bought Tikrit temple and restored a worker. |
+| 148 | Waited for the farmer to arrive. |
+| 149 | Sent 295 to cover 87,43 and paired 312 with 281 at 116,38. Lost scout 86. |
+| 150 | Lost Arwad and Bikni to barbarian horses despite sending a guard to each site. Wassugani in disorder. |
+| 151 | Left disorder untreated a turn. |
+| 152 | Killed a horse with 197, founded Der, sent spears to three sites, pulled worker 8 at Wassugani. Lost 295 at 92,32. |
+| 153 | Returned 197 to Bastoon. |
+| 154 | Harhar razed. |
+| 155 | Founded Malazgirt with spear. Fortified seven defenders. Bought Wassugani walls and returned to 70% research. |
+| 156 | Kirkuk grew. Waited for spear production. |
+| 157 | Bastoon grew. |
+| 158 | Started more farmers, fortified two spears, 50% research. |
+| 159 | Halupe held against Persia. |
+| 160 | Learned 24 and chose 27. |
+| 161 | Missed ceasefire. Der repelled Persia but fell to barbarians. |
+| 162 | Attempted counterattack from Tikrit. Persia refused terms. Ordered Malazgirt walls. |
+| 163 | Received mobile reinforcements. |
+| 164 | Waited for the Tikrit farmer. |
+| 165 | Sent a chariot to the post at 92,32, farmer and spear to 89,39. Sent an envoy east alone. |
+| 166 | Persian swords killed my exposed envoy. |
+| 167 | Founded Balata. Lost the skirmisher at the old Der site. |
+| 168 | Let the chariot close. |
+| 169 | Cleared post at 92,32 with 2 HP left, gained 50 and a farmer. Sent three settlement pairs out. |
+| 170 | Founded Negub, Tursaq and Haikal. Bought Kirkuk walls too late. Lost two defenders. |
+| 171 | Barbarians occupied Kirkuk. |
+| 172 | Wassugani held. |
+| 173 | Sent swords back to Nineveh, sheltered farmer in Calah. Westward pair to 91,27. Calah and Wassugani held. |
+| 174 | Another attack repelled at Wassugani. |
+| 175 | Waited for reinforcements. |
+| 176 | Sent four more pairs out. Sent swords west. Science 70%. |
+| 177 | Let them move. |
+| 178 | Learned 27, chose 29. |
+| 179 | Three new towns, two sites too close. Five towns in disorder at 17 total. |
+| 180 | Allowed disorder to continue. |
+| 181 | Moved the blocked farmers north with cover. Reinforced Tursaq and Haikal. Pulled Dibshiya worker. |
+| 182 | Four towns still unhappy. |
+| 183 | Extra garrisons insufficient. |
+| 184 | Sword cleared 101,47 at 1 HP. Sent both chariots to 93,41. Pulled four workers. Tursaq starved away. Peace with Persia and 200 gold. |
+| 185 | Continued west. |
+| 186 | Chariots arrived. |
+| 187 | Cleared 93,41. Sent sword to recover. Bought walls, restored three workers. Chariots to 82,40. |
+| 188 | Two towns back in disorder. |
+| 189 | Let chariots advance. |
+| 190 | Continued production. |
+| 191 | Chariots ready. |
+| 192 | Cleared 82,40, ordered two temples and pulled workers. Learned 29 and chose 87. |
+| 193 | Chariots healing. |
+| 194 | Held at the western crossing. |
+| 195 | Full health recovered. |
+| 196 | Bought temples in Maltai and Haikal. Sent two chariots towards Hattusas and eight farmers to western production towns. |
+| 197 | Tried restoring both temple workers. |
+| 198 | Continued west. |
+| 199 | Declined Babylonian war. |
+| 200 | Killed the horse blocking 79,33. Ordered six spears towards Hattusas. Science 40%. |
+| 201 | Continued march. |
+| 202 | Treasury rose by 54. |
+| 203 | Held course. |
+| 204 | Research reply went to ransom. Lost Bastoon, two skirmishers and a farmer. |
+| 205 | Sent a sword and three spears to 105,37. All four killed in one attack. |
+| 206 | New chariot ready. |
+| 207 | Killed the wounded attacker, brought chariot 486 to Bastoon. Learned 87. Reply 30 rejected, accepted 16. |
+| 208 | Killed the occupier with 486 and retook Bastoon with 97. Started ladders in 15 cities. Moved scouts towards Hattusas. |
+| 209 | Sheltered chariot and converted ten farmers into production. |
+| 210 | Converted four more farmers. |
+| 211 | Converted final two. |
+| 212 | Counted three spears plus a veteran guard at Hattusas. |
+| 213 | Split siege force 15 west and seven east with spear cover. This diluted both attacks. |
+| 214 | Road march. |
+| 215 | Continued march. |
+| 216 | Eastern movement fragmented. |
+| 217 | Bastoon in disorder. |
+| 218 | Renewed both routes. Three spears fortified beside Hattusas. |
+| 219 | Wassugani disorder. Bastoon recovered. |
+| 220 | Continued advance. |
+| 221 | Let eastern screen advance. |
+| 222 | Siege engines strung out on the roads. |
+| 223 | Persian surprise attack killed one tower. |
+| 224 | Tried to hit the chariot and two posts. Regrouped western ladders, fortified spears beside Ecbatana, called troops to Wassugani. |
+| 225 | Lost a chariot and four towers attacking two posts. Three more towers killed on approach. Sent more west. |
+| 226 | Lost a spear at Dibshiya. |
+| 227 | Another tower killed at 123,45. |
+| 228 | Two more towers lost there. |
+| 229 | Redirected twelve western towers past the hills. Reinforced Bastoon. Learned 16, started 8. |
+| 230 | Wassugani held. |
+| 231 | Three attacks repelled in core. |
+| 232 | Spear screen held beside Ecbatana. |
+| 233 | Ten towers ready. Waited for more, renewed routes and lost a tower at 116,34. |
+| 234–237 | Each turn kept the western army at peace while reinforcements marched. Calah, Nineveh and the Ecbatana screen held through repeated attacks. |
+| 238 | Reissued eleven stalled routes north. Science 50%. |
+| 239–243 | Continued the march each turn. I lost the detailed output of these turns to a display filter. By 244 Persia was at peace, treasury 890, Haikal and Maltai gone. |
+| 244 | Reissued western routes and sent more ladders towards Persia. Lost a spear at 91,41. |
+| 245 | Lost two ladders on roads and Balata with its defender. |
+| 246 | Two spears killed at Malazgirt. |
+| 247 | Two more there, one at Negub. Learned 8, started 30. |
+| 248–249 | Continued reinforcing. Another town gone by 250. |
+| 250 | Ordered stalled western towers forward. Tried buying four reinforcements. Lost Malazgirt and a skirmisher at Nimit Ishtar. |
+| 251 | Lost second skirmisher there. |
+| 252 | Lost tower there. |
+| 253 | Lost Nimit Ishtar and 89 gold. |
+| 254 | Kept staging the western attack. |
+| 255 | Renewed eight western and eleven eastern routes. |
+| 256–258 | Each turn held the main force for simultaneous attacks. |
+| 259 | Persian ram killed both spears and tower beside Ecbatana. |
+| 260 | Brought last four western towers forward. |
+| 261 | Ram killed five exposed towers at 127,43. |
+| 262 | Ram killed five more at 128,44. My second wave had no screen left. |
+| 263 | Chariot IV killed a spear in Wassugani. |
+| 264 | Lost two more there. Learned 30. |
+| 265 | Attacked Hattusas from 74,16. First 14 towers lost. Units 436, 450 and 455 killed three spears. Next seven towers lost. Chariot 361 killed a fourth spear. Lost spears 237 and 272. Guard at 1/20, veteran spear at 2/10. Kept 432 fortified. Chariot IV killed all five survivors. Lost Wassugani to Persia. |
+| 266 | Relief blocked. Rushed bronze infantry. Lost chariot and spear, Balad Sinjar with four units, one isolated ladder and an Ekallate skirmisher. |
+| 267 | Lost Ekallate ladder. |
+| 268 | Sent three reinforcements towards Ekallate and ordered more bronze infantry. |
+| 269 | Killed two Hittite rams with towers at Barhawi. Fortified defenders. |
+| 270 | Lost two spears. |
+| 271 | Lost Barhawi, four garrison units and a Halupe skirmisher. |
+| 272 | Halupe fell with five defenders. Persia killed isolated tower. |
+| 273–274 | Held remaining six towns each turn. |
+| 275 | Bought Calah reinforcement. Lost Bastoon infantry. |
+| 276 | Lost Bastoon and five towers. |
+| 277 | Lost skirmisher and infantry near Ekallate. |
+| 278 | Lost Calah spear. |
+| 279 | Held. |
+| 280 | Lost Calah and five units to Persia. |
+| 281 | Lost two infantry in Ekallate. |
+| 282 | Lost another. |
+| 283 | Fortified six infantry. Lost Ekallate and Ashurbanipal. |
+| 284–285 | Held three towns each turn. |
+| 286 | Lost Dibshiya and one infantry in Nineveh. |
+| 287–292 | Held both walled towns each turn. No viable offensive left. |
+| 293 | Fortified infantry and ladders in the remaining towns. |
+| 294–302 | Continued defensive production each turn. |
+| 303 | Lost Tikrit. |
+| 304–319 | Held Nineveh each turn. Sixth defender by turn 308. |
+| 320 | Fortified three more infantry. |
+| 321–342 | Held the capital each turn. No other orders. |
+| 343 | Persia razed Nineveh. Engine defeat, zero capitals. |
+
+The individual end-turn orders are in 20001-raw.orders. This is the unedited recorder output. Besides the earlier prompt mismatch, the rejected research answer at 207 was followed by an empty-action refusal and a delayed attack report at 208. Replay fidelity is unverified. No turn was taken back.
+
+## Attempt 2 — Persians, seed 20002
+
+Same stock engine and six original-units-1 opponents. Persian staged folder. Aim for earlier mobile forces and keep siege production concentrated on one target.
+
+| Turn | Orders and observations |
+|---:|---|
